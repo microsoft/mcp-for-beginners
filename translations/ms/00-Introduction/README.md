@@ -1,333 +1,417 @@
-# Pengenalan kepada Protokol Konteks Model (MCP): Mengapa Ia Penting untuk Aplikasi AI yang Boleh Diskalakan
+# Pengenalan kepada Model Context Protocol (MCP)
 
-[![Pengenalan kepada Protokol Konteks Model](../../../translated_images/ms/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Video pilihan: pengenalan kepada Model Context Protocol](../../../translated_images/ms/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Klik imej di atas untuk menonton video pelajaran ini)_
+Video ini pilihan; pelajaran bertulis ini mengandungi maklumat yang anda perlukan.
+Video ini mempunyai sari kata automatik dalam bahasa Inggeris, tetapi ketepatannya belum
+disahkan. Video ini mungkin menerangkan semakan protokol yang lebih awal.
 
-Aplikasi AI generatif adalah satu langkah ke hadapan yang hebat kerana ia sering membenarkan pengguna berinteraksi dengan aplikasi menggunakan arahan bahasa semula jadi. Namun, apabila lebih banyak masa dan sumber dilaburkan dalam aplikasi tersebut, anda ingin memastikan anda boleh dengan mudah mengintegrasikan fungsi dan sumber dengan cara yang mudah untuk diperluas, yang aplikasi anda boleh menyokong lebih daripada satu model digunakan, dan mengendalikan pelbagai kerumitan model. Pendek kata, membina aplikasi Gen AI adalah mudah untuk bermula, tetapi apabila ia berkembang dan menjadi lebih kompleks, anda perlu mula mentakrifkan satu seni bina dan mungkin perlu bergantung pada satu piawaian untuk memastikan aplikasi anda dibina secara konsisten. Di sinilah MCP berperanan untuk mengatur perkara dan menyediakan piawaian.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Pembantu AI mungkin perlu mencari dokumen atau mengira sesuatu hasil sebelum
+menjawab. Bagaimanakah aplikasinya boleh menyambung kepada ciri-ciri ini tanpa
+membina integrasi yang berbeza untuk setiap satunya? MCP menyediakan cara umum untuk
+aplikasi berkomunikasi dengan perisian yang menawarkannya.
 
-## **🔍 Apakah Protokol Konteks Model (MCP)?**
+**Anggaran masa:** 20–40 minit untuk konsep, tidak termasuk persediaan. Tiada
+pemasangan, akaun, kunci API atau pengalaman pengaturcaraan diperlukan untuk membaca
+pelajaran atau melengkapkan latihan pemikiran ini. Pengalaman menggunakan pembantu AI
+berguna tetapi tidak diperlukan. Latihan amali setempat pilihan di penghujung mengambil masa
+tambahan 45–90 minit, tidak termasuk muat turun pakej.
 
-**Protokol Konteks Model (MCP)** adalah **antara muka terbuka dan piawai** yang membolehkan Model Bahasa Besar (LLM) berinteraksi dengan lancar dengan alat luaran, API, dan sumber data. Ia menyediakan seni bina yang konsisten untuk meningkatkan fungsi model AI melebihi data latihan mereka, membolehkan sistem AI yang lebih bijak, boleh diskalakan, dan lebih responsif.
+## Objektif pembelajaran
 
----
+Selepas pelajaran ini, anda akan dapat:
 
-## **🎯 Mengapa Piawaian Dalam AI Penting**
+- Menerangkan perkara yang disambungkan oleh MCP dan sebab protokol umum membantu.
+- Mengenal pasti hos, klien, pelayan dan model dalam interaksi mudah.
+- Membezakan alat, sumber dan gesaan.
+- Menghuraikan peranan kebenaran dan kelulusan pengguna dalam permintaan alat.
 
-Apabila aplikasi AI generatif menjadi lebih kompleks, adalah penting untuk menerima piawaian yang memastikan **kelebihan skala, keupayaan pengembangan, kebolehlaksanaan,** dan **mengelak dari terperangkap kepada pembekal tunggal**. MCP menangani keperluan ini dengan:
+## Apakah itu Model Context Protocol?
 
-- Menyatupadukan integrasi model-alat
-- Mengurangkan penyelesaian khusus yang rapuh dan sekali guna
-- Membolehkan pelbagai model dari pembekal berbeza wujud dalam satu ekosistem
-
-**Nota:** Walaupun MCP menganggap dirinya satu piawaian terbuka, tiada rancangan untuk menjadikan MCP piawai melalui badan piawaian sedia ada seperti IEEE, IETF, W3C, ISO, atau mana-mana badan piawaian lain.
-
----
-
-## **📚 Objektif Pembelajaran**
-
-Menjelang akhir artikel ini, anda akan dapat:
-
-- Mentakrifkan **Protokol Konteks Model (MCP)** dan kes gunanya
-- Memahami bagaimana MCP mempiawai komunikasi model-ke-alat
-- Mengenal pasti komponen teras seni bina MCP
-- Meneroka aplikasi dunia sebenar MCP dalam konteks perusahaan dan pembangunan
-
----
-
-## **💡 Mengapa Protokol Konteks Model (MCP) Adalah Pendorong Perubahan**
-
-### **🔗 MCP Menyelesaikan Fragmentasi dalam Interaksi AI**
-
-Sebelum MCP, mengintegrasikan model dengan alat memerlukan:
-
-- Kod khusus bagi setiap pasangan alat-model
-- API tidak piawai bagi setiap pembekal
-- Kerap berlaku gangguan akibat kemas kini
-- Skala yang lemah apabila menambah alat lebih banyak
-
-### **✅ Manfaat Piawaian MCP**
-
-| **Manfaat**               | **Huraian**                                                                     |
-|--------------------------|--------------------------------------------------------------------------------|
-| Interoperabiliti         | LLM berfungsi dengan lancar dengan alat dari pelbagai pembekal                   |
-| Konsistensi              | Tingkah laku seragam merentasi platform dan alat                                 |
-| Keboleguan               | Alat yang dibina sekali boleh digunakan dalam projek dan sistem lain             |
-| Pembangunan Dipercepatkan| Mengurangkan masa pembangunan dengan menggunakan antara muka piawai, plug-and-play|
+Model **Context Protocol (MCP)** ialah **protokol terbuka** yang membolehkan AI
+berhubung dengan data dan operasi. Satu **protokol** ialah set peraturan
+untuk bertukar-tukar mesej. Satu **model bahasa besar (LLM)** ialah model yang dilatih
+untuk memahami dan menjana bahasa. Satu **alat** ialah operasi yang boleh
+diminta oleh aplikasi, seperti carian atau pengiraan. MCP **server** ialah program
+yang menawarkan alat atau data. MCP **client** ialah sebahagian daripada aplikasi yang
+menghantar permintaan kepada pelayan. Antara muka pengaturcaraan aplikasi (API) ialah
+cara perisian meminta kefungsian komponen lain. LLM boleh
+mencadangkan tindakan, tetapi aplikasi menentukan sama ada tindakan itu akan dilakukan dan hasil yang
+akan dikongsi dengan model.
 
 ---
 
-## **🧱 Gambaran Keseluruhan Seni Bina MCP Tahap Tinggi**
+## Mengapa protokol umum penting
 
-MCP mengikuti **model klien-pelayan**, di mana:
+Apabila aplikasi AI berkembang, protokol umum boleh menjadikan integrasi lebih mudah untuk
+dibina, diubah dan digunakan semula. MCP membantu dengan:
 
-- **Hos MCP** menjalankan model AI
-- **Klien MCP** memulakan permintaan
-- **Pelayan MCP** menyajikan konteks, alat, dan keupayaan
+- Menyediakan antara muka umum antara klien dan pelayan aplikasi
+- Mengurangkan penyelesaian tersuai sekali guna yang rapuh
+- Membolehkan pelayan yang serasi digunakan semula merentas aplikasi hos yang berbeza
 
-### **Komponen Utama:**
+Ikuti
+[repositori MCP rasmi](https://github.com/modelcontextprotocol/modelcontextprotocol)
+untuk perubahan protokol dan tadbir urus. Protokol terbuka tidak menjamin
+bahawa setiap pelaksanaan menyokong semakan atau ciri pilihan yang sama.
 
-- **Sumber** – Data statik atau dinamik untuk model  
-- **Arahan** – Aliran kerja yang telah ditetapkan untuk generasi berpandu  
-- **Alat** – Fungsi boleh laksana seperti pencarian, pengiraan  
-- **Persampelan** – Tingkah laku agen melalui interaksi berulang (ditinggalkan dalam
-    MCP `2026-07-28`; pelaksanaan baharu harus integrasi terus dengan penyedia LLM)
+## Cara MCP mengurangkan kerja integrasi berulang
 
-- **Elicitation** – Permintaan yang dimulakan pelayan untuk input pengguna
-- **Akar** – Lokasi sistem fail maklumat yang relevan kepada pelayan
-    (ditinggalkan dalam MCP `2026-07-28`; pilih parameter alat, URI sumber, atau
-    konfigurasi pelayan)
+Tanpa protokol umum, aplikasi mungkin memerlukan integrasi berasingan
+untuk setiap alat atau sumber data. MCP menggantikan sebahagian kerja berulang itu dengan
+mesej umum. Setiap pelayan masih memerlukan integrasinya sendiri dengan perkhidmatan
+yang didedahkannya, dan keserasian serta penyelenggaraan masih penting.
 
-### **Seni Bina Protokol:**
+### Manfaat protokol umum
 
-MCP menggunakan seni bina dua lapisan:
-- **Lapisan Data**: Mesej JSON-RPC 2.0, metadata bagi setiap permintaan, penemuan, dan
-    primitif protokol
-- **Lapisan Pengangkutan**: stdio untuk proses tempatan dan HTTP Boleh Alir untuk
-    pelayan jauh. HTTP Boleh Alir boleh menggunakan pembingkaian SSE untuk respons aliran,
-    tetapi pengangkutan lama HTTP+SSE telah ditinggalkan.
+| Manfaat | Penerangan |
+| --- | --- |
+| Keserasian | Cara umum untuk aplikasi berbeza berkomunikasi |
+| Ketekalan | Format mesej yang umum |
+| Penggunaan semula | Pelayan boleh dikongsi dengan hos yang mempunyai kebenaran untuk menggunakannya |
+| Kelajuan pembangunan | Pustaka umum mengurangkan kerja integrasi berulang |
 
 ---
 
-## Bagaimana Pelayan MCP Berfungsi
+## Seni bina MCP
 
-Pelayan MCP beroperasi dengan cara berikut:
+MCP menggunakan **model klien-pelayan**, yang terdiri daripada:
 
-- **Aliran Permintaan**:
-    1. Permintaan dimulakan oleh pengguna akhir atau perisian yang bertindak atas nama mereka.
-    2. **Klien MCP** menghantar permintaan kepada **Hos MCP**, yang menguruskan runtime Model AI.
-    3. **Model AI** menerima arahan pengguna dan mungkin meminta akses kepada alat atau data luaran melalui satu atau lebih panggilan alat.
-    4. **Hos MCP**, bukan model secara langsung, berkomunikasi dengan **Pelayan MCP** yang sesuai menggunakan protokol piawai.
-- **Fungsi Hos MCP**:
-    - **Pendaftar Alat**: Menyimpan katalog alat yang tersedia dan keupayaan mereka.
-    - **Pengesahan**: Mengesahkan kebenaran akses alat.
-    - **Pengendali Permintaan**: Memproses permintaan alat yang diterima dari model.
-    - **Pemformat Respons**: Menstrukturkan output alat dalam format yang dapat difahami oleh model.
-- **Pelaksanaan Pelayan MCP**:
-    - **Hos MCP** mengarahkan panggilan alat kepada satu atau lebih **Pelayan MCP**, masing-masing yang mendedahkan fungsi khusus (contohnya, pencarian, pengiraan, pertanyaan pangkalan data).
-    - **Pelayan MCP** menjalankan operasi masing-masing dan mengembalikan hasil kepada **Hos MCP** dalam format konsisten.
-    - **Hos MCP** memformat dan menyampaikan hasil ini kepada **Model AI**.
-- **Penyempurnaan Respons**:
-    - **Model AI** menggabungkan output alat ke dalam respons akhir.
-    - **Hos MCP** menghantar respons ini kembali kepada **Klien MCP**, yang menyampaikannya kepada pengguna akhir atau perisian yang memanggil.
-    
+- **Hos MCP** ialah aplikasi, seperti editor kod atau pembantu, yang menyelaraskan
+  akses model, interaksi pengguna dan kebenaran. Hos boleh menggunakan model setempat
+  atau penyedia model jauh.
+- **Klien MCP** ialah komponen protokol dalam hos yang menghantar permintaan kepada
+  pelayan MCP.
+- **Pelayan MCP** menawarkan alat, sumber, gesaan dan ciri protokol lain.
+
+### Perkara yang boleh ditawarkan oleh pelayan
+
+- **Sumber** – Data yang boleh dibaca oleh klien, seperti dokumen.
+- **Gesaan** – Templat mesej boleh guna semula yang membantu pengguna atau aplikasi
+  memandu model.
+- **Alat** – Operasi yang boleh diminta oleh klien, seperti carian atau pengiraan.
+
+Butiran protokol pilihan berikut tidak diperlukan untuk latihan ini:
+
+- **Input tambahan** – Jika pelayan memerlukan maklumat lanjut untuk menyelesaikan sesuatu
+  operasi, pelayan boleh meminta hos mendapatkan maklumat tersebut. Hos boleh bertanya
+  kepada pengguna, menyemak peraturannya dan menghantar permintaan baharu dengan jawapan yang diluluskan.
+- **Sampling** – Ciri lama yang membolehkan pelayan meminta hos menggunakan
+  modelnya. Sampling telah ditamatkan (tidak lagi disyorkan untuk pelaksanaan baharu
+  dalam MCP) dalam MCP `2026-07-28`. Pelayan baharu tidak sepatutnya menggunakan Sampling.
+  Pelayan yang memerlukan model boleh menggunakan sambungan berasingan yang diluluskan kepada
+  perkhidmatan yang menyediakan model. MCP tidak menjalankan model.
+- **Roots** – Ciri lama untuk berkongsi lokasi sistem fail dengan pelayan.
+  Roots telah ditamatkan (tidak lagi disyorkan untuk pelaksanaan baharu) dalam MCP
+  `2026-07-28`. Sebaliknya, gunakan input alat, pengecam sumber atau
+  konfigurasi pelayan yang dipercayai.
+
+### Cara mesej dihantar
+
+MCP mentakrifkan mesej dan cara mesej dihantar:
+
+- **Mesej**: MCP menggunakan JSON-RPC 2.0, cara umum untuk perisian menghantar
+  permintaan dan respons.
+- **Pengangkutan**: Input dan output standard (stdio) membolehkan hos berkomunikasi
+  dengan program setempat. Streamable HTTP menyambung kepada pelayan melalui HTTP;
+  pelayan boleh berjalan pada komputer yang sama atau komputer lain. Ia boleh menggunakan
+  peristiwa (SSE) untuk menghantar respons secara berperingkat apabila setiap bahagian sedia. Pengangkutan HTTP+SSE yang lebih lama
+  telah ditamatkan (tidak lagi disyorkan untuk pelaksanaan baharu).
+
+Anda belum perlu menghafal butiran mesej. Dalam MCP `2026-07-28`, setiap
+permintaan menyertakan butiran protokol dan klien dalam metadata (maklumat
+tambahan yang dilampirkan pada permintaan). Pelayan boleh memberitahu klien ciri yang
+disokongnya. Jika versi protokol mereka tidak sepadan, pelayan
+akan mengembalikan ralat. Aplikasi tetap bertanggungjawab menjejak keadaannya sendiri
+dan menentukan pihak yang dibenarkan melakukan setiap tindakan.
+
+---
+
+## Cara permintaan MCP berfungsi
+
+Contohnya, pembantu mungkin menggunakan pelayan kalkulator untuk menjawab soalan:
+
+1. Pengguna mengemukakan soalan kepada hos. Hos menyemak ciri yang ditawarkan oleh pelayan
+   dan menyenaraikan alat yang tersedia melalui klien MCPnya.
+2. Model menerima konteks yang dibenarkan dan penerangan alat, lalu mungkin mencadangkan
+   panggilan alat.
+3. Hos menyemak peraturannya untuk tindakan yang dibenarkan, mendapatkan sebarang kelulusan yang diperlukan,
+   dan menghantar panggilan itu melalui klien. Pelayan secara berasingan menyemak
+   sama ada permintaan itu dibenarkan.
+4. Pelayan melaksanakan operasi dan mengembalikan hasil kepada hos. Hos
+   boleh berkongsi hasil itu dengan model, kemudian memaparkan jawapan kepada pengguna.
+
+Rajah berikut turut menunjukkan pelayan kedua yang pilihan. Hos
+berkomunikasi dengan modelnya secara berasingan daripada klien MCPnya.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[Klien/Aplikasi MCP] -->|Hantar Permintaan| H[Hos MCP]
-    H -->|Memanggil| A[Model AI]
-    A -->|Permintaan Panggilan Alat| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Carian Web]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Alat Kiraan]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Alat Akses Pangkalan Data]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Alat Sistem Fail]
-    H -->|Hantar Respons| Client
-
-    subgraph "Komponen Hos MCP"
-        H
-        G[Daftar Alat]
-        I[Pengesahan]
-        J[Pengendali Permintaan]
-        K[Perangka Respons]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Cara Membina Pelayan MCP (Dengan Contoh)
+**Penerangan teks:** Aplikasi berkomunikasi dengan model AI secara berasingan. Aplikasi itu
+menggunakan satu klien MCP untuk berkomunikasi dengan pelayan kalkulator setempat dan satu lagi klien MCP
+untuk berkomunikasi dengan pelayan carian jauh. Pengguna menghantar soalan kepada aplikasi
+dan menerima jawapannya.
 
-Pelayan MCP membolehkan anda memperluas keupayaan LLM dengan menyediakan data dan fungsi. 
+## Bina pelayan kemudian
 
-Bersedia untuk mencubanya? Berikut adalah SDK khusus bahasa dan/atau set tumpukan dengan contoh mencipta pelayan MCP mudah dalam pelbagai bahasa/tumpukan:
+Pelayan MCP membolehkan aplikasi AI menggunakan lebih banyak alat dan data.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Selepas pelajaran konsep teras, pelajaran permulaan akan membimbing anda
+membina pelayan dan klien. Kit pembangunan perisian (SDK) menyediakan
+pustaka dan contoh untuk menggunakan MCP:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
 
+- [SDK# C](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Kes Penggunaan Dunia Sebenar untuk MCP
+Pelajaran [pelayan pertama](../03-GettingStarted/01-first-server/README.md) ialah
+titik permulaan amali selepas konsep teras. Bahagian
+[pelaksanaan praktikal](../04-PracticalImplementation/README.md) ialah
+rujukan pilihan kemudian. Ikuti panduan persediaan dan keserasian setiap pelajaran; versi SDK semata-mata tidak menjamin keserasian protokol.
+rujukan pilihan kemudian. Ikuti panduan persediaan dan keserasian setiap pelajaran; versi SDK semata-mata tidak menjamin keserasian protokol.
 
-MCP membolehkan pelbagai aplikasi dengan memperluas keupayaan AI:
+## Contoh penggunaan MCP
 
-| **Aplikasi**                | **Huraian**                                                                   |
-|----------------------------|-------------------------------------------------------------------------------|
-| Integrasi Data Perusahaan | Sambungkan LLM kepada pangkalan data, CRM, atau alat dalaman                  |
-| Sistem AI Agensik          | Dayakan agen autonomi dengan akses alat dan aliran kerja membuat keputusan    |
-| Aplikasi Multi-modal       | Gabungkan teks, imej, dan alat audio dalam satu aplikasi AI seragam           |
-| Integrasi Data Masa Nyata  | Bawa data langsung ke dalam interaksi AI untuk output yang lebih tepat dan terkini|
+MCP membolehkan aplikasi AI menggunakan pelbagai alat dan data:
 
+| Aplikasi | Penerangan |
+| --- | --- |
+| Maklumat perniagaan | Cari maklumat dalam sistem perniagaan yang diluluskan |
+| Tugas berbilang langkah | Gabungkan alat yang dibenarkan untuk menyelesaikan tugas |
+| Aplikasi teks, imej dan audio | Gunakan jenis kandungan yang disokong |
+| Data semasa | Dapatkan maklumat terkini daripada sumber data |
 
-### 🧠 MCP = Piawaian Universal untuk Interaksi AI
+### Antara muka umum, bukan API model
 
-Protokol Konteks Model (MCP) bertindak sebagai piawaian universal untuk interaksi AI, sama seperti USB-C mempiawai sambungan fizikal untuk peranti. Dalam dunia AI, MCP menyediakan antara muka konsisten, membolehkan model (klien) berintegrasi dengan lancar dengan alat luaran dan penyedia data (pelayan). Ini menghapuskan keperluan untuk pelbagai protokol khusus bagi setiap API atau sumber data.
+Analogi USB-C berguna untuk memahami antara muka umum, tetapi ada
+batasannya. MCP menyeragamkan komunikasi antara klien dan pelayan aplikasi,
+bukan cara model bahasa menghasilkan jawapan atau cara setiap perkhidmatan berfungsi. Pelayan
+masih memerlukan kod untuk menyambung kepada sumber datanya, dan hos masih perlu
+menyambung kepada model bahasa, menyemak kebenarannya dan menyokong versi MCP yang sama
+seperti pelayannya.
 
-Di bawah MCP, alat yang serasi MCP (dirujuk sebagai pelayan MCP) mengikuti piawaian bersatu. Pelayan ini boleh menyenaraikan alat atau tindakan yang mereka tawarkan dan melaksanakan tindakan tersebut apabila diminta oleh agen AI. Platform agen AI yang menyokong MCP boleh menemui alat yang tersedia dari pelayan dan memanggilnya melalui protokol piawai ini.
+Pelayan boleh menawarkan berbilang alat. Setiap alat mempunyai nama, penerangan dan
+skema input (penerangan tentang maklumat yang dijangkakannya). Klien yang serasi
+boleh menyenaraikan alat dan meminta pelayan menjalankan salah satunya. Alat ialah satu
+operasi yang ditawarkan oleh pelayan, bukannya nama lain bagi pelayan.
 
-### 💡 Memudahkan akses kepada pengetahuan
+### Akses kepada maklumat
 
-Selain menawarkan alat, MCP juga memudahkan akses kepada pengetahuan. Ia membolehkan aplikasi menyediakan konteks kepada model bahasa besar (LLM) dengan menghubungkannya kepada pelbagai sumber data. Contohnya, pelayan MCP mungkin mewakili repositori dokumen syarikat, membolehkan agen mengambil maklumat relevan bila diperlukan. Pelayan lain boleh mengendalikan tindakan tertentu seperti menghantar e-mel atau mengemas kini rekod. Dari perspektif agen, ini hanyalah alat yang boleh digunakannya—sesetengah alat mengembalikan data (konteks pengetahuan), manakala yang lain melaksanakan tindakan. MCP menguruskan kedua-duanya dengan cekap.
+Pelayan juga boleh menyediakan maklumat kepada aplikasi. Contohnya,
+pelayan mungkin membolehkan aplikasi mencari dokumen dalam pustaka syarikat. Pelayan lain
+mungkin menawarkan alat untuk menghantar e-mel atau mengemas kini rekod. Klien mungkin membaca
+dokumen sebagai sumber atau meminta pelayan menjalankan alat carian; sumber dan
+alat ialah ciri yang berbeza.
 
-Agen yang berhubung dengan pelayan MCP secara automatik mempelajari keupayaan tersedia dan data yang boleh diakses melalui format piawai. Peniadaan piawaian ini membolehkan ketersediaan alat secara dinamik. Contohnya, menambah pelayan MCP baru ke sistem agen membolehkan fungsi pelayan itu digunakan serta-merta tanpa memerlukan penyesuaian lanjut arahan agen.
+Selepas pelayan disediakan dan diluluskan untuk digunakan, hos boleh mengetahui ciri
+yang ditawarkannya serta menyenaraikan alat atau sumber yang dibenarkan melalui format
+standard. Konfigurasi, butiran log masuk, kelulusan pengguna atau model yang disokong mungkin
+masih diperlukan. Penerangan dan kandungan yang dikembalikan ialah data yang tidak dipercayai, bukannya
+kebenaran untuk mengetepikan peraturan hos.
 
-Integrasi yang dipermudahkan ini selaras dengan aliran yang digambarkan dalam rajah berikut, di mana pelayan menyediakan kedua-dua alat dan pengetahuan, memastikan kerjasama yang lancar antara sistem.
+Rajah berikut menunjukkan aplikasi menggunakan dua pelayan untuk maklumat dan
+operasi yang berbeza.
 
-### 👉 Contoh: Penyelesaian Agen Boleh Diskalakan
+### Contoh: aplikasi dengan dua pelayan
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Arahan| LLM
-    LLM -->|Respons| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Penyambung universal| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Pelayan A
-        KnowledgeA[Pengetahuan]
-        ToolsA[Alat]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Pelayan B
-        KnowledgeB[Pengetahuan]
-        ToolsB[Alat]
-    end
-```
- Penyambung Universal membolehkan pelayan MCP berkomunikasi dan berkongsi keupayaan antara satu sama lain, membolehkan ServerA mendelegasikan tugas kepada ServerB atau mengakses alat dan pengetahuannya. Ini mengautomasikan penggunaan alat dan data antara pelayan, menyokong seni bina agen yang boleh diskalakan dan modular. Oleh kerana MCP mempiawai pendedahan alat, agen boleh menemui dan mengarahkan permintaan secara dinamik antara pelayan tanpa integrasi yang tetap.
-
-
-Persekutuan alat dan pengetahuan: Alat dan data boleh diakses merentasi pelayan, membolehkan seni bina agen yang lebih modular dan boleh diskalakan.
-
-### 🔄 Senario Lanjutan MCP dengan Integrasi LLM Pihak Klien
-
-Selain seni bina MCP asas, terdapat senario lanjutan di mana kedua-dua klien dan pelayan mengandungi LLM, membolehkan interaksi yang lebih canggih. Dalam rajah berikut, **Aplikasi Klien** boleh menjadi IDE dengan beberapa alat MCP tersedia untuk digunakan oleh LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Pengguna
-    participant ClientApp as 🖥️ Aplikasi Pelanggan
-    participant ClientLLM as 🧠 LLM Pelanggan
-    participant Server1 as 🔧 Pelayan MCP 1
-    participant Server2 as 📚 Pelayan MCP 2
-    participant ServerLLM as 🤖 LLM Pelayan
-    
-    %% Fasa Penemuan
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: FASA PENEMUAN ALAT
-        ClientApp->>+Server1: Minta alat/sumber tersedia
-        Server1-->>-ClientApp: Pulangkan senarai alat (JSON)
-        ClientApp->>+Server2: Minta alat/sumber tersedia
-        Server2-->>-ClientApp: Pulangkan senarai alat (JSON)
-        Note right of ClientApp: Simpan katalog alat<br/>gabungan secara tempatan
-    end
-    
-    %% Interaksi Pengguna
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: FASA INTERAKSI PENGGUNA
-        User->>+ClientApp: Masukkan arahan bahasa semula jadi
-        ClientApp->>+ClientLLM: Hantar arahan + katalog alat
-        ClientLLM->>-ClientLLM: Analisis arahan & pilih alat
-    end
-    
-    %% Senario A: Panggilan Alat Langsung
-    alt Panggilan Alat Langsung
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SENARIO A: PANGGILAN ALAT LANGSUNG
-            ClientLLM->>+ClientApp: Minta pelaksanaan alat
-            ClientApp->>+Server1: Laksanakan alat tertentu
-            Server1-->>-ClientApp: Pulangkan keputusan
-            ClientApp->>+ClientLLM: Proses keputusan
-            ClientLLM-->>-ClientApp: Hasilkan respon
-            ClientApp-->>-User: Papar jawapan akhir
-        end
-    
-    %% Senario B: Rundingan Ciri (gaya VS Code)
-    else Rundingan Ciri (gaya VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SENARIO B: RUNDINGAN CIRI
-            ClientLLM->>+ClientApp: Kenal pasti kebolehan diperlukan
-            ClientApp->>+Server2: Runding ciri/kebolehan
-            Server2->>+ServerLLM: Minta konteks tambahan
-            ServerLLM-->>-Server2: Berikan konteks
-            Server2-->>-ClientApp: Pulangkan ciri tersedia
-            ClientApp->>+Server2: Panggil alat yang dirunding
-            Server2-->>-ClientApp: Pulangkan keputusan
-            ClientApp->>+ClientLLM: Proses keputusan
-            ClientLLM-->>-ClientApp: Hasilkan respon
-            ClientApp-->>-User: Papar jawapan akhir
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Manfaat Praktikal MCP
+**Penerangan teks:** Pengguna mengemukakan soalan kepada aplikasi. Aplikasi itu
+menggunakan sambungan model untuk model AI dan klien MCP berasingan untuk dua
+pelayan. Setiap pelayan boleh menyediakan maklumat dan alat. Aplikasi
+mengawal hasil yang dikongsi dengan model.
 
-Berikut adalah manfaat praktikal menggunakan MCP:
+Hos menggabungkan alat dan data yang dibenarkan daripada berbilang pelayan. MCP tidak
+menyambungkan pelayan antara satu sama lain secara automatik. Pelayan juga boleh menggunakan klien MCP
+untuk menyambung kepada pelayan lain, tetapi hal itu memerlukan persediaan,
+butiran log masuk, kebenaran dan pemeriksaan keselamatan tersendiri.
 
-- **Kesegaran**: Model boleh mengakses maklumat terkini melebihi data latihan mereka
-- **Perluasan Keupayaan**: Model boleh menggunakan alat khusus untuk tugas yang mereka tidak dilatih
-- **Pengurangan Halusinasi**: Sumber data luaran menyediakan asas fakta
-- **Privasi**: Data sensitif boleh tetap dalam persekitaran selamat daripada ditanam dalam arahan
+Menggabungkan pelayan tidak menggabungkan kebenarannya. Berikan setiap sambungan hanya
+akses yang diperlukan. Jangan sekali-kali hantarkan token akses satu perkhidmatan (bukti kelayakan yang
+membuktikan akses) kepada perkhidmatan lain.
 
-## 📌 Perkara Penting
+### Pilihan: input tambahan semasa panggilan alat
 
-Berikut adalah perkara penting untuk menggunakan MCP:
+Contoh pilihan ini menghuraikan ciri input tambahan di atas. Jika pelayan
+tidak dapat menyelesaikan operasi tanpa maklumat lanjut, pelayan memintanya daripada hos
+hos menentukan sama ada hendak bertanya kepada pengguna dan sama ada jawapannya
+dibenarkan. Hos kemudian menghantar permintaan baharu kepada pelayan. Pelayan mengembalikan
+hasil kepada hos, yang menentukan maklumat yang hendak dikongsi dengan model.
 
-- **MCP** mempiawai cara model AI berinteraksi dengan alat dan data
-- Menggalakkan **keupayaan pengembangan, konsistensi, dan interoperabiliti**
-- MCP membantu **mengurangkan masa pembangunan, meningkatkan kebolehpercayaan, dan meluaskan keupayaan model**
-- Seni bina klien-pelayan **membolehkan aplikasi AI yang fleksibel dan boleh dikembangkan**
+## Manfaat dan batasan praktikal
 
-## 🧠 Latihan
+MCP boleh membantu aplikasi:
 
-Fikirkan tentang aplikasi AI yang anda berminat untuk bina.
+- **Mencari maklumat semasa**: Model boleh menggunakan maklumat daripada sumber di luar
+  data latihannya.
+- **Menggunakan operasi khusus**: Model boleh meminta alat melaksanakan tugas yang tidak dapat
+  dilakukannya sendiri.
+- **Menggunakan konteks tambahan**: Maklumat yang diperoleh boleh membantu menjawab soalan,
+  tetapi mungkin tidak lengkap, tidak tepat atau berniat jahat dan perlu diperiksa.
+- **Mengawal data yang dikongsi**: Hos boleh mengehadkan data yang sampai kepada model.
+  MCP sahaja tidak menjamin privasi atau menghalang data sensitif daripada memasuki
+  gesaan, log atau hasil alat
 
-- Alat atau data luaran manakah yang boleh meningkatkan keupayaannya?
-- Bagaimana MCP boleh menjadikan integrasi **lebih mudah dan boleh dipercayai?**
+## Amali pilihan: jalankan pelayan kalkulator setempat
 
-## Sumber Tambahan
+Latihan pemikiran di bawah tidak memerlukan perisian. Jika anda ingin melihat klien MCP
+berkomunikasi dengan pelayan sebenar, jalankan ujian kalkulator Python dalam repositori.
+Ujian ini memulakan pelayan sebagai proses setempat, menyemak sokongan protokolnya
+dan memanggil alat kalkulatornya melalui input dan output standard
+(stdio). Ujian ini tidak memanggil perkhidmatan awan atau memerlukan kunci API. Kod
+sumber pelayan dan ujiannya terdapat dalam
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Keperluan:** Salinan setempat repositori ini, CPython 3.13.17 dan
+sambungan internet untuk memuat turun pakej. Muat turun dan ekstrak repositori,
+atau gunakan salinan kerja sedia ada. Dalam arahan ini, akar repositori ialah
+folder yang mengandungi `03-GettingStarted`; mulakan dari situ. Contoh ini menetapkan SDK
+MCP Python pada versi 2.3.0. Arahan ini mewujudkan persekitaran maya di dalam
+folder contoh, jadi pakej tidak dipasang ke dalam Python sistem anda. Anda
+tidak perlu mengaktifkan persekitaran atau memulakan pelayan sendiri.
+
+1. Beralih ke folder contoh dan semak bahawa Python telah dipasang. Arahan
+   versi sepatutnya memaparkan `Python 3.13.17`.
+2. Cipta persekitaran terpencil, pasang sampel dan kebergantungan ujian,
+   kemudian jalankan ujian.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS dan Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Hasil yang dijangka:** Pytest melaporkan `1 passed`. Ujian ini mengesahkan bahawa
+klien menemui sokongan MCP pelayan `2026-07-28`, kemudian memanggil
+alat kalkulator untuk menyemak bahawa penambahan, penolakan, pendaraban dan
+pembahagian memberikan hasil yang dijangka, dan pembahagian dengan sifar menghasilkan ralat.
+
+**Penyelesaian masalah:** Jika Python melaporkan versi yang berbeza, pasang CPython
+3.13.17 dan gunakan pentafsir itu untuk mencipta persekitaran. Jika anda melihat
+`ModuleNotFoundError` untuk `mcp` atau `pytest`, jalankan semula `pip install` arahan
+di atas, kemudian jalankan ujian menggunakan boleh laku Python daripada persekitaran maya yang sama
+. Jika folder sampel tidak ditemukan, kembali ke akar repositori
+dan cuba semula. Ujian yang gagal akan menyertakan pernyataan penegasan atau ralat pelayan yang perlu
+ditangani; jangan anggapnya sebagai hasil yang lulus.
+
+## Latihan: jejak permintaan
+
+Tiada perisian atau akaun diperlukan untuk latihan ini. Bayangkan anda meminta pembantu
+mengira `12 + 8`. Hosnya mempunyai akses kepada pelayan MCP kalkulator.
+
+1. Kenal pasti hos, klien, pelayan dan model dalam senario ini.
+2. Jejak permintaan daripada soalan pengguna hingga jawapan. Siapakah yang menentukan
+   sama ada pengiraan yang dicadangkan itu dijalankan?
+3. Jika pelayan itu turut menawarkan alat untuk memadam fail, patutkah cadangan model sahaja
+   membenarkan tindakan itu?
+
+### Uji pemahaman anda
+
+1. Aplikasi pembantu ialah **hos**. Klien MCP-nya **klien** menghantar
+   permintaan kepada kalkulator **pelayan**. Model **bahasa** mentafsir
+   soalan itu dan mungkin mencadangkan pengiraan.
+2. Hos membekalkan huraian alat yang dibenarkan kepada model. Jika model
+   mencadangkan pengiraan, hos menyemak dasar dan mendapatkan sebarang kelulusan yang diperlukan,
+   kemudian kliennya menghantar permintaan kepada pelayan. Pelayan memulangkan `20`;
+   hasil itu kepada hos, yang boleh menyampaikannya kepada model dan memaparkan jawapannya. Tiada pelayan
+   yang benar-benar dijalankan dalam latihan pemikiran ini.
+3. Tidak. Hos mesti menguatkuasakan dasarnya dan mendapatkan sebarang kelulusan yang diperlukan;
+   pelayan pula menguatkuasakan kawalan akses secara berasingan. Anggap hasil alat sebagai
+   data yang tidak dipercayai, bukannya arahan untuk memintas semakan tersebut.
+
+Jika anda keliru antara klien dengan pelayan, rujuk semula [seni bina MCP](#mcp-architecture)
+dan baca teks alternatif selepas rajahnya. Jika anda tidak pasti tentang
+kelulusan, semak [Cara permintaan MCP berfungsi](#how-an-mcp-request-works).
+
+## Perkara utama
+
+Berikut ialah perkara utama untuk menggunakan MCP:
+
+- **MCP** menyeragamkan cara klien aplikasi berkomunikasi dengan pelayan yang
+  menawarkan alat dan data; penyepaduan model adalah berasingan
+- Memudahkan **penambahan alat dan data** pada aplikasi
+- Menggunakan **mesej yang konsisten** untuk komunikasi
+- Membolehkan aplikasi **menggunakan semula pelayan yang serasi** untuk lebih banyak tugas
+
+## Sumber tambahan
 
 - [Repositori GitHub MCP](https://github.com/modelcontextprotocol)
 
+## Teruskan perjalanan
 
-## Apa seterusnya
-
-Seterusnya: [Bab 1: Konsep Teras](../01-CoreConcepts/README.md)
+Sebelumnya: [Gambaran keseluruhan kurikulum](../README.md) · Seterusnya:
+[Konsep teras](../01-CoreConcepts/README.md)
 
 ---
 

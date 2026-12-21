@@ -1,174 +1,205 @@
-# Сервис базового калькулятора MCP
+# Сервис MCP-калькулятора
 
 > [!NOTE]
-> Этот пример использует устаревший транспорт HTTP+SSE и предназначен для SDK, совместимого с MCP `2025-11-25`. Новые удалённые серверы должны использовать поддержку Streamable HTTP версии `2026-07-28`.
->  
+> Этот урок ориентирован на [спецификацию MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Используйте Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 и LangChain4j 1.24.1.
+> Транспорт `MODERN` обслуживает независимые POST-запросы по адресу `/mcp`.
 
+Этот сервис предоставляет базовые операции калькулятора через Model Context Protocol (MCP) на базе Spring Boot с транспортом WebFlux Streamable HTTP. Это простой пример для новичков, которые изучают реализацию MCP.
 
+Дополнительную информацию см. в [руководстве по MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) .
 
+## Чему вы научитесь
 
+Создадите локальный сервер-калькулятор, узнаете, как находить его инструменты, и отличать
+автономный тест протокола от клиента, использующего модель.
 
+## Предварительные требования
 
+Ознакомьтесь с [уроком о создании первого сервера](../../../01-first-server/README.md) и
+установите Java 25. Включённая оболочка Maven при необходимости загрузит Maven.
+Для Inspector требуется Node.js 26.14.0; для дополнительного клиента модели также нужны
+развёртывание Microsoft Foundry и учётные данные.
 
+## Обзор
 
-- Поддержку SSE (Server-Sent Events)
-- Автоматическую регистрацию инструментов с помощью аннотации `@Tool` из Spring AI
-- Базовые функции калькулятора:
-  - Сложение, вычитание, умножение, деление
-  - Вычисление степени и квадратного корня
-  - Остаток от деления и абсолютное значение
-  - Функция помощи для описания операций
+Сервис демонстрирует:
+- поддержку транспорта Streamable HTTP (`/mcp` конечной точки)
+- автоматическую регистрацию инструментов с помощью `@Tool` аннотации Spring AI
+- базовые функции калькулятора:
+  - сложение, вычитание, умножение и деление
+  - возведение в степень и извлечение квадратного корня
+  - вычисление остатка от деления (остатка) и абсолютного значения
+  - функцию справки с описаниями операций
 
+## Использование сервиса
 
+Сервис предоставляет через протокол MCP следующие конечные точки API:
 
+- `add(a, b)`: сложить два числа
+- `subtract(a, b)`: вычесть второе число из первого
+- `multiply(a, b)`: умножить два числа
+- `divide(a, b)`: разделить первое число на второе (с проверкой деления на ноль)
+- `power(base, exponent)`: вычислить степень числа
+- `squareRoot(number)`: извлечь квадратный корень (с проверкой на отрицательное число)
+- `modulus(a, b)`: вычислить остаток от деления
+- `absolute(number)`: вычислить абсолютное значение
+- `help()`: получить сведения о доступных операциях
 
+## Тестовый клиент
 
+В пакет включён простой тестовый клиент `com.microsoft.mcp.sample.client` . Класс `SDKClient` демонстрирует доступные операции сервиса-калькулятора.
 
-   - Сложение двух чисел
-   - Вычитание одного числа из другого
-   - Умножение двух чисел
-   - Деление одного числа на другое (с проверкой деления на ноль)
+## Использование клиента LangChain4j
 
+В проект включён пример клиентского приложения LangChain4j в файле
+`com.microsoft.mcp.sample.client.LangChain4jClient` , который демонстрирует, как
+интегрировать сервис-калькулятор с моделью Microsoft Foundry.
 
-   - Вычисление степени (возведение основания в степень)
-   - Вычисление квадратного корня (с проверкой на отрицательное число)
-   - Вычисление остатка от деления
-   - Вычисление абсолютного значения
+### Предварительные требования
 
+1. Создайте ресурс Microsoft Foundry и разверните активную модель, например
+   `gpt-5.1`.
+2. Укажите конечную точку модели, ключ API и имя развёртывания:
 
-   - Встроенная функция помощи, описывающая все доступные операции
-
-
-
-
-
-
-- `subtract(a, b)`: Вычесть второе число из первого
-- `multiply(a, b)`: Умножить два числа
-- `divide(a, b)`: Разделить первое число на второе (с проверкой на ноль)
-- `power(base, exponent)`: Вычислить степень числа
-- `squareRoot(number)`: Вычислить квадратный корень (с проверкой на отрицательное число)
-- `modulus(a, b)`: Вычислить остаток от деления
-- `absolute(number)`: Вычислить абсолютное значение
-- `help()`: Получить информацию о доступных операциях
-
-
-
-
-
-
-
-
-
-
-
-
-   
-   Для использования AI-моделей GitHub (например, phi-4) вам нужен личный токен доступа GitHub:
-
-
-   
-   б. Нажмите "Generate new token" → "Generate new token (classic)"
-   
-   в. Дайте своему токену описательное имя
-   
-   г. Выберите следующие области доступа:
-      - `repo` (Полный контроль над приватными репозиториями)
-      - `read:org` (Чтение членства в организациях и командах, чтение проектов)
-      - `gist` (Создание гистов)
-      
-
-      - `user:email` (Доступ к адресам электронной почты пользователей (только для чтения))
-   
-   e. Нажмите «Generate token» и скопируйте ваш новый токен
-   
-   f. Установите его как переменную окружения:
-      
-      В Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      В macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Для постоянной настройки добавьте его в переменные окружения через системные настройки
-
-2. Добавьте зависимость LangChain4j GitHub в ваш проект (уже включена в pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Убедитесь, что сервер калькулятора запущен на `localhost:8080`
+   В PowerShell выполните:
+
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
+3. Перед выбором развёртывания проверьте
+   [график вывода моделей Microsoft Foundry из эксплуатации](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   .
+4. Убедитесь, что сервер-калькулятор запущен на `localhost:8080`.
 
 ### Запуск клиента LangChain4j
 
 Этот пример демонстрирует:
-- Подключение к серверу калькулятора MCP через транспорт SSE
-- Использование LangChain4j для создания чат-бота с операциями калькулятора
-- Интеграцию с AI-моделями GitHub (теперь используется модель phi-4)
+- подключение к серверу MCP-калькулятора через транспорт Streamable HTTP (`http://localhost:8080/mcp`)
+- использование LangChain4j для создания чат-бота, работающего с операциями калькулятора
+- интеграцию с развёрнутой моделью Microsoft Foundry
 
-Клиент отправляет следующие примерные запросы для демонстрации функционала:
-1. Вычисление суммы двух чисел
-2. Нахождение квадратного корня числа
-3. Получение справочной информации о доступных операциях калькулятора
+Для демонстрации функций клиент отправляет следующие примеры запросов:
+1. вычисление суммы двух чисел
+2. извлечение квадратного корня из числа
+3. получение справки о доступных операциях калькулятора
 
-Запустите пример и проверьте вывод в консоли, чтобы увидеть, как AI-модель использует инструменты калькулятора для ответа на запросы.
+Когда сервер запущен, откройте второй терминал в каталоге проекта и
+запустите клиент. Клиент находится в тестовых исходных файлах, поэтому ему нужен
+путь к классам тестов:
 
-### Конфигурация модели GitHub
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-Клиент LangChain4j сконфигурирован для использования модели phi-4 GitHub со следующими настройками:
+В PowerShell выполните:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Просмотрите вывод в консоли, чтобы увидеть, как модель использует инструменты калькулятора.
+Ответы зависят от развёрнутой модели. Клиент записывает запросы и
+ответы в журнал, поэтому не передавайте журналы, содержащие конфиденциальную информацию.
+
+### Настройка модели Microsoft Foundry
+
+Клиент LangChain4j использует конечную точку, совместимую с Azure OpenAI v1, предоставляемую
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Чтобы использовать другие модели GitHub, просто измените параметр `modelName` на другую поддерживаемую модель (например, "claude-3-haiku-20240307", "llama-3-70b-8192" и т.д.).
+`AZURE_OPENAI_DEPLOYMENT` должно совпадать с именем, присвоенным модели при
+развёртывании; оно может отличаться от имени базовой модели.
 
 ## Зависимости
 
-Для проекта требуются следующие ключевые зависимости:
+Для проекта требуются следующие основные зависимости:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
+```
+
+Сервер переключается на транспорт Streamable HTTP в `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
 ## Сборка проекта
 
 Соберите проект с помощью Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
+
+В Windows выполните `.\mvnw.cmd clean verify`. Тесты запускаются на случайном локальном порту
+и используют MCP Java SDK 2.2.0 и LangChain4j 1.24.1 для обнаружения и вызова
+всех инструментов калькулятора.
+Учётные данные облачных сервисов не требуются. Вызовы Microsoft Foundry в реальном времени —
+это отдельный шаг, требующий учётных данных.
+
+Сервер привязывается к `127.0.0.1` и проверяет заголовки Host и Origin по спискам разрешённых значений
+. Каждый запрос содержит собственные версию и набор возможностей.
 
 ## Запуск сервера
 
@@ -180,62 +211,102 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 ### Использование MCP Inspector
 
-MCP Inspector — это полезный инструмент для взаимодействия с сервисами MCP. Чтобы использовать его с этим калькулятором:
+MCP Inspector — удобный инструмент для взаимодействия с сервисами MCP. Чтобы использовать его с этим сервисом-калькулятором:
 
 1. **Установите и запустите MCP Inspector** в новом окне терминала:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Откройте веб-интерфейс** по URL, который отображается в приложении (обычно http://localhost:6274)
+2. **Откройте веб-интерфейс** нажав на URL, отображаемый приложением (обычно http://localhost:6274)
 
 3. **Настройте подключение**:
-   - Установите тип транспорта "SSE"
-   - Установите URL к SSE-эндпоинту вашего запущенного сервера: `http://localhost:8080/sse`
+   - Выберите тип транспорта «Streamable HTTP»
+   - Укажите URL конечной точки MCP запущенного сервера: `http://127.0.0.1:8080/mcp`
    - Нажмите «Connect»
 
 4. **Используйте инструменты**:
    - Нажмите «List Tools», чтобы увидеть доступные операции калькулятора
    - Выберите инструмент и нажмите «Run Tool», чтобы выполнить операцию
 
-![MCP Inspector Screenshot](../../../../../../translated_images/ru/tool.c75a0b2380efcf1a.webp)
+На следующем историческом снимке экрана Inspector v0.10.2 показан только `divide`
+результат. Используемые там транспорт SSE и `/sse` URL не относятся к текущей конфигурации выше.
+
+![Старая версия Inspector: деление 1 на 2 с успешным результатом 0,50.](../../../../../../translated_images/ru/tool.c75a0b2380efcf1a.webp)
+
+Чтобы выполнить детерминированную проверку текущего протокола из командной строки, явно укажите его версию:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Инструмент возвращает `5.00 + 3.00 = 8.00`. В противном случае для целевых адресов Inspector, заданных вручную,
+по умолчанию используется более старая версия протокола.
 
 ### Использование Docker
 
-В проекте есть Dockerfile для контейнеризированного развёртывания:
+В проект включён Dockerfile для развёртывания в контейнере:
 
-1. **Соберите Docker-образ**:
+1. **Соберите образ Docker**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Запустите Docker-контейнер**:
+2. **Запустите контейнер Docker**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Это:
-- Соберёт многоступенчатый Docker-образ с Maven 3.9.9 и Eclipse Temurin 24 JDK
-- Создаст оптимизированный образ контейнера
-- Откроет сервис на порту 8080
-- Запустит сервис калькулятора MCP внутри контейнера
+При этом будут выполнены следующие действия:
+- Сборка многоэтапного образа Docker с Maven 3.9.16 и Eclipse Temurin 25
+- Создание оптимизированного образа контейнера
+- Предоставление доступа к сервису через порт 8080
+- Запуск сервиса MCP-калькулятора в контейнере
 
-Вы сможете получить доступ к сервису по адресу `http://localhost:8080`, когда контейнер запущен.
+Получить доступ к сервису можно по адресу `http://localhost:8080` после запуска контейнера.
+`SERVER_ADDRESS` разрешает перенаправление портов контейнера; опубликованный порт узла
+остаётся доступным только через loopback. Перед любым развёртыванием за пределами локального компьютера проверьте списки разрешённых значений и настройки авторизации.
+Запуск в контейнере не связан с тестами Maven.
 
 ## Устранение неполадок
 
-### Распространённые проблемы с GitHub токеном
+### Распространённые проблемы с подключением к модели
 
+1. **Ошибки аутентификации**: Убедитесь, что `AZURE_OPENAI_API_KEY` относится к
+   ресурсу, указанному в `AZURE_OPENAI_ENDPOINT`.
+2. **Развёртывание не найдено**: Убедитесь, что `AZURE_OPENAI_DEPLOYMENT` точно совпадает с
+   именем развёртывания в Microsoft Foundry.
+3. **Ограничение частоты запросов**: Проверьте квоту развёртывания и повторите запрос по истечении интервала
+   ожидания, указанного сервисом.
+4. **Отказ в подключении к калькулятору**: Убедитесь, что сервер запущен на порту
+   8080. Клиент LangChain4j использует `localhost`, а сервер прослушивает
+   локальный интерфейс IPv4 (`127.0.0.1`). Если `localhost` на вашем компьютере разрешается в адрес IPv6,
+   перед запуском клиента Maven настройте Java на предпочтительное использование IPv4:
 
-1. **Проблемы с разрешениями токена**: Если вы получаете ошибку 403 Forbidden, проверьте, что у вашего токена есть правильные разрешения, как описано в предварительных требованиях.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-2. **Токен не найден**: Если вы получаете ошибку "No API key found", убедитесь, что переменная окружения GITHUB_TOKEN установлена правильно.
+   В оболочке POSIX выполните
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` вместо этого.
 
-3. **Ограничение скорости**: API GitHub имеет ограничения по количеству запросов. Если вы столкнулись с ошибкой ограничения скорости (код состояния 429), подождите несколько минут перед повторной попыткой.
+Дополнительную помощь см. в
+[документации LangChain4j](https://github.com/langchain4j/langchain4j) и
+[документации Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/).
 
-4. **Истечение срока действия токена**: Токены GitHub могут истекать. Если после некоторого времени возникают ошибки аутентификации, создайте новый токен и обновите переменную окружения.
+## Проверьте свои знания
 
-Если вам нужна дополнительная помощь, ознакомьтесь с [документацией LangChain4j](https://github.com/langchain4j/langchain4j) или [документацией GitHub API](https://docs.github.com/en/rest).
+Нужна ли работающая модель для успешного прохождения локального теста? Нет. В тестах Maven
+используются локальные имитации; для вызовов работающей модели отдельно нужны учётные данные и развёрнутая модель.
+
+## Итоги
+
+Калькулятор предоставляет арифметические инструменты через локальный транспорт Streamable HTTP. Автономные
+тесты проверяют сервис MCP отдельно от дополнительного клиента модели.
+
+## Что дальше
+
+Продолжите изучение с [создания первого клиента](../../../02-client/README.md).
 
 ---
 

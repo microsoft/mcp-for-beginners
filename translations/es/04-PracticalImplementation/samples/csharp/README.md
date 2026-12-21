@@ -18,10 +18,13 @@ A diferencia de un servidor iniciado mediante la entrada/salida estándar (`stdi
 escucha localmente a través de HTTP. Un transporte de red no hace por sí mismo que un servidor
 sea seguro para exponerlo de forma remota.
 
-El proyecto `src/Calculator` reutiliza las herramientas aritméticas del ejemplo anterior
-y añade `next_five_prime_numbers`. Usa `ModelContextProtocol.AspNetCore`
-para gestionar solicitudes HTTP. Su función auxiliar para comprobar números primos es privada, en lugar de
-estar expuesta como herramienta.
+El `src/Calculator` proyecto reutiliza las herramientas aritméticas del ejemplo anterior
+y añade `next_five_prime_numbers`. `ModelContextProtocol.AspNetCore`
+para gestionar las solicitudes HTTP. Su función auxiliar para comprobar números primos es privada, en lugar de
+estar expuesta como herramienta. La herramienta de números primos acepta números iniciales de hasta 1.000.000;
+los valores mayores generan un error de herramienta. Las entradas negativas inician la búsqueda en 2.
+Cada solicitud comprueba como máximo 1.000 candidatos y admite la cancelación, por lo que
+las entradas extremas no pueden provocar una búsqueda ilimitada.
 
 Los proyectos de [Aspire](https://aspire.dev/get-started/what-is-aspire/)
 orquestan el servidor local y proporcionan un panel. Aspire no es necesario

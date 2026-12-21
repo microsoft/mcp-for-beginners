@@ -1,356 +1,342 @@
-# ماڈل کانٹیکسٹ پروٹوکول (MCP) ابتدائیوں کے لیے - اسٹڈی گائیڈ
+# ابتدائی افراد کے لیے MCP مطالعاتی رہنما
 
-یہ اسٹڈی گائیڈ "ماڈل کانٹیکسٹ پروٹوکول (MCP) ابتدائیوں کے لیے" نصاب کی ریپوزیٹری ساخت اور مواد کا جائزہ فراہم کرتی ہے۔ اس گائیڈ کو ریپوزیٹری کو مؤثر طریقے سے نیویگیٹ کرنے اور دستیاب وسائل سے زیادہ سے زیادہ فائدہ اٹھانے کے لیے استعمال کریں۔
+MCP کو سمجھنے سے لے کر اسے بنانے، محفوظ کرنے اور استعمال کرنے تک پانچ مراحل پر عمل کریں
+اپنا انضمام۔ آغاز کریں [مرکزی README](./README.md)، استعمال کریں
+اپنے مطالعے کی منصوبہ بندی کے لیے نیچے دیا گیا نقشہ، اور
+[اصطلاحات کی فہرست](./00-Introduction/glossary.md) نامانوس اصطلاحات کے لیے قریب ہی رکھیں۔
 
-## ریپوزیٹری کا جائزہ
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+تفصیلات اور نصاب کے منسلک ابتدائی مقامات کی جانچ کی گئی تھی
+3 دسمبر 2026 کو۔ کسی سبق کی ہدفی نظرثانی اس بات کی ضمانت نہیں کہ ہر
+بیرونی ہوسٹ یا سروس اسے سپورٹ کرتی ہے؛ اس سبق کے مطابقت سے متعلق نوٹس دیکھیں۔
 
-ماڈل کانٹیکسٹ پروٹوکول (MCP) ایک معیاری فریم ورک ہے جو AI ماڈلز اور کلائنٹ ایپلیکیشنز کے درمیان تعاملات کے لیے ہے۔ ابتدائی طور پر انثروپک نے اس کی تخلیق کی، اب MCP کو وسیع MCP کمیونٹی سرکاری GitHub تنظیم کے ذریعے برقرار رکھتی ہے۔ یہ ریپوزیٹری ایک جامع نصاب فراہم کرتی ہے جس میں C#، جاوا، جاوا اسکرپٹ، پائتھن، اور ٹائپ اسکرپٹ میں ہینڈز آن کوڈ مثالیں شامل ہیں، جو AI ڈویلپرز، سسٹم آرکیٹیکٹس، اور سافٹ ویئر انجینئرز کے لیے ڈیزائن کی گئی ہیں۔
+## اپنا راستہ منتخب کریں
 
-## بصری نصاب کا نقشہ
+- **MCP میں نئے ہیں:** یہاں سے شروع کریں [سمجھیں](#stage-1-understand)، پھر مکمل کریں
+  [بنائیں](#stage-2-build), [محفوظ کریں](#stage-3-secure)، اور
+  [استعمال کریں](#stage-4-apply) اس سے پہلے کہ کوئی [مزید آگے بڑھیں](#stage-5-go-further) موضوع منتخب کریں۔
+- **اختیاری تیز رفتار راستہ:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **تخمینہ: 180–345 منٹ (تقریباً 3–6 گھنٹے)، سیٹ اپ کے وقت کے علاوہ.** یہ راستہ
+  تعمیر کے اسباق چھوڑ دیتا ہے؛ انہیں دوبارہ دیکھیں [مرحلہ 2](#stage-2-build) اس سے پہلے
+  کہ LLM کلائنٹس، ہوسٹ انضماموں یا ریموٹ ٹرانسپورٹس پر انحصار کریں۔
+- **مقامی سرور پہلے ہی بنا چکے ہیں:** سمجھنے اور بنانے کے سنگِ میل دیکھیں،
+  پھر محفوظ کریں سے آغاز کریں۔ ہر نفاذ کے بجائے ایک زبان منتخب کریں۔
+- **کلاؤڈ رسائی کے بغیر سیکھ رہے ہیں:** سمجھیں اور مقامی
+  سرور/کلائنٹ کی مشقیں بنائیں میں مکمل کریں۔ ماڈل فراہم کنندہ، شناخت فراہم کنندہ اور
+  تعیناتی کی مشقوں کے لیے الگ پیشگی تقاضے ہیں؛ صرف نصاب پڑھنے کے لیے
+  سروسز قائم نہ کریں۔
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## شروع کرنے سے پہلے
 
-## ریپوزیٹری کی ساخت
+سمجھیں کے لیے MCP کا تجربہ یا کلاؤڈ اکاؤنٹ درکار نہیں۔ بنانے کے لیے، کسی معاون
+زبان میں فائل میں ترمیم کرنے اور ٹرمینل کمانڈ چلانے سے واقف ہوں۔
+استعمال کریں [شروع کرنے کا طریقہ](./03-GettingStarted/README.md) اس زبان کی تیاری کے لیے
+رن ٹائم، پیکیج مینیجر اور ایڈیٹر۔ ہر نمونے کی README میں اس کے اپنے
+انحصارات اور کمانڈز درج ہیں۔
 
-ریپوزیٹری بارہ اہم حصوں میں منظم ہے، ہر ایک MCP کے مختلف پہلوؤں پر مرکوز ہے:
+ایک [ہوسٹ](./00-Introduction/glossary.md#host) ماڈل تک رسائی اور اجازتوں کا انتظام کرتا ہے؛
+اس کے [کلائنٹس](./00-Introduction/glossary.md#client) رابطہ کرتے ہیں
+[سرورز](./00-Introduction/glossary.md#server)۔ ماڈل تجویز کر سکتا ہے کہ کوئی
+[ٹول](./00-Introduction/glossary.md#tool) کال کیا جائے، لیکن وہ MCP کلائنٹ نہیں ہوتا۔
+حقیقی ڈیٹا یا لکھنے کی صلاحیت رکھنے والے ٹولز سے منسلک ہونے سے پہلے مقامی کیلکولیٹر سے آغاز کریں۔
 
-1. **تعارف (00-Introduction/)**
-   - ماڈل کانٹیکسٹ پروٹوکول کا جائزہ
-   - AI پائپ لائنز میں معیاری بنانے کی اہمیت
-   - عملی استعمال کے کیسز اور فوائد
+**سطحیں داخلے کے لیے درکار مہارتیں بیان کرتی ہیں:** ابتدائی کا مطلب ہے کہ MCP پر پہلے کوئی کام نہیں کیا؛
+درمیانی کا مطلب ہے کہ آپ مقامی ٹول بنا اور جانچ سکتے ہیں؛ اعلیٰ کا مطلب ہے کہ آپ
+اس کی جانچ بھی کر سکتے ہیں اور اس کی اجازتوں کی حدود بھی سمجھا سکتے ہیں۔
 
-2. **کور تصورات (01-CoreConcepts/)**
-   - کلائنٹ-سرور آرکیٹیکچر
-   - اہم پروٹوکول اجزاء
-   - MCP میں پیغام رسانی کے پیٹرنز
-   - موجودہ تفصیلات: [MCP میں کیا بدلا ہے: 2026-07-28 تفصیلات](./01-CoreConcepts/mcp-2026-07-28.md) — اسٹیٹ لیس پروٹوکول کور، ایکسٹینشنز فریم ورک، اور روٹس/ سیمپلنگ/ لاگنگ کی منسوخیاں
+**تمام اوقات منصوبہ بندی کے تخمینے ہیں، مکمل کرنے کے ناپے ہوئے اوقات نہیں.** مختص کریں
+کسی تصور یا کیس اسٹڈی کے مطالعے کے لیے 20–40 منٹ، عام
+عملی سبق کے لیے 45–90 منٹ، اور اعلیٰ درجے کے انضمام کے لیے 60–120 منٹ۔ مستثنیات
+ذیل میں دکھائی گئی ہیں۔ اوقات میں رن ٹائم کی تنصیب، ڈاؤن لوڈز، کلاؤڈ کی فراہمی،
+اور مسائل حل کرنے کا وقت شامل نہیں۔ نیویگیشن انڈیکس اور متبادل زبانوں کے حل
+اضافی وقت والے اسباق نہیں ہیں۔
 
-3. **سیکیورٹی (02-Security/)**
-   - MCP پر مبنی نظاموں میں سیکیورٹی خطرات
-   - نافذ کرنے کے لیے بہترین طریقے
-   - توثیق اور اجازت حکمت عملی
-   - ہاتھوں پر [CIMD اور DCR اجازت کی مثال](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **جامع سیکیورٹی دستاویزات**:
-     - MCP سیکیورٹی بہترین طریقے
-     - Azure مواد کی حفاظت کا نفاذ گائیڈ
-     - MCP سیکیورٹی کنٹرولز اور تکنیکیں
-     - MCP بہترین طریقے جلدی حوالہ
-   - **اہم سیکیورٹی موضوعات**:
-     - پرامپٹ انجیکشن اور ٹول زہریلا حملے
-     - سیشن ہائی جیکنگ اور الجھی ہوئی نائب مسائل
-     - ٹوکن پاس تھرو کمزوریاں
-     - ضرورت سے زیادہ اجازتیں اور رسائی کنٹرول
-     - AI اجزاء کے لیے سپلائی چین سیکیورٹی
-     - مائیکروسافٹ پرامپٹ شیلڈز انضمام
+## سیکھنے کے پانچ مراحل
 
-4. **شروع کرنا (03-GettingStarted/)**
-   - ماحول کی ترتیب اور کنفیگریشن
-   - بنیادی MCP سرور اور کلائنٹس بنانا
-   - موجودہ ایپلیکیشنز کے ساتھ انضمام
-   - شامل ہیں:
-     - پہلا سرور نفاذ
-     - کلائنٹ ڈیولپمنٹ
-     - LLM کلائنٹ انضمام
-     - VS کوڈ انضمام
-     - سرور-سینٹ ایونٹس (SSE) سرور
-     - ایڈوانسڈ سرور استعمال
-     - HTTP اسٹریمینگ
-     - AI ٹول کٹ انضمام
-     - ٹیسٹنگ حکمت عملی
-     - تعیناتی رہنما خطوط
+| مرحلہ | مقصد | آگے بڑھنے کے لیے آپ کو یہ کرنے کے قابل ہونا چاہیے... |
+| --- | --- | --- |
+| [1۔ سمجھیں](#stage-1-understand) | پروٹوکول اور اس کی حدود بیان کریں | ہوسٹ، کلائنٹ، سرور، ٹول، ریسورس اور پرامپٹ میں فرق بتائیں۔ |
+| [2۔ بنائیں](#stage-2-build) | مقامی سرور اور کلائنٹ چلائیں اور ان کا معائنہ کریں | ٹول چلائیں، اس کے دلائل اور نتیجے کا معائنہ کریں، اور ٹرانسپورٹ کی وضاحت کریں۔ |
+| [3۔ محفوظ کریں](#stage-3-secure) | انضمام کو شیئر کرنے سے پہلے رسائی محفوظ بنائیں | تصدیق اور اجازت میں فرق بتائیں اور غیر مجاز عمل کو مسترد کریں۔ |
+| [4۔ استعمال کریں](#stage-4-apply) | حقیقی صورتِ حال میں انضمام کی جانچ اور استعمال کریں | کامیاب ٹیسٹ دکھائیں، ناکامی کی وضاحت کریں، اور تعیناتی کے کنٹرولز کا جواز پیش کریں۔ |
+| [5۔ مزید آگے بڑھیں](#stage-5-go-further) | تخصص یا تعاون کا انتخاب کریں | منتخب شاخ مکمل کریں اور اس کے مفروضے اور حدود درج کریں۔ |
 
-5. **عملی نفاذ (04-PracticalImplementation/)**
-   - مختلف پروگرامنگ زبانوں کے SDKs کا استعمال
-   - ڈی بگنگ، ٹیسٹنگ، اور بجلی کی توثیق کی تکنیکیں
-   - قابلِ استعمال پرومپٹ ٹیمپلیٹس اور ورک فلو تیار کرنا
-   - عمل درآمد کی مثالوں کے ساتھ نمونہ پروجیکٹس
+ہر سبق کا ایک **بنیادی مرحلہ** ذیل میں ہے۔ فولڈرز کے نمبر برقرار رہتے ہیں:
+سیکھنے کی ترتیب صرف ڈائریکٹری کی ترتیب نہیں ہے۔ معاون نمونوں اور حل کی
+READMEs اپنے اصل سبق کے اسی مرحلے میں شامل ہیں۔ حوالہ جاتی مواد اور
+اصطلاحات کی فہرست کسی بھی مرحلے پر دوبارہ دیکھی جا سکتی ہے۔
 
-6. **ایڈوانسڈ موضوعات (05-AdvancedTopics/)**
-   - کانٹیکسٹ انجینئرنگ تکنیکیں
-   - فاؤنڈری ایجنٹ انضمام
-   - ملٹی موڈل AI ورک فلو 
-   - OAuth2 توثیق ڈیموز
-   - حقیقی وقت کی تلاش کی صلاحیتیں
-   - حقیقی وقت کی اسٹریمینگ
-   - روٹ کانٹیکسٹ کی نفاذ
-   - روٹنگ حکمت عملیاں
-   - سیمپلنگ تکنیکیں
-   - اسکیلنگ طریقے
-   - سیکیورٹی غور و فکر
-   - اینٹرا ID سیکیورٹی انضمام
-   - ویب تلاش انضمام
-   - مخالف ملٹی ایجنٹ استدلال (مباحثہ پیٹرنز)
+## مرحلہ 1: سمجھیں
 
-7. **کمیونٹی شراکتیں (06-CommunityContributions/)**
-   - کوڈ اور دستاویزات میں تعاون کیسے کریں
-   - GitHub کے ذریعے تعاون
-   - کمیونٹی کے ذریعے بہتر بنانے اور تاثرات
-   - مختلف MCP کلائنٹس کا استعمال (Claude ڈیسکٹاپ، Cline، VSCode)
-   - مشہور MCP سرورز کے ساتھ کام کرنا بشمول امیج جنریشن
+**داخلے کی شرط:** MCP کا کوئی تجربہ درکار نہیں۔ **سطح:** ابتدائی۔
+اسی ترتیب سے پڑھیں؛ اصطلاحات کی فہرست کو یاد کرنے کے بجائے حوالے کے طور پر استعمال کریں۔
 
-8. **ابتدائی اپنانے سے اسباق (07-LessonsfromEarlyAdoption/)**
-   - حقیقی دنیا میں نفاذ اور کامیابی کی کہانیاں
-   - MCP پر مبنی حل کی تعمیر اور تعیناتی
-   - رجحانات اور مستقبل کا روڈ میپ
-   - **مائیکروسافٹ MCP سرورز گائیڈ**: 10 پروڈکشن ریڈی مائیکروسافٹ MCP سرورز کے لیے جامع گائیڈ بشمول:
-     - Microsoft Learn Docs MCP سرور
-     - Azure MCP سرور (15+ خصوصی کنیکٹرز)
-     - GitHub MCP سرور
-     - Azure DevOps MCP سرور
-     - MarkItDown MCP سرور
-     - SQL Server MCP سرور
-     - Playwright MCP سرور
-     - Dev Box MCP سرور
-     - Microsoft Foundry MCP سرور
-     - Microsoft 365 Agents Toolkit MCP سرور
+| ترتیب | سبق | تخمینی وقت |
+| --- | --- | --- |
+| 1 | [00 تعارف](./00-Introduction/README.md) | 20–40 منٹ |
+| 2 | [01 بنیادی تصورات](./01-CoreConcepts/README.md) | 20–40 منٹ |
+| 3 | [2026-07-28 کی تفصیلات](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 منٹ |
 
-9. **بہترین طریقے (08-BestPractices/)**
-   - کارکردگی کی ٹیوننگ اور اصلاح
-   - غلطی برداشت کرنے والے MCP نظاموں کا ڈیزائن
-   - ٹیسٹنگ اور مزاحمت کی حکمت عملیاں
+**سنگِ میل:** بیان کریں کہ ہوسٹ کلائنٹ کے ذریعے سرور کو کال کیسے کرتا ہے، اور
+ہر ایک کی ایک مثال دیں: [ریسورس](./00-Introduction/glossary.md#resource),
+[پرامپٹ](./00-Introduction/glossary.md#prompt)، اور ٹول۔ وضاحت کریں کہ ٹول
+کی تفصیل اسے چلانے کی اجازت کیوں نہیں دیتی۔ پھر بنانے کے مرحلے پر جائیں۔
 
-10. **کیس اسٹڈیز (09-CaseStudy/)**
-    - **سات جامع کیس اسٹڈیز** جو مختلف منظرناموں میں MCP کی مطابقت دکھاتی ہیں:
-    - **Azure AI ٹریول ایجنٹس**: Azure OpenAI اور AI سرچ کے ساتھ ملٹی ایجنٹ آرکیسٹریشن
-    - **Azure DevOps انضمام**: YouTube ڈیٹا اپڈیٹس کے ساتھ ورک فلو عمل کا خودکار کرنا
-    - **حقیقی وقت دستاویز بازیافت**: پائتھن کنسول کلائنٹ کے ساتھ HTTP اسٹریمینگ
-    - **انٹرایکٹو اسٹڈی پلان جنریٹر**: Chainlit ویب ایپ کے ساتھ مکالماتی AI
-    - **ایڈیٹر میں دستاویزات**: GitHub کوپائلٹ ورک فلو کے ساتھ VS کوڈ انضمام
-    - **Azure API مینجمنٹ**: MCP سرور تخلیق کے ساتھ انٹرپرائز API انضمام
-    - **GitHub MCP رجسٹری**: ایکو سسٹم کی ترقی اور ایجنٹک انضمام پلیٹ فارم
-    - انٹرپرائز انضمام، ڈویلپر پیداواریت، اور ایکو سسٹم ترقی پر محیط عمل درآمد کی مثالیں
+## مرحلہ 2: بنائیں
 
-11. **ہاتھوں پر ورکشاپ (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - MCP کو AI ٹول کٹ کے ساتھ ملانے والی جامع ہاتھوں پر ورکشاپ
-    - ذہین ایپلیکیشنز کی تعمیر جو AI ماڈلز کو حقیقی دنیا کے اوزاروں سے جوڑتی ہیں
-    - عملی ماڈیولز جو بنیادیات، کسٹم سرور ڈیولپمنٹ، اور پروڈکشن کی تعیناتی حکمت عملیاں کور کرتے ہیں
-    - **لیب ساخت**:
-      - لیب 1: MCP سرور کے بنیادیات
-      - لیب 2: ایڈوانسڈ MCP سرور ڈیولپمنٹ
-      - لیب 3: AI ٹول کٹ انضمام
-      - لیب 4: پروڈکشن کی تعیناتی اور اسکیلنگ
-    - مرحلہ وار ہدایات کے ساتھ لیب پر مبنی سیکھنے کا طریقہ
+**داخلے کی شرط:** سمجھیں کا سنگِ میل اور ایک ترتیب شدہ پروگرامنگ ماحول۔
+**سطح:** ابتدائی۔ آغاز کریں
+[ماحول کے سیٹ اپ](./03-GettingStarted/README.md)سے، پھر بنیادی ترتیب پر عمل کریں۔
+LLM کلائنٹ کے لیے سبق میں بیان کردہ فراہم کنندہ کی ترتیب درکار ہے؛
+اسناد کو سورس فائلوں میں نہ رکھیں۔
 
-12. **MCP سرور ڈیٹا بیس انضمام لیبز (11-MCPServerHandsOnLabs/)**
-    - PostgreSQL انضمام کے ساتھ پروڈکشن ریڈی MCP سرور بنانے کے لیے **جامع 13 لیب سیکھنے کا راستہ**
-    - Zava ریٹیل استعمال کیس کے ذریعے **حقیقی دنیا کی ریٹیل اینالیٹکس نفاذ**
-    - **انٹرپرائز گریڈ پیٹرنز** بشمول رو لیول سیکیورٹی (RLS)، سیمانٹک سرچ، اور ملٹی ٹینیٹ ڈیٹا رسائی
-    - **مکمل لیب ساخت**:
-      - **لیبز 00-03: بنیادیں** - تعارف، آرکیٹیکچر، سیکیورٹی، ماحول کی ترتیب
-      - **لیبز 04-06: MCP سرور کی تعمیر** - ڈیٹا بیس ڈیزائن، MCP سرور نفاذ، ٹول ڈیولپمنٹ
-      - **لیبز 07-09: ایڈوانسڈ خصوصیات** - سیمانٹک سرچ، ٹیسٹنگ اور ڈی بگنگ، VS کوڈ انضمام
-      - **لیبز 10-12: پروڈکشن اور بہترین طریقے** - تعیناتی، مانیٹرنگ، اصلاح
-    - **شامل تکنالوجیز**: FastMCP فریم ورک، PostgreSQL، Azure OpenAI، Azure Container Apps، Application Insights
-    - **سیکھنے کے نتائج**: پروڈکشن ریڈی MCP سرور، ڈیٹا بیس انضمام پیٹرنز، AI سے چلنے والی اینالیٹکس، انٹرپرائز سیکیورٹی
+| ترتیب | سبق | تخمینی وقت |
+| --- | --- | --- |
+| 1 | [03.01 آپ کا پہلا سرور](./03-GettingStarted/01-first-server/README.md) | 45–90 منٹ |
+| 2 | [03.02 کلائنٹ](./03-GettingStarted/02-client/README.md) | 45–90 منٹ |
+| 3 | [03.03 LLM کے ساتھ کلائنٹ](./03-GettingStarted/03-llm-client/README.md) | 45–90 منٹ |
+| 4 | [03.04 VS Code انضمام](./03-GettingStarted/04-vscode/README.md) | 45–90 منٹ |
+| 5 | [03.05 stdio ٹرانسپورٹ](./03-GettingStarted/05-stdio-server/README.md) | 45–90 منٹ |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 منٹ |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 منٹ |
+| اختیاری | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 منٹ |
+| اختیاری | [03.12 MCP ہوسٹس کی ترتیب](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 منٹ |
+| اختیاری — کلاؤڈ درکار ہے | [03.16 Foundry Toolbox کیا ہے؟](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure، بامعاوضہ وسائل) | 30–45 منٹ |
 
-13. **ٹولنگ (12-tooling/)**
-    - MCP کو کوپائلٹ ایپ اور دیگر اوزار میں استعمال کرنا سیکھیں
+03.02 کے لیے، [مکمل کلائنٹ مثالیں](./03-GettingStarted/02-client/complete_examples.md)
+اختیاری معاون مواد ہیں، وقت کے حساب سے ایک اور بنیادی مرحلہ نہیں۔
 
-## اضافی وسائل
+اختیاری اسباق متبادل ہوسٹ/ٹولنگ کی مشق ہیں، تمام بعد کے اسباق کے لیے لازمی شرط نہیں
+ہیں۔ ان میں درج ایڈیٹر اور اکاؤنٹ کی ضروریات پوری کریں۔
+اگر آپ کے پاس ماڈل فراہم کنندہ کا اکاؤنٹ نہیں ہے تو پہلے مقامی سرور،/کلائنٹ
+اور ٹرانسپورٹ کا کام مکمل کریں، اور بعد میں LLM کی مشق پر واپس آئیں۔
 
-ریپوزیٹری مددگار وسائل شامل کرتا ہے:
+Inspector کے لیے پیچ شدہ 2.18.0 ریلیز استعمال کریں اور جدید پروٹوکول منتخب کریں۔
+اگر آپ کی رجسٹری میں یہ ورژن موجود نہ ہو تو
+[Inspector کی رہنما دستاویز](./03-GettingStarted/13-mcp-inspector/README.md) ایک
+سورس سے بنائے گئے CLI متبادل کا لنک دیتی ہے۔ متاثرہ 2.17.0 ریلیز استعمال نہ کریں۔
 
-- **تصاویر کا فولڈر**: نصاب میں استعمال ہونے والے ڈایاگرامز اور تصاویر پر مشتمل
-- **ترجمے**: دستاویزات کے خودکار کثیر زبانی ترجمے کے ساتھ
-- **سرکاری MCP وسائل**:
-  - [MCP دستاویزات](https://modelcontextprotocol.io/)
-  - [MCP تفصیلات](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub ریپوزیٹری](https://github.com/modelcontextprotocol)
+**سنگِ میل:** اپنے کلائنٹ کے ذریعے کیلکولیٹر کال کریں، نتیجے کا معائنہ کریں،
+اور وضاحت کریں کہ [stdio](./00-Introduction/glossary.md#stdio) اور
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+میں کیا فرق ہے۔ مقامی جانچیں [03.08 جانچ](./03-GettingStarted/08-testing/README.md)
+ابھی کریں، اگر مفید ہو؛ اس کا بنیادی مرحلہ استعمال کریں ہے۔ غیر مصدقہ مثالیں مقامی رکھیں،
+پھر حساس ڈیٹا استعمال کرنے یا سرور شیئر کرنے سے پہلے محفوظ کریں کے مرحلے پر جائیں۔
 
-## اس ریپوزیٹری کا استعمال کیسے کریں
+## مرحلہ 3: محفوظ کریں
 
-1. **متسلسل سیکھنا**: منظم سیکھنے کے لیے ابواب کو ترتیب سے پیروی کریں (00 سے 11 تک)۔
-2. **زبان مخصوص توجہ**: اگر آپ کسی خاص پروگرامنگ زبان میں دلچسپی رکھتے ہیں، تو اپنی پسندیدہ زبان میں نفاذ کے لیے سیمپلز ڈائریکٹریز کو دریافت کریں۔
-3. **عملی نفاذ**: اپنا ماحول سیٹ اپ کرنے اور اپنا پہلا MCP سرور اور کلائنٹ بنانے کے لیے "شروع کرنا" سیکشن سے شروع کریں۔
-4. **ایڈوانسڈ دریافت**: بنیادیات پر عبور حاصل کرنے کے بعد، اپنے علم کو بڑھانے کے لیے ایڈوانسڈ موضوعات میں غوطہ لگائیں۔
-5. **کمیونٹی انگیجمنٹ**: MCP کمیونٹی میں شامل ہوں GitHub مباحثوں اور Discord چینلز کے ذریعے تاکہ ماہرین اور دیگر ڈویلپرز کے ساتھ جڑ سکیں۔
+**داخلے کی شرط:** بنائیں کا سنگِ میل۔ **سطح:** عملی کام کے لیے درمیانی؛
+سیکیورٹی کا جائزہ ابتدائی افراد بھی سمجھ سکتے ہیں۔ معاون مطالعے کی اپنی
+سطحیں ذیل میں درج ہیں۔
+اپنی ایپلیکیشن میں اسناد شامل کرنے سے پہلے جائزہ پڑھیں۔
 
-## MCP کلائنٹس اور ٹولز
+| ترتیب | سبق | تخمینی وقت |
+| --- | --- | --- |
+| 1 | [02 سیکیورٹی کا جائزہ](./02-Security/README.md) | 20–40 منٹ |
+| 2 | [03.11 سادہ تصدیق](./03-GettingStarted/11-simple-auth/README.md) | 60–120 منٹ |
+| 3 | [05 OAuth اجازت](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 منٹ |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 منٹ |
 
-نصاب مختلف MCP کلائنٹس اور ٹولز کو کور کرتا ہے:
+Entra کی مشق کے لیے ٹیننٹ/ایپلیکیشن کی وہ ترتیب درکار ہے جو اس کی
+README میں بیان کی گئی ہے۔ اگر آپ کو رسائی حاصل نہیں تو وسائل مہیا کیے بغیر ڈیزائن پڑھیں۔
+بنیادی تصدیق یا تنہا
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) کا مظاہرہ
+MCP HTTP اجازت کے عمل کا متبادل نہیں ہے۔
 
-1. **سرکاری کلائنٹس**:
-   - Visual Studio Code 
-   - MCP ان Visual Studio Code میں
-   - Claude ڈیسک ٹاپ
-   - Claude in VSCode 
-   - Claude API
+ضرورت کے مطابق یہ معاون مطالعے استعمال کریں؛ یہ سب محفوظ کریں کے مرحلے میں شامل ہیں۔ انٹرپرائز
+چیک لسٹس اختیاری حوالے ہیں، پہلے مقامی سرور کے لیے لازمی نہیں۔
 
-2. **کمیونٹی کلائنٹس**:
-   - Cline (ٹرمینل بیسڈ)
-   - Cursor (کوڈ ایڈیٹر)
-   - ChatMCP
-   - Windsurf
+| مطالعہ یا مشق | سطح | تخمینی وقت |
+| --- | --- | --- |
+| [سیکیورٹی کے بہترین طریقے](./02-Security/mcp-security-best-practices.md) | درمیانی سے اعلیٰ | 30 منٹ |
+| [سیکیورٹی کنٹرولز](./02-Security/mcp-security-controls.md) | اعلیٰ | 40 منٹ |
+| [بہترین طریقوں کا فوری حوالہ](./02-Security/mcp-best-practices.md) | درمیانی | 30 منٹ |
+| [Azure Content Safety کے تصورات](./02-Security/azure-content-safety.md) | ابتدائی سے درمیانی | 20 منٹ |
+| [Azure Content Safety کا نفاذ](./02-Security/azure-content-safety-implementation.md) (ڈیزائن کا حوالہ) | درمیانی | 20 منٹ |
+| [CIMD اور پرانے DCR کا تقابل](./02-Security/samples/cimd-dcr-auth/README.md) | اعلیٰ | 60–120 منٹ |
 
-3. **MCP مینجمنٹ ٹولز**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) بیان کرتا ہے
+کلائنٹ کے میٹاڈیٹا کو؛ [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+رجسٹریشن کا متروک متبادل ہے۔
 
-## مقبول MCP سرورز
+**سنگِ میل:** وضاحت کریں کہ [تصدیق](./00-Introduction/glossary.md#authentication)
+اور [اجازت](./00-Introduction/glossary.md#authorization)میں کیا فرق ہے، شناخت کریں
+کہ رسائی کا ٹوکن کس سروس کے لیے بنایا گیا ہے، اور اپنی مقامی مشق میں
+غیر مجاز درخواست مسترد ہوتے ہوئے دکھائیں۔ OAuth اور Entra کے اسباق یہاں ہیں،
+حالانکہ وہ ماڈیول 05 میں محفوظ ہیں۔ تعیناتی کے سبق اور شناخت پر منحصر کسی بھی
+مزید آگے بڑھیں انضمام سے پہلے انہیں دوبارہ دیکھیں۔
 
-ریپوزیٹری مختلف MCP سرورز متعارف کراتی ہے، بشمول:
+## مرحلہ 4: استعمال کریں
 
-1. **سرکاری مائیکروسافٹ MCP سرورز**:
-   - Microsoft Learn Docs MCP سرور
-   - Azure MCP سرور (15+ خصوصی کنیکٹرز)
-   - GitHub MCP سرور
-   - Azure DevOps MCP سرور
-   - MarkItDown MCP سرور
-   - SQL Server MCP سرور
-   - Playwright MCP سرور
-   - Dev Box MCP سرور
-   - Microsoft Foundry MCP سرور
-   - Microsoft 365 Agents Toolkit MCP سرور
+**داخلے کی شرط:** محفوظ کریں کا سنگِ میل۔ **سطح:** درمیانی۔
+جانچ اور تعیناتی کے لیے ماڈیول 03 پر واپس جائیں، پھر ان مہارتوں کا اطلاق
+ماڈیول 04 میں کریں، ماڈیول 08 میں قابلِ اعتماد کارکردگی کا جائزہ لیں، اور ماڈیول 09 سے کیس اسٹڈی منتخب کریں۔
+تعیناتی کے لیے سبق میں درج پلیٹ فارم سے متعلق پیشگی تقاضے درکار ہیں اور اس پر
+اخراجات آ سکتے ہیں؛ تعیناتی کا ڈیزائن اس بات کا ثبوت نہیں کہ ماحول تیار ہے۔
 
-2. **سرکاری حوالہ سرورز**:
-   - فائل سسٹم
-   - Fetch
-   - میموری
-   - سلسلہ وار تفکر
+| ترتیب | سبق | تخمینی وقت |
+| --- | --- | --- |
+| 1 | [03.08 جانچ](./03-GettingStarted/08-testing/README.md) | 45–90 منٹ |
+| 2 | [03.09 تعیناتی](./03-GettingStarted/09-deployment/README.md) | 60–120 منٹ |
+| 3 | [04 عملی نفاذ](./04-PracticalImplementation/README.md) | 60–120 منٹ |
+| 4 | [04 صفحہ بندی](./04-PracticalImplementation/pagination/README.md) | 45–90 منٹ |
+| اختیاری مشق | [04 کیشنگ](./04-PracticalImplementation/caching/README.md) | 30–45 منٹ |
+| 5 | [08 بہترین طریقے](./08-BestPractices/README.md) | 20–40 منٹ |
+| اختیاری مشق | [08 قابلِ اعتماد کارکردگی کے سائیڈ کارز](./08-BestPractices/reliability-sidecars/README.md) | 60–120 منٹ |
+| اختیاری مشق | [08 ٹول ڈیزائن](./08-BestPractices/tool-design/README.md) | 60–90 منٹ |
+| 6 | [09 کیس اسٹڈی کا جائزہ](./09-CaseStudy/README.md) | 20–40 منٹ |
 
-3. **تصویر پیداوار**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+بنیادی مشق کے بعد کیس اسٹڈی منتخب کریں۔ یہ متبادل ہیں، ہر حوالہ شدہ سروس
+کو تعینات کرنے کی شرط نہیں:
 
-4. **ڈیولپمنٹ ٹولز**:
-   - Git MCP
-   - ٹرمینل کنٹرول
-   - کوڈ اسسٹنٹ
+| کیس اسٹڈی | تخمینی وقت |
+| --- | --- |
+| [ٹریول ایجنٹس](./09-CaseStudy/travelagentsample.md) | 20–40 منٹ |
+| [Azure DevOps اور YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 منٹ |
+| [دستاویزات کی بازیافت، مطالعاتی منصوبے، اور ایڈیٹر انضمام](./09-CaseStudy/docs-mcp/README.md) | 45–90 منٹ |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20-40 منٹ |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 منٹ |
+| [سوشل پبلشنگ](./09-CaseStudy/publora-social-publishing.md) | 20-40 منٹ |
 
-5. **مخصوص سرورز**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**چیک پوائنٹ:** اپنے منتخب نمونے کے لیے چیکس چلائیں، ایک متوقع
+ناکامی کی وضاحت کریں، اور اس کی بیرونی سروس اور اجازتوں کی ضروریات شناخت کریں۔
+اسے شیئر کرنے سے پہلے، Secure پر واپس جائیں اور کنفیگریشن
+میں تبدیلیوں کے بعد Testing دوبارہ کریں۔ Go further کی کسی شاخ تک جاری رکھیں؛ آپ کو ہر شاخ مکمل کرنے کی ضرورت نہیں۔
 
-## تعاون
+## مرحلہ 5: مزید آگے بڑھیں
 
-یہ ریپوزیٹری کمیونٹی سے تعاون کو خوش آمدید کہتی ہے۔ MCP ایکو سسٹم میں مؤثر تعاون کے لیے کمیونٹی شراکتوں کے سیکشن کو دیکھیں۔
+**داخلہ:** چیک پوائنٹ لاگو کریں، نیز نیچے دی گئی شاخ کی شرائط بھی۔
+تمام اعلیٰ اسباق کو ڈائریکٹری کی ترتیب سے پڑھنے کے بجائے ایسے موضوعات چنیں جو آپ کے مقصد میں مدد دیں
+۔ [اعلیٰ موضوعات کی فہرست](./05-AdvancedTopics/README.md)
+اور [نمونوں کی فہرست](./05-AdvancedTopics/samples/README.md) مطالعے کو
+ان کے نفاذ سے جوڑتی ہیں۔ OAuth اور Entra، Secure کے حصے میں ہی رہتے ہیں۔
 
-----
+### اپنے نفاذ کو وسعت دیں
 
-*یہ اسٹڈی گائیڈ آخری بار 9 ستمبر 2026 کو اپ ڈیٹ کیا گیا تھا۔ یہ MCP
-تفصیلات `2026-07-28` کی عکاسی کرتا ہے، موجودہ پروٹوکول ریویژن۔ کچھ ہاتھوں پر
-مثالیں واضح طور پر `2025-11-25` ورژن پر مبنی ہیں جبکہ ان کے SDKs اور ٹولز
-اسٹیٹ لیس پروٹوکول APIs کو اپناتے ہیں۔*
+**سطح:** اعلیٰ۔ اپنے آزمودہ مقامی سرور کو نقطۂ آغاز بنائیں۔
+فراہم کنندہ پر مبنی موضوعات کے لیے وہ اسناد اور وسائل درکار ہیں جن کا نام ہر
+سبق میں دیا گیا ہے؛ فراہم کنندہ کے ذریعے براہِ راست جنریشن، فرسودہ MCP Sampling فیچر نہیں ہے۔
+براہِ راست جنریشن کی مشق کے لیے، ایسا معاون ڈپلائمنٹ منتخب کریں جو
+Responses API اور reasoning-effort سیٹنگز سے مطابقت رکھتا ہو۔ سبق کی
+شرائط اور اخراجات دیکھیں؛ مقامی ٹیسٹوں کے لیے کلاؤڈ اکاؤنٹ درکار نہیں۔
+
+| سبق | اضافی شرط یا توجہ | تخمینی وقت |
+| --- | --- | --- |
+| [03.10 سرور کا اعلیٰ استعمال](./03-GettingStarted/10-advanced/README.md) | ٹولز، وسائل، اور پرامپٹس | 60-120 منٹ |
+| [03.14 صارف یا ماڈل سے پوچھیں (منتقل شدہ)](./03-GettingStarted/14-sampling/README.md) | پرانے بک مارکس کے لیے برقرار؛ 3.18 پر بھیجتا ہے (صارف سے پوچھیں) اور 5.6 یا 3.3 میں (ماڈل سے پوچھیں) | 5 منٹ |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Apps سپورٹ والا مطابقت پذیر میزبان | 60-120 منٹ |
+| [03.16 Foundry Toolbox کیا ہے؟](./03-GettingStarted/16-foundry-toolbox/README.md) (اختیاری – کلاؤڈ درکار ہے) | Azure سبسکرپشن اور Toolbox والا Foundry پروجیکٹ (بامعاوضہ وسائل) | 30-45 منٹ |
+| [03.17 بے حالت درخواستیں اور واضح ہینڈلز](./03-GettingStarted/17-stateless-core/README.md) | پہلے سرور/کلائنٹ کے اسباق؛ Python، TypeScript، یا C# (Java اور Rust پورٹس صرف بنیادی تبادلے کا احاطہ کرتے ہیں)؛ کلاؤڈ پر انحصار نہیں | 45-60 منٹ |
+| [03.18 متعدد مرحلوں میں صارف کا اِن پٹ](./03-GettingStarted/18-multi-round-trip/README.md) | بے حالت درخواستیں؛ Python، TypeScript، یا C#؛ غیر حساس مقامی اِن پٹ؛ Python میں URL موڈ، اور Java میں URL موڈ سے مطابقت رکھنے والا کلائنٹ | 45-60 منٹ |
+| [03.19 سبسکرپشنز اور تبدیلی کے ایونٹس](./03-GettingStarted/19-subscriptions/README.md) | بے حالت درخواستیں اور کیشنگ لیب؛ صرف Python؛ کلاؤڈ پر انحصار نہیں | 30-45 منٹ |
+| [03.20 نومبر کے peer کو منتقل کریں اور ثابت کریں کہ کون سا پروٹوکول چلا](./03-GettingStarted/20-migrate-legacy-peer/README.md) | بے حالت درخواستیں؛ Python لیب، اور Python، TypeScript، C#، Java، اور Rust کے لیے منتقلی کارڈز؛ کلاؤڈ پر انحصار نہیں | 60-75 منٹ |
+| [05 Azure انٹیگریشن](./05-AdvancedTopics/mcp-integration/README.md) | لائیو کام کے لیے Azure کنفیگریشن | 60-120 منٹ |
+| [05 ملٹی موڈیلٹی](./05-AdvancedTopics/mcp-multi-modality/README.md) | منتخب میڈیا کے لیے ماڈل/فراہم کنندہ کی سپورٹ | 60-120 منٹ |
+| [05 OAuth ڈپلائمنٹ ڈیزائن کا ضمیمہ](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (اختیاری) | [مقامی OAuth سبق](./05-AdvancedTopics/mcp-oauth2-demo/README.md) اور [کیس اسٹڈیز](./09-CaseStudy/README.md) | 60-120 منٹ |
+| [05 واضح سیاق و سباق](./05-AdvancedTopics/mcp-root-contexts/README.md) | وسائل کے URI اور اجازت | 60-120 منٹ |
+| [05 روٹنگ](./05-AdvancedTopics/mcp-routing/README.md) | درخواست کی ہینڈلنگ اور ٹول اسکیما | 60-120 منٹ |
+| [05 ماڈل کو براہِ راست کال کریں](./05-AdvancedTopics/mcp-sampling/README.md) | واضح ماڈل-فراہم کنندہ کنفیگریشن، لاگت کی حدود، اور رضامندی | 60-120 منٹ |
+| [05 اسکیلنگ](./05-AdvancedTopics/mcp-scaling/README.md) | قابلِ اعتماد ہونے اور ڈپلائمنٹ کے اسباق لاگو کریں | 60-120 منٹ |
+| [05 سکیورٹی کو مضبوط بنانا](./05-AdvancedTopics/mcp-security/README.md) | پہلے Secure کا دوبارہ جائزہ لیں | 60-120 منٹ |
+| [05 ویب سرچ ٹول کا نمونہ](./05-AdvancedTopics/web-search-mcp/README.md) | لائیو سرچ کے لیے SerpAPI اسناد | 60-120 منٹ |
+| [05 حقیقی وقت کی اسٹریمنگ](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP اور منسوخی | 60-120 منٹ |
+| [05 حقیقی وقت کی تلاش](./05-AdvancedTopics/mcp-realtimesearch/README.md) | تلاش کا ورک فلو اور نتائج کی ہینڈلنگ | 60-120 منٹ |
+| [05 Foundry ایجنٹ انٹیگریشن](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | لائیو انٹیگریشن کے لیے Foundry کنفیگریشن | 60-120 منٹ |
+| [05 سیاق و سباق کی انجینئرنگ](./05-AdvancedTopics/mcp-contextengineering/README.md) | واضح سیاق و سباق اور ٹول کے نتائج | 60-120 منٹ |
+| [05 کسٹم ٹرانسپورٹس](./05-AdvancedTopics/mcp-transport/README.md) | معیاری ٹرانسپورٹس اور JSON-RPC | 60-120 منٹ |
+| [05 پروٹوکول کی خصوصیات](./05-AdvancedTopics/mcp-protocol-features/README.md) | دریافت، میٹاڈیٹا، اور خامیاں | 60-120 منٹ |
+| [05 مخالفانہ ملٹی ایجنٹ استدلال](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | ایجنٹ آرکیسٹریشن اور محدود ٹول رسائی | 60-120 منٹ |
+| [05.18 Foundry Toolbox کے ساتھ ہوسٹ کردہ ایجنٹ](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (اختیاری – کلاؤڈ درکار ہے) | سبق 03.16؛ Azure سبسکرپشن، Toolbox والا Foundry پروجیکٹ، اور ڈپلائے کیا گیا ماڈل (بامعاوضہ وسائل)؛ صرف Python یا .NET | 60-90 منٹ |
+| [05.19 بیٹا ایکسٹینشنز: Skills، Server Cards، اور Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (اختیاری مضمون) | پروٹوکول کی خصوصیات؛ صرف Python؛ مقامی poll-mode Events فکسچر | 45-60 منٹ |
+| [05.20 Tasks ایکسٹینشن: وعدہ نہیں، ٹاسک واپس کریں](./05-AdvancedTopics/mcp-tasks/README.md) | پروٹوکول کی خصوصیات؛ Python یا C#؛ مقامی ٹاسک اسٹور | 60-75 منٹ |
+| [05.21 گیٹ وے پالیسی: اس درخواست کی اجازت دیں جسے گیٹ وے حقیقتاً آگے بھیجتا ہے](./05-AdvancedTopics/mcp-gateway-policy/README.md) | بے حالت درخواستیں اور OAuth کی بنیادی باتیں؛ Python یا TypeScript؛ مقامی issuer؛ اختیاری APIM پالیسی لاگو نہیں ہوتی | 75-90 منٹ |
+| [05.22 انٹرپرائز تصدیق: یہ ٹوکن کس نے جاری کیا، اور کس کے لیے؟](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth کی بنیادی باتیں اور [سکیورٹی کا سبق](./02-Security/README.md)؛ Python یا TypeScript؛ صرف مقامی issuers، Entra یا Okta tenant نہیں | 60-90 منٹ |
+
+### کمیونٹی سے سیکھیں
+
+**سطح:** درمیانی۔ گفتگو کے لیے کوئی ٹھوس سوال یا چھوٹی تبدیلی ساتھ لائیں۔
+پہلے 06، پھر 07 پڑھیں؛ سرور گائیڈ کو حوالہ سمجھیں، توثیق نہیں
+کہ فہرست میں شامل ہر انٹیگریشن کی توثیق کی گئی ہے۔
+
+| سبق | تخمینی وقت |
+| --- | --- |
+| [06 کمیونٹی میں تعاون](./06-CommunityContributions/README.md) | 20-40 منٹ |
+| [06 دریافت کرنا، اعتماد کرنے جیسا نہیں](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 منٹ |
+| [07 ابتدائی اپنانے کے اسباق](./07-LessonsfromEarlyAdoption/README.md) | 20-40 منٹ |
+| [07 Microsoft MCP سرور گائیڈ](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 منٹ |
+
+### ایک مکمل ورک فلو بنائیں
+
+**سطح:** درمیانی۔
+[ماڈیول 10 کی شرائط](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Python، Git، ایڈیٹر، اور منتخب براؤزر کے/ماڈل کی مشقوں کے لیے دیکھیں۔
+یہ لیبز ترتیب سے مکمل کریں:
+
+| لیب | تخمینی وقت |
+| --- | --- |
+| [10.1 ماڈلز اور ایجنٹس دریافت کریں](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 منٹ |
+| [10.2 براؤزر ایجنٹ جوڑیں](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 منٹ |
+| [10.3 موسم کا سرور بنائیں](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 منٹ |
+| [10.4 ڈیولپمنٹ ورک فلو خودکار بنائیں](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 منٹ |
+
+### ڈیٹابیس سے بازیافت شامل کریں
+
+**سطح:** اعلیٰ۔
+[ڈیٹابیس اور RAG لیب کے جائزے](./11-MCPServerHandsOnLabs/README.md)
+سے آف لائن مشقیں یا کنفیگر کردہ PostgreSQL/Azure پر کام منتخب کرنے کے لیے رہنمائی لیں۔
+سیکھیں [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+اور [ایمبیڈنگز](./00-Introduction/glossary.md#embedding) بطور ایپلیکیشن تصورات،
+نہ کہ MCP کے اضافی بنیادی اجزا۔ لیبز ترتیب سے کریں؛ یہ مل کر ایک ایپلیکیشن بناتی ہیں۔
+
+| لیب | تخمینی وقت |
+| --- | --- |
+| [11.00 تعارف](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 منٹ |
+| [11.01 آرکیٹیکچر](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 منٹ |
+| [11.02 سکیورٹی](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 منٹ |
+| [11.03 سیٹ اپ](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 منٹ |
+| [11.04 ڈیٹابیس](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 منٹ |
+| [11.05 MCP سرور](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 منٹ |
+| [11.06 ٹولز](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 منٹ |
+| [11.07 معنوی تلاش](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 منٹ |
+| [11.08 ٹیسٹنگ](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 منٹ |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 منٹ |
+| [11.10 ڈپلائمنٹ](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 منٹ |
+| [11.10 اختیاری: دو حقیقی ریپلیکس](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 منٹ |
+| [11.11 نگرانی](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 منٹ |
+| [11.12 بہترین طریقے](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 منٹ |
+
+### کوئی اور ہوسٹ دریافت کریں
+
+**سطح:** درمیانی۔
+[ٹولنگ کے جائزے](./12-tooling/README.md) سے استفادہ کریں اور سرور جوڑنے سے پہلے میزبان کے معاون
+پروٹوکول ریویژن اور اجازتوں کے ماڈل کی جانچ کریں۔
+
+| سبق | تخمینی وقت |
+| --- | --- |
+| [12.01 GitHub Copilot ایپ میں MCP](./12-tooling/01-copilot-app/README.md) | 45-90 منٹ |
+
+**چیک پوائنٹ:** وضاحت کریں کہ آپ کی منتخب شاخ کیا اضافہ کرتی ہے، جہاں دستیاب ہو اس کی مقامی
+مشق دوبارہ کریں، اور مقامی فکسچرز کو لائیو فراہم کنندہ کے
+رویے سے الگ پہچانیں۔ جب بھی آپ ٹرانسپورٹس، اسناد، ڈیٹا تک رسائی،
+یا ضمنی اثرات تبدیل کریں تو Testing اور Secure پر واپس جائیں۔
+
+## سیکھنا جاری رکھیں
+
+تعریفوں کے لیے [لغت](./00-Introduction/glossary.md) استعمال کریں،
+[پروٹوکول کی](https://modelcontextprotocol.io/) رہنمائی کے لیے سرکاری MCP دستاویزات
+اور SDK اور وضاحت نامے کی ڈیولپمنٹ کے لیے [MCP GitHub تنظیم](https://github.com/modelcontextprotocol)
+دیکھیں۔
+
+چھوٹی سی بہتری میں تعاون کے لیے،
+[کمیونٹی میں تعاون](./06-CommunityContributions/README.md).
+نصاب میں زبان کے لحاظ سے نمونے، ماخذ کی تمثیلات، اور
+خودکار طور پر تیار کردہ تراجم شامل ہیں؛ ماخذ میں تبدیلی کے لیے انگریزی سبق اور اس کی نمونہ
+README کو نقطۂ آغاز بنائیں۔
 
 ---
 

@@ -1,138 +1,201 @@
-# Cliente LLM Calculadora
+# Cliente LLM de calculadora
 
-Uma aplicação Java que demonstra como utilizar o LangChain4j para ligar a um serviço de calculadora MCP (Model Context Protocol) através da API MiniMax compatível com OpenAI.
+> [!NOTE]
+> Esta lição destina-se à [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Utiliza LangChain4j 1.24.1 e Spring Boot 4.1.2. O cliente seleciona explicitamente
+> `2026-07-28`, pelo que nunca recorre silenciosamente a um handshake legado.
+> Inicie o servidor do capítulo 1 com o `MODERN` transporte.
+
+Uma aplicação Java que demonstra como utilizar LangChain4j para ligar a um MCP (Protocolo de Contexto de Modelo) serviço de calculadora através da API compatível com OpenAI da MiniMax.
+Um LLM é um modelo de linguagem de grande dimensão. Uma definição de ferramenta indica ao modelo quais as
+operações disponíveis e que argumentos aceitam.
+
+## O que vai aprender
+
+Ligar um modelo a um servidor de calculadora e analisar as respetivas respostas.
 
 ## Pré-requisitos
 
-- Java 21 ou superior
-- Maven 3.6+ (ou utilizar o Maven wrapper incluído)
-- Uma chave de API MiniMax
-- Um serviço de calculadora MCP a correr em `http://localhost:8080`
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (ou utilizar o Maven Wrapper incluído)
+- Uma chave de API da MiniMax
+- O [servidor de calculadora](../../../01-first-server/solution/java/README.md)
+  em execução em `http://127.0.0.1:8080/mcp`
 
-## Obter a Chave API
+Execute os comandos a partir deste diretório. Os pedidos ao fornecedor podem ter custos.
+Os exemplos de pedidos e as definições das ferramentas são enviados para a MiniMax; utilize
+exemplos não confidenciais se os alterar.
 
-Esta aplicação usa a API MiniMax compatível com OpenAI. Siga estes passos para obter a sua chave e endpoint:
+Para cada chamada de ferramenta sugerida pelo modelo, reveja o nome e os argumentos apresentados.
+Introduza `y` para aprovar; qualquer outra resposta, ou a execução sem uma
+consola interativa, recusa a chamada. A aprovação não garante que uma ferramenta seja segura.
 
-### 1. Escolher um endpoint
-1. Use `https://api.minimax.io/v1` para o endpoint global
-2. Use `https://api.minimaxi.com/v1` para o endpoint China
+## Obter uma chave de API
 
-### 2. Criar uma chave API
-1. Crie uma chave API MiniMax a partir da sua conta MiniMax
+Esta aplicação utiliza a API compatível com OpenAI da MiniMax. Siga estes passos para obter a sua chave e o endpoint:
+
+### 1. Escolha um endpoint
+1. Utilize `https://api.minimax.io/v1` para o endpoint global
+2. Utilize `https://api.minimaxi.com/v1` para o endpoint da China
+
+### 2. Crie uma chave de API
+1. Crie uma chave de API MiniMax a partir da sua conta MiniMax
 2. Guarde a chave num local seguro
 
-### 3. Definir as Variáveis de Ambiente
+### 3. Defina as variáveis de ambiente
 
-#### No Windows (Prompt de Comando):
+#### No Windows (Linha de Comandos):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### No Windows (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### No macOS/Linux:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Configuração e Instalação
+## Configuração e instalação
 
-1. **Clone ou navegue até ao diretório do projeto**
+1. **Clone o projeto ou navegue até ao respetivo diretório**
 
 2. **Instale as dependências**:
    ```cmd
    mvnw clean install
    ```
-   Ou se tiver o Maven instalado globalmente:
+   No macOS/Linux:
+   ```bash
+   ./mvnw clean install
+   ```
+   Ou, se tiver o Maven instalado globalmente:
    ```cmd
    mvn clean install
    ```
 
-3. **Configure as variáveis de ambiente** (veja a secção "Obter a Chave API" acima)
+3. **Configure as variáveis de ambiente** (consulte a secção «Obter uma chave de API» acima)
 
-4. **Inicie o Serviço da Calculadora MCP**:
-   Assegure-se de que o serviço de calculadora MCP do capítulo 1 está a correr em `http://localhost:8080/sse`. Este deve estar a correr antes de iniciar o cliente.
+4. **Iniciar o serviço MCP Calculator**:
+   Inicie o servidor de calculadora associado antes do cliente. O respetivo endpoint
+   é `http://127.0.0.1:8080/mcp`.
 
-## Executar a Aplicação
+## Executar a aplicação
+
+No Windows:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## O que a Aplicação Faz
+No macOS/Linux:
+
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## O que faz a aplicação
 
 A aplicação demonstra três interações principais com o serviço de calculadora:
 
 1. **Adição**: Calcula a soma de 24.5 e 17.3
-2. **Raiz Quadrada**: Calcula a raiz quadrada de 144
-3. **Ajuda**: Mostra as funções disponíveis da calculadora
+2. **Raiz quadrada**: Calcula a raiz quadrada de 144
+3. **Ajuda**: Apresenta as funções de calculadora disponíveis
 
-## Saída Esperada
+## Resultado esperado
 
-Quando executado com sucesso, deverá ver uma saída semelhante a:
+Quando a execução é bem-sucedida, deverá ver um resultado semelhante a:
+A formulação do modelo e a escolha das ferramentas podem variar.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
 ```
 
-## Resolução de Problemas
+## Resolução de problemas
 
-### Problemas Comuns
+### Problemas comuns
 
-1. **"Variável de ambiente OPENAI_API_KEY não está definida"**
-   - Certifique-se de que definiu a variável de ambiente `OPENAI_API_KEY`
-   - Reinicie o terminal/prompt de comando após definir a variável
+1. **"OPENAI_API_KEY a variável de ambiente não está definida"**
+   - Defina `OPENAI_API_KEY` no mesmo terminal em que executa a aplicação.
+   - Se abrir um novo terminal, defina-a novamente antes de executar a aplicação.
 
-2. **"Conexão recusada para localhost:8080"**
-   - Assegure-se de que o serviço de calculadora MCP está a funcionar na porta 8080
-   - Verifique se outro serviço não está a usar a porta 8080
+2. **Ligação recusada a `127.0.0.1:8080`**
+   - Certifique-se de que o serviço de calculadora MCP está em execução na porta 8080
+   - Verifique se outro serviço está a utilizar a porta 8080
 
 3. **"Falha na autenticação"**
-   - Verifique se a sua chave API é válida
-   - Confirme que o `OPENAI_BASE_URL` corresponde ao endpoint que pretende usar
+   - Verifique se a sua chave de API é válida
+   - Verifique se `OPENAI_BASE_URL` corresponde ao endpoint que pretendia utilizar
 
-4. **Erros de build do Maven**
-   - Assegure-se de que está a usar Java 21 ou superior: `java -version`
-   - Tente limpar a build: `mvnw clean`
+4. **Erros de compilação do Maven**
+   - Certifique-se de que está a utilizar Java 25 LTS: `java -version`
+   - Experimente limpar a compilação: `mvnw clean`
 
 ### Depuração
 
-Para ativar o logging de depuração, adicione o seguinte argumento JVM ao executar:
+Para ativar o registo de depuração, adicione o seguinte argumento da JVM durante a execução:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+Os registos podem conter dados dos pedidos; utilize exemplos não confidenciais e reveja-os
+antes de os partilhar.
+
 ## Configuração
 
 A aplicação está configurada para:
-- Usar MiniMax-M3 por defeito; defina `MINIMAX_MODEL_ID` para selecionar `MiniMax-M3` ou `MiniMax-M2.7`
-- Ligar-se a `OPENAI_BASE_URL` quando configurado; caso contrário use `https://api.minimaxi.com/v1` quando `MINIMAX_REGION=cn_zh`, ou `https://api.minimax.io/v1` por defeito
-- Ligar ao serviço MCP em `http://localhost:8080/sse`
-- Usar um timeout de 60 segundos para pedidos
+
+- Utilizar `MiniMax-M3.1-Flash` por predefinição; defina `MINIMAX_MODEL_ID=MiniMax-M3` para o
+  outro modelo atual
+- Preservar os valores legados ou personalizados `MINIMAX_MODEL_ID` configurados explicitamente; a
+  disponibilidade depende do seu endpoint
+- Ligar a `OPENAI_BASE_URL` quando estiver definido; caso contrário, utilizar `https://api.minimaxi.com/v1` quando `MINIMAX_REGION=cn_zh`, ou `https://api.minimax.io/v1` por predefinição
+- Ligar ao serviço MCP em `http://127.0.0.1:8080/mcp` (HTTP em fluxo)
+- Utilizar um tempo limite de 60 segundos para os pedidos
 
 ## Dependências
 
-Dependências chave utilizadas neste projeto:
+Principais dependências utilizadas neste projeto:
 - **LangChain4j**: Para integração de IA e gestão de ferramentas
-- **LangChain4j MCP**: Para suporte ao Model Context Protocol
-- **LangChain4j OpenAI oficial**: Para integração da API MiniMax compatível com OpenAI
-- **Spring Boot**: Para o framework da aplicação e injeção de dependências
+- **LangChain4j MCP**: Para suporte do Protocolo de Contexto de Modelo
+- **LangChain4j OpenAI official**: Para integração com a API compatível com OpenAI da MiniMax
+- **Spring Boot**: Para a framework da aplicação e injeção de dependências
+
+## Testar sem credenciais na nuvem
+
+Execute `mvn clean verify` para executar os testes de pedidos ao modelo com simulações locais,
+bem como um teste de fixture MCP com o protocolo atual que exercita a fábrica
+de clientes de produção. Não são efetuados pedidos à MiniMax nem ao Azure. As chamadas a modelos em produção requerem as suas
+próprias credenciais e não são validadas pela bateria de testes offline.
 
 ## Licença
 
-Este projeto está licenciado sob a Apache License 2.0 - veja o ficheiro [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) para detalhes.
+Consulte a [licença](../../../../../../LICENSE) do repositório para obter mais informações.
+
+## Verifique o que aprendeu
+
+O teste offline comprova que as suas credenciais do fornecedor funcionam? Não. As chamadas em produção
+requerem as suas próprias credenciais e uma implementação disponível.
+
+## Resumo
+
+O cliente liga um modelo às ferramentas de calculadora disponibilizadas pelo servidor MCP.
+
+## O que se segue
+
+Continue com [a utilização de um servidor no VS Code](../../../04-vscode/README.md).
 
 ---
 

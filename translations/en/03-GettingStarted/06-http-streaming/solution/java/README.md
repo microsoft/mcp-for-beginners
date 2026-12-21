@@ -80,7 +80,7 @@ No credentials or external services are needed.
 With the server running, inspect the tool from the command line:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 `
+npx @modelcontextprotocol/inspector@2.18.0 `
   --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
   --connect-timeout 15000 --method tools/call --tool-name calculate `
   --tool-arg a=7 b=5 op=mul
@@ -111,10 +111,3 @@ The server streams progress notifications before returning a tool result.
 ## What's next
 
 Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

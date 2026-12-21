@@ -1,87 +1,94 @@
-# Run sample
+# Authorization for local JWT
 
-## Install dependencies
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run local server wey dey check signed teaching token and im scope.
+
+## Wetin you go learn
+
+Generate token, call tool wey get protection, and explore scope wey dem reject.
+
+## Wetin you need before you start
+
+Use Node.js 26.14.0 LTS. Dis local HS256 exercise dey teach token validation and
+scope checks, no be production OAuth. No expose am to public or use im
+teaching tokens again.
+Read [authentication lesson](../../README.md) first.
+
+## Set am up and run am
+
+From dis directory, install dependencies and build am:
 
 ```sh
-npm install
-```
-
-## Build
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generate tokens
+Generate signing secret for PowerShell, then short-lived token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Dis one go create token for one file *.env*. Di client go dey read from dis file.
-
-## Run code
-
-Start di server wit:
-
-```sh
 npm start
 ```
 
-Run di client, for another terminal wit:
+The generator dey store the token inside the ignored `.env.token` file without
+printing am or changing `.env`. If you generate another token, e go replace `.env.token`.
+No share the token or commit the file. Use your operating system permissions
+to restrict who fit access the file. The token go expire after one hour.
+For POSIX systems, the generator dey set permissions so na owner fit access am before e write,
+even when e dey replace file wey don already dey. For Windows, configure the file ACL
+by yourself; POSIX mode bits no dey protect Windows ACL.
+For another terminal inside dis directory, run `npm run client`. The client dey read
+dis token and pin `2026-07-28`;
+the server dey verify HS256, expiry, issuer, audience, user, and `User.Read` scope
+for every request. Set the same `JWT_SECRET` when you restart the server.
 
-```sh
-npm run client
-```
+The server dey bind to `127.0.0.1:8000/mcp`, reject Host wey e no trust/and Origin values,
+and e no dey maintain session transports. `process-files` dey receive im file
+list directly instead of saving hidden per-session state. The client
+dey report `Files processed: 3`: the example dey count the names wey you supply; e no dey
+read those files. Inside `src/server.ts`, change the scope wey e require from `User.Read`
+to `User.Write`, build am again, and restart to see `403`. Put back the original
+scope and build again when you finish.
 
-For di server terminal, you go see output wey resemble dis:
+## Main ideas
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+A JSON Web Token (JWT) get claims like im issuer and audience.
+HS256 dey sign the token with shared secret; scope dey identify permission.
+Dis local exercise no be OAuth authorization server.
 
-and for di client terminal, you go see output wey resemble dis:
+## How to fix common problems
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+If the client or token-check script report `Run npm run generate first`,
+run `npm run generate` from dis directory to create `.env.token`, then try again.
 
-### Changing things
+If the client receive `401`, generate new token with the same `JWT_SECRET`
+wey the server wey dey run dey use. Check say the server dey run if e refuse the connection.
+If connection no gree, check say the server dey run.
 
-Make we make sure say we sabi di scopes. Find di file *server.ts* and dis code:
+## Run the regression tests
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Run `npm test` from dis directory for the token-generation and token-file
+regressions. The shared JavaScript validation suite dey run these tests too.
+The POSIX permission test no dey run for Windows, and e no dey check Windows ACLs.
 
-Dis one dey talk say di token wey dem pass need get "User.Read", make we change am to "User.Write". Now run `npm run build` and restart di server `npm start`. You go see say auth go fail because we no get dis scope (we get User.Read and Admin.Write):
+## Check wetin you don understand
 
-Di client go talk say
+If signature dey valid, that one alone mean say person get access? No. Dis server still dey check
+the token claims and the scope wey e require.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Summary
 
-and you go see for di server terminal say e talk:
+The server dey check token signature, claims, and the scope wey e require.
 
-```text
-User exists
-```
+## Wetin next
 
-and e no go pass dis point.
-
-Either add dis scope "User.Write" and run `npm run generate` and rerun di client OR change di server code back.
+Continue to [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis docu wey you dey see don use AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) take translate am. Even though we dey try make sure say e correct, abeg no forget say machine translation fit get mistake or no too accurate. Di original docu for di language wey dem first write am na di main correct one. If na important matter, e go better make you use professional human translation. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

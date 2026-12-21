@@ -1,51 +1,108 @@
-# MCP ile Azure İçerik Güvenliğinin Uygulanması
+# Azure Content Safety'yi MCP ile uygulama
 
-> **Adreslenen OWASP MCP Riski**: [MCP06 - Niyet Akışı Sabotajı](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Bu ders şu hedef kitleye yöneliktir: [MCP belirtimi 2026-07-28][mcp-spec].
+Güncel [yetkilendirme gereksinimlerini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ve [resmî güvenlik en iyi uygulamalarını](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+uygulayın.
+Bu belge, çalıştırılabilir bir Azure SDK uygulamasını değil, bir tümleştirme modelini açıklar.
 
-MCP güvenliğini istem yönlendirmesi enjeksiyonuna, araç zehirlenmesine ve diğer yapay zekaya özgü zayıflıklara karşı güçlendirmek için Azure İçerik Güvenliği entegrasyonu şiddetle tavsiye edilir. Bu uygulanma rehberi, [MCP Güvenlik Zirvesi Atölyesi (Sherpa)](https://azure-samples.github.io/sherpa/) Kamp 3: Giriş/Çıkış Güvenliği ile hizalanmıştır.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## MCP Sunucusu ile Entegrasyon
+**Seviye:** Orta düzey tasarım başvurusu. **Tahmini süre:** 20 dakika,
+kurulum hariç.
 
-Azure İçerik Güvenliğini MCP sunucunuza entegre etmek için içerik güvenliği filtresini istek işleme hattınıza ara yazılım olarak ekleyin:
+**Ön koşullar:** Şunları okuyun: [Azure Content Safety kavramları](./azure-content-safety.md)
+ve [güvenlik dersini](./README.md). **Ara yazılım,** istek işleme sürecinin parçası olarak çalışan koddur; bir
+sınıflandırıcı **içeriği** olası riskler açısından analiz eder. Bir sınıflandırıcının sonucu yetkilendirme sağlamaz. OAuth
+istek terimleri için
+[gelişmiş terimler](./README.md#terms-for-the-advanced-references) bölümüne bakın.
+Bu sayfa, denetimlerin nereye yerleştirilmesi gerektiğini açıklar; çalıştırılabilir bir
+Azure SDK uygulaması değildir. Hizmet kurulumu için bağlantısı verilen Azure hızlı başlangıç kılavuzunu kullanın.
 
-1. Sunucu başlatılırken filtreden başlatma
-2. Tüm gelen araç isteklerini işlemden önce doğrulama
-3. Tüm giden yanıtları istemcilere dönmeden önce kontrol etme
-4. Güvenlik ihlallerini kaydetme ve uyarma
-5. İçerik güvenliği kontrolleri başarısız olduğunda uygun hata yönetimi uygulama
+## Öğrenme hedefleri
 
-Bu, sağlam bir savunma sağlar:
-- İstem yönlendirmesi enjeksiyon saldırılarına
-- Araç zehirlenme girişimlerine
-- Zararlı girdilerle veri sızdırmaya karşı
-- Zararlı içerik üretilmesine karşı
+Bu tasarım başvurusunu okuduktan sonra şunları yapabileceksiniz:
 
-## Azure İçerik Güvenliği Entegrasyonu İçin En İyi Uygulamalar
+- İçerik incelemesini ve yetkilendirmeyi bir istek akışına yerleştirmek.
+- Gerekli bir inceleme denetimi zaman aşımına uğradığında ne yapılacağını açıklamak.
 
-1. **Özel Engelleme Listeleri**: MCP enjeksiyon kalıpları için özel engelleme listeleri oluşturun
-2. **Şiddet Ayarı**: Belirli kullanım durumunuza ve risk toleransınıza göre şiddet eşiklerini ayarlayın
-3. **Kapsamlı Kapsama**: Tüm girdi ve çıktılara içerik güvenliği kontrolleri uygulayın
-4. **Performans Optimizasyonu**: Tekrarlanan içerik güvenliği kontrolleri için önbellekleme uygulamayı düşünün
-5. **Yedek Mekanizmalar**: İçerik güvenliği hizmetleri kullanılamadığında net yedek davranışlar tanımlayın
-6. **Kullanıcı Geri Bildirimi**: İçerik güvenlik nedeniyle engellendiğinde kullanıcılara net geri bildirim sağlayın
-7. **Sürekli İyileştirme**: Ortaya çıkan tehditlere göre engelleme listelerini ve kalıpları düzenli olarak güncelleyin
+> **Ele Alınan OWASP MCP Riski**: [MCP06 - Amaç Akışı Altüst Etme](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+MCP güvenliğini istem enjeksiyonuna, araç zehirlenmesine ve yapay zekâya özgü diğer güvenlik açıklarına karşı güçlendirmek için Azure Content Safety'nin tümleştirilmesi önemle tavsiye edilir. Bu uygulama kılavuzu şu kaynakla uyumludur: [MCP Güvenlik Zirvesi Atölyesi (Sherpa)](https://azure-samples.github.io/sherpa/) Kampı 3: I/O Güvenliği.
+
+## MCP Sunucusuyla Tümleştirme
+
+Azure Content Safety'yi MCP sunucunuzla tümleştirmek için içerik güvenliği filtresini istek işleme işlem hattınıza ara yazılım olarak ekleyin:
+
+1. Sunucu başlatılırken filtreyi başlatın.
+2. Her isteğin kimliğini doğrulayın, kapsamları ve bağımsız değişkenleri doğrulayın ve isteğin
+   `Host`, `Origin`, ayrılmış `_meta`ve yansıtılmış HTTP üst bilgilerini denetleyin.
+3. Araç yürütülmeden önce güvenilmeyen içeriği inceleyin. İşlem izinlerini içerik sınıflandırıcısının kararından
+   bağımsız tutun.
+4. Aşağı akış araçlarından alınanlar da dahil olmak üzere, giden içeriği döndürmeden önce inceleyin. Protokolün
+   zarfını `resultType` koruyun.
+5. Güvenlik olaylarını hassas bilgileri çıkararak kaydedin ve belirteçleri, kişisel verileri veya ham hassas içeriği
+   günlüğe kaydetmeden ilke ihlalleri için uyarı oluşturun.
+6. İnceleme başarısız olursa korunan işlemi durdurun ve açık bir
+   hata döndürün. Güvenlik denetimi başarılı olmuş gibi asla devam etmeyin.
+
+MCP'nin `2026-07-28` başlatma el sıkışması veya protokol oturumu yoktur. Şunları kullanın:
+`server/discover` ve açık bağımsız değişkenler ya da sorumlu kimliğine bağlı tutamaçlar. MRTR için
+her yeniden denemede yeniden yetkilendirin ve içeriği inceleyin; korunanı kullanmadan önce
+`requestState` doğrulayın. İstek modeli
+[denetim listesine](./README.md#secure-the-current-request-model).
+
+bakın.
+İçerik incelemesi güvenli olmayan veya düşmanca metinleri belirlemeye yardımcı olabilir, ancak araç zehirlenmesinin, veri sızdırmanın ya da zararlı içeriğin saptanmasını
+garanti edemez. Araç bütünlüğü denetimlerini, erişim kontrollerini ve çıktı işlemeyi ayrı
+savunma katmanları olarak kullanın.
+
+## Bir hata yolunu denetleme
+
+İnceleme hizmetinin, ilkenizin incelenmesini zorunlu kıldığı bir araç eylemini gerçekleştirmeden önce zaman aşımına uğradığını
+varsayalım. Bu eylemi durdurun ve zaman aşımını başarılı bir sonuç olarak değerlendirmek yerine
+açık bir hata döndürün. Yalnızca yeni bir istek yetkilendirildikten ve inceleme başarıyla tamamlandıktan sonra
+yeniden deneyin.
+
+## Azure Content Safety Tümleştirmesi için En İyi Uygulamalar
+
+1. **Özel Engelleme Listeleri**: Özellikle MCP enjeksiyon kalıpları için özel engelleme listeleri oluşturun
+2. **Önem Derecesi Ayarı**: Önem derecesi eşiklerini özel kullanım durumunuza ve risk toleransınıza göre ayarlayın
+3. **Kapsamlı Koruma**: İçerik güvenliği denetimlerini tüm giriş ve çıkışlara uygulayın
+4. **Önbelleğe Alma**: İnceleme sonuçlarını içerik, ilke,/model sürümü ve
+   kiracı sınırına göre anahtarlayın. MCP sonuçları için `ttlMs`/`cacheScope` kurallarına uyun;
+   başka bir sorumlu kimliğin önbelleğe alınmış içeriğini veya yetkilendirme kararlarını yeniden kullanmayın.
+5. **Hata davranışı**: İnceleme gerektiren işlemlerde varsayılan olarak erişimi reddedin
+   hizmet zaman aşımına uğradığında veya kullanılamadığında; açık bir hata döndürün
+6. **Kullanıcı Geri Bildirimi**: Güvenlik endişeleri nedeniyle içerik engellendiğinde kullanıcılara açık geri bildirim sağlayın
+7. **Sürekli İyileştirme**: Gelişen tehditlere göre engelleme listelerini ve kalıpları düzenli olarak güncelleyin
+
+Sınıflandırıcılar her istem enjeksiyonunu güvenilir biçimde önleyemez. Kabul edilen
+içeriği güvenilmeyen olarak değerlendirin, en az ayrıcalık ilkesini uygulayın, sembolik bağlantıları
+çözdükten sonra dosya sistemi erişimini kısıtlayın ve hassas işlemler için insan onayını koruyun.
 
 ## Ek Kaynaklar
 
 ### OWASP MCP Güvenlik Rehberi
-- [OWASP MCP Azure Güvenlik Rehberi](https://microsoft.github.io/mcp-azure-security-guide/) - Azure uygulamalı kapsamlı OWASP MCP İlk 10 listesi
-- [MCP06 - İstem Enjeksiyonu](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Ayrıntılı istem enjeksiyonu azaltma kalıpları
-- [MCP Güvenlik Zirvesi Atölyesi](https://azure-samples.github.io/sherpa/) - Pratik Kamp 3: Giriş/Çıkış Güvenliği, içerik güvenliğini kapsar
+- [OWASP MCP Azure Güvenlik Kılavuzu](https://microsoft.github.io/mcp-azure-security-guide/) - Azure uygulamasını içeren kapsamlı OWASP MCP Top 10
+- [MCP06 - İstem Enjeksiyonu](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - İstem enjeksiyonunu azaltmaya yönelik ayrıntılı kalıplar
+- [MCP Güvenlik Zirvesi Atölyesi](https://azure-samples.github.io/sherpa/) - Uygulamalı Kamp 3: I/O Güvenliği içerik güvenliğini ele alır
 
-### Azure Dokümantasyonu
-- [Azure İçerik Güvenliği Genel Bakış](https://learn.microsoft.com/azure/ai-services/content-safety/)
-- [İstem Kalkanları Dokümantasyonu](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Azure AI İçerik Güvenliği Başlangıç Kılavuzu](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+### Azure Belgeleri
+- [Azure Content Safety'ye Genel Bakış](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [Prompt Shields Belgeleri](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Azure AI Content Safety Hızlı Başlangıç Kılavuzu](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
 
-## Sonraki Adımlar
+## Özet
 
-- Geri dön: [Güvenlik Modülü Genel Bakış](./README.md)
-- Devam et: [Modül 3: Başlarken](../03-GettingStarted/README.md)
+İçeriği ayrı bir katman olarak inceleyin ve gerekli bir inceleme
+başarısız olduğunda korunan işlemleri durdurun. İstekleri yetkilendirmeye ve araç erişimini kısıtlamaya devam edin.
+
+## Sırada Ne Var?
+
+- Önceki: [Azure Content Safety kavramları](./azure-content-safety.md)
+- Şuraya dön: [Güvenlik dersi](./README.md)
+- Temel öğrenme yolculuğuna devam edin: [Basit kimlik doğrulama](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

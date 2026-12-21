@@ -112,7 +112,7 @@ gateway removes its incoming framing headers so `fetch` frames the next hop.
 
 ## Inspector and source provenance
 
-Use the language README's Inspector 2.17.0 commands. Select modern mode
+Use the language README's Inspector 2.18.0 commands. Select modern mode
 explicitly: Inspector's default is legacy. `tools/list` should show
 `create_basket` and `add_document`; `tools/call create_basket` returns a handle.
 An Inspector command starts a new STDIO process, so a handle doesn't survive
@@ -137,10 +137,3 @@ Recorded runs and limitations are in the [migration report](../../working/mcp-20
 Continue with [multi-round-trip user input](../18-multi-round-trip/README.md),
 return to the [module learning path](../README.md#your-learning-path), or study
 [direct-provider clients](../03-llm-client/README.md) for model integration.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

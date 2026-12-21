@@ -1,110 +1,127 @@
-# Weather MCP Server
+# Pelayan MCP aliran kerja GitHub
 
-Ini adalah contoh MCP Server dalam Python yang melaksanakan alat cuaca dengan respons tiruan. Ia boleh digunakan sebagai kerangka untuk MCP Server anda sendiri. Ia merangkumi ciri-ciri berikut:
+Pelajari kebenaran eksplisit untuk pengklonan Git dan pelancaran editor.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan CPython **3.13.17**, MCP SDK **2.3.0**, debugpy pilihan **1.8.22**,
+dan Inspector pilihan **2.18.0**. Alat pengajaran setempat ini bukan
+perkhidmatan produksi yang disahkan.
 
-- **Alat Cuaca**: Alat yang menyediakan maklumat cuaca tiruan berdasarkan lokasi yang diberikan.
-- **Alat Klon Git**: Alat yang mengklon repositori git ke folder yang ditentukan.
-- **Alat Buka VS Code**: Alat yang membuka folder dalam VS Code atau VS Code Insiders.
-- **Sambung ke Agent Builder**: Ciri yang membolehkan anda menyambungkan pelayan MCP ke Agent Builder untuk ujian dan pengesanan ralat.
-- **Debug dalam [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Ciri yang membolehkan anda debug MCP Server menggunakan MCP Inspector.
+Ini ialah bahan pendamping yang boleh dijalankan untuk [Lab 4](../../README.md). Pelayan ini menyediakan
+dua alat, tetapi pengendali mesti memberikan kebenaran secara eksplisit untuk kesan sampingannya.
+Senarai benarkan ialah himpunan URL repositori yang dibenarkan oleh pengendali.
 
-## Mula dengan templat Weather MCP Server
+## Pasang dan jalankan
 
-> **Prasyarat**
->
-> Untuk menjalankan MCP Server di mesin pembangunan tempatan anda, anda memerlukan:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Diperlukan untuk alat git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) atau [VS Code Insiders](https://code.visualstudio.com/insiders/) (Diperlukan untuk alat open_in_vscode)
-> - (*Pilihan - jika anda lebih suka uv*) [uv](https://github.com/astral-sh/uv)
-> - [Sambungan Debugger Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Dari direktori ini dalam PowerShell:
 
-## Sediakan persekitaran
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Terdapat dua pendekatan untuk menyediakan persekitaran bagi projek ini. Anda boleh memilih mana-mana berdasarkan keutamaan anda.
+Titik akhir ialah `http://127.0.0.1:3001/mcp`. Untuk klien stdio, gunakan
+pentafsir yang sama dengan `src\__init__.py stdio`. Kedua-dua alat disenaraikan serta-merta,
+tetapi kesan sampingan ditolak sehingga pengendali mengkonfigurasikan kebenaran.
+Hentikan pelayan HTTP dengan Ctrl+C apabila selesai.
 
-> Nota: Muat semula VSCode atau terminal untuk memastikan python persekitaran maya digunakan selepas mencipta persekitaran maya.
+Untuk uv, tetapkan `UV_PROJECT_ENVIRONMENT` kepada laluan khusus yang pendek seperti
+`$env:TEMP\mcp10-github-uv`. Untuk menggunakan penyelesaian transitif yang dikomitkan, jalankan
+`uv sync --frozen --extra dev
+--python 3.13.17`, kemudian `uv run --frozen python src/__init__.py http`.
+Lihat nota persediaan dan platform untuk [modul](../../../README.md#install-and-test-the-complete-module).
 
-| Pendekatan | Langkah |
-| --------- | ------ |
-| Menggunakan `uv` | 1. Cipta persekitaran maya: `uv venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari persekitaran maya yang dicipta <br>3. Pasang kebergantungan (termasuk kebergantungan pembangunan): `uv pip install -r pyproject.toml --extra dev` |
-| Menggunakan `pip` | 1. Cipta persekitaran maya: `python -m venv .venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari persekitaran maya yang dicipta<br>3. Pasang kebergantungan (termasuk kebergantungan pembangunan): `pip install -e .[dev]` |
+## Benarkan aliran kerja tertentu
 
-Selepas menyediakan persekitaran, anda boleh menjalankan pelayan di mesin pembangunan tempatan anda melalui Agent Builder sebagai MCP Client untuk memulakan:
-1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` atau tekan `F5` untuk mula debug MCP server.
-2. Gunakan AI Toolkit Agent Builder untuk menguji pelayan dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Pelayan akan disambungkan secara automatik ke Agent Builder.
-3. Klik `Run` untuk menguji pelayan dengan prompt tersebut.
+Hentikan listener sebelum menukar persekitarannya. Dalam terminal anda sendiri,
+pilih ruang kerja khusus yang sedia ada dan bukan daftar keluar kurikulum.
+Gunakan repositori GitHub HTTPS yang anda dibenarkan untuk membacanya:
 
-**Tahniah**! Anda berjaya menjalankan Weather MCP Server di mesin pembangunan tempatan anda melalui Agent Builder sebagai MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Apa yang disertakan dalam templat
+Cipta `C:\mcp-workshop` sendiri terlebih dahulu; pelayan tidak akan memilih ruang kerja
+untuk anda. Pada macOS/Linux, gunakan laluan mutlak asli ke boleh laku VS Code, bukan
+pembalut shell. Insiders menggunakan `MCP_VSCODE_INSIDERS_EXE` dan
+`use_insiders: true` argumen alat.
 
-| Folder / Fail | Kandungan                                   |
-| ------------- | ------------------------------------------ |
-| `.vscode`     | Fail VSCode untuk debugging                 |
-| `.aitk`       | Konfigurasi untuk AI Toolkit                 |
-| `src`         | Kod sumber untuk weather mcp server          |
+| Alat | Argumen | Hasil berstruktur yang berjaya |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Folder dan URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Folder dan editor |
 
-## Cara debug Weather MCP Server
+Gunakan URL tepat yang tersenarai dalam senarai benarkan dan folder sasaran relatif yang baharu untuk pengklonan.
+Pelancaran editor menerima folder relatif sedia ada dan pilihan `use_insiders`.
+Beberapa URL repositori yang diluluskan boleh dipisahkan dengan koma. Kad bebas,
+kelayakan dalam URL, URL Git setempat atau hos sewenang-wenangnya tidak diterima.
+Submodul tidak diklon secara rekursif. Argumen folder mesti diselesaikan sepenuhnya
+di dalam ruang kerja. Jangan berikan akses tulis kepada ruang kerja itu kepada pengguna setempat yang tidak dipercayai:
+semakan laluan bukanlah kotak pasir untuk melindungi daripada perubahan sistem fail serentak.
 
-> Nota:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) adalah alat pembangun visual untuk menguji dan melakukan debug MCP servers.
-> - Semua mod debug menyokong breakpoint, jadi anda boleh tambah breakpoint pada kod pelaksanaan alat.
+Uji penemuan alat dan tingkah laku penolakan terlebih dahulu dengan
+[arahan Inspector yang dikongsi](../../../inspector/README.md). Pengklonan sebenar
+memerlukan kelulusan pengendali dan akses rangkaian. Hasil alat yang mengesahkan pelancaran editor
+tidak membuktikan bahawa antara muka grafiknya dipaparkan atau projek itu boleh dipercayai.
+Semak kod yang diklon dan gunakan Kepercayaan Ruang Kerja VS Code sebelum mendayakan sambungan,
+tugas atau skrip projek.
 
-## Alat yang Tersedia
+## Nyahpepijat dan uji
 
-### Alat Cuaca
-Alat `get_weather` menyediakan maklumat cuaca tiruan untuk lokasi yang ditentukan.
+Hentikan listener dan mulakannya di bawah debugpy:
 
-| Parameter | Jenis | Penerangan |
-| --------- | ----- | ---------- |
-| `location` | string | Lokasi untuk mendapat cuaca (contoh: nama bandar, negeri, atau koordinat) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Alat Klon Git
-Alat `git_clone_repo` mengklon repositori git ke folder yang ditentukan.
+Dalam VS Code, pilih persekitaran dan lampirkan Python Debugger pada port 5678.
+Sambungkan klien MCP secara berasingan; tiada profil pelancaran Toolkit automatik.
 
-| Parameter | Jenis | Penerangan |
-| --------- | ----- | ---------- |
-| `repo_url` | string | URL repositori git yang akan diklon |
-| `target_folder` | string | Laluan ke folder tempat repositori akan diklon |
+Untuk menguji alat tanpa tindakan GitHub luaran atau tindakan desktop, gunakan
+[persekitaran pengesahan akar modul](../../../README.md#install-and-test-the-complete-module).
+Dari direktori modul:
 
-Alat ini mengembalikan objek JSON dengan:
-- `success`: Boolean yang menunjukkan sama ada operasi berjaya
-- `target_folder` atau `error`: Laluan repositori yang diklon atau mesej ralat
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### Alat Buka VS Code
-Alat `open_in_vscode` membuka folder dalam aplikasi VS Code atau VS Code Insiders.
+Ujian menggunakan repositori Git sementara, proses editor yang ditangkap dan penghantaran
+alat MCP sebenar. Ujian ini tidak mengklon daripada GitHub, mengubah daftar keluar kurikulum
+atau melancarkan editor sebenar.
 
-| Parameter | Jenis | Penerangan |
-| --------- | ----- | ---------- |
-| `folder_path` | string | Laluan ke folder untuk dibuka |
-| `use_insiders` | boolean (pilihan) | Sama ada hendak guna VS Code Insiders dan bukan VS Code biasa |
+## Sempadan penggunaan
 
-Alat ini mengembalikan objek JSON dengan:
-- `success`: Boolean yang menunjukkan sama ada operasi berjaya
-- `message` atau `error`: Mesej pengesahan atau mesej ralat
+HTTP terikat pada loopback dengan senarai benarkan Host yang tepat/dan Origin. Tetapkan `PORT` untuk menukarnya
+dan kemas kini semua URL klien. Jangan terbitkan listener tanpa pengesahan.
+Utamakan stdio untuk aplikasi desktop. Penggunaan produksi memerlukan kawalan
+[kebenaran dan pengasingan](../../../README.md#connect-and-deploy-safely)
+yang diterangkan dalam gambaran keseluruhan modul.
 
-| Mod Debug | Penerangan | Langkah untuk debug |
-| --------- | ---------- | ------------------- |
-| Agent Builder | Debug pelayan MCP dalam Agent Builder melalui AI Toolkit. | 1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` dan tekan `F5` untuk mula debug MCP server.<br>2. Gunakan AI Toolkit Agent Builder untuk menguji pelayan dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Pelayan akan disambungkan automatik ke Agent Builder.<br>3. Klik `Run` untuk menguji pelayan dengan prompt tersebut. |
-| MCP Inspector | Debug pelayan MCP menggunakan MCP Inspector. | 1. Pasang [Node.js](https://nodejs.org/)<br> 2. Sediakan Inspector: `cd inspector` && `npm install` <br> 3. Buka panel Debug VS Code. Pilih `Debug SSE in Inspector (Edge)` atau `Debug SSE in Inspector (Chrome)`. Tekan F5 untuk mulakan debug.<br> 4. Bila MCP Inspector dilancarkan dalam pelayar, klik butang `Connect` untuk sambungkan MCP server ini.<br> 5. Kemudian anda boleh `List Tools`, pilih alat, masukkan parameter, dan `Run Tool` untuk debug kod pelayan anda.<br> |
+## Penyelesaian masalah
 
-## Port Lalai dan pengubahsuaian
+- Jika pengklonan ditolak, pastikan URL itu sepadan tepat dengan entri dalam
+  `MCP_ALLOWED_REPOSITORIES`, dan bahawa `MCP_WORKSPACE` wujud. Mulakan semula
+  pelayan selepas menukar pemboleh ubah persekitaran.
+- Jika sasaran sudah wujud, pilih folder relatif yang lain. Selepas
+  had masa tamat, periksa sasaran separa sebelum mencuba lagi.
+- Jika pelancaran editor ditolak, sahkan kelulusan anda, `MCP_ALLOW_EDITOR`,
+  laluan boleh laku asli dan folder sedia ada. Percubaan pelancaran
+  tidak membuktikan bahawa tetingkap editor telah dibuka.
+- Jika port 3001 sedang digunakan, hentikan listener yang lain atau tetapkan `PORT` dan kemas kini URL
+  klien.
 
-| Mod Debug | Port | Definisi | Pengubahsuaian | Nota |
-| --------- | ---- | -------- | ------------- | ---- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Sunting [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) untuk mengubah port tersebut. | N/A |
-| MCP Inspector | 3001 (Pelayan); 5173 dan 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Sunting [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) untuk mengubah port tersebut.| N/A |
-
-## Maklum Balas
-
-Jika anda mempunyai sebarang maklum balas atau cadangan untuk templat ini, sila buka isu di repositori [AI Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Kembali ke [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidakakuratan. Dokumen asal dalam bahasa asalnya hendaklah dianggap sebagai sumber yang sah. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

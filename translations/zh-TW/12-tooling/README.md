@@ -1,33 +1,66 @@
-# 🚀 MCP 工具
+# MCP 工具
 
-## 🧠 MCP 資料庫整合學習路徑概覽
+本課程適用於 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-在這裡您將學習如何使用基於 MCP 的工具。當您將 MCP 伺服器連接到這些工具時，使用體驗將會提升。
+## 最後階段：更進一步
 
-## 🔗 官方 MCP 資源
+**上一課:** [MCP 資料庫與 RAG 實作課程](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP 文件](https://modelcontextprotocol.io/) – 詳細教學與使用指南
-- 📜 [MCP 規範 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – 協定架構與技術參考
-- 🧑‍💻 [MCP GitHub 倉庫](https://github.com/modelcontextprotocol) – 開源 SDK、工具與程式範例
-- 🌐 [MCP 社群](https://github.com/orgs/modelcontextprotocol/discussions) – 加入討論並貢獻社群
-- 🔒 [OWASP MCP 十大](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – 安全最佳實務與風險緩解
+**程度:** 中級。 **時間:** 花 20–40 分鐘探索本概覽及
+其資源；不含安裝、下載與雲端佈建所需時間。
 
+在資料庫與 RAG 實作課程後，選擇性完成此最後階段，將 MCP
+伺服器連接至主應用程式：
+這是一個讓 AI 代理程式使用伺服器工具的
+程式。此處的練習不需要 Azure 部署，也不需要正在執行的資料庫。
 
+您應已透過以下內容了解用戶端、伺服器、工具及安全使用工具：
+[核心概念](../01-CoreConcepts/README.md) 和
+[安全性](../02-Security/README.md)。若不熟悉其中任何術語，
+請先複習那些單元。
 
-## 🌟 社群與支援
+## 選擇下一步
+
+1. 依照 [在 GitHub Copilot 應用程式中使用 MCP 伺服器](./01-copilot-app/README.md)
+   連接公開文件伺服器和本機計算機，接著檢視
+   實際的工具結果。逐步教學需時 45–90 分鐘，不含設定時間。
+2. 比較主應用程式與伺服器的行為和目前規格。一次
+   成功的工具呼叫，並不能單憑此證明使用了哪個通訊協定版本。
+3. 使用下方資源探索與您工作相關的伺服器。連線前請檢視
+   其發佈者、權限和安全指引。
+
+## 確認您是否理解
+
+繼續之前，請說明 AI 答覆與工具
+結果有何不同。答覆可能是在未呼叫伺服器的情況下產生；工具結果
+則會顯示伺服器呼叫及其傳回的資料。
+
+## MCP 官方資源
+
+- 📘 [MCP 文件](https://modelcontextprotocol.io/) –
+  詳細教學課程與使用者指南
+- 📜 [MCP 規格 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  通訊協定架構與技術參考資料
+- 🧑‍💻 [MCP GitHub 組織](https://github.com/modelcontextprotocol) –
+  開放原始碼 SDK、工具和程式碼範例
+- 🌐 [MCP 社群](https://modelcontextprotocol.io/community/communication) –
+  加入討論並為社群貢獻心力
+- 🔒 [MCP Azure 安全性指南](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  安全性最佳實務與風險緩解措施
+
+## 社群與支援
 
 ### 尋求協助
 
-- **Azure AI Discord**： [加入取得專家支援](https://discord.com/invite/ByRwuEEgH4)
-- **MCP 社群**：[加入更廣泛的 MCP 討論](https://github.com/orgs/modelcontextprotocol/discussions)
+- **Azure AI Discord**: [加入以取得專家支援](https://discord.com/invite/ByRwuEEgH4)
+- **MCP 社群**: [加入更廣泛的 MCP 討論](https://modelcontextprotocol.io/community/communication)
 
-## 🚀 準備開始了嗎？
+## 完成這趟旅程
 
-從 **[GitHub Copilot 應用程式](./01-copilot-app/README.md)** 開始您的旅程
-
----
-
-*利用 MCP 掌握這些工具，提升生產力並實現無縫整合。*
+完成逐步教學後，選擇一項您想透過 MCP 改善的工作，找出
+所需的最少工具與資料，並在連線前檢查其權限
+伺服器。返回 [課程首頁](../README.md) 以重溫某個主題，或
+與上方社群分享您的學習成果。
 
 ---
 

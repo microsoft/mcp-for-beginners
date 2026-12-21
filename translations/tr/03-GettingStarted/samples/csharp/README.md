@@ -1,26 +1,47 @@
-# Temel Hesap Makinesi MCP Servisi
+# Temel Hesap Makinesi MCP Hizmeti
 
-Bu servis, Model Context Protocol (MCP) üzerinden temel hesap makinesi işlemleri sağlar. MCP uygulamalarını öğrenen yeni başlayanlar için basit bir örnek olarak tasarlanmıştır.
+Bu dersin hedefi [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) resmî C# SDK 2.4.1.
+
+Bu hizmet, Model Context Protocol üzerinden temel hesap makinesi işlemleri sunar (MCP). MCP uygulamalarını öğrenen yeni başlayanlar için basit bir örnek olarak tasarlanmıştır.
 
 Daha fazla bilgi için bkz. [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
+## Öğrenecekleriniz
+
+Bir ana bilgisayarı yerel hesap makinesine bağlayıp bir araç sonucunu inceleyin.
+
+## Ön koşullar ve otomatik testler
+
+Şunu kullanın: [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (çalışma zamanı 10.0.15). Tam bir depo kopyasından, şu adımları izleyin: [.NET test yönergeleri](../../tests/dotnet/README.md) örneği derlemek, aritmetik birim testlerini ve katı bir `2026-07-28` stdio duman testini çalıştırmak için.
+Şu dersi inceleyin: [ilk sunucu dersi](../../01-first-server/README.md).
+
+SDK; keşif, istek başına meta veriler ve sonuç zarflarını yönetir. Duman testi her aracı çağırır ve sıfıra bölmenin bir araç hatası döndürdüğünü doğrular.
+
 ## Özellikler
 
-Bu hesap makinesi servisi aşağıdaki yetenekleri sunar:
+Bu hesap makinesi hizmeti aşağıdaki özellikleri sunar:
 
 1. **Temel Aritmetik İşlemler**:
-   - İki sayının toplanması
-   - Bir sayının diğerinden çıkarılması
-   - İki sayının çarpılması
-   - Bir sayının diğerine bölünmesi (sıfıra bölme kontrolü ile)
-
-## `stdio` Türünü Kullanma
+   - İki sayıyı toplama
+   - Bir sayıyı diğerinden çıkarma
+   - İki sayıyı çarpma
+   - Bir sayıyı diğerine bölme (sıfıra bölme denetimiyle)
 
 ## Yapılandırma
 
-1. **MCP Sunucularını Yapılandırma**:
-   - Çalışma alanınızı VS Code’da açın.
-   - MCP sunucularını yapılandırmak için çalışma alanı klasörünüzde `.vscode/mcp.json` dosyası oluşturun. Örnek yapılandırma:
+Yeni bir Copilot oturumu için, aşağıdaki dersi izleyerek [VS Code dersi](../../04-vscode/README.md)
+bir **Command (stdio)** sunucusu ekleyin. Şunu kullanın: `dotnet run --project` ardından
+şuraya giden mutlak yolu `03-GettingStarted/samples/csharp/src/calculator.csproj`
+deponuzda. Yol boşluk içeriyorsa tırnak içine alın.
+
+Aşağıdaki düzenleyici tarafından yönetilen yapılandırma, kullanımdan kaldırılmış Local
+test düzeneği içindir. Bu düzeneğin girdi istemi Copilot'a iletilemez. Yeniden kullanmadan önce
+[yapılandırma başvurusuna](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+bakın.
+
+1. **Eski bir MCP sunucusunu yapılandırma**:
+   - Çalışma alanınızı VS Code'da açın.
+   - Bir `.vscode/mcp.json` dosyasını çalışma alanı klasörünüzde oluşturarak MCP sunucularını yapılandırın. Örnek yapılandırma:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Bu hesap makinesi servisi aşağıdaki yetenekleri sunar:
      }
      ```
 
-   - GitHub depo kökünü girmeniz istenecek, bu bilgi `git rev-parse --show-toplevel` komutuyla alınabilir.
+   - GitHub depo kökünü girmeniz istenecek; bu kök, şu komuttan alınabilir: `git rev-parse --show-toplevel`.
 
-## Servisi Kullanma
+## Hizmeti Kullanma
 
-Servis, MCP protokolü üzerinden aşağıdaki API uç noktalarını sunar:
+Hizmet, MCP protokolü üzerinden aşağıdaki API uç noktalarını sunar:
 
-- `add(a, b)`: İki sayıyı toplar
-- `subtract(a, b)`: İkinci sayıyı birinciden çıkarır
-- `multiply(a, b)`: İki sayıyı çarpar
-- `divide(a, b)`: Birinci sayıyı ikinciye böler (sıfır kontrolü ile)
-- isPrime(n): Bir sayının asal olup olmadığını kontrol eder
+- `add(numberA, numberB)`: İki sayıyı toplar
+- `subtract(numberA, numberB)`: İkinci sayıyı birinciden çıkarır
+- `multiply(numberA, numberB)`: İki sayıyı çarpar
+- `divide(numberA, numberB)`: İlk sayıyı ikinci sayıya böler (sıfır denetimiyle)
+- `is_prime(number)`: Bir sayının asal olup olmadığını denetler
 
-## VS Code’da Github Copilot Chat ile Test Etme
+## VS Code'da Github Copilot Chat ile test etme
 
-1. MCP protokolünü kullanarak servise istek yapmayı deneyin. Örneğin, şunları sorabilirsiniz:
-   - "5 ve 3'ü topla"
-   - "4'ten 10 çıkar"
-   - "6 ve 7'yi çarp"
+1. MCP protokolünü kullanarak hizmete bir istek göndermeyi deneyin. Örneğin, şunları sorabilirsiniz:
+   - "5 ile 3'ü topla"
+   - "10'dan 4'ü çıkar"
+   - "6 ile 7'yi çarp"
    - "8'i 2'ye böl"
    - "37854 asal mı?"
-   - "4242’den önce ve sonra gelen 3 asal sayı nedir?"
-2. Araçların kullanıldığından emin olmak için isteme #MyCalculator ekleyin. Örneğin:
-   - "5 ve 3'ü topla #MyCalculator"
-   - "4'ten 10 çıkar #MyCalculator"
+2. Copilot'ta yapılandırılmış hesap makinesi sunucusunun araçlarını seçin. Aracın çalıştığını doğrulamak için
+   araç çağrısı ayrıntılarını ve sonucu inceleyin.
 
-## Konteynerize Edilmiş Versiyon
 
-Önceki çözüm, .NET SDK yüklü ve tüm bağımlılıklar hazır olduğunda harikadır. Ancak, çözümü paylaşmak veya farklı bir ortamda çalıştırmak isterseniz, konteynerize edilmiş versiyonu kullanabilirsiniz.
+## Konteynerleştirilmiş Sürüm
 
-1. Docker’ı başlatın ve çalıştığından emin olun.
-1. Bir terminalden `03-GettingStarted\samples\csharp\src` klasörüne gidin.
-1. Hesap makinesi servisi için Docker imajını oluşturmak için aşağıdaki komutu çalıştırın ( `<YOUR-DOCKER-USERNAME>` kısmını Docker Hub kullanıcı adınızla değiştirin):
+Önceki çözüm, .NET SDK yüklüyse ve tüm bağımlılıklar hazırsa harikadır. Ancak çözümü paylaşmak veya farklı bir ortamda çalıştırmak istiyorsanız konteynerleştirilmiş sürümü kullanabilirsiniz.
+
+1. Docker'ı başlatın ve çalıştığından emin olun.
+1. Bir terminalden klasöre gidin `03-GettingStarted\samples\csharp\src` 
+1. Hesap makinesi hizmeti için yerel bir Docker imajı oluşturmak üzere şunu çalıştırın:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
-   ```
-1. İmaj oluşturulduktan sonra, Docker Hub’a yükleyelim. Aşağıdaki komutu çalıştırın:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
+   docker build -t mcp-calculator .
+   ``` 
 
-## Dockerize Edilmiş Versiyonu Kullanma
+İmajı yayımlamak isteğe bağlıdır ve bir kayıt defteriyle uygun erişim gerektirir.
+Yerel örnekte yükleme gerekmez.
 
-1. `.vscode/mcp.json` dosyasında sunucu yapılandırmasını aşağıdaki ile değiştirin:
+## Eski yapılandırmayla Docker Sürümünü Kullanma
+
+Aşağıdaki `servers` ve `envFile` örnek düzenleyici tarafından yönetilir ve yerel bir Copilot yapılandırması değildir. Yeni bir Copilot oturumu için, bunun yerine
+komutunu ekleyin
+`docker run --rm -i mcp-calculator` şunu kullanarak: **MCP: Add Server** .
+
+1. Şu `.vscode/mcp.json` dosyasında sunucu yapılandırmasını aşağıdakiyle değiştirin:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Yapılandırmaya baktığınızda, komutun `docker` ve argümanların `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc` olduğunu göreceksiniz. `--rm` bayrağı konteyner durduktan sonra silinmesini sağlar, `-i` bayrağı ise konteynerin standart girdisiyle etkileşim kurmanıza izin verir. Son argüman ise az önce oluşturup Docker Hub’a yüklediğimiz imajın adıdır.
+   Şu `--rm` bayrağı, kapsayıcı durduktan sonra kaldırır; `-i` ise
+   MCP iletileri için standart girdiyi açık tutar. Son bağımsız değişken yerel imajdır.
 
-## Dockerize Edilmiş Versiyonu Test Etme
+## Docker Sürümünü Test Etme
 
-`"mcp-calc": {` satırının üstündeki küçük Başlat düğmesine tıklayarak MCP Sunucusunu başlatın ve tıpkı önceki gibi hesap makinesi servisine matematik işlemleri yaptırabilirsiniz.
+Eski, düzenleyici tarafından yönetilen yapılandırmada sunucuyu şu
+**Başlat** eylemini kullanarak başlatın. Bir Copilot oturumunda bunun yerine yapılandırılmış komutu kullanın.
+Ardından hesap makinesinden bir işlem yapmasını isteyin ve araç sonucunu inceleyin.
 
-**Feragatname**:  
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+## Sorun Giderme
+
+Sunucu başlamazsa proje yolunu ve seçili .NET SDK'sını denetleyin.
+Konteyner seçeneği için Docker'ın çalıştığını ve yerel imajın
+başarıyla oluşturulduğunu doğrulayın.
+
+## Anladıklarınızı kontrol edin
+
+Docker komutu neden `-i`kullanıyor? Bu, MCP iletileri için standart girdiyi açık
+tutar.
+
+## Özet
+
+Yerel hesap makinesi, stdio üzerinden aritmetik ve asal sayı denetimi araçları sunar.
+
+## Sırada ne var?
+
+Şununla devam edin: [ilk istemciniz](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

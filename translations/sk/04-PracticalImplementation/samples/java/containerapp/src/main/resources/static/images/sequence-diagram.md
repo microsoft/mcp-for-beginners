@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as Webová aplikácia<br/>(ContentSafetyController)
-    participant SafetyService as Služba bezpečnosti obsahu
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
     participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
-    participant McpClient as MCP klient
-    participant McpServer as MCP kalkulačný server<br/>(Port 8080)
-    participant CalcService as Služba kalkulačky
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% Interakcia s používateľom
-    User->>WebApp: Zadajte výzvu na výpočet
-    WebApp->>WebApp: Vytvoriť PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Kontrola bezpečnosti obsahu
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
-    AzureAPI-->>SafetyService: Výsledok analýzy textu
-    SafetyService->>SafetyService: Skontrolujte, či je obsah bezpečný<br/>(závažnosť < 2 pre všetky kategórie)
+    AzureAPI-->>SafetyService: AnalyzeTextResult
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Priebeh spracovania - bezpečný obsah
-    alt Obsah je bezpečný
-        SafetyService->>LangChain: Predaj výzvy do Bot.chat()
-        LangChain->>McpClient: Spracovať výzvu
-        McpClient->>McpServer: Zavolať príslušný kalkulačný nástroj cez SSE
-        McpServer->>CalcService: Vykonať výpočet<br/>(sčítanie, odčítanie, násobenie, atď.)
-        CalcService-->>McpServer: Výsledok výpočtu
-        McpServer-->>McpClient: Výsledok vykonania nástroja
-        McpClient-->>LangChain: Výsledok nástroja
-        LangChain-->>SafetyService: Odpoveď bota
-        SafetyService-->>WebApp: Vrátiť mapu výsledkov<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Zobraziť výsledok výpočtu a informácie o bezpečnosti
-    else Obsah je nebezpečný
-        SafetyService-->>WebApp: Vrátiť mapu výsledkov<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: Zobraziť varovanie o bezpečnosti<br/>(bez výpočtu)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

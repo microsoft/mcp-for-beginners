@@ -1,128 +1,88 @@
-# MCP stdio Server - Solusyon sa Python
+# Low-level na Python stdio server
 
-> **⚠️ Mahalagang Paalala**: Ang solusyong ito ay na-update upang gumamit ng **stdio transport** ayon sa rekomendasyon ng MCP Specification 2025-06-18. Ang orihinal na SSE transport ay hindi na ginagamit.
+Tinutukoy ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pangkalahatang-ideya
+Suriin ang isang server na humahawak sa mga kahilingan para sa MCP tool sa pamamagitan ng standard input at output.
+Sinisimulan ng host ang server bilang subprocess at nagpapalitan ito ng mga mensaheng JSON-RPC
+(mga nakaayos na kahilingan at tugon) sa pamamagitan ng mga stream na iyon.
 
-Ipinapakita ng solusyong ito sa Python kung paano bumuo ng isang MCP server gamit ang kasalukuyang stdio transport. Ang stdio transport ay mas simple, mas ligtas, at nagbibigay ng mas mahusay na performance kumpara sa lumang SSE approach.
+## Mga matututuhan mo
 
-## Mga Kinakailangan
+Gumamit ng mga low-level handler upang ilista ang mga tool at patunayan ang mga tawag.
 
-- Python 3.8 o mas bago
-- Inirerekomenda na i-install ang `uv` para sa package management, tingnan ang [mga tagubilin](https://docs.astral.sh/uv/#highlights)
+## Mga kailangan bago magsimula
 
-## Mga Hakbang sa Setup
+Gumamit ng CPython **3.13.17** at **mcp==2.3.0**.
 
-### Hakbang 1: Gumawa ng virtual environment
+## Mag-set up at magpatakbo
 
-```bash
-python -m venv venv
-```
+Mula sa direktoryong ito:
 
-### Hakbang 2: I-activate ang virtual environment
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Hakbang 3: I-install ang mga kinakailangang package
-
-```bash
-pip install mcp
-```
-
-## Pagpapatakbo ng Server
-
-Ang stdio server ay gumagana nang iba kumpara sa lumang SSE server. Sa halip na magsimula ng web server, ito ay nakikipag-ugnayan sa pamamagitan ng stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Mahalaga**: Ang server ay magmumukhang nakabitin - normal ito! Naghihintay ito ng mga JSON-RPC na mensahe mula sa stdin.
+Sa macOS o Linux, i-activate gamit ang `source .venv/bin/activate`.
+Naghihintay ang server sa stdin. Ikonekta ang isang modernong MCP host gamit ang
+Python executable ng kapaligirang ito at ang ganap na path papunta sa `server.py`.
+Panatilihin sa stderr ang output ng diagnostic: JSON-RPC lamang ang laman ng stdout.
+Itinatala ng server sa stderr ang mga ibinigay na pangalan at numero. Gumamit ng mga
+halimbawang value na hindi sensitibo at suriin ang mga log bago ibahagi ang mga ito.
 
-## Pagsubok ng Server
+## Ang matututuhan mo
 
-### Paraan 1: Gamit ang MCP Inspector (Inirerekomenda)
+Ang low-level `Server` ay tumatanggap ng `on_list_tools` at `on_call_tool` mga handler,
+hindi mga lumang decorator. Inilalantad nito ang `add`, `multiply`, `get_greeting`, at
+`get_server_info`. Di-gaya ng `MCPServer`, kailangang patunayan ng low-level handler ang mga
+argumento; pinatutunayan ng halimbawang ito ang bawat tawag ayon sa nakaanunsyong JSON Schema nito.
+Inilalarawan ng schema ang mga inaasahang pangalan at uri ng argumento.
+Nagdudulot ng tahasang resulta ng error ang mga di-wastong argumento at hindi kilalang tool.
+Halimbawa, kapag tinawag ang `add` gamit ang `{"a": 5, "b": 3}` nagbabalik ito ng tekstong `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Patakbuhin ang [mga Python test na pinagsasaluhan](../../../tests/python/README.md) mula sa
+ugat ng repository. Hinahanap ng mga ito ang aktuwal na subprocess, tinatawag ang bawat tool, at
+sinusuri ang metadata ng modernong resulta at mga error para sa mga hindi suportadong bersyon.
+
+Pattern ng source: [opisyal na gabay para sa low-level server](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Subukan ang server
+
+Pagkatapos i-install ang mga kinakailangan para sa mga test na pinagsasaluhan, patakbuhin ito mula sa
+ugat ng repository sa parehong Python environment:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Ito ay gagawin ang sumusunod:
-1. Ilulunsad ang iyong server bilang subprocess
-2. Magbubukas ng web interface para sa pagsubok
-3. Papayagan kang subukan ang lahat ng tools ng server nang interactive
+Dapat pumasa ang mga napiling test. Sila mismo ang nagsisimula ng subprocess ng server, kaya
+ihinto ang server sa unang terminal kapag tapos ka na.
 
-### Paraan 2: Direktang JSON-RPC na pagsubok
+## Pag-troubleshoot
 
-Maaari mo ring subukan sa pamamagitan ng pagpapadala ng mga JSON-RPC na mensahe nang direkta:
+Kung pumalya ang mga import, i-activate ang environment na naglalaman ng sample at mga kinakailangan
+para sa mga test. Kung mag-timeout ang pagtuklas sa Windows, subukang itakda ang
+`PYTHONUNBUFFERED=1` sa terminal ng test bago patakbuhing muli ang command.
+Sa PowerShell, itakda ito gamit ang `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Simulan ang server: `python server.py`
-2. Magpadala ng JSON-RPC na mensahe (halimbawa):
+## Suriin ang iyong pagkaunawa
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Ano ang dapat gawin ng low-level handler sa mga argumento ng tool? Patunayan ang mga ito ayon sa
+nakaanunsyong schema bago patakbuhin ang tool.
 
-3. Sasagot ang server gamit ang mga available na tools
+## Buod
 
-### Mga Available na Tools
+Pinatutunayan ng server ang mga input ng tool at nagpapalitan ito ng mga mensahe ng MCP sa pamamagitan ng stdio.
 
-Ang server ay nagbibigay ng mga sumusunod na tools:
+## Ano ang susunod
 
-- **add(a, b)**: Pinagsasama ang dalawang numero
-- **multiply(a, b)**: Minumultiply ang dalawang numero  
-- **get_greeting(name)**: Gumagawa ng personalized na pagbati
-- **get_server_info()**: Nagbibigay ng impormasyon tungkol sa server
-
-### Pagsubok gamit ang Claude Desktop
-
-Upang magamit ang server na ito sa Claude Desktop, idagdag ang configuration na ito sa iyong `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Pangunahing Pagkakaiba sa SSE
-
-**stdio transport (Kasalukuyan):**
-- ✅ Mas simpleng setup - walang kinakailangang web server
-- ✅ Mas ligtas - walang HTTP endpoints
-- ✅ Komunikasyon batay sa subprocess
-- ✅ JSON-RPC sa stdin/stdout
-- ✅ Mas mahusay na performance
-
-**SSE transport (Hindi na ginagamit):**
-- ❌ Kinakailangan ang HTTP server setup
-- ❌ Nangangailangan ng web framework (Starlette/FastAPI)
-- ❌ Mas komplikadong routing at session management
-- ❌ Karagdagang mga konsiderasyon sa seguridad
-- ❌ Hindi na ginagamit simula MCP 2025-06-18
-
-## Mga Tip sa Pag-debug
-
-- Gumamit ng `stderr` para sa pag-log (huwag gumamit ng `stdout`)
-- Subukan gamit ang Inspector para sa visual debugging
-- Siguraduhing ang lahat ng JSON na mensahe ay newline-delimited
-- Tiyaking ang server ay nagsisimula nang walang mga error
-
-Ang solusyong ito ay sumusunod sa kasalukuyang MCP specification at nagpapakita ng pinakamahusay na mga kasanayan para sa stdio transport implementation.
+Magpatuloy sa [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, tandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang katutubong wika ang dapat ituring na opisyal na sanggunian. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na dulot ng paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

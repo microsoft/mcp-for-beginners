@@ -1,224 +1,119 @@
-# Scalability and High-Performance MCP
+# အခြေအနေမသိမ်းဆည်းသော MCP အပလီကေးရှင်းကို ချဲ့ထွင်ခြင်း
 
-စီးပွားရေးလုပ်ငန်းများအတွက် MCP ကို တပ်ဆင်ရာတွင် အမြန်ဆုံးတုံ့ပြန်မှုနဲ့ အများအပြားတောင်းဆိုမှုများကို ကိုင်တွယ်နိုင်ဖို့ လိုအပ်ပါတယ်။
+ဤသင်ခန်းစာသည် အောက်ပါတို့ကို ရည်ညွှန်းသည်။ [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+လုပ်ဆောင်နိုင်သော ဥပမာများတွင် Python **3.13.17**, `mcp` **2.3.0**, နှင့် မော်ဂျူး၏
+[ဗားရှင်းသတ်မှတ်ထားသော မှီခိုအစိတ်အပိုင်းများကို အသုံးပြုထားသည်](../../../../05-AdvancedTopics/requirements.txt).
 
-## နိဒါန်း
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းခြေ မိနစ် ၆၀–၁၂၀**, စနစ်ပြင်ဆင်ခြင်း၊ ဒေါင်းလုဒ်လုပ်ခြင်း၊
+နှင့် cloud အရင်းအမြစ်များ ပြင်ဆင်ခြင်းတို့ မပါဝင်ပါ။ အောက်ပါတို့ကို ပြီးစီးအောင် လုပ်ဆောင်ပါ။ [မော်ဂျူး 09](../../09-CaseStudy/README.md)
+ထို့နောက် အောက်ပါတို့ကို ပြင်ဆင်ပါ။ [စက်တွင်းစမ်းသပ်မှုပတ်ဝန်းကျင်](../README.md#run-and-validate).
+ချဲ့ထွင်ခြင်းသည် အရင်းအမြစ်များ သို့မဟုတ် ဝန်ဆောင်မှုမိတ္တူများ ထပ်ထည့်ခြင်းဖြင့် စွမ်းဆောင်ရည်ကို တိုးစေသည် (replica များ).
+ဥပမာ p95 latency သည် တိုင်းတာထားသော request များ၏ ၉၅% သည်
+ထိုအချိန်အတွင်း သို့မဟုတ် ထိုထက်မြန်စွာ ပြီးစီးခဲ့သော တုံ့ပြန်ချိန်ဖြစ်သည်။
+သက်တမ်း (TTL) သည် cache တွင်သိမ်းထားသော ရလဒ်ကို ပြန်လည်အသုံးပြုနိုင်သည့် အချိန်ကာလဖြစ်သည်။
+Idempotent လုပ်ဆောင်ချက်ကို ထပ်လုပ်သော်လည်း နောက်ထပ်အကျိုးသက်ရောက်မှု မဖြစ်ပေါ်ပါ။
+ဆာဗာမှပေးပို့သော ဖြစ်ရပ်များ (SSE) သည် ဆာဗာဖြစ်ရပ်များကို HTTP မှတစ်ဆင့် ပို့ဆောင်သည်။ JSON-RPC သည်
+request နှင့် response များအတွက် အသုံးပြုသော မက်ဆေ့ချ်ပုံစံဖြစ်သည်။
 
-ဒီသင်ခန်းစာမှာ MCP ဆာဗာတွေကို အလုပ်များစွာကို ထိရောက်စွာ ကိုင်တွယ်နိုင်ဖို့ ဘယ်လိုတိုးချဲ့ရမလဲဆိုတာကို လေ့လာပါမယ်။ Horizontal နှင့် Vertical scaling, အရင်းအမြစ်များကို ထိရောက်စွာ အသုံးချခြင်းနဲ့ ဖြန့်ဝေထားတဲ့ စနစ်များအကြောင်းကို ဖော်ပြပါမယ်။
+## သင်ယူမှုရည်မှန်းချက်များ
 
-## သင်ယူရမယ့် ရည်မှန်းချက်များ
+- MCP ချိတ်ဆက်မှုအခြေအနေကို အားမကိုးဘဲ replica များကို ချဲ့ထွင်ပါ။
+- CPU၊ I/O၊ တစ်ပြိုင်နက်လုပ်ဆောင်မှုနှင့် provider ကုန်ကျစရိတ်ကို ကန့်သတ်ပါ။
+- ခွင့်ပြုချက်ဆိုင်ရာ နယ်နိမိတ်များကို မကျော်လွန်ဘဲ cache အရိပ်အမြွက်များကို အသုံးပြုပါ။
+- ချို့ယွင်းမှုကို ကိုင်တွယ်ပုံ ဒီဇိုင်းဆွဲပြီး throughput နှင့် အနှေးဆုံး request များ၏ latency ကို တိုင်းတာပါ။
 
-ဒီသင်ခန်းစာပြီးဆုံးတဲ့အချိန်မှာ သင်မှာ အောက်ပါအရာတွေကို လုပ်ဆောင်နိုင်ပါလိမ့်မယ်-
+## အမှန်တကယ် အသုံးပြုသော protocol မှ စတင်ပါ
 
-- Load balancing နဲ့ distributed caching ကို အသုံးပြုပြီး horizontal scaling ကို အကောင်အထည်ဖော်နိုင်မယ်။
-- Vertical scaling နဲ့ resource management အတွက် MCP ဆာဗာတွေကို ထိရောက်စွာ ပြင်ဆင်နိုင်မယ်။
-- High availability နဲ့ fault tolerance ရရှိစေရန် distributed MCP architecture များကို ဒီဇိုင်းဆွဲနိုင်မယ်။
-- စွမ်းဆောင်ရည်စောင့်ကြည့်ခြင်းနဲ့ တိုးတက်အောင်လုပ်ခြင်းအတွက် အဆင့်မြင့်ကိရိယာများနဲ့ နည်းလမ်းများကို အသုံးပြုနိုင်မယ်။
-- ထုတ်လုပ်မှုပတ်ဝန်းကျင်မှာ MCP ဆာဗာတွေကို တိုးချဲ့ရာမှာ အကောင်းဆုံး လုပ်ထုံးလုပ်နည်းများကို အသုံးပြုနိုင်မယ်။
+အောက်ပါတို့ကို အသုံးပြုပါ။ [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)၎င်းသည် ဂဏန်းသင်္ချာဆိုင်ရာ
+tool ကို ဖော်ပြပေးပြီး Streamable HTTP ကို အသုံးပြုကာ
+Host နှင့် Origin ကို စစ်ဆေးလျက် loopback တွင်သာ ချိတ်ဆက်နားထောင်သည်။
 
-## Scalability Strategies
+အောက်ပါနေရာမှ `05-AdvancedTopics`:
 
-MCP ဆာဗာတွေကို ထိရောက်စွာ တိုးချဲ့ဖို့ အောက်ပါနည်းလမ်းတွေရှိပါတယ်-
-
-- **Horizontal Scaling**: Load balancer အောက်မှာ MCP ဆာဗာ instance များစွာကို တပ်ဆင်ပြီး တောင်းဆိုမှုများကို တန်းတူဖြန့်ဝေခြင်း။
-- **Vertical Scaling**: တစ်ခုတည်းသော MCP ဆာဗာ instance ကို CPU, memory တိုးမြှင့်ပြီး configuration များကို ပြင်ဆင်ကာ တောင်းဆိုမှုများပိုမိုကိုင်တွယ်နိုင်စေရန် optimize လုပ်ခြင်း။
-- **Resource Optimization**: ထိရောက်တဲ့ algorithm များ၊ caching နဲ့ asynchronous processing ကို အသုံးပြုပြီး resource သုံးစွဲမှုနည်းစေခြင်းနဲ့ တုံ့ပြန်ချိန်ကို မြှင့်တင်ခြင်း။
-- **Distributed Architecture**: MCP node များစွာကို ပူးပေါင်းပြီး တောင်းဆိုမှုများကို ဖြန့်ဝေကာ redundancy ရရှိစေခြင်း။
-
-## Horizontal Scaling
-
-Horizontal scaling ဆိုတာ MCP ဆာဗာ instance များစွာကို တပ်ဆင်ပြီး load balancer ဖြင့် တောင်းဆိုမှုများကို ဖြန့်ဝေခြင်းဖြစ်ပါတယ်။ ဒီနည်းလမ်းက တောင်းဆိုမှုများကို တပြိုင်နက်တည်း ပိုမိုကောင်းမွန်စွာ ကိုင်တွယ်နိုင်ပြီး fault tolerance ကိုလည်း ပေးစွမ်းနိုင်ပါတယ်။
-
-Horizontal scaling နဲ့ MCP ကို ဘယ်လို configure လုပ်ရမလဲဆိုတာ ဥပမာကြည့်ကြရအောင်။
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-အထက်ပါကုဒ်မှာ-
+ဆာဗာသည် အောက်ပါနေရာတွင် နားထောင်ပြီး `http://127.0.0.1:8000` ဆက်လက်အလုပ်လုပ်နေမည်ဖြစ်သည်။
+ရပ်ရန် Ctrl+C ကို နှိပ်ပါ။ process တစ်ခု အလုပ်လုပ်နေခြင်းတစ်ခုတည်းက ချဲ့ထွင်မှုကို မပြသနိုင်ပါ။
+port ကို အသုံးပြုနေပြီးဖြစ်ပါက အခြားစက်တွင်းဝန်ဆောင်မှုကို ရပ်ပါ သို့မဟုတ် ဥပမာ၏ မိတ္တူတစ်ခုတွင်
+လွတ်နေသော port ကို ရွေးပြီးမှ ထပ်ကြိုးစားပါ။
 
-- Redis ကို အသုံးပြုပြီး session state နဲ့ tool data များကို သိမ်းဆည်းရန် distributed cache ကို configure လုပ်ထားပါတယ်။
-- MCP ဆာဗာ configuration မှာ distributed caching ကို ဖွင့်ထားပါတယ်။
-- MCP instance များစွာမှာ အသုံးပြုနိုင်တဲ့ high-performance tool တစ်ခုကို register လုပ်ထားပါတယ်။
+ဤအရာသည် အများသုံးဒေတာပါသော **စက်တွင်း fixture**, ဖြစ်ပြီး အထောက်အထားစစ်ဆေးထားသော deployment မဟုတ်ပါ။
+ကာကွယ်ထားသော workload များအတွက် ဝန်ဆောင်မှုကို မဖော်ပြမီ အောက်ပါတို့မှ စတင်ပါ။
+[OAuth နမူနာ](../mcp-oauth2-demo/README.md) နှင့်
+[လုံခြုံရေးလိုအပ်ချက်များ](../mcp-security/README.md) တို့ကို လေ့လာပါ။
 
----
+## အလျားလိုက်နှင့် ဒေါင်လိုက် ချဲ့ထွင်ခြင်း
 
-## Vertical Scaling and Resource Optimization
+လက်ရှိ request တစ်ခုစီတွင် protocol ဗားရှင်းနှင့် client စွမ်းရည်များ ပါဝင်သည်။
+စတင်ချိတ်ဆက်မှု handshake သို့မဟုတ် `Mcp-Session-Id`မရှိပါ။ အခြေအနေမသိမ်းဆည်းသော
+replica များသည် သီးခြား request များကို ဆောင်ရွက်နိုင်သည်။ Discovery သည် sticky session
+ဖန်တီးခြင်း မဟုတ်သလို catalog စာရင်းများလည်း ချိတ်ဆက်မှုအလိုက် မကွဲပြားပါ။
 
-Vertical scaling က တစ်ခုတည်းသော MCP ဆာဗာ instance ကို ပိုမိုထိရောက်စွာ တောင်းဆိုမှုများကို ကိုင်တွယ်နိုင်အောင် optimize လုပ်ခြင်းဖြစ်ပါတယ်။ Configuration များကို ပြင်ဆင်ခြင်း၊ ထိရောက်တဲ့ algorithm များကို အသုံးပြုခြင်းနဲ့ resource များကို စနစ်တကျ စီမံခန့်ခွဲခြင်းတို့ဖြင့် ရရှိနိုင်ပါတယ်။ ဥပမာအားဖြင့် thread pool, request timeout, memory limit များကို ပြင်ဆင်ကာ စွမ်းဆောင်ရည်တိုးမြှင့်နိုင်ပါတယ်။
+အပလီကေးရှင်းအခြေအနေကို ခွင့်ပြုချက်ရှိသော မျှဝေဝန်ဆောင်မှုတွင် သိမ်းဆည်းပြီး
+ဆာဗာက အတိအလင်း ထုတ်ပေးထားသော handle များဖြင့် ရည်ညွှန်းပါ။
+[context fixture](../../../../05-AdvancedTopics/samples/advanced_server.py) သည် ၎င်း၏
+သက်တမ်းတို handle များကို process တစ်ခုတည်းတွင် ရည်ရွယ်ချက်ရှိရှိ သိမ်းထားသည်။ ၎င်းသည် ပိုင်ဆိုင်မှုနှင့် သက်တမ်းကုန်ဆုံးမှုကိုသာ ပြသပြီး
+**မဟုတ်ပါ** ။ ၎င်းသည် ဖြန့်ဝေသိမ်းဆည်းသည့်စနစ် မဟုတ်ပါ။ ထိုသိမ်းဆည်းမှုကို အစားမထိုးဘဲ
+load balancer နောက်တွင် ထားပါက အခြား replica များတွင် handle များကို အသုံးမပြုနိုင်တော့ပါ။
 
-Vertical scaling နဲ့ resource management အတွက် MCP ဆာဗာကို ဘယ်လို optimize လုပ်ရမလဲဆိုတာ ဥပမာကြည့်ကြရအောင်။
+ဒေါင်လိုက်ချဲ့ထွင်ရန် provider ချိတ်ဆက်မှုများကို ပြန်သုံးပါ၊ I/O ကို ပယ်ဖျက်နိုင်အောင် ပြုလုပ်ပါ၊
+event loop ကို ပိတ်ဆို့ခြင်းမှ ရှောင်ကြဉ်ပြီး call တစ်ခုစီ၏ အလုပ်ပမာဏကို ကန့်သတ်ပါ။ search ဆာဗာသည်
+HTTP client တစ်ခုကို ပြန်လည်အသုံးပြုသည်။ `stream_observations` သည် မှတ်တမ်း ၁–၁၀ ခုကိုသာ လက်ခံသည်။
+CPU အသုံးများသော အလုပ်များအတွက် task များကို အကန့်အသတ်မရှိ ဖန်တီးမည့်အစား
+ကန့်သတ်ထားသော worker pool ကို အသုံးပြုပါ။
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## Cache လုပ်ခြင်း
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+Discovery၊ စာရင်းများနှင့် resource ဖတ်ရှုမှုများတွင် အောက်ပါတို့ ပါဝင်သည်။ `ttlMs` နှင့် `cacheScope`.
+သုည TTL ကို လိုက်နာပြီး အများသုံးနှင့် သီးသန့် cache ဒေတာတို့၏ ကွာခြားချက်ကို ထည့်သွင်းစဉ်းစားပါ။
+ကာကွယ်ထားသော အကြောင်းအရာအတွက် cache key များတွင် ခွင့်ပြုချက်ဆိုင်ရာ context နှင့်
+သက်ဆိုင်ရာ parameter များ ပါဝင်ရမည်။ မျှဝေထားသော URI တစ်ခုတည်းဖြင့် မလုံလောက်ပါ။
+
+tool များကို တည်ငြိမ်သော အစီအစဉ်ဖြင့် ပြန်ပေးပြီး cache ဒေတာကို ရည်ရွယ်ချက်ရှိရှိ သက်တမ်းပယ်ပါ။
+upstream timeout သို့မဟုတ် ခွင့်ပြုချက်မအောင်မြင်မှုကို ရလဒ်ဗလာပါသော
+အောင်မြင်မှုအဖြစ် cache မလုပ်ပါနှင့်။ provider ၏ ဒေတာလတ်ဆတ်မှုနှင့် လိုင်စင်ဆိုင်ရာ ကန့်သတ်ချက်များကို လိုက်နာပါ။
+
+## ယုံကြည်စိတ်ချရမှုနှင့် စောင့်ကြည့်သိရှိနိုင်မှု
+
+အစမှအဆုံး အချိန်ကန့်သတ်ချက်နှင့် provider တစ်ခုစီအတွက် timeout များ သတ်မှတ်ပါ။ ထပ်ကြိုးစားမှုကို ကန့်သတ်ပါ၊ သင့်လျော်သည့်နေရာတွင် jitter ထည့်ပါ၊
+ထပ်ကြိုးစားသော ဘေးထွက်သက်ရောက်မှုများအတွက် အပလီကေးရှင်းတွင် idempotency ရှိရန်
+သတ်မှတ်ပါ။ response ချိတ်ဆက်မှုပြတ်သွားခြင်းသည် လုပ်ဆောင်ချက် မလုပ်ခဲ့ကြောင်း သက်သေမဟုတ်ပါ။
+SSE event ID များနှင့် `Last-Event-ID` ပြန်လည်ပေးပို့ခြင်းတို့သည် လက်ရှိ
+transport ၏ အစိတ်အပိုင်းမဟုတ်ပါ။ သင့်လျော်သော request ကို JSON-RPC ID အသစ်ဖြင့် ထပ်ပို့ပါ။
+
+request နှုန်း၊ error နှုန်း၊ queue အတွင်းရှိ အလုပ်အရေအတွက်၊ အရင်းအမြစ်အသုံးပြုမှုနှင့် p50/p95/p99
+latency တို့ကို တိုင်းတာပါ။ token များနှင့် သီးသန့် tool ဒေတာများကို telemetry တွင် မထည့်ပါနှင့်။
+လက်ခံခြင်းဆိုင်ရာ ချို့ယွင်းမှုများ၊ provider ချို့ယွင်းမှုများနှင့် protocol error များကို ခွဲခြားပါ။
+
+## လေ့ကျင့်ခန်းနှင့် အထောက်အထား
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-အထက်ပါကုဒ်မှာ-
+ဤစစ်ဆေးမှုများသည် လုပ်ဆောင်ချက်မှန်ကန်မှုအတွက်သာဖြစ်ပြီး စွမ်းဆောင်ရည် benchmark မဟုတ်ပါ။
+သတ်မှတ်ထားသော workload၊ တစ်ပြိုင်နက်လုပ်ဆောင်မှု ကန့်သတ်ချက်၊ ရည်မှန်း latency နှင့် လက်ခံနိုင်သော ချို့ယွင်းမှုအတိုင်းအတာတို့ဖြင့် load test တစ်ခု ဒီဇိုင်းဆွဲပါ။
+ကာကွယ်ထားသော replica နှစ်ခုနှင့် မျှဝေ context store တစ်ခုတွင် ၎င်းကို လုပ်ဆောင်ပါ။ စက်တွင်း
+စစ်ဆေးမှုများက ဖြန့်ဝေထားသော load၊ အလိုအလျောက်ချဲ့ထွင်မှု သို့မဟုတ် cloud failover ကို အတည်မပြုနိုင်ပါ။ ထိုအရာများအတွက်
+ပြင်ဆင်ထားသော deployment နှင့် တိုင်းတာမှုများ လိုအပ်သည်။
 
-- အသုံးပြုနိုင်တဲ့ processor အရေအတွက်အပေါ် မူတည်ပြီး thread pool ကို အကောင်းဆုံး thread အရေအတွက်နဲ့ configure လုပ်ထားပါတယ်။
-- အများဆုံး request အရွယ်အစား၊ အများဆုံး တပြိုင်နက်တည်း တောင်းဆိုမှုအရေအတွက်နဲ့ request timeout စသည့် resource ကန့်သတ်ချက်များကို သတ်မှတ်ထားပါတယ်။
-- Overload ဖြစ်ပေါ်မှုကို သက်သာစွာ ကိုင်တွယ်နိုင်ရန် backpressure strategy ကို အသုံးပြုထားပါတယ်။
+## စစ်ဆေးခြင်းနှင့် ပြန်လည်သုံးသပ်ခြင်း
 
----
-
-## Distributed Architecture
-
-Distributed architecture ဆိုတာ MCP node များစွာ ပူးပေါင်းပြီး တောင်းဆိုမှုများကို ကိုင်တွယ်ကာ resource များကို ဖြန့်ဝေပြီး redundancy ရရှိစေခြင်းဖြစ်ပါတယ်။ ဒီနည်းလမ်းက scalability နဲ့ fault tolerance ကို မြှင့်တင်ပေးပြီး node များအကြား ဆက်သွယ်မှုနဲ့ ပူးပေါင်းဆောင်ရွက်မှုကို ခွင့်ပြုပါတယ်။
-
-Redis ကို coordination အတွက် အသုံးပြုပြီး distributed MCP server architecture ကို ဘယ်လို တည်ဆောက်ရမလဲဆိုတာ ဥပမာကြည့်ကြရအောင်။
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-အထက်ပါကုဒ်မှာ-
-
-- Redis instance နဲ့ coordination ပြုလုပ်ဖို့ register လုပ်ထားတဲ့ distributed MCP server တစ်ခုကို ဖန်တီးထားပါတယ်။
-- Node ရဲ့ status နဲ့ load ကို Redis မှာ update လုပ်ဖို့ heartbeat mechanism ကို အကောင်အထည်ဖော်ထားပါတယ်။
-- Node ID အပေါ် မူတည်ပြီး အထူးပြု tool များကို register လုပ်ထားပြီး node များအကြား load ကို ဖြန့်ဝေစေပါတယ်။
-- Resource များကို သန့်ရှင်းစွာ စီမံရန်နဲ့ cluster မှ node ကို deregister လုပ်ရန် shutdown method ကို ပံ့ပိုးထားပါတယ်။
-- တောင်းဆိုမှုများကို ထိရောက်စွာ ကိုင်တွယ်နိုင်ဖို့ asynchronous programming ကို အသုံးပြုထားပါတယ်။
-- Distributed node များအကြား coordination နဲ့ state management အတွက် Redis ကို အသုံးပြုထားပါတယ်။
-
----
+ဤ fixture ကို ရေးထားသည့်အတိုင်း replica နှစ်ခုက ၎င်း၏ context handle များကို လုံခြုံစွာ မျှဝေနိုင်ပါသလား။ မနိုင်ပါ။
+handle များသည် process တစ်ခုတည်းတွင်သာ ရှိသည်။ replica အများအပြားပါသော deployment တစ်ခုအတွက်
+ခွင့်ပြုချက်ရှိသော မျှဝေ store၊ အသုံးပြုမှုတစ်ကြိမ်စီအတွက် စစ်ဆေးမှုများနှင့် တိုင်းတာထားသော စွမ်းဆောင်ရည်တို့ လိုအပ်ပြီး
+လုပ်ဆောင်ချက်စမ်းသပ်မှုများက throughput ရည်မှန်းချက်ကို အတည်ပြုသည်ဟု မယူဆသင့်ပါ။
 
 ## နောက်တစ်ဆင့်
 
-- [5.8 Security](../mcp-security/README.md)
+**ယခင်:** [မော်ဒယ်တစ်ခုကို တိုက်ရိုက်ခေါ်သုံးခြင်း](../mcp-sampling/README.md) ·
+**နောက်တစ်ခု:** [လုံခြုံရေး](../mcp-security/README.md).
 
-**အကြောင်းကြားချက်**  
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးစားသော်လည်း အလိုအလျောက် ဘာသာပြန်ခြင်းတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။ မူရင်းစာတမ်းကို မိမိဘာသာစကားဖြင့်သာ တရားဝင်အရင်းအမြစ်အဖြစ် ယူဆသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်မှ ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုမှုကြောင့် ဖြစ်ပေါ်လာနိုင်သည့် နားလည်မှုမှားယွင်းမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

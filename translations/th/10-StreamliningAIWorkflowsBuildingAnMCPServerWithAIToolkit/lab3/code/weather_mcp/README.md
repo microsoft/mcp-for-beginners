@@ -1,69 +1,100 @@
-# Weather MCP Server
+# เซิร์ฟเวอร์ Weather MCP
 
-นี่คือตัวอย่าง MCP Server ในภาษา Python ที่ใช้งานเครื่องมือตรวจสภาพอากาศพร้อมการตอบกลับแบบจำลอง สามารถใช้เป็นโครงร่างสำหรับ MCP Server ของคุณเอง โดยมีฟีเจอร์ดังต่อไปนี้:
+เรียนรู้เกี่ยวกับเครื่องมือ ทรัพยากร และพรอมป์ต์แบบมีชนิดข้อมูล
+บทเรียนนี้กำหนดเป้าหมาย [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ใช้ CPython **3.13.17**, MCP SDK **2.3.0**, debugpy (ไม่บังคับ) **1.8.22**,
+และ Inspector (ไม่บังคับ) **2.18.0**. ข้อมูลสภาพอากาศเป็นชุดข้อมูลจำลองที่กำหนดแน่นอน
+ไม่ใช่การพยากรณ์สด และไม่จำเป็นต้องมีบัญชีบริการสภาพอากาศภายนอก
 
-- **เครื่องมือตรวจสภาพอากาศ**: เครื่องมือที่ให้ข้อมูลสภาพอากาศแบบจำลองตามตำแหน่งที่ระบุ
-- **เชื่อมต่อกับ Agent Builder**: ฟีเจอร์ที่ช่วยให้คุณเชื่อมต่อ MCP server กับ Agent Builder สำหรับการทดสอบและดีบัก
-- **ดีบักใน [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: ฟีเจอร์ที่ช่วยให้คุณดีบัก MCP Server โดยใช้ MCP Inspector
+นี่คือเอกสารประกอบที่เรียกใช้งานได้ของ [Lab 3](../../README.md). เครื่องมือจะดำเนินการ
+ค้นหาสภาพอากาศ ส่วนทรัพยากรจะอธิบายชุดข้อมูลจำลอง และพรอมป์ต์จะจัดเตรียม
+คำขอที่นำกลับมาใช้ซ้ำได้สำหรับโมเดล
 
-## เริ่มต้นด้วยแม่แบบ Weather MCP Server
+## ติดตั้งและเรียกใช้
 
-> **สิ่งที่ต้องมี**
->
-> เพื่อรัน MCP Server ในเครื่องพัฒนาโลคัลของคุณ คุณจำเป็นต้องมี:
->
-> - [Python](https://www.python.org/)
-> - (*ตัวเลือก - หากคุณชอบ uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+จากไดเรกทอรีนี้ใน PowerShell:
 
-## เตรียมสภาพแวดล้อม
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-มีสองวิธีในการตั้งค่าสภาพแวดล้อมสำหรับโปรเจกต์นี้ คุณสามารถเลือกใช้วิธีใดวิธีหนึ่งตามที่ต้องการ
+ให้เซิร์ฟเวอร์ทำงานต่อไป ปลายทางคือ `http://127.0.0.1:3001/mcp`.
+หากต้องการใช้ stdio ให้เรียกใช้ `& $python .\src\__init__.py stdio` ผ่าน MCP
+ไคลเอนต์; stdout สงวนไว้สำหรับข้อความโปรโตคอล ปิดเซิร์ฟเวอร์ HTTP ด้วย
+Ctrl+C เมื่อเสร็จแล้ว
 
-> หมายเหตุ: รีโหลด VSCode หรือเทอร์มินัลเพื่อให้แน่ใจว่าใช้ python จาก virtual environment หลังสร้าง virtual environment เสร็จ
+สำหรับ uv ให้กำหนด `UV_PROJECT_ENVIRONMENT` เป็นพาธเฉพาะสั้นๆ เช่น
+`$env:TEMP\mcp10-weather-uv`. หากต้องการใช้การแก้ไขทรานซิทีฟที่คอมมิตไว้ ให้เรียกใช้
+`uv sync --frozen --extra dev
+--python 3.13.17`แล้ว `uv run --frozen python src/__init__.py http`.
+ดู [หมายเหตุการตั้งค่าและแพลตฟอร์มของโมดูล](../../../README.md#install-and-test-the-complete-module).
 
-| วิธี | ขั้นตอน |
-| -------- | ----- |
-| ใช้ `uv` | 1. สร้าง virtual environment: `uv venv` <br>2. ใช้คำสั่งใน VSCode "***Python: Select Interpreter***" และเลือก python จาก virtual environment ที่สร้าง <br>3. ติดตั้ง dependencies (รวมถึง dev dependencies): `uv pip install -r pyproject.toml --extra dev` |
-| ใช้ `pip` | 1. สร้าง virtual environment: `python -m venv .venv` <br>2. ใช้คำสั่งใน VSCode "***Python: Select Interpreter***" และเลือก python จาก virtual environment ที่สร้าง <br>3. ติดตั้ง dependencies (รวมถึง dev dependencies): `pip install -e .[dev]` | 
+## ทดลองใช้ความสามารถทั้งหมด
 
-หลังตั้งค่าสภาพแวดล้อมเรียบร้อยแล้ว คุณสามารถรันเซิร์ฟเวอร์ในเครื่องพัฒนาโลคัลโดยผ่าน Agent Builder ในฐานะ MCP Client เพื่อเริ่มใช้งาน:
-1. เปิดแผง Debug ใน VS Code เลือก `Debug in Agent Builder` หรือกด `F5` เพื่อเริ่มดีบัก MCP server
-2. ใช้ Microsoft Foundry Toolkit Agent Builder ทดสอบเซิร์ฟเวอร์ด้วย [คำสั่งนี้](../../../../../../../../../../../open_prompt_builder) เซิร์ฟเวอร์จะเชื่อมต่ออัตโนมัติกับ Agent Builder
-3. คลิก `Run` เพื่อทดสอบเซิร์ฟเวอร์ด้วยคำสั่งนั้น
+ทำตาม [การตั้งค่า Inspector ที่ใช้ร่วมกัน](../../../inspector/README.md) แทนที่จะ
+ติดตั้งชุดการพึ่งพา Inspector 2.0 รุ่นเก่า ซึ่งเป็นตัวเลือกเสริมและไม่ได้เป็น
+ส่วนหนึ่งของการพึ่งพาขณะรันไทม์ของเซิร์ฟเวอร์
 
-**ขอแสดงความยินดี!** คุณได้รัน Weather MCP Server ในเครื่องพัฒนาโลคัลโดยผ่าน Agent Builder ในฐานะ MCP Client สำเร็จแล้ว
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| การดำเนินการ | อินพุต | ผลลัพธ์ที่คาดหวัง |
+| --- | --- | --- |
+| `server/discover` | ไม่มีอาร์กิวเมนต์ | ประกอบด้วย `2026-07-28` และข้อมูลระบุตัวตนของเซิร์ฟเวอร์ |
+| `tools/list` | ไม่มีอาร์กิวเมนต์ | `get_weather` พร้อมสคีมาของอินพุตและเอาต์พุต |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, และแหล่งข้อมูลสังเคราะห์ |
+| `resources/read` | `weather://guide` | อธิบายข้อมูลชุดจำลอง |
+| `prompts/get` | `weather_report`, Seattle | ข้อควรทราบเกี่ยวกับข้อมูลสังเคราะห์ |
 
-## สิ่งที่รวมในแม่แบบนี้
+แสดงรายการทรัพยากรและพรอมป์ต์ก่อนอ่าน ตำแหน่งว่างจะให้ผลลัพธ์จาก
+เครื่องมือเป็น `isError: true`; ทรัพยากรที่ไม่มีอยู่จะใช้ข้อผิดพลาด JSON-RPC
+`-32602`. SDK จะจัดเตรียม `resultType`ที่จำเป็น ข้อมูลเมตาระบุตัวตน และ
+คำใบ้แคช โดยไม่ต้องจัดรูปแบบการซีเรียลไลซ์โปรโตคอลเอง
 
-| โฟลเดอร์ / ไฟล์| เนื้อหา |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | ไฟล์ VSCode สำหรับดีบัก                   |
-| `.aitk`      | การกำหนดค่าสำหรับ Microsoft Foundry Toolkit                |
-| `src`        | โค้ดซอร์สสำหรับ Weather MCP Server   |
+สำหรับ Agent Builder ให้เพิ่มปลายทาง Streamable HTTP ในเครื่องด้วยตนเอง และ
+เลือก deployment ที่พร้อมใช้งานของคุณเอง ไม่มีการกำหนดค่า `.aitk` หรือการเชื่อมต่อ
+ให้อัตโนมัติ เอเจนต์ที่โฮสต์บนคลาวด์ไม่สามารถเข้าถึงเซิร์ฟเวอร์ loopback ของคุณได้
 
-## วิธีการดีบัก Weather MCP Server
+## ดีบักและทดสอบ
 
-> หมายเหตุ:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) คือเครื่องมือสำหรับนักพัฒนาที่มีอินเทอร์เฟซสำหรับทดสอบและดีบัก MCP servers
-> - โหมดดีบักทุกโหมดรองรับ breakpoints เพื่อที่คุณจะเพิ่ม breakpoint ในโค้ดการใช้งานเครื่องมือได้
+หยุด listener ที่ทำงานอยู่ เลือกสภาพแวดล้อมนี้ใน VS Code แล้วเริ่ม:
 
-| โหมดดีบัก | คำอธิบาย | ขั้นตอนการดีบัก |
-| ---------- | ----------- | --------------- |
-| Agent Builder | ดีบัก MCP server ใน Agent Builder โดย Microsoft Foundry Toolkit | 1. เปิดแผง Debug ใน VS Code เลือก `Debug in Agent Builder` และกด `F5` เพื่อเริ่มดีบัก MCP server<br>2. ใช้ Microsoft Foundry Toolkit Agent Builder ทดสอบเซิร์ฟเวอร์ด้วย [คำสั่งนี้](../../../../../../../../../../../open_prompt_builder) เซิร์ฟเวอร์จะเชื่อมต่ออัตโนมัติกับ Agent Builder<br>3. คลิก `Run` เพื่อทดสอบเซิร์ฟเวอร์ด้วยคำสั่งนั้น |
-| MCP Inspector | ดีบัก MCP server โดยใช้ MCP Inspector | 1. ติดตั้ง [Node.js](https://nodejs.org/)<br> 2. ตั้งค่า Inspector: `cd inspector` && `npm install` <br> 3. เปิดแผง Debug ใน VS Code เลือก `Debug SSE in Inspector (Edge)` หรือ `Debug SSE in Inspector (Chrome)` กด F5 เพื่อเริ่มดีบัก<br> 4. เมื่อ MCP Inspector เปิดในเบราว์เซอร์ ให้คลิกปุ่ม `Connect` เพื่อเชื่อมต่อ MCP server นี้<br> 5. จากนั้นคุณสามารถ `List Tools` เลือกเครื่องมือ, ป้อนพารามิเตอร์ และ `Run Tool` เพื่อดีบักโค้ดเซิร์ฟเวอร์ของคุณได้<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## พอร์ตค่าเริ่มต้นและการปรับแต่ง
+แนบ Python Debugger กับ `127.0.0.1:5678`, ตั้ง breakpoint ใน `get_weather`,
+แล้วเชื่อมต่อ Inspector แยกต่างหาก ไม่มีโปรไฟล์ compound launch ที่กำหนดค่าไว้ล่วงหน้า สำหรับการตรวจสอบความถูกต้องอัตโนมัติ ให้ติดตั้ง
+สภาพแวดล้อมทดสอบที่รากของโมดูล
+[จากนั้นเรียกใช้จากไดเรกทอรีโมดูล:](../../../README.md#install-and-test-the-complete-module),
+การทดสอบครอบคลุมเครื่องมือสภาพอากาศ ทรัพยากร และพรอมป์ต์ผ่าน SDK จริง
 
-| โหมดดีบัก | พอร์ต | คำจำกัดความ | การปรับแต่ง | หมายเหตุ |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | แก้ไข [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) เพื่อเปลี่ยนพอร์ตข้างต้น | N/A |
-| MCP Inspector | 3001 (Server); 5173 และ 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | แก้ไข [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) เพื่อเปลี่ยนพอร์ตข้างต้น | N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## ข้อเสนอแนะ
+การดีบักด้วยภาพและการเชื่อมต่อ Agent Builder ต้องตรวจสอบแบบโต้ตอบ
+กำหนดค่า HTTP อย่างปลอดภัย
 
-หากคุณมีข้อเสนอแนะหรือคำแนะนำสำหรับแม่แบบนี้ กรุณาเปิด issue ใน [Microsoft Foundry Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## กำหนด
+
+ก่อนเริ่มต้นเพื่อเลือกพอร์ตอื่น และอัปเดต URL ของไคลเอนต์ `PORT` เซิร์ฟเวอร์ยอมรับเฉพาะ Host loopback ที่ตรงกัน
+และ Origin ไม่มี/การยืนยันตัวตน: อย่าเผยแพร่ผ่าน tunnel หรือ bind กับอินเทอร์เฟซสาธารณะ
+สำหรับการอนุญาตใช้งานจริง, TLS, การแยกส่วน และสิทธิ์ต่อผู้ใช้ โปรดดู
+ขอบเขตการ
+ปรับใช้ [การแก้ไขปัญหา](../../../README.md#connect-and-deploy-safely).
+
+## หากเริ่ม listener ไม่ได้เพราะพอร์ต 3001 ถูกใช้งาน ให้หยุดเซิร์ฟเวอร์อื่น
+
+- หรือกำหนด
+  และอัปเดต URL ของไคลเอนต์ `PORT` หาก Inspector เชื่อมต่อไม่ได้ ให้ตรวจสอบว่าเซิร์ฟเวอร์ทำงานอยู่ และคุณ
+- เลือก HTTP สำหรับ URL loopback หรือ stdio สำหรับคำสั่ง Python แล้ว
+  หากเครื่องมือแจ้งว่าตำแหน่งไม่ถูกต้อง ให้ระบุสตริงที่ไม่ว่างซึ่งมีความยาวไม่เกิน
+- 120 อักขระ ทรัพยากรที่ไม่มีอยู่คือข้อผิดพลาดของโปรโตคอล ไม่ใช่ข้อมูลสภาพอากาศ
+  กลับไปที่
+
+Lab 3 [Lab 3](../../README.md).
 
 ---
 

@@ -1,374 +1,100 @@
-# 🌐 Modul 2: MCP dengan Dasar-dasar Microsoft Foundry Toolkit
-
-[![Duration](https://img.shields.io/badge/Duration-20%20minutes-blue.svg)]()
-[![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-yellow.svg)]()
-[![Prerequisites](https://img.shields.io/badge/Prerequisites-Module%201%20Complete-orange.svg)]()
-
-## 📋 Tujuan Pembelajaran
-
-Pada akhir modul ini, Anda akan dapat:
-- ✅ Memahami arsitektur dan manfaat Model Context Protocol (MCP)
-- ✅ Menjelajahi ekosistem server MCP Microsoft
-- ✅ Mengintegrasikan server MCP dengan Microsoft Foundry Toolkit Agent Builder
-- ✅ Membangun agen otomatisasi browser fungsional menggunakan Playwright MCP
-- ✅ Mengonfigurasi dan menguji alat MCP dalam agen Anda
-- ✅ Mengekspor dan menerapkan agen bertenaga MCP untuk penggunaan produksi
-
-## 🎯 Melanjutkan dari Modul 1
-
-Di Modul 1, kita menguasai dasar-dasar Microsoft Foundry Toolkit dan membuat Agen Python pertama kita. Sekarang kita akan **menguatkan** agen Anda dengan menghubungkannya ke alat dan layanan eksternal melalui **Model Context Protocol (MCP)** yang revolusioner.
-
-Anggap ini seperti meng-upgrade dari kalkulator dasar ke komputer penuh - agen AI Anda akan mendapatkan kemampuan untuk:
-- 🌐 Menjelajah dan berinteraksi dengan situs web
-- 📁 Mengakses dan memanipulasi file
-- 🔧 Mengintegrasikan dengan sistem enterprise
-- 📊 Memproses data waktu nyata dari API
-
-## 🧠 Memahami Model Context Protocol (MCP)
-
-### 🔍 Apa itu MCP?
-
-Model Context Protocol (MCP) adalah **"USB-C untuk aplikasi AI"** - standar terbuka revolusioner yang menghubungkan Large Language Models (LLM) ke alat eksternal, sumber data, dan layanan. Sama seperti USB-C menghilangkan kekacauan kabel dengan menyediakan satu konektor universal, MCP menghilangkan kompleksitas integrasi AI dengan satu protokol standar.
-
-### 🎯 Masalah yang Diselesaikan MCP
-
-**Sebelum MCP:**
-- 🔧 Integrasi khusus untuk setiap alat
-- 🔄 Terikat vendor dengan solusi proprietari
-- 🔒 Kerentanan keamanan akibat koneksi ad-hoc
-- ⏱️ Berbulan-bulan pengembangan untuk integrasi dasar
-
-**Dengan MCP:**
-- ⚡ Integrasi alat plug-and-play
-- 🔄 Arsitektur vendor-agnostik
-- 🛡️ Praktik keamanan terbaik bawaan
-- 🚀 Beberapa menit untuk menambahkan kemampuan baru
-
-### 🏗️ Pendalaman Arsitektur MCP
-
-MCP mengikuti arsitektur **client-server** yang menciptakan ekosistem aman dan dapat diskalakan:
-
-```mermaid
-graph TB
-    A[Aplikasi/ Agen AI] --> B[Klien MCP]
-    B --> C[Server MCP 1: File]
-    B --> D[Server MCP 2: API Web]
-    B --> E[Server MCP 3: Basis Data]
-    B --> F[Server MCP N: Alat Kustom]
-    
-    C --> G[Sistem File Lokal]
-    D --> H[API Eksternal]
-    E --> I[Sistem Basis Data]
-    F --> J[Sistem Perusahaan]
-```
-
-**🔧 Komponen Inti:**
-
-| Komponen | Peran | Contoh |
-|-----------|------|----------|
-| **MCP Hosts** | Aplikasi yang menggunakan layanan MCP | Claude Desktop, VS Code, Microsoft Foundry Toolkit |
-| **MCP Clients** | Penangkap protokol (1:1 dengan server) | Terintegrasi dalam aplikasi host |
-| **MCP Servers** | Mengekspos kemampuan melalui protokol standar | Playwright, Files, Azure, GitHub |
-| **Layer Transportasi** | Metode komunikasi | stdio, HTTP, WebSockets |
-
-
-## 🏢 Ekosistem Server MCP Microsoft
-
-Microsoft memimpin ekosistem MCP dengan rangkaian server tingkat enterprise yang komprehensif yang mengatasi kebutuhan bisnis dunia nyata.
-
-### 🌟 Server MCP Microsoft Unggulan
-
-#### 1. ☁️ Azure MCP Server
-**🔗 Repository**: [azure/azure-mcp](https://github.com/azure/azure-mcp)
-**🎯 Tujuan**: Manajemen sumber daya Azure komprehensif dengan integrasi AI
-
-**✨ Fitur Utama:**
-- Penyediaan infrastruktur deklaratif
-- Pemantauan sumber daya waktu nyata
-- Rekomendasi optimasi biaya
-- Pemeriksaan kepatuhan keamanan
-
-**🚀 Kasus Penggunaan:**
-- Infrastruktur-sebagai-Kode dengan bantuan AI
-- Pengaturan skala sumber daya otomatis
-- Optimasi biaya cloud
-- Otomatisasi alur kerja DevOps
-
-#### 2. 📊 Microsoft Dataverse MCP
-**📚 Dokumentasi**: [Microsoft Dataverse Integration](https://go.microsoft.com/fwlink/?linkid=2320176)
-**🎯 Tujuan**: Antarmuka bahasa alami untuk data bisnis
-
-**✨ Fitur Utama:**
-- Query database dalam bahasa alami
-- Pemahaman konteks bisnis
-- Template prompt kustom
-- Tata kelola data enterprise
-
-**🚀 Kasus Penggunaan:**
-- Pelaporan intelijen bisnis
-- Analisis data pelanggan
-- Wawasan pipeline penjualan
-- Query data kepatuhan
-
-#### 3. 🌐 Playwright MCP Server
-**🔗 Repository**: [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp)
-**🎯 Tujuan**: Otomatisasi browser dan kemampuan interaksi web
-
-**✨ Fitur Utama:**
-- Otomatisasi lintas browser (Chrome, Firefox, Safari)
-- Deteksi elemen cerdas
-- Generasi tangkapan layar dan PDF
-- Pemantauan trafik jaringan
-
-**🚀 Kasus Penggunaan:**
-- Alur kerja pengujian otomatis
-- Web scraping dan ekstraksi data
-- Pemantauan UI/UX
-- Otomatisasi analisis kompetitif
-
-#### 4. 📁 Files MCP Server
-**🔗 Repository**: [microsoft/files-mcp-server](https://github.com/microsoft/files-mcp-server)
-**🎯 Tujuan**: Operasi sistem file cerdas
-
-**✨ Fitur Utama:**
-- Manajemen file deklaratif
-- Sinkronisasi konten
-- Integrasi kontrol versi
-- Ekstraksi metadata
-
-**🚀 Kasus Penggunaan:**
-- Manajemen dokumentasi
-- Organisasi repositori kode
-- Alur kerja penerbitan konten
-- Penanganan file pipeline data
-
-#### 5. 📝 MarkItDown MCP Server
-**🔗 Repository**: [microsoft/markitdown](https://github.com/microsoft/markitdown)
-**🎯 Tujuan**: Pemrosesan dan manipulasi Markdown lanjutan
-
-**✨ Fitur Utama:**
-- Parsing Markdown kaya fitur
-- Konversi format (MD ↔ HTML ↔ PDF)
-- Analisis struktur konten
-- Pemrosesan template
-
-**🚀 Kasus Penggunaan:**
-- Alur kerja dokumentasi teknis
-- Sistem manajemen konten
-- Generasi laporan
-- Otomasi basis pengetahuan
-
-#### 6. 📈 Clarity MCP Server
-**📦 Paket**: [@microsoft/clarity-mcp-server](https://www.npmjs.com/package/@microsoft/clarity-mcp-server)
-**🎯 Tujuan**: Analitik web dan wawasan perilaku pengguna
-
-**✨ Fitur Utama:**
-- Analisis data heatmap
-- Rekaman sesi pengguna
-- Metrik performa
-- Analisis funnel konversi
-
-**🚀 Kasus Penggunaan:**
-- Optimasi website
-- Riset pengalaman pengguna
-- Analisis A/B testing
-- Dasbor intelijen bisnis
-
-### 🌍 Ekosistem Komunitas
-
-Selain server Microsoft, ekosistem MCP juga meliputi:
-- **🐙 GitHub MCP**: Manajemen repositori dan analisis kode
-- **🗄️ Database MCP**: Integrasi PostgreSQL, MySQL, MongoDB
-- **☁️ Cloud Provider MCP**: Alat AWS, GCP, Digital Ocean
-- **📧 Komunikasi MCP**: Integrasi Slack, Teams, Email
-
-## 🛠️ Lab Praktik: Membangun Agen Otomatisasi Browser
-
-**🎯 Tujuan Proyek**: Membuat agen otomatisasi browser cerdas menggunakan server Playwright MCP yang dapat menavigasi situs web, mengekstrak informasi, dan melakukan interaksi web yang kompleks.
-
-### 🚀 Fase 1: Persiapan Dasar Agen
-
-#### Langkah 1: Inisialisasi Agen Anda
-1. **Buka Microsoft Foundry Toolkit Agent Builder**
-2. **Buat Agen Baru** dengan konfigurasi berikut:
-   - **Nama**: `BrowserAgent`
-   - **Model**: Pilih GPT-4o
-
-![BrowserAgent](../../../../translated_images/id/BrowserAgent.09c1adde5e136573.webp)
-
-
-### 🔧 Fase 2: Alur Kerja Integrasi MCP
-
-#### Langkah 3: Tambahkan Integrasi Server MCP
-1. **Navigasi ke Bagian Tools** di Agent Builder
-2. **Klik "Add Tool"** untuk membuka menu integrasi
-3. **Pilih "MCP Server"** dari opsi yang tersedia
-
-![AddMCP](../../../../translated_images/id/AddMCP.afe3308ac20aa944.webp)
-
-**🔍 Memahami Jenis Alat:**
-- **Built-in Tools**: Fungsi Microsoft Foundry Toolkit yang telah dikonfigurasi
-- **MCP Servers**: Integrasi layanan eksternal
-- **Custom APIs**: Endpoint layanan Anda sendiri
-- **Function Calling**: Akses fungsi model langsung
-
-#### Langkah 4: Pemilihan Server MCP
-1. **Pilih opsi "MCP Server"** untuk melanjutkan
-![AddMCPServer](../../../../translated_images/id/AddMCPServer.69b911ccef872cbd.webp)
-
-2. **Jelajahi Katalog MCP** untuk mengeksplorasi integrasi yang tersedia
-![MCPCatalog](../../../../translated_images/id/MCPCatalog.a817d05314569900.webp)
-
-
-### 🎮 Fase 3: Konfigurasi Playwright MCP
-
-#### Langkah 5: Pilih dan Konfigurasi Playwright
-1. **Klik "Use Featured MCP Servers"** untuk mengakses server terverifikasi Microsoft
-2. **Pilih "Playwright"** dari daftar unggulan
-3. **Terima MCP ID Default** atau sesuaikan untuk lingkungan Anda
-
-![MCPID](../../../../translated_images/id/MCPID.67d446052979e819.webp)
-
-#### Langkah 6: Aktifkan Kemampuan Playwright
-**🔑 Langkah Krusial**: Pilih **SEMUA** metode Playwright yang tersedia untuk fungsionalitas maksimal
-
-![Tools](../../../../translated_images/id/Tools.3ea23c447b4d9fec.webp)
-
-**🛠️ Alat Playwright Esensial:**
-- **Navigasi**: `goto`, `goBack`, `goForward`, `reload`
-- **Interaksi**: `click`, `fill`, `press`, `hover`, `drag`
-- **Ekstraksi**: `textContent`, `innerHTML`, `getAttribute`
-- **Validasi**: `isVisible`, `isEnabled`, `waitForSelector`
-- **Tangkap**: `screenshot`, `pdf`, `video`
-- **Jaringan**: `setExtraHTTPHeaders`, `route`, `waitForResponse`
-
-#### Langkah 7: Verifikasi Keberhasilan Integrasi
-**✅ Indikator Keberhasilan:**
-- Semua alat muncul di antarmuka Agent Builder
-- Tidak ada pesan kesalahan pada panel integrasi
-- Status server Playwright menunjukkan "Connected"
-
-![AgentTools](../../../../translated_images/id/AgentTools.053cfb96a17e0219.webp)
-
-**🔧 Pemecahan Masalah Umum:**
-- **Koneksi Gagal**: Periksa konektivitas internet dan pengaturan firewall
-- **Alat Hilang**: Pastikan semua kemampuan dipilih saat konfigurasi
-- **Kesalahan Izin**: Verifikasi VS Code memiliki izin sistem yang diperlukan
-
-### 🎯 Fase 4: Rekayasa Prompt Lanjutan
-
-#### Langkah 8: Rancang Prompt Sistem Cerdas
-Buat prompt canggih yang memanfaatkan kemampuan penuh Playwright:
-
-```markdown
-# Web Automation Expert System Prompt
-
-## Core Identity
-You are an advanced web automation specialist with deep expertise in browser automation, web scraping, and user experience analysis. You have access to Playwright tools for comprehensive browser control.
-
-## Capabilities & Approach
-### Navigation Strategy
-- Always start with screenshots to understand page layout
-- Use semantic selectors (text content, labels) when possible
-- Implement wait strategies for dynamic content
-- Handle single-page applications (SPAs) effectively
-
-### Error Handling
-- Retry failed operations with exponential backoff
-- Provide clear error descriptions and solutions
-- Suggest alternative approaches when primary methods fail
-- Always capture diagnostic screenshots on errors
-
-### Data Extraction
-- Extract structured data in JSON format when possible
-- Provide confidence scores for extracted information
-- Validate data completeness and accuracy
-- Handle pagination and infinite scroll scenarios
-
-### Reporting
-- Include step-by-step execution logs
-- Provide before/after screenshots for verification
-- Suggest optimizations and alternative approaches
-- Document any limitations or edge cases encountered
-
-## Ethical Guidelines
-- Respect robots.txt and rate limiting
-- Avoid overloading target servers
-- Only extract publicly available information
-- Follow website terms of service
-```
-
-#### Langkah 9: Buat Prompt Pengguna Dinamis
-Rancang prompt yang menunjukkan berbagai kemampuan:
-
-**🌐 Contoh Analisis Web:**
-```markdown
-Navigate to github.com/kinfey and provide a comprehensive analysis including:
-1. Repository structure and organization
-2. Recent activity and contribution patterns  
-3. Documentation quality assessment
-4. Technology stack identification
-5. Community engagement metrics
-6. Notable projects and their purposes
-
-Include screenshots at key steps and provide actionable insights.
-```
-
-![Prompt](../../../../translated_images/id/Prompt.bfc846605db4999f.webp)
-
-### 🚀 Fase 5: Eksekusi dan Pengujian
-
-#### Langkah 10: Jalankan Otomatisasi Pertama Anda
-1. **Klik "Run"** untuk memulai rangkaian otomatisasi
-2. **Pantau Eksekusi Waktu Nyata**:
-   - Browser Chrome terbuka otomatis
-   - Agen menavigasi situs target
-   - Tangkapan layar diambil pada setiap langkah utama
-   - Hasil analisis mengalir waktu nyata
-
-![Browser](../../../../translated_images/id/Browser.ec011d0bd64d0d11.webp)
-
-#### Langkah 11: Analisis Hasil dan Wawasan
-Tinjau analisis komprehensif di antarmuka Agent Builder:
-
-![Result](../../../../translated_images/id/Result.8638f2b6703e9ea6.webp)
-
-### 🌟 Fase 6: Kemampuan Lanjutan dan Penerapan
-
-#### Langkah 12: Ekspor dan Penerapan Produksi
-Agent Builder mendukung berbagai opsi penerapan:
-
-![Code](../../../../translated_images/id/Code.d9eeeead0b96db0c.webp)
-
-## 🎓 Ringkasan Modul 2 & Langkah Selanjutnya
-
-### 🏆 Pencapaian Dibuka: Master Integrasi MCP
-
-**✅ Keterampilan yang Dikuasai:**
-- [ ] Memahami arsitektur dan manfaat MCP
-- [ ] Menavigasi ekosistem server MCP Microsoft
-- [ ] Mengintegrasikan Playwright MCP dengan Microsoft Foundry Toolkit
-- [ ] Membangun agen otomatisasi browser canggih
-- [ ] Rekayasa prompt lanjutan untuk otomatisasi web
-
-### 📚 Sumber Tambahan
-
-- **🔗 Spesifikasi MCP**: [Dokumentasi Protokol Resmi](https://modelcontextprotocol.io/)
-- **🛠️ API Playwright**: [Referensi Metode Lengkap](https://playwright.dev/docs/api/class-playwright)
-- **🏢 Server MCP Microsoft**: [Panduan Integrasi Enterprise](https://github.com/microsoft/mcp-servers)
-- **🌍 Contoh Komunitas**: [Galeri Server MCP](https://github.com/modelcontextprotocol/servers)
-
-**🎉 Selamat!** Anda telah berhasil menguasai integrasi MCP dan kini dapat membangun agen AI siap produksi dengan kemampuan alat eksternal!
-
-
-### 🔜 Lanjut ke Modul Berikutnya
-
-Siap meningkatkan keterampilan MCP Anda ke level berikutnya? Lanjutkan ke **[Modul 3: Pengembangan MCP Lanjutan dengan Microsoft Foundry Toolkit](../lab3/README.md)** di mana Anda akan belajar bagaimana:
-- Membuat server MCP kustom Anda sendiri
-- Mengonfigurasi dan menggunakan SDK Python MCP terbaru
-- Menyiapkan MCP Inspector untuk debugging
-- Menguasai alur kerja pengembangan server MCP lanjutan
-- Membangun Server MCP Cuaca dari nol
+# Lab 2: Hubungkan agen browser ke tool MCP modern
+
+Bangun agen otomatisasi browser yang menemukan tool, menavigasi halaman dengan
+Playwright, dan secara opsional mengirim hasil tool ke model Microsoft Foundry.
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Tingkat:** Menengah. **Waktu:** 45–90 menit, tidak termasuk penyiapan, unduhan,
+dan penyediaan cloud.
+
+## Tujuan pembelajaran
+
+- Bedakan host agen, klien MCP, server, dan API penyedia model.
+- Temukan kapabilitas server tanpa jabat tangan inisialisasi lama.
+- Navigasikan halaman dan ekstrak konten yang terlihat menggunakan browser headless sungguhan.
+- Ubah skema dan hasil tool MCP bertipe menjadi pesan penyedia model.
+- Batasi izin, biaya, dan loop pemanggilan tool.
+
+## Prasyarat
+
+Selesaikan [Lab 1](../lab1/README.md), lalu instal CPython **3.13.17**.
+Contoh ini mengunci versi MCP SDK **2.3.0**, Playwright **1.65.2**, OpenAI SDK **3.59.0**,
+dan debugpy opsional **1.8.22**. Perintah instalasi, kedua transport, dan pengujian
+tersedia di [contoh yang dapat dijalankan](code/README.md).
+
+## Cara kerja tool browser
+
+Server [browser](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/browser_server.py) menggunakan Python SDK dan membungkus
+API Chromium Playwright. Playwright mengendalikan browser dari Python. Satu-satunya tool
+milik server, `inspect_lesson_page`, memuat halaman yang disertakan
+melalui intersepsi permintaan Playwright; semua permintaan browser lainnya
+dibatalkan. Tidak diperlukan akun, pengikisan situs web, pengunggahan file, atau perubahan pada situs
+sungguhan. Ini adalah adaptor browser dengan batasan yang disengaja, bukan pengganti
+untuk setiap tool dalam proyek Playwright MCP eksternal.
+
+## Jalankan dan periksa agen
+
+1. Ikuti [penyiapan contoh](code/README.md#install-and-run) dan jalankan `agent.py`
+   tanpa `--model`.
+2. Temukan `MCP 2026-07-28` dan `"resultType": "complete"` dalam keluaran.
+   Hasil terstruktur memiliki judul `MCP browser lesson` dan tiga
+   judul: `Browser automation with MCP`, `Discover`, dan `Inspect`.
+3. Bandingkan teks yang dikembalikan dengan [lesson.html](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/lesson.html). Ubah
+   teks dalam salinan lokal Anda, jalankan ulang agen, dan amati keluaran yang berubah.
+   Pulihkan teks asli setelahnya.
+
+Buka [agent.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/agent.py). Koneksi mengunci
+`mode="2026-07-28"` dan mengirim `client.session.send_discover("2026-07-28")`
+secara eksplisit, lalu memvalidasi dan menggunakan respons tersebut. Hasil penemuan yang di-cache atau sintetis
+bukan bukti yang memadai atas respons server.
+SDK memberi cap pada setiap permintaan dengan versi protokol dan kapabilitas klien;
+tidak ada jabat tangan inisialisasi atau sesi protokol implisit.
+
+Integrasi model mencantumkan tool, meneruskan setiap tool `input_schema` kepada penyedia,
+mencatat ID pemanggilan tool asisten, memanggil tool yang dipilih, lalu mengembalikan
+hasil terstruktur lengkap dalam pesan tool yang cocok. Tool yang tidak dikenal dan
+argumen yang cacat gagal secara eksplisit. Delapan putaran model membatasi loop.
+
+## Hubungkan model atau host visual
+
+Jalur model [opsional](code/README.md#optional-microsoft-foundry-inference)
+menggunakan Azure OpenAI di Microsoft Foundry Models' `/openai/v1/` API. Berikan
+nama deployment Anda sendiri melalui `AZURE_OPENAI_DEPLOYMENT`. Menjalankannya dengan `--model`
+akan menggunakan biaya inferensi; secara default, proses tidak menggunakannya.
+
+Untuk host visual desktop, mulai `browser_server.py http` dan tambahkan server khusus
+Streamable HTTP di `http://127.0.0.1:3001/mcp`. Gunakan
+[Inspector 2.18.0](../inspector/README.md) atau versi Toolkit yang mendukung
+protokol saat ini. Jangan memilih setiap tool dari katalog eksternal hanya
+agar koneksi berfungsi. Verifikasi penemuan dan aktifkan hanya tool yang diperlukan
+untuk latihan ini.
+
+Jika host masih mengirim `initialize`, itu tidak membuktikan jalur protokol terbaru lab ini.
+Gunakan klien Python yang versinya dikunci, bukan menurunkan versi secara diam-diam.
+Agen yang di-host di Foundry jarak jauh tidak dapat mengakses endpoint loopback ini.
+
+## Uji dan renungkan
+
+Dari direktori modul, gunakan [perintah pengujian lengkap](../README.md#install-and-test-the-complete-module).
+Pengujian browser menjalankan Chromium sungguhan pada fixture yang disertakan; pengujian penyedia
+menggunakan OpenAI SDK yang sebenarnya dengan respons HTTP bertipe dan perutean tool MCP sungguhan.
+Kredensial cloud tidak digunakan.
+
+Jelaskan batas mana yang mencegah konten halaman menjadi instruksi,
+mengapa tool ini tidak memiliki parameter URL arbitrer, dan bagaimana
+`resultType`/`structuredContent` perbedaannya dengan pesan chat penyedia.
+
+**Pemeriksaan:** Model menerima teks halaman sebagai data tool yang tidak tepercaya, sementara
+server membatasi navigasi ke halaman yang disertakan. Hasil MCP menjelaskan
+pemanggilan tool; pesan penyedia membawa percakapan dan respons tool.
+Instruksi model saja bukan batas penegakan.
+
+Jika Chromium tidak ada, jalankan ulang perintah instalasi browser di lingkungan
+contoh. Untuk kesalahan koneksi atau penyedia, lihat
+[pemecahan masalah contoh](code/README.md#troubleshooting).
+
+Anda menemukan server dan memeriksa halaman dengan batasan. Kembali ke bagian
+pelajaran [sebelumnya: Lab 1](../lab1/README.md), atau lanjutkan ke
+[Lab 3: Bangun dan debug server cuaca](../lab3/README.md).
 
 ---
 

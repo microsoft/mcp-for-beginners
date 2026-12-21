@@ -1,51 +1,108 @@
 # Implementera Azure Content Safety med MCP
 
-> **OWASP MCP Risk som hanteras**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28][mcp-spec].
+Tillämpa de aktuella [auktoriseringskraven](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+och [officiella säkerhetsmetoder](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Den beskriver ett integrationsmönster, inte en körbar Azure SDK-implementering.
+Inga Azure-resurser distribueras med det medföljande lokala auktoriseringsexemplet.
 
-För att stärka MCP:s säkerhet mot promptinjektion, verktygsförgiftning och andra AI-specifika sårbarheter rekommenderas det starkt att integrera Azure Content Safety. Denna implementationsguide är i linje med [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## Integration med MCP Server
+**Nivå:** Referens för design på mellannivå. **Beräknad tid:** 20 minuter,
+exklusive konfiguration.
 
-För att integrera Azure Content Safety med din MCP-server, lägg till content safety-filtret som middleware i din förfrågningsbehandlingspipeline:
+**Förkunskaper:** Läs om [begreppen bakom Azure Content Safety](./azure-content-safety.md)
+och slutför [säkerhetslektionen](./README.md). **Middleware** är kod som
+körs som en del av begärandebehandlingen; en **klassificerare** analyserar innehåll för att hitta
+potentiella risker. En klassificerares resultat ger inte behörighet. Se
+[avancerade begrepp](./README.md#terms-for-the-advanced-references) för OAuth
+begrepp för begäranden. Den här sidan beskriver var kontrollerna hör hemma; den är inte en körbar
+Azure SDK-implementering. Använd den länkade Azure-snabbstarten för att konfigurera tjänsten.
 
-1. Initialisera filtret vid serverstart
-2. Validera alla inkommande verktygsförfrågningar innan bearbetning
-3. Kontrollera alla utgående svar innan de returneras till klienter
-4. Logga och larma vid säkerhetsöverträdelser
-5. Implementera lämplig felhantering för misslyckade content safety-kontroller
+## Lärandemål
 
-Detta ger ett robust försvar mot:
-- Promptinjektionsattacker
-- Försök till verktygsförgiftning
-- Dataexfiltrering via skadliga indata
-- Generering av skadligt innehåll
+När du har läst den här designreferensen kommer du att kunna:
 
-## Bästa praxis för integration av Azure Content Safety
+- Placera innehållsgranskning och auktorisering i ett begärandeflöde.
+- Beskriva vad du ska göra om en obligatorisk granskningskontroll får timeout.
 
-1. **Anpassade blocklistor**: Skapa anpassade blocklistor specifikt för MCP-injektionsmönster
-2. **Justering av allvarlighetsgrad**: Anpassa allvarlighetsnivåer baserat på ditt specifika användningsområde och riskbenägenhet
-3. **Omfattande täckning**: Applicera content safety-kontroller på alla indata och utdata
-4. **Prestandaoptimering**: Överväg att implementera caching för upprepade content safety-kontroller
-5. **Fallback-mekanismer**: Definiera tydliga fallback-beteenden när content safety-tjänster inte är tillgängliga
-6. **Användarfeedback**: Ge tydlig feedback till användare när innehåll blockeras av säkerhetsskäl
-7. **Kontinuerlig förbättring**: Uppdatera regelbundet blocklistor och mönster baserat på nya hot
+> **OWASP MCP-risk som hanteras**: [MCP06 – Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+För att stärka MCP-säkerheten mot promptinjektion, verktygsförgiftning och andra AI-specifika sårbarheter rekommenderas starkt att integrera Azure Content Safety. Den här implementeringsguiden följer [workshopen på MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+
+## Integrering med MCP-server
+
+Om du vill integrera Azure Content Safety med MCP-servern lägger du till filtret för innehållssäkerhet som middleware i bearbetningskedjan för begäranden:
+
+1. Initiera filtret när servern startar.
+2. Autentisera varje begäran, validera omfång och argument samt kontrollera dess
+   `Host`, `Origin`, reserverade `_meta`och speglade HTTP-rubriker.
+3. Granska ej betrott innehåll innan verktyget körs. Håll behörigheter för åtgärder
+   åtskilda från innehållsklassificerarens beslut.
+4. Granska utgående innehåll innan det returneras, inklusive innehåll som hämtats
+   från nedströmsverktyg. Bevara protokollets `resultType` kuvert.
+5. Logga redigerade säkerhetshändelser och avisera vid policyöverträdelser utan att
+   logga token, personuppgifter eller rått känsligt innehåll.
+6. Om granskningen misslyckas ska den skyddade åtgärden stoppas och ett uttryckligt
+   fel returneras. Fortsätt aldrig som om en säkerhetskontroll hade godkänts.
+
+MCP `2026-07-28` har ingen initieringshandskakning eller protokollsession. Använd
+`server/discover` och uttryckliga argument eller principalbundna handtag. För
+MRTR ska behörigheten kontrolleras på nytt och innehållet granskas vid varje återförsök; verifiera skyddade
+`requestState` innan de används. Se
+[checklistan för begärandemodellen](./README.md#secure-the-current-request-model).
+
+Innehållsgranskning kan hjälpa till att identifiera osäker eller antagonistisk text, men den kan inte
+garantera att verktygsförgiftning, dataexfiltrering eller skadligt innehåll upptäcks.
+Använd kontroller av verktygsintegritet, åtkomstkontroller och utdatahantering som separata
+skyddsåtgärder.
+
+## Kontrollera ett feltillstånd
+
+Anta att granskningstjänsten får timeout innan ett verktyg utför en åtgärd
+som enligt din policy måste granskas. Stoppa åtgärden och returnera ett
+uttryckligt fel i stället för att behandla timeouten som ett godkänt resultat. Försök igen endast
+när en ny begäran har auktoriserats och granskningen har lyckats.
+
+## Bästa praxis för integrering av Azure Content Safety
+
+1. **Anpassade blockeringslistor**: Skapa anpassade blockeringslistor specifikt för MCP-injektionsmönster
+2. **Justering av allvarlighetsgrad**: Justera tröskelvärden för allvarlighetsgrad utifrån ditt användningsfall och din risktolerans
+3. **Omfattande täckning**: Tillämpa kontroller av innehållssäkerhet på alla indata och utdata
+4. **Cachning**: Nyckla granskningsresultat efter innehåll, policy,/modellversion och
+   tenantgräns. Följ `ttlMs`/`cacheScope` för MCP-resultat; återanvänd inte
+   en annan principalens cachade innehåll eller auktoriseringsbeslut.
+5. **Felsvar**: Misslyckas säkert för åtgärder som kräver granskning
+   om tjänsten får timeout eller inte är tillgänglig; returnera ett uttryckligt fel
+6. **Användaråterkoppling**: Ge användarna tydlig återkoppling när innehåll blockeras av säkerhetsskäl
+7. **Kontinuerlig förbättring**: Uppdatera regelbundet blockeringslistor och mönster utifrån nya hot
+
+Klassificerare förhindrar inte tillförlitligt alla promptinjektioner. Behandla godkänt
+innehåll som ej betrott, tillämpa minsta privilegium, spärra filsystemsåtkomst efter
+att symboliska länkar har lösts upp och kräv mänskligt godkännande för känsliga åtgärder.
 
 ## Ytterligare resurser
 
-### OWASP MCP Security Guidance
-- [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Omfattande OWASP MCP Top 10 med Azure-implementering
-- [MCP06 - Prompt Injection](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Detaljerade mönster för att mildra promptinjektion
-- [MCP Security Summit Workshop](https://azure-samples.github.io/sherpa/) - Praktisk Camp 3: I/O Security som täcker content safety
+### OWASP:s säkerhetsvägledning för MCP
+- [OWASP:s säkerhetsguide för Azure och MCP](https://microsoft.github.io/mcp-azure-security-guide/) – Omfattande OWASP MCP Top 10 med Azure-implementering
+- [MCP06 – Prompt Injection](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) – Detaljerade mönster för att begränsa promptinjektion
+- [Workshoppen på MCP Security Summit](https://azure-samples.github.io/sherpa/) – Den praktiska Camp 3: I/O Security behandlar innehållssäkerhet
 
 ### Azure-dokumentation
-- [Översikt av Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
-- [Dokumentation för Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Azure AI Content Safety Quickstart](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+- [Översikt över Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [Dokumentation om Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Snabbstart för Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
 
-## Vad händer härnäst
+## Sammanfattning
 
-- Gå tillbaka till: [Security Module Overview](./README.md)
-- Fortsätt till: [Module 3: Getting Started](../03-GettingStarted/README.md)
+Granska innehåll som ett separat lager och stoppa skyddade åtgärder när en obligatorisk
+granskning misslyckas. Fortsätt att auktorisera begäranden och begränsa verktygsåtkomst.
+
+## Nästa steg
+
+- Föregående: [Begrepp bakom Azure Content Safety](./azure-content-safety.md)
+- Tillbaka till: [Säkerhetslektionen](./README.md)
+- Fortsätt den grundläggande utbildningsvägen: [Enkel autentisering](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

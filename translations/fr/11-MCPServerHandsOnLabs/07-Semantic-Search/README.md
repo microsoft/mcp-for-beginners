@@ -2,13 +2,13 @@
 
 Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-Les [adaptateurs du fournisseur et du dépôt](../../../../11-MCPServerHandsOnLabs/solution/retail.py) et la
-[commande d’ingestion](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) sont le code source exécutable de cette étape.
-Prévoyez 45 à 90 minutes, sans compter la configuration et le provisionnement cloud. Terminez le
-[développement d’outils](../06-Tools/README.md). L’ingestion et la recherche en direct nécessitent
-la base de données du lab 04 et la configuration facultative du fournisseur du lab 03 ;
-les tests des adaptateurs ne nécessitent aucun de ces services.
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Les [adaptateurs de fournisseurs et de dépôts](../../../../11-MCPServerHandsOnLabs/solution/retail.py) et
+[la commande d’ingestion](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) constituent la source exécutable de cette étape.
+Prévoyez 45 à 90 minutes, hors configuration et provisionnement du cloud. Terminez
+[le développement des outils](../06-Tools/README.md). L’ingestion et la recherche en direct nécessitent
+la base de données du TP 04 et la configuration facultative du fournisseur du TP 03 ;
+les tests des adaptateurs ne nécessitent aucun de ces deux services.
 
 ## Objectifs d’apprentissage
 

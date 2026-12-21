@@ -1,192 +1,246 @@
-# Serveri kasutamine AI Toolkit laiendusest Visual Studio Code jaoks
+# Serveri kasutamine Microsoft Foundry Toolkitiga Visual Studio Code’is
 
-Kui ehitate tehisintellekti agendi, pole asi ainult nutikate vastuste genereerimises; oluline on anda agentidele ka võime tegutseda. Just siin tuleb mängu Model Context Protocol (MCP). MCP teeb lihtsaks agentide ligipääsu välistele tööriistadele ja teenustele ühtsel viisil. Mõelge sellele kui agenti ühendamine tööriistakasti, mida ta *tõesti* kasutada saab.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Oletame, et ühendate agendi kalkulaatori MCP serveriga. Äkitselt saab teie agent teha matemaatilisi operatsioone lihtsalt küsides näiteks “Mis on 47 korda 89?” — pole vaja keerulist loogikat kodeerida ega luua kohandatud API-sid.
+**Tase:** Algaja; valikuline. **Eeldatav kestus:** 45–90 minutit, millele lisandub
+häälestusaeg. **Eeltingimus:** [Sinu esimene server](../01-first-server/README.md).
+
+**Valikuline õpitee:** Alusta [oma esimese serveriga](../01-first-server/README.md);
+ja naase seejärel [õpitee juurde](../README.md#your-learning-path).
+
+Tehisintellektiagendi loomisel pole asi ainult nutikate vastuste genereerimises; oluline on anda agendile ka võimalus tegutseda. Siin tulebki mängu mudeli konteksti protokoll (MCP) . MCP võimaldab agentidel välistele tööriistadele ja teenustele ühtsel viisil juurde pääseda. Mõtle sellest kui agendi ühendamisest tööriistakastiga, mida ta saab *päriselt* kasutada.
+See on ainult võrdlus, mitte Microsoft Foundry Toolboxi toode; vt
+[Toolkit, Toolbox ja sild](#toolkit-vs-toolbox-vs-bridge).
+
+Oletame, et ühendad agendi kalkulaatori MCP-serveriga. Järsku saab agent teha matemaatilisi tehteid pelgalt sellise viiba peale nagu „Kui palju on 47 korda 89?” — loogikat pole vaja koodi sisse kirjutada ega kohandatud API-sid luua.
 
 ## Ülevaade
 
-See õppetund käsitleb, kuidas ühendada kalkulaatori MCP server agentiga, kasutades Visual Studio Code'is [AI Toolkit](https://aka.ms/AIToolkit) laiendust, võimaldades agendil läbi loomuliku keele teostada liitmist, lahutamist, korrutamist ja jagamist.
+Selles õppetunnis käsitletakse kalkulaatori MCP-serveri ühendamist agendiga, kasutades
+[Microsoft Foundry Toolkitit Visual Studio Code’i jaoks](https://aka.ms/AIToolkit),
+nii et agent saab loomuliku keele abil matemaatilisi tehteid teha.
 
-AI Toolkit on võimas Visual Studio Code'i laiendus, mis lihtsustab agentide arendamist. Tehisintellekti insenerid saavad hõlpsalt arendada ja testida generatiivseid AI mudeleid nii lokaalselt kui pilves. Laiendus toetab enamikku tänapäeval saadaolevaid suurimaid generatiivseid mudeleid.
+Microsoft Foundry Toolkit lihtsustab generatiivsete
+tehisintellektirakenduste arendamist ja katsetamist kohalike ning pilves majutatavate mudelitega.
 
-*Märkus*: AI Toolkit toetab praegu Pythoni ja TypeScripti.
+*Märkus*: Toolkit toetab praegu Pythoni ja TypeScripti MCP-malle.
+
+## Toolkit, Toolbox ja sild
+
+Kolm sarnast nime tähistavad eri asju
+([sõnastik](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Nimi | Mis see on | Millal kasutada | Lisateave |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Visual Studio Code’i laiendus, mida selles õppetunnis kasutatakse | Arendad agente ja MCP-servereid koodiredaktoris | [Toolkiti ülevaade](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Hallatav MCP-lõpp-punkt Foundry projektis paljude tööriistade jaoks: MCP-serverid, OpenAPI, A2A, veebiotsing ja muu | Mitu agenti vajab üht hallatud lõpp-punkti; nõuab Azure’it (tasulised ressursid) | [Toolboxi ülevaade](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP-sild** | Kursuse muster: hosti kood pakub Foundry agendile MCP-tööriistu funktsioonitööriistadena | Soovid, et sinu kood kiidaks iga kutse heaks ja käivitaks selle | [Õppetund 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) ja [funktsiooni kutsumine](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit saab luua tööriistakasti lähtekoodi. Tööriistakasti tööriist, millel on märge
+`require_approval=always` ei blokeeri `tools/call`, seega peab agendi kood
+[küsima esmalt kasutajalt](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Protokolli märkus:** Toolboxi ühilduvust MCP 2026-07-28-ga ei ole
+> testitud; see kursus ei väida, et need ühilduvad. Jälgi seda teemas
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks oskate:
+Selle õppetunni lõpuks oskad teha järgmist:
 
-- Kasutada MCP serverit AI Toolkit'i kaudu.
-- Konfigureerida agendi seadistus selliselt, et see oskaks MCP serveri tööriistu avastada ja kasutada.
-- Kasutada MCP tööriistu loomuliku keele abil.
+- Kasutada MCP-serverit Microsoft Foundry Toolkitiga.
+- Seadistada agendi konfiguratsiooni nii, et see leiaks MCP-serveri pakutavad tööriistad üles ja kasutaks neid.
+- Kasutada MCP-tööriistu loomuliku keele abil.
 
-## Lähenemine
+## Lähenemisviis
 
-Siin on kõrgetasemeline plaan:
+Kõrgtasemel tuleb toimida järgmiselt:
 
-- Luua agent ja määratleda tema süsteemipäring.
-- Luua MCP server kalkulaatori tööriistadega.
-- Ühenduda Agent Builderiga MCP serveri külge.
-- Testida agendi tööriistade kutsumist loomuliku keele abil.
+- Loo agent ja määra selle süsteemiviip.
+- Loo kalkulaatoritööriistadega MCP-server.
+- Ühenda Agent Builder MCP-serveriga.
+- Katseta agendi tööriistakutseid loomuliku keele abil.
 
-Väga hästi, nüüd kui voog on selge, seadistame AI agendi, et ta kasutaks väliseid tööriistu MCP kaudu ja tõstaks oma võimekust!
+Suurepärane, nüüd kui voog on selge, seadistame tehisintellektiagendi kasutama MCP kaudu väliseid tööriistu ja suurendame nii selle võimalusi!
 
 ## Eeltingimused
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit Visual Studio Code jaoks](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit Visual Studio Code’i jaoks](https://aka.ms/AIToolkit)
+- Python 3.13.17 ja Microsoft Foundry projekt koos mudeli juurutusega.
+  Mudeli päringutega võivad kaasneda tasud.
 
-## Harjutus: Serveri kasutamine
+## Harjutus: serveri kasutamine
 
-> [!WARNING]
-> Märkus macOS kasutajatele. Hetkel uurime macOS-il sõltuvuste paigaldamise probleemi. Seetõttu ei saa macOS kasutajad seda juhendit praegu lõpule viia. Täiendame juhiseid niipea, kui lahendus on olemas. Täname kannatlikkuse ja mõistva suhtumise eest!
+Selles harjutuses lood, käivitad ja täiendad tööriistadega tehisintellektiagendi, kasutades
+Visual Studio Code’is olevat MCP-serverit ja Microsoft Foundry Toolkitit.
 
-Selles harjutuses ehitate, käivitate ja täiustate AI agendi MCP serveri tööriistadega Visual Studio Code'is, kasutades AI Toolkit'i.
+### -0- Eeltoiming: lisa Microsoft Foundry GPT-5.1 juurutus
 
-### -0- Eeltöö: lisage OpenAI GPT-4o mudel My Models sektsiooni
+Loo Microsoft Foundry ressurss, juuruta **GPT-5.1**, ja lisa juurutus
+loendisse **My Models**. Juurutuse valimisel vaata üle
+[mudelite kasutuselt kõrvaldamise ajakava](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+.
 
-Harjutus kasutab **GPT-4o** mudelit. Mudel tuleks lisada enne agendi loomist sektsiooni **My Models**.
+1. Ava **Microsoft Foundry Toolkit** jaotisest **Activity Bar**.
+1. Jaotises **Catalog** vali **Models** et avada **Model Catalog**. Kui valid **Models** , avaneb **Model Catalog** uuel redaktori vahekaardil.
+1. Ühenda oma Microsoft Foundry projekt ja vali **GPT-5.1** juurutus.
+1. Klõpsa nupul **+ Add** , et lisada juurutus loendisse **My Models** .
+1. Jaotises **Activity Bar**, veendu, et juurutus oleks loendis.
 
-![Kuvatõmmis mudelivaliku liidesest Visual Studio Code'i AI Toolkit laienduses. Pealkirjas on "Leia oma AI lahendusele sobiv mudel" ja alapealkirjas julgustatakse avastama, testima ja juurutama AI mudeleid. All “Popular Models” rubriigis on kuus mudelikaarte: DeepSeek-R1 (GitHub-hostitud), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - väike, kiire) ja DeepSeek-R1 (Ollama-hostitud). Iga kaart sisaldab valikuid “Lisa” või “Proovi mänguväljakul”.](../../../../translated_images/et/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Agendi loomine
 
-1. Ava **AI Toolkit** laiendus **Activity Bar**'st.
-1. Osas **Catalog** vali **Models**, et avada **Model Catalog**. Mudelite valimine avab uue editori vahekaardil **Model Catalog**.
-1. Sisesta otsinguribale **OpenAI GPT-4o**.
-1. Klõpsa **+ Add**, et lisada mudel oma **My Models** nimekirja. Veendu, et valitud mudel on **GitHub-hostitud**.
-1. Kontrolli, et mudel **OpenAI GPT-4o** kuvatakse **Activity Bar'i** nimekirjas.
+Tööriist **Agent (Prompt) Builder** võimaldab luua ja kohandada oma tehisintellektil põhinevaid agente. Selles jaotises lood uue agendi ja määrad mudeli, mis vestlust toetab.
 
-### -1- Agent looja
+1. Ava **Microsoft Foundry Toolkit** jaotisest **Activity Bar**.
+1. Jaotises **Tools** vali **Agent (Prompt) Builder**. Kui valid **Agent (Prompt) Builder** , avaneb **Agent (Prompt) Builder** uuel redaktori vahekaardil.
+1. Klõpsa nupul **+ New Agent** . Laiendus käivitab häälestusviisardi käsupaleti kaudu **Command Palette**.
+1. Sisesta nimi **Calculator Agent** ja vajuta klahvi **Enter**.
+1. Jaotises **Agent (Prompt) Builder**, vali oma **GPT-5.1** Foundry juurutus.
 
-**Agent (Prompt) Builder** võimaldab sul luua ja kohandada AI-agente. Selles osas lood uue agendi ja määrad sellele mudeli, mis juhib vestlust.
+### -2- Agendi süsteemiviiba loomine
 
-![Kuvatõmmis "Calculator Agent" liidesest AI Toolkit laienduses Visual Studio Code'is. Vasakul valitud mudel on "OpenAI GPT-4o (via GitHub)." Süsteemipäringuks on "Oled ülikooli matemaatikaprofessor" ja kasutaja päringuks "Selgita mulle Fourier võrrandit lihtsate sõnadega." Lisavõimalused sisaldavad nuppe tööriistade lisamiseks, MCP serveri lubamiseks ja struktureeritud väljundi valimiseks. Alumine sinine nupp on “Run.” Paremal on "Get Started with Examples" sektsioonis kolm näidisagenti: Veebiarendaja (MCP Server, teise klassi lihtsustaja ja unistuste tõlgendaja), igaühel lühikirjeldus funktsioonidest.](../../../../translated_images/et/aitk-agent-builder.901e3a2960c3e477.webp)
+Nüüd, kui agendi põhistruktuur on loodud, on aeg määratleda selle iseloom ja eesmärk. Selles jaotises kasutad funktsiooni **Generate system prompt** agendi kavandatud käitumise kirjeldamiseks — antud juhul on tegu kalkulaatoriagendiga — ning lased mudelil süsteemiviiba sinu eest koostada.
 
-1. Ava **AI Toolkit** laiendus **Activity Bar** kaudu.
-1. Osas **Tools** vali **Agent (Prompt) Builder**. Valik avab uues editori vahekaardis **Agent (Prompt) Builder**.
-1. Klõpsa nuppu **+ New Agent**. Laiendus avab seadistusviisardi **Command Palette** kaudu.
-1. Sisesta nimi **Calculator Agent** ja vajuta **Enter**.
-1. **Agent (Prompt) Builder** lahtris **Model** vali mudeliks **OpenAI GPT-4o (via GitHub)**.
+1. Jaotises **Prompts** klõpsa nupul **Generate system prompt** . See nupp avab viibakoosturi, mis kasutab tehisintellekti agendi süsteemiviiba loomiseks.
+1. Aknas **Generate a prompt** sisesta järgmine tekst: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Klõpsa nupul **Generate** . Paremas allnurgas kuvatakse teatis, mis kinnitab, et süsteemiviipa luuakse. Kui viiba loomine on lõppenud, ilmub see väljale **System prompt** jaotises **Agent (Prompt) Builder**.
+1. Vaata üle **System prompt** ja vajaduse korral muuda seda.
 
-### -2- Loo agendile süsteemipäring
+### -3- MCP-serveri loomine
 
-Kui agent on loodud, on aeg määratleda tema iseloom ja eesmärk. Selles osas kasutad funktsiooni **Generate system prompt**, et kirjeldada agendi käitumist—sel juhul kalkulaatori agenti—ja mudel genereerib süsteemipäringu sinu eest.
+Nüüd, kui oled määratlenud agendi käitumist ja vastuseid suunava süsteemiviiba, on aeg anda agendile praktilised võimalused. Selles jaotises lood kalkulaatori MCP-serveri tööriistadega liitmise, lahutamise, korrutamise ja jagamise jaoks. See server võimaldab agendil loomuliku keele viipadele vastuseks teha reaalajas matemaatilisi tehteid.
 
-![Kuvatõmmis "Calculator Agent" liidesest AI Toolkitis Visual Studio Code'is, kus avaneb modalaken pealkirjaga "Generate a prompt." Modalaken selgitab, et päringu mall genereeritakse põhiteadete jagamisega ja sisaldab teksti sisestusvälja näidis süsteemipäringuga: "Oled abivalmis ja tõhus matemaatika assistent. Kui sulle antakse probleem põhilise aritmeetika kohta, vastad õige tulemusega." All on nupud "Close" ja "Generate." Taustal on nähtav osa agendi seadistusest koos valitud mudeliga "OpenAI GPT-4o (via GitHub)" ning lahtrid süsteemipäringu ja kasutaja päringu jaoks.](../../../../translated_images/et/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Microsoft Foundry Toolkiti kasutajaliidese alumise osa kuvatõmmis Visual Studio Code’is, kus on näha Calculator Agent.](../../../../translated_images/et/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. Sektsioonis **Prompts** klõpsa nuppu **Generate system prompt**. See avab päringu koostaja, mis kasutab AI-d süsteemipäringu genereerimiseks agenti jaoks.
-1. Kõneaknas **Generate a prompt** sisesta järgnev: `Oled abivalmis ja tõhus matemaatika assistent. Kui sulle antakse probleem põhilise aritmeetika kohta, vastad õige tulemusega.`
-1. Klõpsa nuppu **Generate**. Alumises paremas nurgas kuvatakse teavitus, et süsteemipäringu genereerimine on alanud. Kui genereerimine lõpeb, kuvatakse päring väljal **System prompt** **Agent (Prompt) Builderis**.
-1. Vaata üle **System prompt** ja vajadusel muuda.
+Microsoft Foundry Toolkit sisaldab MCP-serverite loomise malle. Kasutame
+kalkulaatori MCP-serveri jaoks Pythoni malli.
 
-### -3- Loo MCP server
+Hoia server selles kohalikus harjutuses seotuna loopback-aadressiga. Ära saada viipades tundlikke
+andmeid ega jaga mandaate; mudelipakkuja saab viibad kätte.
 
-Kui oled agendi süsteemipäringu määratlenud—mida juhib tema käitumine ja vastused—on aeg anda agentidele praktilised võimed. Selles osas lood kalkulaatori MCP serveri, mille tööriistad teostavad liitmist, lahutamist, korrutamist ja jagamist. See server võimaldab agendil teha reaalajas matemaatilisi operatsioone loomulike keelepäringute põhjal.
+*Märkus*: Toolkit toetab praegu Pythoni ja TypeScripti MCP-malle.
 
-![Kuvatõmmis Kalkulaatori Agendi liidese alumisest osast AI Toolkit laienduses Visual Studio Code'is. Kuvatud on laiendatavad menüüd “Tools” ja “Structure output,” samuti rippmenüü “Choose output format” väärtusega “text.” Paremal on nupp “+ MCP Server” Model Context Protocoli serveri lisamiseks. Üles on pildikoha ikoon.](../../../../translated_images/et/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit sisaldab malle, mis lihtsustavad oma MCP serveri loomist. Siin kasutame kalkulaatori MCP serveri loomisel Python malle.
-
-*Märkus*: AI Toolkit toetab praegu Pythoni ja TypeScripti.
-
-1. Sektsioonis **Tools** **Agent (Prompt) Builder** aknas klõpsa nuppu **+ MCP Server**. Laiendus käivitab seadistusviisardi **Command Palette** kaudu.
+1. Jaotises **Tools** jaotises **Agent (Prompt) Builder**, klõpsa nupul **+ MCP Server** . Laiendus käivitab häälestusviisardi käsupaleti kaudu **Command Palette**.
 1. Vali **+ Add Server**.
 1. Vali **Create a New MCP Server**.
-1. Vali malliks **python-weather**.
-1. Vali salvestamiseks **Default folder**.
-1. Sisesta serveri nimeks: **Calculator**
-1. Avaneb uus Visual Studio Code'i aken. Vali **Yes, I trust the authors**.
-1. Terminalis (**Terminal** > **New Terminal**) loo virtuaalne keskkond: `python -m venv .venv`
-1. Terminalis aktiveeri virtuaalne keskkond:
-    1. Windows - `.venv\Scripts\activate`
-    1. macOS/Linux - `source .venv/bin/activate`
-1. Terminalis paigalda sõltuvused: `pip install -e .[dev]`
-1. **Exploreri** vaates **Activity Bar'is** ava kataloog **src** ja vali fail **server.py**, et faili editoris avada.
-1. Asenda faili **server.py** sisu järgnevaga ja salvesta:
+1. Vali **python-weather** malliks.
+1. Vali **Default folder** MCP-serveri malli salvestamiseks.
+1. Sisesta serverile järgmine nimi: **Calculator**
+1. Avaneb uus Visual Studio Code’i aken. Vali **Yes, I trust the authors**.
+1. Loo terminalis (**Terminal** > **New Terminal**)virtuaalkeskkond: `python -m venv .venv`
+1. Aktiveeri virtuaalkeskkond terminalis:
+    1. Windows PowerShell – `.\.venv\Scripts\Activate.ps1`
+    1. macOS/Linux – `source .venv/bin/activate`
+1. Ava fail **pyproject.toml** ja veendu, et `mcp` sõltuvus oleks selles õppetunnis kasutatava 2.x Pythoni SDK versiooniga lukustatud: `"mcp[cli]>=2.3.0,<3"`.
+1. Paigalda sõltuvused terminalis: `pip install -e .[dev]`
+1. Vaates **Explorer** jaotises **Activity Bar**, laienda kataloogi **src** ja vali fail **server.py** et see redaktoris avada.
+1. Asenda faili **server.py** kood järgmisega ja salvesta fail:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Käivita agent kalkulaatori MCP serveriga
+1. Ava fail **src/\_\_init\_\_.py**. Mcp 2.x-is antakse `host` ja `port` edasi funktsioonile `server.run()` selle asemel, et määrata need atribuudile `server.settings`. Kui mall sisaldab `server.settings.port = port` ja `server.settings.host = "127.0.0.1"`, eemalda need kaks rida ja muuda samas harus olevat `server.run(...)` kutset, et server kasutaks Streamable HTTP transporti (lõpp-punkti `/mcp`) aegunud SSE transpordi asemel:
 
-Nüüd, kui agendil on tööriistad, on aeg neid kasutada! Selles osas saad agendile esitada päringuid, et testida ja kontrollida, kas agent kasutab kalkulaatori MCP serveri sobivat tööriista.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Kuvatõmmis Kalkulaatori Agendi liidesest AI Toolkit laienduses Visual Studio Code'is. Vasakul paneelil on “Tools” all lisatud MCP server nimega local-server-calculator_server, mis kuvab neli saadaolevat tööriista: add, subtract, multiply ja divide. Märge näitab, et neli tööriista on aktiivsed. All on kokkupandud sektsioon “Structure output” ja sinine nupp “Run.” Paremal paneelil “Model Response” osas kutsub agent korrutamise ja lahutamise tööriistu sisenditega {"a": 3, "b": 25} ja {"a": 75, "b": 20}. Lõplik “Tool Response” on 75.0. All on nupp “View Code.”](../../../../translated_images/et/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Ava fail **.aitk/mcp.json**. Kui serverikirje kasutab `"type": "sse"` URL-iga, mis lõpeb väärtusega `/sse`, muuda seda nii, et Agent Builder ühenduks Streamable HTTP lõpp-punktiga (säilita malli loodud serveri nimi ja port):
 
-Sa jooksutad kalkulaatori MCP serverit oma lokaalses arenduskeskkonnas läbi **Agent Builderi** MCP kliendina.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Vajuta `F5`, et alustada MCP serveri silumist. **Agent (Prompt) Builder** avaneb uues editori vahekaardis. Serveri olek on nähtav terminalis.
-1. Sisesta **User prompt** väljale **Agent (Prompt) Builderis** järgmine päring: `Ma ostsin 3 eset hinnaga 25 dollarit tükk ja kasutasin 20 dollari suurust allahindlust. Kui palju ma maksin?`
-1. Klõpsa nuppu **Run**, et genereerida agendi vastus.
-1. Vaata üle agendi väljund. Mudel peaks jõudma järeldusele, et maksisite **55 dollarit**.
-1. Tööprotsessi jagunemine peaks olema järgmine:
-    - Agent valib arvutamiseks tööriistad **multiply** ja **subtract**.
-    - Tööriistale **multiply** määratakse vastavad väärtused `a` ja `b`.
-    - Tööriistale **subtract** määratakse vastavad väärtused `a` ja `b`.
-    - Mõlema tööriista vastused kuvatakse välja **Tool Response** all.
-    - Mudeli lõplik väljund kuvatakse välja **Model Response** all.
-1. Esita agendile täiendavaid päringuid testi laiendamiseks. Sa võid muuta olemasolevat päringut **User prompt** väljal, klõpsates sinna ja asendades tekst.
-1. Kui testimine on tehtud, saad serveri terminalis peatada vajutades **CTRL/CMD+C**.
+### -4- Agendi käivitamine kalkulaatori MCP-serveriga
 
-## Kodutöö
+Nüüd, kui agendil on tööriistad, on aeg need kasutusele võtta! Selles jaotises saadad agendile viipasid, et katsetada ja kontrollida, kas agent kasutab kalkulaatori MCP-serverist sobivat tööriista.
 
-Proovi lisada lisatööriist oma faili **server.py** (näiteks ruutjuure leidmine). Esita agendile päringuid, mis nõuavad sinu uue või olemasolevate tööriistade kasutamist. Ära unusta server uuesti käivitada uus lisatud tööriistade laadimiseks.
+![Kuvatõmmis Calculator Agentist, mis kutsub Microsoft Foundry Toolkitis välja MCP kalkulaatoritööriistu.](../../../../translated_images/et/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Käivitad kalkulaatori MCP-serveri oma kohalikus arvutis. Agendi **Agent
+Builder** majutab MCP-klienti, mis sellega ühenduse loob.
+
+1. Vajuta `F5` MCP-serveri silumise alustamiseks. Aken **Agent (Prompt) Builder** avaneb uuel redaktori vahekaardil. Serveri olek on terminalis nähtav.
+1. Väljal **User prompt** jaotises **Agent (Prompt) Builder**, sisesta järgmine viip: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Klõpsa nupul **Run** agendi vastuse genereerimiseks.
+1. Vaata agendi väljund üle. Õige aritmeetiline tulemus on **$55**.
+1. Kontrolli tööriistakutse üksikasju. Mudel võib valida teised tööriistad või vastata
+   tööriista kasutamata. Tööriistapõhine käivitus võib kulgeda näiteks nii:
+    - Agent valib tööriistad **multiply** ja **subtract** .
+    - Vastavad `a` ja `b` väärtused määratakse tööriistale **multiply** .
+    - Vastavad `a` ja `b` väärtused määratakse tööriistale **subtract** .
+    - Iga tööriista vastus kuvatakse vastavas jaotises **Tool Response**.
+    - Mudeli lõplik väljund kuvatakse viimases jaotises **Model Response**.
+1. Saada agendi täiendavaks katsetamiseks veel viipasid. Olemasolevat viipa saad muuta väljal **User prompt** klõpsates väljale ja asendades olemasoleva viiba.
+1. Kui oled agendi katsetamise lõpetanud, saad serveri peatada **terminalis** sisestades **CTRL/CMD+C** väljumiseks.
+
+## Tõrkeotsing
+
+Kui sõltuvuste installimine nurjub, kontrolli Pythoni versiooni ja terminali
+väljundit ning proovi pärast virtuaalkeskkonna aktiveerimist uuesti. Kui agent ei
+saa ühendust luua, kontrolli loodud porti ja serveri terminaliväljundit.
+
+## Ülesanne
+
+Proovi lisada oma faili **server.py** veel üks tööriistakirje (nt tagastada arvu ruutjuur). Saada täiendavaid viipasid, mis nõuavad agendilt uue tööriista kasutamist (või olemasolevate tööriistade kasutamist). Ära unusta serverit taaskäivitada, et lisatud tööriistad laaditaks.
 
 ## Lahendus
 
 [Lahendus](./solution/README.md)
 
-## Peamised mõtted
+## Põhipunktid
 
-Selle peatüki peamised mõtted on järgmised:
+Selle peatüki põhipunktid on järgmised:
 
-- AI Toolkit laiendus on suurepärane klient, mis võimaldab MCP servereid ja nende tööriistu kasutada.
-- Sa saad MCP serveritele lisada uusi tööriistu, laiendades agendi võimekust vastavalt muutuvatele nõudmistele.
-- AI Toolkit sisaldab malle (näiteks Python MCP serveri malle), mis lihtsustavad kohandatud tööriistade loomist.
+- Microsoft Foundry Toolkit saab kasutada MCP-servereid ja nende tööriistu.
+- MCP-serveritele saab lisada uusi tööriistu, et laiendada agendi võimalusi ja vastata muutuvatele vajadustele.
+- Microsoft Foundry Toolkit sisaldab MCP-serverite malle kohandatud tööriistade loomiseks.
 
-## Lisamaterjalid
+## Kontrolli oma teadmisi
 
-- [AI Toolkit dokumentatsioon](https://aka.ms/AIToolkit/doc)
+Mida tuleks teha pärast tööriista lisamist töötavale serverile? Taaskäivita
+server ja kontrolli seejärel, kas host leiab uue tööriista üles ja kutsub selle välja.
 
-## Mis järgnevalt
-- Järgmine: [Testimine ja silumine](../08-testing/README.md)
+## Lisaressursid
+
+- [Microsoft Foundry Toolkiti dokumentatsioon](https://aka.ms/AIToolkit/doc)
+
+## Mis järgmiseks?
+
+Naase [õpitee juurde](../README.md#your-learning-path) jätkamiseks
+põhiõppetunnid ja turbeetapp.
 
 ---
 

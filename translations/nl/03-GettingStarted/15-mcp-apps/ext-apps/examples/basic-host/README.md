@@ -1,34 +1,63 @@
 # Voorbeeld: Basis Host
 
-Een referentie-implementatie die laat zien hoe je een MCP host-applicatie bouwt die verbinding maakt met MCP-servers en tool-UI's rendert in een beveiligde sandbox.
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Een lokale referentiehost die verbinding maakt met actuele MCP-servers en
+tool-UI's weergeeft via een iframe-sandbox met een afzonderlijke origin. Het is geen beveiligingsgrens in productie
+voor willekeurige niet-vertrouwde applicaties.
 
 Deze basis host kan ook worden gebruikt om MCP Apps te testen tijdens lokale ontwikkeling.
 
+## Wat je leert
+
+Verbind de host met een lokale appserver en onderzoek hoe deze een toolinterface weergeeft.
+
+## Vereisten
+
+Gebruik Node.js 26.14.0 LTS en een browser. Begin met een volledige kloon van de repository en
+bekijk de [MCP Apps-les](../../../README.md).
+
 ## Belangrijke Bestanden
 
-- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React UI host met toolselectie, parameterinvoer en iframebeheer
-- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - Buitenste iframe-proxy met beveiligingsvalidatie en bidirectionele berichtdoorvoer
-- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Kernlogica: serververbinding, tool-aanroepen en AppBridge-instelling
+- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React-host
+  voor toolselectie, parameters en iframebeheer.
+- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - Buitenste
+  iframeproxy met validatie en bidirectionele berichtdoorgifte.
+- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Serververbinding,
+  toolaanroepen en AppBridge-configuratie.
 
 ## Aan de Slag
 
+Voer `npm test` uit voor de regressiecontrole van het thema met Vitest 4, en
+`npm run build` om beide hostpagina's te typechecken en te bundelen.
+Bouw en start eerst de [App-server](../../../code/typescript/README.md).
+Start vervolgens vanuit deze map de host:
+
 ```bash
-npm install
+npm ci
 npm run start
-# Open http://localhost:8080
+# Open http://127.0.0.1:8080
 ```
 
-Standaard probeert de host-applicatie verbinding te maken met een MCP-server op `http://localhost:3001/mcp`. Je kunt dit gedrag configureren door de omgevingsvariabele `SERVERS` in te stellen met een JSON-array van server-URL's:
+Standaard maakt de host verbinding met `http://127.0.0.1:3001/mcp` met vastgezette
+`2026-07-28` ontdekking, zonder SSE of legacy-terugval. Beide hostpoorten
+8080 en 8081 moeten vrij zijn. De servers binden uitsluitend aan `127.0.0.1` en weigeren
+niet-vermelde Hosts en Origins. Configureer andere MCP-eindpunten met een JSON
+array in `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
+
+Selecteer in de browser de server en `get-time` tool, selecteer vervolgens **Aanroepen
+tool**. Controleer de geretourneerde tijdstempel en de gerenderde interface; de tijdstempel
+varieert.
 
 ## Architectuur
 
-Dit voorbeeld gebruikt een double-iframe sandbox-patroon voor veilige UI-isolatie:
+Dit voorbeeld gebruikt een sandboxpatroon met twee iframes om de UI te isoleren:
 
-```
+```text
 Host (port 8080)
   └── Outer iframe (port 8081) - sandbox proxy
         └── Inner iframe (srcdoc) - untrusted tool UI
@@ -36,15 +65,39 @@ Host (port 8080)
 
 **Waarom twee iframes?**
 
-- Het buitenste iframe draait op een apart domein (poort 8081), waardoor directe toegang tot de host wordt voorkomen
-- Het binnenste iframe ontvangt HTML via `srcdoc` en wordt beperkt door sandbox-attributen
-- Berichten verlopen via het buitenste iframe dat ze valideert en bidirectioneel doorgeeft
+- De buitenste iframe draait op een afzonderlijke origin (port 8081), waardoor directe
+  toegang tot de host wordt voorkomen.
+- De binnenste iframe ontvangt HTML via `srcdoc` en wordt beperkt door sandbox-
+  attributen.
+- Berichten lopen via de buitenste iframe, die ze valideert en doorstuurt.
 
-Deze architectuur zorgt ervoor dat zelfs als tool-UI-code kwaadaardig is, deze geen toegang kan krijgen tot de DOM, cookies of JavaScript-context van de host-applicatie.
+Scheiding van origins en sandboxbeperkingen beperken de toegang tot de DOM van de host.
+Controleer berichtvalidatie, CSP, toegestane brondomeinen en autorisatie,
+en de implementatieconfiguratie voordat je externe app-inhoud vertrouwt.
+
+## Probleemoplossing
+
+Als de host geen verbinding kan maken, controleer dan of de applicatieserver actief is op
+`http://127.0.0.1:3001/mcp` en of poort 8080 en 8081 vrij zijn.
+Als de interface niet verschijnt, inspecteer dan het resultaat van de tool en bouw de app
+serverinterface opnieuw op.
+
+## Controleer je begrip
+
+Vervangen iframe-beperkingen de beoordeling van de beveiligingsmaatregelen van een app? Nee.
+Controleer ook de berichtvalidatie, machtigingen en implementatie-instellingen.
+
+## Samenvatting
+
+De host maakt verbinding met een MCP-server en geeft de gekoppelde app-resource weer.
+
+## Wat nu
+
+Terug naar de [les over MCP Apps](../../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsdienst [Co-op Translator](https://github.com/Azure/co-op-translator). Ondanks onze inspanningen voor nauwkeurigheid, dient rekening gehouden te worden met het feit dat automatische vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal wordt beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

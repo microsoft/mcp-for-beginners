@@ -116,6 +116,11 @@ pour toutes les leçons suivantes. Respectez les exigences indiquées en matièr
 Si vous n’avez pas de compte auprès d’un fournisseur de modèle, terminez d’abord les exercices locaux de serveur/client
 et de transport, puis revenez plus tard à l’exercice LLM.
 
+Pour Inspector, utilisez la version corrigée 2.18.0 et sélectionnez le protocole moderne.
+Si votre registre ne propose pas cette version, le
+[guide Inspector](./03-GettingStarted/13-mcp-inspector/README.md) renvoie vers une
+alternative CLI compilée à partir des sources. Ne remplacez pas par la version concernée 2.17.0.
+
 **Point de contrôle :** Effectuez un appel à la calculatrice via votre client, examinez le résultat
 et expliquez la différence entre [stdio](./00-Introduction/glossary.md#stdio) et
 [HTTP en continu](./00-Introduction/glossary.md#streamable-http).
@@ -213,9 +218,12 @@ leurs implémentations. OAuth et Entra restent dans la section Sécuriser.
 
 ### Étendre votre implémentation
 
-**Niveau :** Avancé. Utilisez votre serveur local testé comme point de départ.
+**Niveau:** Avancé. Utilisez votre serveur local testé comme point de départ.
 Les sujets reposant sur un fournisseur nécessitent les identifiants et les ressources indiqués dans chaque
-leçon ; la génération directe par un fournisseur n’est pas la fonctionnalité MCP Sampling obsolète.
+leçon ; la génération directe par fournisseur n'est pas la fonctionnalité obsolète MCP Sampling.
+Pour l'exercice de génération directe, choisissez un déploiement pris en charge et compatible
+avec l'API Responses et les paramètres d'effort de raisonnement. Consultez les
+prérequis et les coûts de la leçon ; les tests locaux ne nécessitent pas de compte cloud.
 
 | Leçon | Prérequis ou objectif supplémentaire | Durée estimée |
 | --- | --- | --- |

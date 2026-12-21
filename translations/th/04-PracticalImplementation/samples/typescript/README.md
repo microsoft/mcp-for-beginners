@@ -1,83 +1,93 @@
-# ตัวอย่าง
+# เซิร์ฟเวอร์ TypeScript ในทางปฏิบัติ
 
-นี่คือตัวอย่าง Typescript สำหรับ MCP Server
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-นี่คือตัวอย่างการสร้างเครื่องมือ:
+ใช้ Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`และ Zod
+`4.6.7`. นี่เป็นหนึ่งในตัวเลือกของ
+[บทเรียนการลงมือทำจริง](../../README.md), ใช้เวลาประมาณ 60–120
+นาที ไม่รวมการตั้งค่าและดาวน์โหลด ควรมีความรู้พื้นฐานเกี่ยวกับ TypeScript และเครื่องมือ MCP
+คุณจะสร้างและเรียกใช้เซิร์ฟเวอร์ ทดลองใช้เครื่องมือและทรัพยากรที่มีการกำหนดชนิดข้อมูล และ
+ระบุได้ว่าการตอบกลับใดเป็นการจำลอง
+SDK คือไลบรารีที่ใช้สร้างเซิร์ฟเวอร์ เทมเพลตทรัพยากรกำหนดที่อยู่
+ที่มีส่วนแปรผัน และการตรวจสอบความถูกต้องจะตรวจชนิดข้อมูลของอาร์กิวเมนต์เครื่องมือ
+เหตุการณ์การมอนิเตอร์คือข้อความที่โปรแกรมส่งออกเพื่อบันทึกสิ่งที่เกิดขึ้น
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) แสดงการลงทะเบียนเครื่องมือแบบระบุชนิดข้อมูล การตรวจสอบความถูกต้อง
+เหตุการณ์การมอนิเตอร์ และ `test://{query}` เทมเพลตทรัพยากร การ `demo-model`
+เติมข้อความให้สมบูรณ์และผลการค้นหาเป็นการจำลอง ไม่จำเป็นต้องมีข้อมูลรับรองของผู้ให้บริการ
+ตัวเลือกการเติมข้อความให้สมบูรณ์ไม่ได้เป็นการสตรีมจริงหรือการสร้าง
+ข้อความจากโมเดล
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## ติดตั้ง สร้าง และเรียกใช้
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+จากไดเรกทอรีนี้:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## ติดตั้ง
-
-รันคำสั่งต่อไปนี้:
-
-```bash
-npm install
-```
-
-## รัน
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**ข้อจำกัดความรับผิดชอบ**:  
-เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษาอัตโนมัติ [Co-op Translator](https://github.com/Azure/co-op-translator) แม้เราจะพยายามให้ความถูกต้องสูงสุด แต่โปรดทราบว่าการแปลอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางถือเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ ขอแนะนำให้ใช้บริการแปลโดยผู้เชี่ยวชาญมนุษย์ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความผิดใด ๆ ที่เกิดจากการใช้การแปลนี้
+เซิร์ฟเวอร์จะรอรับไคลเอ็นต์ผ่านอินพุตมาตรฐาน/เอาต์พุต (stdio)โดยใช้
+`serveStdio` เพื่อเริ่มโปรโตคอลปัจจุบันและปฏิเสธการเชื่อมต่อที่ใช้เวอร์ชันเก่า
+การเริ่มต้นใช้งาน บันทึกจะส่งไปยังข้อผิดพลาดมาตรฐาน (stderr)ไม่ใช่เอาต์พุตมาตรฐาน (stdout),
+ซึ่งใช้ส่งข้อความโปรโตคอล
+กด Ctrl+C เพื่อหยุด จากนั้นหากต้องการทดลองโดยไม่ใช้ Inspector ให้หยุดเซิร์ฟเวอร์แล้วเรียกใช้
+ชุดทดสอบที่ใช้ร่วมกันด้านล่าง ซึ่งจะเปิดเซิร์ฟเวอร์ของตัวเอง
+
+## ทดสอบการติดตั้ง Node ทั้งสองแบบ
+
+ชุดทดสอบที่ใช้ร่วมกันอยู่ใน
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+ติดตั้งการพึ่งพาของไคลเอ็นต์ด้วย:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+การค้นพบช่วยให้ไคลเอ็นต์ทราบว่าเซิร์ฟเวอร์รองรับอะไร การตรวจสอบทั้งสี่รายการจะเริ่ม
+เซิร์ฟเวอร์ทั้งสองและครอบคลุมการค้นพบ การทำงานของเครื่องมือและทรัพยากร โมเดลที่ไม่ถูกต้อง
+และเวอร์ชันที่ไม่รองรับ นอกจากนี้ยังตรวจสอบ
+ข้อมูลเมตาของผลลัพธ์และแคช: ข้อมูลเมตาของแคชระบุว่าผลลัพธ์สามารถ
+จัดเก็บและนำกลับมาใช้ซ้ำได้หรือไม่
+ควรได้ผลการทดสอบผ่านสี่รายการและไม่มีข้อผิดพลาด หากขาดการพึ่งพา ให้ตรวจสอบว่า
+ทั้งสอง `npm ci` ไดเรกทอรีทำงานสำเร็จ หากไม่มีบิลด์ ให้เรียกใช้ซ้ำ
+`npm run build` ในไดเรกทอรีนี้
+
+## ตรวจสอบเซิร์ฟเวอร์ที่คอมไพล์แล้ว
+
+ทำตามขั้นตอน [การตั้งค่า Inspector CLI](../../README.md#inspector-cli-setup) ก่อน:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+ตัวอย่างนี้ไม่มีตัวรับฟัง HTTP หรือการติดตั้งใช้งาน OAuth โดย OAuth เป็น
+เฟรมเวิร์กสำหรับให้สิทธิ์เข้าถึงบริการ อย่าเปิดเผยการขนส่งแบบโปรเซสย่อยนี้
+เป็นบริการระยะไกลที่ไม่มีการยืนยันตัวตน
+
+## ตรวจสอบและไปต่อ
+
+ค้นหาการลงทะเบียนแบบระบุชนิดข้อมูลของ `completion` ใน [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+เซิร์ฟเวอร์ส่งคืนอะไรโดยไม่ติดต่อโมเดล
+
+เซิร์ฟเวอร์ใช้การลงทะเบียนเครื่องมือแบบระบุชนิดข้อมูลและตรวจสอบอินพุต การเติมข้อความให้สมบูรณ์
+และผลลัพธ์ของทรัพยากรเป็นการจำลอง โดยไม่มีการติดต่อผู้ให้บริการ กลับไปที่
+[แบบฝึกหัดในบทเรียน](../../README.md#exercise) หรือทดลอง
+[การแบ่งหน้า](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

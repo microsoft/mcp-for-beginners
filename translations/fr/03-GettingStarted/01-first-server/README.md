@@ -1,66 +1,66 @@
-# Bien démarrer avec MCP
+# Premiers pas avec MCP
 
-Cette leçon s'appuie sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Cette leçon porte sur [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**Niveau :** Débutant. **Durée estimée :** 45–90 minutes, hors configuration.
-**Prérequis :** [Concepts fondamentaux](../../01-CoreConcepts/README.md) et notions de base en
+**Niveau:** Débutant. **Durée estimée:** 45 à 90 minutes, hors configuration.
+**Prérequis:** [Concepts fondamentaux](../../01-CoreConcepts/README.md) et notions de base en
 programmation dans le langage de votre choix.
 
-**Parcours :** [Précédent : Concepts fondamentaux](../../01-CoreConcepts/README.md) |
+**Parcours:** [Précédent : Concepts fondamentaux](../../01-CoreConcepts/README.md) |
 [Suivant : Créer un client](../02-client/README.md).
 
-Bienvenue dans vos premiers pas avec le Model Context Protocol (MCP) ! Que vous découvriez MCP ou cherchiez à approfondir vos connaissances, ce guide vous accompagne dans les étapes essentielles de configuration et de développement. Vous découvrirez comment MCP permet une intégration fluide entre les modèles d'IA et les applications, et apprendrez à préparer rapidement votre environnement pour créer et tester des solutions basées sur MCP.
+Bienvenue dans vos premiers pas avec le Model Context Protocol (MCP)! Que vous découvriez MCP ou souhaitiez approfondir vos connaissances, ce guide vous accompagnera dans les étapes essentielles de configuration et de développement. Vous découvrirez comment MCP permet une intégration fluide entre les modèles d’IA et les applications, et apprendrez à préparer rapidement votre environnement pour créer et tester des solutions reposant sur MCP.
 
-> En bref ; si vous créez des applications d'IA, vous savez que vous pouvez ajouter des outils et d'autres ressources à votre LLM (grand modèle de langage) pour le rendre plus informé. Cependant, si vous placez ces outils et ressources sur un serveur, les capacités de l'application et du serveur peuvent être utilisées par n'importe quel client, avec ou sans LLM.
+> En bref : si vous créez des applications d’IA, vous savez que vous pouvez ajouter des outils et d’autres ressources à votre LLM (grand modèle de langage), afin de le rendre plus informé. Cependant, si vous placez ces outils et ressources sur un serveur, l’application et les fonctionnalités du serveur peuvent être utilisées par n’importe quel client/sans LLM.
 
 ## Présentation
 
-Cette leçon vous guide dans la création et le test d'un serveur MCP de base. La
-leçon suivante présente un client qui s'y connecte.
+Cette leçon vous guide dans la création et le test d’un serveur MCP élémentaire. La
+leçon suivante présente un client qui s’y connecte.
 
-Le Model Context Protocol (MCP) est un protocole ouvert qui standardise la manière dont les applications fournissent du contexte aux LLM. Voyez MCP comme un port USB-C pour les applications d'IA : il offre une manière standardisée de connecter les modèles d'IA à différentes sources de données et à différents outils.
+Le Model Context Protocol (MCP) est un protocole ouvert qui normalise la façon dont les applications fournissent du contexte aux LLM. Voyez MCP comme un port USB-C pour les applications d’IA : il offre un moyen normalisé de connecter les modèles d’IA à différentes sources de données et à des outils.
 
-## Objectifs d'apprentissage
+## Objectifs d’apprentissage
 
 À la fin de cette leçon, vous serez capable de :
 
 - Configurer des environnements de développement MCP en C#, Java, Python, TypeScript et Rust
-- Créer un serveur MCP local doté d'outils et de ressources propres au langage
+- Créer un serveur MCP local avec des outils et des ressources propres au langage
 - Tester le serveur et résoudre les problèmes de configuration courants
 
 ## Configurer votre environnement MCP
 
-Avant de commencer à travailler avec MCP, il est important de préparer votre environnement de développement et de comprendre le déroulement général. Cette section vous guide dans les étapes de configuration initiales pour vous permettre de démarrer sereinement avec MCP.
+Avant de commencer à travailler avec MCP, il est important de préparer votre environnement de développement et de comprendre le flux de travail de base. Cette section vous guidera dans les premières étapes de configuration afin de bien démarrer avec MCP.
 
 ### Prérequis
 
 Avant de vous lancer dans le développement MCP, assurez-vous de disposer des éléments suivants :
 
-- **Environnement de développement** : pour le langage de votre choix (C#, Java, Python, TypeScript ou Rust)
-- **IDE/éditeur** : Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ou tout éditeur de code moderne
-- **Gestionnaires de paquets** : NuGet, Maven/Gradle, pip, npm/yarn ou Cargo
-- **Clés API** : elles ne sont pas nécessaires pour le serveur local. Les exemples qui
-  font appel à un service d'IA peuvent nécessiter une clé ; ne la validez jamais dans le contrôle de code source.
+- **Environnement de développement**: Pour le langage de votre choix (C#, Java, Python, TypeScript ou Rust)
+- **IDE/Éditeur**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ou tout éditeur de code moderne
+- **Gestionnaires de paquets**: NuGet, Maven/Gradle, pip, npm/yarn ou Cargo
+- **Clés API**: Non requises pour le serveur local. Les exemples qui appellent un service d’IA
+  peuvent nécessiter une clé ; ne la validez jamais dans le contrôle de code source.
 
-## Structure de base d'un serveur MCP
+## Structure de base d’un serveur MCP
 
 Un serveur MCP comprend généralement :
 
-- **Configuration du serveur** : configuration du port, de l'authentification et d'autres paramètres
-- **Ressources** : données et contexte mis à la disposition des LLM
-- **Outils** : fonctionnalités que les modèles peuvent appeler
-- **Prompts** : modèles permettant de générer ou de structurer du texte
+- **Configuration du serveur**: Configurer le port, l’authentification et d’autres paramètres
+- **Ressources**: Données et contexte mis à la disposition des LLM
+- **Outils**: Fonctionnalités que les modèles peuvent appeler
+- **Invites**: Modèles permettant de générer ou de structurer du texte
 
 Dans cet exercice, vous allez créer un serveur, enregistrer un outil et le démarrer pour
-traiter les requêtes. L'exemple TypeScript enregistre également une ressource de salutation
-et un prompt de révision de code.
+traiter les requêtes. L’exemple TypeScript enregistre également une ressource de salutation
+et une invite de révision de code.
 
-### À quoi ressemblent une requête et une réponse
+### Exemple d’une requête et d’une réponse
 
-Le SDK construit l'enveloppe JSON-RPC pour vous, mais il est utile de savoir la reconnaître
-lorsque vous consultez les journaux ou les traces d'Inspector. Voici une requête `tools/call` pour l'outil
-`add` que vous allez créer, suivie de son résultat. La structure correspond à la
-[transcription partagée sur le fil](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) du cours.
+Le SDK construit pour vous l’enveloppe JSON-RPC, mais il est utile de la reconnaître
+lorsque vous consultez des journaux ou des traces d’Inspector. Voici une `tools/call` requête pour l’
+`add` outil que vous allez créer, suivie de son résultat. La structure correspond à la
+transcription filaire [partagée du cours](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
 ```json
 {
@@ -95,93 +95,93 @@ lorsque vous consultez les journaux ou les traces d'Inspector. Voici une requêt
 
 | Champ | Signification |
 | --- | --- |
-| `jsonrpc`, `id` | Encadrement JSON-RPC 2.0. La réponse reprend le `id` de la requête afin que le client puisse les associer. Une nouvelle tentative utilise un nouvel `id`. |
-| `method`, `params.name`, `params.arguments` | Action à effectuer : appeler l'outil `add` avec ces arguments. |
-| `_meta` › `protocolVersion` | Obligatoire dans chaque requête. Le serveur répond `-32022` s'il ne prend pas en charge cette version. |
-| `_meta` › `clientCapabilities` | Obligatoire dans chaque requête, même si la valeur est vide. Les serveurs NE DOIVENT PAS déduire les capacités à partir des requêtes précédentes. |
-| `_meta` › `clientInfo` | Facultatif. Les clients DEVRAIENT l'envoyer. Cette information est déclarée par le client et n'est pas vérifiée ; les serveurs NE DEVRAIENT PAS s'en servir pour prendre des décisions de sécurité. Les informations d'identification transitent par le transport, par exemple dans l'en-tête HTTP `Authorization`, et jamais ici. |
-| `result.resultType` | Obligatoire dans les résultats de 2026-07-28. `complete` indique qu'il s'agit de la réponse finale. |
-| `result.content` | Le résultat de l'outil. Un appel d'outil ayant échoué reste un résultat, avec `isError: true`. |
-| `result._meta` › `serverInfo` | Facultatif. Les serveurs DEVRAIENT l'envoyer ; cette information est déclarée par le serveur, comme `clientInfo`. |
+| `jsonrpc`, `id` | Encadrement JSON-RPC 2.0. La réponse reprend l’élément `id` de la requête afin que le client puisse les associer. Une nouvelle tentative utilise un nouvel élément `id`. |
+| `method`, `params.name`, `params.arguments` | Action : appeler l’ `add` outil avec ces arguments. |
+| `_meta` › `protocolVersion` | Obligatoire pour chaque requête. Le serveur répond `-32022` s’il ne prend pas en charge cette version. |
+| `_meta` › `clientCapabilities` | Obligatoire pour chaque requête, même si le champ est vide. Les serveurs NE DOIVENT PAS déduire les capacités à partir des requêtes précédentes. |
+| `_meta` › `clientInfo` | Facultatif. Les clients DEVRAIENT l’envoyer. Il est déclaré par le client et non vérifié ; les serveurs NE DEVRAIENT donc PAS s’en servir pour prendre des décisions de sécurité. Les identifiants transitent par le transport, par exemple dans l’en-tête HTTP `Authorization` , jamais ici. |
+| `result.resultType` | Obligatoire dans les résultats de la version 2026-07-28. `complete` indique qu’il s’agit de la réponse finale. |
+| `result.content` | La sortie de l’outil. Un appel d’outil échoué reste un résultat, avec `isError: true`. |
+| `result._meta` › `serverInfo` | Facultatif. Les serveurs DEVRAIENT l’envoyer ; il est déclaré par le serveur, comme `clientInfo`. |
 
-Il n'y a pas de négociation `initialize` avant cette requête, ni d'identifiant de session : chaque
-requête contient sa propre version et ses propres capacités. Sur HTTP, les mêmes valeurs
-sont également reprises dans les en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version`,
-que vous découvrirez dans la section [Diffusion HTTP](../06-http-streaming/README.md).
-Pour consulter la liste complète des champs propres à chaque requête, voir
+Il n’y a pas de `initialize` négociation avant cette requête et aucun ID de session : chaque
+requête transporte sa propre version et ses capacités. Sur HTTP, les mêmes valeurs
+sont également répercutées dans les en-têtes `Mcp-Method`, `Mcp-Name`et `MCP-Protocol-Version`
+, que vous découvrirez dans [la diffusion HTTP](../06-http-streaming/README.md).
+Pour consulter la liste complète des champs par requête, voir
 [Champs généraux : `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-## Tests et débogage
+## Test et débogage
 
-Avant de commencer à tester votre serveur MCP, il est important de comprendre les outils disponibles et les bonnes pratiques de débogage. Des tests efficaces garantissent le comportement attendu de votre serveur et vous aident à repérer et à résoudre rapidement les problèmes. La section suivante présente les approches recommandées pour vérifier votre implémentation MCP.
+Avant de commencer à tester votre serveur MCP, il est important de comprendre les outils disponibles et les bonnes pratiques de débogage. Des tests efficaces garantissent que votre serveur se comporte comme prévu et vous aident à repérer et résoudre rapidement les problèmes. La section suivante présente les approches recommandées pour valider votre implémentation MCP.
 
-MCP fournit des outils pour vous aider à tester et à déboguer vos serveurs :
+MCP fournit des outils pour vous aider à tester et déboguer vos serveurs :
 
-- **Outil Inspector**, cette interface graphique vous permet de vous connecter à votre serveur et de tester ses outils, ses prompts et ses ressources.
-- **curl**, vous pouvez également vous connecter à votre serveur à l'aide d'un outil en ligne de commande comme curl ou d'autres clients capables de créer et d'exécuter des requêtes HTTP.
+- **Outil Inspector**, cette interface graphique vous permet de vous connecter à votre serveur et de tester vos outils, invites et ressources.
+- **curl**, vous pouvez également vous connecter à votre serveur à l’aide d’un outil en ligne de commande comme curl ou d’autres clients capables de créer et d’exécuter des commandes HTTP.
 
-### Utiliser MCP Inspector
+### Utilisation de MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) est un outil de test visuel qui vous aide à :
+Le [MCP Inspector](https://github.com/modelcontextprotocol/inspector) est un outil de test visuel qui vous aide à :
 
-1. **Découvrir les capacités du serveur** : détecter automatiquement les ressources, les outils et les prompts disponibles
-2. **Tester l'exécution des outils** : essayer différents paramètres et consulter les réponses en temps réel
-3. **Afficher les métadonnées du serveur** : examiner les informations, les schémas et les configurations du serveur
+1. **Découvrir les fonctionnalités du serveur**: Détecter automatiquement les ressources, outils et invites disponibles
+2. **Tester l’exécution des outils**: Essayer différents paramètres et consulter les réponses en temps réel
+3. **Afficher les métadonnées du serveur**: Examiner les informations, les schémas et les configurations du serveur
 
 ```bash
 # ex TypeScript, installing and running MCP Inspector
-npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Exécutez cette commande à partir de la [solution TypeScript](./solution/typescript/README.md) compilée.
-Sélectionnez l'ère de protocole moderne dans Inspector, puis connectez-vous au serveur et
-affichez la liste de ses outils. Si la version 2.17.0 n'est pas disponible dans votre registre npm, consultez
-la [leçon sur Inspector](../13-mcp-inspector/README.md#installation) pour connaître
-l'alternative officielle.
+Exécutez cette commande à partir de la solution [TypeScript intégrée](./solution/typescript/README.md).
+Sélectionnez l’ère moderne du protocole dans Inspector, puis connectez-vous au serveur et
+affichez la liste de ses outils. Si la version 2.18.0 n’est pas disponible dans votre registre npm, consultez
+la [leçon Inspector](../13-mcp-inspector/README.md#installation) pour connaître l’
+alternative de version officielle.
 
-Cette ancienne capture d'écran d'Inspector 0.8.0 montre un serveur stdio connecté :
-l'indicateur vert **Connected** est visible. Sa disposition et ses onglets ne constituent pas
-une référence pour Inspector 2.17.0.
+Cette ancienne capture d’écran d’Inspector 0.8.0 montre un serveur stdio connecté :
+l’indicateur vert **Connected** est visible. Sa disposition et ses onglets ne sont pas une
+référence pour Inspector 2.18.0.
 
-![Inspector 0.8.0 montrant un serveur stdio connecté et un indicateur vert Connected.](../../../../translated_images/fr/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 montrant un serveur stdio connecté et un indicateur Connected vert.](../../../../translated_images/fr/connected.73d1e042c24075d3.webp)
 
 ## Problèmes de configuration courants et solutions
 
 | Problème | Solution possible |
 |-------|-------------------|
-| Connexion refusée | Vérifiez que le serveur est en cours d'exécution et que le port est correct |
-| Erreurs d'exécution des outils | Vérifiez la validation des paramètres et la gestion des erreurs |
-| Échecs d'authentification | Vérifiez les clés API et les autorisations |
-| Erreurs de validation de schéma | Assurez-vous que les paramètres correspondent au schéma défini |
-| Le serveur ne démarre pas | Vérifiez la présence de conflits de ports ou de dépendances manquantes |
+| Connexion refusée | Vérifiez que le serveur est en cours d’exécution et que le port est correct |
+| Erreurs d’exécution des outils | Vérifiez la validation des paramètres et la gestion des erreurs |
+| Échecs d’authentification | Vérifiez les clés API et les autorisations |
+| Erreurs de validation du schéma | Assurez-vous que les paramètres correspondent au schéma défini |
+| Le serveur ne démarre pas | Vérifiez les conflits de ports ou les dépendances manquantes |
 | Erreurs CORS | Configurez correctement les en-têtes CORS pour les requêtes inter-origines |
-| Problèmes d'authentification | Vérifiez la validité du jeton et les autorisations |
+| Problèmes d’authentification | Vérifiez la validité du jeton et les autorisations |
 
 ## Développement local
 
-En développement local, un client peut démarrer un serveur comme sous-processus et
-échanger des messages via l'entrée et la sortie standard (stdio). La
+En développement local, un client peut démarrer un serveur en tant que sous-processus et
+échanger des messages via l’entrée et la sortie standard (stdio). La
 [solution TypeScript](./solution/typescript/README.md) explique comment le créer
-et l'exécuter. Il attend les messages MCP sur stdin et n'ouvre pas de port HTTP ;
-n'essayez pas de vous y connecter avec une URL de navigateur.
+et l’exécuter. Il attend les messages MCP sur stdin et n’ouvre pas de port HTTP ;
+n’essayez pas de vous y connecter avec une URL de navigateur.
 
 ## Créer votre premier serveur MCP
 
-Nous avons abordé les [concepts fondamentaux](../../01-CoreConcepts/README.md) dans une leçon précédente ; il est maintenant temps de mettre ces connaissances en pratique.
+Nous avons vu les [concepts fondamentaux](../../01-CoreConcepts/README.md) dans une leçon précédente ; il est maintenant temps de mettre ces connaissances en pratique.
 
-### Ce qu'un serveur peut faire
+### Fonctionnalités d’un serveur
 
-Avant de commencer à écrire du code, rappelons simplement ce qu'un serveur peut faire :
+Avant de commencer à écrire du code, rappelons ce qu’un serveur peut faire :
 
 Un serveur MCP peut, par exemple :
 
 - Accéder à des fichiers et bases de données locaux
 - Se connecter à des API distantes
 - Effectuer des calculs
-- S'intégrer à d'autres outils et services
-- Fournir une interface utilisateur pour l'interaction
+- S’intégrer à d’autres outils et services
+- Fournir une interface utilisateur interactive
 
-Parfait, maintenant que nous savons ce que nous pouvons lui faire faire, commençons à coder.
+Maintenant que nous savons ce que nous pouvons en faire, commençons à coder.
 
 ## Exercice : créer un serveur
 
@@ -192,11 +192,11 @@ Choisissez un langage et suivez la section correspondante à chaque étape. Pour
 - Écrivez le code du serveur.
 - Testez le serveur.
 
-### -1- Créer un projet
+### -1- Créer le projet
 
 #### TypeScript
 
-Utilisez la [solution TypeScript](solution/typescript/README.md) incluse dans le dépôt, ou créez un nouveau projet de module ES :
+Utilisez la solution [TypeScript intégrée](solution/typescript/README.md), ou créez un nouveau projet de module ES :
 
 ```sh
 mkdir mcp-server
@@ -326,12 +326,12 @@ Ajoutez la configuration complète suivante à votre fichier *pom.xml* :
 </project>
 ```
 
-L'exemple inclus dans le dépôt utilise Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
-2.2.0 et Java 25. Aucun dépôt de versions instantanées ou jalons n'est nécessaire.
+L’exemple intégré utilise Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 et Java 25. Aucun dépôt snapshot ou milestone n’est nécessaire.
 
-Sélectionnez le protocole moderne autonome, servi à `/mcp`, dans
-*src/main/resources/application.properties*. Ne vous fiez pas à une valeur par défaut du transport
-et ne la remplacez pas par le mode HTTP diffusé hérité, basé sur les sessions :
+Sélectionnez le protocole moderne autonome, servi à l’adresse `/mcp`, dans
+*src/main/resources/application.properties*. Ne vous fiez pas au transport
+par défaut et ne le remplacez pas par l’ancien mode HTTP Streamable basé sur les sessions :
 
 ```properties
 spring.application.name=calculator-server
@@ -343,11 +343,11 @@ spring.ai.mcp.server.version=1.0.0
 spring.ai.mcp.server.protocol=MODERN
 ```
 
-Pour le serveur HTTP local, copiez le fichier
+Pour le serveur HTTP local, copiez le fichier intégré
 [`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
-inclus dans le dépôt vers le même chemin de paquet dans votre projet. Il valide les en-têtes Host et Origin
-pour les accès en boucle locale. Le serveur est un exemple local, et non un déploiement distant
-sécurisé.
+au même chemin de package dans votre projet. Il valide les en-têtes Host et Origin
+pour l’accès en boucle locale. Le serveur est un exemple local et ne constitue pas un
+déploiement distant sécurisé.
 
 #### Rust
 
@@ -357,13 +357,13 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Ajouter les dépendances
+### -2- Ajouter des dépendances
 
 Maintenant que vous avez créé votre projet, ajoutons les dépendances :
 
 #### TypeScript
 
-Utilisez Node.js 26.14.0 LTS. Installez le SDK modulaire, et non l'ancien paquet monolithique :
+Utilisez Node.js 26.14.0 LTS. Installez le SDK modulaire, et non l’ancien package monolithique :
 
 ```sh
 npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
@@ -379,8 +379,8 @@ venv\Scripts\activate
 pip install "mcp[cli]>=2.3.0,<3"
 ```
 
-Sous macOS ou Linux, activez plutôt l'environnement avec `source venv/bin/activate`.
-
+Sur macOS ou Linux, activez l’environnement avec `source venv/bin/activate`
+à la place.
 
 #### Java
 
@@ -400,34 +400,34 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-Le [paquet de solution](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) comprend un fichier de verrouillage reproductible et des scripts de compilation. Utilisez son `tsconfig.json`, créez `src/index.ts` et compilez avec `npm run build`.
+Le package de solution [comprend un fichier de verrouillage reproductible et des scripts de build. Utilisez ses scripts](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) , créez `tsconfig.json`et compilez avec `src/index.ts`Python `npm run build`.
 
-#### Python
+#### Créez un fichier nommé
 
-Créez un fichier nommé *server.py* dans votre éditeur.
+server.py *dans votre éditeur.* .NET
 
-#### .NET
+#### Installez les packages NuGet requis
 
-Installez les paquets NuGet requis (cette leçon utilise le SDK .NET 10) :
+cette leçon utilise le SDK .NET 10 (Java):
 
 ```sh
 dotnet add package ModelContextProtocol --version 2.4.1
 dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
-#### Java
+#### Pour les projets Java Spring Boot, la structure du projet est créée automatiquement.
 
-Pour les projets Java Spring Boot, la structure du projet est créée automatiquement.
+Rust
 
-#### Rust
+#### Pour Rust, un fichier
 
-Pour Rust, un fichier *src/main.rs* est créé par défaut lorsque vous exécutez `cargo init`. Ouvrez le fichier et supprimez le code par défaut.
+src *main.rs/est créé par défaut lorsque vous exécutez* . Ouvrez le fichier et supprimez le code par défaut. `cargo init`-4- Écrire le code du serveur
 
-### -4- Créer le code du serveur
+### TypeScript
 
-#### TypeScript
+#### Importez le serveur moderne et son point d’entrée de service. Placez les enregistrements dans une fabrique ; le point d’entrée ajoute la découverte, les métadonnées par requête et les champs de résultat filaires.
 
-Importez le serveur moderne et le point d'entrée de service. Placez les enregistrements dans une fabrique ; le point d'entrée de service ajoute la découverte, les métadonnées propres à chaque requête et les champs de résultat du protocole.
+Python
 
 ```typescript
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
@@ -441,7 +441,7 @@ function createServer(): McpServer {
 }
 ```
 
-#### Python
+#### .NET
 
 ```python
 # server.py
@@ -452,7 +452,7 @@ from mcp.server import MCPServer
 mcp = MCPServer("Demo")
 ```
 
-#### .NET
+#### Java
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -477,11 +477,11 @@ await builder.Build().RunAsync();
 // add features
 ```
 
-#### Java
+#### Pour Java, créez les composants principaux du serveur. Commencez par modifier la classe principale de l’application :
 
-Pour Java, créez les composants principaux du serveur. Commencez par modifier la classe principale de l'application :
+src
 
-*src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java* :
+*main/java/com/microsoft/mcp/sample/server/McpServerApplication.java/Créez le service de calculatrice*:
 
 ```java
 package com.microsoft.mcp.sample.server;
@@ -507,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Créez le service de calculatrice *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java* :
+src *main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java/Composants de diagnostic Java facultatifs*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -654,12 +654,12 @@ public class CalculatorService {
 ```
 
 <details>
-<summary>Composants de diagnostic Java facultatifs</summary>
+<summary>Ces ajouts ne sécurisent pas le serveur</summary>
 
-Ces ajouts ne sécurisent pas le serveur
 pour la production ; un déploiement distant nécessite des contrôles supplémentaires.
+Créez une configuration de démarrage
 
-Créez une configuration de démarrage *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java* :
+src *main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java/Créez un contrôleur d’intégrité*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -684,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Créez un contrôleur d'état *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java* :
+src *main/java/com/microsoft/mcp/sample/server/controller/HealthController.java/Créez un gestionnaire d’exceptions*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -710,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Créez un gestionnaire d'exceptions *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java* :
+src *main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java/Créez une bannière personnalisée*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -747,7 +747,7 @@ public class GlobalExceptionHandler {
 }
 ```
 
-Créez une bannière personnalisée *src/main/resources/banner.txt* :
+src *main/resources/banner.txt/Rust*:
 
 ```text
 _____      _            _       _             
@@ -765,7 +765,7 @@ Spring Boot MCP Application
 
 #### Rust
 
-Ajoutez le code suivant au début du fichier *src/main.rs*. Il importe les bibliothèques et modules nécessaires à votre serveur MCP.
+Ajoutez le code suivant en haut du fichier *src/main.rs* . Il importe les bibliothèques et les modules nécessaires à votre serveur MCP.
 
 ```rust
 use rmcp::{
@@ -778,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Le serveur de calculatrice sera simple : il pourra additionner deux nombres. Créons une structure pour représenter la requête de calcul.
+Le serveur de calculatrice sera très simple : il pourra additionner deux nombres. Créons une structure pour représenter la requête de calcul.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -797,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Nous pouvons maintenant implémenter la structure `Calculator` pour créer une nouvelle instance du serveur et implémenter le gestionnaire du serveur afin de fournir des informations sur le serveur.
+Nous pouvons maintenant implémenter la `Calculator` structure pour créer une nouvelle instance du serveur, puis implémenter le gestionnaire du serveur afin de fournir les informations le concernant.
 
 ```rust
 #[tool_router]
@@ -823,7 +823,7 @@ impl ServerHandler for Calculator {
 }
 ```
 
-Enfin, nous devons implémenter la fonction principale pour démarrer le serveur. Cette fonction créera une instance de la structure `Calculator` et la servira via l’entrée/sortie standard.
+Enfin, nous devons implémenter la fonction principale pour démarrer le serveur. Cette fonction créera une instance de la `Calculator` structure et la servira via l’entrée standard/et la sortie standard.
 
 ```rust
 #[tokio::main]
@@ -834,7 +834,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Le serveur est maintenant configuré pour fournir des informations de base à son sujet. Ensuite, nous ajouterons un outil pour effectuer une addition.
+Le serveur est maintenant configuré pour fournir des informations de base à son sujet. Nous allons ensuite ajouter un outil pour effectuer des additions.
 
 ### -5- Ajouter un outil et une ressource
 
@@ -842,7 +842,7 @@ Ajoutez un outil et une ressource en ajoutant le code suivant :
 
 #### TypeScript
 
-Dans la fabrique, enregistrez un outil avec un schéma complet et un modèle de ressource :
+Dans la fabrique, enregistrez un outil doté d’un schéma complet et d’un modèle de ressource :
 
 ```typescript
 server.registerTool("add",
@@ -866,7 +866,7 @@ server.registerResource(
 );
 ```
 
-Les résultats des outils contiennent `content` ; les résultats des ressources contiennent `contents`. Le SDK ajoute `resultType: "complete"` à la frontière du protocole.
+Les résultats des outils contiennent `content`; les résultats des ressources contiennent `contents`. Le SDK ajoute `resultType: "complete"` à la frontière du protocole.
 
 #### Python
 
@@ -886,7 +886,7 @@ def get_greeting(name: str) -> str:
 
 Dans le code précédent, nous avons :
 
-- Défini un outil `add` qui prend les paramètres `a` et `b`, tous deux des entiers.
+- Défini un outil `add` qui prend des paramètres `a` et `b`, tous deux des entiers.
 - Créé une ressource appelée `greeting` qui prend le paramètre `name`.
 
 #### .NET
@@ -922,11 +922,11 @@ async fn add(
 
 ### -6- Code final
 
-Ajoutons le dernier code nécessaire pour démarrer le serveur :
+Ajoutons le dernier code nécessaire pour que le serveur puisse démarrer :
 
 #### TypeScript
 
-Servez la fabrique plutôt que de câbler manuellement une connexion héritée. Complétez `src/index.ts` :
+Servez la fabrique plutôt que de configurer manuellement une connexion héritée. Complétez `src/index.ts`:
 
 ```typescript
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
@@ -1047,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Votre classe d’application principale complète devrait ressembler à ceci :
+Votre classe d’application complète devrait ressembler à ceci :
 
 ```java
 // McpServerApplication.java
@@ -1155,7 +1155,7 @@ Compilez avant de connecter un client :
 npm run build
 ```
 
-`npm start` attend des messages JSON-RPC sur stdin. Le client ou Inspector lance généralement lui-même ce processus.
+`npm start` attend les messages JSON-RPC sur stdin. Le client ou l’Inspector lance normalement lui-même ce processus.
 
 #### Python
 
@@ -1164,7 +1164,7 @@ mcp run server.py
 ```
 
 Le serveur attend un client via stdio. Arrêtez-le avec Ctrl+C avant de démarrer
-Inspector, qui lance son propre processus serveur.
+l’Inspector, qui lance son propre processus serveur.
 
 #### .NET
 
@@ -1190,95 +1190,95 @@ cargo fmt
 cargo run
 ```
 
-### -8- Exécuter avec Inspector
+### -8- Exécuter avec l’Inspector
 
-Inspector est un excellent outil qui peut démarrer votre serveur et vous permet d’interagir avec lui afin de vérifier qu’il fonctionne. Démarrons-le :
+L’Inspector est un excellent outil qui peut démarrer votre serveur et vous permettre d’interagir avec lui afin de vérifier son fonctionnement. Démarrons-le :
 
 > [!NOTE]
 > le champ « command » peut être différent, car il contient la commande permettant d’exécuter un serveur avec votre environnement d’exécution spécifique/
 
 #### TypeScript
 
-Exécutez Inspector 2.17.0 avec la découverte moderne activée :
+Exécutez Inspector 2.18.0 avec la découverte moderne activée :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-Sélectionnez également l’ère de protocole **modern** dans l’interface d’Inspector. Un client doit épingler `2026-07-28` ; la valeur par défaut du client SDK est legacy.
+Sélectionnez l’ère du protocole **modern** également dans l’interface de l’Inspector. Un client doit spécifier `2026-07-28`; le client SDK utilise l’ère héritée par défaut.
 
 #### Python
 
-Depuis le répertoire contenant `server.py`, démarrez la version épinglée d’Inspector :
+Depuis le répertoire contenant `server.py`, démarrez la version épinglée de l’Inspector :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 mcp run server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-Si vous utilisez un outil ou un IDE qui vous permet de configurer les commandes et les arguments pour exécuter des scripts,
-veillez à définir `python` dans le champ `Command` et `server.py` comme `Arguments`. Cela garantit que le script s’exécute correctement.
+Si vous utilisez un outil ou un IDE qui vous permet de configurer les commandes et les arguments d’exécution des scripts, 
+veillez à définir `python` dans le champ `Command` et `server.py` comme `Arguments`. Ainsi, le script s’exécutera correctement.
 
 #### .NET
 
 Depuis le répertoire du projet :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Assurez-vous que votre serveur de calculatrice est en cours d’exécution, puis démarrez Inspector :
+Assurez-vous que votre serveur de calculatrice est en cours d’exécution, puis démarrez l’Inspector :
 
 ```cmd
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Dans l’interface web d’Inspector :
+Dans l’interface Web de l’Inspector :
 
 1. Sélectionnez « Streamable HTTP » comme type de transport
 2. Définissez l’URL sur : `http://127.0.0.1:8080/mcp`
 3. Cliquez sur « Connect »
 
-La capture d’écran suivante d’Inspector 0.10.2, une version antérieure, illustre un résultat d’outil. Elle
+La capture d’écran suivante de l’ancien Inspector 0.10.2 illustre le résultat d’un outil. Elle
 montre le transport HTTP+SSE obsolète, et non la configuration Java actuelle ci-dessus.
 
-![Inspector 0.10.2 montrant un résultat de division via l’ancien transport HTTP+SSE.](../../../../translated_images/fr/tool.163d33e3ee307e20.webp)
+![Inspector 0.10.2 affichant un résultat de division via l’ancien transport HTTP+SSE.](../../../../translated_images/fr/tool.163d33e3ee307e20.webp)
 
-Ensuite, interagissez avec le serveur.
+Interagissez ensuite avec le serveur.
 
-Les deux captures d’écran suivantes montrent Inspector 0.8.0 avec un serveur stdio différent.
-Elles illustrent uniquement l’état de la connexion, et non la configuration Java ni la
-disposition actuelle d’Inspector.
+Les deux captures d’écran suivantes montrent Inspector 0.8.0 avec un autre serveur stdio.
+Elles illustrent uniquement l’état de la connexion, et non la configuration Java ni
+la disposition actuelle de l’Inspector.
 
-![Inspector 0.8.0 montrant un serveur stdio déconnecté et un bouton Connect.](../../../../translated_images/fr/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 affichant un serveur stdio déconnecté et un bouton Connect.](../../../../translated_images/fr/connect.141db0b2bd05f096.webp)
 
-1. Connectez-vous au serveur. La capture d’écran ci-dessous, plus ancienne, montre l’indicateur vert
-   **Connected**.
+1. Connectez-vous au serveur. L’ancienne capture d’écran ci-dessous montre l’indicateur vert
+   **Connecté** .
 
-   ![Inspector 0.8.0 montrant un serveur stdio connecté et un indicateur vert Connected.](../../../../translated_images/fr/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 affichant un serveur stdio connecté et un indicateur vert « Connecté ».](../../../../translated_images/fr/connected.73d1e042c24075d3.webp)
 
-1. Sélectionnez **Tools**, affichez la liste des outils, sélectionnez `add` et renseignez les valeurs des paramètres.
+1. Sélectionnez **Outils**, pour afficher la liste des outils, sélectionnez `add`et renseignez les valeurs des paramètres.
 
    L’ancienne capture d’écran stdio ci-dessous illustre un résultat `add` :
 
-   ![Inspector 0.8.0 montrant les entrées 7 et 9 pour l’addition et le résultat 16.](../../../../translated_images/fr/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 affichant les valeurs d’entrée 7 et 9 pour l’addition, ainsi que le résultat 16.](../../../../translated_images/fr/ran-tool.a5a6ee878c1369ec.webp)
 
-Félicitations, vous avez réussi à créer et à exécuter votre premier serveur !
+Félicitations, vous avez créé et exécuté votre premier serveur!
 
 #### Rust
 
-Pour exécuter le serveur Rust avec l’interface CLI de MCP Inspector, utilisez la commande suivante :
+Pour exécuter le serveur Rust avec l’interface en ligne de commande MCP Inspector, utilisez la commande suivante :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### SDK officiels
 
 MCP fournit des SDK officiels pour plusieurs langages :
 
-- [SDK C#](https://github.com/modelcontextprotocol/csharp-sdk) - Maintenu en collaboration avec Microsoft
+- [SDK# C](https://github.com/modelcontextprotocol/csharp-sdk) - Maintenu en collaboration avec Microsoft
 - [SDK Java](https://github.com/modelcontextprotocol/java-sdk) - Maintenu en collaboration avec Spring AI
 - [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - L’implémentation officielle en TypeScript
 - [SDK Python](https://github.com/modelcontextprotocol/python-sdk) - L’implémentation officielle en Python
@@ -1288,14 +1288,14 @@ MCP fournit des SDK officiels pour plusieurs langages :
 
 ## Points clés à retenir
 
-- La configuration d’un environnement de développement MCP est simple grâce aux SDK spécifiques aux langages
-- La création de serveurs MCP consiste à créer et à enregistrer des outils avec des schémas clairs
-- Les tests et le débogage sont essentiels pour des implémentations MCP fiables
+- La configuration d’un environnement de développement MCP est simple grâce aux SDK propres à chaque langage
+- La création de serveurs MCP consiste à créer et à enregistrer des outils dotés de schémas clairs
+- Les tests et le débogage sont essentiels à la fiabilité des implémentations MCP
 
 ## Vérifiez votre compréhension
 
-Que se passe-t-il lorsqu’un client appelle un outil du serveur ? Le serveur exécute le gestionnaire de l’outil
-et renvoie son résultat au client. Un gestionnaire sûr doit valider
+Que se passe-t-il lorsqu’un client appelle un outil du serveur ? Le serveur exécute le
+gestionnaire de l’outil et renvoie son résultat au client. Un gestionnaire sûr doit valider
 ses entrées.
 
 ## Exemples
@@ -1309,7 +1309,7 @@ ses entrées.
 
 ## Exercice
 
-Créez un serveur MCP simple avec un outil de votre choix :
+Créez un serveur MCP simple avec l’outil de votre choix :
 
 1. Implémentez l’outil dans le langage de votre choix (.NET, Java, Python, TypeScript ou Rust).
 2. Définissez les paramètres d’entrée et les valeurs de retour.
@@ -1324,9 +1324,9 @@ Créez un serveur MCP simple avec un outil de votre choix :
 
 - [Créer des agents à l’aide du protocole Model Context sur Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Étape suivante
+## Et ensuite
 
-Ensuite : [Premiers pas avec les clients MCP](../02-client/README.md)
+Suivant : [Premiers pas avec les clients MCP](../02-client/README.md)
 
 ---
 

@@ -1,99 +1,172 @@
-# Edistyneet aihealueet MCP:ssä
+# MCP:n edistyneet aiheet
 
-[![Edistynyt MCP: Turvalliset, skaalautuvat ja monimuotoiset tekoälyagentit](../../../translated_images/fi/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
+Tämä oppitunti perustuu versioon [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python-esimerkeissä käytetään versiota **3.13.17** ja virallista `mcp` SDK:ta **2.3.0**.
+OAuth-esimerkissä käytetään Java-versiota **25.0.5.1+2**, Spring AI:n versiota **2.1.0**, ja MCP Java
+SDK:ta **2.2.0**. Katso [suoritettavat esimerkit](./samples/README.md) kaikkien palveluntarjoajaversioiden osalta
+sekä [OAuth-määritykset](./mcp-oauth2-demo/README.md) Maven- ja Spring Boot -versioille.
 
-_(Klikkaa yllä olevaa kuvaa nähdäksesi videon tästä oppitunnista)_
+[![Edistynyt MCP: turvalliset, skaalautuvat ja multimodaaliset tekoälyagentit](../../../translated_images/fi/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-Tämä luku käsittelee sarjaa edistyneitä aiheita Model Context Protocol (MCP) -toteutuksessa, mukaan lukien monimuotoinen integrointi, skaalautuvuus, turvallisuuden parhaat käytännöt ja yritysin­tegrointi. Nämä aiheet ovat ratkaisevia, jotta voidaan rakentaa vahvoja ja tuotantovalmiita MCP-sovelluksia, jotka vastaavat nykyaikaisten tekoälyjärjestelmien tarpeisiin.
+Katso oppitunnin video valitsemalla kuva.
+
+Tutustu multimodaaliseen integrointiin, skaalautuvuuteen, tietoturvaan ja yritystason
+integrointiin Model Context Protocol ((MCP)) -sovelluksissa.
+
+## Moduulin sijoittuminen kokonaisuuteen
+
+Moduulien numerot eivät osoita, missä järjestyksessä kaikki oppitunnit tulisi lukea. Palaa tähän
+hakemistoon ohjatun oppimispolun kahdessa kohdassa:
+
+1. **Vaihe 3: valtuutus.** Suorita ensin [Moduulin 02 tietoturva](../02-Security/README.md)
+   ja [yksinkertainen todennus](../03-GettingStarted/11-simple-auth/README.md).
+   Käy sitten läpi [OAuth](./mcp-oauth2-demo/README.md) ja
+   [Microsoft Entra ID](./mcp-security-entra/README.md)tässä järjestyksessä. Palaa sitten
+   testaukseen [ja](../03-GettingStarted/08-testing/README.md) käyttöönottoon.
+2. **Vaihe 5: edistyneet aiheet.** Kun olet suorittanut [Moduulin 09,](../09-CaseStudy/README.md),
+   palaa tänne ja valitse muut tavoitteisiisi sopivat oppitunnit. Aloita aiheesta
+   [integrointi](./mcp-integration/README.md)tai valitse aihe taulukosta.
+
+OAuth- ja Entra-oppitunnit ovat keskitason oppimateriaalia; muut oppitunnit ovat edistyneitä.
+Varaa arviolta **60–120 minuuttia oppituntia kohden**, asennusten, latausten
+ja pilviresurssien käyttöönoton lisäksi. Hakemisto on navigointia varten, ei aikataulutettu oppitunti.
 
 ## Yleiskatsaus
 
-Tämä oppitunti tutkii edistyneitä käsitteitä Model Context Protocol -toteutuksessa, keskittyen monimuotoiseen integrointiin, skaalautuvuuteen, turvallisuuden parhaisiin käytäntöihin ja yritysin­tegrointiin. Nämä aiheet ovat välttämättömiä tuotantoluokkaisten MCP-sovellusten rakentamiseen, jotka pystyvät käsittelemään monimutkaisia vaatimuksia yritysympäristöissä.
+Tutustu protokollan toimintaan paikallisten esimerkkien avulla ja arvioi sitten erikseen identiteetinhallinta,
+palvelun saatavuus ja kapasiteetti ennen käyttöönottoa.
 
-> **Nykyinen määritelmämuistutus:** MCP `2026-07-28` poistaa käytöstä Roots- ja
-> Sampling-perusteet, jotka käsitellään oppitunneissa 5.4 ja 5.6. Se myös siirtää
-> kokeellisen Tasks-ominaisuuden, joka mainitaan Protocol Features (5.16):ssa,
-> erilliseksi Tasks-laajennukseksi. Nämä oppitunnit säilytetään legacy-
-> `2025-11-25` -toteutuksia varten ja sisältävät siirtymisen ohjeistuksen. Katso
-> [Mitä MCP:ssä on muuttunut: 2026-07-28 määritelmä](../01-CoreConcepts/mcp-2026-07-28.md).
+Suoritettavissa oppitunneissa käytetään nykyaikaista etsintää ja pyyntökohtaista metatietoa ilman
+alustuskättelyä tai protokollaistuntoa. Vanhentuneet Roots- ja Sampling-esimerkit
+on korvattu eksplisiittisellä kontekstilla ja suorilla palveluntarjoajakutsuilla.
+Tasks on valinnainen laajennus, ei kokeellinen ydintoiminto.
+Usean edestakaisen viestin pyyntö ((MRTR)) antaa palvelimen pyytää lisätietoja ja
+asiakkaan yrittää toimintoa uudelleen vastauksen kanssa.
 
 ## Oppimistavoitteet
 
-Oppitunnin lopuksi osaat:
+Tämän oppitunnin päätteeksi osaat:
 
-- Toteuttaa monimuotoiset ominaisuudet MCP-kehyksissä
-- Suunnitella skaalautuvia MCP-arkkitehtuureja korkean kysynnän skenaarioihin
-- Soveltaa MCP:n turvallisuusperiaatteita vastaavia parhaimpia turvallisuuskäytäntöjä
-- Integroitu MCP yritysten tekoälyjärjestelmiin ja kehyksiin
+- Toteuttaa multimodaalisia ominaisuuksia MCP-kehyksissä
+- Suunnitella skaalautuvia MCP-arkkitehtuureja suuren kysynnän tilanteisiin
+- Soveltaa MCP:n tietoturvaperiaatteiden mukaisia parhaita käytäntöjä
+- Integroida MCP:n yritystason tekoälyjärjestelmiin ja -kehyksiin
 - Optimoida suorituskykyä ja luotettavuutta tuotantoympäristöissä
 
 ## Oppitunnit ja esimerkkiprojektit
 
 | Linkki | Otsikko | Kuvaus |
-|------|-------|-------------|
+| ------ | ------- | ------------- |
 | [5.1 Integrointi Azureen](./mcp-integration/README.md) | Integrointi Azureen | Opi integroimaan MCP-palvelimesi Azureen |
-| [5.2 Monimuotoinen esimerkki](./mcp-multi-modality/README.md) | MCP monimuotoiset esimerkit | Esimerkkejä ääni-, kuva- ja monimuotoisesta vastauksesta |
-| [5.3 MCP OAuth2 esimerkki](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 Demo | Minimipohjainen Spring Boot -sovellus, joka näyttää OAuth2:n MCP:n kanssa sekä valtuutus- että resurssipalvelimena. Esittelee turvallisen tokenin myöntämisen, suojatut päätepisteet, Azure Container Apps -käyttöönoton ja API Management -integroinnin. |
-| [5.4 Root Contexts](./mcp-root-contexts/README.md) | Root contextit | Opi legacy `2025-11-25` Roots-peruste ja nykyiset siirtymäskenaariot (poistettu käytöstä `2026-07-28`) |
-| [5.5 Reititys](./mcp-routing/README.md) | Reititys | Opi eri reititystyypit |
-| [5.6 Otanta](./mcp-sampling/README.md) | Otanta | Opi legacy `2025-11-25` Sampling-peruste ja nykyiset siirtymäskenaariot (poistettu käytöstä `2026-07-28`) |
-| [5.7 Skaalaus](./mcp-scaling/README.md) | Skaalaus | Opi skaalaamisesta |
-| [5.8 Turvallisuus](./mcp-security/README.md) | Turvallisuus | Turvaa MCP-palvelimesi |
-| [5.9 Verkkohaku-esimerkki](./web-search-mcp/README.md) | Verkkohaku MCP | Python MCP-palvelin ja asiakas, jotka integroituvat SerpAPI:in reaaliaikaisiin verkko-, uutis-, tuotehakuihin ja kysymys-vastaus -toimintoihin. Esittelee monityökaluisen orkestraation, ulkoisen API-integroinnin ja vankan virheenkäsittelyn. |
-| [5.10 Reaaliaikainen suoratoisto](./mcp-realtimestreaming/README.md) | Suoratoisto | Reaaliaikainen datan suoratoisto on nykypäivän datalähtöisessä maailmassa välttämätöntä, kun liiketoiminnat ja sovellukset tarvitsevat välitöntä pääsyä tietoihin tehdäkseen oikea-aikaisia päätöksiä. |
-| [5.11 Reaaliaikainen verkkohaku](./mcp-realtimesearch/README.md) | Verkkohaku | Reaaliaikainen verkkohaku - miten MCP muuttaa reaaliaikaista verkkohakua tarjoamalla standardoidun lähestymistavan kontekstinhallintaan tekoälymallien, hakukoneiden ja sovellusten välillä. |
-| [5.12 Entra ID -todennus Model Context Protocol -palvelimille](./mcp-security-entra/README.md) | Entra ID -todennus | Microsoft Entra ID tarjoaa vakaan pilvipohjaisen identiteetin ja pääsynhallinnan ratkaisun, joka auttaa varmistamaan, että vain valtuutetut käyttäjät ja sovellukset voivat käyttää MCP-palvelintasi. |
-| [5.13 Microsoft Foundry Agent -integraatio](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry -integraatio | Opi integroimaan Model Context Protocol -palvelimet Microsoft Foundry -agenttien kanssa, mahdollistaen tehokkaan työkalujen orkestroinnin ja yritystason tekoälyominaisuudet standardoiduilla ulkoisten tietolähteiden yhteyksillä. |
-| [5.14 Kontekstisuunnittelu](./mcp-contextengineering/README.md) | Kontekstisuunnittelu | Konteksti-insinööritaitojen tulevaisuuden mahdollisuudet MCP-palvelimille, mukaan lukien kontekstin optimointi, dynaaminen kontekstinhallinta ja strategiat tehokkaaseen kehotteiden suunnitteluun MCP-kehyksissä. |
-| [5.15 MCP mukautettu tiedonsiirto](./mcp-transport/README.md) | Mukautettu tiedonsiirto | Opi toteuttamaan mukautettuja tiedonsiirtomekanismeja erikoistuneisiin MCP-viestintätilanteisiin. |
-| [5.16 Syväsukellus protokollaominaisuuksiin](./mcp-protocol-features/README.md) | Protokollaominaisuudet | Hallitse edistyneet protokollaominaisuudet, mukaan lukien etenemisilmoitukset, pyyntöjen peruutus, resurssimallit ja virheenkäsittelykaavat. |
-| [5.17 Vastakkaisten monitoimijaisten päätelmämenetelmien käyttö](./mcp-adversarial-agents/README.md) | Vasta-agentsit | Käytä kahta erimielistä agenttia, jotka jakavat saman MCP-työkalupaketin, havaitsemaan harhoja, altistamaan reunatapauksia ja tuottamaan paremmin kalibroitua outputtia rakenteellisen väittelyn avulla. |
+| [5.2 Multimodaalinen esimerkki](./mcp-multi-modality/README.md) | MCP:n multimodaaliset esimerkit | Esimerkkejä äänestä, kuvista ja multimodaalisista vastauksista |
+| [5.3 MCP OAuth2 -esimerkki](./mcp-oauth2-demo/README.md) | OAuth2-demo | Paikallinen resurssisidonnainen valtuutus ja todelliset MCP-työkalut; Azure-käyttöönotto edellyttää erillistä määritystä ja validointia. |
+| [5.4 Eksplisiittinen konteksti](./mcp-root-contexts/README.md) | Eksplisiittinen konteksti | Välitä konteksti argumenteissa, resurssien URI-tunnisteissa ja valtuutetuissa, palvelimen luomissa tunnisteissa |
+| [5.5 Reititys](./mcp-routing/README.md) | Reititys | Tutustu erilaisiin reititystyyppeihin |
+| [5.6 Mallin suora kutsuminen](./mcp-sampling/README.md) | Mallin suora kutsuminen | Korvaa vanhentunut Sampling rajatuilla, eksplisiittisesti määritetyillä palveluntarjoajakutsuilla |
+| [5.7 Skaalaus](./mcp-scaling/README.md) | Skaalaus | Tutustu skaalaukseen |
+| [5.8 Tietoturva](./mcp-security/README.md) | Tietoturva | Suojaa MCP-palvelimesi |
+| [5.9 Verkkohaun esimerkki](./web-search-mcp/README.md) | MCP-verkkohaun | Pythonilla toteutettu MCP-palvelin ja -asiakas, joka integroituu SerpAPI:in reaaliaikaista verkko-, uutis- ja tuotehakua sekä kysymyksiin vastaamista varten. Esittelee usean työkalun orkestrointia, ulkoisten rajapintojen integrointia ja vankkaa virheenkäsittelyä. |
+| [5.10 Reaaliaikainen suoratoisto](./mcp-realtimestreaming/README.md) | Suoratoisto | Reaaliaikaisesta tiedonsiirrosta on tullut olennainen osa nykymaailmaa, jossa tietoon perustuvat yritykset ja sovellukset tarvitsevat välitöntä pääsyä tietoihin voidakseen tehdä päätöksiä ajoissa. |
+| [5.11 Reaaliaikainen verkkohaku](./mcp-realtimesearch/README.md) | Verkkohaku | Reaaliaikainen verkkohaku: miten MCP muuttaa reaaliaikaista verkkohakua tarjoamalla standardoidun tavan hallita kontekstia tekoälymallien, hakukoneiden ja sovellusten välillä. |
+| [5.12 Entra ID -todennus Model Context Protocol -palvelimille](./mcp-security-entra/README.md) | Entra ID -todennus | Microsoft Entra ID tarjoaa vankan pilvipohjaisen identiteetin- ja käyttöoikeuksien hallintaratkaisun, joka auttaa varmistamaan, että vain valtuutetut käyttäjät ja sovellukset voivat käyttää MCP-palvelintasi. |
+| [5.13 Microsoft Foundry -agentti-integraatio](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry -integraatio | Opi integroimaan Model Context Protocol -palvelimia Microsoft Foundry -agentteihin, jotta voit hyödyntää tehokasta työkalujen orkestrointia ja yritystason tekoälyominaisuuksia standardoitujen ulkoisten tietolähteiden yhteyksien avulla. |
+| [5.14 Kontekstin suunnittelu](./mcp-contextengineering/README.md) | Kontekstin suunnittelu | Tutustu MCP-palvelimien kontekstin suunnittelutekniikoiden tarjoamiin tulevaisuuden mahdollisuuksiin, kuten kontekstin optimointiin, dynaamiseen kontekstinhallintaan ja tehokkaan kehotetekniikan strategioihin MCP-kehyksissä. |
+| [5.15 MCP:n mukautettu siirtotapa](./mcp-transport/README.md) | Mukautettu siirtotapa | Opi toteuttamaan mukautettuja siirtomekanismeja erikoistuneisiin MCP-viestintätilanteisiin. |
+| [5.16 Protokollan ominaisuudet perusteellisesti](./mcp-protocol-features/README.md) | Protokollan ominaisuudet | Opi edistyneiden protokollaominaisuuksien käyttö: edistymisilmoitukset, pyyntöjen peruutus, resurssimallit ja virheenkäsittelymallit. |
+| [5.17 Vastakkaisasetelmaan perustuva monen agentin päättely](./mcp-adversarial-agents/README.md) | Vastakkaisasetelmaan perustuvat agentit | Käytä kahta vastakkaisia näkemyksiä edustavaa agenttia, joilla on yhteinen MCP-työkalujoukko. Näin voit havaita hallusinaatioita, tuoda esiin poikkeustilanteita ja tuottaa paremmin kalibroituja tuloksia jäsennellyn väittelyn avulla. |
+| [5.18 Isännöity agentti Foundry Toolboxin kanssa](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Valinnainen – vaatii pilvipalvelun.** Rakenna isännöity Python- tai .NET-agentti, joka saa työkalunsa Microsoft Foundry Toolboxista. Pyydä käyttäjältä hyväksyntä ennen hyväksyntää vaativien työkalujen käyttöä, lukitse Toolbox-versiot ja käytä työkaluhakua. Edellyttää Azurea (maksulliset resurssit). |
+| [5.19 Beta-laajennukset](./mcp-beta-extensions/README.md) | Laajennukset | **Valinnainen.** Vertaa Skills-, Server Cards- ja Events-ominaisuuksia elinkaarivaiheen ja päivämäärän mukaan ja suorita sitten paikallinen Events-testitoteutus kyselytilassa. Mikään näistä ei ole pakollinen ydintoiminto. |
+| [5.20 Tasks-laajennus: palauta tehtävä, älä lupausta](./mcp-tasks/README.md) | Laajennukset | Neuvottele Beta Tasks -laajennuksen käytöstä ja palauta pitkäkestoista työkalukutsua varten pysyvä tehtävätunniste. Tämän jälkeen voit kysellä tilaa ja antaa syötteitä `tasks/update`, peruuttaa tehtävän ja jatkaa sitä uudelleenkäynnistyksen jälkeen. Tasks ei ole käytössä ilman erillistä käyttöönottoa. |
+| [5.21 Yhdyskäytävän käytäntö: valtuuta pyyntö, jonka yhdyskäytävä todella välittää eteenpäin](./mcp-gateway-policy/README.md) | Yhdyskäytävät | Tarkista reititys ja `Mcp-Param-*` otsakkeet suhteessa runkoon, valtuuta tunnuksen perusteella, korota vaadittavia käyttöoikeuksia, välitä W3C-jäljityskonteksti ja yritä kadonneita kirjoituksia turvallisesti uudelleen. Python ja TypeScript sekä valinnainen APIM-käytäntö. |
+| [5.22 Yritystason todennus: kuka myönsi tämän tunnuksen ja kenelle?](./mcp-enterprise-auth/README.md) | Yritystason valtuutus (valinnainen) | Vertaa käyttäjän delegointia, asiakastunnistetietoja ja Enterprise-Managed Authorization ID-JAG -vaihtoa myöntäjän ja kohdeyleisön mukaan käyttämällä vain paikallisia myöntäjiä. Python, TypeScript. |
+## Suorittaminen ja validointi
 
-> **Historiallinen `2025-11-25` muistutus:** kyseinen versio sisälsi kokeelliset
-> Tasks-ominaisuudet ja laajensi useita protokollaominaisuuksia. Versiossa `2026-07-28`
-> Tasks siirtyi viralliseksi laajennukseksi ja Roots poistui käytöstä. Älä käytä
-> `2025-11-25` ominaisuustilaa nykyisenä ohjeistuksena; katso
-> [2026-07-28 muutosloki](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+Avaa paikallisia Python-esimerkkejä varten PowerShell hakemistossa `05-AdvancedTopics` ja
+luo ja aktivoi virtuaaliympäristö:
 
-## Lisäviitteitä
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
 
-Ajantasaisimman tiedon saamiseksi edistyneistä MCP-aiheista, katso:
+Asiakas tulostaa valitun protokollan, työkalut, resurssin ja rajatun
+havaintotuloksen. Testikomento ilmoittaa hyväksyttyjen ja hylättyjen testien/yhteenvedon. Jos
+PowerShellin käytäntö estää aktivoinnin, käytä komentoa `.\.venv\Scripts\python.exe`
+komennon sijasta `python` jokaisessa komennossa. Jos riippuvuutta ei voi asentaa,
+tarkista Python-versiosi ja paketin virheilmoitus ennen uudelleenyritystä.
+
+Windowsissa Python 3.13.14:llä stdio-asiakas ja offline-muistikirja
+aikakatkaistiin etsinnän aikana ilman `PYTHONUNBUFFERED=1`-asetusta; sen asettaminen näytetyllä tavalla mahdollisti
+molempien suorittamisen. Perimmäinen syy ei ole tiedossa, ja tämä kiertotapa voi toimia
+eri tavoin Python 3.13.17:llä. Jos etsintä aikakatkaistaan edelleen, käytä
+prosessinsisäistä jonoharjoitusta ja ilmoita virheestä sen sijaan, että pitäisit sitä
+onnistuneena suorituksena.
+
+Esimerkkien [hakemistossa](./samples/README.md) on kunkin oppitunnin suoritettava lähdekoodi.
+Testeissä käytetään oikeita virallisia MCP-asiakkaita ja pilvipalveluiden/palveluntarjoajarajat on jäljitelty.
+Offline-muistikirja [ei](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+vaadi pilvipalvelun tunnistetietoja. Agentti-integrointia varten käytä Python-siltaa
+ja offline-protokollaharjoitusta.
+
+**VAHVISTAMATON:** Azure Liven,/Foundryn, ulkoisten identiteetintarjoajien, SerpAPI:n
+ja välittäjän käyttöönottoa ei ole testattu tässä, koska tarvittavia resursseja
+ja tunnistetietoja ei ollut saatavilla. Kuormitusominaisuuksia ei ole mitattu;
+mittaa ne omassa käyttöympäristössäsi.
+Synteettinen paikallinen data on merkitty selvästi, eikä sitä
+koskaan käytetä tuotantoympäristön vararatkaisuna. Paikalliset HTTP-esimerkit, joissa käytetään aritmetiikkaa, eivät ole suojattuja käyttöönottoja;
+käytä OAuth-esimerkkiä suojattuun siirtotapaan ja tarkista nykyiset
+[valtuutusta koskevat](./mcp-security/README.md) vaatimukset.
+
+## Lisäviitteet
+
+Katso ajantasaisimmat tiedot MCP:n edistyneistä aiheista seuraavista lähteistä:
+
 - [MCP-dokumentaatio](https://modelcontextprotocol.io/)
-- [MCP-määrittely (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub-repositorio](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Turvallisuusriskit ja niiden hallinta
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Käytännön turvallisuuskoulutus
+- [MCP-määritys (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [GitHub-arkisto](https://github.com/modelcontextprotocol)
+- [Open Worldwide Application Security Projectin ((OWASP)) riskit][owasp] -
+  Tietoturvariskit ja niiden lieventäminen
+- [Sherpan tietoturvatyöpaja](https://azure-samples.github.io/sherpa/) -
+  Käytännön tietoturvakoulutus
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
 ## Keskeiset opit
 
-- Monimuotoiset MCP-toteutukset laajentavat tekoälyn kyvykkyyksiä tekstinkäsittelyn ulkopuolelle
-- Skaalautuvuus on välttämätöntä yritysympäristöjen käyttöönotossa, ja se voidaan ratkaista horisontaalisella ja vertikaalisella skaalaamisella
-- Kattavat turvallisuustoimenpiteet suojaavat dataa ja varmistavat asianmukaisen pääsynvalvonnan
-- Yritysin­tegrointi alustoihin kuten Azure OpenAI ja Microsoft AI Foundry parantaa MCP:n kyvykkyyksiä
-- Edistyneet MCP-toteutukset hyötyvät optimoiduista arkkitehtuureista ja huolellisesta resurssien hallinnasta
+- MCP:n multimodaaliset toteutukset laajentavat tekoälyn kykyjä tekstinkäsittelyn ulkopuolelle
+- Skaalaa yrityskäyttöönottoja mitatun vaaka- ja pystyskaalauksen avulla
+- Kattavat tietoturvatoimet suojaavat tietoja ja varmistavat asianmukaisen käyttöoikeuksien hallinnan
+- Integroi Azure OpenAI ja Microsoft Foundry eksplisiittisten rajapintojen kautta
+- Optimoi arkkitehtuuria ja hallitse resursseja harkitusti
 
 ## Harjoitus
 
-Suunnittele yritysluokan MCP-toteutus tiettyä käyttötarkoitusta varten:
+Suunnittele yritystason MCP-toteutus tiettyä käyttötapausta varten:
 
-1. Määrittele monimuotoiset vaatimukset käyttötarkoituksellesi
-2. Laadi suojausmekanismit arkaluontoisen datan suojaamiseksi
+1. Tunnista käyttötapauksesi multimodaaliset vaatimukset
+2. Kuvaile arkaluonteisten tietojen suojaamiseen tarvittavat tietoturvakontrollit
 3. Suunnittele skaalautuva arkkitehtuuri, joka pystyy käsittelemään vaihtelevaa kuormitusta
-4. Suunnittele integraatiopisteet yritysten tekoälyjärjestelmiin
-5. Dokumentoi mahdolliset suorituskyvyn pullonkaulat ja niiden hallintastrategiat
+4. Suunnittele integrointikohdat yritystason tekoälyjärjestelmiin
+5. Dokumentoi mahdolliset suorituskyvyn pullonkaulat ja niiden lieventämisstrategiat
 
 ## Lisäresurssit
 
 - [Azure OpenAI -dokumentaatio](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry -dokumentaatio](https://learn.microsoft.com/en-us/ai-services/)
+- [Microsoft Foundryn dokumentaatio](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
 ## Mitä seuraavaksi
 
-Tutustu tämän moduulin oppitunteihin alkaen: [5.1 MCP-integrointi](./mcp-integration/README.md)
-
-Kun olet suorittanut tämän moduulin, jatka: [Moduuli 6: Yhteisön panokset](../06-CommunityContributions/README.md)
+Aloita vaiheessa 3 aiheesta [OAuth](./mcp-oauth2-demo/README.md). Vaiheessa 5
+aloita aiheesta [integrointi](./mcp-integration/README.md) tai valitse edistynyt aihe oppituntitaulukosta
+Kun olet suorittanut valitsemasi aiheet, jatka kohtaan
+[yhteisön kontribuutiot](../06-CommunityContributions/README.md).
 
 ---
 

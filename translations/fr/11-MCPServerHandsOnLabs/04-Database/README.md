@@ -2,11 +2,11 @@
 
 Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l'Inspector optionnel **2.17.0**.
-Le SQL dans cette leçon concerne la configuration de la base de données, pas un serveur MCP indépendant.
-Prévoyez 45 à 90 minutes, installation et provisionnement exclus. Complétez
-[la configuration](../03-Setup/README.md) ; l'exercice en direct nécessite également une
-installation PostgreSQL jetable, pgvector, `psql`, et un rôle de provisionnement.
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et Inspector en option **2.18.0**.
+Le SQL de cette leçon concerne la configuration de la base de données, et non un serveur MCP autonome.
+Prévoyez 45 à 90 minutes, hors installation et approvisionnement. Terminez
+[la configuration](../03-Setup/README.md); l’exercice en direct nécessite également une
+installation PostgreSQL jetable, pgvector, `psql`, ainsi qu’un rôle de provisionnement.
 
 ## Objectifs d'apprentissage
 

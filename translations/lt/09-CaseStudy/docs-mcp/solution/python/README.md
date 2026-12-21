@@ -1,100 +1,211 @@
-# Mokymosi plano generatorius su Chainlit ir Microsoft Learn Docs MCP
+# Dokumentacijos paieška ir mokymosi planai naudojant MCP
 
-## Reikalavimai
+Naudokite oficialų MCP Python SDK dokumentacijai ieškoti ir sudaryti
+savaitėmis suskirstytą mokymosi planą. Abu komandinės eilutės scenarijai pagal numatytuosius nustatymus veikia su tikru vietiniu
+MCP serveriu – po įdiegimo nereikia nei prisijungimo duomenų, nei tinklo prieigos.
+Tie patys klientai palaiko nuotolinius Streamable HTTP galinius punktus.
 
-- Python 3.8 arba naujesnė versija
-- pip (Python paketų tvarkytuvė)
-- Interneto prieiga jungimuisi prie Microsoft Learn Docs MCP serverio
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Diegimas
+Šis sprendimas palaiko [dokumentacijos naudojimo atvejį](../../README.md), tai
+vidutinio sudėtingumo užduotis, kuriai, neskaičiuojant paruošimo, reikia 45–90 minučių. Pirmiausia užbaikite
+įvadą į [klientą](../../../../03-GettingStarted/02-client/README.md)
+. Klientas pateikia paieškos užklausą, o vietinis serveris pateikia nedidelį
+atrinktų nuorodų rinkinį. Toliau pateiktame aprašyme prie vietinio serverio jungiamasi
+per Streamable HTTP, naudojant `--server`. Jei nėra `--server` (arba yra
+`--server demo`), klientas paleidžia vietinį serverį ir bendrauja per
+standartinę įvestį ir išvestį (stdio) vietoj to.
 
-1. Nuklonuokite šį saugyklą arba atsisiųskite projekto failus.
-2. Įdiekite reikiamas priklausomybes:
+## Būtinosios sąlygos ir diegimas
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Naudokite Python 3.10 arba naujesnę versiją. Šis pavyzdys išbandytas su Python 3.13.17 ir
+`mcp==2.3.0`. Šiame kataloge atlikite šiuos veiksmus:
 
-## Naudojimas
-
-### Scena 1: Paprastas užklausimas į Docs MCP
-Komandinės eilutės klientas, jungiantis prie Docs MCP serverio, siunčiantis užklausą ir atspausdinantis rezultatą.
-
-1. Paleiskite skriptą:
-   ```bash
-   python scenario1.py
-   ```
-2. Įveskite savo dokumentacijos klausimą komandų eilutėje.
-
-### Scena 2: Mokymosi plano generatorius (Chainlit svetainės programa)
-Tinklo sąsaja (naudojant Chainlit), leidžianti vartotojams generuoti individualų, savaitė po savaitės sudarytą mokymosi planą bet kuriai techninei temai.
-
-1. Paleiskite Chainlit programą:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Atidarykite vietinį URL, pateiktą terminale (pvz., http://localhost:8000) savo naršyklėje.
-3. Pokalbio lange įveskite savo mokymosi temą ir norimų studijuoti savaičių skaičių (pvz., „AI-900 sertifikavimas, 8 savaitės“).
-4. Programa atsakys savaitė po savaitės sudarytu mokymosi planu, įskaitant nuorodas į susijusią Microsoft Learn dokumentaciją.
-
-**Reikalingi aplinkos kintamieji:**
-
-Norėdami naudoti 2 scenarijų (Chainlit tinklo programą su Azure OpenAI), turite nustatyti šiuos aplinkos kintamuosius `.env` faile `python` kataloge:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Užpildykite šias reikšmes savo Azure OpenAI išteklių duomenimis prieš paleidžiant programą.
+Aktyvinkite aplinką:
 
-> [!TIP]
-> Galite lengvai diegti savo modelius naudodami [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Scena 3: Dokumentacijos redaktoriaus viduje su MCP serveriu VS Code
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Vietoj to, kad perjungtumėte naršyklės skirtukus dokumentacijos paieškai, galite tiesiogiai įtraukti Microsoft Learn Docs į savo VS Code naudodami MCP serverį. Tai leidžia:
-- Ieškoti ir skaityti dokumentaciją tiesiog VS Code, neišeinant iš kodavimo aplinkos.
-- Nuorodų ir dokumentacijos įterpimas tiesiogiai į README arba kurso failus.
-- Naudoti GitHub Copilot ir MCP kartu sklandžiam AI palaikomam dokumentacijų darbo procesui.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Pavyzdinės naudojimo situacijos:**
-- Greitai pridėti nuorodas į README rašant kurso ar projekto dokumentaciją.
-- Naudoti Copilot kodui generuoti ir MCP greitai rasti bei cituoti susijusią dokumentaciją.
-- Išlikti susikoncentravus redaktoriuje ir padidinti produktyvumą.
+Azure OpenAI modelio, Azure prisijungimo duomenų ar mokamos diegimo aplinkos nereikia.
 
-> [!IMPORTANT]
-> Įsitikinkite, kad jūsų darbo aplinkoje yra galiojanti [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) konfigūracija (vietoje `.vscode/mcp.json`).
+## Paleiskite neprisijungus veikiantį serverį
 
-## Kodėl Chainlit 2 scenarijui?
+Šiame kataloge aktyvinkite terminalą ir paleiskite demonstracinę versiją per loopback sąsają:
 
-Chainlit yra moderni atviro kodo sistema pokalbių tinklo programoms kurti. Ji leidžia lengvai kurti pokalbio pagrindo naudotojo sąsajas, jungiančias su tokiomis paslaugomis kaip Microsoft Learn Docs MCP serveris. Šis projektas naudoja Chainlit, kad realiu laiku suteiktų paprastą ir interaktyvų būdą generuoti personalizuotus mokymosi planus. Pasinaudodami Chainlit galite greitai kurti ir diegti pokalbių pagrindo įrankius, kurie didina produktyvumą ir mokymąsi.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Kas tai daro
+Palikite jį veikti atlikdami užduotis, o toliau pateiktas kliento komandas vykdykite
+antrame aktyvintame terminale tame pačiame kataloge. Baigę sustabdykite serverį paspausdami Ctrl+C.
+Loopback priima ryšius tik iš jūsų kompiuterio; ši demonstracinė versija
+neturi autentifikavimo ir nėra skirta naudoti produkcinėje aplinkoje.
 
-Ši programa leidžia vartotojams sukurti individualų mokymosi planą įvedant temą ir trukmę. Programa analizuoja jūsų įvestį, siunčia užklausą Microsoft Learn Docs MCP serveriui dėl susijusios medžiagos ir suorganizuoja rezultatus į struktūrizuotą, savaitė po savaitės, planą. Kiekvienos savaitės rekomendacijos rodomos pokalbyje, todėl lengva sekti ir stebėti pažangą. Integracija užtikrina, kad visada gaunate naujausius ir tinkamiausius mokymosi išteklius.
+## 1 scenarijus: dokumentacijos paieška
 
-## Pavyzdinės užklausos
+Atlikite interaktyvią paiešką:
 
-Išbandykite šias užklausas pokalbio lange, kad pamatytumėte, kaip programa atsako:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 sertifikavimas, 8 savaitės`
-- `Išmokite Azure Functions, 4 savaitės`
-- `Azure DevOps, 6 savaitės`
-- `Duomenų inžinerija Azure, 10 savaičių`
-- `Microsoft saugumo pagrindai, 5 savaitės`
-- `Power Platform, 7 savaites`
-- `Azure AI paslaugos, 12 savaičių`
-- `Debesų architektūra, 9 savaitės`
+Įveskite `Azure Functions`, `Key Vault`arba `MCP`; norėdami sustabdyti, įveskite `exit` arba `quit` .
+Norėdami pateikti vieną atkuriamą užklausą:
 
-Šie pavyzdžiai demonstruoja programos lankstumą įvairiems mokymosi tikslams ir laikotarpiams.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Nuorodos
+Serveris `demo_server.py` pateikia įrankį `microsoft_docs_search` naudodamas
+`MCPServer`. Jis ieško nedideliame atrinktų nuorodų rinkinyje ir pažymi
+kiekvieną atsakymą `OFFLINE DEMO`; jis neapsimeta gaunantis tiesioginį Learn turinį.
+Jei atitinkančios temos nėra, aiškiai parodomas pranešimas „Vietinių nuorodų, atitinkančių užklausą, nėra“.
+Vykdydami vienos užklausos komandą tikėkitės `MCP 2026-07-28: server discovery verified.`
+ir rezultato, `OFFLINE DEMO` kuriame pateikiamas Azure Functions apžvalgos URL.
 
-- [Chainlit dokumentacija](https://docs.chainlit.io/)
-- [MCP dokumentacija](https://github.com/MicrosoftDocs/mcp)
+## 2 scenarijus: mokymosi plano sudarymas
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Nenurodykite argumentų, jei norite interaktyviai įvesti temą ir trukmę. Trukmė
+ribojama nuo 1 iki 12 savaičių, kad būtų apribotos nuotolinės užklausos. Klientas ieško
+pagrindų pirmąją savaitę, mokomųjų vadovų tarpinėmis savaitėmis ir projekto/apžvalgos
+paskutinę savaitę. Vienos savaitės planas pradedamas nuo pagrindų.
+
+Išvestyje pateikiamas atskiras skyrius kiekvienai savaitei ir įrankio dokumentacijos turinys,
+įskaitant šaltinių URL. Tai deterministinis paieška pagrįstas planas, **o ne**
+LLM sugeneruotas atsakymas ar patvirtinta sertifikavimo programa. Rezultatai gali kartotis
+keliose savaitėse; neprisijungus veikianti demonstracinė versija sąmoningai turi tik kelias nuorodas. Peržiūrėkite
+šaltinius ir pritaikykite užduotis savo mokymosi tikslams.
+Vykdydami pirmiau pateiktą komandą patikrinkite, ar yra `# Study plan: Azure Functions` ir skyriai nuo
+`## Week 1` iki `## Week 4`. Nulinės savaitės reikšmė atmetama dar prieš prisijungiant.
+
+## Trikčių šalinimas
+
+- **`No module named mcp`:** Aktyvinkite virtualiąją aplinką ir pakartokite pirmiau pateiktas
+  diegimo komandas, naudodami tą patį `python` vykdomąjį failą.
+- **PowerShell blokuoja aktyvinimą:** Tiesiogiai paleiskite virtualiosios aplinkos
+  interpretatorių naudodami `-m pip` diegimui ir pirmiau pateiktoms serverio bei kliento komandoms, pakeisdami
+  į `python` . `.\.venv\Scripts\python.exe`.
+- **Nėra atitinkančių vietinių nuorodų:** Pabandykite `Azure Functions`, `Key Vault`arba `MCP`.
+  Neprisijungus veikianti demonstracinė versija neieško bet kokių temų.
+- **Nepavyksta aptikti nuotolinio serverio:** Patikrinkite URL ir teikėjo palaikomą versiją.
+  Naudokite `--legacy-server` tik sąmoningai jungdamiesi prie senesnio galinio punkto; tai ne
+  įrodo dabartinio protokolo palaikymą.
+- **Paieškos įrankio nėra:** Patikrinkite, ar pasirinktas serveris pateikia
+  `microsoft_docs_search`; ne kiekvienas MCP serveris turi šį įrankį.
+- **Vietinio stdio aptikimo užklausa baigiasi skirtuoju laiku:** Windows sistemoje su Python 3.13.14 ir
+  `mcp==2.3.0`numatytoji demonstracinė versija baigėsi skirtuoju laiku vykdant `server/discover` vienoje
+  aplinkoje. Nustačius `$env:PYTHONUNBUFFERED = "1"` PowerShell aplinkoje,
+  toje aplinkoje pavyko įvykdyti kai kuriuos stdio iškvietimus, tačiau ne visų
+  skirtojo laiko pabaigų išvengta. Jei iškvietimas vis tiek nepavyksta, naudokite [loopback HTTP serverį](#start-the-offline-server) vietoj to
+  . Kitoje konfigūracijoje rezultatai gali skirtis.
+
+## Šiuolaikiniai nuotoliniai serveriai
+
+Pasirinkite savo šiuolaikinį galinį punktą naudodami `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Pirmiau pateiktas [neprisijungus veikiantis serveris](#start-the-offline-server) yra vienas iš pavyzdžių. Palikite jį
+pririštą prie loopback sąsajos; jis neturi autentifikavimo.
+
+Klientas aiškiai naudoja **MCP 2026-07-28** . Jis perduoda `server/discover`,
+patikrina serverio `supportedVersions`, priima tą rezultatą, pateikia įrankių sąrašą ir
+tada iškviečia `microsoft_docs_search`. Vien SDK datos režimo pakanka aptikimui pradėti
+vietoje, todėl aiškus `send_discover` pasirinkimas yra svarbus tikrinant serverį.
+Šiuolaikinio `initialize` rankos paspaudimo nėra. SDK pateikia kiekvienos užklausos metaduomenis
+ir HTTP maršrutizavimo antraštes, įskaitant `Mcp-Method` ir `Mcp-Name` įrankių iškvietimams.
+
+Atmetus aptikimo užklausą, procesas baigiasi nulinio nelygiu išėjimo kodu. Klientas
+automatiškai negrįžta prie senesnės versijos. Nelaikoma, kad tekstinis turinys yra JSON; vien struktūros
+rezultatai serializuojami, o įrankio klaidos, tušti rezultatai ir nepalaikomas ne tekstinis
+turinys aiškiai pateikiami kaip nesėkmės, o ne kaip sėkmingas mokymosi planas.
+
+## Microsoft Learn: aiškus sąveikumas su senąja versija
+
+2026 m. **gruodžio 3 d.**, tikra SDK užklausa į
+`https://learn.microsoft.com/api/mcp` grąžino
+`Method 'server/discover' is not available.` tiesioginę paiešką ir dviejų savaičių planą
+pavyko gauti tik aiškiai pasirinkus sąveikumą su senąja versija ir susitarus dėl **2025-06-18**.
+. Tai neįrodo, kad išorinė paslauga palaiko MCP 2026-07-28.
+
+Gruodžio 5 d. [protokolo stebėjimai](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+išlaiko šiuolaikinio aptikimo klaidą ir atskirą senosios versijos rankos paspaudimo/katalogo
+sąrašą. Vėl buvo aptikta 2025-06-18 versija, neiškviečiant jokio įrankio. Šie datuoti
+įrašai papildo gruodžio 3 d. stebėjimą, bet jo nepakeičia.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Tai tik tinklo skaitymo užklausos. `--legacy-server` į stderr išveda faktiškai suderintą
+versiją ir reikalauja aiškiai pasirinkti galinį punktą. Naudokite jį tik tada, kai
+ketinate išbandyti senesnį išorinį serverį, o ne patvirtinti šiuolaikinės versijos palaikymą.
+Teikėjui atnaujinus versiją, pašalinkite vėliavėlę ir dar kartą atlikite griežtą aptikimo patikrą.
+Šioms Learn užklausoms nereikia nei API rakto, nei Azure paskyros.
+
+## Atkuriamas tikrinimas neprisijungus
+
+Įdiekite šio pavyzdžio reikalavimus ir vykdykite toliau pateiktą komandą iš saugyklos šakninio katalogo:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Testai paleidžia tikrus `MCPServer` egzempliorius, naudoja įdiegtą `Client`ir
+įterpia tik dokumentacijos teikėjo išvestį. HTTP testai tikrina per loopback faktiškai siunčiamas užklausas: aptikimą, įrankių sąrašo pateikimą,
+kvietimus per/versijos metaduomenis,
+`Mcp-Method`, `Mcp-Name`taip pat iniciavimo rankos paspaudimo ir sesijos antraštės nebuvimą.
+Taip pat išbandomi CLI antriniai procesai, numatytoji stdio sąsaja, savaitinis turinys,
+įvesties apribojimai ir klaidų perdavimas. Testai nesijungia prie debesijos paslaugų.
+
+Neprisijungus vykdomi testai nepatvirtina, kad VS Code, autentifikuoti teikėjai ar
+trečiųjų šalių debesijos diegimai palaiko tikslinę versiją.
+
+## 3 scenarijus: dokumentacija redaktoriuje
+
+Norėdami nustatyti Copilot savuoju būdu, žr. `mcpServers` pavyzdį, pateiktą
+[naudojimo redaktoriuje vadove](../scenario3/README.md). Pridedamas
+[konfigūracijos failas](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) naudoja redaktoriaus valdomą `servers`
+formatą tik suderinamumui su esama Local aplinka; nenaudokite jo kaip savosios
+darbo srities šakninio katalogo `.mcp.json`. VS Code pasirūpina savo protokolo suderinamumu, todėl
+vien konfigūracija nepatvirtina tikslinės versijos palaikymo.
+
+## Šaltiniai
+
+- [Oficialus Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Kliento realizacija](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Sesijos aptikimo realizacija](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [MCP 2026-07-28 versijavimas](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Microsoft Learn MCP serveris](https://github.com/MicrosoftDocs/mcp)
+
+## Kas toliau
+
+Grįžkite į [atvejo analizę](../../README.md#check-your-understanding) ir palyginkite
+vietinę bei nuotolinę paiešką arba išbandykite pasirenkamą [VS Code šaką](../scenario3/README.md).
 
 ---
 

@@ -1,68 +1,103 @@
-# Uchunguzi wa Kesi: Kufichua REST API katika Usimamizi wa API kama seva ya MCP
+# Uchunguzi kifani: Kufichua API ya REST katika API Management kama seva ya MCP
 
-Azure API Management, ni huduma inayotoa Mlango wa kuingia juu ya Vituo vyako vya API. Inavyofanya kazi ni kwamba Azure API Management hufanya kazi kama wakala mbele ya API zako na inaweza kuamua nini cha kufanya na maombi yanayoingia.
+Somo hili linahusu [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Kwa kuitumia, unaongeza vipengele vingi kama:
+**Kiwango:** Cha kati. **Muda:** dakika 20–40, bila kujumuisha usanidi wa akaunti na
+utoaji wa rasilimali za wingu. Kamilisha [uchunguzi kifani wa nyaraka](./docs-mcp/README.md)
+na upitie [usalama](../02-Security/README.md) kwanza. Zoezi lisilolipishwa
+hapa chini linahitaji tu mfano wa hali; mwongozo wa hiari wa portal
+unahitaji usajili wa Azure, mfano wa API Management, API ya REST iliyoingizwa,
+VS Code, na ufikiaji wa Copilot. Rasilimali za Azure zinaweza kutozwa.
 
-- **Usalama**, unaweza kutumia kila kitu kutoka kwa funguo za API, JWT mpaka kitambulisho kinachosimamiwa.
-- **Kuzuia kiwango cha maombi**, kipengele kizuri ni uwezo wa kuamua ni maombi mangapi yanayopitishwa kwa kipindi fulani cha wakati. Hii husaidia kuhakikisha watumiaji wote wanapata uzoefu mzuri na pia huduma yako haibidiwi na maombi mengi mno.
-- **Kupanda kwa kiwango & Usawazishaji mzigo**. Unaweza kuweka idadi ya vituo kusawazisha mzigo na pia unaweza kuamua jinsi ya "kusawazisha mzigo".
-- **Vipengele vya AI kama kuhifadhi kumbukumbu ya maana**, kikomo cha tokeni na ufuatiliaji wa tokeni na zaidi. Hizi ni vipengele bora vinavyoongeza mwitikio pamoja na kusaidia kufuatilia matumizi yako ya tokeni. [Soma zaidi hapa](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Endpoint ya API ni anwani ya operesheni. Lango hukaa mbele ya
+API na hutumia sheria zilizosanidiwa kwa maombi. Tokeni ya Wavuti ya JSON (JWT) inaweza kubeba
+dai zinazotumika kwa uidhinishaji; kikomo cha kiwango huweka ukomo wa maombi ndani ya kipindi fulani.
 
-## Kwa Nini MCP + Azure API Management?
+## Malengo ya kujifunza
 
-Model Context Protocol inaendelea kuwa kiwango kwa haraka kwa programu za AI zenye mawakala na jinsi ya kufichua zana na data kwa njia thabiti. Azure API Management ni chaguo la asili unapotaka "kusimamia" APIs. Seva za MCP mara nyingi huunganishwa na APIs zingine kutatua maombi kwa zana kwa mfano. Kwa hiyo kuunganisha Azure API Management na MCP kuna maana kubwa.
+- Eleza jinsi operesheni ya API inavyokuwa zana ya MCP kupitia lango.
+- Chagua operesheni ya kusoma pekee na utambue mahitaji yake ya ufikiaji na kikomo cha kiwango.
+
+Azure API Management huweka lango mbele ya API. Kulingana na
+usanidi wako, inaweza kukagua vitambulisho, kuweka ukomo wa viwango vya maombi, na kuelekeza
+maombi kwenye endpoint za sehemu za nyuma. Pia hutoa
+[uwezo wa lango la AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+
+## Kwa nini MCP + Azure API Management?
+
+Zana ya MCP inaweza kutumia operesheni iliyopo ya API. API Management hufichua operesheni zilizochaguliwa
+kupitia seva ya MCP huku ikitumia sera za lango unazosanidi.
 
 ## Muhtasari
 
-Katika mfano huu maalum tutaelewa kufichua vituo vya API kama Seva ya MCP. Kwa kufanya hivi, tunaweza kwa urahisi kufanya vituo hivi sehemu ya programu yenye mawakala huku tukitumia pia vipengele kutoka Azure API Management.
+Uchunguzi huu unachunguza jinsi ya kufichua operesheni zilizochaguliwa za API kama zana za MCP.
 
-## Vipengele Muhimu
+Mtiririko wa hiari wa portal unafuata
+[maelekezo ya API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Uwezo wa utumiaji wa toleo lengwa kwenye usambazaji wako lazima ujaribiwe kivyake.
+Ili kuthibitisha usaidizi wa MCP 2026-07-28 kwa endpoint ya Streamable HTTP,
+tumia mteja wa kisasa wa SDK mwenye masharti madhubuti
+kutuma `server/discover`, kukagua `supportedVersions`na kujaribu
+`tools/list` na ya kusoma pekee `tools/call`.
+[Mteja wa nyaraka](./docs-mcp/solution/python/README.md) anaonyesha
+mipaka ya ugunduzi; usambazaji wa APIM pia unahitaji usanidi wake wa uthibitishaji.
 
-- Unachagua njia za kituo unazotaka kufichua kama zana.
-- Vipengele vya ziada unavyopata vinategemea kile unachoweka katika sehemu ya sera kwa API yako. Lakini hapa tutakuonyesha jinsi ya kuongeza kuzuia kiwango cha maombi.
+## Vipengele muhimu
 
-## Hatua ya awali: ingiza API
+- Chagua operesheni zitakazofichuliwa kama zana.
+- Sanidi sera, kama vile kikomo cha kiwango, kwa operesheni hizo.
 
-Ikiwa tayari una API katika Azure API Management nzuri, basi unaweza kuruka hatua hii. Ikiwa huna, angalia kiungo hiki, [kuingiza API katika Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+## Fanya mazoezi bila kusambaza
 
-## Fichua API kama Seva ya MCP
+Fikiria API yenye `GET /orders/{id}` na `DELETE /orders/{id}`. Chagua operesheni ya
+kusoma pekee `GET` kwa zana ya kwanza. Andika nambari ya oda inayohitajika,
+ruhusa inayohitajika ya mpigaji simu, na kinachopaswa kutokea oda ikiwa
+haipo. Kikomo cha kiwango hulinda uwezo lakini hakiidhinishi ufikiaji; usifichue
+operesheni ya kufuta bila hitaji la wazi la biashara na idhini.
 
-Kufichua vituo vya API, tufuate hatua hizi:
+## Hiari: Ingiza API
 
-1. Nenda kwenye Azure Portal na anwani ifuatayo <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Nenda kwenye mfano wa Usimamizi wa API wako.
+Ikiwa mfano wako wa API Management hauna API, fuata
+[Ingiza na uchapishe API ya sehemu ya nyuma](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Katika menyu ya kushoto, chagua APIs > Seva za MCP > + Unda seva mpya ya MCP.
+## Hiari: Fichua API kama seva ya MCP
 
-1. Katika API, chagua REST API kufichua kama seva ya MCP.
+Ili kufichua endpoint za API, fuata hatua hizi:
 
-1. Chagua moja au zaidi ya Operesheni za API kufichua kama zana. Unaweza kuchagua operesheni zote au operesheni maalum tu.
+1. Nenda kwenye Azure Portal na anwani ifuatayo <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Nenda kwenye mfano wako wa API Management.
 
-    ![Teua njia za kufichua](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. Kwenye menyu ya kushoto, chagua APIs > MCP Servers > + Unda MCP Server mpya.
+
+1. Katika API, chagua API ya REST ya kufichua kama seva ya MCP.
+
+1. Chagua operesheni moja au zaidi za API za kufichua kama zana. Unaweza kuchagua operesheni zote au operesheni mahususi pekee.
+
+    ![Chagua mbinu za kufichua](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Chagua **Unda**.
 
-1. Nenda kwenye chaguo la menyu **APIs** na **Seva za MCP**, unapaswa kuona yafuatayo:
+1. Nenda kwenye chaguo la menyu **APIs** na **MCP Servers**, unapaswa kuona yafuatayo:
 
-    ![Ona seva ya MCP kwenye dirisha kuu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Tazama MCP Server katika kidirisha kikuu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    Seva ya MCP imetengenezwa na operesheni za API zimefichuliwa kama zana. Seva ya MCP inaorodheshwa kwenye dirisha la Seva za MCP. Safu ya URL inaonyesha kituo cha seva ya MCP ambacho unaweza kuita kwa ajili ya majaribio au ndani ya programu ya mteja.
+    Seva ya MCP imeundwa na operesheni za API zimefichuliwa kama zana. Seva ya MCP imeorodheshwa kwenye kidirisha cha MCP Servers. Safu wima ya URL inaonyesha endpoint ya seva ya MCP unayoweza kuita kwa majaribio au kuitumia ndani ya programu ya mteja.
 
 ## Hiari: Sanidi sera
 
-Azure API Management ina dhana kuu ya sera ambapo unaweka sheria tofauti kwa vituo vyako kama vile kuzuia kiwango cha maombi au kuhifadhi kumbukumbu ya maana. Sera hizi zinaandikwa kwa XML.
+Sera ni sheria za XML zinazotumika kwa maombi. Mfano ufuatao huweka ukomo wa miito
+kulingana na anwani ya IP ya mteja. Kikomo cha kiwango hakichukui nafasi ya uthibitishaji au uidhinishaji.
 
-Hapa ni jinsi unavyoweza kuweka sera ya kuzuia kiwango cha maombi kwenye seva yako ya MCP:
+Hivi ndivyo unavyoweza kusanidi sera ya kuweka kikomo cha kiwango kwa MCP Server yako:
 
-1. Katika portal, chini ya APIs, chagua **Seva za MCP**.
+1. Kwenye portal, chini ya APIs, chagua **MCP Servers**.
 
-1. Chagua seva ya MCP uliyotengeneza.
+1. Chagua seva ya MCP uliyounda.
 
-1. Katika menyu ya kushoto, chini ya MCP, chagua **Sera**.
+1. Kwenye menyu ya kushoto, chini ya MCP, chagua **Policies**.
 
-1. Katika mhariri wa sera, ongeza au hariri sera unazotaka kutumia kwa zana za seva ya MCP. Sera zinafafanuliwa kwa mtindo wa XML. Kwa mfano, unaweza kuongeza sera ya kuzuia simu kwenda kwa zana za seva ya MCP (katika mfano huu, simu 5 kwa sekunde 30 kwa kila anwani ya IP ya mteja). Hii ni XML itakayofanya kuzuia kiwango cha maombi:
+1. Kwenye kihariri cha sera, ongeza au hariri sera unazotaka kutumia kwa zana za seva ya MCP. Sera hufafanuliwa kwa umbizo la XML. Kwa mfano, unaweza kuongeza sera ya kuweka ukomo wa miito kwa zana za seva ya MCP (katika mfano huu, miito 5 kila sekunde 30 kwa kila anwani ya IP ya mteja). Hii hapa XML itakayoweka kikomo cha kiwango:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Hapa ni jinsi unavyoweza kuweka sera ya kuzuia kiwango cha maombi kwenye seva ya
     />
     ```
 
-    Hii ni picha ya mhariri wa sera:
+    Hii hapa picha ya kihariri cha sera:
 
-    ![Mhariri wa sera](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Jaribu
+## Ijaribu
 
-Tukihakikishe seva yetu ya MCP inafanya kazi kama inavyotarajiwa.
+Tuhakikishe kuwa MCP Server yetu inafanya kazi kama ilivyokusudiwa.
 
 > [!NOTE]
-> Azure API Management kwa sasa inafichua seva hii kupitia
-> kiungo cha HTTP cha Streamable `/mcp`. Usafirishaji wa zamani wa HTTP+SSE `/sse`
-> umekwisha na unapaswa kutumiwa tu na wateja wa kale.
+> Kwa sasa Azure API Management hufichua seva hii kupitia endpoint ya Streamable
+> HTTP `/mcp` Usafirishaji wa zamani wa HTTP+SSE `/sse` umepitwa na wakati na
+> unapaswa kutumiwa na wateja wa urithi pekee.
 
-Kwa hili, tutatumia Visual Studio Code na GitHub Copilot na mode yake ya Wakala. Tutatoa seva ya MCP katika *mcp.json* wakati huu. Kwa kufanya hivyo, Visual Studio Code itafanya kazi kama mteja mwenye uwezo wa wakala na watumiaji wa mwisho wataweza kuandika ombi na kuingiliana na seva hiyo.
+VS Code yenye GitHub Copilot ndiyo programu mwenyeji; huunda mteja wa MCP
+kwa kila seva iliyosanidiwa. Kwa usanidi asilia, tumia **MCP: Add Server** na uhifadhi
+seva kwenye **Copilot Global** au, ikitolewa, kwenye mzizi wa nafasi ya kazi `.mcp.json`.
+Maeneo haya asilia hutumia `mcpServers` schema:
 
-Tazama jinsi ya kuongeza seva ya MCP katika Visual Studio Code:
-
-1. Tumia amri ya MCP: **Ongeza Seva kutoka kwenye Menu ya Amri**.
-
-1. Inapoulizwa, chagua aina ya seva: **HTTP (HTTP au Server Sent Events)**.
-
-1. Ingiza URL ya Streamable HTTP iliyoonyeshwa kwa seva ya MCP katika Usimamizi wa API.
-    Kwa mfano:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Ingiza kitambulisho cha seva unachochagua. Hii si thamani muhimu lakini itakusaidia kukumbuka seva hii ni ya nini.
-
-1. Chagua kama utahifadhi usanidi kwenye mipangilio ya eneo la kazi au mipangilio ya mtumiaji.
-
-  - **Mipangilio ya eneo la kazi** - Usanidi wa seva unahifadhiwa kwenye faili la .vscode/mcp.json linalopatikana tu kwenye eneo lako la kazi.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Mipangilio ya mtumiaji** - Usanidi wa seva unaongezwa kwenye faili yako ya jumla *settings.json* na unapatikana katika maeneo yote ya kazi. Usanidi unaonekana kama ifuatavyo:
+Usitumie `.vscode/mcp.json` kwa usanidi mpya wa Copilot. Faili hiyo inayodhibitiwa na kihariri
+hutumia `servers` schema ya Local harness iliyopitwa na wakati. Tazama
+[mwongozo wa usanidi wa MCP wa VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+kwa maelezo ya maeneo ya sasa na uoanifu.
 
-    ![Mipangilio ya mtumiaji](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Ikiwa bidhaa yako ya APIM inahitaji ufunguo wa usajili, sanidi
+**Ocp-Apim-Subscription-Key**. Mbinu hii ya ufikiaji mahususi kwa APIM si
+tokeni ya OAuth bearer. Toa ufunguo bila kiambishi awali, na usiuhifadhi `Bearer` kwenye faili ya usanidi inayoshirikiwa.
+Usanidi asilia unaweza kurejelea kigezo cha mazingira:
+Kigezo cha mazingira kinaweza kurejelewa kwenye usanidi asilia:
 
-1. Pia unahitaji kuongeza usanidi, kichwa cha maombi ili kuhakikisha kinathibitishwa ipasavyo kuelekea Azure API Management. Kinatumia kichwa kinachoitwa **Ocp-Apim-Subscription-Key**.
-
-    - Hapa ni jinsi unavyoweza kuiongeza kwenye mipangilio:
-
-    ![Kuongeza kichwa cha kuthibitisha](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), hii itasababisha onyesho la maombi la kuweka thamani ya funguo ya API ambayo unaweza kupata Azure Portal kwa mfano wako wa Azure API Management.
-
-   - Ili kuiweka katika *mcp.json* badala yake, unaweza kuiongeza kama ifuatavyo:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### Tumia mode ya Wakala
+Weka `APIM_KEY` katika mazingira yanayopatikana kwa mwenyeji wa Copilot. Kwa
+usambazaji wa MCP unaolindwa na OAuth, fuata
+[mwongozo wa usalama wa MCP wa APIM](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+na [vipimo vya sasa vya uidhinishaji vya MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+ufunguo wa usajili hauwezi kuchukua nafasi ya uidhinishaji wa mtumiaji.
 
-Sasa tumeshaanza usanidi katika mipangilio au katika *.vscode/mcp.json*. Hebu itumie.
+Picha za skrini za APIM zilizounganishwa zinaonyesha usanidi wa awali unaodhibitiwa na kihariri na huenda
+zisilingane na kiolesura cha sasa cha Copilot. Hatua za kiolesura cha VS Code na endpoint ya mbali
+hazijajaribiwa katika somo hili.
 
-Kwenye dirisha la zana kuna ikoni ya zana kama hii, ambapo zana zilizofichuliwa kutoka kwenye seva yako zinaorodheshwa:
+### Tumia hali ya Agent
+
+Baada ya kuongeza seva kupitia eneo asilia la Copilot, fungua hali ya Agent
+na uangalie kama zana zake zimeorodheshwa. Kiolesura cha sasa kinaweza kutofautiana na
+picha za skrini zilizounganishwa, zinazoonyesha mtiririko wa awali wa usanidi.
+
+Kunapaswa kuwa na ikoni ya Tools kama hii, ambamo zana zilizofichuliwa kutoka kwa seva yako zimeorodheshwa:
 
 ![Zana kutoka kwenye seva](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Bonyeza ikoni ya zana na utapokea orodha ya zana kama hii:
+1. Bofya ikoni ya zana na unapaswa kuona orodha ya zana kama hii:
 
     ![Zana](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Ingiza ombi kwenye mazungumzo kuomba zana ifanyike. Kwa mfano, kama umechagua zana ya kupata taarifa kuhusu agizo, unaweza kumuuliza wakala kuhusu agizo. Huu ni mfano wa ombi:
+1. Andika kidokezo kwenye gumzo ili kuita zana. Kwa mfano, ukichagua zana ya kupata maelezo kuhusu oda, unaweza kumuuliza wakala kuhusu oda. Huu hapa mfano wa kidokezo:
 
     ```text
     get information from order 2
     ```
 
-    Sasa utaonyeshwa ikoni ya zana ikikuomba uendelee kutumia zana. Chagua kuendelea kuitumia zana, sasa utapokea matokeo kama haya:
+    Sasa utaonyeshwa ikoni ya zana inayokuomba uendelee kwa kuita zana. Chagua ili kuendelea kuiendesha; unapaswa kuona matokeo kama haya:
 
-    ![Matokeo kutoka kwenye ombi](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **kile unachoona hapo juu kinategemea zana ulizoweka, lakini wazo ni kwamba unapata jibu la maandishi kama lile hapo juu**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Kagua na utatue matatizo
+
+Kwa zana ya oda ya kusoma pekee, tarajia jibu la oda ambayo mpigaji simu ameidhinishwa
+kuisoma, au hitilafu iliyo wazi ikiwa haipo. Jibu kamili
+hutegemea sehemu ya nyuma; hakuna uhakikisho kuwa nambari ya oda ya mfano ipo.
+Ikiwa seva haijaorodheshwa kwenye VS Code, linganisha URL na usanidi na
+[mwongozo wa usanidi wa MCP wa VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Kwa ombi lililokataliwa, kagua usajili wa APIM na sera ya uidhinishaji;
+usiwahi kubandika funguo kwenye faili zinazodhibitiwa na mfumo wa kudhibiti matoleo. Ugunduzi ukishindwa, thibitisha
+toleo la itifaki linaloungwa mkono na lango lililosambazwa badala ya kudhani kuwa endpoint ya HTTP
+ni ya sasa.
+
+## Muhtasari
+
+Lango hufichua operesheni za API zilizochaguliwa kama zana na kutumia sera
+zilizosaniwa. Uteuzi, uidhinishaji na kuweka kikomo cha kiwango ni maamuzi tofauti.
+Ondoa rasilimali zozote zilizoundwa kwa ajili ya zoezi hili wakati hazihitajiki tena, kwa kufuata
+sera za shirika lako za usafishaji na uhifadhi.
 
 
-## Marejeleo
+## Marejeo
 
-Hapa ni jinsi unavyoweza kujifunza zaidi:
+Hivi ndivyo unavyoweza kupata maelezo zaidi:
 
 - [Mafunzo kuhusu Azure API Management na MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Mfano wa Python: Kuhakikisha seva za MCP za mbali kwa kutumia Azure API Management (jaribio)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Mfano wa Python: Linda seva za MCP za mbali kwa kutumia Azure API Management (ya majaribio)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Maabara ya idhini ya mteja wa MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Warsha ya uidhinishaji wa mteja wa MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Tumia nyongeza ya Azure API Management kwa VS Code kuingiza na kusimamia APIs](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Tumia kiendelezi cha Azure API Management cha VS Code kuingiza na kudhibiti API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Jisajili na gundua seva za MCP za mbali katika Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Reposi nzuri inayonyesha uwezo mwingi wa AI kwa Azure API Management
-- [Warsha za AI Gateway](https://azure-samples.github.io/AI-Gateway/) Zinajumuisha warsha kwa kutumia Azure Portal, ambayo ni njia nzuri ya kuanza kutathmini uwezo wa AI.
+- [Sajili na ugundue seva za MCP za mbali katika Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Lango la AI](https://github.com/Azure-Samples/AI-Gateway) Hazina nzuri inayoonyesha uwezo mwingi wa AI kwa kutumia Azure API Management
+- [Warsha za Lango la AI](https://azure-samples.github.io/AI-Gateway/)  Ina warsha zinazotumia Azure Portal, ambayo ni njia nzuri ya kuanza kutathmini uwezo wa AI.
 
-## Nini Kifuatayo
+## Hatua inayofuata
 
-- Rudi kwa: [Muhtasari wa Uchunguzi wa Kesi](./README.md)
-- Ifuatayo: [Wakala wa Safari wa Azure AI](./travelagentsample.md)
+- Uchunguzi kifani wa hiari uliotangulia: [Azure DevOps na YouTube](./UpdateADOItemsFromYT.md)
+- Uchunguzi kifani wa hiari unaofuata: [Uchapishaji wa kijamii](./publora-social-publishing.md)
+- Rudi kwenye: [Muhtasari wa tafiti kifani](./README.md)
 
 ---
 

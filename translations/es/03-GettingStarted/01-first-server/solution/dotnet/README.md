@@ -10,7 +10,7 @@ Inicia el servidor mediante stdio e inspecciona su herramienta.
 
 ## Requisitos previos
 
-Usa [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Para Inspector 2.17.0, instala [Node.js 26.14.0 LTS](https://nodejs.org/).
+Utiliza el [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Para Inspector 2.18.0, instala [Node.js 26.14.0 LTS](https://nodejs.org/).
 Ejecuta los comandos siguientes desde este directorio.
 Revisa la [lección del primer servidor](../../README.md).
 
@@ -38,7 +38,7 @@ Primero compila y luego inicia el servidor compilado para que la restauración d
 
 ```powershell
 dotnet build --configuration Debug
-npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\dotnet.dll
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
 Esto debería iniciar un servidor web con una interfaz visual que te permite probar el ejemplo.
@@ -50,7 +50,7 @@ Una vez conectado el servidor, prueba a enumerar las herramientas y ejecuta `add
 Puedes iniciarlo directamente en modo CLI ejecutando el siguiente comando:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
 La lista debería incluir `add` y sus argumentos enteros `a` y `b`. Las respuestas
@@ -63,7 +63,7 @@ completas incluyen campos del protocolo como `resultType`, `ttlMs` y
 Para invocar una herramienta, escribe:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 El resultado de la herramienta debería contener `Sum 3`.

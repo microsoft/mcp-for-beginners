@@ -1,46 +1,102 @@
-# Täiustatud MCP turvalisus Azure Content Safety abil
+# Täiustatud MCP-turvalisus Azure Content Safety abil
 
-> **OWASP MCP riski lahendus**: [MCP06 - kavatsusvoolu ümbersuunamine](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+See õppetund käsitleb [MCP specification 2026-07-28][mcp-spec].
+Rakenda kehtivaid [autoriseerimisnõudeid](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ja [turvalisuse parimaid tavasid](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+enne sisu kontrollimise lisamist. Sisu filtreerimine on üks kaitsekiht,
+mitte tõend, et toiming on autoriseeritud või tööriista väljund ohutu.
 
-Azure Content Safety pakub mitmeid võimsaid tööriistu, mis võivad parandada teie MCP rakenduste turvalisust. Praktilise rakenduskogemuse saamiseks vaadake [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## Käsuvarjud
+**Tase:** Algajast kesktasemeni suunatud mõiste. **Eeldatav aeg:** 20 minutit,
+seadistamisele kuluvat aega arvestamata.
 
-Microsofti AI käsuvarjud pakuvad tugevat kaitset nii otseste kui ka kaudsete käsusüsti rünnakute vastu läbi:
+**Eeldused:** Läbi [turvalisuse õppetund](./README.md) esmalt. Üks
+**jailbreak-katse** püüab panna tehisintellektisüsteemi oma kaitsemeetmeid eirama.
+Sisu kontrollimine tuvastab tekstis riske; see ei otsusta, kas helistajal
+on õigused. Selle mõiste õppimiseks pole vaja Azure'i kontot ega juurutust.
 
-1. **Täpsem tuvastamine**: Kasutab masinõpet pahatahtlike juhiste äratundmiseks sisus.
-2. **Sädelev valgus**: Muudab sisestatud teksti, et aidata tehisintellektil eristada kehtivaid juhiseid välisest sisendist.
-3. **Piiritlejad ja andmemärgendid**: Märgistab usaldatud ja mitteusaldatud andmete vahet.
-4. **Sisuturve integreerimine**: Töötleb koos Azure AI Content Safety-ga jailbreak katsed ja kahjuliku sisu tuvastamiseks.
-5. **Jätkuvad uuendused**: Microsoft uuendab regulaarselt kaitsemehhanisme tekkivate ohtude vastu.
+## Õpieesmärgid
+
+Pärast selle mõiste lugemist oskad:
+
+- Kirjeldada, kuidas sisu kontrollimine aitab riskantset teksti tuvastada.
+- Selgitada, miks edukas kontrollitulemus ei asenda autoriseerimist.
+
+JWT ja MRTR kohta vaata [täpsemaid termineid](./README.md#terms-for-the-advanced-references).
+
+> **OWASP-i MCP-risk, mida käsitletakse**: [MCP06 – Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+Azure Content Safety pakub mitut võimsat tööriista, mis võivad MCP-rakenduste turvalisust parandada. Praktilise rakenduskogemuse saamiseks vaata [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+
+## Prompt Shields
+
+Microsofti AI Prompt Shields aitavad tuvastada otseseid ja kaudseid prompt-injection'i
+katseid järgmiste meetodite abil:
+
+1. **Täiustatud tuvastus**: Kasutab masinõpet sisusse põimitud pahatahtlike juhiste tuvastamiseks.
+2. **Esiletõstmine**: Teisendab sisendteksti, et aidata tehisintellektisüsteemidel eristada kehtivaid juhiseid välistest sisenditest.
+3. **Piiritlejad ja andmemärgistus**: Märgib usaldusväärsete ja ebausaldusväärsete andmete vahelised piirid.
+4. **Content Safety integreerimine**: Töötab koos Azure AI Content Safetyga, et tuvastada jailbreak-katseid ja kahjulikku sisu.
+5. **Pidevad uuendused**: Microsoft uuendab regulaarselt kaitsemehhanisme uute ohtudega võitlemiseks.
 
 ## Azure Content Safety rakendamine MCP-ga
 
-See lähenemine pakub mitmekihilist kaitset:
+Rakendus saab kombineerida mitut kontrolli:
 - Sisendite skannimine enne töötlemist
 - Väljundite valideerimine enne tagastamist
-- Blokeerimisnimekirjade kasutamine tuntud kahjuliku mustri puhul
-- Azure pidevalt uuendatavate sisuturve mudelite kasutamine
+- Tuntud kahjulike mustrite blokeerimisloendite kasutamine
+- Azure'i pidevalt uuendatavate sisuturvalisuse mudelite rakendamine
+
+## Säilita päringu- ja usalduspiirid
+
+Autoriseeri iga päring eraldi. Valideeri nõutavad `_meta` väljad
+ja HTTP `MCP-Protocol-Version`, `Mcp-Method`, samuti asjakohased `Mcp-Name`
+päised enne suunamist. MCP käepigistust ega protokolliseanssi pole.
+Kasuta `server/discover`, selgesõnalisi tööriistaargumente ja põhisubjektiga seotud oleku
+käepidemeid, nagu kirjeldatud [mooduli kontrollnimekirjas](./README.md#secure-the-current-request-model).
+
+Käsitle hangitud dokumente ja tööriista väljundit ebausaldusväärsete andmetena ka siis, kui
+klassifikaator need heaks kiidab. Piira tööriistade õigusi, piira failisüsteemi juurdepääsu
+ning nõua tundlike toimingute jaoks kinnitust. Tuvasti võib süsti mitte märgata;
+see ei tohi kunagi anda uusi õigusi ega asendada JWT/ulatuse valideerimist.
+MRTR-i korduskatsed vajavad uut autoriseerimist ja sisukontrolle.
+
+## Kontrolli arusaamist
+
+Volitatud helistaja palub hangitud dokumendist kokkuvõtet. Sisu
+kontrollimise teenus ei tuvasta dokumendis probleeme, kuid see sisaldab juhist
+saata muud failid mujale. Kas assistent peaks need saatma?
+
+**Vastus:** Ei. Tuvasti võib rünnaku maha magada ning edukas kontrollitulemus ei
+anna luba faile saata. Käsitle dokumenti ebausaldusväärsena ning autoriseeri
+kavandatud toiming eraldi ja vajaduse korral küsi selleks kinnitust.
 
 ## Azure Content Safety ressursid
 
-Azure Content Safety MCP serveritega rakendamise kohta lisateabe saamiseks vaadake järgmisi ametlikke ressursse:
+MCP-serveritega Azure Content Safety rakendamise kohta lisateabe saamiseks vaata järgmisi ametlikke ressursse:
 
 1. [Azure AI Content Safety dokumentatsioon](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety ametlik dokumentatsioon.
-2. [Käsuvarju dokumentatsioon](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - Õppige, kuidas vältida käsusüsti rünnakuid.
-3. [Content Safety API viide](https://learn.microsoft.com/rest/api/contentsafety/) - Põhjalik API viide Content Safety rakendamiseks.
-4. [Kiiralgus: Azure Content Safety C#-ga](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - Kiire rakendusjuhend C# kasutamiseks.
-5. [Content Safety klienditeegid](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - Klienditeegid erinevates programmeerimiskeeltes.
-6. [Jailbreak katsete tuvastamine](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Spetsiifilised juhised jailbreak katsete tuvastamiseks ja ennetamiseks.
-7. [Parimad tavad sisuturve rakendamiseks](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - Parimad tavad sisuturve tõhusaks rakendamiseks.
+2. [Prompt Shieldsi dokumentatsioon](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Vaata, kuidas prompt-injection'i rünnakuid ennetada.
+3. [Content Safety API viitedokumentatsioon](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Üksikasjalik API viitedokumentatsioon Content Safety rakendamiseks.
+4. [Kiirjuhend: Azure Content Safety koos C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - Kiire rakendusjuhend, mis kasutab C#.
+5. [Content Safety klienditeegid](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - Klienditeegid eri programmeerimiskeeltele.
+6. [Jailbreak-katsete tuvastamine](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Konkreetsed juhised jailbreak-katsete tuvastamiseks ja ennetamiseks.
+7. [Azure AI turvalisuse parimad tavad](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - Süvitsi kaitsmise juhised, sh sisu filtreerimine ja Prompt Shields.
 
-Põhjalikuma rakenduse jaoks vaadake meie [Azure Content Safety rakendusjuhendit](./azure-content-safety-implementation.md).
+Põhjalikuma rakenduse kohta vaata meie [Azure Content Safety rakendamisjuhendit](./azure-content-safety-implementation.md).
+
+## Kokkuvõte
+
+Sisu kontrollimine aitab tuvastada riskantset teksti, kuid ei muuda ebausaldusväärset sisu
+autoriseeritud juhiseks.
 
 ## Mis järgmiseks
 
-- Loe: [Azure Content Safety rakendus](./azure-content-safety-implementation.md)
-- Naase: [Turvamooduli ülevaade](./README.md)
-- Jätka: [Moodul 3: Alustamine](../03-GettingStarted/README.md)
+- Eelmine: [Turvalisuse õppetund](./README.md)
+- Valikuline järgmine: [Azure Content Safety rakendusmuster](./azure-content-safety-implementation.md)
+- Tagasi: [Turvalisuse mooduli ülevaade](./README.md)
+- Jätka põhiteekonda: [Lihtne autentimine](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

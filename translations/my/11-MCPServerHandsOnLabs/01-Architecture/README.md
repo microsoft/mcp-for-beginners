@@ -1,661 +1,118 @@
-# အဓိက Architecture အယူအဆများ
+# အဓိက ဗိသုကာဆိုင်ရာ အယူအဆများ
+
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+CPython ကို အသုံးပြုပါ **3.13.17**, **mcp 2.3.0**, နှင့် ရွေးချယ်နိုင်သော Inspector ကို **2.18.0**.
+ဤသည် [မျှဝေသုံးစွဲသော app](../solution/README.md),
+အတွက် ဗိသုကာဆိုင်ရာ သင်ခန်းစာဖြစ်ပြီး သီးခြား standalone server တစ်ခုအတွက် မဟုတ်ပါ။
+တပ်ဆင်ခြင်းနှင့် ဒေါင်းလုဒ်များအတွက် အချိန်မပါဘဲ ၄၅–၉၀ မိနစ် ခန့်ထားပါ။
+[မိတ်ဆက်](../00-Introduction/README.md) ကို အရင်ဖတ်ပါ။ အော့ဖ်လိုင်းလေ့ကျင့်ခန်းအတွက်လည်း
+လိုအပ်သည် [ဖြေရှင်းချက်ကို တပ်ဆင်ခြင်း](../solution/README.md#run-without-external-services).
+
+## သင်ယူမှု ရည်မှန်းချက်များ
+
+- ပရိုတိုကော၊ လုပ်ငန်း၊ ဒေတာနှင့် အခြေခံအဆောက်အအုံ အလွှာများကို ဆန်းစစ်ပါ။
+- အစိတ်အပိုင်းတစ်ခုစီ၏ တာဝန်ကို ရှင်းပြပါ။
+- multi-tenant relational schema တစ်ခုကို ဒီဇိုင်းဆွဲပါ။
+- pooling နှင့် resource lifetime စီမံခန့်ခွဲမှုကို အကောင်အထည်ဖော်ပါ။
+- အမှားကိုင်တွယ်မှုနှင့် မှတ်တမ်းရေးသားမှုပုံစံများကို အသုံးချပါ။
+- ဗိသုကာဆိုင်ရာ အပေးအယူများကို အကဲဖြတ်ပါ။
+
+## မှီခိုမှုဂရပ်ကို လိုက်နာပါ
+
+| ဖိုင် | တာဝန် | ဖတ်ရှုရမည့်အချက် |
+| --- | --- | --- |
+| [server.py](../../../../11-MCPServerHandsOnLabs/solution/server.py) | `MCPServer`, tools၊ principal စစ်ဆေးမှုများ၊ MRTR | တောင်းဆိုမှု နယ်နိမိတ်များ |
+| [retail.py](../../../../11-MCPServerHandsOnLabs/solution/retail.py) | ဆက်တင်များ၊ repository နှင့် embedder protocols၊ အမှန်တကယ် adapters | Resource lifetime နှင့် SQL |
+| [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) | လက်လီရောင်းချမှုဇယားများ၊ keys၊ RLS နှင့် indexes | ဒေတာ ခိုင်မာမှု |
+| [client.py](../../../../11-MCPServerHandsOnLabs/solution/client.py) | တရားဝင် client၊ ရှင်းလင်းပြတ်သားသော ရှာဖွေမှုနှင့် ခေါ်ဆိုမှုများ | Host ဘက်ရှိ ပရိုတိုကော စီးဆင်းမှု |
+| [ingest.py](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) | အော်ပရေတာသာ လုပ်ဆောင်နိုင်သော embedding ထည့်သွင်းမှု | ဖတ်ရှုခွင့်နှင့် ရေးသားခွင့်ကို ခွဲခြားခြင်း |
+
+`create_server(repository, embedder, principal)` တရားဝင် SDK ကို
+ထည့်သွင်းပေးထားသော ပြင်ပမှီခိုမှုများနှင့် ပေါင်းစပ်ထားသည်။ ထုတ်လုပ်မှုပတ်ဝန်းကျင်တွင် အမှန်တကယ် adapters များကို
+`dependencies`တွင် စမ်းသပ်မှု package ထဲ၌ fake များကို တည်ဆောက်သည်။ ထုတ်လုပ်မှုပတ်ဝန်းကျင်တွင် လုံခြုံရေးကို ပိတ်ခြင်း သို့မဟုတ် ဒေတာဘေ့စ်ကို fake ဒေတာဖြင့် အစားထိုးခြင်းပြုလုပ်သည့်
+ပတ်ဝန်းကျင် variable မရှိပါ။
+
+ထုတ်လုပ်မှုပတ်ဝန်းကျင်၏ lifespan သည် pool နှင့် HTTP client ကို တစ်ကြိမ်ဖွင့်ပြီး
+ပိတ်သိမ်းချိန်တွင် ပိတ်သည်။ ဒေတာဘေ့စ်လုပ်ဆောင်မှုတစ်ခုစီသည် ၎င်း၏ connection နှင့် transaction ကို သီးခြားရယူသည်။
+စစ်ဆေးပြီးသား connection၊ ရွေးချယ်ထားသော store သို့မဟုတ် bearer token ကို
+လုပ်ငန်းစဉ်တစ်ခုလုံးအတွက် သုံးသော "လက်ရှိအသုံးပြုသူ" object ပေါ်တွင် ဘယ်တော့မှ မသိမ်းပါနှင့်။
+
+## သယ်ယူပို့ဆောင်ရေး၏ သက်တမ်းကို လုပ်ပိုင်ခွင့်မှ ခွဲထားပါ
+
+MCP 2026-07-28 တောင်းဆိုမှုများသည် ကိုယ်ပိုင်ပြည့်စုံသော တောင်းဆိုမှုများဖြစ်သည်။ HTTP connection သို့မဟုတ် stdio
+pipe ကို ပြန်သုံးခြင်းသည် လုပ်ဆောင်မှုအသစ်တစ်ခုကို အထောက်အထားစစ်ဆေးပေးခြင်း မဟုတ်ပါ။ စက်တွင်းလုပ်ငန်းစဉ်၏ principal ကို
+ယုံကြည်စိတ်ချရသော အော်ပရေတာက သတ်မှတ်ထားပြီး၊ tool ခေါ်ဆိုမှုတစ်ခုစီတွင် ၎င်း၏ store နှင့်
+query ပါရာမီတာများကို ပေးပို့သည်။
+
+အဝေးမှ အသုံးပြုသူအများအပြား လုပ်ဆောင်နိုင်ရန်၊
+**HTTP တောင်းဆိုမှုတစ်ခုစီတွင်**, စစ်ဆေးအတည်ပြုထားသော token မှ principal ကို ရယူပြီးနောက်၊ တောင်းဆိုမှုအလိုက် သတ်မှတ်ထားသော ထို principal ကို တူညီသော service
+နယ်နိမိတ်အတွင်း အသုံးပြုပါ။ ၎င်းကို `ALLOWED_STORES` client က ထိန်းချုပ်နိုင်သော အရာအဖြစ် မပြုလုပ်ပါနှင့်၊ သို့မဟုတ် ကာကွယ်ထားပြီး အထောက်အထားစစ်ဆေးထားသော gateway သဘောတူညီချက်မရှိဘဲ forwarded header ကို
+အထောက်အထားအဖြစ် မသုံးပါနှင့်။
+
+ဤကန့်သတ်ထားသော query များအတွက် ခေါ်ဆိုမှုများတစ်လျှောက် အသုံးပြုသည့် application handle မလိုအပ်ပါ။ အကယ်၍
+pagination သို့မဟုတ် report job ထည့်ပါက handle ကို ရှင်းလင်းစွာ သတ်မှတ်ထားပြီး၊ ခန့်မှန်းမရနိုင်သော၊ သက်တမ်းတို၊
+ရုပ်သိမ်းနိုင်သော၊ အထောက်အထားစစ်ဆေးပြီးသော ခေါ်ဆိုသူ၊ tenant၊ လုပ်ဆောင်မှုနှင့်
+ပုံမှန်ပြုလုပ်ထားသော အငြင်းအခုံများနှင့် ချိတ်ဆက်ထားသော ပုံစံဖြစ်အောင် ပြုလုပ်ပါ။ ရှာဖွေမှုတိုင်းတွင် ခွင့်ပြုချက်ကို ပြန်လည်စစ်ဆေးပါ။ Handle သည် bearer
+အထောက်အထား သို့မဟုတ် store ကို ပြောင်းလဲခွင့်ပြုချက် မဟုတ်ပါ။
+
+## ဒေတာဘေ့စ်အလွှာကို ဒီဇိုင်းဆွဲပါ
+
+tenant ပိုင်ဇယားတိုင်းတွင် `store_id`ပါဝင်သည်။ Composite foreign key များသည်
+store တစ်ခုရှိ line item က အခြား store ၏ product သို့မဟုတ် sale ကို ညွှန်းခြင်းမှ ကာကွယ်ပေးသည်။
+Query များတွင် store ကို ရှင်းလင်းစွာ သတ်မှတ်ထားသော predicate ပါဝင်ပြီး **ထို့အပြင်** ကာကွယ်မှုအလွှာတစ်ခုအဖြစ် RLS ကို အသုံးပြုသည်။
+
+`PostgresRepository.connection` ဖွင့်ပြီး `transaction(readonly=True)` ခေါ်ဆိုသည်
+`set_config('app.store_id', $1, true)`နောက်ဆုံးလုပ်ဆောင်ချက်သည် `true` context ကို
+transaction အတွင်းသာ သက်တမ်းရှိစေသည်။ Commit၊ rollback နှင့် cancellation အားလုံးသည် နောက်ခေါ်ဆိုသူ၏ store ကို ချိတ်ဆက်ကျန်ရစ်စေခြင်းမရှိဘဲ
+connection ကို ပြန်လွှတ်ပေးရမည်။
+
+Runtime role သည် ဇယားပိုင်ရှင်၊ superuser သို့မဟုတ် `BYPASSRLS` role မဟုတ်ပါ။ ၎င်းတွင်
+SELECT ခွင့်ပြုချက်များသာ ရှိသည်။ Pool သည် တစ်ပြိုင်နက်ချိတ်ဆက်မှုအရေအတွက်ကို ငါးခုအထိ ကန့်သတ်ပြီး
+command/statement timeout ကို ဆယ်စက္ကန့် သတ်မှတ်ထားသည်။ ဤအရာများသည် နမူနာကန့်သတ်ချက်များသာဖြစ်ပြီး
+နေရာတိုင်းအတွက် သင့်လျော်သော အရွယ်အစားသတ်မှတ်ချက် မဟုတ်ပါ။
+
+## အသုံးဝင်သော အမှားများနှင့် telemetry ကို ရွေးချယ်ပါ
+
+မျှော်လင့်ထားသော input၊ ခွင့်ပြုချက်နှင့် မှီခိုမှုဆိုင်ရာ အမှားများကို အောင်မြင်သည့် အစီရင်ခံစာအလွတ်အဖြစ် မပြဘဲ tool error များအဖြစ် ပြသသည်။
+ဒေတာဘေ့စ်/provider ၏ အသေးစိတ်အချက်အလက်များကို အော်ပရေတာအတွက် ရောဂါရှာဖွေမှုမှတ်တမ်းများထဲတွင် သန့်စင်ထားသော အမှားအမျိုးအစားများအဖြစ်သာ ထားရှိသည်။ Tool အမည်များနှင့် ကြာချိန်များသည်
+လုပ်ငန်းဆောင်ရွက်မှုအတွက် ဘေးကင်းသော အညွှန်းများဖြစ်သည်။ မူရင်း prompt များ၊ SQL တန်ဖိုးများ၊ token များနှင့် ဖောက်သည်အတန်းဒေတာများ
+ကို
+မထည့်သွင်းပါ။
+
+Report tool သည် Python ၏
+`logging` module ကို အသုံးပြု၍ သန့်စင်ထားသော အတန်းအရေအတွက်ကို stderr သို့ ရေးသားသည်။ MCP log notification များကို မပို့ပါ။ ပရိုတိုကော logging သည်
+(`logging/setLevel`, `notifications/message`) 2026-07-28 တွင် ကန့်ကွက်အကြံပြုထားသောကြောင့်
+နမူနာသည် SDK ၏ ကန့်ကွက်အကြံပြုထားသော log helper ကို မမှီခိုပါ။
+တောင်းဆိုမှုတစ်ခုက `io.modelcontextprotocol/logLevel` metadata key ကို ပေးပို့ထားသော်လည်း ပရိုတိုကော log notification ကို
+လက်ခံရရှိမည် မဟုတ်ပါ။ stdout သည် MCP
+JSON-RPC အတွက် ဆက်လက်အသုံးပြုနိုင်ရန် အော်ပရေတာမှတ်တမ်းများကို stderr တွင်သာ ထားရှိသည်။
+
+## လေ့ကျင့်ခန်း
+
+လုပ်ဆောင်ပါ [အော့ဖ်လိုင်းစမ်းသပ်မှုအစုံကို](../solution/README.md#run-without-external-services).
+အောင်မြင်သော အစီရင်ခံစာတစ်ခုနှင့် ဒေတာဘေ့စ်အမှားတစ်ခုကို source နှင့် စမ်းသပ်မှုများမှတစ်ဆင့် ခြေရာခံပါ။ ထို့နောက်
+repository interface ကို မပြောင်းလဲဘဲ အဝေးမှ token ဖြင့် အထောက်အထားစစ်ဆေးသော
+principal အတွက် သင့်ကိုယ်ပိုင်အလွှာနယ်နိမိတ်ကို ပုံဆွဲပါ။
+
+မျှဝေထားသော schema RLS ဒီဇိုင်းနှင့် tenant တစ်ခုစီအတွက် သီးခြားဒေတာဘေ့စ်များကို နှိုင်းယှဉ်ပါ။
+Connection အရေအတွက်၊ migrations၊ backup မှ ပြန်လည်ရယူခြင်း၊ အော်ပရေတာအမှားများနှင့် ထိခိုက်ပျက်စီးမှု
+အကျယ်အဝန်းတို့ကို ဆွေးနွေးပါ။ အညွှန်းကို အတင်း scan ခိုင်းခြင်း သို့မဟုတ် တိုင်းတာမှုမရှိဘဲ pool ကို ကြီးထွားစေခြင်းသည်
+စွမ်းဆောင်ရည်ကို အဘယ်ကြောင့် ပိုဆိုးစေနိုင်ကြောင်း ရှင်းပြပါ။
 
-## 🎯 ဒီ Lab မှာ ဘာတွေကို လေ့လာမလဲ
+သင့်အဖြေကို စစ်ဆေးပါ။ Transaction အတွင်းသာ သတ်မှတ်ထားသော store setting သည် transaction ပြီးဆုံးချိန်တွင် ကုန်ဆုံးသော်လည်း
+pool သည် ထို connection ကို ပြန်လည်အသုံးပြုနိုင်သည်။ Tenant တစ်ခုစီအတွက် သီးခြားဒေတာဘေ့စ်ထားခြင်းသည်
+သီးခြားခွဲထားမှု နယ်နိမိတ်တစ်မျိုးကို ပေးစွမ်းသော်လည်း provisioning နှင့် migration အလုပ်များ ပိုမိုလိုအပ်သည်။
 
-ဒီ Lab က MCP server architecture patterns, database design principles, နဲ့ database-integrated AI applications တွေကို ခိုင်ခံ့ပြီး scalable ဖြစ်အောင် ဖန်တီးတဲ့ နည်းလမ်းတွေကို အနက်နက်ရှင်းလင်းစွာ လေ့လာနိုင်စေမှာ ဖြစ်ပါတယ်။
+## သင်ယူခဲ့သည့်အရာများ
 
-## အကျဉ်းချုပ်
-
-Database integration ပါဝင်တဲ့ production-ready MCP server တစ်ခုကို တည်ဆောက်ဖို့အတွက် architecture ဆိုင်ရာ ဆုံးဖြတ်ချက်တွေကို သေချာစွာ လုပ်ဆောင်ရပါမယ်။ ဒီ Lab က Zava Retail analytics solution ကို ခိုင်ခံ့ပြီး secure ဖြစ်အောင်၊ scalable ဖြစ်အောင် ဖန်တီးတဲ့ အဓိက component တွေ၊ design patterns တွေ၊ နည်းပညာဆိုင်ရာ အချက်အလက်တွေကို ခွဲခြမ်းရှင်းလင်းထားပါတယ်။
-
-ဒီ Lab မှာ layer တစ်ခုချင်းစီ ဘယ်လို အလုပ်လုပ်သလဲ၊ ဘာကြောင့် အထူးသဖြင့် နည်းပညာတွေကို ရွေးချယ်ထားသလဲ၊ MCP implementation ကို ကိုယ်တိုင်လုပ်ဆောင်ရာမှာ ဒီ patterns တွေကို ဘယ်လို အသုံးချရမလဲဆိုတာကို နားလည်နိုင်ပါမယ်။
-
-## လေ့လာရမယ့် အချက်များ
-
-ဒီ Lab ကို ပြီးဆုံးတဲ့အခါမှာ သင်တစ်ဦးဦးအနေနဲ့:
-
-- **ခွဲခြမ်းစိတ်ဖြာနိုင်မယ်** MCP server architecture ကို database integration ပါဝင်တဲ့ အခြေခံ layer တွေကို
-- **နားလည်နိုင်မယ်** architecture component တစ်ခုချင်းစီရဲ့ အခန်းကဏ္ဍနဲ့ တာဝန်
-- **ဒီဇိုင်းဆွဲနိုင်မယ်** multi-tenant MCP applications တွေကို ပံ့ပိုးပေးနိုင်တဲ့ database schemas
-- **အကောင်အထည်ဖော်နိုင်မယ်** connection pooling နဲ့ resource management နည်းလမ်းတွေ
-- **အသုံးချနိုင်မယ်** production systems တွေအတွက် error handling နဲ့ logging patterns
-- **အကဲဖြတ်နိုင်မယ်** architecture နည်းလမ်းအမျိုးမျိုးကြားက trade-offs
-
-## 🏗️ MCP Server Architecture Layers
-
-MCP server က **layered architecture** ကို အသုံးပြုထားပြီး concern တွေကို ခွဲခြားထားကာ maintainability ကို မြှင့်တင်ပေးပါတယ်။
-
-### Layer 1: Protocol Layer (FastMCP)
-**တာဝန်**: MCP protocol communication နဲ့ message routing ကို ကိုင်တွယ်ခြင်း
-
-```python
-# FastMCP server setup
-from fastmcp import FastMCP
-
-mcp = FastMCP("Zava Retail Analytics")
-
-# Tool registration with type safety
-@mcp.tool()
-async def execute_sales_query(
-    ctx: Context,
-    postgresql_query: Annotated[str, Field(description="Well-formed PostgreSQL query")]
-) -> str:
-    """Execute PostgreSQL queries with Row Level Security."""
-    return await query_executor.execute(postgresql_query, ctx)
-```
-
-**အဓိက အင်္ဂါရပ်များ**:
-- **Protocol Compliance**: MCP specification အပြည့်အဝကို ပံ့ပိုးပေးခြင်း
-- **Type Safety**: request/response validation အတွက် Pydantic models
-- **Async Support**: high concurrency အတွက် non-blocking I/O
-- **Error Handling**: error response တွေကို standardize လုပ်ထားခြင်း
-
-### Layer 2: Business Logic Layer
-**တာဝန်**: business rules တွေကို အကောင်အထည်ဖော်ပြီး protocol နဲ့ data layer တွေကို coordinate လုပ်ခြင်း
-
-```python
-class SalesAnalyticsService:
-    """Business logic for retail analytics operations."""
-    
-    async def get_store_performance(
-        self, 
-        store_id: str, 
-        time_period: str
-    ) -> Dict[str, Any]:
-        """Calculate store performance metrics."""
-        
-        # Validate business rules
-        if not self._validate_store_access(store_id):
-            raise UnauthorizedError("Access denied for store")
-        
-        # Coordinate data retrieval
-        sales_data = await self.db_provider.get_sales_data(store_id, time_period)
-        metrics = self._calculate_metrics(sales_data)
-        
-        return {
-            "store_id": store_id,
-            "period": time_period,
-            "metrics": metrics,
-            "insights": self._generate_insights(metrics)
-        }
-```
-
-**အဓိက အင်္ဂါရပ်များ**:
-- **Business Rule Enforcement**: store access validation နဲ့ data integrity
-- **Service Coordination**: database နဲ့ AI services တွေကြားမှာ orchestration
-- **Data Transformation**: raw data ကို business insights အဖြစ် ပြောင်းလဲခြင်း
-- **Caching Strategy**: frequent queries အတွက် performance optimization
-
-### Layer 3: Data Access Layer
-**တာဝန်**: database connections, query execution, နဲ့ data mapping ကို ကိုင်တွယ်ခြင်း
-
-```python
-class PostgreSQLProvider:
-    """Data access layer for PostgreSQL operations."""
-    
-    def __init__(self, connection_config: Dict[str, Any]):
-        self.connection_pool: Optional[Pool] = None
-        self.config = connection_config
-    
-    async def execute_query(
-        self, 
-        query: str, 
-        rls_user_id: str
-    ) -> List[Dict[str, Any]]:
-        """Execute query with RLS context."""
-        
-        async with self.connection_pool.acquire() as conn:
-            # Set RLS context
-            await conn.execute(
-                "SELECT set_config('app.current_rls_user_id', $1, false)",
-                rls_user_id
-            )
-            
-            # Execute query with timeout
-            try:
-                rows = await asyncio.wait_for(
-                    conn.fetch(query),
-                    timeout=30.0
-                )
-                return [dict(row) for row in rows]
-            except asyncio.TimeoutError:
-                raise QueryTimeoutError("Query execution exceeded timeout")
-```
-
-**အဓိက အင်္ဂါရပ်များ**:
-- **Connection Pooling**: resource management ကို ထိရောက်စွာ လုပ်ဆောင်ခြင်း
-- **Transaction Management**: ACID compliance နဲ့ rollback handling
-- **Query Optimization**: performance monitoring နဲ့ optimization
-- **RLS Integration**: Row-level security context management
-
-### Layer 4: Infrastructure Layer
-**တာဝန်**: logging, monitoring, နဲ့ configuration စတဲ့ cross-cutting concerns တွေကို ကိုင်တွယ်ခြင်း
-
-```python
-class InfrastructureManager:
-    """Infrastructure concerns management."""
-    
-    def __init__(self):
-        self.logger = self._setup_logging()
-        self.metrics = self._setup_metrics()
-        self.config = self._load_configuration()
-    
-    def _setup_logging(self) -> Logger:
-        """Configure structured logging."""
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-            handlers=[
-                logging.StreamHandler(),
-                logging.FileHandler('mcp_server.log')
-            ]
-        )
-        return logging.getLogger(__name__)
-    
-    async def track_query_execution(
-        self, 
-        query_type: str, 
-        duration: float, 
-        success: bool
-    ):
-        """Track query performance metrics."""
-        self.metrics.counter('query_total').labels(
-            type=query_type,
-            status='success' if success else 'error'
-        ).inc()
-        
-        self.metrics.histogram('query_duration').labels(
-            type=query_type
-        ).observe(duration)
-```
-
-## 🗄️ Database Design Patterns
-
-PostgreSQL schema က multi-tenant MCP applications အတွက် အဓိက pattern အချို့ကို အသုံးပြုထားပါတယ်:
-
-### 1. Multi-Tenant Schema Design
-
-```sql
--- Core retail entities with store-based partitioning
-CREATE TABLE retail.stores (
-    store_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL,
-    location VARCHAR(200) NOT NULL,
-    manager_id UUID NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.customers (
-    customer_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    store_id UUID REFERENCES retail.stores(store_id),
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE retail.orders (
-    order_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES retail.customers(customer_id),
-    store_id UUID REFERENCES retail.stores(store_id),
-    order_date TIMESTAMP DEFAULT NOW(),
-    total_amount DECIMAL(10,2) NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending'
-);
-```
-
-**ဒီဇိုင်းအခြေခံအယူအဆများ**:
-- **Foreign Key Consistency**: table တွေကြား data integrity ကို အာမခံခြင်း
-- **Store ID Propagation**: transactional table တစ်ခုချင်းစီမှာ store_id ပါဝင်ခြင်း
-- **UUID Primary Keys**: distributed systems အတွက် globally unique identifiers
-- **Timestamp Tracking**: data changes အတွက် audit trail
-
-### 2. Row Level Security Implementation
-
-```sql
--- Enable RLS on multi-tenant tables
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE retail.order_items ENABLE ROW LEVEL SECURITY;
-
--- Store manager can only see their store's data
-CREATE POLICY store_manager_customers ON retail.customers
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
-CREATE POLICY store_manager_orders ON retail.orders
-    FOR ALL TO store_managers
-    USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_orders ON retail.orders
-    FOR ALL TO regional_managers
-    USING (store_id = ANY(get_user_store_list()));
-
--- Support function for RLS context
-CREATE OR REPLACE FUNCTION get_current_user_store()
-RETURNS UUID AS $$
-BEGIN
-    RETURN current_setting('app.current_rls_user_id')::UUID;
-EXCEPTION WHEN OTHERS THEN
-    RETURN '00000000-0000-0000-0000-000000000000'::UUID;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
-
-**RLS အကျိုးကျေးဇူးများ**:
-- **Automatic Filtering**: database က data isolation ကို အလိုအလျောက် enforce လုပ်ခြင်း
-- **Application Simplicity**: WHERE clauses မလိုအပ်အောင် လုပ်ဆောင်ခြင်း
-- **Security by Default**: data မှားသုံးမိခြင်းကို မဖြစ်နိုင်အောင် လုပ်ဆောင်ခြင်း
-- **Audit Compliance**: data access boundary တွေကို ရှင်းလင်းစွာ ဖော်ပြခြင်း
-
-### 3. Vector Search Schema
-
-```sql
--- Product embeddings for semantic search
-CREATE TABLE retail.product_description_embeddings (
-    product_id UUID PRIMARY KEY REFERENCES retail.products(product_id),
-    description_embedding vector(1536),
-    last_updated TIMESTAMP DEFAULT NOW()
-);
-
--- Optimize vector similarity search
-CREATE INDEX idx_product_embeddings_vector 
-ON retail.product_description_embeddings 
-USING ivfflat (description_embedding vector_cosine_ops);
-
--- Semantic search function
-CREATE OR REPLACE FUNCTION search_products_by_description(
-    query_embedding vector(1536),
-    similarity_threshold FLOAT DEFAULT 0.7,
-    max_results INTEGER DEFAULT 20
-)
-RETURNS TABLE(
-    product_id UUID,
-    name VARCHAR,
-    description TEXT,
-    similarity_score FLOAT
-) AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        p.product_id,
-        p.name,
-        p.description,
-        (1 - (pde.description_embedding <=> query_embedding)) AS similarity_score
-    FROM retail.products p
-    JOIN retail.product_description_embeddings pde ON p.product_id = pde.product_id
-    WHERE (pde.description_embedding <=> query_embedding) <= (1 - similarity_threshold)
-    ORDER BY similarity_score DESC
-    LIMIT max_results;
-END;
-$$ LANGUAGE plpgsql;
-```
-
-## 🔌 Connection Management Patterns
-
-MCP server performance အတွက် database connection management ကို ထိရောက်စွာ လုပ်ဆောင်ရပါမယ်:
-
-### Connection Pool Configuration
-
-```python
-class ConnectionPoolManager:
-    """Manages PostgreSQL connection pools."""
-    
-    async def create_pool(self) -> Pool:
-        """Create optimized connection pool."""
-        return await asyncpg.create_pool(
-            host=self.config.db_host,
-            port=self.config.db_port,
-            database=self.config.db_name,
-            user=self.config.db_user,
-            password=self.config.db_password,
-            
-            # Pool configuration
-            min_size=2,          # Minimum connections
-            max_size=10,         # Maximum connections
-            max_inactive_connection_lifetime=300,  # 5 minutes
-            
-            # Query configuration
-            command_timeout=30,   # Query timeout
-            server_settings={
-                "application_name": "zava-mcp-server",
-                "jit": "off",          # Disable JIT for stability
-                "work_mem": "4MB",     # Limit work memory
-                "statement_timeout": "30s"
-            }
-        )
-    
-    async def execute_with_retry(
-        self, 
-        query: str, 
-        params: Tuple = None,
-        max_retries: int = 3
-    ) -> List[Dict[str, Any]]:
-        """Execute query with automatic retry logic."""
-        
-        for attempt in range(max_retries):
-            try:
-                async with self.pool.acquire() as conn:
-                    if params:
-                        rows = await conn.fetch(query, *params)
-                    else:
-                        rows = await conn.fetch(query)
-                    return [dict(row) for row in rows]
-                    
-            except (ConnectionError, InterfaceError) as e:
-                if attempt == max_retries - 1:
-                    raise
-                
-                # Exponential backoff
-                await asyncio.sleep(2 ** attempt)
-                logger.warning(f"Database connection failed, retrying ({attempt + 1}/{max_retries})")
-```
-
-### Resource Lifecycle Management
-
-```python
-class MCPServerManager:
-    """Manages MCP server lifecycle and resources."""
-    
-    async def startup(self):
-        """Initialize server resources."""
-        # Create database connection pool
-        self.db_pool = await self.pool_manager.create_pool()
-        
-        # Initialize AI services
-        self.ai_client = await self.create_ai_client()
-        
-        # Setup monitoring
-        self.metrics_collector = MetricsCollector()
-        
-        logger.info("MCP server startup complete")
-    
-    async def shutdown(self):
-        """Cleanup server resources."""
-        try:
-            # Close database connections
-            if self.db_pool:
-                await self.db_pool.close()
-            
-            # Cleanup AI client
-            if self.ai_client:
-                await self.ai_client.close()
-            
-            # Flush metrics
-            await self.metrics_collector.flush()
-            
-            logger.info("MCP server shutdown complete")
-            
-        except Exception as e:
-            logger.error(f"Error during shutdown: {e}")
-    
-    async def health_check(self) -> Dict[str, str]:
-        """Verify server health status."""
-        status = {}
-        
-        # Check database connection
-        try:
-            async with self.db_pool.acquire() as conn:
-                await conn.fetchval("SELECT 1")
-            status["database"] = "healthy"
-        except Exception as e:
-            status["database"] = f"unhealthy: {e}"
-        
-        # Check AI service
-        try:
-            await self.ai_client.health_check()
-            status["ai_service"] = "healthy"
-        except Exception as e:
-            status["ai_service"] = f"unhealthy: {e}"
-        
-        return status
-```
-
-## 🛡️ Error Handling နဲ့ Resilience Patterns
-
-Error handling ကို ခိုင်ခံ့စွာ လုပ်ဆောင်ခြင်းက MCP server operation ကို ယုံကြည်စိတ်ချစွာ လုပ်ဆောင်နိုင်စေပါတယ်:
-
-### Hierarchical Error Types
-
-```python
-class MCPError(Exception):
-    """Base MCP server error."""
-    def __init__(self, message: str, error_code: str = "MCP_ERROR"):
-        self.message = message
-        self.error_code = error_code
-        super().__init__(message)
-
-class DatabaseError(MCPError):
-    """Database operation errors."""
-    def __init__(self, message: str, query: str = None):
-        super().__init__(message, "DATABASE_ERROR")
-        self.query = query
-
-class AuthorizationError(MCPError):
-    """Access control errors."""
-    def __init__(self, message: str, user_id: str = None):
-        super().__init__(message, "AUTHORIZATION_ERROR")
-        self.user_id = user_id
-
-class QueryTimeoutError(DatabaseError):
-    """Query execution timeout."""
-    def __init__(self, query: str):
-        super().__init__(f"Query timeout: {query[:100]}...", query)
-        self.error_code = "QUERY_TIMEOUT"
-
-class ValidationError(MCPError):
-    """Input validation errors."""
-    def __init__(self, field: str, value: Any, constraint: str):
-        message = f"Validation failed for {field}: {constraint}"
-        super().__init__(message, "VALIDATION_ERROR")
-        self.field = field
-        self.value = value
-```
-
-### Error Handling Middleware
-
-```python
-@contextmanager
-async def error_handling_context(operation_name: str, user_id: str = None):
-    """Centralized error handling for operations."""
-    start_time = time.time()
-    
-    try:
-        yield
-        
-        # Success metrics
-        duration = time.time() - start_time
-        metrics.operation_success.labels(operation=operation_name).inc()
-        metrics.operation_duration.labels(operation=operation_name).observe(duration)
-        
-    except ValidationError as e:
-        logger.warning(f"Validation error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "validation",
-            "field": e.field
-        })
-        metrics.operation_error.labels(operation=operation_name, type="validation").inc()
-        raise
-        
-    except AuthorizationError as e:
-        logger.warning(f"Authorization error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "authorization"
-        })
-        metrics.operation_error.labels(operation=operation_name, type="authorization").inc()
-        raise
-        
-    except DatabaseError as e:
-        logger.error(f"Database error in {operation_name}: {e.message}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "database",
-            "query": e.query[:100] if e.query else None
-        })
-        metrics.operation_error.labels(operation=operation_name, type="database").inc()
-        raise
-        
-    except Exception as e:
-        logger.error(f"Unexpected error in {operation_name}: {str(e)}", extra={
-            "operation": operation_name,
-            "user_id": user_id,
-            "error_type": "unexpected"
-        }, exc_info=True)
-        metrics.operation_error.labels(operation=operation_name, type="unexpected").inc()
-        raise MCPError(f"Internal server error in {operation_name}")
-```
-
-## 📊 Performance Optimization Strategies
-
-### Query Performance Monitoring
-
-```python
-class QueryPerformanceMonitor:
-    """Monitor and optimize query performance."""
-    
-    def __init__(self):
-        self.slow_query_threshold = 1.0  # seconds
-        self.query_stats = defaultdict(list)
-    
-    @contextmanager
-    async def monitor_query(self, query: str, operation_type: str = "unknown"):
-        """Monitor query execution time and performance."""
-        start_time = time.time()
-        query_hash = hashlib.md5(query.encode()).hexdigest()[:8]
-        
-        try:
-            yield
-            
-            duration = time.time() - start_time
-            
-            # Record performance metrics
-            self.query_stats[operation_type].append(duration)
-            
-            # Log slow queries
-            if duration > self.slow_query_threshold:
-                logger.warning(f"Slow query detected", extra={
-                    "query_hash": query_hash,
-                    "duration": duration,
-                    "operation_type": operation_type,
-                    "query": query[:200]
-                })
-            
-            # Update metrics
-            metrics.query_duration.labels(type=operation_type).observe(duration)
-            
-        except Exception as e:
-            duration = time.time() - start_time
-            logger.error(f"Query failed", extra={
-                "query_hash": query_hash,
-                "duration": duration,
-                "operation_type": operation_type,
-                "error": str(e)
-            })
-            raise
-    
-    def get_performance_summary(self) -> Dict[str, Any]:
-        """Generate performance summary report."""
-        summary = {}
-        
-        for operation_type, durations in self.query_stats.items():
-            if durations:
-                summary[operation_type] = {
-                    "count": len(durations),
-                    "avg_duration": sum(durations) / len(durations),
-                    "max_duration": max(durations),
-                    "min_duration": min(durations),
-                    "slow_queries": len([d for d in durations if d > self.slow_query_threshold])
-                }
-        
-        return summary
-```
-
-### Caching Strategy
-
-```python
-class QueryCache:
-    """Intelligent query result caching."""
-    
-    def __init__(self, redis_url: str = None):
-        self.cache = {}  # In-memory fallback
-        self.redis_client = redis.Redis.from_url(redis_url) if redis_url else None
-        self.cache_ttl = 300  # 5 minutes default
-    
-    async def get_cached_result(
-        self, 
-        cache_key: str, 
-        query_func: Callable,
-        ttl: int = None
-    ) -> Any:
-        """Get result from cache or execute query."""
-        ttl = ttl or self.cache_ttl
-        
-        # Try cache first
-        cached_result = await self._get_from_cache(cache_key)
-        if cached_result is not None:
-            metrics.cache_hit.labels(type="query").inc()
-            return cached_result
-        
-        # Execute query
-        metrics.cache_miss.labels(type="query").inc()
-        result = await query_func()
-        
-        # Cache result
-        await self._set_in_cache(cache_key, result, ttl)
-        
-        return result
-    
-    def _generate_cache_key(self, query: str, user_context: str) -> str:
-        """Generate consistent cache key."""
-        key_data = f"{query}:{user_context}"
-        return hashlib.sha256(key_data.encode()).hexdigest()
-```
-
-## 🎯 အဓိက အကျိုးကျေးဇူးများ
-
-ဒီ Lab ကို ပြီးဆုံးတဲ့အခါမှာ သင်နားလည်နိုင်မယ့်အချက်တွေ:
-
-✅ **Layered Architecture**: MCP server design မှာ concern တွေကို ခွဲခြားထားတဲ့ နည်းလမ်း  
-✅ **Database Patterns**: Multi-tenant schema design နဲ့ RLS implementation  
-✅ **Connection Management**: pooling နဲ့ resource lifecycle ကို ထိရောက်စွာ လုပ်ဆောင်ခြင်း  
-✅ **Error Handling**: Hierarchical error types နဲ့ resilience patterns  
-✅ **Performance Optimization**: monitoring, caching, နဲ့ query optimization  
-✅ **Production Readiness**: infrastructure concerns နဲ့ operational patterns  
-
-## 🚀 နောက်တစ်ခု
-
-**[Lab 02: Security and Multi-Tenancy](../02-Security/README.md)** ကို ဆက်လက်လေ့လာပြီး:
-
-- Row Level Security implementation အချက်အလက်များ
-- Authentication နဲ့ authorization patterns
-- Multi-tenant data isolation နည်းလမ်းများ
-- Security audit နဲ့ compliance အချက်အလက်များ
-
-## 📚 အပိုဆောင်း ရင်းမြစ်များ
-
-### Architecture Patterns
-- [Clean Architecture in Python](https://github.com/cosmic-python/code) - Python applications အတွက် architectural patterns
-- [Database Design Patterns](https://en.wikipedia.org/wiki/Database_design) - Relational database design အခြေခံအယူအဆများ
-- [Microservices Patterns](https://microservices.io/patterns/) - Service architecture patterns
-
-### PostgreSQL Advanced Topics
-- [PostgreSQL Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization) - Database optimization လမ်းညွှန်
-- [Connection Pooling Best Practices](https://www.postgresql.org/docs/current/runtime-config-connection.html) - Connection management
-- [Query Planning and Optimization](https://www.postgresql.org/docs/current/planner-optimizer.html) - Query performance
-
-### Python Async Patterns
-- [AsyncIO Best Practices](https://docs.python.org/3/library/asyncio.html) - Async programming patterns
-- [FastAPI Architecture](https://fastapi.tiangolo.com/advanced/) - Modern Python web architecture
-- [Pydantic Models](https://pydantic-docs.helpmanual.io/) - Data validation နဲ့ serialization
+အခြေခံအဆောက်အအုံကို မျှဝေပါ၊ သွယ်ဝိုက်သော အသုံးပြုသူလုပ်ပိုင်ခွင့်ကို မမျှဝေပါနှင့်။
+[ယခင်: မိတ်ဆက်](../00-Introduction/README.md) |
+[နောက်တစ်ခု: လုံခြုံရေးနှင့် multi-tenancy](../02-Security/README.md).
 
 ---
 
-**နောက်တစ်ခု**: Security patterns တွေကို လေ့လာဖို့အတွက် [Lab 02: Security and Multi-Tenancy](../02-Security/README.md) ကို ဆက်လက်လေ့လာပါ!
-
----
-
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း အလိုအလျောက် ဘာသာပြန်ခြင်းတွင် အမှားများ သို့မဟုတ် မမှန်ကန်မှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းစာရွက်စာတမ်းကို ၎င်း၏ မူလဘာသာစကားဖြင့် အာဏာတရားရှိသောအရင်းအမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ပရော်ဖက်ရှင်နယ် ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအမှားများ သို့မဟုတ် အနားလွဲမှုများအပေါ် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

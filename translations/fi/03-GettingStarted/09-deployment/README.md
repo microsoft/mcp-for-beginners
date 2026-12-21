@@ -1,113 +1,120 @@
-# MCP-palvelimien käyttöönotto
+# MCP-palvelinten käyttöönotto
 
-> [!NOTE]
-> Konfigurointiesimerkit, jotka käyttävät `/sse`-päätepistettä, kohdistuvat perinteiseen HTTP+SSE
-> tiedonsiirtoon. MCP `2026-07-28` etäpalvelimet käyttävät Streamable HTTP:tä, yleensä palvelimen määrittelemässä
-> päätepisteessä, kuten `/mcp`.
+Tämä oppitunti perustuu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCP-palvelimesi käyttöönotto mahdollistaa muiden pääsyn sen työkaluihin ja resursseihin paikallisen ympäristösi ulkopuolella. On olemassa useita käyttöönotto-strategioita, jotka kannattaa ottaa huomioon riippuen skaalautuvuuden, luotettavuuden ja hallinnan helppouden vaatimuksistasi. Seuraavassa löydät ohjeita MCP-palvelimien käyttöönottoon paikallisesti, konteissa ja pilvipalveluihin.
+**Taso:** Keskitaso. **Arvioitu kesto:** 60–120 minuuttia, käyttöönottoa lukuun ottamatta
+ja resurssien provisiointia. **Edellytys:** [Testaus](../08-testing/README.md) ja
+sen tietoturvavaiheen, joka on kuvattu [oppimispolussa](../README.md#your-learning-path).
 
-## Yleiskatsaus
+**Polku:** [Edellinen: Testaus](../08-testing/README.md) |
+[Seuraava: Käytännön toteutus](../../04-PracticalImplementation/README.md).
 
-Tässä oppitunnissa käydään läpi, miten MCP Server -sovelluksesi otetaan käyttöön.
+Paketoi ajantasainen MCP-palvelin ennen isännöintialustan valintaa. Paketin
+pelkkä päivittäminen ei riitä: käyttöönotettujen asiakkaiden on käytettävä nykyaikaista etsintää ja
+lähetettävä pyyntöjen metatiedot ja HTTP-reititysotsakkeet jokaisessa kutsussa.
 
 ## Oppimistavoitteet
 
-Oppitunnin lopussa osaat:
+- Valitse paikallisen aliprosessin ja verkkopalvelun välillä.
+- Paketoi versionhallintaan tallennettu ajantasainen palvelin konttiin.
+- Tunnista valtuutukseen ja verkkoon liittyvät hallintakeinot, joita tarvitaan ennen pilvikäyttöönottoa.
 
-- Arvioida erilaisia käyttöönotto-menetelmiä.
-- Ottaa sovelluksesi käyttöön.
+## Paikalliset aliprosessit
 
-## Paikallinen kehitys ja käyttöönotto
+stdio-isäntä käynnistää palvelimen itse. Rakenna
+[TypeScriptin ensimmäinen palvelin](../01-first-server/solution/typescript/README.md)
+Node.js 26.14.0 LTS:llä:
+Suorita nämä komennot hakemistosta `03-GettingStarted/01-first-server/solution/typescript`:
 
-Jos palvelimesi on tarkoitettu ajettavaksi käyttäjän koneella, voit seurata seuraavia vaiheita:
+```sh
+npm ci
+npm run build
+```
 
-1. **Lataa palvelin**. Jos et ole kirjoittanut palvelinta, lataa se ensin koneellesi.
-1. **Käynnistä palveluprosessi**: Aja MCP-palvelinsovelluksesi
+Määritä isäntä käynnistämään `node` käyttäen kohteen absoluuttista polkua `build/index.js`.
+Käytä isäntää, joka tukee versiota `2026-07-28`; omien asiakkaiden on lukittava tämä versio.
+Älä tulosta käynnistysdiagnostiikkaa stdout-virtaan.
 
-SSE:tä varten (ei tarvita stdio-tyyppisille palvelimille)
+## Paikalliset HTTP-kontit
 
-1. **Määritä verkko**: Varmista, että palvelin on saavutettavissa odotetulla portilla
-1. **Yhdistä asiakkaat**: Käytä paikallisia yhteys-URL-osoitteita kuten `http://localhost:3000`
+Käytä versionhallintaan tallennettua [Java-laskinta](../samples/java/calculator/README.md),
+joka toteuttaa nykyaikaisen MCP:n eikä siihen liittymätöntä vanhaa sääpalvelinta.
+Sen Dockerfile rakentuu Java 25:llä ja Maven 3.9.16:lla.
+
+Suorita komento hakemistosta `03-GettingStarted/samples/java/calculator`, näin:
+
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
+
+Osoitteen ohitusasetus sallii palvelun vastaanottaa liikennettä **kontin sisällä**.
+Isäntäkoneen portti pysyy sidottuna vain loopback-osoitteeseen. Älä muuta isäntäkoneen porttisidontaa osoitteeseen
+`0.0.0.0` äläkä julkaise sitä internetiin: tätä paikallista laskinta ei ole
+tarkoitettu todennetuksi etäpalveluksi.
+
+Yhdistä Inspector 2.18.0:aan:
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
+
+Nykyaikainen Streamable HTTP käyttää itsenäisiä POST-pyyntöjä, ei `/sse`,
+`initialize`, istuntotunnuksia tai erillistä GET-ilmoitusvirtaa. SDK
+asettaa `MCP-Protocol-Version`, `Mcp-Method`, ja nimetyissä operaatioissa
+`Mcp-Name`, yhdenmukaisesti JSON-RPC-rungon kanssa.
 
 ## Pilvikäyttöönotto
 
-MCP-palvelimia voidaan ottaa käyttöön eri pilvialustoilla:
+Konttipalvelut, Kubernetes ja sopivat palvelimettomat alustat voivat isännöidä
+samaa protokollaa. Ennen kuin julkaiset tämän paikallisen esimerkin, toteuta ja varmista:
 
-- **Palvelimettomat funktiot**: Käyttöön kevyitä MCP-palvelimia palvelimettomina funktioina
-- **Konttipalvelut**: Käytä palveluita kuten Azure Container Apps, AWS ECS tai Google Cloud Run
-- **Kubernetes**: Ota MCP-palvelimet käyttöön ja hallinnoi niitä Kubernetes-klustereissa korkean käytettävyyden takaamiseksi
+1. HTTPS ja valtuutus seuraamalla
+   [ajantasaisia valtuutusvaatimuksia](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Käyttöönotetun päätepisteen tarkat luotettujen Host- ja Origin-otsakkeiden käytännöt.
+1. Salaisuuksien tallennus, tunnisteen audience-arvon validointi ja valtuutus jokaisessa operaatiossa.
+1. Pyyntörajoitukset, peruutus, aikakatkaisut, kuntotarkistukset sekä stderr- tai telemetrialokit.
+1. Jaettu pysyvä tallennus sovelluksen eksplisiittisille kahvoille tarvittaessa sekä
+   kutsujan sidonta, vanheneminen ja operaatiokohtainen valtuutus.
 
-### Esimerkki: Azure Container Apps
+Älä käytä protokollaistuntoja identiteettinä tai valtuutuksena. Määritä
+asiakas käyttämään käyttöönotettua `/mcp` päätepistettä ja varmista etsintä sekä kaikki näkyviin asetetut
+työkalut, reititysotsakkeiden hylkääminen ja virhe virheellisestä versiosta `-32022`.
 
-Azure Container Apps tukee MCP-palvelimien käyttöönottoa. Se on vielä työn alla, ja tällä hetkellä tukee SSE-palvelimia.
+**Validoinnin rajat:** paikalliset Java-protokollatestit suoritetaan ilman pilviresursseja.
+Docker-kuvan rakentaminen, alustan käyttöönotto, julkinen sisääntuleva liikenne ja toimivan pilviympäristön
+valtuutus on silti tarkistettava omassa ympäristössäsi.
+Tämä harjoitus ei sisällä pilvikäyttöönottoa eikä laskutettavien resurssien luomista.
 
-Näin voit toimia:
+## Vianmääritys
 
-1. Kopioi repository:
+Jos paikallinen kontti ei käynnisty, tarkista Dockerin tulosteet ja onko portti
+8080 jo käytössä. Jos Inspector ei saa yhteyttä, tarkista, että kontti
+on käynnissä ja että isäntäkoneen portti on sidottu loopback-osoitteeseen.
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+## Testaa ymmärrystäsi
 
-1. Aja se paikallisesti testataksesi:
+1. Miksi konttiesimerkissä isäntäkoneen portti sidotaan osoitteeseen `127.0.0.1`?
+2. Onko MCP-protokollaistunto todennusmekanismi?
 
-  ```sh
-  uv venv
-  uv sync
+Loopback-sidonta rajoittaa pääsyä muilta isäntäkoneilta. Protokollaistunnot eivät ole
+todennusmekanismi; käytä sen sijaan valtuutusta jokaisessa operaatiossa.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+## Yhteenveto
 
-  uv run fastapi dev main.py
-  ```
-
-1. Kokeillaksesi paikallisesti, luo *mcp.json* -tiedosto *.vscode*-kansioon ja lisää seuraava sisältö:
-
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
-
-  Kun SSE-palvelin on käynnistetty, voit klikata play-kuvaketta JSON-tiedostossa, sinun pitäisi nyt nähdä palvelimen työkalut tulevan GitHub Copilotin käyttöön, katso Työkalu-kuvake.
-
-1. Ota käyttöön ajamalla seuraava komento:
-
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
-
-Siinä se, ota käyttöön paikallisesti tai Azureen näiden ohjeiden avulla.
+Suorita paikallisia palvelimia rajoitetulla näkyvyydellä ja varmista siirtotavan ja valtuutuksen
+hallintakeinot ennen palvelimen käyttöönottoa etäkäyttöä varten.
 
 ## Lisäresurssit
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps -artikkeli](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Azure Container Apps -yleiskatsaus](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP:n siirtovaatimukset](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP:n tietoturvan parhaat käytännöt](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Mitä seuraavaksi
 
-- Seuraavaksi: [Kehittyneet palvelinaiheet](../10-advanced/README.md)
+Jatka aiheeseen [käytännön toteutus](../../04-PracticalImplementation/README.md).
+Halutessasi voit perehtyä tarkemmin tutustumalla aiheeseen [palvelimen edistyneet aiheet](../10-advanced/README.md).
 
 ---
 

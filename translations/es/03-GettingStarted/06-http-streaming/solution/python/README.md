@@ -37,7 +37,6 @@ de los nombres de archivo procesados y el mensaje `hello`.
 respuesta POST HTTP. Una ruta `/stream` normal de FastAPI no es una implementación de MCP
 y no se usa aquí. En este ejemplo no se ofrece el antiguo `welcome.html`.
 
-
 El servidor no tiene estado: cada solicitud lleva su propio contexto de protocolo. Solo se
 enlaza a la interfaz de bucle local (la máquina local) y valida los encabezados Host y Origin
 para limitar las direcciones y los orígenes del navegador que acepta.

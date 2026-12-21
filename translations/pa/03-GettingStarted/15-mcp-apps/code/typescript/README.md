@@ -1,112 +1,140 @@
-Here's a sample demonstrating MCP App
+# MCP ਐਪ ਦਾ ਨਮੂਨਾ ਚਲਾਓ
 
-## Install 
+ਇਹ ਪਾਠ ਇਸ ਵਰਜਨ ਲਈ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. Navigate to *mcp-app* folder
-1. Run `npm install`, this should install frontend and backend dependencies
+ਇੱਕ ਸਥਾਨਕ MCP ਸਰਵਰ ਚਲਾਓ ਜੋ ਅਨੁਕੂਲ
+ਹੋਸਟਾਂ ਲਈ ਇੰਟਰਐਕਟਿਵ ਐਪ ਇੰਟਰਫੇਸ ਮੁਹੱਈਆ ਕਰਦਾ ਹੈ।
 
-Verify the backend compiles by running:
+## ਤੁਸੀਂ ਕੀ ਸਿੱਖੋਗੇ
+
+ਸਰਵਰ ਸ਼ੁਰੂ ਕਰੋ, ਹੋਸਟ ਨਾਲ ਕਨੈਕਟ ਕਰੋ ਅਤੇ ਕਿਸੇ ਟੂਲ ਦੇ ਨਤੀਜੇ ਅਤੇ ਇਸਦੇ ਇੰਟਰਫੇਸ ਦੀ ਜਾਂਚ ਕਰੋ।
+
+## ਲੋੜੀਂਦੀਆਂ ਚੀਜ਼ਾਂ
+
+ਪੂਰਾ ਕਰੋ [MCP ਐਪਸ ਵਾਲਾ ਪਾਠ](../../README.md), Node.js 26.14.0 LTS ਵਰਤੋ, ਅਤੇ
+ਰਿਪੋਜ਼ਟਰੀ ਦੀ ਪੂਰੀ ਕਲੋਨ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ। ਤੁਹਾਨੂੰ Copilot ਵਾਲਾ VS Code ਜਾਂ
+ਸ਼ਾਮਲ ਬੇਸਿਕ ਹੋਸਟ ਅਤੇ ਇੱਕ ਬ੍ਰਾਊਜ਼ਰ ਚਾਹੀਦਾ ਹੈ।
+
+## ਇੰਸਟਾਲ ਕਰੋ
+
+1. ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਜਾਓ: *my-app* ਫੋਲਡਰ
+1. ਇਹ ਚਲਾਓ `npm ci` ਲੌਕ ਕੀਤੀਆਂ ਫਰੰਟਐਂਡ ਅਤੇ ਬੈਕਐਂਡ ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕਰਨ ਲਈ।
+
+ਸਰਵਰ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਬੈਕਐਂਡ ਘੋਸ਼ਣਾਵਾਂ ਅਤੇ ਫਰੰਟਐਂਡ UI ਬਣਾਓ:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-There should be no output if everything is fine.
+ਇਹ ਬਿਲਡ ਬੈਕਐਂਡ ਦੀ ਕਿਸਮ-ਜਾਂਚ ਕਰਦਾ ਹੈ ਅਤੇ UI ਬੰਡਲ ਇੱਥੇ ਲਿਖਦਾ ਹੈ `dist/mcp-app.html`.
+ਤਿਆਰ ਕੀਤਾ ਆਉਟਪੁੱਟ ਕਮਿਟ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਦੁਬਾਰਾ ਬਣਾਉਣ ਅਤੇ `npm test` ਨੂੰ ਚਲਾਉਣ ਲਈ ਇਹ ਚਲਾਓ
+UI-ਸਮਰੱਥ ਹੋਸਟ ਤੋਂ ਬਿਨਾਂ ਸਰਵਰ।
 
-## Run backend
+## ਬੈਕਐਂਡ ਚਲਾਓ
 
-> This takes a bit of extra work if you're on a Windows machine as the MCP Apps solution uses `concurrently` library to run that you need to find a replacement for. Here's the offending line *package.json* on the MCP App:
+`npm start` ਦੋ ਪ੍ਰਕਿਰਿਆਵਾਂ ਚਲਾਉਂਦਾ ਹੈ: Vite ਐਪ UI ਨੂੰ ਦੁਬਾਰਾ ਬਣਾਉਂਦਾ ਹੈ (`mcp-app.html`)
+ਤਬਦੀਲੀਆਂ ਹੋਣ 'ਤੇ, ਅਤੇ `tsx` ਸਰਵਰ ਚਲਾਉਂਦਾ ਹੈ (`main.ts`). ਇਹ ਸਕ੍ਰਿਪਟ
+Windows 'ਤੇ ਵੀ ਕੰਮ ਕਰਦੀ ਹੈ।
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+ਇਸ ਐਪ ਦੇ ਦੋ ਹਿੱਸੇ ਹਨ: ਇੱਕ ਬੈਕਐਂਡ ਹਿੱਸਾ ਅਤੇ ਇੱਕ ਹੋਸਟ ਹਿੱਸਾ।
 
-This app has two parts, a backend part and a host part.
-
-Start the backend by calling:
+ਇਹ ਕਾਲ ਕਰਕੇ ਬੈਕਐਂਡ ਸ਼ੁਰੂ ਕਰੋ:
 
 ```sh
 npm start
 ```
 
-This should shart the backend on `http://localhost:3001/mcp`. 
+ਇਹ ਬੈਕਐਂਡ ਨੂੰ ਇਸ ਪਤੇ 'ਤੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ `http://127.0.0.1:3001/mcp`. ਇਹ ਉਪਲਬਧ ਕਰਦਾ ਹੈ `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, ਅਤੇ ਐਪਲੀਕੇਸ਼ਨ
+ਨਾਮ ਦਾ ਟੂਲ `ping` ((ਇਹ ਹਟਾਈ ਗਈ ਪ੍ਰੋਟੋਕੋਲ ping ਵਿਧੀ ਨਹੀਂ ਹੈ)). `ping`
+ਇਹ ਸਾਰੇ ਇੱਕ UI ਸਰੋਤ ਨਾਲ ਲਿੰਕ ਕਰਦੇ ਹਨ (`ui://...`) ਜਿਸਨੂੰ ਹੋਸਟ ਰੈਂਡਰ ਕਰਦਾ ਹੈ।
 
-> Note, if you're in a Codespace, you may need to set port visibility to public. Check you can reach endpoint in the browser through https://<name of Codespace>.app.github.dev/mcp
+ਇਹ ਨਮੂਨਾ ਸਿਰਫ਼ loopback ਲਈ ਹੈ ਅਤੇ ਬ੍ਰਾਊਜ਼ਰ ਦੇ ਇਹਨਾਂ ਮੂਲ ਪਤਿਆਂ ਨੂੰ ਮਨਜ਼ੂਰੀ ਦਿੰਦਾ ਹੈ `http://127.0.0.1:8080`
+ਅਤੇ `http://localhost:8080`. ਫਾਰਵਰਡ ਕੀਤਾ ਪੋਰਟ ਜਨਤਕ ਨਾ ਕਰੋ। ਰਿਮੋਟ
+ਤੈਨਾਤੀ ਲਈ ਭਰੋਸੇਯੋਗ Host/ਅਤੇ Origin ਸੈਟਿੰਗਾਂ, HTTPS, ਅਤੇ
+ਪ੍ਰਮਾਣੀਕਰਨ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਸੈੱਟ ਕਰਨੇ ਲੋੜੀਂਦੇ ਹਨ; ਤੈਨਾਤੀ ਇਸ ਸਥਾਨਕ ਅਭਿਆਸ ਦਾ ਹਿੱਸਾ ਨਹੀਂ ਹੈ।
 
-## Choice -1 Test the app in Visual Studio Code
+## ਵਿਕਲਪ 1: Visual Studio Code ਵਿੱਚ ਐਪ ਦੀ ਜਾਂਚ ਕਰੋ
 
-To test the solution in Visual Studio Code, do the following:
+ਬੈਕਐਂਡ ਚੱਲ ਰਿਹਾ ਹੋਵੇ ਤਾਂ, **Copilot** ਨੂੰ VS Code ਸੈਸ਼ਨ ਦੇ ਟੀਚੇ ਵਜੋਂ ਚੁਣੋ।
+ਚਲਾਓ **MCP: Add Server**, ਚੁਣੋ **HTTP**, ਅਤੇ ਇਹ ਦਰਜ ਕਰੋ
+`http://127.0.0.1:3001/mcp`. ਸਰਵਰ ਦਾ ਨਾਮ ਰੱਖੋ, ਚੁਣੋ **Global** >
+**Copilot Global**, ਅਤੇ ਭਰੋਸੇ ਬਾਰੇ ਆਉਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਸੁਨੇਹੇ ਦੀ ਸਮੀਖਿਆ ਕਰੋ।
 
-- Add a server entry to `mcp.json` like so:
+Copilot ਨੂੰ ਸਰਵਰ ਦਾ `get-faq` ਟੂਲ ਵਰਤਣ ਅਤੇ ਟੂਲ ਦੇ ਨਤੀਜੇ ਦੀ ਜਾਂਚ ਕਰਨ ਲਈ ਕਹੋ।
+MCP Apps-ਸਮਰੱਥ ਹੋਸਟ ਇਸ ਨਾਲ ਜੁੜਿਆ ਇੰਟਰਫੇਸ ਰੈਂਡਰ ਕਰ ਸਕਦਾ ਹੈ, ਜਿਵੇਂ ਕਿ ਇਹ
+VS Code ਦੀ ਪਹਿਲਾਂ ਵਾਲੀ ਉਦਾਹਰਨ:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![ਵਾਰੰਟੀ ਬਾਰੇ ਜਵਾਬ ਅਤੇ ਪੁੱਛਗਿੱਛ ਵਾਲਾ ਖੇਤਰ ਦਿਖਾਉਂਦਾ FAQ ਇੰਟਰਫੇਸ।](../../../../../../translated_images/pa/vscode-ui.f2771dcfce25ca0f.webp)
+
+## ਵਿਕਲਪ 2: ਹੋਸਟ ਨਾਲ ਐਪ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਇਸ ਪਾਠ ਵਿੱਚ ਬੇਸਿਕ ਹੋਸਟ ਦੀ ਇੱਕ ਕਾਪੀ ਸ਼ਾਮਲ ਹੈ, ਜੋ ਇੱਥੋਂ ਹੈ
+<https://github.com/modelcontextprotocol/ext-apps> ਦੇ
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+ਇਹ ਆਪਣੇ ਆਪ ਇੰਸਟਾਲ ਅਤੇ ਬਿਲਡ ਹੋ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਨੂੰ ਉੱਪਰਲੇ ਪ੍ਰੋਜੈਕਟ ਦੀ
+ਰਿਪੋਜ਼ਟਰੀ ਕਲੋਨ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ। ਉਸ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਹੋਰ ਹੋਸਟ ਹਨ, ਜੇ ਤੁਸੀਂ ਉਹ ਅਜ਼ਮਾਉਣਾ ਚਾਹੋ।
+
+ਪਿਛਲੇ ਪੜਾਅ ਵਾਲਾ ਬੈਕਐਂਡ ਚੱਲਦਾ ਰਹਿਣ ਦਿਓ, ਫਿਰ ਵੱਖਰੇ ਟਰਮੀਨਲ ਵਿੱਚ:
+
+1. ਇਸ ਫੋਲਡਰ ਵਿੱਚ ਜਾਓ: *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕਰੋ:
+
+    ```sh
+    npm ci
     ```
 
-1. Click the "start" button in *mcp.json*
-1. Make sure a chat window is open and type `get-faq`, you should see a result like so:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/pa/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Choice -2- Test the app with a host
-
-The repo <https://github.com/modelcontextprotocol/ext-apps> contains several different hosts that you can use to test your MVP Apps. 
-
-We will present you with two different options here:
-
-### Local machine
-
-- Navigate to *ext-apps* after you've cloned the repo.
-
-- Install dependencies
-
-   ```sh
-   npm install
-   ```
-
-- In a separate terminal window, navigate to *ext-apps/examples/basic-host*
-
-    > if you Codespace, you need to navigate to serve.ts and line 27 and replace http://localhost:3001/mcp with your Codespace URL for the backend, so for example https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Run the host:
+1. ਹੋਸਟ ਬਣਾਓ ਅਤੇ ਸ਼ੁਰੂ ਕਰੋ:
 
     ```sh
     npm start
     ```
 
-    This should connect the host with backend and you should see the app running like so:
+    ਇਹ ਹੋਸਟ ਨੂੰ ਇਸ ਪਤੇ 'ਤੇ ਉਪਲਬਧ ਕਰਦਾ ਹੈ `http://localhost:8080` (ਅਤੇ ਇਸਦੇ ਸੈਂਡਬਾਕਸ ਨੂੰ ਪੋਰਟ
+    8081)'ਤੇ। ਇਸਨੂੰ ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਖੋਲ੍ਹੋ; ਇਹ ਬੈਕਐਂਡ ਨਾਲ ਇੱਥੇ ਕਨੈਕਟ ਹੁੰਦਾ ਹੈ
+    `http://127.0.0.1:3001/mcp`. ਹੋਸਟ ਸਰਵਰ ਅਤੇ ਟੂਲ ਚੋਣਕਾਰ ਦਿਖਾਉਂਦਾ ਹੈ:
 
-    ![App running](../../../../../../translated_images/pa/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/pa/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+ਸ਼ਾਮਲ ਹੋਸਟ ਇਹ ਵਰਜਨ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ `2026-07-28` ਅਤੇ ਪੁਰਾਣੇ SSE ਟ੍ਰਾਂਸਪੋਰਟ ਨਾਲ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ ਕਰਦਾ।
+Node.js 26.14.0 LTS ਅਤੇ ਇਸ
+ਪ੍ਰੋਟੋਕੋਲ ਰੀਵਿਜ਼ਨ ਦਾ ਸਮਰਥਨ ਕਰਨ ਵਾਲਾ MCP Apps ਹੋਸਟ ਵਰਤੋ।
 
-It takes a bit of extra work to get a Codespace environment to work. To use a host through Codespace: 
+## ਐਪ ਅਜ਼ਮਾਓ
 
-- See the *ext-apps* directory and navigate to *examples/basic-host*. 
-- Run `npm install` to install dependencies
-- Run `npm start` to start the host.
+ਐਪ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਅਜ਼ਮਾਓ:
 
-## Test out the app
+- ਚੁਣੋ **Call Tool** ਬਟਨ, ਜਿਸ ਵਿੱਚ `get-time` ਚੁਣਿਆ ਹੋਇਆ ਹੈ। ਵਾਪਸ ਆਉਣ ਵਾਲਾ
+  ਸਮਾਂ-ਮੋਹਰ ਬਦਲਦੀ ਰਹਿੰਦੀ ਹੈ:
 
-Try the app in the following way:
+    ![ਟੂਲ ਦਾ ਨਤੀਜਾ, ਜਿਸ ਵਿੱਚ ਸਮਾਂ-ਮੋਹਰ ਅਤੇ ਇੰਟਰਫੇਸ ਲਈ ਲੋਡ ਹੋਣ ਦਾ ਸੰਕੇਤ ਦਿਖਾਇਆ ਗਿਆ ਹੈ।](../../../../../../translated_images/pa/tool-result.cfec4814ce8e0146.webp)
 
-- Select "Call Tool" button and you should see the results like so:
+ਅੱਗੇ ਵਧਣ ਤੋਂ ਪਹਿਲਾਂ ਟੂਲ ਦੇ ਨਤੀਜੇ ਅਤੇ ਰੈਂਡਰ ਕੀਤੇ ਇੰਟਰਫੇਸ ਦੀ ਜਾਂਚ ਕਰੋ।
 
-    ![Tool result](../../../../../../translated_images/pa/tool-result.cfec4814ce8e0146.webp)
+## ਸਮੱਸਿਆ-ਨਿਵਾਰਣ
 
-Great, it's all working.
+ਜੇ ਹੋਸਟ ਕਨੈਕਟ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਤਾਂ ਜਾਂਚੋ ਕਿ ਬੈਕਐਂਡ ਹਾਲੇ ਵੀ ਇੱਥੇ ਚੱਲ ਰਿਹਾ ਹੈ
+`http://127.0.0.1:3001/mcp`. ਜੇ ਇੰਟਰਫੇਸ ਨਹੀਂ ਦਿਸਦਾ, ਤਾਂ ਪੱਕਾ ਕਰੋ ਕਿ
+ਤੁਹਾਡਾ ਹੋਸਟ MCP Apps ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ ਅਤੇ ਟੂਲ ਦੇ ਨਤੀਜੇ ਦੀ ਜਾਂਚ ਕਰੋ।
+
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਕੀ ਸਥਾਨਕ ਐਪ ਦੀ ਉਦਾਹਰਨ ਉਤਪਾਦਨ-ਵਰਤੋਂ ਲਈ ਪ੍ਰਮਾਣੀਕਰਨ ਦਿੰਦੀ ਹੈ? ਨਹੀਂ। ਇਹ
+loopback ਨਾਲ ਬੱਝੀ ਹੈ ਅਤੇ ਰਿਮੋਟ ਤੈਨਾਤੀ ਤੋਂ ਪਹਿਲਾਂ ਵਾਧੂ ਸੁਰੱਖਿਆ ਉਪਾਵਾਂ ਦੀ ਲੋੜ ਹੈ।
+
+## ਸੰਖੇਪ
+
+MCP Apps ਹੋਸਟ ਕਿਸੇ ਟੂਲ ਨਾਲ ਜੁੜੇ UI ਸਰੋਤ ਨੂੰ ਰੈਂਡਰ ਕਰ ਸਕਦਾ ਹੈ।
+
+## ਅੱਗੇ ਕੀ
+
+ਇਸ ਦੀ ਸਮੀਖਿਆ ਕਰੋ [basic host](../../ext-apps/examples/basic-host/README.md) ਇਹ ਜਾਣਨ ਲਈ ਕਿ ਇਹ
+ਐਪ ਇੰਟਰਫੇਸ ਕਿਵੇਂ ਰੈਂਡਰ ਕਰਦਾ ਹੈ।
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**ਅਸਵੀਕਾਰੋक्ति**:  
-ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ AI ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾ ਲਈ ਕੋਸ਼ਿਸ਼ ਕਰਦੇ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਵਿੱਚ ਰੱਖੋ ਕਿ ਸੋਚ-ਵਿਚਾਰ ਕਰਕੇ ਬਣਾਈਆਂ ਗਈਆਂ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਣਸਹਿਮਤੀਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਨੂੰ ਉਸਦੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜ਼ਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਸ ਅਨੁਵਾਦ ਦੀ ਵਰਤੋਂ ਤੋਂ ਉਪਜਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤ ਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਅਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ।
+**ਅਸਵੀਕਾਰੋਪਣ**:
+ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾਵਾਂ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮੱਤਿਆਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੇ ਉਪਯੋਗ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਜਵਾਬਦੇਹ ਨਹੀਂ ਹਾਂ।
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,73 +1,95 @@
-# Amostra de Autorização CIMD e DCR
+# Exemplo de autorização CIMD
 
-Esta amostra em TypeScript compara duas maneiras de um cliente OAuth obter uma identidade
+Esta lição tem como alvo a [especificação MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Laboratório avançado opcional. Tempo estimado:** de 60 a 120 minutos, sem incluir a configuração,
+os downloads, a configuração do provedor e o provisionamento na nuvem. Conclua primeiro a
+[lição de segurança](../../README.md), [lição sobre autenticação simples](../../../03-GettingStarted/11-simple-auth/README.md),
+e a [lição sobre OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) .
+Este laboratório requer um provedor de autorização externo compatível e um endpoint
+HTTPS público; os testes locais não exigem isso.
+Os [termos avançados](../../README.md#terms-for-the-advanced-references)
+definem JWT, PKCE e conceitos relacionados à autorização.
+
+Este exemplo em TypeScript compara duas maneiras pelas quais um cliente OAuth pode obter uma identidade
 antes de acessar um servidor MCP protegido:
 
-- **Documentos de Metadados de ID do Cliente (CIMD)** usam uma URL HTTPS estável como o
-  `client_id`. Este é o mecanismo preferido para clientes e servidores de autorização
-  que não possuem relacionamento pré-existente.
-- **Registro Dinâmico de Cliente (DCR)** solicita ao servidor de autorização que crie
-  um ID opaco de cliente em tempo de execução. O MCP `2026-07-28` mantém o DCR apenas para compatibilidade
-  retroativa.
+- **Documentos de metadados do ID do cliente (CIMD)** usam uma URL HTTPS estável como
+  `client_id`. Esse é o mecanismo preferencial para clientes e servidores de autorização
+  que não têm uma relação preexistente.
+- **Registro dinâmico de clientes (DCR)** solicita que o servidor de autorização gere
+  um ID de cliente opaco em tempo de execução. O MCP `2026-07-28` mantém o DCR apenas para compatibilidade
+  com versões anteriores.
 
-A amostra usa o SDK MCP TypeScript estável v2 e o modelo de requisição sem estado
-MCP `2026-07-28`. Funciona com um servidor externo de autorização OAuth 2.1/OpenID
-Connect, como o Auth0. O servidor MCP é um servidor de recursos:
-ele valida tokens de acesso, mas não autentica usuários nem emite
+O exemplo usa o SDK TypeScript v2 estável do MCP e o modelo de requisição
+MCP `2026-07-28` sem estado. Ele foi desenvolvido para um servidor de autorização externo OAuth 2.1/OpenID
+Connect, como o Auth0. O servidor MCP é um servidor de recursos: ele valida tokens de acesso, mas não autentica usuários nem emite
 tokens.
+(vazio)
 
-## Objetivos de Aprendizagem
+**Alvo:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+servidor TypeScript/cliente/core **2.4.0**, adaptador Node **2.1.2**, e adaptador Express
+(vazio) **2.0.2**. O servidor rejeita tráfego legado; os clientes de teste fixam a
+revisão em vez de habilitar o fallback legado automático. Siga os
+[requisitos de autorização](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+e as [práticas recomendadas de segurança](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Ao completar esta amostra, você será capaz de:
+## Objetivos de aprendizagem
 
-- Explicar por que o CIMD é preferido ao DCR para novos clientes MCP.
+Ao concluir este exemplo, você poderá:
+
+- Explicar por que o CIMD é preferível ao DCR para novos clientes MCP.
 - Publicar um documento CIMD válido para um cliente nativo público.
-- Configurar um servidor de recursos MCP para descoberta OAuth e validação JWT.
-- Exercitar CIMD e DCR com o mesmo servidor MCP e servidor de autorização.
-- Aplicar uma permissão OAuth dentro de uma ferramenta MCP.
-- Identificar quais responsabilidades pertencem ao cliente, servidor de recursos e
+- Configurar um servidor de recursos MCP para descoberta OAuth e validação de JWT.
+- Testar CIMD e DCR com o mesmo servidor MCP e servidor de autorização.
+- Aplicar um escopo OAuth dentro de uma ferramenta MCP.
+- Identificar quais responsabilidades cabem ao cliente, ao servidor de recursos e ao
   servidor de autorização.
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    Client[Inspetor MCP ou cliente]
-    CIMD[Documento de metadados do cliente HTTPS]
-    AS[Servidor de autorização OAuth]
-    MCP[Servidor de recursos MCP]
+    Client[MCP Inspector or client]
+    CIMD[HTTPS client metadata document]
+    AS[OAuth authorization server]
+    MCP[MCP resource server]
 
     Client -->|CIMD: URL client_id| AS
-    AS -->|buscar e validar| CIMD
+    AS -->|fetch and validate| CIMD
     Client -->|DCR fallback: POST registration_endpoint| AS
-    AS -->|token de acesso| Client
-    Client -->|Token Bearer e requisição MCP| MCP
-    MCP -->|descobrir chaves e validar token| AS
+    AS -->|access token| Client
+    Client -->|Bearer token and MCP request| MCP
+    MCP -->|discover keys and validate token| AS
 ```
 
 O servidor de autorização escolhe e valida o mecanismo de registro.
-O servidor MCP vê apenas a reivindicação `client_id` verificada resultante. Uma URL HTTPS
-com um caminho identifica o CIMD. Um ID opaco não é suficiente para provar o DCR porque um
+O servidor MCP vê apenas a `client_id` declaração verificada resultante. Uma URL HTTPS
+com um caminho tem o formato de identificador CIMD; isso não comprova que o provedor
+validou um documento de metadados. Um ID opaco não é suficiente para comprovar DCR, pois um
 cliente pré-registrado também pode usar um ID opaco; a configuração opcional
-`DCR_CLIENT_ID_PREFIX` fornece uma dica de demonstração específica do provedor.
+`DCR_CLIENT_ID_PREFIX` fornece uma indicação de demonstração específica do provedor.
 
-## Prioridade de Registro
+## Prioridade de registro
 
-Clientes MCP que suportam todos os mecanismos devem usar esta ordem:
+Os clientes MCP que dão suporte a todos os mecanismos devem seguir esta ordem:
 
-1. Use informações de cliente pré-registradas quando já estiverem disponíveis.
+1. Use as informações de cliente pré-registradas quando já estiverem disponíveis.
 2. Use CIMD quando o servidor de autorização anunciar
    `client_id_metadata_document_supported: true`.
-3. Use DCR apenas como um recurso quando o servidor anunciar um
+3. Use DCR apenas como fallback quando o servidor anunciar um
    `registration_endpoint`.
-4. Pergunte ao usuário informações de cliente pré-registradas quando nenhuma das opções acima estiver
+4. Peça ao usuário as informações do cliente pré-registrado quando nenhuma das opções acima estiver
    disponível.
 
-## Layout do Projeto
+## Estrutura do projeto
 
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,68 +101,112 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Pré-requisitos
 
-- Node.js 20.6 ou superior. Os scripts usam `--env-file` e `--import`.
-- Um servidor de autorização OAuth 2.1/OpenID Connect que suporte:
-  - Fluxo de código de autorização com S256 PKCE.
-  - Metadados de Recursos Protegidos OAuth e Indicadores de Recurso.
+- Node.js **26.14.0 LTS** ou mais recente. Os scripts usam `--env-file` e `--import`.
+- um servidor de autorização OAuth 2.1/OpenID Connect compatível com:
+  - Fluxo de código de autorização com PKCE S256.
+  - Metadados de recursos protegidos OAuth e indicadores de recursos.
   - Tokens de acesso JWT e um endpoint JWKS.
-  - CIMD, além de DCR se você quiser comparar a alternativa legada.
-- MCP Inspector ou outro cliente MCP `2026-07-28`.
+  - CIMD e DCR, se você quiser comparar o fallback legado.
+- MCP Inspector **2.18.0** ou outro cliente MCP explicitamente moderno `2026-07-28` .
 - Uma URL HTTPS pública para o documento CIMD. Um túnel de desenvolvimento é adequado
-  para o laboratório; use um domínio estável em produção.
+  para o laboratório; em produção, use um domínio estável.
 
-## Instalar e Testar
+## Instalação e testes
+
+Na raiz do repositório, acesse o diretório do exemplo:
 
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+No PowerShell, use `cd 02-Security\samples\cimd-dcr-auth` em vez disso. Em seguida, execute:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Os doze testes usam chaves locais e endpoints HTTP simulados. Eles não requerem uma
-conta em servidor de autorização. Eles verificam:
+Os testes usam chaves de assinatura locais efêmeras, um emissor de teste em loopback e o
+mesmo aplicativo HTTP e verificador JWT usados por `npm start`. Eles não precisam de uma conta em um
+servidor de autorização. Uma execução bem-sucedida termina sem testes com falha.
+Os testes abrangem:
 
-- Forma do documento CIMD e restrições de URL.
-- Classificação honesta de URLs e IDs opacos de cliente.
-- Manipulação de requisição e resposta DCR.
-- Rejeição de endpoints DCR inseguros não-loopback.
-- Validação de assinatura JWT, emissor, público, expiração, ID do cliente e escopo.
-- Uma chamada em processo MCP `2026-07-28` para `registration-info`.
+- Formato do documento CIMD e restrições de URL.
+- Classificação correta de IDs de cliente baseados em URL e opacos.
+- Tratamento de requisições e respostas DCR.
+- Rejeição de endpoints DCR não seguros que não sejam de loopback.
+- Validação da assinatura JWT, emissor, público, expiração, ID do cliente e escopo.
+- Descoberta e ambas as ferramentas via HTTP real, sem cabeçalhos de handshake ou sessão.
+- `resultType`, indicações de cache privado, cabeçalhos HTTP obrigatórios e `-32022` erros.
+- Verificações de host/e origem, análise de Bearer, rejeição de tokens e promoção de escopo HTTP. `403` (vazio)
+- Troca de código de autorização S256 com `resource` e credenciais vinculadas ao emissor
+  usando o cliente oficial do SDK. O fixture simula o consentimento do usuário;
+  não é um teste de login interativo pelo navegador ou por um provedor real.
+- Verificações RFC 9207 antes da troca de código, incluindo um `iss` presente sem
+  anúncio e um `iss` ausente quando o suporte é anunciado.
+- Novo registro após selecionar outro servidor de autorização.
 
-## Configurar o Servidor de Autorização
+O fixture não busca uma URL CIMD pública nem implementa um servidor de autorização
+de produção. A hospedagem pública do documento HTTPS e o consentimento do seu provedor,
+a validação CIMD, a política de tokens de atualização e a configuração no painel ainda precisam
+ser verificadas manualmente.
 
-Os nomes exatos de controle variam por provedor. Configure essas capacidades:
+### Integração com o Inspector
 
-1. Crie uma API ou servidor de recurso cujo identificador coincida exatamente com sua URL
-   MCP, incluindo `/mcp`, por exemplo `http://127.0.0.1:3001/mcp`.
-2. Use tokens de acesso RS256 e inclua uma reivindicação `client_id` ou `azp`.
-3. Adicione a permissão ou escopo `tool:greet`.
-4. Habilite o fluxo de código de autorização com S256 PKCE para clientes nativos públicos.
-5. Habilite Documentos de Metadados de ID do Cliente.
-6. Para comparação apenas, habilite o Registro Dinâmico de Cliente.
-7. Assegure que os metadados do servidor de autorização anunciem:
+Defina `INSPECTOR_CLI` como o caminho absoluto para um ponto de entrada CLI do Inspector instalado ou compilado a partir do código-fonte
+2.18.0 e, em seguida, execute:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Isso inicia serviços isolados em loopback, executa o Inspector real com
+`--transport http --protocol-era modern --connect-timeout 15000`, lista as
+ferramentas, chama ambas as ferramentas com um JWT de teste verificado e encerra tudo.
+Isso não usa o estado OAuth salvo.
+
+## Configurar o servidor de autorização
+
+Os nomes exatos dos controles variam de acordo com o provedor. Configure estes recursos:
+
+1. Crie um servidor de API ou de recursos cujo identificador corresponda exatamente à sua
+   URL MCP, incluindo `/mcp`, por exemplo `http://127.0.0.1:3001/mcp`.
+2. Use tokens de acesso RS256 e inclua uma declaração `client_id` ou `azp` .
+3. Adicione a `tool:greet` permissão ou o escopo.
+4. Habilite o fluxo de código de autorização com PKCE S256 para clientes nativos públicos.
+5. Habilite documentos de metadados do ID do cliente.
+6. Apenas para comparação, habilite o registro dinâmico de clientes.
+7. Verifique se os metadados do servidor de autorização anunciam:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
    - `registration_endpoint` quando o DCR estiver habilitado
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` quando as respostas
+     incluírem RFC 9207 `iss`
 
-### Exemplo Auth0
+### Exemplo com Auth0
 
-Para Auth0, habilite o Registro do Documento de Metadados de ID do Cliente, Registro Dinâmico OIDC
-de Aplicações e compatibilidade com Parâmetro de Recurso. Crie uma API
-cujo identificador seja exatamente a URL MCP e adicione a permissão `tool:greet`.
+No Auth0, habilite o registro de documentos de metadados do ID do cliente, o registro dinâmico de
+aplicativos OIDC e a compatibilidade com o parâmetro de recursos. Crie uma API
+cujo identificador seja a URL MCP exata e adicione a `tool:greet` permissão.
 Permita que o usuário de teste e clientes de terceiros solicitem essa permissão.
 
-Painéis de provedor e disponibilidade de recursos mudam com o tempo. Verifique a
+Os painéis dos provedores e a disponibilidade de recursos mudam com o tempo. Consulte a
 documentação do provedor antes de usar essas configurações fora deste laboratório.
 
-## Configurar a Amostra
+## Configurar o exemplo
 
 Crie `.env` a partir do exemplo:
 
@@ -167,28 +233,28 @@ DCR_CLIENT_ID_PREFIX=tpc_
 
 Detalhes importantes:
 
-- `AUTHORIZATION_SERVER_ISSUER` deve corresponder exatamente ao `issuer` nos metadados
-  do servidor de autorização descobertos, incluindo qualquer barra final.
+- `AUTHORIZATION_SERVER_ISSUER` deve corresponder exatamente a `issuer` nos metadados do servidor de autorização
+  descoberto, incluindo qualquer barra final.
 - `MCP_SERVER_URL` deve corresponder ao público do token de acesso.
-- `CLIENT_METADATA_URL` deve usar HTTPS, conter um caminho não raíz, e ser a
+- `CLIENT_METADATA_URL` deve usar HTTPS, conter um caminho que não seja a raiz e ser a
   URL pública que serve a rota de metadados. Strings de consulta e fragmentos são
-  rejeitados para que rota e `client_id` permaneçam idênticos.
-- `OAUTH_REDIRECT_URIS` é uma lista permitida separada por vírgulas. O padrão é a
-  callback loopback do MCP Inspector.
+  rejeitados para que a rota e o `client_id` permaneçam idênticos.
+- `OAUTH_REDIRECT_URIS` é uma lista de permissões separadas por vírgulas. O padrão é o callback de loopback do
+  MCP Inspector.
 - `DCR_CLIENT_ID_PREFIX` é opcional e específico do provedor. Deixe vazio quando
-  seu provedor não possui um prefixo DCR confiável.
+  seu provedor não tiver um prefixo DCR confiável.
 
-## Publique o Documento CIMD
+## Publicar o documento CIMD
 
-Inicie um túnel que encaminhe sua origem HTTPS pública para `127.0.0.1:3001`.
-Defina `CLIENT_METADATA_URL` para essa origem mais `/client-metadata.json`, então execute:
+Inicie um túnel que encaminhe a origem HTTPS pública para `127.0.0.1:3001`.
+Defina `CLIENT_METADATA_URL` como essa origem seguida de `/client-metadata.json`, depois execute:
 
 ```bash
 npm run build
 npm start
 ```
 
-Verifique ambos os documentos de descoberta:
+Verifique os dois documentos de descoberta:
 
 ```bash
 curl http://127.0.0.1:3001/health
@@ -196,92 +262,159 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
-O `client_id` retornado pela URL pública HTTPS de metadados deve ser idêntico byte a byte
+O endpoint de integridade retorna `{"status":"ok"}`; os endpoints de metadados retornam
+JSON. Confira o `client_id` nos metadados do cliente e o identificador do recurso
+nos metadados do recurso protegido em relação às URLs configuradas.
+
+O `client_id` retornado pela URL pública HTTPS de metadados deve ser idêntico, byte por byte,
 a essa URL. O servidor de autorização deve validar o documento e
 seu URI de redirecionamento antes de emitir um token.
 
 > [!NOTE]
-> A amostra hospeda o documento do cliente e o servidor de recursos MCP em um único processo
-> para manter o laboratório pequeno. Em produção, o cliente MCP possui e hospeda seu documento CIMD
+> O exemplo hospeda o documento do cliente e o servidor de recursos MCP em um único processo
+> para manter o laboratório simples. Em produção, o cliente MCP é responsável por seu documento CIMD e o hospeda
 > independentemente do servidor de recursos.
 
-## Compare CIMD e DCR
+## Comparar CIMD e DCR
 
 Inicie o MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Use HTTP Streamable e conecte-se a `http://127.0.0.1:3001/mcp`.
+Use Streamable HTTP e conecte-se a `http://127.0.0.1:3001/mcp`.
+Use o Inspector 2.18.0 no **modo** de protocolo moderno; não selecione o fallback
+legado automático. Se o registro ainda não tiver publicado a versão 2.18.0, use o
+[código-fonte oficial da versão](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+em vez de usar uma versão mais antiga do Inspector.
 
-### CIMD (Preferido)
+### CIMD (Preferencial)
 
-
-1. Insira o `CLIENT_METADATA_URL` público como o ID do Cliente OAuth.
-2. Solicite `tool:greet` mais quaisquer escopos de identidade exigidos pelo seu provedor.
+1. Insira o `CLIENT_METADATA_URL` público como ID do cliente OAuth.
+2. Solicite `tool:greet` além de quaisquer escopos de identidade exigidos pelo seu provedor.
 3. Conclua o login e o consentimento.
 4. Chame `registration-info`. Ele informa `mechanism: "cimd"`.
-5. Chame `greet` para verificar a aplicação do escopo.
+5. Chame `greet` com `{"name":"Ada"}`. Com `tool:greet`, o resultado de texto é
+   `Hello, Ada.` Sem esse escopo, o servidor desafia a requisição.
 
-### DCR (Compatibilidade de Retorno)
+### DCR (Fallback de compatibilidade)
 
-1. Limpe o estado OAuth salvo no Inspector.
-2. Deixe o ID do Cliente OAuth vazio para que o Inspector possa usar o
-   `registration_endpoint` anunciado.
+1. Limpe o estado OAuth salvo do Inspector.
+2. Deixe o ID do cliente OAuth vazio para que o Inspector possa usar o
+   `registration_endpoint`.
 3. Conclua o login e o consentimento.
 4. Chame `registration-info`.
 5. Se `DCR_CLIENT_ID_PREFIX` corresponder aos IDs gerados pelo provedor, a ferramenta
-   informa `mechanism: "dcr"`; caso contrário, ela informa corretamente
+   informa `mechanism: "dcr"`; caso contrário, informa corretamente
    `opaque-client-id`.
 
-Você também pode demonstrar diretamente a requisição de registro:
+Você também pode demonstrar a requisição de registro diretamente:
 
 ```bash
 npm run build
 npm run register:dcr
 ```
 
-O ajudante imprime o ID do cliente retornado, mas nunca imprime um segredo do cliente.
-Trate qualquer segredo retornado como sensível e armazene-o em um repositório de segredos adequado.
+O auxiliar exibe o ID do cliente retornado, mas nunca exibe um segredo do cliente.
+Trate qualquer segredo retornado como informação confidencial e armazene-o em um local adequado para segredos.
+
+## Solução de problemas
+
+- **Variável de ambiente ausente:** Verifique `.env` em relação a `.env.example` e
+  reinicie o servidor. Não compartilhe tokens ou segredos ao pedir ajuda.
+- **Emissor ou público incompatível:** Compare o emissor configurado exatamente,
+  incluindo a barra final, com os metadados do provedor. O público do token
+  deve corresponder a `MCP_SERVER_URL`, incluindo `/mcp`.
+- **Escopo insuficiente:** Solicite `tool:greet` ao provedor e obtenha um
+  novo token antes de chamar `greet`.
+- **O CIMD não é buscado:** Verifique se a URL pública HTTPS de metadados está
+  acessível ao provedor e corresponde exatamente à URL retornada `client_id`.
+  O suporte e as configurações de consentimento variam conforme o provedor.
+- **Pacote do Inspector indisponível:** Use o código-fonte oficial da versão indicado
+  acima; a suíte de testes local não exige o Inspector.
+
+Interrompa o servidor com Ctrl+C e encerre o túnel de desenvolvimento quando terminar.
 
 ## Ferramentas
 
-| Ferramenta | Escopo requerido | Propósito |
+| Ferramenta | Escopo obrigatório | Finalidade |
 | --- | --- | --- |
-| `registration-info` | Cliente verificado | Relatar o tipo de ID do cliente |
+| `registration-info` | Cliente verificado | Informar o tipo de ID do cliente |
 | `greet` | `tool:greet` | Demonstrar autorização por ferramenta |
 
-## Notas de Segurança
+## Observações de segurança
 
-- Valide assinaturas JWT através do endpoint JWKS do servidor de autorização.
-- Exija correspondências exatas de emissor e audiência.
-- Exija reivindicações de expiração e ID do cliente.
+- Valide as assinaturas JWT por meio do endpoint JWKS do servidor de autorização.
+- Exija correspondências exatas do emissor e do público.
+- Exija declarações de expiração e de ID do cliente.
 - Nunca aceite um token emitido para um recurso diferente.
-- Nunca transmita o token MCP para uma API downstream.
+- Nunca encaminhe o token MCP a uma API downstream.
 - Mantenha as credenciais DCR vinculadas ao emissor que as criou.
+- Associe tokens e registros ao emissor; registre novamente ao trocar de
+  servidor de autorização. Antes de trocar um código, compare qualquer valor
+  `iss` presente exatamente com o emissor registrado antes do redirecionamento, mesmo que não tenha sido
+  anunciado. Rejeite um valor `iss` ausente quando os metadados anunciarem suporte.
 - Valide URIs de redirecionamento CIMD com correspondência exata.
-- Aplique controles SSRF quando um servidor de autorização busca URLs CIMD.
+- Aplique controles de SSRF quando um servidor de autorização busca URLs CIMD.
+- Imponha políticas de endereço resolvido e redirecionamento para buscas OAuth/CIMD limitadas
+  tamanhos de resposta/tempos limite e saída de rede restrita. Este laboratório local verifica
+  esquemas de endpoint configurados e identidade do emissor, não uma política SSRF de uso geral
+  para metadados públicos arbitrários.
 - Use HTTPS para endpoints de autorização e metadados fora do loopback
-  para desenvolvimento.
-- Não infira o DCR a partir de um ID de cliente opaco a menos que o provedor documente uma
-  convenção confiável de identificador.
+  de desenvolvimento.
+- Não deduza DCR de um ID de cliente opaco, a menos que o provedor documente uma
+  convenção de identificador confiável.
+
+## Comportamento atual no protocolo
+
+Cada solicitação inclui a versão reservada do protocolo, as informações do cliente e os recursos
+em `_meta`. O HTTP também exige `MCP-Protocol-Version`, `Mcp-Method`,
+e `Mcp-Name` para `tools/call`. O SDK fornece e valida esses campos.
+Use `server/discover`, não `initialize`; GET e DELETE retornam `405`.
+O servidor valida `Host` e, se presente, `Origin`, verifica cada JWT e
+desafia `greet` com `403 insufficient_scope` antes da invocação, quando necessário.
+`registration-info` ainda funciona com um token verificado sem `tool:greet`.
+
+O SDK emite `resultType: "complete"` e define como padrão a descoberta armazenável em cache/lista
+resultados para `ttlMs: 0`, `cacheScope: "private"`. Este exemplo anuncia apenas ferramentas
+somente: não há recursos, prompts, assinaturas ou interações MRTR implementados.
+Para orientações sobre MRTR, identificadores de estado explícito, isolamento do sistema de arquivos e registro por solicitação,
+consulte a [lista de verificação do módulo](../../README.md#secure-the-current-request-model).
+
+### Observações legadas
+
+[Roots, Sampling, Logging e DCR estão obsoletos, não removidos](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+O auxiliar opcional de DCR compara mecanismos de registro; ele não habilita o
+atendimento do protocolo MCP legado. Para novos clientes, prefira CIMD ou pré-registro.
 
 ## Referências
 
-- [Especificação de autorização MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Registro de cliente MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
-- [Melhores práticas de segurança MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [Guia de autorização MCP SDK TypeScript v2](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
-- [Registro Dinâmico de Cliente OAuth (RFC 7591)](https://datatracker.ietf.org/doc/html/rfc7591)
-- [Rascunho do Documento de Metadados do ID do Cliente OAuth](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00)
+- [Especificação de autorização do MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Registro de clientes do MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
+- [Práticas recomendadas de segurança do MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [Guia de autorização do MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
+- [Registro dinâmico de clientes OAuth (RFC 7591)](https://datatracker.ietf.org/doc/html/rfc7591)
+- [Rascunho do documento de metadados de ID de cliente OAuth](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00)
 
-## Agradecimentos
+## Agradecimento
 
-A abordagem de ensino lado a lado foi inspirada por
-[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Esta
-amostra é uma implementação original, neutra ao provedor, construída com o SDK oficial
-MCP TypeScript v2 para este currículo.
+A abordagem didática lado a lado foi inspirada por
+[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Este
+exemplo é uma implementação original e independente de provedor, criada com o SDK oficial
+MCP TypeScript SDK v2 para este currículo.
+
+## O que você aprendeu
+
+O servidor local valida os tokens em cada solicitação e exige `tool:greet`
+para `greet`. CIMD e DCR são maneiras de identificar ou registrar um cliente; nenhum dos dois
+substitui a validação de tokens ou a autorização pelo servidor de recursos.
+
+## Continue sua jornada
+
+**Anterior:** [Lição de segurança](../../README.md) e
+[Lição de OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Próximo:** [Segurança do Microsoft Entra](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

@@ -16,9 +16,9 @@ et mise à disposition des ressources cloud.
 
 ## Prérequis
 
-Terminez le [Laboratoire 2](../lab2/README.md). Utilisez CPython **3.13.17**, éventuellement
-debugpy **1.8.22**, et éventuellement Inspector **2.17.0** avec Node.js **26.14.0 LTS**.
-Toutes les commandes d’installation et d’exécution figurent dans le [fichier README de l’exemple météo](code/weather_mcp/README.md).
+Terminez [l’atelier 2](../lab2/README.md). Utilisez CPython **3.13.17**, en option
+debugpy **1.8.22**, et Inspector en option **2.18.0** avec Node.js **26.14.0 LTS**.
+Toutes les commandes d’installation/et d’exécution se trouvent dans le [README de l’exemple weather](code/weather_mcp/README.md).
 
 ## Examiner le serveur
 

@@ -65,7 +65,7 @@ server can ask its client for more input.
 | Sample root | Coverage |
 | --- | --- |
 | `01-first-server/solution/python` | Discovery, both tools and a template |
-| `02-client/solution/python` | Client launched outside its own directory |
+| `02-client/solution/python` | Client launched outside its own directory; optional code lookup over stdio |
 | `03-llm-client/solution/python` | Tool result returned to a simulated model |
 | `05-stdio-server/solution/python` | Four tools and invalid arguments |
 | `06-http-streaming/solution/python` | Progress, routing and HTTP headers |
@@ -131,10 +131,3 @@ server. It didn't test your live provider account.
 You can use the local checks to exercise tools, transports and authorization
 without sending data to a provider. Return to
 [Testing and debugging](../../08-testing/README.md) to design your own check.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

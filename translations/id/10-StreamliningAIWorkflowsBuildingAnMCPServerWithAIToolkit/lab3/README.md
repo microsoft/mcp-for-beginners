@@ -1,398 +1,103 @@
-# 🔧 Modul 3: Pengembangan MCP Lanjutan dengan Microsoft Foundry Toolkit
+# Lab 3: Bangun dan debug server cuaca
 
-> [!NOTE]
-> URL Inspector dalam lab ini menggunakan endpoint legacy `/sse` dan menargetkan
-> dependensi MCP SDK `1.9.3` dan Inspector `0.14.0` yang telah dikunci. Mereka bukan
-> contoh Streamable HTTP `2026-07-28` yang terkini.
+Publikasikan tool cuaca, resource, dan prompt bertipe dengan MCP SDK **2.3.0**,
+lalu periksa perilakunya melalui stdio dan Streamable HTTP.
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Tingkat:** Menengah. **Durasi:** 45–90 menit, tidak termasuk penyiapan, pengunduhan,
+dan penyediaan cloud.
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## Tujuan pembelajaran
 
-## 🎯 Tujuan Pembelajaran
+- Mendeklarasikan batasan input dan output tool terstruktur.
+- Membedakan kesalahan eksekusi tool dari kesalahan protokol JSON-RPC.
+- Mengekspos resource dan prompt bersama tool.
+- Men-debug server dengan protokol terkini tanpa handshake lama.
+- Menghubungkan host desktop yang kompatibel tanpa mengasumsikan adanya file Toolkit yang dihasilkan.
 
-Pada akhir lab ini, Anda akan dapat:
+## Prasyarat
 
-- ✅ Membuat server MCP khusus menggunakan Microsoft Foundry Toolkit
-- ✅ Mengonfigurasi dan menggunakan MCP Python SDK terbaru (v1.9.3)
-- ✅ Mengatur dan memanfaatkan MCP Inspector untuk debugging
-- ✅ Debug server MCP di lingkungan Agent Builder dan Inspector
-- ✅ Memahami alur kerja pengembangan server MCP lanjutan
+Selesaikan [Lab 2](../lab2/README.md). Gunakan CPython **3.13.17**, opsional
+debugpy **1.8.22**, dan Inspector opsional **2.18.0** dengan Node.js **26.14.0 LTS**.
+Semua perintah instalasi//jalankan tersedia di [README sampel cuaca](code/weather_mcp/README.md).
 
-## 📋 Prasyarat
+## Periksa server
 
-- Penyelesaian Lab 2 (Dasar-dasar MCP)
-- VS Code dengan ekstensi Microsoft Foundry Toolkit terpasang
-- Lingkungan Python 3.10+
-- Node.js dan npm untuk pengaturan Inspector
+Sebuah **tool MCP** menjalankan operasi, sebuah **resource** menyediakan data yang diidentifikasi oleh
+URI, dan sebuah **prompt** adalah templat pesan yang dapat digunakan kembali. Skema menjelaskan
+bidang dan batasan yang dapat diperiksa klien sebelum memanggil tool.
 
-## 🏗️ Apa yang Akan Anda Bangun
+Buka [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` adalah kelas server tingkat tinggi di SDK 2.x; kelas ini menggantikan nama di 1.x
+`FastMCP` nama. Fungsi `get_weather` menerima lokasi yang tidak kosong dan memiliki batasan panjang
+serta mengembalikan model Pydantic. SDK `Weather` menghasilkan skema input dan output sekaligus, serta menghasilkan
+skema output dan menghasilkan `structuredContent`.
 
-Dalam lab ini, Anda akan membuat **Weather MCP Server** yang menunjukkan:
-- Implementasi server MCP khusus
-- Integrasi dengan Microsoft Foundry Toolkit Agent Builder
-- Alur kerja debugging profesional
-- Pola penggunaan MCP SDK modern
+Tool ini mengembalikan data pengajaran deterministik, bukan prakiraan acak.
+Kolom `source` menyatakan bahwa hasilnya bukan cuaca terkini. Lokasi kosong atau hanya berisi spasi
+menimbulkan kesalahan; kesalahan tidak dikembalikan sebagai string yang berhasil.
 
----
+Resource `weather://guide` mendokumentasikan batasan ini. Prompt `weather_report`
+meminta model untuk mengungkapkan batasan tersebut. Daftarkan dan panggil ketiga jenis kapabilitas
+dengan Inspector; jangan samakan templat prompt dengan instruksi untuk menjalankan
+tool secara otomatis.
 
-## 🔧 Gambaran Komponen Inti
+## Jalankan dan hubungkan
 
-### 🐍 MCP Python SDK
-Model Context Protocol Python SDK menyediakan dasar untuk membangun server MCP khusus. Anda akan menggunakan versi 1.9.3 dengan kemampuan debugging yang ditingkatkan.
+Ikuti [penyiapan sampel](code/weather_mcp/README.md#install-and-run).
+Titik masuk mendukung `stdio`, `http`dan `streamable-http` alias.
+HTTP mendengarkan di `http://127.0.0.1:3001/mcp`dengan pemeriksaan Host eksplisit/Origin,
+respons JSON, dan permintaan tanpa status.
 
-### 🔍 MCP Inspector
-Alat debugging yang kuat yang menyediakan:
-- Pemantauan server secara real-time
-- Visualisasi eksekusi alat
-- Inspeksi permintaan/respons jaringan
-- Lingkungan pengujian interaktif
+Di Toolkit Agent Builder dengan protokol terkini, tambahkan endpoint ini sebagai server MCP Streamable HTTP khusus
+dan pilih deployment model yang tersedia. Tanyakan:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+Pastikan jawabannya mengungkapkan bahwa datanya sintetis.
 
----
+Jika Anda tidak memiliki deployment yang disetujui, lewati Agent Builder dan gunakan
+Inspector atau pengujian otomatis di bawah ini. Sampel ini tidak menyediakan
+profil peluncuran Agent Builder otomatis.
 
-## 📖 Implementasi Langkah demi Langkah
+## Debug dan verifikasi
 
-### Langkah 1: Buat WeatherAgent di Agent Builder
+Gunakan [penyiapan sumber Inspector dan perintah CLI](../inspector/README.md).
+Temukan server, daftarkan tool/resource/dan prompt, panggil `get_weather`baca
+`weather://guide`dan ambil `weather_report` dengan argumen lokasi.
+Periksa konten tool terstruktur dan petunjuk cache yang tersedia. CLI Inspector
+mungkin tidak menyertakan amplop wire `resultType: "complete"`.
+Untuk Seattle, harapkan `temperature_c` 21, `condition` `Sunny`dan sebuah `source`
+yang menunjukkan bahwa hasil tersebut adalah data contoh untuk pengajaran. Nilai yang sama bukan
+prakiraan untuk kota mana pun.
 
-1. **Luncurkan Agent Builder** di VS Code melalui ekstensi Microsoft Foundry Toolkit
-2. **Buat agen baru** dengan konfigurasi berikut:
-   - Nama Agen: `WeatherAgent`
+Petunjuk [debug sampel](code/weather_mcp/README.md#debug-and-test)
+menjalankan debugpy hanya di loopback. Tetapkan breakpoint di `get_weather`lalu hubungkan
+VS Code dan panggil melalui klien Anda. Proses debugger yang dimulai bukan
+bukti bahwa host visual telah terhubung.
 
-![Agent Creation](../../../../translated_images/id/Agent.c9c33f6a412b4cde.webp)
+Dari lingkungan validasi di root modul, jalankan:
 
-### Langkah 2: Inisialisasi Proyek Server MCP
-
-1. **Navigasi ke Tools** → **Add Tool** di Agent Builder
-2. **Pilih "MCP Server"** dari opsi yang tersedia
-3. **Pilih "Create A new MCP Server"**
-4. **Pilih template `python-weather`**
-5. **Beri nama server Anda:** `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/id/Pythontemplate.9d0a2913c6491500.webp)
-
-### Langkah 3: Buka dan Periksa Proyek
-
-1. **Buka proyek yang dibuat** di VS Code
-2. **Tinjau struktur proyek:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### Langkah 4: Upgrade ke MCP SDK Terbaru
-
-> **🔍 Mengapa Upgrade?** Kami ingin menggunakan MCP SDK terbaru (v1.9.3) dan layanan Inspector (0.14.0) untuk fitur yang lebih baik dan kemampuan debugging yang lebih ditingkatkan.
-
-#### 4a. Perbarui Dependensi Python
-
-**Edit `pyproject.toml`:** perbarui [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. Perbarui Konfigurasi Inspector
-
-**Edit `inspector/package.json`:** perbarui [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. Perbarui Dependensi Inspector
-
-**Edit `inspector/package-lock.json`:** perbarui [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 Catatan:** File ini berisi definisi dependensi yang luas. Di bawah ini adalah struktur penting - isi lengkap menjamin resolusi dependensi yang tepat.
-
-
-> **⚡ Paket Lock Lengkap:** file package-lock.json lengkap berisi sekitar 3000 baris definisi dependensi. Di atas menunjukkan struktur utama - gunakan file yang disediakan untuk resolusi dependensi lengkap.
-
-### Langkah 5: Konfigurasi Debugging VS Code
-
-*Catatan: Harap salin file di jalur yang ditentukan untuk menggantikan file lokal terkait*
-
-#### 5a. Perbarui Konfigurasi Launch
-
-**Edit `.vscode/launch.json`:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**Edit `.vscode/tasks.json`:**
+Ini adalah rute SDK yang sesungguhnya, bukan sekadar pemanggilan fungsi Python. Pengujian mencakup
+metadata terkini dan header perutean, resource/prompt, input tidak valid,
+kesalahan resource yang tidak ditemukan `-32602`serta permintaan HTTP independen tanpa
+inisialisasi atau ID sesi.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## Periksa dan atasi masalah
 
+Mengapa mengekspos tool sekaligus resource? Tool mengembalikan pengamatan terstruktur
+untuk suatu lokasi; resource menjelaskan cara menafsirkannya. Prompt
+adalah templat dan tidak memanggil tool dengan sendirinya. Lokasi kosong adalah
+kesalahan, bukan prakiraan.
 
----
+Jika port HTTP sedang digunakan atau Inspector tidak dapat terhubung, hentikan listener lain
+dan periksa URL serta transport di
+[panduan pemecahan masalah sampel](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 Menjalankan dan Menguji Server MCP Anda
-
-### Langkah 6: Instal Dependensi
-
-Setelah melakukan perubahan konfigurasi, jalankan perintah berikut:
-
-**Instal dependensi Python:**
-```bash
-uv sync
-```
-
-**Instal dependensi Inspector:**
-```bash
-cd inspector
-npm install
-```
-
-### Langkah 7: Debug dengan Agent Builder
-
-1. **Tekan F5** atau gunakan konfigurasi **"Debug in Agent Builder"**
-2. **Pilih konfigurasi compound** dari panel debug
-3. **Tunggu server mulai** dan Agent Builder terbuka
-4. **Uji server weather MCP Anda** dengan kueri bahasa alami
-
-Masukkan prompt seperti ini
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/id/Result.6ac570f7d2b1d538.webp)
-
-### Langkah 8: Debug dengan MCP Inspector
-
-1. **Gunakan konfigurasi "Debug in Inspector"** (Edge atau Chrome)
-2. **Buka antarmuka Inspector** di `http://localhost:6274`
-3. **Jelajahi lingkungan pengujian interaktif:**
-   - Lihat alat yang tersedia
-   - Uji eksekusi alat
-   - Pantau permintaan jaringan
-   - Debug respons server
-
-![MCP Inspector Interface](../../../../translated_images/id/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 Hasil Pembelajaran Utama
-
-Dengan menyelesaikan lab ini, Anda telah:
-
-- [x] **Membuat server MCP khusus** menggunakan template Microsoft Foundry Toolkit
-- [x] **Meng-upgrade ke MCP SDK terbaru** (v1.9.3) untuk fungsi yang lebih baik
-- [x] **Mengonfigurasi alur kerja debugging profesional** untuk Agent Builder dan Inspector
-- [x] **Mengatur MCP Inspector** untuk pengujian server interaktif
-- [x] **Menguasai konfigurasi debugging VS Code** untuk pengembangan MCP
-
-## 🔧 Fitur Lanjutan yang Dieksplorasi
-
-| Fitur | Deskripsi | Kasus Penggunaan |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | Implementasi protokol terbaru | Pengembangan server modern |
-| **MCP Inspector 0.14.0** | Alat debugging interaktif | Pengujian server secara real-time |
-| **Debugging VS Code** | Lingkungan pengembangan terintegrasi | Alur kerja debugging profesional |
-| **Integrasi Agent Builder** | Koneksi langsung Microsoft Foundry Toolkit | Pengujian agen end-to-end |
-
-## 📚 Sumber Daya Tambahan
-
-- [Dokumentasi MCP Python SDK](https://modelcontextprotocol.io/docs/sdk/python)
-- [Panduan Ekstensi Microsoft Foundry Toolkit](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [Dokumentasi Debugging VS Code](https://code.visualstudio.com/docs/editor/debugging)
-- [Spesifikasi Model Context Protocol](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 Selamat!** Anda telah berhasil menyelesaikan Lab 3 dan sekarang dapat membuat, debug, dan menerapkan server MCP khusus menggunakan alur kerja pengembangan profesional.
-
-### 🔜 Lanjut ke Modul Berikutnya
-
-Siap menerapkan keterampilan MCP Anda ke alur kerja pengembangan dunia nyata? Lanjutkan ke **[Modul 4: Pengembangan MCP Praktis - Server Clone GitHub Kustom](../lab4/README.md)** di mana Anda akan:
-- Membangun server MCP siap produksi yang mengotomatisasi operasi repositori GitHub
-- Menerapkan fungsi cloning repositori GitHub melalui MCP
-- Mengintegrasikan server MCP kustom dengan VS Code dan GitHub Copilot Agent Mode
-- Menguji dan menerapkan server MCP kustom di lingkungan produksi
-- Mempelajari otomasi alur kerja praktis untuk pengembang
+Anda telah menjelajahi ketiga jenis kapabilitas beserta batasannya. Kembali ke
+[pelajaran sebelumnya: Lab 2](../lab2/README.md), atau lanjutkan ke
+[Lab 4: Otomatiskan alur kerja pengembangan](../lab4/README.md).
 
 ---
 

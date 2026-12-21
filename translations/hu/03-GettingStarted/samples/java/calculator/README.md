@@ -1,241 +1,312 @@
-# Alap Számológép MCP Szolgáltatás
+# Alapvető számológép-MCP-szolgáltatás
 
 > [!NOTE]
-> Ez a minta a régi HTTP+SSE szállítást használja, és egy MCP `2025-11-25` kompatibilis SDK-t céloz meg.
-> Az új távoli szervereknek a `2026-07-28` Streamable HTTP támogatást kell használniuk.
+> Ez a lecke a következő verziókra épül: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Használja a Java 25 LTS-t (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 és LangChain4j 1.24.1.
+> A `MODERN` független POST-kéréseket szolgál ki a következő címen: `/mcp`.
 
+Ez a szolgáltatás alapvető számológépes műveleteket biztosít a Model Context Protocol segítségével (MCP) protokollon keresztül, Spring Boot és a WebFlux Streamable HTTP transzport használatával. Egyszerű példaként szolgál az MCP-megvalósításokkal ismerkedő kezdők számára.
 
+További információért tekintse meg a [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) referenciadokumentációját.
 
+## Amit megtanulhat
 
+Helyi számológépszerver létrehozása, az eszközeinek felderítése, valamint egy
+offline protokollteszt és egy modellt használó kliens megkülönböztetése.
 
+## Előfeltételek
 
+Tekintse át az [első szerverről szóló leckét](../../../01-first-server/README.md) és
+telepítse a Java 25-öt. A mellékelt Maven-wrapper szükség esetén letölti a Mavent.
+Az Inspector használatához Node.js 26.14.0 szükséges; az opcionális modellklienshez egy
+Microsoft Foundry-telepítésre és hitelesítő adatokra is szükség van.
 
+## Áttekintés
 
-- SSE (Server-Sent Events) támogatást
-- Automatikus eszközregisztráció Spring AI `@Tool` annotációval
-- Alap számológép funkciók:
+A szolgáltatás a következőket mutatja be:
+- A Streamable HTTP transzport támogatása (`/mcp` végpont)
+- Automatikus eszközregisztráció a Spring AI `@Tool` annotációjával
+- Alapvető számológépfunkciók:
   - Összeadás, kivonás, szorzás, osztás
-  - Hatványozás és négyzetgyök
-  - Maradékos osztás és abszolút érték
-  - Segítség funkció az műveletek leírásához
+  - Hatványozás és négyzetgyökvonás
+  - Maradékképzés (maradék) és abszolút érték
+  - A műveletek leírását megjelenítő súgófunkció
 
+## A szolgáltatás használata
 
+A szolgáltatás az MCP-protokollon keresztül a következő API-végpontokat teszi elérhetővé:
 
-
-
-
-   - Két szám összeadása
-   - Egy szám kivonása egy másikból
-   - Két szám szorzása
-   - Egy szám osztása egy másikkal (nullával való osztás ellenőrzéssel)
-
-
-   - Hatványozás (alap hatványra emelése)
-   - Négyzetgyök számítás (negatív szám ellenőrzéssel)
-   - Maradékos osztás számítása
-   - Abszolút érték számítása
-
-
-   - Beépített segítség funkció, amely megmagyarázza az összes elérhető műveletet
-
-
-
-
-
-
+- `add(a, b)`: Két szám összeadása
 - `subtract(a, b)`: A második szám kivonása az elsőből
-- `multiply(a, b)`: Két szám szorzása
-- `divide(a, b)`: Az első szám osztása a másodikkal (nulla ellenőrzéssel)
-- `power(base, exponent)`: Szám hatványozása
-- `squareRoot(number)`: Négyzetgyök számítása (negatív szám ellenőrzéssel)
-- `modulus(a, b)`: Osztás utáni maradék számítása
-- `absolute(number)`: Abszolút érték számítása
-- `help()`: Információ kérés az elérhető műveletekről
+- `multiply(a, b)`: Két szám összeszorzása
+- `divide(a, b)`: Az első szám elosztása a másodikkal (nullával való osztás ellenőrzésével)
+- `power(base, exponent)`: Egy szám hatványának kiszámítása
+- `squareRoot(number)`: Négyzetgyök kiszámítása (negatív szám ellenőrzésével)
+- `modulus(a, b)`: Osztáskor kapott maradék kiszámítása
+- `absolute(number)`: Abszolút érték kiszámítása
+- `help()`: Információk lekérése az elérhető műveletekről
 
+## Tesztkliens
 
+A `com.microsoft.mcp.sample.client` csomag egy egyszerű tesztklienst is tartalmaz. A `SDKClient` osztály bemutatja a számológépszolgáltatás elérhető műveleteit.
 
+## A LangChain4j-kliens használata
 
+A projekt egy LangChain4j-példaklienst is tartalmaz itt:
+`com.microsoft.mcp.sample.client.LangChain4jClient` amely bemutatja, hogyan lehet
+a számológépszolgáltatást egy Microsoft Foundry-modellel integrálni.
 
+### Előfeltételek
 
+1. Hozzon létre egy Microsoft Foundry-erőforrást, és telepítsen egy aktív modellt, például a következőt:
+   `gpt-5.1`.
+2. Állítsa be a modell végpontját, API-kulcsát és telepítési nevét:
 
-
-
-
-
-
-   
-   A GitHub AI modellek (például phi-4) használatához személyes hozzáférési token szükséges:
-
-
-   
-   b. Kattints az "Új token generálása" → "Új token generálása (klasszikus)" opcióra
-   
-   c. Adj a tokennek egy leíró nevet
-   
-   d. Válaszd ki a következő jogosultságokat:
-      - `repo` (Teljes hozzáférés privát tárolókhoz)
-      - `read:org` (Olvasási jog szervezethez és csapathoz, szervezeti projektek olvasása)
-      - `gist` (Gist létrehozása)
-
-
-      - `user:email` (Felhasználói email címek elérése (csak olvasható))
-   
-   e. Kattintson a "Generate token" gombra, és másolja ki az új tokenjét
-   
-   f. Állítsa be környezeti változóként:
-      
-      Windows esetén:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linux esetén:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Tartós beállításhoz adja hozzá a rendszerbeállításokon keresztül a környezeti változókhoz
-
-2. Adja hozzá a LangChain4j GitHub függőséget a projektjéhez (már benne van a pom.xml-ben):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Győződjön meg róla, hogy a számológép szerver fut a `localhost:8080` címen
+   PowerShellben használja a következőt:
 
-### A LangChain4j kliens futtatása
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Ez a példa bemutatja:
-- Kapcsolódás a számológép MCP szerverhez SSE protokollon keresztül
-- LangChain4j használata egy chat bot létrehozásához, amely kihasználja a számológép műveleteit
-- Integráció GitHub AI modellekkel (jelenleg a phi-4 modell használata)
+3. A telepítés kiválasztása előtt ellenőrizze a
+   [Microsoft Foundry modellek kivezetési ütemtervét](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   .
+4. Győződjön meg arról, hogy a számológépszerver fut a következő címen: `localhost:8080`.
 
-A kliens a következő példakérdéseket küldi a működés bemutatására:
+### A LangChain4j-kliens futtatása
+
+Ez a példa a következőket mutatja be:
+- Kapcsolódás az MCP-számológépszerverhez Streamable HTTP transzporton keresztül (`http://localhost:8080/mcp`)
+- Chatbot létrehozása LangChain4j használatával, amely igénybe veszi a számológép műveleteit
+- Integráció egy telepített Microsoft Foundry-modellel
+
+A kliens a működés bemutatására a következő mintalekérdezéseket küldi:
 1. Két szám összegének kiszámítása
 2. Egy szám négyzetgyökének meghatározása
-3. Súgó információk lekérése az elérhető számológép műveletekről
+3. Súgó lekérése az elérhető számológépműveletekről
 
-Futtassa a példát, és ellenőrizze a konzol kimenetet, hogy lássa, hogyan használja az AI modell a számológép eszközöket a kérdések megválaszolásához.
+Amíg a szerver fut, nyisson egy második terminált ebben a projektkönyvtárban, és
+futtassa a klienst. A kliens a tesztforrások között található, ezért szüksége van a tesztek
+osztályútvonalára:
 
-### GitHub modell konfiguráció
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-A LangChain4j kliens a GitHub phi-4 modelljét használja a következő beállításokkal:
+PowerShellben használja a következőt:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+A konzolkimenetből láthatja, hogyan használja a modell a számológépeszközöket.
+A válaszok a telepített modelltől függenek. A kliens naplózza a kéréseket és a
+válaszokat, ezért ne osszon meg érzékeny információkat tartalmazó naplókat.
+
+### A Microsoft Foundry-modell konfigurálása
+
+A LangChain4j-kliens a Microsoft Foundry által biztosított, Azure OpenAI v1-kompatibilis
+végpontot használja:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Különböző GitHub modellek használatához egyszerűen változtassa meg a `modelName` paramétert egy másik támogatott modellre (pl. "claude-3-haiku-20240307", "llama-3-70b-8192" stb.).
+`AZURE_OPENAI_DEPLOYMENT` meg kell egyeznie a modellhez rendelt névvel, amely eltérhet az alapul szolgáló modell nevétől.
+amikor a modellt telepítették.
 
 ## Függőségek
 
-A projekthez a következő kulcsfüggőségek szükségesek:
+A projekt a következő fontos függőségeket igényli:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## A projekt építése
+A szerver a Streamable HTTP transzportra vált a következőben: `src/main/resources/application.properties`:
 
-Építse meg a projektet Maven segítségével:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
+
+## A projekt összeállítása
+
+Állítsa össze a projektet a Maven használatával:
+```bash
+./mvnw clean verify
+```
+
+Windows rendszeren futtassa a következőt: `.\mvnw.cmd clean verify`. A tesztek véletlenszerű loopback
+portot nyitnak, és az MCP Java SDK 2.2.0, valamint a LangChain4j 1.24.1 segítségével felderítik és meghívják
+az összes számológépeszközt.
+Nincs szükség felhőbeli hitelesítő adatokra. A Microsoft Foundry élő hívásai külön,
+hitelesítő adatokhoz kötött lépést jelentenek.
+
+A szerver a következő címhez kötődik: `127.0.0.1` és a Host, illetve Origin fejléceket a
+loopback engedélyezési listái alapján ellenőrzi. Minden kérés saját verziót és képességeket tartalmaz.
 
 ## A szerver futtatása
 
-### Java használatával
+### Java használata
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP Inspector használata
+### Az MCP Inspector használata
 
-Az MCP Inspector egy hasznos eszköz az MCP szolgáltatásokkal való interakcióhoz. A számológép szolgáltatás használatához:
+Az MCP Inspector hasznos eszköz az MCP-szolgáltatásokkal való interakcióhoz. A számológépszolgáltatással való használatához:
 
-1. **Telepítse és indítsa el az MCP Inspectort** egy új terminál ablakban:
+1. **Telepítse és indítsa el az MCP Inspectort** egy új terminálablakban:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
 2. **Nyissa meg a webes felületet** az alkalmazás által megjelenített URL-re kattintva (általában http://localhost:6274)
 
 3. **Konfigurálja a kapcsolatot**:
-   - Állítsa be a szállítás típusát "SSE"-re
-   - Állítsa be az URL-t a futó szerver SSE végpontjára: `http://localhost:8080/sse`
-   - Kattintson a "Connect" gombra
+   - Állítsa a transzport típusát „Streamable HTTP” értékre
+   - Állítsa be az URL-t a futó szerver MCP-végpontjára: `http://127.0.0.1:8080/mcp`
+   - Kattintson a „Connect” gombra
 
-4. **Használja az eszközöket**:
-   - Kattintson a "List Tools"-ra az elérhető számológép műveletek megtekintéséhez
-   - Válasszon eszközt és kattintson a "Run Tool"-ra egy művelet végrehajtásához
+4. **Az eszközök használata**:
+   - Az elérhető számológépműveletek megtekintéséhez kattintson a „List Tools” gombra
+   - Válasszon ki egy eszközt, majd egy művelet végrehajtásához kattintson a „Run Tool” gombra
 
-![MCP Inspector Screenshot](../../../../../../translated_images/hu/tool.c75a0b2380efcf1a.webp)
+Az alábbi, Inspector v0.10.2-ből származó korábbi képernyőkép csak egy `divide`
+eredményt szemléltet. Az SSE-transzport és az `/sse` URL nem a fent ismertetett jelenlegi beállítás része.
 
-### Docker használata
+![A régebbi Inspector képernyőképe: az 1 osztása 2-vel, sikeres 0,50-es eredménnyel.](../../../../../../translated_images/hu/tool.c75a0b2380efcf1a.webp)
 
-A projekt tartalmaz egy Dockerfile-t a konténeres telepítéshez:
+Az aktuális protokoll parancssori, determinisztikus ellenőrzéséhez adja meg kifejezetten a protokoll korszakát:
 
-1. **Építse meg a Docker képet**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Az eszköz a következőt adja vissza: `5.00 + 3.00 = 8.00`. Az alkalmi Inspector-célpontok egyébként
+alapértelmezés szerint a régebbi protokollkorszakot használják.
+
+### A Docker használata
+
+A projekt konténeres telepítéshez Dockerfile-t is tartalmaz:
+
+1. **A Docker-lemezkép összeállítása**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Futtassa a Docker konténert**:
+2. **A Docker-konténer futtatása**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Ez a következőket teszi:
-- Többlépcsős Docker képet épít Maven 3.9.9 és Eclipse Temurin 24 JDK használatával
-- Optimalizált konténer képet hoz létre
-- A szolgáltatást a 8080-as porton teszi elérhetővé
-- Elindítja az MCP számológép szolgáltatást a konténeren belül
+Ez a következőket végzi el:
+- Többlépcsős Docker-lemezképet épít Maven 3.9.16 és Eclipse Temurin 25 használatával
+- Optimalizált konténerlemezképet hoz létre
+- A szolgáltatást elérhetővé teszi a 8080-as porton
+- Elindítja a konténeren belül az MCP-számológépszolgáltatást
 
-A konténer futása után elérheti a szolgáltatást a `http://localhost:8080` címen.
+A szolgáltatás a következő címen érhető el: `http://localhost:8080` a konténer elindítása után.
+`SERVER_ADDRESS` lehetővé teszi a konténerportok továbbítását; a közzétett gazdagépport
+továbbra is csak loopbacken érhető el. Nem helyi telepítés előtt tekintse át az engedélyezési listákat és a hitelesítést.
+A konténer futtatása elkülönül a Maven-tesztektől.
 
-## Hibakeresés
+## Hibaelhárítás
 
-### Gyakori problémák a GitHub tokennel kapcsolatban
+### Gyakori problémák a modellkapcsolattal
 
+1. **Hitelesítési hibák**: Ellenőrizze, hogy a `AZURE_OPENAI_API_KEY` a következőhöz tartozik-e:
+   az erőforráshoz, amelyet a `AZURE_OPENAI_ENDPOINT`.
+2. **A telepítés nem található**: Ellenőrizze, hogy a `AZURE_OPENAI_DEPLOYMENT` pontosan megegyezik-e
+   a Microsoft Foundryban megadott telepítési névvel.
+3. **Sebességkorlátozás**: Ellenőrizze a telepítés kvótáját, és próbálkozzon újra a szolgáltatás által
+   visszaadott időköz letelte után.
+4. **A számológéphez való csatlakozás visszautasítva**: Ellenőrizze, hogy a szerver a következő porton fut-e:
+   8080. A LangChain4j-kliens ezt használja: `localhost`, míg a szerver ezen figyel:
+   IPv4 loopback-cím (`127.0.0.1`). Ha a `localhost` a gépén IPv6-címre oldódik fel, a Maven-kliens indítása előtt állítsa be a Javát úgy, hogy az IPv4-et részesítse előnyben:
+   POSIX-rendszerhéjban használja a következőt:
 
-1. **Token jogosultsági problémák**: Ha 403 Forbidden hibát kap, ellenőrizze, hogy a tokenje a feltételeknek megfelelő jogosultságokkal rendelkezik-e.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-2. **Token nem található**: Ha a "No API key found" hibát kapja, győződjön meg arról, hogy a GITHUB_TOKEN környezeti változó megfelelően be van állítva.
+   A következő
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` helyett.
 
-3. **Korlátozások (Rate Limiting)**: A GitHub API-nak van korlátozása. Ha korlátozási hibával találkozik (429-es státuszkód), várjon néhány percet, majd próbálkozzon újra.
+További segítségért tekintse meg a
+[LangChain4j dokumentációját](https://github.com/langchain4j/langchain4j) és a
+[Microsoft Foundry dokumentációját](https://learn.microsoft.com/azure/ai-foundry/).
 
-4. **Token lejárata**: A GitHub tokenek lejárhatnak. Ha azonosítási hibákat kap egy idő után, generáljon új tokent, és frissítse a környezeti változót.
+## Ellenőrizze, mit tanult
 
-Ha további segítségre van szüksége, nézze meg a [LangChain4j dokumentációját](https://github.com/langchain4j/langchain4j) vagy a [GitHub API dokumentációját](https://docs.github.com/en/rest).
+Szükséges-e élő modelltelepítés ahhoz, hogy a helyi teszt sikeres legyen? Nem. A Maven-tesztek
+helyi tesztadatokat használnak; az élő modellhívásokhoz külön hitelesítő adatokra és telepítésre van szükség.
+
+## Összefoglalás
+
+A számológép helyi Streamable HTTP-kapcsolaton keresztül tesz elérhetővé aritmetikai eszközöket. Az offline
+tesztek az MCP-szolgáltatást az opcionális modellklienstől elkülönítve vizsgálják.
+
+## Hogyan tovább?
+
+Folytassa ezzel: [az első kliens](../../../02-client/README.md).
 
 ---
 

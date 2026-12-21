@@ -1,107 +1,89 @@
-# ការប្រើប្រាស់ម៉ាស៊ីនមេជំនាញ
+# ការប្រើប្រាស់ម៉ាស៊ីនមេកម្រិតខ្ពស់
 
-មានម៉ាស៊ីនមេពីរ​ប្រភេទខុសគ្នាត្រូវបានបង្ហាញក្នុង MCP SDK គឺម៉ាស៊ីនមេធម្មតារបស់អ្នក និងម៉ាស៊ីនមេកម្រិតទាប។ ជាទូទៅ អ្នកនឹងប្រើម៉ាស៊ីនមេធម្មតាដើម្បីបន្ថែមមុខងារ។ ប៉ុន្តែក្នុងករណីខ្លះ អ្នកចង់ពឹងផ្អែកលើម៉ាស៊ីនមេកម្រិតទាប ដូចជា៖
+មេរៀននេះផ្អែកលើ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- សំណង់រចនាសម្ព័ន្ធល្អប្រសើរ។ អាចបង្កើតសំណង់រចនាសម្ព័ន្ធបានស្អាតទាំងម៉ាស៊ីនមេធម្មតា និងម៉ាស៊ីនមេកម្រិតទាប ប៉ុន្តារឿងនេះអាចអះអាងថាវាងាយស្រួលជាមួយម៉ាស៊ីនមេកម្រិតទាបបន្តិច។
-- ការត្រូវការមុខងារ។ មុខងារដែលជំនាញខ្ពស់ខ្លះផ្តល់បានតែជាមួយ
-    ម៉ាស៊ីនមេកម្រិតទាបប៉ុណ្ណោះ។ ជំពូកក្រោយនិយាយពី Elicitation និងមុខងារ Sampling សម្រាប់តំបន់ចាស់
-    ដែលត្រូវបានឈប់បច្ចុប្បន្នភាពនៅ MCP `2026-07-28`។
+**កម្រិត:** កម្រិតខ្ពស់; ជាជម្រើស។ **ការប៉ាន់ប្រមាណរយៈពេល:** ៦០–១២០ នាទី ដោយមិនរាប់បញ្ចូល
+ការរៀបចំបរិស្ថាន។ **តម្រូវការជាមុន:** បង្កើត និងសាកល្បងម៉ាស៊ីនមេនៅក្នុង
+[ផ្លូវសិក្សាស្នូល](../README.md#your-learning-path).
 
-## ម៉ាស៊ីនមេធម្មតាប្រឆាំងម៉ាស៊ីនមេកម្រិតទាប
+**ផ្លូវជាជម្រើស:** ចាប់ពី [ផ្លូវសិក្សា](../README.md#your-learning-path);
+បន្ទាប់មកត្រឡប់មកវិញ ឬស្វែងយល់អំពី
+[ការស្នើសុំព័ត៌មានពីអ្នកប្រើ MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-នេះគឺជាដំណើរការបង្កើតម៉ាស៊ីនមេ MCP ជាមួយម៉ាស៊ីនមេធម្មតា
+## អ្វីដែលអ្នកនឹងរៀន
+
+ប្រៀបធៀបការចុះបញ្ជីកម្រិតខ្ពស់ជាមួយកម្មវិធីដោះស្រាយកម្រិតទាប ហើយធ្វើសុពលកម្មអាគុយម៉ង់របស់ឧបករណ៍
+ដោយប្រើ Pydantic ឬ Zod។
+
+ផ្នែកកូដខាងក្រោមបង្ហាញពីផ្នែកនីមួយៗនៃការអនុវត្ត។
+សម្រាប់ការរៀបចំពេញលេញ និងឧទាហរណ៍ដែលអាចដំណើរការបាន សូមជ្រើសរើសមគ្គុទ្ទេសក៍
+[Python ឬ TypeScript](./code/README.md).
+
+មានម៉ាស៊ីនមេពីរប្រភេទផ្សេងគ្នាដែលបង្ហាញក្នុង MCP SDK គឺម៉ាស៊ីនមេធម្មតា និងម៉ាស៊ីនមេកម្រិតទាប។ ជាទូទៅ អ្នកនឹងប្រើម៉ាស៊ីនមេធម្មតាដើម្បីបន្ថែមមុខងារផ្សេងៗទៅក្នុងវា។ ប៉ុន្តែក្នុងករណីខ្លះ អ្នកចង់ពឹងផ្អែកលើម៉ាស៊ីនមេកម្រិតទាប ដូចជា៖
+
+- ស្ថាបត្យកម្មកាន់តែប្រសើរ។ អាចបង្កើតស្ថាបត្យកម្មស្អាតមួយដោយប្រើទាំងម៉ាស៊ីនមេធម្មតា និងម៉ាស៊ីនមេកម្រិតទាប ប៉ុន្តែអាចនិយាយបានថា ការធ្វើបែបនេះងាយស្រួលជាងបន្តិចជាមួយម៉ាស៊ីនមេកម្រិតទាប។
+- ការគ្រប់គ្រងពិធីការ។ ម៉ាស៊ីនមេកម្រិតទាបបង្ហាញកម្មវិធីដោះស្រាយសំណើដែលមានប្រភេទ
+  ដោយផ្ទាល់។ សម្រាប់ការហៅម៉ូដែលដែលគ្រប់គ្រងដោយកម្មវិធីអតិថិជន សូមប្រើ
+  [កម្មវិធីអតិថិជន LLM របស់អ្នកផ្តល់សេវាផ្ទាល់](../03-llm-client/README.md)មិនមែន
+  ការស្នើសុំគំរូ។ សម្រាប់ការបញ្ចូលរបស់អ្នកប្រើដែលមិនមានព័ត៌មានរសើប សូមប្រើ
+  [ការស្នើសុំព័ត៌មានពីអ្នកប្រើ MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## ម៉ាស៊ីនមេធម្មតា ប្រៀបធៀបនឹងម៉ាស៊ីនមេកម្រិតទាប
+
+នេះជារូបរាងនៃការបង្កើត MCP Server ដោយប្រើម៉ាស៊ីនមេធម្មតា
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# បន្ថែមឧបករណ៍បូក
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// បន្ថែមឧបករណ៍បូក
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ចំណុចគឺ អ្នកប្រុងបញ្ចូលឧបករណ៍ ស្រោមប្រើ ឬការបញ្ជូនដែលអ្នកចង់ឲ្យម៉ាស៊ីនមេមាន។ មិនមានអ្វីខុសទេ។
+ចំណុចសំខាន់គឺ អ្នកបន្ថែមឧបករណ៍ ធនធាន ឬប្រអប់បញ្ចូលនីមួយៗដែលអ្នកចង់ឱ្យម៉ាស៊ីនមេមាន ដោយច្បាស់លាស់។ វាមិនមានអ្វីខុសទេ។  
 
-### វិធីសាស្រ្តម៉ាស៊ីនមេកម្រិតទាប
+### វិធីសាស្ត្រម៉ាស៊ីនមេកម្រិតទាប
 
-ទោះយ៉ាងណា នៅពេលប្រើវិធីសាស្រ្តម៉ាស៊ីនមេកម្រិតទាប អ្នកត្រូវគិតផ្សេង។ ជំនួសការចុះបញ្ជីឧបករណ៍ ពួកអ្នកបង្កើតកម្មវិធីរៀបចំក្រុមហ៊ុនពីរតាមប្រភេទមុខងារ (ឧបករណ៍ ស្រោមប្រើ ឬការបញ្ជូនំ)។ ក្នុងឧទាហរណ៍ឧបករណ៍មានមុខងារពីរតៃ:
+ជាមួយវិធីសាស្ត្រកម្រិតទាប អ្នកដោះស្រាយវិធីសាស្ត្រពិធីការដោយផ្ទាល់។ សម្រាប់
+ឧបករណ៍ក្នុងឧទាហរណ៍នេះ សូមកំណត់កម្មវិធីដោះស្រាយពីរ៖
 
-- រាយបញ្ជីឧបករណ៍ទាំងអស់។ មុខងារមួយត្រូវទទួលខុសត្រូវក្នុងការរាយបញ្ជីឧបករណ៍ទាំងអស់។
-- គ្រប់គ្រងការហៅឧបករណ៍ទាំងអស់។ នៅទីនេះ ក៏មានមុខងារមួយសម្រាប់គ្រប់គ្រងហៅឧបករណ៍ផងដែរ។
+- រាយបញ្ជីឧបករណ៍ទាំងអស់។ មុខងារមួយនឹងទទួលខុសត្រូវចំពោះសំណើទាំងអស់ដើម្បីរាយបញ្ជីឧបករណ៍។
+- ដោះស្រាយការហៅឧបករណ៍ទាំងអស់។ នៅទីនេះផងដែរ មានមុខងារតែមួយប៉ុណ្ណោះដែលដោះស្រាយការហៅឧបករណ៍។
 
-វាមើលទៅមើលច្រើនការងារតិចមែនទេ? ដូច្នេះជំនួសការចុះបញ្ជីឧបករណ៍ ខ្ញុំត្រូវប្រាកដថាឧបករណ៍ត្រូវបានរាយបញ្ជីពេលខ្ញុំរាយបញ្ជីឧបករណ៍ទាំងអស់ ហើយត្រូវបានហៅពេលមានការស្នើសុំសម្រាប់ហៅឧបករណ៍។
+វាហាក់ដូចជាអាចចំណាយការងារតិចជាងមែនទេ? ដូច្នេះ ជំនួសឱ្យការចុះបញ្ជីឧបករណ៍ ខ្ញុំគ្រាន់តែត្រូវប្រាកដថាឧបករណ៍នោះត្រូវបានរាយបញ្ជីពេលខ្ញុំរាយបញ្ជីឧបករណ៍ទាំងអស់ ហើយត្រូវបានហៅនៅពេលមានសំណើចូលដើម្បីហៅឧបករណ៍។ 
 
-មកមើលពីរបៀបកូដឥឡូវនេះឆ្លងកាត់:
+តោះមើលថាកូដមានរូបរាងយ៉ាងដូចម្តេច៖
 
-**Python**
+**Python:** នៅក្នុង SDK 2.x (`mcp>=2.3.0,<3`)សូមបញ្ជូនកម្មវិធីដោះស្រាយ async ទៅកាន់
+`Server` constructor។ កម្មវិធីនីមួយៗទទួលបានបរិបទសំណើ និងប៉ារ៉ាម៉ែត្រដែលមានប្រភេទច្បាស់លាស់
+ហើយត្រឡប់វត្ថុលទ្ធផលពេញលេញមួយ។ លំហាត់នេះបង្ហាញ
+[កម្មវិធីដោះស្រាយការរាយបញ្ជី](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+កម្មវិធីដោះស្រាយការរាយបញ្ជី [TypeScript](#-3--handle-tool-listing) បង្ហាញនៅក្នុង
+លំហាត់ដូចគ្នា។
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // បង្វិលបញ្ជីឧបករណ៍ដែលបានចុះបញ្ជី
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-នៅទីនេះ យើងមានមុខងារមួយដែលត្រឡប់បញ្ជីមុខងារ។ រាល់ធាតុក្នុងបញ្ជីឧបករណ៍ឥឡូវមានវាលដូចជា `name`, `description` និង `inputSchema` ដើម្បីសម្រួលប្រភេទត្រឡប់។ វាអាចផ្តល់ឱ្យយើងដាក់ឧបករណ៍ និងការពិពណ៌នាមុខងាររបស់យើងនៅកន្លែងផ្សេងទៀត។ យើងអាចបង្កើតឧបករណ៍ទាំងអស់នៅក្នុងថត tools ហើយសម្រាប់មុខងារទាំងអស់ឲ្យគម្រោងរបស់អ្នករួចរាល់ដូច្នេះ ៖
+កម្មវិធីដោះស្រាយទាំងនេះត្រឡប់និយមន័យឧបករណ៍។ ឧបករណ៍នីមួយៗមានឈ្មោះ និងស្គីម៉ាបញ្ចូល
+ហើយលំហាត់ Python ក៏រួមបញ្ចូលការពិពណ៌នាផងដែរ។ និយមន័យអាច
+ដាក់នៅក្នុងថតដាច់ដោយឡែក ឧទាហរណ៍៖
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-នេះពិតជាល្អ សំណង់រចនាសម្ព័ន្ធរបស់យើងអាចធ្វើឲ្យមើលទៅស្អាតណាស់។
+ល្អណាស់ យើងអាចរៀបចំស្ថាបត្យកម្មឱ្យមានភាពស្អាតបាន។
 
-ក្នុងការហៅឧបករណ៍ តើវាគឺជាគំនិតដូចគ្នាទេ មុខងារមួយហៅឧបករណ៍ណាមួយ? បាទត្រឹមត្រូវនេះជាកូដសម្រាប់វា៖
+ចុះការហៅឧបករណ៍វិញ តើគំនិតដូចគ្នាដែរឬទេ គឺប្រើកម្មវិធីដោះស្រាយតែមួយសម្រាប់ហៅឧបករណ៍ណាមួយ? បាទ/ចាស ត្រឹមត្រូវ នេះជាកូដសម្រាប់ធ្វើដូច្នោះ៖
 
-**Python**
+**Python:** សូមមើល [កម្មវិធីដោះស្រាយការហៅ](#-4--handle-calling-a-tool) នៅក្នុងលំហាត់។
+វាជ្រើសរើសឧបករណ៍តាមឈ្មោះ ធ្វើសុពលកម្មអាគុយម៉ង់របស់វា ហើយត្រឡប់លទ្ធផលឧបករណ៍។
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools គឺជា dictionary ដែលមានឈ្មោះឧបករណ៍ជា key
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+ឧទាហរណ៍ [TypeScript](#-3--handle-tool-listing) រួមបញ្ចូលកម្មវិធីដោះស្រាយទាំងពីរ៖ វា
+ស្វែងរកឧបករណ៍តាមឈ្មោះ ធ្វើសុពលកម្មអាគុយម៉ង់ ហើយហៅ callback របស់វា។
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## កែលម្អវិធីសាស្ត្រដោយប្រើការធ្វើសុពលកម្ម
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+កម្មវិធីដោះស្រាយឧបករណ៍ក៏ត្រូវធ្វើសុពលកម្មអាគុយម៉ង់ដែលពួកវាទទួលបានផងដែរ។ Python ប្រើ
+Pydantic ក្នុងឧទាហរណ៍នេះ ហើយ TypeScript ប្រើ Zod។ គំនិតគឺ៖
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO ហៅឧបករណ៍,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-ដូចដែលអ្នកឃើញពីកូដខាងលើ យើងត្រូវបំលែងឧបករណ៍ដើម្បីហៅ និងជាមួយនឹងអាគុយម៉ង់ ហើយបន្ទាប់មកត្រូវបន្តទៅការហៅឧបករណ៍។
-
-## កែលម្អវិធីសាស្រ្តជាមួយការផ្ទៀងផ្ទាត់
-
-រហូតដល់ពេលនេះ អ្នកបានឃើញវិធីសាស្រ្តចុះបញ្ជីឧបករណ៍ ស្រោមប្រើ និងការបញ្ជូន ត្រូវបានជំនួសដោយមុខងារចំនួនពីរប្រភេទមុខងារតែម្តង។ តើយើងត្រូវធ្វើអ្វីបន្ថែមទៀត? យើងគួរតែបន្ថែមការផ្ទៀងផ្ទាត់ ដើម្បីធានាថាឧបករណ៍ត្រូវបានហៅជាមួយនឹងអាគុយម៉ង់ត្រឹមត្រូវ។ រាល់ runtime មានដំណោះស្រាយផ្ទាល់ខ្លួន សម្រាប់ Python ប្រើ Pydantic ហើយសម្រាប់ TypeScript ប្រើ Zod។ គំនិតគឺយើងធ្វើដូចខាងក្រោម៖
-
-- ផ្លាស់ប្តូរតុល្យភាពសម្រាប់បង្កើតមុខងារ (ឧបករណ៍ ស្រោមប្រើ ឬការបញ្ជូន) ទៅថតជាក់លាក់របស់វា។
-- បន្ថែមវិធីសាស្រ្តត្រួតពិនិត្យសំណើដែលមកដល់ ដើម្បីឧទាហរណ៍ហៅឧបករណ៍។
+- ផ្លាស់ទីតក្កវិជ្ជាសម្រាប់បង្កើតមុខងារ (ឧបករណ៍ ធនធាន ឬប្រអប់បញ្ចូល) ទៅកាន់ថតផ្ទាល់ខ្លួនរបស់វា។
+- បន្ថែមវិធីធ្វើសុពលកម្មសំណើចូល ឧទាហរណ៍ សំណើឱ្យហៅឧបករណ៍។
 
 ### បង្កើតមុខងារ
 
-ដើម្បីបង្កើតមុខងារ យើងត្រូវបង្កើតឯកសារសម្រាប់មុខងារនោះ និងប្រាកដថាវាមានវាលបាច់ដែលត្រូវការសម្រាប់មុខងារនោះ។ វាលខុសគ្នាមួយចំនួនរវាងឧបករណ៍ ស្រោមប្រើ និងការបញ្ជូន។
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # ផ្ទៀងផ្ទាត់ការបញ្ចូលដោយប្រើគំរូ Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: បន្ថែម Pydantic ដូច្នេះយើងអាចបង្កើត AddInputModel និងផ្ទៀងផ្ទាត់ args បាន
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-នៅទីនេះ អ្នកអាចឃើញពីវិធីសាស្រ្តដូចខាងក្រោម៖
-
-- បង្កើត schema ដោយប្រើ Pydantic `AddInputModel` មានវាល `a` និង `b` ក្នុងឯកសារ *schema.py*។
-- ព្យាយាមបំលែងសំណើដែលមកដល់ឲ្យស្របជាប្រភេទ `AddInputModel` បើមានការខុសគ្នានៅពាក្យបញ្ជា នេះនឹងធ្វើឲ្យកើតកំហុស៖
-
-   ```python
-   # add.py
-    try:
-        # ពិនិត្យការបញ្ចូលដោយប្រើម៉ូឌែល Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-អ្នកអាចជ្រើសរើសដាក់បង្កើតវិធីសាស្រ្តនេះក្នុងការហៅឧបករណ៍ផ្ទាល់ ឬក្នុងមុខងារគ្រប់គ្រង។
+មុខងារនីមួយៗមានវាលចាំបាច់ខុសៗគ្នា។ លំហាត់ [ឧបករណ៍](#-2--creating-a-tool)
+កំណត់ `add` ឧបករណ៍ និងស្គីម៉ាបញ្ចូលរបស់វា។ កម្មវិធីដោះស្រាយ Python ធ្វើសុពលកម្ម
+អាគុយម៉ង់របស់វាដោយប្រើ Pydantic; កំហុសសុពលកម្មត្រូវបានរាយការណ៍ទៅកាន់កម្មវិធីអតិថិជនដោយ
+កម្មវិធីដោះស្រាយការហៅ។
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- ក្នុងមុខងារគ្រប់គ្រងការហៅឧបករណ៍ទាំងអស់ ឥឡូវនេះយើងព្យាយាមបំលែងសំណើដែលមកដល់ទៅ schema ដដែលនៃឧបករណ៍៖
+កម្មវិធី [ដោះស្រាយការហៅ TypeScript](#-3--handle-tool-listing) ញែកអាគុយម៉ង់ចូល
+ដោយប្រើស្គីម៉ា Zod របស់ឧបករណ៍ មុនពេលហៅ callback របស់វា។ វា
+ញែកការធ្វើសុពលកម្ម និងតក្កវិជ្ជាឧបករណ៍ចេញពីកម្មវិធីដោះស្រាយសំណើរបស់ម៉ាស៊ីនមេ។
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## លំហាត់៖ បង្កើតម៉ាស៊ីនមេកម្រិតទាប
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+ក្នុងលំហាត់នេះ យើងនឹងធ្វើដូចខាងក្រោម៖
 
-    បើវាជោគជ័យវានឹងបន្តហៅឧបករណ៍ពិតប្រាកដ៖
+1. បង្កើតម៉ាស៊ីនមេកម្រិតទាបដែលដោះស្រាយការរាយបញ្ជីឧបករណ៍ និងការហៅឧបករណ៍។
+1. អនុវត្តស្ថាបត្យកម្មដែលអ្នកអាចបន្តសាងសង់បន្ថែមបាន។
+1. បន្ថែមការធ្វើសុពលកម្ម ដើម្បីធានាថាការហៅឧបករណ៍របស់អ្នកត្រូវបានធ្វើសុពលកម្មត្រឹមត្រូវ។
 
-    ```typescript
-    const result = await tool.callback(input);
-    ```
+### -១- បង្កើតស្ថាបត្យកម្ម
 
-ដូចដែលអ្នកឃើញ វិធីសាស្រ្តនេះបង្កើតសំណង់រចនាសម្ព័ន្ធល្អ ពីព្រោះរាល់វត្ថុមានទីតាំងមួយ ផ្ទុកក្នុងថតខ្លួនឯង គឺ tools/, resources/ ឬ prompts ។
-
-ល្អណាស់ យើងសាកល្បងកសាងវាបន្ទាប់។
-
-## អនុវត្តន៍៖ បង្កើតម៉ាស៊ីនមេកម្រិតទាប
-
-ក្នុងសកម្មភាពនេះ យើងនឹងធ្វើដូចខាងក្រោម៖
-
-1. បង្កើតម៉ាស៊ីនមេកម្រិតទាប គ្រប់គ្រងការរាយបញ្ជីឧបករណ៍ និងការហៅឧបករណ៍។
-1. អនុវត្តសំណង់រចនាសម្ព័ន្ធដែលអ្នកអាចសាងសង់លើវា។
-1. បន្ថែមការផ្ទៀងផ្ទាត់ដើម្បីធានាថាការហៅឧបករណ៍ត្រូវបានផ្ទៀងផ្ទាត់យ៉ាងត្រឹមត្រូវ។
-
-### -1- បង្កើតសំណង់រចនាសម្ព័ន្ធ
-
-អ្វីដែលយើងត្រូវដោះស្រាយជំពូកដំបូងគឺសំណង់រចនាសម្ព័ន្ធដែលជួយឲ្យយើងអាចពង្រីកបាន ខាងក្រោមនេះជារូបមន្ត៖
+រឿងដំបូងដែលយើងត្រូវដោះស្រាយគឺស្ថាបត្យកម្មដែលជួយឱ្យយើងពង្រីកបាន នៅពេលបន្ថែមមុខងារបន្ថែម នេះជារូបរាងរបស់វា៖
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-ឥឡូវនេះយើងបានរៀបចំសំណង់រចនាសម្ព័ន្ធដែលធានាថា អ្នកអាចបន្ថែមឧបករណ៍ថ្មីៗនៅក្នុងថត tools បានយ៉ាងងាយស្រួល។ អ្នកអាចបន្ថែមថតរងសម្រាប់ resources និង prompts ថែមទៀត។
+ឥឡូវនេះ យើងបានរៀបចំស្ថាបត្យកម្មដែលធានាថា យើងអាចបន្ថែមឧបករណ៍ថ្មីៗទៅក្នុងថត tools បានយ៉ាងងាយស្រួល។ អ្នកអាចអនុវត្តតាមនេះ ដើម្បីបន្ថែមថតរងសម្រាប់ធនធាន និងប្រអប់បញ្ចូល។
 
-### -2- បង្កើតឧបករណ៍
+### -២- បង្កើតឧបករណ៍
 
-មកមើលពីរបៀបបង្កើតឧបករណ៍បន្ទាប់។ ជាដំបូង វាត្រូវបានបង្កើតក្នុងថត *tool* របស់វា ដូចខាងក្រោម៖
+បន្ទាប់មក តោះមើលពីរបៀបបង្កើតឧបករណ៍។ ជាដំបូង ត្រូវបង្កើតវានៅក្នុងថតរង *ឧបករណ៍* របស់វា ដូចខាងក្រោម៖
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # ផ្ទៀងផ្ទាត់ការបញ្ចូលដោយប្រើម៉ូឌែល Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: បន្ថែម Pydantic ដើម្បីដែលយើងអាចបង្កើត AddInputModel និងផ្ទៀងផ្ទាត់ args បាន
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-អ្វីដែលយើងឃើញនៅទីនេះគឺរបៀបកំណត់ឈ្មោះ ការពិពណ៌នា និង schema នាំចូលប្រើ Pydantic ហើយមានមុខងារគ្រប់គ្រងដែលត្រូវបានហៅពេលឧបករណ៍នេះត្រូវបានហៅ។ ចុងក្រោយ យើងបង្ហាញ `tool_add` ដែលជាផ្ទាំងតំណរទាំងអស់នៃលក្ខណៈទាំងនេះ។
+វចនានុក្រម `add` មានឈ្មោះ ការពិពណ៌នា ស្គីម៉ាបញ្ចូល និងកម្មវិធីដោះស្រាយ។
 
-នៅមាន *schema.py* ដែលប្រើសម្រាប់កំណត់ schema នាំចូលសម្រាប់ឧបករណ៍របស់យើង៖
+ក៏មាន *schema.py* ដែលប្រើសម្រាប់កំណត់ស្គីម៉ាបញ្ចូលដែលឧបករណ៍របស់យើងប្រើផងដែរ៖
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-យើងត្រូវបំពេញ *__init__.py* ដើម្បីធានាថាតម្លៃថត tools ត្រូវបានប្រើជាម៉ូឌុល។ លើសពីនេះ យើងត្រូវបង្ហាញម៉ូឌុលនៅក្នុង វាថ្មីៗដូចខាងក្រោម៖
+យើងក៏ត្រូវបំពេញ *__init__.py* ដើម្បីធានាថាថត tools ត្រូវបានចាត់ទុកជាម៉ូឌុល។ លើសពីនេះ យើងត្រូវបង្ហាញម៉ូឌុលនៅក្នុងវា ដូចខាងក្រោម៖
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-យើងអាចបន្ថែមទៅឯកសារនេះបើបន្ថែមឧបករណ៍ថ្មី។
+យើងអាចបន្តបន្ថែមទៅក្នុងឯកសារនេះ នៅពេលបន្ថែមឧបករណ៍ថ្មីៗ។
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-នៅទីនេះ យើងបង្កើតផ្ទាំងដែលមានលក្ខណៈ៖
+នៅទីនេះ យើងបង្កើតវចនានុក្រមមួយដែលមានលក្ខណៈសម្បត្តិដូចខាងក្រោម៖
 
-- name, រូបមន្តឈ្មោះឧបករណ៍។
-- rawSchema, នេះគឺ schema Zod ដែលប្រើសម្រាប់ផ្ទៀងផ្ទាត់សំណើដែលមកដល់ក្នុងការហៅឧបករណ៍នេះ។
-- inputSchema, schema នេះប្រើដោយមុខងារគ្រប់គ្រង។
-- callback, ប្រើសម្រាប់ហៅឧបករណ៍។
+- name គឺជាឈ្មោះរបស់ឧបករណ៍។
+- rawSchema គឺជាស្គីម៉ា Zod ដែលនឹងត្រូវប្រើដើម្បីធ្វើសុពលកម្មសំណើចូលសម្រាប់ហៅឧបករណ៍នេះ។
+- inputSchema គឺជាស្គីម៉ា JSON ដែលបង្ហាញទៅកាន់កម្មវិធីអតិថិជន នៅពេលពួកគេរាយបញ្ជីឧបករណ៍។
+- callback ប្រើសម្រាប់ហៅឧបករណ៍។
 
-មាន `Tool` ដែលប្រើបម្លែងផ្ទាំងនេះទៅប្រភេទដែល mcp server handler ទទួលបាន ហើយវាមើលទៅដូចខាងក្រោម៖
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-ហើយមាន *schema.ts* ដែលយើងរក្សាទុក schema នាំចូល សម្រាប់ឧបករណ៍មួយៗ ដូចខាងក្រោមដែលមាន schema មួយនៅបច្ចុប្បន្ន ប៉ុន្តែបើបន្ថែមឧបករណ៍ អាចបន្ថែមធាតុជាច្រើន៖
+ឯកសារ `schema.ts` កំណត់ស្គីម៉ាបញ្ចូល៖
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-ល្អណាស់ យើងបន្តដំណើរការគ្រប់គ្រងការរាយបញ្ជីឧបករណ៍បន្ទាប់។
+ឯកសារ `index.ts` ប្រមូលផ្តុំឧបករណ៍សម្រាប់ម៉ាស៊ីនមេ៖
 
-### -3- គ្រប់គ្រងការរាយបញ្ជីឧបករណ៍
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-បន្ទាប់មក ដើម្បីគ្រប់គ្រងការរាយបញ្ជីឧបករណ៍ យើងត្រូវបង្កើតមុខងារគ្រប់គ្រងសំណើសម្រាប់វា។ នេះគឺអ្វីដែលយើងត្រូវបន្ថែមទៅក្នុងឯកសារម៉ាស៊ីនមេ៖
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+ល្អណាស់ តោះបន្តទៅការដោះស្រាយការរាយបញ្ជីឧបករណ៍របស់យើង។
+
+### -៣- ដោះស្រាយការរាយបញ្ជីឧបករណ៍
+
+បន្ទាប់មក ដើម្បីដោះស្រាយការរាយបញ្ជីឧបករណ៍ យើងត្រូវរៀបចំកម្មវិធីដោះស្រាយសំណើមួយ។ នេះជាអ្វីដែលយើងត្រូវបន្ថែមទៅក្នុងឯកសារម៉ាស៊ីនមេ៖
 
 **Python**
 
 ```python
-# កូដបានលុបទុកសម្រាប់រំលេចខ្លី
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-នៅទីនេះ យើងបន្ថែម decorator `@server.list_tools` និងមុខងារអនុវត្ត `handle_list_tools`។ នៅក្នុងមុខងារនេះ យើងត្រូវបង្កើតបញ្ជីឧបករណ៍។ ចំណាំថារាល់ឧបករណ៍ត្រូវមានឈ្មោះ ការពិពណ៌នា និង inputSchema។
+នៅទីនេះ យើងអនុវត្តមុខងារ `handle_list_tools` ហើយបន្ទាប់មកបញ្ជូនវាទៅម៉ាស៊ីនមេជា `on_list_tools=handle_list_tools`។ ក្នុងមុខងារនេះ យើងត្រូវបង្កើតបញ្ជីឧបករណ៍។ សូមកត់សម្គាល់ថា ឧបករណ៍នីមួយៗត្រូវមានឈ្មោះ ការពិពណ៌នា និងស្គីម៉ាបញ្ចូល (`input_schema` នៅក្នុង Python, `inputSchema` នៅលើខ្សែបញ្ជូន). `convert_to_json` បម្លែងម៉ូដែល Pydantic ទៅជាស្គីម៉ា JSON សូមមើល [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) សម្រាប់ការអនុវត្តរបស់វា។   
 
 **TypeScript**
 
-ដើម្បីដាក់តំណាងសំណើរ​សម្រាប់រាយបញ្ជីឧបករណ៍ ត្រូវហៅ `setRequestHandler` លើម៉ាស៊ីនមេជាមួយ schema សមរម្យ `ListToolsRequestSchema`។
+ប្រើ `setRequestHandler` ជាមួយខ្សែអក្សរវិធីសាស្ត្រ `"tools/list"` ដើម្បីដំឡើងកម្មវិធីដោះស្រាយការរាយបញ្ជី៖
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// កូដបានលុបចេញសម្រាប់ការសង្ខេប
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // ត្រឡប់មកនូវបញ្ជីឧបករណ៍ដែលបានចុះបញ្ជីរួចហើយ
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-ល្អ ឥឡូវ យើងបានដោះស្រាយផ្នែករាយបញ្ជីឧបករណ៍ មកមើលពីរបៀបហៅឧបករណ៍បន្ទាប់។
+ល្អណាស់ ឥឡូវនេះយើងបានបញ្ចប់ផ្នែករាយបញ្ជីឧបករណ៍ហើយ តោះមើលពីរបៀបហៅឧបករណ៍បន្ទាប់។
 
-### -4- គ្រប់គ្រងការហៅឧបករណ៍
+### -៤- ដោះស្រាយការហៅឧបករណ៍
 
-ដើម្បីហៅឧបករណ៍ យើងត្រូវបង្កើតមុខងារគ្រប់គ្រងសំណើមួយទៀត ដែលផ្ដោតលើការដាក់បញ្ជាក់មុខងារដែលត្រូវហៅ និងអាគុយម៉ង់ដែលត្រូវប្រើ។
+ដើម្បីហៅឧបករណ៍ យើងត្រូវរៀបចំកម្មវិធីដោះស្រាយសំណើមួយទៀត ដែលលើកនេះផ្តោតលើការដោះស្រាយសំណើដែលបញ្ជាក់ថាត្រូវហៅមុខងារណាមួយ និងដោយប្រើអាគុយម៉ង់អ្វីខ្លះ។
 
 **Python**
 
-ដើម្បីប្រើ decorator `@server.call_tool` និងអនុវត្តវាដោយមុខងារ `handle_call_tool`។ ក្នុងមុខងារនេះ យើងត្រូវបំលែងឈ្មោះឧបករណ៍ អាគុយម៉ង់ និងធានាថាអាគុយម៉ង់ត្រូវត្រូវសម្រាប់ឧបករណ៍។ អ្នកអាចផ្ទៀងផ្ទាត់អាគុយម៉ង់ក្នុងមុខងារនេះ ឬក្នុងឧបករណ៍ផ្ទាល់។
+តោះអនុវត្តមុខងារមួយដូចជា `handle_call_tool` ហើយបញ្ជូនវាទៅម៉ាស៊ីនមេជា `on_call_tool=handle_call_tool`។ នៅក្នុងមុខងារនោះ យើងត្រូវញែកឈ្មោះឧបករណ៍ និងអាគុយម៉ង់របស់វា ហើយធានាថាអាគុយម៉ង់ត្រឹមត្រូវសម្រាប់ឧបករណ៍នោះ។ យើងអាចធ្វើសុពលកម្មអាគុយម៉ង់នៅក្នុងមុខងារនេះ ឬនៅផ្នែកបន្ទាប់ក្នុងឧបករណ៍ផ្ទាល់។
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools គឺជាឌិចស្យូណារីដែលមានឈ្មោះឧបករណ៍ជាគូនខ្នង
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # ហៅឧបករណ៍
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-នេះគឺជា​អ្វី​ដែលកើតឡើង៖
+នេះជាអ្វីដែលកើតឡើង៖
 
-- ឈ្មោះឧបករណ៍មានស្រាប់ជាប៉ារ៉ាម៉ែត្រ `name` ដែលមានរូបមន្តក្នុង អាគុយម៉ង់ជា `arguments`។
+- ឈ្មោះឧបករណ៍ និងអាគុយម៉ង់របស់វាមកពីប៉ារ៉ាម៉ែត្រសំណើ `params.name` ហើយ `params.arguments`.
 
-- ឧបករណ៍ត្រូវបានហៅជាមួយ `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`។ ការផ្ទៀងផ្ទាត់អាគុយម៉ង់ប្រព្រឹត្តនៅក្នុងគុណលក្ខណៈ `handler` ដែលបង្ហាញមុខងារ ប្រសិនបើខ្វះវានឹងបញ្ចេញករណីកំហុស។
+- ឧបករណ៍ត្រូវបានហៅដោយប្រើ `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`។ ការធ្វើសុពលកម្មអាគុយម៉ង់កើតឡើងនៅក្នុងលក្ខណៈសម្បត្តិ `handler` ដែលចង្អុលទៅមុខងារមួយ; ប្រសិនបើវាបរាជ័យ វានឹងបង្កើតករណីលើកលែង។ 
 
-ឥឡូវនេះ យើងបានយល់ព្រមច្បាស់ពីការរាយបញ្ជី និងហៅឧបករណ៍ដោយប្រើម៉ាស៊ីនមេកម្រិតទាប។
+ឥឡូវនេះ យើងបានយល់ច្បាស់អំពីការរាយបញ្ជី និងការហៅឧបករណ៍ដោយប្រើម៉ាស៊ីនមេកម្រិតទាបហើយ។
 
-មើល [ឧទាហរណ៍ពេញលេញ](./code/README.md) នៅទីនេះ
+សូមមើល [ឧទាហរណ៍ពេញលេញ](./code/README.md) នៅទីនេះ
 
-## ការចាត់តាំង
+## កិច្ចការ
 
-ពង្រីកកូដដែលអ្នកទទួលបានជាមួយឧបករណ៍ ស្រោមប្រើ និងការបញ្ជូន ជាច្រើន ហើយទស្សនាថា អ្នកត្រូវបញ្ចូលឯកសារតែក្នុងថត tools ប៉ុណ្ណោះ។
+បន្ថែមឧបករណ៍មួយទៅក្នុងថត tools និងលិបិក្រមរបស់វា។ សម្រាប់ធនធាន ឬប្រអប់បញ្ចូល
+សូមបន្ថែមកម្មវិធីដោះស្រាយ និងការចុះបញ្ជីដែលត្រូវគ្នាផងដែរ។
 
-*មិនមានដំណោះស្រាយបង្ហាញ*
+ប្រើ [ឧទាហរណ៍ពេញលេញ](./code/README.md) ជាចំណុចចាប់ផ្តើម។
 
-## សេចក្ដីសរុប
+## សេចក្តីសង្ខេប
 
-នៅក្នុងជំពូកនេះ យើងបានឃើញរបៀបម៉ាស៊ីនមេកម្រិតទាបដំណើរការ ហើយវាអាចជួយបង្កើតសំណង់រចនាសម្ព័ន្ធល្អដែលអាចអភិវឌ្ឍបាន។ យើងក៏បានពិភាក្សាអំពីការផ្ទៀងផ្ទាត់ និងបង្ហាញពីវិធីនៃការប្រើបណ្ណាល័យផ្ទៀងផ្ទាត់ដើម្បីបង្កើត schema សម្រាប់ការផ្ទៀងផ្ទាត់នាំចូល។
+ក្នុងជំពូកនេះ យើងបានឃើញពីរបៀបដំណើរការរបស់វិធីសាស្ត្រម៉ាស៊ីនមេកម្រិតទាប និងរបៀបដែលវាអាចជួយយើងបង្កើតស្ថាបត្យកម្មដ៏ល្អមួយ ដែលយើងអាចបន្តសាងសង់បន្ថែមបាន។ យើងក៏បានពិភាក្សាអំពីការធ្វើសុពលកម្ម ហើយអ្នកបានរៀនពីរបៀបប្រើបណ្ណាល័យធ្វើសុពលកម្ម ដើម្បីបង្កើតស្គីម៉ាសម្រាប់ធ្វើសុពលកម្មការបញ្ចូល។
 
-## តើអ្វីទៅបន្ទាប់
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
 
-- បន្ទាប់៖ [ការផ្ទៀងផ្ទាត់ជា​សាមញ្ញ](../11-simple-auth/README.md)
+ហេតុអ្វីត្រូវធ្វើសុពលកម្មអាគុយម៉ង់នៅក្នុងកម្មវិធីដោះស្រាយកម្រិតទាប? អ្នកហៅអាចផ្ញើការបញ្ចូលមិនត្រឹមត្រូវ;
+កម្មវិធីដោះស្រាយត្រូវបដិសេធវា ជាជាងសន្មតថាវាត្រូវនឹងស្គីម៉ាដែលបានបង្ហាញ។
+
+## បន្ទាប់គឺ
+
+ត្រឡប់ទៅ [ផ្លូវសិក្សា](../README.md#your-learning-path) ឬស្វែងយល់អំពី
+[ការស្នើសុំព័ត៌មានពីអ្នកប្រើ MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

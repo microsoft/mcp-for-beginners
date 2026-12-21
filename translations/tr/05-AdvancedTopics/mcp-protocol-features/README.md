@@ -1,723 +1,183 @@
-# MCP Protokol Özellikleri Derinlemesine İnceleme
+# Durumsuz bir MCP uygulamasında protokol özellikleri
 
-Bu rehber, temel araç ve kaynak yönetiminin ötesine geçen gelişmiş MCP protokol özelliklerini inceler. Bu özellikleri anlamak, daha sağlam, kullanıcı dostu ve üretime hazır MCP sunucuları oluşturmanıza yardımcı olur.
+Bu ders [MCP specification 2026-07-28 sürümünü hedefler](https://modelcontextprotocol.io/specification/2026-07-28).
+Çalıştırılabilir tüm Python örnekleri **3.13.17** ve resmî `mcp` SDK’yı kullanır
+**2.3.0**. Şunları yükleyin: [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) için
+`pytest` **9.2.0** ve sabitlenmiş bağımlılık kümesini.
 
-> **İleriye bakış:** `2026-07-28` sürüm adayında Logging primi sona erdiriliyor (stdio için `stderr` ve yapılandırılmış gözlemlenebilirlik için OpenTelemetry tercih ediliyor), aşağıda belirtilen Sunucu Yaşam Döngüsü Olaylarında referans verilen `initialize`/oturum modeli kaldırılıyor ve deneysel Görevler özelliği, yeni `tasks/get`/`tasks/update`/`tasks/cancel` yaşam döngüsüyle ayrı bir Görevler uzantısına taşınıyor. Detaylar için bkz. [MCP'deki Değişiklikler: 2026-07-28 Sürüm Adayı](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Aşama 5 · İleri Düzey · Tahmini süre: 60–120 dakika**, kurulum, indirmeler
+ve bulut kaynaklarının sağlanması hariç. Önce [Modül 09’u](../../09-CaseStudy/README.md),
+tamamlayın, ardından [yerel test ortamını](../README.md#run-and-validate).
+Yaşam süresi (TTL) önbelleğe alınmış bir sonucun ne kadar süreyle yeniden kullanılabileceğini belirtir.
+JSON-RPC, istekler, yanıtlar ve hatalar için kullanılan ileti biçimidir.
+Sunucu tarafından gönderilen olaylar (SSE) sunucu olaylarını HTTP üzerinden taşır.
 
-## Kapsanan Özellikler
+## Öğrenme hedefleri
 
-1. **İlerleme Bildirimleri** - Uzun süren işlemler için ilerlemeyi raporlama  
-2. **İstek İptali** - İstemcilerin devam eden istekleri iptal etmesine izin verme  
-3. **Kaynak Şablonları** - Parametrelerle dinamik kaynak URI'ları  
-4. **Sunucu Yaşam Döngüsü Olayları** - Doğru başlatma ve kapatma  
-5. **Logging Kontrolü** - Sunucu tarafı günlükleme yapılandırması  
-6. **Hata Yönetimi Kalıpları** - Tutarlı hata yanıtları  
+- Başlatma el sıkışması olmadan sunucu özelliklerini keşfedin.
+- Araçları, kaynakları, kaynak şablonlarını ve istemleri kullanın.
+- İstek kapsamındaki ilerlemeyi bildirin ve iptal edilen işleri temizleyin.
+- Çok turlu bir isteği (MRTR).
+- tamamlayın.
+- Protokol hatalarını araç yürütme hatalarından ayırt edin.
 
----
+## Güncel önbellek ipuçlarını, günlük kaydı kurallarını ve uzantı sınırlarını uygulayın.
 
-## 1. İlerleme Bildirimleri
+Şuradan `05-AdvancedTopics`:
 
-Zaman alan işlemler için (veri işleme, dosya indirme, API çağrıları) ilerleme bildirimleri kullanıcıları bilgilendirir.
-
-### Nasıl Çalışır
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (uzun işlem)
-    Server-->>Client: bildirim: ilerleme %10
-    Server-->>Client: bildirim: ilerleme %50
-    Server-->>Client: bildirim: ilerleme %90
-    Server->>Client: sonuç (tamamlandı)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
-  
-### Python Uygulaması
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # İlerleme hesaplaması için dosya boyutunu alın
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Parçayı işleyin
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # İlerleme bildirimini gönderin
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Her öğeden sonra ilerlemeyi raporlayın
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-  
-### TypeScript Uygulaması
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // İlerleme bildirimi gönder
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-  
-### İstemci İşleme (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# İşleyici kaydet
-session.on_notification("notifications/progress", handle_progress)
-
-# Aracı çağır (ilerleme güncellemeleri işleyici aracılığıyla gelecek)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-  
----
-
-## 2. İstek İptali
-
-İstemcilerin artık gerek duyulmayan veya çok uzun süren istekleri iptal etmesine izin verin.
-
-### Python Uygulaması
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Birçok sayfada arama yap
-            # İptal isteği olup olmadığını kontrol et
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Sayfa aramasını simüle et
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Küçük gecikme iptal kontrollerine olanak tanır
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Kısmi sonuçları döndür
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-  
-### İptal Bağlamı Uygulama
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Normal zaman aşımı, devam et
-```
-  
-### İstemci Tarafı İptali
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # İptal talebi
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-  
----
-
-## 3. Kaynak Şablonları
-
-Kaynak şablonları, parametrelerle dinamik URI oluşturmayı sağlar, API'ler ve veritabanları için kullanışlıdır.
-
-### Şablonları Tanımlama
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # URI'yi çözümleyerek parametreleri çıkarır
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-  
-### TypeScript Uygulaması
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub konu URI'sini ayrıştır
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-  
----
-
-## 4. Sunucu Yaşam Döngüsü Olayları
-
-Doğru başlatma ve kapatma işlemleri, temiz kaynak yönetimini sağlar.
-
-### Python Yaşam Döngüsü Yönetimi
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Paylaşılan durum
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Başlangıç
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Sunucu burada çalışıyor
-    
-    # Kapatma
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-  
-### TypeScript Yaşam Döngüsü
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Kaynakları başlat
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Sunucuyu başlat
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Kaynakları temizle
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // this.dbConnection öğesini güvenli şekilde kullan
-      // ...
-    });
-  }
-}
-
-// Nazik kapanış ile kullanım
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-  
----
-
-## 5. Logging Kontrolü
-
-MCP, istemcilerin kontrol edebileceği sunucu tarafı günlükleme seviyelerini destekler.
-
-### Günlükleme Seviyelerini Uygulama
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# MCP seviyelerini Python günlükleme seviyelerine eşleştir
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-  
-### İstemciye Günlük Mesajları Gönderme
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # İstemciye günlük bildirim gönder
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Çalışma yap...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-  
----
-
-## 6. Hata Yönetimi Kalıpları
-
-Tutarlı hata yönetimi hata ayıklamayı ve kullanıcı deneyimini iyileştirir.
-
-### MCP Hata Kodları
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-  
-### Yapılandırılmış Hata Yanıtları
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Girişi doğrula
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # İzinleri kontrol et
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # İşlemi gerçekleştir
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Beklenmeyen hataları kaydet
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-  
-### TypeScript'te Hata Yönetimi
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Daha fazla doğrulama...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Zaten bir MCP hatası
-    }
-    
-    // Diğer hataları dönüştür
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Bilinmeyen hata
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-  
----
-
-## Deneysel Özellikler (MCP 2025-11-25)
-
-Bu özellikler spesifikasyonda deneysel olarak işaretlenmiştir:
-
-### Görevler (Uzun Süreli İşlemler)
-
-```python
-# Görevler, durumu takip ederek uzun süren işlemlerin takibini sağlar
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Görev başlatıldı bildir
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Eğitim döngüsü
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-  
-### Araç Açıklamaları
-
-```python
-# Açıklamalar, araç davranışı hakkında meta veri sağlar
-@app.tool(
-    annotations={
-        "destructive": False,      # Veriyi değiştirmez
-        "idempotent": True,        # Tekrar denemek güvenlidir
-        "timeout_seconds": 30,     # Beklenen maksimum süre
-        "requires_approval": False # Kullanıcı onayı gerekmez
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-  
----
-
-## Sonraki Adımlar
-
-- [Modül 8 - En İyi Uygulamalar](../../08-BestPractices/README.md)  
-- [5.14 - Bağlam Mühendisliği](../mcp-contextengineering/README.md)  
-- [MCP Spesifikasyon Değişiklik Günlüğü](https://spec.modelcontextprotocol.io/)  
-
----
-
-## Ek Kaynaklar
-
-- [MCP Spesifikasyonu 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)  
-- [JSON-RPC 2.0 Hata Kodları](https://www.jsonrpc.org/specification#error_object)  
-- [Python SDK Örnekleri](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)  
-- [TypeScript SDK Örnekleri](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+
+sunucu [ve](../../../../05-AdvancedTopics/samples/advanced_server.py) istemci
+[bu](../../../../05-AdvancedTopics/samples/advanced_client.py) dersin çalıştırılabilir kaynak kodudur.
+İstemci, gerçek bir stdio alt sürecini başlatır; `sys.executable`,
+kullanır `Client(..., mode="2026-07-28")`, keşif, araç listeleme,
+kaynak okuma, istem alma ve kullanıcıdan bilgi isteyen bir aracı çağırır. Şunları çağırmaz:
+`initialize()` ve Roots, Sampling veya Logging özelliklerini duyurmaz.
+
+İstemci şunları yazdırır: `Protocol: 2026-07-28 complete`, bir araç listesi, kaynak
+ve kısa özet ile gözlem araçlarından gelen sonuçlar. Test komutu bir
+başarılı//başarısız özeti bildirir. Eğer `mcp` içe aktarma başarısız olursa, ortamı
+modül kurulumundan [etkinleştirin](../README.md#run-and-validate) ve komutları yeniden çalıştırın.
+
+## Keşif ve istek meta verileri
+
+`server/discover` desteklenen sürümleri, özellikleri ve sunucu kimliğini
+duyurur. Her istek, sürümünü ve istemci özelliklerini bağımsız olarak taşır;
+içinde `_meta`istemciyi tanımlamak önerilir. SDK bu alanları ekler. Keşif, kimliği doğrulanmış bir oturum ya da izin
+verilmesi değildir. İstemci kimliği meta verilerine, isteği gönderenin kimliğinin kanıtı olarak güvenmeyin.
+İstemci bu alanları ekler. Keşif, kimliği doğrulanmış bir oturum ya da izin verildiği anlamına gelmez. İstemci kimliği meta verilerine, isteği gönderenin kimliğinin kanıtı olarak güvenmeyin.
+
+İstemci açıkça `client.session.send_discover("2026-07-28")`,
+çağırır, döndürülen sürümü doğrular `DiscoverResult`ve bu sürümü benimser. SDK 2.3.0'da modern modu zorlamak
+yapay keşif verilerini önceden doldurabilir; sonradan yalnızca
+`session.discover()` çağırmak, ağ üzerinden bir sorgulama yapıldığını kanıtlamaz.
+Gerçek sonucu benimsemek, bir protokol oturumu oluşturmadan yerel meta verileri günceller.
+başarılı sıradan sonuçlar
+
+taşır. Keşif, `resultType: "complete"`listelemeler, kaynak okumaları ve kaynak şablonu listelemeleri de
+ve `ttlMs`
+taşır. Sıfır TTL, güncelliğe dayalı yeniden kullanım olmadığı anlamına gelir. Özel önbelleğe alınmış veriler, kaynak URI'si eşleşse bile yetkili kullanıcı kapsamında tutulmalıdır. `cacheScope`Sıfır TTL, güncelliğe dayalı yeniden kullanım olmadığı anlamına gelir. Özel önbelleğe alınmış veriler, kaynak URI'si eşleşse bile yetkili kullanıcının kapsamıyla sınırlı kalmalıdır.
+Belirleyici bir araç sıralaması döndürün; alfabetik olması gerekmez.
+Bir belirleyici araç sıralaması döndürün; alfabetik olması gerekmez.
+
+## MRTR
+
+Bu `prepare_brief` araç, hassas olmayan bir kitle seçimi gerektirir:
+
+1. İstemci, aracı bir konuyla çağırır.
+2. Sunucu, istemcinin bilgi isteme özelliğini denetler ve bir
+   `InputRequiredResult` nesnesini, `elicitation/create` isteği ve nesne şemasıyla birlikte döndürür.
+3. İstemci, kitle bilgisini alır ve aynı aracı yeniden
+   `inputResponses`çağırır; yeni bir JSON-RPC istek kimliği kullanır.
+4. Sunucu `ctx.input_responses`yanıtını okur, yanıtı doğrular ve
+   tamamlanmış özeti döndürür.
+
+Üst düzey `Client` geri çağırımı aracılığıyla yeniden denemeleri yönetir. Test ayrıca
+kullanarak `client.session.call_tool(..., allow_input_required=True)` ara sonucu inceler ve yanıtı açıkça sağlar. SDK 2.3.0'ın eski
+yardımcısı kasıtlı olarak kullanılmamıştır. Modern
+`ctx.elicit()` sunucuda **kullanılmaz** arka kanal yardımcısı
+kullanılmaz. Yanıt doğrulanmadan önce yan etkisi olan hiçbir iş yapılmaz.
+
+Opak bir `requestState`mevcutsa, değiştirilmeden geri yansıtılmalıdır. Erişimi veya iş mantığını etkileyen sunucu durumunu bütünlük, kimlik, istek parametreleri ve sona erme süresiyle ilişkilendirin. Tek seferlik işlemler için sunucu tarafında yeniden oynatma koruması da gerekir. Salt okunur bu kitle örneğinde devam durumu gerekmez; ayrıca bilgi isteme, kimlik doğrulama ya da işlem onayı olarak değerlendirilmez.
+Erişimi veya iş mantığını etkileyen sunucu durumunu bütünlük, kimlik, istek parametreleri ve sona erme süresiyle ilişkilendirin. Tek seferlik işlemler için sunucu tarafında yeniden oynatma koruması da gerekir. Salt okunur bu kitle örneğinde devam durumu gerekmez; ayrıca bilgi isteme, kimlik doğrulama ya da işlem onayı olarak değerlendirilmez.
+Tek seferlik işlemler için sunucu tarafında yeniden oynatma koruması da gerekir. Salt okunur bu kitle örneğinde devam durumu gerekmez; ayrıca bilgi isteme, kimlik doğrulama ya da işlem onayı olarak değerlendirilmez.
+Salt okunur bu kitle örneğinde devam durumu gerekmez; ayrıca bilgi isteme, kimlik doğrulama ya da işlem onayı olarak değerlendirilmez.
+Salt okunur bu kitle örneğinde devam durumu gerekmez; ayrıca bilgi isteme, kimlik doğrulama ya da işlem onayı olarak değerlendirilmez.
+
+## İlerleme ve iptal
+
+`stream_observations` sınırlandırılmış sentetik bir toplu işi işler. Tamamlanan her
+kayıt bir `ctx.report_progress(...)`üretir; sonuç yalnızca
+toplu iş tamamlandığında döndürülür. İstemci, istek kapsamındaki bu bildirimleri almak için bir ilerleme geri çağırımı sağlar.
+İstemci, istek kapsamındaki bu bildirimleri almak için bir ilerleme geri çağırımı sağlar.
+
+İptal farkındalığı olan await ifadeleri, sınırlandırılmış toplu işler, zaman aşımları ve `finally`
+temizlik kullanın. İptali yakalayıp `BaseException` yutmayın. Bir
+MCP isteğini iptal etmek, sonraki sistemdeki bir yazma işlemini geri almaz. Bozulan bir isteği yeniden denemeden önce uygulamanın bir idempotency anahtarına ihtiyaç duyup duymadığına karar verin.
+Bozulan bir isteği yeniden denemeden önce uygulamanın bir idempotency anahtarına ihtiyaç duyup duymadığına karar verin.
+
+Uzun süreli değişiklik bildirimleri `subscriptions/listen`içindir; bunlar isteğe bağlı olarak etkinleştirilen
+POST yanıt akışıdır, tek başına bir GET isteği ya da oturum genelinde bir SSE kanalı değildir.
+Bir işleme ait ilerleme, o işlemin yanıt akışında kalır.
+
+## Kaynaklar, istemler ve hatalar
+
+Sunucu şunları sağlar: `lesson://catalog`, şablon
+`lesson://documents/{document}`ve `review_evidence`. Belge parametresi
+bir dosya sistemi yolu olarak yorumlanmak yerine izin verilen değerlerle sınırlandırılır. İstem, önerilen model girdisi oluşturur; yürütülebilir bir yetkilendirme politikası değildir.
+İstem, önerilen model girdisi oluşturur; yürütülebilir bir yetkilendirme politikası değildir.
+
+| Hata | Geçerli işleme biçimi |
+| --- | --- |
+| Desteklenmeyen sürüm | JSON-RPC `-32022`desteklenen sürümlerle birlikte |
+| HTTP yönlendirme/başlık uyuşmazlığı | JSON-RPC `-32020` |
+| Gerekli özellik eksik | JSON-RPC `-32021` |
+| Kaynak eksik veya parametreler geçersiz | JSON-RPC `-32602` |
+| Bilinmeyen yöntem | JSON-RPC `-32601` |
+| Araç doğrulama/sağlayıcı hatası | sonucuyla araç yanıtı `isError: true` |
+
+Streamable HTTP üzerinden durum kodu, yanıtın bir bölümünü taşır:
+
+- Kaldırılan `ping`gibi desteklenmeyen bir yöntem, HTTP `404` durum kodunu
+  `-32601`ile döndürür. Bu, hiç `404` konuşmayan bir uç noktadan gelen yalın
+  yanıtından farklıdır.
+- Kabul edilen bir bildirim POST isteği, gövde olmadan `202 Accepted` döndürür. Temmuz çekirdek belirtimi, HTTP istemcisinin göndermesi gereken bir istemci bildirimi tanımlamaz; bir
+  HTTP isteğini iptal etmek için yanıtını kapatın.
+  Bir HTTP isteğini iptal etmek için yanıtını kapatın.
+- Bir çağrı tamamlanmadan önce ilerleme bildirimi gönderirse sunucu bir
+  `text/event-stream` yanıtını kesinleştirir. Sunucular, `X-Accel-Buffering: no` aracıların yanıtı arabelleğe almaması için
+  göndermelidir; periyodik SSE yorumları da bağlantıyı açık tutar. Hiçbir çıktı üretmeyen çağrı, düz JSON döndürür.
+  Hiçbir çıktı üretmeyen çağrı, düz JSON döndürür.
+
+`test_http_request_contract_and_boundary` ve
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+içindeki [testler/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) her durumu denetler.
+
+Beklenen araç hataları için SDK'nın `ToolError` özelliğini yükseltin; "Error" ile başlayan, görünüşte başarılı bir dize döndürmeyin. Anahtarlar, belirteçler veya ham istisna verileri içeren sağlayıcı URL'lerini açığa çıkarmayın.
+Anahtarlar, belirteçler veya ham istisna verileri içeren sağlayıcı URL'lerini açığa çıkarmayın.
+Anahtarlar, belirteçler veya ham istisna verileri içeren sağlayıcı URL'lerini açığa çıkarmayın.
+
+## Günlük kaydı ve uzantılar
+
+stdio için operasyonel günlükleri stdout'a değil stderr'e yazın. Dağıtımda telemetri için OpenTelemetry'yi tercih edin. Protokol Logging kullanımdan kaldırılmıştır; sürdürüyorsanız
+Protokol Logging kullanımdan kaldırılmıştır; sürdürüyorsanız
+özelliğini `io.modelcontextprotocol/logLevel` her **isteğinde** ayarlayın
+ve bunu istemeyen çağrılar için protokol mesajı göndermeyin. `logging/setLevel`
+ve `ping` kaldırılmıştır.
+
+Uzun süre çalışan Tasks, çekirdekten çıkarılarak
+[Tasks uzantısına](https://modelcontextprotocol.io/extensions/tasks).
+taşındı. Uzantı desteğini açıkça müzakere edin. Önceden deneysel olan
+`tasks/result` veya `tasks/list` örneklerini güncel bir uygulamaya kopyalamayın. Bu
+sınırlandırılmış çekirdek örneği Tasks özelliğini duyurmaz.
+
+## Alıştırma
+
+Testte ham MRTR sonucunu inceleyin. Bilgi istemeyi reddedin ve hiçbir özetin döndürülmediğini doğrulayın. İptalin harici bir işlemi geri aldığını varsaymak yerine, denetiminizdeki bir sağlayıcı işlemi için kaynak temizliği de içeren bir iptal testi ekleyin.
+İptalin harici bir işlemi geri aldığını varsaymak yerine, denetiminizdeki bir sağlayıcı işlemi için kaynak temizliği de içeren bir iptal testi ekleyin.
+İptalin harici bir işlemi geri aldığını varsaymak yerine, denetiminizdeki bir sağlayıcı işlemi için kaynak temizliği de içeren bir iptal testi ekleyin.
+İptalin harici bir işlemi geri aldığını varsaymak yerine, denetiminizdeki bir sağlayıcı işlemi için kaynak temizliği de içeren bir iptal testi ekleyin.
+
+## Kontrol ve özet
+
+Bir `input_required` sonucu, yan etkiye izin verir mi? Hayır. Bu sonuç
+ek bilgi ister; yetkilendirme ve gerekli olabilecek onay ayrı süreçler olarak kalır.
+Keşif, özellikleri açıklar; güncel her istek, bir protokol oturumuna güvenmek yerine kendi meta verilerini taşır.
+Keşif, özellikleri açıklar; güncel her istek, bir protokol oturumuna güvenmek yerine kendi meta verilerini taşır.
+
+## Kaynaklar
+
+- [Revizyon değişiklik günlüğü](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [v2.3.0 sürümündeki Python SDK kaynak kodu](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Sırada ne var?
+
+**Önceki:** [özel aktarım](../mcp-transport/README.md) ·
+**Sonraki:** [hasmane çok etmenli akıl yürütme](../mcp-adversarial-agents/README.md).
 
 ---
 

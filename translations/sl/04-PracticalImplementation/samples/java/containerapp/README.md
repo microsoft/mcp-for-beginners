@@ -1,114 +1,212 @@
-## Sistem arhitektura
+# Kalkulator varnosti vsebine
 
-Ta projekt prikazuje spletno aplikacijo, ki pred posredovanjem uporabniških pozivov kalkulatorju prek Model Context Protocol (MCP) uporablja preverjanje varnosti vsebine.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uporabite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 in
+LangChain4j 1.24.1. Odjemalec MCP izrecno izbere `2026-07-28`, brez
+podedovanega nadomestnega načina.
 
-![System Architecture Diagram](../../../../../../translated_images/sl/plant.b079fed84e945b7c.webp)
+To je napredna izbirna veja
+[lekcije s praktično implementacijo](../../../README.md), predvidoma traja 60–120
+minut brez upoštevanja namestitve, prenosov in zagotavljanja virov v oblaku. Morali bi biti
+vešči uporabe Jave, zagona strežnika MCP HTTP in okoljskih spremenljivk.
+Za teste brez povezave ne potrebujete virov Azure; spletna vaja zahteva uvedbo modela Microsoft
+Foundry, vir Azure Content Safety in delujoč strežnik
+kalkulatorja. Storitve v oblaku lahko povzročijo stroške.
+
+Sledili boste pozivu skozi preverjanje, model in orodje kalkulatorja ter
+ugotovili, katera preverjanja ne nadomeščajo preverjanja pristnosti ali avtorizacije.
+LangChain4j je knjižnica za Javo, ki povezuje model z odjemalcem MCP. Končna točka
+je naslov, ki ga aplikacija uporablja za dostop do storitve. Uvedba modela
+je model, ki je na voljo na končni točki storitve.
+
+## Arhitektura sistema
+
+Ta projekt prikazuje spletno aplikacijo, ki pred posredovanjem uporabniških pozivov storitvi kalkulatorja prek protokola Model Context Protocol preveri varnost vsebine (MCP).
+
+![Diagram zaporedja, ki prikazuje preverjanje pozivov, klice kalkulatorja in preverjanje odgovorov.](../../../../../../translated_images/sl/plant.b079fed84e945b7c.webp)
+
+Korak »Prikaži opozorilo« na diagramu je za nevaren odgovor nepopoln:
+prikazana analiza varnosti vključuje tudi označeno besedilo odgovora.
 
 ### Kako deluje
 
-1. **Uporabniški vnos**: Uporabnik vnese poziv za izračun v spletni vmesnik  
-2. **Preverjanje varnosti vsebine (vhod)**: Poziv analizira Azure Content Safety API  
-3. **Odločitev o varnosti (vhod)**:  
-   - Če je vsebina varna (resnost < 2 v vseh kategorijah), se nadaljuje k kalkulatorju  
-   - Če je vsebina označena kot potencialno škodljiva, se postopek ustavi in vrne opozorilo  
-4. **Integracija kalkulatorja**: Varna vsebina se obdela preko LangChain4j, ki komunicira s kalkulatorjem MCP strežnika  
-5. **Preverjanje varnosti vsebine (izhod)**: Odgovor bota analizira Azure Content Safety API  
-6. **Odločitev o varnosti (izhod)**:  
-   - Če je odgovor bota varen, se prikaže uporabniku  
-   - Če je odgovor bota označen kot potencialno škodljiv, se nadomesti z opozorilom  
-7. **Odgovor**: Rezultati (če so varni) se prikažejo uporabniku skupaj z obema analizama varnosti
+1. **Uporabniški vnos**: Uporabnik v spletnem vmesniku vnese poziv za izračun
+2. **Preverjanje varnosti vsebine (vhodnega podatka)**: Poziv analizira API Azure Content Safety
+3. **Odločitev o varnosti (vhodnega podatka)**:
+   - Če je vsebina varna (stopnja resnosti < 2 v vseh kategorijah), se nadaljuje do kalkulatorja
+   - Če je vsebina označena kot potencialno škodljiva, se postopek ustavi in prikaže opozorilo
+4. **Integracija kalkulatorja**: Varno vsebino obdela LangChain4j, ki komunicira s strežnikom kalkulatorja MCP
+5. **Preverjanje varnosti vsebine (izhodnega podatka)**: Odgovor bota analizira API Azure Content Safety
+6. **Odločitev o varnosti (izhodnega podatka)**:
+   - Če je odgovor bota varen, se prikaže uporabniku
+   - Če je odgovor bota označen kot potencialno škodljiv, polje z odgovorom
+     prikaže opozorilo, vendar prikazana varnostna analiza še vedno vključuje
+     označeno besedilo odgovora
+7. **Odgovor**: Rezultati (če so varni) se prikažejo uporabniku skupaj z obema varnostnima analizama
 
-## Uporaba Model Context Protocol (MCP) s kalkulatorskimi storitvami
+## Uporaba protokola Model Context Protocol s storitvami kalkulatorja
 
-Ta projekt prikazuje, kako uporabiti Model Context Protocol (MCP) za klic kalkulatorskih MCP storitev iz LangChain4j. Implementacija uporablja lokalni MCP strežnik, ki teče na vratih 8080 in omogoča kalkulatorske operacije.
+Ta projekt prikazuje, kako uporabiti protokol Model Context Protocol (MCP) za klicanje storitev kalkulatorja MCP iz LangChain4j. Implementacija uporablja lokalni strežnik MCP, ki deluje na vratih 8080 in zagotavlja operacije kalkulatorja.
 
-### Nastavitev Azure Content Safety storitve
+### Nastavitev Azure Content Safety
 
-Pred uporabo funkcij varnosti vsebine morate ustvariti Azure Content Safety storitev:
+Pred uporabo funkcij za preverjanje varnosti vsebine morate ustvariti vir storitve Azure Content Safety:
 
-1. Prijavite se v [Azure Portal](https://portal.azure.com)  
-2. Kliknite "Create a resource" in poiščite "Content Safety"  
-3. Izberite "Content Safety" in kliknite "Create"  
-4. Vnesite edinstveno ime za vašo storitev  
-5. Izberite naročnino in skupino virov (ali ustvarite novo)  
-6. Izberite podprto regijo (za podrobnosti preverite [Region availability](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services))  
-7. Izberite ustrezno cenovno stopnjo  
-8. Kliknite "Create" za namestitev storitve  
-9. Ko je namestitev končana, kliknite "Go to resource"  
-10. V levem meniju pod "Resource Management" izberite "Keys and Endpoint"  
+1. Prijavite se v [Azure Portal](https://portal.azure.com)
+2. Kliknite »Create a resource« in poiščite »Content Safety«
+3. Izberite »Content Safety« in kliknite »Create«
+4. Vnesite enolično ime za vir
+5. Izberite naročnino in skupino virov (ali ustvarite novo)
+6. Izberite podprto regijo (preverite [Razpoložljivost regij](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) za podrobnosti)
+7. Izberite ustrezno cenovno raven
+8. Kliknite »Create«, da uvedete vir
+9. Ko je uvedba končana, kliknite »Go to resource«
+10. V levem podoknu v razdelku »Resource Management« izberite »Keys and Endpoint«
 11. Kopirajte enega od ključev in URL končne točke za uporabo v naslednjem koraku
 
 ### Konfiguracija okoljskih spremenljivk
 
-Nastavite okoljsko spremenljivko `GITHUB_TOKEN` za avtentikacijo GitHub modelov:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+V terminalu, iz katerega boste zagnali aplikacijo, nastavite končno točko modela Microsoft Foundry, ključ API-ja in ime obstoječe
+uvedbe. Naslednji
+primer je za PowerShell; nadomestne vrednosti zamenjajte lokalno in nikoli ne potrdite ključev v repozitorij:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-Za funkcije varnosti vsebine nastavite:  
+V lupini POSIX uporabite `export` namesto tega:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Te okoljske spremenljivke aplikacija uporablja za avtentikacijo z Azure Content Safety storitvijo. Če spremenljivke niso nastavljene, bo aplikacija uporabila nadomestne vrednosti za demonstracijo, vendar funkcije varnosti vsebine ne bodo delovale pravilno.
+Za funkcije varnosti vsebine nastavite:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### Zagon MCP strežnika kalkulatorja
+Aplikacija potrebuje veljavne poverilnice. Če nastavitve Content Safety manjkajo,
+se uporabijo nadomestne vrednosti, s katerimi se ni mogoče avtenticirati; manjkajoča
+končna točka modela prav tako prepreči zagon. Skrivnosti ne prilepite v pozive in ne
+delite izpisa terminala, ki jih vsebuje.
 
-Pred zagonom odjemalca morate zagnati MCP strežnik kalkulatorja v SSE načinu na localhost:8080.
+### Zagon strežnika kalkulatorja MCP
+
+V ločenem terminalu upoštevajte
+[navodila za strežnik kalkulatorja Java](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+za izdelavo in zagon strežnika na localhost:8080. Med uporabo aplikacije naj strežnik
+deluje. Odjemalec se poveže prek `http://127.0.0.1:8080/mcp` protokola Streamable
+HTTP.
 
 ## Opis projekta
 
-Ta projekt prikazuje integracijo Model Context Protocol (MCP) z LangChain4j za klic kalkulatorskih storitev. Glavne značilnosti vključujejo:
+Ta projekt prikazuje integracijo protokola Model Context Protocol (MCP) z LangChain4j za klicanje storitev kalkulatorja. Glavne funkcije vključujejo:
 
-- Uporabo MCP za povezavo s kalkulatorsko storitvijo za osnovne matematične operacije  
-- Dvojno preverjanje varnosti vsebine na uporabniških pozivih in odgovorih bota  
-- Integracijo z GitHubovim modelom gpt-4.1-nano preko LangChain4j  
-- Uporabo Server-Sent Events (SSE) za MCP prenos
+- Uporabo MCP za povezavo s storitvijo kalkulatorja za osnovne matematične operacije
+- Dvoslojno preverjanje varnosti vsebine tako uporabniških pozivov kot odgovorov bota
+- Integracijo z uvedenim modelom Microsoft Foundry prek LangChain4j
+- Uporabo prenosa Streamable HTTP za MCP (LangChain4j `StreamableHttpMcpTransport`)
+- Izdelano z Java 25 LTS, Spring Boot 4.1.2 in LangChain4j 1.24.1
 
-## Integracija varnosti vsebine
+## Izdelava in testiranje
 
-Projekt vključuje celovite funkcije varnosti vsebine, ki zagotavljajo, da so tako uporabniški vnosi kot sistemski odgovori brez škodljive vsebine:
+```powershell
+mvn clean verify
+```
 
-1. **Preverjanje vnosa**: Vsi uporabniški pozivi se pred obdelavo analizirajo glede škodljivih vsebinskih kategorij, kot so sovražni govor, nasilje, samopoškodovanje in seksualna vsebina.  
+To zaženite iz `04-PracticalImplementation/samples/java/containerapp` in
+pričakujte Mavenov `BUILD SUCCESS`. Če Maven ali Java nista najdena, preverite
+nameščene različice in terminal `PATH`; če prenosi odvisnosti ne uspejo, preverite
+povezavo z registrom in po ugotovitvi vzroka napake poskusite znova.
 
-2. **Preverjanje izhoda**: Tudi pri uporabi potencialno necenzuriranih modelov sistem preveri vse generirane odgovore skozi iste filtre varnosti vsebine, preden jih prikaže uporabniku.
+Testi brez povezave zaženejo lokalni testni strežnik in preverijo, ali lahko odjemalec MCP
+odkrije, prikaže in pokliče orodja z zahtevano različico in glavami HTTP.
+Drugi testi nadomestijo model in storitve Content Safety s testnimi dvojniki,
+zato lahko preverijo vhodne in izhodne podatke brez Azure. Seznam orodij kalkulatorja
+je določen; odjemalec se ne naroči na spremembe seznama orodij.
 
-Ta dvoslojni pristop zagotavlja, da sistem ostane varen ne glede na uporabljeni AI model, s čimer ščiti uporabnike pred škodljivimi vnosi in morebitno problematičnimi AI-generiranimi odgovori.
+Microsoft Entra ID je Microsoftova storitev za upravljanje identitete in dostopa.
+Klici storitve Content Safety v živo, klici modela Microsoft Foundry, Entra ID in uvedba v Azure
+zahtevajo ločene poverilnice in jih je treba preveriti posebej.
+Spletna aplikacija privzeto posluša na `127.0.0.1` ; pred izpostavitvijo zunaj svojega računalnika preverite avtentikacijo in
+zaščite HTTP.
+
+## Integracija Content Safety
+
+Projekt preverja tako uporabniške vnose kot sistemske odgovore:
+
+1. **Preverjanje vhodnih podatkov**: Vse uporabniške pozive se pred obdelavo analizirajo glede kategorij škodljive vsebine, kot so sovražni govor, nasilje, samopoškodovanje in spolna vsebina.
+
+2. **Preverjanje izhodnih podatkov**: Sistem preverja ustvarjene odgovore z uporabo
+   istih filtrov za varnost vsebine. Analiza prikaže preverjeno besedilo,
+   vključno z označenimi odgovori.
+
+Preverjanje zmanjša tveganje, vendar ne zagotavlja, da bo zaznana vsa škodljiva vsebina.
+Preglejte kategorije in pragove storitve glede na svoj primer uporabe.
 
 ## Spletni odjemalec
 
-Aplikacija vključuje uporabniku prijazen spletni vmesnik, ki omogoča interakcijo s sistemom Content Safety Calculator:
+Aplikacija vključuje uporabniku prijazen spletni vmesnik, ki uporabnikom omogoča interakcijo s sistemom Content Safety Calculator:
 
-### Značilnosti spletnega vmesnika
+### Funkcije spletnega vmesnika
 
-- Enostaven, intuitiven obrazec za vnos pozivov za izračun  
-- Dvojno preverjanje varnosti vsebine (vhod in izhod)  
-- Povratne informacije v realnem času o varnosti poziva in odgovora  
-- Barvno kodirani indikatorji varnosti za lažje razumevanje  
-- Čist, odziven dizajn, ki deluje na različnih napravah  
-- Primeri varnih pozivov za pomoč uporabnikom
+- Preprost in intuitiven obrazec za vnos pozivov za izračun
+- Dvoslojno preverjanje varnosti vsebine (vhodnih in izhodnih podatkov)
+- Povratne informacije o varnosti poziva in odgovora v realnem času
+- Barvno označeni kazalniki varnosti za lažjo razlago
+- Čista, odzivna zasnova, ki deluje v različnih napravah
+- Primeri varnih pozivov za usmerjanje uporabnikov
 
 ### Uporaba spletnega odjemalca
 
-1. Zaženite aplikacijo:  
+1. Zaženite aplikacijo:
    ```sh
    mvn spring-boot:run
    ```
 
 2. Odprite brskalnik in pojdite na `http://localhost:8087`
 
-3. Vnesite poziv za izračun v predvideno besedilno polje (npr. "Izračunaj vsoto 24.5 in 17.3")
+3. V predvideno besedilno polje vnesite poziv za izračun (npr. »Izračunaj vsoto 24,5 in 17,3«)
 
-4. Kliknite "Submit" za obdelavo zahteve
+4. Kliknite »Submit«, da obdelate zahtevo
 
-5. Ogled rezultatov, ki vključujejo:  
-   - Analizo varnosti vsebine vašega poziva  
-   - Izračunan rezultat (če je bil poziv varen)  
-   - Analizo varnosti vsebine odgovora bota  
-   - Morebitna varnostna opozorila, če je bil vhod ali izhod označen
+5. Oglejte si rezultate, ki bodo vključevali:
+   - analizo varnosti vsebine vašega poziva
+   - izračunani rezultat (če je bil poziv varen)
+   - analizo varnosti vsebine odgovora bota
+   - morebitna varnostna opozorila, če je bil označen vhodni ali izhodni podatek
 
-Spletni odjemalec samodejno upravlja oba postopka preverjanja varnosti vsebine, s čimer zagotavlja, da so vse interakcije varne in primerne ne glede na uporabljeni AI model.
+Pri zgornjem primeru bi moral uspešen odgovor prikazati rezultat `41.8`
+in obe varnostni analizi. Besedilo modela se lahko razlikuje. Če se aplikacija ne zažene,
+preverite okoljske spremenljivke in se prepričajte, da kalkulator posluša na
+vratih 8080. Če preverjanje ali klici modela ne uspejo, preverite ustrezno končno točko,
+uvedbo, poverilnice in dostop do storitve; pri deljenju napak ne objavite poverilnic.
+Pritisnite Ctrl+C v vsakem terminalu, da ustavite oba lokalna procesa.
+Ko končate, izbrišite vse vire v oblaku, ustvarjene samo za to vajo.
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve za avtomatski prevod AI [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas opozarjamo, da lahko avtomatski prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku velja za avtoritativni vir. Za ključne informacije priporočamo strokovni človeški prevod. Za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda, ne odgovarjamo.
+## Preverite in nadaljujte
+
+**Preverite:** Ali uspešno preverjanje vhodnih podatkov pomeni, da je ustvarjeni odgovor varen
+ali da je uporabnik pooblaščen za klic orodja? Ne. Aplikacija odgovor
+preveri posebej, preverjanje pa ne podeljuje dovoljenj in ne zagotavlja
+varnosti.
+
+Aplikacija preveri poziv, pri sprejetem vnosu pokliče model in kalkulator
+ter preveri odgovor. Ta primer je lokalna predstavitev, ne
+varnostna meja za produkcijsko okolje.
+Vrnite se na [vajo v lekciji](../../../README.md#exercise) ali nadaljujte na
+[najboljše prakse](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

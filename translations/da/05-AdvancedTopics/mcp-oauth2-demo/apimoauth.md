@@ -1,174 +1,204 @@
-# Udrulning af Spring AI MCP App til Azure Container Apps
+# Planlæg en OAuth-beskyttet MCP-udrulning med Azure
 
-> [!WARNING]
-> Denne kombinerede autorisations-/ressourceserver er beregnet til læring og
-> udviklings-/testbrug. Produktionssystemer bør bruge en dedikeret identitetsudbyder,
-> vedvarende signeringsnøgler og legitimationsoplysninger lagret i en administreret hemmelighedsbutik.
+Denne lektion retter sig mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps hoster containeren; Azure API Management (APIM) er
+gatewayen foran dens MCP-slutpunkt.
 
- ([Sikring af Spring AI MCP-servere med OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Figur: Spring AI MCP-server sikret med Spring Authorization Server. Serveren udsteder adgangstokens til klienter og validerer dem ved indkommende forespørgsler (kilde: Spring-blog) ([Sikring af Spring AI MCP-servere med OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* For at udrulle Spring MCP-serveren, byg den som en container og brug Azure Container Apps med ekstern adgang. For eksempel kan du med Azure CLI køre:
+**Trin 5 · Avanceret · Anslået 60–120 minutter**, uden opsætning, downloads,
+og klargøring af cloudressourcer. Gennemfør først [Modul 02-sikkerhed](../../02-Security/README.md),
+den [lokale OAuth-lektion](README.md), og [Modul 09](../../09-CaseStudy/README.md).
+APIM er en gateway, der kan godkende og videresende forespørgsler, før de når
+din backend; den erstatter ikke backendens autorisationstjek.
+Ressourcedeling på tværs af oprindelser (CORS) styrer, hvilke browseroprindelser der må læse
+svar; det er ikke en erstatning for autorisation.
+OpenID Connect (OIDC) er et identitetslag bygget oven på OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Dette appendiks er en tjekliste til design af udrulning, ikke en testet Azure-
+> udrulningsopskrift. Den uændrede lokale demo er ikke
+> klar til offentlig indgående trafik. Ingen Container App, APIM-politik, ekstern identitets-
+> udbyder eller cloudlegitimationsoplysninger blev afprøvet af de lokale tests.
 
-Dette opretter en offentligt tilgængelig Container App med HTTPS aktiveret (Azure udsteder et gratis TLS-certifikat til det standard `*.azurecontainerapps.io` domæne ([Tilpassede domænenavne og gratis administrerede certifikater i Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Kommandoens output indeholder app’ens FQDN (f.eks. `my-mcp-app.eastus.azurecontainerapps.io`), som bliver basen for **udsteder-URL**. Sørg for, at HTTP-adgang er aktiveret (som ovenfor), så APIM kan nå appen. I et test-/dev-miljø brug `--ingress external` optionen (eller bind et tilpasset domæne med TLS ifølge [Microsoft-dokumentationen](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Tilpassede domænenavne og gratis administrerede certifikater i Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Gem eventuelle følsomme egenskaber (som OAuth klienthemmeligheder) i Container Apps secrets eller Azure Key Vault, og kortlæg dem til containeren som miljøvariabler. 
+## Det lærer du
 
-## Konfiguration af Spring Authorization Server
+- Identificere den offentlige MCP-ressource og autorisationsserverens udsteder.
+- Beskrive de nødvendige tjek ved gatewayen og backend.
+- Planlægge accepttests, før en udrulning kaldes produktionsklar.
 
-Inkluder Spring Authorization Server og Resource Server starters i din Spring Boot apps kode. Konfigurer en `RegisteredClient` (til `client_credentials` grant i dev/test) og en JWT nøglekilde. For eksempel kan du i `application.properties` sætte:
+## Målversioner og testet kildekode
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Komponent | Mål |
+|---|---|
+| MCP-specifikation | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Se [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js til Inspector | 26.14.0 |
 
-Aktiver Authorization Server og Resource Server ved at definere en sikkerhedsfilterkæde. For eksempel:
+Begynd med [vejledningen til lokal opsætning og Inspector](README.md). Den faktiske
+implementering, ikke endnu et konfigurationseksempel, er facit:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) registrerer
+  hilsen-værktøjet og loopback-Host/tilladelseslister for Origin.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  adskiller filtrene for autorisationsserver og ressource-server, offentliggør
+  metadata for beskyttede ressourcer og validerer udsteder, ressourceaudience og scope.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) definerer
+  den lokale udsteder, ressource og port.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  afprøver lokal udstedelse af tokens, metadata, godkendte MCP-kald og
+  afvisning af ugyldige transporttilfælde.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  kontrollerer klientkonfiguration og afviser forkerte JWT-udstedere og -audiences.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Aktivér endpoints for Authorization Server
-            .apply(authzServer.and())
-            // Aktivér Resource Server (valider JWT på indkommende forespørgsler)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Deaktiver CSRF (MCP-serveren er ikke browserbaseret)
-            .csrf(csrf -> csrf.disable())
-            // Tillad CORS for klient-demo-værktøjer
-            .cors(withDefaults());
-        return http.build();
-    }
+Disse tests viser ikke, at en gateway bevarer den samme adfærd.
+Denne øvelse indeholder ikke en APIM-politik, der kan udrulles.
 
-    // Definér en klient i hukommelsen (RegisteredClient) og en JWK-kilde:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Vælg den offentlige ressource og udsteder
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Generér en RSA-nøgle (for udvikling/test, generér ny ved opstart)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Den **udsteder** identificerer den autorisationsserver, der signerer tokens.
+Ressource- **audience** identificerer det API, som et token må få adgang til. Et klient-id
+identificerer det kaldende program; det er ikke MCP-ressourcens audience.
 
-Denne opsætning eksponerer standard OAuth2 endpoints: `/oauth2/token` for tokens og `/oauth2/jwks` for JSON Web Key Set. (Som standard mapper Springs `AuthorizationServerSettings` `/oauth2/token` og `/oauth2/jwks` ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Serveren udsteder JWT adgangstokens signeret med RSA-nøglen ovenfor og publicerer sin offentlige nøgle på `https://<your-app>:/oauth2/jwks`. 
+Følgende er for eksempel designpladsholdere, ikke udrullede slutpunkter:
 
-**Aktiver OpenID Connect discovery:** For at lade APIM automatisk hente issuer og JWKS, aktiver OIDC-udbyderens konfigurations-endpoint ved at tilføje `.oidc(Customizer.withDefaults())` i din sikkerhedskonfiguration ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). For eksempel:
+| Indstilling | Eksempel | Nødvendig overensstemmelse |
+|---|---|---|
+| Offentlig MCP-ressource | `https://mcp.example.com/mcp` | Klientens `resource` parameter, JWT-audience, APIM-audiencekontrol og backendens audiencekontrol |
+| Autorisationsserverens udsteder | `https://login.example.com/tenant` | Udbydermetadata, JWT-udsteder, APIM-tillid og backendtillid |
+| Påkrævet tilladelse | `mcp.access` | Tokenets tilladelser og både gatewayens/og backendens autorisationsregler |
+| Metadata for beskyttede ressourcer | En offentlig HTTPS-URL, der annonceres i MCP-udfordringen | Metadataenes `resource` er den offentlige MCP-ressource; `authorization_servers` angiver den betroede udsteder |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– aktiverer /.well-known/openid-configuration
-```
+Brug den offentlige MCP-ressource-URI som audience, selv når APIM tilgår et
+andet privat backendværtsnavn. Sørg for, at disse værdier stemmer overens, i stedet for at
+svække valideringen, så et klient-id eller et token til et uvedkommende API accepteres.
 
-Dette eksponerer `/.well-known/openid-configuration`, som APIM kan bruge til metadata. Endelig vil du måske tilpasse JWT **audience** claim så APIM’s `<audiences>` check består. For eksempel tilføjes en token customizer:
+Eksemplet bruger et lokalt client-credentials-grant og et klientregister i hukommelsen
+Ændring af `DEMO_OAUTH_ISSUER` eller
+`DEMO_OAUTH_RESOURCE` ændrer demoens adresser; det integrerer ikke en ekstern
+identitetsudbyder, gemmer nøgler permanent eller konfigurerer produktionstillid.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Indstil et brugerdefineret publikum (f.eks. klient-ID eller API-identifikator)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Implementér og valider en dedikeret integration med autorisationsserveren til
+produktion med vedvarende nøgle- og legitimationsoplysningsadministration før
+udrulning. Interaktive klienter kræver OAuth 2.1 authorization code med
+PKCE, validering af udsteder i autorisationssvaret og aktuelle krav til klientregistrering,
+hvor CIMD foretrækkes frem for forældet DCR. Den lokale maskine-til-maskine-
+demo implementerer ikke disse interaktive flows. Følg
+[de aktuelle MCP-krav til autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Dette sikrer, at tokens bærer `"aud": ["mcp-client"]`, hvilket matcher klient-ID eller scope forventet af APIM. 
+## Klargør grænsen for Container App
 
-## Eksponering af Token og JWKS Endpoints
+Brug en selvstændig containerapp til denne brugerdefinerede Java-server. At hoste en container
+tilføjer eller opgraderer ikke automatisk MCP-autorisation.
 
-Efter udrulning vil din apps **udsteder-URL** være `https://<app-fqdn>`, f.eks. `https://my-mcp-app.eastus.azurecontainerapps.io`. Dens OAuth2 endpoints er:
+1. Byg og verificer projektet lokalt ved hjælp af [README](README.md), og
+   byg derefter [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) i et miljø med Docker. Container-
+   kørsel er ikke dækket af de lokale Maven-tests.
+2. Planlæg en ingress-målport på **8081**, i overensstemmelse med dette eksempel. Standardværdien
+   `SERVER_ADDRESS=127.0.0.1` kan ikke nås via portvideresendelse til containeren.
+   Binding inde i containeren med `SERVER_ADDRESS=0.0.0.0` er nødvendig for
+   ingress, men gør ikke applikationen klar til offentlig brug.
+3. Behold SDK'ets header-validator. Erstat dets lokale tilladelseslister med
+   gennemgåede, eksplicitte backend-/og gateway-Host-værdier samt godkendte browseroprindelser
+   for den valgte topologi. Fjern ikke validering, og brug ikke ubegrænsede
+   jokertegn for at få routing til at virke. Stol kun på videresendte headere fra den
+   gateway, du kontrollerer.
+4. Foretræk en privat backend, som APIM kan nå, eller begræns backendens ingress til
+   det tilsigtede gatewaynetværk. Gør ikke Container App offentligt
+   tilgængelig alene for at forenkle gatewaykonfigurationen.
+5. Kræv HTTPS ved den offentlige grænse, og valider backendens TLS-certifikater.
+   Opbevar legitimationsoplysninger i administrerede hemmeligheder eller Key Vault, ikke i imagelag,
+   kommandoer eller kildefiler.
+6. Afklar nøglelagring og udbyderintegration, før du tilføjer replikaer.
+   Demoens uændrede signeringsnøgler pr. proces er ikke en delt identitets-
+   tjeneste og ændres ved genstart.
 
-- **Token endpoint:** `https://<app-fqdn>/oauth2/token` – klienter henter tokens her (client_credentials flow).
-- **JWKS endpoint:** `https://<app-fqdn>/oauth2/jwks` – returnerer JWK sættet (bruges af APIM til at få signeringsnøgler).
-- **OpenID Config:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC discovery JSON (indeholder `issuer`, `token_endpoint`, `jwks_uri`, osv.).  
+Se
+[MCP på Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+og [Container Apps-ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM peger på **OpenID-konfigurations-URL’en**, hvorfra den finder `jwks_uri`. Hvis dit Container App FQDN er `my-mcp-app.eastus.azurecontainerapps.io`, skal APIM’s `<openid-config url="...">` bruge `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Som standard sætter Spring `issuer` i den metadata til samme basis-URL ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Konfigurer APIM-grænsen
 
-## Konfiguration af Azure API Management (`validate-jwt`)
+Brug APIM til at beskytte og dirigere det eksisterende MCP-HTTP-slutpunkt. Antag ikke,
+at aktivering af en administreret MCP-funktion opgraderer backendprotokollen.
 
-I Azure APIM tilføj en inbound policy, der bruger `<validate-jwt>` policy til at kontrollere indkommende JWT'er mod din Spring Authorization Server. Til en simpel opsætning kan du bruge OpenID Connect metadata-URL’en. Eksempel på policy snippet:
+**Valider ved begge grænser.** Konfigurer en passende tokenvaliderings-
+politik, der kontrollerer den betroede signatur, udsteder, udløbstid, offentlige MCP-audience
+og påkrævede tilladelse, før værktøjsforespørgsler videresendes. Tilpas kontrollen til udbyderens
+faktiske format for scope- eller applikationstilladelsesclaim. Behold backendens JWT- og
+tilladelsesvalidering aktiveret, selv når APIM validerer den samme forespørgsel.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM's `validate-jwt` politik kan bruge en udbyders OpenID Connect-discovery-
+dokument til at finde signeringsnøgler. Brug den faktiske udbyders understøttede metadata
+og konfiguration af nøglerotation. Denne demo aktiverer ikke OIDC-discovery:
+antag ikke, at `/.well-known/openid-configuration` findes, og forveksl ikke
+autorisationsserverens discovery med MCP-metadata for beskyttede ressourcer.
 
-Denne policy instruerer APIM til at hente OpenID-konfigurationen fra Spring Auth Server, hente dens JWKS og validere, at hvert token er signeret af en betroet nøgle og har korrekt audience. (Hvis du udelader `<issuers>`, bruger APIM automatisk `issuer` claim fra metadataene.) `<audience>` skal matche dit klient-ID eller API-ressourceidentifikator i tokenet (i eksemplet ovenfor satte vi det til `"mcp-client"`). Dette er i overensstemmelse med Microsofts dokumentation om brug af `validate-jwt` med `<openid-config>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Sørg for, at discovery er tilgængelig.** Videresend metadata for beskyttede ressourcer uden at
+kræve det access token, som klienterne forsøger at hente. Bevar 401-
+`WWW-Authenticate` udfordringen og dens `resource_metadata` URL. Udfordringen
+og metadataene skal indeholde tilgængelige offentlige HTTPS-URL'er, ikke loopback- eller
+private containeradresser. Hvis APIM afviser en forespørgsel, før den når
+backend, skal APIM's egen 401 indeholde den relevante metadataudfordring.
+Hold autorisationsserverens discovery- og token-slutpunkter uden for MCP-værktøjs-
+rutens krav om access token; token-slutpunktet kræver stadig sin
+udbyders klientgodkendelse.
 
-Efter validering sender APIM forespørgslen videre (inklusive den originale `Authorization` header) til backend. Da Spring-appen også er en ressource-server, vil den genvalidere tokenet, men APIM har allerede sikret dets gyldighed. (Til udvikling kan du stole på APIMs kontrol og deaktivere yderligere kontroller i appen, hvis ønsket, men det er sikrere at beholde begge.)
+Den samlede lokale demo udleder sin metadataudfordring fra sin lokale udsteder,
+fordi begge roller deler én oprindelse. Hvis autorisationsserveren
+adskilles fra MCP-ressourcen, skal logikken tilpasses og testes gennem
+gatewayen; det er ikke nok blot at ændre adresseegenskaber.
 
-## Eksempelsindstillinger
+**Bevar protokollen.** Videresend POST `/mcp`, JSON-brødteksten, herunder
+pr. `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, samt de
+påkrævede headers til indholdsforhandling. Bevar JSON-RPC-fejl og streaming-
+POST-svar uden at erstatte dem med login-HTML, buffere statusopdateringer indtil
+afslutning eller indføre en uhensigtsmæssig timeout. Tilføj ikke et startup-handshake,
+en sessionsheader eller en genoptagelig GET-transport. Del ikke cachelagrede
+MCP-resultater mellem kaldere.
 
-| Indstilling          | Eksempelværdi                                                      | Noter                                      |
-|--------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**         | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | Dit Container Apps URL (basis URI)          |
-| **Token endpoint** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Standard Spring token endpoint ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | Standard JWK Set endpoint ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC discovery dokument (automatisk genereret)    |
-| **APIM audience**  | `mcp-client`                                                         | OAuth klient-ID eller API-ressourcenavn     |
-| **APIM policy**    | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` bruger denne URL ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Videresend ikke uvedkommende tokens.** Det samme bearer-token, der er bundet til MCP-ressourcen,
+kan passere APIM til dens egen MCP-backend, hvor det valideres igen.
+Det er gatewayvideresendelse for én logisk ressource, ikke tilladelse til at acceptere
+et token udstedt til et andet API eller videresende det til en downstream-tjeneste. Hent
+separat godkendte legitimationsoplysninger med korrekt målretning til downstream-kald.
+Deaktiver aldrig backendvalidering, og erstat ikke audiencekontroller for at få et token
+accepteret.
 
-## Almindelige faldgruber
+Se [sikring af MCP-adgang i APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+og [referencen til validate-jwt-politikken](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM-gateway kræver, at OpenID/JWKS-endpoint er HTTPS med et gyldigt certifikat. Som standard leverer Azure Container Apps et betroet TLS-certifikat til det Azure-administrerede domæne ([Tilpassede domænenavne og gratis administrerede certifikater i Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Hvis du bruger et tilpasset domæne, skal du sørge for at binde et certifikat (du kan bruge Azure’s gratis administrerede certifikatfunktion) ([Tilpassede domænenavne og gratis administrerede certifikater i Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Hvis APIM ikke kan stole på endpointets certifikat, vil `<validate-jwt>` fejle ved hentning af metadata.  
+## Tjekliste til godkendelse af udrulning
 
-- **Endpoint Tilgængelighed:** Sørg for, at Spring-appens endpoints er tilgængelige fra APIM. Brug af `--ingress external` (eller aktivering af ingress i portalen) er nemmest. Hvis du har valgt et internt eller vNet-begrænset miljø, kan APIM (som standard offentligt) muligvis ikke nå det, medmindre det placeres i samme VNet. I et testmiljø foretræk offentlig adgang, så APIM kan kalde `.well-known` og `/jwks` URL’er. 
+Kør disse kontroller mod den offentlige gateway, og dokumentér de faktiske kommandoer
+og resultater, før du beskriver udrulningen som fungerende:
 
-- **OpenID Discovery Aktiveret:** Som standard eksponerer Spring Authorization Server **ikke** `/.well-known/openid-configuration`, medmindre OIDC er aktiveret. Sørg for at inkludere `.oidc(Customizer.withDefaults())` i din sikkerhedskonfiguration (se ovenfor), så providerens konfigurations-endpoint er aktivt ([Konfigurationsmodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Ellers vil APIM’s `<openid-config>` kald returnere 404.
+- Et manglende token giver 401 med en tilgængelig udfordring for metadata om beskyttede
+  ressourcer; metadataene angiver den offentlige ressource og den betroede udsteder.
+- Forkert udsteder, audience eller tilladelser, udløbne tokens og ugyldige signaturer
+  afvises af både APIM og backend. Ingen alternativ rute omgår kontrollerne.
+- En autoriseret klient med aktuel protokolversion finder serveren, viser værktøjer og kalder
+  `hello`, og modtager den forventede hilsen via APIM.
+- Råsvar bevarer `resultType`; ikke-understøttede versioner afvises;
+  Origin-/og Host-beskyttelse samt begrænsningen til POST forbliver effektive.
+- Streaming bevarer, hvor det bruges, statusopdateringer og afslutning. Gatewayens caching,
+  CORS, fejlpolitikker og timeouts ændrer ikke MCP-kontrakten.
+- Genstart, rotation af signeringsnøgler og test af replikaer bevarer den tilsigtede
+  autoriseringsadfærd uden at afsløre tokens i logfiler.
 
-- **Audience Claim:** Spring's standardadfærd er at sætte `aud` claim til klient-ID'et. Hvis APIM’s `<audience>` check fejler, kan det være nødvendigt at tilpasse tokenet (som vist ovenfor) eller justere APIM-politikken. Sørg for, at audience i din JWT matcher det, du konfigurerer i `<audience>`. 
+Resultater fra lokal Java og Inspector gælder kun for det lokale eksempel; de
+fastslår ikke, hvordan Azure-udrulningen opfører sig. Verificér Azure-ressourcer, routing, politikker,
+udbydertillid og udrulningsomkostninger for din egen konfigurerede udrulning.
 
-- **JSON Metadata Parsing:** OpenID konfigurations-JSON skal være gyldigt. Springs standardkonfiguration udsender et standard OIDC metadata-dokument. Bekræft, at det indeholder korrekt `issuer` og `jwks_uri`. Hvis du hoster Spring bag en proxy eller en rute baseret på sti, skal du dobbelttjekke URL’erne i denne metadata. APIM vil bruge disse værdier, som de er. 
+## Kontrol og næste trin
 
-- **Politikrækkefølge:** I APIM-politikken skal `<validate-jwt>` placeres **før** routing til backend. Ellers kan kald nå din app uden et gyldigt token. Sørg også for, at `<validate-jwt>` står umiddelbart under `<inbound>` (ikke indlejret i en anden betingelse), så APIM kan anvende den.
-
-Ved at følge ovenstående trin kan du køre din Spring AI MCP server i Azure Container Apps og lade Azure API Management validere indkommende OAuth2 JWT’er med en minimal politik. De vigtigste punkter er: eksponer Spring Auth endpoints offentligt med TLS, aktiver OIDC discovery, og peg APIM’s `validate-jwt` på OpenID konfigurations-URL’en (så den kan hente JWKS automatisk). Denne opsætning egner sig til et dev/test miljø; for produktion bør du overveje korrekt hemmelighedshåndtering, tokenlevetider og rotation af nøgler i JWKS efter behov. 
-
-
-**Referencer:** Se Spring Authorization Server-dokumentationen for standardendepunkter ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) og OIDC-konfiguration ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); se Microsoft APIM-dokumentationen for `validate-jwt`-eksempler ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); og Azure Container Apps-dokumentationen for implementering og certifikater ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Hvis en gateway validerer et token, må backend så springe sine egne audience- og
+tilladelseskontroller over? Nej. Anvend og verificér autorisation ved begge grænser.
+Dette appendiks er en designøvelse, ikke en udrulningsopskrift. Gå tilbage til
+[oversigten over avancerede emner](../README.md) for at vælge et andet emne på trin 5.
 
 ---
 

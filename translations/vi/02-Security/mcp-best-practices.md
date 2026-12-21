@@ -1,4 +1,35 @@
-# Thực Tiễn Bảo Mật MCP - Cập Nhật Tháng 9 Năm 2026
+# Tài liệu tham khảo nhanh về bảo mật MCP
+
+Bài học này hướng đến [Đặc tả MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Trình độ:** Tài liệu tham khảo trung cấp. **Thời gian ước tính:** 30 phút, không bao gồm
+việc thiết lập.
+
+**Điều kiện tiên quyết:** Hãy hoàn thành bài học [bảo mật](./README.md) trước. Một
+mã thông báo có **đối tượng người nhận** xác định dịch vụ mà mã thông báo dành cho; còn **phạm vi**
+nêu một thao tác được phép. Xem [thuật ngữ nâng cao](./README.md#terms-for-the-advanced-references)
+về OAuth và thuật ngữ yêu cầu.
+
+## Mục tiêu học tập
+
+Sau khi đọc tài liệu tham khảo này, bạn sẽ có thể:
+
+- Xác định các bước kiểm tra xác thực, phân quyền và xử lý đầu vào cho một công cụ.
+- Giải thích vì sao state handle hoặc bộ lọc nội dung không cấp quyền.
+
+## Cách sử dụng tài liệu tham khảo này
+
+Trong lần rà soát đầu tiên, hãy tập trung vào các biện pháp kiểm soát bắt buộc, việc xác thực đầu vào,
+xác thực danh tính và trạng thái ứng dụng. Các phần còn lại là những ý tưởng tùy chọn
+dành cho các triển khai phức tạp hơn, không phải danh sách sản phẩm bạn bắt buộc phải cài đặt.
+Ví dụ, nếu một công cụ đọc tệp, hãy kiểm tra rằng bên gọi được phép đọc tệp đó
+và đường dẫn sau khi phân giải vẫn nằm trong thư mục được phép của nó.
+
+**Kiểm tra:** Một mã xử lý tệp khó đoán có đủ để cấp quyền đọc không?
+Không. Hãy xác minh người gọi và quyền truy cập của họ vào chính tệp đó trong mỗi yêu cầu.
+Hãy dùng [tài liệu tham khảo về các biện pháp kiểm soát](./mcp-security-controls.md) để xem xét chuyên sâu hơn.
 
 Hướng dẫn toàn diện này trình bày các thực tiễn bảo mật thiết yếu cho
 việc triển khai hệ thống Model Context Protocol (MCP) dựa trên
@@ -6,31 +37,61 @@ việc triển khai hệ thống Model Context Protocol (MCP) dựa trên
 thực tiễn này giải quyết cả các mối quan ngại bảo mật truyền thống và các mối đe dọa 
 đặc thù AI duy nhất cho các triển khai MCP.
 
+Hãy sử dụng [MCP `2026-07-28` đặc tả](https://modelcontextprotocol.io/specification/2026-07-28/),
+[các yêu cầu về ủy quyền](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+và [hướng dẫn bảo mật chính thức](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+làm nguồn tham chiếu cho các yêu cầu của giao thức.
+
+## Mô hình yêu cầu hiện tại
+
+Gửi phiên bản giao thức được dành riêng, danh tính máy khách và các khả năng trong
+`_meta` trên mọi yêu cầu. HTTP cũng yêu cầu `MCP-Protocol-Version`,
+`Mcp-Method`, và `Mcp-Name` cho các thao tác được đặt tên. Sử dụng `server/discover`;
+không có bắt tay hay phiên giao thức. Xác thực Host và Origin trước khi
+điều phối. Sử dụng `resultType` và các gợi ý bộ nhớ đệm riêng tư cho dữ liệu phụ thuộc vào người gọi.
+
+Dùng MRTR cho đầu vào bổ sung, cấp quyền lại mỗi lần thử lại và liên kết nội dung được bảo vệ
+`requestState` với chủ thể, thao tác và thời hạn hết hiệu lực. Coi đầu ra của công cụ và
+văn bản tài nguyên là dữ liệu không đáng tin cậy. Dùng các đối số tường minh và đặt ràng buộc theo chủ thể cho
+tay cầm, không phải một kết nối, để quản lý trạng thái ứng dụng. Xem
+[danh sách kiểm tra đầy đủ về mô hình yêu cầu](./README.md#secure-the-current-request-model)
+và [mẫu ủy quyền](./samples/cimd-dcr-auth/README.md).
+
 ## Yêu Cầu Bảo Mật Quan Trọng
 
 ### Các Kiểm Soát Bảo Mật Bắt Buộc (Yêu Cầu MUST)
 
-1. **Xác Thực Token**: Máy chủ MCP **KHÔNG ĐƯỢC** chấp nhận bất kỳ token nào không được cấp rõ ràng cho máy chủ MCP đó
-2. **Xác Minh Ủy Quyền**: Các máy chủ MCP thực thi ủy quyền **PHẢI** xác minh TẤT CẢ các yêu cầu đến và **KHÔNG ĐƯỢC** sử dụng phiên để xác thực  
-3. **Sự Đồng Ý của Người Dùng**: Các máy chủ proxy MCP sử dụng ID khách hàng bên thứ ba tĩnh **PHẢI** có được sự đồng ý rõ ràng từ mỗi khách hàng MCP trước khi chuyển tiếp luồng ủy quyền
-4. **Bảo Mật Trạng Thái Handle**: Máy chủ MCP **KHÔNG ĐƯỢC** coi việc sở hữu
-	handle trạng thái ứng dụng là xác thực và **PHẢI** ủy quyền cho mọi
-	yêu cầu sử dụng nó
+1. **Xác thực mã thông báo**: các máy chủ MCP **KHÔNG ĐƯỢC** chấp nhận bất kỳ mã thông báo nào không được cấp rõ ràng cho chính máy chủ MCP
+2. **Xác minh ủy quyền**: các máy chủ MCP triển khai chức năng ủy quyền **PHẢI** xác minh TẤT CẢ các yêu cầu gửi đến
+3. **Sự đồng ý của người dùng**: Các máy chủ proxy MCP sử dụng ID ứng dụng khách bên thứ ba tĩnh **PHẢI** nhận được sự đồng ý rõ ràng cho từng ứng dụng khách MCP trước khi chuyển tiếp luồng ủy quyền
+4. **Bảo mật mã xử lý trạng thái**: các máy chủ MCP **KHÔNG ĐƯỢC** xem việc nắm giữ một
+	mã xử lý trạng thái ứng dụng là bằng chứng xác thực và **PHẢI** ủy quyền cho mọi
+	yêu cầu sử dụng mã đó
 
 ## Thực Tiễn Bảo Mật Cốt Lõi
 
 ### 1. Xác Thực & Làm Sạch Đầu Vào
-- **Xác Thực Đầu Vào Toàn Diện**: Xác thực và làm sạch tất cả các đầu vào để ngăn chặn các tấn công tiêm nhiễm, vấn đề đại diện nhầm lẫn và lỗ hổng tiêm nhiễm prompt
-- **Thực Thi Lược Đồ Tham Số**: Triển khai xác thực lược đồ JSON nghiêm ngặt cho tất cả tham số công cụ và đầu vào API
-- **Lọc Nội Dung**: Sử dụng Microsoft Prompt Shields và Azure Content Safety để lọc nội dung độc hại trong prompt và phản hồi
-- **Làm Sạch Đầu Ra**: Xác thực và làm sạch tất cả các đầu ra mô hình trước khi trình bày cho người dùng hoặc hệ thống hạ nguồn
+- **Xác thực đầu vào**: Xác thực các đối số của công cụ theo lược đồ và quy tắc nghiệp vụ. Coi nội dung được truy xuất là không đáng tin cậy; chỉ xác thực thôi không thể ngăn chặn mọi cuộc tấn công chèn prompt.
+- **Thực thi lược đồ tham số**: Triển khai xác thực lược đồ JSON nghiêm ngặt cho tất cả tham số công cụ và đầu vào API
+- **Lọc nội dung**: Sử dụng các công cụ phát hiện như Microsoft Prompt Shields và Azure Content Safety khi phù hợp; kết quả đạt yêu cầu không đảm bảo nội dung an toàn
+- **Làm sạch đầu ra**: Xác thực và làm sạch tất cả đầu ra của mô hình trước khi trình bày cho người dùng hoặc chuyển đến các hệ thống khác
 
 ### 2. Xuất Sắc trong Xác Thực & Ủy Quyền  
-- **Nhà Cung Cấp Danh Tính Bên Ngoài**: Ủy quyền xác thực cho các nhà cung cấp danh tính đã thiết lập (Microsoft Entra ID, các nhà cung cấp OAuth 2.1) thay vì tự triển khai xác thực riêng
-- **Đăng Ký Khách Hàng**: Ưu tiên Tài liệu Siêu dữ liệu ID Khách hàng hoặc đăng ký trước; chỉ dùng Đăng ký Khách hàng Động đã lỗi thời để tương thích
-- **Quyền Hạn Chi Tiết**: Triển khai các quyền hạn chi tiết, riêng theo công cụ theo nguyên tắc quyền tối thiểu
-- **Quản Lý Vòng Đời Token**: Sử dụng token truy cập ngắn hạn với xoay vòng bảo mật và xác thực đối tượng đúng cách
-- **Xác Thực Đa Yếu Tố**: Yêu cầu MFA cho mọi truy cập quản trị và các thao tác nhạy cảm
+- **Nhà cung cấp danh tính bên ngoài**: Ủy quyền xác thực cho các nhà cung cấp danh tính đã được xác lập (Microsoft Entra ID, các nhà cung cấp OAuth 2.1) thay vì tự triển khai cơ chế xác thực
+- **Đăng ký ứng dụng khách**: Ưu tiên Tài liệu siêu dữ liệu ID ứng dụng khách hoặc đăng ký trước; chỉ sử dụng Đăng ký ứng dụng khách động đã lỗi thời để đảm bảo khả năng tương thích
+- **Khám phá OAuth**: Công bố siêu dữ liệu tài nguyên RFC 9728 và một
+  `resource_metadata` thử thách. Đưa RFC 8707 `resource` vào cả
+  yêu cầu ủy quyền và yêu cầu cấp mã thông báo
+- **PKCE và xác thực phản hồi**: Sử dụng S256. Xác thực giá trị RFC 9207 nếu có `iss`
+  bằng cách so khớp chính xác trước khi trao đổi mã thông báo, ngay cả khi không có thông báo quảng bá;
+  từ chối trường hợp thiếu `iss` khi đã quảng bá rằng tính năng này được hỗ trợ
+- **Thông tin xác thực gắn với issuer**: Gắn các lượt đăng ký và mã thông báo với issuer;
+  đăng ký lại khi chuyển sang máy chủ ủy quyền khác
+- **Tải siêu dữ liệu**: Áp dụng các biện pháp kiểm soát danh tính CIMD/xác thực chuyển hướng và SSRF
+  đối với địa chỉ đã phân giải, chuyển hướng, thay đổi DNS, kích thước và thời gian chờ
+- **Quyền hạn chi tiết**: Triển khai quyền hạn chi tiết cho từng công cụ theo nguyên tắc đặc quyền tối thiểu
+- **Quản lý vòng đời mã thông báo**: Sử dụng mã thông báo truy cập có thời hạn ngắn, luân chuyển an toàn và xác thực đối tượng nhận phù hợp
+- **Xác thực đa yếu tố**: Yêu cầu MFA đối với quyền truy cập quản trị của con người; sử dụng thông tin xác thực không tương tác phù hợp cho khối lượng công việc dịch vụ
 
 ### 3. Giao Thức Truyền Thông An Toàn
 - **Bảo Mật Lớp Vận Chuyển**: Sử dụng HTTPS với xác thực chứng chỉ đúng cách
@@ -39,7 +100,6 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 - **Mã Hóa Đầu Cuối**: Triển khai các lớp mã hóa bổ sung cho dữ liệu cực kỳ nhạy cảm khi truyền và lưu trữ
 - **Quản Lý Chứng Chỉ**: Duy trì quản lý vòng đời chứng chỉ đúng cách với các quy trình tự động gia hạn
 - **Thực Thi Phiên Bản Giao Thức**: Sử dụng phiên bản MCP `2026-07-28`, bao gồm siêu dữ liệu phiên bản bắt buộc trên mỗi yêu cầu và từ chối các phiên bản không hỗ trợ
-
 
 ### 4. Giới Hạn Tốc Độ và Bảo Vệ Tài Nguyên Nâng Cao
 - **Giới Hạn Tốc Độ Đa Lớp**: Triển khai giới hạn tốc độ theo người dùng, thông tin đăng nhập,
@@ -77,7 +137,6 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 - **Kiểm soát Vòng đời**: Hết hạn và thu hồi các handle, và định nghĩa cách các caller phục hồi từ trạng thái lỗi thời
 											
 - **Ủy quyền theo Yêu cầu**: Kiểm tra lại ủy quyền mỗi khi handle được trình bày; handle là một tên gọi, không phải chứng chỉ
-											
 
 ### 9. Kiểm soát An ninh Đặc thù cho AI
 - **Phòng chống Tiêm chủng Prompt**: Triển khai Microsoft Prompt Shields với spotlighting, dấu phân cách và kỹ thuật đánh dấu dữ liệu
@@ -86,10 +145,12 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 - **Bảo vệ Cửa sổ Ngữ cảnh**: Triển khai các kiểm soát để ngăn ngừa đầu độc cửa sổ ngữ cảnh và các tấn công thao túng
 
 ### 10. An ninh Thực thi Công cụ
-- **Sandbox thực thi**: Chạy thực thi công cụ trong môi trường cô lập container hóa với giới hạn tài nguyên
-- **Phân tách Đặc quyền**: Thực thi công cụ với đặc quyền tối thiểu cần thiết và phân tách các tài khoản dịch vụ
-- **Cách ly Mạng**: Triển khai phân đoạn mạng cho môi trường thực thi công cụ
-- **Giám sát Thực thi**: Giám sát thực thi công cụ để phát hiện hành vi khác thường, sử dụng tài nguyên và vi phạm an ninh
+- **Cách ly thực thi**: Chạy các lần thực thi công cụ trong môi trường biệt lập bằng container, có giới hạn tài nguyên
+- **Cách ly hệ thống tệp**: Chuẩn hóa đường dẫn và phân giải liên kết tượng trưng trước khi áp dụng
+  thư mục được phép; tham số đường dẫn hoặc URI tài nguyên không phải là sự cho phép
+- **Tách biệt đặc quyền**: Thực thi công cụ với các đặc quyền tối thiểu cần thiết và tài khoản dịch vụ riêng biệt
+- **Cách ly mạng**: Triển khai phân đoạn mạng cho các môi trường thực thi công cụ
+- **Giám sát thực thi**: Giám sát việc thực thi công cụ để phát hiện hành vi bất thường, mức sử dụng tài nguyên và vi phạm bảo mật
 
 ### 11. Xác thực An ninh Liên tục
 - **Kiểm thử An ninh Tự động**: Tích hợp kiểm thử an ninh vào pipeline CI/CD với các công cụ như GitHub Advanced Security
@@ -104,8 +165,14 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 
 - **Giám sát Chuỗi Cung ứng**: Liên tục giám sát các nhà cung cấp dịch vụ AI và kho lưu trữ mô hình để phát hiện các sự cố an ninh
 
-
 ## Mô Hình Bảo Mật Nâng Cao
+
+### Ghi chú cũ
+
+[Roots, Sampling, Logging và DCR đã lỗi thời, chứ không bị loại bỏ](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Ưu tiên các đối số tường minh, API trực tiếp của nhà cung cấp LLM, stderr/OpenTelemetry,
+và CIMD hoặc đăng ký trước. Ghi nhật ký giao thức được giữ lại sử dụng theo từng yêu cầu
+`_meta["io.modelcontextprotocol/logLevel"]`, chứ không `logging/setLevel`.
 
 ### Kiến Trúc Zero Trust cho MCP
 - **Không Bao Giờ Tin Tưởng, Luôn Kiểm Tra**: Triển khai xác minh liên tục cho tất cả người tham gia MCP
@@ -152,35 +219,34 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Hệ thống quản lý an ninh thông tin
 
 ### Hướng Dẫn & Bài Học Triển Khai
-- [Quản Lý API Azure làm Cổng Xác Thực MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Mô hình xác thực doanh nghiệp
-- [Microsoft Entra ID với Máy Chủ MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Tích hợp nhà cung cấp nhận dạng
-- [Triển Khai Lưu Trữ Token An Toàn](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Thực tiễn quản lý token tốt nhất
-- [Mã Hóa Đầu Cuối cho AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Mô hình mã hóa nâng cao
+- [Azure API Management làm Cổng xác thực MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Các mẫu xác thực doanh nghiệp
+- [Microsoft Entra ID với máy chủ MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Tích hợp nhà cung cấp danh tính
+- [Triển khai lưu trữ token an toàn](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Các phương pháp hay nhất về quản lý token
+- [AI bảo mật bằng điện toán bí mật](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Bảo vệ dữ liệu và mô hình trong quá trình sử dụng bằng điện toán bí mật
 
 ### Tài Nguyên Bảo Mật Nâng Cao
-- [Vòng Đời Phát Triển Bảo Mật Microsoft](https://www.microsoft.com/sdl) - Thực hành phát triển an toàn
-- [Hướng Dẫn Đội Đỏ AI](https://learn.microsoft.com/security/ai-red-team/) - Kiểm thử bảo mật riêng cho AI
-- [Mô Hình Đe Dọa cho Hệ Thống AI](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Phương pháp mô hình đe dọa AI
-- [Kỹ Thuật Bảo Vệ Quyền Riêng Tư cho AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Kỹ thuật AI bảo vệ quyền riêng tư
+- [Vòng đời phát triển bảo mật của Microsoft](https://www.microsoft.com/sdl) - Các thực tiễn phát triển an toàn
+- [Hướng dẫn Red Team AI](https://learn.microsoft.com/security/ai-red-team/) - Kiểm thử bảo mật chuyên biệt cho AI
+- [Mô hình hóa mối đe dọa cho hệ thống AI](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Phương pháp mô hình hóa mối đe dọa cho AI
+- [Kỹ thuật quyền riêng tư cho AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Các kỹ thuật AI bảo vệ quyền riêng tư
 
 ### Tuân Thủ & Quản Trị
-- [Tuân Thủ GDPR cho AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Tuân thủ về quyền riêng tư trong hệ thống AI
-- [Khung Quản Trị AI](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Triển khai AI có trách nhiệm
-- [SOC 2 cho Dịch Vụ AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Kiểm soát bảo mật dành cho nhà cung cấp dịch vụ AI
-- [Tuân Thủ HIPAA cho AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Yêu cầu tuân thủ AI trong chăm sóc sức khỏe
+- [Tuân thủ GDPR cho AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Tuân thủ quyền riêng tư trong các hệ thống AI
+- [Khung quản trị AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Triển khai AI có trách nhiệm
+- [SOC 2 cho dịch vụ AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Các biện pháp kiểm soát bảo mật dành cho nhà cung cấp dịch vụ AI
+- [Tuân thủ HIPAA cho AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Các yêu cầu tuân thủ đối với AI trong lĩnh vực chăm sóc sức khỏe
 
 ### DevSecOps & Tự Động Hóa
-- [Dây Chuyền DevSecOps cho AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Dây chuyền phát triển AI an toàn
-- [Kiểm Thử Bảo Mật Tự Động](https://learn.microsoft.com/security/engineering/devsecops) - Xác thực bảo mật liên tục
-- [Bảo Mật Hạ Tầng Như Mã](https://learn.microsoft.com/security/engineering/infrastructure-security) - Triển khai hạ tầng an toàn
-- [Bảo Mật Container cho AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - An ninh container hóa khối lượng công việc AI
+- [Quy trình DevSecOps cho AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Quy trình phát triển AI an toàn
+- [Kiểm thử bảo mật tự động](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Xác thực bảo mật liên tục
+- [Bảo mật cơ sở hạ tầng dưới dạng mã](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Triển khai cơ sở hạ tầng an toàn
+- [Bảo mật container cho AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Bảo mật việc đóng gói khối lượng công việc AI trong container
 
 ### Giám sát & Ứng Phó Sự Cố  
-- [Azure Monitor cho Khối Lượng Công Việc AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Giải pháp giám sát toàn diện
-- [Ứng Phó Sự Cố Bảo Mật AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Quy trình ứng phó sự cố riêng cho AI
-- [SIEM cho Hệ Thống AI](https://learn.microsoft.com/azure/sentinel/overview) - Quản lý thông tin và sự kiện bảo mật
-
-- [Tình báo Đe dọa cho AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Nguồn tin tình báo đe dọa AI
+- [Azure Monitor cho khối lượng công việc AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Giải pháp giám sát toàn diện
+- [Ứng phó sự cố bảo mật AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Quy trình xử lý sự cố dành riêng cho AI
+- [SIEM cho hệ thống AI](https://learn.microsoft.com/azure/sentinel/overview) - Quản lý thông tin và sự kiện bảo mật
+- [Thông tin tình báo về mối đe dọa của Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Tích hợp các nguồn cấp dữ liệu tình báo về mối đe dọa vào hoạt động giám sát bảo mật
 
 ## 🔄 Cải tiến Liên tục
 
@@ -202,11 +268,17 @@ thực tiễn này giải quyết cả các mối quan ngại bảo mật truy�
 dựa trên Đặc tả MCP `2026-07-28`. Các thực hành bảo mật nên được xem xét định kỳ
 khi giao thức và bối cảnh đe dọa phát triển.*
 
+## Điểm chính
+
+Ủy quyền riêng biệt cho từng thao tác, coi nội dung bên ngoài là không đáng tin cậy,
+và bảo vệ trạng thái mà không dựa vào việc nắm giữ một handle.
+
 ## Tiếp theo là gì
 
-- Đọc thêm: [Các Thực hành Bảo mật MCP](./mcp-security-best-practices.md)
-- Quay lại: [Tổng quan Mô-đun Bảo mật](./README.md)
-- Tiếp tục tới: [Mô-đun 3: Bắt đầu](../03-GettingStarted/README.md)
+- Trước đó: [Bài học bảo mật](./README.md)
+- Tiếp theo (không bắt buộc): [Các phương pháp bảo mật tốt nhất cho MCP](./mcp-security-best-practices.md)
+- Quay lại: [Tổng quan mô-đun bảo mật](./README.md)
+- Tiếp tục hành trình chính: [Xác thực đơn giản](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

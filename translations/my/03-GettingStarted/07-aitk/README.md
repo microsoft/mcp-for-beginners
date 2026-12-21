@@ -1,192 +1,246 @@
-# Visual Studio Code အတွက် AI Toolkit extension မှ server ကို စားသုံးခြင်း
+# Visual Studio Code အတွက် Microsoft Foundry Toolkit ဖြင့် server တစ်ခုကို အသုံးပြုခြင်း
 
-AI agent တစ်ခုကို တည်ဆောက်သောအခါ၊ အမှန်တကယ် စမတ်ဖြေကြားချက်များ ရှိခြင်းသာမက၊ သင့် agent ကို လှုပ်ရှားနိုင်စွမ်း ပေးခြင်းလည်း အရေးကြီးသည်။ ဒီမှာ Model Context Protocol (MCP) က အရေးပါတယ်။ MCP က agent တွေကို အပြင် tools နဲ့ services ကို အဆင်ပြေစွာ ရယူအသုံးပြုခွင့် ပေးပါတယ်။ သင်၏ agent ကို အသုံးပြုနိုင်မယ့် toolbox တစ်ခုနဲ့ ချိတ်ဆက်ထားသလို ထင်နိုင်ပါစေ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-သင့်ရဲ့ agent ကို calculator MCP server နဲ့ ချိတ်ဆက်မယ်ဆိုရင်၊ “47 times 89 ဘယ်လောက်လဲ?” ဆိုတဲ့ prompt တစ်ခုရလို့ math operation တွေကို လွယ်ကူစွာ ကျင့်ကြံနိုင်မှာ ဖြစ်ပါတယ်။ logic ကိုအတော်လောက် hardcode လုပ်ဖို့ မလိုတော့ပါဘူး၊ custom API တွေတည်ဆောက်ဖို့လည်းမလိုတော့ပါဘူး။
+**အဆင့်:** အစပြုသူ၊ ရွေးချယ်နိုင်သည်။ **ခန့်မှန်းကြာချိန်:** ၄၅–၉၀ မိနစ်၊
+တပ်ဆင်ပြင်ဆင်ချိန် မပါဝင်ပါ။ **လိုအပ်ချက်:** [သင်၏ ပထမဆုံး server](../01-first-server/README.md).
 
-## အကျဉ်းချုပ်
+**ရွေးချယ်နိုင်သော လမ်းကြောင်း:** မှ [သင်၏ ပထမဆုံး server](../01-first-server/README.md);
+ထို့နောက် [သင်ယူမှုလမ်းကြောင်းသို့ ပြန်သွားပါ](../README.md#your-learning-path).
 
-ဒီသင်ခန်းစာမှာတော့ Visual Studio Code အတွက် [AI Toolkit](https://aka.ms/AIToolkit) extension ကို သုံးပြီး calculator MCP server ကို agent နဲ့ ချိတ်ဆက်ခြင်း၊ သင့် agent က ရိုးရိုးဘာသာစကားနဲ့ တွက်ချက်မှု operation တွေပြုလုပ်နိုင်အောင် သွားစေမယ့်နည်းလမ်းတွေကို ရှင်းပြပါလိမ့်မယ်။
+AI agent တစ်ခု တည်ဆောက်ရာတွင် ဉာဏ်ရည်ထက်မြက်သော တုံ့ပြန်မှုများ ဖန်တီးပေးရုံသာမက၊ agent ကို လုပ်ဆောင်ချက်များ လုပ်ဆောင်နိုင်စွမ်း ပေးအပ်ဖို့လည်း လိုအပ်သည်။ ထိုနေရာတွင် Model Context Protocol (MCP) က ပါဝင်လာသည်။ MCP သည် agent များအတွက် ပြင်ပကိရိယာများနှင့် ဝန်ဆောင်မှုများကို တစ်သမတ်တည်းသော နည်းလမ်းဖြင့် အသုံးပြုနိုင်စေသည်။ ၎င်းကို သင့် agent ကို အသုံးပြုနိုင်သော ကိရိယာပုံးတစ်ခုထဲသို့ ချိတ်ဆက်ပေးသကဲ့သို့ *အမှန်တကယ်* စဉ်းစားကြည့်ပါ။
+ဤသည် ဥပမာပြုနှိုင်းယှဉ်ချက်သာဖြစ်ပြီး Microsoft Foundry Toolbox ထုတ်ကုန်ကို ဆိုလိုခြင်းမဟုတ်ပါ။ ကြည့်ရန်
+[Toolkit နှင့် Toolbox နှင့် bridge တို့၏ ကွာခြားချက်](#toolkit-vs-toolbox-vs-bridge).
 
-AI Toolkit သည် Visual Studio Code အတွက် agent ဖန်တီးရာမှာ အလွန်အစွမ်းထက်သော extension ဖြစ်ပြီး AI Engineer များအတွက် locally သို့မဟုတ် cloud မှာ generative AI model များ ဖန်တီး၊ စမ်းသပ်ရန် အဆင်ပြေစေပါသည်။ ဒီ extension သည် ပေါ်ပြူလာ generative model များ အများစုကို အထောက်အပံ့ ပေးထားပါသည်။
+သင့် agent ကို calculator MCP server နှင့် ချိတ်ဆက်လိုက်သည်ဟု ယူဆကြည့်ပါ။ ထိုအခါ “47 ကို 89 နဲ့ မြှောက်ရင် ဘယ်လောက်လဲ” ဟူသော prompt ကို လက်ခံရုံဖြင့် သင့် agent က သင်္ချာလုပ်ဆောင်ချက်များကို လုပ်ဆောင်နိုင်ပြီဖြစ်သည်—logic ကို ကြိုတင် hardcode လုပ်ရန်၊ သို့မဟုတ် စိတ်ကြိုက် API များ တည်ဆောက်ရန် မလိုတော့ပါ။
 
-*မှတ်ချက်* - AI Toolkit သည် လတ်တလောတွင် Python နှင့် TypeScript များကိုပင် အထောက်အပံ့ ပေးနေပါသည်။
+## ခြုံငုံသုံးသပ်ချက်
 
-## သင်ယူရမည့် ရည်မှန်းချက်များ
+ဤသင်ခန်းစာတွင် calculator MCP server ကို
+[Visual Studio Code အတွက် Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+ဖြင့် agent တစ်ခုနှင့် ချိတ်ဆက်ကာ သဘာဝဘာသာစကားဖြင့် သင်္ချာလုပ်ဆောင်ချက်များ လုပ်ဆောင်နိုင်စေရန် ဖော်ပြထားသည်။
 
-ဒီသင်ခန်းစာပြီးဆုံးချိန်မှာ သင်မှာဖြစ်နိုင်ပါမယ် -
+Microsoft Foundry Toolkit သည် generative
+AI အက်ပ်များကို local နှင့် cloud-hosted မော်ဒယ်များဖြင့် ဖန်တီးခြင်းနှင့် စမ်းသပ်ခြင်းကို ပိုမိုလွယ်ကူစေသည်။
 
-- AI Toolkit ဖြင့် MCP server ကို စားသုံးနိုင်ခြင်း။
-- MCP server က tools တွေကို agent configuration မှတဆင့် ရှာဖွေပြီး အသုံးပြုနိုင်အောင် စီစဉ်ရေးဆွဲနိုင်ခြင်း။
-- ရိုးရိုးဘာသာစကားဖြင့် MCP tools များကို အသုံးပြုနိုင်ခြင်း။
+*မှတ်ချက်*: လက်ရှိတွင် Toolkit သည် Python နှင့် TypeScript MCP template များကို ပံ့ပိုးထားသည်။
 
-## နည်းလမ်း
+## Toolkit နှင့် Toolbox နှင့် bridge တို့၏ ကွာခြားချက်
 
-အထက်တန်းမှာ လုပ်ဆောင်ပုံကို ဒီအတိုင်းဆောင်ရွက်ရမယ်
+အမည်ဆင်တူသည့် သုံးခုသည် အဓိပ္ပာယ်မတူပါ
+([ဝေါဟာရရှင်းလင်းချက်](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- Agent တစ်ခု ဖန်တီးပြီး system prompt ကို သတ်မှတ်ခြင်း။
-- calculator tools များပါရှိတဲ့ MCP server တစ်ခု ဖန်တီးခြင်း။
-- Agent Builder ကို MCP server နဲ့ ချိတ်ဆက်ခြင်း။
-- ရိုးရိုးဘာသာစကားဖြင့် agent အကိရိယာ အသုံးပြုမှု စမ်းသပ်ခြင်း။
+| အမည် | အမျိုးအစား | အသုံးပြုရမည့်အချိန် | ပိုမိုလေ့လာရန် |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | ဤသင်ခန်းစာတွင် အသုံးပြုသော VS Code extension | သင်သည် editor ထဲတွင် agent များနှင့် MCP server များကို ဖန်တီးသည် | [Toolkit အကြောင်းအကျဉ်း](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | MCP server များ၊ OpenAPI၊ A2A၊ ဝဘ်ရှာဖွေမှုနှင့် အခြားအရာများကဲ့သို့သော ကိရိယာများစွာအတွက် Foundry project အတွင်းရှိ စီမံခန့်ခွဲထားသော MCP endpoint | agent အများအပြားအတွက် စီမံအုပ်ချုပ်ထားသော endpoint တစ်ခု လိုအပ်သည့်အခါ၊ Azure လိုအပ်သည် (အခပေးရင်းမြစ်များ) | [Toolbox အကြောင်းအကျဉ်း](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | သင်ခန်းစာတွင် အသုံးပြုသော နည်းလမ်းတစ်ခုဖြစ်သည်။ သင့် host code က Foundry agent အတွက် MCP ကိရိယာများကို function tool များအဖြစ် ပေးသည် | သင့် code က ခေါ်ဆိုမှုတစ်ခုချင်းစီကို အတည်ပြုပြီး လုပ်ဆောင်စေလိုသည့်အခါ | [သင်ခန်းစာ 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) နှင့် [function calling](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
 
-ကောင်းပြီ၊ လမ်းကြောင်းနားလည်သွားပြီဆိုရင် MCP ကနေ အပြင် tools တွေ သုံးပြီး AI agent ကို အသုံးချဆိုတာ configure လုပ်ကြရအောင်၊ ၎င်းအား ကောင်းမွန်စေဖို့!
+Toolkit သည် toolbox အတွက် အစပြု code ကို အလိုအလျောက် ဖန်တီးပေးနိုင်သည်။ Toolbox ကိရိယာတစ်ခုတွင်
+`require_approval=always` မတားဆီးပါ `tools/call`ဟု သတ်မှတ်ထားပါက agent ၏ code သည်
+[အသုံးပြုသူကို ဦးစွာမေးမြန်းရမည်](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **ပရိုတိုကောဆိုင်ရာ မှတ်ချက်:** MCP 2026-07-28 နှင့် Toolbox ကိုက်ညီမှုရှိမရှိ
+> မစမ်းသပ်ရသေးပါ။ ဤသင်တန်းသည် ကိုက်ညီမှုရှိကြောင်း အာမခံခြင်းမပြုပါ။ စောင့်ကြည့်ရန်
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+
+## သင်ယူမှုရည်မှန်းချက်များ
+
+ဤသင်ခန်းစာပြီးဆုံးချိန်တွင် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်။
+
+- Microsoft Foundry Toolkit ဖြင့် MCP server တစ်ခုကို အသုံးပြုနိုင်သည်။
+- MCP server က ပံ့ပိုးသည့် ကိရိယာများကို ရှာဖွေပြီး အသုံးပြုနိုင်ရန် agent configuration ကို စီစဉ်သတ်မှတ်နိုင်သည်။
+- သဘာဝဘာသာစကားဖြင့် MCP ကိရိယာများကို အသုံးပြုနိုင်သည်။
+
+## လုပ်ဆောင်ပုံ
+
+အဆင့်မြင့်သဘောတရားအရ ဤသို့ လုပ်ဆောင်ရမည်။
+
+- agent တစ်ခု ဖန်တီးပြီး ၎င်း၏ system prompt ကို သတ်မှတ်ပါ။
+- calculator ကိရိယာများပါဝင်သော MCP server တစ်ခု ဖန်တီးပါ။
+- Agent Builder ကို MCP server နှင့် ချိတ်ဆက်ပါ။
+- သဘာဝဘာသာစကားဖြင့် agent ၏ tool ခေါ်ယူမှုကို စမ်းသပ်ပါ။
+
+ကောင်းပါပြီ၊ လုပ်ဆောင်ပုံကို နားလည်ပြီဖြစ်သောကြောင့် MCP မှတစ်ဆင့် ပြင်ပကိရိယာများကို အသုံးချကာ AI agent တစ်ခု၏ စွမ်းဆောင်ရည်များကို မြှင့်တင်ရန် စီစဉ်ကြပါစို့!
 
 ## လိုအပ်ချက်များ
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [Visual Studio Code အတွက် AI Toolkit](https://aka.ms/AIToolkit)
+- [Visual Studio Code အတွက် Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3.13.17 နှင့် model deployment တစ်ခုပါဝင်သော Microsoft Foundry project။
+  မော်ဒယ်ထံ တောင်းဆိုမှုများအတွက် ကုန်ကျစရိတ် ကျသင့်နိုင်သည်။
 
-## လေ့ကျင့်မှု - server စားသုံးခြင်း
+## လက်တွေ့လုပ်ဆောင်ချက် - server တစ်ခုကို အသုံးပြုခြင်း
 
-> [!WARNING]
-> macOS အသုံးပြုသူများအတွက် သတိပေးချက်။ macOS system တွင် dependency install ပြဿနာတစ်ခုရှိနေသည်။ ဒါကြောင့် macOS အသုံးပြုသူများက ဒီသင်ခန်းစာကို အချိန်အခါ၊ အဆင်မပြေပါဘူး။ ပြဿနာပြင်ဆင်ချက် ထွက်လာလိုက်ပြီ ကျွန်ုပ်တို့ ပြန်လည်အသစ်ပြောင်းလဲ ပြင်ဆင်ချက်များကို update လုပ်ပါမယ်။ သင့်ညှိနှိုင်းမှုနှင့် နားလည်မှုအတွက် ကျေးဇူးတင်ပါသည်။
+ဤလက်တွေ့လုပ်ဆောင်ချက်တွင်
+Visual Studio Code အတွင်းရှိ MCP server တစ်ခုမှ ကိရိယာများကို အသုံးပြုပြီး Microsoft Foundry Toolkit ဖြင့် AI agent တစ်ခုကို တည်ဆောက်၊ လုပ်ဆောင်ကာ တိုးချဲ့သွားမည်။
 
-ဒီလေ့ကျင့်မှုမှာ Visual Studio Code အတွင်း AI Toolkit အသုံးပြုပြီး MCP server ထဲက tools တွေနဲ့ AI agent တစ်ခုကို တည်ဆောက်၊ ပြေးဆွဲ၊ တိုးတက်မြှင့်တင်လုပ်ဆောင်ပါလိမ့်မယ်။
+### -0- ကြိုတင်အဆင့်၊ Microsoft Foundry GPT-5.1 deployment တစ်ခု ထည့်ပါ
 
-### -0- Prestep၊ My Models ထဲသို့ OpenAI GPT-4o model ထည့်ခြင်း
+Microsoft Foundry ရင်းမြစ်တစ်ခု ဖန်တီးပြီး **GPT-5.1**, ကို deploy လုပ်ကာ deployment ကို ထည့်ပါ
+သို့ **My Models**. deployment တစ်ခု ရွေးချယ်ရာတွင်
+[မော်ဒယ် အနားယူမည့်အစီအစဉ်](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+ကို ပြန်လည်ကြည့်ရှုပါ။
 
-ကျောင်းပြောင်းမတိုင်မီ **GPT-4o** model ကို **My Models** ထဲ ထည့်ထားရပါမည်။
+1. ဖွင့်ပါ **Microsoft Foundry Toolkit** ကို **Activity Bar**.
+1. ရှိ **Catalog** အပိုင်းတွင် **Models** ကိုရွေးပြီး **Model Catalog**. Models **ကို ရွေးချယ်ခြင်းဖြင့်** Model Catalog **ကို** editor tab အသစ်တစ်ခုတွင် ဖွင့်ပေးသည်။
+1. သင်၏ Microsoft Foundry project ကို ချိတ်ဆက်ပြီး **GPT-5.1** deployment ကို ရွေးပါ။
+1. ကိုနှိပ်ပါ **+ Add** deployment ကို သင့် **My Models** စာရင်းထဲသို့ ထည့်ရန်။
+1. ရှိ **Activity Bar**, စာရင်းထဲတွင် deployment ပေါ်လာကြောင်း အတည်ပြုပါ။
 
-![Visual Studio Code ရဲ့ AI Toolkit extension မှ model ရွေးချယ်မှု အင်တာဖေ့(စ်)၏ Screenshot ဖြစ်ပြီး ခေါင်းစဉ်မှာ "Find the right model for your AI Solution" ဟုပြထားသည်။ subtitle တွင် AI model များကို ရှာဖွေ၊ စမ်းသပ်၊ ထုတ်လွှင့်ရန် ဆွဲဆောင်သည်။ "Popular Models" ကဏ္ဍအောက်တွင် DeepSeek-R1 (GitHub-hosted), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Small, Fast), DeepSeek-R1 (Ollama-hosted) စသည်တို့ပါဝင်ပြီး နောက်ခံတွင် "Add" နဲ့ "Try in Playground" ရွေးချယ်စရာများ ပါဝင်သည်။](../../../../translated_images/my/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- agent တစ်ခု ဖန်တီးပါ
 
-1. **Activity Bar** မှ **AI Toolkit** extension ကိုဖွင့်ပါ။
-1. **Catalog** အကွက်မှာ **Models** ကိုရွေးပါ။ **Models** ကိုရွေးလိုက်ရင် **Model Catalog** ကို editor tab အသစ်မှာ ဖွင့်စေပါလိမ့်မယ်။
-1. **Model Catalog** ရှာဖွေရေးနယ်မှာ **OpenAI GPT-4o** ရိုက်ထည့်ပါ။
-1. **+ Add** ကိုနှိပ်ပြီး model ကို **My Models** စာရင်းထဲထည့်ပါ။ GitHub မှာ host ထားတဲ့ model ကို ရွေးချယ်ထားဖို့သေချာပါစေ။
-1. **Activity Bar** မှာ **OpenAI GPT-4o** model ကို စာရင်းထဲ တွေ့ရမည်။
+သည် **Agent (Prompt) Builder** က သင့်ကိုယ်ပိုင် AI စွမ်းအားသုံး agent များကို ဖန်တီးပြီး စိတ်ကြိုက်ပြင်ဆင်နိုင်စေသည်။ ဤအပိုင်းတွင် agent အသစ်တစ်ခု ဖန်တီးပြီး စကားပြောမှုကို လုပ်ဆောင်မည့် မော်ဒယ်တစ်ခု သတ်မှတ်ပေးမည်။
 
-### -1- Agent တစ်ယောက် ဖန်တီးခြင်း
+1. ဖွင့်ပါ **Microsoft Foundry Toolkit** ကို **Activity Bar**.
+1. ရှိ **Tools** အပိုင်းတွင် **Agent (Prompt) Builder**. ကို ရွေးချယ်ခြင်းဖြင့် **Agent (Prompt) Builder** ကို **Agent (Prompt) Builder** editor tab အသစ်တစ်ခုတွင် ဖွင့်ပေးသည်။
+1. ကိုနှိပ်ပါ **+ New Agent** ခလုတ်ကိုနှိပ်ပါ။ Extension သည် **Command Palette**.
+1. မှတစ်ဆင့် setup wizard ကို စတင်ပါလိမ့်မည်။ အမည် **Calculator Agent** ကို ရိုက်ထည့်ပြီး **Enter**.
+1. ကိုနှိပ်ပါ။ **ရှိ (Agent) Prompt**, Builder **GPT-5.1** Foundry deployment ကို ရွေးပါ။
 
-**Agent (Prompt) Builder** က သင့်အတွက် ရုပ်သိမ်းထက် agent များကို ဖန်တီး ပြင်ဆင်နိုင်စေသည်။ ဒီအပိုင်းမှာ agent အသစ်တစ်ယောက် ဖန်တီးပြီး စကားပြောဆိုမှုအတွက် အသုံးပြုမယ့် model ကို သတ်မှတ်ပေးပါမယ်။
+### -2- agent အတွက် system prompt တစ်ခု ဖန်တီးပါ
 
-![Visual Studio Code ၏ AI Toolkit extension မှ "Calculator Agent" builder interface မှာ၊ ဘက်စင်ပANEL တွင် "OpenAI GPT-4o (via GitHub)" model ရွေးထားသည်။ system prompt တွင် "You are a professor in university teaching math" ဟုပြထားပြီး user prompt မှာ "Explain to me the Fourier equation in simple terms." ဟုပြထားသည်။ Tools ထည့်ရန် ခလုတ်၊ MCP Server ဖွင့်ရန် သုံးစွဲခလုတ် နှင့် အစီအစဉ်အပေါ် output format ရွေးချယ်မှုများပါဝင်သည်။ Run ခလုတ်နီက အောက်ဖက်၌တည်ရှိသည်။ ညာဘက် ၊ "Get Started with Examples" အောက်မှာ Web Developer (MCP Server နဲ့ Second-Grade Simplifier နဲ့ Dream Interpreter လည်း ပါထည့်ထားသောตัวอย่าง Agent များ) တွေကို ဖော်ပြထားသည်။](../../../../translated_images/my/aitk-agent-builder.901e3a2960c3e477.webp)
+agent အတွက် အခြေခံပုံစံ ဖန်တီးပြီးပါက ၎င်း၏ ပင်ကိုယ်စရိုက်နှင့် ရည်ရွယ်ချက်ကို သတ်မှတ်ရမည့်အချိန်ဖြစ်သည်။ ဤအပိုင်းတွင် **Generate system prompt** လုပ်ဆောင်ချက်ကို အသုံးပြု၍ agent ၏ ရည်ရွယ်ထားသော အပြုအမူ—ဤနေရာတွင် calculator agent—ကို ဖော်ပြပြီး မော်ဒယ်အား system prompt ရေးသားခိုင်းမည်။
 
-1. **Activity Bar** မှ **AI Toolkit** extension ကို ဖွင့်ပါ။
-1. **Tools** အကွက်မှာ **Agent (Prompt) Builder** ကိုရွေးပါ။ **Agent (Prompt) Builder** ကိုရွေးလိုက်ရင် editor tab အသစ်တွင် ဖွင့်ပါလိမ့်မယ်။
-1. **+ New Agent** ခလုတ်ကို နှိပ်ပါ။ နောက်ထပ် **Command Palette** မှ setup wizard သည် အလိုအလျောက် ဖွင့်လာပါလိမ့်မယ်။
-1. အမည်အနေဖြင့် **Calculator Agent** ဟု ရိုက်ထည့်ပြီး **Enter** ကိုနှိပ်ပါ။
-1. **Agent (Prompt) Builder** မှာ **Model** အကွက်တွင် **OpenAI GPT-4o (via GitHub)** model ကို ရွေးချယ်ပါ။
+1. ရှိ **Prompts** အပိုင်းတွင် **Generate system prompt** ခလုတ်ကိုနှိပ်ပါ။ ဤခလုတ်သည် AI ကိုအသုံးပြုပြီး agent အတွက် system prompt ထုတ်ပေးသည့် prompt builder ကို ဖွင့်ပေးသည်။
+1. ရှိ **Generate a prompt** ဝင်းဒိုးတွင် အောက်ပါတို့ကို ရိုက်ထည့်ပါ။ `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. ကိုနှိပ်ပါ **Generate** ခလုတ်ကိုနှိပ်ပါ။ system prompt ကို ထုတ်ပေးနေကြောင်း အတည်ပြုသည့် အသိပေးချက်သည် ညာဘက်အောက်ထောင့်တွင် ပေါ်လာမည်။ prompt ထုတ်ပေးပြီးသည်နှင့် prompt သည် **System prompt** အကွက်တွင်၊ **Agent (Prompt) Builder**.
+1. ၏ **System prompt** ကို ပြန်လည်စစ်ဆေးပြီး လိုအပ်ပါက ပြင်ဆင်ပါ။
 
-### -2- Agent အတွက် system prompt တစ်ခု တည်ဆောက်ခြင်း
+### -3- MCP server တစ်ခု ဖန်တီးပါ
 
-agent ကို မျှော်မှန်းထားသည့် ထုံးစံနှင့် ရည်ရွယ်ချက်ကို သတ်မှတ်ရန်အချိန် ရောက်ပါပြီ။ ဒီအပိုင်းမှာ **Generate system prompt** လုပ်ဆောင်ချက်ကို အသုံးပြုပြီး calculator agent အဖြစ် သတ်မှတ်ခြင်းနှင့် system prompt ကို model ကိုယ်တိုင် ရေးပေးရန် လုပ်ဆောင်ပါမည်။
+agent ၏ အပြုအမူနှင့် တုံ့ပြန်မှုများကို လမ်းညွှန်ပေးမည့် system prompt ကို သတ်မှတ်ပြီးပြီဖြစ်သောကြောင့် ယခုအခါ agent ကို လက်တွေ့အသုံးဝင်သည့် စွမ်းရည်များ ပေးအပ်ရမည်။ ဤအပိုင်းတွင် ပေါင်းခြင်း၊ နုတ်ခြင်း၊ မြှောက်ခြင်းနှင့် စားခြင်းတို့ကို လုပ်ဆောင်နိုင်သည့် ကိရိယာများပါသော calculator MCP server တစ်ခု ဖန်တီးမည်။ ဤ server သည် သဘာဝဘာသာစကားဖြင့် ပေးသော prompt များကို တုံ့ပြန်ကာ agent အား အချိန်နှင့်တစ်ပြေးညီ သင်္ချာလုပ်ဆောင်ချက်များ လုပ်ဆောင်နိုင်စေမည်။
 
-![Visual Studio Code အတွက် AI Toolkit တွင် "Calculator Agent" interface မှ screenshot; "Generate a prompt" ဟု ခေါင်းစဉ်ထားသော modal window ဖြင့် ဖွင့်ထားသည်။ အညွှန်းမှာ prompt template တစ်ခုကို အခြေခံအချက်အလက် ဖြန့်ဝေပြီး ဖန်တီးနိုင်ကြောင်း ရှင်းပြသည်။ စာရိုက်ခြင်းအတွင်း "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." ဟု စာသားထည့်ထားသည်။ "Close" နှင့် "Generate" ခလုတ်များပါဝင်သည်။ နောက်ခံတွင် agent configuration ၏ အစိတ်အပိုင်းတချို့ပါဝင်ပြီး "OpenAI GPT-4o (via GitHub)" model ရွေးထားခြင်း၊ system နှင့် user prompts အကွက်များ ပါဝင်သည်။](../../../../translated_images/my/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Visual Studio Code အတွက် Microsoft Foundry Toolkit ရှိ Calculator Agent interface ၏ အောက်ပိုင်းအပိုင်းကို ပြသထားသော screenshot။](../../../../translated_images/my/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. **Prompts** အပိုင်းတွင် **Generate system prompt** ခလုတ်ကို နှိပ်ပါ။ ဒီခလုတ်က AI ကို အသုံးပြု၍ system prompt တစ်ခု ဖန်တီးပေးမည့် prompt builder ကို ဖွင့်ပေးပါလိမ့်မယ်။
-1. **Generate a prompt** ပြတင်းပေါ်တွင် အောက်ဖော်ပြပါစာသားကို ရိုက်ထည့်ပါ - `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. **Generate** ခလုတ်ကိုနှိပ်ပါ။ ဒဏ်ငွေပြုလုပ်မှု စတင်သည်ကို အောက်ညာခြမ်း မှာ သတိပေးချက်ပေါ်လာမည်။ ဖန်တီးမှုပြီးသွားပြီးနောက် system prompt သည် **Agent (Prompt) Builder** ၏ **System prompt** အကွက်တွင် ပေါ်လာပါလိမ့်မယ်။
-1. **System prompt** ကို ပြန်လည်ဆန်းစစ်ပြီး လိုအပ်ရင် ပြင်ဆင်ပါ။
+Microsoft Foundry Toolkit တွင် MCP server များ ဖန်တီးရန် template များ ပါဝင်သည်။ ကျွန်ုပ်တို့သည်
+calculator MCP server အတွက် Python template ကို အသုံးပြုမည်။
 
-### -3- MCP server တစ်ခုတည်ဆောက်ခြင်း
+ဤ local လက်တွေ့လုပ်ဆောင်ချက်အတွက် server ကို loopback တွင်သာ ချိတ်ဆက်ထားပါ။ အရေးကြီးသော
+ဒေတာများကို prompt များတွင် မထည့်ပါနှင့်၊ အထောက်အထားအချက်အလက်များကိုလည်း မမျှဝေပါနှင့်။ မော်ဒယ်ပံ့ပိုးသူသည် prompt များကို လက်ခံရရှိသည်။
 
-agent ၏ system prompt ကို သတ်မှတ်ပြီးနောက် သုံးစွဲနိုင်မှုရှိအောင် နောက်ထပ်အင်အားဖွဲ့စည်းပေးရမည်။ ဒီအပိုင်းအတွင်း calculator MCP server တစ်ခုကို ဖန်တီးပြီး တွက်ချက်မှု tools တွေဖြင့် လုပ်ဆောင်ခွင့် ပေးမည်ဖြစ်သည်။ ဒီ server က ရိုးရှင်းသော arithmetic operations တွေကို ရိုးရိုးဘာသာစကား prompt များဖြင့် ချက်ချင်း ပြုလုပ်နိုင်အောင်ပြုလုပ်ပေးပါလိမ့်မယ်။
+*မှတ်ချက်*: လက်ရှိတွင် Toolkit သည် Python နှင့် TypeScript MCP template များကို ပံ့ပိုးထားသည်။
 
-![Visual Studio Code ၏ AI Toolkit extension တွင် Calculator Agent interface ၏ အောက်ဆုံးပိုင်း screenshot ဖြစ်ပြီး “Tools” နှင့် “Structure output” ကို ဖြည့်ချင်သည့် ဆက်လက်အသေးစိတ်ဖွင့်လှစ်ရန် menu များ၊ “Choose output format” dropdown menu ကို “text” ဟု သတ်မှတ်ထားသည်။ ညာဘက်တွင် “+ MCP Server” ခလုတ်ပါရှိပြီး Model Context Protocol server ထည့်ရန် ဖြစ်သည်။ Tools အပေါ်တွင် ဓာတ်ပုံ icon placeholder ဖော်ပြထားသည်။](../../../../translated_images/my/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit သည် သင့်အား MCP server ကို လုပ်ဆောင်ရန် templates အသုံးပြုရန် အဆင်ပြေပြီ။ calculator MCP server  ဖန်တီးရန် Python template ကို အသုံးပြုမည်။
-
-*မှတ်ချက်* - AI Toolkit သည် လတ်တလောတွင် Python နှင့် TypeScript ကိုပင် အထောက်အပံ့ ပေးနေပါသည်။
-
-1. **Agent (Prompt) Builder** ၏ **Tools** အပိုင်းမှာ **+ MCP Server** ခလုတ်ကိုနှိပ်ပါ။ **Command Palette** မှ setup wizard ကိုဖွင့်ပေးမည်။
-1. **+ Add Server** ကိုရွေးပါ။
-1. **Create a New MCP Server** ကိုရွေးပါ။
-1. template အနေနဲ့ **python-weather** ကိုရွေးပါ။
-1. MCP server template ကို သိမ်းထားမယ့် folder အနေဖြင့် **Default folder** ကိုရွေးပါ။
-1. server အမည်အနေဖြင့် **Calculator** ဟူ၍ရိုက်ထည့်ပါ။
-1. Visual Studio Code window အသစ် ဖွင့်ပါမည်။ **Yes, I trust the authors** ကိုရွေးပါ။
-1. terminal တွင် virtual environment တည်ဆောက်ရန် `python -m venv .venv` ဟုရိုက်ပါ။
-1. terminal က virtual environment ကို ဖွင့်ပါ -
-    1. Windows - `.venv\Scripts\activate`
+1. ရှိ **Tools** အပိုင်း၊ **Agent (Prompt) Builder**, တွင် **+ MCP Server** ခလုတ်ကိုနှိပ်ပါ။ Extension သည် **Command Palette**.
+1. မှတစ်ဆင့် setup wizard ကို စတင်ပါလိမ့်မည်။ **+ Add Server**.
+1. ကိုရွေးပါ။ **Create a New MCP Server**.
+1. ကိုရွေးပါ။ **python-weather** ကို template အဖြစ် ရွေးပါ။
+1. ကိုရွေးပါ **Default folder** MCP server template ကို သိမ်းရန်။
+1. server အတွက် အောက်ပါအမည်ကို ရိုက်ထည့်ပါ။ **Calculator**
+1. Visual Studio Code ဝင်းဒိုးအသစ်တစ်ခု ပွင့်လာမည်။ **Yes, I trust the authors**.
+1. ကိုရွေးပါ။ Terminal ကို အသုံးပြုပြီး (**Terminal** > **New Terminal**)ကိုဖွင့်ကာ virtual environment တစ်ခု ဖန်တီးပါ။ `python -m venv .venv`
+1. Terminal ကို အသုံးပြုပြီး virtual environment ကို အသက်သွင်းပါ။
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. terminal ကdependencies များ install လုပ်ပါ - `pip install -e .[dev]`
-1. **Explorer** မှ **src** directory ကို ချဲ့ပြီး **server.py** ကို editor မှာ ဖွင့်ပါ။
-1. **server.py** ဖိုင်၏ code ကို အောက်ပါအတိုင်းကူးပြောင်းပြီး သိမ်းပါ။
+1. ဖွင့်ပါ **pyproject.toml** ကိုဖွင့်ပြီး `mcp` ဤသင်ခန်းစာတွင် အသုံးပြုသည့် 2.x Python SDK ဗားရှင်းကို dependency တွင် သတ်မှတ်ထားကြောင်း သေချာပါစေ။ `"mcp[cli]>=2.3.0,<3"`.
+1. Terminal ကို အသုံးပြုပြီး dependency များကို install လုပ်ပါ။ `pip install -e .[dev]`
+1. ရှိ **Explorer** မြင်ကွင်း၊ **Activity Bar**, ရှိ **src** ဖိုလ်ဒါကို ချဲ့ပြီး **server.py** ကိုရွေး၍ ဖိုင်ကို editor တွင် ဖွင့်ပါ။
+1. ရှိ code ကို **server.py** ဖိုင်ထဲရှိ code အား အောက်ပါ code ဖြင့် အစားထိုးပြီး သိမ်းပါ။
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- calculator MCP server နှင့် agent ကို run စမ်းသပ်ခြင်း
+1. ဖွင့်ပါ **src/\_\_init\_\_.py**. mcp 2.x တွင်၊ `host` နှင့် `port` တို့ကို `server.run()` ပေါ်တွင် သတ်မှတ်ထားခြင်းအစား ၎င်းထံသို့ ပေးပို့သည် `server.settings`။ Template တွင် `server.settings.port = port` နှင့် `server.settings.host = "127.0.0.1"`ပါဝင်နေပါက ထိုနှစ်ကြောင်းကို ဖယ်ရှားပြီး `server.run(...)` ခေါ်ဆိုမှုကို အလားတူ branch အတွင်း ပြောင်းလဲ၍ server သည် Streamable HTTP transport (endpoint `/mcp`) ကို အသုံးပြုစေပါ။ ၎င်းသည် အစားထိုးသုံးတော့မည့် SSE transport ဖြစ်သည်။
 
-agent မှ tools များ ရှိပြီဖြစ်တာနဲ့ ချက်ချင်းအသုံးပြုနိုင်ပြီ! ဒီအပိုင်းမှာ agent ကို prompt ပေးပြီး calculator MCP server မှ tool ကို သုံးနိုင်မရုံသာမက စမ်းသပ် အတည်ပြုသွားပါမည်။
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Visual Studio Code ၏ AI Toolkit extension တွင် Calculator Agent interface မှ screenshot။ ဘက်စင်ပANEL မှာ “Tools” အောက်တွင် local-server-calculator_server MCP server တစ်ခု ပါရှိပြီး add, subtract, multiply, divide ဆိုတဲ့ tools ၄ ခု ထည့်ထားသည်၊ tool ၄ ခုလုံး လှုပ်ရှားသည်ဟူသော badge ပါဝင်သည်။ Structure output ကိုဖွင့်နေပြီး Run ခလုတ်ကအပေါ်ပါတာဖြစ်သည်။ ညာဘက် panel တွင် Model Response အောက်မှ agent သည် multiply နှင့် subtract tools များကို input {"a": 3, "b": 25} နှင့် {"a": 75, "b": 20} ဖြင့် အသုံးပြုလျက်ရှိသည်။ τελικό Tool Response ကို 75.0 ဟု ပြသထားသည်။ မူလ code ကြည့်ခြင်းခလုတ်ပုံစံ ပါဝင်သည်။](../../../../translated_images/my/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. ဖွင့်ပါ **.aitk/mcp.json**. server entry တွင် `"type": "sse"` ဖြင့် အဆုံးသတ်သော URL တစ်ခုကို အသုံးပြုထားပါက `/sse`ပြောင်းလဲပြီး Agent Builder သည် Streamable HTTP endpoint သို့ ချိတ်ဆက်စေပါ။ (template က ဖန်တီးပေးထားသော server အမည်နှင့် port ကို မပြောင်းပါနှင့်):
 
-local development machine တွင် MCP client အနေဖြင့် **Agent Builder** ကို run လိုက်ပါမည်။
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. `F5` ကီးနှိပ်ပြီး MCP server ကို debugging အဖြစ် စတင်ပါ။ **Agent (Prompt) Builder** သည် editor tab အသစ်မှ ဖွင့်ပါလိမ့်မယ်။ terminal မှာ server status ကို ကြည့်ရှုနိုင်ပါသည်။
-1. **Agent (Prompt) Builder** ၏ **User prompt** အကွက်တွင် နမူနာ prompt `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?` ဟု ရိုက်ထည့်ပါ။
-1. **Run** ခလုတ်ကို နှိပ်၍ agent ၏ ပြန်လည်ဖြေကြားမှုကို ဖန်တီးပါ။
-1. agent output ကို ပြန်လည်လေ့လာပါ။ model က သင် **$55** ပေးခဲ့တယ်ဟု သတ်မှတ်ရမည်။
-1. ဖြစ်ပေါ်သင့်တာ တွေကို ခွဲခြမ်းစိတ်ဖြာပါ -
-    - agent က **multiply** နှင့် **subtract** tools များကို အသုံးပြုမှုအတွက် ရွေးချယ်သည်။
-    - **multiply** tool ၏ `a` နှင့် `b` အတူတကွ သတ်မှတ်သည်။
-    - **subtract** tool ၏ `a` နှင့် `b` အတူတကွ သတ်မှတ်သည်။
-    - တစ်ခုချင်းစီ tool မှ ပြန်လာသည့် output ကို **Tool Response** တွင် ပေးအပ်သည်။
-    - model ၏ နောက်ဆုံး output ကို **Model Response** အတွင်း သာမာန်ပြသသည်။
-1. agent ကို စမ်းသပ်ရန် ဒါထက်ပို prompt များ ပေးရန် ရွေးချယ်နိုင်ပြီး **User prompt** အကွက်အတွင်း ပြင်ဆင်နိုင်သည်။
-1. စမ်းသပ်မှုများပြီးနောက် server ကို **terminal** မှ **CTRL/CMD+C** နှိပ်ကာ ရပ်တန့်နိုင်ပါသည်။
+### -4- calculator MCP server ဖြင့် agent ကို လုပ်ဆောင်ပါ
 
-## တာဝန်ပေးချက်
+ယခုအခါ သင့် agent တွင် ကိရိယာများ ရှိပြီဖြစ်သောကြောင့် ၎င်းတို့ကို အသုံးပြုရမည့်အချိန်ဖြစ်သည်! ဤအပိုင်းတွင် calculator MCP server မှ သင့်လျော်သော ကိရိယာကို agent က အသုံးချခြင်း ရှိမရှိ စမ်းသပ်အတည်ပြုရန် agent ထံ prompt များ ပေးပို့မည်။
 
-**server.py** ဖိုင်ထဲ သို့ အသစ် tool တစ်ခု (ဥပမာ - ဂဏန်း တစ်ခု၏ စတုရန်းမွေး ထုတ်ရန်) ထပ်ထည့်ပါ။ tool အသစ် ကို အသုံးပြုရန် များ ပြုလုပ်သော prompt တွေ ပေးပြီး agent ကို စမ်းသပ်ပါ။ အသစ်ထည့်ထား tool များ load လုပ်ရန် server ကို ပြန်စတင်ရန် မမေ့ပါနှင့်။
+![Microsoft Foundry Toolkit တွင် Calculator Agent က MCP calculator ကိရိယာများကို ခေါ်ယူနေသည့် screenshot။](../../../../translated_images/my/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+calculator MCP server ကို သင့်စက်တွင်းတွင် လုပ်ဆောင်မည်ဖြစ်သည်။ **Agent
+Builder** တွင် ၎င်းထံ ချိတ်ဆက်သည့် MCP client ပါဝင်သည်။
+
+1. နှိပ်ပါ `F5` MCP server ကို debugging စတင်ရန်။ **Agent (Prompt) Builder** သည် editor tab အသစ်တစ်ခုတွင် ပွင့်လာမည်။ server ၏ အခြေအနေကို terminal တွင် ကြည့်နိုင်သည်။
+1. ရှိ **User prompt** အကွက်၊ **Agent (Prompt) Builder**, တွင် အောက်ပါ prompt ကို ရိုက်ထည့်ပါ။ `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. ကိုနှိပ်ပါ **Run** ခလုတ်ကိုနှိပ်ပြီး agent ၏ တုံ့ပြန်မှုကို ထုတ်ပေးပါ။
+1. agent ၏ ထွက်လာသောရလဒ်ကို ပြန်လည်စစ်ဆေးပါ။ မှန်ကန်သော သင်္ချာရလဒ်မှာ **$55**.
+1. ဖြစ်သည်။ tool ခေါ်ယူမှုအသေးစိတ်ကို စစ်ဆေးပါ။ မော်ဒယ်သည် အခြားကိရိယာများကို ရွေးချယ်ခြင်း သို့မဟုတ် ကိရိယာမသုံးဘဲ ဖြေကြားခြင်းလည်း
+   ဖြစ်နိုင်သည်။ ကိရိယာအသုံးပြုထားသော လုပ်ဆောင်မှုတစ်ခုတွင် အောက်ပါအဆင့်များ ပါဝင်နိုင်သည်။
+    - agent သည် **multiply** နှင့် **subtract** ကိရိယာများကို ရွေးချယ်သည်။
+    - သက်ဆိုင်ရာ `a` နှင့် `b` တန်ဖိုးများကို **multiply** ကိရိယာအတွက် သတ်မှတ်ပေးသည်။
+    - သက်ဆိုင်ရာ `a` နှင့် `b` တန်ဖိုးများကို **subtract** ကိရိယာအတွက် သတ်မှတ်ပေးသည်။
+    - ကိရိယာတစ်ခုစီမှ တုံ့ပြန်မှုကို သက်ဆိုင်ရာ **Tool Response**.
+    - မော်ဒယ်၏ နောက်ဆုံးရလဒ်ကို နောက်ဆုံး **Model Response**.
+1. agent ကို ထပ်မံစမ်းသပ်ရန် prompt များ ထပ်မံပေးပို့ပါ။ ရှိပြီးသား prompt ကို ပြင်ဆင်လိုပါက **User prompt** အကွက်ကိုနှိပ်ပြီး ရှိပြီးသား prompt ကို အစားထိုးရိုက်ထည့်နိုင်သည်။
+1. agent ကို စမ်းသပ်ပြီးပါက **terminal** တွင် **CTRL/CMD+C** ကို ရိုက်ထည့်၍ server ကို ရပ်နိုင်သည်။
+
+## ပြဿနာဖြေရှင်းခြင်း
+
+dependency များ install လုပ်ရာတွင် မအောင်မြင်ပါက Python ဗားရှင်းနှင့် terminal
+ထွက်လာသောရလဒ်ကို စစ်ဆေးပြီး virtual environment ကို အသက်သွင်းပြီးနောက် ထပ်မံကြိုးစားပါ။ agent
+ချိတ်ဆက်၍ မရပါက ဖန်တီးထားသော port နှင့် server ၏ terminal ရလဒ်ကို စစ်ဆေးပါ။
+
+## တာဝန်
+
+သင့် **server.py** ဖိုင်တွင် (ဥပမာ၊ ကိန်းတစ်ခု၏ နှစ်ထပ်ကိန်းရင်းကို ပြန်ပေးရန်)နောက်ထပ် tool entry တစ်ခု ထည့်သွင်းကြည့်ပါ။ ထို့နောက် agent သည် သင်ထည့်သွင်းထားသော tool အသစ်ကို အသုံးချရန် လိုအပ်မည့် prompt များ (သို့မဟုတ် ရှိပြီးသား tool များကို အသုံးချမည့် prompt များ)ကို ထပ်မံပေးပို့ပါ။ အသစ်ထည့်ထားသော tool များကို ဖတ်ယူနိုင်ရန် server ကို ပြန်စတင်ရန် မမေ့ပါနှင့်။
 
 ## ဖြေရှင်းချက်
 
 [ဖြေရှင်းချက်](./solution/README.md)
 
-## အဓိက သင်ယူရမည့် အချက်များ
+## အဓိကမှတ်သားစရာများ
 
-ဒီခန်းစာမှ သင်ယူရမည့် အချက်များမှာ -
+ဤအခန်းမှ အဓိကမှတ်သားစရာများမှာ အောက်ပါအတိုင်းဖြစ်သည်။
 
-- AI Toolkit extension သည် MCP Servers များနှင့် သူတို့ရဲ့ tools များကို စားသုံးနိုင်စေသော client ကြီးတစ်ခု ဖြစ်သည်။
-- MCP servers များထဲသို့ အသစ် tools များထည့်ကာ agent ၏ စွမ်းဆောင်ရည်များအား တိုးမြှင့်နိုင်သည်။
-- AI Toolkit တွင် (ဥပမာ - Python MCP server templates) ကဲ့သို့သော template များပါဝင်ပြီး custom tools ဖန်တီးမှုအတွက် လွယ်ကူစေပါသည်။
+- Microsoft Foundry Toolkit သည် MCP server များနှင့် ၎င်းတို့၏ ကိရိယာများကို အသုံးပြုနိုင်သည်။
+- ပြောင်းလဲနေသော လိုအပ်ချက်များနှင့် ကိုက်ညီစေရန် MCP server များတွင် ကိရိယာအသစ်များ ထည့်သွင်းပြီး agent ၏ စွမ်းဆောင်ရည်များကို တိုးချဲ့နိုင်သည်။
+- Microsoft Foundry Toolkit တွင် စိတ်ကြိုက်ကိရိယာများ ဖန်တီးရန် MCP server template များ ပါဝင်သည်။
 
-## ပိုမိုသိရှိလိုသည့်အရာများ
+## သင်နားလည်မှုကို စစ်ဆေးပါ
 
-- [AI Toolkit စာရွက်စာတမ်းများ](https://aka.ms/AIToolkit/doc)
+လုပ်ဆောင်နေသော server တစ်ခုတွင် tool တစ်ခု ထည့်ပြီးနောက် ဘာလုပ်သင့်သနည်း။
+server ကို ပြန်စတင်ပြီး host က tool အသစ်ကို ရှာဖွေတွေ့ရှိကာ ခေါ်ယူအသုံးပြုကြောင်း စစ်ဆေးပါ။
 
-## ဘာတွေဖြစ်လာမလဲ
-- နောက်တစ်ဆင့်: [စမ်းသပ်ခြင်း & ပြင်ဆင်ခြင်း](../08-testing/README.md)
+## ထပ်ဆောင်းရင်းမြစ်များ
+
+- [Microsoft Foundry Toolkit စာရွက်စာတမ်းများ](https://aka.ms/AIToolkit/doc)
+
+## နောက်တစ်ဆင့်
+
+ပြန်သွားပါ [သင်ယူမှုလမ်းကြောင်းသို့](../README.md#your-learning-path) ဆက်လက်လုပ်ဆောင်ရန်
+အဓိကသင်ခန်းစာများနှင့် လုံခြုံရေးအဆင့်။
 
 ---
 

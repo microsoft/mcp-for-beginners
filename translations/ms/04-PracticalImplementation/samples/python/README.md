@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Pelaksanaan Python
+# Pelayan dan klien praktikal Python
 
-Repositori ini mengandungi pelaksanaan Python bagi Model Context Protocol (MCP), yang menunjukkan cara untuk mencipta aplikasi server dan klien yang berkomunikasi menggunakan piawaian MCP.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Gambaran Keseluruhan
+Gunakan CPython `3.13.17`, SDK rasmi `mcp` SDK `2.3.0`, dan pytest `9.2.0`.
+Ini ialah satu pilihan dalam [pelajaran pelaksanaan praktikal](../../README.md):
+Benarkan 60–120 minit untuk pelajaran ini, tidak termasuk persediaan dan muat turun. Anda
+sepatutnya selesa menjalankan Python dan memahami alat serta sumber.
+Anda akan menjalankan klien, menjejak panggilan alat dan membezakan gesaan daripada
+respons model.
+SDK ialah pustaka untuk membina aplikasi MCP. Templat sumber
+menerangkan sekumpulan alamat sumber, seperti `greeting://{name}`.
 
-Pelaksanaan MCP terdiri daripada dua komponen utama:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) mendedahkan ciri-ciri ini:
 
-1. **MCP Server (`server.py`)** - Server yang menyediakan:
-   - **Tools**: Fungsi yang boleh dipanggil dari jauh
-   - **Resources**: Data yang boleh diambil
-   - **Prompts**: Templat untuk menghasilkan arahan bagi model bahasa
+| Jenis | Nama atau URI | Tujuan |
+| --- | --- | --- |
+| Alat | `completion` | Pulangkan respons simulasi daripada `demo-model` |
+| Alat | `add` | Tambahkan dua integer |
+| Sumber | `models://` | Huraikan model demonstrasi setempat |
+| Templat sumber | `greeting://{name}` | Pulangkan ucapan diperibadikan |
+| Gesaan | `review_code` | Bina gesaan semakan kod |
 
-2. **MCP Client (`client.py`)** - Aplikasi klien yang menyambung ke server dan menggunakan ciri-cirinya
+Tiada pembekal model dihubungi. Parameter suhu dan token ialah
+input ilustrasi, bukan bukti penjanaan atau penggunaan model sebenar.
+Token ialah cebisan teks yang digunakan oleh model; suhu biasanya mempengaruhi
+kepelbagaian respons model. Kedua-dua tetapan tidak mengubah simulasi ini.
 
-## Ciri-ciri
+## Pasang dan jalankan
 
-Pelaksanaan ini menunjukkan beberapa ciri utama MCP:
-
-### Tools
-- `completion` - Menjana teks lengkap dari model AI (disimulasikan)
-- `add` - Kalkulator ringkas yang menambah dua nombor
-
-### Resources
-- `models://` - Mengembalikan maklumat tentang model AI yang tersedia
-- `greeting://{name}` - Mengembalikan ucapan peribadi untuk nama yang diberikan
-
-### Prompts
-- `review_code` - Menjana arahan untuk menyemak kod
-
-## Pemasangan
-
-Untuk menggunakan pelaksanaan MCP ini, pasang pakej yang diperlukan:
+Dari direktori ini, menggunakan penterjemah Python sasaran:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Menjalankan Server dan Klien
-
-### Memulakan Server
-
-Jalankan server dalam satu tetingkap terminal:
-
-```powershell
-python server.py
-```
-
-Server juga boleh dijalankan dalam mod pembangunan menggunakan MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Atau dipasang dalam Claude Desktop (jika tersedia):
-
-```powershell
-mcp install server.py
-```
-
-### Menjalankan Klien
-
-Jalankan klien dalam tetingkap terminal yang lain:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Ini akan menyambung ke server dan menunjukkan semua ciri yang tersedia.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) melancarkan dan menutup subproses pelayannya sendiri menggunakan
+penterjemah Python yang sama. Jangan mulakan pelayan lain dalam terminal berasingan.
+Ia mencetak JSON yang mengandungi versi yang ditemui, nama alat, jumlah `12`,
+pelengkapan simulasi, perihalan model, ucapan dan gesaan semakan.
+Sebagai contoh, cari `"sum": "12"` dan `"greeting": "Hello, MCP Explorer!"`.
 
-### Penggunaan Klien
+Jika pengaktifan disekat, jalankan
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+kemudian `.\.venv\Scripts\python.exe client.py` tanpa mengaktifkan. Gunakan
+penterjemah yang sama untuk ujian di bawah. Jika import gagal, periksa sama ada
+pemasangan berjaya untuk penterjemah yang menjalankan klien.
 
-Klien (`client.py`) menunjukkan semua keupayaan MCP:
+**Had Windows:** Penemuan tamat masa semasa ujian dengan Python
+`3.13.14` dan `mcp` `2.3.0`. Tetapan di atas membuang penimbalan pada klien, tetapi
+SDK tidak memajukan `PYTHONUNBUFFERED` kepada subproses pelayan. Untuk membuang penimbalan pada
+proses itu, konfigurasikan secara eksplisit `env={"PYTHONUNBUFFERED": "1"}` dalam
+`StdioServerParameters` atau tambahkan `-u` sebelum skrip pelayan dalam hujah Python
+nya. Kedua-dua perubahan itu bukan pembaikan yang disahkan untuk tamat masa penomboran.
+
+Untuk membolehkan klien stdio lain melancarkan pelayan, konfigurasikan `python server.py`.
+Memulakan arahan itu secara langsung akan menunggu mesej MCP melalui input standard
+input/output (stdio). Log pelayan pergi ke ralat standard (stderr), bukan
+output standard (stdout), yang membawa mesej protokol. Tiada pendengar jauh
+atau OAuth dalam contoh ini. OAuth ialah rangka kerja untuk memberikan akses kepada
+perkhidmatan.
+
+## Fahami penemuan protokol semasa
+
+Penemuan membolehkan klien mengetahui perkara yang disokong pelayan. Klien memilih
+`mode="2026-07-28"` supaya ia tidak boleh menggunakan versi lebih lama secara senyap
+versi. Dalam SDK `2.3.0`, memilih versi juga mengisi awal hasil penemuan setempat
+Memanggil `session.discover()` sahaja boleh memulangkan hasil tersimpan itu
+tanpa bertanya kepada pelayan. Untuk menyemak pelayan sebenar, klien menghantar
+`session.send_discover`, mengesahkan respons, menyemak versi yang ditawarkan,
+dan kemudian menggunakan respons itu.
+
+Permintaan seterusnya membawa versi protokol dan metadata klien,
+maklumat yang mengenal pasti klien. Tiada `initialize` /
+`notifications/initialized` pertukaran dalam aliran moden ini.
+
+## Jalankan ujian
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Ini akan menyambung ke server dan menggunakan semua ciri termasuk tools, resources, dan prompts. Output akan menunjukkan:
+Lima semakan melancarkan pelayan SDK sebenar, menguji setiap ciri, menolak
+model tidak disokong dan argumen cacat, melaksanakan kedua-dua klien yang didokumenkan,
+dan mengesahkan metadata hasil stdio mentah serta ralat versi tidak disokong.
+Suite ini juga meliputi
+[pelayan dan klien penomboran](../../pagination/README.md), termasuk semua
+halaman, kursor lapuk dan tidak sah, serta sumber yang tiada.
 
-1. Keputusan alat kalkulator (5 + 7 = 12)
-2. Respons alat completion untuk "What is the meaning of life?"
-3. Senarai model AI yang tersedia
-4. Ucapan peribadi untuk "MCP Explorer"
-5. Templat arahan semakan kod
+## Periksa pelayan
 
-## Butiran Pelaksanaan
+Ikuti [persediaan CLI Inspector](../../README.md#inspector-cli-setup):
 
-Server dilaksanakan menggunakan API `FastMCP`, yang menyediakan abstraksi tahap tinggi untuk mentakrifkan perkhidmatan MCP. Berikut adalah contoh ringkas bagaimana tools ditakrifkan:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Klien menggunakan perpustakaan klien MCP untuk menyambung dan memanggil server:
+Pastikan persekitaran maya aktif supaya Inspector melancarkan penterjemah yang sama
+dan SDK yang dipasang.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Semak dan teruskan
 
-## Ketahui Lebih Lanjut
+Cari `add` dalam [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) dan panggilannya dalam [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Mengapa `review_code` itu sendiri bukan semakan kod? Ia memulangkan gesaan; ia tidak
+memanggil model.
 
-Untuk maklumat lanjut tentang MCP, lawati: https://modelcontextprotocol.io/
+Klien menemui pelayan dan menggunakan alat, sumber dan gesaannya.
+Respons pelengkapan disimulasikan, bukan dijana oleh model. Kembali ke
+latihan [latihan pelajaran](../../README.md#exercise) atau cuba
+[penomboran](../../pagination/README.md).
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,107 +1,89 @@
 # Išplėstinis serverio naudojimas
 
-MCP SDK yra dvi skirtingos serverių rūšys – įprastasis serveris ir žemo lygio serveris. Paprastai naudojate įprastą serverį, kad pridėtumėte funkcijas. Tačiau kai kuriais atvejais norėsite pasikliauti žemo lygio serveriu, pavyzdžiui:
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Geresnė architektūra. Įmanoma sukurti švarią architektūrą tiek su įprastiniu, tiek su žemo lygio serveriu, tačiau galima teigti, kad tai truputį lengviau su žemo lygio serveriu.
-- Funkcionalumo prieinamumas. Kai kurios pažangios funkcijos gali būti naudojamos tik su
-    žemo lygio serveriu. Vėlesniuose skyriuose aptariama Elicitation ir senstelėjusi Sampling
-    funkcija, kuri MCP `2026-07-28` yra nebenaudojama.
+**Lygis:** Pažengusiems; pasirenkama. **Numatoma trukmė:** 60–120 minučių, neįskaitant
+sąrankos. **Būtinos žinios:** Sukurkite ir išbandykite serverį
+[pagrindiniame mokymosi kelyje](../README.md#your-learning-path).
 
-## Įprastinis serveris vs žemo lygio serveris
+**Pasirenkamas kelias:** Pradėkite nuo [mokymosi kelio](../README.md#your-learning-path);
+tada grįžkite prie jo arba panagrinėkite
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Štai kaip atrodo MCP Serverio kūrimas naudojant įprastinį serverį
+## Ko išmoksite
+
+Palyginkite aukšto lygio registravimą su žemo lygio apdorojimo funkcijomis ir patikrinkite įrankio
+argumentus naudodami Pydantic arba Zod.
+
+Toliau pateikti kodo fragmentai iliustruoja atskiras įgyvendinimo dalis.
+Norėdami rasti visas sąrankos instrukcijas ir veikiančius pavyzdžius, pasirinkite
+[Python arba TypeScript vadovą](./code/README.md).
+
+MCP SDK pateikia dviejų skirtingų tipų serverius: įprastą serverį ir žemo lygio serverį. Paprastai funkcijoms pridėti naudojamas įprastas serveris. Tačiau kai kuriais atvejais verta rinktis žemo lygio serverį, pavyzdžiui:
+
+- Geresnė architektūra. Galima sukurti švarią architektūrą naudojant ir įprastą, ir žemo lygio serverį, tačiau galima teigti, kad su žemo lygio serveriu tai padaryti šiek tiek lengviau.
+- Protokolo valdymas. Žemo lygio serveris tiesiogiai pateikia tipizuotas užklausų apdorojimo funkcijas
+  Tiesiogiai. Kliento valdomiems modelio iškvietimams naudokite
+  [tiesioginius LLM klientus](../03-llm-client/README.md), o ne nebenaudojamus
+  Atranka. Neskelbtiniems naudotojo įvestiems duomenims naudokite
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Įprastas serveris ir žemo lygio serveris
+
+Štai kaip atrodo MCP serverio kūrimas naudojant įprastą serverį
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Pridėti pridedamą įrankį
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Pridėti pridėjimo įrankį
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Pagrindinė idėja yra ta, kad jūs aiškiai pridedate kiekvieną įrankį, išteklių ar užklausą, kurią norite turėti serveryje. Tai visiškai normalu.  
+Esmė ta, kad aiškiai pridedate kiekvieną įrankį, išteklių ar raginimą, kurį norite turėti serveryje. Čia nėra nieko blogo.  
 
 ### Žemo lygio serverio metodas
 
-Tačiau naudodami žemo lygio serverio metodą turite galvoti kitaip. Vietoje to, kad registruotumėte kiekvieną įrankį, jūs kuriate du valdiklius kiekvienam funkcijų tipui (įrankiai, ištekliai ar užklausos). Pavyzdžiui, įrankiams lieka tik dvi funkcijos:
+Naudojant žemo lygio metodą, protokolo metodus apdorojate tiesiogiai. Šiame pavyzdyje
+įrankiams apibrėžkite dvi apdorojimo funkcijas:
 
-- Išvardinti visus įrankius. Viena funkcija atsakinga už visus įrankių išvardinimus.
-- tvarkyti įrankio kvietimus. Čia taip pat yra tik viena funkcija, apdorojanti įrankio kvietimus.
+- Visų įrankių sąrašas. Viena funkcija būtų atsakinga už visas užklausas išvardyti įrankius.
+- Visų įrankių iškvietimų apdorojimas. Čia taip pat viena funkcija apdoroja visus įrankio iškvietimus
 
-Skamba kaip potencialiai mažiau darbo, tiesa? Taigi, vietoje to, kad registruočiau įrankį, man tiesiog reikia įsitikinti, kad įrankis yra išvardintas, kai išvardinu visus įrankius, ir kad jį kviečiu, kai ateina užklausa įrankiui iškviesti. 
+Atrodo, kad taip gali būti mažiau darbo, tiesa? Taigi, užuot registravęs įrankį, turiu pasirūpinti, kad jis būtų įtrauktas į visų įrankių sąrašą ir kad būtų iškviestas gavus užklausą jį iškviesti. 
 
 Pažiūrėkime, kaip dabar atrodo kodas:
 
-**Python**
+**Python:** SDK 2.x versijoje (`mcp>=2.3.0,<3`), asinchronines apdorojimo funkcijas perduokite
+`Server` konstruktoriui. Kiekviena jų gauna užklausos kontekstą ir tipizuotus parametrus
+ir grąžina visą rezultato objektą. Pratime parodyta
+[sąrašo sudarymo funkcija](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Ta pati [TypeScript sąrašo sudarymo funkcija](#-3--handle-tool-listing) pateikiama tame pačiame
+pratime.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Grąžina registruotų įrankių sąrašą
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Dabar turime funkciją, kuri grąžina funkcijų sąrašą. Kiekvienas įrašas įrankių sąraše dabar turi laukus kaip `name`, `description` ir `inputSchema`, kad atitiktų grąžinimo tipą. Tai leidžia įrankių ir funkcijų apibrėžimus laikyti kitur. Galime sukurti visus įrankius įrankių kataloge ir taip pat padaryti taip su visomis funkcijomis, todėl projektas gali būti organizuotas taip:
+Šios apdorojimo funkcijos grąžina įrankių apibrėžtis. Kiekvienas įrankis turi pavadinimą ir įvesties
+schemą; Python pratime taip pat pateikiamas aprašas. Apibrėžtis galima
+laikyti atskirame aplanke, pavyzdžiui:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Puiku, mūsų architektūra gali būti gana švari.
+Puiku, mūsų architektūrą galima padaryti gana tvarkingą.
 
-O kaip su įrankių kvietimu, ar tai ta pati idėja – vienas valdiklis kviečia bet kurį įrankį? Taip, tiksliai, štai kodas tam:
+O kaip iškviečiami įrankiai? Ar principas tas pats – viena funkcija iškviesti bet kurį įrankį? Taip, būtent. Štai tam skirtas kodas:
 
-**Python**
+**Python:** Žr. [iškvietimo apdorojimo funkciją](#-4--handle-calling-a-tool) pratime.
+Ji parenka įrankį pagal pavadinimą, patikrina jo argumentus ir grąžina įrankio rezultatą.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools yra žodynas, kurio raktažodžiai yra įrankių pavadinimai
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+TypeScript [pavyzdyje](#-3--handle-tool-listing) pateikiamos abi apdorojimo funkcijos: jis
+randa įrankį pagal pavadinimą, patikrina argumentus ir iškviečia jo atgalinio iškvietimo funkciją.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Metodo tobulinimas atliekant patikrą
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Įrankių apdorojimo funkcijos taip pat turi patikrinti gaunamus argumentus. Šiame pavyzdyje Python naudojama
+Pydantic, o TypeScript – Zod. Tikslas:
+
+- Perkelkite funkcijos kūrimo logiką (įrankio, ištekliaus ar raginimo) į atskirą jam skirtą aplanką.
+- Pridėkite būdą patikrinti gaunamą užklausą, pavyzdžiui, prašymą iškviesti įrankį.
+
+### Funkcijos kūrimas
+
+Funkcijoms reikalingi skirtingi laukai. Įrankio [pratime](#-2--creating-a-tool)
+apibrėžiamas `add` įrankis ir jo įvesties schema. Python apdorojimo funkcija patikrina jo
+argumentus naudodama Pydantic; apie patikros klaidą klientui praneša
+iškvietimo apdorojimo funkcija.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO iškviesti įrankį,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Kaip matote iš aukščiau pateikto kodo, turime išanalizuoti, kurį įrankį kviečiame ir su kokiais argumentais, o tada tęsti įrankio kvietimą.
-
-## Metodas tobulinant validaciją
-
-Iki šiol matėte, kaip visas registracijas pridedant įrankius, išteklius ir užklausas galima pakeisti šiomis dviem valdiklių funkcijomis kiekvienam funkcijų tipui. Ką dar reikia padaryti? Turėtume pridėti tam tikrą validaciją, kad įrankis būtų kviečiamas su tinkamais argumentais. Kiekviena vykdymo aplinka tai sprendžia savaip, pavyzdžiui Python naudoja Pydantic, o TypeScript – Zod. Idėja tokia:
-
-- Perkelti logiką, kuri sukuria funkciją (įrankį, išteklių ar užklausą) į jos dedikuotą katalogą.
-- Pridėti būdą tikrinti įeinančią užklausą, prašančią, pavyzdžiui, įrankio kvietimo.
-
-### Kurti funkciją
-
-Kad sukurtume funkciją, mums reikės sukurti failą tai funkcijai ir įsitikinti, kad ji turi privalomus laukus, kurie reikalaujami tą funkciją apibrėžiančių. Laukai truputį skiriasi tarp įrankių, išteklių ir užklausų.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Patikrinkite įvestį naudodami Pydantic modelį
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: pridėti Pydantic, kad galėtume sukurti AddInputModel ir patikrinti argumentus
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-čia matote, kaip atliekame:
+TypeScript [iškvietimo apdorojimo funkcija](#-3--handle-tool-listing) prieš iškviesdama atgalinio iškvietimo funkciją, išanalizuoja gaunamus
+argumentus naudodama įrankio Zod schemą. Taip patikros ir įrankio logika
+atskiriama nuo serverio užklausų apdorojimo funkcijų.
 
-- Sukuriame schemą naudodami Pydantic `AddInputModel` su laukais `a` ir `b` faile *schema.py*.
-- Bandome išanalizuoti įeinančią užklausą kaip `AddInputModel` tipą, jei parametrai nesutampa, tai baigsis klaida:
+## Pratimas: žemo lygio serverio kūrimas
 
-   ```python
-   # add.py
-    try:
-        # Patikrinkite įvestį naudodami Pydantic modelį
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+Šiame pratime atliksime šiuos veiksmus:
 
-Galite pasirinkti, ar šią analizės logiką įdėti į įrankio kvietimo funkciją, ar į valdiklio funkciją.
-
-**TypeScript**
-
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- Valdiklyje, tvarkančiame visus įrankių kvietimus, dabar bandoma įeinančią užklausą išanalizuoti pagal įrankio apibrėžtą schemą:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    jei tai pavyksta, tęsiame įrankio kvietimą:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Kaip matote, šis požiūris sukuria puikią architektūrą, nes viskas yra savo vietoje, *server.ts* yra labai mažas failas, kuris tik prijungia užklausų valdiklius, o kiekviena funkcija yra savo aplanke – įrankiai, ištekliai ar užklausos.
-
-Puiku, pabandykime dabar tai sukurti.
-
-## Praktinė užduotis: žemo lygio serverio kūrimas
-
-Šioje užduotyje mes atliksime:
-
-1. Sukursime žemo lygio serverį, kuris valdo įrankių išvardinimą ir kvietimą.
-1. Įgyvendinsime architektūrą, ant kurios galėsite toliau kurti.
-1. Pridėsime validaciją, kad įrankių kvietimai būtų teisingai tikrinami.
+1. Sukursime žemo lygio serverį, kuris sudarys įrankių sąrašą ir juos iškvies.
+1. Įgyvendinsime architektūrą, kurią galėsite plėsti.
+1. Pridėsime patikrą, kad įrankių iškvietimai būtų tinkamai validuojami.
 
 ### -1- Sukurkite architektūrą
 
-Pirmiausia turime susitvarkyti architektūrą, kuri padėtų mums išplėsti projektą pridedant daugiau funkcijų. Štai kaip tai atrodo:
+Pirmiausia turime pasirūpinti architektūra, kurią būtų galima plėsti pridedant naujų funkcijų. Štai kaip ji atrodo:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Dabar turime architektūrą, kuri leidžia lengvai pridėti naujus įrankius į tools katalogą. Galite laisvai pridėti poskirsnius resources ir prompts.
+Dabar sukūrėme architektūrą, leidžiančią lengvai pridėti naujų įrankių į įrankių aplanką. Jei norite, ištekliams ir raginimams galite sukurti poaplankius.
 
 ### -2- Įrankio kūrimas
 
-Pažiūrėkime, kaip atrodo įrankio kūrimas. Pirmiausia, jis turi būti sukurtas savo *tool* poskirtyje taip:
+Toliau pažiūrėkime, kaip kuriamas įrankis. Pirmiausia jį reikia sukurti jo *įrankio* poaplankyje, kaip parodyta:
 
 **Python**
 
@@ -354,60 +187,55 @@ Pažiūrėkime, kaip atrodo įrankio kūrimas. Pirmiausia, jis turi būti sukurt
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Patvirtinkite įvestį naudodami Pydantic modelį
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: pridėti Pydantic, kad galėtume sukurti AddInputModel ir patikrinti argumentus
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Čia matome, kaip apibrėžiame pavadinimą, aprašymą ir įvesties schemą naudodami Pydantic bei valdiklį, kuris bus kviečiamas įrankiui iškvietus. Galiausiai eksponuojame `tool_add`, kuris yra žodynas su šiomis savybėmis.
+Žodyne `add` pateikiamas pavadinimas, aprašas, įvesties schema ir apdorojimo funkcija.
 
-Taip pat yra *schema.py*, kuriame apibrėžiame įvesties schemą, naudojamą mūsų įrankio:
+Taip pat yra *schema.py* failas, kuriame apibrėžiama mūsų įrankio naudojama įvesties schema:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Taip pat reikia užpildyti *__init__.py*, kad tools katalogas būtų laikomas moduliu. Taip pat reikia eksponuoti jo modulius taip:
+Taip pat turime užpildyti *__init__.py* failą, kad įrankių aplankas būtų laikomas moduliu. Be to, turime pateikti jame esančius modulius, kaip parodyta:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Galime toliau pildyti šį failą pridėdami daugiau įrankių.
+Pridėdami naujų įrankių galime papildyti šį failą.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Čia kuriame žodyną su savybėmis:
+Čia sukuriame žodyną, kurį sudaro šios savybės:
 
-- name – tai įrankio pavadinimas.
-- rawSchema – tai Zod schema, kuri bus naudojama naujoms užklausoms tikrinti kviečiant šį įrankį.
-- inputSchema – ši schema bus naudojama valdiklyje.
+- name – įrankio pavadinimas.
+- rawSchema – Zod schema, naudojama gaunamoms šio įrankio iškvietimo užklausoms patikrinti.
+- inputSchema – JSON schema, pateikiama klientams, kai jie išvardija įrankius.
 - callback – naudojama įrankiui iškviesti.
 
-Taip pat yra `Tool` tipas, skirtas paversti šį žodyną į tipą, kurį MCP serverio valdiklis priims, kuris atrodo taip:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Dar yra *schema.ts*, kuriame laikome įrankio įvesties schemas, dabar viena schema, bet pridėjus daugiau įrankių tokių įrašų bus daugiau:
+Šis `schema.ts` failas apibrėžia įvesties schemą:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Puiku, dabar pereikime prie mūsų įrankių sąrašo valdymo.
+Šis `index.ts` failas surenka serverio įrankius:
 
-### -3- Įrankių sąrašo valdymas
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Toliau, norint valdyti įrankių sąrašą, reikia nustatyti užklausų valdiklį. Štai ką būtina pridėti į mūsų serverio failą:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Puiku, toliau pasirūpinkime įrankių sąrašo sudarymu.
+
+### -3- Įrankių sąrašo sudarymas
+
+Norėdami sudaryti įrankių sąrašą, turime nustatyti užklausų apdorojimo funkciją. Štai ką reikia pridėti prie serverio failo:
 
 **Python**
 
 ```python
-# kodas dėl trumpumo praleistas
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Čia pridedame dekoratorių `@server.list_tools` ir įgyvendiname funkciją `handle_list_tools`. Pastarojoje reikia sukurti įrankių sąrašą. Atkreipkite dėmesį, kad kiekvienas įrankis turi turėti name, description ir inputSchema.   
+Čia įgyvendiname funkciją `handle_list_tools` o vėliau perduodame ją serveriui kaip `on_list_tools=handle_list_tools`. Šioje funkcijoje turime sudaryti įrankių sąrašą. Atkreipkite dėmesį, kad kiekvienas įrankis turi turėti pavadinimą, aprašą ir įvesties schemą (`input_schema` Python aplinkoje, `inputSchema` perduodama). `convert_to_json` Pydantic modelį paverčia JSON schema; jos įgyvendinimą rasite faile [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-Norint nustatyti užklausų valdiklį įrankių išvardinimui, serveryje kviečiame `setRequestHandler` su schema, atitinkančia mūsų tikslą, šiuo atveju `ListToolsRequestSchema`. 
+Naudokite `setRequestHandler` su metodo eilute `"tools/list"` ir užregistruokite sąrašo sudarymo apdorojimo funkciją:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// kodas sutrumpintas
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Grąžinti registruotų įrankių sąrašą
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Puiku, dabar, kai išsprendėme įrankių išvardinimą, pažiūrėkime, kaip galima kvietinėti įrankius.
+Puiku, dabar jau galime sudaryti įrankių sąrašą. Toliau pažiūrėkime, kaip iškviesti įrankius.
 
-### -4- Įrankio kvietimo valdymas
+### -4- Įrankio iškvietimo apdorojimas
 
-Norint kvieti įrankį, reikia nustatyti dar vieną užklausų valdiklį, kuris apdorotų užklausą, nurodančią, kurią funkciją kviečiame ir su kokiais argumentais.
+Norėdami iškviesti įrankį, turime nustatyti dar vieną užklausos apdorojimo funkciją. Šįkart ji apdoros užklausą, kurioje nurodyta, kurią funkciją iškviesti ir su kokiais argumentais.
 
 **Python**
 
-Naudosime dekoratorių `@server.call_tool` ir įgyvendinsime jį funkcija `handle_call_tool`. Joje turime išanalizuoti įrankio pavadinimą, argumentą ir užtikrinti, kad argumentai yra galiojantys atitinkamam įrankiui. Validaciją galime atlikti čia arba vėlesniame įrankio kvietime.
+Įgyvendinkime tokią funkciją kaip `handle_call_tool` ir perduokime ją serveriui kaip `on_call_tool=handle_call_tool`. Joje turime nustatyti įrankio pavadinimą ir jo argumentus bei patikrinti, ar jie tinkami konkrečiam įrankiui. Argumentus galime patikrinti šioje funkcijoje arba vėliau, pačiame įrankyje.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools yra žodynas, kuriame įrankių pavadinimai yra kaip raktažodžiai
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # iškvieskite įrankį
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Štai kaip tai veikia:
 
-- Mūsų įrankio pavadinimas jau yra įvesties parametre `name`, o argumentai yra `arguments` žodyne.
+- Įrankio pavadinimas ir jo argumentai gaunami iš užklausos parametrų, `params.name` o `params.arguments`.
 
-- Įrankis kviečiamas kaip `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Argumentų validacija vyksta `handler` ypatybėje – ji nurodo funkciją, jei validacija nepavyksta, bus išmesta klaida.
+- įrankis iškviečiamas naudojant `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Argumentai patikrinami `handler` savybėje, kurioje nurodyta funkcija; jei patikra nepavyksta, iškeliama išimtis. 
 
-Taigi, dabar turime pilną supratimą apie įrankių išvardinimą ir kvietimą naudojant žemo lygio serverį.
+Štai ir viskas – dabar žinome, kaip naudojant žemo lygio serverį sudaryti įrankių sąrašą ir juos iškviesti.
 
-Žr. [pilną pavyzdį](./code/README.md)
+Žr. [visą pavyzdį](./code/README.md) čia
 
 ## Užduotis
 
-Išplėskite gautą kodą pridėdami keletą įrankių, išteklių ir užklausų ir pastebėkite, kad jums reikia pridėti failus tik į tools katalogą ir niekur kitur.
+Pridėkite įrankį prie įrankių aplanko ir jo indekso. Jei naudojate išteklius ar raginimus,
+taip pat pridėkite atitinkamas apdorojimo funkcijas ir registracijas.
 
-*Sprendimas nepateiktas*
+Naudokite [išsamius pavyzdžius](./code/README.md) kaip pradinį tašką.
 
 ## Santrauka
 
-Šiame skyriuje pamatėme, kaip veikia žemo lygio serverio metodas ir kaip jis leidžia sukurti tvarkingą architektūrą, kurią galima toliau plėsti. Taip pat aptarėme validaciją ir parodyta, kaip naudoti validacijos bibliotekas kuriant įvesties schemas.
+Šiame skyriuje aptarėme, kaip veikia žemo lygio serverio metodas ir kaip jis gali padėti sukurti tvarkingą architektūrą, kurią galima toliau plėsti. Taip pat aptarėme patikrą ir parodėme, kaip naudoti patikros bibliotekas įvesties tikrinimo schemoms kurti.
+
+## Pasitikrinkite žinias
+
+Kodėl žemo lygio apdorojimo funkcijoje reikia tikrinti argumentus? Iškvietėjas gali pateikti netinkamą įvestį;
+apdorojimo funkcija turi ją atmesti, o ne manyti, kad ji atitinka skelbiamą schemą.
 
 ## Kas toliau
 
-- Toliau: [Paprasta autentifikacija](../11-simple-auth/README.md)
+Grįžkite į [mokymosi kelią](../README.md#your-learning-path) arba panagrinėkite
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

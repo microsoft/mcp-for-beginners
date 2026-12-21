@@ -2,12 +2,12 @@
 
 Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-Le [code source partagé](../../../../11-MCPServerHandsOnLabs/solution/server.py) utilise la classe de haut niveau
-`MCPServer` du SDK officiel.
-Prévoyez de 45 à 90 minutes, sans compter la configuration. Terminez le [TP 04](../04-Database/README.md)
-et configurez l’identifiant de connexion restreint à la base de données pour exécuter le vrai client. Les
-tests de protocole hors ligne nécessitent uniquement la [configuration locale](../solution/README.md#run-without-external-services).
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+La [source partagée](../../../../11-MCPServerHandsOnLabs/solution/server.py) utilise le SDK officiel, avec une fonctionnalité
+de haut niveau : `MCPServer` est une classe.
+Prévoyez 45 à 90 minutes, hors configuration. Terminez [l’atelier 04](../04-Database/README.md)
+et configurez l’identifiant de connexion à la base de données à accès restreint pour exécuter le client réel. Les
+tests de protocole hors ligne ne nécessitent que la [configuration locale](../solution/README.md#run-without-external-services).
 
 ## Objectifs d’apprentissage
 

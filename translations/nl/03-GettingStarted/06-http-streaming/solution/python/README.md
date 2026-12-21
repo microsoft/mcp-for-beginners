@@ -1,142 +1,81 @@
-# Dit voorbeeld uitvoeren
+# Stream MCP-voortgang via HTTP
 
-Hier lees je hoe je de klassieke HTTP-streamingserver en -client, evenals de MCP-streamingserver en -client met Python kunt uitvoeren.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Overzicht
+Start een lokale HTTP-server en -client die voortgang rapporteren tijdens een toolaanroep.
 
-- Je zet een MCP-server op die voortgangsnotificaties naar de client streamt terwijl het items verwerkt.
-- De client toont elke notificatie in realtime.
-- Deze handleiding behandelt vereisten, installatie, uitvoering en probleemoplossing.
+## Wat je leert
 
-### Vereisten
+Ontvang verzoekgebonden voortgangsmeldingen via Streamable HTTP.
+Deze meldingen horen bij het toolverzoek dat ze heeft geactiveerd.
 
-- Python 3.9 of nieuwer
-- Het `mcp` Python-pakket (installeren met `pip install mcp`)
+## Vereisten
 
-### Installatie & Setup
+Gebruik CPython **3.13.17** en **mcp==2.3.0**.
 
-1. Clone de repository of download de oplossingsbestanden.
+## Instellen en uitvoeren
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Voer vanuit deze map het volgende uit:
 
-1. **Maak en activeer een virtuele omgeving (aanbevolen):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Activeer op macOS of Linux met `source .venv/bin/activate`.
+Voer in een tweede terminal met dezelfde omgeving uit `python client.py`.
+Het eindpunt is `http://127.0.0.1:8000/mcp`.
+Verwacht oplopende voortgangsrapportages `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, gevolgd
+door de verwerkte bestandsnamen en het bericht `hello`.
 
-1. **Installeer de benodigde afhankelijkheden:**
+## Wat je leert
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` simuleert werk; het leest geen bestanden van schijf.
+`ctx.report_progress` verstuurt meldingen als Server-Sent Events (SSE) in de
+HTTP POST-respons. Een gewone FastAPI `/stream` route is geen MCP-
+implementatie en wordt hier niet gebruikt. De oude `welcome.html` wordt niet aangeboden door
+dit voorbeeld.
 
-### Bestanden
+De server is stateless: elk verzoek bevat zijn eigen protocolcontext. Hij
+bindt alleen aan loopback (de lokale machine) en valideert Host- en Origin-
+headers om te beperken welke adressen en browseroorsprongen worden geaccepteerd.
+De client gebruikt moderne ontdekking en metadata per verzoek. Hij verzendt geen
+`initialize`, gebruikt geen sessiekoptekst en opent geen zelfstandige GET-stream.
+Schakel `json_response=True` niet in wanneer je gestreamde voortgang nodig hebt.
+Deze lokale les zonder authenticatie is geen internetimplementatie; ga verder naar
+de les over autorisatie voordat je een eindpunt beschikbaar maakt voor andere gebruikers.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Client:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Voer de [gedeelde Python-tests](../../../tests/python/README.md) uit vanuit de
+hoofdmap van de repository. Ze controleren echte HTTP-voortgang, routeringsheaders, versie-
+fouten en afgewezen Host- en/Origin-waarden.
 
-### De klassieke HTTP-streamingserver uitvoeren
+Bronpatronen: [SDK-voortgang](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+en [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Navigeer naar de oplossingsmap:
+## Problemen oplossen
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Als de client geen verbinding kan maken, controleer dan of de server nog actief is in de
+eerste terminal en of poort 8000 niet al in gebruik is. Als imports mislukken,
+activeer dan de omgeving waarin je de vereisten hebt geïnstalleerd.
 
-2. Start de klassieke HTTP-streamingserver:
+## Test je begrip
 
-   ```pwsh
-   python server.py
-   ```
+Leest `process_files` bestanden van schijf? Nee. Het simuleert werk en rapporteert
+voortgang voor de opgegeven namen.
 
-3. De server zal starten en het volgende weergeven:
+## Samenvatting
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+De client ontvangt verzoekgebonden voortgang terwijl de lokale HTTP-server actief is.
 
-### De klassieke HTTP-streamingclient uitvoeren
+## Wat nu
 
-1. Open een nieuwe terminal (activeer dezelfde virtuele omgeving en map):
+Ga verder met [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Je zou gestreamde berichten moeten zien die opeenvolgend worden afgedrukt:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### De MCP-streamingserver uitvoeren
-
-1. Navigeer naar de oplossingsmap:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Start de MCP-server met de streamable-http transport:
-   ```pwsh
-   python server.py mcp
-   ```
-3. De server zal starten en het volgende weergeven:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### De MCP-streamingclient uitvoeren
-
-1. Open een nieuwe terminal (activeer dezelfde virtuele omgeving en map):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Je zou notificaties in realtime moeten zien terwijl de server elk item verwerkt:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Belangrijke implementatiestappen
-
-1. **Maak de MCP-server met FastMCP.**
-2. **Definieer een tool die een lijst verwerkt en notificaties verzendt met `ctx.info()` of `ctx.log()`.**
-3. **Voer de server uit met `transport="streamable-http"`.**
-4. **Implementeer een client met een berichtverwerker om notificaties weer te geven zodra ze binnenkomen.**
-
-### Code-uitleg
-- De server gebruikt asynchrone functies en de MCP-context om voortgangsupdates te verzenden.
-- De client implementeert een asynchrone berichtverwerker om notificaties en het eindresultaat af te drukken.
-
-### Tips & Probleemoplossing
-
-- Gebruik `async/await` voor niet-blokkerende operaties.
-- Zorg ervoor dat je uitzonderingen afhandelt in zowel de server als de client voor robuustheid.
-- Test met meerdere clients om realtime updates te observeren.
-- Als je fouten tegenkomt, controleer je Python-versie en zorg ervoor dat alle afhankelijkheden zijn geïnstalleerd.
-
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we ons best doen voor nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

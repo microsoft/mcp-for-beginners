@@ -1,723 +1,183 @@
-# MCP 協議功能深度解析
+# 無狀態 MCP 應用程式中的協定功能
 
-本指南探索超越基本工具及資源處理的進階 MCP 協議功能。了解這些功能有助於您構建更穩健、使用者友好且適合生產環境的 MCP 伺服器。
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+所有可執行的 Python 範例均使用 **3.13.17** 及官方 `mcp` SDK
+**2.3.0**. 安裝 [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) 以供
+`pytest` **9.2.0** 及已鎖定的依賴項集合使用。
 
-> **前瞻:** `2026-07-28` 發行候選版將棄用 Logging 原語（偏好使用 `stderr` 作為 stdio 及 OpenTelemetry 作為結構化觀察），移除下述伺服器生命週期事件中引用的 `initialize`/會話模型，並將實驗性任務功能轉入專門的 Tasks 擴展，含有新的 `tasks/get`/`tasks/update`/`tasks/cancel` 生命週期。詳見 [MCP 變更內容：2026-07-28 發行候選版](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
+**第 5 階段 · 進階 · 預計需時 60–120 分鐘**, 不包括環境設定、下載，
+及雲端資源配置。請先完成 [模組 09](../../09-CaseStudy/README.md),
+然後準備好 [本機測試環境](../README.md#run-and-validate).
+存留時間 (TTL) 表示快取結果可重用的時間長度。
+JSON-RPC 是用於請求、回應及錯誤的訊息格式。
+伺服器傳送事件 (SSE) 透過 HTTP 傳送伺服器事件。
 
-## 涵蓋功能
+## 學習目標
 
-1. <strong>進度通知</strong> - 回報長時間執行操作的進度
-2. <strong>請求取消</strong> - 允許客戶端取消尚在處理中的請求
-3. <strong>資源範本</strong> - 支援參數的動態資源 URI
-4. <strong>伺服器生命週期事件</strong> - 正確的初始化和關閉
-5. <strong>日誌控管</strong> - 伺服器端日誌配置
-6. <strong>錯誤處理範式</strong> - 一致的錯誤回應
+- 無需初始化交握即可探索伺服器功能。
+- 測試工具、資源、資源範本及提示。
+- 回報請求範圍內的進度，並清理已取消的工作。
+- 完成多次往返請求 (MRTR).
+- 區分協定錯誤與工具執行失敗。
+- 套用目前的快取提示、記錄規則及擴充功能邊界。
 
----
+## 執行實際範例
 
-## 1. 進度通知
+從 `05-AdvancedTopics`:
 
-對於需長時間執行的操作（資料處理、檔案下載、API 呼叫），進度通知可讓使用者知悉狀態。
-
-### 運作方式
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: 工具/呼叫（長操作）
-    Server-->>Client: 通知：進度 10%
-    Server-->>Client: 通知：進度 50%
-    Server-->>Client: 通知：進度 90%
-    Server->>Client: 結果（完成）
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Python 實作
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # 獲取檔案大小以計算進度
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # 處理區塊
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # 發送進度通知
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # 每處理一項後回報進度
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### TypeScript 實作
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // 發送進度通知
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### 客戶端處理 (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# 註冊處理程式
-session.on_notification("notifications/progress", handle_progress)
-
-# 呼叫工具（進度更新將通過處理程式接收）
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. 請求取消
-
-允許客戶端取消不再需要或處理時間過長的請求。
-
-### Python 實作
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # 搜尋多頁內容
-            # 檢查是否已請求取消
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # 模擬頁面搜尋
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # 小延遲允許進行取消檢查
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # 返回部分結果
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### 實作取消上下文
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # 正常超時，繼續
-```
-
-### 用戶端取消
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # 請求取消
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. 資源範本
-
-資源範本允許帶參數的動態 URI 建構，適用於 API 和資料庫。
-
-### 定義範本
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # 解析 URI 以提取參數
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### TypeScript 實作
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // 解析 GitHub 問題 URI
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. 伺服器生命週期事件
-
-正確的初始化與關閉處理確保資源淨化管理。
-
-### Python 生命週期管理
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# 共享狀態
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # 啟動
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # 伺服器運行於此
-    
-    # 關閉
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### TypeScript 生命週期
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // 初始化資源
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // 啟動伺服器
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // 清理資源
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // 安全使用 this.dbConnection
-      // ...
-    });
-  }
-}
-
-// 具優雅關機的用法
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. 日誌控管
-
-MCP 支援客戶端可控的伺服器端日誌等級。
-
-### 日誌等級實作
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# 將 MCP 級別映射到 Python 紀錄等級
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### 傳送日誌訊息到客戶端
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # 傳送日誌通知給客戶端
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # 執行工作...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. 錯誤處理範式
-
-一致的錯誤處理可提升除錯效率與使用者體驗。
-
-### MCP 錯誤代碼
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### 結構化錯誤回應
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # 驗證輸入
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # 檢查權限
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # 執行操作
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # 記錄意外錯誤
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### TypeScript 錯誤處理
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // 更多驗證...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // 已經是 MCP 錯誤
-    }
-    
-    // 轉換其他錯誤
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // 未知錯誤
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## 實驗性功能（MCP 2025-11-25）
-
-這些功能在規範中標記為實驗性：
-
-### 任務（長時間執行操作）
-
-```python
-# 任務允許跟蹤具有狀態的長時間運行操作
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # 報告任務已開始
-    await ctx.report_status("running", "Initializing training...")
-    
-    # 訓練循環
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### 工具註釋
-
-```python
-# 註釋提供有關工具行為的元資料
-@app.tool(
-    annotations={
-        "destructive": False,      # 不會修改資料
-        "idempotent": True,        # 可安全重試
-        "timeout_seconds": 30,     # 預期最大持續時間
-        "requires_approval": False # 不需用戶批准
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## 接下來的內容
-
-- [模組 8 - 最佳實踐](../../08-BestPractices/README.md)
-- [5.14 - 上下文工程](../mcp-contextengineering/README.md)
-- [MCP 規範變更日誌](https://spec.modelcontextprotocol.io/)
-
----
-
-## 額外資源
-
-- [MCP 規範 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 錯誤代碼](https://www.jsonrpc.org/specification#error_object)
-- [Python SDK 範例](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [TypeScript SDK 範例](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+此 [伺服器](../../../../05-AdvancedTopics/samples/advanced_server.py) 及
+[用戶端](../../../../05-AdvancedTopics/samples/advanced_client.py) 是本課程的可執行原始碼。
+本課程。用戶端會啟動真正的 stdio 子程序，並 `sys.executable`,
+使用 `Client(..., mode="2026-07-28")`，以及呼叫探索、工具清單，
+讀取資源、擷取提示，以及呼叫一個會請求補充資料的工具。它不會呼叫
+`initialize()` ，亦不會宣告 Roots、Sampling 或 Logging。
+
+用戶端會列印 `Protocol: 2026-07-28 complete`、工具清單、資源，
+以及簡介和觀察工具的結果。測試指令會顯示
+通過/／失敗摘要。如果 `mcp` 匯入失敗，請從
+模組設定 [中](../README.md#run-and-validate) 啟用環境，然後再次執行指令。
+
+## 探索與請求中繼資料
+
+`server/discover` 會宣告支援的版本、功能及伺服器
+身分。每個請求都會各自附帶其版本及用戶端
+功能，並置於 `_meta`中；建議識別用戶端。SDK
+會為這些欄位加上標記。探索並非已驗證的工作階段，也不會授予權限。請勿將用戶端身分中繼資料視為呼叫者身分的證明。
+請勿將用戶端身分中繼資料視為呼叫者身分的證明。
+
+用戶端會明確呼叫 `client.session.send_discover("2026-07-28")`,
+並驗證返回的 `DiscoverResult`，然後採用該結果。在 SDK 2.3.0 中，強制啟用
+現代模式可能會預先填入合成的探索資料；之後單純呼叫
+`session.discover()` 並不能證明曾進行線上探測。
+採用真實結果會更新本機中繼資料，而不會建立協定
+工作階段。
+
+成功的一般結果會帶有 `resultType: "complete"`。探索、
+清單、資源讀取及資源範本清單亦會帶有 `ttlMs`
+以及 `cacheScope`。TTL 為零表示不重用新鮮度。私有快取資料
+必須限制在獲授權的呼叫者範圍內，即使資源 URI 相符亦然。
+請使用確定性的工具排序；不必按字母順序排列。
+
+## MRTR
+
+此 `prepare_brief` 工具需要選擇非敏感的受眾：
+
+1. 用戶端會以一個主題呼叫該工具。
+2. 伺服器會檢查用戶端是否具備補充資料請求功能，並返回一個
+   `InputRequiredResult` ，附有 `elicitation/create` 請求及物件結構描述。
+3. 用戶端收集受眾資料後，會使用
+   `inputResponses`再次呼叫同一工具，並使用新的 JSON-RPC 請求 ID。
+4. 伺服器會讀取 `ctx.input_responses`、驗證答案，並返回
+   已完成的簡介。
+
+高階 `Client` 會透過其回呼處理重試。測試亦會
+使用 `client.session.call_tool(..., allow_input_required=True)` 檢視
+中間結果並明確提供回應。SDK 2.3.0 的舊式
+`ctx.elicit()` 後通道輔助工具特意 <strong>不</strong> 由現代
+伺服器使用。答案獲驗證前，不會執行任何具副作用的工作。
+
+不透明的 `requestState`如有提供，必須原樣回傳。請確保
+會影響存取或業務邏輯的伺服器狀態，具備完整性、主體、
+請求參數及到期時間綁定。一次性操作亦需要伺服器端
+重播防護。此唯讀受眾範例不需要延續
+狀態，亦不會將補充資料請求視為身份驗證或操作核准。
+
+## 進度與取消
+
+`stream_observations` 會處理有上限的合成批次。每完成一筆
+記錄便會產生 `ctx.report_progress(...)`；只有在
+整個批次完成後才會返回結果。用戶端可提供進度回呼，以接收這些
+請求範圍內的通知。
+
+使用可回應取消的 await、有上限的批次、期限，以及 `finally`
+清理程序。請勿捕捉 `BaseException` 或抑制取消。取消一個
+MCP 請求不會復原下游寫入操作。重試失敗的
+請求前，請先判斷應用程式是否需要冪等性金鑰。
+
+長時間存在的變更通知應使用 `subscriptions/listen`，即選擇加入的
+POST 回應串流，而非獨立 GET 或工作階段範圍內的 SSE 通道。
+單一操作的進度會留在該操作的回應串流中。
+
+## 資源、提示及錯誤
+
+伺服器提供 `lesson://catalog`、範本
+`lesson://documents/{document}`及 `review_evidence`。文件參數會採用允許清單，而不會被解讀為檔案系統路徑。提示
+會建立建議的模型輸入；它不是可執行的授權政策。
+提示會建立建議的模型輸入；它不是可執行的授權政策。
+
+| 失敗情況 | 目前的處理方式 |
+| --- | --- |
+| 不支援的版本 | JSON-RPC `-32022`，並列出支援的版本 |
+| HTTP 路由/標頭不符 | JSON-RPC `-32020` |
+| 缺少必要功能 | JSON-RPC `-32021` |
+| 缺少資源或參數無效 | JSON-RPC `-32602` |
+| 未知方法 | JSON-RPC `-32601` |
+| 工具驗證/提供者失敗 | 帶有 `isError: true` |
+
+工具結果。在 Streamable HTTP 上，狀態碼會承載部分回應：
+
+- 不支援的方法，例如已移除的 `ping`，會返回 HTTP `404` 及
+  `-32601`。這與端點不支援 `404` MCP 時單純返回
+  的情況不同。
+- 已接受的通知 POST 會返回 `202 Accepted` 且沒有本文。七月版核心規格
+  未定義任何 HTTP 用戶端必須傳送的用戶端通知；若要取消 HTTP 請求，請關閉其回應。
+  未定義任何 HTTP 用戶端必須傳送的用戶端通知；若要取消 HTTP 請求，請關閉其回應。
+- 若呼叫在完成前發出進度通知，伺服器會提交一個
+  `text/event-stream` 回應。伺服器應傳送 `X-Accel-Buffering: no` ，以便
+  代理伺服器不會緩衝資料；定期傳送 SSE 註解則可保持連線。若呼叫沒有發出任何內容，便會返回一般 JSON。
+  若呼叫沒有發出任何內容，便會返回一般 JSON。
+
+`test_http_request_contract_and_boundary` 以及
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+中的 [測試/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) 會逐一檢查每種情況。
+
+對預期的工具失敗，請擲出 SDK 的 `ToolError` ；請勿返回一個看似成功、但以「Error」開頭的字串。請勿公開提供者
+網址中包含的金鑰、權杖或原始例外酬載。
+網址中包含的金鑰、權杖或原始例外酬載。
+
+## 記錄與擴充功能
+
+stdio 的操作記錄應寫入 stderr，絕不可寫入 stdout。部署遙測時，宜使用
+OpenTelemetry。協定 Logging 已棄用；如仍需維護，請在
+每個 `io.modelcontextprotocol/logLevel` 請求上設定 **，並且對沒有要求** 的呼叫，不要發出任何協定訊息。
+以及 `logging/setLevel`
+和 `ping` 已移除。
+
+長時間執行的 Tasks 已移出核心，並移至
+[Tasks 擴充功能](https://modelcontextprotocol.io/extensions/tasks).
+明確協商擴充功能支援。請勿將舊有實驗性
+`tasks/result` 或 `tasks/list` 範例複製到目前的實作中。此
+有界核心範例不會宣告 Tasks。
+
+## 練習
+
+檢查測試中的原始 MRTR 結果。拒絕補充資料請求，並確認不會返回簡介。
+針對你可控制的提供者操作加入取消測試，並包括資源清理；不要假設取消
+會復原外部操作。
+會復原外部操作。
+
+## 檢查與回顧
+
+一個 `input_required` 結果能否授權副作用？不能。它只是要求
+額外輸入；授權及任何所需核准仍須分開處理。
+探索會說明功能，而目前的每個請求都會附帶自己的
+中繼資料，而非依賴協定工作階段。
+
+## 參考資料
+
+- [修訂紀錄](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Python SDK v2.3.0 原始碼](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## 下一步
+
+**上一頁:** [自訂傳輸](../mcp-transport/README.md) ·
+**下一頁:** [對抗式多代理推理](../mcp-adversarial-agents/README.md).
 
 ---
 

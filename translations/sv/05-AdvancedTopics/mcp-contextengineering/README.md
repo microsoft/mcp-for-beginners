@@ -1,49 +1,66 @@
-# Context Engineering: Ett framväxande koncept inom MCP-ekosystemet
+# Kontextteknik i MCP-ekosystemet
+
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+De körbara kontextexemplen använder Python **3.13.17** och den officiella
+`mcp` SDK:n **2.3.0**, som är låst i [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Steg 5 · Avancerad · Beräknad tid: 60–120 minuter**, exklusive konfiguration, nedladdningar
+och molnprovisionering. Slutför [Modul 09](../../09-CaseStudy/README.md)
+och lektionen om [explicit kontext](../mcp-root-contexts/README.md).
+Tokenisering delar upp text i enheter som en modell bearbetar; token motsvarar inte alltid
+ett ord var.
+
+MCP sparar inte automatiskt en konversation eller initierar en protokollsession.
+Skicka utvald kontext i verktygsargument eller resurs-URI:er, och använd auktoriserade
+handtag som skapats av servern för applikationstillstånd mellan anrop. Lektionen om
+[explicit kontext](../mcp-root-contexts/README.md) visar alternativ
+till det föråldrade Roots. Driftloggar skickas till stderr eller
+OpenTelemetry i stället för via den föråldrade protokollfunktionen Logging.
 
 ## Översikt
 
-Context engineering är ett framväxande koncept inom AI-området som undersöker hur information struktureras, levereras och underhålls under interaktioner mellan klienter och AI-tjänster. Allt eftersom Model Context Protocol (MCP)-ekosystemet utvecklas blir förståelsen för hur man effektivt hanterar kontext allt viktigare. Denna modul introducerar konceptet context engineering och utforskar dess möjliga tillämpningar i MCP-implementationer.
+Kontextteknik är ett framväxande begrepp inom AI som undersöker hur information struktureras, levereras och hanteras genom interaktioner mellan klienter och AI-tjänster. I takt med att Model Context Protocol (MCP) -ekosystemet utvecklas blir det allt viktigare att förstå hur kontext hanteras effektivt. Den här modulen introducerar begreppet kontextteknik och undersöker dess potentiella tillämpningar i MCP-implementationer.
 
 ## Lärandemål
 
-I slutet av denna modul ska du kunna:
+När du har slutfört modulen kan du:
 
-- Förstå det framväxande konceptet context engineering och dess potentiella roll i MCP-applikationer
-- Identifiera viktiga utmaningar inom kontexthantering som MCP-protokolldesignen adresserar
+- Förstå det framväxande begreppet kontextteknik och dess potentiella roll i MCP-applikationer
+- Identifiera viktiga utmaningar inom kontexthantering som MCP-protokollets utformning hanterar
 - Utforska tekniker för att förbättra modellens prestanda genom bättre kontexthantering
 - Överväga metoder för att mäta och utvärdera kontextens effektivitet
-- Tillämpa dessa framväxande koncept för att förbättra AI-upplevelser genom MCP-ramverket
+- Tillämpa dessa framväxande begrepp för att förbättra AI-upplevelser med MCP-ramverket
 
-## Introduktion till Context Engineering
+## Introduktion till kontextteknik
 
-Context engineering är ett framväxande koncept som fokuserar på medveten utformning och hantering av informationsflödet mellan användare, applikationer och AI-modeller. Till skillnad från etablerade områden som prompt engineering är context engineering fortfarande under definition av praktiker när de försöker lösa de unika utmaningarna med att förse AI-modeller med rätt information vid rätt tidpunkt.
+Kontextteknik är ett framväxande område som fokuserar på medveten utformning och hantering av informationsflödet mellan användare, applikationer och AI-modeller. Till skillnad från etablerade områden som promptteknik håller kontextteknik fortfarande på att definieras av yrkesverksamma som arbetar med att lösa de unika utmaningarna med att ge AI-modeller rätt information vid rätt tidpunkt.
 
-Eftersom stora språkmodeller (LLM) har utvecklats har vikten av kontext blivit allt tydligare. Kvaliteten, relevansen och strukturen på den kontext vi tillhandahåller påverkar direkt modellens uttalanden. Context engineering utforskar denna relation och strävar efter att utveckla principer för effektiv kontexthantering.
+I takt med att stora språkmodeller (LLM:er) har utvecklats har kontextens betydelse blivit allt tydligare. Kontextens kvalitet, relevans och struktur påverkar direkt modellens resultat. Kontextteknik undersöker detta samband och försöker utveckla principer för effektiv kontexthantering.
 
-> "År 2025 är modellerna där ute extremt intelligenta. Men även den smartaste människan kommer inte att kunna utföra sitt jobb effektivt utan kontexten i vad de ombeds göra... 'Context engineering' är nästa nivå av prompt engineering. Det handlar om att göra detta automatiskt i ett dynamiskt system." — Walden Yan, Cognition AI
+> ”År 2025 är modellerna där ute extremt intelligenta. Men inte ens den smartaste människan kan utföra sitt arbete effektivt utan sammanhanget kring vad hon förväntas göra ... ’Kontextteknik’ är nästa nivå av promptteknik. Det handlar om att automatisera detta i ett dynamiskt system.” — Walden Yan, Cognition AI
 
-Context engineering kan omfatta:
+Kontextteknik kan omfatta:
 
-1. **Kontextval**: Att avgöra vilken information som är relevant för en given uppgift
-2. **Kontextstrukturering**: Organisera information för att maximera modellens förståelse
-3. **Kontextleverans**: Optimera hur och när information skickas till modeller
-4. **Kontexthantering**: Hantera tillstånd och utveckling av kontext över tid
-5. **Kontextevaluering**: Mäta och förbättra kontextens effektivitet
+1. **Kontextval**: Att avgöra vilken information som är relevant för en viss uppgift
+2. **Kontextstrukturering**: Att organisera information så att modellen förstår den så bra som möjligt
+3. **Kontextleverans**: Att optimera hur och när information skickas till modeller
+4. **Kontexthantering över tid**: Att hantera kontextens tillstånd och utveckling över tid
+5. **Kontextutvärdering**: Att mäta och förbättra kontextens effektivitet
 
-Dessa fokusområden är särskilt relevanta för MCP-ekosystemet, som erbjuder ett standardiserat sätt för applikationer att tillhandahålla kontext till LLMs.
+Dessa fokusområden är särskilt relevanta för MCP-ekosystemet, som erbjuder ett standardiserat sätt för applikationer att förmedla kontext till LLM:er.
 
 
-## Perspektivet kring Kontextresan
+## Perspektivet kontextresa
 
-Ett sätt att visualisera context engineering är att följa resan information tar genom ett MCP-system:
+Ett sätt att visualisera kontextteknik är att följa den väg som informationen tar genom ett MCP-system:
 
 ```mermaid
 graph LR
-    A[Användarinmatning] --> B[Kontextsammanställning]
-    B --> C[Modellbearbetning]
-    C --> D[Svarsgenerering]
-    D --> E[Tillståndshantering]
-    E -->|Nästa interaktion| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Viktiga steg i Kontextresan:
+### Viktiga steg i kontextresan:
 
-1. **Användarinmatning**: Rå information från användaren (text, bilder, dokument)
-2. **Kontextsammanställning**: Kombinera användarinmatning med systemkontext, konversationshistorik och annan hämtad information
-3. **Modellbearbetning**: AI-modellen bearbetar den sammanställda kontexten
-4. **Svarsproduktion**: Modellen producerar svar baserat på den tillhandahållna kontexten
-5. **Tillståndshantering**: Systemet uppdaterar sitt interna tillstånd baserat på interaktionen
+1. **Användarinmatning**: Råinformation från användaren (text, bilder, dokument)
+2. **Sammansättning av kontext**: Kombinera användarinmatning med systemkontext, konversationshistorik och annan hämtad information
+3. **Modellbearbetning**: AI-modellen bearbetar den sammansatta kontexten
+4. **Skapande av svar**: Modellen producerar utdata utifrån den tillhandahållna kontexten
+5. **Tillståndshantering**: Systemet uppdaterar sitt interna tillstånd utifrån interaktionen
 
-Detta perspektiv belyser den dynamiska naturen av kontext i AI-system och väcker viktiga frågor om hur man bäst hanterar information i varje steg.
+Det här perspektivet belyser kontextens dynamiska natur i AI-system och väcker viktiga frågor om hur information bäst hanteras i varje steg.
 
-## Framväxande principer i Context Engineering
+## Framväxande principer inom kontextteknik
 
-När context engineering tar form börjar några tidiga principer dyka upp från praktiker. Dessa principer kan hjälpa till att informera val i MCP-implementationer:
+I takt med att området kontextteknik tar form börjar några tidiga principer växa fram bland yrkesverksamma. Dessa principer kan hjälpa till att vägleda val vid MCP-implementationer:
 
-### Princip 1: Dela Kontext Fullständigt
+### Princip 1: Dela relevant och auktoriserad kontext
 
-Kontext bör delas fullständigt mellan alla komponenter i ett system snarare än fragmenteras över flera agenter eller processer. När kontext distribueras kan beslut som tas i en del av systemet motsäga beslut som fattas någon annanstans.
+Se till att de komponenter som är
+auktoriserade att fatta beslutet har tillgång till samma beslutsunderlag. Dela inte hela historiker, autentiseringsuppgifter
+eller privata dokument bara för att undvika fragmentering. Välj relevant underlag,
+bevara dess ursprung och tillämpa varje mottagares behörigheter.
 
 ```mermaid
 graph TD
-    subgraph "Fragmenterad kontextmetod"
-    A1[Agent 1] --- C1[Kontext 1]
-    A2[Agent 2] --- C2[Kontext 2]
-    A3[Agent 3] --- C3[Kontext 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Enhetlig kontextmetod"
-    B1[Agent] --- D1[Delad fullständig kontext]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-I MCP-applikationer antyder detta att designa system där kontext flyter sömlöst genom hela pipelinen snarare än att vara uppdelad i separata delar.
+I MCP-applikationer skickar du uttryckliga informationspaket över
+auktoriserade gränser. Konsekvens åsidosätter inte principen om minsta möjliga behörighet.
 
-### Princip 2: Erkänn att handlingar bär på implicita beslut
+### Princip 2: Var medveten om att åtgärder innebär implicita beslut
 
-Varje handling som en modell utför inrymmer implicita beslut om hur kontexten ska tolkas. När flera komponenter agerar utifrån olika kontexter kan dessa implicita beslut kollidera och leda till inkonsekventa resultat.
+Varje åtgärd som en modell vidtar innebär implicita beslut om hur kontexten ska tolkas. När flera komponenter agerar utifrån olika kontexter kan dessa implicita beslut stå i konflikt och leda till inkonsekventa resultat.
 
-Denna princip har viktiga konsekvenser för MCP-applikationer:
+Den här principen har viktiga konsekvenser för MCP-applikationer:
 - Föredra linjär bearbetning av komplexa uppgifter framför parallell exekvering med fragmenterad kontext
-- Säkerställ att alla beslutsfattande punkter har tillgång till samma kontextuella information
-- Designa system där senare steg kan se hela kontexten för tidigare beslut
+- Ge varje beslutspunkt den information som den har behörighet att läsa
+- Bevara tidigare beslut och källidentifierare utan att vidarebefordra hemligheter
 
-### Princip 3: Balansera kontextdjup med fönsterbegränsningar
+### Princip 3: Balansera kontextdjup mot fönstrets begränsningar
 
-Allteftersom konversationer och processer blir längre svämmar kontextfönstren till slut över. Effektiv context engineering undersöker metoder för att hantera denna balans mellan heltäckande kontext och tekniska begränsningar.
+När konversationer och processer blir längre svämmar kontextfönstren till slut över. Effektiv kontextteknik undersöker metoder för att hantera denna avvägning mellan en heltäckande kontext och tekniska begränsningar.
 
-Potentiella metoder som utforskas inkluderar:
-- Kontextkomprimering som bibehåller essentiell information samtidigt som tokenanvändningen minskas
-- Progressiv inläsning av kontext baserat på relevans för aktuella behov
-- Sammanfattning av tidigare interaktioner samtidigt som nyckelbeslut och fakta bevaras
+Möjliga metoder som undersöks är bland annat:
+- Kontextkomprimering som bevarar viktig information samtidigt som tokenanvändningen minskar
+- Progressiv inläsning av kontext utifrån relevansen för aktuella behov
+- Sammanfattning av tidigare interaktioner där viktiga beslut och fakta bevaras
 
-## Kontextutmaningar och MCP-protokollets design
+## Kontextutmaningar och MCP-protokollets utformning
 
-Model Context Protocol (MCP) designades med medvetenhet om de unika utmaningarna med kontexthantering. Att förstå dessa utmaningar hjälper till att förklara viktiga aspekter av MCP-protokollets design:
+Model Context Protocol (MCP) utformades med hänsyn till kontexthanteringens unika utmaningar. När man förstår dessa utmaningar blir det lättare att förstå viktiga aspekter av MCP-protokollets utformning:
 
 
-### Utmaning 1: Begränsningar i kontextfönster
-De flesta AI-modeller har fasta storlekar på kontextfönstret, vilket begränsar hur mycket information de kan bearbeta samtidigt.
+### Utmaning 1: Begränsningar i kontextfönstret
+De flesta AI-modeller har fasta storlekar på kontextfönstret, vilket begränsar hur mycket information de kan bearbeta åt gången.
 
-**MCP-designsvar:** 
-- Protokollet stödjer strukturerad, resursbaserad kontext som kan refereras effektivt
-- Resurser kan pagineras och laddas progressivt
+**MCP:s utformning:** 
+- Protokollet stöder strukturerad, resursbaserad kontext som kan refereras till effektivt
+- Resurser kan sidindelas och läsas in stegvis
 
-### Utmaning 2: Bestämning av relevans
-Att avgöra vilken information som är mest relevant att inkludera i kontext är svårt.
+### Utmaning 2: Att avgöra relevans
+Det är svårt att avgöra vilken information som är mest relevant att ta med i kontexten.
 
-**MCP-designsvar:**
-- Flexibla verktyg möjliggör dynamisk hämtning av information baserat på behov
-- Strukturerade prompts möjliggör konsekvent kontextorganisation
+**MCP:s utformning:**
+- Flexibla verktyg gör det möjligt att hämta information dynamiskt efter behov
+- Strukturerade prompter möjliggör konsekvent kontextorganisation
 
-### Utmaning 3: Kontextpersistens
-Att hantera tillstånd över interaktioner kräver noggrann spårning av kontext.
+### Utmaning 3: Kontextens beständighet
+Hantering av tillstånd mellan interaktioner kräver noggrann uppföljning av kontexten.
 
-**MCP-designsvar:**
-- Standardiserad sessionshantering
-- Klart definierade interaktionsmönster för kontextevolution
+**MCP:s utformning:**
+- Ingen implicit protokollsession eller konversationshistorik
+- Uttryckligt applikationstillstånd skickas som argument eller auktoriserade handtag
+- Ny auktorisering, utgångstid och återkallelse när ett lagrat handtag löses upp
 
-### Utmaning 4: Multi-modal kontext
-Olika typer av data (text, bilder, strukturerad data) kräver olika behandling.
+### Utmaning 4: Multimodal kontext
+Olika datatyper (text, bilder, strukturerade data) kräver olika hantering.
 
-**MCP-designsvar:**
-- Protokolldesignen rymmer olika innehållstyper
-- Standardiserad representation av multi-modal information
+**MCP:s utformning:**
+- Protokollets utformning stöder olika innehållstyper
+- Standardiserad representation av multimodal information
 
 ### Utmaning 5: Säkerhet och integritet
 Kontext innehåller ofta känslig information som måste skyddas.
 
-**MCP-designsvar:**
-- Klara gränser mellan klient- och serveransvar
-- Lokala bearbetningsalternativ för att minimera dataexponering
+**MCP:s utformning:**
+- Tydliga gränser mellan klientens och serverns ansvar
+- Möjlighet till lokal bearbetning för att minimera dataexponering
 
-Att förstå dessa utmaningar och hur MCP adresserar dem ger en grund för att utforska mer avancerade tekniker inom context engineering.
+Att förstå dessa utmaningar och hur MCP hanterar dem ger en grund för att utforska mer avancerade tekniker inom kontextteknik.
 
-## Framväxande metoder inom Context Engineering
+## Framväxande metoder inom kontextteknik
 
-Allt eftersom fältet context engineering utvecklas, framträder flera lovande metoder. Dessa representerar aktuell tankegång snarare än etablerade bästa praxis, och kommer sannolikt att utvecklas med ökad erfarenhet av MCP-implementationer.
+I takt med att området kontextteknik utvecklas växer flera lovande metoder fram. De återspeglar dagens tankegångar snarare än etablerad bästa praxis och kommer sannolikt att utvecklas i takt med att vi får mer erfarenhet av MCP-implementationer.
 
-### 1. En-trådad linjär bearbetning
+### 1. Enkeltrådad linjär bearbetning
 
-Till skillnad från multi-agent-arkitekturer som distribuerar kontext, upptäcker vissa praktiker att en-trådad linjär bearbetning ger mer konsekventa resultat. Detta överensstämmer med principen att bibehålla en enhetlig kontext.
+I motsats till arkitekturer med flera agenter som distribuerar kontext upptäcker vissa yrkesverksamma att enkeltrådad linjär bearbetning ger mer konsekventa resultat. Detta ligger i linje med principen att upprätthålla en enhetlig kontext.
+Följande diagram visar hur en uppgift passerar genom tre sekventiella bearbetnings
+steg innan ett resultat skapas.
 
 ```mermaid
 graph TD
-    A[Uppgift Start] --> B[Process Steg 1]
-    B --> C[Process Steg 2]
-    C --> D[Process Steg 3]
-    D --> E[Resultat]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Även om detta tillvägagångssätt kan verka mindre effektivt än parallell bearbetning, ger det ofta mer sammanhängande och pålitliga resultat eftersom varje steg bygger på en fullständig förståelse av tidigare beslut.
+Linjär bearbetning innebär att varje steg får ta del av föregående resultat. Om den
+är tillförlitligare eller effektivare än parallell bearbetning beror på uppgiften;
+jämför båda metoderna med samma utvärderingsuppsättning.
 
-### 2. Kontextbrytning och prioritering
+### 2. Kontextsegmentering och prioritering
 
-Att dela upp stora kontexter i hanterbara delar och prioritera vad som är viktigast.
+Dela upp stora kontexter i hanterbara delar och prioritera det viktigaste.
 
-```python
-# Konceptuellt exempel: Kontextindelning och prioritering
-def process_with_chunked_context(documents, query):
-    # 1. Dela upp dokument i mindre delar
-    chunks = chunk_documents(documents)
-    
-    # 2. Beräkna relevanspoäng för varje del
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sortera delar efter relevanspoäng
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Använd de mest relevanta delarna som kontext
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Bearbeta med den prioriterade kontexten
-    return generate_response(context, query)
+Börja med den körbara [kontextservern](../../../../05-AdvancedTopics/samples/advanced_server.py) och
+[klienten](../../../../05-AdvancedTopics/samples/advanced_client.py). Servern exponerar en tillåtelselistebaserad
+katalog och en dokumentresursmall; klienten väljer ett dokument och
+skickar ett uttryckligt handtag mellan verktygsanrop. Testfixturen implementerar inte segmentering, rangordning eller generering.
+
+För en större korpus auktoriserar du dokumenten innan rangordning, delar upp dem i
+avgränsade segment, rangordnar dem mot frågan och behåller källidentifierarna när
+den valda kontexten sammanställs. Mät återkallning och tokenanvändning mot en
+fast utvärderingsuppsättning. Det här är logik för informationshämtning i applikationen, inte en MCP-
+funktion. Dela endast relevant och auktoriserad kontext, inte alla tillgängliga
+dokument.
+
+Från `05-AdvancedTopics`kör du exemplet:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Konceptet ovan illustrerar hur vi kan dela upp stora dokument i hanterbara delar och välja endast de mest relevanta delarna för kontext. Detta tillvägagångssätt kan hjälpa till att arbeta inom begränsningar i kontextfönster samtidigt som stora kunskapsbaser utnyttjas.
+Testfixturen använder offentliga lokala dokument; den frågar inte ett aktivt sökindex och utvärderar inte modellens utdata. För att bedöma dessa separat konfigurerar du leverantörerna och jämför resultaten med en utvärderingsdatamängd.
+För att bedöma detta separat konfigurerar du leverantörerna och jämför resultaten med en utvärderingsdatamängd.
+mot en utvärderingsdatamängd.
 
-### 3. Progressiv kontextinläsning
+Kontrollera att utdata innehåller katalogposterna `security` och `weather`följt
+av det valda väderdokumentet och en introduktionsbrief. Kontexthandtaget
+refererar till tillstånd som lagras på servern; det är inte en autentiseringsuppgift eller en protokollsession.
+Om klienten inte kan importera `mcp`aktiverar du miljön från
+[modulens konfiguration](../README.md#run-and-validate) och kör den igen.
 
-Att läsa in kontext progressivt vid behov snarare än på en gång.
+Prova den här kontrollen: om frågan gäller väder, vilken testfixtur ska du
+välja, och ska du skicka hela katalogen som privat kontext? Välj
+`weather` och skicka endast relevant och auktoriserad information. Katalogen är
+syntetisk; att välja den bevisar inte att ett aktivt informationshämtningssystem håller hög kvalitet.
+
+### 3. Progressiv inläsning av kontext
+
+Läs in kontexten stegvis efter behov i stället för allt på en gång.
+I följande diagram skickar en applikation en inledande begäran, servern
+frågar modellen med minimal kontext och lägger vid behov till kontext innan
+ett slutligt svar skickas tillbaka till användaren.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Ställ fråga
-    App->>MCP Server: Initial förfrågan
-    MCP Server->>AI Model: Minimal kontext
-    AI Model->>MCP Server: Initialt svar
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Behöver mer kontext
-        MCP Server->>MCP Server: Identifiera saknad kontext
-        MCP Server->>MCP Server: Ladda ytterligare kontext
-        MCP Server->>AI Model: Förbättrad kontext
-        AI Model->>MCP Server: Slutligt svar
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Svar
-    App->>User: Svar
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Progressiv kontextinläsning startar med minimal kontext och expanderar endast när det är nödvändigt. Detta kan avsevärt minska tokenanvändningen för enkla frågor samtidigt som förmågan att hantera komplexa frågor bibehålls.
+Progressiv inläsning av kontext börjar med minimal kontext och utökar den endast vid behov. Det kan minska tokenanvändningen avsevärt för enkla frågor, samtidigt som förmågan att hantera komplexa frågor bibehålls.
 
 ### 4. Kontextkomprimering och sammanfattning
 
-Att minska kontextstorleken samtidigt som essentiell information bevaras.
+Minska kontextens storlek samtidigt som viktig information bevaras.
 
 ```mermaid
 graph TD
-    A[Fullständig kontext] --> B[Komprimeringsmodell]
-    B --> C[Komprimerad kontext]
-    C --> D[Huvudbehandlingsmodell]
-    D --> E[Svar]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,142 +292,148 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Kontextkomprimering fokuserar på:
-- Att ta bort redundant information
-- Sammanfatta omfattande innehåll
-- Extrahera nyckelfakta och detaljer
+Kontextkomprimering fokuserar på att:
+- Ta bort överflödig information
+- Sammanfatta långt innehåll
+- Extrahera viktiga fakta och detaljer
 - Bevara kritiska kontextelement
-- Optimera för token-effektivitet
+- Optimera tokeneffektiviteten
 
-Denna metod kan vara särskilt värdefull för att bibehålla långa konversationer inom kontextfönster eller för effektiv bearbetning av stora dokument. Vissa praktiker använder specialiserade modeller specifikt för kontextkomprimering och sammanfattning av konversationshistorik.
+Den här metoden kan vara särskilt värdefull för att hålla långa konversationer inom kontextfönstrens gränser eller för att bearbeta stora dokument effektivt. Vissa yrkesverksamma använder specialiserade modeller specifikt för att komprimera kontext och sammanfatta konversationshistorik.
 
 
-## Explorativa överväganden vid Context Engineering
+## Utforskande överväganden inom kontextteknik
 
-När vi utforskar det framväxande fältet context engineering är flera överväganden värda att hålla i minnet när man arbetar med MCP-implementationer. Dessa är inte föreskrivande bästa praxis utan snarare områden för utforskning som kan leda till förbättringar i ditt specifika användningsfall.
+När vi utforskar det framväxande området kontextteknik finns det flera överväganden att ha i åtanke vid arbete med MCP-implementationer. Det här är inte föreskrivande rekommendationer för bästa praxis, utan snarare områden att utforska som kan leda till förbättringar i just ditt användningsfall.
 
-### Överväg dina kontextmål
+### Fundera över målen med kontexten
 
-Innan du implementerar komplexa lösningar för kontexthantering, formulera tydligt vad du försöker uppnå:
+Innan du implementerar komplexa lösningar för kontexthantering bör du tydligt formulera vad du försöker uppnå:
 - Vilken specifik information behöver modellen för att lyckas?
-- Vilken information är väsentlig kontra kompletterande?
-- Vilka är dina prestandabegränsningar (latens, tokenbegränsningar, kostnader)?
+- Vilken information är nödvändig och vilken är kompletterande?
+- Vilka prestandabegränsningar gäller (latens, tokenbegränsningar, kostnader)?
 
 ### Utforska lagerindelade kontextmetoder
 
-Vissa praktiker har framgång med kontext arrangerad i konceptuella lager:
-- **Kärnlager**: Väsentlig information som modellen alltid behöver
-- **Situationslager**: Kontext specifik för aktuell interaktion
-- **Stödlager**: Extra information som kan vara hjälpsam
-- **Reservlager**: Information som endast nås när det behövs
+Vissa yrkesverksamma har framgång med att ordna kontext i konceptuella lager:
+- **Kärnlager**: Viktig information som modellen alltid behöver
+- **Situationslager**: Kontext som är specifik för den aktuella interaktionen
+- **Stödjande lager**: Ytterligare information som kan vara till hjälp
+- **Reservlager**: Information som endast hämtas vid behov
 
-### Undersök strategier för informationhämtning
+### Undersök strategier för informationshämtning
 
-Effektiviteten i din kontext beror ofta på hur du hämtar information:
-- Semantisk sökning och inbäddningar för att hitta konceptuellt relevant information
-- Nyckelordsbaserad sökning för specifika faktadetaljer
-- Hybrida metoder som kombinerar flera sökmetoder
-- Metadatafiltrering för att begränsa omfattningen baserat på kategorier, datum eller källor
+Kontextens effektivitet beror ofta på hur du hämtar information:
+En embedding är en numerisk representation som används för att jämföra semantisk likhet.
 
-### Experimentera med kontextsammanhang
+- Semantisk sökning och embeddings för att hitta konceptuellt relevant information
+- Nyckelordsbaserad sökning efter specifika faktauppgifter
+- Hybridmetoder som kombinerar flera metoder för informationshämtning
+- Metadatafiltrering för att begränsa omfånget utifrån kategorier, datum eller källor
 
-Struktur och flöde i din kontext kan påverka modellens förståelse:
-- Gruppera relaterad information tillsammans
-- Använd konsekvent formatering och organisering
-- Bibehålla logisk eller kronologisk ordning där det är lämpligt
-- Undvik motsägelsefull information
+### Experimentera med kontextens sammanhang
 
-### Väg för- och nackdelar med multi-agent-arkitekturer
+Kontextens struktur och flöde kan påverka modellens förståelse:
+- Gruppera relaterad information
+- Använda konsekvent formatering och organisering
+- Behålla en logisk eller kronologisk ordning när det är lämpligt
+- Undvika motstridig information
 
-Även om multi-agent-arkitekturer är populära i många AI-ramverk, medför de betydande utmaningar för kontexthantering:
+### Väg avvägningarna med arkitekturer med flera agenter
+
+Även om arkitekturer med flera agenter är populära i många AI-ramverk innebär de betydande utmaningar för kontexthantering:
 - Kontextfragmentering kan leda till inkonsekventa beslut mellan agenter
-- Parallell bearbetning kan orsaka konflikter som är svåra att lösa
-- Kommunikationsöverbelastning mellan agenter kan motverka prestandafördelar
-- Komplex tillståndshantering krävs för att bibehålla sammanhang
+- Parallell bearbetning kan skapa konflikter som är svåra att lösa
+- Kommunikationskostnader mellan agenter kan uppväga prestandavinster
+- Komplex tillståndshantering krävs för att upprätthålla sammanhang
 
-I många fall kan ett enkelt-agent-tillvägagångssätt med omfattande kontexthantering ge mer pålitliga resultat än flera specialiserade agenter med fragmenterad kontext.
+I många fall kan en lösning med en enda agent och heltäckande kontexthantering ge tillförlitligare resultat än flera specialiserade agenter med fragmenterad kontext.
 
 ### Utveckla utvärderingsmetoder
 
-För att förbättra context engineering över tid, fundera över hur du ska mäta framgång:
-- A/B-testning av olika kontextstrukturer
-- Övervakning av tokenanvändning och svarstider
-- Spårning av användartillfredsställelse och uppgiftsfärdigställandegrad
-- Analys av när och varför kontextstrategier misslyckas
+För att kontinuerligt förbättra kontexttekniken bör du fundera över hur framgång ska mätas:
+- A//B-testning av olika kontextstrukturer
+- Övervaka tokenanvändning och svarstider
+- Följ användarnöjdhet och andelen slutförda uppgifter
+- Analysera när och varför kontextstrategier misslyckas
 
-Dessa överväganden representerar aktiva områden för utforskning inom context engineering. När området mognar kommer mer bestämda mönster och praxis sannolikt att framträda.
+Dessa överväganden är aktiva utforskningsområden inom kontextteknik. I takt med att området mognar kommer sannolikt tydligare mönster och metoder att växa fram.
 
-## Mätning av kontexteffektivitet: Ett utvecklande ramverk
+## Mäta kontextens effektivitet: ett ramverk under utveckling
 
-Eftersom context engineering framträder som ett koncept börjar praktiker utforska hur dess effektivitet kan mätas. Inget etablerat ramverk finns ännu, men olika mått övervägs som kan hjälpa till att styra framtida arbete.
+I takt med att kontextteknik växer fram som begrepp börjar yrkesverksamma undersöka hur dess effektivitet skulle kunna mätas. Det finns ännu inget etablerat ramverk, men olika mått övervägs och skulle kunna vägleda framtida arbete.
 
-### Potentiella mätdimensioner
+### Möjliga mätdimensioner
 
 
-#### 1. Inmatningseffektivitet
+#### 1. Överväganden kring indatan effektivitet
 
-- **Kontext-till-svar-förhållande**: Hur mycket kontext krävs i förhållande till svarsstorleken?
-- **Tokenanvändning**: Vilken andel av de tillhandahållna kontexttoken verkar påverka svaret?
-- **Kontextreduktion**: Hur effektivt kan vi komprimera rå information?
+- **Förhållandet mellan kontext och svar**: Hur mycket kontext behövs i förhållande till svarsstorleken?
+- **Tokennyttjande**: Hur stor andel av de kontexttoken som tillhandahålls verkar påverka svaret?
+- **Kontextreducering**: Hur effektivt kan råinformation komprimeras?
 
-#### 2. Prestanda
+#### 2. Prestandaöverväganden
 
-- **Latenspåverkan**: Hur påverkar kontexthantering svarstiden?
+- **Påverkan på svarstid**: Hur påverkar kontexthantering svarstiden?
 - **Tokenekonomi**: Optimerar vi tokenanvändningen effektivt?
-- **Hämtprecision**: Hur relevant är den hämtade informationen?
-- **Resursanvändning**: Vilka beräkningsresurser krävs?
+- **Precision vid hämtning**: Hur relevant är den hämtade informationen?
+- **Resursutnyttjande**: Vilka beräkningsresurser krävs?
 
-#### 3. Kvalitet
+#### 3. Kvalitetsöverväganden
 
-- **Svarens relevans**: Hur väl svarar svaret på frågeställningen?
-- **Faktuell korrekthet**: Förbättrar kontexthantering den faktiska riktigheten?
-- **Konsekvens**: Är svaren konsekventa över liknande frågor?
+- **Svarens relevans**: Hur väl besvarar svaret frågan?
+- **Faktamässig korrekthet**: Förbättrar kontexthantering den faktamässiga korrektheten?
+- **Konsekvens**: Är svaren konsekventa för liknande frågor?
 - **Hallucinationsfrekvens**: Minskar bättre kontext modellens hallucinationer?
 
-#### 4. Användarupplevelse
+#### 4. Överväganden kring användarupplevelsen
 
-- **Uppföljningsfrekvens**: Hur ofta behöver användare förtydliganden?
-- **Uppgiftsavslutning**: Lyckas användare uppnå sina mål?
-- **Tillfredsställelseindikatorer**: Hur värderar användare sin upplevelse?
+- **Frekvens av följdfrågor**: Hur ofta behöver användarna förtydliganden?
+- **Slutförande av uppgifter**: Lyckas användarna uppnå sina mål?
+- **Nöjdhetsindikatorer**: Hur bedömer användarna sin upplevelse?
 
-### Explorativa mätmetoder
+### Utforskande metoder för mätning
 
-När du experimenterar med context engineering inom MCP-implementationer, överväg dessa explorativa metoder:
+När du experimenterar med kontextteknik i MCP-implementationer kan du överväga följande utforskande metoder:
 
-1. **Baslinjajämförelser**: Etablera en baslinje med enkla kontextmetoder innan mer sofistikerade metoder testas
+1. **Jämförelser med baslinjen**: Fastställ en baslinje med enkla kontextmetoder innan du testar mer avancerade metoder
 
-2. **Inkrementella förändringar**: Ändra en aspekt av kontexthanteringen åt gången för att isolera effekterna
+2. **Stegvisa ändringar**: Ändra en aspekt av kontexthanteringen i taget för att isolera dess effekter
 
-3. **Användarcentrerad utvärdering**: Kombinera kvantitativa mått med kvalitativ användarfeedback
+3. **Användarcentrerad utvärdering**: Kombinera kvantitativa mätvärden med kvalitativ användarfeedback
 
-4. **Felanalys**: Undersökfall där kontextstrategier misslyckas för att förstå potentiella förbättringar
+4. **Analys av misslyckanden**: Undersök fall där kontextstrategier misslyckas för att förstå möjliga förbättringar
 
-5. **Multidimensionell bedömning**: Överväg avvägningar mellan effektivitet, kvalitet och användarupplevelse
+5. **Flerdimensionell bedömning**: Beakta avvägningar mellan effektivitet, kvalitet och användarupplevelse
 
-Detta experimentella, mångfacetterade tillvägagångssätt för mätning överensstämmer med context engineerings framväxande karaktär.
+Detta experimentella, mångfacetterade sätt att mäta ligger i linje med kontextteknikens framväxande natur.
 
 ## Avslutande tankar
 
-Context engineering är ett framväxande utforskningsområde som kan visa sig vara centralt för effektiva MCP-applikationer. Genom att medvetet överväga hur information flödar genom ditt system kan du potentiellt skapa AI-upplevelser som är mer effektiva, exakta och värdefulla för användarna.
+Kontextteknik är ett framväxande utforskningsområde som kan visa sig vara centralt för effektiva MCP-applikationer. Genom att noggrant överväga hur information flödar genom systemet kan du potentiellt skapa AI-upplevelser som är effektivare, mer korrekta och mer värdefulla för användarna.
 
-De tekniker och metoder som presenteras i denna modul representerar tidig tankegång inom området, inte etablerade metoder. Context engineering kan utvecklas till en tydligare disciplin allteftersom AI-kapaciteter utvecklas och vår förståelse fördjupas. För närvarande verkar experimenterande i kombination med noggrann mätning vara det mest produktiva tillvägagångssättet.
+Teknikerna och metoderna som beskrivs i den här modulen representerar tidiga tankar inom området, inte etablerad praxis. Kontextteknik kan utvecklas till en mer väldefinierad disciplin i takt med att AI-förmågan utvecklas och vår förståelse fördjupas. För närvarande verkar experiment i kombination med noggranna mätningar vara den mest givande metoden.
 
-## Potentiella framtida riktningar
+## Möjliga framtida utvecklingsvägar
 
-Fältet context engineering är fortfarande i sin linda, men flera lovande riktningar framträder:
+Området kontextteknik befinner sig fortfarande i ett tidigt skede, men flera lovande utvecklingsvägar håller på att ta form:
 
-- Principer för context engineering kan avsevärt påverka modellprestanda, effektivitet, användarupplevelse och tillförlitlighet
-- En-trådade tillvägagångssätt med omfattande kontexthantering kan prestera bättre än multi-agent-arkitekturer för många användningsfall
+- Principer för kontextteknik kan få stor inverkan på modellprestanda, effektivitet, användarupplevelse och tillförlitlighet
+- Entrådade metoder med omfattande kontexthantering kan överträffa arkitekturer med flera agenter för många användningsområden
 - Specialiserade modeller för kontextkomprimering kan bli standardkomponenter i AI-pipelines
-- Spänningen mellan kontextfullständighet och tokenbegränsningar kommer sannolikt att driva innovation inom kontexthantering
-- Allt eftersom modeller blir mer kapabla att kommunicera effektivt på mänskligt sätt kan sann multi-agent-samarbete bli mer genomförbart
-- MCP-implementationer kan utvecklas för att standardisera kontexthanteringsmönster som framträder från nuvarande experiment
+- Spänningen mellan fullständig kontext och tokenbegränsningar kommer sannolikt att driva innovation inom kontexthantering
+- I takt med att modeller blir bättre på effektiv kommunikation som liknar mänsklig kommunikation kan verkligt samarbete mellan flera agenter bli mer genomförbart
+- MCP-implementationer kan utvecklas mot att standardisera mönster för kontexthantering som växer fram ur aktuella experiment
+
+Följande diagram visar en cykel: utforskning leder till framväxande
+mönster, validering leder till etablerad praxis, tillämpning leder till nya utmaningar
+och innovation leder tillbaka till utforskning.
 
 ```mermaid
 graph TD
-    A[Tidiga Utforskningar] -->|Experimenterande| B[Framväxande Mönster]
-    B -->|Validering| C[Etablerade Metoder]
-    C -->|Tillämpning| D[Nya Utmaningar]
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
     D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -397,36 +445,36 @@ graph TD
 ## Resurser
 
 ### Officiella MCP-resurser
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
-- [MCP Dokumentation](https://modelcontextprotocol.io/docs)
+- [Model Context Protocol-webbplatsen](https://modelcontextprotocol.io/)
+- [Specifikation för Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-dokumentation](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuellt testverktyg för MCP-servrar
 
 ### Artiklar om kontextteknik
-- [Bygg inte Multi-Agents: Principer för kontextteknik](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yans insikter om principer för kontextteknik
-- [En praktisk guide för att bygga agenter](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAIs guide för effektiv agentdesign
-- [Att bygga effektiva agenter](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics synsätt på agentutveckling
+- [Bygg inte system med flera agenter: principer för kontextteknik](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yans insikter om principer för kontextteknik
+- [En praktisk guide till att bygga agenter](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAIs guide till effektiv agentdesign
+- [Bygga effektiva agenter](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics metod för agentutveckling
 
 ### Relaterad forskning
-- [Dynamisk uppslagsförstärkning för stora språkmodeller](https://arxiv.org/abs/2310.01487) - Forskning om dynamiska uppslagsmetoder
-- [Förlorad i mitten: Hur språkmodeller använder långa kontexter](https://arxiv.org/abs/2307.03172) - Viktig forskning om mönster i kontextbehandling
-- [Hierarkisk textbetingad bildgenerering med CLIP Latents](https://arxiv.org/abs/2204.06125) - DALL-E 2 artikel med insikter om kontextstrukturering
-- [Utforska kontextens roll i arkitekturer för stora språkmodeller](https://aclanthology.org/2023.findings-emnlp.124/) - Senaste forskningen om kontexthantering
-- [Samarbete mellan multi-agenter: En översikt](https://arxiv.org/abs/2304.03442) - Forskning om multi-agent system och deras utmaningar
+- [Dynamisk hämtning och förstärkning för stora språkmodeller](https://arxiv.org/abs/2310.01487) - Forskning om dynamiska metoder för informationshämtning
+- [Förlorad i mitten: hur språkmodeller använder långa kontexter](https://arxiv.org/abs/2307.03172) - Viktig forskning om mönster för kontextbearbetning
+- [Hierarkisk textvillkorad bildgenerering med CLIP-latenter](https://arxiv.org/abs/2204.06125) - DALL-E 2-artikel med insikter om kontextstrukturering
+- [Utforska kontextens roll i arkitekturer för stora språkmodeller](https://aclanthology.org/2023.findings-emnlp.124/) - Ny forskning om kontexthantering
+- [Samarbete mellan flera agenter: en översikt](https://arxiv.org/abs/2304.03442) - Forskning om system med flera agenter och deras utmaningar
 
 ### Ytterligare resurser
-- [Optimeringstekniker för kontextfönster](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Avancerade RAG-tekniker](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel-dokumentation](https://github.com/microsoft/semantic-kernel)
-- [AI-verktyg för kontexthantering](https://github.com/microsoft/aitoolkit)
+- [Hantera konversationshistorik och kontextfönster](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dynamiskt urval av grupper](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Dokumentation för Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit för Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
 ## Vad händer härnäst 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Föregående:** [Foundry-agentintegration](../mcp-foundry-agent-integration/README.md) ·
+**Nästa:** [Anpassad MCP-transport](../mcp-transport/README.md).
 
 ---
 

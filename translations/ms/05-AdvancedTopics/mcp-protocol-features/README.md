@@ -1,706 +1,183 @@
-# Perincian Ciri Protokol MCP
+# Ciri protokol dalam aplikasi MCP tanpa keadaan
 
-Panduan ini meneroka ciri protokol MCP yang maju yang melangkaui pengendalian alat dan sumber asas. Memahami ciri-ciri ini membantu anda membina pelayan MCP yang lebih kukuh, mesra pengguna, dan sedia untuk produksi.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Semua contoh Python boleh laksana menggunakan **3.13.17** dan yang rasmi `mcp` SDK
+**2.3.0**. Pasang [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) untuk
+`pytest` **9.2.0** dan set kebergantungan yang dikunci.
 
-> **Skop MCP `2026-07-28`:** permulaan dan penutupan proses pelayan kekal
-> sebagai kebimbangan aplikasi, tetapi jabat tangan `initialize` MCP dan sesi peringkat protokol
-> dialih keluar. Bahagian Logging di bawah dikekalkan untuk
-> pelaksanaan warisan; pelayan baru harus menggunakan `stderr` atau OpenTelemetry. Tugas kini adalah
-> peluasan versi berasingan. Lihat
-> [Apa Yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+**Peringkat 5 · Lanjutan · Anggaran 60–120 minit**, tidak termasuk persediaan, muat turun,
+dan penyediaan awan. Lengkapkan [Modul 09](../../09-CaseStudy/README.md),
+kemudian sediakan [persekitaran ujian setempat](../README.md#run-and-validate).
+Masa untuk hidup (TTL) menunjukkan tempoh hasil cache boleh digunakan semula.
+JSON-RPC ialah format mesej yang digunakan untuk permintaan, respons dan ralat.
+Peristiwa dihantar oleh pelayan (SSE) membawa peristiwa pelayan melalui HTTP.
 
-## Ciri-Ciri Yang Dibahas
+## Objektif pembelajaran
 
-1. **Pemberitahuan Kemajuan** - Melaporkan kemajuan bagi operasi yang berjalan lama
-2. **Pembatalan Permintaan** - Membenarkan klien membatalkan permintaan yang sedang diproses
-3. **Templat Sumber** - URI sumber dinamik dengan parameter
-4. **Kitaran Hayat Aplikasi** - Permulaan dan penutupan proses pelayan
-5. **Kawalan Logging (Warisan)** - Pengaturan logging MCP yang telah usang
-6. **Pola Pengendalian Ralat** - Respons ralat yang konsisten
+- Temui keupayaan pelayan tanpa jabat tangan pemulaan.
+- Gunakan alat, sumber, templat sumber dan gesaan.
+- Laporkan kemajuan khusus permintaan dan bersihkan kerja yang dibatalkan.
+- Lengkapkan permintaan berbilang perjalanan pergi balik (MRTR).
+- Bezakan ralat protokol daripada kegagalan pelaksanaan alat.
+- Gunakan petunjuk cache semasa, peraturan pengelogan dan sempadan sambungan.
 
----
+## Jalankan contoh sebenar
 
-## 1. Pemberitahuan Kemajuan
+Daripada `05-AdvancedTopics`:
 
-Untuk operasi yang mengambil masa (pemprosesan data, muat turun fail, panggilan API), pemberitahuan kemajuan memastikan pengguna dimaklumkan.
-
-### Cara Ia Berfungsi
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (operasi panjang)
-    Server-->>Client: notifikasi: kemajuan 10%
-    Server-->>Client: notifikasi: kemajuan 50%
-    Server-->>Client: notifikasi: kemajuan 90%
-    Server->>Client: hasil (lengkap)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Pelaksanaan Python
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Dapatkan saiz fail untuk pengiraan kemajuan
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Proses pek
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Hantar notifikasi kemajuan
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Laporkan kemajuan selepas setiap item
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### Pelaksanaan TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Hantar pemberitahuan kemajuan
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### Pengendalian Klien (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Daftar pengendali
-session.on_notification("notifications/progress", handle_progress)
-
-# Panggil alat (kemas kini kemajuan akan tiba melalui pengendali)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Pembatalan Permintaan
-
-Membenarkan klien membatalkan permintaan yang tidak lagi diperlukan atau mengambil masa terlalu lama.
-
-### Pelaksanaan Python
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Cari melalui banyak halaman
-            # Periksa jika pembatalan diminta
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Mensimulasikan carian halaman
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Lewat kecil membolehkan pemeriksaan pembatalan
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Kembalikan keputusan separa
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Melaksanakan Konteks Pembatalan
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Tamat masa biasa, teruskan
-```
-
-### Pembatalan Pihak Klien
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Permintaan pembatalan
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Templat Sumber
-
-Templat sumber membenarkan pembinaan URI dinamik dengan parameter, berguna untuk API dan pangkalan data.
-
-### Mendefinisikan Templat
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Analisis URI untuk mendapatkan parameter
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### Pelaksanaan TypeScript
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Mengurai URI isu GitHub
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Kitaran Hayat Aplikasi
-
-Bahagian ini membahas permulaan dan penutupan proses aplikasi, bukan jabat tangan
-MCP `initialize` yang telah dialih keluar. Pengendalian kitaran hayat yang betul memastikan pengurusan sumber yang bersih.
-
-
-### Pengurusan Kitaran Hayat Python
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Keadaan dikongsi
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Permulaan
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Pelayan berjalan di sini
-    
-    # Penutupan
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### Kitaran Hayat TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Inisialisasi sumber
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Mulakan pelayan
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Bersihkan sumber
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Gunakan this.dbConnection dengan selamat
-      // ...
-    });
-  }
-}
-
-// Penggunaan dengan penutupan yang teratur
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Kawalan Logging (Warisan)
-
-> [!WARNING]
-> Logging MCP sudah usang dalam `2026-07-28` dan layak untuk dikeluarkan dalam
-> semakan spesifikasi pertama yang dikeluarkan pada atau selepas 28 Julai 2027. Contoh-contoh
-> di bawah adalah untuk keserasian dengan pelaksanaan lebih lama. Gunakan `stderr` dengan
-> stdio dan OpenTelemetry untuk pemerhatian struktur dalam pelayan baru.
-
-Versi MCP warisan menyokong tahap logging sisi pelayan yang boleh dikawal oleh klien.
-
-### Melaksanakan Tahap Logging
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Peta tahap MCP kepada tahap log Python
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Menghantar Mesej Log ke Klien
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Hantar pemberitahuan log kepada pelanggan
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Lakukan kerja...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Pola Pengendalian Ralat
-
-Pengendalian ralat yang konsisten meningkatkan pembaikan dan pengalaman pengguna.
-
-### Kod Ralat MCP
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Respons Ralat Berstruktur
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Sahkan input
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Semak kebenaran
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Laksanakan operasi
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Log ralat tidak dijangka
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Pengendalian Ralat dalam TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Lebih pengesahan...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Sudah menjadi ralat MCP
-    }
-    
-    // Tukar ralat lain
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Ralat tidak diketahui
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Ciri Sensitif Versi
-
-### Peluasan Tugas
-
-Tugas adalah peluasan rasmi yang versi berasingan dalam MCP `2026-07-28`. Sebuah
-pelayan mungkin mengembalikan pemegang tugas dari panggilan alat, dan klien mengendalikan tugas
-dengan `tasks/get`, `tasks/update`, dan `tasks/cancel`. API Tugas eksperimental
-`2025-11-25` tidak serasi ke belakang, dan `tasks/list` tidak lagi
-wujud.
-
-### Anotasi Alat
-
-Anotasi alat menerangkan tingkah laku seperti baca sahaja, destruktif, idempoten,
-atau operasi dunia terbuka. Ia adalah petunjuk dan tidak harus dianggap sebagai jaminan
-keselamatan atau kebenaran yang dipercayai kecuali ia datang dari pelayan yang dipercayai.
-
----
-
-## Apa Seterusnya
-
-- [Modul 8 - Amalan Terbaik](../../08-BestPractices/README.md)
-- [5.14 - Kejuruteraan Konteks](../mcp-contextengineering/README.md)
-- [Perubahan Spesifikasi MCP](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-
----
-
-## Sumber Tambahan
-
-- [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Kod Ralat JSON-RPC 2.0](https://www.jsonrpc.org/specification#error_object)
-- [Contoh SDK Python](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [Contoh SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+Pelayan [pelayan](../../../../05-AdvancedTopics/samples/advanced_server.py) dan
+[klien](../../../../05-AdvancedTopics/samples/advanced_client.py) ialah kod sumber boleh laksana untuk
+pelajaran ini. Klien melancarkan subproses stdio sebenar dengan `sys.executable`,
+menggunakan `Client(..., mode="2026-07-28")`, dan memanggil penemuan, penyenaraian alat,
+pembacaan sumber, pengambilan gesaan dan alat yang meminta input. Ia tidak memanggil
+`initialize()` atau mengiklankan Roots, Sampling atau Logging.
+
+Klien mencetak `Protocol: 2026-07-28 complete`, senarai alat, sumber,
+dan hasil daripada alat ringkasan dan pemerhatian. Perintah ujian melaporkan ringkasan
+lulus/gagal. Jika `mcp` import gagal, aktifkan persekitaran daripada
+persediaan [modul](../README.md#run-and-validate) dan jalankan perintah itu sekali lagi.
+
+## Penemuan dan metadata permintaan
+
+`server/discover` mengiklankan versi, keupayaan dan identiti pelayan yang disokong
+. Setiap permintaan membawa versi dan keupayaan kliennya secara berasingan
+dalam `_meta`; pengenalpastian klien disyorkan. SDK
+mengisi medan ini secara automatik. Penemuan bukan sesi yang disahkan atau pemberian kebenaran.
+Jangan percayai metadata identiti klien sebagai bukti pemanggil.
+
+Klien memanggil `client.session.send_discover("2026-07-28")`,
+secara jelas, mengesahkan hasil yang dikembalikan `DiscoverResult`, lalu menggunakannya. Dalam SDK 2.3.0, memaksa
+moden boleh mengisi penemuan sintetik terlebih dahulu; sekadar memanggil
+`session.discover()` selepas itu tidak membuktikan bahawa prob pada wayar telah berlaku.
+Penggunaan hasil sebenar mengemas kini metadata setempat tanpa mewujudkan sesi
+protokol.
+
+Hasil biasa yang berjaya membawa `resultType: "complete"`. Penemuan,
+penyenaraian, pembacaan sumber dan penyenaraian templat sumber turut membawa `ttlMs`
+dan `cacheScope`. TTL sifar bermaksud tiada penggunaan semula kesegaran. Data cache peribadi
+mesti kekal terhad kepada pemanggil yang dibenarkan, walaupun URI sumber sepadan.
+Kembalikan susunan alat yang deterministik; susunannya tidak semestinya mengikut abjad.
+
+## MRTR
+
+Alat `prepare_brief` memerlukan pilihan khalayak yang tidak sensitif:
+
+1. Klien memanggil alat dengan topik.
+2. Pelayan menyemak keupayaan permintaan input klien lalu mengembalikan
+   `InputRequiredResult` dengan `elicitation/create` permintaan dan skema objek.
+3. Klien mendapatkan khalayak lalu mencuba semula alat yang sama dengan
+   `inputResponses`, menggunakan ID permintaan JSON-RPC yang baharu.
+4. Pelayan membaca `ctx.input_responses`, mengesahkan jawapan dan mengembalikan
+   ringkasan yang lengkap.
+
+Peringkat tinggi `Client` mengendalikan percubaan semula melalui panggil baliknya. Ujian ini turut
+menggunakan `client.session.call_tool(..., allow_input_required=True)` untuk memeriksa
+hasil perantaraan dan membekalkan respons secara jelas. Pembantu saluran balik legasi SDK 2.3.0
+`ctx.elicit()` sengaja tidak **digunakan** oleh pelayan
+moden. Tiada kerja yang mempunyai kesan sampingan dilakukan sebelum jawapan disahkan.
+
+Legap `requestState`, jika ada, mesti dikembalikan tanpa perubahan. Lindungi
+keadaan pelayan yang mempengaruhi akses atau logik perniagaan dengan pengikatan integriti, prinsipal,
+parameter permintaan dan tamat tempoh. Tindakan sekali guna juga memerlukan
+perlindungan main semula pada bahagian pelayan. Contoh khalayak baca sahaja ini tidak memerlukan keadaan
+sambungan dan tidak menganggap permintaan input sebagai pengesahan atau kelulusan tindakan.
+
+## Kemajuan dan pembatalan
+
+`stream_observations` memproses kelompok sintetik yang terhad. Setiap
+rekod yang selesai menghasilkan `ctx.report_progress(...)`; hasil hanya dikembalikan apabila
+kelompok selesai. Klien membekalkan panggil balik kemajuan untuk menerima pemberitahuan
+khusus permintaan ini.
+
+Gunakan penantian yang peka pembatalan, kelompok terhad, had masa dan `finally`
+pembersihan. Jangan tangkap `BaseException` atau sekat pembatalan. Pembatalan
+permintaan MCP tidak membalikkan penulisan hiliran. Sebelum mencuba semula
+permintaan yang gagal, tentukan sama ada aplikasi memerlukan kunci idempotensi.
+
+Pemberitahuan perubahan jangka panjang tergolong dalam `subscriptions/listen`, iaitu strim respons POST yang dipilih secara
+sukarela, bukannya GET tersendiri atau saluran SSE seluruh sesi.
+Kemajuan bagi satu operasi kekal pada strim respons operasi itu.
+
+## Sumber, gesaan dan ralat
+
+Pelayan menyediakan `lesson://catalog`, templat
+`lesson://documents/{document}`dan `review_evidence`. Parameter dokumen
+disenarai benarkan dan bukannya ditafsir sebagai laluan sistem fail. Gesaan
+mewujudkan input model yang dicadangkan; ia bukan dasar kebenaran boleh laksana.
+
+| Kegagalan | Pengendalian semasa |
+| --- | --- |
+| Versi tidak disokong | JSON-RPC `-32022`, dengan versi yang disokong |
+| Pengepalaan HTTP/ketidakpadanan pengepala | JSON-RPC `-32020` |
+| Keupayaan wajib tiada | JSON-RPC `-32021` |
+| Sumber tiada atau parameter tidak sah | JSON-RPC `-32602` |
+| Kaedah tidak diketahui | JSON-RPC `-32601` |
+| Pengesahan alat/kegagalan penyedia | Hasil alat dengan `isError: true` |
+
+Melalui Streamable HTTP, kod status membawa sebahagian daripada jawapannya:
+
+- Kaedah yang tidak disokong, seperti `ping`yang telah dibuang, mengembalikan HTTP `404` dengan
+  `-32601`. Ini berbeza daripada `404` kosong daripada titik akhir yang langsung tidak menuturkan
+  MCP.
+- POST pemberitahuan yang diterima mengembalikan `202 Accepted` tanpa isi. Teras Julai
+  tidak mentakrifkan sebarang pemberitahuan klien yang perlu dihantar oleh klien HTTP; untuk membatalkan
+  permintaan HTTP, tutup responsnya.
+- Apabila panggilan mengeluarkan kemajuan sebelum selesai, pelayan melakukan komit terhadap
+  `text/event-stream` respons. Pelayan SEPATUTNYA menghantar `X-Accel-Buffering: no` supaya
+  proksi tidak menimbal respons, dan komen SSE berkala memastikan sambungan terus hidup. Panggilan yang
+  tidak mengeluarkan apa-apa mengembalikan JSON biasa.
+
+`test_http_request_contract_and_boundary` dan
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+dalam [tests/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) menyemak setiap kes.
+
+Naikkan `ToolError` SDK untuk kegagalan alat yang dijangka; jangan kembalikan rentetan yang kelihatan berjaya
+tetapi bermula dengan "Error". Jangan dedahkan URL penyedia
+yang mengandungi kunci, token atau muatan pengecualian mentah.
+
+## Pengelogan dan sambungan
+
+Tulis log operasi ke stderr untuk stdio, bukan stdout. Utamakan
+OpenTelemetry untuk telemetri yang digunakan. Pengelogan Protokol telah ditamatkan; jika
+mengekalkannya, tetapkan `io.modelcontextprotocol/logLevel` pada **setiap** permintaan
+panggilan dan jangan keluarkan mesej protokol bagi panggilan yang tidak memintanya. `logging/setLevel`
+dan `ping` telah dibuang.
+
+Tugas jangka panjang telah dipindahkan keluar daripada teras ke dalam
+[sambungan Tasks](https://modelcontextprotocol.io/extensions/tasks).
+Rundingkan sokongan sambungan secara jelas. Jangan salin bekas contoh
+`tasks/result` atau `tasks/list` eksperimen ke dalam pelaksanaan semasa. Contoh teras yang
+terhad ini tidak mengiklankan Tasks.
+
+## Uji
+
+Periksa hasil MRTR mentah dalam ujian. Tolak permintaan input dan sahkan
+bahawa tiada ringkasan dikembalikan. Tambahkan ujian pembatalan di sekitar operasi penyedia
+yang anda kawal, termasuk pembersihan sumbernya, dan bukannya menganggap pembatalan
+akan membatalkan tindakan luaran.
+
+## Semak dan imbas kembali
+
+Adakah hasil `input_required` membenarkan kesan sampingan? Tidak. Ia meminta
+input tambahan; kebenaran dan sebarang kelulusan yang diperlukan kekal berasingan.
+Penemuan menerangkan keupayaan, dan setiap permintaan semasa membawa metadatanya
+sendiri dan bukannya bergantung pada sesi protokol.
+
+## Rujukan
+
+- [Log perubahan semakan](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Kod sumber Python SDK pada v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Langkah seterusnya
+
+**Sebelumnya:** [pengangkutan tersuai](../mcp-transport/README.md) ·
+**Seterusnya:** [penaakulan berbilang ejen yang adversarial](../mcp-adversarial-agents/README.md).
 
 ---
 

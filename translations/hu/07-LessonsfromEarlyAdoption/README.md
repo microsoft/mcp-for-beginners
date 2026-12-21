@@ -1,602 +1,383 @@
-# 🌟 Tanulságok a korai alkalmazóktól
+# Tanulságok a korai alkalmazóktól
 
-[![Lessons from MCP Early Adopters](../../../translated_images/hu/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Videó a korai MCP-alkalmazóktól levont tanulságokról](../../../translated_images/hu/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Kattintson a fenti képre a tanóra videójának megtekintéséhez)_
+Ha a videó régebbi SDK-szintaxist mutat, használd az alábbi verziózott forrást.
 
-## 🎯 Mit tartalmaz ez a modul
+Az MCP szabványosítja az eszközökhöz, erőforrásokhoz és promptokhoz való hozzáférést. Nem választ ki
+modellt, nem kényszeríti ki az iparági megfelelőséget, és önmagában nem teszi biztonságossá egy eszköz műveleteit.
+Ez a modul elkülöníti **a szemléltető tanulási forgatókönyveket** a **dokumentált
+külső projektektől**, majd futtatható helyi alkalmazássá alakítja a forgatókönyveket.
 
-Ez a modul azt vizsgálja, hogyan használják valós szervezetek és fejlesztők a Model Context Protocol-t (MCP), hogy valós kihívásokat oldjanak meg és innovációt hajtsanak végre. Részletes esettanulmányokon, gyakorlati projekteken és példákon keresztül felfedezheti, hogyan teszi lehetővé az MCP a biztonságos, skálázható AI integrációt, amely összekapcsolja a nyelvi modelleket, eszközöket és vállalati adatokat.
+Ez a lecke a következőre épül: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Nézze meg az MCP működés közben
+**Szint:** Középhaladó, kezdőbarát útmutatással. **Idő:** 20–40 perc
+az alapleckére és a helyi gyakorlatra, a telepítést és a letöltéseket nem számítva. Az
+opcionális projektek több időt igényelnek.
 
-Szeretné látni, hogyan alkalmazzák ezeket az elveket gyártásra kész eszközökön? Tekintse meg [**10 Microsoft MCP szerverünket, amelyek átalakítják a fejlesztők termelékenységét**](microsoft-mcp-servers.md), amelyek valós Microsoft MCP szervereket mutatnak be, amelyeket ma is használhat.
+## Mielőtt elkezdenéd
 
-## Áttekintés
+Folytasd innen: [06. modul: Közösség és közreműködés](../06-CommunityContributions/README.md).
+Tekintsd át a fogalmait, és ismerd meg, hogyan illeszkedik egymáshoz a host, a kliens, a szerver, az eszköz, az erőforrás és a
+prompt.
+Ha ezek nem ismerősek, térj vissza az [Alapfogalmakhoz](../01-CoreConcepts/README.md).
+A helyi gyakorlathoz Pythonra és terminálra lesz szükséged; a
+[telepítési útmutató](samples/python/README.md) felsorolja a verziókat. Nincs szükség felhőbeli
+fiókra vagy valódi ügyféladatokra.
 
-Ez a lecke azt vizsgálja, hogyan használták a korai alkalmazók a Model Context Protocol-t (MCP) valós kihívások megoldására és innováció előmozdítására különböző iparágakban. Részletes esettanulmányokon és gyakorlati projekteken keresztül meglátja, hogyan teszi lehetővé az MCP a szabványosított, biztonságos és skálázható AI integrációt — összekapcsolva a nagy nyelvi modelleket, eszközöket és vállalati adatokat egy egységes keretrendszerben. Gyakorlati tapasztalatot szerez MCP-alapú megoldások tervezésében és építésében, tanul bizonyított megvalósítási mintákról, és felfedezi a legjobb gyakorlatokat az MCP termelési környezetben történő bevezetéséhez. A lecke kiemeli az újonnan megjelenő trendeket, jövőbeli irányokat, valamint nyílt forráskódú erőforrásokat, amelyek segítenek a MCP technológia és annak fejlődő ökoszisztémája élvonalában maradni.
+Ebben a leckében a **tesztadat** rögzített tesztadatot jelent, a **modellirányítás** pedig azt, hogy
+melyik modellszolgáltató kezel egy kérést, az **engedélyezés** pedig azt, hogy
+ellenőrizzük, jogosult-e egy identitás egy művelet végrehajtására.
+Az **SDK** szoftverfejlesztői készletet jelent, a **séma** pedig leírja az
+adatok szerkezetét; az **átviteli réteg** üzeneteket továbbít a kliens és a szerver között.
+**A JSON-RPC** az MCP által a kérésekhez, válaszokhoz és
+értesítésekhez használt üzenetformátum; a **metaadat** az üzenethez csatolt kiegészítő információ.
+A **gyorsítótár** ideiglenesen tárolja az eredményeket későbbi felhasználásra; a **bérlő** egy
+szervezet vagy más, elkülönített ügyfél.
+
+Kövesd ezt az útvonalat: futtasd a helyi klienst, olvasd el a három forgatókönyvet, ellenőrizd a
+megértésedet, majd döntsd el, hogy szeretnéd-e felfedezni a
+[Microsoft szerverútmutatóját](microsoft-mcp-servers.md). Az útmutató egy választható
+elágazás, mielőtt továbblépnél a következőre: [10. modul: MCP-munkafolyamatok létrehozása](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Tanulási célok
 
-- Valós MCP megvalósítások elemzése különböző iparágakban
-- Teljes MCP-alapú alkalmazások tervezése és építése
-- A MCP technológia új trendjeinek és jövőbeli irányainak felfedezése
-- Bevált gyakorlatok alkalmazása valós fejlesztési helyzetekben
+A modul végére képes leszel:
 
-## Valós MCP megvalósítások
+- Elemezni az ügyfélszolgálati, egészségügyi és pénzügyi integrációs követelményeket.
+- MCP-alkalmazást építeni és kipróbálni eszközökkel, erőforrásokkal és promptokkal.
+- Elkülöníteni a protokoll képességeit a host-, szolgáltatói és engedélyezési szabályoktól.
+- Források és futtatható bizonyítékok alapján értékelni egy külső megvalósítást.
+- Kísérleteket tervezni az irányításhoz, a promptkezeléshez és az ellenőrzött generáláshoz.
 
-### Esettanulmány 1: Vállalati ügyféltámogatás automatizálása
+## A tanulóalkalmazás futtatása
 
-Egy multinacionális vállalat MCP-alapú megoldást vezetett be az AI interakciók szabványosítására az ügyféltámogatási rendszereik között. Ez lehetővé tette számukra, hogy:
+Kezdd a [Python-példával](samples/python/README.md). Ez kizárólag a hivatalos
+`mcp==2.3.0` SDK-t és szintetikus adatokat használja. Nincs szükség fiókra, API-kulcsra, modellletöltésre,
+betegrekordra, adatbázisra vagy fizetős erőforrásra.
 
-- Egységes interfészt hozzanak létre több nagy nyelvi modell szolgáltató számára
-- Egységes prompt kezelést biztosítsanak részlegek között
-- Robusztus biztonsági és megfelelőségi ellenőrzéseket valósítsanak meg
-- Könnyen váltsanak különböző AI modellek között az adott igényekhez igazodva
+A [szerver](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) három csak olvasható eszközt, egy erőforrást
+és egy promptot tesz elérhetővé. A [kliens](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) szabványos bemeneten és kimeneten
+keresztül ((stdio))indítja el a szervert, felderíti a képességeit, majd meghív minden
+funkciót. Kövesd a mintaprojekt README-fájljának utasításait, futtasd egyszer, majd olvasás közben tartsd nyitva az alábbi JSON-kimenetet. Ha a felderítés időtúllépéssel leáll, nézd meg a
+mintaprojekt hibaelhárítási részét, és a felsorolt elvárt értékek segítségével kövesd
+a fogalmakat, miközben vizsgálod
+a hibát.
 
-**Műszaki megvalósítás:**
+Egyetlen futtatható nyelv használata összehasonlíthatóvá teszi a tartományi leckéket. Más nyelvek esetén
+tanulmányozd a verziózott
+[C# mintát](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+és a [Java-mintát](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Ezek különálló, a 04. modulhoz tartozó minták, nem a#/C és Java nyelven készült megvalósításai
+ennek a 07. modulban szereplő forgatókönyvnek.
 
-```python
-# Python MCP szerver implementáció ügyfélszolgálathoz
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Mi változott a protokollban
 
-# Naplózás konfigurálása
-logging.basicConfig(level=logging.INFO)
+A [2026-07-28-i változásnapló](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+ismerteti az ezeknél a példáknál fontos változásokat. Az SDK kezeli a protokoll
+üzeneteit, így az alkalmazáskód az eszközökre és az adatokra összpontosíthat.
 
-async def main():
-    # Szerver konfiguráció létrehozása
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # MCP szerver inicializálása
-    server = create_server(config)
-    
-    # Tudásbázis erőforrások regisztrálása
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Prompt sablonok regisztrálása
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Támogató eszközök regisztrálása
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Szerver indítása HTTP szállítással
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- A modern kérések önállóak; nincs szükség
+  `initialize`/`notifications/initialized` kézfogásra vagy protokollszintű munkamenetre.
+- `server/discover` hirdeti meg a támogatott verziókat és képességeket.
+- Minden kérés tartalmazza a protokollverziót és a kliens képességeit a `_meta`.
+  Az eredmények a típusuk azonosítására szolgáló `resultType` mezőt tartalmaznak. Gyorsítótárazható eredményeknél a
+  `ttlMs` mező ezredmásodpercben adja meg az érvényességi időt, a `cacheScope` mező pedig jelzi,
+  hogy a válasz nyilvános vagy privát felhasználásra készült-e.
+- A nem létező erőforrások JSON-RPC `-32602`hibát adnak; a nem támogatott verziók pedig `-32022`.
+- A Streamable HTTP-kérésekhez szükséges a `Mcp-Method` fejléc, és ahol alkalmazható, a `Mcp-Name`.
+  Ez a minta stdio-t használ, és **nem teszteli a HTTP-fejléceket vagy a távoli engedélyezést**.
+- Az új alkalmazások ne használják az elavult Roots, Sampling vagy Logging funkciókat.
+  A modellszolgáltatói hívásokat tartsd az alkalmazásban, a stdio-diagnosztikát pedig a stderr-en.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+Az SDK kezeli a burkolóüzeneteket. A Python `Client(mode="2026-07-28")` önmagában nem
+bizonyítéka a felderítésnek: ez az üzemmód helyi felderítési eredményt állít be. A minta
+kifejezetten elküldi a felderítési kérést az alfolyamatnak, és átveszi az ellenőrzött választ.
+Az SDK támogathat régebbi klienseket is; ez nem példa a régi verziók elutasítására.
 
-**Eredmények:** 30%-os költségcsökkentés a modelleknél, 45%-os javulás a válasz konzisztenciájában és megnövelt megfelelőség a globális működésben.
+## Három szemléltető forgatókönyv
 
-### Esettanulmány 2: Egészségügyi diagnosztikai asszisztens
+Ezek **kitalált oktatási forgatókönyvek,**, nem megnevezett vagy névtelen
+ügyfelekről szóló beszámolók. Nincs mögöttük mért költségcsökkenés, klinikai javulás,
+gyorsabb bevezetés vagy megfelelőségi tanúsítvány.
 
-Egy egészségügyi szolgáltató MCP infrastruktúrát fejlesztett ki, hogy több speciális orvosi AI modellt integráljon, miközben biztosítja az érzékeny betegadatok védelmét:
+### 1. forgatókönyv: Vállalati ügyfélszolgálat
 
-- Zökkenőmentes váltás az általános és specialist orvosi modellek között
-- Szigorú adatvédelmi irányelvek és audit nyomvonalak
-- Integráció a meglévő Elektronikus Egészségügyi Nyilvántartó (EHR) rendszerekkel
-- Egységes prompt tervezés az orvosi terminológiához igazítva
+**Probléma:** A különböző ügyfélszolgálati csapatok egységes válaszokat szeretnének, miközben különféle modellszolgáltatókkal kísérleteznek. A közös tudásnak nem szabad egy modell
+tanítóadataitól függenie, és nem adhat engedélyt a modellnek az ügyfélfiókok
+módosítására.
 
-**Műszaki megvalósítás:**
+**Alkalmazástervezés:** Helyezd a jóváhagyott ügyfélszolgálati cikkeket egy csak olvasható eszköz mögé,
+tedd láthatóvá a verzióikat, és tegyél elérhetővé egy újrafelhasználható ellenőrző promptot. A host
+választja ki a modellt, és egy ellenőr elé tárja a javasolt választ. Egy külön
+jegyíró eszközhöz, ha később hozzáadod, saját engedélyezési és megerősítési szabályzat kell;
+a jóváhagyást kérő prompt nem kikényszerítési mechanizmus.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Próbáld ki:** A kliens kimenetében keresd meg a `support`részt. A kliens meghívja a
+`lookup_support_article` következő paraméterrel: `topic="billing"`.
+Az eredmény tartalmazza a cikk `KB-DEMO-001`azonosítóját, a verzióját, a rögzített útmutatást és a
+`requires_human_review=true`mezőt. A `account_access` téma arra figyelmeztet, hogy ne kérjünk
+jelszavakat vagy hozzáférési tokeneket. Az ismeretlen témák kifejezett eszközhibát eredményeznek.
 
-public class DiagnosticAssistant
+A `review_support_response` prompt tartalmazza a kiválasztott cikket és annak verzióját.
+A prompt lekérése nem futtat modellt, és nem küld ügyfélválaszt. Az
+`training://scenarios` erőforrás a rögzített adathalmazt és az adathatárt írja le.
+
+**Tanulság:** Az MCP szabványosítja a jóváhagyott kontextushoz való hozzáférést. A modellirányítás,
+a hitelesítő adatok tárolása, a gyorsítótárak elkülönítése, az ellenőrzés kikényszerítése és a jegyrendszer
+engedélyei továbbra is az alkalmazás felelősségi körébe tartoznak. Az eszközannotációk útmutatást adnak,
+nem hozzáférés-vezérlések.
+
+**Tervezési gyakorlat:** Javasolj olyan gyorsítótárkulcsot, amely tartalmazza a bérlőt, a cikk verzióját,
+az engedélyezési kontextust és a modellkonfigurációt. Magyarázd el, hogyan érvényteleníti a hozzáférés visszavonása a gyorsítótárazott válaszokat. Ne gyorsítótárazz ügyfélszöveget pusztán azért, mert két
+kérés hasonlónak tűnik.
+Ne gyorsítótárazz ügyfélszöveget pusztán azért, mert két kérés hasonlónak tűnik.
+
+**Mérj, mielőtt javulást állítasz:** Minden szolgáltatónál ugyanazokat a szintetikus kérdéseket és
+ellenőrzési szempontrendszert használd. Külön rögzítsd a válaszok helyességét, a forrásmegjelölést,
+a késleltetést, a tokeneket és a tényleges áradatokat. A minta nem hív meg modellt,
+így nem szolgáltat bizonyítékot a modellköltségre vagy a válaszminőségre.
+
+### 2. forgatókönyv: Egészségügyi referenciák és emberi ellenőrzés
+
+**Probléma:** Egy klinikai csapat gyakorolni szeretné a mesterséges intelligencia által készített összefoglalók ellenőrzését,
+anélkül, hogy betegadatokat tenne közzé, vagy összekeverné a referenciák lekérését a diagnózissal.
+
+**Alkalmazástervezés:** Kezdj egy rögzített, kitalált esettel és egyértelmű eredetmegjelöléssel.
+Egy valódi bevezetéshez ellenőrizni kellene az identitást, a rekordok szintjén engedélyezni a hozzáférést,
+alkalmazni kellene az adatokhoz való legszükségesebb hozzáférés elvét, meg kellene határozni a megőrzési szabályokat, és megfelelően védeni kellene az audit
+eseményeit. Az egészségügyi szervezetnek önállóan kell felmérnie a vonatkozó jogi,
+klinikai és szerződéses követelményeket; egy SDK-beállítás nem tanúsíthatja a HIPAA-
+megfelelőséget.
+
+**Próbáld ki:** Keresd meg a `healthcare` részt a kliens kimenetében. A kliens meghívja a
+`get_training_case` következő paraméterrel: `case_id="DEMO-001"` és visszaad egy
+kitalált munkafolyamatot három ellenőrzési lépéssel: ellenőrizd a tesztadatot, hasonlítsd össze
+egy jóváhagyott forrással, és az értelmezéshez kérj képzett klinikai szakembertől felülvizsgálatot.
+Nem fogad el tüneteket, kórelőzményt, betegazonosítót vagy tetszőleges lekérdezést.
+Más esetazonosítók és a kötelező argumentumok hiánya hibát eredményez.
+
+**Tanulság:** Az elektronikus egészségügyi nyilvántartás
+((EHR)) csatlakozójának hozzáadása előtt határozd meg az adathatárt. Ez a példa oktatási referenciát kér le; nem
+állít fel diagnózist, nem javasol kezelést, nem integrálódik EHR-rendszerrel, és nem bizonyít klinikai
+hatékonyságot.
+
+**Tervezési gyakorlat:** Rajzold fel a host, az MCP-
+szerver és az EHR-adattár közötti engedélyezési határt. Döntsd el, hol ellenőrzöd a szakember
+hozzáférési jogosultságát **minden egyes kérésnél. Írd le**. a hasznos audit-eseményeket úgy, hogy
+a diagnosztikai naplókba ne kerüljenek betegszövegek.
+
+**Mérj, mielőtt javulást állítasz:** Klinikus által jóváhagyott szintetikus
+tesztadatokkal értékeld a forráshűséget és a kihagyott információkat. A példa nem igazolja a klinikai biztonságot, a valós hatékonyságot vagy a jogi
+megfelelőséget: nem végeztek klinikai vizsgálatot, valós bevezetést vagy megfelelőségi felmérést.
+megfelelőséget: nem végeztek klinikai vizsgálatot, valós bevezetést vagy megfelelőségi felmérést.
+
+### 3. forgatókönyv: Pénzügyi kockázati számítás
+
+**Probléma:** Több részlegnek van szüksége reprodukálható számításra, egyértelmű
+bemenetekkel és nyomon követhető képlettel, nem pedig ellenőrizetlen, modell által generált számokra.
+
+**Alkalmazástervezés:** A determinisztikus számításokat tartsd az alkalmazáskódban.
+Az MCP-n keresztül korlátozott bemeneteket és strukturált kimeneteket tegyél elérhetővé. A képletet
+a protokolltól függetlenül verziózd, és őrizz meg elegendő eredetinformációt az ellenőrzéshez.
+
+**Próbáld ki:** Keresd meg a `finance` részt a kliens kimenetében. A kliens meghívja a
+`estimate_demo_expected_loss` következő karakterlánc-argumentumokkal:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Eredmények:** Javultak a diagnosztikai javaslatok az orvosok számára, megtartva a teljes HIPAA megfelelőséget, és jelentős csökkenés a rendszerátkapcsolások számában.
+A szemléltető képlet a kitettség összegét megszorozza a nemteljesítési valószínűséggel,
+majd megszorozza eggyel mínusz a megtérülési rátával. A várható veszteség `"12.00"` USD.
+A kimenet tartalmazza a bemeneti karakterláncokat, `formula_version="demo-el-v1"`,
+`synthetic=true`a számított eredményt, valamint egy korlátozást, miszerint ez nem kalibrált kockázati
+modell és nem pénzügyi tanácsadás.
 
-### Esettanulmány 3: Pénzügyi szolgáltatások kockázatelemzés
+Az összegek nulla és `999999999.99`közötti decimális karakterláncok, legfeljebb két
+tizedesjeggyel. A valószínűségek és a megtérülési ráták nullától egyig terjednek,
+legfeljebb négy tizedesjeggyel. A tudományos jelölést, a nem véges értékeket és
+a tartományon kívüli bemeneteket a rendszer elutasítja. `Decimal` A számítás
+elkerüli a bináris lebegőpontos pontatlanságot; a végösszeget fél felfelé kerekítéssel, centre kerekíti.
 
-Egy pénzügyi intézmény MCP-t vezetett be a kockázatelemzési folyamatok szabványosítására különböző részlegek között:
+**Tanulság:** Egy reprodukálható képlet önmagában nem igazolja a modell kalibráltságát,
+méltányosságát, hatósági jóváhagyását vagy hitelezési, illetve befektetési célú alkalmasságát.
+Ezekhez külön bizonyíték és irányítás szükséges.
 
-- Egységes interfész létrehozása hitelkockázat, csalásfelismerés és befektetési kockázat modellekhez
-- Szigorú hozzáférés-ellenőrzés és modell verziókezelés bevezetése
-- Minden AI ajánlás auditálhatóságának biztosítása
-- Egységes adatformátum fenntartása változatos rendszerek között
+**Tervezési gyakorlat:** Adj hozzá egy második képletverziót szintetikus tesztadatokkal.
+Követeld meg a verzió kifejezett kiválasztását és a kerekítési határértékekre vonatkozó regressziós eseteket.
+Magyarázd el, hogyan tudná egy auditor megkülönböztetni a képlet módosulását a bemenetek változásától.
 
-**Műszaki megvalósítás:**
+**Mérj, mielőtt javulást állítasz:** Ellenőrizd az ismert kimeneteket, a határeseteket
+és az elutasítási viselkedést. A tesztek a számtani és átviteli viselkedést ellenőrzik,
+nem az előrejelzett kockázat pontosságát, a csalások felderítését vagy a szabályozási megfelelést.
 
-```java
-// Java MCP szerver pénzügyi kockázatértékeléshez
-import org.mcp.server.*;
-import org.mcp.security.*;
+## Tanulj dokumentált külső projektekből
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // MCP szerver létrehozása pénzügyi megfelelőségi funkciókkal
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+Olvasd el a [Microsoft MCP-szerverekről szóló útmutatóját](microsoft-mcp-servers.md) a források,
+a telepítési korlátozások és az egyes szerverek kompatibilitási állapotának megismeréséhez. Egy nyilvános adattár
+vagy elérhető weboldal önmagában nem bizonyítja a `2026-07-28` protokollszintű kompatibilitást.
 
-**Eredmények:** Javult szabályozói megfelelőség, 40%-kal gyorsabb modell üzembe helyezési ciklusok, és jobb kockázatértékelési konzisztencia a részlegek között.
+### Böngészőautomatizálás a Playwright MCP-vel
 
-### Esettanulmány 4: Microsoft Playwright MCP szerver böngésző automatizáláshoz
+A [Playwright MCP forrása](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+olyan böngészőeszközöket ismertet, amelyek strukturált akadálymentességi pillanatképeket használnak.
+Az akadálymentességi pillanatkép strukturált adatként jeleníti meg az oldal akadálymentesen elérhető elemeit és
+azok kapcsolatait.
+A kiadó megvalósítását használd, ne próbáld egy
+kitalált `createServer` API-val újraalkotni.
 
-A Microsoft fejlesztette a [Playwright MCP szervert](https://github.com/microsoft/playwright-mcp) a Model Context Protocol segítségével biztonságos, szabványos böngésző automatizálás megvalósítására. Ez a gyártásra kész szerver lehetővé teszi AI ügynökök és nagy nyelvi modellek számára, hogy ellenőrzött, auditálható és bővíthető módon lépjenek kapcsolatba webes böngészőkkel – lehetővé téve automatizált web tesztelést, adatkinyerést és end-to-end munkafolyamatokat.
+Tanulási kísérlethez használj elkülönített böngészőprofilt és eldobható
+helyi oldalt. Először navigációt és vizsgálatot kérj, majd hasonlítsd össze a generált
+teszteket a kifejezett állításokkal. Az oldal tartalmát kezeld nem megbízható bemenetként.
+A böngésző-hozzáférés hitelesítő adatokat tehet elérhetővé és írási műveleteket hajthat végre; az MCP önmagában nem
+helyez karanténba egy böngészőt, és nem tesz minden interakciót auditálhatóvá.
 
-> **🎯 Gyártásra kész eszköz**
-> 
-> Ez az esettanulmány egy valódi MCP szervert mutat be, amelyet ma is használhat! Tudjon meg többet a Playwright MCP szerverről és további 9 gyártásra kész Microsoft MCP szerverről [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server) oldalon.
+Mielőtt a Playwright MCP-re támaszkodnál, ellenőrizd, hogy az általad használt verzió mely protokollverziókat és böngészőviselkedést támogatja; a
+termelékenységre gyakorolt hatást
+külön mérd.
 
-**Fő jellemzők:**
-- A böngésző automatizálási képességeket (navigáció, űrlapkitöltés, képernyőkép készítés stb.) MCP eszközként teszi elérhetővé
-- Szigorú hozzáférés-ellenőrzés és szandboxolás az illetéktelen műveletek megakadályozására
-- Részletes audit naplók minden böngésző interakcióról
-- Integráció Azure OpenAI-vel és más LLM szolgáltatókkal az ügynök vezérelt automatizáláshoz
-- Támogatja a GitHub Copilot Kódoló Ügynök web böngészési képességeit
+### Az Azure MCP és a tárhelyszolgáltatás két külön kérdés
 
-**Műszaki megvalósítás:**
+Az [Azure MCP README-fájlja](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+az Azure-szolgáltatásokhoz használható eszközöket és külön távoli tárhelyszolgáltatási lehetőségeket ismertet.
+Az Azure MCP Server nem azonos az tetszőleges MCP-alkalmazásokhoz nyújtott felügyelt tárhelyszolgáltatással. Ha úgy döntesz, hogy telepítesz, használd a dokumentált telepítési sablonokat;
+ebben a leckében nincs futtatható
+egyéni erőforrás. `mcp.microsoft.com/v1` ebben a leckében.
 
-```typescript
-// TypeScript: Playwright böngésző automatizálási eszközök regisztrálása egy MCP szerveren
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+Kísérlethez csatlakoztatás előtt határozz meg egy csak olvasható műveletet és az ahhoz szükséges legkisebb jogosultságú
+szerepkört. Ne engedélyezz írási műveleteket
+csak azért, hogy felfedezd a katalógust.
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+Ellenőrizd az Azure-szolgáltatások elérését, a telepítést, az identitás konfigurációját, a felhőbeli
+jogosultsági határokat és a protokollverziókat a saját környezetedben.
 
-// Eszköz regisztrálása URL-re navigáláshoz és képernyőkép készítéséhez
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb és Foundry
 
-// Az MCP szerver indítása
-server.listen(8080);
-```
+Az [NLWeb README-fájlja](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+strukturált webes tartalmat használó társalgási webhelyfelületeket ismertet, valamint egy
+MCP-n keresztül elérhető `ask` képességet. A leírás proof-of-concept megvalósításokat mutat be,
+nem garantálja feltétel nélkül minden telepítés megfelelőségét.
 
-**Eredmények:**
+A [régi kísérleti Foundry-adattár](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+most a távoli Foundry MCP Server előzetes verziójához irányítja a felhasználókat. Ne kövesd a
+régi kísérleti indítási utasításokat úgy, mintha azok az aktuális szolgáltatásra vonatkoznának.
 
-- Biztonságos, programozható böngésző automatizáció az AI ügynökök és LLM-ek számára
-- Csökkentette a manuális tesztelési erőfeszítést és javította a webalkalmazások tesztlefedettségét
-- Újrahasznosítható, bővíthető keretrendszert biztosított a böngésző-alapú eszközintegrációhoz vállalati környezetben
-- Támogatja a GitHub Copilot web böngészési képességeit
-
-**Hivatkozások:**
-
-- [Playwright MCP Server GitHub tárhely](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI és automatizálási megoldások](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Esettanulmány 5: Azure MCP – Vállalati szintű Model Context Protocol szolgáltatásként
-
-Az Azure MCP szerver ([https://aka.ms/azmcp](https://aka.ms/azmcp)) a Microsoft által kezelt, vállalati szintű Model Context Protocol megvalósítás, amely skálázható, biztonságos és megfelelőségi MCP szerver képességeket nyújt felhőszolgáltatásként. Az Azure MCP lehetővé teszi a szervezetek számára, hogy gyorsan telepítsék, kezeljék és integrálják az MCP szervereket az Azure AI, adat- és biztonsági szolgáltatásaival, csökkentve az üzemeltetési terheket és felgyorsítva az AI bevezetését.
-
-> **🎯 Gyártásra kész eszköz**
-> 
-> Ez egy valódi MCP szerver, amelyet ma is használhat! Tudjon meg többet a Microsoft Foundry MCP szerverről [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md) oldalon.
-
-
-- Teljesen kezelt MCP szerver hoszting beépített skálázással, monitoringgal és biztonsággal
-- Natív integráció az Azure OpenAI, Azure AI Search és egyéb Azure szolgáltatásokkal
-- Vállalati hitelesítés és jogosultságkezelés Microsoft Entra ID-n keresztül
-- Egyedi eszközök, prompt sablonok és erőforrás csatlakozók támogatása
-- Megfelelőség vállalati biztonsági és szabályozási követelményeknek
-
-**Műszaki megvalósítás:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Eredmények:**  
-- Csökkentették az AI vállalati projektek érték-elérés idejét egy kész, megfelelőségi MCP szerver platform biztosításával
-- Egyszerűsítették a LLM-ek, eszközök és vállalati adatforrások integrációját
-- Növelt biztonságot, megfigyelhetőséget és üzemeltetési hatékonyságot az MCP munkaterhelésekben
-- Javították a kódminőséget az Azure SDK legjobb gyakorlataival és aktuális hitelesítési mintákkal
-
-**Hivatkozások:**  
-- [Azure MCP dokumentáció](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub tárhely](https://github.com/Azure/azure-mcp)
-- [Azure AI szolgáltatások](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Központ](https://mcp.azure.com)
-
-## Esettanulmány 6: NLWeb 
-Az MCP (Model Context Protocol) egy új protokoll a chatbotok és AI asszisztensek számára, hogy eszközökkel lépjenek interakcióba. Minden NLWeb példány egy MCP szerver, amely támogat egy alapmódszert, az ask-et, amely egy weboldalnak tett természetes nyelvű kérdés. A visszaadott válasz a schema.org-ra épül, amely egy széles körben használt szemantikai szókészlet a webes adatok leírására. Nagyjából az MCP olyan, mint az NLWeb, amilyen az Http a HTML-hez. Az NLWeb ötvözi a protokollokat, schema.org-formátumokat és mintakódokat, hogy a webhelyek gyorsan létrehozhassák ezeket a végpontokat, előnyöket biztosítva az embereknek a beszélgetéses felületeken keresztül és gépeknek a természetes ügynök-ügynök interakció révén.
-
-Az NLWeb két különálló elemből áll.
-- Egy protokoll, amely nagyon egyszerűen kezdhető, hogy egy webhellyel természetes nyelven kommunikáljunk és egy formátum, amely json-t és schema.org-t használ a visszaadott válaszban. Részletekért lásd a REST API dokumentációt.
-- Egy egyszerű megvalósítás (1) alapján, amely meglévő jelöléseket használ, olyan webhelyekhez, melyek adatai elemek listájaként tekinthetők (termékek, receptek, nevezetességek, vélemények stb.). Együttesen felhasználói felület widgetekkel a webhelyek könnyen biztosíthatnak beszélgetéses felületeket. Részletekért lásd a „Life of a chat query” dokumentációt a működésről.
- 
-**Hivatkozások:**  
-- [Azure MCP dokumentáció](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### Esettanulmány 7: Microsoft Foundry MCP szerver – Vállalati AI ügynök integráció
-
-A Microsoft Foundry MCP szerverek bemutatják, hogyan lehet az MCP-t használni AI ügynökök és munkafolyamatok szervezésére és kezelésére vállalati környezetben. Az MCP és a Microsoft Foundry integrációjával a szervezetek szabványosíthatják az ügynök interakciókat, kihasználhatják a Foundry munkafolyamat-kezelését, és biztosíthatják a biztonságos, skálázható telepítéseket.
-
-> **🎯 Gyártásra kész eszköz**
-> 
-> Ez egy valódi MCP szerver, amelyet ma is használhat! Tudjon meg többet a Microsoft Foundry MCP szerverről a [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server) oldalon.
-
-**Fő jellemzők:**
-- Átfogó hozzáférés az Azure AI ökoszisztémájához, beleértve a modell katalógusokat és a telepítéskezelést
-- Tudásindexelés Azure AI Search segítségével RAG alkalmazásokhoz
-- Értékelő eszközök AI modell teljesítmény és minőség biztosítására
-- Integráció a Microsoft Foundry Katalógussal és Laborokkal élvonalbeli kutatási modellekhez
-- Ügynök kezelési és értékelési képességek a gyártási szcenáriókhoz
-
-**Eredmények:**
-- Gyors prototípus készítés és robusztus monitorozás AI ügynök munkafolyamatokhoz
-- Zökkenőmentes integráció az Azure AI szolgáltatásokkal fejlett esetekben
-- Egységes felület ügynök pipeline-ok építéséhez, telepítéséhez és monitorozásához
-- Javított biztonság, megfelelőség és üzemeltetési hatékonyság a vállalatok számára
-- Felgyorsult AI bevezetés miközben megmaradt az összetett ügynökvezérelt folyamatok irányítása
-
-**Hivatkozások:**
-- [Microsoft Foundry MCP Server GitHub tárhely](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Azure AI ügynökök MCP-vel történő integrálása (Microsoft Foundry blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### Esettanulmány 8: Foundry MCP Playground – Kísérletezés és prototípus készítés
-
-A Foundry MCP Playground kész környezetet kínál MCP szerverekkel és Microsoft Foundry integrációkkal való kísérletezéshez. A fejlesztők gyorsan prototípust készíthetnek, tesztelhetnek és értékelhetnek AI modelleket és ügynök munkafolyamatokat a Microsoft Foundry Katalógus és Laborok forrásaival. A playground egyszerűsíti a beállítást, mintaprojekteket biztosít és támogatja a közös fejlesztést, megkönnyítve a legjobb gyakorlatok és új szcenáriók felfedezését minimális költségek mellett. Különösen hasznos csapatoknak, akik ötleteket validálnak, megosztják kísérleteiket és gyorsítják a tanulást bonyolult infrastruktúra nélkül. Az alacsony belépési küszöb segít előmozdítani az innovációt és közösségi hozzájárulásokat a MCP és Microsoft Foundry ökoszisztémában.
-
-**Hivatkozások:**
-
-- [Foundry MCP Playground GitHub tárhely](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### Esettanulmány 9: Microsoft Learn Docs MCP Server – AI által vezérelt dokumentáció elérés
-
-A Microsoft Learn Docs MCP Server egy felhőalapú szolgáltatás, amely valós idejű hozzáférést biztosít AI asszisztenseknek a hivatalos Microsoft dokumentációhoz a Model Context Protocol-on keresztül. Ez a gyártásra kész szerver kapcsolódik a széles körű Microsoft Learn ökoszisztémához és lehetővé teszi a szemantikus keresést az összes hivatalos Microsoft forrás között.
-
-> **🎯 Gyártásra kész eszköz**
-> 
-> Ez egy valódi MCP szerver, amelyet ma is használhat! Tudjon meg többet a Microsoft Learn Docs MCP Serverről a [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server) oldalon.
-
-**Fő jellemzők:**
-- Valós idejű hozzáférés a hivatalos Microsoft dokumentációhoz, Azure dokumentációhoz és Microsoft 365 dokumentációhoz
-- Fejlett szemantikus keresési képességek, amelyek megértik a kontextust és a szándékot
-- Mindig naprakész információk a Microsoft Learn tartalmak közzétételekor
-- Átfogó lefedettség a Microsoft Learn, Azure dokumentáció és Microsoft 365 forrásokon
-- Legfeljebb 10 kiváló minőségű tartalmi egységet ad vissza cikkelcímekkel és URL-ekkel
-
-**Miért elengedhetetlen:**
-- Megoldja a „elavult AI tudás” problémáját Microsoft technológiák esetében
-- Biztosítja, hogy az AI asszisztensek hozzáférjenek a legfrissebb .NET, C#, Azure és Microsoft 365 funkciókhoz
-- Hiteles, elsődleges információt nyújt pontos kódgeneráláshoz
-- Alapvető a gyorsan fejlődő Microsoft technológiák fejlesztői számára
-
-**Eredmények:**
-- Drámaian javította az AI által generált kód pontosságát Microsoft technológiák esetén
-- Csökkentette a keresési időt a friss dokumentáció és legjobb gyakorlatok után
-- Fejlesztői termelékenység növelése kontextusérzékeny dokumentáció lekéréssel
-- Zökkenőmentes integráció a fejlesztési munkafolyamatokba az IDE elhagyása nélkül
-
-**Hivatkozások:**
-- [Microsoft Learn Docs MCP Server GitHub tárhely](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn dokumentáció](https://learn.microsoft.com/)
+Ellenőrizd az adott telepítés protokolltámogatását és éles környezetre való alkalmasságát;
+ne feltételezd, hogy bármelyik projekt ügyfél-eredményeket mért.
 
 ## Gyakorlati projektek
 
-### Projekt 1: Többszolgáltatós MCP szerver építése
+Ezek bővítő feladatok, nem további, elkészült vagy tesztelt minták.
+Kezdd helyben, szintetikus tesztadatokkal és szimulált szolgáltatókkal.
 
-**Cél:** Készítsen egy MCP szervert, amely képes kérésirányításra több AI modell szolgáltató között specifikus kritériumok alapján.
+### 1. projekt: Több szolgáltató közötti irányítás létrehozása
 
-**Követelmények:**
+**Cél:** Egyetlen MCP-interfész fenntartása három modelladapter összehasonlítása mellett.
 
-- Támogasson legalább három különböző modell szolgáltatót (pl. OpenAI, Anthropic, helyi modellek)
-- Valósítson meg egy irányító mechanizmust a kérés metaadatai alapján
-- Hozzon létre konfigurációs rendszert a szolgáltató hitelesítő adatok kezelésére
-- Adjon hozzá gyorsítótárazást a teljesítmény és költséghatékonyság optimalizálásához
-- Építsen egy egyszerű irányítópultot a használat figyeléséhez
+Kliensoldali útválasztási szabályzat megvalósítása explicit szolgáltató- és modellazonosítókkal.
+Kezdésként három determinisztikus helyi stub használata, majd a nem elérhető szolgáltatók,
+az időtúllépések és az eltérő válaszformátumok tesztelése. A szolgáltatói hitelesítő adatokat
+a promptokon és a verziókezelés alatt álló forráskódon kívül kell tartani. Csak a
+érvénytelenítési szabályok meghatározása után kerüljön sor a bérlőfüggő gyorsítótár hozzáadására. Az útválasztási döntésekről, a késleltetésről és a hibákról úgy kell jelentést készíteni, hogy
+az érzékeny kérés törzse ne kerüljön naplózásra.
 
-**Megvalósítási lépések:**
+**Az elfogadás igazolása:** Ugyanazt a tesztesetkészletet kell lefuttatni minden adapteren; meg kell mutatni,
+hogy melyik szolgáltató kezelte az egyes kéréseket, tesztelni kell az időtúllépések továbbítását, és be kell mutatni,
+hogy egy gyorsítótár-bejegyzés nem kerülhet át bérlők vagy jogosultsági határok között. Az irányítópult
+csak akkor hasznos, ha ezeket a méréseket tükrözi, nem pedig kitalált megtakarításokat.
 
-1. Állítsa be az alapvető MCP szerver infrastruktúrát
-2. Valósítson meg szolgáltató adaptereket az egyes AI modell szolgáltatókhoz
-3. Hozza létre az irányítási logikát a kérés jellemzői alapján
-4. Adjon hozzá gyorsítótárazási mechanizmusokat a gyakori kérésekhez
-5. Fejlessze az irányítópultot a monitorozáshoz
-6. Tesztelje különböző kérésmintákkal
+### 2. projekt: Jóváhagyott promptverziók kezelése
 
-**Technológiák:** Válasszon Python (.NET/Java/Python a preferenciája alapján), Redis gyorsítótárazáshoz és egyszerű webes keretrendszert az irányítópulthoz.
+**Cél:** A promptok verziózása, felülvizsgálata és lekérése egységes API-n keresztül.
 
-### Projekt 2: Vállalati prompt kezelő rendszer
+A támogatási forgatókönyv kibővítése verziózott prompttárral. A piszkozat- és
+a jóváhagyott verziók szétválasztása, a jóváhagyás érvényesítése az alkalmazáskódban, valamint az olvasási
+és módosítási műveletek külön engedélyezése. A promptverziót fel kell venni az értékelési rekordokba.
+Modern MCP esetén ne függjön az eszközkatalógus egy kapcsolat korábbi
+kéréseitől; a védett adatokhoz való hozzáférést a végrehajtás idején kell érvényesíteni.
 
-**Cél:** Fejlesszen ki egy MCP-alapú rendszert prompt sablonok kezelése, verziózása és telepítése számára a szervezeten belül.
+**Az elfogadás igazolása:** Be kell mutatni, hogy a jogosulatlan módosítás sikertelen, egy nem jóváhagyott
+verzió nem szolgálható ki jóváhagyottként, és egy értékelés reprodukálható
+egy megadott verzió alapján. Csak helyi teszttár használható.
 
-**Követelmények:**
+### 3. projekt: Tartalom létrehozása felülvizsgálattal
 
+**Cél:** Tartalomgenerálási munkafolyamat kialakítása felülvizsgálattal, visszajelzéssel és eredetigazolással.
 
-- Hozzon létre egy központosított tárat a prompt sablonok számára
-- Valósítson meg verziókövetési és jóváhagyási munkafolyamatokat
-- Építsen sablon tesztelési képességeket minta bemenetekkel
-- Fejlesszen ki szerepalapú hozzáférés-vezérlést
-- Hozzon létre egy API-t a sablonok lekérésére és telepítésére
+A támogatási eszköz és a prompt használata a helyi modellstub kontextusának előkészítéséhez.
+A lekért tartalmat el kell különíteni a megbízható utasításoktól. Minden piszkozat mellett tárolni kell a forrás
+verzióját, a modell konfigurációját és a felülvizsgáló döntését.
+A közzététel külön, kifejezetten engedélyezett művelet legyen; ehhez a gyakorlathoz ne adjunk hozzá valódi
+e-mail-, hibajegy- vagy közösségimédia-bejegyzés-létrehozást.
 
-**Megvalósítás lépései:**
+**Az elfogadás igazolása:** Be kell mutatni a piszkozatok létrehozását, az elutasított és jóváhagyott
+felülvizsgálati útvonalakat, valamint egy félrevezető, beágyazott utasításokat tartalmazó bemenetet.
+A rögzített cikkekkel való tényszerű egyezést kell mérni, nem csupán a szöveg gördülékenységét.
 
-1. Tervezze meg az adatbázis sémát a sablon tároláshoz
-2. Hozza létre a mag API-t a sablon CRUD műveletekhez
-3. Valósítsa meg a verziókezelő rendszert
-4. Építse ki a jóváhagyási munkafolyamatot
-5. Fejlessze a tesztelési keretrendszert
-6. Hozzon létre egy egyszerű webes felületet a kezeléshez
-7. Integrálja egy MCP szerverrel
+## Jövőbeli irányok és kutatás
 
-**Technológiák:** Az Ön által választott backend keretrendszer, SQL vagy NoSQL adatbázis és egy frontend keretrendszer a kezelőfelülethez.
+Ezeket vizsgálandó kérdésekként kezeljük, nem megvalósított protokollgaranciákként:
 
-### 3. projekt: MCP-alapú tartalomgenerációs platform
+- Hogyan kell összehangolni a jogosultságkezelést és a gyorsítótár frissességét a szervezetek között?
+- Mely multimodális munkafolyamatok profitálnak az MCP-erőforrások használatából az eszközbemenet helyett?
+- Hogyan hasonlíthatja össze egy gazdagép a sémában, a jogosultságokban és a verzióban bekövetkezett változásokat, mielőtt engedélyezné
+  a frissített szervert?
+- Milyen bizonyítékokat kell megkövetelnie egy nyilvántartásnak a közzétevő leírásán túl?
+- Hogyan mérlegelje egy peremhálózati telepítés az erőforrás-korlátokat a válasz késleltetésével szemben?
 
-**Cél:** Építsen tartalomgenerációs platformot, amely az MCP-t használva biztosít következetes eredményeket különböző tartalomtípusok esetén.
+Hasonlítsd össze a javaslatokat a
+[jelenlegi specifikációval](https://modelcontextprotocol.io/specification/2026-07-28/)
+és a [bővítményekkel](https://modelcontextprotocol.io/extensions/overview).
+Ne írd le a javasolt megfelelőségi bővítményt vagy tanúsítási eljárást úgy, mintha már létező
+funkció lenne.
 
-**Követelmények:**
+## Ellenőrizd a megértésedet
 
-- Több tartalomformátum támogatása (blogbejegyzések, közösségi média, marketing szöveg)
-- Sablonalapú generálás megvalósítása testreszabási lehetőségekkel
-- Tartalom felülvizsgálati és visszajelzési rendszer létrehozása
-- Tartalom teljesítménymutatók nyomon követése
-- Tartalom verziókezelés és iteráció támogatása
+1. A kliens kimenetében melyik mező mutatja, hogy az egészségügyi eset
+   szintetikus? Miért nem bizonyítja ez az eredmény a klinikai hatékonyságot?
+2. Ellenőrizd, hogy `finance.expected_loss_usd` értéke `"12.00"`. Számítsd ki
+   1,000 × 0.02 × (1 − 0.40) az értékét, és hasonlítsd össze az eredménnyel.
+3. Ha egy prompt emberi jóváhagyást kér, mit kell még tennie az alkalmazásnak
+   a válasz közzététele előtt?
 
-**Megvalósítás lépései:**
+**Ellenőrzés:** Az egészségügyi objektum `synthetic` mezője `true`; egy kitalált
+teszteset nem klinikai vizsgálat. A számítás eredménye 12 USD. Az alkalmazásnak
+magának kell érvényesítenie a felülvizsgálatot és a jogosultságokat: önmagában a prompt szövege nem
+akadályozza meg az írást.
 
-1. Állítsa be az MCP kliens infrastruktúrát
-2. Készítsen sablonokat különböző tartalomtípusokhoz
-3. Építse meg a tartalomgenerálási folyamatot
-4. Valósítsa meg a felülvizsgálati rendszert
-5. Fejlessze a mérőszám követési rendszert
-6. Hozzon létre felhasználói felületet a sablonkezeléshez és tartalomgeneráláshoz
+## További gyakorlatok
 
-**Technológiák:** Az Ön által preferált programozási nyelv, webes keretrendszer és adatbázis rendszer.
+1. Cseréld le az egyik forgatókönyv alkalmazásszintű szabályzatát az MCP-interfész megtartásával.
+   Határozd meg, mely teszteknek kell változniuk, és melyeknek kell változatlannak maradniuk.
+2. Írj műszaki specifikációt az egyik gyakorlati projekthez, beleértve az adatok
+   határait, a hibakezelést és a végrehajtható elfogadási feltételeket.
+3. Válassz egy külső szervert a kísérő útmutatóból. Jegyezd fel a pontos kiadást,
+   a gazdagép verzióját, az átviteli módot, a felderítési választ és egy csak olvasási eszköz eredményét.
+   Jegyezd fel, ha valamelyik lépést nem tudod végrehajtani, és magyarázd el, miért.
+4. Javasolj egy kísérletet egy másik iparágban. Válaszd külön a szemléltető célokat a
+   mért eredményektől, és írd le, mi cáfolná a hipotézisedet.
 
-## Az MCP technológia jövőbeli irányai
+## További források
 
-### Felmerülő trendek
+- [Hivatalos Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 – életciklus](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 – jogosultságkezelés](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [A Microsoft MCP-projektjegyzéke](https://github.com/microsoft/mcp)
 
-1. **Multi-Modal MCP**
-   - Az MCP bővítése a kép-, hang- és videómodellekkel való szabványos interakciókra
-   - Kereszt-modalitásos érvelési képességek fejlesztése
-   - Különböző modalitásokhoz szabványosított prompt formátumok
+## Összefoglalás és következő lépések
 
-2. **Federált MCP infrastruktúra**
-   - Elosztott MCP hálózatok, amelyek képesek erőforrásokat megosztani szervezetek között
-   - Biztonságos modellmegosztási szabványosított protokollok
-   - Adatvédelmi szempontból védett számítási technikák
+A példa az MCP használatával szintetikus referenciákat és determinisztikus
+aritmetikát tesz elérhetővé. Az alkalmazás felel továbbra is a jogosultságokért, a felülvizsgálatért és minden modellhívásért.
+A külső szerverek forrásleírásai nem igazolják a kompatibilitást
+vagy a biztonságot.
 
-3. **MCP piacterek**
-   - MCP sablonok és bővítmények megosztásának és monetizálásának ökoszisztémái
-   - Minőségbiztosítási és tanúsítási folyamatok
-   - Integráció modell piacterekkel
-
-4. **MCP az Edge Computing számára**
-   - MCP szabványok adaptálása erőforrás-korlátozott eszközökhöz
-   - Optimalizált protokollok alacsony sávszélességű környezetekhez
-   - Speciális MCP megvalósítások IoT ökoszisztémák számára
-
-5. **Szabályozói keretrendszerek**
-   - MCP kiterjesztések fejlesztése szabályozási megfelelőséghez
-   - Szabványosított audit nyomvonalak és magyarázhatósági felületek
-   - Integráció felmerülő AI irányítási keretrendszerekkel
-
-### Microsoft MCP megoldások
-
-A Microsoft és az Azure több nyílt forráskódú tárat fejlesztett, hogy segítsék a fejlesztőket az MCP különböző helyzetekben való megvalósításában:
-
-#### Microsoft szervezet
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Playwright MCP szerver böngésző automatizáláshoz és teszteléshez
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - OneDrive MCP szerver megvalósítás helyi teszteléshez és közösségi hozzájárulásokhoz
-3. [NLWeb](https://github.com/microsoft/NlWeb) - Az NLWeb egy nyílt protokollok és kapcsolódó nyílt forráskódú eszközök gyűjteménye, fő fókusza az AI Web alaprétegének megteremtése
-
-#### Azure-Samples szervezet
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Minták, eszközök és erőforrások linkjei MCP szerverek építéséhez és integrálásához Azure-on számos nyelv használatával
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Referencia MCP szerverek, melyek az aktuális Model Context Protocol specifikáció alapján mutatják be az autentikációt
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Kibocsátási oldal a Remote MCP Server megvalósításokhoz Azure Functions-ben, nyelvi specifikus tárakkal
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Gyorsindító sablon egyedi távoli MCP szerverek építéséhez és telepítéséhez Azure Functions-ben Pythonnal
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Gyorsindító sablon egyedi távoli MCP szerverek építéséhez és telepítéséhez Azure Functions-ben .NET/C# használatával
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Gyorsindító sablon egyedi távoli MCP szerverek építéséhez és telepítéséhez Azure Functions-ben TypeScript-tel
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management mint AI átjáró távoli MCP szerverekhez Python használatával
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI kísérletek MCP képességekkel, integráció Azure OpenAI és AI Foundry szolgáltatásokkal
-
-Ezek a tárok különféle megvalósításokat, sablonokat és erőforrásokat biztosítanak az Model Context Protocol használatához különböző programozási nyelveken és Azure szolgáltatásokon keresztül. Lefedik az egyszerű szerver megvalósításoktól kezdve az autentikáción, felhőbeli telepítésen át a vállalati integrációs forgatókönyvekig a használati eseteket.
-
-#### MCP erőforrások könyvtára
-
-Az [MCP Resources directory](https://github.com/microsoft/mcp/tree/main/Resources) a hivatalos Microsoft MCP tárban egy válogatott gyűjtemény minta erőforrásokat, prompt sablonokat és eszköz definíciókat tartalmaz, melyek a Model Context Protocol szerverekkel való munka támogatására szolgálnak. Ez a könyvtár célja, hogy segítsen a fejlesztőknek gyorsan elkezdeni az MCP használatát újrahasznosítható építőelemekkel és bevált példákkal:
-
-- **Prompt sablonok:** Kész, használatra kész prompt sablonok gyakori AI feladatokra és helyzetekre, melyek az Ön MCP szerver megvalósításaihoz igazíthatók.
-- **Eszköz definíciók:** Példák eszköz sémákra és metaadatokra az eszközintegráció és meghívás szabványosításához különböző MCP szerverek között.
-- **Erőforrás minták:** Példák erőforrás definíciókra adatforrásokhoz, API-khoz és külső szolgáltatásokhoz való kapcsolódáshoz az MCP keretrendszeren belül.
-- **Referencia megvalósítások:** Gyakorlati minták, amelyek bemutatják, hogyan strukturáljuk és szervezzük az erőforrásokat, promptokat és eszközöket valós MCP projektekben.
-
-Ezek az erőforrások gyorsítják a fejlesztést, elősegítik a szabványosítást, és támogatják a bevált gyakorlatokat MCP alapú megoldások építése és telepítése során.
-
-#### MCP erőforrások könyvtára
-
-- [MCP Resources (Minta Promtpek, Eszközök és Erőforrás Definíciók)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Kutatási lehetőségek
-
-- Hatékony prompt optimalizálási technikák MCP keretrendszerben
-- Biztonsági modellek többlakásos MCP telepítésekhez
-- Teljesítmény mérés különböző MCP megvalósítások között
-- Formális verifikációs módszerek MCP szerverekhez
-
-## Összegzés
-
-A Model Context Protocol (MCP) gyorsan formálja a jövő szabványosított, biztonságos és interoperábilis AI integrációját az iparágak között. A tananyagban bemutatott esettanulmányok és gyakorlati projektek során láthattuk, hogyan használják a korai alkalmazók – köztük a Microsoft és az Azure – az MCP-t valós problémák megoldására, az AI elfogadásának felgyorsítására, valamint a megfelelés, biztonság és skálázhatóság biztosítására. Az MCP moduláris megközelítése lehetővé teszi a szervezetek számára, hogy nagy nyelvi modelleket, eszközöket és vállalati adatokat egy egységes, auditálható keretben kapcsoljanak össze. Ahogy az MCP tovább fejlődik, a közösséggel való kapcsolattartás, a nyílt forráskódú erőforrások feltérképezése és a bevált gyakorlatok alkalmazása kulcsfontosságú lesz robusztus, jövőbiztos AI megoldások építéséhez.
-
-## További erőforrások
-
-- [MCP Foundry GitHub tár](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Azure AI ügynökök MCP-vel való integrálása (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub tár (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP erőforrások könyvtára (Minta promptok, eszközök és erőforrás definíciók)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP közösség és dokumentáció](https://modelcontextprotocol.io/introduction)
-- [MCP specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP dokumentáció](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Biztonsági bevált gyakorlatok
-- [Playwright MCP szerver GitHub tár](https://github.com/microsoft/playwright-mcp)
-- [Files MCP szerver (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth szerverek (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP funkciók (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP funkciók Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP funkciók .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP funkciók TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM funkciók Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI és automatizálási megoldások](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Gyakorlatok
-
-1. Elemezzen egy esettanulmányt, és javasoljon alternatív megvalósítási megközelítést.
-2. Válasszon egy projektötletet, és készítsen részletes műszaki specifikációt.
-3. Kutasson egy olyan iparágat, amely nem szerepel az esettanulmányok között, és vázolja fel, hogyan kezelhetné az MCP az adott iparág speciális kihívásait.
-4. Fedezzen fel egy jövőbeli irányt, és dolgozzon ki egy új MCP kiterjesztés koncepcióját annak támogatására.
-
-## Mi következik
-
-Fedezze fel tovább: [Microsoft MCP szerverek](./microsoft-mcp-servers.md)
-
-Folytassa: [8. modul: Bevált gyakorlatok](../08-BestPractices/README.md)
+Opcionálisan tekintsd meg a [Microsoft szerverútmutatóját](microsoft-mcp-servers.md), vagy
+folytasd az irányított tanulási útvonalat a következővel: [10. modul: MCP-munkafolyamatok készítése](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

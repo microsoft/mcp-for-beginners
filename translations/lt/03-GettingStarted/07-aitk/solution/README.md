@@ -1,10 +1,25 @@
-# 📘 Užduoties sprendimas: Skaičiuoklės MCP serverio išplėtimas kvadratinės šaknies įrankiu
+# 📘 Užduoties sprendimas: skaičiuotuvo MCP serverio išplėtimas kvadratinės šaknies įrankiu
+
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Pirmiausia atlikite [Foundry Toolkit pratimą](../README.md) pirmiausia. Toliau pateiktas Python
+fragmentas išplečia skaičiuotuvo serverį; tai nėra visa programa
+kol nepridėsite paleidimo bloko.
+
+## Ko išmoksite
+
+Užregistruoti kvadratinės šaknies įrankį ir apdoroti neigiamas reikšmes.
+
+## Būtinosios sąlygos
+
+Naudokite Python 3.13.17 ir aplinką, aprašytą
+[skaičiuotuvo Python aplinkos paruošimo instrukcijose](../../samples/python/README.md).
 
 ## Apžvalga
-Šioje užduotyje jūs patobulinote savo skaičiuoklės MCP serverį, pridėdami naują įrankį, kuris apskaičiuoja skaičiaus kvadratinę šaknį. Šis papildymas leidžia jūsų AI agentui spręsti sudėtingesnius matematinius užklausimus, tokius kaip „Kokia yra 16 kvadratinė šaknis?“ arba „Apskaičiuokite √49“, naudojant natūralios kalbos užklausas.
+Atlikdami šią užduotį, patobulinote savo skaičiuotuvo MCP serverį pridėdami naują įrankį, kuris apskaičiuoja skaičiaus kvadratinę šaknį. Šis papildymas leidžia jūsų DI agentui atsakyti į sudėtingesnes matematines užklausas, pavyzdžiui, „Kokia yra skaičiaus 16 kvadratinė šaknis?“ arba „Apskaičiuok √49“, naudojant natūralios kalbos užklausas.
 
 ## 🛠️ Kvadratinės šaknies įrankio įgyvendinimas
-Norėdami pridėti šią funkciją, jūs apibrėžėte naują įrankio funkciją savo server.py faile. Štai jos įgyvendinimas:
+Norėdami pridėti šią funkciją, faile server.py apibrėžėte naują įrankio funkciją. Štai jos įgyvendinimas:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,44 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Norėdami paleisti šį pavyzdį kaip stdio serverį, išsaugokite kodą kaip `server.py` ir pridėkite:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Naudokite [skaičiuotuvo Python aplinkos paruošimo instrukcijas](../../samples/python/README.md) kad sukurtumėte
+virtualiąją aplinką ir įdiegtumėte nurodytą SDK versiją. Paleiskite `python server.py` iš
+katalogo, kuriame yra jūsų failas. Programa laukia MCP kliento standartinėje
+įvestyje; ji neatidaro tinklalapio.
+
 ## 🔍 Kaip tai veikia
 
-- **`math` modulio importavimas**: Norint atlikti matematines operacijas, kurios viršija paprastą aritmetiką, Python siūlo įmontuotą `math` modulį. Šis modulis apima įvairias matematines funkcijas ir konstantas. Importuodami jį su `import math`, jūs gaunate prieigą prie funkcijų, tokių kaip `math.sqrt()`, kuri apskaičiuoja skaičiaus kvadratinę šaknį.
-- **Funkcijos apibrėžimas**: Dekoratorius `@server.tool()` registruoja `sqrt` funkciją kaip įrankį, prieinamą jūsų AI agentui.
-- **Įvesties parametras**: Funkcija priima vieną argumentą `a`, kurio tipas yra `float`.
-- **Klaidų tvarkymas**: Jei `a` yra neigiamas, funkcija iškelia `ValueError`, kad išvengtų bandymo apskaičiuoti neigiamo skaičiaus kvadratinę šaknį, nes `math.sqrt()` funkcija to nepalaiko.
-- **Grąžinimo reikšmė**: Jei įvestis yra neneigiama, funkcija grąžina skaičiaus `a` kvadratinę šaknį, naudodama Python įmontuotą `math.sqrt()` metodą.
+- **Importuokite `math` modulį**: Norint atlikti daugiau nei pagrindinius aritmetinius veiksmus, Python turi įtaisytąjį `math` modulį. Jame yra įvairių matematinių funkcijų ir konstantų. Importavę jį naudodami `import math`, gaunate prieigą prie tokių funkcijų kaip `math.sqrt()`, kuri apskaičiuoja skaičiaus kvadratinę šaknį.
+- **Funkcijos apibrėžimas**: Dekoratorius `@server.tool()` užregistruoja funkciją `sqrt` kaip įrankį, kuriuo gali naudotis jūsų DI agentas.
+- **Įvesties parametras**: Funkcija priima vieną argumentą `a` tipo `float`.
+- **Klaidų apdorojimas**: Jei `a` yra neigiamas, funkcija iškelia `ToolError`
+  užuot iškvietusi `math.sqrt()` su nepalaikoma reikšme. Peržiūrėkite
+  įrankio rezultatą kliente ir pamatysite, kaip jame pateikiama klaida.
+- **Grąžinama reikšmė**: Kai įvestis neneigiama, funkcija grąžina skaičiaus `a` kvadratinę šaknį, apskaičiuotą naudojant Python įtaisytąjį `math.sqrt()` metodą.
 
 ## 🔄 Serverio paleidimas iš naujo
-Pridėjus naują `sqrt` įrankį, būtina iš naujo paleisti MCP serverį, kad agentas atpažintų ir galėtų naudoti naujai pridėtą funkcionalumą.
+Pridėjus naują `sqrt` įrankį, būtina iš naujo paleisti MCP serverį, kad agentas atpažintų naują funkciją ir galėtų ja naudotis.
 
-## 💬 Pavyzdinės užklausos naujo įrankio testavimui
-Štai keletas natūralios kalbos užklausų, kurias galite naudoti kvadratinės šaknies funkcionalumo testavimui:
+## 💬 Pavyzdinės užklausos naujam įrankiui išbandyti
+Štai kelios natūralios kalbos užklausos, kuriomis galite išbandyti kvadratinės šaknies funkciją:
 
-- „Kokia yra 25 kvadratinė šaknis?“
-- „Apskaičiuokite 81 kvadratinę šaknį.“
-- „Raskite 0 kvadratinę šaknį.“
-- „Kokia yra 2.25 kvadratinė šaknis?“
+- „Kokia yra skaičiaus 25 kvadratinė šaknis?“
+- „Apskaičiuok skaičiaus 81 kvadratinę šaknį.“
+- „Rask skaičiaus 0 kvadratinę šaknį.“
+- „Kokia yra skaičiaus 2,25 kvadratinė šaknis?“
 
-Šios užklausos turėtų paskatinti agentą iškviesti `sqrt` įrankį ir grąžinti teisingus rezultatus.
+Agentas gali pasirinkti iškviesti `sqrt`; patikrinkite iškvietimo informaciją, kad tai patvirtintumėte.
+Pavyzdžiui, `sqrt(25)` grąžina `5.0`; neigiama įvesties reikšmė iškelia `ToolError`.
+
+## Trikčių šalinimas
+
+Jei klientas nemato `sqrt`, išsaugoję pakeitimus iš naujo paleiskite serverį
+ir patikrinkite, ar klientas paleidžia atnaujintą `server.py`.
+
+## Pasitikrinkite, ar supratote
+
+Kas nutinka, jei `sqrt` gauna neigiamą skaičių? Iškeliama `ToolError`
+užuot grąžinus skaitinį rezultatą.
 
 ## ✅ Santrauka
-Atlikdami šią užduotį, jūs:
+Atlikę šią užduotį:
 
-- Išplėtėte savo skaičiuoklės MCP serverį nauju `sqrt` įrankiu.
-- Suteikėte savo AI agentui galimybę atlikti kvadratinės šaknies skaičiavimus naudojant natūralios kalbos užklausas.
-- Praktikavotės pridėdami naujus įrankius ir paleisdami serverį iš naujo, kad integruotumėte papildomas funkcijas.
+- Išplėtėte savo skaičiuotuvo MCP serverį nauju `sqrt` įrankiu.
+- Įgalinote savo DI agentą natūralios kalbos užklausomis atlikti kvadratinės šaknies skaičiavimus.
+- Išmokote pridėti naujų įrankių ir iš naujo paleisti serverį, kad įdiegtumėte papildomas funkcijas.
 
-Eksperimentuokite toliau, pridėdami daugiau matematinių įrankių, tokių kaip laipsniavimas ar logaritminės funkcijos, kad dar labiau praplėstumėte savo agento galimybes!
+Galite eksperimentuoti toliau ir pridėti daugiau matematinių įrankių, pavyzdžiui, kėlimo laipsniu ar logaritmų funkcijas, kad dar labiau išplėstumėte savo agento galimybes!
+
+## Kas toliau
+
+Grįžkite į [Foundry Toolkit pamoką](../README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama profesionali žmogaus vertimo paslauga. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius naudojant šį vertimą.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

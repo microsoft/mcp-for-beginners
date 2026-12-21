@@ -1,83 +1,93 @@
-# नमूना
+# TypeScript को व्यावहारिक सर्भर
 
-यो MCP सर्भरको लागि Typescript नमूना हो
+यो पाठ लक्षित गर्छ [MCP विनिर्देशन 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-यहाँ एउटा उपकरण सिर्जना गर्ने उदाहरण छ:
+Node.js प्रयोग गर्नुहोस् `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, र Zod
+`4.6.7`। यो
+[व्यावहारिक कार्यान्वयन पाठ](../../README.md)हो, जसका लागि अनुमानित ६०–१२०
+मिनेट लाग्छ; सेटअप र डाउनलोड समयबाहेक। आधारभूत TypeScript र MCP टुलहरूबारे जान्नुहोस्।
+तपाईंले सर्भर बनाउनुहुनेछ र चलाउनुहुनेछ, यसको टाइप गरिएका टुल र रिसोर्स प्रयोग गर्नुहुनेछ, र
+कुन प्रतिक्रियाहरू सिमुलेट गरिएका हुन् भनेर पहिचान गर्नुहुनेछ।
+SDK भनेको सर्भर बनाउन प्रयोग गरिने लाइब्रेरी हो। रिसोर्स टेम्प्लेटले
+चल भाग भएका ठेगानाहरू परिभाषित गर्छ, र प्रमाणीकरणले टुलका आर्गुमेन्टका प्रकार जाँच्छ।
+अनुगमन घटनाहरू भनेका के भयो भनेर अभिलेख गर्न प्रोग्रामले पठाउने सन्देश हुन्।
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) टाइप गरिएका टुल दर्ता र प्रमाणीकरण,
+अनुगमन घटनाहरू, र `test://{query}` रिसोर्स टेम्प्लेट देखाउँछ। यसको `demo-model`
+कम्प्लिसन र खोज परिणामहरू सिमुलेट गरिएका हुन्; कुनै प्रोभाइडरका क्रेडेन्सियल
+आवश्यक पर्दैन। कम्प्लिसन विकल्पहरूले वास्तविक स्ट्रिमिङ वा मोडेल
+उत्पादन कार्यान्वयन गर्दैनन्।
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## इन्स्टल गर्नुहोस्, बिल्ड गर्नुहोस् र चलाउनुहोस्
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+यो डाइरेक्टरीबाट:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## स्थापना
-
-तलको कमाण्ड चलाउनुहोस्:
-
-```bash
-npm install
-```
-
-## चलाउनुहोस्
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**अस्वीकरण**:  
-यो दस्तावेज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरी अनुवाद गरिएको हो। हामी शुद्धताका लागि प्रयासरत छौं, तर कृपया ध्यान दिनुहोस् कि स्वचालित अनुवादमा त्रुटि वा अशुद्धता हुन सक्छ। मूल दस्तावेज यसको मूल भाषामा नै अधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलतफहमी वा गलत व्याख्याका लागि हामी जिम्मेवार छैनौं।
+सर्भरले मानक इनपुट/आउटपुट (stdio)मा क्लाइन्टको प्रतीक्षा गर्छ। यसले
+`serveStdio` हालको प्रोटोकल सुरु गर्न र पुराना कनेक्सन
+सुरुहरू अस्वीकार गर्न प्रयोग गर्छ। लगहरू मानक त्रुटि (stderr)मा जान्छन्, मानक आउटपुट (stdout),
+मा होइन, जसबाट प्रोटोकल सन्देशहरू प्रवाहित हुन्छन्।
+यसलाई रोक्न Ctrl+C थिच्नुहोस्। Inspector बिना प्रयोग गर्न, यसलाई रोक्नुहोस् र
+तलका साझा परीक्षणहरू चलाउनुहोस्; तिनले आफ्नै सर्भर सुरु गर्छन्।
+
+## दुवै Node कार्यान्वयनहरू परीक्षण गर्नुहोस्
+
+साझा परीक्षण समूह यहाँ छ:
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+यसको क्लाइन्ट निर्भरता पनि इन्स्टल गर्नुहोस्:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+डिस्कभरीले क्लाइन्टलाई सर्भरले के-कस्ता सुविधा समर्थन गर्छ भनेर पत्ता लगाउन दिन्छ। चारवटा जाँचले
+दुवै सर्भर सुरु गर्छन् र डिस्कभरी, टुल तथा रिसोर्स सञ्चालन, अमान्य मोडेलहरू,
+र असमर्थित संस्करणहरू समेट्छन्। तिनले
+परिणाम र क्यास मेटाडेटा पनि जाँच्छन्: क्यास मेटाडेटाले परिणाम
+भण्डारण गरेर फेरि प्रयोग गर्न मिल्छ कि मिल्दैन भन्ने बताउँछ।
+चारवटा परीक्षण सफल हुने र कुनै असफलता नहुने अपेक्षा गर्नुहोस्। कुनै निर्भरता छुटेको छ भने,
+दुवै डाइरेक्टरीमा `npm ci` सफल भएको छ कि जाँच गर्नुहोस्। बिल्ड छुटेको छ भने,
+`npm run build` यो डाइरेक्टरीमा फेरि चलाउनुहोस्।
+
+## कम्पाइल गरिएको सर्भरको निरीक्षण गर्नुहोस्
+
+पहिले [Inspector CLI सेटअप](../../README.md#inspector-cli-setup) पालना गर्नुहोस्:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+यस नमुनामा HTTP लिसनर वा OAuth कार्यान्वयन छैन। OAuth भनेको सेवाहरूमा पहुँच प्रदान गर्ने
+फ्रेमवर्क हो। यो सबप्रोसेस ट्रान्सपोर्टलाई प्रमाणीकरण नगरिएको
+रिमोट सेवाका रूपमा सार्वजनिक नगर्नुहोस्।
+
+## जाँच्नुहोस् र अघि बढ्नुहोस्
+
+टाइप गरिएको `completion` दर्ता कहाँ छ पत्ता लगाउनुहोस्: [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+मोडेलसँग सम्पर्क नगरी यसले के फर्काउँछ?
+
+सर्भरले टाइप गरिएका टुल दर्ता प्रयोग गर्छ र इनपुटहरू प्रमाणीकरण गर्छ। यसको कम्प्लिसन
+र रिसोर्स परिणामहरू सिमुलेट गरिएका हुन्; कुनै प्रोभाइडरसँग सम्पर्क गरिँदैन। फेरि
+[पाठको अभ्यासमा फर्कनुहोस्](../../README.md#exercise) वा
+[पृष्ठाङ्कन प्रयास गर्नुहोस्।](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+यो दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरेर अनुवाद गरिएको हो। हामी सही हुन प्रयास गर्छौं, तर कृपया जानकार हुनुस् कि स्वचालित अनुवादमा त्रुटिहरू वा अशुद्धताहरू हुन सक्छन्। मूल दस्तावेज़ यसको मूल भाषामा आधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलत बुझाइ वा त्रुटिको लागि हामी जिम्मेवार छैनौं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

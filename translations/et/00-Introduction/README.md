@@ -1,333 +1,417 @@
-# Mudeli konteksti protokolli (MCP) sissejuhatus: miks see skaleeritavate AI rakenduste jaoks oluline on
+# Sissejuhatus Model Context Protocoli (MCP)
 
-[![Mudeli konteksti protokolli sissejuhatus](../../../translated_images/et/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Valikuline video: sissejuhatus Model Context Protocoli](../../../translated_images/et/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Klõpsa ülal olevale pildile, et vaadata selle lõigu videot)_
+Video vaatamine on valikuline; see kirjalik õppetund sisaldab vajalikku teavet.
+Videol on ingliskeelsed automaatsed subtiitrid, kuid nende täpsust pole
+kontrollitud. Video võib käsitleda protokolli varasemat versiooni.
 
-Generatiivsed AI rakendused on suur samm edasi, kuna need lubavad kasutajal rakendusega suhelda loomulikus keeles esitatud käskude kaudu. Kuid kui sellesse rakendustesse investeeritakse rohkem aega ja ressursse, tahad veenduda, et funktsionaalsused ja ressursid on kerge integreerida viisil, mis võimaldab rakendust lihtsalt laiendada, toetab mitme mudeli samaaegset kasutamist ning suudab käsitleda erinevaid mudelite nüansse. Lühidalt, generatiivsete AI rakenduste loomine on alguses lihtne, kuid kui need kasvavad ja muutuvad keerukamaks, tuleb hakata määratlema arhitektuuri ning tõenäoliselt sõltuda standardist, mis tagab rakenduste järjepideva ehituse. Siin tulebki mängu MCP, mis aitab asju organiseerida ja pakub standardit.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Tehisintellekti assistendil võib olla vaja enne vastamist dokument üles otsida või tulemus arvutada. Kuidas saab selle rakendus nende funktsioonidega ühenduda,
+ilma et igaühe jaoks tuleks luua eraldi integratsioon? MCP pakub rakendusele ühist viisi, kuidas suhelda tarkvaraga, mis neid võimalusi pakub.
+MCP pakub rakendusele ühist viisi, kuidas suhelda tarkvaraga, mis neid võimalusi pakub.
+MCP pakub rakendusele ühist viisi, kuidas suhelda tarkvaraga, mis neid võimalusi pakub.
 
-## **🔍 Mis on mudeli konteksti protokoll (MCP)?**
+**Eeldatav aeg:** 20–40 minutit mõistete omandamiseks, seadistamisele kuluvat aega arvestamata. Õppetunni lugemiseks
+või mõtteharjutuse tegemiseks pole vaja midagi installida, kontot ega API-võtit omada või programmeerimisega kokku puutunud olla.
+Tehisintellekti assistendi tundmine tuleb kasuks, kuid pole vajalik. Valikuline kohalik
+praktiline harjutus lõpus võtab lisaks 45–90 minutit, allalaadimisi arvestamata.
+Lisaks 45–90 minutit, allalaadimisi arvestamata.
 
-**Mudeli konteksti protokoll (MCP)** on **avatud, standardiseeritud liides**, mis võimaldab suurte keelemudelite (LLM-id) sujuvalt suhelda väliste tööriistade, API-de ja andmeallikatega. See pakub ühtset arhitektuuri, mis laiendab AI mudelite funktsionaalsust väljaspool nende koolitusandmeid, võimaldades targemaid, skaleeritavamaid ja reageerimisvõimelisemaid AI süsteeme.
+## Õpieesmärgid
 
----
+Pärast seda õppetundi oskad:
 
-## **🎯 Miks AI valdkonnas standardiseerimine oluline on**
+- selgitada, millega MCP ühendab ja miks ühine protokoll kasulik on;
+- määrata lihtsas suhtluses kindlaks hosti, kliendi, serveri ja mudeli;
+- eristada tööriistu, ressursse ja viipasid;
+- kirjeldada, kuidas sobituvad tööriistataotlusse õigused ja kasutaja heakskiit.
 
-Kuna generatiivsed AI rakendused muutuvad keerukamaks, on oluline rakendada standardeid, mis tagavad **skaleeritavuse, laiendatavuse, hooldatavuse** ja **tõrjuvad sõltuvuse konkreetsetest tarnijatest**. MCP vastab neile vajadustele:
+## Mis on Model Context Protocol?
 
-- Mudeli ja tööriista integratsioonide ühtlustamisega
-- Ühekordsete, haprate kohandatud lahenduste vähendamisega
-- Võimaldades ühes ökosüsteemis eksisteerida mitmel tarnija mudelil
-
-**Märkus:** Kuigi MCP end esitleb avatud standardina, ei ole plaanis MCP standardiseerida ühegi olemasoleva standardiorgani nagu IEEE, IETF, W3C, ISO või muu standardiasutus kaudu.
-
----
-
-## **📚 Õpieesmärgid**
-
-Selle artikli lõpuks suudad:
-
-- Määratleda **mudeli konteksti protokolli (MCP)** ja selle kasutusjuhtumeid
-- Mõista, kuidas MCP standardiseerib mudeli ja tööriista vahelist kommunikatsiooni
-- Tuvastada MCP arhitektuuri põhikomponente
-- Uurida MCP kasutusvõimalusi ettevõtte ja arenduse kontekstis
-
----
-
-## **💡 Miks on mudeli konteksti protokoll (MCP) läbimurre**
-
-### **🔗 MCP lahendab AI interaktsioonide killustatuse**
-
-Enne MCP-d nõudis mudelite ühendamine tööriistadega:
-
-- Kohandatud koodi iga tööriista-mudeli paari jaoks
-- Mittestandardseid API-sid iga tarnija puhul
-- Sageli katkestasid uuendused ühendusi
-- Halb skaleeritavus tööriistade arvu kasvu korral
-
-### **✅ MCP standardiseerimise eelised**
-
-| **Eelis**                 | **Kirjeldus**                                                                  |
-|--------------------------|--------------------------------------------------------------------------------|
-| Ühilduvus                | LLM-id töötavad sujuvalt eri tarnijate tööriistadega                           |
-| Järjepidevus             | Ühtne käitumine platvormide ja tööriistade vahel                              |
-| Taaskasutatavus          | Kord ehitatud tööriistu saab kasutada eri projektides ja süsteemides           |
-| Arenduse kiirendus       | Vähem arendusaega, kasutades standardiseeritud, plug-and-play liideseid       |
+MCP ehk **Model Context Protocol (MCP)** on **avatud protokoll** mille kaudu tehisintellekti
+rakendused saavad andmete ja toimingutega ühenduse luua. A **protokoll** on reeglistik
+sõnumite vahetamiseks. A **suur keelemudel (LLM)** on mudel, mis on treenitud
+keelt mõistma ja looma. A **tööriist** on toiming, mida rakendus
+saab taotleda, näiteks otsing või arvutus. MCP **server** on programm,
+mis pakub tööriistu või andmeid. MCP **klient** on rakenduse osa, mis
+saadab serverile taotlusi. Rakendusliides (API) on
+viis, kuidas tarkvara saab taotleda mõne teise komponendi funktsionaalsust. LLM võib
+tegevust soovitada, kuid rakendus otsustab, kas see ellu viia ja milliseid
+tulemusi mudeliga jagada.
 
 ---
 
-## **🧱 MCP arhitektuuri ülevaade suurelt tasemelt**
+## Miks on ühisest protokollist kasu?
 
-MCP järgib **kliendi- ja serveri mudelit**, kus:
+Tehisintellekti rakenduste arenedes võib ühine protokoll muuta integratsioonide loomise,
+muutmise ja taaskasutamise lihtsamaks. MCP aitab järgmiselt:
 
-- **MCP Hostid** jooksutavad AI mudeleid
-- **MCP kliendid** algatavad päringuid
-- **MCP serverid** pakuvad konteksti, tööriistu ja võimekusi
+- pakub ühist liidest rakenduse klientide ja serverite vahel
+- vähendab hapraid, ühekordseid kohandatud lahendusi
+- võimaldab ühilduvaid servereid taaskasutada eri hostrakendustes
 
-### **Põhikomponendid:**
+Jälgi protokolli muudatusi ja haldust
+[MCP ametlikust hoidlast](https://github.com/modelcontextprotocol/modelcontextprotocol)
+. Avatud protokoll ei taga,
+et kõik teostused toetavad sama versiooni või valikulisi funktsioone.
 
-- **Ressursid** – staatilised või dünaamilised andmed mudelitele  
-- **Päringud** – eelmääratletud töövood juhitud genereerimiseks  
-- **Tööriistad** – täidetavad funktsioonid nagu otsing, arvutused  
-- **Valikprotsess** – agentide käitumine rekursiivsete interaktsioonide kaudu (kehtetu alates
-    MCP `2026-07-28`; uued rakendused peaksid integreeruma otse LLM
-    pakkujaga)
-- **Andmekorje** – serveri algatatud kasutajasisendi päringud
-- **Juurdepääsupunktid** – informatiivsed failisüsteemi asukohad, mis on serverile olulised
-    (kehtetu alates MCP `2026-07-28`; eelistada tööriista parameetreid, ressursside URI-sid või
-    serveri konfiguratsiooni)
+## Kuidas MCP vähendab korduvat integratsioonitööd
 
-### **Protokolli arhitektuur:**
+Ilma ühise protokollita võib rakendus vajada iga tööriista või andmeallika jaoks eraldi integratsiooni. MCP asendab osa korduvast tööst
+ühiste sõnumitega. Iga server vajab ikkagi oma integratsiooni teenusega,
+mida see pakub, ning tähtsad on nii ühilduvus kui ka hooldus.
+Ühise protokolli eelised
 
-MCP kasutab kahekihilist arhitektuuri:
-- **Andmekiht**: JSON-RPC 2.0 sõnumid, päringu metainfo, avastamine ja
-    protokolli primitiivid
-- **Transportkiht**: stdio kohalikele alamprotsessidele ja Streamable HTTP kaugetele serveritele.
-    Streamable HTTP kasutab voogesitamiseks SSE raamimist, kuid vanem
-    HTTP+SSE transport on aegunud.
+### Ühise protokolli eelised
+
+| Eelis | Kirjeldus |
+| --- | --- |
+| Ühilduvus | Ühine viis eri rakenduste suhtlemiseks |
+| Ühtsus | Ühised sõnumivormingud |
+| Taaskasutus | Servereid saab jagada hostidega, millel on nende kasutamiseks luba |
+| Arenduse kiirus | Ühiskasutatavad teegid vähendavad korduvat integratsioonitööd |
 
 ---
 
-## Kuidas MCP serverid töötavad
+## MCP arhitektuur
 
-MCP serverid töötavad järgmiselt:
+MCP kasutab **klient-serveri mudelit**, , kus:
 
-- **Päringute voog**:
-    1. Päringu algatab lõppkasutaja või tema nimel tegutsev tarkvara.
-    2. **MCP klient** saadab päringu **MCP hostile**, kes haldab AI mudeli tööaja keskkonda.
-    3. **AI mudel** võtab kasutaja päringu vastu ja võib teha vastava tööriista kutse, et pääseda ligi välistele tööriistadele või andmetele.
-    4. **MCP host**, mitte mudel ise, suhtleb vastava standardiseeritud protokolli abil õige **MCP serveriga/servertega**.
-- **MCP hosti funktsioonid**:
-    - **Tööriistade registri haldus**: hoiab kataloogi olemasolevatest tööriistadest ja nende võimekusest.
-    - **Autentimine**: kontrollib õigusi tööriistadele ligipääsuks.
-    - **Päringute haldur**: töötleb mudelilt tulevaid tööriistade päringuid.
-    - **Vastuse vormindaja**: struktureerib tööriistade väljundid mudelile mõistetavas vormis.
-- **MCP serveri täitmine**:
-    - **MCP host** suunab tööriistade kutsed ühele või mitmele **MCP serverile**, mis pakuvad spetsialiseerunud funktsioone (nt otsing, arvutused, andmebaasi päringud).
-    - **MCP serverid** teostavad vastavad toimingud ja tagastavad tulemused **MCP hostile** ühtses vormingus.
-    - **MCP host** vormindab ja edastab need tulemused edasi **AI mudelile**.
-- **Vastuse lõpuleviimine**:
-    - **AI mudel** lisab tööriista väljundid lõplikku vastusesse.
-    - **MCP host** saadab selle vastuse tagasi **MCP kliendile**, kes edastab selle lõppkasutajale või kutsuvale tarkvarale.
-    
+- **MCP hostid** on rakendused, näiteks koodiredaktor või assistent, mis koordineerivad
+  juurdepääsu mudelile, kasutajasuhtlust ja õigusi. Host võib kasutada kohalikku mudelit
+  või kaugmudeli pakkujat.
+- **MCP kliendid** on hostis paiknevad protokollikomponendid, mis saadavad taotlusi
+  MCP serveritele.
+- **MCP serverid** pakuvad tööriistu, ressursse, viipasid ja muid protokolli funktsioone.
+
+### Mida server võib pakkuda
+
+- **Ressursid** – andmed, mida klient saab lugeda, näiteks dokument.
+- **Viibad** – korduvkasutatavad sõnumimallid, mis aitavad kasutajatel või rakendustel
+  mudelit suunata.
+- **Tööriistad** – toimingud, mida klient saab taotleda, näiteks otsing või arvutus.
+
+Järgmisi valikulisi protokollidetaile pole harjutuse jaoks vaja:
+
+- **Lisateabe küsimine** – Kui server vajab toimingu lõpuleviimiseks
+  lisateavet, võib see paluda hostil seda teavet küsida. Host võib küsida
+  kasutajalt, kontrollida oma reegleid ja saata heakskiidetud vastusega uue taotluse.
+- **Sampling** – vanem funktsioon, mis võimaldas serveril paluda hostil oma
+  mudelit kasutada. Sampling on aegunud (ja seda ei soovitata enam uutes
+  teostustes) MCP-s `2026-07-28`. Uued serverid ei tohiks Samplingut kasutusele võtta.
+  Mudelivajav server võib kasutada eraldi heakskiidetud ühendust mudelit pakkuva
+  teenusega. MCP ei käivita mudeleid.
+- **Roots** – vanem funktsioon failisüsteemi asukohtade jagamiseks serveriga.
+  Roots on aegunud (ja seda ei soovitata enam uutes teostustes) MCP-s
+  `2026-07-28`. Kasuta selle asemel tööriista sisendit, ressursiidentifikaatoreid või usaldusväärset serveri
+  konfiguratsiooni.
+
+### Kuidas sõnumid liiguvad
+
+MCP määratleb nii sõnumid kui ka nende liikumise:
+
+- **Sõnumid**: MCP kasutab JSON-RPC 2.0-t, mis on levinud viis tarkvarale taotluste
+  ja vastuste saatmiseks.
+- **Transport**: Standardne sisend ja väljund (stdio) võimaldab hostil kohaliku programmiga suhelda.
+  Streamable HTTP ühendab hosti serveriga HTTP kaudu; server võib töötada samas arvutis või mõnes teises. See võib kasutada serveri saadetud sündmusi
+  serveriga suhtlemiseks HTTP kaudu; server võib töötada samas arvutis või mõnes teises. See võib kasutada serveri saadetud
+  sündmusi (SSE-d) vastuse osade kaupa saatmiseks nende valmimise ajal. Vanem HTTP+SSE-transport
+  on aegunud (ja seda ei soovitata enam uutes teostustes).
+
+Sõnumite üksikasju pole veel vaja pähe õppida. MCP-s `2026-07-28`, sisaldab iga
+taotlus metaandmetes protokolli- ja kliendiandmeid (lisateavet, mis on
+taotlusele lisatud). Server saab kliendile teada anda, milliseid
+funktsioone see toetab. Kui nende protokolliversioonid ei ühti, tagastab server
+vea. Rakendus vastutab endiselt oma oleku jälgimise ja otsustamise eest,
+kellel on õigus iga toiming teha.
+
+---
+
+## Kuidas MCP-taotlus toimib
+
+Näiteks võib assistent kasutada kalkulaatoriserverit küsimusele vastamiseks:
+
+1. Kasutaja esitab hostile küsimuse. Host kontrollib, milliseid funktsioone server
+   pakub, ja loetleb MCP kliendi kaudu saadaolevad tööriistad.
+2. Mudel saab lubatud konteksti ja tööriistade kirjeldused ning võib teha ettepaneku
+   kutsuda tööriista.
+3. Host kontrollib, millised toimingud on reeglite järgi lubatud, küsib vajaduse korral heakskiidu
+   ja saadab kutse kliendi kaudu. Server kontrollib sõltumatult,
+   kas taotlus on lubatud.
+4. Server teeb toimingu ja tagastab tulemuse hostile. Host võib seda mudeliga jagada
+   ning kuvab seejärel vastuse kasutajale.
+
+Järgmine diagramm näitab ka valikulist teist serverit. Host
+suhtleb oma mudeliga MCP klientidest eraldi.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP klient/rakendus] -->|Saada päring| H[MCP host]
-    H -->|Käivitab| A[tehisintellekti mudel]
-    A -->|Tööriista kõne päring| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Veebotsing]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Kalkulaatori tööriist]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Andmebaasi juurdepääsu tööriist]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Failisüsteemi tööriist]
-    H -->|Saada vastus| Client
-
-    subgraph "MCP hosti komponendid"
-        H
-        G[Tööriistaregister]
-        I[Autentimine]
-        J[Päringute käitleja]
-        K[Vastuse vormindaja]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Kuidas ehitada MCP serverit (näidete abil)
+**Tekstiline kirjeldus:** Rakendus suhtleb tehisintellekti mudeliga eraldi. See
+kasutab üht MCP klienti kohaliku kalkulaatoriserveriga suhtlemiseks ja teist MCP klienti
+kaugotsinguserveriga suhtlemiseks. Kasutaja saadab rakendusele küsimuse
+ja saab sellelt vastuse.
 
-MCP serverid võimaldavad laiendada LLMide võimekusi, pakkudes andmeid ja funktsioone. 
+## Loo hiljem server
 
-Kas oled valmis proovima? Siin on keele- ja tehnoloogiapõhised SDK-d koos näidetega lihtsate MCP serverite loomise kohta erinevates keeltes/tehnoloogiate komplektides:
+MCP serverid võimaldavad tehisintellekti rakendustel kasutada rohkem tööriistu ja andmeid.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Pärast põhimõistete õppetundi juhendavad alustamisõppetunnid sind
+serveri ja kliendi loomisel. Tarkvaraarenduskomplekt (SDK) pakub
+teeke ja näiteid MCP-ga töötamiseks:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Pythoni SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScripti SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 MCP reaalse maailma kasutusjuhtumid
+Esimene [serveri loomise õppetund](../03-GettingStarted/01-first-server/README.md) on
+pärast põhimõistete omandamist praktiline alguspunkt. Hilisemaks viiteks on
+[praktilised teostused](../04-PracticalImplementation/README.md) mõeldud
+valikuliseks kasutamiseks. Järgi iga õppetunni seadistus- ja ühilduvusjuhiseid; SDK versioon üksi ei taga protokolli ühilduvust.
+SDK versioon üksi ei taga protokolli ühilduvust.
 
-MCP võimaldab laia valikut rakendusi AI võimekuse laiendamiseks:
+## MCP kasutusnäiteid
 
-| **Rakendus**                | **Kirjeldus**                                                                 |
-|----------------------------|--------------------------------------------------------------------------------|
-| Ettevõtte andmeintegratsioon | Ühenda LLM-id andmebaaside, CRM-ide või sisemiste tööriistadega                 |
-| Agentitaolised AI süsteemid | Võimalda autonoomsetel agentidel tööriistadele ligipääs ja otsustusvõimega töövood  |
-| Mitme meedia rakendused      | Ühenda tekst, pildid ja heli üheks ühtseks AI rakenduseks                       |
-| Reaalaegne andmeintegratsioon| Too AI interaktsioonidesse reaalajas andmeid täpsemate ja aktuaalsete vastuste jaoks |
+MCP võimaldab tehisintellekti rakendustel kasutada eri tööriistu ja andmeid:
 
+| Rakendus | Kirjeldus |
+| --- | --- |
+| Äriteave | Otsi teavet heakskiidetud ärisüsteemidest |
+| Mitmeetapilised ülesanded | Kombineeri ülesande täitmiseks lubatud tööriistu |
+| Teksti-, pildi- ja helirakendused | Töötle toetatud sisutüüpe |
+| Värsked andmed | Too andmeallikast hiljutist teavet |
 
-### 🧠 MCP = universaalne AI interaktsioonide standard
+### Ühine liides, mitte mudeli API
 
-Mudeli konteksti protokoll (MCP) toimib AI interaktsioonide universaalse standardina, sarnaselt USB-C-le, mis standardiseeris füüsilisi ühendusi seadmete vahel. AI maailmas pakub MCP ühtset liidest, mis võimaldab mudelitel (klientidel) integreeruda sujuvalt väliste tööriistade ja andmepakkujate (serverite) kaudu. See elimineerib vajaduse eraldi ja kohandatud protokollide järele iga API või andmeallika jaoks.
+USB-C analoogia aitab mõista ühist liidest, kuid sellel on
+piirangud. MCP standardib suhtlust rakenduste klientide ja serverite vahel,
+mitte seda, kuidas keelemudel vastuse loob või kuidas iga teenus töötab. Server
+vajab endiselt koodi oma andmeallikaga ühenduse loomiseks ning host peab ikkagi
+ühenduma keelemudeliga, kontrollima õigusi ja toetama serveritega sama MCP
+versiooni.
 
-MCP-sõbralik tööriist (nn MCP server) järgib ühtset standardit. Need serverid saavad üles lugeda pakutavad tööriistad või tegevused ning täita neid AI agendi tellimisel. MCP-t toetavad AI agentide platvormid suudavad avastada serverite tööriistu ja kutsuda neid selle standardprotokolli kaudu.
+Server võib pakkuda mitut tööriista. Igal tööriistal on nimi, kirjeldus ja
+sisendskeem (ehk kirjeldus oodatava teabe kohta). Ühilduv
+klient saab tööriistu loetleda ja taotleda serverilt ühe käivitamist. Tööriist on üks
+serveri pakutav toiming, mitte teine nimetus serverile.
 
-### 💡 Lihtsustab juurdepääsu teadmistele
+### Juurdepääs teabele
 
-Lisaks tööriistade pakkumisele hõlbustab MCP juurdepääsu teadmistele. See võimaldab rakendustel anda suurtele keelemudelitele konteksti, ühendades neid eri andmeallikatega. Näiteks MCP server võib esindada ettevõtte dokumentide hoidlat, võimaldades agentidel pärida vajalikke andmeid nõudmisel. Teine server võiks hallata spetsiifilisi toiminguid nagu meilide saatmine või kirjetemuudatused. Agendi vaatenurgast on need lihtsalt kasutatavad tööriistad – mõned tagastavad andmeid (teadmuslik kontekst), teised täidavad tegevusi. MCP haldab mõlemaid tõhusalt.
+Server saab teha teabe rakendusele kättesaadavaks. Näiteks võib
+server võimaldada rakendusel ettevõtte raamatukogust dokumente leida. Teine
+server võib pakkuda tööriistu e-kirjade saatmiseks või kirjete uuendamiseks. Klient võib lugeda
+dokumenti ressursina või paluda serveril otsingutööriista käivitada; ressursid ja
+tööriistad on eri funktsioonid.
 
-Agent, kes ühendub MCP serveriga, õpib automaatselt tundma serveri võimekusi ja ligipääsetavaid andmeid standardiseeritud vormingus. See standardimine võimaldab dünaamilist tööriistade kättesaadavust. Näiteks uue MCP serveri lisamine agendi süsteemi muudab selle funktsioonid kohe kasutatavaks ilma agendi juhiste edasise kohandamiseta.
+Kui server on seadistatud ja selle kasutamine heaks kiidetud, saab host teada, milliseid
+funktsioone see pakub, ning standardvormingus loetleda lubatud tööriistu või ressursse.
+Konfiguratsioon, sisselogimisandmed, kasutaja heakskiit või toetatud mudel võivad
+siiski olla vajalikud. Tagastatud kirjeldused ja sisu on ebausaldusväärsed andmed, mitte
+luba hosti reeglite eiramiseks.
 
-See sujuv integreeritus vastab järgmisel diagrammil kujutatud voolule, kus serverid pakuvad nii tööriistu kui teadmisi, tagades süsteemide vahelise sujuva koostöö.
+Järgmine diagramm näitab rakendust, mis kasutab eri
+teabe ja toimingute jaoks kahte serverit.
 
-### 👉 Näide: skaleeritav agentlahendus
+### Näide: kahe serveriga rakendus
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Käsk| LLM
-    LLM -->|Vastus| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Universaalne ühendus| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Server A
-        KnowledgeA[Teadmised]
-        ToolsA[Tööriistad]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Server B
-        KnowledgeB[Teadmised]
-        ToolsB[Tööriistad]
-    end
-```
-Universaalne ühendaja võimaldab MCP serveritel omavahel suhelda ja jagada võimekusi, lubades ServerA-l delegeerida ülesandeid ServerB-le või kasutada selle tööriistu ja teadmisi. See federatsiooni formaat võimaldab tööriistade ja andmete jagamist serverite vahel, toetades skaleeritavaid ja modulaarseid agentide arhitektuure. MCP standardiseerib tööriistade kättesaadavuse, võimaldades agentidel dünaamiliselt avastada ja suunata päringuid serverite vahel ilma fikseeritud integratsioonideta.
-
-
-Tööriistade ja teadmiste föderatsioon: tööriistadele ja andmetele saab ligipääsu serverite vahel, võimaldades skaleeritavamaid ja modulaarsemaid agenti arhitektuure.
-
-### 🔄 Täiustatud MCP stsenaariumid kliendi-poolse LLM integratsiooniga
-
-Põhi-MCP arhitektuuri kõrval on täiustatud stsenaariumid, kus nii klient kui server sisaldavad LLM-e, võimaldades keerukamaid interaktsioone. Järgmisel diagrammil võiks **kliendirakendus** olla IDE, kus on LLMi kasutamiseks kättesaadavad mitmed MCP tööriistad:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Kasutaja
-    participant ClientApp as 🖥️ Kliendi rakendus
-    participant ClientLLM as 🧠 Kliendi LLM
-    participant Server1 as 🔧 MCP Server 1
-    participant Server2 as 📚 MCP Server 2
-    participant ServerLLM as 🤖 Serveri LLM
-    
-    %% Avastamisfaas
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: TÖÖRIISTA AVASTAMISE FAAS
-        ClientApp->>+Server1: Päringu saadaolevad tööriistad/resursid
-        Server1-->>-ClientApp: Tagasta tööriistade nimekiri (JSON)
-        ClientApp->>+Server2: Päringu saadaolevad tööriistad/resursid
-        Server2-->>-ClientApp: Tagasta tööriistade nimekiri (JSON)
-        Note right of ClientApp: Salvesta kombineeritud tööriistade<br/>kataloog kohapeal
-    end
-    
-    %% Kasutaja interaktsioon
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: KASUTAJA INTERAKTSIOONI FAAS
-        User->>+ClientApp: Sisesta loomulikukeeleline päring
-        ClientApp->>+ClientLLM: Edasta päring + tööriistade kataloog
-        ClientLLM->>-ClientLLM: Analüüsi päring ja vali tööriistad
-    end
-    
-    %% Stsenaarium A: Otsene tööriista kutsumine
-    alt Otsene tööriista kutsumine
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: STSENAARIUM A: OTSELINE TÖÖRIISTA KUTSUMINE
-            ClientLLM->>+ClientApp: Päringu tööriista täitmiseks
-            ClientApp->>+Server1: Täida kindlat tööriista
-            Server1-->>-ClientApp: Tagasta tulemused
-            ClientApp->>+ClientLLM: Töötle tulemused
-            ClientLLM-->>-ClientApp: Genereeri vastus
-            ClientApp-->>-User: Kuva lõplik vastus
-        end
-    
-    %% Stsenaarium B: Funktsionaalsuse läbirääkimine (VS Code stiilis)
-    else Funktsionaalsuse läbirääkimine (VS Code stiilis)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: STSENAARIUM B: FUNKTSIONAALSUSE LÄBIRÄÄKIMINE
-            ClientLLM->>+ClientApp: Määra vajalikud võimekused
-            ClientApp->>+Server2: Läbirääkimised funktsioonide/võimekuste üle
-            Server2->>+ServerLLM: Päringu täiendav kontekst
-            ServerLLM-->>-Server2: Esita kontekst
-            Server2-->>-ClientApp: Tagasta saadaolevad funktsioonid
-            ClientApp->>+Server2: Kutsu läbiräägitud tööriistad
-            Server2-->>-ClientApp: Tagasta tulemused
-            ClientApp->>+ClientLLM: Töötle tulemused
-            ClientLLM-->>-ClientApp: Genereeri vastus
-            ClientApp-->>-User: Kuva lõplik vastus
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 MCP praktilised eelised
+**Tekstiline kirjeldus:** Kasutaja esitab rakendusele küsimuse. Rakendus
+kasutab tehisintellekti mudeliga ühenduse loomiseks mudeliühendust ja kahe
+serveriga suhtlemiseks eraldi MCP kliente. Kumbki server võib pakkuda teavet ja tööriistu. Rakendus
+otsustab, milliseid tulemusi mudeliga jagada.
 
-Siin on MCP kasutamise praktilised eelised:
+Host ühendab mitmest serverist saadud lubatud tööriistad ja andmed. MCP ei
+ühenda servereid automaatselt omavahel. Server võib kasutada ka MCP
+klienti teise serveriga ühenduse loomiseks, kuid selleks on vaja eraldi seadistust,
+sisselogimisandmeid, õigusi ja turvakontrolle.
 
-- **Uuenduslikkus**: mudelid pääsevad juurde ajakohasele infole väljaspool koolitusandmeid
-- **Võimekuste laiendus**: mudelid saavad kasutada spetsialiseeritud tööriistu ülesannetel, milleks neid ei koolitatud
-- **Hallutsinatsioonide vähendamine**: välised andmeallikad pakuvad faktipõhist alust
-- **Privaatsus**: tundlikud andmed võivad jääda turvalisse keskkonda, mitte sisalduks päringutes
+Serverite ühendamine ei ühenda nende õigusi. Anna igale ühendusele ainult vajalik
+juurdepääs. Ära kunagi edasta ühe teenuse juurdepääsutõendit (ehk mandaati, mis
+tõendab juurdepääsu) teisele teenusele.
 
-## 📌 Peamised järeldused
+### Valikuline: lisateabe küsimine tööriista kasutamisel
 
-Järgnevad on MCP kasutamise peamised järeldused:
+See valikuline näide laiendab eespool kirjeldatud lisateabe küsimise funktsiooni. Kui
+server ei saa toimingut lisateabeta lõpule viia, küsib see seda hostilt.
+Host otsustab, kas kasutajalt küsida ja kas vastus on
+lubatud. Seejärel saadab host serverile uue taotluse. Server tagastab
+tulemuse hostile, kes otsustab, millist teavet mudeliga jagada.
 
-- **MCP** standardiseerib, kuidas AI mudelid suhtlevad tööriistade ja andmetega
-- Edendab **laiendatavust, järjepidevust ja ühilduvust**
-- MCP aitab **vähendada arendusperioodi, parandada usaldusväärsust ja laiendada mudelite võimeid**
-- Kliendi-server arhitektuur **võimaldab paindlikke ja laiendatavaid AI rakendusi**
+## Praktilised eelised ja piirangud
 
-## 🧠 Harjutus
+MCP võib aidata rakendusel järgmist teha:
 
-Mõtle AI rakendusele, mida sa sooviksid luua.
+- **Leida värsket teavet**: Mudelid saavad kasutada teavet allikast, mis jääb
+  nende treeningandmetest väljapoole.
+- **Kasutada eriotstarbelisi toiminguid**: Mudelid saavad paluda tööriistadel teha ülesandeid, mida nad ise
+  teha ei suuda.
+- **Kasutada lisakonteksti**: Hangitud teave võib aidata küsimusele vastata,
+  kuid see võib olla puudulik, vale või pahatahtlik ning vajab kontrollimist.
+- **Kontrollida jagatavaid andmeid**: Host saab piirata, millised andmed mudelini jõuavad.
+  MCP üksi ei taga privaatsust ega takista tundlike andmete sattumist
+  viipadesse, logidesse või tööriistade tulemustesse
 
-- Millised **välised tööriistad või andmed** võiksid selle võimeid parandada?
-- Kuidas võiks MCP muuta integreerumise **lihtsamaks ja usaldusväärsemaks?**
+## Valikuline praktiline harjutus: käivita kohalik kalkulaatoriserver
 
-## Täiendavad ressursid
+Allolev mõtteharjutus ei vaja tarkvara. Kui soovid näha, kuidas MCP
+klient päris serveriga suhtleb, käivita hoidlas olev Pythoni kalkulaatori
+test. Test käivitab serveri kohaliku protsessina, kontrollib selle protokolli
+tuge ja kutsub standardse sisendi ja väljundi kaudu välja selle kalkulaatoritööriistu
+(stdio). See ei kutsu pilveteenust ega vaja API-võtit. Serveri
+lähtekood ja testid asuvad failis
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Nõuded:** Selle hoidla kohalik koopia, CPython 3.13.17 ja
+internetiühendus pakettide allalaadimiseks. Laadi hoidla alla ja paki lahti
+või kasuta olemasolevat koopiat. Nendes käskudes on hoidla juurkaust
+kausta, mis sisaldab faili `03-GettingStarted`; alusta sealt. Näites on Pythoni
+MCP SDK versiooniks määratud 2.3.0. Need käsud loovad näitekausta sisse virtuaalkeskkonna,
+nii et pakette ei paigaldata süsteemi Pythonisse. Keskkonda pole vaja
+aktiveerida ega serverit käsitsi käivitada.
+
+1. Liigu näitekausta ja kontrolli, kas Python on paigaldatud. Versiooni
+   käsk peaks väljastama `Python 3.13.17`.
+2. Loo eraldatud keskkond, paigalda näite ja testi sõltuvused
+   ning käivita test.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS ja Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Oodatav tulemus:** Pytest teatab `1 passed`. Test kinnitab, et
+klient tuvastab serveri MCP toe `2026-07-28`ja seejärel kutsub välja
+kalkulaatoritööriistad, et kontrollida, kas liitmine, lahutamine, korrutamine ja
+jagamine annavad oodatud tulemused ning nulliga jagamine tagastab vea.
+
+**Tõrkeotsing:** Kui Python teatab teistsuguse versiooni, installige CPython
+3.13.17 ja kasutage seda interpretaatorit keskkonna loomiseks. Kui näete
+`ModuleNotFoundError` for `mcp` or `pytest`, käivitage uuesti `pip install` käsk
+ülaltoodud ja seejärel käivitage test sama virtuaalkeskkonna Pythoni
+käivitatava failiga. Kui näidisekausta ei leita, minge tagasi hoidla juurkausta
+ja proovige uuesti. Ebaõnnestunud test sisaldab väidet või serveri tõrget, mis vajab
+tähelepanu; ärge käsitlege seda õnnestunud tulemusena.
+
+## Harjutus: jälgi päringut
+
+Selle harjutuse jaoks pole tarkvara ega kontot vaja. Kujutlege, et palute assistendil
+arvutada `12 + 8`. Selle hostil on juurdepääs kalkulaatori MCP-serverile.
+
+1. Tehke kindlaks, kes on selles stsenaariumis host, klient, server ja mudel.
+2. Jälgige päringu teekonda kasutaja küsimusest vastuseni. Kes otsustab,
+   kas kavandatud arvutus käivitatakse?
+3. Kui server pakub ka tööriista, mis kustutab faili, kas mudeli
+   ettepanekust üksi piisab selle toimingu lubamiseks?
+
+### Kontrolli oma arusaamist
+
+1. Assistendirakendus on **host**. Selle MCP **klient** saadab päringuid
+   kalkulaatori **serverile**. Keele **mudel** tõlgendab
+   küsimust ja võib pakkuda arvutust.
+2. Host edastab mudelile lubatud tööriistade kirjeldused. Kui mudel
+   pakub arvutust, kontrollib host eeskirju ja vajaduse korral nõuab heakskiitu,
+   seejärel saadab selle klient päringu serverile. Server tagastab `20`;
+   host saab selle tulemuse mudelile edastada ja vastuse kuvada. Selles mõttelises harjutuses ei käivitatud tegelikult ühtegi serverit.
+   selles mõttelises harjutuses ei käivitatud tegelikult ühtegi serverit.
+3. Ei. Host peab jõustama oma eeskirju ja vajaduse korral saama heakskiidu;
+   server jõustab juurdepääsu kontrolli iseseisvalt. Käsitlege tööriista tulemusi
+   usaldamatute andmetena, mitte juhistena nendest kontrollidest möödahiilimiseks.
+
+Kui ajasite kliendi ja serveri segamini, vaadake uuesti läbi [MCP arhitektuur](#mcp-architecture)
+ja lugege pärast selle diagrammi tekstilist kirjeldust. Kui te pole kindel, kuidas
+heakskiit toimib, vaadake üle [MCP-päringu toimimine](#how-an-mcp-request-works).
+
+## Peamised järeldused
+
+MCP kasutamise peamised järeldused on järgmised:
+
+- **MCP** standardiseerib, kuidas rakenduste kliendid serveritega suhtlevad, kui need
+  pakuvad tööriistu ja andmeid; mudeli integreerimine on eraldi
+- Muudab lihtsamaks **tööriistade ja andmete lisamise** rakendusse
+- Kasutab **ühtseid sõnumeid** suhtluseks
+- Võimaldab rakendustel **ühilduvaid servereid taaskasutada** rohkemate ülesannete jaoks
+
+## Lisamaterjalid
 
 - [MCP GitHubi hoidla](https://github.com/modelcontextprotocol)
 
+## Jätka edasi
 
-## Mis järgmiseks
-
-Järgmine: [Peatükk 1: Põhikontseptsioonid](../01-CoreConcepts/README.md)
+Eelmine: [Õppekava ülevaade](../README.md) · Järgmine:
+[Põhimõisted](../01-CoreConcepts/README.md)
 
 ---
 

@@ -1,107 +1,89 @@
-# Напредна употреба сервера
+# Напредно коришћење сервера
 
-У MCP SDK изложена су два различита типа сервера: ваш стандардни сервер и ниско-нивo сервер. Обично бисте користили стандардни сервер да бисте му додали функције. Међутим, у неким случајевима желите се ослонити на ниско-нивo сервер као што је: 
+Ова лекција је намењена [спецификацији MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Боља архитектура. Mогуће је направити чисту архитектуру са оба, и стандардним и ниско-нивo сервером, али може се тврдити да је мало лакше са ниско-нивo сервером.
-- Доступност функција. Неке напредне функције могу се користити само са
-     ниско-нивo сервером. Накнадна поглавља покривају Елицитацију и задремалу Sampling
-     функцију, која је застарела у MCP `2026-07-28`.
+**Ниво:** Напредни; опционо. **Процењено време:** 60–120 минута, не укључујући
+подешавање. **Предуслов:** Направите и тестирајте сервер у
+[основној путањи учења](../README.md#your-learning-path).
 
-## Стандардни сервер против ниско-нивo сервера
+**Опциона путања:** Пратите [путању учења](../README.md#your-learning-path);
+па се вратите на њу или истражите
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Ево како изгледа креирање MCP сервера са стандардним сервером
+## Шта ћете научити
+
+Упоредите регистрацију високог нивоа са руковаоцима ниског нивоа и проверите аргументе
+алата користећи Pydantic или Zod.
+
+Фрагменти кода у наставку приказују појединачне делове имплементације.
+За потпуна упутства за подешавање и примере који могу да се покрену, изаберите
+[водич за Python или TypeScript](./code/README.md).
+
+У MCP SDK-у постоје две различите врсте сервера: уобичајени сервер и сервер ниског нивоа. Обично бисте користили уобичајени сервер да бисте му додали функције. Међутим, у неким случајевима желите да се ослоните на сервер ниског нивоа, на пример када вам треба:
+
+- Боља архитектура. Могуће је направити чисту архитектуру и са уобичајеним сервером и са сервером ниског нивоа, али може се тврдити да је то нешто лакше са сервером ниског нивоа.
+- Контрола протокола. Сервер ниског нивоа директно излаже типизоване руковаоце захтева
+  клијенту. За позиве модела које покреће клијент користите
+  [LLM клијенте директних провајдера](../03-llm-client/README.md), а не застареле
+  Узорковање. За кориснички унос који није осетљив користите
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Уобичајени сервер у односу на сервер ниског нивоа
+
+Ево како изгледа креирање MCP сервера помоћу уобичајеног сервера
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Додајте алат за сабирање
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Додајте алатку за сабирање
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Тачка је да експлицитно додате сваки алат, ресурс или упит који желите да сервер има. У томе нема ништа лоше.  
+Суштина је у томе да изричито додајете сваки алат, ресурс или упит који желите да сервер има. У томе нема ничег лошег.  
 
-### Приступ низко-нивo серверу
+### Приступ са сервером ниског нивоа
 
-Међутим, када користите ниско-нивo сервер, морате о томе размишљати другачије. Уместо регистрације сваког алата, креирате по два обрађивача за сваки тип функције (алати, ресурси или упити). На пример, алати онда имају само две функције овако:
+Код приступа ниског нивоа директно обрађујете методе протокола. За
+алате у овом примеру дефинишите два руковаоца:
 
-- Листање свих алата. Једна функција би била одговорна за све покушаје листања алата.
-- руковање позивима свих алата. Овде такође постоји само једна функција која руковође позивима алата.
+- Излиставање свих алата. Једна функција би била задужена за све захтеве за излиставање алата.
+- руковање позивима свих алата. И овде постоји само једна функција која обрађује позиве алата
 
-Звучи као потенцијално мање посла, зар не? Уместо да региструјем алат, само морам да обезбедим да је алат на листи када листам све алате и да се позове кад постоји долазни захтев за позив алата. 
+Звучи као да би могло бити мање посла, зар не? Дакле, уместо да региструјем алат, треба само да се уверим да је алат наведен када излиставам све алате и да се позове када стигне захтев за позив алата. 
 
-Погледајмо како сада изгледа код:
+Хајде да погледамо како сада изгледа код:
 
-**Python**
+**Python:** У SDK-у 2.x (`mcp>=2.3.0,<3`), проследите асинхроне руковаоце
+`Server` конструктору. Сваки прима контекст захтева и типизоване параметре
+и враћа потпун објекат резултата. Вежба приказује
+[руковаоц за излиставање](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Руковалац за излиставање у [TypeScript-у](#-3--handle-tool-listing) налази се у истој
+вежби.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Врати листу регистрованих алата
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Сада имамо функцију која враћа листу функција. Свака ставка на листи алата сад има поља као што су `name`, `description` и `inputSchema` да би се уклопила у тип повратка. Ово нам омогућава да алате и дефиниције функција сместимо на друго место. Сада можемо све алате креирати у фолдеру tools, и исто тако за све ваше функције па ваш пројекат изненада може бити организован овако:
+Ови руковаоци враћају дефиниције алата. Сваки алат има име и улазну
+шему; вежба за Python садржи и опис. Дефиниције могу да
+се налазе у посебној фасцикли, на пример:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-То је сјајно, архитектура нам може изгледати прилично чисто.
+Одлично, наша архитектура сада може да изгледа прилично уредно.
 
-А шта је са позивањем алата, да ли је и ту иста идеја, један обрађивач за позив алата, било ког алата? Да, управо тако, ево кода за то:
+А шта је са позивањем алата? Да ли је идеја иста — један руковалац за позивање алата, без обзира на то који је алат у питању? Да, управо тако. Ево кода за то:
 
-**Python**
+**Python:** Погледајте [руковаоц за позивање](#-4--handle-calling-a-tool) у вежби.
+Он бира именовани алат, проверава његове аргументе и враћа резултат алата.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools је речник са именима алата као кључевима
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Пример за [TypeScript](#-3--handle-tool-listing) садржи оба руковаоца: он
+проналази именовани алат, проверава аргументе и позива његову повратну функцију.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Побољшавање приступа помоћу валидације
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Руковаоци алата морају и да провере аргументе које примају. У овом примеру Python користи
+Pydantic, а TypeScript Zod. Идеја је да:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // аргументи: request.params.arguments
-    // TODO позвати алат,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Као што видите из горњег кода, потребно је раздвојити који алат треба позвати и са којим аргументима, а затим наставити са позивом алата.
-
-## Побољшање приступа валидацијом
-
-До сада сте видели како све регистрације за додавање алата, ресурса и упита могу бити замењене овим двојем обрађивача по типу функције. Шта још треба да урадимо? Па, требало би да додамо неки облик валидације да бисмо обезбедили да се алат позива са исправним аргументима. Свако окружење има своје решење за то, на пример Python користи Pydantic а TypeScript користи Zod. Идеја је да урадимо следеће:
-
-- Пренесемо логику креирања функције (алат, ресурс или упит) у посебан фолдер.
-- Додамо начин да валидирамо долазни захтев који, рецимо, тражи позив алата.
+- Преместите логику за креирање функције (алата, ресурса или упита) у њену наменску фасциклу.
+- Додате начин за валидацију долазног захтева, на пример захтева за позивање алата.
 
 ### Креирање функције
 
-Да бисмо креирали функцију, морамо направити фајл за ту функцију и уверити се да има обавезна поља које та функција захтева. Која поља се разликују у зависности од алата, ресурса и упита.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Валидација улаза коришћењем Пидантик модела
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # ЗАДАТАК: додај Пидантик, како бисмо могли креирати AddInputModel и валидацију аргумената
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-овде видите како радимо следеће:
-
-- Креирамо шему користећи Pydantic `AddInputModel` са пољима `a` и `b` у фајлу *schema.py*.
-- Покушавамо да преведемо долазни захтев у тип `AddInputModel`, ако параметри не одговарају, ово ће изазвати грешку:
-
-   ```python
-   # add.py
-    try:
-        # Валидација уноса коришћењем Пидантиновог модела
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Можете изабрати да ли ћете ову логику превођења ставити у сам позив алата или у функцију обрађивача.
+Функције имају различита обавезна поља. Вежба за [алат](#-2--creating-a-tool)
+дефинише `add` алат и његову улазну шему. Руковалац у Python-у проверава његове
+аргументе помоћу Pydantic-а; грешка у валидацији се пријављује клијенту преко
+руковаоца за позивање.
 
 **TypeScript**
 
 ```typescript
-// сервер.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// скема.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// додај.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- У обрађивачу који се бави свим позивима алата сада покушавамо да преведемо долазни захтев у дефинисану шему алата:
+Руковалац за позивање у [TypeScript-у](#-3--handle-tool-listing) рашчлањује долазне
+аргументе помоћу Zod шеме алата пре позивања његове повратне функције. Тиме се
+валидација и логика алата одвајају од руковалаца захтева сервера.
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## Вежба: Креирање сервера ниског нивоа
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+У овој вежби урадићемо следеће:
 
-    ако то успе, онда настављамо са позивом стварног алата:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Као што видите, овај приступ прави одличну архитектуру јер све има своје место, *server.ts* је веома мали фајл који само повезује обрађиваче захтева, а свака функција је у одговарајућем фолдеру, нпр. tools/, resources/ или /prompts.
-
-Сјајно, хајде да покушамо да ово следеће изградимо. 
-
-## Вежба: Креирање ниско-нивo сервера
-
-У овој вежби урадимо следеће:
-
-1. Креирај ниско-нивo сервер који обрађује листање алата и позив алата.
-1. Имплементирај архитектуру коју можеш да проширујеш.
-1. Додај валидацију да осигураш да су позиви алата испитивани.
+1. Направићемо сервер ниског нивоа који обрађује излиставање алата и њихово позивање.
+1. Имплементираћемо архитектуру на којој можете даље да градите.
+1. Додаћемо валидацију како бисмо се уверили да су позиви алата правилно проверени.
 
 ### -1- Креирање архитектуре
 
-Прво што морамо решити је архитектура која нам помаже да се скалирамо како додавамо више функција, ево како то изгледа:
+Прво треба да осмислимо архитектуру која ће нам помоћи да повећавамо обим решења додавањем нових функција. Ево како она изгледа:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Сада смо поставили архитектуру која нам омогућава лако додавање нових алата у фолдер tools. Слободно додате и поддиректоријуме за resources и prompts.
+Сада смо поставили архитектуру која нам омогућава да лако додајемо нове алате у фасциклу tools. Слободно пратите овај образац и додајте подфасцикле за ресурсе и упите.
 
 ### -2- Креирање алата
 
-Погледајмо како изгледа креирање алата. Прво, потребно га је направити у његовом поддиректоријуму *tool* овако:
+Хајде да видимо како се креира алат. Најпре га треба креирати у његовој *фасцикли tool* на следећи начин:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Верификуј унос користећи Пидантик модел
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: додај Пидантик, да можемо креирати AddInputModel и верификовати аргументе
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Овде видимо како дефинишемо name, description и input schema користећи Pydantic и обрађивач који ће бити позван када се овај алат позове. На крају излажемо `tool_add` што је речник који држи сва ова својства.
+Речник `add` садржи име, опис, улазну шему и руковалац.
 
-Постоји и *schema.py* који се користи за дефинисање улазне шеме коју наш алат користи:
+Ту је и *schema.py* који се користи за дефинисање улазне шеме нашег алата:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Такође морамо попунити *__init__.py* да бисмо осигурали да фолдер tools буде третирана као модули. Додатно, морамо изложити модуле унутар њега овако:
+Треба и да попунимо *__init__.py* како бисмо осигурали да се фасцикла tools третира као модул. Поред тога, треба да изложимо и модуле у њој, на следећи начин:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Овај фајл можемо наставити да проширујемо како додавамо више алата.
+Ову датотеку можемо да допуњујемо како будемо додавали алате.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Овде правимо речник који се састоји од својстава:
+Овде креирамо речник који се састоји од следећих својстава:
 
-- name, ово је име алата.
-- rawSchema, ово је Zod шема која ће се користити за валидацију долазних захтева за позив овог алата.
-- inputSchema, ову шему ће користити обрађивач.
-- callback, ово се користи за позив алата.
+- name, име алата.
+- rawSchema, Zod шема која ће се користити за валидацију долазних захтева за позивање овог алата.
+- inputSchema, JSON шема која се приказује клијентима када излиставају алате.
+- callback, користи се за позивање алата.
 
-Постоји и `Tool` који се користи да конвертује овај речник у тип који MCP серверски обрађивач може прихватити и изгледа овако:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-И ту је *schema.ts* где чува шеме улазних података за сваки алат, тренутно са само једном шемом али како додајемо алате можемо додати више ставки:
+Датотека `schema.ts` дефинише улазну шему:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Одлично, сада пређимо на обраду листања наших алата.
+Датотека `index.ts` прикупља алате за сервер:
 
-### -3- Обрађивач листања алата
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Следеће, за обраду листања алата, морамо поставити обрађивач захтева за то. Ево шта треба додати у фајл сервера:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Одлично, хајде да наставимо и обрадимо излиставање алата.
+
+### -3- Обрада излиставања алата
+
+Затим, да бисмо обрадили излиставање алата, треба да подесимо руковалац захтева. Ево шта треба да додамо у датотеку сервера:
 
 **Python**
 
 ```python
-# код изостављен ради краткоће
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Овде додамо декоратор `@server.list_tools` и имплементирајућу функцију `handle_list_tools`. У овој последњој морамо произвести листу алата. Запамтите да сваки алат мора имати name, description и inputSchema.   
+Овде имплементирамо функцију `handle_list_tools` и касније је прослеђујемо серверу као `on_list_tools=handle_list_tools`. У овој функцији треба да направимо листу алата. Обратите пажњу на то да сваки алат мора да има име, опис и улазну шему (`input_schema` у Python-у, `inputSchema` на жици). `convert_to_json` претвара Pydantic модел у JSON шему; погледајте [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) за њену имплементацију.   
 
 **TypeScript**
 
-Да бисмо поставили обрађивач захтева за листање алата, морамо позвати `setRequestHandler` на серверу са шемом која одговара нашем захтеву, у овом случају `ListToolsRequestSchema`. 
+Користите `setRequestHandler` са стрингом методе `"tools/list"` да бисте инсталирали руковаоц за излиставање:
 
 ```typescript
-// индекс.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// сервер.ts
-// код изостављен ради краткоће
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Врати листу регистрованих алата
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Одлично, сада смо решили део листања алата, погледајмо како да позивамо алате.
+Одлично, сада смо решили део који се односи на излиставање алата. Хајде да видимо како можемо да их позивамо.
 
-### -4- Обрађивач позива алата
+### -4- Обрада позива алата
 
-Да бисмо позвали алат, треба поставити други обрађивач захтева, овај пут усредсређен на захтев да каже коју функцију да позове и са којим аргументима.
+Да бисмо позвали алат, треба да подесимо још један руковалац захтева, овог пута усмерен на обраду захтева који наводи коју функцију треба позвати и са којим аргументима.
 
 **Python**
 
-Користимо декоратор `@server.call_tool` и имплементирамо га функцијом као што је `handle_call_tool`. Унутар те функције морамо издвојити име алата, његов аргумент и осигурати да су аргументи валидни за тај алат. Можемо или валидирати аргументе овде или касније у самом алату.
+Хајде да имплементирамо функцију као што је `handle_call_tool` и проследимо је серверу као `on_call_tool=handle_call_tool`. Унутар те функције треба да издвојимо име алата и његове аргументе, као и да проверимо да ли су аргументи исправни за дати алат. Аргументе можемо да проверимо у овој функцији или касније, у самом алату.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools је речник са именима алата као кључевима
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # позови алат
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Ево шта се дешава:
 
-- Име алата је већ присутно као улазни параметар `name` што важи и за наше аргументе у облику речника `arguments`.
+- Име алата и његови аргументи долазе из параметара захтева, `params.name` а `params.arguments`.
 
-- Алат се позива са `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Валидација аргумената дешава се у својству `handler` које показује на функцију, ако то не успе избациће изузетак. 
+- алат се позива помоћу `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Валидација аргумената се обавља у својству `handler` које указује на функцију; ако валидација не успе, изузетак ће бити подигнут. 
 
-Ето, сада имамо потпуно разумевање како листати и позивати алате користећи ниско-нивo сервер.
+Ето, сада у потпуности разумемо како се алати излиставају и позивају помоћу сервера ниског нивоа.
 
-Погледајте [пуни пример](./code/README.md) овде
+Погледајте [цео пример](./code/README.md) овде
 
 ## Задатак
 
-Прошири код који си добио са неколико алата, ресурса и упита и размисли како примећујеш да само мораш додавати фајлове у директоријум tools и нигде више.
+Додајте алат у фасциклу tools и њен индекс. За ресурсе или упите
+додајте и одговарајуће руковаоце и регистрације.
 
-*Нема понуђеног решења*
+Користите [потпуне примере](./code/README.md) као полазну основу.
 
 ## Резиме
 
-У овом поглављу видели смо како ради приступ ниско-нива сервисера и како нам то помаже да направимо лепу архитектуру на којој можемо наставити да градимо. Такође смо разговарали о валидацији и показано вам је како радити са библиотекама за верификацију да бисте направили шеме за проверу улаза.
+У овом поглављу смо видели како функционише приступ са сервером ниског нивоа и како нам може помоћи да направимо добру архитектуру коју можемо даље да надограђујемо. Разговарали смо и о валидацији, а показано вам је и како да користите библиотеке за валидацију да бисте креирали шеме за проверу улаза.
+
+## Проверите своје знање
+
+Зашто треба валидирати аргументе у руковаоцу ниског нивоа? Позивалац може да пошаље неисправан унос;
+руковалац мора да га одбије уместо да претпостави да одговара објављеној шеми.
 
 ## Шта следи
 
-- Следеће: [Simple Authentication](../11-simple-auth/README.md)
+Вратите се на [путању учења](../README.md#your-learning-path) или истражите
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

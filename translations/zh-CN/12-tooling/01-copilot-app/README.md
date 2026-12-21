@@ -1,127 +1,267 @@
 # 在 GitHub Copilot 应用中使用 MCP 服务器
 
-到目前为止你已经了解了 MCP 是如何工作的。你已经构建了服务器，定义了工具和资源，并连接了客户端。我们还没有做的是转换视角：不是你构建服务器，而是作为一个支持 MCP 的 AI 驱动应用的用户，<em>消费</em> 这一端是什么样子？
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) 是一款可以使用 MCP 服务器的桌面应用。通过连接 MCP 服务器，你可以解锁一个新层面：Copilot 现在可以访问你的文档，调用你的内部 API，查询你的数据库，或者与任何你封装在服务器中的服务交互。应用成为宿主；你的 MCP 服务器成为它的工具。
+**上一个:** [模块 12 概览](../README.md)
 
-本课程将带你体验这一过程的完整流程——从找到 MCP 设置面板，到连接一个真实的文档服务器，再到自己连接一个定制服务器。
+**级别:** 中级。 **时长:** 45–90 分钟，不包括安装、
+依赖项下载和云资源配置。
+
+将文档服务器和本地计算器连接到
+[GitHub Copilot 应用](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+该应用是 <strong>宿主</strong>: 其 MCP 客户端会连接到每个服务器，并向代理提供选定的
+工具。 <strong>工具</strong> 是服务器提供的一项操作，例如
+将两个数字相加。仅凭提示无法证明工具已运行；请检查
+工具调用及其结果。
+
+练习会使用两种通信方式，称为 <strong>传输方式</strong>. HTTP 连接
+到网络端点或 URL。使用 **stdio**, 时，应用会启动本地服务器
+进程，并通过其标准输入和输出交换消息。
 
 ## 学习目标
 
-完成本课程后，你将能够：
+- 在应用中查找和管理 MCP 服务器。
+- 连接托管的文档服务器并检查其工具结果。
+- 使用可执行文件和参数注册本地 stdio 服务器。
+- 区分传输设置、身份验证和协议兼容性。
 
-- 定位并导航 Copilot 应用中的 MCP 服务器面板。
-- 连接一个托管的文档服务器并在会话中使用它。
-- 注册一个自定义服务器，验证 Copilot 能调用其工具。
-- 配置服务器调用方式，提供环境变量或自定义头（如果是 HTTP）。
+## 开始之前
 
-## Copilot 应用作为 MCP 宿主
+你需要 [GitHub Copilot 应用](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+一个已登录且获准使用该应用的帐户，以及添加 MCP 服务器的权限。
+Microsoft Learn 练习需要互联网连接。计算器练习
+需要本地会话、此存储库的克隆副本以及 CPython 3.13.17。
+不需要云资源或 API 密钥。
 
-核心理念：<strong>Copilot 的代理是智能的，但它只知道你告诉它的内容。</strong>默认情况下，代理可以读取你的工作区文件和运行终端命令，但它不能查询你的数据库，查看日历，或调用自定义 API，除非有帮助。这就是 MCP 服务器的作用。它们作为 Copilot 与你的系统（数据库、版本控制、API、设计工具等）之间的桥梁，赋予代理完成工作所需的信息和操作权限。
+对于本地练习，请创建虚拟环境并安装
+[计算器示例的依赖项](../../03-GettingStarted/samples/python/README.md).
+该应用可能无法继承你在终端中激活的环境或工作
+目录，因此请记录 Python 可执行文件以及以下文件的绝对路径：
+`mcp_calculator_server.py`.
 
-我们先来找到管理应用中 MCP 服务器的设置。
+步骤参考了 [应用自定义说明](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+屏幕截图显示的是旧版布局。此处尚未测试当前应用界面及其与这些服务器的连接，
+因此标签和提示可能有所不同。如果受到组织策略限制，请联系管理员。
+如果遇到组织策略限制，请联系管理员。
 
-## 第一步：找到 MCP 设置面板
+## 步骤 1：查找 MCP 控件
 
-打开 Copilot 应用，找到左下角的齿轮图标并点击它。
+1. 在应用侧边栏中，选择 <strong>自定义</strong>, 然后选择 **MCP**.
+2. 浏览可用服务器，或选择添加自定义服务器的选项。
+3. 若要管理已安装的服务器，请打开 <strong>已安装</strong>.
 
-![Open MCP Settings](../../../../translated_images/zh-CN/cog.a524c8846b1eaf3a.webp)
+根据官方说明，通过存储库和 CLI 配置的 MCP 服务器也可供应用使用。
+更改配置前请检查其适用范围：个人安装和存储库定义的服务器并非
+同一设置。不要将 VS Code 设置复制到应用中，也不要假定所有客户端
+使用相同的配置架构。
+安装前，请检查服务器的发布者、来源、请求的访问权限和启动命令。
 
-确保选择“MCP 服务器”，你应该能看到顶部已配置的服务器列表，下面是流行服务器市场，下方还有“添加服务器”按钮，如下所示：
+本地服务器会在启动它的计算机上运行代码。
+仅启用练习所需的工具，并在允许执行前检查工具权限。不要假设添加服务器就会授予不受限制的访问权限，
+也不要假定每个应用版本都需要重启；请检查其状态以及任何重新加载
+说明。
+说明。
+说明。
 
-![Setup window](../../../../translated_images/zh-CN/install.51b2d7538537a5d2.webp)
+## 步骤 2：连接 Microsoft Learn
 
-这里是你的控制中心。你可以在这里添加、删除、启用和禁用服务器。更改对新会话生效；如果当前有会话打开，需更换配置后重新开启新会话。
+此 [Microsoft Learn MCP 服务器](https://learn.microsoft.com/en-us/training/support/mcp)
+可搜索官方文档并检索文章和代码示例。其
+已发布的端点使用 Streamable HTTP，且无需身份验证。
+Streamable HTTP 可以将响应作为事件流返回。服务器发送事件
+(SSE) 是此类流使用的格式；较旧的 SSE 传输方式是
+另一个独立选项。
 
-## 第二步：连接一个文档服务器
+1. 在 <strong>自定义</strong> > **MCP**, 中搜索 Microsoft Learn。如果列表中有它，请选择
+   该服务器并查看安装提示。如果没有，请使用以下值添加
+   自定义服务器：
 
-让我们做点立即有用的事。Microsoft Docs MCP 服务器让 Copilot 能访问官方微软文档，包括 Azure、.NET、TypeScript 等。不用只依赖有截止日期的训练数据，代理可以实时拉取最新文档。
+   | 设置 | 值 |
+   | --- | --- |
+   | 名称 | `Microsoft Learn` |
+   | 传输方式 | HTTP (Streamable HTTP)，而不是旧版 SSE 传输方式 |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | 身份验证 | 无；不要添加凭据 |
 
-添加步骤如下：
-
-1. 在流行服务器网格中，输入 **learn**，选择名为“Microsoft Learn”的服务器。
-
-   ![Install docs server](../../../../translated_images/zh-CN/install-docs-server.03af2d457c3b8bf4.webp)
-
-   点击后会出现一个表单，名称、传输类型和 URL 都已填写好，你只需点击“添加服务器”。
-
-2. 点击“添加服务器”，连接服务器需要几秒钟。
-
-   ![Add server](../../../../translated_images/zh-CN/edit-docs-server.dc8cf9efa2685331.webp)
-
-   添加后应显示在顶部已配置服务器区。接下来试试它。
-
-3. 关闭对话框，选择快速聊天。
-
-4. 输入下面的提示以触发 Microsoft Learn 服务器上的工具。
+2. 确认端点并完成安装。在 <strong>已安装</strong>, 中检查
+   连接状态和报告的任何错误。
+3. 在可使用此服务器的聊天中，提交：
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/zh-CN/demo.7924f7f30109eab9.webp)
+4. 检查工具调用、参数以及返回的文档
+   链接。模型给出的回答并不能证明产生了工具结果。
+   如果工具不可用，请检查服务器状态、策略限制和错误，不要将回答视为成功。
+   如果工具不可用，请检查服务器状态、策略限制和错误，不要将回答视为成功。
 
-你应该能看到它引用了我们刚添加的 MCP 服务器。
+该端点曾使用旧版 `2025-03-26` 修订版返回结果。
+对 `2026-07-28` 的支持尚未确定；搜索成功
+并不能确定应用使用了哪个修订版。
 
-## 第三步：连接自定义 stdio 服务器
+在浏览器中打开端点并不能算作 MCP 测试。Learn 文档
+指出，通过浏览器访问可能会返回 HTTP 405。连接失败也不是禁用 TLS 验证或向此公共端点添加凭据的理由。
+连接失败也不是禁用 TLS 验证或向此公共端点添加凭据的理由。
 
-预设服务器很方便，但真正强大的是连接你自己的服务器。假设你构建了一个服务器（或者被提供了一个），它暴露了你的内部 API 或企业知识库。这里我们用一个处理公司库存管理的 MCP 服务器为例。
+## 步骤 3：连接自己的 stdio 服务器
 
-1. 点击齿轮，再次选择“MCP 服务器”。
+使用 [Python 计算器](../../03-GettingStarted/samples/python/README.md).
+它提供 `add`, `subtract`, `multiply`，并且 `divide`，无需 API 密钥
+或数据库。
 
-2. 点击“添加服务器”，选择“+ 添加自定义服务器”，填写以下内容：
+1. 在终端中，切换到克隆副本中的 `03-GettingStarted/samples/python` 目录，
+   按照示例 README 中的说明激活虚拟环境，然后运行：
 
-   - 名称：`Inventory Server`
-   - 选择传输方式（右侧），**http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   点击“添加服务器”，它应出现在已配置服务器列表中。
+   激活环境后，相同命令也适用于 macOS 和 Linux。
+   预期结果为 `1 passed`。此测试会使用 Python 的 `-u` 选项
+   以无缓冲输出方式启动计算器。它会通过 stdio 测试计算器，而不会测试它与应用的连接。
+   继续之前，请解决任何依赖项或测试失败问题。
+2. 在 <strong>自定义</strong> > **MCP**, 中，使用以下设置添加自定义服务器。
+   具体字段名称取决于应用版本；下面的旧版屏幕截图
+   将 stdio 传输方式称为 <strong>本地</strong>.
 
-   ![Custom install values](../../../../translated_images/zh-CN/custom-install-values.f39398b2de8b981e.webp)
+   | 设置 | 值 |
+   | --- | --- |
+   | 名称 | `Calculator` |
+   | 传输方式 | stdio (本地)，而不是 HTTP 或旧版 SSE |
+   | 命令 | 虚拟环境中 Python 可执行文件的绝对路径 |
+   | 参数 | `-u`，然后是 `mcp_calculator_server.py`的绝对路径，作为两个参数 |
+   | 环境变量 | 此示例不需要 |
 
-4. 测试用以下提示：
+   例如，在 Windows 上，命令可能是
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   脚本参数可能是
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   请替换为你自己的实际路径。如果路径中包含空格，请将可执行文件与其参数
+   分开。输入 `-u` 然后输入脚本路径，
+   并按照表单的参数输入规则，将脚本路径保留为一个参数。
+   这会单独配置应用的服务器进程，与测试配置相互独立。
 
-    ```
-    list inventory
-    ```
+   ![旧版自定义服务器表单的屏幕截图，显示本地传输方式、命令、参数和环境变量。](../../../../translated_images/zh-CN/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/zh-CN/demo-custom-server.01e9c145372df687.webp)
+   屏幕截图中的文件系统服务器占位内容并非此
+   计算器练习的配置值。宿主会启动 stdio 进程；不要启动单独的
+   HTTP 监听器，也不要输入 URL。在 Windows 以外的系统上，请选择适用于
+   该操作系统的虚拟环境中的 Python 可执行文件。
 
-你应该能看到来自自定义服务器返回的库存项列表。
+3. 保存配置，并检查服务器状态及其公开的工具。
+4. 在可使用此服务器的聊天中，提交：
 
-太棒了，现在你应该掌握了如何向 Copilot App 添加外部和自定义的 MCP 服务器。接下来，我们讲讲如何处理秘钥和环境变量。
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## 第四步：高级设置
+5. 确认 `add` 调用确实使用这些参数运行，并
+   返回了 `8`。也可以使用 `divide`再次测试，使用 `a=10` 和 `b=0`，以便
+   检查工具错误，而不是将其误认为有效结果。
 
-到目前为止，你看到的 MCP 服务器只需提供名称和 URL。但是如果服务器需要 API 密钥或其他值怎么办？根据传输类型，我们可以提供他们需要的内容。
+对于 stdio，stdout 承载 MCP 消息。服务器诊断信息应写入 stderr，
+而非 stdout。在终端中等待 MCP 输入的进程并不能证明成功或失败；
+请使用 MCP 客户端检查发现、列表和调用。
 
-- **http 或 SSE 传输**：这里可以设置所需的请求头。
+此处尚未测试应用与计算器之间的连接及其错误显示方式。
+独立测试无法确定你已安装的应用会使用哪个修订版。
+独立测试无法确定你已安装的应用会使用哪个修订版。
 
-   例如认证时可以指定 Authorization 头，值可以是静态字符串。如果使用 OAuth，可以提供 OAuth 客户端 ID。
+## 步骤 4：配置身份验证和环境变量
 
-   ![Config http](../../../../translated_images/zh-CN/config-http.b30537274d2c549a.webp)
+对于需要身份验证的 HTTP 服务器，请遵循其提供商的
+说明。如果提供商要求 OAuth，优先使用宿主支持的 OAuth 登录流程。OAuth
+是一种向服务授予有限访问权限的协议。OAuth
+客户端 ID 用于标识客户端；它不是访问
+令牌，单独输入它也无法完成授权。
 
-- **stdio 传输**：可以设置环境变量。
+如果提供商明确要求 API 密钥标头，只在
+指定的服务器配置中输入，并确认宿主如何存储它。不要将
+令牌粘贴到提示、屏幕截图、源代码或共享配置中。远程端点请使用
+HTTPS；开发用 HTTP 监听器应绑定到
+运行客户端的计算机上的环回地址。
 
-   这里可以指定任意数量的环境变量，供启动服务器时传入。
+![旧版 HTTP 服务器表单的屏幕截图，显示 URL、标头和可选的 OAuth 客户端 ID 字段。](../../../../translated_images/zh-CN/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/zh-CN/config-stdio.7f605ca4d41a23a1.webp)
+此旧版表单展示了特定于传输方式的字段，并不代表已验证
+对所有提供商的 OAuth 流程的支持。此处尚未测试凭据存储、OAuth 注册、
+令牌刷新和经过身份验证的连接。
+
+对于 stdio，请向子进程提供所需的环境变量，
+不要将机密放入命令参数中。不要假定交互式 shell 中的任意变量都会被继承。
+计算器不需要任何机密。
+即使服务器不需要凭据，也请检查其权限。
+
+## 单独检查协议兼容性
+
+此处的 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+是基准，并不意味着所有宿主和外部服务都兼容。
+
+- [版本控制](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  每个现代请求都携带协议元数据；不存在 `initialize`
+  握手。服务器会实现 `server/discover`，客户端可能会借此
+  了解支持的版本和功能。
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  请求使用 POST、版本和方法标头，以及匹配的请求元数据。
+  `tools/call` 还要求 `Mcp-Name`。协议会话和旧版 GET SSE
+  流已移除。请求的响应仍可能是 SSE 流。
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  本地子进程通过 stdin 和 stdout 通信。选择 stdio
+  本身并不会选择现代协议。
+
+旧版 **SSE** 传输选项不同于 Streamable HTTP
+请求的 SSE 响应。只有在有意连接兼容客户端支持的旧版
+服务时才使用它。请将任何旧版连接记录为旧版，
+不要将其视为现代协议兼容性的证据。
+
+计算器的独立测试会检查现代协议的发现和调用；它不能
+证明应用选择了哪个修订版。对于你自己的连接，请记录宿主
+版本、服务器版本、传输方式、观察到的协议修订版、工具参数，
+以及结果或错误。SDK 版本和绿色的连接指示灯都不是线上的
+通信证据。
+
+## 故障排除
+
+| 症状 | 检查内容 |
+| --- | --- |
+| 列表中没有 Microsoft Learn | 使用上面的 URL 将其添加为自定义 HTTP 服务器；检查组织策略和网络访问。 |
+| 计算器无法启动 | 检查 Python 和脚本的绝对路径、所选的 stdio 传输方式，以及依赖项是否安装在该 Python 环境中。再次运行 pytest 命令。 |
+| 计算器测试在 `server/discover` | 时超时。检查 Python 和 SDK 版本并重新运行测试。该测试会使用 `-u`启动服务器；如果仍然失败，请记录错误，不要假定连接有效。 |
+| 应用连接计算器时超时 | 检查 `-u` 是否位于应用服务器参数中的脚本路径之前。如果连接仍然失败，请检查服务器状态和错误。 |
+| 聊天中无法使用该工具 | 在 <strong>已安装</strong>, 中检查服务器状态和已启用的工具，然后查看任何权限提示或错误。确认聊天使用的是可用该服务器的环境。 |
+| 回答中没有工具调用 | 明确要求使用指定工具并检查调用。不要将未经工具辅助的回答视为连接成功。 |
+| 除以零时返回错误 | 这是预期行为：示例会拒绝除数为零的情况。请尝试非零除数以获得成功结果。 |
+
+不要通过禁用 TLS 验证或分享凭据来绕过错误。
 
 ## 总结
 
-Copilot App 将 MCP 服务器视为代理能力的一级扩展。本课展示了从添加 MCP 服务器到会话中使用它们的全过程。你现在可以连接公共服务器、内部 API 和自定义工具，赋予你的代理访问完成任务所需信息和操作的能力。
+你已经学会如何配置托管的 HTTP 服务器和本地 stdio 服务器，
+并区分真实的工具调用与未经验证的回答。连接自己的服务时，
+请分别检查身份验证、工具权限和协议兼容性。
+连接自己的服务时，请分别检查身份验证、工具权限和协议兼容性。
 
-## 📚 其他资源
+最后，请说明为什么成功的 `add` 结果不能证明应用
+使用了 `2026-07-28`：兼容的旧版连接也可能产生相同结果。
+完成后，如果不再需要计算器服务器，请在 <strong>自定义</strong> >
+<strong>已安装</strong> 中将其禁用或移除。
 
-### 官方文档
+返回 [模块概览](../README.md#finish-the-journey) 以选择
+下一个项目，或分享你的学习成果。
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP 规范](https://modelcontextprotocol.io/specification/2025-03-26) - Model Context Protocol 规范
+## 其他资源
 
-### 社区
-- [MCP 社区 Discord](https://discord.com/invite/ByRwuEEgH4) - 实时讨论
-- [GitHub 讨论区](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - 问答与分享
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - 技术问答
+- [自定义 GitHub Copilot 应用](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [应用存储库配置参考](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  使用 `.github/github-app.yml` 来配置应用存储库设置；不要假定它是
+  MCP 服务器配置架构。
+- [Microsoft Learn MCP 服务器](https://learn.microsoft.com/en-us/training/support/mcp)
+- [MCP 社区交流渠道](https://modelcontextprotocol.io/community/communication)
 
 ---
 

@@ -1,113 +1,82 @@
-# Spustenie tejto ukážky
+# Prvý MCP server v jazyku Python
 
-Odporúča sa nainštalovať `uv`, ale nie je to nevyhnutné, pozrite si [pokyny](https://docs.astral.sh/uv/#highlights)
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Vytvorte virtuálne prostredie
+Vytvorte lokálny server, ktorý ponúka aritmetické nástroje a zdroj pozdravu.
+Server používa štandardný vstup a výstup (stdio) na výmenu štruktúrovaných
+správ JSON-RPC s klientom.
 
-```bash
-python -m venv venv
+## Čo sa naučíte
+
+Spustiť server stdio a pripojiť klienta k jeho nástrojom a zdroju.
+
+## Predpoklady
+
+Použite CPython **3.13.17** a oficiálnu súpravu SDK pre Python **mcp==2.3.0**.
+
+## Nastavenie a spustenie
+
+V tomto adresári vytvorte a aktivujte virtuálne prostredie:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivujte virtuálne prostredie
+V systéme macOS alebo Linux aktivujte pomocou `source .venv/bin/activate` namiesto toho.
+Server čaká na správy JSON-RPC na stdin; nečinný terminál je očakávaný.
+Stlačením klávesov Ctrl+C ho zastavíte. Ak chcete vyskúšať ukážkového klienta, otvorte druhý terminál,
+aktivujte v ňom to isté virtuálne prostredie a spustite príkaz z tohto adresára:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Nainštalujte závislosti
+Klient spustí vlastný server, vyhľadá ho, zavolá `add` a `subtract`,
+a prečíta `greeting://World`. Jeho výstup obsahuje výsledky `8` a `6` a
+pozdrav `Hello, World!`. Cestu k serveru určuje nezávisle od vášho
+aktuálneho adresára. Keď skončíte, zastavte prvý server samostatne.
 
-```bash
-pip install "mcp[cli]"
-```
+## Čo sa naučíte
 
-## -3- Spustite ukážku
+`MCPServer` odvodzuje schémy nástrojov z typových anotácií a registruje dynamickú
+šablónu zdroja. Schéma opisuje očakávané vstupy nástroja; zdroj
+šablóna obsahuje premennú, napríklad `{name}` v `greeting://{name}`. Typová
+anotácia, napríklad `a: int`, deklaruje očakávaný typ hodnoty v jazyku Python. SDK sa stará o
+vyhľadávanie, metadáta požiadavky (informácie sprevádzajúce požiadavku)a chyby.
+Nie je potrebný žiadny vlastný adaptér protokolového prúdu ani inicializačné nadviazanie spojenia.
 
-```bash
-mcp run server.py
-```
+V koreňovom adresári repozitára postupujte podľa
+[spoločných pokynov na testovanie Pythonu](../../../tests/python/README.md).
+Testujú skutočný server stdio, oba nástroje, šablónu zdroja,
+neplatné argumenty, deterministické zoznamy, pokyny pre vyrovnávaciu pamäť a nepodporované verzie.
 
-## -4- Otestujte ukážku
+Vzor zdroja: [prvé kroky podľa oficiálneho SDK](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Keď server beží v jednom termináli, otvorte ďalší terminál a spustite nasledujúci príkaz:
+## Riešenie problémov
 
-```bash
-mcp dev server.py
-```
+Ak klient nedokáže importovať `mcp`, aktivujte prostredie, v ktorom ste nainštalovali
+závislosti. Ak sa zdá, že server nečinne čaká, je to očakávané, kým klient
+neodošle požiadavku cez stdio.
 
-Tým by sa mal spustiť webový server s vizuálnym rozhraním, ktoré vám umožní otestovať ukážku.
+## Overte si pochopenie
 
-Keď je server pripojený:
+Potrebuje ukážkový klient server, ktorý ste spustili v prvom termináli?
+Nie. Spúšťa vlastný proces servera.
 
-- skúste zobraziť zoznam nástrojov a spustiť `add` s argumentmi 2 a 4, mali by ste vidieť výsledok 6.
+## Zhrnutie
 
-- prejdite na zdroje a šablónu zdroja a zavolajte get_greeting, zadajte meno a mali by ste vidieť pozdrav s menom, ktoré ste zadali.
+Server poskytuje cez stdio aritmetické nástroje a zdroj pozdravu.
 
-### Testovanie v režime CLI
+## Čo ďalej
 
-Inšpektor, ktorý ste spustili, je vlastne aplikácia Node.js a `mcp dev` je obal okolo nej.
-
-Môžete ho spustiť priamo v režime CLI pomocou nasledujúceho príkazu:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Tým sa zobrazí zoznam všetkých nástrojov dostupných na serveri. Mali by ste vidieť nasledujúci výstup:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Na spustenie nástroja zadajte:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Mali by ste vidieť nasledujúci výstup:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Zvyčajne je oveľa rýchlejšie spustiť inšpektor v režime CLI ako v prehliadači.
-> Viac o inšpektore si prečítajte [tu](https://github.com/modelcontextprotocol/inspector).
+Pokračujte so [svojím prvým klientom](../../../02-client/README.md).
 
 ---
 
-**Upozornenie**:  
-Tento dokument bol preložený pomocou služby AI prekladu [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, berte na vedomie, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho pôvodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

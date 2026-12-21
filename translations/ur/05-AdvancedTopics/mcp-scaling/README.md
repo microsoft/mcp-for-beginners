@@ -1,224 +1,119 @@
-# Scalability and High-Performance MCP
+# بے حالت MCP ایپلیکیشن کو اسکیل کریں
 
-انٹرپرائز تعیناتیوں کے لیے، MCP کی تنصیبات کو اکثر کم سے کم تاخیر کے ساتھ بڑی تعداد میں درخواستوں کو سنبھالنا ہوتا ہے۔
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+قابلِ اجرا مثالوں میں Python استعمال ہوتا ہے **3.13.17**, `mcp` **2.3.0**, اور ماڈیول کے
+[متعین کردہ انحصارات](../../../../05-AdvancedTopics/requirements.txt).
 
-## تعارف
-
-اس سبق میں، ہم MCP سرورز کو بڑے کام کے بوجھ کو مؤثر طریقے سے سنبھالنے کے لیے اسکیل کرنے کی حکمت عملیوں کا جائزہ لیں گے۔ ہم افقی اور عمودی اسکیلنگ، وسائل کی بہتر کاری، اور تقسیم شدہ معماریات پر بات کریں گے۔
+**مرحلہ 5 · اعلیٰ · متوقع دورانیہ 60–120 منٹ**, سیٹ اپ، ڈاؤن لوڈز،
+اور کلاؤڈ کی فراہمی کے علاوہ۔ مکمل کریں [ماڈیول 09](../../09-CaseStudy/README.md)
+اور تیار کریں [مقامی ٹیسٹ ماحول](../README.md#run-and-validate).
+اسکیلنگ وسائل یا سروس کی نقول شامل کرکے گنجائش بڑھاتی ہے (ریپلیکس).
+مثال کے طور پر، p95 لیٹنسی وہ جوابی وقت ہے جس کے اندر یا اس پر 95%
+ناپی گئی درخواستیں مکمل ہوئیں۔
+جینے کی مدت (TTL) وہ وقفہ ہے جس کے دوران کیش شدہ نتیجہ دوبارہ استعمال کیا جا سکتا ہے۔
+آئیڈیمپوٽنٹ آپریشن کو بغیر کسی اضافی اثر کے بار بار انجام دیا جا سکتا ہے۔
+سرور سے بھیجے گئے ایونٹس (SSE) HTTP کے ذریعے سرور ایونٹس منتقل کرتے ہیں۔ JSON-RPC وہ
+پیغام کی وضع ہے جو درخواستوں اور جوابات کے لیے استعمال ہوتی ہے۔
 
 ## سیکھنے کے مقاصد
 
-اس سبق کے اختتام تک، آپ قابل ہوں گے:
+- MCP کنکشن کی حالت پر انحصار کیے بغیر ریپلیکس اسکیل کریں۔
+- CPU، I/O، ہم وقتی عمل، اور فراہم کنندہ کی لاگت کی حد مقرر کریں۔
+- اختیار کی حدود سے تجاوز کیے بغیر کیش ہنٹس استعمال کریں۔
+- ناکامیوں سے نمٹنے کا طریقہ وضع کریں اور تھروپٹ اور آخری سرے کی لیٹنسی کی پیمائش کریں۔
 
-- لوڈ بیلنسنگ اور تقسیم شدہ کیشنگ کے ذریعے افقی اسکیلنگ کو نافذ کریں۔
-- عمودی اسکیلنگ اور وسائل کے انتظام کے لیے MCP سرورز کو بہتر بنائیں۔
-- اعلی دستیابی اور خرابی برداشت کے لیے تقسیم شدہ MCP معماریات ڈیزائن کریں۔
-- کارکردگی کی نگرانی اور بہتر کاری کے لیے جدید آلات اور تکنیکوں کا استعمال کریں۔
-- پروڈکشن ماحول میں MCP سرورز کی اسکیلنگ کے بہترین طریقے اپنائیں۔
+## اصل پروٹوکول سے آغاز کریں
 
-## اسکیل ایبلٹی کی حکمت عملیاں
+استعمال کریں [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)۔ یہ ایک حسابی
+ٹول فراہم کرتا ہے، Streamable HTTP استعمال کرتا ہے، اور
+Host اور Origin کی پڑتال کے ساتھ صرف لوپ بیک پر بائنڈ ہوتا ہے۔
 
-MCP سرورز کو مؤثر طریقے سے اسکیل کرنے کے لیے کئی حکمت عملیاں موجود ہیں:
+یہاں سے `05-AdvancedTopics`:
 
-- **افقی اسکیلنگ**: لوڈ بیلینسر کے پیچھے متعدد MCP سرورز کی مثالیں تعینات کریں تاکہ آنے والی درخواستوں کو برابر تقسیم کیا جا سکے۔
-- **عمودی اسکیلنگ**: ایک واحد MCP سرور کی مثال کو زیادہ درخواستیں سنبھالنے کے لیے وسائل (CPU، میموری) بڑھا کر اور کنفیگریشنز کو بہتر بنا کر بہتر کریں۔
-- **وسائل کی بہتر کاری**: مؤثر الگورتھمز، کیشنگ، اور غیر ہم وقت ساز پروسیسنگ کا استعمال کر کے وسائل کی کھپت کم کریں اور جواب دینے کے اوقات کو بہتر بنائیں۔
-- **تقسیم شدہ معماریہ**: ایک ایسا تقسیم شدہ نظام نافذ کریں جہاں متعدد MCP نوڈز مل کر کام کریں، بوجھ کو بانٹیں اور اضافی تحفظ فراہم کریں۔
-
-## افقی اسکیلنگ
-
-افقی اسکیلنگ میں متعدد MCP سرورز کی مثالیں تعینات کرنا اور لوڈ بیلینسر کے ذریعے آنے والی درخواستوں کو تقسیم کرنا شامل ہے۔ یہ طریقہ آپ کو بیک وقت زیادہ درخواستیں سنبھالنے اور خرابی برداشت کرنے کی سہولت دیتا ہے۔
-
-آئیے دیکھتے ہیں کہ افقی اسکیلنگ اور MCP کو کیسے ترتیب دیا جائے۔
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-پچھلے کوڈ میں ہم نے:
+سرور اس پورٹ پر سنتا ہے `http://127.0.0.1:8000` اور اس وقت تک چلتا رہتا ہے جب تک آپ
+Ctrl+C نہ دبائیں۔ صرف چلتا ہوا عمل اسکیلنگ کا ثبوت نہیں ہوتا۔ اگر
+پورٹ پہلے سے استعمال میں ہو تو دوسری مقامی سروس بند کریں یا
+دوبارہ کوشش کرنے سے پہلے مثال کی ایک نقل میں دستیاب پورٹ منتخب کریں۔
 
-- Redis کا استعمال کرتے ہوئے سیشن اسٹیٹ اور ٹول ڈیٹا ذخیرہ کرنے کے لیے تقسیم شدہ کیش ترتیب دی۔
-- MCP سرور کی کنفیگریشن میں تقسیم شدہ کیشنگ کو فعال کیا۔
-- ایک ہائی پرفارمنس ٹول رجسٹر کیا جو متعدد MCP مثالوں میں استعمال ہو سکتا ہے۔
+یہ عوامی ڈیٹا پر مبنی **مقامی فکسچر ہے**, تصدیق شدہ تعیناتی نہیں۔
+محفوظ کام کے بوجھ کے لیے،
+[OAuth نمونے](../mcp-oauth2-demo/README.md) اور
+[سیکیورٹی تقاضوں](../mcp-security/README.md) سے آغاز کریں، اس سے پہلے کہ کسی سروس کو بیرونی رسائی دیں۔
+
+## افقی اور عمودی اسکیلنگ
+
+ہر موجودہ درخواست میں پروٹوکول ورژن اور کلائنٹ کی صلاحیتیں شامل ہوتی ہیں؛
+ابتدائی مصافحہ نہیں ہوتا اور `Mcp-Session-Id`نہ ہی کوئی۔ بے حالت
+ریپلیکس آزادانہ درخواستیں سنبھال سکتے ہیں۔ دریافت عمل چپچپا سیشن
+نہیں بناتی، اور کیٹلاگ کی فہرستیں کنکشن کے لحاظ سے مختلف نہیں ہوتیں۔
+
+ایپلیکیشن کی حالت کسی مجاز مشترکہ سروس میں رکھیں، جس کا حوالہ
+سرور کی جانب سے واضح طور پر جاری کردہ ہینڈلز ہوں۔
+[سیاق و سباق کا فکسچر](../../../../05-AdvancedTopics/samples/advanced_server.py) جان بوجھ کر اپنے
+مختصر مدت کے ہینڈلز ایک ہی عمل میں رکھتا ہے: یہ ملکیت اور میعاد ختم ہونے کو دکھاتا ہے،
+**نہ کہ** تقسیم شدہ اسٹور کو۔ اس اسٹوریج کو بدلے بغیر اسے لوڈ بیلنسر کے پیچھے
+منتقل کرنے سے ہینڈلز دوسرے ریپلیکس پر دستیاب نہیں ہوں گے۔
+
+عمودی اسکیلنگ کے لیے، فراہم کنندہ کے کنکشن دوبارہ استعمال کریں، I/O کی منسوخی کو مدنظر رکھیں،
+ایونٹ لوپ کو بلاک کرنے سے بچیں، اور فی کال کام کی حد مقرر کریں۔ سرچ سرور
+ایک HTTP کلائنٹ دوبارہ استعمال کرتا ہے؛ `stream_observations` صرف 1-10 ریکارڈ قبول کرتا ہے۔
+CPU پر بھاری کام کے لیے لامحدود
+ٹاسک بنانے کے بجائے محدود ورکر پول استعمال کریں۔
+
+## کیشنگ
+
+دریافت، فہرستوں، اور وسائل کے مطالعے میں شامل ہیں `ttlMs` اور `cacheScope`.
+صفر TTL اور عوامی و نجی کیش ڈیٹا کے فرق کا خیال رکھیں۔
+محفوظ مواد کی کیش کیز میں اجازت کا سیاق و سباق اور
+متعلقہ پیرامیٹرز شامل ہونے چاہییں؛ صرف مشترکہ URI کافی نہیں۔
+
+ٹولز کو مستحکم ترتیب میں واپس کریں اور کیش شدہ ڈیٹا کو سوچ سمجھ کر غیر مؤثر کریں۔
+اپ اسٹریم ٹائم آؤٹ یا اجازت کی ناکامی کو کبھی خالی
+کامیاب نتیجے کے طور پر کیش نہ کریں۔ فراہم کنندہ کی تازگی اور لائسنس کی پابندیوں کا احترام کریں۔
+
+## قابلِ اعتماد کارکردگی اور مشاہدہ پذیری
+
+آغاز سے اختتام تک ڈیڈ لائنز اور فی فراہم کنندہ ٹائم آؤٹس مقرر کریں۔ دوبارہ کوششوں کو محدود کریں، مناسب جگہوں پر
+جِٹر شامل کریں، اور دوبارہ آزمائے جانے والے ضمنی
+اثرات کے لیے ایپلیکیشن کی آئیڈیمپوٹینسی لازم قرار دیں۔ جواب منقطع ہونا اس بات کا ثبوت نہیں کہ آپریشن نہیں چلا۔
+SSE ایونٹ IDs اور `Last-Event-ID` دوبارہ ترسیل موجودہ
+ٹرانسپورٹ کا حصہ نہیں؛ مناسب درخواست کو نئے JSON-RPC ID کے ساتھ دوبارہ بھیجیں۔
+
+درخواست کی شرح، خرابی کی شرح، قطار کی گہرائی، وسائل کے استعمال، اور p50/p95/p99
+لیٹنسی کی پیمائش کریں۔ ٹوکنز اور نجی ٹول ڈیٹا کو ٹیلیمیٹری سے باہر رکھیں۔ الگ الگ کریں
+داخلے کی ناکامیوں، فراہم کنندہ کی ناکامیوں، اور پروٹوکول کی خرابیوں کو۔
+
+## آزمائش اور شواہد
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+یہ فعلی جانچیں ہیں، گنجائش کا بینچ مارک نہیں۔ ایک لوڈ ٹیسٹ وضع کریں
+جس میں کام کا بوجھ، ہم وقتی عمل کی حد، ہدفی لیٹنسی، اور ناکامی کا بجٹ مقرر ہو۔
+اسے دو محفوظ ریپلیکس اور مشترکہ سیاق و سباق کے اسٹور پر چلائیں۔ مقامی
+جانچیں تقسیم شدہ لوڈ، آٹو اسکیلنگ، یا کلاؤڈ فیل اوور ثابت نہیں کرتیں؛ ان کے لیے
+فراہم کردہ تعیناتی اور پیمائشیں درکار ہیں۔
+
+## جانچ اور خلاصہ
+
+کیا دو ریپلیکس اس فکسچر کے سیاق و سباق کے ہینڈلز کو موجودہ صورت میں محفوظ طریقے سے مشترک استعمال کر سکتے ہیں؟ نہیں۔
+یہ ہینڈلز ایک ہی عمل میں موجود ہیں۔ متعدد ریپلیکس والی تعیناتی کے لیے
+مجاز مشترکہ اسٹور، ہر استعمال پر جانچ، اور ناپی ہوئی گنجائش درکار ہے، نہ کہ
+یہ فرض کرنا کہ فعلی جانچیں تھروپٹ کا ہدف ثابت کرتی ہیں۔
+
+## اگلا مرحلہ
+
+**پچھلا:** [کسی ماڈل کو براہِ راست کال کریں](../mcp-sampling/README.md) ·
+**اگلا:** [سیکیورٹی](../mcp-security/README.md).
 
 ---
 
-## عمودی اسکیلنگ اور وسائل کی بہتر کاری
-
-عمودی اسکیلنگ کا مقصد ایک واحد MCP سرور کی مثال کو زیادہ درخواستیں مؤثر طریقے سے سنبھالنے کے لیے بہتر بنانا ہے۔ یہ کنفیگریشنز کو بہتر بنا کر، مؤثر الگورتھمز استعمال کر کے، اور وسائل کا مؤثر انتظام کر کے حاصل کیا جا سکتا ہے۔ مثال کے طور پر، آپ تھریڈ پولز، درخواست کے ٹائم آؤٹ، اور میموری کی حدوں کو ایڈجسٹ کر کے کارکردگی بہتر بنا سکتے ہیں۔
-
-آئیے دیکھتے ہیں کہ MCP سرور کو عمودی اسکیلنگ اور وسائل کے انتظام کے لیے کیسے بہتر بنایا جائے۔
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-پچھلے کوڈ میں ہم نے:
-
-- دستیاب پروسیسرز کی تعداد کی بنیاد پر تھریڈز کی ایک مثالی تعداد کے ساتھ تھریڈ پول ترتیب دیا۔
-- وسائل کی حدود جیسے زیادہ سے زیادہ درخواست کا سائز، زیادہ سے زیادہ متوازی درخواستیں، اور درخواست کا ٹائم آؤٹ مقرر کیا۔
-- بیک پریشر حکمت عملی استعمال کی تاکہ زیادہ بوجھ کی صورت میں حالات کو ہمواری سے سنبھالا جا سکے۔
-
----
-
-## تقسیم شدہ معماریہ
-
-تقسیم شدہ معماریات میں متعدد MCP نوڈز مل کر کام کرتے ہیں تاکہ درخواستوں کو سنبھالیں، وسائل کا اشتراک کریں، اور اضافی تحفظ فراہم کریں۔ یہ طریقہ اسکیل ایبلٹی اور خرابی برداشت کو بہتر بناتا ہے کیونکہ نوڈز ایک دوسرے سے بات چیت اور ہم آہنگی کے ذریعے کام کرتے ہیں۔
-
-آئیے دیکھتے ہیں کہ Redis کے ذریعے ہم آہنگی کے لیے تقسیم شدہ MCP سرور معماریہ کیسے نافذ کی جائے۔
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-پچھلے کوڈ میں ہم نے:
-
-- ایک تقسیم شدہ MCP سرور بنایا جو ہم آہنگی کے لیے Redis انسٹینس کے ساتھ رجسٹر ہوتا ہے۔
-- نوڈ کی حالت اور بوجھ کو Redis میں اپ ڈیٹ کرنے کے لیے ہارٹ بیٹ میکانزم نافذ کیا۔
-- ایسے ٹولز رجسٹر کیے جو نوڈ کی شناخت کی بنیاد پر مخصوص ہو سکتے ہیں، جس سے نوڈز کے درمیان بوجھ کی تقسیم ممکن ہوتی ہے۔
-- وسائل کی صفائی اور کلسٹر سے نوڈ کی رجسٹریشن ختم کرنے کے لیے شٹ ڈاؤن طریقہ فراہم کیا۔
-- درخواستوں کو مؤثر طریقے سے سنبھالنے اور ردعمل کو برقرار رکھنے کے لیے غیر ہم وقت ساز پروگرامنگ کا استعمال کیا۔
-- تقسیم شدہ نوڈز کے درمیان ہم آہنگی اور اسٹیٹ مینجمنٹ کے لیے Redis کا استعمال کیا۔
-
----
-
-## آگے کیا ہے
-
-- [5.8 Security](../mcp-security/README.md)
-
-**دستخطی نوٹ**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ اگرچہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنی مادری زبان میں ہی معتبر ماخذ سمجھی جانی چاہیے۔ اہم معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم پر عائد نہیں ہوتی۔
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

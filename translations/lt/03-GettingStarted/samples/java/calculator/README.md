@@ -1,207 +1,251 @@
-# Pagrindinė skaičiuoklės MCP paslauga
+# Pagrindinė skaičiuotuvo MCP paslauga
 
 > [!NOTE]
-> Šis pavyzdys naudoja paveldėtą HTTP+SSE transportą ir skirtas SDK, suderinamam
-> su MCP `2025-11-25`. Nauji nuotoliniai serveriai turėtų naudoti `2026-07-28` Streamable
-> HTTP palaikymą.
+> Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Naudokite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 ir LangChain4j 1.24.1.
+> Šis `MODERN` aptarnauja nepriklausomas POST užklausas adresu `/mcp`.
 
-Ši paslauga teikia pagrindines skaičiuoklės operacijas per Model Context Protocol (MCP) naudojant Spring Boot su WebFlux transportu. Ji sukurta kaip paprastas pavyzdys pradedantiesiems, mokantis apie MCP įgyvendinimus.
+Ši paslauga teikia pagrindines skaičiuotuvo operacijas per Model Context Protocol (MCP) naudodama Spring Boot ir WebFlux Streamable HTTP transportą. Tai paprastas pavyzdys pradedantiesiems, besimokantiems apie MCP realizacijas.
 
-Daugiau informacijos žr. [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) dokumentacijoje.
+Daugiau informacijos rasite [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) informacinėje dokumentacijoje.
+
+## Ko išmoksite
+
+Sukurti vietinį skaičiuotuvo serverį, rasti jo įrankius ir atskirti
+protokolo bandymą neprisijungus nuo kliento, naudojančio modelį.
+
+## Būtinosios sąlygos
+
+Peržiūrėkite [pirmojo serverio pamoką](../../../01-first-server/README.md) ir
+įdiekite Java 25. Jei reikia, įtrauktas Maven wrapper atsisiunčia Maven.
+Inspector reikalinga Node.js 26.14.0 versija; pasirenkamam modelio klientui taip pat reikia
+Microsoft Foundry diegimo ir prisijungimo duomenų.
 
 ## Apžvalga
 
-Paslauga demonstruoja:
-- SSE (Server-Sent Events) palaikymą
-- Automatinį įrankių registravimą naudojant Spring AI `@Tool` anotaciją
-- Pagrindines skaičiuoklės funkcijas:
-  - Sudėjimą, atimimą, daugybą, dalybą
-  - Kėlimo laipsniu ir kvadratinę šaknį
-  - Modulį (likutį) ir absoliučią vertę
-  - Pagalbos funkciją operacijų aprašymams
+Ši paslauga demonstruoja:
+- Streamable HTTP transporto palaikymą (`/mcp` galiniam taškui)
+- Automatinę įrankių registraciją naudojant Spring AI `@Tool` anotaciją
+- Pagrindines skaičiuotuvo funkcijas:
+  - Sudėtį, atimtį, daugybą ir dalybą
+  - Kėlimą laipsniu ir kvadratinės šaknies traukimą
+  - Liekana (dalybos) ir absoliučiąją vertę
+  - Pagalbos funkciją, aprašančią operacijas
 
-## Funkcijos
+## Naudojimasis paslauga
 
-Ši skaičiuoklės paslauga siūlo šias galimybes:
-
-1. **Pagrindinės aritmetinės operacijos**:
-   - Dviejų skaičių sudėjimas
-   - Vieno skaičiaus atimimas iš kito
-   - Dviejų skaičių daugyba
-   - Vieno skaičiaus dalijimas iš kito (su nulio patikra)
-
-2. **Išplėstinės operacijos**:
-   - Kėlimas laipsniu (bazės kėlimas į eksponentą)
-   - Kvadratinės šaknies skaičiavimas (su neigiamo skaičiaus patikra)
-   - Modulio (likutis) skaičiavimas
-   - Absoliučios vertės skaičiavimas
-
-3. **Pagalbos sistema**:
-   - Įmontuota pagalbos funkcija, paaiškinanti visas turimas operacijas
-
-## Paslaugos naudojimas
-
-Paslauga per MCP protokolą teikia šiuos API taškus:
+Paslauga per MCP protokolą pateikia šiuos API galinius taškus:
 
 - `add(a, b)`: Sudėti du skaičius
-- `subtract(a, b)`: Atimti antrą skaičių iš pirmo
+- `subtract(a, b)`: Iš pirmojo skaičiaus atimti antrąjį
 - `multiply(a, b)`: Padauginti du skaičius
-- `divide(a, b)`: Pirmą skaičių padalyti iš antro (su nulio patikra)
+- `divide(a, b)`: Pirmąjį skaičių padalyti iš antrojo (su nulio patikra)
 - `power(base, exponent)`: Apskaičiuoti skaičiaus laipsnį
-- `squareRoot(number)`: Apskaičiuoti kvadratinę šaknį (su neigiamo patikra)
-- `modulus(a, b)`: Apskaičiuoti dalybos likutį
-- `absolute(number)`: Apskaičiuoti absoliučią vertę
-- `help()`: Gauti informaciją apie turimas operacijas
+- `squareRoot(number)`: Apskaičiuoti kvadratinę šaknį (su neigiamo skaičiaus patikra)
+- `modulus(a, b)`: Apskaičiuoti dalybos liekaną
+- `absolute(number)`: Apskaičiuoti absoliučiąją vertę
+- `help()`: Gauti informaciją apie galimas operacijas
 
-## Testavimo klientas
+## Kliento bandymas
 
-Paprastas testavimo klientas yra įtrauktas į paketą `com.microsoft.mcp.sample.client`. Klasė `SampleCalculatorClient` demonstruoja turimas skaičiuoklės paslaugos operacijas.
+Paprastas testavimo klientas įtrauktas į `com.microsoft.mcp.sample.client` paketą. Klasė `SDKClient` demonstruoja galimas skaičiuotuvo paslaugos operacijas.
 
-## Naudojimasis LangChain4j klientu
+## LangChain4j kliento naudojimas
 
-Projekte yra LangChain4j pavyzdinis klientas `com.microsoft.mcp.sample.client.LangChain4jClient`, kuris demonstruoja, kaip integruoti skaičiuoklės paslaugą su LangChain4j ir GitHub modeliais:
+Projekte pateiktas LangChain4j kliento pavyzdys faile
+`com.microsoft.mcp.sample.client.LangChain4jClient` ir parodo, kaip
+integruoti skaičiuotuvo paslaugą su Microsoft Foundry modeliu.
 
-### Prieš sąlygos
+### Būtinosios sąlygos
 
-1. **GitHub žetono nustatymas**:
-   
-   Norėdami naudoti GitHub AI modelius (pvz., phi-4), jums reikia GitHub asmeninio prieigos žetono:
+1. Sukurkite Microsoft Foundry išteklių ir įdiekite aktyvų modelį, pvz.,
+   `gpt-5.1`.
+2. Nustatykite modelio galinį tašką, API raktą ir diegimo pavadinimą:
 
-   a. Eikite į savo GitHub paskyros nustatymus: https://github.com/settings/tokens
-   
-   b. Spauskite "Generate new token" → "Generate new token (classic)"
-   
-   c. Suteikite žetonui aprašomą pavadinimą
-   
-   d. Pasirinkite šias apimtis:
-      - `repo` (Pilnas privatų saugyklų valdymas)
-      - `read:org` (Skaityti organizacijos ir komandos narių informaciją, skaityti organizacijos projektus)
-      - `gist` (Kurti gist'us)
-      - `user:email` (Prieiga prie vartotojo el. pašto adresų (tik skaitymui))
-   
-   e. Spauskite "Generate token" ir nukopijuokite naują žetoną
-   
-   f. Nustatykite jį kaip aplinkos kintamąjį:
-      
-      Windows sistemoje:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linux sistemose:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Norint nuolatinio nustatymo, pridėkite jį prie aplinkos kintamųjų per sistemos nustatymus
-
-2. Pridėkite LangChain4j GitHub priklausomybę į savo projektą (jau įtraukta į pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Įsitikinkite, kad skaičiuoklės serveris veikia `localhost:8080`
+   PowerShell naudokite:
 
-### LangChain4j kliento paleidimas
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Šis pavyzdys demonstruoja:
-- Jungimąsi prie skaičiuoklės MCP serverio per SSE transportą
-- LangChain4j naudojimą kuriant pokalbių robotą, kuris naudoja skaičiuoklės operacijas
-- Integraciją su GitHub AI modeliais (dabar naudojamas phi-4 modelis)
+3. Prieš pasirinkdami diegimą, patikrinkite
+   [Microsoft Foundry modelių palaikymo pabaigos tvarkaraštį](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   prieš pasirinkdami diegimą.
+4. Įsitikinkite, kad skaičiuotuvo serveris veikia adresu `localhost:8080`.
 
-Klientas siunčia šiuos pavyzdinius užklausimus, kad parodytų funkcionalumą:
-1. Dviejų skaičių sumos skaičiavimas
-2. Kvadratinės šaknies radimas
-3. Pagalbos informacijos gavimas apie turimas skaičiuoklės operacijas
+### Paleiskite LangChain4j klientą
 
-Paleiskite pavyzdį ir patikrinkite konsolės išvestį, kad pamatytumėte, kaip AI modelis naudoja skaičiuoklės įrankius atsakymams į užklausas.
+Šiame pavyzdyje demonstruojama:
+- Prisijungimas prie skaičiuotuvo MCP serverio per Streamable HTTP transportą (`http://localhost:8080/mcp`)
+- LangChain4j naudojimas pokalbių robotui, kuris pasitelkia skaičiuotuvo operacijas, sukurti
+- Integravimas su įdiegtu Microsoft Foundry modeliu
 
-### GitHub modelio konfigūracija
+Klientas siunčia šias pavyzdines užklausas funkcijoms demonstruoti:
+1. Dviejų skaičių sumos apskaičiavimas
+2. Skaičiaus kvadratinės šaknies radimas
+3. Pagalbos informacijos apie galimas skaičiuotuvo operacijas gavimas
 
-LangChain4j klientas yra sukonfigūruotas naudoti GitHub phi-4 modelį su šiais nustatymais:
+Veikiant serveriui, atidarykite antrą terminalą šiame projekto kataloge ir
+paleiskite klientą. Klientas yra testų šaltiniuose, todėl jam reikia testų
+klasės kelio:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
+
+PowerShell naudokite:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Peržiūrėkite konsolės išvestį, kad pamatytumėte, kaip modelis naudoja skaičiuotuvo įrankius.
+Atsakymai priklauso nuo įdiegto modelio. Klientas registruoja užklausas ir
+atsakymus, todėl nesidalykite žurnalais, kuriuose yra slaptos informacijos.
+
+### Microsoft Foundry modelio konfigūracija
+
+LangChain4j klientas naudoja Microsoft Foundry teikiamą su Azure OpenAI v1 suderinamą galinį tašką:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Norėdami naudoti kitus GitHub modelius, tiesiog pakeiskite `modelName` parametrą į kitą palaikomą modelį (pvz., "claude-3-haiku-20240307", "llama-3-70b-8192" ir pan.).
+`AZURE_OPENAI_DEPLOYMENT` turi sutapti su modelio priskyrimo metu nurodytu pavadinimu
+kuris gali skirtis nuo bazinio modelio pavadinimo.
 
 ## Priklausomybės
 
 Projektui reikalingos šios pagrindinės priklausomybės:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Projekto statymas
+Serveris pereina prie Streamable HTTP transporto faile `src/main/resources/application.properties`:
 
-Statykite projektą naudodami Maven:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
+
+## Projekto kūrimas
+
+Sukurkite projektą naudodami Maven:
+```bash
+./mvnw clean verify
+```
+
+Windows sistemoje paleiskite `.\mvnw.cmd clean verify`. Testai paleidžia atsitiktinį vietinio ciklo adreso
+prievadą ir naudoja MCP Java SDK 2.2.0 bei LangChain4j 1.24.1, kad rastų ir iškviestų
+kiekvieną skaičiuotuvo įrankį.
+Debesijos prisijungimo duomenų nereikia. Tiesioginiams Microsoft Foundry iškvietimams reikia
+atskirų prisijungimo duomenų.
+
+Serveris susiejamas su `127.0.0.1` ir tikrina Host bei Origin antraštes pagal
+vietinio ciklo adreso leidžiamų reikšmių sąrašus. Kiekviena užklausa turi savo versiją ir galimybes.
 
 ## Serverio paleidimas
 
-### Naudojant Java
+### Naudokite Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Naudojantis MCP Inspector
+### Naudokite MCP Inspector
 
-MCP Inspector yra naudingas įrankis sąveikai su MCP paslaugomis. Norėdami jį naudoti su šia skaičiuoklės paslauga:
+MCP Inspector yra patogus įrankis sąveikauti su MCP paslaugomis. Norėdami jį naudoti su šia skaičiuotuvo paslauga:
 
 1. **Įdiekite ir paleiskite MCP Inspector** naujame terminalo lange:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Prisijunkite prie žiniatinklio sąsajos** spustelėdami programos parodytą URL (dažniausiai http://localhost:6274)
+2. **Atidarykite žiniatinklio sąsają** spustelėję programos parodytą URL (paprastai http://localhost:6274)
 
-3. **Sukonfigūruokite ryšį**:
-   - Nustatykite transporto tipą "SSE"
-   - Nustatykite savo veikiančio serverio SSE URL: `http://localhost:8080/sse`
-   - Spauskite "Connect"
+3. **Konfigūruokite ryšį**:
+   - Nustatykite transporto tipą „Streamable HTTP“
+   - Nustatykite veikiančio serverio MCP galinio taško URL: `http://127.0.0.1:8080/mcp`
+   - Spustelėkite „Connect“
 
 4. **Naudokite įrankius**:
-   - Spustelėkite "List Tools", kad pamatytumėte turimas skaičiuoklės operacijas
-   - Pasirinkite įrankį ir spustelėkite "Run Tool", kad vykdytumėte operaciją
+   - Spustelėkite „List Tools“, kad pamatytumėte galimas skaičiuotuvo operacijas
+   - Pasirinkite įrankį ir spustelėkite „Run Tool“, kad atliktumėte operaciją
 
-![MCP Inspector ekrano nuotrauka](../../../../../../translated_images/lt/tool.c75a0b2380efcf1a.webp)
+Toliau pateiktoje istorinėje Inspector v0.10.2 ekrano kopijoje pavaizduotas tik `divide`
+rezultatas. Jo SSE transportas ir `/sse` URL nėra tokie, kokie naudojami dabartinėje sąrankoje pirmiau.
 
-### Naudojimasis Docker
+![Senoje Inspector versijoje rodoma sėkminga dalybos 1 iš 2 operacija, kurios rezultatas – 0,50.](../../../../../../translated_images/lt/tool.c75a0b2380efcf1a.webp)
 
-Projekte yra Dockerfile konteinerinei diegčiai:
+Norėdami patikrinti dabartinį protokolą deterministiniu CLI būdu, aiškiai nurodykite protokolo laikotarpį:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Įrankis grąžina `5.00 + 3.00 = 8.00`. Laikinai nurodyti Inspector tikslai kitu atveju
+pagal numatytuosius nustatymus naudoja senesnį protokolo laikotarpį.
+
+### Docker naudojimas
+
+Projekte yra Dockerfile, skirtas diegti konteineryje:
 
 1. **Sukurkite Docker atvaizdą**:
    ```bash
@@ -210,30 +254,59 @@ Projekte yra Dockerfile konteinerinei diegčiai:
 
 2. **Paleiskite Docker konteinerį**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Tai padarys:
-- Sukurs daugiasluoksnį Docker atvaizdą su Maven 3.9.9 ir Eclipse Temurin 24 JDK
-- Sukurs optimizuotą konteinerio atvaizdą
-- Atvers paslaugą per 8080 prievadą
-- Paleis MCP skaičiuoklės paslaugą konteineryje
+Taip bus:
+- Sukurtas kelių etapų Docker atvaizdas naudojant Maven 3.9.16 ir Eclipse Temurin 25
+- Sukurtas optimizuotas konteinerio atvaizdas
+- Paslauga pateikta per 8080 prievadą
+- Konteineryje paleista MCP skaičiuotuvo paslauga
 
-Kai konteineris veiks, pasiekti paslaugą bus galima adresu `http://localhost:8080`.
+Paslaugą galite pasiekti adresu `http://localhost:8080` kai konteineris veikia.
+`SERVER_ADDRESS` leidžia persiųsti konteinerio prievadą; paskelbtas pagrindinio kompiuterio prievadas
+lieka pasiekiamas tik per vietinio ciklo adresą. Prieš diegdami ne vietiniame tinkle, peržiūrėkite leidžiamų reikšmių sąrašus ir autorizavimą.
+Konteinerio vykdymas nepriklauso nuo Maven testų.
 
-## Gedimų šalinimas
+## Trikčių šalinimas
 
-### Dažnos problemos su GitHub žetonu
+### Dažniausios modelio ryšio problemos
 
-1. **Žetono leidimų problemos**: Jei gaunate 403 Forbidden klaidą, patikrinkite, ar jūsų žetonas turi reikiamus leidimus pagal sąlygas.
+1. **Autentifikavimo klaidos**: Patikrinkite, ar `AZURE_OPENAI_API_KEY` priklauso ištekliui, nurodytam adresu
+   ištekliui, nurodytam adresu `AZURE_OPENAI_ENDPOINT`.
+2. **Diegimas nerastas**: Patikrinkite, ar `AZURE_OPENAI_DEPLOYMENT` tiksliai sutampa su
+   Microsoft Foundry nurodytu diegimo pavadinimu.
+3. **Užklausų dažnio ribojimas**: Peržiūrėkite diegimo kvotą ir bandykite dar kartą praėjus laikotarpiui,
+   kurį nurodė paslauga.
+4. **Nepavyksta prisijungti prie skaičiuotuvo**: Patikrinkite, ar serveris veikia prievade
+   8080. LangChain4j klientas naudoja `localhost`, o serveris klausosi
+   IPv4 vietinio ciklo adreso (`127.0.0.1`). Jei `localhost` jūsų kompiuteryje nurodo IPv6 adresą,
+   prieš paleisdami Maven klientą sukonfigūruokite Java naudoti IPv4:
 
-2. **Žetonas nerastas**: Jei gaunate „No API key found“ klaidą, įsitikinkite, kad GITHUB_TOKEN aplinkos kintamasis yra tinkamai nustatytas.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Ribojimų dažnis**: GitHub API turi užklausų ribas. Jei susiduriate su ribojimo klaida (statuso kodas 429), palaukite kelias minutes ir bandykite dar kartą.
+   POSIX apvalkale naudokite
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` vietoj jo.
 
-4. **Žetono galiojimo pabaiga**: GitHub žetonai gali baigtis galiojimu. Jei po kurio laiko gaunate autentifikavimo klaidas, sugeneruokite naują žetoną ir atnaujinkite aplinkos kintamąjį.
+Daugiau pagalbos rasite
+[LangChain4j dokumentacijoje](https://github.com/langchain4j/langchain4j) ir
+[Microsoft Foundry dokumentacijoje](https://learn.microsoft.com/azure/ai-foundry/).
 
-Jei reikalinga tolesnė pagalba, žr. [LangChain4j dokumentaciją](https://github.com/langchain4j/langchain4j) arba [GitHub API dokumentaciją](https://docs.github.com/en/rest).
+## Pasitikrinkite, ką išmokote
+
+Ar sėkmingam vietiniam testui būtinas veikiantis modelio diegimas? Ne. Maven testai
+naudoja vietinius bandymo duomenis; tiesioginiams modelio iškvietimams reikia atskirų prisijungimo duomenų ir diegimo.
+
+## Santrauka
+
+Skaičiuotuvas vietiniu Streamable HTTP ryšiu pateikia aritmetinius įrankius. Bandymai neprisijungus
+tikrina MCP paslaugą atskirai nuo pasirenkamo modelio kliento.
+
+## Kas toliau
+
+Tęskite mokydamiesi apie [savo pirmąjį klientą](../../../02-client/README.md).
 
 ---
 

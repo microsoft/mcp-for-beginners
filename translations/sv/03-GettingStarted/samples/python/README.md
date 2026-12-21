@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Exempel på Python-kalkylator med MCP
 
+Den här lektionen riktar sig mot [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Använd CPython **3.13.17** och **mcp==2.3.0**.
 
+Det här valfria exemplet hör ihop med [din första server](../../01-first-server/README.md).
+Den exponerar fyra aritmetikverktyg via en lokal stdio-anslutning; den kräver inte
+någon AI-tjänst eller API-nyckel.
 
-En enkel Model Context Protocol (MCP) serverimplementation i Python som erbjuder grundläggande kalkylatorfunktionalitet.
+## Det här får du lära dig
 
+Kör en lokal kalkylator och ta reda på hur den rapporterar en ogiltig division.
 
-## Installation
+## Förkunskaper
 
-Installera de nödvändiga beroenden:
+Gå igenom lektionen om den första servern ovan och använd CPython 3.13.17 med MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Konfigurera och kör
 
-Eller installera MCP Python SDK direkt:
+Från den här katalogen:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Användning
-
-### Starta Servern
-
-Servern är avsedd att användas av MCP-klienter (som Claude Desktop). För att starta servern:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Notera**: När den körs direkt i en terminal, kommer du se JSON-RPC valideringsfel. Detta är normalt – servern väntar på korrekt formaterade MCP-klientmeddelanden.
+På macOS eller Linux aktiverar du med `source .venv/bin/activate`.
+Servern väntar på JSON-RPC på stdin. Konfigurera en modern MCP-värd med
+den här miljöns Python-körbara fil och den absoluta sökvägen till skriptet.
+Det är normalt att processen väntar på en klient i stället för att visa en webbsida.
+Tryck på Ctrl+C för att stoppa den.
 
-### Testa Funktionerna
+## Det här får du lära dig och verifiera
 
-För att testa att kalkylatorfunktionerna fungerar korrekt:
+SDK:t genererar scheman för `add`, `subtract`, `multiply`, och `divide`.
+Varje schema beskriver verktygets förväntade indata. Med stdio kommunicerar klienten och
+servern via standardinmatning och standardutmatning.
+Division med noll ger `isError: true`; det är inte en sträng som ser ut som ett lyckat resultat.
+Exemplet använder SDK:ts inbyggda upptäckt och metadata, inte anpassade strömomslag
+som injicerar versioner eller skriver om felsvar.
 
-```bash
-python test_calculator.py
+Från databasens rotkatalog:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Se [den gemensamma testmatrisen](../../tests/python/README.md) för protokolltäckning
+och begränsningar. `test_calculator.py` körs också fristående med pytest.
 
 ## Felsökning
 
-### Importfel
+Om Python inte kan importera `mcp`, aktiverar du den virtuella miljön och installerar
+`requirements.txt` från den här exempelkatalogen. Om `pytest` saknas installerar du
+testkraven som visas ovan. En värd bör starta servern som en stdio-underprocess
+i stället för att ansluta till en HTTP-port.
 
-Om du ser `ModuleNotFoundError: No module named 'mcp'`, installera MCP Python SDK:
+Källkodsmönster: [officiella SDK-verktyg](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Kontrollera att du förstått
 
-### JSON-RPC fel vid direkt körning
+Vad händer när divisorn är noll? Verktyget returnerar ett felsvar.
 
-Fel som "Invalid JSON: EOF while parsing a value" vid direkt körning av servern förväntas. Servern behöver MCP-klientmeddelanden, inte direkt terminalinput.
+## Sammanfattning
+
+Den lokala servern exponerar fyra aritmetikverktyg och avvisar division med noll.
+
+## Nästa steg
+
+Fortsätt med [din första klient](../../02-client/README.md).
 
 ---
 

@@ -1,4 +1,20 @@
-# Menjalankan sampel ini
+# Pelayan .NET pertama
+
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) dengan C rasmi# SDK 2.4.1.
+
+Jalankan pelayan .NET setempat yang menyediakan alat tambah.
+
+## Perkara yang akan dipelajari
+
+Mulakan pelayan melalui stdio dan periksa alatnya.
+
+## Prasyarat
+
+Gunakan [SDK .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Untuk Inspector 2.18.0, pasang [Node.js 26.14.0 LTS](https://nodejs.org/).
+Jalankan arahan di bawah dari direktori ini.
+Rujuk [pelajaran pelayan pertama](../../README.md).
+
+SDK mengendalikan `server/discover`, metadata versi dan keupayaan bagi setiap permintaan, serta `resultType` medan. Ujian automatik menetapkan versi protokol supaya ia tidak boleh beralih secara senyap kepada jabat tangan yang lebih lama.
 
 ## -1- Pasang kebergantungan
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Jalankan sampel
+## -2- Jalankan contoh
 
 ```bash
 dotnet run
 ```
 
-## -4- Uji sampel
+Pelayan menggunakan pengangkutan stdio: ia menunggu klien pada stdin dan menulis mesej lognya ke stderr. Tekan `Ctrl+C` untuk menghentikannya.
 
-Dengan pelayan berjalan di satu terminal, buka terminal lain dan jalankan arahan berikut:
+## -3- Uji contoh
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector memulakan salinan pelayannya sendiri, jadi anda tidak perlu membiarkan pelayan daripada langkah 2 terus berjalan. Jalankan arahan berikut:
+
+Bina dahulu, kemudian lancarkan pelayan yang telah dikompil supaya pemulihan pakej atau output binaan tidak mengganggu protokol:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Ini akan memulakan pelayan web dengan antara muka visual yang membolehkan anda menguji sampel.
+Ini sepatutnya memulakan pelayan web dengan antara muka visual yang membolehkan anda menguji contoh.
 
-Setelah pelayan disambungkan:
+Setelah pelayan disambungkan, cuba senaraikan alat dan jalankan `add`, dengan argumen 2 dan 4, anda sepatutnya melihat `Sum 6` dalam hasilnya.
 
-- cuba senaraikan alat dan jalankan `add`, dengan argumen 2 dan 4, anda sepatutnya melihat 6 dalam hasilnya.
-- pergi ke sumber dan templat sumber dan panggil "greeting", taipkan nama dan anda sepatutnya melihat ucapan dengan nama yang anda berikan.
+### Pengujian dalam mod CLI
 
-### Ujian dalam mod CLI
+Anda boleh melancarkannya terus dalam mod CLI dengan menjalankan arahan berikut:
 
-Anda boleh melancarkannya secara langsung dalam mod CLI dengan menjalankan arahan berikut:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Ini akan menyenaraikan semua alat yang tersedia dalam pelayan. Anda sepatutnya melihat output berikut:
+Senarai itu sepatutnya merangkumi `add` dan argumen integernya `a` dan `b`. Respons penuh merangkumi medan protokol seperti
+, dan `resultType`, `ttlMs`, serta
+`cacheScope`. Log pelayan juga mungkin muncul pada stderr.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> Kaedah C# dipanggil `Add`, tetapi SDK C MCP menerbitkan nama alat dalam# , jadi alat itu dipanggil snake_casedalam snake_case `add`.
+
+Untuk memanggil alat, taip:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Untuk memanggil alat, taipkan:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-Anda sepatutnya melihat output berikut:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Hasil alat sepatutnya mengandungi `Sum 3`.
 
 > [!TIP]
-> Biasanya lebih pantas menjalankan inspector dalam mod CLI berbanding dalam pelayar.
-> Baca lebih lanjut tentang inspector [di sini](https://github.com/modelcontextprotocol/inspector).
+> Baca lebih lanjut tentang [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Ujian protokol automatik
+
+Daripada klon repositori penuh, ikuti [arahan ujian .NET](../../../tests/dotnet/README.md). Arahan itu membina pelayan ini dan memeriksa penemuan, penyenaraian alat, `add`, serta penolakan versi protokol yang tidak disokong.
+
+Jika pendaftaran npm anda tidak mengandungi keluaran Inspector yang ditetapkan,
+arahan ujian yang dipautkan menerangkan cara membinanya daripada kod sumber. Kekalkan
+`--protocol-era modern` untuk mengelakkan tetapan lalai legasi CLI.
+
+## Penyelesaian masalah
+
+Jika Inspector tidak dapat memulakan pelayan, semak bahawa `dotnet build` telah selesai dan
+DLL yang dikompil wujud pada laluan yang ditunjukkan di atas.
+
+## Semak pemahaman anda
+
+Mengapa perlu membina sebelum memulakan Inspector? Melancarkan pelayan yang telah dikompil mengelakkan
+output binaan daripada dimasukkan ke dalam strim protokol stdio.
+
+## Ringkasan
+
+Inspector memulakan pelayan dan memanggil alat tambahnya melalui stdio.
+
+## Langkah seterusnya
+
+Teruskan dengan [klien pertama anda](../../../02-client/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk memastikan ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang berwibawa. Untuk maklumat yang kritikal, terjemahan manusia profesional adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

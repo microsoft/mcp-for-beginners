@@ -1,149 +1,127 @@
-# Gốc MCP (Tính năng kế thừa)
+# Ngữ cảnh tường minh và các handle do máy chủ cấp
 
-> [!WARNING]
-> Gốc đã bị ngưng dùng kể từ MCP `2026-07-28`. Chúng vẫn còn trong phiên bản này để
-> tương thích và có thể bị loại bỏ trong lần chỉnh sửa đặc tả đầu tiên
-> phát hành vào hoặc sau ngày 28 tháng 7 năm 2027. Các triển khai mới nên truyền
-> thư mục hoặc tập tin thông qua tham số công cụ, URI tài nguyên, hoặc cấu hình máy chủ.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Ví dụ sử dụng Python **3.13.17** và chính thức `mcp` SDK **2.3.0**.
 
-
-## Tổng quan
-
-Gốc cho phép một khách hàng MCP thông báo cho máy chủ những vị trí trên hệ thống tập tin có liên quan
-đến yêu cầu hiện tại. Một gốc chứa một URI `file://` bắt buộc và một tên hiển thị có thể có.
-
-
-các phiên giao thức, hoặc một cơ chế kiểm soát truy cập. Giao thức không
-bắt buộc máy chủ phải giới hạn trong các gốc đã liệt kê.
-
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không bao gồm thiết lập, tải xuống,
+và cấp phát đám mây. Hoàn thành [Mô-đun 09](../../09-CaseStudy/README.md)
+và chuẩn bị [môi trường kiểm thử cục bộ](../README.md#run-and-validate).
+Handle là một mã định danh không rõ cấu trúc, dùng để tham chiếu đến trạng thái do máy chủ lưu giữ. OS là
+hệ điều hành.
 
 ## Mục tiêu học tập
 
-Đến cuối bài học này, bạn sẽ có thể:
+- Truyền ngữ cảnh một cách tường minh thông qua đối số của công cụ và URI tài nguyên.
+- Phân biệt việc chọn ngữ cảnh với quyền truy cập dữ liệu.
+- Tạo, sử dụng, hết hạn và thu hồi một handle ngữ cảnh opaque.
+- Thiết kế trạng thái giữa các lần gọi mà không cần phiên giao thức.
 
-- Giải thích Gốc MCP đại diện cho điều gì và điều gì không đại diện.
-- Nhận biết luồng đa lượt `roots/list` hiện tại.
-- Áp dụng các kiểm soát bảo mật độc lập với Gốc.
-- Di chuyển các triển khai mới sang các giải pháp thay thế được hỗ trợ.
+## Vì sao nội dung này thay thế Roots
 
-## Dữ liệu Gốc
+Một ứng dụng thường cần nhiều lời gọi cùng tham chiếu đến một tài liệu. Điều đó
+không đòi hỏi máy khách phải công bố các thư mục gốc của hệ thống tệp hoặc máy chủ phải ghi nhớ
+một kết nối đã được khởi tạo. Hãy chọn một trong ba mẫu hiện có:
 
-Một khách hàng trả về mỗi gốc dưới dạng một URI `file://` với tên hiển thị tùy chọn:
+| Yêu cầu | Mẫu |
+| --- | --- |
+| Ngữ cảnh nhỏ | Truyền tên tài liệu nằm trong danh sách cho phép làm đối số |
+| Nội dung có thể định địa chỉ | Đọc `lesson://documents/weather` |
+| Trạng thái giữa các lần gọi | Truyền mã định danh opaque do máy chủ tạo làm đối số |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Cả URI lẫn handle đều không phải là quyết định cấp quyền. Một đường dẫn hệ thống tệp được cung cấp
+không cấp quyền đọc chính đường dẫn đó.
+
+## Chạy ví dụ
+
+Từ `05-AdvancedTopics`, hãy cài đặt các [gói phụ thuộc được ghim](../../../../05-AdvancedTopics/requirements.txt)
+trong môi trường ảo, rồi chạy:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Khách hàng nên chỉ cung cấp các vị trí được người dùng chấp thuận. Máy chủ nên xem
-kết quả như hướng dẫn về các tập tin có liên quan, không phải là bằng chứng ủy quyền.
+Máy [chủ](../../../../05-AdvancedTopics/samples/advanced_server.py) sử dụng một danh sách nhỏ về tài liệu công khai
+được cho phép thay vì chấp nhận các đường dẫn hệ thống tệp tùy ý. Máy
+[máy khách](../../../../05-AdvancedTopics/samples/advanced_client.py) mở `weather`, chuyển tiếp
+handle được trả về cho `read_context`và đóng nó trong một `finally` khối. Nó sử dụng
+`Client(..., mode="2026-07-28")`; không có quá trình bắt tay khởi tạo.
 
-## Luồng MCP 2026-07-28
+Thành phần `ContextStore` liên kết mỗi handle với principal của hệ điều hành cục bộ và đặt thời hạn cho handle
+sau 60 giây, đồng thời kiểm tra lại danh sách cho phép tài liệu mỗi lần đọc. Việc thu hồi
+sẽ xóa handle. Các handle không xác định, hết hạn, sai chủ sở hữu hoặc đã bị thu hồi đều tạo ra
+cùng một lỗi để bên gọi không thể phân biệt handle của người dùng khác.
 
-Một khách hàng hỗ trợ Gốc tuyên bố khả năng này trong mọi yêu cầu:
+Đây là một **ví dụ về ngữ cảnh chỉ dùng stdio**. Việc liên kết với người dùng hệ điều hành phù hợp
+với một tiến trình con được khởi chạy cục bộ, chứ không phải máy chủ HTTP từ xa dùng chung. Một phiên bản được triển khai
+phải lấy danh tính chủ thể từ phần mềm trung gian xác thực đã được xác thực,
+không phải từ đối số của công cụ, siêu dữ liệu của máy khách hoặc một tiêu đề yêu cầu tùy ý.
+Hãy lưu các handle trong một hệ thống phụ trợ dùng chung có phân quyền nếu cần nhiều bản sao sử dụng chúng.
+Duy trì thời hạn hết hiệu lực và các bước kiểm tra quyền cho từng thao tác, ngay cả khi handle
+không thể bị đoán trước về mặt mật mã.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Chứng minh handle của bên gọi A bị từ chối khi được bên gọi B sử dụng
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` trong
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) chạy trong cùng một tiến trình hai
+ứng dụng khách truy cập vào một ... dùng chung `ContextStore`, với các chủ thể `alice` và `bob`,
+và thương lượng `2026-07-28`. Alice mở một ngữ cảnh và nhận được một handle. Bob
+phát lại chính handle đó và nhận được cùng một `Context unavailable` lỗi như
+một handle giả mạo, nên lỗi này không tiết lộ rằng handle đó tồn tại. Thao tác của Bob
+`close_context` cũng thất bại, và Alice vẫn có thể đọc sau đó. Xóa
+`entry.principal != principal` phần kiểm tra trong `ContextStore.read` thì bài kiểm thử này
+sẽ thất bại. Một handle xác định trạng thái; nó không bao giờ cấp quyền cho bên gọi.
+
+## MRTR không phải là một phiên
+
+Khi một công cụ cần thêm dữ liệu đầu vào không nhạy cảm, hãy trả về một `InputRequiredResult`
+và để ứng dụng khách thử lại thao tác ban đầu với `inputResponses`.
+Bài [học về giao thức](../mcp-protocol-features/README.md) minh họa luồng đó.
+Nếu bạn sử dụng `requestState`, hãy ràng buộc trạng thái được bảo vệ tính toàn vẹn với chủ thể,
+thao tác, các tham số và thời hạn ngắn; thực thi việc chỉ sử dụng một lần ở phía máy chủ khi
+thao tác yêu cầu điều đó. Ví dụ này không cần `requestState` vì
+lựa chọn đối tượng của nó chỉ ảnh hưởng đến một bản tóm tắt chỉ đọc.
+
+## Bài tập
+
+Chạy các bài kiểm thử ngữ cảnh, rồi thêm tài liệu thứ ba vào danh sách cho phép của máy chủ.
+Xác minh rằng tên không xác định, chuỗi truy cập vượt cấp, chủ sở hữu không đúng, handle hết hạn,
+và handle đã đóng đều gây lỗi. Giải thích nơi xác thực sẽ cung cấp danh tính trong
+một môi trường triển khai từ xa.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Trong khi xử lý yêu cầu khách hàng, máy chủ có thể trả về một
-`InputRequiredResult` chứa một yêu cầu nhập `roots/list`:
+## Lịch sử: Roots từng hoạt động như thế nào
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Trước đây `2026-07-28`, máy chủ có thể gửi một yêu cầu không được yêu cầu trước `roots/list` yêu cầu
+> để tìm hiểu những thư mục nào máy khách công khai. Roots không còn được khuyến nghị trong
+> `2026-07-28` và có thể bị loại bỏ kể từ ngày 2027-07-28; tuy nhiên, điều đó
+> không có nghĩa là chắc chắn sẽ bị loại bỏ. Máy chủ vẫn cần roots để
+> tương thích thì hãy yêu cầu chúng trong một `input_required` kết quả, chứ không phải dưới dạng một
+> yêu cầu do máy chủ khởi tạo. Roots chưa bao giờ là ranh giới kiểm soát truy cập: máy
+> khách không thực thi chúng, vì vậy máy chủ vẫn phải cấp quyền cho mọi đường dẫn.
+> Thay vào đó, hãy hướng dẫn về các đối số tường minh, URI tài nguyên và handle do máy chủ tạo,
+> như bài học này thực hiện.
 
-Khách hàng tập hợp các gốc được phê duyệt và thử lại yêu cầu gốc với
-các `inputResponses` phù hợp và `requestState` không đổi. Mô hình đa lượt này
-giữ cho giao thức không trạng thái; không có bắt tay `initialize` hoặc
-phiên cấp giao thức.
+## Kiểm tra và ôn lại
 
-## Hành vi kế thừa 2025-11-25
+Việc sở hữu một handle có chứng minh rằng bên gọi được phép đọc tài liệu không? Không.
+Máy chủ phải kiểm tra bên gọi và thời hạn hết hạn trong mỗi lần đọc. Ví dụ cục bộ này liên kết
+handle với người dùng hệ điều hành; một dịch vụ dùng chung cần một danh tính đã xác thực
+và bộ nhớ dùng chung phù hợp.
 
-Trong MCP `2025-11-25`, khách hàng quảng bá Gốc trong quá trình khởi tạo. Một máy chủ
-có thể phát hành yêu cầu trực tiếp `roots/list`, và khách hàng có thể gửi
-`notifications/roots/list_changed` khi gốc của nó thay đổi.
+## Tài liệu tham khảo
 
-Vòng đời đó là hành vi kế thừa. Không kết hợp ví dụ khởi tạo hoặc
-thông báo đó với một triển khai `2026-07-28`.
+- [Các tính năng không còn được khuyến nghị và các tính năng thay thế](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Vòng đời không trạng thái](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Các yêu cầu nhiều lượt khứ hồi](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Giải pháp thay thế được khuyên dùng
+## Tiếp theo là gì
 
-### Tham số công cụ
-
-Xác định rõ thư mục hoặc tập tin yêu cầu trong sơ đồ công cụ:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI tài nguyên
-
-Sử dụng Tài nguyên MCP khi máy chủ có thể cung cấp các tập tin liên quan thông qua các
-URI ổn định. Điều này làm cho việc khám phá và truy xuất rõ ràng hơn.
-
-### Cấu hình máy chủ
-
-Trong triển khai cố định, cấu hình các thư mục được phép khi máy chủ khởi động.
-Điều này thường rõ ràng hơn là khám phá chúng trong khi gọi công cụ.
-
-## Yêu cầu bảo mật
-
-Dù chọn giải pháp thay thế nào:
-
-- Lấy sự đồng ý của người dùng trước khi cung cấp vị trí hệ thống tập tin.
-- Chuẩn hóa và xác thực đường dẫn để tránh truy cập vượt rào.
-- Thực thi ủy quyền và phân vùng độc lập với giá trị gốc.
-- Kiểm tra lại quyền khi truy cập tập tin, không chỉ khi liệt kê.
-- Tránh trả về các đường dẫn nhạy cảm trong nhật ký hoặc thông báo lỗi.
-
-## Những điểm chính
-
-- Gốc mô tả các vị trí hệ thống tập tin có liên quan; chúng không lưu trạng thái hội thoại.
-
-- Gốc là hướng dẫn, không phải ranh giới kiểm soát truy cập.
-- MCP `2026-07-28` truyền khả năng theo từng yêu cầu và sử dụng
-  `InputRequiredResult` cho `roots/list`.
-- Các triển khai mới nên sử dụng tham số công cụ, URI tài nguyên, hoặc cấu hình máy chủ thay thế.
-
-
-## Tài nguyên bổ sung
-
-- [Gốc trong MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Đăng ký các tính năng ngưng dùng](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Những thay đổi trong MCP: Đặc tả 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Trước đó:** [nội dung đa phương thức](../mcp-multi-modality/README.md) ·
+**Tiếp theo:** [định tuyến](../mcp-routing/README.md).
 
 ---
 

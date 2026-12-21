@@ -81,7 +81,7 @@ comme terminé ; voir
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
 python -W error -m unittest -v test_url_mode test_result_type
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
 ```
 
 Attendez-vous à cinq tests de protocole réussis, `Ran 27 tests` avec `OK` pour les tests du mode URL

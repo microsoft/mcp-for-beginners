@@ -1,128 +1,88 @@
-# MCP stdio Server - Python řešení
+# Nízkoúrovňový server Pythonu pro stdio
 
-> **⚠️ Důležité**: Toto řešení bylo aktualizováno tak, aby používalo **stdio transport**, jak je doporučeno v MCP Specifikaci 2025-06-18. Původní SSE transport byl zrušen.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Přehled
+Prozkoumejte server, který zpracovává požadavky na nástroje MCP prostřednictvím standardního vstupu a výstupu.
+Hostitel spouští server jako podřízený proces a vyměňuje si zprávy JSON-RPC
+(strukturované požadavky a odpovědi) prostřednictvím těchto streamů.
 
-Toto Python řešení ukazuje, jak vytvořit MCP server pomocí aktuálního stdio transportu. Stdio transport je jednodušší, bezpečnější a poskytuje lepší výkon než zastaralý přístup SSE.
+## Co se naučíte
+
+Používat nízkoúrovňové obslužné funkce k výpisu nástrojů a ověřování volání.
 
 ## Předpoklady
 
-- Python 3.8 nebo novější
-- Doporučuje se nainstalovat `uv` pro správu balíčků, viz [instrukce](https://docs.astral.sh/uv/#highlights)
+Použijte CPython **3.13.17** a **mcp==2.3.0**.
 
-## Pokyny k nastavení
+## Nastavení a spuštění
 
-### Krok 1: Vytvořte virtuální prostředí
+Z tohoto adresáře:
 
-```bash
-python -m venv venv
-```
-
-### Krok 2: Aktivujte virtuální prostředí
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Krok 3: Nainstalujte závislosti
-
-```bash
-pip install mcp
-```
-
-## Spuštění serveru
-
-Stdio server funguje jinak než starý SSE server. Namísto spuštění webového serveru komunikuje přes stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Důležité**: Server se může zdát, že "zamrzl" - to je normální! Čeká na JSON-RPC zprávy ze stdin.
+V systému macOS nebo Linux aktivujte prostředí pomocí `source .venv/bin/activate`.
+Server čeká na stdin. Připojte moderního hostitele MCP pomocí spustitelného souboru Pythonu z tohoto prostředí a
+absolutní cesty k `server.py`.
+Diagnostický výstup ponechte na stderr: stdout obsahuje pouze JSON-RPC.
+Server zapisuje dodané názvy a čísla do stderr. Používejte necitlivé
+ukázkové hodnoty a před sdílením si zkontrolujte protokoly.
 
-## Testování serveru
+## Co se naučíte
 
-### Metoda 1: Použití MCP Inspector (doporučeno)
+Nízkoúrovňový `Server` přijímá `on_list_tools` a `on_call_tool` obslužné funkce,
+nikoli zastaralé dekorátory. Zpřístupňuje `add`, `multiply`, `get_greeting`, a
+`get_server_info`. Na rozdíl od `MCPServer`musí nízkoúrovňová obslužná funkce ověřit
+argumenty; tento příklad ověřuje každé volání podle inzerovaného schématu JSON Schema.
+Schéma popisuje očekávané názvy a typy argumentů.
+Neplatné argumenty a neznámé nástroje vedou k explicitním chybovým výsledkům.
+Například volání `add` s `{"a": 5, "b": 3}` vrací text `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Spusťte [sdílené testy Pythonu](../../../tests/python/README.md) z kořenového adresáře
+úložiště. Vyhledají skutečný podřízený proces, zavolají každý nástroj a
+ověří metadata moderních výsledků a chyby nepodporovaných verzí.
+
+Vzor implementace: [oficiální příručka k nízkoúrovňovému serveru](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Vyzkoušejte server
+
+Po instalaci sdílených požadavků testů spusťte tento příkaz z kořenového adresáře úložiště
+ve stejném prostředí Pythonu:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Tímto:
-1. Spustíte server jako podproces
-2. Otevřete webové rozhraní pro testování
-3. Umožníte interaktivní testování všech nástrojů serveru
+Vybrané testy by měly projít. Spouštějí vlastní podřízený proces serveru, takže
+až skončíte, zastavte server v prvním terminálu.
 
-### Metoda 2: Přímé testování JSON-RPC
+## Řešení problémů
 
-Můžete také testovat zasíláním JSON-RPC zpráv přímo:
+Pokud se importy nezdaří, aktivujte prostředí obsahující ukázku a sdílené
+požadavky testů. Pokud se vyhledávání v systému Windows časově zpožďuje, zkuste nastavit
+`PYTHONUNBUFFERED=1` v terminálu testů před opětovným spuštěním příkazu.
+V PowerShellu ho nastavte pomocí `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Spusťte server: `python server.py`
-2. Odešlete JSON-RPC zprávu (příklad):
+## Ověřte své znalosti
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Co musí tato nízkoúrovňová obslužná funkce udělat s argumenty nástroje? Ověřit je podle
+inzerovaného schématu před spuštěním nástroje.
 
-3. Server odpoví dostupnými nástroji
+## Shrnutí
 
-### Dostupné nástroje
+Server ověřuje vstupy nástrojů a vyměňuje si zprávy MCP prostřednictvím stdio.
 
-Server poskytuje tyto nástroje:
+## Co dál
 
-- **add(a, b)**: Sečte dvě čísla
-- **multiply(a, b)**: Vynásobí dvě čísla  
-- **get_greeting(name)**: Vytvoří personalizovaný pozdrav
-- **get_server_info()**: Získá informace o serveru
-
-### Testování s Claude Desktop
-
-Pro použití tohoto serveru s Claude Desktop přidejte tuto konfiguraci do svého `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Klíčové rozdíly oproti SSE
-
-**stdio transport (aktuální):**
-- ✅ Jednodušší nastavení - není potřeba webový server
-- ✅ Lepší bezpečnost - žádné HTTP endpointy
-- ✅ Komunikace založená na podprocesech
-- ✅ JSON-RPC přes stdin/stdout
-- ✅ Lepší výkon
-
-**SSE transport (zastaralý):**
-- ❌ Vyžadoval nastavení HTTP serveru
-- ❌ Potřeboval webový framework (Starlette/FastAPI)
-- ❌ Složitější směrování a správa relací
-- ❌ Další bezpečnostní úvahy
-- ❌ Nyní zrušen v MCP 2025-06-18
-
-## Tipy pro ladění
-
-- Používejte `stderr` pro logování (nikdy `stdout`)
-- Testujte pomocí Inspectoru pro vizuální ladění
-- Ujistěte se, že všechny JSON zprávy jsou odděleny novým řádkem
-- Zkontrolujte, zda server startuje bez chyb
-
-Toto řešení odpovídá aktuální MCP specifikaci a ukazuje nejlepší postupy pro implementaci stdio transportu.
+Pokračujte tématem [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Prohlášení**:  
-Tento dokument byl přeložen pomocí služby pro automatický překlad [Co-op Translator](https://github.com/Azure/co-op-translator). I když se snažíme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za autoritativní zdroj. Pro důležité informace se doporučuje profesionální lidský překlad. Neodpovídáme za žádné nedorozumění nebo nesprávné interpretace vyplývající z použití tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

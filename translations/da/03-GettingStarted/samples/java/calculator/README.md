@@ -1,239 +1,312 @@
-# Grundlæggende Lommeregner MCP Service
+# Grundlæggende MCP-beregner-tjeneste
 
 > [!NOTE]
-> Dette eksempel bruger den ældre HTTP+SSE transport og retter sig mod et SDK kompatibelt
-> med MCP `2025-11-25`. Nye fjernservere bør benytte `2026-07-28` Streamable
-> HTTP support.
+> Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Brug Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 og LangChain4j 1.24.1.
+> Transporten `MODERN` sender uafhængige POST-anmodninger til `/mcp`.
 
-Denne service leverer grundlæggende lommeregneroperationer gennem Model Context Protocol (MCP) ved hjælp af Spring Boot med WebFlux transport. Det er designet som et enkelt eksempel for begyndere, der lærer om MCP-implementeringer.
+Denne tjeneste tilbyder grundlæggende lommeregnerfunktioner via Model Context Protocol (MCP) med Spring Boot og Streamable HTTP-transporten via WebFlux. Den er udformet som et enkelt eksempel for begyndere, der vil lære om MCP-implementeringer.
 
-For mere information, se [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference dokumentationen.
+Du kan finde flere oplysninger i [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) referencedokumentationen.
+
+## Det lærer du
+
+Byg en lokal lommeregner-server, find dens værktøjer, og skeln mellem en
+offline protokoltest og en modelbaseret klient.
+
+## Forudsætninger
+
+Gennemgå [lektionen om den første server](../../../01-first-server/README.md) og
+installér Java 25. Den medfølgende Maven-wrapper downloader Maven efter behov.
+Inspector kræver Node.js 26.14.0; den valgfrie modelklient kræver også en
+Microsoft Foundry-implementering og legitimationsoplysninger.
 
 ## Oversigt
 
-Servicen demonstrerer:
-- Support til SSE (Server-Sent Events)
-- Automatisk værktøjsregistrering ved hjælp af Spring AI's `@Tool` annotation
+Tjenesten viser:
+- Understøttelse af Streamable HTTP-transportens (`/mcp` endpoint)
+- Automatisk registrering af værktøjer ved hjælp af Spring AIs `@Tool` annotering
 - Grundlæggende lommeregnerfunktioner:
   - Addition, subtraktion, multiplikation, division
-  - Eksponentberegning og kvadratrod
-  - Modulus (rest) og absolut værdi
-  - Hjælpefunktion til operationbeskrivelser
+  - Potensberegning og kvadratrod
+  - Modulo (rest) og absolutværdi
+  - Hjælpefunktion med beskrivelser af funktionerne
 
-## Funktioner
+## Brug tjenesten
 
-Denne lommeregner-service tilbyder følgende funktionaliteter:
-
-1. **Grundlæggende Aritmetiske Operationer**:
-   - Addition af to tal
-   - Subtraktion af et tal fra et andet
-   - Multiplikation af to tal
-   - Division af et tal med et andet (med nul divisionskontrol)
-
-2. **Avancerede Operationer**:
-   - Eksponentberegning (ophævning af en base til en eksponent)
-   - Kvadratrodsberegning (med kontrol for negative tal)
-   - Modulus (rest) beregning
-   - Beregning af absolut værdi
-
-3. **Hjælpesystem**:
-   - Indbygget hjælpefunktion, der forklarer alle tilgængelige operationer
-
-## Brug af Servicen
-
-Servicen udstiller følgende API endpoints gennem MCP protokollen:
+Tjenesten eksponerer følgende API-endpoints via MCP-protokollen:
 
 - `add(a, b)`: Læg to tal sammen
 - `subtract(a, b)`: Træk det andet tal fra det første
-- `multiply(a, b)`: Gange to tal
-- `divide(a, b)`: Divider det første tal med det andet (med nul-kontrol)
-- `power(base, exponent)`: Beregn potens af et tal
-- `squareRoot(number)`: Beregn kvadratroden (med kontrol for negative tal)
+- `multiply(a, b)`: Multiplicer to tal
+- `divide(a, b)`: Divider det første tal med det andet (med kontrol for nul)
+- `power(base, exponent)`: Beregn et tals potens
+- `squareRoot(number)`: Beregn kvadratroden (med kontrol af negative tal)
 - `modulus(a, b)`: Beregn resten ved division
 - `absolute(number)`: Beregn den absolutte værdi
-- `help()`: Få information om tilgængelige operationer
+- `help()`: Hent oplysninger om tilgængelige funktioner
 
 ## Testklient
 
-En simpel testklient er inkluderet i pakken `com.microsoft.mcp.sample.client`. Klassen `SampleCalculatorClient` demonstrerer de tilgængelige operationer i lommeregner-servicen.
+En enkel testklient er inkluderet i `com.microsoft.mcp.sample.client` pakken. Klassen `SDKClient` demonstrerer de tilgængelige funktioner i lommeregner-tjenesten.
 
-## Brug af LangChain4j Klient
+## Brug LangChain4j-klienten
 
-Projektet inkluderer et eksempel på en LangChain4j klient i `com.microsoft.mcp.sample.client.LangChain4jClient`, som demonstrerer integration af lommeregner-servicen med LangChain4j og GitHub modeller:
+Projektet indeholder et eksempel på en LangChain4j-klient i
+`com.microsoft.mcp.sample.client.LangChain4jClient` der viser, hvordan man kan
+integrere lommeregner-tjenesten med en Microsoft Foundry-model.
 
 ### Forudsætninger
 
-1. **GitHub Tokenopsætning**:
-   
-   For at bruge GitHubs AI modeller (som phi-4), behøver du et personlig adgangstoken fra GitHub:
+1. Opret en Microsoft Foundry-ressource, og implementér en aktiv model, f.eks.
+   `gpt-5.1`.
+2. Angiv modelendpunktet, API-nøglen og implementeringsnavnet:
 
-   a. Gå til dine GitHub kontoindstillinger: https://github.com/settings/tokens
-   
-   b. Klik på "Generate new token" → "Generate new token (classic)"
-   
-   c. Giv dit token et beskrivende navn
-   
-   d. Vælg følgende scopes:
-      - `repo` (Fuld kontrol med private repositories)
-      - `read:org` (Læs organisations- og teammedlemskab, læs organisationsprojekter)
-      - `gist` (Opret gists)
-      - `user:email` (Adgang til brugerens email adresser (read-only))
-   
-   e. Klik på "Generate token" og kopier dit nye token
-   
-   f. Sæt det som en miljøvariabel:
-      
-      På Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      På macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. For permanent opsætning, tilføj det til dine miljøvariabler via systemindstillinger
-
-2. Tilføj LangChain4j GitHub afhængigheden til dit projekt (allerede inkluderet i pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Sørg for at lommeregner serveren kører på `localhost:8080`
+   Brug følgende i PowerShell:
 
-### Kørsel af LangChain4j Klient
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Dette eksempel demonstrerer:
-- Forbindelse til lommeregner MCP serveren via SSE transport
-- Brug af LangChain4j til at skabe en chatbot, der udnytter lommeregnerfunktioner
-- Integration med GitHub AI modeller (nu med phi-4 modellen)
+3. Kontrollér
+   [Microsoft Foundrys tidsplan for udfasning af modeller](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   før du vælger en implementering.
+4. Sørg for, at lommeregner-serveren kører på `localhost:8080`.
 
-Klienten sender følgende eksempelspørgsmål for at demonstrere funktionalitet:
+### Kør LangChain4j-klienten
+
+Dette eksempel viser:
+- Tilslutning til MCP-lommeregner-serveren via Streamable HTTP-transporten (`http://localhost:8080/mcp`)
+- Brug af LangChain4j til at oprette en chatbot, der benytter lommeregnerfunktioner
+- Integration med en implementeret Microsoft Foundry-model
+
+Klienten sender følgende eksempelforespørgsler for at demonstrere funktionaliteten:
 1. Beregning af summen af to tal
-2. Find kvadratroden af et tal
-3. Få hjælpeinformation om tilgængelige lommeregneroperationer
+2. Beregning af kvadratroden af et tal
+3. Hentning af hjælpeoplysninger om tilgængelige lommeregnerfunktioner
 
-Kør eksemplet og tjek konsoloutputtet for at se, hvordan AI-modellen bruger lommeregner-værktøjerne til at svare på forespørgsler.
+Mens serveren kører, skal du åbne en anden terminal i projektmappen og
+køre klienten. Klienten ligger i testkilderne, så den skal bruge testens
+classpath:
 
-### GitHub Modelkonfiguration
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j klienten er konfigureret til at bruge GitHubs phi-4 model med følgende indstillinger:
+Brug følgende i PowerShell:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Se konsoloutputtet for at se, hvordan modellen bruger lommeregnerens værktøjer.
+Svarene afhænger af den implementerede model. Klienten logger anmodninger og
+svar, så del ikke logfiler, der indeholder følsomme oplysninger.
+
+### Konfiguration af Microsoft Foundry-modellen
+
+LangChain4j-klienten bruger det Azure OpenAI v1-kompatible endpoint, der stilles til rådighed af
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-For at bruge andre GitHub modeller, skift blot `modelName` parameteren til en anden understøttet model (f.eks. "claude-3-haiku-20240307", "llama-3-70b-8192", osv.).
+`AZURE_OPENAI_DEPLOYMENT` skal svare til det navn, der blev tildelt, da modellen blev
+implementeret, hvilket kan afvige fra det underliggende modelnavn.
 
 ## Afhængigheder
 
-Projektet kræver følgende nøgleafhængigheder:
+Projektet kræver følgende vigtige afhængigheder:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Bygning af Projektet
+Serveren skifter til Streamable HTTP-transporten i `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
+```
+
+## Byg projektet
 
 Byg projektet med Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-## Kørsel af Serveren
+Kør følgende på Windows `.\mvnw.cmd clean verify`. Testene starter på en tilfældig loopback-port og bruger
+MCP Java SDK 2.2.0 og LangChain4j 1.24.1 til at finde og kalde
+alle lommeregnerens værktøjer.
+Der kræves ingen cloud-legitimationsoplysninger. Aktive Microsoft Foundry-kald er et
+separat trin, der kræver legitimationsoplysninger.
 
-### Brug af Java
+Serveren binder til `127.0.0.1` og validerer Host- og Origin-headere mod
+loopback-allowlister. Hver anmodning medfører sin egen version og sine egne funktioner.
+
+## Kør serveren
+
+### Brug Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Brug af MCP Inspector
+### Brug MCP Inspector
 
-MCP Inspector er et nyttigt værktøj til at interagere med MCP services. For at bruge det med denne lommeregner service:
+MCP Inspector er et nyttigt værktøj til at interagere med MCP-tjenester. Sådan bruger du det med denne lommeregner-tjeneste:
 
-1. **Installer og kør MCP Inspector** i et nyt terminalvindue:
+1. **Installér og kør MCP Inspector** i et nyt terminalvindue:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Adgang til web UI** ved at klikke på den URL, som appen viser (typisk http://localhost:6274)
+2. **Åbn webbrugerfladen** ved at klikke på den URL, som appen viser (typisk http://localhost:6274)
 
-3. **Konfigurer forbindelsen**:
-   - Sæt transporttypen til "SSE"
-   - Sæt URL til din kørende servers SSE endpoint: `http://localhost:8080/sse`
+3. **Konfigurér forbindelsen**:
+   - Indstil transporttypen til "Streamable HTTP"
+   - Indstil URL'en til MCP-endpointet på din kørende server: `http://127.0.0.1:8080/mcp`
    - Klik på "Connect"
 
 4. **Brug værktøjerne**:
-   - Klik på "List Tools" for at se tilgængelige lommeregneroperationer
-   - Vælg et værktøj og klik "Run Tool" for at udføre en operation
+   - Klik på "List Tools" for at se de tilgængelige lommeregnerfunktioner
+   - Vælg et værktøj, og klik på "Run Tool" for at udføre en funktion
 
-![MCP Inspector Screenshot](../../../../../../translated_images/da/tool.c75a0b2380efcf1a.webp)
+Følgende historiske skærmbillede fra Inspector v0.10.2 viser kun et `divide`
+resultat. Dets SSE-transport og `/sse` URL er ikke den aktuelle opsætning ovenfor.
 
-### Brug af Docker
+![Ældre Inspector, der viser division af 1 med 2 med et vellykket resultat på 0,50.](../../../../../../translated_images/da/tool.c75a0b2380efcf1a.webp)
 
-Projektet inkluderer en Dockerfile til containeriseret udrulning:
+Angiv protokolepoken eksplicit for at udføre en deterministisk CLI-kontrol med den aktuelle protokol:
 
-1. **Byg Docker-billedet**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Værktøjet returnerer `5.00 + 3.00 = 8.00`. Ad hoc-mål i Inspector
+bruger ellers som standard den ældre protokolepoke.
+
+### Brug Docker
+
+Projektet indeholder en Dockerfile til containerbaseret udrulning:
+
+1. **Byg Docker-imaget**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Kør Docker-containere**:
+2. **Kør Docker-containeren**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
 Dette vil:
-- Bygge et multi-stage Docker-billede med Maven 3.9.9 og Eclipse Temurin 24 JDK
-- Oprette et optimeret containerbillede
-- Eksponere servicen på port 8080
-- Starte MCP lommeregner-servicen inde i containeren
+- Bygge et Docker-image i flere trin med Maven 3.9.16 og Eclipse Temurin 25
+- Oprette et optimeret container-image
+- Eksponere tjenesten på port 8080
+- Starte MCP-lommeregner-tjenesten i containeren
 
-Du kan tilgå servicen på `http://localhost:8080` når containeren kører.
+Du kan få adgang til tjenesten på `http://localhost:8080` når containeren kører.
+`SERVER_ADDRESS` muliggør portviderestilling fra containeren; den offentliggjorte værtport
+forbliver begrænset til loopback. Gennemgå tilladelseslisterne og godkendelsen, før du
+udruller uden for den lokale maskine. Kørsel i en container er adskilt fra Maven-testene.
 
 ## Fejlfinding
 
-### Almindelige Problemer med GitHub Token
+### Almindelige problemer med modeltilslutning
 
-1. **Token Tilladelsesproblemer**: Hvis du får en 403 Forbidden fejl, tjek om dit token har de korrekte rettigheder som angivet i forudsætningerne.
+1. **Godkendelsesfejl**: Bekræft, at `AZURE_OPENAI_API_KEY` tilhører den
+   ressource, der er identificeret ved `AZURE_OPENAI_ENDPOINT`.
+2. **Implementeringen blev ikke fundet**: Bekræft, at `AZURE_OPENAI_DEPLOYMENT` stemmer nøjagtigt overens med
+   implementeringsnavnet i Microsoft Foundry.
+3. **Hastighedsbegrænsning**: Kontrollér implementeringskvoten, og prøv igen efter det tidsinterval,
+   som tjenesten har angivet.
+4. **Forbindelse til lommeregneren afvist**: Bekræft, at serveren kører på port
+   8080. LangChain4j-klienten bruger `localhost`, mens serveren lytter på
+   IPv4-loopback (`127.0.0.1`). Hvis `localhost` oversættes til IPv6 på din
+   maskine, skal du konfigurere Java til at foretrække IPv4, før du starter Maven-klienten:
 
-2. **Token Ikke Fundet**: Hvis du får en "No API key found" fejl, sikre at miljøvariablen GITHUB_TOKEN er sat korrekt.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Rate Begrænsning**: GitHub API har begrænsninger for antal kald. Hvis du rammer en rate limit fejl (statuskode 429), vent et par minutter og prøv igen.
+   Brug følgende i en POSIX-shell
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` i stedet.
 
-4. **Token Udløb**: GitHub tokens kan udløbe. Hvis du modtager autentificeringsfejl efter noget tid, generer et nyt token og opdater din miljøvariabel.
+Du kan få mere hjælp i
+[LangChain4j-dokumentationen](https://github.com/langchain4j/langchain4j) og
+[Microsoft Foundry-dokumentationen](https://learn.microsoft.com/azure/ai-foundry/).
 
-Hvis du har brug for yderligere hjælp, se [LangChain4j dokumentationen](https://github.com/langchain4j/langchain4j) eller [GitHub API dokumentationen](https://docs.github.com/en/rest).
+## Kontrollér din forståelse
+
+Kræver en vellykket lokal test en aktiv modelimplementering? Nej. Maven-testene
+bruger lokale testdata; aktive modelkald kræver separate legitimationsoplysninger og en implementering.
+
+## Opsummering
+
+Lommeregneren eksponerer aritmetiske værktøjer via lokal Streamable HTTP. Offline
+test afprøver MCP-tjenesten separat fra den valgfrie modelklient.
+
+## Hvad er det næste?
+
+Fortsæt med [din første klient](../../../02-client/README.md).
 
 ---
 

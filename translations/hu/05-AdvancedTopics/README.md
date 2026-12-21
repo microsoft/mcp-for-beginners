@@ -1,21 +1,47 @@
-# Fejlett témák az MCP-ben
+# Speciális témakörök az MCP-ben
+
+Ez a lecke az [MCP-specifikáció 2026-07-28-as változatát](https://modelcontextprotocol.io/specification/2026-07-28).
+A Python-példák a következőket használják: **3.13.17** és a hivatalos `mcp` SDK-t **2.3.0**.
+Az OAuth-minta a következőket használja: Java **25.0.5.1+2**, Spring AI **2.1.0**, és MCP Java
+SDK **2.2.0**. Lásd [a futtatható példákat](./samples/README.md) az összes szolgáltatói verzióhoz
+és [OAuth-konfiguráció](./mcp-oauth2-demo/README.md) a Maven- és Spring Boot-verziókhoz.
 
 [![Fejlett MCP: Biztonságos, skálázható és többmodalitású AI ügynökök](../../../translated_images/hu/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-_(Kattintson a fenti képre a tanóra videójának megtekintéséhez)_
+Válaszd ki a képet a lecke videójának megtekintéséhez.
 
-Ez a fejezet az Model Context Protocol (MCP) megvalósításának számos fejlett témáját öleli fel, beleértve a többmodalitású integrációt, a skálázhatóságot, a biztonsági legjobb gyakorlatokat és a vállalati integrációt. Ezek a témák kulcsfontosságúak a robusztus és éles környezetbe alkalmas MCP alkalmazások építéséhez, amelyek megfelelnek a modern AI rendszerek követelményeinek.
+Fedezze fel a multimodális integrációt, a skálázhatóságot, a biztonságot és a vállalati
+integrációt a Model Context Protocol (MCP) alkalmazásaiban.
+
+## Hol helyezkedik el ez a modul
+
+A modulok számai nem jelzik, milyen sorrendben kell elolvasni az összes leckét. Térj vissza ehhez az
+indexhez a vezetett tanulási út két pontján:
+
+1. **3. szakasz: engedélyezés.** Végezd el a [02. biztonsági modult](../02-Security/README.md)
+   és [egyszerű hitelesítést](../03-GettingStarted/11-simple-auth/README.md).
+   Ezután végezd el az [OAuthot](./mcp-oauth2-demo/README.md) és a
+   [Microsoft Entra ID-t](./mcp-security-entra/README.md), ebben a sorrendben. Térj vissza
+   a [teszteléshez](../03-GettingStarted/08-testing/README.md) és a telepítéshez.
+2. **5. szakasz: haladó témakörök.** Miután elvégezted a [09. modult](../09-CaseStudy/README.md),
+   térj vissza ide, és válaszd ki a céljaidhoz illő többi leckét. Kezdd az
+   [integrációval](./mcp-integration/README.md), vagy válassz egy témát a táblázatból.
+
+Az OAuth- és Entra-leckék középhaladó szintűek; a többi lecke haladó szintű.
+Leckénként becsülj **60–120 percet**, a beállítást, letöltéseket,
+és felhőkiépítést nem számítva. Az index navigációra szolgál, nem időzített lecke.
 
 ## Áttekintés
 
-Ez a tanóra az Model Context Protocol megvalósításának fejlett koncepcióit vizsgálja, különös tekintettel a többmodalitású integrációra, a skálázhatóságra, a biztonsági legjobb gyakorlatokra és a vállalati integrációra. Ezek a témák elengedhetetlenek a termelési szintű MCP alkalmazások létrehozásához, amelyek képesek kezelni az összetett követelményeket vállalati környezetekben.
+A protokoll működésének megismeréséhez használd a helyi példákat, majd külön értékeld az identitást,
+a szolgáltatás rendelkezésre állását és a kapacitást az üzembe helyezés előtt.
 
-> **Jelenlegi specifikációs megjegyzés:** Az MCP `2026-07-28` elavulttá teszi a Gyökér és
-> Mintavételezés primitíveket, amelyeket az 5.4 és 5.6. leckék tárgyalnak. Emellett az
-> kísérleti Feladatok funkciót, amely a Protokoll funkciókban (5.16) szerepel, áthelyezi egy
-> dedikált Feladatok kiterjesztéshez. Ezeket a leckéket megőrizték a régebbi
-> `2025-11-25` implementációkhoz, és migrációs útmutatót tartalmaznak. Lásd
-> [Mi változott az MCP-ben: A 2026-07-28 specifikáció](../01-CoreConcepts/mcp-2026-07-28.md).
+A futtatható leckék modern felderítést és kérésenkénti metaadatokat használnak, és nincs szükségük
+inicializálási kézfogásra vagy protokoll-munkamenetre. Az elavult Roots- és Sampling-példákat
+kifejezett kontextus és közvetlen szolgáltatói hívások váltották fel.
+A feladatok opcionális bővítmények, nem pedig kísérleti alapfunkciók.
+A többfordulós kérés (MRTR) lehetővé teszi a szerver számára, hogy további bemenetet kérjen, és
+az ügyfél a válasszal újrapróbálja a műveletet.
 
 ## Tanulási célok
 
@@ -27,51 +53,96 @@ A tanóra végére képes lesz:
 - MCP integrálása vállalati AI rendszerekkel és keretrendszerekkel
 - Teljesítmény és megbízhatóság optimalizálása éles környezetben
 
-## Leckék és mintaprojektek
+## Tananyagok és mintaprojektek
 
-| Link | Cím | Leírás |
-|------|-------|-------------|
-| [5.1 Integration with Azure](./mcp-integration/README.md) | Integráció Azure-ral | Tanulja meg, hogyan integrálja MCP szerverét Azure-on |
-| [5.2 Multi modal sample](./mcp-multi-modality/README.md) | MCP többmodalitású minták | Minták hang, kép és többmodalitású válaszokhoz |
-| [5.3 MCP OAuth2 sample](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 bemutató | Minimális Spring Boot alkalmazás, amely bemutatja az OAuth2-t MCP-vel, mind mint engedélyező, mind mint erőforrás szerver. Bemutatja a biztonságos token kiadást, védett végpontokat, Azure Container Apps telepítést és API Menedzsment integrációt. |
-| [5.4 Root Contexts](./mcp-root-contexts/README.md) | Gyökér kontextusok | Tanulja meg a régi `2025-11-25` Gyökér primitívet és az aktuális migrációs lehetőségeket (elavult a `2026-07-28` szerint) |
-| [5.5 Routing](./mcp-routing/README.md) | Csomagküldés | Tanulja meg a különböző csomagküldési típusokat |
-| [5.6 Sampling](./mcp-sampling/README.md) | Mintavételezés | Tanulja meg a régi `2025-11-25` Mintavételezés primitívet és az aktuális migrációs lehetőségeket (elavult a `2026-07-28` szerint) |
-| [5.7 Scaling](./mcp-scaling/README.md) | Skálázás | Ismerje meg a skálázás fogalmát |
-| [5.8 Security](./mcp-security/README.md) | Biztonság | Biztosítsa MCP szerverét |
-| [5.9 Web Search sample](./web-search-mcp/README.md) | Web keresés MCP | Python MCP szerver és kliens, amely integrál a SerpAPI-val valós idejű web, hír, termék kereséshez és kérdés-válaszhoz. Bemutatja a többeszközös összehangolást, külső API integrációt és a robusztus hibakezelést. |
-| [5.10 Realtime Streaming](./mcp-realtimestreaming/README.md) | Streaming | A valós idejű adatfolyam elengedhetetlen a mai adatközpontú világban, ahol a vállalkozásoknak és alkalmazásoknak azonnali hozzáférésre van szükségük az információkhoz, hogy időben döntéseket hozzanak.|
-| [5.11 Realtime Web Search](./mcp-realtimesearch/README.md) | Web keresés | Valós idejű webkeresés – hogyan alakítja át az MCP a valós idejű webkeresést azáltal, hogy szabványosított megközelítést nyújt a kontextuskezeléshez AI modellek, keresőmotorok és alkalmazások között.| 
-| [5.12  Entra ID Authentication for Model Context Protocol Servers](./mcp-security-entra/README.md) | Entra ID hitelesítés | A Microsoft Entra ID robusztus, felhőalapú identitás- és hozzáféréskezelési megoldást kínál, amely biztosítja, hogy csak jogosult felhasználók és alkalmazások léphessenek kapcsolatba MCP szerverével.|
-| [5.13 Microsoft Foundry Agent Integration](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry integráció | Tanulja meg, hogyan integrálja az MCP szervereket a Microsoft Foundry ügynökökkel, lehetővé téve az erőteljes eszköz-összehangolást és vállalati AI képességeket szabványosított külső adatforrás csatlakozásokkal.|
-| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Kontextus mérnökség | A kontextus mérnökségi technikák jövőbeli lehetőségei MCP szerverekhez, beleértve a kontextus optimalizálást, dinamikus kontextuskezelést, és hatékony prompt tervezési stratégiákat az MCP keretrendszerekben.|
-| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Egyedi adatátvitel | Tanulja meg, hogyan valósítson meg egyéni adatátviteli mechanizmusokat speciális MCP kommunikációs helyzetekhez.|
-| [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protokoll funkciók | Sajátítsa el a fejlett protokoll funkciókat, beleértve az előrehaladási értesítéseket, kérés visszavonást, erőforrás sablonokat és hibakezelési mintákat.|
-| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Ellenséges ügynökök | Használjon két olyan ügynököt, akik ellentétes álláspontot képviselnek, és megosztanak egy MCP eszközkészletet, hogy kiszűrjék a hamis eredményeket, megjelenítsék a szélsőséges eseteket, és jobban kalibrált kimeneteket hozzanak létre strukturált vitán keresztül.|
+| Hivatkozás | Cím | Leírás |
+| ------ | ------- | ------------- |
+| [5.1 Integráció az Azure-ral](./mcp-integration/README.md) | Integráció az Azure-ral | Ismerje meg, hogyan integrálhatja MCP-kiszolgálóját az Azure-ba |
+| [5.2 Többmodalitású minta](./mcp-multi-modality/README.md) | MCP-többmodalitású minták | Hang-, kép- és többmodalitású válaszok mintái |
+| [5.3 MCP OAuth2-minta](./mcp-oauth2-demo/README.md) | OAuth2-bemutató | Helyi, erőforráshoz kötött engedélyezés és valódi MCP-eszközök; az Azure-beli üzembe helyezés külön konfigurációt és ellenőrzést igényel. |
+| [5.4 Explicit kontextus](./mcp-root-contexts/README.md) | Explicit kontextus | Adja át a kontextust argumentumokon, erőforrás-URI-kon és engedélyezett, kiszolgáló által létrehozott fogantyúkon keresztül |
+| [5.5 Útválasztás](./mcp-routing/README.md) | Útválasztás | Ismerje meg az útválasztás különböző típusait |
+| [5.6 Modell közvetlen meghívása](./mcp-sampling/README.md) | Modell közvetlen meghívása | Cserélje le az elavult Sampling funkciót korlátozott, explicit módon konfigurált szolgáltatói hívásokra |
+| [5.7 Skálázás](./mcp-scaling/README.md) | Skálázás | Tudjon meg többet a skálázásról |
+| [5.8 Biztonság](./mcp-security/README.md) | Biztonság | Tegye biztonságossá MCP-kiszolgálóját |
+| [5.9 Webes keresési minta](./web-search-mcp/README.md) | Webes keresési MCP | Python MCP-kiszolgáló és -ügyfél, amely a SerpAPI-val integrálva valós idejű webes, hírekre és termékekre irányuló keresést, valamint kérdés-válasz funkciót biztosít. Bemutatja a több eszközre kiterjedő összehangolást, a külső API-integrációt és a robusztus hibakezelést. |
+| [5.10 Valós idejű adatfolyam](./mcp-realtimestreaming/README.md) | Adatfolyam | A valós idejű adatfolyam napjaink adatvezérelt világában nélkülözhetetlenné vált, mivel a vállalkozásoknak és alkalmazásoknak azonnali hozzáférésre van szükségük az információkhoz, hogy időben hozhassanak döntéseket. |
+| [5.11 Valós idejű webes keresés](./mcp-realtimesearch/README.md) | Webes keresés | Valós idejű webes keresés: bemutatja, hogyan alakítja át az MCP a valós idejű webes keresést azzal, hogy szabványosított megközelítést biztosít az AI-modellek, keresőmotorok és alkalmazások közötti kontextuskezeléshez. |
+| [5.12 Entra ID-hitelesítés a Model Context Protocol-kiszolgálókhoz](./mcp-security-entra/README.md) | Entra ID-hitelesítés | A Microsoft Entra ID robusztus, felhőalapú identitás- és hozzáférés-kezelési megoldást nyújt, és segít biztosítani, hogy csak engedélyezett felhasználók és alkalmazások léphessenek kapcsolatba az MCP-kiszolgálóval. |
+| [5.13 Microsoft Foundry-ügynök integrációja](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry-integráció | Ismerje meg, hogyan integrálhatók a Model Context Protocol-kiszolgálók a Microsoft Foundry-ügynökökkel, lehetővé téve a hatékony eszköz-összehangolást és a vállalati AI-képességeket szabványosított külső adatforrás-kapcsolatokkal. |
+| [5.14 Kontextustervezés](./mcp-contextengineering/README.md) | Kontextustervezés | A kontextustervezési technikák jövőbeli lehetőségei MCP-kiszolgálókhoz, beleértve a kontextus optimalizálását, a dinamikus kontextuskezelést és az MCP-keretrendszereken belüli hatékony prompttervezési stratégiákat. |
+| [5.15 Egyéni MCP-átvitel](./mcp-transport/README.md) | Egyéni átvitel | Ismerje meg, hogyan valósíthatók meg egyéni átviteli mechanizmusok speciális MCP-kommunikációs helyzetekhez. |
+| [5.16 A protokollfunkciók részletes bemutatása](./mcp-protocol-features/README.md) | Protokollfunkciók | Sajátítsa el a speciális protokollfunkciókat, többek között az előrehaladási értesítéseket, a kérések megszakítását, az erőforrássablonokat és a hibakezelési mintákat. |
+| [5.17 Ellenséges többügynökös érvelés](./mcp-adversarial-agents/README.md) | Ellentétes ügynökök | Használjon két, ellentétes álláspontot képviselő ügynököt egyetlen MCP-eszközkészlettel, hogy strukturált vita révén kiszűrje a hallucinációkat, feltárja a szélső eseteket, és jobban kalibrált eredményeket hozzon létre. |
+| [5.18 Üzemeltetett ügynök Foundry Toolboxszal](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Választható – felhő szükséges.** Készítsen Python- vagy .NET-alapú, üzemeltetett ügynököt, amely az eszközeit egy Microsoft Foundry Toolboxból szerzi be; kérjen jóváhagyást a felhasználótól az ezt igénylő eszközök használata előtt, rögzítse a Toolbox-verziókat, és használja az eszközkeresést. Azure-t igényel (fizetős erőforrások). |
+| [5.19 Béta-bővítmények](./mcp-beta-extensions/README.md) | Bővítmények | **Választható.** Hasonlítsa össze a Skills, a Server Cards és az Events funkciókat életciklusuk szakasza és dátuma szerint, majd futtasson egy helyi, lekérdezési módú Events-tesztkörnyezetet. Ezek egyike sem kötelező alapelem. |
+| [5.20 Tasks-bővítmény: ígéret helyett adjon vissza egy feladatot](./mcp-tasks/README.md) | Bővítmények | Egyeztessen a béta Tasks-bővítmény használatáról, adjon vissza tartós feladatazonosítót egy hosszú eszközhíváshoz, majd kérdezze le az állapotát, adjon meg bemenetet a `tasks/update`, szakítsa meg, és folytassa újraindítás után. A Tasks opt-in nélkül használaton kívül marad. |
+| [5.21 Átjáróházirend: engedélyezze azt a kérést, amelyet az átjáró ténylegesen továbbít](./mcp-gateway-policy/README.md) | Átjárók | Ellenőrizze az útválasztást és a `Mcp-Param-*` fejléceket a törzs alapján, engedélyezzen a token alapján, emelje magasabb szintre a hatóköröket, továbbítsa a W3C nyomkövetési kontextust, és biztonságosan próbálkozzon újra az elveszett írásokkal. Python és TypeScript, opcionális APIM-házirenddel. |
+| [5.22 Vállalati hitelesítés: ki bocsátotta ki ezt a tokent, és kinek szól?](./mcp-enterprise-auth/README.md) | Vállalati engedélyezés (választható) | Hasonlítsa össze a felhasználói delegálást, az ügyfél-hitelesítő adatokat és az Enterprise-Managed Authorization ID-JAG cserét a kibocsátó és a célközönség szerint, kizárólag helyi kibocsátókat használva. Python, TypeScript. |
+## Futtatás és ellenőrzés
 
-> **Történelmi `2025-11-25` megjegyzés:** az a revízió bevezette a kísérleti
-> Feladatokat, és kibővítette a protokoll néhány funkcióját. A `2026-07-28` verzióban a Feladatok
-> hivatalos kiterjesztésbe kerültek, és a Gyökér elavulttá vált. Ne használja a
-> `2025-11-25` funkció állapotot aktuális útmutatásként; lásd a
-> [2026-07-28 változásnaplót](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+A helyi Python-példákhoz nyissa meg a PowerShellt a következő helyen: `05-AdvancedTopics` és
+hozzon létre és aktiváljon egy virtuális környezetet:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
+
+A kliens kiírja a kiválasztott protokollt, az eszközöket, egy erőforrást és egy korlátozott
+megfigyelési eredményt. A tesztparancs sikeres/vagy sikertelen összesítést jelez. Ha egy
+Ha a PowerShell-házirend megakadályozza az aktiválást, használja a `.\.venv\Scripts\python.exe`
+parancsot a `python` helyett minden parancsban. Ha egy függőség nem telepíthető,
+ellenőrizze a Python-verziót és a csomaghibát az újrafuttatás előtt.
+
+Windows rendszeren, Python 3.13.14 használatakor az stdio kliens és az offline notebook időtúllépést tapasztalt
+a felderítés során, `PYTHONUNBUFFERED=1`nélkül; az itt látható módon történő beállítása lehetővé tette
+mindkettő futását. A kiváltó ok ismeretlen, és a kerülőmegoldás
+Python 3.13.17 esetén eltérően viselkedhet. Ha a felderítés továbbra is időtúllépéssel végződik, használja a
+folyamaton belüli sorfeladatot, és jelentse a hibát ahelyett, hogy
+sikeres futásként kezelné.
+
+A [mintajegyzék](./samples/README.md) minden leckét végrehajtható forráskódhoz rendel.
+A tesztek valódi, hivatalos MCP-klienseket használnak mockolt felhő/szolgáltatói határokkal.
+Az [offline jegyzetfüzet](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+nem igényel felhőhitelesítő adatokat. Az ügynökintegrációhoz használja a Python bridge-et
+és az offline protokollgyakorlatot.
+
+**NEM ELLENŐRZÖTT:** Élő Azure/Foundry, külső identitásszolgáltatók, SerpAPI,
+és a broker telepítése itt nem lett tesztelve, mert a szükséges erőforrások
+és hitelesítő adatok nem álltak rendelkezésre. A terhelési jellemzőket nem mértük;
+mérje meg őket a saját telepítésén.
+A szintetikus helyi adatok egyértelműen meg vannak jelölve, és
+soha nem képeznek tartalék megoldást éles környezetben. A helyi számtani HTTP-példák nem biztonságossá tett telepítések;
+védett adatátvitelhez használja az OAuth-példát, és tekintse át az aktuális
+[engedélyezési](./mcp-security/README.md) követelményeket.
 
 ## További hivatkozások
 
 A legfrissebb információkért a fejlett MCP témákról, kérjük, tekintse meg:
-- [MCP dokumentáció](https://modelcontextprotocol.io/)
-- [MCP specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub tárhely](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Biztonsági kockázatok és kivédésük
-- [MCP Biztonsági Csúcstalálkozó Műhely (Sherpa)](https://azure-samples.github.io/sherpa/) - Gyakorlati biztonsági képzés
+
+- [MCP-dokumentáció](https://modelcontextprotocol.io/)
+- [MCP-specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [GitHub-tárház](https://github.com/modelcontextprotocol)
+- [Nyílt, globális alkalmazásbiztonsági projekt (OWASP) kockázatok][owasp] -
+  Biztonsági kockázatok és enyhítő intézkedések
+- [Sherpa biztonsági workshop](https://azure-samples.github.io/sherpa/) -
+  Gyakorlati biztonsági képzés
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
 ## Főbb tanulságok
 
-
-- A többmodalitású MCP megvalósítások kibővítik a mesterséges intelligencia képességeit a szövegfeldolgozáson túl
-- A skálázhatóság elengedhetetlen a vállalati telepítésekhez, és vízszintes és függőleges skálázással érhető el
-- Átfogó biztonsági intézkedések védik az adatokat és biztosítják a megfelelő hozzáférés-szabályozást
-- A vállalati integráció olyan platformokkal, mint az Azure OpenAI és a Microsoft AI Foundry, fokozza az MCP képességeit
-- Az előrehaladott MCP megvalósítások optimalizált architektúrákból és gondos erőforrás-kezelésből profitálnak
+- A multimodális MCP-implementációk a szövegfeldolgozáson túlra terjesztik ki a mesterséges intelligencia képességeit
+- Vállalati telepítések méretezése átgondolt horizontális és vertikális skálázással
+- Átfogó biztonsági intézkedések védik az adatokat, és biztosítják a megfelelő hozzáférés-vezérlést
+- Az Azure OpenAI és a Microsoft Foundry integrálása egyértelmű határok mentén
+- Az architektúra optimalizálása és az erőforrások megfontolt kezelése
 
 ## Gyakorlat
 
@@ -85,16 +156,17 @@ Tervezzen egy vállalati szintű MCP megvalósítást egy konkrét felhasználá
 
 ## További források
 
-- [Azure OpenAI dokumentáció](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry dokumentáció](https://learn.microsoft.com/en-us/ai-services/)
+- [Azure OpenAI-dokumentáció](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
+- [Microsoft Foundry-dokumentáció](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
 ## Mi következik
 
-Fedezze fel a modul leckéit az alábbi kezdőponttól: [5.1 MCP Integration](./mcp-integration/README.md)
-
-Miután befejezte ezt a modult, folytassa a következővel: [6. modul: Közösségi hozzájárulások](../06-CommunityContributions/README.md)
+A 3. szakaszban kezdd a [OAuth](./mcp-oauth2-demo/README.md). Az 5. szakaszban,
+kezdd az [integrációval](./mcp-integration/README.md) vagy használd a lecketáblázatot
+egy haladó témakör kiválasztásához. A kiválasztott témák befejezése után folytasd a
+[közösségi hozzájárulásokkal](../06-CommunityContributions/README.md).
 
 ---
 

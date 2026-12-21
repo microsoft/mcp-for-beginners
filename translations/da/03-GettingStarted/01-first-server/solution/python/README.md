@@ -1,113 +1,82 @@
-# Kør denne prøve
+# Første MCP-server i Python
 
-Det anbefales at installere `uv`, men det er ikke nødvendigt, se [instruktioner](https://docs.astral.sh/uv/#highlights)
+Denne lektion følger [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Opret et virtuelt miljø
+Byg en lokal server, der tilbyder regneværktøjer og en hilsningsressource.
+Serveren bruger standardinput og standardoutput (stdio) til at udveksle strukturerede
+JSON-RPC-meddelelser med en klient.
 
-```bash
-python -m venv venv
+## Det lærer du
+
+Start en stdio-server, og forbind en klient til dens værktøjer og ressource.
+
+## Forudsætninger
+
+Brug CPython **3.13.17** og det officielle Python-SDK **mcp==2.3.0**.
+
+## Opsætning og kørsel
+
+Opret og aktivér et virtuelt miljø fra denne mappe:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktiver det virtuelle miljø
+På macOS eller Linux aktiveres det med `source .venv/bin/activate` i stedet.
+Serveren venter på JSON-RPC på stdin; det er forventet, at terminalen er inaktiv.
+Tryk på Ctrl+C for at stoppe den. Åbn en anden terminal for at prøve eksemplet på klienten,
+aktivér det samme virtuelle miljø, og kør følgende fra denne mappe:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Installer afhængighederne
+Klienten starter sin egen server, finder den og kalder `add` og `subtract`,
+og læser `greeting://World`. Dens output indeholder resultater `8` og `6` og
+hilsenen `Hello, World!`. Den finder serverstien uafhængigt af din
+aktuelle mappe. Stop den første server separat, når du er færdig.
 
-```bash
-pip install "mcp[cli]"
-```
+## Det lærer du
 
-## -3- Kør prøven
+`MCPServer` udleder værktøjsskemaer fra typeangivelser og registrerer en dynamisk
+ressourceskabelon. Et skema beskriver de forventede input til et værktøj; en ressourceskabelon
+indeholder en variabel, såsom `{name}` i `greeting://{name}`. En type
+angivelse, såsom `a: int`, angiver den forventede Python-værditype. SDK'et håndterer
+opdagelse, anmodningsmetadata (oplysninger, der følger med en anmodning), og fejl.
+Der er ikke brug for en brugerdefineret protokolstrømsadapter eller et initialiseringshåndtryk.
 
-```bash
-mcp run server.py
-```
+Følg
+[de fælles instruktioner til Python-tests](../../../tests/python/README.md).
+fra rodmappen i arkivet. De tester den faktiske stdio-server, begge værktøjer, ressourceskabelonen,
+ugyldige argumenter, deterministiske lister, cachetip og ikke-understøttede versioner.
 
-## -4- Test prøven
+Kildemønster: [officielle første trin med SDK'et](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Med serveren kørende i én terminal, åbne en anden terminal og kør følgende kommando:
+## Fejlfinding
 
-```bash
-mcp dev server.py
-```
+Hvis klienten ikke kan importere `mcp`, skal du aktivere det miljø, hvor du installerede
+afhængighederne. Hvis serveren ser inaktiv ud, er det forventet, indtil en klient
+sender en anmodning via stdio.
 
-Dette bør starte en webserver med en visuel grænseflade, der giver dig mulighed for at teste prøven.
+## Tjek din forståelse
 
-Når serveren er forbundet:
+Har eksemplet på klienten brug for den server, du startede i den første terminal?
+Nej. Den starter sin egen serverproces.
 
-- prøv at liste værktøjer og kør `add` med argumenterne 2 og 4, du bør se 6 som resultat.
+## Opsummering
 
-- gå til ressourcer og ressource-skabelon og kald get_greeting, indtast et navn, og du bør se en hilsen med det navn, du har angivet.
+Serveren leverer regneværktøjer og en hilsningsressource via stdio.
 
-### Test i CLI-tilstand
+## Næste skridt
 
-Den inspektør, du kørte, er faktisk en Node.js-app, og `mcp dev` er en wrapper omkring den.
-
-Du kan starte den direkte i CLI-tilstand ved at køre følgende kommando:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Dette vil liste alle værktøjer, der er tilgængelige på serveren. Du bør se følgende output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-For at kalde et værktøj skal du skrive:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Du bør se følgende output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Det er normalt meget hurtigere at køre inspektøren i CLI-tilstand end i browseren.
-> Læs mere om inspektøren [her](https://github.com/modelcontextprotocol/inspector).
+Fortsæt med [din første klient](../../../02-client/README.md).
 
 ---
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi er ikke ansvarlige for eventuelle misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

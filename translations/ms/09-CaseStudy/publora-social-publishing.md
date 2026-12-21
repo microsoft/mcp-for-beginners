@@ -4,9 +4,34 @@
 
 ## Gambaran Keseluruhan
 
-Agen mahir dalam merangka kandungan tetapi kurang mahir dalam menghantarnya. Model boleh menulis pengumuman siaran dalam beberapa saat, dan kemudian kerja berhenti: menerbitkannya memerlukan satu API bagi setiap rangkaian, satu aplikasi OAuth bagi setiap rangkaian, dan satu set peraturan media yang berbeza untuk setiap satu. Kebanyakan pasukan menyelesaikan masalah ini dengan menyalin teks ke dalam pelayar secara manual.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Kajian kes ini melihat bagaimana langkah terakhir itu diselesaikan dengan satu pelayan MCP jauh, dan — lebih berguna untuk sesiapa yang membina satu — pada keputusan reka bentuk yang mesti dipatuhi oleh pelayan **yang boleh menulis**. Membaca data adalah mudah dimaafkan. Menerbitkan tidak: panggilan alat yang salah kelihatan oleh khalayak dan tidak boleh dipadamkan.
+**Tahap:** Pertengahan. **Masa:** 20–40 minit, tidak termasuk penyediaan akaun.
+Lengkapkan [kes dokumentasi](./docs-mcp/README.md) dan semak
+[keselamatan](../02-Security/README.md). Ini ialah latihan berasaskan kertas; ia
+tidak memerlukan akaun Publora atau akses kepada rangkaian sosial.
+
+Alat *yang berkeupayaan menulis* mengubah data atau melakukan tindakan luaran. Draf ialah
+tidak sama dengan gerbang kelulusan yang dikuatkuasakan. *Idempotensi* bermaksud bahawa pengulangan
+permintaan yang sama menghasilkan kesan yang dimaksudkan hanya sekali di bawah kontrak yang didokumenkan.
+OAuth ialah cara pengguna memberikan akses terhad kepada aplikasi tanpa
+berkongsi kata laluan. PKCE (Proof Key for Code Exchange) membantu melindungi kod
+keizinan OAuth daripada pemintasan.
+
+## Objektif pembelajaran
+
+- Bezakan draf daripada sempadan kelulusan yang dikuatkuasakan oleh pelayan.
+- Kenal pasti tindakan yang selamat apabila hasil permintaan penerbitan tidak dapat dipastikan.
+
+Keupayaan produk di bawah dikaitkan dengan
+[README pada semakan baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Petikan sumber dan perkhidmatan yang dihoskan berbeza. Protokol, penerbitan yang dihoskan,
+percubaan semula dan tingkah laku pengujian belum disahkan di sini; tiada satu pun
+versi disahkan di sini sebagai pelaksanaan MCP 2026-07-28.
+
+Ejen mungkin merangka hantaran untuk beberapa rangkaian, masing-masing dengan API dan
+peraturan media tersendiri. Alat penerbitan boleh melaksanakan langkah seterusnya, tetapi panggilan yang tersilap
+boleh mendedahkan kandungan kepada umum. Kes ini memfokuskan perlindungan bagi operasi tulis tersebut.
 
 ## Senario
 
@@ -22,16 +47,30 @@ Yang penting, mereka mahu agen itu *tidak boleh* menerbitkan secara tidak sengaj
 
 ## Alat Digunakan
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — pelayan MCP jauh (`streamable-http`) yang mendedahkan alat penerbitan, penjadualan, media dan analitik LinkedIn. Berdaftar dalam daftar MCP rasmi sebagai `com.publora/mcp-server`.
+- [Pelayan MCP Publora](https://github.com/publora/mcp-server) — vendor tersebut
+  mendokumentasikan perkhidmatan Streamable HTTP terhos dengan alat penerbitan, penjadualan,
+  media dan akaun. README semasanya menyatakan bahawa analitik LinkedIn
+  tersedia melalui API REST-nya, **bukan** MCP terhos. Penyenaraian registri dan
+  nama alat bukan bukti pematuhan protokol atau keselamatan kebenaran.
 
-## Aliran Kerja Langkah-demi-Langkah
+## Aliran kerja konseptual
 
-1. **Sambungkan pelayan.** Pelanggan yang menggunakan OAuth melengkapkan aliran kod kebenaran dengan PKCE terhadap skrin persetujuan pelayan sendiri; pelanggan yang tidak, seperti CLI tanpa kepala, menggunakan kunci API Publora dalam header. Kedua-dua laluan disokong, dan anda dapat yang mana bergantung pada pelanggan, bukan pada pelayan.
-2. **Senaraikan sambungan.** Agen memanggil `list_connections` dan menerima akaun yang disambungkan dengan pengecam mereka.
-3. **Rangka.** Agen memanggil `create_post` *tanpa* masa yang dijadualkan. Pos disimpan sebagai draf — tiada apa-apa diterbitkan.
+Urutan di bawah menerangkan aliran kerja yang dimaksudkan, bukan pelaksanaan terhos yang telah disahkan
+Semak skema alat dan kebenaran semasa sebelum bergantung pada
+sebarang operasi. Untuk pelajaran ini, jangan sambungkan akaun atau terbitkan siaran.
+
+1. **Sambungkan pelayan.** Vendor mendokumenkan log masuk melalui pelayar untuk
+   klien OAuth yang disokong dan kunci API untuk persekitaran lain. Pelaksanaan tanpa kepala tidak
+   semestinya bermakna OAuth tidak disokong. Sahkan keupayaan sebenar klien dan
+   pelayan; jangan letakkan kelayakan dalam konfigurasi yang disimpan dalam repositori.
+2. **Senaraikan sambungan.** Ejen memanggil `list_connections` dan menerima akaun yang disambungkan bersama pengecamnya.
+3. **Draf.** Ejen memanggil `create_post` *tanpa* masa yang dijadualkan. Siaran disimpan sebagai draf — tiada apa-apa diterbitkan.
 4. **Lampirkan media.** URL imej awam dihantar dalam panggilan yang sama; pelayan memuat turun dan mengesahkannya.
-5. **Jadualkan.** Selepas manusia meluluskan, `update_post` menetapkan status kepada dijadualkan dengan masa ISO 8601.
-6. **Ukur.** Bagi LinkedIn, `linkedin_post_stats` mengembalikan penglibatan setelah pos hidup.
+5. **Jadualkan.** Selepas seseorang meluluskan, `update_post` menetapkan status kepada dijadualkan dengan masa ISO 8601.
+6. **Ukur.** Temui alat statistik yang tersedia untuk rangkaian anda.
+   Vendor mendokumenkan `post_stats` untuk akaun Mastodon dan Bluesky yang disokong;
+   gunakan dokumentasi REST API-nya untuk analitik LinkedIn dan bukannya menganggap
+   bahawa alat yang lebih lama `linkedin_post_stats` itu masih wujud sebagai alat MCP pada perkhidmatan yang dihoskan.
 
 ## Contoh Petikan Arahan
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Arahan pengguna dalam klien MCP] --> B[Klien melaksanakan OAuth dengan pelayan]
-    B --> C[senarai_sambungan]
-    C --> D{Rangkaian sasaran disambungkan?}
-    D -- No --> E[Ejen melaporkan mana yang tiada]
-    D -- Yes --> F[create_post tanpa scheduledTime -> draf]
-    F --> G[Manusia menyemak draf]
-    G -- Approved --> H[update_post: status=dijadualkan]
-    G -- Rejected --> I[padam_post]
-    H --> J[Pelayan menerbitkan pada masa yang dijadualkan]
-    J --> K[statistik_post_linkedin untuk penglibatan]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Pelaksanaan Teknikal
 
-Pengajaran di bawah adalah bahagian yang boleh dialihkan dari kajian kes ini.
+Pengajaran di bawah ialah keperluan reka bentuk untuk dinilai dalam integrasi yang boleh menulis
+, bukan dakwaan bahawa tingkah laku vendor yang belum dilaksanakan telah disahkan.
 
 ### Penemuan terbuka, pelaksanaan diautentikasi
 
-`tools/list` dihidangkan tanpa kelayakan; setiap `tools/call` memerlukan token
-dan jika tidak akan mengembalikan `401` dengan header `WWW-Authenticate` yang menunjuk kepada
-metadata sumber yang dilindungi. Titik akhir warisan pelayan juga menjawab
-`initialize` tanpa pengesahan untuk pelanggan pada versi protokol sebelum
-`2026-07-28`; pelanggan semasa tidak menggunakan jabat tangan itu.
+Pelaksanaan mungkin menjadikan skema alat tersedia kepada umum sambil memerlukan kebenaran
+untuk pelaksanaan, atau mungkin melindungi kedua-duanya. Jangan anggap bahawa Publora membenarkan
+akses tanpa nama `tools/list`: snapshot sumber yang diterbitkan menyemak kunci API sebelum mengendalikan
+permintaan MCP
+([sumber](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Perpisahan khusus pelayan ini membolehkan daftar, katalog, dan pelanggan memeriksa nama alat,
-skema, dan anotasi tanpa rahsia sambil menghalang pelaksanaan tanpa nama.
-Penemuan terbuka adalah pilihan penyebaran, bukan keperluan MCP; penyebaran yang
-dilindungi juga mungkin memerlukan kebenaran untuk `tools/list`.
+Bagi pelaksanaan protokol semasa, gunakan metadata bagi setiap permintaan dan
+`server/discover`, bukannya `initialize` jabat tangan. Bagi operasi yang dilindungi OAuth,
+ikuti keperluan spesifikasi semasa bagi `401` cabaran, metadata sumber terlindung,
+serta keperluan penemuan pelayan kebenaran. Penemuan terbuka ialah pilihan
+penggunaan, bukan kebenaran untuk memanggil alat.
 
 ### Pendaftaran: pendaftaran pelanggan dinamik, dan apa yang menggantikannya
 
-Pelayan mengiklankan `/.well-known/oauth-protected-resource` dan `/.well-known/oauth-authorization-server`, dan menyokong aliran kod kebenaran dengan PKCE (`S256`), token penyegaran, dan **pendaftaran pelanggan dinamik**.
+Vendor mendokumenkan log masuk OAuth melalui pelayar, tetapi metadata yang dihoskan, PKCE,
+tingkah laku token muat semula dan mekanisme pendaftaran belum disahkan di sini.
+Periksa metadata sumber terlindung yang sebenar dan pelayan kebenaran yang berkaitan
+sebelum memilih aliran pendaftaran.
 
-Pendaftaran dinamik menghapuskan langkah manual untuk pelanggan warisan: tanpa ia,
-setiap pelanggan memerlukan `client_id` yang diterbitkan sebelumnya dari vendor.
-
-Anggap ini sebagai tingkah laku keserasian dan bukan reka bentuk yang hendak ditiru. Semakan spesifikasi `2026-07-28` menghentikan pendaftaran pelanggan dinamik demi Dokumen Metadata ID Pelanggan, di mana pelanggan menjadi hos dokumen metadata pada URL HTTPS yang stabil dan URL itu *adalah* `client_id`. DCR masih berfungsi buat masa ini, tetapi pelayan yang dibina hari ini harus merancang untuk CIMD dan mengekalkan DCR hanya untuk pelanggan lama.
+Pendaftaran klien dinamik (DCR) membolehkan klien mendaftar dengan pelayan
+kebenaran. Dalam MCP 2026-07-28, anggapnya sebagai tingkah laku keserasian yang telah usang.
+Alternatif yang disyorkan ialah Dokumen Metadata ID Klien (CIMD): klien
+mengehoskan metadatanya pada URL HTTPS yang digunakan sebagai `client_id`. Prapendaftaran juga disokong.
+Klien mengesahkan penerbit dalam respons kebenaran, menggunakan PKCE,
+dan meminta token untuk sumber yang dimaksudkan. Semak pelayan sebenar sebelum
+menganggap bahawa ia menyokong CIMD.
 
 ### Anotasi alat bukan hiasan
 
-Setiap alat membawa `title` dan petunjuk yang terpakai: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Untuk pelaksanaan anda, berikan alat tajuk yang berguna dan petunjuk yang berkenaan:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, dan `openWorldHint`.
 
-Dua sebab untuk melabur pada mereka. Pertama, pelanggan menggunakan petunjuk untuk memutuskan apa yang perlu disahkan dengan pengguna — pelanggan boleh menjalankan pencarian baca sahaja secara automatik dan berhenti untuk kelulusan sebelum memadamkan. Spesifikasi jelas bahawa anotasi adalah petunjuk yang tidak dipercayai, bukan mekanisme kebenaran: ia membentuk apa yang pelanggan tawarkan untuk lakukan, ia tidak menghentikan apa-apa pada pelayan, dan pelayan mesti tetap menguatkuasakan peraturannya sendiri. Kedua, direktori penyambung utama kini *memerlukan* mereka untuk ulasan; pelayan yang alatnya tidak mempunyai tajuk dan petunjuk akan ditolak kembali walaupun berfungsi dengan baik.
+Klien boleh menggunakan petunjuk ini apabila membentangkan pilihan pengesahan. Petunjuk ini ialah
+petunjuk yang tidak dipercayai, bukannya penguatkuasaan kebenaran atau kelulusan; pelayan mesti menguatkuasakan
+peraturannya sendiri. Semak keperluan semakan semasa bagi setiap direktori penyambung
+dan bukannya menganggap terdapat dasar sejagat.
 
 ### Buat pengecam tidak boleh direka
 
-Pengecam platform adalah rentetan tidak telus yang dikembalikan oleh `list_connections`, dan penerangan skema menyatakan secara eksplisit bahawa ia mesti disalin secara tepat dan tidak pernah diteka. Pelayan menolak apa-apa selain itu.
+Salin pengecam platform daripada `list_connections` bukannya meneka pengecam tersebut.
+Pada pelayan anda, sahkan pengecam tersebut dan pemilikannya sebelum mengubah
+atau menerbitkan siaran. Tingkah laku penolakan di pihak vendor belum disahkan di sini.
 
-Model adalah peneka yang biasa. Mana-mana pelayan yang boleh menulis harus menganggap pengecam akhirnya akan dihallusinasikan dan menyebabkan laluan itu gagal dengan kuat dan awal, daripada bertindak atas nilai yang kelihatan munasabah.
+Tolak pengecam yang tidak diketahui atau tidak dibenarkan, bukannya bertindak berdasarkan nilai yang diteka.
 
 ### Gagal sebelum menerbitkan, dengan mesej boleh tindakan
 
-Sesetengah rangkaian enggan pos hanya teks dan memerlukan imej atau video. Itu disahkan apabila pos dijadualkan, dan ralat menamakan platform dan keperluan yang hilang.
+Sesetengah rangkaian memerlukan media. Sahkan keperluan khusus platform sebelum
+menjadualkan dan pulangkan ralat yang mengenal pasti keperluan yang belum dipenuhi.
 
-Agen boleh pulih dari "Instagram memerlukan media — lampirkan imej atau video" tanpa pusingan ulang lain. Ia tidak boleh pulih daripada `400` generik.
+Contohnya, "Instagram memerlukan media — lampirkan imej atau video" lebih
+mudah ditindaklanjuti berbanding yang bersifat umum `400` ralat.
 
 ### Buat percubaan semula selamat
 
-Dua alat yang mencipta kandungan, `create_post` dan `update_post`, menerima kekunci idempotensi: menggunakannya semula dengan permintaan yang sama mengulang respons asal dan bukannya mencipta pos kedua. Persekitaran agen cuba semula apabila tamat masa; tanpa idempotensi, respons lambat menjadi penerbitan berganda. Alat tulis lain — pemadaman, langkah media, reaksi dan komen LinkedIn — tidak mengambilnya, jadi percubaan semula di situ tidak secara automatik selamat. Patut tahu mutasi mana yang dilindungi dan mana yang tidak.
+Jangan anggap bahawa `create_post` atau `update_post` menerima atau menguatkuasakan suatu
+kunci idempotensi: tingkah laku perkhidmatan terhos mereka belum disahkan. Semak versi terkini bagi
+skema dan baca kontrak percubaan semula penyedia. Jika tamat masa menyebabkan status penerbitan
+tidak pasti, periksa hantaran sedia ada sebelum mencuba semula dan bukannya mencipta
+satu lagi.
+
+Untuk pelayan yang anda kawal, terima kunci idempotensi, ikatkannya pada pemanggil dan
+permintaan, tolak penggunaan semula yang bercanggah, dan ulang hasil yang direkodkan untuk
+cubaan semula yang serupa. Uji permintaan pendua dan serentak dengan penyedia penerbitan yang disuntik
+sebelum bergantung pada jaminan itu.
 
 ### Sediakan cara untuk menguji yang tidak menerbitkan apa-apa
 
-Pelayan menerima sasaran terpelihara, `publora-playground`, yang disahkan dan diakui seperti destinasi sebenar dan kemudian dibuang — tiada apa yang sampai ke akaun hidup. Ia diterangkan dalam skema alat itu sendiri, yang mana mana-mana pelanggan boleh baca tanpa kelayakan: medan `platforms` dalam `create_post` mendokumentasikannya sebagai "sasaran ujian sambungan yang tidak memerlukan sambungan sebenar — pos diakui dan dibuang, tiada apa diterbitkan". Pangilannya dengan melepasnya sebagai entri sahaja: `platforms: ["publora-playground"]`.
+Gunakan kotak pasir yang didokumenkan oleh penyedia atau penerbit yang disuntik apabila menguji laluan
+penulisan. Rentetan sasaran yang direka-reka bukan sempadan keselamatan; jangan anggap bahawa ia
+menghalang penerbitan.
 
-Ini ternyata menjadi salah satu perincian paling berguna di seluruh permukaan. Penyemak direktori penyambung, penyumbang dan CI boleh menguji laluan tulis penuh dari hujung ke hujung tanpa risiko kepada khalayak sebenar. Mana-mana pelayan MCP dengan tindakan tidak boleh balik mendapat manfaat daripada sasaran tiada operasi yang didokumentasikan.
+Bagi pelayan yang anda kawal, asingkan kelayakan dan destinasi ujian daripada
+persekitaran produksi, uji kelulusan dan pengendalian permintaan pendua, serta pastikan bahawa
+penerbit tidak menerima sebarang permintaan akaun sebenar. Jangan jalankan ujian mutasi semata-mata
+untuk mengetahui sama ada no-op yang tidak didokumenkan wujud.
 
-## Keputusan dan Impak
+## Berlatih dan semak
 
-- Langkah penerbitan berpindah dari pelayar kepada perbualan yang sama di mana kandungan ditulis, dan tabiat draf terlebih dahulu mengekalkan manusia dalam pekeliling. Tepatkan apa itu: draf adalah konvensyen, bukan sempadan. Kelayakan yang sama boleh menjadualkan atau menerbitkan, jadi sesiapa yang memerlukan gerbang kelulusan sebenar mesti menguatkuasakannya di luar permukaan alat — kelayakan berasingan, atau lapisan dasar polisi di hadapan pelayan.
-- Perbezaan per rangkaian — keperluan media, penulisan bersiri, kawalan balasan — ditangani sekali dalam pelayan dan bukan dalam setiap agen yang berkomunikasi dengannya.
-- Pelayan yang sama menyokong beberapa pelanggan MCP tanpa kelayakan yang dikeluarkan dahulu.
-    Pelanggan semasa boleh menggunakan Dokumen Metadata ID Pelanggan; DCR kekal sebagai sandaran
-    untuk pelanggan lama.
-- Kekangan reka bentuk di atas dibentuk oleh ulasan direktori penyambung sama banyak seperti oleh pengguna: anotasi, OAuth dan sasaran ujian selamat masing-masing diperlukan oleh sekurang-kurangnya satu daripada mereka.
+Menggunakan senario di atas, tulis cadangan tiga langkah: tunjukkan draf dan
+destinasi kepada manusia, rekodkan kelulusan, kemudian jadualkan kandungan yang diluluskan.
+Sekarang andaikan panggilan penjadualan tamat masa. Jangan hantar permintaan tulis kedua secara membuta tuli:
+periksa dahulu siaran sedia ada dan kontrak percubaan semula penyedia. Prompt
+sahaja tidak menguatkuasakan kelulusan; lapisan dasar atau kelayakan berasingan mesti
+menguatkuasakannya.
+
+Jika permintaan penemuan baca sahaja gagal, semak pengesahan penyedia dan
+dokumentasi protokol. Jangan menguji kebenaran akses dengan menerbitkan kepada akaun sebenar.
+Tanpa kotak pasir yang didokumenkan, lakukan latihan ini secara teori.
+
+## Ringkasan
+
+- Langkah penerbitan beralih daripada pelayar ke perbualan yang sama tempat kandungan ditulis, dan amalan mengutamakan draf memastikan manusia terus terlibat. Nyatakan dengan tepat maksudnya: draf ialah suatu konvensyen, bukannya sempadan. Kredensial yang sama boleh menjadualkan atau menerbitkan kandungan, jadi sesiapa yang memerlukan gerbang kelulusan sebenar perlu menguatkuasakannya di luar permukaan alat — menggunakan kredensial berasingan atau lapisan dasar di hadapan pelayan.
+- Perbezaan antara rangkaian — keperluan media, rangkaian kiriman dan kawalan balasan — dikendalikan sekali sahaja di pelayan, bukannya dalam setiap ejen yang berkomunikasi dengannya.
+- Vendor mendokumentasikan berbilang integrasi klien. Sama ada sesuatu
+  integrasi menyokong penemuan protokol semasa atau CIMD perlu disemak
+  secara berasingan; kedua-duanya tidak disahkan di sini.
 
 ## Rujukan
 
-- [Publora MCP Server (sumber)](https://github.com/publora/mcp-server)
+- [Pelayan MCP Publora (sumber)](https://github.com/publora/mcp-server)
 - [Dokumentasi API dan MCP Publora](https://docs.publora.com)
-- [Entri Daftar MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Entri Pendaftaran MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [Spesifikasi MCP — Kebenaran](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Spesifikasi MCP — Anotasi alat](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Spesifikasi MCP — Alat dan anotasi](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Langkah Seterusnya
 
-- Ambil pelayan MCP yang anda bina dan periksa tiga keuntungan termurah di sini: anotasi pada setiap alat, kekunci idempotensi pada setiap penulisan, dan sasaran tiada operasi yang didokumentasikan.
-- Cuba perpisahan penemuan terbuka: panggil `tools/list` terhadap pelayan jauh awam tanpa kelayakan, kemudian panggil alat dan periksa cabaran `401`.
-- Pertimbangkan apa maksud "undo" untuk domain anda. Penerbitan ada draf dan pemadaman; jika tindakan anda tiada yang setara, pengesahan patut dalam reka bentuk alat, bukan dalam arahan.
+- Kes pilihan terdahulu: [Pengurusan API](./apimsample.md)
+- Kembali ke: [Gambaran keseluruhan kajian kes](./README.md)
+- Selepas kes: [Topik lanjutan](../05-AdvancedTopics/README.md)
 
 ---
 

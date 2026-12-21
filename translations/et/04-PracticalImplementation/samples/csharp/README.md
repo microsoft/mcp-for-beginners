@@ -1,98 +1,183 @@
-# Näidis
+# C# HTTP kaudu töötav kalkulaator
 
-Eelmine näide näitab, kuidas kasutada lokaalset .NET projekti tüübi `stdio` abil. Ja kuidas käivitada server lokaalselt konteineris. See on paljudes olukordades hea lahendus. Kuid võib olla kasulik, kui server töötab kaugjuhtimisel, näiteks pilvekeskkonnas. Siin tuleb mängu `http` tüüp.
+See õppetund on mõeldud [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) koos ametliku C# SDK 2.4.1.
 
-Vaadates lahendust kaustas `04-PracticalImplementation`, võib see tunduda palju keerulisem kui eelmine. Kuid tegelikult see nii ei ole. Kui vaatate tähelepanelikult projekti `src/Calculator`, näete, et see on enamasti sama kood nagu eelnevas näites. Ainus erinevus on see, et me kasutame teist raamatukogu `ModelContextProtocol.AspNetCore` HTTP päringute käsitlemiseks. Ja me muudame meetodi `IsPrime` privaatseks, lihtsalt selleks, et näidata, et koodis võib olla privaatseid meetodeid. Ülejäänud kood on sama mis varem.
+Kasutage [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(runtime 10.0.15) ja kogu hoidla klooni. SDK on tööriistade ja
+teekide komplekt tarkvara loomiseks. Automatiseeritud test jagab abifunktsiooni
+mooduliga 03, seega ainult selle kataloogi kopeerimisest ei piisa.
 
-Teised projektid on pärit [Aspire](https://aspire.dev/get-started/what-is-aspire/). Aspire lisamine lahendusse parandab arendaja kogemust arendamise ja testimise käigus ning aitab nähtavusega. Serveri käivitamiseks see ei ole vajalik, kuid on hea tava hoida see oma lahenduses.
+See on üks võimalus [praktilise teostuse õppetunnis](../../README.md),
+mille eeldatav kestus on 60–120 minutit, välja arvatud seadistamine ja allalaadimine. Esmalt läbige
+[esimese serveri](../../../03-GettingStarted/01-first-server/README.md) õppetund
+ja õppige .NET-projekti käivitama.
+Käivitate HTTP kaudu töötava kalkulaatori, kasutate selle tööriistu ja tuvastate
+milliseid täiendavaid kaitsemeetmeid on kaugjuurdepääsuks vaja.
 
-## Käivita server lokaalselt
+Erinevalt serverist, mis käivitatakse standardse sisend/väljundi kaudu (`stdio`), kuulab see näide
+kohalikult HTTP kaudu. Võrgutransport ei muuda serverit iseenesest
+turvaliseks kaugjuurdepääsuks.
 
-1. Minge VS Code's (C# DevKit laiendusega) kataloogi `04-PracticalImplementation/samples/csharp`.
-1. Käivitage järgmine käsk serveri käivitamiseks:
+See `src/Calculator` projekt kasutab uuesti varasema näite aritmeetikatööriistu
+ja lisab `next_five_prime_numbers`. See kasutab `ModelContextProtocol.AspNetCore`
+HTTP-päringute töötlemiseks. Algarvude kontrollimise abifunktsioon on privaatne, mitte
+tööriistana avalikustatud. Algarvutööriist aktsepteerib algarve kuni 1 000 000;
+suuremate väärtuste korral tagastatakse tööriistaviga. Negatiivse sisendi korral algab otsing arvust 2.
+Iga päringu korral kontrollitakse kuni 1000 kandidaati ning toetatakse tühistamist, nii et
+äärmuslik sisend ei saa põhjustada piiramata otsingut.
+
+Aspire'i [Aspire'i](https://aspire.dev/get-started/what-is-aspire/) projektid
+korraldavad kohaliku serveri tööd ja pakuvad armatuurlauda. Kalkulaatori otse käivitamiseks pole Aspire
+vajalik.
+
+Avastamine võimaldab kliendil teada saada, mida server toetab. SDK tegeleb
+avastamise ja sõltumatute päringutega: iga päring sisaldab protokolli üksikasju ja
+vajalikke HTTP `Mcp-Method`/`Mcp-Name` päiseid. Päis on teave, mis
+lisatakse HTTP-päringule. Praegune protokoll ei loo
+ühenduse tasemel seanssi.
+
+## Järguta ja testi ilma Azure'ita
+
+Hoidla juurkataloogis käivitage:
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+Testid kontrollivad aritmeetikat ja kasutavad ametlikku SDK klienti loopback-HTTP kaudu,
+mis jääb teie arvutisse. Need avastavad serveri, loetlevad ja kutsuvad kõiki
+tööriistu ning kontrollivad vigu ja HTTP-päiseid. Samuti kontrollitakse vahemälja välju, mis
+kirjeldavad, kas klient võib tulemust uuesti kasutada. Server ei paku
+ressursse ega viipasid.
+
+Testikomplekt käivitab `Calculator` otse ja käivitab seejärel Aspire AppHosti ning
+kordab kontrolle sellele määratud HTTP-aadressi kaudu.
+
+Kui kasutate kaasaskantavat SDK-d, määrake `DOTNET_HOST_PATH` selle käivitatavale failile, `DOTNET_ROOT` selle installikataloogile ning lisage see kataloog praeguse protsessi `PATH`muutuja algusesse. Aspire'i alamprotsessid käivitavad `dotnet`; `DOTNET_ROOT` üksi ei vali SDK käivitatavat faili. Ärge muutke kogu arvuti `PATH`.
+
+Eeldatav kokkuvõte:
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Ainult kalkulaatori käivitamiseks ilma Aspire'ita kasutage selles kataloogis järgmist käsku:
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+Vaikeaadress on `http://127.0.0.1:5058/mcp`. Server aktsepteerib ainult
+konfigureeritud kohalikke Host-nimesid ja aadresse. Päis `Origin` tuvastab
+skeemi, hosti ja pordi, kust brauseripäring alguse sai. Päringus
+võib `Origin`puududa; kui see on olemas, peab see vastama päringu skeemile ja
+aadressile. See on autentimata kohalik demo. Enne kaugjuurutust lisage
+autentimine ja
+sobiv päritolupoliitika. Määrake `AllowedHosts` juurutuse hostinimeks
+mitte `*`.
+
+Hoidke terminal testimise ajal avatuna ja serveri peatamiseks vajutage Ctrl+C. Kui
+port on hõivatud, peatage teine protsess või konfigureerige mõni muu
+loopback-port ning kasutage sama porti ka kliendis. Kui järk teatab
+SDK veast, kontrollige, kas `dotnet --list-sdks` nõutav SDK on olemas.
+
+## Käivitage server kohalikult
+
+1. Liikuge terminalis kataloogi `04-PracticalImplementation/samples/csharp` .
+1. Serveri käivitamiseks täitke järgmine käsk:
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. Kui veebibrauser avab Aspire juhtpaneeli, pange tähele `http` URL-i. See peaks olema midagi sellist nagu `http://localhost:5058/`.
+   See `http` profiil ei vaja HTTPS-sertifikaati. Selle asemel vaike `https` profiili kasutamiseks usaldage esmalt .NET-i arendussertifikaati käsuga `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/et/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. Avage Aspire'i armatuurlaud, kasutades terminalis kuvatud sisselogimislinki.
+   Loendis **Ressursid** pange tähele üksuse `calc-mcp`lõpp-punkti URL-i. Port
+   võib erineda eraldiseisva serveri pordist.
 
-## Testi voogedastuse HTTP-tüüpi koos MCP Inspectoriga
+   ![Ekraanipilt Aspire'i armatuurlauast, kus on näha töötav kalkulaator ja selle lõpp-punkt.](../../../../../translated_images/et/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
-Kui teil on Node.js versioon 22.7.5 või uuem, saate MCP Inspectoriga oma serverit testida.
+## Testige Streamable HTTP-d MCP Inspectoriga
 
-Käivitage server ja käivitage terminalis järgmine käsk:
+Kasutage versiooni [Node.js 26.14.0](https://nodejs.org/) ja
+[lähtekoodist ehitatud Inspectori CLI-d](../../README.md#inspector-cli-setup). Kui
+eraldiseisev kalkulaator töötab, avage teine PowerShelli terminal, määrake
+`INSPECTOR_CLI` selle häälestuse juhiste järgi ja käivitage:
 
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/et/mcp-inspector.c223422b9b494fb4.webp)
+Loendis on viis tööriista; algarvupäring tagastab `[11,13,17,19,23]`.
+Kasutage armatuurlaual kuvatud tegelikku lõpp-punkti ja lisage lõppu `/mcp` kui testite Aspire'i
+asemel. Kui ühendamine nurjub, veenduge, et server töötab ja
+port on õige.
 
-- Valige Transport tüübi alt `Streamable HTTP`.
-- Sisestage Url väljale eelnevalt märgitud serveri URL ja lisage lõppu `/mcp`. See peaks olema `http` (mitte `https`), midagi sellist nagu `http://localhost:5058/mcp`.
-- valige Connect nupp.
+## Testige VS Code'is GitHub Copilot Chatiga
 
-Inspektori hea omadus on, et see annab hea ülevaate sellest, mis toimub.
+Kui eraldiseisev server töötab, valige VS Code'is Copiloti käituskeskkond.
+Käivitage käsk **Chat: Open Customizations**, valige **MCP Servers**, ja seejärel **Add Server**.
+Valige HTTP-server ja sisestage `http://127.0.0.1:5058/mcp`. Valige
+tööruumi juur `.mcp.json` sihtkoht, kui seda pakutakse, või **Globaalne** >
+**Copiloti globaalne konfiguratsioon** oma isikliku konfiguratsiooni jaoks.
 
-- Proovige saada nimekiri olemasolevatest tööriistadest
-- Proovige mõnda neist, see peaks toimima sama moodi nagu varem.
+Teine võimalus on lisada see kirje `mcpServers` objekti tööruumi juurkataloogi
+`.mcp.json` või Copiloti kasutajakonfiguratsiooni. Säilitage kõik olemasolevad kirjed;
+vt [konfiguratsiooni juhendit](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+failide asukohtade ja seadistamise kohta:
 
-## Testi MCP serverit GitHub Copilot Chatiga VS Code’is
-
-Streamable HTTP transpordi kasutamiseks GitHub Copilot Chatiga muutke varem loodud `calc-mcp` serveri konfiguratsioon järgmiselt:
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Tehke mõned testid:
+Vanem `.vscode/mcp.json` kasutab redaktori hallatavat `servers` vormingut
+Kohaliku ühilduvuse tagamiseks võidakse sobivad määratlused Copilotile edastada, kuid
+Copiloti käituskeskkond ei loe seda faili otse.
 
-- Paluge "3 algarvu pärast 6780". Märkige, kuidas Copilot kasutab uues tööriistas `NextFivePrimeNumbers` ja tagastab ainult esimesed 3 algarvu.
-- Paluge "7 algarvu pärast 111", et näha, mis juhtub.
-- Paluge "Johnil on 24 kommi ja ta tahab need kolm päeva jagada, mitu kommi saab iga laps?", et näha, mis juhtub.
+Küsige vestluses „3 algarvu pärast arvu 6780” ja kinnitage tööriistakutse, kui
+seda küsitakse. Kontrollige tagastatud väärtusi: tööriist tagastab viis algarvu, seega
+peab assistent valima neist kolm esimest. Kui tööriist pole saadaval, veenduge, et
+server töötab, ja kontrollige serveri olekut jaotises **MCP Servers**.
+Ainuüksi konfiguratsiooni lisamine ei kinnita, et tööriistakutse toimib.
+Samuti võite küsida seitset algarvu pärast arvu 111 või küsida, kuidas jagada 24 pulgakommi
+võrdselt kolme lapse vahel, ning uurida, milliseid tööriistu assistent kasutab.
 
-## Paigaldage server Azure'i
+## Kaaluge Azure'i juurutamist
 
-Paigaldame serveri Azure'i, et rohkem inimesed saaksid seda kasutada.
+Kohalikud testid ei juuruta rakendust Azure'i ega katseta reaalajas pilvekutseid. Juurutamine
+võib kaasa tuua kulusid. Enne selle demo avalikult
+kättesaadavaks tegemist seadistage autentimine ja kontrollige pilvekäitumist eraldi.
 
-Terminalis navigeerige kausta `04-PracticalImplementation/samples/csharp` ja käivitage järgmine käsk:
+Kaasasolev `azure.yaml` kirjeldab Azure Container Appsi juurutamist, kuid
+kohalik näidis ei paku kaugautentimist ega autoriseerimist.
+Ärge avaldage seda muutmata kujul ega kasutage näidisjuurutuse URL-i enda omana. Järgige
+kaugjuurutuse [kontroll-loendit,](../../README.md#secure-a-remote-deployment),
+seadistage ja kontrollige juurdepääsukontrolle ning korraldage enne ressursside
+loomist nende hilisem puhastamine.
 
-```bash
-azd up
-```
+## Mis järgmiseks?
 
-Kui paigaldamine on lõppenud, peaksite nägema sellist teadet:
+**Kontrollige::** Kas HTTP-aadress annab helistajale õiguse neid tööriistu kasutada? Ei.
+HTTP edastab päringuid; kaugjuurdepääsuga server peab ka
+helistajaid autentima ja nende toiminguid autoriseerima.
 
-![Azd deployment success](../../../../../translated_images/et/azd-deployment-success.bd42940493f1b834.webp)
-
-Haarake URL ja kasutage seda MCP Inspectoris ja GitHub Copilot Chat'is.
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
-
-## Mis edasi?
-
-Me proovime erinevaid transporditüüpe ja testimisvahendeid. Me paigaldame ka teie MCP serveri Azure'i. Aga mis siis, kui meie serveril on vaja ligipääsu privaatsetele ressurssidele? Näiteks andmebaasile või privaatsele API-le? Järgmises peatükis vaatame, kuidas saame oma serveri turvalisust parandada.
+HTTP-server pakub aritmeetikatööriistu kohalikult; ainuüksi HTTP ei kaitse
+neid kaugkasutajate eest. Naaske [õppetunni ülesande juurde](../../README.md#exercise)
+või jätkake jaotisega [head tavad](../../../08-BestPractices/README.md).
 
 ---
 

@@ -54,7 +54,6 @@ Pour conserver l'état de recherche entre plusieurs appels, utilisez des argumen
 [identifiant autorisé](../mcp-root-contexts/README.md). Ne conservez les préférences
 qu'avec un consentement et une durée de conservation appropriés ; MCP ne tire pas lui-même d'enseignements de l'utilisateur et ne tient pas de profil.
 
-
 ## Performances et fédération
 
 Limitez la longueur des requêtes, le nombre de résultats, le délai d'expiration des requêtes et le nombre total de

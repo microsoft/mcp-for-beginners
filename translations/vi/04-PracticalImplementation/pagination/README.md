@@ -1,465 +1,234 @@
-# Phân Trang và Bộ Kết Quả Lớn trong MCP
+# Phân trang và tập kết quả lớn
 
-Khi máy chủ MCP của bạn xử lý các bộ dữ liệu lớn - cho dù là liệt kê hàng nghìn tập tin, bản ghi cơ sở dữ liệu hay kết quả tìm kiếm - bạn cần phân trang để quản lý bộ nhớ hiệu quả và cung cấp trải nghiệm người dùng phản hồi nhanh. Hướng dẫn này trình bày cách triển khai và sử dụng phân trang trong MCP.
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Tại Sao Phân Trang Lại Quan Trọng
+**Trình độ:** Trung cấp. **Thời lượng ước tính:** 45–90 phút, chưa tính thời gian thiết lập
+và tải xuống. Sử dụng CPython `3.13.17` và `mcp` SDK `2.3.0`.
 
-Nếu không có phân trang, các phản hồi lớn có thể gây ra:
+Trước khi bắt đầu, hãy hoàn thành [phần triển khai thực hành](../README.md) hoặc
+thoải mái chạy một ứng dụng khách và máy chủ Python qua đầu vào tiêu chuẩn/đầu ra
+(`stdio`). Cursor là dấu trang do máy chủ cung cấp để chuyển đến trang tiếp theo; một
+cursor không trong suốt là giá trị mà ứng dụng khách coi như dữ liệu không diễn giải.
 
-- **Hết bộ nhớ** - Tải hàng triệu bản ghi cùng lúc
-- **Thời gian phản hồi chậm** - Người dùng phải chờ khi tất cả dữ liệu được tải
-- **Lỗi quá thời gian chờ** - Yêu cầu vượt quá giới hạn thời gian chờ
-- **Hiệu suất AI kém** - Các LLM gặp khó khăn với ngữ cảnh quá lớn
+Tìm hiểu cách trả về các trang có giới hạn, chuyển tiếp cursor không trong suốt, duy trì thứ tự ổn định
+và từ chối cursor không hợp lệ. Bộ
+[máy chủ](../../../../04-PracticalImplementation/pagination/server.py) và [ứng dụng khách](../../../../04-PracticalImplementation/pagination/client.py) có thể chạy được sử dụng SDK chính thức.
 
-MCP sử dụng **phân trang dựa trên con trỏ** để điều hướng bộ kết quả một cách đáng tin cậy và nhất quán.
+## Vì sao cần phân trang?
 
----
+Việc trả về toàn bộ cơ sở dữ liệu hoặc thư mục có thể làm cạn bộ nhớ, trì hoãn phản hồi
+hữu ích đầu tiên và vượt quá giới hạn ngữ cảnh hoặc ngân sách yêu cầu của ứng dụng khách. Tải và
+xử lý từng trang có giới hạn.
 
-## Cách Phân Trang trong MCP Hoạt Động
-
-### Khái Niệm Con Trỏ
-
-Một **con trỏ** là một chuỗi mờ (opaque) đánh dấu vị trí của bạn trong một bộ kết quả. Hãy coi nó như một dấu trang trong một cuốn sách dài.
+MCP hỗ trợ phân trang bằng cursor trên `tools/list`, `resources/list`,
+`prompts/list`, và `resources/templates/list`. Một trang chứa các mục và, khi
+có trang tiếp theo, `nextCursor`. Ứng dụng khách gửi chính xác giá trị đó dưới dạng
+`cursor` trong yêu cầu tiếp theo. Giá trị bị thiếu hoặc null `nextCursor` kết thúc quá trình duyệt.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (không con trỏ)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (con trỏ: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (con trỏ: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (kết thúc)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Phân Trang trong Các Phương Thức MCP
+## Chạy ví dụ hoàn chỉnh
 
-Các phương thức MCP sau hỗ trợ phân trang:
+Từ thư mục này, dùng Python `3.13.17`:
 
-| Phương thức | Trả về | Hỗ trợ Con trỏ |
-|------------|---------|-----------------|
-| `tools/list` | Định nghĩa công cụ | ✅ |
-| `resources/list` | Định nghĩa tài nguyên | ✅ |
-| `prompts/list` | Định nghĩa prompt | ✅ |
-| `resources/templates/list` | Mẫu tài nguyên | ✅ |
-
----
-
-## Triển Khai Máy Chủ
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Bộ dữ liệu lớn được mô phỏng
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Giải mã con trỏ để lấy chỉ số bắt đầu
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Lấy trang kết quả
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Tính toán con trỏ tiếp theo
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Ứng dụng khách tự khởi chạy tiến trình con và in tên của cả mười hai mục dưới dạng JSON.
+Bộ kiểm thử bao gồm danh mục này, một bộ dữ liệu kiểm thử có cursor rỗng, bài thực hành về bộ nhớ đệm
+và ví dụ Python thực hành.
+Tìm `"items": ["Item 001", ... "Item 012"]` và
+`"supported_versions"` chứa `2026-07-28`. JSON chính xác được in trên
+một dòng. Để dừng sớm, nhấn Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Nếu PowerShell chặn kích hoạt, hãy dùng trực tiếp trình thông dịch thay thế:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+sau đó `.\.venv\Scripts\python.exe client.py` và
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` sau khi
+cài đặt. Nếu không nhập được mô-đun, hãy kiểm tra lệnh cài đặt đã chạy thành công
+trong môi trường đang hoạt động hay chưa.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Khắc phục sự cố trên Windows:** Việc khám phá có thể hết thời gian chờ ngay cả khi có
+`PYTHONUNBUFFERED=1`. Nếu ứng dụng khách hoặc các bài kiểm thử hết thời gian chờ khi đợi
+`server/discover`, hãy kiểm tra các phiên bản Python và `mcp` , ghi lại lỗi,
+và đừng cho rằng danh mục đã được duyệt hết.
 
-// Bộ dữ liệu lớn được mô phỏng
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Danh mục công khai, bất biến và được cố ý giữ nhỏ: mười hai tài nguyên
+được cung cấp theo từng trang gồm bốn mục. Danh mục này không minh họa hiệu năng cơ sở dữ liệu hay
+ủy quyền. Cả hai điểm cuối đều là tiến trình stdio cục bộ, không phải dịch vụ từ xa.
 
-const PAGE_SIZE = 10;
+## Tìm hiểu cách triển khai
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Giải mã con trỏ
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Lấy trang kết quả
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Tính toán con trỏ tiếp theo
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Các hàm callback của máy chủ
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) sử dụng `on_list_resources` callback
+cấp thấp của SDK vì cần kiểm soát rõ ràng việc phân trang. Callback là hàm mà
+SDK gọi khi có yêu cầu. Callback này nhận các
+tham số phân trang và trả về một `ListResourcesResult`. SDK bổ sung thông tin chi tiết của máy chủ
+và gợi ý bộ nhớ đệm: private có nghĩa là kết quả không dành cho bộ nhớ đệm dùng chung,
+còn thời hạn bằng không có nghĩa là không nên tái sử dụng kết quả này như một kết quả mới.
+
+Máy chủ chỉ nhận diện các dấu trang chính xác mà nó có thể cấp cho phiên bản
+danh mục `v1`. Nó không chuyển đổi đầu vào tùy ý thành độ lệch danh sách mà không kiểm tra.
+Cursor rỗng, sai định dạng, vượt phạm vi hoặc đã cũ sẽ trả về `-32602`
+(`Invalid Params`), thay vì âm thầm bắt đầu lại từ trang đầu tiên. Máy chủ này
+không bao giờ cấp `""`, vì vậy ở đây cursor rỗng đơn giản là cursor mà máy chủ không
+cấp. Máy chủ khác có thể cấp `""` làm cursor thực; xem
+[Phân biệt cursor rỗng với cursor bị lược bỏ](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` chỉ phân giải các URI có trong cùng danh mục; một
+mục không xác định cũng trả về `-32602`.
+
+Biểu diễn dạng chuỗi của các dấu trang này không phải là API dành cho ứng dụng khách. Ứng dụng khách
+không được phân tích cú pháp, tăng giá trị hoặc tự tạo dấu trang.
+
+### Duyệt bằng ứng dụng khách
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) chọn giao thức hiện tại và gửi
+`server/discover` để hỏi máy chủ hỗ trợ những gì. SDK cũng có sẵn một kết quả khám phá
+được điền sẵn khi chọn phiên bản. Chỉ riêng kết quả cục bộ đó
+không chứng minh được máy chủ đã nhận yêu cầu, vì vậy ứng dụng khách kiểm tra và
+sử dụng phản hồi thực tế.
+
+Quá trình duyệt sau đó:
+
+1. Yêu cầu trang đầu tiên mà không có cursor.
+2. Xử lý các mục được trả về và đọc tài nguyên của chúng.
+3. Chuyển tiếp `next_cursor` nguyên trạng.
+4. Chỉ dừng khi không còn cursor tiếp theo. Phép kiểm tra là `cursor is None`, vì vậy
+   cursor chuỗi rỗng vẫn tiếp tục quá trình duyệt.
+5. Từ chối cursor lặp lại thay vì lặp vô hạn.
+
+Trợ giúp `iter_pages(client)` trong [client.py](../../../../04-PracticalImplementation/pagination/client.py) thực hiện các bước 1,
+3, 4 và 5, đồng thời lần lượt tạo ra từng trang.
+
+Ví dụ nhỏ này tích lũy tên của mười hai mục để kết quả dễ đọc.
+Với tập dữ liệu lớn, hãy xử lý hoặc tạo từng trang bên trong vòng lặp thay vì
+giữ lại tất cả các mục. Đồng thời, giới hạn tổng số trang, thời gian đã trôi qua và số lần đọc
+tài nguyên tiếp theo theo ngân sách của ứng dụng.
+
+## Phân biệt cursor rỗng với cursor bị lược bỏ
+
+Yêu cầu không có `cursor` sẽ lấy trang đầu tiên. Yêu cầu có
+`cursor: ""` sẽ lấy trang mà máy chủ chỉ định bằng chuỗi rỗng.
+Đây là các yêu cầu khác nhau, vì vậy hãy xử lý chúng khác nhau.
+
+Đặc tả [phân trang](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+quy định:
+
+- Ứng dụng khách **PHẢI** coi cursor là mã thông báo không trong suốt.
+- Chuỗi rỗng là cursor hợp lệ, vì vậy **KHÔNG ĐƯỢC** coi đó là
+  hết kết quả.
+- Ứng dụng khách **NÊN** coi trường `nextCursor` bị thiếu là đã hết kết quả.
+- Cursor không hợp lệ **NÊN** dẫn đến lỗi có mã `-32602`.
+- Ứng dụng khách **KHÔNG ĐƯỢC** giả định kích thước trang cố định.
+
+Đặc tả [bộ nhớ đệm](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+bổ sung rằng máy chủ **PHẢI** áp dụng cùng một `cacheScope` cho tất cả các trang phản hồi
+của một yêu cầu danh sách nhất định.
+
+Thực hành: trong Python, so sánh cursor với `None`. `if not cursor` và
+`if cursor:` cả hai đều coi `""` là “không còn trang nào”, khiến quá trình duyệt dừng sớm
+và âm thầm bỏ sót phần còn lại của danh sách. Trong TypeScript, hãy so sánh với
+`undefined` thay vì kiểm tra tính đúng sai.
+
+Các [bài kiểm thử phân trang](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) sử dụng một máy chủ
+kiểm thử nhỏ có trang đầu tiên `nextCursor` là `""`. Các bài kiểm thử kiểm tra riêng
+từng trường hợp:
+
+| Kiểm thử | Yêu cầu | Điều được chứng minh |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Không có cursor | Máy chủ trả về trang đầu tiên và trường `nextCursor` của trang đó `""`cho biết còn kết quả tiếp theo. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Máy chủ trả về trang thứ hai, không phải trang đầu tiên. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Quá trình duyệt gửi yêu cầu không có cursor, sau đó `""`, rồi `page-3`, trả về đủ năm mục và mọi trang có cùng `ttlMs` và `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Trang đầu tiên được lưu trong bộ nhớ đệm, sau đó `cursor: ""` | Ứng dụng khách SDK chỉ lưu trang không có cursor. Yêu cầu `""` vẫn được gửi đến máy chủ. |
+
+Để tự kiểm tra các bài kiểm thử, hãy đổi `if cursor is None` trong `iter_pages` thành
+`if not cursor` rồi chạy chúng. Bài kiểm thử quá trình duyệt sẽ thất bại vì chỉ lấy
+trang đầu tiên. Sau đó hãy hoàn tác thay đổi.
+
+## Chọn chiến lược cursor
+
+| Dữ liệu | Cách tiếp cận phù hợp | Hạn chế quan trọng |
+| --- | --- | --- |
+| Danh mục bất biến | Dấu trang chính xác có phiên bản | Từ chối phiên bản cũ |
+| Bảng thay đổi | Khóa ổn định cùng khóa phân định thứ tự | Xác định cách xử lý khi chèn/và xóa |
+| Báo cáo ảnh chụp tại một thời điểm cố định | ID ảnh chụp và khóa cuối cùng | Làm hết hạn các ảnh chụp được giữ lại |
+| Truy vấn riêng tư | Trạng thái được bảo vệ và gắn với người gọi | Ủy quyền lại cho mỗi trang |
+
+Khi các hàng có cùng giá trị sắp xếp, khóa phân định thứ tự là một giá trị duy nhất bổ sung,
+chẳng hạn ID mục, giúp giữ thứ tự nhất quán cho chúng.
+
+Không trong suốt không có nghĩa là được mã hóa hay không thể đoán. Cursor không phải là thông tin xác thực
+hay quyền đọc một mục. Base64 biểu diễn dữ liệu dưới dạng văn bản và dễ dàng
+được giải mã; đó không phải là mã hóa. Chỉ dùng Base64 không đảm bảo tính toàn vẹn hay
+tính bảo mật. Với dữ liệu nhạy cảm, hãy ràng buộc mọi trạng thái cursor với người gọi đã được xác minh, truy vấn, thứ tự sắp xếp, phiên bản tập dữ liệu và thời hạn. Từ chối trạng thái bị sửa đổi hoặc
+hết hạn, và tránh đưa bí mật vào cursor.
+Với cơ sở dữ liệu, hãy áp dụng việc sắp xếp, lọc và giới hạn trang ngay tại nguồn dữ liệu.
+
+Tải mọi hàng rồi mới cắt lấy một phần không giải quyết được áp lực bộ nhớ.
+Đừng cho rằng thứ tự lặp qua một thư mục ổn định giữa các yêu cầu trang.
+Xác thực hành vi
+
+## Các
+
+bài kiểm thử giao thức [sử dụng ứng dụng khách SDK thực tế](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) và tiến trình con. Chúng xác minh:
+Cả ba trang đều có giới hạn, đúng thứ tự, đầy đủ và không chồng lặp.
+
+- Trang cuối không có cursor tiếp nối.
+- Yêu cầu lặp lại trang đầu tiên cho kết quả xác định.
+- Cursor không hợp lệ và đã cũ gây lỗi thay vì trả về một trang có vẻ thành công.
+- Có thể đọc các tài nguyên đã liệt kê; tài nguyên không xác định sẽ gây lỗi.
+- Các kiểu kết quả hiện tại và trường bộ nhớ đệm đều có mặt.
+- Các
+
+bài kiểm thử phân trang [kiểm tra riêng biệt cursor](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) bị lược bỏ và cursor chuỗi rỗng, như đã mô tả trong
+Phân biệt cursor rỗng với cursor bị lược bỏ
+[Từ thư mục này, chạy cả hai tệp:](#tell-an-empty-cursor-from-an-omitted-one).
+Với
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+thiết lập Inspector CLI [, chạy:](../README.md#inspector-cli-setup)Lệnh liệt kê của Inspector có thể tự động theo các cursor và hiển thị đủ cả
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Khởi tạo bộ dữ liệu lớn
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Giải mã con trỏ
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Lấy trang kết quả
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Tính toán con trỏ tiếp theo
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+mười hai mục. Dùng các bài kiểm thử SDK để kiểm tra từng trang gồm bốn mục.
+Tiếp tục tìm hiểu
 
-## Triển Khai Client
+## Hãy tự hỏi
 
-### Client Python
+**Vì sao ứng dụng khách phải chuyển tiếp:** nguyên trạng? Máy chủ `nextCursor` quy định ý nghĩa của dấu trang; việc tự tạo hoặc thay đổi nó có thể chọn
+sai trang hoặc gây lỗi cursor không hợp lệ.
+Bạn đã duyệt ba trang có giới hạn và hiểu rằng cursor không phải là quyền
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Cách sử dụng
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### Client TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Cách sử dụng
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Mẫu Tải Lười (Lazy Loading)
-
-Với các bộ dữ liệu rất lớn, hãy tải các trang khi cần:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Trả về từ bộ đệm nếu có sẵn
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Kiểm tra xem chúng ta đã đọc hết tất cả các trang chưa
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Lấy trang tiếp theo
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Sử dụng - tiết kiệm bộ nhớ cho các bộ dữ liệu lớn
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Phân Trang Cho Tài Nguyên
-
-Tài nguyên thường cần phân trang cho thư mục hoặc bộ dữ liệu lớn:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Giải mã con trỏ (chỉ mục tệp)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Tạo danh sách tài nguyên cho trang này
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Tính toán con trỏ tiếp theo
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Chiến Lược Thiết Kế Con Trỏ
-
-### Chiến Lược 1: Dựa trên Chỉ số (Đơn giản)
-
-```python
-# Con trỏ chỉ là chỉ số
-cursor = "50"  # Bắt đầu từ mục 50
-```
-
-**Ưu điểm:** Đơn giản, không trạng thái
-**Nhược điểm:** Kết quả có thể thay đổi nếu thêm/bớt mục
-
-### Chiến Lược 2: Dựa trên ID (Ổn định)
-
-```python
-# Con trỏ là ID được nhìn thấy cuối cùng
-cursor = "item_abc123"  # Bắt đầu sau mục này
-```
-
-**Ưu điểm:** Ổn định ngay cả khi mục thay đổi
-**Nhược điểm:** Yêu cầu ID có thứ tự
-
-### Chiến Lược 3: Trạng Thái Mã Hóa (Phức tạp)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Con trỏ chứa nhiều trường trạng thái
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Ưu điểm:** Có thể mã hóa trạng thái phức tạp
-**Nhược điểm:** Phức tạp hơn, chuỗi con trỏ lớn hơn
-
----
-
-## Thực Hành Tốt Nhất
-
-### 1. Chọn Kích thước Trang Phù hợp
-
-```python
-# Xem xét kích thước dữ liệu
-PAGE_SIZE_SMALL_ITEMS = 100   # Siêu dữ liệu đơn giản
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Đối tượng phong phú hơn
-PAGE_SIZE_LARGE_ITEMS = 5     # Nội dung phức tạp
-```
-
-### 2. Xử lý Con trỏ Không hợp lệ một cách Khéo léo
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Đặt lại về đầu
-    except (ValueError, TypeError):
-        start_index = 0  # Con trỏ không hợp lệ, bắt đầu lại từ đầu
-    # ...
-```
-
-### 3. Bao gồm Tổng số (Tùy chọn)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Một số triển khai bao gồm tổng cộng cho tiến trình giao diện người dùng
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Kiểm tra Các Trường hợp Cạnh
-
-```python
-async def test_pagination():
-    # Bộ kết quả trống
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Một trang đơn
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Con trỏ không hợp lệ
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Nên trả về trang đầu tiên
-```
-
----
-
-## Những Sai Lầm Thường Gặp
-
-### ❌ Trả Về Tất Cả Kết Quả Rồi Mới Phân Trang Ở Phía Client
-
-```python
-# XẤU: Tải mọi thứ vào bộ nhớ
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 triệu công cụ!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Phân Trang Tại Nguồn Dữ Liệu
-
-```python
-# TỐT: Chỉ tải những gì cần thiết
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Tiếp Theo Là Gì
-
-- [Module 5.14 - Kỹ Thuật Ngữ Cảnh](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Thực Hành Tốt Nhất](../../08-BestPractices/README.md)
-- [3.8 - Kiểm Tra Máy Chủ MCP Của Bạn](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Tài Nguyên Tham Khảo Thêm
-
-- [Đặc tả MCP - Phân Trang](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Giải thích Phân Trang Dựa Trên Con Trỏ](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Kiểm tra phân trang SDK Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+ủy quyền. Quay lại phần
+triển khai thực hành [, hoặc](../README.md)tiếp tục đến
+các phương pháp hay nhất [và](../../08-BestPractices/README.md) nghiên cứu tình huống
+[. Để tìm hiểu sâu hơn về quản lý ngữ cảnh,](../../09-CaseStudy/README.md)hãy xem bài học tùy chọn về
+thiết kế ngữ cảnh [.](../../05-AdvancedTopics/mcp-contextengineering/README.md) .
 
 ---
 

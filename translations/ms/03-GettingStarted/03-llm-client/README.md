@@ -1,178 +1,216 @@
-# Membuat klien dengan LLM
+# Mencipta klien dengan LLM
+
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tahap:** Pemula. **Anggaran perancangan:** 45–90 minit, tidak termasuk persediaan
+dan penyediaan perkhidmatan. **Prasyarat:** [Mencipta klien](../02-client/README.md).
+Sesetengah contoh memerlukan perkhidmatan model luaran dan kelayakan.
+
+**Perjalanan:** [Sebelumnya: Mencipta klien](../02-client/README.md) |
+[Seterusnya: VS Code](../04-vscode/README.md).
 
 > [!NOTE]
-> Contoh klien Java menyambung melalui legacy tranport HTTP+SSE dan
-> menyasarkan API SDK MCP `2025-11-25`. Gunakan SDK yang serasi `2026-07-28` dan
-> Streamable HTTP untuk klien jauh yang baru.
+> Contoh Java bersambung melalui Streamable HTTP pada
+> `http://127.0.0.1:8080/mcp`. Pelayan kalkulator Java merundingkan MCP
+> `2026-07-28` melalui penemuan moden tanpa sandaran legasi.
 
-Setakat ini, anda telah melihat cara membuat pelayan dan klien. Klien telah dapat memanggil pelayan secara eksplisit untuk menyenaraikan alat, sumber, dan arahan yang dimilikinya. Walau bagaimanapun, ini bukan pendekatan yang sangat praktikal. Pengguna anda hidup di era agen dan menjangka menggunakan arahan dan berkomunikasi dengan LLM sebaliknya. Mereka tidak kisah sama ada anda menggunakan MCP untuk menyimpan keupayaan anda; mereka hanya menjangka berinteraksi menggunakan bahasa semula jadi. Jadi bagaimana kita menyelesaikan ini? Penyelesaiannya ialah menambah LLM ke klien.
+Setakat ini, anda telah mencipta pelayan dan klien yang memanggilnya secara terus. Dalam
+pelajaran ini, anda menambahkan model bahasa besar (LLM) pada klien. Model ini boleh
+mentafsir permintaan dalam bahasa semula jadi dan mencadangkan alat MCP; klien
+kemudian menghantar panggilan alat itu kepada pelayan. Semak panggilan alat sebelum membenarkan
+operasi yang mempunyai kesan sampingan. Penyelesaian Python, TypeScript, .NET, Java dan Rust
+meminta kelulusan. Gunakan hanya alat yang dipercayai dan tidak memusnahkan untuk latihan ini.
+Fragmen pengajaran di bawah tidak semuanya menyertakan pemeriksaan kelulusan ini; gunakan
+penyelesaian lengkap yang dipautkan dan bukannya menyalin fragmen yang tidak dilindungi.
+Gesaan, takrif alat dan, dalam sesetengah contoh, hasil alat dihantar kepada
+penyedia model. Jangan gunakan data sensitif, dan semak terma serta kosnya.
 
-## Gambaran Keseluruhan
+## Gambaran keseluruhan
 
-Dalam pelajaran ini, kita memfokuskan kepada menambah LLM untuk klien anda dan menunjukkan bagaimana ini memberikan pengalaman yang lebih baik untuk pengguna anda.
+Ketahui cara klien menawarkan alat pelayan kepada model dan mengendalikan
+panggilan alat yang dicadangkan.
 
 ## Objektif Pembelajaran
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+Pada akhir pelajaran ini, anda akan dapat:
 
-- Membuat klien dengan LLM.
-- Berinteraksi lancar dengan pelayan MCP menggunakan LLM.
-- Menyediakan pengalaman pengguna akhir yang lebih baik di pihak klien.
+- Mencipta klien dengan LLM.
+- Berinteraksi dengan pelayan MCP dengan lancar menggunakan LLM.
+- Menyediakan pengalaman pengguna akhir yang lebih baik pada bahagian klien.
 
 ## Pendekatan
 
-Mari kita cuba memahami pendekatan yang perlu kita ambil. Menambah LLM kedengaran mudah, tetapi adakah kita benar-benar akan melakukannya?
+Beginilah cara klien akan berinteraksi dengan pelayan:
 
-Ini adalah bagaimana klien akan berinteraksi dengan pelayan:
+1. Sambung ke pelayan dan senaraikan alat serta skema inputnya.
+1. Hantar permintaan pengguna dan takrif alat kepada model.
+1. Jika model mencadangkan panggilan alat, hantar panggilan itu kepada pelayan.
+1. Periksa hasil yang dikembalikan oleh pelayan.
 
-1. Menjalin sambungan dengan pelayan.
+## Latihan: Mencipta klien dengan LLM
 
-1. Menyenaraikan keupayaan, arahan, sumber dan alat, dan menyimpan skema mereka.
+Dalam latihan ini, kita akan mempelajari cara menambahkan LLM pada klien kita.
+Pilih satu bahasa dan ikuti panduan penyelesaian yang dipautkan untuk kebergantungan,
+arahan, tingkah laku yang dijangkakan dan penyelesaian masalah. Petikan kod menunjukkan
+setiap langkah; semuanya bukan program kendiri.
 
-1. Menambah LLM dan menghantar keupayaan yang disimpan dan skemanya dalam format yang difahami oleh LLM.
+### Konfigurasikan penyedia model anda
 
-1. Mengendalikan arahan pengguna dengan menyerahkannya kepada LLM bersama dengan alat yang disenaraikan oleh klien.
+Contoh TypeScript, .NET dan Rust menggunakan Microsoft Foundry. Contoh
+[Python](./solution/python/README.md) menggunakan penyedia yang serasi dengan OpenAI, manakala contoh Java di bawah menggunakan MiniMax. Konfigurasikan hanya
+penyedia yang diperlukan oleh bahasa pilihan anda.
+Bagi TypeScript, .NET atau Rust, cipta sumber Microsoft Foundry,
 
-Bagus, sekarang kita faham bagaimana kita boleh melakukan ini secara keseluruhan, mari kita cuba dalam latihan di bawah.
+gunakan model aktif seperti
+dan tetapkan pemboleh ubah persekitaran berikut: `gpt-5.1`, serta tetapkan pemboleh ubah persekitaran berikut:
 
-## Latihan: Membuat klien dengan LLM
+```bash
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
+```
 
-Dalam latihan ini, kita akan belajar menambah LLM ke klien kita.
+Gunakan nama pelaksanaan dalam panggilan API. Nama itu mungkin berbeza daripada nama model
+sebenar. Semak
+[jadual persaraan model Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+sebelum memilih model.
 
-### Pengesahan menggunakan Token Akses Peribadi GitHub
-
-Membuat token GitHub adalah proses yang mudah. Berikut adalah cara anda boleh melakukannya:
-
-- Pergi ke Tetapan GitHub – Klik pada gambar profil anda di sudut atas kanan dan pilih Tetapan.
-- Navigasi ke Tetapan Pemaju – Tatal ke bawah dan klik pada Tetapan Pemaju.
-- Pilih Token Akses Peribadi – Klik pada token Berbutir Halus dan kemudian Hasilkan token baru.
-- Konfigurasikan Token Anda – Tambah nota sebagai rujukan, tetapkan tarikh luput, dan pilih skop (izin) yang diperlukan. Dalam kes ini pastikan menambah izin Model.
-- Hasilkan dan Salin Token – Klik Hasilkan token, dan pastikan untuk menyalinnya dengan segera, kerana anda tidak akan dapat melihatnya lagi.
+GitHub Models telah ditamatkan pada 30 Julai 2026.
 
 ### -1- Sambung ke pelayan
 
-Mari kita buat klien kita terlebih dahulu:
+Mari kita cipta klien terlebih dahulu:
 
 #### TypeScript
 
+Gunakan [penyelesaian TypeScript yang boleh dijalankan](solution/typescript/README.md) dengan Node.js 26.14.0. Penyelesaian ini menggunakan `@modelcontextprotocol/client@2.4.0` dan menetapkan penemuan moden:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import OpenAI from "openai";
-import { z } from "zod"; // Import zod untuk pengesahan skema
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-class MCPClient {
-    private openai: OpenAI;
-    private client: Client;
-    constructor(){
-        this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", 
-            apiKey: process.env.GITHUB_TOKEN,
-        });
-
-        this.client = new Client(
-            {
-                name: "example-client",
-                version: "1.0.0"
-            },
-            {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
-            }
-            );    
-    }
-}
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+await client.connect(new StdioClientTransport({ command: process.execPath, args: ["build/index.js"] }));
 ```
-
-Dalam kod sebelum ini kami telah:
-
-- Mengimport perpustakaan yang diperlukan
-- Membuat kelas dengan dua ahli, `client` dan `openai` yang akan membantu kita mengurus klien dan berinteraksi dengan LLM masing-masing.
-- Mengonfigurasikan instans LLM kami untuk menggunakan Model GitHub dengan menetapkan `baseUrl` yang menunjuk ke API inferens.
 
 #### Python
 
+Gunakan [panduan penyelesaian Python](./solution/python/README.md) untuk memasang
+kebergantungan, mengkonfigurasikan penyedia dan menjalankan klien lengkap.
+
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Cipta parameter pelayan untuk sambungan stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Boleh laku
-    args=["run", "server.py"],  # Argumen baris perintah pilihan
-    env=None,  # Pembolehubah persekitaran pilihan
-)
-
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inisialisasikan sambungan
-            await session.initialize()
-
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
-
+    asyncio.run(main())
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
-- Mengimport perpustakaan yang diperlukan untuk MCP
-- Membuat klien
+- Mengimport pustaka yang diperlukan untuk MCP
+- Mencipta klien
 
 #### .NET
 
+Gunakan [panduan penyelesaian .NET](./solution/dotnet/README.md) untuk membina
+pelayan dan klien sebelum menjalankan contoh.
+
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
 using System.Text.Json;
+
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
+{
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 #### Java
 
-Pertama, anda perlu menambah pergantungan LangChain4j ke fail `pom.xml` anda. Tambahkan pergantungan ini untuk mengaktifkan integrasi MCP dan API MiniMax yang serasi dengan OpenAI:
+Mulakan pelayan kalkulator seperti yang diterangkan dalam
+[panduan penyelesaian Java](./solution/java/README.md).
+
+Mula-mula, anda perlu menambahkan kebergantungan LangChain4j pada `pom.xml` fail anda. Tambahkan kebergantungan ini untuk mendayakan penyepaduan MCP dan API MiniMax yang serasi dengan OpenAI:
 
 ```xml
 <properties>
-    <langchain4j.version>1.0.0-beta3</langchain4j.version>
+    <java.version>25</java.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 </properties>
 
+<!-- The LangChain4j BOM pins every LangChain4j module to the matching release -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <dependencies>
-    <!-- LangChain4j MCP Integration -->
+    <!-- LangChain4j MCP Integration (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
-    <!-- OpenAI Official API Client -->
+
+    <!-- OpenAI Official API Client (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
+
     <!-- Spring Boot Starter (optional, for production apps) -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -181,32 +219,34 @@ Pertama, anda perlu menambah pergantungan LangChain4j ke fail `pom.xml` anda. Ta
 </dependencies>
 ```
 
-Tetapkan kunci API MiniMax anda dan, secara pilihan, titik akhir dan model.
-`MINIMAX_MODEL_ID` menyokong `MiniMax-M3` dan `MiniMax-M2.7`. Jika
-`OPENAI_BASE_URL` tidak ditetapkan, `MINIMAX_REGION` menyokong `global_en` dan `cn_zh`.
+Tetapkan kunci API MiniMax anda dan, secara pilihan, titik akhir serta model.
+Model lalai ialah `MiniMax-M3.1-Flash`; gunakan `MiniMax-M3` untuk model semasa yang lain. Nilai
+legasi atau tersuai yang dinyatakan secara jelas akan dihantar `MINIMAX_MODEL_ID` tanpa perubahan; ketersediaannya bergantung pada titik akhir anda. Jika
+tidak ditetapkan, `OPENAI_BASE_URL`
+menyokong `MINIMAX_REGION` dan `global_en` Untuk memilih titik akhir mengikut rantau, tinggalkan `cn_zh`.
 
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-Untuk memilih titik akhir mengikut rantau, abaikan `OPENAI_BASE_URL`:
+Kemudian cipta kelas klien Java anda: `OPENAI_BASE_URL`:
 
 ```bash
 unset OPENAI_BASE_URL
 export MINIMAX_REGION=cn_zh
 ```
 
-Kemudian buat kelas klien Java anda:
+Dalam kod sebelumnya, kita telah:
 
 ```java
 import dev.langchain4j.mcp.McpToolProvider;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolProvider;
@@ -214,36 +254,34 @@ import dev.langchain4j.service.tool.ToolProvider;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 
 public class LangChain4jClient {
 
     private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
+    private static final String DEFAULT_MODEL_ID = "MiniMax-M3.1-Flash";
     private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
             "global_en", "https://api.minimax.io/v1",
             "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
 
     public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
+        ChatModel model = OpenAiOfficialChatModel.builder()
                 .baseUrl(resolveBaseUrl())
                 .apiKey(requireEnv("OPENAI_API_KEY"))
                 .timeout(Duration.ofSeconds(60))
                 .modelName(resolveModelName())
                 .build();
 
-        // Cipta pengangkutan MCP untuk menyambung ke pelayan
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
+        // Create MCP transport for connecting to server
+        McpTransport transport = StreamableHttpMcpTransport.builder()
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
-        // Cipta klien MCP
+        // Create MCP client
         McpClient mcpClient = new DefaultMcpClient.Builder()
+                .protocolVersion("2026-07-28")
+                .subscribeToToolListChanges(false)
                 .transport(transport)
                 .build();
     }
@@ -272,10 +310,7 @@ public class LangChain4jClient {
         if (modelId == null || modelId.isBlank()) {
             return DEFAULT_MODEL_ID;
         }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
+        // Preserve explicit legacy and custom model IDs.
         return modelId;
     }
 
@@ -289,39 +324,31 @@ public class LangChain4jClient {
 }
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
-- **Menambah pergantungan LangChain4j**: Diperlukan untuk integrasi MCP dan API MiniMax yang serasi OpenAI
-- **Mengimport perpustakaan LangChain4j**: Untuk integrasi MCP dan fungsi model sembang OpenAI
-- **Membuat `ChatLanguageModel`**: Dikonfigurasikan untuk menggunakan MiniMax dengan kunci API MiniMax, titik akhir, dan ID model yang disokong anda
-- **Menyediakan pengangkutan HTTP**: Menggunakan Server-Sent Events (SSE) untuk menyambung ke pelayan MCP
-- **Membuat klien MCP**: Yang akan mengendalikan komunikasi dengan pelayan
-- **Menggunakan sokongan MCP terbina dalam LangChain4j**: Yang memudahkan integrasi antara LLM dan pelayan MCP
+- **Menambahkan kebergantungan LangChain4j**: Diperlukan untuk penyepaduan MCP dan API MiniMax yang serasi dengan OpenAI
+- **Mengimport pustaka LangChain4j**: Untuk penyepaduan MCP dan fungsi model sembang OpenAI
+- **Mencipta `ChatModel`**: Dikonfigurasikan untuk menggunakan MiniMax dengan kunci API MiniMax, titik akhir dan ID model yang disokong
+- **Menyediakan pengangkutan HTTP**: Sambung ke pelayan MCP di `http://127.0.0.1:8080/mcp` menggunakan Streamable HTTP.
+- **Mencipta klien MCP**: Yang akan mengendalikan komunikasi dengan pelayan
+- **Menggunakan sokongan MCP terbina dalam LangChain4j**: Yang memudahkan penyepaduan antara LLM dan pelayan MCP
 
 #### Rust
 
-Contoh ini menganggap anda mempunyai pelayan MCP berasaskan Rust yang sedang berjalan. Jika anda tidak mempunyai satu, rujuk kembali pelajaran [01-first-server](../01-first-server/README.md) untuk membuat pelayan.
-
-Setelah anda mempunyai pelayan MCP Rust anda, buka terminal dan navigasi ke direktori yang sama dengan pelayan. Kemudian jalankan perintah berikut untuk membuat projek klien LLM baru:
-
-```bash
-mkdir calculator-llmclient
-cd calculator-llmclient
-cargo init
-```
-
-Tambahkan pergantungan berikut ke fail `Cargo.toml` anda:
+Penyelesaian [Rust](./solution/rust/README.md) yang disertakan memulakan
+[sampel Rust pelayan pertama](../01-first-server/solution/rust/README.md) sebagai
+proses anak. Projeknya sudah mengandungi kebergantungan berikut:
 
 ```toml
 [dependencies]
 async-openai = { version = "0.29.0", features = ["byot"] }
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
 > [!NOTE]
-> Tiada perpustakaan Rust rasmi untuk OpenAI, namun, `async-openai` adalah [perpustakaan yang dikendalikan komuniti](https://platform.openai.com/docs/libraries/rust#rust) yang biasa digunakan.
+> Tiada pustaka Rust rasmi untuk OpenAI, namun `async-openai` crate ini ialah [pustaka yang diselenggarakan oleh komuniti](https://docs.rs/async-openai/latest/async_openai/) dan lazim digunakan.
 
 Buka fail `src/main.rs` dan gantikan kandungannya dengan kod berikut:
 
@@ -329,8 +356,8 @@ Buka fail `src/main.rs` dan gantikan kandungannya dengan kod berikut:
 use async_openai::{Client, config::OpenAIConfig};
 use rmcp::{
     RmcpError,
-    model::{CallToolRequestParam, ListToolsResult},
-    service::{RoleClient, RunningService, ServiceExt},
+    model::{CallToolRequestParams, ClientConfig, ListToolsResult, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt, RoleClient, RunningService},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use serde_json::{Value, json};
@@ -339,105 +366,96 @@ use tokio::process::Command;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // Mesej awal
+    // Initial message
     let mut messages = vec![json!({"role": "user", "content": "What is the sum of 3 and 2?"})];
 
-    // Sediakan klien OpenAI
-    let api_key = std::env::var("OPENAI_API_KEY")?;
+    // Setup OpenAI client
+    let endpoint = std::env::var("AZURE_OPENAI_ENDPOINT")?;
+    let api_key = std::env::var("AZURE_OPENAI_API_KEY")?;
     let openai_client = Client::with_config(
         OpenAIConfig::new()
-            .with_api_base("https://models.github.ai/inference/chat")
+            .with_api_base(format!("{}/openai/v1", endpoint.trim_end_matches('/')))
             .with_api_key(api_key),
     );
 
-    // Sediakan klien MCP
+    // Setup MCP client (point to 01-first-server/solution/rust)
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("calculator-server");
+        .parent() // solution
+        .and_then(|p| p.parent()) // 03-llm-client
+        .and_then(|p| p.parent()) // 03-GettingStarted
+        .map(|p| p.join("01-first-server/solution/rust"))
+        .expect("Failed to resolve server directory path");
 
-    let mcp_client = ()
-        .serve(
+    let mcp_client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Dapatkan senarai alat MCP
+    // TODO: Get MCP tool listing 
 
-    // TODO: Perbualan LLM dengan panggilan alat
+    // TODO: LLM conversation with tool calls
 
     Ok(())
 }
 ```
 
-Kod ini menyediakan aplikasi Rust asas yang akan menyambung ke pelayan MCP dan Model GitHub untuk interaksi LLM.
+Kod ini menyediakan aplikasi Rust yang bersambung ke pelayan MCP dan
+pelaksanaan model Microsoft Foundry untuk interaksi LLM.
 
 > [!IMPORTANT]
-> Pastikan untuk menetapkan pembolehubah persekitaran `OPENAI_API_KEY` dengan token GitHub anda sebelum menjalankan aplikasi ini.
+> Tetapkan `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, dan
+> `AZURE_OPENAI_DEPLOYMENT` sebelum menjalankan aplikasi.
 
-Bagus, untuk langkah seterusnya, mari kita senaraikan keupayaan pada pelayan.
+Bagus, seterusnya mari kita senaraikan keupayaan pada pelayan.
 
 ### -2- Senaraikan keupayaan pelayan
 
-Kini kita akan menyambung ke pelayan dan meminta keupayaannya:
+Sekarang kita akan bersambung ke pelayan dan meminta keupayaannya:
 
-#### Typescript
+#### TypeScript
 
-Dalam kelas yang sama, tambah kaedah berikut:
+Dapatkan skema alat yang lengkap. Jangan hantar hanya `properties` kepada model:
 
 ```typescript
-async connectToServer(transport: Transport) {
-     await this.client.connect(transport);
-     this.run();
-     console.error("MCPClient started on stdin/stdout");
-}
-
-async run() {
-    console.log("Asking server for available tools");
-
-    // menyenaraikan alat
-    const toolsResult = await this.client.listTools();
-}
+const toolsResult = await client.listTools();
+const tools = toolsResult.tools.map(tool => ({
+  type: "function" as const,
+  function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+}));
 ```
-
-Dalam kod sebelum ini kami telah:
-
-- Menambah kod untuk menyambung ke pelayan, `connectToServer`.
-- Membuat kaedah `run` yang bertanggungjawab mengendalikan aliran aplikasi kita. Setakat ini ia hanya menyenaraikan alat tetapi kita akan menambah lagi sebentar lagi.
 
 #### Python
 
 ```python
-# Senaraikan sumber yang tersedia
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Senaraikan alat yang tersedia
-tools = await session.list_tools()
-print("LISTING TOOLS")
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
 for tool in tools.tools:
-    print("Tool: ", tool.name)
-    print("Tool", tool.inputSchema["properties"])
+    print(tool.name, tool.input_schema)
 ```
 
-Inilah apa yang kami tambah:
+Inilah yang kita tambahkan:
 
-- Menyenaraikan sumber dan alat dan mencetaknya. Untuk alat, kami juga menyenaraikan `inputSchema` yang akan kami gunakan kemudian.
+- Menyenaraikan sumber dan alat serta mencetaknya. Untuk alat, kita juga menyenaraikan `input_schema` (alat tersebut `inputSchema` dalam protokol MCP) yang akan kita gunakan kemudian.
 
 #### .NET
 
 ```csharp
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -452,168 +470,117 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
 }
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
 - Menyenaraikan alat yang tersedia pada Pelayan MCP
-- Untuk setiap alat, menyenaraikan nama, penerangan dan skemanya. Yang terakhir adalah sesuatu yang akan kita gunakan untuk memanggil alat sebentar lagi.
+- Bagi setiap alat, menyenaraikan nama, perihalan dan skemanya. Skema tersebut akan kita gunakan sebentar lagi untuk memanggil alat.
 
 #### Java
 
+Fragmen pengajaran ini tidak meminta kelulusan. Penyelesaian
+[Java](./solution/java/README.md) membalut penyedia untuk mewajibkan
+kelulusan sebelum melaksanakan alat yang dicadangkan oleh model.
+
 ```java
-// Cipta pembekal alat yang secara automatik menemui alat MCP
+// Create a tool provider that automatically discovers MCP tools
 ToolProvider toolProvider = McpToolProvider.builder()
         .mcpClients(List.of(mcpClient))
         .build();
 
-// Pembekal alat MCP secara automatik mengendalikan:
-// - Menyenaraikan alatan yang tersedia dari pelayan MCP
-// - Menukar skema alat MCP ke format LangChain4j
-// - Menguruskan pelaksanaan alat dan respons
+// The MCP tool provider automatically handles:
+// - Listing available tools from the MCP server
+// - Converting MCP tool schemas to LangChain4j format
+// - Managing tool execution and responses
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
-- Membuat `McpToolProvider` yang secara automatik menemui dan mendaftarkan semua alat dari pelayan MCP
-- Penyedia alat mengendalikan penukaran antara skema alat MCP dan format alat LangChain4j secara dalaman
-- Pendekatan ini mengabstrakkan proses penyenaraian dan penukaran alat manual
+- Mencipta `McpToolProvider` yang menemui dan mendaftarkan semua alat daripada pelayan MCP secara automatik
+- Penyedia alat mengendalikan penukaran antara skema alat MCP dengan format alat LangChain4j secara dalaman
+- Pendekatan ini mengabstrakkan proses penyenaraian dan penukaran alat secara manual
 
 #### Rust
 
-Mendapatkan alat dari pelayan MCP dilakukan menggunakan kaedah `list_tools`. Dalam fungsi `main` anda, selepas menyediakan klien MCP, tambah kod berikut:
+Pengambilan alat daripada pelayan MCP dilakukan menggunakan kaedah `list_tools` . Dalam fungsi `main` anda, selepas menyediakan klien MCP, tambahkan kod berikut:
 
 ```rust
-// Dapatkan senarai alat MCP
+// Get MCP tool listing 
 let tools = mcp_client.list_tools(Default::default()).await?;
 ```
 
 ### -3- Tukar keupayaan pelayan kepada alat LLM
 
-Langkah seterusnya selepas menyenaraikan keupayaan pelayan adalah menukarnya ke format yang difahami LLM. Setelah kita melakukan itu, kita boleh menyediakan keupayaan ini sebagai alat kepada LLM kita.
+Selepas menyenaraikan keupayaan pelayan, langkah seterusnya ialah menukarkannya kepada format yang difahami oleh LLM. Setelah berbuat demikian, kita boleh menyediakan keupayaan ini sebagai alat kepada LLM kita.
 
 #### TypeScript
 
-1. Tambah kod berikut untuk menukar jawapan dari Pelayan MCP ke format alat yang boleh digunakan oleh LLM:
+Hantar MCP yang lengkap `inputSchema` sebagai fungsi model `parameters`nya. Kekalkan `type`, `properties`, `required`serta sebarang kekangan bersarang tanpa perubahan:
 
-    ```typescript
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-        }) {
-        // Buat skema zod berdasarkan input_schema
-        const schema = z.object(tool.input_schema);
-    
-        return {
-            type: "function" as const, // Tetapkan jenis dengan jelas kepada "function"
-            function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: {
-            type: "object",
-            properties: tool.input_schema.properties,
-            required: tool.input_schema.required,
-            },
-            },
-        };
-    }
+```typescript
+import type { Tool } from "@modelcontextprotocol/client";
 
-    ```
-
-    Kod di atas mengambil jawapan dari Pelayan MCP dan menukarnya ke format definisi alat yang boleh difahami LLM.
-
-2. Mari kita kemas kini kaedah `run` seterusnya untuk menyenaraikan keupayaan pelayan:
-
-    ```typescript
-    async run() {
-        console.log("Asking server for available tools");
-        const toolsResult = await this.client.listTools();
-        const tools = toolsResult.tools.map((tool) => {
-            return this.openAiToolAdapter({
-            name: tool.name,
-            description: tool.description,
-            input_schema: tool.inputSchema,
-            });
-        });
-    }
-    ```
-
-    Dalam kod sebelum ini, kami mengemas kini kaedah `run` untuk menatal hasil dan bagi setiap entri memanggil `openAiToolAdapter`.
-
-#### Python
-
-1. Pertama, mari kita buat fungsi penukar berikut
-
-    ```python
-    def convert_to_llm_tool(tool):
-        tool_schema = {
-            "type": "function",
-            "function": {
-                "name": tool.name,
-                "description": tool.description,
-                "type": "function",
-                "parameters": {
-                    "type": "object",
-                    "properties": tool.inputSchema["properties"]
-                }
-            }
-        }
-
-        return tool_schema
-    ```
-
-    Dalam fungsi `convert_to_llm_tools` di atas kami mengambil jawapan alat MCP dan menukarnya ke format yang dapat difahami LLM.
-
-2. Seterusnya, mari kita kemas kini kod klien kita untuk menggunakan fungsi ini seperti berikut:
-
-    ```python
-    functions = []
-    for tool in tools.tools:
-        print("Tool: ", tool.name)
-        print("Tool", tool.inputSchema["properties"])
-        functions.append(convert_to_llm_tool(tool))
-    ```
-
-    Di sini, kami menambah panggilan ke `convert_to_llm_tool` untuk menukar jawapan alat MCP kepada sesuatu yang kita boleh berikan kepada LLM kemudian.
-
-#### .NET
-
-1. Mari kita tambah kod untuk menukar jawapan alat MCP kepada sesuatu yang difahami oleh LLM
-
-```csharp
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
-{ 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+function openAiToolAdapter(tool: Tool) {
+  return {
+    type: "function" as const,
+    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+  };
 }
 ```
 
-Dalam kod sebelum ini kami telah:
+#### Python
 
-- Membuat fungsi `ConvertFrom` yang mengambil nama, penerangan dan skema input.
-- Mendefinisikan fungsi yang membuat `FunctionDefinition` yang dihantar kepada `ChatCompletionsDefinition`. Yang terakhir adalah sesuatu yang boleh difahami oleh LLM.
+1. Mula-mula, mari kita cipta fungsi penukar berikut
 
-2. Mari kita lihat bagaimana kita boleh mengemas kini kod sedia ada untuk memanfaatkan fungsi ini:
+    ```python
+    def convert_to_llm_tool(tool):
+        return {
+            "type": "function",
+            "function": {
+                "name": tool.name,
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            },
+        }
+    ```
+
+    Dalam fungsi di atas, `convert_to_llm_tools` kita mengambil respons alat MCP dan menukarkannya kepada format yang boleh difahami oleh LLM.
+
+2. Seterusnya, mari kita kemas kini kod klien untuk menggunakan fungsi ini seperti berikut:
+
+    ```python
+    functions = [convert_to_llm_tool(tool) for tool in tools.tools]
+    ```
+
+    Di sini, kita menambahkan panggilan kepada `convert_to_llm_tool` untuk menukar respons alat MCP kepada sesuatu yang boleh kita suapkan kepada LLM kemudian.
+
+#### .NET
+
+1. Mari tambahkan kod untuk menukar respons alat MCP kepada sesuatu yang boleh difahami oleh LLM
+
+```csharp
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
+{ 
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
+}
+```
+
+Dalam kod sebelumnya, kita telah:
+
+- Mencipta fungsi `ConvertFrom` yang menerima nama, perihalan dan skema input.
+- Mencipta `ChatTool` OpenAI daripada skema JSON alat MCP.
+
+2. Mari lihat cara mengemas kini sebahagian kod sedia ada untuk memanfaatkan fungsi di atas:
 
     ```csharp
-    async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+    async Task<List<ChatTool>> GetMcpTools()
     {
         Console.WriteLine("Listing tools");
         var tools = await mcpClient.ListToolsAsync();
 
-        List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+        List<ChatTool> toolDefinitions = [];
 
         foreach (var tool in tools)
         {
@@ -621,85 +588,71 @@ Dalam kod sebelum ini kami telah:
             Console.WriteLine($"Tool description: {tool.Description}");
             Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-            JsonElement propertiesElement;
-            tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-            var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+            var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
             Console.WriteLine($"Tool definition: {def}");
             toolDefinitions.Add(def);
-
-            Console.WriteLine($"Properties: {propertiesElement}");        
         }
 
         return toolDefinitions;
     }
-    ```    In the preceding code, we've:
+    ```
 
-    - Update the function to convert the MCP tool response to an LLm tool. Let's highlight the code we added:
+Dalam kod sebelumnya, kita telah:
 
-        ```csharp
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
+- Mengemas kini fungsi untuk menukar respons alat MCP kepada alat LLM. Mari kita teliti kod yang ditambahkan:
 
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
-        Console.WriteLine($"Tool definition: {def}");
-        toolDefinitions.Add(def);
-        ```
+   ```csharp
+   var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
+   Console.WriteLine($"Tool definition: {def}");
+   toolDefinitions.Add(def);
+   ```
 
-        The input schema is part of the tool response but on the "properties" attribute, so we need to extract. Furthermore, we now call `ConvertFrom` with the tool details. Now we've done the heavy lifting, let's see how it call comes together as we handle a user prompt next.
+Hantar yang lengkap `Tool.JsonSchema` kepada `ConvertFrom`, termasuk `type`, `properties`dan `required`. Menghantar hanya `properties` akan menyebabkan kekangan pengesahan hilang. Lekapan model setempat mengesahkan skema lengkap ini.
 
 #### Java
 
 ```java
-// Cipta antara muka Bot untuk interaksi bahasa semula jadi
+// Create a Bot interface for natural language interaction
 public interface Bot {
     String chat(String prompt);
 }
 
-// Konfigurasikan perkhidmatan AI dengan alat LLM dan MCP
+// Configure the AI service with LLM and MCP tools
 Bot bot = AiServices.builder(Bot.class)
-        .chatLanguageModel(model)
+        .chatModel(model)
         .toolProvider(toolProvider)
         .build();
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
-- Mendefinisikan antara muka mudah `Bot` untuk interaksi bahasa semula jadi
+- Mentakrifkan `Bot` antara muka ringkas untuk interaksi bahasa semula jadi
 - Menggunakan `AiServices` LangChain4j untuk mengikat LLM dengan penyedia alat MCP secara automatik
-- Rangka kerja mengendalikan penukaran skema alat dan pemanggilan fungsi secara automatik di belakang tabir
-- Pendekatan ini menghapuskan penukaran alat manual - LangChain4j mengendalikan semua kerumitan menukar alat MCP ke format serasi LLM
+- Rangka kerja ini mengendalikan penukaran skema alat dan panggilan fungsi secara automatik di sebalik tabir
+- Pendekatan ini menghapuskan penukaran alat secara manual — LangChain4j mengendalikan semua kerumitan menukar alat MCP kepada format yang serasi dengan LLM
 
 #### Rust
 
-Untuk menukar jawapan alat MCP ke format yang difahami LLM, kita akan menambah fungsi pembantu yang memformat senarai alat. Tambah kod berikut ke fail `main.rs` anda di bawah fungsi `main`. Ini akan dipanggil semasa membuat permintaan ke LLM:
+Untuk menukar respons alat MCP kepada format yang boleh difahami oleh LLM, kita akan menambahkan fungsi pembantu yang memformatkan penyenaraian alat. Tambahkan kod berikut pada fail `main.rs` anda di bawah fungsi `main` . Fungsi ini akan dipanggil apabila membuat permintaan kepada LLM:
 
 ```rust
-async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
+fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
     let tools_json = serde_json::to_value(tools)?;
-    let Some(tools_array) = tools_json.get("tools").and_then(|t| t.as_array()) else {
-        return Ok(vec![]);
-    };
+    let tools_array = tools_json["tools"]
+        .as_array()
+        .ok_or("Missing MCP tools list")?;
 
     let formatted_tools = tools_array
         .iter()
-        .filter_map(|tool| {
-            let name = tool.get("name")?.as_str()?;
-            let description = tool.get("description")?.as_str()?;
-            let schema = tool.get("inputSchema")?;
-
-            Some(json!({
+        .map(|tool| {
+            json!({
                 "type": "function",
                 "function": {
-                    "name": name,
-                    "description": description,
-                    "parameters": {
-                        "type": "object",
-                        "properties": schema.get("properties").unwrap_or(&json!({})),
-                        "required": schema.get("required").unwrap_or(&json!([]))
-                    }
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": tool["inputSchema"]
                 }
-            }))
+            })
         })
         .collect();
 
@@ -707,127 +660,43 @@ async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Err
 }
 ```
 
-Bagus, kita sudah bersedia untuk mengendalikan sebarang permintaan pengguna, jadi mari kita tangani itu seterusnya.
+Bagus, kita kini telah menyediakan semuanya untuk mengendalikan permintaan pengguna, jadi mari kita lakukan langkah itu seterusnya.
 
-### -4- Mengendalikan permintaan arahan pengguna
+### -4- Kendalikan permintaan gesaan pengguna
 
 Dalam bahagian kod ini, kita akan mengendalikan permintaan pengguna.
 
 #### TypeScript
 
-1. Tambah kaedah yang akan digunakan untuk memanggil LLM kita:
-
-    ```typescript
-    async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
-    ) {
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-
-        // 2. Panggil alat pelayan
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Lakukan sesuatu dengan hasilnya
-        // TODO
-
-        }
-    }
-    ```
-
-    Dalam kod sebelum ini kami:
-
-    - Menambah kaedah `callTools`.
-    - Kaedah tersebut mengambil respons LLM dan memeriksa alat apa yang telah dipanggil, jika ada:
-
-        ```typescript
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-        // panggil alat
-        }
-        ```
-
-    - Memanggil alat, jika LLM menunjukkan ia patut dipanggil:
-
-        ```typescript
-        // 2. Panggil alat server
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Lakukan sesuatu dengan keputusan
-        // BUAT
-        ```
-
-2. Kemas kini kaedah `run` untuk memasukkan panggilan kepada LLM dan memanggil `callTools`:
-
-    ```typescript
-
-    // 1. Cipta mesej yang menjadi input untuk LLM
-    const prompt = "What is the sum of 2 and 3?"
-
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ];
-
-    console.log("Querying LLM: ", messages[0].content);
-
-    // 2. Memanggil LLM
-    let response = this.openai.chat.completions.create({
-        model: "gpt-4.1-mini",
-        max_tokens: 1000,
-        messages,
-        tools: tools,
-    });    
-
-    let results: any[] = [];
-
-    // 3. Semak respons LLM, untuk setiap pilihan, periksa jika ada panggilan alat
-    (await response).choices.map(async (choice: { message: any; }) => {
-        const message = choice.message;
-        if (message.tool_calls) {
-            console.log("Making tool call")
-            await this.callTools(message.tool_calls, results);
-        }
-    });
-    ```
-
-Bagus, mari kita senaraikan kod penuh:
+Penyelesaian [TypeScript](./solution/typescript/README.md) mengesahkan dan meminta
+kelulusan bagi argumen yang dibekalkan model. Fragmen pengajaran berikut
+memanggil alat secara automatik; jangan gunakannya dengan alat yang mempunyai kesan sampingan. Jalankan
+`npm test` untuk lekapan model setempat; panggilan Azure OpenAI langsung memerlukan
+kelayakan dan tidak diliputi oleh ujian tersebut.
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { Client, type Tool } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { Transport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
-import { z } from "zod"; // Import zod untuk pengesahan skema
+import { z } from "zod"; // Import zod for schema validation
 
 class MyClient {
     private openai: OpenAI;
     private client: Client;
     constructor(){
+      const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+      const apiKey = process.env.AZURE_OPENAI_API_KEY;
+      if (!endpoint || !apiKey) {
+        throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY are required");
+      }
+
         this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", // mungkin perlu tukar kepada url ini pada masa hadapan: https://models.github.ai/inference
-            apiKey: process.env.GITHUB_TOKEN,
+        baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
+        apiKey,
         });
+
+
 
         this.client = new Client(
             {
@@ -835,65 +704,58 @@ class MyClient {
                 version: "1.0.0"
             },
             {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
+              capabilities: {},
+              versionNegotiation: { mode: { pin: "2026-07-28" } }
             }
             );    
     }
 
     async connectToServer(transport: Transport) {
         await this.client.connect(transport);
-        this.run();
         console.error("MCPClient started on stdin/stdout");
+        try {
+          await this.run();
+        } finally {
+          // Close the connection so the process can exit
+          await this.client.close();
+        }
     }
 
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-          }) {
-          // Cipta skema zod berdasarkan input_schema
-          const schema = z.object(tool.input_schema);
-      
+    openAiToolAdapter(tool: Tool) {
           return {
-            type: "function" as const, // Tetapkan jenis secara jelas kepada "function"
+            type: "function" as const, // Explicitly set type to "function"
             function: {
               name: tool.name,
               description: tool.description,
-              parameters: {
-              type: "object",
-              properties: tool.input_schema.properties,
-              required: tool.input_schema.required,
-              },
+              parameters: tool.inputSchema,
             },
           };
     }
-    
+
     async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
+        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[]
       ) {
         for (const tool_call of tool_calls) {
+          if (tool_call.type !== "function") {
+            throw new Error(`Unsupported tool call type: ${tool_call.type}`);
+          }
           const toolName = tool_call.function.name;
           const args = tool_call.function.arguments;
-    
+
           console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-    
-    
-          // 2. Panggil alat pelayan
+
+
+          // 2. Call the server's tool 
           const toolResult = await this.client.callTool({
             name: toolName,
-            arguments: JSON.parse(args),
+            arguments: z.record(z.string(), z.unknown()).parse(JSON.parse(args)),
           });
-    
+
           console.log("Tool result: ", toolResult);
-    
-          // 3. Lakukan sesuatu dengan hasilnya
-          // TODO
-    
+
+          // 3. Do something with the result
+          // TODO  
+
          }
     }
 
@@ -904,39 +766,35 @@ class MyClient {
             return this.openAiToolAdapter({
               name: tool.name,
               description: tool.description,
-              input_schema: tool.inputSchema,
+              inputSchema: tool.inputSchema,
             });
         });
 
-        const prompt = "What is the sum of 2 and 3?";
-    
         const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
             {
                 role: "user",
-                content: prompt,
+                content: "What is the sum of 2 and 3?",
             },
         ];
 
         console.log("Querying LLM: ", messages[0].content);
         let response = this.openai.chat.completions.create({
-            model: "gpt-4.1-mini",
-            max_tokens: 1000,
+          model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
+          max_completion_tokens: 1000,
             messages,
             tools: tools,
         });    
 
-        let results: any[] = [];
-    
-        // 3. Teliti respons LLM, untuk setiap pilihan, periksa jika ia mempunyai panggilan alat
-        (await response).choices.map(async (choice: { message: any; }) => {
+        // 1. Go through the LLM response, for each choice, check if it has tool calls
+        for (const choice of (await response).choices) {
           const message = choice.message;
           if (message.tool_calls) {
               console.log("Making tool call")
-              await this.callTools(message.tool_calls, results);
+              await this.callTools(message.tool_calls);
           }
-        });
+        }
     }
-    
+
 }
 
 let client = new MyClient();
@@ -945,101 +803,93 @@ let client = new MyClient();
             args: ["./build/index.js"]
         });
 
-client.connectToServer(transport);
+await client.connectToServer(transport);
 ```
 
 #### Python
 
-1. Mari kita tambah beberapa import yang diperlukan untuk memanggil LLM
+1. Mari tambahkan beberapa import yang diperlukan untuk memanggil LLM
 
     ```python
-    # llm
-    import os
-    from azure.ai.inference import ChatCompletionsClient
-    from azure.ai.inference.models import SystemMessage, UserMessage
-    from azure.core.credentials import AzureKeyCredential
     import json
+    import os
+    from openai import AsyncOpenAI
     ```
 
-2. Seterusnya, mari kita tambah fungsi yang akan memanggil LLM:
+2. Seterusnya, mari tambahkan fungsi yang akan memanggil LLM. Fragmen pengajaran ini
+    melaksanakan panggilan secara automatik;
+    [penyelesaian Python](./solution/python/README.md) sebaliknya memerlukan kelulusan.
+    Contoh ini menggunakan model
+    aktif `gpt-5.1` . Semak
+    [jadual persaraan model Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+    semasa memilih model untuk aplikasi anda.
 
     ```python
-    # llm
-
-    def call_llm(prompt, functions):
-        token = os.environ["GITHUB_TOKEN"]
-        endpoint = "https://models.inference.ai.azure.com"
-
-        model_name = "gpt-4o"
-
-        client = ChatCompletionsClient(
-            endpoint=endpoint,
-            credential=AzureKeyCredential(token),
-        )
-
-        print("CALLING LLM")
-        response = client.complete(
-            messages=[
-                {
-                "role": "system",
-                "content": "You are a helpful assistant.",
-                },
-                {
-                "role": "user",
-                "content": prompt,
-                },
-            ],
-            model=model_name,
-            tools = functions,
-            # Parameter pilihan
-            temperature=1.,
-            max_tokens=1000,
-            top_p=1.    
-        )
-
-        response_message = response.choices[0].message
-        
-        functions_to_call = []
-
-        if response_message.tool_calls:
-            for tool_call in response_message.tool_calls:
-                print("TOOL: ", tool_call)
-                name = tool_call.function.name
-                args = json.loads(tool_call.function.arguments)
-                functions_to_call.append({ "name": name, "args": args })
-
-        return functions_to_call
+    async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str) -> str:
+        """Return tool results to the model before requesting its final answer."""
+        tools = (await client.list_tools()).tools
+        definitions = [
+            {"type": "function", "function": {
+                "name": tool.name,
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            }}
+            for tool in tools
+        ]
+        allowed = {tool.name for tool in tools}
+        messages = [{"role": "user", "content": prompt}]
+        response = await provider.chat.completions.create(model=model, messages=messages, tools=definitions)
+        message = response.choices[0].message
+        messages.append(message.model_dump(exclude_none=True))
+        for call in message.tool_calls or []:
+            if call.type != "function" or call.function.name not in allowed:
+                raise ValueError("Provider requested an unadvertised tool")
+            arguments = json.loads(call.function.arguments)
+            if not isinstance(arguments, dict):
+                raise ValueError("Tool arguments must be a JSON object")
+            result = await client.call_tool(call.function.name, arguments)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": result.model_dump_json(by_alias=True, exclude_none=True),
+            })
+        if message.tool_calls:
+            response = await provider.chat.completions.create(model=model, messages=messages)
+            message = response.choices[0].message
+        if not message.content:
+            raise RuntimeError("The provider returned no final answer")
+        return message.content
     ```
 
-    Dalam kod sebelum ini kami telah:
+    Dalam kod sebelumnya, kita telah:
 
-    - Menyerahkan fungsi kita, yang kita temui di pelayan MCP dan telah ditukar, kepada LLM.
-    - Kemudian kita memanggil LLM dengan fungsi tersebut.
-    - Kemudian, kita memeriksa hasil untuk melihat fungsi apa yang patut kita panggil, jika ada.
-    - Akhir sekali, kita menyerahkan satu larik fungsi untuk dipanggil.
+    - Passed our functions, that we found on the MCP server and converted, to the LLM.
+    - Then we called the LLM with said functions.
+    - Then, we're inspecting the result to see what functions we should call, if any.
+    - Finally, we pass an array of functions to call.
 
-3. Langkah terakhir, mari kita kemas kini kod utama:
+3. Langkah terakhir, mari kemas kini kod utama kita:
 
     ```python
-    prompt = "Add 2 to 20"
-
-    # tanya LLM alat apa yang semua, jika ada
-    functions_to_call = call_llm(prompt, functions)
-
-    # panggil fungsi yang dicadangkan
-    for f in functions_to_call:
-        result = await session.call_tool(f["name"], arguments=f["args"])
-        print("TOOLS result: ", result.content)
+    # Inside the connected Client block; configure these values in .env.
+    async with AsyncOpenAI(
+        base_url=os.environ["OPENAI_BASE_URL"], api_key=os.environ["OPENAI_API_KEY"],
+    ) as provider:
+        print(await answer(client, provider, os.environ["OPENAI_MODEL"], "Add 2 to 20"))
     ```
 
-    Itu, itu adalah langkah terakhir, dalam kod di atas kami:
+    Itu sahaja, langkah terakhir. Dalam kod di atas, kita:
 
-    - Memanggil alat MCP melalui `call_tool` menggunakan fungsi yang LLM fikir patut dipanggil berdasarkan arahan kita.
-    - Mencetak hasil panggilan alat kepada Pelayan MCP.
+    - Calling an MCP tool via `call_tool` using a function that the LLM thought we should call based on our prompt.
+    - Printing the result of the tool call to the MCP Server.
 
 #### .NET
 
-1. Mari kita tunjukkan sedikit kod untuk melakukan permintaan arahan LLM:
+Fragmen pengajaran berikut melaksanakan alat yang dicadangkan tanpa kelulusan.
+Gunakan [penyelesaian .NET](./solution/dotnet/README.md) untuk menyemak dan meluluskan
+nama alat dan argumen sebelum pelaksanaan.
+
+1. Mari lihat kod untuk membuat permintaan gesaan LLM:
 
     ```csharp
     var tools = await GetMcpTools();
@@ -1053,117 +903,123 @@ client.connectToServer(transport);
     // 0. Define the chat history and the user message
     var userMessage = "add 2 and 4";
 
-    chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
-    // 1. Define tools
-    ChatCompletionsToolDefinition def = CreateToolDefinition();
+    chatHistory.Add(new UserChatMessage(userMessage));
 
 
     // 2. Define options, including the tools
-    var options = new ChatCompletionsOptions(chatHistory)
+    var options = new ChatCompletionOptions
     {
-        Model = "gpt-4.1-mini",
         Tools = { tools[0] }
     };
 
     // 3. Call the model  
 
-    ChatCompletions? response = await client.CompleteAsync(options);
-    var content = response.Content;
+    ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+    var content = response.Content.FirstOrDefault()?.Text;
 
     ```
 
-    Dalam kod sebelum ini kami telah:
+    Dalam kod sebelumnya, kita telah:
 
-    - Mendapatkan alat dari pelayan MCP, `var tools = await GetMcpTools()`.
-    - Mendefinisikan arahan pengguna `userMessage`.
-    - Membina objek pilihan yang menentukan model dan alat.
-    - Membuat permintaan ke LLM.
+    - Fetched tools from the MCP server, `var tools = await GetMcpTools()`.
+    - Defined a user prompt `userMessage`.
+    - Constructor an options object specifying model and tools.
+    - Made a request towards the LLM.
 
-2. Satu langkah terakhir, mari kita lihat jika LLM fikir kita patut memanggil fungsi:
+2. Satu langkah terakhir, mari lihat sama ada LLM berpendapat kita patut memanggil fungsi:
 
     ```csharp
     // 4. Check if the response contains a function call
-    ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
     for (int i = 0; i < response.ToolCalls.Count; i++)
     {
         var call = response.ToolCalls[i];
-        Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+        Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
         //Tool call 0: add with arguments {"a":2,"b":4}
 
-        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
         var result = await mcpClient.CallToolAsync(
-            call.Name,
+            call.FunctionName,
             dict!,
             cancellationToken: CancellationToken.None
         );
 
-        Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
+        var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+        if (textBlock != null)
+        {
+            Console.WriteLine(textBlock.Text);
+        }
 
     }
     ```
 
-    Dalam kod sebelum ini kami telah:
+    Dalam kod sebelumnya, kita telah:
 
-    - Melalui senarai panggilan fungsi.
-    - Untuk setiap panggilan alat, menguraikan nama dan argumen dan memanggil alat pada pelayan MCP menggunakan klien MCP. Akhir sekali kita cetak hasilnya.
+    - Looped through a list of function calls.
+    - For each tool call, parse out name and arguments and call the tool on the MCP server using the MCP client. Finally we print the results.
 
-Ini adalah kod lengkapnya:
+Berikut ialah kod penuh:
 
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
+using System.Text.Json;
 
-var endpoint = "https://models.inference.ai.azure.com";
-var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN"); // Your GitHub Access Token
-var client = new ChatCompletionsClient(new Uri(endpoint), new AzureKeyCredential(token));
-var chatHistory = new List<ChatRequestMessage>
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
 {
-    new ChatRequestSystemMessage("You are a helpful assistant that knows about AI")
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
+var chatHistory = new List<ChatMessage>
+{
+    new SystemChatMessage("You are a helpful assistant that knows about AI")
 };
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
 Console.WriteLine("Setting up stdio transport");
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 { 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
 }
 
-
-
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -1171,14 +1027,9 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
         Console.WriteLine($"Tool description: {tool.Description}");
         Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+        var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
         Console.WriteLine($"Tool definition: {def}");
         toolDefinitions.Add(def);
-
-        Console.WriteLine($"Properties: {propertiesElement}");        
     }
 
     return toolDefinitions;
@@ -1196,37 +1047,38 @@ for (int i = 0; i < tools.Count; i++)
 // 2. Define the chat history and the user message
 var userMessage = "add 2 and 4";
 
-chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
+chatHistory.Add(new UserChatMessage(userMessage));
 
 // 3. Define options, including the tools
-var options = new ChatCompletionsOptions(chatHistory)
+var options = new ChatCompletionOptions
 {
-    Model = "gpt-4.1-mini",
     Tools = { tools[0] }
 };
 
 // 4. Call the model  
 
-ChatCompletions? response = await client.CompleteAsync(options);
-var content = response.Content;
+ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+var content = response.Content.FirstOrDefault()?.Text;
 
 // 5. Check if the response contains a function call
-ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
 for (int i = 0; i < response.ToolCalls.Count; i++)
 {
     var call = response.ToolCalls[i];
-    Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+    Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
     //Tool call 0: add with arguments {"a":2,"b":4}
 
-    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
     var result = await mcpClient.CallToolAsync(
-        call.Name,
+        call.FunctionName,
         dict!,
         cancellationToken: CancellationToken.None
     );
 
-    Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
+    var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+    if (textBlock != null)
+    {
+        Console.WriteLine(textBlock.Text);
+    }
 
 }
 
@@ -1238,7 +1090,7 @@ Console.WriteLine($"Assistant response: {content}");
 
 ```java
 try {
-    // Laksanakan permintaan bahasa semula jadi yang secara automatik menggunakan alat MCP
+    // Execute natural language requests that automatically use MCP tools
     String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
     System.out.println(response);
 
@@ -1252,133 +1104,28 @@ try {
 }
 ```
 
-Dalam kod sebelum ini kami telah:
+Dalam kod sebelumnya, kita telah:
 
-- Menggunakan arahan bahasa semula jadi mudah untuk berinteraksi dengan alat pelayan MCP
-- Rangka kerja LangChain4j secara automatik mengendalikan:
-  - Menukar arahan pengguna kepada panggilan alat bila perlu
-  - Memanggil alat MCP yang sesuai berdasarkan keputusan LLM
-  - Mengurus aliran perbualan antara LLM dan pelayan MCP
-- Kaedah `bot.chat()` memulangkan respons bahasa semula jadi yang mungkin termasuk keputusan daripada pelaksanaan alat MCP
-- Pendekatan ini menyediakan pengalaman pengguna yang lancar di mana pengguna tidak perlu tahu tentang pelaksanaan MCP yang mendasari
+- Menggunakan gesaan bahasa semula jadi yang ringkas untuk berinteraksi dengan alat pelayan MCP
+- Rangka kerja LangChain4j mengendalikan secara automatik:
+  - Penukaran gesaan pengguna kepada panggilan alat apabila diperlukan
+  - Pemanggilan alat MCP yang sesuai berdasarkan keputusan LLM
+  - Pengurusan aliran perbualan antara LLM dengan pelayan MCP
+- Kaedah `bot.chat()` memulangkan respons bahasa semula jadi yang mungkin mengandungi hasil daripada pelaksanaan alat MCP
+- Pendekatan ini memberikan pengalaman pengguna yang lancar, tanpa perlu mengetahui pelaksanaan MCP yang mendasarinya
 
-Contoh kod lengkap:
-
-```java
-import dev.langchain4j.mcp.McpToolProvider;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
-import dev.langchain4j.service.AiServices;
-import dev.langchain4j.service.tool.ToolProvider;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-
-public class LangChain4jClient {
-
-    private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
-    private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
-            "global_en", "https://api.minimax.io/v1",
-            "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
-
-    public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
-                .baseUrl(resolveBaseUrl())
-                .apiKey(requireEnv("OPENAI_API_KEY"))
-                .timeout(Duration.ofSeconds(60))
-                .modelName(resolveModelName())
-                .build();
-
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
-                .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-        McpClient mcpClient = new DefaultMcpClient.Builder()
-                .transport(transport)
-                .build();
-
-        ToolProvider toolProvider = McpToolProvider.builder()
-                .mcpClients(List.of(mcpClient))
-                .build();
-
-        Bot bot = AiServices.builder(Bot.class)
-                .chatLanguageModel(model)
-                .toolProvider(toolProvider)
-                .build();
-
-        try {
-            String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
-            System.out.println(response);
-
-            response = bot.chat("What's the square root of 144?");
-            System.out.println(response);
-
-            response = bot.chat("Show me the help for the calculator service");
-            System.out.println(response);
-        } finally {
-            mcpClient.close();
-        }
-    }
-
-    private static String resolveBaseUrl() {
-        String baseUrl = System.getenv("OPENAI_BASE_URL");
-        if (baseUrl != null && !baseUrl.isBlank()) {
-            return baseUrl;
-        }
-
-        String region = System.getenv("MINIMAX_REGION");
-        if (region == null || region.isBlank()) {
-            return DEFAULT_BASE_URL;
-        }
-
-        String regionalBaseUrl = REGIONAL_BASE_URLS.get(region);
-        if (regionalBaseUrl == null) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_REGION value: " + region
-                    + ". Supported values: " + new TreeSet<>(REGIONAL_BASE_URLS.keySet()));
-        }
-        return regionalBaseUrl;
-    }
-
-    private static String resolveModelName() {
-        String modelId = System.getenv("MINIMAX_MODEL_ID");
-        if (modelId == null || modelId.isBlank()) {
-            return DEFAULT_MODEL_ID;
-        }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
-        return modelId;
-    }
-
-    private static String requireEnv(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " environment variable is not set");
-        }
-        return value;
-    }
-}
-```
+Untuk klien lengkap, termasuk `Bot` antara muka, lihat
+[panduan penyelesaian Java](./solution/java/README.md).
 
 #### Rust
 
+Di sinilah kebanyakan kerja dilakukan. Kita akan memanggil LLM dengan gesaan pengguna awal, kemudian memproses respons untuk melihat sama ada terdapat sebarang alat yang perlu dipanggil. Jika ada, kita akan memanggil alat tersebut dan meneruskan perbualan dengan LLM sehingga tiada lagi panggilan alat diperlukan dan kita memperoleh respons akhir.
 
-Di sinilah sebahagian besar kerja berlaku. Kami akan memanggil LLM dengan arahan pengguna awal, kemudian memproses respons untuk melihat sama ada sebarang alat perlu dipanggil. Jika ya, kami akan memanggil alat tersebut dan meneruskan perbualan dengan LLM sehingga tiada lagi panggilan alat diperlukan dan kami mempunyai respons akhir.
+Fragmen pengajaran berikut melaksanakan alat yang dicadangkan tanpa kelulusan.
+Gunakan [penyelesaian Rust](./solution/rust/README.md) untuk menyemak dan meluluskan
+nama alat dan argumen sebelum pelaksanaan.
 
-Kami akan membuat beberapa panggilan kepada LLM, jadi mari kita tentukan fungsi yang akan mengendalikan panggilan LLM. Tambahkan fungsi berikut ke dalam fail `main.rs` anda:
+Kita akan membuat beberapa panggilan kepada LLM, jadi mari takrifkan fungsi untuk mengendalikan panggilan LLM. Tambahkan fungsi berikut pada `main.rs` fail anda:
 
 ```rust
 async fn call_llm(
@@ -1386,26 +1133,27 @@ async fn call_llm(
     messages: &[Value],
     tools: &ListToolsResult,
 ) -> Result<Value, Box<dyn Error>> {
+    let model = std::env::var("AZURE_OPENAI_DEPLOYMENT").unwrap_or_else(|_| "gpt-5.1".to_string());
     let response = client
-        .completions()
+        .chat()
         .create_byot(json!({
             "messages": messages,
-            "model": "openai/gpt-4.1",
-            "tools": format_tools(tools).await?,
+            "model": model,
+            "tools": format_tools(tools)?,
         }))
         .await?;
     Ok(response)
 }
 ```
 
-Fungsi ini mengambil klien LLM, senarai mesej (termasuk arahan pengguna), alat dari pelayan MCP, dan menghantar permintaan ke LLM, mengembalikan respons.
+Fungsi ini menerima klien LLM, senarai mesej (termasuk gesaan pengguna), serta alat daripada pelayan MCP, kemudian menghantar permintaan kepada LLM dan memulangkan responsnya.
 
-Respons dari LLM akan mengandungi array `choices`. Kami perlu memproses hasil untuk melihat sama ada terdapat `tool_calls`. Ini memberitahu kita bahawa LLM meminta alat tertentu dipanggil dengan argumen. Tambahkan kod berikut ke bahagian bawah fail `main.rs` anda untuk mentakrifkan fungsi untuk mengendalikan respons LLM:
+Respons daripada LLM akan mengandungi tatasusunan `choices`. Kita perlu memproses hasilnya untuk melihat sama ada terdapat sebarang `tool_calls` yang hadir. Ini memberitahu kita bahawa LLM meminta alat tertentu dipanggil dengan argumen. Tambahkan kod berikut pada penghujung `main.rs` fail anda untuk mentakrifkan fungsi bagi mengendalikan respons LLM:
 
 ```rust
 async fn process_llm_response(
     llm_response: &Value,
-    mcp_client: &RunningService<RoleClient, ()>,
+    mcp_client: &RunningService<RoleClient, ClientConfig>,
     openai_client: &Client<OpenAIConfig>,
     mcp_tools: &ListToolsResult,
     messages: &mut Vec<Value>,
@@ -1416,31 +1164,31 @@ async fn process_llm_response(
         .and_then(|choices| choices.first())
         .and_then(|choice| choice.get("message"))
     else {
-        return Ok(());
+        return Err("Model response is missing choices[0].message".into());
     };
 
-    // Cetak kandungan jika ada
+    // Print content if available
     if let Some(content) = message.get("content").and_then(|c| c.as_str()) {
         println!("🤖 {}", content);
     }
 
-    // Kendalikan panggilan alat
+    // Handle tool calls
     if let Some(tool_calls) = message.get("tool_calls").and_then(|tc| tc.as_array()) {
-        messages.push(message.clone()); // Tambah mesej pembantu
+        messages.push(message.clone()); // Add assistant message
 
-        // Laksanakan setiap panggilan alat
+        // Execute each tool call
         for tool_call in tool_calls {
             let (tool_id, name, args) = extract_tool_call_info(tool_call)?;
             println!("⚡ Calling tool: {}", name);
 
-            let result = mcp_client
-                .call_tool(CallToolRequestParam {
-                    name: name.into(),
-                    arguments: serde_json::from_str::<Value>(&args)?.as_object().cloned(),
-                })
-                .await?;
+            let result =
+                mcp_client
+                    .call_tool(CallToolRequestParams::new(name).with_arguments(
+                        serde_json::from_str::<serde_json::Map<String, Value>>(&args)?,
+                    ))
+                    .await?;
 
-            // Tambah keputusan alat ke mesej
+            // Add tool result to messages
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": tool_id,
@@ -1448,7 +1196,7 @@ async fn process_llm_response(
             }));
         }
 
-        // Teruskan perbualan dengan keputusan alat
+        // Continue conversation with tool results
         let response = call_llm(openai_client, messages, mcp_tools).await?;
         Box::pin(process_llm_response(
             &response,
@@ -1463,36 +1211,38 @@ async fn process_llm_response(
 }
 ```
 
-Jika `tool_calls` hadir, ia mengekstrak maklumat alat, memanggil pelayan MCP dengan permintaan alat, dan menambah hasilnya ke mesej perbualan. Ia kemudian meneruskan perbualan dengan LLM dan mesej dikemas kini dengan respons pembantu dan hasil panggilan alat.
+Jika `tool_calls` hadir, fungsi ini mengekstrak maklumat alat, memanggil pelayan MCP dengan permintaan alat tersebut dan menambahkan hasilnya pada mesej perbualan. Kemudian, fungsi ini meneruskan perbualan dengan LLM dan mengemas kini mesej dengan respons pembantu serta hasil panggilan alat.
 
-Untuk mengekstrak maklumat panggilan alat yang LLM kembalikan untuk panggilan MCP, kami akan menambah satu fungsi pembantu lagi untuk mengekstrak segala yang diperlukan untuk membuat panggilan tersebut. Tambahkan kod berikut di bahagian bawah fail `main.rs` anda:
+Untuk mengekstrak maklumat panggilan alat yang dipulangkan oleh LLM bagi panggilan MCP, kita akan menambahkan satu lagi fungsi pembantu untuk mengekstrak semua yang diperlukan bagi membuat panggilan tersebut. Tambahkan kod berikut pada penghujung `main.rs` fail anda:
 
 ```rust
 fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String), Box<dyn Error>> {
     let tool_id = tool_call
         .get("id")
         .and_then(|id| id.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool call id")?
         .to_string();
     let function = tool_call.get("function").ok_or("Missing function")?;
     let name = function
         .get("name")
         .and_then(|n| n.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool name")?
         .to_string();
     let args = function
         .get("arguments")
         .and_then(|a| a.as_str())
-        .unwrap_or("{}")
+        .ok_or("Missing tool arguments")?
         .to_string();
     Ok((tool_id, name, args))
 }
 ```
 
-Dengan semua bahagian pada tempatnya, kita sekarang boleh mengendalikan arahan pengguna awal dan memanggil LLM. Kemas kini fungsi `main` anda untuk memasukkan kod berikut:
+Setelah semua bahagian tersedia, kini kita boleh mengendalikan gesaan pengguna awal dan memanggil LLM. Kemas kini fungsi `main` anda supaya merangkumi kod berikut:
 
 ```rust
-// Perbualan LLM dengan panggilan alat
+// LLM conversation with tool calls
 let response = call_llm(&openai_client, &messages, &tools).await?;
 process_llm_response(
     &response,
@@ -1502,29 +1252,36 @@ process_llm_response(
     &mut messages,
 )
 .await?;
+mcp_client.cancel().await?;
 ```
 
-Ini akan bertanya kepada LLM dengan arahan pengguna awal meminta jumlah dua nombor, dan ia akan memproses respons untuk mengendalikan panggilan alat secara dinamik.
+Kod ini akan membuat pertanyaan kepada LLM dengan gesaan pengguna awal yang meminta jumlah dua nombor, kemudian memproses respons untuk mengendalikan panggilan alat secara dinamik.
 
-Bagus, anda telah berjaya!
+Bagus, anda berjaya!
 
 ## Tugasan
 
-Ambil kod daripada latihan dan bina pelayan dengan lebih banyak alat. Kemudian buat pelanggan dengan LLM, seperti dalam latihan, dan uji dengan pelbagai arahan untuk memastikan semua alat pelayan anda dipanggil secara dinamik. Cara membina pelanggan ini bermakna pengguna akhir akan mempunyai pengalaman pengguna yang hebat kerana mereka boleh menggunakan arahan, bukannya arahan pelanggan yang tepat, dan tidak menyedari sebarang pelayan MCP dipanggil.
+Ambil kod daripada latihan dan kembangkan pelayan dengan menambahkan beberapa alat lagi. Kemudian, cipta klien dengan LLM seperti dalam latihan dan uji dengan pelbagai gesaan untuk memastikan semua alat pelayan anda dipanggil secara dinamik. Cara membina klien ini memberikan pengalaman pengguna yang hebat kerana pengguna boleh menggunakan gesaan, bukannya arahan klien yang khusus, tanpa menyedari bahawa pelayan MCP sedang dipanggil.
 
 ## Penyelesaian
 
 [Penyelesaian](./solution/README.md)
 
-## Pengajaran Utama
+## Perkara Penting
 
-- Menambah LLM ke pelanggan anda menyediakan cara yang lebih baik untuk pengguna berinteraksi dengan Pelayan MCP.
-- Anda perlu menukar respons Pelayan MCP kepada sesuatu yang dapat difahami oleh LLM.
+- Menambahkan LLM pada klien anda memberikan cara yang lebih baik untuk pengguna berinteraksi dengan pelayan MCP.
+- Anda perlu menukar respons pelayan MCP kepada sesuatu yang boleh difahami oleh LLM.
+
+## Uji pemahaman anda
+
+Adakah model melaksanakan alat MCP secara langsung? Tidak. Klien menerima pilihan alat daripada
+model dan memanggil pelayan. Sesetengah klien memulangkan hasilnya kepada
+model; contoh TypeScript dan .NET mencetaknya sahaja.
 
 ## Contoh
 
 - [Kalkulator Java](../samples/java/calculator/README.md)
-- [Kalkulator .Net](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulator .NET](../../../../03-GettingStarted/samples/csharp)
 - [Kalkulator JavaScript](../samples/javascript/README.md)
 - [Kalkulator TypeScript](../samples/typescript/README.md)
 - [Kalkulator Python](../../../../03-GettingStarted/samples/python)
@@ -1532,9 +1289,9 @@ Ambil kod daripada latihan dan bina pelayan dengan lebih banyak alat. Kemudian b
 
 ## Sumber Tambahan
 
-## Apa Seterusnya
+## Langkah Seterusnya
 
-- Seterusnya: [Menggunakan pelayan menggunakan Visual Studio Code](../04-vscode/README.md)
+- Seterusnya: [Menggunakan pelayan melalui Visual Studio Code](../04-vscode/README.md)
 
 ---
 

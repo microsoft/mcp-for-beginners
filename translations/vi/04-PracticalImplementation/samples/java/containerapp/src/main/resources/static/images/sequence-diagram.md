@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as Ứng dụng Web<br/>(ContentSafetyController)
-    participant SafetyService as Dịch vụ An toàn Nội dung
-    participant AzureAPI as API An toàn Nội dung Azure
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
-    participant McpClient as Khách hàng MCP
-    participant McpServer as Máy chủ Tính toán MCP<br/>(Cổng 8080)
-    participant CalcService as Dịch vụ Máy tính
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% Tương tác Người dùng
-    User->>WebApp: Nhập lời nhắc tính toán
-    WebApp->>WebApp: Tạo PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Kiểm tra An toàn Nội dung
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: Kiểm tra nội dung có an toàn không<br/>(độ nghiêm trọng < 2 cho tất cả các thể loại)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Luồng Xử lý - Nội dung an toàn
-    alt Nội dung an toàn
-        SafetyService->>LangChain: Chuyển lời nhắc cho Bot.chat()
-        LangChain->>McpClient: Xử lý lời nhắc
-        McpClient->>McpServer: Gọi công cụ máy tính thích hợp qua SSE
-        McpServer->>CalcService: Thực thi phép tính<br/>(cộng, trừ, nhân, v.v.)
-        CalcService-->>McpServer: Kết quả tính toán
-        McpServer-->>McpClient: Kết quả thực thi công cụ
-        McpClient-->>LangChain: Kết quả công cụ
-        LangChain-->>SafetyService: Phản hồi Bot
-        SafetyService-->>WebApp: Trả lại bản đồ kết quả<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Hiển thị kết quả tính toán và thông tin an toàn
-    else Nội dung không an toàn
-        SafetyService-->>WebApp: Trả lại bản đồ kết quả<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: Hiển thị cảnh báo an toàn<br/>(không tính toán)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

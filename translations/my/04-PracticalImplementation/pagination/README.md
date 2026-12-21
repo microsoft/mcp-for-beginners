@@ -1,465 +1,234 @@
-# MCP တွင် စာမျက်နှာခွဲခြင်းနှင့် ကြီးမားသောရလဒ်အစုလိုက်
+# စာမျက်နှာခွဲခြင်းနှင့် ရလဒ်အစုကြီးများ
 
-သင်၏ MCP ဆာဗာသည် ဖိုင်များ ရှိရာ သန်းပေါင်းများစွာ၊ ဒေတာဘေ့စ်မှတ်တမ်းများ သို့မဟုတ် ရှာဖွေမှုရလဒ် များကို ကိုင်တွယ်သောအခါ၊ စွမ်းဆောင်ရည်ရှိစွာမှတ်ဉာဏ်ကို စီမံခန့်ခွဲရန်နှင့် အမြန်ဝန်ဆောင်မှုအသုံးပြုသူအတွေ့အကြုံရရှိစေရန် စာမျက်နှာခွဲခြင်း (pagination) လိုအပ်သည်။ ဤလမ်းညွှန်မှာ MCP တွင် pagination ကို မည်သို့ အကောင်အထည်ဖော်ပြီး အသုံးပြုရမည်ကို ဖော်ပြလိမ့်မည်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pagination ချက်အရေးကြီးသောအကြောင်း
+**အဆင့်:** အလယ်အလတ်။ **ခန့်မှန်းကြာချိန်:** ပြင်ဆင်မှုအချိန်မပါဘဲ ၄၅–၉၀ မိနစ်
+နှင့် ဒေါင်းလုဒ်များ။ CPython `3.13.17` နှင့် တရားဝင် `mcp` SDK `2.3.0`.
 
-Pagination မရှိပါက ကြီးမားသော ပြန်ကြားချက်များက ဖြစ်လာနိုင်သည်။
+မစတင်မီ၊ အောက်ပါတို့ကို ပြီးစီးထားပါ [လက်တွေ့အကောင်အထည်ဖော်မှု](../README.md) သို့မဟုတ်
+standard input/output
+(`stdio`)ကို အသုံးပြုပြီး Python client နှင့် server ကို လည်ပတ်နိုင်ရမည်။ cursor ဆိုသည်မှာ နောက်စာမျက်နှာအတွက် server က ပေးသည့် မှတ်သားချက်ဖြစ်ပြီး၊
+opaque cursor ဆိုသည်မှာ client က အဓိပ္ပာယ်ဖော်ထုတ်မထားဘဲ တန်ဖိုးအတိုင်း သဘောထားသည့် cursor ဖြစ်သည်။
 
-- **မှတ်ဉာဏ် ပြည့်ထောက်ခြင်း** - သန်းပေါင်းများသော မှတ်တမ်းများကို တပြိုင်နက်တည်း ဖတ်ယူခြင်း
-- **တုံ့ပြန်ချိန်ကြာခြင်း** - အသုံးပြုသူများသည် ဒေတာအားလုံး ဖတ်ယူပြီးမှ စောင့်ဆိုင်းရခြင်း
-- **အချိန်ကုန်လွန်မှားယွင်းခြင်း** - တောင်းဆိုမှုများသည် အချိန်နောက်ကျသည်
-- **ကြီးမားသောဆက်သွယ်မှုအကြောင်းအရာအားဖြင့် AI လုပ်ဆောင်မှု ယိုယွင်းခြင်း** - LLM များသည် ကြီးမားသော context တွင် အခက်အခဲရှိသည်
+အကန့်အသတ်ရှိသော စာမျက်နှာများ ပြန်ပေးနည်း၊ opaque cursor ကို သယ်ဆောင်နည်း၊ အစီအစဉ်တည်ငြိမ်စွာ ထိန်းသိမ်းနည်း၊
+နှင့် မမှန်ကန်သော cursor များကို ပယ်ချနည်းတို့ကို လေ့လာပါ။ လုပ်ဆောင်နိုင်သော
+[server](../../../../04-PracticalImplementation/pagination/server.py) နှင့် [client](../../../../04-PracticalImplementation/pagination/client.py) တို့သည် တရားဝင် SDK ကို အသုံးပြုသည်။
 
-MCP သည် ရလဒ်အစုလိုက်ကောင်းစွာ၊ တည်ငြိမ်စွာ စာမျက်နှာခွဲနိုင်ရန် **cursor-based pagination** ကို သုံးသည်။
+## စာမျက်နှာခွဲရန် ဘာကြောင့်လိုအပ်သလဲ။
 
----
+ဒေတာဘေ့စ် သို့မဟုတ် လမ်းညွှန်တစ်ခုလုံးကို ပြန်ပေးခြင်းသည် မှတ်ဉာဏ်ကို ကုန်ခန်းစေနိုင်ပြီး၊ ပထမဆုံး
+အသုံးဝင်သော တုံ့ပြန်မှုရောက်ရန် နှောင့်နှေးစေကာ client ၏ context သို့မဟုတ် တောင်းဆိုမှုဘတ်ဂျက်ကို ကျော်လွန်နိုင်သည်။ ရယူပြီး
+တစ်ကြိမ်လျှင် သတ်မှတ်အရွယ်အစားရှိသော စာမျက်နှာကို လုပ်ဆောင်ပါ။
 
-## MCP Pagination အလုပ်လုပ်ပုံ
-
-### Cursor အကြောင်းအရာ
-
-**cursor** ဆိုသည်မှာ သင့်ရလဒ်အစုတွင်းမှာ သင့်၏တည်နေရာကို မှတ်သားထားသော မမြင်ရသော စာသားတစ်ခုပါ။ စာအုပ်ရှည်လျားသည်မှာ bookmark တစ်ခုလို့ ထင်ပါ။
+MCP သည် `tools/list`, `resources/list`,
+`prompts/list`နှင့် `resources/templates/list`တို့တွင် cursor ဖြင့် စာမျက်နှာခွဲခြင်းကို ပံ့ပိုးသည်။ စာမျက်နှာတစ်ခုတွင် entry များနှင့်၊
+နောက်ထပ်စာမျက်နှာရှိပါက၊ `nextCursor`ပါဝင်သည်။ Client သည် ထိုတန်ဖိုးအတိုင်း တိတိကျကျ ပေးပို့သည်
+`cursor` နောက်တောင်းဆိုမှုတွင်။ မရှိခြင်း သို့မဟုတ် null ဖြစ်နေသော `nextCursor` သည် လိုက်လံရယူမှုကို အဆုံးသတ်သည်။
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (ကာဆာ မရှိ)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (ကာဆာ: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (ကာဆာ: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (အဆုံး)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP နည်းလမ်းများတွင် Pagination
+## ဥပမာအပြည့်အစုံကို လုပ်ဆောင်ပါ
 
-MCP နည်းလမ်းများအနက် pagination ကို ထောက်ပံ့သောများမှာ -
+ဤလမ်းညွှန်မှ Python ကို အသုံးပြုပါ `3.13.17`:
 
-| နည်းလမ်း | ပြန်အပ်သည် | Cursor ထောက်ပံ့မှု |
-|--------|---------|----------------|
-| `tools/list` | ကိရိယာအညွှန်းစာ | ✅ |
-| `resources/list` | အရင်းအမြစ်အညွှန်းစာ | ✅ |
-| `prompts/list` | မူကြမ်းအညွှန်းစာ | ✅ |
-| `resources/templates/list` | အရင်းအမြစ်မှ စာရွက်များ | ✅ |
-
----
-
-## ဆာဗာ တည်ဆောက်မှု
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# ပြုစုထားသော ဒေတာအကြီးစား
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # စတင်သော အညွှန်းသင်္ကေတရယူရန် cursor ကို decode ပြုလုပ်ပါ
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # ရလဒ်စာမျက်နှာရယူပါ
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # နောက် cursor ကိုတွက်ချက်ပါ
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Client သည် ကိုယ်ပိုင် subprocess ကို စတင်ပြီး item အမည် ၁၂ ခုလုံးကို JSON အဖြစ် ပုံနှိပ်သည်။
+စမ်းသပ်မှုအစုသည် ဤ catalog၊ empty-cursor fixture၊ caching lab
+နှင့် လက်တွေ့ Python နမူနာတို့ကို စမ်းသပ်စစ်ဆေးသည်။
+အောက်ပါတို့ကို ရှာပါ `"items": ["Item 001", ... "Item 012"]` နှင့်
+`"supported_versions"` ပါဝင်သော `2026-07-28`။ JSON အတိအကျကို
+တစ်ကြောင်းတည်းဖြင့် ပုံနှိပ်သည်။ စောစောရပ်ရန် Ctrl+C ကို နှိပ်ပါ။
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell က activation ကို ပိတ်ဆို့ပါက interpreter ကို တိုက်ရိုက်အသုံးပြုပါ။
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+ပြီးနောက် `.\.venv\Scripts\python.exe client.py` နှင့်
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` ပြီးမှ
+ထည့်သွင်းပါ။ import မအောင်မြင်ပါက install command သည် လက်ရှိ environment တွင် အောင်မြင်ခဲ့ကြောင်း စစ်ဆေးပါ။
+။
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows ပြဿနာဖြေရှင်းခြင်း:** ပင်
+`PYTHONUNBUFFERED=1`မပါဘဲ discovery အချိန်ကုန်ဆုံးနိုင်သည်။ Client သို့မဟုတ် စမ်းသပ်မှုများက
+`server/discover`ကို စောင့်နေစဉ် အချိန်ကုန်ဆုံးပါက သင်၏ Python နှင့် `mcp` ဗားရှင်းများကို စစ်ဆေးပြီး အမှားကို မှတ်တမ်းတင်ပါ၊
+catalog ကို အပြည့်အဝ လိုက်လံရယူပြီးပြီဟု မယူဆပါနှင့်။
 
-// ကြီးမားသော ဒေတာစုစည်းမှုကို စမတ်ပြုလုပ်ထားခြင်း
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+ဤ catalog သည် အများပြည်သူသုံး၊ မပြောင်းလဲနိုင်သည့်အပြင် ရည်ရွယ်ချက်ရှိရှိ အသေးစားထားသည်။ resource ၁၂ ခုကို
+တစ်မျက်နှာလျှင် လေးခုစီဖြင့် ဆောင်ရွက်ပေးသည်။ ၎င်းသည် ဒေတာဘေ့စ်စွမ်းဆောင်ရည် သို့မဟုတ်
+ခွင့်ပြုချက်ကို ပြသခြင်းမဟုတ်ပါ။ endpoint နှစ်ခုစလုံးသည် local stdio process များဖြစ်ပြီး remote service များ မဟုတ်ပါ။
 
-const PAGE_SIZE = 10;
+## အကောင်အထည်ဖော်ပုံကို နားလည်ပါ
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // ကုရိုးဆာကို ဖြေရှင်းပါ
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ရလဒ်စာမျက်နှာကို ရယူပါ
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // နောက်တစ်ခုသော ကုရိုးဆာကို တွက်ချက်ပါ
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Server callback များ
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) သည် အောက်ခြေအဆင့် SDK ၏ `on_list_resources` callback
+ကို အသုံးပြုသည်၊ အကြောင်းမှာ ၎င်းသည် စာမျက်နှာခွဲခြင်းကို တိတိကျကျ ထိန်းချုပ်ရန် လိုအပ်သောကြောင့်ဖြစ်သည်။ Callback ဆိုသည်မှာ
+တောင်းဆိုမှုတစ်ခု ရောက်လာသောအခါ SDK က ခေါ်သည့် function ဖြစ်သည်။ ဤ callback သည် စာမျက်နှာခွဲခြင်းဆိုင်ရာ
+parameter များကို လက်ခံပြီး `ListResourcesResult`ကို ပြန်ပေးသည်။ SDK သည် server ၏
+အသေးစိတ်အချက်များနှင့် cache အရိပ်အမြွက်များကို ထည့်ပေးသည်။ private ဆိုသည်မှာ ရလဒ်ကို မျှဝေသုံးစွဲသည့် cache တွင် မထားရဟု ဆိုလိုပြီး၊
+သက်တမ်း သုညဆိုသည်မှာ ရလဒ်သစ်အဖြစ် ပြန်လည်အသုံးမပြုသင့်ဟု ဆိုလိုသည်။
+
+Server သည် catalog
+ဗားရှင်း `v1`အတွက် ထုတ်ပေးနိုင်သည့် တိကျသော bookmark များကိုသာ အသိအမှတ်ပြုသည်။ မည်သည့် input ကိုမျှ စစ်ဆေးမှုမရှိသော list offset အဖြစ် မပြောင်းလဲပါ။
+ဗလာ၊ ပုံစံမမှန်၊ အကွာအဝေးပြင်ပ သို့မဟုတ် သက်တမ်းကုန် cursor ဖြစ်ပါက ပထမစာမျက်နှာကို တိတ်တဆိတ် ပြန်စခြင်းအစား `-32602`
+(`Invalid Params`)ကို ပြန်ပေးသည်။ ဤ
+server သည် `""`ကို မည်သည့်အခါမျှ ထုတ်မပေးသောကြောင့် ဤနေရာတွင် ဗလာ cursor ဆိုသည်မှာ ၎င်းက
+မထုတ်ပေးခဲ့သည့် တန်ဖိုးသာ ဖြစ်သည်။ အခြား server တစ်ခုက `""` ကို cursor အစစ်အမှန်အဖြစ် ထုတ်ပေးနိုင်သည်။ ကြည့်ရန်
+[ဗလာ cursor နှင့် ချန်လှပ်ထားသော cursor ကို ခွဲခြားသိပါ](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` သည် catalog တစ်ခုတည်းတွင်ရှိသော URI များကိုသာ ဖြေရှင်းပေးသည်။ မသိသော
+item ဖြစ်ပါကလည်း `-32602`.
+
+ကို ပြန်ပေးသည်။ ဤ bookmark များ၏ စာသားဖော်ပြပုံသည် client API မဟုတ်ပါ။ Client များသည်
+၎င်းကို ခွဲခြမ်းစိတ်ဖြာခြင်း၊ တိုးမြှင့်ခြင်း သို့မဟုတ် ကိုယ်ပိုင် bookmark ပြုလုပ်ခြင်း မပြုရပါ။
+
+### Client ဖြင့် စာမျက်နှာများ လိုက်လံရယူခြင်း
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) သည် လက်ရှိ protocol ကို ရွေးချယ်ပြီး
+`server/discover` ကို ပေးပို့ကာ server က ပံ့ပိုးသည့်အရာများကို မေးမြန်းသည်။ SDK သည် protocol ဗားရှင်းတစ်ခု ရွေးချယ်သောအခါ ကြိုတင်ဖြည့်ထားသော
+discovery ရလဒ်ကိုလည်း ထိန်းသိမ်းထားသည်။ ထို local ရလဒ်တစ်ခုတည်းဖြင့် server သည် တောင်းဆိုမှုကို လက်ခံရရှိကြောင်း သက်သေမပြနိုင်သောကြောင့် client သည် စစ်ဆေးပြီး
+တကယ့်တုံ့ပြန်မှုကို အသုံးပြုသည်။
+။
+
+ထို့နောက် စာမျက်နှာများကို အောက်ပါအတိုင်း လိုက်လံရယူသည်။
+
+1. Cursor မပါဘဲ ပထမစာမျက်နှာကို တောင်းဆိုသည်။
+2. ပြန်ရလာသော entry များကို လုပ်ဆောင်ပြီး ၎င်းတို့၏ resource များကို ဖတ်သည်။
+3. ပြန်ရလာသော `next_cursor` ကို မပြောင်းလဲဘဲ ပြန်ပေးသည်။
+4. နောက် cursor မရှိတော့သည့်အခါမှသာ ရပ်သည်။ စစ်ဆေးမှုမှာ `cursor is None`ဖြစ်သောကြောင့်
+   ဗလာစာသား cursor ရှိပါက စာမျက်နှာများကို ဆက်လက်လိုက်လံရယူသည်။
+5. အဆုံးမရှိ လည်ပတ်နေမည့်အစား ထပ်နေသော cursor ကို ပယ်ချသည်။
+
+ရှိ `iter_pages(client)` အကူအညီ function သည် [client.py](../../../../04-PracticalImplementation/pagination/client.py) တွင် အဆင့် ၁၊
+၃၊ ၄ နှင့် ၅ ကို အကောင်အထည်ဖော်ပြီး တစ်ကြိမ်လျှင် စာမျက်နှာတစ်ခုစီ ထုတ်ပေးသည်။
+
+ဤအသေးစားသရုပ်ပြမှုသည် ဖတ်ရလွယ်သော output အတွက် item အမည် ၁၂ ခုကို စုစည်းထားသည်။
+ဒေတာအစုကြီးများအတွက် entry အားလုံးကို ထိန်းသိမ်းထားမည့်အစား loop အတွင်းရှိ စာမျက်နှာတစ်ခုစီကို လုပ်ဆောင်ပါ သို့မဟုတ် ထုတ်ပေးပါ။ ထို့အပြင် သင့်အပလီကေးရှင်း၏
+ဘတ်ဂျက်အလိုက် စုစုပေါင်းစာမျက်နှာအရေအတွက်၊ ကြာချိန်နှင့် နောက်ဆက်တွဲ
+resource ဖတ်ရှုမှုများကိုလည်း ကန့်သတ်ပါ။
+
+## ဗလာ cursor နှင့် ချန်လှပ်ထားသော cursor ကို ခွဲခြားသိပါ
+
+မပါသော တောင်းဆိုမှုသည် `cursor` ကို ပထမစာမျက်နှာအတွက် တောင်းဆိုသည်။
+`cursor: ""` ပါသော တောင်းဆိုမှုသည် ဗလာစာသားဖြင့် server သတ်မှတ်ပေးထားသည့် စာမျက်နှာကို တောင်းဆိုသည်။
+ဤတောင်းဆိုမှုနှစ်ခုသည် မတူညီသောကြောင့် ကွဲပြားစွာ ကိုင်တွယ်ပါ။
+
+ဤ [စာမျက်နှာခွဲခြင်း သတ်မှတ်ချက်](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+တွင် ဖော်ပြထားသည်မှာ-
+
+- Client များသည် **မဖြစ်မနေ** cursor များကို အဓိပ္ပာယ်မဖော်ထားသော token များအဖြစ် သဘောထားရမည်။
+- ဗလာစာသားသည် တရားဝင် cursor ဖြစ်သောကြောင့် ၎င်းကို **မပြုရ** ရလဒ်များ ကုန်ဆုံးသည့်အခြေအနေအဖြစ်
+  သဘောထားခြင်း။
+- Client များသည် **သင့်သည်** မရှိသော `nextCursor` ကို ရလဒ်များ ကုန်ဆုံးခြင်းအဖြစ် သဘောထားရန်။
+- မမှန်ကန်သော cursor များသည် **သင့်သည်** ကုဒ်ပါသော အမှားတစ်ခုကို ဖြစ်စေရန် `-32602`.
+- Client များသည် **မပြုရ** စာမျက်နှာအရွယ်အစား တစ်ခုတည်းဖြစ်မည်ဟု ယူဆခြင်း။
+
+ဤ [caching သတ်မှတ်ချက်](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+တွင် server များသည် **မဖြစ်မနေ** တူညီသော `cacheScope` ကို list တောင်းဆိုမှုတစ်ခုအတွက် တုံ့ပြန်စာမျက်နှာအားလုံးတွင်
+အသုံးပြုရန် ထပ်ဖြည့်ဖော်ပြထားသည်။
+
+လက်တွေ့လေ့ကျင့်ရန်- Python တွင် cursor ကို `None`. `if not cursor` နှင့် နှိုင်းယှဉ်ပြီး
+`if cursor:` နှစ်ခုစလုံးက `""` ကို “နောက်ထပ်စာမျက်နှာမရှိတော့” ဟု သတ်မှတ်ကာ စာမျက်နှာလိုက်လံရယူမှုကို စောစီးစွာရပ်တန့်စေပြီး
+စာရင်း၏ ကျန်အပိုင်းကို တိတ်တဆိတ် ချန်လှပ်ပစ်သည်။ TypeScript တွင် truthiness ကို စမ်းသပ်မည့်အစား
+`undefined` နှင့် နှိုင်းယှဉ်ပါ။
+
+ဤ [စာမျက်နှာခွဲခြင်း စမ်းသပ်မှုများ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) သည် အသေးစား
+fixture server ကို အသုံးပြုသည်။ ၎င်း၏ ပထမဆုံး `nextCursor` သည် `""`ဖြစ်သည်။ အောက်ပါအခြေအနေတစ်ခုစီကို
+သီးခြားစမ်းသပ်သည်။
+
+| စမ်းသပ်မှု | တောင်းဆိုမှု | သက်သေပြသည့်အချက် |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Cursor မပါ | Server သည် ပထမစာမျက်နှာကို ပြန်ပေးပြီး ၎င်း၏ `nextCursor` သည် `""`ဖြစ်သည်။ ဆိုလိုသည်မှာ နောက်ထပ်ရလဒ်များ ရှိသေးသည်။ |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Server သည် ပထမစာမျက်နှာမဟုတ်ဘဲ ဒုတိယစာမျက်နှာကို ပြန်ပေးသည်။ |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | စာမျက်နှာလိုက်လံရယူမှုသည် cursor မပါဘဲ တောင်းဆိုပြီးနောက် `""`ထို့နောက် `page-3`ကို ပေးပို့ကာ item ငါးခုလုံးကို ပြန်ပေးသည်။ စာမျက်နှာတိုင်းတွင် တူညီသော `ttlMs` နှင့် `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | ရှိသည်။ ပထမစာမျက်နှာကို cache လုပ်ပြီးနောက် `cursor: ""` | SDK client သည် cursor မပါသော စာမျက်နှာကိုသာ cache လုပ်ထားသည်။ `""` တောင်းဆိုမှုသည် server ထံသို့ ရောက်ရှိနေဆဲဖြစ်သည်။ |
+
+စမ်းသပ်မှုများကို ကိုယ်တိုင်စစ်ဆေးရန် `if cursor is None` ကို `iter_pages` ရှိ
+`if not cursor` သို့ ပြောင်းပြီး ၎င်းတို့ကို လုပ်ဆောင်ပါ။ စာမျက်နှာလိုက်လံရယူမှု စမ်းသပ်မှု မအောင်မြင်ပါ၊ အကြောင်းမှာ ပထမ
+စာမျက်နှာကိုသာ ရယူသောကြောင့်ဖြစ်သည်။ ပြီးနောက် ပြောင်းလဲမှုကို မူလအတိုင်း ပြန်လုပ်ပါ။
+
+## Cursor နည်းဗျူဟာကို ရွေးချယ်ပါ
+
+| ဒေတာ | သင့်လျော်သော နည်းလမ်း | အရေးကြီးသော ကန့်သတ်ချက် |
+| --- | --- | --- |
+| မပြောင်းလဲနိုင်သော catalog | ဗားရှင်းအတိအကျပါ bookmark များ | ဗားရှင်းဟောင်းများကို ပယ်ချရန် |
+| ပြောင်းလဲနေသော ဇယား | တည်ငြိမ်သော key နှင့် အဆုံးအဖြတ်ပေးသည့် key | ထည့်သွင်းမှု/ဖျက်ခြင်းဆိုင်ရာ အပြုအမူကို သတ်မှတ်ရန် |
+| အချိန်တစ်ခုအတွင်း သတ်မှတ်ထားသော snapshot အစီရင်ခံစာ | Snapshot ID နှင့် နောက်ဆုံး key | ထိန်းသိမ်းထားသော snapshot များကို သက်တမ်းကုန်စေရန် |
+| သီးသန့် query | ခေါ်ဆိုသူနှင့် ချိတ်ဆက်ထားပြီး ကာကွယ်ထားသော အခြေအနေ | စာမျက်နှာတိုင်းတွင် ခွင့်ပြုချက်ကို ပြန်စစ်ရန် |
+
+အတန်းများတွင် တူညီသော အစီအစဉ်တန်ဖိုး ရှိနေပါက tie-breaker ဆိုသည်မှာ ၎င်းတို့ကို တည်ငြိမ်သော အစီအစဉ်ဖြင့် စီနိုင်စေသည့် ထပ်ဆောင်းထူးခြားတန်ဖိုးဖြစ်ပြီး၊
+ဥပမာ item ID ဖြစ်သည်။
+
+Opaque ဖြစ်ခြင်းသည် ကုဒ်ဝှက်ထားခြင်း သို့မဟုတ် ခန့်မှန်းမရခြင်းဟု မဆိုလိုပါ။ Cursor သည် အတည်ပြုခွင့်
+သို့မဟုတ် item တစ်ခုကို ဖတ်ရှုခွင့် မဟုတ်ပါ။ Base64 သည် ဒေတာကို စာသားအဖြစ် ကိုယ်စားပြုပြီး အလွယ်တကူ
+ပြန်ဖော်နိုင်သည်။ ၎င်းသည် ကုဒ်ဝှက်ခြင်း မဟုတ်ပါ။ Base64 တစ်ခုတည်းဖြင့် ဒေတာ၏ ခိုင်မာမှု သို့မဟုတ်
+လျှို့ဝှက်မှုကို မပေးနိုင်ပါ။ အရေးကြီးသော ဒေတာအတွက် cursor အခြေအနေကို အတည်ပြုပြီးသော
+ခေါ်ဆိုသူ၊ query၊ အစီအစဉ်၊ ဒေတာအစုဗားရှင်းနှင့် သက်တမ်းကုန်ချိန်တို့နှင့် ချိတ်ဆက်ပါ။ ပြုပြင်ထားသော သို့မဟုတ်
+သက်တမ်းကုန်သွားသော အခြေအနေကို ပယ်ချပြီး cursor များတွင် လျှို့ဝှက်ချက်များ မထည့်ပါနှင့်။
+
+ဒေတာဘေ့စ်များအတွက် အစီအစဉ်၊ စစ်ထုတ်မှုနှင့် စာမျက်နှာကန့်သတ်ချက်များကို ဒေတာရင်းမြစ်တွင် အသုံးချပါ။
+အတန်းအားလုံးကို တင်ပြီးမှ အပိုင်းဖြတ်ခြင်းသည် မှတ်ဉာဏ်ဖိအားကို မဖြေရှင်းနိုင်ပါ။
+စာမျက်နှာတောင်းဆိုမှုများအကြား လမ်းညွှန်၏ ထပ်တလဲလဲအလိုက်စီစဉ်မှု တည်ငြိမ်မည်ဟု မယူဆပါနှင့်။
+
+## အပြုအမူကို အတည်ပြုပါ
+
+ဤ [protocol စမ်းသပ်မှုများ](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) သည် တကယ့် SDK
+client များနှင့် subprocess များကို အသုံးပြုသည်။ ၎င်းတို့က အောက်ပါတို့ကို အတည်ပြုသည်။
+
+- စာမျက်နှာသုံးခုစလုံးတွင် အရွယ်အစားကန့်သတ်ထားပြီး၊ အစီအစဉ်တကျ၊ ပြည့်စုံကာ ထပ်နေခြင်းမရှိပါ။
+- နောက်ဆုံးစာမျက်နှာတွင် ဆက်လက်သွားရန် cursor မရှိပါ။
+- ပထမစာမျက်နှာကို ထပ်ခါတလဲလဲ တောင်းဆိုပါက ရလဒ်တူညီသည်။
+- မမှန်ကန်သောနှင့် သက်တမ်းကုန် cursor များသည် အောင်မြင်သကဲ့သို့ ပုံစံရှိသော စာမျက်နှာကို ပြန်မပေးဘဲ မအောင်မြင်ပါ။
+- စာရင်းဝင် resource များကို ဖတ်ရှုနိုင်ပြီး မသိသော resource များကို ဖတ်မရပါ။
+- လက်ရှိရလဒ်အမျိုးအစားများနှင့် cache field များ ပါဝင်သည်။
+
+ဤ [စာမျက်နှာခွဲခြင်း စမ်းသပ်မှုများ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) သည်
+ချန်လှပ်ထားသော cursor နှင့် ဗလာစာသား cursor တို့ကို သီးခြားစစ်ဆေးသည်။ ဖော်ပြခဲ့သည့်အတိုင်း
+[ဗလာ cursor နှင့် ချန်လှပ်ထားသော cursor ကို ခွဲခြားသိပါ](#tell-an-empty-cursor-from-an-omitted-one).
+ဤလမ်းညွှန်မှ ဖိုင်နှစ်ခုစလုံးကို လုပ်ဆောင်ပါ။
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+ဖြင့် [Inspector CLI ပြင်ဆင်သတ်မှတ်မှု](../README.md#inspector-cli-setup)ပြုလုပ်ပြီးလျှင် အောက်ပါအတိုင်း လုပ်ဆောင်ပါ။
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // ကြီးမားသော ဒေတာစုစည္းမှုကို စတင်ပုံသဏ္ဍာန်ဖော်ဆောင်ပါ
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // ကာရဆာကို ဖြေဆိုပါ
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ရလဒ်စာမျက်နှာကို ရယူပါ
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // နောက်ထပ်ကာရဆာကိုတွက်ချက်ပါ
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector ၏ list command သည် cursor များကို အလိုအလျောက် လိုက်လံရယူပြီး
+entry ၁၂ ခုလုံးကို ပြသနိုင်သည်။ စာမျက်နှာတစ်ခုလျှင် entry လေးခုစီကို စစ်ဆေးရန် SDK စမ်းသပ်မှုများကို အသုံးပြုပါ။
 
-## client တည်ဆောက်မှု
+## ဆက်လက်လေ့လာရန်
 
-### Python Client
+**စဉ်းစားပါ:** Client သည် အဘယ်ကြောင့် `nextCursor` ကို မပြောင်းလဲဘဲ ပြန်ပေးရသနည်း။ Bookmark ၏ အဓိပ္ပာယ်ကို server က
+သတ်မှတ်ထားသည်။ ၎င်းကို ကိုယ်တိုင်ဖန်တီးခြင်း သို့မဟုတ် ပြောင်းလဲခြင်းသည် မှားယွင်းသောစာမျက်နှာကို ရွေးမိစေနိုင်ပြီး
+မမှန်ကန်သော cursor အမှားကို ဖြစ်စေနိုင်သည်။
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# အသုံးပြုမှု
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript Client
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// အသုံးပြုမှု
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Lazy Loading ပုံစံ
-
-ကြီးမားသောဒေတာအစုများအတွက် စာမျက်နှာများကို မလိုအပ်သလို ဖတ်ယူပါ။
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # buffer တွင် ရှိပါက ပြန်လည်သွားပါ
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # စာမျက်နှာများအားလုံး အဆုံးသတ်သလားစစ်ဆေးပါ
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # နောက်ထပ်စာမျက်နှာယူပါ
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# အသုံးပြုမှု - အကြီးစားဒေတာအစုအဝေးများအတွက် မemory မြှုပ်နှံမှုအကောင်းဆုံး
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## အရင်းအမြစ်များအတွက် Pagination
-
-အရင်းအမြစ်များတွင် သာမန်အားဖြင့် ဖိုင်ညွှန်ကြားမှုများ သို့မဟုတ် ကြီးမားသော ဒေတာအစုများအတွက် pagination လိုအပ်ပါသည်။
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # ကုဒ်ဖြေချက် ကူးဆာ (ဖိုင် အညွှန်း)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # ဒီစာမျက်နှာအတွက် အရင်းအမြစ် စာရင်း ဖန်တီးပါ
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # နောက်ထပ် ကူးဆာ ကိုတွက်ချက်ပါ
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Cursor ဒီဇိုင်း များနှင့် မဟာဗျူဟာများ
-
-### မဟာဗျူဟာ ၁: အညွှန်းအခြေပြု (ရိုးရှင်း)
-
-```python
-# Cursor သည္ ပင္မကိုယ္စားျပဳညႊန္ၾကားခ်က္သာျဖစ္သည္
-cursor = "50"  # ပစ္စည်း ၅၀ မွ စ၍ စတင္သည္
-```
-
-**အားသာချက်များ** - ရိုးရှင်းပြီး အခြေအနေမရှိ
-**အားနည်းချက်များ** - အချက်အလက်များ ထည့်/ဖြုတ်သွားလျှင် ရလဒ်များ သွားပြီးလာနိုင်သည်
-
-### မဟာဗျူဟာ ၂: ID အခြေပြု (တည်ငြိမ်)
-
-```python
-# ကာဆာသည် နောက်ဆုံးကြည့်ပြီး ID ဖြစ်သည်
-cursor = "item_abc123"  # ဤအရာအပြီးတွင် စတင်ပါ
-```
-
-**အားသာချက်များ** - အချက်အလက်များ ပြောင်းလဲသော်လည်း တည်ငြိမ်သည်
-**အားနည်းချက်များ** - စဉ်ဆက်မပြတ် ID များ လိုအပ်သည်
-
-### မဟာဗျူဟာ ၃: အမှတ်အသားပြု အခြေအနေ Encoded (ရှုပ်ထွေး)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# ကာဆာတွင် အခြေအနေများ များစွာ ပါ၀င်သည်
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**အားသာချက်များ** - ရှုပ်ထွေးသောအခြေအနေများသိမ်းဆည်းနိုင်သည်
-**အားနည်းချက်များ** - ပို၍ရှုပ်ထွေးပြီး cursor စာသားများကြီးသည်
-
----
-
-## အကောင်းဆုံး လက်တွေ့အသုံးပြုမှုများ
-
-### ၁။ သင့်တော်သော စာမျက်နှာ အရွယ်အစား ရွေးချယ်ပါ
-
-```python
-# ဒေတာအရွယ်အစားကိုစဉ်းစားပါ
-PAGE_SIZE_SMALL_ITEMS = 100   # ရိုးရှင်းသော မက်တာဒေတာ
-PAGE_SIZE_MEDIUM_ITEMS = 20   # ပိုမိုပြည့်စုံသော အရာဝတ္တုများ
-PAGE_SIZE_LARGE_ITEMS = 5     # ဖက်ဆစ်ရှင်းသော အကြောင်းအရာ
-```
-
-### ၂။ မမှန်ကန်သော Cursor များကို သင့်တော်စွာ ကိုင်တွယ်ပါ
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # စတင်နေရာသို့ ပြန်လည်စတင်ပါ
-    except (ValueError, TypeError):
-        start_index = 0  # မမှန်ကန်သော cursor, အသစ်စတင်ပါ
-    # ...
-```
-
-### ၃။ စုစုပေါင်း အရေအတွက် ထည့်သွင်းပါ (ရွေးချယ်စရာ)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # အချို့အကောင်အထည်ဖော်မှုများသည် UI တိုးတက်မှုအတွက် စုစုပေါင်းကို ပါဝင်သည်။
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### ၄။ နယ္နိမိတ္ခန္႔သတ္မွတ္မွုမ်ားကို စမ်းသပ်ပါ
-
-```python
-async def test_pagination():
-    # ရလဒ်အမှတ်အသား မရှိပါ
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # တစ်ခုတည်းစာမျက်နှာ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # မှားယွင်းသော cursor
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # ပထမစာမျက်နှာ ပြန်လည်ပေးသင့်သည်
-```
-
----
-
-## အချို့သောမှားယွင်းမှုများ
-
-### ❌ ရလဒ်အားလုံးကို ပြန်လည်ပေးပြန်ပြီး client မှာ pagination လုပ်ခြင်း
-
-```python
-# ဆိုးတယ်: အားလုံးကိုမှတ်ဉာဏ်အတွင်းသို့โหลดနေသည်
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # ၁ သန်းကိရိယာများ!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ ဒေတာအစုံရှိရာမှ pagination လုပ်ခြင်း
-
-```python
-# ကောင်းတယ်: လိုအပ်တာတွေ သာတင်ပေးတယ်
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## နောက်တစ်ဆင့်
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## အပိုဆောင်း အရင်းအမြစ်များ
-
-- [MCP Specification - Pagination](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Cursor-Based Pagination Explained](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK pagination tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+သင်သည် အကန့်အသတ်ရှိသော စာမျက်နှာသုံးခုကို လိုက်လံရယူခဲ့ပြီး cursor သည်
+ခွင့်ပြုချက်ပေးသည့်အရာ မဟုတ်ကြောင်း လေ့လာခဲ့သည်။ [လက်တွေ့အကောင်အထည်ဖော်မှု](../README.md)သို့ ပြန်သွားပါ၊ သို့မဟုတ်
+ဆက်လက်ပြီး [အကောင်းဆုံး လုပ်ထုံးလုပ်နည်းများ](../../08-BestPractices/README.md) နှင့်
+[ဖြစ်ရပ်လေ့လာမှုများ](../../09-CaseStudy/README.md)ကို လေ့လာပါ။ Context စီမံခန့်ခွဲမှုအကြောင်း ပိုမိုနက်ရှိုင်းစွာ သိလိုပါက
+ရွေးချယ်နိုင်သော [context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md) သင်ခန်းစာကို ကြည့်ပါ။
 
 ---
 

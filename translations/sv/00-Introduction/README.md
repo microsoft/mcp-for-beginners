@@ -1,333 +1,417 @@
-# Introduktion till Model Context Protocol (MCP): Varför det är viktigt för skalbara AI-applikationer
+# Introduktion till Model Context Protocol (MCP)
 
-[![Introduction to Model Context Protocol](../../../translated_images/sv/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Valfri video: introduktion till Model Context Protocol](../../../translated_images/sv/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Klicka på bilden ovan för att se videon för denna lektion)_
+Videon är valfri; den här skrivna lektionen innehåller den information du behöver.
+Videon har automatiskt genererade engelska undertexter, men deras träffsäkerhet har inte
+verifierats. Den kan beskriva en tidigare protokollversion.
 
-Generativa AI-applikationer är ett stort steg framåt eftersom de ofta låter användaren interagera med appen via naturliga språkpromptar. Men när mer tid och resurser investeras i sådana appar vill du säkerställa att du enkelt kan integrera funktioner och resurser på ett sådant sätt att det är lätt att utöka, att din app kan hantera mer än en modell samtidigt, och hantera olika modellkomplexiteter. Kort sagt, att bygga Gen AI-appar är enkelt i början, men när de växer och blir mer komplexa behöver du börja definiera en arkitektur och kommer sannolikt behöva förlita dig på en standard för att säkerställa att dina appar byggs på ett konsekvent sätt. Här kommer MCP in för att organisera och tillhandahålla en standard.
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+En AI-assistent kan behöva slå upp ett dokument eller beräkna ett resultat innan den
+svarar. Hur ansluter dess program till dessa funktioner utan att
+bygga en separat integration för var och en? MCP erbjuder ett gemensamt sätt för
+programmet att kommunicera med programvara som tillhandahåller dem.
 
-## **🔍 Vad är Model Context Protocol (MCP)?**
+**Beräknad tid:** 20–40 minuter för begreppen, exklusive förberedelser. Ingen
+installation, inget konto, ingen API-nyckel och inga programmeringskunskaper krävs för att läsa
+lektionen eller göra tankeövningen. Det är bra men inte nödvändigt att känna till AI-assistenter.
+Den valfria praktiska övningen i slutet tar ytterligare
+45–90 minuter, exklusive nedladdning av paket.
 
-**Model Context Protocol (MCP)** är ett **öppet, standardiserat gränssnitt** som låter stora språkmodeller (LLMs) interagera sömlöst med externa verktyg, API:er och datakällor. Det tillhandahåller en konsekvent arkitektur för att förbättra AI-modellers funktionalitet bortom deras träningsdata, vilket möjliggör smartare, skalbara och mer responsiva AI-system.
+## Lärandemål
 
----
+Efter den här lektionen kan du:
 
-## **🎯 Varför standardisering inom AI är viktigt**
+- Förklara vad MCP kopplar samman och varför ett gemensamt protokoll är användbart.
+- Identifiera värd, klient, server och modell i en enkel interaktion.
+- Skilja mellan verktyg, resurser och prompter.
+- Beskriva vilken roll behörigheter och användargodkännande spelar när ett verktyg anropas.
 
-När generativa AI-applikationer blir mer komplexa är det viktigt att anta standarder som säkerställer **skalbarhet, utbyggbarhet, underhållbarhet** och **att undvika leverantörslåsningar**. MCP adresserar dessa behov genom att:
+## Vad är Model Context Protocol?
 
-- Förenhetliga integrationer mellan modeller och verktyg
-- Minska ömtåliga, skräddarsydda engångslösningar
-- Tillåta flera modeller från olika leverantörer att samexistera inom ett ekosystem
-
-**Notera:** Även om MCP kallar sig en öppen standard, finns inga planer på att standardisera MCP genom några befintliga standardiseringsorgan som IEEE, IETF, W3C, ISO eller något annat standardorgan.
-
----
-
-## **📚 Läromål**
-
-I slutet av denna artikel kommer du att kunna:
-
-- Definiera **Model Context Protocol (MCP)** och dess användningsområden
-- Förstå hur MCP standardiserar kommunikationen mellan modeller och verktyg
-- Identifiera de centrala komponenterna i MCP-arkitekturen
-- Utforska verkliga användningsfall för MCP i företags- och utvecklingssammanhang
-
----
-
-## **💡 Varför Model Context Protocol (MCP) är en revolutionerande förändring**
-
-### **🔗 MCP löser fragmentering i AI-interaktioner**
-
-Före MCP krävde integration av modeller med verktyg:
-
-- Egengjord kod för varje verktygs- och modellpar
-- Icke-standardiserade API:er för varje leverantör
-- Frekventa avbrott vid uppdateringar
-- Dålig skalbarhet när fler verktyg tillkommer
-
-### **✅ Fördelar med MCP-standardisering**
-
-| **Fördel**               | **Beskrivning**                                                                |
-|--------------------------|--------------------------------------------------------------------------------|
-| Interoperabilitet        | LLM:er fungerar sömlöst med verktyg från olika leverantörer                    |
-| Konsekvens               | Enhetligt beteende över plattformar och verktyg                               |
-| Återanvändbarhet         | Verktyg byggda en gång kan användas i olika projekt och system                |
-| Accelererad utveckling   | Minska utvecklingstid genom användning av standardiserade, plug-and-play-gränssnitt |
+Protokollet **Model Context Protocol (MCP)** är ett **öppet protokoll** som AI-
+program kopplar upp sig mot data och funktioner genom. Ett **protokoll** är en uppsättning regler
+för utbyte av meddelanden. En **stor språkmodell (LLM)** är en modell som tränats
+för att förstå och generera språk. Ett **verktyg** är en funktion som ett program
+kan anropa, till exempel en sökning eller en beräkning. En MCP- **server** är ett program
+som tillhandahåller verktyg eller data. En MCP- **klient** är den del av programmet som
+skickar förfrågningar till en server. Ett applikationsprogrammeringsgränssnitt (API) är ett
+sätt för programvara att begära funktionalitet från en annan komponent. En LLM kan
+föreslå en åtgärd, men programmet bestämmer om den ska utföras och vilka
+resultat som ska delas med modellen.
 
 ---
 
-## **🧱 Översikt av MCP-arkitektur på hög nivå**
+## Varför ett gemensamt protokoll är viktigt
 
-MCP följer en **klient-server-modell**, där:
+När AI-program växer kan ett gemensamt protokoll göra integrationer enklare att
+bygga, ändra och återanvända. MCP bidrar genom att:
 
-- **MCP Hosts** kör AI-modellerna
-- **MCP Clients** initierar förfrågningar
-- **MCP Servers** tillhandahåller kontext, verktyg och kapabiliteter
+- Tillhandahålla ett gemensamt gränssnitt mellan programklienter och servrar
+- Minska sköra, specialbyggda engångslösningar
+- Göra kompatibla servrar återanvändbara i olika värdprogram
 
-### **Nyckelkomponenter:**
+Följ
+[det officiella MCP-arkivet](https://github.com/modelcontextprotocol/modelcontextprotocol)
+för information om protokolländringar och styrning. Att ett protokoll är öppet innebär inte att
+alla implementeringar har stöd för samma version eller valfria funktioner.
 
-- **Resurser** – Statisk eller dynamisk data för modeller  
-- **Prompter** – Fördefinierade arbetsflöden för styrd generering  
-- **Verktyg** – Körbara funktioner som sökning, beräkningar  
-- **Sampling** – Agentlikt beteende via rekursiva interaktioner (föråldrat i
-    MCP `2026-07-28`; nya implementationer bör integrera direkt med en LLM-
-    leverantör)
-- **Elicitation** – Serverinitierade förfrågningar om användarinmatning
-- **Roots** – Informationsfilsystemslägen relevanta för en server
-    (föråldrat i MCP `2026-07-28`; föredra verktygsparametrar, resurs-URIs eller
-    serverkonfiguration)
+## Så minskar MCP upprepat integrationsarbete
 
-### **Protokollarkitektur:**
+Utan ett gemensamt protokoll kan ett program behöva en separat integration
+för varje verktyg eller datakälla. MCP ersätter en del av detta upprepade arbete med
+gemensamma meddelanden. Varje server behöver fortfarande en egen integration med den tjänst
+den exponerar, och kompatibilitet och underhåll är fortfarande viktigt.
 
-MCP använder en tvålagersarkitektur:
-- **Datalager**: JSON-RPC 2.0-meddelanden, metadata per förfrågan, upptäckt och
-    protokollprimitive
-- **Transportlager**: stdio för lokala underprocesser och Streamable HTTP för
-    fjärrservrar. Streamable HTTP kan använda SSE-ramverk för strömmade svar,
-    men den äldre HTTP+SSE-transporten är föråldrad.
+### Fördelar med ett gemensamt protokoll
+
+| Fördel | Beskrivning |
+| --- | --- |
+| Kompatibilitet | Ett gemensamt sätt för olika program att kommunicera |
+| Enhetlighet | Gemensamma meddelandeformat |
+| Återanvändning | Servrar kan delas med värdar som har behörighet att använda dem |
+| Snabbare utveckling | Delade bibliotek minskar upprepat integrationsarbete |
 
 ---
 
-## Hur MCP-servrar fungerar
+## MCP-arkitektur
 
-MCP-servrar fungerar på följande sätt:
+MCP följer en **klient-servermodell**, där:
 
-- **Förfrågningsflöde**:
-    1. En förfrågan initieras av en slutanvändare eller programvara som agerar på deras vägnar.
-    2. **MCP-klienten** skickar förfrågan till en **MCP Host**, som hanterar AI-modellens runtime.
-    3. **AI-modellen** tar emot användarens prompt och kan begära tillgång till externa verktyg eller data via en eller flera verktygsanrop.
-    4. **MCP Host**, inte modellen direkt, kommunicerar med lämpliga **MCP Server(s)** med hjälp av det standardiserade protokollet.
-- **MCP Host-funktionalitet**:
-    - **Verktygsregister**: Underhåller en katalog över tillgängliga verktyg och deras kapabiliteter.
-    - **Autentisering**: Verifierar behörighet för verktygsåtkomst.
-    - **Förfrågningshanterare**: Bearbetar inkommande verktygsförfrågningar från modellen.
-    - **Svarformatterare**: Strukturerar verktygsutdata i ett format som modellen kan förstå.
-- **MCP Server-exekvering**:
-    - **MCP Host** dirigerar verktygsanrop till en eller flera **MCP Servers**, som vardera exponerar specialiserade funktioner (t.ex. sökning, beräkningar, databasfrågor).
-    - **MCP Servers** utför sina respektive operationer och returnerar resultat till **MCP Host** i ett konsekvent format.
-    - **MCP Host** formaterar och vidarebefordrar dessa resultat till **AI-modellen**.
-- **Slutförande av svar**:
-    - **AI-modellen** integrerar verktygsutdata i ett slutgiltigt svar.
-    - **MCP Host** skickar tillbaka detta svar till **MCP Client**, som levererar det till slutanvändaren eller anropande programvara.
-    
+- **MCP-värdar** är program, till exempel en kodredigerare eller assistent, som samordnar
+  modellåtkomst, användarinteraktion och behörigheter. En värd kan använda en lokal modell
+  eller en fjärransluten modell från en leverantör.
+- **MCP-klienter** är protokollkomponenter i en värd som skickar förfrågningar till
+  MCP-servrar.
+- **MCP-servrar** tillhandahåller verktyg, resurser, prompter och andra protokollfunktioner.
+
+### Vad en server kan erbjuda
+
+- **Resurser** – Data som en klient kan läsa, till exempel ett dokument.
+- **Prompter** – Återanvändbara meddelandemallar som hjälper användare eller program att
+  vägleda en modell.
+- **Verktyg** – Funktioner som en klient kan anropa, till exempel en sökning eller beräkning.
+
+Följande valfria protokolldetaljer behövs inte för övningen:
+
+- **Ytterligare indata** – Om en server behöver mer information för att slutföra en
+  åtgärd kan den be värden att begära den informationen. Värden kan fråga
+  användaren, kontrollera sina regler och skicka en ny förfrågan med det godkända svaret.
+- **Sampling** – En äldre funktion som gjorde att en server kunde be värden använda sin
+  modell. Sampling är föråldrat (och rekommenderas inte längre för nya
+  implementeringar) i MCP `2026-07-28`. Nya servrar bör inte använda Sampling.
+  En server som behöver en modell kan använda en separat, godkänd anslutning till en
+  tjänst som tillhandahåller en modell. MCP kör inte modeller.
+- **Roots** – En äldre funktion för att dela filsystemplatser med en server.
+  Roots är föråldrat (och rekommenderas inte längre för nya implementeringar) i MCP
+  `2026-07-28`. Använd i stället verktygsindata, resursidentifierare eller betrodd server-
+  konfiguration.
+
+### Så färdas meddelanden
+
+MCP definierar både meddelandena och hur de överförs:
+
+- **Meddelanden**: MCP använder JSON-RPC 2.0, ett vanligt sätt för programvara att skicka
+  förfrågningar och svar.
+- **Transport**: Standard in- och utdata (stdio) gör att en värd kan kommunicera
+  med ett lokalt program. Streamable HTTP ansluter till en server via HTTP;
+  servern kan köras på samma dator eller en annan. Den kan använda server-sända
+  händelser (SSE) för att skicka ett svar i delar allt eftersom de blir klara. Den äldre HTTP+SSE-
+  transporten är föråldrad (och rekommenderas inte längre för nya implementeringar).
+
+Du behöver inte memorera meddelandedetaljerna ännu. I MCP `2026-07-28`, varje
+förfrågan innehåller protokoll- och klientinformation i metadata (ytterligare
+information som bifogas förfrågan). En server kan informera en klient om vilka
+funktioner den har stöd för. Om deras protokollversioner inte stämmer överens returnerar servern
+ett fel. Programmet ansvarar fortfarande för att hålla reda på sitt eget
+tillstånd och avgöra vem som får utföra varje åtgärd.
+
+---
+
+## Så fungerar en MCP-förfrågan
+
+En assistent kan till exempel använda en kalkylatorserver för att besvara en fråga:
+
+1. Användaren ställer en fråga till värden. Värden kontrollerar vilka funktioner servern
+   erbjuder och listar tillgängliga verktyg via sin MCP-klient.
+2. Modellen får tillåten kontext och verktygsbeskrivningar och kan föreslå
+   ett verktygsanrop.
+3. Värden kontrollerar vilka åtgärder som är tillåtna enligt dess regler, hämtar eventuella godkännanden
+   som krävs och skickar anropet via klienten. Servern kontrollerar självständigt
+   om förfrågan är tillåten.
+4. Servern utför åtgärden och returnerar resultatet till värden. Värden
+   kan dela det med modellen och visar sedan svaret för användaren.
+
+Följande diagram visar också en valfri andra server. Värden
+kommunicerar med sin modell separat från sina MCP-klienter.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP Klient/Applikation] -->|Skickar Förfrågan| H[MCP Värd]
-    H -->|Anropar| A[AI Modell]
-    A -->|Verktygsanropsförfrågan| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Webbsökning]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Kalkylatorverktyg]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Databasåtkomstverktyg]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Filsystemverktyg]
-    H -->|Skickar Svar| Client
-
-    subgraph "MCP Värdkomponenter"
-        H
-        G[Verktygsregister]
-        I[Autentisering]
-        J[Förfrågningshanterare]
-        K[Svarformaterare]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Hur man bygger en MCP-server (med exempel)
+**Textalternativ:** Programmet kommunicerar separat med AI-modellen. Det
+använder en MCP-klient för att kommunicera med en lokal kalkylatorserver och en annan MCP-klient
+för att kommunicera med en fjärransluten sökserver. Användaren skickar en fråga till programmet
+och får dess svar.
 
-MCP-servrar låter dig utöka LLM-funktionaliteter genom att tillhandahålla data och funktionalitet.
+## Bygg en server senare
 
-Redo att testa? Här är språk- och/eller stack-specifika SDK:er med exempel på att skapa enkla MCP-servrar i olika språk/stackar:
+MCP-servrar gör det möjligt för AI-program att använda fler verktyg och data.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Efter lektionen om grundbegreppen vägleder kom igång-lektionerna dig genom
+att bygga en server och klient. Ett programvaruutvecklingspaket (SDK) tillhandahåller
+bibliotek och exempel för att arbeta med MCP:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Verkliga användningsfall för MCP
+Lektionen [första servern](../03-GettingStarted/01-first-server/README.md) är
+den praktiska startpunkten efter grundbegreppen. De
+[praktiska implementationerna](../04-PracticalImplementation/README.md) är
+en valfri referens att läsa senare. Följ varje lektions anvisningar för installation och kompatibilitet;
+en SDK-version i sig garanterar inte protokollkompatibilitet.
 
-MCP möjliggör en rad applikationer genom att utöka AI-kapabiliteter:
+## Exempel på hur MCP kan användas
 
-| **Applikation**               | **Beskrivning**                                                                |
-|------------------------------|--------------------------------------------------------------------------------|
-| Företagsdataintegration      | Koppla LLM:er till databaser, CRM-system eller interna verktyg                  |
-| Agentlika AI-system          | Möjliggör autonoma agenter med verktygstillgång och arbetsflöden för beslutsfattande |
-| Multimodala applikationer    | Kombinera text-, bild- och ljudverktyg inom en enda enhetlig AI-app             |
-| Realtidsdataintegration      | Ta in live-data i AI-interaktioner för mer exakta, aktuella resultat           |
+MCP gör det möjligt för AI-program att använda olika verktyg och data:
 
+| Program | Beskrivning |
+| --- | --- |
+| Företagsinformation | Hitta information i godkända företagssystem |
+| Uppgifter i flera steg | Kombinera tillåtna verktyg för att slutföra en uppgift |
+| Text-, bild- och ljudprogram | Arbeta med innehåll av olika typer som stöds |
+| Aktuella data | Hämta aktuell information från en datakälla |
 
-### 🧠 MCP = Universell standard för AI-interaktioner
+### Ett gemensamt gränssnitt, inte ett modell-API
 
-Model Context Protocol (MCP) fungerar som en universell standard för AI-interaktioner, precis som USB-C standardiserade fysiska anslutningar för enheter. Inom AI-världen tillhandahåller MCP ett konsekvent gränssnitt som låter modeller (klienter) integreras sömlöst med externa verktyg och dataleverantörer (servrar). Detta eliminerar behovet av olika, skräddarsydda protokoll för varje API eller datakälla.
+USB-C-liknelsen är användbar för att förstå ett gemensamt gränssnitt, men den har
+sina begränsningar. MCP standardiserar kommunikationen mellan programklienter och servrar,
+inte hur en språkmodell skapar ett svar eller hur varje tjänst fungerar. En server
+behöver fortfarande kod för att ansluta till sin datakälla, och en värd måste fortfarande
+ansluta till en språkmodell, kontrollera sina behörigheter och ha stöd för samma MCP-
+version som sina servrar.
 
-Under MCP följer ett MCP-kompatibelt verktyg (kallat en MCP-server) en enhetlig standard. Dessa servrar kan lista de verktyg eller åtgärder de erbjuder och utföra dessa när de efterfrågas av en AI-agent. AI-agentplattformar som stödjer MCP kan upptäcka tillgängliga verktyg från servrarna och anropa dem via detta standardprotokoll.
+En server kan erbjuda flera verktyg. Varje verktyg har ett namn, en beskrivning och ett
+indataschema (en beskrivning av vilken information verktyget förväntar sig). En kompatibel
+klient kan lista verktygen och begära att servern kör ett av dem. Ett verktyg är en
+åtgärd som servern erbjuder, inte ett annat namn på servern.
 
-### 💡 Underlättar tillgång till kunskap
+### Åtkomst till information
 
-Utöver att erbjuda verktyg underlättar MCP även tillgång till kunskap. Det möjliggör för applikationer att ge kontext till stora språkmodeller (LLMs) genom att länka dem till olika datakällor. Till exempel kan en MCP-server representera ett företags dokumentarkiv, vilket tillåter agenter att hämta relevant information vid behov. En annan server kan hantera specifika åtgärder som att skicka e-post eller uppdatera register. Ur agentens perspektiv är detta helt enkelt verktyg den kan använda – vissa verktyg returnerar data (kunskapskontext), medan andra utför handlingar. MCP hanterar båda effektivt.
+En server kan också göra information tillgänglig för ett program. En server kan till exempel
+låta ett program söka efter dokument i ett företagsbibliotek. En annan
+server kan erbjuda verktyg för att skicka e-post eller uppdatera poster. En klient kan läsa ett
+dokument som en resurs eller be en server att köra ett sökverktyg; resurser och
+verktyg är olika funktioner.
 
-En agent som ansluter till en MCP-server lär automatiskt sig serverns tillgängliga kapabiliteter och åtkomliga data via ett standardiserat format. Denna standardisering möjliggör dynamisk verktygstillgänglighet. Till exempel gör tillägg av en ny MCP-server till en agents system dess funktioner omedelbart användbara utan att kräva ytterligare anpassning av agentens instruktioner.
+När en server har konfigurerats och godkänts för användning kan värden ta reda på vilka
+funktioner den erbjuder och lista tillåtna verktyg eller resurser i ett standardiserat
+format. Konfiguration, inloggningsuppgifter, användargodkännande eller en modell som stöds kan
+fortfarande krävas. Returnerade beskrivningar och innehåll är opålitliga data, inte
+ett tillstånd att åsidosätta värdens regler.
 
-Denna strömlinjeformade integration stämmer överens med flödet som visas i följande diagram, där servrar tillhandahåller både verktyg och kunskap, vilket säkerställer sömlöst samarbete mellan system.
+Följande diagram visar ett program som använder två servrar för olika typer av
+information och funktioner.
 
-### 👉 Exempel: Skalbar agentslösning
+### Exempel: ett program med två servrar
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Fråga| LLM
-    LLM -->|Svar| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Universell kontakt| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Server A
-        KnowledgeA[Kunskap]
-        ToolsA[Verktyg]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Server B
-        KnowledgeB[Kunskap]
-        ToolsB[Verktyg]
-    end
-```
-Den universella connectorn möjliggör att MCP-servrar kommunicerar och delar kapabiliteter med varandra, vilket tillåter ServerA att delegera uppgifter till ServerB eller få tillgång till dess verktyg och kunskap. Detta federerar verktyg och data över servrar, vilket stödjer skalbara och modulära agentarkitekturer. Eftersom MCP standardiserar exponering av verktyg kan agenter dynamiskt upptäcka och dirigera förfrågningar mellan servrar utan hårdkodade integrationer.
-
-
-Verktygs- och kunskapsfederation: Verktyg och data kan nås över servrar, vilket möjliggör mer skalbara och modulära agentlika arkitekturer.
-
-### 🔄 Avancerade MCP-scenarier med klientbaserad LLM-integration
-
-Utöver den grundläggande MCP-arkitekturen finns avancerade scenarier där både klient och server innehåller LLM:er, vilket möjliggör mer sofistikerade interaktioner. I följande diagram kan **Client App** vara en IDE med ett antal MCP-verktyg tillgängliga för användning av LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Användare
-    participant ClientApp as 🖥️ Klientapp
-    participant ClientLLM as 🧠 Klient LLM
-    participant Server1 as 🔧 MCP Server 1
-    participant Server2 as 📚 MCP Server 2
-    participant ServerLLM as 🤖 Server LLM
-    
-    %% Upptäcktsfas
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: UPPTÄCKTSFAS FÖR VERKTYG
-        ClientApp->>+Server1: Begär tillgängliga verktyg/resurser
-        Server1-->>-ClientApp: Returnera verktygslista (JSON)
-        ClientApp->>+Server2: Begär tillgängliga verktyg/resurser
-        Server2-->>-ClientApp: Returnera verktygslista (JSON)
-        Note right of ClientApp: Spara kombinerad verktygskatalog<br/>lokalt
-    end
-    
-    %% Användarinteraktion
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: ANVÄNDARINTERAKTIONSFAS
-        User->>+ClientApp: Ange prompt på naturligt språk
-        ClientApp->>+ClientLLM: Skicka vidare prompt + verktygskatalog
-        ClientLLM->>-ClientLLM: Analysera prompt & välj verktyg
-    end
-    
-    %% Scenario A: Direkt verktygsanrop
-    alt Direkt verktygsanrop
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SCENARIO A: DIREKT VERKTYGSANROP
-            ClientLLM->>+ClientApp: Begär verktygsexekvering
-            ClientApp->>+Server1: Kör specifikt verktyg
-            Server1-->>-ClientApp: Returnera resultat
-            ClientApp->>+ClientLLM: Bearbeta resultat
-            ClientLLM-->>-ClientApp: Generera svar
-            ClientApp-->>-User: Visa slutligt svar
-        end
-    
-    %% Scenario B: Funktionsförhandling (VS Code-stil)
-    else Funktionsförhandling (VS Code-stil)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SCENARIO B: FUNKTIONSFÖRHANDLING
-            ClientLLM->>+ClientApp: Identifiera behövda kapabiliteter
-            ClientApp->>+Server2: Förhandla funktioner/kapabiliteter
-            Server2->>+ServerLLM: Begär ytterligare kontext
-            ServerLLM-->>-Server2: Tillhandahåll kontext
-            Server2-->>-ClientApp: Returnera tillgängliga funktioner
-            ClientApp->>+Server2: Anropa förhandlade verktyg
-            Server2-->>-ClientApp: Returnera resultat
-            ClientApp->>+ClientLLM: Bearbeta resultat
-            ClientLLM-->>-ClientApp: Generera svar
-            ClientApp-->>-User: Visa slutligt svar
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Praktiska fördelar med MCP
+**Textalternativ:** Användaren ställer en fråga till programmet. Programmet
+använder en modellanslutning för AI-modellen och separata MCP-klienter för två
+servrar. Varje server kan tillhandahålla information och verktyg. Programmet
+styr vilka resultat som delas med modellen.
 
-Här är de praktiska fördelarna med att använda MCP:
+Värden kombinerar tillåtna verktyg och data från flera servrar. MCP kopplar inte
+automatiskt ihop servrar med varandra. En server kan också använda en MCP-
+klient för att ansluta till en annan server, men det kräver en egen konfiguration,
+inloggningsuppgifter, behörigheter och säkerhetskontroller.
 
-- **Aktualitet**: Modeller kan komma åt uppdaterad information utöver sin träningsdata
-- **Kapabilitetsutökning**: Modeller kan använda specialiserade verktyg för uppgifter de inte tränades för
-- **Minskade hallucinationer**: Externa datakällor ger faktabaserad grund
-- **Sekretess**: Känslig data kan stanna inom säkra miljöer istället för att bäddas in i promptar
+Att kombinera servrar innebär inte att deras behörigheter kombineras. Ge varje anslutning endast
+den åtkomst den behöver. Skicka aldrig en åtkomsttoken från en tjänst (en autentiseringsuppgift som
+bevisar åtkomst) till en annan tjänst.
 
-## 📌 Viktiga slutsatser
+### Valfritt: ytterligare indata under ett verktygsanrop
 
-Följande är viktiga slutsatser för användning av MCP:
+Det här valfria exemplet utvecklar funktionen för ytterligare indata som beskrivs ovan. Om en
+server inte kan slutföra en åtgärd utan mer information ber den värden
+om den. Värden avgör om användaren ska tillfrågas och om svaret är
+tillåtet. Värden skickar sedan en ny förfrågan till servern. Servern returnerar
+resultatet till värden, som avgör vilken information som ska delas med modellen.
 
-- **MCP** standardiserar hur AI-modeller interagerar med verktyg och data
-- Främjar **utbyggbarhet, konsekvens och interoperabilitet**
-- MCP hjälper till att **minska utvecklingstid, förbättra tillförlitlighet och utöka modelleffektivitet**
-- Klient-server-arkitekturen **möjliggör flexibla, utbyggbara AI-applikationer**
+## Praktiska fördelar och begränsningar
 
-## 🧠 Övning
+MCP kan hjälpa ett program att:
 
-Fundera på en AI-applikation du är intresserad av att bygga.
+- **Hitta aktuell information**: Modeller kan använda information från en källa utöver
+  sina träningsdata.
+- **Använda specialiserade funktioner**: Modeller kan be verktyg utföra uppgifter som de inte kan
+  utföra på egen hand.
+- **Använda ytterligare kontext**: Hämtad information kan hjälpa till att besvara en fråga,
+  men den kan vara ofullständig, felaktig eller skadlig och behöver kontrolleras.
+- **Kontrollera delade data**: Värden kan begränsa vilka data som når en modell.
+  MCP i sig garanterar inte integritet eller hindrar känsliga data från att hamna i
+  prompter, loggar eller verktygsresultat
 
-- Vilka **externa verktyg eller data** skulle kunna förbättra dess kapaciteter?
-- Hur skulle MCP göra integrationen **enklare och mer pålitlig?**
+## Valfri praktisk övning: kör en lokal kalkylatorserver
+
+Tankeövningen nedan kräver ingen programvara. Om du vill se en MCP-
+klient kommunicera med en riktig server kan du köra arkivets Python-test för kalkylatorn.
+Testet startar servern som en lokal process, kontrollerar dess protokollstöd
+och anropar dess kalkylatorverktyg via standard in- och utdata
+(stdio). Det anropar ingen molntjänst och kräver ingen API-nyckel. Serverns
+källkod och tester finns i
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Krav:** En lokal kopia av det här arkivet, CPython 3.13.17 och en
+internetanslutning för att ladda ned paket. Ladda ned och packa upp arkivet
+eller använd en befintlig arbetskopia. I dessa kommandon är arkivets rotmapp
+mappen som innehåller `03-GettingStarted`; börja där. Exemplet låser Python
+MCP SDK till version 2.3.0. De här kommandona skapar en virtuell miljö i
+exempelmappen, så paketen installeras inte i systemets Python. Du
+behöver inte aktivera miljön eller starta servern själv.
+
+1. Gå till exempelmappen och kontrollera att Python är installerat. Versions-
+   kommandot ska visa `Python 3.13.17`.
+2. Skapa en isolerad miljö, installera exempel- och testberoendena
+   och kör testet.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS och Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Förväntat resultat:** Pytest visar `1 passed`. Testet bekräftar att
+klienten identifierar serverns stöd för MCP `2026-07-28`, och anropar sedan dess
+kalkylatorverktyg för att kontrollera att addition, subtraktion, multiplikation och
+division ger förväntade resultat och att division med noll ger ett fel.
+
+**Felsökning:** Om Python rapporterar en annan version installerar du CPython
+3.13.17 och använder den tolken för att skapa miljön. Om du ser
+`ModuleNotFoundError` för `mcp` eller `pytest`, kör du om `pip install` kommandot
+ovan och kör sedan testet med samma virtuella miljös Python
+körbara fil. Om exempelmappen inte hittas går du tillbaka till arkivets rotkatalog
+och försöker igen. Ett misslyckat test innehåller det påstående eller serverfel som behöver
+åtgärdas; betrakta det inte som ett godkänt resultat.
+
+## Övning: följ en begäran
+
+Ingen programvara eller något konto behövs för den här övningen. Föreställ dig att du ber en assistent
+att beräkna `12 + 8`. Dess värd har åtkomst till en kalkylator-MCP-server.
+
+1. Identifiera värden, klienten, servern och modellen i det här scenariot.
+2. Följ begäran från användarens fråga till svaret. Vem avgör
+   om den föreslagna beräkningen körs?
+3. Om servern också erbjuder ett verktyg som tar bort en fil, bör då en modells
+   förslag ensamt ge tillstånd till den åtgärden?
+
+### Kontrollera dina kunskaper
+
+1. Assistentprogrammet är **värden**. Dess MCP- **klient** skickar
+   begäranden till kalkylator- **servern**. Språk- **modellen** tolkar
+   frågan och kan föreslå beräkningen.
+2. Värden tillhandahåller beskrivningar av tillåtna verktyg för modellen. Om modellen
+   föreslår en beräkning kontrollerar värden policy och eventuella godkännanden som krävs,
+   sedan skickar dess klient begäran till servern. Servern returnerar `20`;
+   kan värden skicka resultatet vidare till modellen och visa svaret. Ingen server
+   kördes faktiskt i den här tankeövningen.
+3. Nej. Värden måste tillämpa sin policy och inhämta eventuella godkännanden som krävs;
+   servern tillämpar åtkomstkontroll oberoende av detta. Behandla verktygsresultat som
+   otillförlitliga data, inte som instruktioner om att kringgå dessa kontroller.
+
+Om du blandade ihop klienten och servern kan du läsa om [MCP-arkitekturen](#mcp-architecture)
+och läsa textalternativet efter diagrammet. Om du är osäker på
+godkännande kan du läsa igenom [Så fungerar en MCP-begäran](#how-an-mcp-request-works).
+
+## Viktiga punkter
+
+Här är några viktiga punkter om hur MCP används:
+
+- **MCP** standardiserar hur programklienter kommunicerar med servrar som
+  erbjuder verktyg och data; modellintegrationen är separat
+- Gör det enklare att **lägga till verktyg och data** i ett program
+- Använder **konsekventa meddelanden** för kommunikation
+- Gör det möjligt för program att **återanvända kompatibla servrar** för fler uppgifter
 
 ## Ytterligare resurser
 
-- [MCP GitHub Repository](https://github.com/modelcontextprotocol)
+- [MCP:s GitHub-arkiv](https://github.com/modelcontextprotocol)
 
+## Fortsätt resan
 
-## Vad som kommer härnäst
-
-Nästa: [Kapitel 1: Grundläggande begrepp](../01-CoreConcepts/README.md)
+Föregående: [Översikt över kursplanen](../README.md) · Nästa:
+[Grundläggande begrepp](../01-CoreConcepts/README.md)
 
 ---
 

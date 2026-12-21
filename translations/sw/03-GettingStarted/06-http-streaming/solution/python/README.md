@@ -1,142 +1,81 @@
-# Kuendesha Sampuli Hii
+# Tiririsha maendeleo ya MCP kupitia HTTP
 
-Hapa kuna jinsi ya kuendesha seva na mteja wa kawaida wa HTTP streaming, pamoja na seva na mteja wa MCP streaming kwa kutumia Python.
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Muhtasari
+Endesha seva ya HTTP ya ndani na mteja anayeripoti maendeleo wakati wa mwito wa zana.
 
-- Utaunda seva ya MCP inayotuma arifa za maendeleo kwa mteja wakati inachakata vitu.
-- Mteja ataonyesha kila arifa kwa wakati halisi.
-- Mwongozo huu unashughulikia mahitaji ya awali, usanidi, uendeshaji, na utatuzi wa matatizo.
+## Utajifunza nini
 
-### Mahitaji ya Awali
+Pokea arifa za maendeleo zinazohusishwa na ombi kupitia Streamable HTTP.
+Arifa hizi zinahusiana na ombi la zana lililozianzisha.
 
-- Python 3.9 au toleo jipya zaidi
-- Kifurushi cha Python `mcp` (sakinisha kwa `pip install mcp`)
+## Mahitaji ya awali
 
-### Usakinishaji na Usanidi
+Tumia CPython **3.13.17** na **mcp==2.3.0**.
 
-1. Clone hifadhi au pakua faili za suluhisho.
+## Sanidi na uendeshe
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Kutoka kwenye saraka hii:
 
-1. **Unda na uwashe mazingira ya kawaida (inapendekezwa):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Kwenye macOS au Linux, washa kwa kutumia `source .venv/bin/activate`.
+Katika terminal ya pili ukitumia mazingira yaleyale, endesha `python client.py`.
+Mwisho wa huduma ni `http://127.0.0.1:8000/mcp`.
+Tarajia ripoti za maendeleo zinazoongezeka `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, zikifuatiwa
+na majina ya faili zilizochakatwa pamoja na ujumbe `hello`.
 
-1. **Sakinisha utegemezi unaohitajika:**
+## Unachojifunza
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` huiga kazi; haisomi faili kutoka kwenye diski.
+`ctx.report_progress` hutuma arifa kama matukio ya Server-Sent Events (SSE) katika
+jibu la HTTP POST. Njia ya kawaida ya FastAPI `/stream` si utekelezaji wa MCP
+Ya zamani `welcome.html` haitolewi na
+sampuli hii.
 
-### Faili
+Seva haina hali: kila ombi hubeba muktadha wake wa itifaki. Hii
+hufungamana na anwani ya loopback pekee (mashine ya ndani) na hukagua Host na Origin
+vichwa ili kupunguza anwani na asili za vivinjari inazokubali.
+Mteja hutumia ugunduzi wa kisasa na metadata kwa kila ombi. Hautumi
+`initialize`, hautumii kichwa cha session, wala kufungua mtiririko huru wa GET.
+Usiwashe `json_response=True` wakati unahitaji maendeleo yanayotiririshwa.
+Somo hili la ndani lisilo na uthibitishaji halikusudiwi kutumika kwenye intaneti; endelea na
+somo la uidhinishaji kabla ya kufanya mwisho wa huduma upatikane kwa watumiaji wengine.
 
-- **Seva:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Mteja:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Endesha [majaribio ya Python yanayotumiwa pamoja](../../../tests/python/README.md) kutoka kwenye
+mzizi wa hazina. Yanathibitisha maendeleo halisi ya HTTP, vichwa vya uelekezaji, makosa ya toleo
+na thamani za Host zilizokataliwa/na Origin.
 
-### Kuendesha Seva ya Kawaida ya HTTP Streaming
+Miundo ya chanzo: [maendeleo ya SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+na [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Nenda kwenye saraka ya suluhisho:
+## Utatuzi wa matatizo
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Ikiwa mteja hawezi kuunganisha, hakikisha seva bado inaendelea kwenye
+terminal ya kwanza na kwamba porti 8000 haitumiki tayari. Ikiwa uingizaji wa moduli utashindwa,
+washe mazingira ambamo ulisakinisha mahitaji.
 
-2. Anzisha seva ya kawaida ya HTTP streaming:
+## Pima uelewa wako
 
-   ```pwsh
-   python server.py
-   ```
+Je, `process_files` husoma faili kutoka kwenye diski? Hapana. Huiga kazi na kuripoti
+maendeleo ya majina yaliyotolewa.
 
-3. Seva itaanza na kuonyesha:
+## Muhtasari
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Mteja hupokea maendeleo yanayohusishwa na ombi wakati seva ya ndani ya HTTP inaendelea.
 
-### Kuendesha Mteja wa Kawaida wa HTTP Streaming
+## Kinachofuata
 
-1. Fungua terminal mpya (washa mazingira sawa ya kawaida na saraka):
+Endelea na [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Utapaswa kuona ujumbe wa streaming ukichapishwa kwa mpangilio:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Kuendesha Seva ya MCP Streaming
-
-1. Nenda kwenye saraka ya suluhisho:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Anzisha seva ya MCP kwa kutumia usafirishaji wa streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Seva itaanza na kuonyesha:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Kuendesha Mteja wa MCP Streaming
-
-1. Fungua terminal mpya (washa mazingira sawa ya kawaida na saraka):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Utapaswa kuona arifa zikichapishwa kwa wakati halisi wakati seva inachakata kila kipengee:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Hatua Muhimu za Utekelezaji
-
-1. **Unda seva ya MCP kwa kutumia FastMCP.**
-2. **Fafanua zana inayochakata orodha na kutuma arifa kwa kutumia `ctx.info()` au `ctx.log()`.**
-3. **Endesha seva kwa `transport="streamable-http"`.**
-4. **Tekeleza mteja mwenye mshughulikiaji wa ujumbe ili kuonyesha arifa zinapowasili.**
-
-### Muhtasari wa Msimbo
-- Seva inatumia kazi za async na muktadha wa MCP kutuma masasisho ya maendeleo.
-- Mteja hutekeleza mshughulikiaji wa ujumbe wa async ili kuchapisha arifa na matokeo ya mwisho.
-
-### Vidokezo na Utatuzi wa Matatizo
-
-- Tumia `async/await` kwa operesheni zisizo na vizuizi.
-- Daima shughulikia vizuizi katika seva na mteja kwa uimara.
-- Jaribu na wateja wengi ili kuona masasisho ya wakati halisi.
-- Ukikumbana na makosa, angalia toleo lako la Python na hakikisha utegemezi wote umesakinishwa.
-
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, inashauriwa kutumia huduma ya tafsiri ya kitaalamu ya binadamu. Hatutawajibika kwa maelewano mabaya au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

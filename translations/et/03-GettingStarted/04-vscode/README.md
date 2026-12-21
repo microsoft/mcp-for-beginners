@@ -1,142 +1,142 @@
-# Serveri kasutamine GitHub Copilot Agendi režiimist
+# Serveri kasutamine GitHub Copiloti agendirežiimis
 
-Visual Studio Code ja GitHub Copilot võivad toimida kliendina ning tarbida MCP serverit. Miks me seda tahaksime? See tähendab, et kõiki MCP serveri funktsioone saab nüüd kasutada otse teie IDEst. Kujutage ette, et lisate näiteks GitHubi MCP serveri – see võimaldaks GitHubi juhtimist promptide abil ilma, et peaks terminalis konkreetseid käske tippima. Või kujutage ette üldiselt midagi, mis võiks teie arendajakogemust loomuliku keelega juhtides parandada. Nüüd hakkate võitu nägema, eks?
+See õppetund järgib [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tase:** Algaja. **Eeldatav kestus:** 45–90 minutit, seadistusaega arvestamata.
+**Eeltingimus:** [Loo klient](../02-client/README.md), kohalik MCP
+server, Visual Studio Code ja GitHub Copiloti laiendus.
+Harjutuses kasutatakse Node.js 26.14.0 LTS-i ja hoidla täielikku klooni.
+
+**Teekond:** [Eelmine: klient LLM-iga](../03-llm-client/README.md) |
+[Järgmine: stdio-transport](../05-stdio-server/README.md).
+
+Visual Studio Code koos GitHub Copilotiga on MCP-host. Host loob
+iga serveri jaoks MCP-kliendi, mis muudab selle serveri tööriistad sinu
+redaktoris kättesaadavaks. Näiteks võib GitHubi MCP-server võimaldada sul GitHubiga töötada
+viipade abil, selle asemel et iga käsk terminali tippida.
 
 ## Ülevaade
 
-See õppetund käsitleb, kuidas kasutada Visual Studio Code'i ja GitHub Copiloti Agendi režiimi kliendina teie MCP serveri tarbimiseks.
+Selles õppetunnis käsitletakse MCP-serveri ühendamist Copiloti seansiga
+Visual Studio Codes.
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks oskate:
+Õppetunni lõpuks oskad:
 
-- Tarbida MCP serverit Visual Studio Code abil.
-- Käivitada funktsioone nagu tööriistu GitHub Copiloti kaudu.
-- Konfigureerida Visual Studio Code leidmaks ja haldamaks teie MCP serverit.
+- kasutada MCP-serverit Visual Studio Code'i kaudu.
+- käivitada GitHub Copiloti kaudu selliseid funktsioone nagu tööriistad.
+- seadistada Visual Studio Code'i MCP-serveri leidmiseks ja haldamiseks.
 
 ## Kasutamine
 
-Saate oma MCP serverit kontrollida kahel viisil:
+Lisa server Copiloti seanssi VS Code'i kasutajaliidese kaudu. Vaata serveri
+käsk ja õigused enne selle käivitamist üle.
 
-- Kasutajaliides, näete hiljem peatükis kuidas see täpselt toimub.
-- Terminal, võimalik on kontrollida terminalist `code` käsutäitjaga:
+### Varasemad kasutajaliidese näited
 
-  MCP serveri lisamiseks oma kasutajaprofiilile kasutage käsurea valikut --add-mcp ja esitage JSON serveri konfiguratsioon kujul {\"name\":\"server-name\",\"command\":...}.
+Need ekraanipildid kujutavad varasemat kasutajaliidest. Copiloti seansside puhul järgi
+allpool toodud ajakohaseid juhiseid.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Varasem vestlusrežiimi menüü, kus on valitud Agent.](../../../../translated_images/et/chat-mode-agent.729a22473f822216.webp)
+![Varasem tööriistavalija, kus on loetletud fetch- ja memory-serveri tööriistad.](../../../../translated_images/et/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Varasem serverite loend, kus fetch- ja memory-serverid on peatatud.](../../../../translated_images/et/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Ekraanipildid
-
-![Juhendatud MCP serveri konfiguratsioon Visual Studio Codes](../../../../translated_images/et/chat-mode-agent.729a22473f822216.webp)
-![Tööriistade valik iga agendi sessiooni jaoks](../../../../translated_images/et/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![MCP arenduse vead lihtsalt siluma](../../../../translated_images/et/mcp-list-servers.fce89eefe3f30032.webp)
-
-Räägime nüüd rohkem, kuidas me visuaalset liidest järgmistes peatükkides kasutame.
+Järgmistes jaotistes räägime lähemalt, kuidas visuaalset kasutajaliidest kasutada.
 
 ## Lähenemine
 
-Siin on, kuidas me peame seda kõrgtasemel käsitlema:
+Kõrgel tasemel on vaja toimida järgmiselt:
 
-- Konfigureerida fail, et leida meie MCP server.
-- Käivitada/ühendada nimetatud serveriga, et saada selle funktsioonide nimekiri.
-- Kasutada nimetatud funktsioone GitHub Copiloti Chati liidese kaudu.
+- Seadista fail, et leida meie MCP-server.
+- Käivita/ühenda see serveriga, et kuvada selle võimalused.
+- Kasuta neid võimalusi GitHub Copiloti vestlusliidese kaudu.
 
-Suurepärane, nüüd kui me mõistame protsessi, proovime MCP serverit Visual Studio Code'i kaudu kasutada harjutuse abil.
+Nüüd, kui oleme töövoost aru saanud, proovime harjutuse käigus kasutada MCP-serverit Visual Studio Code'i kaudu.
 
 ## Harjutus: serveri kasutamine
 
-Selles harjutuses konfigureerime Visual Studio Code'i leidmaks teie MCP serverit, et seda saaks kasutada GitHub Copiloti Chati liidesest.
+Selles harjutuses seadistame Visual Studio Code'i sinu MCP-serveri leidmiseks, et seda saaks kasutada GitHub Copiloti vestlusliidese kaudu.
 
-### -0- Eeltingimus, MCP serveri avastamise lubamine
+### -1- Serveri koostamine
 
-Võib olla vajalik MCP serverite avastamise lubamine.
+Selles näites eeldatakse, et avasid selle hoidla VS Code'is; alustuseks ava
+[TypeScripti esimene server](../01-first-server/solution/typescript/README.md).
+Koosta see server esmalt selle enda projektikaustas:
 
-1. Minge Visual Studio Codes menüüsse `File -> Preferences -> Settings`.
-
-1. Otsige "MCP" ja lubage `chat.mcp.discovery.enabled` sättetes failis settings.json.
-
-### -1- Konfiguratsioonifaili loomine
-
-Alustage konfiguratsioonifaili loomisega oma projekti juurkataloogis, teil on vaja faili nimega MCP.json ja see tuleb paigutada kausta nimega .vscode. Selle sisu peaks olema selline:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Järgmine, vaatame kuidas serveri kirjet lisada.
+### -2- Serveri lisamine Copiloti
 
-### -2- Serveri konfigureerimine
+1. Vali VS Code'i vestlusseansis **Copilot** seansi sihtmärgiks.
+1. Ava käsupalett, käivita käsk **MCP: Add Server**, ja vali **Command
+   (stdio)**.
+1. Sisesta `node` ja seejärel loodud faili absoluutne tee
+   `01-first-server/solution/typescript/build/index.js` oma hoidla kloonis.
+   Kui tee sisaldab tühikuid, pane see jutumärkidesse.
+1. Anna serverile nimi `hello-mcp`ja vali **Global** > **Copilot Global**.
+   Enne nõustumist vaata serveri usaldusküsimus üle.
 
-Lisage järgmine sisu faili *mcp.json*:
+Juhendatud seadistamine kasutab Copiloti natiivset konfiguratsiooni. Vanem
+`.vscode/mcp.json` `servers` vormingut haldab redaktor ja see kuulub
+aegunud Local-harnesile; sobivad olemasolevad kirjed saab edasi suunata, kuid seda
+ei tohiks kasutada uue Copiloti seadistuse vaikevalikuna. Vaata
+[konfiguratsiooni viidet](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+tööruumi jagamise ja ühilduvuse kohta.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Tööriista käivitamine
 
-Ülaltoodud on lihtne näide, kuidas Node.js server käivitada, teiste jooksutamiste puhul märkige sobiv käsklus kasutades `command` ja `args`.
+1. Palu Copilotil kasutada `hello-mcp` liitmistööriista arvude 22 ja 1 liitmiseks.
+1. Vaata tööriistakutse üle ja kinnita see, kui seda küsitakse. Kontrolli kutse üksikasju,
+   et veenduda, et kasutati `add` tööriista ja tulemuseks saadi 23.
 
-### -3- Serveri käivitamine
-
-Nüüd, kui olete kirje lisanud, alustame serveri käivitamisega:
-
-1. Leidke oma kirje failist *mcp.json* ja veenduge, et näete "play" ikooni:
-
-  ![Serveri käivitamine Visual Studio Codes](../../../../translated_images/et/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Klõpsake "play" ikoonil, GitHub Copiloti Chati tööriistade ikoonis peaks ilmnema rohkem tööriistu. Kui klõpsate sellel tööriistade ikoonil, näete registreeritud tööriistade nimekirja. Saate iga tööriista valida või tühistada, olenevalt sellest, kas soovite, et GitHub Copilot neid kasutaks kontekstina:
-
-  ![Serveri käivitamine Visual Studio Codes](../../../../translated_images/et/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Tööriista käivitamiseks tippige prompt, mis vastab ühe tööriista kirjeldusele, näiteks prompt "add 22 to 1":
-
-  ![Tööriista käivitamine GitHub Copilotist](../../../../translated_images/et/vscode-agent.d5a0e0b897331060.webp)
-
-  Peaks ilmuma vastus 23.
+Kui server ei käivitu, kontrolli absoluutset teed ja veendu, et `node` oleks sinu
+PATH-is, ning vaata serveri väljundit käsuga **MCP: List Servers**. Lisateabe
+saamiseks vaata [MCP tõrkeotsingut](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Ülesanne
 
-Proovige lisada serveri kirje oma *mcp.json* faili ja veenduge, et saate serveri käivitada/peatada. Veenduge ka, et saate GitHub Copiloti Chati liidese kaudu serveri tööriistadega suhelda.
+Lisa server Copiloti, kutsu välja selle `add` tööriist ja vaata tulemus üle.
+Seejärel keela server, kui seda enam vaja pole.
 
 ## Lahendus
 
 [Lahendus](./solution/README.md)
 
-## Peamised õppetunnid
+## Peamised tähelepanekud
 
-Selle peatüki peamised õppetunnid on järgmised:
+Selle peatüki peamised tähelepanekud on järgmised:
 
-- Visual Studio Code on suurepärane klient, mis võimaldab tarbida mitut MCP serverit ja nende tööriistu.
-- GitHub Copiloti Chati liides on see, kuidas te serveritega suhtlete.
-- Saate kasutajalt küsida sisendeid, näiteks API võtmeid, mida saab MCP serverile edasi anda, määrates need serveri kirjes failis *mcp.json*.
+- Visual Studio Code koos GitHub Copilotiga on host, mis loob kliendi iga
+  MCP-serveri jaoks, millega see ühenduse loob.
+- Serveritega suhtlemiseks kasutatakse GitHub Copiloti vestlusliidest.
+- Copiloti natiivne konfiguratsioon erineb vanemast, redaktori hallatavast vormingust.
+  Ära lisa jagatud konfiguratsioonifailidesse API-võtmeid.
+
+## Kontrolli arusaamist
+
+Miks kontrollida lisaks vestluse vastusele ka tööriistakutset? Tööriistakutse üksikasjad
+näitavad, milline MCP-tööriist käivitati ja millise tulemuse see tagastas.
 
 ## Näited
 
-- [Java Kalkulaator](../samples/java/calculator/README.md)
-- [.Net Kalkulaator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulaator](../samples/javascript/README.md)
-- [TypeScript Kalkulaator](../samples/typescript/README.md)
-- [Python Kalkulaator](../../../../03-GettingStarted/samples/python)
+- [Java kalkulaator](../samples/java/calculator/README.md)
+- [.NET-i kalkulaator](../samples/csharp/README.md)
+- [JavaScripti kalkulaator](../samples/javascript/README.md)
+- [TypeScripti kalkulaator](../samples/typescript/README.md)
+- [Pythoni kalkulaator](../samples/python/README.md)
 
-## Lisamaterjalid
+## Lisaressursid
 
 - [Visual Studio dokumentatsioon](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
 ## Mis järgmiseks
 
-- Järgmine: [stdio serveri loomine](../05-stdio-server/README.md)
+- Järgmine: [stdio-serveri loomine](../05-stdio-server/README.md)
 
 ---
 

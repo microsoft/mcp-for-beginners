@@ -1,145 +1,218 @@
-## Testiranje i ispravljanje pogrešaka
+# Testiranje i otklanjanje pogrešaka
 
-Prije nego što započnete s testiranjem vašeg MCP servera, važno je razumjeti dostupne alate i najbolje prakse za ispravljanje pogrešaka. Učinkovito testiranje osigurava da vaš server radi kako se očekuje i pomaže vam brzo identificirati i riješiti probleme. Sljedeći odlomak prikazuje preporučene pristupe za validaciju vaše MCP implementacije.
+Ova je lekcija usklađena sa specifikacijom [MCP-a od 28. 7. 2026.](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Razina:** Srednja. **Procijenjeno trajanje:** 45–90 minuta, ne uključujući postavljanje.
+**Preduvjet:** [Inspector](../13-mcp-inspector/README.md) i sigurnosnom
+fazom opisanom u [putu učenja](../README.md#your-learning-path).
+
+**Put učenja:**
+[Prethodno: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Sljedeće: Implementacija](../09-deployment/README.md).
+
+Prije nego što počnete testirati svoj MCP poslužitelj, važno je razumjeti dostupne alate i najbolje prakse za otklanjanje pogrešaka. Učinkovito testiranje osigurava da se poslužitelj ponaša očekivano te vam pomaže brzo prepoznati i riješiti probleme. Sljedeći odjeljak opisuje preporučene pristupe provjeri vaše implementacije MCP-a.
 
 ## Pregled
 
-Ova lekcija pokriva kako odabrati ispravan pristup testiranju i najefikasniji alat za testiranje.
+U ovoj ćete lekciji naučiti kako odabrati odgovarajući pristup testiranju i najučinkovitiji alat za testiranje.
+
+Priključeni [uzvodni skup provjera](../../.github/conformance/README.md) sada obuhvaća
+obje uloge: 37 obveznih scenarija poslužitelja i 32 obvezna scenarija klijenta Python SDK-a
+s negativnim kontrolama i sačuvanim dokazima na razini protokola. Prolazni
+zadatak poslužitelja koji uzima u obzir početnu vrijednost i dalje prikazuje poznate pogreške; to nije čisti
+rezultat provjere sukladnosti. Provjera klijenta nema početnu vrijednost pogrešaka, a njezina dokumentirana
+iznimka za naslijeđeni lažni objekt nije dokaz na razini protokola iz srpnja.
 
 ## Ciljevi učenja
 
-Do kraja ove lekcije moći ćete:
+Po završetku ove lekcije moći ćete:
 
-- Opišite različite pristupe testiranju.
-- Koristite različite alate za učinkovito testiranje vašeg koda.
+- Opisati različite pristupe testiranju.
+- Učinkovito testirati svoj kod različitim alatima.
 
 
-## Testiranje MCP servera
+## Testiranje MCP poslužitelja
 
-MCP pruža alate koji vam pomažu testirati i otkloniti pogreške na vašim serverima:
+MCP nudi alate za testiranje poslužitelja i otklanjanje pogrešaka u njemu:
 
-- **MCP Inspector**: Alat naredbene linije koji se može pokrenuti kao CLI alat i kao vizualni alat.
-- **Ručni testiranje**: Možete koristiti alat poput curl za pokretanje web zahtjeva, ali bilo koji alat koji može izvršavati HTTP će biti dovoljan.
-- **Jedinično testiranje**: Moguće je koristiti vaš omiljeni testni okvir za testiranje funkcija i servera i klijenta.
+- **MCP Inspector**: Alat naredbenog retka koji se može pokretati kao alat CLI i kao vizualni alat.
+- **Ručno testiranje**: Za slanje web-zahtjeva možete upotrijebiti alat kao što je curl, ali poslužit će bilo koji alat koji može slati HTTP zahtjeve.
+- **Testiranje jedinica**: Za testiranje značajki poslužitelja i klijenta možete upotrijebiti željeni okvir za testiranje.
 
-### Korištenje MCP Inspectora
+### Upotreba alata MCP Inspector
 
-Opisali smo korištenje ovog alata u prethodnim lekcijama, ali razgovarajmo malo o njemu na visokoj razini. To je alat izgrađen u Node.js i možete ga koristiti pozivom `npx` izvršnog programa koji će privremeno preuzeti i instalirati sam alat, a zatim se ukloniti nakon što izvrši vaš zahtjev.
+Inspector je izrađen pomoću Node.js-a. Naredba `npx` može preuzeti paket
+ako već nije dostupan lokalno; npm može predmemorirati preuzeti paket.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) vam pomaže:
+Alat [MCP Inspector](https://github.com/modelcontextprotocol/inspector) pomaže vam da:
 
-- **Otkrivanje sposobnosti servera**: Automatski prepoznajte dostupne resurse, alate i upite
-- **Testiranje izvršenja alata**: Isprobajte različite parametre i vidite odgovore u stvarnom vremenu
-- **Pregled metapodataka servera**: Istražite informacije o serveru, sheme i konfiguracije
+- **Otkrijete mogućnosti poslužitelja**: Automatski otkrijete dostupne resurse, alate i upite
+- **Testirate izvođenje alata**: Isprobate različite parametre i vidite odgovore u stvarnom vremenu
+- **Pregledate metapodatke poslužitelja**: Pregledate informacije o poslužitelju, sheme i konfiguracije
 
-Tipično pokretanje alata izgleda ovako:
+Izradite [prvi poslužitelj u TypeScriptu](../01-first-server/solution/typescript/README.md)
+i pokrenete sljedeću naredbu iz njegova direktorija:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Gornja naredba pokreće MCP i njegov vizualni sučelje te starta lokalno web sučelje u vašem pregledniku. Možete očekivati nadzornu ploču koja prikazuje vaše registrirane MCP servere, njihove dostupne alate, resurse i upite. Sučelje omogućava interaktivno testiranje izvršenja alata, pregled metapodataka servera i prikaz odgovora u stvarnom vremenu, što olakšava validaciju i otklanjanje pogrešaka u vašim MCP implementacijama servera.
+Naredba pokreće Inspector i odabrani lokalni poslužitelj. Slijedite
+prikazanu poveznicu do web-sučelja, odaberite modernu eru protokola i
+povežite se da biste pregledali alate, resurse i upite poslužitelja.
 
-Evo kako to može izgledati: ![Inspector](../../../../translated_images/hr/connect.141db0b2bd05f096.webp)
+Sljedeća slika prikazuje Inspector 0.10.2 prije povezivanja s lokalnim poslužiteljem;
+trenutačno sučelje može se razlikovati.
 
-Također možete pokrenuti ovaj alat u CLI načinu rada, za što dodajete atribut `--cli`. Evo primjera pokretanja alata u "CLI" načinu rada koji navodi sve alate na serveru:
+![Stariji Inspector s nepovezanim Node stdio poslužiteljem.](../../../../translated_images/hr/connect.141db0b2bd05f096.webp)
+
+Ovaj alat možete pokrenuti i u načinu rada CLI; u tom slučaju dodajte `--cli` atribut. Evo primjera pokretanja alata u načinu rada „CLI”, koji prikazuje sve alate na poslužitelju:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+Ako vaš npm registar ne može pronaći Inspector 2.18.0, poslužite se
+[uputama za izgradnju iz izvornog koda](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kao alternativom samo za CLI.
 
 ### Ručno testiranje
 
-Osim pokretanja alata inspector za testiranje sposobnosti servera, sličan pristup je pokretanje klijenta koji može koristiti HTTP, na primjer curl.
+Osim pokretanja alata Inspector radi testiranja mogućnosti poslužitelja, možete primijeniti sličan pristup i pokrenuti klijent koji podržava HTTP, primjerice curl.
 
-S curlom možete izravno testirati MCP servere koristeći HTTP zahtjeve:
+Moderni HTTP zahtjevi neovisni su jedan o drugome. Ne postoji rukovanje pri inicijalizaciji ni
+ID sesije protokola. Pokrenite [osnovni autentificirani poslužitelj TypeScript](../11-simple-auth/code/basic/typescript/README.md)
+na adresi `http://127.0.0.1:8000/mcp`, postavljajući `MCP_TOKEN` na lokalno generiranu
+tajnu u obje ljuske. Sljedeći primjer za Bash koristi curl; u PowerShellu
+upotrijebite `curl.exe` i odgovarajuću sintaksu varijable okruženja.
 
 ```bash
-# Primjer: Metapodaci testnog poslužitelja
-curl http://localhost:3000/v1/metadata
-
-# Primjer: Pokreni alat
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Kao što vidite iz gore prikazane uporabe curl-a, koristite POST zahtjev za pozivanje alata koristeći payload koji sadrži naziv alata i njegove parametre. Koristite pristup koji vam najviše odgovara. CLI alati obično su brži za korištenje i mogu se skriptirati što može biti korisno u CI/CD okruženju.
+Uspješni rezultati na razini protokola sadrže `resultType: "complete"`. Otkriće i popisi
+sadrže i metapodatke predmemorije, kao što su `ttlMs` i `cacheScope`. Inspector i praktične metode SDK-a
+mogu ukloniti ta polja tijekom normalizacije: pri provjeri ugovora protokola
+pregledajte neobrađene odgovore. Nepodržane revizije vraćaju pogrešku
+`-32022`. Nedostajući vjerodajnički podaci vraćaju HTTP 401; odbijeni Hostovi i Origin vrijednosti
+vraćaju 403. Primjer ne izlaže samostalni GET tok.
 
-### Jedinično testiranje
+Upotrijebite [automatizirani JS/TS skup testova protokola](../tests/javascript/README.md) da biste
+ponovljivo provjerili te ugovore bez vjerodajnica za oblak.
 
-Kreirajte jedinične testove za vaše alate i resurse kako biste osigurali da rade kako se očekuje. Evo primjera testnog koda.
+### Testiranje jedinica
+
+Izradite testove jedinica za alate i resurse kako biste bili sigurni da rade očekivano. Evo primjera koda za testiranje.
+Instalirajte [zajedničke preduvjete za testiranje u Pythonu](../tests/python/README.md),
+spremite ovaj primjer kao `test_example.py`, a zatim ga pokrenite u istom okruženju:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Uspješno pokretanje prikazuje jedan test.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Označi cijeli modul za asinhrone testove
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Kreiraj nekoliko testnih alata
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Testiraj bez parametra kursora (izostavljeno)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Testiraj s kursorm=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Testiraj s kursorm kao string
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Testiraj s praznim string kursorom
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-Navedeni kod radi sljedeće:
+Prethodni kod čini sljedeće:
 
-- Koristi pytest okvir koji omogućuje kreiranje testova kao funkcija i korištenje assert naredbi.
-- Kreira MCP Server s dva različita alata.
-- Koristi `assert` naredbu da provjeri da su određeni uvjeti ispunjeni.
+- Upotrebljava okvir pytest koji vam omogućuje izradu testova u obliku funkcija i upotrebu naredbi assert.
+- Izrađuje MCP poslužitelj s `add` alatom.
+- Upotrebljava `assert` naredbu za provjeru jesu li ispunjeni određeni uvjeti.
 
-Pogledajte [cijelu datoteku ovdje](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Više primjera potražite u testovima popisnih metoda za [Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Na temelju gore navedene datoteke, možete testirati vlastiti server kako biste bili sigurni da su sposobnosti kreirane kako treba.
+Uz prethodnu datoteku možete testirati vlastiti poslužitelj kako biste provjerili stvaraju li se mogućnosti kako je predviđeno.
 
-Svi glavni SDK-ovi imaju slične sekcije za testiranje pa ih možete prilagoditi odabranom runtime-u.
+Svi glavni SDK-ovi imaju slične odjeljke za testiranje, pa ih možete prilagoditi odabranom okruženju izvođenja.
+
+### Tri alata, tri pitanja
+
+Uspješan rezultat jednog alata ne odgovara na pitanje drugog alata:
+
+| Dokaz | Na koje pitanje odgovara | Što ne dokazuje |
+| --- | --- | --- |
+| Uspješan poziv u Inspectoru 2.18.0 | Može li ovaj klijent jednom pristupiti ovom poslužitelju i dobiti rezultat? | Koja je revizija protokola pokrenuta ili kako poslužitelj obrađuje neispravan unos |
+| Vraćanje paketa | Je li instalirana prikvačena verzija SDK-a? | Upotrebljava li kod moderni API ili dogovara `2026-07-28` |
+| Uspješan scenarij uzvodne provjere sukladnosti | Zadovoljava li poslužitelj jedan navedeni zahtjev specifikacije? | Jesu li vaši alati ispravni ili prolaze li scenariji koje niste pokrenuli |
+
+Ovo spremište pokreće prikvačeni uzvodni skup provjera sukladnosti u CI-ju. Vodič za
+[skup provjera sukladnosti](../../.github/conformance/README.md) navodi točnu
+verziju paketa, predaju i scenarije te uključuje namjerno neispravan
+poslužitelj zbog kojeg zadatak mora pasti. Uzmite ga kao predložak za vlastiti CI: prikvačite
+skup, zabilježite koji su scenariji pokrenuti i zadržite jednu negativnu probnu datoteku.
+
+## Provjerite svoje razumijevanje
+
+Zašto testirati nevažeći argument alata? Time se provjerava proizvodi li nevažeći unos
+pogrešku, umjesto da se pogrešno protumači kao uspješan rezultat.
+
+## Sažetak
+
+Za interaktivno istraživanje upotrijebite Inspector, za pojedinosti protokola neobrađeni HTTP, a
+za ponovljive provjere automatizirane testove.
 
 ## Primjeri 
 
-- [Java kalkulator](../samples/java/calculator/README.md)
-- [.Net kalkulator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript kalkulator](../samples/javascript/README.md)
-- [TypeScript kalkulator](../samples/typescript/README.md)
-- [Python kalkulator](../../../../03-GettingStarted/samples/python) 
+- [Kalkulator u Javi](../samples/java/calculator/README.md)
+- [Kalkulator u .NET-u](../samples/csharp/README.md)
+- [Kalkulator u JavaScriptu](../samples/javascript/README.md)
+- [Kalkulator u TypeScriptu](../samples/typescript/README.md)
+- [Kalkulator u Pythonu](../samples/python/README.md)
 
 ## Dodatni resursi
 
@@ -147,7 +220,7 @@ Svi glavni SDK-ovi imaju slične sekcije za testiranje pa ih možete prilagoditi
 
 ## Što slijedi
 
-- Sljedeće: [Deploy](../09-deployment/README.md)
+- Sljedeće: [Implementacija](../09-deployment/README.md)
 
 ---
 

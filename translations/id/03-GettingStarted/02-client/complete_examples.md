@@ -1,162 +1,175 @@
-# Contoh Lengkap Klien MCP
+# Contoh klien MCP mandiri
 
-Direktori ini berisi contoh lengkap dan berfungsi dari klien MCP dalam berbagai bahasa pemrograman. Setiap klien menunjukkan seluruh fungsionalitas yang dijelaskan dalam tutorial README.md utama.
+Pelajaran ini mengikuti [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Klien yang Tersedia
+Contoh mandiri ini melengkapi [tutorial klien](./README.md).
+Pilih satu bahasa untuk melihat cara klien menemukan server dan memanggil alatnya.
+Tidak semua contoh menyediakan operasi yang sama.
 
-### 1. Klien Java (`client_example_java.java`)
+## Yang akan Anda pelajari
 
-- **Transport**: SSE (Server-Sent Events) melalui HTTP
-- **Server Target**: `http://localhost:8080`
-- **Fitur**:
-  - Pembentukan koneksi dan ping
-  - Daftar alat
-  - Operasi kalkulator (tambah, kurang, kali, bagi, bantuan)
-  - Penanganan kesalahan dan ekstraksi hasil
-
-**Cara menjalankan:**
-
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
-```
-
-### 2. Klien C# (`client_example_csharp.cs`)
-
-- **Transport**: Stdio (Input/Output Standar)
-- **Server Target**: Server MCP .NET lokal melalui dotnet run
-- **Fitur**:
-  - Startup server otomatis melalui transport stdio
-  - Daftar alat dan sumber daya
-  - Operasi kalkulator
-  - Parsing hasil JSON
-  - Penanganan kesalahan yang komprehensif
-
-**Cara menjalankan:**
-
-```bash
-dotnet run
-```
-
-### 3. Klien TypeScript (`client_example_typescript.ts`)
-
-- **Transport**: Stdio (Input/Output Standar)
-- **Server Target**: Server MCP Node.js lokal
-- **Fitur**:
-  - Dukungan penuh untuk protokol MCP
-  - Operasi alat, sumber daya, dan prompt
-  - Operasi kalkulator
-  - Membaca sumber daya dan eksekusi prompt
-  - Penanganan kesalahan yang tangguh
-
-**Cara menjalankan:**
-
-```bash
-# First compile TypeScript (if needed)
-npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
-```
-
-### 4. Klien Python (`client_example_python.py`)
-
-- **Transport**: Stdio (Input/Output Standar)  
-- **Server Target**: Server MCP Python lokal
-- **Fitur**:
-  - Pola async/await untuk operasi
-  - Penemuan alat dan sumber daya
-  - Pengujian operasi kalkulator
-  - Membaca konten sumber daya
-  - Organisasi berbasis kelas
-
-**Cara menjalankan:**
-
-```bash
-python client_example_python.py
-```
-
-## Fitur Umum di Semua Klien
-
-Setiap implementasi klien menunjukkan:
-
-1. **Manajemen Koneksi**
-   - Membentuk koneksi ke server MCP
-   - Menangani kesalahan koneksi
-   - Pembersihan dan manajemen sumber daya yang tepat
-
-2. **Penemuan Server**
-   - Daftar alat yang tersedia
-   - Daftar sumber daya yang tersedia (jika didukung)
-   - Daftar prompt yang tersedia (jika didukung)
-
-3. **Pemanggilan Alat**
-   - Operasi kalkulator dasar (tambah, kurang, kali, bagi)
-   - Perintah bantuan untuk informasi server
-   - Pengiriman argumen yang tepat dan penanganan hasil
-
-4. **Penanganan Kesalahan**
-   - Kesalahan koneksi
-   - Kesalahan eksekusi alat
-   - Kegagalan yang terkelola dan umpan balik kepada pengguna
-
-5. **Pemrosesan Hasil**
-   - Ekstraksi konten teks dari respons
-   - Format output untuk keterbacaan
-   - Penanganan berbagai format respons
+Mengenali transport, memulai klien, dan memeriksa hasil alatnya.
 
 ## Prasyarat
 
-Sebelum menjalankan klien ini, pastikan Anda memiliki:
+Selesaikan [server pertama](../01-first-server/README.md) dan
+[klien pertama](./README.md) . Instal runtime bahasa dan
+dependensi yang tercantum untuk contoh yang Anda pilih. Java terhubung ke server yang sudah
+berjalan; contoh lainnya memulai server melalui input standar dan
+output (stdio).
 
-1. **Server MCP yang sesuai berjalan** (dari `../01-first-server/`)
-2. **Dependensi yang diperlukan terinstal** untuk bahasa yang Anda pilih
-3. **Konektivitas jaringan yang memadai** (untuk transport berbasis HTTP)
+## Klien yang tersedia
 
-## Perbedaan Utama Antara Implementasi
+### 1. Klien Java (`client_example_java.java`)
 
-| Bahasa     | Transport | Startup Server | Model Async | Pustaka Utama       |
-|------------|-----------|----------------|-------------|---------------------|
-| Java       | SSE/HTTP  | Eksternal      | Sinkron     | WebFlux, MCP SDK    |
-| C#         | Stdio     | Otomatis       | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Otomatis       | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Otomatis       | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Otomatis       | Async/Await | Rust MCP SDK, Tokio |
+- **Transport**: HTTP yang dapat dialirkan
+- **Server Tujuan**: `http://127.0.0.1:8080/mcp`
+- **Fitur**:
+  - Penemuan modern dan kapabilitas server
+  - Daftar alat
+  - Operasi kalkulator (tambah, kurang, kali, bagi, bantuan)
+  - Mencetak hasil alat
 
-## Langkah Selanjutnya
+**Untuk menjalankannya:**
 
-Setelah menjelajahi contoh klien ini:
+File ini mendeklarasikan `SDKClient` dan menggunakan Java SDK modern resmi 2.2.0.
+Mulai server Java pertama, lalu kompilasi salinan mandiri ini dengan Java 25
+dan Maven 3.9.16 dari direktori ini. Contoh PowerShell ini menggunakan direktori
+output sementara tanpa mengganti kode sumber solusi:
 
-1. **Modifikasi klien** untuk menambahkan fitur atau operasi baru
-2. **Buat server Anda sendiri** dan uji dengan klien ini
-3. **Eksperimen dengan transport yang berbeda** (SSE vs. Stdio)
-4. **Bangun aplikasi yang lebih kompleks** yang mengintegrasikan fungsionalitas MCP
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
+```
+
+Hapus direktori sementara tersebut setelah selesai.
+Output mencakup alat yang tersedia dan hasil untuk operasi
+kalkulator serta alat bantuan.
+
+### 2. C# Klien (`client_example_csharp.cs`)
+
+- **Transport**: Stdio (Input Standar/Output)
+- **Server Tujuan**: Server pertama .NET yang telah dikompilasi, dimulai dengan `dotnet`
+- **Fitur**:
+  - Memulai server secara otomatis melalui transport stdio
+  - Daftar alat
+  - Alat `add` tersebut (C# SDK menerbitkan metode `Add` sebagai `add`)
+  - Ekstraksi hasil teks dari `CallToolResult`
+
+**Untuk menjalankannya:** gunakan .NET SDK 10.0.404. Dari direktori ini, buat server,
+lalu buat proyek konsol di samping contoh:
+
+```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
+dotnet run
+```
+
+Daftar alat dan `Add 5 + 3 = Sum 8` akan muncul di output.
+Pilih `csharp-example` direktori baru agar tidak menimpa file yang sudah ada.
+
+### 3. Klien TypeScript (`client_example_typescript.ts`)
+
+- **Transport**: Stdio (Input Standar/Output)
+- **Server Tujuan**: Server TypeScript dari `01-first-server/solution/typescript`
+- **Fitur**:
+  - Daftar alat dan alat `add` tersebut
+  - Daftar dan membaca templat sumber daya `greeting://World`
+  - Daftar prompt dan prompt `review-code` tersebut
+  - Menutup koneksi agar proses berakhir
+
+**Untuk menjalankannya:** dengan Node.js 26.14.0, klien memulai server menggunakan
+`node build/index.js`, jadi jalankan dari proyek TypeScript server pertama.
+Pastikan `src/client_example_typescript.ts` belum ada sebelum menyalin:
+
+```bash
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
+npm run build
+node build/client_example_typescript.js
+```
+
+Output mencakup `Add 5 + 3 = 8`, sumber daya sapaan, dan prompt ulasan.
+Salinan berada di direktori `src` proyek server pertama.
+
+### 4. Klien Python (`client_example_python.py`)
+
+- **Transport**: Stdio (Input Standar/Output)  
+- **Server Tujuan**: Server Python dari `01-first-server/solution/python`
+- **Fitur**:
+  - Pola asinkron/await untuk operasi
+  - Penemuan alat serta alat `add` dan `subtract` alat
+  - Daftar dan membaca templat sumber daya `greeting://World`
+
+**Untuk menjalankannya:** dari direktori ini, gunakan CPython 3.13.17 dan lingkungan virtual
+dengan MCP Python SDK terpasang. Lihat
+[panduan server Python pertama](../01-first-server/solution/python/README.md).
+
+```bash
+python -m pip install "mcp==2.3.0"
+python client_example_python.py
+```
+
+Output mencantumkan alat, hasil penjumlahan dan pengurangan, serta sapaan.
+Representasi persis hasil terstruktur bergantung pada SDK.
+
+## Perbedaan Utama antar-Implementasi
+
+| Bahasa | Transport | Memulai server | Eksekusi | SDK |
+| --- | --- | --- | --- | --- |
+| Java | HTTP yang dapat dialirkan | Eksternal | Sinkron | Java MCP SDK |
+| C# | Stdio | Otomatis | Asinkron/await | .NET MCP SDK |
+| TypeScript | Stdio | Otomatis | Asinkron/await | Node MCP SDK |
+| Python | Stdio | Otomatis | AsyncIO | Python MCP SDK |
+
+## Uji pemahaman Anda
+
+Contoh mana yang memerlukan server untuk dimulai secara terpisah? Klien Java; klien stdio
+memulai servernya sendiri.
+
+## Ringkasan
+
+Klien-klien ini menunjukkan penemuan dan pemanggilan alat melalui HTTP atau stdio.
+
+## Selanjutnya
+
+Lanjutkan ke [pelajaran klien LLM](../03-llm-client/README.md).
 
 ## Pemecahan Masalah
 
 ### Masalah Umum
 
-1. **Koneksi ditolak**: Pastikan server MCP berjalan di port/jalur yang diharapkan
+1. **Koneksi ditolak**: Untuk Java, periksa server dan titik akhir.
 2. **Modul tidak ditemukan**: Instal MCP SDK yang diperlukan untuk bahasa Anda
-3. **Izin ditolak**: Periksa izin file untuk transport stdio
-4. **Alat tidak ditemukan**: Verifikasi server mengimplementasikan alat yang diharapkan
+3. **Akses ditolak**: Periksa izin file untuk transport stdio
+4. **Alat tidak ditemukan**: Pastikan server mengimplementasikan alat yang diharapkan
 
-### Tips Debug
+### Kiat Debug
 
-1. **Aktifkan logging yang lebih rinci** di MCP SDK Anda
-2. **Periksa log server** untuk pesan kesalahan
-3. **Verifikasi nama dan tanda tangan alat** cocok antara klien dan server
-4. **Uji dengan MCP Inspector** terlebih dahulu untuk memvalidasi fungsionalitas server
+1. **Aktifkan pencatatan log terperinci** di MCP SDK Anda
+2. **Periksa log server** untuk menemukan pesan kesalahan
+3. **Pastikan nama dan tanda tangan alat** cocok antara klien dan server
+4. **Uji terlebih dahulu dengan MCP Inspector** untuk memvalidasi fungsi server
 
 ## Dokumentasi Terkait
 
 - [Tutorial Klien Utama](./README.md)
-- [Contoh Server MCP](../../../../03-GettingStarted/01-first-server)
-- [MCP dengan Integrasi LLM](../../../../03-GettingStarted/03-llm-client)
+- [Contoh Server MCP](../01-first-server/README.md)
+- [MCP dengan Integrasi LLM](../03-llm-client/README.md)
 - [Dokumentasi Resmi MCP](https://modelcontextprotocol.io/)
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk memberikan hasil yang akurat, harap diperhatikan bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang berwenang. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa terjemahan manusia profesional. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

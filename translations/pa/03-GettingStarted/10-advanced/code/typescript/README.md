@@ -1,191 +1,88 @@
-# ਨਮੂਨਾ ਚਲਾਓ
+# ਹੇਠਲੇ-ਪੱਧਰ ਦੇ ਟੂਲ ਹੈਂਡਲਰ
 
-## Dependencies ਇੰਸਟਾਲ ਕਰੋ
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+ਟਾਈਪ ਕੀਤੀ ਟੂਲ ਰਜਿਸਟਰੀ ਅਤੇ ਹੇਠਲੇ-ਪੱਧਰ ਦੇ ਬੇਨਤੀ ਹੈਂਡਲਰਾਂ ਨਾਲ ਇੱਕ ਸਥਾਨਕ ਸਰਵਰ ਚਲਾਓ।
+
+## ਤੁਸੀਂ ਕੀ ਸਿੱਖੋਗੇ
+
+ਹੈਂਡਲਰ ਨੂੰ ਚਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਟੂਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।
+
+## ਪੂਰਵ-ਲੋੜਾਂ
+
+Node.js 26.14.0 LTS ਅਤੇ ਮਾਡਿਊਲਰ SDK 2.4.0 ਵਰਤੋ। ਇਸ ਉਦਾਹਰਨ ਵਿੱਚ ਇੱਕ ਟਾਈਪ ਕੀਤੀ
+ਟੂਲ ਰਜਿਸਟਰੀ ਹੈ ਅਤੇ ਇਹ ਹੇਠਲੇ-ਪੱਧਰ ਦੇ string-method ਹੈਂਡਲਰ ਸਥਾਪਤ ਕਰਦੀ ਹੈ `tools/list`
+ਅਤੇ `tools/call` ਤੋਂ ਲੈ ਕੇ `McpServer.server`ਤੱਕ। Zod ਆਰਗੂਮੈਂਟਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਕਿ
+ਕਾਲਬੈਕ ਚੱਲਣ; SDK ਆਧੁਨਿਕ ਬੇਨਤੀ ਅਤੇ ਜਵਾਬ ਵਾਲਾ ਲਿਫ਼ਾਫ਼ਾ ਜੋੜਦਾ ਹੈ।
+ਪਹਿਲਾਂ [ਉੱਨਤ ਸਰਵਰ ਵਾਲਾ ਪਾਠ](../../README.md) ਵੇਖੋ।
+
+## ਇੰਸਟਾਲ ਕਰੋ, ਬਿਲਡ ਕਰੋ ਅਤੇ ਚਲਾਓ
+
+ਇਸ ਡਾਇਰੈਕਟਰੀ ਤੋਂ:
 
 ```sh
-npm install
-```
-
-## ਇਸਨੂੰ ਬਣਾਓ
-
-```sh
+npm ci
 npm run build
-```
-
-## ਇਸਨੂੰ ਚਲਾਓ
-
-```sh
 npm start
 ```
 
-ਤੁਹਾਨੂੰ ਇਹ ਟੈਕਸਟ ਦੇਖਣਾ ਚਾਹੀਦਾ ਹੈ:
+ਸਰਵਰ ਸ਼ੁਰੂਆਤੀ ਡਾਇਗਨੋਸਟਿਕ ਜਾਣਕਾਰੀ stderr ਉੱਤੇ ਲਿਖਦਾ ਹੈ ਅਤੇ JSON-RPC ਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ
+stdin ਉੱਤੇ। stdout ਉੱਤੇ ਕੁਝ ਨਾ ਦਿਸਣਾ ਅਸਫਲਤਾ ਨਹੀਂ ਹੈ। ਇਸਨੂੰ ਰੋਕਣ ਲਈ **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-ਵਧੀਆ, ਇਸਦਾ ਮਤਲਬ ਹੈ ਕਿ ਇਹ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ।
-
-## ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰੋ
-
-ਹੇਠਾਂ ਦਿੱਤੇ ਕਮਾਂਡ ਨਾਲ ਸਮਰੱਥਾਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ:
+## ਟੈਸਟ ਕਰੋ
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-ਇਸ ਨਾਲ ਇੰਸਪੈਕਟਰ ਟੂਲ ਦੇ ਵੈੱਬ ਇੰਟਰਫੇਸ ਨੂੰ ਸ਼ੁਰੂ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।
+ਟੈਸਟ ਸੈਂਪਲ ਨੂੰ ਬਿਲਡ ਕਰਦਾ ਹੈ, ਅੰਕਗਣਿਤ ਕਾਲਬੈਕਾਂ ਅਤੇ JSON ਸਕੀਮਾਵਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ,
+ਅਤੇ ਦੋਵੇਂ ਟੂਲਾਂ ਨੂੰ ਅਧਿਕਾਰਤ SDK ਕਲਾਇੰਟ ਰਾਹੀਂ ਕਾਲ ਕਰਦਾ ਹੈ, ਜੋ ਇਸ ਵਰਜਨ ਉੱਤੇ ਨਿਰਧਾਰਤ ਹੈ `2026-07-28`.
 
-### CLI ਮੋਡ ਵਿੱਚ ਜਾਂਚ ਕਰੋ
+Inspector 2.18.0 ਨਾਲ:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-ਤੁਹਾਨੂੰ ਹੇਠਾਂ ਦਿੱਤਾ ਆਉਟਪੁੱਟ ਦੇਖਣਾ ਚਾਹੀਦਾ ਹੈ:
+ਸੂਚੀ ਵਿੱਚ ਇਹ ਸ਼ਾਮਲ ਹਨ `add` ਅਤੇ `subtract`, ਜਿਨ੍ਹਾਂ ਵਿੱਚੋਂ ਹਰੇਕ ਲਈ ਅੰਕੀ `a` ਅਤੇ `b`.
+ਕਾਲ ਇੱਕ ਟੈਕਸਟ ਨਤੀਜਾ ਵਾਪਸ ਕਰਦੀ ਹੈ ਜਿਸ ਵਿੱਚ ਕਾਲਬੈਕ ਦਾ ਜਵਾਬ ਹੁੰਦਾ ਹੈ `3`.
+ਟੂਲ ਨਤੀਜੇ ਵਿੱਚ ਦਿੱਤੇ ਗਏ ਆਰਗੂਮੈਂਟ ਵੀ ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ; ਉਦਾਹਰਨ ਅਜ਼ਮਾਉਂਦੇ ਸਮੇਂ
+ਗੈਰ-ਸੰਵੇਦਨਸ਼ੀਲ ਮੁੱਲ ਵਰਤੋ।
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ਵਰਤੋ `--tool-name add2` ਕਿਸੇ ਅਣਜਾਣ ਟੂਲ ਨੂੰ ਅਜ਼ਮਾਉਣ ਲਈ, ਜਾਂ `--tool-arg a=1 c=2`
+ਲਾਜ਼ਮੀ ਆਰਗੂਮੈਂਟ ਛੱਡਣ ਲਈ `b`। Inspector ਡਿਸਪੈਚ ਤੋਂ ਪਹਿਲਾਂ ਅਣਜਾਣ ਨਾਂ ਰੱਦ ਕਰ ਸਕਦਾ ਹੈ;
+ਸਿੱਧੀ ਕਾਲ ਸਰਵਰ ਦੇ `isError: true` ਨਤੀਜੇ ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ। ਅਵੈਧ
+ਆਰਗੂਮੈਂਟਾਂ ਨਾਲ Zod ਡਾਇਗਨੋਸਟਿਕ ਸਮੇਤ ਟੂਲ ਗਲਤੀ ਮਿਲਦੀ ਹੈ, ਸਫਲ
+ਅੰਕਗਣਿਤ ਨਤੀਜਾ ਨਹੀਂ।
 
-ਇੱਕ ਟੂਲ ਚਲਾਓ:
+ਵੇਖੋ [ਸਾਂਝਾ ਪ੍ਰੋਟੋਕੋਲ ਟੈਸਟ ਸੂਟ](../../../tests/javascript/README.md) ਲਈ
+ਕੱਚੇ ਵਾਇਰ ਦੀਆਂ ਜਾਂਚਾਂ ਅਤੇ ਜਦੋਂ ਰਜਿਸਟਰੀ ਵਿੱਚ ਨਿਰਧਾਰਤ ਰਿਲੀਜ਼
+ਮੌਜੂਦ ਨਾ ਹੋਵੇ ਤਾਂ ਅਧਿਕਾਰਤ ਸਰੋਤ ਵਾਲਾ Inspector ਵਿਕਲਪ।
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## ਸਮੱਸਿਆ-ਨਿਵਾਰਨ
 
-ਤੁਹਾਨੂੰ ਇਸਦੇ ਸਮਾਨ ਇੱਕ ਜਵਾਬ ਦੇਖਣਾ ਚਾਹੀਦਾ ਹੈ:
+ਜੇ ਕਿਸੇ ਕਮਾਂਡ ਨੂੰ ਬਿਲਡ ਕੀਤੀ ਫ਼ਾਈਲ ਜਾਂ ਪੈਕੇਜ ਨਾ ਮਿਲੇ, ਤਾਂ ਚਲਾਓ `npm ci` ਅਤੇ
+`npm run build` ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ।
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
 
-"add2" ਵਰਗੇ ਮੌਜੂਦ ਨਾ ਹੋਣ ਵਾਲੇ ਟੂਲ ਦੀ ਜਾਂਚ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਇਸ ਕਮਾਂਡ ਨਾਲ:
+ਜਦੋਂ ਕਾਲਰ ਲਾਜ਼ਮੀ ਆਰਗੂਮੈਂਟ ਛੱਡ ਦਿੰਦਾ ਹੈ ਤਾਂ ਕੀ ਹੁੰਦਾ ਹੈ? ਵੈਲੀਡੇਟਰ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ
+ਕਿ ਅੰਕਗਣਿਤ ਨਤੀਜਾ ਵਾਪਸ ਕਰਨ ਦੀ ਬਜਾਏ ਟੂਲ ਗਲਤੀ ਆਈ ਹੈ।
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## ਸਾਰ
 
-ਹੁਣ ਤੁਹਾਨੂੰ ਇਹ ਸੁਨੇਹਾ ਦੇਖਣਾ ਚਾਹੀਦਾ ਹੈ ਜੋ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਤੁਹਾਡੀ ਵੈਧਤਾ ਸਹੀ ਕੰਮ ਕਰ ਰਹੀ ਹੈ:
+ਰਜਿਸਟਰੀ ਟੂਲਾਂ ਦਾ ਵੇਰਵਾ ਦਿੰਦੀ ਹੈ ਅਤੇ ਡਿਸਪੈਚ ਤੋਂ ਪਹਿਲਾਂ ਉਨ੍ਹਾਂ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ।
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## ਅੱਗੇ ਕੀ
 
-ਇੱਕ ਪੈਰਾਮੀਟਰ `c` ਭੇਜਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਜੋ ਸਕੀਮਾ ਦੁਆਰਾ ਰੱਦ ਕੀਤਾ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ, ਇਸ ਤਰ੍ਹਾਂ:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-ਹੁਣ ਤੁਹਾਨੂੰ "ਅਵੈਧ ਦਲੀਲਾਂ" ਦੀ ਗਲਤੀ ਦੇਖਣੀ ਚਾਹੀਦੀ ਹੈ:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+ਵਾਪਸ ਜਾਓ [ਉੱਨਤ ਸਰਵਰ ਵਾਲੇ ਪਾਠ](../../README.md).
 
 ---
 
-**ਅਸਵੀਕਰਤਾ**:  
-ਇਹ ਦਸਤਾਵੇਜ਼ AI ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਅਨੁਵਾਦ ਕੀਤਾ ਗਿਆ ਹੈ। ਹਾਲਾਂਕਿ ਅਸੀਂ ਸਹੀ ਹੋਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰਦੇ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਦਿਓ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸੁਚਾਰੂਤਾਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਮੂਲ ਰੂਪ ਇਸਦੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਤ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਮਹੱਤਵਪੂਰਨ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਸ ਅਨੁਵਾਦ ਦੀ ਵਰਤੋਂ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੇ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆ ਲਈ ਅਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ।
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ਅਸਵੀਕਾਰੋਪਣ**:
+ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾਵਾਂ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮੱਤਿਆਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੇ ਉਪਯੋਗ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਜਵਾਬਦੇਹ ਨਹੀਂ ਹਾਂ।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

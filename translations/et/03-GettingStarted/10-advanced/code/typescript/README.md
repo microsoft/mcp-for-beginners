@@ -1,191 +1,88 @@
-# Käivita näidis
+# Madala taseme tööriistakäsitlejad
 
-## Paigalda sõltuvused
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Käivitage kohalik server tüübistatud tööriistaregistri ja madala taseme päringukäsitlejatega.
+
+## Mida õpite
+
+Loetlege tööriistad ja kontrollige nende argumente enne käsitleja käivitamist.
+
+## Eeldused
+
+Kasutage Node.js 26.14.0 LTS-i ja modulaarset SDK-d 2.4.0. See näide hoiab tüübistatud
+tööriistaregistrit ja paigaldab madala taseme stringimeetodite käsitlejad `tools/list`
+ja `tools/call` kuni `McpServer.server`. Zod kontrollib argumente enne, kui
+tagasikutsed käivitatakse; SDK lisab nüüdisaegse päringu- ja vastuseümbrise.
+Vaadake [täpsema serveri õppetundi](../../README.md) esmalt.
+
+## Paigaldamine, ehitamine ja käivitamine
+
+Sellest kataloogist:
 
 ```sh
-npm install
-```
-
-## Koosta see
-
-```sh
+npm ci
 npm run build
-```
-
-## Käivita see
-
-```sh
 npm start
 ```
 
-Näha peaks olema tekst:
+Server kirjutab käivitamise diagnostika stderr-väljundisse ja ootab JSON-RPC-d
+stdin-ist. Vaikimine stdout-is ei tähenda tõrget. Peatage see klahvikombinatsiooniga **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Suurepärane, see tähendab, et see käivitub õigesti.
-
-## Testi serverit
-
-Proovi funktsionaalsust järgmise käsuga:
+## Testimine
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-See peaks käivitama inspektori tööriista veebiliidese.
+Test ehitab näite, kontrollib aritmeetikakutseid ja JSON-skeeme
+ning kutsub mõlemat tööriista läbi ametliku SDK kliendi, mille versioon on fikseeritud väärtusele `2026-07-28`.
 
-### Testi CLI režiimis
+Inspector 2.18.0-ga:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Näha peaks olema järgmine väljund:
+Loend sisaldab `add` ja `subtract`, millest kumbki nõuab arvulist `a` ja `b`.
+Kutse tagastab tekstilise tulemuse, mis sisaldab tagasikutse vastust `3`.
+Tööriista tulemus sisaldab ka antud argumente; kasutage näite proovimisel mittetundlikke
+väärtusi.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Kasutage `--tool-name add2` tundmatu tööriista proovimiseks või `--tool-arg a=1 c=2`
+nõutud argumendi välja jätmiseks `b`. Inspector võib tundmatud nimed enne suunamist tagasi lükata;
+otsene kutse jõuab serveri `isError: true` tulemuseni. Vigased
+argumendid annavad Zodi diagnostikaga tööriistavea, mitte eduka
+aritmeetilise tulemuse.
 
-Käivita tööriist:
+Vaadake [ühiskasutatavat protokollikomplekti](../../../tests/javascript/README.md) toorprotokolli kontrollideks ja
+ametlikust allikast pärineva Inspectori varuvariandi kasutamiseks, kui register
+ei sisalda fikseeritud väljalaset.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Tõrkeotsing
 
-Näha peaks olema vastus, mis on sarnane:
+Kui käsk ei leia ehitatud faili või paketti, käivitage `npm ci` ja
+`npm run build` selles kataloogis enne uuesti proovimist.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Kontrolli oma arusaamist
 
-Proovi testida tööriista, mida ei eksisteeri, näiteks "add2", kasutades seda käsku:
+Mis juhtub, kui helistaja jätab kohustusliku argumendi esitamata? Valideerija teatab
+tööriistaveast, mitte ei tagasta aritmeetilist tulemust.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Kokkuvõte
 
-Näha peaks olema sõnum, mis näitab, et valideerimine töötab:
+Register kirjeldab tööriistu ja kontrollib nende argumente enne suunamist.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Järgmiseks
 
-Proovi saata parameeter `c`, mis peaks skeemi järgi tagasi lükatama, näiteks nii:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Näha peaks olema "valed argumendid" viga:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Naaske [täpsema serveri õppetunni juurde](../../README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

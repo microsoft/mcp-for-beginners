@@ -1,307 +1,120 @@
-# စီးပွားရေးလက်တွဲမှု
+# MCP ကို လုပ်ငန်းသုံး AI ဝန်ဆောင်မှုများနှင့် ပေါင်းစပ်ခြင်း
 
-စီးပွားရေးအခြေအနေနှင့် MCP Server များတည်ဆောက်စဉ်၊ အသုံးပြုနေသော AI ပလက်ဖောင်းများနှင့် ဝန်ဆောင်မှုများနှင့် ပေါင်းစည်းရန် မကြာခဏလိုအပ်သည်။ ဤအပိုင်းတွင် Azure OpenAI နှင့် Microsoft AI Foundry များကဲ့သို့သော စီးပွားရေးစနစ်များနှင့် MCP ကို ပေါင်းစည်းသည့်နည်းလမ်းများကို ဖော်ပြထားပြီး အဆင့်မြင့် AI စွမ်းဆောင်ရည်များနှင့် ကိရိယာစီမံခန့်ခွဲမှုကို ချိတ်ဆက်ပေးသည်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python ကို အသုံးပြုပါ **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, နှင့်
+`azure-ai-ml` **1.35.2**, တွင် သတ်မှတ်ထားသော [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## နိဒါန်း
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းကြာချိန် ၆၀–၁၂၀ မိနစ်**, တပ်ဆင်ခြင်း၊ ဒေါင်းလုဒ်လုပ်ခြင်း၊
+နှင့် cloud provisioning မပါဝင်ပါ။ ဤသင်ခန်းစာသို့ ပြန်မလာမီ [Module 09](../../09-CaseStudy/README.md)
+ကို ပြီးစီးအောင်လုပ်ပါ။ Local စမ်းသပ်မှုပတ်ဝန်းကျင်အတွက်
+[module setup](../README.md#run-and-validate).
+အခန်းကဏ္ဍအခြေပြု ဝင်ရောက်ခွင့်ထိန်းချုပ်မှု (RBAC) သည် သတ်မှတ်ပေးထားသော အခန်းကဏ္ဍများမှတစ်ဆင့် ခွင့်ပြုချက်များကို ပေးအပ်သည်။
+Microsoft Foundry သည် AI အက်ပ်များ တည်ဆောက်ရန် ဝန်ဆောင်မှုများ ပေးသည်။ Azure
+Machine Learning (Azure ML) သည် ML အလုပ်များနှင့် မော်ဒယ်များကို စီမံရန် ဝန်ဆောင်မှုများ ပေးသည်။
 
-ဤသင်ခန်းစာတွင် သင်သည် Model Context Protocol (MCP) ကို စီးပွားရေး AI စနစ်များအဖြစ် Azure OpenAI နှင့် Microsoft AI Foundry နှင့် ပေါင်းစည်းနည်းကို လေ့လာမည်ဖြစ်သည်။ ဤပေါင်းစည်းမှုများသည် พော်ဝါဖူ AI မော်ဒယ်များနှင့် ကိရိယာများကို အသုံးချစဉ် MCP ၏ ချိုးဖောက်နိုင်စွမ်းနှင့် လွတ်လပ်မှုများကို ထိန်းသိမ်းနိုင်စေသည်။
+## သင်ယူမှုရည်မှန်းချက်များ
 
-## သင်ယူရမည့် ရည်မှန်းချက်များ
+- ပြင်ဆင်သတ်မှတ်ထားသော Azure OpenAI/Foundry မော်ဒယ်ကို MCP ကိရိယာမှ ခေါ်သုံးပါ။
+- တရားဝင် MCP client မှတစ်ဆင့် Microsoft Foundry agent ကို ကိရိယာများနှင့် ချိတ်ဆက်ပါ။
+- အော်ပရေတာက ပြင်ဆင်ထားသော Azure ML pipeline ကို တင်သွင်းပြီး မော်ဒယ် metadata ကို ဖော်ပြပါ။
+- Cloud အထောက်အထားများနှင့် အရင်းအမြစ်ရွေးချယ်မှုကို မော်ဒယ်ထိန်းချုပ်သည့် input မှ သီးခြားထားပါ။
 
-ဤသင်ခန်းစာပြီးဆုံးလျှင် သင်သည် -
+## နမူနာတစ်ခုကို ရွေးပါ
 
-- MCP ကို Azure OpenAI နှင့် ပေါင်းစည်း၍ ၎င်း၏ AI စွမ်းဆောင်ရည်များကို အသုံးချနိုင်သည်။
-- Azure OpenAI နှင့် MCP ကိရိယာစီမံခန့်ခွဲမှုကို အကောင်အထည်ဖော်နိုင်သည်။
-- Microsoft AI Foundry နှင့် MCP ကို ပေါင်းစည်း၍ အဆင့်မြင့် AI ကိုယ်စားလှယ် စွမ်းဆောင်ရည်များ ရရှိနိုင်သည်။
-- Azure Machine Learning (ML) ကို အသုံးပြု၍ ML လမ်းကြောင်းများကို ဆောင်ရွက်ခြင်းနှင့် MCP ကိရိယာအဖြစ် မော်ဒယ်များကို မှတ်ပုံတင်နိုင်ခြင်း။
+ဤ source ဖိုင်များသည် လက်ရှိ SDK များကို အသုံးပြုသည်။ စမ်းသပ်မှုများတွင် mock provider များနှင့်
+တရားဝင် MCP client များကို အသုံးပြုထားသည်။
 
-## Azure OpenAI ပေါင်းစည်းမှု
+| ပေါင်းစပ်မှု | Source | နယ်နိမိတ် |
+| --- | --- | --- |
+| မော်ဒယ်ကို တိုက်ရိုက်ထုတ်ပေးခြင်း | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP ကိရိယာသည် ပြင်ဆင်သတ်မှတ်ထားသော Responses API deployment ကို ခေါ်သုံးသည် |
+| Foundry agent ကို စီမံလုပ်ဆောင်ခြင်း | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Host သည် အတည်ပြုထားသော function ခေါ်ဆိုမှုများကို ခေတ်မီ MCP သို့ ချိတ်ဆက်ပေးသည် |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Local server သည် စိစစ်ထားသော job တစ်ခုနှင့် မှတ်ပုံတင်ထားသည့် မော်ဒယ်ဗားရှင်းအတိအကျကို ဖော်ပြသည် |
 
-Azure OpenAI သည် GPT-4 အပါအဝင် ထွက်ခွာအားကြီးသော AI မော်ဒယ်များကို မျှဝေပေးသည်။ MCP ကို Azure OpenAI နှင့် ပေါင်းစည်းခြင်းအားဖြင့် ၎င်းတို့၏ မော်ဒယ်များကို အသုံးချနိုင်ပြီး MCP ၏ ကိရိယာစီမံခန့်ခွဲရေး လွတ်လပ်မှုကို ထိန်းသိမ်းနိုင်သည်။
+MCP သည် တောင်းဆိုမှုများ၊ schema များနှင့် ရလဒ်များကို သယ်ဆောင်ပေးသည်။ မော်ဒယ် inference၊ agent
+စကားဝိုင်းအခြေအနေနှင့် ML တွက်ချက်မှုတို့သည် protocol ပြင်ပရှိ ဝန်ဆောင်မှုများအဖြစ် ရှိနေသည်။
+ရှာဖွေတွေ့ရှိမှုဖြစ်စေ၊ ကိရိယာ annotation ဖြစ်စေ၊ ၎င်းတို့ကို အသုံးပြုခွင့် ပေးသည်မဟုတ်ပါ။
 
-### C# အကောင်အထည်ဖော်မှု
+## မော်ဒယ်နှင့် agent ကို တိုက်ရိုက်ပြင်ဆင်ခြင်း
 
-ဤကုဒ်အစိတ်အပိုင်းတွင် MCP ကို Azure OpenAI SDK အသုံးပြု၍ ပေါင်းစည်းနည်းကို ပြသထားသည်။
+လိုက်နာပါ [တိုက်ရိုက် provider မှ ထုတ်ပေးခြင်း](../mcp-sampling/README.md) အတွက်
+OpenAI နှင့် ကိုက်ညီသော endpoint နှင့် [Foundry ပေါင်းစပ်မှု](../mcp-foundry-agent-integration/README.md)
+ကို project endpoint အတွက် လိုက်နာပါ။ သင့်အရင်းအမြစ်ရှိ deployment အမည်အစစ်ကို အသုံးပြုပါ၊
+သင်ခန်းစာမှ ကူးယူထားသော မော်ဒယ်အမည်ကို မသုံးပါနှင့်။ Endpoint အမျိုးအစားများကို အပြန်အလှန် အစားထိုး၍မရပါ။
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` သည် သင့်အား ခွင့်ပြုထားသော ဖွံ့ဖြိုးရေး identity သို့မဟုတ်
+deployment ၏ managed identity ကို အသုံးပြုသည်။ ဝန်ဆောင်မှုတစ်ခုစီ လိုအပ်သော role များကိုသာ ပေးပါ။
+မော်ဒယ်ဝန်ဆောင်မှု၏ bearer token သည် MCP access token မဟုတ်ပါ။ ၎င်းကို
+အခြားအရင်းအမြစ်သို့ ဖြတ်သန်းပေးပို့ခြင်း မလုပ်ပါနှင့်။
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Azure ML ပြင်ဆင်သတ်မှတ်မှု
+
+ML နမူနာသည် tool argument များတွင် မည်သည့် subscription၊ မော်ဒယ်၊ ဖိုင်စနစ်လမ်းကြောင်း၊
+သို့မဟုတ် မည်သည့် executable job ကိုမဆို လက်ခံမထားပါ။ အော်ပရေတာက အောက်ပါတို့ကို သတ်မှတ်သည်။
+
+| ကိန်းရှင် | တန်ဖိုး |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | workspace ပါဝင်သည့် subscription |
+| `AZURE_RESOURCE_GROUP` | Workspace ၏ resource group |
+| `AZURE_ML_WORKSPACE` | ရှိပြီးသား workspace |
+| `AZURE_ML_JOB_FILE` | စိစစ်ထားသော job ၏ absolute path/pipeline YAML |
+| `AZURE_ML_MODEL_NAME` | ရှိပြီးသား မှတ်ပုံတင်ထားသော မော်ဒယ်အမည် |
+| `AZURE_ML_MODEL_VERSION` | မှတ်ပုံတင်ထားသော မော်ဒယ်၏ ဗားရှင်းအတိအကျ |
+
+မှ `05-AdvancedTopics`မှ၊ သတ်မှတ်ထားသော requirements များကို ထည့်သွင်းပြီး
+ခွင့်ပြုထားသော identity ဖြင့်
+
+```powershell
+python samples\ml_server.py
 ```
 
-အထက်ေပးထားသောကုဒ်တွင် -
+ထို stdio command ကို စတင်လုပ်ဆောင်ရန် သင့် MCP host ကို ပြင်ဆင်ပါ။ `model_metadata` သည်
+ပြင်ဆင်သတ်မှတ်ထားသော မော်ဒယ်၏ identity နှင့် ဗားရှင်းကို ဖတ်ယူသည်။ `submit_pipeline` သည်
+`MLClient.jobs.create_or_update` မှ တင်ထားသော job ဖြင့် `load_job`ကို ခေါ်သည်။ ထိုကိရိယာ
+သည် တင်သွင်းမှု ပြီးစီးပြီဟု မဆိုဘဲ တင်သွင်းမှု၏ အမည်၊ ID နှင့် အခြေအနေကို ပြန်ပေးသည်။
+စိစစ်ထားသော YAML သည် ခွင့်ပြုထားသော compute၊ ပတ်ဝန်းကျင်များနှင့် input များကို ရည်ညွှန်းရမည်။
 
-- Azure OpenAI client ကို endpoint, deployment name နှင့် API key ဖြင့် ပြင်ဆင်ထားသည်။
-- ကိရိယာများပံ့ပိုးမှုဖြင့် မြှင့်တင်မှုရယူရန် `GetCompletionWithToolsAsync` မက်သစ်ကို ဖန်တီးထားသည်။
-- တုံ့ပြန်ချက်တွင် ကိရိယာခေါ်ယူမှုများကို ကိုင်တွယ်ထားသည်။
+**Pipeline တင်သွင်းခြင်းသည် ဘေးထွက်သက်ရောက်မှုရှိပြီး ကုန်ကျစရိတ် ဖြစ်ပေါ်နိုင်သည်.** လုပ်ဆောင်မှုမပြုမီ host ၏
+အတည်ပြုချက်နှင့် Azure RBAC ကို လိုအပ်စေပါ။ ဖျက်ဆီးနိုင်သော/idempotent မဟုတ်သော
+annotation များသည် သတိပေးချက်သာဖြစ်ပြီး အာဏာသက်ရောက်သည့် ထိန်းချုပ်မှုမဟုတ်ပါ။ ဤ local
+လုပ်ငန်းစဉ်ကို အထောက်အထားစစ်ဆေးမှုမရှိသော remote ဝန်ဆောင်မှုအဖြစ် မဖော်ပြပါနှင့်၊ သို့မဟုတ်
+မသေချာသော တင်သွင်းမှုကို အလိုအလျောက် ပြန်မလုပ်ပါနှင့်။ Online မော်ဒယ် endpoint အသစ်တစ်ခုကို deployment လုပ်ခြင်းသည် ရည်ရွယ်ချက်ရှိရှိ
+အော်ပရေတာ၏ လုပ်ဆောင်ချက်အဖြစ် သတ်မှတ်ထားပြီး မော်ဒယ်ရှာဖွေတွေ့ရှိမှုအတွင်း ဖုံးကွယ်ထားသော ဘေးထွက်သက်ရောက်မှု မဟုတ်ပါ။
 
-သင်၏ MCP Server စနစ်အရ သက်ဆိုင်ရာ ကိရိယာ ကိုင်တွယ်မှု အလုပ်လုပ်နည်းကို လက်တွေ့ဖော်ဆောင်ရန် အကြံပြုပါသည်။
+## အတည်ပြုခြင်းနှင့် လက်တွေ့လေ့ကျင့်ခြင်း
 
-## Microsoft Foundry ပေါင်းစည်းမှု
-
-Microsoft Foundry သည် AI ကိုယ်စားလှယ်များ တည်ဆောက်ခြင်းနှင့် ဖြန့်ချိခြင်းအတွက် ပလက်ဖောင်းတစ်ခုဖြစ်သည်။ MCP ကို Microsoft Foundry နှင့် ပေါင်းစည်းခြင်းအားဖြင့် ၎င်း၏ စွမ်းဆောင်ရည်များကို အသုံးချနိုင်ပြီး MCP ၏ လွတ်လပ်မှုကို ထိန်းသိမ်းနိုင်သည်။
-
-အောက်တွင် MCP ကို အသုံးပြု၍ အီးဂျင့်ခေါ်ယူမှုများကို စီမံကိန်းဆောင်ရွက်ပြီး ကိရိယာခေါ်ယူမှုများကို ကိုင်တွယ်သည့် AI ကိုယ်စားလှယ် ပေါင်းစည်းမှုကို ဖော်ဆောင်ထားသည်။
-
-### Java အကောင်အထည်ဖော်မှု
-
-```java
-// Java AI Foundry Agent ပေါင်းစပ်မှု
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // AI Foundry Agent တောင်းဆိုမှုကို ကိုင်တွယ်ခြင်း
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // အေးဂျင့်သည် ကိရိယာများအသုံးပြုရန် တောင်းဆိုထားမရှိမရှိ စစ်ဆေးပါ
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // ကိရိယာတစ်ခုချင်းစီအတွက် အခန်းကဏ္ဍ MCP ကိရိယာသို့ လမ်းကြောင်းပြုလုပ်ပါ
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // MCP ကို အသုံးပြုကိရိယာကို ဆောင်ရွက်ပါ
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // AI Foundry အတွက် ကိရိယာတုံ့ပြန်ချက်ကို ဖန်တီးပါ
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // အေးဂျင့်ထံ ပြန်လည်သွင်းရန် ကိရိယာတုံ့ပြန်ချက်ကိုတင်သွင်းပါ
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-အထက်ပါကုဒ်တွင် -
+စမ်းသပ်မှုများတွင် လက်ရှိ SDK မော်ဒယ်အမျိုးအစားများနှင့် ငွေပေးရသည့်/cloud လုပ်ဆောင်ချက်များအတွက် mock များကို အသုံးပြုသည်။
+၎င်းတို့သည် တိုက်ရိုက် Foundry မော်ဒယ်ထုတ်လုပ်ခြင်း၊ agent ဖန်တီးခြင်း၊ Azure ML
+တင်သွင်းခြင်း၊ မော်ဒယ်အသုံးပြုခွင့် သို့မဟုတ် deployment ကို မစမ်းသပ်ပါ။ ၎င်းတို့ကို အထောက်အထားများနှင့်
+ပြင်ဆင်ထားသော အရင်းအမြစ်များဖြင့် စမ်းသပ်ပါ။ Mock အပြုအမူသည် တိုက်ရိုက်အသုံးပြုခွင့် သို့မဟုတ် မော်ဒယ်
+ရရှိနိုင်မှုကို သက်သေပြခြင်း မဟုတ်ပါ။
 
-- AI Foundry နှင့် MCP နှစ်ခုလုံးနှင့် ပေါင်းစည်းသော `AIFoundryMcpBridge` အတန်းကို ဖန်တီးထားသည်။
-- AI Foundry ကိုယ်စားလှယ်၏ အော်ဒါများကို ဆောင်ရွက်သည့် `processAgentRequest` မက်သစ်ကို အကောင်အထည်ဖော်ထားသည်။
-- MCP client တဆင့် ကိရိယာခေါ်ယူမှုများကို ဆောင်ရွက်ပြီး ရလဒ်များကို AI Foundry ကိုယ်စားလှယ်ထံ ပြန်လည်ပေးပို့ထားသည်။
+ပေါင်းစပ်မှုတစ်ခုကို ရွေးချယ်ပြီး ၎င်း၏ identity၊ သဘောတူညီချက်၊ ဒေတာထိန်းသိမ်းမှုနှင့်
+ကုန်ကျစရိတ် နယ်နိမိတ်များကို ရေးဆွဲပါ။ တိုက်ရိုက်လေ့ကျင့်မှု မလုပ်မီ provider ချို့ယွင်းမှုနှင့် ခွင့်မပြုသော လုပ်ဆောင်ချက်ကို စမ်းသပ်ပါ။
+ပြန်ပေးထားသော job ID များကို သိမ်းထားပါ၊ သို့မှသာ အော်ပရေတာက အလုပ်ကို စစ်ဆေးနိုင်မည် သို့မဟုတ်
+ထပ်မံတင်သွင်းခြင်းမပြုဘဲ ပယ်ဖျက်နိုင်မည်။
 
-## MCP ကို Azure ML နှင့် ပေါင်းစည်းခြင်း
+## စစ်ဆေးပြီး ပြန်လည်သုံးသပ်ခြင်း
 
-MCP ကို Azure Machine Learning (ML) နှင့် ပေါင်းစည်းခြင်းအားဖြင့် Azure ၏ မြင့်မားသော ML စွမ်းဆောင်ရည်များကို အသုံးချနိုင်ပြီး MCP ၏ လွတ်လပ်မှုကို ထိန်းသိမ်းထားနိုင်သည်။ ဤပေါင်းစည်းမှုသည် ML လမ်းကြောင်းများကို ဆောင်ရွက်ခြင်း၊ မော်ဒယ်များကို ကိရိယာအဖြစ် မှတ်ပုံတင်ခြင်းနှင့် ကွန်ပျူတာ အရင်းအမြစ်များကို စီမံခန့်ခွဲရန် အသုံးပြုနိုင်သည်။
+အကယ်၍ `submit_pipeline` သည် job ID တစ်ခုကို ပြန်ပေးပါက၊ လေ့ကျင့်မှု ပြီးဆုံးပြီလား။ မပြီးပါ။ ထို ID သည်
+တင်သွင်းမှုကို အတည်ပြုခြင်းသာဖြစ်ပြီး ပြီးဆုံးမှုကို အတည်ပြုခြင်းမဟုတ်ပါ။ job အခြေအနေကို သီးခြားစစ်ဆေးပါ။
+Host သည် ဘေးထွက်သက်ရောက်မှုရှိသော လုပ်ဆောင်ချက်ကို အတည်ပြုရမည်ဖြစ်ပြီး cloud အထောက်အထားများကို
+MCP ခွင့်ပြုချက်မှ သီးခြားထားရမည်။
 
-### Python အကောင်အထည်ဖော်မှု
+## ကိုးကားချက်များ
 
-```python
-# Python Azure AI ပေါင်းစည်းခြင်း
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry function calling](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK ပံ့ပိုးမှု](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # MCP client ကို စီစပ်ပါ
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Azure ML client ကို စီစပ်ပါ
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # ပထမဆုံး MCP ကိရိယာများဖြင့် input data ကို ပြုလုပ်ပါ
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # pipeline ကို Azure ML သို့ တင်ပြပါ
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # အလုပ်အချက်အလက် ပြန်ပေးပါ
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # မော်ဒယ်အသေးစိတ်ကို ရယူပါ
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # deployment ပတ်ဝန်းကျင်ကို ဖန်တီးပါ
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # compute ကို စီစပ်ပါ
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # မော်ဒယ်ကို online endpoint အဖြစ် တပ်ဆင်ပါ
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # မော်ဒယ် schema အပေါ်မူတည်၍ MCP tool schema ဖန်တီးပါ
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # မော်ဒယ် schema အပေါ်မူတည်၍ input property များ ထည့်သွင်းပါ
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # MCP tool အဖြစ် မှတ်ပုံတင်ပါ
-        # အမှန်တကယ် အကောင်အထည် ဖော်သောအခါ endpoint ကို ခေါ်သုံးသည့် tool တစ်ခု ဖန်တီးမည်ဖြစ်သည်
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## ရှေ့ဆက်ရန်
 
-အထက်ပါကုဒ်တွင် -
-
-- MCP ကို Azure ML နှင့် ပေါင်းစည်းထားသော `EnterpriseAiIntegration` အတန်းကို ဖန်တီးထားသည်။
-- MCP ကိရိယာများအသုံးပြု၍ အချက်အလက်တွင် ပြုလုပ်ပြီး Azure ML သို့ ML pipeline တင်သွင်းသော `execute_ml_pipeline` မက်သစ်ကို ဖန်တီးထားသည်။
-- Azure ML မော်ဒယ်ကို MCP ကိရိယာအဖြစ် မှတ်ပုံတင်ရန်၊ deployment ပတ်ဝန်းကျင်နှင့် ကွန်ပျူတာ အရင်းအမြစ်များ ဖန်တီးခံထားရသော `register_ml_model_as_tool` မက်သစ်ကို ဖေါ်ဆောင်ထားသည်။
-- Azure ML အချက်အလက် အမျိုးအစားများကို JSON schema အမျိုးအစားများသို့ မျှတစွာ mapping ပြုလုပ်ထားသည်။
-- ML pipeline ဆောင်ရွက်ခြင်းနှင့် မော်ဒယ် မှတ်ပုံတင်ခြင်းကဲ့သို့ အချိန်ကြာနိုင်သော လုပ်ငန်းစဉ်များကို အဆက်မပြတ် အလုပ်လုပ်စေသည့် asynchronous programming ကို အသုံးပြုထားသည်။
-
-## နောက်တစ်ဆင့်
-
-- [5.2 Multi modality](../mcp-multi-modality/README.md)
+**ယခင်:** [Module 09 ဖြစ်ရပ်လေ့လာမှု](../../09-CaseStudy/README.md) ·
+**နောက်တစ်ခု:** [မီဒီယာအမျိုးအစားစုံပါဝင်သော အကြောင်းအရာ](../mcp-multi-modality/README.md).
 
 ---
 

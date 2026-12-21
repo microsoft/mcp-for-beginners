@@ -1,32 +1,32 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Sikkerhet
 
-Microsoft tar sikkerheten til våre programvareprodukter og tjenester på alvor, inkludert alle kildekoderepositorier som administreres gjennom våre GitHub-organisasjoner, som inkluderer [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) og [Xamarin](https://github.com/xamarin).
+Microsoft tar sikkerheten til programvareproduktene og -tjenestene våre på alvor. Dette omfatter alle kildekodelagre som administreres gjennom GitHub-organisasjonene våre.
 
-Hvis du mener du har funnet en sikkerhetssårbarhet i et Microsoft-eid repository som oppfyller [Microsofts definisjon av en sikkerhetssårbarhet](https://aka.ms/security.md/definition), vennligst rapporter det til oss som beskrevet nedenfor.
+Hvis du mener at du har funnet et sikkerhetsproblem i et Microsoft-eid kodelager som oppfyller [Microsofts definisjon av et sikkerhetsproblem](https://aka.ms/security.md/definition), kan du rapportere det til oss som beskrevet nedenfor.
 
 ## Rapportering av sikkerhetsproblemer
 
-**Vennligst ikke rapporter sikkerhetssårbarheter gjennom offentlige GitHub-issues.**
+**Ikke rapporter sikkerhetsproblemer via offentlige GitHub-saker.**
 
 Rapporter dem i stedet til Microsoft Security Response Center (MSRC) på [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Hvis du foretrekker å sende inn uten å logge inn, send e-post til [secure@microsoft.com](mailto:secure@microsoft.com). Hvis mulig, krypter meldingen din med vår PGP-nøkkel; last den ned fra [Microsoft Security Response Center PGP Key-siden](https://aka.ms/security.md/msrc/pgp).
+Du bør få svar innen 24 timer. Hvis du av en eller annen grunn ikke får det, kan du følge opp ved å bruke meldingsfunksjonen nederst på aktivitetsfanen i rapporten om sikkerhetsproblemet på [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) eller via e-post, som beskrevet i instruksjonene nederst på [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Du finner mer informasjon på [microsoft.com/msrc](https://www.microsoft.com/msrc) eller på MSRCs [FAQ-side for rapportering av et problem](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Du bør få svar innen 24 timer. Hvis du av en eller annen grunn ikke gjør det, vennligst følg opp via e-post for å sikre at vi har mottatt din opprinnelige melding. Mer informasjon finnes på [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Ta med informasjonen som er oppført nedenfor (så mye du kan oppgi) for å hjelpe oss med å forstå arten og omfanget av det mulige problemet bedre:
 
-Vennligst inkluder den forespurte informasjonen nedenfor (så mye du kan oppgi) for å hjelpe oss med å bedre forstå arten og omfanget av det mulige problemet:
-
-  * Type problem (f.eks. buffer overflow, SQL-injeksjon, cross-site scripting, osv.)
-  * Fullstendige stier til kildefil(er) relatert til manifestasjonen av problemet
-  * Plasseringen av den berørte kildekoden (tag/branch/commit eller direkte URL)
+  * Type problem (f.eks. bufferoverløp, SQL-injeksjon, skripting på tvers av nettsteder osv.)
+  * Fullstendige baner til kildefil(er) som er knyttet til problemet
+  * Plasseringen av den berørte kildekoden (tagg/gren/commit eller direkte URL)
   * Eventuell spesiell konfigurasjon som kreves for å gjenskape problemet
   * Trinnvise instruksjoner for å gjenskape problemet
-  * Proof-of-concept eller exploit-kode (hvis mulig)
-  * Konsekvenser av problemet, inkludert hvordan en angriper kan utnytte det
+  * Konseptbevis eller utnyttelseskode (hvis mulig)
+  * Konsekvensene av problemet, inkludert hvordan en angriper kan utnytte det
 
-Denne informasjonen vil hjelpe oss med å prioritere rapporten din raskere.
+Denne informasjonen hjelper oss med å prioritere rapporten raskere.
 
-Hvis du rapporterer for en bug bounty, kan mer fullstendige rapporter bidra til høyere belønning. Besøk vår [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty)-side for mer informasjon om våre aktive programmer.
+Hvis du rapporterer for å få en feilpremie, kan mer fullstendige rapporter bidra til en høyere premie. Gå til [Microsofts program for feilpremier](https://aka.ms/security.md/msrc/bounty) for å finne ut mer om de aktive programmene våre.
 
 ## Foretrukne språk
 
@@ -34,7 +34,13 @@ Vi foretrekker at all kommunikasjon foregår på engelsk.
 
 ## Retningslinjer
 
-Microsoft følger prinsippet om [Coordinated Vulnerability Disclosure](https://aka.ms/security.md/cvd).
+Microsoft følger prinsippet om [koordinert offentliggjøring av sårbarheter](https://aka.ms/security.md/cvd).
 
-**Ansvarsfraskrivelse**:  
-Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vennligst vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal anses som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal betraktes som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

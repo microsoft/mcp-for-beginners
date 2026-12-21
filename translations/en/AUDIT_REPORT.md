@@ -530,10 +530,3 @@ is unverified. The last live query still has **185 open Dependabot alerts:
 alert instances outside their reported ranges locally; three other live alerts
 were already clear in audited main, and 33 remain affected or unremediated
 locally. Secret-scanning counts are unknown, not zero.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

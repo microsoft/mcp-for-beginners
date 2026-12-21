@@ -1,248 +1,236 @@
 # MCP உடன் தொடங்குதல்
 
-> [!NOTE]
-> இந்த பாடத்தில் உள்ள ஜாவா HTTP உதாரணம் பாரம்பரிய HTTP+SSE போக்குவரத்தைப் பயன்படுத்துகிறது மற்றும்
-> MCP `2025-11-25` உடன் பொருத்தமான SDK-ஐ இலக்காகக் கொண்டுள்ளது. புதிய தொலைவிலான சர்வர்கள் ஆனால்,
-> `2026-07-28` ஸ்ட்ரீமபிள் HTTP போக்குவரத்தைப் பயன்படுத்தவும் உங்கள் SDK இல் ஆதரவை சரிபார்க்கவும்.
+இந்தப் பாடம் குறிவைப்பது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-உங்கள் முதல் படிகளை Model Context Protocol (MCP) உடன் வரவேற்கிறோம்! நீங்கள் MCP-க்கு புதியவராக இருக்கிறீர்களானால் அல்லது உங்கள் புரிதலை விரிவுபடுத்த விரும்பினால், இந்த வழிகாட்டி அவசியமான அமைப்பையும் வளர்ச்சி முறையையும் ஊக்குவிக்கும். MCP எப்படி AI மாடல்கள் மற்றும் செயலிகளுக்கிடையே தொடர் ஒருங்கிணைப்பை வழங்குகிறதென நீங்கள் கண்டுபிடிப்பீர்கள், மேலும் MCP மூலம் இயக்கப்படும் தீர்வுகளை உருவாக்க மற்றும் சோதனை செய்ய உங்கள் சூழலை விரைவாக தயாரிப்பது எப்படி என்பதை அறிந்து கொள்வீர்கள்.
+**நிலை:** தொடக்கநிலை. **திட்டமிட்ட நேரம்:** அமைப்பைத் தவிர்த்து 45–90 நிமிடங்கள்.
+**முன்தேவை:** [அடிப்படைக் கருத்துகள்](../../01-CoreConcepts/README.md) மற்றும் அடிப்படை
+நீங்கள் தேர்ந்தெடுத்த மொழியில் நிரலாக்கம்.
 
-> TLDR; நீங்கள் AI செயலிகளை உருவாக்கினால், நீங்கள் உங்கள் LLM (பெரிய மொழி மாடல்) க்கு கருவிகள் மற்றும் பிற வளங்களைச் சேர்க்க முடியும் என்பதை நீங்கள் அறிவீர்கள், LLM அதிக அறிவு என பயன்படுத்த. ஆனால் அந்த கருவிகளையும் வளங்களையும் ஒரு சர்வரில் வைப்பதனால், செயலியும் சர்வர் திறன்களும் எந்தக் கிளையன்டுக்கும் LLM உடன் அல்லது இல்லாமல் பயன்படுத்தக்கூடியவை ஆகும்.
+**கற்றல் பயணம்:** [முந்தையது: அடிப்படைக் கருத்துகள்](../../01-CoreConcepts/README.md) |
+[அடுத்து: ஒரு கிளையண்டை உருவாக்குதல்](../02-client/README.md).
 
-## கண்ணோட்டம்
+Model Context Protocol உடனான உங்கள் முதல் படிகளுக்கு வரவேற்கிறோம் (MCP)! நீங்கள் MCP-க்கு புதியவராக இருந்தாலும் அல்லது உங்கள் புரிதலை மேலும் ஆழப்படுத்த விரும்பினாலும், இந்த வழிகாட்டி அத்தியாவசியமான அமைப்பு மற்றும் மேம்பாட்டுச் செயல்முறையை விளக்கும். AI மாதிரிகளையும் செயலிகளையும் தடையின்றி ஒருங்கிணைக்க MCP எவ்வாறு உதவுகிறது என்பதைக் கண்டறிவதுடன், MCP-ஆல் இயக்கப்படும் தீர்வுகளை உருவாக்கவும் சோதிக்கவும் உங்கள் சூழலை விரைவாகத் தயாரிப்பது எப்படி என்பதையும் கற்றுக்கொள்வீர்கள்.
 
-இந்த பாடம் MCP சூழல்களை அமைக்கும் மற்றும் உங்கள் முதல் MCP செயலிகளை உருவாக்குவது குறித்து நடைமுறை வழிகாட்டுதலை வழங்குகிறது. தேவையான கருவிகள் மற்றும் கட்டமைப்புகளை அமைக்க, அடிப்படையான MCP சர்வர்கள் உருவாக்க, ஹோஸ்ட் செயலிகள் உருவாக்க மற்றும் உங்கள் அமல்படுத்தல்களை சோதனை செய்வது போன்றவை நீங்கள் கற்றுக்கொள்வீர்கள்.
+> சுருக்கமாக: AI செயலிகளை உருவாக்கினால், உங்கள் LLM-க்கு கருவிகளையும் பிற வளங்களையும் சேர்க்கலாம் ((பெரிய மொழி மாதிரி))என்பதன் மூலம், LLM-ஐ மேலும் அறிவுள்ளதாக்கலாம். இருப்பினும், அந்தக் கருவிகளையும் வளங்களையும் ஒரு சேவையகத்தில் வைத்தால், செயலியையும் சேவையகத்தின் திறன்களையும் எந்தக் கிளையண்டாலும் பயன்படுத்தலாம்/LLM இல்லாமலேயே.
 
-Model Context Protocol (MCP) என்பது செயலிகள் LLM க்களுக்கு உள்ளடக்கத்தை வழங்கும் முறையை ஒருங்கிணைக்கும் திறந்த நெறிமுறை. MCP ஐ AI செயலிகளுக்கு USB-C போர்ட் போன்றதாக நினைக்கவும்—இதன் மூலம் AI மாடல்களை வேறுபட்ட தரவுத்தளங்கள் மற்றும் கருவிகளுடன் இணைக்க ஒரு ஒருங்கிணைந்த வழி வழங்கப்படுகிறது.
+## மேலோட்டம்
 
-## கற்கும் நோக்கங்கள்
+இந்தப் பாடம் ஒரு அடிப்படை MCP சேவையகத்தை உருவாக்கவும் சோதிக்கவும் உங்களுக்கு வழிகாட்டுகிறது. அடுத்த
+பாடத்தில் அதனுடன் இணைக்கும் ஒரு கிளையண்டை அறிமுகப்படுத்துகிறோம்.
 
-இந்த பாடம் முடிந்தபின், நீங்கள் இதில் திறன் பெறுவீர்கள்:
+Model Context Protocol (MCP) என்பது, செயலிகள் LLM-களுக்கு எவ்வாறு சூழலை வழங்குகின்றன என்பதைத் தரப்படுத்தும் ஒரு திறந்த நெறிமுறையாகும். AI செயலிகளுக்கான USB-C இணைப்பைப் போன்றது MCP என்று கருதுங்கள் — AI மாதிரிகளைப் பல்வேறு தரவு மூலங்களுடனும் கருவிகளுடனும் இணைக்க இது ஒரு தரப்படுத்தப்பட்ட வழியை வழங்குகிறது.
 
-- C#, Java, Python, TypeScript மற்றும் Rust இல் MCP க்கான வளர்ச்சி சூழல்களை அமைக்க
-- தனிப்பயன் அம்சங்கள் (வளங்கள், கூரைகள் மற்றும் கருவிகள்) கொண்ட அடிப்படையான MCP சர்வர்களை உருவாக்கி விநியோகிக்க
-- MCP சர்வர்களுடன் இணைக்கும் ஹோஸ்ட் செயலிகளை உருவாக்க
-- MCP செயல்படுத்தல்களை சோதனை மற்றும் பிழைத்திருத்தம் செய்ய
+## கற்றல் நோக்கங்கள்
+
+இந்தப் பாடத்தின் முடிவில், உங்களால் முடியும்:
+
+- MCP-க்கான மேம்பாட்டுச் சூழல்களை அமைக்கவும் C#, Java, Python, TypeScript, மற்றும் Rust-இல்
+- மொழிக்கேற்ற கருவிகளும் வளங்களும் கொண்ட உள்ளூர் MCP சேவையகத்தை உருவாக்கவும்
+- சேவையகத்தைச் சோதித்து, பொதுவான அமைப்புச் சிக்கல்களைக் கண்டறிந்து சரிசெய்யவும்
 
 ## உங்கள் MCP சூழலை அமைத்தல்
 
-MCP உடன் பணியில் ஈடுபட துவங்குவதற்கு முன், உங்கள் வளர்ச்சி சூழலை தயாரிப்பதும் அடிப்படையான பணிச் சுற்றத்தை புரிந்துகொள்வதும் முக்கியம். இந்த பகுதி MCP உடன் மென்மையான துவக்கத்தை உறுதிசெய்ய ஆரம்ப அமைப்பு படிகளை வழிநடத்தும்.
+MCP-யுடன் பணிபுரியத் தொடங்குவதற்கு முன், உங்கள் மேம்பாட்டுச் சூழலைத் தயாரிப்பதும் அடிப்படைச் செயல்முறையைப் புரிந்துகொள்வதும் முக்கியம். MCP-யைச் சீராகத் தொடங்குவதை உறுதிசெய்ய, ஆரம்ப அமைப்புப் படிகள் குறித்து இந்தப் பகுதி வழிகாட்டும்.
 
-### தேவைகள்
+### முன்தேவைகள்
 
-MCP வளர்ச்சியில் இறங்குவதற்கு முன், நீங்கள் கீழ்கண்டவற்றைக் கொண்டுள்ளதாக உறுதிப்படுத்துக:
+MCP மேம்பாட்டில் இறங்குவதற்கு முன், பின்வருவன உங்களிடம் இருப்பதை உறுதிசெய்யுங்கள்:
 
-- **வளர்ச்சி சூழல்**: உங்கள் தேர்ந்த மொழிக்கான (C#, Java, Python, TypeScript, அல்லது Rust)
-- **IDE/எடிட்டர்**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm அல்லது எந்த நவீன குறியீட்டு எடிட்டர்
-- **பொதி மேலாளர்கள்**: NuGet, Maven/Gradle, pip, npm/yarn, அல்லது Cargo
-- **API விசைகள்**: உங்கள் ஹோஸ்ட் செயலிகளில் பயன்படுத்தும் எந்த AI சேவைகளுக்கானவையும்
+- **மேம்பாட்டுச் சூழல்**: நீங்கள் தேர்ந்தெடுத்த மொழிக்கானது (C#, Java, Python, TypeScript அல்லது Rust)
+- **IDE/எடிட்டர்**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm அல்லது ஏதேனும் நவீன குறியீட்டு எடிட்டர்
+- **தொகுப்புப் மேலாளர்கள்**: NuGet, Maven/Gradle, pip, npm/yarn அல்லது Cargo
+- **API விசைகள்**: உள்ளூர் சேவையகத்துக்கு இவை தேவையில்லை. AI சேவையை அழைக்கும் எடுத்துக்காட்டுகளுக்கு
+  விசை தேவைப்படலாம்; அதை ஒருபோதும் மூலக் குறியீட்டுக் கட்டுப்பாட்டில் சேர்க்காதீர்கள்.
 
-## அடிப்படைக் MCP சர்வர் கட்டமைப்பு
+## அடிப்படை MCP சேவையக அமைப்பு
 
-ஒரு MCP சர்வர் பொதுவாக கொண்டிருக்கும் பகுதிகள்:
+ஒரு MCP சேவையகத்தில் பொதுவாகப் பின்வருவன இருக்கும்:
 
-- **சர்வர் கட்டமைப்பு**: போர்ட், அங்கீகார மற்றும் பிற அமைப்புகளை செட் செய்யும்
-- **வளங்கள்**: LLM க்களுக்கு வழங்கப்படும் தரவு மற்றும் உள்ளடக்கம்
-- **கருவிகள்**: மாடல்கள் அழைக்கும் செயல்பாடுகள்
-- **கூறுகள்**: உரையமைப்புக்கும் உருவாக்கதிற்குமான வார்ப்புருக்கள்
+- **சேவையக உள்ளமைவு**: துறைமுகம், அங்கீகாரம் மற்றும் பிற அமைப்புகளை நிறுவுதல்
+- **வளங்கள்**: LLM-களுக்குக் கிடைக்கக்கூடிய தரவும் சூழலும்
+- **கருவிகள்**: மாதிரிகள் அழைக்கக்கூடிய செயல்பாடுகள்
+- **தூண்டுதல்கள்**: உரையை உருவாக்க அல்லது கட்டமைக்க உதவும் வார்ப்புருக்கள்
 
-TypeScript இல் இதோ ஒரு சுருக்கமான உதாரணம்:
+இந்தப் பயிற்சியில், நீங்கள் ஒரு சேவையகத்தை உருவாக்கி, ஒரு கருவியைப் பதிவுசெய்து, அதைத் தொடங்கி
+கோரிக்கைகளைக் கையாள்வீர்கள். TypeScript எடுத்துக்காட்டு, ஒரு வாழ்த்து வளத்தையும்
+குறியீட்டுத் திறனாய்வுத் தூண்டுதலையும் பதிவுசெய்கிறது.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### ஒரு கோரிக்கையும் பதிலும் எப்படித் தோன்றும்
 
-// ஒரு MCP சேவையகத்தை உருவாக்கவும்
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK உங்களுக்காக JSON-RPC உறையை உருவாக்குகிறது; இருப்பினும், பதிவுகள் அல்லது Inspector தடயங்களைப் படிக்கும்போது அதை அடையாளம் காண்பது உதவியாக இருக்கும். இதோ, ஒரு
+நீங்கள் உருவாக்கும் `tools/call` கருவிக்கான கோரிக்கை
+`add` அதன் முடிவைத் தொடர்ந்து வருகிறது. இதன் வடிவம் பாடநெறியின்
+பகிரப்பட்ட [wire உரைப்பதிவுடன் ஒத்துள்ளது](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// ஒரு கூட்டல் கருவியை சேர்க்கவும்
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// ஒரு গতிஸ்திர வரவேற்பு வளத்தைச் சேர்க்கவும்
-server.resource(
-  "file",
-  // 'list' உடன் அளிக்கப்பட்டும் வளம் எவ்வாறு கிடைக்கக்கூடிய கோப்புகளை பட்டியலிடுமென கட்டுப்படுத்துகிறது. இதனை undefiend ஆக அமைத்தால், இந்த வளத்திற்கு பட்டியலிடல் செயலிழக்கிறது.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// கோப்பின் உள்ளடக்கங்களைப் படிக்கும் ஒரு கோப்பு வளத்தைச் சேர்க்கவும்
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// stdin இல் இருந்து செய்திகளைப் பெறத் தொடங்கி, stdout இல் செய்திகளை அனுப்பத் தொடங்கவும்
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-மேல் உள்ள குறியீட்டில் நாம்:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- MCP TypeScript SDK இல் இருந்து தேவையான வகுப்புகளை இறக்குமதி செய்தோம்.
-- புதிய MCP சர்வர் உதாரணத்தை உருவாக்கி அமைத்தோம்.
-- ஒரு தனிப்பயன் கருவி (`calculator`) ஒன்றை ஹேண்ட்லர் செயலூட்டியுடன் பதிவு செய்தோம்.
-- வரவிருக்கும் MCP கோரிக்கைகளுக்காக சர்வரை கேளுங்கள் துவங்கியோம்.
+| புலம் | அதன் பொருள் |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 கட்டமைப்பு. பதிலும் கோரிக்கையின் `id` ஐ மீண்டும் கொண்டிருக்கும்; இதனால் கிளையண்ட் அவற்றைப் பொருத்திப் பார்க்க முடியும். மீண்டும் முயற்சிக்கும்போது புதிய `id`. |
+| `method`, `params.name`, `params.arguments` | செய்ய வேண்டியது: இந்த வாதங்களுடன் `add` கருவியை அழைக்கவும். |
+| `_meta` › `protocolVersion` | ஒவ்வொரு கோரிக்கையிலும் அவசியம். பதிப்பு ஆதரிக்கப்படாவிட்டால் சேவையகம் `-32022` எனப் பதிலளிக்கும். |
+| `_meta` › `clientCapabilities` | காலியாக இருந்தாலும் ஒவ்வொரு கோரிக்கையிலும் அவசியம். முந்தைய கோரிக்கைகளிலிருந்து சேவையகங்கள் திறன்களை ஊகிக்கக் கூடாது. |
+| `_meta` › `clientInfo` | விருப்பத்தேர்வு. கிளையண்டுகள் இதை அனுப்புவது நல்லது. இது தானாகத் தெரிவிக்கப்படுவது; சரிபார்க்கப்படாதது. எனவே, பாதுகாப்பு முடிவுகளுக்கு சேவையகங்கள் இதைப் பயன்படுத்தக் கூடாது. சான்றுகள் HTTP போன்ற போக்குவரத்து வழிமுறையின் `Authorization` தலைப்பில் செல்ல வேண்டும்; இங்கே ஒருபோதும் இடம்பெறக் கூடாது. |
+| `result.resultType` | 2026-07-28 முடிவுகளில் அவசியம். `complete` என்பது இதுவே இறுதி பதில் என்பதைக் குறிக்கிறது. |
+| `result.content` | கருவியின் வெளியீடு. கருவி அழைப்பு தோல்வியடைந்தாலும் அது ஒரு முடிவாகவே இருக்கும்; அதில் `isError: true`. |
+| `result._meta` › `serverInfo` | விருப்பத்தேர்வு. சேவையகங்கள் இதை அனுப்புவது நல்லது; இது `clientInfo`. |
 
-## சோதனை மற்றும் பிழைத்திருத்தம்
+போலவே, தானாகத் தெரிவிக்கப்படுவது. `initialize` இந்தக் கோரிக்கைக்கு முன் கைபிடிப்பு
+எதுவும் இல்லை; அமர்வு ID-யும் இல்லை: ஒவ்வொரு கோரிக்கையும் அதன் சொந்த பதிப்பையும் திறன்களையும் கொண்டிருக்கும். HTTP வழியாக, அதே மதிப்புகள்
+மேலும் இவற்றிலும் பிரதிபலிக்கப்படுகின்றன: `Mcp-Method`, `Mcp-Name`, மற்றும் `MCP-Protocol-Version`
+தலைப்புகள்; அவற்றைப் பற்றி [HTTP ஸ்ட்ரீமிங்](../06-http-streaming/README.md).
+இல் காண்பீர்கள். ஒரு கோரிக்கைக்கான புலங்களின் முழுப் பட்டியலுக்கு, பார்க்கவும்
+[பொதுப் புலங்கள்: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-உங்கள் MCP சர்வரை சோதனை செய்யத் துவங்கும் முன், கிடைக்கும் கருவிகள் மற்றும் சிறந்த நடைமுறைகளை புரிந்து கொள்வது முக்கியம். பயனுள்ள சோதனை உங்கள் சர்வர் எதிர்பார்த்தபடி செயல்படுவதை உறுதி செய்யும் மற்றும் பிரச்சனைகளை விரைவாக கண்டுபிடித்து தீர்க்க உதவும். கீழ்காணும் பகுதி உங்கள் MCP செயல்படுத்தலைச் சரிபார்க்க பரிந்துரைக்கப்படும் முறைகளை விளக்கும்.
+## சோதித்தலும் பிழைத்திருத்தமும்
 
-MCP உங்கள் சர்வர்களை சோதனை மற்றும் பிழைத்திருத்த உதவ கருவிகளை வழங்குகிறது:
+உங்கள் MCP சேவையகத்தைச் சோதிக்கத் தொடங்குவதற்கு முன், கிடைக்கக்கூடிய கருவிகளையும் பிழைத்திருத்தத்திற்கான சிறந்த நடைமுறைகளையும் புரிந்துகொள்வது முக்கியம். பயனுள்ள சோதனை, உங்கள் சேவையகம் எதிர்பார்த்தபடி செயல்படுவதை உறுதிசெய்து, சிக்கல்களை விரைவாகக் கண்டறிந்து சரிசெய்ய உதவுகிறது. உங்கள் MCP செயலாக்கத்தைச் சரிபார்க்கப் பரிந்துரைக்கப்படும் வழிமுறைகளைப் பின்வரும் பகுதி விளக்குகிறது.
 
-- **இன்ஸ்பெக்டர் கருவி**, இது ஒரு காட்சிப்படுத்தும் இடைமுகம், உங்கள் சர்வருடன் இணைக்கவும் உங்கள் கருவிகள், கூறுகள் மற்றும் வளங்களை சோதிக்கவும் உதவும்.
-- **curl**, நீங்கள் curl போன்ற கட்டளை வரிசைப் பார்வையாளர் பயன்படுத்தி அல்லது HTTP கட்டளைகளை உருவாக்கி இயக்கக்கூடிய பிற கிளையன்டுகளைப் பயன்படுத்தி சர்வருடன் இணைக்கலாம்.
+உங்கள் சேவையகங்களைச் சோதிக்கவும் பிழைத்திருத்தம் செய்யவும் MCP கருவிகளை வழங்குகிறது:
 
-### MCP இன்ஸ்பெக்டர் பயன்பாடு
+- **Inspector கருவி**, இந்த வரைகலை இடைமுகம், உங்கள் சேவையகத்துடன் இணைந்து கருவிகள், தூண்டுதல்கள் மற்றும் வளங்களைச் சோதிக்க உதவுகிறது.
+- **curl**, curl போன்ற கட்டளை வரிக் கருவி அல்லது HTTP கட்டளைகளை உருவாக்கி இயக்கக்கூடிய பிற கிளையண்டுகளைப் பயன்படுத்தியும் உங்கள் சேவையகத்துடன் இணைக்கலாம்.
 
-[MCP இன்ஸ்பெக்டர்](https://github.com/modelcontextprotocol/inspector) என்பது ஒரு காட்சிப்படுத்தும் சோதனை கருவி இது உங்களுக்கு உதவும்:
+### MCP Inspector-ஐப் பயன்படுத்துதல்
 
-1. **சர்வர் திறன்னுக்களை கண்டறிதல்**: கிடைக்கும் வளங்கள், கருவிகள் மற்றும் கூறுகளை தானாக கண்டுபிடிக்க
-2. **கருவி செயல்பாட்டு சோதனை**: வெவ்வேறு அளவுருக்களை முயற்சி செய்து நேரடி பதில்களை பார்ப்பது
-3. **சர்வர் மெட்டাডேட்டாவைக் காணுதல்**: சர்வர் தகவல், திட்டங்கள் மற்றும் கட்டமைப்புகளை பரிசீலனை செய்க
+இந்த [MCP Inspector](https://github.com/modelcontextprotocol/inspector) என்பது பின்வருவனவற்றுக்கு உதவும் ஒரு காட்சி சோதனைக் கருவியாகும்:
+
+1. **சேவையகத் திறன்களைக் கண்டறிதல்**: கிடைக்கக்கூடிய வளங்கள், கருவிகள் மற்றும் தூண்டுதல்களைத் தானாகக் கண்டறிதல்
+2. **கருவி இயக்கத்தைச் சோதித்தல்**: வெவ்வேறு அளவுருக்களை முயன்று, பதில்களை உடனுக்குடன் காணுதல்
+3. **சேவையக மெட்டாடேட்டாவைக் காண்க**: சேவையகத் தகவல், ஸ்கீமாக்கள் மற்றும் உள்ளமைவுகளை ஆய்வு செய்யுங்கள்
 
 ```bash
-# உதாரணம் TypeScript, MCP இன்ஸ்பெக்டர் நிறுவுதல் மற்றும் இயக்குதல்
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-மேலேயுள்ள கட்டளைகள் இயக்கும் போது, MCP இன்ஸ்பெக்டர் உலாவியில் உள்ளூர் வலை இடைமுகத்தை தொடங்கும். உங்கள் பதிவுசெய்யப்பட்ட MCP சர்வர்கள், அவற்றின் கிடைக்கும் கருவிகள், வளங்கள் மற்றும் கூறுகளை காட்சி வடிவமாக காண்பிக்கும் டாஷ்போர்ட்டை நீங்கள் எதிர்பார்க்கலாம். இந்த இடைமுகம் கருவி இயக்கத்தையும் சர்வர் மெட்டாடேட்டாவையும் வெளிப்படையாக சோதிக்கவும் நேரடி பதில்களை பார்வையிடவும் உதவுகிறது, இதனால் உங்கள் MCP சர்வர் செயல்படுத்தல்களை சரிபார்த்தலும் பிழைத்திருத்தலும் எளிதாக இருக்கும்.
+உருவாக்கப்பட்ட [TypeScript தீர்விலிருந்து](./solution/typescript/README.md).
+Inspector-இல் நவீன நெறிமுறைப் பதிப்பைத் தேர்ந்தெடுத்து, சேவையகத்துடன் இணைந்து அதன்
+கருவிகளைப் பட்டியலிடுங்கள். உங்கள் npm பதிவகத்தில் 2.18.0 பதிப்பு கிடைக்கவில்லை என்றால்,
+அதற்குப் பதிலாக [Inspector பாடத்தைப்](../13-mcp-inspector/README.md#installation) பார்த்து, அதிகாரப்பூர்வ வெளியீட்டுக்கான
+மாற்று வழியைப் பயன்படுத்துங்கள்.
 
-இதோ அதின் ஸ்கிரீன்சாட்:
+இந்தப் பழைய Inspector 0.8.0 திரைப்பிடிப்பு, இணைக்கப்பட்ட stdio சேவையகத்தைக் காட்டுகிறது:
+பச்சை நிற **இணைக்கப்பட்டது** என்ற காட்டி தெரிகிறது. இதன் தளவமைப்பும் தாவல்களும்
+Inspector 2.18.0-க்கான குறிப்பாகப் பயன்படுத்தப்படக் கூடாது.
 
-![MCP Inspector server connection](../../../../translated_images/ta/connected.73d1e042c24075d3.webp)
+![இணைக்கப்பட்ட stdio சேவையகத்தையும் பச்சை நிற இணைக்கப்பட்டது காட்டியையும் காட்டும் Inspector 0.8.0.](../../../../translated_images/ta/connected.73d1e042c24075d3.webp)
 
-## பொதுவான அமைப்பு பிரச்சனைகள் மற்றும் தீர்வுகள்
+## பொதுவான அமைப்புச் சிக்கல்களும் தீர்வுகளும்
 
-| பிரச்சனை | சாத்தியமான தீர்வு |
+| சிக்கல் | சாத்தியமான தீர்வு |
 |-------|-------------------|
-| இணைப்பு நிராகரிக்கப்பட்டது | சர்வர் இயக்கப்படுகிறதா மற்றும் போர்ட் சரியானதா என்பதைச் சரிபார்க்கவும் |
-| கருவி செயலாற்றல் பிழைகள் | அளவுரு சரிபார்ப்பு மற்றும் பிழை கையாள்தலை மீண்டும் பார்க்கவும் |
-| அங்கீகார தோல்விகள் | API விசைகள் மற்றும் அனுமதிகளை உறுதிசெய்க |
-| திட்ட சரிபார்ப்பு பிழைகள் | அளவுருக்கள் வரையறுக்கப்பட்ட திட்டத்துடன் பொருந்துகிறதா என்பதை உறுதிசெய்க |
-| சர்வர் திடீரென நிறுத்தப்பட்டது | போர்ட் மோதல்கள் அல்லது தேவையான சார்புகள் இல்லாமல் இருப்பதைச் சரிபார்க்கவும் |
-| CORS பிழைகள் | கடந்து வரும் கோரிக்கைகளுக்கு முறையான CORS தலைப்புகளை அமைக்கவும் |
-| அங்கீகார பிரச்சனைகள் | டோகன் செல்லுபடியாகும் போது மற்றும் அனுமதிகளை சரிபார்க்கவும் |
+| இணைப்பு மறுக்கப்பட்டது | சேவையகம் இயங்குகிறதா, சரியான போர்ட் பயன்படுத்தப்படுகிறதா எனச் சரிபார்க்கவும் |
+| கருவியை இயக்குவதில் பிழைகள் | அளவுருச் சரிபார்ப்பையும் பிழை கையாளுதலையும் மதிப்பாய்வு செய்யவும் |
+| அங்கீகாரத் தோல்விகள் | API விசைகளையும் அனுமதிகளையும் சரிபார்க்கவும் |
+| ஸ்கீமா சரிபார்ப்புப் பிழைகள் | அளவுருக்கள் வரையறுக்கப்பட்ட ஸ்கீமாவுடன் பொருந்துவதை உறுதிசெய்யவும் |
+| சேவையகம் தொடங்கவில்லை | போர்ட் முரண்பாடுகள் அல்லது விடுபட்ட சார்புகள் உள்ளனவா எனச் சரிபார்க்கவும் |
+| CORS பிழைகள் | வேறு மூலங்களிலிருந்து வரும் கோரிக்கைகளுக்குச் சரியான CORS தலைப்புகளை உள்ளமைக்கவும் |
+| அங்கீகாரச் சிக்கல்கள் | டோக்கன் செல்லுபடியாகிறதா, அனுமதிகள் சரியாக உள்ளனவா எனச் சரிபார்க்கவும் |
 
-## உள்ளூர் வளர்ச்சிக் கட்டமைப்பு
+## உள்ளக உருவாக்கம்
 
-உள்ளூர் வளர்ச்சிக்காக மற்றும் சோதனைக்காக, MCP சர்வர்களை நேரடியாக உங்கள் கணினியில் இயக்கலாம்:
+உள்ளக உருவாக்கத்தின்போது, ஒரு கிளையண்ட் சேவையகத்தை துணைச் செயல்முறையாகத் தொடங்கி,
+நிலையான உள்ளீடு மற்றும் வெளியீட்டின் வழியாகச் செய்திகளைப் பரிமாறிக்கொள்ளலாம் (stdio)ஐப் பயன்படுத்தலாம். இந்த
+[TypeScript தீர்வு](./solution/typescript/README.md) அதை எவ்வாறு உருவாக்குவது என்பதை விளக்குகிறது
+மேலும் இயக்குவதற்கான வழிமுறைகளையும் வழங்குகிறது. இது stdin வழியாக MCP செய்திகளுக்காகக் காத்திருக்கும்; HTTP போர்ட்டைத் திறக்காது.
+உலாவி URL மூலம் இதனுடன் இணைக்க முயற்சிக்க வேண்டாம்.
 
-1. **சர்வர் செயல்பாட்டை துவக்கவும்**: உங்கள் MCP சர்வர் செயலியை இயக்கவும்
-2. **பிணையமைப்பை அமைக்கவும்**: சர்வர் எதிர்பார்க்கப்படும் போர்ட்டில் அணுகக்கூடியதாக இருக்க வேண்டும்
-3. **கிளையன்ட்களை இணைக்கவும்**: `http://localhost:3000` போன்ற உள்ளூர்நிலை இணைப்பு URL களை பயன்படுத்தவும்
+## உங்கள் முதல் MCP சேவையகத்தை உருவாக்குதல்
 
-```bash
-# உதாரணம்: TypeScript MCP சர்வரை உள்ளூர் முறையில் இயக்குதல்
-npm run start
-# சர்வர் இயங்குகிறது http://localhost:3000
-```
+முந்தைய பாடத்தில் [அடிப்படைக் கருத்துகளைப்](../../01-CoreConcepts/README.md) பார்த்தோம்; இப்போது அந்த அறிவைப் பயன்படுத்த வேண்டிய நேரம்.
 
-## உங்கள் முதல் MCP சர்வரை உருவாக்குதல்
+### சேவையகத்தால் என்ன செய்ய முடியும்
 
-[Core concepts](../../01-CoreConcepts/README.md) பற்றி கடந்த பாடத்தில் கற்றுக்கொண்டோம், இப்போது அந்த அறிவைப் பயன்படுத்தி வேலை செய்வோம்.
+குறியீடு எழுதத் தொடங்குவதற்கு முன், சேவையகத்தால் என்ன செய்ய முடியும் என்பதை நினைவுபடுத்திக் கொள்வோம்:
 
-### சர்வர் என்ன செய்யலாம்
+எடுத்துக்காட்டாக, MCP சேவையகம்:
 
-குறியீடு எழுத தொடங்குவதற்கு முன், சர்வர் என்ன செய்யக்கூடுமென நினைவூட்டிக் கொள்வோம்:
+- உள்ளகக் கோப்புகள் மற்றும் தரவுத்தளங்களை அணுகலாம்
+- தொலைநிலை API-களுடன் இணைக்கலாம்
+- கணக்கீடுகளைச் செய்யலாம்
+- பிற கருவிகள் மற்றும் சேவைகளுடன் ஒருங்கிணைக்கலாம்
+- பயனர் தொடர்புக்கான இடைமுகத்தை வழங்கலாம்
 
-ஒரு MCP சர்வர் உதாரணமாக:
+அருமை, இதை வைத்து என்ன செய்ய முடியும் என்பதை இப்போது அறிந்துகொண்டோம்; குறியீடு எழுதத் தொடங்குவோம்.
 
-- உள்ளூர் கோப்புகள் மற்றும் தரவுத்தளங்களில் அணுகல்
-- தொலை API களுடன் இணைபெர்சல்
-- கணக்கீடுகளை செய்தல்
-- பிற கருவிகள் மற்றும் சேவைகளுடன் ஒருங்கிணைப்பு
-- பயனர் இடைமுகத்தை வழங்குதல் தொடர்புக்கு
+## பயிற்சி: ஒரு சேவையகத்தை உருவாக்குதல்
 
-நன்று, இப்போது சர்வர் எப்படி செயல்பட வேண்டும் என்று அறிந்துள்ளோம், குறியீடு எழுதத் தொடங்கலாம்.
+ஒரு மொழியைத் தேர்ந்தெடுத்து, ஒவ்வொரு படியிலும் அதற்குரிய பகுதியைப் பின்பற்றுங்கள். சேவையகத்தை உருவாக்க:
 
-## பயிற்சி: ஒரு சர்வர் உருவாக்குதல்
+- MCP SDK-ஐ நிறுவவும்.
+- ஒரு திட்டத்தை உருவாக்கி, அதன் கட்டமைப்பை அமைக்கவும்.
+- சேவையகக் குறியீட்டை எழுதவும்.
+- சேவையகத்தைச் சோதிக்கவும்.
 
-சர்வர் உருவாக்க, நீங்கள் இந்த படிகளை பின்பற்ற வேண்டும்:
-
-- MCP SDK-ஐ நிறுவுக.
-- ஒரு திட்டத்தை உருவாக்கி அதன் கட்டமைப்பை அமைக்க.
-- சர்வர் குறியீட்டை எழுதுக.
-- சர்வரை சோதனை செய்யவும்.
-
-### -1- திட்டத்தை உருவாக்கு
+### -1- திட்டத்தை உருவாக்குதல்
 
 #### TypeScript
 
+சேர்க்கப்பட்டுள்ள [TypeScript தீர்வைப்](solution/typescript/README.md)பயன்படுத்தவும் அல்லது புதிய ES module திட்டத்தை உருவாக்கவும்:
+
 ```sh
-# திட்ட கோப்புறை உருவாக்கி npm திட்டத்தை துவங்கவும்
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# திட்ட கோப்பகத்தை உருவாக்கு
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Visual Studio Code-ல் கோப்புறையை திறக்கவும் - வேறு IDE பயன்படுத்துபவர்கள் இதை தவிர்க்கவும்
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-ஜாவாவிற்கான ஒரு Spring Boot திட்டத்தை உருவாக்குக:
+Java-க்கு, Spring Boot திட்டத்தை உருவாக்கவும்:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-சிப் கோப்பை வெளியேற்று:
+zip கோப்பைப் பிரித்தெடுக்கவும்:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# விருப்பத் தேர்வாக பயன்பாட்டில் இல்லாத சோதனையை நீக்கவும்
-rm -rf src/test/java
 ```
 
-உங்கள் *pom.xml* கோப்பிற்கு முழுமையான கட்டமைப்பை கீழ்த்தமிழில் சேர்:
+பின்வரும் முழுமையான உள்ளமைவை உங்கள் *pom.xml* கோப்பில் சேர்க்கவும்:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+சேர்க்கப்பட்டுள்ள மாதிரி Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 மற்றும் Java 25 ஆகியவற்றைப் பயன்படுத்துகிறது. snapshot அல்லது milestone பதிவகங்கள் தேவையில்லை.
+
+தனித்து இயங்கும் நவீன நெறிமுறையைத் தேர்ந்தெடுத்து, அதை `/mcp`முகவரியில் வழங்கவும்;
+*src/main/resources/application.properties*. போக்குவரத்துக்கான
+இயல்புநிலை அமைப்பை நம்பவோ, பழைய அமர்வு அடிப்படையிலான Streamable HTTP பயன்முறையை மாற்றாகப் பயன்படுத்தவோ வேண்டாம்:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+உள்ளக HTTP சேவையகத்துக்கு, சேர்க்கப்பட்டுள்ள
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+கோப்பை உங்கள் திட்டத்தில் அதே தொகுப்புப் பாதையில் நகலெடுக்கவும். இது loopback அணுகலுக்கான Host மற்றும் Origin தலைப்புகளைச் சரிபார்க்கிறது.
+இந்தச் சேவையகம் உள்ளகப் பயன்பாட்டுக்கான எடுத்துக்காட்டு; பாதுகாப்பான தொலைநிலை
+நிறுவல் அல்ல.
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- சார்புகளைச் சேர்க்கவும்
+### -2- சார்புகளைச் சேர்த்தல்
 
-உங்கள் திட்டம் உருவாக்கப்பட்டுள்ளதால், அடுத்து சார்புகள் சேர்ப்போம்:
+உங்கள் திட்டத்தை உருவாக்கிவிட்டதால், அடுத்து சார்புகளைச் சேர்ப்போம்:
 
 #### TypeScript
 
-```sh
-# ஏற்கனவே நிறுவப்படாவிட்டால், TypeScript ஐ உலகளாவியமாக நிறுவவும்
-npm install typescript -g
+Node.js 26.14.0 LTS-ஐப் பயன்படுத்தவும். பழைய ஒற்றைத் தொகுப்புக்குப் பதிலாக, பிரிக்கப்பட்ட SDK-ஐ நிறுவவும்:
 
-# ஸ்கீமா சோதனைக்காக MCP SDK மற்றும் Zod ஐ நிறுவவும்
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# ஒரு மெய்நிகர் சூழலை உருவாக்கி சார்பு knihangal ஐ நிறுவுக
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS அல்லது Linux-இல், சூழலைச் செயல்படுத்த `source venv/bin/activate`
+என்பதற்குப் பதிலாக இதைப் பயன்படுத்தவும்.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- திட்ட கோப்புகளை உருவாக்குக
+### -3- திட்டக் கோப்புகளை உருவாக்குதல்
 
 #### TypeScript
 
-*package.json* கோப்பை திறந்து சர்வரை கட்டவும் இயக்கவும்:url:அந்த உள்ளடக்கத்தை கீழ்காணும் குறியீட்டுடன் மாற்றுக:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-*tsconfig.json* ஒன்றை உருவாக்கி இதனை உள்ளடக்குக:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-உங்கள் மூல கோடுகளுக்கான அடைவை உருவாக்குக:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+இந்த [தீர்வுத் தொகுப்பில்](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) மீண்டும் உருவாக்கக்கூடிய lockfile மற்றும் உருவாக்கக் கட்டளைகள் உள்ளன. அதன் `tsconfig.json`ஐப் பயன்படுத்தி, `src/index.ts`ஐ உருவாக்கவும்; பின்னர் உருவாக்கத்தை இயக்கவும் `npm run build`.
 
 #### Python
 
-*server.py* என்ற கோப்பை உருவாக்குக
-
-```sh
-touch server.py
-```
+உங்கள் திருத்தியில் *server.py* என்ற பெயரில் ஒரு கோப்பை உருவாக்கவும்.
 
 #### .NET
 
-தேவையான NuGet தொகுப்புகளை நிறுவுக:
+தேவையான NuGet தொகுப்புகளை நிறுவவும் (இந்தப் பாடம் .NET 10 SDK-ஐப் பயன்படுத்துகிறது):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-ஜாவா Spring Boot திட்டங்களில், திட்ட கட்டமைப்பு தானாக உருவாக்கப்படுகிறது.
+Java Spring Boot திட்டங்களுக்கு, திட்டக் கட்டமைப்பு தானாக உருவாக்கப்படுகிறது.
 
 #### Rust
 
-Rust இல், `cargo init` இயக்கப்பட்டபோது *src/main.rs* கோப்பு இயல்பாக உருவாக்கப்படும். அந்த கோப்பை திறந்து இயல்புச்செயல்பாட்டைக் களைந்து விடவும்.
+Rust-இல், இயல்பாகவே *src/main.rs* என்ற கோப்பு உருவாக்கப்படும்; நீங்கள் `cargo init`இயக்கும்போது. கோப்பைத் திறந்து, இயல்புநிலைக் குறியீட்டை நீக்கவும்.
 
-### -4- சர்வர் குறியீட்டை உருவாக்குக
+### -4- சேவையகக் குறியீட்டை உருவாக்குதல்
 
 #### TypeScript
 
-*index.ts* என்ற கோப்பை உருவாக்கி இதைக் கீழ்காணும் குறியீட்டுடன் நிரப்புக:
+நவீன சேவையகத்தையும் சேவை வழங்கும் நுழைவுப் புள்ளியையும் இறக்குமதி செய்யவும். பதிவுகளை ஒரு factory-யில் வைக்கவும்; சேவை வழங்கும் நுழைவுப் புள்ளி கண்டறிதல், ஒவ்வொரு கோரிக்கைக்குமான மெட்டாடேட்டா மற்றும் wire முடிவு புலங்களைச் சேர்க்கிறது.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// ஒரு MCP சேவையகம் உருவாக்கவும்
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-இப்பொழுது ஒரு சர்வரைக் கொண்டுள்ளோம், ஆனாலும் அது பல செயல்கள் செய்யவில்லை, அதை சரியாக்குவோம்.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# ஒரு MCP சர்வரை உருவாக்கவும்
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-ஜாவாவிற்கு, முதலில் முக்கிய சர்வர் கூறுகளை உருவாக்குக. முதலில், முக்கிய பயன்பாட்டு வகுப்பை மாற்றுக:
+Java-வில், சேவையகத்தின் அடிப்படைக் கூறுகளை உருவாக்கவும். முதலில், பிரதான பயன்பாட்டு வகுப்பை மாற்றவும்:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-கணக்குபெறல் சேவையை உருவாக்குக *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+கால்குலேட்டர் சேவையை உருவாக்கவும் *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**உற்பাদனத்திற்கு தயாரான சேவைக்கான விருப்ப கூறுகள்:**
+<details>
+<summary>விருப்பத்திற்குரிய Java கண்டறிதல் கூறுகள்</summary>
 
-துவக்க கட்டமைப்பை உருவாக்குக *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+இந்தக் கூடுதல் கூறுகள் சேவையகத்தைப்
+உற்பத்திச் சூழலுக்குப் பாதுகாப்பானதாக மாற்றாது; தொலைநிலை நிறுவலுக்குக் கூடுதல் கட்டுப்பாடுகள் தேவை.
+
+தொடக்க உள்ளமைவை உருவாக்கவும் *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-ஆரோக்கியக் குறியாளர் உருவாக்குக *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+நலநிலை கட்டுப்படுத்தியை உருவாக்கவும் *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-விதிவிலக்கு கையாளுனரை உருவாக்குக *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+விதிவிலக்குக் கையாளியை உருவாக்கவும் *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // பெறுநர்கள்
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-தனிப்பயன் பேனரை உருவாக்குக *src/main/resources/banner.txt*:
+தனிப்பயன் பதாகையை உருவாக்கவும் *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-கீழ்காணும் குறியீட்டை *src/main.rs* கோப்பின் மேல் பகுதி சேர்க்கவும். இது MCP சர்வருக்கான தேவையான நூலகங்கள் மற்றும் தொகுதிகளை இறக்குமதி செய்கிறது.
+பின்வரும் குறியீட்டை கோப்பின் தொடக்கத்தில் சேர்க்கவும் *src/main.rs* இந்தக் கோப்பு உங்கள் MCP சேவையகத்துக்குத் தேவையான நூலகங்களையும் தொகுதிகளையும் இறக்குமதி செய்கிறது.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-கணக்குபெறல் சர்வர் எளிதாக இரண்டு எண்களை கூட்டக்கூடியது. கணக்குபெறல் கோரிக்கை ஒன்றை பிரதிநிதித்துவம் செய்ய ஒரு struct உருவாக்குவோம்.
+கால்குலேட்டர் சேவையகம் இரண்டு எண்களைக் கூட்டும் எளிய ஒன்றாக இருக்கும். கால்குலேட்டர் கோரிக்கையைக் குறிக்க ஒரு struct உருவாக்குவோம்.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-அடுத்து, கணக்குப் பெற்று சர்வரை பிரதிநிதித்துவம் செய்ய struct ஒன்றை உருவாக்கவும். இந்த struct கருவி வழிசெலுத்தியை (tool router), இதன் உள்ளே கருவிகளை பதிவு செய்ய பயன்படுத்தப்படும்.
+அடுத்து, கால்குலேட்டர் சேவையகத்தைக் குறிக்க ஒரு struct உருவாக்கவும். கருவிகளைப் பதிவு செய்யப் பயன்படும் கருவி திசைவியை இந்த struct கொண்டிருக்கும்.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-இப்போது, சர்வர் தகவலை வழங்க சர்வர் ஹேண்ட்லரை அமல்படுத்துவதற்காக `Calculator` struct ஐ செயல்படுத்துவோம்.
+இப்போது, `Calculator` புதிய சேவையக நிகழ்வை உருவாக்க struct-ஐ செயல்படுத்தவும்; சேவையகத் தகவலை வழங்க, சேவையகக் கையாளியையும் செயல்படுத்தவும்.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-கடைசியாக, சர்வரை துவக்குவதற்கு முதன்மை செயல்பாட்டை (main function) செயல்படுத்த வேண்டும். இந்த செயல்பாடு `Calculator` struct உதாரணத்தை உருவாக்கி அதை நிலையான உள்ளீடு/வெளியேற்றம் வழியாக சேவை செய்யும்.
+இறுதியாக, சேவையகத்தைத் தொடங்க main செயல்பாட்டைச் செயல்படுத்த வேண்டும். இந்தச் செயல்பாடு `Calculator` struct-இன் நிகழ்வை உருவாக்கி, நிலையான உள்ளீடு/மற்றும் வெளியீடு வழியாக அதைச் சேவையாற்றும்.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-சர்வர் இப்போது தன்னுடைய அடிப்படை தகவலை வழங்க தயாராக உள்ளது. அடுத்து கூட்டல் செயல்பாட்டை செய்ய ஒரு கருவியைச் சேர்ப்போம்.
+சேவையகம் இப்போது தன்னைப் பற்றிய அடிப்படைத் தகவலை வழங்கத் தயாராக உள்ளது. அடுத்து, கூட்டலைச் செய்யும் கருவியைச் சேர்ப்போம்.
 
-### -5- கருவி மற்றும் வளங்களைச் சேர்க்க
+### -5- கருவியையும் வளத்தையும் சேர்த்தல்
 
-கீழ்காணும் குறியீட்டைச் சேர்த்து ஒரு கருவி மற்றும் வளங்களைச் சேர்க்கவும்:
+பின்வரும் குறியீட்டைச் சேர்ப்பதன் மூலம் ஒரு கருவியையும் வளத்தையும் சேர்க்கவும்:
 
 #### TypeScript
 
+ஃபேக்டரிக்குள், முழுமையான திட்டவிவரத்துடன் ஒரு கருவியையும் வள வார்ப்புருவையும் பதிவு செய்யவும்:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,46 +866,28 @@ server.resource(
 );
 ```
 
-உங்கள் கருவி `a` மற்றும் `b` என்ற அளவுருக்களை எடுத்துக் கொண்டு கீழ்க்காணும் வடிவில் பதிலை வழங்கும் ஒரு செயல்பாட்டை இயக்கும்:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-உங்கள் வளம் "greeting" என்ற சரத்தை வழியாக அணுகப்படுகிறது மற்றும் `name` என்ற அளவுருக்களுடன் கருவிக்கு ஒத்த பதிலை உருவாக்கும்:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+கருவி முடிவுகளில் `content`; வள முடிவுகளில் `contents`. SDK `resultType: "complete"` கம்பி நெறிமுறை எல்லையில் இதைச் சேர்க்கிறது.
 
 #### Python
 
 ```python
-# ஒரு கூட்டல் கருவியைச் சேர்க்கவும்
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# ஒரு இயக்கங்கள் அங்கீகார வளத்தைச் சேர்க்கவும்
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-மேல் குறியீட்டில் நாம்:
+மேலே உள்ள குறியீட்டில் நாம் செய்தவை:
 
-- `add` என்ற கருவி உருவாக்கியுள்ளோம், இது `a` மற்றும் `b` என்ற இரண்டு முழு எண்களை எடுத்துக் கொள்கிறது.
-- `greeting` என்ற வளத்தை உருவாக்கியுள்ளோம், இது `name` என்ற அளவுருவை ஏற்கிறது.
+- ஒரு கருவியை வரையறுத்தோம் `add` அளவுருக்களைப் பெறும் `a` மற்றும் `b`இரண்டும் முழு எண்கள்.
+- என்று அழைக்கப்படும் ஒரு வளத்தை உருவாக்கினோம் `greeting` அளவுருவைப் பெறும் `name`.
 
 #### .NET
 
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-கருவிகள் ஏற்கனவே முன்பு படியில் உருவாக்கப்பட்டுள்ளன.
+முந்தைய படியிலேயே கருவிகள் உருவாக்கப்பட்டுள்ளன.
 
 #### Rust
 
-`impl Calculator` பிளாக்குக்குள் புதிய கருவியை சேர்க்கவும்:
+இதற்குள் ஒரு புதிய கருவியைச் சேர்க்கவும் `impl Calculator` தொகுதி:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- கடைசி குறியீடு
+### -6- இறுதிக் குறியீடு
 
-சர்வர் துவங்க முழுமையான கடைசி குறியீட்டைச் சேர்ப்போம்:
+சேவையகம் தொடங்குவதற்குத் தேவையான இறுதிக் குறியீட்டைச் சேர்ப்போம்:
 
 #### TypeScript
 
-```typescript
-// stdin இல் இருந்து மெசேஜ்களை பெறத் தொடங்கி, stdout இல் மெசேஜ்களை அனுப்புதல்
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-முழு குறியீடு இதோ:
+பழைய இணைப்பை கைமுறையாக இணைப்பதற்குப் பதிலாக ஃபேக்டரியைச் சேவையாற்றவும். முழுமையாக்கவும் `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// ஒரு MCP சர்வரை உருவாக்கவும்
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// ஒரு கூட்டல் கருவியை சேர்க்கவும்
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// ஒரு இயக்கமுள்ள வரவேற்பு வளத்தை சேர்க்கவும்
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// stdin இல் இருந்து செய்திகள் பெறத் தொடங்கி stdout இல் செய்திகள் அனுப்பவும்
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# ஒரு MCP சேவையகத்தை உருவாக்கவும்
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# ஒரு கூட்டல் கருவியைச் சேர்க்கவும்
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# ஒரு மாறிக்கொள்ளக்கூடிய வரவேற்பு வளத்தைச் சேர்க்கவும்
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# பிரதான நிறைவேற்றும் பகுதி - சேவையகத்தை இயக்க இது அவசியம்
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-கீழ்காணும் உள்ளடக்கத்துடன் Program.cs கோப்பை உருவாக்கவும்:
+பின்வரும் உள்ளடக்கத்துடன் Program.cs கோப்பை உருவாக்கவும்:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-உங்கள் முழுமையான முதன்மை பயன்பாட்டு வகுப்பு பின்வருமாறு இருக்கும்:
+உங்கள் முழுமையான முதன்மைப் பயன்பாட்டு வகுப்பு இவ்வாறு இருக்க வேண்டும்:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust சர்வருக்கான இறுதி குறியீடு பின்வருமாறு இருக்கும்:
+Rust சேவையகத்துக்கான இறுதிக் குறியீடு இவ்வாறு இருக்க வேண்டும்:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- சர்வரை சோதிக்கவும்
+### -7- சேவையகத்தைச் சோதித்தல்
 
-கீழ்காணும் கட்டளையுடன் சர்வரைத் துவங்குக:
+பின்வரும் கட்டளையுடன் சேவையகத்தைத் தொடங்கவும்:
 
 #### TypeScript
+
+கிளையண்டை இணைக்கும் முன் கட்டமைக்கவும்:
 
 ```sh
 npm run build
 ```
+
+`npm start` stdin-இல் JSON-RPC-க்காகக் காத்திருக்கிறது. கிளையண்ட் அல்லது Inspector பொதுவாக இந்தச் செயல்முறையைத் தானாகவே தொடங்கும்.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> MCP இன்ஸ்பெக்டரைப் பயன்படுத்த, `mcp dev server.py` ஐப் பயன்படுத்துங்கள், இது இன்ஸ்பெக்டரை தானாகத் துவக்கி தேவையான பிராக்சி ஒப்பந்த டோகனை வழங்கும். `mcp run server.py` பயன்படுத்தினால், இன்ஸ்பெக்டரை கைமுறையாகத் துவக்கி இணைப்பை அமைக்க வேண்டியிருக்கும்.
+சேவையகம் stdio வழியாகக் கிளையண்டுக்காகக் காத்திருக்கிறது. தொடங்குவதற்கு முன் Ctrl+C அழுத்தி அதை நிறுத்தவும்
+Inspector-ஐ; அது தனக்கென ஒரு சேவையகச் செயல்முறையைத் தொடங்கும்.
 
 #### .NET
 
-உங்கள் திட்ட அடைவிலுள்ளீர்கள் என்பதை உறுதிசெய்க:
+திட்டக் கோப்பகத்திலிருந்து:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-சர்வரை வடிவமைத்து இயக்கு கீழ்காணும் கட்டளைகளைப்பயன்படுத்தவும்:
+சேவையகத்தை வடிவமைத்து இயக்க, பின்வரும் கட்டளைகளை இயக்கவும்:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- இன்ஸ்பெக்டரை பயன்படுத்தி இயக்குதல்
+### -8- Inspector-ஐப் பயன்படுத்தி இயக்குதல்
 
-இன்ஸ்பெக்டர் ஒரு சிறந்த கருவி, இது உங்கள் சர்வரை துவங்கி அதனுடன் தொடர்பு கொண்டு செயல்பாட்டை சோதிக்க உதவும். இதோ துவங்குவோம்:
+Inspector என்பது உங்கள் சேவையகத்தைத் தொடங்கி, அது சரியாகச் செயல்படுகிறதா எனச் சோதிக்க அதனுடன் தொடர்புகொள்ள உதவும் சிறந்த கருவியாகும். அதைத் தொடங்குவோம்:
 
 > [!NOTE]
-> "command" புலத்தில் இது வேறுபடலாம், ஏனெனில் அது உங்கள் குறிப்பிட்ட ரன்ன்டைம்/ஐயுடன் சர்வர் இயக்கக்கான கட்டளையை கொண்டிருக்கும்.
+> உங்கள் குறிப்பிட்ட இயக்கநேரத்தைக் கொண்டு சேவையகத்தை இயக்குவதற்கான கட்டளை அதில் இருப்பதால், "command" புலத்தில் உள்ள உரை வேறுபட்டிருக்கலாம்/
 
 #### TypeScript
 
+நவீன கண்டறிதல் இயக்கப்பட்ட நிலையில் Inspector 2.18.0-ஐ இயக்கவும்:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-அல்லது இதனை உங்கள் *package.json* இல் `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` என சேர்த்து பிறகு `npm run inspector` ஐ இயக்கவும்
+நெறிமுறை காலகட்டத்தைத் தேர்ந்தெடுக்கவும் **நவீன** என்பதையும் Inspector UI-இல் தேர்ந்தெடுக்கவும். ஒரு கிளையண்ட் பின்வருவதைத் துல்லியமாகக் குறிப்பிட வேண்டும்: `2026-07-28`; SDK கிளையண்டின் இயல்புநிலை பழைய முறையாகும்.
 
 #### Python
 
-Python Node.js கருவியான inspector-ஐ சுற்றி அமைக்கிறது. கீழ்காணும் வழியில் இதனை இயக்க முடியும்:
+இதைக் கொண்டுள்ள கோப்பகத்திலிருந்து `server.py`, குறிப்பிட்ட Inspector-ஐத் தொடங்கவும்:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-இருப்பினும், இது கருவியில் கிடைக்கும் அனைத்து முறைகளையும் அமல்படுத்தவில்லை ஆகவே நீங்கள் கீழே உள்ளவற்றைப் போல நேரடியாக Node.js கருவியை இயக்க பரிந்துரைக்கப்படுகிறது:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-நீங்கள் ஸ்கிரிப்டுகளை இயக்க கட்டளைகள் மற்றும்_arguments_ஐ அமைக்க அனுமதிக்கும் கருவி அல்லது IDE ஒன்றைப் பயன்படுத்தினால்,
-`Command` புலத்தில் `python` மற்றும் `Arguments` ஆவது `server.py` என அமைக்க உறுதி செய்யுங்கள். இது ஸ்கிரிப்ட் சரியாக இயங்குவதை உறுதி செய்யும்.
+ஸ்கிரிப்டுகளை இயக்குவதற்கான கட்டளைகளையும் வாதங்களையும் உள்ளமைக்க அனுமதிக்கும் கருவி அல்லது IDE-ஐப் பயன்படுத்தினால், 
+இதனை அமைக்கவும் `python` உள்ள `Command` புலத்தில், மேலும் `server.py` என அமைக்கவும் `Arguments`. இதனால் ஸ்கிரிப்ட் சரியாக இயங்கும்.
 
 #### .NET
 
-உங்கள் திட்ட அடைவில் இருப்பதை உறுதி செய்யுங்கள்:
+திட்டக் கோப்பகத்திலிருந்து:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-உங்கள் calculator server இயங்கிவருவதை உறுதி செய்யுங்கள்
-இன்ப்ஸ்பெக்டரை இயக்குங்கள்:
+உங்கள் கால்குலேட்டர் சேவையகம் இயங்குகிறதா என உறுதிசெய்து, பின்னர் Inspector-ஐத் தொடங்கவும்:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-இன்ப்ஸ்பெக்டர் வலை முகப்பில்:
+Inspector இணைய இடைமுகத்தில்:
 
-1. பரிமாற்ற வகையாக "SSE" ஐ தேர்ந்தெடுக்கவும்
-2. URL ஐ இந்தவாறு அமைக்கவும்: `http://localhost:8080/sse`
-3. "Connect" ஐ கிளிக் செய்க
+1. போக்குவரத்து வகையாக "Streamable HTTP"-ஐத் தேர்ந்தெடுக்கவும்
+2. URL-ஐ இவ்வாறு அமைக்கவும்: `http://127.0.0.1:8080/mcp`
+3. "Connect" என்பதைக் கிளிக் செய்யவும்
 
-![Connect](../../../../translated_images/ta/tool.163d33e3ee307e20.webp)
+பின்வரும் பழைய Inspector 0.10.2 திரைப்பிடிப்பு, கருவி முடிவைக் காட்டுகிறது. இது
+தற்போதைய Java அமைப்பைக் காட்டாமல், நீக்கப்பட்ட HTTP+SSE போக்குவரத்தைக் காட்டுகிறது.
 
-**நீங்கள் இப்போது சர்வருடன் இணைக்கப்பட்டுள்ளீர்கள்**
-**Java சர்வர் சோதனை பகுதி இப்போது முடிந்துள்ளது**
+![பழைய HTTP+SSE வழியாக வகுத்தல் முடிவைக் காட்டும் Inspector 0.10.2.](../../../../translated_images/ta/tool.163d33e3ee307e20.webp)
 
-அடுத்த பகுதி சர்வருடன் தொடர்பு கொள்ளும் பற்றியது.
+அடுத்து, சேவையகத்துடன் தொடர்புகொள்ளவும்.
 
-நீங்கள் பின்வரும் பயனர் இடைமுகத்தை காண்பீர்கள்:
+அடுத்த இரண்டு திரைப்பிடிப்புகள், வேறுபட்ட stdio சேவையகத்துடன் Inspector 0.8.0-ஐக் காட்டுகின்றன.
+அவை இணைப்பு நிலையை மட்டுமே காட்டுகின்றன; Java அமைப்பையோ
+தற்போதைய Inspector தளவமைப்பையோ காட்டவில்லை.
 
-![Connect](../../../../translated_images/ta/connect.141db0b2bd05f096.webp)
+![இணைக்கப்படாத stdio சேவையகத்தையும் Connect பொத்தானையும் காட்டும் Inspector 0.8.0.](../../../../translated_images/ta/connect.141db0b2bd05f096.webp)
 
-1. இணைப்பைத் தெரிவுசெய்து சர்வருடன் இணைக
-  சர்வருடன் இணைந்ததும், கீழ்க்காணும் விஷயங்களை நீங்கள் காண்பீர்கள்:
+1. சேவையகத்துடன் இணைக்கவும். கீழே உள்ள பழைய திரைப்பிடிப்பு பச்சை நிற
+   **இணைக்கப்பட்டது** குறியீட்டைக் காட்டுகிறது.
 
-  ![Connected](../../../../translated_images/ta/connected.73d1e042c24075d3.webp)
+   ![இணைக்கப்பட்ட stdio சேவையகத்தையும் பச்சை நிற Connected குறியீட்டையும் காட்டும் Inspector 0.8.0.](../../../../translated_images/ta/connected.73d1e042c24075d3.webp)
 
-1. "Tools" மற்றும் "listTools" ஐ தேர்ந்தெடுக்கவும், "Add" தோன்றும், "Add" ஐ தேர்ந்தெடுத்து அளவுரு மதிப்புகளை நிரப்பவும்.
+1. தேர்ந்தெடுக்கவும் **கருவிகள்**, கருவிகளின் பட்டியலைக் காண்பிக்கவும், தேர்ந்தெடுக்கவும் `add`, பின்னர் அளவுரு மதிப்புகளை நிரப்பவும்.
 
-  நீங்கள் பின்வரும் பதிலை காண்பீர்கள், அதாவது "add" கருவியில் இருந்து பெறப்பட்ட முடிவு:
+   கீழே உள்ள பழைய stdio திரைப்பிடிப்பு ஒரு `add` முடிவைக் காட்டுகிறது:
 
-  ![Result of running add](../../../../translated_images/ta/ran-tool.a5a6ee878c1369ec.webp)
+   ![7 மற்றும் 9 ஆகிய உள்ளீடுகளையும் 16 என்ற முடிவையும் காட்டும் Inspector 0.8.0.](../../../../translated_images/ta/ran-tool.a5a6ee878c1369ec.webp)
 
-வாழ்த்துக்கள், நீங்கள் உங்கள் முதல் சர்வரை உருவாக்கி இயக்க முடிந்தது!
+வாழ்த்துகள், உங்கள் முதல் சேவையகத்தை உருவாக்கி இயக்கிவிட்டீர்கள்!
 
 #### Rust
 
-MCP Inspector CLI உடன் Rust சர்வரை இயக்க, பின்வரும் கட்டளையை பயன்படுத்துங்கள்:
+MCP Inspector CLI மூலம் Rust சேவையகத்தை இயக்க, பின்வரும் கட்டளையைப் பயன்படுத்தவும்:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### அதிகாரப்பூர்வ SDKகள்
+### அதிகாரப்பூர்வ SDK-கள்
 
-MCP பல மொழிகளுக்குமான அதிகாரப்பூர்வ SDKகளை வழங்குகிறது:
+பல மொழிகளுக்கான அதிகாரப்பூர்வ SDK-களை MCP வழங்குகிறது:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft உடன் ஒத்துழைப்பில் பராமரிக்கப்படுகிறது
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI உடன் ஒத்துழைப்பில் பராமரிக்கிறது
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft உடன் இணைந்து பராமரிக்கப்படுகிறது
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI உடன் இணைந்து பராமரிக்கப்படுகிறது
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - அதிகாரப்பூர்வ TypeScript செயலாக்கம்
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - அதிகாரப்பூர்வ Python செயலாக்கம்
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - அதிகாரப்பூர்வ Kotlin செயலாக்கம்
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI உடன் ஒத்துழைப்பில் பராமரிக்கப்படுகிறது
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI உடன் இணைந்து பராமரிக்கப்படுகிறது
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - அதிகாரப்பூர்வ Rust செயலாக்கம்
 
-## முக்கிய கருத்துக்கள்
+## முக்கிய குறிப்புகள்
 
-- மொழி-சார்ந்த SDKகளுடன் MCP அபிவிருத்தி சூழலை அமைத்தல் எளிதாக உள்ளது
-- MCP சர்வர்களை உருவாக்குதல் என்பது தெளிவான திட்டங்களுடன் கருவிகளை உருவாக்கி பதிவு செய்வதில் உள்ளது
-- விசாரணை மற்றும் பிழை பரிசோதனை MCP செயலாக்கங்களுக்கு அவசியமானவை
+- மொழிக்கேற்ற SDK-களைப் பயன்படுத்துவதால் MCP மேம்பாட்டு சூழலை அமைப்பது எளிது
+- MCP சேவையகங்களை உருவாக்குவதில் தெளிவான திட்டவிவரங்களுடன் கருவிகளை உருவாக்கிப் பதிவு செய்வது அடங்கும்
+- நம்பகமான MCP செயலாக்கங்களுக்கு சோதனையும் பிழைத்திருத்தமும் அவசியம்
+
+## உங்கள் புரிதலைச் சரிபார்க்கவும்
+
+ஒரு கிளையண்ட் சேவையகக் கருவியை அழைக்கும்போது என்ன நடக்கும்? சேவையகம் கருவியின்
+கையாளியை இயக்கி, அதன் முடிவை கிளையண்டுக்குத் திருப்பி அனுப்பும். பாதுகாப்பான கையாளி, அதன் உள்ளீடுகளை
+சரிபார்க்க வேண்டும்.
 
 ## மாதிரிகள்
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Java கால்குலேட்டர்](../samples/java/calculator/README.md)
+- [.NET கால்குலேட்டர்](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript கால்குலேட்டர்](../samples/javascript/README.md)
+- [TypeScript கால்குலேட்டர்](../samples/typescript/README.md)
+- [Python கால்குலேட்டர்](../../../../03-GettingStarted/samples/python)
+- [Rust கால்குலேட்டர்](../../../../03-GettingStarted/samples/rust)
 
-## பணிகள்
+## பயிற்சிப் பணி
 
-உங்கள் தேர்ந்த கருவியுடன் ஒரு எளிய MCP சர்வரை உருவாக்குங்கள்:
+உங்கள் விருப்பமான கருவியைக் கொண்ட எளிய MCP சேவையகத்தை உருவாக்கவும்:
 
-1. உங்கள் விருப்ப மொழியில் கருவியை செயல்படுத்துங்கள் (.NET, Java, Python, TypeScript, அல்லது Rust).
-2. உள்ளீட்டு அளவுருக்கள் மற்றும் திருப்பி விடும் மதிப்புகளை வரையறுக்கவும்.
-3. சர்வர் முறையாக இயங்குவதை உறுதிப்படுத்த இன்ஸ்பெக்டர் கருவியை இயக்கவும்.
-4. பல்வேறு உள்ளீடுகளுடன் செயல்பாட்டைப் பரிசோதிக்கவும்.
+1. விருப்பமான மொழியில் கருவியைச் செயல்படுத்தவும் (.NET, Java, Python, TypeScript அல்லது Rust).
+2. உள்ளீட்டு அளவுருக்களையும் திரும்ப வழங்கப்படும் மதிப்புகளையும் வரையறுக்கவும்.
+3. சேவையகம் திட்டமிட்டபடி செயல்படுவதை உறுதிசெய்ய Inspector கருவியை இயக்கவும்.
+4. பல்வேறு உள்ளீடுகளைக் கொண்டு செயலாக்கத்தைச் சோதிக்கவும்.
 
 ## தீர்வு
 
-[Solution](./solution/README.md)
+[தீர்வு](./solution/README.md)
 
-## கூடுதல் ஆதாரங்கள்
+## கூடுதல் வளங்கள்
 
-- [Azure இல் Model Context Protocol பயன்படுத்தி Build Agents உருவாக்குதல்](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Azure Container Apps உடன் அடிக்கடி இயங்கும் MCP (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Azure-இல் Model Context Protocol மூலம் முகவர்களை உருவாக்குதல்](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## அடுத்து என்ன
 
-அடுத்து: [MCP கிளயண்ட்களுடன் ஆரம்பிப்பது](../02-client/README.md)
+அடுத்து: [MCP கிளையண்டுகளுடன் தொடங்குதல்](../02-client/README.md)
 
 ---
 

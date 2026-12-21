@@ -1,110 +1,127 @@
-# Weather MCP Server
+# MCP poslužitelj za GitHub workflow
 
-Ovo je primjer MCP Servera u Pythonu koji implementira alate za vremensku prognozu s lažnim odgovorima. Može se koristiti kao osnova za vlastiti MCP Server. Uključuje sljedeće značajke:
+Naučite kako izričito odobriti kloniranje Git repozitorija i pokretanje uređivača.
+Ova je lekcija namijenjena za [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython **3.13.17**, MCP SDK **2.3.0**, neobavezni debugpy **1.8.22**,
+i neobavezni Inspector **2.18.0**. Ovi lokalni alati za učenje nisu
+autentificirana produkcijska usluga.
 
-- **Weather Tool**: alat koji pruža lažne vremenske informacije na temelju zadane lokacije.
-- **Git Clone Tool**: alat koji klonira git repozitorij u određenu mapu.
-- **VS Code Open Tool**: alat koji otvara mapu u VS Code ili VS Code Insiders.
-- **Connect to Agent Builder**: značajka koja vam omogućuje povezivanje MCP servera s Agent Builderom za testiranje i otklanjanje pogrešaka.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: značajka koja vam omogućuje otklanjanje pogrešaka MCP Servera pomoću MCP Inspectora.
+Ovo je izvršni prateći materijal za [Lab 4](../../README.md). Poslužitelj izlaže
+dva alata, ali operater mora izričito odobriti njihove nuspojave.
+Popis dopuštenih adresa obuhvaća URL-ove repozitorija koje operater dopušta.
 
-## Početak rada s Weather MCP Server predloškom
+## Instalacija i pokretanje
 
-> **Preduvjeti**
->
-> Za pokretanje MCP Servera na vašem lokalnom razvojnom računalu, potrebni su vam:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (potrebno za alat git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) ili [VS Code Insiders](https://code.visualstudio.com/insiders/) (potrebno za alat open_in_vscode)
-> - (*Opcionalno - ako preferirate uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+U ovom direktoriju, u PowerShellu:
 
-## Priprema okruženja
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Postoje dva pristupa za postavljanje okruženja za ovaj projekt. Možete odabrati onaj koji vam više odgovara.
+Krajnja točka je `http://127.0.0.1:3001/mcp`. Za klijente stdio upotrijebite isti
+tumač s `src\__init__.py stdio`. Oba su alata odmah navedena,
+ali se nuspojave odbijaju sve dok operater ne konfigurira dopuštenja.
+Kad završite, zaustavite HTTP poslužitelj kombinacijom Ctrl+C.
 
-> Napomena: Ponovno učitajte VSCode ili terminal kako biste osigurali korištenje Python virtualnog okruženja nakon stvaranja virtualnog okruženja.
+Za uv postavite `UV_PROJECT_ENVIRONMENT` na kratku namjensku putanju, primjerice
+`$env:TEMP\mcp10-github-uv`. Za primijenjeno transitive rješenje pokrenite
+`uv sync --frozen --extra dev
+--python 3.13.17`, a zatim `uv run --frozen python src/__init__.py http`.
+Pogledajte napomene za postavljanje i platforme u modulu [modula](../../../README.md#install-and-test-the-complete-module).
 
-| Pristup | Koraci |
-| -------- | ----- |
-| Korištenje `uv` | 1. Kreirajte virtualno okruženje: `uv venv` <br>2. Pokrenite VSCode naredbu "***Python: Select Interpreter***" i odaberite Python iz kreiranog virtualnog okruženja <br>3. Instalirajte ovisnosti (uključujući razvojne): `uv pip install -r pyproject.toml --extra dev` |
-| Korištenje `pip` | 1. Kreirajte virtualno okruženje: `python -m venv .venv` <br>2. Pokrenite VSCode naredbu "***Python: Select Interpreter***" i odaberite Python iz kreiranog virtualnog okruženja<br>3. Instalirajte ovisnosti (uključujući razvojne): `pip install -e .[dev]` |
+## Odobravanje određenog tijeka rada
 
-Nakon postavljanja okruženja, možete pokrenuti server na svom lokalnom razvojnom računalu putem Agent Buildera kao MCP klijenta za početak rada:
-1. Otvorite VS Code Debug panel. Odaberite `Debug in Agent Builder` ili pritisnite `F5` za početak otklanjanja pogrešaka MCP servera.
-2. Koristite AI Toolkit Agent Builder za testiranje servera s [ovim promptom](../../../../../../../../../../../open_prompt_builder). Server će biti automatski povezan s Agent Builderom.
-3. Kliknite `Run` za testiranje servera s promptom.
+Zaustavite poslužitelj prije promjene njegova okruženja. U vlastitom terminalu
+odaberite namjenski postojeći radni prostor koji nije radna kopija nastavnog materijala.
+Upotrijebite HTTPS repozitorij GitHuba za koji imate ovlaštenje za čitanje:
 
-**Čestitamo**! Uspješno ste pokrenuli Weather MCP Server na svom lokalnom razvojnom računalu putem Agent Buildera kao MCP klijenta.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Što je uključeno u predložak
+Najprije sami izradite `C:\mcp-workshop` ; poslužitelj neće odabrati radni prostor
+na macOS-u/Linuxu upotrijebite apsolutnu izvornu putanju do izvršne datoteke VS Codea, a ne
+omotnicu ljuske. Izdanje Insiders koristi `MCP_VSCODE_INSIDERS_EXE` i argument
+`use_insiders: true` alata.
 
-| Mapa / Datoteka | Sadržaj                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode datoteke za otklanjanje pogrešaka                   |
-| `.aitk`      | Konfiguracije za AI Toolkit                |
-| `src`        | Izvorni kod za weather mcp server          |
+| Alat | Argumenti | Uspješan strukturirani rezultat |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Mapa i URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Mapa i uređivač |
 
-## Kako otkloniti pogreške Weather MCP Servera
+Za kloniranje upotrijebite točan URL s popisa dopuštenih adresa i novu relativnu ciljnu mapu.
+Pokretanje uređivača zahtijeva postojeću relativnu mapu i neobavezni `use_insiders`.
+Može se odvojiti zarezima više odobrenih URL-ova repozitorija. Nisu dopušteni zamjenski znakovi,
+vjerodajnice u URL-ovima, lokalni Git URL-ovi ni proizvoljni hostovi.
+Podmoduli se ne kloniraju rekurzivno. Putanje mapa moraju se u cijelosti nalaziti
+unutar radnog prostora. Nemojte neprovjerenim lokalnim korisnicima dati pristup za pisanje u taj
+radni prostor: provjere putanja ne štite od istodobnih promjena datotečnog sustava.
 
-> Napomene:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizualni alat za programere za testiranje i otklanjanje pogrešaka MCP servera.
-> - Svi načini otklanjanja pogrešaka podržavaju prekidne točke, pa možete postaviti prekidne točke u kod implementacije alata.
+Najprije testirajte otkrivanje alata i ponašanje pri odbijanju pomoću
+[zajedničkih uputa za Inspector](../../../inspector/README.md). Stvarno kloniranje
+zahtijeva odobrenje operatera i pristup mreži. Rezultat alata koji potvrđuje pokretanje uređivača
+ne dokazuje da se njegovo grafičko sučelje prikazalo ni da je projekt pouzdan.
+Pregledajte klonirani kod i upotrijebite VS Code Workspace Trust prije nego što omogućite proširenja,
+zadatke ili skripte projekta.
 
-## Dostupni alati
+## Otklanjanje pogrešaka i testiranje
 
-### Weather Tool
-Alat `get_weather` pruža lažne vremenske informacije za određenu lokaciju.
+Zaustavite poslužitelj i pokrenite ga pod debugpyjem:
 
-| Parametar | Tip | Opis |
-| --------- | ---- | ----------- |
-| `location` | string | Lokacija za koju se traži vremenska prognoza (npr. ime grada, država ili koordinate) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-Alat `git_clone_repo` klonira git repozitorij u određenu mapu.
+U VS Codeu odaberite okruženje i povežite se s priključkom 5678 pomoću Python Debuggera.
+Zasebno povežite MCP klijent; ne postoji automatski profil za pokretanje Toolkita.
 
-| Parametar | Tip | Opis |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL git repozitorija koji se klonira |
-| `target_folder` | string | Put do mape u koju će se repozitorij klonirati |
+Da biste isprobali alate bez vanjskih radnji na GitHubu ili radnoj površini, upotrijebite
+[okruženje za provjeru valjanosti u korijenu modula](../../../README.md#install-and-test-the-complete-module).
+Iz direktorija modula:
 
-Alat vraća JSON objekt s:
-- `success`: Boolean koji označava je li operacija bila uspješna
-- `target_folder` ili `error`: Put kloniranog repozitorija ili poruka o pogrešci
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Alat `open_in_vscode` otvara mapu u VS Code ili VS Code Insiders aplikaciji.
+Testovi upotrebljavaju privremeni Git repozitorij, zabilježeni proces uređivača i stvarno
+usmjeravanje poziva MCP alatima. Ne kloniraju repozitorij s GitHuba, ne mijenjaju radnu kopiju nastavnog materijala
+niti pokreću stvarni uređivač.
 
-| Parametar | Tip | Opis |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Put do mape koja se otvara |
-| `use_insiders` | boolean (opcionalno) | Koristiti li VS Code Insiders umjesto regularnog VS Code-a |
+## Ograničenja za produkcijsku upotrebu
 
-Alat vraća JSON objekt s:
-- `success`: Boolean koji označava je li operacija bila uspješna
-- `message` ili `error`: Potvrda ili poruka o pogrešci
+HTTP se veže na loopback uz točan popis dopuštenih vrijednosti za zaglavlje Host/i zaglavlje Origin. Postavite `PORT` da biste ga promijenili
+i ažurirajte sve URL-ove klijenata. Nemojte javno izložiti neautentificirani poslužitelj.
+Za stolna računala prednost dajte stdio sučelju. Produkcijska upotreba zahtijeva
+[kontrole za autorizaciju i izolaciju](../../../README.md#connect-and-deploy-safely)
+opisane u pregledu modula.
 
-| Način otklanjanja pogrešaka | Opis | Koraci za otklanjanje pogrešaka |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Otklanjanje pogrešaka MCP servera u Agent Builderu putem AI Toolkit-a. | 1. Otvorite VS Code Debug panel. Odaberite `Debug in Agent Builder` i pritisnite `F5` za početak otklanjanja pogrešaka MCP servera.<br>2. Koristite AI Toolkit Agent Builder za testiranje servera s [ovim promptom](../../../../../../../../../../../open_prompt_builder). Server će biti automatski povezan s Agent Builderom.<br>3. Kliknite `Run` za testiranje servera s promptom. |
-| MCP Inspector | Otklanjanje pogrešaka MCP servera koristeći MCP Inspector. | 1. Instalirajte [Node.js](https://nodejs.org/)<br> 2. Postavite Inspector: `cd inspector` && `npm install` <br> 3. Otvorite VS Code Debug panel. Odaberite `Debug SSE in Inspector (Edge)` ili `Debug SSE in Inspector (Chrome)`. Pritisnite F5 za početak otklanjanja pogrešaka.<br> 4. Kada se MCP Inspector pokrene u pregledniku, kliknite gumb `Connect` da povežete ovaj MCP server.<br> 5. Zatim možete `List Tools`, odabrati alat, unijeti parametre i `Run Tool` za otklanjanje pogrešaka vašeg koda.<br> |
+## Otklanjanje poteškoća
 
-## Zadani portovi i prilagodbe
+- Ako se kloniranje odbije, provjerite podudara li se URL točno sa stavkom u
+  `MCP_ALLOWED_REPOSITORIES`, kao i postoji li `MCP_WORKSPACE` . Ponovno pokrenite
+  poslužitelj nakon promjene varijabli okruženja.
+- Ako cilj već postoji, odaberite drugu relativnu mapu. Nakon
+  vremenskog ograničenja pregledajte eventualnu djelomičnu ciljnu mapu prije ponovnog pokušaja.
+- Ako se pokretanje uređivača odbije, provjerite svoje odobrenje, `MCP_ALLOW_EDITOR`,
+  izvornu putanju do izvršne datoteke i postojeću mapu. Pokušaj pokretanja
+  ne dokazuje da se prozor uređivača otvorio.
+- Ako je priključak 3001 zauzet, zaustavite drugi poslužitelj ili postavite `PORT` i ažurirajte URL
+  klijenta.
 
-| Način otklanjanja pogrešaka | Portovi | Definicije | Prilagodbe | Napomena |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Uredite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) za promjenu navedenih portova. | N/A |
-| MCP Inspector | 3001 (Server); 5173 i 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Uredite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) za promjenu navedenih portova.| N/A |
-
-## Povratne informacije
-
-Ako imate bilo kakve povratne informacije ili prijedloge za ovaj predložak, molimo otvorite issue na [AI Toolkit GitHub spremištu](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Povratak na [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Napomena**:  
-Ovaj dokument je preveden pomoću AI prevoditeljske usluge [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo postići točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati službenim i autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni ljudski prijevod. Ne snosimo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja proizašla iz korištenja ovog prijevoda.
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

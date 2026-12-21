@@ -1,77 +1,98 @@
-# Käivita näidis
+# Kontrolli scope'iga piiratud OAuthi access-tokeneid
 
-## Loo keskkond
+See õppetund on suunatud [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Käivita kohalik MCP-server, mis aktsepteerib usaldatud väljastaja scope'iga piiratud tokeneid.
+
+## Mida õpid
+
+Kontrolli tokeni allkirja ja väiteid ning nõua kindlat scope'i.
+
+## Eeldused
+
+Kasuta CPython **3.13.17**, **mcp==2.3.0**, ja **PyJWT==2.15.1**.
+Vajad usaldatud väljastajat, mis saab väljastada sellele kohalikule ressursile access-tokeni.
+JWT, RS256 ja JWKS-i terminoloogia kohta vaata
+[JWT laborit](../../code/jwt-lab/python/README.md).
+
+## Seadistamine ja käivitamine
+
+Sellest kataloogist:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Paigalda sõltuvused
+macOS-is või Linuxis kasuta `source .venv/bin/activate` ja
+`[ -e .env ] || cp .env.example .env`. Kopeerimistoiming säilitab olemasoleva
+`.env` faili.
+Määra `OAUTH_ISSUER`, `OAUTH_JWKS_URL`ja `MCP_RESOURCE` oma usaldatud
+autoriseerimisserveri ja kohaliku lõpp-punkti jaoks. Ressurss peab olema
+`http://127.0.0.1:8000/mcp` selle käivituskäsu jaoks.
+Hangi access-token selle ressursi/sihtrühma ja täpse scope'iga
+`Admin.Write`; määra `MCP_ACCESS_TOKEN`. Verifier nõuab `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`ja tühikutega eraldatud `scope` stringi.
+Hoia väljastaja konfiguratsioon kooskõlas tokeni täpse väljastaja URL-iga.
+Kasuta väljastaja ja JWKS-i jaoks HTTPS-i väljaspool kohalikku arenduskeskkonda.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Loo token
-
-Peate looma tokeni, mida klient kasutab serveriga suhtlemiseks.
-
-Käivita:
-
-```sh
-python util.py
-```
-
-## Käivita kood
-
-Käivita kood käsuga:
-
-```sh
+```powershell
 python server.py
 ```
 
-Teises terminalis sisesta:
+Käivita teises, sama keskkonnaga terminalis `python client.py`.
+Tulemus sisaldab praegust kellaaega koos `+00:00` UTC nihkega.
+Ära kunagi lisa versioonihaldusse `.env`. `util.py` kontrollib tokeneid; see ei loo enam
+tokeneid ega kirjuta mandaate faili `.env`.
 
-```sh
-python client.py
-```
+## Mida õpid ja kontrollid
 
-Serveri terminalis peaks ilmuma midagi sellist:
+Server valideerib RS256 allkirju seadistatud JWKS URL-i kaudu,
+väljastajat, sihtrühma, aegumist, identiteediväiteid ja täpset scope'i kuulumist.
+SDK `AuthSettings(validate_token_resource=True)` lisab ressursiga sidumise.
+SDK pakub RFC 9728 kaitstud ressursi metaandmeid ja 401-väljakutseid;
+RFC 8707 seob väljastatud tokenid selle ressursiga.
+Server ei edasta access-tokeneid teisele teenusele.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+See [põhietapp](../../code/basic/python/README.md) kasutab sama verifierit, kuid
+nõuab `mcp:read`; see etapp näitab teistsugust autoriseerimispoliitikat.
+See [JWT labor](../../code/jwt-lab/python/README.md) selgitab allkirju, mitte
+OAuthi tokenite väljastamist. Kumbki etapp ei asenda päris autoriseerimisserverit.
 
-Kliendi aknas peaks ilmuma tekst, mis on sarnane:
+Käivita [jagatud Pythoni testid](../../../tests/python/README.md) hoidla
+juurkataloogist. Need kasutavad päris HTTP-kuulajat ja ainult testimiseks mõeldud JWKS-i
+väljastajat, vigaseid Bearer-päiseid, kehtetuid allkirju, väljastaja/sihtrühma/aegumise
+tõrkeid, täpse scope'i kontrolle, metaandmeid, UTC ajatempleid ning Host/ja Origin-kontrolle.
+Need võrguühenduseta testid ei tõenda välise väljastajaga integreerimist ega interaktiivset
+sisselogimist/ega PKCE-d; nende jaoks on vaja eraldi seadistatud autoriseerimisserverit.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Lähtekoodimuster: [ametliku SDK autoriseerimine](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-See tähendab, et kõik töötab.
+## Kontrolli oma arusaamist
 
-### Muuda infot, et näha, kuidas see ebaõnnestub
+Kas see server väljastab tokeneid? Ei. See valideerib seadistatud
+autoriseerimisserveri access-tokeneid.
 
-Leia see kood *server.py*-failist:
+## Tõrkeotsing
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Kui klient ei saa ühendust luua, kontrolli, kas server töötab pordil 8000.
+401 või 403 korral kontrolli tokeni väljastajat, sihtrühma, aegumist ja
+`Admin.Write` seda, kas scope vastab seadetele. Ära jaga tokenit ega logisid, mis seda sisaldavad
+tokenit.
 
-Muuda see nii, et seal oleks "User.Write". Teie praegusel tokenil pole seda õigustaset, nii et kui taaskäivitate serveri ja proovite klienti uuesti käivitada, peaksite serveri terminalis nägema viga, mis on sarnane järgmisega:
+## Kokkuvõte
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Server valideerib väljastaja antud tokeneid ja jõustab nõutud scope'i.
 
-Võite kas taastada oma serveri koodi või luua uue tokeni, mis sisaldab seda täiendavat ulatust, valik on teie.
+## Järgmisena
+
+Jätka teemaga [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

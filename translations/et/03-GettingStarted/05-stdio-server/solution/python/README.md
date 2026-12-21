@@ -1,128 +1,88 @@
-# MCP stdio Server - Python Lahendus
+# Madala taseme Python stdio-server
 
-> **⚠️ Tähtis**: See lahendus on uuendatud, et kasutada **stdio transporti**, nagu soovitatud MCP spetsifikatsioonis 2025-06-18. Algne SSE transport on aegunud.
+See õppetund on suunatud [MCP spetsifikatsioonile 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Ülevaade
+Uuri serverit, mis käsitleb MCP tööriistapäringuid standardse sisendi ja väljundi kaudu.
+Host käivitab serveri alamprotsessina ja vahetab JSON-RPC-sõnumeid
+(struktureeritud päringuid ja vastuseid) nende voogude kaudu.
 
-See Python lahendus näitab, kuidas ehitada MCP serverit, kasutades praegust stdio transporti. Stdio transport on lihtsam, turvalisem ja pakub paremat jõudlust võrreldes aegunud SSE meetodiga.
+## Mida õpid
 
-## Eeltingimused
+Kasuta madala taseme käsitlejaid tööriistade loetlemiseks ja kutsete valideerimiseks.
 
-- Python 3.8 või uuem
-- Soovitatav on paigaldada `uv` pakettide haldamiseks, vaata [juhiseid](https://docs.astral.sh/uv/#highlights)
+## Eeldused
 
-## Paigaldusjuhised
+Kasuta CPythonit **3.13.17** ja **mcp==2.3.0**.
 
-### Samm 1: Loo virtuaalne keskkond
+## Seadistamine ja käivitamine
 
-```bash
-python -m venv venv
-```
+Sellest kataloogist:
 
-### Samm 2: Aktiveeri virtuaalne keskkond
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Samm 3: Paigalda sõltuvused
-
-```bash
-pip install mcp
-```
-
-## Serveri Käivitamine
-
-Stdio server töötab erinevalt vanast SSE serverist. Selle asemel, et käivitada veebiserver, suhtleb see stdin/stdout kaudu:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Tähtis**: Server näib justkui "hangunud" - see on normaalne! See ootab JSON-RPC sõnumeid stdin kaudu.
+macOS-is või Linuxis aktiveeri keskkond käsuga `source .venv/bin/activate`.
+Server ootab stdin-il. Ühenda moodne MCP-host, kasutades selle keskkonna
+Pythoni käivitatavat faili ja absoluutset teed failini `server.py`.
+Hoia diagnostikaväljund stderr-is: stdout sisaldab ainult JSON-RPC-d.
+Server logib edastatud nimed ja numbrid stderr-i. Kasuta mittetundlikke
+näidisväärtusi ja vaata logid enne jagamist üle.
 
-## Serveri Testimine
+## Mida õpid
 
-### Meetod 1: MCP Inspector'i kasutamine (Soovitatav)
+Madala taseme `Server` võtab vastu `on_list_tools` ja `on_call_tool` käsitlejad,
+mitte vanu dekoraatoreid. See pakub `add`, `multiply`, `get_greeting`, ja
+`get_server_info`. Erinevalt `MCPServer`, peab madala taseme käsitleja valideerima
+argumente; see näide valideerib iga kutse reklaamitud JSON-skeemi alusel.
+Skeem kirjeldab oodatavaid argumendinimesid ja -tüüpe.
+Vigased argumendid ja tundmatud tööriistad annavad selgesõnalised veatulemused.
+Näiteks kutsudes `add` väärtusega `{"a": 5, "b": 3}` tagastatakse tekst `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Käivita [jagatud Pythoni testid](../../../tests/python/README.md) alates
+hoidla juurkataloogist. Need leiavad tegeliku alamprotsessi, kutsuvad kõiki tööriistu ja
+kontrollivad moodsaid tulemuse metaandmeid ning toetamata versiooni vigu.
+
+Lähtekoodi muster: [ametlik madala taseme serverijuhend](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Proovi serverit
+
+Pärast jagatud testinõuete installimist käivita see hoidla
+juurkataloogist samas Pythoni keskkonnas:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-See teeb järgmist:
-1. Käivitab serveri alamprotsessina
-2. Avab veebiliidese testimiseks
-3. Võimaldab interaktiivselt testida kõiki serveri tööriistu
+Valitud testid peaksid läbima. Need käivitavad oma serveri alamprotsessi, seega
+peata server esimeses terminalis, kui oled lõpetanud.
 
-### Meetod 2: Otsene JSON-RPC testimine
+## Tõrkeotsing
 
-Võid testida ka JSON-RPC sõnumeid otse saates:
+Kui importimine ebaõnnestub, aktiveeri keskkond, mis sisaldab näidist ja jagatud
+testinõudeid. Kui avastamine Windowsis aegub, proovi määrata
+`PYTHONUNBUFFERED=1` testiterminalis enne käsu uuesti käivitamist.
+PowerShellis määra see käsuga `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Käivita server: `python server.py`
-2. Saada JSON-RPC sõnum (näide):
+## Kontrolli arusaamist
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Mida peab see madala taseme käsitleja tööriista argumentidega tegema? Valideeri need reklaamitud skeemi alusel enne tööriista
+käivitamist.
 
-3. Server vastab saadaolevate tööriistadega
+## Kokkuvõte
 
-### Saadaolevad Tööriistad
+Server valideerib tööriista sisendid ja vahetab MCP-sõnumeid stdio kaudu.
 
-Server pakub järgmisi tööriistu:
+## Järgmisena
 
-- **add(a, b)**: Liidab kaks arvu
-- **multiply(a, b)**: Korrutab kaks arvu  
-- **get_greeting(name)**: Loob isikupärastatud tervituse
-- **get_server_info()**: Annab teavet serveri kohta
-
-### Testimine Claude Desktopiga
-
-Claude Desktopi kasutamiseks lisa see konfiguratsioon oma `claude_desktop_config.json` faili:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Peamised Erinevused SSE-st
-
-**stdio transport (Praegune):**
-- ✅ Lihtsam seadistamine - veebiserverit pole vaja
-- ✅ Parem turvalisus - HTTP lõpp-punkte pole
-- ✅ Suhtlus alamprotsesside kaudu
-- ✅ JSON-RPC stdin/stdout kaudu
-- ✅ Parem jõudlus
-
-**SSE transport (Aegunud):**
-- ❌ Vajalik HTTP serveri seadistamine
-- ❌ Vajalik veebiraamistik (Starlette/FastAPI)
-- ❌ Keerukam marsruutimine ja sessioonihaldus
-- ❌ Täiendavad turvalisuse kaalutlused
-- ❌ Nüüd aegunud MCP 2025-06-18 spetsifikatsioonis
-
-## Veaotsingu Näpunäited
-
-- Kasuta logimiseks `stderr` (mitte kunagi `stdout`)
-- Testi Inspector'iga visuaalseks veaotsinguks
-- Veendu, et kõik JSON sõnumid oleksid reavahetusega eraldatud
-- Kontrolli, et server käivituks vigadeta
-
-See lahendus järgib praegust MCP spetsifikatsiooni ja näitab parimaid tavasid stdio transpordi rakendamiseks.
+Jätka teemaga [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud, kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsust, palun arvestage, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algkeeles tuleks lugeda autoriteetseks allikaks. Olulise teabe puhul on soovitatav kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valede tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

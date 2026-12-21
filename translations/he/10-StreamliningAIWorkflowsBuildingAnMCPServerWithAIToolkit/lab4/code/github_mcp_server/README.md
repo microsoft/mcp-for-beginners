@@ -1,110 +1,127 @@
-# שרת MCP עבור מזג האוויר
+# שרת MCP לזרימות עבודה של GitHub
 
-זהו דוגמת שרת MCP בפייתון שמממש כלים למזג אוויר עם תגובות מדומות. ניתן להשתמש בו כמבנה התחלה עבור שרת MCP משלכם. הוא כולל את התכונות הבאות:
+למדו על הרשאה מפורשת לשכפול Git ולהפעלת עורכים.
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+השתמשו ב-CPython **3.13.17**, ב-SDK של MCP **2.3.0**, ב-debugpy האופציונלי **1.8.22**,
+וב-Inspector האופציונלי **2.18.0**. כלי ההוראה המקומיים האלה אינם
+שירות ייצור מאומת.
 
-- **כלי מזג אוויר**: כלי שמספק מידע מזג אוויר מדומה על בסיס מיקום נתון.
-- **כלי שכפול Git**: כלי ששוכפל מאגר גיט לתיקייה מוגדרת.
-- **כלי פתיחה ב-VS Code**: כלי שפתוח תיקייה ב-VS Code או VS Code Insiders.
-- **חיבור ל-Agent Builder**: תכונה שמאפשרת לך לחבר את שרת ה-MCP ל-Agent Builder לצורכי בדיקה וניפוי שגיאות.
-- **ניפוי שגיאות ב-[MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: תכונה שמאפשרת לך לנפות שגיאות בשרת MCP באמצעות ה-MCP Inspector.
+זהו המדריך הנלווה להרצה של [מעבדה 4](../../README.md). השרת חושף
+שני כלים, אך על המפעיל לאשר במפורש את תופעות הלוואי שלהם.
+רשימת היתרים היא קבוצת כתובות ה-URL של המאגרים שהמפעיל מתיר.
 
-## כיצד להתחיל עם תבנית שרת MCP למזג האוויר
+## התקנה והרצה
 
-> **דרישות מוקדמות**
->
-> להפעלת שרת MCP במכונת הפיתוח המקומית שלך, תזדקק ל:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (דרוש עבור כלי git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) או [VS Code Insiders](https://code.visualstudio.com/insiders/) (דרוש עבור כלי open_in_vscode)
-> - (*אופציונלי - אם אתה מעדיף uv*) [uv](https://github.com/astral-sh/uv)
-> - [הרחבת ניפוי שגיאות לפייתון](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+מתיקייה זו ב-PowerShell:
 
-## הכנת הסביבה
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-ישנן שתי גישות להגדרת הסביבה לפרויקט זה. באפשרותך לבחור באחת מהן על פי העדפתך.
+נקודת הקצה היא `http://127.0.0.1:3001/mcp`. עבור לקוחות stdio, השתמשו באותו
+מפרש עם `src\__init__.py stdio`. שני הכלים מוצגים מיד,
+אך תופעות הלוואי שלהם נדחות עד שהמפעיל מגדיר הרשאות.
+עצרו את שרת HTTP באמצעות Ctrl+C בסיום.
 
-> הערה: טען מחדש את VSCode או את הטרמינל כדי לוודא שהפייתון מהסביבה הווירטואלית בשימוש לאחר יצירת הסביבה הווירטואלית.
+עבור uv, הגדירו את `UV_PROJECT_ENVIRONMENT` לנתיב ייעודי קצר, כגון
+`$env:TEMP\mcp10-github-uv`. כדי להשתמש ברזולוציית התלויות הטרנזיטיביות שנשמרה במאגר, הריצו
+`uv sync --frozen --extra dev
+--python 3.13.17`, ואז `uv run --frozen python src/__init__.py http`.
+עיינו בהערות ההתקנה והפלטפורמה של [המודול](../../../README.md#install-and-test-the-complete-module).
 
-| גישה      | צעדים                                                                       |
-| --------- | --------------------------------------------------------------------------- |
-| שימוש ב-`uv`   | 1. צור סביבה וירטואלית: `uv venv`<br>2. הפעל את פקודת VSCode "***Python: Select Interpreter***" ובחר את הפייתון מהסביבה הווירטואלית שנוצרה<br>3. התקן את התלויות (כולל תלות בפיתוח): `uv pip install -r pyproject.toml --extra dev` |
-| שימוש ב-`pip` | 1. צור סביבה וירטואלית: `python -m venv .venv`<br>2. הפעל את פקודת VSCode "***Python: Select Interpreter***" ובחר את הפייתון מהסביבה הווירטואלית שנוצרה<br>3. התקן את התלויות (כולל תלות בפיתוח): `pip install -e .[dev]` | 
+## אשרו זרימת עבודה מסוימת
 
-לאחר הגדרת הסביבה, תוכל להפעיל את השרת במכונת הפיתוח המקומית שלך דרך Agent Builder כלקוח MCP כדי להתחיל:
-1. פתח את פאנל הניפוי ב-VS Code. בחר ב-`Debug in Agent Builder` או לחץ על `F5` כדי להתחיל בניפוי השגיאות של שרת ה-MCP.
-2. השתמש ב-Agent Builder של AI Toolkit כדי לבדוק את השרת עם [פרומפט זה](../../../../../../../../../../../open_prompt_builder). השרת יתחבר אוטומטית ל-Agent Builder.
-3. לחץ על `Run` כדי לבדוק את השרת עם הפרומפט.
+עצרו את המאזין לפני שינוי הסביבה שלו. במסוף שלכם,
+בחרו סביבת עבודה ייעודית קיימת שאינה checkout של תוכנית הלימודים.
+השתמשו במאגר GitHub דרך HTTPS שיש לכם הרשאה לקרוא:
 
-**מזל טוב**! הפעלת בהצלחה את שרת MCP למזג האוויר במכונת הפיתוח המקומית שלך דרך Agent Builder כלקוח MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## מה כלול בתבנית
+צרו את `C:\mcp-workshop` בעצמכם תחילה; השרת לא יבחר עבורכם סביבת עבודה
+עבורכם. ב-macOS/וב-Linux, השתמשו בנתיב מוחלט לקובץ ההפעלה המקורי של VS Code, ולא ב-
+מעטפת. גרסת Insiders משתמשת ב- `MCP_VSCODE_INSIDERS_EXE` וב-
+`use_insiders: true` ארגומנט הכלי.
 
-| תיקייה / קובץ | תוכן                                         |
-| ------------- | -------------------------------------------- |
-| `.vscode`     | קבצים של VSCode לניפוי שגיאות                 |
-| `.aitk`       | הגדרות עבור AI Toolkit                        |
-| `src`         | קוד המקור של שרת ה-MCP למזג האוויר             |
+| כלי | ארגומנטים | תוצאה מובנית מוצלחת |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | תיקייה וכתובת URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | תיקייה ועורך |
 
-## כיצד לנפות שגיאות בשרת MCP למזג האוויר
+לצורך השכפול, השתמשו בכתובת URL מדויקת שמופיעה ברשימת ההיתרים ובתיקיית יעד יחסית חדשה.
+הפעלת העורך מקבלת תיקייה יחסית קיימת וארגומנט אופציונלי של `use_insiders`.
+אפשר להפריד בין כמה כתובות URL מאושרות של מאגרים באמצעות פסיקים. לא מתקבלים תווים כלליים,
+פרטי התחברות בכתובות URL, כתובות Git מקומיות או מארחים שרירותיים.
+תתי-מודולים אינם משוכפלים באופן רקורסיבי. ארגומנטים של תיקיות חייבים להיפתר אך ורק
+בתוך סביבת העבודה. אל תעניקו למשתמשים מקומיים שאינם מהימנים גישת כתיבה לסביבת
+העבודה הזו: בדיקות נתיבים אינן אמצעי בידוד מפני שינויים מקבילים במערכת הקבצים.
 
-> הערות:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) הוא כלי מפתח חזותי המיועד לבדיקה וניפוי שגיאות של שרתי MCP.
-> - כל מצבי הניפוי תומכים בנקודות עצירה, כך שתוכל להוסיף נקודות עצירה בקוד המימוש של הכלים.
+תחילה בדקו את גילוי הכלים ואת אופן הסירוב באמצעות הוראות
+[Inspector המשותפות](../../../inspector/README.md). שכפול אמיתי
+מחייב אישור של המפעיל וגישה לרשת. תוצאת כלי המאשרת הפעלת עורך
+אינה מוכיחה שהממשק הגרפי שלו הוצג או שהפרויקט מהימן.
+בדקו את הקוד ששוכפל והשתמשו ב-Workspace Trust של VS Code לפני הפעלת הרחבות,
+משימות או סקריפטים של הפרויקט.
 
-## כלים זמינים
+## ניפוי שגיאות ובדיקות
 
-### כלי מזג אוויר
-הכלי `get_weather` מספק מידע מזג אוויר מדומה למיקום שצוין.
+עצרו את המאזין והפעילו אותו תחת debugpy:
 
-| פרמטר     | סוג   | תיאור                               |
-| --------- | ----- | ---------------------------------- |
-| `location` | מחרוזת | המיקום לקבלת מזג האוויר (למשל שם עיר, מדינה, או קואורדינטות) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### כלי שכפול Git
-הכלי `git_clone_repo` משכפל מאגר גיט לתיקייה שצוינה.
+ב-VS Code, בחרו את הסביבה והתחברו באמצעות Python Debugger ליציאה 5678.
+התחברו ללקוח MCP בנפרד; אין פרופיל הפעלה אוטומטי של Toolkit.
 
-| פרמטר         | סוג   | תיאור                              |
-| ------------- | ----- | --------------------------------- |
-| `repo_url`     | מחרוזת | כתובת URL של מאגר הגיט לשכפול       |
-| `target_folder` | מחרוזת | הנתיב לתיקייה שבה יש לשכפל את המאגר |
+כדי לבדוק את הכלים ללא פעולות חיצוניות מול GitHub או שולחן העבודה, השתמשו ב
+[סביבת האימות שבשורש המודול](../../../README.md#install-and-test-the-complete-module).
+מתיקיית המודול:
 
-הכלי מחזיר אובייקט JSON עם:
-- `success`: בוליאני המציין אם הפעולה הצליחה
-- `target_folder` או `error`: הנתיב של המאגר ששוכפל או הודעת שגיאה
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### כלי פתיחה ב-VS Code
-הכלי `open_in_vscode` פותח תיקייה ביישום VS Code או VS Code Insiders.
+הבדיקות משתמשות במאגר Git זמני, בתהליך עורך שנלכד ובשיגור אמיתי של כלי MCP.
+הן אינן משכפלות מ-GitHub, משנות את checkout של תוכנית הלימודים,
+או מפעילות עורך אמיתי.
 
-| פרמטר         | סוג      | תיאור                              |
-| ------------- | -------- | --------------------------------- |
-| `folder_path` | מחרוזת    | הנתיב לתיקייה שברצונך לפתוח         |
-| `use_insiders` | בוליאני (אופציונלי) | האם להשתמש ב-VS Code Insiders במקום VS Code הרגיל |
+## גבולות הפריסה
 
-הכלי מחזיר אובייקט JSON עם:
-- `success`: בוליאני המציין אם הפעולה הצליחה
-- `message` או `error`: הודעת אישור או הודעת שגיאה
+HTTP נקשר ל-loopback עם כותרת Host מדויקת/ורשימת היתרים מדויקת של Origin. הגדירו את `PORT` כדי לשנות
+אותו ולעדכן את כל כתובות ה-URL של הלקוחות. אל תחשפו את המאזין הלא מאומת.
+העדיפו stdio ליישומי שולחן עבודה. שימוש בסביבת ייצור מחייב את
+[בקרות ההרשאה והבידוד](../../../README.md#connect-and-deploy-safely)
+המתוארות בסקירת המודול.
 
-| מצב ניפוי    | תיאור                                                 | צעדים לניפוי שגיאות                                                                                                                    |
-| ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Agent Builder | ניפוי שגיאות בשרת MCP ב-Agent Builder דרך AI Toolkit. | 1. פתח את פאנל הניפוי ב-VS Code. בחר ב-`Debug in Agent Builder` ולחץ `F5` כדי להתחיל בניפוי שגיאות שרת ה-MCP.<br>2. השתמש ב-Agent Builder של AI Toolkit כדי לבדוק את השרת עם [פרומפט זה](../../../../../../../../../../../open_prompt_builder). השרת יתחבר אוטומטית ל-Agent Builder.<br>3. לחץ על `Run` כדי לבדוק את השרת עם הפרומפט. |
-| MCP Inspector | ניפוי שגיאות בשרת MCP באמצעות MCP Inspector.           | 1. התקן את [Node.js](https://nodejs.org/)<br>2. הגדר את Inspector: `cd inspector` && `npm install`<br>3. פתח את פאנל הניפוי ב-VS Code. בחר ב-`Debug SSE in Inspector (Edge)` או `Debug SSE in Inspector (Chrome)`. לחץ על F5 להתחלת הניפוי.<br>4. כאשר MCP Inspector יופעל בדפדפן, לחץ על כפתור `Connect` כדי להתחבר לשרת MCP זה.<br>5. אז תוכל `List Tools`, לבחור כלי, להזין פרמטרים, ולהריץ את הכלי לניפוי שגיאות בקוד השרת שלך.<br> |
+## פתרון בעיות
 
-## פורטים ברירת מחדל והתאמות אישיות
+- אם השכפול נדחה, בדקו שכתובת ה-URL תואמת בדיוק לערך ברשימת
+  `MCP_ALLOWED_REPOSITORIES`ההיתרים, וש- `MCP_WORKSPACE` קיים. הפעילו מחדש את
+  השרת לאחר שינוי משתני הסביבה.
+- אם היעד כבר קיים, בחרו תיקייה יחסית אחרת. לאחר
+  פסק זמן, בדקו כל יעד חלקי לפני שתנסו שוב.
+- אם הפעלת העורך נדחית, ודאו שהאישור שלכם תקף, `MCP_ALLOW_EDITOR`,
+  שנתיב קובץ ההפעלה המקורי נכון ושהתיקייה קיימת. ניסיון הפעלה
+  אינו הוכחה שנפתח חלון של עורך.
+- אם יציאה 3001 תפוסה, עצרו את המאזין האחר או הגדירו את `PORT` ועדכנו את
+  כתובת ה-URL של הלקוח.
 
-| מצב ניפוי    | פורטים                       | הגדרות                       | התאמות אישיות                                                               | הערה  |
-| ------------ | ---------------------------- | ---------------------------- | ---------------------------------------------------------------------------- | ----- |
-| Agent Builder | 3001                         | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | ערוך את [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) לשינוי הפורטים הנ"ל. | אין  |
-| MCP Inspector | 3001 (שרת); 5173 ו-3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | ערוך את [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) לשינוי הפורטים הנ"ל.| אין  |
-
-## משוב
-
-אם יש לך כל משוב או הצעות לתבנית זו, אנא פתח נושא ב-[מאגר GitHub של AI Toolkit](https://github.com/microsoft/vscode-ai-toolkit/issues)
+חזרו אל [מעבדה 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). אף שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להיעזר בתרגום מקצועי אנושי. אנו לא נושאים באחריות להבדלים בהבנה או לפרשנויות שגויות הנובעים משימוש בתרגום זה.
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

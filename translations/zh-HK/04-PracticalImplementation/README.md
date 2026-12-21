@@ -1,287 +1,225 @@
-# 實務應用
-
-[![如何使用實際工具和工作流程建置、測試及部署 MCP 應用程式](../../../translated_images/zh-HK/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
-
-_(點擊上方圖片觀看本課程影片)_
-
-實務應用是模型上下文協定（MCP）威力具體展現的地方。雖然理解 MCP 的理論及架構很重要，但真正的價值來自於你應用這些概念來建置、測試及部署解決真實世界問題的解決方案。本章節彌合了概念知識與實務開發的落差，引導你將基於 MCP 的應用帶入生命。
-
-無論你是在開發智能助理、整合 AI 入企業工作流程，或建置客製化資料處理工具，MCP 都提供彈性的基礎。它的語言無關設計與官方支援熱門程式語言的 SDK，使其對廣泛的開發者都易於接觸。透過利用這些 SDK，你可以快速原型、反覆試驗，並在不同平台及環境中擴展你的解決方案。
-
-接下來的章節你會找到實務範例、範例程式碼以及部署策略，演示如何在 C#、Java 與 Spring、TypeScript、JavaScript 和 Python 實作 MCP。你也將學習如何除錯與測試 MCP 伺服器、管理 API，以及使用 Azure 進行雲端部署。這些實作資源設計來加速你的學習，幫助你自信地建構堅固且可用於生產的 MCP 應用程式。
-
-## 概述
-
-本課程聚焦於 MCP 在多種程式語言中的實務實作面向。我們將探討如何利用 C#、Java (Spring)、TypeScript、JavaScript 和 Python 的 MCP SDK 撰寫堅固應用程式、除錯與測試 MCP 伺服器，以及創建可重複使用的資源、提示與工具。
-
-## 學習目標
-
-完成本課程後，你將能：
-
-- 使用官方 SDK 在不同程式語言中實作 MCP 解決方案
-- 系統性地除錯與測試 MCP 伺服器
-- 建立及使用伺服器功能（資源、提示及工具）
-- 設計適合複雜工作的有效 MCP 工作流程
-- 優化 MCP 實作的效能及可靠度
-
-## 官方 SDK 資源
-
-模型上下文協定提供多語言的官方 SDK（符合 [MCP 規範 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/) ）：
-
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java 與 Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **注意：**需依賴 [Project Reactor](https://projectreactor.io) 。 (參見 [討論議題 246](https://github.com/orgs/modelcontextprotocol/discussions/246) )
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## 使用 MCP SDK
-
-本節提供跨多種程式語言實作 MCP 的實務範例。你可於 `samples` 目錄中根據程式語言組織的範例程式碼。
-
-### 可用範例
-
-本儲存庫包含以下語言的 [範例實作](../../../04-PracticalImplementation/samples)：
-
-- [C#](./samples/csharp/README.md)
-- [Java 與 Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-每個範例示範對應語言生態系中 MCP 的核心概念及實作模式。
-
-### 實務指南
-
-其他 MCP 實務實作指南：
-
-- [分頁與大量結果集處理](./pagination/README.md) - 為工具、資源與大型資料集處理基於游標的分頁
-
-## 核心伺服器功能
-
-MCP 伺服器可實作下列任意組合的功能：
-
-### 資源
-
-資源提供使用者或 AI 模型可用的上下文與資料：
-
-- 文件庫
-- 知識庫
-- 結構化資料源
-- 檔案系統
-
-### 提示
-
-提示是為使用者準備的模板訊息及工作流程：
-
-- 預先定義的對話模板
-- 指引式互動模式
-- 專用的對話結構
-
-### 工具
-
-工具是供 AI 模型執行的函式：
-
-- 資料處理工具
-- 外部 API 整合
-- 運算能力
-- 搜尋功能
-
-## 範例實作：C# 實作
-
-官方 C# SDK 儲存庫包含多個示範 MCP 不同面向的範例實作：
-
-- **基本 MCP 用戶端**：簡單示範如何建立 MCP 用戶端並呼叫工具
-- **基本 MCP 伺服器**：最小伺服器實作與基本工具註冊
-- **進階 MCP 伺服器**：具完整功能的伺服器，包含工具註冊、驗證及錯誤處理
-- **ASP.NET 整合**：示範與 ASP.NET Core 的整合範例
-- **工具實作模式**：多種工具實作樣式，涵蓋不同複雜度
-
-MCP C# SDK 仍在預覽階段，API 可能變動。我們將持續更新本部落格以反映 SDK 的發展情況。
-
-### 主要功能
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- 建立你的 [第一個 MCP 伺服器](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/)。
-
-完整的 C# 實作範例，請參考 [官方 C# SDK 範例儲存庫](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## 範例實作：Java 與 Spring 實作
-
-Java 與 Spring SDK 提供強大且企業級的 MCP 實作選項。
-
-### 主要功能
-
-- Spring Framework 整合
-- 強型別安全
-- 支援反應式程式設計
-- 完整的錯誤處理
-
-完整 Java 與 Spring 實作範例，請見 samples 目錄中 [Java 與 Spring 範例](samples/java/containerapp/README.md)。
-
-## 範例實作：JavaScript 實作
-
-JavaScript SDK 提供輕量且靈活的 MCP 實作方式。
-
-### 主要功能
-
-- 支援 Node.js 與瀏覽器
-- 基於 Promise 的 API
-- 容易整合 Express 及其他框架
-- WebSocket 支援串流
-
-完整 JavaScript 實作範例，請見 samples 目錄中的 [JavaScript 範例](samples/javascript/README.md)。
-
-## 範例實作：Python 實作
-
-Python SDK 為 MCP 實作提供符合 Python 風格的架構，並具備優秀的機器學習框架整合。
-
-### 主要功能
-
-- 支援基於 asyncio 的 async/await
-- FastAPI 整合
-- 簡單的工具註冊
-- 與流行機器學習函式庫原生整合
-
-完整 Python 實作範例，請見 samples 目錄中的 [Python 範例](samples/python/README.md)。
-
-## API 管理
-
-Azure API 管理是確保 MCP 伺服器安全性的絕佳方案。概念是在 MCP 伺服器前面置放一個 Azure API 管理實例，讓它負責你可能需要的功能，如：
-
-- 限速控制
-- 令牌管理
-- 監控
-- 負載平衡
-- 安全性
-
-### Azure 範例
-
-這裡有一個 Azure 範例，展示如何操作，也就是[建立 MCP 伺服器並利用 Azure API 管理保護它](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)。
-
-下方圖片顯示授權流程：
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-圖片中發生的流程：
-
-- 使用 Microsoft Entra 進行驗證／授權。
-- Azure API 管理作為閘道，運用政策導向並管理流量。
-- Azure 監控記錄所有請求以供進一步分析。
-
-#### 授權流程
-
-讓我們更詳細看看授權流程：
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP 授權規範
-
-了解更多關於 [MCP 授權規範](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## 部署遠端 MCP 伺服器至 Azure
-
-讓我們試著部署之前提到的範例：
-
-1. 複製儲存庫
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. 註冊 `Microsoft.App` 資源提供者。
-
-   - 使用 Azure CLI 時，執行 `az provider register --namespace Microsoft.App --wait`。
-   - 使用 Azure PowerShell 時，執行 `Register-AzResourceProvider -ProviderNamespace Microsoft.App`，稍後跑 `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` 查看是否註冊完成。
-
-1. 執行此 [azd](https://aka.ms/azd) 指令，來佈建 API 管理服務、函式應用程式（含程式碼）及其它所有所需 Azure 資源
-
-    ```shell
-    azd up
-    ```
-
-    此指令會在 Azure 上部署所有雲端資源
-
-### 使用 MCP Inspector 測試你的伺服器
-
-1. 在 **新終端視窗** 中安裝並啟動 MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    你會看到類似介面：
-
-    ![Connect to Node inspector](../../../translated_images/zh-HK/connect.141db0b2bd05f096.webp)
-
-1. 同時按 CTRL 點擊載入 MCP Inspector 網頁應用（網址由應用顯示，例如 [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources)）
-1. 設定傳輸類型為 `SSE`
-1. 設定 URL 為你在執行 `azd up` 後得到的 API 管理 SSE 端點，並 **連線**：
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **清單工具**。點選某工具並 **運行工具**。  
-
-若上面步驟都成功，你應該已連接 MCP 伺服器並成功呼叫工具。
-
-## 針對 Azure 的 MCP 伺服器
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)：一系列快速啟動範本，用於利用 Azure Functions 以 Python、C# .NET 或 Node/TypeScript 建置及部署客製化遠端 MCP（模型上下文協定）伺服器。
-
-此範例提供完整解決方案，讓開發者能：
-
-- 本機建置與執行：在本地開發與除錯 MCP 伺服器
-- 部署到 Azure：使用簡單的 azd up 指令簡便部署到雲端
-- 從用戶端連接：可從多種用戶端連線 MCP 伺服器，包括 VS Code 的 Copilot 代理模式及 MCP Inspector 工具
-
-### 主要功能
-
-- 安全設計：MCP 伺服器透過金鑰及 HTTPS 保障安全
-- 驗證選項：支援內建授權及／或 API 管理的 OAuth
-- 網路隔離：使用 Azure 虛擬網路(VNET)：提供網絡隔離
-- 伺服器無需管理架構：利用 Azure Functions 進行可擴展、事件驅動執行
-- 本機開發：完善的本地開發與除錯支援
-- 簡化部署：流暢的 Azure 部署流程
-
-儲存庫包含所有必要的配置檔、原始碼及基礎建設定義，讓你能快速開始生產級 MCP 伺服器實作。
-
-- [Azure 遠端 MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - 使用 Azure Functions 與 Python 的 MCP 範例實作
-
-- [Azure 遠端 MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - 使用 Azure Functions 與 C# .NET 的 MCP 範例實作
-
-- [Azure 遠端 MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - 使用 Azure Functions 與 Node/TypeScript 的 MCP 範例實作。
-
-## 主要重點總結
-
-- MCP SDK 提供語言特化工具來實作強大的 MCP 解決方案
-- 除錯及測試流程對 MCP 應用可靠度至關重要
-- 可重複使用的提示模板有助於一致的 AI 互動
-- 良好設計的工作流程可協調多工具執行複雜任務
-- 實作 MCP 解決方案需考慮安全性、性能及錯誤處理
-
-## 練習
-
-設計一個實務性的 MCP 工作流程解決你領域中的真實問題：
-
-1. 確認3-4個對解題有幫助的工具
-2. 建立工具交互流程圖
-3. 使用你喜歡的程式語言實作其中一個工具的基本版本
-4. 建立一個提示模板，幫助模型有效使用你的工具
-
-## 補充資源
-
----
-
-## 接下來
-
-下一節：[進階主題](../05-AdvancedTopics/README.md)
+# 實用實作
+
+[![建置、測試及部署 MCP 應用程式](../../../translated_images/zh-HK/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+
+如影片使用較舊的 SDK 語法，請以下方有版本標示的原始碼為準。
+
+本章會將 MCP 概念轉化為可運作的工具、資源、提示及
+用戶端。先從本機範例開始，測試其通訊協定行為，然後
+考慮遠端部署所需的其他控制措施。
+
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**程度:** 中級。 **預計練習時間:** 60–120 分鐘，
+不包括設定、下載及雲端資源佈建時間。
+
+## 開始之前
+
+請先完成 [測試](../03-GettingStarted/08-testing/README.md) 及
+[部署](../03-GettingStarted/09-deployment/README.md) 課程。
+你應該能夠執行本機伺服器、使用用戶端呼叫工具，並
+解釋遠端存取為何需要驗證及授權。選擇
+一種你看得懂的語言即可；無需安裝所有執行環境。
+
+「 **SDK** (軟件開發套件) 」是用來建置
+軟件的程式庫集合。 **stdio** (標準輸入/輸出) 讓用戶端與它啟動的程序交換訊息。
+快取 **會儲存結果以便日後重用；** 快取中繼資料會告知用戶端是否可以重用，以及可以重用多久。
+閘道
+**位於用戶端與伺服器之間，可以檢查或轉送網絡** 要求。
+學習目標
+
+## 完成本課程後，你將能夠：
+
+使用官方 SDK 實作 MCP 功能。
+
+- 除錯及測試實際的用戶端與伺服器互動。
+- 建置可重用的工具、資源及提示。
+- 設計組合多個工具的工作流程。
+- 解釋分頁、故障處理及遠端部署的界限。
+- 練習：選擇一個範例
+
+## 選擇一列，並依照其設定及測試指示操作。如果想同時了解伺服器和用戶端，Python 是
+
+1. 一個不錯的起點。
+   找出一個已註冊的工具，沿着其輸入值追蹤用戶端呼叫
+2. 及結果。然後找出資源或提示（如果該範例有提供）。
+   在範例的測試中執行一次無效輸入檢查。辨別
+3. 故障是驗證錯誤、工具錯誤，還是連線問題。
+   完成後返回此處，進行以下練習及知識檢查。
+4. 範例 README 使用 PowerShell 指令；請在指定的目錄中執行。
+
+設定及相依項目因語言而異。
+範例
+
+| SDK 目標 | 執行環境目標 | 重點 | C |
+| --- | --- | --- | --- |
+| [.NET SDK#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | HTTP 伺服器及本機 Aspire 協調 `10.0.404` | Java |
+| [Java SDK](samples/java/containerapp/README.md) | 、Spring AI `2.2.0`JDK `2.1.0` | 、Maven `25.0.5.1+2`Spring 整合及供應者界限 `3.9.16` | JavaScript |
+| [模組化伺服器](samples/javascript/README.md) | 用戶端/Node.js `2.4.0` | 完成工具、資源範本、事件 `26.14.0` | TypeScript |
+| [模組化伺服器](samples/typescript/README.md) | 用戶端/Node.js `2.4.0` | 具型別的對應版本及共用通訊協定測試 `26.14.0` | Python |
+| [CPython](samples/python/README.md) | `mcp` `2.3.0` | 工具、資源、提示、完整用戶端 `3.13.17` | 分頁 |
+| [CPython](pagination/README.md) | `mcp` `2.3.0` | 有上限的目錄頁面及經驗證的游標 `3.13.17` | 快取 |
+| [CPython](caching/README.md) | `mcp` `2.3.0` | 及 `3.13.17` | `ttlMs` 提示、快取模式、共用儲存區 `cacheScope` 這些是驗證目標，並不保證每個外部主機或 |
+
+服務都支援此修訂版本。SDK 發行版本與通訊協定修訂版本
+使用不同的版本編號。請依照各範例本身的設定及證據操作。
+Node 和 Python 的完成工具使用
+
+及模擬回應。 `demo-model` 它們不會呼叫供應者，也不能證明實際模型的質素、延遲或 token
+用量。如適用，測試會注入供應者界限；即時雲端呼叫
+則須分開檢查。
+官方參考資料：
+
+SDK 概覽
+
+- [C](https://modelcontextprotocol.io/docs/sdk)
+- [SDK# Java SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+- [TypeScript SDK](https://github.com/modelcontextprotocol/java-sdk)
+- [Python SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [現行規格](https://github.com/modelcontextprotocol/python-sdk)
+- [實作伺服器基本原語](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## 資源
+
+**透過 URI 提供上下文。列出資源或資源範本，** 然後讀取特定 URI。Python 範例提供
+及一個 `models://` 範本。當
+`greeting://{name}` 資料並非公開時，存取資源仍需要授權。
+提示
+
+**提供可重用訊息，讓應用程式呈現給** 模型。Python
+提示會將提供的程式碼插入審查 `review_code` 要求；它不會執行程式碼或自行進行審查。
+工具
+
+**提供具有輸入結構描述的可呼叫操作。模型可以提出** 呼叫，但主機會控制執行、使用者核准及存取權限。請驗證
+引數、授權所要求的操作，並在
+失敗時傳回清楚可見的錯誤。僅驗證結構描述並不足以授權操作。
+請閱讀連結的原始碼，不要複製較舊的
+
+、初始化， `.tool(...)`或伺服器呼叫用戶端的片段。Node 範例使用模組化 SDK
+註冊方式及現代化的
+進入點。Python 用戶端固定使用 `serveStdio` 該修訂版本，並明確傳送探索要求，以避免其 SDK 的合成
+固定探索快取。
+測試通訊協定行為
+
+## 現代通訊協定不使用
+
+，或 `initialize`,
+`notifications/initialized`。每個要求都會帶有其 `Mcp-Session-Id`版本及用戶端中繼資料。伺服器會實作
+、傳回 `server/discover`伺服器中繼資料，並拒絕不支援的修訂版本。
+測試會啟動真正的用戶端及伺服器。部分測試會透過 stdio 在程序
+
+之間交換訊息；其他測試則會向迴送位址傳送 HTTP 要求，該位址
+只會在你的電腦上使用。部分測試亦會檢查原始訊息，
+包括結果類型及快取中繼資料，而不只是 Inspector 的
+格式化顯示。
+Node 共用測試套件會安裝兩種語言版本、建置 TypeScript，
+
+並從 JavaScript 執行一次。Python 測試套件亦會啟動分頁
+及快取程式。請依照 README 查看確切指令。
+使用 stdio 伺服器時，請勿將記錄輸出到 stdout。重試前先診斷故障；
+
+若沒有應用程式操作識別碼及對賬機制便重試寫入，可能會
+重複執行其副作用。操作識別碼是應用程式用來識別同一寫入操作重試的
+識別碼；伺服器必須檢查並記錄它，這項保護才會生效。對賬是指在決定下一步
+之前，先檢查寫入操作是否已生效。至於較大型的
+清單，請參閱
+分頁練習
+Inspector CLI 設定 [Inspector 是可選工具，可用來向 MCP 伺服器傳送要求；](pagination/README.md).
+
+## 範例測試不需要它。請按照
+
+從原始碼建置的指示
+來建置 Inspector [，然後在 PowerShell 設定 CLI 路徑：](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+返回所選範例的目錄，並執行其文件所列的 CLI 指令。 `2.18.0`請務必指定
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+：否則即席指令預設會使用
+舊版。 `--protocol-era modern`以毫秒為單位。使用一個可變參數
+選項來指定多個 `--connect-timeout 15000` 引數。
+`--tool-arg` 這只會建置 CLI，不會建置互動式網頁應用程式。請只使用 `key=value` 非敏感的範例資料，並在使用私人資料前先檢查相依項目。
+
+保護遠端部署
+本機 stdio 範例依賴受信任的程序啟動方式。將其放到
+
+## 網絡監聽器後方，並不會自動加入驗證或授權。
+
+使用 Streamable HTTP 時，每個要求都需要相符的
+，並在
+有需要時提供 `Mcp-Method` 標頭。閘道必須保留本文及所需的
+中繼資料，驗證或轉送適當的驗證挑戰，並且 `Mcp-Name` 不可重新引入已移除的工作階段 ID 或舊版
+流程。
+Azure API Management 是閘道的一個例子。它可以套用政策及 `/sse` 限制要求速率，但伺服器仍必須檢查 token 是否發給該伺服器，
+
+以及呼叫者是否獲准執行所要求的操作。不要將用於其他資源的 token
+直接傳送至下游服務。
+從記錄中移除憑證及敏感的要求本文。
+本機範例通過後，請進行以下部署練習：
+選擇 HTTP 範例，並記錄其實際連接埠、端點及執行環境。
+
+封裝現行原始碼，而非假設舊版外部範本與通訊協定相容。
+
+1. 將機密資料保存在平台的機密儲存區。
+2. 開放公眾存取之前，先設定 HTTPS 及授權。檢查
+   token 是發給此伺服器，且只授予
+3. 呼叫者所需的權限。
+   設定閘道要求
+   標頭處理方式及有上限的要求大小、
+4. 執行時間及速率。/使用真正的 SDK 用戶端，透過閘道驗證探索及獲准的操作。
+   亦須確認缺少 token、錯誤的受眾、權限不足
+5. 及互相衝突的方法
+   名稱標頭都會導致失敗。
+   測試清理、憑證輪換及可觀測性，同時避免記錄/token 或原始私人內容。
+6. 本機範例不會設定遠端部署、身分識別提供者
+   或閘道政策。公開服務之前，請分別驗證每一項設定。
+
+佈建資源可能會產生費用；請使用測試訂閱，並清理
+資源。
+部署前請參閱
+授權規格
+
+及 [安全課程](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+。 [練習](../02-Security/README.md) 為你所屬領域的問題設計工作流程：
+
+## 找出三至四個有用的操作，以及所需的權限。
+
+繪畫主機、模型供應者、MCP 用戶端及伺服器之間的互動流程。
+
+1. 使用可執行範例的實際 SDK 模式實作一項操作。
+2. 加入一個說明如何使用該操作的提示，但不要授予額外權限。
+3. 測試成功執行、無效輸入、拒絕及重複要求。
+4. 決定哪些狀態需要明確的控制代碼、到期時間或操作識別碼。
+5. 檢查你的理解
+6. 工具、資源及提示有甚麼分別？
+
+## 為甚麼僅驗證結構描述並不足以授權工具呼叫？
+
+1. 用戶端必須如何處理分頁游標？
+2. 答案
+3. 工具會執行操作，資源會提供上下文，而
+
+**提示會提供可重用訊息。授權會另外判斷呼叫者是否可以執行該操作。:** 將游標原樣傳回，直至伺服器不再傳回下一個游標。
+總結及後續步驟
+你已追蹤一項本機 MCP 操作，並考慮網絡
+邊界會帶來哪些變化。接下來可學習
+
+## 分頁
+
+及
+快取 [這些專題選修練習，然後在](pagination/README.md) 最佳實踐
+[及](caching/README.md) 案例研究
+中應用所學。若想進一步選修其他內容，請參閱
+[進階主題](../08-BestPractices/README.md) 。上一課
+[部署 MCP 伺服器](../09-CaseStudy/README.md)更多內容
+[延伸學習](../05-AdvancedTopics/README.md).
+
+**前一課:** [部署 MCP 伺服器](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責聲明**：  
-本文件乃使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們致力於確保準確性，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件之母語版本應被視為權威資料。對於重要資訊，建議採用專業人工翻譯。我們對使用本翻譯而引起的任何誤解或誤譯概不負責。
+**免責聲明**：
+本文件由 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻譯而成。雖然我們致力於確保準確性，但請注意，機器自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議進行專業人工翻譯。我們不對因使用本翻譯而產生的任何誤解或誤釋承擔責任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,83 +1,93 @@
-# نمونه
+# سرور عملی TypeScript
 
-این یک نمونه تایپ‌اسکریپت برای یک سرور MCP است
+این درس بر اساس [مشخصات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-در اینجا یک مثال از ایجاد ابزار آورده شده است:
+از Node.js استفاده کنید `26.14.0`, `@modelcontextprotocol/server` `2.4.0`، و Zod
+`4.6.7`. این یکی از گزینه‌ها در
+[درس پیاده‌سازی عملی](../../README.md)است که برآورد می‌شود ۶۰ تا ۱۲۰
+دقیقه زمان ببرد، بدون احتساب راه‌اندازی و دانلودها. با TypeScript و ابزارهای MCP آشنایی پایه داشته باشید.
+سرور را می‌سازید و اجرا می‌کنید، ابزار و منبع نوع‌دار آن را آزمایش می‌کنید و
+مشخص می‌کنید کدام پاسخ‌ها شبیه‌سازی شده‌اند.
+SDK کتابخانه‌ای است که برای ساخت سرور به کار می‌رود. الگوی منبع، نشانی‌هایی با بخشی متغیر تعریف می‌کند و
+اعتبارسنجی، نوع آرگومان‌های ابزار را بررسی می‌کند.
+رویدادهای پایش، پیام‌هایی هستند که برنامه برای ثبت آنچه رخ داده است منتشر می‌کند.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) ثبت نوع‌دار ابزار، اعتبارسنجی،
+رویدادهای پایش و `test://{query}` الگوی منبع را نشان می‌دهد. نتایج `demo-model`
+تکمیل و جست‌وجوی آن شبیه‌سازی شده‌اند؛ به اطلاعات هویتی ارائه‌دهنده نیازی
+نیست. گزینه‌های تکمیل، پیاده‌سازی واقعیِ تولید مدل یا
+جریان‌سازی محسوب نمی‌شوند.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## نصب، ساخت و اجرا
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+از این پوشه:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## نصب
-
-دستور زیر را اجرا کنید:
-
-```bash
-npm install
-```
-
-## اجرا
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**سلب مسئولیت**:  
-این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است حاوی خطاها یا نواقصی باشند. سند اصلی به زبان بومی خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما مسئول هیچ گونه سوءتفاهم یا تفسیر نادرستی که از استفاده از این ترجمه ناشی شود، نیستیم.
+سرور منتظر می‌ماند تا یک کلاینت از طریق ورودی استاندارد/خروجی (stdio)متصل شود. از
+`serveStdio` برای شروع پروتکل فعلی و رد اتصال‌های
+گزارش‌ها به خروجی خطای استاندارد (stderr)فرستاده می‌شوند، نه به خروجی استاندارد (stdout),
+که پیام‌های پروتکل را منتقل می‌کند.
+برای متوقف‌کردن سرور Ctrl+C را فشار دهید. برای آزمایش آن بدون Inspector، سرور را متوقف کنید و
+آزمون‌های مشترک زیر را اجرا کنید؛ آن‌ها سرور خودشان را اجرا می‌کنند.
+
+## هر دو پیاده‌سازی Node را آزمایش کنید
+
+مجموعه‌آزمون مشترک در
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+قرار دارد. وابستگی کلاینت آن را هم نصب کنید:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+کشف به کلاینت امکان می‌دهد از قابلیت‌های سرور باخبر شود. چهار بررسی،
+هر دو سرور را اجرا می‌کنند و کشف، عملیات ابزار و منبع، مدل‌های نامعتبر،
+و نسخه‌های پشتیبانی‌نشده را پوشش می‌دهند. همچنین فراداده‌های
+نتیجه و حافظهٔ نهان را بررسی می‌کنند: فرادادهٔ حافظهٔ نهان مشخص می‌کند که آیا نتیجه را می‌توان
+ذخیره و دوباره استفاده کرد.
+انتظار می‌رود چهار آزمون با موفقیت بگذرند و هیچ‌کدام شکست نخورند. اگر وابستگی‌ای وجود ندارد، بررسی کنید که
+در هر دو پوشه `npm ci` با موفقیت اجرا شده باشد. اگر ساخت انجام نشده است، دوباره اجرا کنید
+`npm run build` در این پوشه.
+
+## سرور کامپایل‌شده را بررسی کنید
+
+ابتدا [راه‌اندازی Inspector CLI](../../README.md#inspector-cli-setup) را دنبال کنید:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+این نمونه شنوندهٔ HTTP یا پیاده‌سازی OAuth ندارد. OAuth چارچوبی برای اعطای دسترسی به سرویس‌هاست.
+این انتقال زیرپردازه‌ای را به‌عنوان سرویسی راه دور و بدون احراز هویت در دسترس قرار ندهید.
+است.
+
+## بررسی و ادامه
+
+ثبت نوع‌دار `completion` را در [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+پیدا کنید. بدون تماس با مدل، چه چیزی برمی‌گرداند؟
+
+سرور از ثبت نوع‌دار ابزار استفاده می‌کند و ورودی‌ها را اعتبارسنجی می‌کند. نتایج تکمیل
+و منبع آن شبیه‌سازی شده‌اند؛ هیچ ارائه‌دهنده‌ای فراخوانی نمی‌شود. به تمرین درس
+[برگردید](../../README.md#exercise) یا
+[صفحه‌بندی را امتحان کنید.](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**سلب مسئولیت**:
+این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است شامل خطاها یا نادرستی‌هایی باشند. سند اصلی به زبان مادری خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما در قبال هرگونه سوء تفاهم یا برداشت نادرست ناشی از استفاده از این ترجمه مسئولیتی نداریم.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

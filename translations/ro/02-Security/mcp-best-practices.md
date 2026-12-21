@@ -1,193 +1,288 @@
-# Cele mai bune practici de securitate MCP 2025
+# Referință rapidă privind securitatea MCP
 
-Acest ghid cuprinzător descrie cele mai esențiale practici de securitate pentru implementarea sistemelor Model Context Protocol (MCP), bazate pe cea mai recentă **Specificație MCP 2025-11-25** și standardele actuale din industrie. Aceste practici abordează atât preocupările tradiționale de securitate, cât și amenințările specifice AI unice pentru implementările MCP.
+Această lecție se bazează pe [specificația MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Nivel:** Referință intermediară. **Durată estimată:** 30 de minute, fără a include
+configurarea.
+
+**Condiții preliminare:** Parcurgeți mai întâi [lecția despre securitate](./README.md) . Un
+tokenului **identifică serviciul pentru care este destinat;** domeniul de aplicare **numește o operațiune permisă. Consultați**
+termenii avansați [pentru terminologia OAuth și a solicitărilor.](./README.md#terms-for-the-advanced-references)
+pentru terminologia OAuth și a solicitărilor.
+
+## Obiective de învățare
+
+După ce citiți această referință, veți putea:
+
+- Identifica verificările de autentificare, autorizare și tratare a intrărilor pentru un instrument.
+- Explica de ce un identificator de stare sau un filtru de conținut nu acordă permisiuni.
+
+## Cum se utilizează această referință
+
+Pentru o primă examinare, concentrați-vă asupra controalelor obligatorii, validării intrărilor,
+autentificării și stării aplicației. Secțiunile rămase sunt idei opționale
+pentru implementări mai complexe, nu o listă de produse pe care trebuie să le instalați.
+De exemplu, dacă un instrument citește un fișier, verificați dacă apelantul are permisiunea de a-l citi
+și dacă calea rezolvată rămâne în directorul permis.
+
+**Verificare:** Este suficient un identificator de fișier imprevizibil pentru a autoriza citirea?
+Nu. Verificați apelantul și accesul acestuia la fișierul respectiv la fiecare solicitare.
+Consultați [referința privind controalele](./mcp-security-controls.md) pentru o examinare mai aprofundată.
+
+Acest ghid cuprinzător prezintă cele mai importante practici de securitate
+pentru implementarea sistemelor Model Context Protocol (MCP) bazate pe
+**specificația MCP 2026-07-28** și standardele actuale din industrie. Aceste
+practici abordează atât problemele tradiționale de securitate, cât și amenințările specifice inteligenței artificiale
+caracteristice implementărilor MCP.
+
+Utilizați [specificația `2026-07-28` MCP](https://modelcontextprotocol.io/specification/2026-07-28/),
+[cerințele de autorizare](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+și [îndrumările oficiale de securitate](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+ca sursă pentru cerințele protocolului.
+
+## Modelul actual al solicitărilor
+
+Trimiteți versiunea rezervată a protocolului, identitatea clientului și capabilitățile în
+`_meta` la fiecare solicitare. HTTP impune, de asemenea, `MCP-Protocol-Version`,
+`Mcp-Method`, iar `Mcp-Name` pentru operațiunile denumite. Utilizați `server/discover`;
+nu există o negociere inițială sau o sesiune de protocol. Validați Host și Origin înainte de
+expediere. Utilizați `resultType` și indicii de cache privat pentru datele care depind de apelant.
+
+Utilizați MRTR pentru intrări suplimentare, reautorizați fiecare reîncercare și asociați datele protejate
+`requestState` cu principalul, operațiunea și expirarea acestora. Tratați rezultatele instrumentelor și
+textul resurselor ca date nefiabile. Pentru starea aplicației, utilizați argumente explicite și identificatori
+asociați principalului, nu o conexiune. Consultați
+[lista completă de verificare a modelului solicitărilor](./README.md#secure-the-current-request-model)
+și [exemplul de autorizare](./samples/cimd-dcr-auth/README.md).
 
 ## Cerințe critice de securitate
 
-### Controale de securitate obligatorii (cerințe MUST)
+### Controale obligatorii de securitate (Cerințe obligatorii)
 
-1. **Validarea tokenului**: Serverele MCP **NU TREBUIE** să accepte niciun token care nu a fost emis explicit pentru serverul MCP însuși
-2. **Verificarea autorizării**: Serverele MCP care implementează autorizare **TREBUIE** să verifice TOATE cererile primite și **NU TREBUIE** să folosească sesiuni pentru autentificare  
-3. **Consimțământul utilizatorului**: Serverele proxy MCP ce utilizează ID-uri client statice **TREBUIE** să obțină consimțământ explicit de la utilizator pentru fiecare client înregistrat dinamic
-4. **ID-uri de sesiune securizate**: Serverele MCP **TREBUIE** să folosească ID-uri de sesiune criptografic securizate, nedeterminate, generate cu generatoare sigure de numere aleatoare
+1. **Validarea tokenului**: serverele MCP **NU TREBUIE** să accepte tokenuri care nu au fost emise explicit pentru serverul MCP însuși
+2. **Verificarea autorizării**: serverele MCP care implementează autorizarea **TREBUIE** să verifice TOATE solicitările primite
+3. **Consimțământul utilizatorului**: serverele proxy MCP care utilizează ID-uri statice de client terț **TREBUIE** să obțină consimțământul explicit pentru fiecare client MCP înainte de a redirecționa un flux de autorizare
+4. **Securitatea identificatorului de stare**: serverele MCP **NU TREBUIE** să considere deținerea unui
+	identificator de stare al aplicației drept autentificare și **TREBUIE** să autorizeze fiecare
+	solicitare care îl utilizează
 
-## Practici de securitate fundamentale
+## Practici de bază pentru securitate
 
-### 1. Validarea și curățarea inputului
-- **Validare completă a inputului**: Validați și curățați toate inputurile pentru a preveni atacurile de injectare, probleme de tip „confused deputy” și vulnerabilități de injectare a prompturilor
-- **Aplicarea schemei parametrilor**: Implementați validarea strictă a schemei JSON pentru toți parametrii instrumentelor și inputurile API
-- **Filtrarea conținutului**: Folosiți Microsoft Prompt Shields și Azure Content Safety pentru a filtra conținutul malițios din prompturi și răspunsuri
-- **Curățarea outputului**: Validați și curățați toate outputurile modelului înainte de a le prezenta utilizatorilor sau sistemelor downstream
+### 1. Validarea și igienizarea intrărilor
+- **Validarea intrărilor**: Validați argumentele instrumentelor în raport cu schemele și regulile de afaceri. Tratați conținutul recuperat ca nefiabil; validarea singură nu poate preveni toate atacurile de tip prompt injection.
+- **Aplicarea schemei parametrilor**: Implementați validarea strictă a schemelor JSON pentru toți parametrii instrumentelor și intrările API
+- **Filtrarea conținutului**: Utilizați instrumente de detectare precum Microsoft Prompt Shields și Azure Content Safety, unde este cazul; un rezultat favorabil nu garantează că acel conținut este sigur
+- **Igienizarea rezultatelor**: Validați și igienizați toate rezultatele modelului înainte de a le prezenta utilizatorilor sau sistemelor din aval
 
 ### 2. Excelență în autentificare și autorizare  
-- **Furnizori externi de identitate**: Delegați autentificarea către furnizori de identitate stabiliți (Microsoft Entra ID, furnizori OAuth 2.1) în loc să implementați autentificare personalizată
-- **Permisiuni granularizate**: Implementați permisiuni granulare, specifice pentru instrumente, urmând principiul celui mai mic privilegiu
-- **Managementul ciclului de viață al tokenurilor**: Folosiți tokenuri de acces cu durată scurtă de viață, cu rotație securizată și validare corectă a audienței
-- **Autentificare multi-factor (MFA)**: Solicitați MFA pentru tot accesul administrativ și operațiunile sensibile
+- **Furnizori externi de identitate**: Delegați autentificarea către furnizori de identitate consacrați (Microsoft Entra ID, furnizori OAuth 2.1) în loc să implementați autentificarea personalizată
+- **Înregistrarea clienților**: Preferați Client ID Metadata Documents sau înregistrarea prealabilă; utilizați Dynamic Client Registration, depreciat, doar pentru compatibilitate
+- **Descoperirea OAuth**: Publicați metadatele resursei RFC 9728 și o
+  `resource_metadata` provocare. Includeți RFC 8707 `resource` atât în solicitările de
+  autorizare, cât și în cele de token
+- **PKCE și validarea răspunsului**: Utilizați S256. Validați un RFC 9207 prezent `iss`
+  prin comparare exactă înainte de schimbul tokenului, chiar și fără anunțarea suportului;
+  respingeți un `iss` lipsă atunci când suportul a fost anunțat
+- **Acreditări asociate emitentului**: Asociați înregistrările și tokenurile cu emitentul;
+  înregistrați-vă din nou la schimbarea serverelor de autorizare
+- **Preluarea metadatelor**: Aplicați verificarea identității CIMD/a redirecționării și protecția SSRF
+  pentru adresele rezolvate, redirecționări, modificări DNS, dimensiuni și limite de timp
+- **Permisiuni detaliate**: Implementați permisiuni granulare, specifice fiecărui instrument, respectând principiul privilegiului minim
+- **Gestionarea ciclului de viață al tokenurilor**: Utilizați tokenuri de acces cu durată scurtă, cu rotație sigură și validare corespunzătoare a audienței
+- **Autentificare multifactor**: Impuneți MFA pentru accesul administrativ uman; utilizați acreditări adecvate, fără interacțiune, pentru sarcinile serviciilor
 
-### 3. Protocoale sigure de comunicare
-- **Securitatea nivelului de transport**: Folosiți HTTPS/TLS 1.3 pentru toate comunicațiile MCP cu validare corectă a certificatelor
-- **Criptare end-to-end**: Implementați straturi suplimentare de criptare pentru date foarte sensibile în tranzit și în repaus
-- **Managementul certificatelor**: Mențineți un management corect al ciclului de viață al certificatelor cu procese automate de reînnoire
-- **Aplicarea versiunii protocolului**: Folosiți versiunea curentă a protocolului MCP (2025-11-25) cu negocierea adecvată a versiunii.
+### 3. Protocoale de comunicații securizate
+- **Securitatea nivelului de transport**: Utilizați HTTPS cu validarea corespunzătoare a certificatelor
+	pentru comunicațiile MCP HTTP la distanță; pentru serverele stdio locale, utilizați izolarea proceselor și
+	acreditări de mediu
+- **Criptare de la un capăt la altul**: Implementați straturi suplimentare de criptare pentru datele extrem de sensibile aflate în tranzit și în repaus
+- **Gestionarea certificatelor**: Asigurați gestionarea corespunzătoare a ciclului de viață al certificatelor, cu procese automate de reînnoire
+- **Aplicarea versiunii protocolului**: Utilizați MCP `2026-07-28`, includeți metadatele de versiune
+	obligatorii la fiecare solicitare și respingeți versiunile neacceptate
 
-### 4. Limitarea avansată a ratei și protecția resurselor
-- **Limitare multi-strat a ratei**: Implementați limitare a ratei la nivel de utilizator, sesiune, instrument și resurse pentru a preveni abuzul
-- **Limitare adaptivă a ratei**: Folosiți limitare a ratei bazată pe machine learning care se adaptează la modelele de utilizare și indicatorii de amenințare
-- **Managementul cotelor de resurse**: Stabiliți limite adecvate pentru resursele computaționale, utilizarea memoriei și timpul de execuție
+### 4. Limitarea avansată a ratei și protejarea resurselor
+- **Limitarea ratei pe mai multe niveluri**: Implementați limitarea ratei în funcție de utilizator, acreditare,
+  operațiune, instrument și resursă, pentru a preveni abuzurile
+- **Limitarea adaptivă a ratei**: Utilizați limitarea ratei bazată pe învățare automată, care se adaptează la tiparele de utilizare și indicatorii de amenințare
+- **Gestionarea cotelor de resurse**: Stabiliți limite adecvate pentru resursele de calcul, utilizarea memoriei și timpul de execuție
 - **Protecție DDoS**: Implementați sisteme cuprinzătoare de protecție DDoS și analiză a traficului
 
-### 5. Jurnalizare complexă și monitorizare
-- **Jurnal de audit structurat**: Implementați jurnale detaliate, căutabile, pentru toate operațiile MCP, execuțiile uneltelor și evenimentele de securitate
-- **Monitorizare în timp real a securității**: Implementați sisteme SIEM cu detecție AI a anomaliilor pentru încărcăturile MCP
-- **Jurnalizare conformă cu confidențialitatea**: Înregistrați evenimentele de securitate respectând cerințele și reglementările privind confidențialitatea datelor
-- **Integrare răspuns la incidente**: Conectați sistemele de jurnalizare la fluxuri automate de răspuns la incidente
+### 5. Înregistrare și monitorizare cuprinzătoare
+- **Înregistrarea structurată a auditurilor**: Implementați jurnale detaliate și interogabile pentru toate operațiunile MCP, execuțiile instrumentelor și evenimentele de securitate
+- **Monitorizare de securitate în timp real**: Implementați sisteme SIEM cu detectarea anomaliilor bazată pe inteligență artificială pentru sarcinile MCP
+- **Înregistrare conformă cu cerințele de confidențialitate**: Înregistrați evenimentele de securitate respectând cerințele și reglementările privind confidențialitatea datelor
+- **Integrarea răspunsului la incidente**: Conectați sistemele de înregistrare la fluxurile automate de lucru pentru răspunsul la incidente
 
 ### 6. Practici îmbunătățite de stocare securizată
-- **Module hardware de securitate (HSM)**: Utilizați stocare de chei susținută de HSM (Azure Key Vault, AWS CloudHSM) pentru operațiuni criptografice critice
-- **Managementul cheilor de criptare**: Implementați rotația, segregarea și controalele de acces corespunzătoare pentru cheile de criptare
-- **Gestionarea secretelor**: Stocați toate cheile API, tokenurile și credențialele în sisteme dedicate de management al secretelor
-- **Clasificarea datelor**: Clasificați datele în funcție de nivelurile de sensibilitate și aplicați măsuri adecvate de protecție
+- **Module de securitate hardware**: Utilizați stocarea cheilor susținută de HSM (Azure Key Vault, AWS CloudHSM) pentru operațiuni criptografice esențiale
+- **Gestionarea cheilor de criptare**: Implementați rotația, segregarea și controalele de acces corespunzătoare pentru cheile de criptare
+- **Gestionarea secretelor**: Stocați toate cheile API, tokenurile și acreditările în sisteme dedicate de gestionare a secretelor
+- **Clasificarea datelor**: Clasificați datele în funcție de nivelul de sensibilitate și aplicați măsurile de protecție adecvate
 
-### 7. Management avansat al tokenurilor
-- **Prevenirea trecerii tokenurilor (passthrough)**: Interziceți explicit modelele de trecere a tokenurilor care ocolesc controalele de securitate
-- **Validarea audienței**: Verificați întotdeauna că revendicările audienței tokenului corespund identității intenționate a serverului MCP
-- **Autorizare bazată pe revendicări**: Implementați autorizare granulară bazată pe revendicările tokenului și atributele utilizatorului
-- **Legarea tokenurilor**: Legați tokenurile de sesiuni, utilizatori sau dispozitive specifice unde este cazul
+### 7. Gestionarea avansată a tokenurilor
+- **Prevenirea transmiterii directe a tokenurilor**: Interziceți explicit tiparele de transmitere directă a tokenurilor care ocolesc controalele de securitate
+- **Validarea audienței**: Verificați întotdeauna dacă revendicările audienței tokenului corespund identității serverului MCP vizat
+- **Autorizarea bazată pe revendicări**: Implementați autorizarea detaliată pe baza revendicărilor tokenului și a atributelor utilizatorului
+- **Asocierea tokenurilor**: Validați dacă tokenurile vizează resursa MCP dorită și
+	asociați pe server identificatorii de stare ai aplicației cu principalul autentificat
 
-### 8. Management securizat al sesiunii
-- **ID-uri criptografice de sesiune**: Generați ID-urile de sesiune folosind generatoare criptografice sigure de numere aleatoare (nu secvențe previzibile)
-- **Legare specifică utilizatorului**: Legați ID-urile de sesiune de informații specifice utilizatorului folosind formate sigure precum `<user_id>:<session_id>`
-- **Controale asupra ciclului de viață al sesiunii**: Implementați expirarea, rotația și invalidarea corectă a sesiunilor
-- **Antete HTTP de securitate pentru sesiune**: Folosiți antete HTTP de securitate corespunzătoare pentru protecția sesiunii
+### 8. Starea securizată a aplicației
 
-### 9. Controale de securitate specifice AI
-- **Apărare împotriva injectării de prompturi**: Implementați Microsoft Prompt Shields cu tehnici de evidențiere, delimitatori și marcare a datelor
-- **Prevenirea otrăvirii instrumentelor**: Validați metadatele instrumentelor, monitorizați schimbările dinamice și verificați integritatea instrumentelor
-- **Validarea outputului modelului**: Scanați outputurile modelului pentru potențiale scurgeri de date, conținut dăunător sau încălcări ale politicii de securitate
-- **Protecția ferestrei de context**: Implementați controale pentru a preveni otrăvirea ferestrei de context și atacurile de manipulare
+- **Identificatori de stare criptografici**: Generați identificatori opaci, nedeterminiști
+	pentru starea care persistă între solicitări
+- **Asociere specifică utilizatorului**: Asociați fiecare identificator pe server cu principalul autentificat
+	; nu aveți încredere într-un ID de utilizator furnizat de client
+- **Controale ale ciclului de viață**: Expirați și revocați identificatorii și definiți modul în care apelanții
+	recuperează datele de stare expirate
+- **Autorizare la fiecare solicitare**: Verificați din nou autorizarea ori de câte ori este
+	prezentat un identificator; acesta este un nume, nu o acreditare
 
-### 10. Securitatea execuției uneltelor
-- **Izolare prin sandboxing**: Rulați execuțiile uneltelor în medii containerizate, izolate, cu limite de resurse
-- **Separarea privilegiilor**: Executați instrumentele cu privilegii minime necesare și conturi de serviciu separate
-- **Izolare de rețea**: Implementați segmentarea rețelei pentru mediile de execuție ale uneltelor
-- **Monitorizarea execuției**: Monitorizați execuția uneltelor pentru comportamente anormale, utilizarea resurselor și încălcări de securitate
+### 9. Controale de securitate specifice IA
+- **Apărare împotriva prompt injection**: Implementați Microsoft Prompt Shields cu tehnici de evidențiere, delimitare și marcare a datelor
+- **Prevenirea otrăvirii instrumentelor**: Validați metadatele instrumentelor, monitorizați modificările dinamice și verificați integritatea instrumentelor
+- **Validarea rezultatelor modelului**: Scanați rezultatele modelului pentru eventuale scurgeri de date, conținut dăunător sau încălcări ale politicilor de securitate
+- **Protejarea ferestrei de context**: Implementați controale pentru a preveni atacurile de otrăvire și manipulare a ferestrei de context
+
+### 10. Securitatea execuției instrumentelor
+- **Izolarea execuției**: Executați instrumentele în medii izolate, containerizate și cu limite de resurse
+- **Izolarea sistemului de fișiere**: Canonicizați căile și rezolvați legăturile simbolice înainte de a aplica
+  restricția la directorul permis; un parametru de cale sau un URI de resursă nu reprezintă o autorizare
+- **Separarea privilegiilor**: Executați instrumentele cu privilegiile minime necesare și cu conturi de serviciu separate
+- **Izolarea rețelei**: Implementați segmentarea rețelei pentru mediile de execuție ale instrumentelor
+- **Monitorizarea execuției**: Monitorizați execuția instrumentelor pentru comportamente anormale, utilizarea resurselor și încălcări ale securității
 
 ### 11. Validare continuă a securității
-- **Testare automată de securitate**: Integrați testarea de securitate în pipeline-urile CI/CD cu instrumente precum GitHub Advanced Security
-- **Managementul vulnerabilităților**: Scanați regulat toate dependențele, inclusiv modelele AI și serviciile externe
-- **Testare de penetrare**: Efectuați evaluări periodice de securitate vizează implementările MCP
-- **Revizuiri de cod securizate**: Implementați recenzii obligatorii de securitate pentru toate modificările de cod legate de MCP
+- **Testare automatizată a securității**: Integrați testarea de securitate în fluxurile CI/CD, folosind instrumente precum GitHub Advanced Security
+- **Gestionarea vulnerabilităților**: Scanați periodic toate dependențele, inclusiv modelele IA și serviciile externe
+- **Testare de penetrare**: Efectuați evaluări regulate de securitate care vizează în mod specific implementările MCP
+- **Revizuiri de securitate a codului**: Impuneți revizuiri de securitate pentru toate modificările de cod asociate MCP
 
-### 12. Securitatea lanțului de aprovizionare pentru AI
-- **Verificarea componentelor**: Verificați proveniența, integritatea și securitatea tuturor componentelor AI (modele, embeddings, API-uri)
-- **Managementul dependențelor**: Mențineți inventare actualizate ale tuturor software-urilor și dependențelor AI cu urmărirea vulnerabilităților
-- **Depozite de încredere**: Folosiți surse verificate și de încredere pentru toate modelele AI, bibliotecile și uneltele
-- **Monitorizarea lanțului de aprovizionare**: Monitorizați continuu compromiterile furnizorilor de servicii AI și depozitelor de modele
+### 12. Securitatea lanțului de aprovizionare pentru IA
+- **Verificarea componentelor**: Verificați proveniența, integritatea și securitatea tuturor componentelor IA (modele, reprezentări vectoriale, API-uri)
+- **Gestionarea dependențelor**: Mențineți inventare actualizate ale tuturor dependențelor software și IA, urmărind vulnerabilitățile
+- **Depozite de încredere**: Utilizați surse verificate și de încredere pentru toate modelele, bibliotecile și instrumentele IA
+- **Monitorizarea lanțului de aprovizionare**: Monitorizați continuu furnizorii de servicii IA și depozitele de modele pentru a detecta compromiterea
 
 ## Modele avansate de securitate
 
-### Arhitectura Zero Trust pentru MCP
-- **Niciodată nu aveți încredere, verificați întotdeauna**: Implementați verificare continuă pentru toți participanții MCP
-- **Micro-segmentare**: Izolați componentele MCP cu controale granulare de rețea și identitate
-- **Acces condiționat**: Implementați controale de acces bazate pe risc care se adaptează la context și comportament
-- **Evaluare continuă a riscului**: Evaluați dinamic postura de securitate bazată pe indicatorii actuali de amenințare
+### Note despre funcționalități vechi
 
-### Implementare AI care respectă confidențialitatea
-- **Minimizarea datelor**: Expuneți doar datele minime necesare pentru fiecare operațiune MCP
-- **Confidențialitate diferențială**: Implementați tehnici de protecție a confidențialității pentru procesarea datelor sensibile
-- **Criptare homomorfă**: Folosiți tehnici avansate de criptare pentru calculul securizat pe date criptate
-- **Învățare federată**: Implementați abordări distribuite de învățare care păstrează localitatea și confidențialitatea datelor
+[Roots, Sampling, Logging și DCR sunt depreciate, nu eliminate](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Preferați argumentele explicite, API-urile directe ale furnizorilor LLM, stderr/OpenTelemetry,
+și CIMD sau înregistrarea prealabilă. Înregistrarea protocolului păstrată utilizează, pentru fiecare solicitare,
+`_meta["io.modelcontextprotocol/logLevel"]`în loc de `logging/setLevel`.
 
-### Răspuns la incidente pentru sisteme AI
-- **Proceduri specifice pentru incidente AI**: Dezvoltați proceduri de răspuns la incidente adaptate amenințărilor specifice AI și MCP
-- **Răspuns automatizat**: Implementați conținere și remediere automate pentru incidente comune de securitate AI  
-- **Capabilități de investigație**: Mențineți pregătirea pentru investigații în cazuri de compromitere a sistemelor AI și breșe de date
-- **Proceduri de recuperare**: Stabiliți proceduri pentru recuperarea după otrăvirea modelelor AI, atacuri de injectare a prompturilor și compromiterea serviciilor
+### Arhitectură Zero Trust pentru MCP
+- **Nu avea niciodată încredere, verifică întotdeauna**: Implementați verificarea continuă pentru toți participanții MCP
+- **Microsegmentare**: Izolați componentele MCP prin controale granulare de rețea și identitate
+- **Acces condiționat**: Implementați controale de acces bazate pe risc, care se adaptează contextului și comportamentului
+- **Evaluarea continuă a riscului**: Evaluați dinamic postura de securitate pe baza indicatorilor de amenințare actuali
+
+### Implementarea IA cu protejarea confidențialității
+- **Minimizarea datelor**: Expuneți doar datele strict necesare pentru fiecare operațiune MCP
+- **Confidențialitate diferențială**: Implementați tehnici de protejare a confidențialității pentru prelucrarea datelor sensibile
+- **Criptare homomorfă**: Utilizați tehnici avansate de criptare pentru calcule securizate pe date criptate
+- **Învățare federată**: Implementați abordări de învățare distribuită care păstrează localitatea și confidențialitatea datelor
+
+### Răspunsul la incidente pentru sistemele IA
+- **Proceduri de incident specifice IA**: Elaborați proceduri de răspuns la incidente adaptate amenințărilor specifice IA și MCP
+- **Răspuns automatizat**: Implementați izolarea și remedierea automatizate pentru incidentele obișnuite de securitate IA  
+- **Capacități criminalistice**: Mențineți capacitatea de pregătire criminalistică pentru compromiterea sistemelor IA și încălcările securității datelor
+- **Proceduri de recuperare**: Stabiliți proceduri de recuperare după otrăvirea modelelor IA, atacuri de tip prompt injection și compromiterea serviciilor
 
 ## Resurse și standarde pentru implementare
 
-### 🏔️ Training practic de securitate
-- **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** - Workshop practic cuprinzător pentru securizarea serverelor MCP în Azure
-- **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)** - Arhitectură de referință și ghid de implementare OWASP MCP Top 10
+### 🏔️ Instruire practică în securitate
+- **[Atelierul MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - Atelier practic cuprinzător pentru securizarea serverelor MCP în Azure
+- **[Ghidul de securitate OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/)** - Arhitectură de referință și îndrumări de implementare pentru OWASP MCP Top 10
 
-### Documentație oficială MCP
-- [MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/) - Specificația curentă a protocolului MCP
-- [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices) - Ghid oficial de securitate
-- [MCP Authorization Specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) - Modele de autentificare și autorizare
-- [MCP Transport Security](https://modelcontextprotocol.io/specification/2025-11-25/transports/) - Cerințe de securitate pentru nivelul de transport
+### Documentația oficială MCP
+- [Specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Specificația actuală a protocolului MCP
+- [Cele mai bune practici de securitate MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - Îndrumări oficiale privind securitatea
+- [Specificația de autorizare MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - Tipare de autorizare HTTP
+- [Transporturi MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/) - Cerințe privind transportul
 
 ### Soluții de securitate Microsoft
-- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Protecție avansată împotriva injectării de prompturi
-- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Filtrare cuprinzătoare a conținutului AI
-- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Management enterprise al identității și accesului
-- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Management securizat al secretelor și credențialelor
-- [GitHub Advanced Security](https://github.com/security/advanced-security) - Scanare de securitate pentru lanțul de aprovizionare și cod
+- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Protecție avansată împotriva prompt injection
+- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Filtrare cuprinzătoare a conținutului IA
+- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Gestionarea identității și a accesului pentru întreprinderi
+- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Gestionarea securizată a secretelor și acreditărilor
+- [GitHub Advanced Security](https://github.com/security/advanced-security) - Scanarea securității lanțului de aprovizionare și a codului
 
-### Standardele și cadrele de securitate
-- [OAuth 2.1 Security Best Practices](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Ghid curent de securitate OAuth
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Riscurile de securitate pentru aplicații web
-- [OWASP Top 10 for LLMs](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Riscuri de securitate specifice AI
-- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) - Management cuprinzător al riscurilor AI
-- [ISO 27001:2022](https://www.iso.org/standard/27001) - Sisteme de management al securității informației
+### Standarde și cadre de securitate
+- [Cele mai bune practici de securitate OAuth 2.1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Îndrumări actuale privind securitatea OAuth
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Riscuri de securitate ale aplicațiilor web
+- [OWASP Top 10 pentru LLM-uri](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Riscuri de securitate specifice IA
+- [Cadrul NIST de gestionare a riscurilor asociate IA](https://www.nist.gov/itl/ai-risk-management-framework) - Gestionarea cuprinzătoare a riscurilor asociate IA
+- [ISO 27001:2022](https://www.iso.org/standard/27001) - Sisteme de management al securității informațiilor
 
-### Ghiduri de implementare și tutoriale
-- [Azure API Management ca MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Modele enterprise de autentificare
+### Ghiduri și tutoriale de implementare
+- [Azure API Management ca gateway de autentificare MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Modele de autentificare pentru întreprinderi
 - [Microsoft Entra ID cu servere MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrarea furnizorului de identitate
-- [Implementare stocare securizată a tokenurilor](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Cele mai bune practici pentru managementul tokenurilor
-- [Criptare end-to-end pentru AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Modele avansate de criptare
+- [Implementarea stocării securizate a tokenurilor](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Cele mai bune practici pentru gestionarea tokenurilor
+- [IA confidențială](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Protejați datele și modelele în timpul utilizării prin intermediul calculului confidențial
 
 ### Resurse avansate de securitate
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Practici de dezvoltare securizată
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - Testare de securitate specifică AI
-- [Threat Modeling pentru sisteme AI](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Metodologie de modelare a amenințărilor AI
-- [Privacy Engineering pentru AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Tehnici AI care respectă confidențialitatea
+- [Ciclul de viață al dezvoltării securizate Microsoft](https://www.microsoft.com/sdl) - Practici de dezvoltare securizată
+- [Ghid pentru red teaming în IA](https://learn.microsoft.com/security/ai-red-team/) - Testare de securitate specifică IA
+- [Modelarea amenințărilor pentru sistemele IA](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Metodologie de modelare a amenințărilor pentru IA
+- [Ingineria confidențialității pentru IA](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Tehnici IA de protejare a confidențialității
 
 ### Conformitate și guvernanță
-- [Conformitate GDPR pentru AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Conformitatea privacy în sistemele AI
-- [Cadru de guvernanță AI](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Implementarea AI responsabil
-- [SOC 2 pentru servicii AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Controale de securitate pentru furnizorii de servicii AI
-- [Conformitate HIPAA pentru AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Cerințe de conformitate pentru AI în sănătate
+- [Conformitatea IA cu GDPR](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Conformitatea cu cerințele de confidențialitate în sistemele IA
+- [Cadru de guvernanță a IA](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Implementarea IA responsabile
+- [SOC 2 pentru serviciile IA](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Controale de securitate pentru furnizorii de servicii IA
+- [Conformitatea IA cu HIPAA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Cerințe de conformitate pentru IA în domeniul sănătății
 
 ### DevSecOps și automatizare
-- [Pipeline DevSecOps pentru AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Pipeline-uri securizate pentru dezvoltare AI
-- [Testare automată de securitate](https://learn.microsoft.com/security/engineering/devsecops) - Validare continuă a securității
-- [Securitate pentru infrastructură ca cod](https://learn.microsoft.com/security/engineering/infrastructure-security) - Implementarea securizată a infrastructurii
-- [Securitatea containerelor pentru AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Securitatea containerizării pentru workload-uri AI
+- [Flux DevSecOps pentru IA](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Fluxuri de dezvoltare IA securizate
+- [Testare de securitate automatizată](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Validare continuă a securității
+- [Securitatea infrastructurii ca și cod](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Implementarea securizată a infrastructurii
+- [Securitatea containerelor pentru IA](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Securitatea containerizării sarcinilor de lucru IA
 
 ### Monitorizare și răspuns la incidente  
-- [Azure Monitor pentru workload-uri AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Soluții cuprinzătoare de monitorizare
-- [Răspuns la incidente de securitate AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Proceduri specifice de răspuns AI
-- [SIEM pentru sisteme AI](https://learn.microsoft.com/azure/sentinel/overview) - Managementul informațiilor și evenimentelor de securitate
-- [Inteligență de amenințare pentru AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Surse de inteligență pentru amenințări AI
+- [Azure Monitor pentru sarcini de lucru IA](https://learn.microsoft.com/azure/azure-monitor/overview) - Soluții complete de monitorizare
+- [Răspuns la incidente de securitate IA](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Proceduri de gestionare a incidentelor specifice IA
+- [SIEM pentru sisteme IA](https://learn.microsoft.com/azure/sentinel/overview) - Gestionarea informațiilor și evenimentelor de securitate
+- [Microsoft Sentinel – informații despre amenințări](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integrați fluxuri de informații despre amenințări în monitorizarea securității
 
 ## 🔄 Îmbunătățire continuă
 
-### Fiți la curent cu standardele în evoluție
-- **Actualizări specificații MCP**: Monitorizați modificările oficiale ale specificației MCP și avertizările de securitate
-- **Inteligență de amenințări**: Abonați-vă la feed-uri de amenințări și baze de date de vulnerabilități AI
+### Fiți la curent cu evoluția standardelor
+- **Actualizări ale specificației MCP**: Urmăriți modificările oficiale ale specificației MCP și recomandările de securitate
+- **Informații despre amenințări**: Abonați-vă la fluxuri de informații despre amenințările la adresa IA și la baze de date cu vulnerabilități  
 - **Implicarea comunității**: Participați la discuțiile și grupurile de lucru ale comunității de securitate MCP
-- **Evaluare regulată**: Efectuați evaluări trimestriale ale stării de securitate și actualizați practicile în consecință
+- **Evaluare periodică**: Efectuați evaluări trimestriale ale nivelului de securitate și actualizați practicile în consecință
 
-### Contribuția la securitatea MCP
-- **Cercetare în domeniul securității**: Contribuiți la cercetarea securității MCP și la programele de divulgare a vulnerabilităților
-- **Împărtășirea celor mai bune practici**: Distribuiți implementări de securitate și lecții învățate cu comunitatea
-- **Dezvoltarea standardelor**: Participați la dezvoltarea specificațiilor MCP și la crearea standardelor de securitate
-- **Dezvoltarea instrumentelor**: Dezvoltați și partajați instrumente și biblioteci de securitate pentru ecosistemul MCP
+### Contribuiți la securitatea MCP
+- **Cercetare în domeniul securității**: Contribuiți la cercetarea în domeniul securității MCP și la programele de divulgare a vulnerabilităților
+- **Schimbul celor mai bune practici**: Împărtășiți comunității implementările de securitate și lecțiile învățate
+- **Dezvoltarea standardelor**: Participați la elaborarea specificației MCP și la crearea standardelor de securitate
+- **Dezvoltarea instrumentelor**: Dezvoltați și distribuiți instrumente și biblioteci de securitate pentru ecosistemul MCP
 
 ---
 
-*Acest document reflectă cele mai bune practici de securitate MCP începând cu 18 decembrie 2025, bazate pe Specificația MCP 2025-11-25. Practicile de securitate trebuie revizuite și actualizate regulat pe măsură ce protocolul și peisajul amenințărilor evoluează.*
+*Acest document prezintă cele mai bune practici de securitate MCP valabile la 9 septembrie 2026,
+pe baza Specificației MCP `2026-07-28`. Practicile de securitate trebuie
+revizuite periodic pe măsură ce evoluează protocolul și peisajul amenințărilor.*
+
+## Concluzie
+
+Autorizați fiecare operațiune în mod independent, considerați conținutul extern ca fiind de neîncredere
+și protejați starea fără a vă baza pe deținerea unui identificator.
 
 ## Ce urmează
 
-- Citiți: [MCP Security Best Practices 2025](./mcp-security-best-practices-2025.md)
-- Întoarceți-vă la: [Prezentare generală a modulului de securitate](./README.md)
-- Continuați către: [Modulul 3: Începutul](../03-GettingStarted/README.md)
+- Anterior: [Lecția de securitate](./README.md)
+- Următorul opțional: [Cele mai bune practici de securitate MCP](./mcp-security-best-practices.md)
+- Reveniți la: [Prezentarea generală a modulului de securitate](./README.md)
+- Continuați parcursul de bază: [Autentificare simplă](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere automată [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original, în limba sa nativă, trebuie considerat sursa oficială și autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot rezulta din utilizarea acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

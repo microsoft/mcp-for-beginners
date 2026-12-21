@@ -1,121 +1,173 @@
-# HTTPS Streaming med Model Context Protocol (MCP)
+# Streamable HTTP med Model Context Protocol (MCP)
 
-Dette kapitel giver en omfattende guide til implementering af sikker, skalerbar og realtids streaming med Model Context Protocol (MCP) ved hjælp af HTTPS. Det dækker motivationen for streaming, de tilgængelige transportmekanismer, hvordan man implementerer streambart HTTP i MCP, sikkerhedspraksis, migration fra SSE, og praktisk vejledning til at bygge dine egne streaming MCP applikationer.
+Denne lektion er baseret på [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> Implementeringseksemplerne i denne lektion retter sig mod **MCP-specifikationen
-> `2025-11-25`** og demonstrerer det legacy `initialize` handshake,
-> `Mcp-Session-Id`, GET event stream og genoptagelsesmodellen. MCP `2026-07-28`
-> fjerner disse funktioner. Nuvarande Streamable HTTP-forespørgsler er selvstændige
-> POST-forespørgsler med `MCP-Protocol-Version` og `Mcp-Method` headers, plus
-> `Mcp-Name` hvor det kræves. Se
-> [Ændringer i MCP: Specifikationen 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Niveau:** Begynder. **Anslået tid:** 45–90 minutter, eksklusive opsætning.
+**Forudsætning:** [stdio-transporten](../05-stdio-server/README.md) og
+grundlæggende kendskab til HTTP.
+
+**Forløb:** [Forrige: stdio-transport](../05-stdio-server/README.md) |
+[Næste: MCP Inspector](../13-mcp-inspector/README.md).
+
+Denne lektion introducerer streaming med Streamable HTTP. De lokale eksempler bruger
+HTTP på loopback; en ekstern implementering kræver HTTPS og passende autorisation
+og netværkskontroller. Du udforsker transportmekanismer, statusnotifikationer og
+migrering fra den ældre HTTP+SSE-transport.
+
+## Det lærer du
+
+- Vælge mellem stdio og Streamable HTTP til en implementering.
+- Forklare anmodningsafgrænsede statusnotifikationer.
+- Køre et lokalt HTTP-eksempel og identificere de nødvendige kontroller til ekstern implementering.
+
+> [!NOTE]
+> De medfølgende løsninger er baseret på **MCP-specifikationen `2026-07-28`**.
+> Aktuelle Streamable HTTP-anmodninger er selvstændige
+> POST-anmodninger med `MCP-Protocol-Version` og `Mcp-Method` headere samt
+> `Mcp-Name` hvor det er påkrævet. Se
+> [Hvad er ændret i MCP: Specifikationen 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
 > før du bruger disse eksempler i en ny implementering.
 
-## Transportmekanismer og Streaming i MCP
+## Transportmekanismer og streaming i MCP
 
-Denne sektion udforsker de forskellige transportmekanismer tilgængelige i MCP og deres rolle i at muliggøre streamingfunktioner for realtidskommunikation mellem klienter og servere.
+I dette afsnit udforskes de forskellige transportmekanismer, der er tilgængelige i MCP, og deres rolle i at muliggøre streamingfunktioner til realtidskommunikation mellem klienter og servere.
 
-### Hvad er en Transportmekanisme?
+### Hvad er en transportmekanisme?
 
-En transportmekanisme definerer, hvordan data udveksles mellem klient og server. MCP understøtter flere transporttyper for at passe til forskellige miljøer og krav:
+En transportmekanisme definerer, hvordan data udveksles mellem klienten og serveren. MCP understøtter flere transporttyper, der passer til forskellige miljøer og behov:
 
-- **stdio**: Standard input/output, egnet til lokale og CLI-baserede værktøjer. Simpelt men ikke egnet til web eller cloud.
-- **HTTP+SSE**: Den legacy fjerntransport, udfaset i MCP `2025-03-26`
-    og erstattet af Streamable HTTP. Brug det ikke til nye implementeringer.
-- **Streamable HTTP**: Moderne HTTP-baseret streamingtransport, understøtter notifikationer og bedre skalerbarhed. Anbefalet til de fleste produktions- og cloud-scenarier.
+- **stdio**: Standard input/output, velegnet til lokale værktøjer og kommandolinjeværktøjer. Enkel, men ikke velegnet til web eller cloud.
+- **HTTP+SSE**: Den ældre eksterne transport, der er udfaset i MCP `2025-03-26`
+    og erstattet af Streamable HTTP. Brug den ikke i nye implementeringer.
+- **Streamable HTTP**: Moderne HTTP-baseret streamingtransport, der understøtter notifikationer og bedre skalerbarhed. Anbefales til de fleste produktions- og cloudscenarier.
 
 ### Sammenligningstabel
 
-Se på sammenligningstabellen nedenfor for at forstå forskellene mellem disse transportmekanismer:
+Se sammenligningstabellen nedenfor for at forstå forskellene mellem disse transportmekanismer:
 
-| Transport | Status | Notifikationer | Typisk brug |
+| Transport | Status | Notifikationer | Typisk anvendelse |
 |---|---|---|---|
 | stdio | Aktuel | Ja | Lokale underprocesser |
-| HTTP+SSE | Udfaset | Ja | Legacy fjernimplementeringer |
-| Streamable HTTP | Aktuel | Ja | Fjerne og cloud-servere |
+| HTTP+SSE | Udfaset | Ja | Ældre eksterne implementeringer |
+| Streamable HTTP | Aktuel | Ja | Eksterne servere og cloudservere |
 
-> **Tip:** Valg af den rigtige transport påvirker ydelse, skalerbarhed og brugeroplevelse. **Streamable HTTP** anbefales til moderne, skalerbare og cloud-klar applikationer.
+> **Tip:** Valget af transport påvirker ydeevne, skalerbarhed og brugeroplevelse. **Streamable HTTP** anbefales til moderne, skalerbare og cloudklare applikationer.
 
-Standardtransporterne er stdio og Streamable HTTP. HTTP+SSE forekommer kun i
+Standardtransportmekanismerne er stdio og Streamable HTTP. HTTP+SSE forekommer kun i
 ældre eksempler.
 
-## Streaming: Begreber og Motivation
+## Streaming: Begreber og motivation
 
-Forståelse af de grundlæggende begreber og motivation bag streaming er essentielt for at implementere effektive realtidskommunikationssystemer.
+Det er afgørende at forstå de grundlæggende begreber og motivationen bag streaming for at implementere effektive systemer til realtidskommunikation.
 
-**Streaming** er en teknik inden for netværksprogrammering, der tillader data at sendes og modtages i små, håndterbare bidder eller som en række af hændelser, i stedet for at vente på, at hele svaret er klar. Dette er især nyttigt for:
+**Streaming** er en teknik inden for netværksprogrammering, der gør det muligt at sende og modtage data i små, håndterbare bidder eller som en sekvens af hændelser i stedet for at vente på, at hele svaret er klar. Det er især nyttigt til:
 
 - Store filer eller datasæt.
-- Real-time opdateringer (f.eks. chat, fremdriftsbjælker).
-- Langvarige beregninger, hvor du ønsker at holde brugeren informeret.
+- Opdateringer i realtid (f.eks. chat og statusbjælker).
+- Langvarige beregninger, hvor du vil holde brugeren informeret.
 
-Her er hvad du behøver at vide om streaming på et overordnet plan:
+Her er det vigtigste, du skal vide om streaming på et overordnet niveau:
 
-- Data leveres progressivt, ikke alt på én gang.
-- Klienten kan behandle data, efterhånden som det ankommer.
-- Reducerer oplevet forsinkelse og forbedrer brugeroplevelsen.
+- Data leveres gradvist, ikke på én gang.
+- Klienten kan behandle data, efterhånden som de ankommer.
+- Reducerer den oplevede forsinkelse og forbedrer brugeroplevelsen.
 
 ### Hvorfor bruge streaming?
 
-Grunde til at bruge streaming er følgende:
+Her er grundene til at bruge streaming:
 
-- Brugere får feedback med det samme, ikke kun til sidst
-- Muliggør realtidsapplikationer og responsive brugerflader
-- Mere effektiv brug af netværks- og computerressourcer
+- Brugerne får feedback med det samme, ikke først til sidst
+- Muliggør realtidsapplikationer og brugergrænseflader, der reagerer hurtigt
+- Mere effektiv udnyttelse af netværks- og computerressourcer
 
-### Simpelt eksempel: HTTP Streaming Server & Klient
+### Eksempel: aktuel MCP- og generisk HTTP-streaming
 
-Her er et simpelt eksempel på, hvordan streaming kan implementeres:
+Python-eksemplet bruger aktuel MCP. Den korte sammenligning med Java WebFlux
+nedenfor er generisk HTTP, **ikke en MCP-implementering**: dets GET-endpoint
+implementerer ikke registrering, værktøjer eller anmodningsmetadata. Brug de komplette, aktuelle
+Java MCP-implementeringer i [server- og klientvejledningen](solution/java/README.md),
+som rapporterer status under et `calculate` værktøjskald.
 
 #### Python
 
-**Server (Python, med FastAPI og StreamingResponse):**
+**Server (Python med den officielle MCP-HTTP-app):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klient (Python, med requests):**
+**Klient (Python med den officielle MCP-klient):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Dette eksempel demonstrerer en server, der sender en serie beskeder til klienten, efterhånden som de bliver tilgængelige, i stedet for at vente, til alle beskeder er klar.
-
-**Hvordan det virker:**
-
-- Serveren sender hver besked, når den er klar.
-- Klienten modtager og printer hver bid, efterhånden som den ankommer.
-
-**Krav:**
-
-- Serveren skal bruge et streaming-svar (f.eks. `StreamingResponse` i FastAPI).
-- Klienten skal behandle svaret som en stream (`stream=True` i requests).
-- Content-Type er normalt `text/event-stream` eller `application/octet-stream`.
+Serveren rapporterer tre statusnotifikationer, før den returnerer ét komplet
+værktøjsresultat. SDK'et håndterer POST-svarstrømmen og knytter statusopdateringer
+til kaldets callback. Der kræves ingen afhængighed af `requests` eller FastAPI.
 
 #### Java
 
-**Server (Java, med Spring Boot og Server-Sent Events):**
+**Server (Java med Spring Boot og Server-Sent Events):**
 
 ```java
 @RestController
@@ -150,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Klient (Java, med Spring WebFlux WebClient):**
+**Klient (Java med Spring WebFlux WebClient):**
 
 ```java
 @SpringBootApplication
@@ -178,322 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java implementeringsnoter:**
+**Bemærkninger om Java-implementeringen:**
 
-- Bruger Spring Boots reactive stack med `Flux` til streaming
-- `ServerSentEvent` leverer struktureret event streaming med event-typer
-- `WebClient` med `bodyToFlux()` muliggør reaktiv streaming-forbrug
-- `delayElements()` simulerer behandlingstid mellem events
-- Events kan have typer (`info`, `result`) for bedre klienthåndtering
+- Bruger Spring Boots reaktive stak med `Flux` til streaming
+- `ServerSentEvent` giver struktureret hændelsesstreaming med hændelsestyper
+- `WebClient` med `bodyToFlux()` muliggør reaktiv streamingforbrug
+- `delayElements()` simulerer behandlingstid mellem hændelser
+- Hændelser kan have typer (`info`, `result`) for at gøre dem nemmere for klienten at håndtere
 
-### Sammenligning: Klassisk streaming vs MCP Streaming
+### Sammenligning: klassisk streaming kontra MCP-streaming
 
-Forskellene mellem, hvordan streaming fungerer på en "klassisk" måde versus hvordan det fungerer i MCP kan beskrives sådan:
+Forskellene mellem den klassiske måde at streame på og streaming i MCP kan illustreres sådan:
 
-| Funktion                | Klassisk HTTP Streaming        | MCP Streaming (Notifikationer)  |
-|------------------------|-------------------------------|---------------------------------|
-| Hovedsvar              | Opdelt i bidder               | Én gang til sidst               |
-| Fremdriftsopdateringer | Sendes som datastykker         | Sendes som notifikationer       |
-| Klientkrav             | Skal behandle stream          | Skal implementere beskedshåndtering |
-| Brugsscenarie          | Store filer, AI token streams | Fremdrift, logs, realtids feedback|
-
-### Centrale observerede forskelle
-
-Derudover er her nogle nøgleforskelle:
-
-- **Kommunikationsmønster:**
-  - Klassisk HTTP streaming: Bruger simpel chunked transfer encoding til at sende data i bidder
-  - MCP streaming: Bruger et struktureret notifikationssystem med JSON-RPC protokol
-
-- **Beskedformat:**
-  - Klassisk HTTP: Almindelige tekstbidder med nye linjer
-  - MCP: Strukturerede LoggingMessageNotification objekter med metadata
-
-- **Klientimplementering:**
-  - Klassisk HTTP: Simpel klient, der behandler streaming-svar
-  - MCP: Mere sofistikeret klient med beskedshåndtering til at bearbejde forskellige typer beskeder
-
-- **Fremdriftsopdateringer:**
-  - Klassisk HTTP: Fremdriften er del af hovedstrømmen
-  - MCP: Fremdrift sendes via separate notifikationsbeskeder, mens hovedsvaret kommer til sidst
+| Funktion                | Klassisk HTTP-streaming         | MCP-streaming (Notifikationer)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Hovedsvar          | Opdelt i bidder                       | Enkelt, til sidst                      |
+| Statusopdateringer       | Sendes som databidder           | Sendes som notifikationer               |
+| Krav til klienten    | Skal behandle strømmen           | Statuscallback i SDK'et pr. kald      |
+| Anvendelse               | Store filer, AI-tokenstrømme | Anmodningsafgrænset status             |
 
 ### Anbefalinger
 
-Der er nogle ting, vi anbefaler, når det kommer til valg mellem at implementere klassisk streaming (som et endpoint, vi viste ovenfor med `/stream`) versus at vælge streaming via MCP.
-
-- **For simple streamingbehov:** Klassisk HTTP streaming er nemmere at implementere og tilstrækkelig til basale streamingbehov.
-
-- **For komplekse, interaktive applikationer:** MCP streaming giver en mere struktureret tilgang med rigere metadata og adskillelse mellem notifikationer og endelige resultater.
-
-- **For AI-applikationer:** MCP’s notifikationssystem er særligt nyttigt for langvarige AI-opgaver, hvor du ønsker at holde brugerne informeret om fremskridt.
+Vælg mellem et generisk HTTP-endpoint, såsom Java- `/calculate`
+sammenligningen, og MCP ud fra klientkontrakten. Et generisk endpoint kan passe til
+enkle datastrømme; MCP-statusnotifikationer hjælper med at rapportere status for
+langvarige værktøjskald, mens det endelige resultat holdes adskilt.
 
 ## Streaming i MCP
 
-Ok, så du har set nogle anbefalinger og sammenligninger om forskellen mellem klassisk streaming og streaming i MCP. Lad os gå i detaljen med, hvordan du præcist kan udnytte streaming i MCP.
+I MCP forbliver det endelige værktøjssvar et komplet JSON-RPC-resultat.
+Mens en anmodning behandles, kan dens svarstrøm indeholde
+`notifications/progress` meddelelser, der er knyttet til anmodningens status-token.
 
-Forståelse af, hvordan streaming fungerer inden for MCP-rammen, er essentiel for at bygge responsive applikationer, der giver realtidsfeedback til brugere under langvarige processer.
+### Sådan fungerer det
 
-I MCP handler streaming ikke om at sende hovedsvaret i bidder, men om at sende **notifikationer** til klienten, mens et værktøj behandler en forespørgsel. Disse notifikationer kan indeholde fremdriftsopdateringer, logs eller andre hændelser.
+Hovedresultatet sendes stadig som ét enkelt svar. Notifikationer kan dog sendes som separate meddelelser under behandlingen og dermed opdatere klienten i realtid. Klienten skal kunne håndtere og vise disse notifikationer.
 
-### Hvordan det virker
+### Øvelse: håndtering af anmodningsafgrænset status
 
-Hovedresultatet sendes stadig som et enkelt svar. Notifikationer kan dog sendes som separate beskeder under behandlingen og dermed opdatere klienten i realtid. Klienten skal kunne håndtere og vise disse notifikationer.
+Start den [lokale Python-server](./solution/python/README.md). Denne klient
+bruger det medfølgende `process_files` værktøj i stedet for at antage, at en ekstern
+hostet tjeneste understøtter den aktuelle specifikation. Ingen data forlader loopback.
 
-### Valgfrit øvelse: forbind til en hostet MCP-server
-
-Du kan også bruge Streamable HTTP uden at køre en lokal server. Dette eksempel
-forbinder til [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-finder dets værktøjer og søger efter offentlig MCP-dokumentation ved hjælp af samme
-Python SDK som den [lokale klient](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
-
-Parallels anonyme endpoint kræver ingen konto eller API-nøgle. Gratis adgang er
-ratebegrænset. Kørsel af dette script sender søgeforespørgsler, mål og en
-tilfældig sessions-id til Parallel. Tjenesten tilbyder også `web_fetch`,
-som sender anmodede URL’er og enhver leveret kontekst til Parallel. Brug offentlig
-information til denne øvelse; se dens [vilkår](https://parallel.ai/customer-terms)
-og [privatlivspolitik](https://parallel.ai/privacy-policy).
-
-Med Python 3.10 eller nyere og et aktivt virtuelt miljø, installer SDK’en:
+Med CPython 3.13.17 og et aktiveret virtuelt miljø skal du installere SDK'et:
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-Gem dette som `hosted_search.py` og kør `python hosted_search.py`:
+Gem dette som `progress_client.py` og kør `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Forvent, at discovery inkluderer `web_search` og `web_fetch`, efterfulgt af et søgerespons
-indeholdende kilde-URL’er og uddrag. Resultater kan variere eller være tomme.
-Scriptet tjekker `isError`, fordi et værktøj kan fejle, selv om HTTP-forespørgslen
-lykkes. Hvis adgangen er ratebegrænset, vent før du prøver igen. Genbrug samme
-`session_id`, hvis du udvider scriptet med relaterede søge- eller fetch-kald.
+Forvent tre stigende statusopdateringer efterfulgt af det komplette filresultat.
+Skriptet kontrollerer `is_error` fordi et værktøj kan fejle, selv når HTTP lykkes.
+Status hører til dette POST-svar; der kræves ingen vedvarende protokolsession,
+selvstændig GET-strøm eller sessionsidentifikator.
 
-Streamable HTTP tillader både JSON- og SSE-svar; denne server kan returnere et
-komplet JSON-resultat uden fremdriftsnotifikationer. SDK’en håndterer
-transporten. Fortsæt med det lokale eksempel nedenfor for at lære om notifikationer.
-Dette valgfrie script laver en eksplicit søgning og lukker forbindelsen, når
-den er færdig. Hvis du senere udsætter disse værktøjer til en agent, kan agenten kalde
-dem under sit arbejde; behandl hentet webtekst som utroværdige data.
+## Hvad er en notifikation?
 
-## Hvad er en Notifikation?
+Vi sagde »notifikation« – hvad betyder det i forbindelse med MCP?
 
-Vi sagde "Notifikation", hvad betyder det i MCP-kontekst?
-
-En notifikation er en JSON-RPC besked, der ikke har et `id` og ikke
-modtager et svar. MCP bruger notifikationer til fremdrift, afbrydelse og
+En notifikation er en JSON-RPC-meddelelse, der ikke har et `id` og ikke
+modtager et svar. MCP bruger notifikationer til status, annullering og
 andre envejs-hændelser.
 
-I MCP `2025-11-25` sender en klient `notifications/initialized` efter
-initialiseringshandshaket. MCP `2026-07-28` har intet initialiseringshandshake, så
-denne notifikation er legacy-adfærd.
+MCP `2026-07-28` har intet initialiseringshåndtryk eller
+`notifications/initialized`. SDK'et sender anmodningsmetadata uafhængigt
+for hver handling.
 
-En notifikation ser således ud som en JSON-besked:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging er en funktion, der bruger notifikationer; notifikationer i sig selv er en
-generel JSON-RPC beskedtype.
-
-> **Udfaset i MCP `2026-07-28`:** Logging-funktionen forbliver tilgængelig
-> for kompatibilitet, men kan fjernes i den første specifikationsrevision
-> udgivet den 28. juli 2027 eller senere. Nye implementeringer bør bruge
-> `stderr` med stdio eller OpenTelemetry for struktureret observabilitet.
-
-For en legacy `2025-11-25` implementering aktiverer serveren Logging
-funktionen som følger:
+En notifikation ser sådan ud som en JSON-meddelelse:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Afhængigt af SDK’en kan logging være aktiveret som standard, eller du skal eksplicit aktivere det i din serverkonfiguration.
+Klienten angiver statustokenet i metadataene for den anmodning, der starter handlingen.
+Brug statuscallbacks i SDK'et i stedet for at konstruere tokens manuelt.
+Status er ikke en separat kanal uden for båndet: Den hører til den aktive anmodning.
+Til diagnosticering skal du bruge stderr med stdio eller struktureret observerbarhed såsom
+OpenTelemetry, ikke den udfasede protokolfunktion Logging.
 
-Der findes forskellige typer notifikationer:
+## Implementering af notifikationer i MCP
 
-| Niveau     | Beskrivelse                    | Eksempelbrug                  |
-|-----------|-------------------------------|------------------------------|
-| debug     | Detaljeret fejlfinding          | Funktion indgang/udgang       |
-| info      | Generelle informationsbeskeder  | Fremdriftsopdateringer         |
-| notice    | Normale, men væsentlige hændelser| Konfigurationsændringer       |
-| warning   | Advarselsbetingelser           | Brug af forældet funktion     |
-| error     | Fejlbetingelser                | Driftsfejl                   |
-| critical  | Kritiske betingelser           | Systemkomponentfejl           |
-| alert     | Handling skal udføres øjeblikkeligt | Data korruption opdaget     |
-| emergency | Systemet er ubrugeligt          | Total systemfejl             |
+For at implementere notifikationer i MCP skal du konfigurere både server- og klientsiden til at håndtere opdateringer i realtid. Det gør det muligt for applikationen at give brugerne øjeblikkelig feedback under langvarige handlinger.
 
-## Implementering af Notifikationer i MCP
+### Serverside: afsendelse af notifikationer
 
-For at implementere notifikationer i MCP skal du sætte både server- og klientsiden op til at håndtere realtidsopdateringer. Dette tillader din applikation at give øjeblikkelig feedback til brugere under langvarige processer.
-
-### Serverside: Afsendelse af Notifikationer
-
-Lad os starte med serversiden. I MCP definerer du værktøjer, der kan sende notifikationer under behandlingen af forespørgsler. Serveren bruger kontekstobjektet (normalt `ctx`) til at sende beskeder til klienten.
+Lad os begynde med serversiden. I MCP definerer du værktøjer, der kan sende notifikationer under behandlingen af anmodninger. Serveren bruger kontekstobjektet (normalt `ctx`) til at sende meddelelser til klienten.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-I det foregående eksempel sender `process_files` værktøjet tre notifikationer til klienten, efterhånden som det behandler hver fil. Metoden `ctx.info()` bruges til at sende informationsbeskeder.
+Værktøjet `process_files` rapporterer status, mens det behandler filer.
+`ctx.report_progress(...)` sender `notifications/progress`; det bruger ikke
+det udfasede logging-callback.
 
-Derudover, for at aktivere notifikationer, sørg for, at din server bruger en streamingtransport (som `streamable-http`) og at din klient implementerer en beskedshåndtering for at behandle notifikationer. Her er hvordan du kan sætte serveren op til at bruge `streamable-http` transport:
+Lad streaming af HTTP-svar være aktiveret for status, og angiv en
+`progress_callback` når du kalder værktøjet. Den medfølgende server køres sådan her:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-I dette .NET eksempel er `ProcessFiles` værktøjet dekoreret med attributten `Tool` og sender tre notifikationer til klienten, mens hver fil behandles. Metoden `ctx.Info()` bruges til at sende informationsbeskeder.
+I dette .NET-eksempel er værktøjet `ProcessFiles` markeret med attributten `[McpServerTool]` og sender tre statusnotifikationer til klienten, mens den behandler hver fil. SDK'et indsætter automatisk parameteren `IProgress<ProgressNotificationValue>` automatisk (den vises ikke i værktøjets inputskema), og hvert `progress.Report(...)` kald sender en `notifications/progress` meddelelse til klienten.
 
-For at aktivere notifikationer i din .NET MCP-server, sørg for du bruger en streamingtransport:
+Hvis du vil aktivere notifikationer i din .NET MCP-server, skal du sikre dig, at du bruger Streamable HTTP-transporten fra pakken `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Klientside: Modtagelse af Notifikationer
+### Klientside: modtagelse af notifikationer
 
-Klienten skal implementere en beskedshåndtering for at behandle og vise notifikationer, når de ankommer.
+Klienten skal implementere en meddelelseshåndtering, der behandler og viser notifikationer, efterhånden som de ankommer.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-I den foregående kode tjekker funktionen `message_handler`, om den indkommende besked er en notifikation. Hvis den er det, printer den notifikationen; ellers behandles den som en almindelig serverbesked. Bemærk også, hvordan `ClientSession` initialiseres med `message_handler` til at håndtere indkommende notifikationer.
+I [øvelsesklienten](#exercise-consume-request-scoped-progress),
+`show_progress` håndteres status for kaldet. Eksplicit registrering via protokollen installerer
+serverens funktioner før `call_tool`; SDK'et knytter opdateringerne til
+den anmodning, der startede handlingen.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
+I dette .NET-eksempel videregiver klienten en `IProgress<ProgressNotificationValue>`
+håndtering til `CallToolAsync`. SDK'et føjer et statustoken til anmodningen
+og videresender matchende `notifications/progress` meddelelser til denne håndtering.
+Planlægning af callbacks kan påvirke, hvornår output vises. For andre typer
+notifikationer kan du registrere en håndtering med `client.RegisterNotificationHandler(...)`.
 
-I dette .NET-eksempel kontrollerer funktionen `MessageHandler`, om den indkommende besked er en notifikation. Hvis det er tilfældet, udskriver den notifikationen; ellers behandler den den som en almindelig serverbesked. `ClientSession` initialiseres med beskedhandleren via `ClientSessionOptions`.
+Med Streamable HTTP skal streaming af svar være aktiveret, og der skal angives en status-
+callback for anmodningen. stdio understøtter også notifikationer.
 
-For at aktivere notifikationer, skal du sikre, at din server bruger en streaming-transport (som `streamable-http`), og at din klient implementerer en beskedhandler til at behandle notifikationer.
+## Statusnotifikationer og scenarier
 
-## Statusnotifikationer & Scenarier
+Dette afsnit forklarer begrebet statusnotifikationer i MCP, hvorfor de er vigtige, og hvordan de implementeres med Streamable HTTP. Du finder også en praktisk opgave, der styrker din forståelse.
 
-Dette afsnit forklarer konceptet med statusnotifikationer i MCP, hvorfor de er vigtige, og hvordan man implementerer dem ved hjælp af Streamable HTTP. Du finder også en praktisk opgave til at styrke din forståelse.
-
-Statusnotifikationer er realtidsbeskeder sendt fra serveren til klienten under langvarige operationer. I stedet for at vente på, at hele processen er færdig, holder serveren klienten opdateret om den aktuelle status. Dette forbedrer gennemsigtigheden, brugeroplevelsen og gør fejlfinding nemmere.
+Statusnotifikationer er meddelelser i realtid, som serveren sender til klienten under langvarige handlinger. I stedet for at vente på, at hele processen afsluttes, holder serveren klienten opdateret om den aktuelle status. Det øger gennemsigtigheden og forbedrer brugeroplevelsen samt gør fejlfinding nemmere.
 
 **Eksempel:**
 
@@ -506,143 +510,129 @@ Statusnotifikationer er realtidsbeskeder sendt fra serveren til klienten under l
 
 ```
 
-### Hvorfor bruge statusnotifikationer?
-
-Statusnotifikationer er vigtige af flere grunde:
-
-- **Bedre brugeroplevelse:** Brugerne ser opdateringer, mens arbejdet skrider frem, ikke kun til sidst.
-- **Realtidsfeedback:** Klienter kan vise statuslinjer eller logs, hvilket gør appen mere responsiv.
-- **Lettere fejlfinding og overvågning:** Udviklere og brugere kan se, hvor en proces eventuelt er langsom eller hænger.
-
-### Sådan implementeres statusnotifikationer
+### Sådan implementerer du statusnotifikationer
 
 Sådan kan du implementere statusnotifikationer i MCP:
 
-- **På serveren:** Brug `ctx.info()` eller `ctx.log()` til at sende notifikationer, efterhånden som hvert element behandles. Dette sender en besked til klienten, før hovedresultatet er klar.
-- **På klienten:** Implementer en beskedhandler, der lytter efter og viser notifikationer, efterhånden som de modtages. Denne handler skelner mellem notifikationer og det endelige resultat.
+- **På serveren:** Brug `ctx.report_progress(progress, total, message)` mens
+  hvert element behandles, før det endelige resultat returneres.
+- **På klienten:** Implementer en meddelelseshåndtering, der lytter efter notifikationer og viser dem, efterhånden som de ankommer. Håndteringen skelner mellem notifikationer og det endelige resultat.
 
-**Servereksempel:**
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Klienteksempel:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Øvelsen [indeholder](#exercise-consume-request-scoped-progress) en komplet
+Python-klient og linker til dens server.
 
 ## Sikkerhedsovervejelser
 
-Sikkerhed bør være en høj prioritet ved implementering af enhver server, især når der bruges HTTP-baserede transportmetoder som Streamable HTTP i MCP.
+Sikkerhed bør have højeste prioritet ved implementering af enhver server, især når der bruges HTTP-baserede transportmekanismer som Streamable HTTP i MCP.
 
-Når man implementerer MCP-servere med HTTP-baserede transportmetoder, bliver sikkerhed en altafgørende bekymring, der kræver nøje opmærksomhed på flere angrebsvinkler og beskyttelsesmekanismer.
+Når MCP-servere implementeres med HTTP-baserede transportmekanismer, er sikkerhed afgørende og kræver omhyggelig opmærksomhed på flere angrebsvektorer og beskyttelsesmekanismer.
 
 ### Oversigt
 
-Sikkerhed er kritisk, når MCP-servere eksponeres over HTTP. Streamable HTTP introducerer nye angrebsoverflader og kræver omhyggelig konfiguration.
+Sikkerhed er afgørende, når MCP-servere eksponeres over HTTP. Streamable HTTP medfører nye angrebsflader og kræver omhyggelig konfiguration.
 
 Her er nogle vigtige sikkerhedsovervejelser:
 
-- **Validering af Origin-header:** Valider altid `Origin`-headeren for at forhindre DNS rebinding-angreb.
-- **Lokalt binding:** Til lokal udvikling bind servere til `localhost` for at undgå eksponering mod det offentlige internet.
-- **Autentificering:** Implementer autentificering (fx API-nøgler, OAuth) til produktionsmiljøer.
-- **CORS:** Konfigurer Cross-Origin Resource Sharing (CORS)-politikker for at begrænse adgang.
-- **HTTPS:** Brug HTTPS i produktion til at kryptere trafikken.
+- **Validering af vært og Origin**: Valider HTTP-værten og enhver `Origin`
+  header, som transporten kræver, for at hjælpe med at beskytte mod DNS-rebinding.
+  Origin-kontroller er ikke autentificering; klienter uden browser kan udelade headeren.
+- **Binding til loopback**: Ved lokal udvikling skal der bindes til en loopback-adresse
+  såsom `127.0.0.1` i stedet for et offentligt tilgængeligt interface.
+- **Autentificering**: Implementer autentificering (f.eks. API-nøgler eller OAuth) til produktionsimplementeringer.
+- **CORS**: Konfigurer deling af ressourcer på tværs af oprindelser (CORS) politikker for at begrænse adgangen.
+- **HTTPS**: Brug HTTPS i produktion til at kryptere trafikken.
 
 ### Bedste praksis
 
-Herudover er der nogle bedste praksis at følge ved implementering af sikkerhed i din MCP streaming-server:
+Her er desuden nogle anbefalede fremgangsmåder for sikkerhed i din MCP-streamingserver:
 
-- Stol aldrig på indkommende forespørgsler uden validering.
-- Log og overvåg al adgang og fejl.
-- Opdater regelmæssigt afhængigheder for at lukke sikkerhedshuller.
+- Stol aldrig på indgående anmodninger uden validering.
+- Overvåg adgang og fejl uden at logge legitimationsoplysninger eller følsomme input.
+- Opdater jævnligt afhængigheder for at udbedre sikkerhedssårbarheder.
 
 ### Udfordringer
 
-Du vil støde på nogle udfordringer ved implementering af sikkerhed i MCP streaming-servere:
+Du vil møde nogle udfordringer, når du implementerer sikkerhed i MCP-streamingservere:
 
-- Afvejning mellem sikkerhed og udviklingsvenlighed
-- Sikring af kompatibilitet med forskellige klientmiljøer
-
+- At afveje sikkerhed og nem udvikling
+- At sikre kompatibilitet med forskellige klientmiljøer
 
 ## Opgradering fra SSE til Streamable HTTP
 
-For applikationer, der i øjeblikket bruger Server-Sent Events (SSE), giver en migration til Streamable HTTP forbedrede muligheder og bedre langsigtet bæredygtighed for dine MCP-implementeringer.
+For applikationer, der bruger den ældre HTTP+SSE-transport, skal I migrere til Streamable
+HTTP. Server-Sent Events (SSE) forbliver et svarformat inden for Streamable HTTP.
 
 ### Hvorfor opgradere?
 
-Der er to væsentlige grunde til at opgradere fra SSE til Streamable HTTP:
-
-- Streamable HTTP tilbyder bedre skalerbarhed, kompatibilitet og rigere notifikationssupport end SSE.
-- Det er den anbefalede transport for nye MCP-applikationer.
+Brug moderne Streamable HTTP til eksterne MCP-servere. SSE kan stadig formidle
+fremskridt i et POST-svar; det er ikke en grund til at beholde den forældede
+selvstændige HTTP+SSE-transport eller en protokolsession.
 
 ### Migreringstrin
 
-Sådan kan du migrere fra SSE til Streamable HTTP i dine MCP-applikationer:
+Sådan migrerer I fra HTTP+SSE til Streamable HTTP:
 
-- **Opdater serverkode** til at bruge `transport="streamable-http"` i `mcp.run()`.
-- **Opdater klientkode** til at bruge `streamablehttp_client` i stedet for SSE-klient.
-- **Implementer en beskedhandler** i klienten til at behandle notifikationer.
-- **Test for kompatibilitet** med eksisterende værktøjer og arbejdsgange.
+- **Opdater serveren** til den tilstandsløse HTTP-app, der vises i den indtjekkede løsning.
+- **Fastlås klienten** til `2026-07-28` og find eksplicit frem til dens faktiske funktioner.
+- **Tilknyt en fremskridts-callback** til hvert værktøjskald, der tager lang tid.
+- **Test wirekontrakten**: anmodningsmetadata, routingsheadere, fuldstændige resultater,
+  fejl ved ikke-understøttede versioner samt Host-/og Origin-kontroller.
 
 ### Opretholdelse af kompatibilitet
 
-Det anbefales at opretholde kompatibilitet med eksisterende SSE-klienter under migrationsprocessen. Her er nogle strategier:
-
-- Du kan støtte både SSE og Streamable HTTP ved at køre begge transportmuligheder på forskellige endpoints.
-- Migrer gradvist klienter til den nye transport.
+Disse eksempler afviser ældre forhandling i stedet for lydløst at nedgradere.
+Migrer klienter og servere samtidigt. Hvis der kræves et separat produktions-
+kompatibilitetsendepunkt, skal det isoleres, og dets udfasning skal dokumenteres; det er ikke en del
+af disse eksempler, der følger den aktuelle specifikation.
 
 ### Udfordringer
 
-Sørg for at håndtere følgende udfordringer under migrationen:
+Sørg for at håndtere følgende udfordringer under migreringen:
 
-- Sikring af, at alle klienter opdateres
-- Håndtering af forskelle i notifikationslevering
+- Sørg for, at alle klienter bliver opdateret
+- Håndter forskelle i leveringen af notifikationer
 
-### Opgave: Byg din egen streaming MCP-app
+### Opgave: Byg din egen MCP-app med streaming
 
-**Scenario:**
-Byg en MCP-server og -klient, hvor serveren behandler en liste af elementer (f.eks. filer eller dokumenter) og sender en notifikation for hvert behandlede element. Klienten skal vise hver notifikation, efterhånden som den modtages.
+**Scenarie:**
+Byg en MCP-server og -klient, hvor serveren behandler en liste over elementer (f.eks. filer eller dokumenter) og sender en notifikation for hvert behandlet element. Klienten skal vise hver notifikation, efterhånden som den modtages.
 
 **Trin:**
 
 1. Implementer et serverværktøj, der behandler en liste og sender notifikationer for hvert element.
-2. Implementer en klient med en beskedhandler til at vise notifikationer i realtid.
-3. Test din implementering ved at køre både server og klient og observere notifikationerne.
+2. Implementer en klient med en fremskridts-callback pr. kald til at vise opdateringer.
+3. Test din implementering ved at køre både serveren og klienten, og observer notifikationerne.
 
-[Solution](./solution/README.md)
+[Løsning](./solution/README.md)
 
-## Yderligere læsning & Hvad så nu?
+## Opsummering
 
-For at fortsætte din rejse med MCP streaming og udvide din viden, giver dette afsnit ekstra ressourcer og foreslåede næste skridt til at bygge mere avancerede applikationer.
+Streamable HTTP sender selvstændige anmodninger og kan returnere fremskridts-
+notifikationer, mens en anmodning behandles. Lokale loopback-eksempler kræver
+yderligere sikkerhedsforanstaltninger, før de udrulles eksternt.
+
+## Tjek din forståelse
+
+Hvor modtages anmodningsspecifikke fremskridtsnotifikationer? I svarstrømmen
+for den anmodning, der udløste dem, før det endelige svar.
+
+## Yderligere læsning og næste skridt
+
+For at fortsætte din rejse med MCP-streaming og udvide din viden indeholder dette afsnit yderligere ressourcer og forslag til næste skridt i arbejdet med at bygge mere avancerede applikationer.
 
 ### Yderligere læsning
 
-- [Microsoft: Introduktion til HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+- [Microsoft: Læs HTTP-svarstreams i .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS i ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### Hvad så nu?
+### Hvad nu?
 
-- Prøv at bygge mere avancerede MCP-værktøjer, der bruger streaming til realtidsanalyse, chat eller samarbejdende redigering.
-- Undersøg integration af MCP streaming med frontend-rammer (React, Vue osv.) for live UI-opdateringer.
-- Næste: [Udnyttelse af AI Toolkit til VSCode](../07-aitk/README.md)
+- Prøv at bygge mere avancerede MCP-værktøjer, der bruger streaming til analyse i realtid, chat eller samarbejdsredigering.
+- Undersøg, hvordan MCP-streaming kan integreres med frontend-frameworks (React, Vue osv.) til liveopdateringer af brugergrænsefladen.
+- Næste: [Fejlfinding med MCP Inspector](../13-mcp-inspector/README.md).
+- Valgfrit: [Brug Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

@@ -1,723 +1,183 @@
-# MCP தொகுப்பு அம்சங்கள் விரிவான ஆய்வு
+# நிலைதகவலற்ற MCP பயன்பாட்டில் நெறிமுறை அம்சங்கள்
 
-இந்த வழிகாட்டி அடிப்படை கருவி மற்றும் வளங்களை கையாள்வதற்கு அப்பாற்பட்டு உயர் MCP தொகுப்பு அம்சங்களை ஆராய்கிறது. இந்த அம்சங்களை புரிந்துகொள்வது, நீங்கள் மிகவும் வலுவான, பயனர் நட்பு மற்றும் தயாரிப்பு தயார் MCP சேவையகங்களை உருவாக்க உதவுகிறது.
+இந்தப் பாடம் இலக்காகக் கொண்டது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+இயக்கக்கூடிய அனைத்து Python எடுத்துக்காட்டுகளும் பயன்படுத்துவது **3.13.17** மற்றும் அதிகாரப்பூர்வமான `mcp` SDK
+**2.3.0**. நிறுவவும் [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) இதற்காக
+`pytest` **9.2.0** மற்றும் நிலைநிறுத்தப்பட்ட சார்பு தொகுப்பு.
 
-> **எதிர்பார்த்தல்:** `2026-07-28` வெளியீட்டு வேட்பாளர் பதிவு தானியங்கி (Logging primitive) முறையை அப்புறப்படுத்துகிறது (`stderr` ஐ stdio க்கும், OpenTelemetry ஐ அமைந்த கண்காணிப்புக்குமானதாகக் கொண்டுள்ளது), கீழே குறிப்பிடப்பட்டுள்ள Server Lifecycle Events இல் உள்ள `initialize`/session மாடலை நீக்குகிறது, மற்றும் பரிசோதனை Tasks அம்சத்தை புதிய `tasks/get`/`tasks/update`/`tasks/cancel` வாழ்க்கைசுற்று கொண்ட தனி Tasks நீட்சியிலே கொண்டு செல்கிறது. விரிவாக காண [MCP இல் மாற்றங்கள்: 2026-07-28 வெளியீட்டு வேட்பாளர்](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**நிலை 5 · மேம்பட்டது · மதிப்பிடப்பட்ட நேரம் 60–120 நிமிடங்கள்**, அமைப்பு, பதிவிறக்கங்கள்,
+மற்றும் மேக வளங்கள் அமைத்தல் ஆகியவற்றைத் தவிர்த்து. முடிக்கவும் [தொகுதி 09](../../09-CaseStudy/README.md),
+பின்னர் தயார் செய்யவும் [உள்ளூர் சோதனைச் சூழலை](../README.md#run-and-validate).
+வாழ்நேரம் (TTL) தற்காலிகமாகச் சேமிக்கப்பட்ட முடிவை எவ்வளவு காலம் மீண்டும் பயன்படுத்தலாம் என்பதைக் குறிக்கிறது.
+கோரிக்கைகள், பதில்கள், பிழைகள் ஆகியவற்றுக்குப் பயன்படுத்தப்படும் செய்தி வடிவம் JSON-RPC ஆகும்.
+சர்வர் அனுப்பும் நிகழ்வுகள் (SSE) HTTP வழியாக சர்வர் நிகழ்வுகளைக் கொண்டு செல்கின்றன.
 
-## உள்ளடக்க அம்சங்கள்
+## கற்றல் நோக்கங்கள்
 
-1. **முன்னேற்ற அறிவிப்புகள்** - நீண்டநேர செயல்பாடுகளுக்கான முன்னேற்றத்தை அறிவி
-2. **விண்ணப்பம் நிறுத்தல்** - கிளையண்ட்களுக்கு நடுவிலுள்ள விண்ணப்பங்களை நிறுத்த அனுமதி
-3. **வள அச்சுகள்** - அளவுருக்களுடன் கூடிய தன்னிச்சையான வள URI கள்
-4. **சேவையக வாழ்க்கைசுற்று நிகழ்வுகள்** - சரியான ஆரம்பம் மற்றும் நிறுத்துதல்
-5. **பதிவு கட்டுப்பாடு** - சேவையக மூலம் பதிவு கட்டமைப்பு
-6. **பிழை கையாளும் விதிகள்** - ஒரே விதமான பிழை பதில்கள்
+- தொடக்கக் கைகுலுக்கல் இல்லாமல் சர்வர் திறன்களைக் கண்டறிதல்.
+- கருவிகள், வளங்கள், வள வார்ப்புருக்கள், மற்றும் தூண்டிகளைச் செயல்படுத்திப் பார்த்தல்.
+- கோரிக்கை வரம்புக்குட்பட்ட முன்னேற்றத்தைப் புகாரளித்தல், ரத்துசெய்யப்பட்ட பணியைச் சுத்தப்படுத்துதல்.
+- பல சுற்றுப் பயணக் கோரிக்கையை நிறைவு செய்தல் (MRTR).
+- நெறிமுறைப் பிழைகளையும் கருவி இயக்கத் தோல்விகளையும் வேறுபடுத்துதல்.
+- தற்போதைய கேச் குறிப்புகள், பதிவு விதிகள், நீட்டிப்பு எல்லைகள் ஆகியவற்றைப் பயன்படுத்துதல்.
 
----
+## உண்மையான எடுத்துக்காட்டுகளை இயக்கவும்
 
-## 1. முன்னேற்ற அறிவிப்புகள்
+இதிலிருந்து `05-AdvancedTopics`:
 
-நேரம் எடுத்துக் கொள்ளும் செயல்பாடுகளுக்கு (தரவு செயலாக்கம், கோப்பு பதிவிறக்கம், API அழைப்புகள்) முன்னேற்ற அறிவிப்புகள் பயனர்களை தகவல் கொடுக்கின்றன.
-
-### செயல்பாடு எப்படி உள்ளது
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (நீண்ட செயல்பாடு)
-    Server-->>Client: அறிவிப்பு: முன்னேற்றம் 10%
-    Server-->>Client: அறிவிப்பு: முன்னேற்றம் 50%
-    Server-->>Client: அறிவிப்பு: முன்னேற்றம் 90%
-    Server->>Client: முடிவு (முடிந்தது)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Python அமல்படுத்தல்
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # முன்னேற்ற கணக்கீட்டிற்கு கோப்பு அளவைப் பெறுக
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # துண்டை செயலாக்குக
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # முன்னேற்ற அறிவிப்பை அனுப்புக
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # ஒவ்வொரு பொருளுக்குப் பிறகும் முன்னேற்றத்தை அறிவிக்குக
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### TypeScript அமல்படுத்தல்
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // முன்னேற்ற அறிவிப்பை அனுப்பவும்
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### கிளையண்ட் கையாளுதல் (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# ஹாண்ட்லரை பதிவு செய்க
-session.on_notification("notifications/progress", handle_progress)
-
-# கருவியை அழைத்தல் (முன்னேற்ற மேம்பாடுகள் ஹாண்ட்லரின் மூலம் வரும்)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. விண்ணப்பம் நிறுத்தல்
-
-இன்னும் தேவையில்லாத அல்லது நீண்ட நேரம் எடுத்துக் கொள்கின்ற விண்ணப்பங்களை கிளையண்டுகள் நிறுத்த அனுமதிக்கவும்.
-
-### Python அமல்படுத்தல்
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # பல பக்கங்களில் தேடு
-            # இரத்து வேண்டுமா என்று சரிபார்
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # பக்கம் தேடலை உண்மையானதாக கற்பனை செய்
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # சிறிய தாமதம் இரத்துதலைச் சரிபார்க்க உதவும்
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # பகுதி முடிவுகளை திருப்பி விடு
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### நிறுத்தல் சூழலை செயல்படுத்துதல்
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # சாதாரண கால முடிவு, தொடர்க
-```
-
-### கிளையண்ட் பக்க நிறுத்தல்
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # கோரிக்கை ரத்து செய்கிறது
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. வள அச்சுகள்
-
-வள அச்சுகள் அளவுருக்கள் கொண்ட தன்னிச்சையான URI கட்டமைப்பை அனுமதிக்கின்றன, API கள் மற்றும் தரவுத்தொகுப்புகளுக்கு பயனுள்ளது.
-
-### அச்சுகள் வரையறை
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # URI-ஐப் பகுப்பாய்வு செய்து அளவுருக்களைப் பெறுதல்
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### TypeScript அமல்படுத்தல்
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub பிரச்சனை URI-ஐ பகுபடுத்தவும்
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. சேவையக வாழ்க்கைசுற்று நிகழ்வுகள்
-
-சரியான துவக்க மற்றும் நிறுத்தலால் வள மேலாண்மை சுத்தமாகும்.
-
-### Python வாழ்க்கைசுற்று மேலாண்மை
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# பகிரப்பட்ட நிலை
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # துவக்கம்
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # சேவையகம் இங்கு இயக்கப்படுகிறது
-    
-    # முடக்கம்
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### TypeScript வாழ்க்கைசுற்று
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // வளங்களை துவங்கு
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // சேவையகத்தை துவங்கு
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // வளங்களை சுத்தப்படுத்து
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // இந்த this.dbConnection-ஐ பாதுகாப்பாக பயன்படுத்து
-      // ...
-    });
-  }
-}
-
-// மென்மையான நிறுத்தத்துடன் பயன்பாடு
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. பதிவு கட்டுப்பாடு
-
-MCP கிளையண்டுகள் கட்டுப்படுத்தக்கூடிய சேவையக பக்க பதிவு நிலைகளை ஆதரிக்கிறது.
-
-### பதிவு நிலைகள் செயல்படுத்தல்
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# MCP நிலைகளை Python பதிவு நிலைகளுக்கு வரைபடமாக்குங்கள்
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### கிளையண்டிற்கு பதிவு செய்திகள் அனுப்புதல்
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # க்ளையண்டுக்கு பதிவு அறிவிப்பை அனுப்பு
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # வேலை செய்...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. பிழை கையாளும் விதிகள்
-
-ஒரே விதமான பிழை கையாளுதல் பிழைத்திருத்தத்தையும் பயனர் அனுபவத்தையும் மேம்படுத்துகிறது.
-
-### MCP பிழை குறியீடுகள்
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### அமைந்த பிழை பதில்கள்
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # உள்ளீட்டை சரிபார்க்கவும்
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # அனுமதிகளை சரிபார்க்கவும்
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # செயல்பாட்டை நடத்தவும்
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # எதிர்பாராத பிழைகளை பதிவுசெய்க
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### TypeScript இல் பிழை கையாளுதல்
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // மேலும் சரிபார்த்தல்...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // ஏற்கனவே ஒரு MCP பிழை
-    }
-    
-    // மற்ற பிழைகளை மாற்றவும்
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // தெரியாத பிழை
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## பரிசோதனை அம்சங்கள் (MCP 2025-11-25)
-
-இந்த அம்சங்கள் குறிப்பு சிறப்பாக பரிசோதனை நிலையில் உள்ளன:
-
-### Tasks (நீண்டநேர செயல்பாடுகள்)
-
-```python
-# பணிகள் நிலைக்குள் நீண்ட நேரம் இயக்கப்படுகின்ற செயல்பாடுகளை கண்காணிக்க அனுமதிக்கின்றன
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # பணி துவங்கியது என்று அறிக்கை செய்யவும்
-    await ctx.report_status("running", "Initializing training...")
-    
-    # பயிற்சி சுற்று
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### கருவி குறிப்பு
-
-```python
-# கருவி செயல்பாட்டைப் பற்றிய மெட்டாடேட்டாவை குறிக்கிறது
-@app.tool(
-    annotations={
-        "destructive": False,      # தரவை மாற்றவில்லை
-        "idempotent": True,        # மீண்டும் முயற்சிக்க பரிதாபம் இல்லை
-        "timeout_seconds": 30,     # எதிர்பார்க்கப்படும் அதிகபட்ச கால அளவு
-        "requires_approval": False # பயனர் அனுமதி தேவையில்லை
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## அடுத்தது என்ன
-
-- [அலகு 8 - சிறந்த நடைமுறைகள்](../../08-BestPractices/README.md)
-- [5.14 - சூழல் பொறியியல்](../mcp-contextengineering/README.md)
-- [MCP குறிச்சொல் மாற்றங்கள்](https://spec.modelcontextprotocol.io/)
-
----
-
-## கூடுதல் வளங்கள்
-
-- [MCP குறிச்சொல் 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 பிழை குறியீடுகள்](https://www.jsonrpc.org/specification#error_object)
-- [Python SDK உதாரணங்கள்](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [TypeScript SDK உதாரணங்கள்](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+இந்த [சர்வரும்](../../../../05-AdvancedTopics/samples/advanced_server.py) மற்றும்
+[கிளையண்டும்](../../../../05-AdvancedTopics/samples/advanced_client.py) இந்தப் பாடத்திற்கான இயங்கக்கூடிய மூலக் குறியீடுகள்
+உண்மையான stdio துணைச் செயல்முறையைத் தொடங்குகிறது. கிளையண்ட் `sys.executable`,
+பயன்படுத்துகிறது `Client(..., mode="2026-07-28")`, மேலும் கண்டறிதல், கருவிப் பட்டியலிடல்,
+வளத்தைப் படித்தல், தூண்டியைப் பெறுதல், தூண்டலைக் கோரும் கருவி ஆகியவற்றை அழைக்கிறது. இது அழைப்பதில்லை
+`initialize()` அல்லது Roots, Sampling, Logging ஆகியவற்றை அறிவிப்பதில்லை.
+
+கிளையண்ட் அச்சிடுவது `Protocol: 2026-07-28 complete`, கருவிப் பட்டியல், வளம்,
+மற்றும் சுருக்கக் குறிப்பு, கவனிப்பு கருவிகள் ஆகியவற்றின் முடிவுகள். சோதனைக் கட்டளை அறிக்கையிடுவது
+தேர்ச்சி/தோல்வி சுருக்கம். ஏதேனும் `mcp` இறக்குமதி தோல்வியடைந்தால், சூழலைச் செயல்படுத்தவும்
+இலிருந்து [தொகுதி அமைப்பு](../README.md#run-and-validate) மற்றும் கட்டளைகளை மீண்டும் இயக்கவும்.
+
+## கண்டறிதலும் கோரிக்கை மெட்டாடேட்டாவும்
+
+`server/discover` ஆதரிக்கப்படும் பதிப்புகள், திறன்கள், சர்வர்
+அடையாளம் ஆகியவற்றை அறிவிக்கிறது. ஒவ்வொரு கோரிக்கையும் தனித்தனியாக அதன் பதிப்பையும் கிளையண்டின்
+திறன்களையும் `_meta`இல் கொண்டுசெல்கிறது; கிளையண்டை அடையாளம் காண்பது பரிந்துரைக்கப்படுகிறது. SDK
+இந்தப் புலங்களைச் சேர்க்கிறது. கண்டறிதல் என்பது அங்கீகரிக்கப்பட்ட அமர்வோ அனுமதி
+வழங்கலோ அல்ல. அழைப்பவருக்கான சான்றாக கிளையண்ட் அடையாள மெட்டாடேட்டாவை நம்ப வேண்டாம்.
+
+கிளையண்ட் வெளிப்படையாக அழைக்கிறது `client.session.send_discover("2026-07-28")`,
+திரும்பப் பெறப்பட்டதைச் சரிபார்த்து, `DiscoverResult`ஐ ஏற்றுக்கொள்கிறது. SDK 2.3.0-இல்,
+நவீன பயன்முறையை கட்டாயப்படுத்துவது செயற்கையான கண்டறிதலை முன்கூட்டியே நிரப்பக்கூடும்; அதன் பிறகு
+`session.discover()` அழைப்பது மட்டுமே வயர் ஆய்வு நடந்ததை நிரூபிக்காது.
+உண்மையான முடிவை ஏற்றுக்கொள்வது, நெறிமுறை
+அமர்வை உருவாக்காமல் உள்ளூர் மெட்டாடேட்டாவைப் புதுப்பிக்கிறது.
+
+வெற்றிகரமான வழக்கமான முடிவுகளில் இடம்பெறுவது `resultType: "complete"`. கண்டறிதல்,
+பட்டியல்கள், வள வாசிப்புகள், வள வார்ப்புருப் பட்டியல்கள் ஆகியவற்றிலும் இடம்பெறுவது `ttlMs`
+மற்றும் `cacheScope`. TTL பூஜ்ஜியமாக இருந்தால், تازா நிலை மீள்பயன்பாடு இல்லை. தனிப்பட்ட கேச் தரவு
+வள URI பொருந்தினாலும், அங்கீகரிக்கப்பட்ட அழைப்பவரின் வரம்புக்குள் இருக்க வேண்டும்.
+கருவிகளுக்கு நிர்ணயிக்கப்பட்ட வரிசையைத் திருப்பி அளிக்கவும்; அது அகரவரிசையாக இருக்க வேண்டியதில்லை.
+
+## MRTR
+
+இந்த `prepare_brief` கருவிக்கு, ரகசியமற்ற பார்வையாளர் தேர்வு தேவை:
+
+1. கிளையண்ட் ஒரு தலைப்புடன் கருவியை அழைக்கிறது.
+2. சர்வர், கிளையண்டின் elicitation திறனைச் சரிபார்த்து,
+   `InputRequiredResult` உடன் ஒரு `elicitation/create` கோரிக்கையையும் பொருள் திட்டவுருவையும் திருப்பி அளிக்கிறது.
+3. கிளையண்ட் பார்வையாளர் விவரத்தைப் பெற்று, அதே கருவியை மீண்டும் அழைக்கிறது; அதில்
+   `inputResponses`ஐப் பயன்படுத்தி, புதிய JSON-RPC கோரிக்கை ID-யுடன்.
+4. சர்வர் படிப்பது `ctx.input_responses`, பதிலைச் சரிபார்த்து, திருப்பி அளிப்பது
+   நிறைவு செய்யப்பட்ட சுருக்கக் குறிப்பை.
+
+உயர்நிலை `Client` அதன் callback வழியாக மீண்டும் முயற்சிப்பதைக் கையாள்கிறது. சோதனையும்
+பயன்படுத்துகிறது `client.session.call_tool(..., allow_input_required=True)` ஐ ஆய்வு செய்து
+இடைக்கால முடிவைப் பார்த்து, பதிலை வெளிப்படையாக வழங்க. SDK 2.3.0-இன் பழைய
+`ctx.elicit()` பின்வழி உதவியாளர் நோக்கமுடனே **பயன்படுத்தப்பட** வில்லை; நவீன
+சர்வரில். பதில் சரிபார்க்கப்படுவதற்கு முன் பக்கவிளைவுகள் கொண்ட எந்த வேலையும் நடைபெறாது.
+
+ஒளிபுகா `requestState`இருந்தால், மாற்றமின்றி எதிரொலிக்கப்பட வேண்டும். அணுகல் அல்லது வணிகத் தர்க்கத்தைப் பாதிக்கும்
+சர்வர் நிலையை ஒருமைப்பாடு, முதன்மை அடையாளம், கோரிக்கை அளவுரு,
+காலாவதி ஆகியவற்றுடன் பிணைத்துப் பாதுகாக்கவும். ஒருமுறை மட்டுமே செய்யப்படும் செயல்களுக்கு சர்வர்-பக்க
+மீள்நிகழ்வு தடுப்பும் தேவை. இந்த வாசிப்புக்கு மட்டும் உரிய பார்வையாளர் எடுத்துக்காட்டுக்கு தொடர்ச்சி
+நிலை தேவையில்லை; மேலும் elicitation-ஐ அங்கீகாரமாகவோ செயலுக்கான ஒப்புதலாகவோ கருதுவதில்லை.
+
+## முன்னேற்றமும் ரத்துசெய்தலும்
+
+`stream_observations` வரம்பிடப்பட்ட செயற்கைத் தொகுப்பைச் செயலாக்குகிறது. நிறைவடையும் ஒவ்வொரு
+பதிவும் உருவாக்குவது `ctx.report_progress(...)`; தொகுப்பு முழுமையடைந்த பிறகே முடிவு திருப்பி அளிக்கப்படும். இந்த
+கோரிக்கை வரம்புக்குட்பட்ட அறிவிப்புகளைப் பெற, கிளையண்ட் முன்னேற்ற callback ஒன்றை வழங்குகிறது.
+அறிவிப்புகளைப் பெறுகிறது.
+
+ரத்துசெய்தலைக் கவனிக்கும் await-கள், வரம்பிடப்பட்ட தொகுப்புகள், காலக்கெடுக்கள், `finally`
+சுத்தப்படுத்தல் ஆகியவற்றைப் பயன்படுத்தவும். பிடிக்கவோ `BaseException` அல்லது ரத்துசெய்தலை அடக்கவோ வேண்டாம். ஒரு
+MCP கோரிக்கையை ரத்துசெய்வது, கீழ்நிலை எழுத்துச் செயல்பாட்டைத் திரும்பப் பெறாது. முறிந்த
+கோரிக்கையை மீண்டும் முயற்சிப்பதற்கு முன், பயன்பாட்டுக்கு idempotency key தேவையா எனத் தீர்மானிக்கவும்.
+
+நீண்டகால மாற்ற அறிவிப்புகள் சேர்ந்தவை `subscriptions/listen`இல்; விருப்பத்துடன் தேர்ந்தெடுக்கப்படும்
+POST பதில் ஸ்ட்ரீமில், தனித்த GET-இலோ அமர்வு முழுவதற்குமான SSE சேனலிலோ அல்ல.
+ஒரு செயல்பாட்டிற்கான முன்னேற்றம், அந்தச் செயல்பாட்டின் பதில் ஸ்ட்ரீமிலேயே இருக்கும்.
+
+## வளங்கள், தூண்டிகள், பிழைகள்
+
+சர்வர் வழங்குவது `lesson://catalog`, வார்ப்புரு
+`lesson://documents/{document}`, மற்றும் `review_evidence`. ஆவண அளவுரு
+அனுமதிக்கப்பட்ட பட்டியலில் இருந்து தேர்ந்தெடுக்கப்படுகிறது; கோப்பு முறைமைப் பாதையாகப் பொருள் கொள்ளப்படுவதில்லை. தூண்டி
+பரிந்துரைக்கப்பட்ட மாதிரி உள்ளீட்டை உருவாக்குகிறது; அது செயல்படுத்தக்கூடிய அங்கீகாரக் கொள்கை அல்ல.
+
+| தோல்வி | தற்போதைய கையாளல் |
+| --- | --- |
+| ஆதரிக்கப்படாத பதிப்பு | JSON-RPC `-32022`, ஆதரிக்கப்படும் பதிப்புகளுடன் |
+| HTTP வழிமுறைப்படுத்தல்/தலைப்பு பொருந்தாமை | JSON-RPC `-32020` |
+| தேவையான திறன் இல்லை | JSON-RPC `-32021` |
+| வளம் இல்லை அல்லது தவறான அளவுருக்கள் | JSON-RPC `-32602` |
+| அறியப்படாத முறை | JSON-RPC `-32601` |
+| கருவி சரிபார்ப்பு/வழங்குநர் தோல்வி | கருவி முடிவு, அதனுடன் `isError: true` |
+
+Streamable HTTP வழியாக, நிலைக் குறியீடும் பதிலின் ஒரு பகுதியைத் தெரிவிக்கிறது:
+
+- நீக்கப்பட்ட `ping`போன்ற ஆதரிக்கப்படாத முறை HTTP `404` உடன் திருப்பி அளிக்கப்படுகிறது
+  `-32601`. இது வெறும் `404` உடன் வேறுபடும்; அத்தகைய பதில்
+  MCP-ஐ ஆதரிக்காத ஒரு முனையிலிருந்து வருகிறது.
+- ஏற்றுக்கொள்ளப்பட்ட அறிவிப்பு POST திருப்பி அளிப்பது `202 Accepted` உடலற்றதாகும். ஜூலை மைய நெறிமுறை
+  HTTP கிளையண்ட் அனுப்ப வேண்டிய கிளையண்ட் அறிவிப்பை வரையறுக்கவில்லை; ஒரு
+  HTTP கோரிக்கையை ரத்துசெய்ய, அதன் பதிலை மூடவும்.
+- ஒரு அழைப்பு முடிவதற்கு முன் முன்னேற்றத்தை வெளியிடும்போது, சர்வர் ஒரு
+  `text/event-stream` பதிலை உறுதிசெய்கிறது. சர்வர்கள் SHOULD அனுப்ப வேண்டியது `X-Accel-Buffering: no` இதனால்
+  ப்ராக்ஸிகள் அதை இடையகப்படுத்தாது; அவ்வப்போது அனுப்பப்படும் SSE கருத்துரைகள் அதை உயிருடன் வைத்திருக்கும். எதையும்
+  வெளியிடாத அழைப்பு சாதாரண JSON-ஐத் திருப்பி அளிக்கும்.
+
+`test_http_request_contract_and_boundary` மற்றும்
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+உள்ள [சோதனைகள்/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) ஒவ்வொரு நிலையையும் சரிபார்க்கின்றன.
+
+எதிர்பார்க்கப்படும் கருவி தோல்விகளுக்கு SDK-இன் `ToolError` ஐ எழுப்பவும்; "Error" என்று தொடங்கும், வெளிப்படையாக வெற்றிபெற்றது போல் தோன்றும் சரத்தைத் திருப்பி அளிக்க வேண்டாம். வழங்குநர்
+URL-களில் உள்ள விசைகள், டோக்கன்கள் அல்லது மூல விதிவிலக்கு உள்ளடக்கங்களை வெளிப்படுத்த வேண்டாம்.
+வழங்குநர் URL-களை வெளிப்படுத்த வேண்டாம்.
+
+## பதிவுகளும் நீட்டிப்புகளும்
+
+stdio-வுக்கு செயல்பாட்டுப் பதிவுகளை stderr-இல் எழுதவும்; stdout-இல் ஒருபோதும் எழுத வேண்டாம். பயன்படுத்துவது சிறந்தது
+பயன்படுத்தல் கண்காணிப்புக்கு OpenTelemetry. நெறிமுறை Logging நீக்கப்பட்டு வருகிறது; அதை
+பராமரித்தால், ஒவ்வொரு `io.modelcontextprotocol/logLevel` மீதும் **கோரிக்கை விடுக்கும்** அழைப்புக்கும் அமைக்கவும்
+அதைக் குறிப்பிடாத அழைப்புகளுக்கு எந்த நெறிமுறைச் செய்தியையும் வெளியிட வேண்டாம். `logging/setLevel`
+மற்றும் `ping` நீக்கப்பட்டுள்ளன.
+
+நீண்ட நேரம் இயங்கும் Tasks, மையத்திலிருந்து வெளியேற்றப்பட்டு
+[Tasks நீட்டிப்புக்குச் சென்றுவிட்டன](https://modelcontextprotocol.io/extensions/tasks).
+நீட்டிப்பு ஆதரவை வெளிப்படையாகப் பேச்சுவார்த்தை செய்து ஒப்புக்கொள்ளவும். முன்னர் பரிசோதனை நிலையில் இருந்த
+`tasks/result` அல்லது `tasks/list` எடுத்துக்காட்டுகளை தற்போதைய செயலாக்கத்தில் நகலெடுக்க வேண்டாம். இந்த
+வரம்பிடப்பட்ட மைய எடுத்துக்காட்டு Tasks-ஐ அறிவிப்பதில்லை.
+
+## செயல்முறைப் பயிற்சி
+
+சோதனையில் மூல MRTR முடிவைப் பார்வையிடவும். elicitation-ஐ மறுத்து, சுருக்கக் குறிப்பு
+திருப்பி அளிக்கப்படவில்லை என்பதை உறுதிசெய்யவும். நீங்கள் கட்டுப்படுத்தும் வழங்குநர் செயல்பாட்டைச் சுற்றி, அதன் வளச்
+சுத்தப்படுத்தலையும் உள்ளடக்கிய ரத்துசெய்தல் சோதனையைச் சேர்க்கவும்; ரத்துசெய்தல் வெளிப்புறச் செயலைத்
+திரும்பப் பெறும் என ஊகிக்க வேண்டாம்.
+
+## சரிபார்த்து மீள்பார்வை செய்யவும்
+
+ஒரு `input_required` முடிவு பக்கவிளைவுக்கான அனுமதி அளிக்கிறதா? இல்லை. அது
+கூடுதல் உள்ளீட்டைக் கோருகிறது; அங்கீகாரமும் தேவையான ஒப்புதலும் தனித்தனியே இருக்க வேண்டும்.
+கண்டறிதல் திறன்களை விவரிக்கிறது; தற்போதைய ஒவ்வொரு கோரிக்கையும் நெறிமுறை அமர்வைச் சாராமல் அதன் சொந்த
+மெட்டாடேட்டாவைக் கொண்டுசெல்கிறது.
+
+## மேற்கோள்கள்
+
+- [திருத்தப் பதிவேடு](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [v2.3.0-இல் உள்ள Python SDK மூலக் குறியீடு](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## அடுத்து என்ன
+
+**முந்தையது:** [தனிப்பயன் போக்குவரத்து](../mcp-transport/README.md) ·
+**அடுத்தது:** [எதிர்மறைச் சூழல்களை எதிர்கொள்ளும் பல-முகவர் பகுத்தறிதல்](../mcp-adversarial-agents/README.md).
 
 ---
 

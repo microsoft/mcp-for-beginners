@@ -1,224 +1,119 @@
-# القابلية للتوسع وأداء MCP العالي
+# توسيع نطاق تطبيق MCP عديم الحالة
 
-في بيئات المؤسسات، غالبًا ما تحتاج تطبيقات MCP إلى التعامل مع حجم كبير من الطلبات مع تقليل زمن الاستجابة إلى أدنى حد.
+يستهدف هذا الدرس [مواصفات MCP ‏2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+تستخدم الأمثلة القابلة للتشغيل Python **3.13.17**, `mcp` **2.3.0**, والوحدة النمطية
+[ذات التبعيات المثبّتة](../../../../05-AdvancedTopics/requirements.txt).
 
-## المقدمة
+**المرحلة 5 · متقدم · المدة المقدّرة 60–120 دقيقة**, باستثناء الإعداد والتنزيلات
+وتجهيز الخدمات السحابية. أكمل [الوحدة 09](../../09-CaseStudy/README.md)
+واستعدّ لـ [بيئة الاختبار المحلية](../README.md#run-and-validate).
+يزيد التوسع السعة بإضافة موارد أو نسخ من الخدمة (نسخ متماثلة).
+على سبيل المثال، زمن الاستجابة عند p95 هو الزمن الذي اكتمل عنده أو قبله 95% من
+الطلبات التي جرى قياسها.
+مدة البقاء (TTL) هي الفترة التي يمكن خلالها إعادة استخدام نتيجة مخبّأة.
+يمكن تكرار العملية متساوية الأثر دون إحداث تأثير إضافي.
+الأحداث المرسلة من الخادم (SSE) تنقل أحداث الخادم عبر HTTP. أما JSON-RPC فهو
+تنسيق الرسائل المستخدم للطلبات والاستجابات.
 
-في هذا الدرس، سنستعرض استراتيجيات توسيع خوادم MCP للتعامل مع أحمال عمل كبيرة بكفاءة. سنغطي التوسع الأفقي والعمودي، تحسين الموارد، والهياكل الموزعة.
+## أهداف التعلّم
 
-## أهداف التعلم
+- وسّع نطاق النسخ المتماثلة دون الاعتماد على حالة اتصال MCP.
+- ضع حدودًا لاستخدام CPU وI/O والتزامن وتكلفة المزوّد.
+- استخدم تلميحات التخزين المؤقت دون تجاوز حدود التفويض.
+- صمّم معالجة الإخفاقات وقِس معدل النقل وزمن الاستجابة في الذيل.
 
-بنهاية هذا الدرس، ستكون قادرًا على:
+## ابدأ بالبروتوكول الفعلي
 
-- تنفيذ التوسع الأفقي باستخدام موازنة التحميل والتخزين المؤقت الموزع.
-- تحسين خوادم MCP للتوسع العمودي وإدارة الموارد.
-- تصميم هياكل MCP موزعة لتحقيق توافر عالي وتحمل الأخطاء.
-- استخدام أدوات وتقنيات متقدمة لمراقبة الأداء وتحسينه.
-- تطبيق أفضل الممارسات لتوسيع خوادم MCP في بيئات الإنتاج.
+استخدم [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)‎. فهو يوفّر أداة حسابية
+ويستخدم Streamable HTTP، كما
+يرتبط بواجهة loopback فقط مع التحقق من Host وOrigin.
 
-## استراتيجيات القابلية للتوسع
+من `05-AdvancedTopics`:
 
-هناك عدة استراتيجيات لتوسيع خوادم MCP بفعالية:
-
-- **التوسع الأفقي**: نشر عدة نسخ من خوادم MCP خلف موازن تحميل لتوزيع الطلبات الواردة بشكل متساوٍ.
-- **التوسع العمودي**: تحسين نسخة واحدة من خادم MCP للتعامل مع المزيد من الطلبات عن طريق زيادة الموارد (المعالج، الذاكرة) وضبط الإعدادات بدقة.
-- **تحسين الموارد**: استخدام خوارزميات فعالة، التخزين المؤقت، والمعالجة غير المتزامنة لتقليل استهلاك الموارد وتحسين أوقات الاستجابة.
-- **الهياكل الموزعة**: تنفيذ نظام موزع حيث تعمل عدة عقد MCP معًا، تشارك الحمل وتوفر التكرار.
-
-## التوسع الأفقي
-
-التوسع الأفقي يتضمن نشر عدة نسخ من خوادم MCP واستخدام موازن تحميل لتوزيع الطلبات الواردة. تتيح هذه الطريقة التعامل مع المزيد من الطلبات في نفس الوقت وتوفر تحملًا للأخطاء.
-
-لننظر في مثال لكيفية تكوين التوسع الأفقي وMCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-في الكود السابق قمنا بـ:
+يستمع الخادم على `http://127.0.0.1:8000` ويظل قيد التشغيل إلى أن
+تضغط Ctrl+C. إن مجرد تشغيل عملية لا يثبت تحقق التوسع. إذا كان
+المنفذ قيد الاستخدام بالفعل، فأوقف الخدمة المحلية الأخرى أو اختر منفذًا متاحًا في
+نسخة من المثال قبل إعادة المحاولة.
 
-- تكوين تخزين مؤقت موزع باستخدام Redis لتخزين حالة الجلسة وبيانات الأدوات.
-- تفعيل التخزين المؤقت الموزع في إعدادات خادم MCP.
-- تسجيل أداة عالية الأداء يمكن استخدامها عبر عدة نسخ من MCP.
+هذه بيانات عامة ضمن **بيئة محلية ثابتة**, وليست عملية نشر تتطلب المصادقة.
+لأعباء العمل المحمية، ابدأ من
+[نموذج OAuth](../mcp-oauth2-demo/README.md) و
+[متطلبات الأمان](../mcp-security/README.md) قبل إتاحة خدمة للعامة.
 
----
+## التوسع الأفقي والرأسي
 
-## التوسع العمودي وتحسين الموارد
+يحمل كل طلب حالي إصدار البروتوكول وإمكانات العميل؛
+ولا توجد مصافحة تهيئة أو `Mcp-Session-Id`حالة. أما النسخ عديمة الحالة
+فيمكنها خدمة طلبات مستقلة. ولا يؤدي اكتشاف الخدمات إلى إنشاء جلسة ثابتة،
+كما أن قوائم الكتالوج لا تختلف باختلاف الاتصال.
 
-يركز التوسع العمودي على تحسين نسخة واحدة من خادم MCP للتعامل مع المزيد من الطلبات بكفاءة. يمكن تحقيق ذلك من خلال ضبط الإعدادات بدقة، استخدام خوارزميات فعالة، وإدارة الموارد بشكل جيد. على سبيل المثال، يمكن تعديل مجموعات الخيوط، مهلات الطلبات، وحدود الذاكرة لتحسين الأداء.
+احتفظ بحالة التطبيق في خدمة مشتركة ومصرّح بها، يُشار إليها بواسطة
+معرّفات صريحة يصدرها الخادم. ويخزّن
+[مثال السياق](../../../../05-AdvancedTopics/samples/advanced_server.py) معرّفاته قصيرة الأجل عمدًا
+في عملية واحدة: فهو يوضح الملكية وانتهاء الصلاحية،
+**لا** مخزنًا موزعًا. ونقل هذا المثال إلى ما وراء موازن تحميل دون
+استبدال وحدة التخزين هذه سيجعل المعرّفات غير متاحة على النسخ المتماثلة الأخرى.
 
-لننظر في مثال لكيفية تحسين خادم MCP للتوسع العمودي وإدارة الموارد.
+للتوسع الرأسي، أعد استخدام اتصالات المزوّد، واجعل عمليات I/O واعية بالإلغاء،
+وتجنب حجب حلقة الأحداث، وحدّد حجم العمل لكل استدعاء. يعيد خادم البحث
+استخدام عميل HTTP واحد؛ `stream_observations` ولا يقبل سوى 1-10 سجلات.
+استخدم مجموعة محدودة من العاملين للمهام كثيفة الاستخدام لوحدة المعالجة المركزية بدلًا من إنشاء
+مهام غير محدودة.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## التخزين المؤقت
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+تتضمن عمليات اكتشاف الخدمات والقوائم وقراءة الموارد `ttlMs` و `cacheScope`.
+التزم بمدة بقاء تساوي صفرًا، وميّز بين بيانات التخزين المؤقت العامة والخاصة.
+يجب أن تتضمن مفاتيح التخزين المؤقت للمحتوى المحمي سياق التفويض و
+المعاملات ذات الصلة؛ فمُعرّف URI مشترك وحده لا يكفي.
+
+أعِد الأدوات بترتيب ثابت وأبطِل البيانات المخزّنة مؤقتًا عمدًا.
+لا تخزّن أبدًا مهلة انتهاء لدى جهة خارجية أو إخفاقًا في التفويض على أنه نتيجة
+ناجحة فارغة. التزم بمتطلبات حداثة البيانات والترخيص لدى المزوّد.
+
+## الموثوقية وقابلية الرصد
+
+حدّد مهلًا زمنية شاملة ونظيرًا لنظير لكل مزوّد. قيّد إعادة المحاولات، وأضف تفاوتًا عشوائيًا
+عند الاقتضاء، واشترط ضمان تساوي الأثر على مستوى التطبيق للآثار الجانبية التي يعاد
+تنفيذها. انقطاع الاستجابة لا يثبت أن العملية لم تُنفّذ.
+معرّفات أحداث SSE وإعادة `Last-Event-ID` التسليم ليستا جزءًا من وسيلة النقل الحالية؛
+أعِد إصدار طلب مناسب باستخدام معرّف JSON-RPC جديد.
+
+قِس معدل الطلبات ومعدل الأخطاء وعمق قائمة الانتظار واستخدام الموارد وp50/p95/p99
+زمن الاستجابة. أبقِ الرموز وبيانات الأدوات الخاصة خارج بيانات القياس عن بُعد. وافصل بين
+إخفاقات قبول الطلبات وإخفاقات المزوّد وأخطاء البروتوكول.
+
+## الاختبار والأدلة
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-في الكود السابق قمنا بـ:
+هذه فحوص وظيفية وليست اختبارًا معياريًا للسعة. صمّم اختبار تحميل
+بحِمل عمل ثابت وحدّ للتزامن وزمن استجابة مستهدف وميزانية للإخفاقات.
+شغّله على نسختين متماثلتين محميتين ومخزن سياق مشترك. لا تثبت
+الفحوص المحلية وجود حمل موزع أو توسع تلقائي أو انتقال احتياطي سحابي؛ فهذه الأمور
+تتطلب نشرًا مجهزًا وقياسات.
 
-- تكوين مجموعة خيوط بعدد أمثل من الخيوط بناءً على عدد المعالجات المتاحة.
-- تعيين قيود على الموارد مثل الحد الأقصى لحجم الطلب، الحد الأقصى للطلبات المتزامنة، ومدة مهلة الطلب.
-- استخدام استراتيجية ضغط عكسي للتعامل مع حالات التحميل الزائد بسلاسة.
+## تحقق واستعرض
 
----
-
-## الهيكل الموزع
-
-تشمل الهياكل الموزعة عدة عقد MCP تعمل معًا للتعامل مع الطلبات، مشاركة الموارد، وتوفير التكرار. تعزز هذه الطريقة القابلية للتوسع وتحمل الأخطاء من خلال السماح للعقد بالتواصل والتنسيق عبر نظام موزع.
-
-لننظر في مثال لكيفية تنفيذ هيكل خادم MCP موزع باستخدام Redis للتنسيق.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-في الكود السابق قمنا بـ:
-
-- إنشاء خادم MCP موزع يقوم بتسجيل نفسه في مثيل Redis للتنسيق.
-- تنفيذ آلية نبضات القلب لتحديث حالة العقدة وحملها في Redis.
-- تسجيل أدوات يمكن تخصيصها بناءً على معرف العقدة، مما يسمح بتوزيع الحمل عبر العقد.
-- توفير طريقة إيقاف لتنظيف الموارد وإلغاء تسجيل العقدة من العنقود.
-- استخدام البرمجة غير المتزامنة للتعامل مع الطلبات بكفاءة والحفاظ على الاستجابة.
-- استخدام Redis للتنسيق وإدارة الحالة عبر العقد الموزعة.
-
----
+هل يمكن لنسختين متماثلتين مشاركة معرّفات السياق في هذا المثال بأمان كما هو؟ لا.
+فالمعرّفات موجودة في عملية واحدة. ويتطلب النشر على نسخ متعددة مخزنًا
+مشتركًا ومصرّحًا به، وفحوصًا عند كل استخدام، وقياسًا للسعة بدلًا من
+افتراض أن الاختبارات الوظيفية تثبت بلوغ هدف لمعدل النقل.
 
 ## ما التالي
 
-- [5.8 الأمان](../mcp-security/README.md)
+**السابق:** [استدعاء نموذج مباشرةً](../mcp-sampling/README.md) ·
+**التالي:** [الأمان](../mcp-security/README.md).
 
-**إخلاء المسؤولية**:  
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الموثوق به. للمعلومات الهامة، يُنصح بالترجمة البشرية المهنية. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

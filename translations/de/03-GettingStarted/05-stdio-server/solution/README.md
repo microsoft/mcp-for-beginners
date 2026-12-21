@@ -1,22 +1,29 @@
 # MCP-stdio-Serverlösungen
 
-> **⚠️ Wichtig**: Diese Lösungen wurden aktualisiert, um den **stdio-Transport** gemäß der MCP-Spezifikation vom 18.06.2025 zu verwenden. Der ursprüngliche SSE-Transport (Server-Sent Events) wurde eingestellt.
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Hier sind die vollständigen Lösungen für den Aufbau von MCP-Servern mit dem stdio-Transport in den jeweiligen Laufzeitumgebungen:
+Nach der [stdio-Lektion](../README.md), wählen Sie eine Lösung. Jeder Leitfaden erklärt
+deren Laufzeitvoraussetzungen und wie man sie ausführt. Stdio (Standardeingabe und -ausgabe)
+verbindet einen Client mit einem lokalen Prozess. Verwenden Sie Streamable HTTP für einen separat
+gehosteten Server; das veraltete HTTP+SSE ist deprecated.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Vollständige stdio-Server-Implementierung
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python-stdio-Server mit asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET-stdio-Server mit Dependency Injection
+Laufzeit auswählen:
 
-Jede Lösung zeigt:
-- Einrichtung des stdio-Transports
-- Definition von Server-Tools
-- Korrekte JSON-RPC-Nachrichtenverarbeitung
-- Integration mit MCP-Clients wie Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Alle Lösungen entsprechen der aktuellen MCP-Spezifikation und verwenden den empfohlenen stdio-Transport für optimale Leistung und Sicherheit.
+Die Lösungen demonstrieren Tools über stdio. Stdio benötigt keinen lokalen HTTP-Listener,
+ersetzt jedoch keine sichere Tool-Implementierung oder Autorisierung. Befolgen Sie die
+Anweisungen jedes Leitfadens für einen Client, der das Zielprotokoll unterstützt.
+
+## Was kommt als Nächstes?
+
+Fahren Sie fort mit [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,31 +1,73 @@
-# Spuštění ukázky
+# Příklad konfigurace VS Code
 
-Předpokládáme, že už máte funkční kód serveru. Prosím najděte server z jedné z předchozích kapitol.
+Tato lekce se řídí [specifikací MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Nastavení mcp.json
+Nakonfigurujte místní server pro Copilot ve VS Code a poté porovnejte zastaralý
+formát konfigurace spravovaný editorem.
 
-Zde je soubor, který použijete jako referenci, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Co se naučíte
 
-Změňte položku serveru podle potřeby tak, aby ukazovala na absolutní cestu k vašemu serveru včetně potřebného úplného příkazu ke spuštění.
+Přidat server stdio a ověřit výsledek volání nástroje.
 
-Ve výše uvedeném ukázkovém souboru položka serveru vypadá takto:
+## Požadavky
+
+Používejte VS Code s Copilotem a [první server v TypeScriptu](../../01-first-server/solution/typescript/README.md)
+vytvořený v úplném klonu repozitáře.
+
+## Aktuální nastavení Copilotu
+
+Sestavte [první server v TypeScriptu](../../01-first-server/solution/typescript/README.md).
+V relaci Copilotu spusťte **MCP: Add Server**, vyberte **Command (stdio)**,
+a zadejte `node` a poté absolutní cestu k sestavenému `build/index.js`.
+Pojmenujte ho `hello-mcp` a zvolte **Global** > **Copilot Global**. Požádejte Copilot
+aby použil svůj `add` nástroj a ověřte výsledek. Úplný postup najdete v [lekci](../README.md)
+s kompletním postupem.
+
+## Příklad zastaralé konfigurace
+
+Níže uvedená konfigurace je starší příklad spravovaný editorem pro zastaralý
+Local harness. Způsobilé položky lze předávat Copilotu, ale
+místní výzvu ke vstupu specifickou pro příklad .NET předávat nelze. Viz
+[referenční příručka ke konfiguraci](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+než ji znovu použijete.
+
+### Zastaralý soubor mcp.json spravovaný editorem
+
+Tento soubor slouží jako reference, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Zkopírujte ho do `.vscode` složky v pracovním prostoru, který otevřete ve VS Code.
+
+Podle potřeby změňte položku serveru tak, aby odkazovala na váš server, včetně úplného příkazu pro jeho spuštění. Použijte absolutní cestu nebo `${workspaceFolder}`: relativní cestu, například `build/index.js` funguje pouze tehdy, když je otevřený pracovní prostor přímo složkou serveru.
+
+V uvedeném příkladovém souboru vypadá položka serveru takto. Předpokládá se, že jste jako pracovní prostor otevřeli tento repozitář a spouštíte server TypeScriptu ze složky [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), proto tento server nejprve sestavte:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Možná budete muset zadat kořen repozitáře GitHub, který lze získat příkazem `git rev-parse --show-toplevel`.
+Možná budete muset zadat kořenovou složku repozitáře GitHub, kterou lze získat příkazem, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Možná budete muset zadat kořen repozitáře GitHub, který lze získat přík
 
 </details>
 
-Toto odpovídá spuštění příkazu takto: `node build/index.js`.
+Položka node.js odpovídá spuštění `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Položka .NET funguje také s `${workspaceFolder}` namísto `${input:repository-root}` když jste jako pracovní prostor otevřeli repozitář.
 
-- Změňte tuto položku serveru tak, aby odpovídala umístění vašeho serverového souboru nebo tomu, co je potřeba ke spuštění serveru podle vybraného runtime a umístění serveru.
+- Upravte tuto položku serveru podle umístění souboru serveru nebo podle toho, co je potřeba ke spuštění serveru s ohledem na zvolený běhový modul a umístění serveru.
 
-## Použití funkcí v serveru
+## Používání funkcí zastaralého serveru
 
-- Klikněte na ikonu `play`, jakmile přidáte *mcp.json* do složky *./vscode*,
+- Klikněte na ikonu `play` poté, co přidáte *mcp.json* do složky *.vscode* ,
 
-    Všimněte si, že se ikona nástrojů změní a počet dostupných nástrojů se zvýší. Ikona nástrojů je umístěná přímo nad polem chatu v GitHub Copilot.
+    Všimněte si, že se změní ikona nástrojů a zvýší se počet dostupných nástrojů. Ikona nástrojů se nachází přímo nad polem chatu v GitHub Copilotu.
 
-## Spuštění nástroje
+## Spuštění nástroje ve starším rozhraní
 
-- Do okna chatu napište prompt, který odpovídá popisu vašeho nástroje. Například pro spuštění nástroje `add` napište něco jako „add 3 to 20“.
+- Do okna chatu napište výzvu odpovídající popisu nástroje. Chcete-li například spustit nástroj `add` zadejte něco jako „přičti 3 k 20“.
 
-    Měli byste vidět, že se nad textovým polem chatu zobrazí nástroj s výzvou k výběru, který nástroj chcete spustit, jako na tomto obrázku:
+    Nad textovým polem chatu by se měl zobrazit nástroj, který můžete vybrat ke spuštění, jako na tomto obrázku:
 
-    ![VS Code indikující, že chce spustit nástroj](../../../../../translated_images/cs/vscode-agent.d5a0e0b897331060.webp)
+    ![Starší rozhraní chatu žádající o schválení spuštění nástroje add.](../../../../../translated_images/cs/vscode-agent.d5a0e0b897331060.webp)
 
-    Výběr nástroje by měl vrátit číselný výsledek „23“, pokud váš prompt byl jako zmíněné předtím.
+    Po výběru nástroje by se měl zobrazit číselný výsledek „23“, pokud jste zadali výzvu, jakou jsme zmínili výše.
+
+## Řešení potíží
+
+Pokud Copilot nemůže spustit server, ověřte, že byl server sestaven a že
+nakonfigurovaná absolutní cesta odkazuje na `build/index.js`.
+
+## Ověřte své znalosti
+
+Na co odkazuje `${workspaceFolder}` v příkladu konfigurace spravované editorem? Je to
+složka, kterou jste otevřeli ve VS Code, takže cesta k serveru musí být relativní k této
+složce. Nativní konfigurace Copilotu používá jiný formát.
+
+## Shrnutí
+
+Aktuální nastavení Copilotu a zastaralá konfigurace spravovaná editorem používají různé
+formáty pro registraci serveru.
+
+## Co dál
+
+Pokračujte s přenosem [stdio](../../05-stdio-server/README.md).
 
 ---
 

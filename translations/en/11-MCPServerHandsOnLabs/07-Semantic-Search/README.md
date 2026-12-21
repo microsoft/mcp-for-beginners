@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 The [provider and repository adapters](../../../../11-MCPServerHandsOnLabs/solution/retail.py) and
 [ingestion command](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) are the runnable source for this stage.
 Allow 45–90 minutes, excluding setup and cloud provisioning. Complete
@@ -150,10 +150,3 @@ real vectors generated with compatible model and dimension settings.
 Useful retrieval requires compatible vectors, tenant isolation, and measured
 relevance. [Previous: tool development](../06-Tools/README.md) |
 [Next: testing and debugging](../08-Testing/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

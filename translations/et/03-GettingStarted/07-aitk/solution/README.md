@@ -1,10 +1,25 @@
-# 📘 Ülesande lahendus: Kalkulaatori MCP serveri laiendamine ruutjuure tööriistaga
+# 📘 Ülesande lahendus: kalkulaatori MCP-serveri laiendamine ruutjuure tööriistaga
+
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Läbi [Foundry Toolkiti harjutus](../README.md) esmalt. Allolev Pythoni
+koodifragment laiendab kalkulaatoriserverit; see pole täielik rakendus
+enne käivitusploki lisamist.
+
+## Mida õpid
+
+Registreerid ruutjuure tööriista ja käsitled negatiivseid sisendeid.
+
+## Eeltingimused
+
+Kasuta Python 3.13.17 ja keskkonda, mida kirjeldatakse juhendis
+[Pythoni kalkulaatori seadistamine](../../samples/python/README.md).
 
 ## Ülevaade
-Selles ülesandes täiustasite oma kalkulaatori MCP serverit, lisades uue tööriista, mis arvutab arvu ruutjuure. See täiendus võimaldab teie AI-agendil käsitleda keerukamaid matemaatilisi päringuid, nagu "Mis on 16 ruutjuur?" või "Arvuta √49," kasutades loomuliku keele päringuid.
+Selles ülesandes täiustasid oma kalkulaatori MCP-serverit, lisades uue tööriista, mis arvutab arvu ruutjuure. See võimaldab sinu tehisintellekti agendil vastata keerukamatele matemaatilistele päringutele, näiteks „Mis on arvu 16 ruutjuur?“ või „Arvuta √49“, kasutades loomulikus keeles päringuid.
 
 ## 🛠️ Ruutjuure tööriista rakendamine
-Selle funktsionaalsuse lisamiseks määrasite server.py failis uue tööriista funktsiooni. Siin on selle rakendus:
+Selle funktsionaalsuse lisamiseks määratlesid oma failis server.py uue tööriistafunktsiooni. Rakendus on järgmine:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,44 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Selle näite käivitamiseks stdio-serverina salvesta kood nimega `server.py` ja lisa:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Kasuta [Pythoni kalkulaatori seadistamise juhendit](../../samples/python/README.md) virtuaalkeskkonna loomiseks ja kindla versiooniga SDK installimiseks. Käivita
+virtuaalkeskkond ja installi kindla versiooniga SDK. Käivita `python server.py` alates
+kataloogist, mis sisaldab sinu faili. See ootab standardse
+sisendi kaudu MCP-klienti; see ei ava veebilehte.
+
 ## 🔍 Kuidas see töötab
 
-- **`math` mooduli importimine**: Pythoni sisseehitatud `math` moodul võimaldab teostada matemaatilisi operatsioone, mis ületavad lihtsat aritmeetikat. Selle mooduli kaudu on saadaval mitmesugused matemaatilised funktsioonid ja konstandid. Mooduli importimisega (`import math`) saate kasutada funktsioone nagu `math.sqrt()`, mis arvutab arvu ruutjuure.
-- **Funktsiooni määratlus**: `@server.tool()` dekoratsioon registreerib `sqrt` funktsiooni tööriistana, millele teie AI-agent pääseb ligi.
-- **Sisendparameeter**: Funktsioon võtab vastu ühe argumendi `a`, mille tüüp on `float`.
-- **Vigade käsitlemine**: Kui `a` on negatiivne, viskab funktsioon `ValueError`i, et vältida negatiivse arvu ruutjuure arvutamist, mida `math.sqrt()` funktsioon ei toeta.
-- **Tagastusväärtus**: Positiivsete sisendite korral tagastab funktsioon `a` ruutjuure, kasutades Pythoni sisseehitatud `math.sqrt()` meetodit.
+- **Impordi `math` moodul**: Põhitehetest keerukamate matemaatiliste toimingute tegemiseks pakub Python sisseehitatud `math` moodulit. See moodul sisaldab mitmesuguseid matemaatilisi funktsioone ja konstante. Selle importimisel käsuga `import math`saad kasutada selliseid funktsioone nagu `math.sqrt()`, mis arvutab arvu ruutjuure.
+- **Funktsiooni määratlus**: Dekoraator `@server.tool()` registreerib `sqrt` funktsiooni tööriistana, millele sinu tehisintellekti agent pääseb juurde.
+- **Sisendparameeter**: Funktsioon võtab vastu ühe argumendi `a` tüübiga `float`.
+- **Vigade käsitlemine**: Kui `a` on negatiivne, väljastab funktsioon `ToolError`
+  vea selle asemel, et kutsuda välja `math.sqrt()` toetamata väärtusega. Vaata oma kliendis tööriista tulemust, et näha, kuidas viga esitatakse.
+  Vaata kliendis tööriista tulemust, et näha, kuidas viga esitatakse.
+- **Tagastusväärtus**: Mitte-negatiivsete sisendite korral tagastab funktsioon arvu `a` ruutjuure, kasutades Pythoni sisseehitatud `math.sqrt()` meetodit.
 
 ## 🔄 Serveri taaskäivitamine
-Pärast uue `sqrt` tööriista lisamist on oluline MCP server taaskäivitada, et tagada agendi võimekus tunnustada ja kasutada äsja lisatud funktsionaalsust.
+Pärast uue tööriista `sqrt` lisamist on oluline MCP-server taaskäivitada, et agent tuvastaks uue funktsionaalsuse ja saaks seda kasutada.
 
-## 💬 Näitepäringud uue tööriista testimiseks
-Siin on mõned loomuliku keele päringud, mida saate kasutada ruutjuure funktsionaalsuse testimiseks:
+## 💬 Näidispäringud uue tööriista katsetamiseks
+Ruutjuure funktsionaalsuse katsetamiseks võid kasutada järgmisi loomulikus keeles päringuid:
 
-- "Mis on 25 ruutjuur?"
-- "Arvuta 81 ruutjuur."
-- "Leia 0 ruutjuur."
-- "Mis on 2.25 ruutjuur?"
+- „Mis on arvu 25 ruutjuur?“
+- „Arvuta arvu 81 ruutjuur.“
+- „Leia arvu 0 ruutjuur.“
+- „Mis on arvu 2,25 ruutjuur?“
 
-Need päringud peaksid käivitama agendi, et kasutada `sqrt` tööriista ja tagastada õiged tulemused.
+Agent võib otsustada välja kutsuda `sqrt`; kontrolli üksikasju tööriistakutse juures.
+Näiteks `sqrt(25)` tagastab `5.0`; negatiivse sisendi korral väljastatakse `ToolError`.
+
+## Tõrkeotsing
+
+Kui klient ei näe `sqrt`, taaskäivita server pärast muudatuste salvestamist
+ja kontrolli, et klient käivitaks värskendatud `server.py`.
+
+## Kontrolli, kas said aru
+
+Mis juhtub, kui `sqrt` saab negatiivse arvu? See väljastab `ToolError`
+selle asemel, et tagastada arvuline tulemus.
 
 ## ✅ Kokkuvõte
-Selle ülesande täitmisega olete:
+Selle ülesande läbimisel tegid järgmist:
 
-- Laiendanud oma kalkulaatori MCP serverit uue `sqrt` tööriistaga.
-- Võimaldanud oma AI-agendil käsitleda ruutjuure arvutusi loomuliku keele päringute kaudu.
-- Harjutanud uute tööriistade lisamist ja serveri taaskäivitamist, et integreerida täiendavaid funktsioone.
+- Laiendasid oma kalkulaatori MCP-serverit uue `sqrt` tööriistaga.
+- Võimaldasid oma tehisintellekti agendil arvutada ruutjuuri loomulikus keeles päringute abil.
+- Harjutasid uute tööriistade lisamist ja serveri taaskäivitamist, et lisafunktsionaalsus kasutusele võtta.
 
-Katsetage julgelt edasi, lisades rohkem matemaatilisi tööriistu, nagu astendamine või logaritmilised funktsioonid, et jätkata oma agendi võimekuse suurendamist!
+Katseta julgelt ka teiste matemaatiliste tööriistade lisamisega, näiteks astendamise või logaritmifunktsioonidega, et oma agendi võimalusi veelgi täiustada!
+
+## Mis järgmiseks
+
+Naase [Foundry Toolkiti õppetunni juurde](../README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

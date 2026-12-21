@@ -1,149 +1,127 @@
-# MCP Roots (Legacy Feature)
+# Tahasang konteksto at mga handle na nilikha ng server
 
-> [!WARNING]
-> Ang Roots ay deprecated simula sa MCP `2026-07-28`. Nanatili ito sa rebisyong ito para sa
-> compatibility at maaaring alisin sa unang rebisyon ng espesipikasyon na
-> ilalabas sa o pagkatapos ng Hulyo 28, 2027. Ang mga bagong implementasyon ay dapat magpasa ng
-> mga direktoryo o mga file sa pamamagitan ng mga parameter ng tool, mga resource URI, o server
-> configuration.
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gumagamit ang halimbawa ng Python **3.13.17** at ang opisyal na `mcp` SDK **2.3.0**.
 
-## Overview
+**Yugto 5 · Mas mataas na antas · Tinatayang 60–120 minuto**, hindi kasama ang pag-setup, mga pag-download,
+at paglalaan ng mga cloud resource. Kumpletuhin [Modyul 09](../../09-CaseStudy/README.md)
+at ihanda ang [lokal na kapaligiran sa pagsubok](../README.md#run-and-validate).
+Ang handle ay isang opaque identifier na ginagamit upang tumukoy sa estadong nakaimbak sa server. Ang OS ay nangangahulugang
+sistema ng pagpapatakbo.
 
-Pinapahintulutan ng Roots ang isang MCP client na sabihin sa isang server kung alin sa mga lokasyon ng filesystem ang may kaugnayan
-sa kasalukuyang kahilingan. Ang isang root ay naglalaman ng kinakailangang `file://` URI at isang opsyonal
-na human-readable na pangalan.
+## Mga layunin sa pagkatuto
 
-Ang Roots ay mga impormasyonal na palatandaan. Hindi sila mga conversation-history containers,
-sessions ng protocol, o isang mekanismo ng access-control. Hindi pinipilit ng protocol na manatili ang server sa loob ng mga nakalistang roots.
+- Ipasa nang tahasan ang konteksto sa pamamagitan ng mga argumento ng tool at mga URI ng resource.
+- Ihiwalay ang pagpili ng konteksto sa pahintulot na mag-access ng data.
+- Lumikha, gumamit, hayaang mag-expire, at bawiin ang isang opaque na handle ng konteksto.
+- Idisenyo ang state na tumatawid sa mga tawag nang walang mga protocol session.
 
+## Bakit ito ang pumapalit sa Roots
 
-## Learning Objectives
+Madalas na nangangailangan ang isang application ng ilang tawag upang tumukoy sa iisang dokumento. Iyon
+ay hindi nangangailangan sa client na mag-anunsyo ng mga root ng filesystem o sa server na matandaan
+ang isang nasimulang koneksyon. Pumili ng isa sa tatlong kasalukuyang pattern:
 
-Sa pagtatapos ng leksyon na ito, magagawa mong:
+| Kinakailangan | Padron |
+| --- | --- |
+| Maliit na konteksto | Ipasa bilang argumento ang pangalan ng dokumentong nasa allowlist |
+| Matutukoy na nilalaman | Basahin `lesson://documents/weather` |
+| Estado sa pagitan ng mga tawag | Ipasa bilang argumento ang opaque handle na ginawa ng server |
 
-- Ipaliwanag kung ano ang kinakatawan ng MCP Roots at kung ano ang hindi nito kinakatawan.
-- Kilalanin ang kasalukuyang `roots/list` multi-round-trip na daloy.
-- Ipatupad ang mga kontrol sa seguridad nang independyente mula sa Roots.
-- Ilipat ang mga bagong implementasyon sa mga suportadong alternatibo.
+Hindi desisyon sa awtorisasyon ang URI o handle. Ang ibinigay na filesystem
+path ay hindi nagbibigay ng pahintulot na basahin ang path na iyon.
 
-## Root Data
+## Patakbuhin ang halimbawa
 
-Ibinabalik ng client ang bawat root bilang isang `file://` URI na may opsyonal na display name:
+Mula sa `05-AdvancedTopics`, i-install ang [mga naka-pin na requirement](../../../../05-AdvancedTopics/requirements.txt)
+sa isang virtual environment, pagkatapos ay patakbuhin:
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+```powershell
+python samples\advanced_client.py
 ```
 
-Dapat ilantad ng mga client ang mga lokasyon na naaprubahan lamang ng user. Dapat ituring ng mga server
-ang resulta bilang gabay tungkol sa mga kaugnay na file, hindi bilang patunay ng awtorisasyon.
+Ang [server](../../../../05-AdvancedTopics/samples/advanced_server.py) ay gumagamit ng maliit na listahan ng mga pampublikong dokumentong
+pinapayagan sa halip na tumanggap ng mga arbitraryong path ng file system. Ang
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py) binubuksan `weather`, ipinapasa ang ibinalik na
+handle sa `read_context`, at isinasara ito sa isang `finally` block. Ginagamit nito ang
+`Client(..., mode="2026-07-28")`; walang handshake sa pagsisimula.
 
-## MCP 2026-07-28 Flow
+Ang `ContextStore` ay nag-uugnay sa bawat handle sa lokal na principal ng OS at pinapaso ito
+pagkalipas ng 60 segundo, at muling sinusuri ang allowlist ng dokumento sa bawat pagbasa. Binabawi
+inaalis ang handle. Ang mga hindi kilala, nag-expire, pag-aari ng iba, at binawing handle ay nagdudulot ng
+parehong error upang hindi matukoy ng mga tumatawag ang handle ng ibang user.
 
-Ipinapahayag ng isang client na sumusuporta sa Roots ang kakayahan sa bawat kahilingan:
+Ito ay isang **halimbawa ng kontekstong stdio lamang**. Ang pagkakaugnay nito sa user ng OS ay angkop
+sa isang lokal na inilunsad na subprocess, hindi sa isang pinagsasaluhang remote HTTP server. Dapat kumuha ang isang naka-deploy na
+bersyon ng principal mula sa napatunayang middleware ng pagpapatotoo,
+hindi mula sa argumento ng tool, metadata ng kliyente, o di-makatwirang header ng request.
+Mag-imbak ng mga handle sa isang awtorisadong shared backend kung kailangan ng maraming replica ang mga ito.
+Panatilihin ang pag-expire at mga pagsusuri ng awtorisasyon sa bawat operasyon kahit na ang handle ay
+hindi mahuhulaan dahil sa kriptograpiya.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Patunayan na hindi pinapayagan ang caller B na gamitin ang handle ni caller A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` sa
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) nagpapatakbo ng dalawang in-process na client
+mga client laban sa iisang pinagsasaluhang `ContextStore`, na may mga principal `alice` at `bob`,
+at nakikipagnegosasyon `2026-07-28`. Nagbubukas si Alice ng context at kumukuha ng handle. Si Bob
+ay muling gumagamit ng eksaktong handle na iyon at tumatanggap ng parehong `Context unavailable` error gaya ng
+isang pekeng handle, kaya hindi ibinubunyag ng error na umiiral ang handle. Ang pagtatangka ni Bob na
+`close_context` ay nabibigo rin, at nababasa pa rin ni Alice pagkatapos nito. Alisin ang
+`entry.principal != principal` pagsusuri sa `ContextStore.read` at mabibigo ang pagsubok na ito
+Hindi nagbibigay ng pahintulot sa tumatawag ang isang handle; tinutukoy nito ang estado.
+
+## Ang MRTR ay hindi isang session
+
+Kapag kailangan ng tool ng higit pang hindi sensitibong input, magbalik ng isang `InputRequiredResult`
+at hayaang muling subukan ng client ang orihinal na operasyon gamit ang `inputResponses`.
+Ang [aral sa protocol](../mcp-protocol-features/README.md) ay nagsasanay sa daloy na iyon.
+Kung gagamit ka ng `requestState`, itali ang estadong protektado ng integridad sa principal,
+operasyon, mga parameter, at maikling panahon ng bisa; ipatupad ang minsanang paggamit sa server kapag
+kailangan ito ng operasyon. Hindi nangangailangan ang halimbawang ito ng `requestState` dahil ang
+pagpili ng audience ay nakaaapekto lamang sa isang maikling brief na read-only.
+
+## Ehersisyo
+
+Patakbuhin ang mga context test, pagkatapos ay magdagdag ng ikatlong dokumento sa allowlist ng server.
+Tiyaking mabibigo ang hindi kilalang pangalan, string ng path traversal, maling may-ari, nag-expire na handle,
+at saradong handle. Ipaliwanag kung saan kukunin ng authentication ang pagkakakilanlan sa
+isang remote deployment.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Habang pinoproseso ang kahilingan ng client, maaaring magbalik ang server ng isang
-`InputRequiredResult` na naglalaman ng isang `roots/list` input na kahilingan:
+## Kasaysayan: kung paano dating gumagana ang Roots
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Bago `2026-07-28`, maaaring magpadala ang isang server ng hindi hinihinging `roots/list` kahilingan
+> upang malaman kung aling mga direktoryo ang inilantad ng kliyente. Hindi na inirerekomenda ang Roots sa
+> `2026-07-28` at nagiging karapat-dapat alisin sa o pagkatapos ng 2027-07-28; ang
+> petsa ay hindi pangakong aalisin ito. Ang server na nangangailangan pa rin ng roots para sa
+> pagiging tugma ay humihiling ng mga ito sa loob ng isang MRTR `input_required` resulta, hindi bilang isang
+> kahilingang pinasimulan ng server. Hindi kailanman naging hangganan ng kontrol sa pag-access ang Roots: hindi
+> ipinatutupad ng kliyente ang mga ito, kaya pinapahintulutan pa rin ng server ang bawat path.
+> Sa halip, ituro ang mga tahasang argumento, resource URI, at mga handle na nilikha ng server,
+> gaya ng ginagawa ng araling ito.
 
-Kinokolekta ng client ang mga naaprubahang roots at inuulit ang orihinal na kahilingan gamit ang
-tumutugmang `inputResponses` at hindi nabagong `requestState`. Pinapanatili ng multi-round-trip
-na pattern na ito ang protocol na walang estado; walang `initialize` handshake o
-session sa antas ng protocol.
+## Suriin at balikan
 
-## Legacy 2025-11-25 Behavior
+Pinatutunayan ba ng paghawak sa isang handle na maaaring magbasa ng dokumento ang tumatawag? Hindi. Ang
+dapat suriin ng server ang tumatawag at ang pag-expire sa bawat pagbasa. Itinatali ng lokal na halimbawang ito ang
+mga handle sa user ng operating system; kailangan ng isang shared service ang isang na-authenticate na
+principal at naaangkop na shared storage.
 
-Sa MCP `2025-11-25`, nag-anunsyo ang mga client ng Roots sa panahon ng initialization. Maaaring mag-isyu ang server ng direktang `roots/list` na kahilingan, at maaaring magpadala ang client ng
-`notifications/roots/list_changed` kapag nagbago ang mga roots nito.
+## Mga Sanggunian
 
+- [Mga hindi na ginagamit na feature at mga pamalit](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Siklo ng buhay na walang estado](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Mga kahilingang may maraming round-trip](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-notification nito sa implementasyon ng `2026-07-28`.
+## Ano ang susunod
 
-
-## Recommended Replacements
-
-### Tool Parameters
-
-Gawing malinaw ang kinakailangang direktoryo o file sa tool schema:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### Resource URIs
-
-Gamitin ang MCP Resources kapag maaaring ilantad ng server ang mga kaugnay na file sa pamamagitan ng matatag na
-URI. Pinananatili nitong malinaw ang pagtuklas at pagkuha.
-
-### Server Configuration
-
-Para sa mga fixed deployment, i-configure ang pinapayagang mga direktoryo kapag nagsimula ang server.
-Madalas mas malinaw ito kaysa sa pagtuklas sa panahon ng isang tawag sa tool.
-
-## Security Requirements
-
-Anumang kapalit ang piliin mo:
-
-- Kumuha ng pahintulot ng user bago ilantad ang mga lokasyon ng filesystem.
-- I-canonicalize at i-validate ang mga path upang maiwasan ang traversal.
-- Ipatupad ang awtorisasyon at sandboxing nang independyente sa mga halaga ng root.
-- Suriing muli ang mga permiso kapag ina-access ang file, hindi lamang kapag nakalista ito.
-- Iwasang ibalik ang sensitibong mga path sa mga log o mensahe ng error.
-
-## Key Takeaways
-
-- Inilalarawan ng Roots ang mga kaugnay na lokasyon ng filesystem; hindi sila nag-iimbak ng estado ng usapan.
-
-- Ang Roots ay gabay, hindi isang hangganan ng control ng access.
-- Ang MCP `2026-07-28` ay nagdadala ng kakayahan bawat kahilingan at gumagamit ng
-  `InputRequiredResult` para sa `roots/list`.
-- Dapat gumamit ang mga bagong implementasyon ng mga parameter ng tool, resource URI, o server
-  configuration bilang kapalit.
-
-## Additional Resources
-
-- [Roots in MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Deprecated features registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [What's Changed in MCP: The 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Nakaraan:** [nilalamang multimodal](../mcp-multi-modality/README.md) ·
+**Susunod:** [pagruruta](../mcp-routing/README.md).
 
 ---
 

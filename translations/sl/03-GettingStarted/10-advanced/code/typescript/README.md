@@ -1,191 +1,88 @@
-# Zagon vzorca
+# Nizkonivojski upravljalniki orodij
 
-## Namestite odvisnosti
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Zaženite lokalni strežnik s tipiziranim registrom orodij in nizkonivojskimi upravljalniki zahtev.
+
+## Kaj se boste naučili
+
+Naštejte orodja in preverite njihove argumente, preden pokličete upravljalnik.
+
+## Predpogoji
+
+Uporabite Node.js 26.14.0 LTS in modularni SDK 2.4.0. Ta primer ohranja tipiziran
+register orodij in namesti nizkonivojske upravljalnike za metode nizov za `tools/list`
+in `tools/call` skozi `McpServer.server`. Zod preveri argumente, preden se izvedejo povratni klici; SDK doda sodobno ovojnico za zahteve in odgovore.
+povratni klici se izvedejo; SDK doda sodobno ovojnico za zahteve in odgovore.
+Najprej si oglejte [napredno lekcijo o strežniku](../../README.md) .
+
+## Namestitev, gradnja in zagon
+
+V tem imeniku zaženite:
 
 ```sh
-npm install
-```
-
-## Sestavite
-
-```sh
+npm ci
 npm run build
-```
-
-## Zaženite
-
-```sh
 npm start
 ```
 
-Videti bi morali besedilo:
+Strežnik zapisuje diagnostična sporočila ob zagonu v stderr in čaka na JSON-RPC prek
+stdin. Tišina na stdout ne pomeni napake. Ustavite ga z **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Odlično, to pomeni, da se pravilno zažene.
-
-## Preizkusite strežnik
-
-Preizkusite zmogljivosti z naslednjukom ukazom:
+## Testiranje
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-To bi moralo zagnati spletni vmesnik orodja za pregledovanje.
+Test zgradi primer, preveri aritmetične povratne klice in sheme JSON
+ter pokliče obe orodji prek uradnega odjemalca SDK, pripetega na `2026-07-28`.
 
-### Preizkusite v načinu CLI
+Z Inspectorjem 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Videti bi morali naslednji izhod:
+Seznam vsebuje `add` in `subtract`, za vsako pa so potrebni številski `a` in `b`.
+Klic vrne besedilni rezultat, ki vsebuje odgovor povratnega klica `3`.
+Rezultat orodja vključuje tudi posredovane argumente; pri preizkušanju primera uporabite neobčutljive
+vrednosti.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Uporabite `--tool-name add2` za preizkus neznanega orodja ali `--tool-arg a=1 c=2`
+za izpust obveznega `b`. Inspector lahko neznana imena zavrne pred posredovanjem;
+neposreden klic doseže strežnikov `isError: true` rezultat. Neveljavni
+argumenti vrnejo napako orodja z diagnostičnim sporočilom Zod, ne pa uspešnega
+aritmetičnega rezultata.
 
-Zaženite orodje:
+Za [skupni nabor testov protokola](../../../tests/javascript/README.md) si oglejte
+preverjanja surovega prometa in nadomestno možnost z Inspectorjem iz uradnega vira, kadar register
+ne vsebuje pripete izdaje.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Odpravljanje težav
 
-Videti bi morali odgovor, podoben temu:
+Če ukaz ne najde zgrajene datoteke ali paketa, v tem imeniku zaženite `npm ci` in
+`npm run build` pred ponovnim poskusom.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Preverite svoje razumevanje
 
-Poskusite preizkusiti orodje, ki ne obstaja, na primer "add2", z naslednjim ukazom:
+Kaj se zgodi, če klicatelj izpusti obvezni argument? Preverjevalnik sporoči
+napako orodja, namesto da bi vrnil aritmetični rezultat.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Povzetek
 
-Zdaj bi morali videti to sporočilo, ki kaže, da vaša validacija deluje:
+Register opisuje orodja in preveri njihove argumente pred posredovanjem.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Kaj sledi
 
-Prav tako poskusite poslati parameter `c`, ki ga shema zavrne, kot sledi:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Zdaj bi morali videti napako "neveljavni argumenti":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Vrnite se na [napredno lekcijo o strežniku](../../README.md).
 
 ---
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve AI za prevajanje [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem maternem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne odgovarjamo za morebitna nesporazumevanja ali napačne razlage, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,111 +1,173 @@
-# HTTPS Streaming wit Model Context Protocol (MCP)
+# Streamable HTTP wit Model Context Protocol (MCP)
 
-Dis chapter dey provide beta guide gbas to how to build secure, scalable, and real-time streaming wit Model Context Protocol (MCP) wey use HTTPS. E cover why streaming dey important, transport methods wey dey available, how to use streamable HTTP for MCP, security best practices, how to waka from SSE, plus how to build your own streaming MCP applications practically.
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Looking ahead:** dis lesson dey explain how Streamable HTTP go work under **MCP Specification 2025-11-25**, where session dey start during `initialize` and e dey pinned wit `Mcp-Session-Id` header. For `2026-07-28` release candidate, dem remove handshake plus session ID complete, so every request fit stand on e own and fit go any server instance without sticky sessions. Check [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) for details.
+**Level:** Beginner. **Estimated time to plan:** 45–90 minutes, no include setup.
+**Wetin you need know before:** [The stdio transport](../05-stdio-server/README.md) and
+small-small familiarity wit HTTP.
+
+**Journey:** [Previous: stdio transport](../05-stdio-server/README.md) |
+[Next: MCP Inspector](../13-mcp-inspector/README.md).
+
+Dis lesson go introduce streaming wit Streamable HTTP. Di local examples dey use
+HTTP for loopback; remote deployment need HTTPS and correct authorization
+and network controls. You go explore transports, progress notifications, and
+how to migrate from di old HTTP+SSE transport.
+
+## Wetin you go learn
+
+- Choose between stdio and Streamable HTTP for deployment.
+- Explain request-scoped progress notifications.
+- Run local HTTP example and identify di controls wey remote deployment need.
+
+> [!NOTE]
+> Di solutions wey dey inside di repository target **MCP Specification `2026-07-28`**.
+> Current Streamable HTTP requests dey stand on dia own
+> POST requests wit `MCP-Protocol-Version` and `Mcp-Method` headers, plus
+> `Mcp-Name` when e dey required. See
+> [Wetin Don Change for MCP: Di 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md)
+> before you use dese examples for new implementation.
 
 ## Transport Mechanisms and Streaming for MCP
 
-Dis part go explore the different transport ways wey MCP get and how dem dey help streaming work well for real-time talk between clients and servers.
+Dis section go explore di different transport mechanisms wey dey available for MCP and how dem dey help make streaming possible for real-time communication between clients and servers.
 
-### Wetin be Transport Mechanism?
+### Wetin Be Transport Mechanism?
 
-Transport mechanism na how data go dey waka between client and server. MCP fit support plenti transport types wey go fit different environment and needs:
+Transport mechanism dey define how client and server dey exchange data. MCP support different transport types to fit different environments and needs:
 
-- **stdio**: Standard input/output, good for local CLI tools. Simple but no good for web or cloud.
-- **SSE (Server-Sent Events)**: Make server fit push real-time updates reach client via HTTP. Good for web UIs, but e get limit for scalability and flexibility. Since MCP Specification 2025-06-18, standalone SSE transport don stop and dem don change am to "Streamable HTTP" transport.
-- **Streamable HTTP**: Modern HTTP streaming transport, fit support notifications and better scalability. Dem recommend for production and cloud environment.
+- **stdio**: Standard input/and output, e dey good for local and CLI-based tools. E simple but e no fit web or cloud.
+- **HTTP+SSE**: Di old remote transport, wey MCP don deprecate for `2025-03-26`
+    and replace wit Streamable HTTP. No use am for new implementations.
+- **Streamable HTTP**: Modern HTTP-based streaming transport, wey support notifications and better scalability. Na wetin dem recommend for most production and cloud situations.
 
 ### Comparison Table
 
-Look the comparison table below to sabi the difference between these transport mechanisms:
+Look di comparison table below to understand di difference between dese transport mechanisms:
 
-| Transport         | Real-time Updates | Streaming | Scalability | Use Case                |
-|-------------------|------------------|-----------|-------------|-------------------------|
-| stdio             | No               | No        | Low         | Local CLI tools         |
-| SSE               | Yes              | Yes       | Medium      | Web, real-time updates  |
-| Streamable HTTP   | Yes              | Yes       | High        | Cloud, multi-client     |
+| Transport | Status | Notifications | Where dem dey use am usually |
+|---|---|---|---|
+| stdio | Current | Yes | Local subprocesses |
+| HTTP+SSE | Deprecated | Yes | Old remote implementations |
+| Streamable HTTP | Current | Yes | Remote and cloud servers |
 
-> **Tip:** Choosing the right transport go affect how e go perform, how e go scale, and how user experience go be. **Streamable HTTP** na correct choice for modern, scalable, and cloud-ready apps.
+> **Tip:** Di transport wey you choose dey affect performance, scalability, and how users experience am. **Streamable HTTP** na wetin dem recommend for modern, scalable, and cloud-ready applications.
 
-Make you note the transports stdio and SSE wey we show you for previous chapters and how streaming HTTP na the transport wey this chapter get.
+Di standard transports na stdio and Streamable HTTP. HTTP+SSE dey appear for
+old examples only.
 
-## Streaming: Concepts and Why E Dey Important
+## Streaming: Concepts and Why E Matter
 
-To sabi the basic concepts and why streaming dey important go help you build strong real-time systems wey fit communicate better.
+E important make you understand di main concepts and reasons behind streaming if you wan build effective real-time communication systems.
 
-**Streaming** na network programming way wey data go dey sent and received for small, manageable parts or like a series of events, no wait to get whole response finish. E good for:
+**Streaming** na one technique for network programming wey dey allow data to send and receive in small, manageable chunks or as series of events, instead make person wait make complete response ready. E dey especially useful for:
 
-- Big files or big data sets.
-- Real-time updates (like chat, progress bars).
-- Long work wey need to keep user dey updated.
+- Big files or datasets.
+- Real-time updates (for example, chat, progress bars).
+- Long-running computations wey you wan keep user updated about.
 
-Dis na wetin you need sabi about streaming for high level:
+Na wetin you need know about streaming for general:
 
-- Data dey come small small, no come finish at once.
-- Client fit process data as e dey reach.
-- E reduce delay and make user experience better.
+- Dem dey deliver data gradually, no be all at once.
+- Client fit process data as e dey arrive.
+- E dey reduce how long delay feel and improve user experience.
 
-### Why make we use streaming?
+### Why use streaming?
 
-Reasons why people dey use streaming na:
+Na dese reasons make people use streaming:
 
-- Users go dey get feedback quick quick, no go wait till end.
-- E fit enable real-time apps and fast user interfaces.
-- E dey use network and computing resources well well.
+- Users dey get feedback immediately, no be only for di end
+- E dey make real-time applications and responsive UIs possible
+- E dey use network and compute resources more efficiently
 
-### Simple Example: HTTP Streaming Server & Client
+### Example: current MCP and general HTTP streaming
 
-Dis na simple example wey show how streaming fit work:
+Di Python example dey use current MCP. Di short Java WebFlux comparison
+wey dey below na general HTTP, **e no be MCP implementation**: di GET endpoint
+no dey implement discovery, tools, or request metadata. For complete current
+Java MCP implementations, use di [server and client guide](solution/java/README.md),
+wey dey report progress during `calculate` tool call.
 
 #### Python
 
-**Server (Python, using FastAPI and StreamingResponse):**
+**Server (Python, wey dey use official MCP HTTP app):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Client (Python, using requests):**
+**Client (Python, wey dey use official MCP client):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Dis example dey show server dey send messages one by one to client as messages ready, no wait all messages finish before sending.
-
-**How e dey work:**
-
-- Server go dey output each message as e ready.
-- Client go dey receive and show each message part as e land.
-
-**Requirements:**
-
-- Server must use streaming response (e.g., `StreamingResponse` inside FastAPI).
-- Client must process response as stream (`stream=True` inside requests).
-- Content-Type usually `text/event-stream` or `application/octet-stream`.
+Di server dey report three progress notifications before e return one complete
+tool result. Di SDK dey manage di POST response stream and connect progress
+to di call callback. No `requests` or FastAPI dependency dey needed.
 
 #### Java
 
-**Server (Java, using Spring Boot and Server-Sent Events):**
+**Server (Java, wey dey use Spring Boot and Server-Sent Events):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Client (Java, using Spring WebFlux WebClient):**
+**Client (Java, wey dey use Spring WebFlux WebClient):**
 
 ```java
 @SpringBootApplication
@@ -171,231 +233,271 @@ public class CalculatorClientApplication implements CommandLineRunner {
 **Java Implementation Notes:**
 
 - E dey use Spring Boot reactive stack wit `Flux` for streaming
-- `ServerSentEvent` dey provide structured event streaming with event types
-- `WebClient` wit `bodyToFlux()` dey enable reactive streaming consumption
-- `delayElements()` dey mimic time between processing events
-- Events fit get types (`info`, `result`) for better client handling
+- `ServerSentEvent` e dey provide structured event streaming wit event types
+- `WebClient` wit `bodyToFlux()` e dey enable reactive streaming consumption
+- `delayElements()` e dey imitate processing time between events
+- Events fit get types (`info`, `result`) to make client handle dem better
 
-### Comparison: Classic Streaming vs MCP Streaming
+### Comparison: Classic Streaming and MCP Streaming
 
-Wetin make classic streaming different from streaming inside MCP fit be like dis:
+We fit show di difference between how streaming dey work for "classical" style and how e dey work for MCP like dis:
 
 | Feature                | Classic HTTP Streaming         | MCP Streaming (Notifications)      |
 |------------------------|-------------------------------|-------------------------------------|
-| Main response          | Chunked                       | Single, at end                      |
-| Progress updates       | Sent as data chunks           | Sent as notifications               |
-| Client requirements    | Must process stream           | Must implement message handler      |
-| Use case               | Big files, AI token streams   | Progress, logs, real-time feedback  |
-
-### Key Differences Observed
-
-Plus, here be some key differences:
-
-- **Communication Pattern:**
-  - Classic HTTP streaming: Use simple chunked transfer encoding to send data for chunks
-  - MCP streaming: Use structured notification system with JSON-RPC protocol
-
-- **Message Format:**
-  - Classic HTTP: Plain text chunks wit newlines
-  - MCP: Structured LoggingMessageNotification objects wit metadata
-
-- **Client Implementation:**
-  - Classic HTTP: Simple client wey fit process streaming responses
-  - MCP: More advance client wit message handler to process different types messages
-
-- **Progress Updates:**
-  - Classic HTTP: Progress dey part of main response stream
-  - MCP: Progress dey sent separately as notification messages while main response come at end
+| Main response          | Chunked                       | One, for di end                      |
+| Progress updates       | Dem dey send am as data chunks           | Dem dey send am as notifications               |
+| Wetin client need do    | E must process stream           | Progress callback for each call wit SDK      |
+| Wetin dem dey use am for               | Big files, AI token streams | Progress wey belong to one request             |
 
 ### Recommendations
 
-For wetin to choose between classical streaming (like endpoint `/stream` we show you before) and MCP streaming, here be some advice:
+Choose between general HTTP endpoint, like di Java `/calculate`
+comparison, and MCP based on di client contract. General endpoint fit work for
+simple data streams; MCP progress notifications dey help report how
+long-running tool calls dey go, while di final result remain separate.
 
-- **For simple streaming ones:** Classic HTTP streaming dey easy to build and e good for simple streaming work.
+## Streaming for MCP
 
-- **For complex, interactive apps:** MCP streaming get better structured approach wit richer metadata and dem separate notifications from final result.
-
-- **For AI apps:** MCP notification system dey important especially for long-run AI tasks where you need to keep users informed of progress.
-
-## Streaming inside MCP
-
-So you don see recommendations and comparisons on how classical streaming different from streaming inside MCP. Now make we enter detail on how you fit use streaming for MCP.
-
-Make you understand how streaming dey work inside MCP framework na key for building responsive apps wey fit give feedback quick quick during long run jobs.
-
-For MCP, streaming no be to send main response for chunks but na to send **notifications** to client while tool dey process request. These notifications fit include progress updates, logs, or other events.
+For MCP, di final tool response still be complete JSON-RPC result.
+As request dey run, di response stream fit carry
+`notifications/progress` messages wey dey connect to di progress token for dat request.
 
 ### How e dey work
 
-Main result still dey sent as one single response. But notifications fit dey sent as separate messages during process to keep client update real time. Client gots fit handle and display these notifications.
+Dem still dey send di main result as one response. But dem fit send notifications as separate messages during processing, to update client as things dey happen. Client must fit handle and show dese notifications.
 
-## Wetin be Notification?
+### Exercise: receive progress wey belong to one request
 
-We talk "Notification", wetin that mean for MCP matter?
+Start di [local Python server](./solution/python/README.md). Dis client
+dey use di `process_files` tool wey dey inside di repository, instead make e assume say external
+hosted service dey support current specification. No data dey leave loopback.
 
-Notification na message wey server send to client to talk about progress, status, or other events during long run work. Notification dey help make things clear and improve user experience.
+Wit CPython 3.13.17 and virtual environment wey don activate, install di SDK:
 
-For example, client suppose send notification after the initial handshake with server don happen.
-
-Notification fit look like dis as JSON message:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Notifications dey belong to topic for MCP wey dem dey call ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
+Save dis as `progress_client.py` and run am `python progress_client.py`:
 
-> **Deprecation notice:** the `2026-07-28` MCP specification release candidate dey mark Logging primitive as deprecated to favor `stderr` for stdio transports and OpenTelemetry for better structured observability. Logging go still work for `2025-11-25` and for at least one year after official deprecation. See [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-To make logging work, server need enable am as feature/capability like dis:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Expect three progress updates wey dey increase, then di complete file result.
+Di script dey check `is_error` because tool fit fail even when HTTP work.
+Progress belong to dis POST response; no persistent protocol session,
+standalone GET stream, or session identifier dey needed.
+
+## Wetin Be Notification?
+
+We talk say "Notification"; wetin dat one mean for MCP?
+
+Notification na JSON-RPC message wey no get `id` and e no
+receive response. MCP dey use notifications for progress, cancellation, and
+other one-way events.
+
+MCP `2026-07-28` no get initialization handshake or
+`notifications/initialized`. Di SDK dey send request metadata separately
+for each operation.
+
+Notification dey look like dis as JSON message:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Depending on the SDK wey you use, logging fit dey enabled by default or you fit need enable am by hand for your server config.
-
-Different kinds of notifications be:
-
-| Level     | Description                    | Example Use Case                |
-|-----------|-------------------------------|---------------------------------|
-| debug     | Detailed debugging information | Function entry/exit points      |
-| info      | General informational messages | Operation progress updates      |
-| notice    | Normal but significant events  | Configuration changes           |
-| warning   | Warning conditions             | Deprecated feature usage        |
-| error     | Error conditions               | Operation failures              |
-| critical  | Critical conditions            | System component failures       |
-| alert     | Action must be taken immediately | Data corruption detected      |
-| emergency | System is unusable             | Complete system failure         |
+Client dey provide progress token for metadata of di request wey start am.
+Use SDK progress callbacks instead of creating tokens by hand.
+Progress no be out-of-band channel: e belong to di request wey dey active.
+For diagnostics, use stderr wit stdio or structured observability like
+OpenTelemetry, no be di protocol Logging feature wey dem don deprecate.
 
 ## How to Implement Notifications for MCP
 
-To implement notifications for MCP, you gots set server and client side to handle real-time updates. Dis go allow your app give users immediate feedback during long run jobs.
+To implement notifications for MCP, you need set up both server and client sides to handle real-time updates. Dis one go allow your application give users immediate feedback during long-running operations.
 
 ### Server side: Sending Notifications
 
-Make we start for server side. For MCP, you define tools wey fit send notifications while dem dey process requests. Server go use context object (normally `ctx`) to send messages to client.
+Make we start wit server side. For MCP, you dey define tools wey fit send notifications as dem dey process requests. Di server dey use context object (wey usually be `ctx`) to send messages to di client.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-For the example before, the `process_files` tool dey send three notifications to client as e dey process each file. `ctx.info()` method dey send informational messages.
+Di `process_files` tool dey report progress as e dey process files.
+`ctx.report_progress(...)` dey send `notifications/progress`; e no dey use
+di logging callback wey dem don deprecate.
 
-Plus, to enable notifications, make sure your server dey use streaming transport (like `streamable-http`) and your client get message handler to process notifications. See how to set server to use `streamable-http` transport:
+Make HTTP response streaming stay enabled for progress, and provide
+`progress_callback` when you dey call di tool. Di server wey dey inside di repository dey run like dis:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-For dis .NET example, `ProcessFiles` tool get `Tool` attribute plus e go send three notifications to client as e dey process each file. `ctx.Info()` method dey send informational messages.
+For dis .NET example, dem mark di `ProcessFiles` tool wit di `[McpServerTool]` attribute, and e dey send three progress notifications to di client as e dey process each file. Di SDK dey inject di `IProgress<ProgressNotificationValue>` parameter automatically (e no dey show for di tool input schema), and each `progress.Report(...)` call dey send one `notifications/progress` message to di client.
 
-To enable notifications on your .NET MCP server, make sure say you dey use streaming transport:
+To enable notifications for your .NET MCP server, make sure say you dey use Streamable HTTP transport from di `ModelContextProtocol.AspNetCore` package:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
 ### Client side: Receiving Notifications
 
-Client gots implement message handler to process and show notifications as e dey arrive.
+Di client must implement message handler to process and show notifications as dem dey arrive.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-For the code before, `message_handler` function check if incoming message na notification. If na so, e print the notification; if no, e process am as normal server message. Also, `ClientSession` dey initialized with `message_handler` to handle arriving notifications.
+For di [exercise client](#exercise-consume-request-scoped-progress),
+`show_progress` dey handle progress for di call. Explicit wire discovery dey install
+server capabilities before `call_tool`; SDK dey connect updates to
+di request wey start am.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-For this .NET example, `MessageHandler` function check if incoming message be notification. If yes, e print am; else e process am like normal server message. `ClientSession` get message handler from `ClientSessionOptions`.
+For dis .NET example, di client dey pass one `IProgress<ProgressNotificationValue>`
+handler to `CallToolAsync`. Di SDK dey attach progress token to di request
+and dey route matching `notifications/progress` messages go dat handler.
+How callback dey schedule fit affect when output go show. For other notification
+types, you fit register handler wit `client.RegisterNotificationHandler(...)`.
 
-To enable notifications, make sure say your server dey use streaming transport (like `streamable-http`) and your client get message handler wey fit process notifications.
+For Streamable HTTP, make response streaming stay enabled and provide progress
+callback for di request. Stdio sef dey support notifications.
 
-## Progress Notifications & Scenarios
+## Progress Notifications and Situations
 
-Dis section explain wetin progress notifications for MCP mean, why e matter, and how to implement am use Streamable HTTP. You go also find practical assignment to help you sabi am well.
+Dis section dey explain progress notifications for MCP, why dem matter, and how to implement dem wit Streamable HTTP. You go also find practical assignment wey go help make you understand am well.
 
-Progress notifications na real-time messages wey server dey send to client during long running jobs. Instead of waiting the whole process finish, server go dey update client about current status. Dis one improve transparency, user experience, plus e make debugging easier.
+Progress notifications na real-time messages wey server dey send to client during long-running operations. Instead make everybody wait for di whole process to finish, server dey update client about current status. Dis one dey improve transparency and user experience, and e dey make debugging easier.
 
 **Example:**
 
@@ -408,144 +510,129 @@ Progress notifications na real-time messages wey server dey send to client durin
 
 ```
 
-### Why Use Progress Notifications?
-
-Progress notifications dey important for plenti reasons:
-
-- **Better user experience:** Users go dey see updates as work dey go, no go wait till end.
-- **Real-time feedback:** Clients fit show progress bars or logs, e go make app feel responsive.
-- **Easier debugging and monitoring:** Developers and users fit see where e fit slow or stuck.
-
 ### How to Implement Progress Notifications
 
-See how you fit do progress notifications inside MCP:
+Na so you fit implement progress notifications for MCP:
 
-- **For server:** Use `ctx.info()` or `ctx.log()` to send notifications as each item dey processed. E dey send message to client before main result ready.
-- **For client:** Implement message handler wey go listen and show notifications when dem land. Dis handler go fit tell the difference between notifications and final result.
+- **For server:** Use `ctx.report_progress(progress, total, message)` as
+  e dey process each item, before e return di final result.
+- **For client:** Implement message handler wey dey listen and show notifications as dem dey arrive. Dis handler dey tell notifications apart from di final result.
 
-**Server Example:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Client Example:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Di [exercise](#exercise-consume-request-scoped-progress) get complete
+Python client and links go di server.
 
 ## Security Considerations
 
-Security suppose be top priority when you dey implement any server, especially wen you dey use HTTP-based transports like Streamable HTTP for MCP.
+Security suppose be top priority when you dey implement any server, especially when you dey use HTTP-based transports like Streamable HTTP for MCP.
 
-When you dey implement MCP servers with HTTP-based transports, security dey very important wey need proper attention to many attack ways and protection mechanisms.
+When you dey implement MCP servers wit HTTP-based transports, security become very important, and e need careful attention to different attack vectors and protection methods.
 
 ### Overview
 
-Security na critical thing wen you dey expose MCP servers over HTTP. Streamable HTTP bring new attack problem dem and e need careful setup.
+Security dey very important when you expose MCP servers over HTTP. Streamable HTTP dey bring new attack surfaces, so e need careful configuration.
 
-Here be some key security things for mind:
+Na some important security things to consider:
 
-- **Origin Header Validation**: Always check di `Origin` header to stop DNS rebinding attacks.
-- **Localhost Binding**: For local development, make servers bind to `localhost` so nobody for outside internet fit see am.
-- **Authentication**: Use authentication (like API keys, OAuth) for production place.
-- **CORS**: Set Cross-Origin Resource Sharing (CORS) rules to limit access.
-- **HTTPS**: Use HTTPS for production to encrypt di traffic.
+- **Host and Origin validation**: Validate HTTP host and any `Origin`
+  header as di transport require, to help protect against DNS rebinding.
+  Origin checks no be authentication; non-browser clients fit leave out di header.
+- **Loopback binding**: For local development, bind to loopback address
+  like `127.0.0.1` instead of public interface.
+- **Authentication**: Implement authentication (for example, API keys, OAuth) for production deployments.
+- **CORS**: Set up Cross-Origin Resource Sharing (CORS) policies to restrict access.
+- **HTTPS**: Use HTTPS for production to encrypt traffic.
 
 ### Best Practices
 
-Plus, here be some best ways to follow wen you dey do security for your MCP streaming server:
+Plus, na some best practices to follow when you dey add security to your MCP streaming server:
 
-- No ever believe any incoming request without checking am.
-- Log and watch all access and error dem.
-- Always update dependencies regularly to patch security matter.
+- No ever trust incoming requests before validation.
+- Monitor access and errors, but no log credentials or sensitive inputs.
+- Update dependencies regularly to patch security vulnerabilities.
 
 ### Challenges
 
-You go face some wahala wen you dey do security for MCP streaming servers:
+You go face some challenges when you dey add security to MCP streaming servers:
 
-- Balance security with ease to develop
-- Make sure e go work well for many client environments
+- Balance security wit how easy development be
+- Make sure say e dey work wit different client environments
 
+## Upgrade from SSE to Streamable HTTP
 
-## Upgrading from SSE to Streamable HTTP
-
-For apps wey dey use Server-Sent Events (SSE) now, to move go Streamable HTTP go give better capacity and better sustainability for your MCP things.
+For applications wey dey use old HTTP+SSE transport, migrate go Streamable
+HTTP. Server-Sent Events (SSE) still dey remain response format inside Streamable HTTP.
 
 ### Why Upgrade?
 
-Two big reasons dey to upgrade from SSE to Streamable HTTP:
+Use modern Streamable HTTP for remote MCP servers. SSE still fit encode
+progress for POST response; e no be reason to keep the deprecated
+standalone HTTP+SSE transport or protocol session.
 
-- Streamable HTTP get better scalability, compatibility, and better notification support pass SSE.
-- E be the recommended transport for new MCP apps.
+### Steps to Migrate
 
-### Migration Steps
+Na so you go migrate from HTTP+SSE go Streamable HTTP:
 
-Dis na how you fit shift from SSE to Streamable HTTP for your MCP apps:
+- **Update the server** make e use the stateless HTTP app wey dey for the solution wey dem check in.
+- **Set the client** make e use `2026-07-28` and discover the real capabilities directly.
+- **Add progress callback** to each tool call wey go take long time.
+- **Test the wire contract**: request metadata, routing headers, complete results,
+  unsupported-version errors, and Host/Origin checks.
 
-- **Update server code** to use `transport="streamable-http"` inside `mcp.run()`.
-- **Update client code** to use `streamablehttp_client` instead of SSE client.
-- **Implement a message handler** for the client to handle notifications.
-- **Test for compatibility** with the tools and workflow wey dey already.
+### Keeping Compatibility
 
-### Maintaining Compatibility
-
-E good make you keep compatibility wit old SSE clients as you dey migrate. Here be some ways:
-
-- You fit run both SSE and Streamable HTTP for different endpoints.
-- Make clients shift slowly to the new transport.
+These samples reject old negotiation instead of quietly downgrading.
+Migrate clients and servers together. If you need a separate production compatibility
+endpoint, keep am separate and document when dem go retire am; e no be part
+of these samples wey follow the current specification.
 
 ### Challenges
 
-Make sure you solve these wahala during migration:
+Make sure say you handle these challenges as you migrate:
 
-- Make sure all clients don update
-- Handle difference wey dey for how notifications dey deliver
+- Making sure say you update all clients
+- Handling differences for how notifications dey reach
 
 ### Assignment: Build Your Own Streaming MCP App
 
 **Scenario:**
-Build MCP server and client wey di server go process list of items (like files or documents) and notify for every item wey e process. The client suppose show each notification as e dey come.
+Build MCP server and client wey the server go use process a list of items (for example, files or documents) and send notification for every item wey e process. The client suppose show each notification as e arrive.
 
 **Steps:**
 
-1. Build server tool wey go process list and send notifications for each item.
-2. Build client with message handler wey fit show notifications for real time.
-3. Test your work by running both server and client, make you watch the notifications.
+1. Build server tool wey dey process a list and send notification for every item.
+2. Build client wey get progress callback for each call to show updates.
+3. Test wetin you build by running both server and client, then watch the notifications.
 
 [Solution](./solution/README.md)
 
-## Further Reading & What Next?
+## Summary
 
-To continue your journey wit MCP streaming and to sabi more, dis section get extra resources and next steps for building more advanced apps.
+Streamable HTTP send requests wey stand by demself and fit return progress
+notifications while request dey run. Local loopback examples need
+extra security controls before you deploy dem remotely.
 
-### Further Reading
+## Check Wetin You Understand
 
-- [Microsoft: Introduction to HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+Where request-scoped progress notifications dey arrive? For the response stream
+for the request wey produce dem, before the final response.
+
+## More Reading & Wetin Next?
+
+To continue your journey with MCP streaming and grow your knowledge, this section get extra resources and suggested next steps for building more advanced applications.
+
+### More Reading
+
+- [Microsoft: Read HTTP response streams in .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### What Next?
+### Wetin Next?
 
-- Try build more better MCP tools wey dey use streaming for real-time analytics, chat, or collaborative editing.
-- Try join MCP streaming with frontend frameworks (React, Vue, etc.) to get live UI updates.
-- Next: [Utilising AI Toolkit for VSCode](../07-aitk/README.md)
+- Try to build more advanced MCP tools wey use streaming for real-time analytics, chat, or collaborative editing.
+- Explore how to integrate MCP streaming with frontend frameworks (like React, Vue, and others) for live UI updates.
+- Next: [Debugging with MCP Inspector](../13-mcp-inspector/README.md).
+- Optional: [Use Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

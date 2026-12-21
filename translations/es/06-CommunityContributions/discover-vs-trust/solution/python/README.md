@@ -5,7 +5,6 @@
 Valida el listado de un registro local, fija las definiciones de herramientas que una persona aprobó
 y conserva la salida de las herramientas como datos entrecomillados. Lee primero el [resumen del laboratorio](../../README.md).
 
-
 ## Requisitos previos y configuración
 
 Usa Python 3.13.17. En este directorio:

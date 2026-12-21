@@ -1,92 +1,148 @@
-# Študija primera: Azure AI potovalni agenti – referenčna implementacija
+# Študija primera: Potovalni agenti Azure AI
 
 ## Pregled
 
-[Azure AI potovalni agenti](https://github.com/Azure-Samples/azure-ai-travel-agents) so obsežna referenčna rešitev, ki jo je razvil Microsoft, in prikazuje, kako zgraditi večagentno, z umetno inteligenco podprto aplikacijo za načrtovanje potovanj z uporabo Model Context Protocol (MCP), Azure OpenAI in Azure AI Search. Ta projekt prikazuje najboljše prakse za usklajevanje več AI agentov, integracijo podatkov podjetja in zagotavljanje varne, razširljive platforme za resnične scenarije.
+[Potovalni agenti Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
+je referenčna aplikacija z več agenti. Njen orkestrator interpretira potovalno
+zahtevo in prek odjemalcev MCP kliče specializirana orodja. MCP standardizira te
+interakcije z orodji; sam ne orkestrira agentov in ne shranjuje pogovorov.
 
-## Ključne značilnosti
-- **Usklajevanje več agentov:** Uporablja MCP za koordinacijo specializiranih agentov (npr. agent za lete, hotele in itinerarje), ki sodelujejo pri izpolnjevanju zahtevnih nalog načrtovanja potovanj.
-- **Integracija podatkov podjetja:** Povezuje se z Azure AI Search in drugimi viri podatkov podjetja za zagotavljanje ažurnih, relevantnih informacij za priporočila glede potovanj.
-- **Varna, razširljiva arhitektura:** Izrablja Azure storitve za preverjanje pristnosti, pooblastila in razširljivo uvajanje, sledenje najboljšim varnostnim praksam podjetij.
-- **Razširljiva orodja:** Implementira ponovno uporabna MCP orodja in predloge pozivov, kar omogoča hitro prilagajanje novim domenam ali poslovnim zahtevam.
-- **Uporabniška izkušnja:** Zagotavlja pogovorni vmesnik za interakcijo uporabnikov z agenti za potovanja, ki ga poganja Azure OpenAI in MCP.
+Ta lekcija se osredotoča na [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Raven:** Srednja. **Čas:** 20–40 minut, brez nastavitve, prenosov,
+in zagotavljanja virov v oblaku. Dokončajte [primer iz dokumentacije](./docs-mcp/README.md)
+najprej. Ta preiskava zahteva brskalnik in povezano izvorno kodo; zagon
+aplikacije ni obvezen.
+
+En *orkestrator* je aplikacijska koda, ki usklajuje korake. Odjemalec MCP
+to aplikacijo poveže s strežnikom, ki izpostavlja operacije, imenovane orodja.
+
+Ta opis sledi izvirnemu
+[README-ju pri reviziji c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+pregledanemu dne 3. decembra 2026. Združljivost zunanje aplikacije z
+MCP 2026-07-28 tukaj ni bila preverjena. Arhitekturni opis ni dokaz
+podpore protokolu ali pripravljenosti za produkcijsko uporabo.
+
+## Učni cilji
+
+- Razlikujte orkestracijo aplikacije od dostopa do orodij MCP.
+- Spremljajte uporabniško zahtevo skozi specializirane storitve in nazaj do uporabniškega vmesnika.
+- Primerjajte ogrodja za orkestracijo, pri tem pa ohranite dosledno mejo orodij.
+- Ugotovite, kam sodijo uvajanje, identiteta, sklepanje modela in opazljivost.
 
 ## Arhitektura
-![Arhitektura](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Opis diagrame arhitekture
+![Uporabniški vmesnik potovalne aplikacije, orkestratorji in neodvisno gostujoči strežniki orodij MCP](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Rešitev Azure AI potovalni agenti je zasnovana za modularnost, razširljivost in varno integracijo več AI agentov in virov podatkov podjetja. Glavni sestavni deli in potek podatkov so naslednji:
+Izvorna aplikacija dokumentira tri samostojne možnosti za orkestracijo:
+**LangChain.js**, **LlamaIndex.TS**, in **Microsoft Agent Framework**. Vsak
+orkestrator usklajuje agente in odjemalce MCP. Strežniki MCP so implementirani
+neodvisno v Pythonu, Node.js, Javi in .NET.
 
-- **Uporabniški vmesnik:** Uporabniki komunicirajo s sistemom prek pogovornega UI (kot je spletni klepet ali bot Teams), ki pošilja uporabniške poizvedbe in prejema priporočila glede potovanj.
-- **MCP strežnik:** Deluje kot osrednji koordinator, sprejema uporabniški vhod, upravlja kontekst in usklajuje ukrepe specializiranih agentov (npr. FlightAgent, HotelAgent, ItineraryAgent) preko Model Context Protocol.
-- **AI agenti:** Vsak agent je odgovoren za specifično področje (leti, hoteli, itinerariji) in je implementiran kot MCP orodje. Agenti uporabljajo predloge pozivov in logiko za obdelavo zahtev in generiranje odgovorov.
-- **Azure OpenAI storitev:** Omogoča napredno razumevanje in generiranje naravnega jezika, kar agentom omogoča, da interpretirajo uporabnikove namene in generirajo pogovorne odgovore.
-- **Azure AI Search & podatki podjetja:** Agenti poizvedujejo Azure AI Search in druge vire podatkov podjetja za pridobitev ažurnih podatkov o letih, hotelih in možnostih potovanj.
-- **Preverjanje pristnosti in varnost:** Integracija z Microsoft Entra ID za varno preverjanje pristnosti in uporaba najmanjših privilegijev za dostop do vseh virov.
-- **Uvajanje:** Zasnovano za uvajanje na Azure Container Apps, kar zagotavlja razširljivost, spremljanje in operativno učinkovitost.
+Dokumentirane odgovornosti agenta so:
 
-Ta arhitektura omogoča tekoče usklajevanje več AI agentov, varno integracijo s podatki podjetja in robustno, razširljivo platformo za gradnjo industrijsko specializiranih AI rešitev.
+| Komponenta | Odgovornost |
+|---|---|
+| Razumevanje poizvedbe stranke | Iz uporabnikove zahteve razberite želje glede potovanja. |
+| Priporočilo destinacije | Na podlagi teh želja predlagajte destinacije. |
+| Načrtovanje potovanja | Sestavite načrt poti in potovalni načrt. |
+| Echo Ping | Zagotovite majhen primer strežnika MCP za preverjanje povezljivosti. |
 
-## Korak za korakom razlaga diagrame arhitekture
-Predstavljajte si, da načrtujete veliko potovanje in imate ekipo strokovnih pomočnikov, ki vam pomagajo pri vsakem podrobnosti. Sistem Azure AI potovalni agenti deluje podobno, uporablja različne dele (kot člane ekipe), ki imajo vsak svojo posebno nalogo. Tako vse skupaj deluje:
+Vsebniki podpirajo uvajanje v Azure Container Apps. README izvornega projekta
+opisuje tudi instrumentacijo OpenTelemetry in nadzorno ploščo Aspire.
+Orkestrator, ponudnik modela in strežniki MCP so ločeni vidiki: sprememba
+končne točke modela ne zahteva spremembe vhodne sheme orodja.
 
-### Uporabniški vmesnik (UI):
-Pomislite na to kot na recepcijo vašega potovalnega agenta. Tam vi (uporabnik) postavite vprašanja ali zahtevate nekaj, na primer: "Najdi mi let v Pariz." To je lahko klepetalno okno na spletni strani ali aplikacija za sporočanje.
+Ne predpostavljajte, da vsaka uvedba vključuje Azure AI Search ali da strežnik MCP
+upravlja pogovor ali da so mehanizmi za nadzor identitete omogočeni zgolj
+zato, ker se aplikacija izvaja v Azureju. Preglejte izbrano različico upstreama
+in konfiguracijo uvedbe glede teh lastnosti.
 
-### MCP strežnik (koordinator):
-MCP strežnik je kot manager, ki na recepciji posluša vašo zahtevo in odloči, kateri specialist naj obravnava posamezni del. Sledi vašemu pogovoru in poskrbi, da vse poteka gladko.
+## Sledite potovalni zahtevi
 
-### AI agenti (strokovni pomočniki):
-Vsak agent je strokovnjak na določenem področju – eden pozna vse o letih, drug o hotelih, tretji o načrtovanju itinerarija. Ko zahtevate potovanje, MCP strežnik pošlje vašo zahtevo pravim agentom. Ti agenti uporabljajo svoje znanje in orodja za iskanje najboljših možnosti za vas.
+Razmislite o zahtevi: »Načrtujte tridnevni obisk Pariza z muzeji in javnim
+prevozom.«
 
-### Azure OpenAI storitev (jezikovni strokovnjak):
-To je kot imeti jezikovnega strokovnjaka, ki razume natanko, kaj sprašujete, ne glede na to, kako vprašanje postavite. Pomaga agentom razumeti vaše zahteve in odgovarjati v naravnem, pogovornem jeziku.
+1. Uporabniški vmesnik pošlje zahtevo izbranemu aplikacijskemu orkestratorju.
+2. Komponenta za razumevanje poizvedbe izlušči cilj, trajanje in
+   preference. Gostitelj ohrani morebitno potrebno stanje pogovora.
+3. Orkestrator uporabi odjemalce MCP za klic ustreznih orodij za cilje in
+   načrt poti. Vsak strežnik neodvisno preveri argumente svojih orodij.
+4. Orkestrator združi rezultate orodij z izhodom modela in vrne načrt
+   uporabniškemu vmesniku.
+5. Opazljivost beleži posamezne klice, da je mogoče napake
+   razločiti od nepopolnega ali nepodprtega priporočila.
 
-### Azure AI Search & podatki podjetja (informacijska knjižnica):
-Predstavljajte si ogromno, ažurno knjižnico z vsemi najnovejšimi informacijami o potovanjih – urniki letov, razpoložljivost hotelov in več. Agenti iščejo v tej knjižnici, da vam zagotovijo najbolj natančne odgovore.
+To je konceptualni prikaz dokumentiranih komponent, ne pa zabeležena
+izvedba. Priporočila za potovanja niso potrjene rezervacije. Vsaka razširitev
+ki rezervira ali plača, potrebuje izrecno odobritev in avtorizacijo na strani strežnika;
+oznake orodij so namigi, ne pa uveljavljanje dovoljenj.
 
-### Preverjanje pristnosti in varnost (varnostnik):
-Tako kot varnostnik preverja, kdo lahko vstopi v določena območja, ta del zagotavlja, da do občutljivih informacij dostopajo le pooblaščeni uporabniki in agenti. Varuje vaše podatke in zasebnost.
+## Praktična preiskava
 
-### Uvajanje na Azure Container Apps (stavba):
-Vsi ti pomočniki in orodja delujejo skupaj znotraj varne, razširljive stavbe (oblaka). To pomeni, da sistem lahko hkrati podpira veliko uporabnikov in je vedno na voljo, ko ga potrebujete.
+Uporabite navodila iz izvornega projekta za
+[nastavitev in arhitekturo](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+za izbrano revizijo namesto kopiranja starega namestitvenega skripta.
 
-## Kako vse skupaj deluje:
+1. V povezanem README-ju poiščite arhitekturni diagram in izberite enega
+   orkestratorja. Na diagramu prepoznajte uporabniški vmesnik, orkestrator in strežnike orodij.
+2. Zabeležite pot pariške zahteve od uporabnika do storitve za načrtovanje poti
+   in nazaj. Primerjajte jo z [zgornjo konceptualno sledjo](#follow-a-travel-request).
+3. Po želji preglejte izbrano implementacijo, da sledite shemi orodja in
+   implementaciji. Zabeležite njegove vhode, izhode, vire podatkov in napake.
+4. Če ga izvajate v svojem okolju, preverite dejansko različico protokola.
+   Za MCP 2026-07-28 pošljite zahtevo z `2026-07-28` različico v
+   `_meta` (na primer `server/discover`, nato preverite `supportedVersions`),
+   nato navedite in pokličite orodje samo za branje. Delujoče `initialize` rokovanje dokazuje
+   le združljivost s starejšimi različicami, ne pa podpore za trenutni protokol.
+5. Primerjajte isto mejo orodja v drugi različici orkestracije. Ločite
+   stanje, specifično za ogrodje, od sporočil protokola in poslovne logike.
 
-Začnete z vprašanjem na "recepciji" (UI).
-Manager (MCP strežnik) ugotovi, kateri specialist (agent) vam lahko pomaga.
-Specialist uporabi jezikovnega strokovnjaka (OpenAI), da razume vašo zahtevo, in knjižnico (AI Search), da najde najboljši odgovor.
-Varnostnik (preverjanje pristnosti) poskrbi, da je vse varno.
-Vse se to dogaja znotraj zanesljive, razširljive stavbe (Azure Container Apps), zato je vaša izkušnja gladka in varna.
-To sodelovanje omogoča sistemu, da vam hitro in varno pomaga načrtovati potovanje, kot bi delala ekipa strokovnih potovalnih agentov v sodobni pisarni!
+Lokalni predogled izvornega projekta uporablja Docker Model Runner in velik model; je
+zunaj zbirke offline testov Python tega modula. Uvajanje v Azure lahko ustvari
+plačljive vire. Pred zagonom preglejte predpogoje, ocene stroškov, nastavitve identitete
+in navodila za čiščenje.
 
-## Tehnična implementacija
-- **MCP strežnik:** Gosti osnovno logiko usklajevanja, izpostavlja orodja agentov in upravlja kontekst za večstopenjske delovne tokove načrtovanja potovanj.
-- **Agenti:** Vsak agent (npr. FlightAgent, HotelAgent) je implementiran kot MCP orodje s svojimi predlogami pozivov in logiko.
-- **Azure integracija:** Uporablja Azure OpenAI za razumevanje naravnega jezika in Azure AI Search za pridobivanje podatkov.
-- **Varnost:** Integracija z Microsoft Entra ID za preverjanje pristnosti in uporaba najmanjših privilegijev za dostop do vseh virov.
-- **Uvajanje:** Podpira uvajanje na Azure Container Apps za razširljivost in operativno učinkovitost.
+Če se je izvorna pot spremenila, uporabite zgoraj pripeti README, namesto da predpostavljate
+da je najnovejša veja enaka. Če se lokalni model ali vsebnik ne zažene,
+preverite predpogoje in dnevnike v izvornem projektu; vaja z diagramom ne
+zahteva uvajanja.
 
-## Rezultati in vpliv
-- Prikazuje, kako lahko MCP uporabi za usklajevanje več AI agentov v resničnem, proizvodnem scenariju.
-- Pospešuje razvoj rešitev z zagotavljanjem ponovno uporabnih vzorcev za koordinacijo agentov, integracijo podatkov in varno uvajanje.
-- Služi kot načrt za gradnjo industrijsko specializiranih aplikacij, podprtih z AI, z uporabo MCP in Azure storitev.
+## Preverite svoje razumevanje
+
+Katera komponenta usklajuje agente? To počne orkestrator; MCP prenaša
+zahteve za orodja med odjemalcem in strežnikom. Priporočilo ni potrjena rezervacija.
+Za orodje za rezervacije zahtevajte izrecno odobritev in nadzor dostopa izvajajte na
+strežniku, ne le v pozivu.
+
+## Prenosljivi vzorci
+
+Orkestracijo ohranite v aplikaciji, izpostavite ozke vmesnike orodij in
+preverjajte podatke na strežniški meji. Za zaščitena orodja HTTP uporabite identiteto in avtorizacijo za posamezno zahtevo
+namesto da se zanašate na prejšnjo povezavo ali identifikator
+seje. Dajte prednost
+[trenutnemu toku avtorizacije MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+za zaščitene oddaljene strežnike; poverilnice stdio pridobite iz okolja.
+
+To so priporočila za načrtovanje vaše izvedbe, ne trditve, da
+jih že izvaja vsaka različica v upstreamu.
 
 ## Reference
-- [Azure AI Travel Agents GitHub repozitorij](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI Service](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
+
+- [Izvorna koda Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Različice MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Lokalni sodobni odjemalec dokumentacije MCP](./docs-mcp/solution/python/README.md)
 
 ## Kaj sledi
 
+- Prejšnje: [Pridobivanje dokumentacije](./docs-mcp/README.md)
+- Naslednja neobvezna študija primera: [Posodabljanje elementov Azure DevOps iz YouTuba](./UpdateADOItemsFromYT.md)
 - Nazaj na: [Pregled študij primerov](./README.md)
-- Naprej: [Posodabljanje ADO elementov iz YouTube](./UpdateADOItemsFromYT.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Omejitev odgovornosti**:
-Ta dokument je bil preveden z uporabo storitve AI prevajanja [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, prosimo, upoštevajte, da lahko avtomatski prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovi izvorni jezikovni različici velja za avtoritativni vir. Za kritične informacije priporočamo strokovni človeški prevod. Nismo odgovorni za morebitne nesporazume ali napačne razlage, ki izhajajo iz uporabe tega prevoda.
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

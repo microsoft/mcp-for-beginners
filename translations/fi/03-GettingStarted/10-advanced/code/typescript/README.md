@@ -1,191 +1,88 @@
-# Aja esimerkki
+# Matalan tason työkalukäsittelijät
 
-## Asenna riippuvuudet
+Tämä oppitunti perustuu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Suorita paikallinen palvelin, jossa on tyypitetty työkalurekisteri ja matalan tason pyyntökäsittelijät.
+
+## Mitä opit
+
+Luettele työkalut ja validoi niiden argumentit ennen käsittelijän kutsumista.
+
+## Edellytykset
+
+Käytä Node.js 26.14.0 LTS:ää ja modulaarista SDK:ta 2.4.0. Tässä esimerkissä on tyypitetty
+työkalurekisteri, ja siihen asennetaan matalan tason merkkijonometodien käsittelijät metodeille `tools/list`
+ja `tools/call` kautta `McpServer.server`. Zod validoi argumentit ennen kuin
+takaisinkutsut suoritetaan; SDK lisää modernin pyyntö- ja vastauskehyksen.
+Tutustu ensin [edistyneeseen palvelinoppituntiin](../../README.md) .
+
+## Asenna, rakenna ja suorita
+
+Suorita tästä hakemistosta:
 
 ```sh
-npm install
-```
-
-## Rakenna se
-
-```sh
+npm ci
 npm run build
-```
-
-## Käynnistä se
-
-```sh
 npm start
 ```
 
-Näet tekstin:
+Palvelin kirjoittaa käynnistysdiagnostiikan stderr-virtaan ja odottaa JSON-RPC-pyyntöjä
+stdin-virrasta. Hiljaisuus stdout-virrassa ei tarkoita virhettä. Pysäytä se painamalla **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Hienoa, tämä tarkoittaa, että se käynnistyy oikein.
-
-## Testaa palvelinta
-
-Testaa ominaisuuksia seuraavalla komennolla:
+## Testaa
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Tämän pitäisi käynnistää tarkastustyökalun verkkokäyttöliittymä.
+Testi rakentaa esimerkin, tarkistaa aritmeettiset takaisinkutsut ja JSON-skeemat
+ja kutsuu molempia työkaluja virallisen SDK-asiakasohjelman kautta, jonka versio on lukittu versioon `2026-07-28`.
 
-### Testaa CLI-tilassa
+Inspector 2.18.0:lla:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Näet seuraavan tulosteen:
+Luettelo sisältää `add` ja `subtract`, joista kumpikin edellyttää numeerista arvoa `a` ja `b`.
+Kutsu palauttaa tekstimuotoisen tuloksen, joka sisältää takaisinkutsun vastauksen `3`.
+Työkalun tulos sisältää myös annetut argumentit; käytä esimerkkiä kokeillessasi
+ei-arkaluonteisia arvoja.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Käytä `--tool-name add2` kokeillaksesi tuntematonta työkalua tai `--tool-arg a=1 c=2`
+jättääksesi pakollisen argumentin pois `b`. Inspector voi hylätä tuntemattomat nimet ennen kutsun välittämistä;
+suora kutsu saavuttaa palvelimen `isError: true` tuloksen. Virheelliset
+argumentit palauttavat työkalun virheen, jossa on Zodin diagnostiikka, eivät onnistunutta
+aritmeettista tulosta.
 
-Aja työkalu:
+Katso [jaetusta protokollatestikokoelmasta](../../../tests/javascript/README.md) tiedot
+raakamuotoisen tiedonsiirron tarkistuksista ja viralliseen lähdekoodiin perustuvasta Inspector-varavaihtoehdosta silloin, kun rekisteri
+ei sisällä lukittua versiota.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Vianmääritys
 
-Näet vastauksen, joka on samankaltainen kuin:
+Jos komento ei löydä rakennettua tiedostoa tai pakettia, suorita `npm ci` ja
+`npm run build` tässä hakemistossa ennen uutta yritystä.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Testaa ymmärrystäsi
 
-Kokeile testata työkalua, jota ei ole olemassa, kuten "add2", tällä komennolla:
+Mitä tapahtuu, kun kutsuja jättää pakollisen argumentin antamatta? Validoija ilmoittaa
+työkalun virheestä sen sijaan, että palauttaisi aritmeettisen tuloksen.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Yhteenveto
 
-Näet nyt tämän viestin, joka osoittaa, että validointi toimii:
+Rekisteri kuvaa työkalut ja validoi niiden argumentit ennen kutsun välittämistä.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Seuraavaksi
 
-Kokeile myös lähettää parametri `c`, joka pitäisi hylätä skeeman perusteella, näin:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Näet nyt "virheelliset argumentit" -virheen:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Palaa [edistyneeseen palvelinoppituntiin](../../README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

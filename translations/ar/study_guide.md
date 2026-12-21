@@ -1,357 +1,342 @@
-# بروتوكول سياق النموذج (MCP) للمبتدئين - دليل الدراسة
+# دليل الدراسة لـ MCP للمبتدئين
 
-يقدم هذا الدليل الدراسي نظرة عامة على هيكل المستودع ومحتوياته لمنهج "بروتوكول سياق النموذج (MCP) للمبتدئين". استخدم هذا الدليل للتنقل في المستودع بكفاءة والاستفادة القصوى من الموارد المتاحة.
+اتبع خمس مراحل لفهم MCP وبنائه وتأمينه وتطبيقه
+لتكاملك الخاص. ابدأ من [ملف README الرئيسي](./README.md)، واستخدم خريطة الدروس
+أدناه لتخطيط دراستك، واحتفظ بـ
+[المسرد](./00-Introduction/glossary.md) بالقرب منك للمصطلحات غير المألوفة.
 
-## نظرة عامة على المستودع
+يستهدف هذا الدرس [مواصفة MCP بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+تم التحقق من المواصفة ونقاط الدخول المرتبطة بالمناهج في
+3 ديسمبر 2026. لا يعني الإصدار المستهدف للدرس أن كل
+مضيف أو خدمة خارجية تدعمه؛ اتبع ملاحظات التوافق الخاصة بذلك الدرس.
 
-بروتوكول سياق النموذج (MCP) هو إطار موحد للتفاعلات بين نماذج الذكاء الصناعي وتطبيقات العميل. تم إنشاؤه مبدئياً بواسطة Anthropic، MCP الآن تتم صيانته من قبل مجتمع MCP الأوسع عبر منظمة GitHub الرسمية. يوفر هذا المستودع منهجاً شاملاً مع أمثلة عملية للشفرة بلغات C# وJava وJavaScript وPython وTypeScript، مصمّم للمطورين في الذكاء الصناعي، مهندسي النظم، ومهندسي البرمجيات.
+## اختر مسارك
 
-## خريطة المنهج البصرية
+- **جديد على MCP:** ابدأ بـ [الفهم](#stage-1-understand)، ثم أكمل
+  [البناء](#stage-2-build), [والتأمين](#stage-3-secure)و
+  [التطبيق](#stage-4-apply) قبل اختيار موضوع من [التعمّق أكثر](#stage-5-go-further) .
+- **مسار سريع اختياري:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **المدة المقدرة: 180-345 دقيقة (نحو 3-6 ساعات)، دون احتساب الإعداد.** هذا المسار
+  يتجاوز دروس البناء؛ عُد إليها من [المرحلة 2](#stage-2-build) قبل
+  الاعتماد على عملاء LLM أو تكاملات المضيف أو وسائل النقل عن بُعد.
+- **سبق لك إنشاء خادم محلي:** تحقق من محطتي الفهم والبناء،
+  ثم ابدأ بالتأمين. اختر لغة واحدة، لا كل التطبيقات.
+- **تستكشف دون الوصول إلى السحابة:** اتبع دروس الفهم وتمارين
+  الخادم/والعميل المحلي في البناء. لتمارين موفّري النماذج وموفّري الهوية و
+  النشر متطلبات مسبقة منفصلة؛ لا تُعِدّ الخدمات
+  لمجرد قراءة المنهج.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## قبل البدء
 
-## هيكل المستودع
+لا يتطلب الفهم خبرة سابقة بـ MCP أو حسابًا سحابيًا. للبناء، ينبغي أن تكون مرتاحًا
+في تحرير ملف وتشغيل أمر في الطرفية بإحدى اللغات المدعومة.
+استخدم [البدء](./03-GettingStarted/README.md) لإعداد
+بيئة التشغيل ومدير الحزم والمحرر الخاصين بتلك اللغة. يوفّر ملف README لكل عينة
+التبعيات والأوامر الخاصة بها.
 
-ينقسم المستودع إلى اثني عشر قسمًا رئيسيًا، يركّز كل منها على جوانب مختلفة من MCP:
+يتولى [المضيف](./00-Introduction/glossary.md#host) إدارة الوصول إلى النموذج والأذونات؛ وتتواصل
+عملاؤه [مع](./00-Introduction/glossary.md#client) الخوادم
+[الخوادم](./00-Introduction/glossary.md#server). يمكن للنموذج اقتراح
+[استدعاء أداة](./00-Introduction/glossary.md#tool) ، لكنه ليس عميل MCP.
+ابدأ بآلة حاسبة محلية قبل ربط بيانات حقيقية أو أدوات قادرة على الكتابة.
 
-1. **المقدمة (00-Introduction/)**
-   - نظرة عامة على بروتوكول سياق النموذج
-   - أهمية التوحيد في خطوط أنابيب الذكاء الصناعي
-   - حالات الاستخدام العملية والفوائد
+**تصف المستويات مهارات البدء:** مبتدئ تعني عدم وجود عمل سابق بـ MCP؛
+ومتوسط تعني القدرة على بناء أداة محلية وفحصها؛ ومتقدم تعني القدرة أيضًا على
+اختبارها وشرح حدود التفويض الخاصة بها.
 
-2. **المفاهيم الأساسية (01-CoreConcepts/)**
-   - بنية العميل-الخادم
-   - المكونات الأساسية للبروتوكول
-   - أنماط المراسلة في MCP
-   - المواصفة الحالية: [التغييرات في MCP: مواصفة 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — النواة غير الحالة للبروتوكول، إطار التوسعات، وإبطال الجذور/العينات/التسجيل
+**كل الأوقات تقديرات للتخطيط، وليست أوقات إكمال مقاسة.** خصص
+20-40 دقيقة لقراءة مفهوم أو دراسة حالة، و45-90 دقيقة لدرس عملي عادي،
+و60-120 دقيقة لتكامل متقدم. تُذكر الاستثناءات أدناه. لا تشمل الأوقات تثبيت بيئة التشغيل، أو التنزيلات، أو تجهيز الموارد السحابية،
+ولا استكشاف الأخطاء وإصلاحها. فهارس التنقل وحلول اللغات البديلة
+ليست دروسًا إضافية محسوبة بوقت.
+والحلول البديلة للغات ليست دروسًا إضافية محسوبة بوقت.
 
-3. **الأمن (02-Security/)**
-   - التهديدات الأمنية في أنظمة MCP
-   - أفضل الممارسات لتأمين التطبيقات
-   - استراتيجيات المصادقة والتفويض
-   - تطبيق عملي على [مصادقة CIMD وDCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **وثائق أمان شاملة**:
-     - أفضل ممارسات أمان MCP
-     - دليل تنفيذ أمان محتوى Azure
-     - ضوابط وتقنيات أمان MCP
-     - مرجع سريع لأفضل ممارسات MCP
-   - **مواضيع أمنية رئيسية**:
-     - هجمات حقن المطالبات وتسميم الأدوات
-     - اختطاف الجلسة ومشاكل الوكيل المشوش
-     - ثغرات في تمرير الرموز
-     - الأذونات المفرطة والتحكم بالوصول
-     - أمان سلسلة التوريد لمكونات الذكاء الصناعي
-     - تكامل دروع Microsoft Prompt
+## مسار تعلّم من خمس مراحل
 
-4. **البدء (03-GettingStarted/)**
-   - إعداد البيئة والتكوين
-   - إنشاء خوادم وعملاء MCP الأساسية
-   - التكامل مع التطبيقات القائمة
-   - يشمل أقسامًا ل:
-     - أول تنفيذ للخادم
-     - تطوير العميل
-     - تكامل عميل LLM
-     - تكامل VS Code
-     - خادم أحداث مرسلة من الخادم (SSE)
-     - استخدام متقدم للخادم
-     - البث عبر HTTP
-     - تكامل مجموعة أدوات الذكاء الصناعي
-     - استراتيجيات الاختبار
-     - إرشادات النشر
+| المرحلة | الهدف | تكون مستعدًا للانتقال عندما تستطيع... |
+| --- | --- | --- |
+| [1. الفهم](#stage-1-understand) | شرح البروتوكول وحدوده | التمييز بين المضيف والعميل والخادم والأداة والمورد والمطالبة. |
+| [2. البناء](#stage-2-build) | تشغيل خادم وعميل محليين وفحصهما | استدعاء أداة، وفحص وسيطاتها ونتيجتها، وشرح وسيلة النقل. |
+| [3. التأمين](#stage-3-secure) | حماية الوصول قبل مشاركة تكامل | التمييز بين المصادقة والتفويض ورفض عملية غير مصرّح بها. |
+| [4. التطبيق](#stage-4-apply) | اختبار التكامل واستخدامه في سيناريو حقيقي | عرض اختبار ناجح، وشرح إخفاق، وتبرير ضوابط النشر. |
+| [5. التعمّق أكثر](#stage-5-go-further) | اختيار تخصص أو المساهمة | إكمال فرع مختار وتوثيق افتراضاته وقيوده. |
 
-5. **التنفيذ العملي (04-PracticalImplementation/)**
-   - استخدام SDKs عبر لغات برمجة مختلفة
-   - تقنيات التصحيح، الاختبار، والتحقق
-   - صياغة قوالب مطالبات وإجراءات عمل قابلة لإعادة الاستخدام
-   - مشاريع نموذجية مع أمثلة تنفيذ
+لكل درس **مرحلة أساسية واحدة** أدناه. تظل أرقام المجلدات ثابتة:
+ترتيب التعلّم ليس مجرد ترتيب المجلدات. تنتمي ملفات README للعَيّنات والحلول
+الداعمة إلى مرحلة الدرس الأصلية. ويمكن الرجوع إلى المراجع و
+المسرد في أي مرحلة.
 
-6. **الموضوعات المتقدمة (05-AdvancedTopics/)**
-   - تقنيات هندسة السياق
-   - تكامل وكيل Foundry
-   - سير عمل ذكاء صناعي متعدد الوسائط
-   - عروض مصادقة OAuth2
-   - قدرات البحث في الوقت الحقيقي
-   - البث في الوقت الحقيقي
-   - تنفيذ سياقات الجذر
-   - استراتيجيات التوجيه
-   - تقنيات أخذ العينات
-   - أساليب التوسع
-   - اعتبارات أمنية
-   - تكامل أمان Entra ID
-   - تكامل البحث على الويب
-   - التفكير المتعدد الوكلاء العدائي (أنماط النقاش)
+## المرحلة 1: الفهم
 
-7. **مساهمات المجتمع (06-CommunityContributions/)**
-   - كيفية المساهمة بالشفرات والوثائق
-   - التعاون عبر GitHub
-   - التحسينات والتعليقات بقيادة المجتمع
-   - استخدام عملاء MCP المتنوعين (Claude Desktop، Cline، VSCode)
-   - العمل مع خوادم MCP الشهيرة بما في ذلك توليد الصور
+**المتطلبات:** لا يلزم وجود خبرة بـ MCP. **المستوى:** مبتدئ.
+اقرأ بالترتيب التالي؛ واستخدم المسرد مرجعًا بدل محاولة حفظه.
 
-8. **دروس من التبني المبكر (07-LessonsfromEarlyAdoption/)**
-   - تطبيقات واقعية وقصص نجاح
-   - بناء ونشر حلول تعتمد على MCP
-   - الاتجاهات وخارطة الطريق المستقبلية
-   - **دليل خوادم MCP من Microsoft**: دليل شامل لعشرة خوادم MCP جاهزة للإنتاج من Microsoft تشمل:
-     - خادم MCP لوثائق Microsoft Learn
-     - خادم MCP لـ Azure (أكثر من 15 موصل تخصصي)
-     - خادم MCP لـ GitHub
-     - خادم MCP لـ Azure DevOps
-     - خادم MCP لـ MarkItDown
-     - خادم MCP لـ SQL Server
-     - خادم MCP لـ Playwright
-     - خادم MCP لـ Dev Box
-     - خادم MCP لـ Microsoft Foundry
-     - خادم MCP لـ Microsoft 365 Agents Toolkit
+| الترتيب | الدرس | المدة المقدرة |
+| --- | --- | --- |
+| 1 | [00 المقدمة](./00-Introduction/README.md) | 20-40 دقيقة |
+| 2 | [01 المفاهيم الأساسية](./01-CoreConcepts/README.md) | 20-40 دقيقة |
+| 3 | [مواصفة 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20-40 دقيقة |
 
-9. **أفضل الممارسات (08-BestPractices/)**
-   - ضبط الأداء والتحسين
-   - تصميم أنظمة MCP مقاومة للأخطاء
-   - استراتيجيات الاختبار والمرونة
+**نقطة التحقق:** صِف كيف يستخدم المضيف عميلًا لاستدعاء خادم، واذكر
+مثالًا واحدًا لكل من [المورد](./00-Introduction/glossary.md#resource),
+[والمطالبة](./00-Introduction/glossary.md#prompt)والأداة. اشرح لماذا لا يمنح
+وصف الأداة إذنًا بتنفيذها. تابع إلى البناء.
 
-10. **دراسات حالة (09-CaseStudy/)**
-    - **سبع دراسات حالة شاملة** توضح التعددية في استخدام MCP عبر سيناريوهات متنوعة:
-    - **وكلاء السفر الذكيين عبر Azure AI**: تنظيم متعدد الوكلاء مع Azure OpenAI و AI Search
-    - **تكامل Azure DevOps**: أتمتة عمليات سير العمل بتحديثات بيانات YouTube
-    - **استرجاع الوثائق في الوقت الحقيقي**: عميل كونسول Python مع بث HTTP
-    - **مولد خطط الدراسة التفاعلية**: تطبيق ويب Chainlit مع ذكاء اصطناعي محادثي
-    - **توثيق داخل المحرر**: تكامل VS Code مع سير عمل GitHub Copilot
-    - **إدارة واجهات برمجة التطبيقات Azure**: تكامل API المؤسساتي مع إنشاء خادم MCP
-    - **سجل MCP في GitHub**: تطوير النظام البيئي ومنصة التكامل الوكالية
-    - أمثلة تنفيذية تغطي التكامل المؤسساتي، إنتاجية المطور، وتطوير النظام البيئي
+## المرحلة 2: البناء
 
-11. **ورشة عمل تطبيقية (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - ورشة عمل تطبيقية شاملة تجمع بين MCP وأداة AI Toolkit
-    - بناء تطبيقات ذكية تربط بين نماذج الذكاء الصناعي والأدوات الحقيقية
-    - وحدات عملية تغطي الأساسيات، تطوير الخادم المخصص، واستراتيجيات النشر للإنتاج
-    - **هيكل المختبر**:
-      - المختبر 1: أساسيات خادم MCP
-      - المختبر 2: تطوير خادم MCP متقدم
-      - المختبر 3: تكامل AI Toolkit
-      - المختبر 4: النشر والتوسع في الإنتاج
-    - منهج تعليمي قائم على المختبرات مع تعليمات خطوة بخطوة
+**المتطلبات:** اجتياز نقطة تحقق الفهم وإعداد بيئة برمجة واحدة.
+**المستوى:** مبتدئ. ابدأ بـ
+[إعداد البيئة](./03-GettingStarted/README.md)، ثم اتبع الترتيب الأساسي.
+يتطلب عميل LLM إعداد الموفّر الموضح في ذلك الدرس؛
+لا تضع بيانات الاعتماد في ملفات المصدر.
 
-12. **مختبرات تكامل قاعدة بيانات خادم MCP (11-MCPServerHandsOnLabs/)**
-    - **مسار تعليمي شامل مكون من 13 مختبراً** لبناء خوادم MCP جاهزة للإنتاج مع تكامل PostgreSQL
-    - **تطبيق تحليلات البيع بالتجزئة في العالم الحقيقي** باستخدام حالة استخدام Zava Retail
-    - **أنماط مؤسسية** تشمل أمان مستوى الصف (RLS)، البحث الدلالي، والوصول متعدد المستأجرين للبيانات
-    - **هيكل المختبر الكامل**:
-      - **المختبرات 00-03: الأساسيات** - المقدمة، الهيكل، الأمان، إعداد البيئة
-      - **المختبرات 04-06: بناء خادم MCP** - تصميم قاعدة البيانات، تنفيذ خادم MCP، تطوير الأدوات
+| الترتيب | الدرس | المدة المقدرة |
+| --- | --- | --- |
+| 1 | [03.01 خادمك الأول](./03-GettingStarted/01-first-server/README.md) | 45-90 دقيقة |
+| 2 | [03.02 العميل](./03-GettingStarted/02-client/README.md) | 45-90 دقيقة |
+| 3 | [03.03 العميل مع LLM](./03-GettingStarted/03-llm-client/README.md) | 45-90 دقيقة |
+| 4 | [03.04 تكامل VS Code](./03-GettingStarted/04-vscode/README.md) | 45-90 دقيقة |
+| 5 | [03.05 وسيلة النقل stdio](./03-GettingStarted/05-stdio-server/README.md) | 45-90 دقيقة |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45-90 دقيقة |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 دقيقة |
+| اختياري | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 دقيقة |
+| اختياري | [03.12 إعداد مضيفي MCP](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 دقيقة |
+| اختياري – يتطلب السحابة | [03.16 ما هو Foundry Toolbox؟](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure وموارد مدفوعة) | 30-45 دقيقة |
 
-      - **المختبرات 07-09: الميزات المتقدمة** - البحث الدلالي، الاختبار وتصحيح الأخطاء، دمج VS Code  
-      - **المختبرات 10-12: الإنتاج وأفضل الممارسات** - النشر، المراقبة، التحسين  
-    - **التقنيات المغطاة**: إطار FastMCP، PostgreSQL، Azure OpenAI، Azure Container Apps، Application Insights  
-    - **نتائج التعلم**: خوادم MCP جاهزة للإنتاج، أنماط دمج قاعدة البيانات، تحليلات مدعومة بالذكاء الاصطناعي، أمان المؤسسات  
+بالنسبة إلى 03.02، فإن [أمثلة العميل الكاملة](./03-GettingStarted/02-client/complete_examples.md)
+مواد داعمة اختيارية، وليست خطوة أساسية أخرى محسوبة بوقت.
 
-13. **الأدوات (12-tooling/)**  
-    - تعلم كيفية استخدام MCP في تطبيق Copilot وأدوات أخرى  
+الدروس الاختيارية هي تمارين بديلة على أدوات/المضيف، وليست متطلبات مسبقة
+لكل درس لاحق. راجع متطلبات المحرر والحساب المذكورة فيها.
+إذا لم يكن لديك حساب لدى موفّر نماذج، فأكمل عمل الخادم المحلي/والعميل
+ووسائل النقل أولًا، ثم عُد إلى تمرين LLM لاحقًا.
 
-## موارد إضافية  
+في Inspector، استخدم الإصدار المصحح 2.18.0 واختر البروتوكول الحديث.
+إذا لم يتوفر هذا الإصدار في سجلّك، فإن
+[دليل Inspector](./03-GettingStarted/13-mcp-inspector/README.md) يوفّر رابطًا إلى
+بديل CLI مبني من المصدر. لا تستبدله بالإصدار المتأثر 2.17.0.
 
-يحتوي المستودع على موارد داعمة:  
+**نقطة التحقق:** نفّذ استدعاء آلة حاسبة عبر عميلك، وافحص النتيجة،
+واشرح الفرق بين [stdio](./00-Introduction/glossary.md#stdio) و
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+تدرّب على الفحوص المحلية من [03.08 الاختبار](./03-GettingStarted/08-testing/README.md)
+الآن إن كان ذلك مفيدًا؛ فمرحلته الأساسية هي التطبيق. أبقِ الأمثلة غير المصادق عليها محلية،
+ثم تابع إلى التأمين قبل استخدام بيانات حساسة أو مشاركة خادم.
 
-- **مجلد الصور**: يحتوي على مخططات ورسوم توضيحية مستخدمة طوال المنهج  
-- **الترجمات**: دعم متعدد اللغات مع ترجمات تلقائية للوثائق  
-- **الموارد الرسمية لـ MCP**:  
-  - [وثائق MCP](https://modelcontextprotocol.io/)  
-  - [مواصفة MCP](https://modelcontextprotocol.io/specification/2026-07-28/)  
-  - [مستودع MCP في GitHub](https://github.com/modelcontextprotocol)  
+## المرحلة 3: التأمين
 
-## كيفية استخدام هذا المستودع  
+**المتطلبات:** اجتياز نقطة تحقق البناء. **المستوى:** متوسط للعمل العملي؛
+أما نظرة عامة على الأمان فهي مناسبة للمبتدئين. وللقراءات الداعمة
+مستوياتها الخاصة الموضحة أدناه.
+اقرأ النظرة العامة قبل إضافة بيانات اعتماد إلى تطبيقك.
 
-1. **التعلم المتسلسل**: اتبع الفصول بالترتيب (00 حتى 11) لتجربة تعلم منظمة.  
-2. **تركيز حسب اللغة**: إذا كنت مهتمًا بلغة برمجة معينة، استكشف مجلدات العينات لتنفيذات بلغتك المفضلة.  
-3. **التنفيذ العملي**: ابدأ بقسم "البدء" لإعداد بيئتك وإنشاء أول خادم وعميل MCP.  
-4. **الاستكشاف المتقدم**: بمجرد إتقان الأساسيات، تعمق في المواضيع المتقدمة لتوسيع معرفتك.  
-5. **التفاعل المجتمعي**: انضم إلى مجتمع MCP من خلال مناقشات GitHub وقنوات Discord للتواصل مع الخبراء والمطورين.  
+| الترتيب | الدرس | المدة المقدرة |
+| --- | --- | --- |
+| 1 | [02 نظرة عامة على الأمان](./02-Security/README.md) | 20-40 دقيقة |
+| 2 | [03.11 المصادقة البسيطة](./03-GettingStarted/11-simple-auth/README.md) | 60-120 دقيقة |
+| 3 | [05 تفويض OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60-120 دقيقة |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60-120 دقيقة |
 
-## عملاء وأدوات MCP  
+يتطلب تمرين Entra إعداد/التطبيق في المستأجر الموضح في
+ملف README. اقرأ التصميم دون تجهيز موارد إذا لم يتوفر لديك هذا الوصول.
+المصادقة الأساسية أو عرض توضيحي مستقل لـ
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) ليس بديلًا
+عن تدفق تفويض HTTP في MCP.
 
-يغطي المنهج العديد من عملاء وأدوات MCP:  
+استخدم هذه القراءات الداعمة عند الحاجة؛ فجميعها تنتمي إلى التأمين. أما
+قوائم التحقق المؤسسية فهي مراجع اختيارية، وليست متطلبات مسبقة لأول خادم محلي.
 
-1. **العملاء الرسميون**:  
-   - Visual Studio Code  
-   - MCP في Visual Studio Code  
-   - Claude Desktop  
-   - Claude في VSCode  
-   - Claude API  
+| قراءة أو تمرين | المستوى | المدة المقدرة |
+| --- | --- | --- |
+| [أفضل ممارسات الأمان](./02-Security/mcp-security-best-practices.md) | من متوسط إلى متقدم | 30 دقيقة |
+| [ضوابط الأمان](./02-Security/mcp-security-controls.md) | متقدم | 40 دقيقة |
+| [مرجع سريع لأفضل الممارسات](./02-Security/mcp-best-practices.md) | متوسط | 30 دقيقة |
+| [مفاهيم Azure Content Safety](./02-Security/azure-content-safety.md) | من مبتدئ إلى متوسط | 20 دقيقة |
+| [تنفيذ Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (مرجع تصميم) | متوسط | 20 دقيقة |
+| [مقارنة CIMD وDCR القديم](./02-Security/samples/cimd-dcr-auth/README.md) | متقدم | 60-120 دقيقة |
 
-2. **العملاء المجتمعيون**:  
-   - Cline (مبني على الطرفية)  
-   - Cursor (محرر أكواد)  
-   - ChatMCP  
-   - Windsurf  
+[يصف CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) بيانات تعريف العميل؛ أما
+DCR [فهو بديل التسجيل المتوقف.](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+بديل التسجيل المتوقف.
 
-3. **أدوات إدارة MCP**:  
-   - MCP CLI  
-   - MCP Manager  
-   - MCP Linker  
-   - MCP Router  
+**نقطة التحقق:** اشرح [المصادقة](./00-Introduction/glossary.md#authentication)
+مقابل [التفويض](./00-Introduction/glossary.md#authorization)، وحدد
+الخدمة التي صُممت لها رموز الوصول، واعرض رفض طلب غير مصرّح به
+في تمرينك المحلي. توجد دروس OAuth وEntra
+هنا رغم تخزينها في الوحدة 05. عُد إليها قبل درس
+النشر وأي تكامل في مرحلة التعمق أكثر يعتمد على الهوية.
 
-## خوادم MCP الشهيرة  
+## المرحلة 4: التطبيق
 
-يقدم المستودع خوادم MCP متنوعة، منها:  
+**المتطلبات:** اجتياز نقطة تحقق التأمين. **المستوى:** متوسط.
+عُد إلى الوحدة 03 للاختبار والنشر، ثم طبّق هذه المهارات في
+الوحدة 04، وراجع الاعتمادية في 08، واختر دراسة حالة من 09.
+يتطلب النشر المتطلبات الخاصة بالمنصة المذكورة في الدرس، وقد
+يترتب عليه تكاليف؛ وتصميم النشر ليس دليلًا على جاهزية البيئة.
 
-1. **خوادم MCP الرسمية من مايكروسوفت**:  
-   - خادم Microsoft Learn Docs MCP  
-   - خادم Azure MCP (أكثر من 15 موصل متخصص)  
-   - خادم GitHub MCP  
-   - خادم Azure DevOps MCP  
-   - خادم MarkItDown MCP  
-   - خادم SQL Server MCP  
-   - خادم Playwright MCP  
-   - خادم Dev Box MCP  
-   - خادم Microsoft Foundry MCP  
-   - خادم مجموعة أدوات Microsoft 365 Agents MCP  
+| الترتيب | الدرس | المدة المقدرة |
+| --- | --- | --- |
+| 1 | [03.08 الاختبار](./03-GettingStarted/08-testing/README.md) | 45-90 دقيقة |
+| 2 | [03.09 النشر](./03-GettingStarted/09-deployment/README.md) | 60-120 دقيقة |
+| 3 | [04 التنفيذ العملي](./04-PracticalImplementation/README.md) | 60-120 دقيقة |
+| 4 | [04 ترقيم الصفحات](./04-PracticalImplementation/pagination/README.md) | 45-90 دقيقة |
+| تمرين اختياري | [04 التخزين المؤقت](./04-PracticalImplementation/caching/README.md) | 30-45 دقيقة |
+| 5 | [08 أفضل الممارسات](./08-BestPractices/README.md) | 20-40 دقيقة |
+| تمرين اختياري | [08 ملحقات الاعتمادية](./08-BestPractices/reliability-sidecars/README.md) | 60-120 دقيقة |
+| تمرين اختياري | [08 تصميم الأدوات](./08-BestPractices/tool-design/README.md) | 60-90 دقيقة |
+| 6 | [09 نظرة عامة على دراسة حالة](./09-CaseStudy/README.md) | 20-40 دقيقة |
 
-2. **خوادم المرجع الرسمية**:  
-   - نظام الملفات  
-   - Fetch  
-   - الذاكرة  
-   - التفكير المتسلسل  
+اختر دراسة حالة بعد التمارين الأساسية. هذه بدائل، وليست
+متطلبًا لنشر كل خدمة مشار إليها:
 
-3. **توليد الصور**:  
-   - Azure OpenAI DALL-E 3  
-   - Stable Diffusion WebUI  
-   - Replicate  
+| دراسة الحالة | المدة المقدرة |
+| --- | --- |
+| [وكلاء السفر](./09-CaseStudy/travelagentsample.md) | 20-40 دقيقة |
+| [Azure DevOps وYouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20-40 دقيقة |
+| [استرجاع الوثائق وخطط الدراسة وتكامل المحرر](./09-CaseStudy/docs-mcp/README.md) | 45-90 دقيقة |
+| [إدارة Azure API](./09-CaseStudy/apimsample.md) | 20-40 دقيقة |
+| [سجل GitHub MCP](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 دقيقة |
+| [النشر على وسائل التواصل الاجتماعي](./09-CaseStudy/publora-social-publishing.md) | 20-40 دقيقة |
 
-4. **أدوات التطوير**:  
-   - Git MCP  
-   - التحكم في الطرفية  
-   - مساعد الأكواد  
+**نقطة تحقق:** نفّذ عمليات التحقق للعينة التي اخترتها، واشرح حالة
+فشل متوقعة، وحدد متطلبات الخدمة الخارجية والأذونات اللازمة لها.
+قبل مشاركتها، عُد إلى قسم الأمان وكرّر الاختبار بعد إجراء
+تغييرات التهيئة. انتقل إلى أحد فروع «تعمّق أكثر»؛ ليس عليك إكمال كل الفروع.
 
-5. **الخوادم المتخصصة**:  
-   - Salesforce  
-   - Microsoft Teams  
-   - Jira و Confluence  
+## المرحلة 5: تعمّق أكثر
 
-## المساهمة  
+**المتطلبات الأولية:** طبّق نقطة التحقق، بالإضافة إلى المتطلبات الأولية للفرع أدناه.
+اختر موضوعات تدعم هدفك بدلاً من قراءة كل الدروس المتقدمة
+بحسب ترتيبها في الدليل. يربط [فهرس الموضوعات المتقدمة](./05-AdvancedTopics/README.md)
+و [فهرس العينات](./05-AdvancedTopics/samples/README.md) القراءات بـ
+تطبيقاتها. يظل OAuth وEntra ضمن قسم الأمان.
 
-يرحب هذا المستودع بالمساهمات من المجتمع. راجع قسم مساهمات المجتمع للحصول على إرشادات حول كيفية المساهمة بفعالية في نظام MCP البيئي.  
+### وسّع نطاق تطبيقك
 
-----  
+**المستوى:** متقدم. استخدم خادمك المحلي الذي اختبرته كنقطة انطلاق.
+تتطلب الموضوعات المعتمدة على موفّر بيانات اعتماداً وموارد محددة في كل
+درس؛ أما إنشاء المحتوى مباشرةً من الموفّر فليس ميزة MCP Sampling المهملة.
+في تمرين الإنشاء المباشر، اختر عملية نشر مدعومة ومتوافقة
+مع Responses API وإعدادات جهد الاستدلال. تحقّق من المتطلبات الأولية للدرس
+وتكاليفه؛ فالاختبارات المحلية لا تتطلب حساباً سحابياً.
 
-*تم تحديث دليل الدراسة هذا آخر مرة في 9 سبتمبر 2026. يعكس مواصفة MCP  
-`2026-07-28`، وهو تنقيح البروتوكول الحالي. بعض الأمثلة العملية  
-تبقى مرقمة صراحة لإصدار `2025-11-25` بينما تعتمد مجموعات التطوير والأدوات  
-واجهات برمجة التطبيقات للبروتوكول بلا حالة.*  
+| الدرس | متطلب إضافي أو محور التركيز | الوقت المقدّر |
+| --- | --- | --- |
+| [03.10 استخدام الخادم المتقدم](./03-GettingStarted/10-advanced/README.md) | الأدوات والموارد والمطالبات | 60-120 دقيقة |
+| [03.14 اسأل مستخدماً أو نموذجاً (منقول)](./03-GettingStarted/14-sampling/README.md) | أُبقي عليه للإشارات المرجعية القديمة؛ ويشير إلى 3.18 (اسأل مستخدماً) و5.6 أو 3.3 (اسأل نموذجاً) | 5 دقائق |
+| [03.15 تطبيقات MCP](./03-GettingStarted/15-mcp-apps/README.md) | مضيف متوافق يدعم Apps | 60-120 دقيقة |
+| [03.16 ما هو Foundry Toolbox؟](./03-GettingStarted/16-foundry-toolbox/README.md) (اختياري – يتطلب السحابة) | اشتراك Azure ومشروع Foundry يتضمن toolbox (موارد مدفوعة) | 30-45 دقيقة |
+| [03.17 الطلبات عديمة الحالة والمعرّفات الصريحة](./03-GettingStarted/17-stateless-core/README.md) | دروس الخادم/والعميل الأولى؛ Python أو TypeScript أو C# (تغطي منافذ Java وRust التبادل الأساسي فقط)؛ لا اعتماد على السحابة | 45-60 دقيقة |
+| [03.18 إدخال المستخدم متعدد الجولات](./03-GettingStarted/18-multi-round-trip/README.md) | الطلبات عديمة الحالة؛ Python أو TypeScript أو C#؛ إدخال محلي غير حساس؛ وضع URL في Python، مع عميل Java يطابق وضع URL | 45-60 دقيقة |
+| [03.19 الاشتراكات وأحداث التغيير](./03-GettingStarted/19-subscriptions/README.md) | الطلبات عديمة الحالة ومختبر التخزين المؤقت؛ Python فقط؛ لا اعتماد على السحابة | 30-45 دقيقة |
+| [03.20 ترحيل نظير من إصدار نوفمبر وإثبات البروتوكول الذي جرى تشغيله](./03-GettingStarted/20-migrate-legacy-peer/README.md) | الطلبات عديمة الحالة؛ مختبر Python، وبطاقات ترحيل لـPython وTypeScript وC#وJava وRust؛ لا اعتماد على السحابة | 60-75 دقيقة |
+| [05 تكامل Azure](./05-AdvancedTopics/mcp-integration/README.md) | تهيئة Azure للعمل المباشر | 60-120 دقيقة |
+| [05 تعدد الوسائط](./05-AdvancedTopics/mcp-multi-modality/README.md) | دعم موفّر/النموذج للوسائط المحددة | 60-120 دقيقة |
+| [05 ملحق تصميم نشر OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (اختياري) | [درس OAuth المحلي](./05-AdvancedTopics/mcp-oauth2-demo/README.md) و [دراسات الحالة](./09-CaseStudy/README.md) | 60-120 دقيقة |
+| [05 السياق الصريح](./05-AdvancedTopics/mcp-root-contexts/README.md) | معرّفات URI للموارد والتفويض | 60-120 دقيقة |
+| [05 التوجيه](./05-AdvancedTopics/mcp-routing/README.md) | معالجة الطلبات ومخططات الأدوات | 60-120 دقيقة |
+| [05 استدعاء نموذج مباشرةً](./05-AdvancedTopics/mcp-sampling/README.md) | تهيئة صريحة لموفّر النموذج، وحدود التكلفة، والموافقة | 60-120 دقيقة |
+| [05 التوسّع](./05-AdvancedTopics/mcp-scaling/README.md) | تطبيق دروس الموثوقية والنشر | 60-120 دقيقة |
+| [05 تعزيز الأمان](./05-AdvancedTopics/mcp-security/README.md) | راجع قسم الأمان أولاً | 60-120 دقيقة |
+| [05 عينة أداة البحث على الويب](./05-AdvancedTopics/web-search-mcp/README.md) | بيانات اعتماد SerpAPI للبحث المباشر | 60-120 دقيقة |
+| [05 البث في الوقت الفعلي](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP والإلغاء | 60-120 دقيقة |
+| [05 البحث في الوقت الفعلي](./05-AdvancedTopics/mcp-realtimesearch/README.md) | سير عمل البحث ومعالجة النتائج | 60-120 دقيقة |
+| [05 تكامل وكيل Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | تهيئة Foundry للتكامل المباشر | 60-120 دقيقة |
+| [05 هندسة السياق](./05-AdvancedTopics/mcp-contextengineering/README.md) | السياق الصريح ونتائج الأدوات | 60-120 دقيقة |
+| [05 وسائل النقل المخصصة](./05-AdvancedTopics/mcp-transport/README.md) | وسائل النقل القياسية وJSON-RPC | 60-120 دقيقة |
+| [05 ميزات البروتوكول](./05-AdvancedTopics/mcp-protocol-features/README.md) | الاكتشاف والبيانات الوصفية والأخطاء | 60-120 دقيقة |
+| [05 الاستدلال العدائي متعدد الوكلاء](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | تنسيق الوكلاء وإمكانية الوصول المحدودة إلى الأدوات | 60-120 دقيقة |
+| [05.18 وكيل مستضاف باستخدام Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (اختياري – يتطلب السحابة) | الدرس 03.16؛ اشتراك Azure ومشروع Foundry يتضمن toolbox ونموذج منشور (موارد مدفوعة)؛ Python أو .NET فقط | 60-90 دقيقة |
+| [05.19 امتدادات تجريبية: Skills وServer Cards وEvents](./05-AdvancedTopics/mcp-beta-extensions/README.md) (اختياري) | ميزات البروتوكول؛ Python فقط؛ إعداد محلي تجريبي لـEvents في وضع الاستقصاء | 45-60 دقيقة |
+| [05.20 امتداد Tasks: أعد مهمة لا وعداً](./05-AdvancedTopics/mcp-tasks/README.md) | ميزات البروتوكول؛ Python أو C#؛ مخزن مهام محلي | 60-75 دقيقة |
+| [05.21 سياسة البوابة: فوّض الطلب الذي تمرّره البوابة فعلياً](./05-AdvancedTopics/mcp-gateway-policy/README.md) | الطلبات عديمة الحالة وأساسيات OAuth؛ Python أو TypeScript؛ جهة إصدار محلية؛ لا تُطبّق سياسة APIM الاختيارية | 75-90 دقيقة |
+| [05.22 مصادقة المؤسسات: من أصدر هذا الرمز المميّز، ولمن؟](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | أساسيات OAuth و [درس الأمان](./02-Security/README.md)؛ Python أو TypeScript؛ جهات إصدار محلية فقط، دون مستأجر Entra أو Okta | 60-90 دقيقة |
+
+### تعلّم من المجتمع
+
+**المستوى:** متوسط. أحضر سؤالاً محدداً أو تغييراً صغيراً لمناقشته.
+اقرأ 06، ثم 07؛ واستخدم دليل الخادم مرجعاً لا تزكيةً
+لكل تكامل مدرج.
+
+| الدرس | الوقت المقدّر |
+| --- | --- |
+| [06 المساهمات المجتمعية](./06-CommunityContributions/README.md) | 20-40 دقيقة |
+| [06 الاكتشاف لا يعني الثقة](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 دقيقة |
+| [07 دروس من التبني المبكر](./07-LessonsfromEarlyAdoption/README.md) | 20-40 دقيقة |
+| [07 دليل خادم Microsoft MCP](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 دقيقة |
+
+### أنشئ سير عمل متكاملاً
+
+**المستوى:** متوسط. اتبع
+[المتطلبات الأولية للوحدة 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+الخاصة بـPython وGit والمحرر وتمارين النموذج/الذي اخترته.
+أكمل هذه المختبرات بالترتيب:
+
+| المختبر | الوقت المقدّر |
+| --- | --- |
+| [10.1 استكشاف النماذج والوكلاء](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 دقيقة |
+| [10.2 ربط وكيل متصفح](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 دقيقة |
+| [10.3 إنشاء خادم للطقس](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 دقيقة |
+| [10.4 أتمتة سير عمل تطوير](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 دقيقة |
+
+### أضف استرجاعاً من قاعدة بيانات
+
+**المستوى:** متقدم. استخدم
+[نظرة عامة على مختبر قاعدة البيانات وRAG](./11-MCPServerHandsOnLabs/README.md)
+لاختيار تمارين غير متصلة أو PostgreSQL مهيأ/للعمل مع Azure.
+تعلّم [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+و [التضمينات](./00-Introduction/glossary.md#embedding) بوصفها مفاهيم تطبيقية،
+لا بدائيات MCP إضافية. اتبع المختبرات بالترتيب؛ فهي تبني تطبيقاً واحداً.
+
+| المختبر | الوقت المقدّر |
+| --- | --- |
+| [11.00 مقدمة](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 دقيقة |
+| [11.01 البنية](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 دقيقة |
+| [11.02 الأمان](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 دقيقة |
+| [11.03 الإعداد](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 دقيقة |
+| [11.04 قاعدة البيانات](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 دقيقة |
+| [11.05 خادم MCP](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 دقيقة |
+| [11.06 الأدوات](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 دقيقة |
+| [11.07 البحث الدلالي](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 دقيقة |
+| [11.08 الاختبار](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 دقيقة |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 دقيقة |
+| [11.10 النشر](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 دقيقة |
+| [11.10 اختياري: نسختان متماثلتان حقيقيتان](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 دقيقة |
+| [11.11 المراقبة](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 دقيقة |
+| [11.12 أفضل الممارسات](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 دقيقة |
+
+### استكشف مضيفاً آخر
+
+**المستوى:** متوسط. استخدم
+[نظرة عامة على الأدوات](./12-tooling/README.md) وتحقق من مراجعة البروتوكول التي يدعمها المضيف ونموذج الأذونات
+قبل ربط خادم.
+
+| الدرس | الوقت المقدّر |
+| --- | --- |
+| [12.01 MCP في تطبيق GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45-90 دقيقة |
+
+**نقطة تحقق:** اشرح ما يضيفه الفرع الذي اخترته، وأعِد تنفيذ تمرينه
+المحلي حيثما كان متاحاً، وميّز بين الإعدادات التجريبية المحلية وسلوك موفّر البيانات
+المباشر. عُد إلى الاختبار والأمان كلما غيّرت وسائل النقل أو
+بيانات الاعتماد أو الوصول إلى البيانات أو الآثار الجانبية.
+
+## واصل التعلّم
+
+استخدم [المسرد](./00-Introduction/glossary.md) للاطلاع على التعريفات، و
+[وثائق MCP الرسمية](https://modelcontextprotocol.io/) للحصول على إرشادات
+البروتوكول، و [مؤسسة MCP على GitHub](https://github.com/modelcontextprotocol)
+لمتابعة تطوير SDK والمواصفات.
+
+للمساهمة بتحسين صغير، اتبع
+[المساهمات المجتمعية](./06-CommunityContributions/README.md).
+يتضمن المنهج عينات خاصة بكل لغة، ورسوم توضيحية للمصدر، وترجمات
+مولّدة تلقائياً؛ استخدم الدرس باللغة الإنجليزية وملف README للعينة
+نقطة انطلاق لإجراء تغيير على المصدر.
 
 ---
 

@@ -2,10 +2,10 @@
 
 Esta lección se basa en [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y el Inspector opcional **2.17.0**.
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
 Completa la [solución compartida](../solution/README.md) antes del proyecto final.
-Dedica entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento. Repasa primero
-los laboratorios anteriores. Las tareas de recuperación en vivo, bases de datos, empaquetado y nube requieren
+Reserva entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento. Revisa primero los
+laboratorios anteriores. Las tareas de recuperación en vivo, bases de datos, empaquetado y nube requieren
 sus respectivas dependencias opcionales.
 
 ## Objetivos de aprendizaje

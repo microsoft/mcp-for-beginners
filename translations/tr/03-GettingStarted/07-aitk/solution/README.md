@@ -1,10 +1,25 @@
-# 📘 Ödev Çözümü: Hesap Makinesi MCP Sunucunuzu Bir Karekök Aracıyla Genişletme
+# 📘 Ödev Çözümü: Hesap Makinesi MCP Sunucunuza Kare Kök Aracı Ekleme
+
+Bu ders şu sürümü temel alır: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Önce [Foundry Toolkit alıştırmasını](../README.md) tamamlayın. Aşağıdaki Python
+parçası bir hesap makinesi sunucusunu genişletir; bir başlangıç bloğu ekleyene kadar tam bir uygulama değildir.
+Bir başlangıç bloğu ekleyene kadar tam bir uygulama değildir.
+
+## Neler öğreneceksiniz
+
+Bir karekök aracı kaydetmeyi ve negatif girdileri işlemeyi.
+
+## Ön koşullar
+
+Python 3.13.17 sürümünü ve şu belgede açıklanan ortamı kullanın:
+[Python hesap makinesi kurulumu](../../samples/python/README.md).
 
 ## Genel Bakış
-Bu ödevde, hesap makinesi MCP sunucunuzu bir sayının karekökünü hesaplayan yeni bir araç ekleyerek geliştirdiniz. Bu ekleme, yapay zeka ajanınızın "16'nın karekökü nedir?" veya "√49'u hesapla" gibi doğal dil komutlarıyla daha gelişmiş matematiksel sorguları yanıtlamasını sağlar.
+Bu ödevde, bir sayının karekökünü hesaplayan yeni bir araç ekleyerek hesap makinesi MCP sunucunuzu geliştirdiniz. Bu ekleme, yapay zekâ aracınızın “16'nın karekökü kaç?” veya “√49'u hesapla” gibi daha gelişmiş matematik sorgularını doğal dil istemleriyle işlemesini sağlar.
 
-## 🛠️ Karekök Aracının Uygulanması
-Bu işlevselliği eklemek için server.py dosyanızda yeni bir araç fonksiyonu tanımladınız. İşte uygulaması:
+## 🛠️ Kare Kök Aracını Uygulama
+Bu işlevi eklemek için server.py dosyanızda yeni bir araç işlevi tanımladınız. İşte uygulaması:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Bu örneği bir stdio sunucusu olarak çalıştırmak için kodu şu adla kaydedin: `server.py` ve şunu ekleyin:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Şunu kullanın: [Python hesap makinesi kurulumu](../../samples/python/README.md) bir
+sanal ortam oluşturmak ve sabitlenmiş SDK'yı yüklemek için. Çalıştırmayı `python server.py` dosyanızın bulunduğu dizinden başlatın. Program
+standart girdide bir MCP istemcisini bekler; web sayfası açmaz.
+standart girdide bir MCP istemcisini bekler; web sayfası açmaz.
+
 ## 🔍 Nasıl Çalışır
 
-- **`math` modülünü içe aktarın**: Temel aritmetiğin ötesinde matematiksel işlemler yapmak için Python, yerleşik `math` modülünü sağlar. Bu modül çeşitli matematiksel fonksiyonlar ve sabitler içerir. `import math` ile içe aktararak, bir sayının karekökünü hesaplayan `math.sqrt()` gibi fonksiyonlara erişim sağlarsınız.
-- **Fonksiyon Tanımı**: `@server.tool()` dekoratörü, `sqrt` fonksiyonunu yapay zeka ajanın tarafından erişilebilen bir araç olarak kaydeder.
-- **Girdi Parametresi**: Fonksiyon, `float` türünde tek bir argüman `a` alır.
-- **Hata Yönetimi**: Eğer `a` negatifse, fonksiyon `math.sqrt()` fonksiyonunun desteklemediği negatif sayıların karekökünü hesaplamayı önlemek için `ValueError` hatası fırlatır.
-- **Dönüş Değeri**: Negatif olmayan girdiler için fonksiyon, Python’un yerleşik `math.sqrt()` yöntemiyle `a` sayısının karekökünü döndürür.
+- **Şu modülü içe aktarın: `math` modülünü**: Temel aritmetiğin ötesinde matematiksel işlemler gerçekleştirmek için Python'un yerleşik `math` modülü bulunur. Bu modül, çeşitli matematik işlevleri ve sabitleri içerir. Bu modülü `import math`ile içe aktararak `math.sqrt()`gibi, bir sayının karekökünü hesaplayan işlevlere erişebilirsiniz.
+- **İşlev Tanımı**: Şu dekoratör: `@server.tool()` dekoratörü, `sqrt` işlevini yapay zekâ aracınızın erişebileceği bir araç olarak kaydeder.
+- **Girdi Parametresi**: İşlev, tek bir `a` türündeki argümanı kabul eder. `float`.
+- **Hata İşleme**: Eğer `a` negatifse, işlev `ToolError`
+  çağırmak yerine bir `math.sqrt()` hatası oluşturur. Desteklenmeyen bir değerle
+  çağırmaz. Hatanın istemcinizde nasıl gösterildiğini görmek için araç sonucunu inceleyin.
+- **Dönüş Değeri**: Negatif olmayan girdiler için işlev, `a` değerinin karekökünü Python'un yerleşik `math.sqrt()` yöntemini kullanarak döndürür.
 
 ## 🔄 Sunucuyu Yeniden Başlatma
-Yeni `sqrt` aracını ekledikten sonra, ajanın bu yeni işlevselliği tanıması ve kullanabilmesi için MCP sunucunuzu yeniden başlatmanız önemlidir.
+Yeni `sqrt` aracı ekledikten sonra, aracının bu yeni işlevselliği tanımasını ve kullanabilmesini sağlamak için MCP sunucunuzu yeniden başlatmanız önemlidir.
 
-## 💬 Yeni Aracı Test Etmek İçin Örnek Komutlar
-Karekök işlevini test etmek için kullanabileceğiniz bazı doğal dil komutları şunlardır:
+## 💬 Yeni Aracı Test Etmek İçin Örnek İstemler
+Karekök işlevini test etmek için kullanabileceğiniz bazı doğal dil istemleri şunlardır:
 
-- "25'in karekökü nedir?"
-- "81'in karekökünü hesapla."
-- "0'ın karekökünü bul."
-- "2.25'in karekökü nedir?"
+- “25'in karekökü kaç?”
+- “81'in karekökünü hesapla.”
+- “0'ın karekökünü bul.”
+- “2,25'in karekökü kaç?”
 
-Bu komutlar, ajanın `sqrt` aracını çağırmasını ve doğru sonuçları döndürmesini sağlamalıdır.
+Aracı çağırmayı seçebilir; `sqrt`kontrol etmek için araç çağrısı ayrıntılarını inceleyin.
+Örneğin, `sqrt(25)` şunu döndürür: `5.0`; negatif bir girdi ise `ToolError`.
+
+## Sorun Giderme
+
+İstemci `sqrt`öğesini görmüyorsa, değişikliklerinizi kaydettikten sonra sunucuyu yeniden başlatın
+ve istemcinin güncellenmiş `server.py`.
+
+## Anladığınızı kontrol edin
+
+Şu işlev `sqrt` negatif bir sayı aldığında ne olur? Sayısal bir sonuç döndürmek yerine `ToolError`
+hatası oluşturur.
 
 ## ✅ Özet
-Bu ödevi tamamlayarak:
+Bu ödevi tamamlayarak şunları yaptınız:
 
 - Hesap makinesi MCP sunucunuzu yeni bir `sqrt` aracıyla genişlettiniz.
-- Yapay zeka ajanın doğal dil komutlarıyla karekök hesaplamalarını yapabilmesini sağladınız.
-- Yeni araçlar ekleyip sunucuyu yeniden başlatarak ek işlevsellikleri entegre etme pratiği yaptınız.
+- Yapay zekâ aracınızın karekök hesaplamalarını doğal dil istemleriyle yapabilmesini sağladınız.
+- Ek işlevler eklemek için yeni araçlar ekleme ve sunucuyu yeniden başlatma pratiği yaptınız.
 
-Ajanınızın yeteneklerini geliştirmeye devam etmek için üs kuvveti veya logaritma gibi daha fazla matematiksel araç ekleyerek denemeler yapabilirsiniz!
+Aracınızın özelliklerini geliştirmeye devam etmek için üs alma veya logaritma işlevleri gibi başka matematik araçları ekleyerek denemeler yapabilirsiniz.!
 
-**Feragatname**:  
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+## Sırada ne var?
+
+Şuraya dönün: [Foundry Toolkit dersi](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

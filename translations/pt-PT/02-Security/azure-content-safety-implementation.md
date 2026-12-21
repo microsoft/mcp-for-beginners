@@ -1,51 +1,108 @@
-# Implementar a Segurança de Conteúdo Azure com MCP
+# Implementar o Azure Content Safety com MCP
 
-> **Risco MCP OWASP Abordado**: [MCP06 - Subversão do Fluxo de Intenção](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Esta lição tem como referência [a especificação MCP 2026-07-28][mcp-spec].
+Aplique os atuais [requisitos de autorização](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+e [as melhores práticas oficiais de segurança](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Descreve um padrão de integração, não uma implementação executável do SDK do Azure.
+O exemplo de autorização local que o acompanha não implementa recursos do Azure.
 
-Para reforçar a segurança do MCP contra injeção de prompts, envenenamento de ferramentas e outras vulnerabilidades específicas de IA, é fortemente recomendada a integração do Azure Content Safety. Este guia de implementação está alinhado com o [Workshop MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: Segurança I/O.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## Integração com o Servidor MCP
+**Nível:** Referência de conceção intermédia. **Tempo estimado:** 20 minutos,
+sem contar com a configuração.
 
-Para integrar o Azure Content Safety com o seu servidor MCP, adicione o filtro de segurança de conteúdo como middleware na sua pipeline de processamento de pedidos:
+**Pré-requisitos:** Leia os [conceitos do Azure Content Safety](./azure-content-safety.md)
+e conclua a [lição de segurança](./README.md). **Middleware** é código que
+é executado como parte do processamento de pedidos; um **classificador** analisa o conteúdo para detetar
+riscos potenciais. O resultado de um classificador não concede autorização. Consulte os
+[termos avançados](./README.md#terms-for-the-advanced-references) para os
+termos de pedido OAuth. Esta página descreve onde devem ser efetuadas as verificações; não é uma implementação executável do
+SDK do Azure. Utilize o início rápido do Azure associado para configurar o serviço.
 
-1. Inicialize o filtro durante o arranque do servidor  
-2. Valide todos os pedidos de ferramentas recebidos antes de os processar  
-3. Verifique todas as respostas enviadas antes de as devolver aos clientes  
-4. Registe e alerte sobre violações de segurança  
-5. Implemente tratamento de erros adequado para falhas nas verificações de segurança de conteúdo  
+## Objetivos de aprendizagem
 
-Isto proporciona uma defesa robusta contra:  
-- Ataques de injeção de prompts  
-- Tentativas de envenenamento de ferramentas  
-- Exfiltração de dados através de entradas maliciosas  
-- Geração de conteúdo prejudicial  
+Depois de ler esta referência de conceção, será capaz de:
 
-## Melhores Práticas para a Integração com Azure Content Safety
+- Posicionar a inspeção de conteúdo e a autorização num fluxo de pedidos.
+- Descrever o que fazer quando uma verificação de inspeção obrigatória excede o tempo limite.
 
-1. **Listas de Bloqueio Personalizadas**: Crie listas de bloqueio personalizadas especificamente para padrões de injeção MCP  
-2. **Ajuste de Severidade**: Ajuste os limiares de severidade com base no seu caso de uso específico e na tolerância ao risco  
-3. **Cobertura Abrangente**: Aplique verificações de segurança de conteúdo a todas as entradas e saídas  
-4. **Otimização de Desempenho**: Considere implementar cache para verificações repetidas de segurança de conteúdo  
-5. **Mecanismos de Recurso**: Defina comportamentos claros de recurso quando os serviços de segurança de conteúdo estiverem indisponíveis  
-6. **Feedback ao Utilizador**: Forneça um feedback claro aos utilizadores quando o conteúdo for bloqueado por questões de segurança  
-7. **Melhoria Contínua**: Atualize regularmente as listas de bloqueio e padrões com base em ameaças emergentes  
+> **Risco do MCP abordado pela OWASP**: [MCP06 - Subversão do fluxo de intenção](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
-## Recursos Adicionais
+Para reforçar a segurança do MCP contra a injeção de pedidos, o envenenamento de ferramentas e outras vulnerabilidades específicas da IA, é altamente recomendável integrar o Azure Content Safety. Este guia de implementação está alinhado com o [Workshop do MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: E/S Segurança.
 
-### Orientação de Segurança MCP OWASP
-- [Guia de Segurança Azure MCP OWASP](https://microsoft.github.io/mcp-azure-security-guide/) - Top 10 completo OWASP MCP com implementação Azure  
-- [MCP06 - Injeção de Prompt](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Padrões detalhados de mitigação de injeção de prompt  
-- [Workshop MCP Security Summit](https://azure-samples.github.io/sherpa/) - Camp 3 prático: Segurança I/O cobre segurança de conteúdo  
+## Integração com o servidor MCP
 
-### Documentação Azure
-- [Visão Geral do Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)  
-- [Documentação Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)  
-- [Quickstart Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)  
+Para integrar o Azure Content Safety com o servidor MCP, adicione o filtro de segurança de conteúdo como middleware no pipeline de processamento de pedidos:
 
-## Próximos Passos
+1. Inicialize o filtro durante o arranque do servidor.
+2. Autentique cada pedido, valide os âmbitos e os argumentos e verifique os respetivos
+   `Host`, `Origin`, reservados `_meta`e cabeçalhos HTTP espelhados.
+3. Inspecione o conteúdo não fidedigno antes da execução da ferramenta. Mantenha as permissões das operações
+   independentes da decisão do classificador de conteúdo.
+4. Inspecione o conteúdo de saída antes de o devolver, incluindo o conteúdo obtido
+   de ferramentas a jusante. Preserve o `resultType` envelope do protocolo.
+5. Registe eventos de segurança com dados ocultados e alerte para violações de políticas sem
+   registar tokens, dados pessoais ou conteúdo sensível em bruto.
+6. Se a inspeção falhar, interrompa a ação protegida e devolva um
+   erro explícito. Nunca prossiga como se a verificação de segurança tivesse sido aprovada.
 
-- Voltar para: [Visão Geral do Módulo de Segurança](./README.md)  
-- Continuar para: [Módulo 3: Introdução](../03-GettingStarted/README.md)
+O MCP `2026-07-28` não tem um handshake de inicialização nem uma sessão de protocolo. Utilize
+`server/discover` e argumentos explícitos ou identificadores associados ao principal. Para
+MRTR, volte a autorizar e a inspecionar o conteúdo em cada repetição; verifique os dados protegidos
+`requestState` antes de os utilizar. Consulte a
+[lista de verificação do modelo de pedidos](./README.md#secure-the-current-request-model).
+
+A inspeção de conteúdo pode ajudar a identificar texto inseguro ou adversarial, mas não pode
+garantir a deteção do envenenamento de ferramentas, da exfiltração de dados ou de conteúdo nocivo.
+Utilize verificações de integridade das ferramentas, controlos de acesso e tratamento de resultados como
+defesas distintas.
+
+## Verificar um cenário de falha
+
+Suponha que o serviço de inspeção excede o tempo limite antes de uma ferramenta executar uma ação
+que, segundo a sua política, tem de ser inspecionada. Interrompa essa ação e devolva um
+erro explícito, em vez de considerar o tempo limite como um resultado aprovado. Só tente novamente
+depois de um novo pedido ser autorizado e de a inspeção ser bem-sucedida.
+
+## Melhores práticas para a integração do Azure Content Safety
+
+1. **Listas de bloqueio personalizadas**: Crie listas de bloqueio personalizadas especificamente para padrões de injeção no MCP
+2. **Ajuste da gravidade**: Ajuste os limiares de gravidade de acordo com o seu caso de utilização específico e a sua tolerância ao risco
+3. **Cobertura abrangente**: Aplique verificações de segurança de conteúdo a todas as entradas e saídas
+4. **Colocação em cache**: Indexe os resultados da inspeção por conteúdo, política,/versão do modelo e
+   limite do inquilino. Respeite `ttlMs`/`cacheScope` nos resultados do MCP; não reutilize
+   conteúdo em cache nem decisões de autorização de outro principal.
+5. **Comportamento em caso de falha**: Falhe em modo fechado nas operações que exigem inspeção
+   quando o serviço exceder o tempo limite ou estiver indisponível; devolva um erro explícito
+6. **Comentários dos utilizadores**: Forneça comentários claros aos utilizadores quando o conteúdo for bloqueado por motivos de segurança
+7. **Melhoria contínua**: Atualize regularmente as listas de bloqueio e os padrões com base nas ameaças emergentes
+
+Os classificadores não impedem de forma fiável todos os casos de injeção de pedidos. Trate o conteúdo aceite
+como não fidedigno, aplique o princípio do menor privilégio, restrinja o acesso ao sistema de ficheiros depois de
+resolver ligações simbólicas e exija aprovação humana para ações sensíveis.
+
+## Recursos adicionais
+
+### Orientações de segurança do MCP da OWASP
+- [Guia de segurança do MCP da OWASP para Azure](https://microsoft.github.io/mcp-azure-security-guide/) - OWASP MCP Top 10 abrangente com implementação no Azure
+- [MCP06 - Injeção de pedidos](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Padrões detalhados para mitigar a injeção de pedidos
+- [Workshop do MCP Security Summit](https://azure-samples.github.io/sherpa/) - Sessão prática Camp 3: E/S Segurança de conteúdo
+
+### Documentação do Azure
+- [Descrição geral do Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [Documentação do Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Início rápido do Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+
+## Conclusão
+
+Inspecione o conteúdo como uma camada separada e interrompa as ações protegidas quando uma
+inspeção obrigatória falhar. Continue a autorizar pedidos e a restringir o acesso às ferramentas.
+
+## O que se segue
+
+- Anterior: [Conceitos do Azure Content Safety](./azure-content-safety.md)
+- Voltar a: [Lição de segurança](./README.md)
+- Prosseguir com o percurso principal: [Autenticação simples](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

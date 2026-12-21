@@ -1,141 +1,189 @@
 # Crearea unui client
 
-Clienții sunt aplicații personalizate sau scripturi care comunică direct cu un Server MCP pentru a solicita resurse, unelte și prompturi. Spre deosebire de utilizarea instrumentului inspector, care oferă o interfață grafică pentru interacțiunea cu serverul, scrierea propriului client permite interacțiuni programatice și automate. Acest lucru permite dezvoltatorilor să integreze capabilitățile MCP în propriile fluxuri de lucru, să automatizeze sarcini și să construiască soluții personalizate adaptate nevoilor specifice.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nivel:** Începător. **Durată estimată:** 45–90 de minute, fără a include configurarea.
+**Condiție prealabilă:** [Primul tău server](../01-first-server/README.md).
+
+**Parcurs:** [Anterior: Primul server](../01-first-server/README.md) |
+[Următorul: Client cu un LLM](../03-llm-client/README.md).
+
+Clienții sunt aplicații sau scripturi personalizate care comunică direct cu un server MCP pentru a solicita resurse, instrumente și prompturi. Spre deosebire de folosirea instrumentului inspector, care oferă o interfață grafică pentru interacțiunea cu serverul, scrierea propriului client permite interacțiuni programatice și automatizate. Astfel, dezvoltatorii pot integra capabilitățile MCP în propriile fluxuri de lucru, pot automatiza sarcini și pot crea soluții personalizate, adaptate unor nevoi specifice.
 
 ## Prezentare generală
 
-Această lecție introduce conceptul de clienți în ecosistemul Model Context Protocol (MCP). Veți învăța cum să scrieți propriul client și să-l conectați la un Server MCP.
+Această lecție prezintă conceptul de clienți în ecosistemul Protocolului de context al modelului (MCP) . Vei învăța cum să-ți scrii propriul client și să-l conectezi la un server MCP.
 
 ## Obiective de învățare
 
-La finalul acestei lecții, veți putea:
+La sfârșitul acestei lecții, vei putea:
 
-- Înțelege ce poate face un client.
-- Scrie propriul client.
-- Conecta și testa clientul cu un server MCP pentru a vă asigura că acesta funcționează conform așteptărilor.
+- Să înțelegi ce poate face un client.
+- Să-ți scrii propriul client.
+- Să conectezi și să testezi clientul cu un server MCP pentru a te asigura că acesta din urmă funcționează conform așteptărilor.
 
-## Ce implică scrierea unui client?
+## Ce presupune scrierea unui client?
 
-Pentru a scrie un client, trebuie să faceți următoarele:
+Pentru a scrie un client, va trebui să faci următoarele:
 
-- **Importați bibliotecile corecte**. Veți folosi aceeași bibliotecă ca înainte, doar cu construcții diferite.
-- **Instanțiați un client**. Aceasta implică crearea unei instanțe de client și conectarea acesteia la metoda de transport aleasă.
-- **Decideți ce resurse să listați**. Serverul MCP vine cu resurse, unelte și prompturi, trebuie să decideți pe care dintre acestea să le listați.
-- **Integrați clientul într-o aplicație gazdă**. Odată ce cunoașteți capabilitățile serverului, trebuie să integrați asta în aplicația gazdă astfel încât dacă un utilizator tastează un prompt sau altă comandă, funcția corespunzătoare a serverului să fie invocată.
+- **Importă bibliotecile potrivite**. Vei folosi aceeași bibliotecă ca înainte, dar alte construcții.
+- **Instanțiază un client**. Aceasta presupune crearea unei instanțe de client și conectarea acesteia la metoda de transport aleasă.
+- **Decide ce resurse să enumeri**. Serverul tău MCP include resurse, instrumente și prompturi; trebuie să decizi pe care dintre acestea să le enumeri.
+- **Integrează clientul într-o aplicație gazdă**. După ce cunoști capabilitățile serverului, trebuie să-l integrezi în aplicația gazdă, astfel încât funcția corespunzătoare a serverului să fie apelată atunci când un utilizator introduce un prompt sau o altă comandă.
 
-Acum că înțelegem la nivel înalt ce urmează să facem, să trecem la un exemplu.
+Acum că înțelegem, la nivel general, ce urmează să facem, să vedem un exemplu.
 
-### Un exemplu de client
+### Care solicitare vine prima?
 
-Haideți să privim acest exemplu de client:
+În `2026-07-28` nu există `initialize` niciun handshake și niciun apel inițial obligatoriu.
+Fiecare solicitare include versiunea protocolului și capabilitățile clientului în `_meta`,
+așadar, ambele variante sunt solicitări inițiale valide:
+
+| Prima solicitare | Când clientul o alege | Ce returnează serverul |
+| --- | --- | --- |
+| `server/discover` | Dorește să afle versiunile acceptate și capabilitățile serverului înainte de orice altceva. | `supportedVersions`, capabilitățile și informațiile despre server. |
+| `tools/list` (sau orice altă solicitare obișnuită) | Știe deja ce versiune dorește. | Rezultatul obișnuit sau `-32022` cu versiunile acceptate, dacă versiunea este greșită. |
+
+Serverele TREBUIE să implementeze `server/discover`; clienții POT să o apeleze. Mai multe dintre exemplele de mai jos fac mai întâi descoperirea; este o alegere a acelor clienți, nu o
+regulă a protocolului. Pasul
+din `first-request-without-discovery` transcrierea de pe fir 3.17
+[demonstrează că și cealaltă ordine funcționează cu un server real.](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) Pentru exerciții opționale cu cod local și permisiuni de proces, încearcă
+exercițiul de căutare a codului prin stdio în Python
+
+Acesta folosește un depozit temporar și nu necesită un model sau un cont cloud.
+[Un client exemplu](./solution/python/code-lookup/README.md).
+Să aruncăm o privire asupra acestui client exemplu:
 
 ### TypeScript
 
+Acest client complet rulează din
+
+### după
+
+și `solution/typescript` Clientul inclus în depozit `npm ci` bucla afișează indexurile resurselor, nu numele acestora. Nu afișează niciun index de resursă când serverul nu enumeră resurse concrete; șabloanele sunt enumerate separat. `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Listează prompturi
+// List prompts
 const prompts = await client.listPrompts();
 
-// Obține un prompt
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Listează resurse
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Citește o resursă
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Apelează un instrument
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-În codul precedent am făcut:
+Exercițiu: Scrierea unui client `for...in` Așa cum am menționat mai sus, să explicăm codul pe îndelete; dacă dorești, poți scrie codul în paralel cu noi.
+Alege un limbaj. Următoarele fragmente se construiesc unul pe baza celuilalt; pentru Python, plasează fragmentele de enumerare și apel în blocul conectat, înainte ca acesta să se încheie. Soluțiile accesibile prin link oferă fișiere complete.
+-1- Importă bibliotecile
 
-- Importul bibliotecilor
-- Crearea unei instanțe de client și conectarea utilizând stdio pentru transport.
-- Listarea prompturilor, resurselor și uneltelor și invocarea lor.
+## Importă bibliotecile pentru client și transport. Cu
 
-Iată, un client care poate comunica cu un Server MCP.
+stdio
+un client lansează un server local și schimbă mesaje prin intrarea și ieșirea standard ale acestuia.
+Pentru un server găzduit separat, consultă `async with`
+Streamable HTTP. Transportul mai vechi HTTP+SSE este depreciat; nu-l folosi pentru implementări noi.
 
-Haideți să ne luăm timpul necesar în următoarea secțiune de exerciții să analizăm fiecare fragment de cod și să explicăm ce se întâmplă.
+### TypeScript
 
-## Exercițiu: Scrierea unui client
-
-Așa cum am spus mai sus, să ne luăm timpul să explicăm codul, și cu toată libertatea, programați împreună cu noi dacă doriți.
-
-### -1- Importul bibliotecilor
-
-Să importăm bibliotecile de care avem nevoie, vom avea nevoie de referințe pentru un client și pentru protocolul nostru de transport ales, stdio. Stdio este un protocol pentru lucruri ce rulează pe mașina locală. SSE este un alt protocol de transport pe care îl vom arăta în capitole viitoare, dar acesta este cealaltă opțiune. Pentru moment însă, continuăm cu stdio.
-
-#### TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-```
-
-#### Python
-
-```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
-```
-
-#### .NET
-
-```csharp
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using ModelContextProtocol.Client;
-```
-
-#### Java
-
-Pentru Java, veți crea un client care se conectează la serverul MCP din exercițiul anterior. Folosind aceeași structură de proiect Java Spring Boot din [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), creați o nouă clasă Java numită `SDKClient` în folderul `src/main/java/com/microsoft/mcp/sample/client/` și adăugați următoarele importuri:
-
-```java
-import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
-```
+Python **.NET**, Java
+Pentru Java, vei crea un client care se conectează la serverul MCP din exercițiul anterior. Folosind aceeași structură de proiect Java Spring Boot ca în
+Noțiuni introductive despre serverul MCP
+[, creează o nouă clasă Java numită](../06-http-streaming/README.md)în dosarul
+și adaugă următoarele importuri:
 
 #### Rust
 
-Va trebui să adăugați următoarele dependențe în fișierul dumneavoastră `Cargo.toml`.
+```typescript
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+```
+
+#### Va trebui să adaugi următoarele dependențe în fișierul
+
+```python
+from mcp import Client, StdioServerParameters
+```
+
+#### .
+
+```csharp
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+```
+
+#### De acolo, poți importa bibliotecile necesare în codul clientului.
+
+Să trecem la instanțiere. [-2- Instanțierea clientului și a transportului](../../../../03-GettingStarted/01-first-server/solution/java)Va trebui să creăm o instanță a transportului și una a clientului: `SDKClient` TypeScript `src/main/java/com/microsoft/mcp/sample/client/` Fixează explicit revizia.
+
+```java
+import java.util.Map;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
+```
+
+#### execută
+
+; un server care nu oferă această versiune eșuează, în loc să treacă în mod tacit la o versiune anterioară. `Cargo.toml` Python
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-De acolo, puteți importa bibliotecile necesare în codul clientului.
+În acest exemplu,
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Să trecem la instanțiere.
+identifică procesul serverului.
 
-### -2- Instanțierea clientului și transportului
+### conectează clientul, trimite o solicitare de descoperire, validează răspunsul
 
-Trebuie să creăm o instanță a transportului și o instanță a clientului:
+și adoptă capabilitățile anunțate de server. Punctul de intrare rulează
 
-#### TypeScript
+#### cu
+
+.NET `connect()` În codul de mai sus am: `server/discover`Importat bibliotecile necesare.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-În codul precedent am:
-
-- Creat o instanță de transport stdio. Observați cum specifică comanda și argumentele pentru găsirea și pornirea serverului, deoarece acesta este ceva ce trebuie să facem când creăm clientul.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Instanțiat un client oferindu-i un nume și o versiune.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Conectat clientul la transportul ales.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
-#### Python
+#### Creat un transport stdio și un client
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Creează parametrii serverului pentru conexiunea stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Executabil
-    args=["run", "server.py"],  # Argumente opționale din linia de comandă
-    env=None,  # Variabile de mediu opționale
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inițializează conexiunea
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-În codul precedent am:
+. Pe acesta din urmă îl vom folosi pentru a enumera și a apela funcții pe serverul MCP. `StdioServerParameters` Argumentul indică un DLL compilat al serverului. Construiește proiectul serverului alăturat
+`main` înainte de a rula acest client.
+Java `main`
+În codul de mai sus am: `asyncio.run`.
 
-- Importat bibliotecile necesare
-- Instanțiat un obiect de parametri server deoarece îl vom folosi pentru a rula serverul ca să ne putem conecta la el cu clientul nostru.
-- Definit o metodă `run` care, la rândul ei, apelează `stdio_client` care pornește o sesiune de client.
-- Creat un punct de intrare unde oferim metoda `run` pentru `asyncio.run`.
+#### Creat o metodă principală care configurează un transport Streamable HTTP ce indică spre
 
-#### .NET
-
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,32 +277,38 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-În codul precedent am:
+; acesta comunică cu punctul final MCP implicit al serverului,
 
-- Importat bibliotecile necesare.
-- Creat un transport stdio și un client `mcpClient`. Acesta din urmă este ceva ce vom folosi pentru listarea și invocarea caracteristicilor pe Serverul MCP.
+- Creat o clasă de client care primește transportul ca parametru al constructorului.
+- Creează un client sincron din pachetul `mcpClient`al SDK-ului oficial și efectuează descoperirea
 
-Observați că în „Arguments” puteți indica fie fișierul *.csproj*, fie executabilul.
+Folosește
+[pentru Streamable HTTP la fiecare solicitare, fără inițializare veche sau sesiuni de protocol.](./solution/server/README.md) Rust
 
-#### Java
+#### Clientul Rust inclus în depozit pornește serverul din
 
 ```java
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,389 +320,327 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Logica clientului tău merge aici
+        // Your client logic goes here
     }
 }
 ```
 
-În codul precedent am:
+. Folosește descoperirea, având
 
-- Creat o metodă main care setează un transport SSE indicând spre `http://localhost:8080` unde serverul nostru MCP va rula.
-- Creat o clasă client care primește transportul ca parametru în constructor.
-- În metoda `run`, creăm un client MCP sincron folosind transportul și inițializăm conexiunea.
-- Folosit transportul SSE (Server-Sent Events), potrivit pentru comunicarea HTTP cu serverele MCP Java Spring Boot.
+- ca unică versiune preferată. `http://localhost:8080`-3- Enumerarea funcțiilor serverului `/mcp`.
+- Acum avem un client care se poate conecta dacă programul este rulat. Totuși, acesta nu-și enumeră efectiv funcțiile, așa că să facem asta în continuare:
+- TypeScript `io.modelcontextprotocol.modern` Inspectează funcțiile anunțate de server: `2026-07-28`.
+- Python `HttpClientMcpTransport` Aici enumerăm resursele disponibile,
 
-#### Rust
+#### și instrumentele,
 
-Rețineți că acest client Rust presupune că serverul este un proiect frate numit "calculator-server" în același director. Codul de mai jos va porni serverul și se va conecta la el.
+și le afișăm. `03-GettingStarted/01-first-server/solution/rust`.NET `2026-07-28` Mai sus este un exemplu despre cum putem enumera instrumentele de pe server. Apoi afișăm numele fiecărui instrument.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Se presupune că serverul este un proiect frate numit "calculator-server" în același director
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Inițializează
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Listează uneltele
+    // TODO: List tools
 
-    // TODO: Apelează uneltele de adăugare cu argumente = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Listați caracteristicile serverului
+### Java
 
-Acum avem un client care se poate conecta dacă programul este rulat. Cu toate acestea, nu listează efectiv caracteristicile sale, deci să facem asta acum:
+În codul de mai sus am:
 
-#### TypeScript
+#### Apelat
+
+pentru a obține instrumentele serverului.
 
 ```typescript
-// Listează solicitările
-const prompts = await client.listPrompts();
-
-// Listează resursele
-const resources = await client.listResources();
-
-// listează instrumentele
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
-#### Python
+#### Primit un
 
 ```python
-# Listează resursele disponibile
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Listează uneltele disponibile
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Aici listăm resursele disponibile, `list_resources()` și uneltele, `list_tools` și le afișăm.
+care conține informații despre toate instrumentele, inclusiv numele, descrierile și schemele de intrare ale acestora. `list_resources()` Protocolul nu mai definește `list_tools` . Când trebuie să verifici compatibilitatea versiunii sau capabilitățile, apelează
 
-#### .NET
+#### Grozav, acum am înregistrat toate funcțiile. Dar când le folosim? Ei bine, acest client este destul de simplu, în sensul că va trebui să apelăm explicit funcțiile atunci când dorim să le folosim. În capitolul următor, vom crea un client mai avansat, care are acces la propriul model lingvistic de mari dimensiuni, LLM. Deocamdată, să vedem cum putem apela funcțiile serverului:
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Mai sus este un exemplu de cum putem lista uneltele de pe server. Pentru fiecare unealtă, apoi îi afișăm numele.
+Rust
 
-#### Java
+#### În funcția
 
 ```java
-// Listează și demonstrează instrumentele
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Poți de asemenea să faci ping serverului pentru a verifica conexiunea
-client.ping();
 ```
 
-În codul precedent am:
+, după ce conectezi clientul, citește informațiile despre server și enumeră câteva dintre funcțiile sale. Nu există niciun
 
-- Apelat `listTools()` pentru a obține toate uneltele disponibile de la serverul MCP.
-- Folosit `ping()` pentru a verifica că conexiunea la server funcționează.
-- `ListToolsResult` conține informații despre toate uneltele, inclusiv nume, descrieri și schemele de intrare.
+- handshake; fiecare solicitare își include propriile metadate ale protocolului. `client.tools().list()` -4- Apelarea funcțiilor
+- Pentru a apela funcțiile, trebuie să ne asigurăm că specificăm argumentele corecte și, în unele cazuri, numele funcției pe care încercăm să o apelăm. `ListToolsResult` TypeScript
 
-Perfect, acum am capturat toate caracteristicile. Acum întrebarea este când le folosim? Ei bine, acest client este destul de simplu, simplu în sensul că trebuie să apelăm explicit caracteristicile când le dorim. În capitolul următor, vom crea un client mai avansat care are acces la propriul model lingvistic mare, LLM. Pentru moment însă, să vedem cum putem invoca caracteristicile de pe server:
+Citește mesajul de întâmpinare, obține promptul de revizuire și apelează adunarea: `ping`Python `server/discover`.
 
-#### Rust
+În codul de mai sus am:
 
-În funcția principală, după inițializarea clientului, putem inițializa serverul și lista unele din caracteristicile sale.
+#### Apelat o resursă numită
+
+folosind `main` Apelat un instrument numit `initialize` folosind
 
 ```rust
-// Inițializează
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Listează uneltele
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Invocarea caracteristicilor
+### .NET
 
-Pentru a invoca caracteristicile, trebuie să ne asigurăm că specificăm argumentele corecte și în unele cazuri numele a ceea ce încercăm să invocăm.
+Să adăugăm cod pentru a apela un instrument:
 
-#### TypeScript
+#### Pentru a afișa rezultatul, iată cod care îl procesează:
+
+Java
 
 ```typescript
-
-// Citește o resursă
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Apelează un instrument
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// apelează promptul
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
 
-În codul precedent am:
-
-- Citit o resursă, o apelăm prin `readResource()` specificând `uri`. Iată cum arată cel mai probabil pe partea serverului:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Valoarea noastră `uri` `file://example.txt` se potrivește cu `file://{name}` pe server. `example.txt` va fi mapat la `name`.
-
-- Apelat o unealtă, o apelăm specificând `name` și `arguments` astfel:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Obținut prompt, pentru a obține un prompt, apelați `getPrompt()` cu `name` și `arguments`. Codul serverului arată așa:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    și codul clientului rezultat arată astfel pentru a se potrivi cu ceea ce este declarat pe server:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
-
-#### Python
+#### În codul de mai sus am:
 
 ```python
-# Citește o resursă
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Apelează un instrument
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-În codul precedent, am:
+Apelat instrumentele calculatorului folosind
 
-- Apelat o resursă numită `greeting` folosind `read_resource`.
-- Invocat o unealtă numită `add` folosind `call_tool`.
+- constructorul SDK-ului modern. `greeting` Fiecare apel de instrument specifică numele instrumentului și o `read_resource`.
+- de argumente necesare instrumentului respectiv. `add` Instrumentele serverului așteaptă nume specifice pentru parametri `call_tool`.
 
-#### .NET
+#### precum „a”, „b” pentru operații matematice
 
-1. Să adăugăm un cod pentru apelarea unei unelte:
+1. Rezultatele sunt returnate ca obiecte
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Pentru a afișa rezultatul, iată un cod pentru a face asta:
+1. care conțin răspunsul serverului.
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
-
-#### Java
-
-```java
-// Apelarea diferitelor instrumente de calculator
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-System.out.println("Add Result = " + resultAdd);
-
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
-System.out.println("Subtract Result = " + resultSubtract);
-
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
-System.out.println("Multiply Result = " + resultMultiply);
-
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
-System.out.println("Divide Result = " + resultDivide);
-
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
-System.out.println("Help = " + resultHelp);
-```
-
-În codul precedent am:
-
-- Apelat mai multe unelte calculator folosind metoda `callTool()` cu obiecte `CallToolRequest`.
-- Fiecare apel de unealtă specifică numele uneltei și un `Map` de argumente necesare de acea unealtă.
-- Uneltele serverului așteaptă nume specifice de parametri (precum „a”, „b” pentru operații matematice).
-- Rezultatele sunt returnate ca obiecte `CallToolResult` care conțin răspunsul de la server.
 
 #### Rust
 
+```java
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
+System.out.println("Add Result = " + resultAdd);
+
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
+System.out.println("Subtract Result = " + resultSubtract);
+
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
+System.out.println("Multiply Result = " + resultMultiply);
+
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
+System.out.println("Divide Result = " + resultDivide);
+
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
+System.out.println("Help = " + resultHelp);
+```
+
+-5- Rularea clientului
+
+- Pentru a rula clientul, introdu următoarea comandă în terminal: `client.tool(...).arguments(...).call()` TypeScript
+- Din `Map` , rulează:
+- Clientul pornește serverul alăturat (; nu este nevoie de un terminal separat pentru server.).
+- Python `CallToolResult` Din
+
+#### , urmează-i instrucțiunile de configurare
+
 ```rust
-// Apelează instrumentul add cu argumentele = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- Rularea clientului
+### și apoi rulează:
 
-Pentru a rula clientul, tastați următoarea comandă în terminal:
+.NET
 
-#### TypeScript
+#### Construiește proiectul serverului alăturat
 
-Adăugați următoarea intrare în secțiunea "scripts" în *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+, apoi rulează `solution/typescript`clientul din
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
-#### Python
+Java `build/index.js` Mai întâi, asigură-te că serverul MCP rulează pe
 
-Apelați clientul cu următoarea comandă:
+#### . Apoi rulează clientul:
+
+Alternativ, poți rula proiectul complet al clientului furnizat în dosarul soluției `solution/python`Rust
+[Din](./solution/python/README.md), urmează ghidul de configurare Rust
 
 ```sh
 python client.py
 ```
 
-#### .NET
+#### și apoi rulează:
+
+Temă [În această temă, vei folosi ceea ce ai învățat despre crearea unui client, dar îți vei crea propriul client.](./solution/server/README.md)Iată un server pe care îl poți folosi și pe care trebuie să-l apelezi prin codul clientului tău. Vezi dacă poți adăuga mai multe funcții serverului pentru a-l face mai interesant.
+TypeScript `solution/dotnet`:
 
 ```sh
 dotnet run
 ```
 
-#### Java
+#### Folosește serverul actual pentru temă. Adaugă un alt instrument, apoi extinde clientul cu revizia fixată pentru a-l apela:
 
-Mai întâi, asigurați-vă că serverul MCP rulează pe `http://localhost:8080`. Apoi rulați clientul:
+Python `http://localhost:8080`.NET
 
 ```bash
-# Compilează proiectul tău
+# Build you project
 ./mvnw clean compile
 
-# Rulează clientul
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Alternativ, puteți rula proiectul complet al clientului furnizat în folderul soluției `03-GettingStarted\02-client\solution\java`:
+Consultă exemplele oficiale pentru a adăuga `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Navigați la directorul soluției
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Compilați și rulați JAR-ul
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-#### Rust
+#### prompturi
+
+și `solution/rust`resurse
+[De asemenea, consultă acest link pentru a vedea cum se apelează](./solution/rust/README.md)prompturi și resurse
 
 ```bash
 cargo fmt
 cargo run
 ```
 
-## Tema
+## Rust
 
-În această temă, veți folosi ce ați învățat pentru a crea un client, dar veți crea propriul client.
+În
 
-Iată un server pe care îl puteți folosi și la care trebuie să apelați prin codul clientului, vedeți dacă puteți adăuga mai multe caracteristici serverului pentru a-l face mai interesant.
+secțiunea anterioară
 
-### TypeScript
+### , ai învățat să creezi un server MCP simplu cu Rust. Poți continua să construiești pe baza lui sau poți consulta acest link pentru mai multe exemple de servere MCP bazate pe Rust:
+
+Exemple de servere MCP
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Creați un server MCP
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Adăugați un instrument de adunare
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Adăugați o resursă de întâmpinare dinamică
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,46 +649,55 @@ server.resource(
   })
 );
 
-// Începeți să primiți mesaje pe stdin și să trimiteți mesaje pe stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-### Python
+### Soluție
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Creează un server MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Adaugă un instrument de adunare
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Adaugă o resursă dinamică de întâmpinare
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
-### .NET
+### Dosarul
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -759,141 +727,104 @@ public static class CalculatorTool
 }
 ```
 
-Consultați acest proiect pentru a vedea cum puteți [adăuga prompturi și resurse](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+soluției [conține clienți specifici fiecărui limbaj. Unii pornesc un server local, în timp ce clientul Java se conectează la un server care rulează separat.](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) Capabilitățile și configurarea diferă; urmează instrucțiunile din README pentru limbajul tău. [📁 Structura soluției](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-De asemenea, verificați acest link pentru cum să invocați [prompturi și resurse](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Alege un limbaj din [indexul soluțiilor](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
-### Rust
+### . Fiecare soluție are propriile fișiere de proiect și propriul ghid de configurare. Dosarul
 
-În [secțiunea anterioară](../../../../03-GettingStarted/01-first-server), ați învățat cum să creați un server MCP simplu cu Rust. Puteți continua să construiți pe această bază sau verificați acest link pentru mai multe exemple de servere MCP bazate pe Rust: [Exemple de server MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+conține un server .NET suplimentar. [🚀 Ce include fiecare soluție](../../../../03-GettingStarted/01-first-server)Fiecare soluție specifică unui limbaj include un proiect sau un script și un README [cu instrucțiuni pentru configurare și rulare.](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
-## Soluția
+## 📖 Utilizarea soluțiilor
 
-Folderul **solution** conține implementări complete, gata de rulare, ale clienților care demonstrează toate conceptele acoperite în acest tutorial. Fiecare soluție include codul clientului și al serverului organizat în proiecte separate, independente.
+Urmează instrucțiunile din README pentru limbajul selectat, pentru a instala dependențele, a construi și a rula clientul. **Ieșire exemplu TypeScript** include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare
 
-### 📁 Structura soluției
+### include un obiect prompt și un mesaj de întâmpinare
 
-Directorul soluției este organizat după limbajul de programare:
+include un obiect prompt și un mesaj de întâmpinare [include un obiect prompt și un mesaj de întâmpinare](./solution/README.md)include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare `solution/server` include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare
+
+### include un obiect prompt și un mesaj de întâmpinare
+
+include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare
+
+### include un obiect prompt și un mesaj de întâmpinare
+
+include un obiect prompt și un mesaj de întâmpinare
+include un obiect prompt și un mesaj de întâmpinare **include un obiect prompt și un mesaj de întâmpinare** include un obiect prompt și un mesaj de întâmpinare
+un șablon, textul unei resurse și rezultatul unui instrument. De exemplu:
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 Ce include fiecare soluție
-
-Fiecare soluție specifică limbajului oferă:
-
-- **Implementare completă a clientului** cu toate caracteristicile din tutorial
-- **Structură funcțională a proiectului** cu dependențe și configurare corespunzătoare
-- **Scripturi pentru build și rulare** pentru configurare și execuție ușoară
-- **README detaliat** cu instrucțiuni specifice limbajului
-- **Exemple de gestionare a erorilor** și procesare a rezultatelor
-
-### 📖 Utilizarea soluțiilor
-
-1. **Navigați la folderul pentru limbajul preferat**:
-
-   ```bash
-   cd solution/typescript/    # Pentru TypeScript
-   cd solution/java/          # Pentru Java
-   cd solution/python/        # Pentru Python
-   cd solution/dotnet/        # Pentru .NET
-   ```
-
-2. **Urmați instrucțiunile din README** din fiecare folder pentru:
-   - Instalarea dependențelor
-   - Construirea proiectului
-   - Rularea clientului
-
-3. **Exemplu de ieșire** pe care ar trebui să o vedeți:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Pentru documentație completă și instrucțiuni pas cu pas, consultați: **[📖 Documentația soluției](./solution/README.md)**
+Pentru documentația completă și instrucțiuni pas cu pas, consultați: **[📖 Documentația soluției](./solution/README.md)**
 
 ## 🎯 Exemple complete
 
-Am furnizat implementări complete și funcționale ale clientului pentru toate limbajele de programare acoperite în acest tutorial. Aceste exemple demonstrează întreaga funcționalitate descrisă mai sus și pot fi folosite ca referințe sau puncte de plecare pentru propriile proiecte.
+Aceste exemple independente ilustrează diferite operațiuni ale clientului. Ele nu
+implementează toate aceleași funcționalități și nu folosesc același transport.
 
 ### Exemple complete disponibile
 
 | Limbaj | Fișier | Descriere |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Client Java complet folosind transport SSE cu gestionare detaliată a erorilor |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Client C# complet folosind transport stdio cu pornire automată a serverului |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Client TypeScript complet cu suport MCP protocol complet |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Client Python complet folosind modele async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Client Rust complet folosind Tokio pentru operațiuni asincrone |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Client Java care folosește HTTP cu transmitere continuă |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Client C complet# care folosește transportul stdio și pornește automat serverul |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Client TypeScript care demonstrează instrumente, o resursă și un prompt |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Client Python asincron care urmărește cursoarele de paginare pentru a lista toate instrumentele disponibile |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Client Rust actual care folosește Tokio pentru operațiuni asincrone |
 
-Fiecare exemplu complet include:
+**Ce a înlocuit acest lucru:** A doua listare Rust a fost eliminată deoarece folosea
+ciclul de viață vechi și o cale inexistentă către un server asociat. Folosiți soluția Rust care poate fi rulată,
+[Soluția Rust](./solution/rust/README.md), care folosește descoperirea modernă.
+Consultați jurnalul de modificări din [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+pentru detalii despre handshake-ul eliminat.
 
-- ✅ **Stabilirea conexiunii** și gestionarea erorilor
-- ✅ **Descoperirea serverului** (unelte, resurse, prompturi unde este cazul)
-- ✅ **Operații calculator** (adunare, scădere, înmulțire, împărțire, ajutor)
-- ✅ **Procesarea rezultatelor** și afișare formatată
-- ✅ **Gestionarea completă a erorilor**
-
-- ✅ **Cod curat, documentat** cu comentarii pas cu pas
-
-### Început cu exemple complete
+### Primii pași cu exemplele complete
 
 1. **Alegeți limbajul preferat** din tabelul de mai sus
-2. **Examinați fișierul cu exemplul complet** pentru a înțelege implementarea completă
-3. **Rulați exemplul** urmând instrucțiunile din [`complete_examples.md`](./complete_examples.md)
-4. **Modificați și extindeți** exemplul pentru cazul dvs. specific
+2. **Examinați fișierul cu exemplul complet** pentru a înțelege implementarea în întregime
+3. **Rulați exemplul** folosind [`complete_examples.md`](./complete_examples.md)
+   sau ghidul soluției Rust
+4. **Modificați și extindeți** exemplul pentru cazul dvs. de utilizare specific
 
-Pentru documentație detaliată despre rularea și personalizarea acestor exemple, vedeți: **[📖 Documentația Exemplului Complet](./complete_examples.md)**
+Pentru documentație detaliată despre rularea și personalizarea acestor exemple, consultați: **[📖 Documentația exemplelor complete](./complete_examples.md)**
 
-### 💡 Soluție vs. Exemple Complete
+### 💡 Soluție versus exemple complete
 
-| **Folder Soluție** | **Exemple Complete** |
+| **Dosarul soluției** | **Exemple complete** |
 |--------------------|--------------------- |
-| Structură completă de proiect cu fișiere de build | Implementări în fișier unic |
-| Gata de rulare cu dependențe | Exemple de cod concentrate |
-| Configurare asemănătoare producției | Referință educațională |
-| Unelte specifice limbajului | Comparare între limbaje |
+| Structură completă a proiectului cu fișiere de compilare | Implementări într-un singur fișier |
+| Gata de rulat, cu dependențele incluse | Exemple de cod axate pe anumite funcționalități |
+| Proiect specific limbajului | Referință în scop educativ |
+| Instrumente specifice limbajului | Comparație între limbaje |
 
-Ambele abordări sunt valoroase - folosiți **folderul soluție** pentru proiecte complete și **exemplele complete** pentru învățare și referință.
+Ambele abordări sunt valoroase — folosiți **dosarul soluției** pentru proiecte complete și **exemplele complete** pentru învățare și consultare.
 
-## Concluzii cheie
+## Idei principale
 
-Concluziile cheie pentru acest capitol despre clienți sunt următoarele:
+Ideile principale ale acestui capitol despre clienți sunt următoarele:
 
-- Pot fi folosiți atât pentru descoperirea, cât și pentru invocarea funcționalităților pe server.
-- Pot porni un server în timp ce el însuși pornește (ca în acest capitol), dar clienții se pot conecta și la servere deja în funcțiune.
-- Sunt o modalitate excelentă de a testa capabilitățile serverului, alături de alternative precum Inspectorul, așa cum a fost descris în capitolul anterior.
+- Pot fi folosiți atât pentru a descoperi, cât și pentru a invoca funcționalități de pe server.
+- Pot porni un server în timp ce pornesc ei înșiși, (ca în acest capitol,) dar clienții se pot conecta și la servere deja pornite.
+- Sunt o modalitate excelentă de a testa capabilitățile serverului, pe lângă alternative precum Inspector, prezentat în capitolul anterior.
+
+## Verificați-vă înțelegerea
+
+De ce se listează instrumentele înainte de a apela unul? Lista îi arată clientului ce instrumente sunt
+disponibile și ce date de intrare așteaptă fiecare instrument.
 
 ## Resurse suplimentare
 
-- [Construirea clienților în MCP](https://modelcontextprotocol.io/quickstart/client)
+- [Crearea clienților în MCP](https://modelcontextprotocol.io/quickstart/client)
 
 ## Exemple
 
@@ -904,9 +835,9 @@ Concluziile cheie pentru acest capitol despre clienți sunt următoarele:
 - [Calculator Python](../../../../03-GettingStarted/samples/python)
 - [Calculator Rust](../../../../03-GettingStarted/samples/rust)
 
-## Următorul pas
+## Ce urmează
 
-- Următorul: [Crearea unui client cu un LLM](../03-llm-client/README.md)
+- În continuare: [Crearea unui client cu un LLM](../03-llm-client/README.md)
 
 ---
 

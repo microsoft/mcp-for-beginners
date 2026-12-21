@@ -1,2364 +1,539 @@
-# MCP ဖွံ့ဖြိုးတိုးတတ်မှုအကောင်းဆုံး ယဉ်ကျေးမှုများ
+# MCP ဖွံ့ဖြိုးရေး အကောင်းဆုံး လုပ်ထုံးလုပ်နည်းများ
 
-[![MCP ဖွံ့ဖြိုးတိုးတတ်မှုအကောင်းဆုံး ယဉ်ကျေးမှုများ](../../../translated_images/my/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP ဖွံ့ဖြိုးရေး အကောင်းဆုံး လုပ်ထုံးလုပ်နည်းများ သင်ခန်းစာဗီဒီယို](../../../translated_images/my/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(ဤသင်ခန်းစာ၏ ဗီဒီယိုကို ကြည့်ရှုရန် အထက်ပါပုံကို နှိပ်ပါ)_
+ဗီဒီယိုသည် ဖြည့်စွက်အထောက်အကူအဖြစ်သာ ဖြစ်သည်။ လက်ရှိပရိုတိုကောလမ်းညွှန်ချက်များနှင့် လုပ်ဆောင်နိုင်သော ဥပမာများကို
+အောက်တွင် အသုံးပြုပါ။
 
-## အနှစ်ချုပ်
+## ခြုံငုံသုံးသပ်ချက်
 
-ဤသင်ခန်းစာသည် MCP ဆာဗာများနှင့် အင်္ဂါရပ်များကို ထုတ်လုပ်ရေးပတ်ဝန်းကျင်တွင် ဖွံ့ဖြိုးတိုးတတ်၊ စမ်းသပ်၊ နှင့် တပ်ဆင်ရာတွင် တိုးတက်၍ အကောင်းဆုံးယူသုံးသည့် ယဉ်ကျေးမှုများအပေါ် အထူးစူးစိုက်ထားသည်။ MCP စနစ်များ ကြီးထွားပြီး အရေးပါလာသည်နှင့်အမျှ၊ သက်ဆိုင်ရာနည်းလမ်းများကို လိုက်နာခြင်းဖြင့် ယုံကြည်ရမှု၊ ထိန်းသိမ်းမူနှင့် ပေါင်းစည်းဆက်သွယ်နိုင်မှုကို သေချာစေရန် အထောက်အကူဖြစ်စေသည်။ ဤသင်ခန်းစာသည် လက်တွေ့သုံး MCP အကောင်အထည်ဖော်မှုမှ ရရှိသော ကျွမ်းကျင်မှုများကို စုစည်းပေးကာ ခိုင်မာ၍ ထိရောက်သော ဆာဗာများ၊ အရင်းအမြစ်များ၊ အကြောင်းကြားချက်များနှင့် ကိရိယာများ ပြင်ဆင်ဖန်တီးရာတွင် လမ်းညွှန်မှု အဖြစ် အသုံးပြုနိုင်မည်ဖြစ်သည်။
+ယုံကြည်စိတ်ချရသော Model Context Protocol (MCP) ကိရိယာများ တည်ဆောက်ရာတွင် အချက်သုံးချက်ကို စစ်ဆေးပါ။
+ကလိုင်းယင့်နှင့် ဆာဗာအကြား ဖလှယ်သည့် မက်ဆေ့ချ်များ၊ သင့်အက်ပ်၏ လုပ်ဆောင်ပုံနှင့်
+၎င်းက ခေါ်ယူအသုံးပြုသည့် ပြင်ပဝန်ဆောင်မှုများ ဖြစ်သည်။ ယူနစ်စမ်းသပ်မှု အောင်မြင်ရုံဖြင့်
+ကလိုင်းယင့်နှင့် ဆာဗာ ဆက်သွယ်နိုင်ကြောင်း သို့မဟုတ် ဖြန့်ချိမှုသည် ထုတ်လုပ်ရေးအဆင့်အတွက် အဆင်သင့်ဖြစ်ကြောင်း မသက်သေပြနိုင်ပါ။
 
-## သင်ယူရမည့် ရည်မှန်းချက်များ
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ကို အခြေခံထားသည်။ ၎င်းတွင် Python MCP ဆာဗာနှင့် ကလိုင်းယင့်တစ်ခုအပြင် ရွေးချယ်နိုင်သော SQLite
+ယုံကြည်စိတ်ချရမှု လေ့ကျင့်ခန်းတစ်ခု ပါဝင်သည်။ ဥပမာများတွင် စိတ်ကူးယဉ်ဒေတာကို အသုံးပြုထားပြီး cloud
+အကောင့် သို့မဟုတ် model API key မလိုအပ်ပါ။
 
-ဤသင်ခန်းစာပြီးဆုံးမှုပြုနောက် မင်းသည် အောက်ပါများကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်-
+**အဆင့်:** အလယ်အလတ်။ **ကြာချိန်:** ပြင်ဆင်ခြင်းနှင့် ဒေါင်းလုဒ်လုပ်ခြင်းအချိန် မပါဝင်ဘဲ ၂၀–၄၀ မိနစ်။
 
-- MCP ဆာဗာနှင့် အင်္ဂါရပ်များဒီဇိုင်းတွင် ကဏ္ဍလုပ်ငန်းအကောင်းဆုံး ယဉ်ကျေးမှုများအသုံးပြုခြင်း
-- MCP ဆာဗာများအတွက် ပြည့်စုံသော စမ်းသပ်မှု မဟာဗျူဟာများ ဖန်တီးခြင်း
-- စုပ်ရှိုင်းမှုပူဇော်လုပ်ငန်းများအတွက် ထိရောက်ပြီး ပြန်လည်အသုံးပြုနိုင်သော လုပ်ငန်းစဉ်ပုံစံများ ဒီဇိုင်းဆွဲခြင်း
-- MCP ဆာဗာများတွင် မှားယွင်းမှု ကိုင်တွယ်မှု၊ မှတ်တမ်းတင်ခြင်းနှင့် ကြည့်ရှုနိုင်မှု ကျွမ်းကျင်စွာ အကောင်အထည်ဖော်ခြင်း
-- လုပ်ဆောင်မှု၊ လုံခြုံမှုနှင့် ထိန်းသိမ်းမှု အတွက် MCP အကောင်အထည်ဖော်မှု အာဆီမပြည့်စုံစွာ တိုးတက်ကောင်းမွန်အောင် ပြုလုပ်ခြင်း
+## မစတင်မီ
 
-## MCP အခြေခံ 원칙များ
+ပြီးမြောက်ထားပါ [လက်တွေ့ အကောင်အထည်ဖော်ခြင်း](../04-PracticalImplementation/README.md)
+သို့မဟုတ် ၎င်းနှင့်ညီမျှသော ပထမဆုံး MCP ဆာဗာနှင့် ကလိုင်းယင့် လေ့ကျင့်ခန်းကို။ သင်သည်
+Python လုပ်ဆောင်ချက်များ၊ JSON အရာဝတ္ထုများ၊ ကွန်မန်းလိုင်းကိရိယာများနှင့် MCP ဝေါဟာရများကို ရင်းနှီးထားသင့်သည်။
+*ကလိုင်းယင့်*, *ဆာဗာ*, နှင့် *ကိရိယာ*. ထုတ်လုပ်ရေးပတ်ဝန်းကျင်တွင် ဖြန့်ချိမှုအတွေ့အကြုံ မလိုအပ်ပါ။
 
-အထူးအကောင်အထည်ဖော်မှု လုပ်ငန်းစဉ်များတွင် ဝင်မတတ်မီ MCP ဖွံ့ဖြိုးတိုးတတ်မှု အကျိုးသက်ရောက်မှုအတွက် အရေးကြီးသော အခြေခံ 원칙များကို နားလည်ရန် အရေးကြီးသည်-
+အောက်ပါ စာရွက်စာတမ်းရှာဖွေမှုမှ စတင်ပြီး၊ လက်တွေ့လုပ်ဆောင်မှုတစ်ခုစီကို မြင်သာသောရလဒ်နှင့် ချိတ်ဆက်ရန် ၎င်း၏
+စမ်းသပ်မှုများကို အသုံးပြုပါ။ အသိပညာစစ်ဆေးမှုအပြီးတွင် ရွေးချယ်နိုင်သော ယုံကြည်စိတ်ချရမှုသင်ခန်းစာကို ရွေးပါ သို့မဟုတ်
+ဖြစ်ရပ်လေ့လာမှုများကို ဆက်လက်ကြည့်ရှုပါ။
 
-1. **စံပြ ဆက်သွယ်မှု**: MCP သည် JSON-RPC 2.0 ကို အခြေခံသော အတိုင်းအတာဖြစ်ပြီး၊ ဘာသာပြန်၊ တုံ့ပြန်မှုနှင့် ထားရှိမည့် မှားယွင်းမှုများ ပုံစံတူစွာ ပြုလုပ်ပါသည်။
-2. **အသုံးပြုသူ ဦးစီးခံ ဒီဇိုင်း**: MCP အကောင်အထည်ဖော်မှုများတွင် အသုံးပြုသူ၏ သဘောတူညီချက်၊ ထိန်းချုပ်မှုနှင့် ပွင့်လင်းမှုကို အမြဲတမ်း သီးခြားထားပါ။
-3. **လုံခြုံရေး ဦးစားပေးခြင်း**: ခိုင်မာသော လုံခြုံရေး အရေးယူချက်များ၊ အထောက်အပံ့၊ ခွင့်ပြုခွင့်၊ စစ်ဆေးမှု နှင့် အသုံးပြုမှု အတိုင်းအတာများကို ကောင်းစွာ ပေါင်းစည်းပါ။
-4. **模块化 သုံးဆောင်မှု**: MCP ဆာဗာများကို တစ်ခုချင်းစီ ကိရိယာများနှင့် အရင်းအမြစ်များသည် ပန်းပုများသင့်သလို ရှင်းလင်းထားသော ရည်ရွယ်ချက်ရှိသော ဖွဲ့စည်းမှုဖြင့် ဒီဇိုင်း ဆွဲပေးပါ။
-5. **ပြည်တွင်းအခြေအနေနှင့် ဆက်သွယ်မှု**: MCP ၏တောင်းဆိုချက်များအားဖြင့် အခြေအနေကို ထိန်းသိမ်းထားသည့် စနစ်များကို အသုံးပြု၍ ပိုမိုတိကျမှု၊ သဘောအရောက်ရထောက်ခံမှုရှိသော ဆက်သွယ်မှုများ ပေးနိုင်ပါသည်။
+## သင်ယူမှု ရည်မှန်းချက်များ
 
-## တရားဝင် MCP အကောင်းဆုံး ယဉ်ကျေးမှုများ
+ဤသင်ခန်းစာအဆုံးတွင် သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်။
 
-အောက်ပါ အကောင်းဆုံး ယဉ်ကျေးမှုများမှာ တရားဝင် Model Context Protocol စာတမ်းတွင် ပါဝင်သော ယဉ်ကျေးမှုများဖြစ်သည်-
+- သတ်မှတ်ကန့်သတ်ထားသော ထည့်သွင်းတန်ဖိုးများနှင့် ဖွဲ့စည်းတည်ဆောက်ထားသော ထုတ်ပေးချက်များပါသည့် ရည်ရွယ်ချက်ရှင်းလင်းသော ကိရိယာများကို ဒီဇိုင်းဆွဲခြင်း။
+- ပရိုတိုကောအမှားများနှင့် ကိရိယာလုပ်ဆောင်မှု အမှားများကို ခွဲခြားသိရှိခြင်း။
+- အမှားများကို ဖုံးကွယ်ခြင်း သို့မဟုတ် မသေချာသော ရေးသားမှုလုပ်ဆောင်ချက်များကို ထပ်လုပ်ခြင်းမရှိဘဲ ကိရိယာများကို ပေါင်းစပ်အသုံးပြုခြင်း။
+- အက်ပ်၏ လုပ်ဆောင်ပုံ၊ ကလိုင်းယင့်-ဆာဗာ ဆက်သွယ်မှုနှင့် မူရင်းမက်ဆေ့ချ်များကို
+  သီးခြားစီ စမ်းသပ်ခြင်း။
+- လေ့ကျင့်ခန်းတစ်ခုကို ထုတ်လုပ်ရေးဖြန့်ချိမှုဟု မမှားယွင်းစေဘဲ ဝင်ရောက်ခွင့်ထိန်းချုပ်မှု၊ စောင့်ကြည့်မှု၊ ကက်ရှ်အသုံးပြုမှုနှင့် စွမ်းဆောင်ရည်စမ်းသပ်မှုများကို
+  စီစဉ်ခြင်း။
 
-### လုံခြုံရေး အကောင်းဆုံး ယဉ်ကျေးမှုများ
+## MCP အခြေခံမူများ
 
-1. **အသုံးပြုသူ သဘောတူညီချက်နှင့် ထိန်းချုပ်မှု**: ဒေတာသို့ ဝင်ရောက်ခြင်းသို့မဟုတ် လုပ်ဆောင်ချက်များ ဆောင်ရွက်ရန် မတိုင်မီ အသုံးပြုသူ၏ ပထမဆုံး သဘောတူညီချက်ကို လိုအပ်ပါသည်။ မျှဝေလိုသော ဒေတာနှင့် ခွင့်ပြုလိုသော လုပ်ဆောင်ချက်များကို ပြတ်သားမှုရှိစွာ ထိန်းချုပ်ပေးပါ။
-2. **ဒေတာ လုံခြုံမှု**: အသုံးပြုသူ၏ သဘောတူညီချက်ရှိသော ဒေတာကာကွယ်မှုကို ချမှတ်ပြီး၊ ခွင့်မရှိသော ဒေတာ ပေးပို့ခြင်းမှ ကာကွယ်ပါ။
-3. **ကိရိယာ လုံခြုံမှု**: အရာအားလုံး သုံးစွဲရန်မတိုင်မီ အသုံးပြုသူ သဘောတူညီချက် ရရှိရန် လိုအပ်သည်။ ကိရိယာ၏ လုပ်ဆောင်မှုကို အသုံးပြုသူ နားလည်စေပြီး၊ ခိုင်မာသော လုံခြုံရေးနယ်မြေများကို ထိန်းသိမ်းပါ။
-4. **ကိရိယာ ခွင့်ပြုခွင့် ထိန်းချုပ်မှု**: ကိရိယာအသုံးပြုခွင့်ကို အစည်းအဝေးအတွင်း ထိန်းချုပ်၍၊ သတ်မှတ်ထားသော ကိရိယာများသာ အသုံးပြုခွင့်ရရှိပါစေ။
-5. **အထောက်အထားစစ်ဆေးမှု**: API key များ၊ OAuth token များ သို့မဟုတ် အခြားလုံခြုံသော အထောက်အထားစနစ်များကို အသုံးပြု၍ စနစ်ပေါ်တွင် ဝင်ရောက်ခွင့်ပြုခြင်း မတိုင်မီ ပြည့်စုံသော အထောက်အထား ဖော်ပြပါ။
-6. **အချက်အလက် စစ်ဆေးခြင်း**: ကိရိယာအသုံးပြုမှုများအားလုံးအတွက် ပုံမှန်အတိုင်း စစ်ဆေးမှု ထည့်သွင်းလိုက်နာပြီး၊ မမှန်ကန်သောလေ သို့မဟုတ် မကောင်းသော ထည့်သွင်းချက်များ မရောက်ရှိစေရန် ကြပ်မတ်ပါ။
-7. **နှုန်းထား ကန့်သတ်မှု**: ဆာဗာအရင်းအမြစ်များကို မသန့်ရှင်းစွာ အသုံးပြုမှု မဖြစ်အောင် နှုန်းထား ကန့်သတ်ခြင်း အကောင်အထည်ဖော်ပါ။
+MCP သည် JSON-RPC 2.0 ကို အသုံးပြုသည်။ (တောင်းဆိုချက်များတွင် နည်းလမ်းကို သတ်မှတ်ပြီး ကိုက်ညီသော
+တုံ့ပြန်ချက်ကို ရှာဖွေရန် ID ပါဝင်သည်)။ REST လမ်းကြောင်းများကို စံသတ်မှတ်ထားသော စုစည်းမှု၊ ဥပမာ
+`GET /tools` သို့မဟုတ် `POST /mcp/execute`ကဲ့သို့ မဟုတ်ပါ။ Streamable HTTP အတွက် JSON-RPC နည်းလမ်းများကို
+ဆာဗာ၏ MCP POST endpoint သို့ ပို့ပါ။ stdio အတွက် ဆာဗာလုပ်ငန်းစဉ်၏ standard input နှင့် output stream များမှတစ်ဆင့် လိုင်းခြားထားသော
+မက်ဆေ့ချ်များကို ဖလှယ်ပါ။
 
-### အကောင်အထည် ဖော်ခြင်း အကောင်းဆုံး ယဉ်ကျေးမှုများ
+SDK ( (ဆော့ဖ်ဝဲဖွံ့ဖြိုးရေးကိရိယာအစုံ) ) သည် ကလိုင်းယင့် သို့မဟုတ် ဆာဗာကို အကောင်အထည်ဖော်ရန်
+ကုဒ်ကို ပံ့ပိုးပေးသည်။ Schema တစ်ခုသည် ထည့်သွင်းမှု သို့မဟုတ် ထုတ်ပေးမှု၏ ပုံစံနှင့် ကန့်သတ်ချက်များကို ဖော်ပြသည်။
+ခွင့်ပြုချက်ပေးခြင်းသည် သတ်မှတ်အတည်ပြုထားသော ခေါ်ဆိုသူတစ်ဦးက လုပ်ဆောင်ချက်တစ်ခုကို လုပ်ဆောင်ခွင့်ရှိမရှိ ဆုံးဖြတ်ပေးသည်။ လုပ်ဆောင်ချက်တစ်ခုကို
+ထပ်လုပ်လျှင် *အကျိုးသက်ရောက်မှုကို ထပ်မံမဖြစ်စေပါက ၎င်းကို idempotent* ဟု ဆိုသည်။
 
-1. **စွမ်းရည် ထိန်းညှိခြင်း**: ချိတ်ဆက်စဉ်မှာ အထောက်အပံ့ပေးသော လက္ခဏာများ၊ ကွန်ရက် ဗားရှင်းများ၊ ရရှိနိုင်သော ကိရိယာများနှင့် အရင်းအမြစ်များကို လဲလှယ်ဆွေးနွေးပါ။
-2. **ကိရိယာ ဒီဇိုင်း**: တစ်ခုချင်း စိတ်ဝင်စားစရာကောင်းပြီး စိတ်ကြိုက်လုပ်ငန်းများကို ဖြေရှင်းနိုင်သော ကိရိယာများ ဖန်တီးပါ၊ မတူညီသည့် လုပ်ငန်းစဉ်အခက်အခဲများကို တစ်ခါတည်းထိန်းသိမ်းပြီး ကိရိယာကြီးတစ်ခု မဖန်တီးပါနှင့်။
-3. **မှားယွင်းမှု ကိုင်တွယ်မှု**: ပြသနာများအား ခွဲခြမ်းပြီး အဆင်မပြေမှုများကို ထိရောက်စွာ ကိုင်တွယ်နိုင်ရေး ပြဿနာစာသားများနှင့် ကုဒ်များကို ပြုလုပ်ပါ။
-4. **မှတ်တမ်းတင်ခြင်း**: စနစ် အလုပ်လုပ်ငန်းများကို စစ်ဆေးရန်၊ အမှားရှာဖွေရန်နှင့် မော်ဒယ် သဘောတူညီချက် ဆက်သွယ်မှုကို ကြည့်ရှုရန် အတွင်း ပါရမီတာဖြင့် မှတ်တမ်းများ ပြုလုပ်ပါ။
-5. **တိုးတက်မှု ဆန်းစစ်ခြင်း**: အချိန်ကြာ ကြာအာဏာအသုံးပြုရန် လုပ်ငန်းများ အတွက် တိုးတက်မှုကို သတင်းပို့ပါက အသုံးပြုသူများ၏ တုံ့ပြန်မှုကို မြန်ဆန်စေပါ။
-6. **တောင်းဆိုမှု ပယ်ဖျက်မှု**: မလိုအပ်တော့သော သို့မဟုတ် ကြာရှည်နေသော တောင်းဆိုမှုများကို ဖောက်သည်အနေဖြင့် ပယ်ဖျက်နိုင်စေပါ။
+### ရှာဖွေတွေ့ရှိခြင်းနှင့် ကိရိယာခေါ်ဆိုမှုမှ စတင်ပါ
 
-## ထပ်မံ အညွှန်းများ
+ဤသင်ခန်းစာ၏ နောက်ပိုင်းတွင်ပါသော ဒေသတွင်းဥပမာသည် အောက်ပါအဆင့်များအတိုင်း လုပ်ဆောင်သည်။
 
-MCP အကောင်းဆုံး ယဉ်ကျေးမှုများအတွက် နောက်ဆုံး ထုတ်ဝေထားသော အချက်အလက်များကို ကြည့်ရန်-
+1. ကလိုင်းယင့်က ဆာဗာကို ၎င်းက ပံ့ပိုးသည့် ပရိုတိုကောဗားရှင်းများနှင့် စွမ်းဆောင်ရည်များကို
+   မေးမြန်းသည်။ ဤအဆင့်ကို *ရှာဖွေတွေ့ရှိခြင်း* ဟုခေါ်ပြီး အသုံးပြုသည် `server/discover`.
+2. ကလိုင်းယင့်က ဆာဗာက ပံ့ပိုးကြောင်း စစ်ဆေးပြီး `2026-07-28` ကို ခေါ်ဆိုသည်
+   `search_documents`။ စမ်းသပ်မှုများက ရရှိနိုင်သော ကိရိယာများကိုလည်း စစ်ဆေးသည်။
+3. ဆာဗာက ရလဒ်ကို ပြန်ပေးပြီး ကလိုင်းယင့်က ကိရိယာအမှား ရှိမရှိ စစ်ဆေးကာ
+   ရလဒ်ကို အသုံးမပြုမီ အတည်ပြုသည်။
 
-- [MCP စာတမ်းများ](https://modelcontextprotocol.io/)
-- [MCP အကျဉ်းချုပ် ထုတ်ပြန်ချက် (2025-11-25)](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [GitHub Repository](https://github.com/modelcontextprotocol)
-- [လုံခြုံရေး အကောင်းဆုံး ယဉ်ကျေးမှုများ](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
-- [OWASP MCP ထိပ်တန်း ၁၀](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - လုံခြုံမှု အန္တရာယ်များနှင့် ဖြေရှင်းချက်များ
-- [MCP လုံခြုံမှု စစ်ပွဲ (Sherpa)](https://azure-samples.github.io/sherpa/) - လက်တွေ့ လုံခြုံမှု လေ့ကျင့်မှု
+တောင်းဆိုချက်တိုင်းတွင် ပရိုတိုကောဗားရှင်း၊ ကလိုင်းယင့်အမှတ်အသားနှင့် ကလိုင်းယင့်
+စွမ်းဆောင်ရည်များကို metadata အရာဝတ္ထုတစ်ခုအတွင်း ထည့်သွင်းထားပြီး ၎င်းကို `_meta`ဟု ခေါ်သည်။ ဤ metadata သည်
+အထောက်အထားဖြစ်ကြောင်း သက်သေမပြပါ။ ကာကွယ်ထားသော လုပ်ဆောင်ချက်များအတွက် အထောက်အထားစစ်ဆေးခြင်းနှင့် ခွင့်ပြုချက်ပေးခြင်း လိုအပ်နေဆဲဖြစ်သည်။
+ဤပြင်ဆင်ချက်တွင် တောင်းဆိုချက်များသည် MCP handshake သို့မဟုတ် ပရိုတိုကော session ကို အားမကိုးပါ။
 
-## လက်တွေ့ အကောင်အထည်ဖော်မှု နမူနာများ
+Streamable HTTP အတွက် `MCP-Protocol-Version` နှင့် `Mcp-Method` header များကို ပို့ပါ။
+ထို့အပြင် `Mcp-Name` အတွက် `tools/call`, `resources/read`ကိုလည်း ပို့ပါ။ `prompts/get`.
+header တန်ဖိုးတစ်ခုစီသည် တောင်းဆိုချက်ကိုယ်ထည်ရှိ သက်ဆိုင်ရာအကွက်နှင့် ကိုက်ညီရမည်။
+ဒေသတွင်းလေ့ကျင့်ခန်းတွင် stdio ကို အသုံးပြုသဖြင့် ဤ HTTP header များကို စမ်းသပ်မည်မဟုတ်ပါ။
 
-### ကိရိယာ ဒီဇိုင်း အကောင်းဆုံး ယဉ်ကျေးမှုများ
+### လိုအပ်သည့်အခါ စစ်ဆေးရမည့် အင်္ဂါရပ်များ
 
-#### ၁။ တစ်ခုတည်းတာဝန်ယူမှု 원칙
+နမူနာတွင် MCP ၏ အစိတ်အပိုင်းအနည်းငယ်ကိုသာ အသုံးပြုထားသည်။ သင့်အက်ပ်တွင် အခြား
+အင်္ဂါရပ်များ ထည့်သွင်းပါက ၎င်းတို့ကို သီးခြားစီ စမ်းသပ်ပါ။
 
-MCP ကိရိယာတိုင်း သီးခြားပြီး ရည်ရွယ်ချက်ရှင်းလင်းသော တာဝန်ရှိရမည်။ တစ်ချက်တည်းလက်ခံ၍ မျိုးစုံ ပြဿနာများကို ကိုင်တွယ်ရန် ကြိုးစားသော ကိရိယာကြီးများ မဖန်တီးပဲ၊ အထူးပြုသည့် ကိရိယာများကို ရှင်းရှင်းလင်းလင်း ဖန်တီးပါ။
+| သင့်အက်ပ်တွင် လိုအပ်ပါက... | ဤလုပ်ဆောင်ပုံကို စစ်ဆေးပါ |
+| --- | --- |
+| ရလဒ်များ သို့မဟုတ် ပြန်လည်အသုံးပြုနိုင်သော တုံ့ပြန်ချက်များ | `resultType` သည် `"complete"` ဖြစ်သည် `"input_required"`သို့မဟုတ် `"task"` ဖြစ်သည်၊ သို့မဟုတ် Tasks extension ကို ညှိနှိုင်းသတ်မှတ်ထားပါက၊ သင်မသိသော တန်ဖိုးကို ပယ်ချပါ။ ရှာဖွေတွေ့ရှိမှု၊ စာရင်းများနှင့် ရင်းမြစ်ဖတ်ရှုမှုများတွင် ကက်ရှ်အချက်အလက် ပါဝင်သည်။ `ttlMs` သည် တုံ့ပြန်ချက်ကို မည်မျှကြာ ပြန်လည်အသုံးပြုနိုင်ကြောင်း ဖော်ပြပြီး `cacheScope` သည် မည်သည့်နေရာတွင် ပြန်လည်အသုံးပြုနိုင်ကြောင်း ဖော်ပြသည်။ |
+| ပြောင်းလဲမှု အသိပေးချက်များ | ကို အသုံးပြုရန် သဘောတူပါ။ `subscriptions/listen`ပြောင်းလဲမှုအသိပေးချက်သည် တောင်းဆိုချက်တစ်ခုချင်းစီအတွက် တိုးတက်မှုအပ်ဒိတ်များနှင့် သီးခြားဖြစ်သည်။ |
+| တောင်းဆိုချက်တစ်ခုပြီးမြောက်ရန် ဖလှယ်မှုတစ်ကြိမ်ထက်ပိုလိုခြင်း | အကြိမ်များစွာ အသွားအပြန်ပြုလုပ်သော တောင်းဆိုချက် (MRTR) သည် တူညီသော `requestState` နှင့် JSON-RPC ID အသစ်တစ်ခုဖြင့် ဆက်လက်လုပ်ဆောင်သည်။ ထိုအခြေအနေကို ယုံကြည်စိတ်ချရသည်ဟု မယူဆမီ ဆာဗာသည် ၎င်း၏ တည်ကြည်မှန်ကန်မှု၊ ခေါ်ဆိုသူ၊ မူလတောင်းဆိုချက်နှင့် သက်တမ်းကုန်ဆုံးချိန်ကို အတည်ပြုသည်။ |
+| အချိန်ကြာမြင့်စွာ လုပ်ဆောင်ရသော အလုပ် | စမ်းသပ်ဆဲ Tasks API ကို အသုံးပြုမည့်အစား ရွေးချယ်နိုင်သော Tasks extension ကို အသုံးပြုပါ။ `2025-11-25`Task ID တစ်ခုရှိခြင်းက ရေးသားမှုလုပ်ဆောင်ချက် ထပ်ဖြစ်ခြင်းကို မတားဆီးနိုင်ပါ။ |
 
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+ရွေးချယ်ထားသော ပြင်ဆင်ချက်ကို အကောင်အထည်ဖော်ထားသည့် SDK ကို အသုံးပြုပြီးနောက်၊ အမှန်တကယ်အသုံးပြုမည့် ပို့ဆောင်ရေးနည်းလမ်းမှတစ်ဆင့် ပို့သည့် မက်ဆေ့ချ်များကို
+စမ်းသပ်ပါ။ တင်သွင်းမှု အောင်မြင်ခြင်း သို့မဟုတ် ဗားရှင်းတစ်ခု သတ်မှတ်ထားခြင်းတစ်ခုတည်းဖြင့်
+ကိုက်ညီမှုရှိကြောင်း မသတ်မှတ်နိုင်ပါ။ ယခင်ကလိုင်းယင့်များကို ပံ့ပိုးမပံ့ပိုးသည်မှာ သီးခြား
+ဆုံးဖြတ်ချက်ဖြစ်ပြီး ၎င်းအတွက် သီးခြားစမ်းသပ်မှုများ လိုအပ်သည်။ [ဗားရှင်းသတ်မှတ်ခြင်းဆိုင်ရာ စည်းမျဉ်းများ][versioning],
+[ပို့ဆောင်ရေးနည်းလမ်းဆိုင်ရာ သတ်မှတ်ချက်][http]နှင့် [ပြောင်းလဲမှုမှတ်တမ်း][changelog] တွင် အသေးစိတ်ကို ဖော်ပြထားသည်။
+
+## တရားဝင် MCP အကောင်းဆုံးလုပ်ထုံးလုပ်နည်းများ
+
+### အသုံးပြုသူထိန်းချုပ်မှုနှင့် ခွင့်ပြုချက်ပေးခြင်း
+
+၏ [ကိရိယာများ သတ်မှတ်ချက်][tools] တွင် လူသားက ပါဝင်ကြီးကြပ်ခြင်း၊ ကိရိယာ
+လုပ်ဆောင်မှုများကို မြင်သာစေခြင်းနှင့် အတည်ပြုချက်တောင်းခံခြင်းတို့ကို အကြံပြုထားပြီး၊ အထူးသဖြင့် အရေးကြီးသောလုပ်ဆောင်ချက်များအတွက် ဖြစ်သည်။ သို့သော် ၎င်းက
+တစ်ခုခုကို **မ** လိုအပ်သည်ဟု မသတ်မှတ်ထားပါ၊ သီးသန့်အသုံးပြုသူမျက်နှာပြင်တစ်မျိုးမျိုး သို့မဟုတ် ကိရိယာခေါ်ဆိုမှုတိုင်းမတိုင်မီ အသစ်တစ်ဖန် အတည်ပြု
+သည့် dialog ကိုလည်း မလိုအပ်ပါ။ လုပ်ဆောင်ချက်၏ အန္တရာယ်နှင့် ကိုက်ညီသော အက်ပ်ခွင့်ပြုချက်မူဝါဒကို ရွေးချယ်ပါ။ အတည်ပြုချက်ကို ဆာဗာ၏
+ခွင့်ပြုချက်ပေးခြင်းအစားထိုးအဖြစ် ဘယ်တော့မှ မသုံးပါနှင့်။
+။
+
+ကာကွယ်ထားသော တောင်းဆိုချက်တိုင်းတွင် အထောက်အထားနှင့် ခွင့်ပြုချက်များကို အတည်ပြုပါ။ ယုံကြည်စိတ်ချရသော သယ်ယူပို့ဆောင်ရေး သို့မဟုတ် ဆာဗာအခြေအနေမှ
+principal ကို သတ်မှတ်ပါ၊ model က ပေးသော
+`caller_id`၊ အခန်းကဏ္ဍ သို့မဟုတ် tenant မှ မသတ်မှတ်ပါနှင့်။ ပြန်ပေးသော စာရွက်စာတမ်း ID သို့မဟုတ် workflow handle သည်
+အခြေအနေကို ရည်ညွှန်းခြင်းသာဖြစ်ပြီး ၎င်းကို ဝင်ရောက်အသုံးပြုခွင့် မပေးပါ။
+
+အဝေးမှ HTTP ဖြန့်ချိမှုများအတွက် [ခွင့်ပြုချက်သတ်မှတ်ချက်][auth]
+နှင့် သယ်ယူပို့ဆောင်ရေးဆိုင်ရာ လိုအပ်ချက်များကို လိုက်နာပါ။ ၎င်းတို့တွင် Origin ကို အတည်ပြုခြင်း၊ သင့်လျော်သော
+အထောက်အထားစစ်ဆေးခြင်း၊ နှုန်းကန့်သတ်ခြင်းနှင့် တောင်းဆိုချက်အရွယ်အစားကို ကန့်သတ်ခြင်းတို့ ပါဝင်သည်။ အထောက်အထားများကို
+ရည်ရွယ်ထားသော issuer နှင့် audience အတွက်သာ ကန့်သတ်ထားပါ။ upstream
+token တစ်ခုကို အထွေထွေအသုံးပြုနိုင်သော အထောက်အထားအဖြစ် မလွှဲပို့ပါနှင့်။
+
+### ထည့်သွင်းမှု၊ ထုတ်ပေးမှုနှင့် အင်္ဂါရပ်နယ်နိမိတ်များ
+
+JSON Schema ဖြင့် ထည့်သွင်းတန်ဖိုးများကို ဖော်ပြပြီး လုပ်ဆောင်ချိန်တွင်လည်း တူညီသော ကန့်သတ်ချက်များကို အတည်ပြုပါ။
+ကဲ့သို့ တိကျကျ ကန့်သတ်ထားသော လုပ်ဆောင်ချက်များကို အသုံးပြုပါ `search_documents(category, limit)` အစား
+အထွေထွေရည်ရွယ်ချက်သုံး SQL လုပ်ဆောင်ချက်ကိရိယာကို အသုံးမပြုပါနှင့်။ နေရာယူတန်ဖိုးများဖြင့် ဒေတာဘေ့စ်တန်ဖိုးများကို ချိတ်ဆက်ပါ။
+အကြောင်းပြချက်တန်ဖိုးများကို ပေါင်းချိတ်၍ SQL မတည်ဆောက်ပါနှင့်၊ သော့ချက်စာလုံးစစ်ထုတ်ခြင်းကိုလည်း အားမကိုးပါနှင့်။
+
+ခေါ်ဆိုသူလိုအပ်သည့် အကွက်များကိုသာ ပြန်ပေးပါ။ ကိရိယာတစ်ခုက `outputSchema`,
+ကို ကြေညာပါက ၎င်း၏ `structuredContent` သည် သတ်မှတ်ချက်နှင့် ကိုက်ညီရမည်။ ကိရိယာဖော်ပြချက်များ၊ မှတ်ချက်များ၊
+ရင်းမြစ်စာသားနှင့် နောက်ဆက်တွဲအကြောင်းအရာများကို ညွှန်ကြားချက် သို့မဟုတ် အာဏာပိုင်မှုအဖြစ်မဟုတ်ဘဲ ဒေတာအဖြစ် သဘောထားပါ။
+
+ကန့်ကွက်ထားသော Roots၊ Sampling၊ Logging သို့မဟုတ် Dynamic Client Registration များအပေါ် မှီခိုမှုအသစ် မထည့်ပါနှင့်။
+တွင် [ကန့်ကွက်ထားသော အင်္ဂါရပ်များစာရင်း][deprecated] က
+ပြောင်းရွှေ့အသုံးပြုရန် နည်းလမ်းများနှင့် ကိုက်ညီမှုကာလကို ရှင်းပြထားသည်။
+
+## လက်တွေ့ အကောင်အထည်ဖော်မှု ဥပမာများ
+
+### စာရွက်စာတမ်းရှာဖွေမှုကို လုပ်ဆောင်ပါ
+
+လိုအပ်ချက်များ- **Python 3.13**, ပါဝင်သည့် `sqlite3`နှင့် သတ်မှတ်ထားသော dependency များကို
+ထည့်သွင်းရန် အင်တာနက်အသုံးပြုခွင့်။ repository root မှ virtual environment တစ်ခုဖန်တီးပြီး
+အသုံးပြုရန် စတင်ပါ။
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS သို့မဟုတ် Linux တွင် `python3 -m venv .venv` ကို အသုံးပြုပါ၊
+`source .venv/bin/activate` အစား။ ထို့နောက် repository root မှ အောက်ပါအတိုင်း လုပ်ဆောင်ပါ။
+ပတ်ဝန်းကျင် variable သည် ကလိုင်းယင့်နှင့် ၎င်း၏ ဆာဗာ subprocess အတွက် Python ၏ standard stream များကို buffering မလုပ်စေရန်
+ပြုလုပ်သည်။
+
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
+
+macOS သို့မဟုတ် Linux တွင် `export PYTHONUNBUFFERED=1` ကို သတ်မှတ်ပါ၊ အစားထိုးအသုံးပြုပြီး လမ်းကြောင်းများတွင် forward
+slash များကို အသုံးပြုပါ။
+
+ကလိုင်းယင့်သည် ၎င်း၏ stdio ဆာဗာကို ကိုယ်တိုင်စတင်ပြီး ရပ်တန့်သည်။ standard output ပေါ်ရှိ JSON တွင် လမ်းညွှန်နှစ်ခုနှင့် ရည်ညွှန်းချက်
+တစ်ခု ပါဝင်သည်။
+
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
-}
-```
-
-#### ၂။ တပြတ်ပြတ် ဖြစ်သော မှားယွင်းမှု ကိုင်တွယ်မှု
-
-အသိပေးချက်များနှင့် သင့်တော်သော ပြန်လည်ရယူမှု မော်ဒယ်များဖြင့် ခိုင်မာသော မှားယွင်းမှု ကိုင်တွယ်မှုကို အကောင်အထည်ဖော်ပါ။
-
-```python
-# ဖတ်ရှုမှုပြဿနာများအပြည့်အစုံ ပါဝင်သော Python နမူနာ
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # ပါရာမီတာစစ်ဆေးခြင်း
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # လုံခြုံရေးစစ်ဆေးခြင်း
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # အချိန်ပြတ်တောက်မှုနှင့် အချက်အလက်ဘေ့စ် လုပ်ဆောင်မှု
-                async with timeout(10):  # ၁၀ စက္ကန့် အချိန်ပြတ်တောက်မှု
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # ချိတ်ဆက်မှု အမှားများသည် ယာယီဖြစ်နိုင်သည်
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # မေးမြန်းမှု အမှားများသည် ဖောက်သည်အမှား ဖြစ်နိုင်ရန်
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # ကိရိယာ အထူး အမှားများကို ဖြတ်သန်းစေပါ
-            raise
-        except Exception as e:
-            # မမျှော်လင့်ထားသော အမှားများအတွက် ဖမ်းယူခြင်း
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # SQL ထည့်သွင်းမှု စစ်ဆေးမှု အကောင်အထည်ဖော်ခြင်း
-        pass
-        
-    def _log_error(self, message, error):
-        # အမှားမှတ်တမ်းတင်ခြင်း အကောင်အထည်ဖော်မှု
-        pass
-```
-
-#### ၃။ အချက်အလက် စစ်ဆေးမှု
-
-မမှန်ကန်သော သို့မဟုတ် မကောင်းသော ထည့်သွင်းချက်များ မရောက်ရှိစေရန် အချက်အလက် များကို အမြဲတမ်း လုံလောက်စွာ စစ်ဆေးပါ။
-
-```javascript
-// JavaScript/TypeScript ဥပမာနှင့် အသေးစိတ် ပါရာမီတာ စစ်ဆေးခြင်း
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // ၁။ ပါရာမီတာရှိမှု စစ်ဆေးခြင်း
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // ၂။ ပါရာမီတာအမျိုးအစား စစ်ဆေးခြင်း
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // ၃။ပါရာမီတာတန်ဖိုးများ စစ်ဆေးခြင်း
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // ၄။ ရေးသားရန် လုပ်ဆောင်မှုအတွက် အကြောင်းအရာရှိမှု စစ်ဆေးခြင်း
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // ၅။ လမ်းကြောင်း လုံခြုံမှု စစ်ဆေးခြင်း
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // စစ်ဆေးပြီးပါရာမီတာများအပေါ် အကောင်အထည်ဖော်ခြင်း
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // လမ်းကြောင်း လုံခြုံမှု စစ်ဆေးမှု အကောင်အထည်ဖော်ခြင်း
-    // ...
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
   }
 }
 ```
 
-### လုံခြုံရေး အကောင်အထည်ဖော်မှု နမူနာများ
+စမ်းသပ်မှုကွန်မန်းသည် `Ran 7 tests` နှင့် `OK`ဖြင့် အဆုံးသတ်သည်။ နယ်နိမိတ်တစ်ခုကို စစ်ဆေးရန်၊
+ကို `test_practices.py` ဖွင့်ပြီး
+`test_workflow_does_not_report_partial_success`ကို ရှာပါ။ လိုအပ်သော ရှာဖွေမှု မအောင်မြင်ပါက
+မပြည့်စုံသော ဖတ်ရှုစာရင်းကို ပြန်ပေးမည့်အစား workflow ကို မအောင်မြင်စေရပါ။
 
-#### ၁။ ဝင်ခွင့်စစ်ဆေးခြင်းနှင့် ခွင့်ပြုခွင့်
+ကို `python` မတွေ့ပါက Python 3.13 ကို ထည့်သွင်းပြီး terminal ကို ပြန်ဖွင့်ပါ။
+`No module named 'mcp'` ပေါ်လာပါက ထည့်သွင်းစဉ်က အသုံးပြုခဲ့သော virtual environment ကို အသက်သွင်းပြီး
+ကွန်မန်းကို ပြန်လည်လုပ်ဆောင်ပါ။ `pip install` က `server/discover`
+အချိန်ကုန်ဆုံးပါက ကလိုင်းယင့်ကို လုပ်ဆောင်နေသော terminal တွင် `PYTHONUNBUFFERED` သတ်မှတ်ထားကြောင်း အတည်ပြုပါ။ Windows တွင် ဤသတ်မှတ်ချက်ဖြင့်ပင် အချိန်ကုန်ဆုံးမှုများ ဖြစ်နိုင်သည်။ အချိန်ကုန်ဆုံးမှု
+ဆက်လက်ဖြစ်ပေါ်ပါက ကွန်မန်းကို ပြန်လည်လုပ်ဆောင်ပြီး ၎င်း၏ အမှားကို စစ်ဆေးပါ။
+စုံစမ်းနေစဉ်တွင်
+[ယုံကြည်စိတ်ချရမှု အထောက်အကူသင်ခန်းစာ](./reliability-sidecars/README.md)
+ကို ဆက်လက်လုပ်ဆောင်နိုင်သည်။ စမ်းသပ်မှုတစ်ခု မအောင်မြင်ပါက repository
+root မှ သတ်မှတ်ထားသော dependency များဖြင့် လုပ်ဆောင်ကြောင်း စစ်ဆေးပါ။ တစ်စိတ်တစ်ပိုင်းရလဒ်ကို အောင်မြင်မှုဟု မယူဆပါနှင့်။
 
-```java
-// အတည်ပြုမှုနှင့် အာဏာပိုင်ခွင့်ရှိမှုပါ Java နမူနာ
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // အားပေးမှု ထည့်သွင်းခြင်း
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // ၁။ အတည်ပြုမှုအခြေအနေထုတ်ယူရန်
-        String authToken = request.getContext().getAuthToken();
-        
-        // ၂။ အသုံးပြုသူအား အတည်ပြုရန်
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // ၃။ သတ်မှတ်ထားသော လုပ်ဆောင်မှုအတွက် အာဏာပိုင်ခွင့် စစ်ဆေးရန်
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // ၄။ အာဏာရရှိသော လုပ်ဆောင်မှုနှင့် အတူ ဆက်လက်လုပ်ဆောင်ရန်
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+SDK ကို အပိုင်းအစများမှ ပြန်လည်တည်ဆောက်မည့်အစား အရင်းအမြစ်ကုဒ်အပြည့်အစုံကို ဖွင့်ပါ။
 
-#### ၂။ နှုန်းထား ကန့်သတ်မှု
+- [ဆာဗာနှင့် ဒေတာဘေ့စ် လုပ်ဆောင်မှု](../../../08-BestPractices/samples/python/server.py)
+- [SDK ကလိုင်းယင့်နှင့် ကန့်သတ်ထားသော workflow](../../../08-BestPractices/samples/python/client.py)
+- [အက်ပ်၊ SDK နှင့် wire စမ်းသပ်မှုများ](../../../08-BestPractices/samples/python/test_practices.py)
+- [သတ်မှတ်ထားသော dependency](../../../08-BestPractices/samples/python/requirements.txt)
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+> [!IMPORTANT]
+> ဤသည်မှာ သတ်မှတ်ထားသော သရုပ်ပြအထောက်အထားနှင့် ယာယီဒေတာဘေ့စ်ကို အသုံးပြုသည့် ဒေသတွင်း stdio လေ့ကျင့်ခန်းဖြစ်သည်။
+> ၎င်းသည် အဝေးမှအသုံးပြုနိုင်သော၊ အထောက်အထားစစ်ဆေးထားသော၊ အသုံးပြုသူအများအပြားပါဝင်သော ဝန်ဆောင်မှု မဟုတ်ပါ။
+> ပိုင်ရှင်စစ်ထုတ်မှုသည် ယုံကြည်စိတ်ချရသော အထောက်အထားက ရှာဖွေမှုကို မည်သည့်နေရာတွင် ကန့်သတ်ကြောင်း ပြသသည်။
+> ၎င်းတွင် အထောက်အထားစစ်ဆေးခြင်း သို့မဟုတ် ထုတ်လုပ်ရေးအတွက် နှုန်းကန့်သတ်စနစ် မပါဝင်ပါ။
 
-## စမ်းသပ်မှုအကောင်းဆုံး ယဉ်ကျေးမှုများ
+### ကိရိယာကို ရည်ရွယ်ချက်ရှင်းလင်းစွာ ကန့်သတ်ထားပါ
 
-### ၁။ MCP ကိရိယာများ အထူးစမ်းသပ်ခြင်း
+`search_documents` သည် အမျိုးအစားတစ်ခုနှင့် ကန့်သတ်ပမာဏကို လက်ခံသည်။ ၎င်း၏ Python type annotation များ
+နှင့် Pydantic ကန့်သတ်ချက်များသည် SDK ၏ ထည့်သွင်းမှု schema ကို ထုတ်ပေးသည်။ အမျိုးအစားသည်
+ရွေးချယ်စရာများအဖြစ် သတ်မှတ်ထားပြီး ကန့်သတ်ပမာဏသည် 1 မှ 20 အတွင်းရှိ တင်းကျပ်သော integer ဖြစ်သည်။ model သည်
+ကိရိယာ၏ သတ်မှတ်ထားသော အကြောင်းပြချက်များမှတစ်ဆင့် ဒေတာဘေ့စ်လမ်းကြောင်း သို့မဟုတ် ခေါ်ဆိုသူကို ရွေးချယ်၍ မရပါ။
 
-ကိရိယာများကို သီးခြားသီးခြား စမ်းသပ်ပြီး ပြင်ပ အတားအဆီးများကို မော်ကွန်း ပြုလုပ်ပါ-
-
-```typescript
-// TypeScript ကိရိယာယူနစ်စမ်းသပ်မှုဥပမာ
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // မျိုးစုံရာသီဥတုဝန်ဆောင်မှု တုစစ်တမ်းတစ်ခု ဖန်တီးပါ
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // မျိုးစုံရာသီဥတု အခြေခံထားသော ကိရိယာကို ဖန်တီးပါ
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // စီစဉ်ခြင်း
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // လုပ်ဆောင်ခြင်း
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // အတည်ပြုခြင်း
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // စီစဉ်ခြင်း
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // လုပ်ဆောင်ခြင်းနှင့် အတည်ပြုခြင်း
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### ၂။ ပေါင်းစပ်ဖြစ်စဉ် စမ်းသပ်ခြင်း
-
-ဖောက်သည်၏ တောင်းဆိုမှုမှ ဆာဗာတုံ့ပြန်မှုအထိ လုံးဝ လည်ပတ်မှုစဉ်ကို စမ်းသပ်ပါ-
+handler သည် `query_documents`သို့ လွှဲအပ်ပြီး ၎င်းက သီးခြားစီ
+အက်ပ်ထည့်သွင်းတန်ဖိုးများကို စစ်ဆေးသည်။ ထို့ကြောင့် MCP ဆာဗာကို မလည်ပတ်စေဘဲ တိုက်ရိုက်ခေါ်ဆိုမှုများကို စမ်းသပ်နိုင်သည်။
+၎င်းသည် သတ်မှတ်ထားသော ဒေတာဘေ့စ်ကို ဖတ်ရန်သာ ဖွင့်ပြီး သတ်မှတ်ထားသော
+ကော်လံများကို အစီအစဉ်တကျ၊ ကန့်သတ်ပမာဏကို ချိတ်ဆက်ထည့်သွင်း၍ ရွေးချယ်သည်။
 
 ```python
-# Python ပေါင်းစပ်စမ်းသပ်မှုအတန်းအဖြစ်
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # စမ်းသပ်မှုဆာဗာကို စတင်ပါ
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # ကလိုင်မြတ်တစ်ခု ဖန်တီးပါ
-        client = McpClient("http://localhost:5000")
-        
-        # ကိရိယာရှာဖွေမှုကို စမ်းသပ်ပါ
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # ကိရိယာလုပ်ဆောင်မှုကို စမ်းသပ်ပါ
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # ပြန်လည်တုံ့ပြန်မှုကို အတည်ပြုပါ
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # သန့်ရှင်းမှုလုပ်ပါ
-        await server.stop()
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-## စွမ်းဆောင်ရည်တိုးတက်မှု
+ဤသည် `query_documents`မှ ကောက်နုတ်ထားသည့် အပိုင်းဖြစ်ပြီး သီးခြားလည်ပတ်နိုင်သော ပရိုဂရမ် မဟုတ်ပါ။
+အောက်ခံ API အတွက် [SQLite parameter ချိတ်ဆက်ထည့်သွင်းခြင်း လမ်းညွှန်][sqlite] ကို ကြည့်ပါ။
+ဖြန့်ချိထားသော ဝန်ဆောင်မှုတစ်ခုတွင် `caller_id` ကို အတည်ပြုထားသော တောင်းဆိုချက်အခြေအနေမှ ရယူပြီး
+လိုအပ်သော အနည်းဆုံးခွင့်ပြုချက်များသာရှိသည့် ဒေတာဘေ့စ်အကောင့်ကို အသုံးပြုပါ။
 
-### ၁။ Cache များစီမံခြင်း
+### ရလဒ်နှင့် အမှားဆိုင်ရာ သဘောတူညီချက်များကို ရှင်းလင်းစွာ သတ်မှတ်ပါ
 
-အားနည်းမှုနှင့် အရင်းအမြစ်သုံးစွဲမှုလျှော့ချရန် သင့်လျော်သော Cache များကို တပ်ဆင်ပါ-
+`SearchResult` သည် `matches` နှင့် `returned_count`ကို သတ်မှတ်သည်။ SDK သည် ၎င်း၏
+ထုတ်ပေးမှု schema ကို အလိုအလျောက်ဖန်တီးပြီး JSON စာသားပါဝင်သည့် အကြောင်းအရာအပြင် ဖွဲ့စည်းတည်ဆောက်ထားသော အကြောင်းအရာကိုလည်း ထုတ်ပေးသည်။
+အပိုင်း။ `returned_count` သည် ဤကန့်သတ်ထားသော စာမျက်နှာ၏ အရှည်ဖြစ်ပြီး
+ကိုက်ညီမှုအားလုံး၏ ခန့်မှန်းချက် မဟုတ်ပါ။
 
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
+ရလဒ်ဗလာဆိုသည်မှာ ကိုက်ညီသော မှတ်တမ်းမရှိသည့် အောင်မြင်သော ရှာဖွေမှုဖြစ်သည်။ ဒေတာဘေ့စ်
+အမှားတစ်ခုသည် ရလဒ်ဗလာ မဟုတ်ပါ။ handler သည် ခြွင်းချက်ကို `stderr`
+တွင် မှတ်တမ်းတင်ပြီး SDK ၏ `ToolError` ကို ထိန်းချုပ်နိုင်ကာ လက်တွေ့အသုံးဝင်သော မက်ဆေ့ချ်ဖြင့် မြှင့်တင်သည်။ ၎င်းသည်
+ဒေတာဘေ့စ်လမ်းကြောင်းများ သို့မဟုတ် ခြွင်းချက်စာသားများကို ကလိုင်းယင့်ထံ ပြန်မပေးပါ။
+
+သည် [ကိရိယာအမှား သဘောတူညီချက်][tools] ပရိုတိုကောအမှားများကို ခွဲခြားပေးသည်။ (တောင်းဆိုချက်ကို
+MCP မက်ဆေ့ချ်အဖြစ် ဆောင်ရွက်၍ မရပါ) နှင့် ကိရိယာအမှားများကို (တောင်းဆိုထားသော
+လုပ်ဆောင်ချက် မအောင်မြင်ပါ):
+
+| မအောင်မြင်မှု | မျှော်မှန်းထားသော ကိုင်တွယ်ပုံ |
+| --- | --- |
+| JSON-RPC ပုံစံမမှန်ခြင်း သို့မဟုတ် မသိသော နည်းလမ်း | ပရိုတိုကောအမှား။ ၎င်း၏ code ကို စစ်ဆေးပါ။ |
+| ပံ့ပိုးမထားသော ပရိုတိုကောဗားရှင်း | နှစ်ဖက်လုံး ပံ့ပိုးသည့် ဗားရှင်းကို ရွေးပါ သို့မဟုတ် ရပ်ပါ။ |
+| ကိရိယာ အတည်ပြုခြင်း သို့မဟုတ် လုပ်ဆောင်မှု မအောင်မြင်ခြင်း | ပါဝင်သော ကိရိယာရလဒ် `isError: true`. |
+| မသိသော ရင်းမြစ် | မမှန်ကန်သော Params (`-32602`)၊ ယခင်က သုံးခဲ့သော `-32002`. |
+| ရေးသားမှုတစ်ခု ပို့ပြီးနောက် ချိတ်ဆက်မှုပြတ်တောက်ခြင်း | ရလဒ်မသိရသေးပါ။ ဦးစွာ ပြန်လည်ညှိနှိုင်းအတည်ပြုပါ။ |
+
+ပံ့ပိုးမထားသော ဗားရှင်းတစ်ခုသည် `UnsupportedProtocolVersionError` (`-32022`).
+ကို ထုတ်ပေးသည်။ အမှားပါသော ကိရိယာရလဒ်ကို အောင်မြင်သော လုပ်ငန်းရလဒ်အဖြစ် ဘယ်တော့မှ မယူဆပါနှင့်။
+
+ကလိုင်းယင့်သည် `is_error` ကို စစ်ဆေးပြီး `structured_content` နှင့် ကိုက်ညီကြောင်း အတည်ပြုသည်
+`SearchResult` ၎င်းကို အသုံးမပြုမီ။ HTTP 200 တစ်ခုတည်းအပေါ် အခြေခံ၍ ကိရိယာအောင်မြင်သည်ဟု မခန့်မှန်းပါနှင့်။
+
+## စမ်းသပ်မှု အကောင်းဆုံးလုပ်ထုံးလုပ်နည်းများ
+
+### အက်ပ်စမ်းသပ်မှုများ
+
+နမူနာ၏ `QueryTests` သည် ပိုင်ရှင်ကန့်သတ်ထားသော ရလဒ်များ၊ အစီအစဉ်တကျ ထွက်ပေါ်မှု၊
+ကန့်သတ်ချက်များ၊ မှန်ကန်သော ရလဒ်ဗလာစာမျက်နှာ၊ မမှန်ကန်သော ထည့်သွင်းမှု၊ quotation ပါသော တန်ဖိုးများနှင့် ဒေတာဘေ့စ်မရှိသည့်အခါ
+ဖြစ်ပုံတို့ကို စစ်ဆေးသည်။ ယာယီစမ်းသပ်ဒေတာများကြောင့် စမ်းသပ်မှုများ သီးခြားဖြစ်ပြီး အကြိမ်တိုင်းပြီးနောက် ဖယ်ရှားပစ်သည်။
+၎င်းတို့အတွက် cloud အကောင့် သို့မဟုတ် LLM မလိုအပ်ပါ။
+
+ပြင်ပဝန်ဆောင်မှုတစ်ခုကို သီးခြားစမ်းသပ်ရန် လိုအပ်သည့်နေရာတွင်သာ စမ်းသပ်အစားထိုးအစိတ်အပိုင်းဖြင့် အစားထိုးပါ။
+ဥပမာ၊ ဟန်ဆောင်ထားသော MCP ကလိုင်းယင့်ဖြင့် workflow အမှားကို ကိုင်တွယ်ပုံ စမ်းသပ်နိုင်သော်လည်း
+တကယ့်မက်ဆေ့ချ်များ၊ ရှာဖွေတွေ့ရှိမှု၊ schema များ သို့မဟုတ် ပို့ဆောင်ရေးနည်းလမ်း အလုပ်လုပ်ကြောင်း သက်သေမပြနိုင်ပါ။
+
+### SDK နှင့် wire စမ်းသပ်မှုများ
+
+`ProtocolTests` သည် အမှန်တကယ် ဆာဗာလုပ်ငန်းစဉ်ကို စတင်ပြီး ထည့်သွင်းထားသော MCP
+ကလိုင်းယင့်ကို အသုံးပြုသည်။ ၎င်းတို့က `server/discover`ကို ပို့ကာ ပံ့ပိုးပေးထားသော ပြင်ဆင်ချက်ကို စစ်ဆေးပြီး
+တုံ့ပြန်ချက်ကို အသုံးပြုပြီးနောက် ကိရိယာများကို စာရင်းပြုစုကာ ခေါ်ဆိုသည်။ စမ်းသပ်ထားသော SDK သည်
+မှ ရှာဖွေတွေ့ရှိမှုကက်ရှ်ကို ဖြည့်သွင်းနိုင်သောကြောင့် ဤအချက်သည် အရေးကြီးသည် `Client(..., mode="2026-07-28")` ဆာဗာကို
+မမေးဘဲ။ ဗားရှင်းတစ်ခု သတ်မှတ်ထားရုံဖြင့် ဆာဗာက ၎င်းကို ပံ့ပိုးကြောင်း သက်သေမပြနိုင်ပါ။
+
+SDK စမ်းသပ်မှုသည် ကိရိယာ schema၊ ဖွဲ့စည်းတည်ဆောက်ထားသော ရလဒ်များနှင့် JSON စာသားရလဒ်များအပြင်
+မမှန်ကန်သော ခေါ်ဆိုမှုများကိုလည်း စစ်ဆေးသည်။ သီးခြား raw stdio စမ်းသပ်မှုတစ်ခုက တောင်းဆိုချက် metadata အပါအဝင် မက်ဆေ့ချ်များကို ကိုယ်တိုင်စစ်ဆေးပြီး
+၊ ကက်ရှ်အချက်အလက်များ၊ ဆာဗာအမှတ်အသားနှင့် `resultType`ပံ့ပိုးမထားသော ဗားရှင်းအမှားတို့ကို စစ်ဆေးသည်။
+ဤနည်းဖြင့် SDK ကြောင့် ဖုံးကွယ်နေသော ကွဲပြားမှုများကို တွေ့ရှိနိုင်သည်။
+
+subprocess စမ်းသပ်မှုသည် မှတ်တမ်းတင်ထားသော client command ကို လုပ်ဆောင်ပြီး ၎င်း၏ output ကို parse လုပ်သည်။
+workflow မအောင်မြင်မှု စမ်းသပ်မှုသည် မဖြစ်မနေလိုအပ်သော lookup တစ်ခု မအောင်မြင်သည့်အခါ ၎င်းကို
+တစ်စိတ်တစ်ပိုင်းအောင်မြင်သော reading list အဖြစ် မပြောင်းလဲသွားကြောင်း စစ်ဆေးသည်။
+
+ဤအရာများသည် အဓိကအချက်ကိုသာ စစ်ဆေးသော regression စမ်းသပ်မှုများဖြစ်ပြီး၊ **MCP နှင့် အပြည့်အဝကိုက်ညီမှုရှိကြောင်း သက်သေပြသည့် စမ်းသပ်မှုအစုံ မဟုတ်ပါ**.
+HTTP headers၊ Origin စစ်ဆေးမှုများ၊ OAuth၊ subscriptions၊ MRTR၊
+Tasks သို့မဟုတ် production load တို့ကို မစမ်းသပ်ထားပါ။ သင်အသုံးပြုမည့် feature များနှင့် deployment အတွက် စမ်းသပ်မှုများ ထည့်ပြီးမှ
+အထောက်အပံ့ပေးနိုင်ကြောင်း ကြေညာပါ။
+
+### စမ်းသပ်မှု အလိုအလျောက်လုပ်ဆောင်ခြင်း
+
+မှတ်တမ်းတင်ထားသော `unittest` commands များကို သတ်မှတ်ထားသော dependency ကို ထည့်သွင်းထားသည့် CI တွင် လုပ်ဆောင်ပါ။
+သုညမဟုတ်သော exit code များကြောင့် job မအောင်မြင်စေပါနှင့်။ runtime version၊
+dependency version များ၊ commands များနှင့် outputs များကို သက်သေအဖြစ် သိမ်းဆည်းပါ။
+
+သက်သေအထောက်အထား အမျိုးအစားသုံးမျိုးကို သီးခြားစီထားပါ။
+
+1. Application စမ်းသပ်မှုများက လုပ်ငန်းဆိုင်ရာ အပြုအမူနှင့် အမှားကိုင်တွယ်မှုကို သက်သေပြသည်။
+2. Protocol စမ်းသပ်မှုများက စမ်းသပ်ထားသော transport နှင့် feature အပြုအမူကို သက်သေပြသည်။
+3. Deployment စမ်းသပ်မှုများက သင့် proxy၊ identity provider၊
+   database၊ resource limit များနှင့် observability configuration တို့နှင့်အတူ အပြုအမူကို သက်သေပြသည်။
+
+မော်ဒယ်ကို အခြေခံသည့် end-to-end စမ်းသပ်မှုက tool ရွေးချယ်မှု၊
+အတည်ပြုမှု အတွေ့အကြုံနှင့် ရလဒ်တင်ပြမှုတို့အတွက် အထောက်အထား ထပ်ဖြည့်ပေးသည်။ သို့သော် ထပ်ခါတလဲလဲ လုပ်ဆောင်နိုင်သော
+protocol စမ်းသပ်မှုများကို အစားမထိုးနိုင်ပါ။
+ကြိုတင်သတ်မှတ်ထားသော bearer token အစား စိတ်ကူးယဉ်ထားသော fixture များနှင့် အနည်းဆုံးခွင့်ပြုချက်ရှိသော
+စမ်းသပ်ရေး identity များကို အသုံးပြုပါ။
+
+## MCP workflow ဒီဇိုင်းပုံစံများ
+
+### ချိတ်ဆက်မှုနှင့် ပေါင်းစပ်မှု
+
+ကို အသုံးပြုပြီး [client ၏ `reading_list`](../../../08-BestPractices/samples/python/client.py) အသေးစား ပေါင်းစပ်မှု ဥပမာအဖြစ် အသုံးပြုပါ။ ၎င်းသည်
+သီးခြား lookup နှစ်ခုကို လုပ်ဆောင်ပြီး ရလဒ်နှစ်ခုလုံးကို အတည်ပြုကာ၊
+ထို့နောက် category အလိုက် key သတ်မှတ်ထားသော output တစ်ခုကို တည်ဆောက်သည်။ ဤ workflow တွင်
+10 စက္ကန့် deadline ရှိပြီး child task နှစ်ခုတိတိကို ဖန်တီးသည်။
+
+ဥပမာ၊ idempotent ဖြစ်သော ticket ဖန်တီးမှုကို ထပ်ကြိုးစားသည့်အခါ ဒုတိယ
+ticket ကို မဖန်တီးသင့်ပါ။ ဖတ်ရှုရန်သာဖြစ်သော lookup သည် ပိုရိုးရှင်းသော်လည်း deadline နှင့် error
+ကိုင်တွယ်မှုတို့ လိုအပ်နေဆဲဖြစ်သည်။
+
+စာရွက်စာတမ်းကို ဆက်တိုက်လုပ်ဆောင်သည့် workflow အတွက် အဆင့်တစ်ခုစီသို့ ကူးပြောင်းမှုကို ရှင်းလင်းစွာ သတ်မှတ်ပါ။
+
+| အဆင့် | နောက်အဆင့်သို့ မသွားမီ အတည်ပြုရမည့် သတ်မှတ်ချက် |
+| --- | --- |
+| ရယူခြင်း | ခွင့်ပြုထားသော စာရွက်စာတမ်း ID၊ သတ်မှတ်အရွယ်အစားထက် မကျော်သော byte ပမာဏနှင့် ပံ့ပိုးထားသော media type။ |
+| ထုတ်ယူခြင်း | စာသားနှင့် ထုတ်ယူမှုအခြေအနေ၊ ထုတ်ယူမှု မအောင်မြင်လျှင် အကျဉ်းချုပ် မပြုလုပ်ရ။ |
+| အမျိုးအစားခွဲခြားခြင်း | မှတ်တမ်းတင်ထားသော category အစုမှ တန်ဖိုးတစ်ခုဖြစ်ပြီး မူလရင်းမြစ်အချက်အလက် ပါဝင်ရမည်။ |
+| အကျဉ်းချုပ်ပြုလုပ်ခြင်း | မူရင်း ID နှင့် အကြောင်းအရာဗားရှင်းသို့ ချိတ်ဆက်ထားသော အကျဉ်းချုပ်။ |
+
+ယခင် tool ရလဒ်တစ်ခုလုံးကို မပို့ဘဲ လိုအပ်သော field များကိုသာ ပို့ပါ။ လိုအပ်ပါက
+ခေါ်ဆိုမှုများအကြား အခြေအနေကို ရှင်းလင်းစွာ သတ်မှတ်ထားသော handle ဖြင့် သိမ်းဆည်းပြီး၊ ထို handle ကို အသုံးပြုမှုတိုင်းကို
+ခွင့်ပြုချက်စစ်ဆေးပါ။ ယခင်ခေါ်ဆိုမှုကို connection က မှတ်မိမည်ဟု မယူဆပါနှင့်။
+
+### Dispatcher နှင့် အပြိုင်လုပ်ဆောင်ခြင်း
+
+Dispatcher က extractor များအကြား ရွေးချယ်ပါက ခွင့်ပြုစာရင်းတွင် ပါဝင်သော format-to-handler
+mapping ကို အသုံးပြုပါ။ ပံ့ပိုးမထားသော format များကို လက်မခံဘဲ၊ code ကို အလိုအလျောက် import လုပ်ခြင်း သို့မဟုတ်
+မည်သည့် input မဆို အသုံးပြုပြီး tool အမည်တည်ဆောက်ခြင်းကို ရှောင်ပါ။ သွားမည့်နေရာတွင် ခွင့်ပြုချက်များကို ထပ်မံစစ်ဆေးပါ။
+လမ်းကြောင်းရွေးချယ်ပေးခြင်းသည် အာဏာပိုင်ခွင့်ကို လွှဲပေးခြင်း မဟုတ်ပါ။
+
+သီးခြားလုပ်ဆောင်နိုင်သော အလုပ်များကိုသာ `TaskGroup` အပြိုင်လုပ်ဆောင်ပါ။ နမူနာ၏
+လိုအပ်သော branch တစ်ခု မအောင်မြင်ပါက အခြား branch အလုပ်များကို ပယ်ဖျက်ပြီး၊ branch နှစ်ခုလုံး
+ပြီးဆုံးမှသာ အောင်မြင်ကြောင်း ဖော်ပြသည်။ input အရွယ်အစားအလိုက် အလုပ်များစွာ ခွဲလုပ်ရပါက စာရွက်စာတမ်းတစ်ခုစီအတွက် task တစ်ခု ဖန်တီးမည့်အစား
+အရွယ်အစားကန့်သတ်ထားသော queue နှင့် worker အရေအတွက်ကို အသုံးပြုပါ။ တစ်စိတ်တစ်ပိုင်းရလဒ်များကို
+ခွင့်ပြုမပြု သတ်မှတ်ပြီး ခွင့်ပြုပါက ထိုအခြေအနေကို ရှင်းလင်းစွာ ကိုယ်စားပြုပါ။
+
+### အမှားပြန်လည်ရယူခြင်းနှင့် ဘေးကင်းသော ထပ်မံကြိုးစားမှုများ
+
+ဖတ်ရှုရန်သာဖြစ်သော dependency ကို မှတ်တမ်းတင်ထားသော ယာယီအမှားများအတွက်သာ၊
+ကြိုးစားမှုအရေအတွက်နှင့် စုစုပေါင်း deadline ကို ကန့်သတ်ကာ backoff၊ jitter နှင့် သက်ဆိုင်ရာ
+`Retry-After` လမ်းညွှန်ချက်တို့ဖြင့် ထပ်ကြိုးစားပါ။ အတည်ပြုခြင်း သို့မဟုတ် ခွင့်ပြုချက်ဆိုင်ရာ အမှားများကို ထပ်မကြိုးစားပါနှင့်။
+အတည်ပြုထားသော အစားထိုးနည်း၏ ရင်းမြစ်နှင့် လတ်ဆတ်မှုကို ဖော်ပြပါ။
+အဓိပ္ပာယ်မတူသော ဒေတာဖြင့် တိတ်တဆိတ် အစားထိုးခြင်း မပြုပါနှင့်။
+
+ဒေတာရေးသွင်းခြင်းတွင် timeout ဖြစ်ခြင်း သို့မဟုတ် cancellation ဖြစ်ခြင်းသည် လုပ်ဆောင်ချက်
+commit မဖြစ်ခဲ့ကြောင်း သက်သေမပြပါ။ တူညီသော တည်ငြိမ်သည့် operation key ကို ဆက်လက်အသုံးပြုပြီး ၎င်းကို ခေါ်ဆိုသူ၊ tool ဗားရှင်း၊
+နှင့် အကျိုးသက်ရောက်မှုကို သတ်မှတ်သော input များနှင့် ချိတ်ဆက်ကာ၊ နောက်တစ်ကြိမ်မကြိုးစားမီ အာဏာပိုင်အခြေအနေကို ပြန်လည်စစ်ဆေးပါ။
+MRTR ဆက်လက်လုပ်ဆောင်မှုများကလည်း ဘေးထွက်သက်ရောက်မှုများကို idempotent မဖြစ်စေပါ။
+ဆက်လက်လုပ်ဆောင်မှု၏ integrity ကို ကာကွယ်ပြီး၊ application က လိုအပ်သည့်အခါ server ဘက်တွင် တစ်ကြိမ်တည်းအသုံးပြုမှု သို့မဟုတ်
+ထပ်နေမှုဖယ်ရှားခြင်းကို အတည်ပြုစစ်ဆေးပါ။
+
+## Tool ဒီဇိုင်းဆိုင်ရာ တွဲဖက်သင်ခန်းစာ
+
+[မော်ဒယ်တစ်ခုက ရွေးချယ်နိုင်ပြီး client က ယုံကြည်နိုင်သော tool များကို ဒီဇိုင်းဆွဲခြင်း](./tool-design/README.md)
+သည် structured result များ၊ JSON Schema 2020-12 ၏ ကန့်သတ်ချက်များ၊ output-schema
+ချိုးဖောက်မှုများ၊ tool အမည်ဆိုင်ရာ စည်းမျဉ်းများ၊ တည်ငြိမ်သော `tools/list` အစီအစဉ်နှင့် ပြန်လည်စစ်ဆေးထားသော
+သတ်မှတ်ချက်များကို pin လုပ်ထားခြင်းတို့ကို ပိုမိုနက်ရှိုင်းစွာ ရှင်းပြသည်။ ထို့ကြောင့် ပြောင်းလဲထားသော ဖော်ပြချက်ကို အသုံးမပြုမီ ငြင်းပယ်နိုင်သည်။ ၎င်း၏ စမ်းသပ်မှုများကို
+လုပ်ငန်းစဉ်အတွင်းရှိ client ဖြင့် offline လုပ်ဆောင်သည်။
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-#### ၂။ ဝင်ပေါက်ထည့်သွင်းမှုနှင့် စမ်းသပ်နိုင်မှု
+## ယုံကြည်စိတ်ချရမှုဆိုင်ရာ တွဲဖက်သင်ခန်းစာ
 
-သင်၏ ကိရိယာများကို ကြံရာကာ အသုံးပြုသူ အား ထောက်ပံ့ပေးသည့် ဝင်ပေါက်များမှတဆင့် ရယူနိုင်စေရန် ဒီဇိုင်းဆွဲပါ-
+[MCP tool များအတွက် ဘေးကင်းသော ထပ်မံကြိုးစားမှုများ- ယုံကြည်စိတ်ချရမှု sidecar ပုံစံ][sidecar] တွင်
+တုံ့ပြန်မှု ပျောက်ဆုံးခြင်း၊ ပြန်လည်စတင်ပြီးနောက် ပြန်လည်ရယူခြင်း၊ input ပြောင်းလဲခြင်း၊ မသေချာသော အဆိုများနှင့် တစ်ပြိုင်နက် လက်ခံခြင်းတို့ကို လွှမ်းခြုံထားသည့်
+ဆုံးဖြတ်ချက်ချနိုင်သော failure-injection စမ်းသပ်မှု ခြောက်ခု ပါဝင်သည်။
 
-```java
-// Java ကို dependency injection ဖြင့် ဥပမာ
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // Constructor မှတဆင့် dependencies ကို ထည့်သွင်းထားသည်
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // ကိရိယာ လုပ်ဆောင်ချက်
-    // ...
-}
+repository root မှ အောက်ပါအတိုင်း လုပ်ဆောင်ပါ။
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-#### ၃။ ပေါင်းစည်း အသုံးပြုနိုင်သော ကိရိယာများ
-
-ပိုမိုရှုပ်ထွေးသော လုပ်ငန်းစဉ်များ ဖန်တီးနိုင်ရန် ပေါင်းစည်းအသုံးပြုနိုင်သော ကိရိယာများ ဒီဇိုင်းဆွဲပါ-
-
-```python
-# Python ဥပမာ - ပေါင်းစပ်အသုံးပြုနိုင်သော ကိရိယာများ
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # အကောင်အထည်ဖော်ခြင်း...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # ဒီကိရိယာသည် dataFetch ကိရိယာရဲ့ ရလဒ်များကို အသုံးပြုနိုื่องတယ်
-    async def execute_async(self, request):
-        # အကောင်အထည်ဖော်ခြင်း...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # ဒီကိရိယာသည် dataAnalysis ကိရိယာရဲ့ ရလဒ်များကို အသုံးပြုနိုื่องတယ်
-    async def execute_async(self, request):
-        # အကောင်အထည်ဖော်ခြင်း...
-        pass
-
-# ဒီကိရိယာတွေကို သီးခြား အသုံးပြုနိုင်သလို လည်ပတ်မှု စနစ်တစ်ခုအဖြစ်ပါ အသုံးပြုလို့ရတယ်
-```
-
-### ဖွဲ့စည်းပုံ ဒီဇိုင်း အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-ဖွဲ့စည်းပုံသည် မော်ဒယ်နှင့် သင်၏ ကိရိယာကြား သဘောတူညီချက်ဖြစ်သည်။ ကျွမ်းကျင်စွာ ဒီဇိုင်းဆွဲထားသော ဖွဲ့စည်းပုံများ၊ ကိရိယာအသုံးပြုမှု ပိုမိုကောင်းမွန်စေသည်။
-
-#### ၁။ ရှင်းလင်းသော အချက်အလက် ဖော်ပြချက်များ
-
-အချက်အလက်တိုင်းအတွက် ဖော်ပြချက်အသေးစိတ် ပါဝင်စေရန် အမြဲတမ်း ထည့်သွင်းပါ-
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### ၂။ စစ်ဆေးမှု ကန့်သတ်ချက်များ
-
-မမှန်သော ထည့်သွင်းချက်များ ဖြစ်ပေါ်မှုကို ကာကွယ်ရန် စစ်ဆေးမှု ကန့်သတ်ချက်များ ထည့်သွင်းပါ-
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // ဖော်မတ်အသစ်စစ်ဆေးမှုဖြင့် အီးမေးလ်ပိုင်ဆိုင်မှု
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // နယူးမာရစ် အကန့်အသတ်များဖြင့် အသက်ပိုင်ဆိုင်မှု
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // ရွေးချယ်ပြီးသော ပိုင်ဆိုင်မှု
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### ၃။ တုံ့ပြန်တည်ဆောက်ပုံ ကိုက်ညီမှု
-
-အဖြေသည် မော်ဒယ်အား ရလဒ်များ ခွဲခြမ်းရန် ပိုမိုလွယ်ကူစေရန် တုံ့ပြန်ပုံကို အမြဲ တည်ညီစေရန် ထိန်းသိမ်းပါ-
-
-```python
-async def execute_async(self, request):
-    try:
-        # တောင်းဆိုမှုကို ဆက်လက်လုပ်ဆောင်ပါ
-        results = await self._search_database(request.parameters["query"])
-        
-        # မကြာခဏတည်ငြိမ်သော ဖွဲ့စည်းမှုကို ပြန်ပေးပါ
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### မှားယွင်းမှု ကိုင်တွယ်မှု
-
-MCP ကိရိယာများ အတွက် ယုံကြည်စိတ်ချရမှု ထိန်းသိမ်းရန် ခိုင်မာသော မှားယွင်းမှု ကိုင်တွယ်မှု လိုအပ်သည်-
-
-#### ၁။ သက်သာစေသော မှားယွင်းမှု ကိုင်တွယ်မှု
-
-မှားယွင်းမှုများကို သင့်တော်သော အဆင့်များတွင် ကိုင်တွယ်ကာ အသိပေးစကားများ ပြုလုပ်ပါ-
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### ၂။ ဖွဲ့စည်းပြီးသော မှားယွင်းချက်တုံ့ပြန်မှုများ
-
-ဖြစ်နိုင်လျှင် ဖွဲ့စည်းစနစ်ရှိသော မှားယွင်းချက်အချက်အလက် ပြန်ပေးပါ-
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // အကောင်အထည်ဖော်ခြင်း
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // အခြားထူးခြားသည့်အမှားများကို ToolExecutionException အဖြစ် ပြန်လည်ပစ်ခတ်ပါ။
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### ၃။ ထပ်မံ ကြိုးစား သော Logic
-
-တိုတောင်းပြီးဖြစ်နိုင်သော အမှားများအတွက် ထပ်မံ ကြိုးစားမှု Logic ထည့်သွင်းပါ-
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # စက္ကန့်
-    
-    while retry_count < max_retries:
-        try:
-            # ပြင်ပ API ကို ခေါ်ပါ
-            return await self._call_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # မျဉ်းကွက်တိုးတက်ခြင်း နည်းလမ်း
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # မပြောင်းလဲနိုင်သော error ဖြစ်သည်၊ ထပ်မံကြိုးစားခြင်း မလုပ်ပါနဲ့
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### စွမ်းဆောင်ရည် တိုးတက်မှု
-
-#### ၁။ Cache ဖန်တီးခြင်း
-
-ကုန်ကျစရိတ်များများသော လုပ်ငန်းများအတွက် Cache စနစ် ထည့်သွင်းပါ-
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### ၂။ အချိန်ကြာ IO လုပ်ငန်းများအတွက် အချိန်ပြန်လုပ်ငန်းထောင်ခြင်း
-
-I/O ပေါ်မူတည်သော လုပ်ငန်းများအတွက် အချိန် ပြန် လှောင်ပုံများ အသုံးပြုပါ-
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // ရှည်လျားစွာ တည်ဆောက်မှုများအတွက်၊ ခြေလှမ်း ID ကို ချက်ချင်း ပြန်ပေးပါ
-        String processId = UUID.randomUUID().toString();
-        
-        // အဆင်မပြေတာ တည်ဆောက်မှု စတင်ပါ
-        CompletableFuture.runAsync(() -> {
-            try {
-                // ရှည်လျားစွာ တည်ဆောက်မှု ပြုလုပ်ပါ
-                documentService.processDocument(documentId);
-                
-                // အခြေအနေကို update လုပ်ပါ (ယေဘူယျအားဖြင့် database မှာ သိမ်းဆည်းထားလိမ့်မယ်)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // ခြေလှမ်း ID နှင့်အတူ ချက်ချင်း တုံ့ပြန်မှု ပြန်ပေးပါ
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // မိတ်စပ် အခြေအနေ စစ်ဆေးခြင်း အပရောဂျက်ကိရိယာ
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### ၃။ အရင်းအမြစ် ထိန်းချုပ်မှု
-
-အလောင်းအလဲများမဖြစ်အောင် အရင်းအမြစ် ထိန်းချုပ်မှုကို ထည့်သွင်းစီမံပါ-
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # တစ်စက္ကန့်လျှင် မှတစ်ခုခွင့်ပြုပါ
-            bucket_size=10        # တစ်ချက်တည်း တောင်းဆိုမှု ၁၀ ခုအထိ ခွင့်ပြုပါ
-        )
-    
-    async def execute_async(self, request):
-        # ဆက်လက်လုပ်ဆောင်လို့ရမလား ဒါမှမဟုတ် စောင့်ဆိုင်းရမလား စစ်ဆေးပါ
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # စောင့်ဆိုင်းရခက်ခဲလျှင်
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # သင့်တော်သော ကာလကြာမြင့်မှုအတွက် စောင့်ဆိုင်းပါ
-                await asyncio.sleep(delay)
-        
-        # တိုကင်အတစ်ခု အသုံးပြုပြီး တောင်းဆိုမှုကို ဆက်လက်လုပ်ဆောင်ပါ
-        self.rate_limiter.consume()
-        
-        # API ကို ခေါ်ပါ
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # နောက်ထပ် တိုကင်ရရှိရန် ကာလကို တွက်ချက်ပါ
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # ကာလတစ်ခု ဖြတ်သန်းသည့်အရ နှစ်သစ်တိုကင်များကို ထပ်မံထည့်ပါ
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### လုံခြုံရေး အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-#### ၁။ ထည့်သွင်းချက် စစ်ဆေးခြင်း
-
-အမြဲ တိကျစွာ နှင့် ကောင်းမွန်စွာ ဖြင့် ထည့်သွင်းချက်များ စစ်ဆေးပါ-
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### ၂။ ခွင့်ပြုချက် စစ်ဆေးမှုများ
-
-တိကျသော ခွင့်ပြုချက် စစ်ဆေးမှုများကို အကောင်အထည်ဖော်ပါ-
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // ရယူထားသော request မှ အသုံးပြုသူ context ကို ရယူပါ
-    UserContext user = request.getContext().getUserContext();
-    
-    // အသုံးပြုသူတွင် လိုအပ်သော ခွင့်ပြုချက်များ ရှိမရှိ စစ်ဆေးပါ
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // သတ်မှတ်ထားသော ရင်းမြစ်များအတွက် သိုင်းရင်းမြစ်ထံ လက်လှမ်းမီခွင့်ကို စစ်ဆေးပါ
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // ကိရိယာမှ အကောင်အထည့် ဆက်လက်လုပ်ဆောင်ပါ
-    // ...
-}
-```
-
-#### ၃။ အလွှာတင် ဒေတာ ကိုင်တွယ်မှု
-
-အလွှာတင် ဒေတာများကို ဂရုစိုက်စွာ ကိုင်တွယ်ပါ-
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # အသုံးပြုသူအချက်အလက် ရယူပါ
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # ဖေါ်ပြချက်ရှင်းလင်းစွာ တောင်းဆိုပြီး ခွင့်ပြုထားသည် မဟုတ်လျှင် နေအိမ် ကွက်ထွက်များကို စစ်ထုတ်ပါ
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # တောင်းဆိုမှု အခြေအနေတွင် ခွင့်ပြုမှု အဆင့်စစ်ဆေးပါ
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # မူရင်းအား ပြောင်းလဲမှု မလုပ်စေရန် မိတ္တူ တစ်စိတ်တစ်ပိုင်း ပြုလုပ်ပါ
-        redacted = user_data.copy()
-        
-        # အထူးထိခိုက်စေနိုင်သော နေအိမ်ကွက်ထွက်များ ဖျက်ရှင်းပါ
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # ဖွဲ့စည်းထားသော ထိခိုက်စေနိုင်သော ဒေတာများကို ဖျက်ရှင်းပါ
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP ကိရိယာများ အတွက် စမ်းသပ်မှု အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-ပြည့်စုံသော စမ်းသပ်မှုများက MCP ကိရိယာများ၏ မှန်ကန်စွာ လည်ပတ်မှု၊ ထိပ်တန်းဖြတ်တောက်မှုများ ကိုင်တွယ်နိုင်မှုနှင့် စနစ်တွဲဖက်ပေါင်းစည်းမှုကို အာမခံပေးသည်။
-
-### အထူးစမ်းသပ်မှု
-
-#### ၁။ ကိရိယာ တစ်ခုချင်းစီ အတွက် စွမ်းဆောင်မှု စမ်းသပ်ခြင်း
-
-ကိရိယာတစ်ခုချင်း၏ လုပ်ဆောင်ချက်များအတွက် သီးခြားစမ်းသပ်မှုများ ဖန်တီးပါ-
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### ၂။ ဖွဲ့စည်းပုံ စစ်ဆေးမှု စမ်းသပ်ခြင်း
-
-ဖွဲ့စည်းပုံများမှန်ကန်စွာရှိပြီး ကန့်သတ်ချက်များသန့်ရှင်းစွာ ကျင့်သုံးနေကြောင်း စမ်းသပ်ပါ-
-
-```java
-@Test
-public void testSchemaValidation() {
-    // ကိရိယာအတုဖန်တီးပါ
-    SearchTool searchTool = new SearchTool();
-    
-    // စာရွက်အစီအစဉ်ရယူပါ
-    Object schema = searchTool.getSchema();
-    
-    // စာရွက်အစီအစဉ်ကို စစ်ဆေးရန် JSON သို့ ပြောင်းပါ
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // စာရွက်အစီအစဉ်သည် တော်တော် JSONSchema ဖြစ်ကြောင်း စစ်ဆေးပါ
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // မှန်ကန်သော ပါရာမီတာများ စမ်းသပ်ပါ
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // လိုအပ်သော ပါရာမီတာ ပျောက်နေခြင်း စမ်းသပ်ပါ
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // မမှန်ကန်သော ပါရာမီတာအမျိုးအစား စမ်းသပ်ပါ
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### ၃။ မှားယွင်းမှု ကိုင်တွယ်မှု စမ်းသပ်ချက်များ
-
-မှားယွင်းမှု အခြေအနေများအတွက် အထူးစမ်းသပ်မှုများ ဖန်တီးပါ-
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # စီစဉ်ပါ
-    tool = ApiTool(timeout=0.1)  # အချိန်အတိုအမြန်ဆုံးကုန်ဆုံးမှု
-    
-    # အချိန်ကုန်ဆုံးသွားမယ့်တောင်းဆိုမှုကို မော်ကွန်းလုပ်ပါ
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # အချိန်ကုန်ဆုံးမှုထက်ပိုကြာတာ
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # လုပ်ဆောင်ပြီး စစ်ဆေးပါ
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # မှားနေတဲ့စာသားကို စစ်ဆေးပါ
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # စီစဉ်ပါ
-    tool = ApiTool()
-    
-    # အချိန်ကန့်သတ်ထားတဲ့တုံ့ပြန်မှုကို မော်ကွန်းလုပ်ပါ
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # လုပ်ဆောင်ပြီး စစ်ဆေးပါ
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # မှားနေတဲ့စာသားထဲမှာ အချိန်ကန့်သတ်ချက်အချက်အလက် ပါဝင်ချက်ကို စစ်ဆေးပါ
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### ပေါင်းစပ်ဖြစ်စဉ် စမ်းသပ်မှု
-
-#### ၁။ ကိရိယာဆက်စပ် စမ်းသပ်မှု
-
-မျိုးစုံသော ကိရိယာများ နှစ်သက်ရာပေါင်းစပ် အသုံးပြုမှုများ စမ်းသပ်ပါ-
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### ၂။ MCP ဆာဗာ စမ်းသပ်ခြင်း
-
-ကိရိယာများ စိတ်ကြိုက် မှတ်ပုံတင်ခြင်းနှင့် တာဝန်ထမ်းဆောင်မှုဖြင့် MCP ဆာဗာကို စမ်းသပ်ပါ-
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // ရှာဖွေမှု အဆုံးအချက်ကို စမ်းသပ်ပါ
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // ကိရိယာအတွက် အပေးအယူ တောင်းဆိုချက် ပြုလုပ်ပါ
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // တောင်းဆိုချက် ပို့ပြီး တုံ့ပြန်ချက်ကို စစ်ဆေးပါ
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // မမှန်ကန်သော ကိရိယာ တောင်းဆိုချက် ပြုလုပ်ပါ
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // "b" ပါရာမီတာ လွတ်သည်
-        request.put("parameters", parameters);
-        
-        // တောင်းဆိုချက် ပို့ပြီး အမှားတုံ့ပြန်ချက်ကို စစ်ဆေးပါ
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### ၃။ အစဥ်အဆက် စမ်းသပ်ခြင်း
-
-မော်ဒယ်ပုံတင်မှ ကိရိယာ အကောင်အထည်ဖော်မှုထိ လုံးဝ လည်ပတ်မှုများ စမ်းသပ်ပါ-
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # စီစဉ်ပါ - MCP client နှင့် မော်ဒယ်ကို ပြုလုပ်ပါ
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # မော်ဒယ် တုံ့ပြန်ချက်များကို မော်ခ်လုပ်ပါ
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # မိုးလေဝသကိရိယာ တုံ့ပြန်ချက်ကို မော်ခ်လုပ်ပါ
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # လုပ်ဆောင်ပါ
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # အတည်ပြုပါ
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### စွမ်းဆောင်ရည် စမ်းသပ်မှု
-
-#### ၁။ ပြန်တမ်းတင်ခြင်း
-
-သင့် MCP ဆာဗာသည် တပြိုင်နက်တည်း မည်မျှ တောင်းဆိုမှုကို ကိုင်တွယ်နိုင်သည်ကို စမ်းသပ်ပါ-
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### ၂။ စည်းကမ်းခွန်အား စမ်းသပ်မှု
-
-အလွန်အကြီးကျယ်သော အသုံးပြုမှုအောက်တွင် စနစ်ကို စမ်းသပ်ပါ-
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // JMeter ကို ဖိအားစမ်းသပ်မှုအတွက် ပြင်ဆင်ပါ
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // JMeter စမ်းသပ်မှုအစီအစဉ်ကို ဖွဲ့စည်းပါ
-    HashTree testPlanTree = new HashTree();
-    
-    // စမ်းသပ်မှုအစီအစဉ်၊ thread group၊ sampler များ စသည်တို့ကို ဖန်တီးပါ
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // ကိရိယာအား လည်ပတ်စေရန် HTTP sampler ကို ထည့်ပါ
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // နားဆင်သူများကို ထည့်ပါ
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // စမ်းသပ်မှုကို လည်ပတ်ပါ
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // ရလဒ်များကို အတည်ပြုပါ
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // လူမျှတုံ့ပြန်ချိန် < 200ms ဖြစ်ရမည်
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90 ရာခိုင်နှုန်း < 500ms ဖြစ်ရမည်
-}
-```
-
-#### ၃။ ကြည့်ရှုခြင်းနှင့် သုံးသပ်ခြင်း
-
-ကြာရှည်စွာ စွမ်းဆောင်ရည်ကို အကဲဖြတ်ရန် ကြည့်ရှုမှုစနစ်အား တပ်ဆင်ပါ-
-
-```python
-# MCP ဆာဗာအတွက် မော်နီတာလုပ်ရန်ပြင်ဆင်ပါ
-def configure_monitoring(server):
-    # Prometheus မက်ထရီခ်များကို သတ်မှတ်ပါ
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # အချိန်တိုင်းတာခြင်းနှင့် မက်ထရီခ်များမှတ်တမ်းတင်ခြင်းအတွက် middleware ထည့်ပါ
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # မက်ထရီခ်အင်ဒ်ပိုင်းအောက်ခြေဖော်ပြပါ
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## MCP လုပ်ငန်းစဉ် ဒီဇိုင်းပုံစံများ
-
-ကျွမ်းကျင်စွာ ဒီဇိုင်းဆွဲထားသော MCP လုပ်ငန်းစဉ်များသည် ထိရောက်မှု၊ ယုံကြည်စိတ်ချမှု နှင့် ထိန်းသိမ်းမှုကို တိုးတက်စေသည်။ လိုက်နာရန် အရေးကြီးသော ပုံစံများမှာ-
-
-### ၁။ ကိရိယာ ဆက်စပ်မှု ပုံစံ
-
-တစ်ခုချင်း ကိရိယာ၏ ထွက်ရှိချက်ကို နောက်တစ်ခု၏ ထည့်သွင်းချက်အဖြစ် အသုံးပြု၍ ဆက်စပ်စီဆောင်ပါ-
-
-```python
-# Python Chain of Tools အကောင်အထည်ဖော်ခြင်း
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # တန်းလိုက်အားဖြင့် ဆောင်ရွက်ရန် tool နာမည်များစာရင်း
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # တန်းစီထားသော tool အား တစ်ခုချင်းစီဆောင်ရွက်ပြီး ယခင်ရလဒ်ကို ပို့ဆောင်ပါ
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # ရလဒ်ကိုသိမ်းဆည်းပြီး နောက်တစ်ခု tool ၏ input အဖြစ် အသုံးပြုပါ
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# အသုံးပြုမှုဥပမာ
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### ၂။ ပို့ဆောင်သူ ပုံစံ
-
-ထည့်သွင်းချက်ကို အခြေခံ၍ ကိုယ်ပိုင်ကိရိယာများသို့ ပို့ဆောင်ပေးသည့် ဗဟိုကိရိယာ အသုံးပြုပါ-
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### ၃။ 병렬 လုပ်ငန်းစဉ် ပုံစံ
-
-ထိရောက်မှု အတွက် ကိရိယာများစွာကို တပြိုင်နက်တည်း လုပ်ဆောင်ပါ-
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // အဆင့် ၁: ဒေတာစုစည်းမှု မက်တာဒေတာကို (တစ်ပြိုင်နက်) ယူဆောင်ပါ
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // အဆင့် ၂: အနည်းဆုံး စပ်စုပါစေသော နေရာတစ်ခုတွင် အာနီလိုက်များစွာ စတင်ပါ
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // စပ်စုပါသော တာဝန်အားလုံး ပြီးဆုံးသည်ကို စောင့်ပါ
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // ပြီးဆုံးမှုကို စောင့်ပါ
-        
-        // အဆင့် ၃: ရလဒ်များကို ပေါင်းစပ်ပါ
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // အဆင့် ၄: အနှစ်ချုပ်အစီရင်ခံစာ ဖန်တီးပါ
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // ပြည့်စုံသော အလုပ်လည်ပတ်မှု ရလဒ်ကို ပြန်သွားပါ
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### ၄။ မှားယွင်းမှု ပြန်လည်ကောင်းမွန်စေရေး ပုံစံ
-
-ကိရိယာ မအောင်မြင်သည့်အခါ သက်သာစေသော နည်းလမ်းများ ဖြင့် ပြန်လည်ကောင်းမွန်စေပါ-
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # ပထမဆုံး မိမိ၏ ရုံးပစ္စည်းကို ကြိုးစားကြည့်ပါ
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # မအောင်မြင်မှုကို မှတ်တမ်းတင်ထားပါ
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # ဒုတိယ ရုံးပစ္စည်းသို့ ပြန်လှိုက်
-            try:
-                # ပြောင်းသွားရန် အချက်အလက်များကို လိုအပ်နိုင်သည်
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # ရုံးပစ္စည်း နှစ်ခုလုံး မအောင်မြင်ပါ
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # ဤ အကောင်အထည်ဖော်မှုသည် ထူးခြားသော ရုံးပစ္စည်းများပေါ် မူတည်ပါသည်
-        # ဤ ဥပမာတွင် ကျွန်ုပ်တို့မှာ မူလ အချက်အလက်များကိုသာ ပြန်လည်ပေးပို့မည်
-        return params
-
-# ဥပမာ အသုံးပြုခြင်း
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # ပထမ (ငွေပေးချေ) မိုးလေဝသ API
-        "basicWeatherService",    # ဒုတိယ (အခမဲ့) မိုးလေဝသ API
-        {"location": location}
-    )
-```
-
-### ၅။ လုပ်ငန်းစဉ် ပေါင်းစည်းခြင်း ပုံစံ
-
-စာလွှာ ရိုးရှင်းသည့်လုပ်ငန်းစဉ်များကို ပေါင်းစည်း၍ ပြည့်စုံသော လုပ်ငန်းစဉ်များ ရှုမြင် ရယူပါ-
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# MCP ဆာဗာများ စမ်းသပ်ခြင်း: အကောင်းဆုံး ယဉ်ကျေးမှုများနှင့် အထောက်အကူပြု အကြံပြုချက်များ
-
-## အနှစ်ချုပ်
-
-စမ်းသပ်ခြင်းသည် ယုံကြည်ရမှုရှိသော၊ အရည်အသွေးမြင့် MCP ဆာဗာများ ဖန်တီးရာတွင် အရေးပါသော အကြောင်းအရာဖြစ်သည်။ ဤလမ်းညွှန်ချက်သည် MCP ဆာဗာများ သဘာဝတလွဲတလှဲမှ အဆုံးအထိ စမ်းသပ်မှုအတွင်းတစ်လျောက် သင့်အား အကောင်းဆုံး ယဉ်ကျေးမှုများနှင့် အကြံပြုချက်များပေးပါသည်။
-
-## MCP ဆာဗာများအတွက် စမ်းသပ်ခြင်း အရေးပါမှု
-
-MCP ဆာဗာများသည် AI မော်ဒယ်များနှင့် ဖောက်သည် အက်ပလီကေးရှင်းများအကြား အရေးပါသော အလယ်အလတ် ဆက်သွယ်ရေး စနစ်များဖြစ်ကြသည်။ တိကျစွာ စမ်းသပ်ခြင်းသည် အောက်ပါအချက်များကို သေချာစေသည်-
-
-- ထုတ်လုပ်မှု ပတ်ဝန်းကျင်တွင် ယုံကြည်ရစွာ လည်ပတ်မှု
-- တောင်းဆိုမှုနှင့် တုံ့ပြန်မှုများကို မှန်ကန်စွာ ကိုင်တွယ်မှု
-- MCP သတ်မှတ်ချက်များကို မှန်ကန်စွာ အကောင်အထည်ဖော်မှု
-- ဖျက်ဆီးမှုများနှင့် အထူးကိစ္စများအတွက် တည်ငြိမ်မှု
-- အမျိုးမျိုးသော လုပ်ဆောင်မှုအောက်တွင် တုံ့ပြန်မှု တော်တဆ
-
-## MCP ဆာဗာများ အတွက် အထူးစမ်းသပ်မှု
-
-### အထူးစမ်းသပ်မှု (အခြေခံ)
-
-အထူးစမ်းသပ်မှုများမှာ MCP ဆာဗာ၏ တစ်စိတ်တစ်ပိုင်း ပစ္စည်းများကို သီးခြားစစ်ဆေးသည်။
-
-#### စမ်းသပ်ရန် အချက်များ
-
-1. **အရင်းအမြစ် ကိုင်တွယ်သူများ**: တစ်ခုချင်း resource handler တွင် လုပ်ဆောင်ချက်များကို သီးခြားစမ်းသပ်ပါ
-2. **ကိရိယာ အကောင်အထည်ဖော်မှုများ**: မျိုးစုံသော ထည့်သွင်းချက်များဖြင့် ကိရိယာအပြုအမူများ ကို စစ်ဆေးပါ
-3. **အကြောင်းကြား ခုံတTemplates်**: အကြောင်းကြားခုံတTemplates်မှန်ကန်စွာ ဖော်ပြကြောင်း အာမခံပါ
-4. **ဖွဲ့စည်းပုံ စစ်ဆေးမှု**: ပေရာမတာများ အသုံးပြုမှု စစ်ဆေးမှုကို စမ်းသပ်ပါ
-5. **မှားယွင်းမှု ကိုင်တွယ်မှု**: မမှန်ကန်သော အထောက်အထားများအတွက် မှားယွင်းမှု တုံ့ပြန်မှုများကို စစ်ဆေးပါ
-
-#### အထူးစမ်းသပ်မှု အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# Python တွင် ကိန်းဂဏန်း ကိရိယာ‌အတွက်ဥပမာဖြစ်သော ယူနစ် စမ်းသပ်မှု
-def test_calculator_tool_add():
-    # စီစဉ်သည်
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # လုပ်ဆောင်သည်
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # အတည်ပြုသည်
-    assert result["value"] == 12
-```
-
-### ပေါင်းစပ်စမ်းသပ်မှု (အလယ်အလတ်)
-
-ပေါင်းစပ်စမ်းသပ်မှုများက MCP ဆာဗာ၏ ပစ္စည်းများကြား တွဲဖက်ဆက်ဆံမှုကို စမ်းသပ်သည်။
-
-#### စမ်းသပ်ရန် အချက်များ
-
-1. **ဆာဗာ စတင်ခြင်း**: အမျိုးမျိုးသော ဖွဲ့စည်းမှုများဖြင့် ဆာဗာ စတင်မှုကို စမ်းသပ်ပါ
-2. **လမ်းကြောင်း မှတ်ပုံတင်ခြင်း**: လမ်းကြောင်းအားလုံး မှန်ကန်စွာ မှတ်ပုံတင်ထားကြောင်း အာမခံပါ
-3. **တောင်းဆိုမှု ကို အလုပ်လုပ်ခြင်း**: တောင်းဆိုမှု-တုံ့ပြန်မှု စက်ကြိုးကို တစ်ပြိုင်နက်စစ်ဆေးပါ
-4. **မှားယွင်းမှု ပြန့်ပွားမှု**: ပစ္စည်းများအတွင်း မှားယွင်းမှုများကို သပ်ရပ်စွာ ကိုင်တွယ်နိုင်ကြောင်း သေချာပါစေ
-5. **အထောက်အထား စစ်ဆေးခြင်းနှင့် ခွင့်ပြုချက်**: လုံခြုံရေးစနစ်များကို စမ်းသပ်ပါ
-
-#### ပေါင်းစပ်စမ်းသပ်မှု အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### အဆုံးအထိ စမ်းသပ်မှု (အထက်ဆုံး အဆင့်)
-
-အဆုံးအထိစမ်းသပ်မှုတွင် ဖောက်သည်မှ ဆာဗာထိ စနစ်တစ်ခုလုံး၏ အပြုအမူကို စစ်ဆေးသည်။
-
-#### စမ်းသပ်ရန် အချက်များ
-
-1. **ဖောက်သည်-ဆာဗာ ဆက်သွယ်မှု**: တောင်းဆိုမှု-တုံ့ပြန်မှု လုံးဝ လည်ပတ်မှုကို စမ်းသပ်ပါ
-2. **အမှန်တကယ် ဖောက်သည် SDK များ**: အမှန်တကယ် ဖောက်သည် အကောင်အထည်ဖော်မှုများ ဖြင့် စမ်းသပ်ပါ
-3. **တုံ့ပြန်မှု ပေါင်းများမှုအောက် စွမ်းဆောင်မှု**: တပြိုင်နက်တည်း တောင်းဆိုမှုများနှင့် သွားလာမှုကို စမ်းသပ်ပါ
-4. **မှားယွင်းမှု ပြန်လည်ကောင်းမွန်မှု**: စနစ်၏ ပြန်လည်ကောင်းမွန်မှုကို စမ်းသပ်ပါ
-5. **ကြာရှည်လုပ်ငန်းများကို ကိုင်တွယ်မှု**: သွေးဆွဲဆိုင်မှုနှင့် ကြာရှည်လုပ်ငန်းများ ထိရောက်စွာ ကိုင်တွယ်နိုင်မှု စမ်းသပ်ပါ
-
-#### အဆုံးအထိ စမ်းသပ်မှု အကောင်းဆုံး ယဉ်ကျေးမှုများ
-
-```typescript
-// TypeScript တွင် client တစ်ခုဖြင့် ဥပမာ E2E စမ်းသပ်မှု
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // စမ်းသပ်ရေးပတ်ဝန်းကျင်တွင် ဆာဗာစတင်ပါ
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // လုပ်ဆောင်မှု
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // အာမခံခြင်း
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## MCP စမ်းသပ်မှု အတွက် မော်ကွန်း နည်းဗျူဟာများ
-
-စမ်းသပ်မှု အတွင်း ပစ္စည်းများကို ခွဲထုတ်ပေးရန် မော်ကွန်း အသုံးပြုမှု အရေးကြီးသည်။
-
-### မော်ကွန်း ပြုလုပ်ရန် ပစ္စည်းများ
-
-1. **ပြင်ပ AI မော်ဒယ်များ**: စမ်းသပ်မှု သဘော တူညီမှုရှိရန် မော်ဒယ်တုံ့ပြန်မှု မော်ကွန်း ပြုလုပ်ပါ
-2. **ပြင်ပ ဝန်ဆောင်မှုများ**: API အားသာ ဒေတာမူလက်များ၊ တတိယပါတီ ဝန်ဆောင်မှု မော်ကွန်း ပြုလုပ်ပါ
-3. **အထောက်အထား စစ်ဆေးမှု ဝန်ဆောင်မှုများ**: ကိုယ်ပိုင် မနေကြိုင်မှု မော်ကွန်း ပြုလုပ်ပါ
-4. **အရင်းအမြစ် ပံ့ပိုးသူများ**: ခိုင်မာသောအရင်းအမြစ်ကိရိယာများ မော်ကွန်း ပြုလုပ်ပါ
-
-### ဥပမာ- AI မော်ဒယ် တုံ့ပြန်မှု မော်ကွန်း ပြုလုပ်ခြင်း
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# unittest.mock နှင့် Python နမူနာ
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # mock ကို ဖွဲ့စည်းပါ
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # စမ်းသပ်မှုတွင် mock ကို အသုံးပြုပါ
-    server = McpServer(model_client=mock_model)
-    # စမ်းသပ်မှုကို ဆက်လက်လုပ်ဆောင်ပါ
-```
-
-## စွမ်းဆောင်ရည် စမ်းသပ်မှု
-
-စီးပွားဖြစ် MCP ဆာဗာများအတွက် စွမ်းဆောင်ရည် စမ်းသပ်ချက်သည် အရေးကြီးသည်။
-
-### တိုင်းတာရန် အချက်များ
-
-1. **မှီခိုစောင့်ဆိုင်းချိန်**: တုံ့ပြန်ချိန်
-2. **တောင်းဆိုမှုများအရေအတွက်**: တစ်စက္ကန့်လျှင် ဆက်လက် ထိန်းသိမ်းနိုင်မှု
-3. **အရင်းအမြစ် အသုံးပြုမှု**: CPU၊ မှတ်ဉာဏ်၊ ကွန်ယက် သုံးစွဲမှု
-4. **မျိုးစုံ တောင်းဆိုမှု ကိုင်တွယ်မှု**: 병렬 တောင်းဆိုမှုအောက် တွေ့ရှိချက်များ
-5. **တိုးတက်မှု အလောက်အစား**: တောင်းဆိုမှုတိုးလာသည်နှင့်အမျှ စွမ်းဆောင်ရည်
-
-### စွမ်းဆောင်ရည် စမ်းသပ်ခြင်း ကိရိယာများ
-
-- **k6**: အခမဲ့ လုပ်ဆောင်မှု စမ်းသပ် ကိရိယာ
-- **JMeter**: စုံလင်သော စွမ်းဆောင်ရည် စမ်းသပ်မှု
-- **Locust**: Python အခြေခံ ထိန်းချုပ်မှု စမ်းသပ်မှု
-- **Azure Load Testing**: Cloud အခြေခံ စွမ်းဆောင်ရည် စမ်းသပ်
-
-### ဥပမာ - k6 ဖြင့် အခြေခံ Load Test
-
-```javascript
-// MCP ဆာဗာကို လုပ်ဆောင်မှု စမ်းသပ်ရန် k6 စက္ရုပ်
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // ၁၀ ဗာချူး အသုံးပြုသူများ
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## MCP ဆာဗာများအတွက် စမ်းသပ်မှု အလိုအလျောက် ပြုလုပ်ခြင်း
-
-သင့် စမ်းသပ်မှုများကို အလိုအလျောက်လုပ်ခြင်းဖြင့် အရည်အသွေး ထိန်းသိမ်းမှုကို တောက်ပစေရန်နှင့် အမြန်ပြန်လည် တုံ့ပြန်မှုများ ရရှိစေရန် ဖြစ်သည်။
-
-### CI/CD ပေါင်းသင်းခြင်း
-
-1. **Pull Request များတွင် အထူးစမ်းသပ်မှု ပြုလုပ်ရန်**: ကုဒ် ပြောင်းလဲမှုများသည် ယခင် လုပ်ဆောင်ချက်များကို မဖျက်စီးစေဘဲ ကြည့်ရှုပါ။
-2. **Staging တွင် စာရင်းဝင်စမ်းသပ်မှုများ**: စမ်းသပ်မှုများကို pre-production ပတ်ဝန်းကျင်များတွင် ပြုလုပ်ပါ
-3. **ဆောင်ရွက်မှု အခြေခံများ**: ပြန်လည်ကျော်လွန်မှုများကို ဖမ်းဆီးနိုင်ရန် ဆောင်ရွက်မှု များကို ထိန်းသိမ်းပါ
-4. **လုံခြုံရေး စစ်ဆေးမှုများ**: စက်ရုပ်လိုင်း ၏ အစိတ်အပိုင်းအဖြစ် လုံခြုံရေး စမ်းသပ်မှုများကို အလိုအလျောက် ပြုလုပ်ပါ
-
-### CI Pipeline အတွက် နမူနာ (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## MCP ဖော်ပြချက်နှင့် ကိုက်ညီမှု စမ်းသပ်ခြင်း
-
-သင့်ဆာဗာသည် MCP ဖော်ပြချက်ကို မှန်ကန်စွာ အကောင်အထည်ဖော်ထားသည်ကို အတည်ပြုပါ။
-
-### အဓိက ကိုက်ညီမှု နေရာများ
-
-1. **API အဆုံးခံများ**: လိုအပ်သော အဆုံးခံများကို စမ်းသပ်ပါ (/resources, /tools, စသည်)
-2. **တောင်းဆိုမှု/တုံ့ပြန်မှု ဖော်မတ်**: စကြည့်ပုံကို အမှန်တကယ် ကိုက်ညီမှုရှိခြင်းကို စစ်ဆေးပါ
-3. **အမှား ကုဒ်များ**: အကွာအဝေးအမျိုးမျိုးအတွက် မှန်ကန်သော အခြေအနေ ကုဒ်များကို အတည်ပြုပါ
-4. **အကြောင်းအရာ အမျိုးအစားများ**: အမျိုးမျိုးသော အကြောင်းအရာ အမျိုးအစားများ ကိုင်တွယ်မှုကို စမ်းသပ်ပါ
-5. **အတည်ပြုရေး စီးရီး**: ဖော်ပြချက်နှင့် ကိုက်ညီသော အတည်ပြုရေး မကွဲမပြား များကို အတည်ပြုပါ
-
-### ကိုက်ညီမှု စမ်းသပ်မှု စနစ်
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## MCP ဆာဗာ စမ်းသပ်မှုများအတွက် ထိရောက်သော အကြံပေးချက် ၁၀ ချက်
-
-1. **ကိရိယာ သတ်မှတ်ချက်များကို သီးသန့် စမ်းသပ်ပါ**: ကိရိယာ ရီခဲ့ပညာမှ မဟုတ်ဘဲ စကြည့်ပုံ သတ်မှတ်ချက်များကို အတည်ပြုပါ
-2. **ပါရာမီတာသုံး စမ်းသပ်မှုများ အသုံးပြုပါ**: ကိရိယာများကို မတူညီသော ပမာဏများဖြင့် (အထူးသဖြင့် အထူးကိစ္စများ) စမ်းသပ်ပါ
-3. **အမှား တုံ့ပြန်မှုများကို စစ်ဆေးပါ**: မဖြစ်မနေဖြစ်နိုင်သော အမှားများအတွက် မှန်ကန်သော စီမံခန့်ခွဲမှုရှိပါစေ
-4. **ခွင့်ပြုရေး ရုပ်သိမ်းမှု စမ်းသပ်ပါ**: အသုံးပြုသူ အခန်းကဏ္ဍ များအတွက် မှန်ကန်သော ခွင့်ပြုမှု ထိန်းချုပ်မှုရှိမှုကို အာမခံပါ
-5. **စမ်းသပ်မှု ဖုံးလွှမ်းမှုကို ကြည့်ရှုပါ**: အရေးကြီးသော လမ်းကြောင်း ကုဒ်များအတွက် ဖုံးလွှမ်းမှု မြင့်မားရန် ကြိုးစားပါ
-6. **စီးဆင်းမှု တုံ့ပြန်မှုများကို စမ်းသပ်ပါ**: စီးဆင်းနေသော အကြောင်းအရာများကို မှန်ကန်စွာ ကိုင်တွယ်နိုင်မှုရှိခြင်းကို အတည်ပြုပါ
-7. **ကွန်ယက် ပြဿနာများကို အတုလုပ်ပါ**: ကွန်ယက် အခြေအနေ မကောင်းသောအချိန်တွင် အပြုအမူကို စမ်းသပ်ပါ
-8. **အရင်းအမြစ် ကန့်သတ်ချက်များကို စမ်းသပ်ပါ**: ဂရုတစိုက်မှုသို့မဟုတ် အမြန်နှုန်း ကန့်သတ်ချက်များ ထိတွေ့သည့်အခါ အပြုအမူကို အတည်ပြုပါ
-9. **ပြန်လည်ကျော်လွန်မှု စမ်းသပ်မှုများကို အလိုအလျောက် ဆောင်ရွက်ပါ**: ကုဒ် ပြောင်းလဲခြင်းတိုင်းတွင် ရပ်တန့်မခံပဲ စမ်းသပ်မှုများ ပြုလုပ်နိုင်ရန် စနစ်တက်ပါ
-10. **စမ်းသပ်မှု ကိစ္စများကို မှတ်တမ်းတင်ပါ**: စမ်းသပ်မှု ရှုထောင့်များကို သန့်ရှင်း၊ ပုံမှန် မှတ်တမ်းတင်ထားပါ
-
-## စမ်းသပ်မှုမှားယွင်းမှုများ
-
-- **ပျော်ရွှင်စွာ လမ်းကြောင်း စမ်းသပ်မှုများတွင် များပြားခြင်း**: အမှားများကို ပြည့်စုံစွာ စမ်းသပ်ရန် သေချာပါစေ
-- **ဆောင်ရွက်မှု စမ်းသပ်ခြင်း မဝေမျှခြင်း**: ထုတ်ကုန်ထိခိုက်မှု မရှိမီ အတားအဆီးများကို ရှာဖွေပါ
-- ** တစ်ဦးတည်း ခွဲထုတ်စမ်းသပ်ခြင်း**: ယူနစ်၊ စုစည်းမှုနှင့် အဆုံးသတ် စမ်းသပ်မှုများကို ပေါင်းစပ်ပါ
-- **API ဖုံးလွှမ်းမှု မပြည့်စုံခြင်း**: အဆုံးခံများနှင့် အင်္ဂါရပ်များအားလုံးကို စမ်းသပ်ထားခြင်းအား အာမခံပါ
-- **စမ်းသပ်မှု ပတ်ဝန်းကျင် မတည့်ညီခြင်း**: စမ်းသပ်မှု ပတ်ဝန်းကျင်များ တစိတ်တပိုင်း တဖြည်းဖြည်း ဖန်တီးရန် ကွန်တိန်နာများ အသုံးပြုပါ
-
-## နိဂုံးချုပ်
-
-ယံုကြည်စိတ်ချရပြီး အရည်အသွေးမြင့် MCP ဆာဗာများ ဖန်တီးရန် အကျယ်တဝင့် စမ်းသပ်မှု မဟာဗျူဟာအလြဉ်းမပါမဖြစ် မလိုအပ်ပါ။ ဤလမ်းညွှန်အတွင်း ဖော်ပြထားသည့် အကောင်းဆုံး လုပ်ထုံးလုပ်နည်းများနှင့် အကြံပေးချက်များ အတိုင်း လိုက်နာခြင်းဖြင့် သင့် MCP အကောင်အထည်ဖော်မှုများမှာ အရည်အသွေး၊ ယုံကြည်စိတ်ချမှုနှင့် ဆောင်ရွက်မှုအတန်းစားအမြင့်ဆုံးကို မျှော်မှန်းနိုင်ပါသည်။
-
-
-## အဓိက သင်ခန်းစာများ
-
-1. **ကိရိယာ ဒီဇိုင်း**: တစ်ခုလုံးတာဝန်ပြည့်ဝစေခြင်း လမ်းစဉ်ကိုနိဒါန်းလိုက်နာပြီး အခြားအစိတ်အပိုင်းများနှင့် ဆက်သွယ်မှု ရေးဆွဲပါ
-2. **စကြည့်ပုံ ဒီဇိုင်း**: ပိုမိုရှင်းလင်းပြီး မှတ်တမ်းတင်ထားသော စကြည့်ပုံများကို သတ်မှတ်ပြီး သပ်ရပ်သော အတည်ပြုမှု အကန့်အသတ်များကို ထည့်သွင်းပါ
-3. **အမှား စီမံခန့်ခွဲမှု**: စွယ်စုံနည်းလမ်းဖြင့် အမှား စီမံခန့်ခွဲမှု၊ ဖွဲ့စည်းထားသော အမှား တုံ့ပြန်မှုများနှင့် ထပ်မံကြိုးစားမှု မိုဃ်းစောင်းပါ
-4. **ဆောင်ရွက်မှု**: ဒေတာ သိမ်းဆည်းခြင်း၊ 병렬 ဖော်ထုတ်ဆောင်ရွက်ခြင်းနှင့် အရင်းအမြစ် ကန့်သတ်ခြင်း အသုံးပြုပါ
-5. **လုံခြုံရေး**: ပြည့်စုံသော အသွင်းအချက်အလက် စစ်ဆေးမှု၊ ခွင့်ပြုချက် စစ်ဆေးမှုများနှင့် အထူးသတိထားရန် ဒေတာ ကိုင်တွယ်မှု အားချက်ပေးပါ
-6. **စမ်းသပ်ခြင်း**: ကျယ်ပြန့်ပြီး ပြည့်စုံသော ယူနစ်၊ စုစည်းမှုနှင့် အဆုံးသတ် စမ်းသပ်မှုများ ဖန်တီးပါ
-7. **လုပ်ငန်းစဉ် နမူနာများ**: မျက်နှာချင်းဆိုင်၊ ပေးပို့သူများနှင့် 병렬 ဆောင်ရွက်မှုကဲ့သို့ ချုပ်ဆက်ထားသော နမူနာများကို အသုံးပြုပါ
+ဤအကူအညီပေးသည့် function များသည် Python နှင့် SQLite ကိုသာ အသုံးပြုသည်။ ၎င်းတို့သည် **ပုံမှန် application
+code များဖြစ်ပြီး MCP wire endpoint များ မဟုတ်ပါ**. စမ်းသပ်မှုများ အောင်မြင်ခြင်းက ပြန်လည်ရယူမှု
+algorithm ကိုသာ သက်သေပြပြီး protocol နှင့် ကိုက်ညီမှုကို မသက်သေပြပါ။ တွဲဖက်သင်ခန်းစာတွင် အဆိုပြုထားသော tool definition သည်
+adapter contract ကို ဥပမာပြခြင်းသာဖြစ်ပြီး အကူအညီပေးသည့် function က ၎င်းကို register လုပ်ခြင်း သို့မဟုတ် အတည်ပြုခြင်း မပြုပါ။
+
+Operation checkpoint သည် သင့် application က မှတ်တမ်းတင်ထားသည့်အရာကို ပြသသော သက်သေဖြစ်သည်။
+လုပ်ဆောင်ချက် ပြင်ပတွင် အမှန်တကယ် ဖြစ်ပွားခဲ့ကြောင်းကို ဦးတည်ရာစနစ်မှ အာဏာပိုင်အချက်အလက် ပြန်ဖတ်ခြင်းက သက်သေပြသည်။
+ထိုသက်သေ မရှိပါက သို့မဟုတ် မကိုက်ညီပါက ထပ်ကြိုးစားခြင်း ဘေးကင်းမည်ဟု
+ခန့်မှန်းမည့်အစား ရပ်တန့်ပါ။
+
+## စွမ်းဆောင်ရည် အကောင်းဆုံးဖြစ်အောင် ပြုလုပ်ခြင်း
+
+### Cache အသုံးပြုခြင်းနှင့် resource ကန့်သတ်ချက်များ
+
+Cache မသုံးမီ တိုင်းတာပါ။ စာရွက်စာတမ်းနမူနာသည် မှတ်တမ်းငယ် ၂၀ ထက်မပိုသော အရေအတွက်ကို ပြန်ပေးပြီး၊
+ရလဒ် cache ကို ထိန်းသိမ်းမထားသလို SQLite lock-wait timeout ကိုလည်း အသုံးပြုသည်။ ထို
+timeout သည် **မဟုတ်ပါ** ယေဘုယျ query လုပ်ဆောင်ချိန် deadline ဖြစ်သည်။ client ၏ workflow
+deadline သည် ၎င်းစောင့်ဆိုင်းချိန်ကို ကန့်သတ်ပေးသော်လည်း cancellation ကြောင့် ပိတ်ဆို့နေသော
+database အလုပ် ချက်ချင်းရပ်သွားမည်ဟု အာမမခံပါ။
+
+Production result cache အတွက် authorization scope၊ ပုံမှန်ပုံစံပြောင်းထားသော
+argument များ၊ schema ဗားရှင်းနှင့် သက်ဆိုင်ရာ data ဗားရှင်းတို့ကို cache key တွင် ထည့်ပါ။
+Cache အသုံးပြုခွင့်ကို ပြန်လည်ခွင့်ပြုစစ်ဆေးပြီး၊ သိမ်းဆည်းကာလကို ကန့်သတ်ကာ ပြောင်းလဲမှုများပြီးနောက် invalidate လုပ်ပါ။
+Tenant တစ်ခု၏ cache ရလဒ်ကို အခြား tenant အတွက် ဘယ်တော့မှ ပြန်အသုံးမပြုပါနှင့်။
+
+Protocol cache hint များသည် သီးခြားသတ်မှတ်ချက်တစ်ခုဖြစ်သည်။ `ttlMs` နှင့်
+`cacheScope` တို့ကို ရှာဖွေခြင်း၊ စာရင်းများနှင့် resource များအတွက် လိုက်နာပါ။ သို့သော် ၎င်းတို့က
+မည်သည့် tool ရလဒ်ကိုမဆို အလိုအလျောက် cache လုပ်နိုင်စေခြင်း မဟုတ်ပါ။ Tool စာရင်းများကို တည်ငြိမ်သော အစီအစဉ်ဖြင့် ပြန်ပေးပါ။
+
+တစ်ပြိုင်နက်လုပ်ဆောင်မှု၊ queue အရှည်၊ payload အရွယ်အစား၊ connection pool များနှင့် downstream
+deadline များကို ကန့်သတ်ပါ။ သင့်လျော်သော deployment နယ်နိမိတ်တွင် atomic rate limiter ကို အသုံးပြုပါ။
+process တစ်ခုအတွင်းရှိ counter သည် replica အများအပြားအကြား မျှဝေသုံးစွဲသော quota မဟုတ်ပါ။
+
+### စောင့်ကြည့်လေ့လာမှုနှင့် load စမ်းသပ်မှုများ
+
+stdio ကို `stdout` MCP message များအတွက်သာ သီးသန့်ထားပါ။ ရောဂါရှာဖွေရေးအချက်အလက်များကို `stderr`
+ထံ ပို့ပြီး structured tracing အတွက် OpenTelemetry ကို အသုံးပြုပါ။ token များ၊ စာရွက်စာတမ်း
+အကြောင်းအရာများ သို့မဟုတ် အသုံးပြုသူ၏ မူရင်း identifier များကို log မလုပ်ပါနှင့်။ request ID များကို metric label အဖြစ်အသုံးပြုမည့်အစား tool
+အမည်နှင့် ရလဒ်ကဲ့သို့ အရေအတွက်အကန့်အသတ်ရှိသော label များကို အသုံးပြုပါ။
+
+Latency ဖြန့်ဝေမှုများကို မှတ်တမ်းတင်ပါ (ဥပမာ p50၊ p95 နှင့် p99)၊ throughput၊ error
+နှုန်း၊ queue အချိန်၊ memory၊ CPU နှင့် downstream ပြည့်နှက်မှုတို့ကို တိုင်းတာပါ။ Application
+အမှားများကို transport ပျက်ကွက်မှုများနှင့် ခွဲခြားပါ။ လက်ခံနိုင်မှု သတ်မှတ်ချက်များကို ရှင်းလင်းစွာဖော်ပြထားသော
+workload နှင့် service objective အပေါ် အခြေခံသတ်မှတ်ပြီး အကြောင်းပြချက်မဲ့ ပျမ်းမျှတန်ဖိုးကို မသုံးပါနှင့်။
+
+တရားဝင် MCP request များနှင့် လက်တွေ့ကျသော fixture များဖြင့် အမှန်တကယ်သုံးမည့် transport ကို load-test လုပ်ပါ။
+အပူပေးစမ်းသပ်ချိန်၊ load တဖြည်းဖြည်းမြှင့်ချိန်၊ တည်ငြိမ်သော load နှင့် ပြန်လည်ကောင်းမွန်ချိန်တို့ကို ထည့်သွင်းပါ။
+တစ်ပြိုင်နက်လုပ်ဆောင်မှု၊ rate limiting နှင့် ထည့်သွင်းထားသော failure များအောက်တွင် ရလဒ်များ မှန်ကန်နေကြောင်း စစ်ဆေးပါ။
+စိတ်ကြိုက် `/execute` route တစ်ခုကို စမ်းသပ်သော ယေဘုယျ HTTP စမ်းသပ်မှုက MCP
+အပြန်အလှန်လုပ်ဆောင်နိုင်မှု သို့မဟုတ် လက်ခံနိုင်စွမ်းကို သက်သေမပြပါ။
+
+## ရင်းမြစ်လင့်ခ်ပါသော SDK အကောင်အထည်ဖော်မှုများ
+
+ဘာသာစကားအမျိုးမျိုးရှိ SDK registration နှင့် transport setup ကို နှိုင်းယှဉ်ရာတွင် [Module 04](../04-PracticalImplementation/README.md)
+ရှိ project အပြည့်အစုံများကို အသုံးပြုပါ။
+
+- [Python server](../../../04-PracticalImplementation/samples/python/server.py)
+  နှင့် [client](../../../04-PracticalImplementation/samples/python/client.py).
+- [TypeScript server](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [JavaScript server](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# tool](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  နှင့် [host](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Java application](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+ဤ project များတွင် ကိုယ်ပိုင် dependency များနှင့် အတည်ပြုရန် လိုအပ်ချက်များ ရှိသည်။
+Module 08 စမ်းသပ်မှုများသည် ထို project များကို build လုပ်ခြင်း သို့မဟုတ် အတည်ပြုလက်မှတ်ပေးခြင်း မပြုပါ။ ၎င်းတို့ကို မလုပ်ဆောင်မီ project တစ်ခုစီ၏
+README တွင် ရည်ရွယ်ထားသော revision နှင့် setup ကို စစ်ဆေးပါ။
+
+ပြည်တွင်းရှိ Python နမူနာသည် အမှန်တကယ်ရှိသော `MCPServer`, `@server.tool()`,
+`Client`နှင့် `StdioServerParameters` API များကို Python project နှင့်အတူ အသုံးပြုသည်။ ၎င်းသည်
+အစားထိုးပုံစံ `ITool` interface၊ တီထွင်ဖန်တီးထားသော tool response class များ သို့မဟုတ်
+စိတ်ကြိုက် REST endpoint များကို MCP SDK API ဟန်ဆောင်၍ မထည့်သွင်းပါ။
 
 ## လေ့ကျင့်ခန်း
 
-စာရွက်စာတမ်း ကိုင်တွယ်ရေး အစီအစဉ်တစ်ခုအတွက် MCP ကိရိယာနှင့် လုပ်ငန်းစဉ်ကို ဒီဇိုင်းဆွဲပါ၊
+ပထမဦးစွာ ရှိပြီးသား စမ်းသပ်မှုများကို အသုံးပြုပြီး အောက်ပါမေးခွန်းများကို ဖြေပါ။
 
-1. စာရွက်စာတမ်းများကို အမျိုးမျိုးသော ဖော်မတ်များဖြင့် လက်ခံပါ (PDF, DOCX, TXT)
-2. စာရွက်စာတမ်းမှ စာသားနှင့် အဓိက အချက်အလက်များ ရှာဖွေထုတ်ပါ
-3. စာရွက်စာတမ်းများကို အမျိုးအစားနှင့် အကြောင်းအရာအားဖြင့် ခွဲခြားသတ်မှတ်ပါ
-4. စာရွက်စာတမ်းတစ်စောင်စီ၏ အကျဉ်းချုပ်ကို ဖန်တီးထုတ်ပါ
+1. လိုအပ်သော lookup နှစ်ခုအနက် တစ်ခုခု မအောင်မြင်ပါက ဘာဖြစ်မည်နည်း။
+2. ပြည်တွင်းစမ်းသပ်မှု အောင်မြင်ခြင်းက အဝေးရှိအသုံးပြုသူတစ်ဦး ခွင့်ပြုချက်ရရှိထားကြောင်း အဘယ်ကြောင့် သက်သေမပြနိုင်သနည်း။
+3. Ticket ဖန်တီးမှုတုံ့ပြန်ချက် ပျောက်ဆုံးသွားပါက ticket ကို ထပ်မံဖန်တီးရန် ဘေးကင်းပါသလား။
 
-ကိရိယာ စကြည့်ပုံများ၊ အမှား စီမံခန့်ခွဲမှုနှင့် မိမိ စီမံခန့်ခွဲရန် သင့်တော်ဆုံး လုပ်ငန်းစဉ် နမူနာကို အကောင်အထည်ဖော်ပါ။ ဤအကောင်အထည်ဖော်မှုကို မည်သို့ စမ်းသပ်မည်ကိုလည်း စဉ်းစားပါ။
+သင့်အဖြေများကို စစ်ဆေးပါ။ workflow မအောင်မြင်ပါ။ နမူနာတွင် အဝေးမှ authentication အစား သရုပ်ပြရန် သတ်မှတ်ထားသော
+identity ကို အသုံးပြုထားသည်။ ထို့အပြင် ဒေတာရေးသွင်းမှု၏ ရလဒ်ကို မသိနိုင်သောကြောင့်၊
+ထပ်မကြိုးစားမီ ပြန်လည်စစ်ဆေးပါ။
 
-## အရင်းအမြစ်များ
+ရွေးချယ်နိုင်သော တိုးချဲ့လုပ်ဆောင်မှုအနေဖြင့် စာရွက်စာတမ်း workflow ကို TXT၊ PDF၊
+နှင့် DOCX တို့ကို တိကျစွာ သတ်မှတ်ထားပြီး
+ခွင့်ပြုချက်ရှိသော စာရွက်စာတမ်း reference များမှတစ်ဆင့် လက်ခံနိုင်အောင် တိုးချဲ့ပါ။ Format တစ်မျိုးကို အရင်အကောင်အထည်ဖော်ပြီးနောက် အောက်ပါတို့ကို ထည့်ပါ။
 
-1. MCP အသိုင်းအဝိုင်းတွင် ပါဝင်ရန် [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) တွင် နောက်ဆုံး သတင်းများ ထိန်းသိမ်းဆောင်ရွက်ပါ
-2. ဖွင့်လှစ်များ [MCP projects](https://github.com/modelcontextprotocol) တွင် ပါဝင်ပါ
-3. သင့်ရုံးစိုက်အဖွဲ့အစည်း၏ AI သင်္ချာများတွင် MCP သဘောတရားများ ကို အသုံးချပါ
-4. သင့်လုပ်ငန်းအတွက် အထူးပြု MCP အကောင်အထည်ဖော်မှုများကို လေ့လာပါ
-5. မျိုးစုံပုံစံ ပေါင်းစပ်ခြင်း သို့မဟုတ် ကုမ္ပဏီသုံး လျှပ်စစ်အင်္ဂါရပ် ပေါင်းစပ်ခြင်းကဲ့သို့ MCP ခေါင်းစဉ် ဝင်ရောက်သင်ယူရန် ထူးခြားသည့် သင်တန်းများယူပါ
-6. [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) မှ ပညာရပ်များဖြင့် ကိုယ်ပိုင် MCP ကိရိယာများ နှင့် လုပ်ငန်းစဥ်များ ဆောက်သစ်ခြင်းကို စမ်းသပ်ပါ
+1. ကန့်သတ်ထားသော input များ၊ မှတ်တမ်းတင်ထားသော output များနှင့် ပံ့ပိုးမထားသော format အတွက် error များပါဝင်သည့် schema။
+2. စိတ်ကူးယဉ်ထားသော fixture များဖြင့် extraction နှင့် classification ကို စမ်းသပ်သော unit test များ။
+3. အမှန်တကယ် discovery နှင့် structured result များကို စစ်ဆေးသော SDK integration test။
+4. Extraction မအောင်မြင်ပါက အကျဉ်းချုပ်မပြုလုပ်စေသော failure test။
+5. တစ်စိတ်တစ်ပိုင်း မအောင်မြင်မှုအတွက် ရှင်းလင်းသော မူဝါဒပါဝင်သည့် ကန့်သတ်ထားသော အပြိုင် batch။
+6. ဒေတာရေးသွင်းမှု မည်သည့်အရာကိုမျှ ထည့်မထည့်မီ သီးခြား idempotency နှင့် ပြန်လည်စစ်ဆေးမှု ဒီဇိုင်း။
 
-## နောက်တစ်ခါ လုပ်ဆောင်ရန်
+တိကျသော command များနှင့် တွေ့ရှိခဲ့သော ရလဒ်များကို မှတ်တမ်းတင်ပါ။ သင်စမ်းသပ်ခဲ့သည့်အရာနှင့်
+မစမ်းသပ်ရသေးသည့်အရာကို ခွဲခြားပါ။ ပြည်တွင်း fixture တစ်ခုက production
+authentication၊ စွမ်းဆောင်ရည် သို့မဟုတ် cloud deployment ကို သက်သေမပြပါ။
 
-နောက်တစ်ဆင့်: [Case Studies](../09-CaseStudy/README.md)
+## အနှစ်ချုပ်
+
+အာရုံစိုက်ထားပြီး ကန့်သတ်ချက်ရှိသော tool များနှင့် ရှင်းလင်းသော error များက workflow များကို စမ်းသပ်ရလွယ်ကူစေသည်။
+Application အပြုအမူ၊ အမှန်တကယ် MCP message များနှင့် deployment ထိန်းချုပ်မှုများကို
+သီးခြားစီ စမ်းသပ်ပါ။ မသေချာသော ဒေတာရေးသွင်းမှုအတွက် ထပ်မကြိုးစားမီ ဦးတည်ရာစနစ်ကို စစ်ဆေးပါ။
+
+## ထပ်မံကိုးကားရန်
+
+- [MCP `2026-07-28` သတ်မှတ်ချက်][spec]
+- [ဗားရှင်းသတ်မှတ်ခြင်းနှင့် ကိုက်ညီမှု][versioning]
+- [Tool များ၊ schema များ၊ ရလဒ်များနှင့် error များ][tools]
+- [Streamable HTTP][http]
+- [အကြိမ်များစွာ အပြန်အလှန်တောင်းဆိုမှုများ][mrtr]
+- [Tasks တိုးချဲ့မှု](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [အသုံးမပြုတော့သော feature များ][deprecated]
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Microsoft Foundry developer အသိုင်းအဝိုင်း](https://aka.ms/foundrydevs)
+
+## နောက်တစ်ဆင့်
+
+ယခင်- [လက်တွေ့ အကောင်အထည်ဖော်ခြင်း](../04-PracticalImplementation/README.md).
+ရွေးချယ်နိုင်သည်- [ဘေးကင်းသော ထပ်မံကြိုးစားမှုများနှင့် ယုံကြည်စိတ်ချရမှု sidecar များ][sidecar] သည်
+မသေချာသော ဒေတာရေးသွင်းမှုကိစ္စကို ပိုမိုအသေးစိတ် လေ့လာပြီး ဤသင်ခန်းစာသို့ ပြန်လည်ချိတ်ဆက်ထားသည်။
+နောက်တစ်ခု- [ဖြစ်ရပ်လေ့လာမှုများ](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

@@ -1,9 +1,23 @@
-# Run sample
+# Learn about signed JWT claims for TypeScript
 
-## Install dependencies
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Dis local exercise dey sign and verify one JSON Web Token (JWT) wey use one fixed
+teaching secret. E no start MCP server or implement OAuth. No use
+di secret or tokens wey e generate for real authentication.
+
+## Wetin you go learn
+
+Sign one JWT and check the claims wey verification return.
+
+## Wetin you need before you start
+
+Use Node.js 26.14.0 LTS and read the
+[authentication lesson](../../../README.md) first. From dis directory,
+install the locked dependencies:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## Run code
@@ -16,21 +30,32 @@ npm run build
 npm start
 ```
 
-you go see output wey go look like dis:
+The output get one generated token and decoded claims. The issued and expiry
+times fit change. If verification fail, check the error wey the program print; no
+share real credentials or tokens when you dey ask for help.
 
-```text
-JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgdXNlcnNzb24iLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNzU5MTY4NzIyLCJleHAiOjE3NTkxNzIzMjJ9.JAMGCX_sHdqHzsKqqg6jHFUGk6zYZB7N77mWDqcRMcY
-Decoded Payload: {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: 1759168722,
-  exp: 1759172322
-```
+## Concepts
+
+One JWT carry claims, like subject and expiry. Its signature dey help detect
+changes to those claims; signing one token no implement OAuth login.
+
+## Check wetin you understand
+
+You suppose use this lab fixed secret for real authentication? No. Na
+only teaching value.
+
+## Summary
+
+The example dey sign and verify one teaching token with shared secret.
+
+## Wetin next
+
+Explore the [local JWT authorization solution](../../../solution/typescript/README.md),
+wey dey use generated secret and check authorization scope.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) do di translation. Even as we dey try make am accurate, abeg sabi say automated translations fit get mistake or no dey correct well. Di original dokyument for im native language na di main correct source. For important information, e better make una use professional human translation. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because una use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

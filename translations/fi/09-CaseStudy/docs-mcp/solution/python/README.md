@@ -1,100 +1,211 @@
-# Opintosuunnitelman generaattori Chainlitillä & Microsoft Learn Docs MCP:llä
+# Dokumentaatiohaku ja opintosuunnitelmat MCP:n avulla
 
-## Vaatimukset
+Käytä virallista MCP:n Python SDK:ta dokumentaation hakemiseen ja
+viikko viikolta etenevän opintosuunnitelman laatimiseen. Molemmat komentoriviskenaariot toimivat oletusarvoisesti oikeaa paikallista
+MCP-palvelinta vasten ilman tunnistetietoja tai verkkoyhteyttä asennuksen jälkeen.
+Samat asiakkaat tukevat etäkäyttöisiä Streamable HTTP -päätepisteitä.
 
-- Python 3.8 tai uudempi
-- pip (Python-paketinhallinta)
-- Internet-yhteys Microsoft Learn Docs MCP -palvelimeen yhdistämistä varten
+Tämä oppitunti kohdistuu määritykseen [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Asennus
+Tämä ratkaisu tukee [dokumentaatiotapausta](../../README.md), joka on
+keskitason harjoitus, johon on varattu 45–90 minuuttia asennusaikaa lukuun ottamatta. Suorita ensin
+asiakkaan [esittely](../../../../03-GettingStarted/02-client/README.md)
+ensin. Asiakas pyytää hakua, ja paikallinen palvelin tarjoaa pienen,
+kuratoidun viitejoukon. Alla oleva esittely yhdistää asiakkaan paikalliseen palvelimeen
+Streamable HTTP:n kautta käyttäen `--server`. Ilman `--server` (tai käyttäen
+`--server demo`), asiakas käynnistää paikallisen palvelimen ja viestii
+vakiosyötteen ja -tulosteen kautta (stdio) sen sijaan.
 
-1. Kloonaa tämä repositorio tai lataa projektin tiedostot.
-2. Asenna vaaditut riippuvuudet:
+## Edellytykset ja asennus
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Käytä Python-versiota 3.10 tai uudempaa. Tämä esimerkki testattiin Python 3.13.17:llä ja
+`mcp==2.3.0`. Tästä hakemistosta:
 
-## Käyttö
-
-### Tapaus 1: Yksinkertainen kysely Docs MCP:lle
-Komentoriviasiakas, joka yhdistää Docs MCP -palvelimeen, lähettää kyselyn ja tulostaa tuloksen.
-
-1. Suorita skripti:
-   ```bash
-   python scenario1.py
-   ```
-2. Kirjoita dokumentaatiokysymyksesi kehotteeseen.
-
-### Tapaus 2: Opintosuunnitelman generaattori (Chainlit-verkkosovellus)
-Selainpohjainen käyttöliittymä (Chainlitillä), joka mahdollistaa käyttäjien luoda henkilökohtaisen, viikoittain etenevän opintosuunnitelman mille tahansa tekniselle aiheelle.
-
-1. Käynnistä Chainlit-sovellus:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Avaa terminaalissa annettu paikallinen URL-osoite (esim. http://localhost:8000) selaimessasi.
-3. Kirjoita chat-ikkunaan opiskeluaiheesi ja opiskeluviikkojen määrä (esim. "AI-900 sertifiointi, 8 viikkoa").
-4. Sovellus vastaa viikkoa kohden jaetulla opintosuunnitelmalla, sisältäen linkkejä asiaankuuluviin Microsoft Learn -dokumentaatioihin.
-
-**Vaaditut ympäristömuuttujat:**
-
-Käyttääksesi Tapausta 2 (Chainlit-verkkosovellus ja Azure OpenAI), sinun tulee asettaa seuraavat ympäristömuuttujat `.env`-tiedostoon `python`-hakemistossa:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Täytä nämä tiedot Azure OpenAI -resurssisi tiedoilla ennen sovelluksen ajamista.
+Aktivoi ympäristö:
 
-> [!TIP]
-> Voit helposti ottaa omia mallejasi käyttöön käyttämällä [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Tapaus 3: Docs MCP -palvelin suoraan VS Codessa
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Sen sijaan, että vaihtaisit selainvälilehtiä dokumentaation etsimiseksi, voit tuoda Microsoft Learn Docsin suoraan VS Code -editoriin MCP-palvelimen avulla. Tämä mahdollistaa:
-- Dokumentaation etsimisen ja lukemisen VS Codessa ilman, että sinun tarvitsee poistua koodausympäristöstä.
-- Dokumentaation viittausten lisäämisen ja linkkien upottamisen suoraan README- tai kurssitiedostoihin.
-- GitHub Copilotin ja MCP:n käytön yhdessä saumattomaan, tekoälyä hyödyntävään dokumentaatioiden työstöön.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Esimerkkitapauksia:**
-- Lisää nopeasti viittauslinkkejä README-tiedostoon kirjoittaessasi kurssi- tai projektidokumentaatiota.
-- Käytä Copilotia koodin generoimiseen ja MCP:tä löytämään ja viittaamaan olennaisiin dokumentaatioihin välittömästi.
-- Pysy keskittyneenä editorissasi ja paranna tuottavuutta.
+Azure OpenAI -mallia, Azure-tunnistetietoja tai maksullista käyttöönottoa ei tarvita.
 
-> [!IMPORTANT]
-> Varmista, että sinulla on voimassa oleva [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) -konfiguraatio työtilassasi (sijainti on `.vscode/mcp.json`).
+## Käynnistä offline-palvelin
 
-## Miksi käyttää Chainlitia Tapaus 2:ssa?
+Käynnistä tästä hakemistosta demo loopback-osoitteessa aktivoidussa päätteessä:
 
-Chainlit on moderni avoimen lähdekoodin kehys keskustelupohjaisten verkkosovellusten rakentamiseen. Sen avulla on helppo luoda chat-pohjaisia käyttöliittymiä, jotka yhdistävät taustapalveluihin kuten Microsoft Learn Docs MCP -palvelimeen. Tämä projekti käyttää Chainlitia tarjotakseen yksinkertaisen, interaktiivisen tavan luoda henkilökohtaisia opintosuunnitelmia reaaliajassa. Chainlitin avulla voit nopeasti rakentaa ja ottaa käyttöön chat-pohjaisia työkaluja, jotka edistävät tuottavuutta ja oppimista.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Mitä tämä tekee
+Jätä se käyntiin harjoitusten ajaksi ja suorita alla olevat asiakaskomennot
+toisessa aktivoidussa päätteessä samassa hakemistossa. Pysäytä palvelin painamalla Ctrl+C,
+kun olet valmis. Loopback hyväksyy yhteydet vain omalta koneeltasi; tässä demossa
+ei ole todennusta, eikä se sovellu tuotantokäyttöön.
 
-Tämä sovellus mahdollistaa käyttäjien luoda henkilökohtainen opintosuunnitelma syöttämällä vain aiheen ja keston. Sovellus analysoi syötteesi, kysyy Microsoft Learn Docs MCP -palvelimelta asiaankuuluvaa sisältöä ja järjestää tulokset rakenteelliseen, viikoittain etenevään suunnitelmaan. Jokaisen viikon suositukset näytetään chatissa, mikä helpottaa etenemisen seuraamista. Integraatio varmistaa, että saat aina uusimmat ja merkityksellisimmät oppimateriaalit.
+## Skenaario 1: Dokumentaation hakeminen
 
-## Esimerkkikyselyt
+Suorita vuorovaikutteinen haku:
 
-Kokeile näitä kyselyjä chat-ikkunassa nähdäksesi, miten sovellus vastaa:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 sertifiointi, 8 viikkoa`
-- `Opiskele Azure Functions, 4 viikkoa`
-- `Azure DevOps, 6 viikkoa`
-- `Data engineering Azurella, 10 viikkoa`
-- `Microsoftin tietoturvan perusteet, 5 viikkoa`
-- `Power Platform, 7 viikkoa`
-- `Azure AI -palvelut, 12 viikkoa`
-- `Pilviarkkitehtuuri, 9 viikkoa`
+Kirjoita `Azure Functions`, `Key Vault`tai `MCP`; lopeta kirjoittamalla `exit` tai `quit` .
+Toistettavissa oleva yksittäinen kysely:
 
-Nämä esimerkit osoittavat sovelluksen joustavuuden erilaisiin oppimistavoitteisiin ja aikatauluihin.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Viitteet
+Palvelin `demo_server.py` tarjoaa työkalun `microsoft_docs_search` käyttäen
+`MCPServer`. Se hakee pienestä kuratoidusta viitejoukosta ja merkitsee
+jokaisen vastauksen `OFFLINE DEMO`; se ei väitä hakevansa ajantasaista Learn-sisältöä.
+Hakuehtoja vastaamattomasta aiheesta ilmoitetaan selkeästi: "Paikallisia viitteitä ei löytynyt".
+Yksittäisen kyselyn komennon tulosteessa pitäisi olla `MCP 2026-07-28: server discovery verified.`
+ja `OFFLINE DEMO` tulos, joka sisältää Azure Functions -yleiskatsauksen URL-osoitteen.
 
-- [Chainlit-dokumentaatio](https://docs.chainlit.io/)
-- [MCP-dokumentaatio](https://github.com/MicrosoftDocs/mcp)
+## Skenaario 2: Opintosuunnitelman luominen
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Jätä argumentit pois, niin voit syöttää aiheen ja keston vuorovaikutteisesti. Kesto on
+rajattu 1–12 viikkoon etäpyyntöjen rajoittamiseksi. Asiakas hakee
+perusteita ensimmäiselle viikolle, oppaita väliviikoille ja projektin/katsauksen
+viimeiselle viikolle. Yhden viikon suunnitelma alkaa perusteista.
+
+Tuloste sisältää osion jokaiselle viikolle sekä työkalun dokumentaatiosisällön,
+mukaan lukien lähde-URL-osoitteet. Tämä on deterministinen hakuun perustuva suunnitelma, **ei**
+LLM:n luoma vastaus tai varmennettu sertifiointiohjelma. Tulokset voivat olla päällekkäisiä
+eri viikkojen välillä; offline-demossa on tarkoituksella vain muutama viite. Tarkista
+lähteet ja mukauta harjoituksia oppimistavoitteisiisi.
+Tarkista yllä olevan komennon tulosteesta `# Study plan: Azure Functions` ja osiot
+`## Week 1` – `## Week 4`. Nollan viikon arvo hylätään ennen yhteyden muodostamista.
+
+## Vianmääritys
+
+- **`No module named mcp`:** Aktivoi virtuaaliympäristö ja suorita yllä olevat
+  asennuskomennot uudelleen käyttäen samaa `python` suoritettavaa tiedostoa.
+- **Aktivointi estetään PowerShellissä:** Suorita virtuaaliympäristön
+  tulkki suoraan käyttäen `-m pip` asennukseen sekä molempiin palvelimen
+  ja asiakkaan yllä oleviin komentoihin ja korvaa `python` arvolla `.\.venv\Scripts\python.exe`.
+- **Paikallisia viitteitä ei löytynyt:** Kokeile `Azure Functions`, `Key Vault`tai `MCP`.
+  Offline-demo ei hae mielivaltaisia aiheita.
+- **Etäkohteen haku epäonnistuu:** Tarkista URL-osoite ja palveluntarjoajan tukema versio.
+  Käytä `--legacy-server` tarkoituksella vain vanhemmassa päätepisteessä; se ei
+  todista nykyisen protokollan tukea.
+- **Hakutyökalu puuttuu:** Varmista, että valittu palvelin tarjoaa työkalun
+  `microsoft_docs_search`; kaikissa MCP-palvelimissa ei ole kyseistä työkalua.
+- **Paikallisen stdio-palvelun haku aikakatkaistaan:** Windowsissa Python 3.13.14:llä ja
+  `mcp==2.3.0`, oletusdemo aikakatkaistiin `server/discover` -vaiheen aikana yhdessä
+  ympäristössä. Asettamalla arvoksi `$env:PYTHONUNBUFFERED = "1"` PowerShellissä saatiin
+  jotkin stdio-kutsut onnistumaan kyseisessä ympäristössä, mutta kaikkia aikakatkaisuja ei
+  poistettu. Käytä sen sijaan [loopback HTTP -palvelinta](#start-the-offline-server) jos kutsu epäonnistuu edelleen
+  . Tulokset voivat vaihdella muissa kokoonpanoissa.
+
+## Nykyaikaiset etäpalvelimet
+
+Valitse oma nykyaikainen päätepiste komennolla `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Yllä oleva [offline-palvelin](#start-the-offline-server) on yksi esimerkki. Pidä se
+sidottuna loopback-osoitteeseen; siinä ei ole todennusta.
+
+Asiakas käyttää versiota **MCP 2026-07-28** nimenomaisesti. Se lähettää `server/discover`,
+varmistaa palvelimen `supportedVersions`ja käyttää saatua tulosta, luettelee työkalut ja
+kutsuu sitten työkalua `microsoft_docs_search`. Pelkkä SDK:n päivämäärätila voi alustaa haun paikallisesti, joten nimenomainen
+asetus on `send_discover` tärkeä palvelimen tarkistamisessa.
+Nykyaikaista `initialize` kättelyä ei ole. SDK toimittaa pyyntökohtaiset metatiedot
+ja HTTP-reititysotsakkeet, kuten `Mcp-Method` ja `Mcp-Name` työkalukutsuja varten.
+
+Hylätty haku päättyy prosessin nollasta poikkeavaan poistumiskoodiin. Asiakas ei koskaan
+siirry automaattisesti vanhempaan versioon. Tekstisisältöä ei oleteta JSON-muotoiseksi; pelkät rakenteiset
+tulokset sarjallistetaan, ja työkalujen virheet, tyhjät tulokset sekä muut kuin tekstimuotoiset
+sisällöt, joita ei tueta, aiheuttavat selkeän virheen eivätkä tuota onnistunutta opintosuunnitelmaa.
+
+## Microsoft Learn: Nimenomainen yhteentoimivuus vanhojen versioiden kanssa
+
+Päivänä **3. joulukuuta 2026**, todellinen SDK-pyyntö kohteeseen
+`https://learn.microsoft.com/api/mcp` palautti
+`Method 'server/discover' is not available.` Live-haku ja kahden viikon suunnitelma
+onnistuivat vain nimenomaisella yhteentoimivuudella vanhan version kanssa; neuvottelussa sovittiin versioksi **2025-06-18**.
+Tämä ei todista, että ulkoinen palvelu tukee MCP 2026-07-28 -versiota.
+
+Joulukuun [5. päivän protokollahavainnot](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+säilyttävät nykyaikaisen haun virheen ja erillisen vanhan version kättelyä koskevan/luettelon
+. Niissä havaittiin jälleen versio 2025-06-18 kutsumatta mitään työkalua. Nämä päivätyt
+tallenteet täydentävät joulukuun 3. päivän havaintoa, eivät korvaa sitä.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Nämä ovat vain lukuun tarkoitettuja verkkokutsuja. `--legacy-server` tulostaa neuvotellun
+version stderr-tulosteeseen ja edellyttää, että päätepiste on valittu nimenomaisesti. Käytä sitä vain, kun
+aiot testata vanhempaa ulkoista palvelinta, älä nykyisen version tuen varmentamiseen.
+Kun palveluntarjoaja päivittää palvelunsa, poista lippu ja suorita tiukka hakutarkistus uudelleen.
+Näitä Learn-kyselyitä varten ei tarvita API-avainta tai Azure-tiliä.
+
+## Toistettava offline-validointi
+
+Suorita projektin juurihakemistosta tämän esimerkin riippuvuuksien asentamisen jälkeen:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Testit käynnistävät oikeita `MCPServer` instansseja, käyttävät asennettua `Client`-pakettia ja
+syöttävät vain dokumentaatiopalveluntarjoajan tulosteita. HTTP-testit tarkastavat loopback-yhteyden kautta
+lähetetyt pyynnöt: haku, työkalujen luettelointi,/kutsuminen, versiometatiedot,
+`Mcp-Method`, `Mcp-Name`sekä alustuskättelyn tai istunto-otsakkeen puuttuminen. Lisäksi testataan CLI-aliprosesseja, stdio-oletusta, viikoittaista
+sisältöä, syöterajoja ja virheiden välittymistä. Testit eivät ota yhteyttä pilvipalveluihin.
+Ne eivät ota yhteyttä pilvipalveluihin.
+
+Offline-testit eivät osoita, että VS Code, todennetut palveluntarjoajat tai
+kolmansien osapuolten pilvikäyttöönotot tukevat kohdeversiota.
+
+## Skenaario 3: Dokumentaatio editorissa
+
+Katso natiivin Copilot-asennuksen ohjeet `mcpServers` esimerkistä
+[editorin sisäisessä läpikäynnissä](../scenario3/README.md). Mukana tuleva
+[määritystiedosto](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) käyttää editorin hallinnoimaa `servers`
+muotoa vain yhteensopivuuden säilyttämiseksi olemassa olevan Local-harnessin kanssa; älä käytä sitä natiivina
+työtilan juuritason `.mcp.json`määrityksenä. VS Code käsittelee protokollayhteensopivuuden itse, joten
+pelkkä määritystiedosto ei vahvista kohdeversion tukea.
+
+## Lähteet
+
+- [Virallinen Python SDK, versio v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Asiakkaan toteutus](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Istunnon haun toteutus](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [MCP 2026-07-28 -versiointi](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Microsoft Learnin MCP-palvelin](https://github.com/MicrosoftDocs/mcp)
+
+## Seuraavaksi
+
+Palaa [tapaustutkimukseen](../../README.md#check-your-understanding) vertaillaksesi
+paikallisia ja etähakuja tai kokeile valinnaista [VS Code -haaraa.](../scenario3/README.md).
 
 ---
 

@@ -96,7 +96,6 @@ Las rutas con llaves enumeran carpetas hermanas, no proyectos adicionales sin ex
 sigue **SIN VERIFICAR** hasta que se registre a continuación. Una versión de SDK compatible no implica que todas las extensiones opcionales estén implementadas.
 Los manifiestos de pruebas compartidos heredan el SDK de su muestra propietaria; los ejemplos que usan únicamente SDK de nube no son SDK de servidor MCP.
 
-
 | archivo/carpeta | lección | lenguaje/SDK | funciones usadas | estado (eliminado/obsoleto/correcto) | ¿el SDK es compatible con 2026-07-28? (S/N + versión) | decisión (MIGRATE / REMOVE / LEGACY / KEEP) |
 | --- | --- | --- | --- | --- | --- | --- |
 | `02-Security/samples/cimd-dcr-auth` | Seguridad | SDK modular de TypeScript | HTTP moderno, CIMD, comprobaciones del emisor, compatibilidad explícita con DCR | correcto | S, 2.4.0 | KEEP |
@@ -294,7 +293,6 @@ comparación con la especificación oficial y comprobaciones de compatibilidad s
 **Evidencia de ejecución de la capa 1:** registrada en
 [Resultados de la capa 1](#layer-1-outcomes-migration-pr). Las muestras que la capa 1 no
 modificó no se volvieron a ejecutar, y las afirmaciones anteriores sobre las pruebas del repositorio no son evidencia reciente.
-
 
 El descubrimiento inicial del entorno encontró únicamente un iniciador de Python de Windows Store, ningún comando de
 Node/npm/Java/Maven/Rust en PATH y un iniciador de .NET sin ningún SDK instalado según el informe.
@@ -568,7 +566,6 @@ en httpx2 2.16.2. Un reintento seguro contra PyPI encontró la versión 2.17.0, 
 con files.pythonhosted.org. No se redujeron las versiones fijadas ni se desactivó la verificación TLS.
 La CI con la versión exacta se aprobó posteriormente, como se indica más abajo. Los registros de cierre de C# de Inspector incluyen la cancelación de su suscripción automática; los comandos terminan con código cero.
 Esto no es una advertencia de obsolescencia ni una lección de suscripciones probada.
-
 
 ### Ejemplo de varios viajes de ida y vuelta
 

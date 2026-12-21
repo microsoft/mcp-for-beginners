@@ -2,13 +2,13 @@
 
 Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCP Inspector est un client facultatif permettant de répertorier et d’appeler les
-fonctionnalités d’un serveur. Utilisez-le avec les [Labs 2–4](../README.md#learning-path) après
-avoir installé l’environnement Python du module. Il vous faut Inspector **2.17.0**,
-Node.js **26.14.0 LTS**, Git, ainsi qu’un accès au dépôt source et à npm.
-Gardez Inspector séparé des dépendances d’exécution des serveurs Python.
+MCP Inspector est un client facultatif permettant de répertorier et d'appeler les
+capacités d'un serveur. Utilisez-le avec [Labs 2–4](../README.md#learning-path) après
+avoir installé l'environnement Python du module. Vous avez besoin d'Inspector **2.18.0**,
+Node.js **26.14.0 LTS**, de Git et d'un accès au dépôt source et à npm.
+Gardez Inspector séparé des dépendances d'exécution des serveurs Python.
 Cette procédure utilise la source officielle à la révision immuable
-`2069a1a4d8c777360621f4c90c04017012bd5fae`, balisée `2.17.0`.
+`20660ba5501e9a2637f46301782fdb4c595cad7e`, taguée `2.18.0`.
 
 Cette compilation à partir des sources évite de dépendre de la disponibilité dans le registre du
 paquet Inspector correspondant. Si l’examen ou l’installation d’une dépendance échoue, résolvez le
@@ -21,16 +21,16 @@ approche la limite de longueur maximale des chemins, utilisez plutôt un chemin 
 
 ```powershell
 node --version
-git clone --branch 2.17.0 --depth 1 `
+git clone --branch 2.18.0 --depth 1 `
     https://github.com/modelcontextprotocol/inspector.git .inspector
 $revision = git -C .inspector rev-parse HEAD
-if ($revision -ne "2069a1a4d8c777360621f4c90c04017012bd5fae") {
+if ($revision -ne "20660ba5501e9a2637f46301782fdb4c595cad7e") {
     throw "Unexpected Inspector source revision"
 }
 Push-Location .inspector
 $crossSpawn = "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
 npm pkg set "overrides.cross-spawn=$crossSpawn" `
-    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.9
+    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
 if ($LASTEXITCODE -ne 0) { throw "Inspector overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector lock update failed" }
@@ -49,15 +49,15 @@ $inspector = (Resolve-Path .\.inspector\clients\cli\build\index.js).Path
 node $inspector --version
 ```
 
-Attendez-vous à `2.17.0`. La révision source reste fixe. Les substitutions explicites des
-dépendances locales conservent le verrouillage source officiel immuable cross-spawn
-7.1.1 de l’atelier et celui de shell-quote, et mettent minimatch à jour. La mise à jour ciblée du
-verrou enregistre l’intégrité de leurs artefacts avant `npm ci` ; conservez le
+Prévoyez `2.18.0`. La révision de la source reste fixe. Les substitutions locales explicites de
+dépendances conservent l’épinglage immuable de la source officielle de cross-spawn de l’atelier,
+en version 7.1.1, ainsi que l’épinglage de shell-quote, et mettent minimatch à jour. La mise à jour du fichier de verrouillage, de portée restreinte,
+consigne l’intégrité de leurs artefacts avant `npm ci`; conservez le
 fichier de verrouillage local obtenu. Les installations désactivent les scripts de cycle de vie ; la compilation est
-une étape explicite et examinée. N’exécutez pas `npm audit fix` et n’assouplissez pas les vérifications d’intégrité
-pour réussir la configuration. Un échec ou une indisponibilité de l’audit exige un examen, et non une déclaration de
-résultat sans problème. Utilisez un registre npm approuvé si le registre officiel est inaccessible.
-
+une étape explicite qui doit faire l’objet d’une revue. N’exécutez pas `npm audit fix` ni n’assouplissez les vérifications d’intégrité
+pour faire réussir la configuration. Un audit échoué ou indisponible nécessite une revue, et non l’affirmation d’un résultat sans problème. Utilisez un registre npm approuvé si le registre officiel n’est pas
+accessible.
+accessible.
 
 ## Exercer les trois Labs avec stdio
 
@@ -119,8 +119,8 @@ en amont :
 ```powershell
 Push-Location .inspector
 Push-Location .\clients\web
-npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.9 `
-    overrides.glob=14.0.6 overrides.ws=8.23.0
+npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.10 `
+    overrides.glob=14.0.7 overrides.ws=8.23.0
 if ($LASTEXITCODE -ne 0) { throw "Inspector web overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector web lock update failed" }
@@ -143,7 +143,6 @@ Pop-Location
 Ouvrez l’URL locale complète affichée par Inspector, y compris tout jeton. Gardez le
 jeton et le proxy privés, connectez-vous au point de terminaison
 de bouclage, répertoriez les fonctionnalités et appelez l’outil de fixture. Ne désactivez pas l’authentification d’Inspector et n’exposez pas le proxy au public.
-
 
 Les substitutions web sont indépendantes de celles de la racine, car npm traite
 ce répertoire comme un projet distinct. Si l’interface facultative n’est pas disponible,

@@ -1,149 +1,127 @@
-# MCP Roots (Ældre Funktion)
+# Eksplicit kontekst og serverudstedte handles
 
-> [!WARNING]
-> Roots er forældede fra og med MCP `2026-07-28`. De forbliver i denne revision for
-> kompatibilitet og kan fjernes i den første specifikationsrevision,
-> der udgives den 28. juli 2027 eller senere. Nye implementeringer bør videresende
-> mapper eller filer gennem værktøjsparametre, resource-URI'er eller server-
-> konfiguration.
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Eksemplet bruger Python **3.13.17** og den officielle `mcp` SDK **2.3.0**.
 
-## Oversigt
-
-Roots lader en MCP-klient fortælle en server, hvilke filsystemplaceringer der er relevante
-for den aktuelle anmodning. En root indeholder en påkrævet `file://` URI og et valgfrit
-menneskeligt læsbart navn.
-
-Roots er informationshint. De er ikke samtale-historik-beholdere,
-protokol-sessioner eller en adgangskontrolmekanisme. Protokollen håndhæver ikke,
-at en server forbliver inden for de listede roots.
+**Niveau 5 · Avanceret · Anslået 60–120 minutter**, eksklusive opsætning, downloads,
+og klargøring af cloud. Gennemfør [Modul 09](../../09-CaseStudy/README.md)
+og klargør [det lokale testmiljø](../README.md#run-and-validate).
+En handle er en uigennemsigtig identifikator, der bruges til at henvise til tilstand, som opbevares på serveren. OS betyder
+operativsystem.
 
 ## Læringsmål
 
-Når du er færdig med dette modul, vil du kunne:
+- Videregiv kontekst eksplicit via værktøjsargumenter og ressource-URI'er.
+- Skeln mellem valg af kontekst og tilladelse til at få adgang til data.
+- Opret, brug, udløb og tilbagekald en uigennemsigtig handle.
+- Design tilstand på tværs af kald uden protokolsessioner.
 
-- Forklare hvad MCP Roots repræsenterer og hvad de ikke repræsenterer.
-- Genkende den aktuelle `roots/list` multi-round-trip flow.
-- Anvende sikkerhedskontroller uafhængigt af Roots.
-- Migrere nye implementeringer til understøttede alternativer.
+## Hvorfor dette erstatter Roots
 
-## Root Data
+Et program har ofte brug for, at flere kald henviser til det samme dokument. Det
+kræver ikke, at en klient annoncerer filsystemrødder, eller at en server husker
+en initialiseret forbindelse. Vælg et af tre aktuelle mønstre:
 
-En klient returnerer hver root som en `file://` URI med et valgfrit visningsnavn:
+| Krav | Mønster |
+| --- | --- |
+| Lille kontekst | Videregiv et tilladt dokumentnavn som argument |
+| Indhold, der kan adresseres | Læs `lesson://documents/weather` |
+| Tilstand på tværs af kald | Videregiv en serverudstedt uigennemsigtig handle som argument |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Hverken en URI eller en handle er en autorisationsbeslutning. En angivet filsystemsti
+giver ikke tilladelse til at læse stien.
+
+## Kør eksemplet
+
+Fra `05-AdvancedTopics`skal du installere [de fastlåste afhængigheder](../../../../05-AdvancedTopics/requirements.txt)
+i et virtuelt miljø og derefter køre:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Klienter bør kun eksponere placeringer godkendt af brugeren. Servere bør betragte
-resultatet som vejledning om relevante filer, ikke som bevis på autorisation.
+Den [server](../../../../05-AdvancedTopics/samples/advanced_server.py) bruger en lille offentlig liste over tilladte dokumenter
+i stedet for at acceptere vilkårlige filsystemstier. Klienten
+[klienten](../../../../05-AdvancedTopics/samples/advanced_client.py) åbner `weather`, videregiver den returnerede
+handle til `read_context`, og lukker den i en `finally` blok. Den bruger
+`Client(..., mode="2026-07-28")`; der er intet initialiseringshåndtryk.
 
-## MCP 2026-07-28 Flow
+Den `ContextStore` binder hver handle til den lokale OS-bruger, udløber
+efter 60 sekunder og kontrollerer dokumentlisten igen ved hver læsning. Tilbagekaldelse
+fjerner handlen. Ukendte, udløbne, forkert ejede og tilbagekaldte handles giver
+samme fejl, så kaldere ikke kan skelne en anden brugers handle.
 
-En klient, der understøtter Roots, erklærer kapabiliteten i hver anmodning:
+Dette er et **konteksteksempel, der kun bruger stdio**. Dets binding til OS-brugeren er passende
+for en lokalt startet underproces, ikke en delt HTTP-server. En implementeret
+version skal hente identiteten fra valideret autentificeringsmiddleware,
+ikke fra et værktøjsargument, klientmetadata eller en vilkårlig request-header.
+Opbevar handles i et autoriseret delt backend, hvis flere replikaer har brug for dem.
+Bevar udløbstid og autorisationstjek for hver handling, selv når handlen er
+kryptografisk uforudsigelig.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Bevis, at kalders A's handle afvises for kalders B
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` i
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) kører to klienter i samme proces
+mod én delt `ContextStore`med identiteterne `alice` og `bob`,
+og forhandler `2026-07-28`. Alice åbner en kontekst og får en handle. Bob
+genafspiller præcis den handle og får den samme `Context unavailable` fejl som for
+en forfalsket handle, så fejlen afslører ikke, at handlen findes. Bobs
+`close_context` mislykkes også, og Alice kan stadig læse bagefter. Fjern
+`entry.principal != principal` kontrollen i `ContextStore.read` og denne test
+mislykkes. En handle identificerer tilstand; den autoriserer aldrig kaldere.
+
+## MRTR er ikke en session
+
+Når et værktøj har brug for flere ikke-følsomme oplysninger, skal det returnere en `InputRequiredResult`
+og lade klienten prøve den oprindelige handling igen med `inputResponses`.
+Den [protokollektion](../mcp-protocol-features/README.md) gennemgår dette forløb.
+Hvis du bruger `requestState`skal du binde integritetsbeskyttet tilstand til identiteten,
+handlingen, parametrene og en kort udløbstid; håndhæv brug én gang på serversiden, når
+handlingen kræver det. Dette eksempel behøver ingen `requestState` fordi dets
+valg af målgruppe kun påvirker en skrivebeskyttet brief.
+
+## Øvelse
+
+Kør konteksttestene, og føj derefter et tredje dokument til serverens tilladelsesliste.
+Kontrollér, at et ukendt navn, en traversalstreng, forkert ejer, udløbet handle
+og lukket handle afvises. Forklar, hvor autentificeringen leverer identiteten i
+en fjernimplementering.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Under behandling af en klientanmodning kan en server returnere et
-`InputRequiredResult` som indeholder en `roots/list` input-anmodning:
+## Historik: sådan fungerede Roots tidligere
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Før `2026-07-28`kunne en server sende en uopfordret `roots/list` anmodning
+> for at finde ud af, hvilke mapper klienten havde eksponeret. Roots er forældet i
+> `2026-07-28` og kan fjernes fra og med 2027-07-28; denne
+> dato er ikke et løfte om fjernelse. En server, der stadig har brug for roots af
+> hensyn til kompatibilitet, anmoder om dem i et MRTR- `input_required` resultat, ikke som en
+> serverinitieret anmodning. Roots har aldrig været en grænse for adgangskontrol:
+> klienten håndhæver dem ikke, så serveren autoriserer stadig hver sti.
+> Undervis i stedet i eksplicitte argumenter, ressource-URI'er og serverudstedte handles,
+> som denne lektion gør.
 
-Klienten samler de godkendte roots og forsøgte den oprindelige anmodning igen med de
-matchende `inputResponses` og uændret `requestState`. Dette multi-round-trip
-mønster holder protokollen stateless; der er ikke noget `initialize` håndtryk eller
-protokolniveau-session.
+## Kontrol og opsummering
 
-## Ældre Adfærd fra 2025-11-25
+Beviser besiddelse af en handle, at kaldere må læse et dokument? Nej. Serveren
+skal kontrollere kaldere og udløbstid ved hver læsning. Dette lokale eksempel binder
+handles til operativsystemets bruger; en delt tjeneste kræver en autentificeret
+identitet og passende delt lager.
 
-I MCP `2025-11-25` annoncerede klienter Roots under initialisering. En server
-kunne udsende en direkte `roots/list` anmodning, og en klient kunne sende
-`notifications/roots/list_changed`, når dens roots ændredes.
+## Referencer
 
-Den livscyklus er ældre adfærd. Kombiner ikke dets initialiserings- eller
-notifikations-eksempler med en `2026-07-28` implementering.
+- [Forældede funktioner og erstatninger](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Tilstandsløs livscyklus](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Anmodninger med flere rundrejser](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Anbefalede Erstatninger
+## Hvad nu?
 
-### Værktøjsparametre
-
-Gør den påkrævede mappe eller fil eksplicit i værktøjsschemaet:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### Resource URI'er
-
-Brug MCP Ressourcer, når serveren kan eksponere de relevante filer gennem stabile
-URI'er. Dette holder opdagelse og hentning eksplicit.
-
-### Serverkonfiguration
-
-For faste implementeringer, konfigurer tilladte mapper ved serverstart.
-Dette er ofte klarere end at opdage dem under et værktøjsopkald.
-
-## Sikkerhedskrav
-
-Uanset hvilken erstatning du vælger:
-
-- Opnå brugerens samtykke før eksponering af filsystemplaceringer.
-- Kanoniser og valider stier for at forhindre traversal.
-- Håndhæv autorisation og sandboxing uafhængigt af root-værdier.
-- Genkontroller tilladelser, når en fil tilgås, ikke kun når den listes.
-- Undgå at returnere følsomme stier i logs eller fejlmeddelelser.
-
-## Vigtige Pointer
-
-- Roots beskriver relevante filsystemplaceringer; de gemmer ikke samtalestatus.
-
-- Roots er vejledning, ikke en adgangskontrolgrænse.
-- MCP `2026-07-28` angiver kapabiliteten per anmodning og bruger
-  `InputRequiredResult` for `roots/list`.
-- Nye implementeringer bør anvende værktøjsparametre, resource-URI'er eller server-
-  konfiguration i stedet.
-
-## Yderligere Ressourcer
-
-- [Roots i MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Register over forældede funktioner](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Hvad er ændret i MCP: Specifikationen 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Forrige:** [multimodalt indhold](../mcp-multi-modality/README.md) ·
+**Næste:** [routing](../mcp-routing/README.md).
 
 ---
 

@@ -1,465 +1,234 @@
-# การแบ่งหน้าและชุดผลลัพธ์ขนาดใหญ่ใน MCP
+# การแบ่งหน้าและชุดผลลัพธ์ขนาดใหญ่
 
-เมื่อเซิร์ฟเวอร์ MCP ของคุณจัดการชุดข้อมูลขนาดใหญ่ — ไม่ว่าจะเป็นการแสดงรายการไฟล์จำนวนหลายพันรายการ บันทึกฐานข้อมูล หรือผลลัพธ์การค้นหา — คุณจำเป็นต้องมีการแบ่งหน้าเพื่อจัดการหน่วยความจำอย่างมีประสิทธิภาพและมอบประสบการณ์ผู้ใช้ที่ตอบสนองได้ดี คู่มือนี้ครอบคลุมวิธีการใช้งานและการนำการแบ่งหน้ามาใช้ใน MCP
+บทเรียนนี้อิงตาม [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ทำไมการแบ่งหน้าจึงสำคัญ
+**ระดับ:** ระดับกลาง **เวลาโดยประมาณ:** 45–90 นาที ไม่รวมเวลาตั้งค่า
+และดาวน์โหลด ใช้ CPython `3.13.17` และ `mcp` SDK อย่างเป็นทางการ `2.3.0`.
 
-หากไม่มีการแบ่งหน้า การตอบสนองที่มีขนาดใหญ่อาจทำให้เกิด:
+ก่อนเริ่ม ให้ทำ [การลงมือปฏิบัติ](../README.md) ให้เสร็จ หรือ
+คุ้นเคยกับการเรียกใช้ไคลเอ็นต์และเซิร์ฟเวอร์ Python ผ่านอินพุตมาตรฐาน/เอาต์พุต
+(`stdio`)เคอร์เซอร์คือบุ๊กมาร์กที่เซิร์ฟเวอร์จัดเตรียมไว้สำหรับหน้าถัดไป ส่วน
+เคอร์เซอร์ทึบแสงคือค่าที่ไคลเอ็นต์ถือว่าเป็นค่าที่ไม่ต้องตีความ
 
-- **หน่วยความจำหมด** — การโหลดบันทึกจำนวนหลายล้านรายการในครั้งเดียว
-- **เวลาตอบสนองช้า** — ผู้ใช้ต้องรอขณะโหลดข้อมูลทั้งหมด
-- **ข้อผิดพลาดหมดเวลา** — คำขอเกินขีดจำกัดเวลาที่กำหนด
-- **ประสิทธิภาพ AI แย่ลง** — LLMs ประสบปัญหากับบริบทที่มีขนาดมหาศาล
+เรียนรู้การส่งคืนหน้าที่มีขอบเขต การส่งต่อเคอร์เซอร์ทึบแสง การรักษาลำดับให้คงที่
+และการปฏิเสธเคอร์เซอร์ที่ไม่ถูกต้อง ตัวอย่างที่เรียกใช้ได้
+[เซิร์ฟเวอร์](../../../../04-PracticalImplementation/pagination/server.py) และ [ไคลเอ็นต์](../../../../04-PracticalImplementation/pagination/client.py) ใช้ SDK อย่างเป็นทางการ
 
-MCP ใช้ **การแบ่งหน้าด้วยเคอร์เซอร์** เพื่อให้การแบ่งหน้ามีความน่าเชื่อถือและสม่ำเสมอในการเลื่อนดูชุดผลลัพธ์
+## ทำไมต้องแบ่งหน้า
 
----
+การส่งคืนฐานข้อมูลหรือไดเรกทอรีทั้งหมดอาจใช้หน่วยความจำจนหมด ทำให้การตอบกลับที่เป็นประโยชน์ครั้งแรก
+ล่าช้า และเกินขีดจำกัดบริบทหรือคำขอของไคลเอ็นต์ ให้ดึงและ
+ประมวลผลทีละหน้าที่มีขอบเขต
 
-## การทำงานของการแบ่งหน้าใน MCP
-
-### แนวคิดของเคอร์เซอร์
-
-**เคอร์เซอร์** คือสตริงที่ไม่โปร่งใสซึ่งแสดงตำแหน่งของคุณในชุดผลลัพธ์ คิดว่ามันเหมือนกับการทำบุ๊คมาร์กในหนังสือเล่มยาว
+MCP รองรับการแบ่งหน้าด้วยเคอร์เซอร์ใน `tools/list`, `resources/list`,
+`prompts/list`และ `resources/templates/list`หน้าหนึ่งมีรายการต่าง ๆ และ
+เมื่อมีหน้าถัดไป `nextCursor`ไคลเอ็นต์จะส่งค่าดังกล่าวตามเดิมเป็น
+`cursor` ในคำขอถัดไป หากไม่มีค่านี้ หรือมีค่าเป็น null `nextCursor` การดึงข้อมูลจะสิ้นสุดลง
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: เครื่องมือ/รายการ (ไม่มีเคอร์เซอร์)
-    Server-->>Client: เครื่องมือ [1-10], เคอร์เซอร์ถัดไป: "abc123"
-    
-    Client->>Server: เครื่องมือ/รายการ (เคอร์เซอร์: "abc123")
-    Server-->>Client: เครื่องมือ [11-20], เคอร์เซอร์ถัดไป: "def456"
-    
-    Client->>Server: เครื่องมือ/รายการ (เคอร์เซอร์: "def456")
-    Server-->>Client: เครื่องมือ [21-25], เคอร์เซอร์ถัดไป: null (สิ้นสุด)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### การแบ่งหน้าในเมธอดของ MCP
+## เรียกใช้ตัวอย่างฉบับสมบูรณ์
 
-เมธอด MCP เหล่านี้รองรับการแบ่งหน้า:
+จากไดเรกทอรีนี้ ให้ใช้ Python `3.13.17`:
 
-| เมธอด | คืนค่า | รองรับเคอร์เซอร์ |
-|--------|---------|----------------|
-| `tools/list` | นิยามเครื่องมือ | ✅ |
-| `resources/list` | นิยามทรัพยากร | ✅ |
-| `prompts/list` | นิยามพรอมต์ | ✅ |
-| `resources/templates/list` | เทมเพลตทรัพยากร | ✅ |
-
----
-
-## การใช้งานฝั่งเซิร์ฟเวอร์
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# ชุดข้อมูลขนาดใหญ่ที่จำลองขึ้น
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # ถอดรหัสเคอร์เซอร์เพื่อรับดัชนีเริ่มต้น
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # รับหน้าของผลลัพธ์
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # คำนวณเคอร์เซอร์ถัดไป
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+ไคลเอ็นต์จะเริ่มโปรเซสย่อยของตัวเองและพิมพ์ชื่อทั้งสิบสองรายการเป็น JSON
+ชุดทดสอบครอบคลุมแค็ตตาล็อกนี้ ฟิกซ์เจอร์เคอร์เซอร์ว่าง แบบฝึกหัดแคช
+และตัวอย่าง Python สำหรับฝึกปฏิบัติ
+มองหา `"items": ["Item 001", ... "Item 012"]` และ
+`"supported_versions"` ที่มี `2026-07-28`ระบบจะพิมพ์ JSON ที่ตรงกันทุกประการใน
+บรรทัดเดียว หากต้องการหยุดก่อน ให้กด Ctrl+C
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+หาก PowerShell บล็อกการเปิดใช้งาน ให้ใช้ตัวแปลภาษาโดยตรงแทน:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+จากนั้น `.\.venv\Scripts\python.exe client.py` และ
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` หลังจาก
+ติดตั้ง หากนำเข้าโมดูลไม่สำเร็จ ให้ตรวจสอบว่าคำสั่งติดตั้งทำงานสำเร็จ
+ในสภาพแวดล้อมที่ใช้งานอยู่
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**การแก้ปัญหาบน Windows:** การค้นพบอาจหมดเวลาได้ แม้จะมี
+`PYTHONUNBUFFERED=1`หากไคลเอ็นต์หรือชุดทดสอบหมดเวลาระหว่างรอ
+`server/discover`ให้ตรวจสอบเวอร์ชันของ Python และ `mcp` บันทึกข้อผิดพลาดไว้
+และอย่าสรุปเองว่าได้ดึงข้อมูลจากแค็ตตาล็อกครบแล้ว
 
-// ชุดข้อมูลขนาดใหญ่จำลอง
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+แค็ตตาล็อกนี้เป็นสาธารณะ ไม่มีการเปลี่ยนแปลง และมีขนาดเล็กโดยตั้งใจ โดยมีทรัพยากรสิบสองรายการ
+ที่ให้บริการเป็นหน้า ๆ ละสี่รายการ ตัวอย่างนี้ไม่ได้สาธิตประสิทธิภาพของฐานข้อมูลหรือ
+การอนุญาต ทั้งสองปลายทางเป็นโปรเซส stdio ภายในเครื่อง ไม่ใช่บริการระยะไกล
 
-const PAGE_SIZE = 10;
+## ทำความเข้าใจการทำงาน
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // ถอดรหัสเคอร์เซอร์
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ดึงหน้าผลลัพธ์
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // คำนวณเคอร์เซอร์ถัดไป
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### ฟังก์ชันเรียกกลับของเซิร์ฟเวอร์
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) ใช้ `on_list_resources` ฟังก์ชันเรียกกลับ
+ระดับต่ำของ SDK เนื่องจากต้องควบคุมการแบ่งหน้าอย่างชัดเจน ฟังก์ชันเรียกกลับคือฟังก์ชันที่
+SDK เรียกใช้เมื่อมีคำขอเข้ามา ฟังก์ชันนี้รับพารามิเตอร์การแบ่งหน้า
+และส่งคืนค่า `ListResourcesResult`SDK จะเพิ่ม
+รายละเอียดและคำแนะนำเกี่ยวกับแคชของเซิร์ฟเวอร์: private หมายถึงผลลัพธ์นี้ไม่ควรใช้กับแคชที่ใช้ร่วมกัน
+ส่วนอายุการใช้งานเป็นศูนย์หมายความว่าไม่ควรนำผลลัพธ์นี้กลับมาใช้เสมือนเป็นผลลัพธ์ใหม่
+
+เซิร์ฟเวอร์รู้จักเฉพาะบุ๊กมาร์กที่ตรงกันทุกประการซึ่งออกให้ได้สำหรับแค็ตตาล็อก
+เวอร์ชัน `v1`เท่านั้น โดยจะไม่แปลงอินพุตที่กำหนดเองให้เป็นออฟเซ็ตของรายการโดยไม่ตรวจสอบ
+เคอร์เซอร์ที่ว่าง เปลี่ยนรูปแบบ อยู่นอกช่วง หรือเก่าแล้ว จะส่งกลับ `-32602`
+(`Invalid Params`)แทนที่จะเริ่มหน้าแรกใหม่โดยไม่แจ้งให้ทราบ เซิร์ฟเวอร์นี้
+จะไม่ออกค่า `""`ดังนั้นในกรณีนี้ เคอร์เซอร์ว่างจึงเป็นเพียงเคอร์เซอร์ที่เซิร์ฟเวอร์ไม่ได้
+ออกให้ เซิร์ฟเวอร์อื่นอาจออกค่า `""` เป็นเคอร์เซอร์จริง โปรดดู
+[แยกเคอร์เซอร์ว่างออกจากการไม่ระบุเคอร์เซอร์](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` จะแก้ไข URI เฉพาะที่มีอยู่ในแค็ตตาล็อกเดียวกันเท่านั้น ส่วน URI ที่ไม่รู้จัก
+ก็ส่งกลับ `-32602`.
+
+รูปแบบข้อความของบุ๊กมาร์กเหล่านี้ไม่ใช่ API สำหรับไคลเอ็นต์ ไคลเอ็นต์
+ต้องไม่แยกวิเคราะห์ เพิ่มค่า หรือสร้างบุ๊กมาร์กขึ้นเอง
+
+### การดึงข้อมูลของไคลเอ็นต์
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) เลือกโปรโตคอลปัจจุบันและส่ง
+`server/discover` เพื่อสอบถามว่าเซิร์ฟเวอร์รองรับอะไรบ้าง SDK ยังมีผลการค้นพบที่
+กรอกไว้ล่วงหน้าเมื่อเลือกเวอร์ชันด้วย ผลลัพธ์ในเครื่องนั้นเพียงอย่างเดียว
+ไม่ได้ยืนยันว่าเซิร์ฟเวอร์ได้รับคำขอแล้ว ดังนั้นไคลเอ็นต์จึงตรวจสอบและ
+ใช้การตอบกลับจริง
+
+จากนั้นการดึงข้อมูลจะดำเนินการดังนี้:
+
+1. ขอหน้าแรกโดยไม่ส่งเคอร์เซอร์
+2. ประมวลผลรายการที่ได้รับและอ่านทรัพยากรของรายการเหล่านั้น
+3. ส่งค่า `next_cursor` กลับไปโดยไม่เปลี่ยนแปลง
+4. หยุดเมื่อไม่มีเคอร์เซอร์ถัดไปเท่านั้น การตรวจสอบใช้ `cursor is None`ดังนั้น
+   เคอร์เซอร์ที่เป็นสตริงว่างจะทำให้การดึงข้อมูลดำเนินต่อไป
+5. ปฏิเสธเคอร์เซอร์ที่ซ้ำ แทนที่จะวนซ้ำไปเรื่อย ๆ
+
+ตัวช่วย `iter_pages(client)` ใน [client.py](../../../../04-PracticalImplementation/pagination/client.py) ทำขั้นตอนที่ 1,
+3, 4 และ 5 และให้ผลลัพธ์ทีละหน้า
+
+ตัวอย่างขนาดเล็กนี้รวบรวมชื่อทั้งสิบสองรายการเพื่อให้อ่านผลลัพธ์ได้ง่าย
+สำหรับชุดข้อมูลขนาดใหญ่ ให้ประมวลผลหรือส่งคืนผลลัพธ์ของแต่ละหน้าภายในลูป แทนการ
+เก็บรายการทั้งหมดไว้ นอกจากนี้ ให้จำกัดจำนวนหน้าทั้งหมด เวลาที่ผ่านไป และการอ่านทรัพยากร
+ปลายทางตามงบประมาณของแอปพลิเคชัน
+
+## แยกเคอร์เซอร์ว่างออกจากการไม่ระบุเคอร์เซอร์
+
+คำขอที่ไม่มี `cursor` จะขอหน้าแรก ส่วนคำขอที่มี
+`cursor: ""` จะขอหน้าที่เซิร์ฟเวอร์ระบุด้วยสตริงว่าง
+คำขอทั้งสองแบบนี้แตกต่างกัน จึงต้องจัดการให้ต่างกัน
+
+ข้อกำหนด [การแบ่งหน้า](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ระบุว่า:
+
+- ไคลเอ็นต์ **ต้อง** ถือว่าเคอร์เซอร์เป็นโทเค็นทึบแสง
+- สตริงว่างเป็นเคอร์เซอร์ที่ถูกต้อง ดังนั้น **ต้องไม่** ถือว่าเป็น
+  จุดสิ้นสุดของผลลัพธ์
+- ไคลเอ็นต์ **ควร** ถือว่า `nextCursor` ที่ไม่มีเป็นจุดสิ้นสุดของผลลัพธ์
+- เคอร์เซอร์ที่ไม่ถูกต้อง **ควร** ทำให้เกิดข้อผิดพลาดด้วยรหัส `-32602`.
+- ไคลเอ็นต์ **ต้องไม่** สมมติว่าขนาดหน้ามีค่าคงที่
+
+ข้อกำหนด [การแคช](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+ระบุเพิ่มเติมว่าเซิร์ฟเวอร์ **ต้อง** ใช้ค่าเดียวกันสำหรับ `cacheScope` หน้าการตอบกลับทั้งหมด
+ของคำขอรายการหนึ่ง ๆ
+
+แบบฝึกหัด: ใน Python ให้เปรียบเทียบเคอร์เซอร์กับ `None`. `if not cursor` และ
+`if cursor:` ต่างก็ถือว่า `""` หมายถึง “ไม่มีหน้าเพิ่มเติม” ทำให้การดึงข้อมูลหยุดก่อนเวลา
+และทิ้งรายการที่เหลือไปโดยไม่แจ้ง ใน TypeScript ให้เปรียบเทียบกับ
+`undefined` แทนการตรวจสอบค่าจริง/เท็จ
+
+การทดสอบ [การแบ่งหน้า](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ใช้เซิร์ฟเวอร์ฟิกซ์เจอร์ขนาดเล็กที่มีหน้าแรก
+ซึ่งมีค่า `nextCursor` เป็น `""`การทดสอบจะแยกตรวจสอบแต่ละกรณี
+ดังนี้:
+
+| การทดสอบ | คำขอ | สิ่งที่พิสูจน์ได้ |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | ไม่มีเคอร์เซอร์ | เซิร์ฟเวอร์ส่งคืนหน้าแรก และค่า `nextCursor` ของหน้านั้นเป็น `""`ซึ่งหมายความว่ายังมีผลลัพธ์ต่อไป |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | เซิร์ฟเวอร์ส่งคืนหน้าที่สอง ไม่ใช่หน้าแรก |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | การดึงข้อมูลไม่ส่งเคอร์เซอร์ จากนั้นส่ง `""`แล้วส่ง `page-3`คืนรายการทั้งห้ารายการ โดยทุกหน้ามีค่า `ttlMs` และ `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | หน้าแรกที่แคชไว้ ตามด้วย `cursor: ""` | ไคลเอ็นต์ SDK แคชไว้เฉพาะหน้าที่ไม่มีเคอร์เซอร์ ส่วนคำขอ `""` ยังคงส่งถึงเซิร์ฟเวอร์ |
+
+หากต้องการตรวจสอบชุดทดสอบด้วยตนเอง ให้เปลี่ยน `if cursor is None` ใน `iter_pages` เป็น
+`if not cursor` แล้วเรียกใช้ชุดทดสอบ การทดสอบการดึงข้อมูลจะล้มเหลวเพราะดึงมาเพียง
+หน้าแรก หลังจากนั้นให้ย้อนการเปลี่ยนแปลงกลับ
+
+## เลือกกลยุทธ์เคอร์เซอร์
+
+| ข้อมูล | แนวทางที่เหมาะสม | ข้อจำกัดสำคัญ |
+| --- | --- | --- |
+| แค็ตตาล็อกที่ไม่เปลี่ยนแปลง | บุ๊กมาร์กที่ระบุเวอร์ชันอย่างเจาะจง | ปฏิเสธเวอร์ชันที่เก่าแล้ว |
+| ตารางที่เปลี่ยนแปลง | คีย์ที่เสถียรพร้อมตัวตัดสินกรณีเสมอ | กำหนดพฤติกรรมการแทรก/และการลบ |
+| รายงานสแนปช็อตที่กำหนด ณ ช่วงเวลาหนึ่ง | ID สแนปช็อตและคีย์สุดท้าย | กำหนดอายุให้สแนปช็อตที่เก็บไว้ |
+| คำค้นส่วนตัว | สถานะที่ได้รับการปกป้องและผูกกับผู้เรียก | ตรวจสอบสิทธิ์อีกครั้งในทุกหน้า |
+
+เมื่อแถวมีค่าเรียงลำดับเดียวกัน ตัวตัดสินกรณีเสมอคือค่าเฉพาะเพิ่มเติม
+เช่น ID ของรายการ ซึ่งช่วยให้รายการเหล่านั้นมีลำดับที่สอดคล้องกัน
+
+ทึบแสงไม่ได้หมายความว่าเข้ารหัสหรือเดายาก เคอร์เซอร์ไม่ใช่การยืนยันตัวตน
+หรือสิทธิ์ในการอ่านรายการ การเข้ารหัส Base64 แปลงข้อมูลให้เป็นข้อความและถอดรหัสได้ง่าย
+จึงไม่ใช่การเข้ารหัส Base64 เพียงอย่างเดียวไม่ให้ทั้งความถูกต้องครบถ้วนและ
+การรักษาความลับ สำหรับข้อมูลที่ละเอียดอ่อน ให้ผูกสถานะเคอร์เซอร์กับผู้เรียกที่ผ่านการตรวจสอบ
+คำค้น ลำดับการเรียง เวอร์ชันชุดข้อมูล และวันหมดอายุ ปฏิเสธสถานะที่ถูกแก้ไขหรือ
+หมดอายุแล้ว และหลีกเลี่ยงการใส่ข้อมูลลับไว้ในเคอร์เซอร์
+
+สำหรับฐานข้อมูล ให้ใช้การเรียงลำดับ การกรอง และการจำกัดหน้าที่แหล่งข้อมูล
+การโหลดทุกแถวแล้วค่อยแบ่งเป็นหน้าไม่ได้ช่วยลดแรงกดดันด้านหน่วยความจำ
+อย่าสมมติว่าลำดับการวนดูไดเรกทอรีจะคงที่ระหว่างคำขอแต่ละหน้า
+
+## ตรวจสอบการทำงาน
+
+การทดสอบ [โปรโตคอล](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) ใช้ไคลเอ็นต์ SDK จริง
+และโปรเซสย่อย โดยตรวจสอบว่า:
+
+- ทั้งสามหน้ามีขอบเขต เรียงลำดับ ครบถ้วน และไม่มีรายการซ้ำทับกัน
+- หน้าสุดท้ายไม่มีเคอร์เซอร์สำหรับไปต่อ
+- คำขอหน้าแรกซ้ำให้ผลลัพธ์ที่กำหนดแน่นอน
+- เคอร์เซอร์ที่ไม่ถูกต้องและเก่าแล้วทำให้เกิดข้อผิดพลาด แทนการส่งคืนหน้าที่ดูเหมือนสำเร็จ
+- สามารถอ่านทรัพยากรที่อยู่ในรายการได้ ส่วนทรัพยากรที่ไม่รู้จักจะทำให้เกิดข้อผิดพลาด
+- มีชนิดผลลัพธ์ปัจจุบันและฟิลด์แคช
+
+การทดสอบ [การแบ่งหน้า](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ตรวจสอบ
+เคอร์เซอร์ที่ไม่ระบุและเคอร์เซอร์สตริงว่างแยกจากกัน ตามที่อธิบายไว้ใน
+[แยกเคอร์เซอร์ว่างออกจากการไม่ระบุเคอร์เซอร์](#tell-an-empty-cursor-from-an-omitted-one).
+จากไดเรกทอรีนี้ ให้เรียกใช้ทั้งสองไฟล์:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+เมื่อใช้ [การตั้งค่า Inspector CLI](../README.md#inspector-cli-setup)ให้เรียกใช้:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // เริ่มต้นชุดข้อมูลขนาดใหญ่
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // ถอดรหัสเคอร์เซอร์
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ดึงหน้าผลลัพธ์
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // คำนวณเคอร์เซอร์ถัดไป
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+คำสั่ง list ของ Inspector สามารถติดตามเคอร์เซอร์โดยอัตโนมัติและแสดงรายการทั้ง
+สิบสองรายการ ใช้การทดสอบ SDK เพื่อตรวจสอบหน้าแต่ละหน้าที่มีสี่รายการ
 
-## การใช้งานฝั่งไคลเอนต์
+## เรียนรู้ต่อ
 
-### Python Client
+**ตรวจสอบว่า:** ทำไมไคลเอ็นต์จึงต้องส่ง `nextCursor` กลับไปโดยไม่เปลี่ยนแปลง เซิร์ฟเวอร์
+เป็นผู้กำหนดความหมายของบุ๊กมาร์ก การสร้างหรือเปลี่ยนแปลงบุ๊กมาร์กอาจทำให้เลือก
+หน้าผิด หรือเกิดข้อผิดพลาดว่าเคอร์เซอร์ไม่ถูกต้อง
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# การใช้งาน
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript Client
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// การใช้งาน
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### รูปแบบการโหลดแบบ Lazy Loading
-
-สำหรับชุดข้อมูลขนาดใหญ่มาก ให้โหลดหน้าเมื่อมีความต้องการ:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # คืนค่าจากบัฟเฟอร์หากมี
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # ตรวจสอบว่าเราได้ใช้หน้าทั้งหมดหมดแล้วหรือไม่
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # ดึงหน้าต่อไป
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# การใช้งาน - มีประสิทธิภาพด้านหน่วยความจำสำหรับชุดข้อมูลขนาดใหญ่
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## การแบ่งหน้าสำหรับทรัพยากร
-
-ทรัพยากรมักจะต้องการการแบ่งหน้าสำหรับไดเรกทอรีหรือชุดข้อมูลขนาดใหญ่:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # ถอดรหัสเคอร์เซอร์ (ดัชนีไฟล์)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # สร้างรายการทรัพยากรสำหรับหน้านี้
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # คำนวณเคอร์เซอร์ถัดไป
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## กลยุทธ์การออกแบบเคอร์เซอร์
-
-### กลยุทธ์ที่ 1: อิงดัชนี (ง่าย)
-
-```python
-# ตัวชี้ตำแหน่งเป็นแค่ดัชนี
-cursor = "50"  # เริ่มที่รายการที่ 50
-```
-
-**ข้อดี:** ง่าย ไม่มีสถานะ
-**ข้อเสีย:** ผลลัพธ์อาจเปลี่ยนตำแหน่งหากมีการเพิ่ม/ลบรายการ
-
-### กลยุทธ์ที่ 2: อิง ID (เสถียร)
-
-```python
-# Cursor คือ ID ล่าสุดที่เห็น
-cursor = "item_abc123"  # เริ่มหลังจากรายการนี้
-```
-
-**ข้อดี:** เสถียรแม้ว่ารายการจะเปลี่ยนแปลง
-**ข้อเสีย:** ต้องการ ID ที่เรียงลำดับ
-
-### กลยุทธ์ที่ 3: สถานะเข้ารหัส (ซับซ้อน)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# ตัวชี้ตำแหน่งมีหลายฟิลด์สถานะ
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**ข้อดี:** สามารถเข้ารหัสสถานะที่ซับซ้อนได้
-**ข้อเสีย:** ซับซ้อนกว่า สตริงเคอร์เซอร์มีขนาดใหญ่ขึ้น
-
----
-
-## แนวทางปฏิบัติที่ดีที่สุด
-
-### 1. เลือกขนาดหน้าที่เหมาะสม
-
-```python
-# พิจารณาขนาดข้อมูล
-PAGE_SIZE_SMALL_ITEMS = 100   # เมตาดาตาง่ายๆ
-PAGE_SIZE_MEDIUM_ITEMS = 20   # วัตถุที่มีรายละเอียดมากขึ้น
-PAGE_SIZE_LARGE_ITEMS = 5     # เนื้อหาที่ซับซ้อน
-```
-
-### 2. จัดการเคอร์เซอร์ที่ไม่ถูกต้องอย่างเหมาะสม
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # รีเซ็ตไปที่จุดเริ่มต้น
-    except (ValueError, TypeError):
-        start_index = 0  # ตำแหน่งเคอร์เซอร์ไม่ถูกต้อง เริ่มต้นใหม่
-    # ...
-```
-
-### 3. รวมจำนวนทั้งหมด (ถ้ามี)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # การใช้งานบางส่วนรวมถึงผลรวมสำหรับความคืบหน้าของ UI
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. ทดสอบกรณีขอบ
-
-```python
-async def test_pagination():
-    # ชุดผลลัพธ์ว่างเปล่า
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # หน้าหนึ่งหน้า
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # ตัวชี้ตำแหน่งไม่ถูกต้อง
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # ควรส่งคืนหน้าที่หนึ่ง
-```
-
----
-
-## กับดักทั่วไป
-
-### ❌ การคืนค่าผลลัพธ์ทั้งหมดแล้วแบ่งหน้าที่ฝั่งไคลเอนต์
-
-```python
-# แย่: โหลดทุกอย่างเข้าสู่หน่วยความจำ
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 ล้านเครื่องมือ!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ การแบ่งหน้าที่แหล่งข้อมูล
-
-```python
-# ดี: โหลดเฉพาะสิ่งที่จำเป็นเท่านั้น
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## ต่อไปคืออะไร
-
-- [โมดูล 5.14 - วิศวกรรมบริบท](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [โมดูล 8 - แนวทางปฏิบัติที่ดีที่สุด](../../08-BestPractices/README.md)
-- [3.8 - การทดสอบเซิร์ฟเวอร์ MCP ของคุณ](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## แหล่งข้อมูลเพิ่มเติม
-
-- [ข้อกำหนด MCP - การแบ่งหน้า](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [อธิบายการแบ่งหน้าด้วยเคอร์เซอร์](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [การทดสอบการแบ่งหน้า SDK ของ Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+คุณได้ดึงข้อมูลครบสามหน้าที่มีขอบเขตแล้ว และเรียนรู้ว่าเคอร์เซอร์ไม่ใช่
+สิทธิ์ในการยืนยันตัวตน กลับไปที่ [การลงมือปฏิบัติ](../README.md)หรือ
+ไปต่อยัง [แนวทางปฏิบัติที่ดีที่สุด](../../08-BestPractices/README.md) และ
+[กรณีศึกษา](../../09-CaseStudy/README.md)หากต้องการบริบทการจัดการที่ลึกซึ้งยิ่งขึ้น
+โปรดดูบทเรียน [วิศวกรรมบริบท](../../05-AdvancedTopics/mcp-contextengineering/README.md) เสริม
 
 ---
 

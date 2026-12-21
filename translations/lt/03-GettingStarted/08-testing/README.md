@@ -1,153 +1,226 @@
-## Testavimas ir derinimas
+# Testavimas ir derinimas
 
-Prieš pradėdami testuoti savo MCP serverį, svarbu suprasti turimus įrankius ir geriausią praktiką derinant. Efektyvus testavimas užtikrina, kad jūsų serveris veiktų taip, kaip numatyta, ir padeda greitai nustatyti bei spręsti problemas. Toliau pateiktoje skiltyje apžvelgiamos rekomenduojamos MCP įgyvendinimo patikros priemonės.
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Vidutinis. **Planuojama trukmė:** 45–90 minučių, neįskaitant parengimo.
+**Būtina sąlyga:** [Inspector](../13-mcp-inspector/README.md) ir saugumo
+etapo, aprašyto [mokymosi kelyje](../README.md#your-learning-path).
+
+**Mokymosi kelias:**
+[Ankstesnė: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Kita: Diegimas](../09-deployment/README.md).
+
+Prieš pradėdami testuoti MCP serverį, svarbu suprasti, kokie įrankiai ir geriausios derinimo praktikos yra prieinami. Veiksmingas testavimas užtikrina, kad serveris veiktų taip, kaip tikimasi, ir padeda greitai nustatyti bei išspręsti problemas. Toliau pateiktame skyriuje aprašomi rekomenduojami MCP realizacijos tikrinimo būdai.
 
 ## Apžvalga
 
-Šiame pamokoje aptariama, kaip pasirinkti tinkamą testavimo metodą ir efektyviausią testavimo įrankį.
+Šioje pamokoje aptariama, kaip pasirinkti tinkamą testavimo metodą ir veiksmingiausią testavimo įrankį.
+
+Šis [prisegtas pirminio kodo patikros etapas](../../.github/conformance/README.md) dabar tikrina
+abu vaidmenis: 37 privalomus serverio scenarijus ir 32 privalomus Python SDK kliento
+scenarijus, įskaitant neigiamus kontrolinius testus ir išsaugotus perdavimo duomenis. Sėkmingas
+serverio darbas, atsižvelgiantis į pradinį nesėkmių sąrašą, vis tiek nurodo žinomas nesėkmes; tai nėra švarus
+atitikties patikros rezultatas. Kliento patikra neturi pradinio nesėkmių sąrašo, o dokumentuota
+išimtis dėl seno bandomojo objekto nėra liepos mėnesio perdavimo duomenų įrodymas.
 
 ## Mokymosi tikslai
 
-Pamokos pabaigoje galėsite:
+Baigę šią pamoką galėsite:
 
 - Apibūdinti įvairius testavimo metodus.
-- Naudoti skirtingus įrankius efektyviam kodo testavimui.
+- Veiksmingai testuoti kodą naudojant įvairius įrankius.
 
 
 ## MCP serverių testavimas
 
-MCP suteikia įrankius, kurie padeda testuoti ir derinti jūsų serverius:
+MCP pateikia įrankių, skirtų serveriams testuoti ir derinti:
 
-- **MCP Inspector**: Komandinės eilutės įrankis, kurį galima naudoti tiek CLI režimu, tiek vizualiai.
-- **Rankinis testavimas**: Galite naudoti įrankį, pavyzdžiui, curl, vykdyti interneto užklausas, tačiau tinka bet koks HTTP palaikantis įrankis.
-- **Vienetinis testavimas**: Galima naudoti pageidaujamą testavimo karkasą, kad būtų testuojamos tiek serverio, tiek kliento funkcijos.
+- **MCP Inspector**: Komandinės eilutės įrankis, kurį galima naudoti ir kaip CLI įrankį, ir kaip grafinį įrankį.
+- **Rankinis testavimas**: Žiniatinklio užklausoms siųsti galite naudoti, pavyzdžiui, curl, tačiau tiks bet kuris HTTP užklausas galintis siųsti įrankis.
+- **Vienetų testavimas**: Serverio ir kliento funkcijoms testuoti galite naudoti pasirinktą testavimo sistemą.
 
 ### MCP Inspector naudojimas
 
-Šio įrankio naudojimą aprašėme ankstesnėse pamokose, tačiau aptarkime jį trumpai. Tai Node.js pagrindu sukurtas įrankis, kurį galite naudoti iškviesdami vykdomąjį failą `npx`; jis laikinai atsisiunčia ir įdiegia įrankį, o po užklausos paleidimo savarankiškai išvalomas.
+Inspector sukurtas naudojant Node.js. Komanda `npx` gali atsisiųsti paketą
+jei jo dar nėra vietoje; npm gali išsaugoti atsisiųstą paketą podėlyje.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) padeda:
+Įrankis [MCP Inspector](https://github.com/modelcontextprotocol/inspector) padeda:
 
-- **Aptikti serverio galimybes**: Automatiškai surasti turimus išteklius, įrankius ir užklausų šablonus
-- **Testuoti įrankių vykdymą**: Išbandyti skirtingus parametrus ir matyti atsakymus realiuoju laiku
+- **Atrasti serverio galimybes**: Automatiškai aptikti prieinamus išteklius, įrankius ir raginimus
+- **Išbandyti įrankio vykdymą**: Išbandyti skirtingus parametrus ir matyti atsakymus realiuoju laiku
 - **Peržiūrėti serverio metaduomenis**: Išnagrinėti serverio informaciją, schemas ir konfigūracijas
 
-Įprastas įrankio paleidimas atrodo taip:
+Sukurkite [pirmąjį TypeScript serverį](../01-first-server/solution/typescript/README.md)
+ir jo kataloge vykdykite šią komandą:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Aukščiau pateiktas komandos pavyzdys paleidžia MCP ir jo vizualią sąsają bei atidaro vietinį interneto naršyklės langą. Galite tikėtis matyti informacijos suvestinę, kurioje rodomi užregistruoti MCP serveriai, jų turimi įrankiai, ištekliai ir užklausų šablonai. Sąsaja leidžia interaktyviai testuoti įrankių vykdymą, tikrinti serverio metaduomenis ir matyti atsakymus realiuoju laiku, todėl paprasčiau patikrinti ir derinti MCP serverio įgyvendinimus.
+Komanda paleidžia Inspector ir pasirinktą vietinį serverį. Pasinaudokite
+pateikta nuoroda, kad atidarytumėte žiniatinklio sąsają, pasirinkite šiuolaikinę protokolo versiją ir
+prisijunkite, kad galėtumėte peržiūrėti serverio įrankius, išteklius ir raginimus.
 
-Štai kaip tai gali atrodyti: ![Inspector](../../../../translated_images/lt/connect.141db0b2bd05f096.webp)
+Toliau pateiktame paveikslėlyje matyti Inspector 0.10.2 prieš prisijungiant prie vietinio serverio;
+dabartinė sąsaja gali atrodyti kitaip.
 
-Taip pat galite paleisti šį įrankį CLI režimu pridėdami atributą `--cli`. Štai pavyzdys, kaip paleisti įrankį "CLI" režimu, kuris išrašo visus serverio įrankius:
+![Ankstesnis Inspector langas, kuriame rodomas neprijungtas Node stdio serveris.](../../../../translated_images/lt/connect.141db0b2bd05f096.webp)
+
+Šį įrankį taip pat galite vykdyti CLI režimu; tokiu atveju pridėkite `--cli` atributą. Štai pavyzdys, kaip įrankį vykdyti „CLI“ režimu, kad būtų išvardyti visi serverio įrankiai:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+Jei jūsų npm registras neranda Inspector 2.18.0, vadovaukitės
+[instrukcijomis, kaip sukurti iš šaltinio](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ir naudoti tik CLI skirtą alternatyvą.
 
 ### Rankinis testavimas
 
-Be Inspectoriaus įrankio naudojimo serverio galimybėms tikrinti, panašią funkciją atlieka klientas, galintis naudoti HTTP, pavyzdžiui, curl.
+Be Inspector įrankio naudojimo serverio galimybėms testuoti, galima pasitelkti panašų metodą – paleisti HTTP naudojantį klientą, pavyzdžiui, curl.
 
-Naudodami curl galite tiesiogiai testuoti MCP serverius HTTP užklausomis:
+Šiuolaikinės HTTP užklausos yra nepriklausomos. Nėra inicializavimo pasikeitimo ar
+protokolo seanso ID. Paleiskite [pagrindinį autentifikuojamą TypeScript serverį](../11-simple-auth/code/basic/typescript/README.md)
+nustatydami `http://127.0.0.1:8000/mcp`ir `MCP_TOKEN` vietoje sugeneruotą
+paslaptį abiejuose apvalkaluose. Toliau pateiktame Bash pavyzdyje naudojamas curl; PowerShell aplinkoje
+naudokite `curl.exe` ir atitinkamą aplinkos kintamojo sintaksę.
 
 ```bash
-# Pavyzdys: Testavimo serverio meta duomenys
-curl http://localhost:3000/v1/metadata
-
-# Pavyzdys: Vykdyti įrankį
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Kaip matote iš aukščiau pateikto curl pavyzdžio, naudojama POST užklausa įrankiui iškviesti su kroviniu, kuriame nurodytas įrankio pavadinimas ir jo parametrai. Pasirinkite jums tinkamą būdą. CLI įrankiai paprastai yra greitesni naudoti ir juos lengva aprašyti kaip scenarijus, kas naudinga CI/CD aplinkoje.
+Sėkminguose perdavimo rezultatuose yra `resultType: "complete"`. Aptikimo ir sąrašų atsakymuose
+taip pat pateikiami podėlio metaduomenys, tokie kaip `ttlMs` ir `cacheScope`. Inspector ir SDK
+patogiosios funkcijos gali pašalinti šiuos laukus: tikrindami perdavimo sutartį,
+patikrinkite neapdorotus atsakymus. Nepalaikomos versijos grąžina klaidą
+`-32022`. Trūkstant prisijungimo duomenų, grąžinamas HTTP 401; atmetus Host ir Origin
+antraštes, grąžinamas 403. Pavyzdyje nėra atskiro GET srauto.
 
-### Vienetinis testavimas
+Naudokite [automatizuotą JS/TS protokolo testų rinkinį](../tests/javascript/README.md) šioms sutartims
+pakartojamai tikrinti be debesijos prisijungimo duomenų.
 
-Sukurkite vienetinius testus savo įrankiams ir ištekliams, kad įsitikintumėte jų teisingu veikimu. Štai keletas testavimo kodo pavyzdžių.
+### Vienetų testavimas
+
+Sukurkite įrankių ir išteklių vienetų testus, kad įsitikintumėte, jog jie veikia taip, kaip tikimasi. Štai testavimo kodo pavyzdys.
+Įdiekite [bendruosius Python testavimo reikalavimus](../tests/python/README.md),
+išsaugokite šį pavyzdį kaip `test_example.py`ir paleiskite jį toje pačioje aplinkoje:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Sėkmingai paleidus pateikiamas vieno testo rezultatas.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Pažymėkite visą modulį asinchroniniams testams
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Sukurkite keletą testavimo įrankių
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Testuoti be cursor parametro (praleista)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Testuoti su cursor=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Testuoti su cursor kaip eilutė
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Testuoti su tuščios eilutės cursor
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-Aukščiau pateiktas kodas atlieka šiuos veiksmus:
+Ankstesnis kodas atlieka šiuos veiksmus:
 
-- Naudoja pytest karkasą, kuris leidžia kurti testus kaip funkcijas ir naudoti assert sakinius.
-- Sukuria MCP serverį su dviem skirtingais įrankiais.
-- Naudoja `assert` sakinį tikrinti, ar tam tikros sąlygos yra įvykdytos.
+- Naudoja pytest sistemą, leidžiančią kurti testus kaip funkcijas ir naudoti assert sakinius.
+- Sukuria MCP serverį su `add` įrankiu.
+- Naudoja `assert` sakinį, kad patikrintų, ar tenkinamos tam tikros sąlygos.
 
-Peržiūrėkite [pilną failą čia](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Daugiau pavyzdžių rasite [Python SDK sąrašo metodų testuose](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Turėdamas aukščiau nurodytą failą, galite testuoti savo serverį, kad įsitikintumėte, jog galimybės yra sukurtos tinkamai.
+Turėdami pirmiau pateiktą failą, galite testuoti savo serverį ir įsitikinti, kad galimybės sukuriamos taip, kaip numatyta.
 
-Visi pagrindiniai SDK turi panašias testavimo dalis, tad galėsite jas pritaikyti pasirinktai vykdymo aplinkai.
+Visų pagrindinių SDK testavimo skyriai panašūs, todėl juos galite pritaikyti pasirinktai vykdymo aplinkai.
 
-## Pavyzdžiai
+### Trys įrankiai, trys klausimai
+
+Vieno įrankio pateiktas žalias rezultatas neatsako į kito įrankio klausimą:
+
+| Įrodymai | Į kokį klausimą atsako | Ko neįrodo |
+| --- | --- | --- |
+| Sėkmingas iškvietimas naudojant Inspector 2.18.0 | Ar šis klientas gali prisijungti prie šio serverio ir vieną kartą gauti rezultatą? | Kokia protokolo versija buvo naudojama arba kaip serveris apdoroja neteisingus įvesties duomenis |
+| Paketo atkūrimas | Ar nurodyta SDK versija įdiegta? | Kad kode naudojama šiuolaikinė API arba derinama `2026-07-28` |
+| Sėkmingas pirminio kodo atitikties scenarijus | Ar serveris atitinka vieną konkretų specifikacijos reikalavimą? | Kad jūsų įrankiai veikia tinkamai arba kad sėkmingai praeis nevykdyti scenarijai |
+
+Šioje saugykloje CI aplinkoje vykdomas prisegtas pirminio kodo atitikties patikros etapas. Vadove
+[apie atitikties patikros etapą](../../.github/conformance/README.md) nurodoma tiksli
+paketo versija, pakeitimo identifikatorius ir scenarijai; taip pat pateikiamas tyčia sugadintas
+serveris, dėl kurio užduotis turi nepavykti. Pasinaudokite juo kaip savo CI pavyzdžiu: pririškite
+testų rinkinį prie konkrečios versijos, užregistruokite vykdytus scenarijus ir palikite vieną neigiamą bandymo atvejį.
+
+## Pasitikrinkite, ką išmokote
+
+Kodėl reikia testuoti neteisingą įrankio argumentą? Taip patikrinama, ar dėl netinkamų įvesties duomenų pateikiama
+klaida, o ne jie palaikomi sėkmingu rezultatu.
+
+## Santrauka
+
+Interaktyviam tyrinėjimui naudokite Inspector, perdavimo detalėms – neapdorotą HTTP, o
+pakartojamoms patikroms – automatizuotus testus.
+
+## Pavyzdžiai 
 
 - [Java skaičiuotuvas](../samples/java/calculator/README.md)
-- [.Net skaičiuotuvas](../../../../03-GettingStarted/samples/csharp)
+- [.NET skaičiuotuvas](../samples/csharp/README.md)
 - [JavaScript skaičiuotuvas](../samples/javascript/README.md)
 - [TypeScript skaičiuotuvas](../samples/typescript/README.md)
-- [Python skaičiuotuvas](../../../../03-GettingStarted/samples/python)
+- [Python skaičiuotuvas](../samples/python/README.md)
 
 ## Papildomi ištekliai
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Toliau
+## Kas toliau
 
-- Toliau: [Diegimas](../09-deployment/README.md)
+- Kita: [Diegimas](../09-deployment/README.md)
 
 ---
 

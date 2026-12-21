@@ -1,19 +1,27 @@
-# MCP stdio Server - .NET Suluhisho
+# Seva ya MCP stdio - suluhisho la .NET
 
-> **⚠️ Muhimu**: Suluhisho hili limeboreshwa kutumia **stdio transport** kama ilivyopendekezwa na MCP Specification 2025-06-18. Njia ya awali ya SSE imeachwa.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) pamoja na C rasmi# SDK 2.4.1.
 
 ## Muhtasari
 
-Suluhisho hili la .NET linaonyesha jinsi ya kujenga seva ya MCP kwa kutumia stdio transport ya sasa. Stdio transport ni rahisi, salama zaidi, na inatoa utendaji bora kuliko njia ya zamani ya SSE.
+Suluhisho hili huwasiliana kupitia ingizo na towe la kawaida badala ya kufungua kisikilizaji cha HTTP. SDK hutekeleza ugunduzi, metadata ya toleo na uwezo kwa kila ombi, na `resultType` sehemu.
 
-## Mahitaji ya Awali
+## Utakachojifunza
 
-- .NET 9.0 SDK au toleo jipya zaidi
-- Uelewa wa msingi wa sindikizo la utegemezi la .NET
+Anzisha seva ya stdio na ukague zana zake nne.
 
-## Maelekezo ya Usanidi
+## Mahitaji ya awali
 
-### Hatua ya 1: Rejesha utegemezi
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) kwa Inspector 2.18.0
+- Uelewa wa msingi wa uingizaji wa utegemezi wa .NET
+- Pitia [somo la stdio](../../README.md).
+
+## Maagizo ya usanidi
+
+Tekeleza amri hizi ukiwa kwenye saraka hii.
+
+### Hatua ya 1: Rejesha vitegemezi
 
 ```bash
 dotnet restore
@@ -25,47 +33,58 @@ dotnet restore
 dotnet build
 ```
 
-## Kuendesha Seva
+## Kuendesha seva
 
-Seva ya stdio inaendeshwa tofauti na seva ya zamani inayotegemea HTTP. Badala ya kuanzisha seva ya wavuti, inawasiliana kupitia stdin/stdout:
+Seva ya stdio huendeshwa tofauti na seva ya zamani inayotumia HTTP. Badala ya kuanzisha seva ya wavuti, huwasiliana kupitia stdin/stdout:
 
 ```bash
 dotnet run
 ```
 
-**Muhimu**: Seva itaonekana kama imekwama - hili ni la kawaida! Inasubiri ujumbe wa JSON-RPC kutoka stdin.
+**Muhimu**: Seva itaonekana kana kwamba imekwama - hili ni la kawaida! Inasubiri ujumbe wa JSON-RPC kutoka stdin.
+Seva huandika majina na nambari zilizotolewa kwenye stderr. Tumia mifano isiyo na taarifa nyeti
+na ukague kumbukumbu kabla ya kuzishiriki.
 
-## Kupima Seva
+## Kujaribu seva
 
-### Njia ya 1: Kutumia MCP Inspector (Inapendekezwa)
+Kwa ukaguzi wa kiotomatiki, fuata [maagizo ya majaribio ya .NET](../../../tests/dotnet/README.md) kutoka kwenye nakala kamili ya hazina. Yanaweka toleo la itifaki `2026-07-28` na kujaribu ugunduzi pamoja na zana zote nne.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### Mbinu ya 1: Kutumia MCP Inspector (Inapendekezwa)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
-Hii itafanya:
-1. Kuzindua seva yako kama mchakato wa chini
-2. Kufungua kiolesura cha wavuti kwa ajili ya kupima
-3. Kukuruhusu kupima zana zote za seva kwa njia ya mwingiliano
+Hii itafanya yafuatayo:
+1. Kuanzisha seva yako kama mchakato mdogo
+2. Kufungua kiolesura cha wavuti kwa ajili ya majaribio
+3. Kukuwezesha kujaribu zana zote za seva kwa maingiliano
 
-### Njia ya 2: Kupima moja kwa moja kupitia mstari wa amri
+### Mbinu ya 2: Kujaribu moja kwa moja kupitia mstari wa amri
 
-Unaweza pia kupima kwa kuzindua Inspector moja kwa moja:
+Orodhesha zana bila kufungua kiolesura shirikishi:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
-### Zana Zinazopatikana
+Ikiwa sajili yako ya npm haina toleo maalum la Inspector,
+[maagizo ya majaribio ya .NET](../../../tests/dotnet/README.md) yanaeleza jinsi ya
+kuijenga kutoka kwenye msimbo chanzo. Hifadhi `--protocol-era modern` ili kuepuka chaguomsingi ya zamani ya CLI
+ya kawaida.
 
-Seva inatoa zana hizi:
+### Zana zinazopatikana
 
-- **AddNumbers(a, b)**: Ongeza namba mbili pamoja
-- **MultiplyNumbers(a, b)**: Zidisha namba mbili  
-- **GetGreeting(name)**: Tengeneza salamu ya kibinafsi
-- **GetServerInfo()**: Pata taarifa kuhusu seva
+Seva hutoa zana hizi:
 
-### Kupima na Claude Desktop
+- **add_numbers(a, b)**: Jumlisha nambari mbili
+- **multiply_numbers(a, b)**: Zidisha nambari mbili
+- **get_greeting(name)**: Tengeneza salamu ya kibinafsi
+- **get_server_info()**: Pata taarifa kuhusu seva
+
+Mbinu za C# huitwa `AddNumbers`, `MultiplyNumbers`, na kadhalika; SDK ya MCP C# huzichapisha katika snake_case, kwa hiyo tumia majina haya unapozitumia zana.
+
+### Kujaribu kwa kutumia Claude Desktop
 
 Ili kutumia seva hii na Claude Desktop, ongeza usanidi huu kwenye `claude_desktop_config.json`:
 
@@ -74,60 +93,72 @@ Ili kutumia seva hii na Claude Desktop, ongeza usanidi huu kwenye `claude_deskto
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
-## Muundo wa Mradi
+Jenga kwanza, kisha utumie njia kamili ya DLL iliyokusanywa, kwa sababu Claude
+Desktop haiwashi seva kutoka kwenye folda hii. Hili pia huweka matokeo ya ujenzi
+nje ya mtiririko wa itifaki ya stdio.
 
-```
+## Muundo wa mradi
+
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## Tofauti Muhimu kutoka HTTP/SSE
+## Chaguo la usafirishaji
 
-**Stdio transport (Ya sasa):**
-- ✅ Usanidi rahisi - hakuna seva ya wavuti inayohitajika
-- ✅ Usalama bora - hakuna sehemu za mwisho za HTTP
-- ✅ Inatumia `Host.CreateApplicationBuilder()` badala ya `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` badala ya `WithHttpTransport()`
-- ✅ Programu ya console badala ya programu ya wavuti
-- ✅ Utendaji bora
+Programu hii ya kiweko hutumia `Host.CreateApplicationBuilder()` na `WithStdioServerTransport()`. Kwa huduma ya mtandao, tumia mfano tofauti wa [Streamable HTTP](../../../06-http-streaming/solution/dotnet/README.md), unaotumia ASP.NET Core na `app.MapMcp()`.
 
-**HTTP/SSE transport (Imeachwa):**
-- ❌ Ilihitaji seva ya wavuti ya ASP.NET Core
-- ❌ Ilihitaji usanidi wa njia `app.MapMcp()`
-- ❌ Usanidi na utegemezi tata zaidi
-- ❌ Masuala ya ziada ya usalama
-- ❌ Sasa imeachwa katika MCP 2025-06-18
+**Dokezo kuhusu ya zamani:** HTTP+SSE imepitwa na wakati. Streamable HTTP bado inaungwa mkono; si usafirishaji sawa na mbinu ya HTTP+SSE iliyopitwa na wakati.
 
-## Vipengele vya Maendeleo
+## Vipengele vya uendelezaji
 
-- **Sindikizo la Utegemezi**: Msaada kamili wa DI kwa huduma na uandishi wa kumbukumbu
-- **Uandishi wa Kumbukumbu Ulioandaliwa**: Uandishi sahihi wa kumbukumbu kwa stderr ukitumia `ILogger<T>`
-- **Sifa za Zana**: Ufafanuzi safi wa zana ukitumia sifa za `[McpServerTool]`
-- **Msaada wa Async**: Zana zote zina msaada wa operesheni za async
-- **Ushughulikiaji wa Makosa**: Ushughulikiaji mzuri wa makosa na uandishi wa kumbukumbu
+- **Uingizaji wa Utegemezi**: Usaidizi kamili wa DI kwa huduma na ukataji kumbukumbu
+- **Ukataji Kumbukumbu Uliopangwa**: Ukataji kumbukumbu unaofaa kwenye stderr kwa kutumia `ILogger<T>`
+- **Sifa za Zana**: Ufafanuzi safi wa zana kwa kutumia `[McpServerTool]` sifa
+- **Usaidizi wa Async**: Zana zote zinaunga mkono shughuli za async
+- **Ushughulikiaji wa Hitilafu**: Ushughulikiaji wa hitilafu na ukataji kumbukumbu unaofanyika kwa utaratibu
 
-## Vidokezo vya Maendeleo
+## Vidokezo vya uendelezaji
 
-- Tumia `ILogger` kwa uandishi wa kumbukumbu (kamwe usiandike moja kwa moja kwa stdout)
-- Jenga kwa `dotnet build` kabla ya kupima
-- Pima na Inspector kwa ufuatiliaji wa kuona
-- Kumbukumbu zote zinaenda moja kwa moja kwa stderr
-- Seva inashughulikia ishara za kuzimwa kwa utaratibu
+- Tumia `ILogger` kwa ajili ya ukataji kumbukumbu (usiandike moja kwa moja kwenye stdout kamwe)
+- Jenga kwa kutumia `dotnet build` kabla ya kujaribu
+- Jaribu kwa Inspector ili utatue hitilafu kwa kuona
+- Ukataji kumbukumbu wote huenda kwenye stderr: `Program.cs` huweka `LogToStandardErrorThreshold = LogLevel.Trace` kwenye kirekodi kumbukumbu cha kiweko, ambacho lengwa lake chaguomsingi ni stdout
+- Seva hushughulikia ishara za kuzima kwa utaratibu
 
-Suluhisho hili linafuata maelezo ya sasa ya MCP na linaonyesha mbinu bora za utekelezaji wa stdio transport kwa kutumia .NET.
+Suluhisho hili linaonyesha usafirishaji wa stdio kwa kutumia .NET na MCP ya sasa
+specification.
+
+## Utatuzi wa matatizo
+
+Ikiwa Inspector haiwezi kuwasha seva, hakikisha kwamba `dotnet build` imekamilika na
+DLL iliyokusanywa ipo kwenye njia iliyoonyeshwa hapo juu.
+
+## Pima uelewa wako
+
+Kwa nini kumbukumbu za seva zinapaswa kwenda kwenye stderr? Stdout hubeba ujumbe wa MCP kwenda kwa mteja.
+
+## Muhtasari
+
+Seva hushughulikia miito ya zana kupitia stdio bila kufungua mlango wa HTTP.
+
+## Kinachofuata
+
+Endelea na [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya kutafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kuhakikisha usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatutawajibika kwa kutoelewana au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

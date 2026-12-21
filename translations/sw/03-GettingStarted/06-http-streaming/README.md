@@ -1,111 +1,173 @@
-# Utoaji wa HTTPS kwa Protokoli ya Muktadha wa Mfano (MCP)
+# HTTP Inayotiririka yenye Model Context Protocol (MCP)
 
-Sura hii inatoa mwongozo wa kina wa kutekeleza uchezeshaji wa salama, unaoweza kupanuka, na wa wakati halisi kwa kutumia Protokoli ya Muktadha wa Mfano (MCP) kwa kutumia HTTPS. Inajumuisha motisha ya uchezeshaji, mifumo ya usafirishaji inayopatikana, jinsi ya kutekeleza HTTP inayoweza kuchezeshwa katika MCP, mbinu bora za usalama, uhamisho kutoka SSE, na mwongozo wa vitendo wa kujenga programu zako za uchezeshaji MCP.
+Somo hili linalenga [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Kuangalia mbele:** somo hili linaelezea HTTP Inayoweza Kuchezeshwa chini ya **MCP Specification 2025-11-25**, ambapo kikao kinaanzishwa wakati wa `initialize` na kimefungwa na kichwa cha `Mcp-Session-Id`. Kandidati wa toleo la `2026-07-28` huondoa kabisa mshikamano na kitambulisho cha kikao, na kufanya kila ombi liwe na maelezo kamili yenyewe na liweze kupangwa kwa seva yoyote bila vikao vya malka. Angalia [Mbali na Mabadiliko Katika MCP: Kandidati wa Toleo la 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) kwa maelezo zaidi.
+**Kiwango:** Mwanzo. **Makadirio ya muda:** dakika 45–90, bila kujumuisha usanidi.
+**Sharti la awali:** [Usafirishaji wa stdio](../05-stdio-server/README.md) na
+ufahamu wa msingi wa HTTP.
 
-## Mifumo ya Usafirishaji na Uchezeshaji katika MCP
+**Mfuatano wa masomo:** [Iliyotangulia: usafirishaji wa stdio](../05-stdio-server/README.md) |
+[Inayofuata: MCP Inspector](../13-mcp-inspector/README.md).
 
-Sehemu hii inachunguza mifumo tofauti ya usafirishaji inayopatikana katika MCP na jukumu lao katika kuruhusu uwezo wa uchezeshaji kwa mawasiliano ya wakati halisi kati ya wateja na seva.
+Somo hili linatanguliza utiririshaji kwa kutumia Streamable HTTP. Mifano ya ndani hutumia
+HTTP kwenye loopback; uwekaji wa mbali unahitaji HTTPS na uidhinishaji unaofaa
+pamoja na vidhibiti vya mtandao. Utachunguza usafirishaji, arifa za maendeleo na
+uhamishaji kutoka usafirishaji wa zamani wa HTTP+SSE.
 
-### Nini ni Mfumo wa Usafirishaji?
+## Utajifunza nini
 
-Mfumo wa usafirishaji unaelezea jinsi data hubadilishwa kati ya mteja na seva. MCP inaunga mkono aina nyingi za usafirishaji ili kufaa mazingira na mahitaji tofauti:
+- Chagua kati ya stdio na Streamable HTTP kwa ajili ya uwekaji.
+- Eleza arifa za maendeleo zinazohusishwa na ombi.
+- Tekeleza mfano wa HTTP wa ndani na utambue vidhibiti vinavyohitajika kwa uwekaji wa mbali.
 
-- **stdio**: Ingizo/Toleo la kawaida, linalofaa kwa zana za eneo la kazi na zinazotumika kwa CLI. Rahisi lakini haifai kwa wavuti au wingu.
-- **SSE (Matukio Yanayotumwa na Seva)**: Inaruhusu seva kusukuma masasisho ya wakati halisi kwa wateja kupitia HTTP. Inafaa kwa UI za wavuti, lakini ina mipaka katika kupanuka na kubadilika. Kuanzia MCP Specification 2025-06-18, usafirishaji wa SSE (Matukio Yanayotumwa na Seva) wa pekee umeachwa na kubadilishwa na usafirishaji wa "Streamable HTTP".
-- **Streamable HTTP**: Usafirishaji wa kisasa wa kutumia HTTP ambao unaunga mkono arifa na upanuzi bora. Unapendekezwa kwa zaidi ya hali za uzalishaji na za wingu.
+> [!NOTE]
+> Mifano ya suluhu iliyojumuishwa kwenye hazina inalenga **Vipimo vya MCP `2026-07-28`**.
+> Maombi ya sasa ya Streamable HTTP yanajitosheleza
+> maombi ya POST yenye `MCP-Protocol-Version` na `Mcp-Method` vichwa, pamoja na
+> `Mcp-Name` inapohitajika. Tazama
+> [Kilichobadilika katika MCP: Vipimo vya 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> kabla ya kutumia mifano hii katika utekelezaji mpya.
+
+## Mbinu za Usafirishaji na Utiririshaji katika MCP
+
+Sehemu hii inachunguza mbinu mbalimbali za usafirishaji zinazopatikana katika MCP na jukumu lake katika kuwezesha utiririshaji kwa mawasiliano ya wakati halisi kati ya wateja na seva.
+
+### Mbinu ya Usafirishaji ni Nini?
+
+Mbinu ya usafirishaji hufafanua jinsi data inavyobadilishana kati ya mteja na seva. MCP hutumia aina nyingi za usafirishaji ili kukidhi mazingira na mahitaji tofauti:
+
+- **stdio**: Ingizo sanifu/na matokeo, yanafaa kwa zana za ndani na za CLI. Ni rahisi lakini hayafai kwa wavuti au wingu.
+- **HTTP+SSE**: Usafirishaji wa zamani wa mbali, ulioacha kutumika katika MCP `2025-03-26`
+    na nafasi yake kuchukuliwa na Streamable HTTP. Usiutumie katika utekelezaji mpya.
+- **Streamable HTTP**: Usafirishaji wa kisasa wa utiririshaji unaotumia HTTP, unaotumia arifa na kutoa uwezo bora wa kupanuka. Unapendekezwa kwa hali nyingi za uzalishaji na wingu.
 
 ### Jedwali la Ulinganisho
 
-Angalia jedwali la kulinganisha hapa chini ili kuelewa tofauti kati ya mifumo hii ya usafirishaji:
+Tazama jedwali la ulinganisho hapa chini ili kuelewa tofauti kati ya mbinu hizi za usafirishaji:
 
-| Usafirishaji     | Masasisho ya Wakati Halisi | Uchezeshaji | Kupanuka | Matumizi               |
-|-----------------|----------------------------|-------------|----------|------------------------|
-| stdio           | Hapana                     | Hapana      | Chini    | Zana za eneo la kazi CLI|
-| SSE             | Ndiyo                      | Ndiyo       | Kati     | Wavuti, masasisho ya wakati halisi|
-| Streamable HTTP | Ndiyo                      | Ndiyo       | Juu      | Wingu, wateja wengi    |
+| Usafirishaji | Hali | Arifa | Matumizi ya kawaida |
+|---|---|---|---|
+| stdio | Ya sasa | Ndiyo | Michakato midogo ya ndani |
+| HTTP+SSE | Imeacha kutumika | Ndiyo | Utekelezaji wa zamani wa mbali |
+| Streamable HTTP | Ya sasa | Ndiyo | Seva za mbali na za wingu |
 
-> **Vidokezo:** Kuchagua usafirishaji sahihi kunaathiri utendaji, upanuzi, na uzoefu wa mtumiaji. **Streamable HTTP** inapendekezwa kwa programu za kisasa, zinazoweza kupanuka, na tayari kwa wingu.
+> **Kidokezo:** Kuchagua usafirishaji unaofaa huathiri utendaji, uwezo wa kupanuka na matumizi ya mtumiaji. **Streamable HTTP** inapendekezwa kwa programu za kisasa, zinazoweza kupanuka na zilizo tayari kwa wingu.
 
-Tambua mifumo ya usafirishaji stdio na SSE uliyoonyeshwa katika sura zilizopita na jinsi Streamable HTTP ni usafirishaji unaojadiliwa katika sura hii.
+Usafirishaji sanifu ni stdio na Streamable HTTP. HTTP+SSE huonekana katika
+mifano ya zamani pekee.
 
-## Uchezeshaji: Dhana na Motisha
+## Utiririshaji: Dhana na Sababu
 
-Kuelewa dhana za msingi na motisha nyuma ya uchezeshaji ni muhimu kwa kutekeleza mifumo madhubuti ya mawasiliano ya wakati halisi.
+Kuelewa dhana na sababu za msingi za utiririshaji ni muhimu ili kutekeleza mifumo bora ya mawasiliano ya wakati halisi.
 
-**Uchezeshaji** ni mbinu katika programu za mtandao inayoruhusu data kutumwa na kupokelewa kwa vipande vidogo vinavyoweza kudhibitiwa au kama mfululizo wa matukio, badala ya kusubiri jibu lote liwe tayari. Hii ni hasa muhimu kwa:
+**Utiririshaji** ni mbinu katika upangaji programu za mtandao inayowezesha data kutumwa na kupokewa kwa vipande vidogo vinavyoweza kudhibitiwa au kama mfuatano wa matukio, badala ya kusubiri jibu lote liwe tayari. Hili ni muhimu hasa kwa:
 
-- Faili kubwa au seti kubwa za data.
-- Masasisho ya wakati halisi (mfano: mazungumzo, sehemu za maendeleo).
-- Hesabu za muda mrefu ambapo unataka mtumiaji ajulishwe.
+- Faili au seti kubwa za data.
+- Masasisho ya wakati halisi (kwa mfano, gumzo, pau za maendeleo).
+- Mahesabu yanayochukua muda mrefu ambapo ungependa kumjulisha mtumiaji kinachoendelea.
 
-Hapa ni kile unachohitaji kujua kuhusu uchezeshaji kwa kiwango cha juu:
+Haya ndiyo mambo muhimu unayopaswa kujua kuhusu utiririshaji kwa muhtasari:
 
-- Data hutolewa kidogo kidogo, si yote kwa wakati mmoja.
-- Mteja anaweza kuchakata data anapopokea.
-- Kupunguza ucheleweshaji unaoonekana na kuboresha uzoefu wa mtumiaji.
+- Data hutolewa hatua kwa hatua, si yote kwa wakati mmoja.
+- Mteja anaweza kuchakata data inapowasili.
+- Hupunguza muda wa kusubiri unaohisiwa na kuboresha matumizi ya mtumiaji.
 
-### Kwa nini tumia uchezeshaji?
+### Kwa nini utumie utiririshaji?
 
-Sababu za kutumia uchezeshaji ni zifuatazo:
+Sababu za kutumia utiririshaji ni hizi:
 
-- Watumiaji hupata mrejesho mara moja, si mwisho tu.
-- Inaruhusu matumizi ya wakati halisi na UI zinazojibu haraka.
-- Matumizi bora ya rasilimali za mtandao na kompyuta.
+- Watumiaji hupata mrejesho mara moja, si mwishoni tu
+- Huwezesha programu za wakati halisi na violesura vinavyoitikia
+- Matumizi bora zaidi ya rasilimali za mtandao na kompyuta
 
-### Mfano Rahisi: Seva na Mteja wa Utoaji wa HTTP
+### Mfano: utiririshaji wa sasa wa MCP na HTTP ya jumla
 
-Huu ni mfano rahisi wa jinsi uchezeshaji unavyoweza kutekelezwa:
+Mfano wa Python hutumia MCP ya sasa. Ulinganisho mfupi wa Java WebFlux
+hapa chini ni HTTP ya jumla, **si utekelezaji wa MCP**: mwisho wake wa GET
+hautekelezi ugunduzi, zana au metadata ya ombi. Kwa utekelezaji kamili wa sasa wa
+MCP katika Java, tumia mwongozo wa [seva na mteja](solution/java/README.md),
+ambao huripoti maendeleo wakati wa `calculate` uitaji wa zana.
 
 #### Python
 
-**Seva (Python, kutumia FastAPI na StreamingResponse):**
+**Seva (Python, kwa kutumia programu rasmi ya MCP HTTP):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Mteja (Python, kutumia requests):**
+**Mteja (Python, kwa kutumia mteja rasmi wa MCP):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Mfano huu unaonyesha seva ikituma mfululizo wa ujumbe kwa mteja wakati unavyopatikana, badala ya kusubiri ujumbe wote uwe tayari.
-
-**Inavyofanya kazi:**
-
-- Seva hutolea kila ujumbe wakati uko tayari.
-- Mteja anapokea na kuchapisha kila kipande anapokipata.
-
-**Mahitajio:**
-
-- Seva lazima itumie jibu la uchezeshaji (mfano, `StreamingResponse` katika FastAPI).
-- Mteja lazima achakathe jibu kama mtiririko (`stream=True` katika requests).
-- Aina ya yaliyomo kawaida ni `text/event-stream` au `application/octet-stream`.
+Seva hutuma arifa tatu za maendeleo kabla ya kurejesha matokeo kamili ya zana.
+SDK hudhibiti mtiririko wa majibu ya POST na kuhusisha maendeleo
+na utaratibu wa kuitisha wa callback. Hakuna utegemezi wa `requests` au FastAPI unaohitajika.
 
 #### Java
 
-**Seva (Java, kutumia Spring Boot na Matukio Yanayotumwa na Seva):**
+**Seva (Java, kwa kutumia Spring Boot na Server-Sent Events):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Mteja (Java, kutumia Spring WebFlux WebClient):**
+**Mteja (Java, kwa kutumia WebClient ya Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Maelezo ya Kutekeleza Java:**
+**Maelezo ya Utekelezaji wa Java:**
 
-- Inatumia rundo la Spring Boot la reactive na `Flux` kwa uchezeshaji
-- `ServerSentEvent` hutoa uchezeshaji wa matukio yaliyo na muundo na aina za matukio
-- `WebClient` na `bodyToFlux()` huwezesha matumizi ya uchezeshaji wa reactive
-- `delayElements()` huiga muda wa usindikaji kati ya matukio
-- Matukio yanaweza kuwa na aina (`info`, `result`) kwa usimamizi bora wa mteja
+- Hutumia rafu tendaji ya Spring Boot pamoja na `Flux` kwa utiririshaji
+- `ServerSentEvent` hutoa utiririshaji wa matukio wenye muundo na aina za matukio
+- `WebClient` kwa `bodyToFlux()` huwezesha utumiaji tendaji wa utiririshaji
+- `delayElements()` huiga muda wa uchakataji kati ya matukio
+- Matukio yanaweza kuwa na aina kama (`info`, `result`) ili kurahisisha ushughulikiaji wa mteja
 
-### Ulinganisho: Uchezeshaji wa Kawaida vs Uchezeshaji wa MCP
+### Ulinganisho: Utiririshaji wa Kawaida dhidi ya Utiririshaji wa MCP
 
-Tofauti kati ya jinsi uchezeshaji unavyofanya kazi kwa njia "kawaida" dhidi ya MCP inaweza kuonyeshwa kama ifuatavyo:
+Tofauti kati ya utiririshaji wa kawaida na ule wa MCP inaweza kuonyeshwa kama ifuatavyo:
 
-| Kipengele             | Uchezeshaji wa HTTP wa Kawaida | Uchezeshaji wa MCP (Arifa)        |
-|-----------------------|---------------------------------|----------------------------------|
-| Jibu kuu              | Vipande vya data                | Jibu moja mwishoni               |
-| Masasisho ya maendeleo | Hutumwa kama vipande vya data   | Hutumwa kama arifa               |
-| Mahitaji ya mteja     | Lazima achakathe mtiririko      | Lazima atekeleze mshughulikiaji wa jumbe |
-| Matumizi              | Faili kubwa, michakato ya tokeni za AI | Maendeleo, kumbukumbu, mrejesho wa wakati halisi|
-
-### Tofauti Muhimu Zinazoshuhudiwa
-
-Zaidi ya hayo, hapa kuna tofauti kadhaa muhimu:
-
-- **Mfuatano wa Mawasiliano:**
-  - Uchezeshaji wa kawaida wa HTTP: Unatumia msimbo rahisi wa uhamisho wa vipande kutuma data kwa vipande
-  - Uchezeshaji wa MCP: Unatumia mfumo wa arifa ulio na muundo kwa kutumia itifaki ya JSON-RPC
-
-- **Muundo wa Ujumbe:**
-  - HTTP wa kawaida: Vipande vya maandishi sawa na mistari mipya
-  - MCP: Vitu vya LoggingMessageNotification vilivyo na metadata
-
-- **Utekelezaji wa Mteja:**
-  - HTTP wa kawaida: Mteja rahisi anayechakata majibu ya uchezeshaji
-  - MCP: Mteja mtaalamu zaidi mwenye mshughulikiaji wa jumbe kwa ajili ya kuchakata aina tofauti za jumbe
-
-- **Masasisho ya Maendeleo:**
-  - HTTP wa kawaida: Maendeleo ni sehemu ya mtiririko mkuu wa jibu
-  - MCP: Maendeleo hutumwa kupitia arifa tofauti huku jibu kuu likikuja mwishoni
+| Kipengele                | Utiririshaji wa Kawaida wa HTTP         | Utiririshaji wa MCP (Arifa)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Jibu kuu          | Limegawanywa vipande                       | Moja, mwishoni                      |
+| Masasisho ya maendeleo       | Hutumwa kama vipande vya data           | Hutumwa kama arifa               |
+| Mahitaji ya mteja    | Lazima uchakate mtiririko           | Callback ya maendeleo ya SDK kwa kila ombi      |
+| Matumizi               | Faili kubwa, mitiririko ya tokeni za AI | Maendeleo yanayohusishwa na ombi             |
 
 ### Mapendekezo
 
-Kuna mambo tunayopendekeza wakati wa kuchagua kati ya kutekeleza uchezeshaji wa kawaida (kama tulivyoonyesha hapa juu kwa kutumia `/stream`) na uchezeshaji kupitia MCP.
+Chagua kati ya mwisho wa HTTP wa jumla, kama ule wa `/calculate`
+ulinganisho wa Java, na MCP kulingana na mkataba wa mteja. Mwisho wa jumla unaweza kufaa kwa
+mitiririko rahisi ya data; arifa za maendeleo za MCP husaidia kuripoti hali ya
+uitaji wa zana unaochukua muda mrefu huku matokeo ya mwisho yakibaki tofauti.
 
-- **Kwa mahitaji rahisi ya uchezeshaji:** Uchezeshaji wa HTTP wa kawaida ni rahisi kutekeleza na wa kutosha kwa mahitaji ya msingi ya uchezeshaji.
+## Utiririshaji katika MCP
 
-- **Kwa programu tata, zinazoweka mwingiliano:** Uchezeshaji wa MCP hutoa mbinu iliyo na muundo zaidi na metadata tajiri na utofauti kati ya arifa na matokeo ya mwisho.
+Katika MCP, jibu la mwisho la zana hubaki kuwa matokeo kamili ya JSON-RPC.
+Ombi linapokuwa linaendelea, mtiririko wake wa majibu unaweza kubeba
+`notifications/progress` ujumbe unaohusishwa na tokeni ya maendeleo ya ombi hilo.
 
-- **Kwa programu za AI:** Mfumo wa arifa wa MCP ni maalum kwa ajili ya kazi za muda mrefu za AI ambapo unataka kuwahabarisha watumiaji kuhusu maendeleo.
+### Jinsi inavyofanya kazi
 
-## Uchezeshaji katika MCP
+Matokeo makuu bado hutumwa kama jibu moja. Hata hivyo, arifa zinaweza kutumwa kama ujumbe tofauti wakati wa uchakataji na hivyo kusasisha mteja kwa wakati halisi. Mteja lazima aweze kushughulikia na kuonyesha arifa hizi.
 
-Sawa, umeona mapendekezo na ulinganisho hadi sasa kuhusu tofauti kati ya uchezeshaji wa kawaida na MCP. Hebu tuchunguze kwa kina jinsi unavyoweza kutumia uchezeshaji katika MCP.
+### Zoezi: tumia maendeleo yanayohusishwa na ombi
 
-Kuelewa jinsi uchezeshaji unavyofanya kazi ndani ya mfumo wa MCP ni muhimu kwa kujenga programu zinazojibu haraka na kutoa mrejesho wa wakati halisi kwa watumiaji wakati wa kazi za muda mrefu.
+Anzisha [seva ya ndani ya Python](./solution/python/README.md). Mteja huyu
+hutumia zana `process_files` iliyojumuishwa kwenye hazina badala ya kudhani kuwa huduma ya nje
+iliyopangishwa inasaidia vipimo vya sasa. Hakuna data inayotoka kwenye loopback.
 
-Katika MCP, uchezeshaji si kuhusu kutuma jibu kuu kwa vipande, bali ni kuhusu kutuma **arifa** kwa mteja wakati zana inachakata ombi. Arifa hizi zinaweza kujumuisha masasisho ya maendeleo, kumbukumbu, au matukio mengine.
+Ukiwa na CPython 3.13.17 na mazingira pepe yakiwa yamewashwa, sakinisha SDK:
 
-### Inavyofanya kazi
-
-Jibu kuu bado hutumwa kama jibu moja. Hata hivyo, arifa zinaweza kutumwa kama ujumbe tofauti wakati wa usindikaji na hivyo kusasisha mteja kwa wakati halisi. Mteja lazima aweze kushughulikia na kuonyesha arifa hizi.
-
-## Nini ni Arifa?
-
-Tuliambia "Arifa", maana yake ni nini katika muktadha wa MCP?
-
-Arifa ni ujumbe unaotumwa kutoka seva kwa mteja ili kumjulisha kuhusu maendeleo, hali, au matukio mengine wakati wa operesheni ya muda mrefu. Arifa huongeza uwazi na uzoefu wa mtumiaji.
-
-Kwa mfano, mteja anapaswa kutuma arifa mara baada ya mshikamano wa awali na seva kufanyika.
-
-Arifa inaonekana kama ujumbe wa JSON kama ifuatavyo:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Arifa zinahusiana na mada katika MCP inayojulikana kama ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
+Hifadhi hii kama `progress_client.py` na uiendeshe `python progress_client.py`:
 
-> **Taarifa ya kuachwa matumizi:** Kandidati wa toleo la MCP `2026-07-28` unaashiria kuwa primitive ya Logging imeachwa kwa faida ya `stderr` kwa usafirishaji wa stdio na OpenTelemetry kwa uangalizi ulio na muundo. Logging inaendelea kufanya kazi katika `2025-11-25` na kwa mwaka angalau baada ya kuachwa matumizi rasmi. Angalia [Mbali na Mabadiliko Katika MCP: Kandidati wa Toleo la 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-Ili kufanya logging ifanye kazi, seva inahitaji kuiwezesha kama kipengele/uwezo kama ifuatavyo:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Tarajia masasisho matatu ya maendeleo yanayoongezeka, yakifuatiwa na matokeo kamili ya faili.
+Hati hukagua `is_error` kwa sababu zana inaweza kushindwa hata kama HTTP imefaulu.
+Maendeleo ni sehemu ya jibu hili la POST; hakuna kipindi endelevu cha itifaki,
+mtiririko wa GET wa kujitegemea au kitambulisho cha kipindi kinachohitajika.
+
+## Arifa ni Nini?
+
+Tumesema “Arifa”; hilo linamaanisha nini katika muktadha wa MCP?
+
+Arifa ni ujumbe wa JSON-RPC ambao hauna `id` na hau
+pokei jibu. MCP hutumia arifa kwa maendeleo, kughairi na
+matukio mengine ya njia moja.
+
+MCP `2026-07-28` haina mabadilishano ya awali ya uanzishaji wala
+`notifications/initialized`. SDK hutuma metadata ya ombi kando
+katika kila operesheni.
+
+Arifa ya ujumbe wa JSON huonekana hivi:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Kulingana na SDK inayotumika, logging inaweza kuwa imewezeshwa kwa default, au huenda ukahitaji kuiwezesha wazi katika usanidi wa seva yako.
+Mteja huweka tokeni ya maendeleo kwenye metadata ya ombi linaloanzisha.
+Tumia callback za maendeleo za SDK badala ya kuunda tokeni wewe mwenyewe.
+Maendeleo si chaneli ya nje ya mtiririko: ni sehemu ya ombi linaloendelea.
+Kwa uchunguzi, tumia stderr pamoja na stdio au ufuatiliaji wenye muundo kama
+OpenTelemetry, si kipengele cha zamani cha Logging cha itifaki.
 
-Kuna aina tofauti za arifa:
+## Utekelezaji wa Arifa katika MCP
 
-| Kiwango    | Maelezo                      | Mfano wa Matumizi             |
-|------------|------------------------------|-------------------------------|
-| debug      | Maelezo ya kina ya ufuatiliaji | Sehemu za kuingia/kuondoka kwa kazi |
-| info       | Ujumbe wa taarifa za jumla     | Masasisho ya maendeleo ya operesheni |
-| notice     | Matukio ya kawaida lakini muhimu | Mabadiliko ya usanidi          |
-| warning    | Masharti ya onyo              | Matumizi ya kipengele kilichotengwa |
-| error      | Masharti ya hitilafu          | Kushindwa kwa operesheni       |
-| critical   | Masharti ya hali kali          | Kushindwa kwa sehemu ya mfumo  |
-| alert      | Hatua lazima zichukuliwe mara moja | Ugunduo wa uharibifu wa data  |
-| emergency  | Mfumo hauwezi kutumika         | Kushindwa kabisa kwa mfumo    |
+Ili kutekeleza arifa katika MCP, unahitaji kusanidi pande zote mbili za seva na mteja ili kushughulikia masasisho ya wakati halisi. Hili huwezesha programu yako kutoa mrejesho wa mara moja kwa watumiaji wakati wa operesheni zinazochukua muda mrefu.
 
-## Kutekeleza Arifa katika MCP
+### Upande wa seva: Kutuma Arifa
 
-Kutekeleza arifa katika MCP, unahitaji kuandaa pande za seva na mteja kushughulikia masasisho ya wakati halisi. Hii inaruhusu programu yako kutoa mrejesho wa papo hapo kwa watumiaji wakati wa kazi za muda mrefu.
-
-### Sehemu ya seva: Kutuma Arifa
-
-Tuanzie sehemu ya seva. Katika MCP, unafafanua zana zinazoweza kutuma arifa wakati wa kuchakata maombi. Seva hutumia kipengele cha muktadha (kawaida `ctx`) kutuma ujumbe kwa mteja.
+Tuanze na upande wa seva. Katika MCP, unafafanua zana zinazoweza kutuma arifa wakati wa kuchakata maombi. Seva hutumia kitu cha muktadha (kwa kawaida `ctx`) kutuma ujumbe kwa mteja.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Katika mfano uliotangulia, zana ya `process_files` inatuma arifa tatu kwa mteja wakati inachakata kila faili. Mbinu ya `ctx.info()` inatumika kutuma ujumbe wa taarifa.
+Zana ya `process_files` huripoti maendeleo wakati wa kuchakata faili.
+`ctx.report_progress(...)` hutuma `notifications/progress`; haitumii callback ya kumbukumbu ya matukio
+iliyoacha kutumika.
 
-Zaidi ya hayo, ili kuwezesha arifa, hakikisha seva yako inatumia usafirishaji wa uchezeshaji (kama `streamable-http`) na mteja wako anatekeleza mshughulikiaji wa jumbe kuchakata arifa. Hapa ni jinsi unavyoweza kuandaa seva kutumia usafirishaji wa `streamable-http`:
+Washa utiririshaji wa majibu ya HTTP ili kuwezesha maendeleo, na toa
+`progress_callback` unapoiita zana. Seva iliyojumuishwa kwenye hazina huendeshwa hivi:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Katika mfano huu wa .NET, zana ya `ProcessFiles` imewekwa sifa ya `Tool` na inatuma arifa tatu kwa mteja wakati inachakata kila faili. Mbinu ya `ctx.Info()` inatumika kutuma ujumbe wa taarifa.
+Katika mfano huu wa .NET, zana ya `ProcessFiles` imewekewa alama ya sifa ya `[McpServerTool]` na hutuma arifa tatu za maendeleo kwa mteja inapochakata kila faili. SDK huingiza kigezo cha `IProgress<ProgressNotificationValue>` moja kwa moja (hakionekani katika skima ya ingizo ya zana), na kila simu ya `progress.Report(...)` hutuma ujumbe wa `notifications/progress` kwa mteja.
 
-Ili kuwezesha arifa katika seva yako ya MCP ya .NET, hakikisha unatumia usafirishaji wa uchezeshaji:
+Ili kuwezesha arifa katika seva yako ya MCP ya .NET, hakikisha unatumia usafirishaji wa Streamable HTTP kutoka kwenye kifurushi cha `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Sehemu ya mteja: Kupokea Arifa
+### Upande wa mteja: Kupokea Arifa
 
-Mteja lazima atekeleze mshughulikiaji wa jumbe ili kuchakata na kuonyesha arifa zinapowasili.
+Mteja lazima atekeleze kishughulikiaji cha ujumbe ili kuchakata na kuonyesha arifa zinapowasili.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Katika msimbo uliotangulia, kazi ya `message_handler` inakagua kama ujumbe unaopokelewa ni arifa. Ikiwa ndio, inachapisha arifa; vinginevyo, inachakata kama ujumbe wa seva wa kawaida. Pia angalia jinsi `ClientSession` inavyoanzishwa na `message_handler` kushughulikia arifa zinazoingia.
+Katika [mteja wa zoezi](#exercise-consume-request-scoped-progress),
+`show_progress` hushughulikia maendeleo ya uitaji. Ugunduzi wa waya ulio wazi husakinisha
+uwezo wa seva kabla ya `call_tool`; SDK huhusisha masasisho na
+ombi linaloanzisha.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Katika mfano huu wa .NET, kazi ya `MessageHandler` inakagua kama ujumbe unaopokelewa ni arifa. Ikiwa ndio, inachapisha arifa; vinginevyo, inachakata kama ujumbe wa seva wa kawaida. `ClientSession` inaanzishwa na mshughulikiaji wa jumbe kupitia `ClientSessionOptions`.
+Katika mfano huu wa .NET, mteja hupitisha kishughulikiaji cha `IProgress<ProgressNotificationValue>`
+kwa `CallToolAsync`. SDK huambatisha tokeni ya maendeleo kwenye ombi
+na kuelekeza ujumbe wa `notifications/progress` unaolingana kwa kishughulikiaji hicho.
+Upangaji wa callback unaweza kuathiri wakati matokeo yanapoonekana. Kwa aina nyingine za arifa,
+unaweza kusajili kishughulikiaji kwa kutumia `client.RegisterNotificationHandler(...)`.
 
-Ili kuwezesha arifa, hakikisha seva yako inatumia usafirishaji wa uchezeshaji (kama `streamable-http`) na mteja wako anatekeleza mshughulikiaji wa jumbe kushughulikia arifa.
+Kwa Streamable HTTP, acha utiririshaji wa majibu ukiwa umewashwa na utoe callback ya maendeleo
+kwenye ombi. Stdio pia hutumia arifa.
 
-## Arifa za Maendeleo na Hali za Matumizi
+## Arifa za Maendeleo na Matukio
 
-Sehemu hii inaelezea dhana ya arifa za maendeleo katika MCP, kwa nini ni muhimu, na jinsi ya kuzitekeleza kwa kutumia Streamable HTTP. Pia utapata zoezi la vitendo kuongeza uelewa wako.
+Sehemu hii inaeleza dhana ya arifa za maendeleo katika MCP, umuhimu wake na jinsi ya kuzitekeleza kwa kutumia Streamable HTTP. Pia utapata zoezi la vitendo la kukazia uelewa wako.
 
-Arifa za maendeleo ni ujumbe za wakati halisi zinazotumwa kutoka seva kwa mteja wakati wa kazi za muda mrefu. Badala ya kusubiri mchakato mzima ukamilike, seva inaendelea kusasisha mteja kuhusu hali ya sasa. Hii huongeza uwazi, uzoefu wa mtumiaji, na kufanya utatuzi wa hitilafu kuwa rahisi.
+Arifa za maendeleo ni ujumbe wa wakati halisi unaotumwa kutoka seva kwenda kwa mteja wakati wa operesheni zinazochukua muda mrefu. Badala ya kusubiri mchakato mzima ukamilike, seva humjulisha mteja hali ya sasa. Hili huboresha uwazi na matumizi ya mtumiaji, na kurahisisha utatuzi wa hitilafu.
 
 **Mfano:**
 
@@ -408,144 +510,129 @@ Arifa za maendeleo ni ujumbe za wakati halisi zinazotumwa kutoka seva kwa mteja 
 
 ```
 
-### Kwa nini Utumie Arifa za Maendeleo?
-
-Arifa za maendeleo ni muhimu kwa sababu kadhaa:
-
-- **Uzoefu bora wa mtumiaji:** Watumiaji wanaona masasisho wanapofanya kazi, si mwisho tu.
-- **Mrejesho wa wakati halisi:** Wateja wanaweza kuonyesha sehemu za maendeleo au kumbukumbu, na kufanya programu ionekane jibu kwa haraka.
-- **Utatuzi rahisi na ufuatiliaji:** Waendelezaji na watumiaji wanaweza kuona wapi mchakato unachelewa au umekwama.
-
 ### Jinsi ya Kutekeleza Arifa za Maendeleo
 
-Hapa ni jinsi unavyoweza kutekeleza arifa za maendeleo katika MCP:
+Hivi ndivyo unavyoweza kutekeleza arifa za maendeleo katika MCP:
 
-- **Kwenye seva:** Tumia `ctx.info()` au `ctx.log()` kutuma arifa kila kipengele kinapochakatwa. Hii inatuma ujumbe kwa mteja kabla jibu kuu liwe tayari.
-- **Kwenye mteja:** Tekeleza mshughulikiaji wa jumbe anayesikiliza na kuonyesha arifa zinapowasili. Mshughulikiaji huyu hutofautisha kati ya arifa na jibu la mwisho.
+- **Kwenye seva:** Tumia `ctx.report_progress(progress, total, message)` wakati
+  kila kipengee kinapochakatwa, kabla ya kurejesha matokeo ya mwisho.
+- **Kwenye mteja:** Tekeleza kishughulikiaji cha ujumbe kinachosikiliza na kuonyesha arifa zinapowasili. Kishughulikiaji hiki hutofautisha arifa na matokeo ya mwisho.
 
-**Mfano wa Seva:**
+Zoezi la [vitendo](#exercise-consume-request-scoped-progress) linajumuisha
+mteja kamili wa Python na viungo vya kuelekea kwenye seva yake.
 
+## Mazingatio ya Usalama
 
-#### Python
+Usalama unapaswa kuwa kipaumbele cha juu wakati wa kutekeleza seva yoyote, hasa unapotumia usafirishaji unaotegemea HTTP kama Streamable HTTP katika MCP.
 
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Mfano wa Mteja:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Mambo ya Usalama Kuzingatiwa
-
-Usalama unapaswa kuwa kipaumbele cha juu wakati wa kutekeleza seva yoyote, hasa wakati wa kutumia usafirishaji unaotegemea HTTP kama Streamable HTTP katika MCP.
-
-Unapotekeleza seva za MCP zinazotumia usafirishaji wa aina ya HTTP, usalama huwa jambo muhimu sana linalohitaji umakini wa makini juu ya mbinu mbalimbali za mashambulizi na mbinu za ulinzi.
+Unapotekeleza seva za MCP kwa usafirishaji unaotegemea HTTP, usalama huwa jambo muhimu sana linalohitaji uangalifu kuhusu njia nyingi za mashambulizi na mbinu za ulinzi.
 
 ### Muhtasari
 
-Usalama ni muhimu wakati wa kufungua seva za MCP kupitia HTTP. Streamable HTTP huleta maeneo mapya ya mashambulizi na yanahitaji usanidi wa makini.
+Usalama ni muhimu unapoweka seva za MCP wazi kupitia HTTP. Streamable HTTP huleta maeneo mapya ya kushambuliwa na inahitaji usanidi makini.
 
-Hapa kuna mambo muhimu ya kuzingatia kuhusu usalama:
+Haya ni baadhi ya mambo muhimu ya kuzingatia kuhusu usalama:
 
-- **Uthibitishaji wa Kichwa cha Origin**: Kila mara thibitisha kichwa cha `Origin` ili kuzuia mashambulizi ya DNS rebinding.
-- **Kuhusiana na Localhost**: Kwa maendeleo ya ndani, sanifu seva kwa kutumia `localhost` ili kuepuka kuziweka wazi kwenye mtandao wa umma.
-- **Uthibitishaji**: Tekeleza uthibitishaji (kwa mfano, API keys, OAuth) kwa usambazaji wa uzalishaji.
-- **CORS**: Sanifu sera za Kushirikiana Mipaka ya Asili (CORS) ili kupunguza ufikiaji.
-- **HTTPS**: Tumia HTTPS katika uzalishaji ili kusimba trafiki.
+- **Uthibitishaji wa Host na Origin**: Thibitisha host ya HTTP na kichwa chochote cha `Origin`
+  kama inavyotakiwa na usafirishaji ili kusaidia kujilinda dhidi ya uelekezaji upya wa DNS.
+  Ukaguzi wa Origin si uthibitishaji wa utambulisho; wateja wasio vivinjari wanaweza kuacha kichwa hicho.
+- **Kufunga kwenye loopback**: Kwa uendelezaji wa ndani, funga kwenye anwani ya loopback
+  kama vile `127.0.0.1` badala ya kiolesura cha umma.
+- **Uthibitishaji wa utambulisho**: Tekeleza uthibitishaji wa utambulisho (kwa mfano, funguo za API, OAuth) kwa uwekaji wa uzalishaji.
+- **CORS**: Sanidi Ushirikishanaji wa Rasilimali za Asili Tofauti (CORS) ili kuzuia ufikiaji.
+- **HTTPS**: Tumia HTTPS katika uzalishaji ili kusimba trafiki kwa njia fiche.
 
 ### Mbinu Bora
 
-Zaidi ya hayo, hapa kuna mbinu bora za kufuata wakati wa kutekeleza usalama kwenye seva zako za MCP za kutiririsha:
+Zaidi ya hayo, hizi ni baadhi ya mbinu bora za kufuata unapotekeleza usalama katika seva yako ya utiririshaji ya MCP:
 
-- Usiamini maombi yanayoingia bila uthibitisho.
-- Rekodi na fuatilia ufikiaji wote na makosa.
-- Sasisha mara kwa mara utegemezi ili kufunika dosari za usalama.
+- Usiamini kamwe maombi yanayoingia bila kuyathibitisha.
+- Fuatilia ufikiaji na hitilafu bila kurekodi vitambulisho au ingizo nyeti.
+- Sasisha utegemezi mara kwa mara ili kurekebisha udhaifu wa usalama.
 
 ### Changamoto
 
-Utakutana na changamoto fulani wakati wa kutekeleza usalama katika seva za MCP za kutiririsha:
+Ut kukumbana na changamoto kadhaa unapotekeleza usalama katika seva za utiririshaji za MCP:
 
-- Kuweka sawa usalama na urahisi wa maendeleo
+- Kusawazisha usalama na urahisi wa uendelezaji
 - Kuhakikisha ulinganifu na mazingira mbalimbali ya wateja
 
+## Kuhama kutoka SSE kwenda Streamable HTTP
 
-## Kuboresha kutoka SSE kwenda Streamable HTTP
+Kwa programu zinazotumia usafirishaji wa zamani wa HTTP+SSE, hamia kwenye Streamable
+HTTP. Matukio Yanayotumwa na Seva (SSE) hubaki kuwa umbizo la majibu ndani ya Streamable HTTP.
 
-Kwa programu zinazotumia Server-Sent Events (SSE), kuhama kwenda Streamable HTTP kunatoa uwezo ulioimarishwa na uendelevu bora kwa muda mrefu kwa utekelezaji wako wa MCP.
+### Kwa Nini Uboreshe?
 
-### Kwa Nini Kuboresha?
+Tumia Streamable HTTP ya kisasa kwa seva za MCP za mbali. SSE bado inaweza kusimba
+arifa za maendeleo katika jibu la POST; hilo si sababu ya kuendelea kutumia usafirishaji wa HTTP+SSE wa pekee ulioacha kutumika
+au kipindi cha itifaki.
 
-Kuna sababu mbili muhimu za kuboresha kutoka SSE kwenda Streamable HTTP:
+### Hatua za Uhamishaji
 
-- Streamable HTTP hutoa upanuzi bora, ulinganifu, na msaada bora wa arifa kuliko SSE.
-- Ni usafirishaji unaopendekezwa kwa programu mpya za MCP.
+Hivi ndivyo unavyoweza kuhamia kutoka HTTP+SSE hadi Streamable HTTP:
 
-### Hatua za Kuhama
+- **Sasisha seva** itumiwe programu ya HTTP isiyo na hali inayoonyeshwa katika suluhisho lililowekwa kwenye hazina.
+- **Weka toleo la mteja** kuwa `2026-07-28` na ugundue uwezo halisi kwa uwazi.
+- **Ambatisha kitendaji cha kuripoti maendeleo** kwa kila mwito wa zana unaochukua muda mrefu.
+- **Jaribu mkataba wa mawasiliano**: metadata ya ombi, vichwa vya uelekezaji, matokeo kamili,
+  hitilafu za toleo lisilotumika, na Host/ukaguzi wa Origin.
 
-Hivi ndivyo unavyoweza kuhama kutoka SSE kwenda Streamable HTTP katika programu zako za MCP:
+### Kudumisha Utangamano
 
-- **Sasisha msimbo wa seva** kutumia `transport="streamable-http"` katika `mcp.run()`.
-- **Sasisha msimbo wa mteja** kutumia `streamablehttp_client` badala ya mteja wa SSE.
-- **Tekeleza msindikaji wa ujumbe** katika mteja kushughulikia arifa.
-- **Jaribu ulinganifu** na zana na mitiririko ya kazi iliyopo.
-
-### Kudumisha Ulinganifu
-
-Inashauriwa kudumisha ulinganifu na wateja wa SSE waliopo wakati wa mchakato wa kuhama. Hapa kuna mbinu fulani:
-
-- Unaweza kuunga mkono SSE na Streamable HTTP kwa kuendesha usafirishaji wote kwenye sehemu tofauti.
-- Polepole hamisha wateja kwenda usafirishaji mpya.
+Mifano hii hukataa mazungumzo ya zamani badala ya kushusha kiwango kimyakimya.
+Hamisheni wateja na seva kwa pamoja. Ikiwa kituo tofauti cha uoanifu cha uzalishaji
+kinahitajika, kitenganishe na uandike mipango ya kukiondoa; si sehemu
+ya mifano hii inayofuata vipimo vya sasa.
 
 ### Changamoto
 
-Hakikisha unashughulikia changamoto zifuatazo wakati wa mchakato wa kuhama:
+Hakikisha unashughulikia changamoto zifuatazo wakati wa uhamishaji:
 
-- Kuhakikisha wateja wote wanasasishwa
-- Kushughulikia tofauti katika utoaji wa arifa
+- Kuhakikisha wateja wote wamesasishwa
+- Kushughulikia tofauti katika uwasilishaji wa arifa
 
-### Kazi: Jenga Programu Yako ya Kutoa MCP
+### Zoezi: Jenga Programu Yako Mwenyewe ya MCP ya Utiririshaji
 
 **Hali:**
-Jenga seva na mteja wa MCP ambapo seva inashughulikia orodha ya vitu (kama faili au nyaraka) na kutuma arifa kwa kila kitu kinachoshughulikiwa. Mteja aonyeshe kila arifa inapofika.
+Jenga seva na mteja wa MCP ambapo seva huchakata orodha ya vipengee (kwa mfano, faili au hati) na kutuma arifa kwa kila kipengee kilichochakatwa. Mteja anapaswa kuonyesha kila arifa inapoingia.
 
 **Hatua:**
 
-1. Tekeleza chombo cha seva kinachoshughulikia orodha na kutuma arifa kwa kila kipengee.
-2. Tekeleza mteja mwenye msindikaji wa ujumbe wa kuonyesha arifa kwa wakati halisi.
-3. Thibitisha utekelezaji wako kwa kuendesha seva na mteja, na angalia arifa.
+1. Tekeleza zana ya seva inayochakata orodha na kutuma arifa kwa kila kipengee.
+2. Tekeleza mteja mwenye kitendaji cha kuripoti maendeleo kwa kila mwito ili kuonyesha masasisho.
+3. Jaribu utekelezaji wako kwa kuendesha seva na mteja, kisha uangalie arifa.
 
-[Solution](./solution/README.md)
+[Suluhisho](./solution/README.md)
 
-## Kusoma Zaidi & Nini Kufuata?
+## Muhtasari
 
-Kuendelea na safari yako na MCP wa kutiririsha na kuongeza maarifa yako, sehemu hii inatoa rasilimali za ziada na hatua zinazo pendekezwa za kujifunza programu za hali ya juu zaidi.
+Streamable HTTP hutuma maombi yanayojitosheleza na inaweza kurudisha arifa za maendeleo
+wakati ombi linaendelea. Mifano ya loopback ya ndani inahitaji
+vidhibiti vya ziada vya usalama kabla ya kutumwa kwa matumizi ya mbali.
 
-### Kusoma Zaidi
+## Jipime Uelewa Wako
 
-- [Microsoft: Utangulizi wa HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Microsoft: CORS in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+Arifa za maendeleo zinazohusu ombi maalum hupokelewa wapi? Kwenye mtiririko wa majibu
+wa ombi lililozizalisha, kabla ya jibu lake la mwisho.
 
-### Nini Kufuata?
+## Usomaji Zaidi na Hatua Zinazofuata?
 
-- Jaribu kujenga zana zaidi za MCP zinazotumia utiririshaji kwa uchambuzi wa wakati halisi, mazungumzo, au uhariri wa pamoja.
-- Chunguza kuunganisha MCP streaming na mifumo ya mbele (React, Vue, n.k.) kwa masasisho ya UI ya moja kwa moja.
-- Kufuata: [Kutumia AI Toolkit kwa VSCode](../07-aitk/README.md)
+Ili kuendelea na safari yako ya utiririshaji wa MCP na kupanua maarifa yako, sehemu hii inatoa nyenzo za ziada na hatua zinazofuata zinazopendekezwa kwa ajili ya kujenga programu za hali ya juu zaidi.
+
+### Usomaji Zaidi
+
+- [Microsoft: Soma mitiririko ya majibu ya HTTP katika .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Matukio Yanayotumwa na Seva (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: CORS katika ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Python requests: Maombi ya Utiririshaji](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+
+### Hatua Zinazofuata?
+
+- Jaribu kujenga zana za MCP za hali ya juu zaidi zinazotumia utiririshaji kwa uchanganuzi wa wakati halisi, gumzo au uhariri shirikishi.
+- Chunguza kuunganisha utiririshaji wa MCP na mifumo ya frontend (React, Vue, n.k.) kwa masasisho ya UI ya moja kwa moja.
+- Inayofuata: [Utatuzi wa hitilafu kwa MCP Inspector](../13-mcp-inspector/README.md).
+- Hiari: [Tumia Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

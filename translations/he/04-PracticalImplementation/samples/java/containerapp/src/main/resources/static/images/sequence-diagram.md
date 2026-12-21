@@ -23,19 +23,30 @@ sequenceDiagram
     alt Content is safe
         SafetyService->>LangChain: Pass prompt to Bot.chat()
         LangChain->>McpClient: Process prompt
-        McpClient->>McpServer: Call appropriate calculator tool via SSE
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
         McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
         CalcService-->>McpServer: Calculation result
         McpServer-->>McpClient: Tool execution result
         McpClient-->>LangChain: Tool result
         LangChain-->>SafetyService: Bot response
-        SafetyService-->>WebApp: Return result map<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Display calculation result and safety info
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
     else Content is unsafe
         SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
         WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

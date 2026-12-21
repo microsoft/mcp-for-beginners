@@ -1,51 +1,108 @@
-# Implementing Azure Content Safety wit MCP
+# Implement Azure Content Safety with MCP
 
-> **OWASP MCP Risk Wey Dem Address**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Dis lesson dey follow [MCP specification 2026-07-28][mcp-spec].
+Follow di current [authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [official security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+E dey describe one integration pattern, no be Azure SDK implementation wey fit run.
+Di local authorization sample wey follow am no dey deploy any Azure resources.
 
-To make MCP security strong against prompt injection, tool poisoning, and oda AI-specific bad tins, e good make you join Azure Content Safety. Dis implementation guide dey follow how [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security take do am.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## Integration wit MCP Server
+**Level:** Intermediate design reference. **Estimated time:** 20 minutes,
+no include setup.
 
-To join Azure Content Safety wit your MCP server, add content safety filter as middleware for your request processing pipeline:
+**Prerequisites:** Read [Azure Content Safety concepts](./azure-content-safety.md)
+and complete di [security lesson](./README.md). **Middleware** na code wey
+dey run as part of request processing; one **classifier** dey analyze content to find
+possible risks. Result from classifier no dey give authorization. See di
+[advanced terms](./README.md#terms-for-the-advanced-references) for OAuth
+request terms. Dis page dey describe where checks suppose dey; e no be Azure SDK implementation wey fit run.
+Use di Azure quickstart wey dem link for service setup.
 
-1. Start the filter wen server balance
-2. Check all incoming tool requests before you process dem
-3. Check all outgoing responses before you send back to clients
-4. Log and alert wen safety wahala happen
-5. Do proper error handling wen content safety checks no pass
+## Learning objectives
 
-Dis one give strong protection against:
-- Prompt injection attacks
-- Tool poisoning wahala dem
-- Data exfiltration through bad inputs
-- Generating bad content
+After you read dis design reference, you go fit:
+
+- Put content inspection and authorization inside request flow.
+- Describe wetin to do if required inspection check time out.
+
+> **OWASP MCP Risk Addressed**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+To make MCP security stronger against prompt injection, tool poisoning, and other AI-specific vulnerabilities, we highly recommend say make you integrate Azure Content Safety. Dis implementation guide follow di [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
+
+## Integration with MCP Server
+
+To integrate Azure Content Safety with your MCP server, add di content safety filter as middleware inside your request processing pipeline:
+
+1. Initialize di filter when server dey start.
+2. Authenticate every request, validate scopes and arguments, and check im
+   `Host`, `Origin`, wey dem reserve `_meta`, and mirrored HTTP headers.
+3. Inspect content wey you no trust before tool execution. Make operation permissions
+   no depend on wetin di content classifier decide.
+4. Inspect content wey dey go out before you return am, including content wey you get
+   from downstream tools. Keep di protocol `resultType` envelope.
+5. Record safety events wey don redact and alert when policy break, but no
+   log tokens, personal data, or raw sensitive content.
+6. If inspection fail, stop di protected action and return clear
+   error. No ever continue as if safety check don pass.
+
+MCP `2026-07-28` no get initialization handshake or protocol session. Use
+`server/discover` and clear arguments or handles wey tie to principal. For
+MRTR, authorize again and inspect content for every retry; verify protected
+`requestState` before you use am. See di
+[request-model checklist](./README.md#secure-the-current-request-model).
+
+Content inspection fit help identify unsafe or adversarial text, but e no fit
+guarantee say e go detect tool poisoning, data exfiltration, or harmful content.
+Use tool integrity checks, access controls, and output handling as separate
+defenses.
+
+## Check one failure path
+
+Suppose di inspection service time out before one tool do action
+wey your policy require say make dem inspect. Stop dat action and return
+clear error instead of treating di timeout like say check don pass. Retry only
+after dem authorize new request and inspection succeed.
 
 ## Best Practices for Azure Content Safety Integration
 
-1. **Custom Blocklists**: Make custom blocklists specially for MCP injection patterns
-2. **Severity Tuning**: Change severity levels based on your own use case and how much risk you fit bear
-3. **Comprehensive Coverage**: Make sure content safety checks dey for all inputs and outputs
-4. **Performance Optimization**: Think about caching the content safety checks wey you dey do many times
-5. **Fallback Mechanisms**: Make clear fallback ways wen content safety service no dey available
-6. **User Feedback**: Give clear feedback to users wen dem block content because of safety problem
-7. **Continuous Improvement**: Update blocklists and patterns steady steady based on new threats wey show
+1. **Custom Blocklists**: Create custom blocklists specially for MCP injection patterns
+2. **Severity Tuning**: Adjust severity thresholds based on your specific use case and risk tolerance
+3. **Comprehensive Coverage**: Apply content safety checks to all inputs and outputs
+4. **Caching**: Key inspection results by content, policy/model version, and
+   tenant boundary. Follow `ttlMs`/`cacheScope` for MCP results; no reuse
+   another principal's cached content or authorization decisions.
+5. **Failure behavior**: Fail closed for operations wey require inspection
+   when service time out or no dey available; return clear error
+6. **User Feedback**: Give users clear feedback when safety concerns block content
+7. **Continuous Improvement**: Regularly update blocklists and patterns based on emerging threats
+
+Classifiers no dey reliably stop every prompt injection. Treat content wey dem accept
+as untrusted, enforce least privilege, lock down filesystem access after
+resolving symlinks, and keep human approval for sensitive actions.
 
 ## Additional Resources
 
 ### OWASP MCP Security Guidance
 - [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Complete OWASP MCP Top 10 with Azure implementation
-- [MCP06 - Prompt Injection](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Detailed prompt injection stop patterns
-- [MCP Security Summit Workshop](https://azure-samples.github.io/sherpa/) - Hands-on Camp 3: I/O Security wey cover content safety
+- [MCP06 - Prompt Injection](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Detailed prompt injection mitigation patterns
+- [MCP Security Summit Workshop](https://azure-samples.github.io/sherpa/) - Hands-on Camp 3: I/O Security dey cover content safety
 
 ### Azure Documentation
 - [Azure Content Safety Overview](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [Prompt Shields Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure AI Content Safety Quickstart](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
 
-## Wetin Next
+## Takeaway
 
-- Go back to: [Security Module Overview](./README.md)
-- Continue to: [Module 3: Getting Started](../03-GettingStarted/README.md)
+Inspect content as separate layer and stop protected actions when required
+inspection fail. Continue to authorize requests and restrict tool access.
+
+## What's Next
+
+- Previous: [Azure Content Safety concepts](./azure-content-safety.md)
+- Go back to: [Security lesson](./README.md)
+- Continue di core journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

@@ -1,22 +1,29 @@
-# MCP stdio Server-oplossingen
+# Oplossingen voor MCP-stdio-servers
 
-> **⚠️ Belangrijk**: Deze oplossingen zijn bijgewerkt om gebruik te maken van het **stdio-transport**, zoals aanbevolen in de MCP-specificatie van 2025-06-18. Het oorspronkelijke SSE (Server-Sent Events)-transport is verouderd.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Hier zijn de complete oplossingen voor het bouwen van MCP-servers met behulp van het stdio-transport in elke runtime:
+Na de [stdio-les](../README.md), kies je een oplossing. In elke handleiding wordt uitgelegd
+welke runtimevereisten er zijn en hoe je de oplossing uitvoert. Stdio (standaardinvoer en -uitvoer)
+verbindt een client met een lokaal proces. Gebruik Streamable HTTP voor een afzonderlijk
+gehoste server; verouderd HTTP+SSE is afgeschaft.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Complete stdio-serverimplementatie
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio-server met asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio-server met dependency injection
+Kies een runtime:
 
-Elke oplossing demonstreert:
-- Het opzetten van stdio-transport
-- Het definiëren van servertools
-- Correcte JSON-RPC-berichtafhandeling
-- Integratie met MCP-clients zoals Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Alle oplossingen volgen de huidige MCP-specificatie en maken gebruik van het aanbevolen stdio-transport voor optimale prestaties en beveiliging.
+De oplossingen demonstreren tools via stdio. Stdio vermijdt een lokale HTTP-listener,
+maar vervangt geen veilige implementatie van tools of autorisatie. Volg de
+instructies in elke handleiding voor een client die het doelprotocol ondersteunt.
+
+## Volgende stappen
+
+Ga verder met [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we ons best doen om nauwkeurigheid te garanderen, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in zijn oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

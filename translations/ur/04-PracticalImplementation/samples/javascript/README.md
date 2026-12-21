@@ -1,83 +1,99 @@
-# نمونہ
+# عملی JavaScript سرور
 
-یہ MCP سرور کے لیے جاوا اسکرپٹ کا ایک نمونہ ہے
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-یہاں ایک ٹول رجسٹریشن کی مثال دی گئی ہے جہاں ہم ایک ایسا ٹول رجسٹر کرتے ہیں جو LLM کو ایک جعلی کال کرتا ہے:
+Node.js استعمال کریں `26.14.0`, `@modelcontextprotocol/server` اور ٹیسٹ کلائنٹ `2.4.0`,
+اور Zod `4.6.7`. عملی نفاذ کے سبق میں یہ ایک اختیار ہے
+[عملی نفاذ کا سبق](../../README.md)، جس کا تخمینہ 60–120
+منٹ ہے، سیٹ اپ اور ڈاؤن لوڈز کے علاوہ۔ بنیادی JavaScript اور MCP ٹولز سے واقف ہوں۔
+آپ سرور چلائیں گے، ایک ٹول اور ریسورس آزمائیں گے، اور شناخت کریں گے کہ کون سے
+جوابات مصنوعی ہیں۔
+SDK وہ لائبریری ہے جو سرور بنانے کے لیے استعمال ہوتی ہے۔ ریسورس ٹیمپلیٹ ایسے پتے متعین کرتا ہے
+جن میں ایک متغیر حصہ ہو؛ اسکیما کی توثیق جانچتی ہے کہ ٹول کے دلائل
+متوقع ساخت کے مطابق ہوں۔ مانیٹرنگ ایونٹ وہ پیغام ہے جو پروگرام یہ ریکارڈ کرنے کے لیے بھیجتا ہے کہ کیا ہوا
+تھا۔
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) ایک تکمیل ٹول اور ٹیمپلیٹ شدہ
+`search://{query}` ریسورس، اسکیما کی توثیق، اور مقامی مانیٹرنگ ایونٹس دکھاتا ہے۔
+ماڈل کا شناخت کنندہ ہے `demo-model`: جوابات، ٹوکن کی تعداد، اور تاخیر
+مصنوعی ہیں۔ کسی AI یا تلاش فراہم کنندہ سے رابطہ نہیں کیا جاتا، اور یہ اسٹریمنگ
+جنریشن کی مثال نہیں ہے۔ ٹوکن متن کے وہ حصے ہوتے ہیں جو ماڈل استعمال کرتا ہے؛ اس مثال میں
+ٹوکن کی تعداد مصنوعی ہے، ماڈل کے استعمال کی پیمائش نہیں۔
 
-## انسٹال کریں
+## انسٹال کریں اور چلائیں
 
-مندرجہ ذیل کمانڈ چلائیں:
+اس ڈائریکٹری سے:
 
-```bash
-npm install
-```
-
-## چلائیں
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**دستخطی نوٹ**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ اگرچہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنی مادری زبان میں ہی معتبر ماخذ سمجھی جانی چاہیے۔ اہم معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم پر عائد نہیں ہوتی۔
+سرور کلائنٹ کا انتظار کرتا ہے، جو معیاری اِن پٹ/آؤٹ پٹ ((stdio))پر رابطہ کرتا ہے۔ اس میں
+شیل کمانڈز نہ لکھیں۔ لاگز معیاری خرابی کے آؤٹ پٹ پر جاتے ہیں ((stderr))؛ معیاری آؤٹ پٹ
+((stdout)) MCP پیغامات کے لیے مخصوص ہے۔
+سرور روکنے کے لیے Ctrl+C دبائیں۔ اسے Inspector کے بغیر آزمانے کے لیے، سرور روکیں
+اور نیچے دی گئی مشترکہ ٹیسٹ سوٹ چلائیں؛ سوٹ اپنا سرور خود شروع کرتا ہے۔
+
+نفاذ میں SDK کے `registerTool` اور `registerResource`
+طریقے استعمال ہوتے ہیں۔ `serveStdio` موجودہ پروٹوکول استعمال کرتے ہوئے مواصلت شروع کرتا ہے اور
+پرانے کنکشن آغاز کو مسترد کرتا ہے۔ معاون ورژنز کی فہرست اکیلے یہ طے نہیں کرتی کہ پیغامات کیسے بھیجے جائیں۔
+پیغامات بھیجنے کا طریقہ منتخب نہیں کرتی۔
+
+## مشترکہ پروٹوکول ٹیسٹ چلائیں
+
+سوٹ اس سرور اور TypeScript کے بنائے گئے ورژن، دونوں کو شروع کرتا ہے:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+دریافت سے کلائنٹ کو معلوم ہوتا ہے کہ سرور کن چیزوں کی معاونت کرتا ہے۔ چار ٹیسٹ
+اصل دریافت، تکمیل ٹول، ماڈل کے غلط
+اِن پٹ، ریسورس ٹیمپلیٹس اور ریڈز، ٹول کی مستقل فہرست، درخواست اور
+کیش میٹاڈیٹا، غیر معاون ورژنز، اور پرانے ہینڈشیکس کی عدم موجودگی آزماتے ہیں۔ کیش
+میٹاڈیٹا بتاتا ہے کہ نتیجہ محفوظ کر کے دوبارہ استعمال کیا جا سکتا ہے یا نہیں۔
+یہ حقیقی سرکاری SDK اور خام stdio پیغامات استعمال کرتے ہیں، فرضی پروٹوکول نہیں۔
+توقع رکھیں کہ چار ٹیسٹ کامیاب ہوں گے اور کوئی ناکامی نہیں ہوگی۔ اگر `npm ci` ناکام ہو، تو Node کا
+ورژن اور پیکیج رجسٹری سے کنکشن چیک کریں۔ اگر سوٹ کو
+TypeScript کی بلڈ نہ ملے، تو چلانے سے پہلے اس کے انسٹال اور بلڈ کے مراحل دوبارہ مکمل کریں `npm test`.
+
+## سرور کا معائنہ کریں
+
+پہلے [Inspector CLI سیٹ اپ](../../README.md#inspector-cli-setup) کی ہدایات پر عمل کریں۔
+اس ڈائریکٹری سے:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+دیگر صورتوں میں، فوری طور پر چلائے گئے Inspector کمانڈز پہلے سے قدیم پروٹوکول دور کو استعمال کرتے ہیں۔
+اس نمونے میں ریموٹ لسنر یا OAuth کا نفاذ نہیں ہے۔ OAuth
+سروسز تک رسائی دینے کا ایک فریم ورک ہے؛ یہاں اعتماد کی حد وہ
+مقامی عمل ہے جو سرور شروع کرتا ہے۔
+
+## جانچیں اور آگے بڑھیں
+
+تلاش کریں `completion` میں رجسٹریشن [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)۔ یہ کیا
+ماڈل سے رابطہ کیے بغیر واپس کرتا ہے؟
+
+سرور ٹول کے اِن پٹس کی توثیق کرتا ہے اور ایک ریسورس ٹیمپلیٹ فراہم کرتا ہے؛ اس کے تکمیل اور تلاش کے
+جوابات مصنوعی ہیں۔ واپس جائیں
+[سبق کی مشق](../../README.md#exercise) یا آزمائیں
+[صفحہ بندی](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,356 +1,342 @@
-# Model Context Protocol (MCP) untuk Pemula - Panduan Studi
+# Panduan belajar MCP untuk Pemula
 
-Panduan studi ini memberikan gambaran tentang struktur dan konten repositori untuk kurikulum "Model Context Protocol (MCP) untuk Pemula". Gunakan panduan ini untuk menavigasi repositori secara efisien dan memanfaatkan sumber daya yang tersedia secara maksimal.
+Ikuti lima tahap untuk memahami MCP, lalu membangun, mengamankan, dan menerapkan
+integrasi Anda sendiri. Mulailah dari [README utama](./README.md), gunakan
+peta
+[glosarium](./00-Introduction/glossary.md) di dekat sini untuk istilah yang belum dikenal.
 
-## Gambaran Umum Repositori
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Spesifikasi dan titik masuk kurikulum yang ditautkan diperiksa pada
+3 Desember 2026. Revisi target suatu pelajaran bukan jaminan bahwa setiap
+host atau layanan eksternal mendukungnya; ikuti catatan kompatibilitas pelajaran tersebut.
 
-Model Context Protocol (MCP) adalah kerangka kerja standar untuk interaksi antara model AI dan aplikasi klien. Awalnya dibuat oleh Anthropic, MCP kini dipelihara oleh komunitas MCP yang lebih luas melalui organisasi GitHub resmi. Repositori ini menyediakan kurikulum komprehensif dengan contoh kode langsung dalam C#, Java, JavaScript, Python, dan TypeScript, dirancang untuk pengembang AI, arsitek sistem, dan insinyur perangkat lunak.
+## Pilih jalur Anda
 
-## Peta Kurikulum Visual
+- **Baru mengenal MCP:** Mulai dari [Memahami](#stage-1-understand), lalu selesaikan
+  [Membangun](#stage-2-build), [Mengamankan](#stage-3-secure), dan
+  [Menerapkan](#stage-4-apply) sebelum memilih topik [Pendalaman](#stage-5-go-further) .
+- **Jalur cepat opsional:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Perkiraan 180-345 menit (sekitar 3-6 jam), belum termasuk penyiapan.** Jalur ini
+  melewati pelajaran Membangun; pelajari kembali dari [Tahap 2](#stage-2-build) sebelum
+  mengandalkan klien LLM, integrasi host, atau transport jarak jauh.
+- **Sudah membuat server lokal:** Periksa pencapaian Memahami dan Membangun,
+  lalu mulai dari Mengamankan. Pilih satu bahasa, bukan setiap implementasi.
+- **Belajar tanpa akses cloud:** Ikuti Memahami dan latihan
+  server/serta klien lokal di Membangun. Latihan penyedia model, penyedia identitas, dan
+  deployment memiliki prasyarat terpisah; jangan menyediakan layanan
+  hanya untuk membaca kurikulum.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Sebelum memulai
 
-## Struktur Repositori
+Memahami tidak memerlukan pengalaman MCP atau akun cloud. Untuk Membangun, Anda harus terbiasa
+mengedit file dan menjalankan perintah terminal dalam salah satu bahasa yang didukung.
+Gunakan [Panduan memulai](./03-GettingStarted/README.md) untuk menyiapkan
+runtime, pengelola paket, dan editor bahasa tersebut. Setiap README contoh menyediakan
+dependensi dan perintahnya sendiri.
 
-Repositori ini diorganisasikan menjadi dua belas bagian utama, masing-masing berfokus pada aspek berbeda dari MCP:
+Sebuah [host](./00-Introduction/glossary.md#host) mengelola akses dan izin model;
+kliennya [berkomunikasi](./00-Introduction/glossary.md#client) dengan
+[server](./00-Introduction/glossary.md#server). Model dapat mengusulkan pemanggilan
+[tool](./00-Introduction/glossary.md#tool) , tetapi bukan klien MCP.
+Mulailah dengan kalkulator lokal sebelum menghubungkan data nyata atau tool yang dapat menulis.
 
-1. **Pendahuluan (00-Introduction/)**
-   - Gambaran Model Context Protocol
-   - Mengapa standardisasi penting dalam pipeline AI
-   - Kasus penggunaan praktis dan manfaatnya
+**Tingkat menjelaskan keterampilan awal:** Pemula berarti belum pernah bekerja dengan MCP;
+menengah berarti Anda dapat membangun dan memeriksa tool lokal; tingkat lanjut berarti Anda
+juga dapat mengujinya dan menjelaskan batas otorisasinya.
 
-2. **Konsep Dasar (01-CoreConcepts/)**
-   - Arsitektur klien-server
-   - Komponen utama protokol
-   - Pola pesan dalam MCP
-   - Spesifikasi terbaru: [Apa yang Berubah di MCP: Spesifikasi 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — inti protokol tanpa status, kerangka ekstensi, dan penghapusan Roots/Sampling/Logging
+**Semua durasi adalah perkiraan perencanaan, bukan waktu penyelesaian yang terukur.** Alokasikan
+20-40 menit untuk membaca konsep atau studi kasus, 45-90 menit untuk pelajaran praktik biasa,
+dan 60-120 menit untuk integrasi tingkat lanjut. Pengecualian
+dicantumkan di bawah. Durasi tidak mencakup pemasangan runtime, unduhan, penyediaan cloud,
+dan pemecahan masalah. Indeks navigasi dan solusi bahasa alternatif
+bukan pelajaran tambahan yang memerlukan waktu.
 
-3. **Keamanan (02-Security/)**
-   - Ancaman keamanan dalam sistem berbasis MCP
-   - Praktik terbaik untuk mengamankan implementasi
-   - Strategi autentikasi dan otorisasi
-   - Contoh langsung [otorisasi CIMD dan DCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Dokumentasi Keamanan Lengkap**:
-     - Praktik Terbaik Keamanan MCP
-     - Panduan Implementasi Azure Content Safety
-     - Kontrol dan Teknik Keamanan MCP
-     - Referensi Cepat Praktik Terbaik MCP
-   - **Topik Keamanan Utama**:
-     - Serangan injeksi prompt dan racun alat
-     - Peretasan sesi dan masalah deputy bingung
-     - Kerentanan token passthrough
-     - Izin berlebihan dan kontrol akses
-     - Keamanan rantai pasokan untuk komponen AI
-     - Integrasi Microsoft Prompt Shields
+## Jalur pembelajaran lima tahap
 
-4. **Memulai (03-GettingStarted/)**
-   - Pengaturan dan konfigurasi lingkungan
-   - Membuat server dan klien MCP dasar
-   - Integrasi dengan aplikasi yang ada
-   - Mencakup bagian untuk:
-     - Implementasi server pertama
-     - Pengembangan klien
-     - Integrasi klien LLM
-     - Integrasi VS Code
-     - Server Server-Sent Events (SSE)
-     - Penggunaan server lanjutan
-     - Streaming HTTP
-     - Integrasi AI Toolkit
-     - Strategi pengujian
-     - Panduan penempatan
+| Tahap | Tujuan | Siap melanjutkan ketika Anda dapat... |
+| --- | --- | --- |
+| [1. Memahami](#stage-1-understand) | Menjelaskan protokol dan batas-batasnya | Membedakan host, klien, server, tool, resource, dan prompt. |
+| [2. Membangun](#stage-2-build) | Menjalankan dan memeriksa server dan klien lokal | Memanggil tool, memeriksa argumen dan hasilnya, serta menjelaskan transportnya. |
+| [3. Mengamankan](#stage-3-secure) | Melindungi akses sebelum membagikan integrasi | Membedakan autentikasi dari otorisasi dan menolak operasi yang tidak diotorisasi. |
+| [4. Menerapkan](#stage-4-apply) | Menguji dan menggunakan integrasi dalam skenario nyata | Menunjukkan pengujian yang berhasil, menjelaskan kegagalan, dan membenarkan kontrol deployment. |
+| [5. Pendalaman](#stage-5-go-further) | Memilih spesialisasi atau berkontribusi | Menyelesaikan cabang yang dipilih dan mendokumentasikan asumsi serta batasannya. |
 
-5. **Implementasi Praktis (04-PracticalImplementation/)**
-   - Menggunakan SDK di berbagai bahasa pemrograman
-   - Teknik debugging, pengujian, dan validasi
-   - Membuat template prompt dan alur kerja yang dapat digunakan ulang
-   - Proyek contoh dengan contoh implementasi
+Setiap pelajaran memiliki satu **tahap utama** di bawah ini. Nomor folder tetap stabil:
+urutan pembelajaran tidak selalu sama dengan urutan direktori. README pendukung untuk contoh dan solusi
+termasuk dalam tahap yang sama dengan pelajaran induknya. Referensi dan
+glosarium dapat digunakan kembali pada tahap apa pun.
 
-6. **Topik Lanjutan (05-AdvancedTopics/)**
-   - Teknik rekayasa konteks
-   - Integrasi agen Foundry
-   - Alur kerja AI multi-modal 
-   - Demo autentikasi OAuth2
-   - Kemampuan pencarian real-time
-   - Streaming real-time
-   - Implementasi konteks root
-   - Strategi routing
-   - Teknik sampling
-   - Pendekatan penskalaan
-   - Pertimbangan keamanan
-   - Integrasi keamanan Entra ID
-   - Integrasi pencarian web
-   - Penalaran multi-agen adversarial (pola debat)
+## Tahap 1: Memahami
 
-7. **Kontribusi Komunitas (06-CommunityContributions/)**
-   - Cara berkontribusi kode dan dokumentasi
-   - Kolaborasi melalui GitHub
-   - Penyempurnaan dan umpan balik yang digerakkan komunitas
-   - Menggunakan berbagai klien MCP (Claude Desktop, Cline, VSCode)
-   - Bekerja dengan server MCP populer termasuk generasi gambar
+**Prasyarat:** Tidak memerlukan pengalaman MCP. **Tingkat:** Pemula.
+Baca dengan urutan ini; gunakan glosarium sebagai referensi, bukan untuk dihafalkan.
 
-8. **Pelajaran dari Adopsi Dini (07-LessonsfromEarlyAdoption/)**
-   - Implementasi dunia nyata dan kisah sukses
-   - Membangun dan menempatkan solusi berbasis MCP
-   - Tren dan peta jalan masa depan
-   - **Panduan Server MCP Microsoft**: Panduan komprehensif untuk 10 server MCP Microsoft siap produksi termasuk:
-     - Microsoft Learn Docs MCP Server
-     - Azure MCP Server (15+ konektor khusus)
-     - GitHub MCP Server
-     - Azure DevOps MCP Server
-     - MarkItDown MCP Server
-     - SQL Server MCP Server
-     - Playwright MCP Server
-     - Dev Box MCP Server
-     - Microsoft Foundry MCP Server
-     - Microsoft 365 Agents Toolkit MCP Server
+| Urutan | Pelajaran | Perkiraan waktu |
+| --- | --- | --- |
+| 1 | [00 Pengantar](./00-Introduction/README.md) | 20-40 menit |
+| 2 | [01 Konsep inti](./01-CoreConcepts/README.md) | 20-40 menit |
+| 3 | [Spesifikasi 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20-40 menit |
 
-9. **Praktik Terbaik (08-BestPractices/)**
-   - Pengaturan dan optimasi performa
-   - Merancang sistem MCP tahan kesalahan
-   - Strategi pengujian dan ketahanan
+**Pemeriksaan:** Jelaskan cara host menggunakan klien untuk memanggil server, dan berikan
+masing-masing satu contoh [resource](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt), dan tool. Jelaskan mengapa deskripsi tool
+tidak memberikan izin untuk menjalankannya. Lanjutkan ke Membangun.
 
-10. **Studi Kasus (09-CaseStudy/)**
-    - **Tujuh studi kasus komprehensif** yang menunjukkan fleksibilitas MCP di berbagai skenario:
-    - **Azure AI Travel Agents**: Orkestrasi multi-agen dengan Azure OpenAI dan AI Search
-    - **Integrasi Azure DevOps**: Mengotomatisasi proses alur kerja dengan pembaruan data YouTube
-    - **Pengambilan Dokumentasi Real-Time**: Klien konsol Python dengan HTTP streaming
-    - **Generator Rencana Studi Interaktif**: Aplikasi web Chainlit dengan AI percakapan
-    - **Dokumentasi Dalam Editor**: Integrasi VS Code dengan alur kerja GitHub Copilot
-    - **Azure API Management**: Integrasi API perusahaan dengan pembuatan server MCP
-    - **Registri MCP GitHub**: Pengembangan ekosistem dan platform integrasi agen
-    - Contoh implementasi mencakup integrasi perusahaan, produktivitas pengembang, dan pengembangan ekosistem
+## Tahap 2: Membangun
 
-11. **Workshop Praktis (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Workshop praktis komprehensif menggabungkan MCP dengan AI Toolkit
-    - Membangun aplikasi cerdas menghubungkan model AI dengan alat dunia nyata
-    - Modul praktis mencakup dasar-dasar, pengembangan server kustom, dan strategi penempatan produksi
-    - **Struktur Lab**:
-      - Lab 1: Dasar-dasar Server MCP
-      - Lab 2: Pengembangan Server MCP Lanjutan
-      - Lab 3: Integrasi AI Toolkit
-      - Lab 4: Penempatan dan Penskalaan Produksi
-    - Pendekatan pembelajaran berbasis lab dengan instruksi langkah demi langkah
+**Prasyarat:** Lulus pemeriksaan Memahami dan memiliki satu lingkungan pemrograman yang telah dikonfigurasi.
+**Tingkat:** Pemula. Mulailah dengan
+[penyiapan lingkungan](./03-GettingStarted/README.md), lalu ikuti urutan inti.
+Klien LLM memerlukan konfigurasi penyedia yang dijelaskan dalam pelajaran tersebut;
+jangan menyimpan kredensial dalam file sumber.
 
-12. **Lab Integrasi Database Server MCP (11-MCPServerHandsOnLabs/)**
-    - **Jalur pembelajaran 13-lab komprehensif** untuk membangun server MCP siap produksi dengan integrasi PostgreSQL
-    - **Implementasi analitik ritel dunia nyata** menggunakan kasus penggunaan Zava Retail
-    - **Pola tingkat perusahaan** termasuk Row Level Security (RLS), pencarian semantik, dan akses data multi-penyewa
-    - **Struktur Lab Lengkap**:
-      - **Lab 00-03: Dasar** - Pendahuluan, Arsitektur, Keamanan, Pengaturan Lingkungan
-      - **Lab 04-06: Membangun Server MCP** - Desain Database, Implementasi Server MCP, Pengembangan Alat
-      - **Lab 07-09: Fitur Lanjutan** - Pencarian Semantik, Pengujian & Debugging, Integrasi VS Code
-      - **Lab 10-12: Produksi & Praktik Terbaik** - Penempatan, Pemantauan, Optimasi
-    - **Teknologi yang Dicakup**: Kerangka kerja FastMCP, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Hasil Pembelajaran**: Server MCP siap produksi, pola integrasi database, analitik bertenaga AI, keamanan tingkat perusahaan
+| Urutan | Pelajaran | Perkiraan waktu |
+| --- | --- | --- |
+| 1 | [03.01 Server pertama Anda](./03-GettingStarted/01-first-server/README.md) | 45-90 menit |
+| 2 | [03.02 Klien](./03-GettingStarted/02-client/README.md) | 45-90 menit |
+| 3 | [03.03 Klien dengan LLM](./03-GettingStarted/03-llm-client/README.md) | 45-90 menit |
+| 4 | [03.04 Integrasi VS Code](./03-GettingStarted/04-vscode/README.md) | 45-90 menit |
+| 5 | [03.05 Transport stdio](./03-GettingStarted/05-stdio-server/README.md) | 45-90 menit |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45-90 menit |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 menit |
+| Opsional | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 menit |
+| Opsional | [03.12 Konfigurasi host MCP](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 menit |
+| Opsional – perlu cloud | [03.16 Apa itu Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, sumber daya berbayar) | 30-45 menit |
 
-13. **Peralatan (12-tooling/)**
-    - Pelajari cara menggunakan MCP dalam aplikasi Copilot dan alat lainnya
+Untuk 03.02, [contoh klien lengkap](./03-GettingStarted/02-client/complete_examples.md)
+adalah materi pendukung opsional, bukan langkah inti lain yang memerlukan waktu.
 
-## Sumber Daya Tambahan
+Pelajaran opsional adalah latihan alternatif menggunakan/tool host, bukan prasyarat
+untuk setiap pelajaran selanjutnya. Ikuti persyaratan editor dan akun yang dicantumkan.
+Jika Anda tidak memiliki akun penyedia model, selesaikan pekerjaan server lokal/dan klien
+serta transport terlebih dahulu, lalu kerjakan latihan LLM nanti.
 
-Repositori mencakup sumber daya pendukung:
+Untuk Inspector, gunakan rilis 2.18.0 yang telah diperbaiki dan pilih protokol modern.
+Jika registri Anda tidak memiliki versi tersebut,
+[panduan Inspector](./03-GettingStarted/13-mcp-inspector/README.md) menautkan ke
+alternatif CLI yang dibangun dari sumber. Jangan menggantinya dengan rilis 2.17.0 yang terdampak.
 
-- **Folder Gambar**: Berisi diagram dan ilustrasi yang digunakan di seluruh kurikulum
-- **Terjemahan**: Dukungan multi-bahasa dengan terjemahan otomatis dokumentasi
-- **Sumber Resmi MCP**:
-  - [Dokumentasi MCP](https://modelcontextprotocol.io/)
-  - [Spesifikasi MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [Repositori GitHub MCP](https://github.com/modelcontextprotocol)
+**Pemeriksaan:** Lakukan pemanggilan kalkulator melalui klien Anda, periksa hasilnya,
+dan jelaskan [stdio](./00-Introduction/glossary.md#stdio) dibandingkan dengan
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+Jika bermanfaat, praktikkan sekarang pemeriksaan lokal dari [03.08 Pengujian](./03-GettingStarted/08-testing/README.md)
+; tahap utamanya adalah Menerapkan. Gunakan contoh tanpa autentikasi hanya secara lokal,
+lalu lanjutkan ke Mengamankan sebelum menggunakan data sensitif atau membagikan server.
 
-## Cara Menggunakan Repositori Ini
+## Tahap 3: Mengamankan
 
-1. **Pembelajaran Berurutan**: Ikuti bab secara berurutan (00 sampai 11) untuk pengalaman belajar yang terstruktur.
-2. **Fokus Bahasa Khusus**: Jika Anda tertarik pada bahasa pemrograman tertentu, jelajahi direktori contoh untuk implementasi dalam bahasa pilihan Anda.
-3. **Implementasi Praktis**: Mulailah dengan bagian "Memulai" untuk mengatur lingkungan Anda dan membuat server serta klien MCP pertama Anda.
-4. **Eksplorasi Lanjutan**: Setelah nyaman dengan dasar, selami topik lanjutan untuk memperluas pengetahuan Anda.
-5. **Keterlibatan Komunitas**: Bergabunglah dengan komunitas MCP melalui diskusi GitHub dan saluran Discord untuk terhubung dengan para ahli dan sesama pengembang.
+**Prasyarat:** Lulus pemeriksaan Membangun. **Tingkat:** Menengah untuk praktik langsung;
+gambaran umum keamanan dapat diikuti pemula. Bacaan pendukung memiliki
+tingkatnya masing-masing di bawah ini.
+Baca gambaran umum sebelum menambahkan kredensial ke aplikasi Anda.
 
-## Klien dan Alat MCP
+| Urutan | Pelajaran | Perkiraan waktu |
+| --- | --- | --- |
+| 1 | [02 Gambaran umum keamanan](./02-Security/README.md) | 20-40 menit |
+| 2 | [03.11 Autentikasi sederhana](./03-GettingStarted/11-simple-auth/README.md) | 60-120 menit |
+| 3 | [05 Otorisasi OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60-120 menit |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60-120 menit |
 
-Kurikulum mencakup berbagai klien dan alat MCP:
+Latihan Entra memerlukan konfigurasi aplikasi/tenant yang dijelaskan dalam
+README-nya. Pelajari desainnya tanpa menyiapkan apa pun jika Anda tidak memiliki akses tersebut.
+Autentikasi dasar atau demonstrasi
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) mandiri bukanlah pengganti
+aliran otorisasi HTTP MCP.
 
-1. **Klien Resmi**:
-   - Visual Studio Code 
-   - MCP di Visual Studio Code
-   - Claude Desktop
-   - Claude di VSCode 
-   - Claude API
+Gunakan bacaan pendukung ini sesuai kebutuhan; semuanya termasuk dalam tahap Mengamankan. Daftar periksa
+perusahaan adalah referensi opsional, bukan prasyarat untuk server lokal pertama.
 
-2. **Klien Komunitas**:
-   - Cline (berbasis terminal)
-   - Cursor (editor kode)
-   - ChatMCP
-   - Windsurf
+| Bacaan atau latihan | Tingkat | Perkiraan waktu |
+| --- | --- | --- |
+| [Praktik terbaik keamanan](./02-Security/mcp-security-best-practices.md) | Menengah hingga tingkat lanjut | 30 menit |
+| [Kontrol keamanan](./02-Security/mcp-security-controls.md) | Tingkat lanjut | 40 menit |
+| [Referensi cepat praktik terbaik](./02-Security/mcp-best-practices.md) | Menengah | 30 menit |
+| [Konsep Azure Content Safety](./02-Security/azure-content-safety.md) | Pemula hingga menengah | 20 menit |
+| [Implementasi Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (referensi desain) | Menengah | 20 menit |
+| [Perbandingan CIMD dan DCR lama](./02-Security/samples/cimd-dcr-auth/README.md) | Tingkat lanjut | 60-120 menit |
 
-3. **Alat Manajemen MCP**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) menjelaskan
+metadata klien; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+adalah alternatif pendaftaran yang sudah usang.
 
-## Server MCP Populer
+**Pemeriksaan:** Jelaskan [autentikasi](./00-Introduction/glossary.md#authentication)
+dibandingkan dengan [otorisasi](./00-Introduction/glossary.md#authorization), identifikasi
+layanan yang dituju oleh token akses, dan tunjukkan penolakan permintaan
+yang tidak diotorisasi dalam latihan lokal Anda. Pelajaran OAuth dan Entra ada
+di sini meskipun disimpan dalam modul 05. Pelajari kembali sebelum pelajaran
+deployment dan integrasi Pendalaman apa pun yang bergantung pada identitas.
 
-Repositori memperkenalkan berbagai server MCP, termasuk:
+## Tahap 4: Menerapkan
 
-1. **Server MCP Resmi Microsoft**:
-   - Microsoft Learn Docs MCP Server
-   - Azure MCP Server (15+ konektor khusus)
-   - GitHub MCP Server
-   - Azure DevOps MCP Server
-   - MarkItDown MCP Server
-   - SQL Server MCP Server
-   - Playwright MCP Server
-   - Dev Box MCP Server
-   - Microsoft Foundry MCP Server
-   - Microsoft 365 Agents Toolkit MCP Server
+**Prasyarat:** Lulus pemeriksaan Mengamankan. **Tingkat:** Menengah.
+Kembali ke modul 03 untuk pengujian dan deployment, lalu terapkan keterampilan itu di
+modul 04, tinjau keandalan di 08, dan pilih studi kasus dari 09.
+Deployment memerlukan prasyarat khusus platform yang dijelaskan dalam pelajarannya dan dapat
+menimbulkan biaya; desain deployment bukan bukti bahwa suatu lingkungan siap digunakan.
 
-2. **Server Referensi Resmi**:
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+| Urutan | Pelajaran | Perkiraan waktu |
+| --- | --- | --- |
+| 1 | [03.08 Pengujian](./03-GettingStarted/08-testing/README.md) | 45-90 menit |
+| 2 | [03.09 Deployment](./03-GettingStarted/09-deployment/README.md) | 60-120 menit |
+| 3 | [04 Implementasi praktis](./04-PracticalImplementation/README.md) | 60-120 menit |
+| 4 | [04 Paginasi](./04-PracticalImplementation/pagination/README.md) | 45-90 menit |
+| Latihan opsional | [04 Caching](./04-PracticalImplementation/caching/README.md) | 30-45 menit |
+| 5 | [08 Praktik terbaik](./08-BestPractices/README.md) | 20-40 menit |
+| Latihan opsional | [08 Sidecar keandalan](./08-BestPractices/reliability-sidecars/README.md) | 60-120 menit |
+| Latihan opsional | [08 Desain tool](./08-BestPractices/tool-design/README.md) | 60-90 menit |
+| 6 | [09 Gambaran umum studi kasus](./09-CaseStudy/README.md) | 20-40 menit |
 
-3. **Generasi Gambar**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Pilih studi kasus setelah latihan inti. Studi kasus ini merupakan pilihan alternatif, bukan
+kewajiban untuk men-deploy setiap layanan yang dirujuk:
 
-4. **Alat Pengembangan**:
-   - Git MCP
-   - Kontrol Terminal
-   - Asisten Kode
+| Studi kasus | Perkiraan waktu |
+| --- | --- |
+| [Agen perjalanan](./09-CaseStudy/travelagentsample.md) | 20-40 menit |
+| [Azure DevOps dan YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20-40 menit |
+| [Pengambilan dokumentasi, rencana belajar, dan integrasi editor](./09-CaseStudy/docs-mcp/README.md) | 45-90 menit |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 menit |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 menit |
+| [Publikasi sosial](./09-CaseStudy/publora-social-publishing.md) | 20–40 menit |
 
-5. **Server Khusus**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Pemeriksaan:** Jalankan pemeriksaan untuk sampel yang Anda pilih, jelaskan satu kegagalan yang diperkirakan
+dan identifikasi persyaratan layanan eksternal serta izinnya.
+Sebelum membagikannya, kembali ke Secure dan ulangi Testing setelah perubahan konfigurasi
+Lanjutkan ke cabang Pelajari lebih lanjut; Anda tidak perlu menyelesaikan semua cabang.
 
-## Berkontribusi
+## Tahap 5: Pelajari lebih lanjut
 
-Repositori ini menyambut kontribusi dari komunitas. Lihat bagian Kontribusi Komunitas untuk panduan tentang cara berkontribusi secara efektif ke ekosistem MCP.
+**Persyaratan awal:** Terapkan pemeriksaan, ditambah prasyarat cabang di bawah ini.
+Pilih topik yang mendukung tujuan Anda, alih-alih membaca semua pelajaran lanjutan
+sesuai urutan direktori. Indeks [topik lanjutan](./05-AdvancedTopics/README.md)
+dan [indeks sampel](./05-AdvancedTopics/samples/README.md) menghubungkan bacaan dengan
+implementasinya. OAuth dan Entra tetap ditetapkan di Secure.
 
-----
+### Kembangkan implementasi Anda
 
-*Panduan studi ini terakhir diperbarui pada 9 September 2026. Ini mencerminkan Spesifikasi MCP
-`2026-07-28`, revisi protokol terkini. Beberapa contoh langsung
-tetap secara eksplisit versi `2025-11-25` sementara SDK dan alat mereka
-mengadopsi API protokol tanpa status.*
+**Tingkat:** Lanjutan. Gunakan server lokal yang telah diuji sebagai titik awal.
+Topik yang menggunakan penyedia memerlukan kredensial dan sumber daya yang disebutkan dalam setiap
+pelajaran; pembuatan langsung oleh penyedia bukanlah fitur MCP Sampling yang sudah usang.
+Untuk latihan pembuatan langsung, pilih deployment yang didukung dan kompatibel
+dengan Responses API dan pengaturan upaya penalaran. Periksa prasyarat dan biaya
+pelajaran; pengujian lokal tidak memerlukan akun cloud.
+
+| Pelajaran | Prasyarat tambahan atau fokus | Perkiraan waktu |
+| --- | --- | --- |
+| [03.10 Penggunaan server tingkat lanjut](./03-GettingStarted/10-advanced/README.md) | Tools, sumber daya, dan prompt | 60–120 menit |
+| [03.14 Meminta masukan pengguna atau model (dipindahkan)](./03-GettingStarted/14-sampling/README.md) | Dipertahankan untuk bookmark lama; mengarah ke 3.18 (meminta masukan pengguna) dan 5.6 atau 3.3 (meminta masukan model) | 5 menit |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Host kompatibel dengan dukungan Apps | 60–120 menit |
+| [03.16 Apa itu Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (opsional – memerlukan cloud) | Langganan Azure dan proyek Foundry dengan toolbox (sumber daya berbayar) | 30–45 menit |
+| [03.17 Permintaan tanpa status dan handle eksplisit](./03-GettingStarted/17-stateless-core/README.md) | Pelajaran server/dan klien pertama; Python, TypeScript, atau C# (Port Java dan Rust hanya mencakup pertukaran inti); tidak bergantung pada cloud | 45–60 menit |
+| [03.18 Masukan pengguna multi-perjalanan](./03-GettingStarted/18-multi-round-trip/README.md) | Permintaan tanpa status; Python, TypeScript, atau C#; masukan lokal yang tidak sensitif; mode URL di Python, dengan klien paritas mode URL Java | 45–60 menit |
+| [03.19 Langganan dan peristiwa perubahan](./03-GettingStarted/19-subscriptions/README.md) | Permintaan tanpa status dan lab caching; hanya Python; tidak bergantung pada cloud | 30–45 menit |
+| [03.20 Migrasikan peer November dan buktikan protokol yang dijalankan](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Permintaan tanpa status; lab Python, dengan kartu migrasi untuk Python, TypeScript, C#, Java, dan Rust; tidak bergantung pada cloud | 60–75 menit |
+| [05 Integrasi Azure](./05-AdvancedTopics/mcp-integration/README.md) | Konfigurasi Azure untuk pekerjaan langsung | 60–120 menit |
+| [05 Multimodalitas](./05-AdvancedTopics/mcp-multi-modality/README.md) | Dukungan penyedia/model untuk media yang dipilih | 60–120 menit |
+| [05 Lampiran desain deployment OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (opsional) | [Pelajaran OAuth lokal](./05-AdvancedTopics/mcp-oauth2-demo/README.md) dan [studi kasus](./09-CaseStudy/README.md) | 60–120 menit |
+| [05 Konteks eksplisit](./05-AdvancedTopics/mcp-root-contexts/README.md) | URI sumber daya dan otorisasi | 60–120 menit |
+| [05 Perutean](./05-AdvancedTopics/mcp-routing/README.md) | Penanganan permintaan dan skema tool | 60–120 menit |
+| [05 Memanggil model secara langsung](./05-AdvancedTopics/mcp-sampling/README.md) | Konfigurasi penyedia model eksplisit, batas biaya, dan persetujuan | 60–120 menit |
+| [05 Penskalaan](./05-AdvancedTopics/mcp-scaling/README.md) | Terapkan pelajaran keandalan dan deployment | 60–120 menit |
+| [05 Penguatan keamanan](./05-AdvancedTopics/mcp-security/README.md) | Tinjau Secure terlebih dahulu | 60–120 menit |
+| [05 Sampel tool pencarian web](./05-AdvancedTopics/web-search-mcp/README.md) | Kredensial SerpAPI untuk pencarian langsung | 60–120 menit |
+| [05 Streaming waktu nyata](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | HTTP yang dapat dialirkan dan pembatalan | 60–120 menit |
+| [05 Pencarian waktu nyata](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Alur kerja pencarian dan penanganan hasil | 60–120 menit |
+| [05 Integrasi agen Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Konfigurasi Foundry untuk integrasi langsung | 60–120 menit |
+| [05 Rekayasa konteks](./05-AdvancedTopics/mcp-contextengineering/README.md) | Konteks eksplisit dan hasil tool | 60–120 menit |
+| [05 Transport kustom](./05-AdvancedTopics/mcp-transport/README.md) | Transport standar dan JSON-RPC | 60–120 menit |
+| [05 Fitur protokol](./05-AdvancedTopics/mcp-protocol-features/README.md) | Penemuan, metadata, dan kesalahan | 60–120 menit |
+| [05 Penalaran multi-agen adversarial](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Orkestrasi agen dan akses tool yang dibatasi | 60–120 menit |
+| [05.18 Agen ter-host dengan Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (opsional – memerlukan cloud) | Pelajaran 03.16; langganan Azure, proyek Foundry dengan toolbox, dan model yang di-deploy (sumber daya berbayar); hanya Python atau .NET | 60–90 menit |
+| [05.19 Ekstensi beta: Skills, Server Cards, dan Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (pilihan) | Fitur protokol; hanya Python; fixture Events mode polling lokal | 45–60 menit |
+| [05.20 Ekstensi Tasks: kembalikan tugas, bukan janji](./05-AdvancedTopics/mcp-tasks/README.md) | Fitur protokol; Python atau C#; penyimpanan tugas lokal | 60–75 menit |
+| [05.21 Kebijakan gateway: otorisasi permintaan yang benar-benar diteruskan gateway](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Permintaan tanpa status dan dasar-dasar OAuth; Python atau TypeScript; penerbit lokal; kebijakan APIM opsional tidak diterapkan | 75–90 menit |
+| [05.22 Autentikasi perusahaan: siapa yang menerbitkan token ini, dan untuk siapa?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Dasar-dasar OAuth dan [pelajaran keamanan](./02-Security/README.md); Python atau TypeScript; hanya penerbit lokal, tanpa tenant Entra atau Okta | 60–90 menit |
+
+### Belajar dari komunitas
+
+**Tingkat:** Menengah. Bawa pertanyaan konkret atau perubahan kecil untuk didiskusikan.
+Baca 06, lalu 07; gunakan panduan server sebagai referensi, bukan dukungan
+atas setiap integrasi yang tercantum.
+
+| Pelajaran | Perkiraan waktu |
+| --- | --- |
+| [06 Kontribusi komunitas](./06-CommunityContributions/README.md) | 20–40 menit |
+| [06 Menemukan tidak sama dengan mempercayai](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 menit |
+| [07 Pelajaran dari adopsi awal](./07-LessonsfromEarlyAdoption/README.md) | 20–40 menit |
+| [07 Panduan server MCP Microsoft](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 menit |
+
+### Bangun alur kerja lengkap
+
+**Tingkat:** Menengah. Ikuti
+[prasyarat modul 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+untuk Python, Git, editor, dan browser yang dipilih/untuk latihan model.
+Selesaikan lab ini secara berurutan:
+
+| Lab | Perkiraan waktu |
+| --- | --- |
+| [10.1 Jelajahi model dan agen](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 menit |
+| [10.2 Hubungkan agen browser](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 menit |
+| [10.3 Bangun server cuaca](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 menit |
+| [10.4 Otomatiskan alur kerja pengembangan](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 menit |
+
+### Tambahkan pengambilan data dari database
+
+**Tingkat:** Lanjutan. Gunakan
+[ikhtisar lab database dan RAG](./11-MCPServerHandsOnLabs/README.md)
+untuk memilih latihan offline atau PostgreSQL yang dikonfigurasi/untuk pekerjaan Azure.
+Pelajari [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+dan [embedding](./00-Introduction/glossary.md#embedding) sebagai konsep aplikasi,
+bukan primitif MCP tambahan. Ikuti lab secara berurutan; semuanya membangun satu aplikasi.
+
+| Lab | Perkiraan waktu |
+| --- | --- |
+| [11.00 Pendahuluan](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 menit |
+| [11.01 Arsitektur](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 menit |
+| [11.02 Keamanan](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 menit |
+| [11.03 Penyiapan](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 menit |
+| [11.04 Database](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 menit |
+| [11.05 Server MCP](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 menit |
+| [11.06 Tools](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 menit |
+| [11.07 Pencarian semantik](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 menit |
+| [11.08 Pengujian](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 menit |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 menit |
+| [11.10 Deployment](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 menit |
+| [11.10 Pilihan: dua replika nyata](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 menit |
+| [11.11 Pemantauan](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 menit |
+| [11.12 Praktik terbaik](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 menit |
+
+### Jelajahi host lain
+
+**Tingkat:** Menengah. Gunakan
+[ikhtisar perkakas](./12-tooling/README.md) dan periksa revisi protokol serta model izinnya yang didukung host
+sebelum menghubungkan server.
+
+| Pelajaran | Perkiraan waktu |
+| --- | --- |
+| [12.01 MCP di aplikasi GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45–90 menit |
+
+**Pemeriksaan:** Jelaskan tambahan yang diberikan cabang pilihan Anda, ulangi latihan
+lokalnya jika tersedia, dan bedakan fixture lokal dari perilaku penyedia
+langsung. Kembali ke Testing dan Secure setiap kali Anda mengubah transport,
+kredensial, akses data, atau efek samping.
+
+## Terus belajar
+
+Gunakan [glosarium](./00-Introduction/glossary.md) untuk definisi,
+[dokumentasi resmi MCP](https://modelcontextprotocol.io/) untuk panduan protokol,
+dan [organisasi GitHub MCP](https://github.com/modelcontextprotocol)
+untuk pengembangan SDK dan spesifikasi.
+
+Untuk berkontribusi dalam perbaikan kecil, ikuti
+[Kontribusi komunitas](./06-CommunityContributions/README.md).
+Kurikulum ini mencakup sampel khusus bahasa, ilustrasi sumber, dan
+terjemahan yang dibuat secara otomatis; gunakan pelajaran bahasa Inggris dan README
+sampelnya sebagai titik awal untuk perubahan sumber.
 
 ---
 

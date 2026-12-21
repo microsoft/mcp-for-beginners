@@ -1,25 +1,44 @@
-# Simple auth
+# Simple authentication
 
-MCP SDKs dey support to use OAuth 2.1 wey to be honest na one serious process wey get concepts like auth server, resource server, to post credentials, to collect code, to change the code for bearer token until you fit finally collect your resource data. If you never use OAuth before wey good make you try am, e good make you start with some simple auth level and build am up to beta security. Na why dis chapter dey so, to help you grow reach advanced auth.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Auth, wetin we mean?
+**Level:** Intermediate. **Estimated time:** 60–120 minutes, setup no dey inside.
+**Wetin you need sabi before:** [MCP security](../../02-Security/README.md) and make
+local MCP server dey work.
 
-Auth na short for authentication and authorization. Di idea be say we need do two tins:
+**Journey:** [Previous: MCP security](../../02-Security/README.md) |
+[Next: OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Authentication**, na di process of to sabi if we go gree make one person enter our house, if dem get right to dey "here" meaning access to our resource server where MCP Server features dey.
-- **Authorization**, na di process of to sabi if user suppose get access to dis particular resources wey dem dey ask for, example these orders or products or if dem fit read the content but no fit delete am as example.
+Dis lesson introduce credentials and token validation before di OAuth
+lesson. Authorization server dey issue access tokens; MCP server na
+resource server wey dey validate dem before e allow access. Di Python example
+need external issuer. Di TypeScript examples use local teaching
+credentials and dem no be complete OAuth implementation.
 
-## Credentials: how we take tell system who we be
+## Wetin we mean by auth?
 
-Well, most web developers dey think say make dem provide one credential to the server, normally one secret wey talk say if dem fit dey here "Authentication". Dis credential na usually base64 encoded username and password or API key wey uniquely identify one user. 
+Auth na short form for authentication and authorization. Di idea be say we need do two things:
 
-Dis one dey send am via header wey dem dey call "Authorization" like dis:
+- **Authentication** dey confirm who caller be.
+- **Authorization**, na di process of checking whether user suppose get access to di exact resources wey dem dey request, like dese orders or products, or whether dem fit read di content but no fit delete am.
 
-```json
-{ "Authorization": "secret123" }
+## Credentials: how we tell di system who we be
+
+Client dey show credential give server. Examples na password, API
+key, or access token. API key or bearer token no necessarily identify
+one particular person.
+
+Dis one involve sending am through header wey dem call "Authorization", like dis:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Dis na basic authentication dem dey call am. How di flow dey go be like dis:
+Dis one show bearer credential for simple example, e no be HTTP Basic authentication. Basic dey use different header format, `Authorization: Basic <base64(username:password)>`. No ever hardcode any kind secret for real application. Di whole flow dey work like dis:
+
+User dey ask client for data. Client dey send request and e
+credential go server. Server go either return data or respond with
+401 if di credential no valid.
 
 ```mermaid
 sequenceDiagram
@@ -28,543 +47,487 @@ sequenceDiagram
    participant Server
 
    User->>Client: show me data
-   Client->>Server: show me data, dis na my credential
-   Server-->>Client: 1a, I sabi you, dis na your data
-   Server-->>Client: 1b, I no sabi you, 401 
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Now we sabi how e dey work as flow, how we take implement am? Most web servers get one thing wey dem dey call middleware, na piece of code wey dey run as part of the request wey fit check credentials, if credentials correct e go gree make the request pass. If request no get valid credential you go get auth error. Make we see how we fit implement am:
+Authentication layer dey check credentials before MCP handler run.
+Di [Python exercise](#-2--implement-a-middleware-for-the-server) dey configure
+di SDK to validate tokens wey issuer provide and require di `Admin.Write` scope.
+E still check say request wey no get credentials receive 401 challenge.
+Di [TypeScript client exercise](#-3--send-web-request-with-credential-via-header)
+dey send bearer token go local teaching server.
 
-**Python**
+Di Python basic sample need `mcp:read` instead; request token wey get di
+scope wey di server wey you dey run require.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Server dey reject missing or invalid credentials with 401. Credential wey valid
+but no get permission fit receive 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Exercise: Make authentication work
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # add any customer headers or change for di response for some way
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Here we get:
-
-- Create one middleware wey dem call `AuthMiddleware` where e get `dispatch` method wey web server dey call.
-- Add di middleware come web server:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Write validation logic wey dey check if Authorization header dey and if di secret wey dem send valid.
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    if di secret dey and e valid, we go gree make request pass by to call `call_next` and return di response.
-
-    ```python
-    response = await call_next(request)
-    # add any customer headers or change for di response for way small
-    return response
-    ```
-
-How e dey work be say if web request come server middleware go run, based on how e implement, e go either gree make request pass or e go return error wey talk say client no get access.
-
-**TypeScript**
-
-Here we go create one middleware with popular framework Express and intercept request before e reach MCP Server. Dis na di code:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Authorization header dey?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Check if e correct.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Pass di request go di next step for di request pipeline.
-    next();
-});
-```
-
-This code do:
-
-1. Check if Authorization header dey at all, if no dey we send 401 error.
-2. Check if credential/token valid, if no, we send 403 error.
-3. Finally, we pass request forward in request pipeline, return resource wey dem ask for.
-
-## Exercise: Implement authentication
-
-Make we use our knowledge try implement dis plan:
+Make we use wetin we don learn try implement am. Na di plan be dis:
 
 Server
 
 - Create web server and MCP instance.
-- Implement middleware for server.
+- Implement middleware for di server.
 
 Client 
 
-- Send web request wey get credential via header.
+- Send web request with credential through header.
 
 ### -1- Create web server and MCP instance
 
-> [!WARNING]
-> Di TypeScript example wey dey below target MCP `2025-11-25`. E dey track transports
-> by `mcp-session-id` and na no be current `2026-07-28` transport example. MCP
-> `2026-07-28` remove `initialize` handshake and protocol session ID; new
-> implementations use self-contained requests. See
-> [What's Changed in MCP: The 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> Di TypeScript examples dey use modular SDK 2.4.0 with authenticated,
+> self-contained `2026-07-28` requests. No initialization handshake
+> or protocol session ID dey. See
+> [Wetin don change for MCP: Di 2026-07-28 Specification](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-For our first step, we suppose create web server instance and di MCP Server.
+For di first step, we need create web server instance and MCP Server.
 
 **Python**
 
-Here we create MCP server instance, create starlette web app and host am with uvicorn.
+Create MCP server with Python SDK 2.3.0 authentication interfaces
+and run di stateless HTTP app. Follow di
+[basic sample setup](./code/basic/python/README.md) or
+[solution setup](./solution/python/README.md) for separate environment.
 
 ```python
-# di mɛki MCP Server
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# di mɛki starlette web app
-starlette_app = app.streamable_http_app()
 
-# di serve di app through uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-This code do:
+For dis code we:
 
-- Create MCP Server.
-- Construct starlette web app from MCP Server, `app.streamable_http_app()`.
-- Host and server web app using uvicorn `server.serve()`.
+- Configure verifier, required scope and protected resource metadata.
+- Register clock tool and run di server on loopback with Host and Origin checks.
 
 **TypeScript**
 
-Here we create MCP Server instance.
+Na here we dey create MCP Server instance.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... arrange server resources, tools, and prompts ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Dis MCP Server creation go happen inside our POST /mcp route definition, so make we move top code like dis:
+Use `createMcpHandler` to create fresh server for every request. Authenticate before forwarding to `toNodeHandler`; no store session transports:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Map wey dey store transports by session ID
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Handle POST requests for client-to-server communication
-app.post('/mcp', async (req, res) => {
-  // Check if session ID don dey
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Use existing transport again
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // New initialization request
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Store di transport by session ID
-        transports[sessionId] = transport;
-      },
-      // DNS rebinding protection no dey enabled by default for backwards compatibility. If you dey run dis server
-      // locally, make sure say you set:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Clean transport when e close
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... set up server resources, tools, and prompts ...
-
-    // Connect to di MCP server
-    await server.connect(transport);
-  } else {
-    // Invalid request
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Handle di request
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Reusable handler for GET and DELETE requests
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Handle GET requests for server-to-client notifications via SSE
-app.get('/mcp', handleSessionRequest);
-
-// Handle DELETE requests for session termination
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Now you see how MCP Server creation move inside `app.post("/mcp")`.
+Di handler dey serve modern HTTP per request. E no dey initialize sessions or open standalone GET streams.
 
-Make we go next step create middleware wey fit validate credential wey dey come.
+Next, validate di credential wey come in before you handle MCP requests.
 
-### -2- Implement middleware for server
+### -2- Implement middleware for di server
 
-Now make we do middleware part. Here we go create middleware wey go look for credential inside `Authorization` header and validate am. If e bam, request go do wetin e suppose do (like list tools, read resource or any MCP function client ask).
+Di authentication layer dey check di `Authorization` header before request
+fit list tools, read resource or call another MCP feature. Python SDK
+get dis layer; di TypeScript example dey do im own local token check.
 
 **Python**
 
-To create middleware, we need create class wey inherit from `BaseHTTPMiddleware`. Two tins dey important:
-
-- The request `request`, we go read header info from.
-- `call_next` callback wey we go call if client bring credential we accept.
-
-First, we go handle case if `Authorization` header no dey:
+Di SDK dey provide authentication layer. As di server dey run, check
+request wey no include di `Authorization` header:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# no header dey, fail wit 401, if no, make you continue.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Here we send 401 unauthorized message because client fail authentication.
+For here, we dey send 401 unauthorized message because client no pass authentication.
 
-Next, if client send credential, we go check if e valid like dis:
+Invalid credential suppose still return 401 Unauthorized. Valid credential
+wey no get permission fit receive 403 Forbidden. Configure di SDK verifier:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Notice say we send 403 forbidden message here. See full middleware code below wey do all we yarn:
+Di `JWTVerifier` implementation wey dey inside solution dey validate issuer,
+audience, signature, expiry, and required claims with issuer JWKS
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Fine, but wetin be `valid_token` function? Here am below:
-
-```python
-# NO use am for production - make am beta !!
-def valid_token(token: str) -> bool:
-    # comot the "Bearer " prefix
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-This one fit improve well well.
-
-IMPORTANT: You no suppose store secret like dis for code. Beta be say you go take am from data source or IDP (identity service provider) or make IDP do di validation.
+No put credentials for source code; configure trusted issuer and
+im keys through trusted deployment configuration.
 
 **TypeScript**
 
-To do dis one with Express, we need to call `use` method wey take middleware functions.
+Di Node HTTP server wey dey above dey check credentials before e forward requests.
 
-We need:
+We need to:
 
-- To interact with request object to check credential inside `Authorization` property.
-- Validate credential, if bam, allow request continue so client request go run (list tools, read resource or any MCP related).
+- Use request variable to check di credential wey dem pass for di `Authorization` property.
+- Validate di credential, and if e valid, make request continue so di client's MCP request fit do wetin e suppose do (for example, list tools, read resource or anything wey concern MCP).
 
-Here, we dey check if `Authorization` header dey, if no, we stop request:
+First, require teaching token for server side when e start:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Next, compare di request credential and reject am if e dey missing or e no valid:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-If header no send, you go get 401.
+Invalid credential dey return 401. Valid credential wey no get enough permission for operation dey return 403.
 
-Next, we check if credential valid, if no we stop request with different message:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-See how now na 403 error you get.
-
-Here na full code:
+If dem accept request, e go continue go MCP handler:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-We set web server to accept middleware to check credential client fit send. How about the client?
+We don set up web server to accept middleware wey go check di credential wey we hope say client dey send. Wetin about di client itself?
 
-### -3- Send web request with credential via header
+### -3- Send web request with credential through header
 
-We need make sure client dey pass credential inside header. Since we dey use MCP client, we need see how e dey done.
+We need make sure say client dey pass credential through header. Since we go use MCP client for am, we need find out how to do am.
 
 **Python**
 
-For client, we go pass header with our credential like dis:
+For di client, we need pass header wey get our credential, like dis:
 
 ```python
-# NO hardcode di value, make e dey for environment variable or beta secure place
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, wetin you want make client do, like list tools, call tools etc.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Note how we set `headers` property like `headers = {"Authorization": f"Bearer {token}"}`.
+Notice how we dey fill di `headers` property of HTTP client like dis `headers={"Authorization": f"Bearer {token}"}`. For Python SDK 2.x, you dey configure headers, timeouts and auth on di `httpx2.AsyncClient` wey you pass give `streamable_http_client`.
 
 **TypeScript**
 
-We fit do am for two steps:
+We fit solve dis with two steps:
 
-1. Populate configuration object with credential.
-2. Pass configuration to transport.
+1. Fill configuration object with our credential.
+2. Pass configuration object go transport.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// NO hardcode di value like dis for here. At least make am be env variable and use sometin like dotenv (for dev mode).
-let token = "secret123"
-
-// define client transport option object
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// pass di options object go di transport
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Here you see say we create `options` object and put our headers inside `requestInit`.
+For here, you fit see above say we need create `options` object and put our headers under di `requestInit` property.
 
-IMPORTANT: How we go make am beta? Right now e get wahala. First, to pass credential like dis na risk unless you get HTTPS. Even then e fit steal am, so you need system wey go fit revoke tokens and add checks like where e from, if request dey happen too much (bot behavior), and more. 
+IMPORTANT: But how we fit improve am from here? Well, di current implementation get some wahala. First, e risky well well to pass credential like dis unless you get HTTPS at least. Even then, person fit steal di credential, so you need system wey make am easy to revoke token and add more checks, like where e dey come from for di world and whether request dey happen too often (bot-like behavior), in short, plenty things dey to worry about. 
 
-But e suppose talk say for very simple APIs, where you no want anybody dey call your API without auth, this one na good start.
-
-With dat one, make we try make security strong small by to use standard format like JSON Web Token wey people sabi as JWT or "JOT" tokens.
+Dis local example na starting point to learn, no be production
+authentication design. Next, explore JSON Web Token (JWT) format and di
+extra checks wey token-based design need.
 
 ## JSON Web Tokens, JWT
 
-So, we dey try improve from to just dey send simple credentials, wetin na immediate betterment we get to if we use JWT?
+JWT get claims and dem dey often sign am so recipient fit check im
+integrity. JWT by itself no authenticate caller or guarantee secure
+authorization:
 
-- **Security improvement**. For basic auth, you go dey send username and password as base64 encoded token (or API key) again and again wey dey risky. With JWT, you go send your username and password and get token back wey dey expire after time. JWT fit give fine-grained control with roles, scopes, permissions.
-- **Statelessness and scalability**. JWTs self-contained, dem carry all user info and no need server session storage. Token fit validate locally.
-- **Interoperability and federation**. JWTs na center for Open ID Connect and dem dey use with big ID providers like Entra ID, Google Identity and Auth0. Dem fit do single sign on and plenti more beta beta enterprise features.
-- **Modularity and flexibility**. JWTs fit also use with API Gateways like Azure API Management, NGINX and others. E support user auth and server-service communication like impersonation and delegation.
-- **Performance and caching**. JWTs fit cache after decoding, wey reduce parsing need. E help beta for high-traffic apps as e improve throughput and reduce infrastructure load.
-- **Advanced features**. E also support introspection (check validity for server) and revocation (make token invalid).
+- **Validate before use.** Check signature, allowed algorithm, issuer,
+  audience, expiry, and any other claims wey your policy require. To decode token
+  no mean say you don validate am.
+- **Limit access.** Check scopes or roles for every operation. Claims no
+  automatically enforce permissions, and signed payload no necessarily
+  mean say dem encrypt am.
+- **Protect credentials.** Use HTTPS outside local loopback, no share
+  tokens, and use short lifetimes wey fit di application.
+- **Plan how to revoke am.** Self-contained token no automatically provide
+  revocation or introspection. Di identity system and resource server
+  need support am.
 
-With all dis better tins, make we see as we fit take our implementation reach beta level.
+Identity providers fit issue tokens as part of OAuth and OpenID Connect
+flows. Dis local exercise show how tokens work, e no be complete OAuth flow.
 
-## Turning basic auth into JWT
+## Explore JWT validation
 
-So, di changes we need make on top high level na:
+So, di main changes we need make na to:
 
-- **Learn how to construct JWT token** and make am ready to send from client to server.
-- **Validate JWT token**, if bam, allow client get our resources.
-- **Secure token storage**. How we go store token.
-- **Protect routes**. We go protect routes and specific MCP features.
-- **Add refresh tokens**. Make tokens short-lived but add long-lived refresh tokens wey fit get new tokens if dem expire. Make sure refresh endpoint dey with rotation strategy.
+- **Learn how to construct JWT token** and prepare am make client fit send am go server.
+- **Validate JWT token**, and if e valid, make client get access to our resources.
+- **Store token securely**. How we go store dis token.
+- **Protect di routes**. We need protect di routes; for our case, we need protect routes and specific MCP features.
+- **Think about token renewal**. Production identity system fit issue and rotate
+  refresh tokens; dis local exercise no implement dat flow.
 
 ### -1- Construct JWT token
 
-First, JWT token get di following parts:
+First, JWT token get dese parts:
 
-- **header**, algorithm wey e use and token type.
-- **payload**, claims like sub (user or entity token represent, usually userid for auth), exp (when e expire), role (di role).
-- **signature**, signed with secret or private key.
+- **header**, algorithm wey dem use and token type.
+- **payload**, claims, like sub (di user or entity wey token represent. For auth, dis one na usually userid), exp (when e go expire) role (di role)
+- **signature**, wey dem sign with secret or private key.
 
-For dis one, we need construct header, payload, and encoded token.
+For dis, we go need construct header, payload and encoded token.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Secret key wey dem use to sign di JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# di user info and im claims and expiry time
-payload = {
-    "sub": "1234567890",               # Subject (user ID)
-    "name": "User Userson",                # Custom claim
-    "admin": True,                     # Custom claim
-    "iat": datetime.datetime.utcnow(),# Issued at
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Expiry
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# encode am
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-In dis code we:
+For di code wey dey above, we don:
 
-- Define header using HS256 algorithm and type JWT.
-- Construct payload wey get subject or user id, username, role, when e issued and when e go expire to do time bound like we talk before.
+- Sign token with RS256 and RSA private key wey we generate.
+- Add issuer, audience, subject, client ID, scope, issue time and expiry
+  claims, then verify di token with di public key wey match am.
 
 **TypeScript**
 
-Here we need some dependencies wey go help us construct JWT token.
+For here, we go need some dependencies wey go help us construct JWT token.
+Follow di [TypeScript solution guide](./solution/typescript/README.md) for
+setup. Im generator dey replace `.env.token` without printing di token or
+changing `.env`. No share di token or commit di file.
+For POSIX systems, di generator dey limit access to new and existing token files to
+owner only before e write. For Windows, set di file ACL yourself;
+POSIX mode bits no provide Windows ACL protection.
 
 Dependencies
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Now we get am, make we create header, payload and through that make encoded token.
+Now we don set dat up, make we create header and payload, then use dem to create encoded token.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Use env vars for production
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Define di payload
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Issued at
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Expires afta 1 hour
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Define di header (optional, jsonwebtoken dey set defaults)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Create di token
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
-Dis token be:
+Dis token na:
 
-Signed using HS256
-Valid for 1 hour
-Get claims like sub, name, admin, iat, exp.
+Dem sign am with HS256
+E valid for 1 hour
+E include claims like sub, name, admin, iat, and exp.
 
 ### -2- Validate token
 
-We go need validate token, dis na wetin server suppose do to confirm wetin client send na valid. Plenty checks dey to do from structure validation to validity. You fit even add checks if user dey your system and more.
+We go still need validate token. We suppose do dis for server to make sure say wetin client dey send us really valid. We fit do plenty checks here, from checking im structure to checking whether e valid. We still encourage you add other checks to confirm say user dey your system and more.
 
-To validate token, we need decode am to read and start check if e legit:
+To validate token, we need decode am so we fit read am, then start checking whether e valid:
 
 **Python**
 
 ```python
-
-# Decode an check di JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-For dis code, we dey call `jwt.decode` wit token, secret key and di algorithm wey we choose as input. See as we take use try-catch construct because if validation fail, e go raise error.
+Di `demonstrate` function dey verify signature with public key and
+check di claims wey dem configure. Validation failure dey raise exception.
 
 **TypeScript**
 
-Here, we need to call `jwt.verify` to get decoded version of token wey we fit analyze more. If dis call fail, e mean say structure of token no correct or e no valid again.
+For here, we need call `jwt.verify` to get decoded version of token wey we fit analyze further. If dis call fail, e mean say di token structure no correct or di token don expire. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-NOTE: as we talk before, we suppose still do extra checks to make sure dis token dey represent user for our system and the user get di rights wey e dey claim.
+NOTE: as we don mention before, we suppose do extra checks to make sure say dis token dey point to user wey dey our system and confirm say user get di rights wey e claim to get.
 
-Next, make we check role based access control, wey dem also dey call RBAC.
+Next, make we look into role-based access control, wey dem also dey call RBAC.
 
-## Adding role based access control
+## Add role-based access control
 
-Di idea be say we want express say different roles get different permissions. For example, we assume say admin fit do everything, normal user fit do read/write, and guest fit only read. So, dis na some possible permission levels:
+Di idea na to show say different roles get different permissions. For example, we assume say admin fit do everything, normal user fit read/and write, and guest fit only read. So, na some possible permission levels be dese:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-Make we see how we fit implement dis kind control with middleware. We fit add middleware per route or for all routes.
+Roles and OAuth scopes no be di same thing: identity system fit map roles to
+scopes, but di examples wey follow dey check scopes; dem no implement dat
+mapping. Check wey cover whole endpoint go apply to every request; more detailed
+authorization still need apply to individual operations.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Di [verifier configuration wey dey earlier](#-2--implement-a-middleware-for-the-server)
+dey use `required_scopes=["Admin.Write"]` for di whole endpoint. Change dis
+setting to require different scope. Dis one no be permission check for each tool.
 
-# NO gèt di secret inside di code like dis, dis na only for demonstration purposes. Make you read am from one safe place.
-SECRET_KEY = "your-secret-key" # put dis for env variable
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-E get few ways to add middleware like dis one below:
+Run di server locally with Host and Origin validation:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alt 1: put middleware wen you dey build starlette app
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alt 2: put middleware afta starlette app don already build
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alt 3: put middleware for each route
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # handler
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-We fit use `app.use` plus middleware wey go run for all requests. 
+Dis Node HTTP handler dey check token before e forward every request.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Check if dem don send authorization header
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Check if token valid
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Check if token user dey for our system
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Confirm say token get correct permissions
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-E get plenty things we fit allow middleware do and things we middleware suppose do, like:
+Handler dey use `verifyToken`, then e check small hardcoded teaching-user
+list and the `User.Read` scope. Real application need trusted identity
+data and authorization rules wey fit each operation.
 
-1. Check if authorization header dey
-2. Check if token valid, we call `isValid` wey na method we write to check integrity and validity of JWT token.
-3. Verify say user dey for our system, na wetin we suppose check.
-
-   ```typescript
-    // users wey dey for DB
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TODO, check if user dey for DB
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   For top, we don create simple `users` list, we for put am for database obviously.
-
-4. Besides dat, we suppose check say token get correct permissions.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   From dis middleware code above, we dey check say token get User.Read permission, if no get, we go send 403 error. Below na `hasScopes` helper method.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Client dey send im generated JWT to the local handler:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Now you don see how middleware fit work for both authentication and authorization, but how about MCP, e dey change how we do auth? Make we see for di next section.
+Next, check authorization for one particular MCP tool.
 
 ### -3- Add RBAC to MCP
 
-You don see so far how you fit add RBAC through middleware, but for MCP, no easy way to add RBAC per MCP feature, so wetin we go do? Simple, we go add code like dis wey go check if client get rights to call specific tool:
+Authorization fit still need to differ by tool, resource, or prompt. This
+example dey check token scope, e no check role directly. System wey dey use roles go
+still need trusted mapping from roles to permissions. Python SDK dey make the
+verified access token available inside a tool handler:
 
-You get few choices how you fit do per feature RBAC, here dem be:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Add check for each tool, resource, prompt where you need to check permission level.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # client no fit get authorization, raise authorization error
-   ```
+The TypeScript handler wey dey above dey check `User.Read` for the whole endpoint; e
+no dey do authorization per tool. Add check for each request before
+you do any privileged operation, instead of relying only on that endpoint
+check.
 
-   **typescript**
+### Make we sum am up
 
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // todo, send id go productService and remote entry
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
+Try apply the authentication and scope checks for the assignments below.
 
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
+## Assignment 1: Build MCP server and client wey dey use bearer credential
 
-
-- Use advanced server approach plus request handlers to reduce how many places you need to do di check.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: list of permissions wey di user get
-      # required_permissions: list of permissions wey di tool need
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Assume say request.user.permissions na list of permissions wey di user get
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Throw error "You no get permission to call tool {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # continue and call di tool
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Return true if user get at least one permission wey e need
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // carry on..
-   });
-   ```
-
-   Note, you go need make sure say your middleware assign decoded token to request's user property so the code above go simple.
-
-### Summing up
-
-Now we don talk how to add support for RBAC generally and for MCP in particular, na time to try build security yourself make sure you understand all di concepts wey dem talk.
-
-## Assignment 1: Build mcp server and mcp client using basic authentication
-
-Here, you go use wetin you learn on how to send credentials through headers.
+For here, you go use wetin you don learn about sending credentials through headers.
 
 ## Solution 1
 
-[Solution 1](./code/basic/README.md)
+[Solution 1](./code/README.md)
 
-## Assignment 2: Upgrade solution from Assignment 1 to use JWT
+## Assignment 2: Upgrade the solution from Assignment 1 to use JWT
 
-Take first solution but this time, make we improve am.
+Use the first solution, but this time, make we improve am. 
 
-Instead of using Basic Auth, make we use JWT.
+Replace the local fixed bearer credential with the JWT exercise.
 
 ## Solution 2
 
-[Solution 2](./solution/jwt-solution/README.md)
+[Solution 2](./solution/README.md)
 
 ## Challenge
 
-Add RBAC per tool like we talk for "Add RBAC to MCP" section.
+Add per-tool scope checks like the ones for "Add RBAC to MCP". For role-based
+access control, also define and enforce trusted mapping from roles to permissions.
 
 ## Summary
 
-You don hope say you learn plenty for dis chapter, from no security at all, to basic security, to JWT and how you fit add am to MCP.
+This lesson introduce authentication, authorization, JSON Web Tokens (JWTs),
+and role-based access control (RBAC). The local examples na teaching tools,
+dem no replace production identity and authorization controls.
 
-We don build strong foundation with custom JWTs, but as we dey grow, we dey move to standards-based identity model. Using IdP like Entra or Keycloak go make us free from token issue, validate, and lifecycle management — so that we fit focus on app logic and how users dey experience am.
+We don build strong foundation with custom JWTs, but as we dey scale, we dey move toward identity model wey follow standards. If we adopt an IdP like Entra or Keycloak, we fit hand over token issuance, validation, and lifecycle management to trusted platform — so we fit focus on app logic and user experience.
 
-For dat, we get more [advanced chapter on Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+For dat, we get one more [advanced chapter about Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## What's Next
+## Check wetin you understand
 
-- Next: [Setting Up MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. Wetin be the difference between authentication and authorization?
+2. If person get token, e mean say e fit use every tool?
+
+Authentication show who the caller be. Authorization decide wetin
+that caller fit do. Check authorization for each tool; token alone no
+give access to every operation.
+
+## Wetin Go Follow
+
+- Next: [OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  wey go follow am [Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Optional: [Set up other MCP hosts](../12-mcp-hosts/README.md).
 
 ---
 

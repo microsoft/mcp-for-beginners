@@ -1,723 +1,183 @@
-# MCP Protokoll funkciók mélyreható ismertetése
+# Protokollfunkciók egy állapotmentes MCP-alkalmazásban
 
-Ez az útmutató a fejlettebb MCP protokoll funkciókat tárgyalja, amelyek túlmutatnak az alapvető eszköz- és erőforrás-kezelésen. E funkciók megértése segít robosztusabb, felhasználóbarátabb és éles környezetbe alkalmas MCP szervereket építeni.
+Ez a lecke a következőre épül: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Minden futtatható Python-példa a következőt használja: **3.13.17** és a hivatalos `mcp` SDK-t
+**2.3.0**. Telepítsd a [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) fájlt a következőhöz:
+`pytest` **9.2.0** és a rögzített függőségi készlet.
 
-> **Előretekintés:** a `2026-07-28` kiadásra jelölt verzió elavulttá teszi a Logging primitívet (helyette `stderr` használata stdio-hoz és OpenTelemetry strukturált megfigyeléshez), eltávolítja az alábbi Server Lifecycle Events-ben hivatkozott `initialize`/munkamenet modellt, és az kísérleti Tasks funkciót egy dedikált Tasks kiterjesztésbe helyezi új `tasks/get`/`tasks/update`/`tasks/cancel` életciklussal. Lásd: [Mi változik az MCP-ben: 2026-07-28 kiadásra jelölt verzió](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**5. szakasz · Haladó · Becsült idő: 60–120 perc**, a beállítás, a letöltések
+és a felhő-erőforrások előkészítésének ideje nélkül. Végezze el a következőt: [09. modul](../../09-CaseStudy/README.md),
+majd készítse elő a [helyi tesztkörnyezetet](../README.md#run-and-validate).
+Élettartam (TTL) megadja, hogy egy gyorsítótárazott eredmény mennyi ideig használható fel újra.
+A JSON-RPC a kérésekhez, válaszokhoz és hibákhoz használt üzenetformátum.
+Szerver által küldött események (SSE) eseményeket továbbítanak a szervertől HTTP-n keresztül.
 
-## Lefedett funkciók
+## Tanulási célok
 
-1. **Előrehaladás értesítések** - Hosszú futású műveletek előrehaladásának jelentése
-2. **Kérés törlése** - Engedélyezze az ügyfelek számára a futó kérések megszakítását
-3. **Erőforrás sablonok** - Paraméterezett, dinamikus erőforrás URI-k
-4. **Szerver életciklus események** - Megfelelő inicializálás és leállítás
-5. **Naplózási vezérlés** - Szerver-oldali naplózási konfiguráció
-6. **Hibakezelési minták** - Egységes hiba-válaszok
+- A szerver képességeinek felderítése inicializálási kézfogás nélkül.
+- Eszközök, erőforrások, erőforrás-sablonok és promptok kipróbálása.
+- Kéréshez kötött előrehaladás jelentése és a megszakított munka megtisztítása.
+- Több oda-vissza fordulóból álló kérés (MRTR).
+- A protokollhibák megkülönböztetése az eszközvégrehajtási hibáktól.
+- Az aktuális gyorsítótár-hintok, naplózási szabályok és bővítményi határok alkalmazása.
 
----
+## Futtassa a valódi példákat
 
-## 1. Előrehaladás értesítések
+A következőből: `05-AdvancedTopics`:
 
-Az időigényes műveletek (adatfeldolgozás, fájlletöltés, API hívások) esetén az előrehaladás értesítések tájékoztatják a felhasználókat.
-
-### Hogyan működik
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: eszközök/hívás (hosszú művelet)
-    Server-->>Client: értesítés: folyamatban 10%
-    Server-->>Client: értesítés: folyamatban 50%
-    Server-->>Client: értesítés: folyamatban 90%
-    Server->>Client: eredmény (kész)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Python megvalósítás
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Fájlméret lekérése a folyamat előrehaladásának számításához
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Feldolgozza a darabot
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Elküldi a folyamat előrehaladásáról szóló értesítést
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Jelenti a folyamat előrehaladását minden elem után
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### TypeScript megvalósítás
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Előrehaladási értesítés küldése
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### Ügyfélkezelés (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Kezelő regisztrálása
-session.on_notification("notifications/progress", handle_progress)
-
-# Eszköz meghívása (a folyamat előrehaladásáról értesítések érkeznek a kezelőn keresztül)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Kérés törlése
-
-Lehetővé teszi az ügyfeleknek olyan kérések törlését, amelyekre már nincs szükség vagy túl sokáig tartanak.
-
-### Python megvalósítás
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Sok oldalon keresés
-            # Ellenőrizze, hogy lemondás lett-e kérve
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Oldal keresésének szimulálása
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Kis késés lehetővé teszi a lemondás ellenőrzését
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Részleges eredmények visszaadása
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Törlési kontextus megvalósítása
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Normál időkorlát, folytatás
-```
-
-### Ügyfél-oldali törlés
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Lemondás kérése
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Erőforrás sablonok
-
-Az erőforrás sablonok lehetővé teszik dinamkus URI-k építését paraméterekkel, ami hasznos API-khoz és adatbázisokhoz.
-
-### Sablonok definiálása
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Elemezze az URI-t a paraméterek kinyeréséhez
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### TypeScript megvalósítás
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub issue URI elemzése
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Szerver életciklus események
-
-A helyes inicializálás és leállítás biztosítja az erőforrások tiszta kezelését.
-
-### Python életciklus kezelés
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Megosztott állapot
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Indítás
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # A szerver itt fut
-    
-    # Leállítás
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### TypeScript életciklus
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Erőforrások inicializálása
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Szerver indítása
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Erőforrások tisztítása
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Használja biztonságosan ezt: this.dbConnection
-      // ...
-    });
-  }
-}
-
-// Használat szelíd leállítással
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Naplózási vezérlés
-
-Az MCP támogatja a szerver-oldali naplózási szinteket, amelyeket az ügyfelek vezérelhetnek.
-
-### Naplózási szintek megvalósítása
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Térképezze az MCP szinteket a Python naplózási szintekre
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Naplóüzenetek küldése az ügyfélnek
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Naplóértesítés küldése az ügyfélnek
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Munka folyamatban...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Hibakezelési minták
-
-Az egységes hibakezelés javítja a hibakeresést és a felhasználói élményt.
-
-### MCP hiba-kódok
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Strukturált hiba válaszok
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Érvényesítse a bemenetet
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Ellenőrizze az engedélyeket
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Végezze el a műveletet
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Naplózza a váratlan hibákat
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Hibakezelés TypeScript-ben
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // További érvényesítés...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Már egy MCP hiba
-    }
-    
-    // Egyéb hibák átalakítása
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Ismeretlen hiba
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Kísérleti funkciók (MCP 2025-11-25)
-
-Ezek a funkciók kísérleti jelöléssel szerepelnek a specifikációban:
-
-### Feladatok (Hosszú futású műveletek)
-
-```python
-# A feladatok lehetővé teszik a hosszú ideig futó műveletek állapotának követését
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Feladat elindulásának jelentése
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Tanítási ciklus
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Eszköz annotációk
-
-```python
-# Az annotációk metaadatokat szolgáltatnak az eszköz viselkedéséről
-@app.tool(
-    annotations={
-        "destructive": False,      # Nem módosít adatokat
-        "idempotent": True,        # Biztonságosan újrapróbálható
-        "timeout_seconds": 30,     # Várt maximális időtartam
-        "requires_approval": False # Nem szükséges felhasználói jóváhagyás
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## Mi következik
-
-- [8. modul - Legjobb gyakorlatok](../../08-BestPractices/README.md)
-- [5.14 - Kontextus mérnökség](../mcp-contextengineering/README.md)
-- [MCP Specifikáció változásnapló](https://spec.modelcontextprotocol.io/)
-
----
-
-## További források
-
-- [MCP Specifikáció 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 hiba-kódok](https://www.jsonrpc.org/specification#error_object)
-- [Python SDK példák](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [TypeScript SDK példák](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+A [szerver](../../../../05-AdvancedTopics/samples/advanced_server.py) és a
+[kliens](../../../../05-AdvancedTopics/samples/advanced_client.py) a lecke futtatható forráskódja
+A kliens valódi stdio-alfolyamatot indít a következő használatával: `sys.executable`,
+a következőt használja: `Client(..., mode="2026-07-28")`, és meghívja a felderítést, az eszközök felsorolását,
+az erőforrás olvasását, a prompt lekérését és egy adatkérést végző eszközt. Nem hívja meg a következőt:
+`initialize()` és nem hirdeti meg a Roots, Sampling vagy Logging funkciót.
+
+A kliens kiírja a következőt: `Protocol: 2026-07-28 complete`, egy eszközlistát, az erőforrást,
+valamint a rövid és a megfigyelési eszköz eredményeit. A tesztparancs egy
+sikeres/sikertelen összesítést ad. Ha az `mcp` importálás sikertelen, aktiválja a környezetet a következőből:
+a [modul beállítása](../README.md#run-and-validate) után futtassa újra a parancsokat.
+
+## Felderítés és kérésmetaadatok
+
+`server/discover` közzéteszi a támogatott verziókat, képességeket és a szerver
+azonosítóját. Minden kérés külön tartalmazza a verziót és a kliens
+képességeit a következőben: `_meta`; ajánlott a kliens azonosítása. Az SDK
+beállítja ezeket a mezőket. A felderítés nem hitelesített munkamenet, és nem ad jogosultságot.
+Ne tekintse a kliensazonosító metaadatait a hívó fél igazolásának.
+
+A kliens kifejezetten meghívja a következőt: `client.session.send_discover("2026-07-28")`,
+ellenőrzi a visszakapott `DiscoverResult`értéket, majd alkalmazza. Az SDK 2.3.0-ban a
+modern mód kényszerítése előre feltöltheti a szintetikus felderítési adatokat; pusztán a
+`session.discover()` későbbi meghívása nem bizonyítja, hogy történt hálózati lekérdezés.
+A valódi eredmény alkalmazása frissíti a helyi metaadatokat, de nem hoz létre protokoll-munkamenetet.
+munkamenetet.
+
+A sikeres, szokásos eredmények tartalmazzák a következőt: `resultType: "complete"`. A felderítés,
+a listázások, az erőforrás-olvasások és az erőforrás-sablonok listázásai szintén tartalmazzák a következőt: `ttlMs`
+és a következőt: `cacheScope`. A nulla TTL azt jelenti, hogy az adat nem használható fel újra friss adatként. A privát gyorsítótárazott adatokat
+az arra jogosult hívó félhez kell kötni akkor is, ha az erőforrás URI-ja egyezik.
+Adjon vissza determinisztikus sorrendű eszközlistát; nem szükséges betűrendben lennie.
+
+## MRTR
+
+Az `prepare_brief` eszköz nem érzékeny közönségválasztást kér:
+
+1. A kliens egy témával hívja meg az eszközt.
+2. A szerver ellenőrzi a kliens adatkérési képességét, és visszaad egy
+   `InputRequiredResult` elemet, benne egy `elicitation/create` kéréssel és objektumsémával.
+3. A kliens bekéri a közönséget, majd újrapróbálja ugyanazt az eszközhívást a következővel:
+   `inputResponses`, új JSON-RPC-kérésazonosítót használva.
+4. A szerver beolvassa a következőt: `ctx.input_responses`, ellenőrzi a választ, majd visszaadja
+   az elkészült rövid összefoglalót.
+
+A magas szintű `Client` az újrapróbálásokat a visszahívásán keresztül kezeli. A teszt emellett
+a következőt használja: `client.session.call_tool(..., allow_input_required=True)` az
+átmeneti eredmény vizsgálatához és a válasz kifejezett megadásához. Az SDK 2.3.0 régi
+`ctx.elicit()` háttércsatornás segédfüggvényét szándékosan **nem** használja a modern
+szerver. A válasz ellenőrzése előtt nem történik mellékhatással járó művelet.
+
+Az átlátszatlan `requestState`értéket, ha van ilyen, változatlanul vissza kell küldeni. Védje az
+hozzáférést vagy üzleti logikát befolyásoló szerverállapotot sértetlenség-, főazonosító-,
+kérésparaméter- és lejáratkötéssel. Az egyszer használatos műveletekhez szerveroldali
+újrajátszás elleni védelemre is szükség van. Ehhez a csak olvasásra szolgáló, közönséget bekérő példához nincs szükség folytatási
+állapotra, és az adatkérést nem tekinti hitelesítésnek vagy művelet jóváhagyásának.
+
+## Előrehaladás és megszakítás
+
+`stream_observations` korlátozott méretű, szintetikus kötegelt feldolgozást végez. Minden elkészült
+rekord a következőt eredményezi: `ctx.report_progress(...)`; az eredmény csak akkor tér vissza, ha
+a köteg feldolgozása befejeződött. A kliens előrehaladási visszahívást ad meg, hogy megkapja ezeket a
+kéréshez kötött értesítéseket.
+
+Használjon megszakításra reagáló awaiteket, korlátozott kötegeket, határidőket és `finally`
+tisztítást. Ne kapja el `BaseException` a megszakítást, és ne nyomja el azt. Egy
+MCP-kérés megszakítása nem von vissza egy downstream írási műveletet. Egy hibás
+kérés újrapróbálása előtt döntse el, hogy az alkalmazásnak szüksége van-e idempotenciakulcsra.
+
+A hosszú élettartamú változásértesítések a következőhöz tartoznak: `subscriptions/listen`, egy engedélyezett
+POST-válaszfolyamhoz, nem pedig önálló GET-kéréshez vagy munkamenet-szintű SSE-csatornához.
+Egy művelet előrehaladása az adott művelet válaszfolyamán marad.
+
+## Erőforrások, promptok és hibák
+
+A szerver a következőket biztosítja: `lesson://catalog`, a következő sablont:
+`lesson://documents/{document}`, valamint a következőt: `review_evidence`. A dokumentumparaméter
+engedélyezési listával van korlátozva, nem fájlrendszer-útvonalként értelmezve. A prompt
+javasolt modellbemenetet hoz létre; nem végrehajtható jogosultsági szabályzat.
+
+| Hiba | Jelenlegi kezelés |
+| --- | --- |
+| Nem támogatott verzió | JSON-RPC-válasz `-32022`, a támogatott verziókkal |
+| HTTP-útválasztás/fejlécének eltérése | JSON-RPC-válasz `-32020` |
+| Hiányzó kötelező képesség | JSON-RPC-hiba `-32021` |
+| Hiányzó erőforrás vagy érvénytelen paraméterek | JSON-RPC-hiba `-32602` |
+| Ismeretlen metódus | JSON-RPC-hiba `-32601` |
+| Eszközellenőrzési/szolgáltatói hiba | Eszközeredmény a következővel: `isError: true` |
+
+Streamable HTTP esetén az állapotkód a válasz egy részét hordozza:
+
+- Egy nem támogatott metódus, például az eltávolított `ping`metódus, HTTP `404` kóddal tér vissza, és
+  `-32601`választ ad. Ez eltér egy olyan végpont puszta `404` válaszától, amely egyáltalán nem támogatja az
+  MCP-t.
+- Egy elfogadott értesítést tartalmazó POST-kérés `202 Accepted` kóddal és választest nélkül tér vissza. A júliusi alapprotokoll
+  nem határoz meg olyan kliensértesítést, amelyet egy HTTP-kliensnek el kellene küldenie; egy HTTP-kérés megszakításához
+  zárja le a válaszát.
+- Ha egy hívás a befejezés előtt előrehaladást küld, a szerver egy
+  `text/event-stream` választ véglegesít. A szervereknek KELL a következőt küldeniük: `X-Accel-Buffering: no` hogy a
+  proxyk ne puffereljék; az időszakos SSE-kommentek pedig életben tartják a kapcsolatot. Az a hívás, amely
+  nem küld semmit, egyszerű JSON-választ ad.
+
+`test_http_request_contract_and_boundary` és
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+a [tesztekben/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) minden esetet ellenőriznek.
+
+Emelje ki az SDK `ToolError` típusát a várt eszközhibáknál; ne adjon vissza
+látszólag sikeres, „Error” szóval kezdődő karakterláncot. Ne tegye közzé a szolgáltatói
+URL-eket, ha azok kulcsot, tokent vagy nyers kivételadatot tartalmaznak.
+
+## Naplózás és bővítmények
+
+A működési naplókat stdio esetén stderrre írja, soha ne stdoutra. Telepített környezetben részesítse előnyben az
+OpenTelemetryt. A protokollszintű Logging elavult; ha
+karbantartja, állítsa be a következőt: `io.modelcontextprotocol/logLevel` a következőre: **minden** ezt kérő
+hívásnál, és ne küldjön protokollüzenetet azokhoz a hívásokhoz, amelyek ezt nem kérik. `logging/setLevel`
+A `ping` és a
+
+funkció kikerült az alapprotokollból, és átkerült a
+[Tasks-bővítménybe](https://modelcontextprotocol.io/extensions/tasks).
+A bővítmények támogatását kifejezetten egyeztesse. Ne másolja át a korábbi kísérleti
+`tasks/result` vagy `tasks/list` példákat a jelenlegi megvalósításba. Ez a
+korlátozott alapprotokoll-minta nem hirdeti meg a Tasks funkciót.
+
+## Gyakorlás
+
+Vizsgálja meg a tesztben a nyers MRTR-eredményt. Utasítsa vissza az adatkérést, és ellenőrizze,
+hogy nem érkezik vissza rövid összefoglaló. Adjon hozzá megszakítási tesztet egy olyan szolgáltatói művelet körül,
+amelyet Ön felügyel, beleértve az erőforrások megtisztítását is, ahelyett hogy feltételezné,
+hogy a megszakítás visszavon egy külső műveletet.
+
+## Ellenőrzés és összefoglalás
+
+Az `input_required` eredmény engedélyez mellékhatással járó műveletet? Nem. További
+bemenetet kér; a jogosultság és az esetleges jóváhagyás továbbra is különálló marad.
+A felderítés ismerteti a képességeket, és minden aktuális kérés a saját
+metaadatait hordozza, nem protokoll-munkamenetre támaszkodik.
+
+## Hivatkozások
+
+- [Verziótörténet](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Python SDK-forráskód a v2.3.0 verzióban](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Mi következik?
+
+**Előző:** [egyéni transzport](../mcp-transport/README.md) ·
+**Következő:** [adverzariális többügynökös következtetés](../mcp-adversarial-agents/README.md).
 
 ---
 

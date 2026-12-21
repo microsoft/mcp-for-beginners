@@ -19,7 +19,7 @@ and cloud provisioning.
 Complete [Labs 1-3](../README.md#learning-path). Install CPython **3.13.17**
 and Git. Actual editor launch additionally requires VS Code or VS Code
 Insiders and explicit operator approval. Debugging uses optional debugpy
-**1.8.22** and [Inspector **2.17.0**](../inspector/README.md).
+**1.8.22** and [Inspector **2.18.0**](../inspector/README.md).
 No model subscription is required for the tests.
 
 ## Design the tools
@@ -107,10 +107,3 @@ Previous: [Lab 3: Build and debug a weather server](../lab3/README.md).
 Continue to
 [Module 11](../../11-MCPServerHandsOnLabs/README.md), or revisit the
 [Module 10 overview](../README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

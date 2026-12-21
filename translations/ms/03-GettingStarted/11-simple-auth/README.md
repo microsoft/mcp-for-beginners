@@ -1,25 +1,44 @@
-# Pengesahan mudah
+# Pengesahan ringkas
 
-SDK MCP menyokong penggunaan OAuth 2.1 yang, secara jujurnya, adalah proses yang agak rumit melibatkan konsep seperti pelayan pengesahan, pelayan sumber, menghantar kelayakan, mendapatkan kod, menukar kod untuk token pemegang sehingga anda akhirnya boleh mendapatkan data sumber anda. Jika anda tidak biasa dengan OAuth yang merupakan sesuatu yang bagus untuk dilaksanakan, adalah idea yang baik untuk mula dengan tahap asas pengesahan dan membangunnya ke tahap keselamatan yang lebih baik. Itulah sebabnya bab ini wujud, untuk membina anda ke pengesahan yang lebih maju.
+Pelajaran ini menyasarkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pengesahan, maksud kami apa?
+**Tahap:** Pertengahan. **Anggaran masa:** 60–120 minit, tidak termasuk persediaan.
+**Prasyarat:** [Keselamatan MCP](../../02-Security/README.md) dan pelayan MCP tempatan yang berfungsi.
+tempatan.
 
-Pengesahan adalah singkatan untuk pengenalan dan kebenaran. Idenya adalah kita perlu melakukan dua perkara:
+**Laluan:** [Sebelumnya: Keselamatan MCP](../../02-Security/README.md) |
+[Seterusnya: OAuth untuk MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Pengenalan**, ialah proses menentukan sama ada kita membenarkan seseorang masuk ke rumah kita, bahawa mereka mempunyai hak untuk "di sini" iaitu mempunyai akses ke pelayan sumber kami di mana ciri MCP Server kami berada.
-- **Kebenaran**, ialah proses untuk mengetahui sama ada seorang pengguna harus mempunyai akses ke sumber tertentu yang mereka minta, contohnya tempahan ini atau produk ini atau sama ada mereka dibenarkan membaca kandungan tetapi tidak menghapus sebagai contoh lain.
+Pelajaran ini memperkenalkan kelayakan dan pengesahan token sebelum pelajaran
+OAuth. Pelayan kebenaran mengeluarkan token akses; pelayan MCP ialah
+pelayan sumber yang mengesahkannya sebelum memberikan akses. Contoh Python
+memerlukan penerbit luaran. Contoh TypeScript menggunakan kelayakan pengajaran
+tempatan dan bukan pelaksanaan OAuth yang lengkap.
 
-## Kelayakan: bagaimana kita memberitahu sistem siapa kita
+## Apakah yang dimaksudkan dengan pengesahan?
 
-Baiklah, kebanyakan pembangun web memulakan dengan berfikir dalam istilah memberikan kelayakan kepada pelayan, biasanya rahsia yang berkata jika mereka dibenarkan di sini "Pengenalan". Kelayakan ini biasanya adalah versi base64 yang disulitkan bagi nama pengguna dan kata laluan atau kunci API yang secara unik mengenal pasti pengguna tertentu. 
+Auth ialah singkatan bagi pengesahan identiti dan kebenaran. Kita perlu melakukan dua perkara:
 
-Ini melibatkan menghantarnya melalui pengepala yang dipanggil "Authorization" seperti berikut:
+- **Pengesahan identiti** menentukan identiti pemanggil.
+- **Kebenaran**, ialah proses menentukan sama ada pengguna patut mempunyai akses kepada sumber khusus yang dimintanya, contohnya pesanan atau produk tertentu, atau sama ada mereka dibenarkan membaca kandungan tetapi tidak memadamkannya.
 
-```json
-{ "Authorization": "secret123" }
+## Kelayakan: cara kita memberitahu sistem siapa diri kita
+
+Klien mengemukakan kelayakan kepada pelayan. Contohnya termasuk kata laluan, kunci
+API atau token akses. Kunci API atau token pembawa tidak semestinya mengenal pasti
+orang tertentu.
+
+Ini melibatkan penghantaran melalui pengepala yang dipanggil "Authorization" seperti berikut:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Ini biasanya dipanggil pengenalan asas. Bagaimana peralihan keseluruhan berfungsi adalah seperti berikut:
+Ini menunjukkan kelayakan pembawa dalam contoh ringkas, bukan pengesahan HTTP Basic. Basic menggunakan bentuk pengepala yang berbeza, `Authorization: Basic <base64(username:password)>`. Jangan sekali-kali mengekod keras mana-mana jenis rahsia dalam aplikasi sebenar. Aliran keseluruhannya berfungsi seperti berikut:
+
+Pengguna meminta data daripada klien. Klien menghantar permintaan bersama
+kelayakannya kepada pelayan. Pelayan sama ada memulangkan data atau membalas dengan
+401 apabila kelayakan tidak sah.
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: tunjukkan saya data
-   Client->>Server: tunjukkan saya data, ini kelayakan saya
-   Server-->>Client: 1a, saya kenal kamu, ini data kamu
-   Server-->>Client: 1b, saya tidak kenal kamu, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Sekarang kita faham bagaimana ia berfungsi dari segi aliran, bagaimana kita melaksanakannya? Baiklah, kebanyakan pelayan web mempunyai konsep yang dipanggil middleware, satu keping kod yang berjalan sebagai sebahagian daripada permintaan yang boleh mengesahkan kelayakan, dan jika kelayakan adalah sah boleh membenarkan permintaan itu diteruskan. Jika permintaan tidak mempunyai kelayakan yang sah maka anda akan mendapat ralat pengesahan. Mari lihat bagaimana ini boleh dilaksanakan:
+Lapisan pengesahan memeriksa kelayakan sebelum pengendali MCP dijalankan.
+Latihan [Python](#-2--implement-a-middleware-for-the-server) mengkonfigurasi
+SDK untuk mengesahkan token yang diberikan oleh penerbit dan mewajibkan skop `Admin.Write` .
+Ia juga menyemak bahawa permintaan tanpa kelayakan menerima cabaran 401.
+Latihan [klien TypeScript](#-3--send-web-request-with-credential-via-header)
+menghantar token pembawa kepada pelayan pengajaran tempatan.
 
-**Python**
+Contoh asas Python memerlukan `mcp:read` sebaliknya; minta token dengan skop
+yang diwajibkan oleh pelayan yang anda jalankan.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # tambah mana-mana pengepala pelanggan atau ubah dalam respons dengan cara tertentu
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Di sini kita ada: 
-
-- Membuat middleware yang dipanggil `AuthMiddleware` di mana kaedah `dispatch`nya dipanggil oleh pelayan web. 
-- Menambah middleware ke pelayan web:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Menulis logik pengesahan yang memeriksa jika pengepala Authorization wujud dan jika rahsia yang dihantar sah:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    jika rahsia itu hadir dan sah maka kita membenarkan permintaan diteruskan dengan memanggil `call_next` dan mengembalikan respons.
-
-    ```python
-    response = await call_next(request)
-    # tambah apa-apa pengepala pelanggan atau ubah suai dalam maklum balas dengan cara tertentu
-    return response
-    ```
-
-Bagaimana ia berfungsi adalah jika permintaan web dibuat ke arah pelayan middleware akan dipanggil dan berdasarkan pelaksanaan ia sama ada membenarkan permintaan diteruskan atau akhirnya mengembalikan ralat yang menunjukkan klien tidak dibenarkan untuk meneruskan.
-
-**TypeScript**
-
-Di sini kita buat middleware dengan rangka kerja popular Express dan memintas permintaan sebelum ia sampai ke MCP Server. Berikut adalah kod untuk itu:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Header kebenaran ada?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Semak kesahihan.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Hantar permintaan ke langkah seterusnya dalam rantaian permintaan.
-    next();
-});
-```
-
-Dalam kod ini kita:
-
-1. Memeriksa jika pengepala Authorization hadir dari awal, jika tidak, kita hantar ralat 401.
-2. Memastikan kelayakan/token adalah sah, jika tidak, kita hantar ralat 403.
-3. Akhirnya meneruskan permintaan dalam pipeline permintaan dan mengembalikan sumber yang diminta.
+Pelayan menolak kelayakan yang tiada atau tidak sah dengan 401. Kelayakan yang sah
+tetapi tidak mempunyai kebenaran mungkin menerima 403.
 
 ## Latihan: Laksanakan pengesahan
 
-Mari kita gunakan pengetahuan kita dan cuba melaksanakannya. Berikut adalah rancangan:
+Mari gunakan pengetahuan kita dan cuba melaksanakannya. Berikut ialah rancangannya:
 
 Pelayan
 
-- Buat pelayan web dan instance MCP.
-- Laksanakan middleware untuk pelayan.
+- Cipta pelayan web dan tika MCP.
+- Laksanakan perisian perantara untuk pelayan.
 
 Klien 
 
-- Hantar permintaan web, dengan kelayakan, melalui pengepala.
+- Hantar permintaan web dengan kelayakan melalui pengepala.
 
-### -1- Buat pelayan web dan instance MCP
+### -1- Cipta pelayan web dan tika MCP
 
-> [!WARNING]
-> Contoh TypeScript di bawah mensasarkan MCP `2025-11-25`. Ia menjejak pengangkutan
-> dengan `mcp-session-id` dan bukan contoh pengangkutan semasa `2026-07-28`. MCP
-> `2026-07-28` menghapuskan jabat tangan `initialize` dan ID sesi protokol; pelaksanaan baru
-> menggunakan permintaan sendiri. Lihat
-> [Apa Yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> Contoh TypeScript menggunakan SDK modular 2.4.0 dengan permintaan yang
+> diautentikasi dan `2026-07-28` serba lengkap. Tiada jabat tangan pemulaan
+> atau ID sesi protokol. Lihat
+> [Perkara yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Dalam langkah pertama kita, kita perlu membuat instance pelayan web dan MCP Server.
+Dalam langkah pertama, kita perlu mencipta tika pelayan web dan Pelayan MCP.
 
 **Python**
 
-Di sini kita membuat instance pelayan MCP, buat aplikasi web starlette dan hoskannya dengan uvicorn.
+Cipta pelayan MCP dengan antara muka pengesahan SDK Python 2.3.0
+dan jalankan aplikasi HTTP tanpa kewargaan. Ikuti
+[persediaan contoh asas](./code/basic/python/README.md) atau
+[persediaan penyelesaian](./solution/python/README.md) dalam persekitaran yang berasingan.
 
 ```python
-# membuat Pelayan MCP
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# membuat aplikasi web starlette
-starlette_app = app.streamable_http_app()
 
-# menyajikan aplikasi melalui uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 Dalam kod ini kita:
 
-- Membuat MCP Server.
-- Membina aplikasi web starlette dari MCP Server, `app.streamable_http_app()`.
-- Hos dan servis aplikasi web menggunakan uvicorn `server.serve()`.
+- Mengkonfigurasi pengesah, skop wajib dan metadata sumber terlindung.
+- Mendaftarkan alat jam dan menjalankan pelayan pada gelung balik dengan pemeriksaan Host dan Origin.
 
 **TypeScript**
 
-Di sini kita membuat instance MCP Server.
+Di sini kita mencipta tika Pelayan MCP.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... menyediakan sumber pelayan, alat, dan arahan ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Penciptaan MCP Server ini perlu berlaku dalam definisi laluan POST /mcp kita, jadi mari kita ambil kod di atas dan pindahkan seperti berikut:
+Gunakan `createMcpHandler` untuk membina pelayan baharu bagi setiap permintaan. Lakukan pengesahan sebelum memajukan permintaan kepada `toNodeHandler`; jangan simpan pengangkutan sesi:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Peta untuk menyimpan pengangkutan mengikut ID sesi
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Mengendalikan permintaan POST untuk komunikasi klien-ke-pelayan
-app.post('/mcp', async (req, res) => {
-  // Semak untuk ID sesi yang sedia ada
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Guna semula pengangkutan sedia ada
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Permintaan inisialisasi baru
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Simpan pengangkutan mengikut ID sesi
-        transports[sessionId] = transport;
-      },
-      // Perlindungan DNS rebinding tidak diaktifkan secara lalai untuk keserasian ke belakang. Jika anda menjalankan pelayan ini
-      // secara tempatan, pastikan untuk tetapkan:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Bersihkan pengangkutan apabila ditutup
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... sediakan sumber, alat, dan arahan pelayan ...
-
-    // Sambung ke pelayan MCP
-    await server.connect(transport);
-  } else {
-    // Permintaan tidak sah
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Mengendalikan permintaan
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Pengendali boleh guna semula untuk permintaan GET dan DELETE
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Mengendalikan permintaan GET untuk pemberitahuan pelayan-ke-klien melalui SSE
-app.get('/mcp', handleSessionRequest);
-
-// Mengendalikan permintaan DELETE untuk penamatan sesi
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Sekarang anda lihat bagaimana penciptaan MCP Server dialihkan dalam `app.post("/mcp")`.
+Pengendali ini menyediakan HTTP moden bagi setiap permintaan. Ia tidak memulakan sesi atau membuka strim GET kendiri.
 
-Mari kita bergerak ke langkah seterusnya iaitu membuat middleware supaya kita boleh mengesahkan kelayakan masuk.
+Seterusnya, sahkan kelayakan yang masuk sebelum mengendalikan permintaan MCP.
 
-### -2- Laksanakan middleware untuk pelayan
+### -2- Laksanakan perisian perantara untuk pelayan
 
-Mari kita teruskan ke bahagian middleware seterusnya. Di sini kita akan mencipta middleware yang mencari kelayakan dalam pengepala `Authorization` dan mengesahkannya. Jika diterima maka permintaan akan diteruskan untuk melakukan apa yang diperlukan (cth: senaraikan alat, baca sumber atau apa sahaja fungsi MCP yang diminta oleh klien).
+Lapisan pengesahan memeriksa pengepala `Authorization` sebelum permintaan
+boleh menyenaraikan alat, membaca sumber atau memanggil ciri MCP yang lain. SDK Python
+menyediakan lapisan ini; contoh TypeScript melakukan pemeriksaan token tempatannya sendiri.
 
 **Python**
 
-Untuk mencipta middleware, kita perlu membuat kelas yang mewarisi dari `BaseHTTPMiddleware`. Ada dua perkara menarik:
-
-- Permintaan `request` , yang mana kita baca maklumat pengepala darinya.
-- `call_next` adalah panggilan balik yang perlu kami panggil jika klien membawa kelayakan yang kami terima.
-
-Pertama, kita perlu tangani kes jika pengepala `Authorization` tiada:
+SDK menyediakan lapisan pengesahan. Semasa pelayan berjalan, periksa
+permintaan yang tidak menyertakan pengepala `Authorization` :
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# tiada pengepala hadir, gagal dengan 401, jika tidak teruskan.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Di sini kita hantar mesej 401 tidak dibenarkan kerana klien gagal pengenalan.
+Di sini kita menghantar mesej 401 tidak dibenarkan kerana klien gagal dalam pengesahan.
 
-Seterusnya, jika kelayakan dihantar, kita perlu semak kesahihannya seperti berikut:
+Kelayakan yang tidak sah juga sepatutnya memulangkan 401 Tidak Dibenarkan. Kelayakan yang sah
+tanpa kebenaran boleh menerima 403 Dilarang. Konfigurasikan pengesah SDK:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Perhatikan bagaimana kita hantar mesej 403 dilarang di atas. Mari tengok middleware penuh di bawah yang melaksanakan segala yang kita sebutkan tadi:
+Pelaksanaan `JWTVerifier` dalam penyelesaian mengesahkan penerbit,
+audiens, tandatangan, tempoh sah dan tuntutan wajib menggunakan JWKS penerbit
+(Set Kunci Web JSON):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Bagus, tapi bagaimana dengan fungsi `valid_token`? Berikut adalah contohnya:
-
-```python
-# JANGAN guna untuk produksi - perbaiki ia !!
-def valid_token(token: str) -> bool:
-    # keluarkan awalan "Bearer "
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Ini sememangnya patut diperbaiki. 
-
-PENTING: Anda tidak harus pernah mempunyai rahsia seperti ini dalam kod. Anda seharusnya mendapatkan nilai untuk dibandingkan dari sumber data atau dari IDP (penyedia perkhidmatan identiti) atau lebih baik lagi, biarlah IDP melakukan pengesahan.
+Jauhkan kelayakan daripada kod sumber dan konfigurasikan penerbit yang dipercayai serta
+kuncinya melalui konfigurasi penggunaan yang dipercayai.
 
 **TypeScript**
 
-Untuk melaksanakan ini dengan Express, kita perlu memanggil kaedah `use` yang mengambil fungsi middleware.
+Pelayan HTTP Node di atas memeriksa kelayakan sebelum memajukan permintaan.
 
 Kita perlu:
 
-- Berinteraksi dengan pemboleh ubah permintaan untuk memeriksa kelayakan yang dihantar dalam sifat `Authorization`.
-- Mengesahkan kelayakan, dan jika sah membenarkan permintaan diteruskan agar permintaan MCP klien melakukan apa yang patut (cth: senaraikan alat, baca sumber atau apa sahaja berkaitan MCP).
+- Mengakses pemboleh ubah permintaan untuk memeriksa kelayakan yang dihantar dalam `Authorization` sifat.
+- Mengesahkan kelayakan, dan jika sah membenarkan permintaan diteruskan supaya permintaan MCP klien menjalankan fungsinya (contohnya menyenaraikan alat, membaca sumber atau perkara berkaitan MCP yang lain).
 
-Di sini, kita periksa jika pengepala `Authorization` hadir dan jika tidak, kita hentikan permintaan daripada diteruskan:
+Mula-mula, wajibkan token pengajaran pada bahagian pelayan semasa permulaan:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Seterusnya, bandingkan kelayakan permintaan dan tolak jika tiada atau tidak sah:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Jika pengepala tidak dihantar dari awal, anda akan menerima 401.
+Kelayakan tidak sah memulangkan 401. Kelayakan sah yang tidak mempunyai kebenaran mencukupi untuk sesuatu operasi memulangkan 403.
 
-Seterusnya, kita semak jika kelayakan sah, jika tidak kita sekali lagi hentikan permintaan tetapi dengan mesej yang sedikit berbeza:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Perhatikan bagaimana anda sekarang mendapat ralat 403.
-
-Berikut adalah kod penuh:
+Permintaan yang diterima diteruskan kepada pengendali MCP:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Kami telah sediakan pelayan web untuk menerima middleware bagi memeriksa kelayakan yang klien harap-harap hantar kepada kami. Bagaimana pula dengan klien itu sendiri?
+Kita telah menyediakan pelayan web untuk menerima perisian perantara yang memeriksa kelayakan yang diharapkan dihantar oleh klien. Bagaimana pula dengan klien itu sendiri?
 
 ### -3- Hantar permintaan web dengan kelayakan melalui pengepala
 
-Kita perlu pastikan klien menghantar kelayakan melalui pengepala. Oleh kerana kita akan menggunakan klien MCP untuk itu, kita perlu tahu cara melakukannya.
+Kita perlu memastikan klien menghantar kelayakan melalui pengepala. Memandangkan kita akan menggunakan klien MCP untuk berbuat demikian, kita perlu mengetahui caranya.
 
 **Python**
 
-Untuk klien, kita perlu hantar pengepala dengan kelayakan kita seperti berikut:
+Bagi klien, kita perlu menghantar pengepala yang mengandungi kelayakan kita seperti berikut:
 
 ```python
-# JANGAN kodkan nilai secara terus, simpan sekurang-kurangnya dalam pembolehubah persekitaran atau storan yang lebih selamat
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, apa yang anda mahu lakukan di klien, contohnya senaraikan alat, panggil alat dan lain-lain.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Perhatikan bagaimana kita mengisi sifat `headers` seperti ` headers = {"Authorization": f"Bearer {token}"}`.
+Perhatikan cara kita mengisi sifat `headers` klien HTTP seperti berikut `headers={"Authorization": f"Bearer {token}"}`. Dalam SDK Python 2.x, pengepala, tamat masa dan pengesahan dikonfigurasikan pada `httpx2.AsyncClient` yang anda berikan kepada `streamable_http_client`.
 
 **TypeScript**
 
-Kita boleh selesaikan ini dalam dua langkah:
+Kita boleh melakukannya dalam dua langkah:
 
 1. Isikan objek konfigurasi dengan kelayakan kita.
-2. Hantar objek konfigurasi ke pengangkut.
+2. Berikan objek konfigurasi kepada pengangkutan.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// JANGAN keraskod nilai seperti yang ditunjukkan di sini. Sekurang-kurangnya letakkan ia sebagai pembolehubah persekitaran dan gunakan sesuatu seperti dotenv (dalam mod dev).
-let token = "secret123"
-
-// definisikan objek pilihan pengangkutan klien
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// hantar objek pilihan kepada pengangkutan
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Di sini anda lihat bagaimana kita perlu mencipta objek `options` dan letakkan pengepala di bawah sifat `requestInit`.
+Di sini anda dapat melihat bahawa kita perlu mencipta objek `options` dan meletakkan pengepala di bawah sifat `requestInit` .
 
-PENTING: Bagaimana kita memperbaikinya dari sini? Baiklah, pelaksanaan semasa ada beberapa masalah. Mula-mula, menghantar kelayakan seperti ini agak berisiko kecuali anda sekurang-kurangnya ada HTTPS. Walaupun begitu, kelayakan boleh dicuri jadi anda memerlukan sistem di mana token boleh dibatalkan dengan mudah dan tambah pemeriksaan tambahan seperti dari mana asalnya permintaan, adakah permintaan berlaku terlalu kerap (tingkah laku macam bot), ringkasnya ada banyak perkara yang perlu dipertimbangkan. 
+PENTING: Bagaimanakah kita boleh menambah baiknya? Pelaksanaan semasa mempunyai beberapa isu. Pertama sekali, menghantar kelayakan seperti ini agak berisiko melainkan anda sekurang-kurangnya menggunakan HTTPS. Walaupun begitu, kelayakan itu boleh dicuri, jadi anda memerlukan sistem yang membolehkan anda membatalkan token dengan mudah dan menambah pemeriksaan lain seperti lokasi asal permintaan serta sama ada permintaan berlaku terlalu kerap (tingkah laku seakan bot), ringkasnya, terdapat pelbagai perkara yang perlu dipertimbangkan. 
 
-Namun begitu, untuk API yang sangat mudah di mana anda tidak mahu sesiapa pun mengakses API anda tanpa pengesahan, apa yang kita ada di sini adalah permulaan yang baik. 
+Contoh tempatan ini ialah titik permulaan untuk pembelajaran, bukannya reka bentuk
+pengesahan untuk kegunaan produksi. Seterusnya, terokai format Token Web JSON (JWT) dan
+pemeriksaan tambahan yang diperlukan oleh reka bentuk berasaskan token.
 
-Dengan itu, mari cuba perkuatkan keselamatan sedikit dengan menggunakan format standard seperti JSON Web Token, juga dikenali sebagai JWT atau token "JOT".
+## Token Web JSON (JWT)
 
-## JSON Web Tokens, JWT
+JWT mengandungi tuntutan dan selalunya ditandatangani supaya penerima boleh menyemak
+integritinya. JWT sahaja tidak mengesahkan pemanggil atau menjamin
+kebenaran yang selamat:
 
-Jadi, kita cuba memperbaiki dari menghantar kelayakan yang sangat mudah. Apakah peningkatan segera yang kita dapat dengan menerima JWT?
+- **Sahkan sebelum digunakan.** Semak tandatangan, algoritma yang dibenarkan, penerbit,
+  audiens, tempoh sah dan sebarang tuntutan lain yang diwajibkan oleh dasar anda. Menyahkod token
+  bukanlah pengesahan.
+- **Hadkan akses.** Semak skop atau peranan bagi setiap operasi. Tuntutan tidak
+  menguatkuasakan kebenaran secara automatik, dan muatan yang ditandatangani tidak semestinya
+  disulitkan.
+- **Lindungi kelayakan.** Gunakan HTTPS selain pada gelung balik tempatan, elakkan perkongsian
+  token dan gunakan tempoh hayat singkat yang sesuai untuk aplikasi.
+- **Rancang pembatalan.** Token kendiri tidak menyediakan pembatalan
+  atau introspeksi secara automatik. Kedua-duanya memerlukan sokongan daripada sistem identiti
+  dan pelayan sumber.
 
-- **Peningkatan keselamatan**. Dalam pengenalan asas, anda menghantar nama pengguna dan kata laluan sebagai token yang diperoleh dari base64 (atau anda hantar kunci API) berulang kali yang meningkatkan risiko. Dengan JWT, anda hantar nama pengguna dan kata laluan dan dapatkan token sebagai balasan dan ia juga mempunyai had masa bermakna ia akan tamat tempoh. JWT membolehkan anda menggunakan kawalan akses terperinci menggunakan peranan, skop dan kebenaran dengan mudah.
-- **Statelessness dan kebolehskalaan**. JWT adalah bebas, mereka membawa semua maklumat pengguna dan menghapuskan keperluan untuk menyimpan sesi pelayan. Token juga boleh disahkan secara tempatan.
-- **Keserasian dan federasi**. JWT adalah teras Open ID Connect dan digunakan dengan penyedia identiti dikenali seperti Entra ID, Google Identity dan Auth0. Mereka juga membolehkan penggunaan log masuk tunggal dan banyak lagi menjadikannya tahap perusahaan.
-- **Modulariti dan fleksibiliti**. JWT juga boleh digunakan dengan API Gateway seperti Azure API Management, NGINX dan banyak lagi. Ia juga menyokong senario pengesahan pengguna dan komunikasi pelayan-ke-perkhidmatan termasuk pemalsuan identiti dan delegasi.
-- **Prestasi dan penyimpanan cache**. JWT boleh disimpan cache selepas penyahkodan yang mengurangkan keperluan untuk penguraian. Ini membantu terutamanya dengan aplikasi trafik tinggi kerana ia meningkatkan kapasiti dan mengurangkan beban pada infrastruktur pilihan anda.
-- **Ciri-ciri lanjutan**. Ia juga menyokong introspeksi (memeriksa kesahihan pada pelayan) dan pembatalan (menjadikan token tidak sah).
+Penyedia identiti boleh mengeluarkan token sebagai sebahagian daripada aliran OAuth dan OpenID Connect.
+Latihan tempatan ini menunjukkan mekanik token, bukan aliran OAuth yang lengkap.
 
-Dengan semua manfaat ini, mari kita lihat bagaimana kita boleh bawa pelaksanaan kita ke tahap seterusnya.
+## Meneroka pengesahan JWT
 
-## Menukar pengesahan asas kepada JWT
+Jadi, perubahan yang perlu kita lakukan pada peringkat gambaran besar ialah:
 
-Jadi, perubahan yang kita perlu buat di peringkat tinggi adalah:
-
-- **Belajar membina token JWT** dan sediakan ia untuk dihantar dari klien ke pelayan.
-- **Sahkan token JWT**, dan jika sah, beri klien akses ke sumber kita.
-- **Simpan token dengan selamat**. Bagaimana kita menyimpan token ini.
-- **Lindungi laluan**. Kita perlu melindungi laluan, dalam kes kita, kita perlu melindungi laluan dan ciri MCP tertentu.
-- **Tambah token segar**. Pastikan kita buat token yang berumur pendek tetapi token segar yang panjang umur yang boleh digunakan untuk mendapatkan token baru jika tamat tempoh. Juga pastikan terdapat titik akhir segar dan strategi penggiliran.
+- **Belajar membina token JWT** dan menyediakannya untuk dihantar dari klien ke pelayan.
+- **Sahkan token JWT**, dan jika sah, benarkan klien mengakses sumber kita.
+- **Penyimpanan token yang selamat**. Cara kita menyimpan token ini.
+- **Lindungi laluan**. Kita perlu melindungi laluan; dalam kes kita, kita perlu melindungi laluan dan ciri MCP tertentu.
+- **Pertimbangkan pembaharuan token**. Sistem identiti produksi mungkin mengeluarkan dan menggilirkan
+  token muat semula; latihan tempatan ini tidak melaksanakan aliran tersebut.
 
 ### -1- Bina token JWT
 
-Mula-mula, token JWT mempunyai bahagian berikut:
+Pertama sekali, token JWT mempunyai bahagian berikut:
 
-- **header**, algoritma yang digunakan dan jenis token.
-- **payload**, tuntutan, seperti sub (pengguna atau entiti yang token wakili. Dalam senario pengesahan ini biasanya ialah userid), exp (masa tamat tempoh) peranan (role)
-- **signature**, ditandatangani dengan rahsia atau kunci peribadi.
+- **pengepala**, algoritma yang digunakan dan jenis token.
+- **muatan**, tuntutan seperti sub (pengguna atau entiti yang diwakili oleh token. Dalam senario pengesahan, ini biasanya ID pengguna), exp (masa tamat tempohnya) role (peranan)
+- **tandatangan**, ditandatangani dengan rahsia atau kunci persendirian.
 
-Untuk ini, kita perlu bina header, payload dan token yang disulitkan.
+Untuk ini, kita perlu membina pengepala dan muatan, kemudian menghasilkan token yang dikodkan.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Kunci rahsia yang digunakan untuk menandatangani JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# maklumat pengguna dan tuntutan serta masa luputnya
-payload = {
-    "sub": "1234567890",               # Subjek (ID pengguna)
-    "name": "User Userson",                # Tuntutan khusus
-    "admin": True,                     # Tuntutan khusus
-    "iat": datetime.datetime.utcnow(),# Dikeluarkan pada
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Luput
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# kodkan ia
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-Dalam kod di atas kita:
+Dalam kod di atas, kita telah:
 
-- Mendefinisikan header menggunakan HS256 sebagai algoritma dan jenis sebagai JWT.
-- Membina payload yang mengandungi subjek atau id pengguna, nama pengguna, peranan, bila dikeluarkan dan bila ditetapkan tamat tempoh dengan itu melaksanakan aspek had masa yang kita sebutkan tadi. 
+- Menandatangani token menggunakan RS256 dan kunci persendirian RSA yang dijana.
+- Menambah tuntutan penerbit, audiens, subjek, ID klien, skop, masa dikeluarkan dan masa tamat
+  tempoh, kemudian mengesahkan token dengan kunci awam yang sepadan.
 
 **TypeScript**
 
-Di sini kita akan perlukan beberapa kebergantungan yang akan bantu kita bina token JWT.
+Di sini kita memerlukan beberapa kebergantungan untuk membantu membina token JWT.
+Ikuti [panduan penyelesaian TypeScript](./solution/typescript/README.md) untuk
+persediaan. Penjananya menggantikan `.env.token` tanpa mencetak token atau
+mengubah suai `.env`. Jangan kongsi token atau masukkan fail itu ke dalam repositori.
+Pada sistem POSIX, penjana mengehadkan kebenaran fail token baharu dan sedia ada kepada
+pemilik sahaja sebelum menulis. Pada Windows, hadkan ACL fail itu sendiri;
+bit mod POSIX tidak memberikan perlindungan ACL Windows.
 
 Kebergantungan
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Sekarang kita ada itu, mari bina header, payload dan daripada itu bina token yang disulitkan.
+Setelah semuanya tersedia, mari cipta pengepala dan muatan, kemudian hasilkan token yang dikodkan.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Gunakan pemboleh ubah persekitaran dalam pengeluaran
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Tetapkan muatan
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Dikeluarkan pada
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Tamat tempoh dalam 1 jam
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Tetapkan kepala (pilihan, jsonwebtoken menetapkan nilai lalai)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Cipta token
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
 Token ini:
 
 Ditandatangani menggunakan HS256
 Sah selama 1 jam
-Mengandungi tuntutan seperti sub, name, admin, iat, dan exp.
+Mengandungi tuntutan seperti sub, name, admin, iat dan exp.
 
 ### -2- Sahkan token
 
-Kita juga perlu sahkan token, ini sesuatu yang kita perlu buat di pelayan untuk pastikan apa yang klien hantar memang sah. Ada banyak pemeriksaan yang perlu dilakukan dari sahkan strukturnya hingga kesahihannya. Anda juga digalakkan menambahkan pemeriksaan lain untuk lihat jika pengguna ada dalam sistem anda dan banyak lagi.
+Kita juga perlu mengesahkan token. Ini perlu dilakukan pada pelayan untuk memastikan token yang dihantar oleh klien benar-benar sah. Terdapat banyak pemeriksaan yang perlu dilakukan, daripada mengesahkan strukturnya hingga kesahihannya. Anda juga digalakkan menambah pemeriksaan lain untuk memastikan pengguna berada dalam sistem anda dan sebagainya.
 
-Untuk sahkan token, kita perlu nyahkodnya supaya kita boleh membacanya dan mula semak kesahihannya:
+Untuk mengesahkan token, kita perlu menyahkodnya supaya dapat membacanya, kemudian mula memeriksa kesahihannya:
 
 **Python**
 
 ```python
-
-# Nyahkod dan sahkan JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-Dalam kod ini, kami memanggil `jwt.decode` menggunakan token, kunci rahsia dan algoritma yang dipilih sebagai input. Perhatikan bagaimana kami menggunakan konstruk try-catch kerana validasi yang gagal menyebabkan ralat dibangkitkan.
+Fungsi `demonstrate` mengesahkan tandatangan dengan kunci awam dan
+memeriksa tuntutan yang dikonfigurasikan. Kegagalan pengesahan akan mencetuskan pengecualian.
 
 **TypeScript**
 
-Di sini kami perlu memanggil `jwt.verify` untuk mendapatkan versi token yang telah didekod yang boleh kami analisis dengan lebih lanjut. Jika panggilan ini gagal, itu bermakna struktur token tidak betul atau ia sudah tidak sah lagi.
+Di sini kita perlu memanggil `jwt.verify` untuk mendapatkan versi token yang telah dinyahkod supaya kita boleh menganalisisnya dengan lebih lanjut. Jika panggilan ini gagal, struktur token itu tidak betul atau token itu tidak lagi sah. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-CATATAN: seperti yang dinyatakan sebelum ini, kami harus melakukan pemeriksaan tambahan untuk memastikan token ini menunjukkan seorang pengguna dalam sistem kami dan memastikan pengguna mempunyai hak yang diakuinya.
+NOTA: seperti yang dinyatakan sebelum ini, kita patut melakukan pemeriksaan tambahan untuk memastikan token ini merujuk kepada pengguna dalam sistem kita dan memastikan pengguna itu mempunyai hak yang didakwa dimilikinya.
 
-Seterusnya, mari kita lihat kawalan akses berasaskan peranan, juga dikenali sebagai RBAC.
+Seterusnya, mari lihat kawalan akses berasaskan peranan, yang juga dikenali sebagai RBAC.
 
 ## Menambah kawalan akses berasaskan peranan
 
-Idea adalah bahawa kami ingin menyatakan bahawa peranan yang berbeza mempunyai kebenaran yang berbeza. Sebagai contoh, kami andaikan seorang admin boleh melakukan segala-galanya dan pengguna biasa boleh membaca/menulis dan tetamu hanya boleh membaca. Oleh itu, berikut adalah beberapa tahap kebenaran yang mungkin:
+Ideanya ialah peranan yang berbeza mempunyai kebenaran yang berbeza. Contohnya, kita andaikan pentadbir boleh melakukan segala-galanya, pengguna biasa boleh membaca/dan menulis, manakala tetamu hanya boleh membaca. Oleh itu, berikut ialah beberapa tahap kebenaran yang mungkin:
 
-- Admin.Tulis
-- Pengguna.Baca
-- Tetamu.Baca
+- Admin.Write 
+- User.Read
+- Guest.Read
 
-Mari lihat bagaimana kita boleh melaksanakan kawalan seperti ini dengan middleware. Middleware boleh ditambah bagi setiap laluan serta untuk semua laluan.
+Peranan dan skop OAuth bukanlah perkara yang sama: sistem identiti mungkin memetakan peranan kepada
+skop, tetapi contoh berikut memeriksa skop dan bukannya melaksanakan pemetaan tersebut
+. Pemeriksaan pada seluruh titik akhir terpakai kepada setiap permintaan; kebenaran yang lebih terperinci
+juga perlu dikuatkuasakan bagi setiap operasi.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Konfigurasi pengesah [terdahulu](#-2--implement-a-middleware-for-the-server)
+menggunakan `required_scopes=["Admin.Write"]` untuk seluruh titik akhir. Ubah tetapan ini
+untuk mewajibkan skop yang berbeza. Ini bukan pemeriksaan kebenaran bagi setiap alat.
 
-# JANGAN letakkan rahsia dalam kod seperti ini, ini hanya untuk tujuan demonstrasi. Baca dari tempat yang selamat.
-SECRET_KEY = "your-secret-key" # letakkan ini dalam pembolehubah persekitaran
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Terdapat beberapa cara berbeza untuk menambah middleware seperti di bawah:
+Jalankan pelayan secara tempatan dengan pengesahan Host dan Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alt 1: tambah middleware semasa membina aplikasi starlette
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alt 2: tambah middleware selepas aplikasi starlette dibina
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alt 3: tambah middleware untuk setiap laluan
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # pengendali
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Kami boleh menggunakan `app.use` dan middleware yang akan berjalan untuk semua permintaan.
+Pengendali HTTP Node ini memeriksa token sebelum memajukan setiap permintaan.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Semak jika header kebenaran telah dihantar
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Semak jika token sah
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Semak jika pengguna token wujud dalam sistem kami
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Sahkan token mempunyai kebenaran yang betul
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Terdapat beberapa perkara yang boleh dan SEHARUSNYA middleware kita lakukan, iaitu:
+Pengendali menggunakan `verifyToken`, kemudian menyemak senarai kecil pengguna pengajaran yang dikodkan secara tetap
+senarai dan `User.Read` skop. Aplikasi sebenar memerlukan identiti yang dipercayai
+data dan peraturan kebenaran yang sesuai untuk setiap operasi.
 
-1. Periksa jika header kebenaran ada
-2. Periksa jika token sah, kami memanggil `isValid` yang merupakan kaedah yang kami tulis untuk memeriksa integriti dan kesahihan token JWT.
-3. Sahkan pengguna wujud dalam sistem kami, kami harus periksa ini.
-
-   ```typescript
-    // pengguna dalam DB
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TODO, semak jika pengguna wujud dalam DB
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Di atas, kami telah mencipta senarai `users` yang sangat ringkas, yang sepatutnya berada di dalam pangkalan data tentunya.
-
-4. Selain itu, kami juga harus memeriksa token mempunyai kebenaran yang betul.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Dalam kod di atas dari middleware, kami memeriksa bahawa token mengandungi kebenaran User.Read, jika tidak kami hantar ralat 403. Di bawah ialah kaedah pembantu `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Klien menghantar JWT yang dijananya kepada pengendali tempatan:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Kini anda telah melihat bagaimana middleware boleh digunakan untuk pengesahan dan kebenaran, bagaimana pula dengan MCP, adakah ia mengubah cara kita buat auth? Mari kita cari dalam bahagian seterusnya.
+Seterusnya, semak kebenaran untuk alat MCP tertentu.
 
-### -3- Tambah RBAC ke MCP
+### -3- Tambahkan RBAC pada MCP
 
-Anda telah lihat setakat ini bagaimana anda boleh menambah RBAC melalui middleware, namun, untuk MCP tiada cara mudah untuk menambah RBAC setiap ciri MCP, jadi apa yang kita lakukan? Baiklah, kita hanya perlu menambah kod seperti ini yang memeriksa dalam kes ini sama ada klien mempunyai hak untuk memanggil alat tertentu:
+Kebenaran juga mungkin perlu berbeza mengikut alat, sumber atau gesaan. Contoh ini
+menyemak skop token, bukan peranan secara langsung. Sistem berasaskan peranan juga
+memerlukan pemetaan yang dipercayai daripada peranan kepada kebenaran. SDK Python menjadikan
+token akses yang disahkan tersedia dalam pengendali alat:
 
-Anda ada beberapa pilihan berbeza bagaimana untuk melaksanakan RBAC setiap ciri, di sini ada beberapa:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Tambah pemeriksaan untuk setiap alat, sumber, prompt di mana anda perlu memeriksa tahap kebenaran.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # pelanggan gagal kebenaran, tingkatkan ralat kebenaran
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // todo, hantar id ke productService dan remote entry
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Gunakan pendekatan server maju dan pengendali permintaan agar anda mengurangkan berapa banyak tempat anda perlu buat pemeriksaan.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: senarai kebenaran yang dimiliki pengguna
-      # required_permissions: senarai kebenaran yang diperlukan untuk alat
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Anggap request.user.permissions adalah senarai kebenaran untuk pengguna
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Bangkitkan ralat "Anda tidak mempunyai kebenaran untuk menggunakan alat {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # teruskan dan panggil alat
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Pulangkan benar jika pengguna mempunyai sekurang-kurangnya satu kebenaran yang diperlukan
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // teruskan..
-   });
-   ```
-
-   Nota, anda perlu pastikan middleware anda menetapkan token yang telah didekod ke dalam sifat pengguna permintaan supaya kod di atas menjadi mudah.
+Pengendali TypeScript di atas menyemak `User.Read` untuk keseluruhan titik akhir; ia
+tidak melaksanakan kebenaran mengikut alat. Tambahkan semakan khusus permintaan sebelum
+melakukan sebarang operasi yang mempunyai keistimewaan, dan jangan bergantung pada semakan titik akhir itu
+sahaja.
 
 ### Kesimpulan
 
-Kini kita telah bincangkan bagaimana menambah sokongan untuk RBAC secara umum dan untuk MCP khususnya, kini masa untuk anda cuba melaksanakan keselamatan sendiri untuk memastikan anda faham konsep yang telah dibentangkan.
+Cuba gunakan semakan pengesahan dan skop dalam tugasan di bawah.
 
-## Tugasan 1: Bina pelayan mcp dan klien mcp menggunakan pengesahan asas
+## Tugasan 1: Bina pelayan dan klien MCP menggunakan kelayakan pembawa
 
-Di sini anda akan mengambil apa yang anda pelajari dari segi menghantar kelayakan melalui header.
+Di sini anda akan menggunakan apa yang telah dipelajari tentang penghantaran kelayakan melalui pengepala.
 
 ## Penyelesaian 1
 
-[Penyelesaian 1](./code/basic/README.md)
+[Penyelesaian 1](./code/README.md)
 
-## Tugasan 2: Tingkatkan penyelesaian dari Tugasan 1 untuk menggunakan JWT
+## Tugasan 2: Tingkatkan penyelesaian daripada Tugasan 1 supaya menggunakan JWT
 
-Ambil penyelesaian pertama tetapi kali ini, mari kita perbaiki.
+Gunakan penyelesaian pertama, tetapi kali ini mari kita perbaiknya. 
 
-Daripada menggunakan Basic Auth, mari kita gunakan JWT.
+Gantikan kelayakan pembawa tetap setempat dengan latihan JWT.
 
 ## Penyelesaian 2
 
-[Penyelesaian 2](./solution/jwt-solution/README.md)
+[Penyelesaian 2](./solution/README.md)
 
 ## Cabaran
 
-Tambah RBAC per alat yang kami terangkan dalam bahagian "Tambah RBAC ke MCP".
+Tambahkan semakan skop mengikut alat seperti yang terdapat dalam "Tambahkan RBAC pada MCP". Untuk kawalan akses
+berasaskan peranan, takrifkan dan kuatkuasakan juga pemetaan peranan kepada kebenaran yang dipercayai.
 
 ## Ringkasan
 
-Anda diharap telah belajar banyak dalam bab ini, dari tiada keselamatan langsung, kepada keselamatan asas, kepada JWT dan bagaimana ia boleh ditambah ke MCP.
+Pelajaran ini memperkenalkan pengesahan, kebenaran, Token Web JSON (JWT),
+dan kawalan akses berasaskan peranan (RBAC). Contoh setempat ini ialah alat pembelajaran,
+bukannya pengganti kepada kawalan identiti dan kebenaran untuk produksi.
 
-Kami telah membina asas kukuh dengan JWT khusus, tetapi apabila kami berkembang, kami bergerak ke arah model identiti berasaskan piawaian. Menggunakan IdP seperti Entra atau Keycloak membolehkan kami melepaskan keluaran token, validasi, dan pengurusan kitaran hayat ke platform yang dipercayai — membebaskan kami untuk fokus pada logik aplikasi dan pengalaman pengguna.
+Kita telah membina asas yang kukuh dengan JWT tersuai, tetapi apabila skala kita berkembang, kita beralih kepada model identiti berasaskan piawaian. Penggunaan IdP seperti Entra atau Keycloak membolehkan kita menyerahkan pengeluaran, pengesahan dan pengurusan kitar hayat token kepada platform yang dipercayai — sekali gus membebaskan kita untuk menumpukan perhatian pada logik aplikasi dan pengalaman pengguna.
 
-Untuk itu, kami ada bab yang lebih [maju mengenai Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Untuk itu, kami mempunyai bab yang lebih [lanjut tentang Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## Apa Yang Seterusnya
+## Uji pemahaman anda
 
-- Seterusnya: [Menyediakan Hos MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. Apakah perbezaan antara pengesahan dengan kebenaran?
+2. Adakah pemilikan token bermakna pemanggil boleh menggunakan setiap alat?
+
+Pengesahan menentukan identiti pemanggil. Kebenaran menentukan perkara yang
+boleh dilakukan oleh pemanggil itu. Semak kebenaran bagi setiap alat; token sahaja tidak
+memberikan akses kepada setiap operasi.
+
+## Apa Seterusnya
+
+- Seterusnya: [OAuth untuk MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  diikuti oleh [Keselamatan Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Pilihan: [Sediakan hos MCP yang lain](../12-mcp-hosts/README.md).
 
 ---
 

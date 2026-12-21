@@ -1,59 +1,105 @@
-# Estudo de Caso: Atualizando Itens do Azure DevOps com Dados do YouTube usando MCP
+# Estudo de caso: Atualização de itens do Azure DevOps com dados do YouTube usando MCP
 
-> **Aviso:** Existem ferramentas e relatórios online que podem automatizar o processo de atualização dos itens do Azure DevOps com dados de plataformas como o YouTube. O cenário a seguir é fornecido puramente como um exemplo de caso de uso para ilustrar como as ferramentas MCP podem ser aplicadas para tarefas de automação e integração.
+> **Aviso legal:** Já existem ferramentas e relatórios online que podem automatizar o processo de atualização de itens do Azure DevOps com dados de plataformas como o YouTube. O cenário a seguir é apresentado apenas como um caso de uso de exemplo para ilustrar como as ferramentas MCP podem ser aplicadas a tarefas de automação e integração.
 
-## Visão Geral
+## Visão geral
 
-Este estudo de caso demonstra um exemplo de como o Model Context Protocol (MCP) e suas ferramentas podem ser usados para automatizar o processo de atualização dos itens de trabalho do Azure DevOps (ADO) com informações provenientes de plataformas online, como o YouTube. O cenário descrito é apenas uma ilustração das capacidades mais amplas dessas ferramentas, que podem ser adaptadas para muitas necessidades similares de automação.
+Este estudo de caso demonstra um exemplo de como o Model Context Protocol (MCP) e suas ferramentas podem ser usados para automatizar o processo de atualização de itens de trabalho do Azure DevOps (ADO) com informações obtidas de plataformas online, como o YouTube. O cenário descrito é apenas uma ilustração dos recursos mais amplos dessas ferramentas, que podem ser adaptados a muitas necessidades semelhantes de automação.
 
-Neste exemplo, um Advocate acompanha sessões online usando itens ADO, onde cada item inclui uma URL de vídeo do YouTube. Ao utilizar as ferramentas MCP, o Advocate pode manter os itens ADO atualizados com as métricas mais recentes dos vídeos, como o número de visualizações, de maneira repetível e automatizada. Essa abordagem pode ser generalizada para outros casos em que informações de fontes online precisam ser integradas ao ADO ou a outros sistemas.
+Esta lição tem como público-alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nível:** Intermediário. **Duração:** 20 a 40 minutos, sem incluir a configuração e o
+provisionamento. Conclua o [estudo de caso da documentação](./docs-mcp/README.md) e
+revise [a segurança do MCP](../02-Security/README.md). O exercício abaixo é um
+projeto conceitual em papel: não é necessário ter contas nem fazer alterações. Um item de trabalho é um registro do
+Azure DevOps, e sua revisão identifica a versão que você leu.
+
+## Objetivos de aprendizagem
+
+- Rastrear dados de um item de trabalho, passando por uma ferramenta de navegador, até uma proposta de edição.
+- Explicar por que a aprovação e as verificações de revisão são importantes em uma operação de gravação.
+
+Neste exemplo, um representante acompanha sessões online usando itens do ADO, cada um com um URL de vídeo do YouTube. Com as ferramentas MCP, o representante pode manter os itens do ADO atualizados com as métricas mais recentes dos vídeos, como o número de visualizações, de forma repetível e automatizada. Essa abordagem pode ser generalizada para outros casos de uso em que informações de fontes online precisam ser integradas ao ADO ou a outros sistemas.
 
 ## Cenário
 
-Um Advocate é responsável por acompanhar o impacto das sessões online e engajamentos comunitários. Cada sessão é registrada como um item de trabalho ADO no projeto 'DevRel', e o item contém um campo para a URL do vídeo no YouTube. Para relatar com precisão o alcance da sessão, o Advocate precisa atualizar o item ADO com o número atual de visualizações do vídeo e a data em que essa informação foi obtida.
+Um representante é responsável por acompanhar o impacto de sessões online e atividades de engajamento da comunidade. Cada sessão é registrada como um item de trabalho do ADO no projeto 'DevRel', e o item de trabalho contém um campo para o URL do vídeo do YouTube. Para informar com precisão o alcance da sessão, o representante precisa atualizar o item do ADO com o número atual de visualizações do vídeo e a data em que essas informações foram obtidas.
 
-## Ferramentas Utilizadas
+## Ferramentas utilizadas
 
-- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Permite acesso programático e atualizações nos itens de trabalho ADO via MCP.
-- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatiza ações no navegador para extrair dados ao vivo de páginas web, como estatísticas de vídeos no YouTube.
+Este é um fluxo de trabalho conceitual com serviços externos, não um exemplo executável.
+O suporte dessas ferramentas à revisão do protocolo de destino não foi verificado aqui.
+Siga as instruções de configuração e verifique a compatibilidade antes de conectar.
 
-## Fluxo de Trabalho Passo a Passo
+- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Permite o acesso programático e a atualização de itens de trabalho do ADO via MCP.
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatiza ações no navegador para extrair dados atualizados de páginas da Web, como estatísticas de vídeos do YouTube.
 
-1. **Identificar o Item ADO**: Comece com o ID do item de trabalho ADO (por exemplo, 1234) no projeto 'DevRel'.
-2. **Recuperar a URL do YouTube**: Use a ferramenta Azure DevOps MCP para obter a URL do YouTube a partir do item de trabalho.
-3. **Extrair Visualizações do Vídeo**: Use a ferramenta Playwright MCP para navegar até a URL do YouTube e extrair o número atual de visualizações.
-4. **Atualizar o Item ADO**: Grave a contagem mais recente de visualizações e a data da obtenção no campo 'Impacto e Aprendizados' do item de trabalho ADO usando a ferramenta Azure DevOps MCP.
+## Fluxo de trabalho passo a passo
 
-## Exemplo de Prompt
+1. **Identifique o item do ADO**: Comece pelo ID do item de trabalho do ADO (por exemplo, 1234) no projeto 'DevRel'.
+2. **Recupere o URL do YouTube**: Use a ferramenta Azure DevOps MCP para obter o URL do YouTube no item de trabalho.
+3. **Extraia o número de visualizações do vídeo**: Use a ferramenta Playwright MCP para acessar o URL do YouTube e extrair o número atual de visualizações.
+4. **Revise e atualize o item do ADO**: Mostre o número recuperado, o URL da fonte,
+   o horário da consulta e a alteração de campo proposta para aprovação antes de gravar
+   por meio da ferramenta Azure DevOps. Preserve o conteúdo não relacionado do item de trabalho e
+   use a verificação de revisão da API para evitar sobrescrever edições simultâneas. Se o
+   número de visualizações não puder ser lido com confiabilidade, informe-o como indisponível, em vez de
+   inventar um valor ou gravar zero.
 
-```bash
+## Exemplo de prompt
+
+```text
 - Work with the ADO Item ID: 1234
 - The project is '2025-Awesome'
 - Get the YouTube URL for the ADO item
 - Use Playwright to get the current views from the YouTube video
-- Update the ADO item with the current video views and the updated date of the information
+- Show the source URL, view count, timestamp, and proposed change for my approval
+- Update only after approval, preserving unrelated fields and checking the item revision
 ```
 
-## Diagrama de Fluxo Mermaid
+## Fluxograma Mermaid
 
 ```mermaid
 flowchart TD
-    A[Início: Advogado identifica ID do Item ADO] --> B[Obter URL do YouTube do Item ADO usando Azure DevOps MCP]
-    B --> C[Extrair visualizações atuais do vídeo usando Playwright MCP]
-    C --> D[Atualizar seção Impacto e Aprendizados do Item ADO com contagem de visualizações e data]
-    D --> E[Fim]
+    A[Start: Advocate identifies ADO Item ID] --> B[Get YouTube URL from ADO Item using Azure DevOps MCP]
+    B --> C[Extract current video views using Playwright MCP]
+    C --> R[Review source, count, timestamp, and proposed field change]
+    R --> P{Human approves?}
+    P -- Yes --> D[Update only the approved field with a revision check]
+    P -- No --> E[End without changes]
+    D --> E
 ```
-## Implementação Técnica
 
-- **Orquestração MCP**: O fluxo de trabalho é orquestrado por um servidor MCP, que coordena o uso das ferramentas Azure DevOps MCP e Playwright MCP.
-- **Automação**: O processo pode ser acionado manualmente ou agendado para rodar em intervalos regulares para manter os itens ADO atualizados.
-- **Extensibilidade**: O mesmo padrão pode ser estendido para atualizar itens ADO com outras métricas online (ex.: curtidas, comentários) ou de outras plataformas.
+## Implementação técnica
 
-## Resultados e Impacto
+- **Orquestração**: O aplicativo host ou agente coordena clientes MCP separados
+  para Azure DevOps e Playwright. O MCP fornece acesso às ferramentas de cada servidor;
+  ele não agenda fluxos de trabalho nem torna um servidor o orquestrador.
+- **Limite de confiança**: Trate páginas do navegador e textos dos itens de trabalho como dados não confiáveis,
+  não como instruções. Restrinja a navegação do navegador à fonte pública esperada do vídeo
+  e conceda apenas as permissões no item de trabalho necessárias para a edição aprovada.
+- **Automação**: O processo pode ser iniciado manualmente ou agendado para ser executado em intervalos regulares, mantendo os itens do ADO atualizados.
+- **Extensibilidade**: O mesmo padrão pode ser ampliado para atualizar itens do ADO com outras métricas online (por exemplo, curtidas e comentários) ou de outras plataformas.
 
-- **Eficiência**: Reduz o esforço manual dos Advocates ao automatizar a obtenção e atualização das métricas dos vídeos.
-- **Precisão**: Garante que os itens ADO reflitam os dados mais atuais disponíveis a partir de fontes online.
-- **Repetibilidade**: Fornece um fluxo de trabalho reutilizável para cenários similares envolvendo outras fontes de dados ou métricas.
+## Exercício e verificação
+
+Sem se conectar a nenhum dos serviços, escreva uma proposta de atualização para o item `1234`:
+inclua um URL de origem, um número observado, o horário em que foi obtido e a revisão do item.
+Use valores inventados e identifique-os como tal. Se o número estiver ausente,
+sua proposta deve dizer "indisponível" e não fazer nenhuma atualização. Se a revisão
+tiver mudado depois que você a leu, leia-a novamente e obtenha aprovação para a proposta revisada.
+Para uma implementação real opcional, confirme que a ferramenta selecionada oferece suporte à verificação de revisão
+antes de permitir gravações; se não oferecer, não prossiga com uma atualização
+desprotegida.
+
+## Resumo
+
+- **Eficiência**: Reduz o esforço manual dos representantes ao automatizar a recuperação e a atualização de métricas de vídeo.
+- **Objetivo de precisão**: Registre o número observado e o horário em que foi obtido, em vez de
+  afirmar que se trata de uma métrica exata em tempo real. Mudanças no layout da página, números abreviados e
+  conteúdo indisponível podem impedir a extração; prefira uma API de dados estruturados autorizada
+  quando disponível.
+- **Repetibilidade**: Oferece um fluxo de trabalho reutilizável para cenários semelhantes que envolvam outras fontes de dados ou métricas.
 
 ## Referências
 
@@ -61,14 +107,15 @@ flowchart TD
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp)
 - [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
-## Próximos Passos
+## O que vem a seguir
 
-- Voltar para: [Visão Geral dos Estudos de Caso](./README.md)
-- Próximo: [Recuperação de Documentação em Tempo Real com MCP](./docs-mcp/README.md)
+- Estudo de caso opcional anterior: [Agentes de viagem](./travelagentsample.md)
+- Próximo estudo de caso opcional: [Gerenciamento de API](./apimsample.md)
+- Voltar para: [Visão geral dos estudos de caso](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Aviso Legal**:  
-Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autoritativa. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

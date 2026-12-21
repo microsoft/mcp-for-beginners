@@ -1,224 +1,119 @@
-# Skalbarhet och högpresterande MCP
+# Skala ett tillståndslöst MCP-program
 
-För företagsinstallationer behöver MCP-implementationer ofta hantera stora mängder förfrågningar med minimal fördröjning.
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Körbara exempel använder Python **3.13.17**, `mcp` **2.3.0**, och modulens
+[låsta beroenden](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduktion
-
-I denna lektion kommer vi att utforska strategier för att skala MCP-servrar för att effektivt hantera stora arbetsbelastningar. Vi kommer att täcka horisontell och vertikal skalning, resursoptimering och distribuerade arkitekturer.
+**Steg 5 · Avancerad · Beräknad tid 60–120 minuter**, exklusive installation, nedladdningar
+och molnprovisionering. Slutför [Modul 09](../../09-CaseStudy/README.md)
+och förbered [den lokala testmiljön](../README.md#run-and-validate).
+Skalning ökar kapaciteten genom att lägga till resurser eller kopior av tjänsten (repliker).
+Till exempel är p95-latens den svarstid som 95 % av de
+uppmätta förfrågningarna slutfördes inom eller under.
+Time to live (TTL) är det tidsintervall under vilket ett cachelagrat resultat kan återanvändas.
+En idempotent åtgärd kan upprepas utan att orsaka någon ytterligare effekt.
+Server-sent events (SSE) överför serverhändelser via HTTP. JSON-RPC är det
+meddelandeformat som används för förfrågningar och svar.
 
 ## Lärandemål
 
-I slutet av denna lektion kommer du att kunna:
+- Skala repliker utan att förlita dig på MCP-anslutningstillstånd.
+- Begränsa CPU, I/O, samtidighet och leverantörskostnader.
+- Använd cacheledtrådar utan att överskrida auktoriseringsgränser.
+- Utforma felhantering och mät genomströmning och svanslatens.
 
-- Implementera horisontell skalning med hjälp av lastbalansering och distribuerad caching.
-- Optimera MCP-servrar för vertikal skalning och resursförvaltning.
-- Designa distribuerade MCP-arkitekturer för hög tillgänglighet och fel tolerans.
-- Använda avancerade verktyg och tekniker för prestandaövervakning och optimering.
-- Tillämpa bästa praxis för att skala MCP-servrar i produktionsmiljöer.
+## Börja med det faktiska protokollet
 
-## Skalbarhetsstrategier
+Använd [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). Den exponerar ett aritmetik
+verktyg, använder Streamable HTTP och
+binder endast till loopback med kontroller av Host och Origin.
 
-Det finns flera strategier för att effektivt skala MCP-servrar:
+Från `05-AdvancedTopics`:
 
-- **Horisontell skalning**: Distribuera flera instanser av MCP-servrar bakom en lastbalanserare för att jämnt fördela inkommande förfrågningar.
-- **Vertikal skalning**: Optimera en enskild MCP-serverinstans för att hantera fler förfrågningar genom att öka resurser (CPU, minne) och finjustera konfigurationer.
-- **Resursoptimering**: Använd effektiva algoritmer, caching och asynkron bearbetning för att minska resursförbrukning och förbättra svarstider.
-- **Distribuerad arkitektur**: Implementera ett distribuerat system där flera MCP-noder samarbetar, delar belastningen och erbjuder redundans.
-
-## Horisontell skalning
-
-Horisontell skalning innebär att man distribuerar flera instanser av MCP-servrar och använder en lastbalanserare för att fördela inkommande förfrågningar. Denna metod gör det möjligt att hantera fler förfrågningar samtidigt och ger fel tolerans.
-
-Låt oss titta på ett exempel på hur man konfigurerar horisontell skalning och MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-I koden ovan har vi:
+Servern lyssnar på `http://127.0.0.1:8000` och fortsätter att köras tills du
+trycker på Ctrl+C. Att en process körs visar inte i sig att skalning fungerar. Om
+porten redan används stoppar du den andra lokala tjänsten eller väljer en ledig port i
+en kopia av exemplet innan du försöker igen.
 
-- Konfigurerat en distribuerad cache med Redis för att lagra sessionsstatus och verktygsdata.
-- Aktiverat distribuerad caching i MCP-serverns konfiguration.
-- Registrerat ett högpresterande verktyg som kan användas över flera MCP-instanser.
+Det här är en lokal **testfixtur med offentliga data**, inte en autentiserad driftsättning.
+För skyddade arbetsbelastningar börjar du med
+[OAuth-exemplet](../mcp-oauth2-demo/README.md) och
+[säkerhetskraven](../mcp-security/README.md) innan du exponerar en tjänst.
+
+## Horisontell och vertikal skalning
+
+Varje aktuell förfrågan innehåller protokollversion och klientfunktioner;
+det finns ingen initieringshandskakning eller `Mcp-Session-Id`. Tillståndslösa
+repliker kan hantera oberoende förfrågningar. Upptäckt skapar inte en klibbig session,
+och kataloglistor varierar inte mellan anslutningar.
+
+Lagra applikationstillstånd i en auktoriserad delad tjänst, som refereras med
+uttryckliga handtag skapade av servern. Testfixturen för
+[kontext](../../../../05-AdvancedTopics/samples/advanced_server.py) lagrar medvetet sina
+kortlivade handtag i en enda process: den demonstrerar ägarskap och utgångstid,
+**inte** en distribuerad lagring. Om du flyttar den bakom en lastbalanserare utan att
+ersätta lagringen blir handtagen otillgängliga på andra repliker.
+
+För vertikal skalning återanvänder du leverantörsanslutningar, gör I/O med stöd för avbrytning,
+undviker att blockera händelseslingan och begränsar arbete per anrop. Sökservern
+återanvänder en HTTP-klient; `stream_observations` accepterar endast 1–10 poster.
+Använd en begränsad arbetarpool för CPU-intensivt arbete i stället för att skapa obegränsat många
+uppgifter.
+
+## Cachelagring
+
+Upptäckt, listor och resursläsningar innehåller `ttlMs` och `cacheScope`.
+Respektera TTL-värdet noll och skillnaden mellan offentliga och privata cachedata.
+Cache-nycklar för skyddat innehåll måste innehålla auktoriseringskontexten och
+relevanta parametrar; en delad URI räcker inte.
+
+Returnera verktyg i en stabil ordning och ogiltigförklara cachelagrade data medvetet.
+Cachelagra aldrig en timeout från en uppströmstjänst eller ett auktoriseringsfel som ett tomt
+resultat utan fel. Respektera leverantörens aktualitetskrav och licensvillkor.
+
+## Tillförlitlighet och observerbarhet
+
+Ange tidsgränser från början till slut och per leverantör. Begränsa antal återförsök, lägg till jitter
+när det är lämpligt och kräv idempotens i applikationen för återförsökta sidoeffekter. Ett
+frånkopplat svar bevisar inte att en åtgärd inte kördes.
+SSE-händelse-ID:n och `Last-Event-ID` vidareleverans ingår inte i den aktuella
+transporten; skicka en lämplig förfrågan på nytt med ett nytt JSON-RPC-ID.
+
+Mät förfrågningsfrekvens, felfrekvens, ködjup, resursanvändning och p50-/p95-/p99-
+latens. Håll token och privata verktygsdata borta från telemetrin. Skilj mellan
+avvisningar vid insläpp, leverantörsfel och protokollfel.
+
+## Testning och belägg
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+Det här är funktionstester, inte ett kapacitetstest. Utforma ett belastningstest
+med en fast arbetsbelastning, en gräns för samtidighet, en mållatens och en felbudget.
+Kör det mot två skyddade repliker och en delad kontextlagring. De lokala
+kontrollerna fastställer inte distribuerad belastning, automatisk skalning eller molnbaserad redundans; detta
+kräver en provisionerad driftsättning och mätningar.
+
+## Kontroll och sammanfattning
+
+Kan två repliker säkert dela den här testfixturens kontexthandtag som den är skriven? Nej.
+Handtagen finns i en enda process. En driftsättning med flera repliker behöver en
+auktoriserad delad lagring, kontroller vid varje användning och uppmätt kapacitet i stället för
+att anta att funktionstester fastställer ett genomströmningsmål.
+
+## Nästa steg
+
+**Föregående:** [anropa en modell direkt](../mcp-sampling/README.md) ·
+**Nästa:** [säkerhet](../mcp-security/README.md).
 
 ---
 
-## Vertikal skalning och resursoptimering
-
-Vertikal skalning fokuserar på att optimera en enskild MCP-serverinstans för att effektivt hantera fler förfrågningar. Detta kan uppnås genom att finjustera konfigurationer, använda effektiva algoritmer och hantera resurser på ett smart sätt. Till exempel kan du justera trådpooler, förfrågnings-timeouter och minnesgränser för att förbättra prestandan.
-
-Låt oss titta på ett exempel på hur man optimerar en MCP-server för vertikal skalning och resursförvaltning.
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-I koden ovan har vi:
-
-- Konfigurerat en trådpool med ett optimalt antal trådar baserat på antalet tillgängliga processorer.
-- Satt resursbegränsningar som maximal förfrågningsstorlek, maximalt antal samtidiga förfrågningar och förfrågnings-timeout.
-- Använt en backpressure-strategi för att hantera överbelastningssituationer på ett smidigt sätt.
-
----
-
-## Distribuerad arkitektur
-
-Distribuerade arkitekturer innebär att flera MCP-noder samarbetar för att hantera förfrågningar, dela resurser och erbjuda redundans. Denna metod förbättrar skalbarhet och fel tolerans genom att låta noder kommunicera och samordna via ett distribuerat system.
-
-Låt oss titta på ett exempel på hur man implementerar en distribuerad MCP-serverarkitektur med Redis för samordning.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-I koden ovan har vi:
-
-- Skapat en distribuerad MCP-server som registrerar sig hos en Redis-instans för samordning.
-- Implementerat en heartbeat-mekanism för att uppdatera nodens status och belastning i Redis.
-- Registrerat verktyg som kan specialiseras baserat på nodens ID, vilket möjliggör belastningsfördelning mellan noder.
-- Tillhandahållit en avstängningsmetod för att frigöra resurser och avregistrera noden från klustret.
-- Använt asynkron programmering för att hantera förfrågningar effektivt och bibehålla responsivitet.
-- Använt Redis för samordning och tillståndshantering över distribuerade noder.
-
----
-
-## Vad händer härnäst
-
-- [5.8 Security](../mcp-security/README.md)
-
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, vänligen observera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,39 +1,78 @@
-# Atvejo analizė: Leidyba į socialinius tinklus iš agento su nuotoliniu MCP serveriu
+# Atvejo analizė: publikavimas socialiniuose tinkluose naudojant agentą su nuotoliniu MCP serveriu
 
-> **Atsakomybės apribojimas:** Keletas paslaugų ir atviro kodo projektų gali skelbti socialiniuose tinkluose, ir komanda taip pat gali tiesiogiai integruoti kiekvieno tinklo API. Žemiau pateiktas scenarijus yra vienas iš dirbtinių pavyzdžių, kaip galima sukurti ir naudoti **rašyti gebantį nuotolinį MCP serverį**. Publora yra komercinė paslauga su nemokamu planu; čia aprašyti modeliai taikomi bet kuriam MCP serveriui, kuris atlieka negrįžtamus veiksmus vartotojo vardu.
+> **Atsakomybės apribojimas:** Socialiniuose tinkluose gali publikuoti įvairios paslaugos ir atvirojo kodo projektai, o komanda taip pat galėtų tiesiogiai integruoti kiekvieno tinklo API. Toliau pateiktas scenarijus – išsamus pavyzdys, kaip galima suprojektuoti ir naudoti **nuotolinį MCP serverį, galintį atlikti įrašymo veiksmus** . Publora yra komercinė paslauga, turinti nemokamą planą; čia aprašyti principai tinka bet kuriam MCP serveriui, kuris naudotojo vardu atlieka negrįžtamus veiksmus.
 
 ## Apžvalga
 
-Agentai gerai geba rengti turinį, bet blogai jį paskelbti. Modelis gali parašyti pranešimą spaudai per kelias sekundes, ir tada darbas sustoja: jo paskelbimas reiškia kiekvienam tinklui atskirą API, kiekvienam tinklui atskirą OAuth programėlę ir skirtingus medijų taisyklių rinkinius. Dauguma komandų tai sprendžia rankiniu būdu nukopijuodami tekstą į naršyklę.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ši atvejo analizė nagrinėja, kaip paskutinis žingsnis uždaromas vienu nuotoliniu MCP serveriu ir – naudingiau tiems, kurie jį kuria – į dizaino sprendimus, kuriuos turi teisingai priimti **rašyti gebantis** serveris. Duomenų skaitymas yra lankstus. Leidyba – ne: neteisingas įrankio kvietimas matomas auditorijai ir jo negalima atšaukti.
+**Lygis:** Vidutinis. **Trukmė:** 20–40 minučių, neįskaitant paskyros nustatymo.
+Užbaikite [dokumentacijos atvejo analizę](./docs-mcp/README.md) ir peržiūrėkite
+[saugumo](../02-Security/README.md)aspektus. Tai teorinė užduotis; jai
+nereikia Publora paskyros ar prieigos prie socialinio tinklo.
+
+Įrankis, galintis *atlikti įrašymo veiksmus,* keičia duomenis arba atlieka išorinį veiksmą. Juodraštis
+nėra tas pats, kas serverio užtikrinamas patvirtinimo barjeras. *Idempotentiškumas* reiškia, kad pakartojus
+tą pačią užklausą, pagal dokumentuotą sutartį numatytas poveikis pasireiškia tik vieną kartą.
+OAuth – tai būdas naudotojui suteikti programai ribotą prieigą, ne
+atskleidžiant slaptažodžio. PKCE („Proof Key for Code Exchange“) padeda apsaugoti OAuth
+autorizacijos kodą nuo perėmimo.
+
+## Mokymosi tikslai
+
+- Atskirti juodraštį nuo serverio užtikrinamo patvirtinimo barjero.
+- Nustatyti, koks elgesys yra saugus, kai publikavimo užklausos rezultatas neaiškus.
+
+Toliau nurodytos produkto galimybės aprašytos tiekėjo
+[README faile, versijoje baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Šaltinio momentinė kopija ir priglobta paslauga skiriasi. Čia nepatikrinta priglobto protokolo, publikavimo,
+pakartotinių bandymų ir testavimo elgsena; taip pat nepatvirtinta, kad kuri nors
+versija atitinka MCP 2026-07-28 specifikaciją.
+
+Agentas gali parengti įrašą keliems tinklams, kurių kiekvienas turi savo API ir
+medijos taisykles. Publikavimo įrankis gali atlikti kitą veiksmą, tačiau neteisingas iškvietimas
+gali paviešinti turinį. Šioje atvejo analizėje dėmesys skiriamas šio įrašymo veiksmo apsaugos priemonėms.
 
 ## Scenarijus
 
-Nedidelė vystytojų ryšių komanda rengia pranešimus agente (Claude, VS Code, Cursor — klientas nesvarbus). Jie nori, kad agentas:
+Nedidelė ryšių su kūrėjais komanda rengia įrašus agento aplinkoje („Claude“, „VS Code“, „Cursor“ – klientas nesvarbus). Komanda nori, kad agentas galėtų:
 
-- matytų, kurios socialinės paskyros komanda yra prijungusi,
-- parašytų pranešimą ir išsaugotų jį kaip juodraštį žmogaus patvirtinimui,
-- pridėtų paveikslėlį,
-- suplanuotų paskelbimą keliuose tinkluose pasirinktu laiku,
-- ir vėliau pateiktų ataskaitą, kaip pranešimas pasirodė.
+- matyti, kurias socialinių tinklų paskyras komanda yra prijungusi,
+- parengti įrašą ir palikti jį kaip juodraštį, kad žmogus jį patvirtintų,
+- pridėti vaizdą,
+- suplanuoti jo publikavimą keliuose tinkluose pasirinktu laiku
+- ir vėliau pateikti jo veiksmingumo ataskaitą.
 
-Svarbiausia, kad jie nori, jog agentas **negali netyčia** paskelbti, kol jie dar eksperimentuoja.
+Svarbiausia, kad komanda nori, jog agentas *negalėtų* netyčia publikuoti, kol dar vyksta bandymai.
 
-## Naudoti įrankiai
+## Naudojami įrankiai
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — nuotolinis MCP serveris (`streamable-http`), suteikiantis leidybos, planavimo, medijų ir LinkedIn analitikos įrankius. Registruotas oficialiame MCP registre kaip `com.publora/mcp-server`.
+- [„Publora MCP Server“](https://github.com/publora/mcp-server) — tiekėjas
+  dokumentuoja priglobtą „Streamable HTTP“ paslaugą su publikavimo, planavimo,
+  medijos ir paskyrų įrankiais. Dabartiniame README nurodoma, kad „LinkedIn“ analitika
+  pasiekiama per jo REST API, **o ne** per priglobtą MCP. Registro įrašai ir
+  įrankių pavadinimai neįrodo atitikties protokolui ar saugios autorizacijos.
 
-## Žingsnis po žingsnio darbo eiga
+## Konceptuali darbo eiga
 
-1. **Prijunkite serverį.** Klientai, palaikantys OAuth, atlieka autorizacijos kodo srautą su PKCE prieš serverio sutikimo ekraną; klientai, kurie to nedaro, kaip ir „be galvos“ CLI, naudoja Publora API raktą antraštėje. Abu būdai palaikomi, o kurį gaunate, priklauso nuo kliento, o ne nuo serverio.
-2. **Išvardinkite prijungimus.** Agentas kviečia `list_connections` ir gauna prijungtas paskyras su jų identifikatoriais.
-3. **Rengimas.** Agentas kviečia `create_post` *be* suplanuoto laiko. Pranešimas saugomas kaip juodraštis – niekas nėra paskelbta.
-4. **Pridėti mediją.** Viešieji paveikslėlių URL perduodami tame pačiame kvietime; serveris juos atsisiunčia ir patikrina.
-5. **Planuoti.** Po žmogaus patvirtinimo, `update_post` nustato būseną kaip suplanuota su ISO 8601 laiku.
-6. **Matavimas.** LinkedIn atveju `linkedin_post_stats` grąžina įsitraukimo duomenis, kai pranešimas jau gyvas.
+Toliau pateikta seka aprašo numatytą darbo eigą, o ne patikrintą priglobtos paslaugos
+vykdymą. Prieš pasikliaudami bet kuria operacija patikrinkite dabartines įrankių schemas ir leidimus.
+Šios pamokos metu neprijunkite paskyros ir nepublikuokite įrašo.
 
-## Pavyzdinis užklausos tekstas
+1. **Prijunkite serverį.** Tiekėjas dokumentuoja naršyklėje atliekamą prisijungimą palaikomiems
+   OAuth klientams, o kitoms aplinkoms – API raktus. Darbas be grafinės aplinkos savaime
+   nereiškia, kad OAuth nepalaikomas. Patikrinkite faktines kliento ir
+   serverio galimybes; nelaikykite prisijungimo duomenų įrašytoje konfigūracijoje.
+2. **Išvardykite prijungtas paskyras.** Agentas iškviečia `list_connections` ir gauna prijungtas paskyras su jų identifikatoriais.
+3. **Parenkite juodraštį.** Agentas iškviečia `create_post` *nenurodydamas* suplanuoto laiko. Įrašas išsaugomas kaip juodraštis – niekas nepaskelbiama.
+4. **Pridėkite mediją.** To paties iškvietimo metu pateikiami vieši vaizdų URL; serveris juos atsisiunčia ir patikrina.
+5. **Suplanuokite.** Žmogui patvirtinus, `update_post` nustatoma būsena „suplanuota“ ir ISO 8601 formato laikas.
+6. **Įvertinkite.** Išsiaiškinkite, kokie statistikos įrankiai pasiekiami jūsų tinklui.
+   Tiekėjas dokumentuoja `post_stats` palaikomoms „Mastodon“ ir „Bluesky“ paskyroms;
+   „LinkedIn“ analitikai naudokite jo REST API dokumentaciją, o ne manykite,
+   kad senesnis `linkedin_post_stats` MCP įrankis vis dar veikia priglobtoje paslaugoje.
+
+## Užklausos pavyzdys
 
 ```text
 Which social accounts do I have connected?
@@ -42,98 +81,140 @@ https://example.com/changelog.png, and keep it as a draft — do not publish it.
 Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 ```
 
-## Mermaid srauto diagrama
+## „Mermaid“ srautų diagrama
 
 ```mermaid
 flowchart TD
-    A[Vartotojo užklausa MCP kliente] --> B[Klientas atlieka OAuth su serveriu]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Ar tikslinės tinklai prijungti?}
-    D -- No --> E[Agentas praneša, kurie trūksta]
-    D -- Yes --> F[create_post be scheduledTime -> juodraštis]
-    F --> G[Žmogus peržiūri juodraštį]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Serveris paskelbia suplanuotu laiku]
-    J --> K[linkedin_post_stats dėl įsitraukimo]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
-## Techninė įgyvendinimo dalis
+## Techninis įgyvendinimas
 
-Toliau pateiktos pamokos yra perduodama šios atvejo analizės dalis.
+Toliau pateiktos pamokos – projektavimo reikalavimai, kuriuos reikia įvertinti integruojant, galinčioje
+atlikti įrašymo veiksmus; tai nėra teiginiai, kad neįvykdyta tiekėjo elgsena buvo patikrinta.
 
-### Atvira atranka, autentifikuotas vykdymas
+### Atviras galimybių aptikimas, autentifikuotas vykdymas
 
-`tools/list` teikiamas be kredencialų; kiekvienas `tools/call` reikalauja žetono
-ir kitaip grąžina `401` su `WWW-Authenticate` antrašte, nukreipiančia į
-apsaugoto ištekliaus meta duomenis. Serverio senesnis galinis taškas taip pat atsako į
-neautentifikuotą `initialize` klientams, naudojantiems protokolo versijas prieš
-`2026-07-28`; dabartiniai klientai to sinonimu nebevartoja.
+Įgyvendinant schemas galima pateikti viešai, o vykdymui reikalauti autorizacijos,
+arba apsaugoti ir schemas, ir vykdymą. Nemanykite, kad Publora leidžia
+anoniminę prieigą prie `tools/list`: paskelbtoje šaltinio momentinėje kopijoje prieš apdorojant
+MCP užklausas
+([šaltinį](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Šis serveriui būdingas atskyrimas leidžia registrams, katalogams ir klientams be slapto rakto
-peržiūrėti įrankių pavadinimus, schemas ir anotacijas, tuo pat metu blokuojant anoniminį
-vykdymą. Atvira atranka yra diegimo pasirinkimas, o ne MCP reikalavimas; apsaugotas diegimas
-taip pat gali reikalauti autorizacijos `tools/list`.
+Dabartinį protokolą atitinkančiame įgyvendinime naudokite kiekvienos užklausos metaduomenis ir
+`server/discover`, o ne `initialize` rankos paspaudimą. OAuth apsaugotoms operacijoms vadovaukitės dabartinės specifikacijos
+reikalavimais dėl `401` iššūkio, apsaugoto ištekliaus metaduomenų
+ir autorizacijos serverio aptikimo. Atviras galimybių aptikimas yra diegimo
+pasirinkimas, o ne leidimas iškviesti įrankį.
 
-### Registracija: dinaminė kliento registracija ir kas ją pakeičia
+### Registracija: dinaminė kliento registracija ir kuo ji pakeičiama
 
-Serveris reklamuoja `/.well-known/oauth-protected-resource` ir `/.well-known/oauth-authorization-server`, ir palaiko autorizacijos kodo srautą su PKCE (`S256`), atnaujinimo žetonus bei **dinaminę kliento registraciją**.
+Tiekėjas dokumentuoja prisijungimą per naršyklę naudojant OAuth, tačiau čia nepatikrinti priglobtos paslaugos metaduomenys, PKCE,
+atnaujinimo žetonų elgsena ir registracijos mechanizmai.
+Prieš pasirinkdami registracijos eigą patikrinkite faktinius apsaugoto ištekliaus metaduomenis ir susijusį
+autorizacijos serverį.
 
-Dinaminė registracija pašalino rankinį žingsnį senuose klientuose: be jos
-kiekvienas klientas turėjo gauti iš tiekėjo išduotą `client_id`.
+Dinaminė kliento registracija (DCR) leidžia klientui užsiregistruoti autorizacijos
+serveryje. MCP 2026-07-28 specifikacijoje ją laikykite pasenusiu suderinamumo mechanizmu.
+Rekomenduojama alternatyva – kliento ID metaduomenų dokumentas (CIMD): klientas
+pateikia savo metaduomenis HTTPS URL adresu, kuris naudojamas kaip jo `client_id`. Taip pat palaikoma išankstinė registracija.
+Klientai tikrina autorizacijos atsakymo išdavėją, naudoja PKCE
+ir prašo žetonų numatytam ištekliui. Prieš manydami, kad serveris palaiko CIMD,
+patikrinkite patį serverį.
 
-Tai vertinkite kaip suderinamumo elgesį, o ne kaip kopijuotiną dizainą. 2026-07-28 specifikacijos pataisa nustoja naudoti dinaminę kliento registraciją ir vietoje jos rekomenduoja Kliento ID meta informacijos dokumentus, kai klientas talpina meta dokumentą stabiliu HTTPS URL adresu ir tas URL *yra* `client_id`. DCR šiandien veikia, bet naujai kuriamas serveris turėtų planuoti CIMD ir DCR naudoti tik vyresniems klientams.
+### Įrankių anotacijos – ne puošmena
 
-### Įrankių anotacijos nėra tik papuošimai
+Savo įgyvendinime įrankiams nurodykite prasmingus pavadinimus ir taikytinas užuominas:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, ir `openWorldHint`.
 
-Kiekvienas įrankis turi `title` ir taikomas užuominas: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+klientai, pateikdami patvirtinimo pasirinkimus, gali atsižvelgti į šias užuominas. Jos yra
+nepatikimos užuominos, o ne autorizacija ar patvirtinimo užtikrinimas; serveris privalo užtikrinti
+savo taisyklių laikymąsi. Patikrinkite kiekvieno jungčių katalogo dabartinius peržiūros reikalavimus,
+o ne manykite, kad visur taikoma viena politika.
 
-Dvi priežastys investuoti į jas. Pirma, klientai naudoja užuominas, kad nuspręstų, ką patvirtinti su vartotoju – klientas gali automatiškai atlikti tik skaitymui skirtą užklausą ir sustoti patvirtinimui prieš trynimą. Specifikacija aiškiai nurodo, kad anotacijos yra nepatikimos užuominos, o ne autorizacijos mechanizmas: jos formuoja, ką klientas siūlo atlikti, jos nieko nesustabdo serveryje, o serveris vis tiek turi vykdyti savo taisykles. Antra, didžiosios jungiamųjų katalogų peržiūros dabar jų *reikalauja*; serveris, kurio įrankiai neturi antraščių ir užuominų, bus atmestas nepriklausomai nuo veikimo kokybės.
+### Pasirūpinkite, kad identifikatorių nebūtų galima išgalvoti
 
-### Padarykite identifikatorius neįmanomus išgalvoti
+Kopijuokite platformos identifikatorius iš `list_connections` , o ne spėliokite.
+Savo serveryje prieš keičiant ar publikuojant įrašą patikrinkite šių identifikatorių galiojimą ir nuosavybę.
+Tiekėjo atliekamo atmetimo elgsena čia nebuvo patikrinta.
 
-Platformos identifikatoriai yra neaiškūs tekstiniai simboliai, grąžinami per `list_connections`, ir schemos aprašyme aiškiai nurodoma, kad juos būtina kopijuoti pažodžiui ir niekada nebandyti spėti. Serveris atmeta bet ką kitą.
+Atmeskite nežinomus ar neautorizuotus identifikatorius, užuot veikę pagal spėjamą reikšmę.
 
-Modeliai moka spėlioti. Bet kuris rašyti galintis serveris turėtų manyti, kad kažkada identifikatorius bus sugalvotas ir tą klaidingą kelią reikia pripažinti kaip nesėkmę garsiai ir anksti, o ne veikti remiantis panašiu į teisingą vertimu.
+### Nutraukite veiksmą prieš publikavimą ir pateikite aiškų pranešimą
 
-### Nepavykti prieš leidybą su aiškia klaidos žinute
+Kai kuriems tinklams reikalinga medija. Prieš planuodami patikrinkite konkrečios platformos reikalavimus
+ir pateikite klaidą, kurioje nurodytas trūkstamas reikalavimas.
 
-Kai kurie tinklai nepriima tik teksto pranešimų ir reikalauja paveikslėlio arba vaizdo įrašo. Tai tikrinama, kai pranešimas planuojamas, ir klaidos pranešime nurodoma platforma ir trūkstamas reikalavimas.
+Pavyzdžiui, „Instagram“ reikia medijos – pridėkite vaizdą arba vaizdo įrašą“ yra aiškiau
+nei bendro pobūdžio `400` klaidos pranešimas.
 
-Agentas gali atsigauti iš „Instagram reikalauja medijos – pridėkite paveikslėlį arba vaizdo įrašą“ be papildomo vėlinimo. Jis negali atsigauti iš bendros `400` klaidos.
+### Užtikrinkite saugų pakartotinį bandymą
 
-### Užtikrinkite pakartojimų saugumą
+Nemanykite, kad `create_post` arba `update_post` priima ar užtikrina
+idempotentiškumo rakto naudojimą: jų elgsena priglobtoje paslaugoje nebuvo patikrinta. Išsiaiškinkite dabartines
+schemas ir perskaitykite teikėjo pakartotinių bandymų sutartį. Jei dėl skirtajam laikui pasibaigusio laukimo neaišku, ar įrašas buvo publikuotas,
+prieš kartodami užklausą patikrinkite esamą įrašą, užuot kūrę
+dar vieną.
 
-Du įrankiai, kurie kuria turinį, `create_post` ir `update_post`, priima idempotencijos raktą: pakartotinai jį panaudojus identišku užklausimu, grąžinamas originalus atsakymas vietoje antro pranešimo sukūrimo. Agentų vykdymo aplinkos bando iš naujo laukiant atsakymo; be idempotencijos, lėtas atsakymas tampa pasikartojančiu paskelbimu. Kiti rašymo įrankiai – trinimai, medijų veiksmai, LinkedIn reakcijos ir komentarai – neturi tokio rakto, todėl pakartojimas ten automatiškai nesaugus. Svarbu žinoti, kurie jūsų mutacijų veiksmai yra apsaugoti, o kurie ne.
+Jei valdote serverį, priimkite idempotentiškumo raktą, susiekite jį su iškvietėju ir
+užklausa, atmeskite prieštaringą pakartotinį naudojimą ir identiškų
+pakartotinių užklausų atveju grąžinkite įrašytą rezultatą. Prieš pasikliaudami šia garantija, išbandykite pasikartojančias ir lygiagrečias užklausas naudodami įterptą publikavimo
+teikėją.
 
-### Suteikite galimybę testuoti be jokios leidybos
+### Suteikite galimybę testuoti nieko nepublikuojant
 
-Serveris priima rezervuotą tikslą `publora-playground`, kuris yra patikrinamas ir pripažįstamas kaip tikras tikslas, o tada atmestas – niekas nepatenka į gyvą paskyrą. Tai aprašyta pačioje įrankių schemoje, kurią bet kuris klientas gali perskaityti be kredencialų: `platforms` laukas `create_post` dokumente apibūdina tai kaip „prisijungimo testavimo tikslą, kuriam nereikia tikro prisijungimo – pranešimas pripažįstamas ir atmetamas, nieko nepaskelbiama“. Jį iškvieskite perduodami vienintelį įrašą: `platforms: ["publora-playground"]`.
+Testuodami įrašymo veiksmus naudokite tiekėjo dokumentuotą smėliadėžę arba įterptą publikavimo
+komponentą. Sugalvota paskirties vietos eilutė nėra saugumo riba; nemanykite, kad ji
+neleidžia publikuoti.
 
-Tai pasirodė esą viena iš naudingiausių visos sąsajos detalių. Jungiamųjų katalogų peržiūros, dalyviai ir CI gali išbandyti visą rašymo kelią nuo pradžios iki pabaigos be jokios žalos tikrai auditorijai. Bet kuris MCP serveris su negrįžtamais veiksmais naudos dokumentuotą neveikiančią paskirties vietą.
+Jei valdote serverį, testavimo prisijungimo duomenis ir paskirties vietas atskirkite nuo
+gamybinės aplinkos, patikrinkite patvirtinimo ir pasikartojančių užklausų tvarkymą bei patvirtinkite, kad
+publikavimo komponentas negavo užklausos, skirtos tikrai paskyrai. Nevykdykite keitimų veiksmų bandymų vien tam,
+kad išsiaiškintumėte, ar egzistuoja nedokumentuota neveikimo funkcija.
 
-## Rezultatai ir poveikis
+## Praktika ir patikra
 
-- Leidybos žingsnis perkeltas iš naršyklės į tą pačią pokalbių vietą, kur kuriamas turinys, o juodraščio pirmumo įprotis palaiko žmogaus kontrolę. Būkite tikslūs, ką tai reiškia: juodraštis yra sutartis, o ne riba. Tas pats kredencialas gali suplanuoti arba paskelbti, todėl kas nors, kam reikia tikro patvirtinimo, turi tai užtikrinti įrankio aplinkos ribose — atskiri kredencialai arba politikos sluoksnis prieš serverį.
-- Tinklo skirtumai — medijų reikalavimai, temų atskyrimas, atsakymų kontrolė — tvarkomi vieną kartą serveryje užuot kiekviename agentų kalbėjime su juo.
-- Tas pats serveris aptarnauja keletą MCP klientų be išduotų iš anksto kredencialų.
-    Dabartiniai klientai gali naudoti Kliento ID Meta informacijos dokumentus; DCR išlieka atsarginė
-    galimybė vyresniems klientams.
-- Aukščiau nurodytos dizaino nuostatos buvo formuotos tiek jungiamųjų katalogų peržiūrų, tiek vartotojų reikalavimų: anotacijos, OAuth ir saugus testavimo tikslas buvo patvirtinti bent vieno iš jų.
+Remdamiesi pirmiau pateiktu scenarijumi, parenkite trijų žingsnių pasiūlymą: parodyti juodraštį ir
+paskirties vietą žmogui, užfiksuoti patvirtinimą, o tada suplanuoti patvirtinto turinio publikavimą.
+Tarkime, kad planavimo iškvietimas baigiasi dėl skirtojo laiko. Aklai nesiųskite antros užklausos:
+pirmiausia patikrinkite esamą įrašą ir teikėjo pakartotinių bandymų sutartį. Vien užklausa
+neužtikrina patvirtinimo; jį privalo užtikrinti politikos sluoksnis arba atskiri prisijungimo duomenys.
+—
+
+Jei nepavyksta tik skaitymo galimybių aptikimo užklausa, patikrinkite teikėjo autentifikavimo ir
+protokolo dokumentaciją. Netikrinkite leidimų bandydami publikuoti tikroje
+paskyroje. Jei nėra dokumentuotos smėliadėžės, atlikite šią užduotį tik teoriškai.
+
+## Santrauka
+
+- Publikavimo veiksmas buvo perkeltas iš naršyklės į tą patį pokalbį, kuriame kuriamas turinys, o įprotis pirmiausia parengti juodraštį leidžia žmogui dalyvauti procese. Svarbu tiksliai įvardyti, ką tai reiškia: juodraštis yra susitarimas, o ne saugumo barjeras. Tie patys prisijungimo duomenys gali būti naudojami planuoti ar publikuoti, todėl norintiems tikro patvirtinimo barjero reikia jį užtikrinti už įrankių sąsajos ribų – naudojant atskirus prisijungimo duomenis arba prieš serverį įterptą politikos sluoksnį.
+- Skirtingų tinklų ypatumai – medijos reikalavimai, gijos, atsakymų valdikliai – apdorojami vieną kartą serveryje, o ne kiekviename su juo sąveikaujančiame agente.
+- Tiekėjas dokumentuoja integracijas su keliais klientais. Ar konkreti
+  integracija palaiko dabartinio protokolo galimybių aptikimą arba CIMD, reikia
+  patikrinti atskirai; nė vienas iš šių dalykų čia nebuvo patikrintas.
 
 ## Nuorodos
 
-- [Publora MCP Server (šaltinis)](https://github.com/publora/mcp-server)
-- [Publora API ir MCP dokumentacija](https://docs.publora.com)
-- [MCP registracijos įrašas: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP specifikacija — Autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP specifikacija — Įrankių anotacijos](https://modelcontextprotocol.io/docs/concepts/tools)
+- [„Publora MCP Server“ (šaltinio kodas)](https://github.com/publora/mcp-server)
+- [„Publora“ API ir MCP dokumentacija](https://docs.publora.com)
+- [MCP registro įrašas: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [MCP specifikacija – autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP specifikacija – įrankiai ir anotacijos](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Kas toliau
 
-- Paimkite MCP serverį, kurį kuriate, ir patikrinkite tris pigiausius laimėjimus čia: anotacijas kiekvienam įrankiui, idempotencijos raktą kiekvienam rašymui ir dokumentuotą neveikiančią paskirties vietą.
-- Išbandykite atviros atrankos modelį: kvieskite `tools/list` viešam nuotoliniam serveriui be kredencialų, po to kvieskite įrankį ir peržiūrėkite `401` iššūkį.
-- Apsvarstykite, ką „atšaukimas“ reiškia jūsų srityje. Leidyboje yra juodraščiai ir trynimas; jei jūsų veiksmai neturi lygiaverčių, patvirtinimas turėtų būti įrankio dizaine, o ne užklausoje.
+- Ankstesnė pasirenkama atvejo analizė: [API valdymas](./apimsample.md)
+- Grįžti į: [Atvejų analizės](./README.md)
+- Po atvejų analizės: [Išplėstinės temos](../05-AdvancedTopics/README.md)
 
 ---
 

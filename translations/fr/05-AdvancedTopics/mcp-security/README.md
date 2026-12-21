@@ -142,7 +142,6 @@ ils ne sont pas une preuve contre l'injection d'invite ni une frontière d'autor
 Testez les faux positifs, faux négatifs, pannes et exigences de rétention des données avant de les activer.
 Aucune intégration en direct de Content Safety n'est revendiquée ici.
 
-
 ## Surveillance et chaîne d'approvisionnement
 
 Écrivez les journaux stdio sur stderr et utilisez OpenTelemetry ou votre pipeline de télémétrie approuvé

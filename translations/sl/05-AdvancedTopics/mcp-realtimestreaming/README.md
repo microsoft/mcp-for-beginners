@@ -1,638 +1,338 @@
-# Protokol konteksta modela za pretočne podatke v realnem času
+# Obdelava podatkov v realnem času prek MCP
 
-## Pregled
+> Ta lekcija obravnava [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Pretočni podatki v realnem času so postali bistveni v današnjem svetu, ki temelji na podatkih, kjer podjetja in aplikacije potrebujejo takojšen dostop do informacij za pravočasno odločanje. Protokol konteksta modela (MCP) predstavlja pomemben napredek pri optimizaciji teh procesov pretočnih podatkov v realnem času, izboljšuje učinkovitost obdelave podatkov, ohranja kontekstno celovitost in izboljšuje splošno zmogljivost sistema.
+Izvedljivi primeri uporabljajo Python **3.13.17** in `mcp` **2.3.0** iz
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Ta modul raziskuje, kako MCP preoblikuje pretočne podatke v realnem času z zagotavljanjem standardiziranega pristopa k upravljanju konteksta med AI modeli, pretočnimi platformami in aplikacijami.
+**Stopnja 5 · Napredno · Ocenjenih 60–120 minut**, brez priprave okolja, prenosov
+in zagotavljanja virov v oblaku. Dokončajte [Modul 09](../../09-CaseStudy/README.md)
+in pripravite [lokalno testno okolje](../README.md#run-and-validate).
+Posrednik je storitev, ki prejema dogodke in jih posreduje med aplikacijami.
+Naročnina Pulsar določa, kako si odjemalci delijo sporočila in potrjujejo njihov prejem.
+Dogodki, posredovani s strežnika (SSE) so način, kako strežnik pošilja dogodke prek HTTP.
 
-## Uvod v pretočne podatke v realnem času
+## Učni cilji
 
-Pretočni podatki v realnem času so tehnološki paradigmi, ki omogočajo neprekinjeno prenašanje, obdelavo in analizo podatkov med njihovim generiranjem, kar sistemom omogoča takojšnje odzivanje na nove informacije. V nasprotju s tradicionalnim paketnim procesiranjem, ki deluje nad statičnimi množicami podatkov, pretočni procesi obdelujejo podatke med premikanjem, kar zagotavlja vpoglede in ukrepe z minimalno zakasnitvijo.
+- Razlikovati med pretakanjem podatkov posrednika in pretakanjem odgovorov MCP.
+- Obdelati omejen paket dogodkov z napredkom, vezanim na zahtevo.
+- Uporabiti pravilnike za nadzor pretoka, preklic, vrstni red in ponovno predvajanje.
+- Izbrati med ročico opravila, naročnino in napredkom zahteve ter
+  obravnavati napake pri vsakem od njih.
+- Zasnovati integracijo s Kafko/in Pulsarjem za interoperabilno končno točko MCP.
 
-### Osnovni koncepti pretočnih podatkov v realnem času:
+## Zagon primera
 
-- **Neprekinjen podatkovni tok**: Podatki se obdelujejo kot neprekinjen, neskončen tok dogodkov ali zapisov.
-- **Obdelava z nizko zakasnitvijo**: Sistemi so zasnovani, da zmanjšajo čas med generiranjem podatkov in njihovo obdelavo.
-- **Razširljivost**: Arhitekture pretočnega prenosa morajo obvladovati spremenljive količine in hitrost podatkov.
-- **Odpornost na napake**: Sistemi morajo biti odporni na okvare, da zagotovijo neprekinjen tok podatkov.
-- **Stanjno obdelovanje**: Ohranjanje konteksta med dogodki je ključno za smiselno analizo.
+Začnite z `stream_observations` v
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Obdela 1–10
+sintetičnih opazovanj, po vsakem sporoči napredek in vrne končni
+strukturirani rezultat. Sintetične vrednosti so izrecni testni podatki, ne
+nadomestna rešitev za produkcijsko okolje v primeru izpada posrednika.
 
-### Protokol konteksta modela in pretočni prenos v realnem času
+Iz `05-AdvancedTopics`:
 
-Protokol konteksta modela (MCP) rešuje več ključnih izzivov v okoljih pretočnega prenosa v realnem času:
-
-1. **Kontekstualna kontinuiteta**: MCP standardizira, kako se kontekst ohranja med distribuiranimi pretočnimi komponentami, zagotavljajoč, da imajo AI modeli in procesne enote dostop do ustreznega zgodovinskega in okoljskega konteksta.
-
-2. **Učinkovito upravljanje stanj**: Z zagotavljanjem strukturiranih mehanizmov za prenos konteksta, MCP zmanjšuje režijske stroške upravljanja stanj v pretočnih cevovodih.
-
-3. **Medsebojna združljivost**: MCP ustvarja skupni jezik za deljenje konteksta med različnimi pretočnimi tehnologijami in AI modeli, kar omogoča bolj prilagodljive in razširljive arhitekture.
-
-4. **Kontekst, optimiziran za pretočni prenos**: Implementacije MCP lahko prioritetno določijo, kateri elementi konteksta so najpomembnejši za odločanje v realnem času, optimizirajo pa zmogljivost in natančnost.
-
-5. **Prilagodljivo obdelovanje**: Z ustreznim upravljanjem konteksta prek MCP lahko pretočni sistemi dinamično prilagajajo obdelavo glede na spreminjajoče se pogoje in vzorce v podatkih.
-
-V sodobnih aplikacijah, od omrežij IoT senzorjev do finančnih trgovalnih platform, integracija MCP s pretočnimi tehnologijami omogoča bolj inteligentno, kontekstno zavedajočo se obdelavo, ki se lahko ustrezno odzove na kompleksne, spreminjajoče se situacije v realnem času.
-
-## Cilji učenja
-
-Do konca te lekcije boste lahko:
-
-- Razumeli temelje pretočnih podatkov v realnem času in njihove izzive
-- Pojasnili, kako protokol konteksta modela (MCP) izboljšuje pretočni prenos v realnem času
-- Implementirali rešitve pretočnega prenosa na osnovi MCP s priljubljenimi ogrodji, kot sta Kafka in Pulsar
-- Oblikovali in uvedli odpornim na napake, visoko zmogljive pretočne arhitekture z MCP
-- Uporabljali koncepte MCP v uporabi za IoT, finančno trgovanje in analitiko, ki jo poganja AI
-- Ocenili nove trende in prihodnje inovacije v tehnologijah pretočnega prenosa MCP
-
-
-### Določitev in pomen
-
-Pretočni podatki v realnem času vključujejo neprekinjeno generiranje, obdelavo in dostavo podatkov z minimalno zakasnitvijo. V nasprotju s paketnim procesiranjem, kjer se podatki zbirajo in obdelujejo v skupinah, se pretočni podatki obdelujejo postopoma, ko prispejo, kar omogoča takojšnje vpoglede in ukrepe.
-
-Ključne značilnosti pretočnih podatkov v realnem času vključujejo:
-
-- **Nizka zakasnitev**: Obdelava in analiza podatkov v milisekundah do sekundah
-- **Neprekinjen tok**: Neprekinjeni tokovi podatkov iz različnih virov
-- **Takojšnja obdelava**: Analiza podatkov takoj ob njihovem prihodu namesto v paketih
-- **Arhitektura, ki temelji na dogodkih**: Odzivanje na dogodke takoj, ko se zgodijo
-
-### Izzivi pri tradicionalnem pretočnem prenosu podatkov
-
-Tradicionalni pristopi k pretočnemu prenosu podatkov imajo več omejitev:
-
-1. **Izguba konteksta**: Težave pri ohranjanju konteksta med distribuiranimi sistemi
-2. **Težave z razširljivostjo**: Izazivi pri prilagajanju za upravljanje velike količine in hitrosti podatkov
-3. **Kompleksnost integracije**: Težave z združljivostjo med različnimi sistemi
-4. **Upravljanje zakasnitev**: Uravnoteženje prepustnosti z časom obdelave
-5. **Konsistentnost podatkov**: Zagotavljanje natančnosti in popolnosti podatkov po celotnem toku
-
-## Razumevanje protokola konteksta modela (MCP)
-
-### Kaj je MCP?
-
-Protokol konteksta modela (MCP) je standardiziran komunikacijski protokol, zasnovan za učinkovito interakcijo med AI modeli in aplikacijami. V kontekstu pretočnih podatkov v realnem času MCP nudi okvir za:
-
-- Ohranjanje konteksta po celotni podatkovni cevi
-- Standardizacijo formatov izmenjave podatkov
-- Optimizacijo prenosa velikih nizov podatkov
-- Izboljšanje komunikacije med modeli in med modelom in aplikacijo
-
-### Osnovne sestavine in arhitektura
-
-Arhitektura MCP za pretočni prenos v realnem času sestoji iz več ključnih komponent:
-
-1. **Upravitelji konteksta**: Upravljajo in vzdržujejo kontekstualne informacije po celotnem pretočnem cevovodu
-2. **Procesorji toka**: Obdelujejo dohodne pretočne podatke z uporabo kontekstno zavedajočih tehnik
-3. **Protokolni vmesniki**: Pretvarjajo med različnimi pretočnimi protokoli ob ohranjanju konteksta
-4. **Shramba konteksta**: Učinkovito shranjuje in pridobiva kontekstualne informacije
-5. **Povezovalniki pretočnega prenosa**: Povezujejo se z različnimi pretočnimi platformami (Kafka, Pulsar, Kinesis itd.)
-
-```mermaid
-graph TD
-    subgraph "Viri podatkov"
-        IoT[IoT naprave]
-        APIs[API-ji]
-        DB[Baze podatkov]
-        Apps[Programske aplikacije]
-    end
-
-    subgraph "MCP pretakalna plast"
-        SC[Pretakalni priključki]
-        PA[Protokočni adapterji]
-        CH[Obdelovalci konteksta]
-        SP[Procesorji pretokov]
-        CS[Skladišče konteksta]
-    end
-
-    subgraph "Obdelava in analitika"
-        RT[Analitika v realnem času]
-        ML[ML modeli]
-        CEP[Obdelava kompleksnih dogodkov]
-        Viz[Vizualizacija]
-    end
-
-    subgraph "Aplikacije in storitve"
-        DA[Avtomatizacija odločanja]
-        Alerts[Sistemi za obveščanje]
-        DL[Jezerce/podatkovno skladišče]
-        API[API storitve]
-    end
-
-    IoT -->|Podatki| SC
-    APIs -->|Podatki| SC
-    DB -->|Spremembe| SC
-    Apps -->|Dogodki| SC
-    
-    SC -->|Surovi pretoki| PA
-    PA -->|Normalizirani pretoki| CH
-    CH <-->|Operacije s kontekstom| CS
-    CH -->|Podatki obogateni s kontekstom| SP
-    SP -->|Obdelani pretoki| RT
-    SP -->|Značilnosti| ML
-    SP -->|Dogodki| CEP
-    
-    RT -->|Vpogledi| Viz
-    ML -->|Napovedi| DA
-    CEP -->|Kompleksni dogodki| Alerts
-    Viz -->|Nadzorne plošče| Users((Uporabniki))
-    
-    RT -.->|Zgodovinski podatki| DL
-    ML -.->|Rezultati modela| DL
-    CEP -.->|Zapisi dogodkov| DL
-    
-    DA -->|Dejanja| API
-    Alerts -->|Obvestila| API
-    DL <-->|Dostop do podatkov| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Kako MCP izboljšuje obdelavo podatkov v realnem času
+Test pokliče uradni SDK, preveri vrstni red opazovanj in tri
+posodobitve napredka ter preveri končni `resultType: "complete"`.
+V izhodu odjemalca poiščite rezultat, ki vsebuje tri opazovanja z
+vrednostmi zaporedja `0`, `1`in `2`. Če uvoz Pythona ne uspe, aktivirajte
+okolje iz [nastavitev modula](../README.md#run-and-validate).
+Prilagojevalnik [čakalne vrste](../../../../05-AdvancedTopics/samples/queue_transport.py) prikazuje omejene
+čakalne vrste z enim sporočilom in deterministično čiščenje prenosa.
 
-MCP rešuje tradicionalne izzive pretočnega prenosa z:
+## Tri različne vrste tokov
 
-- **Kontekstualno celovitostjo**: Ohranjanje odnosov med podatkovnimi točkami po celem cevovodu
-- **Optimiziranim prenosom**: Zmanjševanje odvečnosti pri izmenjavi podatkov skozi inteligentno upravljanje konteksta
-- **Standardiziranimi vmesniki**: Zagotavljanje doslednih API-jev za pretočne komponente
-- **Zmanjšano zakasnitvijo**: Minimiziranje režijskih stroškov obdelave z učinkovitim ravnanjem s kontekstom
-- **Izboljšano razširljivostjo**: Podpora lateralnemu širjenju ob ohranjanju konteksta
+| Tok | Namen | Življenjska doba |
+| --- | --- | --- |
+| Tema posrednika | Trajni dogodki in kontrolne točke | Neodvisno od MCP |
+| Odgovor orodja/napredek | Poročanje o delu za eno operacijo | Ta zahteva |
+| `subscriptions/listen` | Obvestila o spremembah, če so omogočena | En tok POST |
 
-## Integracija in izvedba
+Samovoljnih telemetričnih podatkov ne pošiljajte kot obvestil MCP o spremembah virov in
+ne puščajte zahteve orodja odprte v nedogled kot splošne naročnine na posrednika. Izpostavite omejene
+poizvedbe, posnetke stanja ali ročice kazalcev, ki jih izda strežnik in so primerne za
+aplikacijo. Ročice morajo poteči, biti preklicljive in zahtevati avtorizacijo ob vsaki uporabi.
 
-Sistemi pretočnih podatkov v realnem času zahtevajo skrbno arhitekturno zasnovo in izvedbo, da ohranijo tako zmogljivost kot kontekstualno celovitost. Protokol konteksta modela ponuja standardiziran pristop za integracijo AI modelov in pretočnih tehnologij, kar omogoča bolj sofisticirane, kontekstualno zavedajoče procesne cevovode.
+MCP nima inicializacije ali protokolarne seje, skupne za celotno povezavo. Če se
+tok odgovora prekine, se izgubi zahteva, ki je še v teku; trenutni Streamable HTTP ne omogoča
+nadaljevanja prek ID-jev dogodkov SSE ali `Last-Event-ID`. Kazalec aplikacije lahko
+podpira namerno ponovno predvajanje, vendar to ne pomeni, da je prenos mogoče nadaljevati.
 
-### Pregled integracije MCP v pretočne arhitekture
+## Vprašaj pozneje, povej mi, ko se spremeni, ali povej mi, kako napreduje
 
-Izvedba MCP v okoljih pretočnega prenosa v realnem času vključuje več ključnih premislekov:
+Ko odjemalec ne more preprosto čakati na odgovor, zastavlja eno od treh
+vprašanj. MCP 2026-07-28 za vsako ponuja drugačen mehanizem, vsak
+pa odpove na drugačen način. Izberite glede na vprašanje, ki ga zastavljate, ne glede na besedo
+»pretakanje«:
 
-1. **Serilizacija in prenos konteksta**: MCP nudi učinkovite mehanizme za kodiranje kontekstualnih informacij v pretočnih podatkovnih paketih, kar zagotavlja, da bistveni kontekst spremlja podatke skozi celoten procesni cevovod. To vključuje standardizirane formate serializacije, optimizirane za pretočni prenos.
+| Vzorec | Mehanizem MCP | Tok, ki ga uporablja | Kdo ga začne | Kaj se zgodi ob napaki | Kaj odjemalec naredi nato | Vaja |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Vprašaj pozneje** | Razširitev Tasks, `io.modelcontextprotocol/tasks`. Gre za razširitev Beta, ki jo morate izrecno omogočiti; ni del osnovnega protokola. Klic vrne ročico opravila; nato uporabite `tasks/get`, `tasks/update`, in `tasks/cancel`. | Noben tok ne ostane odprt. Vsako preverjanje stanja je kratka zahteva z lastnim odgovorom. | Odjemalec navede razširitev. Strežnik za vsako zahtevo posebej odloči, ali bo vrnil ročico. | Klic drugega uporabnika `tasks/get` vrne `-32602`. `tasks/cancel` je potrjen, medtem ko je opravilo še vedno `working`. | ID opravila shranite v trajno shrambo in stanje preverjajte v razmikih `pollIntervalMs` dokler opravilo ne doseže končnega stanja. | [Vaja Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Povej mi, ko se katalog spremeni** | Osnovni protokol `subscriptions/listen`, s filtri, kot sta `toolsListChanged` ali `resourceSubscriptions`, potrditvijo in obvestili z oznako ID-ja naročnine. | Lasten dolgotrajni odzivni tok zahteve za poslušanje. | Odjemalec, ki navede želene vrste obvestil. | Tok se konča brez `subscriptions/listen` rezultata. Sprememba, do katere je prišlo med prekinitvijo, se ne predvaja znova. | Znova začnite poslušati z novim ID-jem zahteve, počakajte na novo potrditev in nato znova preberite podatke, od katerih ste odvisni. | [Vaja z naročninami](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Povej mi, kako napreduje ta zahteva** | Osnovni protokol `notifications/progress`, povezan z `progressToken` ki ga je zahteva poslala v `_meta`. | Odzivni tok te posamezne zahteve. | Odjemalec, ki pošlje `progressToken`. Strežnik odloči, ali bo poročal o napredku. | Odgovor se izgubi, potem ko napredek doseže 2 od 2. Nič ne nadaljuje toka ali znova dostavi odgovora. | Znova preberite podatke, da ugotovite izid, ali pošljite novo zahtevo z novim ID-jem zahteve. Pri pisanju pošljite ključ operacije. | [Vaja z naročninami, tok klica](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Stanjna pretočna obdelava**: MCP omogoča bolj inteligentno stanjno obdelavo z vzdrževanjem dosledne predstavitve konteksta med procesnimi vozlišči. To je posebej dragoceno v distribuiranih pretočnih arhitekturah, kjer je upravljanje stanj tradicionalno zahtevno.
+Uporabite jih lahko skupaj. Vaja z naročninami ohranja odprt tok poslušanja
+med klicem orodja, ki poroča o napredku, odjemalec pa oba toka razlikuje
+po `subscriptionId` in `progressToken`.
 
-3. **Čas dogodka v primerjavi s časom obdelave**: Implementacije MCP v pretočnih sistemih morajo nasloviti pogost izziv razlikovanja med časom dogodkov in časom njihove obdelave. Protokol lahko vključuje časovni kontekst, ki ohranja semantiko časov dogodkov.
+### Zajem in preverjanje sledi
 
-4. **Upravljanje povratnega pritiska (backpressure)**: Z zagotavljanjem standardiziranega ravnanja s kontekstom MCP pomaga upravljati povratni pritisk v pretočnih sistemih, kar omogoča komponentam, da komunicirajo svoje zmogljivosti obdelave in ustrezno prilagodijo tok.
+Vsaka spodnja sled napake izvira iz dejanskega zagona lastne strežniške kode vaj,
+ne iz ročno sestavljenega primera. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) zažene
+vsak scenarij v ločenem procesu Pythona, zabeleži vsako sporočilo in sproži
+eno napako. Iz `05-AdvancedTopics/mcp-realtimestreaming/traces`, zaženite:
 
-5. **Kontekstno okensko filtriranje in agregacija**: MCP omogoča bolj zapletene operacije okenskega filtriranja z zagotavljanjem strukturiranih predstavitev časovnih in relacijskih kontekstov, kar omogoča bolj smiselne agregacije po pretočnih dogodkih.
-
-6. **Obdelava natančno enkrat**: V pretočnih sistemih, ki zahtevajo natančno enkrat semantiko, lahko MCP vključi metapodatke o obdelavi, da pomaga pri sledenju in preverjanju stanja obdelave med distribuiranimi komponentami.
-
-Implementacija MCP v različnih pretočnih tehnologijah ustvarja enoten pristop k upravljanju konteksta, zmanjšuje potrebo po lastni kodi za integracijo, hkrati pa izboljšuje sposobnost sistema za ohranjanje smiselnega konteksta, ko podatki potujejo skozi cevovod.
-
-### MCP v različnih ogrodjih za pretočni prenos podatkov
-
-Ti primeri sledijo trenutni specifikaciji MCP, ki se osredotoča na protokol na osnovi JSON-RPC z različnimi mehanizmi prenosa. Koda prikazuje, kako lahko implementirate lastne prenose, ki integrirajo pretočne platforme, kot sta Kafka in Pulsar, ob ohranjanju polne združljivosti s protokolom MCP.
-
-Primeri so zasnovani tako, da prikažejo, kako je mogoče pretočne platforme povezati z MCP, da se zagotovi obdelava podatkov v realnem času, hkrati pa ohrani kontekstualna ozaveščenost, ki je osrednja za MCP. Ta pristop zagotavlja, da vzorci kode natančno odražajo trenutno stanje specifikacije MCP od junija 2025.
-
-MCP je mogoče integrirati s priljubljenimi pretočnimi ogrodji, vključno z:
-
-#### Integracija Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Prilagojena transportna razred za povezavo MCP s Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Razčleni vrednost sporočila kot JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Sproži povratne klice
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Primer uporabe Kafka MCP transporta
-async def kafka_mcp_example():
-    # Ustvari MCP odjemalca s Kafka transportom
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Ustvari in poveži Kafka transport
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Inicializiraj MCP sejo
-        await client.initialize()
-        
-        # Primer izvajanja orodja preko MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Čisto zaustavitev
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Zaženi primer
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Izvedba Apache Pulsar
+`--check` znova zažene obe vaji in primerja nov zajem s shranjenimi
+testnimi podatki. Izpiše `Checked 3 fixtures: a fresh capture of each lab matches.`
+Skript zaženite brez `--check` za posodobitev testnih podatkov po spremembi vaje.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) bere samo shranjene testne podatke, zato
+ne potrebuje omrežja. Konča se z `Ran 19 tests` in `OK`, vsak test pa je
+poimenovan po trditvi, ki jo preverja, na primer
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Vsak izsek je strnjen v eno vrstico na sporočilo:
 
-# Ustvari lasten MCP prenos, ki uporablja Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Nebloķirajoče sprejemanje s časovnim omejitvijo
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Obdelaj sporočilo
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Potrdi sporočilo
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Negativno potrdi, če je prišlo do napake
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Obravnavaj časovno omejitev ali druge izjeme
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` pomeni odjemalec proti strežniku, `<-` strežnik proti odjemalcu, `XX` pa je strežniško
+  sporočilo, ki ga je preizkusni posrednik zavrgel.
+- `#` vrstice prikazujejo, kaj je videla aplikacija odjemalca, ali korak, ki ga je izvedla vaja.
+- V izsekih ni `jsonrpc`, različice protokola za posamezno zahtevo, `_meta` (podatkov o odjemalcu in zmogljivostih
+  odjemalca), namigov za predpomnjenje, TTL-jev, časovnih žigov opravil,
+  `isError: false`podatkov `type`in `uri` vira `mimeType` v
+  rezultatih branja. Izpuščene so tudi `server/discover` izmenjave `tools/list`
+  . Ohranijo pa `progressToken` in ID naročnine. Testni podatki
+  vsebujejo vsa sporočila, `test_readme_excerpts_come_from_the_fixtures`
+  pa preveri vsako vrstico izseka glede na te podatke.
 
-# Določi vzorčno MCP orodje, ki obdeluje pretočne podatke
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Primer obdelave, ki izkorišča MCP kontekst
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Dostop do konteksta pogovora iz MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Vrni rezultate z nadgrajenim kontekstom
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Sled napake: vprašaj pozneje
 
-# Primer implementacije MCP strežnika z uporabo Pulsar prenosa
-async def run_mcp_server_with_pulsar():
-    # Ustvari MCP strežnik
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Registriraj naše orodje
-    server.register_tool(process_streaming_data)
-    
-    # Ustvari in poveži Pulsar prenos
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Zaženi strežnik s Pulsar prenosom
-        await server.run(transport)
-    finally:
-        await transport.close()
+Vir: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+zajeto iz [vaje Python Tasks](../mcp-tasks/solution/python/README.md)
+prek Streamable HTTP v pomnilniku. Vsak par `->` in `<-` je ena zahteva POST in njen
+odgovor HTTP. Alice in Bob sta ločena odjemalca z lastnima žetonoma za preverjanje pristnosti
+zato vsak začne z ID-jem zahteve 1, `server/discover`. `<taskId>`
+zamenja naključni ID opravila, testni podatki pa nikoli ne zabeležijo `Authorization`
+glave.
 
-# Zaženi strežnik
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Najboljše prakse za uvajanje
+**Kaj prikazuje:** ročica opravila ni poverilnica, potrditev preklica pa ne pomeni, da je delo končano. Bobu je dostop zavrnjen, Aliceino opravilo pa ostane
+aktivno
+dokler poznejše preverjanje stanja ne pokaže `working` končnega stanja `cancelled`.
 
-Pri izvajanju MCP za pretočni prenos v realnem času:
+V `tasks/get` odgovoru `resultType: "complete"` opisuje sam odgovor,
+pa `status` opisuje opravilo. Ta pravila izhajajo iz specifikacije
+[Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Oblikujte za odpornost na napake**:
-   - Izvedite ustrezno ravnanje z napakami
-   - Uporabite čakalne vrste za sporočila, ki so neuspešno obdelana
-   - Oblikujte idempotentne procesorje
+- [Preklic opravila](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  »Ob uspehu strežnik **MORA** potrditi zahtevo s praznim
+  rezultatom.« Opazno stanje opravila "**LAHKO** ostane `working` (ali v katerem drugem
+  nekončnem stanju) po potrditvi.« »Preklic je
+  **kooperativen**: Zahteva sporoča namen, strežnik pa odloči, ali
+  in kdaj mu bo ugodil.«
+- [Varnostni vidiki](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  »Strežniki **MORAJO** pri vsaki zahtevi, povezani z opravilom,
+  preveriti preverjanje pristnosti in avtorizacijo ter zagotoviti, da ima odjemalec dovoljenje za dostop do
+  opravila.«
+- [Preverjanje stanja opravila](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  »Odjemalci **NAJ** ID-je opravil shranijo v trajno shrambo, da se lahko preverjanje stanja
+  nadaljuje po sesutju ali ponovnem zagonu.«
 
-2. **Optimizirajte za zmogljivost**:
-   - Nastavite ustrezne velikosti medpomnilnikov
-   - Uporabite zbiranje paketov, kjer je primerno
-   - Izvedite mehanizme povratnega pritiska
+«Invalid or nonexistent `taskId`« specifikacija v razdelku
+[napake protokola](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+navaja: »Strežniki **MORAJO** vrniti to napako za `tasks/get`«, kar pomeni `-32602`.
+Specifikacija ne določa napake za opravilo drugega klicatelja. Vračanje iste
+`-32602` napake je praksa
+[te vaje](../mcp-tasks/README.md#practice-in-this-lab), da klicatelj ne more
+ugotoviti, ali opravilo nekoga drugega obstaja. Specifikacija odjemalcu prav tako dovoljuje, da preneha preverjati stanje po klicu
+. Če vam je izid pomemben, nadaljujte `tasks/cancel`s preverjanjem stanja: delo se lahko še vedno konča kot
+dokončano `completed`.
 
-3. **Nadzorujte in spremljajte**:
-   - Spremljajte metrike obdelave tokov
-   - Spremljajte propagacijo konteksta
-   - Nastavite opozorila za anomalije
+### Sled napake: povej mi, ko se katalog spremeni
 
-4. **Zavarujte svoje pretočne podatke**:
-   - Izvedite šifriranje za občutljive podatke
-   - Uporabite avtentikacijo in avtorizacijo
-   - Uporabljajte ustrezne dostopne kontrole
+Vir:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+zajeto iz [vaje z naročninami](../../03-GettingStarted/19-subscriptions/README.md)
+prek tokov SDK-ja v pomnilniku, ki prenašajo ista sporočila kot
+stdio. `A`, `writer`, in `B` so tri povezave odjemalcev z enim strežnikom in
+eno tablo. ID-je zahtev določi sam SDK in nič ni zakrito.
 
-
-### MCP v IoT in edge računalništvu
-
-MCP izboljšuje pretočni prenos IoT z:
-
-- Ohranjanjem konteksta naprav po cevovodu obdelave
-- Omogočanjem učinkovitega pretočnega prenosa podatkov od edge do oblaka
-- Podporo analitiki v realnem času na pretočnih podatkih IoT
-- Omogočanjem komunikacije med napravami s kontekstom
-
-Primer: Omrežja senzorjev pametnih mest
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**Kaj prikazuje:** nov tok poslušanja dobi nov ID in novo
+potrditev, ne pa tudi zamujene spremembe. Odjemalec za spremembo izve
+`Missed during disconnect` šele s ponovnim branjem table, ki se je premaknila z
+revizije 0 na revizijo 1.
+
+Ta pravila izhajajo s strani
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+:
+
+- [Potrditev](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  »Strežnik **MORA** poslati `notifications/subscriptions/acknowledged` kot
+  prvo sporočilo, ki nosi ID naročnine, v `_meta` razdelku
+  `io.modelcontextprotocol/subscriptionId`".
+- [Urejeno zapiranje](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  transport, ki se zapre brez končnega rezultata, »pomeni
+  nepričakovano prekinitev povezave, ki jo odjemalec **LAHKO** obravnava kot sprožilec za
+  ponovno povezavo.« Pri stdio »mora odjemalec **PONOVNO** poslati `subscriptions/listen` za
+  ponovno vzpostavitev naročnin — strežnik med ponovnimi povezavami ne ohranja stanja naročnin.«
+  «
+
+Novi tok zamujene spremembe ne dostavi znova, zato odjemalec dohiti dogajanje tako, da po
+novi potrditvi znova prebere podatke. Vaja se naroči na posodobitve enega
+vira. `toolsListChanged`, `promptsListChanged`Filtri
+`resourcesListChanged` uporabljajo isti tok poslušanja, potrditev in
+obnovitev, vendar ta sled teh možnosti ne preizkuša.
+
+### Sled napake: povej mi, kako napreduje ta zahteva
+
+Vir: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+zajeto iz vaj z naročninami za `import_tasks` in `add_task` orodja prek
+istih tokov v pomnilniku. Povezava `C` že ima odprt tok poslušanja. Posrednik zavrže dva odgovora:
+`listen-1` rezultat po `import_tasks` obeh obvestilih o napredku in odgovor na oštevilčeno
+zahtevo. SDK-jev `add_task`sekundni časovni limit nato sporoči
+napako `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Vloga v finančnih transakcijah in trgovanju z visoko frekvenco
+**Kaj prikazuje:** napredek je dosegel 2 od 2, vendar odgovor nikoli ni prispel, zato
+napredek je odjemalcu povedal, da delo poteka, ne pa, kako se je končalo. Odjemalec
+izid uvoza izve z branjem, zapis pa ponovi kot novo zahtevo z
+(ID-jem 4, ne 3) z istim ključem operacije, ki ga strežnik ne uporabi
+dvakrat.
 
-MCP nudi pomembne prednosti za pretočne finančne podatke:
+Ta pravila izhajajo iz specifikacije:
 
-- Ultra-nizka latenca obdelave za trgovalne odločitve
-- Ohranjanje konteksta transakcij skozi obdelavo
-- Podpora kompleksni obdelavi dogodkov s kontekstualno ozaveščenostjo
-- Zagotavljanje konsistentnosti podatkov med distribuiranimi trgovalnimi sistemi
+- [Dnevnik sprememb, večja sprememba 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  »Obvestila, vezana na zahtevo, kot sta `notifications/progress` in
+  `notifications/message` še naprej potekajo po odzivnem toku
+  zahteve, na katero se nanašajo, ne pa po `subscriptions/listen` toku.«
+- [Dnevnik sprememb, večja sprememba 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  »Če se odzivni tok prekine, se zahteva v izvajanju izgubi; odjemalci **MORAJO**
+  jo znova poslati kot novo zahtevo z novim ID-jem zahteve.«
+- [Napredek](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  »Obvestila o napredku **SE MORAJO** ustaviti po zaključku.«
+- [Preklic](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  pri stdio: »Odjemalec **MORA** poslati `notifications/cancelled`
+  obvestilo, ki se sklicuje na ID zahteve.« Pri Streamable HTTP je »zaprtje
+  odzivnega toka SSE signal za preklic.«
 
-### Izboljšanje analitike, ki jo poganja AI
+V teh tokovih v pomnilniku, tako kot pri stdio, si posodobitev poslušanja in napredek
+delita en kanal; `subscriptionId` in `progressToken` ju ohranita ločena. Pri
+Streamable HTTP bi napredek potoval po lastnem toku SSE zahteve `tools/call` POST.
+odzivnem toku `-32001` je koda za časovno omejitev v Python SDK, ne napaka v specifikaciji:
+dnevnik sprememb prepušča `-32000` do `-32019` opredelitvi implementacije. Argument
+`operation_key` je inženirska praksa laboratorija, ne funkcija protokola; glejte
+funkcijo; glejte [dodatne komponente za zanesljivost](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP ustvarja nove možnosti za pretočno analitiko:
+## Povežite Kafka ali Pulsar za orodjem
 
-- Modeliranje in inferenca v realnem času
-- Neprestano učenje iz pretočnih podatkov
-- Kontekstualno zavedena ekstrakcija značilk
-- Večmodelni inferenčni cevovodi s shranjenim kontekstom
+Standardni strežnik MCP ohranite kot javni vmesnik, posrednika pa uporabite kot
+notranjega porabnika. Za Kafka določite teme/avtorizacijo particij,
+lastništvo skupin porabnikov, potrjevanje odmikov in obravnavo dvojnikov. Za Pulsar
+določite vrsto naročnine, potrditve, negativne potrditve in
+politiko ponovne dostave. Ne dovolite, da model določi temo ali naročnino in tako zaobide
+seznam dovoljenih.
 
-## Prihodnji trendi in inovacije
+Omejite notranje čakalne vrste in namesto neomejene porabe pomnilnika uporabite povratni pritisk.
+Posredujte roke in preklic ter med čiščenjem ob zaključku življenjskega cikla
+zaprite porabnike. Ločite potrditev prejema od uspešne obdelave.
+Varno kontrolno točko zabeležite šele, ko je izpolnjen invariant vaše aplikacije.
+MCP niti posrednik samodejno ne zagotavljata učinka natanko enkrat.
 
-### Razvoj MCP v okoljih realnega časa
+Pri IoT uporabite čas dogodka in upoštevajte možnost poznih odčitkov. Pri finančnih ali operativnih
+odločitvah majhne zakasnitve ne enačite s pravilnostjo; določite pravilnike za zastarele podatke in
+dogodke zunaj vrstnega reda. Pri analitiki ločite obremenitve za ponovno predvajanje/in dopolnjevanje za nazaj od
+interaktivnih zahtev ter zaščitite skupne kvote.
 
-V prihodnje pričakujemo, da se bo MCP razvijal za naslavljanje:
+## Preizkusite omejitve in zberite dokaze
 
-- **Integracija kvantnega računalništva**: Priprava na streaming sisteme, ki temeljijo na kvantnem računalništvu
-- **Obdelava na edge napravah**: Prenos več obdelav, ki se zavedajo konteksta, na edge naprave
-- **Avtonomno upravljanje tokov**: Samooptimizirajoči se pretočni cevovodi
-- **Federiran pretočni prenos**: Distribuirana obdelava ob ohranjanju zasebnosti
+Sintetični vir opazovanj zamenjajte s posrednikom, ki ga upravljate sami, pri tem pa ohranite
+omejeni vmesnik orodja. Preizkusite podvojene dogodke in dogodke zunaj vrstnega reda, odpoved porabnika,
+potekel kazalec, preklic in polno notranjo čakalno vrsto. Izmerite
+tudi starost dogodka od začetka do konca, ne le zakasnitve zahteve.
 
-### Potencialni tehnološki napredki
+Lokalni primer preizkuša mejo MCP; ne dokazuje delujoče povezljivosti s
+Kafka/ali Pulsar, trajnega ponovnega predvajanja, uvedbe v oblak, prepustnosti ali
+celovite platforme za obdelavo dogodkov. To preizkusite z vzpostavljenimi posredniki.
 
-Naraščajoče tehnologije, ki bodo oblikovale prihodnost pretočnega MCP:
+Sledi napak uporabljajo prenose v pomnilniku in lažno uro. Ne prikazujejo
+dejanske prekinitve omrežja, delne prekinitve odzivnega toka Streamable HTTP
+med napredovanjem ali laboratorija C# Tasks lab.
 
-1. **Protokoli, optimizirani za AI**: Prilagojeni protokoli, posebej zasnovani za delovne obremenitve AI
-2. **Integracija neuromorfnega računalništva**: Računalništvo, navdihnjeno z delovanjem možganov, za pretočno obdelavo
-3. **Brezstrežni pretočni prenos**: Dogodkovno usmerjen, razširljiv pretočni prenos brez upravljanja infrastrukture
-4. **Distribuirane shrambe konteksta**: Globalno distribuirano, a zelo konsistentno upravljanje konteksta
+## Preverjanje in povzetek
 
-## Praktične vaje
+Ali je tok napredka enega klica orodja trajna naročnina na posrednika?
+Ne. Pripada tej zahtevi; trajno ponovno predvajanje in kontrolne točke so ločene
+skrbi aplikacije in posrednika. Lokalni primer obdela omejen
+sintetični paket, ne dogodkov v živo.
 
-### Vaja 1: Nastavitev osnovnega MCP pretočnega cevovoda
-
-V tej vaji se boste naučili:
-- Konfigurirati osnovno MCP pretočno okolje
-- Implementirati upravitelje konteksta za pretočno obdelavo
-- Preizkusiti in potrditi ohranjanje konteksta
-
-### Vaja 2: Izdelava nadzorne plošče za analitiko v realnem času
-
-Ustvarite popolno aplikacijo, ki:
-- Vnaša pretočne podatke z uporabo MCP
-- Obdeluje tok ob ohranjanju konteksta
-- Prikazuje rezultate v realnem času
-
-### Vaja 3: Izvedba kompleksne obdelave dogodkov z MCP
-
-Napotna vaja zajema:
-- Prepoznavanje vzorcev v tokovih
-- Kontekstualno korelacijo več tokov
-- Generiranje kompleksnih dogodkov s shranjenim kontekstom
-
-## Dodatni viri
-
-- [Specifikacija protokola konteksta modela](https://modelcontextprotocol.io) - Uradna specifikacija MCP in dokumentacija
-- [Dokumentacija Apache Kafka](https://kafka.apache.org/documentation/) - Spoznajte Kafko za pretočno obdelavo
-- [Apache Pulsar](https://pulsar.apache.org/) - Združena platforma za sporočanje in pretočni prenos
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Celovita knjiga o arhitekturah pretočnega prenosa
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Upravljana storitev pretočnih dogodkov
-- [Dokumentacija MLflow](https://mlflow.org/docs/latest/index.html) - Za sledenje in uvajanje ML modelov
-- [Analitika v realnem času z Apache Storm](https://storm.apache.org/releases/current/index.html) - Okvir za obdelavo v realnem času
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Knjižnica strojnega učenja za Apache Flink
-- [Dokumentacija LangChain](https://python.langchain.com/docs/get_started/introduction) - Izdelava aplikacij z LLM-ji
-
-
-## Rezultati učenja
-
-S končanjem tega modula boste lahko:
-
-- Razumeli temelje pretočnih podatkov v realnem času in njihove izzive
-- Pojasnili, kako protokol konteksta modela (MCP) izboljšuje pretočni prenos v realnem času
-- Implementirali rešitve pretočnega prenosa na osnovi MCP s priljubljenimi ogrodji, kot sta Kafka in Pulsar
-- Oblikovali in uvedli odpornim na napake, visoko zmogljive pretočne arhitekture z MCP
-- Uporabljali koncepte MCP v uporabi za IoT, finančno trgovanje in analitiko, ki jo poganja AI
-- Ocenili nove trende in prihodnje inovacije v tehnologijah pretočnega prenosa MCP
+Strežnik je potrdil `tasks/cancel`. Ali se je delo ustavilo? Ne
+nujno. Preklic je sodelovalen, zato nadaljujte s preverjanjem, če je izid
+pomemben. Če se tok poslušanja prekine, ga znova odprite in znova preberite: novi
+tok ne bo znova poslal zamujenega.
 
 ## Kaj sledi
 
-- [5.11 Realnočasovno iskanje](../mcp-realtimesearch/README.md)
+**Prejšnje:** [spletno iskanje](../web-search-mcp/README.md) ·
+**Naslednje:** [spletno iskanje v realnem času](../mcp-realtimesearch/README.md).
 
 ---
 

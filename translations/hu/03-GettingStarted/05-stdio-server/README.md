@@ -1,109 +1,66 @@
-# MCP szerver stdio transzporttal
+# MCP-kiszolgáló stdio átvitellel
 
-> **⚠️ Fontos frissítés**: Az MCP specifikáció 2025-06-18-as verziója óta az önálló SSE (Server-Sent Events) transzport **elavulttá vált**, és a "Streamable HTTP" transzport váltotta fel. A jelenlegi MCP specifikáció két fő transzport-mechanizmust definiál:
-> 1. **stdio** - standard bemenet/kimenet (ajánlott helyi szerverekhez)
-> 2. **Streamable HTTP** - távoli szerverekhez, melyek esetleg belsőleg SSE-t használnak
->
-> Ez a lecke frissítve lett, hogy a **stdio transzportra** fókuszáljon, amely a legtöbb MCP szerver implementáció esetén ajánlott megközelítés.
+Ez a lecke a következőre vonatkozik: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-A stdio transzport lehetővé teszi, hogy az MCP szerverek standard bemenet és kimenet csatornákon keresztül kommunikáljanak a klienssel. Ez jelenleg a leggyakrabban használt és ajánlott transzport-mechanizmus az MCP specifikációban, egyszerű és hatékony módot nyújtva MCP szerverek építésére, melyek könnyen integrálhatók különböző kliens alkalmazásokkal.
+**Szint:** Kezdő. **Becsült időigény:** 45–90 perc, a beállítás nélkül.
+**Előfeltétel:** [Az első kiszolgáló](../01-first-server/README.md).
+
+**Útvonal:** [Előző: VS Code](../04-vscode/README.md) |
+[Következő: Streamable HTTP](../06-http-streaming/README.md).
+
+Használj **stdio-t** amikor egy kliens helyi kiszolgálófolyamatot indít. Használj
+**Streamable HTTP-t** külön üzemeltetett, hitelesítést használó kiszolgálóhoz,
+valamint HTTP-biztonsági vezérlőket. Egyik átviteli mód sem minden esetben biztonságosabb
+vagy gyorsabb a másiknál; válassz a telepítési környezetednek megfelelően.
+
+A stdio átviteli mód az MCP-üzeneteket a gyermekfolyamat szabványos bemenetén
+és kimenetén továbbítja. Az örökölt HTTP+SSE átviteli mód elavult; ez azonban nem jelenti az
+SSE-válaszok elavulását a jelenlegi Streamable HTTP-n belül.
 
 ## Áttekintés
 
-Ez a lecke azt mutatja be, hogyan kell MCP szervereket építeni és használni a stdio transzporttal.
+Ez a lecke bemutatja, hogyan lehet MCP-kiszolgálókat készíteni és használni a stdio átviteli mód segítségével.
 
 ## Tanulási célok
 
 A lecke végére képes leszel:
 
-- MCP szervert építeni stdio transzport használatával.
-- MCP szervert hibakeresni az Inspector segítségével.
-- MCP szervert használni Visual Studio Code-ban.
-- Megérteni a jelenlegi MCP transzport mechanizmusokat, és hogy miért ajánlott a stdio.
+- MCP-kiszolgálót készíteni stdio átviteli móddal.
+- MCP-kiszolgálót hibakeresni az Inspector segítségével.
+- MCP-kiszolgálót használni a Visual Studio Code-dal.
+- A stdio használatát választani kliens által kezelt helyi folyamathoz, a HTTP-t pedig üzemeltetett kiszolgálóhoz.
 
 
-## stdio transzport – Működése
+## stdio átviteli mód – működés
 
-A stdio transzport az MCP specifikáció
-`2026-07-28` két szabványos transzportja közül az egyik. Íme, hogyan működik:
+A stdio átviteli mód az MCP Specification két szabványos átviteli módjának egyike
+`2026-07-28`. Így működik:
 
-- **Egyszerű kommunikáció**: A szerver JSON-RPC üzeneteket olvas a standard bemenetről (`stdin`) és üzeneteket küld a standard kimenetre (`stdout`).
-- **Folyamat alapú**: A kliens a MCP szervert alfolyamként indítja.
-- **Üzenet formátum**: Az üzenetek egyedi JSON-RPC kérések, értesítések vagy válaszok, sorvégekkel elválasztva.
-- **Naplózás**: A szerver írhathat UTF-8 szövegeket a standard hibakimenetre (`stderr`) naplózási célból.
+- **Egyszerű kommunikáció**: A kiszolgáló JSON-RPC-üzeneteket olvas a szabványos bemenetről (`stdin`) és az üzeneteket a szabványos kimenetre küldi (`stdout`).
+- **Folyamat-alapú**: A kliens alfolyamatként indítja el az MCP-kiszolgálót.
+- **Üzenetformátum**: Az üzenetek egyedi JSON-RPC-kérések, értesítések vagy válaszok, amelyeket újsorok választanak el.
+- **Naplózás**: A kiszolgáló UTF-8 karakterláncokat ÍRHAT a szabványos hibakimenetre (`stderr`) naplózási célból.
 
 ### Fő követelmények:
-- Az üzeneteket sorvégeknek kell elválasztaniuk, és nem tartalmazhatnak beágyazott sortöréseket
-- A szerver NEM írhat a `stdout`-ra olyan tartalmat, ami nem érvényes MCP üzenet
-- A kliens NEM írhat a szerver `stdin`-jére olyan tartalmat, ami nem érvényes MCP üzenet
+- Az üzeneteket újsorokkal KELL elválasztani, és NEM tartalmazhatnak beágyazott újsorokat
+- A kiszolgáló SEMMIT sem írhat a `stdout` kimenetre, ami nem érvényes MCP-üzenet
+- A kliens SEMMIT sem írhat a kiszolgáló `stdin` bemenetére, ami nem érvényes MCP-üzenet
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Az előző kódban:
-
-- A MCP SDK-ból importáljuk a `Server` osztályt és a `StdioServerTransport`-ot
-- Létrehozunk egy szerver példányt alap konfigurációval és képességekkel
-- Létrehozunk egy `StdioServerTransport` példányt, és hozzákapcsoljuk a szervert, lehetővé téve a kommunikációt stdin/stdout-on keresztül
+A [TypeScript-példa](#typescript-stdio-server-example) a korszerű
+kiszolgálási belépési pontot használja az örökölt kézfogási kapcsolat helyett.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Szerver példány létrehozása
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Az előző kódban:
-
-- Létrehozunk egy szerver példányt az MCP SDK-val
-- Eszközöket definiálunk dekorátorokkal
-- A stdio_server kontextus-kezelőt használjuk a transzport kezelésére
+A [Python-gyakorlat](#step-1-create-a-basic-stdio-server) létrehoz egy `MCPServer`
+(nevű objektumot `FastMCP` az SDK 1.x verziójában), dekorátorokkal regisztrálja az eszközöket, és elindítja a
+stdio átviteli módot a következővel: `server.run(transport="stdio")`.
 
 ### .NET
+
+Ez a részlet beállítja az átviteli módot; az alábbi teljes példa emellett
+meghatározza a `Tools` osztályt is.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,134 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-A fő különbség az SSE-hez képest, hogy a stdio szerverek:
+Az örökölt HTTP+SSE átviteli módot használó kiszolgálókkal ellentétben a stdio-kiszolgálók:
 
-- Nem igényelnek webszerver beállítást vagy HTTP végpontokat
-- A kliens alfolyamként indítja őket
-- stdin/stdout csatornákon kommunikálnak
-- Egyszerűbb őket megvalósítani és hibakeresni
+- Nem igényelnek webszerver-beállítást vagy HTTP-végpontokat
+- A kliens alfolyamatként indítja el őket
+- A stdin/és stdout adatfolyamokon kommunikálnak
+- Egyszerűbb megvalósítani és hibakeresni őket
 
-## Gyakorlat: stdio szerver készítése
+## Gyakorlat: stdio-kiszolgáló létrehozása
 
-A szerver létrehozásakor két dolgot kell szem előtt tartanunk:
+A kiszolgáló létrehozásakor két dolgot kell szem előtt tartanunk:
 
-- Használnunk kell egy webszervert a kapcsolódási és üzenetküldési végpontok nyitásához.
-## Labor: Egyszerű MCP stdio szerver készítése
+- A kliens alfolyamatként indítja el a kiszolgálót, és stdin/és stdout használatával kommunikál vele, ezért nincs szükség webszerverre vagy HTTP-végpontokra.
+- Az stdout a JSON-RPC-üzenetek számára van fenntartva, ezért minden naplózást a stderr kimenetre kell írni.
 
+## Labor: egyszerű MCP stdio-kiszolgáló létrehozása
 
-Ebben a laborban létrehozunk egy egyszerű MCP szervert a javasolt stdio transzport használatával. Ez a szerver eszközöket fog elérhetővé tenni, amelyeket az ügyfelek a szabványos Model Context Protocol használatával hívhatnak meg.
+Ebben a laborban hozz létre egy helyi stdio-kiszolgálót olyan eszközökkel, amelyeket egy MCP-kliens meghívhat.
 
 ### Előfeltételek
 
-- Python 3.8 vagy újabb
-- MCP Python SDK: `pip install mcp`
-- Alapvető ismeretek az aszinkron programozásról
+- Python 3.10 vagy újabb
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- Az aszinkron programozás alapvető ismerete
 
-Kezdjük az első MCP stdio szerverünk létrehozásával:
+## Fő különbségek az elavult SSE-megközelítéshez képest
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+Itt az elavult megközelítés az örökölt HTTP+SSE átviteli módot jelenti, nem a
+Streamable HTTP által használt SSE-válaszformátumot.
 
-# Naplózás konfigurálása
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+**Stdio átviteli mód (Jelenlegi szabvány):**
 
-# Szerver létrehozása
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # stdio szállítás használata
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Fontos különbségek a már elavult SSE megközelítéshez képest
-
-**Stdio transzport (Jelenlegi szabvány):**
-- Egyszerű alfolyamat-modell – az ügyfél gyermekfolyamatként indítja a szervert
-- Kommunikáció stdin/stdout-on keresztül JSON-RPC üzenetek használatával
-- Nem szükséges HTTP szerver beállítása
-- Jobb teljesítmény és biztonság
+- Egyszerű alfolyamat-modell – a kliens gyermekfolyamatként indítja el a kiszolgálót
+- Kommunikáció stdin/és stdout használatával, JSON-RPC-üzenetekkel
+- Nincs szükség HTTP-kiszolgáló beállítására
+- A helyi kiszolgálófolyamat nem figyel hálózati kapcsolatokra
 - Egyszerűbb hibakeresés és fejlesztés
 
-**SSE transzport (Elavult 2025-06-18-tól MCP-ben):**
-- HTTP szerver szükséges SSE végpontokkal
-- Összetettebb beállítás web szerver infrastruktúrával
-- További biztonsági megfontolások a HTTP végpontoknál
-- Most a web alapú forgatókönyvekhez Streamable HTTP váltotta fel
+**HTTP+SSE átviteli mód** (elavult azóta, hogy a következő verzióban
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-### Szerver létrehozása stdio transzporttal
+- HTTP-kiszolgálóra volt szükség SSE-végpontokkal
+- Bonyolultabb beállítás webkiszolgáló-infrastruktúrával
+- További biztonsági szempontok a HTTP-végpontok esetében
+- Webes helyzetekben ezt a Streamable HTTP váltotta fel
 
-Ahhoz, hogy létrehozzuk a stdio szerverünket, a következőket kell tennünk:
+### Kiszolgáló létrehozása stdio átviteli móddal
 
-1. **Importáljuk a szükséges könyvtárakat** – szükségünk van az MCP szerver komponensekre és a stdio transzportra
-2. **Hozzuk létre a szerver példányt** – definiáljuk a szervert a képességeivel együtt
-3. **Határozzuk meg az eszközöket** – adjuk hozzá a kívánt funkcionalitást
-4. **Állítsuk be a transzportot** – konfiguráljuk az stdio kommunikációt
-5. **Futtassuk a szervert** – indítsuk el a szervert és kezeljük az üzeneteket
+A stdio-kiszolgáló létrehozásához a következőket kell tennünk:
 
-Építsük meg lépésről lépésre:
+1. **Szükséges könyvtárak importálása** - Szükségünk van az MCP-kiszolgáló összetevőire és a stdio átviteli módra
+2. **Kiszolgálópéldány létrehozása** - Határozd meg a kiszolgálót a képességeivel együtt
+3. **Eszközök meghatározása** - Add hozzá a közzétenni kívánt funkciókat
+4. **Az átviteli mód beállítása** - A stdio-kommunikáció konfigurálása
+5. **A kiszolgáló futtatása** - Indítsd el a kiszolgálót, és kezeld az üzeneteket
 
-### 1. lépés: Hozzunk létre egy alap stdio szervert
+Építsük fel lépésről lépésre:
+
+### 1. lépés: Alapvető stdio-kiszolgáló létrehozása
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Naplózás konfigurálása
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# A szerver létrehozása
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### 2. lépés: Adjuk hozzá további eszközöket
+### 2. lépés: További eszközök hozzáadása
+
+Add hozzá ezeket a függvényeket a következőhöz: `server.py` a `if __name__ == "__main__"`
+blokk elé. Ellenkező esetben a kiszolgáló a regisztrálásuk előtt elindul.
 
 ```python
 @server.tool()
@@ -269,92 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### 3. lépés: A szerver futtatása
+### 3. lépés: A kiszolgáló futtatása
 
-Mentsük el a kódot `server.py` néven, majd futtassuk a parancssorból:
+Mentsd a kódot a következő néven: `server.py` és futtasd a parancssorból:
 
 ```bash
 python server.py
 ```
 
-A szerver elindul és várja a bemenetet a stdin-ről. JSON-RPC üzenetekkel kommunikál az stdio transzport alatt.
+A kiszolgáló elindul, és a stdin bemenetre vár. A stdio átviteli módon keresztül, JSON-RPC-üzenetek használatával kommunikál.
 
 ### 4. lépés: Tesztelés az Inspectorral
 
-Tesztelheted a szerveredet az MCP Inspector segítségével:
+Az MCP Inspector segítségével tesztelheted a kiszolgálót:
 
-1. Telepítsd az Inspectort: `npx @modelcontextprotocol/inspector`
-2. Futtasd az Inspectort, és irányítsd a szerveredre
+1. Indítsd el az Inspectort: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Válaszd a **modern** protokollkorszakot, majd csatlakozz a kiszolgálóhoz
 3. Teszteld a létrehozott eszközöket
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Hibakeresés az stdio szerverednél
+## A stdio-kiszolgáló hibakeresése
 
 ### Az MCP Inspector használata
 
-Az MCP Inspector értékes eszköz az MCP szerverek hibakereséséhez és teszteléséhez. Íme, hogyan használd az stdio szervereddel:
+Az MCP Inspector hasznos eszköz az MCP-kiszolgálók hibakereséséhez és teszteléséhez. Így használhatod a stdio-kiszolgálóval:
 
-1. **Telepítsd az Inspectort**:
+1. **Indítsd el az Inspectort**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Futtasd az Inspectort**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Válaszd a modern protokollmódot, és csatlakozz**, majd teszteld a kiszolgálót:
+   - A kiszolgáló képességeinek megtekintése
+   - Eszközök tesztelése különböző paraméterekkel
+   - JSON-RPC-üzenetek figyelése
+   - Kapcsolódási problémák hibakeresése
 
-3. **Teszteld a szerveredet**: Az Inspector egy webes felületet biztosít, ahol:
-   - Megtekintheted a szerver képességeit
-   - Tesztelheted az eszközöket különböző paraméterekkel
-   - Figyelheted a JSON-RPC üzeneteket
-   - Hibakeresheted a kapcsolódási problémákat
+Ha az npm-regisztered nem biztosítja az Inspector 2.18.0 verzióját, lásd a
+[CLI-forrásból történő összeállítási alternatívát](../13-mcp-inspector/README.md#installation).
 
-### VS Code használata
+### A VS Code használata
 
-Az MCP szerveredet közvetlenül a VS Code-ban is hibakeresheted:
-
-1. Hozz létre egy indítási konfigurációt a `.vscode/launch.json` fájlban:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
-
-2. Állíts be töréspontokat a szerverkódodban
-3. Futtasd a hibakeresőt és teszteld az Inspectornál
+Az Inspector a saját kiszolgálófolyamatát indítja el. Egy külön VS Code-hibakeresési indítás
+másik folyamatot indít, ezért annak töréspontjai nem figyelik az Inspector
+kiszolgálóját. Használj stderr-naplókat, vagy csatlakoztass hibakeresőt a
+kliens által elindított folyamathoz.
 
 ### Gyakori hibakeresési tippek
 
-- Használd a `stderr`-t a naplózáshoz – soha ne írj a `stdout`-ra, mert az MCP üzeneteknek van fenntartva
-- Győződj meg róla, hogy minden JSON-RPC üzenet sorvégekkel el van választva
-- Először tesztelj egyszerű eszközökkel, mielőtt bonyolult funkcionalitást adnál hozzá
+- Használd a `stderr` naplózáshoz – soha ne írj a `stdout` kimenetre, mert az az MCP-üzenetek számára van fenntartva
+- Gondoskodj róla, hogy minden JSON-RPC-üzenetet újsor válasszon el
+- Először egyszerű eszközökkel tesztelj, mielőtt összetett funkciókat adnál hozzá
+- Az Inspectorral ellenőrizd az üzenetformátumokat
 
-- Használd az Inspektort az üzenetformátumok ellenőrzésére
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-## A stdio szerver használata a VS Code-ban
+## stdio-kiszolgáló csatlakoztatása a Claude Desktophoz
 
-
-Miután elkészítetted az MCP stdio szerveredet, integrálhatod azt a VS Code-dal, hogy Claude-dal vagy más MCP-kompatibilis klienssel használd.
+Miután elkészítetted az MCP stdio-kiszolgálót, külön gazdagépként csatlakoztathatod a Claude Desktophoz,
+ha az MCP-kliense támogatja a kiszolgáló protokollverzióját.
+A Copilottal használható VS Code esetében kövesd a
+[VS Code-leckét](../04-vscode/README.md) helyette.
 
 ### Konfiguráció
 
-1. **Hozz létre egy MCP konfigurációs fájlt** a `%APPDATA%\Claude\claude_desktop_config.json` helyen (Windows) vagy `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Adj hozzá egy MCP-kiszolgáló-bejegyzést** a következőhöz: `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) vagy `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Ha a fájl még nem létezik, hozd létre, a meglévő bejegyzéseket pedig őrizd meg.
+   Cseréld ki a példában szereplő elérési utat a kiszolgáló abszolút elérési útjára:
 
    ```json
    {
@@ -367,81 +271,59 @@ Miután elkészítetted az MCP stdio szerveredet, integrálhatod azt a VS Code-d
    }
    ```
 
-2. **Indítsd újra Claude-ot**: Zárd be és nyisd meg újra Claude-ot az új szerverkonfiguráció betöltéséhez.
+   Állítsd be a `command` értékét annak a Python-futtatható fájlnak az elérési útjára, amely abban a környezetben található, ahol
+   telepítetted a kiszolgáló függőségeit. A Windows elérési utakban a fordított perjeleket
+   írd át `\\` formában a JSON-ban.
 
-3. **Teszteld a kapcsolatot**: Kezdj egy beszélgetést Claude-dal és próbáld ki a szervered eszközeit:
-   - "Tudsz üdvözölni az üdvözlő eszközzel?"
-   - "Számold ki a 15 és 27 összegét"
-   - "Milyen információk vannak a szerverről?"
+2. **Indítsd újra a Claude-ot**: Zárd be, majd nyisd meg újra a Claude-ot az új kiszolgálókonfiguráció betöltéséhez.
 
-### TypeScript stdio szerver példa
+3. **Kapcsolat tesztelése**: Kezdj beszélgetést a Claude-dal, és próbáld ki a kiszolgáló eszközeit:
+   - „Üdvözölnél a köszöntőeszköz használatával?”
+   - „Számold ki 15 és 27 összegét.”
+   - „Mi a kiszolgáló adata?”
 
-Íme egy teljes TypeScript példa referencia célból:
+### TypeScript stdio-kiszolgáló példa
+
+A verziókövetésben szereplő [TypeScript-megoldás](solution/typescript/README.md) megvalósítja ezt a négy eszközt. A teljes belépési pontja:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Eszközök hozzáadása
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio szerver példa
+### .NET stdio-kiszolgáló példa
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -451,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -477,125 +361,115 @@ public class Tools
 }
 ```
 
-## Összefoglaló
+## Összefoglalás
 
 Ebben a frissített leckében megtanultad, hogyan lehet:
 
-- MCP szervereket építeni a jelenlegi **stdio transport** használatával (ajánlott megközelítés)
-- Megérteni, miért lett az SSE transport elavult a stdio és a Streamable HTTP javára
-- Olyan eszközöket létrehozni, melyeket MCP kliensek hívhatnak meg
-- Hibakeresni a szerveredet az MCP Inspectorral
-- Integrálni a stdio szerveredet VS Code-dal és Claude-dal
+- Helyi MCP-kiszolgálókat készíteni a jelenlegi **stdio átviteli móddal**
+- Megkülönböztetni az elavult HTTP+SSE átviteli módot a stdio és a Streamable HTTP használatától
+- Olyan eszközöket létrehozni, amelyeket az MCP-kliensek meghívhatnak
+- Hibakeresni a kiszolgálót az MCP Inspector segítségével
+- Integrálni a stdio-kiszolgálót a VS Code-dal és a Claude-dal
 
-A stdio transport egyszerűbb, biztonságosabb és hatékonyabb módot biztosít MCP szerverek építésére az elavult SSE megközelítéshez képest. Ez a javasolt transport a legtöbb MCP szerverimplementáció esetén a 2025-06-18 specifikáció alapján.
+A stdio esetén nincs szükség HTTP-figyelőre egy helyi gyermekfolyamathoz. Ez nem
+helyettesíti az engedélyezést, a biztonságos eszköztervezést vagy a távoli
+telepítésekhez használt korszerű HTTP-átviteli módot.
 
 
-### .NET
+## Gyakorlat: a stdio-kiszolgáló tesztelése
 
-1. Először hozzunk létre néhány eszközt, ehhez készítsünk egy *Tools.cs* fájlt a következő tartalommal:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
-
-## Gyakorlat: A stdio szerver tesztelése
-
-Most, hogy elkészítetted a stdio szerveredet, teszteld le, hogy helyesen működik-e.
+Most, hogy elkészítetted a stdio-kiszolgálót, teszteljük le, hogy megfelelően működik-e.
 
 ### Előfeltételek
 
-1. Győződj meg róla, hogy telepítve van az MCP Inspector:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. A szerverkódod mentve legyen (pl. `server.py` néven)
+1. Legyen elérhető a Node.js és az npm az Inspector 2.18.0 verziójához.
+2. Mentsd a kiszolgáló kódját a következő néven: `server.py`.
 
 ### Tesztelés az Inspectorral
 
-1. **Indítsd el az Inspectort a szervereddel**:
+1. **Indítsd el az Inspectort a kiszolgálóddal**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Nyisd meg a webes felületet**: Az Inspector megnyit egy böngészőablakot, amely megjeleníti a szerver képességeit.
+2. **Nyisd meg a webes felületet,**, válaszd a modern protokollmódot, majd csatlakozz.
 
 3. **Teszteld az eszközöket**: 
    - Próbáld ki a `get_greeting` eszközt különböző nevekkel
    - Teszteld a `calculate_sum` eszközt különböző számokkal
-   - Hívd meg a `get_server_info` eszközt a szerver metaadatainak megtekintéséhez
+   - Hívd meg a `get_server_info` eszközt a kiszolgáló metaadatainak megtekintéséhez
 
-4. **Figyeld a kommunikációt**: Az Inspector mutatja a kliens és a szerver között cserélt JSON-RPC üzeneteket.
+4. **Figyeld a kommunikációt**: Az Inspector megjeleníti a kliens és a kiszolgáló között váltott JSON-RPC-üzeneteket.
 
 ### Amit látnod kell
 
-Ha a szerver megfelelően indul el, akkor a következőket kell látnod:
-- A szerver képességei felsorolva az Inspectorban
-- Elérhető eszközök a teszteléshez
-- Sikeres JSON-RPC üzenetcserék
-- Az eszközválaszok megjelenítve a felületen
+Ha a kiszolgáló megfelelően elindul, a következőket kell látnod:
+- A kiszolgáló képességei felsorolva az Inspectorban
+- Tesztelhető eszközök
+- Sikeres JSON-RPC-üzenetváltások
+- Az eszközök válaszai megjelennek a felületen
 
 ### Gyakori problémák és megoldások
 
-**A szerver nem indul el:**
-- Ellenőrizd, hogy minden függőség telepítve van-e: `pip install mcp`
-- Ellenőrizd a Python szintaxisát és behúzásokat
-- Nézd meg a konzolban az esetleges hibákat
+**A kiszolgáló nem indul el:**
+- Ellenőrizd, hogy minden függőség telepítve van-e: `pip install "mcp[cli]>=2.3.0,<3"`
+- Ellenőrizd a Python szintaxisát és behúzásait
+- Keresd a hibaüzeneteket a konzolon
 
-**Nincs megjelenő eszköz:**
-- Győződj meg arról, hogy a `@server.tool()` dekorátorok megvannak
-- Ellenőrizd, hogy az eszközfüggvények definiálva vannak a `main()` előtt
-- Győződj meg, hogy a szerver helyesen van konfigurálva
+**Az eszközök nem jelennek meg:**
+- Győződj meg róla, hogy a `@server.tool()` dekorátorok szerepelnek
+- Ellenőrizd, hogy az eszközfüggvények a `main()`
+- előtt vannak-e meghatározva
 
-**Kapcsolati problémák:**
-- Győződj meg arról, hogy a szerver helyesen használja a stdio transportot
-- Ellenőrizd, hogy más folyamatok nem zavarják-e
-- Ellenőrizd az Inspector parancssori szintaxisát
+**Kapcsolódási problémák:**
+- Győződj meg róla, hogy a kiszolgáló megfelelően használja a stdio átviteli módot
+- Ellenőrizd, hogy más folyamatok nem zavarják-e a működést
+- Ellenőrizd az Inspector parancsának szintaxisát
 
 ## Feladat
 
-Próbálj meg több képességgel bővíteni a szerveredet. Nézd meg [ezt az oldalt](https://api.chucknorris.io/) például egy olyan eszköz hozzáadásához, amely API-t hív meg. Te döntöd el, hogyan nézzen ki a szerver. Jó szórakozást :)
+Adj hozzá egy helyi eszközt a kiszolgálóhoz, és teszteld több bemenettel. Ha úgy
+döntesz, hogy külső API-t hívsz meg, ne küldj érzékeny adatokat, és kezeld a válaszát
+nem megbízhatóként.
 ## Megoldás
 
-[Megoldás](./solution/README.md) Itt található egy lehetséges megoldás működő kóddal.
+[Megoldás](./solution/README.md) Íme egy lehetséges megoldás működő kóddal.
 
-## Főbb tanulságok
+## Legfontosabb tudnivalók
 
-A fejezet főbb tanulságai a következők:
+A fejezet legfontosabb tanulságai a következők:
 
-- A stdio transport a javasolt mechanizmus helyi MCP szerverekhez.
-- A stdio transport lehetővé teszi az MCP szerverek és kliensek közötti zökkenőmentes kommunikációt a standard bemeneti és kimeneti folyamok használatával.
-- Használhatod az Inspectort és a Visual Studio Code-ot is stdio szerverek közvetlen fogyasztására, megkönnyítve a hibakeresést és az integrációt.
+- A stdio átviteli mód a helyi MCP-kiszolgálók ajánlott megoldása.
+- A stdio átviteli mód lehetővé teszi az MCP-kiszolgálók és -kliensek zökkenőmentes kommunikációját a szabványos bemeneti és kimeneti adatfolyamokon keresztül.
+- Az Inspector és a Visual Studio Code is használható stdio-kiszolgálók közvetlen elérésére, így a hibakeresés és az integráció egyszerű.
 
-## Minták
+## Ellenőrizd, hogy megértetted-e
+
+Hová írja a stdio-kiszolgáló a diagnosztikai naplókat? A stderr kimenetre; az stdout az
+MCP-üzenetek klienshez történő továbbítására szolgál.
+
+## Példák 
 
 - [Java számológép](../samples/java/calculator/README.md)
-- [.Net számológép](../../../../03-GettingStarted/samples/csharp)
+- [.NET számológép](../../../../03-GettingStarted/samples/csharp)
 - [JavaScript számológép](../samples/javascript/README.md)
 - [TypeScript számológép](../samples/typescript/README.md)
 - [Python számológép](../../../../03-GettingStarted/samples/python) 
 
+## Mi következik?
+
+Most, hogy megtanultad, hogyan készíts MCP-kiszolgálókat stdio átviteli móddal, további haladó témákat is megismerhetsz:
+
+- **Következő**: [HTTP-adatfolyamok MCP-vel (Streamable HTTP)](../06-http-streaming/README.md) - Ismerd meg a távoli kiszolgálókhoz támogatott másik átviteli módot
+- **Haladó**: [MCP-biztonsági ajánlott eljárások](../../02-Security/README.md) - Valósíts meg biztonsági megoldásokat MCP-kiszolgálóidban
+- **Éles környezet**: [Telepítési stratégiák](../09-deployment/README.md) - Telepítsd kiszolgálóidat éles használatra
+
 ## További források
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Mi következik
-
-## Következő lépések
-
-Most, hogy megtanultad, hogyan lehet MCP szervereket építeni a stdio transporttal, felfedezhetsz fejlettebb témákat:
-
-- **Következő**: [HTTP Streaming az MCP-vel (Streamable HTTP)](../06-http-streaming/README.md) - Ismerd meg a távoli szerverek másik támogatott transzport mechanizmusát
-- **Haladó**: [MCP biztonsági legjobb gyakorlatok](../../02-Security/README.md) - Biztonság implementálása az MCP szervereidben
-- **Termelési**: [Telepítési stratégiák](../09-deployment/README.md) - Szervereid telepítése éles használatra
-
-## További források
-
-- [MCP specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Aktualis specifikáció
-- [MCP SDK dokumentáció](https://github.com/modelcontextprotocol/sdk) - SDK referencia minden nyelvhez
-- [Közösségi példák](../../06-CommunityContributions/README.md) - Több szerver példa a közösségtől
+- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Aktuális specifikáció
+- [MCP SDK dokumentáció](https://github.com/modelcontextprotocol) - SDK-referenciák minden nyelvhez
+- [Közösségi példák](../../06-CommunityContributions/README.md) - További közösségi kiszolgálópéldák
 
 ---
 

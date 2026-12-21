@@ -344,7 +344,6 @@ sidecar n'enregistre la fin de l'opération.
 La méthode Python directe accepte `caller_id` comme substitut du contexte serveur authentifié.
 N'ajoutez pas `caller_id` au schéma d'entrée MCP contrôlé par le modèle.
 
-
 Prédisez le résultat avant d'exécuter les tests :
 
 | Parcours | Résultat après nouvelle tentative | Nombre de tickets |

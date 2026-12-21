@@ -1,111 +1,173 @@
-# HTTPS Streaming z protokołem Model Context Protocol (MCP)
+# Streamable HTTP w Model Context Protocol (MCP)
 
-Ten rozdział oferuje kompleksowy przewodnik po implementacji bezpiecznego, skalowalnego i strumieniowego przesyłu danych w czasie rzeczywistym za pomocą Model Context Protocol (MCP) przez HTTPS. Omawia motywację do strumieniowania, dostępne mechanizmy transportowe, jak zaimplementować strumieniowy HTTP w MCP, najlepsze praktyki bezpieczeństwa, migrację z SSE i praktyczne wskazówki dotyczące tworzenia własnych aplikacji strumieniowych MCP.
+Ta lekcja dotyczy [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Patrząc w przyszłość:** ta lekcja opisuje Strumieniowy HTTP w ramach **Specyfikacji MCP 2025-11-25**, gdzie sesja jest ustanowiona podczas `initialize` i przypisana za pomocą nagłówka `Mcp-Session-Id`. W kandydacie do wydania `2026-07-28` usunięto całkowicie proces uzgadniania i identyfikator sesji, czyniąc każde żądanie samodzielnym i kierowalnym do dowolnej instancji serwera bez potrzeby stałych sesji. Szczegóły znajdziesz w [Co się zmienia w MCP: kandydat do wydania 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Poziom:** Początkujący. **Szacowany czas:** 45–90 minut, bez czasu na konfigurację.
+**Wymagania wstępne:** [Transport stdio](../05-stdio-server/README.md) oraz
+podstawowa znajomość HTTP.
 
-## Mechanizmy transportowe i strumieniowanie w MCP
+**Ścieżka nauki:** [Poprzednia: transport stdio](../05-stdio-server/README.md) |
+[Następna: MCP Inspector](../13-mcp-inspector/README.md).
 
-W tej sekcji poznasz różne mechanizmy transportowe dostępne w MCP oraz ich rolę w umożliwianiu funkcji strumieniowania dla komunikacji w czasie rzeczywistym między klientami a serwerami.
+W tej lekcji omówimy przesyłanie strumieniowe za pomocą Streamable HTTP. Lokalne przykłady wykorzystują
+protokół HTTP w interfejsie loopback; wdrożenie zdalne wymaga HTTPS oraz odpowiedniej autoryzacji
+i zabezpieczeń sieciowych. Poznasz transporty, powiadomienia o postępach oraz
+migrację ze starszego transportu HTTP+SSE.
 
-### Co to jest mechanizm transportowy?
+## Czego się nauczysz
 
-Mechanizm transportowy definiuje sposób wymiany danych między klientem a serwerem. MCP obsługuje różne typy transportu, aby dopasować się do różnych środowisk i wymagań:
+- Wybierać między stdio a Streamable HTTP na potrzeby wdrożenia.
+- Wyjaśniać powiadomienia o postępach w zakresie pojedynczego żądania.
+- Uruchamiać lokalny przykład HTTP i wskazywać zabezpieczenia potrzebne przy wdrożeniu zdalnym.
 
-- **stdio**: Standardowe wejście/wyjście, odpowiednie dla narzędzi lokalnych i opartych na CLI. Prosty, ale niezbyt nadaje się do wykorzystania w webie czy chmurze.
-- **SSE (Server-Sent Events)**: Pozwala serwerom wysyłać aktualizacje w czasie rzeczywistym do klientów przez HTTP. Dobre dla interfejsów webowych, lecz ograniczone pod względem skalowalności i elastyczności. Od Specyfikacji MCP 2025-06-18 samodzielny transport SSE został wycofany i zastąpiony przez "Streamable HTTP".
-- **Streamable HTTP**: Nowoczesny transport strumieniowy oparty na HTTP, obsługujący powiadomienia i lepszą skalowalność. Zalecany dla większości produkcyjnych i chmurowych zastosowań.
+> [!NOTE]
+> Rozwiązania dołączone do repozytorium są zgodne z **specyfikacją MCP `2026-07-28`**.
+> Bieżące żądania Streamable HTTP są samowystarczalne
+> żądania POST z nagłówkami `MCP-Protocol-Version` oraz `Mcp-Method` a w razie potrzeby także
+> `Mcp-Name` . Zobacz
+> [Co się zmieniło w MCP: specyfikacja z 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> zanim użyjesz tych przykładów w nowej implementacji.
+
+## Mechanizmy transportu i przesyłanie strumieniowe w MCP
+
+W tej sekcji omówiono różne mechanizmy transportu dostępne w MCP oraz ich rolę w zapewnianiu możliwości przesyłania strumieniowego na potrzeby komunikacji w czasie rzeczywistym między klientami i serwerami.
+
+### Czym jest mechanizm transportu?
+
+Mechanizm transportu określa sposób wymiany danych między klientem a serwerem. MCP obsługuje wiele typów transportu, aby sprostać różnym środowiskom i wymaganiom:
+
+- **stdio**: standardowe wejście/i wyjście, odpowiednie dla narzędzi lokalnych i opartych na CLI. Proste, ale nieodpowiednie do zastosowań internetowych ani chmurowych.
+- **HTTP+SSE**: starszy transport zdalny, przestarzały w MCP `2025-03-26`
+    i zastąpiony przez Streamable HTTP. Nie używaj go w nowych implementacjach.
+- **Streamable HTTP**: nowoczesny transport strumieniowy oparty na HTTP, obsługujący powiadomienia i zapewniający lepszą skalowalność. Zalecany w większości scenariuszy produkcyjnych i chmurowych.
 
 ### Tabela porównawcza
 
-Spójrz na poniższą tabelę porównawczą, aby zrozumieć różnice między tymi mechanizmami transportu:
+Zapoznaj się z poniższą tabelą porównawczą, aby zrozumieć różnice między tymi mechanizmami transportu:
 
-| Transport         | Aktualizacje w czasie rzeczywistym | Strumieniowanie | Skalowalność | Przypadek użycia           |
-|-------------------|------------------------------------|-----------------|--------------|----------------------------|
-| stdio             | Nie                                | Nie             | Niska        | Narzędzia lokalne CLI      |
-| SSE               | Tak                                | Tak             | Średnia      | Web, aktualizacje czasu rzeczywistego |
-| Streamable HTTP   | Tak                                | Tak             | Wysoka       | Chmura, wieloklientowe     |
+| Transport | Stan | Powiadomienia | Typowe zastosowanie |
+|---|---|---|---|
+| stdio | Bieżący | Tak | Lokalne podprocesy |
+| HTTP+SSE | Przestarzały | Tak | Starsze implementacje zdalne |
+| Streamable HTTP | Bieżący | Tak | Serwery zdalne i chmurowe |
 
-> **Wskazówka:** Wybór odpowiedniego transportu wpływa na wydajność, skalowalność i doświadczenie użytkownika. **Streamable HTTP** jest zalecany dla nowoczesnych, skalowalnych i gotowych do chmury aplikacji.
+> **Wskazówka:** Wybór odpowiedniego transportu wpływa na wydajność, skalowalność i wygodę użytkownika. **Streamable HTTP** jest zalecany w nowoczesnych, skalowalnych aplikacjach gotowych na wdrożenie w chmurze.
 
-Zwróć uwagę na transporty stdio i SSE przedstawione w poprzednich rozdziałach oraz na to, że transportem omawianym w tym rozdziale jest strumieniowy HTTP.
+Standardowe transporty to stdio i Streamable HTTP. HTTP+SSE występuje tylko w
+starszych przykładach.
 
-## Strumieniowanie: Koncepcje i motywacje
+## Przesyłanie strumieniowe: pojęcia i motywacja
 
-Zrozumienie podstawowych koncepcji i motywacji stojących za strumieniowaniem jest niezbędne do implementacji skutecznych systemów komunikacji w czasie rzeczywistym.
+Zrozumienie podstawowych pojęć i powodów stosowania przesyłania strumieniowego jest niezbędne do tworzenia skutecznych systemów komunikacji w czasie rzeczywistym.
 
-**Strumieniowanie** to technika w programowaniu sieciowym pozwalająca na wysyłanie i odbieranie danych w małych, zarządzalnych fragmentach lub jako sekwencja zdarzeń, zamiast oczekiwania na pełną odpowiedź. Jest to szczególnie przydatne przy:
+**Przesyłanie strumieniowe** to technika programowania sieciowego, która umożliwia wysyłanie i odbieranie danych w małych, łatwych do obsłużenia fragmentach lub jako sekwencji zdarzeń, zamiast czekać na przygotowanie całej odpowiedzi. Jest to szczególnie przydatne w przypadku:
 
-- Dużych plikach lub zestawach danych.
-- Aktualizacjach w czasie rzeczywistym (np. czat, paski postępu).
-- Długotrwałych obliczeniach, gdzie chce się informować użytkownika na bieżąco.
+- Dużych plików lub zbiorów danych.
+- Aktualizacji w czasie rzeczywistym (np. czatu, pasków postępu).
+- Długotrwałych obliczeń, podczas których chcesz na bieżąco informować użytkownika.
 
-Oto, co warto wiedzieć o strumieniowaniu na wysokim poziomie:
+Oto najważniejsze informacje o przesyłaniu strumieniowym:
 
-- Dane są dostarczane stopniowo, nie wszystkie na raz.
-- Klient może przetwarzać dane jak tylko nadejdą.
-- Redukuje odczuwalną latencję i poprawia doświadczenie użytkownika.
+- Dane są dostarczane stopniowo, a nie wszystkie naraz.
+- Klient może przetwarzać dane w miarę ich napływania.
+- Zmniejsza to odczuwalne opóźnienie i poprawia komfort użytkowania.
 
-### Dlaczego warto stosować strumieniowanie?
+### Po co używać przesyłania strumieniowego?
 
-Powody korzystania ze strumieniowania to:
+Oto powody, dla których warto korzystać z przesyłania strumieniowego:
 
-- Użytkownicy otrzymują natychmiastową informację zwrotną, nie tylko na końcu.
-- Umożliwia aplikacjom w czasie rzeczywistym i responsywnym interfejsom.
-- Bardziej efektywne wykorzystanie zasobów sieci i obliczeń.
+- Użytkownicy otrzymują informację zwrotną od razu, a nie dopiero na końcu
+- Umożliwia tworzenie aplikacji działających w czasie rzeczywistym i responsywnych interfejsów użytkownika
+- Efektywniejsze wykorzystanie sieci i zasobów obliczeniowych
 
-### Prosty przykład: Serwer i klient HTTP streamingowy
+### Przykład: bieżące MCP i ogólne przesyłanie strumieniowe HTTP
 
-Oto prosty przykład implementacji strumieniowania:
+Przykład w Pythonie wykorzystuje bieżące MCP. Krótkie porównanie z Java WebFlux
+poniżej przedstawia ogólne HTTP, **a nie implementację MCP**: jego punkt końcowy GET
+nie implementuje mechanizmu wykrywania, narzędzi ani metadanych żądania. Pełne, bieżące
+implementacje MCP w Javie znajdziesz w [przewodniku po serwerze i kliencie](solution/java/README.md),
+który raportuje postępy podczas `calculate` wywołania narzędzia.
 
 #### Python
 
-**Serwer (Python, używając FastAPI i StreamingResponse):**
+**Serwer (Python z oficjalną aplikacją HTTP MCP):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klient (Python, używając requests):**
+**Klient (Python z oficjalnym klientem MCP):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Ten przykład pokazuje serwer wysyłający serię wiadomości do klienta, gdy tylko są dostępne, zamiast czekać na wszystkie wiadomości naraz.
-
-**Jak to działa:**
-
-- Serwer generuje każdą wiadomość, gdy jest gotowa.
-- Klient odbiera i wypisuje każdy fragment po otrzymaniu.
-
-**Wymagania:**
-
-- Serwer musi używać odpowiedzi strumieniowanej (np. `StreamingResponse` w FastAPI).
-- Klient musi przetwarzać odpowiedź jako strumień (`stream=True` w requests).
-- Content-Type to zwykle `text/event-stream` lub `application/octet-stream`.
+Serwer wysyła trzy powiadomienia o postępach, a następnie zwraca jeden kompletny
+wynik narzędzia. SDK obsługuje strumień odpowiedzi POST i kojarzy powiadomienia o postępach
+z funkcją zwrotną wywołania. Nie jest potrzebna zależność od `requests` ani FastAPI.
 
 #### Java
 
-**Serwer (Java, używając Spring Boot i Server-Sent Events):**
+**Serwer (Java z Spring Boot i Server-Sent Events):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Klient (Java, używając Spring WebFlux WebClient):**
+**Klient (Java z WebClient z Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Notatki dotyczące implementacji w Javie:**
+**Uwagi dotyczące implementacji w Javie:**
 
-- Używa reaktywnego stosu Spring Boot z `Flux` do strumieniowania
-- `ServerSentEvent` oferuje strukturalne strumieniowanie zdarzeń z typami zdarzeń
-- `WebClient` z `bodyToFlux()` umożliwia konsumowanie strumieni reaktywnych
+- Wykorzystuje reaktywny stos Spring Boot z `Flux` do przesyłania strumieniowego
+- `ServerSentEvent` zapewnia uporządkowane przesyłanie zdarzeń z typami zdarzeń
+- `WebClient` z `bodyToFlux()` umożliwia reaktywne odbieranie strumienia
 - `delayElements()` symuluje czas przetwarzania między zdarzeniami
-- Zdarzenia mogą mieć typy (`info`, `result`) dla lepszej obsługi klienta
+- Zdarzenia mogą mieć typy (`info`, `result`) co ułatwia ich obsługę po stronie klienta
 
-### Porównanie: klasyczne strumieniowanie vs strumieniowanie MCP
+### Porównanie: klasyczne przesyłanie strumieniowe a przesyłanie strumieniowe MCP
 
-Różnice między tym, jak działa klasyczne strumieniowanie, a jak działa strumieniowanie w MCP można przedstawić w ten sposób:
+Różnice między klasycznym sposobem przesyłania strumieniowego a jego działaniem w MCP można przedstawić następująco:
 
-| Cecha                  | Klasyczne strumieniowanie HTTP    | Strumieniowanie MCP (Powiadomienia) |
-|------------------------|----------------------------------|-------------------------------------|
-| Główna odpowiedź       | Porcjowana (chunked)              | Jedna, na końcu                      |
-| Aktualizacje postępu   | Wysyłane jako porcje danych       | Wysyłane jako powiadomienia         |
-| Wymagania klienta      | Musi przetwarzać strumień         | Musi implementować obsługę wiadomości |
-| Przypadek użycia       | Duże pliki, strumienie tokenów AI | Postęp, logi, informacja zwrotna na żywo |
-
-### Zaobserwowane kluczowe różnice
-
-Dodatkowo, oto kilka kluczowych różnic:
-
-- **Wzorzec komunikacji:**
-  - Klasyczne strumieniowanie HTTP: Używa prostego kodowania transferu porcjowanego do wysyłania danych w częściach
-  - Strumieniowanie MCP: Używa strukturalnego systemu powiadomień z protokołem JSON-RPC
-
-- **Format wiadomości:**
-  - Klasyczne HTTP: Czysty tekst z podziałem na porcje i nowe linie
-  - MCP: Strukturalne obiekty LoggingMessageNotification z metadanymi
-
-- **Implementacja klienta:**
-  - Klasyczne HTTP: Prosty klient przetwarzający odpowiedzi strumieniowe
-  - MCP: Bardziej zaawansowany klient z obsługą wiadomości przetwarzającą różne typy wiadomości
-
-- **Aktualizacje postępu:**
-  - Klasyczne HTTP: Postęp jest częścią głównego strumienia odpowiedzi
-  - MCP: Postęp jest wysyłany przez oddzielne wiadomości powiadomień, podczas gdy główny wynik jest przesyłany na końcu
+| Funkcja                | Klasyczne przesyłanie strumieniowe HTTP         | Przesyłanie strumieniowe MCP (Powiadomienia)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Główna odpowiedź          | Fragmentowana                       | Pojedyncza, na końcu                      |
+| Aktualizacje postępu       | Wysyłane jako fragmenty danych           | Wysyłane jako powiadomienia               |
+| Wymagania wobec klienta    | Musi przetwarzać strumień           | Funkcja zwrotna postępu SDK dla danego wywołania      |
+| Zastosowanie               | Duże pliki, strumienie tokenów AI | Postęp w zakresie pojedynczego żądania             |
 
 ### Zalecenia
 
-Zalecamy kilka rzeczy przy wyborze między klasyczną implementacją strumieniowania (jak pokazaliśmy powyżej z endpointem `/stream`) a strumieniowaniem przez MCP.
+Wybierz ogólny punkt końcowy HTTP, taki jak w `/calculate`
+porównaniu w Javie, albo MCP — zależnie od kontraktu klienta. Ogólny punkt końcowy może sprawdzić się w przypadku
+prostych strumieni danych; powiadomienia o postępach MCP pomagają raportować stan
+długotrwałych wywołań narzędzi, zachowując oddzielny wynik końcowy.
 
-- **Dla prostych potrzeb strumieniowych:** Klasyczne HTTP streaming jest prostszy do implementacji i wystarcza do podstawowych wymagań.
+## Przesyłanie strumieniowe w MCP
 
-- **Dla złożonych, interaktywnych aplikacji:** Strumieniowanie MCP zapewnia bardziej strukturalne podejście z bogatszymi metadanymi oraz rozdzieleniem powiadomień i wyników końcowych.
-
-- **Dla aplikacji AI:** System powiadomień MCP jest szczególnie przydatny w długotrwałych zadaniach AI, gdzie chcesz na bieżąco informować użytkowników o postępach.
-
-## Strumieniowanie w MCP
-
-Więc widziałeś już zalecenia i porównania dotyczące różnic między klasycznym strumieniowaniem a strumieniowaniem w MCP. Przejdźmy do szczegółów, jak dokładnie możesz wykorzystać strumieniowanie w MCP.
-
-Zrozumienie, jak działa strumieniowanie w ramach MCP, jest kluczowe do budowania responsywnych aplikacji oferujących użytkownikom informacje zwrotne w czasie rzeczywistym podczas długotrwałych operacji.
-
-W MCP strumieniowanie nie polega na wysyłaniu głównej odpowiedzi w porcjach, lecz na wysyłaniu **powiadomień** do klienta podczas przetwarzania żądania przez narzędzie. Powiadomienia te mogą zawierać aktualizacje postępu, logi lub inne zdarzenia.
+W MCP końcowa odpowiedź narzędzia pozostaje kompletnym wynikiem JSON-RPC.
+Podczas wykonywania żądania jego strumień odpowiedzi może zawierać
+`notifications/progress` komunikaty skorelowane z tokenem postępu tego żądania.
 
 ### Jak to działa
 
-Główny wynik jest nadal przesyłany jako pojedyncza odpowiedź. Jednakże powiadomienia mogą być wysyłane jako oddzielne wiadomości w trakcie przetwarzania i w ten sposób aktualizują klienta na bieżąco. Klient musi potrafić obsługiwać i wyświetlać te powiadomienia.
+Główny wynik nadal jest wysyłany jako pojedyncza odpowiedź. W trakcie przetwarzania można jednak wysyłać oddzielne komunikaty z powiadomieniami, aktualizując klienta w czasie rzeczywistym. Klient musi umieć obsługiwać i wyświetlać te powiadomienia.
 
-## Co to jest powiadomienie?
+### Ćwiczenie: odbieranie postępu w zakresie pojedynczego żądania
 
-Powiedzieliśmy „powiadomienie”, co to znaczy w kontekście MCP?
+Uruchom [lokalny serwer Python](./solution/python/README.md). Ten klient
+korzysta z dołączonego do repozytorium `process_files` narzędzia, zamiast zakładać, że zewnętrzna
+usługa hostowana obsługuje bieżącą specyfikację. Żadne dane nie opuszczają interfejsu loopback.
 
-Powiadomienie to wiadomość wysyłana z serwera do klienta, informująca o postępie, statusie lub innych zdarzeniach podczas długotrwałej operacji. Powiadomienia zwiększają przejrzystość i poprawiają doświadczenie użytkownika.
+Po aktywowaniu środowiska wirtualnego z CPython 3.13.17 zainstaluj SDK:
 
-Na przykład klient powinien wysłać powiadomienie zaraz po nawiązaniu początkowego połączenia z serwerem.
-
-Powiadomienie wygląda tak jako wiadomość JSON:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Powiadomienia należą do tematu w MCP określanego jako ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
+Zapisz to jako `progress_client.py` i uruchom `python progress_client.py`:
 
-> **Informacja o wycofaniu:** kandydat do wersji specyfikacji MCP `2026-07-28` oznacza prymityw Logging jako przestarzały na korzyść `stderr` dla transportów stdio oraz OpenTelemetry dla ustrukturyzowanej obserwowalności. Logging będzie działać w `2025-11-25` i co najmniej rok po formalnym wycofaniu. Szczegóły znajdziesz w [Co się zmienia w MCP: kandydat do wydania 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-Aby umożliwić logowanie, serwer musi je aktywować jako funkcję/możliwość w ten sposób:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Oczekuj trzech rosnących aktualizacji postępu, po których pojawi się kompletny wynik dotyczący pliku.
+Skrypt sprawdza `is_error` ponieważ wywołanie narzędzia może zakończyć się niepowodzeniem nawet wtedy, gdy żądanie HTTP się powiedzie.
+Postęp jest powiązany z odpowiedzią na to żądanie POST; nie jest potrzebna trwała sesja protokołu,
+samodzielny strumień GET ani identyfikator sesji.
+
+## Czym jest powiadomienie?
+
+Użyliśmy terminu „powiadomienie”. Co oznacza on w kontekście MCP?
+
+Powiadomienie to komunikat JSON-RPC, który nie zawiera `id` i nie
+otrzymuje odpowiedzi. MCP używa powiadomień do przekazywania informacji o postępach, anulowaniu i
+innych zdarzeniach jednokierunkowych.
+
+MCP `2026-07-28` nie ma uzgadniania inicjalizacji ani
+`notifications/initialized`. SDK wysyła metadane żądania niezależnie
+przy każdej operacji.
+
+Powiadomienie wygląda następująco jako komunikat JSON:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> W zależności od używanego SDK, logowanie może być domyślnie włączone lub trzeba je będzie explicitnie włączyć w konfiguracji serwera.
+Klient przekazuje token postępu w metadanych żądania inicjującego.
+Zamiast ręcznie tworzyć tokeny, korzystaj z funkcji zwrotnych postępu SDK.
+Postęp nie jest kanałem poza pasmem: należy do aktywnego żądania.
+Do diagnostyki używaj stderr w przypadku stdio albo uporządkowanej obserwowalności, takiej jak
+OpenTelemetry, a nie przestarzałej funkcji protokołu Logging.
 
-Istnieją różne typy powiadomień:
+## Implementowanie powiadomień w MCP
 
-| Poziom     | Opis                             | Przykład użycia               |
-|-----------|---------------------------------|------------------------------|
-| debug     | Szczegółowe informacje debugowania | Punkty wejścia/wyjścia funkcji |
-| info      | Ogólne wiadomości informacyjne  | Aktualizacje postępu operacji  |
-| notice    | Normalne, ale istotne zdarzenia | Zmiany konfiguracji            |
-| warning   | Warunki ostrzegawcze            | Użycie przestarzałej funkcji  |
-| error     | Warunki błędów                 | Niepowodzenia operacji         |
-| critical  | Warunki krytyczne              | Awaria komponentów systemu     |
-| alert     | Natychmiastowe działania wymagane | Wykryto uszkodzenie danych   |
-| emergency | System jest nieużywalny         | Całkowita awaria systemu      |
-
-## Implementacja powiadomień w MCP
-
-Aby zaimplementować powiadomienia w MCP, musisz skonfigurować zarówno stronę serwera, jak i klienta do obsługi aktualizacji w czasie rzeczywistym. Pozwala to aplikacji na dostarczanie natychmiastowej informacji zwrotnej użytkownikom podczas długotrwałych operacji.
+Aby zaimplementować powiadomienia w MCP, musisz skonfigurować obsługę aktualizacji w czasie rzeczywistym zarówno po stronie serwera, jak i klienta. Dzięki temu aplikacja może natychmiast informować użytkowników o postępach podczas długotrwałych operacji.
 
 ### Strona serwera: wysyłanie powiadomień
 
-Zacznijmy od strony serwera. W MCP definiujesz narzędzia, które mogą wysyłać powiadomienia podczas przetwarzania żądań. Serwer używa obiektu kontekstu (zwykle `ctx`), aby wysłać wiadomości do klienta.
+Zacznijmy od strony serwera. W MCP definiujesz narzędzia, które mogą wysyłać powiadomienia podczas przetwarzania żądań. Serwer używa obiektu kontekstu (zwykle `ctx`) do wysyłania komunikatów do klienta.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-W powyższym przykładzie narzędzie `process_files` wysyła trzy powiadomienia do klienta podczas przetwarzania każdego pliku. Metoda `ctx.info()` służy do wysyłania wiadomości informacyjnych.
+Narzędzie `process_files` raportuje postępy podczas przetwarzania plików.
+`ctx.report_progress(...)` wysyła `notifications/progress`; nie korzysta z
+przestarzałej funkcji zwrotnej rejestrowania.
 
-Dodatkowo, aby włączyć powiadomienia, upewnij się, że serwer używa transportu strumieniowego (np. `streamable-http`), a klient implementuje obsługę wiadomości do przetwarzania powiadomień. Oto jak skonfigurować serwer do użycia transportu `streamable-http`:
+Pozostaw włączone strumieniowanie odpowiedzi HTTP, aby umożliwić raportowanie postępów, i przekaż
+`progress_callback` podczas wywoływania narzędzia. Serwer dołączony do repozytorium działa następująco:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-W tym przykładzie .NET narzędzie `ProcessFiles` jest oznaczone atrybutem `Tool` i wysyła trzy powiadomienia do klienta podczas przetwarzania każdego pliku. Metoda `ctx.Info()` jest używana do wysyłania wiadomości informacyjnych.
+W tym przykładzie .NET narzędzie `ProcessFiles` ma oznaczenie `[McpServerTool]` i wysyła klientowi trzy powiadomienia o postępach podczas przetwarzania każdego pliku. SDK automatycznie wstrzykuje `IProgress<ProgressNotificationValue>` parametr (nie pojawia się on w schemacie wejściowym narzędzia), a każde wywołanie `progress.Report(...)` wysyła klientowi komunikat `notifications/progress` .
 
-Aby włączyć powiadomienia w swoim serwerze MCP .NET, upewnij się, że używasz transportu strumieniowego:
+Aby włączyć powiadomienia na serwerze MCP .NET, upewnij się, że korzystasz z transportu Streamable HTTP z pakietu `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
 ### Strona klienta: odbieranie powiadomień
 
-Klient musi zaimplementować obsługę wiadomości, aby przetwarzać i wyświetlać powiadomienia w miarę ich nadejścia.
+Klient musi zaimplementować procedurę obsługi komunikatów, która będzie przetwarzać i wyświetlać powiadomienia w miarę ich napływania.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-W powyższym kodzie funkcja `message_handler` sprawdza, czy przychodząca wiadomość jest powiadomieniem. Jeśli tak, wypisuje powiadomienie; w przeciwnym razie przetwarza je jako zwykłą wiadomość serwera. Zwróć uwagę, że `ClientSession` jest inicjalizowana z `message_handler` do obsługi przychodzących powiadomień.
+W [kliencie z ćwiczenia](#exercise-consume-request-scoped-progress),
+`show_progress` obsługuje postęp wywołania. Jawne wykrywanie za pośrednictwem protokołu instaluje
+możliwości serwera przed `call_tool`; SDK kojarzy aktualizacje z
+żądaniem inicjującym.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-W tym przykładzie .NET funkcja `MessageHandler` sprawdza, czy przychodząca wiadomość jest powiadomieniem. Jeśli tak, wypisuje powiadomienie; w przeciwnym razie przetwarza jako zwykłą wiadomość serwera. `ClientSession` jest inicjalizowana z handlerem wiadomości przez `ClientSessionOptions`.
+W tym przykładzie .NET klient przekazuje procedurę obsługi `IProgress<ProgressNotificationValue>`
+do `CallToolAsync`. SDK dołącza token postępu do żądania
+i kieruje pasujące komunikaty `notifications/progress` do tej procedury obsługi.
+Planowanie wywołań zwrotnych może wpływać na to, kiedy pojawią się dane wyjściowe. W przypadku innych typów powiadomień
+możesz zarejestrować procedurę obsługi za pomocą `client.RegisterNotificationHandler(...)`.
 
-Aby włączyć powiadomienia, upewnij się, że serwer używa transportu strumieniowego (np. `streamable-http`), a klient implementuje obsługę wiadomości do przetwarzania powiadomień.
+W przypadku Streamable HTTP pozostaw włączone strumieniowanie odpowiedzi i przekaż funkcję zwrotną postępu
+w żądaniu. Stdio również obsługuje powiadomienia.
 
-## Powiadomienia o postępie i scenariusze
+## Powiadomienia o postępach i scenariusze
 
-Ta sekcja wyjaśnia koncept powiadomień o postępie w MCP, dlaczego są ważne i jak je zaimplementować za pomocą Streamable HTTP. Znajdziesz tu też praktyczne zadanie, które utrwali Twoją wiedzę.
+W tej sekcji wyjaśniono pojęcie powiadomień o postępach w MCP, ich znaczenie oraz sposób ich implementacji za pomocą Streamable HTTP. Znajdziesz tu również praktyczne zadanie, które pomoże utrwalić zdobytą wiedzę.
 
-Powiadomienia o postępie to wiadomości w czasie rzeczywistym wysyłane z serwera do klienta podczas długotrwałych operacji. Zamiast czekać na ukończenie całego procesu, serwer na bieżąco informuje klienta o aktualnym stanie. To zwiększa przejrzystość, poprawia doświadczenie użytkownika i ułatwia debugowanie.
+Powiadomienia o postępach to komunikaty wysyłane w czasie rzeczywistym z serwera do klienta podczas długotrwałych operacji. Zamiast czekać na zakończenie całego procesu, serwer na bieżąco informuje klienta o aktualnym stanie. Zwiększa to przejrzystość i wygodę użytkowania oraz ułatwia debugowanie.
 
 **Przykład:**
 
@@ -408,144 +510,129 @@ Powiadomienia o postępie to wiadomości w czasie rzeczywistym wysyłane z serwe
 
 ```
 
-### Dlaczego stosować powiadomienia o postępie?
+### Jak implementować powiadomienia o postępach
 
-Powiadomienia o postępie są niezbędne z kilku powodów:
+Oto jak możesz zaimplementować powiadomienia o postępach w MCP:
 
-- **Lepsze doświadczenie użytkownika:** Użytkownicy widzą aktualizacje w trakcie pracy, a nie tylko na końcu.
-- **Informacja zwrotna w czasie rzeczywistym:** Klienci mogą pokazywać paski postępu lub logi, co sprawia, że aplikacja jest bardziej responsywna.
-- **Łatwiejsze debugowanie i monitorowanie:** Programiści i użytkownicy widzą, gdzie proces może się opóźniać lub utknąć.
+- **Po stronie serwera:** Użyj `ctx.report_progress(progress, total, message)` podczas przetwarzania każdego elementu, zanim zostanie zwrócony wynik końcowy.
+  Każdy element jest przetwarzany przed zwróceniem wyniku końcowego.
+- **Po stronie klienta:** Zaimplementuj procedurę obsługi komunikatów, która będzie nasłuchiwać powiadomień i wyświetlać je w miarę ich napływania. Procedura ta odróżnia powiadomienia od wyniku końcowego.
 
-### Jak zaimplementować powiadomienia o postępie
+Ćwiczenie [zawiera](#exercise-consume-request-scoped-progress) kompletnego klienta w Pythonie i odsyła do jego serwera.
+Klient w Pythonie i odnośnik do jego serwera.
 
-Oto sposób, w jaki możesz zaimplementować powiadomienia o postępie w MCP:
+## Zagadnienia bezpieczeństwa
 
-- **Po stronie serwera:** Używaj `ctx.info()` lub `ctx.log()` do wysyłania powiadomień w trakcie przetwarzania każdego elementu. Wysyła to wiadomość do klienta zanim gotowy będzie główny wynik.
-- **Po stronie klienta:** Implementuj handler wiadomości, który nasłuchuje i wyświetla powiadomienia w miarę nadejścia. Handler rozróżnia powiadomienia od finalnego wyniku.
+Bezpieczeństwo powinno być najwyższym priorytetem przy implementacji każdego serwera, zwłaszcza gdy używa on transportów opartych na HTTP, takich jak Streamable HTTP w MCP.
 
-**Przykład po stronie serwera:**
+Podczas implementowania serwerów MCP z transportami opartymi na HTTP bezpieczeństwo staje się sprawą kluczową i wymaga zwrócenia szczególnej uwagi na wiele wektorów ataku oraz mechanizmów ochrony.
 
+### Omówienie
 
-#### Python
+Bezpieczeństwo ma kluczowe znaczenie, gdy serwery MCP są udostępniane przez HTTP. Streamable HTTP wprowadza nowe obszary ataku i wymaga starannej konfiguracji.
 
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
+Oto kilka kluczowych kwestii związanych z bezpieczeństwem:
 
-**Przykład klienta:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Rozważania dotyczące bezpieczeństwa
-
-Bezpieczeństwo powinno być najwyższym priorytetem podczas implementacji każdego serwera, szczególnie przy użyciu transportów opartych na HTTP, takich jak Streamable HTTP w MCP.
-
-Wdrażając serwery MCP z transportami opartymi na HTTP, bezpieczeństwo staje się sprawą nadrzędną, która wymaga szczególnej uwagi w kontekście wielu wektorów ataku i mechanizmów ochronnych.
-
-### Przegląd
-
-Bezpieczeństwo ma kluczowe znaczenie przy udostępnianiu serwerów MCP przez HTTP. Streamable HTTP wprowadza nowe powierzchnie ataku i wymaga starannej konfiguracji.
-
-Oto kilka kluczowych zagadnień związanych z bezpieczeństwem:
-
-- **Weryfikacja nagłówka Origin**: Zawsze weryfikuj nagłówek `Origin`, aby zapobiec atakom DNS rebinding.
-- **Bindowanie do localhost**: Dla lokalnego rozwoju binduj serwery do `localhost`, aby nie udostępniać ich publicznie w internecie.
-- **Uwierzytelnianie**: Wdrażaj uwierzytelnianie (np. klucze API, OAuth) w środowisku produkcyjnym.
-- **CORS**: Konfiguruj polityki Cross-Origin Resource Sharing (CORS), aby ograniczyć dostęp.
-- **HTTPS**: Używaj HTTPS w produkcji, aby szyfrować ruch.
+- **Walidacja Host i Origin**: Zweryfikuj host HTTP oraz każdy nagłówek `Origin`
+  wymagany przez transport, aby pomóc chronić przed atakami typu DNS rebinding.
+  Kontrola Origin nie jest uwierzytelnianiem; klienci niebędący przeglądarkami mogą pominąć ten nagłówek.
+- **Powiązanie z interfejsem loopback**: Na potrzeby lokalnego programowania powiąż serwer z adresem loopback,
+  takim jak `127.0.0.1` a nie z interfejsem publicznym.
+- **Uwierzytelnianie**: Zaimplementuj uwierzytelnianie (np. za pomocą kluczy API lub OAuth) w środowiskach produkcyjnych.
+- **CORS**: Skonfiguruj mechanizm Cross-Origin Resource Sharing (CORS) tak, aby ograniczyć dostęp.
+- **HTTPS**: W środowisku produkcyjnym używaj HTTPS, aby szyfrować ruch.
 
 ### Najlepsze praktyki
 
-Dodatkowo, oto kilka najlepszych praktyk, których należy przestrzegać podczas implementacji zabezpieczeń w Twoim strumieniowym serwerze MCP:
+Oto również kilka dobrych praktyk, których należy przestrzegać podczas zabezpieczania serwera MCP obsługującego przesyłanie strumieniowe:
 
-- Nigdy nie ufaj przychodzącym żądaniom bez weryfikacji.
-- Loguj i monitoruj wszystkie dostęp i błędy.
-- Regularnie aktualizuj zależności, aby załatać luki bezpieczeństwa.
+- Nigdy nie ufaj przychodzącym żądaniom bez ich walidacji.
+- Monitoruj dostęp i błędy, nie zapisując poświadczeń ani poufnych danych wejściowych.
+- Regularnie aktualizuj zależności, aby instalować poprawki usuwające luki w zabezpieczeniach.
 
 ### Wyzwania
 
-Spotkasz się z pewnymi wyzwaniami podczas implementacji zabezpieczeń w strumieniowych serwerach MCP:
+Podczas zabezpieczania serwerów MCP obsługujących przesyłanie strumieniowe napotkasz kilka wyzwań:
 
-- Równoważenie bezpieczeństwa z łatwością rozwoju
-- Zapewnienie kompatybilności z różnymi środowiskami klientów
+- Znalezienie równowagi między bezpieczeństwem a łatwością programowania
+- Zapewnienie zgodności z różnymi środowiskami klienckimi
 
+## Migracja z SSE do Streamable HTTP
 
-## Aktualizacja z SSE do Streamable HTTP
+W przypadku aplikacji korzystających ze starszego transportu HTTP+SSE należy przejść na Streamable
+HTTP. Zdarzenia wysyłane przez serwer (SSE) pozostają formatem odpowiedzi w ramach Streamable HTTP.
 
-Dla aplikacji obecnie korzystających z Server-Sent Events (SSE), migracja do Streamable HTTP zapewnia rozszerzone możliwości i lepszą długoterminową stabilność dla Twoich implementacji MCP.
+### Dlaczego warto przejść na nową wersję?
 
-### Dlaczego uaktualniać?
-
-Istnieją dwa przekonujące powody, aby przejść z SSE na Streamable HTTP:
-
-- Streamable HTTP oferuje lepszą skalowalność, kompatybilność i bogatsze wsparcie powiadomień niż SSE.
-- Jest zalecanym transportem dla nowych aplikacji MCP.
+W przypadku zdalnych serwerów MCP używaj nowoczesnego transportu Streamable HTTP. SSE nadal może kodować
+postęp w odpowiedzi POST; nie jest to powód, by zachowywać przestarzały
+samodzielny transport HTTP+SSE ani sesję protokołu.
 
 ### Kroki migracji
 
-Oto jak możesz przeprowadzić migrację z SSE na Streamable HTTP w swoich aplikacjach MCP:
+Oto jak przeprowadzić migrację z HTTP+SSE do Streamable HTTP:
 
-- **Zaktualizuj kod serwera**, aby używał `transport="streamable-http"` w `mcp.run()`.
-- **Zaktualizuj kod klienta**, aby używał `streamablehttp_client` zamiast klienta SSE.
-- **Zaimplementuj obsługę wiadomości** po stronie klienta do przetwarzania powiadomień.
-- **Przetestuj kompatybilność** z istniejącymi narzędziami i procesami.
+- **Zaktualizuj serwer** do bezstanowej aplikacji HTTP przedstawionej w dołączonym rozwiązaniu.
+- **Przypnij wersję klienta** do `2026-07-28` i jawnie wykrywaj rzeczywiste możliwości.
+- **Dodaj funkcję zwrotną obsługującą postęp** do każdego długotrwałego wywołania narzędzia.
+- **Przetestuj kontrakt komunikacji**: metadane żądania, nagłówki routingu, kompletne wyniki,
+  błędy nieobsługiwanej wersji oraz kontrole nagłówków Host i/Origin.
 
-### Utrzymywanie kompatybilności
+### Zachowanie zgodności
 
-Zaleca się utrzymanie kompatybilności z istniejącymi klientami SSE podczas procesu migracji. Oto kilka strategii:
-
-- Możesz wspierać zarówno SSE, jak i Streamable HTTP, obsługując oba transporty na różnych punktach końcowych.
-- Stopniowo migruj klientów do nowego transportu.
+Te przykłady odrzucają negocjację ze starszymi wersjami zamiast po cichu przechodzić na starszy wariant.
+Przeprowadź migrację klientów i serwerów jednocześnie. Jeśli potrzebujesz osobnego punktu końcowego zapewniającego zgodność
+w środowisku produkcyjnym, odizoluj go i udokumentuj jego wycofanie; nie jest on częścią
+przykładów zgodnych z aktualną specyfikacją.
 
 ### Wyzwania
 
-Upewnij się, że podczas migracji rozwiązujesz następujące wyzwania:
+Podczas migracji pamiętaj o rozwiązaniu następujących problemów:
 
-- Zapewnienie, że wszyscy klienci zostaną zaktualizowani
-- Radzenie sobie z różnicami w dostarczaniu powiadomień
+- Zaktualizowanie wszystkich klientów
+- Obsłużenie różnic w dostarczaniu powiadomień
 
-### Zadanie: Zbuduj własną aplikację strumieniową MCP
+### Zadanie: zbuduj własną aplikację MCP ze strumieniowaniem
 
 **Scenariusz:**
-Zbuduj serwer i klienta MCP, gdzie serwer przetwarza listę elementów (np. pliki lub dokumenty) i wysyła powiadomienie dla każdego przetworzonego elementu. Klient powinien wyświetlać każde powiadomienie natychmiast po jego nadejściu.
+Zbuduj serwer MCP i klienta, w których serwer przetwarza listę elementów, (np. plików lub dokumentów,) i wysyła powiadomienie o każdym przetworzonym elemencie. Klient powinien wyświetlać każde powiadomienie zaraz po jego otrzymaniu.
 
 **Kroki:**
 
-1. Zaimplementuj narzędzie serwerowe, które przetwarza listę i wysyła powiadomienia dla każdego elementu.
-2. Zaimplementuj klienta z obsługą wiadomości, aby na bieżąco wyświetlać powiadomienia.
-3. Przetestuj swoje rozwiązanie, uruchamiając zarówno serwer, jak i klienta, i obserwuj powiadomienia.
+1. Zaimplementuj narzędzie serwera, które przetwarza listę i wysyła powiadomienia dotyczące każdego elementu.
+2. Zaimplementuj klienta z funkcją zwrotną obsługującą postęp dla każdego wywołania, aby wyświetlać aktualizacje.
+3. Przetestuj implementację, uruchamiając serwer i klienta oraz obserwując powiadomienia.
 
 [Rozwiązanie](./solution/README.md)
 
-## Dalsza lektura i co dalej?
+## Podsumowanie
 
-Aby kontynuować swoją przygodę ze strumieniowaniem MCP i poszerzyć wiedzę, ta sekcja zawiera dodatkowe źródła i sugestie kolejnych kroków do budowania bardziej zaawansowanych aplikacji.
+Streamable HTTP wysyła kompletne, samodzielne żądania i może zwracać powiadomienia o postępie
+podczas przetwarzania żądania. Przykłady lokalnej komunikacji zwrotnej wymagają
+dodatkowych zabezpieczeń przed wdrożeniem zdalnym.
+
+## Sprawdź swoją wiedzę
+
+Gdzie docierają powiadomienia o postępie przypisane do żądania? W strumieniu odpowiedzi
+dla żądania, które je wygenerowało, przed jego końcową odpowiedzią.
+
+## Dalsza lektura i kolejne kroki
+
+Aby kontynuować naukę o strumieniowaniu MCP i poszerzać swoją wiedzę, w tej sekcji znajdziesz dodatkowe zasoby oraz sugerowane kolejne kroki, które pomogą Ci tworzyć bardziej zaawansowane aplikacje.
 
 ### Dalsza lektura
 
-- [Microsoft: Wprowadzenie do HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: Odczytywanie strumieni odpowiedzi HTTP w .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Zdarzenia wysyłane przez serwer (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS w ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: żądania strumieniowe](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Co dalej?
 
-- Spróbuj zbudować bardziej zaawansowane narzędzia MCP wykorzystujące streaming do analiz w czasie rzeczywistym, czatu lub współpracy w edycji.
-- Zbadaj integrację strumieniowania MCP z frameworkami frontendowymi (React, Vue itp.) dla na żywo aktualizacji UI.
-- Następny temat: [Wykorzystanie AI Toolkit dla VSCode](../07-aitk/README.md)
+- Wypróbuj tworzenie bardziej zaawansowanych narzędzi MCP wykorzystujących strumieniowanie do analityki w czasie rzeczywistym, czatu lub wspólnej edycji.
+- Poznaj możliwości integracji strumieniowania MCP z frameworkami frontendowymi (takimi jak React, Vue itp.) w celu wyświetlania aktualizacji interfejsu na żywo.
+- Dalej: [Debugowanie za pomocą MCP Inspector](../13-mcp-inspector/README.md).
+- Opcjonalnie: [Użyj Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

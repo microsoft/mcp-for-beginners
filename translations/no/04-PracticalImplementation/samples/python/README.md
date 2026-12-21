@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python-implementasjon
+# Praktisk Python-server og -klient
 
-Dette depotet inneholder en Python-implementasjon av Model Context Protocol (MCP), som viser hvordan man kan lage både en server- og klientapplikasjon som kommuniserer ved hjelp av MCP-standarden.
+Denne leksjonen tar utgangspunkt i [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Oversikt
+Bruk CPython `3.13.17`, den offisielle `mcp` SDK-en `2.3.0`og pytest `9.2.0`.
+Dette er ett av alternativene i den [praktiske implementeringsleksjonen](../../README.md):
+Sett av 60–120 minutter til leksjonen, utenom oppsett og nedlastinger. Du
+bør være komfortabel med å kjøre Python og forstå verktøy og ressurser.
+Du kjører klienten, følger et verktøykall og skiller mellom en ledetekst og et
+modellresponssvar.
+En SDK er et bibliotek for å bygge en MCP-applikasjon. En ressursmal
+beskriver en gruppe ressursadresser, for eksempel `greeting://{name}`.
 
-MCP-implementasjonen består av to hovedkomponenter:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) tilbyr disse funksjonene:
 
-1. **MCP Server (`server.py`)** – En server som eksponerer:
-   - **Verktøy**: Funksjoner som kan kalles eksternt
-   - **Ressurser**: Data som kan hentes
-   - **Prompter**: Maler for å generere prompter til språkmodeller
+| Type | Navn eller URI | Formål |
+| --- | --- | --- |
+| Verktøy | `completion` | Returner et simulert svar fra `demo-model` |
+| Verktøy | `add` | Legg sammen to heltall |
+| Ressurs | `models://` | Beskriv den lokale demonstrasjonsmodellen |
+| Ressursmal | `greeting://{name}` | Returner en personlig hilsen |
+| Ledetekst | `review_code` | Sett sammen en ledetekst for kodegjennomgang |
 
-2. **MCP Klient (`client.py`)** – En klientapplikasjon som kobler til serveren og bruker dens funksjoner
+Ingen modelltilbyder kontaktes. Parametere for temperatur og antall token er
+illustrerende inndata, ikke bevis på faktisk modellgenerering eller bruk.
+Token er tekstbiter som brukes av en modell; temperatur påvirker vanligvis
+hvor varierte modellens svar er. Ingen av innstillingene endrer denne simuleringen.
 
-## Funksjoner
+## Installer og kjør
 
-Denne implementasjonen demonstrerer flere viktige MCP-funksjoner:
-
-### Verktøy
-- `completion` – Genererer tekstfullføringer fra AI-modeller (simulert)
-- `add` – Enkel kalkulator som legger sammen to tall
-
-### Ressurser
-- `models://` – Returnerer informasjon om tilgjengelige AI-modeller
-- `greeting://{name}` – Returnerer en personlig hilsen til et gitt navn
-
-### Prompter
-- `review_code` – Genererer en prompt for kodegjennomgang
-
-## Installasjon
-
-For å bruke denne MCP-implementasjonen, installer de nødvendige pakkene:
+Fra denne katalogen, med Python-tolken du skal bruke:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Kjøre Server og Klient
-
-### Starte Serveren
-
-Kjør serveren i et terminalvindu:
-
-```powershell
-python server.py
-```
-
-Serveren kan også kjøres i utviklingsmodus ved hjelp av MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Eller installeres i Claude Desktop (hvis tilgjengelig):
-
-```powershell
-mcp install server.py
-```
-
-### Kjøre Klienten
-
-Kjør klienten i et annet terminalvindu:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Dette vil koble til serveren og demonstrere alle tilgjengelige funksjoner.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) starter og avslutter sin egen server-underprosess med
+den samme Python-tolken. Ikke start en annen server i en egen terminal.
+Den skriver ut JSON som inneholder den oppdagede versjonen, verktøynavn, summen `12`,
+av den simulerte fullføringen, modellbeskrivelsen, hilsenen og gjennomgangsledeteksten.
+Du kan for eksempel finne `"sum": "12"` og `"greeting": "Hello, MCP Explorer!"`.
 
-### Bruk av Klient
+Hvis aktivering blokkeres, kjør
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+deretter `.\.venv\Scripts\python.exe client.py` uten å aktivere. Bruk den
+samme tolken for testene nedenfor. Hvis en import mislykkes, kontroller at
+installasjonen lyktes for tolken som kjører klienten.
 
-Klienten (`client.py`) demonstrerer alle MCP-funksjonaliteter:
+**Begrensning i Windows:** Oppdagelsen fikk tidsavbrudd under testing med Python
+`3.13.14` og `mcp` `2.3.0`. Innstillingen ovenfor gjør klienten ubufret, men
+SDK-en videresender ikke `PYTHONUNBUFFERED` til server-underprosessen. For å gjøre
+den prosessen ubufret, konfigurer eksplisitt `env={"PYTHONUNBUFFERED": "1"}` i
+`StdioServerParameters` eller legg til `-u` før serverskriptet i Python-
+argumentene. Ingen av endringene er en verifisert løsning på tidsavbruddene for paginering.
+
+Hvis en annen stdio-klient skal kunne starte serveren, konfigurer `python server.py`.
+Når du starter kommandoen direkte, venter den på MCP-meldinger via standard
+inndata/utdata (stdio). Serverlogger sendes til standardfeil (stderr), aldri til
+standardutdata (stdout), som formidler protokollmeldinger. Dette eksemplet har ingen ekstern
+lytter eller OAuth. OAuth er et rammeverk for å gi tilgang til
+tjenester.
+
+## Forstå oppdagelse i den gjeldende protokollen
+
+Oppdagelse lar en klient finne ut hva serveren støtter. Klienten velger
+`mode="2026-07-28"` slik at den ikke i det stille kan bruke en eldre
+versjon. I SDK- `2.3.0`en fyller valg av versjon også ut et lokalt oppdagelses-
+resultat. Å kalle `session.discover()` alene kan returnere det lagrede resultatet
+uten å spørre serveren. For å kontrollere den faktiske serveren sender klienten
+`session.send_discover`, validerer svaret, kontrollerer hvilken versjon som tilbys,
+og bruker deretter dette svaret.
+
+Etterfølgende forespørsler inneholder protokollversjonen og klientmetadata,
+informasjon som identifiserer klienten. I denne moderne flyten finnes ingen `initialize` /
+`notifications/initialized` utveksling.
+
+## Kjør testene
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Dette vil koble til serveren og teste alle funksjoner, inkludert verktøy, ressurser og prompter. Resultatet vil vise:
+De fem kontrollene starter ekte SDK-servere, tester alle funksjonene, avviser
+modeller som ikke støttes og feilformede argumenter, kjører begge de dokumenterte klientene
+og verifiserer metadata for rå stdio-resultater og feil for versjoner som ikke støttes.
+Testpakken dekker også
+[pagineringserveren og -klienten](../../pagination/README.md), inkludert alle
+sidene, utdaterte og ugyldige markører og manglende ressurser.
 
-1. Kalkulatorverktøyets resultat (5 + 7 = 12)
-2. Svar fra completion-verktøyet på "What is the meaning of life?"
-3. Liste over tilgjengelige AI-modeller
-4. Personlig hilsen til "MCP Explorer"
-5. Mal for kodegjennomgangsprompt
+## Inspiser serveren
 
-## Implementasjonsdetaljer
+Følg [oppsettet for Inspector CLI](../../README.md#inspector-cli-setup):
 
-Serveren er implementert ved hjelp av `FastMCP` API, som gir høynivåabstraksjoner for å definere MCP-tjenester. Her er et forenklet eksempel på hvordan verktøy defineres:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Klienten bruker MCP-klientbiblioteket for å koble til og kalle serveren:
+La det virtuelle miljøet være aktivt, slik at Inspector starter den samme tolken
+og bruker den installerte SDK-en.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Kontroller og fortsett
 
-## Lær mer
+Finn `add` i [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) og kallet til den i [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Hvorfor er ikke `review_code` i seg selv en kodegjennomgang? Den returnerer en ledetekst; den
+kaller ikke en modell.
 
-For mer informasjon om MCP, besøk: https://modelcontextprotocol.io/
+Klienten oppdager serveren og bruker verktøyene, ressursene og ledeteksten dens.
+Fullføringssvaret er simulert, ikke generert av en modell. Gå tilbake til
+den [praktiske leksjonsoppgaven](../../README.md#exercise) eller prøv
+[paginering](../../pagination/README.md).
 
-**Ansvarsfraskrivelse**:  
-Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vennligst vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal anses som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal betraktes som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

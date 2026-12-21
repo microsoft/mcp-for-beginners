@@ -1,82 +1,107 @@
-# Esecuzione di questo esempio
+# Eseguire questo esempio
 
-Si consiglia di installare `uv`, ma non è obbligatorio. Consulta [le istruzioni](https://docs.astral.sh/uv/#highlights).
+Questa lezione è rivolta alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -1- Installa le dipendenze
+## Cosa imparerai
+
+Avviare un server e ispezionarne lo strumento, la risorsa e il prompt.
+
+## Prerequisiti
+
+È necessario [Node.js](https://nodejs.org/) 26.14.0 LTS, che include `npm` e `npx`. Usa una versione LTS supportata.
+Questo esempio accompagna [il tuo primo server](../../README.md). Fornisce uno
+strumento di addizione, una risorsa di saluto e un prompt per la revisione del codice. Esegui i comandi
+qui sotto da questa directory.
+
+## Concetti
+
+Uno strumento esegue un'azione, una risorsa fornisce dati e un prompt fornisce un messaggio
+riutilizzabile. Stdio trasporta messaggi MCP tramite lo standard
+input e output del processo.
+
+## -1- Installare le dipendenze
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- Esegui l'esempio
+## -2- Compilare l'esempio
 
 ```bash
 npm run build
 ```
 
-## -4- Testa l'esempio
+Questo compila `src/index.ts` in `build/index.js`.
 
-Con il server in esecuzione in un terminale, apri un altro terminale ed esegui il seguente comando:
+## -3- Eseguire l'esempio
+
+```bash
+npm start
+```
+
+Il server usa il trasporto stdio, quindi non stampa nulla e attende un client su stdin. Premi `Ctrl+C` per arrestarlo.
+
+## -4- Testare l'esempio
+
+Non è necessario mantenere in esecuzione il server del passaggio 3: l'inspector avvia una propria copia del server. Esegui il comando seguente:
 
 ```bash
 npm run inspector
 ```
 
-Questo avvierà un server web con un'interfaccia visiva che ti permetterà di testare l'esempio.
+Dovrebbe avviare un server web con un'interfaccia visiva che consente di testare l'esempio.
 
-Una volta che il server è connesso:
+Una volta connesso il server:
 
-- prova a elencare gli strumenti e a eseguire `add`, con gli argomenti 2 e 4, dovresti vedere 6 nel risultato.
-- vai alle risorse e al modello di risorsa e chiama "greeting", inserisci un nome e dovresti vedere un saluto con il nome che hai fornito.
+- prova a elencare gli strumenti ed esegui `add`, con gli argomenti 2 e 4, dovresti vedere 6 nel risultato.
+- vai a risorse e modelli di risorsa e seleziona `greeting`, inserisci un nome e dovresti vedere un saluto con il nome fornito.
+- vai a prompt e seleziona `review-code`, inserisci del codice e dovresti vedere un prompt che chiede di revisionarlo.
 
 ### Test in modalità CLI
 
-L'inspector che hai avviato è in realtà un'app Node.js e `mcp dev` è un wrapper intorno ad essa.
-
-Puoi avviarlo direttamente in modalità CLI eseguendo il seguente comando:
+L'inspector che hai eseguito è un'app Node.js. Puoi anche avviarlo in modalità CLI eseguendo il comando seguente:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-Questo elencherà tutti gli strumenti disponibili nel server. Dovresti vedere il seguente output:
+Questo elenca gli strumenti del server. L'output include uno `add` strumento con input numerici
+`a` e `b` come segue; potrebbero apparire metadati aggiuntivi:
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-Per invocare uno strumento digita:
+Per invocare uno strumento, digita:
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Dovresti vedere il seguente output:
+Il testo restituito include `3`, come segue; potrebbero apparire metadati aggiuntivi
+potrebbero apparire:
 
 ```text
 {
@@ -85,16 +110,55 @@ Dovresti vedere il seguente output:
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+Per leggere la risorsa di saluto, digita:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+Il contenuto restituito include un saluto, come segue; potrebbero apparire metadati aggiuntivi
+potrebbero apparire:
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> Di solito è molto più veloce eseguire l'inspector in modalità CLI rispetto al browser.
-> Leggi di più sull'inspector [qui](https://github.com/modelcontextprotocol/inspector).
+> Scopri di più su [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Risoluzione dei problemi
+
+Se il tuo registro npm non riesce a trovare Inspector 2.18.0, usa le
+[istruzioni per compilare dai sorgenti](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+per compilare invece la CLI. La CLI compilata dai sorgenti è separata dall'interfaccia web.
+
+## Verifica la tua comprensione
+
+È necessario che il server del passaggio 3 continui a essere in esecuzione per Inspector? No. Inspector
+avvia un proprio server.
+
+## Riepilogo
+
+Il server espone uno strumento, un modello di risorsa e un prompt tramite stdio.
+
+## Prossimi passi
+
+Continua con [il tuo primo client](../../../02-client/README.md).
 
 ---
 
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire l'accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa dovrebbe essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un traduttore umano. Non siamo responsabili per eventuali incomprensioni o interpretazioni errate derivanti dall'uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

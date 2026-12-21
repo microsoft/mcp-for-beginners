@@ -1,24 +1,46 @@
-# MCP Appar
+# MCP Apps
 
-MCP Appar är ett nytt paradigm inom MCP. Idén är att du inte bara svarar med data tillbaka från ett verktygsanrop, utan du ger också information om hur denna information ska interageras med. Det betyder att verktygsresultat nu kan innehålla UI-information. Varför skulle vi vilja ha det? Tja, fundera på hur du gör saker idag. Du konsumerar sannolikt resultaten från en MCP Server genom att ha någon typ av frontend framför den, det är kod du behöver skriva och underhålla. Ibland är det vad du vill, men ibland vore det fantastiskt om du bara kunde ta in ett informationsstycke som är självständigt och har allt från data till användargränssnitt.
+Den här lektionen följer [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nivå:** Avancerad; valfri. **Beräknad tid:** 60–120 minuter, exklusive
+konfiguration. **Förkunskaper:** Bygg och testa en server i
+[den grundläggande lärvägen](../README.md#your-learning-path).
+
+**Valfri väg:** Utforska
+[MRTR-elicitering](../../05-AdvancedTopics/mcp-protocol-features/README.md) eller
+återgå till [lärvägen](../README.md#your-learning-path).
+
+Med MCP Apps kan en server tillhandahålla ett interaktivt gränssnitt vid sidan av ett verktygs
+resultat. En kompatibel värd kan visa gränssnittet, så att en elev kan arbeta
+med resultatet utan att bygga ett separat frontend-gränssnitt.
 
 ## Översikt
 
-Denna lektion ger praktisk vägledning om MCP Appar, hur du kommer igång med dem och hur du integrerar dem i dina befintliga webbappar. MCP Appar är en mycket ny tillägg till MCP-standarden.
+I den här lektionen introduceras MCP Apps-tillägget och du får se hur du bygger och
+provar en enkel app i en kompatibel värd.
 
 ## Lärandemål
 
-I slutet av denna lektion kommer du att kunna:
+För det fullständiga TypeScript-exemplet i `code/typescript/my-app`, kör
+`npm ci` följt av `npm test` från den katalogen. Testet bygger användargränssnittet
+och använder en officiell SDK-klient via stdio för att anropa alla verktyg och läsa alla
+resurser. Exemplen använder den modulära SDK-versionen 2.4.0, MCP Apps-tillägget 2.0.4
+och protokoll `2026-07-28`.
 
-- Förklara vad MCP Appar är.
-- När man ska använda MCP Appar.
-- Bygga och integrera dina egna MCP Appar.
+När lektionen är slut kommer du att kunna:
 
-## MCP Appar - hur fungerar det
+- Förklara vad MCP Apps är.
+- Förklara när MCP Apps ska användas.
+- Bygga och integrera egna MCP Apps.
 
-Idén med MCP Appar är att tillhandahålla ett svar som i princip är en komponent som ska renderas. En sådan komponent kan ha både visuella element och interaktivitet, t.ex. knappklick, användarinmatning med mera. Vi börjar med serversidan och vår MCP Server. För att skapa en MCP App-komponent behöver du skapa ett verktyg men också applikationsresursen. Dessa två delar är kopplade genom en resourceUri.
+## MCP Apps – hur fungerar det?
 
-Här är ett exempel. Låt oss försöka visualisera vad som ingår och vilka delar som gör vad:
+Tanken med MCP Apps är att tillhandahålla ett svar som i grunden är en komponent som ska renderas. En sådan komponent kan både innehålla visuella element och vara interaktiv, till exempel med knappklick, användarinmatning med mera. Vi börjar med serversidan och vår MCP-server. För att skapa en MCP App-komponent behöver du skapa ett verktyg, men även en applikationsresurs. Dessa två delar kopplas samman med en resourceUri. 
+Fragmenten nedan visar de olika delarna; använd
+[det fullständiga exemplet](./code/typescript/README.md) för alla importer, resurs
+registreringar och startinstruktioner.
+
+Här är ett exempel. Låt oss försöka visualisera vad som ingår och vad delarna gör:
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -26,44 +48,45 @@ src/
   mcp-app.ts -- wiring up event handlers
 mcp-app.html -- the user interface
 ```
-  
-Denna visualisering beskriver arkitekturen för att skapa en komponent och dess logik.
+
+Den här visualiseringen beskriver arkitekturen för att skapa en komponent och dess logik.
 
 ```mermaid
 flowchart LR
-  subgraph Backend[Backend: MCP-server]
-    T["Registrera verktyg: registerAppTool()"]
-    C["Registrera komponentresurs: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[Förälders webbplats]
-    H[Värdprogram]
-    IFRAME[IFrame-behållare]
-    H -->|Injicera MCP App UI| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[Frontend: MCP-app inuti IFrame]
-    UI["Användargränssnitt: mcp-app.html"]
-    EH["Händelsehanterare: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|Klick utlöser serververktygsanrop| T
-  T -->|Verktygsresultatdata| EH
-  EH -->|Skicka meddelande till föräldrasida| H
-```  
-Låt oss försöka beskriva ansvarsområdena för backend och frontend respektive.
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
+```
+
+Låt oss beskriva ansvarsområdena för backend respektive frontend.
 
 ### Backend
 
-Det finns två saker vi behöver åstadkomma här:
+Här behöver vi åstadkomma två saker:
 
-- Registrera de verktyg vi vill interagera med.
-- Definiera komponenten.
+- Registrera verktygen som vi vill interagera med.
+- Definiera komponenten. 
 
 **Registrera verktyget**
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Länkar detta verktyg till dess UI-resurs
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -84,8 +107,8 @@ registerAppTool(
   );
 
 ```
-  
-Den föregående koden beskriver beteendet, där den exponerar ett verktyg kallat `get-time`. Den tar inga ingångar men producerar slutligen den aktuella tiden. Vi har möjlighet att definiera ett `inputSchema` för verktyg där vi behöver kunna ta emot användarinmatning.
+
+Den föregående koden beskriver beteendet och exponerar ett verktyg som heter `get-time`. Det tar inga indata, men returnerar den aktuella tiden. Vi kan också definiera ett `inputSchema` för verktyg där vi behöver kunna ta emot användarinmatning. 
 
 **Registrera komponenten**
 
@@ -94,7 +117,7 @@ I samma fil behöver vi också registrera komponenten:
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// Registrera resursen, som returnerar den bundlade HTML/JavaScript för användargränssnittet.
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -111,19 +134,19 @@ registerAppResource(
   },
 );
 ```
-  
-Notera hur vi nämner `resourceUri` för att koppla komponenten med dess verktyg. Av intresse är också callbacken där vi laddar UI-filen och returnerar komponenten.
+
+Lägg märke till att vi anger `resourceUri` för att koppla komponenten till dess verktyg. Intressant är också återanropet där vi läser in UI-filen och returnerar komponenten.
 
 ### Komponentens frontend
 
-Liksom backend finns det två delar här:
+Precis som för backend finns det två delar här:
 
 - En frontend skriven i ren HTML.
-- Kod som hanterar händelser och vad som ska göras, t.ex. anropa verktyg eller skicka meddelanden till föräldrafönstret.
+- Kod som hanterar händelser och vad som ska göras, till exempel anrop av verktyg eller meddelanden till det överordnade fönstret.
 
 **Användargränssnitt**
 
-Låt oss titta på användargränssnittet.
+Låt oss ta en titt på användargränssnittet.
 
 ```html
 <!-- mcp-app.html -->
@@ -142,52 +165,77 @@ Låt oss titta på användargränssnittet.
   </body>
 </html>
 ```
-  
+
 **Händelsekoppling**
 
-Den sista delen är händelsekopplingen. Det innebär att vi identifierar vilken del i vårt UI som behöver händelsehanterare och vad som ska göras om händelser utlöses:
+Den sista delen är händelsekopplingen. Det innebär att vi identifierar vilka delar av vårt användargränssnitt som behöver händelsehanterare och vad som ska göras när händelser inträffar:
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// Hämta elementreferenser
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// Skapa app-instans
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// Hantera verktygsresultat från servern. Sätt innan `app.connect()` för att undvika
-// att missa det initiala verktygsresultatet.
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// Koppla knappklick
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` låter UI begära färska data från servern
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// Anslut till värd
+// Connect to host
 app.connect();
 ```
-  
-Som du kan se från ovan är detta vanlig kod för att ansluta DOM-element till händelser. Värt att nämna är anropet till `callServerTool` som slutligen anropar ett verktyg på backend.
+
+Som du ser ovan är det vanlig kod för att koppla DOM-element till händelser. Det är värt att nämna anropet till `callServerTool` som i sin tur anropar ett verktyg i backend.
+
+## Värdar med och utan stöd för MCP Apps
+
+MCP Apps är ett valfritt, stabilt tillägg med namnet `io.modelcontextprotocol/ui`.
+En värd som stöder det annonserar tillägget i
+`io.modelcontextprotocol/clientCapabilities` vid varje begäran. Översikten över
+[tillägg](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+anger att ett utelämnat tillägg ska betraktas som ej stödd, och att en server som erbjuder
+UI-förbättrade verktyg ändå ska returnera meningsfullt textinnehåll för klienter som
+inte stöder UI-tillägget.
+
+| Steg | Värd som annonserar `io.modelcontextprotocol/ui` | Värd utan tillägget |
+| --- | --- | --- |
+| Visa verktyg | Läser `_meta.ui.resourceUri` och kan läsa in `ui://` resursen i förväg. | Ser ett vanligt verktyg och har ingen användning för UI-metadata. |
+| Anropa ett verktyg | Renderar UI-resursen, vanligtvis i en sandlåde-iframe som tillämpar `_meta.ui.csp`, och skickar resultatet till den. | Visar endast verktygets `content`, till exempel tidssträngen från `get-time`. |
+| Uppföljningsåtgärder | Appen anropar `callServerTool()` via värden. | Modellen eller användaren anropar verktyg direkt. |
+| Vad servern kan förutsätta | Endast att tillägget annonserades. Värden kan ändå välja att inte rendera det. | Ingenting om rendering. Textresultatet måste stå på egna ben. |
+
+Alla verktyg i exemplet i den här lektionen returnerar ett textresultat, så det fungerar fortfarande i
+en värd som inte kan rendera gränssnittet. Exemplet för
+[servertest](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) använder en vanlig SDK-klient
+som inte annonserar UI-tillägget, anropar alla verktyg och kontrollerar texten
+i varje resultat. Som en god vana bör du inte lägga information enbart i gränssnittet och
+inte heller likställa stöd för protokoll `2026-07-28` med stöd för MCP Apps; kontrollera i stället det
+annonserade tillägget.
 
 ## Hantera användarinmatning
 
-Hittills har vi sett en komponent som har en knapp som när den klickas anropar ett verktyg. Låt oss se om vi kan lägga till fler UI-element som ett inmatningsfält och se om vi kan skicka argument till ett verktyg. Låt oss implementera en FAQ-funktionalitet. Så här ska det fungera:
+Hittills har vi sett en komponent med en knapp som anropar ett verktyg när man klickar på den. Låt oss se om vi kan lägga till fler UI-element, som ett inmatningsfält, och skicka argument till ett verktyg. Vi ska implementera en FAQ-funktion. Så här ska den fungera:
 
-- Det ska finnas en knapp och ett inmatningselement där användaren skriver ett sökord att leta efter, till exempel "Shipping". Detta ska anropa ett verktyg på backend som gör en sökning i FAQ-data.
+- Det ska finnas en knapp och ett inmatningselement där användaren skriver ett sökord, till exempel ”Frakt”. Det ska anropa ett verktyg i backend som söker i FAQ-data.
 - Ett verktyg som stöder den nämnda FAQ-sökningen.
 
-Låt oss först lägga till det nödvändiga stödet på backend:
+Låt oss först lägga till det stöd som behövs i backend:
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Länkar detta verktyg till dess UI-resurs
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -213,33 +263,36 @@ registerAppTool(
     },
   );
 ```
-  
-Det vi ser här är hur vi fyller i `inputSchema` och ger det ett `zod` schema så här:
+
+Här ser vi hur vi fyller i `inputSchema` och ger den ett `zod` schema på följande sätt:
 
 ```typescript
 inputSchema: zod.object({
   query: zod.string().default("shipping"),
 })
 ```
-  
-I schemat ovan deklarerar vi att vi har en inmatningsparameter som heter `query` och att den är valfri med ett standardvärde "shipping".
 
-Ok, låt oss gå vidare till *mcp-app.html* för att se vilken UI vi behöver skapa:
+I schemat ovan anger vi att vi har en indataparameter som heter `query` och att den är valfri med standardvärdet ”shipping”. 
+
+Okej, låt oss gå vidare till *mcp-app.html* för att se vilket användargränssnitt vi behöver skapa:
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
-  
-Bra, nu har vi ett inmatningselement och en knapp. Låt oss gå till *mcp-app.ts* nästa för att koppla upp dessa händelser:
+
+Den synliga etiketten beskriver inmatningsfältet. Koppla sedan händelserna i
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -248,60 +301,58 @@ getFaqBtn.addEventListener("click", async () => {
   faqResponseEl.textContent = faq ?? "[ERROR]";
 });
 ```
-  
-I koden ovan gör vi:
+
+I koden ovan gör vi följande:
 
 - Skapar referenser till de interaktiva UI-elementen.
-- Hanterar ett knappklick för att läsa ut värdet i inmatningselementet och vi anropar också `app.callServerTool()` med `name` och `arguments` där det senare skickar `query` som värde.
+- Hanterar ett knappklick för att hämta värdet från inmatningselementet och anropar även `app.callServerTool()` med `name` och `arguments` där det senare skickas som `query` värde. 
 
-Vad som faktiskt händer när du anropar `callServerTool` är att den skickar ett meddelande till föräldrafönstret och det fönstret anropar MCP Servern.
+När du anropar `callServerTool` skickas ett meddelande till det överordnade fönstret, som sedan anropar MCP-servern.
 
 ### Prova själv
 
 När vi provar detta bör vi nu se följande:
+Bilderna visar exemplet; värdarnas gränssnitt kan skilja sig åt.
 
-![](../../../../translated_images/sv/faq.f78abe6b2cc68c83.webp)
+![FAQ-sökfält med ett inläsningsmeddelande och knappen Hämta FAQ-svar](../../../../translated_images/sv/faq.f78abe6b2cc68c83.webp)
 
-och här där vi testar med inmatning som "warranty"
+och här provar vi med indata som ”garanti”
 
-![](../../../../translated_images/sv/faq-input.3e276f1c3d7e061e.webp)
+![Garantifråga med svar om ett års garanti och servertid](../../../../translated_images/sv/faq-input.3e276f1c3d7e061e.webp)
 
-För att köra denna kod, gå till [Kodavsnittet](./code/README.md)
+Kör den här koden genom att gå till [kodavsnittet](./code/README.md)
 
 ## Testa i Visual Studio Code
 
-Visual Studio Code har bra stöd för MCP Appar och är förmodligen ett av de enklaste sätten att testa dina MCP Appar. För att använda Visual Studio Code, lägg till en serverpost i *mcp.json* så här:
+När exempelservern körs väljer du **Copilot** som VS Code-sessionens
+mål. Kör **MCP: Add Server**, välj **HTTP**, och ange
+`http://127.0.0.1:3001/mcp`. Ge servern ett namn och välj sedan **Global** >
+**Copilot Global**. Granska eventuella förtroendeförfrågningar innan du godkänner dem. Se
+[konfigurationsreferensen](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+för andra konfigurationsmål.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
-  
-Starta sedan servern, du bör kunna kommunicera med din MCP App genom Chattfönstret förutsatt att du har GitHub Copilot installerat.
+Be värden använda `get-faq` och granska verktygsanropsdetaljerna. Modellens
+val och värdgränssnittet kan variera:
 
-Du kan trigga det via en prompt, till exempel "#get-faq":
+![VS Code ber om tillstånd att köra verktyget Search FAQ.](../../../../translated_images/sv/vscode-run.16cbab9436499f32.webp)
 
-![Visual Studio run prompt](../../../../translated_images/sv/vscode-run.16cbab9436499f32.webp)
+Värden kan till exempel rendera FAQ-gränssnittet:
 
-och precis som när du körde det genom en webbläsare, renderas det på samma sätt som så här:
-
-![UI Visual Studio Code](../../../../translated_images/sv/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ-gränssnitt i VS Code med ett garantisvar.](../../../../translated_images/sv/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Uppgift
 
-Skapa ett sten sax påse-spel. Det ska bestå av följande:
+Skapa ett sten-sax-påse-spel. Det ska bestå av följande:
 
 UI:
 
-- en rullgardinslista med val
+- en rullgardinsmeny med alternativ
 - en knapp för att skicka in ett val
 - en etikett som visar vem som valde vad och vem som vann
 
 Server:
 
-- ska ha ett verktyg för sten sax påse som tar "choice" som input. Det ska också rendera ett datorval och avgöra vinnaren.
+- ska ha ett verktyg för sten-sax-påse som tar ”choice” som indata. Det ska också välja datorns val och avgöra vinnaren
 
 ## Lösning
 
@@ -309,24 +360,30 @@ Server:
 
 ## Sammanfattning
 
-Vi har lärt oss om detta nya paradigm MCP Appar. Det är ett nytt paradigm som tillåter MCP Servrar att ha en åsikt inte bara om data utan även hur denna data ska presenteras.
+Med MCP Apps kan en server erbjuda ett gränssnitt tillsammans med sina data. En värd kan
+visa gränssnittet i en iframe och vidarebefordra dess meddelanden till servern.
+Bibliotek för JavaScript och React hjälper till att hantera kommunikationen.
 
-Dessutom har vi lärt oss att dessa MCP Appar är inbäddade i en IFrame och för att kommunicera med MCP Server behöver de skicka meddelanden till den överordnade webbappen. Det finns flera bibliotek tillgängliga för både vanlig JavaScript och React med mera som gör denna kommunikation enklare.
-
-## Viktiga insikter
+## Viktiga lärdomar
 
 Här är vad du har lärt dig:
 
-- MCP Appar är en ny standard som kan vara användbar när du vill skicka både data och UI-funktioner.
-- Denna typ av appar körs i en IFrame av säkerhetsskäl.
+- MCP Apps är en ny standard som kan vara användbar när du vill leverera både data och UI-funktioner.
+- Värdar kan isolera appgränssnitt i en iframe. Isolering i sig
+  ersätter inte granskning av appen, dess behörigheter och värdens säkerhetskontroller.
 
-## Vad händer härnäst
+## Kontrollera dina kunskaper
 
-- [Kapitel 4](../../04-PracticalImplementation/README.md)
+Gör det i sig säkert att lita på en app om den placeras i en iframe? Nej. Granska
+även appen, behörigheterna, meddelandehanteringen och värdens säkerhetskontroller.
+
+## Nästa steg
+
+Återgå till [lärvägen](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Ansvarsfriskrivning**:  
-Det här dokumentet har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, vänligen ha i åtanke att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör anses vara den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

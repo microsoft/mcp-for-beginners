@@ -1,10 +1,10 @@
 # Servidor MCP del clima
 
-Aprende sobre herramientas tipadas, recursos y prompts.
-Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Aprende sobre herramientas tipadas, recursos e instrucciones.
+Esta lección tiene como objetivo [la especificación de MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Usa CPython **3.13.17**, MCP SDK **2.3.0**, debugpy opcional **1.8.22**,
-e Inspector opcional **2.17.0**. Los datos meteorológicos son un conjunto de datos de prueba determinista,
-no un pronóstico en tiempo real; no se necesita una cuenta externa de servicios meteorológicos.
+y el Inspector opcional **2.18.0**. Los datos meteorológicos son un conjunto de datos de prueba determinista,
+no un pronóstico en tiempo real; no se necesita una cuenta meteorológica externa.
 
 Este es el complemento ejecutable del [Laboratorio 3](../../README.md). Una herramienta ejecuta
 la consulta meteorológica, un recurso explica los datos de prueba y un prompt proporciona una

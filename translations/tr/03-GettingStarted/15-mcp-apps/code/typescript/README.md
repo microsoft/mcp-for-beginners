@@ -1,112 +1,140 @@
-İşte MCP Uygulamasını gösteren bir örnek
+# MCP App örneğini çalıştırın
 
-## Kurulum 
+Bu ders şu belirtimi hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. *mcp-app* klasörüne gidin
-1. `npm install` çalıştırın, bu ön uç ve arka uç bağımlılıklarını yüklemelidir
+Etkileşimli uygulama arayüzleri sağlayan yerel bir MCP sunucusunu uyumlu bir
+ana makinede çalıştırın.
 
-Arka ucun derlendiğini doğrulamak için:
+## Öğrenecekleriniz
+
+Sunucuyu başlatın, bir ana makineye bağlanın ve bir araç sonucunu ve arayüzünü inceleyin.
+
+## Ön koşullar
+
+Şu dersi [MCP Apps dersini](../../README.md)tamamlayın, Node.js 26.14.0 LTS kullanın ve
+tam bir depo klonuyla başlayın. Copilot içeren VS Code'a veya birlikte sunulan temel ana makineye ve bir tarayıcıya ihtiyacınız olacak.
+ve bir tarayıcı.
+
+## Yükleme
+
+1. Şu klasöre *my-app* gidin
+1. Şunu çalıştırın `npm ci` kilitlenmiş ön uç ve arka uç bağımlılıklarını yüklemek için.
+
+Sunucuyu başlatmadan önce arka uç bildirimlerini ve ön uç arayüzünü derleyin:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Her şey yolundaysa herhangi bir çıktı olmamalıdır.
+Derleme, arka uçta tür denetimi yapar ve arayüz paketini şu konuma yazar: `dist/mcp-app.html`.
+Oluşturulan çıktı depoya kaydedilmez. Şunu çalıştırın `npm test` UI özellikli bir ana makine olmadan sunucuyu yeniden derlemek ve çalıştırmak için
+sunucuyu.
 
 ## Arka ucu çalıştırma
 
-> MCP Uygulamaları çözümü `concurrently` kütüphanesini kullanarak çalıştırdığı için ve bunun yerine bir alternatif bulmanız gerektiğinden, Windows makinesindeyseniz bu biraz ekstra iş gerektirir. İşte MCP Uygulamasındaki *package.json* içindeki sorunlu satır:
+`npm start` iki süreç çalıştırır: Vite uygulama arayüzünü yeniden derler (`mcp-app.html`)
+değişikliklerde, `tsx` ise sunucuyu çalıştırır (`main.ts`). Betik ayrıca şu işletim sisteminde de çalışır:
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Bu uygulamanın iki bölümü vardır: bir arka uç ve bir ana makine bölümü.
 
-Bu uygulamanın iki kısmı vardır, bir arka uç kısmı ve bir ana bilgisayar (host) kısmı.
-
-Arka ucu başlatmak için:
+Şunu çağırarak arka ucu başlatın:
 
 ```sh
 npm start
 ```
 
-Bu, arka ucu `http://localhost:3001/mcp` adresinde başlatmalıdır.
+Bu, arka ucu şu adreste başlatır: `http://127.0.0.1:3001/mcp`. Şunları kullanıma sunar: `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, ve uygulama
+adlı aracı `ping` ((kaldırılmış protokol ping yöntemi değil)). Şunlar dışındaki tümü `ping`
+bir UI kaynağına bağlantı verir (`ui://...`) ve ana makine bu kaynağı görüntüler.
 
-> Not, Codespace kullanıyorsanız, port görünürlüğünü herkese açık olarak ayarlamanız gerekebilir. Tarayıcıda https://<Codespace adı>.app.github.dev/mcp adresinden uç noktaya erişebildiğinizi kontrol edin.
+Örnek yalnızca döngüsel arayüzde çalışır ve şu tarayıcı kaynaklarına izin verir: `http://127.0.0.1:8080`
+ve `http://localhost:8080`. Yönlendirilen bir bağlantı noktasını herkese açık hâle getirmeyin. Uzak
+dağıtımda açıkça güvenilen Host ve Origin/ayarları, HTTPS ve kimlik doğrulama gerekir; dağıtım bu yerel alıştırmanın kapsamında değildir.
+kimlik doğrulama gerekir; dağıtım bu yerel alıştırmanın kapsamında değildir.
 
-## Seçenek -1: Uygulamayı Visual Studio Code içinde test edin
+## 1. seçenek: Uygulamayı Visual Studio Code'da test edin
 
-Çözümü Visual Studio Code içinde test etmek için aşağıdakileri yapın:
+Arka uç çalışırken, **Copilot'u** VS Code oturum hedefi olarak seçin.
+Şunu çalıştırın: **MCP: Add Server**, seçeneğini belirleyin, **HTTP**, seçin ve şunu girin:
+`http://127.0.0.1:3001/mcp`. Sunucuya bir ad verin, **Global** >
+**seçeneğini belirleyin ve**, güven uyarılarını inceleyin.
 
-- `mcp.json` dosyasına şu şekilde bir sunucu girişi ekleyin:
+Copilot'tan sunucunun `get-faq` aracını kullanmasını ve araç sonucunu incelemesini isteyin.
+MCP Apps destekleyen bir ana makine, ilişkili arayüzü aşağıdaki gibi görüntüleyebilir:
+önceki VS Code örneği:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![Garanti yanıtı ve sorgu alanı gösteren SSS arayüzü.](../../../../../../translated_images/tr/vscode-ui.f2771dcfce25ca0f.webp)
+
+## 2. seçenek: Uygulamayı bir ana makineyle test edin
+
+Bu derste, temel ana makinenin bir kopyası bulunur:
+<https://github.com/modelcontextprotocol/ext-apps> şuradaki
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Kendi başına yüklenip derlenir; bu nedenle üst depoyu klonlamanız gerekmez.
+Bu depoda başka ana makineler de bulunur; isterseniz onları da deneyebilirsiniz.
+
+Önceki adımda başlattığınız arka ucu çalışır durumda bırakın, ardından ayrı bir terminalde:
+
+1. Şu dizine *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Bağımlılıkları yükleyin:
+
+    ```sh
+    npm ci
     ```
 
-1. *mcp.json* dosyasındaki "start" düğmesine tıklayın
-1. Bir sohbet penceresinin açık olduğundan emin olun ve `get-faq` yazın, aşağıdaki gibi bir sonuç görmelisiniz:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/tr/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Seçenek -2: Uygulamayı bir host ile test edin
-
-<https://github.com/modelcontextprotocol/ext-apps> deposunda MVP Uygulamalarınızı test etmek için kullanabileceğiniz birkaç farklı host bulunmaktadır.
-
-Burada size iki farklı seçenek sunacağız:
-
-### Yerel makine
-
-- Depoyu klonladıktan sonra *ext-apps* klasörüne gidin.
-
-- Bağımlılıkları yükleyin
-
-   ```sh
-   npm install
-   ```
-
-- Ayrı bir terminal penceresinde, *ext-apps/examples/basic-host* klasörüne gidin
-
-    > Codespace kullanıyorsanız, serve.ts dosyasının 27. satırına gidip http://localhost:3001/mcp adresini backend için kendi Codespace URL'nizle değiştirmelisiniz. Örneğin https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Host'u başlatın:
+1. Ana makineyi derleyip başlatın:
 
     ```sh
     npm start
     ```
 
-    Bu, host'u backend ile bağlamalıdır ve uygulamanın aşağıdaki gibi çalıştığını görmelisiniz:
+    Bu, ana makineyi şu adreste sunar: `http://localhost:8080` (ve korumalı alanını şu bağlantı noktasında sunar:
+    8081). Tarayıcınızda açın; arka uca şu adresten bağlanır:
+    `http://127.0.0.1:3001/mcp`. Ana makinede sunucu ve araç seçicisi görüntülenir:
 
-    ![App running](../../../../../../translated_images/tr/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/tr/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+Birlikte sunulan ana makine, `2026-07-28` bağlantı noktasını sabitler ve eski SSE aktarımını yeniden denemez.
+Node.js 26.14.0 LTS ve bu protokol sürümünü destekleyen bir MCP Apps ana makinesi kullanın.
+protokol sürümünü.
 
-Bir Codespace ortamının çalışması için biraz daha fazla çalışmak gerekir. Codespace üzerinden bir host kullanmak için:
-
-- *ext-apps* dizinine gidin ve *examples/basic-host* klasörüne geçin.
-- Bağımlılıkları yüklemek için `npm install` çalıştırın
-- Hostu başlatmak için `npm start` komutunu çalıştırın.
-
-## Uygulamayı test edin
+## Uygulamayı deneyin
 
 Uygulamayı şu şekilde deneyin:
 
-- "Call Tool" düğmesini seçin ve aşağıdaki gibi sonuçları görmelisiniz:
+- Şu **Call Tool** düğmesine `get-time` seçiliyken tıklayın. Döndürülen
+  zaman damgası değişkenlik gösterir:
 
-    ![Tool result](../../../../../../translated_images/tr/tool-result.cfec4814ce8e0146.webp)
+    ![Zaman damgası ve arayüz için yükleniyor göstergesi gösteren araç sonucu.](../../../../../../translated_images/tr/tool-result.cfec4814ce8e0146.webp)
 
-Harika, her şey çalışıyor.
+Devam etmeden önce araç sonucunu ve görüntülenen arayüzü kontrol edin.
+
+## Sorun giderme
+
+Ana makine bağlanamıyorsa arka ucun hâlâ şu adreste çalıştığını kontrol edin:
+`http://127.0.0.1:3001/mcp`. Arayüz görünmüyorsa,
+ana makinenizin MCP Apps'i desteklediğini doğrulayın ve araç sonucunu inceleyin.
+
+## Anladıklarınızı kontrol edin
+
+Yerel uygulama örneği üretim ortamına yönelik kimlik doğrulama sağlıyor mu? Hayır. Uygulama
+döngüsel arayüz adresine bağlanır ve uzaktan dağıtım öncesinde ek denetimler gerektirir.
+
+## Özet
+
+Bir MCP Apps ana makinesi, bir araçla ilişkili UI kaynağını görüntüleyebilir.
+
+## Sırada ne var?
+
+Şunu inceleyin: [basic host](../../ext-apps/examples/basic-host/README.md) uygulama arayüzlerini
+nasıl görüntülediğini öğrenmek için.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstermemize rağmen, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belge, kendi ana dilinde yetkili kaynak olarak kabul edilmelidir. Önemli bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımıyla ortaya çıkan herhangi bir yanlış anlama veya yanlış yorumdan sorumlu değiliz.
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

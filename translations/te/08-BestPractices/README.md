@@ -1,2414 +1,539 @@
-# MCP అభివృద్ధి ఉత్తమ అలవాట్లు
+# MCP అభివృద్ధికి ఉత్తమ పద్ధతులు
 
-[![MCP అభివృద్ధి ఉత్తమ అలవాట్లు](../../../translated_images/te/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP అభివృద్ధికి ఉత్తమ పద్ధతులు — పాఠ వీడియో](../../../translated_images/te/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(ఈ పాఠంలోని వీడియోను వీక్షించడానికి పై చిత్రం క్లిక్ చేయండి)_
+ఈ వీడియో అనుబంధంగా మాత్రమే ఉంటుంది. ప్రస్తుత ప్రోటోకాల్ కోసం సంస్కరణలతో కూడిన మార్గదర్శకాలు మరియు అమలు చేయగల ఉదాహరణలను
+కింద ఉపయోగించండి.
 
-## అవలోకనం
+## సారాంశం
 
-ఈ పాఠం ఉత్పత్తి వాతావరణాల్లో MCP సర్వర్లను మరియు ఫీచర్లను అభివృద్ధి చేయడం, పరీక్షించడం మరియు రూపాయి చేసే ఉన్నత ఉత్తమ ఆచారాలపై దృష్టి సారిస్తుంది. MCP పరిసరాలు క్లిష్టత మరియు ప్రాధాన్యత పెరిగిన కొద్దీ, ప్రస్థాపిత నమూనాలను అనుసరించడం నమ్మకదాయకత, నిర్వహణ సౌలభ్యం మరియు అంతరసంబంధితతను నిర్ధారిస్తుంది. ఈ పాఠం ఆచరణాత్మక జ్ఞానాన్ని సమీకరించి, మీరు బలమైన, సమర్థవంతమైన సర్వర్‌లు, సమర్థవంతమైన వనరులు, ప్రాంప్ట్‌లు మరియు టూల్‌లతో సృష్టించే మార్గదర్శకత్వం అందిస్తుంది.
+విశ్వసనీయమైన Model Context Protocol (MCP) సాధనాలను నిర్మించడానికి మూడు అంశాలను తనిఖీ చేయండి:
+క్లయింట్ మరియు సర్వర్ మధ్య సందేశాలు, మీ అప్లికేషన్ ప్రవర్తన, అలాగే అది పిలిచే
+బాహ్య సేవలు. యూనిట్ పరీక్ష విజయవంతమైతే మాత్రమే
+క్లయింట్, సర్వర్ పరస్పరం సంభాషించగలవని లేదా డిప్లాయ్‌మెంట్ ఉత్పత్తి వినియోగానికి సిద్ధంగా ఉందని నిరూపించదు.
 
-## అభ్యాస లక్ష్యాలు
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP స్పెసిఫికేషన్ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ఇందులో స్థానిక Python MCP సర్వర్ మరియు క్లయింట్‌తో పాటు, ఐచ్ఛిక SQLite
+విశ్వసనీయత సాధన కూడా ఉన్నాయి. ఉదాహరణలు కల్పిత డేటాను ఉపయోగిస్తాయి; వీటికి క్లౌడ్
+ఖాతా లేదా మోడల్ API కీ అవసరం లేదు.
 
-ఈ పాఠం ముగియునప్పుడు మీరు చేయగలుగుతారు:
+**స్థాయి:** మధ్యస్థం. **సమయం:** 20–40 నిమిషాలు; సెటప్ మరియు డౌన్‌లోడ్‌ల సమయం మినహా.
 
-- MCP సర్వర్ మరియు ఫీచర్ డిజైన్‌లో పరిశ్రమ ఉత్తమ అలవాట్లను వర్తింపజేయండి
-- MCP సర్వర్ల కొరకు సమగ్ర పరీక్షా వ్యూహాలను రూపొందించండి
-- క్లిష్ట MCP అనువర్తనాల కొరకు సమర్థవంతమైన, పునర్వినియోగపరచగల వర్క్‌ఫ్లో నమూనాలను రూపకల్పన చేయండి
-- MCP సర్వర్లలో సరైన లోపం నిర్వహణ, లాగింగ్ మరియు గమనించదగినతను అమలు చేయండి
-- పనితీరు, భద్రత మరియు నిర్వహణ సౌలభ్యం కోసం MCP అమలులను ఆప్టిమైజ్ చేయండి
+## ప్రారంభించే ముందు
+
+పూర్తి చేయండి [ఆచరణాత్మక అమలు](../04-PracticalImplementation/README.md)
+లేదా దానికి సమానమైన మొదటి MCP సర్వర్ మరియు క్లయింట్ సాధనాన్ని. మీకు
+Python ఫంక్షన్‌లు, JSON ఆబ్జెక్ట్‌లు, కమాండ్-లైన్ సాధనాలు, MCP పదజాలం గురించి పరిచయం ఉండాలి
+*క్లయింట్*, *సర్వర్*, మరియు *సాధనం*. ఉత్పత్తి డిప్లాయ్‌మెంట్ అనుభవం అవసరం లేదు.
+
+కింద ఉన్న పత్ర శోధనతో ప్రారంభించి, ప్రతి అభ్యాసాన్ని గమనించగల ఫలితంతో అనుసంధానించడానికి దాని
+పరీక్షలను ఉపయోగించండి. జ్ఞాన పరీక్ష తర్వాత, ఐచ్ఛిక విశ్వసనీయత పాఠాన్ని ఎంచుకోండి లేదా
+కేస్ స్టడీలకు కొనసాగండి.
+
+## అభ్యసన లక్ష్యాలు
+
+ఈ పాఠం ముగిసే సమయానికి, మీరు చేయగలిగేవి:
+
+- పరిమిత ఇన్‌పుట్‌లు, నిర్మిత అవుట్‌పుట్‌లతో నిర్దిష్ట సాధనాలను రూపొందించడం.
+- ప్రోటోకాల్ లోపాలను సాధన అమలు వైఫల్యాల నుంచి వేరు చేయడం.
+- వైఫల్యాలను దాచకుండా లేదా ఫలితం అనిశ్చితమైన రైట్‌లను మళ్లీ చేయకుండా సాధనాలను కలిపి ఉపయోగించడం.
+- అప్లికేషన్ ప్రవర్తన, క్లయింట్-సర్వర్ సంభాషణ, ముడి సందేశాలను
+  విడివిడిగా పరీక్షించడం.
+- అభ్యాసాన్ని ఉత్పత్తి డిప్లాయ్‌మెంట్‌తో గందరగోళపరచకుండా యాక్సెస్ నియంత్రణలు, పర్యవేక్షణ, కాషింగ్, పనితీరు పరీక్షలను
+  ప్రణాళిక చేయడం.
 
 ## MCP ప్రాథమిక సూత్రాలు
 
-నిర్దిష్ట అమలు అలవాట్లలోకి వెళ్లేముందు, సమర్థవంతమైన MCP అభివృద్ధిని నడిపే ప్రాథమిక సూత్రాలను అర్థం చేసుకోవడం ముఖ్యం:
+MCP JSON-RPC 2.0ను ఉపయోగిస్తుంది (అభ్యర్థనల్లో ఒక మెథడ్‌ను గుర్తిస్తారు; సరిపోల్చడానికి వాటికి ID ఉంటుంది
+ప్రతిస్పందనతో); REST మార్గాల ప్రమాణీకృత సమాహారం ఉండదు, ఉదాహరణకు
+`GET /tools` లేదా `POST /mcp/execute`. Streamable HTTP కోసం, JSON-RPC మెథడ్‌లను
+సర్వర్ MCP POST ఎండ్‌పాయింట్‌కు పంపండి. stdio కోసం, సర్వర్ ప్రాసెస్‌కు దాని ప్రామాణిక ఇన్‌పుట్, అవుట్‌పుట్ స్ట్రీమ్‌ల ద్వారా కొత్త లైన్‌లతో వేరు చేసిన
+సందేశాలను పంపండి.
 
-1. **ప్రామాణీకృత కమ్యూనికేషన్**: MCP దాని అంతస్తుగా JSON-RPC 2.0 ను ఉపయోగిస్తుంది, అన్ని అమలులలో అభ్యర్థన‌లు, స్పందన‌లు మరియు లోపాల నిర్వహణకు సుసాందర్భ రూపాన్ని అందిస్తుంది.
+SDK (సాఫ్ట్‌వేర్ డెవలప్‌మెంట్ కిట్) క్లయింట్ లేదా
+సర్వర్‌ను అమలు చేయడానికి కోడ్‌ను అందిస్తుంది. స్కీమా ఇన్‌పుట్ లేదా అవుట్‌పుట్ ఆకృతి, పరిమితులను వివరిస్తుంది.
+గుర్తించిన కాలర్ ఒక చర్య చేయవచ్చో లేదో అధికారీకరణ నిర్ణయిస్తుంది.
+ఒక చర్య *ఇడెంపోటెంట్* అయితే, దాన్ని మళ్లీ చేసినా దాని ప్రభావం పునరావృతం కాదు.
 
-2. **ఉపయోగకర్త కేంద్రీకృత డిజైన్**: మీ MCP అమలుల్లో ఎప్పుడూ వినియోగదారు అనుమతి, నియంత్రణ మరియు పారదర్శకతను ప్రాధాన్యత ఇవ్వండి.
+### డిస్కవరీ, సాధన కాల్‌తో ప్రారంభించండి
 
-3. **భద్రత మొదటి ప్రాధాన్యం**: సరైన భద్రతా చర్యలు అమలు చేయండి, అందులో ప్రామాణీకరణ, అధికారప్రదానం, ధృవీకరణ మరియు రేటు పరిమితి ఉన్నాయి.
+ఈ పాఠంలో తర్వాత వచ్చే స్థానిక ఉదాహరణ ఈ దశలను అనుసరిస్తుంది:
 
-4. **మాడ్యులర్ నిర్మాణం**: ప్రతి టూల్ మరియు వనరు స్పష్టమైన, లక్ష్యస్పష్టమైన ఉద్దేశ్యంతో MCP సర్వర్‌లను మాడ్యులర్ విధానంలో రూపొందించండి.
+1. క్లయింట్ సర్వర్‌కు, అది ఏ ప్రోటోకాల్ సంస్కరణలు మరియు సామర్థ్యాలను
+   అందిస్తుందో అడుగుతుంది. ఈ దశను *డిస్కవరీ* అంటారు; ఇందులో ఉపయోగించేది `server/discover`.
+2. సర్వర్ అందిస్తున్నదని క్లయింట్ నిర్ధారించి `2026-07-28` ను పిలుస్తుంది
+   `search_documents`. అందుబాటులో ఉన్న సాధనాలనూ పరీక్షలు తనిఖీ చేస్తాయి.
+3. సర్వర్ ఫలితాన్ని తిరిగి ఇస్తుంది; క్లయింట్ సాధన లోపం ఉందో లేదో తనిఖీ చేసి,
+   దాన్ని ఉపయోగించే ముందు ఫలితాన్ని ధృవీకరిస్తుంది.
 
-5. **స్పష్ట స్థితి**: MCP `2026-07-28` ప్రోటకాల్ అంతస్తులో స్థితి రహితం.
-   ఒక వర్క్‌ఫ్లో క్రాస్-కాల్ స్థితిని అవసరం చేసుకుంటే, స్పష్టమైన హ్యాండిల్స్ లేదా
-   సాధారణ టూల్ ఆర్గుమెంట్లను ఉపయోగించండి, ఇవి దీర్ఘకాలిక అనువర్తన స్థితితో మద్దతు పొందుతాయి.
+ప్రతి అభ్యర్థనలో ప్రోటోకాల్ సంస్కరణ, క్లయింట్ గుర్తింపు, క్లయింట్
+సామర్థ్యాలు ఉంటాయి; ఇవి `_meta`అనే మెటాడేటా ఆబ్జెక్ట్‌లో ఉంటాయి. ఈ మెటాడేటా గుర్తింపుకు
+రుజువు కాదు: రక్షిత చర్యలకు ఇంకా ప్రామాణీకరణ, అధికారీకరణ అవసరం.
+ఈ సంస్కరణలో, అభ్యర్థనలు MCP హ్యాండ్‌షేక్ లేదా ప్రోటోకాల్ సెషన్‌పై ఆధారపడవు.
 
-## అధికార MCP ఉత్తమ అలవాట్లు
+Streamable HTTP కోసం, `MCP-Protocol-Version` మరియు `Mcp-Method` హెడర్‌లను పంపండి.
+అలాగే, `Mcp-Name` కోసం `tools/call`, `resources/read`ను, ఇంకా `prompts/get`.
+ప్రతి హెడర్ విలువ అభ్యర్థన బాడీలోని సంబంధిత ఫీల్డ్‌తో సరిపోవాలి.
+స్థానిక సాధన stdioను ఉపయోగిస్తుంది; కాబట్టి ఈ HTTP హెడర్‌లను పరీక్షించదు.
 
-క్రింద పేర్కొన్న ఉత్తమ అలవాట్లు అధికార మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ డాక్యుమెంటేషన్ నుండి తీసుకున్నవి:
+### అవసరమైనప్పుడు తనిఖీ చేయాల్సిన ఫీచర్లు
 
-### భద్రత ఉత్తమ అలవాట్లు
+నమూనా MCPలోని కొద్దిపాటి భాగాన్నే ఉపయోగిస్తుంది. మీ అప్లికేషన్‌లో ఇతర
+ఫీచర్లు చేర్చినప్పుడు, వాటిని విడిగా పరీక్షించండి:
 
-1. **వినియోగదారు అనుమతి మరియు నియంత్రణ**: డేటా యాక్సెస్ లేదా ఆపరేషన్‌లు నిర్వహించే ముందు ఎప్పుడూ స్పష్టమైన వినియోగదారు అనుమతిని కోరండి. ఏ డేటా పంచుకోవాలో మరియు ఏ చర్యలు అధికృతమవుతున్నాయో స్పష్టమైన నియంత్రణను అందించండి.
+| మీ అప్లికేషన్‌కు అవసరమైతే... | ఈ ప్రవర్తనను తనిఖీ చేయండి |
+| --- | --- |
+| ఫలితాలు లేదా మళ్లీ ఉపయోగించగల ప్రతిస్పందనలు | `resultType` ఇది `"complete"` లేదా `"input_required"`లేదా `"task"` , లేదా Tasks ఎక్స్‌టెన్షన్‌తో చర్చలు జరిపినప్పుడు. మీకు తెలియని విలువను తిరస్కరించండి. డిస్కవరీ, జాబితాలు, రిసోర్స్ రీడ్‌లలో కాష్ సూచనలు ఉంటాయి: `ttlMs` ప్రతిస్పందనను ఎంతకాలం మళ్లీ ఉపయోగించవచ్చో వివరిస్తుంది; `cacheScope` దాన్ని ఎక్కడ మళ్లీ ఉపయోగించవచ్చో వివరిస్తుంది. |
+| మార్పు నోటిఫికేషన్‌లు | దీనితో ఆప్ట్-ఇన్ చేయండి `subscriptions/listen`. మార్పు నోటిఫికేషన్ అనేది ఒక అభ్యర్థనకు సంబంధించిన ప్రోగ్రెస్ అప్‌డేట్‌లకు వేరుగా ఉంటుంది. |
+| అభ్యర్థనను పూర్తి చేయడానికి ఒకటి కంటే ఎక్కువ మార్పిడులు | బహుళ రౌండ్-ట్రిప్ అభ్యర్థన (MRTR) అదే `requestState` తో, కొత్త JSON-RPC IDతో కొనసాగుతుంది. ఆ స్థితిని విశ్వసించే ముందు సర్వర్ దాని సమగ్రత, కాలర్, మూల అభ్యర్థన, గడువు ముగిసిందో లేదో ధృవీకరిస్తుంది. |
+| ఎక్కువసేపు సాగే పని | ప్రయోగాత్మక Tasks APIకు బదులుగా ఐచ్ఛిక Tasks ఎక్స్‌టెన్షన్‌ను ఉపయోగించండి; ఆ API `2025-11-25`లో ఉంది. Task IDతో నకిలీ రైట్‌లు నివారించబడవు. |
 
-2. **డేటా గోప్యత**: వినియోగదారుని స్పష్టమైన అనుమతితో మాత్రమే డేటా ప్రదర్శన చేయండి మరియు అనుకూల యాక్సెస్ నియంత్రణలతో దానికి రక్షణ ఇవ్వండి. అనధికార డేటా ప్రసారం నుండి రక్షించండి.
+ఎంచుకున్న సంస్కరణను అమలు చేసే SDKను ఉపయోగించి, వాస్తవ ట్రాన్స్‌పోర్ట్ ద్వారా పంపే సందేశాలను
+పరీక్షించండి. ఇంపోర్ట్ విజయవంతం కావడం లేదా సంస్కరణ సెట్టింగ్ మాత్రమే
+అనుకూలతను నిర్ధారించదు. పాత క్లయింట్‌లకు మద్దతు ఇవ్వడం వేరే
+ఎంపిక; దానికి ప్రత్యేక పరీక్షలు అవసరం. ఈ [సంస్కరణ నియమాలు][versioning],
+[ట్రాన్స్‌పోర్ట్ బైండింగ్][http]మరియు [మార్పుల జాబితా][changelog] వివరాలను అందిస్తాయి.
 
-3. **టూల్ సురక్షత**: ఏ టూల్‌ను పిలవడానికి ముందే వినియోగదారు స్పష్టమైన అనుమతిని కోరండి. ప్రతి టూల్ యొక్క పనితీరు వినియోగదారులు అర్థం చేసుకోవాలి మరియు ఘనమైన భద్రతా సరిహద్దులను అమలు చేయండి.
+## అధికారిక MCP ఉత్తమ పద్ధతులు
 
-4. **టూల్ అనుమతి నియంత్రణ**: ప్రతి అభ్యర్థన మరియు అధికార సందర్భం కోసం మోడలుకి ఉపయోగించదగిన టూల్స్‌ను ఆకృతీకరించండి, కేవలం స్పష్టంగా అధిరోహిత టూల్స్ మాత్రమే యాక్సెస్ ఉండే విధంగా చేస్తూ.
-   
-   
+### వినియోగదారు నియంత్రణ, అధికారీకరణ
 
-5. **ప్రామాణీకరణ**: టూల్స్, వనరులు లేదా సున్నితమైన ఆపరేషన్లకు యాక్సెస్ ఇవ్వడానికి సరైన ప్రామాణీకరణను కోరండి, API కీస్, OAuth టోకెన్‌లు లేదా ఇతర సురక్షిత ప్రామాణీకరణ విధానాలు ఉపయోగించండి.
+ఈ [సాధనాల స్పెసిఫికేషన్][tools] మానవ పర్యవేక్షణ, కనిపించే సాధన
+కార్యకలాపం, నిర్ధారణ ప్రాంప్ట్‌లను సిఫార్సు చేస్తుంది; ముఖ్యంగా సున్నితమైన చర్యల కోసం. అయితే ఇది
+ఒక నిర్దిష్ట వినియోగదారు ఇంటర్‌ఫేస్‌ను లేదా ప్రతి సాధన కాల్‌కు ముందు కొత్త **తప్పనిసరిగా** నిర్ధారణ డైలాగ్ చూపాలని ఆదేశించదు. ఆ చర్య ప్రమాదానికి తగిన అప్లికేషన్ ఆమోద విధానాన్ని
+ఎంచుకోండి; ఆమోదాన్ని సర్వర్
+అధికారీకరణకు ప్రత్యామ్నాయంగా ఎప్పుడూ ఉపయోగించవద్దు.
+అధికారీకరణ.
 
-6. **పారామీటర్ ధృవీకరణ**: సమస్త టూల్ పిలుపులకూ ధృవీకరణను అమలు చేసి, అశుద్ధము లేదా మాలిషియస్ ఇన్‌పుట్ టూల్ అమలులవద్దికి చేరకుండా నిరోధించండి.
+ప్రతి రక్షిత అభ్యర్థనలో గుర్తింపు, అనుమతులను ధృవీకరించండి. ప్రిన్సిపల్‌ను
+మోడల్ అందించిన
+`caller_id`నుంచి కాకుండా, విశ్వసనీయ ట్రాన్స్‌పోర్ట్ లేదా సర్వర్ సందర్భం నుంచి పొందండి; పాత్ర లేదా టెనెంట్‌ను కూడా అలాగే పొందండి. తిరిగి ఇచ్చిన పత్ర ID లేదా వర్క్‌ఫ్లో హ్యాండిల్
+స్థితిని సూచిస్తుంది; దానికి యాక్సెస్‌ను మంజూరు చేయదు.
 
-7. **రేటు పరిమితి**: వనరు పాడుచేసే దుర్వినియోగాన్ని నివారించడానికి, సర్వర్ వనరుల న్యాయమైన వాడకాన్ని నిర్ధారించడానికి రేటు పరిమితిని అమలు చేయండి.
+రిమోట్ HTTP డిప్లాయ్‌మెంట్‌ల కోసం, [అధికారీకరణ స్పెసిఫికేషన్‌ను][auth]
+మరియు Origin ధృవీకరణ, తగిన
+ప్రామాణీకరణ, రేట్ పరిమితులు, అభ్యర్థన పరిమాణాల పరిమితులతో సహా ట్రాన్స్‌పోర్ట్ అవసరాలను అనుసరించండి. ఆధారాలను
+ఉద్దేశించిన ఇష్యూయర్, ఆడియన్స్‌కే పరిమితం చేయండి. అప్‌స్ట్రీమ్
+టోకెన్‌ను సాధారణ ప్రయోజనాల ఆధారంగా ఫార్వర్డ్ చేయవద్దు.
 
-### అమలు ఉత్తమ అలవాట్లు
+### ఇన్‌పుట్, అవుట్‌పుట్, ఫీచర్‌ల సరిహద్దులు
 
-1. **సామర్థ్య చర్చ**: మద్దతు లభించే ప్రోటకాల్ సంస్కరణలు మరియు సామర్థ్యాలను చర్చించండి. MCP `2026-07-28` లో ప్రతి అభ్యర్థన స్వీయ కంటైనర్ మరియు `server/discover` ఉపయోగించవచ్చు; పాత సంస్కరణలు ప్రారంభ హెండ్‌షేక్ ఉపయోగిస్తాయి.
-   
-   
+JSON Schemaతో ఇన్‌పుట్‌లను వివరించి, అమలు సమయంలోనూ అదే పరిమితులను అమలు చేయండి.
+వంటి పరిమిత పరిధి గల చర్యలను ఉపయోగించండి `search_documents(category, limit)` బదులుగా
+సాధారణ ప్రయోజనాల SQL అమలు సాధనాన్ని. డేటాబేస్ విలువలను ప్లేస్‌హోల్డర్‌లతో బైండ్ చేయండి;
+ఆర్గ్యుమెంట్‌లను కలిపి SQL రూపొందించవద్దు లేదా కీవర్డ్ ఫిల్టరింగ్‌పై ఆధారపడవద్దు.
 
-2. **టూల్ డిజైన్**: బహు అంశాలను నిర్వహించే మోనోలిథిక్ టూల్స్ కన్నా ఒక పని బాగా చేసే స్పష్టమైన టూల్స్ రూపొందించండి.
+కాలర్‌కు అవసరమైన ఫీల్డ్‌లను మాత్రమే తిరిగి ఇవ్వండి. ఒక సాధనం `outputSchema`,
+ను ప్రకటిస్తే, దాని `structuredContent` దానికి అనుగుణంగా ఉండాలి. సాధన వివరణలు, అనోటేషన్‌లు,
+రిసోర్స్ టెక్స్ట్, డౌన్‌స్ట్రీమ్ కంటెంట్‌లను డేటాగా పరిగణించండి; సూచనలుగా లేదా అధికారంగా కాదు.
 
-3. **లోపం నిర్వహణ**: సమస్యలను గుర్తించేందుకు, విఫలాలను మృదువుగా నిర్వహించేందుకు, ఆచరణీయమైన ప్రతిస్పందనల కోసం ప్రామాణీకృత లోప సందేశాలు మరియు కోడ్స్ అమలు చేయండి.
-
-4. **గమనించదగినత**: stdio రోగనిర్ధారణల కోసం `stderr` మరియు నిర్మిత గమనించదగినత కోసం OpenTelemetry ఉపయోగించండి. MCP లాగింగ్ ఫీచర్ `2026-07-28` స్పెసిఫికేషన్‌లో పాతదయ్యింది.
-   
-   
-
-5. **ప్రమోత్త చర్యలపై గమనింపు**: దీర్ఘకాలిక ఆపరేషన్ల కోసం, ప్రగతి నవీకరణలను నివేదించి స్పందనాత్మక వినియోగదారు ఇంటర్ఫేసులను సక్రియం చేయండి.
-
-6. **అభ్యర్థన రద్దు**: అవసరం లేకపోతే లేదా తక్కువ సమయం తీసుకుంటున్న ఇన్-ఫ్లైట్ అభ్యర్థనలను క్లయింట్లు రద్దు చేసుకోగలగాలి.
-
-## అదనపు సూచనలు
-
-MCP ఉత్తమ అలవాట్లపై తాజా సమాచారం కోసం, చూడండి:
-
-- [MCP డాక్యుమెంటేషన్](https://modelcontextprotocol.io/)
-- [MCP స్పెసిఫికేషన్ (2026-07-28)][mcp-2026-spec]
-- [మునుపటి MCP స్పెసిఫికేషన్ (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25)
-- [MCP టాస్క్స్ విస్తరణ][mcp-tasks-extension]
-- [గిట్‌హబ్ రిపాజిటరీ](https://github.com/modelcontextprotocol)
-- [భద్రత ఉత్తమ అలవాట్లు](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-- [OWASP MCP టాప్ 10](https://microsoft.github.io/mcp-azure-security-guide/) - భద్రతా ప్రమాదాలు మరియు ఉపశమనం
-- [MCP భద్రతా సమ్మిట్ వర్క్షాప్ (షెర్పా)](https://azure-samples.github.io/sherpa/) - చేతిలో భద్రతా శిక్షణ
-
-### విశ్వసనీయత సహచర పాఠం
-
-సాధారణ రీట్రై లూప్‌లు టికెట్లు, చెల్లింపులు, సందేశాలు, డిప్లాయ్‌మెంట్లు లేదా ఇతర వాస్తవ ప్రభావాల సృష్టించే టూల్స్ కోసం సురక్షితం కావు. ఒక స్పందన ప్రభావం ఎక్కించిన తర్వాత కోల్పోయే అవకాశం ఉంటుంది.
-   
-   
-
-విశ్వసనీయత సహచర పాఠం ఉపయోగించండి,
-[MCP టూల్స్ కొరకు సురక్షిత రీట్రైలు: ఒక విశ్వసనీయత సైడ్‌కార్ నమూనా][reliability-sidecar],
-స్థిరమైన ఆపరేషన్ కీలు, డూప్లికేట్ ఆడ్మిషన్, చెక్కుపాయింటింగ్, పునర్సమీపనం, సాక్ష్య స్తాయిలు మరియు విఫలం ఇంజెక్షన్ నేర్చుకోండి.
-
-
-[mcp-2026-spec]: https://modelcontextprotocol.io/specification/2026-07-28
-[mcp-tasks-extension]: https://modelcontextprotocol.io/extensions/tasks/overview
-[reliability-sidecar]: ./reliability-sidecars/README.md
+వాడుకలో లేని Roots, Sampling, Logging లేదా Dynamic
+Client Registrationపై కొత్త ఆధారాలు చేర్చవద్దు. ఈ [వాడుకలో లేని ఫీచర్ల రిజిస్ట్రీ][deprecated] వివరిస్తుంది
+మార్పిడి మార్గాలు, అనుకూలత కాలపరిమితిని.
 
 ## ఆచరణాత్మక అమలు ఉదాహరణలు
 
-### టూల్ డిజైన్ ఉత్తమ అలవాట్లు
+### పత్ర శోధనను అమలు చేయండి
 
-#### 1. ఒక విధేయత సిద్ధాంతం
+అవసరాలు: **Python 3.13**, తో పాటు `sqlite3`, పిన్ చేసిన డిపెండెన్సీలను ఇన్‌స్టాల్ చేయడానికి ఇంటర్నెట్ యాక్సెస్
+అవసరం. రిపాజిటరీ రూట్ నుంచి వర్చువల్
+పరిసరాన్ని సృష్టించి సక్రియం చేయండి:
 
-ప్రతి MCP టూల్ స్పష్టమైన, లక్ష్యస్పష్టమైన ఉద్దేశ్యం కలిగి ఉండాలి. బహు అంశాలను నిర్వహించటాన్ని ప్రయత్నించే మోనోలిథిక్ టూల్స్ సృష్టించే బదులు, నిర్ధిష్ట పనులలో మిహురించిన ప్రత్యేక టూల్స్ అభివృద్ధి చేయండి.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+macOS లేదా Linuxలో, `python3 -m venv .venv` ను ఉపయోగించండి;
+`source .venv/bin/activate` దానికి బదులుగా. తర్వాత కింది వాటిని రిపాజిటరీ రూట్ నుంచి అమలు చేయండి
+. ఈ ఎన్విరాన్‌మెంట్ వేరియబుల్ క్లయింట్, దాని సర్వర్ సబ్‌ప్రాసెస్ కోసం Python ప్రామాణిక స్ట్రీమ్‌లను బఫర్ చేయకుండా చేస్తుంది:
+దీంతో ప్రామాణిక స్ట్రీమ్‌లు అన్‌బఫర్డ్‌గా ఉంటాయి:
+
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
+
+macOS లేదా Linuxలో, `export PYTHONUNBUFFERED=1` ను బదులుగా సెట్ చేసి, పాత్‌లలో ఫార్వర్డ్
+స్లాష్‌లను ఉపయోగించండి.
+
+క్లయింట్ తన stdio సర్వర్‌ను తానే ప్రారంభించి ఆపుతుంది. ప్రామాణిక అవుట్‌పుట్‌లోని JSONలో రెండు గైడ్‌లు, ఒక
+రిఫరెన్స్ ఉంటాయి:
+
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
-}
-```
-
-#### 2. సుస్థిర లోప నిర్వహణ
-
-సమాచార లోప సందేశాలు మరియు సరైన పునరుద్ధరణ పద్ధతులతో ఘనమైన లోప నిర్వహణను అమలు చేయండి.
-
-```python
-# విస్తృతమైన లోప నిర్ధారణతో పైథాన్ ఉదాహరణ
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # పారామీటర్ ధ్రువీకరణ
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # భద్రతా ధ్రువీకరణ
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # టైమౌట్‌తో డేటాబేస్ ఆపరేషన్
-                async with timeout(10):  # 10 సెకన్ల టైమౌట్
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # కనెక్షన్ లోపాలు తాత్కాలికంగా ఉండవచ్చు
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # క్వరీ లోపాలు సాధారణంగా క్లయింట్ లోపాలు అవుతాయి
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # టూల్-స్పెసిఫిక్ లోపాలను గమ్యస్థానంలో దాటించుము
-            raise
-        except Exception as e:
-            # అనుకోని లోపాల కోసం సాధారణ క్యాచ్
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # SQL ఇంజెక్షన్ గుర్తింపులో అమలు
-        pass
-        
-    def _log_error(self, message, error):
-        # లోపాలు నమోదు మీద అమలు
-        pass
-```
-
-#### 3. పారామీటర్ ధృవీకరణ
-
-ఎల్లప్పుడూ పార్థకత రహిత లేదా దురాశయపూరిత ఇన్‌పుట్‌ను నివారించేందుకు పారామీటర్లను పూర్తిగా ధృవీకరించండి.
-
-```javascript
-// విస్తృతమైన పారామితి ధృవీకరణతో JavaScript/TypeScript ఉదాహరణ
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. పారామితి ఉనికిని ధృవీకరించండి
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. పారామితి రకాలను ధృవీకరించండి
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. పారామితి విలువలను ధృవీకరించండి
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. రాయడం ఆపరేషన్ కోసం కంటెంట్ ఉనికిని ధృవీకరించండి
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. మార్గం భద్రత ధృవీకరణ
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // ధృవీకరించిన పారామితీల ఆధారంగా అమలు
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // మార్గ భద్రత తనిఖీ అమలు
-    // ...
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
   }
 }
 ```
 
-### భద్రత అమలు ఉదాహరణలు
+పరీక్ష కమాండ్ చివరలో `Ran 7 tests` మరియు `OK`ఉంటాయి. ఒక సరిహద్దును పరిశీలించడానికి,
+తెరిచి `test_practices.py` ను కనుగొనండి
+`test_workflow_does_not_report_partial_success`: తప్పనిసరి శోధన విఫలమైతే,
+అసంపూర్ణ పఠన జాబితాను తిరిగి ఇవ్వకుండా వర్క్‌ఫ్లో విఫలమవ్వాలి.
 
-#### 1. ప్రామాణీకరణ మరియు అధికారప్రదానం
+ఒకవేళ `python` కనిపించకపోతే, Python 3.13ను ఇన్‌స్టాల్ చేసి టెర్మినల్‌ను మళ్లీ తెరవండి. ఒకవేళ
+`No module named 'mcp'` కనిపిస్తే, ఇన్‌స్టాలేషన్‌కు ఉపయోగించిన అదే వర్చువల్ ఎన్విరాన్‌మెంట్‌ను సక్రియం చేసి
+కమాండ్‌ను మళ్లీ అమలు చేయండి. ఒకవేళ `pip install` కనిపిస్తే, `server/discover`
+సమయం ముగిసిపోతే, `PYTHONUNBUFFERED` నడుస్తున్న టెర్మినల్‌లో సెట్ అయిందని నిర్ధారించండి
+క్లయింట్. Windowsలో ఈ సెట్టింగ్ ఉన్నప్పటికీ సమయం ముగియవచ్చు. టైమ్‌అవుట్
+కొనసాగితే, కమాండ్‌ను మళ్లీ అమలు చేసి దాని లోపాన్ని పరిశీలించండి. సమస్యను పరిశీలిస్తూనే
+[విశ్వసనీయత అనుబంధ పాఠాన్ని](./reliability-sidecars/README.md)
+ఉపయోగించవచ్చు. పరీక్ష విఫలమైతే, పిన్ చేసిన డిపెండెన్సీలతో రిపాజిటరీ రూట్ నుంచి అది నడుస్తోందో నిర్ధారించండి; పాక్షిక ఫలితాన్ని విజయంగా పరిగణించవద్దు.
+పాక్షిక ఫలితాన్ని విజయంగా పరిగణించవద్దు.
 
-```java
-// అథెంటికేషన్ మరియు అథరైజేషన్ తో జావా ఉదాహరణ
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // డిపెండెన్సీ ఇంజెక్షన్
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. అథెంటికేషన్ సందర్భం బయట తీయండి
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. వినియోగదారుని అథెంటికేట్ చేయండి
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. నిర్దిష్ట ఆపరేషన్ కోసం అథరైజేషన్ తనిఖీ చేయండి
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. అథరైజ్డ్ ఆపరేషన్ తో కొనసాగించండి
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+SDKను ముక్కల నుంచి తిరిగి నిర్మించకుండా, పూర్తి సోర్స్ ఫైళ్లను తెరవండి:
 
-#### 2. రేటు పరిమితి
+- [సర్వర్, డేటాబేస్ ఆపరేషన్](../../../08-BestPractices/samples/python/server.py)
+- [SDK క్లయింట్, పరిమిత వర్క్‌ఫ్లో](../../../08-BestPractices/samples/python/client.py)
+- [అప్లికేషన్, SDK, వైర్ పరీక్షలు](../../../08-BestPractices/samples/python/test_practices.py)
+- [పిన్ చేసిన డిపెండెన్సీ](../../../08-BestPractices/samples/python/requirements.txt)
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+> [!IMPORTANT]
+> ఇది స్థిరమైన ప్రదర్శన గుర్తింపు, తాత్కాలిక డేటాబేస్‌తో కూడిన స్థానిక stdio సాధన మాత్రమే.
+> ఇది రిమోట్, ప్రామాణీకరించిన, బహుళ వినియోగదారుల సేవ కాదు.
+> యజమాని ఫిల్టర్, విశ్వసనీయ గుర్తింపు క్వెరీని ఎలా పరిమితం చేస్తుందో చూపిస్తుంది;
+> ఇది ప్రామాణీకరణను లేదా ఉత్పత్తి వినియోగానికి తగిన రేట్ లిమిటర్‌ను అమలు చేయదు.
 
-## పరీక్షల ఉత్తమ అలవాట్లు
+### సాధనాన్ని నిర్దిష్టంగా ఉంచండి
 
-### 1. MCP టూల్స్ యూనిట్ టెస్టింగ్
+`search_documents` ఒక వర్గం, పరిమితి సంఖ్యను స్వీకరిస్తుంది. దాని Python టైప్ అనోటేషన్‌లు
+మరియు Pydantic పరిమితులు SDK ఇన్‌పుట్ స్కీమాను రూపొందిస్తాయి: వర్గం ఒక
+ఎన్యూమరేషన్; పరిమితి 1 నుంచి 20 మధ్య ఉండే ఖచ్చితమైన పూర్ణాంకం. మోడల్
+సాధనం ప్రకటించిన ఆర్గ్యుమెంట్‌ల ద్వారా డేటాబేస్ పాత్‌ను లేదా కాలర్‌ను ఎంచుకోలేదు.
 
-ఎల్లప్పుడూ మీ టూల్స్‌ను ఒకటికొకటి పరీక్షించండి, బాహ్య ఆధారాలను మాక్ చేయండి:
-
-```typescript
-// టైప్‌స్క్రిప్ట్ సాధనం యూనిట్ టెస్ట్ యొక్క ఉదాహరణ
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // ఒక మాక్ వాతావరణ సేవను సృష్టించండి
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // మాక్ డిపెండెన్సీతో సాధనాన్ని సృష్టించండి
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // ఏర్పాట్లు
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // చర్య
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // నిర్ధారించండి
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // ఏర్పాట్లు
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // చర్య & నిర్ధారణ
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### 2. సమగ్ర పరీక్ష
-
-క్లయింట్ అభ్యర్థన‌ల నుండి సర్వర్ స్పంద‌న‌ల వరకూ మొత్తం ప్రవాహాన్ని పరీక్షించండి:
+హ్యాండ్లర్ దీనికి అప్పగిస్తుంది `query_documents`, ఇది స్వతంత్రంగా తన
+అప్లికేషన్ ఇన్‌పుట్‌లను తనిఖీ చేస్తుంది. అందువల్ల MCP సర్వర్‌ను నడపకుండానే నేరుగా కాల్‌లను పరీక్షించవచ్చు.
+ఇది కాన్ఫిగర్ చేసిన డేటాబేస్‌ను చదవడానికి మాత్రమే తెరిచి, స్పష్టంగా పేర్కొన్న
+కాలమ్‌లను నిర్ణీత క్రమంలో, బైండ్ చేసిన పరిమితితో ఎంచుకుంటుంది:
 
 ```python
-# పython సమ్మిళిత పరీక్ష ఉదాహరణ
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # పరీక్ష సర్వర్ ప్రారంభించండి
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # క్లయింట్ సృష్టించండి
-        client = McpClient("http://localhost:5000")
-        
-        # టూల్ కనుగొనడం పరీక్షించండి
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # టూల్ అమలు పరీక్షించండి
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # స్పందనను నిర్ధారించండి
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # శుభ్రపరచండి
-        await server.stop()
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-## ప్రదర్శన ఆప్టిమైజేషన్
+ఇది `query_documents`నుంచి తీసుకున్న భాగం; స్వతంత్ర ప్రోగ్రామ్ కాదు.
+ఈ APIకి సంబంధించిన [SQLite పారామీటర్ బైండింగ్ మార్గదర్శకాలను][sqlite] చూడండి.
+డిప్లాయ్ చేసిన సేవలో, `caller_id` ను ధృవీకరించిన అభ్యర్థన సందర్భం నుంచి పొందండి;
+అవసరమైన కనిష్ఠ అనుమతులున్న డేటాబేస్ ఖాతాను ఉపయోగించండి.
 
-### 1. క్యాషింగ్ వ్యూహాలు
+### ఫలితం, లోపం ఒప్పందాలను స్పష్టంగా నిర్వచించండి
 
-ఆలస్యాన్ని తగ్గించడానికి మరియు వనరు వినియోగాన్ని తగ్గించడానికి తగిన విధంగా క్యాషింగ్ అమలు చేయండి:
+`SearchResult` నిర్వచిస్తుంది `matches` మరియు `returned_count`. SDK దాని
+అవుట్‌పుట్ స్కీమాను రూపొందించి, JSON టెక్స్ట్ కంటెంట్‌తో పాటు నిర్మిత కంటెంట్‌ను కూడా ఇస్తుంది
+. `returned_count` అనేది ఈ పరిమిత పేజీలోని అంశాల సంఖ్య; అన్ని సరిపోలికల అంచనా
+కాదు.
 
+ఖాళీ ఫలితం అంటే సరిపోలే రికార్డులు లేని విజయవంతమైన క్వెరీ. డేటాబేస్
+వైఫల్యం ఖాళీ ఫలితం కాదు: హ్యాండ్లర్ మినహాయింపును `stderr`
+లో నమోదు చేసి, SDK యొక్క `ToolError` ను నియంత్రిత, చర్య తీసుకోదగిన సందేశంతో లేవనెత్తుతుంది. అది
+డేటాబేస్ పాత్‌లను లేదా మినహాయింపు వచనాన్ని క్లయింట్‌కు తిరిగి ఇవ్వదు.
 
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
+ఈ [సాధనాల లోపం ఒప్పందం][tools] ప్రోటోకాల్ లోపాలను వేరు చేస్తుంది (అభ్యర్థనను
+MCP సందేశంగా ప్రాసెస్ చేయలేని సందర్భాల నుంచి) సాధన లోపాలను (అభ్యర్థించిన
+చర్య విఫలమైన సందర్భాల నుంచి):
+
+| వైఫల్యం | ఆశించిన నిర్వహణ |
+| --- | --- |
+| తప్పు JSON-RPC లేదా తెలియని మెథడ్ | ప్రోటోకాల్ లోపం; దాని కోడ్‌ను పరిశీలించండి. |
+| మద్దతు లేని ప్రోటోకాల్ సంస్కరణ | రెండు వైపులా మద్దతు ఉన్న సంస్కరణను ఎంచుకోండి లేదా ఆపివేయండి. |
+| సాధన ధృవీకరణ లేదా అమలు వైఫల్యం | దీనితో కూడిన సాధన ఫలితం `isError: true`. |
+| తెలియని రిసోర్స్ | చెల్లని పారామీటర్‌లు (`-32602`), పాత `-32002`. |
+| రైట్ పంపిన తర్వాత కనెక్షన్ తెగిపోవడం | ఫలితం తెలియదు; ముందుగా సరిపోల్చి నిర్ధారించండి. |
+
+మద్దతు లేని సంస్కరణ `UnsupportedProtocolVersionError` (`-32022`).
+ను ఇస్తుంది. లోపం ఉన్న సాధన ఫలితాన్ని విజయవంతమైన వ్యాపార అవుట్‌పుట్‌గా ఎప్పుడూ పరిగణించవద్దు.
+
+క్లయింట్ తనిఖీ చేస్తుంది `is_error` మరియు ధృవీకరిస్తుంది `structured_content` దానితో
+`SearchResult` దాన్ని ఉపయోగించే ముందు. HTTP 200 ఒక్కటే ఆధారంగా సాధనం విజయవంతమైందని ఊహించవద్దు.
+
+## పరీక్షల ఉత్తమ పద్ధతులు
+
+### అప్లికేషన్ పరీక్షలు
+
+నమూనాలోని `QueryTests` యజమాని పరిధిలోని ఫలితాలు, నిర్ణీత క్రమం,
+పరిమితులు, చెల్లుబాటు అయ్యే ఖాళీ పేజీ, చెల్లని ఇన్‌పుట్, కోట్ చేసిన విలువలు, డేటాబేస్ లేనప్పుడు ప్రవర్తనను
+ధృవీకరిస్తాయి. తాత్కాలిక ఫిక్చర్‌లు పరీక్షలను వేరుచేసి, ప్రతి రన్ తర్వాత తొలగించబడతాయి.
+వాటికి క్లౌడ్ ఖాతా లేదా LLM అవసరం లేదు.
+
+వేరుచేయాల్సిన చోట మాత్రమే బాహ్య సేవకు బదులుగా పరీక్ష డబుల్‌ను
+ఉపయోగించండి. ఉదాహరణకు, నకిలీ MCP క్లయింట్ వర్క్‌ఫ్లో లోపాల నిర్వహణను పరీక్షించగలదు; కానీ
+వాస్తవ సందేశాలు, డిస్కవరీ, స్కీమాలు లేదా ట్రాన్స్‌పోర్ట్ పనిచేస్తాయని అది నిరూపించలేదు.
+
+### SDK, వైర్ పరీక్షలు
+
+`ProtocolTests` వాస్తవ సర్వర్ ప్రాసెస్‌ను ప్రారంభించి, ఇన్‌స్టాల్ చేసిన MCP
+క్లయింట్‌ను ఉపయోగిస్తాయి. అవి `server/discover`ను పంపి, అందిస్తున్న సంస్కరణను తనిఖీ చేసి, సాధనాల జాబితా, కాల్‌కు ముందు
+ప్రతిస్పందనను ఉపయోగిస్తాయి. పరీక్షించిన SDK తన డిస్కవరీ కాష్‌ను
+నుంచి నింపగలదు `Client(..., mode="2026-07-28")` సర్వర్‌ను అడగకుండానే. అందువల్ల ఇది ముఖ్యమైనది.
+సంస్కరణ సెట్టింగ్ మాత్రమే సర్వర్ మద్దతుకు రుజువు కాదు.
+
+SDK పరీక్ష సాధన స్కీమా, నిర్మిత మరియు JSON టెక్స్ట్ ఫలితాలు, చెల్లని కాల్‌లను తనిఖీ చేస్తుంది.
+ప్రత్యేక ముడి stdio పరీక్ష సందేశాలనే పరిశీలిస్తుంది;
+అభ్యర్థన మెటాడేటా, `resultType`కాష్ సూచనలు, సర్వర్ గుర్తింపు,
+మద్దతు లేని సంస్కరణ లోపంతో సహా. SDK దాచిపెట్టే తేడాలను ఇది బయటపెట్టగలదు.
+
+సబ్‌ప్రాసెస్ పరీక్ష, పత్రంలో వివరించిన క్లయింట్ కమాండ్‌ను అమలు చేసి దాని అవుట్‌పుట్‌ను పార్స్ చేస్తుంది.
+విఫలమైన తప్పనిసరి లుకప్ కారణంగా
+పాక్షిక పఠన జాబితా విజయవంతమైనదిగా పరిగణించబడదని వర్క్‌ఫ్లో వైఫల్య పరీక్ష నిర్ధారిస్తుంది.
+
+ఇవి నిర్దిష్ట రిగ్రెషన్ పరీక్షలు, **పూర్తి MCP అనుగుణ్యత పరీక్షల సమూహం కాదు**.
+ఇవి HTTP హెడర్లు, Origin తనిఖీలు, OAuth, సబ్‌స్క్రిప్షన్లు, MRTR,
+Tasks లేదా ప్రొడక్షన్ లోడ్‌ను పరీక్షించవు. మద్దతు ఉందని ప్రకటించే ముందు మీరు ఉపయోగించే ఫీచర్లు, డిప్లాయ్‌మెంట్ కోసం
+పరీక్షలను జోడించండి.
+
+### పరీక్షల ఆటోమేషన్
+
+పత్రంలో వివరించిన `unittest` కమాండ్‌లను నిర్దిష్ట వెర్షన్‌కు పిన్ చేసిన డిపెండెన్సీని
+ఇన్‌స్టాల్ చేసి CIలో అమలు చేయండి. సున్నా కాని ఎగ్జిట్ కోడ్‌లు జాబ్‌ను విఫలం చేసేలా ఉంచండి; రన్‌టైమ్ వెర్షన్,
+డిపెండెన్సీ వెర్షన్‌లు, కమాండ్‌లు, అవుట్‌పుట్‌లను ఆధారాలుగా భద్రపరచండి.
+
+మూడు రకాల ఆధారాలను వేర్వేరుగా ఉంచండి:
+
+1. అప్లికేషన్ పరీక్షలు వ్యాపార ప్రవర్తనను, వైఫల్యాల నిర్వహణను నిర్ధారిస్తాయి.
+2. ప్రోటోకాల్ పరీక్షలు పరీక్షించిన ట్రాన్స్‌పోర్ట్, ఫీచర్ల ప్రవర్తనను నిర్ధారిస్తాయి.
+3. డిప్లాయ్‌మెంట్ పరీక్షలు మీ ప్రాక్సీ, గుర్తింపు ప్రదాత,
+   డేటాబేస్, వనరుల పరిమితులు, అబ్జర్వబిలిటీ కాన్ఫిగరేషన్‌తో ప్రవర్తనను నిర్ధారిస్తాయి.
+
+మోడల్ ఆధారిత ఎండ్-టు-ఎండ్ పరీక్ష టూల్ ఎంపిక,
+ఆమోద అనుభవం, ఫలితాల ప్రదర్శనకు సంబంధించిన ఆధారాలను జోడిస్తుంది. ఇది పునరావృతం చేయగల
+ప్రోటోకాల్ పరీక్షలకు ప్రత్యామ్నాయం కాదు.
+హార్డ్‌కోడ్ చేసిన బేరర్ టోకెన్‌కు బదులుగా కల్పిత ఫిక్చర్‌లు,
+కనీస అధికారాలున్న పరీక్ష గుర్తింపులను ఉపయోగించండి.
+
+## MCP వర్క్‌ఫ్లో రూపకల్పన నమూనాలు
+
+### చెయిన్ మరియు కూర్పు
+
+ఒక చిన్న కూర్పు ఉదాహరణగా [క్లయింట్ యొక్క `reading_list`](../../../08-BestPractices/samples/python/client.py) ను ఉపయోగించండి.
+ఇది రెండు స్వతంత్ర లుకప్‌లను నిర్వహించి, రెండు
+ఫలితాలను ధృవీకరించి, ఆపై వర్గం ఆధారంగా కీ చేసిన ఒక అవుట్‌పుట్‌ను నిర్మిస్తుంది. వర్క్‌ఫ్లోకు
+10 సెకన్ల గడువు ఉంది; ఇది సరిగ్గా రెండు చైల్డ్ టాస్క్‌లను సృష్టిస్తుంది.
+
+ఉదాహరణకు, ఒకే ఫలితాన్నిచ్చే టికెట్ సృష్టిని మళ్లీ ప్రయత్నించినప్పుడు రెండో
+టికెట్ సృష్టించబడకూడదు. చదవడానికి మాత్రమే ఉద్దేశించిన లుకప్ సరళమైనది, అయినా దానికీ గడువు, లోపాల
+నిర్వహణ అవసరం.
+
+డాక్యుమెంట్ ప్రాసెసింగ్ చెయిన్‌లో ప్రతి దశ మార్పును స్పష్టంగా నిర్వచించండి:
+
+| దశ | తదుపరి దశకు ముందు ధృవీకరించాల్సిన ఒప్పందం |
+| --- | --- |
+| తెచ్చుకోవడం | అధికారం ఉన్న డాక్యుమెంట్ ID, పరిమిత బైట్ల పరిమాణం, మద్దతున్న మీడియా రకం. |
+| సంగ్రహించడం | టెక్స్ట్‌తో పాటు సంగ్రహణ స్థితి; విఫలమైన సంగ్రహణకు సారాంశం ఉండకూడదు. |
+| వర్గీకరించడం | పత్రంలో పేర్కొన్న వర్గాల సమూహం నుంచి మూల సమాచారంతో కూడిన విలువ. |
+| సారాంశం చేయడం | మూల ID, కంటెంట్ వెర్షన్‌కు అనుసంధానించిన సారాంశం. |
+
+మునుపటి టూల్ ఫలితం మొత్తాన్ని కాకుండా అవసరమైన ఫీల్డ్‌లను మాత్రమే పంపండి. అవసరమైతే
+కాల్స్ మధ్య స్థితిని స్పష్టమైన హ్యాండిల్ కింద నిల్వ చేసి, దాని ప్రతి వినియోగానికి
+అధికారాన్ని తనిఖీ చేయండి. కనెక్షన్ మునుపటి కాల్‌ను గుర్తుంచుకుంటుందని ఆధారపడకండి.
+
+### డిస్పాచర్ మరియు సమాంతర ప్రాసెసింగ్
+
+డిస్పాచర్ ఎక్స్‌ట్రాక్టర్‌ల మధ్య ఎంపిక చేస్తే, అనుమతించిన ఫార్మాట్‌లను హ్యాండ్లర్‌లకు
+మ్యాప్ చేయండి. డైనమిక్‌గా కోడ్‌ను దిగుమతి చేయడం లేదా ఏదైనా ఇన్‌పుట్ నుంచి
+టూల్ పేరును నిర్మించడం బదులు మద్దతు లేని ఫార్మాట్‌లను తిరస్కరించండి. గమ్యం వద్ద అనుమతులను మళ్లీ
+తనిఖీ చేయండి; రూటింగ్ అధికారాన్ని బదిలీ చేయదు.
+
+స్వతంత్ర పనిని మాత్రమే సమాంతరంగా చేయండి. నమూనాలోని `TaskGroup` ఒక తప్పనిసరి బ్రాంచ్ విఫలమైనప్పుడు
+ఇతర బ్రాంచ్ పనిని రద్దు చేస్తుంది; రెండు
+బ్రాంచ్‌లు పూర్తయ్యే వరకు విజయాన్ని నివేదించదు. ఇన్‌పుట్ పరిమాణాన్ని బట్టి పనిని విభజించేటప్పుడు
+ప్రతి డాక్యుమెంట్‌కు ఒక టాస్క్ సృష్టించడం బదులు పరిమిత క్యూ, వర్కర్‌ల సంఖ్యను ఉపయోగించండి. పాక్షిక ఫలితాలు
+అనుమతించబడతాయో లేదో నిర్వచించి, వాటిని స్పష్టంగా సూచించండి.
+
+### లోపాల నుంచి కోలుకోవడం మరియు సురక్షిత పునఃప్రయత్నాలు
+
+చదవడానికి మాత్రమే ఉద్దేశించిన డిపెండెన్సీని పత్రంలో పేర్కొన్న తాత్కాలిక వైఫల్యాలకే
+పరిమిత ప్రయత్నాలు, మొత్తం గడువు, బ్యాకాఫ్, జిట్టర్, వర్తించే
+`Retry-After` మార్గదర్శకత్వంతో మళ్లీ ప్రయత్నించండి. ధృవీకరణ లేదా అనుమతి వైఫల్యాలను మళ్లీ ప్రయత్నించవద్దు.
+భిన్నమైన అర్థమున్న డేటాను నిశ్శబ్దంగా ప్రత్యామ్నాయంగా ఉపయోగించకుండా, ఆమోదించిన ప్రత్యామ్నాయం యొక్క
+మూలాన్ని, అది ఎంత తాజాదో పేర్కొనండి.
+
+రైట్ ఆపరేషన్‌లకు టైమ్‌అవుట్ లేదా రద్దు అంటే చర్య
+కమిట్ కాలేదనడానికి రుజువు కాదు. అదే స్థిరమైన ఆపరేషన్ కీని ఉంచి, దాన్ని కాలర్, టూల్ వెర్షన్,
+ప్రభావాన్ని నిర్ణయించే ఇన్‌పుట్‌లకు బంధించండి; మరొక ప్రయత్నానికి ముందు అధికారిక స్థితిని సరిచూసుకోండి.
+అలాగే MRTR కంటిన్యుయేషన్‌లు సైడ్ ఎఫెక్ట్‌లను ఒకే ఫలితాన్నిచ్చేలా చేయవు.
+కంటిన్యుయేషన్ సమగ్రతను కాపాడండి; అప్లికేషన్‌కు అవసరమైనప్పుడు సర్వర్ వైపు ఒకే వినియోగాన్ని లేదా
+డీడూప్లికేషన్‌ను అమలు చేయండి.
+
+## టూల్ రూపకల్పన సహచర పాఠం
+
+[మోడల్ ఎంచుకోగల, క్లయింట్ విశ్వసించగల టూల్‌లను రూపొందించండి](./tool-design/README.md)
+స్ట్రక్చర్డ్ ఫలితాలు, JSON Schema 2020-12 పరిమితులు, అవుట్‌పుట్ స్కీమా
+ఉల్లంఘనలు, టూల్ పేరు నియమాలు, స్థిరమైన `tools/list` క్రమం, సమీక్షించిన నిర్వచనాలను
+పిన్ చేయడం గురించి లోతుగా వివరిస్తుంది; తద్వారా మారిన వివరణ ఉపయోగానికి ముందే తిరస్కరించబడుతుంది. దాని పరీక్షలు
+ఇన్-ప్రాసెస్ క్లయింట్‌తో ఆఫ్‌లైన్‌లో నడుస్తాయి:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-#### 2. డిపెండెన్సీ ఇంజెక్షన్ మరియు టెస్ట్‌బిలిటీ
+## విశ్వసనీయత సహచర పాఠం
 
-టూల్స్‌ను వారి డిపెండెన్సీలను కన్‌స్ట్రక్టర్ ఇంజెక్షన్ ద్వారా తీసుకునే విధంగా డిజైన్ చేయండి, తద్వారా అవి టెస్ట్ చేయదగినవి మరియు కాన్ఫిగర్ చేయదగినవి అవుతాయి:
+[MCP టూల్‌లకు సురక్షిత పునఃప్రయత్నాలు: విశ్వసనీయత సైడ్‌కార్ నమూనా][sidecar] లో
+ప్రతిస్పందనలు కోల్పోవడం, రీస్టార్ట్ తర్వాత కోలుకోవడం, మారిన ఇన్‌పుట్‌లు, అనిశ్చిత క్లెయిమ్‌లు, ఏకకాల ప్రవేశాన్ని కవర్ చేసే
+ఆరు నిర్ణయాత్మక వైఫల్య ఇంజెక్షన్ పరీక్షలు ఉన్నాయి.
 
-```java
-// డిపెండెన్సీ ఇంజెక్షన్ తో జావా ఉదాహరణ
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // డిపెండెన్సీలు కన్‌స్ట్రక్టర్ ద్వారా ఇంజెక్ట్ చేయబడతాయి
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // టూల్ అమలు
-    // ...
-}
+రిపోజిటరీ రూట్ నుంచి అమలు చేయండి:
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-#### 3. కంపోజబుల్ టూల్స్
-
-మరింత క్లిష్టమైన వర్క్‌ఫ్లోలను సృష్టించడానికి కలిసి కంపోజ్ చేయగలిగే టూల్స్‌ను డిజైన్ చేయండి:
-
-```python
-# కంపోజబుల్ టూల్స్ చూపించే పైథాన్ ఉదాహరణ
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # అమలు...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # ఈ టూల్ dataFetch టూల్ నుండి ఫలితాలను ఉపయోగించవచ్చు
-    async def execute_async(self, request):
-        # అమలు...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # ఈ టూల్ dataAnalysis టూల్ నుండి ఫలితాలను ఉపయోగించవచ్చు
-    async def execute_async(self, request):
-        # అమలు...
-        pass
-
-# ఈ టూల్స్ స్వతంత్రంగా లేదా వర్క్‌ఫ్లో భాగంగా ఉపయోగించవచ్చు
-```
-
-### స్కీమా డిజైన్ ఉత్తమ ఆచారాలు
-
-స్కీమా అనేది మోడల్ మరియు మీ టూల్ మధ్య ఒప్పందం. బాగా డిజైన్ చేసిన స్కీమాలు మెరుగైన టూల్ వాడుకను కలిగిస్తాయి.
-
-#### 1. స్పష్టమైన పారామీటర్ వివరణలు
-
-ప్రతి పారామీటర్‌కు వివరణాత్మక సమాచారాన్ని ఎప్పుడూ చేర్చండి:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. సబబు నిరోధనలు
-
-తప్పైన ఇన్పుట్‌లను నివారించడానికి సరైన నిరోధనలు చేర్చండి:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // ఫార్మాట్ ధృవీకరణతో ఇమెయిల్ ప్రాపర్టీ
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // సంఖ్యా పరిమితులతో వయస్సు ప్రాపర్టీ
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // ఎరుగుచేసిన ప్రాపర్టీ
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. సమానమైన రిటర్న్ నిర్మాణాలు
-
-ఫలితాలను మోడల్స్ సులభంగా అర్థం చేసుకునేలా మీ ప్రతిస్పందన నిర్మాణాలలో సాకార్యతను పాటించండి:
-
-```python
-async def execute_async(self, request):
-    try:
-        # అభ్యర్థన ప్రాసెస్ చేయండి
-        results = await self._search_database(request.parameters["query"])
-        
-        # ఎప్పుడూ ఒక సంతులితమైన నిర్మాణాన్ని ఇించిన్చండి
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### పొరపాటు నిర్వహణ
-
-MCP టూల్స్ నమ్మకాస్పదంగా ఉండటానికి బలమైన పొరపాటు నిర్వహణ అవసరం.
-
-#### 1. సౌమ్యమైన పొరపాటు నిర్వహణ
-
-సరైన స్థాయిల్లో పొరపాట్లు నిర్వహించి సమాచారపూర్వక సందేశాలు ఇవ్వండి:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. నిర్మించబడిన పొరపాటు ప్రతిస్పందనలు
-
-సాధ్యమైనప్పుడు నిర్మిత పొరపాటు సమాచారాన్ని తిరిగి ఇవ్వండి:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // అమలు
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // ఇతర తప్పిదాలను ToolExecutionExceptionగా తిరిగి త్రో చేయండి
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. రీట్రై తర్కం
-
-పఠన- మాత్రమే కాల్స్ లేదా డౌన్‌స్ట్రీమ్ ఒప్పందం ఇప్పటికే ఐడెమ్పొటెంట్ అయిన ఆపరేషన్ల కోసం మాత్రమే సాధారణ రీట్రై తర్కాన్ని ఉపయోగించండి. ప్రభావవంతమైన ఆపరేషన్ల కోసం, అభ్యర్థన పంపిన తర్వాత టైమ్‌ఔట్ గమనార్హం కాదు. అధికారిక స్థితిని క్యాలిబ్రేట్ చేసి, మళ్ళీ అమలు చేసేముందు అదే స్థిరమైన ఆపరేషన్ కీలను పునఃపయోగించండి. 
-
-
-
-[నమ్మకవంతమైన సైడ్కార్ తోడు పాఠం](./reliability-sidecars/README.md) చూడండి.
-
-క్రింది పరిమిత రీట్రై లూప్ పఠన- కొరకు అనుకూలం:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # సెకన్లు
-    
-    while retry_count < max_retries:
-        try:
-            # చదవగలిగే బాహ్య API ను పిలవండి
-            return await self._call_read_only_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # ఘాతాంక చెల్లింపు తగ్గింపు
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # తాత్కాలికమైనది కాని లోపం, మళ్లీ ప్రయత్నించకండి
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### పనితీరు మెరుగుదల
-
-#### 1. కాచింగ్
-
-ఖర్చుతో కూడుకున్న ఆపరేషన్ల కోసం కాచింగ్ అమలు చేయండి:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. అసింక్రనస్ ప్రాసెసింగ్
-
-I/O- బౌండ్ ఆపరేషన్ల కోసం అసింక్రనస్ ప్రోగ్రామింగ్ నమూనాలు ఉపయోగించండి:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // పరుగులో ఉండే ఆపరేషన్ల కోసం, ప్రాసెసింగ్ ID ని తక్షణమే తిరిగి ఇవ్వండి
-        String processId = UUID.randomUUID().toString();
-        
-        // అసింక్రోనస్ ప్రాసెసింగ్ ప్రారంభించండి
-        CompletableFuture.runAsync(() -> {
-            try {
-                // వరకు కొనసాగించే ఆపరేషన్‌ను జరపండి
-                documentService.processDocument(documentId);
-                
-                // స్థితి నవీకరించండి (సాధారణంగా డేటాబేస్‌లో నిల్వ చేయబడుతుంది)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // ప్రాసెస్ IDతో తక్షణ స్పందనను తిరిగి ఇవ్వండి
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // సహచర స్థితి తనిఖీ సాధనం
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. వనరు నియంత్రణ
-
-ఓవర్‌లోడ్ నివారించడానికి వనరు నియంత్రణను అమలు చేయండి:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # సెకనుకి 5 అభ్యర్థనలను అనుమతించండి
-            bucket_size=10        # 10 అభ్యర్థనల వరకు గట్టి విరామాలను అనుమతించండి
-        )
-    
-    async def execute_async(self, request):
-        # సాగదీయగలమా లేదా వేచి ఉండవలసిందేనా తనిఖీ చేయండి
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # వేచి ఉండడం చాలా ఎక్కువైతే
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # సరైన ఆలస్య సమయానికి వేచి ఉండండి
-                await asyncio.sleep(delay)
-        
-        # ఒక టోకెన్‌ను వినియోగించి అభ్యర్థనతో కొనసాగండి
-        self.rate_limiter.consume()
-        
-        # API‌ను కాల్ చేయండి
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # తదుపరి టోకెన్ లభించేదాకా సమయాన్ని గణించండి
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # గడిచిన సమయాన్ని ఆధారంగా కొత్త టోకెన్లను జోడించండి
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### భద్రత ఉత్తమ ఆచారాలు
-
-#### 1. ఇన్పుట్ తనిఖీలు
-
-ఎప్పుడూ ఇన్పుట్ పారామీటర్లను పూర్తిగా పరిశీలించండి:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. అధికారం తనిఖీలు
-
-సరైన అధికారం తనిఖీలను అమలు చేయండి:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // అభ్యర్థన నుండి వినియోగదారు సందర్భాన్ని పొందండి
-    UserContext user = request.getContext().getUserContext();
-    
-    // వినియోగదారుడికి కావలసిన అనుమతులు ఉన్నాయో లేదో తనిఖీ చేయండి
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // నిర్దిష్ట వనరుల కోసం, ఆ వనరుకు ప్రాప్తి ఉందో చూసుకోండి
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // సాధన అమలు కొనసాగించండి
-    // ...
-}
-```
-
-#### 3. సున్నితమైన డేటా నిర్వహణ
-
-సున్నితమైన డేటాను జాగ్రత్తగా నిర్వహించండి:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # వినియోగదారుని డేటాను పొందండి
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # స్పష్టంగా అభ్యర్థించబడినప్పుడల్లా మరియు అనుమతి లభించినప్పుడు మాత్రమే సున్నితమైన ఫీల్డ్స్‌ను వడపోత చేయండి
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # అభ్యర్థన సందర్భంలో అనుమతికి స్థాయిని తనిఖీ చేయండి
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # అసలు డేటాను మార్చకుండానే ఒక ప్రతిని సృష్టించండి
-        redacted = user_data.copy()
-        
-        # ప్రత్యేకమైన సున్నితమైన ఫీల్డ్స్‌ను తొలగించండి
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # జటిలమైన సున్నితమైన డేటాను తొలగించండి
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP టూల్స్ కోసం పరీక్షల ఉత్తమ ఆచారాలు
-
-సమగ్ర పరీక్షలు MCP టూల్స్ సరిగ్గా పనిచేస్తున్నాయో, అడ్డంకుల కేసులతో నిపుణులుగా వ్యవహరిస్తున్నాయో, మరియు వ్యవస్థలో మిగతావారితో సరిైన సమ్మిళనం కలిగి ఉందో నిర్ధారిస్తాయి.
-
-### యూనిట్ టెస్టింగ్
-
-#### 1. ప్రతి టూల్‌ను వేరుగా పరీక్షించండి
-
-ప్రతి టూల్ యొక్క ఫంక్షనాలిటీకి దృష్టి పెట్టిన పరిక్షలును రూపొందించండి:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. స్కీమా నిర్ధారణ పరీక్ష
-
-స్కీమాలు సరైనవి మరియు నిరోధనలను సరిగ్గా అమలు చేస్తున్నాయో పరీక్షించండి:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // టూల్ ఉదాహరణని సృష్టించండి
-    SearchTool searchTool = new SearchTool();
-    
-    // స్కీమాను పొందండి
-    Object schema = searchTool.getSchema();
-    
-    // ధృవీకరణ కోసం స్కీమాను JSONకి మార్చండి
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // స్కీమా సరైన JSONSchema인지 ధృవీకరించండి
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // చెల్లుబాటు అయ్యే పారామితులను పరీక్షించండి
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // తప్పిపోయిన అవసరమైన పారామితిని పరీక్షించండి
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // తప్పు పారామితి రకం ని పరీక్షించండి
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. పొరపాటు నిర్వహణ పరీక్షలు
-
-పొరపాటు పరిస్థితుల కోసం ప్రత్యేక పరీక్షలు చేయండి:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # ఏర్పాటుచేయండి
-    tool = ApiTool(timeout=0.1)  # చాలా қыска టైమౌట్
-    
-    # టైమౌట్ అయ్యే అభ్యర్థనను మాక్ చేయండి
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # టైమౌట్ కంటే ఎక్కువ
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # చర్య & నిర్థారణ
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # తప్పిద సందేశాన్ని గమనించండి
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # ఏర్పాటుచేయండి
-    tool = ApiTool()
-    
-    # రేటు పరిమితి ఉన్న స్పందనను మాక్ చేయండి
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # చర్య & నిర్థారణ
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # తప్పుడు సందేశంలో రేటు పరిమితి సమాచారం ఉందని ధృవీకరించండి
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### సమ్మిళిత పరీక్ష
-
-#### 1. టూల్ చైన్ పరీక్ష
-
-ఆశించిన కాంబినేషన్లలో కలిసి పనిచేస్తున్న టూల్స్‌ను పరీక్షించండి:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. MCP సర్వర్ పరీక్ష
-
-పూర్తి టూల్ నమోదు మరియు అమలుతో MCP సర్వర్‌ను పరీక్షించండి:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // చూసే ఎండ్‌పాయింట్‌ని పరీక్షించండి
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // టూల్ అభ్యర్థన సృష్టించండి
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // అభ్యర్థన పంపించి ప్రతిస్పందనని నిర్ధారించండి
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // సరైన కాని టూల్ అభ్యర్థన సృష్టించండి
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // "b" పరామితి లేదు
-        request.put("parameters", parameters);
-        
-        // అభ్యర్థన పంపించి లోపపు ప్రతిస్పందన‌ని నిర్ధారించండి
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. ఎండ్- టూ-ఎండ్ పరీక్ష
-
-మోడల్ ప్రాంప్ట్ నుండి టూల్ అమల వరకు పూర్తి వర్క్‌ఫ్లోలను పరీక్షించండి:
-
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # ఏర్పాటు చేయండి - MCP క్లయింట్ మరియు మాక్ మోడల్ సెట్ చేయండి
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # మాక్ మోడల్ స్పందనలు
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # మాక్ వాతావరణ సాధనం స్పందన
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # చర్య తీసుకోండి
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # నిర్ధారించండి
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### పనితీరు పరీక్ష
-
-#### 1. లోడ్ పరీక్ష
-
-మీ MCP సర్వర్ ఎంత concurrency అభ్యర్థనలను నిర్వహించగలదో పరీక్షించండి:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. స్ట్రెస్ పరీక్ష
-
-తీవ్రమైన లోడ్ క్రింద సిస్టమ్‌ని పరీక్షించండి:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // స్ట్రెస్ టెస్ట్ కోసం JMeter సెటప్ చేయండి
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // JMeter టెస్ట్ ప్లాన్ కాన్ఫిగర్ చేయండి
-    HashTree testPlanTree = new HashTree();
-    
-    // టెస్ట్ ప్లాన్, థ్రెడ్ గ్రూప్, శాంప్లర్లు మొదలైన వాటి సృష్టించండి
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // టూల్ ఎగ్జిక్యూషన్ కోసం HTTP శాంప్లర్ జోడించండి
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // లిసనర్లను జోడించండి
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // టెస్ట్ నడపండి
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // ఫలితాలను ధృవీకరించండి
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // సగటు స్పందన సమయం < 200ms
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90వ శాతం < 500ms
-}
-```
-
-#### 3. మానిటరింగ్ మరియు ప్రొఫైలింగ్
-
-దీర్ఘకాలిక పనితీరు విశ్లేషణ కోసం మానిటరింగ్ సెట్ చేయండి:
-
-```python
-# MCP సర్వర్ కోసం మానిటరింగ్ కాన్ఫిగర్ చేయండి
-def configure_monitoring(server):
-    # Prometheus మెట్రిక్స్ సెటప్ చేయండి
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # టైమింగ్ మరియు మెట్రిక్స్ రికార్డింగ్ కోసం మిడిల్‌వేర్ జోడించండి
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # మెట్రిక్స్ ఎండ్పాయింట్‌ను ఎక్స్‌పోజ్ చేయండి
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## MCP వర్క్‌ఫ్లో డిజైన్ ప్యాటర్న్లు
-
-బాగా రూపకల్పన చేసిన MCP వర్క్‌ఫ్లోలు సమర్ధత, నమ్మకదారితనం మరియు నిర్వహణ సౌలభ్యాన్ని మెరుగుపరుస్తాయి. అనుసరించాల్సిన ప్రధాన ప్యాటర్న్లు ఇక్కడ ఉన్నాయి:
-
-### 1. టూల్స్ చైన్ ప్యాటర్న్
-
-ఒకదాని తర్వాత ఒకటి అనుసంధానించే పద్దతిలో అనేక టూల్స్ కలపండి, ఇక్కడ ప్రతి టూల్ యొక్క అవుట్పుట్ తదుపరి టూల్ యొక్క ఇన్పుట్‌గా ఉంటుంది:
-
-```python
-# పైన్లను టూల్స్ ప్రయోగం అమలు
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # వరుసగా అమలు చేయవలసిన టూల్ పేర్ల జాబితా
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # ప్రతి టూల్ ను చైన్ లో అమలు చేయండి, ముందు ఫలితాన్ని పంపండి
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # ఫలితాన్ని నిల్వ చేసి తదుపరి టూల్ కు ఇన్‌పుట్ గా ఉపయోగించండి
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# ఉదాహరణ ఉపయోగం
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### 2. డిస్పాచర్ ప్యాటర్న్
-
-ఇన్పుట్ ఆధారంగా ప్రత్యేక టూల్స్ కు పంపిణీ చేసే కేంద్ర టూల్ ను ఉపయోగించండి:
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### 3. సమాంతర ప్రాసెసింగ్ ప్యాటర్న్
-
-సమర్ధత కోసం ఒకేసారి అనేక టూల్స్‌ను నడిపించండి:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // దశ 1: డేటాసెట్ మెటాడేటాను పొందండి (సింక్రనస్)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // దశ 2: బహుళ విశ్లేషణలను సమాంతరంగా ప్రారంభించండి
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // అన్ని సమాంతర పనులు పూర్తవ్వాలని కాపాడండి
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // పూర్తయేవరకు వేటపడండి
-        
-        // దశ 3: ఫలితాలను సంయోజించండి
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // దశ 4: సారాంశ నివేదికను తయారు చేయండి
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // పూర్తి వర్క్‌ఫ్లో ఫలితాన్ని తిరిగి ఇవ్వండి
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. లోపాలు పునరుద్ధరణ ప్యాటర్న్
-
-టూల్ వైఫల్యాల కోసం సౌమ్యమైనFallbacks ని అమలు చేయండి:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # ముందుగా ప్రాథమిక పరిచయ పరికరాన్ని ప్రయత్నించండి
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # వైఫల్యాన్ని లాగ్ చేయండి
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # రెండవ పరికరాన్ని ఉపయోగించండి
-            try:
-                # fallback పరికరం కోసం పారామితులు మార్పిడి అవసరం కావచ్చు
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # రెండు పరికరాలు కూడా విఫలమయ్యాయి
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # ఈ అమలు నిర్దిష్ట పరికరాలపై ఆధారపడి ఉంటుంది
-        # ఈ ఉదాహరణ కోసం, మేము అసలు పారామితులను ఇవ్వబోతున్నాం
-        return params
-
-# ఉదాహరణ వాడకం
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # ప్రాథమిక (చెల్లింపు) వాతావరణ API
-        "basicWeatherService",    # fallback (ఉచితం) వాతావరణ API
-        {"location": location}
-    )
-```
-
-### 5. వర్క్‌ఫ్లో కంపోజిషన్ ప్యాటర్న్
-
-సాధారణ వర్క్‌ఫ్లోలను కలిపి సంక్లిష్ట వర్క్‌ఫ్లోలను నిర్మించండి:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# MCP సర్వర్ల పరీక్ష: ఉత్తమ ప్రవర్తనలు మరియు టాప్ చిట్కాలు
-
-## అవలోకనం
-
-నమ్మదగిన, అధిక గుణాత్మక MCP సర్వర్లను అభివృద్ధి చేయడంలో పరీక్ష ఒక కీలకాంశం. ఈ గైడ్ యూనిట్ టెస్టులు నుండి ఇంటిగ్రేషన్ టెస్టులు మరియు ఎండ్-టు-ఎండ్ పరీక్షల వరకు MCP సర్వర్ల యొక్క అభివృద్ధి చక్రంలో అన్ని దశల్లో comprehensive ఉత్తమ పద్ధతులు మరియు చిట్కాలను అందిస్తుంది.
-
-## MCP సర్వర్లకు పరీక్ష ముఖ్యమైనదే ఎందుకు
-
-MCP సర్వర్లు AI మోడల్స్ మరియు క్లయింట్ అనువర్తనాల మధ్య ముఖ్యమైన మిడ్‌లేయర్ గా పనిచేస్తాయి. సంపూర్ణమైన పరీక్ష:
-
-- ఉత్పత్తి వాతావరణాలలో నమ్మకదారితనం
-- అభ్యర్థనలు మరియు ప్రతిస్పందనలను ఖచ్చితంగా నిర్వహణ
-- MCP స్పెసిఫికేషన్ల సరైన అమలును
-- వైఫల్యాల మరియు హద్దుల కేసులకు వ్యతిరేక నిరోధకత
-- వివిధ లోడ్ల క్రింద స్థిరమైన పనితీరు
-
-## MCP సర్వర్ల కోసం యూనిట్ పరీక్ష
-
-### యూనిట్ పరీక్ష (బేస్)
-
-యూనిట్ పరీక్షలు మీ MCP సర్వర్ యొక్క వ్యక్తిగత భాగాలను వేరుగా నిర్ధారిస్తాయి.
-
-#### ఏమి పరీక్షించాలి
-
-1. **రిసోర్స్ హ్యాండ్లర్స్**: ప్రతి రిసోర్స్ హ్యాండ్లర్ లాజిక్ ని స్వతంత్రంగా పరీక్షించండి
-2. **టూల్ అమలులు**: వివిధ ఇన్పుట్‌లతో టూల్ ప్రవర్తనను నిర్ధారించండి
-3. **ప్రాంప్ట్ టెంప్లేట్లు**: ప్రాంప్ట్ టెంప్లేట్లు సరిగ్గా ప్రదర్శిస్తున్నాయా తెలియజేయండి
-4. **స్కీమా ధ్రువీకరణ**: పారామీటర్ ధ్రువీకరణ లాజిక్ ని పరీక్షించండి
-5. **లోపాలను నిర్వహణ**: చెల్లని ఇన్పుట్స్ కి లోపపు ప్రతిస్పందనలను నిర్ధారించండి
-
-#### యూనిట్ పరీక్షకు ఉత్తమ పద్ధతులు
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# పైథాన్‌లో కేలిక్యులేటర్ టూల్ కోసం ఉదాహరణ యూనిట్ టెస్ట్
-def test_calculator_tool_add():
-    # ఏర్పాటు చేయండి
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # చర్య తీసుకోండి
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # నిర్ధారించండి
-    assert result["value"] == 12
-```
-
-### ఇంటిగ్రేషన్ పరీక్ష (మధ్యస్థర)
-
-ఇంటిగ్రేషన్ పరీక్షలు MCP సర్వర్ భాగాల మధ్య పరస్పర చర్యలను నిర్ధారిస్తాయి.
-
-#### ఏమి పరీక్షించాలి
-
-1. **సర్వర్ ఆరంభత**: వివిధ కాన్ఫిగరేషన్లతో సర్వర్ స్టార్టప్‌ను పరీక్షించండి
-2. **రూట్ రిజిస్ట్రేషన్**: అన్ని ఎండ్పాయింట్లు సరిగా నమోదు అయివున్నాయా చూడండి
-3. **అభ్యర్థన ప్రాసెస్**: పూర్తి అభ్యర్థన-ప్రతిస్పందన చక్రాన్ని పరీక్షించండి
-4. **లోప వ్యాప్తి**: భాగాల మధ్య లోపాలు సరైన విధంగా నిర్వహించబడుతున్నాయా ధృవీకరించండి
-5. **అథెంటికేషన్ & ఆమోదం**: భద్రతా యంత్రాంగాలను పరీక్షించండి
-
-#### ఇంటిగ్రేషన్ పరీక్షకు ఉత్తమ పద్ధతులు
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### ఎండ్-టు-ఎండ్ పరీక్ష (శ్రేష్ఠ స్థరం)
-
-ఎండ్-టు-ఎండ్ పరీక్షలు క్లయింట్ నుండి సర్వర్ వరకు పూర్తి సిస్టమ్ ప్రవర్తనను నిర్ధారిస్తాయి.
-
-#### ఏమి పరీక్షించాలి
-
-1. **క్లయింట్-సర్వర్ కమ్యూనికేషన్**: పూర్తి అభ్యర్థన-ప్రతిస్పందన చక్రాలను పరీక్షించండి
-2. **వాస్తవ క్లయింట్ SDKలు**: నిజమైన క్లయింట్ అమలులతో పరీక్షించండి
-3. **లోడ్ క్రింద పనితీరు**: ఒకేసారి అనేక concurrency అభ్యర్థనలతో ప్రవర్తనను నిర్ధారించండి
-4. **లోప పునరుద్ధరణ**: వైఫల్యాల నుండి సిస్టమ్ పునరుద్ధరణను పరీక్షించండి
-
-5. **దీర్ఘకాలం నడిచే ఆపరేషన్లు**: స్ట్రీమింగ్ మరియు దీర్ఘకాల ఆపరేషన్ల నిర్వహణను ధృవీకరించండి
-
-#### E2E టెస్టింగ్ కోసం ఉత్తమ ఆచారాలు
-
-```typescript
-// TypeScriptలో క్లయింట్‌తో ఉదాహరణ E2E పరీక్ష
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // టెస్ట్ వాతావరణంలో సర్వర్ ప్రారంభించండి
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // చర్య
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // నిర్ధారణ చేయండి
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## MCP టెస్టింగ్ కోసం మాక్ చేయడం వ్యూహాలు
-
-పరీక్షల సమయంలో భాగాలను విభజించడానికి మాక్ చేయడం అనివార్యం.
-
-### మాక్ చేయాల్సిన భాగాలు
-
-1. **బాహ్య AI మోడల్స్**: పూర్వనిర్ధారిత పరీక్షల కోసం మోడల్ ప్రతిస్పందనలను మాక్ చేయండి
-2. **బాహ్య సర్వీసులు**: API ఆధారిత (డేటాబేసులు, మూడవ పార్టీ సర్వీసులు) మాక్ చేయండి
-3. **ప్రామాణీకరణ సర్వీసులు**: గుర్తింపు ప్రదాతలను మాక్ చేయండి
-4. **వనరులు ప్రదాతలు**: ఖరీదైన వనరుల నిర్వహణలను మాక్ చేయండి
-
-### ఉదాహరణ: AI మోడల్ ప్రతిస్పందన మాక్ చేయడం
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# unittest.mock తో పైథాన్ ఉదాహరణ
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # మాక్‌ను కాన్ఫిగర్ చేయండి
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # టెస్ట్‌లో మాక్‌ని ఉపయోగించండి
-    server = McpServer(model_client=mock_model)
-    # టెస్ట్‌తో కొనసాగండి
-```
-
-## పనితీరు పరీక్ష
-
-ఉత్పత్తి MCP సర్వర్ల కోసం పనితీరు పరీక్ష చాలా ముఖ్యമാണ്.
-
-### ఏది కొలవాలి
-
-1. **విలంబం**: అభ్యర్థనలకు స్పందించే సమయం
-2. **థ్రూపుట్**: సెకనుకి నిర్వహించిన అభ్యర్థనలు
-3. **వనరు వినియోగం**: CPU, మెమరీ, నెట్‌వర్క్ వినియోగం
-4. **సమాంతర నిర్వహణ**: సమాంతర అభ్యర్థనల క్రింద ప్రవర్తనలు
-5. **స్కేలింగ్ లక్షణాలు**: లోడ్ పెరిగేకొద్దీ పనితీరు
-
-### పనితీరు పరీక్షకు ఉపయోగించే టూల్స్
-
-- **k6**: ఓపెన్-సోర్స్ లోడ్ పరీక్ష టూల్
-- **JMeter**: సమగ్ర పనితీరు పరీక్షా పరికరం
-- **Locust**: పైథాన్ ఆధారిత లోడ్ పరీక్ష
-- **Azure Load Testing**: క్లౌడ్ ఆధారిత పనితీరు పరీక్ష
-
-### ఉదాహరణ: k6 తో ప్రాథమిక లోడ్ పరీక్ష
-
-```javascript
-// MCP సర్వర్ లోడ్ పరీక్ష కోసం k6 స్క్రిప్ట్
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10 వర్చువల్ యూజర్లు
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## MCP సర్వర్ల కోసం పరీక్ష ఆటోమేషన్
-
-మీ పరీక్షలను ఆటోమేట్ చేయడం స్థిరమైన నాణ్యత మరియు వేగవంతమైన ఫీడ్బ్యాక్ లూక్స్‌ను నిర్ధారిస్తుంది.
-
-### CI/CD సమన్వయం
-
-1. **పుల్ రిక్వెస్ట్స్‌పై యూనిట్ టెస్ట్‌లు నడపండి**: కోడ్ మార్పులు ప్రస్తుతం ఉన్న ఫంక్షనాలిటీని బ్రేక్ చేయకూడదు అని నిర్ధారించండి
-2. **స్టేజింగ్‌లో ఇంటిగ్రేషన్ టెస్ట్‌లు**: ప్రీ-ప్రొడక్షన్ పరిసరాలలో ఇంటిగ్రేషన్ పరీక్షలు నిర్వహించండి
-3. **పనితీరు బ్యాస్లైన్స్**: రిగ్రెషన్లను గుర్తించడానికి పనితీరు ప్రమాణాలను నిర్వహించండి
-4. **సెక్యూరిటీ స్కాన్లు**: పైప్లైన్‌లో భాగంగా సెక్యూరిటీ పరీక్షలను ఆటోమేట్ చేయండి
-
-### ఉదాహరణ CI పైప్లైన్ (GitHub యాక్షన్స్)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## MCP స్పెసిఫికేషన్‌తో అనుగుణమైన పరీక్ష
-
-మీ సర్వర్ MCP స్పెసిఫికేషన్‌ను సరిగ్గా అమలు చేస్తున్నదా అని నిర్ధారించండి.
-
-### ముఖ్య అనుగుణత ప్రాంతాలు
-
-1. **API ఎండ్‌పాయింట్లు**: అవసరమైన ఎండ్‌పాయింట్లను పరీక్షించండి (/resources, /tools, మొదలైనవి)
-2. **అభ్యర్థన/స్పందన ఫార్మాట్**: స్కీమా అనుగుణతను ధృవీకరించండి
-3. **పొరపాటు కోడ్స్**: వివిధ సందర్భాలకు సరైన స్థితి కోడ్లను నిర్ధారించండి
-4. **కంటెంట్ రకం**: వేరే వేరే కంటెంట్ రకాల నిర్వహణను పరీక్షించండి
-5. **ప్రామాణీకరణ ఫ్లో**: స్పెక్స్‌కు అనుగుణమైన ఆథ్ మెకానిజమ్లను ధృవీకరించండి
-
-### అనుగుణత పరీక్షా సూట్
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## సమర్థవంతమైన MCP సర్వర్ టెస్టింగ్ కోసం టాప్ 10 సూచనలు
-
-1. **పరికరం నిర్వచనాలను విడిగా పరీక్షించండి**: పరికరం లాజిక్ నుండి స్వతంత్రంగా స్కీమా నిర్వచనాలను ధృవీకరించండి
-2. **పారామెటరైజ్డ్ టెస్ట్‌లు ఉపయోగించండి**: విభిన్న ఇన్‌పుట్లతో పరికరాలను పరీక్షించండి, సరిహద్దుల కేసులు సహా
-3. **పొరపాటు స్పందనలను తనిఖీ చేయండి**: అన్ని సాధ్యమైన పొరపాటు పరిస్థితుల కోసం సరైన దోష నిర్వహణను ధృవీకరించండి
-4. **అధికారం లాజిక్‌ను పరీక్షించండి**: వేరే వేరే యూజర్ పాత్రల కోసం సరైన యాక్సెస్ నియంత్రణను నిర్ధారించండి
-5. **పరీక్ష కవచాన్ని మానిటర్ చేయండి**: ముఖ్య మార్గ కోడ్‌ను ఎక్కువ కవర్ చేయాలని లక్ష్యం పెట్టుకోండి
-6. **స్ట్రీమింగ్ స్పందనలను పరీక్షించండి**: స్ట్రీమింగ్ కంటెంట్ సరైన నిర్వహణను ధృవీకరించండి
-7. **నెట్‌వర్క్ సమస్యలను సిమ్యులేట్ చేయండి**: తక్కువ నెట్‌వర్క్ పరిస్థితుల క్రింద ప్రవర్తనను పరీక్షించండి
-8. **వనరు పరిమితులను పరీక్షించండి**:ాట క్వాటాలు లేదా రేటు పరిమితులు చేరుకున్నప్పుడు ప్రవర్తనను ధృవీకరించండి
-9. **రిస్గ్రెషన్ టెస్ట్‌లను ఆటోమేట్ చేయండి**: ప్రతి కోడ్ మార్పుపై నడిచే సూట్‌ను నిర్మించండి
-10. **పరీక్ష కేసులను డాక్యుమెంట్ చేయండి**: పరీక్ష సందర్భాల యొక్క స్పష్టమైన డాక్యుమెంటేషన్‌ని నిర్వహించండి
-
-## సాధారణ పరీక్షలో తప్పులు
-
-- **సంతోష మార్గ పరీక్షలపై అధిక ఆధారపడి ఉండటం**: పొరపాటు కేసులను పూర్తిగా పరీక్షించండి
-- **పనితీరు పరీక్షలను నిర్లక్ష్యం చేయటం**: ఉత్పత్తిపై ప్రభావం చూపించే ముందే బాట్లెనెక్స్ గుర్తించండి
-- **విభజనలో మాత్రమే పరీక్షించడం**: యూనిట్, ఇంటిగ్రేషన్, మరియు E2E పరీక్షలను కలపండి
-- **పూర్తిగా API కవచం లేకపోవడం**: అన్ని ఎండ్‌పాయింట్లు మరియు లక్షణాలు పరీక్షించబడినట్లు నిర్ధారించండి
-- **అసంగత పరీక్షా పరిసరాలు**: స్థిరమైన పరీక్షా పరిసరాలను నిర్ధారించడానికి కంటైనర్లను ఉపయోగించండి
-
-## నిరూపణ
-
-విశ్లేషణాత్మక పరీక్షా వ్యూహం నమ్మకమైన, ఉన్నత నాణ్యత MCP సర్వర్ల అభివృద్ధికి అవసరం. ఈ మార్గదర్శకంలో వివరించిన ఉత్తమ ఆచారాలు మరియు సూచనలను అమలు చేస్తే, మీ MCP అమలు అత్యున్నత నాణ్యత, నమ్మక్యత మరియు పనితీరు ప్రమాణాలను చేరుకుంటాయని నిర్ధారించవచ్చు.
-
-
-## ముఖ్యమైన తీసుకోవాల్సిన పాఠాలు
-
-1. **పరికరం రూపకల్పన**: ఒక్క బాధ్యత సూత్రాన్ని అనుసరించండి, డిపెండెన్సీ ఇంజెక్షన్ ఉపయోగించండి, మరియు కంపోజబిలిటీ కోసం డిజైన్ చేయండి
-2. **స్కీమా రూపకల్పన**: స్పష్టమైన, బాగా డాక్యుమెంట్ చేసిన స్కీమాలను సరైన ప్రమాణాల్తో సృష్టించండి
-3. **పొరపాటు నిర్వహణ**: సున్నితమైన పొరపాటు నిర్వహణ, నిర్మిత పొరపాటు ప్రతిస్పందనలు, మరియు ఫలితాన్ని గుర్తించే మళ్లీ ప్రయత్నించే లాజిక్ అమలు చేయండి
-   
-4. **పనితీరు**: కాషింగ్, అసింక్రోనస్ ప్రాసెసింగ్ మరియు వనరు నియంత్రణను ఉపయోగించండి
-5. **సెక్యూరిటీ**: గాఢ ఇన్‌పుట్ పరిశీలన, అధీకారం తనఖీలు, మరియు సున్నితమైన డేటా నిర్వహణను వర్తించండి
-6. **పరీక్ష**: సమగ్ర యూనిట్, ఇంటిగ్రేషన్, మరియు ఎండ్-టు-ఎండ్ పరీక్షలను సృష్టించండి
-7. **వర్క్‌ఫ్లో నమూనాలు**: చైన్స్, డిస్పాచర్లు, మరియు సమాంతర ప్రాసెసింగ్ వంటి స్థాపిత నమూనాలను వర్తించండి
-
-## వ్యాయామం
-
-డాక్యుమెంట్ ప్రాసెసింగ్ సిస్టమ్ కోసం MCP పరికరం మరియు వర్క్‌ఫ్లో రూపకల్పన చేయండి:
-
-1. బహుళ ఫార్మాట్లలో డాక్యుమెంట్లను స్వీకరిస్తుంది (PDF, DOCX, TXT)
-2. డాక్యుమెంట్ల నుండి టెక్స్ట్ మరియు ముఖ్య సమాచారాన్ని ఎగ Zhu
-3. డాక్యుమెంట్లను రకం మరియు అంశం ఆధారంగా వర్గీకరిస్తుంది
-4. ప్రతి డాక్యుమెంట్ యొక్క సమరీను సృష్టిస్తుంది
-
-పరికర స్కీమాలు, పొరపాటు నిర్వహణ, మరియు ఈ పరిస్థితికి ఉత్తమమైన వర్క్‌ఫ్లో నమూనాను అమలు చేయండి. మీరు ఈ అమలు ఎలా పరీక్షిస్తారో పరిగణించండి.
-
-## వనరులు 
-
-1. నేటి అభివృద్ధులను అప్‌డేట్‌గా ఉండటానికి [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) లో MCP కమ్యూనిటీకి చేరండి 
-2. ఓపెన్-సోర్స్ [MCP ప్రాజెక్టులలో](https://github.com/modelcontextprotocol) సహకారం చేయండి
-3. మీ స్వంత సంస్థలో AI ప్రోగ్రామ్లలో MCP సిద్దాంతాలను వర్తించండి
-4. మీ పరిశ్రమకు ప్రత్యేకత కలిగిన MCP అమలులను అన్వేషించండి. 
-5. మల్టీ-మోడల్ సమన్వయం లేదా ఎంటర్ప్రైజ్ అప్లికేషన్ సమన్వయం వంటి MCP అంశాలపై అధునాతన కోర్సులు తీసుకోవడాన్ని పరిగణించండి.
-6. [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) ద్వారా నేర్చుకున్న సిద్దాంతాలతో మీ స్వంత MCP పరికరాలు మరియు వర్క్‌ఫ్లోలు నిర్మించడంలో ప్రయోగం చేయండి  
-
-## తరువాత ఏమిటి
-
-తరువాత: [కేస్ స్టడీస్](../09-CaseStudy/README.md)
+ఈ సహాయకాలు Python, SQLite మాత్రమే ఉపయోగిస్తాయి. ఇవి **సాధారణ అప్లికేషన్
+కోడ్, MCP వైర్ ఎండ్‌పాయింట్లు కావు**. వాటి పరీక్షలు విజయవంతం కావడం రికవరీ
+అల్గోరిథమ్‌ను చూపిస్తుంది, ప్రోటోకాల్ అనుగుణ్యతను కాదు. సహచర పాఠంలో ప్రతిపాదించిన టూల్ నిర్వచనం
+ఒక అడాప్టర్ ఒప్పందాన్ని వివరిస్తుంది; సహాయకం దాన్ని నమోదు చేయదు లేదా ధృవీకరించదు.
+
+ఆపరేషన్ చెక్‌పాయింట్ మీ అప్లికేషన్ నమోదు చేసిన దానికి ఆధారం.
+గమ్యం నుంచి అధికారికంగా తిరిగి చదవడం బాహ్య ప్రభావాన్ని నిర్ధారిస్తుంది.
+ఆ ఆధారం లేకపోయినా లేదా పరస్పర విరుద్ధంగా ఉన్నా, పునఃప్రయత్నం సురక్షితమని
+ఊహించకుండా ఆగండి.
+
+## పనితీరు ఆప్టిమైజేషన్
+
+### క్యాషింగ్ మరియు వనరుల పరిమితులు
+
+క్యాష్ చేయడానికి ముందు కొలవండి. డాక్యుమెంట్ నమూనా గరిష్ఠంగా 20 చిన్న రికార్డులను తిరిగి ఇస్తుంది,
+ఫలితాల క్యాష్‌ను నిర్వహించదు, SQLite లాక్ కోసం వేచి ఉండే టైమ్‌అవుట్‌ను ఉపయోగిస్తుంది. ఆ
+టైమ్‌అవుట్ సాధారణ క్వెరీ అమలు గడువు **కాదు** . క్లయింట్ వర్క్‌ఫ్లో
+గడువు దాని నిరీక్షణను పరిమితం చేస్తుంది; రద్దు చేసినంత మాత్రాన బ్లాక్ అవుతున్న
+డేటాబేస్ పని వెంటనే ఆగిపోయిందని హామీ లేదు.
+
+ప్రొడక్షన్ ఫలితాల క్యాష్ కోసం క్యాష్ కీలో అధికార పరిధి, సాధారణీకరించిన
+ఆర్గ్యుమెంట్‌లు, స్కీమా వెర్షన్, సంబంధిత డేటా వెర్షన్‌ను చేర్చండి.
+క్యాష్ యాక్సెస్‌కు మళ్లీ అధికారాన్ని తనిఖీ చేయండి, పరిమిత కాలం నిల్వ చేయండి, మార్పుల తర్వాత చెల్లకుండా చేయండి.
+ఒక టెనెంట్ క్యాష్ చేసిన ఫలితాన్ని మరొక టెనెంట్ కోసం ఎప్పుడూ మళ్లీ ఉపయోగించవద్దు.
+
+ప్రోటోకాల్ క్యాష్ సూచనలు వేరే ఒప్పందం. డిస్కవరీ, జాబితాలు, వనరుల కోసం `ttlMs` మరియు
+`cacheScope` లను పాటించండి; అవి స్వయంచాలకంగా
+ఏ టూల్ ఫలితాన్నైనా క్యాష్ చేయదగినదిగా మార్చవు. టూల్ జాబితాలను నిర్ణీత క్రమంలో తిరిగి ఇవ్వండి.
+
+ఏకకాలికత, క్యూ పొడవు, పేలోడ్ పరిమాణం, కనెక్షన్ పూల్స్, దిగువ సర్వీసుల
+గడువులను పరిమితం చేయండి. తగిన డిప్లాయ్‌మెంట్ సరిహద్దు వద్ద అటామిక్ రేట్ లిమిటర్‌ను ఉపయోగించండి;
+ఒక ప్రాసెస్‌కు స్థానికమైన కౌంటర్ అనేక రెప్లికాల మధ్య భాగస్వామ్య కోటా కాదు.
+
+### అబ్జర్వబిలిటీ మరియు లోడ్ పరీక్షలు
+
+stdio `stdout` ను MCP సందేశాలకే పరిమితం చేయండి. డయాగ్నస్టిక్స్‌ను `stderr`
+కు పంపి, స్ట్రక్చర్డ్ ట్రేసింగ్ కోసం OpenTelemetryని ఉపయోగించండి. టోకెన్‌లు, డాక్యుమెంట్
+కంటెంట్ లేదా ముడి వినియోగదారు గుర్తింపులను లాగ్ చేయవద్దు. మెట్రిక్ లేబుళ్లుగా రిక్వెస్ట్ IDలకు బదులుగా టూల్
+పేరు, ఫలితం వంటి పరిమిత సంఖ్యలో విభిన్న విలువలున్న లేబుళ్లను ఉపయోగించండి.
+
+లేటెన్సీ పంపిణీలు (ఉదాహరణకు p50, p95, p99), త్రూపుట్, లోపాల
+రేటు, క్యూ సమయం, మెమరీ, CPU, దిగువ సర్వీసుల సంతృప్త స్థాయిని నమోదు చేయండి. అప్లికేషన్
+లోపాలను ట్రాన్స్‌పోర్ట్ వైఫల్యాల నుంచి వేరు చేయండి. అంగీకార పరిమితులను వివరించని
+సగటు ఆధారంగా కాకుండా పేర్కొన్న వర్క్‌లోడ్, సర్వీస్ లక్ష్యం ఆధారంగా నిర్ణయించండి.
+
+చెల్లుబాటయ్యే MCP రిక్వెస్ట్‌లు, వాస్తవిక ఫిక్చర్‌లతో అసలు ట్రాన్స్‌పోర్ట్‌ను లోడ్ పరీక్ష చేయండి.
+వార్మ్-అప్, రాంప్-అప్, స్థిర స్థితి లోడ్, రికవరీ కాలాన్ని చేర్చండి.
+ఏకకాలికత, రేట్ లిమిటింగ్, ఉద్దేశపూర్వకంగా కలిగించిన వైఫల్యాల కింద కూడా ఫలితాలు సరిగ్గా ఉన్నాయని నిర్ధారించండి.
+కస్టమ్ `/execute` రూట్‌పై సాధారణ HTTP పరీక్ష MCP
+పరస్పర అనుకూలతను లేదా సామర్థ్యాన్ని నిర్ధారించదు.
+
+## మూలాలకు అనుసంధానించిన SDK అమలులు
+
+భాషల మధ్య SDK నమోదు, ట్రాన్స్‌పోర్ట్ సెటప్‌ను పోల్చేటప్పుడు [Module 04](../04-PracticalImplementation/README.md)
+లోని పూర్తి ప్రాజెక్ట్‌లను ఉపయోగించండి:
+
+- [Python సర్వర్](../../../04-PracticalImplementation/samples/python/server.py)
+  మరియు [క్లయింట్](../../../04-PracticalImplementation/samples/python/client.py).
+- [TypeScript సర్వర్](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [JavaScript సర్వర్](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# టూల్](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  మరియు [హోస్ట్](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Java అప్లికేషన్](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+ఆ ప్రాజెక్ట్‌లకు వాటి స్వంత డిపెండెన్సీలు, ధృవీకరణ అవసరాలు ఉన్నాయి.
+Module 08 పరీక్షలు ఆ ప్రాజెక్ట్‌లను బిల్డ్ చేయవు లేదా ధ్రువీకరించవు. ప్రతి ప్రాజెక్ట్‌ను అమలు చేయడానికి ముందు
+దాని లక్ష్య రివిజన్, సెటప్ కోసం READMEని తనిఖీ చేయండి.
+
+స్థానిక Python ఉదాహరణ Python ప్రాజెక్ట్‌లోని అవే నిజమైన `MCPServer`, `@server.tool()`,
+`Client`, మరియు `StdioServerParameters` APIలను ఉపయోగిస్తుంది. ఇది
+ప్రత్యామ్నాయ `ITool` ఇంటర్‌ఫేస్‌ను, కల్పిత టూల్ ప్రతిస్పందన క్లాస్‌లను లేదా
+కస్టమ్ REST ఎండ్‌పాయింట్లను MCP SDK APIలుగా పరిచయం చేయదు.
+
+## అభ్యాసం
+
+ముందుగా, ఈ ప్రశ్నలకు సమాధానం ఇవ్వడానికి ఇప్పటికే ఉన్న పరీక్షలను ఉపయోగించండి:
+
+1. తప్పనిసరి లుకప్‌లలో ఏదైనా విఫలమైతే ఏమి జరుగుతుంది?
+2. విజయవంతమైన స్థానిక పరీక్ష రిమోట్ వినియోగదారుకు అధికారం ఉందని ఎందుకు నిరూపించదు?
+3. టికెట్ సృష్టి ప్రతిస్పందన కోల్పోతే, టికెట్‌ను మళ్లీ సృష్టించడం సురక్షితమేనా?
+
+మీ సమాధానాలను తనిఖీ చేయండి: వర్క్‌ఫ్లో విఫలమవుతుంది; నమూనా రిమోట్ ప్రామాణీకరణకు బదులుగా స్థిరమైన ప్రదర్శన
+గుర్తింపును ఉపయోగిస్తుంది; రైట్ ఫలితం తెలియదు,
+కాబట్టి మళ్లీ ప్రయత్నించే ముందు దాన్ని సరిచూసుకోండి.
+
+ఐచ్ఛిక పొడిగింపుగా, TXT, PDF,
+DOCXలను స్పష్టమైన,
+అధికారం ఉన్న డాక్యుమెంట్ సూచనల ద్వారా అంగీకరించేలా డాక్యుమెంట్ వర్క్‌ఫ్లోను విస్తరించండి. ముందుగా ఒక ఫార్మాట్‌ను అమలు చేసి, తర్వాత ఇవి జోడించండి:
+
+1. పరిమిత ఇన్‌పుట్‌లు, పత్రంలో వివరించిన అవుట్‌పుట్‌లు, మద్దతు లేని ఫార్మాట్ లోపాలతో కూడిన స్కీమా.
+2. కల్పిత ఫిక్చర్‌లతో సంగ్రహణ, వర్గీకరణ కోసం యూనిట్ పరీక్షలు.
+3. వాస్తవ డిస్కవరీ, స్ట్రక్చర్డ్ ఫలితాలను తనిఖీ చేసే SDK ఇంటిగ్రేషన్ పరీక్ష.
+4. సంగ్రహణ విఫలమైన తర్వాత సారాంశం చేయడాన్ని నిరోధించే వైఫల్య పరీక్ష.
+5. పాక్షిక వైఫల్యానికి స్పష్టమైన విధానంతో కూడిన పరిమిత సమాంతర బ్యాచ్.
+6. ఏదైనా రైట్‌ను జోడించే ముందు ప్రత్యేక ఐడెంపొటెన్సీ, రీకన్సిలియేషన్ రూపకల్పన.
+
+ఖచ్చితమైన కమాండ్‌లను, గమనించిన ఫలితాలను నమోదు చేయండి. మీరు పరీక్షించిన వాటిని
+పరీక్షించని వాటి నుంచి వేరు చేయండి. స్థానిక ఫిక్చర్ ప్రొడక్షన్
+ప్రామాణీకరణ, పనితీరు లేదా క్లౌడ్ డిప్లాయ్‌మెంట్‌ను నిరూపించదు.
+
+## సారాంశం
+
+నిర్దిష్టమైన, పరిమిత టూల్‌లు మరియు స్పష్టమైన లోపాలు వర్క్‌ఫ్లోలను పరీక్షించడం సులభతరం చేస్తాయి.
+అప్లికేషన్ ప్రవర్తన, వాస్తవ MCP సందేశాలు, డిప్లాయ్‌మెంట్ నియంత్రణలను
+వేర్వేరుగా పరీక్షించండి. అనిశ్చిత రైట్ విషయంలో మళ్లీ ప్రయత్నించే ముందు గమ్యాన్ని తనిఖీ చేయండి.
+
+## అదనపు సూచనలు
+
+- [MCP `2026-07-28` స్పెసిఫికేషన్][spec]
+- [వెర్షనింగ్ మరియు అనుకూలత][versioning]
+- [టూల్‌లు, స్కీమాలు, ఫలితాలు, లోపాలు][tools]
+- [Streamable HTTP][http]
+- [బహుళ రౌండ్-ట్రిప్ రిక్వెస్ట్‌లు][mrtr]
+- [Tasks పొడిగింపు](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [వాడుక నుంచి తొలగించబడుతున్న ఫీచర్లు][deprecated]
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Microsoft Foundry డెవలపర్ కమ్యూనిటీ](https://aka.ms/foundrydevs)
+
+## తదుపరి ఏమిటి
+
+మునుపటి పాఠం: [ఆచరణాత్మక అమలు](../04-PracticalImplementation/README.md).
+ఐచ్ఛికం: [సురక్షిత పునఃప్రయత్నాలు మరియు విశ్వసనీయత సైడ్‌కార్‌లు][sidecar] అనిశ్చిత రైట్
+సందర్భాన్ని మరింత లోతుగా పరిశీలించి, ఈ పాఠానికి తిరిగి వస్తుంది.
+తదుపరి: [కేస్ స్టడీలు](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

@@ -10,7 +10,7 @@ Découvrir et appeler l’outil d’addition d’un serveur HTTP.
 
 ## Prérequis
 
-Utilisez le [SDK .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) et [Node.js 26.14.0 LTS](https://nodejs.org/) (pour Inspector 2.17.0).
+Utilisez le [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (environnement d’exécution 10.0.15) et [Node.js 26.14.0 LTS](https://nodejs.org/) (pour Inspector 2.18.0).
 Exécutez les commandes ci-dessous depuis ce répertoire.
 Consultez la [leçon Streamable HTTP](../../README.md).
 
@@ -42,7 +42,7 @@ Ouvrez un terminal distinct avant d’exécuter la commande ci-dessous (assurez-
 Pendant que le serveur tourne dans un terminal, ouvrez un autre terminal et exécutez la commande suivante :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 http://127.0.0.1:3001/mcp
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
 Cela devrait démarrer un serveur web doté d’une interface visuelle vous permettant de tester l’exemple.
@@ -61,7 +61,7 @@ Une fois le serveur connecté :
 Vous pouvez le lancer directement en mode CLI en exécutant la commande suivante :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
 La liste doit inclure `add_numbers` avec les entrées entières `a` et `b`. Les réponses
@@ -70,7 +70,7 @@ complètes incluent également `resultType`, `ttlMs` et `cacheScope`.
 Pour appeler un outil, saisissez :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 Le résultat de l’outil doit contenir `3`.

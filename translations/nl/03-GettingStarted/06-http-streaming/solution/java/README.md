@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Voortgang van MCP-berekeningen streamen via HTTP
 
-Dit project demonstreert HTTP streaming met Server-Sent Events (SSE) in Spring Boot WebFlux. Het bestaat uit twee applicaties:
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Een reactieve webservice die berekeningen uitvoert en resultaten streamt via SSE
-- **Calculator Client**: Een clientapplicatie die de streaming endpoint consumeert
+Voer een Java-server en -client uit die voortgang van berekeningen streamen via HTTP.
 
 ## Vereisten
 
-- Java 17 of hoger
-- Maven 3.6 of hoger
+Gebruik Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 en MCP Java SDK 2.2.0.
+Bekijk eerst de [les over Streamable HTTP](../../README.md) .
 
-## Projectstructuur
+## Wat je leert
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Stel rekenkundige bewerkingen beschikbaar als een echte MCP-tool via Streamable HTTP.
+- Verstuur voortgangsmeldingen voordat een berekening is voltooid.
+- Verwerk gestreamde voortgang en het eindresultaat met de officiële SDK.
+- Geef expliciete toolfouten terug voor ongeldige bewerkingen.
 
-## Hoe het werkt
+**Opmerking over legacy:** De eerdere ad-hoc `GET /calculate` SSE-demonstratie is
+vervangen door `POST /mcp`. SSE kadert nog steeds een gestreamd POST-antwoord in; het
+is geen afzonderlijk legacytransport of hervatbare GET-verbinding.
 
-1. De **Calculator Server** biedt een `/calculate` endpoint dat:
-   - Queryparameters accepteert: `a` (getal), `b` (getal), `op` (bewerking)
-   - Ondersteunde bewerkingen: `add`, `sub`, `mul`, `div`
-   - Server-Sent Events teruggeeft met voortgang en resultaat van de berekening
+## Installatie
 
-2. De **Calculator Client** maakt verbinding met de server en:
-   - Stuurt een verzoek om `7 * 5` te berekenen
-   - Consumeert de streaming response
-   - Drukt elk event af in de console
+Voer in de `calculator-server` map uit:
 
-## Applicaties starten
-
-### Optie 1: Met Maven (aanbevolen)
-
-#### 1. Start de Calculator Server
-
-Open een terminal en ga naar de servermap:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-De server start op `http://localhost:8080`
+De server luistert op `127.0.0.1:8080` en accepteert alleen loopback-headers voor Host en Origin
+. Er is geen sessie of initialisatiehandshake vereist.
+Dit lokale voorbeeld heeft geen authenticatie; stel het niet openbaar beschikbaar.
 
-Je zou output moeten zien zoals:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Voer dit in een andere terminal uit, vanuit `calculator-client`:
 
-#### 2. Start de Calculator Client
-
-Open een **nieuwe terminal** en ga naar de clientmap:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-De client maakt verbinding met de server, voert de berekening uit en toont de streaming resultaten.
+Gebruik op macOS en Linux `/` in de JAR-paden.
 
-### Optie 2: Java direct gebruiken
+## Hoe streaming werkt
 
-#### 1. Compileer en start de server:
+`CalculatorController.calculate` is een `@McpTool` methode. De
+`McpSyncNotifier` parameter ervan geeft Spring AI de opdracht het antwoord te streamen.
+`notifier.progress` verstuurt voortgangsmeldingen voordat de tool een
+eindresultaat van MCP teruggeeft. De SDK verwerkt de HTTP-framing en aanvraagmetadata.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+De client ontdekt de server en roept het volgende aan:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compileer en start de client:
+Je ziet `Calculating: 7.0 mul 5.0`, `Calculation complete`, en een uiteindelijk
+toolresultaat met `35.0`. Elk resultaat bevat `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Bewerkingen en fouten
+
+De `calculate` tool vereist een numerieke `a`, een numerieke `b`en een `op` tekenreeks:
+`add`, `sub`, `mul`, of `div`. Delen door nul en onbekende bewerkingen leveren
+toolfouten op in plaats van een geslaagd `NaN`.
+
+## Tests
+
+`mvn clean verify` in de server start een willekeurige lokale poort en voert een
+officiële SDK-client uit. Deze controleert de ontdekking, de toollijst, alle vier bewerkingen,
+geordende voortgangsgebeurtenissen, foutgevallen en lege resource/en promptlijsten.
+Er zijn geen inloggegevens of externe services nodig.
+
+Bekijk de tool vanaf de opdrachtregel terwijl de server actief is:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Server handmatig testen
+Door het protocoltijdperk expliciet op te geven, wordt de oudere standaard van Inspector voor ad-hoc
+doelen vermeden. De uiteindelijke toolinhoud is `35.0`.
 
-Je kunt de server ook testen met een webbrowser of curl:
-
-### Met een webbrowser:
-Bezoek: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Met curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Verwachte output
-
-Bij het draaien van de client zie je streaming output vergelijkbaar met:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Ondersteunde bewerkingen
-
-- `add` - Optellen (a + b)
-- `sub` - Aftrekken (a - b)
-- `mul` - Vermenigvuldigen (a * b)
-- `div` - Delen (a / b, geeft NaN als b = 0)
-
-## API Referentie
-
-### GET /calculate
-
-**Parameters:**
-- `a` (verplicht): Eerste getal (double)
-- `b` (verplicht): Tweede getal (double)
-- `op` (verplicht): Bewerking (`add`, `sub`, `mul`, `div`)
-
-**Response:**
-- Content-Type: `text/event-stream`
-- Geeft Server-Sent Events terug met voortgang en resultaat van de berekening
-
-**Voorbeeldverzoek:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Voorbeeldresponse:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+De client gebruikt `127.0.0.1:8080` als vast eindpunt. Als poort 8080
+bezet is, stop dan de andere service als die van jou is en start vervolgens de server. Stop
+toepassingen met Ctrl+C in de terminal waarin ze draaien.
 
 ## Problemen oplossen
 
-### Veelvoorkomende problemen
+Controleer als de client geen verbinding kan maken of de server actief is op
+`127.0.0.1:8080`. Als Maven-opdrachten niet worden gevonden, installeer dan Maven 3.9.16 en
+controleer of het op je pad staat.
 
-1. **Poort 8080 is al in gebruik**
-   - Stop andere applicaties die poort 8080 gebruiken
-   - Of wijzig de serverpoort in `calculator-server/src/main/resources/application.yml`
+## Test je begrip
 
-2. **Verbinding geweigerd**
-   - Zorg dat de server draait voordat je de client start
-   - Controleer of de server succesvol gestart is op poort 8080
+Wanneer ontvangt de client voortgangsmeldingen? Tijdens de aanvraag,
+vóór het uiteindelijke toolresultaat.
 
-3. **Problemen met parameter namen**
-   - Dit project bevat Maven compiler configuratie met de `-parameters` vlag
-   - Bij problemen met parameterbinding, zorg dat het project met deze configuratie gebouwd is
+## Samenvatting
 
-### Applicaties stoppen
+De server streamt voortgangsmeldingen voordat hij een toolresultaat teruggeeft.
 
-- Druk op `Ctrl+C` in de terminal waar de applicatie draait
-- Of gebruik `mvn spring-boot:stop` als het als achtergrondproces draait
+## Wat nu?
 
-## Technologieën
+Ga verder met [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - Applicatieframework
-- **Spring WebFlux** - Reactief webframework
-- **Project Reactor** - Bibliotheek voor reactieve streams
-- **Netty** - Non-blocking I/O server
-- **Maven** - Build tool
-- **Java 17+** - Programmeertaal
+---
 
-## Volgende stappen
-
-Probeer de code aan te passen om:
-- Meer wiskundige bewerkingen toe te voegen
-- Foutafhandeling voor ongeldige bewerkingen te implementeren
-- Request/response logging toe te voegen
-- Authenticatie te implementeren
-- Unit tests toe te voegen
-
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsdienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet als de gezaghebbende bron worden beschouwd. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

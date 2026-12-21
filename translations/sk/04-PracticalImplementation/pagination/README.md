@@ -1,465 +1,234 @@
-# Stránkovanie a veľké množiny výsledkov v MCP
+# Stránkovanie a veľké množiny výsledkov
 
-Keď váš MCP server spracováva veľké množiny dát – či už zobrazuje tisíce súborov, záznamov v databáze alebo výsledkov vyhľadávania – potrebujete stránkovanie na efektívne spravovanie pamäte a zabezpečenie responzívneho používateľského zážitku. Tento návod vysvetľuje, ako implementovať a používať stránkovanie v MCP.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Prečo je stránkovanie dôležité
+**Úroveň:** Stredne pokročilá. **Odhadovaný čas:** 45–90 minút, bez času na nastavenie
+a sťahovanie. Použite CPython `3.13.17` a oficiálny `mcp` SDK `2.3.0`.
 
-Bez stránkovania môžu veľké odpovede spôsobiť:
+Pred začatím absolvujte [praktickú implementáciu](../README.md) alebo buďte
+zvyknutí spúšťať klienta a server v Pythone cez štandardný vstup/výstup
+(`stdio`). Kurzor je záložka, ktorú poskytuje server a ktorá označuje nasledujúcu stránku;
+nepriehľadný kurzor je taký, s ktorým klient zaobchádza ako s neinterpretovanou hodnotou.
 
-- **Vyčerpanie pamäte** – Načítanie miliónov záznamov naraz
-- **Pomalé reakčné časy** – Používatelia čakajú, kým sa načítajú všetky dáta
-- **Chyby časového limitu** – Žiadosti prekročia časové limity
-- **Slabý výkon AI** – LLM majú problém s obrovským kontextom
+Naučte sa vracať stránky s obmedzeným počtom položiek, prenášať nepriehľadný kurzor, zachovať stabilné poradie
+a odmietať neplatné kurzory. Spustiteľný
+[server](../../../../04-PracticalImplementation/pagination/server.py) a [klient](../../../../04-PracticalImplementation/pagination/client.py) používajú oficiálny SDK.
 
-MCP používa **stránkovanie založené na kurzore** pre spoľahlivé a konzistentné prechádzanie množinami výsledkov.
+## Prečo stránkovať?
 
----
+Vrátenie celej databázy alebo adresára môže vyčerpať pamäť, oddialiť prvú
+užitočnú odpoveď a prekročiť limit kontextu alebo požiadaviek klienta. Načítavajte a
+spracúvajte vždy len stránku s obmedzeným počtom položiek.
 
-## Ako funguje stránkovanie v MCP
-
-### Koncept kurzora
-
-**Kurzor** je nepriehľadný reťazec, ktorý označuje vašu pozíciu v množine výsledkov. Predstavte si ho ako záložku v dlhej knihe.
+MCP podporuje stránkovanie pomocou kurzorov v `tools/list`, `resources/list`,
+`prompts/list`, a v `resources/templates/list`. Stránka obsahuje položky a,
+ak existuje ďalšia stránka, aj `nextCursor`. Klient posiela presne túto hodnotu ako
+`cursor` v nasledujúcej požiadavke. Neprítomná alebo null hodnota `nextCursor` ukončí prechádzanie.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (bez kurzora)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (kurzor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (kurzor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (koniec)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Stránkovanie v MCP metódach
+## Spustenie kompletného príkladu
 
-Tieto MCP metódy podporujú stránkovanie:
+V tomto adresári použite Python `3.13.17`:
 
-| Metóda | Vracia | Podpora kurzora |
-|--------|---------|--------------------|
-| `tools/list` | Definície nástrojov | ✅ |
-| `resources/list` | Definície zdrojov | ✅ |
-| `prompts/list` | Definície promptov | ✅ |
-| `resources/templates/list` | Šablóny zdrojov | ✅ |
-
----
-
-## Implementácia servera
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simulovaný veľký súbor údajov
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Dekódujte kurzor pre získanie počiatočného indexu
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Získať stránku výsledkov
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Vypočítať ďalší kurzor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Klient spustí vlastný podproces a vypíše názvy všetkých dvanástich položiek vo formáte JSON.
+Testovacia súprava pokrýva tento katalóg, prípad s prázdnym kurzorom, laboratórnu úlohu s ukladaním do vyrovnávacej pamäte
+a praktickú ukážku v Pythone.
+Vyhľadajte `"items": ["Item 001", ... "Item 012"]` a
+`"supported_versions"` obsahujúci `2026-07-28`. Presný JSON sa vypíše na
+jeden riadok. Ak chcete skončiť skôr, stlačte Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Ak PowerShell blokuje aktiváciu, použite priamo interpret:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+potom `.\.venv\Scripts\python.exe client.py` a
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` po
+inštalácii. Ak sa import nepodarí, skontrolujte, či sa príkaz na inštaláciu úspešne vykonal
+v aktívnom prostredí.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Riešenie problémov v systéme Windows:** Vyhľadávanie môže vypršať aj pri použití
+`PYTHONUNBUFFERED=1`. Ak klientovi alebo testom vyprší čas pri čakaní na
+`server/discover`, skontrolujte verzie Pythonu a `mcp` , zaznamenajte chybu
+a nepredpokladajte, že sa prešiel celý katalóg.
 
-// Simulovaný veľký dataset
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Katalóg je verejný, nemenný a zámerne malý: obsahuje dvanásť zdrojov
+poskytovaných po štyroch. Nepredstavuje výkon databázy ani
+autorizáciu. Oba koncové body sú lokálne procesy stdio, nie vzdialené služby.
 
-const PAGE_SIZE = 10;
+## Pochopenie implementácie
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Dekódovať kurzor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Získať stránku výsledkov
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Vypočítať ďalší kurzor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Spätné volania servera
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) používa spätné volanie nízkoúrovňového SDK `on_list_resources` pretože potrebuje explicitne riadiť stránkovanie. Spätné volanie je funkcia, ktorú
+SDK zavolá pri prijatí požiadavky. Toto spätné volanie dostáva parametre
+stránkovania a vracia
+. SDK pridá podrobnosti servera `ListResourcesResult`a pokyny týkajúce sa vyrovnávacej pamäte: private znamená, že výsledok nie je určený na zdieľanú vyrovnávaciu pamäť,
+a nulová životnosť znamená, že sa nemá opätovne použiť ako čerstvý výsledok.
+Server rozpoznáva iba presné záložky, ktoré môže vydať pre danú verziu katalógu
+
+. Ľubovoľný vstup nikdy nekonvertuje na nekontrolovaný posun v zozname.
+Prázdny, nesprávne vytvorený, mimo rozsahu alebo zastaraný kurzor vráti `v1`, namiesto tichého opätovného spustenia prvej stránky. Tento
+server nikdy nevydáva `-32602`
+(`Invalid Params`), takže tu je prázdny kurzor jednoducho taký, ktorý
+nevydal. Iný server môže vydávať `""`ako skutočný kurzor; pozrite si
+Rozlíšenie prázdneho kurzora od vynechaného `""` rieši iba URI prítomné v tom istom katalógu; neznáma
+[položka tiež vráti](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` Reťazcová reprezentácia týchto záložiek nie je klientskym API. Klienti
+ich nesmú analyzovať, inkrementovať ani vytvárať vlastné záložky. `-32602`.
+
+Prechádzanie klientom
+client.py
+
+### vyberá aktuálny protokol a odosiela
+
+[s cieľom zistiť, čo server podporuje. Pri výbere verzie SDK poskytne aj](../../../../04-PracticalImplementation/pagination/client.py) vopred vyplnený výsledok zisťovania. Samotný tento lokálny výsledok
+`server/discover` nedokazuje, že server prijal požiadavku, preto ho klient skontroluje a
+použije skutočnú odpoveď.
+Prechádzanie potom:
+Vyžiada prvú stránku bez kurzora.
+
+Spracuje vrátené položky a načíta ich zdroje.
+
+1. Nezmenenú odovzdá
+2. .
+3. Skončí iba vtedy, keď neexistuje ďalší kurzor. Kontrola je `next_cursor` , takže
+4. kurzor s prázdnym reťazcom pokračuje v prechádzaní. `cursor is None`Odmietne opakovaný kurzor namiesto nekonečného cyklu.
+   Pomocná funkcia
+5. v
+
+client.py `iter_pages(client)` implementuje kroky 1, [3, 4 a 5 a postupne poskytuje jednu stránku.](../../../../04-PracticalImplementation/pagination/client.py) Táto drobná ukážka zhromažďuje názvy dvanástich položiek, aby bol výstup prehľadný.
+Pri veľkých množinách údajov spracúvajte alebo poskytujte každú stránku v cykle namiesto
+
+uchovávania všetkých položiek. Obmedzte aj celkový počet stránok, uplynutý čas a nadväzujúce
+načítavanie zdrojov podľa limitov vašej aplikácie.
+Rozlíšenie prázdneho kurzora od vynechaného
+Požiadavka bez
+
+## žiada o prvú stránku. Požiadavka s
+
+žiada o stránku, ktorú server označil prázdnym reťazcom. `cursor` Ide o rôzne požiadavky, preto s nimi zaobchádzajte odlišne.
+`cursor: ""` Špecifikácia
+stránkovania
+
+uvádza: [Klienti](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+MUST
+
+- považovať kurzory za nepriehľadné tokeny. **Prázdny reťazec je platný kurzor, a preto sa** MUST NOT
+- považovať za **koniec výsledkov.** Klienti
+  SHOULD
+- považovať chýbajúce **za koniec výsledkov.** Neplatné kurzory `nextCursor` SHOULD
+- viesť k chybe s kódom **Klienti** MUST NOT `-32602`.
+- predpokladať pevnú veľkosť stránky. **Špecifikácia ukladania do vyrovnávacej pamäte** dopĺňa, že servery
+
+MUST [uplatňovať rovnaké](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+na všetky stránky odpovede **pre danú požiadavku na zoznam.** Precvičte si to: v Pythone porovnajte kurzor s `cacheScope` a
+v oboch prípadoch považujú
+
+za „žiadne ďalšie stránky“, takže prechádzanie sa predčasne zastaví `None`. `if not cursor` a zvyšok zoznamu sa potichu vynechá. V TypeScripte porovnávajte s
+`if cursor:` namiesto testovania pravdivostnej hodnoty. `""` Testy stránkovania
+používajú malý
+`undefined` testovací server, ktorého prvý
+
+je [. Každý prípad kontrolujú](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) samostatne:
+Test `nextCursor` Požiadavka `""`Čo dokazuje
+Bez kurzora
+
+| Server vráti prvú stránku a jej | je | , čo znamená, že nasledujú ďalšie výsledky. |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Server vráti druhú stránku, nie prvú. | Prechádzanie odošle najprv požiadavku bez kurzora, potom `nextCursor` , potom `""`, vráti všetkých päť položiek a každá stránka má rovnaké |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | a |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Najprv stránka uložená vo vyrovnávacej pamäti, potom `""`Klient SDK uložil do vyrovnávacej pamäte iba stránku bez kurzora. Požiadavka s `page-3`kurzorom sa napriek tomu dostala na server. `ttlMs` Ak si chcete testy vyskúšať sami, zmeňte `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | v `cursor: ""` | na `""` a spustite ich. Test prechádzania zlyhá, pretože sa načíta iba prvá |
+
+stránka. Potom zmenu vráťte späť. `if cursor is None` Výber stratégie kurzorov `iter_pages` Údaje
+`if not cursor` Vhodný prístup
+Dôležité obmedzenie
+
+## Nemenný katalóg
+
+| Presné záložky s verziou | Odmietanie zastaraných verzií | Meniaca sa tabuľka |
+| --- | --- | --- |
+| Stabilný kľúč a pomocné triedenie | Určite správanie pri vkladaní | a odstraňovaní |
+| Snímka zostavy zachytená v konkrétnom čase | ID snímky a posledný kľúč | Vypršanie uchovávaných snímok/Súkromný dotaz |
+| Stav chránený a viazaný na volajúceho | Opätovná autorizácia pri každej stránke | Keď majú riadky rovnakú hodnotu triedenia, pomocná hodnota je ďalšia jedinečná hodnota, |
+| napríklad ID položky, ktorá im určuje konzistentné poradie. | Nepriehľadnosť neznamená šifrovanie ani nemožnosť uhádnutia. Kurzory nie sú overením totožnosti | ani oprávnením na čítanie položky. Base64 predstavuje údaje ako text a dá sa ľahko |
+
+dekódovať; nejde o šifrovanie. Samotné Base64 neposkytuje integritu ani
+dôvernosť. Pri citlivých údajoch naviažte stav kurzora na overeného
+
+volajúceho, dotaz, poradie triedenia, verziu množiny údajov a čas vypršania. Odmietnite pozmenený alebo
+expirovaný stav a nevkladajte do kurzorov tajné údaje.
+Pri databázach uplatňujte triedenie, filtrovanie a limity stránok priamo pri zdroji údajov.
+Načítanie všetkých riadkov a ich následné rozdelenie nevyrieši tlak na pamäť.
+Nepredpokladajte, že poradie prechádzania adresára zostane stabilné medzi požiadavkami na jednotlivé stránky.
+Overenie správania
+
+Testy protokolu
+používajú skutočných klientov SDK
+a podprocesy. Overujú:
+
+## Všetky tri stránky majú obmedzený počet položiek, sú zoradené, úplné a neprekrývajú sa.
+
+Posledná stránka nemá kurzor na pokračovanie. [Opakovaná požiadavka na prvú stránku je deterministická.](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) Neplatné a zastarané kurzory spôsobia chybu namiesto vrátenia stránky, ktorá vyzerá ako úspešná.
+Uvedené zdroje sa dajú načítať; neznáme zdroje zlyhajú.
+
+- Sú prítomné aktuálne typy výsledkov a polia vyrovnávacej pamäte.
+- Testy stránkovania
+- osobitne kontrolujú
+- vynechané a prázdne reťazce kurzorov, ako je uvedené v časti
+- Rozlíšenie prázdneho kurzora od vynechaného
+- V tomto adresári spustite oba súbory:
+
+Po nastavení [Inspector CLI](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) spustite:
+Príkaz list nástroja Inspector dokáže automaticky sledovať kurzory a zobraziť všetkých
+[dvanásť položiek. Jednotlivé stránky so štyrmi položkami si prezrite pomocou testov SDK.](#tell-an-empty-cursor-from-an-omitted-one).
+Pokračujte v učení
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Skontrolujte [Prečo musí klient odovzdať](../README.md#inspector-cli-setup)bez zmeny? Server
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Inicializovať veľký dataset
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Dekódovať kurzor
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Získať stránku výsledkov
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Vypočítať ďalší kurzor
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+určuje význam záložky; jej vytvorenie alebo zmena môže viesť k výberu
+nesprávnej stránky alebo k chybe neplatného kurzora.
 
-## Implementácia klienta
+## Prešli ste tri stránky s obmedzeným počtom položiek a zistili ste, že kurzor nie je
 
-### Python klient
+**oprávnením na prístup. Vráťte sa k:** praktickej implementácii `nextCursor` alebo
+pokračujte k
+osvedčeným postupom
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Použitie
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript klient
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Použitie
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Vzor lazy loading
-
-Pri veľmi veľkých množinách dát načítavajte stránky na vyžiadanie:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Vrátiť z vyrovnávacej pamäte, ak je k dispozícii
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Skontrolovať, či sme vyčerpali všetky stránky
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Získať nasledujúcu stránku
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Použitie - pamäťovo efektívne pre veľké súbory údajov
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Stránkovanie pre zdroje
-
-Zdroje často potrebujú stránkovanie pre adresáre alebo veľké množiny dát:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Dekódovať kurzor (index súboru)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Vytvoriť zoznam zdrojov pre túto stránku
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Vypočítať ďalší kurzor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Stratégie navrhovania kurzora
-
-### Stratégia 1: Na základe indexu (jednoduchá)
-
-```python
-# Kurzor je iba index
-cursor = "50"  # Začnite na položke 50
-```
-
-**Výhody:** Jednoduchá, bezstavová
-**Nevýhody:** Výsledky sa môžu posunúť, ak sa položky pridávajú/odstraňujú
-
-### Stratégia 2: Na základe ID (stabilná)
-
-```python
-# Kurzor je posledné viditeľné ID
-cursor = "item_abc123"  # Začnite za týmto prvkom
-```
-
-**Výhody:** Stabilná aj pri zmene položiek
-**Nevýhody:** Vyžaduje usporiadané ID
-
-### Stratégia 3: Zakódovaný stav (zložitá)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Kurzor obsahuje viacero stavových polí
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Výhody:** Môže zakódovať komplexný stav
-**Nevýhody:** Zložitejšia, väčšie reťazce kurzora
-
----
-
-## Najlepšie postupy
-
-### 1. Vyberajte vhodné veľkosti stránok
-
-```python
-# Zvážte veľkosť dát
-PAGE_SIZE_SMALL_ITEMS = 100   # Jednoduché metadata
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Bohatejšie objekty
-PAGE_SIZE_LARGE_ITEMS = 5     # Komplexný obsah
-```
-
-### 2. Elegantne spracujte neplatné kurzory
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Obnoviť na začiatok
-    except (ValueError, TypeError):
-        start_index = 0  # Neplatný kurzor, začať odznova
-    # ...
-```
-
-### 3. Pridajte celkový počet (voliteľné)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Niektoré implementácie zahrnujú celkový stav pre postup používateľského rozhrania
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Testujte hraničné prípady
-
-```python
-async def test_pagination():
-    # Prázdna množina výsledkov
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Jedna stránka
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Neplatný kurzor
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Malo by vrátiť prvú stránku
-```
-
----
-
-## Bežné nástrahy
-
-### ❌ Vraciať všetky výsledky a potom stránkovať na strane klienta
-
-```python
-# ZLÉ: Načíta všetko do pamäte
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 milión nástrojov!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Stránkovať priamo u zdroja dát
-
-```python
-# DOBRÉ: Načíta iba to, čo je potrebné
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Čo nasleduje
-
-- [Modul 5.14 - Inžinierstvo kontextu](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Modul 8 - Najlepšie postupy](../../08-BestPractices/README.md)
-- [3.8 - Testovanie vášho MCP servera](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Dodatočné zdroje
-
-- [Špecifikácia MCP - Stránkovanie](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Vysvetlenie stránkovania založeného na kurzore](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Testy stránkovania Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+a
+prípadovým štúdiám [. Ak chcete podrobnejšie preskúmať správu kontextu,](../README.md)pozrite si voliteľnú lekciu
+o konštruovaní kontextu [.](../../08-BestPractices/README.md) Vysvetlenie konštruovania kontextu
+[Vyberte stratégiu kurzorov](../../09-CaseStudy/README.md)Stránkovanie a veľké množiny výsledkov
+Pokračujte v učení [Overenie správania](../../05-AdvancedTopics/mcp-contextengineering/README.md) Pochopenie implementácie
 
 ---
 

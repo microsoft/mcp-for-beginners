@@ -1,168 +1,182 @@
-# Demo MCP OAuth2
+# Powitanie MCP chronione przez OAuth
+
+Ta lekcja jest zgodna ze [specyfikacją MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Użyj Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+oraz MCP Java SDK 2.2.0. Wersję Spring Boot znajdziesz w [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**Etap 3 · Poziom średniozaawansowany · Szacowany czas: 60–120 minut**, bez konfiguracji,
+pobierania i aprowizacji w chmurze. Najpierw ukończ [Moduł 02: zabezpieczenia](../../02-Security/README.md)
+oraz [proste uwierzytelnianie](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth umożliwia klientowi uzyskanie tokenu dostępu do chronionego zasobu. W tym przykładzie
+zasobem jest punkt końcowy MCP, a odbiorca tokenu identyfikuje ten
+punkt końcowy. W przykładzie użyto grantu client credentials dla programu działającego
+we własnym imieniu; przykład nie pokazuje logowania użytkownika.
+Token dostępu jest tokenem sieciowym JSON (JWT): podpisanym zbiorem oświadczeń obejmujących
+wystawcę, zamierzonego odbiorcę i uprawnienia. Zakres określa uprawnienie
+żądane przez klienta.
+
+Serwer **wystawca** to serwer autoryzacji, który wystawia token. Token typu
+**token okaziciela** jest przedstawiany przez klienta w celu uzyskania dostępu do przeznaczonego dla niego zasobu,
+dlatego należy zachować go w tajemnicy. Metadane chronionego zasobu informują klienta, który
+zasób jest chroniony i gdzie znaleźć jego serwer autoryzacji.
 
 > [!WARNING]
-> To jest lokalny przykład edukacyjny, a nie produkcyjna usługa autoryzacji.  
-> Używa klienta w pamięci i generuje nowy klucz podpisujący podczas startu. Nigdy  
-> nie wdrażaj go z współdzielonym, domyślnym lub wersjonowanym w repozytorium kluczem klienta.
+> To lokalny przykład edukacyjny komunikacji między maszynami, a nie produkcyjny dostawca tożsamości
+> . Klienci i tokeny są przechowywani w pamięci, a klucze podpisywania zmieniają się
+> przy uruchomieniu. Nigdy nie wdrażaj wspólnego sekretu klienta ani sekretu przechowywanego w systemie kontroli wersji.
 
-## Wprowadzenie
+## Czego się nauczysz
 
-OAuth2 to standardowy w branży protokół autoryzacji, umożliwiający bezpieczny dostęp do zasobów bez udostępniania poświadczeń. W implementacjach MCP (Model Context Protocol) OAuth2 zapewnia solidny sposób uwierzytelniania i autoryzacji klientów (takich jak agenci AI) do dostępu do serwerów MCP i ich narzędzi.
+- Wystawiać token dostępu za pomocą grantu OAuth client credentials.
+- Odkrywać metadane chronionego zasobu zgodnie z RFC 9728.
+- Żądać tokenu dla zasobu MCP, używając parametru `resource` resource.
+- Weryfikować wystawcę, odbiorcę i zakres tokenu JWT `mcp.access` w żądaniach MCP.
+- Wywoływać rzeczywiste narzędzie MCP przy użyciu oficjalnego SDK i uwierzytelniania za pomocą tokenu okaziciela.
 
-Ta lekcja demonstruje jak wdrożyć uwierzytelnianie OAuth2 dla serwerów MCP z użyciem Spring Boot, co jest powszechnym wzorcem w wdrożeniach korporacyjnych i produkcyjnych.
+Narzędzie `hello` MCP jest dostępne pod adresem `/mcp`. Nie ma sesji ani uzgadniania przy uruchamianiu.
+SDK dostarcza metadane i nagłówki HTTP dla każdego żądania.
 
-## Cele nauki
+## Konfiguracja
 
-Po zakończeniu tej lekcji będziesz potrafił:
-- Zrozumieć, jak OAuth2 integrować z serwerami MCP
-- Wdrożyć serwer autoryzacji Spring do wystawiania tokenów
-- Chronić punkty końcowe MCP za pomocą uwierzytelniania opartego na JWT
-- Skonfigurować przepływ klienta w oparciu o dane uwierzytelniające do komunikacji maszynowej
-
-## Wymagania wstępne
-
-- Podstawowa znajomość Javy i Spring Boot
-- Znajomość pojęć MCP z wcześniejszych modułów
-- Zainstalowany Maven lub Gradle
-
----
-
-## Omówienie projektu
-
-Ten projekt to **minimalna aplikacja Spring Boot**, która działa zarówno jako:
-
-* **serwer autoryzacji Spring** (wystawiający tokeny dostępu JWT via `client_credentials`), oraz  
-* **serwer zasobów** (chroniący własny punkt końcowy `/hello`).
-
-To odzwierciedla konfigurację pokazaną w [wpisie na blogu Spring (2 kwietnia 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## Szybki start (lokalnie)
-
-```bash
-# Użyj unikalnej lokalnej wartości i trzymaj ją poza historią powłoki, jeśli to możliwe.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# uzyskaj token
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# wywołaj chroniony punkt końcowy
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## Testowanie konfiguracji OAuth2
-
-Możesz przetestować konfigurację zabezpieczeń OAuth2 wykonując następujące kroki:
-
-### 1. Sprawdź, czy serwer działa i jest zabezpieczony
-
-```bash
-# To powinno zwrócić 401 Unauthorized, potwierdzając, że bezpieczeństwo OAuth2 jest aktywne
-curl -v http://localhost:8081/
-```
-
-### 2. Uzyskaj token dostępu używając danych uwierzytelniających klienta
-
-```bash
-# Pobierz i wyodrębnij pełną odpowiedź tokena
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# Lub wyodrębnij tylko token (wymaga jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-W PowerShell ustaw lokalny sekret przed uruchomieniem Maven:
+Otwórz PowerShell w `05-AdvancedTopics\mcp-oauth2-demo`. Ustaw
+`OAUTH_CLIENT_SECRET` na unikatową lokalną wartość, nie umieszczając jej w plikach źródłowych
+ani w historii powłoki. Wprowadź wartość po wyświetleniu monitu:
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` wyświetla ustawienia;
+Spring Boot nie wczytuje automatycznie `.env` plików.
+
+```powershell
+mvn clean verify
+```
+
+Testy dostarczają tymczasowy lokalny sekret, uruchamiają serwer na losowym lokalnym porcie, uzyskują
+token i używają oficjalnego SDK do odnalezienia i wywołania narzędzia greeting.
+Nie używa się poświadczeń Azure ani zewnętrznego dostawcy autoryzacji.
+Kompilacja powinna zakończyć się komunikatem `BUILD SUCCESS`. Jeśli Maven lub Java nie zostaną znalezione,
+zainstaluj wymienione wyżej wersje i ponownie otwórz terminal; jeśli kompilacja się nie powiedzie,
+przeczytaj pierwszy błąd Maven zamiast przechodzić do polecenia uruchamiającego serwer.
+
+## Uruchamianie lokalne
+
+W tym katalogu, po ustawieniu `OAUTH_CLIENT_SECRET` :
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. Uzyskaj dostęp do chronionego punktu końcowego z użyciem tokenu
+Usługa nasłuchuje na `127.0.0.1:8081`. Transport MCP dopuszcza wyłącznie nagłówki Host i Origin z adresów loopback
+. Brak tokenu okaziciela powoduje odpowiedź 401 z wyzwaniem
+`WWW-Authenticate` zawierającym odnośnik do metadanych chronionego zasobu:
 
-```bash
-# Używanie zapisanego tokena
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# Lub bezpośrednio z wartością tokena
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-Pomyślna odpowiedź z "Hello from MCP OAuth2 Demo!" potwierdza, że konfiguracja OAuth2 działa poprawnie.
+W drugim terminalu PowerShell ustaw tę samą lokalną `OAUTH_CLIENT_SECRET`,
+wartość, a następnie zażądaj tokenu bez zapisywania go do pliku:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## Budowanie kontenera
+Serwer autoryzacji odrzuca brakujące lub niezgodne wskaźniki zasobu.
+Serwer zasobów akceptuje wyłącznie tokeny JWT podpisane kluczem tego dema, z
+skonfigurowanym wystawcą, zasobem MCP jako odbiorcą i wymaganym zakresem.
 
-```bash
+`OAuthMcpProtocolTest.java` pokazuje dołączanie tokenu do każdego żądania oficjalnego
+SDK:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+Wywołaj `client.discover()`, `client.tools().list()`, a następnie
+`client.tool("hello").arguments(Map.of()).call()`. Powitanie to
+`Hello from MCP OAuth2 Demo!`; wynik narzędzia zawiera `resultType: "complete"`.
+. Zasoby i prompty są puste.
+
+Używając tego samego przechowywanego w pamięci `$token`sprawdź powitanie za pomocą Inspector:
+Ten opcjonalny krok wymaga Node.js **26.14.0** oraz dostępu do sieci, aby pobrać
+wskazany pakiet Inspector.
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+Jawnie określ wersję protokołu i nie umieszczaj tokenu w plikach ani w systemie kontroli
+wersji. `--stored-auth-only` zapobiega nieoczekiwanemu interaktywnemu logowaniu; to
+polecenie przekazuje token okaziciela bezpośrednio, zamiast używać OAuth w przeglądarce.
+Oczekuj `Hello from MCP OAuth2 Demo!` w ukończonym wyniku wywołania narzędzia. Jeśli otrzymasz
+401, sprawdź, czy serwer działa, oba terminale używają tego samego sekretu,
+a token został zażądany dla `http://127.0.0.1:8081/mcp`. Po zakończeniu zatrzymaj serwer
+za pomocą Ctrl+C.
+
+## Sprawdź swoją wiedzę
+
+Dlaczego token dostępu przeznaczony dla innego API nie wystarczy? Serwer
+porównuje odbiorcę tokenu z własnym zasobem MCP. Lokalny przykład
+weryfikuje tę granicę; nie tworzy produkcyjnej usługi tożsamości.
+
+## Kontener
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## Bezpieczeństwo produkcyjne
+Kontener korzysta z Java 25. Opublikowany port hosta pozostaje dostępny wyłącznie przez loopback.
+Uruchamianie w kontenerze jest niezależne od testów Maven. Uruchom je w terminalu,
+w którym `OAUTH_CLIENT_SECRET` nadal jest ustawione, i zatrzymaj je za pomocą Ctrl+C.
 
-Dla wdrożenia produkcyjnego użyj dedykowanego dostawcy tożsamości zamiast
-tego wbudowanego demo serwera autoryzacji. Przechowuj dane uwierzytelniające w zarządzanym
-sklepie sekretów, rotuj je, stosuj trwałe klucze podpisujące, ogranicz zakresy oraz
-ustaw wyraźnego wystawcę (issuer). Nigdy nie umieszczaj sekretu klienta w kodzie źródłowym,
-obrazach kontenerów, manifestach wdrożeniowych ani w outputach poleceń.
+Po ćwiczeniu lokalnym lub opcjonalnym ćwiczeniu z kontenerem wyczyść zmienne i
+ustawienie środowiska w każdym terminalu PowerShell:
 
-Dla Azure Container Apps przechowuj wartość jako sekret Container Apps zabezpieczony przez
-Key Vault, a następnie udostępniaj tylko referencję sekretu przez zmienną środowiskową
-`OAUTH_CLIENT_SECRET`.
-
----
-
-## Wdróż do **Azure Container Apps**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-Adres FQDN punktu wejścia staje się twoim **issuer** (`https://<fqdn>`).  
-Azure automatycznie dostarcza zaufany certyfikat TLS dla `*.azurecontainerapps.io`.
+## Środowisko produkcyjne i logowanie interaktywne
 
----
+W przypadku klientów interaktywnych użyj zewnętrznego serwera autoryzacji OAuth 2.1 z
+grantem authorization code plus PKCE, weryfikacją wystawcy, trwałymi kluczami, krótkotrwałymi
+tokenami powiązanymi z zasobem i zarządzanymi poświadczeniami. Grant
+poświadczeń klienta w tym przykładzie nie implementuje logowania przez przeglądarkę, PKCE, CIMD ani DCR.
+Dynamic Client Registration (DCR) rejestruje klienta na serwerze
+autoryzacji. To demo nie przekazuje tokenów dostawcy modelu do serwera MCP.
+PKCE wiąże kod autoryzacyjny z klientem, który o niego wystąpił; metoda S256
+wyznacza wyzwanie przy użyciu funkcji skrótu SHA-256. CIMD
+(Client ID Metadata Documents) opisuje klienta za pomocą opublikowanych metadanych.
+Lekcja [dotycząca Entra](../mcp-security-entra/README.md) dokładniej wyjaśnia interaktywny
+przepływ.
 
-## Podłącz do **Azure API Management**
+W przypadku zmiany lokalnego adresu skonfiguruj `DEMO_OAUTH_ISSUER` i
+`DEMO_OAUTH_RESOURCE` zgodnie z żądaniem tokenu i metadanymi, a także
+sprawdź listy dozwolonych HTTP. Nie udostępniaj tego działającego w tym samym procesie serwera autoryzacji
+jako usługi produkcyjnej. Przepływy z użyciem Entra ID na żywo, zewnętrznego dostawcy, wdrożenia Azure
+i kontenera nadal wymagają osobnej walidacji zależnej od poświadczeń.
 
-Dodaj tę politykę przychodzącą do swojego API:
-
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
-
-APIM pobierze JWKS i zweryfikuje każde żądanie.
-
----
+Zobacz [aktualne wymagania dotyczące autoryzacji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
 ## Co dalej
 
-- [5.4 Konteksty root](../mcp-root-contexts/README.md)
+**Poprzednia:** [proste uwierzytelnianie](../../03-GettingStarted/11-simple-auth/README.md) ·
+**Następna:** [Microsoft Entra ID i autoryzacja MCP](../mcp-security-entra/README.md).
+Projekt [wdrożenia Azure](./apimoauth.md) to opcjonalny zaawansowany powrót do tematu.
 
 ---
 

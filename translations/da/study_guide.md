@@ -1,356 +1,342 @@
-# Model Context Protocol (MCP) for Begyndere - Studieguide
+# Studievejledning til MCP for begyndere
 
-Denne studieguide giver et overblik over repository-strukturen og indholdet for "Model Context Protocol (MCP) for Beginners" pensum. Brug denne guide til at navigere effektivt i repository og få mest muligt ud af de tilgængelige ressourcer.
+Følg fem faser fra forståelse af MCP til udvikling, sikring og anvendelse af
+din egen integration. Start med [hoved-README-filen](./README.md), brug lektions
+oversigten nedenfor til at planlægge dit studie, og hav
+[ordlisten](./00-Introduction/glossary.md) i nærheden til ukendte begreber.
 
-## Repository Oversigt
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Specifikationen og de linkede indgange til læseplanen blev kontrolleret den
+3. december 2026. En lektions målrevision er ingen garanti for, at alle
+eksterne værter eller tjenester understøtter den; følg lektionens kompatibilitetsnoter.
 
-Model Context Protocol (MCP) er en standardiseret ramme for interaktioner mellem AI-modeller og klientapplikationer. Oprindeligt skabt af Anthropic, vedligeholdes MCP nu af det bredere MCP-fællesskab gennem den officielle GitHub-organisation. Dette repository tilbyder en omfattende pensum med praktiske kodeeksempler i C#, Java, JavaScript, Python og TypeScript, designet til AI-udviklere, systemarkitekter og softwareingeniører.
+## Vælg din vej
 
-## Visuelt Pensumkort
+- **Ny inden for MCP:** Start med [Forstå](#stage-1-understand), og gennemfør derefter
+  [Byg](#stage-2-build), [Sikr](#stage-3-secure), og
+  [Anvend](#stage-4-apply) før du vælger et emne under [Gå videre](#stage-5-go-further) .
+- **Valgfrit hurtigt forløb:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Anslået 180-345 minutter (ca. 3-6 timer), eksklusive opsætning.** Denne rute
+  springer Byg-lektionerne over; vend tilbage til dem fra [Fase 2](#stage-2-build) før du
+  stoler på LLM-klienter, værtsintegrationer eller fjerne transportmekanismer.
+- **Har allerede bygget en lokal server:** Kontrollér milepælene Forstå og Byg,
+  og start derefter med Sikr. Vælg ét sprog, ikke alle implementeringer.
+- **Udforsker uden adgang til skyen:** Følg Forstå og øvelserne med lokal
+  server/og klient i Byg. Øvelser med modeludbydere, identitetsudbydere og
+  udrulning har separate forudsætninger; klargør ikke tjenester
+  blot for at læse læseplanen.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Før du begynder
 
-## Repository Struktur
+Forstå kræver ingen MCP-erfaring eller cloudkonto. Til Byg skal du være fortrolig med at
+redigere en fil og køre en terminalkommando på ét understøttet sprog.
+Brug [Kom godt i gang](./03-GettingStarted/README.md) til at forberede det pågældende sprogs
+runtime, pakkehåndtering og editor. Hver eksempel-README indeholder sine egne
+afhængigheder og kommandoer.
 
-Repository er organiseret i tolv hovedsektioner, hver fokuseret på forskellige aspekter af MCP:
+En [vært](./00-Introduction/glossary.md#host) administrerer modeladgang og tilladelser;
+dens [klienter](./00-Introduction/glossary.md#client) kommunikerer med
+[servere](./00-Introduction/glossary.md#server). Modellen kan foreslå et
+[værktøjs](./00-Introduction/glossary.md#tool) kald, men er ikke MCP-klienten.
+Start med en lokal lommeregner, før du forbinder rigtige data eller værktøjer, der kan skrive.
 
-1. **Introduktion (00-Introduction/)**
-   - Oversigt over Model Context Protocol
-   - Hvorfor standardisering er vigtigt i AI-pipelines
-   - Praktiske anvendelsestilfælde og fordele
+**Niveauerne beskriver forudsætninger:** Begynder betyder ingen tidligere erfaring med MCP;
+mellemniveau betyder, at du kan bygge og undersøge et lokalt værktøj; avanceret betyder, at du
+også kan teste det og forklare dets autorisationsgrænser.
 
-2. **Kernebegreber (01-CoreConcepts/)**
-   - Klient-server arkitektur
-   - Nøgleprotokolkomponenter
-   - Messaging-mønstre i MCP
-   - Nuværende specifikation: [Hvad er ændret i MCP: Specifikation 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — den tilstandsløse protokolkerne, Extensions-rammeværket og deprecations for Roots/Sampling/Logging
+**Alle tider er planlægningsestimater, ikke målte gennemførelsestider.** Afsæt
+20-40 minutter til læsning om et begreb eller et casestudie, 45-90 minutter til en almindelig
+praktisk lektion og 60-120 minutter til en avanceret integration. Undtagelser
+vises nedenfor. Tiderne omfatter ikke installation af runtime, downloads, klargøring af cloudressourcer
+og fejlfinding. Navigationsindekser og alternative sprogløsninger
+er ikke ekstra lektioner, der skal afsættes tid til.
 
-3. **Sikkerhed (02-Security/)**
-   - Sikkerhedstrusler i MCP-baserede systemer
-   - Bedste praksis for sikker implementering
-   - Autentificerings- og autorisationsstrategier
-   - Praktisk [CIMD og DCR autorisation eksempel](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Omfattende sikkerhedsdokumentation**:
-     - MCP sikkerheds bedste praksis
-     - Azure Content Safety Implementeringsguide
-     - MCP sikkerhedskontroller og teknikker
-     - MCP bedste praksis hurtig reference
-   - **Nøgle sikkerhedsemner**:
-     - Prompt injection og værktøjsforgiftning angreb
-     - Session hijacking og forvirrede betroede problemer
-     - Token passthrough sårbarheder
-     - Overdrevne rettigheder og adgangskontrol
-     - Supply chain sikkerhed for AI-komponenter
-     - Microsoft Prompt Shields integration
+## Læringsforløb i fem faser
 
-4. **Kom godt i gang (03-GettingStarted/)**
-   - Miljøopsætning og konfiguration
-   - Oprettelse af grundlæggende MCP-servere og klienter
-   - Integration med eksisterende applikationer
-   - Indeholder sektioner for:
-     - Første serverimplementering
-     - Klientudvikling
-     - LLM klientintegration
-     - VS Code integration
-     - Server-Sent Events (SSE) server
-     - Avanceret serverbrug
-     - HTTP streaming
-     - AI Toolkit integration
-     - Teststrategier
-     - Udrulningsretningslinjer
+| Fase | Mål | Klar til at gå videre, når du kan... |
+| --- | --- | --- |
+| [1. Forstå](#stage-1-understand) | Forklare protokollen og dens grænser | Skelne mellem vært, klient, server, værktøj, ressource og prompt. |
+| [2. Byg](#stage-2-build) | Køre og undersøge en lokal server og klient | Kalder et værktøj, undersøge dets argumenter og resultat og forklare transporten. |
+| [3. Sikr](#stage-3-secure) | Beskytte adgangen, før du deler en integration | Skelne mellem autentificering og autorisation og afvise en uautoriseret handling. |
+| [4. Anvend](#stage-4-apply) | Teste og bruge integrationen i et virkeligt scenarie | Demonstrere en bestået test, forklare en fejl og begrunde kontrollerne for udrulning. |
+| [5. Gå videre](#stage-5-go-further) | Vælge en specialisering eller bidrage | Gennemføre en valgt gren og dokumentere dens antagelser og begrænsninger. |
 
-5. **Praktisk implementering (04-PracticalImplementation/)**
-   - Brug af SDK'er på tværs af forskellige programmeringssprog
-   - Debugging, test og valideringsteknikker
-   - Udarbejdelse af genanvendelige prompt-skabeloner og arbejdsgange
-   - Eksempler på projekter med implementering
+Hver lektion har én **hovedfase** nedenfor. Mappenumrene forbliver uændrede:
+læringsrækkefølgen svarer ikke blot til rækkefølgen i mapperne. Understøttende eksempler og løsnings-
+README-filer hører til samme fase som den overordnede lektion. Referencerne og
+ordlisten kan genbesøges i alle faser.
 
-6. **Avancerede emner (05-AdvancedTopics/)**
-   - Context engineering teknikker
-   - Foundry agent integration
-   - Multi-modal AI arbejdsgange
-   - OAuth2 autentificeringsdemos
-   - Real-time søgemuligheder
-   - Real-time streaming
-   - Implementering af root contexts
-   - Routing strategier
-   - Sampling teknikker
-   - Skaleringsmetoder
-   - Sikkerhedsovervejelser
-   - Entra ID sikkerhedsintegration
-   - Web søgeintegration
-   - Adversarial multi-agent ræsonnering (debatmønstre)
+## Fase 1: Forstå
 
-7. **Fællesskabsbidrag (06-CommunityContributions/)**
-   - Hvordan man bidrager med kode og dokumentation
-   - Samarbejde via GitHub
-   - Fællesskabsdrevne forbedringer og feedback
-   - Brug af forskellige MCP-klienter (Claude Desktop, Cline, VSCode)
-   - Arbejde med populære MCP-servere inklusive billedgenerering
+**Forudsætninger:** Ingen erfaring med MCP. **Niveau:** Begynder.
+Læs i denne rækkefølge; brug ordlisten som opslagsværk, ikke som noget, der skal læres udenad.
 
-8. **Lektioner fra tidlig adoption (07-LessonsfromEarlyAdoption/)**
-   - Virkelige implementeringer og succeshistorier
-   - Opbygning og udrulning af MCP-baserede løsninger
-   - Tendenser og fremtidig roadmap
-   - **Microsoft MCP Server Guide**: Omfattende guide til 10 produktionsklare Microsoft MCP-servere inklusive:
-     - Microsoft Learn Docs MCP Server
-     - Azure MCP Server (15+ specialiserede connectors)
-     - GitHub MCP Server
-     - Azure DevOps MCP Server
-     - MarkItDown MCP Server
-     - SQL Server MCP Server
-     - Playwright MCP Server
-     - Dev Box MCP Server
-     - Microsoft Foundry MCP Server
-     - Microsoft 365 Agents Toolkit MCP Server
+| Rækkefølge | Lektion | Anslået tid |
+| --- | --- | --- |
+| 1 | [00 Introduktion](./00-Introduction/README.md) | 20-40 min. |
+| 2 | [01 Grundbegreber](./01-CoreConcepts/README.md) | 20-40 min. |
+| 3 | [Specifikationen 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20-40 min. |
 
-9. **Bedste praksis (08-BestPractices/)**
-   - Performance tuning og optimering
-   - Design af fejltolerante MCP-systemer
-   - Test og robusthedsstrategier
+**Kontrolpunkt:** Beskriv, hvordan en vært bruger en klient til at kalde en server, og giv
+ét eksempel på hver af en [ressource](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt), og et værktøj. Forklar, hvorfor en
+værktøjsbeskrivelse ikke giver tilladelse til at udføre det. Fortsæt til Byg.
 
-10. **Case Studier (09-CaseStudy/)**
-    - **Syv omfattende case studier** der demonstrerer MCP's alsidighed på tværs af forskellige scenarier:
-    - **Azure AI rejseagenter**: Multi-agent orkestrering med Azure OpenAI og AI Search
-    - **Azure DevOps integration**: Automatisering af workflow-processer med YouTube dataopdateringer
-    - **Real-Time dokumentationshentning**: Python konsolklient med streaming HTTP
-    - **Interaktiv studieplan-generator**: Chainlit webapp med konversationel AI
-    - **In-Editor dokumentation**: VS Code-integration med GitHub Copilot arbejdsgange
-    - **Azure API Management**: Enterprise API-integration med MCP-serveroprettelse
-    - **GitHub MCP Registry**: Økosystemudvikling og agentisk integrationsplatform
-    - Implementeringseksempler der spænder over enterprise-integration, udviklerproduktivitet og økosystemudvikling
+## Fase 2: Byg
 
-11. **Hands-on Workshop (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Omfattende hands-on workshop der kombinerer MCP med AI Toolkit
-    - Byg intelligente applikationer der forbinder AI-modeller med virkelige værktøjer
-    - Praktiske moduler der dækker grundlæggende, brugerdefineret serverudvikling og produktionsudrulningsstrategier
-    - **Lab-struktur**:
-      - Lab 1: MCP Server Grundlæggende
-      - Lab 2: Avanceret MCP Serverudvikling
-      - Lab 3: AI Toolkit Integration
-      - Lab 4: Produktionsudrulning og Skalering
-    - Lab-baseret læringsmetode med trin-for-trin instruktioner
+**Forudsætninger:** Kontrolpunktet Forstå og ét konfigureret programmeringsmiljø.
+**Niveau:** Begynder. Start med
+[miljøopsætningen](./03-GettingStarted/README.md), og følg derefter kernerækkefølgen.
+LLM-klienten kræver den udbyderkonfiguration, der er beskrevet i den lektion;
+placér ikke legitimationsoplysninger i kildefiler.
 
-12. **MCP Server Database Integration Labs (11-MCPServerHandsOnLabs/)**
-    - **Omfattende 13-lab læringssti** for opbygning af produktionsklare MCP-servere med PostgreSQL integration
-    - **Virkelighedsnær retail analytics implementering** ved hjælp af Zava Retail use case
-    - **Enterprise-grade mønstre** inklusive Row Level Security (RLS), semantisk søgning og multi-tenant dataadgang
-    - **Komplet lab-struktur**:
-      - **Labs 00-03: Fundamenter** - Introduktion, Arkitektur, Sikkerhed, Miljøopsætning
-      - **Labs 04-06: Opbygning af MCP-server** - Database Design, MCP Server Implementering, Værktøjsudvikling
-      - **Labs 07-09: Avancerede funktioner** - Semantisk Søgefunktion, Test og Debugging, VS Code Integration
-      - **Labs 10-12: Produktion & Bedste praksis** - Udrulning, Overvågning, Optimering
-    - **Teknologier dækket**: FastMCP framework, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Læringsudbytte**: Produktionsklare MCP-servere, database integrationsmønstre, AI-drevne analyser, enterprise sikkerhed
+| Rækkefølge | Lektion | Anslået tid |
+| --- | --- | --- |
+| 1 | [03.01 Din første server](./03-GettingStarted/01-first-server/README.md) | 45-90 min. |
+| 2 | [03.02 Klient](./03-GettingStarted/02-client/README.md) | 45-90 min. |
+| 3 | [03.03 Klient med en LLM](./03-GettingStarted/03-llm-client/README.md) | 45-90 min. |
+| 4 | [03.04 VS Code-integration](./03-GettingStarted/04-vscode/README.md) | 45-90 min. |
+| 5 | [03.05 stdio-transport](./03-GettingStarted/05-stdio-server/README.md) | 45-90 min. |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45-90 min. |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 min. |
+| Valgfrit | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 min. |
+| Valgfrit | [03.12 Konfigurer MCP-værter](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 min. |
+| Valgfrit – cloud kræves | [03.16 Hvad er Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, betalte ressourcer) | 30-45 min. |
 
-13. **Værktøjer (12-tooling/)**
-    - Lær hvordan man bruger MCP i Copilot appen og andre værktøjer
+Til 03.02 er [de komplette klienteeksempler](./03-GettingStarted/02-client/complete_examples.md)
+valgfrit understøttende materiale, ikke endnu et tidsberegnet trin i kerneforløbet.
 
-## Yderligere ressourcer
+De valgfrie lektioner er alternativ øvelse i/værktøjer til værter, ikke forudsætninger
+for alle senere lektioner. Se kravene til editor og konto, der er angivet for dem.
+Hvis du ikke har en konto hos en modeludbyder, skal du først gennemføre arbejdet med den lokale server/og klient
+samt transporten og vende tilbage til LLM-øvelsen senere.
 
-Repository indeholder understøttende ressourcer:
+Til Inspector skal du bruge den rettede version 2.18.0 og vælge den moderne protokol.
+Hvis dit pakkeregister ikke har den version,
+[linker Inspector-vejledningen](./03-GettingStarted/13-mcp-inspector/README.md) til et
+CLI-alternativ, der bygges fra kildekoden. Brug ikke den berørte version 2.17.0 i stedet.
 
-- **Billeder mappe**: Indeholder diagrammer og illustrationer brugt i hele pensum
-- **Oversættelser**: Flersproget support med automatiserede oversættelser af dokumentation
-- **Officielle MCP ressourcer**:
-  - [MCP Dokumentation](https://modelcontextprotocol.io/)
-  - [MCP Specifikation](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub Repository](https://github.com/modelcontextprotocol)
+**Kontrolpunkt:** Foretag et lommeregnerkald gennem din klient, undersøg resultatet,
+og forklar [stdio](./00-Introduction/glossary.md#stdio) i forhold til
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+Øv de lokale kontroller fra [03.08 Test](./03-GettingStarted/08-testing/README.md)
+nu, hvis det er nyttigt; dens hovedfase er Anvend. Hold eksempler uden autentificering lokale,
+og fortsæt derefter til Sikr, før du bruger følsomme data eller deler en server.
 
-## Hvordan man bruger dette Repository
+## Fase 3: Sikr
 
-1. **Sekventiel læring**: Følg kapitlerne i rækkefølge (00 til 11) for en struktureret læringsoplevelse.
-2. **Sprog-specifik fokus**: Hvis du er interesseret i et bestemt programmeringssprog, udforsk sample-mapper for implementeringer i dit foretrukne sprog.
-3. **Praktisk implementering**: Start med sektionen "Kom godt i gang" for at sætte dit miljø op og oprette din første MCP-server og klient.
-4. **Avanceret udforskning**: Når du er fortrolig med grundlæggende, dyk ned i avancerede emner for at udvide din viden.
-5. **Fællesskabsengagement**: Deltag i MCP-fællesskabet gennem GitHub-diskussioner og Discord-kanaler for at forbinde med eksperter og medudviklere.
+**Forudsætninger:** Kontrolpunktet Byg. **Niveau:** Mellemniveau for praktisk arbejde;
+sikkerhedsoversigten er egnet for begyndere. De understøttende læsninger har
+deres egne niveauer nedenfor.
+Læs oversigten, før du føjer legitimationsoplysninger til din applikation.
 
-## MCP Klienter og Værktøjer
+| Rækkefølge | Lektion | Anslået tid |
+| --- | --- | --- |
+| 1 | [02 Sikkerhedsoversigt](./02-Security/README.md) | 20-40 min. |
+| 2 | [03.11 Enkel autentificering](./03-GettingStarted/11-simple-auth/README.md) | 60-120 min. |
+| 3 | [05 OAuth-autorisation](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60-120 min. |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60-120 min. |
 
-Pensum dækker forskellige MCP klienter og værktøjer:
+Entra-øvelsen kræver konfigurationen af/tenantapplikationen, som er beskrevet i dens
+README. Læs designet uden at klargøre noget, hvis du ikke har den adgang.
+Grundlæggende autentificering eller en selvstændig
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) demonstration er ikke en erstatning
+for MCP's HTTP-autorisationflow.
 
-1. **Officielle Klienter**:
-   - Visual Studio Code
-   - MCP i Visual Studio Code
-   - Claude Desktop
-   - Claude i VSCode
-   - Claude API
+Brug disse understøttende læsninger efter behov; de hører alle til Sikr. Tjeklister for
+virksomheder er valgfrie referencer, ikke forudsætninger for en første lokal server.
 
-2. **Fællesskabs klienter**:
-   - Cline (terminal-baseret)
-   - Cursor (kodeeditor)
-   - ChatMCP
-   - Windsurf
+| Læsning eller øvelse | Niveau | Anslået tid |
+| --- | --- | --- |
+| [Bedste praksis for sikkerhed](./02-Security/mcp-security-best-practices.md) | Mellemniveau til avanceret | 30 min. |
+| [Sikkerhedskontroller](./02-Security/mcp-security-controls.md) | Avanceret | 40 min. |
+| [Hurtigreference til bedste praksis](./02-Security/mcp-best-practices.md) | Mellemniveau | 30 min. |
+| [Begreber i Azure Content Safety](./02-Security/azure-content-safety.md) | Begynder til mellemniveau | 20 min. |
+| [Implementering af Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (designreference) | Mellemniveau | 20 min. |
+| [Sammenligning af CIMD og ældre DCR](./02-Security/samples/cimd-dcr-auth/README.md) | Avanceret | 60-120 min. |
 
-3. **MCP Management Værktøjer**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) beskriver
+klientmetadata; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+er det forældede registreringsalternativ.
 
-## Populære MCP Servere
+**Kontrolpunkt:** Forklar [autentificering](./00-Introduction/glossary.md#authentication)
+i forhold til [autorisation](./00-Introduction/glossary.md#authorization), identificér
+hvilken tjeneste et adgangstoken er beregnet til, og demonstrér afvisning af en
+uautoriseret anmodning i din lokale øvelse. OAuth- og Entra-lektionerne hører
+hjemme her, selvom de er gemt i modul 05. Gennemgå dem igen før
+udrulningslektionen og alle integrationer under Gå videre, der afhænger af identitet.
 
-Repository introducerer forskellige MCP-servere, inklusive:
+## Fase 4: Anvend
 
-1. **Officielle Microsoft MCP Servere**:
-   - Microsoft Learn Docs MCP Server
-   - Azure MCP Server (15+ specialiserede connectors)
-   - GitHub MCP Server
-   - Azure DevOps MCP Server
-   - MarkItDown MCP Server
-   - SQL Server MCP Server
-   - Playwright MCP Server
-   - Dev Box MCP Server
-   - Microsoft Foundry MCP Server
-   - Microsoft 365 Agents Toolkit MCP Server
+**Forudsætninger:** Kontrolpunktet Sikr. **Niveau:** Mellemniveau.
+Vend tilbage til modul 03 for test og udrulning, og anvend derefter færdighederne i
+modul 04, gennemgå pålidelighed i 08, og vælg et casestudie fra 09.
+Udrulning kræver de platformspecifikke forudsætninger, der er angivet i lektionen, og kan
+medføre omkostninger; et udrulningsdesign beviser ikke, at et miljø er klar.
 
-2. **Officielle Reference Servere**:
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+| Rækkefølge | Lektion | Anslået tid |
+| --- | --- | --- |
+| 1 | [03.08 Test](./03-GettingStarted/08-testing/README.md) | 45-90 min. |
+| 2 | [03.09 Udrulning](./03-GettingStarted/09-deployment/README.md) | 60-120 min. |
+| 3 | [04 Praktisk implementering](./04-PracticalImplementation/README.md) | 60-120 min. |
+| 4 | [04 Sideinddeling](./04-PracticalImplementation/pagination/README.md) | 45-90 min. |
+| Valgfri øvelse | [04 Caching](./04-PracticalImplementation/caching/README.md) | 30-45 min. |
+| 5 | [08 Bedste praksis](./08-BestPractices/README.md) | 20-40 min. |
+| Valgfri øvelse | [08 Pålidelighedssidevogne](./08-BestPractices/reliability-sidecars/README.md) | 60-120 min. |
+| Valgfri øvelse | [08 Værktøjsdesign](./08-BestPractices/tool-design/README.md) | 60-90 min. |
+| 6 | [09 Oversigt over casestudier](./09-CaseStudy/README.md) | 20-40 min. |
 
-3. **Billedgenerering**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Vælg et casestudie efter kerneøvelserne. Disse er alternativer, ikke et
+krav om at udrulle alle de omtalte tjenester:
 
-4. **Udviklingsværktøjer**:
-   - Git MCP
-   - Terminal Control
-   - Code Assistant
+| Casestudie | Anslået tid |
+| --- | --- |
+| [Rejsebureauer](./09-CaseStudy/travelagentsample.md) | 20-40 min. |
+| [Azure DevOps og YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20-40 min. |
+| [Dokumentationssøgning, studieplaner og editorintegration](./09-CaseStudy/docs-mcp/README.md) | 45-90 min. |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20-40 min |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20-40 min |
+| [Social publicering](./09-CaseStudy/publora-social-publishing.md) | 20-40 min |
 
-5. **Specialiserede Servere**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Kontrolpunkt:** Kør kontrollerne for det valgte eksempel, forklar én forventet
+fejl, og identificer kravene til eksterne tjenester og tilladelser.
+Før du deler det, skal du gå tilbage til Sikkerhed og gentage Test efter ændringer
+i konfigurationen. Fortsæt til en gren under Gå videre; du behøver ikke gennemføre alle grenene.
 
-## Bidrage
+## Trin 5: Gå videre
 
-Dette repository byder velkommen til bidrag fra fællesskabet. Se sektionen Community Contributions for vejledning i, hvordan man effektivt bidrager til MCP-økosystemet.
+**Adgangskrav:** Anvend kontrolpunktet samt forudsætningerne for grenen nedenfor.
+Vælg emner, der understøtter dit mål, i stedet for at læse alle de avancerede lektioner
+i rækkefølge efter mappe. Indekset over [avancerede emner](./05-AdvancedTopics/README.md)
+og [eksempler](./05-AdvancedTopics/samples/README.md) forbinder læsestof med
+deres implementeringer. OAuth og Entra hører fortsat til under Sikkerhed.
 
-----
+### Udvid din implementering
 
-*Denne studieguide blev sidst opdateret den 9. september 2026. Den afspejler MCP
-Specifikation `2026-07-28`, den aktuelle protokolrevision. Nogle praktiske
-eksempler forbliver eksplicit versioneret til `2025-11-25`, mens deres SDK'er og værktøjer
-anvender de tilstandsløse protokol-API'er.*
+**Niveau:** Avanceret. Brug din testede lokale server som udgangspunkt.
+Emner, der kræver en udbyder, forudsætter legitimationsoplysninger og ressourcer, som er angivet i den enkelte
+lektion; direkte generering hos udbyderen er ikke den udfasede MCP Sampling-funktion.
+Til øvelsen med direkte generering skal du vælge en understøttet implementering, der er kompatibel
+med Responses API og indstillinger for ræsonneringsindsats. Kontrollér lektionens
+forudsætninger og omkostninger; lokale test kræver ikke en cloudkonto.
+
+| Lektion | Yderligere forudsætning eller fokus | Anslået tid |
+| --- | --- | --- |
+| [03.10 Avanceret serverbrug](./03-GettingStarted/10-advanced/README.md) | Værktøjer, ressourcer og prompts | 60-120 min |
+| [03.14 Spørg en bruger eller en model (flyttet)](./03-GettingStarted/14-sampling/README.md) | Beholdt af hensyn til gamle bogmærker; linker til 3.18 (spørg en bruger) og 5.6 eller 3.3 (spørg en model) | 5 min |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Kompatibel vært med understøttelse af Apps | 60-120 min |
+| [03.16 Hvad er Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (valgfrit – kræver cloud) | Azure-abonnement og et Foundry-projekt med en værktøjskasse (betalte ressourcer) | 30-45 min |
+| [03.17 Tilstandsløse anmodninger og eksplicitte handles](./03-GettingStarted/17-stateless-core/README.md) | Første server/klientlektioner; Python, TypeScript eller C# (Java- og Rust-porte dækker kun den grundlæggende udveksling); ingen cloudafhængighed | 45-60 min |
+| [03.18 Brugerinput over flere rundrejser](./03-GettingStarted/18-multi-round-trip/README.md) | Tilstandsløse anmodninger; Python, TypeScript eller C#; ikke-følsomt lokalt input; URL-tilstand i Python med en Java-klient, der matcher URL-tilstanden | 45-60 min |
+| [03.19 Abonnementer og ændringshændelser](./03-GettingStarted/19-subscriptions/README.md) | Tilstandsløse anmodninger og cachelaboratoriet; kun Python; ingen cloudafhængighed | 30-45 min |
+| [03.20 Migrér en November-peer, og bevis, hvilken protokol der blev kørt](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Tilstandsløse anmodninger; Python-laboratorium med migreringskort til Python, TypeScript, C#, Java og Rust; ingen cloudafhængighed | 60-75 min |
+| [05 Azure-integration](./05-AdvancedTopics/mcp-integration/README.md) | Azure-konfiguration til aktiv brug | 60-120 min |
+| [05 Multimodalitet](./05-AdvancedTopics/mcp-multi-modality/README.md) | Model/udbyderunderstøttelse af valgte medier | 60-120 min |
+| [05 Tillæg om OAuth-implementeringsdesign](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (valgfrit) | [Lokal OAuth-lektion](./05-AdvancedTopics/mcp-oauth2-demo/README.md) og [casestudier](./09-CaseStudy/README.md) | 60-120 min |
+| [05 Eksplicit kontekst](./05-AdvancedTopics/mcp-root-contexts/README.md) | Ressource-URI'er og autorisation | 60-120 min |
+| [05 Routing](./05-AdvancedTopics/mcp-routing/README.md) | Anmodningshåndtering og værktøjsskemaer | 60-120 min |
+| [05 Kald en model direkte](./05-AdvancedTopics/mcp-sampling/README.md) | Eksplicit konfiguration af modeludbyder, omkostningsgrænser og samtykke | 60-120 min |
+| [05 Skalering](./05-AdvancedTopics/mcp-scaling/README.md) | Anvend lektionerne om pålidelighed og implementering | 60-120 min |
+| [05 Sikkerhedshærdning](./05-AdvancedTopics/mcp-security/README.md) | Gennemgå først Sikkerhed | 60-120 min |
+| [05 Eksempel på websøgeværktøj](./05-AdvancedTopics/web-search-mcp/README.md) | SerpAPI-legitimationsoplysninger til aktiv søgning | 60-120 min |
+| [05 Streaming i realtid](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP og annullering | 60-120 min |
+| [05 Søgning i realtid](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Søgearbejdsgang og håndtering af resultater | 60-120 min |
+| [05 Foundry-agentintegration](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Foundry-konfiguration til aktiv integration | 60-120 min |
+| [05 Kontekstudvikling](./05-AdvancedTopics/mcp-contextengineering/README.md) | Eksplicit kontekst og værktøjsresultater | 60-120 min |
+| [05 Brugerdefinerede transporter](./05-AdvancedTopics/mcp-transport/README.md) | Standardtransportere og JSON-RPC | 60-120 min |
+| [05 Protokolfunktioner](./05-AdvancedTopics/mcp-protocol-features/README.md) | Opdagelse, metadata og fejl | 60-120 min |
+| [05 Adversarial ræsonnering med flere agenter](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agentorkestrering og begrænset værktøjsadgang | 60-120 min |
+| [05.18 Hostet agent med Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (valgfrit – kræver cloud) | Lektion 03.16; Azure-abonnement, Foundry-projekt med en værktøjskasse og en implementeret model (betalte ressourcer); kun Python eller .NET | 60-90 min |
+| [05.19 Betaversion af udvidelser: Skills, Server Cards og Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (valgfrit emne) | Protokolfunktioner; kun Python; lokal Events-fixture i poll-tilstand | 45-60 min |
+| [05.20 Tasks-udvidelse: returnér en opgave, ikke et løfte](./05-AdvancedTopics/mcp-tasks/README.md) | Protokolfunktioner; Python eller C#; lokalt opgavelager | 60-75 min |
+| [05.21 Gateway-politik: autorisér den anmodning, som en gateway faktisk videresender](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Tilstandsløse anmodninger og grundlæggende OAuth; Python eller TypeScript; lokal udsteder; valgfri APIM-politik anvendes ikke | 75-90 min |
+| [05.22 Virksomhedsgodkendelse: hvem udstedte dette token, og til hvem?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Grundlæggende OAuth og [sikkerhedslektionen](./02-Security/README.md); Python eller TypeScript; kun lokale udstedere, ingen Entra- eller Okta-tenant | 60-90 min |
+
+### Lær af fællesskabet
+
+**Niveau:** Mellemniveau. Medbring et konkret spørgsmål eller en lille ændring, I kan drøfte.
+Læs 06 og derefter 07; brug servervejledningen som reference, ikke som en anbefaling
+af alle de angivne integrationer.
+
+| Lektion | Anslået tid |
+| --- | --- |
+| [06 Bidrag til fællesskabet](./06-CommunityContributions/README.md) | 20-40 min |
+| [06 Opdagelse er ikke det samme som tillid](./06-CommunityContributions/discover-vs-trust/README.md) | 45-60 min |
+| [07 Erfaringer fra tidlig anvendelse](./07-LessonsfromEarlyAdoption/README.md) | 20-40 min |
+| [07 Microsofts MCP-servervejledning](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20-40 min |
+
+### Byg en komplet arbejdsgang
+
+**Niveau:** Mellemniveau. Følg
+[forudsætningerne for modul 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+for Python, Git, editoren og de valgte browser/modeløvelser.
+Gennemfør disse laboratorieøvelser i rækkefølge:
+
+| Laboratorieøvelse | Anslået tid |
+| --- | --- |
+| [10.1 Udforsk modeller og agenter](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45-90 min |
+| [10.2 Forbind en browseragent](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45-90 min |
+| [10.3 Byg en vejrserver](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45-90 min |
+| [10.4 Automatisér en udviklingsarbejdsgang](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45-90 min |
+
+### Tilføj databasesøgning
+
+**Niveau:** Avanceret. Brug
+[oversigten over database- og RAG-laboratoriet](./11-MCPServerHandsOnLabs/README.md)
+til at vælge offlineøvelser eller konfigureret PostgreSQL/Azure-arbejde.
+Lær [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+og [embeddings](./00-Introduction/glossary.md#embedding) som applikationsbegreber,
+ikke som ekstra MCP-primitiver. Følg laboratorieøvelserne i rækkefølge; de bygger én applikation.
+
+| Laboratorieøvelse | Anslået tid |
+| --- | --- |
+| [11.00 Introduktion](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45-90 min |
+| [11.01 Arkitektur](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45-90 min |
+| [11.02 Sikkerhed](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45-90 min |
+| [11.03 Opsætning](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45-90 min |
+| [11.04 Database](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45-90 min |
+| [11.05 MCP-server](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45-90 min |
+| [11.06 Værktøjer](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45-90 min |
+| [11.07 Semantisk søgning](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45-90 min |
+| [11.08 Test](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45-90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45-90 min |
+| [11.10 Implementering](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45-90 min |
+| [11.10 Valgfrit: to reelle replikaer](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45-60 min |
+| [11.11 Overvågning](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45-90 min |
+| [11.12 Bedste praksis](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45-90 min |
+
+### Udforsk en anden vært
+
+**Niveau:** Mellemniveau. Brug
+[oversigten over værktøjer](./12-tooling/README.md) og kontrollér værtens understøttede
+protokolrevision og tilladelsesmodel, før du forbinder en server.
+
+| Lektion | Anslået tid |
+| --- | --- |
+| [12.01 MCP i GitHub Copilot-appen](./12-tooling/01-copilot-app/README.md) | 45-90 min |
+
+**Kontrolpunkt:** Forklar, hvad din valgte gren tilføjer, genskab dens lokale
+øvelse, hvor det er muligt, og skeln mellem lokale fixtures og den aktive udbyders
+adfærd. Gå tilbage til Test og Sikkerhed, når du ændrer transportere,
+legitimationsoplysninger, dataadgang eller bivirkninger.
+
+## Fortsæt med at lære
+
+Brug [ordlisten](./00-Introduction/glossary.md) til definitioner,
+[den officielle MCP-dokumentation](https://modelcontextprotocol.io/) til protokolvejledning
+og [MCP's GitHub-organisation](https://github.com/modelcontextprotocol)
+til udvikling af SDK'er og specifikationen.
+
+Følg
+[Bidrag til fællesskabet](./06-CommunityContributions/README.md).
+for at bidrage med en lille forbedring. Læreplanen indeholder sprogspecifikke eksempler, kildeillustrationer og
+automatisk genererede oversættelser; brug den engelske lektion og dens eksempel-
+README som udgangspunkt for en ændring af kilden.
 
 ---
 

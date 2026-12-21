@@ -1,465 +1,234 @@
-# التجزئة ومجموعات النتائج الكبيرة في MCP
+# ترقيم الصفحات ومجموعات النتائج الكبيرة
 
-عند تعامل خادم MCP مع مجموعات بيانات كبيرة - سواء كان ذلك سرد آلاف الملفات أو سجلات قواعد البيانات أو نتائج البحث - تحتاج إلى التجزئة لإدارة الذاكرة بكفاءة وتوفير تجربة مستخدم سريعة الاستجابة. يغطي هذا الدليل كيفية تنفيذ واستخدام التجزئة في MCP.
+يستهدف هذا الدرس [مواصفات MCP ‏2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## لماذا تعتبر التجزئة مهمة
+**المستوى:** متوسط. **الوقت المقدّر:** 45–90 دقيقة، دون احتساب الإعداد
+والتنزيلات. استخدم CPython `3.13.17` والمجموعة الرسمية `mcp` SDK `2.3.0`.
 
-بدون التجزئة، يمكن أن تسبب الاستجابات الكبيرة:
+قبل البدء، أكمل [التنفيذ العملي](../README.md) أو كن
+متمرسًا في تشغيل عميل وخادم Python عبر الإدخال القياسي/الإخراج القياسي
+(`stdio`). المؤشر إشارة مرجعية يوفّرها الخادم للصفحة التالية؛ والمؤشر
+المعتم هو مؤشر يتعامل معه العميل على أنه قيمة غير مفسّرة.
 
-- **نفاد الذاكرة** - تحميل ملايين السجلات مرة واحدة
-- **بطء أوقات الاستجابة** - ينتظر المستخدمون أثناء تحميل جميع البيانات
-- **أخطاء انتهاء المهلة** - تجاوز الطلبات لحدود المهلة
-- **ضعف أداء الذكاء الاصطناعي** - تعاني نماذج اللغة الكبيرة من السياقات الضخمة
+تعلّم كيفية إرجاع صفحات محدودة، وتمرير مؤشر معتم، والحفاظ على ترتيب ثابت،
+ورفض المؤشرات غير الصالحة. يستخدم كل من
+[الخادم](../../../../04-PracticalImplementation/pagination/server.py) و [العميل](../../../../04-PracticalImplementation/pagination/client.py) المجموعة الرسمية.
 
-يستخدم MCP **التجزئة القائمة على المؤشر** للانتقال الموثوق والمتسق عبر مجموعات النتائج.
+## لماذا نستخدم ترقيم الصفحات؟
 
----
+قد يؤدي إرجاع قاعدة بيانات أو مجلد كامل إلى استنفاد الذاكرة، وتأخير أول
+استجابة مفيدة، وتجاوز سعة سياق العميل أو ميزانية الطلب. اجلب صفحة محدودة
+وعالجها في كل مرة.
 
-## كيف تعمل التجزئة في MCP
-
-### مفهوم المؤشر
-
-**المؤشر** هو سلسلة غير شفافة تحدد موقعك في مجموعة النتائج. فكر فيه كعلامة مرجعية في كتاب طويل.
+يدعم MCP ترقيم الصفحات باستخدام المؤشرات في `tools/list`, `resources/list`,
+`prompts/list`، و `resources/templates/list`. تحتوي الصفحة على عناصر، و
+عندما توجد صفحة أخرى، `nextCursor`. يرسل العميل تلك القيمة نفسها بوصفها
+`cursor` في الطلب التالي. وينهي المؤشر الغائب أو الفارغ `nextCursor` عملية التصفح.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: الأدوات/القائمة (بدون مؤشر)
-    Server-->>Client: الأدوات [1-10]، المؤشر التالي: "abc123"
-    
-    Client->>Server: الأدوات/القائمة (المؤشر: "abc123")
-    Server-->>Client: الأدوات [11-20]، المؤشر التالي: "def456"
-    
-    Client->>Server: الأدوات/القائمة (المؤشر: "def456")
-    Server-->>Client: الأدوات [21-25]، المؤشر التالي: null (النهاية)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### التجزئة في طرق MCP
+## شغّل المثال الكامل
 
-تدعم طرق MCP التالية التجزئة:
+من هذا المجلد، استخدم Python `3.13.17`:
 
-| الطريقة | الإرجاع | دعم المؤشر |
-|--------|---------|----------------|
-| `tools/list` | تعريفات الأدوات | ✅ |
-| `resources/list` | تعريفات الموارد | ✅ |
-| `prompts/list` | تعريفات المطالبات | ✅ |
-| `resources/templates/list` | قوالب الموارد | ✅ |
-
----
-
-## تنفيذ الخادم
-
-### بايثون (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# مجموعة بيانات كبيرة محاكاة
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # فك ترميز المؤشر للحصول على الفهرس المبدئي
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # الحصول على صفحة النتائج
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # حساب المؤشر التالي
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+يبدأ العميل عملية فرعية خاصة به ويطبع أسماء العناصر الاثني عشر كلها بتنسيق JSON.
+تغطي مجموعة الاختبارات هذا الفهرس، وحالة اختبار للمؤشر الفارغ، ومختبر التخزين المؤقت،
+وعينة Python العملية.
+ابحث عن `"items": ["Item 001", ... "Item 012"]` و
+`"supported_versions"` الذي يحتوي على `2026-07-28`. يُطبع JSON الدقيق في
+سطر واحد. للإيقاف مبكرًا، اضغط Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+إذا منع PowerShell التنشيط، فاستخدم المفسّر مباشرةً بدلًا من ذلك:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+ثم `.\.venv\Scripts\python.exe client.py` و
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` بعد
+التثبيت. إذا فشل الاستيراد، فتحقق من نجاح أمر التثبيت
+في البيئة النشطة.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**استكشاف أخطاء Windows وإصلاحها:** قد تنتهي مهلة الاكتشاف حتى مع وجود
+`PYTHONUNBUFFERED=1`. إذا انتهت مهلة انتظار العميل أو الاختبارات لـ
+`server/discover`، فتحقق من إصداري Python و `mcp` ، وسجّل الخطأ،
+ولا تفترض أن الفهرس قد جرى تصفحه.
 
-// مجموعة بيانات كبيرة محاكاة
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+الفهرس عام وثابت وصغير عمدًا: اثنا عشر موردًا
+تُقدّم في صفحات من أربعة عناصر. ولا يوضّح أداء قواعد البيانات أو
+التفويض. نقطتا النهاية عمليتان محليتان عبر stdio، وليستا خدمتين بعيدتين.
 
-const PAGE_SIZE = 10;
+## فهم التنفيذ
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // فك ترميز المؤشر
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // الحصول على صفحة من النتائج
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // حساب المؤشر التالي
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### عمليات استدعاء الخادم
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) يستخدم واجهة SDK منخفضة المستوى، وهي `on_list_resources` دالة ردّ النداء
+لأنه يحتاج إلى التحكم صراحةً في ترقيم الصفحات. ودالة ردّ النداء هي دالة
+تستدعيها SDK عند وصول طلب. وتتلقى هذه الدالة معاملات ترقيم الصفحات
+وتُرجع `ListResourcesResult`. تضيف SDK تفاصيل
+الخادم وتلميحات التخزين المؤقت: تعني private أن النتيجة ليست مخصّصة لذاكرة تخزين مؤقت مشتركة،
+وتعني مدة الصلاحية الصفرية أنه لا ينبغي إعادة استخدامها بوصفها نتيجة حديثة.
+
+لا يتعرف الخادم إلا على الإشارات المرجعية الدقيقة التي يمكنه إصدارها لإصدار
+الفهرس `v1`. ولا يحوّل أي مدخل عشوائي إلى إزاحة قائمة دون تحقق.
+يؤدي المؤشر الفارغ أو المشوّه أو الخارج عن النطاق أو القديم إلى إرجاع `-32602`
+(`Invalid Params`)، بدلًا من إعادة البدء بصمت من الصفحة الأولى. هذا
+الخادم لا يصدر أبدًا `""`، لذا فالمؤشر الفارغ هنا هو ببساطة مؤشر لم
+يصدره. وقد يصدر خادم آخر `""` بوصفه مؤشرًا حقيقيًا؛ راجع
+[التمييز بين المؤشر الفارغ والمؤشر المحذوف](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` لا يحلّ إلا عناوين URI الموجودة في الفهرس نفسه؛ كما يُرجع العنصر
+غير المعروف أيضًا `-32602`.
+
+إن التمثيل النصي لهذه الإشارات المرجعية ليس واجهة برمجية للعميل. لا يجوز للعملاء
+تحليله أو زيادته أو إنشاء إشارات مرجعية خاصة بهم.
+
+### تصفّح العميل
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) يختار إصدار البروتوكول الحالي ويرسل
+`server/discover` للاستعلام عن إمكانات الخادم. وتحتفظ SDK أيضًا بنتيجة اكتشاف
+معبأة مسبقًا عند اختيار إصدار. هذه النتيجة المحلية
+وحدها لا تثبت أن الخادم تلقّى طلبًا، لذا يتحقق العميل من الاستجابة الفعلية
+ويستخدمها.
+
+بعد ذلك، تتم عملية التصفح كما يلي:
+
+1. يطلب الصفحة الأولى دون مؤشر.
+2. يعالج العناصر المُعادة ويقرأ مواردها.
+3. يمرّر `next_cursor` دون تغيير.
+4. يتوقف فقط عند عدم وجود مؤشر تالٍ. ويكون التحقق `cursor is None`، لذا
+   يواصل مؤشر السلسلة الفارغة عملية التصفح.
+5. يرفض المؤشر المكرر بدلًا من الدخول في حلقة لا نهائية.
+
+تنفّذ الدالة المساعدة `iter_pages(client)` في [client.py](../../../../04-PracticalImplementation/pagination/client.py) الخطوات 1 و
+3 و4 و5، وتُخرج صفحة واحدة في كل مرة.
+
+يجمع هذا المثال الصغير أسماء العناصر الاثني عشر لإنتاج مخرجات سهلة القراءة.
+في مجموعات البيانات الكبيرة، عالج كل صفحة أو أخرجها من الحلقة بدلًا من
+الاحتفاظ بكل العناصر. وحدّد أيضًا حدودًا لإجمالي الصفحات والوقت المنقضي وقراءات
+الموارد اللاحقة وفقًا لميزانية تطبيقك.
+
+## التمييز بين المؤشر الفارغ والمؤشر المحذوف
+
+يطلب الطلب الذي لا يتضمن `cursor` الصفحة الأولى. أما الطلب الذي يتضمن
+`cursor: ""` فيطلب الصفحة التي حدّدها الخادم بالسلسلة الفارغة.
+هذان طلبان مختلفان، لذا تعامل معهما على نحو مختلف.
+
+تنص [مواصفات ترقيم الصفحات](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+على ما يلي:
+
+- يجب على العملاء **إلزاميًا** التعامل مع المؤشرات بوصفها رموزًا معتمة.
+- السلسلة الفارغة مؤشر صالح، ولذلك **يُحظر** التعامل معها على أنها
+  نهاية النتائج.
+- ينبغي للعملاء **استحسانًا** التعامل مع `nextCursor` المفقود على أنه نهاية النتائج.
+- المؤشرات غير الصالحة **ينبغي أن** تؤدي إلى خطأ برمز `-32602`.
+- يجب على العملاء **ألا** يفترضوا حجمًا ثابتًا للصفحة.
+
+تضيف [مواصفات التخزين المؤقت](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+أن على الخوادم **إلزاميًا** تطبيق القيمة نفسها لـ `cacheScope` على جميع صفحات الاستجابة
+لطلب قائمة واحد.
+
+تدرّب: قارن في Python المؤشر مع `None`. `if not cursor` و
+`if cursor:` كلاهما يتعامل مع `""` باعتباره يعني عدم وجود صفحات أخرى، فتتوقف عملية التصفح مبكرًا
+وتسقط بقية القائمة بصمت. وفي TypeScript، قارن باستخدام
+`undefined` بدلًا من اختبار القيمة المنطقية.
+
+تستخدم [اختبارات ترقيم الصفحات](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) خادمًا تجريبيًا صغيرًا،
+يكون فيه أول `nextCursor` هو `""`. وتختبر كل حالة
+على حدة:
+
+| الاختبار | الطلب | ما الذي يثبته |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | دون مؤشر | يعيد الخادم الصفحة الأولى، ويكون `nextCursor` فيها `""`، ما يعني أن هناك مزيدًا من النتائج. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | يعيد الخادم الصفحة الثانية، لا الأولى. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | لا ترسل عملية التصفح مؤشرًا، ثم `""`، ثم `page-3`، وتُرجع العناصر الخمسة كلها، وتكون لكل صفحة القيمة نفسها لـ `ttlMs` و `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | صفحة أولى مخزنة مؤقتًا، ثم `cursor: ""` | لم يخزّن عميل SDK مؤقتًا سوى الصفحة الخالية من المؤشر. ولا يزال طلب `""` المؤشر يصل إلى الخادم. |
+
+للتحقق من الاختبارات بنفسك، غيّر `if cursor is None` في `iter_pages` إلى
+`if not cursor` وشغّلها. يفشل اختبار التصفح لأن الصفحة الأولى وحدها هي التي
+جُلبت. أعد التغيير بعد ذلك.
+
+## اختيار استراتيجية للمؤشر
+
+| البيانات | النهج المناسب | القيد المهم |
+| --- | --- | --- |
+| فهرس ثابت | إشارات مرجعية دقيقة ذات إصدار | رفض الإصدارات القديمة |
+| جدول متغير | مفتاح ثابت مع قيمة لكسر التعادل | تحديد سلوك الإدراج/والحذف |
+| تقرير لقطة ثابتة عند نقطة زمنية واحدة | معرّف اللقطة وآخر مفتاح | انتهاء صلاحية اللقطات المحتفظ بها |
+| استعلام خاص | حالة محمية ومرتبطة بالمتصل | إعادة التحقق من التفويض لكل صفحة |
+
+عندما تتشارك الصفوف قيمة فرز، تكون قيمة كسر التعادل قيمة فريدة إضافية،
+مثل معرّف عنصر، تمنحها ترتيبًا متسقًا.
+
+لا يعني كون المؤشر معتمًا أنه مشفّر أو غير قابل للتخمين. فالمؤشر ليس وسيلة مصادقة
+ولا إذنًا بقراءة عنصر. يحوّل Base64 البيانات إلى نص يسهل فك ترميزه؛
+لكنه ليس تشفيرًا. ولا يوفّر Base64 وحده سلامة البيانات أو
+سريتها. بالنسبة إلى البيانات الحساسة، اربط أي حالة للمؤشر بالمتصل الذي جرى التحقق منه،
+والاستعلام، وترتيب الفرز، وإصدار مجموعة البيانات، ووقت انتهاء الصلاحية. ارفض الحالات المعدّلة أو
+المنتهية الصلاحية، وتجنّب وضع الأسرار في المؤشرات.
+
+في قواعد البيانات، طبّق الترتيب والتصفية وحدود الصفحات عند مصدر البيانات.
+إن تحميل كل صف ثم تقسيمه لا يحل مشكلة ضغط الذاكرة.
+لا تفترض أن ترتيب التكرار في المجلد ثابت بين طلبات الصفحات.
+
+## التحقق من السلوك
+
+تستخدم [اختبارات البروتوكول](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) عملاء SDK حقيقيين
+وعمليات فرعية. وهي تتحقق مما يلي:
+
+- الصفحات الثلاث محدودة ومرتبة وكاملة ولا تتداخل.
+- لا تحتوي الصفحة الأخيرة على مؤشر متابعة.
+- يؤدي تكرار طلب الصفحة الأولى إلى نتيجة حتمية.
+- تفشل المؤشرات غير الصالحة والقديمة بدلًا من إرجاع صفحة تبدو ناجحة.
+- يمكن قراءة الموارد المدرجة؛ أما الموارد غير المعروفة فتفشل.
+- تتوفر أنواع النتائج الحالية وحقول التخزين المؤقت.
+
+تتحقق [اختبارات ترقيم الصفحات](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) من
+المؤشرات المحذوفة والفارغة كلٌّ على حدة، كما ورد في
+[التمييز بين المؤشر الفارغ والمؤشر المحذوف](#tell-an-empty-cursor-from-an-omitted-one).
+شغّل الملفين من هذا المجلد:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### جافا (Spring MCP)
+باستخدام إعداد [واجهة Inspector CLI](../README.md#inspector-cli-setup)، شغّل:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // تهيئة مجموعة بيانات كبيرة
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // فك ترميز المؤشر
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // الحصول على صفحة من النتائج
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // حساب المؤشر التالي
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+يمكن لأمر list في Inspector متابعة المؤشرات تلقائيًا وعرض العناصر الاثني عشر كلها.
+استخدم اختبارات SDK لفحص الصفحات الفردية المكوّنة من أربعة عناصر.
 
-## تنفيذ العميل
+## تابع التعلّم
 
-### عميل بايثون
+**تحقّق من:** لماذا يجب على العميل تمرير `nextCursor` دون تغيير؟ يحدد الخادم
+معنى الإشارة المرجعية؛ وقد يؤدي إنشاؤها أو تغييرها إلى اختيار
+الصفحة الخاطئة أو ظهور خطأ بمؤشر غير صالح.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# الاستخدام
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### عميل TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// الاستخدام
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### نمط التحميل الكسول
-
-لمجموعات بيانات كبيرة جدًا، قم بتحميل الصفحات عند الطلب:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # إرجاع من المخزن المؤقت إذا كان متاحًا
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # التحقق مما إذا كنا قد استنفدنا جميع الصفحات
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # جلب الصفحة التالية
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# الاستخدام - فعال من حيث الذاكرة لمجموعات البيانات الكبيرة
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## التجزئة للموارد
-
-غالبًا ما تحتاج الموارد إلى التجزئة للدلائل أو مجموعات البيانات الكبيرة:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # فك ترميز المؤشر (فهرس الملف)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # إنشاء قائمة الموارد لهذه الصفحة
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # حساب المؤشر التالي
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## استراتيجيات تصميم المؤشر
-
-### الاستراتيجية 1: قائمة على الفهرس (بسيطة)
-
-```python
-# المؤشر هو فقط الفهرس
-cursor = "50"  # ابدأ من العنصر ٥٠
-```
-
-**الإيجابيات:** بسيطة، بدون حالة
-**السلبيات:** يمكن أن تتغير النتائج إذا أُضيفت أو أُزيلت عناصر
-
-### الاستراتيجية 2: قائمة على المعرف (مستقرة)
-
-```python
-# المؤشر هو آخر معرف تم رؤيته
-cursor = "item_abc123"  # ابدأ بعد هذا العنصر
-```
-
-**الإيجابيات:** مستقرة حتى إذا تغيرت العناصر
-**السلبيات:** تتطلب معرفات مرتبة
-
-### الاستراتيجية 3: حالة مشفرة (معقدة)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# يحتوي المؤشر على عدة حقول حالة
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**الإيجابيات:** يمكنها ترميز حالة معقدة
-**السلبيات:** أكثر تعقيدًا، وسلاسل مؤشر أكبر
-
----
-
-## أفضل الممارسات
-
-### 1. اختر أحجام صفحات مناسبة
-
-```python
-# ضع في الاعتبار حجم البيانات
-PAGE_SIZE_SMALL_ITEMS = 100   # بيانات وصفية بسيطة
-PAGE_SIZE_MEDIUM_ITEMS = 20   # كائنات أغنى
-PAGE_SIZE_LARGE_ITEMS = 5     # محتوى معقد
-```
-
-### 2. تعامل مع المؤشرات غير الصالحة برفق
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # إعادة التعيين إلى البداية
-    except (ValueError, TypeError):
-        start_index = 0  # المؤشر غير صالح، ابدأ من جديد
-    # ...
-```
-
-### 3. شمل العدد الإجمالي (اختياري)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # تتضمن بعض التطبيقات المجموع الإجمالي لتقدم واجهة المستخدم
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. اختبر حالات الحافة
-
-```python
-async def test_pagination():
-    # مجموعة نتائج فارغة
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # صفحة واحدة
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # مؤشر غير صالح
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # يجب أن تُرجع الصفحة الأولى
-```
-
----
-
-## الأخطاء الشائعة
-
-### ❌ إرجاع كل النتائج ثم التجزئة على جانب العميل
-
-```python
-# سيء: يحمل كل شيء في الذاكرة
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # مليون أداة!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ التجزئة عند مصدر البيانات
-
-```python
-# جيد: يقوم بتحميل ما هو ضروري فقط
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## ماذا بعد
-
-- [الوحدة 5.14 - هندسة السياق](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [الوحدة 8 - أفضل الممارسات](../../08-BestPractices/README.md)
-- [3.8 - اختبار خادم MCP الخاص بك](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## مصادر إضافية
-
-- [مواصفات MCP - التجزئة](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [شرح التجزئة القائمة على المؤشر](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [اختبارات التجزئة في Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+لقد تصفحت ثلاث صفحات محدودة وتعلمت أن المؤشر ليس
+منحة تفويض. عُد إلى [التنفيذ العملي](../README.md)، أو
+تابع إلى [أفضل الممارسات](../../08-BestPractices/README.md) و
+[دراسات الحالة](../../09-CaseStudy/README.md). ولمزيد من السياق حول إدارة السياق،
+راجع درس [هندسة السياق](../../05-AdvancedTopics/mcp-contextengineering/README.md) الاختياري.
 
 ---
 

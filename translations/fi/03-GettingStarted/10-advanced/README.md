@@ -1,107 +1,89 @@
-# Edistynyt palvelimen käyttö
+# Palvelimen edistynyt käyttö
 
-MCP SDK:ssa on kaksi erilaista palvelintyyppiä, tavallinen palvelin ja matalan tason palvelin. Tavallisesti käytät tavallista palvelinta ominaisuuksien lisäämiseen. Joissakin tapauksissa haluat kuitenkin luottaa matalan tason palvelimeen, kuten:
+Tämä oppitunti perustuu versioon [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Parempi arkkitehtuuri. On mahdollista luoda puhdas arkkitehtuuri sekä tavallisella että matalan tason palvelimella, mutta voidaan väittää, että se on hieman helpompaa matalan tason palvelimella.
-- Ominaisuuksien saatavuus. Jotkin edistyneet ominaisuudet ovat käytettävissä vain
-    matalan tason palvelimen kanssa. Myöhemmissä luvuissa käsitellään Elicitationia ja vanhentunutta Sampling-ominaisuutta,
-    joka on poistettu käytöstä MCP `2026-07-28` jälkeen.
+**Taso:** Edistynyt; valinnainen. **Arvioitu kesto:** 60–120 minuuttia, pois lukien
+asennus. **Edellytys:** Rakenna ja testaa palvelin
+[perusoppimispolulla](../README.md#your-learning-path).
 
-## Tavallinen palvelin vs matalan tason palvelin
+**Valinnainen polku:** Siirry [oppimispolulta](../README.md#your-learning-path);
+ja palaa sitten tähän tai tutustu
+[MRTR:n tietojen pyytämiseen](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Näin MCP-palvelimen luominen tavallisella palvelimella näyttää:
+## Mitä opit
+
+Vertaile korkean tason rekisteröintiä matalan tason käsittelijöihin ja validoi työkalun
+argumentit Pydanticin tai Zodin avulla.
+
+Alla olevat koodikatkelmat havainnollistavat toteutuksen yksittäisiä osia.
+Katso täydelliset asennusohjeet ja suoritettavat esimerkit valitsemalla
+[Python- tai TypeScript-opas](./code/README.md).
+
+MCP SDK:ssa on kahdenlaisia palvelimia: tavallinen palvelin ja matalan tason palvelin. Yleensä käyttäisit tavallista palvelinta ominaisuuksien lisäämiseen. Joissakin tapauksissa haluat kuitenkin käyttää matalan tason palvelinta esimerkiksi seuraavista syistä:
+
+- Parempi arkkitehtuuri. Sekä tavallisella että matalan tason palvelimella voi luoda selkeän arkkitehtuurin, mutta voidaan väittää, että matalan tason palvelimella se on hieman helpompaa.
+- Protokollan hallinta. Matalan tason palvelin tuo tyypitetyt pyyntökäsittelijät
+  suoraan käyttöön. Asiakkaan omia mallikutsuja varten käytä
+  [suoraan palveluntarjoajalle yhteydessä olevia LLM-asiakkaita](../03-llm-client/README.md)– älä vanhentunutta
+  Otosvalinta. Käytä ei-arkaluonteiseen käyttäjän syötteeseen
+  [MRTR:n tietojen pyytämistä](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Tavallinen palvelin ja matalan tason palvelin
+
+Tältä MCP-palvelimen luonti näyttää tavallista palvelinta käytettäessä
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Lisää lisäystyökalu
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Lisää lisäystyökalu
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Ajatus on, että lisäät selkeästi jokaisen työkalun, resurssin tai kehotteen, jonka haluat palvelimen sisältävän. Siinä ei ole mitään vikaa.  
+Oleellista on se, että lisäät erikseen jokaisen työkalun, resurssin tai kehotteen, jonka haluat palvelimelle. Siinä ei ole mitään väärää.  
 
-### Matalan tason palvelimen tapa
+### Matalan tason palvelimen lähestymistapa
 
-Käytettäessä matalan tason palvelimen lähestymistapaa sinun on ajateltava asia eri tavalla. Sen sijaan, että rekisteröisit jokaisen työkalun erikseen, luot vain kaksi käsittelijää per ominaisuustyyppi (työkalut, resurssit tai kehotteet). Esimerkiksi työkaluilla on vain kaksi funktiota seuraavasti:
+Matalan tason lähestymistavassa käsittelet protokollan metodeja suoraan. Tässä esimerkissä
+työkaluille määritellään kaksi käsittelijää:
 
-- Luettelo kaikkien työkalujen listaamiseen. Yksi funktio vastaa kaikkien työkalujen listaamisen yrityksistä.
-- Työkalujen kutsujen käsittely. Tässäkin on vain yksi funktio, joka käsittelee kutsut työkaluun.
+- Kaikkien työkalujen luettelointi. Yksi funktio vastaa kaikista työkaluja koskevista luettelointipyynnöistä.
+- Kaikkien työkalujen kutsuminen. Tässäkin vain yksi funktio käsittelee työkalukutsut.
 
-Kuulostaa potentiaalisesti vähemmän työtä vaativalta, eikö? Joten rekisteröinnin sijaan minun tarvitsee vain varmistaa, että työkalu listataan, kun listaan kaikki työkalut, ja että sitä kutsutaan, kun tulee pyyntö kutsua työkalua.
+Kuulostaa siltä, että tämä voisi vähentää työtä, eikö niin? Työkalun rekisteröimisen sijaan minun tarvitsee vain varmistaa, että työkalu näkyy kaikkien työkalujen luettelossa ja että se kutsutaan, kun työkalun kutsumispyyntö saapuu. 
 
 Katsotaanpa, miltä koodi nyt näyttää:
 
-**Python**
+**Python:** SDK:n versiossa 2.x (`mcp>=2.3.0,<3`)välitä asynkroniset käsittelijät
+`Server` konstruktorille. Kukin saa pyyntökontekstin ja tyypitetyt parametrit
+ja palauttaa täyden tulosolion. Harjoituksessa esitellään
+[luettelointikäsittelijä](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Sama [TypeScriptin luettelointikäsittelijä](#-3--handle-tool-listing) on mukana samassa
+harjoituksessa.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Palauta rekisteröityjen työkalujen lista
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Täällä meillä on funktio, joka palauttaa ominaisuuksien listan. Jokaisella työkalun listan kohdalla on nyt kentät kuten `name`, `description` ja `inputSchema` vastaamaan paluuarvotyypin vaatimuksia. Tämä mahdollistaa työkalujen ja ominaisuusmääritelmien sijoittamisen muualle. Voimme nyt luoda kaikki työkalut työkalukansioon, ja sama pätee kaikkiin ominaisuuksiin, jolloin projektisi voi olla järjestetty näin:
+Nämä käsittelijät palauttavat työkalumäärittelyt. Jokaisella työkalulla on nimi ja syöte
+skeema; Python-harjoituksessa on mukana myös kuvaus. Määrittelyt voi
+sijoittaa erilliseen kansioon, esimerkiksi näin:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Se on hienoa, arkkitehtuurimme voi näyttää melko siistiltä.
+Hienoa, arkkitehtuuristamme saadaan siis melko selkeä.
 
-Entä työkalujen kutsuminen, onko se siis sama idea, yksi käsittelijä kutsuu mitä tahansa työkalua? Kyllä, juuri niin, tässä on koodi siihen:
+Entä työkalujen kutsuminen – toimiiko se samalla tavalla eli onko jokaiselle työkalulle yksi kutsukäsittelijä? Kyllä, juuri niin. Tässä on sitä varten koodi:
 
-**Python**
+**Python:** Katso [kutsukäsittelijä](#-4--handle-calling-a-tool) harjoituksesta.
+Se valitsee nimetyn työkalun, validoi sen argumentit ja palauttaa työkalun tuloksen.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools on sanakirja, jonka avaimina ovat työkalujen nimet
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+TypeScript-esimerkki [TypeScript-esimerkki](#-3--handle-tool-listing) sisältää molemmat käsittelijät: se
+etsii nimetyn työkalun, validoi argumentit ja kutsuu sen takaisinkutsua.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Lähestymistavan parantaminen validoinnilla
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Työkalukäsittelijöiden on myös validoitava saamansa argumentit. Tässä esimerkissä Python käyttää
+Pydanticia ja TypeScript Zodia. Tavoitteena on:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO kutsu työkalua,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Kuten yllä olevasta koodista näkyy, meidän täytyy purkaa kutsuttava työkalu ja sen argumentit ja sitten jatkaa työkalun kutsumista.
-
-## Lähestymistavan parantaminen validaatiolla
-
-Tähän asti olet nähnyt, miten kaikkien työkalujen, resurssien ja kehotteiden rekisteröintisi voidaan korvata näillä kahdella käsittelijällä per ominaisuustyyppi. Mitä muuta meidän pitää tehdä? No, meidän pitäisi lisätä jonkinlainen validointi varmistaaksemme, että työkalu kutsutaan oikeilla argumenteilla. Jokaisella ajon aikana käytettävällä ympäristöllä on oma ratkaisunsa tähän, esimerkiksi Python käyttää Pydanticia ja TypeScript käyttää Zodia. Idea on, että teemme seuraavaa:
-
-- Siirrämme ominaisuuden (työkalu, resurssi tai kehotteen) luontilogiikan omaan kansioonsa.
-- Lisätään tapa validoida saapuva pyyntö, joka esimerkiksi pyytää kutsumaan työkalua.
+- Siirtää ominaisuuden luomiseen liittyvä logiikka (työkalulle, resurssille tai kehotteelle) sen omaan kansioon.
+- Lisätä tapa validoida saapuva pyyntö, jossa pyydetään esimerkiksi työkalun kutsumista.
 
 ### Ominaisuuden luominen
 
-Luoaksesi ominaisuuden sinun täytyy luoda kyseiselle ominaisuudelle tiedosto ja varmistaa, että siinä on pakolliset kentät, joita ominaisuus vaatii. Kentät poikkeavat hieman työkalujen, resurssien ja kehotteiden välillä.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Vahvista syöte Pydantic-mallin avulla
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: lisää Pydantic, jotta voimme luoda AddInputModelin ja vahvistaa argumentit
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-Tässä näet, miten teemme seuraavaa:
-
-- Luomme skeeman käyttäen Pydanticin `AddInputModel`-mallia, jossa on kentät `a` ja `b` tiedostossa *schema.py*.
-- Yritämme purkaa saapuvan pyynnön tyypiksi `AddInputModel`, jos parametrit eivät täsmää, tämä aiheuttaa virheen:
-
-   ```python
-   # add.py
-    try:
-        # Vahvista syöte Pydantic-mallin avulla
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Voit valita, laitatko tämän purkamislogiikan itse työkalun kutsuun vai käsittelijäfunktioon.
+Ominaisuuksilla on erilaisia pakollisia kenttiä. Harjoituksen [työkalu](#-2--creating-a-tool)
+määrittelee `add` työkalun ja sen syöteskeeman. Python-käsittelijä validoi sen
+argumentit Pydanticilla; validointivirhe ilmoitetaan asiakkaalle
+kutsukäsittelijässä.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Työkaluja käsittelevässä kutsuissa käytettävässä käsittelijässä yritämme nyt purkaa saapuvan pyynnön työkalun määrittelemän skeeman mukaiseksi:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    Jos se onnistuu, jatkamme varsinaista työkalun kutsua:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Kuten näet, tämä lähestymistapa luo hyvän arkkitehtuurin, koska kaikella on paikkansa. *server.ts* on hyvin pieni tiedosto, joka yhdistää vain pyyntökäsittelijät, ja jokainen ominaisuus on omassa kansiossaan, kuten tools/, resources/ tai /prompts.
-
-Hienoa, kokeillaanpa seuraavaksi rakentaa tätä.
+TypeScriptin [kutsukäsittelijä](#-3--handle-tool-listing) jäsentää saapuvat
+argumentit työkalun Zod-skeeman avulla ennen takaisinkutsun suorittamista. Näin
+validointi ja työkalun logiikka erotetaan palvelimen pyyntökäsittelijöistä.
 
 ## Harjoitus: Matalan tason palvelimen luominen
 
 Tässä harjoituksessa teemme seuraavaa:
 
-1. Luo matalan tason palvelin, joka käsittelee työkalujen listauksen ja kutsun.
-1. Toteuta arkkitehtuuri, johon voit rakentaa.
-1. Lisää validointi varmistaaksesi, että työkalukutsut validoidaan oikein.
+1. Luomme matalan tason palvelimen, joka käsittelee työkalujen luettelointia ja kutsumista.
+1. Toteutamme arkkitehtuurin, jota voit laajentaa.
+1. Lisäämme validoinnin, jotta työkalukutsut validoidaan asianmukaisesti.
 
 ### -1- Arkkitehtuurin luominen
 
-Ensimmäinen asia, joka meidän täytyy hoitaa, on arkkitehtuuri, joka auttaa meitä laajentamaan ominaisuuksia lisäämällä. Näin se näyttää:
+Ensimmäiseksi meidän on suunniteltava arkkitehtuuri, joka skaalautuu, kun lisäämme ominaisuuksia. Tältä se näyttää:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Nyt olemme perustaneet arkkitehtuurin, joka mahdollistaa uusien työkalujen helpon lisäämisen tools-kansiossa. Voit myös halutessasi lisätä alikansioita resources- ja prompts-kansioille.
+Nyt arkkitehtuuri on valmis, ja uusia työkaluja on helppo lisätä tools-kansioon. Voit halutessasi lisätä tämän mallin mukaan alikansiot resursseille ja kehotteille.
 
 ### -2- Työkalun luominen
 
-Katsotaan, miltä työkalun luominen näyttää. Ensin sen täytyy luoda *tool*-alikansioon näin:
+Katsotaan seuraavaksi, miltä työkalun luominen näyttää. Ensin se on luotava omaan *työkalu* alikansioonsa näin:
 
 **Python**
 
@@ -354,60 +187,55 @@ Katsotaan, miltä työkalun luominen näyttää. Ensin sen täytyy luoda *tool*-
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Vahvista syöte Pydantic-mallin avulla
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: lisää Pydantic, jotta voimme luoda AddInputModelin ja vahvistaa argumentit
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Tässä näemme, miten määrittelemme nimen, kuvauksen ja syötteen skeeman käyttäen Pydanticia sekä käsittelijän, joka kutsutaan, kun tätä työkalua käytetään. Lopuksi paljastamme `tool_add`, joka on sanakirja, joka pitää sisällään nämä ominaisuudet.
+Sanakirja `add` sisältää nimen, kuvauksen, syöteskeeman ja käsittelijän.
 
-On myös *schema.py*, jota käytetään määrittelemään työkalun käyttämä syötteen skeema:
+Mukana on myös *schema.py* tiedosto, jolla määritellään työkalun käyttämä syöteskeema:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Meidän täytyy myös täyttää *__init__.py* varmistaaksemme, että työkalukansio käsitellään moduulina. Lisäksi meidän täytyy paljastaa sen moduulit näin:
+Meidän on myös täydennettävä *__init__.py* niin, että tools-hakemisto tunnistetaan moduuliksi. Lisäksi meidän on tuotava sen sisältämät moduulit saataville näin:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Voimme jatkaa tämän tiedoston laajentamista, kun lisäämme työkaluja.
+Voimme lisätä tähän tiedostoon rivejä sitä mukaa, kun lisäämme työkaluja.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Tässä luomme sanakirjan, joka sisältää ominaisuuksia:
+Tässä luomme sanakirjan, joka sisältää seuraavat ominaisuudet:
 
-- name, tämä on työkalun nimi.
-- rawSchema, tämä on Zod-skeema, jota käytetään validoimaan sisään tulevat työkalukutsut.
-- inputSchema, tätä skeemaa käyttää käsittelijä.
-- callback, tätä käytetään kutsumaan työkalua.
+- name on työkalun nimi.
+- rawSchema on Zod-skeema, jolla validoidaan saapuvat tämän työkalun kutsupyynnöt.
+- inputSchema on JSON-skeema, joka näytetään asiakkaille heidän luetteloidessaan työkaluja.
+- callback-funktiota käytetään työkalun käynnistämiseen.
 
-On myös `Tool`, jota käytetään muuttamaan tämä sanakirja tyyppiin, jonka mcp-palvelimen käsittelijä hyväksyy, ja se näyttää tältä:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Lisäksi on *schema.ts*, jossa säilytämme syötteen skeemoja jokaiselle työkalulle, ja se näyttää tältä tällä hetkellä yhdellä skeemalla, mutta kun lisäämme työkaluja, voimme lisätä lisää:
+Tiedosto `schema.ts` määrittelee syöteskeeman:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Hienoa, jatketaan työkalujen listauksen käsittelyllä seuraavaksi.
+Tiedosto `index.ts` kerää palvelimen työkalut yhteen:
 
-### -3- Työkalulistan käsittely
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Seuraavaksi työkalujen listauksen käsittelemiseksi meidän täytyy määrittää siihen pyyntökäsittelijä. Tässä mitä meidän täytyy lisätä palvelintiedostoon:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Hienoa, siirrytään seuraavaksi käsittelemään työkalujen luettelointia.
+
+### -3- Työkalujen luetteloinnin käsittely
+
+Seuraavaksi työkalujen luetteloinnin käsittelyä varten meidän on määritettävä pyyntökäsittelijä. Lisäämme palvelintiedostoon seuraavaa:
 
 **Python**
 
 ```python
-# koodi jätetty pois lyhyyden vuoksi
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Tässä lisäämme koristeen `@server.list_tools` ja toteuttavan funktion `handle_list_tools`. Tässä funktion sisällä meidän täytyy tuottaa työkalulista. Huomaa, että jokaisella työkalulla täytyy olla nimi, kuvaus ja inputSchema.   
+Tässä toteutamme funktion `handle_list_tools` ja välitämme sen myöhemmin palvelimelle muodossa `on_list_tools=handle_list_tools`. Tässä funktiossa meidän on muodostettava työkalujen luettelo. Huomaa, että jokaisella työkalulla on oltava nimi, kuvaus ja syöteskeema (`input_schema` Pythonissa, `inputSchema` siirrossa). `convert_to_json` muuntaa Pydantic-mallin JSON-skeemaksi; katso toteutus tiedostosta [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-Pyyntökäsittelijän asettamiseksi työkalujen listaukseen meidän täytyy kutsua `setRequestHandler` palvelimella käyttäen skeemaa, joka sopii siihen, mitä yritämme tehdä, tässä tapauksessa `ListToolsRequestSchema`. 
+Käytä `setRequestHandler` metodin kanssa merkkijonoa `"tools/list"` luettelointikäsittelijän asettamiseen:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// koodi jätetty pois tiiviyden vuoksi
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Palauta rekisteröityjen työkalujen lista
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Hienoa, nyt kun olemme ratkaisseet työkalujen listauksen osan, katsotaan miten voisimme kutsua työkaluja seuraavaksi.
+Hienoa, työkalujen luettelointi on nyt ratkaistu. Katsotaan seuraavaksi, miten työkalujen kutsuminen onnistuu.
 
-### -4- Työkalun kutsun käsittely
+### -4- Työkalun kutsumisen käsittely
 
-Työkalun kutsumiseksi meidän täytyy määritellä toinen pyyntökäsittelijä, joka keskittyy pyynnön käsittelyyn, joka määrittää, mitä ominaisuutta kutsutaan ja millä argumenteilla.
+Työkalun kutsumista varten meidän on määritettävä toinen pyyntökäsittelijä. Tällä kertaa se käsittelee pyyntöä, jossa määritetään kutsuttava ominaisuus ja sille annettavat argumentit.
 
 **Python**
 
-Käytetään koristetta `@server.call_tool` ja toteutetaan se funktiolla kuten `handle_call_tool`. Tämän funktion sisällä meidän täytyy purkaa työkalun nimi, sen argumentti ja varmistaa, että argumentit ovat valideja kyseiselle työkalulle. Voimme validoida argumentit tässä funktiossa tai myöhemmin varsinaisessa työkalussa.
+Toteutetaan esimerkiksi funktio `handle_call_tool` ja välitetään se palvelimelle muodossa `on_call_tool=handle_call_tool`. Tässä funktiossa meidän on selvitettävä työkalun nimi ja sen argumentit sekä varmistettava, että argumentit ovat kyseiselle työkalulle kelvollisia. Voimme validoida argumentit tässä funktiossa tai myöhemmin varsinaisessa työkalussa.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools on sanakirja, jossa työkalujen nimet ovat avaimina
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # kutsu työkalua
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Tässä tapahtuu seuraavaa:
 
-- Työkalun nimi on jo läsnä syötteenä parametrina `name` ja argumentit sanakirjana `arguments`.
+- Työkalun nimi ja sen argumentit saadaan pyynnön parametreista, `params.name` ja `params.arguments`.
 
-- Työkalu kutsutaan lausekkeella `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Argumenttien validointi tapahtuu `handler`-ominaisuudessa, joka viittaa funktioon; jos se epäonnistuu, se nostaa poikkeuksen.
+- Työkalu kutsutaan käyttämällä `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Argumentit validoidaan `handler` ominaisuudessa, joka viittaa funktioon. Jos validointi epäonnistuu, se aiheuttaa poikkeuksen. 
 
-Nyt meillä on täysi käsitys työkalujen listaamisesta ja kutsumisesta matalan tason palvelinta käyttäen.
+Siinä se – nyt ymmärrämme, miten työkalujen luettelointi ja kutsuminen toimii matalan tason palvelimella.
 
-Katso [täydellinen esimerkki](./code/README.md) täältä
+Katso [täysi esimerkki](./code/README.md) täältä
 
 ## Tehtävä
 
-Laajenna saamasi koodi useilla työkaluilla, resursseilla ja kehotteilla ja pohdi, miten huomaat, että sinun tarvitsee lisätä tiedostoja vain tools-kansioon etkä minnekään muualle.
+Lisää työkalu tools-hakemistoon ja sen index-tiedostoon. Jos lisäät resursseja tai kehotteita,
+lisää myös vastaavat käsittelijät ja rekisteröinnit.
 
-*Ratkaisua ei anneta*
+Käytä [valmiita esimerkkejä](./code/README.md) lähtökohtana.
 
 ## Yhteenveto
 
-Tässä luvussa näimme, miten matalan tason palvelimen lähestymistapa toimi ja miten se auttaa meitä luomaan siistin arkkitehtuurin, jonka päälle voimme rakentaa. Keskustelimme myös validoinnista ja sinulle näytettiin, miten validointikirjastoilla luodaan skeemoja syötteen validointiin.
+Tässä luvussa näimme, miten matalan tason palvelin toimii ja miten se auttaa luomaan selkeän arkkitehtuurin, jota voi kehittää edelleen. Keskustelimme myös validoinnista, ja näit, miten validointikirjastojen avulla luodaan syötteiden validointiin käytettäviä skeemoja.
 
-## Mitä seuraavaksi
+## Testaa ymmärryksesi
 
-- Seuraavaksi: [Yksinkertainen todennus](../11-simple-auth/README.md)
+Miksi argumentit pitää validoida matalan tason käsittelijässä? Kutsuja voi lähettää virheellisiä syötteitä;
+käsittelijän on hylättävä ne sen sijaan, että se olettaisi niiden vastaavan ilmoitettua skeemaa.
+
+## Seuraavaksi
+
+Palaa [oppimispolulle](../README.md#your-learning-path) tai tutustu
+[MRTR:n tietojen pyytämiseen](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

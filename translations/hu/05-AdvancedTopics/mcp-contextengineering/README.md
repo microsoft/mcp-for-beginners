@@ -1,49 +1,66 @@
-# Kontextusmérnökség: Egy felmerülő fogalom az MCP ökoszisztémában
+# Kontextustervezés az MCP-ökoszisztémában
+
+Ez a lecke a [2026-07-28-as MCP-specifikációra](https://modelcontextprotocol.io/specification/2026-07-28).
+A végrehajtható kontextuspéldák a Pythont **3.13.17** és a hivatalos
+`mcp` SDK-t **2.3.0**, a következő fájlban rögzített [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**5. szakasz · Haladó · Becsült idő: 60–120 perc**, a beállítás, a letöltések
+és a felhő-erőforrások kiépítésének ideje nélkül. Végezze el a [09. modult](../../09-CaseStudy/README.md)
+és a [kifejezett kontextusról szóló leckét](../mcp-root-contexts/README.md).
+A tokenizálás olyan egységekre bontja a szöveget, amelyeket a modell feldolgoz; a tokenek nem mindig
+feleltethetők meg egy az egyben a szavaknak.
+
+Az MCP nem őriz meg automatikusan egy beszélgetést, és nem inicializál protokoll-munkamenetet.
+A kiválasztott kontextust adja át az eszközhívások argumentumaiban vagy az erőforrás-URI-kban, és használjon engedélyezett,
+szerver által létrehozott azonosítókat a hívások közötti alkalmazásállapothoz. A
+[kifejezett kontextusról szóló lecke](../mcp-root-contexts/README.md) alternatívákat mutat be
+az elavult Roots helyett. Az üzemi naplók a stderr kimenetre vagy az
+OpenTelemetry rendszerbe kerüljenek, ne az elavult Logging protokollképesség használatával.
 
 ## Áttekintés
 
-A kontextusmérnökség egy felmerülő fogalom a mesterséges intelligencia területén, amely azt vizsgálja, hogyan struktúrálják, továbbítják és tartják fenn az információkat az ügyfelek és az MI szolgáltatások közötti interakciók során. Ahogy a Model Context Protocol (MCP) ökoszisztéma fejlődik, egyre fontosabbá válik a kontextus hatékony kezelése. Ez a modul bevezeti a kontextusmérnökség fogalmát, és feltérképezi annak potenciális alkalmazásait az MCP megvalósításokban.
+A kontextustervezés az MI területén kialakulóban lévő fogalom, amely azt vizsgálja, hogyan strukturáljuk, adjuk át és kezeljük az információkat az ügyfelek és az MI-szolgáltatások közötti interakciók során. Ahogy a Model Context Protocol ((MCP)) ökoszisztémája fejlődik, egyre fontosabbá válik annak megértése, hogyan kezelhető hatékonyan a kontextus. Ez a modul bemutatja a kontextustervezés fogalmát, és feltárja annak lehetséges alkalmazásait az MCP-megvalósításokban.
 
 ## Tanulási célok
 
-A modul végére képes leszel:
+A modul végére képes lesz a következőkre:
 
-- Megérteni a felmerülő kontextusmérnökség fogalmát és annak potenciális szerepét az MCP alkalmazásokban
-- Azonosítani a kontextuskezelés kulcsfontosságú kihívásait, amelyeket az MCP protokoll tervezése kezel
-- Feltárni technikákat a modell teljesítményének javítására jobb kontextuskezeléssel
-- Megfontolni a kontextus hatékonyságának mérésére és értékelésére szolgáló megközelítéseket
-- Alkalmazni ezeket a felmerülő fogalmakat az MI élmények javítására az MCP keretrendszeren keresztül
+- Megérteni a kontextustervezés kialakulóban lévő fogalmát és annak lehetséges szerepét az MCP-alkalmazásokban
+- Azonosítani a kontextuskezelés azon fő kihívásait, amelyekre az MCP protokolltervezése választ ad
+- Megvizsgálni, hogyan javítható a modellek teljesítménye a kontextus jobb kezelésével
+- Megfontolni a kontextus hatékonyságának mérésére és értékelésére szolgáló módszereket
+- Alkalmazni ezeket az újonnan kialakuló fogalmakat az MI-élmények MCP-keretrendszerrel történő javítására
 
-## Bevezetés a Kontextusmérnökségbe
+## Bevezetés a kontextustervezésbe
 
-A kontextusmérnökség egy felmerülő fogalom, amely az információáramlás szándékos tervezésére és kezelésére összpontosít a felhasználók, alkalmazások és MI modellek között. Ellentétben a jól bevált területekkel, mint a promptmérnökség, a kontextusmérnökség még formálódik a szakemberek által, akik az MI modellek számára megfelelő információk időzítésének és biztosításának egyedi kihívásait próbálják megoldani.
+A kontextustervezés az információáramlás felhasználók, alkalmazások és MI-modellek közötti tudatos megtervezésére és kezelésére összpontosító, kialakulóban lévő fogalom. A már megalapozott területektől, például a prompttervezéstől eltérően a kontextustervezést a szakemberek még most határozzák meg, miközben az MI-modellek megfelelő információval, a megfelelő időben történő ellátásának egyedi kihívásait igyekeznek megoldani.
 
-Ahogy a nagyméretű nyelvi modellek (LLM-ek) fejlődtek, a kontextus jelentősége egyre nyilvánvalóbbá vált. A kontextus minősége, relevanciája és struktúrája közvetlenül befolyásolja a modell kimeneteit. A kontextusmérnökség ezt a kapcsolatot vizsgálja, és arra törekszik, hogy elveket dolgozzon ki a hatékony kontextuskezelés érdekében.
+Ahogy a nagy nyelvi modellek ((LLM-ek)) fejlődtek, egyre nyilvánvalóbbá vált a kontextus jelentősége. Az általunk megadott kontextus minősége, relevanciája és szerkezete közvetlenül befolyásolja a modell kimenetét. A kontextustervezés ezt a kapcsolatot vizsgálja, és a hatékony kontextuskezelés alapelveit igyekszik kidolgozni.
 
-> „2025-ben a modellek rendkívül intelligensek. De még a legokosabb ember sem lesz képes hatékonyan végezni a munkáját anélkül, hogy ismerné a kontextust, amit a végrehajtásra kérnek... A 'kontextusmérnökség' a promptmérnökség következő szintje. Ez arról szól, hogy ezt automatikusan, dinamikus rendszerben végezzük.” — Walden Yan, Cognition AI
+> „2025-ben a rendelkezésre álló modellek rendkívül intelligensek. De még a legokosabb ember sem tudja hatékonyan végezni a munkáját anélkül, hogy ismerné a feladat kontextusát... A »kontextustervezés« a prompttervezés következő szintje. Arról szól, hogy ezt dinamikus rendszerben automatikusan végezzük.” — Walden Yan, Cognition AI
 
-A kontextusmérnökség magában foglalhatja:
+A kontextustervezés többek között a következő területekre terjedhet ki:
 
-1. **Kontextus Kiválasztás**: Meghatározni, hogy mely információk relevánsak egy adott feladathoz
-2. **Kontextus Struktúrálás**: Az információk rendszerezése a modell jobb megértésének érdekében
-3. **Kontextus Szállítás**: Az információk továbbításának optimalizálása, miként és mikor
-4. **Kontextus Fenntartás**: A kontextus állapotának és fejlődésének kezelése az idő múlásával
-5. **Kontextus Értékelés**: A kontextus hatékonyságának mérése és javítása
+1. **Kontextuskiválasztás**: Annak meghatározása, hogy egy adott feladathoz mely információk relevánsak
+2. **Kontextus strukturálása**: Az információk rendszerezése a modell megértésének maximalizálása érdekében
+3. **Kontextus átadása**: Az információk modelleknek történő átadásának módja és időzítése
+4. **Kontextus karbantartása**: A kontextus állapotának és időbeli változásának kezelése
+5. **Kontextusértékelés**: A kontextus hatékonyságának mérése és javítása
 
-Ezek a fókuszterületek különösen relevánsak az MCP ökoszisztéma számára, amely szabványosított módot biztosít az alkalmazásoknak arra, hogy kontextust nyújtsanak az LLM-eknek.
+Ezek a fókuszterületek különösen relevánsak az MCP-ökoszisztémában, amely szabványos módot biztosít arra, hogy az alkalmazások kontextust adhassanak át az LLM-eknek.
 
 
-## A Kontextus Útja Perspektíva
+## A kontextus útjának szemlélete
 
-Egy módja a kontextusmérnökség vizualizálásának, hogy követjük az információ útját egy MCP rendszerben:
+A kontextustervezés szemléltetésének egyik módja az információ MCP-rendszeren belüli útjának végigkövetése:
 
 ```mermaid
 graph LR
-    A[Felhasználói bevitel] --> B[Kontextus összeállítása]
-    B --> C[Modell feldolgozás]
-    C --> D[Válasz generálás]
-    D --> E[Állapotkezelés]
-    E -->|Következő interakció| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### A Kontextus Útjának Kulcsfontosságú Szakaszai:
+### A kontextus útjának fő szakaszai:
 
-1. **Felhasználói Bemenet**: Nyers információ a felhasználótól (szöveg, képek, dokumentumok)
-2. **Kontextus Összeállítás**: A felhasználói bemenet kombinálása a rendszer kontextusával, a beszélgetés előzményeivel és más lekért adatokkal
-3. **Modell Feldolgozás**: Az MI modell feldolgozza az összeállított kontextust
-4. **Válaszgenerálás**: A modell a megadott kontextus alapján állítja elő a válaszokat
-5. **Állapotkezelés**: A rendszer frissíti belső állapotát az interakció alapján
+1. **Felhasználói bemenet**: A felhasználótól származó nyers információ (szöveg, képek, dokumentumok)
+2. **Kontextus összeállítása**: A felhasználói bemenet kombinálása a rendszerkontextussal, a beszélgetési előzményekkel és más lekért információkkal
+3. **Modellfeldolgozás**: Az MI-modell feldolgozza az összeállított kontextust
+4. **Válaszgenerálás**: A modell a megadott kontextus alapján állítja elő a kimenetet
+5. **Állapotkezelés**: A rendszer az interakció alapján frissíti a belső állapotát
 
-Ez a perspektíva kiemeli a kontextus dinamikus jellegét az MI rendszerekben, és fontos kérdéseket vet fel arról, hogyan kezeljük legjobban az információt minden szakaszban.
+Ez a szemlélet kiemeli a kontextus MI-rendszerekben betöltött dinamikus szerepét, és fontos kérdéseket vet fel azzal kapcsolatban, hogyan kezeljük legjobban az információkat az egyes szakaszokban.
 
-## Felmerülő Elvek a Kontextusmérnökségben
+## A kontextustervezés kialakulóban lévő alapelvei
 
-Ahogy a kontextusmérnökség területe formálódik, néhány korai elv kezd kirajzolódni a szakemberek tapasztalatai alapján. Ezek az elvek segíthetnek az MCP megvalósítási döntéseinek meghozatalában:
+Ahogy a kontextustervezés területe formálódik, a szakemberek tapasztalatai nyomán néhány kezdeti alapelv kezd kirajzolódni. Ezek segíthetnek az MCP-megvalósításokkal kapcsolatos döntésekben:
 
-### 1. Elv: Oszd meg a Kontextust Teljes mértékben
+### 1. alapelv: Osszon meg releváns, engedélyezett kontextust
 
-A kontextust teljes egészében meg kell osztani a rendszer összes alkotóeleme között, nem szabad széttagolni több ügynök vagy folyamat között. Amikor a kontextus szétoszlik, az egyik rendszerrészen hozott döntések ellentmondásba kerülhetnek egy másik részen hozottakkal.
+A döntéshez szükséges bizonyíték legyen egységes minden olyan összetevőnél, amely
+jogosult meghozni a döntést. Ne ossza meg a teljes előzményt, hitelesítő adatokat
+vagy bizalmas dokumentumokat csak azért, hogy elkerülje a széttöredezettséget. Válassza ki a releváns bizonyítékokat,
+őrizze meg azok eredetét, és érvényesítse az egyes címzettek jogosultságait.
 
 ```mermaid
 graph TD
-    subgraph "Fragmentált Kontextus Megközelítés"
-    A1[Ügynök 1] --- C1[Kontextus 1]
-    A2[Ügynök 2] --- C2[Kontextus 2]
-    A3[Ügynök 3] --- C3[Kontextus 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Egységes Kontextus Megközelítés"
-    B1[Ügynök] --- D1[Megosztott Teljes Kontextus]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Az MCP alkalmazásokban ez azt javasolja, hogy olyan rendszereket tervezzünk, ahol a kontextus zökkenőmentesen áramlik az egész feldolgozási csövön, ahelyett, hogy elkülönített lenne.
+Az MCP-alkalmazásokban kifejezett bizonyítékcsomagokat adjon át az engedélyezett
+határokon belül. Az egységesség nem írja felül a legkisebb jogosultság elvét.
 
-### 2. Elv: Ismerd Fel, Hogy a Műveletek Implicit Döntéseket Rejtnek
+### 2. alapelv: Ismerje fel, hogy a műveletek implicit döntéseket hordoznak
 
-Minden tett, amit egy modell végrehajt, implicit döntéseket foglal magában arról, hogyan értelmezi a kontextust. Amikor több komponens különböző kontextusokra alapozva cselekszik, ezek az implicit döntések összeférhetetlenek lehetnek, ami következetlen eredményekhez vezet.
+A modell minden művelete implicit döntéseket tartalmaz arról, hogyan értelmezze a kontextust. Ha több összetevő eltérő kontextus alapján cselekszik, ezek az implicit döntések ütközhetnek, és következetlen eredményekhez vezethetnek.
 
-Ennek az elvnek fontos következményei vannak az MCP alkalmazásokra:
-- Inkább részesítsük előnyben az összetett feladatok lineáris feldolgozását a párhuzamos feldolgozás helyett, ahol a kontextus széttagolt
-- Biztosítsuk, hogy minden döntéspont ugyanahhoz a kontextuális információhoz férjen hozzá
-- Olyan rendszereket tervezzünk, ahol a későbbi lépések látják a korábbi döntések teljes kontextusát
+Ennek az alapelvnek fontos következményei vannak az MCP-alkalmazásokra nézve:
+- Összetett feladatoknál részesítse előnyben a lineáris feldolgozást a töredezett kontextussal végzett párhuzamos végrehajtással szemben
+- Minden döntési pontnak azokat a releváns információkat adja meg, amelyek olvasására jogosult
+- Őrizze meg a korábbi döntéseket és a forrásazonosítókat anélkül, hogy titkokat továbbítana
 
-### 3. Elv: Egyensúlyt Találni a Kontextus Mélysége és az Ablak Korlátok Között
+### 3. alapelv: Teremtsen egyensúlyt a kontextus mélysége és az ablak korlátai között
 
-Ahogy a beszélgetések és folyamatok egyre hosszabbak lesznek, a kontextus ablakok végül túlcsordulnak. A hatékony kontextusmérnökség azt kutatja, hogyan kezelhető ez a feszültség az átfogó kontextus és a technikai korlátok között.
+Ahogy a beszélgetések és folyamatok egyre hosszabbá válnak, a kontextusablakok végül túlcsordulnak. A hatékony kontextustervezés olyan módszereket vizsgál, amelyek kezelik az átfogó kontextus és a műszaki korlátok közötti feszültséget.
 
-Potenciális megközelítések, amelyeket vizsgálnak:
-- Kontextus tömörítés, amely megtartja a lényeges információkat, miközben csökkenti a token-használatot
-- Kontextus progresszív betöltése a relevancia alapján az aktuális igényekhez
-- Korábbi interakciók összefoglalása, miközben megőrzi a kulcsfontosságú döntéseket és tényeket
+A vizsgált lehetséges megközelítések többek között:
+- A lényeges információk megőrzése mellett a tokenhasználat csökkentésére szolgáló kontextustömörítés
+- A kontextus fokozatos betöltése az aktuális igényekhez való relevancia alapján
+- A korábbi interakciók összefoglalása a fontos döntések és tények megőrzésével
 
-## Kontextus Kihívások és az MCP Protokoll Tervezése
+## Kontextuskihívások és az MCP protokolltervezése
 
-A Model Context Protocol (MCP) a kontextuskezelés egyedi kihívásainak tudatában lett megtervezve. E kihívások megértése segít megmagyarázni az MCP protokoll tervezésének kulcsfontosságú elemeit:
+A Model Context Protocolt ((MCP-t)) a kontextuskezelés egyedi kihívásainak figyelembevételével tervezték. E kihívások megértése segít megmagyarázni az MCP protokolltervezésének főbb jellemzőit:
 
 
-### Kihívás 1: Kontextus Ablak Korlátok
-A legtöbb MI modellnek fix méretű kontextus ablakai vannak, amelyek korlátozzák, hogy egyszerre mennyi információt képesek feldolgozni.
+### 1. kihívás: A kontextusablak korlátai
+A legtöbb MI-modell kontextusablakának mérete rögzített, ami korlátozza, hogy egyszerre mennyi információt tudnak feldolgozni.
 
-**MCP Tervezési Válasz:** 
+**Az MCP tervezési válasza:** 
 - A protokoll támogatja a strukturált, erőforrás-alapú kontextust, amely hatékonyan hivatkozható
-- Az erőforrások lapozhatóak és progresszíven tölthetőek be
+- Az erőforrások lapozhatók és fokozatosan betölthetők
 
-### Kihívás 2: Relevancia Meghatározása
-Nehéz megállapítani, mely információk a leginkább relevánsak a kontextusba való bevonáshoz.
+### 2. kihívás: A relevancia meghatározása
+Nehéz meghatározni, hogy mely információk a legrelevánsabbak a kontextusba illesztéshez.
 
-**MCP Tervezési Válasz:**
-- Rugalmas eszközök dinamikus információlekéréshez szükség szerint
-- Strukturált promptok az egységes kontextus szervezéséhez
+**Az MCP tervezési válasza:**
+- A rugalmas eszközök lehetővé teszik az információk igény szerinti dinamikus lekérését
+- A strukturált promptok következetes kontextusrendszerezést tesznek lehetővé
 
-### Kihívás 3: Kontextus Tartósság
-Az interakciók közti állapot kezelése precíz nyomonkövetést igényel.
+### 3. kihívás: A kontextus megőrzése
+Az interakciók közötti állapot kezelése a kontextus gondos nyomon követését igényli.
 
-**MCP Tervezési Válasz:**
-- Szabványosított munkamenet-kezelés
-- Világosan meghatározott interakciós minták a kontextus fejlődéséhez
+**Az MCP tervezési válasza:**
+- Nincs implicit protokoll-munkamenet vagy beszélgetési előzmény
+- Az alkalmazás kifejezett állapotát argumentumként vagy engedélyezett azonosítóként kell átadni
+- A tárolt azonosító feloldásakor újbóli engedélyezés, lejárat és visszavonás alkalmazandó
 
-### Kihívás 4: Többmodális Kontextus
-Különféle adat típusok (szöveg, képek, strukturált adatok) eltérő kezelést igényelnek.
+### 4. kihívás: Többmódú kontextus
+Az adattípusok különböző fajtái (szöveg, képek, strukturált adatok) eltérő kezelést igényelnek.
 
-**MCP Tervezési Válasz:**
-- A protokoll tervezése támogat különféle tartalomtípusokat
-- Többmodális információk szabványosított ábrázolása
+**Az MCP tervezési válasza:**
+- A protokoll kialakítása különféle tartalomtípusokat kezel
+- A többmódú információ szabványos megjelenítése
 
-### Kihívás 5: Biztonság és Adatvédelem
-A kontextus gyakran tartalmaz érzékeny információkat, amelyeket védeni kell.
+### 5. kihívás: Biztonság és adatvédelem
+A kontextus gyakran védendő érzékeny információkat tartalmaz.
 
-**MCP Tervezési Válasz:**
-- Tiszta határok az ügyfél és a szerver felelősségei között
-- Helyi feldolgozási lehetőségek az adatkitettség minimalizálására
+**Az MCP tervezési válasza:**
+- Világos határok az ügyfél és a kiszolgáló felelősségei között
+- Helyi feldolgozási lehetőségek az adatok kitettségének minimalizálására
 
-E kihívások és az MCP megoldásainak megértése alapot teremt a fejlettebb kontextusmérnökségi technikák feltérképezéséhez.
+E kihívások és az MCP által kínált megoldások megértése alapot nyújt a kontextustervezés fejlettebb technikáinak vizsgálatához.
 
-## Felmerülő Kontextusmérnökségi Megközelítések
+## A kontextustervezés kialakulóban lévő megközelítései
 
-Ahogy a kontextusmérnökség területe fejlődik, több ígéretes megközelítés kezd kirajzolódni. Ezek a jelenlegi gondolkodást tükrözik, nem pedig megszilárdult bevált gyakorlatokat, és valószínűleg tovább fejlődnek az MCP megvalósítások tapasztalatainak bővülésével.
+A kontextustervezés területének fejlődésével több ígéretes megközelítés is kialakulóban van. Ezek a jelenlegi gondolkodásmódot tükrözik, nem pedig bevett legjobb gyakorlatokat, és valószínűleg változni fognak, ahogy egyre több tapasztalatot szerzünk az MCP-megvalósításokkal.
 
-### 1. Egyszálú Lineáris Feldolgozás
+### 1. Egyszálú, lineáris feldolgozás
 
-Azokon az architektúrákon kívül, amelyek több ügynök között osztják el a kontextust, néhány szakember azt találja, hogy az egyszálú lineáris feldolgozás következetesebb eredményeket ad. Ez összhangban van az egységes kontextus fenntartásának elvével.
+A kontextust elosztó többügynökös architektúrákkal ellentétben egyes szakemberek azt tapasztalják, hogy az egyszálú, lineáris feldolgozás következetesebb eredményeket hoz. Ez összhangban áll az egységes kontextus fenntartásának alapelvével.
+Az alábbi ábra azt mutatja, ahogy egy feladat három egymást követő feldolgozási
+lépésen halad át, mielőtt eredményt ad.
 
 ```mermaid
 graph TD
-    A[Feladat indítása] --> B[1. lépés]
-    B --> C[2. lépés]
-    C --> D[3. lépés]
-    D --> E[Eredmény]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Bár ez a megközelítés kevésbé hatékonynak tűnhet, mint a párhuzamos feldolgozás, gyakran összefüggőbb és megbízhatóbb eredményeket produkál, mert minden lépés az előző döntések teljes megértésére épít.
+A lineáris feldolgozás során minden lépés megkapja az előző lépések eredményeit. Hogy ez
+megbízhatóbb vagy hatékonyabb-e a párhuzamos feldolgozásnál, az a feladattól függ;
+hasonlítsa össze a két megközelítést ugyanazzal az értékelési adathalmazzal.
 
-### 2. Kontextus Darabolás és Prioritizálás
+### 2. Kontextusdarabolás és rangsorolás
 
-Nagy kontextusokat kisebb, kezelhető darabokra bontani és kiemelni a legfontosabbakat.
+A nagy kontextus kezelhető részekre bontása és a legfontosabb elemek előnyben részesítése.
 
-```python
-# Fogalmi példa: Kontextus darabolása és priorizálása
-def process_with_chunked_context(documents, query):
-    # 1. Tördeld a dokumentumokat kisebb darabokra
-    chunks = chunk_documents(documents)
-    
-    # 2. Számold ki az egyes darabok relevancia pontszámát
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Rendezze a darabokat relevancia pontszám szerint
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Használd a legrelevánsabb darabokat kontextusként
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Feldolgozás a priorizált kontextussal
-    return generate_response(context, query)
+Kezdje a futtatható [kontextuskiszolgálóval](../../../../05-AdvancedTopics/samples/advanced_server.py) és a
+[ügyféllel](../../../../05-AdvancedTopics/samples/advanced_client.py). A kiszolgáló engedélyezési listán szereplő
+katalógust és dokumentumerőforrás-sablont tesz elérhetővé; az ügyfél kiválaszt egy dokumentumot, és
+kifejezett azonosítót ad át az eszközhívások között. A tesztkörnyezet nem valósít meg darabolást, rangsorolást vagy generálást.
+
+Nagyobb korpusz esetén a rangsorolás előtt engedélyezze a dokumentumokat, bontsa őket
+korlátozott méretű darabokra, rangsorolja őket a lekérdezés alapján, és a kiválasztott kontextus
+összeállításakor őrizze meg a forrásazonosítókat. Mérje a visszakeresés teljességét és a tokenhasználatot egy
+rögzített értékelési adathalmaz alapján. Ez alkalmazásszintű információ-visszakeresési logika, nem az MCP
+képessége. Csak releváns, engedélyezett kontextust osszon meg, ne minden rendelkezésre álló
+dokumentumot.
+
+A `05-AdvancedTopics`fájlból futtassa a példát:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-A fenti koncepció szemlélteti, hogyan bonthatunk nagy dokumentumokat kezelhető részekre, és választhatjuk ki csak a legrelevánsabb részeket a kontextus számára. Ez a megközelítés segíthet a kontextus ablak korlátokon belül maradni, miközben kihasználhatók a nagy tudásbázisok.
+A tesztkörnyezet nyilvános, helyi dokumentumokat használ; nem kérdez le élő visszakeresési
+indexet, és nem értékeli a modell kimenetét. Ezek külön vizsgálatához állítsa be a
+szolgáltatókat, és hasonlítsa össze az eredményeket egy értékelési adathalmazzal.
 
-### 3. Progresszív Kontextus Betöltés
+Ellenőrizze a kimenetben a katalógus bejegyzéseit `security` és `weather`azt, hogy ezt követi-e
+a kiválasztott időjárási dokumentum és egy kezdőknek szóló összefoglaló. A kontextusazonosító
+a szerveren tárolt állapotra mutat; nem hitelesítő adat és nem protokoll-munkamenet.
+Ha az ügyfél nem tudja importálni a `mcp`modult, aktiválja a környezetet a
+[modul beállítási útmutatója](../README.md#run-and-validate) szerint, majd futtassa újra.
 
-Kontekstust fokozatosan betölteni szükség szerint, nem egyszerre.
+Próbálja ki ezt az ellenőrzést: ha a kérdés az időjárásra vonatkozik, melyik tesztfájlt
+válassza ki, és elküldje-e a teljes katalógust bizalmas kontextusként? Csak
+`weather` releváns, engedélyezett információt válasszon ki és küldjön el. A katalógus
+mesterséges; a kiválasztása nem bizonyítja egy éles visszakeresési rendszer minőségét.
+
+### 3. Fokozatos kontextusbetöltés
+
+A kontextus igény szerinti, fokozatos betöltése az egyszerre történő betöltés helyett.
+Az alábbi ábrán az alkalmazás elküld egy kezdeti kérést, a kiszolgáló minimális kontextussal
+kérdezi meg a modellt, majd szükség esetén további kontextust ad hozzá, mielőtt
+visszaküldi a végső választ a felhasználónak.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Kérdés feltevése
-    App->>MCP Server: Kezdeti kérés
-    MCP Server->>AI Model: Minimális kontextus
-    AI Model->>MCP Server: Kezdeti válasz
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Több kontextus szükséges
-        MCP Server->>MCP Server: Hiányzó kontextus azonosítása
-        MCP Server->>MCP Server: További kontextus betöltése
-        MCP Server->>AI Model: Kibővített kontextus
-        AI Model->>MCP Server: Végső válasz
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Válasz
-    App->>User: Válasz
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-A progresszív kontextus betöltés minimális kontextussal kezdődik, és csak akkor bővül, ha szükséges. Ez jelentősen csökkentheti a token használatot egyszerű lekérdezéseknél, miközben megőrzi a képességet összetett kérdések kezelésére.
+A fokozatos kontextusbetöltés minimális kontextussal indul, és csak szükség esetén bővíti azt. Ez jelentősen csökkentheti a tokenhasználatot az egyszerű lekérdezéseknél, miközben továbbra is lehetővé teszi az összetett kérdések kezelését.
 
-### 4. Kontextus Tömörítés és Összefoglalás
+### 4. Kontextustömörítés és -összefoglalás
 
-A kontextus méretének csökkentése lényeges információk megőrzése mellett.
+A kontextus méretének csökkentése a lényeges információk megőrzésével.
 
 ```mermaid
 graph TD
-    A[Teljes Kontextus] --> B[Tömörítési Modell]
-    B --> C[Tömörített Kontextus]
-    C --> D[Fő Feldolgozó Modell]
-    D --> E[Válasz]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,143 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-A kontextus tömörítés fókuszai:
+A kontextustömörítés a következőkre összpontosít:
 - A redundáns információk eltávolítása
-- Hosszú tartalmak összefoglalása
-- Kulcsfontosságú tények és részletek kivonása
-- Kritikus kontextuselemek megőrzése
-- Token-hatékonyság optimalizálása
+- A hosszú tartalmak összefoglalása
+- A kulcsfontosságú tények és részletek kinyerése
+- A kritikus kontextuselemek megőrzése
+- A tokenhatékonyság optimalizálása
 
-Ez a megközelítés különösen értékes lehet hosszú beszélgetések fennmaradásához a kontextus ablakokon belül vagy nagy dokumentumok hatékony feldolgozásához. Néhány szakember speciális modelleket használ kifejezetten a beszélgetéstörténet kontextus tömörítésére és összefoglalására.
+Ez a megközelítés különösen értékes lehet a hosszú beszélgetések kontextusablakon belüli kezeléséhez, illetve a nagy dokumentumok hatékony feldolgozásához. Egyes szakemberek kifejezetten a kontextus tömörítésére és a beszélgetési előzmények összefoglalására szolgáló, speciális modelleket használnak.
 
 
-## Feltáró Kontextusmérnökségi Megfontolások
+## A kontextustervezés feltáró jellegű szempontjai
 
-Amint felfedezzük a kontextusmérnökség felmerülő területét, több megfontolás érdemes figyelembe vételre az MCP megvalósításokkal dolgozva. Ezek nem előíró jellegű legjobb gyakorlatok, hanem inkább kutatási területek, amelyek javulást hozhatnak a konkrét felhasználási esetekben.
+A kontextustervezés kialakulóban lévő területének vizsgálatakor érdemes szem előtt tartani néhány szempontot az MCP-megvalósításokkal való munka során. Ezek nem előíró jellegű legjobb gyakorlatok, hanem olyan vizsgálati területek, amelyek az adott felhasználási esetben javulást hozhatnak.
 
-### Gondold Át a Kontextus Céljaidat
+### Gondolja át a kontextussal kapcsolatos céljait
 
-Mielőtt bonyolult kontextuskezelési megoldásokat valósítanál meg, tisztázd, mit szeretnél elérni:
-- Milyen konkrét információkra van szüksége a modellnek a sikerhez?
-- Mely információk létfontosságúak, és melyek kiegészítőek?
-- Mik a teljesítménykorlátaid (késleltetés, tokenkorlátok, költségek)?
+Mielőtt összetett kontextuskezelési megoldásokat vezetne be, fogalmazza meg világosan, mit szeretne elérni:
+- Milyen konkrét információkra van szüksége a modellnek a sikeres működéshez?
+- Mely információk nélkülözhetetlenek, és melyek csak kiegészítő jellegűek?
+- Milyen teljesítménykorlátai vannak (késleltetés, tokenkorlátok, költségek)?
 
-### Fedezd Fel a Rétegzett Kontextus Megközelítéseket
+### Vizsgálja meg a rétegzett kontextus megközelítéseit
 
-Néhány szakember sikerrel alkalmaz kontextust elképzelési rétegekbe rendezve:
-- **Alapréteg**: Lényeges információk, amelyek a modellnek mindig kellenek
-- **Helyzeti Réteg**: A jelenlegi interakcióhoz specifikus kontextus
-- **Támogató Réteg**: További információk, amelyek hasznosak lehetnek
-- **Visszahívó Réteg**: Csak szükség esetén elérhető információk
+Egyes szakemberek eredményesnek találják, ha a kontextust fogalmi rétegekbe rendezik:
+- **Alapréteg**: A modell számára mindig szükséges alapvető információk
+- **Helyzeti réteg**: Az aktuális interakcióhoz kapcsolódó kontextus
+- **Támogató réteg**: További, hasznos információk
+- **Tartalékréteg**: Csak szükség esetén elért információk
 
-### Vizsgáld Meg a Lekérési Stratégiákat
+### Vizsgálja meg az információ-visszakeresési stratégiákat
 
-A kontextus hatékonysága gyakran attól függ, hogyan szerzed be az információt:
-- Fogalmi keresés és beágyazások fogalmi relevanciájú információkhoz
-- Kulcsszavas keresés konkrét tényadatokhoz
-- Hibridek, amelyek több lekérési módszert kombinálnak
-- Metaadat szűrés a kategóriák, dátumok vagy források alapján a szűkítéshez
+A kontextus hatékonysága gyakran attól függ, hogyan keresi vissza az információkat:
+A beágyazás a szemantikai hasonlóság összehasonlítására használt numerikus reprezentáció.
 
-### Kísérletezz a Kontextus Koherenciájával
+- Szemantikus keresés és beágyazások a fogalmilag releváns információk megtalálásához
+- Kulcsszóalapú keresés konkrét tények megtalálásához
+- Többféle visszakeresési módszert kombináló hibrid megközelítések
+- Metaadatok szerinti szűrés a kategóriák, dátumok vagy források alapján történő szűkítéshez
+
+### Kísérletezzen a kontextus koherenciájával
 
 A kontextus szerkezete és áramlása befolyásolhatja a modell megértését:
-- Kapcsolódó információk csoportosítása együtt
-- Következetes formázás és szervezés használata
-- Logikus vagy időrendi sorrend fenntartása, ahol indokolt
-- Ellentmondó információk elkerülése
+- A kapcsolódó információk csoportosítása
+- Következetes formázás és rendszerezés használata
+- A logikus vagy időrendi sorrend fenntartása, ahol ez megfelelő
+- Az ellentmondó információk elkerülése
 
-### Mérlegeld a Több Ügynök Architektúrák Hátrányait
+### Mérlegelje a többügynökös architektúrák kompromisszumait
 
-Bár a több ügynök architektúrák népszerűek sok MI keretrendszerben, komoly kihívásokat jelentenek a kontextuskezelésben:
-- A kontextusszéttagolódás következetlen döntésekhez vezethet az ügynökök között
-- A párhuzamos feldolgozás konfliktusokat idézhet elő, amelyek nehezen egyeztethetők össze
-- Kommunikációs többletterhelés ellensúlyozhatja a teljesítménynyereséget
-- Komplex állapotkezelés szükséges a koherencia fenntartásához
+Bár a többügynökös architektúrák számos MI-keretrendszerben népszerűek, jelentős kihívásokat jelentenek a kontextus kezelése szempontjából:
+- A kontextus széttöredezettsége következetlen döntésekhez vezethet az ügynökök között
+- A párhuzamos feldolgozás nehezen feloldható konfliktusokat idézhet elő
+- Az ügynökök közötti kommunikáció többletterhe ellensúlyozhatja a teljesítménybeli előnyöket
+- Az összhang fenntartásához összetett állapotkezelés szükséges
 
-Sok esetben az egyszemélyes megközelítés átfogó kontextuskezeléssel megbízhatóbb eredményeket adhat, mint több specializált ügynök széttagolt kontextussal.
+Sok esetben az átfogó kontextuskezeléssel párosított, egyetlen ügynökön alapuló megközelítés megbízhatóbb eredményeket hozhat, mint a töredezett kontextussal dolgozó több specializált ügynök.
 
-### Fejlessz Ki Értékelési Módszereket
+### Dolgozzon ki értékelési módszereket
 
-Ahhoz, hogy idővel javítsd a kontextusmérnökséget, fontold meg, hogyan méred a sikert:
-- A/B tesztelés különböző kontextus struktúrákkal
-- Token felhasználás és válaszidők nyomon követése
-- Felhasználói elégedettség és feladat teljesítési arányok mérés
-- Elemzés, mikor és miért hibásodnak meg a kontextus stratégiák
+A kontextustervezés időbeli javításához gondolja át, hogyan méri majd a sikert:
+- A/B/teszt különböző kontextusszerkezetek összehasonlítására
+- A tokenhasználat és a válaszidők nyomon követése
+- A felhasználói elégedettség és a feladatvégrehajtási arányok követése
+- Annak elemzése, hogy mikor és miért vallanak kudarcot a kontextusstratégiák
 
-Ezek a megfontolások aktív kutatási területeket képviselnek a kontextusmérnökségben. Ahogy a terület érlelődik, valószínűleg egyértelműbb mintázatok és gyakorlatok alakulnak ki.
+Ezek a szempontok a kontextustervezés területén aktívan vizsgált kérdések. A terület fejlődésével várhatóan határozottabb minták és gyakorlatok alakulnak ki.
 
-## A Kontextus Hatékonyságának Mérése: Egy Fejlődő Keretrendszer
+## A kontextus hatékonyságának mérése: kialakuló keretrendszer
 
-Ahogy a kontextusmérnökség egy koncepcióként kibontakozik, a szakemberek elkezdik feltárni, hogyan lehet mérni annak hatékonyságát. Még nincs megszilárdult keretrendszer, de különböző mutatókat vizsgálnak, amelyek segíthetik a jövőbeli munkát.
+Ahogy a kontextustervezés fogalma kialakul, a szakemberek elkezdik vizsgálni, hogyan mérhető a hatékonysága. Még nem létezik bevett keretrendszer, de számos lehetséges mérőszámot mérlegelnek, amelyek irányt adhatnak a jövőbeli munkának.
 
-### Potenciális Mérési Dimenziók
+### Lehetséges mérési szempontok
 
 
-#### 1. Bemeneti Hatékonyság Megfontolások
+#### 1. A bemenet hatékonyságával kapcsolatos szempontok
 
-- **Kontextus-válasz arány**: Mennyire sok kontextus szükséges a válasz méretéhez képest?
-- **Token kihasználás**: A megadott kontextus tokenek hány százaléka tűnik hatással a válaszra?
-- **Kontextus csökkentés**: Mennyire hatékonyan tudjuk tömöríteni a nyers információkat?
+- **Kontextus-válasz arány**: Mennyi kontextusra van szükség a válasz méretéhez képest?
+- **Tokenkihasználtság**: A megadott kontextustokenek hány százaléka befolyásolja a választ?
+- **Kontextuscsökkentés**: Mennyire hatékonyan tömöríthetők a nyers információk?
 
-#### 2. Teljesítmény Megfontolások
+#### 2. Teljesítménnyel kapcsolatos szempontok
 
-- **Késleltetés hatás**: Hogyan befolyásolja a kontextuskezelés a válaszidőt?
-- **Token gazdaságosság**: Optimalizáljuk-e hatékonyan a token használatot?
-- **Lekérés pontossága**: Mennyire releváns a lekért információ?
-- **Erőforrás kihasználás**: Milyen számítási erőforrásokat igényel?
+- **Késleltetésre gyakorolt hatás**: Hogyan befolyásolja a kontextus kezelése a válaszidőt?
+- **Tokenhatékonyság**: Hatékonyan optimalizáljuk a tokenhasználatot?
+- **A visszakeresés pontossága**: Mennyire releváns a visszakeresett információ?
+- **Erőforrás-kihasználtság**: Milyen számítási erőforrásokra van szükség?
 
-#### 3. Minőségi Megfontolások
+#### 3. Minőségi szempontok
 
-- **Válasz relevancia**: Mennyire válaszol a válasz jól a lekérdezésre?
-- **Ténybeli pontosság**: Javítja-e a kontextuskezelés a ténybeli helyességet?
-- **Következetesség**: Válaszok következetesek-e hasonló lekérdezéseknél?
-- **Hallucináció arány**: Csökkenti-e a jobb kontextus a modell hallucinációit?
+- **A válasz relevanciája**: Mennyire jól ad választ a lekérdezésre?
+- **Ténybeli pontosság**: Javítja-e a kontextus kezelése a ténybeli helyességet?
+- **Következetesség**: Következetesek-e a válaszok hasonló lekérdezések esetén?
+- **Hallucinációs arány**: Csökkenti-e a jobb kontextus a modell hallucinációit?
 
-#### 4. Felhasználói Élmény Megfontolások
+#### 4. Felhasználói élménnyel kapcsolatos szempontok
 
-- **Utánkövetési arány**: Milyen gyakran van szükség pontosításra a felhasználóknál?
-- **Feladat teljesítés**: Sikerülnek-e a felhasználóknak elérni céljaikat?
-- **Elégedettségi mutatók**: Hogyan értékelik a felhasználók az élményüket?
+- **Utánkövetési arány**: Milyen gyakran van szükségük a felhasználóknak pontosításra?
+- **Feladatvégrehajtás**: Sikeresen elérik-e a felhasználók a céljaikat?
+- **Elégedettségi mutatók**: Hogyan értékelik a felhasználók az élményt?
 
-### Feltáró Mérési Megközelítések
+### Feltáró mérési megközelítések
 
-Amikor MCP megvalósításokban kísérletezel a kontextusmérnökséggel, fontold meg a következő feltáró megközelítéseket:
+Az MCP-megvalósítások kontextustervezésével végzett kísérletezés során érdemes megfontolni az alábbi feltáró megközelítéseket:
 
-1. **Alapvonal összehasonlítások**: Egyszerű kontextus megközelítések alapvonalának megállapítása mielőtt fejlettebb módszereket tesztelnél
+1. **Kiindulási értékek összehasonlítása**: Az összetettebb módszerek tesztelése előtt egyszerű kontextuskezelési megközelítésekkel határozzon meg egy kiindulási értéket
 
-2. **Fokozatos változások**: Egy-egy kontextuskezelési aspektus megváltoztatása a hatások elkülönítéséhez
+2. **Fokozatos módosítások**: Egyszerre csak a kontextuskezelés egyetlen elemét módosítsa, hogy elkülöníthesse annak hatásait
 
-3. **Felhasználó-központú értékelés**: Kvantitatív mutatók kombinálása kvalitatív felhasználói visszacsatolással
+3. **Felhasználóközpontú értékelés**: A mennyiségi mutatókat egészítse ki a felhasználóktól kapott minőségi visszajelzésekkel
 
-4. **Hibaelemzés**: Vizsgáld meg azokat az eseteket, amikor a kontextus stratégiák kudarcot vallanak, hogy megértsd a potenciális javításokat
+4. **Hibaanalízis**: Vizsgálja meg azokat az eseteket, amikor a kontextusstratégiák nem működnek, hogy megértse, hol lehet javítani
 
-5. **Többdimenziós értékelés**: Mérlegeld a hatékonyság, minőség és felhasználói élmény közötti kompromisszumokat
+5. **Többdimenziós értékelés**: Vegye figyelembe a hatékonyság, a minőség és a felhasználói élmény közötti kompromisszumokat
 
-Ez a kísérleti, többoldalú mérési megközelítés összhangban áll a kontextusmérnökség felmerülő jellegével.
+Ez a kísérleti, több szempontot figyelembe vevő mérési megközelítés összhangban áll a kontextustervezés kialakulóban lévő jellegével.
 
-## Záró Gondolatok
+## Záró gondolatok
 
-A kontextusmérnökség egy felmerülő kutatási terület, amely központi szerepet játszhat a hatékony MCP alkalmazásokban. Az információáramlás átgondolt kezelése révén potenciálisan olyan MI élményeket teremthetsz, amelyek hatékonyabbak, pontosabbak és értékesebbek a felhasználók számára.
+A kontextustervezés egy kibontakozó terület, amely kulcsfontosságúvá válhat a hatékony MCP-alkalmazások számára. Ha átgondolja, hogyan áramlik az információ a rendszeren keresztül, olyan AI-élményeket hozhat létre, amelyek hatékonyabbak, pontosabbak és értékesebbek a felhasználók számára.
 
-Ebben a modulban felvázolt technikák és megközelítések a kezdeti gondolkodást tükrözik ezen a téren, nem pedig állandó gyakorlatokat. A kontextusmérnökség valószínűleg fejlődik egy kidolgozottabb diszciplínává, ahogy az MI képességek fejlődnek és mélyül a megértésünk. Egyelőre a kísérletezés és a gondos mérés tűnik a leghatékonyabb útnak.
+Az ebben a modulban bemutatott technikák és megközelítések korai elképzelések ezen a területen, nem pedig bevett gyakorlatok. Ahogy fejlődnek az AI-képességek és bővül a tudásunk, a kontextustervezés egy pontosabban körülhatárolt szakterületté válhat. Egyelőre úgy tűnik, a kísérletezés és a gondos mérés kombinációja a leghasznosabb megközelítés.
 
-## Potenciális Jövőbeli Irányok
+## Lehetséges jövőbeli irányok
 
-A kontextusmérnökség területe még kezdeti stádiumban van, de több ígéretes irány rajzolódik ki:
+A kontextustervezés területe még korai szakaszban jár, de már több ígéretes irány is körvonalazódik:
 
-- A kontextusmérnökségi elvek jelentősen befolyásolhatják a modell teljesítményét, hatékonyságát, felhasználói élményét és megbízhatóságát
-- Az egyszálú megközelítések átfogó kontextuskezeléssel sok esetben felülmúlhatják a több ügynök architektúrákat
-- Specializált kontextus tömörítő modellek szabványos komponensekké válhatnak az MI adatfeldolgozási csövekben
-- A kontextus teljessége és a token korlátok közötti feszültség valószínűleg innovációt hajt majd a kontextuskezelésben
-- Ahogy a modellek képessé válnak hatékony, emberihez hasonló kommunikációra, az igazi több ügynökös együttműködés is életképesebbé válhat
-- Az MCP megvalósítások fejlődhetnek az aktuális kísérletezésből származó kontextuskezelési minták szabványosítására
+- A kontextustervezés alapelvei jelentősen befolyásolhatják a modell teljesítményét, hatékonyságát, a felhasználói élményt és a megbízhatóságot
+- Sok felhasználási esetben az átfogó kontextuskezelést alkalmazó, egyszálú megközelítések felülmúlhatják a többügynökös architektúrákat
+- A specializált kontextustömörítő modellek az AI-folyamatok általános összetevőivé válhatnak
+- A kontextus teljessége és a tokenkorlátok közötti feszültség valószínűleg ösztönzi majd a kontextuskezelés innovációját
+- Ahogy a modellek egyre hatékonyabban kommunikálnak az emberihez hasonló módon, a valódi többügynökös együttműködés is megvalósíthatóbbá válhat
+- Az MCP-megvalósítások fejlődésük során szabványosíthatják a jelenlegi kísérletezésből kialakuló kontextuskezelési mintákat
+
+Az alábbi ábra egy ciklust szemléltet: a feltárás kialakulóban lévő
+mintákhoz vezet, az érvényesítés bevett gyakorlatokhoz, az alkalmazás új kihívásokhoz,
+az innováció pedig visszavezet a feltáráshoz.
 
 ```mermaid
 graph TD
-    A[Korai feltárások] -->|Kísérletezés| B[Felbukkanó minták]
-    B -->|Érvényesítés| C[Megalapozott gyakorlatok]
-    C -->|Alkalmazás| D[Új kihívások]
-    D -->|Innováció| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -396,37 +444,37 @@ graph TD
 
 ## Források
 
-### Hivatalos MCP Források
-- [Model Context Protocol Honlap](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specifikáció](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
-- [MCP Dokumentáció](https://modelcontextprotocol.io/docs)
+### Hivatalos MCP-források
+- [A Model Context Protocol webhelye](https://modelcontextprotocol.io/)
+- [A Model Context Protocol specifikációja](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-dokumentáció](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizuális tesztelő eszköz MCP szerverekhez
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizuális tesztelőeszköz MCP-szerverekhez
 
-### Kontextusmérnöki Cikkek
-- [Ne Építs Többügynökös Rendszereket: A Kontextusmérnökség Elvei](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan meglátásai a kontextusmérnökség elveiről
-- [Gyakorlati Útmutató Az Ügynökök Építéséhez](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI útmutató a hatékony ügynöktervezéshez
-- [Hatékony Ügynökök Építése](https://www.anthropic.com/engineering/building-effective-agents) - Az Anthropic megközelítése az ügynökfejlesztéshez
+### Cikkek a kontextustervezésről
+- [Ne építsen többügynökös rendszereket: a kontextustervezés alapelvei](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan meglátásai a kontextustervezés alapelveiről
+- [Gyakorlati útmutató ügynökök készítéséhez](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Az OpenAI útmutatója a hatékony ügynökök tervezéséhez
+- [Hatékony ügynökök készítése](https://www.anthropic.com/engineering/building-effective-agents) - Az Anthropic megközelítése az ügynökfejlesztéshez
 
-### Kapcsolódó Kutatások
-- [Dinamikus Lekérdezés-Növelés Nagy Nyelvi Modellekhez](https://arxiv.org/abs/2310.01487) - Kutatás a dinamikus lekérdezési megközelítésekről
-- [Elveszve A Közepén: Hogyan Használják a Nyelvi Modellek a Hosszú Kontextusokat](https://arxiv.org/abs/2307.03172) - Fontos kutatás a kontextusfeldolgozási mintákról
-- [Hierarchikus Szöveg-Alapú Képalkotás CLIP Latensekkel](https://arxiv.org/abs/2204.06125) - DALL-E 2 publikáció betekintéssel a kontextus szerkezetépítésébe
-- [A Kontextus Szerepének Vizsgálata a Nagy Nyelvi Modellek Architektúrájában](https://aclanthology.org/2023.findings-emnlp.124/) - Legújabb kutatás a kontextuskezelésről
-- [Többügynökös Együttműködés: Áttekintés](https://arxiv.org/abs/2304.03442) - Kutatás a többügynökös rendszerekről és kihívásaikról
+### Kapcsolódó kutatások
+- [Dinamikus visszakeresés-kiegészítés nagy nyelvi modellekhez](https://arxiv.org/abs/2310.01487) - Kutatás a dinamikus visszakeresési megközelítésekről
+- [Elveszve a közepén: hogyan használják a nyelvi modellek a hosszú kontextusokat](https://arxiv.org/abs/2307.03172) - Fontos kutatás a kontextusfeldolgozási mintákról
+- [Hierarchikus, szöveggel vezérelt képgenerálás CLIP-latensekkel](https://arxiv.org/abs/2204.06125) - A DALL-E 2 tanulmánya, amely betekintést nyújt a kontextus strukturálásába
+- [A kontextus szerepének vizsgálata a nagy nyelvi modellek architektúráiban](https://aclanthology.org/2023.findings-emnlp.124/) - Friss kutatás a kontextuskezelésről
+- [Többügynökös együttműködés: áttekintés](https://arxiv.org/abs/2304.03442) - Kutatás a többügynökös rendszerekről és kihívásaikról
 
-### További Források
-- [Kontextus Ablak Optimalizációs Technikák](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Haladó RAG Technikák](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel Dokumentáció](https://github.com/microsoft/semantic-kernel)
-- [AI Eszköztár Kontextuskezeléshez](https://github.com/microsoft/aitoolkit)
+### További források
+- [Beszélgetési előzmények és kontextusablakok kezelése](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dinamikus közösségválasztás](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Semantic Kernel-dokumentáció](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Mi következik
+## Mi következik? 
 
-- [5.15 MCP Egyedi Szállítás](../mcp-transport/README.md)
+**Előző:** [Foundry-ügynök integrációja](../mcp-foundry-agent-integration/README.md) ·
+**Következő:** [Egyéni MCP-átvitel](../mcp-transport/README.md).
 
 ---
 

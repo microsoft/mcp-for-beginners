@@ -1,113 +1,120 @@
 # Wdrażanie serwerów MCP
 
-> [!NOTE]
-> Przykłady konfiguracji korzystające z punktu końcowego `/sse` dotyczą starszego transportu HTTP+SSE.
-> Zdalne serwery MCP `2026-07-28` korzystają ze Streamable HTTP, zwykle na
-> serwerowo zdefiniowanym punkcie końcowym, takim jak `/mcp`.
+Ta lekcja jest przeznaczona dla osób znających [specyfikację MCP z 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Wdrążenie Twojego serwera MCP umożliwia innym dostęp do jego narzędzi i zasobów poza Twoim lokalnym środowiskiem. Istnieje kilka strategii wdrażania, które warto rozważyć, w zależności od wymagań dotyczących skalowalności, niezawodności i łatwości zarządzania. Poniżej znajdziesz wskazówki dotyczące wdrażania serwerów MCP lokalnie, w kontenerach oraz w chmurze.
+**Poziom:** Średnio zaawansowany. **Szacowany czas:** 60–120 minut, bez uwzględnienia konfiguracji
+i przygotowania środowiska. **Wymagania wstępne:** [Testowanie](../08-testing/README.md) oraz etapu
+związanego z bezpieczeństwem, opisanego w [ścieżce nauki](../README.md#your-learning-path).
 
-## Przegląd
+**Ścieżka nauki:** [Poprzedni etap: Testowanie](../08-testing/README.md) |
+[Następny etap: Praktyczna implementacja](../../04-PracticalImplementation/README.md).
 
-Ta lekcja obejmuje informacje, jak wdrożyć aplikację MCP Server.
+Przed wyborem platformy hostingowej przygotuj pakiet aktualnego serwera MCP. Samo
+zaktualizowanie pakietu nie wystarczy: wdrożeni klienci muszą korzystać z nowoczesnego mechanizmu wykrywania i
+wysyłać metadane żądań oraz nagłówki routingu HTTP przy każdym wywołaniu.
 
 ## Cele nauki
 
-Do końca tej lekcji będziesz potrafił:
+- Wybierz między lokalnym podprocesem a usługą sieciową.
+- Przygotuj w kontenerze pakiet aktualnego serwera z repozytorium.
+- Określ mechanizmy kontroli autoryzacji i sieci wymagane przed wdrożeniem w chmurze.
 
-- Ocenić różne podejścia do wdrażania.
-- Wdrożyć swoją aplikację.
+## Lokalne podprocesy
 
-## Lokalny rozwój i wdrożenie
+Host stdio sam uruchamia serwer. Najpierw zbuduj
+[pierwszy serwer w TypeScript](../01-first-server/solution/typescript/README.md)
+za pomocą Node.js 26.14.0 LTS:
+Uruchom te polecenia z `03-GettingStarted/01-first-server/solution/typescript`:
 
-Jeśli Twój serwer ma być używany na maszynie użytkownika, możesz wykonać następujące kroki:
+```sh
+npm ci
+npm run build
+```
 
-1. **Pobierz serwer**. Jeśli nie napisałeś serwera, najpierw pobierz go na swoją maszynę.
-1. **Uruchom proces serwera**: Uruchom swoją aplikację serwera MCP
+Skonfiguruj hosta tak, aby uruchamiał `node` ze ścieżką bezwzględną do `build/index.js`.
+Korzystaj z hosta obsługującego `2026-07-28`; niestandardowi klienci muszą przypiąć tę wersję.
+Nie wypisuj komunikatów diagnostycznych podczas uruchamiania na stdout.
 
-Dla SSE (nie dotyczy serwera typu stdio)
+## Lokalne kontenery HTTP
 
-1. **Skonfiguruj sieć**: Upewnij się, że serwer jest dostępny na oczekiwanym porcie
-1. **Połącz klientów**: Użyj lokalnych adresów URL połączenia, takich jak `http://localhost:3000`
+Użyj znajdującego się w repozytorium [kalkulatora w Javie](../samples/java/calculator/README.md),
+implementującego nowoczesny protokół MCP, a nie niezwiązanego z nim, starszego serwera pogodowego.
+Jego plik Dockerfile buduje aplikację w oparciu o Java 25 i Maven 3.9.16.
+
+W katalogu `03-GettingStarted/samples/java/calculator`uruchom:
+
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
+
+Nadpisanie adresu pozwala usłudze odbierać ruch **wewnątrz kontenera**.
+Port hosta pozostaje dostępny tylko przez loopback. Nie zmieniaj mapowania portu hosta na
+`0.0.0.0` ani nie udostępniaj go w internecie: ten lokalny kalkulator nie jest
+zdalną usługą z uwierzytelnianiem.
+
+Połącz się z Inspector 2.18.0:
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
+
+Nowoczesny transport Streamable HTTP wykorzystuje samodzielne żądania POST, a nie `/sse`,
+`initialize`, identyfikatory sesji ani samodzielny strumień GET powiadomień. SDK
+ustawia `MCP-Protocol-Version`, `Mcp-Method`, a w przypadku nazwanych operacji także
+`Mcp-Name`, zgodnie z treścią JSON-RPC.
 
 ## Wdrażanie w chmurze
 
-Serwery MCP można wdrażać na różnych platformach chmurowych:
+Usługi kontenerowe, Kubernetes i odpowiednie platformy serverless mogą obsługiwać
+ten sam protokół. Zanim udostępnisz ten lokalny przykład, zaimplementuj i zweryfikuj:
 
-- **Funkcje bezserwerowe (Serverless Functions)**: Wdróż lekkie serwery MCP jako funkcje bezserwerowe
-- **Usługi kontenerowe**: Użyj usług takich jak Azure Container Apps, AWS ECS lub Google Cloud Run
-- **Kubernetes**: Wdróż i zarządzaj serwerami MCP w klastrach Kubernetes dla wysokiej dostępności
+1. HTTPS i autoryzację zgodne z
+   [aktualnymi wymaganiami dotyczącymi autoryzacji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Dokładne zasady dotyczące zaufanych nagłówków Host i Origin dla wdrożonego punktu końcowego.
+1. Przechowywanie sekretów, weryfikację odbiorcy tokenu i autoryzację przy każdej operacji.
+1. Limity żądań, anulowanie, limity czasu, sondy kondycji oraz logowanie do stderr lub telemetrii.
+1. W razie potrzeby współdzielone, trwałe miejsce przechowywania jawnych uchwytów aplikacji, z
+   powiązaniem z wywołującym, terminem wygaśnięcia i autoryzacją dla każdej operacji.
 
-### Przykład: Azure Container Apps
+Nie używaj sesji protokołu jako tożsamości ani mechanizmu autoryzacji. Skonfiguruj
+klienta dla wdrożonego `/mcp` punktu końcowego i zweryfikuj wykrywanie, każde udostępnione
+narzędzie, odrzucanie nieprawidłowych nagłówków routingu oraz błąd nieobsługiwanej wersji `-32022`.
 
-Azure Container Apps obsługuje wdrażanie serwerów MCP. To wciąż praca w toku i obecnie obsługuje serwery SSE.
+**Ograniczenia weryfikacji:** lokalne testy protokołu w Javie można uruchomić bez zasobów chmurowych.
+Budowanie obrazu Dockera, przygotowanie platformy, publiczny ruch przychodzący i bieżące
+działanie autoryzacji w chmurze nadal wymagają sprawdzenia w Twoim środowisku.
+To ćwiczenie nie obejmuje wdrożenia w chmurze ani tworzenia płatnych zasobów.
 
-Oto, jak możesz to zrobić:
+## Rozwiązywanie problemów
 
-1. Sklonuj repozytorium:
+Jeśli lokalny kontener nie chce się uruchomić, sprawdź komunikaty Dockera i to, czy port
+8080 nie jest już zajęty. Jeśli Inspector nie może się połączyć, sprawdź, czy kontener
+działa i czy port hosta jest powiązany z adresem loopback.
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+## Sprawdź swoją wiedzę
 
-1. Uruchom lokalnie, aby przetestować:
+1. Dlaczego przykład kontenera wiąże port hosta z `127.0.0.1`?
+2. Czy sesja protokołu MCP jest mechanizmem uwierzytelniania?
 
-  ```sh
-  uv venv
-  uv sync
+Powiązanie z adresem loopback ogranicza dostęp z innych hostów. Sesje protokołu nie są
+mechanizmem uwierzytelniania; zamiast tego stosuj autoryzację przy każdej operacji.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+## Podsumowanie
 
-  uv run fastapi dev main.py
-  ```
+Uruchamiaj serwery lokalne z ograniczonym dostępem i przed wdrożeniem serwera z dostępem zdalnym zweryfikuj
+kontrolę transportu i autoryzacji.
 
-1. Aby spróbować lokalnie, utwórz plik *mcp.json* w katalogu *.vscode* i dodaj następującą zawartość:
+## Dodatkowe materiały
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
-
-  Po uruchomieniu serwera SSE, możesz kliknąć ikonę odtwarzania w pliku JSON, powinieneś teraz zobaczyć, że narzędzia serwera są wykrywane przez GitHub Copilot, zobacz ikonę narzędzi.
-
-1. Aby wdrożyć, uruchom następujące polecenie:
-
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
-
-I już, wdroż to lokalnie lub do Azure krok po kroku.
-
-## Dodatkowe zasoby
-
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Artykuł o Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Repozytorium Azure Container Apps MCP](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Omówienie Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Wymagania dotyczące transportu MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Najlepsze praktyki bezpieczeństwa MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Co dalej
 
-- Dalej: [Zaawansowane tematy serwera](../10-advanced/README.md)
+Przejdź do [praktycznej implementacji](../../04-PracticalImplementation/README.md).
+Jeśli chcesz zgłębić temat, zapoznaj się z [zaawansowanymi zagadnieniami dotyczącymi serwerów](../10-advanced/README.md).
 
 ---
 

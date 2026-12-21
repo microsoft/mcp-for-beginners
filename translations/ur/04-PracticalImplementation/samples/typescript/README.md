@@ -1,83 +1,93 @@
-# نمونہ
+# TypeScript کا عملی سرور
 
-یہ MCP سرور کے لیے ایک ٹائپ اسکرپٹ نمونہ ہے
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-یہاں ایک ٹول بنانے کی مثال ہے:
+Node.js استعمال کریں `26.14.0`, `@modelcontextprotocol/server` `2.4.0`، اور Zod
+`4.6.7`۔ یہ
+[عملی نفاذ کے سبق](../../README.md)، جس کا تخمینہ 60–120
+منٹ ہے، سیٹ اپ اور ڈاؤن لوڈز کے وقت کے علاوہ۔ TypeScript اور MCP ٹولز کی بنیادی معلومات رکھیں۔
+آپ سرور بنائیں گے اور چلائیں گے، اس کے ٹائپ شدہ ٹول اور ریسورس کو آزمائیں گے، اور
+شناخت کریں گے کہ کون سے جوابات مصنوعی ہیں۔
+SDK وہ لائبریری ہے جسے سرور بنانے کے لیے استعمال کیا جاتا ہے۔ ریسورس ٹیمپلیٹ متغیر حصے والے
+پتوں کی وضاحت کرتا ہے، اور توثیق ٹول کے آرگیومنٹس کی اقسام کی جانچ کرتی ہے۔
+مانیٹرنگ ایونٹس وہ پیغامات ہیں جو پروگرام پیش آنے والے واقعات کا ریکارڈ رکھنے کے لیے جاری کرتا ہے۔
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) ٹائپ شدہ ٹول کی رجسٹریشن، توثیق،
+مانیٹرنگ ایونٹس، اور `test://{query}` ریسورس ٹیمپلیٹ دکھاتا ہے۔ اس کے `demo-model`
+تکمیل اور تلاش کے نتائج مصنوعی ہیں؛ کسی فراہم کنندہ کی اسناد
+درکار نہیں۔ تکمیل کے اختیارات حقیقی اسٹریمنگ یا ماڈل
+تیار کرنے کا نفاذ نہیں ہیں۔
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## انسٹال کریں، بنائیں، اور چلائیں
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+اس ڈائریکٹری سے:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## انسٹال کریں
-
-مندرجہ ذیل کمانڈ چلائیں:
-
-```bash
-npm install
-```
-
-## چلائیں
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**دستخطی دستبرداری**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ اگرچہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنی مادری زبان میں ہی معتبر ماخذ سمجھی جانی چاہیے۔ اہم معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم پر عائد نہیں ہوتی۔
+سرور معیاری اِن پٹ کے ذریعے کلائنٹ کا انتظار کرتا ہے/آؤٹ پٹ (stdio)۔ یہ
+`serveStdio` موجودہ پروٹوکول شروع کرنے اور پرانے کنکشن
+کے آغاز کو مسترد کرنے کے لیے استعمال کرتا ہے۔ لاگز معیاری خرابی کے آؤٹ پٹ (stderr)میں جاتے ہیں، معیاری آؤٹ پٹ (stdout),
+میں نہیں، جو پروٹوکول کے پیغامات لے کر جاتا ہے۔
+اسے روکنے کے لیے Ctrl+C دبائیں۔ Inspector کے بغیر آزمانے کے لیے، اسے روکیں اور
+نیچے دیے گئے مشترکہ ٹیسٹ چلائیں؛ وہ اپنا سرور خود شروع کرتے ہیں۔
+
+## دونوں Node نفاذات کی جانچ کریں
+
+مشترکہ ٹیسٹ سوٹ یہاں موجود ہے
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+اس کی کلائنٹ انحصار بھی انسٹال کریں:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+دریافت کے ذریعے کلائنٹ جان سکتا ہے کہ سرور کن چیزوں کی معاونت کرتا ہے۔ چار جانچیں
+دونوں سرور شروع کرتی ہیں اور دریافت، ٹول اور ریسورس کے آپریشنز، نامعتبر ماڈلز،
+اور غیر معاون ورژنز کا احاطہ کرتی ہیں۔ یہ
+نتائج اور کیش میٹاڈیٹا کا بھی معائنہ کرتی ہیں: کیش میٹاڈیٹا بتاتا ہے کہ آیا کوئی نتیجہ
+محفوظ اور دوبارہ استعمال کیا جا سکتا ہے۔
+چار کامیاب ٹیسٹ اور کوئی ناکامی نہ ہونے کی توقع رکھیں۔ اگر کوئی انحصار غائب ہو تو دیکھیں
+کہ `npm ci` دونوں ڈائریکٹریوں میں کامیابی سے مکمل ہوا۔ اگر بلڈ موجود نہیں تو
+`npm run build` اس ڈائریکٹری میں دوبارہ چلائیں۔
+
+## مرتب شدہ سرور کا معائنہ کریں
+
+پہلے [Inspector CLI کا سیٹ اپ](../../README.md#inspector-cli-setup) مکمل کریں:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+اس نمونے میں HTTP listener یا OAuth نفاذ شامل نہیں ہے۔ OAuth ایک
+فریم ورک ہے جو سروسز تک رسائی دینے کے لیے استعمال ہوتا ہے۔ اس سب پروسیس
+ٹرانسپورٹ کو بغیر توثیق والی ریموٹ سروس کے طور پر دستیاب نہ کریں۔
+
+## جانچیں اور آگے بڑھیں
+
+ٹائپ شدہ `completion` رجسٹریشن یہاں تلاش کریں [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+ماڈل سے رابطہ کیے بغیر یہ کیا واپس کرتا ہے؟
+
+سرور ٹائپ شدہ ٹول رجسٹریشن استعمال کرتا ہے اور اِن پٹس کی توثیق کرتا ہے۔ اس کے تکمیلی
+اور ریسورس کے نتائج مصنوعی ہیں؛ کسی فراہم کنندہ سے رابطہ نہیں کیا جاتا۔ واپس جائیں
+[سبق کی مشق پر](../../README.md#exercise) یا آزمائیں
+[صفحہ بندی](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

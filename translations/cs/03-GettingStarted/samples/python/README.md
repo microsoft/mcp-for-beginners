@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Ukázka kalkulačky MCP v Pythonu
 
+Tato lekce odpovídá specifikaci [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Použijte CPython **3.13.17** a **mcp==2.3.0**.
 
+Tato volitelná ukázka doplňuje lekci [o vašem prvním serveru](../../01-first-server/README.md).
+Zpřístupňuje čtyři aritmetické nástroje prostřednictvím místního připojení stdio; ne
+vyžaduje službu AI ani klíč API.
 
-Jednoduchá implementace Model Context Protocol (MCP) serveru v Pythonu, která poskytuje základní funkcionalitu kalkulačky.
+## Co se naučíte
 
+Spusťte místní kalkulačku a zjistěte, jak hlásí neplatné dělení.
 
-## Instalace
+## Předpoklady
 
-Nainstalujte požadované závislosti:
+Projděte si výše uvedenou lekci o prvním serveru a použijte CPython 3.13.17 se sadou
+MCP SDK pro Python.
 
-```bash
-pip install -r requirements.txt
-```
+## Nastavení a spuštění
 
-Nebo nainstalujte MCP Python SDK přímo:
+Z tohoto adresáře:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Použití
-
-### Spuštění serveru
-
-Server je navržen tak, aby jej používali MCP klienti (jako Claude Desktop). Pro spuštění serveru:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Poznámka**: Při přímém spuštění v terminálu uvidíte chyby validace JSON-RPC. Toto je normální chování – server čeká na správně formátované zprávy od MCP klientů.
+V systému macOS nebo Linux aktivujte prostředí pomocí `source .venv/bin/activate`.
+Server čeká na JSON-RPC na stdin. Nakonfigurujte moderního hostitele MCP pomocí
+spustitelného souboru Pythonu z tohoto prostředí a absolutní cesty ke skriptu.
+Je normální, že proces čeká na klienta, místo aby zobrazil webovou stránku.
+Zastavíte ho stisknutím Ctrl+C.
 
-### Testování funkcí
+## Co se naučíte a ověříte
 
-Pro otestování, že funkce kalkulačky fungují správně:
+SDK generuje schémata pro `add`, `subtract`, `multiply`, a `divide`.
+Každé schéma popisuje očekávané vstupy nástroje. Při použití stdio klient a
+server komunikují prostřednictvím standardního vstupu a výstupu.
+Dělení nulou vrací `isError: true`; nejde o řetězec, který by vypadal jako úspěšný výsledek.
+Ukázka používá nativní zjišťování a metadata SDK, nikoli vlastní obálky
+proudů, které vkládají verze nebo přepisují chybové odpovědi.
 
-```bash
-python test_calculator.py
+Z kořenového adresáře repozitáře:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Viz [společná testovací matice](../../tests/python/README.md) pro pokrytí na úrovni protokolu
+a omezení. `test_calculator.py` také běží samostatně pomocí pytest.
 
 ## Řešení problémů
 
-### Chyby importu
+Pokud Python nedokáže importovat `mcp`, aktivujte virtuální prostředí a nainstalujte
+`requirements.txt` z adresáře této ukázky. Pokud chybí `pytest` , nainstalujte
+testovací požadavky uvedené výše. Hostitel by měl spouštět server jako podproces stdio,
+nikoli se připojovat k portu HTTP.
 
-Pokud se vám zobrazí `ModuleNotFoundError: No module named 'mcp'`, nainstalujte MCP Python SDK:
+Vzor zdrojového kódu: [oficiální nástroje SDK](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Ověřte si, co jste se naučili
 
-### Chyby JSON-RPC při přímém spuštění
+Co se stane, když je dělitel nula? Nástroj vrátí chybový výsledek.
 
-Chyby jako "Invalid JSON: EOF while parsing a value" při přímém spuštění serveru jsou očekávané. Server potřebuje zprávy od MCP klientů, nikoli přímý vstup z terminálu.
+## Shrnutí
+
+Místní server zpřístupňuje čtyři aritmetické nástroje a odmítá dělení nulou.
+
+## Co dál
+
+Pokračujte lekcí [o vašem prvním klientovi](../../02-client/README.md).
 
 ---
 

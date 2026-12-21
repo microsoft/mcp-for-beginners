@@ -1,248 +1,236 @@
 # MCP-ga alustamine
 
-> [!NOTE]
-> Selle õppetüki Java HTTP näide kasutab pärandatud HTTP+SSE transporti ja
-> sihib MCP-ga ühilduvat SDK-d `2025-11-25`. Uute kaugserverite puhul kasutage
-> `2026-07-28` Streamable HTTP transporti ja kontrollige tugi oma SDK-s.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tere tulemast oma esimestesse sammudesse Model Context Protocoli (MCP) kasutamisel! Olenemata sellest, kas olete MCP-s uus või soovite oma teadmisi süvendada, juhendab see juhend teid olulise seadistuse ja arendusprotsessi kaudu. Avastate, kuidas MCP võimaldab sujuvat integreerimist AI mudelite ja rakenduste vahel ning õpite kiiresti valmis seadistama oma keskkonda MCP-põhiste lahenduste ehitamiseks ja testimiseks.
+**Tase:** Algaja. **Eeldatav kestus:** 45–90 minutit, seadistusaega arvestamata.
+**Eeldused:** [Põhimõisted](../../01-CoreConcepts/README.md) ja valitud keele algteadmised
+.
 
-> TLDR; Kui ehitate AI-rakendusi, siis teate, et saate lisada tööriistu ja muid ressursse oma LLM-ile (suurkeele mudelile), et teha LLM rohkem teadlikuks. Kuid kui paigutate need tööriistad ja ressursid serverisse, saavad rakendus ja serveri võimalused olla kasutatavad iga kliendi poolt, kellel on või ei ole LLM-i.
+**Teekond:** [Eelmine: Põhimõisted](../../01-CoreConcepts/README.md) |
+[Järgmine: Kliendi loomine](../02-client/README.md).
+
+Tere tulemast Model Context Protocoli esimestele sammudele (MCP)! Olenemata sellest, kas tutvud MCP-ga esimest korda või soovid oma teadmisi süvendada, juhendab see juhend sind vajalike seadistus- ja arendustoimingute käigus. Saad teada, kuidas MCP võimaldab tehisintellekti mudelite ja rakenduste sujuvat lõimimist ning kuidas keskkond kiiresti MCP-lahenduste loomiseks ja testimiseks valmis seada.
+
+> Lühidalt: kui lood tehisintellekti rakendusi, tead, et saad LLM-ile lisada tööriistu ja muid ressursse (suure keelemudeli), et muuta LLM teadmiste poolest võimekamaks. Kui aga paigutad need tööriistad ja ressursid serverisse, saavad rakenduse ja serveri võimalusi kasutada kõik kliendid,/ka ilma LLM-ita.
 
 ## Ülevaade
 
-See õppetükk annab praktilisi juhiseid MCP keskkondade seadistamiseks ja esimest MCP rakenduste ehitamiseks. Õpite, kuidas seadistada vajalikke tööriistu ja raamistikke, ehitada lihtsaid MCP servereid, luua hostrakendusi ja testida oma rakendusi.
+Selles õppetunnis juhendatakse sind lihtsa MCP-serveri loomisel ja testimisel. Järgmises
+õppetunnis tutvustatakse sellega ühenduvat klienti.
 
-Model Context Protocol (MCP) on avatud protokoll, mis standardiseerib, kuidas rakendused annavad LLM-idele konteksti. Mõelge MCP-le nagu AI rakenduste USB-C pordile – see pakub standardiseeritud viisi AI mudelite ühendamiseks erinevate andmeallikate ja tööriistadega.
+Model Context Protocol (MCP) on avatud protokoll, mis standardib viisi, kuidas rakendused annavad LLM-idele konteksti. Mõtle MCP-st kui tehisintellekti rakenduste USB-C-pordist – see pakub standardset viisi tehisintellekti mudelite ühendamiseks eri andmeallikate ja tööriistadega.
 
 ## Õpieesmärgid
 
-Selle õppetüki lõpuks suudate:
+Selle õppetunni lõpuks oskad:
 
-- Seadistada arenduskeskkonnad MCP jaoks C#, Java, Python, TypeScript ja Rust keeltes
-- Ehita ja juuruta põhilised MCP serverid kohandatud funktsioonidega (ressursid, promptid ja tööriistad)
-- Luua hostrakendused, mis ühenduvad MCP serveritega
-- Testida ja siluda MCP rakendusi
+- seadistada MCP arenduskeskkonna keeltes C#, Java, Python, TypeScript ja Rust
+- luua kohaliku MCP-serveri koos keelepõhiste tööriistade ja ressurssidega
+- serverit testida ja levinud seadistusprobleeme lahendada
 
-## MCP keskkonna seadistamine
+## MCP-keskkonna seadistamine
 
-Enne MCP-ga töötamise alustamist on oluline ette valmistada oma arenduskeskkond ja mõista põhilist töövoogu. See jaotis juhendab teid algsete seadistusetappide kaudu, et MCP-ga sujuvalt alustada.
+Enne MCP-ga töötamise alustamist on oluline ette valmistada arenduskeskkond ja mõista põhitöövoogu. Selles jaotises tutvustatakse esialgseid seadistustoiminguid, et MCP-ga alustamine sujuks tõrgeteta.
 
-### Eeltingimused
+### Eeldused
 
-Enne MCP arendusse sukeldumist veenduge, et teil oleks:
+Enne MCP arendusse süvenemist veendu, et sul on olemas:
 
-- **Arenduskeskkond**: valitud keeltele (C#, Java, Python, TypeScript või Rust)
-- **IDE/Toimetaja**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm või mõni kaasaegne koodiredaktor
+- **Arenduskeskkond**: Valitud keele jaoks (C#, Java, Python, TypeScript või Rust)
+- **IDE/Redaktor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm või mõni tänapäevane koodiredaktor
 - **Paketihaldurid**: NuGet, Maven/Gradle, pip, npm/yarn või Cargo
-- **API võtmed**: mis tahes AI teenuste jaoks, mida plaanite oma hostrakendustes kasutada
+- **API-võtmed**: Kohaliku serveri jaoks pole neid vaja. Tehisintellekti
+  teenust kasutavad näited võivad võtit vajada; ära lisa seda kunagi lähtekoodihoidlasse.
 
-## Põhiline MCP serveri struktuur
+## MCP-serveri põhistruktuur
 
-MCP server sisaldab tavaliselt:
+MCP-server sisaldab tavaliselt järgmist:
 
-- **Serveri konfiguratsioon**: port, autentimine ja muud seaded
-- **Ressursid**: andmed ja kontekst, mida tehakse LLM-idele kättesaadavaks
-- **Tööriistad**: funktsioonid, mida mudelid saavad kutsuda
-- **Promptid**: tekstiloomise või struktuuri mallid
+- **Serveri konfiguratsioon**: Pordi, autentimise ja muude seadete seadistamine
+- **Ressursid**: LLM-idele kättesaadavaks tehtavad andmed ja kontekst
+- **Tööriistad**: Funktsioonid, mida mudelid saavad käivitada
+- **Viibad**: Teksti loomiseks või struktureerimiseks mõeldud mallid
 
-Siin on lihtsustatud näide TypeScriptis:
+Harjutuses lood serveri, registreerid tööriista ja käivitad selle päringute
+käsitlemiseks. TypeScripti näites registreeritakse ka tervitusressurss
+ja koodiülevaatuse viip.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Kuidas näeb välja üks päring ja vastus
 
-// Loo MCP server
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK koostab sinu eest JSON-RPC ümbrise, kuid logide või Inspectori jälgede
+lugemisel on kasulik see ära tunda. Siin on `tools/call` loodava tööriista
+`add` päring ja sellele järgnev tulemus. Struktuur vastab
+kursuse [ühisele juhtmeprotokolli transkriptsioonile](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Lisa lisatööriist
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Lisa dünaamiline tervituse ressurss
-server.resource(
-  "file",
-  // Parameeter 'list' kontrollib, kuidas ressurss saadavalolevaid faile loetleb. Selle väärtuse määramine undefined-iks keelab selle ressurssi puhul failide loetelu.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Lisa failiresurss, mis loeb faili sisu
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Alusta sõnumite vastuvõtmist stdin-ist ja sõnumite saatmist stdout-i
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Eelnevas koodis me:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Impordime vajalikud klassid MCP TypeScript SDK-st.
-- Loome ja konfigureerime uue MCP serveri instantsi.
-- Registreerime kohandatud tööriista (`calculator`) käsitlejafunktsiooniga.
-- Käivitame serveri MCP päringute vastuvõtmiseks.
+| Väli | Tähendus |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 raamistik. Vastuses korratakse päringu `id` väärtust, et klient saaks need siduda. Uuesti proovimisel kasutatakse uut `id`. |
+| `method`, `params.name`, `params.arguments` | Tegevus: käivita `add` tööriist nende argumentidega. |
+| `_meta` › `protocolVersion` | Iga päringu korral kohustuslik. Kui server versiooni ei toeta, vastab ta `-32022` . |
+| `_meta` › `clientCapabilities` | Kohustuslik iga päringu korral, ka siis, kui see on tühi. Serverid EI TOHI varasematest päringutest tuletada võimalusi. |
+| `_meta` › `clientInfo` | Valikuline. Kliendid PEAKSID selle saatma. See on kasutaja enda teatatud ja kontrollimata, seega serverid EI PEAKS seda turvaotsuste tegemisel kasutama. Mandaadid edastatakse transpordikihis, näiteks HTTP `Authorization` päises, mitte siin. |
+| `result.resultType` | Kohustuslik 2026-07-28 tulemustes. `complete` tähendab, et tegemist on lõpliku vastusega. |
+| `result.content` | Tööriista väljund. Ka nurjunud tööriistakutse tagastab tulemuse, milles on `isError: true`. |
+| `result._meta` › `serverInfo` | Valikuline. Serverid PEAKSID selle saatma; see on kasutaja enda teatatud, nagu `clientInfo`. |
+
+Enne seda päringut ei toimu `initialize` käepigistust ega määrata seansi ID-d: iga
+päring sisaldab oma versiooni ja võimalusi. HTTP korral kajastatakse samad väärtused
+ka `Mcp-Method`, `Mcp-Name`ja `MCP-Protocol-Version`
+päistes, millega tutvud jaotises [HTTP voogedastus](../06-http-streaming/README.md).
+Päringupõhiste väljade täieliku loendi leiad jaotisest
+[Üldväljad: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Testimine ja silumine
 
-Enne MCP serveri testimise alustamist on oluline mõista saadaval olevaid tööriistu ja parimaid lähenemisviise silumiseks. Tõhus testimine tagab, et teie server käitub ootuspäraselt ja aitab kiiresti tuvastada ning lahendada võimalikke probleeme. Järgmine jaotis kirjeldab soovitatud lähenemisi MCP rakenduse valideerimiseks.
+Enne MCP-serveri testimise alustamist on oluline mõista saadaolevaid tööriistu ja silumise häid tavasid. Tõhus testimine tagab, et server käitub ootuspäraselt, ning aitab probleeme kiiresti tuvastada ja lahendada. Järgmises jaotises kirjeldatakse MCP teostuse kontrollimiseks soovitatavaid meetodeid.
 
-MCP pakub tööriistu, mis aitavad teil servereid testida ja siluda:
+MCP pakub serverite testimiseks ja silumiseks tööriistu:
 
-- **Inspector tööriist**, selle graafilise kasutajaliidese abil saate ühendada serveriga ja testida tööriistu, promptide ja ressursse.
-- **curl**, samuti saate serveriga ühenduda käsureatööriistaga nagu curl või teiste klientidega, mis suudavad luua ja käivitada HTTP käske.
+- **Inspectori tööriist**, see graafiline liides võimaldab luua ühenduse serveriga ning testida selle tööriistu, viipasid ja ressursse.
+- **curl**, serveriga saab ühenduse luua ka käsureatööriistaga curl või muu kliendiga, millega saab HTTP-päringuid luua ja käivitada.
 
-### MCP Inspector kasutamine
+### MCP Inspectori kasutamine
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalne testimise tööriist, mis aitab teil:
+Tööriist [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalne testimistööriist, mis aitab sul:
 
-1. **Avastada serveri võimalusi**: automaatselt tuvastada saadaolevad ressursid, tööriistad ja promptid
-2. **Testida tööriista täitmist**: proovida erinevaid parameetreid ja näha vastuseid reaalajas
-3. **Vaadata serveri metaandmeid**: uurida serveri infot, skeeme ja konfiguratsioone
+1. **serveri võimalusi tuvastada**: saada automaatselt teada saadaolevad ressursid, tööriistad ja viibad
+2. **tööriistade käivitamist testida**: proovida eri parameetreid ja näha vastuseid reaalajas
+3. **serveri metaandmeid vaadata**: uurida serveri teavet, skeeme ja konfiguratsioone
 
 ```bash
-# nt TypeScript, MCP Inspectori installimine ja käitamine
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Kui käivitate ülaltoodud käsud, avab MCP Inspector teie brauseris kohaliku veebiliidese. Te näete armatuurlaua vaadet, kus on registreeritud teie MCP serverid koos nende tööriistade, ressursside ja promptidega. Liides võimaldab interaktiivselt testida tööriistade kasutamist, uurida serveri metaandmeid ja jälgida vastuseid reaalajas, mis lihtsustab MCP serveri rakenduste valideerimist ja silumist.
+Käivita see valmis ehitatud [TypeScripti lahendusest](./solution/typescript/README.md).
+Vali Inspectoris tänapäevane protokolliversioon, loo seejärel serveriga ühendus ja
+loetle selle tööriistad. Kui npm-i registris pole versiooni 2.18.0 saadaval, vaata
+jaotist [Inspectori õppetund](../13-mcp-inspector/README.md#installation) ametliku väljalaske
+alternatiivi kohta.
 
-Siin on ekraanipilt sellest, kuidas see võib välja näha:
+See vana Inspectori 0.8.0 kuvatõmmis näitab ühendatud stdio-serverit:
+näha on roheline **ühenduse loodud** indikaator. Selle paigutus ja vahekaardid ei ole
+Inspectori 2.18.0 juhendmaterjal.
 
-![MCP Inspector serveri ühendus](../../../../translated_images/et/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0, kus on näha ühendatud stdio-server ja roheline ühenduse loomise indikaator.](../../../../translated_images/et/connected.73d1e042c24075d3.webp)
 
-## Levinud seadistamisprobleemid ja lahendused
+## Levinud seadistusprobleemid ja lahendused
 
 | Probleem | Võimalik lahendus |
 |-------|-------------------|
-| Ühendus keelatud | Kontrollige, kas server töötab ja port on õige |
-| Tööriista täitmise vead | Kontrollige parameetrite valideerimist ja veahaldust |
-| Autentimise tõrked | Kinnitage API võtmed ja õigused |
-| Skeemi valideerimise vead | Veenduge, et parameetrid vastavad määratletud skeemile |
-| Server ei käivitu | Kontrollige pordikonflikte või puuduvad sõltuvused |
-| CORS vead | Konfigureerige õiged CORS päised ristallikate päringuteks |
-| Autentimise probleemid | Kontrollige tokeni kehtivust ja õiguseid |
+| Ühendusest keelduti | Kontrolli, kas server töötab ja port on õige |
+| Tööriista käivitamise vead | Vaata üle parameetrite valideerimine ja veakäsitlus |
+| Autentimise nurjumine | Kontrolli API-võtmeid ja õigusi |
+| Skeemi valideerimise vead | Veendu, et parameetrid vastavad määratletud skeemile |
+| Server ei käivitu | Kontrolli, ega pordid pole konfliktis ja sõltuvused pole puudu |
+| CORS-i vead | Seadista nõuetekohased CORS-päised päritoluüleste päringute jaoks |
+| Autentimise probleemid | Kontrolli loa kehtivust ja õigusi |
 
 ## Kohalik arendus
 
-Kohalikuks arenduseks ja testimiseks saate MCP servereid jooksutada otse oma masinas:
+Kohalikus arenduses saab klient käivitada serveri alamprotsessina ja
+vahetada sõnumeid standardse sisendi ja väljundi kaudu (stdio).
+[TypeScripti lahendus](./solution/typescript/README.md) selgitab, kuidas seda luua
+ja käivitada. See ootab MCP-sõnumeid stdin-ist ega ava HTTP-porti;
+ära proovi sellega brauseri URL-i kaudu ühendust luua.
 
-1. **Käivita serveri protsess**: Käivita oma MCP serveri rakendus
-2. **Seadista võrk**: Veenduge, et serverile pääseb ligi oodataval pordil
-3. **Ühenda kliendid**: Kasutage kohaliku ühenduse URL-e nagu `http://localhost:3000`
+## Esimese MCP-serveri loomine
 
-```bash
-# Näide: TypeScript MCP serveri lokaalne käivitamine
-npm run start
-# Server töötab aadressil http://localhost:3000
-```
+Oleme käsitlenud [põhimõisteid](../../01-CoreConcepts/README.md) eelmises õppetunnis; nüüd on aeg need teadmised rakendada.
 
-## Oma esimese MCP serveri ehitamine
+### Mida server teha saab
 
-Oleme eelnevas õppetükis käsitlenud [Põhimõisteid](../../01-CoreConcepts/README.md), nüüd on aeg seda teadmist rakendada.
+Enne koodi kirjutamist tuletame meelde, mida server teha saab:
 
-### Mida server suudab teha
+MCP-server saab näiteks:
 
-Enne koodi kirjutamist tuletame meelde, mida server suudab teha:
+- pääseda ligi kohalikele failidele ja andmebaasidele
+- ühenduda kaug-API-dega
+- teha arvutusi
+- lõimuda teiste tööriistade ja teenustega
+- pakkuda suhtlemiseks kasutajaliidest
 
-MCP server võib näiteks:
-
-- Ligipääs kohalikele failidele ja andmebaasidele
-- Ühendus kaug-API-dega
-- Teha arvutusi
-- Integreeruda teiste tööriistade ja teenustega
-- Pakkuda kasutajaliidest suhtlemiseks
-
-Suurepärane, nüüd kui teame, mida me teha saame, alustame koodi kirjutamist.
+Hästi, nüüd kui teame, mida serveriga teha saab, hakkame koodi kirjutama.
 
 ## Harjutus: serveri loomine
 
-Serveri loomiseks peate järgima neid samme:
+Vali üks keel ja järgi selle jaotist igas etapis. Serveri loomiseks:
 
-- Paigaldama MCP SDK.
-- Loome projekti ja seadistama projekti struktuuri.
-- Kirjutama serveri koodi.
-- Testima serverit.
+- Paigalda MCP SDK.
+- Loo projekt ja seadista selle struktuur.
+- Kirjuta serveri kood.
+- Testi serverit.
 
 ### -1- Projekti loomine
 
 #### TypeScript
 
+Kasuta hoidlas olevat [TypeScripti lahendust](solution/typescript/README.md)või loo uus ES-mooduli projekt:
+
 ```sh
-# Loo projekti kataloog ja algata npm projekt
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Loo projekti kaust
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Ava kaust Visual Studio Code'is - Jäta see vahele, kui kasutad mõnda teist IDE-d
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java jaoks loo Spring Boot projekt:
+Java jaoks loo Spring Booti projekt:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Paki lahti zip-fail:
+Paki ZIP-fail lahti:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# valikuline eemaldada kasutamata test
-rm -rf src/test/java
 ```
 
-Lisa järgmine täielik konfiguratsioon oma *pom.xml* faili:
+Lisa oma *pom.xml* faili järgmine täielik konfiguratsioon:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Lisa järgmine täielik konfiguratsioon oma *pom.xml* faili:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Lisa järgmine täielik konfiguratsioon oma *pom.xml* faili:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Lisa järgmine täielik konfiguratsioon oma *pom.xml* faili:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,35 +318,38 @@ Lisa järgmine täielik konfiguratsioon oma *pom.xml* faili:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
 
-#### Rust
+Hoidlas olev näidis kasutab Spring Booti 4.1.2, Spring AI 2.1.0, MCP Java SDK-d
+2.2.0 ja Java 25. Snapshot- ega milestone-hoidlaid pole vaja.
+
+Vali iseseisev tänapäevane protokoll, mida pakutakse aadressil `/mcp`, failis
+*src/main/resources/application.properties*. Ära tugine transpordi
+vaikeseadetele ega asenda seda päranduseks olevat seansipõhist Streamable HTTP režiimi:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Kohaliku HTTP-serveri jaoks kopeeri hoidlas olev
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+oma projekti samale paketiteele. See valideerib loopback-ühenduse jaoks Host- ja Origin-päiseid. Server on kohalik näidis, mitte turvaline kaug-
+juurutus.
+Rust
+
+#### -2- Sõltuvuste lisamine
 
 ```sh
 mkdir calculator-server
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Sõltuvuste lisamine
+### Nüüd, kui projekt on loodud, lisame järgmisena sõltuvused:
 
-Nüüd, kui sul on projekt loodud, lisame järgmise sammuna sõltuvused:
+TypeScript
 
-#### TypeScript
+#### Kasuta Node.js 26.14.0 LTS-i. Paigalda tükeldatud SDK, mitte päranduseks olevat monoliitset paketti:
+
+Python
 
 ```sh
-# Kui pole veel installitud, paigalda TypeScript globaalsetena
-npm install typescript -g
-
-# Paigalda MCP SDK ja Zod skeemi valideerimiseks
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
-#### Python
+#### macOS-is või Linuxis aktiveeri keskkond hoopis käsuga
 
 ```sh
-# Loo virtuaalne keskkond ja paigalda sõltuvused
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
 
-#### Java
-
-```bash
-cd calculator-server
-./mvnw clean install -DskipTests
-```
+. `source venv/bin/activate`
+Java
 
 #### Rust
 
+```bash
+./mvnw clean install -DskipTests
+```
+
+#### -3- Projektifailide loomine
+
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Projekti failide loomine
+### TypeScript
 
-#### TypeScript
+#### Pakett
 
-Ava *package.json* fail ja asenda selle sisu alljärgnevaga, et kindlustada serveri ehitus ja käivitamine:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Loo fail *tsconfig.json* järgmise sisuga:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Loo kataloog oma lähtekoodile:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+lahendus [sisaldab taasesitatavat lukustusfaili ja ehitusskripte. Kasuta selle](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) loomiseks käsku `tsconfig.json`, loo `src/index.ts`ja ehita käsuga `npm run build`.
 
 #### Python
 
-Loo fail *server.py*
-
-```sh
-touch server.py
-```
+Loo redaktoris fail nimega *server.py* .
 
 #### .NET
 
-Paigalda vajalikud NuGet paketid:
+Paigalda vajalikud NuGeti paketid (selles õppetunnis kasutatakse .NET 10 SDK-d):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot projektide jaoks luuakse projektistruktuur automaatselt.
+Java Spring Booti projektide puhul luuakse projekti struktuur automaatselt.
 
 #### Rust
 
-Rustil luuakse *src/main.rs* fail vaikimisi kui käivitad `cargo init`. Ava see fail ja kustuta vaikimisi kood.
+Rusti puhul luuakse *src/main.rs* fail vaikimisi käsu käivitamisel `cargo init`. Ava fail ja kustuta vaikimisi loodud kood.
 
-### -4- Serveri koodi loomine
+### -4- Serverikoodi loomine
 
 #### TypeScript
 
-Loo fail *index.ts* ja lisa järgmine kood:
+Impordi tänapäevane server ja teenindamise sisenemispunkt. Paiguta registreerimised tehasesse; teenindamise sisenemispunkt lisab avastamise, päringupõhised metaandmed ja juhtmeprotokolli tulemusväljad.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Loo MCP server
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Nüüd on sul server olemas, kuid see ei tee palju, parandame selle.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Loo MCP server
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Java jaoks loo põhiserveri komponendid. Esmalt muuda põhirakenduse klassi:
+Java puhul loo serveri põhikomponendid. Esmalt muuda põhirakenduse klassi:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**Vabatahtlikud komponendid tootmisvalmis teenusele:**
+<details>
+<summary>Java diagnostikakomponendid (valikuline)</summary>
 
-Loo käivitamiskonfiguratsioon *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+Need lisandused ei muuda serverit tootmiskeskkonnas turvaliseks;
+kaugjuurutuseks on vaja lisakontrolle.
+
+Loo käivituse konfiguratsioon *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Loo terviseturvajaga *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Loo tervisekontroller *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Loo erandite käsitleja *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Loo erindikäsitleja *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,7 +740,7 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Getid
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Lisa järgmine kood *src/main.rs* faili algusesse. See impordib vajalikud teegid ja moodulid sinu MCP serveri jaoks.
+Lisa järgmine kood faili *src/main.rs* algusesse. See impordib MCP-serveri jaoks vajalikud teegid ja moodulid.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Kalkulaatori server on lihtne, mis lisab kaks arvu kokku. Loo struktuur kalkulaatori päringu esitamiseks.
+Kalkulaatoriserver on lihtne server, mis liidab kaks arvu. Loome struktuuri kalkulaatoripäringu tähistamiseks.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Järgmisena loo struktuur kalkulaatori serveri esitamiseks. See struktuur hoiab tööriista marsruuterit, mida kasutatakse tööriistade registreerimiseks.
+Järgmisena loo struktuur kalkulaatoriserveri tähistamiseks. See struktuur sisaldab tööriistade ruuterit, mida kasutatakse tööriistade registreerimiseks.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Nüüd saame rakendada `Calculator` struktuuri, et luua uus serveri instants ja rakendada serveri käitlejat serveri info pakkumiseks.
+Nüüd saame rakendada `Calculator` struktuuri serveri uue eksemplari loomiseks ja serveri teabe esitamiseks serveri käsitleja rakendamiseks.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Lõpuks peame rakendama põhifunktsiooni serveri käivitamiseks. See funktsioon loob `Calculator` struktuuri instantsi ja teenindab seda standardse sisendi/väljundi kaudu.
+Lõpuks peame serveri käivitamiseks rakendama põhifunktsiooni. See funktsioon loob `Calculator` struktuuri eksemplari ja teenindab seda standardse sisendi/väljundi kaudu.
 
 ```rust
 #[tokio::main]
@@ -896,7 +834,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Server on nüüd seadistatud pakkuma enda kohta põhiteavet. Järgmiseks lisame tööriista, mis teeb liitmise.
+Server on nüüd seadistatud esitama enda kohta põhiteavet. Järgmisena lisame liitmist teostava tööriista.
 
 ### -5- Tööriista ja ressursi lisamine
 
@@ -904,18 +842,21 @@ Lisa tööriist ja ressurss, lisades järgmise koodi:
 
 #### TypeScript
 
+Registreeri tehases täieliku skeemiga tööriist ja ressursimall:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-Sinu tööriist võtab parameetrid `a` ja `b` ning käivitab funktsiooni, mis loob vastuse vormil:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Sinu ressursile pääseb ligi stringi "greeting" kaudu, võtab parameetri `name` ja loob sarnase vastuse tööriistale:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Tööriista tulemused sisaldavad `content`; ressursi tulemused sisaldavad `contents`. SDK lisab `resultType: "complete"` andmed üle protokollipiiri edastamisel.
 
 #### Python
 
 ```python
-# Lisa liitmistööriist
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Lisa dünaamiline tervitusrakendus
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-Ülaltoodud koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Määratlesime tööriista `add`, mis võtab parameetrid `a` ja `b`, mõlemad täisarvud.
-- Lõime ressursi nimega `greeting`, mis võtab parameetri `name`.
+- Määratlesime tööriista `add` mis võtab parameetrid `a` ja `b`, mõlemad täisarvud.
+- Lõime ressursi nimega `greeting` mis võtab parameetri `name`.
 
 #### .NET
 
-Lisa see oma Program.cs faili:
+Lisa see faili Program.cs:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Tööriistad on juba eelnevas sammus loodud.
+Tööriistad on juba eelmises etapis loodud.
 
 #### Rust
 
-Lisa uus tööriist `impl Calculator` plokki:
+Lisa uus tööriist `impl Calculator` ploki sisse:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- Lõplik kood
 
-Lisame viimase koodi, mida serveri käivitamiseks vaja on:
+Lisame viimase koodi, mida serveri käivitamiseks vajame:
 
 #### TypeScript
 
-```typescript
-// Alusta sõnumite vastuvõtmist stdin-lt ja sõnumite saatmist stdout-ile
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Siin on kogu kood:
+Kasuta tehase teenindamiseks pärandühenduse käsitsi seadistamise asemel. Täielik `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Loo MCP server
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Lisa liitmistetööriist
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Lisa dünaamiline tervituse ressurss
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Alusta sõnumite vastuvõtmist stdinist ja sõnumite saatmist stdoutisse
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Loo MCP server
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Lisa liitmiskomplekt
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Lisa dünaamiline tervitusressurss
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Peamine täitmine - see on vajalik serveri käivitamiseks
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Loo Program.cs fail järgmise sisuga:
+Loo fail Program.cs järgmise sisuga:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Sinu täielik põhirakenduse klass peaks välja nägema selline:
+Sinu täielik põhirakenduse klass peaks välja nägema järgmine:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust serveri lõplik kood peaks välja nägema selline:
+Rust-serveri lõplik kood peaks välja nägema järgmine:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1205,9 +1149,13 @@ Käivita server järgmise käsuga:
 
 #### TypeScript
 
+Koosta rakendus enne kliendiga ühenduse loomist:
+
 ```sh
 npm run build
 ```
+
+`npm start` ootab JSON-RPC-päringuid standardse sisendi kaudu. Klient või Inspector käivitab selle protsessi tavaliselt ise.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> MCP Inspector'i kasutamiseks kasuta `mcp dev server.py`, mis automaatselt käivitab Inspectori ja annab vajaliku proksiseansi tokeni. Kui kasutad `mcp run server.py`, pead Inspectori käsitsi käivitama ja ühenduse seadistama.
+Server ootab klienti standardse sisendi ja väljundi kaudu. Peata see klahvikombinatsiooniga Ctrl+C, enne kui käivitad
+Inspectori, mis käivitab oma serveriprotsessi.
 
 #### .NET
 
-Veendu, et oled oma projekti kataloogis:
+Projektikataloogis:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Käivita järgmised käsud, et vormindada ja käivitada server:
+Serveri vormindamiseks ja käivitamiseks käivita järgmised käsud:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Käivita Inspectori abil
+### -8- Käivitamine Inspectori abil
 
-Inspector on suurepärane tööriist, mis käivitab su serveri ja võimaldab sellega suhelda, et testida selle töökorda. Alustame:
+Inspector on suurepärane tööriist, millega saab serveri käivitada ja sellega suhelda, et kontrollida selle toimimist. Käivitame selle:
 
 > [!NOTE]
-> "käsu" väli võib välja näha erinev, kuna selles on käsk serveri käivitamiseks sinu spetsiifilise runtime'iga.
+> väli „command” võib välja näha teistsugune, sest seal kuvatakse sinu käitusajaga serveri käivitamiseks vajalik käsk/
 
 #### TypeScript
 
+Käivita Inspector 2.18.0, lubades uue tuvastusmehhanismi:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-või lisa see *package.json* faili selliselt: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ja seejärel käivita `npm run inspector`
+Vali protokolli versioon **uus** ka Inspectori kasutajaliideses. Klient peab määrama `2026-07-28`; SDK kliendi vaikeväärtus on pärandversioon.
 
 #### Python
 
-Python kasutab Node.js tööriista inspector. Seda saab käivitada nii:
+Kataloogis, mis sisaldab faili `server.py`, käivita kindla versiooniga Inspector:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Kuid see ei rakenda kõiki tööriista saadaolevaid meetodeid, seega soovitatakse käivitada Node.js tööriista otse alljärgnevalt:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Kui kasutad tööriista või IDE-d, mis võimaldab seadistada skriptide käivitamiseks käske ja argumente, 
-veendu, et `Command` väljale on seatud `python` ja `Arguments` väljal `server.py`. See tagab, et skript töötab korrektselt.
+Kui kasutad tööriista või IDE-d, mis võimaldab skriptide käivitamiseks käske ja argumente seadistada, 
+veendu, et määrad `python` väljale `Command` ja `server.py` väärtuseks `Arguments`. Nii tagad skripti korrektse käivitumise.
 
 #### .NET
 
-Veendu, et oled oma projekti kaustas:
+Projektikataloogis:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Veendu, et sinu kalkulaatori server töötab
-Käivita seejärel inspector:
+Veendu, et kalkulaatoriserver töötab, ja käivita seejärel Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Inspektori veebiliideses:
+Inspectori veebiliideses:
 
-1. Vali transporditüübiks "SSE"
-2. Sea URL-iks: `http://localhost:8080/sse`
-3. Klõpsa "Connect"
+1. Vali transporditüübiks „Streamable HTTP”
+2. Määra URL-iks: `http://127.0.0.1:8080/mcp`
+3. Klõpsa nupul „Connect”
 
-![Connect](../../../../translated_images/et/tool.163d33e3ee307e20.webp)
+Järgmisel Inspectori 0.10.2 vanemal kuvatõmmisel on näha tööriista tulemus. See
+kuvab aegunud HTTP+SSE transpordi, mitte eespool kirjeldatud praegust Java seadistust.
 
-**Oled nüüd ühendatud serveriga**
-**Java serveri testimise sektsioon on nüüd lõpetatud**
+![Inspector 0.10.2, kus on näha jagamistehe pärand-HTTP+SSE transpordi kaudu.](../../../../translated_images/et/tool.163d33e3ee307e20.webp)
 
-Järgmine sektsioon käsitleb suhtlemist serveriga.
+Järgmisena suhtle serveriga.
 
-Sa peaksid nägema järgmist kasutajaliidest:
+Järgmisel kahel kuvatõmmisel on näha Inspector 0.8.0 teistsuguse standardse sisendi ja väljundi kaudu töötava serveriga.
+Need näitavad ainult ühenduse olekut, mitte Java seadistust ega
+Inspectori praegust paigutust.
 
-![Connect](../../../../translated_images/et/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0, kus on näha ühendamata standardse sisendi ja väljundi kaudu töötav server ning nupp Connect.](../../../../translated_images/et/connect.141db0b2bd05f096.webp)
 
-1. Ühendu serveriga, valides nupu Connect
-  Kui oled serveriga ühenduse loonud, peaksid nüüd nägema järgmist:
+1. Loo serveriga ühendus. Allpool oleval vanemal kuvatõmmisel on roheline
+   **Ühendatud** näidik.
 
-  ![Connected](../../../../translated_images/et/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0, kus on näha ühendatud standardse sisendi ja väljundi kaudu töötav server ning roheline „Ühendatud” näidik.](../../../../translated_images/et/connected.73d1e042c24075d3.webp)
 
-1. Vali "Tools" ja "listTools", peaksid nägema "Add" valikut, vali "Add" ja täida parameetrite väärtused.
+1. Vali **Tööriistad**, tööriistade loendi kuvamiseks, vali `add`ja täida parameetrite väärtused.
 
-  Peaksid nägema järgmist vastust, st. tulemust "add" tööriistast:
+   Allpool olev vanem standardse sisendi ja väljundi kuvatõmmis näitab `add` tulemust:
 
-  ![Result of running add](../../../../translated_images/et/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0, kus on näha liitmise sisendid 7 ja 9 ning tulemus 16.](../../../../translated_images/et/ran-tool.a5a6ee878c1369ec.webp)
 
-Palju õnne, oled edukalt loonud ja käivitanud oma esimese serveri!
+Palju õnne, oled loonud ja käivitanud oma esimese serveri!
 
 #### Rust
 
-Rust serveri käivitamiseks MCP Inspector CLI-ga kasuta järgmist käsku:
+Rust-serveri käivitamiseks MCP Inspectori CLI abil kasuta järgmist käsku:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### Ametlikud SDK-d
 
-MCP pakub ametlikke SDK-sid mitmele keelele:
+MCP pakub ametlikke SDK-sid mitme keele jaoks:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Hooldatud koostöös Microsoftiga
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Hooldatud koostöös Spring AI-ga
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Ametlik TypeScripti teostus
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Ametlik Python teostus
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Ametlik Kotlin teostus
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Hooldatud koostöös Loopwork AI-ga
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Ametlik Rust teostus
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) – hooldatakse koostöös Microsoftiga
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) – hooldatakse koostöös Spring AI-ga
+- [TypeScripti SDK](https://github.com/modelcontextprotocol/typescript-sdk) – ametlik TypeScripti teostus
+- [Pythoni SDK](https://github.com/modelcontextprotocol/python-sdk) – ametlik Pythoni teostus
+- [Kotlini SDK](https://github.com/modelcontextprotocol/kotlin-sdk) – ametlik Kotlini teostus
+- [Swifti SDK](https://github.com/modelcontextprotocol/swift-sdk) – hooldatakse koostöös Loopwork AI-ga
+- [Rusti SDK](https://github.com/modelcontextprotocol/rust-sdk) – ametlik Rusti teostus
 
-## Peamised järeldused
+## Põhipunktid
 
-- MCP arenduskeskkonna seadistamine on lihtne tänu keelespetsiifilistele SDK-dele
-- MCP serverite ülesehitamine tähendab tööriistade loomist ja registreerimist selgete skeemidega
-- Testimine ja silumine on usaldusväärsete MCP teostuste jaoks hädavajalikud
+- MCP arenduskeskkonna seadistamine on keelepõhiste SDK-de abil lihtne
+- MCP-serverite loomine hõlmab selgete skeemidega tööriistade loomist ja registreerimist
+- Testimine ja silumine on töökindlate MCP teostuste jaoks hädavajalikud
+
+## Kontrolli oma arusaamist
+
+Mis juhtub, kui klient kutsub serveri tööriista? Server käivitab tööriista
+käsitleja ja tagastab selle tulemuse kliendile. Ohutu käsitleja peab valideerima
+sisendid.
 
 ## Näited
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Java kalkulaator](../samples/java/calculator/README.md)
+- [.NET-i kalkulaator](../../../../03-GettingStarted/samples/csharp)
+- [JavaScripti kalkulaator](../samples/javascript/README.md)
+- [TypeScripti kalkulaator](../samples/typescript/README.md)
+- [Pythoni kalkulaator](../../../../03-GettingStarted/samples/python)
+- [Rusti kalkulaator](../../../../03-GettingStarted/samples/rust)
 
 ## Ülesanne
 
-Loo lihtne MCP server tööriistaga, mida ise valid:
+Loo lihtne MCP-server enda valitud tööriistaga:
 
-1. Rakenda tööriist oma eelistatud keeles (.NET, Java, Python, TypeScript või Rust).
-2. Määra sisendparameetrid ja tagastatavad väärtused.
-3. Käivita inspector tööriist, et veenduda serveri korrektses tööes.
-4. Testi rakendust erinevate sisenditega.
+1. Rakenda tööriist eelistatud keeles (.NET, Java, Python, TypeScript või Rust).
+2. Määra sisendparameetrid ja tagastusväärtused.
+3. Käivita Inspectori tööriist, et veenduda serveri ootuspärases toimimises.
+4. Testi teostust mitmesuguste sisenditega.
 
 ## Lahendus
 
 [Lahendus](./solution/README.md)
 
-## Täiendavad ressursid
+## Lisaressursid
 
-- [Ehita agendid Model Context Protocoliga Azure’is](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Kaug-MCP Azure Container Appsiga (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Agentide loomine Azure'is Model Context Protocoli abil](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Mis järgmiseks
 
-Järgmine: [MCP klientidega alustamine](../02-client/README.md)
+Järgmisena: [MCP klientidega alustamine](../02-client/README.md)
 
 ---
 

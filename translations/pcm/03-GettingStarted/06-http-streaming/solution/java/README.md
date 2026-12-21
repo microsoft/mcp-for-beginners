@@ -1,197 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Stream progress for MCP calculation over HTTP
 
-Dis project dey show how HTTP streaming dey work wit Server-Sent Events (SSE) for Spring Boot WebFlux. E get two applications:
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Na reactive web service wey dey do calculation and dey stream result wit SSE
-- **Calculator Client**: Na client application wey dey use di streaming endpoint
+Run Java server and client wey dey stream calculation progress over HTTP.
 
-## Wetin You Need
+## Wetín you need first
 
-- Java 17 or higher
-- Maven 3.6 or higher
+Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 and MCP Java SDK 2.2.0.
+First, review the [Streamable HTTP lesson](../../README.md) first.
 
-## Project Structure
+## Wetín you go learn
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Make arithmetic available as real MCP tool over Streamable HTTP.
+- Send progress notifications before calculation finish.
+- Use the official SDK to receive streamed progress and the final result.
+- Return clear tool errors for invalid operations.
 
-## How E Dey Work
+**Note about old version:** The earlier ad-hoc `GET /calculate` SSE demonstration don
+dem replace am with `POST /mcp`. SSE still dey frame streaming POST response; e
+no be separate old transport or GET connection wey fit resume.
 
-1. Di **Calculator Server** dey expose `/calculate` endpoint wey:
-   - Dey accept query parameters: `a` (number), `b` (number), `op` (operation)
-   - Di operations wey e support na: `add`, `sub`, `mul`, `div`
-   - E dey return Server-Sent Events wey get calculation progress and result
+## Setup
 
-2. Di **Calculator Client** dey connect to di server and:
-   - E go make request to calculate `7 * 5`
-   - E go dey use di streaming response
-   - E go print each event for console
+Inside the `calculator-server` directory:
 
-## How To Run Di Applications
-
-### Option 1: Use Maven (E Better Pass)
-
-#### 1. Start Di Calculator Server
-
-Open terminal and go di server directory:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Di server go start for `http://localhost:8080`
+The server bind to `127.0.0.1:8080` and e allow only loopback Host and Origin
+headers. E no need session or initialization handshake.
+Dis local example no get authentication; no expose am to public.
 
-You go see output like dis:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+For another terminal, from `calculator-client`:
 
-#### 2. Run Di Calculator Client
-
-Open **new terminal** and go di client directory:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Di client go connect to di server, do di calculation, and show di streaming results.
+For macOS and Linux, use `/` inside the JAR paths.
 
-### Option 2: Use Java Directly
+## How streaming dey work
 
-#### 1. Compile and run di server:
+`CalculatorController.calculate` is an `@McpTool` method. Its
+`McpSyncNotifier` parameter dey tell Spring AI to stream the response.
+`notifier.progress` dey send progress notifications before the tool return a
+final MCP result. The SDK dey handle HTTP framing and request metadata.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+The client dey discover the server and call:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compile and run di client:
+You go see `Calculating: 7.0 mul 5.0`, `Calculation complete`, and one final
+tool result wey contain `35.0`. Every result carry `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operations and errors
+
+The `calculate` tool need numeric `a`, numeric `b`, and one `op` string:
+`add`, `sub`, `mul`, or `div`. Division by zero and operations wey no dey known produce
+tool errors instead of successful `NaN`.
+
+## Tests
+
+`mvn clean verify` for the server start random local port and run an
+official SDK client. E check discovery, the tool list, all four operations,
+ordered progress events, error cases and empty resource/and prompt lists.
+No credentials or external services dey needed.
+
+As the server dey run, inspect the tool from the command line:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## How To Test Di Server Manually
+The explicit protocol version dey avoid Inspector old default for ad-hoc
+targets. The final tool content na `35.0`.
 
-You fit test di server wit web browser or curl:
+The client dey use `127.0.0.1:8080` as e fixed endpoint. If port 8080 dey
+occupied, stop the other service if na you own am, then start the server. Stop
+applications with Ctrl+C inside the terminals wey dey run dem.
 
-### Use web browser:
-Go: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Troubleshooting
 
-### Use curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+If the client no fit connect, check say the server dey run on
+`127.0.0.1:8080`. If Maven commands no dey found, install Maven 3.9.16 and
+check say e dey your path.
 
-## Wetin You Go See As Output
+## Check wetín you understand
 
-When di client dey run, you go see streaming output wey be like dis:
+When the client dey receive progress notifications? During the request,
+before the final tool result.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Summary
 
-event:result
-data:35.0
-```
+The server dey stream progress notifications before e return a tool result.
 
-## Di Operations Weh E Support
+## Wetín come next
 
-- `add` - Addition (a + b)
-- `sub` - Subtraction (a - b)
-- `mul` - Multiplication (a * b)
-- `div` - Division (a / b, e go return NaN if b = 0)
-
-## API Reference
-
-### GET /calculate
-
-**Parameters:**
-- `a` (required): First number (double)
-- `b` (required): Second number (double)
-- `op` (required): Operation (`add`, `sub`, `mul`, `div`)
-
-**Response:**
-- Content-Type: `text/event-stream`
-- E dey return Server-Sent Events wey get calculation progress and result
-
-**Example Request:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Example Response:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## How To Solve Problems
-
-### Common Wahala
-
-1. **Port 8080 don already dey use**
-   - Stop any other application wey dey use port 8080
-   - Or change di server port for `calculator-server/src/main/resources/application.yml`
-
-2. **Connection no work**
-   - Make sure say di server dey run before you start di client
-   - Check say di server start well for port 8080
-
-3. **Parameter name wahala**
-   - Dis project get Maven compiler configuration wit `-parameters` flag
-   - If you see parameter binding wahala, make sure say di project build wit dis configuration
-
-### How To Stop Di Applications
-
-- Press `Ctrl+C` for di terminal wey each application dey run
-- Or use `mvn spring-boot:stop` if e dey run as background process
-
-## Technology Stack
-
-- **Spring Boot 3.3.1** - Application framework
-- **Spring WebFlux** - Reactive web framework
-- **Project Reactor** - Reactive streams library
-- **Netty** - Non-blocking I/O server
-- **Maven** - Build tool
-- **Java 17+** - Programming language
-
-## Wetin You Fit Do Next
-
-Try change di code to:
-- Add more mathematical operations
-- Put error handling for invalid operations
-- Add request/response logging
-- Do authentication
-- Add unit tests
+Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even as we dey try make am accurate, abeg sabi say automated translations fit get mistake or no correct well. Di original dokyument for im native language na di main source wey you go fit trust. For important mata, e good make professional human translation dey use. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

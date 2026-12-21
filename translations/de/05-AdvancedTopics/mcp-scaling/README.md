@@ -111,7 +111,6 @@ anzunehmen, dass Funktionstests ein Durchsatzziel belegen.
 **Zurück:** [ein Modell direkt aufrufen](../mcp-sampling/README.md) ·
 **Weiter:** [Sicherheit](../mcp-security/README.md).
 
-
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->

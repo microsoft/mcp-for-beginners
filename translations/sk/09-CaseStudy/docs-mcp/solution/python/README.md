@@ -1,100 +1,211 @@
-# Generátor študijného plánu s Chainlit & Microsoft Learn Docs MCP
+# Vyhľadávanie v dokumentácii a študijné plány pomocou MCP
 
-## Požiadavky
+Použite oficiálnu súpravu MCP Python SDK na vyhľadávanie v dokumentácii a vytvorenie
+študijného plánu rozdeleného na jednotlivé týždne. Oba scenáre príkazového riadka sa predvolene pripájajú k skutočnému lokálnemu
+serveru MCP, a to bez prihlasovacích údajov či sieťového pripojenia po inštalácii.
+Tie isté klienty podporujú aj vzdialené koncové body Streamable HTTP.
 
-- Python 3.8 alebo novší
-- pip (správca balíkov Pythonu)
-- Prístup na internet na pripojenie k serveru Microsoft Learn Docs MCP
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Inštalácia
+Toto riešenie podporuje [dokumentačný scenár](../../README.md), čo je
+stredne náročné cvičenie s odhadovaným trvaním 45–90 minút bez započítania nastavenia. Dokončite
+úvodné [predstavenie klienta](../../../../03-GettingStarted/02-client/README.md)
+ako prvé. Klient požiada o vyhľadávanie; lokálny server poskytne malú,
+starostlivo vybranú zbierku referencií. Nasledujúci postup sa pripája k lokálnemu serveru
+cez Streamable HTTP pomocou `--server`. `--server` (alebo s
+`--server demo`), klient spustí lokálny server a komunikuje cez
+štandardný vstup a výstup (stdio) namiesto toho.
 
-1. Naklonujte si toto úložisko alebo si stiahnite súbory projektu.
-2. Nainštalujte potrebné závislosti:
+## Predpoklady a inštalácia
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Použite Python 3.10 alebo novší. Táto ukážka bola testovaná s Pythonom 3.13.17 a
+`mcp==2.3.0`. Z tohto adresára:
 
-## Použitie
-
-### Scenár 1: Jednoduchý dotaz na Docs MCP
-Príkazový klient, ktorý sa pripája k serveru Docs MCP, odosiela dotaz a vypisuje výsledok.
-
-1. Spustite skript:
-   ```bash
-   python scenario1.py
-   ```
-2. Na výzvu zadajte svoju otázku k dokumentácii.
-
-### Scenár 2: Generátor študijného plánu (webová aplikácia Chainlit)
-Webové rozhranie (používajúce Chainlit), ktoré umožňuje používateľom generovať personalizovaný študijný plán týždeň po týždni pre akúkoľvek technickú tému.
-
-1. Spustite aplikáciu Chainlit:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Otvorte lokálnu URL adresu, ktorú vám terminál poskytne (napr. http://localhost:8000), vo svojom prehliadači.
-3. V okne chatu zadajte tému štúdia a počet týždňov, počas ktorých chcete študovať (napr. „AI-900 certifikácia, 8 týždňov“).
-4. Aplikácia odpovie študijným plánom týždeň po týždni vrátane odkazov na relevantnú dokumentáciu Microsoft Learn.
-
-**Vyžadované premenné prostredia:**
-
-Ak chcete použiť Scenár 2 (webová aplikácia Chainlit s Azure OpenAI), musíte nastaviť nasledujúce premenné prostredia v súbore `.env` v priečinku `python`:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Vyplňte tieto hodnoty detailmi vášho zdroja Azure OpenAI pred spustením aplikácie.
+Aktivujte prostredie:
 
-> [!TIP]
-> Svoj vlastný model si môžete jednoducho nasadiť pomocou [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Scenár 3: Dokumentácia v editore s MCP serverom vo VS Code
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Namiesto prepínania záložiek prehliadača pri hľadaní dokumentácie môžete Microsoft Learn Docs priamo priniesť do vášho VS Code pomocou MCP servera. To vám umožní:
-- Vyhľadávať a čítať dokumentáciu priamo vo VS Code bez odchodu z prostredia na písanie kódu.
-- Odkazovať na dokumentáciu a vkladať odkazy priamo do súborov README alebo kurzov.
-- Používať GitHub Copilot a MCP spolu pre hladký pracovný postup s podporou umelej inteligencie.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Príklady použitia:**
-- Rýchlo pridajte referenčné odkazy do README počas písania dokumentácie ku kurzu alebo projektu.
-- Použite Copilot na generovanie kódu a MCP na okamžité nájdenie a citovanie relevantnej dokumentácie.
-- Zostaňte sústredení vo vašom editore a zvýšte produktivitu.
+Nie je potrebný žiadny model Azure OpenAI, poverenia Azure ani platené nasadenie.
 
-> [!IMPORTANT]
-> Uistite sa, že máte platnú konfiguráciu [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) vo vašom pracovnom priestore (umiestnenie je `.vscode/mcp.json`).
+## Spustite offline server
 
-## Prečo Chainlit pre Scenár 2?
+Z tohto adresára spustite demo na adrese loopback v aktivovanom termináli:
 
-Chainlit je moderný open-source rámec na tvorbu konverzačných webových aplikácií. Umožňuje ľahko vytvárať chatové používateľské rozhrania, ktoré sa pripájajú k backendovým službám ako je Microsoft Learn Docs MCP server. Tento projekt používa Chainlit na poskytnutie jednoduchého, interaktívneho spôsobu generovania personalizovaných študijných plánov v reálnom čase. Využitím Chainlit môžete rýchlo vytvárať a nasadzovať chatové nástroje, ktoré zvyšujú produktivitu a učenie.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Čo toto robí
+Nechajte ho bežať počas cvičení a nižšie uvedené klientske príkazy spustite v
+druhom aktivovanom termináli v tom istom adresári. Po dokončení zastavte server stlačením Ctrl+C
+. Rozhranie loopback prijíma pripojenia iba z vášho počítača; táto ukážka
+nemá autentifikáciu a nejde o nasadenie vhodné do produkcie.
 
-Táto aplikácia umožňuje používateľom vytvoriť personalizovaný študijný plán tým, že jednoducho zadáte tému a dĺžku štúdia. Aplikácia spracuje váš vstup, požiada Microsoft Learn Docs MCP server o relevantný obsah a usporiada výsledky do štruktúrovaného študijného plánu týždeň po týždni. Odporúčania pre každý týždeň sú zobrazené v chate, čo uľahčuje sledovanie a sledovanie pokroku. Integrácia zabezpečuje, že vždy získate najnovšie a najrelevantnejšie vzdelávacie zdroje.
+## Scenár 1: Vyhľadávanie v dokumentácii
 
-## Ukážkové otázky
+Spustite interaktívne vyhľadávanie:
 
-Vyskúšajte tieto otázky v okne chatu, aby ste videli, ako aplikácia odpovedá:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 certifikácia, 8 týždňov`
-- `Naučte sa Azure Functions, 4 týždne`
-- `Azure DevOps, 6 týždňov`
-- `Dátové inžinierstvo na Azure, 10 týždňov`
-- `Základy Microsoft bezpečnosti, 5 týždňov`
-- `Power Platform, 7 týždňov`
-- `Azure AI služby, 12 týždňov`
-- `Cloud architektúra, 9 týždňov`
+Zadajte `Azure Functions`, `Key Vault`, alebo `MCP`; zadajte `exit` alebo `quit` na zastavenie.
+Pre reprodukovateľný jednotlivý dotaz:
 
-Tieto príklady demonštrujú flexibilitu aplikácie pre rôzne vzdelávacie ciele a časové rámce.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Odkazy
+Server `demo_server.py` sprístupňuje nástroj `microsoft_docs_search` pomocou
+`MCPServer`. Vyhľadáva malú kurátorovanú množinu referencií a označuje
+každú odpoveď `OFFLINE DEMO`; netvrdí, že načítava aktuálny obsah Learn.
+Pri téme bez zhody sa zobrazí explicitná správa „Nenašli sa žiadne lokálne referencie“.
+Pri príkaze s jedným dotazom očakávajte `MCP 2026-07-28: server discovery verified.`
+a `OFFLINE DEMO` výsledok obsahujúci URL prehľadu Azure Functions.
 
-- [Chainlit dokumentácia](https://docs.chainlit.io/)
-- [MCP dokumentácia](https://github.com/MicrosoftDocs/mcp)
+## Scenár 2: Vytvorenie študijného plánu
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Vynechajte argumenty, ak chcete tému a trvanie zadať interaktívne. Trvanie je
+obmedzené na 1 až 12 týždňov, aby sa obmedzili požiadavky na vzdialené systémy. Klient vyhľadáva
+základy v 1. týždni, návody v stredných týždňoch a projekt/kontrolu v
+poslednom týždni. Plán na jeden týždeň sa začína základmi.
+
+Výstup obsahuje jednu sekciu pre každý týždeň a obsah dokumentácie nástroja,
+vrátane všetkých zdrojových URL. Ide o deterministický plán založený na vyhľadávaní, **nie**
+odpoveď vygenerovanú LLM ani overený certifikačný sylabus. Výsledky sa môžu prekrývať
+medzi týždňami; offline ukážka zámerne obsahuje iba niekoľko referencií. Preverte
+zdroje a prispôsobte cvičenia svojim vzdelávacím cieľom.
+V prípade vyššie uvedeného príkazu skontrolujte, či obsahuje `# Study plan: Azure Functions` a sekcie
+`## Week 1` až po `## Week 4`. Hodnota 0 týždňov sa odmietne pred nadviazaním spojenia.
+
+## Riešenie problémov
+
+- **`No module named mcp`:** Aktivujte virtuálne prostredie a znova spustite
+  inštalačné príkazy uvedené vyššie pomocou toho istého `python` spustiteľného súboru.
+- **Aktivácia je v PowerShelli blokovaná:** Spustite interpretátor virtuálneho prostredia
+  priamo pomocou `-m pip` na inštaláciu aj pre príkazy servera
+  a klienta uvedené vyššie; nahraďte `python` čím `.\.venv\Scripts\python.exe`.
+- **Nenašli sa žiadne zodpovedajúce lokálne referencie:** Skúste `Azure Functions`, `Key Vault`, alebo `MCP`.
+  Offline ukážka nevyhľadáva ľubovoľné témy.
+- **Vzdialené vyhľadávanie zlyháva:** Skontrolujte URL a podporovanú revíziu poskytovateľa.
+  Používajte iba `--legacy-server` zámerne pre starší koncový bod; nepreukazuje to
+  podporu aktuálneho protokolu.
+- **Chýba nástroj vyhľadávania:** Overte, či vybraný server poskytuje
+  `microsoft_docs_search`; tento nástroj neposkytujú všetky servery MCP.
+- **Pri lokálnom zisťovaní cez stdio vyprší časový limit:** V systéme Windows s Pythonom 3.13.14 a
+  `mcp==2.3.0`predvolenej ukážke vypršal časový limit počas `server/discover` v jednom
+  prostredí. Nastavenie `$env:PYTHONUNBUFFERED = "1"` v prostredí PowerShell umožnilo
+  niektorým volaniam stdio uspieť v danom prostredí, ale neodstránilo všetky
+  časové limity. Namiesto toho použite [HTTP server na rozhraní loopback](#start-the-offline-server) namiesto neho
+  ak volanie stále zlyhá. Výsledky sa môžu líšiť pri iných konfiguráciách.
+
+## Moderné vzdialené servery
+
+Vyberte si vlastný moderný koncový bod s `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Tento [offline server](#start-the-offline-server) uvedený vyššie je jedným príkladom. Ponechajte ho
+naviazaný na loopback; nemá autentifikáciu.
+
+Klient používa **MCP 2026-07-28** explicitne. Odosiela `server/discover`,
+overuje u servera `supportedVersions`, prijíma tento výsledok, vypisuje nástroje a
+potom volá `microsoft_docs_search`. Samotný režim dátumu SDK môže spustiť zisťovanie
+lokálne, takže výslovné volanie `send_discover` je dôležité pri kontrole servera.
+Neexistuje moderný `initialize` nadviazanie spojenia. SDK poskytuje metadáta pre každú požiadavku
+a smerovacie hlavičky HTTP vrátane `Mcp-Method` a `Mcp-Name` pre volania nástrojov.
+
+Odmietnuté zisťovanie zlyhá s nenulovým kódom ukončenia procesu. Klient nikdy
+automaticky neprejde na nižšiu úroveň. Nepredpokladá sa, že textový obsah je JSON; iba štruktúrované
+výsledky sa serializujú a chyby nástrojov, prázdne výsledky a nepodporovaný netextový
+obsah zlyhajú explicitne, namiesto toho, aby sa z nich stal úspešný študijný plán.
+
+## Microsoft Learn: Explicitná interoperabilita so staršími systémami
+
+Dňa **3. decembra 2026**, skutočná požiadavka SDK na
+`https://learn.microsoft.com/api/mcp` vrátila
+`Method 'server/discover' is not available.` Živé vyhľadávanie a dvojtýždňový plán
+uspeli iba pri výslovnej interoperabilite so staršou verziou, pričom vyjednali **2025-06-18**.
+To nie je dôkaz, že externá služba podporuje MCP 2026-07-28.
+
+Pozorovania z [5. decembra v sieťovej komunikácii](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+stále zachytávajú modernú chybu zisťovania a samostatný starší handshake/katalógový
+záznam. Opäť zaznamenali dátum 2025-06-18 bez použitia akéhokoľvek nástroja. Tieto datované
+záznamy dopĺňajú, a nie nahrádzajú, pozorovanie z 3. decembra.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Ide o sieťové volania, ktoré iba čítajú údaje. `--legacy-server` vypíše skutočne dohodnutú
+revíziu na stderr a vyžaduje výslovne vybraný koncový bod. Použite ho iba vtedy, keď
+chcete otestovať starší externý server, nie potvrdiť podporu moderných verzií.
+Keď poskytovateľ vykoná aktualizáciu, odstráňte tento prepínač a znova spustite prísnu kontrolu zisťovania.
+Na tieto dotazy v Learn nepotrebujete kľúč API ani účet Azure.
+
+## Reprodukovateľné offline overenie
+
+V koreňovom adresári úložiska po nainštalovaní požiadaviek tejto ukážky:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Testy spúšťajú skutočné `MCPServer` inštancie, používajú nainštalovaný `Client`, a
+HTTP testy kontrolujú požiadavky, ktoré sa skutočne
+odoslali cez loopback: zisťovanie, zoznam nástrojov/volanie, metadáta verzie,
+`Mcp-Method`, `Mcp-Name`, a absenciu inicializačného nadviazania spojenia alebo hlavičky relácie
+Testujú aj podprocesy CLI, predvolené stdio, týždenný
+obsah, limity vstupu a propagáciu chýb. Nekontaktujú cloudové služby.
+
+Offline testy nepreukazujú, že VS Code, autentifikovaní poskytovatelia alebo
+cloudové nasadenia tretích strán podporujú cieľovú revíziu.
+
+## Scenár 3: Dokumentácia priamo v editore
+
+Pri natívnom nastavení Copilota si pozrite `mcpServers` príklad v
+[návode priamo v editore](../scenario3/README.md). Sprievodný
+[konfiguračný súbor](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) používa editorom spravovaný `servers`
+formát iba na zachovanie kompatibility s existujúcim Local harnessom; nepoužívajte ho ako natívny
+koreň pracovného priestoru `.mcp.json`.
+VS Code rieši kompatibilitu vlastného protokolu, takže samotná konfigurácia nepotvrdzuje podporu cieľovej revízie.
+
+## Zdroje
+
+- [Oficiálne Python SDK vo verzii v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Implementácia klienta](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Implementácia zisťovania relácií](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [Verziovanie MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Server MCP služby Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+
+## Čo ďalej
+
+Vráťte sa k [prípadovej štúdii](../../README.md#check-your-understanding) a porovnajte
+miestne a vzdialené vyhľadávania, alebo vyskúšajte voliteľnú [vetvu VS Code](../scenario3/README.md).
 
 ---
 

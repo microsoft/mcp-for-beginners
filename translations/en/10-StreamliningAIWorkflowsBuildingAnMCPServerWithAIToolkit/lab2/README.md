@@ -63,7 +63,7 @@ opts in to inference costs; the default run does not.
 
 For a desktop visual host, start `browser_server.py http` and add a custom
 Streamable HTTP server at `http://127.0.0.1:3001/mcp`. Use
-[Inspector 2.17.0](../inspector/README.md) or a Toolkit version that supports
+[Inspector 2.18.0](../inspector/README.md) or a Toolkit version that supports
 the current protocol. Don't select every tool from an external catalog just
 to make a connection work. Verify discovery and enable only the tool needed
 for this exercise.
@@ -95,10 +95,3 @@ environment. For connection or provider errors, see the
 You discovered a server and inspected a bounded page. Return to
 the [previous lesson: Lab 1](../lab1/README.md), or continue to
 [Lab 3: Build and debug a weather server](../lab3/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

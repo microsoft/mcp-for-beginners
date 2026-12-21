@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub-workflow-MCP-server
 
-Dit is een voorbeeld van een MCP Server in Python die werkt met weershulpmiddelen en mock-antwoorden. Het kan worden gebruikt als een sjabloon voor je eigen MCP Server. Het bevat de volgende functies:
+Leer expliciete toestemming te geven voor het klonen van Git-repositories en het starten van editors.
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gebruik CPython **3.13.17**, MCP SDK **2.3.0**, optioneel debugpy **1.8.22**,
+en optioneel Inspector **2.18.0**. Deze lokale leermiddelen zijn geen
+geverifieerde productieservice.
 
-- **Weather Tool**: Een hulpmiddel dat gemockte weersinformatie verstrekt op basis van de opgegeven locatie.
-- **Git Clone Tool**: Een hulpmiddel dat een git-repository kloont naar een specifieke map.
-- **VS Code Open Tool**: Een hulpmiddel dat een map opent in VS Code of VS Code Insiders.
-- **Connect to Agent Builder**: Een functie waarmee je de MCP-server kunt verbinden met de Agent Builder voor testen en debuggen.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Een functie waarmee je de MCP-server kunt debuggen met behulp van de MCP Inspector.
+Dit is de uitvoerbare aanvulling op [Practicum 4](../../README.md). De server biedt
+twee tools, maar de gebruiker moet expliciet toestemming geven voor de neveneffecten ervan.
+Een allowlist is de verzameling repository-URL's die de gebruiker toestaat.
 
-## Aan de slag met de Weather MCP Server-sjabloon
+## Installeren en uitvoeren
 
-> **Vereisten**
->
-> Om de MCP Server op je lokale ontwikkelmachine te laten draaien, heb je nodig:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Vereist voor het git_clone_repo-hulpmiddel)
-> - [VS Code](https://code.visualstudio.com/) of [VS Code Insiders](https://code.visualstudio.com/insiders/) (Vereist voor het open_in_vscode-hulpmiddel)
-> - (*Optioneel - als je voorkeur uitgaat naar uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Voer dit vanuit deze map uit in PowerShell:
 
-## Omgeving voorbereiden
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Er zijn twee methoden om de omgeving voor dit project op te zetten. Je kunt er een kiezen op basis van je voorkeur.
+Het endpoint is `http://127.0.0.1:3001/mcp`. Gebruik voor stdio-clients dezelfde
+interpreter met `src\__init__.py stdio`. Beide tools worden meteen vermeld,
+maar neveneffecten worden geweigerd totdat de gebruiker machtigingen heeft ingesteld.
+Stop de HTTP-server met Ctrl+C wanneer je klaar bent.
 
-> Opmerking: Herstart VSCode of de terminal om er zeker van te zijn dat de Python van de virtuele omgeving wordt gebruikt nadat je die hebt aangemaakt.
+Stel voor uv `UV_PROJECT_ENVIRONMENT` in op een kort, speciaal daarvoor bestemd pad, zoals
+`$env:TEMP\mcp10-github-uv`. Voer voor de vastgelegde transitieve afhankelijkheidsresolutie
+`uv sync --frozen --extra dev
+--python 3.13.17`uit en voer daarna `uv run --frozen python src/__init__.py http`.
+Zie de [installatie- en platformnotities van de module](../../../README.md#install-and-test-the-complete-module).
 
-| Methode | Stappen |
-| -------- | ----- |
-| Met `uv` | 1. Maak virtuele omgeving aan: `uv venv` <br>2. Voer VSCode-commando "***Python: Select Interpreter***" uit en selecteer de Python uit de aangemaakte virtuele omgeving <br>3. Installeer dependencies (inclusief dev dependencies): `uv pip install -r pyproject.toml --extra dev` |
-| Met `pip` | 1. Maak virtuele omgeving aan: `python -m venv .venv` <br>2. Voer VSCode-commando "***Python: Select Interpreter***" uit en selecteer de Python uit de aangemaakte virtuele omgeving<br>3. Installeer dependencies (inclusief dev dependencies): `pip install -e .[dev]` |
+## Een specifieke workflow autoriseren
 
-Na het opzetten van de omgeving kun je de server op je lokale ontwikkelmachine draaien via Agent Builder als MCP Client om te beginnen:
-1. Open het Debug-paneel in VS Code. Selecteer `Debug in Agent Builder` of druk op `F5` om het debuggen van de MCP-server te starten.
-2. Gebruik de AI Toolkit Agent Builder om de server te testen met [deze prompt](../../../../../../../../../../../open_prompt_builder). De server wordt automatisch verbonden met de Agent Builder.
-3. Klik op `Run` om de server te testen met de prompt.
+Stop de listener voordat je de omgeving wijzigt. Selecteer in je eigen terminal
+een speciale, bestaande werkruimte die niet de cursuscheckout is.
+Gebruik een HTTPS GitHub-repository waarvoor je leesrechten hebt:
 
-**Gefeliciteerd**! Je hebt de Weather MCP Server succesvol draaien op je lokale ontwikkelmachine via Agent Builder als MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Wat zit er in de sjabloon
+Maak `C:\mcp-workshop` eerst zelf aan; de server kiest geen werkruimte
+voor je. Op macOS/en Linux gebruik je een absoluut, systeemeigen pad naar het uitvoerbare VS Code-bestand, geen
+shell-wrapper. Insiders gebruikt `MCP_VSCODE_INSIDERS_EXE` en het
+`use_insiders: true` toolargument.
 
-| Map / Bestand | Inhoud                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode-bestanden voor debuggen                   |
-| `.aitk`      | Configuraties voor AI Toolkit                |
-| `src`        | De broncode voor de weather mcp server   |
+| Tool | Argumenten | Geslaagd gestructureerd resultaat |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Map en URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Map en editor |
 
-## Hoe debug je de Weather MCP Server
+Gebruik voor het klonen een exacte URL uit de allowlist en een nieuwe relatieve doelmap.
+Voor het starten van de editor is een bestaande relatieve map en optioneel `use_insiders`.
+Meerdere goedgekeurde repository-URL's kunnen worden gescheiden door komma's. Wildcards,
+inloggegevens in URL's, lokale Git-URL's en willekeurige hosts worden niet geaccepteerd.
+Submodules worden niet recursief gekloond. Mapargumenten moeten volledig
+binnen de werkruimte vallen. Geef onbetrouwbare lokale gebruikers geen schrijftoegang tot die
+werkruimte: padcontroles vormen geen sandbox tegen gelijktijdige wijzigingen in het bestandssysteem.
 
-> Opmerkingen:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) is een visuele ontwikkelaarstool voor het testen en debuggen van MCP-servers.
-> - Alle debugmodi ondersteunen breakpoints, dus je kunt breakpoints toevoegen aan de implementatiecode van het hulpmiddel.
+Test eerst de detectie en het weigeringsgedrag met de
+[gedeelde instructies voor Inspector](../../../inspector/README.md). Voor een echte kloon
+zijn toestemming van de gebruiker en netwerktoegang vereist. Een toolresultaat dat bevestigt dat de editor is gestart,
+bewijst niet dat de GUI is weergegeven of dat het project betrouwbaar is.
+Controleer gekloonde code en gebruik VS Code Workspace Trust voordat je extensies,
+taken of projectscripts inschakelt.
 
-## Beschikbare Hulpmiddelen
+## Debuggen en testen
 
-### Weather Tool
-Het `get_weather`-hulpmiddel levert gemockte weersinformatie voor een opgegeven locatie.
+Stop de listener en start deze met debugpy:
 
-| Parameter | Type | Beschrijving |
-| --------- | ---- | ----------- |
-| `location` | string | Locatie om het weer van op te halen (bijv. stadsnaam, staat of coördinaten) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-Het `git_clone_repo`-hulpmiddel kloont een git-repository naar een opgegeven map.
+Selecteer in VS Code de omgeving en koppel Python Debugger aan poort 5678.
+Verbind de MCP-client afzonderlijk; er bestaat geen automatisch Toolkit-startprofiel.
 
-| Parameter | Type | Beschrijving |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL van de git-repository die gekloond moet worden |
-| `target_folder` | string | Pad naar de map waar de repository naartoe gekloond moet worden |
+Gebruik de
+[validatieomgeving in de hoofdmap van de module](../../../README.md#install-and-test-the-complete-module).
+Voer dit uit vanuit de modulemap:
 
-Het hulpmiddel retourneert een JSON-object met:
-- `success`: Boolean die aangeeft of de bewerking geslaagd is
-- `target_folder` of `error`: Het pad van de gekloonde repository of een foutmelding
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Het `open_in_vscode`-hulpmiddel opent een map in de VS Code- of VS Code Insiders-applicatie.
+De tests gebruiken een tijdelijke Git-repository, een onderschept editorproces en echte MCP
+toolaanroepen. Ze klonen niets van GitHub, wijzigen de cursuscheckout niet
+en starten geen echte editor.
 
-| Parameter | Type | Beschrijving |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Pad naar de te openen map |
-| `use_insiders` | boolean (optioneel) | Of VS Code Insiders in plaats van reguliere VS Code gebruikt moet worden |
+## Beperkingen voor implementatie
 
-Het hulpmiddel retourneert een JSON-object met:
-- `success`: Boolean die aangeeft of de bewerking geslaagd is
-- `message` of `error`: Een bevestigingsbericht of een foutmelding
+HTTP bindt aan loopback met een exacte Host/Origin-allowlist. Stel `PORT` in om
+dit te wijzigen en alle client-URL's bij te werken. Stel de listener zonder verificatie niet openbaar beschikbaar.
+Gebruik voor desktopapplicaties bij voorkeur stdio. Voor productiegebruik zijn de
+[autorisatie- en isolatiemaatregelen](../../../README.md#connect-and-deploy-safely)
+nodig die in het moduleoverzicht worden beschreven.
 
-| Debugmodus | Beschrijving | Stappen om te debuggen |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Debug de MCP-server in de Agent Builder via AI Toolkit. | 1. Open het Debug-paneel in VS Code. Selecteer `Debug in Agent Builder` en druk op `F5` om te starten met debuggen van de MCP-server.<br>2. Gebruik AI Toolkit Agent Builder om de server te testen met [deze prompt](../../../../../../../../../../../open_prompt_builder). De server wordt automatisch verbonden met de Agent Builder.<br>3. Klik op `Run` om de server met de prompt te testen. |
-| MCP Inspector | Debug de MCP-server met behulp van de MCP Inspector. | 1. Installeer [Node.js](https://nodejs.org/)<br> 2. Zet de Inspector op: `cd inspector` && `npm install` <br> 3. Open het Debug-paneel in VS Code. Selecteer `Debug SSE in Inspector (Edge)` of `Debug SSE in Inspector (Chrome)`. Druk op F5 om te starten met debuggen.<br> 4. Wanneer MCP Inspector in de browser opent, klik op de knop `Connect` om deze MCP-server te verbinden.<br> 5. Daarna kun je `List Tools` uitvoeren, een hulpmiddel selecteren, parameters invoeren en `Run Tool` gebruiken om je servercode te debuggen.<br> |
+## Probleemoplossing
 
-## Standaard Poorten en aanpassingen
+- Als het klonen wordt geweigerd, controleer dan of de URL exact overeenkomt met een vermelding in
+  `MCP_ALLOWED_REPOSITORIES`, en of `MCP_WORKSPACE` bestaat. Start de
+  server opnieuw nadat je omgevingsvariabelen hebt gewijzigd.
+- Kies een andere relatieve map als het doel al bestaat. Controleer na een
+  time-out het gedeeltelijke doel voordat je het opnieuw probeert.
+- Als het starten van de editor wordt geweigerd, controleer dan je toestemming, `MCP_ALLOW_EDITOR`,
+  het systeemeigen pad naar het uitvoerbare bestand en de bestaande map. Een poging om de editor te starten
+  bewijst niet dat er een editorvenster is geopend.
+- Als poort 3001 bezet is, stop dan de andere listener of stel `PORT` in en werk de
+  client-URL bij.
 
-| Debugmodus | Poorten | Definities | Aanpassingen | Opmerkingen |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Pas [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) aan om bovenstaande poorten te wijzigen. | N.v.t. |
-| MCP Inspector | 3001 (Server); 5173 en 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Pas [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) aan om bovenstaande poorten te wijzigen.| N.v.t. |
-
-## Feedback
-
-Als je feedback of suggesties hebt voor deze sjabloon, open dan een issue op de [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Ga terug naar [Practicum 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Disclaimer**:
-Dit document is vertaald met behulp van de AI-vertalingsdienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet als de gezaghebbende bron worden beschouwd. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

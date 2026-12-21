@@ -1,12 +1,31 @@
 # MCP Alkalmazások
 
-A MCP Apps egy új paradigma az MCP-ben. Az ötlet az, hogy nemcsak adatokat szolgáltatunk vissza egy eszköz hívásából, hanem információt is adunk arról, hogyan kell ezekkel az adatokkal interakcióba lépni. Ez azt jelenti, hogy az eszköz eredményei most már tartalmazhatnak UI információt is. De miért akarnánk ezt? Nos, fontolja meg, hogyan csinálja ma a dolgokat. Valószínűleg egy MCP Server eredményeit úgy használja, hogy valamilyen frontend kerül elé, amit Önnek kell megírnia és karbantartania. Ez néha épp így jó, de néha nagyszerű lenne, ha egy olyan önálló információdarabot hozhatna be, amely mindent tartalmaz az adatoktól a felhasználói felületig.
+Ez a lecke a [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Szint:** Haladó; opcionális. **Tervezési becslés:** 60–120 perc, a
+beállítást nem számítva. **Előfeltétel:** Építsen és teszteljen egy kiszolgálót az
+[alapvető tanulási útvonalon](../README.md#your-learning-path).
+
+**Opcionális útvonal:** Fedezd fel
+[az MRTR előhívását](../../05-AdvancedTopics/mcp-protocol-features/README.md) vagy
+térj vissza [a tanulási útvonalhoz](../README.md#your-learning-path).
+
+Az MCP Apps lehetővé teszi, hogy egy szerver interaktív felületet biztosítson egy eszköz
+eredménye mellett. Egy kompatibilis gazdagép meg tudja jeleníteni ezt a felületet, így a tanuló dolgozhat
+az eredménnyel anélkül, hogy külön frontend felületet kellene készítenie.
 
 ## Áttekintés
 
-Ez a lecke gyakorlati útmutatást nyújt a MCP Apps-ről, arról, hogyan kezdje el használni és hogyan integrálja meglévő Webalkalmazásaiba. A MCP Apps egy nagyon új kiegészítés a MCP Standardhoz.
+Ez a lecke bemutatja az MCP Apps bővítményt, és megmutatja, hogyan hozhatunk létre és
+próbálhatunk ki egy egyszerű alkalmazást egy kompatibilis gazdagépben.
 
 ## Tanulási célok
+
+A teljes TypeScript-példa futtatásához a `code/typescript/my-app`, futtasd
+`npm ci` majd `npm test` parancsot abban a könyvtárban. A teszt felépíti a felhasználói felületet
+és stdio-n keresztül egy hivatalos SDK-klienst használ az összes eszköz meghívására és az összes
+erőforrás beolvasására. A minták a moduláris SDK 2.4.0-t, az MCP Apps 2.0.4-es bővítményt,
+valamint a protokollt `2026-07-28`.
 
 A lecke végére képes lesz:
 
@@ -16,7 +35,10 @@ A lecke végére képes lesz:
 
 ## MCP Apps - hogyan működik
 
-Az MCP Apps ötlete az, hogy egy választ adjunk vissza, ami lényegében egy megjelenítendő komponens. Egy ilyen komponens rendelkezhet vizuális elemekkel és interaktivitással, például gombkattintásokkal, felhasználói bevitel feldolgozásával és még sok mással. Kezdjük a szerver oldallal és az MCP Serverrel. Egy MCP App komponens létrehozásához létre kell hoznia egy eszközt, illetve az alkalmazás erőforrást is. Ezt a két részt egy resourceUri köti össze.
+Az MCP Apps lényege, hogy olyan választ adjon, amely lényegében egy megjelenítendő komponens. Egy ilyen komponensnek vizuális elemei és interaktív funkciói is lehetnek, például gombkattintások, felhasználói bevitel és egyebek. Kezdjük a szerveroldallal és az MCP-szerverünkkel. Egy MCP App-komponens létrehozásához létre kell hoznod egy eszközt, valamint az alkalmazás erőforrását is. Ezt a két részt egy resourceUri kapcsolja össze. 
+Az alábbi részletek szemléltetik az egyes elemeket; használd a
+[teljes példát](./code/typescript/README.md) az összes importálási, erőforrás-
+regisztrációs és indítási utasításhoz.
 
 Íme egy példa. Próbáljuk meg ábrázolni, mi tartozik ide és az egyes részek mit csinálnak:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Eszköz eredmény adatai| EH
   EH -->|Üzenet küldése a szülő oldalnak| H
 ```
+
 Próbáljuk meg ezután leírni a backend és a frontend felelősségeit külön-külön.
 
 ### A backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Összekapcsolja ezt az eszközt a hozzá tartozó UI erőforrással
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Ahogy az fent látható, ez normál kód arra, hogy DOM elemeket kapcsoljunk eseményekhez. Érdemes kiemelni a `callServerTool` hívást, ami végül egy eszközt hív meg a backend oldalon.
 
+## Gazdagépek MCP Apps-támogatással és anélkül
+
+Az MCP Apps egy opcionális, stabil bővítmény, amelynek neve `io.modelcontextprotocol/ui`.
+Az ezt támogató gazdagép minden kérésben a bővítmény támogatását a
+`io.modelcontextprotocol/clientCapabilities` mezőben hirdeti meg. A
+[bővítmények áttekintése](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+azt mondja, hogy a kihagyott bővítményt nem támogatottnak kell tekinteni, és hogy az olyan kiszolgáló, amely
+felhasználói felülettel bővített eszközöket kínál, továbbra is érdemi szöveges tartalmat adjon vissza azoknak az ügyfeleknek, amelyek
+nem támogatják a felhasználói felület bővítményét.
+
+| Lépés | A bővítményt hirdető gazdagép `io.modelcontextprotocol/ui` | Bővítmény nélküli gazdagép |
+| --- | --- | --- |
+| Eszközök listázása | Beolvassa `_meta.ui.resourceUri` és előtöltheti a `ui://` erőforrást. | Egy hagyományos eszközt lát, és nincs szüksége a felhasználói felület metaadataira. |
+| Eszköz meghívása | Megjeleníti a felhasználói felület erőforrását, jellemzően egy sandboxolt iframe-ben, amely alkalmazza `_meta.ui.csp`, és átadja neki az eredményt. | Csak az eszköztől kapott `content`, például az időkarakterláncot, amelyet a `get-time`. |
+| További műveletek | Az alkalmazás meghívja `callServerTool()` a gazdagépen keresztül. | A modell vagy a felhasználó közvetlenül hívja meg az eszközöket. |
+| Amit a szerver feltételezhet | Csak azt, hogy a bővítményt meghirdették. A gazdagép továbbra is dönthet úgy, hogy nem jeleníti meg. | Semmit a megjelenítésről. A szöveges eredménynek önmagában is érthetőnek kell lennie. |
+
+A lecke mintájában szereplő minden eszköz szöveges eredményt ad vissza, ezért a példa továbbra is működik egy
+olyan gazdagépben, amely nem tudja megjeleníteni a felületet. A minta
+[kiszolgálótesztje](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) egyszerű SDK-klienst használ
+amely nem hirdeti a felületbővítményt, meghív minden eszközt, és ellenőrzi az eredmény
+mindegyikében szereplő szöveget. Gyakorlati tanácsként ne tegyél információt kizárólag a felületre, és
+ne tekintsd a protokoll támogatását `2026-07-28` az MCP Apps támogatásának; inkább ellenőrizd a
+meghirdetett bővítményt.
+
 ## Felhasználói bevitel kezelése
 
 Eddig egy olyan komponenst láttunk, amelynek van egy gombja, ami kattintásra hív egy eszközt. Nézzük meg, tudunk-e több UI elemet hozzáadni, például egy input mezőt, és tudunk-e argumentumokat küldeni az eszköznek. Implementáljunk egy GYIK (FAQ) funkciót. Így kell működnie:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Összekapcsolja ezt az eszközt a felhasználói felület erőforrásával
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ OK, lépjünk tovább a *mcp-app.html* fájlba, hogy megnézzük, milyen UI elem
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Remek, most van input elemünk és gombunk. Nézzük meg a *mcp-app.ts* fájlt, hogy bekössük az eseményeket:
+A látható címke azonosítja a bemenetet. Ezután kösd be az eseményeket a következő fájlban
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Amikor a `callServerTool` hívás történik, egy üzenetet küld a szülő abla
 
 ### Próbálja ki
 
-Ha kipróbáljuk, a következőt kell látnunk:
+Ezt kipróbálva most a következőt kell látnunk:
+Ezek a képek szemléltetik a példát; a gazdagép felületei eltérhetnek.
 
-![](../../../../translated_images/hu/faq.f78abe6b2cc68c83.webp)
+![GYIK-lekérdezési mező betöltési visszajelzéssel és GYIK-válasz lekérése gombbal](../../../../translated_images/hu/faq.f78abe6b2cc68c83.webp)
 
 És itt például "warranty" inputtal:
 
-![](../../../../translated_images/hu/faq-input.3e276f1c3d7e061e.webp)
+![Garanciális lekérdezés, amely az egyéves garanciára adott választ és a szerveridőt jeleníti meg](../../../../translated_images/hu/faq-input.3e276f1c3d7e061e.webp)
 
 A kód futtatásához látogasson el a [Kód részhez](./code/README.md)
 
 ## Tesztelés a Visual Studio Code-ban
 
-A Visual Studio Code kiváló támogatást nyújt az MCP Apps-hez, és valószínűleg egyik legegyszerűbb módja az MCP Apps tesztelésének. A Visual Studio Code használatához adjon hozzá egy szerver bejegyzést a *mcp.json* fájlhoz így:
+A mintaszerver futása közben válaszd a **Copilot** lehetőséget a VS Code-munkamenet céljaként.
+Futtasd a **MCP: Add Server**, válaszd a **HTTP**, lehetőséget, és add meg
+`http://127.0.0.1:3001/mcp`. Nevezd el a kiszolgálót, majd válaszd a **Global** >
+**Copilot Global**. Mielőtt elfogadnád, tekintsd át az esetleges bizalmi figyelmeztetéseket. Lásd a
+[konfigurációs referenciát](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+a többi konfigurációs célhelyhez.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Kérd meg a hostot, hogy használja `get-faq` és vizsgáld meg az eszközhívás részleteit. A modell
+választása és a host felülete eltérő lehet:
 
-Indítsa el a szervert, és képes lesz kommunikálni az MCP App-jával a Chat Ablakon keresztül, feltéve, hogy telepítve van a GitHub Copilot.
+![A VS Code engedélyt kér a Search FAQ eszköz futtatásához.](../../../../translated_images/hu/vscode-run.16cbab9436499f32.webp)
 
-Ezt triggerelheti prompttal, például "#get-faq":
+Például a gazdagép megjelenítheti a GYIK-felületet:
 
-![Visual Studio run prompt](../../../../translated_images/hu/vscode-run.16cbab9436499f32.webp)
-
-És ugyanúgy, ahogy böngészőből futtatta, ugyanígy megjelenik:
-
-![UI Visual Studio Code](../../../../translated_images/hu/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ-felület a VS Code-ban, amely egy garanciával kapcsolatos választ jelenít meg.](../../../../translated_images/hu/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Feladat
 
@@ -309,24 +360,30 @@ Szerver:
 
 ## Összefoglalás
 
-Megismertük az MCP Apps új paradigmáját. Ez egy új megközelítés, amely lehetővé teszi, hogy az MCP Szerverek ne csak az adatokról, hanem azok megjelenítéséről is véleményt alkossanak.
-
-Emellett megtanultuk, hogy ezek az MCP Apps IFrame-ben futnak, és az MCP Szerverekkel való kommunikációhoz üzeneteket kell küldeniük a szülő webalkalmazásnak. Számos könyvtár létezik sima JavaScripthez, Reacthez és másokhoz, amelyek megkönnyítik ezt a kommunikációt.
+Az MCP Apps lehetővé teszi, hogy egy szerver az adatai mellett felületet is kínáljon. Egy gazdagép képes
+a felületet iframe-ben megjeleníteni, és továbbítani az üzeneteit a szervernek.
+A JavaScript- és React-könyvtárak segítenek kezelni ezt a kommunikációt.
 
 ## Főbb tanulságok
 
 Ezt tanulta meg:
 
-- Az MCP Apps egy új szabvány, amely hasznos lehet, ha adatokat és UI funkciókat szeretne egyszerre szállítani.
-- Ezek az alkalmazások biztonsági okokból IFrame-ben futnak.
+- Az MCP Apps egy új szabvány, amely hasznos lehet, ha adat- és felhasználói felületi funkciókat is szeretnél biztosítani.
+- A gazdagépek iframe-ben elkülöníthetik az alkalmazások felületeit. Az elkülönítés önmagában nem
+  helyettesíti az alkalmazás, az engedélyei és a gazdagép biztonsági kontrolljainak felülvizsgálatát.
+
+## Ellenőrizd, mennyire érted
+
+Önmagában biztonságossá teszi-e egy alkalmazást, ha iframe-be ágyazzuk, és így megbízhatunk benne? Nem. Vizsgálja meg
+az alkalmazást, az engedélyeket, az üzenetkezelést és a gazdagép biztonsági vezérlőit is.
 
 ## Mi következik
 
-- [4. fejezet](../../04-PracticalImplementation/README.md)
+Vissza a [tanulási útvonalhoz](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Nyilatkozat**:  
-Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások tartalmazhatnak hibákat vagy pontatlanságokat. Az eredeti dokumentum anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy félreértelmezésekért.
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

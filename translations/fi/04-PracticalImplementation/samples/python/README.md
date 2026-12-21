@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python -toteutus
+# Käytännön Python-palvelin ja -asiakasohjelma
 
-Tämä repositorio sisältää Python-toteutuksen Model Context Protocolille (MCP), joka näyttää, miten luodaan sekä palvelin- että asiakasohjelma, jotka kommunikoivat MCP-standardin mukaisesti.
+Tämä oppitunti perustuu määrittelyyn [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Yleiskatsaus
+Käytä CPythonia `3.13.17`, virallista `mcp` SDK:ta `2.3.0`, ja pytestiä `9.2.0`.
+Tämä on yksi vaihtoehto [käytännön toteutusoppitunnissa](../../README.md):
+Varaa oppituntiin 60–120 minuuttia asennuksia ja latauksia lukuun ottamatta. Sinun
+pitäisi osata suorittaa Python-ohjelmia ja ymmärtää työkalut ja resurssit.
+Suoritat asiakasohjelman, jäljität työkalukutsun ja erotat kehotteen
+mallin vastauksesta.
+SDK on kirjasto MCP-sovellusten rakentamiseen. Resurssimalli
+kuvaa resurssiosoitteiden joukkoa, kuten `greeting://{name}`.
 
-MCP-toteutus koostuu kahdesta pääosasta:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) tarjoaa nämä ominaisuudet:
 
-1. **MCP Server (`server.py`)** – Palvelin, joka tarjoaa:
-   - **Tools**: Etäkäytettävät funktiot
-   - **Resources**: Haettavat tiedot
-   - **Prompts**: Mallipohjat kielimallien kehotteiden luomiseen
+| Tyyppi | Nimi tai URI | Tarkoitus |
+| --- | --- | --- |
+| Työkalu | `completion` | Palauttaa simuloidun vastauksen kohteesta `demo-model` |
+| Työkalu | `add` | Laskee kahden kokonaisluvun summan |
+| Resurssi | `models://` | Kuvaa paikallista esittelymallia |
+| Resurssimalli | `greeting://{name}` | Palauttaa henkilökohtaisen tervehdyksen |
+| Kehote | `review_code` | Muodostaa koodikatselmointikehotteen |
 
-2. **MCP Client (`client.py`)** – Asiakasohjelma, joka yhdistyy palvelimeen ja käyttää sen ominaisuuksia
+Yhteydenottoa mallintarjoajaan ei tehdä. Lämpötila- ja token-parametrit ovat
+havainnollistavia syötteitä, eivät todisteita varsinaisesta mallin generoinnista tai käytöstä.
+Tokenit ovat mallin käyttämiä tekstin osia; lämpötila vaikuttaa yleensä siihen,
+kuinka vaihtelevia mallin vastaukset ovat. Kumpikaan asetus ei muuta tätä simulaatiota.
 
-## Ominaisuudet
+## Asenna ja suorita
 
-Tämä toteutus esittelee useita keskeisiä MCP-ominaisuuksia:
-
-### Tools
-- `completion` – Tekstinkorjausten generointi tekoälymalleilta (simuloitu)
-- `add` – Yksinkertainen laskin, joka laskee kahden luvun summan
-
-### Resources
-- `models://` – Palauttaa tietoa saatavilla olevista tekoälymalleista
-- `greeting://{name}` – Palauttaa henkilökohtaisen tervehdyksen annetulle nimelle
-
-### Prompts
-- `review_code` – Luo kehotteen koodin tarkistukseen
-
-## Asennus
-
-Käyttääksesi tätä MCP-toteutusta, asenna tarvittavat paketit:
+Suorita tästä hakemistosta käyttäen kohteena olevaa Python-tulkkia:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Palvelimen ja asiakkaan käynnistäminen
-
-### Palvelimen käynnistäminen
-
-Aja palvelin yhdessä terminaali-ikkunassa:
-
-```powershell
-python server.py
-```
-
-Palvelin voidaan myös käynnistää kehitystilassa MCP CLI:n avulla:
-
-```powershell
-mcp dev server.py
-```
-
-Tai asentaa Claude Desktopiin (jos saatavilla):
-
-```powershell
-mcp install server.py
-```
-
-### Asiakkaan käynnistäminen
-
-Aja asiakas toisessa terminaali-ikkunassa:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Tämä yhdistää palvelimeen ja esittelee kaikki käytettävissä olevat ominaisuudet.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) käynnistää oman palvelimen aliprosessinsa ja sulkee sen käyttäen
+samaa Python-tulkkia. Älä käynnistä toista palvelinta erillisessä päätteessä.
+Se tulostaa JSON-tietoja, jotka sisältävät löydetyn version, työkalujen nimet, summan, `12`,
+simuloidun täydennysvastauksen, mallin kuvauksen, tervehdyksen ja katselmointikehotteen.
+Etsi esimerkiksi `"sum": "12"` ja `"greeting": "Hello, MCP Explorer!"`.
 
-### Asiakkaan käyttö
+Jos aktivointi on estetty, suorita
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+ja sitten `.\.venv\Scripts\python.exe client.py` ilman aktivointia. Käytä samaa
+Python-tulkkia myös alla oleviin testeihin. Jos tuonnissa ilmenee virhe, tarkista, että
+asennus onnistui sillä tulkilla, jolla asiakasohjelma suoritetaan.
 
-Asiakas (`client.py`) näyttää kaikki MCP:n toiminnot:
+**Windows-rajoitus:** Löytämisen aikakatkaisu tapahtui testauksessa Python-versiolla
+`3.13.14` ja `mcp` `2.3.0`. Yllä oleva asetus poistaa asiakasohjelman tulosteen puskuroinnin, mutta
+SDK ei välitä asetusta `PYTHONUNBUFFERED` palvelimen aliprosessille. Voit poistaa
+kyseisen prosessin tulosteen puskuroinnin määrittämällä asetuksen `env={"PYTHONUNBUFFERED": "1"}` ympäristömuuttujassa
+`StdioServerParameters` tai lisäämällä `-u` palvelinskriptin eteen sen Python-
+argumenteissa. Kumpikaan muutos ei ole varmennettu korjaus sivutus-aikakatkaisuihin.
+
+Jotta toinen stdio-asiakasohjelma voi käynnistää palvelimen, määritä `python server.py`.
+Tämän komennon suorittaminen suoraan odottaa MCP-viestejä vakiosyötteestä
+syöte// (tuloste (stdio)). Palvelimen lokit kirjoitetaan vakiovirtaan (stderr), eivät koskaan
+vakiotulosteeseen (stdout), joka sisältää protokollaviestit. Tässä esimerkissä ei ole etä
+kuuntelijaa eikä OAuthia. OAuth on kehys, jolla myönnetään käyttöoikeus
+palveluihin.
+
+## Ymmärrä nykyisen protokollan mukainen etsintä
+
+Etsinnän avulla asiakasohjelma saa selville, mitä palvelin tukee. Asiakasohjelma valitsee
+`mode="2026-07-28"` joten se ei voi huomaamatta käyttää vanhempaa
+versiota. SDK:ssa `2.3.0`version valinta täyttää myös paikallisen etsintä
+tuloksen valmiiksi. Pelkkä kutsu `session.discover()` voi palauttaa tallennetun tuloksen
+kysymättä palvelimelta. Tarkistaaksesi varsinaisen palvelimen asiakasohjelma lähettää
+`session.send_discover`, validoi vastauksen ja tarkistaa tarjotun version,
+ja käyttää sitten tätä vastausta.
+
+Seuraavissa pyynnöissä lähetetään protokollaversio ja asiakasohjelman metatiedot,
+eli asiakasohjelman tunnistavat tiedot. Tässä uudenaikaisessa toimintatavassa ei ole `initialize` /
+`notifications/initialized` vaihtoa.
+
+## Suorita testit
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Tämä yhdistää palvelimeen ja käyttää kaikkia ominaisuuksia, mukaan lukien työkalut, resurssit ja kehotteet. Tuloste näyttää:
+Viisi tarkistusta käynnistää oikeat SDK-palvelimet, testaa kaikki ominaisuudet ja hylkää
+tukemattomat mallit ja virheelliset argumentit, suorittaa molemmat dokumentoidut asiakasohjelmat
+sekä varmistaa raakamuotoisen stdio-tuloksen metatiedot ja tukemattoman version virheet.
+Testikokonaisuus kattaa myös
+[sivutuspalvelimen ja -asiakasohjelman](../../pagination/README.md), mukaan lukien kaikki
+sivut, vanhentuneet ja virheelliset kohdistimet sekä puuttuvat resurssit.
 
-1. Laskintyökalun tuloksen (5 + 7 = 12)
-2. Completion-työkalun vastauksen kysymykseen "What is the meaning of life?"
-3. Luettelon saatavilla olevista tekoälymalleista
-4. Henkilökohtaisen tervehdyksen "MCP Explorer" -nimelle
-5. Koodin tarkistuksen kehotemallin
+## Tutki palvelinta
 
-## Toteutuksen yksityiskohdat
+Seuraa [Inspector CLI:n asennusohjeita](../../README.md#inspector-cli-setup):
 
-Palvelin on toteutettu `FastMCP`-API:n avulla, joka tarjoaa korkean tason abstraktioita MCP-palveluiden määrittelyyn. Tässä yksinkertaistettu esimerkki työkalujen määrittelystä:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Asiakas käyttää MCP-asiakas kirjastoa yhdistääkseen palvelimeen ja kutsuakseen sitä:
+Pidä virtuaaliympäristö aktivoituna, jotta Inspector käynnistää saman Python-tulkin
+ja käyttää samaa asennettua SDK:ta.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Tarkista ja jatka
 
-## Lisätietoja
+Etsi `add` tiedostosta [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) ja sen kutsu tiedostossa [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Miksi `review_code` itsessään koodikatselmointi? Se palauttaa kehotteen; se ei
+kutsu mallia.
 
-Lisätietoja MCP:stä löytyy osoitteesta: https://modelcontextprotocol.io/
+Asiakasohjelma etsii palvelimen ja käyttää sen työkaluja, resursseja ja kehotetta.
+Täydennysvastaus on simuloitu, ei mallin tuottama. Palaa
+takaisin [oppitunnin harjoitukseen](../../README.md#exercise) tai kokeile
+[sivutusta](../../pagination/README.md).
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattikäännöksissä saattaa esiintyä virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäiskielellä tulee pitää virallisena lähteenä. Tärkeissä tiedoissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

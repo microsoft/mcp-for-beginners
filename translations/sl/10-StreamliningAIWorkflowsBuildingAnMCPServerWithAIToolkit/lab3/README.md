@@ -1,398 +1,103 @@
-# 🔧 Modul 3: Napreden razvoj MCP z Microsoft Foundry Toolkit
+# Vaja 3: Izdelava in razhroščevanje vremenskega strežnika
 
-> [!NOTE]
-> URL-ji za Inspector v tej delavnici uporabljajo zastareli konec `/sse` in ciljajo na
-> določene odvisnosti MCP SDK `1.9.3` in Inspector `0.14.0`. Niso
-> trenutni primeri Streamable HTTP `2026-07-28`.
+Objavite tipizirano vremensko orodje, vir in poziv z MCP SDK **2.3.0**,
+nato pa preverite njihovo delovanje prek stdio in Streamable HTTP.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Raven:** Srednja. **Trajanje:** 45–90 minut, brez časa za nastavitev, prenose,
+in zagotavljanje virov v oblaku.
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## Cilji učenja
 
-## 🎯 Cilji učenja
+- Določite omejitve vhodnih podatkov in strukturirane izhode orodja.
+- Razlikujte med napakami pri izvajanju orodja in napakami protokola JSON-RPC.
+- Poleg orodja izpostavite še vir in poziv.
+- Razhroščite strežnik s trenutnim protokolom brez zastarelega rokovanja.
+- Povežite združljiv namizni gostitelj, ne da bi predpostavljali, da so na voljo ustvarjene datoteke Toolkit.
 
-Ob koncu te delavnice boste znali:
+## Predpogoji
 
-- ✅ Ustvariti lastne MCP strežnike z Microsoft Foundry Toolkit
-- ✅ Konfigurirati in uporabljati najnovejši MCP Python SDK (v1.9.3)
-- ✅ Nastaviti in uporabljati MCP Inspector za odpravljanje napak
-- ✅ Odpravljati napake MCP strežnikov v okoljih Agent Builder in Inspector
-- ✅ Razumeti napredne poteke razvoja MCP strežnikov
+Dokončajte [Vajo 2](../lab2/README.md). Uporabite CPython **3.13.17**, po želji
+debugpy **1.8.22**, in po želji Inspector **2.18.0** z Node.js **26.14.0 LTS**.
+Vsi ukazi za namestitev/in zagon so v [README-ju vremenskega vzorca](code/weather_mcp/README.md).
 
-## 📋 Predpogoji
+## Oglejte si strežnik
 
-- Dokončan modul 2 (Osnove MCP)
-- VS Code z nameščeno Microsoft Foundry Toolkit razširitvijo
-- Python 3.10+ okolje
-- Node.js in npm za nastavitev Inspectorja
+Orodje MCP **orodje** izvede operacijo, **vir** pa zagotavlja podatke, označene z URI-jem;
+poziv **je** predloga sporočila, ki jo je mogoče znova uporabiti. Shema opisuje
+polja in omejitve, ki jih odjemalec lahko pregleda, preden pokliče orodje.
 
-## 🏗️ Kaj boste zgradili
+Odprite [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` je visokoravenski strežniški razred v SDK 2.x; nadomešča ime
+`FastMCP` iz različice 1.x. Funkcija `get_weather` sprejme omejeno, neprazno
+lokacijo in vrne model Pydantic `Weather` model. SDK ustvari vhodne
+in izhodne sheme ter ustvari `structuredContent`.
 
-V tej delavnici boste ustvarili **Weather MCP strežnik**, ki prikazuje:
-- Vlastno implementacijo MCP strežnika
-- Integracijo z Microsoft Foundry Toolkit Agent Builder
-- Profesionalne poteke odpravljanja napak
-- Sodobne vzorce uporabe MCP SDK
+Orodje vrača deterministične učne podatke, ne pa naključne vremenske napovedi.
+Njegovo `source` polje pove, da podatki ne prikazujejo dejanskega vremena. Prazne lokacije ali lokacije, sestavljene samo iz presledkov, povzročijo napako; napaka se ne vrne kot uspešen niz.
+lokacije povzročijo napake; napaka se ne vrne kot uspešen niz.
 
----
+Vir `weather://guide` dokumentira to omejitev. Poziv `weather_report`
+model prosi, naj jo razkrije. V Inspectorju prikažite in pokličite vse tri vrste zmožnosti; predloge poziva ne zamenjujte z navodilom za samodejni zagon
+orodja.
+orodja samodejno.
 
-## 🔧 Pregled osnovnih komponent
+## Zaženite in vzpostavite povezavo
 
-### 🐍 MCP Python SDK
-Python SDK za Model Context Protocol zagotavlja osnovo za gradnjo lastnih MCP strežnikov. Uporabili boste različico 1.9.3 z izboljšanimi možnostmi odpravljanja napak.
+Upoštevajte [navodila za nastavitev vzorca](code/weather_mcp/README.md#install-and-run).
+Vstopna točka podpira `stdio`, `http`, pa tudi vzdevek `streamable-http` .
+HTTP posluša na `http://127.0.0.1:3001/mcp`, z izrecnim preverjanjem glave Host/Origin
+, odgovori JSON in zahtevami brez stanja.
 
-### 🔍 MCP Inspector
-Močno orodje za odpravljanje napak, ki zagotavlja:
-- Spremljanje strežnika v realnem času
-- Vizualizacijo izvajanja orodij
-- Pregled omrežnih zahtevkov/odgovorov
-- Interaktivno testno okolje
+V orodju Toolkit Agent Builder, ki uporablja trenutni protokol, dodajte to končno točko kot strežnik MCP s Streamable HTTP po meri in izberite razpoložljivo uvedbo modela. Vprašajte:
+V orodju Toolkit Agent Builder, ki uporablja trenutni protokol, dodajte to končno točko kot strežnik MCP s Streamable HTTP po meri in izberite razpoložljivo uvedbo modela. Vprašajte:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+Preverite, ali odgovor razkrije, da gre za sintetične podatke.
 
----
+Če nimate odobrene uvedbe, preskočite Agent Builder in uporabite
+Inspector ali spodaj navedene samodejne preizkuse. Vzorec ne vključuje
+samodejnega zagonskega profila za Agent Builder.
 
-## 📖 Korak-po-korak implementacija
+## Razhroščite in preverite
 
-### Korak 1: Ustvarite WeatherAgent v Agent Builderju
+Uporabite [nastavitev vira Inspector in ukaze CLI](../inspector/README.md).
+Poiščite strežnik, prikažite orodja/vire/in pozive, pokličite `get_weather`, preberite
+`weather://guide`in pridobite `weather_report` z argumentom lokacije.
+Preglejte strukturirano vsebino orodja in razpoložljive namige za predpomnilnik. CLI orodja Inspector lahko izpusti ovoj sporočila na žici, v katerem je
+vrednost `resultType: "complete"`.
+Za Seattle pričakujte `temperature_c` 21, `condition` `Sunny`ter polje `source`
+ki označuje, da je rezultat učni primer. Te iste vrednosti niso
+vremenska napoved za nobeno mesto.
 
-1. **Zaženite Agent Builder** v VS Code preko Microsoft Foundry Toolkit razširitve
-2. **Ustvarite novega agenta** z naslednjo konfiguracijo:
-   - Ime agenta: `WeatherAgent`
+Navodila za razhroščevanje [vzorca](code/weather_mcp/README.md#debug-and-test)
+zaženejo debugpy samo na vmesniku loopback. Nastavite prekinitveno točko v `get_weather`in se povežite z
+VS Code ter ga pokličite iz odjemalca. Sam zagon procesa razhroščevalnika še ne dokazuje, da se je povezal vizualni gostitelj.
+VS Code ter ga pokličite iz odjemalca. Sam zagon procesa razhroščevalnika še ne dokazuje, da se je povezal vizualni gostitelj.
 
-![Agent Creation](../../../../translated_images/sl/Agent.c9c33f6a412b4cde.webp)
+V okolju za preverjanje v korenu modula zaženite:
 
-### Korak 2: Inicializirajte MCP strežniški projekt
-
-1. **Pojdite na Orodja** → **Dodaj orodje** v Agent Builderju
-2. **Izberite "MCP Server"** med razpoložljivimi možnostmi
-3. **Izberite "Ustvari nov MCP strežnik"**
-4. **Izberite predlogo `python-weather`**
-5. **Poimenujte svoj strežnik:** `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/sl/Pythontemplate.9d0a2913c6491500.webp)
-
-### Korak 3: Odprite in preglejte projekt
-
-1. **Odprite ustvarjeni projekt** v VS Code
-2. **Preverite strukturo projekta:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### Korak 4: Nadgradite na najnovejši MCP SDK
-
-> **🔍 Zakaj nadgraditi?** Želimo uporabiti najnovejši MCP SDK (v1.9.3) in storitev Inspector (0.14.0) za izboljšane funkcije in boljše odpravljanje napak.
-
-#### 4a. Posodobite Python odvisnosti
-
-**Uredite `pyproject.toml`:** posodobite [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. Posodobite konfiguracijo Inspectorja
-
-**Uredite `inspector/package.json`:** posodobite [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. Posodobite odvisnosti Inspectorja
-
-**Uredite `inspector/package-lock.json`:** posodobite [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 Opomba:** Ta datoteka vsebuje obsežne definicije odvisnosti. Spodaj je osnovna struktura - celotna vsebina zagotavlja pravilno reševanje odvisnosti.
-
-
-> **⚡ Celoten Package Lock:** Celotna datoteka package-lock.json vsebuje približno 3000 vrstic definicij odvisnosti. Zgoraj je prikazana ključna struktura - za popolno rešitev odvisnosti uporabite priloženo datoteko.
-
-### Korak 5: Konfigurirajte odpravljanje napak v VS Code
-
-*Opomba: Prosimo, kopirajte datoteko na določenem mestu, da zamenjate ustrezno lokalno datoteko*
-
-#### 5a. Posodobite konfiguracijo zagona
-
-**Uredite `.vscode/launch.json`:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**Uredite `.vscode/tasks.json`:**
+To so dejanske poti SDK-ja, ne zgolj klici funkcije Python. Preizkusi pokrivajo
+metapodatke in glave za usmerjanje po trenutnem protokolu, vire/pozive, neveljavne vhode,
+napako zaradi manjkajočega vira `-32602`ter neodvisne zahteve HTTP brez
+inicializacije ali ID-ja seje.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## Preverite in odpravite težave
 
+Zakaj izpostaviti tako orodje kot vir? Orodje vrne strukturirano
+opažanje za določeno lokacijo; vir pojasnjuje, kako ga razumeti. Poziv
+je predloga in sam ne pokliče orodja. Prazna lokacija je
+napaka, ne vremenska napoved.
 
----
+Če je vrata HTTP zasedena ali se Inspector ne more povezati, ustavite drugi poslušalnik
+ter preverite URL in prenos v
+[navodilih za odpravljanje težav v vzorcu](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 Zagon in testiranje vašega MCP strežnika
-
-### Korak 6: Namestite odvisnosti
-
-Po izvedbi sprememb konfiguracije zaženite naslednje ukaze:
-
-**Namestite Python odvisnosti:**
-```bash
-uv sync
-```
-
-**Namestite odvisnosti Inspectorja:**
-```bash
-cd inspector
-npm install
-```
-
-### Korak 7: Odpravljanje napak z Agent Builder
-
-1. **Pritisnite F5** ali uporabite konfiguracijo **"Debug in Agent Builder"**
-2. **Izberite sestavljeno konfiguracijo** iz panela za odpravljanje napak
-3. **Počakajte na zagon strežnika** in odpiranje Agent Builderja
-4. **Testirajte svoj Weather MCP strežnik** z naravnimi jezikovnimi poizvedbami
-
-Vnosni poziv, kot je ta
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/sl/Result.6ac570f7d2b1d538.webp)
-
-### Korak 8: Odpravljanje napak z MCP Inspectorjem
-
-1. **Uporabite konfiguracijo "Debug in Inspector"** (Edge ali Chrome)
-2. **Odprite vmesnik Inspector** na `http://localhost:6274`
-3. **Raziskujte interaktivno testno okolje:**
-   - Ogled razpoložljivih orodij
-   - Testiranje izvajanja orodij
-   - Spremljanje omrežnih zahtevkov
-   - Odpravljanje napak strežniških odgovorov
-
-![MCP Inspector Interface](../../../../translated_images/sl/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 Ključni rezultati učenja
-
-Z izvedbo te delavnice ste:
-
-- [x] **Ustvarili lastni MCP strežnik** z Microsoft Foundry Toolkit predlogami
-- [x] **Nadgradili na najnovejši MCP SDK** (v1.9.3) za izboljšane funkcionalnosti
-- [x] **Konfigurirali profesionalne poteke odpravljanja napak** za Agent Builder in Inspector
-- [x] **Nastavili MCP Inspector** za interaktivno testiranje strežnika
-- [x] **Obvladali konfiguracije odpravljanja napak v VS Code** za razvoj MCP
-
-## 🔧 Raziskane napredne funkcije
-
-| Funkcija | Opis | Primer uporabe |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | Najnovejša implementacija protokola | Sodobni razvoj strežnikov |
-| **MCP Inspector 0.14.0** | Interaktivno orodje za odpravljanje napak | Testiranje strežnika v realnem času |
-| **Odpravljanje napak v VS Code** | Integrirano razvojno okolje | Profesionalni potek odpravljanja napak |
-| **Integracija Agent Builder** | Neposredna povezava Microsoft Foundry Toolkit | Celovito testiranje agentov |
-
-## 📚 Dodatni viri
-
-- [Dokumentacija MCP Python SDK](https://modelcontextprotocol.io/docs/sdk/python)
-- [Vodnik za Microsoft Foundry Toolkit razširitev](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [Dokumentacija za odpravljanje napak v VS Code](https://code.visualstudio.com/docs/editor/debugging)
-- [Specifikacija Model Context Protocol](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 Čestitke!** Uspešno ste zaključili modul 3 in zdaj lahko ustvarjate, odpravljate napake ter nameščate lastne MCP strežnike z profesionalnimi poteki razvoja.
-
-### 🔜 Nadaljujte na naslednji modul
-
-Ste pripravljeni uporabiti svoje znanje MCP v realnem razvojnem poteku? Nadaljujte na **[Modul 4: Praktični razvoj MCP - Lastni GitHub klon strežnik](../lab4/README.md)**, kjer boste:
-- Zgradili produkcijsko pripravljen MCP strežnik, ki avtomatizira operacije GitHub repozitorijev
-- Implementirali funkcionalnost kloniranja GitHub repozitorijev preko MCP
-- Integrirali lastne MCP strežnike z VS Code in GitHub Copilot Agent Mode
-- Testirali in nameščali lastne MCP strežnike v produkcijskem okolju
-- Naučili se praktične avtomatizacije delovnih procesov za razvijalce
+Spoznali ste vse tri vrste zmožnosti in njihove omejitve. Vrnite se na
+[prejšnjo lekcijo: Vaja 2](../lab2/README.md), ali pa nadaljujte na
+[Vaja 4: Avtomatizirajte razvojni potek dela](../lab4/README.md).
 
 ---
 

@@ -1,113 +1,82 @@
-# Zagon tega vzorca
+# Prvi strežnik MCP v Pythonu
 
-Priporočljivo je namestiti `uv`, vendar ni nujno, glejte [navodila](https://docs.astral.sh/uv/#highlights)
+Ta lekcija sledi [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Ustvarite virtualno okolje
+Ustvarite lokalni strežnik, ki ponuja aritmetična orodja in vir za pozdrav.
+Strežnik uporablja standardni vhod in izhod (stdio) za izmenjavo strukturiranih
+sporočil JSON-RPC z odjemalcem.
 
-```bash
-python -m venv venv
+## Kaj se boste naučili
+
+Zaženite strežnik stdio in povežite odjemalca z njegovimi orodji in virom.
+
+## Predpogoji
+
+Uporabite CPython **3.13.17** in uradni Python SDK **mcp==2.3.0**.
+
+## Nastavitev in zagon
+
+V tem imeniku ustvarite in aktivirajte virtualno okolje:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivirajte virtualno okolje
+V sistemu macOS ali Linux ga aktivirajte z `source .venv/bin/activate` namesto tega.
+Strežnik čaka na sporočila JSON-RPC na stdin; pričakovano je, da je terminal nedejaven.
+Pritisnite Ctrl+C, da ga ustavite. Če želite preizkusiti primer odjemalca, odprite drugi terminal,
+aktivirajte isto virtualno okolje in zaženite iz tega imenika:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Namestite odvisnosti
+Odjemalec zažene svoj strežnik, ga odkrije, pokliče `add` in `subtract`,
+ter prebere `greeting://World`. Njegov izpis vključuje rezultate `8` in `6` ter
+pozdrav `Hello, World!`. Pot do strežnika določi neodvisno od vašega
+trenutnega imenika. Ko končate, prvi strežnik ustavite posebej.
 
-```bash
-pip install "mcp[cli]"
-```
+## Kaj se boste naučili
 
-## -3- Zaženite vzorec
+`MCPServer` izpelje sheme orodij iz namigov tipov in registrira dinamično
+predlogo vira. Shema opisuje pričakovane vhode orodja; predloga vira
+vključuje spremenljivko, kot je `{name}` v `greeting://{name}`. Namig za tip
+kot je `a: int`, določa pričakovani Pythonov tip vrednosti. SDK poskrbi za
+odkrivanje, metapodatke zahtevka (informacije, ki spremljajo zahtevo)in napake.
+Adapter po meri za tok protokola ali rokovanje pri inicializaciji ni potrebno.
 
-```bash
-mcp run server.py
-```
+V korenskem imeniku repozitorija upoštevajte
+[skupna navodila za testiranje Pythona](../../../tests/python/README.md).
+Ta preverijo dejanski strežnik stdio, obe orodji, predlogo vira,
+neveljavne argumente, deterministične sezname, namige predpomnilnika in nepodprte različice.
 
-## -4- Preizkusite vzorec
+Vzorec izvorne kode: [prvi koraki z uradnim SDK-jem](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Ko strežnik deluje v enem terminalu, odprite drug terminal in zaženite naslednji ukaz:
+## Odpravljanje težav
 
-```bash
-mcp dev server.py
-```
+Če odjemalec ne more uvoziti `mcp`, aktivirajte okolje, v katerega ste namestili
+zahteve. Če je strežnik videti nedejaven, je to pričakovano, dokler odjemalec
+ne pošlje zahteve prek stdio.
 
-To bi moralo zagnati spletni strežnik z vizualnim vmesnikom, ki vam omogoča testiranje vzorca.
+## Preverite svoje razumevanje
 
-Ko je strežnik povezan:
+Ali primer odjemalca potrebuje strežnik, ki ste ga zagnali v prvem terminalu?
+Ne. Zažene svoj strežniški proces.
 
-- poskusite našteti orodja in zaženite `add` z argumentoma 2 in 4, v rezultatu bi morali videti 6.
+## Povzetek
 
-- pojdite na vire in predlogo virov ter pokličite get_greeting, vnesite ime in videli boste pozdrav z imenom, ki ste ga vnesli.
+Strežnik prek stdio ponuja aritmetična orodja in vir za pozdrav.
 
-### Testiranje v načinu CLI
+## Kaj sledi
 
-Inšpektor, ki ste ga zagnali, je dejansko aplikacija Node.js, `mcp dev` pa je ovojnica okoli nje.
-
-Lahko ga zaženete neposredno v načinu CLI z naslednjim ukazom:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-To bo prikazalo seznam vseh orodij, ki so na voljo v strežniku. Videti bi morali naslednji izpis:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Za klic orodja vnesite:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Videti bi morali naslednji izpis:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Običajno je veliko hitreje zagnati inšpektor v načinu CLI kot v brskalniku.
-> Več o inšpektorju preberite [tukaj](https://github.com/modelcontextprotocol/inspector).
+Nadaljujte z [svojim prvim odjemalcem](../../../02-client/README.md).
 
 ---
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve za prevajanje z umetno inteligenco [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne prevzemamo odgovornosti za morebitna nesporazumevanja ali napačne razlage, ki bi nastale zaradi uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

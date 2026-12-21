@@ -1,149 +1,127 @@
-# Akar MCP (Ciri Warisan)
+# Konteks eksplisit dan pemegang yang dikeluarkan oleh pelayan
 
-> [!WARNING]
-> Akar tidak digunakan lagi mulai MCP `2026-07-28`. Ia kekal dalam semakan ini untuk
-> keserasian dan layak untuk dipadam dalam semakan spesifikasi pertama
-> yang dikeluarkan pada atau selepas 28 Julai 2027. Pelaksanaan baru harus mempasskan
-> direktori atau fail melalui parameter alat, URI sumber, atau konfigurasi
-> pelayan.
+Pelajaran ini ditujukan kepada [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Contoh ini menggunakan Python **3.13.17** serta yang rasmi `mcp` SDK **2.3.0**.
 
-## Gambaran Keseluruhan
+**Peringkat 5 · Lanjutan · Anggaran 60–120 minit**, tidak termasuk persediaan, muat turun,
+dan penyediaan awan. Selesaikan [Modul 09](../../09-CaseStudy/README.md)
+dan sediakan [persekitaran ujian tempatan](../README.md#run-and-validate).
+Handle ialah pengecam legap yang digunakan untuk merujuk kepada keadaan yang disimpan di sisi pelayan. OS bermaksud
+sistem pengendalian.
 
-Akar membolehkan pelanggan MCP memberitahu pelayan lokasi sistem fail yang relevan
-kepada permintaan semasa. Satu akar mengandungi URI `file://` yang diperlukan dan nama
-yang boleh dibaca manusia secara pilihan.
+## Objektif pembelajaran
 
-Akar adalah petunjuk maklumat. Ia bukan bekas sejarah perbualan,
-sesi protokol, atau mekanisme kawalan akses. Protokol tidak
-menguatkuasakan agar pelayan kekal dalam akar yang disenaraikan.
+- Salurkan konteks secara eksplisit melalui argumen alat dan URI sumber.
+- Bezakan pemilihan konteks daripada kebenaran untuk mengakses data.
+- Cipta, gunakan, luputkan dan batalkan pemegang konteks legap.
+- Reka bentuk keadaan merentas panggilan tanpa sesi protokol.
 
-## Objektif Pembelajaran
+## Mengapa ini menggantikan Roots
 
-Selepas pelajaran ini, anda akan dapat:
+Sesuatu aplikasi sering memerlukan beberapa panggilan untuk merujuk kepada dokumen yang sama. Itu
+tidak memerlukan klien mengiklankan akar sistem fail atau pelayan mengingati
+sambungan yang telah dimulakan. Pilih salah satu daripada tiga corak semasa:
 
-- Terangkan apa yang Akar MCP wakili dan apa yang ia tidak wakili.
-- Kenal pasti aliran multi-pusingan `roots/list` semasa.
-- Terapkan kawalan keselamatan secara bebas dari Akar.
-- Migrasi pelaksanaan baru ke alternatif yang disokong.
+| Keperluan | Corak |
+| --- | --- |
+| Konteks kecil | Hantarkan nama dokumen yang dibenarkan dalam senarai sebagai argumen |
+| Kandungan yang boleh dialamatkan | Baca `lesson://documents/weather` |
+| Keadaan merentas panggilan | Hantarkan pemegang legap yang dijana pelayan sebagai argumen |
 
-## Data Akar
+URI mahupun handle bukanlah keputusan autorisasi. Laluan sistem fail yang dibekalkan
+tidak memberikan kebenaran untuk membaca laluan tersebut.
 
-Pelanggan mengembalikan setiap akar sebagai URI `file://` dengan nama paparan pilihan:
+## Jalankan contoh
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Daripada `05-AdvancedTopics`, pasang [keperluan yang versinya dikunci](../../../../05-AdvancedTopics/requirements.txt)
+dalam persekitaran maya, kemudian jalankan:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Pelanggan harus mendedahkan hanya lokasi yang diluluskan oleh pengguna. Pelayan harus melayan
-keputusan sebagai panduan mengenai fail yang relevan, bukan sebagai bukti kebenaran.
+Sistem [pelayan](../../../../05-AdvancedTopics/samples/advanced_server.py) menggunakan senarai kecil dokumen awam
+yang dibenarkan dan bukannya menerima laluan sistem fail sewenang-wenangnya.
+[Klien](../../../../05-AdvancedTopics/samples/advanced_client.py) membuka `weather`, menghantar pemegang yang dipulangkan
+pemegang kepada `read_context`, dan menutupnya dalam satu `finally` blok. Ia menggunakan
+`Client(..., mode="2026-07-28")`; tiada jabat tangan permulaan.
 
-## Aliran MCP 2026-07-28
+Mekanisme `ContextStore` mengaitkan setiap pemegang dengan prinsipal OS setempat dan menetapkan tempoh luputnya
+selepas 60 saat, serta menyemak semula senarai dokumen yang dibenarkan pada setiap bacaan. Pembatalan
+mengalih keluar pemegang itu. Pemegang yang tidak diketahui, luput, dimiliki oleh pemilik yang salah atau dibatalkan menghasilkan
+ralat yang sama supaya pemanggil tidak dapat membezakan pemegang milik pengguna lain.
 
-Pelanggan yang menyokong Akar menyatakan keupayaan dalam setiap permintaan:
+Ini ialah **contoh konteks stdio sahaja**. Pengikatan pengguna OS-nya sesuai
+untuk subproses yang dilancarkan secara setempat, bukan pelayan HTTP jauh yang dikongsi. Versi yang digunakan
+mesti mendapatkan prinsipal daripada perisian tengah pengesahan yang telah disahkan,
+bukan daripada argumen alat, metadata klien atau pengepala permintaan sewenang-wenangnya.
+Simpan pemegang dalam bahagian belakang kongsi yang dibenarkan jika berbilang replika memerlukannya.
+Kekalkan tempoh luput dan semakan kebenaran bagi setiap operasi walaupun pemegang itu
+sukar diramal secara kriptografi.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Buktikan bahawa pemanggil B tidak dibenarkan menggunakan handle pemanggil A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` dalam
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) menjalankan dua klien dalam proses
+klien pada satu `ContextStore`, dengan prinsipal `alice` dan `bob`,
+serta merundingkan `2026-07-28`. Alice membuka konteks dan mendapatkan handle. Bob
+menggunakan semula handle yang tepat itu dan menerima `Context unavailable` ralat yang sama seperti
+handle palsu, jadi ralat itu tidak mendedahkan bahawa handle itu wujud. Percubaan Bob
+`close_context` juga gagal, dan Alice masih boleh membaca selepas itu. Buang
+`entry.principal != principal` semakan dalam `ContextStore.read` dan ujian ini
+gagal. Handle menamakan keadaan; ia tidak pernah memberikan kebenaran kepada pemanggil.
+
+## MRTR bukan sesi
+
+kembalikan satu `InputRequiredResult`
+dan biarkan klien mencuba semula operasi asal dengan `inputResponses`.
+Panduan [protokol](../mcp-protocol-features/README.md) menguji aliran tersebut.
+Jika anda menggunakan `requestState`, ikat keadaan yang dilindungi integritinya pada prinsipal,
+operasi, parameter dan tempoh luput yang singkat; kuatkuasakan penggunaan sekali sahaja pada bahagian pelayan apabila
+operasi memerlukannya. Contoh ini tidak memerlukan `requestState` kerana
+pilihan khalayaknya hanya mempengaruhi ringkasan baca sahaja.
+
+## Latihan
+
+Jalankan ujian konteks, kemudian tambahkan dokumen ketiga ke senarai dibenarkan pelayan.
+Sahkan bahawa nama yang tidak diketahui, rentetan traversal, pemilik yang salah, pemegang yang telah tamat tempoh,
+dan pemegang yang telah ditutup gagal. Terangkan tempat pengesahan akan membekalkan identiti dalam
+penggunaan jauh.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Semasa memproses permintaan pelanggan, pelayan boleh mengembalikan
-`InputRequiredResult` yang mengandungi permintaan input `roots/list`:
+## Sejarah: cara Roots berfungsi dahulu
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Sebelum `2026-07-28`, pelayan boleh, tanpa diminta, menghantar `roots/list` permintaan
+> untuk mengetahui direktori yang didedahkan oleh klien. Roots telah ditandai sebagai usang dalam
+> `2026-07-28` dan layak untuk dialih keluar pada atau selepas 2027-07-28; tarikh itu
+> bukan jaminan bahawa ia akan dialih keluar. Pelayan yang masih memerlukan roots untuk
+> keserasian meminta roots di dalam hasil MRTR, bukan sebagai `input_required` permintaan
+> yang dimulakan oleh pelayan. Roots tidak pernah menjadi sempadan kawalan akses:
+> klien tidak menguatkuasakannya, jadi pelayan masih membenarkan setiap laluan.
+> Sebaliknya, ajarkan penggunaan argumen eksplisit, URI sumber dan pemegang yang dijana oleh pelayan,
+> seperti yang dilakukan oleh pelajaran ini.
 
-Pelanggan mengumpul akar yang diluluskan dan mencuba semula permintaan asal dengan
-`inputResponses` yang sepadan dan `requestState` yang tidak berubah. Corak multi-pusingan
-ini memastikan protokol tanpa keadaan; tiada jabat tangan `initialize` atau
-sesi paras protokol.
+## Semak dan imbas kembali
 
-## Tingkah Laku Warisan 2025-11-25
+Adakah pemilikan handle membuktikan bahawa pemanggil boleh membaca dokumen? Tidak. Pihak
+pelayan mesti menyemak pemanggil dan tempoh luput pada setiap pembacaan. Contoh setempat ini mengikat
+handle kepada pengguna sistem pengendalian; perkhidmatan kongsi memerlukan identiti yang telah disahkan
+dan storan kongsi yang sesuai.
 
-Dalam MCP `2025-11-25`, pelanggan mengiklan Akar semasa inisialisasi. Pelayan
-boleh mengeluarkan permintaan langsung `roots/list`, dan pelanggan boleh menghantar
-`notifications/roots/list_changed` apabila akar mereka berubah.
+## Rujukan
 
-Kitar hayat itu adalah tingkah laku warisan. Jangan gabungkan contoh inisialisasi atau
-pemberitahuannya dengan pelaksanaan `2026-07-28`.
+- [Ciri yang tidak digunakan lagi dan penggantinya](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Kitar hayat tanpa keadaan](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Permintaan berbilang perjalanan pergi balik](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Pengganti yang Disyorkan
+## Apa seterusnya
 
-### Parameter Alat
-
-Nyatakan direktori atau fail yang diperlukan secara eksplisit dalam skema alat:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI Sumber
-
-Gunakan Sumber MCP apabila pelayan boleh mendedahkan fail berkaitan melalui URI stabil.
-Ini memastikan penemuan dan pengambilan berlaku secara eksplisit.
-
-### Konfigurasi Pelayan
-
-Untuk penempatan tetap, konfigurasikan direktori yang dibenarkan semasa pelayan bermula.
-Ini biasanya lebih jelas daripada menemukannya semasa panggilan alat.
-
-## Keperluan Keselamatan
-
-Mana-mana pengganti yang anda pilih:
-
-- Dapatkan persetujuan pengguna sebelum mendedahkan lokasi sistem fail.
-- Kanonikan dan sahkan laluan untuk mengelakkan traversal.
-- Tegaskan kebenaran dan sandboxing secara bebas dari nilai akar.
-- Semak semula kebenaran apabila fail diakses, bukan hanya ketika ia disenaraikan.
-- Elakkan mengembalikan laluan sensitif dalam log atau mesej ralat.
-
-## Perkara Penting
-
-- Akar menggambarkan lokasi sistem fail yang relevan; mereka tidak menyimpan keadaan perbualan.
-
-- Akar adalah panduan, bukan sempadan kawalan akses.
-- MCP `2026-07-28` membawa keupayaan per permintaan dan menggunakan
-  `InputRequiredResult` untuk `roots/list`.
-- Pelaksanaan baru harus menggunakan parameter alat, URI sumber, atau konfigurasi pelayan
-  sebagai gantinya.
-
-## Sumber Tambahan
-
-- [Akar dalam MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Daftar ciri yang tidak digunakan lagi](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Apa yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Sebelumnya:** [kandungan multimodal](../mcp-multi-modality/README.md) ·
+**Seterusnya:** [penghalaan](../mcp-routing/README.md).
 
 ---
 

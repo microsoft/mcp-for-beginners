@@ -1,85 +1,94 @@
-# Käivita näidis
+# Kohalik JWT autoriseerimine
 
-## Paigalda sõltuvused
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Käivita kohalik server, mis kontrollib allkirjastatud õppetokenit ja selle ulatust.
+
+## Mida õpid
+
+Loo token, kutsu kaitstud tööriista ja uuri tagasilükatud ulatust.
+
+## Eeldused
+
+Kasuta Node.js 26.14.0 LTS-i. See kohalik HS256-harjutus õpetab tokenite valideerimist ja
+ulatuse kontrollimist, mitte tootmiskeskkonna OAuthi. Ära avalda seda avalikult ega kasuta selle
+õppetokeneid uuesti.
+Vaata kõigepealt üle [autentimise õppetund](../../README.md) .
+
+## Seadistamine ja käivitamine
+
+Installi selles kataloogis sõltuvused ja koosta projekt:
 
 ```sh
-npm install
-```
-
-## Ehita
-
-```sh
+npm ci
 npm run build
 ```
 
-## Loo tokenid
+Loo PowerShellis allkirjastamise saladus ja seejärel lühiajaline token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-See loob tokeni faili *.env*. Klient loeb sellest failist.
-
-## Käivita kood
-
-Käivita server:
-
-```sh
 npm start
 ```
 
-Käivita klient eraldi terminalis:
+Generaator salvestab tokeni Gitist välja jäetud `.env.token` faili, ilma et
+seda väljastaks või muudaks `.env`. `.env.token`.
+Ära jaga tokenit ega lisa faili versioonihaldusse. Piira faili kasutusõigusi oma
+operatsioonisüsteemi õigustega. Token aegub ühe tunni pärast.
+POSIX-süsteemides seab generaator enne kirjutamist omanikule ainuõigused,
+ka olemasoleva faili asendamisel. Windowsis seadista faili ACL ise;
+POSIX-i õigusebitid ei paku Windowsi ACL-kaitset.
+Käivita selles kataloogis teises terminalis `npm run client`. Klient loeb
+seda tokenit ja fikseerib `2026-07-28`;
+server kontrollib iga päringu korral HS256 allkirja, aegumist, väljastajat, sihtrühma, kasutajat ja `User.Read` ulatust
+igas päringus. Määra serveri taaskäivitamisel sama `JWT_SECRET` .
 
-```sh
-npm run client
-```
+Server seob end aadressiga `127.0.0.1:8000/mcp`ja lükkab tagasi ebausaldusväärse Host-/Origin-väärtused;
+samuti ei halda see seansitransporte. `process-files` saab oma failide
+loendi selgesõnaliselt, selle asemel et salvestada peidetud seansipõhist olekut. Klient
+teatab `Files processed: 3`: näites loendatakse antud nimesid; neid faile ei
+loeta. Muuda failis `src/server.ts`väärtuseks `User.Read`
+väärtuseks `User.Write`, koosta projekt uuesti ja taaskäivita server, et näha `403`. Taasta algne
+ulatus ja koosta projekt pärast lõpetamist uuesti.
 
-Serveri terminalis peaksid nägema väljundit, mis on sarnane:
+## Mõisted
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON-veebitoken (JWT) sisaldab väiteid, näiteks väljastaja ja sihtrühma kohta.
+HS256 allkirjastab tokeni jagatud saladuse abil; ulatus tähistab õigust.
+See kohalik harjutus ei ole OAuthi autoriseerimisserver.
 
-ja kliendi terminalis peaksid nägema väljundit, mis on sarnane:
+## Tõrkeotsing
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Kui klient või tokeni kontrollimise skript annab teada `Run npm run generate first`,
+käivita `npm run generate` sellest kataloogist, et luua `.env.token`, seejärel proovi uuesti.
 
-### Muudatuste tegemine
+Kui klient saab vastuseks `401`, loo uus token sama `JWT_SECRET`
+abil, mida kasutab töötav server. Kui ühendus tagasi lükatakse, kontrolli, kas server
+töötab.
 
-Veendume, et mõistame ulatusi. Leia fail *server.ts* ja järgmine kood:
+## Käivita regressioonitestid
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Käivita `npm test` selles kataloogis tokeni genereerimise ja tokenifaili
+regressioonitestide jaoks. Ühine JavaScripti valideerimiskomplekt käivitab samuti need testid.
+POSIX-i õiguste test jäetakse Windowsis vahele ega valideeri Windowsi ACL-e.
 
-See ütleb, et edastatud tokenil peab olema "User.Read". Muudame selle "User.Write"-ks. Nüüd käivita `npm run build` ja taaskäivita server `npm start`. Nüüd peaksid nägema, et autentimine ebaõnnestub, kuna meil pole seda ulatust (meil on User.Read ja Admin.Write):
+## Kontrolli arusaamist
 
-Klient ütleb nüüd
+Kas kehtiv allkiri üksi annab juurdepääsu? Ei. See server kontrollib ka
+tokeni väiteid ja nõutavat ulatust.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Kokkuvõte
 
-ja serveri terminalis näed, et see ütleb:
+Server kontrollib tokeni allkirja, väiteid ja nõutavat ulatust.
 
-```text
-User exists
-```
+## Järgmiseks
 
-ja et see ei lähe sellest punktist edasi.
-
-Lisa kas ulatus "User.Write" ja käivita `npm run generate` ning käivita klient uuesti VÕI muuda serveri kood tagasi.
+Jätka teemaga [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,184 +1,161 @@
-# MCP tegevuses: reaalsed juhtumiuuringud
+# MCP praktikas: tegeliku elu juhtumiuuringud
 
-[![MCP tegevuses: reaalsed juhtumiuuringud](../../../translated_images/et/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP praktikas: tegeliku elu juhtumiuuringud](../../../translated_images/et/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
 _(Klõpsake ülaloleval pildil, et vaadata selle õppetunni videot)_
 
-Mudelikonteksti protokoll (MCP) muudab, kuidas tehisintellekti rakendused suhtlevad andmete, tööriistade ja teenustega. See jaotis tutvustab reaalse maailma juhtumiuuringuid, mis demonstreerivad MCP praktilisi rakendusi erinevates ettevõtlusstsenaariumides.
+Mudeli konteksti protokoll (MCP) muudab seda, kuidas tehisintellekti rakendused andmete, tööriistade ja teenustega suhtlevad. Selles jaotises tutvustatakse tegeliku elu juhtumiuuringuid, mis näitavad MCP praktilisi rakendusi erinevates ettevõtete kasutusstsenaariumides.
 
 ## Ülevaade
 
-Selles jaotises on näidatud MCP rakenduste konkreetseid näiteid, rõhutades, kuidas organisatsioonid kasutavad seda protokolli keerukate äriliste väljakutsete lahendamiseks. Nende juhtumiuuringute uurimisel saate ülevaate MCP mitmekülgsusest, skaleeritavusest ja praktilistest eelistest reaalses maailmas.
+Selles jaotises tutvustatakse konkreetseid MCP rakendamise näiteid ning seda, kuidas organisatsioonid kasutavad protokolli keerukate äriprobleemide lahendamiseks. Juhtumiuuringuid uurides saate ülevaate MCP mitmekülgsusest, skaleeritavusest ja praktilistest eelistest tegelikes kasutusstsenaariumides.
+
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Välised serverid võivad toetada teistsugust versiooni; kontrollige nende ühilduvust
+enne ühenduse loomist. Kohalik dokumentatsiooni näide toetab sihtversiooni.
+
+## Teekond läbi juhtumite
+
+Pärast [moodulit 8](../08-BestPractices/README.md), alustage
+[dokumentatsiooni juhtumist](./docs-mcp/README.md): selle võrguühenduseta harjutus vajab Pythonit,
+kuid mitte pilvekontot. Seejärel valige teid huvitav juhtum. Ülejäänud juhtumid
+on peamiselt kavandamise ülesanded; nende valikulised aktiivsed töövood vajavad
+väliseid teenuseid ja võivad olla tasulised.
+
+| Juhtum | Mida harjutate | Tase ja kestus |
+|---|---|---|
+| [Dokumentatsiooniotsing](./docs-mcp/README.md) | Käivitage kohalik klient ja võrrelge võrguühenduseta tulemusi reaalajas dokumentatsiooniga. | Kesktase, 45–90 minutit |
+| [Reisiagendid](./travelagentsample.md) | Jälgige päringu liikumist rakenduse ja MCP tööriistade vahel. | Kesktase, 20–40 minutit |
+| [Azure DevOps ja YouTube](./UpdateADOItemsFromYT.md) | Kavandage heakskiidetud, versioonikontrolliga uuendus. | Kesktase, 20–40 minutit |
+| [API haldus](./apimsample.md) | Tehke REST-toiming tööriistana kättesaadavaks ja kaaluge juurdepääsu piiranguid. | Kesktase, 20–40 minutit |
+| [Sotsiaalmeedias avaldamine](./publora-social-publishing.md) | Kavandage kaitsemeetmed tööriistale, mis muudab väliseid andmeid. | Kesktase, 20–40 minutit |
+| [GitHubi MCP kataloog](#7-github-mcp-registry--accelerating-agentic-integration) | Hinnake integratsiooni enne selle usaldamist. | Kesktase, 20–40 minutit |
+
+Hinnangud ei hõlma installimist, allalaadimisi, konto seadistamist ega pilvekeskkonna
+ettevalmistamist. Indeks on navigeerimiseks, mitte täiendav ajastatud õppetund.
+Enne alustamist läbige serveri ja kliendi põhiharjutused
+[moodulis 3](../03-GettingStarted/README.md) ning vaadake üle
+[turvalisus](../02-Security/README.md). MCP *hostrakendus* on rakendus, mis
+kasutab serveriga suhtlemiseks MCP klienti; *tööriist* on toiming, mille
+server avalikustab. Vt [põhimõisteid](../01-CoreConcepts/README.md) meeldetuletuseks.
 
 ## Peamised õpieesmärgid
 
-Nende juhtumiuuringute uurimise kaudu saate:
+Neid juhtumiuuringuid uurides saate:
 
-- Mõista, kuidas MCP-d saab rakendada konkreetsete äriprobleemide lahendamiseks
-- Õppida erinevaid integreerimismustreid ja arhitektuurilisi lähenemisviise
-- Tuvastada MCP juurutamise parimaid tavasid ettevõtte keskkonnas
-- Saada ülevaadet reaalse elu juurutamisel esinevatest väljakutsetest ja lahendustest
-- Tuvastada võimalusi sarnaste mustrite rakendamiseks oma projektides
+- mõista, kuidas MCP abil konkreetseid äriprobleeme lahendada
+- õppida tundma erinevaid integratsioonimustreid ja arhitektuurilisi lähenemisviise
+- tunda ära MCP rakendamise parimaid tavasid ettevõtetes
+- saada ülevaate tegelikes rakendustes ette tulnud probleemidest ja nende lahendustest
+- leida võimalusi sarnaste mustrite rakendamiseks oma projektides
 
-## Esile toodud juhtumiuuringud
+## Valitud juhtumiuuringud
 
-### 1. [Azure AI reisibürood – viitamise näidis](./travelagentsample.md)
+### 1. [Azure AI reisiagendid – etalonrakendus](./travelagentsample.md)
 
-See juhtumiuuring käsitleb Microsofti põhjalikku viitenäidislahendust, mis demonstreerib, kuidas ehitada mitmeagendiline, AI-toitega reisiplaanimise rakendus, kasutades MCP-d, Azure OpenAI-d ja Azure AI Searchi. Projekt tutvustab:
+Jälgige reisipäringut rakenduse orkestreerija ja eraldi
+majutatud MCP tööriistade kaudu. Orkestreerija koordineerib agente; MCP määratleb
+kliendi ja serveri vahelise tööriistapiiri.
 
-- Mitmeagendilist orkestreerimist MCP kaudu
-- Ettevõtte andmete integreerimist Azure AI Searchiga
-- Turvalist, skaleeritavat arhitektuuri Azure teenustega
-- Laiendatavaid tööriistu taaskasutatavate MCP komponentidega
-- Konversatsioonipõhist kasutajakogemust Azure OpenAI toel
+### 2. [Azure DevOpsi tööüksuste uuendamine YouTube'i andmete põhjal](./UpdateADOItemsFromYT.md)
 
-Arhitektuuri ja teostuse üksikasjad pakuvad väärtuslikku ülevaadet selle kohta, kuidas ehitada keerulisi mitmeagendilisi süsteeme, kasutades MCP-d kui koordineerivat kihti.
+Kavandage Azure DevOpsi tööüksuse kinnitatud uuendamine YouTube'i vaatamiste
+arvu põhjal. Enne kirjutamist vaadake üle allikas, arv, ajatempel ja üksuse versioon.
 
-### 2. [Azure DevOpsi üksuste uuendamine YouTube andmetest](./UpdateADOItemsFromYT.md)
+### 3. [Dokumentatsiooni otsimine reaalajas MCP abil](./docs-mcp/README.md)
 
-See juhtumiuuring demonstreerib MCP praktilist rakendust töövoo protsesside automatiseerimiseks. See näitab, kuidas MCP tööriistu saab kasutada:
+Käivitage Pythoni klient kohaliku kureeritud dokumentatsiooniserveriga. Soovi korral
+võrrelge tulemust Microsoft Learnist otsimisega reaalajas, kasutades selgesõnalist
+pärandühilduvust.
 
-- Andmete väljavõtmiseks veebiplatvormidelt (YouTube)
-- Tööülesannete uuendamiseks Azure DevOpsi süsteemides
-- Korduvate automatiseeritud töövoogude loomiseks
-- Andmete integreerimiseks erinevate süsteemide vahel
+### 4. [Interaktiivne MCP-ga õppeplaani generaator](./docs-mcp/README.md)
 
-See näide illustreerib, kuidas isegi suhteliselt lihtsatel MCP rakendustel võib olla märkimisväärne efektiivsuse kasv, automatiseerides rutiinseid ülesandeid ja parandades andmete järjepidevust süsteemides.
+Sisestage samas dokumentatsiooni juhtumis teema ja kestus, et koostada otsingutulemuste põhjal iganädalased
+jaotised. Väljund ei ole LLM-i loodud vastus ega
+kontrollitud sertifikaadiõppekava.
 
-### 3. [Reaalajas dokumentatsiooni hankimine MCP-ga](./docs-mcp/README.md)
+### 5. [Dokumentatsioon toimetajas: MCP-server VS Code'is](./docs-mcp/README.md)
 
-See juhtumiuuring juhendab teid läbi Python konsolikliendi ühendamise Model Context Protocol (MCP) serveriga reaalajas kontekstiteadliku Microsofti dokumentatsiooni hankimiseks ja logimiseks. Õpite, kuidas:
+Samas dokumentatsiooni juhtumis on valikuline VS Code'i juhend. Seadistage
+kaugserver, tehke kirjutuskaitstud otsingupäring ja kontrollige selle allikaid.
 
-- Ühenduda MCP serveriga, kasutades Python klienti ja ametlikku MCP SDK-d
-- Kasutada efitsiensete andmevoogude saamiseks voogedastuse HTTP kliente
-- Kutsuda serveri dokumentatsioonitööriistu ja logida vastused otse konsooli
-- Integreerida värskendatud Microsofti dokumentatsiooni oma töövoogu ilma terminali jätmata
+### 6. [APIM MCP-serveri loomine](./apimsample.md)
 
-Kapitel sisaldab praktilist ülesannet, minimaalset toimivat koodinäidet ja linke täiendavatele ressurssidele sügavama õppimise jaoks. Vaadake täielikku juhendit ja koodi seotud peatükis, et mõista, kuidas MCP saab muuta dokumentatsiooni ligipääsu ja arendajate tootlikkust konsoolipõhistes keskkondades.
+Valige API toiming, mida tööriistana avalikustada, ning kaaluge juurdepääsu piiranguid.
+Valikulises juhendis kasutatakse Azure API Managementi (APIM-i), millega võivad kaasneda kulud.
 
-### 4. [Interaktiivne õppekava generaator veebirakendus MCP-ga](./docs-mcp/README.md)
+### 7. [GitHubi MCP register — agendipõhise integratsiooni kiirendamine](https://github.com/mcp)
 
-See juhtumiuuring demonstreerib, kuidas ehitada interaktiivne veebirakendus, kasutades Chainlit ja Model Context Protocoli (MCP), et genereerida isikupärastatud õppekavu mis tahes teema jaoks. Kasutajad saavad määrata teema (näiteks "AI-900 sertifikaat") ja õppimise kestuse (nt 8 nädalat), ning rakendus pakub nädalapõhise soovitatava sisu jaotuse. Chainlit võimaldab konversatsioonipõhist chat-liidest, muutes kogemuse kaasahaaravaks ja kohanduvaks.
-
-- Konversatsioonipõhine veebirakendus, mida toetab Chainlit
-- Kasutaja juhitud teemade ja kestuse päringud
-- Nädalapõhised sisusoovitused MCP abil
-- Reaalajas, kohanduvad vastused chat-liideses
-
-Projekt illustreerib, kuidas konversatsiooniline AI ja MCP saavad kokku luua dünaamilisi, kasutajakeskseid hariduslike tööriistu moodsas veebikeskkonnas.
-
-### 5. [Toimetajasisene dokumentatsioon MCP serveriga VS Code'is](./docs-mcp/README.md)
-
-See juhtumiuuring näitab, kuidas tuua Microsoft Learn Docs otse oma VS Code'i keskkonda, kasutades MCP serverit — pole enam vaja brauseri vahekaarte vahetada! Näete, kuidas:
-
-- Koheselt otsida ja lugeda dokumente otse VS Code'is, kasutades MCP paneeli või käsu paletti
-- Viidata dokumentatsioonile ja lisada linke otse oma README või kursuse markdown-failidesse
-- Kasutada GitHub Copiloti ja MCP-d sujuvate, AI-toeliste dokumentatsiooni ja koodi töövoogude jaoks
-- Kontrollida ja täiustada dokumentatsiooni reaalajas tagasiside ning Microsofti usaldusväärsuse abil
-- Integreerida MCP GitHubi töövoogudega pidevaks dokumentatsiooni valideerimiseks
-
-Juurutusse kuulub:
-
-- Näidis `.vscode/mcp.json` konfiguratsioon lihtsaks seadistuseks
-- Ekraanipõhised samm-sammult juhendid toimetajakogemuse kohta
-- Näpunäiteid Copiloti ja MCP maksimaalseks tootlikkuseks kombineerimiseks
-
-See stsenaarium sobib ideaalselt kursuse autoritele, dokumentatsioonikirjutajatele ja arendajatele, kes soovivad oma toimetajas keskenduda samal ajal dokumentide, Copiloti ja valideerimistööriistade kasutamisele — kõike MCP toel.
-
-### 6. [APIM MCP serveri loomine](./apimsample.md)
-
-See juhtumiuuring annab samm-sammulise juhendi, kuidas luua MCP server, kasutades Azure API haldust (APIM). Käsitletakse:
-
-- MCP serveri seadistamine Azure API halduses
-- API toimingute eksponeerimine MCP tööriistadena
-- Tõkete ja turvapoliitikate konfigureerimine
-- MCP serveri testimine Visual Studio Code'i ja GitHub Copilotiga
-
-See näide illustreerib, kuidas kasutada Azure võimalusi, et luua vastupidav MCP server, mida saab kasutada erinevates rakendustes, parandades AI süsteemide integreerimist ettevõtte API-dega.
-
-### 7. [GitHub MCP registratuur — agentikorralduse kiirendamine](https://github.com/mcp)
-
-See juhtumiuuring käsitleb, kuidas GitHubi MCP registratuur, mis käivitati 2025. aasta septembris, lahendab kriitilise väljakutse AI ökosüsteemis: mudelikonteksti protokolli (MCP) serverite killustatust leitud ja juurutatud ressursside seas.
+GitHubi MCP kataloog aitab teil serveriintegratsioone leida.
 
 #### Ülevaade
-**MCP registratuur** lahendab kasvava probleemi, kus MCP serverid on killustatud erinevates hoidlates ja registrites, mis varem muutis integreerimise aeglaseks ja vigaderohuks. Need serverid võimaldavad AI agentidel suhelda väliste süsteemidega nagu API-d, andmebaasid ja dokumentatsiooniallikad.
+Serverid ühendavad rakendused väliste tööriistade ja andmetega. Kataloog aitab
+teil leida võimalikke lahendusi, kuid ei tõenda nende ohutust ega ühilduvust.
 
 #### Probleemi kirjeldus
-Agentidel töötavate töövoogude arendajad seisid silmitsi mitmete väljakutsetega:
-- **MCP serverite halb leiduvus** erinevatel platvormidel
-- **Korduvad häälestusküsimused** hajutatud foorumites ja dokumentatsioonis
-- **Turvariskid** kontrollimata ja usaldamata allikatest
-- **Standardi puudumine** serveri kvaliteedi ja ühilduvuse osas
+Serverid erinevad väljaandja, õiguste, kvaliteedi ja toetatud protokolliversiooni poolest.
+Tundmatu integratsioon tuleb enne ühendamist üle vaadata.
 
 #### Lahenduse arhitektuur
-GitHubi MCP registratuur tsentraliseerib usaldusväärsed MCP serverid järgmiste põhifunktsioonidega:
-- **Ühe-klõpsuga installimine** integratsioon VS Code’i kaudu lihtsaks seadistuseks
-- **Signaali-kära sorteerimine** tähtede, aktiivsuse ja kogukonna valideerimise alusel
-- **Otsene integratsioon** GitHub Copiloti ja teiste MCP ühilduvate tööriistadega
-- **Avatud panuse mudel**, mis võimaldab panustada nii kogukonnal kui ka ettevõtete partneritel
+Uurige kirjet, väljaandja lähtekoodi ja seadistusjuhiseid. Enne ühendamist kontrollige
+taotletavaid õigusi ja ühilduvust teie kliendiga.
 
-#### Äriline mõju
-Registratuur on toonud mõõdetavaid täiustusi:
-- **Kiirem juurdepääs** arendajatele, kasutades tööriistu nagu Microsoft Learn MCP Server, mis voogedastab ametliku dokumentatsiooni otse agentidele
-- **Paranenud tootlikkus** spetsialiseeritud serverite kaudu nagu `github-mcp-server`, mis võimaldab loomuliku keele GitHubi automatiseerimist (PR loomine, CI kordusjooksud, koodi skannimine)
-- **Tugevam ökosüsteemi usaldus** kureeritud nimekirjade ja läbipaistvate konfiguratsioonistandardite kaudu
+#### Võimalikud eelised
+Kirjed võivad muuta konfiguratsiooni üksikasjade leidmise lihtsamaks. Need on
+hindamise lähtekohad, mitte soovitused.
 
 #### Strateegiline väärtus
-Agentide elutsükli juhtimise ja korduvate töövoogude valdkonnas spetsialiseerujatele pakub MCP registratuur:
-- **Modulaarseid agentide juurutamise võimalusi** standardiseeritud komponentidega
-- **Registripõhiseid hindamisliine** järjepidevaks testimiseks ja valideerimiseks
-- **Tööriistadevahelist ühilduvust**, mis võimaldab sujuvat integratsiooni erinevate AI platvormide vahel
+Pange kirja üle vaadatud versioon ja õigused, et teine inimene saaks
+hindamist korrata.
 
-See juhtumiuuring näitab, et MCP registratuur ei ole pelgalt kataloog — see on alusplatvorm skaleeritavate, reaalse maailma mudelintegreerimise ja agentikesksete süsteemide juurutamise jaoks.
+#### Proovige: hinnake kirjet
 
-### 8. [Postitamine sotsiaalvõrgustikele agendi kaudu](./publora-social-publishing.md)
+Avage [GitHubi MCP kataloog](https://github.com/mcp), valige üks kirje
+ning märkige üles selle väljaandja, lähtekoodihoidla, taotletavad õigused ja
+dokumenteeritud protokolliversioon. Ärge selle harjutuse jaoks seda installige. Kui mõni
+neist üksikasjadest puudub, märkige see tundmatuks ja uurige enne ühendamist
+väljaandja dokumentatsiooni. Kataloogikirje aitab midagi leida, kuid see pole
+tõend selle kohta, et server on ohutu või toetab kindlat protokolliversiooni.
 
-See juhtumiuuring tutvustab **kirjutamisvõimelist kauget MCP serverit** — seda, mille tööriistad teevad kasutaja nimel pöördumatuid toiminguid — kasutades näitena sotsiaalse postitamise protsessi. Agent koostab postituse, inimene heaks kiidab selle ja server ajastab selle võrkudes.
+### 8. [Sotsiaalvõrgustikes avaldamine agendi abil](./publora-social-publishing.md)
 
-Huvitavad on disainipiirangud, mida avaldamine seab, mis kehtivad igale serverile, mis kirjutab, mitte ei loe:
+Selles juhtumiuuringus uuritakse **kirjutamisvõimelist kaug-MCP-serverit** — serverit, mille tööriistad
+saavad teha väliseid toiminguid — sotsiaalmeedias avaldamise näitel. Selles
+käsitletakse mustandit, inimese heakskiitu ja ajastamist ilma päris postitust nõudmata.
 
-- **Avatud avastamine, autentitud täitmine** — `tools/list` vastab ilma volitusteta, et registrid ja kliendid saaksid uurida, samas kui iga `tools/call` nõuab märki ja muidu tagastab `401` koos `WWW-Authenticate` päisega
-- **OAuth registreerimine ilma väljaspool riba toiminguta** — dünaamiline kliendi registreerimine täna, kus kliendi ID metadokumendid on suund, kuhu `2026-07-28` spetsifikatsioon suunab
-- **Tööriistade anotatsioonid** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), mida kliendid kasutavad otsustamaks, mida kinnitada — vihjed, mitte sundused, mida ühenduste kataloogid nüüd oodatult läbivaatusel küsivad
-- **Mitteleiutatud identifikaatorid**, nii et hallutsineeritud väärtus ebaõnnestub valjusti, mitte ei tegutse plausiilse välimusega väärtuse alusel
-- **Idempotentsusvõtmed postitusi loovatel tööriistadel**, nii et agendi taaskäivitamine ei loo duplikaatväljaannet
-- **Null-operatsiooni sihtmärk, mis on kirjeldatud tööriista skeemis**, mis läbib kogu kirjutamisprotsessi ega avalda midagi, ülevaatajate ja CI jaoks
-
-Kapitel lõpeb lühikese kontrollnimekirjaga, mida saate kasutada enda ehitatava serveri puhul.
+Arvestage autoriseerimise, inimese heakskiidu, turvaliste korduskatsete ja isoleeritud testimisega.
+Tööriista annotatsioonid on vihjed, mitte õiguste jõustamine.
 
 ## Kokkuvõte
 
-Need kaheksa põhjalikku juhtumiuuringut demonstreerivad mudelikonteksti protokolli tähelepanuväärset mitmekülgsust ja praktilisi rakendusi erinevates reaalse maailma stsenaariumides. Alates keerukatest mitmeagendilistest reisiplaanisüsteemidest ja ettevõtte API haldusest kuni sujuvate dokumentatsiooni töövoogudeni ning revolutsioonilise GitHub MCP registratuurini – need näited näitavad, kuidas MCP pakub standardiseeritud, skaleeritavat viisi ühendada AI süsteemid vajalike tööriistade, andmete ja teenustega erakordse väärtuse loomiseks.
+Need juhtumid näitavad MCP eri kasutusviise: dokumentatsiooni lugemist,
+olemasolevate API-de ühendamist ja töö koordineerimist, mis võib väliseid andmeid muuta. Kasutage neid
+mustreid lähtekohtadena, mitte tootmiskõlblikkuse sertifikaatidena.
+Kontrollige valitud protokolliversiooni, SDK-d, teenusepakkuja käitumist ja autoriseerimist
+keskkonnas, kus kavatsete iga integratsiooni käitada.
 
-Juhtumiuuringud hõlmavad MCP rakendamise mitut mõõdet:
-- **Ettevõtte integreerimine**: Azure API haldus ja Azure DevOpsi automatiseerimine
-- **Mitme agendi orkestreerimine**: koordineeritud AI agentidega reisiplaanimine
-- **Arendajate tootlikkus**: VS Code integreerimine ja reaalajas dokumentatsiooni ligipääs
-- **Ökosüsteemi areng**: GitHubi MCP registratuur alusplatvormina
-- **Hariduslikud rakendused**: interaktiivsed õppekavade generaatorid ja konversatsioonilised liidesed
+## Lisamaterjalid
 
-Nende rakenduste uurimise kaudu saate kriitilisi teadmisi:
-- **Arhitektuurimustrid** erinevatele ulatustele ja kasutusjuhtudele
-- **Teostusstrateegiad**, mis tasakaalustavad funktsionaalsust ja hooldatavust
-- **Turvalisuse ja skaleeritavuse** kaalutlused tootmiskeskkonnas
-- **Parimad tavad** MCP serveri arendamiseks ja kliendi integreerimiseks
-- **Ökosüsteemi mõtlemine** ühendatud AI-toeliste lahenduste loomiseks
-
-Need näited tõestavad koos, et MCP ei ole lihtsalt teoreetiline raamistik, vaid küps, tootmiskõlbulik protokoll, mis võimaldab praktilisi lahendusi keerulistele ärilistele väljakutsetele. Ükskõik, kas ehitate lihtsaid automatiseerimistööriistu või keerukaid mitmeagendilisi süsteeme, pakuvad siin illustreeritud mustrid ja lähenemisviisid tugevat alust teie enda MCP projektidele.
-
-## Täiendavad ressursid
-
-- [Azure AI reisibüroode GitHubi hoidla](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure DevOps MCP tööriist](https://github.com/microsoft/azure-devops-mcp)
-- [Playwright MCP tööriist](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP server](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP registratuur — agentikorralduse kiirendamine](https://github.com/mcp)
+- [Azure AI reisiagentide GitHubi hoidla](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Azure DevOpsi MCP tööriist](https://github.com/microsoft/azure-devops-mcp)
+- [Playwrighti MCP tööriist](https://github.com/microsoft/playwright-mcp)
+- [Microsoft Docsi MCP-server](https://github.com/MicrosoftDocs/mcp)
+- [GitHubi MCP register — agendipõhise integratsiooni kiirendamine](https://github.com/mcp)
 - [MCP kogukonna näited](https://github.com/microsoft/mcp)
+
+## Kontrollige arusaamist
+
+Valige üks juhtum ja selgitage, milline rakendus tööd koordineerib, milline
+toiming on MCP tööriist ja milliseid õigusi tööriist vajab. Näiteks
+dokumentatsiooni juhtumis kutsub Pythoni klient välja kirjutuskaitstud otsingutööriista;
+server ei koordineeri õppeplaani koostamist.
 
 ## Mis järgmiseks
 
-- Eelmine: [Moodul 8: Parimad tavad](../08-BestPractices/README.md)
-- Järgmine: [Moodul 10: AI töövoogude lihtsustamine: MCP serveri ehitamine AI tööriistakomplektiga](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Eelmine: [Moodul 8: head tavad](../08-BestPractices/README.md)
+- Alusta: [Dokumentatsiooniotsing](./docs-mcp/README.md)
+- Pärast juhtumeid: [Moodul 5: edasijõudnud teemad](../05-AdvancedTopics/README.md)
+- Valikuline hilisem labor: [Moodul 10: tehisintellekti töövood](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

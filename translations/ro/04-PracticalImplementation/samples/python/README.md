@@ -1,121 +1,125 @@
-# Protocolul Model Context (MCP) Implementare Python
+# Server practic Python și client
 
-Acest depozit conține o implementare Python a Protocolului Model Context (MCP), demonstrând cum să creezi atât o aplicație server, cât și una client care comunică folosind standardul MCP.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Prezentare generală
+Folosește CPython `3.13.17`, oficialul `mcp` SDK `2.3.0`, și pytest `9.2.0`.
+Aceasta este o opțiune pentru [lecția practică de implementare](../../README.md):
+rezervă 60–120 de minute pentru lecție, fără a include configurarea și descărcările. Ar trebui
+să te descurci să rulezi Python și să înțelegi instrumentele și resursele.
+Vei rula clientul, vei urmări un apel de instrument și vei deosebi un prompt de un
+răspuns al modelului.
+Un SDK este o bibliotecă pentru crearea unei aplicații MCP. Un șablon de resursă
+descrie o familie de adrese de resurse, precum `greeting://{name}`.
 
-Implementarea MCP constă în două componente principale:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) expune aceste funcționalități:
 
-1. **Server MCP (`server.py`)** - Un server care expune:
-   - **Tools**: Funcții care pot fi apelate de la distanță
-   - **Resources**: Date care pot fi accesate
-   - **Prompts**: Șabloane pentru generarea de prompturi pentru modelele de limbaj
+| Tip | Nume sau URI | Scop |
+| --- | --- | --- |
+| Instrument | `completion` | Returnează un răspuns simulat de la `demo-model` |
+| Instrument | `add` | Adună două numere întregi |
+| Resursă | `models://` | Descrie modelul demonstrativ local |
+| Șablon de resursă | `greeting://{name}` | Returnează un salut personalizat |
+| Prompt | `review_code` | Construiește un prompt pentru revizuirea codului |
 
-2. **Client MCP (`client.py`)** - O aplicație client care se conectează la server și folosește funcționalitățile acestuia
+Nu se contactează niciun furnizor de modele. Parametrii temperature și token sunt
+valori de intrare ilustrative, nu dovezi ale generării sau utilizării efective a modelului.
+Tokenurile sunt fragmente de text utilizate de un model; în mod normal, temperatura influențează
+cât de variate sunt răspunsurile unui model. Niciuna dintre setări nu modifică această simulare.
 
-## Funcționalități
+## Instalare și rulare
 
-Această implementare demonstrează câteva caracteristici cheie ale MCP:
-
-### Tools
-- `completion` - Generează completări de text folosind modele AI (simulat)
-- `add` - Calculator simplu care adună două numere
-
-### Resources
-- `models://` - Returnează informații despre modelele AI disponibile
-- `greeting://{name}` - Returnează un mesaj personalizat pentru un nume dat
-
-### Prompts
-- `review_code` - Generează un prompt pentru revizuirea codului
-
-## Instalare
-
-Pentru a folosi această implementare MCP, instalează pachetele necesare:
+Din acest director, folosind interpretorul Python vizat:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Pornirea Serverului și Clientului
-
-### Pornirea Serverului
-
-Rulează serverul într-o fereastră de terminal:
-
-```powershell
-python server.py
-```
-
-Serverul poate fi rulat și în modul dezvoltare folosind MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Sau instalat în Claude Desktop (dacă este disponibil):
-
-```powershell
-mcp install server.py
-```
-
-### Pornirea Clientului
-
-Rulează clientul într-o altă fereastră de terminal:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Aceasta va conecta clientul la server și va demonstra toate funcționalitățile disponibile.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) lansează și închide propriul proces secundar al serverului, folosind
+același interpretor Python. Nu porni alt server într-un terminal separat.
+Afișează JSON care conține versiunea descoperită, numele instrumentelor, suma, `12`,
+completarea simulată, descrierea modelului, salutul și promptul de revizuire.
+De exemplu, găsește `"sum": "12"` și `"greeting": "Hello, MCP Explorer!"`.
 
-### Utilizarea Clientului
+Dacă activarea este blocată, rulează
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+apoi `.\.venv\Scripts\python.exe client.py` fără activare. Folosește același
+interpretor pentru testele de mai jos. Dacă importul eșuează, verifică dacă instalarea
+a reușit pentru interpretorul care rulează clientul.
 
-Clientul (`client.py`) demonstrează toate capabilitățile MCP:
+**Limitare în Windows:** Descoperirea a expirat în timpul testării cu Python
+`3.13.14` și `mcp` `2.3.0`. Setarea de mai sus dezactivează bufferul clientului, însă
+SDK-ul nu transmite `PYTHONUNBUFFERED` către procesul secundar al serverului. Pentru a dezactiva bufferul
+acelui proces, configurează explicit `env={"PYTHONUNBUFFERED": "1"}` în
+`StdioServerParameters` sau adaugă `-u` înaintea scriptului serverului, în
+argumentele Python. Niciuna dintre modificări nu este o soluție verificată pentru expirările de timp la paginare.
+
+Pentru a permite unui alt client stdio să lanseze serverul, configurează `python server.py`.
+Pornirea directă a acelei comenzi așteaptă mesaje MCP prin intrarea standard
+de intrare/de ieșire (stdio). Jurnalele serverului ajung la ieșirea standard de eroare (stderr), niciodată la
+ieșirea standard (stdout), care transportă mesajele protocolului. În acest exemplu nu există niciun
+serviciu de ascultare la distanță sau OAuth. OAuth este un cadru pentru acordarea accesului la
+servicii.
+
+## Înțelegerea descoperirii în protocolul actual
+
+Descoperirea permite unui client să afle ce acceptă serverul. Clientul selectează
+`mode="2026-07-28"` astfel încât să nu poată folosi pe ascuns o versiune mai veche
+În SDK `2.3.0`, selectarea unei versiuni precompletează și un rezultat local de descoperire
+Doar apelul `session.discover()` poate returna acel rezultat salvat
+fără a interoga serverul. Pentru a verifica serverul real, clientul trimite
+`session.send_discover`, validează răspunsul, verifică versiunea oferită,
+apoi folosește acel răspuns.
+
+Cererile ulterioare includ versiunea protocolului și metadatele clientului,
+informații care identifică clientul. În acest flux modern nu există un schimb de `initialize` /
+`notifications/initialized` handshake.
+
+## Rularea testelor
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Aceasta va conecta clientul la server și va testa toate funcțiile, inclusiv tools, resources și prompts. Rezultatul va afișa:
+Cele cinci verificări lansează servere SDK reale, testează fiecare funcționalitate, resping
+modelele nesuportate și argumentele malformate, execută ambii clienți documentați
+și verifică metadatele rezultatului stdio brut și erorile pentru versiunile nesuportate.
+Suita acoperă și
+[serverul și clientul de paginare](../../pagination/README.md), inclusiv toate
+paginile, cursorii expirați și nevalizi, precum și resursele lipsă.
 
-1. Rezultatul tool-ului calculator (5 + 7 = 12)
-2. Răspunsul tool-ului completion la întrebarea „Care este sensul vieții?”
-3. Lista modelelor AI disponibile
-4. Mesaj personalizat pentru „MCP Explorer”
-5. Șablonul promptului pentru revizuirea codului
+## Inspectarea serverului
 
-## Detalii de implementare
+Urmează [configurarea CLI-ului Inspector](../../README.md#inspector-cli-setup):
 
-Serverul este implementat folosind API-ul `FastMCP`, care oferă abstracții de nivel înalt pentru definirea serviciilor MCP. Iată un exemplu simplificat despre cum sunt definite tools:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Clientul folosește biblioteca client MCP pentru a se conecta și a apela serverul:
+Păstrează activ mediul virtual, astfel încât Inspector să lanseze același interpretor
+și SDK-ul instalat.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Verificare și continuare
 
-## Află mai multe
+Găsește `add` în [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) și apelul său din [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+De ce nu este `review_code` în sine o revizuire de cod? Returnează un prompt; nu
+apelează un model.
 
-Pentru mai multe informații despre MCP, vizitează: https://modelcontextprotocol.io/
+Clientul descoperă serverul și folosește instrumentele, resursele și promptul acestuia.
+Răspunsul de completare este simulat, nu generat de un model. Revino la
+exercițiul [lecției](../../README.md#exercise) sau încearcă
+[paginarea](../../pagination/README.md).
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,100 +1,211 @@
-# Tanulási terv generátor Chainlit és Microsoft Learn Docs MCP segítségével
+# Dokumentációkeresés és tanulási tervek az MCP-vel
 
-## Előfeltételek
+A hivatalos MCP Python SDK segítségével keress dokumentációt, és állíts össze egy
+hetekre lebontott tanulási tervet. Mindkét parancssori forgatókönyv alapértelmezés szerint egy valódi helyi
+MCP-kiszolgálóval működik, hitelesítő adatok és a telepítés utáni hálózati hozzáférés nélkül.
+Ugyanezek a kliensek távoli Streamable HTTP-végpontokat is támogatnak.
 
-- Python 3.8 vagy újabb verzió
-- pip (Python csomagkezelő)
-- Internetkapcsolat a Microsoft Learn Docs MCP szerverhez való csatlakozáshoz
+Ez a lecke az [MCP 2026-07-28-i specifikációját célozza](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Telepítés
+Ez a megoldás támogatja a [dokumentációs esetet](../../README.md), egy
+középhaladó gyakorlat, amelynek becsült időtartama 45–90 perc, a beállítást nem számítva. Végezze el
+a [kliens bemutatását](../../../../03-GettingStarted/02-client/README.md)
+először. Az ügyfél keresést kér; a helyi szerver egy kis,
+válogatott hivatkozáskészletet biztosít. Az alábbi útmutató a helyi szerverhez csatlakozik
+Streamable HTTP-n keresztül, a következő használatával `--server`. `--server` (vagy a(z)
+`--server demo`), az ügyfél elindítja a helyi szervert, és a következőn keresztül kommunikál
+szabványos bemeneten és kimeneten (stdio) ehelyett.
 
-1. Klónozd ezt a tárolót vagy töltsd le a projekt fájlokat.
-2. Telepítsd a szükséges függőségeket:
+## Előfeltételek és telepítés
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Használjon Python 3.10-es vagy újabb verziót. Ezt a mintát Python 3.13.17-tel teszteltük, és
+`mcp==2.3.0`. Ebből a könyvtárból:
 
-## Használat
-
-### 1. Forgatókönyv: Egyszerű lekérdezés a Docs MCP-hez
-Egy parancssori kliens, amely csatlakozik a Docs MCP szerverhez, elküld egy lekérdezést, és kiírja az eredményt.
-
-1. Futtasd a szkriptet:
-   ```bash
-   python scenario1.py
-   ```
-2. Írd be a dokumentációs kérdésed a promptnál.
-
-### 2. Forgatókönyv: Tanulási terv generátor (Chainlit webalkalmazás)
-Egy webes felület (Chainlit használatával), amely lehetővé teszi a felhasználók számára, hogy személyre szabott, hét-hét tanulási tervet készítsenek bármely műszaki témában.
-
-1. Indítsd el a Chainlit alkalmazást:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Nyisd meg a terminálban megadott helyi URL-t (például http://localhost:8000) a böngésződben.
-3. A chat ablakban írd be a tanulási témát és az eltervezett hetek számát (például: "AI-900 bizonyítvány, 8 hét").
-4. Az alkalmazás válaszként hét-hétenkénti tanulási tervet fog megjeleníteni, Microsoft Learn dokumentációkra mutató hivatkozásokkal.
-
-**Szükséges környezeti változók:**
-
-A 2. forgatókönyv (Chainlit webalkalmazás Azure OpenAI-vel) használatához állítsd be a következő környezeti változókat egy `.env` fájlban a `python` könyvtárban:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Töltsd ki ezeket az értékeket az Azure OpenAI forrásod adataival, mielőtt futtatnád az alkalmazást.
+Aktiválja a környezetet:
 
-> [!TIP]
-> Saját modellek könnyen telepíthetők a [Microsoft Foundry](https://ai.azure.com/) segítségével.
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### 3. Forgatókönyv: Beépített Docs MCP szerverrel Visual Studio Code-ban
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Ahelyett, hogy böngészőfület váltanál a dokumentáció kereséséhez, behozhatod a Microsoft Learn Docs-ot közvetlenül a VS Code-ba az MCP szerveren keresztül. Ez lehetővé teszi, hogy:
-- Dokumentációt keress és olvass a VS Code-ban anélkül, hogy elhagynád a kódoló környezeted.
-- Hivatkozz dokumentációra és illessz be linkeket közvetlenül a README vagy tanfolyam fájlokba.
-- Együtt használd a GitHub Copilotot és MCP-t egy zökkenőmentes, MI-alapú dokumentációs munkafolyamathoz.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Példák használatra:**
-- Gyorsan adj hozzá hivatkozási linkeket egy README-hez tanfolyam vagy projekt dokumentáció írásakor.
-- Használd a Copilotot kódgenerálásra és MCP-t releváns dokumentumok gyors megtalálására és hivatkozására.
-- Maradj fókuszban a szerkesztődben és növeld a termelékenységet.
+Nincs szükség Azure OpenAI-modellre, Azure-hitelesítő adatokra vagy fizetős üzembe helyezésre.
 
-> [!IMPORTANT]
-> Győződj meg arról, hogy van érvényes [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) konfigurációd a munkaterületen (helye: `.vscode/mcp.json`).
+## Az offline szerver indítása
 
-## Miért Chainlit a 2. forgatókönyvhöz?
+Ebből a könyvtárból indítsd el a demót a loopback címen, egy aktivált terminálban:
 
-A Chainlit egy modern, nyílt forráskódú keretrendszer beszélgető webalkalmazások létrehozásához. Megkönnyíti csevegőalapú felhasználói felületek létrehozását, amelyek kapcsolódnak back-end szolgáltatásokhoz, mint például a Microsoft Learn Docs MCP szerverhez. Ez a projekt a Chainlit-et használja, hogy egyszerű, interaktív módon generáljon személyre szabott tanulási terveket valós időben. A Chainlit segítségével gyorsan építhetsz és telepíthetsz csevegőalapú eszközöket, amelyek növelik a termelékenységet és a tanulást.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Mit csinál ez?
+Hagyd futni a gyakorlatok alatt, és futtasd az alábbi kliensparancsokat egy
+második, aktivált terminálban, ugyanabban a könyvtárban. Ha végeztél, állítsd le a szervert a Ctrl+C billentyűkombinációval
+A loopback csak a saját gépedről fogad kapcsolatokat; ez a bemutató
+nem használ hitelesítést, és nem éles környezetbe szánt telepítés.
 
-Ez az alkalmazás lehetővé teszi a felhasználók számára, hogy egyszerűen megadják a témát és az időtartamot, majd személyre szabott tanulási tervet készítsenek. Az alkalmazás feldolgozza a bemenetet, lekérdezést küld a Microsoft Learn Docs MCP szervernek a releváns tartalomért, majd eredményeket strukturált, hét-hétenkénti terv formájában rendezi. Az egyes hetek ajánlásai a chatben jelennek meg, így könnyű követni és nyomon követni a haladást. Az integráció garantálja, hogy mindig a legfrissebb és leginkább releváns tanulási forrásokhoz férsz hozzá.
+## 1. forgatókönyv: Dokumentáció keresése
 
-## Minta lekérdezések
+Indíts interaktív keresést:
 
-Próbáld ki ezeket a lekérdezéseket a chat ablakban, hogy lásd, hogyan válaszol az alkalmazás:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 bizonyítvány, 8 hét`
-- `Azure Functions tanulás, 4 hét`
-- `Azure DevOps, 6 hét`
-- `Adatmérnökség Azure-on, 10 hét`
-- `Microsoft biztonsági alapok, 5 hét`
-- `Power Platform, 7 hét`
-- `Azure AI szolgáltatások, 12 hét`
-- `Felhő architektúra, 9 hét`
+Adja meg `Azure Functions`, `Key Vault`, vagy `MCP`; adja meg `exit` vagy `quit` a leállításhoz.
+Egyetlen reprodukálható lekérdezéshez:
 
-Ezek a példák megmutatják az alkalmazás rugalmasságát különféle tanulási célokhoz és időtartamokhoz.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Hivatkozások
+A `demo_server.py` kiszolgáló a `microsoft_docs_search` eszközt
+`MCPServer`segítségével teszi elérhetővé. Egy kis, gondosan összeállított hivatkozáskészletben keres, és megjelöli
+minden választ `OFFLINE DEMO`címkéz; nem állítja, hogy élő Learn-tartalmat kérdez le.
+Ha egy témához nincs találat, a rendszer kifejezetten a „Nincs egyező helyi hivatkozás” üzenetet jeleníti meg.
+Az egyszeri lekérdezés parancsánál erre számítson `MCP 2026-07-28: server discovery verified.`
+és egy `OFFLINE DEMO` eredményt, amely az Azure Functions áttekintő URL-jét tartalmazza.
 
-- [Chainlit dokumentáció](https://docs.chainlit.io/)
-- [MCP dokumentáció](https://github.com/MicrosoftDocs/mcp)
+## 2. forgatókönyv: Tanulási terv készítése
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Hagyd el az argumentumokat a téma és az időtartam interaktív megadásához. Az időtartam
+1–12 hétre korlátozódik a távoli kérések számának korlátozása érdekében. Az ügyfél a következőket keresi:
+alapokat az első héten, oktatóanyagokat a köztes hetekben, valamint egy projekt/áttekintését a
+utolsó héten. Az egyhetes terv az alapokkal kezdődik.
+
+A kimenet hetente egy szakaszt tartalmaz, valamint az eszköz dokumentációs tartalmát,
+beleértve a forrás-URL-eket is. Ez egy determinisztikus, keresésalapú terv, **nem**
+LLM által generált válasz vagy ellenőrzött tanúsítási tematika. Az eredmények átfedhetnek
+a hetek között; az offline demóban szándékosan csak néhány hivatkozás van. Tekintsd át
+a forrásokat, és igazítsd a gyakorlatokat a tanulási céljaidhoz.
+A fenti parancsnál ellenőrizd a `# Study plan: Azure Functions` és a szakaszokat
+`## Week 1` és `## Week 4`között. A nulla hetes értéket még a csatlakozás előtt elutasítja.
+
+## Hibaelhárítás
+
+- **`No module named mcp`:** Aktiválja a virtuális környezetet, majd futtassa újra a
+  fenti telepítési parancsokat ugyanazzal a `python` végrehajtható fájllal.
+- **Az aktiválás le van tiltva a PowerShellben:** Futtassa közvetlenül a virtuális környezet
+  értelmezőjét a `-m pip` telepítéshez, valamint a fenti kiszolgáló
+  és kliensparancsokban a(z) `python` értékére cserélve `.\.venv\Scripts\python.exe`.
+- **Nincs egyező helyi hivatkozás:** Próbálja meg `Azure Functions`, `Key Vault`, vagy `MCP`.
+  Az offline demó nem keres tetszőleges témákra.
+- **A távoli felderítés nem sikerül:** Ellenőrizze az URL-t és a szolgáltató által támogatott revíziót.
+  Csak `--legacy-server` értéket szándékosan egy régebbi végponthoz használja; ez nem
+  bizonyítja az aktuális protokoll támogatását.
+- **Hiányzik a keresőeszköz:** Győződjön meg róla, hogy a kiválasztott kiszolgáló biztosítja a(z)
+  `microsoft_docs_search`; nem minden MCP-kiszolgáló biztosítja ezt az eszközt.
+- **A helyi stdio-felderítés időtúllépés miatt meghiúsul:** Windows alatt, Python 3.13.14-gyel és
+  `mcp==2.3.0`, az alapértelmezett demó időtúllépésbe futott a(z) `server/discover` művelet során, egy
+  környezetben. A(z) `$env:PYTHONUNBUFFERED = "1"` PowerShellben történő beállítása lehetővé tette, hogy
+  néhány stdio-hívás sikeres legyen ebben a környezetben, de nem szüntette meg az összes
+  időtúllépést. Próbálja ki a [loopback HTTP-kiszolgálót](#start-the-offline-server) helyette
+  ha egy hívás továbbra is meghiúsul. Az eredmények más konfigurációk esetén eltérhetnek.
+
+## Modern távoli szerverek
+
+Válassza ki saját modern végpontját ezzel `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Az [offline szerver](#start-the-offline-server) fent egy példa. Tartsd
+loopback interfészhez kötve; nincs hitelesítése.
+
+A kliens **MCP 2026-07-28** kifejezetten használja. Továbbítja `server/discover`,
+ellenőrzi a szerver által megadott `supportedVersions`, elfogadja ezt az eredményt, felsorolja az eszközöket, majd
+meghívja `microsoft_docs_search`. Az SDK dátummódja önmagában is elindíthatja a felderítést
+helyben, ezért a kifejezett `send_discover` fontos a szerver ellenőrzésekor.
+Nincs modern `initialize` kézfogás. Az SDK kérésenkénti metaadatokat biztosít
+és HTTP-útválasztási fejléceket, többek között `Mcp-Method` és `Mcp-Name` az eszközhívásokhoz.
+
+Az elutasított felderítés nem nulla kilépési kóddal hibára fut. Az ügyfél soha nem
+vált vissza automatikusan alacsonyabb szintre. A szöveges tartalomról nem feltételezi, hogy JSON; a kizárólag strukturált
+eredményeket szerializálja, az eszközhibák, az üres eredmények és a nem támogatott, nem szöveges
+tartalmak pedig kifejezetten hibát okoznak, ahelyett hogy sikeres tanulási tervvé válnának.
+
+## Microsoft Learn: Kifejezett örökölt interoperabilitás
+
+Ekkor, **2026. december 3-án**, egy valódi SDK-kérés erre:
+`https://learn.microsoft.com/api/mcp` a következőt adta vissza:
+`Method 'server/discover' is not available.` Élő keresés és egy kéthetes terv
+csak kifejezett, régi protokollokkal való együttműködés esetén járt sikerrel, a következő verziót egyeztetve **2025-06-18**.
+Ez nem bizonyíték arra, hogy a külső szolgáltatás támogatja az MCP 2026-07-28-at.
+
+A [december 5-i vezetékes megfigyelések](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+megőrzik a modern felderítési hibát és egy különálló örökölt kézfogás/katalógus
+lista. Ismét megfigyelték 2025-06-18-at anélkül, hogy bármilyen eszközt használtak volna. Ezek a dátummal ellátott
+rögzítések kiegészítik, nem pedig felváltják a december 3-i megfigyelést.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Ezek csak olvasási célú hálózati hívások. `--legacy-server` kiírja a ténylegesen egyeztetett
+verziót a standard hibakimenetre, és kifejezetten kiválasztott végpontot igényel. Csak akkor használd, ha
+egy régebbi külső kiszolgálót kívánsz tesztelni, nem pedig a modern támogatást igazolni.
+Amikor a szolgáltató frissít, távolítsd el a kapcsolót, és futtasd újra a szigorú felderítési ellenőrzést.
+Ezekhez a Learn-lekérdezésekhez nincs szükség API-kulcsra vagy Azure-fiókra.
+
+## Megismételhető offline ellenőrzés
+
+A tároló gyökeréből, miután telepítetted ennek a mintának a függőségeit:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+A tesztek valódi `MCPServer` példányokat indítanak el, a telepített `Client`, és
+csak a dokumentációszolgáltató kimenetét injektálják. A HTTP-tesztek azokat a kéréseket vizsgálják, amelyeket ténylegesen
+a loopbacken keresztül küldenek: felderítés, eszközök listázása/meghívása, verziómetaadatok,
+`Mcp-Method`, `Mcp-Name`valamint az inicializálási kézfogás vagy munkamenet hiánya
+fejlécet. Emellett tesztelik a CLI-alfolyamatokat, az alapértelmezett stdio módot, a heti
+tartalmat, a bemeneti korlátokat és a hibák továbbadását. Nem lépnek kapcsolatba felhőszolgáltatásokkal.
+
+Az offline tesztek nem bizonyítják, hogy a VS Code, a hitelesített szolgáltatók vagy
+a harmadik féltől származó felhőtelepítések támogatják a célverziót.
+
+## 3. forgatókönyv: Dokumentáció a szerkesztőben
+
+A natív Copilot beállításához lásd a `mcpServers` példát a
+[szerkesztőn belüli útmutatót](../scenario3/README.md). A mellékelt
+[konfigurációs fájl](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) a szerkesztő által kezelt `servers`
+formátumot kizárólag a meglévő Local harness-kompatibilitás érdekében használja; ne használja natív
+munkaterület-gyökérként `.mcp.json`. A VS Code kezeli a saját protokollkompatibilitását, ezért
+önmagában a konfiguráció nem igazolja a célverzió támogatását.
+
+## Források
+
+- [Hivatalos Python SDK a v2.3.0 verzióban](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Kliensimplementáció](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Munkamenet-felderítési implementáció](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [MCP 2026-07-28 verziókezelése](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Microsoft Learn MCP-kiszolgáló](https://github.com/MicrosoftDocs/mcp)
+
+## Mi következik
+
+Térjen vissza az [esettanulmányhoz](../../README.md#check-your-understanding) hogy összehasonlítsa
+a helyi és távoli kereséseket, vagy próbálja ki az opcionális [VS Code-ágat](../scenario3/README.md).
 
 ---
 

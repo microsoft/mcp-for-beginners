@@ -1,83 +1,99 @@
-# مثال
+# خادم عملي بـ JavaScript
 
-هذا مثال بلغة جافا سكريبت لخادم MCP
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-إليك مثال على تسجيل أداة حيث نسجل أداة تقوم بإجراء مكالمة وهمية إلى LLM:
+استخدم Node.js `26.14.0`, `@modelcontextprotocol/server` وعميل الاختبار `2.4.0`,
+وZod `4.6.7`. هذا أحد الخيارات ضمن
+[درس التنفيذ العملي](../../README.md)، وتُقدّر مدته بـ 60–120
+دقيقة باستثناء الإعداد والتنزيلات. ينبغي أن تكون لديك معرفة أساسية بـ JavaScript وأدوات MCP.
+ستشغّل الخادم، وتختبر أداة وموردًا، وتحدّد أيّ
+من الاستجابات محاكاة.
+SDK هي المكتبة المستخدمة لبناء الخادم. يحدد قالب المورد
+عناوين ذات جزء متغير؛ ويتحقق التحقق من المخطط من أن وسيطات الأداة
+لها البنية المتوقعة. حدث المراقبة هو رسالة يصدرها البرنامج
+لتسجيل ما حدث.
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) يوضّح أداة إكمال، و
+`search://{query}` موردًا ذا قالب، والتحقق من المخطط، وأحداث المراقبة المحلية.
+معرّف النموذج هو `demo-model`: الاستجابات وأعداد الرموز والتأخيرات
+محاكاة. لا يتم الاتصال بأي مزود ذكاء اصطناعي أو بحث، وهذا ليس مثالًا على التوليد
+المتدفق. الرموز أجزاء من النص يستخدمها النموذج؛ وأعداد الرموز في هذا المثال
+محاكاة وليست قياسات لاستخدام النموذج.
 
-## التثبيت
+## التثبيت والتشغيل
 
-شغّل الأمر التالي:
+من هذا الدليل:
 
-```bash
-npm install
-```
-
-## التشغيل
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**إخلاء المسؤولية**:  
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الموثوق به. للمعلومات الهامة، يُنصح بالاعتماد على الترجمة البشرية المهنية. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+الإدخال القياسي/الإخراج القياسي (stdio). لا تكتب
+أوامر shell فيه. تُرسل السجلات إلى الخطأ القياسي (stderr)؛ أما الإخراج القياسي
+(stdout) فمحجوز لرسائل MCP.
+اضغط Ctrl+C لإيقاف الخادم. لاختباره من دون Inspector، أوقفه
+وشغّل مجموعة الاختبارات المشتركة أدناه؛ إذ تشغّل المجموعة خادمها الخاص.
+
+يستخدم التنفيذ طريقتَي `registerTool` و `registerResource`
+من SDK. `serveStdio` يبدأ الاتصال باستخدام البروتوكول الحالي و
+يرفض بدء الاتصالات بالإصدارات الأقدم. إن قائمة الإصدارات المدعومة وحدها
+لا تحدد كيفية إرسال الرسائل.
+
+## تشغيل اختبارات البروتوكول المشتركة
+
+تشغّل مجموعة الاختبارات هذا الخادم ونسخة TypeScript المبنية:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+يتيح الاكتشاف للعميل معرفة ما يدعمه الخادم. تختبر الاختبارات الأربعة
+الاكتشاف الفعلي، وأداة الإكمال، ومدخلات النموذج غير الصالحة،
+وقوالب الموارد وقراءاتها، واتساق قائمة الأدوات، وبيانات الطلب
+والذاكرة المؤقتة، والإصدارات غير المدعومة، وغياب المصافحات القديمة. تصف بيانات الذاكرة المؤقتة
+ما إذا كان يمكن تخزين نتيجة وإعادة استخدامها.
+تستخدم الاختبارات SDK الرسمي الفعلي ورسائل stdio خام، لا بروتوكولًا وهميًا.
+توقّع نجاح أربعة اختبارات وعدم حدوث أي إخفاق. إذا `npm ci` فشل، فتحقق من إصدار Node
+والاتصال بسجل الحزم. إذا لم تتمكن مجموعة الاختبارات من العثور على
+بنية TypeScript، فأعِد خطوات التثبيت والبناء قبل تشغيلها `npm test`.
+
+## فحص الخادم
+
+اتبع [إعداد Inspector CLI](../../README.md#inspector-cli-setup) أولًا.
+من هذا الدليل:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+وإلا فستستخدم أوامر Inspector المؤقتة افتراضيًا حقبة البروتوكول القديمة.
+لا يتضمن هذا النموذج مستمعًا بعيدًا أو تنفيذًا لـ OAuth. OAuth هو
+إطار عمل لمنح إمكانية الوصول إلى الخدمات؛ أما حدّ الثقة هنا فهو
+العملية المحلية التي تشغّل الخادم.
+
+## التحقق والمتابعة
+
+اعثر على `completion` التسجيل في [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js). ماذا تُرجع
+من دون الاتصال بنموذج؟
+
+يتحقق الخادم من مدخلات الأداة ويوفر قالب مورد؛ أما استجابتا الإكمال
+والبحث فيه فمحاكاة. عُد إلى
+[تمرين الدرس](../../README.md#exercise) أو جرّب
+[ترقيم الصفحات](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

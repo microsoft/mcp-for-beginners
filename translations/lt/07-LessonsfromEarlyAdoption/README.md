@@ -1,602 +1,383 @@
-# 🌟 Pamokos iš Pirmųjų Naudotojų
+# Ankstyvojo diegimo pamokos
 
-[![Pamokos iš MCP Pirmųjų Naudotojų](../../../translated_images/lt/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Vaizdo įrašas, pristatantis ankstyvųjų MCP naudotojų patirtį](../../../translated_images/lt/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Paspauskite paveikslėlį viršuje, kad peržiūrėtumėte šios pamokos vaizdo įrašą)_
+Jei vaizdo įraše rodoma senesnė SDK sintaksė, naudokite toliau pateiktą versijuotą šaltinį.
 
-## 🎯 Ką Apima Šis Modulis
+MCP standartizuoja prieigą prie įrankių, išteklių ir raginimų. Jis neparenka
+modelio, neužtikrina atitikties pramonės reikalavimams ir pats savaime negarantuoja, kad įrankio veiksmai yra saugūs.
+Šiame modulyje atskiriami **iliustraciniai mokymosi scenarijai** nuo **dokumentuotų
+išorinių projektų**, o tada pagal scenarijus sukuriama paleidžiama vietinė programa.
 
-Šiame modulyje nagrinėjama, kaip realios organizacijos ir kūrėjai pasitelkia Modelio Konteksto Protokolą (MCP), spręsdami tikras problemas ir skatindami inovacijas. Per detalias atvejų studijas, praktinius projektus ir realius pavyzdžius atrasite, kaip MCP užtikrina saugią, plečiamą AI integraciją, jungianti kalbos modelius, įrankius ir įmonių duomenis.
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Pažiūrėkite MCP Veikiant
+**Lygis:** Vidutinis, su pradedantiesiems pritaikytais paaiškinimais. **Trukmė:** 20–40 minučių
+pagrindinei pamokai ir vietinei užduočiai, neskaičiuojant sąrankos ir atsisiuntimų. Pasirenkami
+projektai užtrunka ilgiau.
 
-Norite pamatyti, kaip šie principai taikomi produkcijai parengtiems įrankiams? Peržiūrėkite mūsų [**10 Microsoft MCP serverių, kurie keičia kūrėjų produktyvumą**](microsoft-mcp-servers.md), kur pateikiami realūs Microsoft MCP serveriai, kuriuos galite naudoti šiandien.
+## Prieš pradedant
 
-## Apžvalga
+Tęskite nuo [06 modulio: bendruomenė ir indėlis](../06-CommunityContributions/README.md).
+Peržiūrėkite jo sąvokas ir įsitikinkite, kad suprantate, kaip susiję pagrindinis kompiuteris, klientas, serveris, įrankis, išteklius ir
+raginimas.
+Jei šios sąvokos nepažįstamos, grįžkite prie [Pagrindinės sąvokos](../01-CoreConcepts/README.md).
+Vietinei užduočiai reikia Python ir terminalo; jos
+[sąrankos instrukcijose](samples/python/README.md) nurodytos versijos. Nereikia debesijos
+paskyros ar tikrų klientų duomenų.
 
-Ši pamoka apžvelgia, kaip ankstyvieji naudotojai pasinaudojo Modelio Konteksto Protokolu (MCP), spręsdami realaus pasaulio iššūkius ir skatindami inovacijas įvairiose pramonės šakose. Per detalias atvejų studijas ir praktinius projektus pamatysite, kaip MCP suteikia standartizuotą, saugią ir plečiamą AI integraciją – sujungiant didelius kalbos modelius, įrankius ir įmonių duomenis vieningoje sistemoje. Įgysite praktinės patirties projektuojant ir kuriant MCP pagrindu veikiančius sprendimus, susipažinsite su patikrintais įgyvendinimo modeliais ir išmoksite geriausias praktikas MCP diegimui gamybinėse aplinkose. Pamoka taip pat pabrėžia naujausias tendencijas, ateities kryptis bei atviro kodo išteklius, padedančius išlikti MCP technologijų ir jos besivystančios ekosistemos priešakyje.
+Šioje pamokoje **fiksuoti duomenys** reiškia nekintančius bandomuosius duomenis, o **modelio parinkimas** reiškia
+pasirinkimą, kuris modelio teikėjas apdoros užklausą, o **autorizacija** reiškia
+patikrinimą, ar tapatybę turinčiam subjektui leidžiama atlikti veiksmą.
+SDK **yra** programinės įrangos kūrimo rinkinys, **schema** apibūdina
+duomenų struktūrą, o **transportas** perduoda pranešimus tarp kliento ir serverio.
+**JSON-RPC** yra pranešimų formatas, kurį MCP naudoja užklausoms, atsakymams ir
+pranešimams; **metaduomenys** yra papildoma prie pranešimo pridėta informacija.
+Podėlis **laikinai saugo rezultatus, kad juos būtų galima panaudoti pakartotinai;** nuomininkas **yra** organizacija ar kitas izoliuotas klientas.
+organizacija ar kitas izoliuotas klientas.
 
-## Mokymosi Tikslai
+Laikykitės šios sekos: paleiskite vietinį klientą, perskaitykite tris scenarijus, pasitikrinkite, ar juos supratote, tada nuspręskite, ar norite panagrinėti
+„Microsoft“ serverio vadovą
+[„Microsoft“ serverio vadovą](microsoft-mcp-servers.md). Vadovas yra pasirenkama
+atšaka prieš tęsiant [10 modulį: MCP darbo eigų kūrimas](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Analizuoti realius MCP įgyvendinimus įvairiose pramonės šakose
-- Projektuoti ir kurti pilnas MCP pagrindu veikiančias programas
-- Išnagrinėti naujausias tendencijas ir ateities kryptis MCP technologijoje
-- Taikyti geriausias praktikas tikrose kūrimo situacijose
+## Mokymosi tikslai
 
-## Realūs MCP Įgyvendinimai
+Baigę šį modulį gebėsite:
 
-### Atvejo Studija 1: Įmonių Klientų Aptarnavimo Automatizavimas
+- Išanalizuoti klientų aptarnavimo, sveikatos priežiūros ir finansų integravimo reikalavimus.
+- Sukurti ir išbandyti MCP programą su įrankiais, ištekliais ir raginimais.
+- Atskirti protokolo galimybes nuo pagrindinio kompiuterio, teikėjo ir autorizacijos politikos.
+- Įvertinti išorinį diegimą remiantis šaltiniais ir vykdomais įrodymais.
+- Sukurti modelio parinkimo, raginimų valdymo ir peržiūrimo generavimo eksperimentus.
 
-Daugiatautė korporacija įdiegė MCP pagrindu veikiančią sistemą, standartizuojančią AI sąveikas tarp klientų aptarnavimo sistemų. Tai leido jiems:
+## Paleiskite mokomąją programą
 
-- Sukurti vieningą sąsają keliems LLM teikėjams
-- Išlaikyti nuoseklų prašymų valdymą skirtinguose skyriuose
-- Įgyvendinti tvirtus saugumo ir atitikties valdymo kontrolės mechanizmus
-- Lengvai keisti skirtingus AI modelius pagal specifinius poreikius
+Pradėkite nuo [Python pavyzdžio](samples/python/README.md). Jame naudojamas oficialus
+`mcp==2.3.0` SDK ir tik sintetiniai duomenys. Nereikia paskyros, API rakto, modelio atsisiuntimo,
+paciento įrašo, duomenų bazės ar mokamo ištekliaus.
 
-**Techninė Įgyvendinimo Apžvalga:**
+Serveris [serveris](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) pateikia tris tik skaityti skirtus įrankius, išteklių
+ir raginimą. Klientas [klientas](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) paleidžia šį serverį per
+standartinę įvestį ir išvestį (stdio), aptinka jo galimybes ir iškviečia kiekvieną
+funkciją. Vadovaudamiesi pavyzdžio README, paleiskite jį vieną kartą, tada skaitydami toliau pateiktus scenarijus palikite JSON išvestį atvertą.
+Jei aptikimo procesas baigiasi skirtajam laikui pasibaigus, peržiūrėkite pavyzdžio trikčių šalinimo skyrių ir vadovaukitės jame nurodytomis tikėtinomis reikšmėmis, kol aiškinsitės
+klaidą.
+klaidą.
 
-```python
-# Python MCP serverio įgyvendinimas klientų aptarnavimui
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+Viena paleidžiama kalba leidžia palyginti srities pamokas. Jei domina kitos kalbos,
+išnagrinėkite veikiančias versijuotas
+[C# pavyzdžio](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+ir [Java pavyzdžio](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Tai atskiri 04 modulio artefaktai, o ne šių 07 modulio scenarijų C#/ir Java realizacijos.
+ir Java realizacijos.
 
-# Konfigūruoti žurnalų vedimą
-logging.basicConfig(level=logging.INFO)
+### Kas pasikeitė protokole
 
-async def main():
-    # Sukurti serverio konfigūraciją
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Inicializuoti MCP serverį
-    server = create_server(config)
-    
-    # Užregistruoti žinių bazės išteklius
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Užregistruoti šablonus užklausoms
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Užregistruoti pagalbos įrankius
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Paleisti serverį su HTTP transportu
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+2026-07-28 pakeitimų žurnale [2026-07-28 pakeitimų žurnalas](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+aprašyti šiems pavyzdžiams svarbūs pakeitimai. SDK tvarko protokolo pranešimus, todėl programos kodas gali sutelkti dėmesį į įrankius ir duomenis.
+aprašyti šiems pavyzdžiams svarbūs pakeitimai. SDK tvarko protokolo pranešimus, todėl programos kodas gali sutelkti dėmesį į įrankius ir duomenis.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Šiuolaikinės užklausos yra savarankiškos; joms nereikia
+  `initialize`/`notifications/initialized` prisijungimo patvirtinimo ar protokolo lygmens seanso.
+- `server/discover` deklaruoja palaikomas versijas ir galimybes.
+- Kiekvienoje užklausoje pateikiama protokolo versija ir kliento galimybės. `_meta`.
+  Rezultatuose yra `resultType` reikšmė, nurodanti jų tipą. Podėlyje saugotų rezultatų atveju
+  `ttlMs` nurodo galiojimo trukmę milisekundėmis, o `cacheScope` parodo,
+  ar atsakymas skirtas viešam, ar privačiam naudojimui.
+- Trūkstamiems ištekliams naudojamas JSON-RPC `-32602`; nepalaikomoms versijoms – `-32022`.
+- Srautiniu HTTP siunčiamoms užklausoms būtina `Mcp-Method` ir, jei taikoma, `Mcp-Name`.
+  Šiame pavyzdyje naudojamas stdio ir **netikrinamos HTTP antraštės ar nuotolinė autorizacija**.
+- Naujose programose nereikėtų naudoti nebenaudojamų Roots, Sampling ar Logging.
+  Modelio teikėjų iškvietimus palikite programoje, o stdio diagnostikos pranešimus rašykite į stderr.
 
-**Rezultatai:** 30 % modelių sąnaudų sumažėjimas, 45 % atsakymų nuoseklumo pagerėjimas ir pagerėjusi atitiktis pasaulinėse operacijose.
+SDK tvarko pranešimų apvalkalus. Python `Client(mode="2026-07-28")` pats savaime nėra
+aptikimo įrodymas: šis režimas iš anksto įkelia vietinį aptikimo rezultatą. Pavyzdyje aptikimo užklausa aiškiai siunčiama antriniam procesui, o tada pritaikomas patikrintas atsakymas.
+Pavyzdyje aptikimo užklausa aiškiai siunčiama antriniam procesui, o tada pritaikomas patikrintas atsakymas.
+SDK taip pat gali palaikyti senesnius klientus; tai nėra pavyzdys, kuriame atmetami seni klientai.
 
-### Atvejo Studija 2: Sveikatos Diagnostikos Asistentas
+## Trys iliustraciniai scenarijai
 
-Sveikatos priežiūros teikėjas sukūrė MCP infrastruktūrą, integruojančią kelis specializuotus medicinos AI modelius, užtikrindamas jautrių pacientų duomenų apsaugą:
+Tai yra **išgalvoti mokomieji scenarijai,**, o ne pasakojimai apie konkrečius ar anoniminius
+klientus. Jais nepagrindžiamas išmatuotas išlaidų sumažėjimas, klinikinis pagerėjimas,
+didesnis diegimo greitis ar atitikties sertifikavimas.
 
-- Sklandus perjungimas tarp bendrųjų ir specialistų medicinos modelių
-- Griežtos privatumo kontrolės ir audito įrašai
-- Integracija su esamomis Elektroninės Sveikatos Įrašų (EHR) sistemomis
-- Nuoseklūs prašymų konstravimo principai medicinos terminologijai
+### 1 scenarijus: įmonės klientų aptarnavimas
 
-**Techninė Įgyvendinimo Apžvalga:**
+**Problema:** Skirtingos klientų aptarnavimo komandos nori teikti nuoseklius atsakymus ir kartu išbandyti skirtingus modelių teikėjus.
+Bendrai naudojamos žinios neturėtų priklausyti nuo modelio mokymo duomenų ar suteikti modeliui teisės keisti klientų paskyras.
+Bendrai naudojamos žinios neturėtų priklausyti nuo modelio mokymo duomenų ar suteikti modeliui teisės keisti klientų paskyras.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Programos projektavimas:** Patvirtintus klientų aptarnavimo straipsnius pateikite per tik skaityti skirtą įrankį,
+padarykite jų redakcijas matomas ir pateikite pakartotinai naudojamą peržiūros raginimą. Pagrindinis kompiuteris
+parenka modelį ir pateikia siūlomą atsakymą peržiūrėtojui. Jei vėliau būtų pridėtas atskiras
+bilietų kūrimo įrankis, jam reikėtų atskiros autorizacijos ir patvirtinimo
+politikos; raginimas prašyti patvirtinimo nėra įgyvendinimo priemonė.
 
-public class DiagnosticAssistant
+**Išbandykite:** Kliento išvestyje raskite `support`Klientas iškviečia
+`lookup_support_article` su `topic="billing"`.
+Rezultate pateikiamas straipsnis `KB-DEMO-001`, jo redakcija, fiksuotos gairės ir
+`requires_human_review=true`. `account_access` Temoje įspėjama neprašyti
+slaptažodžių ar prieigos žetonų. Nežinomos temos sukelia aiškias įrankio klaidas.
+
+Raginime `review_support_response` pateikiamas pasirinktas straipsnis ir jo redakcija.
+Raginimo gavimas nepaleidžia modelio ir neišsiunčia atsakymo klientui. Ištekliuje aprašytas fiksuotas duomenų rinkinys ir duomenų ribos.
+`training://scenarios` Ištekliuje aprašytas fiksuotas duomenų rinkinys ir duomenų ribos.
+
+**Pamoka:** MCP standartizuoja prieigos prie patvirtinto konteksto sąsają. Modelio parinkimas,
+prisijungimo duomenų saugojimas, podėlio izoliavimas, peržiūros užtikrinimas ir bilietų sistemos
+leidimai lieka programos atsakomybe. Įrankių anotacijos yra užuominos,
+o ne prieigos kontrolės priemonės.
+
+**Projektavimo užduotis:** Pasiūlykite podėlio raktą, kuriame būtų nuomininkas, straipsnio redakcija,
+autorizacijos kontekstas ir modelio konfigūracija. Paaiškinkite, kaip prieigos atšaukimas
+panaikina podėlyje esančius atsakymus. Nesaugokite klientų teksto podėlyje vien todėl, kad dvi
+užklausos atrodo panašios.
+
+**Prieš teigdami, kad pagerėjo, išmatuokite:** Kiekvienam teikėjui naudokite tuos pačius sintetinius klausimus ir
+peržiūros kriterijus. Atskirai registruokite atsakymų teisingumą, šaltinių nurodymą,
+delsą, žetonus ir faktines kainos įvestis. Pavyzdyje modelis neiškviečiamas,
+todėl jame nėra įrodymų apie modelio kainą ar atsakymų kokybę.
+
+### 2 scenarijus: sveikatos priežiūros informacija ir žmogaus atliekama peržiūra
+
+**Problema:** Klinikinė komanda nori repetuoti DI sugeneruotų santraukų peržiūrą
+neatskleisdama pacientų duomenų ir nepainiodama informacijos gavimo su diagnoze.
+
+**Programos projektavimas:** Pradėkite nuo fiksuoto išgalvoto atvejo ir aiškiai nurodykite duomenų kilmę.
+Tikrame diegime reikėtų patvirtinti tapatybę, taikyti įrašų lygmens autorizaciją,
+prieigą apriboti iki būtiniausios apimties, nustatyti saugojimo taisykles ir tinkamai apsaugoti audito
+įvykius. Sveikatos priežiūros organizacija turi savarankiškai įvertinti taikomus teisinius,
+klinikinius ir sutartinius reikalavimus; SDK nustatymas negali patvirtinti atitikties HIPAA
+reikalavimams.
+
+**Išbandykite:** Raskite `healthcare` kliento išvestyje. Klientas iškviečia
+`get_training_case` su `case_id="DEMO-001"` ir pateikia
+išgalvotą darbo eigą ir tris peržiūros veiksmus: patvirtinti fiksuotus duomenis, palyginti su
+patvirtintu šaltiniu ir dėl interpretavimo kreiptis į kvalifikuotą klinikos specialistą.
+Ji nepriima simptomų, ligos istorijos, paciento identifikatoriaus ar savavališkos užklausos.
+Kiti atvejų ID ir trūkstami privalomi argumentai atmetami.
+
+**Pamoka:** Apibrėžkite duomenų ribas prieš pridėdami elektroninių sveikatos įrašų
+(EHR) jungtį. Šiame pavyzdyje gaunama mokomoji informacija; jis nenustato
+diagnozės, nerekomenduoja gydymo, nesijungia prie EHR ir neįrodo klinikinio
+veiksmingumo.
+
+**Projektavimo užduotis:** Nubrėžkite autorizacijos ribą tarp pagrindinio kompiuterio, MCP
+serverio ir EHR saugyklos. Nuspręskite, kur tikrinti sveikatos priežiūros specialisto
+prieigą **kiekvienos užklausos metu.**. Aprašykite naudingus audito įvykius, neįtraukdami
+pacientų teksto į diagnostikos žurnalus.
+
+**Prieš teigdami, kad pagerėjo, išmatuokite:** Naudodami gydytojų patvirtintus sintetinius
+fiksuotus duomenis įvertinkite šaltinių tikslumą ir praleistą informaciją. Pavyzdys neįrodo klinikinio saugumo, veiksmingumo realiomis sąlygomis ar teisinės
+atitikties: nebuvo atlikta klinikinių tyrimų, realaus diegimo ar atitikties vertinimo.
+atitikties: nebuvo atlikta klinikinių tyrimų, realaus diegimo ar atitikties vertinimo.
+
+### 3 scenarijus: finansinės rizikos aritmetika
+
+**Problema:** Keliems skyriams reikia atkuriamo skaičiavimo su aiškiomis
+įvestimis ir patikrinama formule, o ne neperžiūrėtų modelio sugeneruotų skaičių.
+
+**Programos projektavimas:** Deterministinius skaičiavimus laikykite programos kode.
+Per MCP pateikite apribotas įvestis ir struktūrizuotas išvestis. Formulę versijuokite
+nepriklausomai nuo protokolo ir išsaugokite peržiūrai pakankamai informacijos apie duomenų kilmę.
+
+**Išbandykite:** Raskite `finance` kliento išvestyje. Klientas iškviečia
+`estimate_demo_expected_loss` su šiais eilutės tipo argumentais:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Rezultatai:** Pagerintos diagnostikos rekomendacijos gydytojams, pilnas HIPAA atitikties užtikrinimas ir reikšmingas kontekstų perjungimo tarp sistemų sumažinimas.
-
-### Atvejo Studija 3: Finansinių Paslaugų Rizikos Analizė
-
-Finansų institucija įdiegė MCP, siekdama standartizuoti rizikos analizės procesus skirtinguose skyriuose:
-
-- Sukūrė vieningą sąsają kredito rizikos, sukčiavimo aptikimo ir investicijų rizikos modeliams
-- Įgyvendino griežtą prieigos kontrolę ir modelių versijavimą
-- Užtikrino visų AI rekomendacijų audito galimybę
-- Išlaikė nuoseklų duomenų formatavimą skirtingose sistemose
-
-**Techninė Įgyvendinimo Apžvalga:**
-
-```java
-// Java MCP serveris finansinės rizikos įvertinimui
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Sukurkite MCP serverį su finansinės atitikties funkcijomis
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Rezultatai:** Pagerinta reguliavimo atitiktis, 40 % spartesni modelių diegimo ciklai, pagerintas rizikos vertinimo nuoseklumas skyriuose.
-
-### Atvejo Studija 4: Microsoft Playwright MCP Serveris naršyklės automatizavimui
-
-Microsoft sukūrė [Playwright MCP serverį](https://github.com/microsoft/playwright-mcp), leidžiantį saugią, standartizuotą naršyklės automatizaciją naudojant Modelio Konteksto Protokolą. Šis produkcijai parengtas serveris leidžia AI agentams ir LLM bendradarbiauti su interneto naršyklėmis kontroliuojamu, auditiniu ir išplėtimus palaikančiu būdu – leidžiant naudoti automatizuotus interneto testavimus, duomenų išgavimą ir pilnus darbo eigų sprendimus.
-
-> **🎯 Produkcijai Parengtas Įrankis**
-> 
-> Ši atvejo studija pristato realų MCP serverį, kuriuo galite naudotis šiandien! Sužinokite daugiau apie Playwright MCP Serverį ir dar 9 kitus produkcijai parengtus Microsoft MCP serverius mūsų [**Microsoft MCP Serverių Vadove**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Pagrindinės Savybės:**
-- Patsine naršyklės automatizavimo galimybes (navigacija, formų pildymas, ekrano kopijų fiksavimas ir kt.) kaip MCP įrankius
-- Įgyvendina griežtą prieigos kontrolę ir smėliadėžę, kad būtų išvengta neautorizuotų veiksmų
-- Teikia detalius audito įrašus visoms naršyklės sąveikoms
-- Palaiko integraciją su Azure OpenAI ir kitais LLM tiekėjais agentų valdomai automatizacijai
-- Maitina GitHub Copilot Kodo Agenta naršyklės galimybėmis
-
-**Techninė Įgyvendinimo Apžvalga:**
-
-```typescript
-// TypeScript: Playwright naršyklės automatizavimo įrankių registravimas MCP serveryje
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Registruoti įrankį URL naršymui ir ekrano kopijos fiksavimui
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Paleisti MCP serverį
-server.listen(8080);
-```
-
-**Rezultatai:**
-
-- Leido saugią, programinę naršyklės automatizaciją AI agentams ir LLM
-- Sumažino rankinio testavimo apimtis ir pagerino testavimo aprėptį interneto programose
-- Pateikė pakartotinai naudojamą, išplečiamą sistemą naršyklės pagrindu įrankių integracijai įmoninėse aplinkose
-- Maitina GitHub Copilot naršyklės galimybes
-
-**Nuorodos:**
-
-- [Playwright MCP Serverio GitHub Saugykla](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI ir Automatizacijos Sprendimai](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Atvejo Studija 5: Azure MCP – Įmoninė Modelio Konteksto Protokolo Paslauga
-
-Azure MCP Serveris ([https://aka.ms/azmcp](https://aka.ms/azmcp)) yra Microsoft valdomas, įmonėms skirtas Modelio Konteksto Protokolo įgyvendinimas, sukurtas teikti plečiamą, saugią ir atitikties užtikrinančią MCP serverio funkciją kaip debesijos paslaugą. Azure MCP leidžia organizacijoms greitai diegti, valdyti ir integruoti MCP serverius su Azure AI, duomenų ir saugumo paslaugomis, mažinant operatyvinę naštą ir spartinant AI priėmimą.
-
-> **🎯 Produkcijai Parengtas Įrankis**
-> 
-> Tai realus MCP serveris, kuriuo galite naudotis šiandien! Sužinokite daugiau apie Microsoft Foundry MCP Serverį mūsų [**Microsoft MCP Serverių Vadove**](microsoft-mcp-servers.md).
-
-
-- Pilnai valdomas MCP serverio talpinimas su įmontuotu masteliu, stebėsena ir saugumu
-- Natūrali integracija su Azure OpenAI, Azure AI Search ir kitomis Azure paslaugomis
-- Įmoninis autentifikavimas ir autorizavimas per Microsoft Entra ID
-- Palaikymas pritaikytų įrankių, prašymų šablonų ir resursų jungčių
-- Atitiktis įmonių saugumo ir reguliavimo reikalavimams
-
-**Techninė Įgyvendinimo Apžvalga:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Rezultatai:**  
-- Sutrumpino laiką iki vertės įgyvendinant įmonių AI projektus, suteikdama paruoštą naudoti, atitinkantį standartus MCP serverio platformą
-- Supaprastino LLM, įrankių ir įmonių duomenų šaltinių integraciją
-- Pagerino saugumą, stebėseną ir veiklos efektyvumą MCP apkrovoms
-- Pagerino kodo kokybę, taikant Azure SDK geriausias praktikas ir galiojančius autentifikavimo modelius
-
-**Nuorodos:**  
-- [Azure MCP Dokumentacija](https://aka.ms/azmcp)
-- [Azure MCP Serverio GitHub Saugykla](https://github.com/Azure/azure-mcp)
-- [Azure AI Paslaugos](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Centras](https://mcp.azure.com)
-
-## Atvejo Studija 6: NLWeb 
-MCP (Modelio Konteksto Protokolas) yra besiformuojantis protokolas, leidžiantis pokalbių robotams ir AI padėjėjams sąveikauti su įrankiais. Kiekvienas NLWeb egzempliorius taip pat yra MCP serveris, palaikantis pagrindinį metodą ask, naudojamą užduoti klausimus natūralia kalba tinklalapiui. Grąžinamas atsakymas naudoja schema.org, plačiai naudojamą interneto duomenų aprašymo žodyną. Laikantis analogijos, MCP yra NLWeb, kaip Http yra HTML. NLWeb jungia protokolus, Schema.org formatus ir pavyzdinius kodus, kad svetainės galėtų greitai kurti šias galines sąsajas, naudingas tiek žmonėms per pokalbių sąsajas, tiek mašinoms natūralios agentų sąveikos pagrindu.
-
-NLWeb turi du aiškiai išskirtus komponentus.
-- Protokolą, labai paprastą pradėti naudoti, skirtą bendrauti su svetaine natūralia kalba ir formatą, naudojant json ir schema.org grąžinamam atsakymui. Daugiau informacijos rasite REST API dokumentacijoje.
-- Paprastą (1) įgyvendinimą, naudojant esamą žymėjimą, svetainėms, kurias galima abstrahuoti kaip prekių, receptų, lankytinų vietų, atsiliepimų sąrašus. Kartu su naudotojo sąsajos valdikliais svetainės lengvai gali suteikti pokalbių sąsajas savo turiniui. Daugiau informacijos žr. dokumentacijoje Life of a chat query.
- 
-**Nuorodos:**  
-- [Azure MCP Dokumentacija](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+Demonstracinėje formulėje pozicija dauginama iš įsipareigojimų neįvykdymo tikimybės,
+o tada – iš vieneto atėmus susigrąžinimo normą. Tikėtinas nuostolis yra `"12.00"` USD.
+Išvestyje pateikiamos įvesties eilutės, `formula_version="demo-el-v1"`,
+`synthetic=true`ir apribojimas, nurodantis, kad tai nėra kalibruotas rizikos
+modelis ar finansinė konsultacija.
 
-### Atvejo Studija 7: Microsoft Foundry MCP Serveris – Įmonių AI Agentų Integracija
-
-Microsoft Foundry MCP serveriai demonstruoja, kaip MCP gali būti naudojamas AI agentams ir darbų eigos valdymui įmoninėse aplinkose. Integruojant MCP su Microsoft Foundry, organizacijos gali standartizuoti agentų sąveikas, pasinaudoti Foundry darbo eigos valdymu ir užtikrinti saugius, plečiamus diegimus.
+Sumos yra dešimtainės eilutės nuo nulio iki `999999999.99`, jose gali būti ne daugiau kaip du
+skaitmenys po kablelio. Tikimybės ir susigrąžinimo normos svyruoja nuo nulio iki vieneto, jose gali būti
+ne daugiau kaip keturi skaitmenys po kablelio. Mokslinis žymėjimas, nebaigtinės reikšmės ir
+už leistinų ribų esančios įvestys atmetamos. `Decimal` Aritmetikoje naudojamas
+slankiojo kablelio paklaidos išvengiama; galutinė suma suapvalinama iki centų, taikant apvalinimą į didesnę pusę.
 
-> **🎯 Produkcijai Parengtas Įrankis**
-> 
-> Tai realus MCP serveris, kuriuo galite naudotis šiandien! Sužinokite daugiau apie Microsoft Foundry MCP Serverį mūsų [**Microsoft MCP Serverių Vadove**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Pamoka:** Atkuriama formulė neįrodo modelio kalibravimo,
+teisingumo, reguliavimo institucijų patvirtinimo ar tinkamumo skolinti ar investuoti.
+Tam reikia nepriklausomų įrodymų ir valdymo.
 
-**Pagrindinės Savybės:**
-- Visapusiška prieiga prie Azure AI ekosistemos, įskaitant modelių katalogus ir diegimų valdymą
-- Žinių indeksavimas su Azure AI Search RAG taikymams
-- Vertinimo įrankiai AI modelių našumui ir kokybės užtikrinimui
-- Integracija su Microsoft Foundry katalogu ir laboratorijomis pažangiems tyrimų modeliams
-- Agentų valdymo ir vertinimo galimybės gamybos situacijoms
-
-**Rezultatai:**
-- Greitas AI agentų darbo eigos prototipavimas ir tvirta stebėsena
-- Sklandi integracija su Azure AI paslaugomis pažangiems scenarijams
-- Vieninga sąsaja agentų pipeline kūrimui, talpinimui ir stebėsenai
-- Pagerintas saugumas, atitiktis ir veiklos efektyvumas įmonėms
-- Paspartintas AI priėmimas išlaikant kontrolę sudėtinguose agentų valdomuose procesuose
+**Projektavimo užduotis:** Pridėkite antrą formulės versiją, naudodami sintetinius fiksuotus duomenis.
+Reikalaukite aiškiai pasirinkti versiją ir turėti regresinius atvejus apvalinimo riboms patikrinti.
+Paaiškinkite, kaip auditorius atskirtų formulės pakeitimą nuo įvesčių pakeitimo.
 
-**Nuorodos:**
-- [Microsoft Foundry MCP Serverio GitHub Saugykla](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Azure AI agentų integracija su MCP (Microsoft Foundry tinklaraštis)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Prieš teigdami, kad pagerėjo, išmatuokite:** Patikrinkite žinomas išvestis, ribinius atvejus
+ir atmetimo veikseną. Testais tikrinama aritmetika ir transporto elgsena,
+o ne rizikos prognozių tikslumas, sukčiavimo aptikimas ar atitiktis teisės aktams.
 
-### Atvejo Studija 8: Foundry MCP Playground – Eksperimentavimas ir Prototipavimas
+## Mokykitės iš dokumentuotų išorinių projektų
 
-Foundry MCP Playground suteikia paruoštą naudoti aplinką MCP serverių ir Microsoft Foundry integracijos eksperimentams. Kūrėjai gali greitai prototipuoti, testuoti ir vertinti AI modelius bei agentų darbo eigas naudodami išteklius iš Microsoft Foundry katalogo ir laboratorijų. Playground supaprastina paruošimą, teikia pavyzdinius projektus ir palaiko bendradarbiavimą, leidžiant lengvai tyrinėti geriausias praktikas ir naujus scenarijus su minimaliu papildomu darbu. Tai ypač naudinga komandoms, norinčioms patvirtinti idėjas, dalytis eksperimentiškomis veiklomis ir spartinti mokymąsi be sudėtingos infrastruktūros. Mažindamas įėjimo barjerą, playground skatina inovacijas ir bendruomenės indėlį MCP bei Microsoft Foundry ekosistemoje.
+Perskaitykite [„Microsoft“ MCP serverių vadovą](microsoft-mcp-servers.md) ir peržiūrėkite šaltinius,
+sąrankos apribojimus ir kiekvieno serverio suderinamumo būseną. Vieša saugykla
+ar pasiekiamas tinklalapis neįrodo `2026-07-28` suderinamumo protokolo lygmeniu.
 
-**Nuorodos:**
+### Naršyklės automatizavimas naudojant Playwright MCP
 
-- [Foundry MCP Playground GitHub Saugykla](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+„Playwright MCP“ šaltinyje [„Playwright MCP“ šaltinis](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+aprašomi naršyklės įrankiai, naudojantys struktūrizuotas prieinamumo momentines kopijas.
+Prieinamumo momentinė kopija pateikia puslapio prieinamus elementus ir
+jų tarpusavio ryšius kaip struktūrizuotus duomenis.
+Naudokite leidėjo realizaciją, o ne atkurkite ją naudodami
+išgalvotą `createServer` API.
 
-### Atvejo Studija 9: Microsoft Learn Docs MCP Serveris – AI Varoma Dokumentacijos Prieiga
+Mokomajam eksperimentui naudokite izoliuotą naršyklės profilį ir laikiną
+vietinį puslapį. Pirmiausia pateikite navigacijos ir patikros užduotis, tada palyginkite sugeneruotą
+testą su aiškiais teiginiais. Puslapio turinį laikykite nepatikima įvestimi.
+Naršyklės prieiga gali atskleisti prisijungimo duomenis ir atlikti įrašymo veiksmus; pats MCP neizoliuoja naršyklės
+ir negarantuoja, kad kiekvieną sąveiką galima audituoti.
 
-Microsoft Learn Docs MCP Serveris yra debesijos paslauga, teikianti AI padėjėjams prieigą realiu laiku prie oficialios Microsoft dokumentacijos per Modelio Konteksto Protokolą. Šis produkcijai parengtas serveris jungiasi prie išsamios Microsoft Learn ekosistemos ir leidžia semantinę paiešką visuose oficialiuose Microsoft šaltiniuose.
+Prieš pasikliaudami Playwright MCP, patikrinkite palaikomas protokolo versijas ir
+naudojamos versijos naršyklės veikimą; našumo poveikį
+matuokite atskirai.
 
-> **🎯 Produkcijai Parengtas Įrankis**
-> 
-> Tai realus MCP serveris, kuriuo galite naudotis šiandien! Sužinokite daugiau apie Microsoft Learn Docs MCP Serverį mūsų [**Microsoft MCP Serverių Vadove**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP ir priegloba – skirtingi dalykai
 
-**Pagrindinės Savybės:**
-- Realiu laiku prieiga prie oficialios Microsoft dokumentacijos, Azure dokumentų ir Microsoft 365 dokumentacijos
-- Pažangios semantinės paieškos galimybės, suprantančios kontekstą ir intenciją
-- Visada atnaujinta informacija, kai skelbiami Microsoft Learn turiniai
-- Išsamus aprėptis Microsoft Learn, Azure dokumentacijoje ir Microsoft 365 šaltiniuose
-- Grąžina iki 10 aukštos kokybės turinio fragmentų su straipsnių pavadinimais ir URL
+„Azure MCP“ faile [„Azure MCP“ README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+aprašomi Azure paslaugų įrankiai ir atskiros nuotolinės prieglobos parinktys.
+Azure MCP Server nėra tas pats, kas valdomoji bet kokių MCP
+programų priegloba. Jei nuspręsite diegti, naudokite dokumentuotus diegimo šablonus;
+šioje pamokoje nėra paleidžiamo `mcp.microsoft.com/v1` pasirinktinio ištekliaus.
 
-**Kodėl Tai Svarbu:**
-- Sprendžia "pasenusią AI žinių" problemą Microsoft technologijose
-- Užtikrina, kad AI padėjėjai turi prieigą prie naujausių .NET, C#, Azure ir Microsoft 365 funkcijų
-- Suteikia autoritetingą, pirmosios šalies informaciją tiksliai kodo generacijai
-- Būtina kūrėjams, dirbantiems su sparčiai besivystančiomis Microsoft technologijomis
+Eksperimentui prieš jungdami paskyrą nustatykite vieną tik skaityti skirtą operaciją ir jai reikalingą mažiausių privilegijų
+vaidmenį. Neįjunkite įrašymo operacijų vien tam, kad patyrinėtumėte katalogą.
+vaidmenį. Neįjunkite įrašymo operacijų vien tam, kad patyrinėtumėte katalogą.
 
-**Rezultatai:**
-- Drastiškai pagerėjo AI generuojamo kodo tikslumas Microsoft technologijoms
-- Sumažėjo laikas, praleistas ieškant naujausios dokumentacijos ir geriausių praktikų
-- Padidėjo kūrėjų produktyvumas su kontekstą suprantančia dokumentacijos paieška
-- Sklandi integracija į kūrimo darbo eigas neišeinant iš IDE
+Savo aplinkoje patikrinkite prieigą prie Azure paslaugų, diegimą, tapatybės konfigūraciją, debesijos
+leidimų ribas ir protokolo versijas.
 
-**Nuorodos:**
-- [Microsoft Learn Docs MCP Serverio GitHub Saugykla](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Dokumentacija](https://learn.microsoft.com/)
-
-## Praktiniai Projektai
-
-### Projektas 1: Sukurkite Daugiausiai Teikėjų MCP Serverį
-
-**Tikslas:** Sukurti MCP serverį, kuris pagal tam tikrus kriterijus galėtų nukreipti užklausas keliems AI modelių tiekėjams.
-
-**Reikalavimai:**
-
-- Palaikyti bent tris skirtingus modelių tiekėjus (pvz., OpenAI, Anthropic, vietiniai modeliai)
-- Įgyvendinti maršruto nustatymo mechanizmą pagal užklausos metaduomenis
-- Sukurti konfigūracijos sistemą tiekėjų kredencialiams valdyti
-- Įdiegti kešavimą našumui ir sąnaudų optimizavimui
-- Sukurti paprastą informacijos suvestinę naudojimo stebėsenai
-
-**Įgyvendinimo Žingsniai:**
-
-1. Nustatyti pagrindinę MCP serverio infrastruktūrą
-2. Įgyvendinti tiekėjų adapterius kiekvienai AI modelių paslaugai
-3. Sukurti maršruto logiką pagal užklausos atributus
-4. Įjungti kešavimo mechanizmus dažnoms užklausoms
-5. Sukurti stebėsenos suvestinę
-6. Ištestuoti su įvairiais užklausų modeliais
-
-**Technologijos:** Pasirinkite Python (.NET/Java/Python pagal pageidavimą), Redis kešavimui ir paprastą žiniatinklio sistemą suvestinei.
-
-### Projektas 2: Įmonių Prašymų Valdymo Sistema
-
-**Tikslas:** Sukurti MCP pagrindu veikiančią sistemą prašymų šablonams tvarkyti, versijuoti ir diegti organizacijos mastu.
-
-**Reikalavimai:**
-
-
-- Sukurti centralizuotą šablonų saugyklą
-- Įgyvendinti versijų valdymą ir patvirtinimo darbo eigas
-- Sukurti šablonų testavimo galimybes su pavyzdiniais įvestimis
-- Sukurti pagal vaidmenis pagrįstą prieigos kontrolę
-- Sukurti API šablonų gavimui ir diegimui
-
-**Įgyvendinimo žingsniai:**
-
-1. Sukurti duomenų bazės schemą šablonų saugojimui
-2. Sukurti pagrindinį API šablonų CRUD operacijoms
-3. Įgyvendinti versijų valdymo sistemą
-4. Sukurti patvirtinimo darbo eigą
-5. Sukurti testavimo sistemą
-6. Sukurti paprastą žiniatinklio sąsają valdymui
-7. Integruoti su MCP serveriu
-
-**Technologijos:** Jūsų pasirinktas backend karkasas, SQL arba NoSQL duomenų bazė ir frontend karkasas valdymo sąsajai.
-
-### Projektas 3: MCP pagrindu veikianti turinio generavimo platforma
-
-**Tikslas:** Sukurti turinio generavimo platformą, kuri naudoja MCP, kad būtų užtikrinti nuoseklūs rezultatai įvairių tipų turiniui.
-
-**Reikalavimai:**
-
-- Palaikyti kelis turinio formatus (tinklaraščio įrašai, socialinė žiniasklaida, rinkodaros tekstai)
-- Įgyvendinti šablonais pagrįstą generavimą su pritaikymo galimybėmis
-- Sukurti turinio peržiūros ir atsiliepimų sistemą
-- Stebėti turinio našumo metrikas
-- Palaikyti turinio versijavimą ir iteraciją
-
-**Įgyvendinimo žingsniai:**
-
-1. Įrengti MCP kliento infrastruktūrą
-2. Sukurti šablonus skirtingiems turinio tipams
-3. Sukurti turinio generavimo vamzdyną
-4. Įgyvendinti peržiūros sistemą
-5. Sukurti metrikų stebėjimo sistemą
-6. Sukurti naudotojo sąsają šablonų valdymui ir turinio generavimui
-
-**Technologijos:** Jūsų pageidaujama programavimo kalba, žiniatinklio karkasas ir duomenų bazių sistema.
-
-## Ateities kryptys MCP technologijai
-
-### Kylančios tendencijos
-
-1. **Daugiarūšis MCP**
-   - MCP plėtra standartizuoti sąveikas su vaizdų, garso ir vaizdo modeliais
-   - Kryžminio modalumo mąstymo galimybių plėtra
-   - Standartizuoti užklausų formatai skirtingoms modalumo rūšims
-
-2. **Federuota MCP infrastruktūra**
-   - Išskirstytos MCP tinklai, galintys dalintis ištekliais tarp organizacijų
-   - Standartizuoti saugaus modeliavimo dalinimosi protokolai
-   - Privatumo saugojimo skaičiavimo technikos
-
-3. **MCP turgavietės**
-   - Ekosistemos MCP šablonų ir papildinių dalinimuisi ir pelno gavimui
-   - Kokybės užtikrinimo ir sertifikavimo procesai
-   - Integracija su modelių turgavietėmis
-
-4. **MCP krašto (Edge) kompiuterijai**
-   - MCP standartų adaptacija išteklių ribotiems krašto įrenginiams
-   - Optimizuoti protokolai mažo pralaidumo aplinkoms
-   - Specializuoti MCP sprendimai daiktų interneto ekosistemoms
-
-5. **Reguliavimo sistemos**
-   - MCP plėtinių kūrimas reguliavimo atitikčiai
-   - Standartizuotos audito pėdų ir paaiškinamumo sąsajos
-   - Integracija su kylančiomis AI valdymo sistemomis
-
-### MCP sprendimai iš Microsoft
-
-Microsoft ir Azure sukūrė keletą atvirojo kodo saugyklų, kad padėtų kūrėjams įgyvendinti MCP įvairiose situacijose:
-
-#### Microsoft organizacija
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Playwright MCP serveris naršyklės automatizacijai ir testavimui
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - OneDrive MCP serverio įgyvendinimas vietiniam testavimui ir bendruomenės indėliui
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb yra atvirų protokolų ir susijusių atviro kodo įrankių rinkinys. Pagrindinis dėmesys skiriamas AI tinklo pagrindo sluoksnio sukūrimui
-
-#### Azure-Samples organizacija
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Nuorodos į pavyzdžius, įrankius ir išteklius MCP serverių kūrimui ir integravimui Azure naudojant kelias kalbas
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - MCP serverių pavyzdžiai su autentifikacija pagal naujausią Model Context Protocol specifikaciją
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Pradžios puslapis nuotoliniams MCP serverių įgyvendinimams Azure Functions su nuorodomis į kalboms skirtus saugyklas
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Greito starto šablonas kuriant ir diegiant nuotolinius MCP serverius Azure Functions su Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Greito starto šablonas kuriant ir diegiant nuotolinius MCP serverius Azure Functions su .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Greito starto šablonas kuriant ir diegiant nuotolinius MCP serverius Azure Functions su TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API valdymas kaip AI vartai nuotoliniams MCP serveriams naudojant Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI eksperimentai su MCP galimybėmis, integruojantis su Azure OpenAI ir AI Foundry
-
-Šios saugyklos suteikia įvairių įgyvendinimų, šablonų ir išteklių darbui su Model Context Protocol įvairiomis programavimo kalbomis ir Azure paslaugomis. Jos apima pagrindinius serverių įgyvendinimus, autentifikaciją, debesų diegimą ir įmonių integracijos scenarijus.
-
-#### MCP išteklių katalogas
-
-Oficialioje Microsoft MCP saugykloje esantis [MCP Resources katalogas](https://github.com/microsoft/mcp/tree/main/Resources) suteikia atrinktą pavyzdinių išteklių, užklausų šablonų ir įrankių apibrėžčių kolekciją Model Context Protocol serverių naudojimui. Šis katalogas sukurtas, kad padėtų kūrėjams greitai pradėti darbą su MCP siūlant pakartotinai naudojamus blokelius ir geriausių praktikų pavyzdžius:
-
-- **Užklausų šablonai:** Paruošti naudoti užklausų šablonai dažnoms AI užduotims ir scenarijoms, kurie gali būti pritaikyti jūsų MCP serverių įgyvendinimams.
-- **Įrankių apibrėžimai:** Pavyzdiniai įrankių schemos ir metaduomenys standartizuoti įrankių integraciją ir kvietimą įvairiuose MCP serveriuose.
-- **Išteklių pavyzdžiai:** Pavyzdiniai išteklių apibrėžimai jungimuisi prie duomenų šaltinių, API ir išorinių paslaugų MCP sistemoje.
-- **Referenciniai įgyvendinimai:** Praktiniai pavyzdžiai, demonstruojantys, kaip struktūrizuoti ir organizuoti išteklius, užklausas ir įrankius tikruose MCP projektuose.
-
-Šie ištekliai spartina kūrimą, skatina standartizaciją ir padeda užtikrinti geriausias praktikas kuriant ir diegiant MCP pagrindu veikiančius sprendimus.
-
-#### MCP išteklių katalogas
-
-- [MCP Resources (pavyzdiniai užklausų šablonai, įrankiai ir išteklių apibrėžimai)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Tyrimų galimybės
-
-- Efektyvios užklausų optimizavimo technikos MCP sistemose
-- Saugumo modeliai daugiabankinėms MCP diegimams
-- Našumo palyginamasis vertinimas skirtinguose MCP įgyvendinimuose
-- Formalūs MCP serverių patikrinimo metodai
-
-## Išvados
-
-Model Context Protocol (MCP) sparčiai formuoja standartizuoto, saugaus ir sąveikaus AI integravimo ateitį įvairiose pramonės šakose. Per šios pamokos atvejų studijas ir praktinius projektus matėte, kaip ankstyvieji šios technologijos priėmėjai – įskaitant Microsoft ir Azure – naudoja MCP spręsti realias problemas, pagreitinti AI priėmimą ir užtikrinti atitiktį, saugumą bei mastelį. MCP modulinis požiūris leidžia organizacijoms sujungti didelio masto kalbos modelius, įrankius ir verslo duomenis į vieningą, auditabilų sistemą. Toliau vystantis MCP, būtina išlikti aktyviems bendruomenėje, nagrinėti atviro kodo išteklius ir taikyti geriausias praktikas, kad būtų sukuriami patikimi ir ateičiai paruošti AI sprendimai.
+### NLWeb ir Foundry
+
+„NLWeb“ faile [„NLWeb“ README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+aprašomos pokalbinės svetainių sąsajos, naudojančios struktūrizuotą žiniatinklio turinį ir
+su MCP susietą `ask` galimybę. Jame pateikiamos koncepcijos įgyvendinimo realizacijos,
+o ne visuotinė garantija, taikoma kiekvienam diegimui.
+
+Senoje eksperimentinėje „Foundry“ saugykloje [senoje eksperimentinėje „Foundry“ saugykloje](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+dabar pateikiama nuoroda į nuotolinio „Foundry MCP Server“ peržiūros versiją. Nesivadovaukite senomis eksperimentinio paleidimo instrukcijomis taip, tarsi jos aprašytų dabartinę paslaugą.
+dabar pateikiama nuoroda į nuotolinio „Foundry MCP Server“ peržiūros versiją. Nesivadovaukite senomis eksperimentinio paleidimo instrukcijomis taip, tarsi jos aprašytų dabartinę paslaugą.
+
+Patikrinkite konkretaus diegimo protokolo palaikymą ir parengtį naudoti gamyboje;
+nemanykite, kad kuris nors projektas įrodė išmatuojamus klientų rezultatų pokyčius.
+
+## Praktiniai projektai
+
+Tai išplėtimo užduotys, o ne papildomi užbaigti ar išbandyti pavyzdžiai.
+Pradėkite vietinėje aplinkoje, naudodami sintetinius fiksuotus duomenis ir imituojamus teikėjus.
+
+### 1 projektas: sukurkite kelių teikėjų parinkimą
+
+**Tikslas:** Išlaikyti vieną MCP sąsają, lyginant tris modelių adapterius.
+
+Įgyvendinkite pagrindinės programos pusės maršrutizavimo politiką, kurioje aiškiai nurodyti teikėjo ir modelio ID.
+Pradėkite nuo trijų deterministinių vietinių imitatorių, tada išbandykite nepasiekiamus teikėjus,
+skirtojo laiko pabaigos atvejus ir skirtingus atsakymų formatus. Teikėjų kredencialus laikykite atskirai nuo
+užklausų ir šaltinio kodo saugyklos. Nuomininkams pritaikytą talpyklą įdiekite tik nustačius jos
+negaliojančių įrašų šalinimo taisykles. Registruokite maršrutizavimo sprendimus, delsą ir klaidas, bet
+neregistruokite jautrių užklausų turinio duomenų.
+
+**Priėmimo įrodymai:** Paleiskite tą patį bandomųjų duomenų rinkinį per kiekvieną adapterį ir parodykite,
+kuris teikėjas apdorojo kiekvieną užklausą, išbandykite skirtojo laiko pabaigos perdavimą ir įrodykite,
+kad talpyklos įrašas negali būti panaudotas kitam nuomininkui ar už autorizacijos ribų. Valdymo skydas
+naudingas tik tada, jei jame pateikiami šie matavimai, o ne išgalvotas sutaupymas.
+
+### 2 projektas. Patvirtintų užklausų šablonų versijų valdymas
+
+**Tikslas:** Versijuokite, peržiūrėkite ir gaukite užklausų šablonus naudodami nuoseklią API.
+
+Išplėskite pagalbos scenarijų įdiegdami versijuojamą užklausų šablonų saugyklą. Atskirkite juodraščius ir
+patvirtintas versijas, užtikrinkite, kad patvirtinimas būtų vykdomas programos kode, o skaitymo
+ir keitimo teises autorizuokite atskirai. Į vertinimo įrašus įtraukite užklausos šablono versiją.
+Šiuolaikiniame MCP neleiskite įrankių katalogo turinio susieti su ankstesnėmis
+ryšio užklausomis; prieigą prie apsaugotų duomenų užtikrinkite vykdymo metu.
+
+**Priėmimo įrodymai:** Parodykite, kad neautorizuotas pakeitimas atmetamas, o nepatvirtintos
+versijos negalima pateikti kaip patvirtintos ir kad vertinimą galima atkurti
+naudojant nurodytą versiją. Naudokite tik vietinę bandomąją saugyklą.
+
+### 3 projektas. Turinio generavimas su peržiūra
+
+**Tikslas:** Sukurkite turinio generavimo darbo eigą su peržiūra, atsiliepimais ir kilmės duomenimis.
+
+Naudokite pagalbos įrankį ir užklausos šabloną kontekstui paruošti vietiniam modelio imitatoriui.
+Gautą turinį laikykite atskirai nuo patikimų instrukcijų. Kartu su kiekvienu juodraščiu
+išsaugokite šaltinio redakciją, modelio konfigūraciją ir recenzento sprendimą.
+Skelbimą vykdykite kaip atskirą, aiškiai autorizuotą operaciją; šiam pratimui nepridėkite tikrų
+el. laiškų siuntimo, bilietų kūrimo ar įrašų socialinėje žiniasklaidoje operacijų.
+
+**Priėmimo įrodymai:** Pademonstruokite juodraščio generavimą, atmetimo ir patvirtinimo
+peržiūros eigas bei įvestį su klaidinančiomis įterptomis instrukcijomis.
+Vertinkite faktinį atitikimą fiksuotiems straipsniams, o ne vien teksto sklandumą.
+
+## Ateities kryptys ir tyrimai
+
+Laikykite tai klausimais, kuriuos reikia išnagrinėti, o ne įgyvendintomis protokolo garantijomis:
+
+- Kaip organizacijose turėtų sąveikauti autorizacija ir talpyklos duomenų aktualumas?
+- Kurioms multimodalinėms darbo eigoms naudingesni MCP ištekliai, o ne įrankio įvestis?
+- Kaip pagrindinė programa gali palyginti schemos, teisių ir versijos pakeitimus prieš įjungdama
+  atnaujintą serverį?
+- Kokių įrodymų registras turėtų reikalauti, be leidėjo pateikto aprašymo?
+- Kaip diegiant tinklo pakraštyje derinti išteklių ribojimus ir atsakymo delsą?
+
+Palyginkite pasiūlymus su
+[dabartine specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
+ir [plėtiniais](https://modelcontextprotocol.io/extensions/overview).
+Neapibūdinkite siūlomo atitikties plėtinio ar sertifikavimo proceso kaip
+jau egzistuojančios funkcijos.
+
+## Pasitikrinkite, kaip supratote
+
+1. Kuris kliento išvesties laukas parodo, kad sveikatos priežiūros atvejis yra
+   sintetinis? Kodėl šis rezultatas neįrodo klinikinio veiksmingumo?
+2. Patikrinkite, ar `finance.expected_loss_usd` yra `"12.00"`. Apskaičiuokite
+   1,000 × 0.02 × (1 − 0.40) ir palyginkite su rezultatu.
+3. Jei užklausos šablone prašoma žmogaus patvirtinimo, ką dar programa turi atlikti
+   prieš paskelbdama atsakymą?
+
+**Patikrinkite:** sveikatos priežiūros objekto `synthetic` laukas yra `true`; išgalvotas
+bandomasis duomenų rinkinys nėra klinikinis tyrimas. Skaičiavimo rezultatas – 12 USD. Programa
+turi pati užtikrinti peržiūrą ir autorizaciją: vien užklausos šablono tekstas
+neapsaugo nuo duomenų įrašymo.
+
+## Papildomos užduotys
+
+1. Pakeiskite vieno scenarijaus programos politiką, bet palikite tą pačią MCP sąsają.
+   Nustatykite, kuriuos testus reikėtų pakeisti, o kurie turėtų likti tokie patys.
+2. Parašykite vieno praktinio projekto techninę specifikaciją, įskaitant duomenų
+   ribas, veikimą sutrikus ir vykdomus priėmimo kriterijus.
+3. Pasirinkite išorinio serverio pavyzdį iš papildomo vadovo. Užrašykite tikslią jo laidą,
+   pagrindinės programos versiją, transportą, aptikimo atsakymą ir vieno tik skaitymo įrankio rezultatą.
+   Pažymėkite, kurio veiksmo negalite atlikti, ir paaiškinkite, kodėl.
+4. Pasiūlykite eksperimentą kitoje pramonės šakoje. Atskirai nurodykite iliustracinius tikslus ir
+   išmatuotus rezultatus bei paaiškinkite, kokie duomenys paneigtų jūsų hipotezę.
 
 ## Papildomi ištekliai
 
-- [MCP Foundry GitHub saugykla](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP žaidimų aikštelė](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Azure AI agentų integracija su MCP (Microsoft Foundry tinklaraštis)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub saugykla (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources katalogas (pavyzdiniai užklausų šablonai, įrankiai ir išteklių apibrėžimai)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP bendruomenė ir dokumentacija](https://modelcontextprotocol.io/introduction)
-- [MCP specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP dokumentacija](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Saugumo geriausios praktikos
-- [Playwright MCP serverio GitHub saugykla](https://github.com/microsoft/playwright-mcp)
-- [Files MCP serveris (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI ir automatizavimo sprendimai](https://azure.microsoft.com/en-us/products/ai-services/)
+- [Oficialus Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 gyvavimo ciklas](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsoft MCP projektų katalogas](https://github.com/microsoft/mcp)
 
-## Užduotys
+## Santrauka ir tolesni žingsniai
 
-1. Išanalizuokite vieną iš atvejų studijų ir pasiūlykite alternatyvų įgyvendinimo būdą.
-2. Pasirinkite vieną projekto idėją ir paruoškite išsamų techninį specifikaciją.
-3. Ištirkite pramonės šaką, kurios neaptarėme atvejų studijose, ir aprašykite, kaip MCP galėtų spręsti jos specifines problemas.
-4. Išnagrinėkite vieną iš ateities krypčių ir sukurkite naujo MCP plėtinio koncepciją, skirtą ją palaikyti.
+Pavyzdyje MCP naudojamas sintetinėms nuorodoms ir deterministiniams
+aritmetiniams veiksmams pateikti. Programai vis tiek priklauso teisės, peržiūra ir visi modelio
+iškvietimai. Išorinių serverių aprašymai šaltiniuose neįrodo suderinamumo
+ar saugumo.
 
-## Kas toliau
-
-Sužinokite daugiau: [Microsoft MCP serveriai](./microsoft-mcp-servers.md)
-
-Toliau skaitykite: [8 modulis: Geriausios praktikos](../08-BestPractices/README.md)
+Jei norite, peržiūrėkite [Microsoft serverių vadovą](microsoft-mcp-servers.md), arba
+tęskite nuoseklų mokymosi kelią ir pereikite prie [10 modulio. MCP darbo eigų kūrimas](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

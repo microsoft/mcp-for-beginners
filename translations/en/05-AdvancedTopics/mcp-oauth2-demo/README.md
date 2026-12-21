@@ -114,7 +114,7 @@ This optional step requires Node.js **26.14.0** and network access to obtain
 the specified Inspector package.
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
 ```
 
 Pass the protocol era explicitly and keep the token out of files and source
@@ -177,10 +177,3 @@ See the [current authorization requirements](https://modelcontextprotocol.io/spe
 **Previous:** [simple authentication](../../03-GettingStarted/11-simple-auth/README.md) ·
 **Next:** [Microsoft Entra ID and MCP authorization](../mcp-security-entra/README.md).
 The [Azure deployment design](./apimoauth.md) is an optional advanced revisit.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

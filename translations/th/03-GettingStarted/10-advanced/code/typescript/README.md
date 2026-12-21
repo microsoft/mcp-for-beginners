@@ -1,191 +1,88 @@
-# รันตัวอย่าง
+# ตัวจัดการเครื่องมือระดับล่าง
 
-## ติดตั้ง dependencies
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+เรียกใช้เซิร์ฟเวอร์ในเครื่องที่มีรีจิสทรีเครื่องมือแบบระบุชนิดและตัวจัดการคำขอระดับล่าง
+
+## สิ่งที่คุณจะได้เรียนรู้
+
+แสดงรายการเครื่องมือและตรวจสอบอาร์กิวเมนต์ก่อนเรียกใช้ตัวจัดการ
+
+## ข้อกำหนดเบื้องต้น
+
+ใช้ Node.js 26.14.0 LTS และ modular SDK 2.4.0 ตัวอย่างนี้คงการระบุชนิดของ
+รีจิสทรีเครื่องมือไว้ และติดตั้งตัวจัดการเมธอดสตริงระดับล่างสำหรับ `tools/list`
+และ `tools/call` จนถึง `McpServer.server`Zod จะตรวจสอบอาร์กิวเมนต์ก่อนที่
+จะเรียกใช้ callback โดย SDK จะเพิ่มซองคำขอและการตอบกลับแบบสมัยใหม่
+โปรดอ่าน [บทเรียนเซิร์ฟเวอร์ขั้นสูง](../../README.md) ก่อน
+
+## ติดตั้ง สร้าง และเรียกใช้
+
+จากไดเรกทอรีนี้:
 
 ```sh
-npm install
-```
-
-## สร้างโปรเจกต์
-
-```sh
+npm ci
 npm run build
-```
-
-## รันโปรเจกต์
-
-```sh
 npm start
 ```
 
-คุณควรเห็นข้อความ:
+เซิร์ฟเวอร์จะเขียนข้อมูลวินิจฉัยเมื่อเริ่มทำงานไปยัง stderr และรอรับ JSON-RPC ผ่าน
+stdin การไม่มีข้อความบน stdout ไม่ได้หมายความว่าเกิดข้อผิดพลาด หยุดเซิร์ฟเวอร์ด้วย **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-เยี่ยมเลย นั่นหมายความว่ามันเริ่มต้นทำงานได้ถูกต้องแล้ว
-
-## ทดสอบเซิร์ฟเวอร์
-
-ลองทดสอบความสามารถด้วยคำสั่งต่อไปนี้:
+## ทดสอบ
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-คำสั่งนี้จะเปิดอินเทอร์เฟซเว็บของเครื่องมือ inspector
+การทดสอบจะสร้างตัวอย่าง ตรวจสอบ callback สำหรับการคำนวณและสคีมา JSON
+และเรียกใช้เครื่องมือทั้งสองผ่านไคลเอ็นต์ SDK อย่างเป็นทางการที่ตรึงเวอร์ชันไว้กับ `2026-07-28`.
 
-### ทดสอบในโหมด CLI
+ด้วย Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-คุณควรเห็นผลลัพธ์ดังนี้:
+รายการมี `add` และ `subtract`ซึ่งแต่ละรายการต้องใช้ค่าตัวเลขสำหรับ `a` และ `b`.
+การเรียกใช้จะส่งผลลัพธ์ข้อความที่มีคำตอบจาก callback `3`.
+ผลลัพธ์ของเครื่องมือยังรวมอาร์กิวเมนต์ที่ระบุด้วย โปรดใช้ค่าที่ไม่ละเอียดอ่อน
+เมื่อลองใช้ตัวอย่างนี้
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ใช้ `--tool-name add2` เพื่อลองเรียกใช้เครื่องมือที่ไม่รู้จัก หรือ `--tool-arg a=1 c=2`
+เพื่อไม่ระบุอาร์กิวเมนต์ที่จำเป็น `b`Inspector อาจปฏิเสธชื่อที่ไม่รู้จักก่อนส่งต่อคำขอ ส่วน
+การเรียกโดยตรงจะไปถึงผลลัพธ์ของเซิร์ฟเวอร์ `isError: true` อาร์กิวเมนต์ที่ไม่ถูกต้องจะส่งคืนข้อผิดพลาดของเครื่องมือพร้อมข้อความวินิจฉัยจาก Zod ไม่ใช่ผลลัพธ์การคำนวณที่สำเร็จ
+อาร์กิวเมนต์ที่ไม่ถูกต้องจะส่งคืนข้อผิดพลาดของเครื่องมือพร้อมข้อความวินิจฉัยจาก Zod ไม่ใช่ผลลัพธ์การคำนวณที่สำเร็จ
+ผลลัพธ์การคำนวณ
 
-รันเครื่องมือ:
+ดู [ชุดทดสอบโปรโตคอลที่ใช้ร่วมกัน](../../../tests/javascript/README.md) สำหรับ
+การตรวจสอบข้อมูลดิบบนสายสื่อสาร และทางเลือกสำรองของ Inspector ที่ใช้แหล่งข้อมูลอย่างเป็นทางการ เมื่อรีจิสทรีไม่มีรุ่นที่ตรึงไว้
+ในรีจิสทรีไม่มีรุ่นที่ตรึงไว้
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## การแก้ไขปัญหา
 
-คุณควรเห็นการตอบกลับที่คล้ายกับ:
+หากคำสั่งหาไฟล์ที่สร้างขึ้นหรือแพ็กเกจไม่พบ ให้เรียกใช้ `npm ci` และ
+`npm run build` ในไดเรกทอรีนี้ก่อนลองอีกครั้ง
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## ตรวจสอบความเข้าใจ
 
-ลองทดสอบเครื่องมือที่ไม่มีอยู่จริง เช่น "add2" ด้วยคำสั่งนี้:
+จะเกิดอะไรขึ้นเมื่อผู้เรียกไม่ระบุอาร์กิวเมนต์ที่จำเป็น ตัวตรวจสอบจะแจ้ง
+ข้อผิดพลาดของเครื่องมือ แทนที่จะส่งคืนผลลัพธ์การคำนวณ
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## สรุป
 
-คุณควรเห็นข้อความนี้แสดงว่าการตรวจสอบของคุณทำงาน:
+รีจิสทรีจะอธิบายเครื่องมือและตรวจสอบอาร์กิวเมนต์ก่อนส่งต่อคำขอ
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## ขั้นต่อไป
 
-ลองส่งพารามิเตอร์ `c` ที่ควรถูกปฏิเสธโดย schema เช่นนี้:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-คุณควรเห็นข้อผิดพลาด "invalid arguments":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+กลับไปที่ [บทเรียนเซิร์ฟเวอร์ขั้นสูง](../../README.md).
 
 ---
 
-**ข้อจำกัดความรับผิดชอบ**:  
-เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) แม้ว่าเราจะพยายามให้การแปลมีความถูกต้องมากที่สุด แต่โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาดั้งเดิมควรถือเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลสำคัญ แนะนำให้ใช้บริการแปลภาษามืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความผิดที่เกิดจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

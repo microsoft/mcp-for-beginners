@@ -109,7 +109,6 @@ una versión no compatible devuelve `-32022` y un recurso inexistente devuelve `
 El mismo conjunto transpila y ejecuta el archivo independiente real
 `02-client/client_example_typescript.ts`, además de ejecutar el cliente básico compilado.
 
-
 Las comprobaciones HTTP abarcan los encabezados de enrutamiento, las comprobaciones locales de Host y Origin,
 los fallos de autenticación y las comprobaciones de tokens de
 [Autenticación simple](../../11-simple-auth/README.md):
@@ -126,9 +125,9 @@ la implementación en contenedores o en la nube requieren una verificación apar
 
 ## Inspector
 
-Usa Inspector 2.17.0 con `--protocol-era modern`. Si un registro devuelve 404
+Usa Inspector 2.18.0 con `--protocol-era modern`. Si un registro devuelve 404
 para esta versión, compila la
-[versión oficial](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+[versión oficial](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
 en lugar de sustituirla por un paquete anterior. Las pruebas del SDK no son ejecuciones de Inspector.
 
 Inspector simplifica la salida que muestra. Las pruebas compartidas también comprueban

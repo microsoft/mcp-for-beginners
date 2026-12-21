@@ -1,518 +1,604 @@
 {
   "01.a467036d886b5fb5.webp": {
-    "original_hash": "3d4c3e18950f29eddd3831cf36ce0447",
-    "translation_date": "2026-01-16T19:07:58+00:00",
+    "original_hash": "3c400d4f479773baa77ddb00833ad85f4f74cd021e15e3151e50cb888324db6b",
+    "translation_date": "2026-12-20T21:52:16+00:00",
     "source_file": "images/video-thumbnails/01.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "02.8203e26c6fb5a797.webp": {
-    "original_hash": "5d4053d512422d1628f0791d4a98f567",
-    "translation_date": "2026-01-16T19:06:43+00:00",
+    "original_hash": "89928755b42da1ec3f2b64d032867c8707ed2789f6e7d3ad4f58c567ea426eb2",
+    "translation_date": "2026-12-20T21:53:36+00:00",
     "source_file": "images/video-thumbnails/02.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "03.175aed6dedae133f.webp": {
-    "original_hash": "350c054afa5e65a7c5bb9a47fdcd7fca",
-    "translation_date": "2026-01-16T19:07:40+00:00",
+    "original_hash": "5117f696568bb3406eae9f30e8bacd5dd4450058539f3636190bdb9f470d8d7e",
+    "translation_date": "2026-12-20T21:52:47+00:00",
     "source_file": "images/video-thumbnails/03.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "04.0ea920069efd979a.webp": {
-    "original_hash": "a5d4cb0ea552972395636d2d33e3192e",
-    "translation_date": "2026-01-16T19:07:48+00:00",
+    "original_hash": "6a0aee5f03cb19194aecc2dc63522263fcdc8e1b43be3fb572ece7554dedab7c",
+    "translation_date": "2026-12-20T21:53:02+00:00",
     "source_file": "images/video-thumbnails/04.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "05.64bea204e25ca891.webp": {
-    "original_hash": "37e97c83a122f42774fceea0bdc4f41f",
-    "translation_date": "2026-01-16T19:08:20+00:00",
+    "original_hash": "131a4cc11841b6eb1735548a47913537951605e43ae1698d70eb364a4f7de0f9",
+    "translation_date": "2026-12-20T21:53:54+00:00",
     "source_file": "images/video-thumbnails/05.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "06.42259eaf91fccfc6.webp": {
-    "original_hash": "c0de41afc485a8d2b2ea0bd222680208",
-    "translation_date": "2026-01-16T19:07:22+00:00",
+    "original_hash": "fbee1c2dcfb2c49e50b6193ee910874599c5ef7a6bafeef1b22e3e3b0744cc86",
+    "translation_date": "2026-12-20T21:51:58+00:00",
     "source_file": "images/video-thumbnails/06.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "07.1179f6de46ff196e.webp": {
-    "original_hash": "65a5d72d409521a0cd5fc01f1bbda847",
-    "translation_date": "2026-01-16T19:06:52+00:00",
+    "original_hash": "1f64f360836d086b63f749ca459f8498442d98ed46fa540d7a74c897ec362368",
+    "translation_date": "2026-12-20T21:54:10+00:00",
     "source_file": "images/video-thumbnails/07.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "08.980bb2babbaadd8a.webp": {
-    "original_hash": "54965c66539414fc23b575c35cc5594e",
-    "translation_date": "2026-01-16T19:08:10+00:00",
+    "original_hash": "f916e289076e7209a59a5de36f1a22ece20337e47c495b1cc1e2b55d53417f3c",
+    "translation_date": "2026-12-20T21:54:27+00:00",
     "source_file": "images/video-thumbnails/08.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "09.d0f6d86c9d72134c.webp": {
-    "original_hash": "48fec870b320bc473705f1238e5980ed",
-    "translation_date": "2026-01-16T19:07:00+00:00",
+    "original_hash": "fa7ac12f9e6766d5c41dcc8903d13e5317298926f441381d9dc49f60db3794f4",
+    "translation_date": "2026-12-20T21:53:20+00:00",
     "source_file": "images/video-thumbnails/09.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "10.3262cc80b4de5071.webp": {
-    "original_hash": "20d40b7212cfb4255b49e9fba3814748",
-    "translation_date": "2026-01-16T19:07:30+00:00",
+    "original_hash": "10aeb0e824c2bdef3ebd0bc886057d52ec1fea6135c56fd9018a60f071e7d334",
+    "translation_date": "2026-12-20T21:52:32+00:00",
     "source_file": "images/video-thumbnails/10.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "11.0f6db6a0fb606885.webp": {
-    "original_hash": "ea010845c27740365423e8515dec9cf6",
-    "translation_date": "2026-01-16T19:07:10+00:00",
+    "original_hash": "7a1affded9e190738acca169b9baa3f497fc9b159ad69d3fbc8ad01c36a0eecd",
+    "translation_date": "2026-12-20T21:54:43+00:00",
     "source_file": "images/video-thumbnails/11.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "AddMCP.afe3308ac20aa944.webp": {
-    "original_hash": "3c136269c27ca26dbd4600cd3331030e",
-    "translation_date": "2026-01-16T20:04:28+00:00",
+    "original_hash": "99e20cc262bd10fafcef8d766d086596b0accdad6ea4f33ba45d763e437390f6",
+    "translation_date": "2026-12-20T22:07:06+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/AddMCP.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "AddMCPServer.69b911ccef872cbd.webp": {
-    "original_hash": "2d7e425967aa732d3496a55ffc24c058",
-    "translation_date": "2026-01-16T19:59:24+00:00",
+    "original_hash": "ba9924853d45d74b92aef8d5d290128cfe7cd8f73d7416a6e1fe32750fd7a466",
+    "translation_date": "2026-12-20T22:05:54+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/AddMCPServer.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Agent.c9c33f6a412b4cde.webp": {
-    "original_hash": "93646dce73ddd715ffc1d98bb620d418",
-    "translation_date": "2026-01-16T19:47:33+00:00",
+    "original_hash": "ead3a39e1ec4f87b1313c8f26ba19baeba9bd1c23e677b35235433c9c7c872e2",
+    "translation_date": "2026-12-20T21:58:40+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/Agent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "AgentTools.053cfb96a17e0219.webp": {
-    "original_hash": "9295ccc76eb94f0f8ae0f3e6f1c287e8",
-    "translation_date": "2026-01-16T19:52:44+00:00",
+    "original_hash": "193996dfea182304745ac30f40783d23d08b750ece5518354073546ca2c44af8",
+    "translation_date": "2026-12-20T22:07:14+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/AgentTools.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Browser.ec011d0bd64d0d11.webp": {
-    "original_hash": "92009deba527f7972c14d2e2f91d76ac",
-    "translation_date": "2026-01-16T19:58:51+00:00",
+    "original_hash": "816eef5bad182636849d86103c68df4aa2a2217d6ed64ef02653aa61c34bea65",
+    "translation_date": "2026-12-20T22:09:05+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/Browser.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "BrowserAgent.09c1adde5e136573.webp": {
-    "original_hash": "7341116639da524e5a5ba0e2245b961b",
-    "translation_date": "2026-01-16T19:54:39+00:00",
+    "original_hash": "078463f4701a5d8407fa6bb451c87a83456066c90e05e5ad6b9a7bbd9c7d9c0f",
+    "translation_date": "2026-12-20T22:07:46+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/BrowserAgent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Code.d9eeeead0b96db0c.webp": {
-    "original_hash": "53a2cd4ff90f397018f1c399e08dbff3",
-    "translation_date": "2026-01-16T19:51:26+00:00",
+    "original_hash": "8a499bccacf865dbd7ccd6e085b6671cce7b610cb59bd541a551b31447a8aed2",
+    "translation_date": "2026-12-20T22:06:57+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/Code.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "DebugAgent.81d152370c503241.webp": {
-    "original_hash": "74a529c1f271d8bb9ec27595d145eaab",
-    "translation_date": "2026-01-16T19:39:36+00:00",
+    "original_hash": "88b4d5f69396ca61b7ae8b848432e709e312d5a8fbf336bb06655288f518c4af",
+    "translation_date": "2026-12-20T21:59:52+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/DebugAgent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "DebugInspector.eb5c95f94c69a8ba.webp": {
-    "original_hash": "c92c5af78dbbf0640e8645f1b2b21a24",
-    "translation_date": "2026-01-16T19:37:43+00:00",
+    "original_hash": "86c32cc8e5f0121d7c51fa7329f431e47f1af210dcd5a5e96698ec77cf9f27b7",
+    "translation_date": "2026-12-20T21:59:25+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/DebugInspector.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Inspector.5672415cd02fe873.webp": {
-    "original_hash": "5808867a6d2f7b492a45c2209d25da22",
-    "translation_date": "2026-01-16T19:43:05+00:00",
+    "original_hash": "140365e66f085c6a40db0c9d46a9b5d32cfe5eeb039304dac5d7a73c77c7d406",
+    "translation_date": "2026-12-20T21:57:46+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/Inspector.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "MCPCatalog.a817d05314569900.webp": {
-    "original_hash": "e10c170277859c076320f8c4ccf0df2d",
-    "translation_date": "2026-01-16T19:52:16+00:00",
+    "original_hash": "4531a57c8990c86c42f1dc87ef1efb11c8e8ee98d3975f785ebb557dc445ac5e",
+    "translation_date": "2026-12-20T22:09:51+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/MCPCatalog.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "MCPID.67d446052979e819.webp": {
-    "original_hash": "4548fa4450fd8ca4eb04546d45620abc",
-    "translation_date": "2026-01-16T19:55:05+00:00",
+    "original_hash": "3373104cd763d00bc27920c5ed369fd6dc41e35f375c454598bce72c7316a813",
+    "translation_date": "2026-12-20T22:05:46+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/MCPID.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Prompt.bfc846605db4999f.webp": {
-    "original_hash": "ca665967c2a76efc8d4a6d8d6e32d6f9",
-    "translation_date": "2026-01-16T20:01:39+00:00",
+    "original_hash": "d8771e8c3cd80977ea521d50ae108834735e86b5bdb78fc0417e689d05b7a067",
+    "translation_date": "2026-12-20T22:06:25+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/Prompt.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Pythontemplate.9d0a2913c6491500.webp": {
-    "original_hash": "6c90be3db9d20172390459f999b12304",
-    "translation_date": "2026-01-16T19:40:07+00:00",
+    "original_hash": "96db121116e2f9d0415057e99616af41c2379e49ffacfe99d9e1de051a2ef1fe",
+    "translation_date": "2026-12-20T21:58:19+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/Pythontemplate.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Result.6ac570f7d2b1d538.webp": {
-    "original_hash": "8af177b2fbd839d051ce068d41997f97",
-    "translation_date": "2026-01-16T19:49:42+00:00",
+    "original_hash": "1c5e65de1b61688eb9b88831076cee138d0d088835bc04666c6fda4344553a1c",
+    "translation_date": "2026-12-20T21:58:10+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/Result.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Result.8638f2b6703e9ea6.webp": {
-    "original_hash": "20c7c47fc766d9ab570b09eb2e52445e",
-    "translation_date": "2026-01-16T20:03:52+00:00",
+    "original_hash": "7475f57788493ac2b8c4dacee56ae46b3312e990613dd0713c9cdd0092cb3e01",
+    "translation_date": "2026-12-20T22:09:39+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/Result.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Tools.3ea23c447b4d9fec.webp": {
-    "original_hash": "6dd1358992c6009440fe7f2b56487c8d",
-    "translation_date": "2026-01-16T20:06:01+00:00",
+    "original_hash": "d7e94b97beb11cf3c6906fda913061a62498f6b6d3e71346c2f911afcad3aaa8",
+    "translation_date": "2026-12-20T22:08:10+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/Tools.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "Weather.ee38efbe956d00f1.webp": {
-    "original_hash": "8af177b2fbd839d051ce068d41997f97",
-    "translation_date": "2026-01-16T19:45:23+00:00",
+    "original_hash": "1c5e65de1b61688eb9b88831076cee138d0d088835bc04666c6fda4344553a1c",
+    "translation_date": "2026-12-20T21:57:10+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/Weather.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "agent-mode-select-tools.522c7ba5df0848f8.webp": {
-    "original_hash": "499d1a91e66e1385a1c230a7b6c0e8ea",
-    "translation_date": "2026-01-16T19:06:29+00:00",
+    "original_hash": "7e9da0b2b92d18e635c2dd8790b5336c99d3334165dde43f24ed7f052d41c63b",
+    "translation_date": "2026-12-20T21:55:31+00:00",
     "source_file": "images/03-GettingStarted/agent-mode-select-tools.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "agentbuilder.25895b2d2f8c02e7.webp": {
-    "original_hash": "6175f0c2fb904071e67d553ea7d78670",
-    "translation_date": "2026-01-16T19:18:53+00:00",
+    "original_hash": "d1d18aaec2479d99e8a29b9afa39c45ec1df4d9b069bdb001925e0407ee53c1b",
+    "translation_date": "2026-12-20T22:02:04+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/agentbuilder.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aimodel.263ed2be013d8fb0.webp": {
-    "original_hash": "05c905e4d78d20b078fc536b733d946e",
-    "translation_date": "2026-01-16T19:27:36+00:00",
+    "original_hash": "488129274126d7e674aea14c4bef8de19adb1135c1ae8a1d2e0233bffb285b79",
+    "translation_date": "2026-12-20T22:05:04+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/aimodel.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitk-add-mcp-server.9742cfddfe808353.webp": {
-    "original_hash": "ecd75d0bf0af41031cfd5fb697926670",
-    "translation_date": "2026-01-16T19:03:41+00:00",
+    "original_hash": "175bca464cabf2307b47802c8537f1847a94a6c422396c03c1f716587c3f274f",
+    "translation_date": "2026-12-20T21:46:39+00:00",
     "source_file": "03-GettingStarted/07-aitk/assets/aitk-add-mcp-server.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitk-agent-builder.901e3a2960c3e477.webp": {
-    "original_hash": "cfefe845d0cbd99b05f4e036e920b05b",
-    "translation_date": "2026-01-16T19:04:05+00:00",
+    "original_hash": "0702b6e04c80e21477c11e14bbb7b862658a48c1c7b77a7054d832dde6545d63",
+    "translation_date": "2026-12-20T21:47:09+00:00",
     "source_file": "03-GettingStarted/07-aitk/assets/aitk-agent-builder.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitk-agent-response-with-tools.e7c781869dc8041a.webp": {
-    "original_hash": "d2af4a12214066b51375d53b4fb63a30",
-    "translation_date": "2026-01-16T19:03:37+00:00",
+    "original_hash": "55567dc4805fe89d5568ee901ac9f3a3993b9d2d69cbc0764124537d5b097b22",
+    "translation_date": "2026-12-20T21:47:30+00:00",
     "source_file": "03-GettingStarted/07-aitk/assets/aitk-agent-response-with-tools.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitk-generate-prompt.ba9e69d3d2bbe2a2.webp": {
-    "original_hash": "97d77e7125f79a26c1b369588d1f298f",
-    "translation_date": "2026-01-16T19:03:25+00:00",
+    "original_hash": "bdb9a84a8e714155acd969180adf5eeef7a4b1bdb1f2feab6059967d324e007f",
+    "translation_date": "2026-12-20T21:48:16+00:00",
     "source_file": "03-GettingStarted/07-aitk/assets/aitk-generate-prompt.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitk-model-catalog.2acd38953bb9c119.webp": {
-    "original_hash": "8fd2ee2968286e0f5ed8f21d16985ae9",
-    "translation_date": "2026-01-16T19:04:22+00:00",
+    "original_hash": "b7c81a4a818d24580792fc5b52968ae58bed98a8b2a8633ccd66ba105a95ba17",
+    "translation_date": "2026-12-20T21:47:51+00:00",
     "source_file": "03-GettingStarted/07-aitk/assets/aitk-model-catalog.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "aitkext.d28945a03eed003c.webp": {
-    "original_hash": "ff1e71c5c645cc31f14fbf2085619247",
-    "translation_date": "2026-01-16T19:34:47+00:00",
+    "original_hash": "ba709cff0914aba769df0e7a1afd6917f7bef348d4eb83074e17e92b52e93020",
+    "translation_date": "2026-12-20T22:00:58+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/aitkext.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "azd-deployment-success.bd42940493f1b834.webp": {
-    "original_hash": "a7925dfdb29ecb05a678aea27bf8db33",
-    "translation_date": "2026-01-16T20:11:34+00:00",
+    "original_hash": "4066e9a9af44e37eb0fbd49c82c2bef3de11230218ae1329f2f9159fa9610083",
+    "translation_date": "2026-12-20T21:40:47+00:00",
     "source_file": "04-PracticalImplementation/samples/csharp/images/azd-deployment-success.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "chat-mode-agent.729a22473f822216.webp": {
-    "original_hash": "4e4d2cd88e534e4de108497fed8d123b",
-    "translation_date": "2026-01-16T19:06:34+00:00",
+    "original_hash": "d525286984074e39013301f1b3aa2bbfd04c8b40c07e279056717d608df159a6",
+    "translation_date": "2026-12-20T21:54:57+00:00",
     "source_file": "images/03-GettingStarted/chat-mode-agent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "cog.a524c8846b1eaf3a.webp": {
-    "original_hash": "34e42f704bbb40007298194dd603f4f3",
-    "translation_date": "2026-06-25T02:51:32+00:00",
+    "original_hash": "e1503f363345ac4110a61303e4c9b8c7f77c9d0ee74e925e151b1d25458cc7e0",
+    "translation_date": "2026-12-20T21:38:38+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/cog.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "compare.97746cd0f9074955.webp": {
-    "original_hash": "b944da5262f9dc6c41aa64b646d2dad4",
-    "translation_date": "2026-01-16T19:23:47+00:00",
+    "original_hash": "ef8fedbb2094242f8fc6e4e6a1b6928881825dbb943d8b97a2e88192314d1148",
+    "translation_date": "2026-12-20T22:02:50+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/compare.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "config-http.b30537274d2c549a.webp": {
-    "original_hash": "3445346bdc39b7b9f4ff54e40212ac20",
-    "translation_date": "2026-06-25T02:50:35+00:00",
+    "original_hash": "8b55144696fe1843a8d8f76a2cd13bc4402a6fcd97fb7690858b0741e7816e86",
+    "translation_date": "2026-12-20T21:39:23+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/config-http.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "config-stdio.7f605ca4d41a23a1.webp": {
-    "original_hash": "a79a42dccd83805f190a6215744dd649",
-    "translation_date": "2026-06-25T02:51:30+00:00",
+    "original_hash": "446b2ab9079da5432864d25836d477c6b4ca5e8873aa1d2eabbd9b4dd9b3d7b5",
+    "translation_date": "2026-12-20T21:38:06+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/config-stdio.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "connect.141db0b2bd05f096.webp": {
-    "original_hash": "ed0313574a8af5f32203d9976cf5492b",
-    "translation_date": "2026-01-16T19:04:48+00:00",
+    "original_hash": "2d5214f234118adccec6178327f83694d7211c253de96e6997071247b4a2a830",
+    "translation_date": "2026-12-20T21:42:00+00:00",
     "source_file": "03-GettingStarted/01-first-server/assets/connect.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "connected.73d1e042c24075d3.webp": {
-    "original_hash": "bf70d26e3fea8d674359584085bd1903",
-    "translation_date": "2026-01-16T19:05:05+00:00",
+    "original_hash": "4de7776be0fc521e12647ff30695cb599a5d67dbe456ad179825ece204f3c5a0",
+    "translation_date": "2026-12-20T21:42:54+00:00",
     "source_file": "03-GettingStarted/01-first-server/assets/connected.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "custom-install-values.f39398b2de8b981e.webp": {
-    "original_hash": "fd02c52b605e7e4b1669cdf0ccc6af06",
-    "translation_date": "2026-06-25T02:51:46+00:00",
+    "original_hash": "817b93ca4cedb1befdae928781fb79c7c9a996ff3f007e16ee3de0edf5594030",
+    "translation_date": "2026-12-20T21:38:33+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/custom-install-values.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "custom-install.2a44076cc18f1f4e.webp": {
-    "original_hash": "cd3ad3800f124ba2abe12b5ec6280d03",
-    "translation_date": "2026-06-25T02:50:48+00:00",
+    "original_hash": "9c6ffd49b991b61148195b8f3ce9c7374ae7b3ce466c9a979dc7edda32f1a99d",
+    "translation_date": "2026-12-20T21:38:19+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/custom-install.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "demo-custom-server.01e9c145372df687.webp": {
-    "original_hash": "fed43f5e6583115747aad1c1475d5690",
-    "translation_date": "2026-06-25T02:51:22+00:00",
+    "original_hash": "4c0456d86060f14d665cb099b55311cc03cae0cad24111c77eab8619762d38e6",
+    "translation_date": "2026-12-20T21:38:56+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/demo-custom-server.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "demo.7924f7f30109eab9.webp": {
-    "original_hash": "959db60fc809d2d60f0f8f926243db44",
-    "translation_date": "2026-06-25T02:51:40+00:00",
+    "original_hash": "f0da7a1a9c158dee080e79835cd9bf8f9a930c6f0060db65b31836a3e62a399d",
+    "translation_date": "2026-12-20T21:39:38+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/demo.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "dotnet-aspire-dashboard.0a7095710e9301e9.webp": {
-    "original_hash": "8c9f6f357f36cc9d7e4e7bcc8be5b3ce",
-    "translation_date": "2026-01-16T20:08:43+00:00",
+    "original_hash": "84ad65b37d107a423172b9c1c2cde510e628289f7dfdc53d5b026349bc3d5f64",
+    "translation_date": "2026-12-20T21:40:35+00:00",
     "source_file": "04-PracticalImplementation/samples/csharp/images/dotnet-aspire-dashboard.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "edit-docs-server.dc8cf9efa2685331.webp": {
-    "original_hash": "fade23229b07eb197c39fa13f72c53e5",
-    "translation_date": "2026-06-25T02:51:09+00:00",
+    "original_hash": "d62a1be1bdf933e74a8bf1cefa71edde7992c406c1b315ee7627bf613e5da492",
+    "translation_date": "2026-12-20T21:39:09+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/edit-docs-server.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "faq-input.3e276f1c3d7e061e.webp": {
-    "original_hash": "d679c7fba184d37495844f33a46d1a5f",
-    "translation_date": "2026-03-03T23:43:34+00:00",
+    "original_hash": "bd460ab43deb5d1a64ddb72dc1f71c990afa52a2330614b19773b3b17754faef",
+    "translation_date": "2026-12-20T21:44:32+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/faq-input.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "faq.f78abe6b2cc68c83.webp": {
-    "original_hash": "9b4842d2cd57200476db4c72a218c45c",
-    "translation_date": "2026-03-03T23:43:54+00:00",
+    "original_hash": "400bd412f8a45bfd74fb046a10ad5cf360a666ce32bc95db8e9a5074c473a03e",
+    "translation_date": "2026-12-20T21:44:43+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/faq.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "install-docs-server.03af2d457c3b8bf4.webp": {
-    "original_hash": "76252f9bcd61a4ae7ddddee74435c957",
-    "translation_date": "2026-06-25T02:50:41+00:00",
+    "original_hash": "25231ba1f3de5f55c7f64fa020fe3533dfb5c285db2112967668f91bae5fef8d",
+    "translation_date": "2026-12-20T21:40:15+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/install-docs-server.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "install.51b2d7538537a5d2.webp": {
-    "original_hash": "c55a98425fd65457f667c628fede0fbe",
-    "translation_date": "2026-06-25T02:51:02+00:00",
+    "original_hash": "ea1adac5d445900d06f1ceb3c1c1482011a885ab6274554acc68ce13de60ce9c",
+    "translation_date": "2026-12-20T21:40:04+00:00",
     "source_file": "12-tooling/01-copilot-app/assets/install.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "logo.ec93918ec338dadd.webp": {
-    "original_hash": "a5f237e314d243dfee6bf5b1ee815914",
-    "translation_date": "2026-01-16T19:06:06+00:00",
+    "original_hash": "5951f1edcae98d911f738a494a577e4b01f9600001902514068d777fa7f75aa1",
+    "translation_date": "2026-12-20T21:56:46+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/logo.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "mcp-app.50dd20a779bea32f.webp": {
-    "original_hash": "aa95f783b8e22a1fd10b7b151af3ba3e",
-    "translation_date": "2026-03-03T23:43:50+00:00",
+    "original_hash": "faca8eb537447eb3757ee470806757c8450c45a4a8bf93794b81248080e86d0a",
+    "translation_date": "2026-12-20T21:44:52+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/mcp-app.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "mcp-beginners.2ce2b317996369ff.webp": {
-    "original_hash": "967ec9e1f9eea09266f6b08ddebabdb5",
-    "translation_date": "2026-01-16T19:02:19+00:00",
+    "original_hash": "a2d6d282382b432298a4b4fb1dd8b9cb08fc39eeef093692bf62eca627b32aa1",
+    "translation_date": "2026-12-20T21:37:50+00:00",
     "source_file": "images/mcp-beginners.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "mcp-inspector.c223422b9b494fb4.webp": {
-    "original_hash": "a4726dc2caa8b1a648ee5e4bd22d4a17",
-    "translation_date": "2026-01-16T20:10:48+00:00",
+    "original_hash": "8b2b2804fc2ceb3554d28dc7539a0c5f91ddae1a1f408f79f0bf1237352b841b",
+    "translation_date": "2026-12-20T21:41:18+00:00",
     "source_file": "04-PracticalImplementation/samples/csharp/images/mcp-inspector.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "mcp-list-servers.fce89eefe3f30032.webp": {
-    "original_hash": "1bbf846c89e4a27363400fe923f85aa4",
-    "translation_date": "2026-01-16T19:06:10+00:00",
+    "original_hash": "72d261d1ee120ca80b85a01fb24084fe8ae66d8e2139879ab48d41e74aecb1b8",
+    "translation_date": "2026-12-20T21:55:06+00:00",
     "source_file": "images/03-GettingStarted/mcp-list-servers.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "plant.b079fed84e945b7c.webp": {
-    "original_hash": "23da2e8c840ae422a9f54465e870b5df",
-    "translation_date": "2026-01-16T20:07:41+00:00",
+    "original_hash": "c7ccb12446da2cd61759ed5f0290fe4c50e24e43e7f3b510b257162078b7bee3",
+    "translation_date": "2026-12-20T21:41:44+00:00",
     "source_file": "04-PracticalImplementation/samples/java/containerapp/src/main/resources/diagrams/plant.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "playground.dd6f5141344878ca.webp": {
-    "original_hash": "24b85813864dc06c33f75361bbd0950b",
-    "translation_date": "2026-01-16T19:16:18+00:00",
+    "original_hash": "f82fc37a7cfa8acd65bbbae36f994aa4906ca1e3c23bd5c31b0f0c0807711c34",
+    "translation_date": "2026-12-20T22:01:30+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/playground.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "prompt-injection.ed9fbfde297ca877.webp": {
-    "original_hash": "a81b5b798041fd25d2b16036855308c0",
-    "translation_date": "2026-01-16T19:10:16+00:00",
+    "original_hash": "67da9700db21b752177ceaf30351746c0dba1309630f6957a55c12351291e5e3",
+    "translation_date": "2026-12-20T21:56:09+00:00",
     "source_file": "images/02-Security/prompt-injection.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "prompt-shield.ff5b95be76e9c78c.webp": {
-    "original_hash": "de9191f435a1a48bad3d9dc4208bbe4c",
-    "translation_date": "2026-01-16T19:11:42+00:00",
+    "original_hash": "27751bab38fdc48cd6d8acab3348aef0443b2e3554d77fe349feeb4ad9fc9388",
+    "translation_date": "2026-12-20T21:55:52+00:00",
     "source_file": "images/02-Security/prompt-shield.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "pythonagent.5e51b406401c165f.webp": {
-    "original_hash": "9e9b1569d24193b10b9c21421d0665dd",
-    "translation_date": "2026-01-16T19:21:21+00:00",
+    "original_hash": "208674ca6490a0360ff70178e08275b6b2d401239ca420f88120c6d365e381e7",
+    "translation_date": "2026-12-20T22:05:38+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/pythonagent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "ran-tool.a5a6ee878c1369ec.webp": {
-    "original_hash": "89fb8ffdad99140928f5202dbe6db070",
-    "translation_date": "2026-01-16T19:04:38+00:00",
+    "original_hash": "e8a2886b1eff646a08688e9265016ed631692fe5f65bfd246b895f807f1ce3fb",
+    "translation_date": "2026-12-20T21:42:26+00:00",
     "source_file": "03-GettingStarted/01-first-server/assets/ran-tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "result.1dfcf211fb359cf6.webp": {
-    "original_hash": "2cfe3483a0995c41fd5df2e50bed92d2",
-    "translation_date": "2026-01-16T19:30:31+00:00",
+    "original_hash": "34b0d6c524de0fd688c90b5f13ffed170631d573c41c03d290c6f0bb4f11fd7d",
+    "translation_date": "2026-12-20T22:03:57+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/result.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "scenario2.0c92726d5cd81f68.webp": {
-    "original_hash": "54c5ca9006c532ef891ed0e6a18e54ab",
-    "translation_date": "2026-01-16T20:24:22+00:00",
+    "original_hash": "06d8444da30262f5748890b7b9a52420b9ca3159816b74678a4bd64b07ad53c8",
+    "translation_date": "2026-12-20T21:48:38+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/scenario2.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "set.88132df189ecde2c.webp": {
-    "original_hash": "2ad01741a86a6f0409d234eaf4e6f0a6",
-    "translation_date": "2026-01-16T19:13:37+00:00",
+    "original_hash": "ebcd053308aaf2e75120c2e567ea927b1a03eefa7bfbb6502c0ae7e25abb2610",
+    "translation_date": "2026-12-20T22:03:20+00:00",
     "source_file": "images/10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/set.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step1-mcp-json.c06a007fccc3edfa.webp": {
-    "original_hash": "b7c452f0da291ec9d98dc23ab419537d",
-    "translation_date": "2026-01-16T20:12:47+00:00",
+    "original_hash": "c379a15d5df3c2f82db3cd36746936e7acecaaed439940c41ea33ae8886681d0",
+    "translation_date": "2026-12-20T21:49:27+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step1-mcp-json.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step2-copilot-panel.f1cc86e9b9b8cd1a.webp": {
-    "original_hash": "2bb5c5a34b2a72c7bae90362eec4f073",
-    "translation_date": "2026-01-16T20:22:12+00:00",
+    "original_hash": "4433c2c173a1c351e5a33854bb0094e498f2cc7540e27733ad172689e76faf71",
+    "translation_date": "2026-12-20T21:51:42+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step2-copilot-panel.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step3-agent-mode.cdc32520fd7dd1d1.webp": {
-    "original_hash": "9c72f97379444f34332423941691961e",
-    "translation_date": "2026-01-16T20:15:42+00:00",
+    "original_hash": "86bdbbc38d1a576e4502cd001132e3485541affa12f138ac45f19500297175fc",
+    "translation_date": "2026-12-20T21:50:09+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step3-agent-mode.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step3-verify-mcp-tool.76096a6329cbfecd.webp": {
-    "original_hash": "a0a9ad74a1464a4626a925c875a9ca57",
-    "translation_date": "2026-01-16T20:14:59+00:00",
+    "original_hash": "668d6ff37317605086bac6c40986a2271d908be887f929a1c8f71f33e3b84eb5",
+    "translation_date": "2026-12-20T21:49:12+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step3-verify-mcp-tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step4-prompt-chat.12187bb001605efc.webp": {
-    "original_hash": "bacd37e1e6a98b84ab4df7d60f12669e",
-    "translation_date": "2026-01-16T20:17:49+00:00",
+    "original_hash": "63e2e1495a4afe069718d54498cea9af9b4fcd8ea5538bbd91f9ca805a8450cd",
+    "translation_date": "2026-12-20T21:50:34+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step4-prompt-chat.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "step5-live-queries.49db3e4a50bea273.webp": {
-    "original_hash": "9462f5948361611613e98e68412cbc6a",
-    "translation_date": "2026-01-16T20:26:49+00:00",
+    "original_hash": "048de0fbd9db84569e44633000f4b943086b2c89bd09d7a815b3df1fce563752",
+    "translation_date": "2026-12-20T21:49:57+00:00",
     "source_file": "09-CaseStudy/docs-mcp/assets/step5-live-queries.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "tool-injection.3b0b4a6b24de6bef.webp": {
-    "original_hash": "eb91d1d1131dec69cf295c197f92b042",
-    "translation_date": "2026-01-16T19:08:31+00:00",
+    "original_hash": "6ed0c2de904ac8987afa942b9eb20c24f4062153f9fc32b279ac4df359849749",
+    "translation_date": "2026-12-20T21:56:26+00:00",
     "source_file": "images/02-Security/tool-injection.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "tool-result.cfec4814ce8e0146.webp": {
-    "original_hash": "0e7fe83b52b82139e61d34ee0d5e0c95",
-    "translation_date": "2026-03-03T23:43:59+00:00",
+    "original_hash": "ec202dfdf14fdc6ff2027fee4092fa00c085e46c0b672b97bcac41691184424a",
+    "translation_date": "2026-12-20T21:45:06+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/tool-result.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "tool.163d33e3ee307e20.webp": {
-    "original_hash": "ed2556303c831d1c9277652dc12014a1",
-    "translation_date": "2026-01-16T19:05:30+00:00",
+    "original_hash": "e702600d30ccabefb4ad7c7e52ad40fa49d762152d97bd4c457df02901ba42d5",
+    "translation_date": "2026-12-20T21:43:31+00:00",
     "source_file": "03-GettingStarted/01-first-server/assets/tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "tool.40e180a7b0d0fe20.webp": {
-    "original_hash": "ed2556303c831d1c9277652dc12014a1",
-    "translation_date": "2026-01-16T19:05:57+00:00",
+    "original_hash": "e702600d30ccabefb4ad7c7e52ad40fa49d762152d97bd4c457df02901ba42d5",
+    "translation_date": "2026-12-20T21:44:08+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/java/images/tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "tool.c75a0b2380efcf1a.webp": {
-    "original_hash": "ed2556303c831d1c9277652dc12014a1",
-    "translation_date": "2026-01-16T19:02:46+00:00",
+    "original_hash": "e702600d30ccabefb4ad7c7e52ad40fa49d762152d97bd4c457df02901ba42d5",
+    "translation_date": "2026-12-20T21:46:32+00:00",
     "source_file": "03-GettingStarted/samples/java/calculator/images/tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "vscode-agent.d5a0e0b897331060.webp": {
-    "original_hash": "28cf123bb0118a7a72c479a7fa3d7319",
-    "translation_date": "2026-01-16T19:03:02+00:00",
+    "original_hash": "e11fad3d3ef98c79bf2ac442acd3c4b7210d30dffed54b825b60e96e394b56e1",
+    "translation_date": "2026-12-20T21:45:57+00:00",
     "source_file": "03-GettingStarted/04-vscode/assets/vscode-agent.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "vscode-run.16cbab9436499f32.webp": {
-    "original_hash": "1e45d32453179c1dc20170d6178c51b5",
-    "translation_date": "2026-03-03T23:43:47+00:00",
+    "original_hash": "594a90a79880b3b3af45750d72a34be9c3c951d5d26c09ed01e1f13edbe0d42a",
+    "translation_date": "2026-12-20T21:45:20+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/vscode-run.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "vscode-start-server.8e3c986612e3555d.webp": {
-    "original_hash": "aa39a5cd3c7804c01b8f72b94b30aae6",
-    "translation_date": "2026-01-16T19:02:54+00:00",
+    "original_hash": "d321e908893fd011585614860f562b5677b4f2507f578ed6311e2b99bff04a9c",
+    "translation_date": "2026-12-20T21:45:43+00:00",
     "source_file": "03-GettingStarted/04-vscode/assets/vscode-start-server.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "vscode-tool.0b3bbea2fb7d8c26.webp": {
-    "original_hash": "b343d9a3d40268d08f436cd868426b7d",
-    "translation_date": "2026-01-16T19:02:50+00:00",
+    "original_hash": "231140c37c5e16079b0d278727dbacd1a42e82bc1766297ed8c7f90a54bd4d8a",
+    "translation_date": "2026-12-20T21:45:31+00:00",
     "source_file": "03-GettingStarted/04-vscode/assets/vscode-tool.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   },
   "vscode-ui.f2771dcfce25ca0f.webp": {
-    "original_hash": "81b89a85038a2660bf6c57f4faf2beed",
-    "translation_date": "2026-03-03T23:43:39+00:00",
+    "original_hash": "7614d69f11eab8e14034b206ce111daa4f8dffc9f44d1ddd4d06f4a202b43620",
+    "translation_date": "2026-12-20T21:44:19+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assets/vscode-ui.png",
-    "language_code": "lt"
+    "language_code": "lt",
+    "status": "succeeded"
   }
 }

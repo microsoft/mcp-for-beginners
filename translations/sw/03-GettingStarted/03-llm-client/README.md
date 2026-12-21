@@ -1,178 +1,216 @@
-# Kutoa mteja kwa LLM
+# Kuunda mteja kwa kutumia LLM
+
+Somo hili linahusu [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Kiwango:** Mwanzo. **Makadirio ya muda:** Dakika 45–90, bila kujumuisha usanidi
+na utoaji wa huduma. **Sharti la awali:** [Kuunda mteja](../02-client/README.md).
+Baadhi ya mifano huhitaji huduma ya nje ya modeli na vitambulisho vya kuingia.
+
+**Mfululizo:** [Iliyotangulia: Kuunda mteja](../02-client/README.md) |
+[Inayofuata: VS Code](../04-vscode/README.md).
 
 > [!NOTE]
-> Mifano ya mteja wa Java inaunganishwa kupitia usafirishaji wa HTTP+SSE wa urithi na
-> inalenga MCP `2025-11-25` APIs za SDK. Tumia SDK inayolingana na `2026-07-28` na
-> Streamable HTTP kwa wateja wapya wa mbali.
+> Mifano ya mteja wa Java huunganisha kupitia Streamable HTTP kwenye
+> `http://127.0.0.1:8080/mcp`. Seva ya kikokotoo ya Java hujadiliana kuhusu MCP
+> `2026-07-28` kupitia ugunduzi wa kisasa bila kutumia utaratibu mbadala wa zamani.
 
-Hadi sasa, umeona jinsi ya kuunda seva na mteja. Mteja amekuwa akiuweza kuitisha seva moja kwa moja ili kuorodhesha zana zake, rasilimali, na maelekezo. Hata hivyo, hii sio njia halisi sana. Watumiaji wako wanaishi katika enzi ya mawakala na wanatarajia kutumia maelekezo na kuwasiliana na LLM badala yake. Hawajali kama unatumia MCP kuhifadhi uwezo wako; wanatarajia tu kuwasiliana kwa kutumia lugha ya asili. Basi tunawezaje kutatua hili? Suluhisho ni kuongeza LLM kwenye mteja.
+Hadi sasa, umeunda seva na mteja unaoiita moja kwa moja. Katika somo hili,
+utaongeza modeli kubwa ya lugha (LLM) kwenye mteja. Modeli inaweza
+kutafsiri ombi la lugha ya kawaida na kupendekeza zana ya MCP; kisha mteja
+hutuma mwito huo wa zana kwa seva. Kagua miito ya zana kabla ya kuruhusu
+shughuli zenye athari za pembeni. Suluhisho za Python, TypeScript, .NET, Java na Rust
+huomba idhini. Tumia zana zinazoaminika tu, zisizo na athari za uharibifu, kwa zoezi hili.
+Vipande vya mafunzo vilivyo hapa chini havijumuishi ukaguzi huu wote wa idhini; tumia
+suluhisho kamili zilizounganishwa badala ya kunakili kipande kisicho na ulinzi.
+Maagizo, ufafanuzi wa zana na, katika baadhi ya mifano, matokeo ya zana hutumwa kwa
+mtoa huduma wa modeli. Usitumie data nyeti, na kagua masharti na gharama zake.
 
 ## Muhtasari
 
-Katika somo hili tunazingatia kuongeza LLM ili kufanya kazi kwenye mteja wako na kuonyesha jinsi hii inavyotoa uzoefu bora kwa mtumiaji wako.
+Jifunze jinsi mteja anavyowasilisha zana za seva kwa modeli na kushughulikia
+mwito wa zana uliopendekezwa.
 
 ## Malengo ya Kujifunza
 
 Mwisho wa somo hili, utaweza:
 
-- Kuunda mteja pamoja na LLM.
-- Kuweza kuwasiliana kwa urahisi na seva ya MCP kwa kutumia LLM.
-- Kutoa uzoefu bora kwa mtumiaji mwisho upande wa mteja.
+- Kuunda mteja kwa kutumia LLM.
+- Kuwasiliana kwa urahisi na seva ya MCP kwa kutumia LLM.
+- Kuboresha matumizi ya mtumiaji wa mwisho upande wa mteja.
 
-## Njia
+## Mbinu
 
-Hebu tujaribu kuelewa njia tunayohitaji kuchukua. Kuongeza LLM inasikika rahisi, lakini je tunafanya hivyo kweli?
+Hivi ndivyo mteja atakavyowasiliana na seva:
 
-Hapa ndio jinsi mteja ataungana na seva:
+1. Unganisha kwenye seva na uorodheshe zana zake pamoja na miundo ya ingizo.
+1. Tuma ombi la mtumiaji na ufafanuzi wa zana kwa modeli.
+1. Ikiwa modeli itapendekeza mwito wa zana, tuma mwito huo kwa seva.
+1. Kagua matokeo yaliyorejeshwa na seva.
 
-1. Kuanzisha muunganisho na seva.
-
-1. Kuorodhesha uwezo, maelekezo, rasilimali na zana, na kuhifadhi muundo wake.
-
-1. Ongeza LLM na pitia uwezo ulihifadhiwa na muundo wake kwa njia LLM inaelewa.
-
-1. Shughulikia ombi la mtumiaji kwa kulipitisha kwa LLM pamoja na zana zilizoorodheshwa na mteja.
-
-Vizuri, sasa tumeelewa jinsi tunavyoweza kufanya hivi kwa kiwango cha juu, hebu tujaribu katika mazoezi hapa chini.
-
-## Zoeezi: Kuunda mteja kwa LLM
+## Zoezi: Kuunda mteja kwa kutumia LLM
 
 Katika zoezi hili, tutajifunza kuongeza LLM kwenye mteja wetu.
+Chagua lugha moja na ufuate mwongozo wa suluhisho uliounganishwa kwa ajili ya vitegemezi,
+amri, tabia inayotarajiwa na utatuzi wa matatizo. Vipande vinaonyesha
+kila hatua; si vyote ni programu zinazoweza kuendeshwa zenyewe.
 
-### Uthibitishaji kwa kutumia Token ya Upatikanaji wa Binafsi ya GitHub
+### Sanidi mtoa huduma wa modeli yako
 
-Kuunda tokeni ya GitHub ni mchakato rahisi. Hapa ni jinsi unaweza kufanya hivyo:
+Mifano ya TypeScript, .NET na Rust hutumia Microsoft Foundry. Mfano wa
+[Python](./solution/python/README.md) hutumia mtoa huduma
+anayeoana na OpenAI, na mfano wa Java ulio hapa chini hutumia MiniMax. Sanidi tu
+mtoa huduma anayohitajika kwa lugha uliyochagua.
 
-- Nenda kwenye Mipangilio ya GitHub – Bonyeza picha yako ya wasifu upande wa juu kulia na chagua Mipangilio.
-- Elekea Mipangilio ya Mendelezaji – Skroll chini na bonyeza Mipangilio ya Mendelezaji.
-- Chagua Tokeni za Ufikiaji wa Binafsi – Bonyeza tokeni zenye udhibiti wa kina kisha Unda tokeni mpya.
-- Sanidi Tokeni Yako – Ongeza maelezo kwa kumbukumbusho, weka tarehe ya kuisha, na chagua mawasiliano muhimu (idhini). Katika kesi hii hakikisha unaongeza idhini ya Models.
-- Tengeneza na Nakili Tokeni – Bonyeza Tengeneza tokeni, na hakikisha kunakili mara moja, kwani hutaweza kuiona tena.
+Kwa TypeScript, .NET au Rust, unda rasilimali ya Microsoft Foundry,
+peleka modeli inayotumika kama vile `gpt-5.1`, kisha weka vigeu hivi vya mazingira:
 
-### -1- Unganisha na seva
+```bash
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
+```
 
-Hebu tuunde mteja wetu kwanza:
+Tumia jina la utumaji kwenye miito ya API. Linaweza kutofautiana na jina la modeli
+ya msingi. Kagua
+[ratiba ya kusitishwa kwa modeli za Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+kabla ya kuchagua modeli.
+
+GitHub Models ilisitishwa tarehe 30 Julai 2026.
+
+### -1- Unganisha kwenye seva
+
+Kwanza tuunde mteja wetu:
 
 #### TypeScript
 
+Tumia [suluhisho la TypeScript linaloweza kuendeshwa](solution/typescript/README.md) pamoja na Node.js 26.14.0. Linatumia `@modelcontextprotocol/client@2.4.0` na kubana ugunduzi wa kisasa:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import OpenAI from "openai";
-import { z } from "zod"; // Ingiza zod kwa ajili ya uthibitishaji wa muundo
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-class MCPClient {
-    private openai: OpenAI;
-    private client: Client;
-    constructor(){
-        this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", 
-            apiKey: process.env.GITHUB_TOKEN,
-        });
-
-        this.client = new Client(
-            {
-                name: "example-client",
-                version: "1.0.0"
-            },
-            {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
-            }
-            );    
-    }
-}
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+await client.connect(new StdioClientTransport({ command: process.execPath, args: ["build/index.js"] }));
 ```
-
-Katika msimbo uliotangulia tumefanya:
-
-- Kuleta maktaba zinazohitajika
-- Kuunda darasa lenye wanachama wawili, `client` na `openai` ambao watatusaidia kusimamia mteja na kuingiliana na LLM kwa mtiririko.
-- Kusanidi mfano wa LLM wetu kutumia GitHub Models kwa kuweka `baseUrl` kuashiria API ya inference.
 
 #### Python
 
+Tumia [mwongozo wa suluhisho la Python](./solution/python/README.md) ili kusakinisha
+vitegemezi, kusanidi mtoa huduma na kuendesha mteja kamili.
+
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Unda vigezo vya seva kwa muunganisho wa stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Inayotekelezwa
-    args=["run", "server.py"],  # Hojaji za hiari za mstari wa amri
-    env=None,  # Mabadiliko ya mazingira ya hiari
-)
-
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Anzisha muunganisho
-            await session.initialize()
-
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
-
+    asyncio.run(main())
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Kuleta maktaba zinazohitajika kwa MCP
-- Kuunda mteja
+- Tumeingiza maktaba zinazohitajika kwa MCP
+- Tumeunda mteja
 
 #### .NET
 
+Tumia [mwongozo wa suluhisho la .NET](./solution/dotnet/README.md) ili kujenga
+seva na mteja kabla ya kuendesha mfano.
+
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
 using System.Text.Json;
+
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
+{
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 #### Java
 
-Kwanza, utahitaji kuongeza utegemezi wa LangChain4j kwenye faili yako ya `pom.xml`. Ongeza utegemezi huu kuwezesha ushirikiano wa MCP na API ya MiniMax inayolingana na OpenAI:
+Anzisha seva ya kikokotoo kama ilivyoelezwa katika
+[mwongozo wa suluhisho la Java](./solution/java/README.md).
+
+Kwanza, utahitaji kuongeza vitegemezi vya LangChain4j kwenye `pom.xml` faili yako. Ongeza vitegemezi hivi ili kuwezesha muunganisho wa MCP na API ya MiniMax inayoana na OpenAI:
 
 ```xml
 <properties>
-    <langchain4j.version>1.0.0-beta3</langchain4j.version>
+    <java.version>25</java.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 </properties>
 
+<!-- The LangChain4j BOM pins every LangChain4j module to the matching release -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <dependencies>
-    <!-- LangChain4j MCP Integration -->
+    <!-- LangChain4j MCP Integration (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
-    <!-- OpenAI Official API Client -->
+
+    <!-- OpenAI Official API Client (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
+
     <!-- Spring Boot Starter (optional, for production apps) -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -181,17 +219,19 @@ Kwanza, utahitaji kuongeza utegemezi wa LangChain4j kwenye faili yako ya `pom.xm
 </dependencies>
 ```
 
-Weka ufunguo wako wa MiniMax API, na ikiwa utapenda, pia upe endpoint na modeli.
-`MINIMAX_MODEL_ID` inasaidia `MiniMax-M3` na `MiniMax-M2.7`. Ikiwa
-`OPENAI_BASE_URL` haijatolewa, `MINIMAX_REGION` inasaidia `global_en` na `cn_zh`.
+Weka ufunguo wako wa API wa MiniMax na, kwa hiari, sehemu ya mwisho na modeli.
+Modeli chaguomsingi ni `MiniMax-M3.1-Flash`; tumia `MiniMax-M3` kwa modeli nyingine
+ya sasa. Thamani za zamani zilizo wazi au maalum `MINIMAX_MODEL_ID` hupitishwa
+bila kubadilishwa; upatikanaji hutegemea sehemu yako ya mwisho. Ikiwa `OPENAI_BASE_URL`
+haijawekwa, `MINIMAX_REGION` hutumia `global_en` na `cn_zh`.
 
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-Ili kuchagua endpoint kwa mkoa badala yake, acha `OPENAI_BASE_URL`:
+Ili kuchagua sehemu ya mwisho kulingana na eneo badala yake, acha `OPENAI_BASE_URL`:
 
 ```bash
 unset OPENAI_BASE_URL
@@ -205,8 +245,8 @@ import dev.langchain4j.mcp.McpToolProvider;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolProvider;
@@ -214,36 +254,34 @@ import dev.langchain4j.service.tool.ToolProvider;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 
 public class LangChain4jClient {
 
     private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
+    private static final String DEFAULT_MODEL_ID = "MiniMax-M3.1-Flash";
     private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
             "global_en", "https://api.minimax.io/v1",
             "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
 
     public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
+        ChatModel model = OpenAiOfficialChatModel.builder()
                 .baseUrl(resolveBaseUrl())
                 .apiKey(requireEnv("OPENAI_API_KEY"))
                 .timeout(Duration.ofSeconds(60))
                 .modelName(resolveModelName())
                 .build();
 
-        // Tengeneza usafirishaji wa MCP wa kuungana na seva
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
+        // Create MCP transport for connecting to server
+        McpTransport transport = StreamableHttpMcpTransport.builder()
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
-        // Tengeneza mteja wa MCP
+        // Create MCP client
         McpClient mcpClient = new DefaultMcpClient.Builder()
+                .protocolVersion("2026-07-28")
+                .subscribeToToolListChanges(false)
                 .transport(transport)
                 .build();
     }
@@ -272,10 +310,7 @@ public class LangChain4jClient {
         if (modelId == null || modelId.isBlank()) {
             return DEFAULT_MODEL_ID;
         }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
+        // Preserve explicit legacy and custom model IDs.
         return modelId;
     }
 
@@ -289,48 +324,40 @@ public class LangChain4jClient {
 }
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- **Kuongeza utegemezi wa LangChain4j**: Unaohitajika kwa ushirikiano wa MCP na API ya MiniMax inayolingana na OpenAI
-- **Kuleta maktaba za LangChain4j**: Kwa ushirikiano wa MCP na utendaji wa modeli za mazungumzo za OpenAI
-- **Kuunda `ChatLanguageModel`**: Kusanidi kutumia MiniMax na ufunguo wako wa API wa MiniMax, endpoint, na ID ya modeli inayounga mkono
-- **Kuweka usafirishaji wa HTTP**: Kutumia Matukio Yanayotumwa na Seva (SSE) kuungana na seva ya MCP
-- **Kuunda mteja wa MCP**: Atakayesimamia mawasiliano na seva
-- **Kutumia msaada wa MCP wa LangChain4j uliopo ndani**: Ambayo huwezesha ushirikiano kati ya LLMs na seva za MCP
+- **Tumeongeza vitegemezi vya LangChain4j**: Vinahitajika kwa muunganisho wa MCP na API ya MiniMax inayoana na OpenAI
+- **Tumeingiza maktaba za LangChain4j**: Kwa muunganisho wa MCP na utendaji wa modeli ya mazungumzo ya OpenAI
+- **Tumeunda `ChatModel`**: Imesanidiwa kutumia MiniMax pamoja na ufunguo wako wa API wa MiniMax, sehemu ya mwisho na kitambulisho cha modeli kinachotumika
+- **Tumesanidi usafirishaji wa HTTP**: Ili kuunganisha kwenye seva ya MCP kwenye `http://127.0.0.1:8080/mcp` kwa kutumia Streamable HTTP.
+- **Tumeunda mteja wa MCP**: Atakayoshughulikia mawasiliano na seva
+- **Tumetumia usaidizi wa MCP uliojengewa ndani wa LangChain4j**: Unaorahisisha muunganisho kati ya LLM na seva za MCP
 
 #### Rust
 
-Mfano huu unadhani una seva ya MCP inayotumia Rust inayoendesha. Ikiwa huna moja, rejelea somo la [01-first-server](../01-first-server/README.md) kuunda seva.
-
-Mara utakapopata seva yako ya MCP ya Rust, fungua terminal na nenda kwenye saraka ile ile kama seva. Kisha endesha amri ifuatayo kuunda mradi mpya wa mteja LLM:
-
-```bash
-mkdir calculator-llmclient
-cd calculator-llmclient
-cargo init
-```
-
-Ongeza utegemezi ufuatao kwenye faili yako ya `Cargo.toml`:
+Iliyojumuishwa kwenye hazina ya msimbo [suluhisho la Rust](./solution/rust/README.md) huanzisha
+[mfano wa Rust wa first-server](../01-first-server/solution/rust/README.md) kama mchakato
+tanzu. Mradi wake tayari una vitegemezi hivi:
 
 ```toml
 [dependencies]
 async-openai = { version = "0.29.0", features = ["byot"] }
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
 > [!NOTE]
-> Hakuna maktaba rasmi ya Rust kwa OpenAI, hata hivyo, `async-openai` ni [maktaba inayotunzwa na jamii](https://platform.openai.com/docs/libraries/rust#rust) inayotumiwa sana.
+> Hakuna maktaba rasmi ya Rust ya OpenAI, hata hivyo `async-openai` crate [ni maktaba inayodumishwa na jumuiya](https://docs.rs/async-openai/latest/async_openai/) ambayo hutumiwa kwa kawaida.
 
-Fungua faili ya `src/main.rs` na badilisha yaliyomo na msimbo ufuatao:
+Fungua `src/main.rs` faili na ubadilishe yaliyomo kwa msimbo ufuatao:
 
 ```rust
 use async_openai::{Client, config::OpenAIConfig};
 use rmcp::{
     RmcpError,
-    model::{CallToolRequestParam, ListToolsResult},
-    service::{RoleClient, RunningService, ServiceExt},
+    model::{CallToolRequestParams, ClientConfig, ListToolsResult, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt, RoleClient, RunningService},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use serde_json::{Value, json};
@@ -339,105 +366,96 @@ use tokio::process::Command;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // Ujumbe wa awali
+    // Initial message
     let mut messages = vec![json!({"role": "user", "content": "What is the sum of 3 and 2?"})];
 
-    // Sanidi mteja wa OpenAI
-    let api_key = std::env::var("OPENAI_API_KEY")?;
+    // Setup OpenAI client
+    let endpoint = std::env::var("AZURE_OPENAI_ENDPOINT")?;
+    let api_key = std::env::var("AZURE_OPENAI_API_KEY")?;
     let openai_client = Client::with_config(
         OpenAIConfig::new()
-            .with_api_base("https://models.github.ai/inference/chat")
+            .with_api_base(format!("{}/openai/v1", endpoint.trim_end_matches('/')))
             .with_api_key(api_key),
     );
 
-    // Sanidi mteja wa MCP
+    // Setup MCP client (point to 01-first-server/solution/rust)
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("calculator-server");
+        .parent() // solution
+        .and_then(|p| p.parent()) // 03-llm-client
+        .and_then(|p| p.parent()) // 03-GettingStarted
+        .map(|p| p.join("01-first-server/solution/rust"))
+        .expect("Failed to resolve server directory path");
 
-    let mcp_client = ()
-        .serve(
+    let mcp_client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Pata orodha ya zana za MCP
+    // TODO: Get MCP tool listing 
 
-    // TODO: Mazungumzo ya LLM na kuitisha zana
+    // TODO: LLM conversation with tool calls
 
     Ok(())
 }
 ```
 
-Msimbo huu unaandaa programu ya Rust ya msingi ambayo itaungana na seva ya MCP na GitHub Models kwa mwingiliano wa LLM.
+Msimbo huu huweka programu ya Rust inayounganisha kwenye seva ya MCP na
+utumaji wa modeli wa Microsoft Foundry kwa mwingiliano wa LLM.
 
 > [!IMPORTANT]
-> Hakikisha kuweka thabiti ya mazingira `OPENAI_API_KEY` na tokeni yako ya GitHub kabla ya kuendesha programu.
+> Weka `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, na
+> `AZURE_OPENAI_DEPLOYMENT` kabla ya kuendesha programu.
 
-Vizuri, kwa hatua yetu inayofuata, hebu orodhesha uwezo wa seva.
+Vizuri, kwa hatua inayofuata, tuorodheshe uwezo wa seva.
 
 ### -2- Orodhesha uwezo wa seva
 
-Sasa tutaunganisha na seva na kuulizia uwezo wake:
+Sasa tutaunganisha kwenye seva na kuuliza kuhusu uwezo wake:
 
 #### Typescript
 
-Katika darasa lile lile, ongeza njia zifuatazo:
+Pata miundo kamili ya zana. Usitume tu `properties` zake kwa modeli:
 
 ```typescript
-async connectToServer(transport: Transport) {
-     await this.client.connect(transport);
-     this.run();
-     console.error("MCPClient started on stdin/stdout");
-}
-
-async run() {
-    console.log("Asking server for available tools");
-
-    // orodha ya zana
-    const toolsResult = await this.client.listTools();
-}
+const toolsResult = await client.listTools();
+const tools = toolsResult.tools.map(tool => ({
+  type: "function" as const,
+  function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+}));
 ```
-
-Katika msimbo uliotangulia tumefanya:
-
-- Kuongeza msimbo wa kuungana na seva, `connectToServer`.
-- Kuunda njia ya `run` inayosimamia mtiririko wa programu yetu. Hadi sasa inoorodhesha tu zana lakini tutaziongeza zaidi hivi karibuni.
 
 #### Python
 
 ```python
-# Orodha ya rasilimali zinazopatikana
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Orodha ya zana zinazopatikana
-tools = await session.list_tools()
-print("LISTING TOOLS")
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
 for tool in tools.tools:
-    print("Tool: ", tool.name)
-    print("Tool", tool.inputSchema["properties"])
+    print(tool.name, tool.input_schema)
 ```
 
-Hapa tuliongeza:
+Hivi ndivyo tulivyoongeza:
 
-- Kuorodhesha rasilimali na zana na kukatiza kwenye skrini. Kwa zana pia tumeorodhesha `inputSchema` ambayo tutaitumia baadaye.
+- Kuorodhesha rasilimali na zana na kuzichapisha. Kwa zana, pia tunaorodhesha `input_schema` (ya zana `inputSchema` katika itifaki ya MCP) ambayo tutatumia baadaye.
 
 #### .NET
 
 ```csharp
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -452,168 +470,117 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
 }
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Kuorodhesha zana zilizo kwenye seva ya MCP
-- Kwa kila zana, kuorodhesha jina, maelezo na muundo wake. Hili ni jambo tutakalotumia kuitisha zana hizi baadaye.
+- Tumeorodhesha zana zinazopatikana kwenye Seva ya MCP
+- Kwa kila zana, tumeorodhesha jina, maelezo na muundo wake. Tutatumia kipengele hicho muda mfupi ujao kuita zana.
 
 #### Java
 
+Kipande hiki cha mafunzo hakiombi idhini. Suluhisho la
+[Java](./solution/java/README.md) hufunga mtoa huduma ili kuhitaji
+idhini kabla ya kutekeleza zana iliyopendekezwa na modeli.
+
 ```java
-// Tengeneza mtoa zana anayegundua zana za MCP kiotomatiki
+// Create a tool provider that automatically discovers MCP tools
 ToolProvider toolProvider = McpToolProvider.builder()
         .mcpClients(List.of(mcpClient))
         .build();
 
-// Mtoa zana wa MCP huhudumia kiotomatiki:
-// - Orodhesha zana zinazopatikana kutoka kwa seva ya MCP
-// - Kubadilisha mifumo ya zana za MCP kuwa muundo wa LangChain4j
-// - Kusimamia utekelezaji wa zana na majibu
+// The MCP tool provider automatically handles:
+// - Listing available tools from the MCP server
+// - Converting MCP tool schemas to LangChain4j format
+// - Managing tool execution and responses
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Kuunda `McpToolProvider` inayogundua moja kwa moja na kusajili zana zote kutoka seva ya MCP
-- Mtoaji wa zana hushughulikia uongofu kati ya miundo ya zana za MCP na muundo wa zana wa LangChain4j ndani yake
-- Njia hii inaanikia mwendo wa orodha ya mikono na mchakato wa uongofu
+- Tumeunda `McpToolProvider` ambayo hugundua na kusajili kiotomatiki zana zote kutoka kwenye seva ya MCP
+- Mtoa huduma wa zana hushughulikia ubadilishaji kati ya miundo ya zana za MCP na umbizo la zana za LangChain4j ndani yake
+- Mbinu hii huondoa hitaji la kuorodhesha na kubadilisha zana mwenyewe
 
 #### Rust
 
-Kupata zana kutoka kwa seva ya MCP hufanywa kwa kutumia njia ya `list_tools`. Katika `main` yako, baada ya kuweka mteja wa MCP, ongeza msimbo ufuatao:
+Kupata zana kutoka kwenye seva ya MCP hufanywa kwa kutumia `list_tools` mbinu. Katika chaguo lako la `main` kazi, baada ya kusanidi mteja wa MCP, ongeza msimbo ufuatao:
 
 ```rust
-// Pata orodha ya zana za MCP
+// Get MCP tool listing 
 let tools = mcp_client.list_tools(Default::default()).await?;
 ```
 
-### -3- Geuza uwezo wa seva kuwa zana za LLM
+### -3- Badilisha uwezo wa seva kuwa zana za LLM
 
-Hatua inayofuata baada ya kuorodhesha uwezo wa seva ni kugeuza kuwa muundo ambao LLM inaelewa. Mara tunapofanya hivyo, tunaweza kutoa uwezo huo kama zana kwa LLM yetu.
+Hatua inayofuata baada ya kuorodhesha uwezo wa seva ni kuubadilisha kuwa umbizo linaloeleweka na LLM. Tukishafanya hivyo, tunaweza kutoa uwezo huu kama zana kwa LLM yetu.
 
 #### TypeScript
 
-1. Ongeza msimbo ufuatao kubadilisha majibu kutoka MCP Server kuwa muundo wa zana ambazo LLM inaweza kutumia:
+Pitisha MCP nzima `inputSchema` kama `parameters`ya kazi ya modeli. Hifadhi `type`, `properties`, `required`na vizuizi vyovyote vilivyopachikwa bila kuvibadilisha:
 
-    ```typescript
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-        }) {
-        // Unda schema ya zod kulingana na input_schema
-        const schema = z.object(tool.input_schema);
-    
-        return {
-            type: "function" as const, // Weka aina kuwa "function" waziwazi
-            function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: {
-            type: "object",
-            properties: tool.input_schema.properties,
-            required: tool.input_schema.required,
-            },
-            },
-        };
-    }
+```typescript
+import type { Tool } from "@modelcontextprotocol/client";
 
-    ```
-
-    Msimbo ulio hapo juu unachukua jibu kutoka MCP Server na kuubadilisha kuwa muundo wa zana ambao LLM inaweza kuelewa.
-
-2. Hebu sasa sasisha njia ya `run` kuorodhesha uwezo wa seva:
-
-    ```typescript
-    async run() {
-        console.log("Asking server for available tools");
-        const toolsResult = await this.client.listTools();
-        const tools = toolsResult.tools.map((tool) => {
-            return this.openAiToolAdapter({
-            name: tool.name,
-            description: tool.description,
-            input_schema: tool.inputSchema,
-            });
-        });
-    }
-    ```
-
-    Katika msimbo uliotangulia, tumesasisha njia ya `run` kupita matokeo na kwa kila kipengee kuita `openAiToolAdapter`.
-
-#### Python
-
-1. Kwanza, hebu tuunde kipengele kinachobadilisha:
-
-    ```python
-    def convert_to_llm_tool(tool):
-        tool_schema = {
-            "type": "function",
-            "function": {
-                "name": tool.name,
-                "description": tool.description,
-                "type": "function",
-                "parameters": {
-                    "type": "object",
-                    "properties": tool.inputSchema["properties"]
-                }
-            }
-        }
-
-        return tool_schema
-    ```
-
-    Katika kipengele cha `convert_to_llm_tools` tunachukua jibu la zana ya MCP na kulibadilisha kuwa muundo ambao LLM inaweza kuelewa.
-
-2. Kisha, hebu sasisha msimbo wetu wa mteja kutumia kipengele hiki kama ifuatavyo:
-
-    ```python
-    functions = []
-    for tool in tools.tools:
-        print("Tool: ", tool.name)
-        print("Tool", tool.inputSchema["properties"])
-        functions.append(convert_to_llm_tool(tool))
-    ```
-
-    Hapa tumeongeza wito wa `convert_to_llm_tool` kubadilisha jibu la zana ya MCP kuwa kitu ambacho tunaweza kumpa LLM baadaye.
-
-#### .NET
-
-1. Hebu ongezea msimbo kubadilisha jibu la zana ya MCP kuwa kitu LLM inaweza kuelewa
-
-```csharp
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
-{ 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+function openAiToolAdapter(tool: Tool) {
+  return {
+    type: "function" as const,
+    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+  };
 }
 ```
 
-Katika msimbo uliotangulia tumefanya:
+#### Python
 
-- Kuunda kazi ya `ConvertFrom` inayochukua jina, maelezo na muundo wa ingizo.
-- Kufafanua utendaji unaounda FunctionDefinition inayopita kwa ChatCompletionsDefinition. Hii ni kitu LLM inaweza kuelewa.
+1. Kwanza, tuunde kitendakazi kifuatacho cha kubadilisha
 
-2. Hebu tazama jinsi tunavyoweza kusasisha sehemu ya msimbo iliyopo ili kutumia kazi hii hapa juu:
+    ```python
+    def convert_to_llm_tool(tool):
+        return {
+            "type": "function",
+            "function": {
+                "name": tool.name,
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            },
+        }
+    ```
+
+    Katika kitendakazi kilicho hapo juu `convert_to_llm_tools` tunachukua jibu la zana ya MCP na kulibadilisha kuwa umbizo linaloeleweka na LLM.
+
+2. Kisha, tusasishe msimbo wa mteja wetu ili utumie kitendakazi hiki kama ifuatavyo:
+
+    ```python
+    functions = [convert_to_llm_tool(tool) for tool in tools.tools]
+    ```
+
+    Hapa, tunaongeza mwito wa `convert_to_llm_tool` ili kubadilisha jibu la zana ya MCP kuwa kitu tunachoweza kukipa LLM baadaye.
+
+#### .NET
+
+1. Tuongeze msimbo wa kubadilisha jibu la zana ya MCP kuwa kitu kinachoeleweka na LLM
+
+```csharp
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
+{ 
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
+}
+```
+
+Katika msimbo uliotangulia tumefanya yafuatayo:
+
+- Tumeunda kitendakazi `ConvertFrom` kinachopokea jina, maelezo na muundo wa ingizo.
+- Tumeunda OpenAI `ChatTool` kutoka kwenye muundo wa JSON wa zana ya MCP.
+
+2. Tuone jinsi tunavyoweza kusasisha baadhi ya msimbo uliopo ili kutumia kitendakazi hiki hapo juu:
 
     ```csharp
-    async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+    async Task<List<ChatTool>> GetMcpTools()
     {
         Console.WriteLine("Listing tools");
         var tools = await mcpClient.ListToolsAsync();
 
-        List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+        List<ChatTool> toolDefinitions = [];
 
         foreach (var tool in tools)
         {
@@ -621,85 +588,71 @@ Katika msimbo uliotangulia tumefanya:
             Console.WriteLine($"Tool description: {tool.Description}");
             Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-            JsonElement propertiesElement;
-            tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-            var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+            var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
             Console.WriteLine($"Tool definition: {def}");
             toolDefinitions.Add(def);
-
-            Console.WriteLine($"Properties: {propertiesElement}");        
         }
 
         return toolDefinitions;
     }
-    ```    In the preceding code, we've:
+    ```
 
-    - Update the function to convert the MCP tool response to an LLm tool. Let's highlight the code we added:
+Katika msimbo uliotangulia, tumefanya yafuatayo:
 
-        ```csharp
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
+- Sasisha kitendakazi ili kubadilisha jibu la zana ya MCP kuwa zana ya LLM. Tueleze msimbo tuliouongeza:
 
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
-        Console.WriteLine($"Tool definition: {def}");
-        toolDefinitions.Add(def);
-        ```
+   ```csharp
+   var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
+   Console.WriteLine($"Tool definition: {def}");
+   toolDefinitions.Add(def);
+   ```
 
-        The input schema is part of the tool response but on the "properties" attribute, so we need to extract. Furthermore, we now call `ConvertFrom` with the tool details. Now we've done the heavy lifting, let's see how it call comes together as we handle a user prompt next.
+Pitisha `Tool.JsonSchema` kamili kwa `ConvertFrom`, ikijumuisha `type`, `properties`, na `required`. Kupitisha tu `properties` husababisha kupotea kwa vizuizi vya uthibitishaji. Kifaa cha ndani cha modeli hukagua muundo huu kamili.
 
 #### Java
 
 ```java
-// Tengeneza kiolesura cha Bot kwa mawasiliano ya lugha asili
+// Create a Bot interface for natural language interaction
 public interface Bot {
     String chat(String prompt);
 }
 
-// Sanidi huduma za AI na zana za LLM na MCP
+// Configure the AI service with LLM and MCP tools
 Bot bot = AiServices.builder(Bot.class)
-        .chatLanguageModel(model)
+        .chatModel(model)
         .toolProvider(toolProvider)
         .build();
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Tumeunda interface rahisi ya `Bot` kwa mwingiliano wa lugha asilia
-- Tumetumia `AiServices` za LangChain4j kufunga moja kwa moja LLM na mtoaji wa zana MCP
-- Mfumo huu unaendesha moja kwa moja mchakato wa uongofu wa miundo ya zana na kuitisha kazi kando ya pazia
-- Njia hii huondoa uongofu wa mikono wa zana - LangChain4j hushughulikia ugumu wote wa kubadilisha zana za MCP kuwa muundo unaoungwa mkono na LLM
+- Tumefafanua `Bot` kiolesura rahisi cha mwingiliano wa lugha ya kawaida
+- Tumetumia `AiServices` ya LangChain4j kuunganisha kiotomatiki LLM na mtoa huduma wa zana za MCP
+- Mfumo hushughulikia ubadilishaji wa muundo wa zana na miito ya vitendakazi kiotomatiki chinichini
+- Mbinu hii huondoa ubadilishaji wa zana wa mikono - LangChain4j hushughulikia ugumu wote wa kubadilisha zana za MCP kuwa umbizo linalooana na LLM
 
 #### Rust
 
-Kubadilisha jibu la zana ya MCP kuwa muundo ambao LLM inaweza kuelewa, tutaongeza kipengele cha msaada kinachopanga orodha ya zana. Ongeza msimbo ufuatao kwenye faili yako ya `main.rs` chini ya kazi ya `main`. Hii itaitwa wakati wa kutuma maombi kwa LLM:
+Ili kubadilisha jibu la zana ya MCP kuwa umbizo linaloeleweka na LLM, tutaongeza kitendakazi saidizi kinachopanga orodha ya zana. Ongeza msimbo ufuatao kwenye `main.rs` faili yako chini ya kitendakazi cha `main` . Hiki kitaitwa wakati wa kutuma maombi kwa LLM:
 
 ```rust
-async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
+fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
     let tools_json = serde_json::to_value(tools)?;
-    let Some(tools_array) = tools_json.get("tools").and_then(|t| t.as_array()) else {
-        return Ok(vec![]);
-    };
+    let tools_array = tools_json["tools"]
+        .as_array()
+        .ok_or("Missing MCP tools list")?;
 
     let formatted_tools = tools_array
         .iter()
-        .filter_map(|tool| {
-            let name = tool.get("name")?.as_str()?;
-            let description = tool.get("description")?.as_str()?;
-            let schema = tool.get("inputSchema")?;
-
-            Some(json!({
+        .map(|tool| {
+            json!({
                 "type": "function",
                 "function": {
-                    "name": name,
-                    "description": description,
-                    "parameters": {
-                        "type": "object",
-                        "properties": schema.get("properties").unwrap_or(&json!({})),
-                        "required": schema.get("required").unwrap_or(&json!([]))
-                    }
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": tool["inputSchema"]
                 }
-            }))
+            })
         })
         .collect();
 
@@ -707,127 +660,43 @@ async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Err
 }
 ```
 
-Vizuri, hatujaandaa kwa kushughulikia maombi ya mtumiaji, hivyo hebu tushughulikie hilo sasa.
+Vizuri, sasa tumeweka msingi wa kushughulikia maombi ya mtumiaji, kwa hiyo tushughulikie hilo hatua inayofuata.
 
-### -4- Shughulikia ombi la maelekezo ya mtumiaji
+### -4- Shughulikia ombi la kidokezo cha mtumiaji
 
 Katika sehemu hii ya msimbo, tutashughulikia maombi ya watumiaji.
 
 #### TypeScript
 
-1. Ongeza njia itakayotumika kuitisha LLM yetu:
-
-    ```typescript
-    async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
-    ) {
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-
-        // 2. Piga zana ya seva
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Fanya kitu na matokeo
-        // KUFANYA
-
-        }
-    }
-    ```
-
-    Katika msimbo uliotangulia tumefanya:
-
-    - Kuongeza njia `callTools`.
-    - Njia hii inachukua jibu la LLM na kuangalia ni zana gani zilitumika, ikiwa zipo:
-
-        ```typescript
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-        // piga zana
-        }
-        ```
-
-    - Kuita zana, ikiwa LLM inaonyesha inapaswa kuitwa:
-
-        ```typescript
-        // 2. Piga simu zana ya seva
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Fanya jambo fulani na matokeo
-        // TODO
-        ```
-
-2. Sasisha njia ya `run` kujumuisha wito kwa LLM na kuitisha `callTools`:
-
-    ```typescript
-
-    // 1. Tengeneza ujumbe ambao ni ingizo kwa LLM
-    const prompt = "What is the sum of 2 and 3?"
-
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ];
-
-    console.log("Querying LLM: ", messages[0].content);
-
-    // 2. Kupiga simu LLM
-    let response = this.openai.chat.completions.create({
-        model: "gpt-4.1-mini",
-        max_tokens: 1000,
-        messages,
-        tools: tools,
-    });    
-
-    let results: any[] = [];
-
-    // 3. Pitia jibu la LLM, kwa kila chaguo, angalia kama lina simu za zana
-    (await response).choices.map(async (choice: { message: any; }) => {
-        const message = choice.message;
-        if (message.tool_calls) {
-            console.log("Making tool call")
-            await this.callTools(message.tool_calls, results);
-        }
-    });
-    ```
-
-Vizuri, hebu orodhesha msimbo mzima:
+Suluhisho la [TypeScript](./solution/typescript/README.md) huthibitisha na kuomba
+idhini ya hoja zinazotolewa na modeli. Kipande kifuatacho cha mafunzo
+huita zana kiotomatiki; usikitumie na zana zenye athari za pembeni. Endesha
+`npm test` kwa kifaa cha ndani cha modeli; miito ya moja kwa moja ya Azure OpenAI inahitaji
+vitambulisho vya kuingia na haijashughulikiwa na jaribio hilo.
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { Client, type Tool } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { Transport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
-import { z } from "zod"; // Ingiza zod kwa uthibitishaji wa schema
+import { z } from "zod"; // Import zod for schema validation
 
 class MyClient {
     private openai: OpenAI;
     private client: Client;
     constructor(){
+      const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+      const apiKey = process.env.AZURE_OPENAI_API_KEY;
+      if (!endpoint || !apiKey) {
+        throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY are required");
+      }
+
         this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", // huenda ukahitaji kubadilisha kwenda url hii siku zijazo: https://models.github.ai/inference
-            apiKey: process.env.GITHUB_TOKEN,
+        baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
+        apiKey,
         });
+
+
 
         this.client = new Client(
             {
@@ -835,65 +704,58 @@ class MyClient {
                 version: "1.0.0"
             },
             {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
+              capabilities: {},
+              versionNegotiation: { mode: { pin: "2026-07-28" } }
             }
             );    
     }
 
     async connectToServer(transport: Transport) {
         await this.client.connect(transport);
-        this.run();
         console.error("MCPClient started on stdin/stdout");
+        try {
+          await this.run();
+        } finally {
+          // Close the connection so the process can exit
+          await this.client.close();
+        }
     }
 
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-          }) {
-          // Unda schema ya zod kulingana na input_schema
-          const schema = z.object(tool.input_schema);
-      
+    openAiToolAdapter(tool: Tool) {
           return {
-            type: "function" as const, // Weka aina wazi kuwa "function"
+            type: "function" as const, // Explicitly set type to "function"
             function: {
               name: tool.name,
               description: tool.description,
-              parameters: {
-              type: "object",
-              properties: tool.input_schema.properties,
-              required: tool.input_schema.required,
-              },
+              parameters: tool.inputSchema,
             },
           };
     }
-    
+
     async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
+        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[]
       ) {
         for (const tool_call of tool_calls) {
+          if (tool_call.type !== "function") {
+            throw new Error(`Unsupported tool call type: ${tool_call.type}`);
+          }
           const toolName = tool_call.function.name;
           const args = tool_call.function.arguments;
-    
+
           console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-    
-    
-          // 2. Piga zana ya seva
+
+
+          // 2. Call the server's tool 
           const toolResult = await this.client.callTool({
             name: toolName,
-            arguments: JSON.parse(args),
+            arguments: z.record(z.string(), z.unknown()).parse(JSON.parse(args)),
           });
-    
+
           console.log("Tool result: ", toolResult);
-    
-          // 3. Fanya jambo fulani na matokeo
-          // KUFANYA
-    
+
+          // 3. Do something with the result
+          // TODO  
+
          }
     }
 
@@ -904,39 +766,35 @@ class MyClient {
             return this.openAiToolAdapter({
               name: tool.name,
               description: tool.description,
-              input_schema: tool.inputSchema,
+              inputSchema: tool.inputSchema,
             });
         });
 
-        const prompt = "What is the sum of 2 and 3?";
-    
         const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
             {
                 role: "user",
-                content: prompt,
+                content: "What is the sum of 2 and 3?",
             },
         ];
 
         console.log("Querying LLM: ", messages[0].content);
         let response = this.openai.chat.completions.create({
-            model: "gpt-4.1-mini",
-            max_tokens: 1000,
+          model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
+          max_completion_tokens: 1000,
             messages,
             tools: tools,
         });    
 
-        let results: any[] = [];
-    
-        // 3. Pitia majibu ya LLM, kwa kila chaguo, angalia kama ina miito ya zana
-        (await response).choices.map(async (choice: { message: any; }) => {
+        // 1. Go through the LLM response, for each choice, check if it has tool calls
+        for (const choice of (await response).choices) {
           const message = choice.message;
           if (message.tool_calls) {
               console.log("Making tool call")
-              await this.callTools(message.tool_calls, results);
+              await this.callTools(message.tool_calls);
           }
-        });
+        }
     }
-    
+
 }
 
 let client = new MyClient();
@@ -945,101 +803,93 @@ let client = new MyClient();
             args: ["./build/index.js"]
         });
 
-client.connectToServer(transport);
+await client.connectToServer(transport);
 ```
 
 #### Python
 
-1. Ongeza baadhi ya kuleta maktaba zinazohitajika kuitisha LLM
+1. Tuongeze baadhi ya maagizo ya uingizaji yanayohitajika ili kuita LLM
 
     ```python
-    # llm
-    import os
-    from azure.ai.inference import ChatCompletionsClient
-    from azure.ai.inference.models import SystemMessage, UserMessage
-    from azure.core.credentials import AzureKeyCredential
     import json
+    import os
+    from openai import AsyncOpenAI
     ```
 
-2. Kisha, ongeza kazi itakayoitisha LLM:
+2. Kisha, tuongeze kitendakazi kitakachoiita LLM. Kipande hiki cha mafunzo
+    hutekeleza miito kiotomatiki;
+    [suluhisho la Python](./solution/python/README.md) badala yake huhitaji idhini.
+    Mfano huu hutumia modeli
+    inayotumika ya `gpt-5.1` . Kagua
+    [ratiba ya kusitishwa kwa modeli za Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+    unapochagua modeli ya programu yako.
 
     ```python
-    # llm
-
-    def call_llm(prompt, functions):
-        token = os.environ["GITHUB_TOKEN"]
-        endpoint = "https://models.inference.ai.azure.com"
-
-        model_name = "gpt-4o"
-
-        client = ChatCompletionsClient(
-            endpoint=endpoint,
-            credential=AzureKeyCredential(token),
-        )
-
-        print("CALLING LLM")
-        response = client.complete(
-            messages=[
-                {
-                "role": "system",
-                "content": "You are a helpful assistant.",
-                },
-                {
-                "role": "user",
-                "content": prompt,
-                },
-            ],
-            model=model_name,
-            tools = functions,
-            # Vigezo vya hiari
-            temperature=1.,
-            max_tokens=1000,
-            top_p=1.    
-        )
-
-        response_message = response.choices[0].message
-        
-        functions_to_call = []
-
-        if response_message.tool_calls:
-            for tool_call in response_message.tool_calls:
-                print("TOOL: ", tool_call)
-                name = tool_call.function.name
-                args = json.loads(tool_call.function.arguments)
-                functions_to_call.append({ "name": name, "args": args })
-
-        return functions_to_call
+    async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str) -> str:
+        """Return tool results to the model before requesting its final answer."""
+        tools = (await client.list_tools()).tools
+        definitions = [
+            {"type": "function", "function": {
+                "name": tool.name,
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            }}
+            for tool in tools
+        ]
+        allowed = {tool.name for tool in tools}
+        messages = [{"role": "user", "content": prompt}]
+        response = await provider.chat.completions.create(model=model, messages=messages, tools=definitions)
+        message = response.choices[0].message
+        messages.append(message.model_dump(exclude_none=True))
+        for call in message.tool_calls or []:
+            if call.type != "function" or call.function.name not in allowed:
+                raise ValueError("Provider requested an unadvertised tool")
+            arguments = json.loads(call.function.arguments)
+            if not isinstance(arguments, dict):
+                raise ValueError("Tool arguments must be a JSON object")
+            result = await client.call_tool(call.function.name, arguments)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": result.model_dump_json(by_alias=True, exclude_none=True),
+            })
+        if message.tool_calls:
+            response = await provider.chat.completions.create(model=model, messages=messages)
+            message = response.choices[0].message
+        if not message.content:
+            raise RuntimeError("The provider returned no final answer")
+        return message.content
     ```
 
-    Katika msimbo uliotangulia tumefanya:
+    Katika msimbo uliotangulia tumefanya yafuatayo:
 
-    - Kupitisha kazi zetu, tulizopata kwenye seva ya MCP na kuzibadilisha, kwa LLM.
-    - Kisha tumeiita LLM kwa kazi hizo.
-    - Kisha, tunachunguza matokeo kuona ni kazi gani tunapaswa kuitisha, ikiwa zipo.
-    - Hatimaye, tunapitia safu ya kazi kuitisha.
+    - Passed our functions, that we found on the MCP server and converted, to the LLM.
+    - Then we called the LLM with said functions.
+    - Then, we're inspecting the result to see what functions we should call, if any.
+    - Finally, we pass an array of functions to call.
 
-3. Hatua ya mwisho, hebu sasisha msimbo wetu mkuu:
+3. Hatua ya mwisho, tusasishe msimbo wetu mkuu:
 
     ```python
-    prompt = "Add 2 to 20"
-
-    # muulize LLM zana gani zote, kama zipo
-    functions_to_call = call_llm(prompt, functions)
-
-    # ita simu za kazi zilizopendekezwa
-    for f in functions_to_call:
-        result = await session.call_tool(f["name"], arguments=f["args"])
-        print("TOOLS result: ", result.content)
+    # Inside the connected Client block; configure these values in .env.
+    async with AsyncOpenAI(
+        base_url=os.environ["OPENAI_BASE_URL"], api_key=os.environ["OPENAI_API_KEY"],
+    ) as provider:
+        print(await answer(client, provider, os.environ["OPENAI_MODEL"], "Add 2 to 20"))
     ```
 
-    Hapo, hii ilikuwa hatua ya mwisho, katika msimbo hapo juu tunafanya:
+    Hapo, hiyo ndiyo ilikuwa hatua ya mwisho; katika msimbo ulio hapo juu tunafanya yafuatayo:
 
-    - Kuitisha zana ya MCP kupitia `call_tool` kwa kutumia kazi ambayo LLM ilidhani inapaswa kuitwa kulingana na maelekezo yetu.
-    - Kuchapisha matokeo ya wito wa zana kwa seva ya MCP.
+    - Calling an MCP tool via `call_tool` using a function that the LLM thought we should call based on our prompt.
+    - Printing the result of the tool call to the MCP Server.
 
 #### .NET
 
-1. Tuonyeshe baadhi ya msimbo wa kufanya ombi la maelekezo ya LLM:
+Vipande vifuatavyo vya mafunzo hutekeleza zana zilizopendekezwa bila idhini.
+Tumia [suluhisho la .NET](./solution/dotnet/README.md) kukagua na kuidhinisha
+jina la zana na hoja kabla ya utekelezaji.
+
+1. Hebu tuonyeshe msimbo wa kutuma ombi la kidokezo kwa LLM:
 
     ```csharp
     var tools = await GetMcpTools();
@@ -1053,117 +903,123 @@ client.connectToServer(transport);
     // 0. Define the chat history and the user message
     var userMessage = "add 2 and 4";
 
-    chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
-    // 1. Define tools
-    ChatCompletionsToolDefinition def = CreateToolDefinition();
+    chatHistory.Add(new UserChatMessage(userMessage));
 
 
     // 2. Define options, including the tools
-    var options = new ChatCompletionsOptions(chatHistory)
+    var options = new ChatCompletionOptions
     {
-        Model = "gpt-4.1-mini",
         Tools = { tools[0] }
     };
 
     // 3. Call the model  
 
-    ChatCompletions? response = await client.CompleteAsync(options);
-    var content = response.Content;
+    ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+    var content = response.Content.FirstOrDefault()?.Text;
 
     ```
 
-    Katika msimbo uliotangulia tumefanya:
+    Katika msimbo uliotangulia tumefanya yafuatayo:
 
-    - Kupata zana kutoka kwa seva ya MCP, `var tools = await GetMcpTools()`.
-    - Kuweka maelekezo ya mtumiaji `userMessage`.
-    - Kuunda chaguo la constructor ambalo linaeleza modeli na zana.
-    - Kutuma ombi kwa LLM.
+    - Fetched tools from the MCP server, `var tools = await GetMcpTools()`.
+    - Defined a user prompt `userMessage`.
+    - Constructor an options object specifying model and tools.
+    - Made a request towards the LLM.
 
-2. Hatua moja ya mwisho, hebu tazame kama LLM inadhani tunapaswa kuitisha kazi:
+2. Hatua moja ya mwisho, hebu tuone kama LLM inadhani tunapaswa kuita chaguo za kukokotoa:
 
     ```csharp
     // 4. Check if the response contains a function call
-    ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
     for (int i = 0; i < response.ToolCalls.Count; i++)
     {
         var call = response.ToolCalls[i];
-        Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+        Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
         //Tool call 0: add with arguments {"a":2,"b":4}
 
-        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
         var result = await mcpClient.CallToolAsync(
-            call.Name,
+            call.FunctionName,
             dict!,
             cancellationToken: CancellationToken.None
         );
 
-        Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
+        var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+        if (textBlock != null)
+        {
+            Console.WriteLine(textBlock.Text);
+        }
 
     }
     ```
 
-    Katika msimbo uliotangulia tumefanya:
+    Katika msimbo uliotangulia tumefanya yafuatayo:
 
-    - Kurudia kupitia orodha ya wito wa kazi.
-    - Kwa kila wito wa zana, chambua jina na hoja na uitishe zana kwenye seva ya MCP kwa kutumia mteja wa MCP. Hatimaye tunachapisha matokeo.
+    - Looped through a list of function calls.
+    - For each tool call, parse out name and arguments and call the tool on the MCP server using the MCP client. Finally we print the results.
 
-Huu ndio msimbo kamili:
+Huu hapa msimbo kamili:
 
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
+using System.Text.Json;
 
-var endpoint = "https://models.inference.ai.azure.com";
-var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN"); // Your GitHub Access Token
-var client = new ChatCompletionsClient(new Uri(endpoint), new AzureKeyCredential(token));
-var chatHistory = new List<ChatRequestMessage>
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
 {
-    new ChatRequestSystemMessage("You are a helpful assistant that knows about AI")
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
+var chatHistory = new List<ChatMessage>
+{
+    new SystemChatMessage("You are a helpful assistant that knows about AI")
 };
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
 Console.WriteLine("Setting up stdio transport");
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 { 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
 }
 
-
-
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -1171,14 +1027,9 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
         Console.WriteLine($"Tool description: {tool.Description}");
         Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+        var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
         Console.WriteLine($"Tool definition: {def}");
         toolDefinitions.Add(def);
-
-        Console.WriteLine($"Properties: {propertiesElement}");        
     }
 
     return toolDefinitions;
@@ -1196,37 +1047,38 @@ for (int i = 0; i < tools.Count; i++)
 // 2. Define the chat history and the user message
 var userMessage = "add 2 and 4";
 
-chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
+chatHistory.Add(new UserChatMessage(userMessage));
 
 // 3. Define options, including the tools
-var options = new ChatCompletionsOptions(chatHistory)
+var options = new ChatCompletionOptions
 {
-    Model = "gpt-4.1-mini",
     Tools = { tools[0] }
 };
 
 // 4. Call the model  
 
-ChatCompletions? response = await client.CompleteAsync(options);
-var content = response.Content;
+ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+var content = response.Content.FirstOrDefault()?.Text;
 
 // 5. Check if the response contains a function call
-ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
 for (int i = 0; i < response.ToolCalls.Count; i++)
 {
     var call = response.ToolCalls[i];
-    Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+    Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
     //Tool call 0: add with arguments {"a":2,"b":4}
 
-    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
     var result = await mcpClient.CallToolAsync(
-        call.Name,
+        call.FunctionName,
         dict!,
         cancellationToken: CancellationToken.None
     );
 
-    Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
+    var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+    if (textBlock != null)
+    {
+        Console.WriteLine(textBlock.Text);
+    }
 
 }
 
@@ -1238,7 +1090,7 @@ Console.WriteLine($"Assistant response: {content}");
 
 ```java
 try {
-    // Tekeleza ombi za lugha ya asili zinazotumia zana za MCP kiotomatiki
+    // Execute natural language requests that automatically use MCP tools
     String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
     System.out.println(response);
 
@@ -1252,133 +1104,28 @@ try {
 }
 ```
 
-Katika msimbo uliotangulia tumefanya:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Kutumia maelekezo rahisi ya lugha asilia kuingiliana na zana za seva ya MCP
-- Mfumo wa LangChain4j unaendesha moja kwa moja:
-  - Kubadilisha maelekezo ya mtumiaji kuwa wito wa zana wakati zinapohitajika
-  - Kuitisha zana za MCP zinazofaa kulingana na uamuzi wa LLM
-  - Kusimamia mtiririko wa mazungumzo kati ya LLM na seva ya MCP
-- Njia `bot.chat()` hurudisha majibu ya lugha asilia ambayo yanaweza kujumuisha matokeo kutoka kwa utekelezaji wa zana za MCP
-- Njia hii inatoa uzoefu usio na mshono kwa mtumiaji ambapo watumiaji hawahitaji kujua kuhusu utekelezaji wa MCP unao nyuma
+- Tumetumia vidokezo rahisi vya lugha ya kawaida kuwasiliana na zana za seva ya MCP
+- Mfumo wa LangChain4j hushughulikia kiotomatiki:
+  - Kubadilisha vidokezo vya mtumiaji kuwa miito ya zana inapohitajika
+  - Kuita zana zinazofaa za MCP kulingana na uamuzi wa LLM
+  - Kudhibiti mtiririko wa mazungumzo kati ya LLM na seva ya MCP
+- Mbinu ya `bot.chat()` hurejesha majibu katika lugha ya kawaida ambayo yanaweza kujumuisha matokeo kutoka kwa utekelezaji wa zana za MCP
+- Mbinu hii hutoa uzoefu rahisi kwa mtumiaji, ambapo watumiaji hawahitaji kujua kuhusu utekelezaji wa MCP ulio nyuma yake
 
-Mfano kamili wa msimbo:
-
-```java
-import dev.langchain4j.mcp.McpToolProvider;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
-import dev.langchain4j.service.AiServices;
-import dev.langchain4j.service.tool.ToolProvider;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-
-public class LangChain4jClient {
-
-    private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
-    private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
-            "global_en", "https://api.minimax.io/v1",
-            "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
-
-    public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
-                .baseUrl(resolveBaseUrl())
-                .apiKey(requireEnv("OPENAI_API_KEY"))
-                .timeout(Duration.ofSeconds(60))
-                .modelName(resolveModelName())
-                .build();
-
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
-                .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-        McpClient mcpClient = new DefaultMcpClient.Builder()
-                .transport(transport)
-                .build();
-
-        ToolProvider toolProvider = McpToolProvider.builder()
-                .mcpClients(List.of(mcpClient))
-                .build();
-
-        Bot bot = AiServices.builder(Bot.class)
-                .chatLanguageModel(model)
-                .toolProvider(toolProvider)
-                .build();
-
-        try {
-            String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
-            System.out.println(response);
-
-            response = bot.chat("What's the square root of 144?");
-            System.out.println(response);
-
-            response = bot.chat("Show me the help for the calculator service");
-            System.out.println(response);
-        } finally {
-            mcpClient.close();
-        }
-    }
-
-    private static String resolveBaseUrl() {
-        String baseUrl = System.getenv("OPENAI_BASE_URL");
-        if (baseUrl != null && !baseUrl.isBlank()) {
-            return baseUrl;
-        }
-
-        String region = System.getenv("MINIMAX_REGION");
-        if (region == null || region.isBlank()) {
-            return DEFAULT_BASE_URL;
-        }
-
-        String regionalBaseUrl = REGIONAL_BASE_URLS.get(region);
-        if (regionalBaseUrl == null) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_REGION value: " + region
-                    + ". Supported values: " + new TreeSet<>(REGIONAL_BASE_URLS.keySet()));
-        }
-        return regionalBaseUrl;
-    }
-
-    private static String resolveModelName() {
-        String modelId = System.getenv("MINIMAX_MODEL_ID");
-        if (modelId == null || modelId.isBlank()) {
-            return DEFAULT_MODEL_ID;
-        }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
-        return modelId;
-    }
-
-    private static String requireEnv(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " environment variable is not set");
-        }
-        return value;
-    }
-}
-```
+Kwa mteja kamili, ikijumuisha kiolesura cha `Bot` tazama mwongozo wa
+[suluhisho la Java](./solution/java/README.md).
 
 #### Rust
 
+Hapa ndipo sehemu kubwa ya kazi hufanyika. Tutaita LLM kwa kidokezo cha awali cha mtumiaji, kisha tutachakata jibu ili kuona kama zana zozote zinahitaji kuitwa. Ikiwa zipo, tutaziita zana hizo na kuendelea na mazungumzo na LLM hadi kusiwe na miito mingine ya zana inayohitajika na tupate jibu la mwisho.
 
-Hapa ndipo kazi nyingi hutokea. Tutaita LLM na ombi la mtumiaji la awali, kisha tukashughulikie majibu kuona kama kuna zana zozote zinazohitaji kuitwa. Ikiwa kuna, tutaita zile zana na kuendelea na mazungumzo na LLM hadi haita hitaji marudio yoyote ya zana na tunapokuwa na jibu la mwisho.
+Kipande kifuatacho cha mafunzo hutekeleza zana zilizopendekezwa bila idhini.
+Tumia [suluhisho la Rust](./solution/rust/README.md) kukagua na kuidhinisha
+jina la zana na hoja kabla ya utekelezaji.
 
-Tutakuwa tukifanya miito mingi kwa LLM, kwa hivyo wacha tueleze kazi itakayo shughulikia kuitwa kwa LLM. Ongeza kazi ifuatayo kwenye faili yako `main.rs`:
+Tutakuwa tukipiga simu kwa LLM mara kadhaa, kwa hivyo hebu tufafanue chaguo la kukokotoa litakaloshughulikia simu ya LLM. Ongeza chaguo la kukokotoa lifuatalo kwenye faili yako ya `main.rs` :
 
 ```rust
 async fn call_llm(
@@ -1386,26 +1133,27 @@ async fn call_llm(
     messages: &[Value],
     tools: &ListToolsResult,
 ) -> Result<Value, Box<dyn Error>> {
+    let model = std::env::var("AZURE_OPENAI_DEPLOYMENT").unwrap_or_else(|_| "gpt-5.1".to_string());
     let response = client
-        .completions()
+        .chat()
         .create_byot(json!({
             "messages": messages,
-            "model": "openai/gpt-4.1",
-            "tools": format_tools(tools).await?,
+            "model": model,
+            "tools": format_tools(tools)?,
         }))
         .await?;
     Ok(response)
 }
 ```
 
-Kazi hii inachukua mteja wa LLM, orodha ya meseji (ikiwa pamoja na ombi la mtumiaji), zana kutoka kwa seva ya MCP, na kutuma ombi kwa LLM, ikirejesha jibu.
+Chaguo hili la kukokotoa huchukua mteja wa LLM, orodha ya jumbe (zinazojumuisha kidokezo cha mtumiaji), pamoja na zana kutoka kwa seva ya MCP, na kutuma ombi kwa LLM, kisha kurejesha jibu.
 
-Jibu kutoka kwa LLM litakuwa na safu ya `choices`. Tutahitaji kushughulikia matokeo kuona kama kuna `tool_calls`. Hii inatufahamisha kuwa LLM inataka zana maalum iitwe na hoja zake. Ongeza msimbo ifuatayo chini ya faili yako `main.rs` kuanzisha kazi ya kushughulikia jibu la LLM:
+Jibu kutoka kwa LLM litakuwa na safu ya `choices`. Tutahitaji kuchakata matokeo ili kuona kama zipo `tool_calls` . Hii hutufahamisha kuwa LLM inaomba zana mahususi iitwe kwa kutumia hoja fulani. Ongeza msimbo ufuatao mwishoni mwa faili yako ya `main.rs` ili kufafanua chaguo la kukokotoa litakaloshughulikia jibu la LLM:
 
 ```rust
 async fn process_llm_response(
     llm_response: &Value,
-    mcp_client: &RunningService<RoleClient, ()>,
+    mcp_client: &RunningService<RoleClient, ClientConfig>,
     openai_client: &Client<OpenAIConfig>,
     mcp_tools: &ListToolsResult,
     messages: &mut Vec<Value>,
@@ -1416,31 +1164,31 @@ async fn process_llm_response(
         .and_then(|choices| choices.first())
         .and_then(|choice| choice.get("message"))
     else {
-        return Ok(());
+        return Err("Model response is missing choices[0].message".into());
     };
 
-    // Chapisha maudhui ikiwa yanapatikana
+    // Print content if available
     if let Some(content) = message.get("content").and_then(|c| c.as_str()) {
         println!("🤖 {}", content);
     }
 
-    // Shughulikia simu za chombo
+    // Handle tool calls
     if let Some(tool_calls) = message.get("tool_calls").and_then(|tc| tc.as_array()) {
-        messages.push(message.clone()); // Ongeza ujumbe wa msaidizi
+        messages.push(message.clone()); // Add assistant message
 
-        // Tekeleza kila simu ya chombo
+        // Execute each tool call
         for tool_call in tool_calls {
             let (tool_id, name, args) = extract_tool_call_info(tool_call)?;
             println!("⚡ Calling tool: {}", name);
 
-            let result = mcp_client
-                .call_tool(CallToolRequestParam {
-                    name: name.into(),
-                    arguments: serde_json::from_str::<Value>(&args)?.as_object().cloned(),
-                })
-                .await?;
+            let result =
+                mcp_client
+                    .call_tool(CallToolRequestParams::new(name).with_arguments(
+                        serde_json::from_str::<serde_json::Map<String, Value>>(&args)?,
+                    ))
+                    .await?;
 
-            // Ongeza matokeo ya chombo kwenye ujumbe
+            // Add tool result to messages
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": tool_id,
@@ -1448,7 +1196,7 @@ async fn process_llm_response(
             }));
         }
 
-        // Endelea mazungumzo na matokeo ya chombo
+        // Continue conversation with tool results
         let response = call_llm(openai_client, messages, mcp_tools).await?;
         Box::pin(process_llm_response(
             &response,
@@ -1463,36 +1211,38 @@ async fn process_llm_response(
 }
 ```
 
-Ikiwa `tool_calls` zipo, inachukua taarifa za zana, inaita seva ya MCP na ombi la zana, na kuongeza matokeo kwenye meseji za mazungumzo. Kisha inaendelea na mazungumzo na LLM na meseji zinasasishwa na majibu ya msaidizi na matokeo ya kuitwa kwa zana.
+Ikiwa zipo `tool_calls` , msimbo hutoa taarifa za zana, huiita seva ya MCP kwa ombi la zana, na kuongeza matokeo kwenye jumbe za mazungumzo. Kisha huendelea na mazungumzo na LLM, na jumbe husasishwa kwa jibu la msaidizi na matokeo ya miito ya zana.
 
-Ili kupata taarifa za kuitwa kwa zana ambazo LLM inarudisha kwa miito ya MCP, tutaongeza kazi nyingine ya msaada kupata kila kitu kinachohitajika kufanya kuitwa. Ongeza msimbo ifuatayo chini ya faili yako `main.rs`:
+Ili kutoa taarifa za miito ya zana ambazo LLM hurejesha kwa miito ya MCP, tutaongeza chaguo jingine saidizi la kukokotoa litakalotoa kila kitu kinachohitajika ili kufanya mwito huo. Ongeza msimbo ufuatao mwishoni mwa faili yako ya `main.rs` :
 
 ```rust
 fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String), Box<dyn Error>> {
     let tool_id = tool_call
         .get("id")
         .and_then(|id| id.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool call id")?
         .to_string();
     let function = tool_call.get("function").ok_or("Missing function")?;
     let name = function
         .get("name")
         .and_then(|n| n.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool name")?
         .to_string();
     let args = function
         .get("arguments")
         .and_then(|a| a.as_str())
-        .unwrap_or("{}")
+        .ok_or("Missing tool arguments")?
         .to_string();
     Ok((tool_id, name, args))
 }
 ```
 
-Sasa tunapo kuwa na sehemu zote, tunaweza kushughulikia ombi la mtumiaji la awali na kuita LLM. Sasisha kazi yako `main` kujumuisha msimbo ifuatayo:
+Kwa kuwa kila kitu kiko tayari, sasa tunaweza kushughulikia kidokezo cha awali cha mtumiaji na kuiita LLM. Sasisha chaguo lako la kukokotoa la `main` ili lijumuishe msimbo ufuatao:
 
 ```rust
-// Mazungumzo ya LLM na simu za zana
+// LLM conversation with tool calls
 let response = call_llm(&openai_client, &messages, &tools).await?;
 process_llm_response(
     &response,
@@ -1502,39 +1252,46 @@ process_llm_response(
     &mut messages,
 )
 .await?;
+mcp_client.cancel().await?;
 ```
 
-Hii itamwuliza LLM kwa ombi la mtumiaji la awali akitaka jumla ya nambari mbili, na itashughulikia jibu kudhibiti kwa njia ya mabadiliko kuitwa kwa zana.
+Hii itatuma swali kwa LLM kwa kutumia kidokezo cha awali cha mtumiaji kinachoomba jumla ya nambari mbili, kisha itachakata jibu ili kushughulikia miito ya zana kwa njia inayobadilika.
 
-Nzuri, umefanya kazi!
+Vizuri, umefanikiwa!
 
-## Kazi ya Nyumbani
+## Zoezi
 
-Chukua msimbo kutoka kwa zoezi na ujenge seva zaidi na baadhi zana zaidi. Kisha tengeneza mteja na LLM, kama vile zoezini, na ujitihada na maombi tofauti kuhakikisha zana zako zote za seva zinaitwa kwa mpangilio madhubuti. Njia hii ya kujenga mteja inamaanisha mtumiaji wa mwisho atakuwa na uzoefu mzuri wa mtumiaji kwa kuwa anaweza kutumia maombi badala ya amri kamili za mteja, na hakuwa na ufahamu wowote wa MCP server inapoitwa.
+Chukua msimbo kutoka kwenye zoezi na uongeze zana nyingine kwenye seva. Kisha tengeneza mteja mwenye LLM, kama kwenye zoezi, na ujaribu vidokezo tofauti ili kuhakikisha zana zote za seva yako zinaitwa kiotomatiki. Kujenga mteja kwa njia hii kunampa mtumiaji wa mwisho uzoefu mzuri, kwa kuwa anaweza kutumia vidokezo badala ya amri mahususi za mteja, bila kujua kuwa seva ya MCP inaitwa.
 
 ## Suluhisho
 
 [Suluhisho](./solution/README.md)
 
-## Mambo Muhimu Kukumbuka
+## Mambo Muhimu ya Kukumbuka
 
-- Kuongeza LLM kwenye mteja wako hutoa njia nzuri kwa watumiaji kuwasiliana na Seva za MCP.
-- Unahitaji kubadilisha jibu la Seva ya MCP kuwa kitu ambacho LLM inaweza kuelewa.
+- Kuongeza LLM kwenye mteja wako huwapa watumiaji njia bora ya kuwasiliana na seva za MCP.
+- Unahitaji kubadilisha jibu la seva ya MCP kuwa kitu ambacho LLM inaweza kuelewa.
 
-## Sampuli
+## Jipime uelewa wako
 
-- [Kalkuleta ya Java](../samples/java/calculator/README.md)
-- [Kalkuleta ya .Net](../../../../03-GettingStarted/samples/csharp)
-- [Kalkuleta ya JavaScript](../samples/javascript/README.md)
-- [Kalkuleta ya TypeScript](../samples/typescript/README.md)
-- [Kalkuleta ya Python](../../../../03-GettingStarted/samples/python)
-- [Kalkuleta ya Rust](../../../../03-GettingStarted/samples/rust)
+Je, modeli hutekeleza zana ya MCP moja kwa moja? Hapana. Mteja hupokea
+chaguo la zana la modeli na kuiita seva. Baadhi ya wateja hurudisha matokeo kwa
+modeli; mifano ya TypeScript na .NET huyachapisha badala yake.
 
-## Rasilimali Zaidi
+## Mifano
 
-## Nini Kifuatayo
+- [Kikokotoo cha Java](../samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kikokotoo cha JavaScript](../samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](../samples/typescript/README.md)
+- [Kikokotoo cha Python](../../../../03-GettingStarted/samples/python)
+- [Kikokotoo cha Rust](../../../../03-GettingStarted/samples/rust)
 
-- Kifuatayo: [Kutumia seva kwa Visual Studio Code](../04-vscode/README.md)
+## Nyenzo Zaidi
+
+## Nini Kinachofuata
+
+- Kinachofuata: [Kutumia seva kupitia Visual Studio Code](../04-vscode/README.md)
 
 ---
 

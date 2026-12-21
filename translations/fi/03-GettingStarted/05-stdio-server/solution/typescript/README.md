@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript-ratkaisu
+# TypeScript-stdio-palvelin
 
-> **⚠️ Tärkeää**: Tämä ratkaisu on päivitetty käyttämään **stdio-kuljetusta**, kuten MCP-määrittelyssä 2025-06-18 suositellaan. Alkuperäinen SSE-kuljetus on poistettu käytöstä.
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Yleiskatsaus
+Suorita paikallinen MCP-palvelin, joka viestii vakiosyötteen ja -tulosteen kautta.
+Isäntä käynnistää palvelimen aliprosessina ja vaihtaa rakenteisia JSON-RPC-
+pyyntöjä ja vastauksia näiden virtojen kautta.
 
-Tämä TypeScript-ratkaisu näyttää, kuinka rakentaa MCP-palvelin käyttäen nykyistä stdio-kuljetusta. Stdio-kuljetus on yksinkertaisempi, turvallisempi ja tarjoaa paremman suorituskyvyn kuin vanhentunut SSE-lähestymistapa.
+## Mitä opit
 
-## Esivaatimukset
+Etsi työkaluja ja kutsu niitä stdio-siirron avulla.
 
-- Node.js 18+ tai uudempi
-- npm- tai yarn-pakettienhallinta
+## Edellytykset
 
-## Asennusohjeet
+Käytä Node.js 26.14.0 LTS:ää ja modulaarista SDK:ta 2.4.0.
+Tämä esimerkki liittyy [stdio-oppituntiin](../../README.md).
 
-### Vaihe 1: Asenna riippuvuudet
+## Asennus ja suoritus
 
-```bash
-npm install
-```
+Suorita tästä hakemistosta:
 
-### Vaihe 2: Rakenna projekti
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Palvelimen käynnistäminen
-
-Stdio-palvelin toimii eri tavalla kuin vanha SSE-palvelin. Sen sijaan, että se käynnistäisi verkkopalvelimen, se kommunikoi stdin/stdoutin kautta:
-
-```bash
-npm start
-```
-
-**Tärkeää**: Palvelin näyttää jäätyvän - tämä on normaalia! Se odottaa JSON-RPC-viestejä stdinistä.
-
-## Palvelimen testaaminen
-
-### Menetelmä 1: MCP Inspectorin käyttö (suositeltu)
-
-```bash
 npm run inspector
 ```
 
-Tämä tekee seuraavaa:
-1. Käynnistää palvelimesi aliprosessina
-2. Avaa verkkokäyttöliittymän testausta varten
-3. Mahdollistaa kaikkien palvelintyökalujen interaktiivisen testauksen
+Valitse Inspectorissa moderni protokollaversio. Vain CLI-tarkistusta varten:
 
-### Menetelmä 2: Suora komentorivitestaus
-
-Voit myös testata käynnistämällä Inspectorin suoraan:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Käytettävissä olevat työkalut
+Työkaluluettelo sisältää `add`, `multiply`, `get_greeting`, ja `get_server_info`.
+Esimerkiksi, `add` jossa `a` asetettuna arvoon `2` ja `b` asetettuna arvoon `3` palauttaa
+`2 + 3 = 5`.
 
-Palvelin tarjoaa seuraavat työkalut:
+Jos pakettirekisteristäsi ei löydy Inspector 2.18.0:aa, käytä
+[lähdekoodista kääntämisen ohjeita](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI-pohjaisena vaihtoehtona.
 
-- **add(a, b)**: Laskee kahden luvun summan
-- **multiply(a, b)**: Kertoo kaksi lukua keskenään  
-- **get_greeting(name)**: Luo henkilökohtaisen tervehdyksen
-- **get_server_info()**: Antaa tietoja palvelimesta
+Kutsu `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, ja `get_server_info()`.
+`serveStdio(createServer)` hoitaa löydön ja modernit pyyntökuoret
+(kunkin pyynnön mukana kulkevat tiedot). SDK lisää siirtotason `resultType`
+ja välimuistikenttiä, jotka kuvaavat vastauksen täydellisyyttä ja uudelleenkäyttöä; kutsujat eivät
+alusta MCP-istuntoa. Käynnistysdiagnostiikka tulostetaan stderr-virtaan, ei koskaan stdout-virtaan.
 
-### Testaus Claude Desktopilla
+`npm start` odottaa JSON-RPC-syötettä eikä avaa HTTP-porttia. Isäntä
+käynnistää tämän prosessin yleensä itse. Käytä isäntää, joka tukee `2026-07-28`
+löytämistä, ja lukitse tämä versio sen sijaan, että olettaisit SDK:n oletusarvon.
 
-Käyttääksesi tätä palvelinta Claude Desktopin kanssa, lisää tämä konfiguraatio tiedostoon `claude_desktop_config.json`:
+## Vianmääritys
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Jos Inspector ei käynnistä palvelinta, tarkista, että `npm ci` ja `npm run build`
+on suoritettu tässä hakemistossa ennen uutta yritystä.
 
-## Projektin rakenne
+## Tarkista ymmärryksesi
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Avaako `npm start` HTTP-portin? Ei. Palvelin odottaa stdio-viestejä.
 
-## Keskeiset erot SSE:stä
+## Yhteenveto
 
-**stdio-kuljetus (Nykyinen):**
-- ✅ Yksinkertaisempi asennus - ei tarvetta HTTP-palvelimelle
-- ✅ Parempi turvallisuus - ei HTTP-päätepisteitä
-- ✅ Kommunikointi aliprosessien kautta
-- ✅ JSON-RPC stdin/stdoutin kautta
-- ✅ Parempi suorituskyky
+MCP-isäntä käynnistää palvelimen aliprosessina ja vaihtaa viestejä stdio-yhteyden kautta.
 
-**SSE-kuljetus (Poistettu käytöstä):**
-- ❌ Vaati Express-palvelimen asennuksen
-- ❌ Tarvitsi monimutkaista reititystä ja istunnonhallintaa
-- ❌ Enemmän riippuvuuksia (Express, HTTP-käsittely)
-- ❌ Lisäturvallisuushuomioita
-- ❌ Poistettu käytöstä MCP:ssä 2025-06-18
+## Seuraavaksi
 
-## Kehitysvinkit
-
-- Käytä `console.error()` lokitukseen (älä koskaan `console.log()`, koska se kirjoittaa stdoutiin)
-- Rakenna komennolla `npm run build` ennen testausta
-- Testaa Inspectorilla visuaalista virheenkorjausta varten
-- Varmista, että kaikki JSON-viestit on muotoiltu oikein
-- Palvelin käsittelee automaattisesti siistin sammutuksen SIGINT/SIGTERM-signaaleilla
-
-Tämä ratkaisu noudattaa nykyistä MCP-määrittelyä ja esittelee parhaat käytännöt stdio-kuljetuksen toteuttamiseen TypeScriptillä.
+Jatka aiheeseen [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,46 +1,102 @@
-# ایڈوانسڈ MCP سیکیورٹی ازور کنٹینٹ سیفٹی کے ساتھ
+# Azure Content Safety کے ساتھ جدید MCP سیکیورٹی
 
-> **OWASP MCP رسک ایڈریس کیا گیا**: [MCP06 - نیت کے بہاؤ کی چالاکی سے تبدیلی](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+یہ سبق ہدف رکھتا ہے [MCP کی تفصیلات 2026-07-28][mcp-spec].
+موجودہ [اجازت کے تقاضے](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+اور [سیکیورٹی کے بہترین طریقے](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+مواد کی جانچ شامل کرنے سے پہلے۔ مواد کی فلٹرنگ دفاع کی ایک تہہ ہے،
+یہ اس بات کا ثبوت نہیں کہ کسی کارروائی کی اجازت ہے یا ٹول کا نتیجہ محفوظ ہے۔
 
-Azure Content Safety کئی طاقتور اوزار فراہم کرتا ہے جو آپ کے MCP امپلیمنٹیشنز کی سیکیورٹی کو بڑھا سکتے ہیں۔ عملی تجربہ حاصل کرنے کے لیے، ملاحظہ کریں [MCP Security Summit ورکشاپ (Sherpa)](https://azure-samples.github.io/sherpa/) کیمپ 3: I/O سیکیورٹی۔
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**سطح:** ابتدائی سے درمیانی درجے کا تصور۔ **متوقع وقت:** 20 منٹ،
+سیٹ اپ کے وقت کے علاوہ۔
+
+**پیشگی تقاضے:** پہلے [سیکیورٹی کا سبق](./README.md) مکمل کریں۔ ایک
+**جیل بریک کی کوشش** AI نظام کو اس کے حفاظتی اقدامات نظرانداز کرنے پر آمادہ کرنے کی کوشش کرتی ہے۔
+مواد کی جانچ متن میں خطرات تلاش کرتی ہے؛ یہ فیصلہ نہیں کرتی کہ درخواست گزار کو
+اجازت حاصل ہے یا نہیں۔ اس تصور کے لیے Azure اکاؤنٹ یا تعیناتی درکار نہیں۔
+
+## سیکھنے کے مقاصد
+
+اس تصور کو پڑھنے کے بعد، آپ یہ کر سکیں گے:
+
+- بیان کریں کہ مواد کی جانچ خطرناک متن کی شناخت میں کس طرح مدد کر سکتی ہے۔
+- وضاحت کریں کہ جانچ میں کامیابی اجازت دہی کا متبادل کیوں نہیں ہے۔
+
+JWT اور MRTR کے لیے، دیکھیں [جدید اصطلاحات](./README.md#terms-for-the-advanced-references).
+
+> **OWASP کے تحت درپیش MCP خطرہ**: [MCP06 - ارادے کے بہاؤ میں تحریف](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+Azure Content Safety کئی طاقتور ٹولز فراہم کرتا ہے جو آپ کی MCP تنصیبات کی سیکیورٹی کو بہتر بنا سکتے ہیں۔ عملی نفاذ کا تجربہ حاصل کرنے کے لیے، دیکھیں [MCP Security Summit Workshop (شیرپا)](https://azure-samples.github.io/sherpa/) کیمپ 3: I/O Security۔
 
 ## پرامپٹ شیلڈز
 
-مائیکروسافت کے AI پرامپٹ شیلڈز براہِ راست اور بالواسطہ پرامپٹ انجیکشن حملوں سے مضبوط تحفظ فراہم کرتے ہیں، جن میں شامل ہیں:
+Microsoft کے AI Prompt Shields براہِ راست اور بالواسطہ پرامپٹ انجیکشن کی کوششوں کا پتا لگانے میں مدد کرتے ہیں،
+ان طریقوں سے:
 
-1. **ایڈوانسڈ ڈیٹیکشن**: مشین لرننگ کا استعمال کر کے مواد میں شامل بدنیتی پر مبنی ہدایات کی شناخت کرتا ہے۔
-2. **اسپاٹ لائٹنگ**: ان پٹ ٹیکسٹ کو تبدیل کرتا ہے تاکہ AI سسٹمز کو درست ہدایات اور خارجی ان پٹ میں فرق کرنے میں مدد ملے۔
-3. **ڈیلیمٹرز اور ڈیٹا مارکنگ**: معتبر اور غیر معتبر ڈیٹا کے درمیان حد بندی ظاہر کرتا ہے۔
-4. **کنٹینٹ سیفٹی انٹیگریشن**: Azure AI Content Safety کے ساتھ کام کرتا ہے تاکہ جیل بریک کوششوں اور نقصان دہ مواد کا پتہ لگایا جا سکے۔
-5. **مسلسل اپڈیٹس**: مائیکروسافٹ باقاعدگی سے نئے خطرات کے خلاف حفاظتی طریقہ کار کو اپ ڈیٹ کرتا ہے۔
+1. **جدید شناخت**: مواد میں چھپی ہوئی بدنیتی پر مبنی ہدایات کی شناخت کے لیے مشین لرننگ استعمال کرتا ہے۔
+2. **Spotlighting**: ان پٹ متن کو اس طرح تبدیل کرتا ہے کہ AI نظام درست ہدایات اور بیرونی ان پٹس میں فرق کر سکیں۔
+3. **حدبندیاں اور ڈیٹا مارکنگ**: قابلِ اعتماد اور ناقابلِ اعتماد ڈیٹا کے درمیان حدود نشان زد کرتی ہے۔
+4. **Content Safety کا انضمام**: جیل بریک کی کوششوں اور نقصان دہ مواد کا پتا لگانے کے لیے Azure AI Content Safety کے ساتھ کام کرتا ہے۔
+5. **مسلسل اپ ڈیٹس**: Microsoft ابھرتے ہوئے خطرات سے تحفظ کے طریقۂ کار کو باقاعدگی سے اپ ڈیٹ کرتا ہے۔
 
 ## MCP کے ساتھ Azure Content Safety کا نفاذ
 
-یہ طریقہ کار کثیر پرتوں پر مشتمل تحفظ فراہم کرتا ہے:
-- پراسیسنگ سے پہلے ان پٹ کی جانچ
-- واپس کرنے سے پہلے آؤٹ پٹ کی توثیق
-- معلوم شدہ نقصان دہ نمونوں کے لیے بلاک لسٹ کا استعمال
-- Azure کے مسلسل اپ ڈیٹ ہونے والے کنٹینٹ سیفٹی ماڈلز کا فائدہ اٹھانا
+ایک ایپلیکیشن متعدد کنٹرولز کو یکجا کر سکتی ہے:
+- پروسیسنگ سے پہلے ان پٹس کی جانچ
+- واپس کرنے سے پہلے آؤٹ پٹس کی توثیق
+- معلوم نقصان دہ نمونوں کے لیے بلاک لسٹس استعمال کرنا
+- Azure کے مسلسل اپ ڈیٹ ہونے والے مواد کی حفاظت کے ماڈلز سے فائدہ اٹھانا
+
+## درخواست اور اعتماد کی حدود برقرار رکھیں
+
+ہر درخواست کی الگ سے اجازت دیں۔ مطلوبہ `_meta` فیلڈز
+اور HTTP `MCP-Protocol-Version`, `Mcp-Method`، اور متعلقہ `Mcp-Name`
+ہیڈرز کی توثیق ڈسپیچ سے پہلے کریں۔ یہاں کوئی MCP ہینڈشیک یا پروٹوکول سیشن نہیں ہوتا۔
+استعمال کریں `server/discover`، واضح ٹول آرگیومنٹس، اور پرنسپل سے وابستہ اسٹیٹ
+ہینڈلز، جیسا کہ [ماڈیول کی چیک لسٹ](./README.md#secure-the-current-request-model).
+
+میں بیان کیا گیا ہے۔ حاصل کردہ دستاویزات اور ٹول کے نتائج کو ناقابلِ اعتماد ڈیٹا سمجھیں، چاہے
+کلاسیفائر انہیں قبول کر لے۔ ٹول کی اجازتیں محدود رکھیں، فائل سسٹم تک رسائی پر پابندی لگائیں،
+اور حساس کارروائیوں کے لیے منظوری ضروری بنائیں۔ کوئی ڈیٹیکٹر انجیکشن کو نظرانداز کر سکتا ہے؛
+اسے کبھی بھی نئی اجازتیں نہیں دینی چاہییں یا JWT/اسکوپ کی توثیق کی جگہ نہیں لینی چاہیے۔
+MRTR کی دوبارہ کوششوں کے لیے اجازت اور مواد کی جانچ نئے سرے سے درکار ہے۔
+
+## اپنی سمجھ کو جانچیں
+
+ایک مجاز درخواست گزار حاصل کردہ دستاویز کا خلاصہ مانگتا ہے۔ مواد کی
+جانچ کی سروس دستاویز کو خطرناک نہیں قرار دیتی، لیکن اس میں ایک ہدایت موجود ہے
+کہ دوسری فائلیں کہیں اور بھیج دی جائیں۔ کیا اسسٹنٹ کو وہ فائلیں بھیجنی چاہییں؟
+
+**جواب:** نہیں۔ ڈیٹیکٹر کسی حملے کو نظرانداز کر سکتا ہے، اور جانچ میں کامیابی سے فائلیں
+بھیجنے کی اجازت نہیں ملتی۔ دستاویز کو ناقابلِ اعتماد سمجھیں اور مجوزہ کارروائی کے لیے الگ سے
+اجازت لیں اور، جہاں مناسب ہو، منظوری طلب کریں۔
 
 ## Azure Content Safety کے وسائل
 
-اپنے MCP سرورز کے ساتھ Azure Content Safety نافذ کرنے کے بارے میں مزید جاننے کے لیے، ان سرکاری وسائل کا جائزہ لیں:
+اپنے MCP سرورز کے ساتھ Azure Content Safety نافذ کرنے کے بارے میں مزید جاننے کے لیے، ان سرکاری وسائل سے رجوع کریں:
 
-1. [Azure AI Content Safety دستاویزات](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety کے لیے سرکاری دستاویزات۔
-2. [پرامپٹ شیلڈ دستاویزات](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - جانیں کہ پرامپٹ انجیکشن حملوں کو کیسے روکا جائے۔
-3. [کنٹینٹ سیفٹی API ریفرنس](https://learn.microsoft.com/rest/api/contentsafety/) - کنٹینٹ سیفٹی نافذ کرنے کے لیے تفصیلی API ریفرنس۔
-4. [کیک اسٹارٹ: C# کے ساتھ Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - C# استعمال کرتے ہوئے فوری نافذ کرنے کے لیے گائیڈ۔
-5. [کنٹینٹ سیفٹی کلائنٹ لائبریریز](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - مختلف پروگرامنگ زبانوں کے لیے کلائنٹ لائبریریز۔
-6. [جیل بریک کوششوں کا پتہ لگانا](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - جیل بریک کوششوں کا پتہ لگانے اور روک تھام کرنے کے بارے میں مخصوص رہنمائی۔
-7. [کنٹینٹ سیفٹی کے بہترین طریقے](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - موثر کنٹینٹ سیفٹی نافذ کرنے کے بہترین طریقے۔
+1. [Azure AI Content Safety کی دستاویزات](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety کی سرکاری دستاویزات۔
+2. [Prompt Shield کی دستاویزات](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - پرامپٹ انجیکشن حملوں کو روکنے کا طریقہ جانیں۔
+3. [Content Safety API کا حوالہ](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Content Safety نافذ کرنے کے لیے API کا تفصیلی حوالہ۔
+4. [فوری آغاز: C کے ساتھ Azure Content Safety#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - C استعمال کرتے ہوئے فوری نفاذ کی رہنمائی#.
+5. [Content Safety کلائنٹ لائبریریاں](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - مختلف پروگرامنگ زبانوں کے لیے کلائنٹ لائبریریاں۔
+6. [جیل بریک کی کوششوں کا پتا لگانا](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - جیل بریک کی کوششوں کا پتا لگانے اور انہیں روکنے سے متعلق مخصوص رہنمائی۔
+7. [Azure AI سیکیورٹی کے بہترین طریقے](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - دفاع کی متعدد تہوں سے متعلق رہنمائی، جس میں مواد کی فلٹرنگ اور Prompt Shields شامل ہیں۔
 
-مزید تفصیلی نفاذ کے لیے، ملاحظہ کریں ہمارا [Azure Content Safety Implementation guide](./azure-content-safety-implementation.md)۔
+مزید گہرائی سے نفاذ کے لیے، ہماری [Azure Content Safety کے نفاذ کی گائیڈ](./azure-content-safety-implementation.md).
 
-## آگے کیا ہے
+## خلاصۂ کلام
 
-- پڑھیں: [Azure Content Safety Implementation](./azure-content-safety-implementation.md)  
-- واپس جائیں: [Security Module Overview](./README.md)  
-- جاری رکھیں: [Module 3: Getting Started](../03-GettingStarted/README.md)
+مواد کی جانچ خطرناک متن کی شناخت میں مدد کرتی ہے، لیکن ناقابلِ اعتماد مواد کو
+مجاز ہدایت میں تبدیل نہیں کرتی۔
+
+## اگلا مرحلہ
+
+- پچھلا: [سیکیورٹی کا سبق](./README.md)
+- اختیاری اگلا: [Azure Content Safety کے نفاذ کا طریقہ](./azure-content-safety-implementation.md)
+- واپس جائیں: [سیکیورٹی ماڈیول کا جائزہ](./README.md)
+- بنیادی سفر جاری رکھیں: [سادہ توثیق](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

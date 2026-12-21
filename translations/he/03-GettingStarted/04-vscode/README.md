@@ -1,142 +1,142 @@
-# צריכת שרת ממצב סוכן GitHub Copilot  
+# שימוש בשרת מתוך מצב Agent של GitHub Copilot
 
-ל-Visual Studio Code ו-GitHub Copilot יש אפשרות לפעול כלקוח ולצרוך שרת MCP. אולי תהית למה נרצה לעשות זאת? ובכן, המשמעות היא שכל הפיצ'רים שיש לשרת MCP כעת ניתנים לשימוש מתוך סביבת הפיתוח שלך. דמיין שאתה מוסיף למשל את שרת MCP של GitHub, זה יכול לאפשר שליטה ב-GitHub דרך הנחיות בשפה על פני הקלדת פקודות ספציפיות בטרמינל. או דמיין כל דבר שיכול לשפר את חוויית המפתח שלך, הכל נשלט בשפה טבעית. עכשיו אתה מתחיל להבין את היתרון, נכון?  
+השיעור הזה מתבסס על [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## סקירה כללית  
+**רמה:** מתחילים. **הערכת זמן:** 45–90 דקות, לא כולל זמן ההתקנה.
+**דרישות קדם:** [יצירת לקוח](../02-client/README.md), שרת MCP מקומי
+, Visual Studio Code וההרחבה GitHub Copilot.
+התרגיל משתמש ב-Node.js 26.14.0 LTS ובשכפול מלא של המאגר.
 
-שיעור זה יכסה כיצד להשתמש ב-Visual Studio Code ובמצב סוכן של GitHub Copilot כלקוח עבור שרת MCP שלך.  
+**מסלול הלמידה:** [הקודם: לקוח עם LLM](../03-llm-client/README.md) |
+[הבא: תעבורת stdio](../05-stdio-server/README.md).
 
-## מטרות הלמידה  
+Visual Studio Code עם GitHub Copilot הוא מארח MCP. המארח יוצר
+לקוח MCP לכל שרת, וכך הכלים של אותו שרת זמינים בעורך
+שלכם. לדוגמה, שרת GitHub MCP יכול לאפשר לכם לעבוד עם GitHub באמצעות
+הנחיות, במקום להקליד כל פקודה במסוף.
 
-עד סוף השיעור הזה תוכל:  
+## סקירה כללית
 
-- לצרוך שרת MCP דרך Visual Studio Code.  
-- להריץ יכולות כגון כלים דרך GitHub Copilot.  
-- להגדיר את Visual Studio Code כדי לאתר ולנהל את שרת MCP שלך.  
+בשיעור הזה נלמד כיצד לחבר שרת MCP למפגש Copilot ב-
+Visual Studio Code.
 
-## שימוש  
+## יעדי הלמידה
 
-ניתן לשלוט על שרת MCP בשתי דרכים שונות:  
+בסוף השיעור תוכלו:
 
-- ממשק משתמש, נראה כיצד זה מתבצע בהמשך הפרק.  
-- טרמינל, ניתן לשלוט דרך הטרמינל באמצעות הקובץ ההרצה `code`:  
+- להשתמש בשרת MCP דרך Visual Studio Code.
+- להפעיל יכולות כמו כלים באמצעות GitHub Copilot.
+- להגדיר את Visual Studio Code כך שימצא וינהל את שרת ה-MCP שלכם.
 
-  כדי להוסיף שרת MCP לפרופיל המשתמש שלך, השתמש באפשרות שורת הפקודה --add-mcp וספק את הקונפיגורציה JSON של השרת בצורה {\"name\":\"server-name\",\"command\":...}.  
+## שימוש
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+השתמשו בממשק VS Code כדי להוסיף את השרת למפגש Copilot. בדקו את הפקודה
+ואת ההרשאות של השרת לפני הפעלתו.
 
-### צילומי מסך  
+### דוגמאות מממשק קודם
 
-![הגדרת שרת MCP מונחית ב-Visual Studio Code](../../../../translated_images/he/chat-mode-agent.729a22473f822216.webp)  
-![בחירת כלים לכל מושב סוכן](../../../../translated_images/he/agent-mode-select-tools.522c7ba5df0848f8.webp)  
-![ניפוי שגיאות בקלות במהלך פיתוח MCP](../../../../translated_images/he/mcp-list-servers.fce89eefe3f30032.webp)  
+צילומי המסך האלה מציגים ממשק קודם. פעלו לפי השלבים העדכניים
+שלהלן עבור מפגשי Copilot.
 
-בוא נדבר יותר על האופן שבו אנו משתמשים בממשק הוויזואלי בחלקים הבאים.  
+![תפריט מצב הצ'אט הקודם, שבו Agent נבחר.](../../../../translated_images/he/chat-mode-agent.729a22473f822216.webp)
+![בורר הכלים הקודם, שבו מוצגים הכלים של שרתי fetch ו-memory.](../../../../translated_images/he/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![רשימת השרתים הקודמת, שבה שרתי fetch ו-memory מוצגים כלא פועלים.](../../../../translated_images/he/mcp-list-servers.fce89eefe3f30032.webp)
 
-## גישה  
+בחלקים הבאים נדון עוד בשימוש בממשק החזותי.
 
-כך אנו צריכים לגשת לנושא ברמה גבוהה:  
+## הגישה
 
-- לקבוע קובץ למציאת שרת MCP שלנו.  
-- להפעיל/להתחבר לשרת כדי לקבל את רשימת היכולות שלו.  
-- להשתמש ביכולות אלה דרך ממשק העברת ההודעות של GitHub Copilot.  
+כך עלינו לגשת לנושא, ברמה הכללית:
 
-מצוין, עכשיו כשאנו מבינים את הזרימה, בואו ננסה להשתמש בשרת MCP דרך Visual Studio Code בתרגיל.  
+- להגדיר קובץ שיאתר את שרת ה-MCP שלנו.
+- להפעיל/ולהתחבר לשרת כדי להציג את היכולות שלו.
+- להשתמש ביכולות האלה דרך ממשק GitHub Copilot Chat.
 
-## תרגיל: צריכת שרת  
+מצוין, עכשיו כשאנחנו מבינים את התהליך, ננסה להשתמש בשרת MCP דרך Visual Studio Code בתרגיל.
 
-בתרגיל זה, נגדיר את Visual Studio Code לאתר את שרת MCP שלך כך שניתן יהיה להשתמש בו דרך ממשק העברת ההודעות של GitHub Copilot.  
+## תרגיל: שימוש בשרת
 
-### -0- שלב מקדים, הפעלת גילוי שרת MCP  
+בתרגיל הזה נגדיר את Visual Studio Code כך שימצא את שרת ה-MCP שלכם, כדי שיהיה אפשר להשתמש בו מממשק GitHub Copilot Chat.
 
-ייתכן שתצטרך להפעיל גילוי שרתי MCP.  
+### -1- בניית השרת
 
-1. עבור אל `File -> Preferences -> Settings` ב-Visual Studio Code.  
+בדוגמה הזו מניחים שפתחתם את המאגר הזה ב-VS Code, והיא מתחילה ב-
+[שרת TypeScript הראשון](../01-first-server/solution/typescript/README.md).
+בנו את השרת קודם, בתיקיית הפרויקט שלו:
 
-1. חפש "MCP" והפעל את `chat.mcp.discovery.enabled` בקובץ settings.json.  
-
-### -1- צור קובץ קונפיגורציה  
-
-התחל ביצירת קובץ קונפיגורציה בשורש הפרויקט שלך, תזדקק לקובץ בשם MCP.json ושם תאחסן אותו בתיקייה בשם .vscode. זה צריך להיראות כך:  
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
-  
-לאחר מכן, נראה כיצד ניתן להוסיף רשומת שרת.  
 
-### -2- הגדר שרת  
+### -2- הוספת השרת ל-Copilot
 
-הוסף את התוכן הבא ל-*mcp.json*:  
+1. במפגש צ'אט של VS Code, בחרו ב- **Copilot** כיעד למפגש.
+1. פתחו את לוח הפקודות, הפעילו את **MCP: Add Server**, ובחרו באפשרות **Command
+   (stdio)**.
+1. הזינו `node` ואחריו את הנתיב המוחלט אל קובץ
+   `01-first-server/solution/typescript/build/index.js` שנבנה בעותק המאגר שלכם.
+   אם הנתיב מכיל רווחים, הקיפו אותו במירכאות.
+1. תנו לשרת שם `hello-mcp`, ובחרו באפשרות **Global** > **Copilot Global**.
+   בדקו את בקשת האמון בשרת לפני שתאשרו אותה.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
-  
-דוגמה פשוטה למעלה להדגמת הפעלת שרת ב-Node.js, עבור סביבות ריצה אחרות ציין את הפקודה הנכונה להפעלת השרת באמצעות `command` ו-`args`.  
+ההגדרה המודרכת משתמשת בתצורה המקורית של Copilot. הפורמט הישן של
+`.vscode/mcp.json` `servers` מנוהל על ידי העורך ושייך ל-
+Local harness שהוצא משימוש; אפשר להעביר ערכים קיימים שעומדים בתנאים, אך
+לא מומלץ להשתמש בו כברירת מחדל בהגדרת Copilot חדשה. עיינו ב-
+[מדריך התצורה](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+למידע על שיתוף בסביבת עבודה ועל תאימות.
 
-### -3- הפעל את השרת  
+### -3- הפעלת כלי
 
-כעת, לאחר שהוספת רשומה, הפעל את השרת:  
+1. בקשו מ-Copilot להשתמש ב- `hello-mcp` כלי החיבור כדי לחבר 22 ו-1.
+1. בדקו ואשרו את הקריאה לכלי, אם תתבקשו. עיינו בפרטי הקריאה לכלי
+   כדי לוודא שנעשה שימוש בכלי `add` ושהוא החזיר 23.
 
-1. אתר את הרשומה שלך ב-*mcp.json* וודא שאתה רואה את סמל "הפעל":  
+אם השרת לא מופעל, בדקו את הנתיב המוחלט וודאו ש- `node` נמצא ב-
+PATH שלכם, ובדקו את פלט השרת דרך **MCP: List Servers**. לקבלת
+עזרה נוספת, עיינו ב- [פתרון בעיות ב-MCP](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
-  ![הפעלה של שרת ב-Visual Studio Code](../../../../translated_images/he/vscode-start-server.8e3c986612e3555d.webp)  
+## משימה
 
-1. לחץ על סמל "הפעל", עליך לראות שהאייקון של הכלים בממשק שיחת GitHub Copilot יגדיל את מספר הכלים הזמינים. אם תלחץ על האייקון של הכלים, תראה רשימה של כלים רשומים. תוכל לסמן/לבטל את כל אחד לפי רצונך בשימוש של GitHub Copilot ככלי עזר להקשר:  
+הוסיפו את השרת ל-Copilot, קראו לכלי שלו `add` ובדקו את התוצאה.
+לאחר מכן השביתו את השרת כשאין לכם עוד צורך בו.
 
-  ![הפעלה של שרת ב-Visual Studio Code](../../../../translated_images/he/vscode-tool.0b3bbea2fb7d8c26.webp)  
+## פתרון
 
-1. כדי להריץ כלי, הכנס הנחיה שאתה יודע שתתאים לתיאור של אחד הכלים שלך, למשל הנחיה כמו "הוסף 22 ל-1":  
+[פתרון](./solution/README.md)
 
-  ![הרצת כלי מ-GitHub Copilot](../../../../translated_images/he/vscode-agent.d5a0e0b897331060.webp)  
+## נקודות עיקריות
 
-  אמור להופיע תגובה עם הערך 23.  
+אלה הנקודות העיקריות של הפרק:
 
-## משימה  
+- Visual Studio Code עם GitHub Copilot הוא מארח שיוצר לקוח עבור
+  כל שרת MCP שאליו הוא מתחבר.
+- ממשק GitHub Copilot Chat הוא הדרך שבה אתם מקיימים אינטראקציה עם השרתים.
+- התצורה המקורית של Copilot שונה מהפורמט הישן, המנוהל על ידי העורך.
+  אל תשימו מפתחות API בקובצי תצורה משותפים.
 
-נסה להוסיף רשומת שרת לקובץ *mcp.json* שלך וודא שאתה יכול להפעיל/להפסיק את השרת. וודא שאתה יכול גם לתקשר עם הכלים בשרת שלך דרך ממשק שיחת GitHub Copilot.  
+## בדקו את הבנתכם
 
-## פתרון  
+למה חשוב לבדוק את הקריאה לכלי ולא רק את תגובת הצ'אט? פרטי הקריאה לכלי
+מראים איזה כלי MCP הופעל ומה הוא החזיר.
 
-[פתרון](./solution/README.md)  
+## דוגמאות
 
-## נקודות מרכזיות  
+- [מחשבון Java](../samples/java/calculator/README.md)
+- [מחשבון .NET](../samples/csharp/README.md)
+- [מחשבון JavaScript](../samples/javascript/README.md)
+- [מחשבון TypeScript](../samples/typescript/README.md)
+- [מחשבון Python](../samples/python/README.md)
 
-הנקודות המרכזיות מפרק זה הן:  
+## משאבים נוספים
 
-- Visual Studio Code הוא לקוח מעולה שמאפשר לך לצרוך מספר שרתי MCP וכלים שלהם.  
-- ממשק שיחת GitHub Copilot הוא האופן שבו אתה מתקשר עם השרתים.  
-- ניתן לבקש מהמשתמש להזין קלט כגון מפתחות API שניתן להעביר לשרת MCP בעת קביעת רשומת השרת בקובץ *mcp.json*.  
+- [התיעוד של Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## דוגמאות  
+## מה הלאה
 
-- [מחשבון Java](../samples/java/calculator/README.md)  
-- [מחשבון .Net](../../../../03-GettingStarted/samples/csharp)  
-- [מחשבון JavaScript](../samples/javascript/README.md)  
-- [מחשבון TypeScript](../samples/typescript/README.md)  
-- [מחשבון Python](../../../../03-GettingStarted/samples/python)  
-
-## משאבים נוספים  
-
-- [מסמכי Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)  
-
-## מה הלאה  
-
-- הבא: [יצירת שרת stdio](../05-stdio-server/README.md)  
+- הבא: [יצירת שרת stdio](../05-stdio-server/README.md)
 
 ---
 

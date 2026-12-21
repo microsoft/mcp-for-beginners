@@ -1,4 +1,20 @@
-# Dit voorbeeld uitvoeren
+# .NET-server eerst
+
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) met de officiële C# SDK 2.4.1.
+
+Voer een lokale .NET-server uit die een opteltool beschikbaar stelt.
+
+## Wat je leert
+
+Start de server via stdio en inspecteer de tool.
+
+## Vereisten
+
+Gebruik de [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Installeer voor Inspector 2.18.0 [Node.js 26.14.0 LTS](https://nodejs.org/).
+Voer de onderstaande opdrachten uit vanuit deze map.
+Bekijk de les [Eerste server](../../README.md).
+
+De SDK regelt `server/discover`, versie- en capabilitymetadata per aanvraag, en `resultType` velden. De geautomatiseerde test legt de protocolversie vast, zodat deze niet ongemerkt kan terugvallen op een oudere handshake.
 
 ## -1- Installeer de afhankelijkheden
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Voer het voorbeeld uit
+## -2- Voer het voorbeeld uit
 
 ```bash
 dotnet run
 ```
 
-## -4- Test het voorbeeld
+De server gebruikt het stdio-transport: hij wacht op een client op stdin en schrijft logberichten naar stderr. Druk op `Ctrl+C` om de server te stoppen.
 
-Met de server actief in één terminal, open een andere terminal en voer het volgende commando uit:
+## -3- Test het voorbeeld
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+De Inspector start een eigen exemplaar van de server, dus je hoeft de server uit stap 2 niet actief te laten. Voer de volgende opdracht uit:
+
+Bouw de server eerst en start daarna de gecompileerde server, zodat het herstellen van pakketten of builduitvoer het protocol niet verstoort:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Dit zou een webserver moeten starten met een visuele interface waarmee je het voorbeeld kunt testen.
+Hiermee start een webserver met een visuele interface waarmee je het voorbeeld kunt testen.
 
-Zodra de server is verbonden:
-
-- probeer tools op te sommen en voer `add` uit, met argumenten 2 en 4, je zou 6 in het resultaat moeten zien.
-- ga naar resources en resource template en roep "greeting" aan, typ een naam in en je zou een begroeting moeten zien met de naam die je hebt opgegeven.
+Zodra de server is verbonden, probeer je de tools op te vragen en voer je `add`uit, met argumenten 2 en 4; je zou `Sum 6` in het resultaat moeten zien.
 
 ### Testen in CLI-modus
 
-Je kunt het direct in CLI-modus starten door het volgende commando uit te voeren:
+Je kunt deze rechtstreeks in CLI-modus starten met de volgende opdracht:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Dit zal alle beschikbare tools in de server opsommen. Je zou de volgende output moeten zien:
+De lijst moet `add` en de gehele getalargumenten `a` en `b`bevatten. Volledige
+reacties bevatten protocolvelden zoals `resultType`, `ttlMs`, en
+`cacheScope`. Serverlogboeken kunnen ook op stderr verschijnen.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> De C# methode wordt aangeroepen `Add`, maar de MCP C# SDK publiceert toolnamen in snake_case, dus de tool wordt `add`.
+
+Typ het volgende om een tool aan te roepen:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Om een tool aan te roepen, typ:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-Je zou de volgende output moeten zien:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Het resultaat van de tool moet `Sum 3`.
 
 > [!TIP]
-> Het is meestal veel sneller om de inspector in CLI-modus te draaien dan in de browser.
-> Lees meer over de inspector [hier](https://github.com/modelcontextprotocol/inspector).
+> Lees meer over de [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Geautomatiseerde protocoltest
+
+Volg vanuit een volledige kloon van de repository [de .NET-testinstructies](../../../tests/dotnet/README.md). Deze bouwen deze server en controleren de detectie, de lijst met tools, `add`, en de afwijzing van een niet-ondersteunde protocolversie.
+
+Als je npm-register de vastgezette Inspector-release niet bevat, leggen de gekoppelde
+testinstructies uit hoe je deze vanuit de broncode bouwt. Gebruik
+`--protocol-era modern` om de verouderde standaardinstelling van de CLI te vermijden.
+
+## Problemen oplossen
+
+Als Inspector de server niet kan starten, controleer dan of `dotnet build` is voltooid en of
+de gecompileerde DLL op het hierboven aangegeven pad staat.
+
+## Test je begrip
+
+Waarom bouw je de server voordat je Inspector start? Door de gecompileerde server te starten, voorkom je dat
+builduitvoer in de stdio-protocolstream terechtkomt.
+
+## Samenvatting
+
+Inspector start de server en roept de opteltool aan via stdio.
+
+## Wat nu
+
+Ga verder met [je eerste client](../../../02-client/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in zijn oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

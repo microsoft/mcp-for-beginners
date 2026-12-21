@@ -1,149 +1,127 @@
-# MCP Roots (Legacy-Funktion)
+# Expliziter Kontext und serverseitig ausgestellte Handles
 
-> [!WARNING]
-> Roots sind ab MCP `2026-07-28` veraltet. Sie bleiben in dieser Revision zur
-> Kompatibilität enthalten und können in der ersten Spezifikationsüberarbeitung,
-> die am oder nach dem 28. Juli 2027 veröffentlicht wird, entfernt werden. Neue
-> Implementierungen sollten Verzeichnisse oder Dateien über Werkzeugparameter,
-> Ressourcen-URIs oder Serverkonfiguration übergeben.
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Das Beispiel verwendet Python **3.13.17** und das offizielle `mcp` SDK **2.3.0**.
 
-## Überblick
-
-Roots ermöglichen es einem MCP-Client, einem Server mitzuteilen, welche Dateisystemorte
-für die aktuelle Anforderung relevant sind. Eine Root enthält eine erforderliche
-`file://` URI und optional einen menschenlesbaren Namen.
-
-Roots sind informative Hinweise. Sie sind keine Container für Gesprächshistorien,
-Protokoll-Sitzungen oder ein Zugangskontrollmechanismus. Das Protokoll erzwingt nicht,
-dass ein Server sich innerhalb der aufgelisteten Roots aufhält.
+**Stufe 5 · Fortgeschritten · Geschätzte Dauer: 60–120 Minuten**, ohne Einrichtung, Downloads,
+und Cloud-Bereitstellung. Schließen Sie [Modul 09](../../09-CaseStudy/README.md)
+ab und bereiten Sie die [lokale Testumgebung](../README.md#run-and-validate).
+Ein Handle ist ein opaker Bezeichner, der auf serverseitig gespeicherten Zustand verweist. OS steht für
+Betriebssystem.
 
 ## Lernziele
 
-Am Ende dieser Lektion werden Sie in der Lage sein:
+- Kontext explizit über Tool-Argumente und Ressourcen-URIs weitergeben.
+- Kontextauswahl von der Berechtigung zum Zugriff auf Daten unterscheiden.
+- Einen opaken Kontext-Handle erstellen, verwenden, ablaufen lassen und widerrufen.
+- Zustände über mehrere Aufrufe hinweg ohne Protokollsitzungen entwerfen.
 
-- Zu erklären, was MCP Roots repräsentieren und was nicht.
-- Den aktuellen `roots/list` Multi-Round-Trip-Flow zu erkennen.
-- Sicherheitskontrollen unabhängig von Roots anzuwenden.
-- Neue Implementierungen auf unterstützte Alternativen umzusteigen.
+## Warum dies Roots ersetzt
 
-## Root-Daten
+Eine Anwendung muss häufig mehrere Aufrufe auf dasselbe Dokument beziehen. Das
+erfordert nicht, dass ein Client Dateisystem-Stammverzeichnisse bekannt gibt oder ein Server sich
+an eine initialisierte Verbindung erinnert. Wählen Sie eines von drei aktuellen Mustern:
 
-Ein Client gibt jede Root als `file://` URI mit optionalem Anzeigenamen zurück:
+| Anforderung | Muster |
+| --- | --- |
+| Kleiner Kontext | Einen zugelassenen Dokumentnamen als Argument übergeben |
+| Adressierbarer Inhalt | Lesen `lesson://documents/weather` |
+| Zustand über Aufrufe hinweg | Einen vom Server erzeugten opaken Handle als Argument übergeben |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Weder eine URI noch ein Handle ist eine Autorisierungsentscheidung. Ein angegebener Dateisystem-
+pfad gewährt keine Berechtigung, diesen Pfad zu lesen.
+
+## Führe das Beispiel aus
+
+Ausgehend von `05-AdvancedTopics`installieren Sie die [versionsfixierten Anforderungen](../../../../05-AdvancedTopics/requirements.txt)
+in einer virtuellen Umgebung und führen Sie anschließend Folgendes aus:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Clients sollten nur vom Benutzer genehmigte Orte preisgeben. Server sollten
-das Ergebnis als Hinweis auf relevante Dateien behandeln, nicht als Autorisierungsnachweis.
+Der [Server](../../../../05-AdvancedTopics/samples/advanced_server.py) verwendet eine kleine Allowlist für öffentliche Dokumente
+anstatt beliebige Dateisystempfade zu akzeptieren. Der
+[Client](../../../../05-AdvancedTopics/samples/advanced_client.py) öffnet `weather`, übergibt das zurückgegebene
+Handle an `read_context`, und schließt es in einem `finally` Block. Es verwendet
+`Client(..., mode="2026-07-28")`; es gibt keinen Initialisierungs-Handshake.
 
-## MCP 2026-07-28 Ablauf
+Der `ContextStore` bindet jedes Handle an den lokalen OS-Prinzipal und lässt es
+nach 60 Sekunden ablaufen und prüft bei jedem Lesevorgang erneut die Dokument-Allowlist. Ein Widerruf
+entfernt das Handle. Unbekannte, abgelaufene, einem falschen Eigentümer zugeordnete und widerrufene Handles erzeugen
+denselben Fehler, sodass Aufrufer nicht erkennen können, ob das Handle einem anderen Nutzer gehört.
 
-Ein Client, der Roots unterstützt, deklariert die Fähigkeit bei jeder Anfrage:
+Dies ist ein **Kontextbeispiel, das ausschließlich stdio verwendet**. Die Bindung an den Betriebssystembenutzer ist geeignet
+für einen lokal gestarteten Unterprozess, nicht für einen gemeinsam genutzten Remote-HTTP-Server. Eine bereitgestellte
+Version muss den Prinzipal aus validierter Authentifizierungs-Middleware beziehen,
+nicht aus einem Toolargument, Client-Metadaten oder einem beliebigen Request-Header.
+Speichern Sie Handles in einem autorisierten gemeinsam genutzten Backend, wenn mehrere Replikate sie benötigen.
+Behalten Sie Ablaufzeiten und Autorisierungsprüfungen für jeden Vorgang bei, auch wenn das Handle
+kryptografisch unvorhersehbar ist.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Nachweisen, dass Aufrufer B der Zugriff auf den Handle von Aufrufer A verweigert wird
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` in
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) startet zwei In-Process-
+Clients gegen einen gemeinsamen `ContextStore`, mit den Principals `alice` und `bob`,
+und handelt `2026-07-28`. Alice öffnet einen Kontext und erhält ein Handle. Bob
+spielt genau dieses Handle erneut ein und erhält denselben `Context unavailable` Fehler wie bei
+einem gefälschten Handle, sodass der Fehler nicht verrät, dass das Handle existiert. Auch Bobs
+`close_context` schlägt ebenfalls fehl, und Alice kann danach weiterhin lesen. Entferne die
+`entry.principal != principal` Prüfung in `ContextStore.read` und dieser Test
+schlägt fehl. Ein Handle bezeichnet einen Zustand; es autorisiert niemals den Aufrufer.
+
+## MRTR ist keine Sitzung
+
+Wenn ein Tool weitere nicht sensible Eingaben benötigt, geben Sie ein `InputRequiredResult`
+und lassen Sie den Client den ursprünglichen Vorgang mit `inputResponses`.
+Die [Protokoll-Lektion](../mcp-protocol-features/README.md) führt diesen Ablauf durch.
+Wenn Sie `requestState`verwenden, binden Sie den integritätsgeschützten Zustand an den Prinzipal,
+den Vorgang, die Parameter und eine kurze Ablaufzeit; setzen Sie serverseitig die einmalige Verwendung durch, wenn
+Dieses Beispiel benötigt keinerlei `requestState` denn seine
+Auswahl der Zielgruppe wirkt sich nur auf einen schreibgeschützten Kurzbericht aus.
+
+## Übung
+
+Führen Sie die Kontexttests aus und fügen Sie dann der Allowlist des Servers ein drittes Dokument hinzu.
+Verifizieren Sie, dass ein unbekannter Name, ein Traversal-String, ein falscher Eigentümer, ein abgelaufener Handle,
+und ein geschlossener Handle fehlschlagen. Erklären Sie, wo die Authentifizierung in einer
+Remote-Bereitstellung die Identität bereitstellen würde.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Während der Verarbeitung einer Client-Anfrage kann ein Server ein
-`InputRequiredResult` mit einer `roots/list` Eingabeanforderung zurückgeben:
+## Geschichte: Wie Roots früher funktionierte
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Früher `2026-07-28`, konnte ein Server unaufgefordert eine `roots/list` Anfrage
+> um zu erfahren, welche Verzeichnisse der Client offengelegt hatte. Roots ist seit
+> `2026-07-28` und kann ab dem 2027-07-28 entfernt werden; dieses
+> Datum ist keine Zusage für eine Entfernung. Ein Server, der Roots weiterhin benötigt, um
+> Kompatibilität zu gewährleisten, fordert sie in einem MRTR-Ergebnis an `input_required` und nicht als eine
+> Roots waren nie eine Zugriffskontrollgrenze: Der
+> Client setzt sie nicht durch, daher autorisiert der Server weiterhin jeden Pfad.
+> Vermittle stattdessen explizite Argumente, Ressourcen-URIs und vom Server ausgestellte Handles,
+> wie es diese Lektion tut.
 
-Der Client sammelt die genehmigten Roots und versucht die ursprüngliche Anfrage mit den
-passenden `inputResponses` und unverändertem `requestState` erneut. Dieses Multi-Round-Trip-
-Muster hält das Protokoll zustandslos; es gibt keinen `initialize`-Handshake oder
-Protokoll-Sitzung auf Ebene des Protokolls.
+## Prüfen und zusammenfassen
 
-## Legacy-Verhalten 2025-11-25
+Beweist der Besitz eines Handles, dass der Aufrufer ein Dokument lesen darf? Nein. Der
+Server muss den Aufrufer und die Ablaufzeit bei jedem Lesevorgang prüfen. Dieses lokale Beispiel bindet
+Handles an den Betriebssystembenutzer; ein gemeinsam genutzter Dienst benötigt eine authentifizierte
+Identität und einen geeigneten gemeinsam genutzten Speicher.
 
-In MCP `2025-11-25` beworben Clients Roots während der Initialisierung. Ein Server
-konnte direkt eine `roots/list` Anfrage stellen, und ein Client konnte
-`notifications/roots/list_changed` senden, wenn sich seine Roots änderten.
+## Referenzen
 
-Dieser Lebenszyklus ist Legacy-Verhalten. Kombinieren Sie seine Initialisierungs- oder
-Benachrichtigungsbeispiele nicht mit einer `2026-07-28` Implementierung.
+- [Veraltete Funktionen und Ersatzlösungen](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Zustandsloser Lebenszyklus](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Anfragen mit mehreren Rundreisen](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Empfohlene Alternativen
+## Wie geht es weiter?
 
-### Werkzeugparameter
-
-Machen Sie das erforderliche Verzeichnis oder die Datei im Werkzeugschema explizit:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### Ressourcen-URIs
-
-Verwenden Sie MCP Resources, wenn der Server die relevanten Dateien über stabile
-URIs bereitstellen kann. Dies macht Entdeckung und Zugriff explizit.
-
-### Serverkonfiguration
-
-Für feste Bereitstellungen konfigurieren Sie die erlaubten Verzeichnisse beim Start des Servers.
-Dies ist oft klarer, als sie während eines Werkzeugaufrufs zu entdecken.
-
-## Sicherheitsanforderungen
-
-Welche Alternative Sie auch wählen:
-
-- Holen Sie vor der Offenlegung von Dateisystemorten die Zustimmung des Nutzers ein.
-- Kanonisieren und validieren Sie Pfade, um Traversal zu verhindern.
-- Erzwingen Sie Autorisierung und Sandboxing unabhängig von Root-Werten.
-- Überprüfen Sie Berechtigungen beim Zugriff auf eine Datei, nicht nur bei der Auflistung.
-- Vermeiden Sie die Rückgabe sensibler Pfade in Logs oder Fehlermeldungen.
-
-## Wichtige Erkenntnisse
-
-- Roots beschreiben relevante Dateisystemorte; sie speichern keinen Gesprächszustand.
-
-- Roots sind Hinweise, keine Zugangskontrollgrenze.
-- MCP `2026-07-28` trägt die Fähigkeit pro Anfrage und verwendet
-  `InputRequiredResult` für `roots/list`.
-- Neue Implementierungen sollten stattdessen Werkzeugparameter, Ressourcen-URIs oder Server-
-  konfiguration verwenden.
-
-## Weitere Ressourcen
-
-- [Roots in MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Veraltete Funktionen Registrierung](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Was sich in MCP geändert hat: Die Spezifikation 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Zurück:** [multimodale Inhalte](../mcp-multi-modality/README.md) ·
+**Weiter:** [Routing](../mcp-routing/README.md).
 
 ---
 

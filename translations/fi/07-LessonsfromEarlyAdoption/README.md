@@ -1,602 +1,383 @@
-# 🌟 Oppitunnit varhaisilta käyttäjiltä
+# Oppeja varhaisista käyttöönotoista
 
-[![Lessons from MCP Early Adopters](../../../translated_images/fi/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video, jossa esitellään MCP:n varhaisten käyttäjien oppeja](../../../translated_images/fi/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Napsauta yllä olevaa kuvaa nähdäksesi videon tästä oppitunnista)_
+Käytä alla olevaa versioitua lähdekoodia, jos videossa näkyy vanhempaa SDK-syntaksia.
 
-## 🎯 Mitä tämä moduuli käsittelee
+MCP standardoi pääsyn työkaluihin, resursseihin ja kehotteisiin. Se ei valitse
+mallia, valvo alan vaatimustenmukaisuutta eikä tee työkalun toimista itsessään turvallisia.
+Tässä moduulissa erotetaan **havainnollistavat oppimisskenaariot** ja **dokumentoidut
+ulkoiset projektit**, ja muutetaan skenaariot sen jälkeen suoritettavaksi paikalliseksi sovellukseksi.
 
-Tässä moduulissa tutkitaan, miten todelliset organisaatiot ja kehittäjät hyödyntävät Model Context Protocolia (MCP) todellisten haasteiden ratkaisemiseksi ja innovaation edistämiseksi. Yksityiskohtaisten tapaustutkimusten, käytännön projektien ja konkreettisten esimerkkien avulla opit, miten MCP mahdollistaa turvallisen, skaalautuvan tekoälyn integroinnin yhdistäen kielimallit, työkalut ja yritystiedot.
+Tässä oppitunnissa käytetään [MCP-määrittelyä 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Katso MCP käytännössä
+**Taso:** Keskitaso, aloittelijoille sopivin ohjein. **Kesto:** 20–40 minuuttia
+oppitunnin ydinosaan ja paikalliseen harjoitukseen, asennusta ja latauksia lukuun ottamatta. Valinnaisiin
+projekteihin kuluu enemmän aikaa.
 
-Haluatko nähdä näiden periaatteiden soveltamista tuotantovalmiisiin työkaluihin? Tutustu [**10 Microsoftin MCP-palvelimeen, jotka mullistavat kehittäjien tuottavuuden**](microsoft-mcp-servers.md), jotka esittelevät aitoja Microsoftin MCP-palvelimia, joita voit käyttää jo tänään.
+## Ennen aloittamista
 
-## Yleiskatsaus
+Jatka osiosta [Moduuli 06: Yhteisö ja osallistuminen](../06-CommunityContributions/README.md).
+Kertaa sen käsitteet ja varmista, että tiedät, miten isäntä, asiakas, palvelin, työkalu, resurssi ja
+kehote liittyvät toisiinsa.
+Jos nämä ovat sinulle vieraita, kertaa [Keskeiset käsitteet](../01-CoreConcepts/README.md).
+Paikallinen harjoitus edellyttää Pythonia ja päätettä; sen
+[asennusohjeissa](samples/python/README.md) luetellaan versiot. Pilvitiliä
+tai oikeita asiakastietoja ei tarvita.
 
-Tämä oppitunti tutkii, miten varhaiset käyttäjät ovat hyödyntäneet Model Context Protocolia (MCP) ratkaistakseen todellisia haasteita ja edistääkseen innovaatiota eri toimialoilla. Yksityiskohtaisten tapaustutkimusten ja käytännön projektien avulla näet, miten MCP mahdollistaa standardoidun, turvallisen ja skaalautuvan tekoälyn integroinnin – yhdistäen laajat kielimallit, työkalut ja yritystiedot yhtenäiseen kehykseen. Saat käytännön kokemusta MCP-pohjaisten ratkaisujen suunnittelusta ja rakentamisesta, opit todetuista toteutusmalleista ja löydät parhaita käytäntöjä MCP:n käyttöönottoon tuotantoympäristöissä. Oppitunti korostaa myös nousevia trendejä, tulevia suuntauksia ja avoimen lähdekoodin resursseja, jotka auttavat pysymään MCP-teknologian ja sen kehittyvän ekosysteemin kärjessä.
+Tässä oppitunnissa **testiaineisto** tarkoittaa kiinteää testidataa, **mallin reititys** tarkoittaa
+sitä, minkä mallintarjoajan kautta pyyntö käsitellään, ja **valtuutus** tarkoittaa
+sen tarkistamista, saako käyttäjä suorittaa toiminnon.
+SDK **SDK** on ohjelmistokehityspaketti, ja **skeema** kuvaa
+tietojen rakennetta, ja **siirtotapa** välittää viestejä asiakkaan ja palvelimen välillä.
+**JSON-RPC** on viestimuoto, jota MCP käyttää pyynnöissä, vastauksissa ja
+ilmoituksissa; **metatiedot** ovat viestiin liitettyjä lisätietoja.
+Välimuisti **välimuisti** tallentaa tuloksia tilapäisesti uudelleenkäyttöä varten; **vuokralainen** vuokralainen
+on organisaatio tai muu erillinen asiakas.
+
+Etene näin: suorita paikallinen asiakas, lue kolme skenaariota, testaa ymmärrystäsi ja valitse sitten, haluatko tutustua
+Microsoftin palvelinoppaaseen
+[Microsoftin palvelinopas](microsoft-mcp-servers.md). Opas on valinnainen
+haara ennen jatkamista osioon [Moduuli 10: MCP-työnkulkujen rakentaminen](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Oppimistavoitteet
 
-- Analysoida todellisia MCP-toteutuksia eri toimialoilta
-- Suunnitella ja rakentaa kokonaisia MCP-pohjaisia sovelluksia
-- Tutkia nousevia trendejä ja tulevia suuntauksia MCP-teknologiassa
-- Soveltaa parhaita käytäntöjä todellisissa kehitystilanteissa
+Tämän moduulin päätteeksi osaat:
 
-## Todelliset MCP-toteutukset
+- Analysoida asiakastuen, terveydenhuollon ja rahoitusalan integraatiovaatimuksia.
+- Rakentaa ja käyttää MCP-sovellusta, jossa on työkaluja, resursseja ja kehotteita.
+- Erottaa protokollan ominaisuudet isännän, tarjoajan ja valtuutuskäytännön vastuista.
+- Arvioida ulkoisen toteutuksen lähteiden ja suoritettavan näytön perusteella.
+- Suunnitella kokeita reititykselle, kehotteiden hallinnalle ja tarkistetulle sisällöntuotannolle.
 
-### Tapaustutkimus 1: Yrityksen asiakastuen automaatio
+## Suorita oppimissovellus
 
-Monikansallinen yritys otti käyttöön MCP-pohjaisen ratkaisun AI-käyttöliittymien standardoimiseksi asiakastukijärjestelmissään. Tämä mahdollisti:
+Aloita [Python-esimerkillä](samples/python/README.md). Se käyttää vain virallista
+`mcp==2.3.0` SDK:ta ja synteettistä dataa. Tiliä, API-avainta, mallin latausta,
+potilastietoa, tietokantaa tai maksullista resurssia ei tarvita.
 
-- Yhdenmukaisen käyttöliittymän luomisen useille LLM-toimittajille
-- Johdonmukaisen kehotusten hallinnan ylläpitämisen osastojen välillä
-- Vahvojen turvallisuus- ja vaatimustenmukaisuusvalvontojen toteuttamisen
-- Helpon vaihdon eri tekoälymallien välillä tarpeiden mukaan
+Palvelin [palvelin](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) tarjoaa kolme vain luku -työkalua, resurssin
+ja kehotteen. Asiakas [asiakas](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) käynnistää palvelimen seuraavan yhteyden kautta:
+vakiosyöte ja -tuloste (stdio), selvittää sen ominaisuudet ja kutsuu jokaista
+toimintoa. Suorita esimerkki kerran README-tiedoston ohjeiden mukaan ja pidä sitten JSON-tuloste auki, kun luet alla olevia skenaarioita. Jos ominaisuuksien selvitys aikakatkaistaan, tutustu
+esimerkin vianmääritysosioon ja käytä siinä lueteltuja odotettuja arvoja seurataksesi
+käsitteitä samalla, kun selvität virheen
+.
 
-**Tekninen toteutus:**
+Yksi suoritettava kieli pitää toimialaa käsittelevät oppitunnit vertailukelpoisina. Muita kieliä varten
+tutustu versioituihin toimiviin toteutuksiin:
+[C# esimerkki](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+ja [Java-esimerkki](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Nämä ovat erillisiä Moduuli 04:n tuotoksia, eivät C- tai#/Java-toteutuksia
+näistä Moduuli 07:n skenaarioista.
 
-```python
-# Python MCP -palvelimen toteutus asiakastukea varten
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Mitä protokollassa muuttui
 
-# Määritä lokitus
-logging.basicConfig(level=logging.INFO)
+Muutokset, jotka ovat olennaisia näiden esimerkkien kannalta, kuvataan [muutoslokissa 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+. SDK käsittelee protokollaviestit, jotta sovelluskoodi voi keskittyä työkaluihin ja dataan.
+sovellus voi keskittyä työkaluihinsa ja dataansa.
 
-async def main():
-    # Luo palvelimen kokoonpano
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Alusta MCP-palvelin
-    server = create_server(config)
-    
-    # Rekisteröi tietopohjan resurssit
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Rekisteröi kehotemallit
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Rekisteröi tukityökalut
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Käynnistä palvelin HTTP-siirrolla
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- Nykyaikaiset pyynnöt ovat itsenäisiä; ne eivät edellytä
+  `initialize`/`notifications/initialized` kättelyä tai protokollatason istuntoa.
+- `server/discover` ilmoittaa tuetut versiot ja ominaisuudet.
+- Jokainen pyyntö sisältää protokollaversion ja asiakkaan ominaisuudet kohdassa `_meta`.
+  Tulokset sisältävät kentän `resultType` ilmaisemaan niiden tyypin. Välimuistiin tallennettavissa tuloksissa
+  `ttlMs` ilmoittaa voimassaoloajan millisekunteina, ja `cacheScope` kertoo
+  onko vastaus tarkoitettu julkiseksi vai yksityiseksi.
+- Puuttuvissa resursseissa käytetään JSON-RPC-virhettä `-32602`; tukemattomissa versioissa käytetään `-32022`.
+- Streamable HTTP -pyynnöissä vaaditaan `Mcp-Method` ja tarvittaessa `Mcp-Name`.
+  Tässä esimerkissä käytetään stdio-yhteyttä, eikä **siinä testata HTTP-otsakkeita tai etävaltuutusta**.
+- Uusissa sovelluksissa ei pidä ottaa käyttöön vanhentuneita Roots-, Sampling- tai Logging-ominaisuuksia.
+  Pidä mallintarjoajien kutsut sovelluksessa ja stdio-vianmääritystiedot stderr-virrassa.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+SDK käsittelee viestikehykset. Pelkkä Pythonin `Client(mode="2026-07-28")` käyttö ei ole
+näyttöä ominaisuuksien selvittämisestä: kyseinen tila alustaa paikallisen selvitystuloksen. Esimerkki
+lähettää selvityspyynnön nimenomaisesti aliprosessille ja ottaa käyttöön vahvistetun vastauksen.
+SDK saattaa tukea myös vanhempia asiakkaita; tämä ei ole esimerkki vanhojen versioiden hylkäämisestä.
 
-**Tulokset:** Mallikustannusten 30 % pieneneminen, vastausjohdonmukaisuuden 45 % parantuminen ja parannettu vaatimustenmukaisuus globaalissa toiminnassa.
+## Kolme havainnollistavaa skenaariota
 
-### Tapaustutkimus 2: Terveydenhuollon diagnoosiassistentti
+Nämä ovat **keksittyjä koulutusskenaarioita**, eivätkä raportteja nimetyistä tai nimettömistä
+asiakkaista. Niiden tueksi ei ole mitattua kustannusten alenemista, kliinistä parannusta,
+käyttöönoton nopeutumista eikä vaatimustenmukaisuustodistusta.
 
-Terveydenhuollon tarjoaja kehitti MCP-infrastruktuurin useiden erikoistuneiden lääketieteellisten tekoälymallien integroimiseksi samalla varmistaen, että arkaluonteiset potilastiedot pysyvät suojattuina:
+### Skenaario 1: Yritysasiakastuki
 
-- Saumaton vaihto yleisten ja erikoistuneiden lääketieteellisten mallien välillä
-- Tiukat yksityisyydensuojan kontrollit ja tarkastuspolut
-- Integrointi olemassa oleviin Elektronisiin terveystietojärjestelmiin (EHR)
-- Johdonmukainen kehotustekniikka lääketieteelliselle terminologialle
+**Ongelma:** Eri tukitiimit haluavat yhdenmukaisia vastauksia samalla, kun ne kokeilevat
+eri mallintarjoajia. Yhteisen tietopohjan ei pitäisi riippua mallin
+koulutusdatasta eikä antaa mallille oikeutta päivittää asiakastilejä.
 
-**Tekninen toteutus:**
+**Sovelluksen suunnittelu:** Aseta hyväksytyt tukiohjeet vain luku -työkalun taakse,
+tuo niiden versiot näkyviin ja tarjoa uudelleenkäytettävä tarkistuskehote. Isäntä
+valitsee mallin ja esittää ehdotetun vastauksen tarkistajalle. Erillinen
+tikettien kirjoitustyökalu, jos sellainen lisätään myöhemmin, tarvitsee oman valtuutus- ja vahvistuskäytäntönsä;
+hyväksyntää pyytävä kehote ei ole valvontamekanismi.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Kokeile:** Etsi asiakkaan tulosteesta `support`. Asiakas kutsuu toimintoa
+`lookup_support_article` parametrilla `topic="billing"`.
+Tuloksessa on artikkeli `KB-DEMO-001`, sen versio, kiinteä ohjeistus ja
+`requires_human_review=true`. `account_access` aiheessa varoitetaan pyytämästä
+salasanoja tai käyttöoikeustunnuksia. Tuntemattomista aiheista palautetaan selkeät työkalun virheet.
 
-public class DiagnosticAssistant
+Kehote `review_support_response` sisältää valitun artikkelin ja version.
+Kehotteen hakeminen ei suorita mallia eikä lähetä asiakasvastausta. Resurssi
+`training://scenarios` kuvaa kiinteää aineistoa ja datan rajoja.
+
+**Oppi:** MCP standardoi pääsyn hyväksyttyyn kontekstiin. Mallin reititys,
+tunnistetietojen tallennus, välimuistin eristäminen, tarkistusten valvonta ja tikettijärjestelmän
+käyttöoikeudet ovat edelleen sovelluksen vastuulla. Työkalun huomautukset ovat vihjeitä,
+eivät käyttöoikeuksien hallintaa.
+
+**Suunnitteluharjoitus:** Ehdota välimuistiavainta, joka sisältää vuokralaisen, artikkelin version,
+valtuutuskontekstin ja mallin kokoonpanon. Selitä, miten käyttöoikeuden peruuttaminen
+mitätöi välimuistiin tallennetut vastaukset. Älä tallenna asiakastekstiä välimuistiin vain siksi, että kaksi
+pyyntöä vaikuttaa samankaltaisilta.
+
+**Mittaa ennen kuin väität parannusta:** Käytä samoja synteettisiä kysymyksiä ja
+arviointiperusteita kunkin tarjoajan kanssa. Kirjaa erikseen vastausten oikeellisuus, lähdeviitteet,
+viive, tokenit ja toteutuneet hintatiedot. Esimerkki ei kutsu malleja,
+joten se ei tarjoa näyttöä mallin kustannuksista tai vastausten laadusta.
+
+### Skenaario 2: Terveydenhuollon viitetiedot ja ihmisen tekemä tarkistus
+
+**Ongelma:** Kliininen tiimi haluaa harjoitella tekoälyn luomien yhteenvetojen tarkistamista
+paljastamatta potilastietoja tai sekoittamatta lähdetietojen hakua diagnoosin tekemiseen.
+
+**Sovelluksen suunnittelu:** Aloita kiinteästä kuvitteellisesta tapauksesta ja selkeästä alkuperätiedosta.
+Todellisessa käyttöönotossa tarvittaisiin käyttäjän henkilöllisyyden varmistaminen, tietuekohtainen valtuutus,
+vain tarpeellisten tietojen käyttö, säilytyssäännöt ja asianmukaisesti suojatut auditointitapahtumat.
+Terveydenhuollon organisaation on arvioitava itsenäisesti sovellettavat oikeudelliset,
+kliiniset ja sopimusvaatimukset; SDK:n asetus ei voi todistaa HIPAA-vaatimustenmukaisuutta.
+vaatimustenmukaisuutta.
+
+**Kokeile:** Etsi `healthcare` asiakkaan tulosteesta. Asiakas kutsuu toimintoa
+`get_training_case` parametrilla `case_id="DEMO-001"` ja palauttaa
+kuvitteellisen työnkulun ja kolme tarkistusvaihetta: varmista testiaineisto, vertaa hyväksyttyyn lähteeseen
+ja pyydä pätevän kliinikon arviota tulkinnasta.
+Se ei hyväksy oireita, sairaushistoriaa, potilastunnistetta eikä vapaamuotoista kyselyä.
+Muut tapaustunnisteet ja puuttuvat pakolliset argumentit aiheuttavat virheen.
+
+**Oppi:** Määrittele datan rajat ennen sähköisen potilastietojärjestelmän
+(EPJ) liittimen lisäämistä. Tämä esimerkki hakee koulutustietoa; se ei
+tee diagnoosia, suosittele hoitoa, integroi EPJ-järjestelmään eikä osoita kliinistä
+tehokkuutta.
+
+**Suunnitteluharjoitus:** Piirrä valtuutusraja isännän, MCP-palvelimen
+ja EPJ-tietovaraston välille. Päätä, missä pyynnön esittäneen ammattilaisen
+käyttöoikeus tarkistetaan **jokaisen pyynnön yhteydessä**. Kuvaile hyödylliset auditointitapahtumat tallentamatta
+potilastekstiä diagnostiikkalokeihin.
+
+**Mittaa ennen kuin väität parannusta:** Käytä kliinikon hyväksymiä synteettisiä
+testiaineistoja ja arvioi lähdeuskollisuutta sekä puuttuvia tietoja. Esimerkki ei
+osoita kliinistä turvallisuutta, tosielämän vaikuttavuutta tai oikeudellista vaatimustenmukaisuutta: kliinistä tutkimusta, todellista käyttöönottoa tai
+vaatimustenmukaisuuden arviointia ei ole tehty.
+
+### Skenaario 3: Rahoitusriskin laskenta
+
+**Ongelma:** Useat osastot tarvitsevat toistettavan laskelman, jossa syötteet ovat selkeät
+ja kaava jäljitettävissä, eivätkä tarkistamattomia mallin tuottamia lukuja.
+
+**Sovelluksen suunnittelu:** Pidä deterministiset laskelmat sovelluskoodissa.
+Tarjoa rajatut syötteet ja rakenteiset tulosteet MCP:n kautta. Versioi kaava
+protokollasta riippumatta ja säilytä riittävät alkuperätiedot tarkistusta varten.
+
+**Kokeile:** Etsi `finance` asiakkaan tulosteesta. Asiakas kutsuu toimintoa
+`estimate_demo_expected_loss` näillä merkkijonoargumenteilla:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Tulokset:** Parannetut diagnoosiehdotukset lääkäreille täysin HIPAA-vaatimusten mukaisesti ja merkittävä kontekstinvaihdon väheneminen eri järjestelmien välillä.
+Esimerkkikaavassa vastuuriski kerrotaan maksukyvyttömyyden todennäköisyydellä
+ja vielä yhdellä vähennettynä takaisinmaksuosuudella. Odotettu tappio on `"12.00"` Yhdysvaltain dollaria.
+Tuloste sisältää syötemerkkijonot, `formula_version="demo-el-v1"`,
+`synthetic=true`lasketun arvon
+ja huomautuksen siitä, ettei kyseessä ole kalibroitu riskimalli eikä taloudellinen neuvonta.
 
-### Tapaustutkimus 3: Rahoituspalveluiden riskianalyysi
+Määrät ovat desimaalimerkkijonoja nollasta arvoon `999999999.99`, ja niissä saa olla enintään kaksi
+desimaalia. Todennäköisyydet ja takaisinmaksuosuudet ovat nollan ja yhden välillä, ja niissä saa olla
+enintään neljä desimaalia. Tieteellinen merkintätapa, äärettömät arvot ja
+sallitun alueen ylittävät syötteet hylätään. `Decimal` desimaalilaskenta välttää binäärisen
+liukulukujen pyöristysvirheet; lopullinen summa pyöristetään sentteihin puolikkaat ylöspäin -periaatteella.
 
-Rahoituslaitos otti käyttöön MCP:n standardoidakseen riskianalyysiprosessinsa eri osastoilla:
+**Oppi:** Toistettava kaava ei todista mallin kalibrointia,
+oikeudenmukaisuutta, viranomaishyväksyntää eikä soveltuvuutta luotonantoon tai sijoittamiseen.
+Nämä edellyttävät riippumatonta näyttöä ja hallintaa.
 
-- Loivat yhdenmukaisen käyttöliittymän luottoriskin, petostentorjunnan ja sijoitusriskimallien hallintaan
-- Toteuttivat tiukat käyttöoikeusvalvonnat ja mallien versiohallinnan
-- Varmistivat kaikkien tekoälysuositusten auditoitavuuden
-- Ylläpitivät johdonmukaista tietomuotoa eri järjestelmien kesken
+**Suunnitteluharjoitus:** Lisää toinen kaavaversio synteettisillä testiaineistoilla.
+Vaadi version nimenomainen valinta ja regressiotestit pyöristysrajoilla.
+Selitä, miten tarkastaja erottaisi kaavan muutoksen syötteiden muutoksesta.
 
-**Tekninen toteutus:**
+**Mittaa ennen kuin väität parannusta:** Tarkista tunnetut tulokset, raja-arvot
+ja hylkäyskäyttäytyminen. Testit varmistavat laskennan ja tiedonsiirron toiminnan,
+eivät ennustetun riskin tarkkuutta, petosten tunnistamista tai sääntelyn noudattamista.
 
-```java
-// Java MCP -palvelin taloudelliseen riskinarviointiin
-import org.mcp.server.*;
-import org.mcp.security.*;
+## Opi dokumentoiduista ulkoisista projekteista
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Luo MCP-palvelin taloudellisten säädösten noudattamista varten
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+Lue [Microsoftin MCP-palvelinopas](microsoft-mcp-servers.md) ja tarkista lähteet,
+asennuksen rajaukset ja kunkin palvelimen yhteensopivuustila. Julkinen koodivarasto
+tai käytettävissä oleva verkkosivu ei todista `2026-07-28` yhteensopivuutta protokollatasolla.
 
-**Tulokset:** Parannettu säädösten noudattaminen, 40 % nopeammat mallien käyttöönottoajat ja parannettu riskinarvioinnin johdonmukaisuus osastojen välillä.
+### Selaimen automatisointi Playwright MCP:llä
 
-### Tapaustutkimus 4: Microsoft Playwright MCP -palvelin selainautomaatiolle
+Playwright MCP:n [lähdekoodissa](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+kuvataan selaintyökaluja, jotka käyttävät rakenteisia saavutettavuusnäkymiä.
+Saavutettavuusnäkymä esittää sivun saavutettavat elementit
+ja niiden suhteet rakenteisena datana.
+Käytä julkaisijan toteutusta sen sijaan, että rakentaisit sen uudelleen keksityllä
+rajapinnalla `createServer` rajapinnalla.
 
-Microsoft kehitti [Playwright MCP -palvelimen](https://github.com/microsoft/playwright-mcp) mahdollistamaan turvallisen ja standardoidun selainautomaatioiden toteutuksen Model Context Protocolin avulla. Tämä tuotantovalmis palvelin sallii tekoälyagenttien ja LLM:ien vuorovaikutuksen verkkoselaimien kanssa hallitusti, auditoitavasti ja laajennettavasti – mahdollistaen automatisoidut verkkotestaukset, tiedonkeruun ja kokonaisvaltaiset työnkulut.
+Käytä oppimiskokeessa eristettyä selainprofiilia ja kertakäyttöistä
+paikallista sivua. Pyydä ensin sivulla siirtymistä ja sen tutkimista, vertaa sitten luotua
+testiä selkeisiin väittämiin. Käsittele sivun sisältöä epäluotettavana syötteenä.
+Selaimen käyttö voi paljastaa tunnistetietoja ja tehdä muutoksia; MCP ei itsessään
+eristä selainta eikä tee kaikista toimista auditoitavia.
 
-> **🎯 Tuotantovalmiit työkalut**
-> 
-> Tämä tapaustutkimus esittelee aito MCP-palvelimen, jota voit käyttää jo tänään! Lue lisää Playwright MCP -palvelimesta ja muista 9 tuotantovalmiista Microsoftin MCP-palvelimesta oppaassamme [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
+Ennen kuin luotat Playwright MCP:hen, tarkista käyttämäsi version tukemat protokollaversiot ja
+selaimen toiminta; mittaa tuottavuusvaikutukset
+erikseen.
 
-**Keskeiset ominaisuudet:**
-- Altistaa selainautomaatiotoiminnot (navigointi, lomakkeiden täyttö, kuvakaappausten ottaminen jne.) MCP-työkaluina
-- Toteuttaa tiukat käyttöoikeusvalvonnat ja hiekkalaatikkoympäristön luvattomien toimien estämiseksi
-- Tarjoaa yksityiskohtaiset tarkastuslokit kaikista selainkäyttöliittymän vuorovaikutuksista
-- Tukee integraatiota Azure OpenAI:n ja muiden LLM-toimittajien kanssa agenttivetoiseen automaatioon
-- Toimii GitHub Copilotin Coding Agentin verkkoselaustoimintojen voimanlähteenä
+### Azure MCP ja isännöinti ovat eri asioita
 
-**Tekninen toteutus:**
+Azure MCP:n [README-tiedostossa](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+kuvataan Azure-palveluiden työkaluja ja erillisiä etäisännöintivaihtoehtoja.
+Azure MCP Server ei tarkoita samaa kuin mielivaltaisten MCP-sovellusten hallittu
+isännöinti. Jos päätät ottaa sovelluksen käyttöön, käytä dokumentoituja käyttöönottomalleja;
+tässä oppitunnissa ei ole suoritettavaa `mcp.microsoft.com/v1` mukautettua resurssia.
 
-```typescript
-// TypeScript: Rekisteröidään Playwrightin selaimen automaatiotyökalut MCP-palvelimessa
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+Tunnista kokeilua varten yksi vain luku -toiminto ja sen edellyttämä vähimmän oikeuden
+rooli ennen tilin yhdistämistä. Älä ota kirjoitustoimintoja käyttöön
+vain luettelon tutkimista varten.
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+Tarkista Azure-palveluiden käyttöoikeus, käyttöönotto, identiteetin määritys, pilvipalvelun
+käyttöoikeusrajat ja protokollaversiot omassa ympäristössäsi.
 
-// Rekisteröi työkalu, joka navigoi URL-osoitteeseen ja ottaa kuvakaappauksen
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb ja Foundry
 
-// Käynnistä MCP-palvelin
-server.listen(8080);
-```
+NLWebin [README-tiedostossa](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+kuvataan keskustelupohjaisia verkkosivuliittymiä, joissa käytetään rakenteista verkkosisältöä ja
+MCP:hen liittyvää `ask` toimintoa. Siinä esitellään konseptin toimivuuden osoittavia toteutuksia,
+ei yleistä takuuta kaikille käyttöönotoille.
 
-**Tulokset:**
+Vanha [kokeellinen Foundry-koodivarasto](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+ohjaa nyt käyttäjät etäkäyttöisen Foundry MCP Serverin esikatseluversioon. Älä noudata
+vanhoja kokeellisen version käynnistysohjeita ikään kuin ne koskisivat nykyistä palvelua.
 
-- Mahdollisti turvallisen, ohjelmallisen selainautomaation tekoälyagenteille ja LLM:ille
-- Vähensi manuaalisen testauksen tarvetta ja paransi verkkosovellusten testikattavuutta
-- Tarjosi uudelleenkäytettävän, laajennettavan kehyksen selainpohjaisten työkalujen integrointiin yritysympäristöissä
-- Tukee GitHub Copilotin verkkoselaustoimintoja
-
-**Viitteet:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI and Automation Solutions](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Tapaustutkimus 5: Azure MCP – Yritysluokan Model Context Protocol palveluna
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) on Microsoftin hallinnoima, yritysluokan toteutus Model Context Protocolista, suunniteltu tarjoamaan skaalautuvia, turvallisia ja vaatimustenmukaisia MCP-palvelinominaisuuksia pilvipalveluna. Azure MCP mahdollistaa organisaatioiden nopean MCP-palvelimien käyttöönoton, hallinnan ja integroinnin Azure AI:n, datan ja turvallisuuspalveluiden kanssa, vähentäen operatiivista taakkaa ja nopeuttaen tekoälyn käyttöönottoa.
-
-> **🎯 Tuotantovalmiit työkalut**
-> 
-> Tämä on aito MCP-palvelin, jonka voit ottaa käyttöön heti! Lue lisää Microsoft Foundry MCP Serveristä oppaassamme [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Täysin hallinnoitu MCP-palvelinem hosting automaattisella skaalaamisella, valvonnalla ja turvallisuudella
-- Natiivinen integraatio Azure OpenAI:n, Azure AI Searchin ja muiden Azure-palveluiden kanssa
-- Yritystason tunnistus ja valtuutus Microsoft Entra ID:n kautta
-- Tuki räätälöidyille työkaluille, kehotuspohjille ja resurssiliittimille
-- Vaatimustenmukaisuus yritysturvallisuus- ja sääntelyvaatimuksissa
-
-**Tekninen toteutus:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Tulokset:**  
-- Lyhensi yrityksen tekoälyprojektien aikaan pääsyn tarjoamalla käyttövalmiin, vaatimustenmukaisen MCP-palvelinalustan
-- Yksinkertaisti LLM:ien, työkalujen ja yritysdatalähteiden integrointia
-- Paransi turvallisuutta, havaittavuutta ja operatiivista tehokkuutta MCP-kuormissa
-- Paransi koodin laatua Azure SDK:n parhailla käytännöillä ja nykyisillä tunnistamismalleilla
-
-**Viitteet:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure AI Services](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## Tapaustutkimus 6: NLWeb 
-MCP (Model Context Protocol) on nouseva protokolla chatbotien ja tekoälyassistenttien työkalujen kanssa vuorovaikutukseen. Jokainen NLWeb-instanssi on myös MCP-palvelin, joka tukee yhtä ydintoimintoa, ask, jota käytetään esittämään verkkosivustolle kysymys luonnollisella kielellä. Palautettu vastaus hyödyntää schema.orgia, laajasti käytettyä sanastoa verkkotietojen kuvaamiseen. Vapaasti sanottuna MCP on NLWeb kuten Http on HTML:lle. NLWeb yhdistää protokollat, Schema.org-muodot ja esimerkkikoodit auttaakseen sivustoja luomaan nopeasti nämä päätepisteet, hyödyttäen sekä ihmisiä keskustelevien käyttöliittymien kautta että koneita luonnollisessa agenttien välisessä vuorovaikutuksessa.
-
-NLWeb:ssä on kaksi erillistä komponenttia.
-- Protokolla, joka on hyvin yksinkertainen aloittaa, luonnollisen kielen rajapinta sivustolle sekä muoto, joka hyödyntää jsonia ja schema.orgia palautetun vastauksen esittämiseen. Katso REST API:n dokumentaatio lisätiedoista.
-- Yksinkertainen toteutus (1), joka hyödyntää olemassa olevaa merkintää sellaisilla sivustoilla, jotka voidaan abstrahoida listaksi kohteita (tuotteet, reseptit, nähtävyydet, arvostelut jne.). Yhdessä joukko käyttäjärajapinnan widgettejä, sivustot voivat helposti tarjota keskustelevia käyttöliittymiä sisältöjensä esittämiseen. Katso Life of a chat query -dokumentaatiosta lisätietoa toiminnasta.
- 
-**Viitteet:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### Tapaustutkimus 7: Microsoft Foundry MCP Server – Yritystason tekoälyagenttien integrointi
-
-Microsoft Foundry MCP -palvelimet osoittavat, miten MCP:tä voidaan käyttää tekoälyagenttien ja työnkulkujen orkestrointiin ja hallintaan yritysympäristöissä. Integroimalla MCP Microsoft Foundryn kanssa organisaatiot voivat standardoida agenttien vuorovaikutukset, hyödyntää Foundryn työnkulkuhallintaa ja varmistaa turvalliset, skaalautuvat käyttöönotot.
-
-> **🎯 Tuotantovalmiit työkalut**
-> 
-> Tämä on aito MCP-palvelin, jonka voit käyttää jo tänään! Lue lisää Microsoft Foundry MCP Serveristä oppaassamme [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
-
-**Keskeiset ominaisuudet:**
-- Kattava pääsy Azuren tekoälyekosysteemiin, mukaan lukien malliluettelot ja käyttöönoton hallinta
-- Tietopohjainen indeksointi Azure AI Searchin avulla RAG-sovelluksissa
-- Työkalut tekoälymallien suorituskyvyn arviointiin ja laadunvarmistukseen
-- Integrointi Microsoft Foundry Catalogin ja Labsin huippututkimusmalleihin
-- Agenttien hallinta- ja arviointikyvykkyydet tuotantotilanteisiin
-
-**Tulokset:**
-- Nopea prototypointi ja vahva tekoälyagenttien työnkulkujen valvonta
-- Saumaton integraatio Azure AI -palvelujen kanssa edistyneitä skenaarioita varten
-- Yhtenäinen käyttöliittymä agenttiputkien rakentamiseen, käyttöönottoon ja valvontaan
-- Parannettu turvallisuus, vaatimustenmukaisuus ja operatiivinen tehokkuus yrityksissä
-- Kiihdytetty tekoälyn käyttöönotto säilyttäen hallinnan monimutkaisissa agenttivetoisissa prosesseissa
-
-**Viitteet:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integrating Azure AI Agents with MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### Tapaustutkimus 8: Foundry MCP Playground – Kokeilu ja prototypointi
-
-Foundry MCP Playground tarjoaa käyttövalmiin ympäristön MCP-palvelimien ja Microsoft Foundryn integraatioiden kokeiluun. Kehittäjät voivat nopeasti luoda prototyyppejä, testata ja arvioida tekoälymalleja ja agenttien työnkulkuja hyödyntäen Microsoft Foundryn Catalogin ja Labsin resursseja. Leikkikenttä yksinkertaistaa käyttöönottoa, tarjoaa esimerkkiprojekteja ja tukee yhteistyössä kehittämistä, mikä tekee parhaiden käytäntöjen ja uusien skenaarioiden tutkimisesta helppoa ilman monimutkaista infrastruktuuria. Helppokäyttöisyys alentaa kynnystä, mikä edistää innovaatioita ja yhteisön panoksia MCP- ja Microsoft Foundryn ekosysteemissä.
-
-**Viitteet:**
-
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### Tapaustutkimus 9: Microsoft Learn Docs MCP Server – Tekoälyn voiman käyttämä dokumentaatiopalvelu
-
-Microsoft Learn Docs MCP Server on pilvipalvelu, joka tarjoaa tekoälyavustajille reaaliaikaisen pääsyn viralliseen Microsoftin dokumentaatioon Model Context Protocolin kautta. Tämä tuotantovalmis palvelin yhdistää laajan Microsoft Learn -ekosysteemin ja mahdollistaa semanttisen haun kaikista virallisista Microsoftin lähteistä.
-
-> **🎯 Tuotantovalmiit työkalut**
-> 
-> Tämä on aito MCP-palvelin, jota voit käyttää jo tänään! Lue lisää Microsoft Learn Docs MCP Serveristä oppaassamme [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
-
-**Keskeiset ominaisuudet:**
-- Reaaliaikainen pääsy viralliseen Microsoftin dokumentaatioon, Azure-dokumentaatioon ja Microsoft 365 -dokumentaatioon
-- Edistyneet semanttiset hakutoiminnot, jotka ymmärtävät kontekstin ja tarkoituksen
-- Aina ajan tasalla olevat tiedot Microsoft Learn -sisällön julkaisemisen myötä
-- Laaja kattavuus Microsoft Learnista, Azure-dokumentaatioista ja Microsoft 365 -lähteistä
-- Palauttaa jopa 10 korkealaatuista sisältöosaa artikkelin otsikoilla ja URL-osoitteilla
-
-**Miksi tämä on kriittistä:**
-- Ratkaisee "vanhentuneet tekoälytiedot" -ongelman Microsoftin teknologioissa
-- Varmistaa tekoälyavustajien pääsyn uusimpiin .NET-, C#-, Azure- ja Microsoft 365 -ominaisuuksiin
-- Tarjoaa auktoriteettisen, alkuperäisen tiedon tarkkaa koodin generointia varten
-- Välttämätön kehittäjille, jotka työskentelevät nopeasti kehittyvien Microsoft-teknologioiden parissa
-
-**Tulokset:**
-- Merkittävästi parantunut tekoälyn tuottaman koodin tarkkuus Microsoft-teknologioissa
-- Vähentynyt aika dokumentaation ja parhaiden käytäntöjen etsimiseen
-- Parantunut kehittäjien tuottavuus kontekstitietoisen dokumentaation haun avulla
-- Saumaton integraatio kehitystyönkulkuihin ilman IDE:n vaihtamista
-
-**Viitteet:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Documentation](https://learn.microsoft.com/)
+Tarkista tietyn käyttöönoton protokollatuki ja tuotantovalmius;
+älä oleta, että kummankaan projektin asiakasvaikutuksia olisi mitattu.
 
 ## Käytännön projektit
 
-### Projekti 1: Rakenna monitoimittajapalvelin MCP:llä
+Nämä ovat laajennustehtäviä, eivät uusia valmiita tai testattuja esimerkkejä.
+Aloita paikallisesti synteettisillä testiaineistoilla ja jäljitellyillä tarjoajilla.
 
-**Tavoite:** Luo MCP-palvelin, joka voi ohjata pyynnöt useiden tekoälymallitoimittajien välillä tiettyjen kriteerien perusteella.
+### Projekti 1: Rakenna usean tarjoajan reititys
 
-**Vaatimukset:**
+**Tavoite:** Pidä käytössä yksi MCP-rajapinta ja vertaile samalla kolmea mallisovitinta.
 
-- Tuki vähintään kolmelle eri mallitoimittajalle (esim. OpenAI, Anthropic, paikalliset mallit)
-- Reititysmekanismin toteuttaminen pyynnön metatietojen perusteella
-- Luoda konfigurointijärjestelmä toimittajien valtuustietojen hallintaan
-- Lisätä välimuisti suorituskyvyn ja kustannusten optimointiin
-- Rakentaa yksinkertainen hallintapaneeli käytön seurantaan
+Toteuta isäntäpuolen reitityskäytäntö, jossa palveluntarjoaja ja malli määritetään eksplisiittisesti.
+Aloita kolmella deterministisellä paikallisella tynkätoteutuksella ja testaa sitten käytöstä poissa olevat palveluntarjoajat,
+aikakatkaisut ja erilaiset vastausmuodot. Säilytä palveluntarjoajien tunnistetiedot erillään
+kehotteista ja lähdekoodin versionhallinnasta. Lisää vuokralaistietoinen välimuisti vasta, kun olet määrittänyt sen
+mitätöintisäännöt. Raportoi reitityspäätökset, viiveet ja virheet tallentamatta
+arkaluonteisten pyyntöjen sisältöä.
 
-**Toteutusvaiheet:**
+**Hyväksymisnäyttö:** Aja sama testiaineisto jokaisen sovittimen kautta ja osoita,
+mikä palveluntarjoaja käsitteli kunkin pyynnön, testaa aikakatkaisujen välittyminen ja näytä,
+ettei välimuistimerkintä voi ylittää vuokralaisen tai valtuutuksen rajoja. Koontinäytöstä
+on hyötyä vain, jos se kuvastaa näitä mittauksia eikä keksittyjä säästöjä.
 
-1. Perusta MCP-palvelimen perusinfrastruktuuri
-2. Toteuta toimittajakohtaiset adapterit jokaiselle tekoälymallipalvelulle
-3. Luo reitityslogiikka pyynnön ominaisuuksien perusteella
-4. Lisää välimuistivaihtoehdot yleisille pyynnöille
-5. Kehitä valvontapaneeli
-6. Testaa erilaisilla pyyntökuvioilla
+### Projekti 2: Hyväksyttyjen kehoteversioiden hallinta
 
-**Teknologiat:** Valitse Python (tai .NET/Java/Python mieltymyksesi mukaan), Redis välimuistia varten ja yksinkertainen verkkokehys hallintapaneelia varten.
+**Tavoite:** Versioi, tarkista ja nouda kehotteita yhdenmukaisen API:n kautta.
 
-### Projekti 2: Yrityksen kehotusten hallintajärjestelmä
+Laajenna tukiskenaariota versioidulla kehotevarastolla. Erota luonnos- ja
+hyväksytyt versiot, valvo hyväksyntää sovelluskoodissa ja valtuuta lukeminen
+ja muutosten tekeminen erikseen. Sisällytä kehotteen versio arviointitietueisiin.
+Älä nykyisessä MCP:ssä sido työkaluluetteloa yhteyden aiempiin
+pyyntöihin; suojaa pääsy tietoihin suoritushetkellä.
 
-**Tavoite:** Kehitä MCP-pohjainen järjestelmä, jolla hallitaan, versioidaan ja otetaan käyttöön kehotuspohjia organisaation laajuisesti.
+**Hyväksymisnäyttö:** Osoita, että valtuuttamaton muutos epäonnistuu, että hyväksymätöntä
+versiota ei voida tarjota hyväksyttynä ja että arviointi voidaan toistaa
+määritettyä versiota käyttäen. Käytä vain paikallista testivarastoa.
 
-**Vaatimukset:**
+### Projekti 3: Sisällön tuottaminen tarkistuksen kanssa
 
+**Tavoite:** Rakenna sisällöntuotannon työnkulku, johon kuuluvat tarkistus, palaute ja alkuperätiedot.
 
-- Luo keskitetty varasto kehotemalleille
-- Toteuta versiointi- ja hyväksyntätyönkulut
-- Rakenna mallin testausominaisuudet esimerkkisyötteillä
-- Kehitä roolipohjaiset käyttöoikeudet
-- Luo API mallien hakua ja käyttöönottoa varten
+Valmistele konteksti paikalliselle mallin tynkätoteutukselle tukityökalun ja kehotteen avulla.
+Pidä noudettu sisältö erillään luotetuista ohjeista. Tallenna lähteen
+versio, mallin määritykset ja tarkastajan päätös jokaisen luonnoksen yhteyteen.
+Tee julkaisemisesta erillinen, nimenomaisesti valtuutettu toiminto; älä lisää tähän harjoitukseen oikeita
+sähköposti-, tiketti- tai sosiaalisen median kirjoituksia.
 
-**Toteutusvaiheet:**
+**Hyväksymisnäyttö:** Osoita luonnosten tuottaminen sekä hylätyt ja hyväksytyt
+tarkistuspolut ja syöte, joka sisältää harhaanjohtavia upotettuja ohjeita.
+Mittaa tosiasiavastaavuutta ennalta määritettyihin artikkeleihin, älä vain tulosteen sujuvuutta.
 
-1. Suunnittele tietokantakaavio mallien tallennusta varten
-2. Luo ydintehtävät mallin CRUD-operaatioille
-3. Toteuta versiointijärjestelmä
-4. Rakenna hyväksyntätyönkulku
-5. Kehitä testauskehys
-6. Luo yksinkertainen verkkokäyttöliittymä hallintaa varten
-7. Integroi MCP-palvelimen kanssa
+## Tulevaisuuden suuntia ja tutkimuskysymyksiä
 
-**Teknologiat:** Valitsemasi backend-kehys, SQL- tai NoSQL-tietokanta ja frontend-kehys hallintaliittymälle.
+Käsittele näitä tutkittavina kysymyksinä, älä toteutettuina protokollatakuina:
 
-### Projekti 3: MCP-pohjainen sisällöntuotantoalusta
+- Miten valtuutuksen ja välimuistin ajantasaisuuden tulisi toimia yhdessä organisaatioiden välillä?
+- Missä multimodaalisissa työnkuluissa MCP-resurssit ovat hyödyllisempiä kuin työkalun syöte?
+- Miten isäntä voi vertailla skeeman, käyttöoikeuksien ja version muutoksia ennen päivitetyn palvelimen
+  käyttöönottoa?
+- Millaista näyttöä rekisterin tulisi vaatia julkaisijan kuvauksen lisäksi?
+- Miten reunapalvelun käyttöönotossa tulisi tasapainottaa resurssirajoitukset ja vasteviive?
 
-**Tavoite:** Rakenna sisällöntuotantoalusta, joka hyödyntää MCP:tä tarjotakseen yhtenäiset tulokset eri sisältötyypeille.
+Vertaa ehdotuksia
+[nykyiseen spesifikaatioon](https://modelcontextprotocol.io/specification/2026-07-28/)
+ja [laajennuksiin](https://modelcontextprotocol.io/extensions/overview).
+Älä kuvaile ehdotettua vaatimustenmukaisuuslaajennusta tai sertifiointiprosessia
+ominaisuutena, joka on jo olemassa.
 
-**Vaatimukset:**
+## Testaa ymmärryksesi
 
-- Tue useita sisältömuotoja (blogikirjoitukset, sosiaalinen media, markkinointitekstit)
-- Toteuta mallipohjainen generointi muokkausvaihtoehdoilla
-- Luo sisällön tarkastus- ja palautteenantojärjestelmä
-- Seuraa sisällön suorituskykymittareita
-- Tue sisällön versionhallintaa ja iterointia
+1. Mikä tulosteen kenttä osoittaa, että terveydenhuoltotapaus on
+   synteettinen? Miksi tämä tulos ei osoita kliinistä vaikuttavuutta?
+2. Varmista, että `finance.expected_loss_usd` on `"12.00"`. Laske
+   1,000 × 0.02 × (1 − 0.40) ja vertaa sitä tulokseen.
+3. Jos kehote pyytää ihmisen hyväksyntää, mitä muuta sovelluksen on tehtävä
+   ennen vastauksen julkaisemista?
 
-**Toteutusvaiheet:**
+**Tarkista:** terveydenhuolto-olion `synthetic` kentän arvo on `true`; kuvitteellinen
+testitapaus ei ole kliininen tutkimus. Laskelman tulos on 12 USD. Sovelluksen
+on itse valvottava tarkistusta ja valtuutusta: pelkkä kehote ei
+estä kirjoitusta.
 
-1. Perusta MCP-asiakasinfrastruktuuri
-2. Luo malleja eri sisältötyypeille
-3. Rakenna sisällöntuotantoputki
-4. Toteuta tarkastusjärjestelmä
-5. Kehitä mittausten seuranta
-6. Luo käyttölittymä mallien hallintaan ja sisällöntuotantoon
+## Lisäharjoituksia
 
-**Teknologiat:** Valitsemasi ohjelmointikieli, web-kehys ja tietokantajärjestelmä.
-
-## MCP-teknologian tulevaisuuden suuntaviivat
-
-### Nousevat suuntaukset
-
-1. **Monimodaalinen MCP**
-   - MCP:n laajentaminen standardoimaan vuorovaikutukset kuvan, äänen ja videon mallien kanssa
-   - Ristiinmodaalisen päättelyn kyvykkyyksien kehittäminen
-   - Standardoidut kehotemuodot eri modaalisuuksille
-
-2. **Hajautettu MCP-infrastruktuuri**
-   - Jakautuneet MCP-verkot, jotka voivat jakaa resursseja organisaatioiden välillä
-   - Standardoidut protokollat turvalliseen mallien jakamiseen
-   - Yksityisyyttä suojaavat laskentatekniikat
-
-3. **MCP-markkinapaikat**
-   - Ekosysteemit MCP-mallien ja laajennusten jakamiseksi ja kaupallistamiseksi
-   - Laadunvarmistus- ja sertifiointiprosessit
-   - Integraatiot mallimarkkinapaikkoihin
-
-4. **MCP reunalaskennassa (Edge Computing)**
-   - MCP-standardien sovittaminen resurssirajoitteisille reunalaitteille
-   - Optimoidut protokollat matalan kaistanleveyden ympäristöihin
-   - Erikoistuneet MCP-toteutukset IoT-ekosysteemeille
-
-5. **Sääntelykehykset**
-   - MCP-laajennusten kehitys sääntelyn noudattamiseksi
-   - Standardoidut tarkastuspolut ja selitettävyyden rajapinnat
-   - Integraatio nouseviin tekoälyn hallintakehyksiin
-
-### MCP-ratkaisut Microsoftilta
-
-Microsoft ja Azure ovat kehittäneet useita avoimen lähdekoodin arkistoja, jotka auttavat kehittäjiä toteuttamaan MCP:tä eri tilanteissa:
-
-#### Microsoft Organization
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Playwright MCP -palvelin selainautomaatiota ja testausta varten
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - OneDrive MCP -palvelimen toteutus paikallista testausta ja yhteisön panostusta varten
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb on kokoelma avoimia protokollia ja niihin liittyviä työkaluja. Sen pääpaino on perustason rakentamisessa tekoälysovelluksiin verkossa
-
-#### Azure-Samples Organization
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Linkkejä esimerkkeihin, työkaluihin ja resursseihin MCP-palvelinten rakentamiseen ja integrointiin Azurella useilla kielillä
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Malli MCP-palvelimista, joissa näytetään autentikaatio nykyisellä Model Context Protocol -määrityksellä
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Kotisivu etä-MCP-palvelintoteutuksille Azure Functionsissä ja linkit kielikohtaisiin arkistoihin
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Pikakäynnistyspohja räätälöityjen etä-MCP-palvelimien rakentamiseen ja käyttöönottoon Azure Functionsillä Pythonilla
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Pikakäynnistyspohja räätälöityjen etä-MCP-palvelimien rakentamiseen ja käyttöönottoon Azure Functionsillä .NET/C#-kielellä
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Pikakäynnistyspohja räätälöityjen etä-MCP-palvelimien rakentamiseen ja käyttöönottoon Azure Functionsillä TypeScriptillä
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management tekoälyporttina etä-MCP-palvelimiin Pythonilla
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ tekoälykokeilut, mukaan lukien MCP-ominaisuudet, yhdistäen Azure OpenAI ja AI Foundryn
-
-Nämä arkistot tarjoavat erilaisia toteutuksia, mallipohjia ja resursseja Model Context Protocolin käyttöön eri ohjelmointikielillä ja Azure-palveluissa. Ne kattavat monia käyttötapauksia peruspalvelinten toteutuksista autentikointiin, pilvikäyttöönottoon ja yritysintegrointeihin.
-
-#### MCP Resurssi-hakemisto
-
-Virallisessa Microsoft MCP -arkistossa sijaitseva [MCP Resources -hakemisto](https://github.com/microsoft/mcp/tree/main/Resources) tarjoaa valikoidun kokoelman esimerkkiresursseja, kehotemalleja ja työkalumääritelmiä Model Context Protocol -palvelimien käyttöön. Tämä hakemisto on suunniteltu auttamaan kehittäjiä aloittamaan nopeasti MCP:n kanssa tarjoamalla uudelleen käytettäviä rakennuspalikoita ja parhaita käytäntöjä:
-
-- **Kehotemallit:** Valmiita kehotemalleja yleisiin tekoälytehtäviin ja tilanteisiin, joita voi mukauttaa omiin MCP-palvelintoteutuksiin.
-- **Työkalumääritelmät:** Esimerkkityökaluskeemat ja metatiedot, jotka standardisoivat työkalujen integraatiota ja kutsumista eri MCP-palvelimissa.
-- **Resurssinäytteet:** Esimerkkiresurssimääritelmiä yhdistämiseen tietolähteisiin, rajapintoihin ja ulkoisiin palveluihin MCP-kehyksessä.
-- **Referenssitoteutukset:** Käytännön esimerkkejä, jotka näyttävät miten resurssit, kehotteet ja työkalut järjestetään reaalimaailman MCP-projekteissa.
-
-Nämä resurssit nopeuttavat kehitystä, edistävät standardointia ja varmistavat parhaiden käytäntöjen noudattamista MCP-pohjaisten ratkaisujen rakentamisessa ja käyttöönotossa.
-
-#### MCP Resurssi-hakemisto
-
-- [MCP Resources (esimerkkikehotteet, työkalut ja resurssimääritelmät)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Tutkimusmahdollisuudet
-
-- Tehokkaat kehotteiden optimointitekniikat MCP-kehyksissä
-- Turvamallit monivuokraajamallien MCP-käyttöönotossa
-- Suorituskyvyn vertailuanalyysit eri MCP-toteutusten välillä
-- Formaali varmennusmenetelmät MCP-palvelimille
-
-## Yhteenveto
-
-Model Context Protocol (MCP) muokkaa nopeasti standardoitua, turvallista ja yhteentoimivaa tekoälyn integrointia eri toimialoilla. Tämässä oppitunnissa tapaustutkimusten ja käytännön projektien kautta olet nähnyt kuinka varhaiset käyttäjät—including Microsoft ja Azure—hyödyntävät MCP:tä todellisten haasteiden ratkaisemiseen, tekoälyn omaksumisen nopeuttamiseen sekä vaatimustenmukaisuuden, turvallisuuden ja skaalautuvuuden varmistamiseen. MCP:n modulaarinen lähestymistapa mahdollistaa organisaatioille suurten kielimallien, työkalujen ja yritystietojen yhdistämisen yhtenäisessä, tarkastettavassa kehyksessä. Kun MCP kehittyy edelleen, yhteisössä mukana pysyminen, avoimen lähdekoodin resurssien tutkiminen ja parhaiden käytäntöjen noudattaminen ovat avainasemassa kestävien, tulevaisuuteen valmiiden tekoälyratkaisujen rakentamisessa.
+1. Vaihda yhden skenaarion sovelluskäytäntö mutta pidä sen MCP-rajapinta ennallaan.
+   Selvitä, mitkä testit pitäisi muuttaa ja mitkä säilyttää ennallaan.
+2. Laadi yhdestä käytännön projektista tekninen määrittely, joka sisältää tietojen
+   rajat, virhetilanteiden toiminnan ja suoritettavat hyväksymiskriteerit.
+3. Valitse kumppanioppaasta ulkoinen palvelin. Kirjaa sen täsmällinen julkaisuversio,
+   isäntäversio, siirtotapa, etsintävastaus ja yhden vain luku -työkalun tulos.
+   Kirjaa kaikki vaiheet, joita et voi suorittaa, ja selitä miksi.
+4. Ehdota kokeilua toisella toimialalla. Erota havainnollistavat tavoitteet
+   mitatuista tuloksista ja kerro, mikä kumoaisi hypoteesisi.
 
 ## Lisäresurssit
 
-- [MCP Foundry GitHub -arkisto](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Azure AI -agenttien integrointi MCP:n kanssa (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub -arkisto (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources -hakemisto (esimerkkikehotteet, työkalut ja resurssit)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP-yhteisö & dokumentaatio](https://modelcontextprotocol.io/introduction)
-- [MCP-määritys (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP -dokumentaatio](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Turvallisuuden parhaat käytännöt
-- [Playwright MCP -palvelimen GitHub-arkisto](https://github.com/microsoft/playwright-mcp)
-- [Files MCP -palvelin (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoftin tekoäly- ja automaatioratkaisut](https://azure.microsoft.com/en-us/products/ai-services/)
+- [Virallinen Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 elinkaari](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 valtuutus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsoftin MCP-projektihakemisto](https://github.com/microsoft/mcp)
 
-## Harjoitukset
+## Yhteenveto ja seuraavat vaiheet
 
-1. Analysoi yksi tapaustutkimus ja ehdota vaihtoehtoinen toteutustapa.
-2. Valitse yksi projektidea ja laadi yksityiskohtainen tekninen erittely.
-3. Tutki yksi toimiala, jota ei ole käsitelty tapaustutkimuksissa, ja hahmottele kuinka MCP voisi ratkaista sen erityishaasteita.
-4. Tutki yksi tulevaisuuden suuntauksista ja luo konsepti uudelle MCP-laajennukselle sen tukemiseksi.
+Esimerkissä MCP:tä käytetään synteettisten viitteiden ja deterministisen
+aritmetiikan tarjoamiseen. Sovellus vastaa silti käyttöoikeuksista, tarkistuksesta ja kaikista mallikutsuista.
+Ulkoisten palvelinten lähdekuvaukset eivät osoita yhteensopivuutta
+tai turvallisuutta.
 
-## Mitä seuraavaksi
-
-Tutustu lisää: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Jatka: [Moduuli 8: Parhaat käytännöt](../08-BestPractices/README.md)
+Tutustu halutessasi [Microsoftin palvelinoppaaseen](microsoft-mcp-servers.md), tai
+jatka ohjattua opintopolkua kohtaan [Moduuli 10: MCP-työnkulkujen rakentaminen](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

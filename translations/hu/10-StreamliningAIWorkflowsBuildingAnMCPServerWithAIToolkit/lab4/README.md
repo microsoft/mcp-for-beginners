@@ -1,207 +1,112 @@
-# 🐙 4. modul: Gyakorlati MCP fejlesztés – Egyedi GitHub klón szerver
+# 4&#46; labor&#58; GitHub&#45; és VS Code&#45;munkafolyamat automatizálása
 
-![Időtartam](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Nehézség](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Készíts MCP&#45;eszközöket, amelyek klónoznak egy kifejezetten engedélyezett GitHub&#45;tárolót, majd megnyitják
+az eredményül kapott mappát a VS Code&#45;ban az MCP SDK&#45;val **2.3.0**.
+Ez a lecke a következőre épül&#58; [MCP&#45;specifikáció 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Szint:** Középhaladó&#46; **Időtartam:** 45–90 perc, a beállítás, a letöltések
+és a felhő&#45;erőforrások létrehozásának ideje nélkül&#46;
 
-> **⚡ Gyors kezdés:** Építs egy termelésre kész MCP szervert, amely automatizálja a GitHub tárolók klónozását és a VS Code integrációt mindössze 30 perc alatt!
+## Tanulási célok
 
-## 🎯 Tanulási célok
+- Válaszd külön a modell szándékát az operátor engedélyétől&#46;
+- Korlátozd a fájlrendszerhez és a folyamatokhoz való hozzáférést, mielőtt eszközöket adnál egy ügynökhöz&#46;
+- Típusos eredményeket és egyértelmű végrehajtási hibákat adj vissza&#46;
+- Teszteld a mellékhatással járó eszközöket valódi MCP&#45;útvonalakon, elkülönített tesztadatokkal&#46;
+- Különböztesd meg a helyi oktatási kódot a hitelesített éles szolgáltatástól&#46;
 
-A labor végére képes leszel:
+## Előfeltételek
 
-- ✅ Egyedi MCP szervert készíteni valós fejlesztési munkafolyamatokhoz
-- ✅ Megvalósítani a GitHub tárolók klónozási funkcióját MCP-n keresztül
-- ✅ Egyedi MCP szervereket integrálni a VS Code-dal és az Agent Builderrel
-- ✅ Használni a GitHub Copilot Agent Mode-ot egyedi MCP eszközökkel
-- ✅ Tesztelni és éles környezetben telepíteni az egyedi MCP szervereket
+Végezd el az [1–3&#46; laborokat](../README.md#learning-path)&#46; Telepítsd a CPython&#45;t **3.13.17**
+és a Gitet&#46; A szerkesztő tényleges elindításához VS Code vagy VS Code
+Insiders, valamint az operátor kifejezett jóváhagyása is szükséges&#46; A hibakereséshez opcionálisan használható a debugpy
+**1.8.22** és az [Inspector **2.18.0**](../inspector/README.md).
+A tesztekhez nincs szükség modell&#45;előfizetésre&#46;
 
-## 📋 Előfeltételek
+## Az eszközök megtervezése
 
-- Az 1-3. labork feladatok elvégzése (MCP alapok és haladó fejlesztés)
-- GitHub Copilot előfizetés ([ingyenes regisztráció elérhető](https://github.com/github-copilot/signup))
-- VS Code a Microsoft Foundry Toolkit és GitHub Copilot kiterjesztésekkel
-- Telepített és konfigurált Git CLI
+Olvasd el a következőt&#58; [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py)&#46; A fájl a következőket biztosítja&#58;
+`git_clone_repo` és `open_in_vscode`; az átmásolt időjárás&#45;eszköz eltávolításra került&#46;
+Az eszközök Pydantic&#45;modelleket adnak vissza, így az ügyfelek géppel olvasható kimenetet kapnak&#46;
 
-## 🏗️ Projekt áttekintés
+Az operátor (a kiszolgálót futtató személy) egy dedikált, már létező
+`MCP_WORKSPACE`&#46; Az engedélyezési lista az engedélyezett értékek kifejezett felsorolása&#46;
+Minden kért mappának szigorúan ezen belülre kell feloldódnia&#46; A klónozáshoz ezenfelül
+pontosan egyező HTTPS GitHub&#45;URL szükséges a következő helyen&#58; `MCP_ALLOWED_REPOSITORIES`.
+A meglévő célpontokat a rendszer elutasítja&#46; A Git&#45;folyamat nem tölti le rekurzívan az almodulokat,
+és időkorláttal rendelkezik&#46; A rendszer nem használ parancsértelmezőt&#46;
 
-### **Valós fejlesztési kihívás**
-Fejlesztőként gyakran használjuk a GitHub-ot tárolók klónozására, majd megnyitjuk őket a VS Code-ban vagy a VS Code Insiders-ben. Ez a manuális folyamat magában foglalja:
-1. Terminál/parancssor megnyitása
-2. A kívánt mappa megkeresése
-3. A `git clone` parancs futtatása
-4. A VS Code megnyitása a klónozott mappában
+Egy projekt megnyitása külön mellékhatással jár&#46; Követeld meg a következőt&#58; `MCP_ALLOW_EDITOR=1`
+és egy megbízható natív végrehajtható fájlt a következőben&#58; `MCP_VSCODE_EXE` vagy
+`MCP_VSCODE_INSIDERS_EXE`&#46; Az eszközök nem alakítanak egy modell által megadott útvonalat
+parancsértelmezőnek szánt paranccsá, és nem támaszkodnak a Windows fájltársításaira&#46;
 
-**MCP megoldásunk ezt egyetlen intelligens parancsra egyszerűsíti!**
+Az olyan megjegyzés, mint például a `destructiveHint: false` leíró metaadat, nem pedig
+engedélyezési jogosultság&#46; Egy hitelesített telepítéshez továbbra is felhasználónkénti
+jogosultságokra és megerősítési folyamatra van szükség a klónozás vagy a szerkesztő elindítása előtt&#46;
 
-### **Mit fogsz építeni**
-Egy **GitHub Clone MCP Szerver** (`git_mcp_server`), amely a következőket nyújtja:
+## A példa futtatása
 
-| Funkció | Leírás | Előny |
-|---------|-------------|---------|
-| 🔄 **Okos tárolóklónozás** | GitHub tárolók klónozása validálással | Automatikus hibaellenőrzés |
-| 📁 **Intelligens könyvtárkezelés** | Biztonságos mappaellenőrzés és létrehozás | Megelőzi a felülírást |
-| 🚀 **Platformok közötti VS Code integráció** | Projektek megnyitása VS Code/Insiders-ben | Zökkenőmentes munkafolyamat |
-| 🛡️ **Robosztus hibakezelés** | Hálózati, jogosultsági és útvonal problémák kezelése | Termelésre kész megbízhatóság |
+Kövesd a [példa pontos beállítási lépéseit és parancsait](code/github_mcp_server/README.md).
+Alapértelmezés szerint az eszközök felderítése működik, de mindkét eszköz megtagadja a mellékhatások végrehajtását&#46; Tartsd meg ezt
+az alapértelmezést a sémák és a hibaválaszok Inspectorban való áttekintése közben&#46;
+Próbáld ki a következőt&#58; `git_clone_repo` egy HTTPS GitHub&#45;URL&#45;lel és egy új relatív mappával,
+az engedélyezési lista beállítása nélkül&#46; Várhatóan hibaüzenetet kapsz, amely szerint a tároló nincs
+a következőben&#58; `MCP_ALLOWED_REPOSITORIES`; a klónozásnak nem szabad elindulnia&#46;
 
----
+A desktop Agent Builderben vagy a Copilot ügynökmódjában add hozzá kézzel a helyi
+Streamable HTTP&#45;végpontot, vagy állítsd be a stdio&#45;folyamatot&#46; Csak olyan gazdagép&#45;
+verziót használj, amely támogatja a célprotokollt, és csak a kívánt eszközöket hagyd jóvá&#46;
+Válassz egy, a fiókodban elérhető modellt; ne hagyatkozz egy régi workshopban szereplő modellnévre&#46;
+&#45;
 
-## 📖 Lépésről lépésre megvalósítás
+Miután az operátor beállította a munkaterületet, a tárolók engedélyezési listáját és a szerkesztőt,
+például ezt a promptot használhatod&#58;
 
-### 1. lépés: GitHub Agent létrehozása az Agent Builder-ben
-
-1. **Indítsd el az Agent Builder-t** a Microsoft Foundry Toolkit kiterjesztésből
-2. **Hozz létre egy új agenset** az alábbi konfigurációval:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Inicializáld az egyedi MCP szervert:**
-   - Navigálj a **Tools** → **Add Tool** → **MCP Server** pontra
-   - Válaszd a **"Create A new MCP Server"** opciót
-   - Válaszd a **Python sablont** a maximális rugalmasságért
-   - **Szerver neve:** `git_mcp_server`
-
-### 2. lépés: GitHub Copilot Agent Mode konfigurálása
-
-1. **Nyisd meg a GitHub Copilot-ot** VS Code-ban (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Válaszd ki az Agent Mode-ot** a Copilot felületen
-3. **Válaszd a Claude 3.7 modellt** a továbbfejlesztett érvelési képességekért
-4. **Kapcsold be az MCP integrációt** az eszközhasználathoz
-
-> **💡 Pro Tipp:** A Claude 3.7 kiválóan érti a fejlesztési munkafolyamatokat és a hibakezelési mintákat.
-
-### 3. lépés: Az MCP szerver alapfunkcióinak megvalósítása
-
-**Használd az alábbi részletes promptot a GitHub Copilot Agent Mode-ban:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### 4. lépés: Az MCP szerver tesztelése
+Az eszközpromptok nem helyettesítik a gazdagép által kikényszerített megerősítést&#46; Ne adj meg
+hitelesítő adatokat, és ne futtasd ezt a promptot valódi tárolón automatizált
+ellenőrzés közben&#46;
 
-#### 4a. Teszt az Agent Builder-ben
+## Tesztelés külső módosítások nélkül
 
-1. **Indítsd el a hibakereső konfigurációt** az Agent Builder-ben
-2. **Állítsd be az ügynököt az alábbi rendszerprompttal:**
+A következőből&#58; [modulgyökér validációs környezete](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Teszteld valósághű felhasználói forgatókönyvekkel:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder tesztelés](../../../../translated_images/hu/DebugAgent.81d152370c503241.webp)
+A Git&#45;teszt létrehoz és klónoz egy ideiglenes helyi tárolót&#46; Csak a távoli
+GitHub&#45;forrást helyettesíti, így a tényleges Git&#45; és fájlrendszer&#45;műveletek
+a tesztadatokon futnak&#46; A szerkesztőteszt rögzíti a pontos natív folyamatindítási hívást,
+anélkül, hogy megnyitna egy alkalmazást&#46; Az ismételt célponttal, érvénytelen URL&#45;lel, útvonalon való kilépéssel,
+jogosultsággal és időtúllépéssel kapcsolatos esetek egyértelmű hibákat adnak vissza az MCP&#45;n keresztül&#46;
 
-**Várt eredmények:**
-- ✅ Sikeres klónozás, útvonal visszaigazolással
-- ✅ Automatikus VS Code indítás
-- ✅ Egyértelmű hibaüzenetek érvénytelen esetekben
-- ✅ Élő esetek megfelelő kezelése
+Ezek a tesztek nem bizonyítják, hogy valódi GitHub&#45;klónozás vagy asztali grafikus felület működik&#46; Ilyen
+ellenőrzéseket csak külön engedéllyel, erre a célra kijelölt mappában végezz&#46; Lásd a
+[éles környezetre vonatkozó korlátozásokat](../README.md#connect-and-deploy-safely) az üzembe helyezés előtt
+minden olyan szolgáltatás esetén, amely folyamatokat indít&#46;
 
-#### 4b. Teszt az MCP Inspector-ban
+## Ellenőrzés és hibaelhárítás
 
+Miért nem jelent elegendő engedélyt a példaprompt? A modell kérhet
+egy eszközt, de a kiszolgáló érvényesíti a munkaterületre, az URL&#45;ek engedélyezési listájára és a szerkesztőre vonatkozó
+korlátozásokat; az éles gazdagépnek felhasználónkénti megerősítésre is szüksége van&#46; Ha egy hívást
+a jóváhagyást követően elutasít a rendszer, ellenőrizd a pontos URL&#45;t, a meglévő munkaterületet és
+a relatív mappát a [példa útmutatásai alapján](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector tesztelés](../../../../translated_images/hu/DebugInspector.eb5c95f94c69a8ba.webp)
+## A workshop eredményei
 
----
-
-**🎉 Gratulálunk!** Sikeresen létrehoztál egy praktikus, termelésre kész MCP szervert, amely valós fejlesztési munkafolyamatokat old meg. Egyedi GitHub klón szervered bemutatja az MCP erejét a fejlesztői produktivitás automatizálásában és fokozásában.
-
-### 🏆 Elért eredményeid:
-- ✅ **MCP fejlesztő** – Egyedi MCP szerver készítése
-- ✅ **Munkafolyamat automatizáló** – Fejlesztési folyamatok egyszerűsítése  
-- ✅ **Integrációs szakértő** – Több fejlesztői eszköz összekapcsolása
-- ✅ **Termelésre készen** – Telepíthető megoldások létrehozása
-
----
-
-## 🎓 Workshop befejezése: Utad a Model Context Protocol rendszerben
-
-**Kedves Workshop Résztvevő!**
-
-Gratulálunk, hogy végigcsináltad a Model Context Protocol workshop négy modulját! Hosszú utat tettél meg az alap Microsoft Foundry Toolkit fogalmak megértésétől a termelésre kész MCP szerverek építéséig, amelyek valós fejlesztési kihívásokat oldanak meg.
-
-### 🚀 A tanulási út összefoglalója:
-
-**[1. modul](../lab1/README.md):** Megismerkedtél a Microsoft Foundry Toolkit alapjaival, modellek tesztelésével és az első AI Agent létrehozásával.
-
-**[2. modul](../lab2/README.md):** Megtanultad az MCP architektúrát, integráltad a Playwright MCP-t, és felépítettél egy első böngésző automatizációs agenset.
-
-**[3. modul](../lab3/README.md):** Fejlesztetted az egyedi MCP szerver készségeidet az Időjárás MCP szerverrel és elsajátítottad a hibakeresési eszközök használatát.
-
-**[4. modul](../lab4/README.md):** Most mindent alkalmazva létrehoztál egy gyakorlati GitHub tároló munkafolyamat automatizáló eszközt.
-
-### 🌟 Amit elsajátítottál:
-
-- ✅ **Microsoft Foundry Toolkit Ökoszisztéma**: Modellek, ágens-ek, integrációs minták
-- ✅ **MCP Architektúra**: Ügyfél-szerver tervezés, szállítási protokollok, biztonság
-- ✅ **Fejlesztői Eszközök**: Playground-tól Inspectorig a termelésbe telepítésig
-- ✅ **Egyedi fejlesztés**: Saját MCP szerverek építése, tesztelése, telepítése
-- ✅ **Gyakorlati alkalmazások**: Valós munkafolyamatok megoldása AI segítségével
-
-### 🔮 Következő lépések:
-
-1. **Építsd meg saját MCP szerveredet:** Alkalmazd ezeket a képességeket egyedi munkafolyamataid automatizálására
-2. **Csatlakozz az MCP közösséghez:** Oszd meg alkotásaidat és tanulj másoktól
-3. **Fedezd fel a haladó integrációkat:** Kapcsold össze az MCP szervereket vállalati rendszerekkel
-4. **Járulj hozzá a nyílt forráshoz:** Segíts az MCP eszközök és dokumentáció fejlesztésében
-
-Ne feledd, ez a workshop csak a kezdet. A Model Context Protocol ökoszisztéma gyorsan fejlődik, és most már készen állsz, hogy az AI-alapú fejlesztői eszközök élvonalában haladj.
-
-**Köszönjük, hogy részt vettél, és hogy elkötelezett vagy a tanulás iránt!**
-
-Reméljük, ez a workshop inspirációt adott, amely átalakítja, hogyan építesz és használsz AI eszközöket a fejlesztési utadon.
-
-**Kellemes kódolást!**
-
----
-
-## Mi következik
-
-Gratulálunk, hogy befejezted az összes labort a 10. modulban!
-
-- Vissza ide: [10. modul áttekintése](../README.md)
-- Folytatás: [11. modul: MCP szerver gyakorlati laborok](../../11-MCPServerHandsOnLabs/README.md)
+Gyakoroltad a modellválasztást, a modern eszközfelderítést, a böngésző&#45;automatizálást,
+a típusos időjárási képességeket és a jogosultságokat figyelembe vevő munkafolyamat&#45;eszközöket&#46;
+Előző&#58; [3&#46; labor&#58; Időjárási kiszolgáló készítése és hibakeresése](../lab3/README.md).
+Folytatás&#58;
+[11&#46; modul](../../11-MCPServerHandsOnLabs/README.md), vagy tekintsd át újra a
+[10&#46; modul áttekintését](../README.md).
 
 ---
 

@@ -61,11 +61,11 @@ usa la API `/openai/v1/` de Azure OpenAI en Microsoft Foundry Models. Proporcion
 propio nombre de implementación mediante `AZURE_OPENAI_DEPLOYMENT`. Ejecutar con `--model`
 habilita explícitamente los costos de inferencia; la ejecución predeterminada no lo hace.
 
-Para un host visual de escritorio, inicia `browser_server.py http` y agrega un servidor personalizado
-Streamable HTTP en `http://127.0.0.1:3001/mcp`. Usa
-[Inspector 2.17.0](../inspector/README.md) o una versión de Toolkit compatible con
+Para un host visual de escritorio, inicia `browser_server.py http` y añade una configuración personalizada para
+un servidor HTTP Streamable en `http://127.0.0.1:3001/mcp`. Usa
+[Inspector 2.18.0](../inspector/README.md) o una versión de Toolkit compatible con
 el protocolo actual. No selecciones todas las herramientas de un catálogo externo solo
-para que funcione la conexión. Verifica el descubrimiento y habilita únicamente la herramienta necesaria
+para que funcione una conexión. Verifica la detección y habilita solo la herramienta necesaria
 para este ejercicio.
 
 Si el host sigue enviando `initialize`, no está demostrando la ruta actual

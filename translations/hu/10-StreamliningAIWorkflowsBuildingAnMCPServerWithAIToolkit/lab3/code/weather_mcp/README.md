@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Időjárási MCP-kiszolgáló
 
-Ez egy példa MCP szerver Pythonban, amely időjárás eszközöket valósít meg hamis válaszokkal. Használható kiindulási alapként a saját MCP szerveredhez. A következő funkciókat tartalmazza:
+Ismerje meg a típusos eszközöket, erőforrásokat és promptokat.
+Ez a lecke a [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Használja a CPython **3.13.17**, MCP SDK **2.3.0**, opcionális debugpy **1.8.22**,
+és opcionális Inspector **2.18.0**. Az időjárási adatok determinisztikus tesztadatok,
+nem élő előrejelzés; nincs szükség külső időjárási fiókra.
 
-- **Weather Tool**: Egy eszköz, amely a megadott hely alapján hamisított időjárás-információkat szolgáltat.
-- **Csatlakozás az Agent Builderhez**: Olyan funkció, amely lehetővé teszi, hogy az MCP szervert csatlakoztasd az Agent Builderhez tesztelés és hibakeresés céljából.
-- **Hibakeresés az [MCP Inspector](https://github.com/modelcontextprotocol/inspector) segítségével**: Olyan funkció, amely lehetővé teszi az MCP szerver hibakeresését az MCP Inspector használatával.
+Ez a futtatható kiegészítője ennek: [3. labor](../../README.md). Egy eszköz hajtja végre
+az időjárás-lekérdezést, egy erőforrás ismerteti a tesztadatokat, egy prompt pedig
+újrafelhasználható kérést ad a modellnek.
 
-## Kezdj neki a Weather MCP Server sablonnal
+## Telepítés és futtatás
 
-> **Előfeltételek**
->
-> Ahhoz, hogy helyileg futtasd az MCP szervert a fejlesztői gépeden, szükséged lesz:
->
-> - [Python](https://www.python.org/)
-> - (*Opcionális - ha az uv-t preferálod*) [uv](https://github.com/astral-sh/uv)
-> - [Python hibakereső bővítmény](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Ebből a könyvtárból, PowerShellben:
 
-## Környezet előkészítése
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Két megközelítés létezik a környezet beállítására ennél a projektnél. Választhatsz bármelyiket a saját preferenciád alapján.
+Hagyja futni a kiszolgálót. A végpontja: `http://127.0.0.1:3001/mcp`.
+A stdio használatához futtassa ehelyett `& $python .\src\__init__.py stdio` egy MCP
+kliensen keresztül; a stdout kizárólag protokollüzenetek számára van fenntartva. Ha végzett, állítsa le a HTTP-kiszolgálót a
+Ctrl+C billentyűkombinációval.
 
-> Megjegyzés: Indítsd újra a VSCode-ot vagy a terminált annak érdekében, hogy a virtuális környezet Pythonját használja a rendszer a virtuális környezet létrehozása után.
+uv esetén állítsa be a `UV_PROJECT_ENVIRONMENT` rövid, erre a célra szolgáló útvonalra, például
+`$env:TEMP\mcp10-weather-uv`. A rögzített tranzitív függőségfeloldás használatához futtassa
+`uv sync --frozen --extra dev
+--python 3.13.17`, majd `uv run --frozen python src/__init__.py http`.
+Lásd a [modul beállítási és platformra vonatkozó megjegyzéseit](../../../README.md#install-and-test-the-complete-module).
 
-| Megközelítés | Lépések |
-| -------- | ----- |
-| `uv` használata | 1. Virtuális környezet létrehozása: `uv venv` <br>2. Futtasd a VSCode parancsát "***Python: Select Interpreter***", és válaszd ki a létrehozott virtuális környezet Pythonját <br>3. Telepítsd a függőségeket (beleértve a fejlesztői függőségeket is): `uv pip install -r pyproject.toml --extra dev` |
-| `pip` használata | 1. Virtuális környezet létrehozása: `python -m venv .venv` <br>2. Futtasd a VSCode parancsát "***Python: Select Interpreter***", és válaszd ki a létrehozott virtuális környezet Pythonját<br>3. Telepítsd a függőségeket (beleértve a fejlesztői függőségeket is): `pip install -e .[dev]` | 
+## Az összes képesség kipróbálása
 
-A környezet beállítása után futtathatod a szervert helyileg a fejlesztői gépeden az Agent Builderrel MCP kliensként, hogy elindulhass:
-1. Nyisd meg a VS Code Hibakeresés panelt. Válaszd a `Debug in Agent Builder` opciót vagy nyomd meg az `F5`-öt az MCP szerver hibakeresésének elindításához.
-2. Használd a Microsoft Foundry Toolkit Agent Buildert a szerver teszteléséhez az [ezzel a prompttal](../../../../../../../../../../../open_prompt_builder). A szerver automatikusan kapcsolódni fog az Agent Builderhez.
-3. Kattints a `Run` gombra, hogy a prompt segítségével teszteld a szervert.
+Kövesse a [közös Inspector-beállítási útmutatót](../../../inspector/README.md) ahelyett, hogy
+telepítené a régi Inspector 2.0 függőségcsomagot. Ez opcionális, és nem része
+a kiszolgáló futásidejű függőségeinek.
 
-**Gratulálunk**! Sikeresen futtattad helyileg a Weather MCP Server szervert az Agent Builderen keresztül MCP kliensként.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Művelet | Bemenet | Várt eredmény |
+| --- | --- | --- |
+| `server/discover` | Nincsenek argumentumok | Tartalmazza a `2026-07-28` és a kiszolgáló azonosítóját |
+| `tools/list` | Nincsenek argumentumok | `get_weather` bemeneti és kimeneti sémákkal |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, és egy szintetikus adatforrást |
+| `resources/read` | `weather://guide` | Ismerteti a tesztadatokat |
+| `prompts/get` | `weather_report`, Seattle | Szintetikus adatokra vonatkozó figyelmeztetés |
 
-## Mit tartalmaz a sablon
+Az erőforrásokat és a promptokat olvasás előtt listázza ki. Üres helyszínek esetén az eszköz eredménye
+ezt tartalmazza: `isError: true`; a hiányzó erőforrások JSON-RPC-hibát eredményeznek:
+`-32602`. Az SDK biztosítja a szükséges `resultType`értékeket, az identitás-metaadatokat és a
+gyorsítótárra vonatkozó tippeket egyéni protokoll-szerializálás nélkül.
 
-| Mappa / Fájl | Tartalom                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode fájlok a hibakereséshez               |
-| `.aitk`      | Konfigurációk a Microsoft Foundry Toolkit számára               |
-| `src`        | Az időjárás mcp szerver forráskódja          |
+Az Agent Builderhez manuálisan adja hozzá a helyi Streamable HTTP-végpontot, és
+válassza ki az Ön számára elérhető saját üzembe helyezést. Nincs `.aitk` konfiguráció vagy automatikus
+kapcsolat. Egy felhőben üzemeltetett ügynök nem fér hozzá a loopback-kiszolgálóhoz.
 
-## Hogyan hibakeressük a Weather MCP Server szervert
+## Hibakeresés és tesztelés
 
-> Megjegyzések:
-> - Az [MCP Inspector](https://github.com/modelcontextprotocol/inspector) egy vizuális fejlesztői eszköz az MCP szerverek teszteléséhez és hibakereséséhez.
-> - Minden hibakeresési mód támogat töréspontokat, így hozzáadhatsz töréspontokat az eszköz implementációs kódjához.
+Állítsa le a meglévő figyelőt, válassza ki ezt a környezetet a VS Code-ban, majd indítsa el:
 
-| Hibakeresési mód | Leírás | Hibakeresési lépések |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Hibakeresés az MCP szerveren az Agent Builderben a Microsoft Foundry Toolkit segítségével. | 1. Nyisd meg a VS Code Hibakeresés panelt. Válaszd a `Debug in Agent Builder` opciót, majd nyomj `F5`-öt az MCP szerver hibakeresésének elindításához.<br>2. Használd a Microsoft Foundry Toolkit Agent Buildert a szerver tesztelésére az [ezzel a prompttal](../../../../../../../../../../../open_prompt_builder). A szerver automatikusan kapcsolódik az Agent Builderhez.<br>3. Kattints a `Run` gombra, hogy a prompttal teszteld a szervert. |
-| MCP Inspector | Hibakeresés az MCP szerveren az MCP Inspector segítségével. | 1. Telepítsd a [Node.js-t](https://nodejs.org/)<br> 2. Állítsd be az Inspectort: `cd inspector` és `npm install` <br> 3. Nyisd meg a VS Code Hibakeresés panelt. Válaszd a `Debug SSE in Inspector (Edge)` vagy `Debug SSE in Inspector (Chrome)` beállítást. Nyomd meg az F5-öt a hibakeresés indításához.<br> 4. Amikor az MCP Inspector megnyílik a böngészőben, kattints a `Connect` gombra ennek az MCP szervernek a csatlakoztatásához.<br> 5. Ezután használhatod az eszközök listázását, választhatsz eszközt, megadhatsz paramétereket, és az eszköz futtatásával hibakeresheted a szerver kódját.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Alapértelmezett portok és testreszabások
+A Python Debugger csatolása ehhez: `127.0.0.1:5678`, állítson be töréspontot a `get_weather`,
+fájlban, és csatlakoztassa külön az Inspectort. Nincs előre konfigurált összetett indítási profil. Automatizált ellenőrzéshez telepítse a
+modul gyökérkönyvtárának tesztkörnyezetét
+[modult,](../../../README.md#install-and-test-the-complete-module),
+majd futtassa a modul könyvtárából:
 
-| Hibakeresési mód | Portok | Meghatározások | Testreszabások | Megjegyzés |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Szerkeszd a [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) fájlokat a portok megváltoztatásához. | N/A |
-| MCP Inspector | 3001 (Szerver); 5173 és 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Szerkeszd a [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) fájlokat a portok megváltoztatásához.| N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Visszajelzés
+A tesztek a valódi SDK-n keresztül ellenőrzik az időjárási eszközt, az erőforrást és a promptot.
+A vizuális hibakeresést és az Agent Builder-kapcsolatokat interaktívan kell ellenőrizni.
 
-Ha bármilyen visszajelzésed vagy javaslatod van ezzel a sablonnal kapcsolatban, kérjük, nyiss egy issue-t a [Microsoft Foundry Toolkit GitHub tárolójában](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## A HTTP biztonságos konfigurálása
+
+Állítsa be a `PORT` indítás előtt egy másik port kiválasztásához, és frissítse az ügyfél URL-címét.
+A kiszolgáló csak a megfelelő loopback Host/Origin értékeket fogadja el. Nincs
+hitelesítés: ne tegye közzé alagúton keresztül, és ne kösse nyilvános címhez.
+Éles környezetben szükséges engedélyezéssel, TLS-sel, elkülönítéssel és felhasználónkénti jogosultságokkal kapcsolatban lásd
+a [telepítési határokról szóló részt](../../../README.md#connect-and-deploy-safely).
+
+## Hibaelhárítás
+
+- Ha a figyelő nem indul, mert a 3001-es port foglalt, állítsa le a másik
+  kiszolgálót, vagy állítsa be a `PORT` értékét, és frissítse az ügyfél URL-címét.
+- Ha az Inspector nem tud csatlakozni, ellenőrizze, hogy fut-e a kiszolgáló, és hogy
+  a loopback URL-hez a HTTP-t, vagy a Python-parancshoz a stdio-t választotta-e.
+- Ha egy eszköz érvénytelen helyszínt jelez, adjon meg egy legfeljebb
+  120 karakter hosszú, nem üres karakterláncot. A hiányzó erőforrás protokollhiba, nem időjárási adat.
+
+Vissza a [3. laborhoz](../../README.md).
 
 ---
 

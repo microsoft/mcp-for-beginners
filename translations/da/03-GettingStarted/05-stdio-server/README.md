@@ -1,109 +1,66 @@
-# MCP-server med stdio Transport
+# MCP-server med stdio-transport
 
-> **⚠️ Vigtig opdatering**: Fra MCP-specifikationen 2025-06-18 er den selvstændige SSE (Server-Sent Events) transport **udgået** og erstattet af "Streamable HTTP" transport. Den nuværende MCP-specifikation definerer to primære transportmekanismer:
-> 1. **stdio** - Standard input/output (anbefalet til lokale servere)
-> 2. **Streamable HTTP** - For fjernservere, der kan bruge SSE internt
->
-> Denne lektion er opdateret til at fokusere på **stdio transporten**, som er den anbefalede tilgang til de fleste MCP-serverimplementeringer.
+Denne lektion omhandler [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stdio transporten giver MCP-servere mulighed for at kommunikere med klienter via standard input og output strømmene. Dette er den mest anvendte og anbefalede transportmekanisme i den nuværende MCP-specifikation og giver en enkel og effektiv måde at bygge MCP-servere, som nemt kan integreres med forskellige klientapplikationer.
+**Niveau:** Begynder. **Anslået tidsforbrug:** 45–90 minutter, eksklusive opsætning.
+**Forudsætning:** [Din første server](../01-first-server/README.md).
+
+**Forløb:** [Forrige: VS Code](../04-vscode/README.md) |
+[Næste: Streamable HTTP](../06-http-streaming/README.md).
+
+Brug **stdio** når en klient starter en lokal serverproces. Brug
+**Streamable HTTP** til en server, der hostes separat, med godkendelse
+og HTTP-sikkerhedskontroller. Ingen af transportformerne er generelt mere sikker
+eller hurtigere; vælg ud fra grænsen for din udrulning.
+
+stdio-transporten overfører MCP-meddelelser via underprocessens standardinput
+og standardoutput. Den ældre HTTP+SSE-transport er forældet; det betyder ikke, at
+SSE-svar i den aktuelle Streamable HTTP er forældede.
 
 ## Oversigt
 
-Denne lektion dækker, hvordan man bygger og forbruger MCP-servere ved hjælp af stdio transporten.
+Denne lektion gennemgår, hvordan man bygger og bruger MCP-servere med stdio-transporten.
 
 ## Læringsmål
 
-Ved slutningen af denne lektion vil du kunne:
+Når du er færdig med denne lektion, kan du:
 
-- Bygge en MCP-server ved hjælp af stdio transport.
-- Fejlsøge en MCP-server ved hjælp af Inspector.
-- Forbruge en MCP-server ved hjælp af Visual Studio Code.
-- Forstå de nuværende MCP transportmekanismer og hvorfor stdio anbefales.
+- Bygge en MCP-server med stdio-transporten.
+- Fejlfinde en MCP-server med Inspector.
+- Bruge en MCP-server med Visual Studio Code.
+- Vælge stdio til en lokalt styret proces og HTTP til en hostet server.
 
 
-## stdio Transport – Hvordan det virker
+## stdio-transport – sådan fungerer den
 
-Stdio transporten er en af de to standardtransporter i MCP-specifikationen
+stdio-transporten er en af de to standardtransportformer i MCP-specifikationen
 `2026-07-28`. Sådan fungerer den:
 
-- **Simpel kommunikation**: Serveren læser JSON-RPC beskeder fra standard input (`stdin`) og sender beskeder til standard output (`stdout`).
-- **Proces-baseret**: Klienten starter MCP-serveren som en subprocess.
-- **Beskedformat**: Beskeder er individuelle JSON-RPC forespørgsler, notifikationer eller svar, afgrænset af nye linjer.
-- **Logning**: Serveren KAN skrive UTF-8 strenge til standard error (`stderr`) til logformål.
+- **Enkel kommunikation**: Serveren læser JSON-RPC-meddelelser fra standardinput (`stdin`) og sender meddelelser til standardoutput (`stdout`).
+- **Procesbaseret**: Klienten starter MCP-serveren som en underproces.
+- **Meddelelsesformat**: Meddelelser er individuelle JSON-RPC-anmodninger, notifikationer eller svar, adskilt af linjeskift.
+- **Logføring**: Serveren MÅ skrive UTF-8-strenge til standardfejlstrømmen (`stderr`) med henblik på logføring.
 
 ### Vigtige krav:
-- Beskeder SKAL være afgrænset af nye linjer og MÅ IKKE indeholde indlejrede nye linjer
-- Serveren MÅ IKKE skrive noget til `stdout`, der ikke er en gyldig MCP-besked
-- Klienten MÅ IKKE skrive noget til serverens `stdin`, der ikke er en gyldig MCP-besked
+- Meddelelser SKAL adskilles af linjeskift og MÅ IKKE indeholde indlejrede linjeskift
+- Serveren MÅ IKKE skrive noget til `stdout` som ikke er en gyldig MCP-meddelelse
+- Klienten MÅ IKKE skrive noget til serverens `stdin` som ikke er en gyldig MCP-meddelelse
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-I ovenstående kode:
-
-- Importerer vi `Server` klassen og `StdioServerTransport` fra MCP SDK
-- Opretter en serverinstans med grundlæggende konfiguration og muligheder
-- Opretter en `StdioServerTransport` instans og forbinder serveren til den, så kommunikation over stdin/stdout muliggøres
+Det [TypeScript-eksempel](#typescript-stdio-server-example) bruger den moderne
+serverindgang i stedet for en ældre håndtryksforbindelse.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Opret serverinstans
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-I ovenstående kode:
-
-- Opretter vi en serverinstans ved brug af MCP SDK
-- Definerer værktøjer ved hjælp af dekoratører
-- Bruger stdio_server kontekstmanageren til at håndtere transporten
+Det [Python-laboratorium](#step-1-create-a-basic-stdio-server) opretter en `MCPServer`
+(kaldet `FastMCP` i SDK 1.x), registrerer værktøjer med dekoratorer og starter
+stdio-transporten med `server.run(transport="stdio")`.
 
 ### .NET
+
+Dette fragment konfigurerer transporten; det fuldstændige eksempel nedenfor
+definerer også klassen `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Den væsentlige forskel fra SSE er, at stdio-servere:
+I modsætning til servere, der bruger den ældre HTTP+SSE-transport, gælder følgende for stdio-servere:
 
-- Kræver ikke opsætning af webserver eller HTTP-endpoints
-- Startes som subprocesses af klienten
-- Kommunikerer via stdin/stdout strømme
+- Kræver ikke opsætning af en webserver eller HTTP-endpoints
+- Startes som underprocesser af klienten
+- Kommunikerer via stdin/og stdout-strømme
 - Er enklere at implementere og fejlfinde
 
 ## Øvelse: Opret en stdio-server
 
-For at oprette vores server skal vi have to ting i tankerne:
+Når vi opretter serveren, skal vi huske på to ting:
 
-- Vi skal bruge en webserver til at eksponere endpoints for forbindelse og beskeder.
-## Laboratorium: Opret en simpel MCP stdio server
+- Klienten starter serveren som en underproces og kommunikerer med den via stdin/og stdout, så der er ikke brug for en webserver eller HTTP-endpoints.
+- stdout er reserveret til JSON-RPC-meddelelser, så al logføring skal gå til stderr.
 
-I dette laboratorium vil vi lave en simpel MCP-server ved hjælp af den anbefalede stdio-transport. Denne server vil eksponere værktøjer, som klienter kan kalde ved brug af den standard Model Context Protocol.
+## Laboratorium: Opret en enkel MCP stdio-server
+
+I dette laboratorium opretter du en lokal stdio-server med værktøjer, som en MCP-klient kan kalde.
 
 ### Forudsætninger
 
-- Python 3.8 eller senere
-- MCP Python SDK: `pip install mcp`
+- Python 3.10 eller nyere
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
 - Grundlæggende forståelse af asynkron programmering
 
-Lad os starte med at oprette vores første MCP stdio server:
+## Vigtige forskelle fra den forældede SSE-tilgang
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+Her betyder den forældede tilgang den ældre HTTP+SSE-transport, ikke det
+SSE-svarformat, der bruges af Streamable HTTP.
 
-# Konfigurer logning
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+**stdio-transport (Aktuel standard):**
 
-# Opret serveren
-server = Server("example-stdio-server")
+- Enkel underprocesmodel – klienten starter serveren som en underproces
+- Kommunikation via stdin/og stdout med JSON-RPC-meddelelser
+- Kræver ikke opsætning af en HTTP-server
+- Ingen netværkslytter for den lokale serverproces
+- Nemmere fejlfinding og udvikling
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+**HTTP+SSE-transport** (forældet siden
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # Brug stdio transport
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Væsentlige forskelle fra den udfasede SSE-metode
-
-**Stdio Transport (Nuværende standard):**
-- Simpel subprocess-model – klienten starter server som underproces
-- Kommunikation via stdin/stdout ved brug af JSON-RPC beskeder
-- Ingen HTTP-serveropsætning nødvendig
-- Bedre ydeevne og sikkerhed
-- Nemmere fejlsøgning og udvikling
-
-**SSE Transport (Udfaset fra og med MCP 2025-06-18):**
-- Krævet HTTP-server med SSE-endpoints
+- Krævede en HTTP-server med SSE-endpoints
 - Mere kompleks opsætning med webserverinfrastruktur
-- Yderligere sikkerhedsovervejelser for HTTP-endpoints
+- Yderligere sikkerhedshensyn for HTTP-endpoints
 - Er nu erstattet af Streamable HTTP til webbaserede scenarier
 
-### Oprettelse af en server med stdio transport
+### Opret en server med stdio-transport
 
-For at oprette vores stdio server skal vi:
+For at oprette vores stdio-server skal vi:
 
 1. **Importere de nødvendige biblioteker** – Vi skal bruge MCP-serverkomponenterne og stdio-transporten
-2. **Oprette en serverinstans** – Definere serveren med dens kapabiliteter
-3. **Definere værktøjer** – Tilføje den funktionalitet, vi ønsker at eksponere
-4. **Konfigurere transporten** – Sætte stdio-kommunikationen op
-5. **Køre serveren** – Starte serveren og håndtere beskeder
+2. **Oprette en serverinstans** – Definere serveren med dens funktioner
+3. **Definere værktøjer** – Tilføje den funktionalitet, vi vil stille til rådighed
+4. **Konfigurere transporten** – Konfigurere stdio-kommunikation
+5. **Køre serveren** – Starte serveren og håndtere meddelelser
 
-Lad os bygge dette trin for trin:
+Lad os gennemgå det trin for trin:
 
-### Trin 1: Opret en basal stdio server
+### Trin 1: Opret en grundlæggende stdio-server
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Konfigurer logning
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Opret serveren
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
 ### Trin 2: Tilføj flere værktøjer
+
+Tilføj disse funktioner til `server.py` før `if __name__ == "__main__"`
+blokken. Ellers starter serveren, før de er registreret.
 
 ```python
 @server.tool()
@@ -268,7 +191,7 @@ def get_server_info() -> dict:
     }
 ```
 
-### Trin 3: Køre serveren
+### Trin 3: Kør serveren
 
 Gem koden som `server.py` og kør den fra kommandolinjen:
 
@@ -276,82 +199,66 @@ Gem koden som `server.py` og kør den fra kommandolinjen:
 python server.py
 ```
 
-Serveren starter og venter på input fra stdin. Den kommunikerer ved brug af JSON-RPC beskeder over stdio transporten.
+Serveren starter og venter på input fra stdin. Den kommunikerer med JSON-RPC-meddelelser via stdio-transporten.
 
 ### Trin 4: Test med Inspector
 
-Du kan teste din server ved at bruge MCP Inspector:
+Du kan teste serveren med MCP Inspector:
 
-1. Installer Inspector: `npx @modelcontextprotocol/inspector`
-2. Kør Inspector og peg den på din server
+1. Start Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Vælg den **moderne** protokolperiode, og opret forbindelse til serveren
 3. Test de værktøjer, du har oprettet
 
-### .NET
+## Fejlfinding af din stdio-server
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Fejlsøgning af din stdio server
+### Brug MCP Inspector
 
-### Brug af MCP Inspector
+MCP Inspector er et nyttigt værktøj til fejlfinding og test af MCP-servere. Sådan bruger du det sammen med din stdio-server:
 
-MCP Inspector er et værdifuldt værktøj til fejlfinding og test af MCP-servere. Sådan bruger du det med din stdio server:
-
-1. **Installer Inspector**:
+1. **Kør Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Kør Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Vælg moderne protokoltilstand, og opret forbindelse**, og test derefter serveren:
+   - Se serverens funktioner
+   - Test værktøjer med forskellige parametre
+   - Overvåg JSON-RPC-meddelelser
+   - Fejlfind forbindelsesproblemer
 
-3. **Test din server**: Inspector leverer et webinterface hvor du kan:
-   - Se serverens kapabiliteter
-   - Teste værktøjer med forskellige parametre
-   - Overvåge JSON-RPC beskeder
-   - Fejlsøge forbindelsesproblemer
+Hvis dit npm-register ikke tilbyder Inspector 2.18.0, kan du se
+[alternativet med kildekodebygning via CLI](../13-mcp-inspector/README.md#installation).
 
 ### Brug af VS Code
 
-Du kan også fejlfinde din MCP-server direkte i VS Code:
+Inspector starter sin egen serverproces. En separat VS Code-fejlfindingsstart
+starter en anden proces, så dens breakpoints kan ikke observere Inspectors
+server. Brug stderr-logfiler, eller tilknyt en debugger til processen, der startes af
+klienten.
 
-1. Opret en launch-konfiguration i `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Almindelige tip til fejlfinding
 
-2. Sæt breakpoints i din serverkode
-3. Kør debuggeren og test med Inspector
+- Brug `stderr` til logføring – skriv aldrig til `stdout` da den er reserveret til MCP-meddelelser
+- Sørg for, at alle JSON-RPC-meddelelser er adskilt af linjeskift
+- Test først med enkle værktøjer, før du tilføjer kompleks funktionalitet
+- Brug Inspector til at kontrollere meddelelsesformater
 
-### Almindelige fejlfindingstips
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- Brug `stderr` til logning – skriv aldrig til `stdout`, da det er reserveret til MCP-beskeder
-- Sørg for at alle JSON-RPC beskeder er afgrænset med nye linjer
-- Test med simple værktøjer først før tilføjelse af kompleks funktionalitet
-- Brug Inspector til at verificere beskedformater
+## Tilslut din stdio-server til Claude Desktop
 
-## Forbrug din stdio server i VS Code
-
-Når du har bygget din MCP stdio server, kan du integrere den med VS Code for at bruge den med Claude eller andre MCP-kompatible klienter.
+Når du har bygget din MCP stdio-server, kan du tilslutte den til Claude Desktop
+som en separat vært, hvis dens MCP-klient understøtter serverens protokolversion.
+Følg vejledningen i
+[VS Code-lektionen](../04-vscode/README.md) i stedet, hvis du bruger VS Code med Copilot.
 
 ### Konfiguration
 
-1. **Opret en MCP konfigurationsfil** på `%APPDATA%\Claude\claude_desktop_config.json` (Windows) eller `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Tilføj en MCP-serverpost** i `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) eller `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Opret filen, hvis den ikke findes, og bevar eventuelle eksisterende poster.
+   Erstat eksempelstien med den absolutte sti til din server:
 
    ```json
    {
@@ -364,81 +271,59 @@ Når du har bygget din MCP stdio server, kan du integrere den med VS Code for at
    }
    ```
 
-2. **Genstart Claude**: Luk og åbn Claude igen for at indlæse den nye serverkonfiguration.
+   Angiv `command` som Python-fortolkeren i det miljø, hvor du
+   installerede serverens afhængigheder. Escap backslashes i Windows-stier
+   som `\\` i JSON.
 
-3. **Test forbindelsen**: Start en samtale med Claude og prøv at bruge dine serverværktøjer:
-   - "Kan du hilse på mig med hilsen-værktøjet?"
+2. **Genstart Claude**: Luk og genåbn Claude for at indlæse den nye serverkonfiguration.
+
+3. **Test forbindelsen**: Start en samtale med Claude, og prøv at bruge serverens værktøjer:
+   - "Kan du hilse på mig med hilsenværktøjet?"
    - "Beregn summen af 15 og 27"
-   - "Hvad er serverinformationen?"
+   - "Hvad er serveroplysningerne?"
 
-### TypeScript stdio server eksempel
+### Eksempel på en TypeScript stdio-server
 
-Her er et komplet TypeScript eksempel til reference:
+Den indcheckede [TypeScript-løsning](solution/typescript/README.md) implementerer disse fire værktøjer. Her er dens fuldstændige indgangspunkt:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Tilføj værktøjer
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio server eksempel
+### Eksempel på en .NET stdio-server
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -474,125 +361,115 @@ public class Tools
 }
 ```
 
-## Resumé
+## Opsummering
 
-I denne opdaterede lektion har du lært hvordan man:
+I denne opdaterede lektion har du lært at:
 
-- Bygger MCP-servere ved hjælp af den nuværende **stdio transport** (anbefalet tilgang)
-- Forstår hvorfor SSE transporten blev udfaset til fordel for stdio og Streamable HTTP
-- Opretter værktøjer, som MCP-klienter kan kalde
-- Fejlsøger din server ved hjælp af MCP Inspector
-- Integrerer din stdio server med VS Code og Claude
+- Bygge lokale MCP-servere med den aktuelle **stdio-transport**
+- Skelne den forældede HTTP+SSE-transport fra stdio og Streamable HTTP
+- Oprette værktøjer, som MCP-klienter kan kalde
+- Fejlfinde serveren med MCP Inspector
+- Integrere din stdio-server med VS Code og Claude
 
-Stdio transporten tilbyder en enklere, mere sikker og mere effektiv måde at bygge MCP-servere på sammenlignet med den udfasede SSE tilgang. Det er den anbefalede transport for de fleste MCP-serverimplementeringer fra og med 2025-06-18 specifikationen.
+stdio undgår at åbne en HTTP-lytter for en lokal underproces. Den
+erstatter ikke godkendelse, sikkert værktøjsdesign eller den moderne HTTP-transport til
+fjernimplementeringer.
 
-
-### .NET
-
-1. Lad os først lave nogle værktøjer, til dette opretter vi en fil *Tools.cs* med følgende indhold:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
 
 ## Øvelse: Test din stdio-server
 
-Nu hvor du har bygget din stdio-server, lad os teste den for at sikre, at den virker korrekt.
+Nu, hvor du har bygget din stdio-server, skal vi teste, at den fungerer korrekt.
 
 ### Forudsætninger
 
-1. Sørg for at MCP Inspector er installeret:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. Din serverkode skal være gemt (f.eks. som `server.py`)
+1. Sørg for, at Node.js og npm er tilgængelige til Inspector 2.18.0.
+2. Gem serverkoden som `server.py`.
 
 ### Test med Inspector
 
 1. **Start Inspector med din server**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Åbn webinterfacet**: Inspector åbner et browservindue, der viser serverens kapabiliteter.
+2. **Åbn webgrænsefladen**, vælg moderne protokoltilstand, og opret forbindelse.
 
 3. **Test værktøjerne**: 
-   - Prøv `get_greeting` værktøjet med forskellige navne
-   - Test `calculate_sum` værktøjet med forskellige tal
-   - Kald `get_server_info` værktøjet for at se servermetadata
+   - Prøv værktøjet `get_greeting` med forskellige navne
+   - Test værktøjet `calculate_sum` med forskellige tal
+   - Kald værktøjet `get_server_info` for at se serverens metadata
 
-4. **Overvåg kommunikationen**: Inspector viser JSON-RPC beskeder mellem klient og server.
+4. **Overvåg kommunikationen**: Inspector viser de JSON-RPC-meddelelser, der udveksles mellem klienten og serveren.
 
-### Hvad du bør se
+### Det, du bør se
 
 Når serveren starter korrekt, bør du se:
-- Serverens kapabiliteter listet i Inspector
-- Værktøjer tilgængelige til test
-- Vellykkede JSON-RPC beskedudvekslinger
-- Værktøjsresponser vist i interfacet
+- Serverfunktioner, der vises i Inspector
+- Værktøjer, der er tilgængelige til test
+- Vellykkede JSON-RPC-meddelelsesudvekslinger
+- Værktøjssvar, der vises i grænsefladen
 
 ### Almindelige problemer og løsninger
 
-**Serveren vil ikke starte:**
-- Tjek at alle afhængigheder er installerede: `pip install mcp`
-- Verificer Python syntaks og indrykning
-- Kig efter fejlmeddelelser i konsollen
+**Serveren starter ikke:**
+- Kontrollér, at alle afhængigheder er installeret: `pip install "mcp[cli]>=2.3.0,<3"`
+- Kontrollér Python-syntaks og indrykning
+- Se efter fejlmeddelelser i konsollen
 
 **Værktøjer vises ikke:**
-- Sørg for `@server.tool()` dekoratører er til stede
-- Tjek at værktøjsfunktioner er defineret før `main()`
-- Verificer at serveren er korrekt konfigureret
+- Sørg for, at `@server.tool()` dekoratorerne er til stede
+- Kontrollér, at værktøjsfunktionerne er defineret før `main()`
+- Kontrollér, at serveren er konfigureret korrekt
 
 **Forbindelsesproblemer:**
-- Sørg for at serveren bruger stdio transport korrekt
-- Tjek at ingen andre processer forstyrrer
-- Verificer Inspector kommandosyntaks
+- Sørg for, at serveren bruger stdio-transporten korrekt
+- Kontrollér, at ingen andre processer forstyrrer
+- Kontrollér syntaksen for Inspector-kommandoen
 
 ## Opgave
 
-Prøv at udbygge din server med flere funktionaliteter. Se [denne side](https://api.chucknorris.io/) for eksempelvis at tilføje et værktøj der kalder en API. Du bestemmer, hvordan serveren skal se ud. Hav det sjovt :)
+Føj et lokalt værktøj til din server, og test det med flere input. Hvis du
+vælger at kalde et eksternt API, skal du undgå at sende følsomme data og behandle dets
+svar som ikke-betroet.
 ## Løsning
 
 [Løsning](./solution/README.md) Her er en mulig løsning med fungerende kode.
 
-## Vigtige pointer
+## Vigtigste pointer
 
-De væsentlige pointer fra dette kapitel er følgende:
+De vigtigste pointer fra dette kapitel er følgende:
 
-- Stdio transporten er den anbefalede mekanisme for lokale MCP-servere.
-- Stdio transport tillader sømløs kommunikation mellem MCP-servere og klienter ved brug af standard input- og outputstrømme.
-- Du kan bruge både Inspector og Visual Studio Code til direkte at forbruge stdio-servere, hvilket gør fejlfinding og integration nem.
+- stdio-transporten er den anbefalede metode til lokale MCP-servere.
+- stdio-transporten muliggør problemfri kommunikation mellem MCP-servere og klienter via standardinput- og standardoutputstrømme.
+- Du kan bruge både Inspector og Visual Studio Code til at anvende stdio-servere direkte, hvilket gør fejlfinding og integration ligetil.
 
-## Eksempler
+## Test din forståelse
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+Hvor skal en stdio-server skrive diagnosticeringslogfiler? Brug stderr; stdout indeholder
+MCP-meddelelser til klienten.
+
+## Eksempler 
+
+- [Java-beregner](../samples/java/calculator/README.md)
+- [.NET-beregner](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript-beregner](../samples/javascript/README.md)
+- [TypeScript-beregner](../samples/typescript/README.md)
+- [Python-beregner](../../../../03-GettingStarted/samples/python) 
+
+## Hvad er det næste?
+
+Nu, hvor du har lært at bygge MCP-servere med stdio-transporten, kan du udforske mere avancerede emner:
+
+- **Næste**: [HTTP-streaming med MCP (Streamable HTTP)](../06-http-streaming/README.md) – Lær om den anden understøttede transportmekanisme til fjernservere
+- **Avanceret**: [Bedste praksis for MCP-sikkerhed](../../02-Security/README.md) – Implementer sikkerhed i dine MCP-servere
+- **Produktion**: [Udrulningsstrategier](../09-deployment/README.md) – Udrul dine servere til produktionsbrug
 
 ## Yderligere ressourcer
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Hvad nu?
-
-## Næste skridt
-
-Nu hvor du har lært at bygge MCP-servere med stdio transporten, kan du udforske mere avancerede emner:
-
-- **Næste**: [HTTP Streaming med MCP (Streamable HTTP)](../06-http-streaming/README.md) - Lær om den anden understøttede transportmekanisme til fjernservere
-- **Avanceret**: [MCP Security Best Practices](../../02-Security/README.md) - Implementér sikkerhed i dine MCP-servere
-- **Produktion**: [Deploymentsstrategier](../09-deployment/README.md) - Udrul dine servere til produktion
-
-## Yderligere ressourcer
-
-- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Nuværende specifikation
-- [MCP SDK Dokumentation](https://github.com/modelcontextprotocol/sdk) - SDK-referencer for alle sprog
-- [Community Eksempler](../../06-CommunityContributions/README.md) - Flere servereksempler fra fællesskabet
+- [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) – Aktuel specifikation
+- [Dokumentation til MCP SDK](https://github.com/modelcontextprotocol) – SDK-referencer for alle sprog
+- [Eksempler fra fællesskabet](../../06-CommunityContributions/README.md) – Flere servereksempler fra fællesskabet
 
 ---
 

@@ -1,173 +1,220 @@
-# Visual Studio Code साठी AI Toolkit विस्तारातून सर्व्हर वापरणे
+# Visual Studio Code साठी Microsoft Foundry Toolkit वापरून सर्व्हरचा वापर
 
-जेव्हा आपण AI एजंट तयार करत असता, तेव्हा फक्त स्मार्ट प्रतिसाद तयार करणे महत्त्वाचे नसते; आपल्या एजंटला कृती घेण्याची क्षमता देणेही महत्त्वाचे असते. Model Context Protocol (MCP) यामध्ये हाच हेतू आहे. MCP एजंट्सना बाह्य उपकरणे आणि सेवा सुसंगत रीतीने वापरणे सुलभ करते. आपल्या एजंटला अशा प्रकारे एका टूलबॉक्समध्ये प्लगइन करण्यासारखे ठरते जी ते *खरंच* वापरू शकते.
+हा धडा यासाठी आहे [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-समजा आपण आपल्या एजंटला कॅल्क्युलेटर MCP सर्व्हरशी जोडता. अचानक, आपला एजंट फक्त “47 गुणिले 89 काय?” असे एक प्रॉम्प्ट देऊन गणितीय क्रिया करू शकतो—कोणतीही हार्डकोड केलेली लॉजिक किंवा कस्टम API तयार करण्याची गरज नाही.
+**स्तर:** नवशिक्या; ऐच्छिक. **नियोजनाचा अंदाज:** 45–90 मिनिटे, यामध्ये
+सेटअपचा समावेश नाही. **पूर्वअट:** [तुमचा पहिला सर्व्हर](../01-first-server/README.md).
+
+**ऐच्छिक मार्ग:** पासून [तुमचा पहिला सर्व्हर](../01-first-server/README.md);
+आणि नंतर परत या [शिकण्याच्या मार्गावर](../README.md#your-learning-path).
+
+AI एजंट तयार करताना केवळ हुशार प्रतिसाद तयार करणे महत्त्वाचे नसते; तुमच्या एजंटला कृती करण्याची क्षमता देणेही महत्त्वाचे असते. यासाठी Model Context Protocol (MCP) उपयोगी ठरते. MCP मुळे एजंटना बाह्य साधने आणि सेवांपर्यंत एकसमान पद्धतीने पोहोचणे सोपे होते. याची तुलना तुमच्या एजंटला अशा साधनांच्या पेटीशी जोडण्याशी करा, जी तो *प्रत्यक्षात* वापरू शकतो.
+ही केवळ उपमा आहे, Microsoft Foundry Toolbox हे उत्पादन नाही; पाहा
+[Toolkit विरुद्ध Toolbox विरुद्ध bridge](#toolkit-vs-toolbox-vs-bridge).
+
+समजा, तुम्ही एजंटला तुमच्या calculator MCP server शी जोडता. अचानक, “47 गुणिले 89 किती?” अशा प्रॉम्प्टवरूनच तुमचा एजंट गणिती क्रिया करू शकतो—लॉजिक हार्डकोड करण्याची किंवा सानुकूल API तयार करण्याची गरज नाही.
 
 ## आढावा
 
-हा धडा Visual Studio Code मध्ये [AI Toolkit](https://aka.ms/AIToolkit) विस्तार वापरून कॅल्क्युलेटर MCP सर्व्हर एजंटशी कसा जोडायचा यावर प्रकाश टाकतो, ज्यामुळे आपला एजंट नैसर्गिक भाषेतून बेरीज, वजाबाकी, गुणाकार, आणि भागाकार यांसारख्या गणितीय क्रिया करु शकतो.
+या धड्यात एजंटला calculator MCP server शी कसे जोडायचे ते समाविष्ट आहे
+[Visual Studio Code साठी Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+यामुळे तुमचा एजंट नैसर्गिक भाषेद्वारे गणिती क्रिया करू शकतो.
 
-AI Toolkit हे Visual Studio Code साठी एक शक्तिशाली विस्तार आहे जे एजंट विकास सुलभ करतो. AI इंजिनियर्स सहजपणे AI अॅप्लिकेशन्स तयार आणि चाचणी करू शकतात—स्थानिकरित्या किंवा क्लाउडमध्ये. हा विस्तार आज उपलब्ध असलेल्या बहुतेक प्रमुख जनरेटिव्ह मॉडेल्सना समर्थन देतो.
+Microsoft Foundry Toolkit जनरेटिव्ह
+AI अनुप्रयोगांचा स्थानिक आणि क्लाउडवर होस्ट केलेल्या मॉडेल्ससह विकास आणि चाचणी सुलभ करते.
 
-*टीप*: AI Toolkit सध्या फक्त Python आणि TypeScript ला समर्थन देतो.
+*टीप*: Toolkit सध्या Python आणि TypeScript MCP टेम्पलेट्सना समर्थन देते.
 
-## शिकण्याची उद्दिष्टे
+## Toolkit विरुद्ध Toolbox विरुद्ध bridge
 
-या धड्याच्या शेवटी, आपण पुढील गोष्टी करू शकाल:
+तीन सारख्या नावांचा अर्थ वेगवेगळा आहे
+([शब्दकोश](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- AI Toolkit वापरून MCP सर्व्हर वापरणे.
-- एजंट कॉन्फिगरेशन कसे तयार करायचे जेणेकरून तो MCP सर्व्हरकडून उपकरणे शोधू आणि वापरू शकेल.
-- नैसर्गिक भाषेतून MCP उपकरणे वापरणे.
+| नाव | ते काय आहे | ते कधी वापरावे | अधिक जाणून घ्या |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | VS Code एक्स्टेंशन, या धड्यात वापरलेले | तुम्ही तुमच्या एडिटरमध्ये एजंट आणि MCP सर्व्हर विकसित करता | [Toolkit आढावा](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Foundry प्रोजेक्टमधील व्यवस्थापित MCP endpoint; यात अनेक साधने असतात: MCP सर्व्हर, OpenAPI, A2A, वेब शोध आणि बरेच काही | अनेक एजंटना एका नियंत्रित endpoint ची गरज आहे; Azure आवश्यक आहे (सशुल्क संसाधने) | [Toolbox आढावा](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | अभ्यासक्रमातील पद्धत: तुमचा होस्ट कोड Foundry एजंटला function tools म्हणून MCP साधने उपलब्ध करून देतो | प्रत्येक कॉलला तुमच्या कोडने मंजुरी द्यावी आणि तो चालवावा असे तुम्हाला वाटते | [धडा 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) आणि [function calling](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
 
-## पद्धत
+Toolkit toolbox साठी सुरुवातीचा कोड तयार करू शकते. Toolbox मधील साधनावर
+`require_approval=always` ब्लॉक करत नाही `tools/call`अशी खूण असल्यास, तुमच्या एजंटच्या कोडने
+[आधी वापरकर्त्याला विचारले पाहिजे](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
 
-येथे उच्च स्तरावर आपल्याला कसे पुढे जायचे आहे:
+> **प्रोटोकॉलविषयक टीप:** MCP 2026-07-28 सह Toolbox ची सुसंगतता
+> चाचणी केलेली नाही; हा अभ्यासक्रम सुसंगततेबाबत कोणताही दावा करत नाही. याचा मागोवा येथे ठेवा
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
-- एजंट तयार करा आणि त्याचा सिस्टम प्रॉम्प्ट परिभाषित करा.
+## अध्ययनाची उद्दिष्टे
+
+हा धडा पूर्ण केल्यानंतर, तुम्ही हे करू शकाल:
+
+- Microsoft Foundry Toolkit वापरून MCP सर्व्हरचा वापर करणे.
+- MCP सर्व्हरने दिलेली साधने शोधून वापरण्यासाठी एजंट कॉन्फिगरेशन सेट करणे.
+- नैसर्गिक भाषेद्वारे MCP साधने वापरणे.
+
+## कार्यपद्धती
+
+उच्च स्तरावर हे कसे करायचे ते पाहूया:
+
+- एजंट तयार करा आणि त्याचा system prompt परिभाषित करा.
 - कॅल्क्युलेटर साधनांसह MCP सर्व्हर तयार करा.
-- एजंट बिल्डरला MCP सर्व्हरशी जोडा.
-- नैसर्गिक भाषेतून एजंटच्या उपकरण कॉलची चाचणी करा.
+- Agent Builder ला MCP सर्व्हरशी जोडा.
+- नैसर्गिक भाषेद्वारे एजंटची साधन-आवाहन प्रक्रिया तपासा.
 
-छान, आता आपल्याला प्रवाह समजला आहे, चला MCP च्या माध्यमातून बाह्य उपकरणे वापरण्यासाठी AI एजंट कसे कॉन्फिगर करायचे ते पाहूया, ज्यामुळे त्याच्या क्षमता वाढतील!
+छान, आता प्रक्रिया समजल्यावर, MCP द्वारे बाह्य साधनांचा वापर करण्यासाठी AI एजंट कॉन्फिगर करूया आणि त्याची क्षमता वाढवूया!
 
 ## पूर्वअटी
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [Visual Studio Code साठी AI Toolkit](https://aka.ms/AIToolkit)
+- [Visual Studio Code साठी Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3.13.17 आणि मॉडेल डिप्लॉयमेंट असलेला Microsoft Foundry प्रोजेक्ट.
+  मॉडेलच्या विनंत्यांमुळे शुल्क लागू शकते.
 
-## व्यायाम: सर्व्हर वापरणे
+## सराव: सर्व्हरचा वापर
 
-> [!WARNING]
-> macOS वापरकर्त्यांसाठी सूचना. सध्या macOS मध्ये अवलंबन स्थापित करण्यासंबंधी एक समस्या तपासण्यात येत आहे. यामुळे, macOS वापरकर्त्यांना सध्या हा ट्यूटोरियल पूर्ण करता येणार नाही. समस्या दुरुस्त होताच सूचना अद्यतनित केल्या जातील. आपल्या संयम आणि समजुतीसाठी धन्यवाद!
+या सरावात, तुम्ही साधनांसह AI एजंट तयार कराल, चालवाल आणि अधिक सक्षम कराल
+Visual Studio Code मधील MCP सर्व्हरचा Microsoft Foundry Toolkit वापरून.
 
-या व्यायामात, आपण Visual Studio Code मध्ये AI Toolkit वापरून MCP सर्व्हरमधील साधने वापरून AI एजंट तयार, चालवणार आणि सुधारित करणार आहात.
+### -0- पूर्वतयारी: Microsoft Foundry GPT-5.1 डिप्लॉयमेंट जोडा
 
-### -0- पूर्वतयारी, OpenAI GPT-4o मॉडेल My Models मध्ये जोडा
+Microsoft Foundry संसाधन तयार करा, **GPT-5.1**, डिप्लॉय करा आणि डिप्लॉयमेंट जोडा
+मध्ये **My Models**. डिप्लॉयमेंट निवडताना
+[मॉडेल निवृत्तीचे वेळापत्रक](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+पहा.
 
-व्यायामात **GPT-4o** मॉडेलचा वापर केला आहे. एजंट तयार करण्यापूर्वी हे मॉडेल **My Models** मध्ये जोडलेले असले पाहिजे.
-
-![Visual Studio Code च्या AI Toolkit विस्तारातील मॉडेल निवड इंटरफेसचे स्क्रीनशॉट. शीर्षक आहे "Find the right model for your AI Solution" आणि उपशीर्षक आहे AI मॉडेल्स शोधा, चाचणी करा आणि डिप्लॉय करा. "Popular Models" खाली सहा मॉडेल कार्ड्स आहेत: DeepSeek-R1 (GitHub-hosted), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Small, Fast), आणि DeepSeek-R1 (Ollama-hosted). प्रत्येकीमध्ये "Add" किंवा "Try in Playground" पर्याय आहेत.](../../../../translated_images/mr/aitk-model-catalog.2acd38953bb9c119.webp)
-
-1. **Activity Bar** मधून **AI Toolkit** विस्तार उघडा.
-1. **Catalog** विभागात **Models** निवडा जेणेकरून **Model Catalog** उघडेल. Models निवडल्याने नवीन एडिटर टॅबमध्ये **Model Catalog** उघडतो.
-1. **Model Catalog** च्या शोध पट्टीत **OpenAI GPT-4o** टाइप करा.
-1. **+ Add** वर क्लिक करा जेणेकरून मॉडेल **My Models** यादीत जाईल. नक्की करा की आपण हा मॉडेल GitHub वर होस्ट केलेला निवडलेला आहे.
-1. **Activity Bar** मध्ये तपासा की **OpenAI GPT-4o** मॉडेल यादीत दिसत आहे का.
+1. उघडा **Microsoft Foundry Toolkit** येथून **Activity Bar**.
+1. मधील **Catalog** विभागात, निवडा **Models** उघडण्यासाठी **Model Catalog**. निवडल्यावर **Models** उघडते **Model Catalog** नव्या एडिटर टॅबमध्ये.
+1. तुमचा Microsoft Foundry प्रोजेक्ट जोडा आणि तुमचे **GPT-5.1** डिप्लॉयमेंट निवडा.
+1. क्लिक करा **+ Add** डिप्लॉयमेंट तुमच्या **My Models** यादीत जोडण्यासाठी.
+1. मध्ये **Activity Bar**, डिप्लॉयमेंट यादीत दिसत असल्याची खात्री करा.
 
 ### -1- एजंट तयार करा
 
-**Agent (Prompt) Builder** आपल्याला स्वतःचे AI-शक्तीचे एजंट तयार आणि कस्टमाइझ करण्यास अनुमती देतो. या विभागात, आपण नवीन एजंट तयार कराल आणि संभाषणासाठी मॉडेल वापराल.
+हा **Agent (Prompt) Builder** तुम्हाला स्वतःचे AI-आधारित एजंट तयार आणि सानुकूलित करू देतो. या विभागात, तुम्ही एक नवीन एजंट तयार कराल आणि संभाषणासाठी त्याला मॉडेल नेमून द्याल.
 
-![Visual Studio Code साठी AI Toolkit विस्तारातील "Calculator Agent" बिल्डर इंटरफेस स्क्रीनशॉट. डाव्या पॅनेलवर "OpenAI GPT-4o (via GitHub)" मॉडेल निवडलेले आहे. सिस्टम प्रॉम्प्ट लिहिलेले आहे "तुम्ही विद्यापीठात गणित शिकवणारा प्राध्यापक आहात," आणि युजर प्रॉम्प्टमध्ये "फूरियर समीकरण साध्या शब्दांत समजवा." अतिरिक्त पर्यायांमध्ये उपकरणे जोडणे, MCP सर्व्हर सक्षम करणे, आणि संरचित आउटपुट निवडणे याचा समावेश आहे. खाली निळा "Run" बटण आहे. उजव्या पॅनेलमध्ये "Get Started with Examples" अंतर्गत तीन नमुना एजंट्सची यादी आहे: Web Developer (MCP Server, Second-Grade Simplifier, आणि Dream Interpreter सह, प्रत्येकाचे कार्य लहान वर्णनांसह.](../../../../translated_images/mr/aitk-agent-builder.901e3a2960c3e477.webp)
+1. उघडा **Microsoft Foundry Toolkit** येथून **Activity Bar**.
+1. मधील **Tools** विभागात, निवडा **Agent (Prompt) Builder**. निवडल्यावर **Agent (Prompt) Builder** उघडतो **Agent (Prompt) Builder** नव्या एडिटर टॅबमध्ये.
+1. क्लिक करा **+ New Agent** बटण. एक्स्टेंशन **Command Palette**.
+1. द्वारे सेटअप विझार्ड सुरू करेल. नाव प्रविष्ट करा **Calculator Agent** आणि दाबा **Enter**.
+1. मध्ये **Agent (Prompt) Builder**, तुमचे निवडा **GPT-5.1** Foundry डिप्लॉयमेंट.
 
-1. **Activity Bar** मधून **AI Toolkit** विस्तार उघडा.
-1. **Tools** विभागात **Agent (Prompt) Builder** निवडा. Agent (Prompt) Builder निवडल्यावर तो नवीन एडिटर टॅबमध्ये उघडतो.
-1. **+ New Agent** बटण क्लिक करा. विस्तार **Command Palette** मधून सेटअप विजार्ड सुरु करेल.
-1. **Calculator Agent** नाव टाका आणि **Enter** दाबा.
-1. **Agent (Prompt) Builder** मध्ये, **Model** फील्डसाठी **OpenAI GPT-4o (via GitHub)** मॉडेल निवडा.
+### -2- एजंटसाठी system prompt तयार करा
 
-### -2- एजंटसाठी सिस्टम प्रॉम्प्ट तयार करा
+एजंटची मूलभूत रचना तयार झाली आहे; आता त्याचे व्यक्तिमत्त्व आणि उद्देश ठरवण्याची वेळ आहे. या विभागात, तुम्ही **Generate system prompt** वैशिष्ट्य वापरून एजंटचे अपेक्षित वर्तन वर्णन कराल—या प्रकरणात, कॅल्क्युलेटर एजंटचे—आणि मॉडेलला तुमच्यासाठी system prompt लिहू द्याल.
 
-एजंट तयार झाल्यावर, त्याची व्यक्तिमत्त्व आणि उद्दिष्ट ठरवण्याची वेळ आली आहे. या विभागात, आपण **Generate system prompt** वैशिष्ट्य वापरून एजंटच्या हेतूविषयी (उदाहरणार्थ, कॅल्क्युलेटर एजंट) वर्णन कराल आणि मॉडेलकडून सिस्टम प्रॉम्प्ट तयार करून घ्याल.
-
-![Visual Studio Code च्या AI Toolkit मधील "Calculator Agent" इंटरफेसचा स्क्रीनशॉट ज्यामध्ये "Generate a prompt" नावाचा एक मोडॅल विंडो उघडलेला आहे. मोडॅलमध्ये प्रॉम्प्ट टेम्प्लेट तयार करण्यासाठी मूलभूत माहिती पुरवण्याची सूचना आहे. एका टेक्स्ट बॉक्समध्ये नमुना सिस्टम प्रॉम्प्ट दाखवला आहे: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." खाली "Close" आणि "Generate" बटणे आहेत. पार्श्वभूमीत, एजंट कॉन्फिगरेशनचा भाग, निवडलेला मॉडेल "OpenAI GPT-4o (via GitHub)" आणि सिस्टम व युजर प्रॉम्प्ट फील्ड दिसत आहेत.](../../../../translated_images/mr/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. **Prompts** विभागात, **Generate system prompt** बटण क्लिक करा. या बटणावर क्लिक केल्यावर प्रॉम्प्ट बिल्डर उघडेल जो AI चा वापर करून सिस्टम प्रॉम्प्ट तयार करतो.
-1. **Generate a prompt** विंडोमध्ये हे टाका: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. **Generate** बटण क्लिक करा. एक सूचना खाली-उजव्या कोपर्‍यात दिसेल की सिस्टम प्रॉम्प्ट तयार केला जात आहे. प्रॉम्प्ट तयार झाल्यानंतर तो **Agent (Prompt) Builder** च्या **System prompt** फील्डमध्ये दिसेल.
-1. **System prompt** तपासा आणि आवश्यक असल्यास बदल करा.
+1. साठी **Prompts** विभागात, क्लिक करा **Generate system prompt** बटण. हे बटण prompt builder उघडते, जो एजंटसाठी system prompt तयार करण्यासाठी AI चा वापर करतो.
+1. मध्ये **Generate a prompt** विंडोमध्ये, पुढील मजकूर प्रविष्ट करा: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. क्लिक करा **Generate** बटण. तळाच्या उजव्या कोपऱ्यात system prompt तयार होत असल्याची सूचना दिसेल. prompt तयार झाल्यावर, तो **System prompt** फील्डमध्ये **Agent (Prompt) Builder**.
+1. तपासा **System prompt** आणि आवश्यक असल्यास त्यात बदल करा.
 
 ### -3- MCP सर्व्हर तयार करा
 
-आता आपला एजंटचा सिस्टम प्रॉम्प्ट परिभाषित झाल्यामुळे—जो त्याचे वर्तन आणि प्रतिसाद मार्गदर्शित करतो—एजंटला व्यवहार्य क्षमता देण्याची वेळ आली आहे. या विभागात, आपण बेरीज, वजाबाकी, गुणाकार, व भागाकार करता येतील असे कॅल्क्युलेटर MCP सर्व्हर तयार करणार आहोत. हा सर्व्हर आपला एजंट नैसर्गिक भाषेतील प्रॉम्प्ट्सला प्रतिसाद देताना रिअल-टाइम गणितीय क्रिया करण्यास सक्षम करेल.
+आता तुम्ही एजंटचा system prompt परिभाषित केला आहे—जो त्याच्या वर्तनाला आणि प्रतिसादांना दिशा देतो—त्याला व्यावहारिक क्षमता देण्याची वेळ आली आहे. या विभागात, बेरीज, वजाबाकी, गुणाकार आणि भागाकार करण्यासाठी साधनांसह calculator MCP server तयार कराल. हा सर्व्हर नैसर्गिक भाषेतील प्रॉम्प्टना प्रतिसाद म्हणून तुमच्या एजंटला रिअल-टाइम गणिती क्रिया करण्यास सक्षम करेल.
 
-![Visual Studio Code साठी AI Toolkit विस्तारातील Calculator Agent इंटरफेसच्या खालच्या भागाचा स्क्रीनशॉट. यामध्ये “Tools” आणि “Structure output” या विस्तृत होणाऱ्या मेनूसह, “Choose output format” ड्रॉपडाऊन मेनू “text” निवडलेले आहे. उजवीकडे, “+ MCP Server” बटण दिसत आहे ज्याद्वारे Model Context Protocol सर्व्हर जोडा. टूल्स विभागावर एक प्रतिमा चिन्ह प्लेसहोल्डर आहे.](../../../../translated_images/mr/aitk-add-mcp-server.9742cfddfe808353.webp)
+![Visual Studio Code साठी Microsoft Foundry Toolkit मधील Calculator Agent इंटरफेसच्या खालच्या भागाचा स्क्रीनशॉट.](../../../../translated_images/mr/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit मध्ये आपले MCP सर्व्हर तयार करण्यासाठी साचा (templates) उपलब्ध आहेत. आपण कॅल्क्युलेटर MCP सर्व्हर तयार करण्यासाठी Python साचा वापरणार आहोत.
+Microsoft Foundry Toolkit मध्ये MCP सर्व्हर तयार करण्यासाठी टेम्पलेट्स समाविष्ट आहेत. आपण
+कॅल्क्युलेटर MCP सर्व्हरसाठी Python टेम्पलेट वापरू.
 
-*टीप*: AI Toolkit सध्या Python आणि TypeScript ला समर्थन देतो.
+या स्थानिक सरावासाठी सर्व्हरला loopback शी जोडलेले ठेवा. संवेदनशील
+डेटा प्रॉम्प्टमध्ये पाठवू नका किंवा क्रेडेन्शियल्स शेअर करू नका; मॉडेल प्रदात्याला प्रॉम्प्ट मिळतात.
 
-1. **Agent (Prompt) Builder** च्या **Tools** विभागात, **+ MCP Server** बटण क्लिक करा. विस्तार **Command Palette** मधून सेटअप विजार्ड सुरु करेल.
-1. **+ Add Server** निवडा.
-1. **Create a New MCP Server** निवडा.
-1. साचा म्हणून **python-weather** निवडा.
-1. MCP सर्व्हर साचा जतन करण्यासाठी **Default folder** निवडा.
-1. सर्व्हरचे नाव म्हणून **Calculator** टाका.
-1. नवीन Visual Studio Code विंडो उघडेल. **Yes, I trust the authors** निवडा.
-1. टर्मिनल वापरून (Terminal > New Terminal), व्हर्च्युअल वातावरण तयार करा: `python -m venv .venv`
-1. टर्मिनलमध्ये व्हर्च्युअल वातावरण सक्रिय करा:
-    1. Windows - `.venv\Scripts\activate`
+*टीप*: Toolkit सध्या Python आणि TypeScript MCP टेम्पलेट्सना समर्थन देते.
+
+1. मध्ये **Tools** विभागातील **Agent (Prompt) Builder**, क्लिक करा **+ MCP Server** बटण. एक्स्टेंशन **Command Palette**.
+1. द्वारे सेटअप विझार्ड सुरू करेल. निवडा **+ Add Server**.
+1. निवडा **Create a New MCP Server**.
+1. निवडा **python-weather** टेम्पलेट म्हणून.
+1. निवडा **Default folder** MCP सर्व्हर टेम्पलेट जतन करण्यासाठी.
+1. सर्व्हरसाठी पुढील नाव प्रविष्ट करा: **Calculator**
+1. नवीन Visual Studio Code विंडो उघडेल. निवडा **Yes, I trust the authors**.
+1. टर्मिनल वापरून (**Terminal** > **New Terminal**)तयार करा: `python -m venv .venv`
+1. टर्मिनल वापरून, आभासी वातावरण सक्रिय करा:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. टर्मिनलमध्ये अवलंबन इंस्टॉल करा: `pip install -e .[dev]`
-1. **Activity Bar** मधील **Explorer** दृश्यात, **src** फोल्डर विस्तृत करा आणि **server.py** फाईल निवडा.
-1. **server.py** फाईलमधील कोड खालीलप्रमाणे बदला आणि जतन करा:
+1. उघडा **pyproject.toml** आणि खात्री करा की `mcp` या धड्यात वापरलेल्या 2.x Python SDK आवृत्तीवर अवलंबित्व निश्चित केलेले आहे: `"mcp[cli]>=2.3.0,<3"`.
+1. टर्मिनल वापरून, अवलंबित्वे स्थापित करा: `pip install -e .[dev]`
+1. मधील **Explorer** दृश्यात **Activity Bar**, विस्तृत करा **src** डिरेक्टरी आणि निवडा **server.py** फाइल एडिटरमध्ये उघडण्यासाठी.
+1. मधील कोडच्या जागी **server.py** फाइलमध्ये पुढील कोड लिहा आणि जतन करा:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- कॅल्क्युलेटर MCP सर्व्हरसह एजंट चालवा
+1. उघडा **src/\_\_init\_\_.py**. mcp 2.x मध्ये, `host` आणि `port` यांना दिले जातात `server.run()` वर सेट करण्याऐवजी `server.settings`. टेम्पलेटमध्ये `server.settings.port = port` आणि `server.settings.host = "127.0.0.1"`असल्यास, त्या दोन ओळी काढून टाका आणि `server.run(...)` त्याच शाखेतील कॉल बदला, जेणेकरून सर्व्हर Streamable HTTP वाहतूक वापरेल (endpoint `/mcp`) नापसंत SSE वाहतुकीऐवजी:
 
-आता आपल्याकडे एजंटसाठी उपकरणे उपलब्ध आहेत, त्यांचा वापर करण्याची वेळ आली आहे! या विभागात, आपण एजंटला प्रॉम्प्ट्स सादर करून चाचणी कराल आणि तपासाल की एजंट कॅल्क्युलेटर MCP सर्व्हरमधील योग्य उपकरणे वापरत आहे का.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Visual Studio Code च्या AI Toolkit विस्तारातील Calculator Agent इंटरफेसचा स्क्रीनशॉट. डाव्या पॅनेलवर "Tools" अंतर्गत स्थानिक MCP सर्व्हर local-server-calculator_server जोडले गेले आहे, ज्यात चार उपकरणे आहेत: add, subtract, multiply, आणि divide. चार उपकरणे सक्रिय असल्याचे बॅज दर्शवितो. खाली "Structure output" विभाग संकुचित आहे आणि निळा "Run" बटण आहे. उजव्या पॅनेलवर "Model Response" अंतर्गत एजंटने multiply आणि subtract उपकरणांना अनुक्रमे इनपुट {"a": 3, "b": 25} आणि {"a": 75, "b": 20} दिले आहेत. अंतिम "Tool Response" 75.0 दर्शवित आहे. खाली "View Code" बटण आहे.](../../../../translated_images/mr/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. उघडा **.aitk/mcp.json**. सर्व्हर नोंदीत `"type": "sse"` अखेरीस असलेली URL वापरली असल्यास `/sse`, Agent Builder Streamable HTTP endpoint शी जोडला जाईल असे बदल करा (टेम्पलेटने तयार केलेले सर्व्हरचे नाव आणि पोर्ट तसेच ठेवा):
 
-आपण आपल्या स्थानिक विकास मशीनवरील कॅल्क्युलेटर MCP सर्व्हर **Agent Builder** च्या माध्यमातून MCP क्लायंट म्हणून चालवणार आहात.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. `F5` दाबून MCP सर्व्हर डिबगिंग सुरू करा. **Agent (Prompt) Builder** नवीन एडिटर टॅबमध्ये उघडेल. सर्व्हरची स्थिती टर्मिनलमध्ये दिसेल.
-1. **Agent (Prompt) Builder** मधील **User prompt** फील्डमध्ये खालीलप्रमाणे टाका: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. एजंटच्या प्रतिसादासाठी **Run** बटण क्लिक करा.
-1. एजंटचे आउटपुट तपासा. मॉडेलने ठरवले पाहिजे की आपण **$55** पेमेंट केले आहे.
-1. येथे काय होणार आहे याचे विघटन:
-    - एजंटने गणनेसाठी **multiply** आणि **subtract** उपकरणे निवडली.
-    - **multiply** उपकरणासाठी `a` आणि `b` मूल्ये दिली जातील.
-    - **subtract** उपकरणासाठी `a` आणि `b` मूल्ये दिली जातील.
-    - प्रत्येक उपकरणाचा प्रतिसाद **Tool Response** मध्ये दिला जाईल.
-    - अंतिम आउटपुट **Model Response** मध्ये दिला जाईल.
-1. एजंटची आणखी चाचणी करण्यासाठी अतिरिक्त प्रॉम्प्ट्स सादर करा. आपण **User prompt** फील्डमधील विद्यमान प्रॉम्प्ट संपादित करू शकता.
-1. चाचणी पूर्ण झाल्यावर, **terminal** मध्ये **CTRL/CMD+C** दाबून सर्व्हर थांबवा.
+### -4- calculator MCP server सह एजंट चालवा
+
+आता तुमच्या एजंटकडे साधने आहेत; ती वापरण्याची वेळ आली आहे! या विभागात, calculator MCP server मधील योग्य साधन एजंट वापरतो का याची चाचणी आणि पडताळणी करण्यासाठी तुम्ही एजंटला प्रॉम्प्ट पाठवाल.
+
+![Microsoft Foundry Toolkit मध्ये MCP कॅल्क्युलेटर साधने वापरणाऱ्या Calculator Agent चा स्क्रीनशॉट.](../../../../translated_images/mr/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+तुम्ही calculator MCP server तुमच्या स्थानिक मशीनवर चालवाल. **Agent
+Builder** मध्ये त्याला जोडणारा MCP क्लायंट होस्ट केलेला आहे.
+
+1. दाबा `F5` MCP सर्व्हरचे डीबगिंग सुरू करण्यासाठी. **Agent (Prompt) Builder** नव्या एडिटर टॅबमध्ये उघडेल. टर्मिनलमध्ये सर्व्हरची स्थिती दिसेल.
+1. मधील **User prompt** फील्डमध्ये **Agent (Prompt) Builder**, पुढील प्रॉम्प्ट प्रविष्ट करा: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. क्लिक करा **Run** एजंटचा प्रतिसाद तयार करण्यासाठी बटण.
+1. एजंटचा आउटपुट तपासा. योग्य अंकगणितीय उत्तर आहे **$55**.
+1. साधन-कॉलचे तपशील तपासा. मॉडेल वेगळी साधने निवडू शकते किंवा उत्तर देऊ शकते
+   साधन न वापरता. साधन वापरणारी प्रक्रिया अशी असू शकते:
+    - एजंट निवडतो **multiply** आणि **subtract** साधने.
+    - अनुक्रमे `a` आणि `b` मूल्ये यांना दिली जातात **multiply** साधन.
+    - अनुक्रमे `a` आणि `b` मूल्ये यांना दिली जातात **subtract** साधन.
+    - प्रत्येक साधनाचा प्रतिसाद संबंधित **Tool Response**.
+    - मध्ये दिला जातो. मॉडेलचा अंतिम आउटपुट अंतिम **Model Response**.
+1. एजंटची आणखी चाचणी करण्यासाठी अतिरिक्त प्रॉम्प्ट पाठवा. मधील विद्यमान प्रॉम्प्टमध्ये बदल करू शकता **User prompt** फील्डमध्ये क्लिक करून आणि विद्यमान प्रॉम्प्टच्या जागी नवीन प्रॉम्प्ट लिहून.
+1. एजंटची चाचणी पूर्ण झाल्यावर, तुम्ही सर्व्हर थांबवू शकता **टर्मिनल** मध्ये प्रविष्ट करून **CTRL/CMD+C** बाहेर पडण्यासाठी.
+
+## समस्यानिवारण
+
+अवलंबित्वे स्थापित करण्यात अडचण आल्यास, Python आवृत्ती आणि टर्मिनलमधील
+आउटपुट तपासा, नंतर आभासी वातावरण सक्रिय करून पुन्हा प्रयत्न करा. एजंटला
+जोडता येत नसल्यास, तयार झालेला पोर्ट आणि सर्व्हरचे टर्मिनल आउटपुट तपासा.
 
 ## असाइनमेंट
 
-आपल्या **server.py** फाईलमध्ये एक अतिरिक्त टूल एन्ट्री जोडा (उदा.: संख्येचा वर्गमूळ परत करा). एजंटने नवीन किंवा विद्यमान उपकरणे वापरून प्रॉम्प्ट्स सादर करा. नवीन उपकरणे लोड करण्यासाठी सर्व्हर पुनःप्रारंभ करणे सुनिश्चित करा.
+तुमच्या **server.py** फाइलमध्ये (अतिरिक्त साधन नोंद जोडण्याचा प्रयत्न करा). एजंटला तुमचे नवीन साधन (किंवा विद्यमान साधने)वापरण्यास भाग पाडणारे अतिरिक्त प्रॉम्प्ट पाठवा. नव्याने जोडलेली साधने लोड होण्यासाठी सर्व्हर पुन्हा सुरू करा.
 
 ## उपाय
 
@@ -175,18 +222,25 @@ AI Toolkit मध्ये आपले MCP सर्व्हर तयार �
 
 ## मुख्य मुद्दे
 
-या अध्यायातील मुख्य मुद्दे पुढीलप्रमाणे आहेत:
+या प्रकरणातील मुख्य मुद्दे पुढीलप्रमाणे आहेत:
 
-- AI Toolkit विस्तार एक उत्कृष्ट क्लायंट आहे जो MCP सर्व्हर आणि त्यांच्या उपकरणांचा वापर करण्याची परवानगी देतो.
-- आपण MCP सर्व्हरमध्ये नवीन उपकरणे जोडू शकता, ज्यामुळे एजंटच्या क्षमतामध्ये वाढ होते.
-- AI Toolkit मध्ये साचे (उदा. Python MCP सर्व्हर साच्यांसह) समाविष्ट आहेत जे कस्टम उपकरणे तयार करणे सुलभ करतात.
+- Microsoft Foundry Toolkit MCP सर्व्हर आणि त्यांची साधने वापरू शकते.
+- बदलत्या गरजा पूर्ण करण्यासाठी एजंटच्या क्षमता वाढवत, तुम्ही MCP सर्व्हरमध्ये नवीन साधने जोडू शकता.
+- सानुकूल साधने तयार करण्यासाठी Microsoft Foundry Toolkit मध्ये MCP सर्व्हर टेम्पलेट्स समाविष्ट आहेत.
+
+## तुमची समज तपासा
+
+चालू सर्व्हरमध्ये साधन जोडल्यानंतर तुम्ही काय करावे?
+सर्व्हर पुन्हा सुरू करा, त्यानंतर होस्ट नवीन साधन शोधतो आणि वापरतो याची खात्री करा.
 
 ## अतिरिक्त संसाधने
 
-- [AI Toolkit दस्तऐवज](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkit दस्तऐवज](https://aka.ms/AIToolkit/doc)
 
 ## पुढे काय
-- पुढे: [चाचणी व डिबगिंग](../08-testing/README.md)
+
+परत जा [शिकण्याच्या मार्गावर](../README.md#your-learning-path) पुढे सुरू ठेवण्यासाठी
+मुख्य धडे आणि सुरक्षा टप्पा.
 
 ---
 

@@ -1,229 +1,167 @@
-# AI Munkafolyamatok Egyszerűsítése: MCP Szerver Készítése Microsoft Foundry Toolkit-kel
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/hu/logo.ec93918ec338dadd.webp)
-
-## 🎯 Áttekintés
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/hu/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(A fenti képre kattintva megtekinthető a lecke videója)_
-
-Üdvözlünk a **Model Context Protocol (MCP) Műhelyben**! Ez az átfogó gyakorlati műhely két élvonalbeli technológiát egyesít, hogy forradalmasítsa az AI alkalmazásfejlesztést:
-
-> **Kompatibilitási megjegyzés:** a műhely kódját az MCP
-> `2025-11-25` verzióval építettük és teszteltük, amit a fenti jelvény is jelez. Használd a
-> [aktuális `2026-07-28` specifikációt](https://modelcontextprotocol.io/specification/2026-07-28/)
-> új protokollimplementációkhoz, és nézd át az SDK kiadási megjegyzéseket, mielőtt
-> migrálnád a laborokat.
-
-- **🔗 Model Context Protocol (MCP)**: Nyílt szabvány az AI-eszközök zökkenőmentes integrációjához
-- **🛠️ Microsoft Foundry Toolkit Kiterjesztés VS Code-hoz**: A Microsoft erőteljes AI fejlesztői kiterjesztése
-
-### 🎓 Amit megtanulsz
-
-A műhely végére mesteri szintre emelheted az intelligens alkalmazások építését, amelyek összekapcsolják az AI modelleket a valódi eszközökkel és szolgáltatásokkal. Az automatizált teszteléstől a egyedi API integrációkig gyakorlati képességekre teszel szert összetett üzleti kihívások megoldásához.
-
-## 🏗️ Technológiai Környezet
-
-### 🔌 Model Context Protocol (MCP)
-
-Az MCP az AI univerzális „USB-C”-je – egy általános szabvány, amely összeköti az AI modelleket külső eszközökkel és adatforrásokkal.
-
-**✨ Fő jellemzők:**
-
-- 🔄 **Szabványosított Integráció**: AI-eszköz kapcsolatok univerzális interfésze
-- 🏛️ **Rugalmas Architektúra**: Helyi és távoli szerverek stdio/SSE közvetítéssel
-- 🧰 **Gazdag Ökoszisztéma**: Eszközök, parancsok és erőforrások egy protokollban
-- 🔒 **Vállalati Szintű**: Beépített biztonság és megbízhatóság
-
-**🎯 Miért fontos az MCP:**
-Ahogy az USB-C felszámolta a kábelkavalkádot, az MCP egyszerűsíti az AI-integrációkat. Egy protokoll, végtelen lehetőségek.
-
-### 🤖 Microsoft Foundry Toolkit Kiterjesztés VS Code-hoz
-
-A Microsoft zászlóshajó AI fejlesztői kiterjesztése, amely VS Code-ot AI erőművé alakítja.
-
-**🚀 Alapvető képességek:**
-
-- 📦 **Modellkatalógus**: Hozzáférés modellekhez az Azure AI, GitHub, Hugging Face, Ollama kínálatából
-- ⚡ **Helyi Inferencia**: ONNX-optimalizált CPU/GPU/NPU futtatás
-- 🏗️ **Agent Builder**: Vizualizált AI ügynökfejlesztés MCP integrációval
-- 🎭 **Többmodalitás**: Szöveg-, látás- és strukturált kimenet támogatás
-
-**💡 Fejlesztési előnyök:**
-
-- Konfiguráció nélküli modell telepítés
-- Vizualizált prompt tervezés
-- Valós idejű tesztelési környezet
-- Zökkenőmentes MCP szerver integráció
-
-## 📚 Tanulási Út
-
-### [🚀 1. modul: Microsoft Foundry Toolkit Alapjai](./lab1/README.md)
-
-**Időtartam**: 15 perc
-
-- 🛠️ Telepítsd és konfiguráld a Microsoft Foundry Toolkit-et VS Code-hoz
-- 🗂️ Fedezd fel a Modellkatalógust (100+ modell GitHub, ONNX, OpenAI, Anthropic, Google kínálatból)
-- 🎮 Sajátítsd el az Interaktív Játékteret valós idejű modellteszteléshez
-- 🤖 Építsd meg első AI ügynöködet az Agent Builderrel
-- 📊 Értékeld a modell teljesítményét beépített mutatókkal (F1, relevancia, hasonlóság, koherencia)
-- ⚡ Tanuld meg a kötegelt feldolgozást és a többmodalitás támogatását
-
-**🎯 Tanulási eredmény**: Funkcionális AI ügynök létrehozása mély Microsoft Foundry Toolkit ismeretekkel
-
-### [🌐 2. modul: MCP Microsoft Foundry Toolkittel](./lab2/README.md)
-
-**Időtartam**: 20 perc
-
-- 🧠 Sajátítsd el a Model Context Protocol (MCP) architektúráját és fogalmait
-- 🌐 Fedezd fel a Microsoft MCP szerver ökoszisztémáját
-- 🤖 Építs böngészőautomatizációs ügynököt Playwright MCP szerverrel
-- 🔧 Integráld az MCP szervereket a Microsoft Foundry Toolkit Agent Builderével
-- 📊 Konfiguráld és teszteld az MCP eszközöket az ügynökökön belül
-- 🚀 Exportáld és telepítsd MCP-vel támogatott ügynököket termelési alkalmazásra
-
-**🎯 Tanulási eredmény**: AI ügynök telepítése, amely külső eszközökkel erősített MCP-t használ
-
-### [🔧 3. modul: Haladó MCP Fejlesztés Microsoft Foundry Toolkit-kel](./lab3/README.md)
-
-**Időtartam**: 20 perc
-
-- 💻 Egyedi MCP szerverek létrehozása Microsoft Foundry Toolkit segítségével
-- 🐍 Konfiguráld és használd a legújabb MCP Python SDK-t (v1.9.3)
-- 🔍 Állítsd be és használd az MCP Inspector-t hibajavításhoz
-- 🛠️ Építs professzionális hibakeresési munkafolyamatokkal Weather MCP Szervert
-- 🧪 Hibakeresés MCP szervereken Agent Builderben és Inspector környezetben
-
-**🎯 Tanulási eredmény**: Egyedi MCP szerverek fejlesztése és hibakeresése modern eszközökkel
-
-### [🐙 4. modul: Gyakorlati MCP Fejlesztés – Egyedi GitHub Klón Szerver](./lab4/README.md)
-
-**Időtartam**: 30 perc
-
-- 🏗️ Valós GitHub Klón MCP Szerver építése fejlesztési munkafolyamatokhoz
-- 🔄 Okos tároló klónozás megvalósítása érvényesítéssel és hibakezeléssel
-- 📁 Intelligens könyvtárkezelés és VS Code integráció létrehozása
-- 🤖 GitHub Copilot Ügynök mód használata egyedi MCP eszközökkel
-- 🛡️ Termelésre alkalmas megbízhatóság és többplatformos kompatibilitás alkalmazása
-
-**🎯 Tanulási eredmény**: Termelésre kész MCP szerver telepítése, amely egyszerűsíti a valós fejlesztési munkafolyamatokat
-
-## 💡 Valós Alkalmazások és Hatás
-
-### 🏢 Vállalati Használati Esetek
-
-#### 🔄 DevOps Automatizáció
-
-Alakítsd át fejlesztési folyamataidat intelligens automatizációval:
-
-- **Okos Tárolókezelés**: AI-alapú kódellenőrzés és összevonási döntések
-- **Intelligens CI/CD**: Kódváltozások alapján automatikus pipeline-optimalizáció
-- **Hibakezelés Előszűrés**: Automatikus hibaklasszifikáció és hozzárendelés
-
-#### 🧪 Minőségbiztosítás Forradalma
-
-Emeld magasabb szintre a tesztelést AI-alapú automatizációval:
-
-- **Intelligens Tesztgenerálás**: Átfogó tesztesetek automatikus létrehozása
-- **Látványos Regressziós Tesztelés**: AI-vezérelt felhasználói felület változás-követés
-- **Teljesítményfigyelés**: Proaktív problémafelismerés és megoldás
-
-#### 📊 Adatfolyam Intelligencia
-
-Építs okosabb adatfeldolgozási munkafolyamatokat:
-
-- **Adaptív ETL Folyamatok**: Öntanuló adattranszformációk
-- **Anomália Észlelés**: Valós idejű adatminőség-figyelés
-- **Intelligens Útválasztás**: Okos adatáramlás-kezelés
-
-#### 🎧 Ügyfélélmény Javítás
-
-Teremts kivételes ügyfélinterakciókat:
-
-- **Kontextusérzékeny Támogatás**: AI ügynökök ügyfél-előzményekhez férnek hozzá
-- **Proaktív Hibamegoldás**: Előrejelző ügyfélszolgálat
-- **Többcsatornás Integráció**: Egységes AI élmény platformokon át
-
-## 🛠️ Előfeltételek és Beállítás
-
-### 💻 Rendszerkövetelmények
-
-| Összetevő | Követelmény | Megjegyzés |
-|-----------|-------------|-----------|
-| **Operációs rendszer** | Windows 10+, macOS 10.15+, Linux | Bármely modern OS |
-| **Visual Studio Code** | Legújabb stabil verzió | Kötelező a Microsoft Foundry Toolkit-hez |
-| **Node.js** | v18.0+ és npm | MCP szerver fejlesztéshez |
-| **Python** | 3.10+ | Választható Python MCP szerverekhez |
-| **Memória** | Minimum 8GB RAM | 16GB ajánlott helyi modellekhez |
-
-### 🔧 Fejlesztői Környezet
-
-#### Ajánlott VS Code Kiterjesztések
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Hibakereső** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Választható, de hasznos
-
-#### Választható Eszközök
-
-- **uv**: Modern Python csomagkezelő
-- **MCP Inspector**: Vizualizált hibakereső eszköz MCP szerverekhez
-- **Playwright**: Web automatizációs példákhoz
-
-## 🎖️ Tanulási Eredmények és Tanúsítvány Áttekintés
-
-### 🏆 Készség Mesterlista
-
-E műhely elvégzésével mesterszintű jártasságot érsz el a következőkben:
-
-#### 🎯 Alapvető Kompetenciák
-
-- [ ] **MCP Protokoll Mesterfogalom**: Mély architektúra- és implementációs minták ismerete
-- [ ] **Microsoft Foundry Toolkit Jártasság**: Szakértői szintű használat a gyors fejlesztéshez
-- [ ] **Egyedi Szerverfejlesztés**: MCP szerverek építése, telepítése és karbantartása termelési környezetben
-- [ ] **Eszköz Integráció Kiválóság**: Zökkenőmentes AI összekapcsolás létező fejlesztési munkafolyamatokkal
-- [ ] **Problémamegoldó Alkalmazás**: Tanult készségek alkalmazása valós üzleti kihívásokra
-
-#### 🔧 Technikai Készségek
-
-- [ ] Microsoft Foundry Toolkit beállítása és konfigurálása VS Code-ban
-- [ ] Egyedi MCP szerverek tervezése és megvalósítása
-- [ ] GitHub Modellek integrálása az MCP architektúrával
-- [ ] Automatizált tesztelési munkafolyamatok építése Playwright segítségével
-- [ ] AI ügynökök termelési környezetbe telepítése
-- [ ] MCP szerver teljesítményének hibakeresése és optimalizálása
-
-#### 🚀 Haladó Képességek
-
-- [ ] Vállalati szintű AI integrációk architektúrájának kidolgozása
-- [ ] AI alkalmazások biztonsági legjobb gyakorlatainak megvalósítása
-- [ ] Skálázható MCP szerver architektúrák tervezése
-- [ ] Egyedi eszközláncok létrehozása specifikus területekhez
-- [ ] Mások mentorálása AI-natív fejlesztésben
-
-## 📖 További Források
-
-- [MCP Specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Tároló](https://github.com/microsoft/vscode-ai-toolkit)
-- [MCP Szerver Mintagyűjtemény](https://github.com/modelcontextprotocol/servers)
-- [Legjobb Gyakorlatok Útmutató](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Biztonsági legjobb gyakorlatok
-
----
-
-**🚀 Készen állsz forradalmasítani AI fejlesztési munkafolyamatod?**
-
-Építsük együtt az intelligens alkalmazások jövőjét MCP-vel és Microsoft Foundry Toolkit-tel!
-
-## Mi következik
-
-Folytasd a következővel: [11. modul: MCP Szerver Gyakorlati Laborok](../11-MCPServerHandsOnLabs/README.md)
+# MCP-munkafolyamatok létrehozása a Microsoft Foundry Toolkit segítségével
+
+Az előző útmutató leckéje: [07. modul: Tanulságok a korai bevezetésből](../07-LessonsfromEarlyAdoption/README.md).
+Alkalmazd az MCP-vel kapcsolatos ismereteidet egy böngészőügynökre, egy időjárás-kiszolgálóra és egy
+hitelesített Git/szerkesztői munkafolyamatra.
+Ez a lecke a következőre épül: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ez a **középhaladó** kiegészítése a kezdő tanulási útnak. Először végezd el az
+MCP-kliensekről, -kiszolgálókról és -eszközökről szóló korábbi leckéket. Minden labor
+**45–90 percet**, vesz igénybe, a szoftvertelepítés, a letöltések és az esetleges felhő-
+erőforrások kiépítésének ideje nélkül. A laborok egymásra épülnek; az Inspector oldala
+választható segédanyag a 2–4. laborhoz.
+
+Az **ügynök** olyan alkalmazás, amely modell és eszközök segítségével hajt végre egy
+feladatot. A **gazdagép** futtatja az ügynököt, az MCP- **kliens** pedig összekapcsolja egy
+**kiszolgálóval,**, amely olyan képességeket tesz elérhetővé, mint például az eszközök. Az eszköz végrehajt
+egy műveletet; az erőforrás adatokat biztosít; az utasítás pedig újrafelhasználható üzenetsablont ad
+meg. A **telepítés** a szolgáltatódnál használt modell nevű példánya.
+Például a böngészős labor Python-ügynöke a gazdagép, `mcp.Client` pedig a
+kliens, a böngészőadapter pedig a kiszolgáló.
+**A stdio** szabványos bemeneten és kimeneten keresztül kapcsolja össze a helyi klienst és kiszolgálót.
+A Streamable HTTP ehelyett HTTP-kéréseket használ; a `127.0.0.1` a jelenlegi
+számítógép loopback-címe, nem nyilvános hálózati cím.
+
+## Tanulási útvonal
+
+| Labor | Amit megtanulsz | Futtatható példa |
+| --- | --- | --- |
+| [1: Modellek és ügynökök felfedezése](lab1/README.md) | Telepítések összehasonlítása, utasítások megtervezése, valamint a gazdagép-/kliens-/kiszolgáló-határ azonosítása | Ebben a kizárólag felhasználói felületet használó gyakorlatban nincs MCP-kiszolgáló |
+| [2: Böngészőügynök csatlakoztatása](lab2/README.md) | Eszközök felderítése, Chromium automatizálása, valamint az eszközhívások átalakítása egy modellszolgáltató számára | [Böngészőadapter és ügynök](lab2/code/README.md) |
+| [3: Időjárás-kiszolgáló létrehozása](lab3/README.md) | Típusos eszközök, erőforrások és utasítások közzététele; a stdio és a HTTP hibakeresése | [Időjárási példa](lab3/code/weather_mcp/README.md) |
+| [4: Fejlesztési munkafolyamat automatizálása](lab4/README.md) | GitHub-klónozás és szerkesztőindítások engedélyezése; tesztelés külső írási műveletek nélkül | [Git-/szerkesztői példa](lab4/code/github_mcp_server/README.md) |
+
+Az eredeti [műhelyvideó](https://youtu.be/r34Csn3rkeQ) és a képernyőképek
+megelőzték ezt az átállást. A régi Toolkit-sablonfájlok rekonstruálása helyett használd a
+verziókezelőben található kódot és parancsokat.
+
+## Verziók és előfeltételek
+
+A reprodukálható alapverzió a CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, és az opcionális Inspector **2.18.0** Node.js-szel **26.14.0 LTS**.
+A modellszolgáltatói és böngészőkönyvtári verziók tesztelt, elérhető verziók,
+nem pedig annak állításai, hogy ezek a legújabb közzétett csomagok.
+
+Először telepítsd a Pythont és a Gitet. A vizuális gyakorlatokhoz telepítsd a VS Code-ot,
+a Python és a Python Debugger bővítményeket, valamint a
+[Microsoft Foundry Toolkitet](https://github.com/microsoft/foundry-dev-tools).
+A GitHub Copilot használata nem kötelező. Az alapértelmezett böngészős és
+időjárásos/folyamatokhoz vagy az automatizált tesztekhez nincs szükség Azure-erőforrásra vagy hitelesítő adatokra.
+
+**Microsoft Foundry** a termék jelenlegi neve. A Toolkit felületének címkéi és a
+szolgáltatók elérhetősége a bővítmény verziójától és a fióktól függ. A modell
+telepítési neve a saját erőforrásodhoz tartozik; ne helyettesítsd egy régi képernyőképen szereplő modell nevével. Az opcionális ügynök a
+következőt használja:
+[Azure OpenAI a Microsoft Foundry Models v1 API-jában](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+a `/openai/v1/`régi GitHub Models-végpont helyett, és nem egy elavult előzetes API-t használ.
+
+## A teljes modul telepítése és tesztelése
+
+Futtasd ezeket a PowerShell-parancsokat ebből a könyvtárból. A rövid virtuális környezeti
+útvonal elkerüli a Windows örökölt maximális elérésiút-hosszkorlátját a `pywin32` függőség telepítésekor.
+Új környezetet használj, ne egy másik projekt interpreterét.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Nem nulla számú tesztre és nulla hibára számíts. Az ügynök alapértelmezett futtatása elindítja a
+Chromiumot, megnyit egy mellékelt oldalt, és kiírja a `resultType: "complete"` értékét, amely
+`structuredContent.title` egyenlő ezzel: `MCP browser lesson`. Nem hív meg modellt.
+macOS-en és/Linuxon használd a `python3`következőt, egy rövid útvonalat, például `/tmp/mcp10-env`ezt, valamint annak a
+környezetnek a `bin/python`beállítását; a Playwright Linuxos rendszerkövetelményeinek telepítésére is szükség lehet.
+`python -m playwright install --with-deps chromium`.
+
+A beküldött zárolófájlok pontos függőségverziókat és hash-eket rögzítenek. A pip alternatívájaként telepítsd az uv-t,
+vagy alternatív megoldásként telepítsd az uv-t **0.13.10** és futtasd a következőt:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Ezek forrásból futtatott leckék, nem telepített Python-disztribúciók. Ha egy
+csomagtárhely nem érhető el, használj jóváhagyott tükröt, vagy oldd meg a TLS-
+problémát; ne kapcsold ki a tanúsítvány-ellenőrzést. Lásd:
+[Inspector telepítése](inspector/README.md) az opcionális, forrásból történő összeállítási útmutatóért.
+
+### Függőségek módosítása
+
+Tartsd `pyproject.toml`, `uv.lock`szinkronban a következőkkel: `requirements.lock` . Szándékos függőségmódosítás után használd a dokumentált uv-verziót, hogy újrageneráld
+mindkét zárolófájlt ebből a könyvtárból:
+a dokumentált uv-verzióval ebből a könyvtárból:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Szükség esetén frissítsd a fenti verzióalapot. A Sample validációs munkafolyamata
+ellenőrzi, hogy a jegyzék megegyezik-e a következővel: `uv.lock` , illetve hogy a hash-ellenőrzött
+követelmények egyeznek-e egy rögzített exporttal. Ezután mindkét dokumentált telepítési
+útvonalat teszteli különálló, tiszta környezetekben, beleértve a helyi HTTP-kliens-/kiszolgáló-
+teszteket, valamint a böngészőügynök alapértelmezett, helyi oldalt használó folyamatát. Ezek az ellenőrzések nem
+ellenőrzik az opcionális élő modellhozzáférést, az Azure-ba való bejelentkezést vagy a külső GitHub-írási műveleteket.
+
+## A kapcsolat megértése
+
+Ezekben a példákban a felderítés lehetővé teszi, hogy a kliens megismerje a kiszolgáló identitását,
+a támogatott verziókat és képességeket. A kliens ezt használja:
+`Client(..., mode="2026-07-28")` ezt követően
+`client.session.send_discover("2026-07-28")`, ellenőrzi a típusos választ,
+és alkalmazza azt. Ezzel megkerüli azt a szintetikus felderítési gyorsítótárat, amelyet
+a kifejezett verziómód tölt fel. Ellenőrzi a meghirdetett verziót, és soha nem
+vált vissza a `initialize`beállításra. A 2.3.0-s SDK kezeli a kérésenkénti verziót, a kliensképességeket,
+valamint az identitás-metaadatokat, a HTTP- `Mcp-Method`/`Mcp-Name` fejléceket, a kiszolgáló identitását,
+a gyorsítótárra vonatkozó jelzéseket és a `resultType`beállítást. Minden HTTP-kérés önálló; a
+példák nem használnak `Mcp-Session-Id`funkciót, folytatható SSE-t vagy implicit kapcsolatállapotot.
+
+A tesztek az SDK útvonalait vizsgálják az eszközök, az erőforrások és az utasítások esetében. A tesztekben
+szintetikus időjárás-adatok, ideiglenes helyi Git-tárház, rögzített szerkesztőhívás
+és szimulált szolgáltatói válaszok szerepelnek. Nem hoznak létre GitHub-
+tárházakat, nem nyitnak meg szerkesztőt, nem telepítenek Azure-ba, és nem okoznak modellköltséget.
+
+## Biztonságos csatlakoztatás és üzembe helyezés
+
+Asztali eszközökhöz részesítsd előnyben a stdio-t. A HTTP csak a következőhöz kötődik: `127.0.0.1`; a Host/Origin engedélyezési listája engedélyezve van.
+A felhőben futó ügynök nem fér hozzá a helyi loopback-címhez.
+A labor HTTP-kiszolgálói nem rendelkeznek hitelesítéssel, és nem éles használatra szánt szolgáltatások.
+Ne tedd őket elérhetővé nyilvános alagutakon keresztül, és ne módosítsd a kötési címet
+erre `0.0.0.0` gyors megoldásként.
+
+Éles használathoz alkalmazz TLS-t, közönséghez kötött tokeneket használó MCP-hitelesítést,
+felhasználónkénti eszközengedélyeket, kifejezett eredet-engedélyezési listát, kvótákat, időkorlátokat
+és elkülönített munkafolyamatokat. Ne továbbítsd a szolgáltatói hitelesítő adatokat MCP-kiszolgálóknak, és ne
+fogadd el a kiszolgáló/oldalán megjelenő szöveget a módosítások végrehajtására felhatalmazó utasításként. Telepítés előtt tekintsd át az
+[MCP biztonsági ajánlásait](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+.
+
+## Hibaelhárítás
+
+- Ha a `python --version` verzió nem 3.13.17, telepítsd ezt a verziót, majd hozd létre újra a
+  környezetet a zárolófájl telepítése előtt.
+- Ha a Chromium nincs telepítve, futtasd újra a `playwright install chromium` parancsot
+  ugyanazzal az `$python` interpreterrel, amellyel az ügynököt futtatod.
+- Ha a 3001-es port már használatban van, állítsd le a másik kiszolgálót, mielőtt elindítod a
+  következőt, vagy állítsd be a `PORT` értékét, és frissítsd a kliens URL-címét.
+- Ha a `server/discover` időtúllépéssel leáll, ellenőrizd a Python-verziót, a környezetet és a
+  kiszolgáló hibáit. A futtatás csak akkor sikeres, ha a felderítés befejeződik.
+- Egy fixture-t használó teszt nem bizonyítja, hogy működik egy élő szolgáltató, a GitHub-klónozás
+  vagy az asztali gazdagép. Az egyes laborok opcionális, éles használatú lépéseit külön kövesd.
+
+## Következő lépések
+
+Kezdd a következővel: [1. labor](lab1/README.md). A 4. labor után folytasd a
+[11. modul: Gyakorlati laborok MCP-kiszolgálókhoz](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

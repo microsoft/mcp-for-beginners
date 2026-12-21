@@ -1,356 +1,342 @@
-# Model Context Protocol (MCP) kezdőknek – Tanulmányi útmutató
+# MCP kezdőknek – tanulási útmutató
 
-Ez a tanulmányi útmutató áttekintést nyújt a „Model Context Protocol (MCP) kezdőknek” tananyag tárról és tartalmáról. Használd ezt az útmutatót, hogy hatékonyan navigálj a táron, és a legtöbbet hozd ki a rendelkezésre álló forrásokból.
+Haladj végig öt szakaszon az MCP megértésétől a saját integráció létrehozásán, biztonságossá tételén és alkalmazásán át.
+Kezdd a [fő README-fájllal](./README.md), használd az alábbi tanulási
+útvonalat a tanulás megtervezéséhez, és tartsd kéznél a
+[szójegyzéket](./00-Introduction/glossary.md) az ismeretlen kifejezésekhez.
 
-## A tár bemutatása
+Ez a lecke az MCP-specifikáció [2026-07-28-as verzióját](https://modelcontextprotocol.io/specification/2026-07-28).
+célozza. A specifikációt és a hivatkozott tantervi belépési pontokat 2026. december 3-án ellenőriztük. Egy lecke célzott verziója nem garantálja, hogy minden
+külső gazdagép vagy szolgáltatás támogatja azt; kövesd az adott lecke kompatibilitási megjegyzéseit.
+A lecke célzott verziója nem garantálja, hogy minden külső gazdagép vagy szolgáltatás támogatja azt; kövesd az adott lecke kompatibilitási megjegyzéseit.
 
-A Model Context Protocol (MCP) egy szabványosított keretrendszer az AI-modellek és a kliensalkalmazások közötti interakciókhoz. Eredetileg az Anthropic hozta létre, az MCP-t jelenleg a tágabb MCP közösség tartja karban az hivatalos GitHub szervezet révén. Ez a tár egy átfogó tananyaggal szolgál gyakorlati kódpéldákkal C#, Java, JavaScript, Python és TypeScript nyelveken, AI fejlesztők, rendszertervezők és szoftvermérnökök számára.
+## Válaszd ki az útvonaladat
 
-## Vizualizált tananyag térkép
+- **Ha most ismerkedsz az MCP-vel:** Kezdd itt: [Megértés](#stage-1-understand), majd végezd el a
+  [Létrehozás](#stage-2-build), [Biztonságossá tétel](#stage-3-secure)és
+  [Alkalmazás](#stage-4-apply) szakaszokat, mielőtt választanál egy [További elmélyülés](#stage-5-go-further) témát.
+- **Opcionális gyorsított útvonal:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Becsült idő: 180–345 perc (körülbelül 3–6 óra), a beállítási idő nélkül.** Ez az útvonal
+  kihagyja a Létrehozás leckéit; térj vissza hozzájuk a [2. szakaszból](#stage-2-build) mielőtt
+  LLM-kliensekre, gazdagépintegrációkra vagy távoli átviteli módokra támaszkodnál.
+- **Már készítettél helyi kiszolgálót:** Ellenőrizd a Megértés és a Létrehozás mérföldköveit,
+  majd kezdd a Biztonságossá tétel szakasznál. Válassz egy programozási nyelvet, ne próbáld ki az összes megvalósítást.
+- **Felhőhozzáférés nélkül szeretnél tanulni:** Haladj végig a Megértés szakaszon, majd végezd el a Létrehozás helyi
+  kiszolgáló-/és kliensgyakorlatait. A modell- és identitásszolgáltatóval, valamint az üzembe helyezéssel kapcsolatos
+  gyakorlatoknak külön előfeltételeik vannak; ne hozz létre szolgáltatásokat
+  csak azért, hogy elolvasd a tantervet.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Mielőtt belevágsz
 
-## A tár szerkezete
+A Megértés szakaszhoz nem kell MCP-tapasztalat vagy felhőfiók. A Létrehozás szakaszhoz tudnod kell
+fájlt szerkeszteni és terminálparancsot futtatni egy támogatott nyelven.
+Használd a [Kezdő lépések](./03-GettingStarted/README.md) útmutatót az adott nyelv
+futásidejének, csomagkezelőjének és szerkesztőjének előkészítéséhez. Minden mintaprojekt README-fájlja tartalmazza a saját
+függőségeit és parancsait.
 
-A tároló tizenkét fő részre tagolódik, mindegyik az MCP különféle aspektusaira fókuszál:
+A [gazdagép](./00-Introduction/glossary.md#host) kezeli a modellhez való hozzáférést és az engedélyeket;
+az [ügyfelei](./00-Introduction/glossary.md#client) kommunikálnak a
+[kiszolgálókkal](./00-Introduction/glossary.md#server). A modell javasolhat egy
+[eszköz](./00-Introduction/glossary.md#tool) hívást, de nem ő az MCP-kliens.
+Kezdj egy helyi számológéppel, mielőtt valódi adatokat vagy írásra képes eszközöket csatlakoztatnál.
 
-1. **Bevezetés (00-Introduction/)**
-   - A Model Context Protocol áttekintése
-   - Miért fontos a szabványosítás az AI folyamatokban
-   - Gyakorlati felhasználási esetek és előnyök
+**A szintek a belépéshez szükséges készségeket jelölik:** Kezdő szint: nincs korábbi MCP-tapasztalat;
+középhaladó szint: tudsz helyi eszközt építeni és megvizsgálni; haladó szint: emellett tesztelni is tudod, és el tudod magyarázni az engedélyezési határait.
+középhaladó szint: tudsz helyi eszközt építeni és megvizsgálni; haladó szint: emellett tesztelni is tudod, és el tudod magyarázni az engedélyezési határait.
 
-2. **Alapfogalmak (01-CoreConcepts/)**
-   - Ügyfél-szerver architektúra
-   - A protokoll kulcsfontosságú elemei
-   - Üzenetküldési minták az MCP-ben
-   - Aktuális specifikáció: [Mi változott az MCP-ben: a 2026-07-28-as specifikáció](./01-CoreConcepts/mcp-2026-07-28.md) – az állapotmentes protokollmag, a kiterjesztések keretrendszere, valamint a gyökér/sampling/naplózás elavulások
+**Az időtartamok tervezési becslések, nem mért teljesítési idők.** Számolj
+20–40 perccel egy fogalmi vagy esettanulmány-olvasmányra, 45–90 perccel egy szokásos
+gyakorlati leckére, és 60–120 perccel egy haladó integrációra. A kivételeket
+alább jelezzük. Az időbecslések nem tartalmazzák a futtatókörnyezet telepítését, a letöltéseket, a felhő-erőforrások létrehozását
+és a hibaelhárítást. A navigációs indexek és az alternatív nyelvi megoldások
+nem számítanak további, időzített leckének.
 
-3. **Biztonság (02-Security/)**
-   - Biztonsági fenyegetések MCP-alapú rendszerekben
-   - A megvalósítások védelmének legjobb gyakorlatai
-   - Hitelesítési és jogosultságkezelési stratégiák
-   - Gyakorlati [CIMD és DCR jogosultságminta](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Átfogó biztonsági dokumentáció**:
-     - MCP biztonsági legjobb gyakorlatok
-     - Azure tartalombiztonsági megvalósítási útmutató
-     - MCP biztonsági vezérlők és technikák
-     - MCP legjobb gyakorlatok gyorsreferencia
-   - **Kulcsfontosságú biztonsági témák**:
-     - Prompt injekció és eszközmérgezési támadások
-     - Munkamenet eltérítés és „confused deputy” problémák
-     - Token átengedési sebezhetőségek
-     - Túlzott engedélyek és hozzáférésvezérlés
-     - Ellátási lánc biztonsága AI komponensek esetén
-     - Microsoft Prompt Shields integráció
+## Ötszakaszos tanulási útvonal
 
-4. **Első lépések (03-GettingStarted/)**
-   - Környezet beállítása és konfigurálása
-   - Alap MCP szerverek és kliens létrehozása
-   - Integráció meglévő alkalmazásokkal
-   - Beleértve:
-     - Az első szerver megvalósítása
-     - Kliens fejlesztés
-     - LLM kliens integráció
-     - VS Code integráció
-     - Server-Sent Events (SSE) szerver
-     - Haladó szerverhasználat
-     - HTTP streaming
-     - AI Toolkit integráció
-     - Tesztelési stratégiák
-     - Telepítési irányelvek
+| Szakasz | Cél | Akkor léphetsz tovább, ha már tudod... |
+| --- | --- | --- |
+| [1. Megértés](#stage-1-understand) | Elmagyarázni a protokollt és annak határait | Megkülönböztetni a gazdagépet, a klienst, a kiszolgálót, az eszközt, az erőforrást és a promptot. |
+| [2. Létrehozás](#stage-2-build) | Helyi kiszolgálót és klienst futtatni és megvizsgálni | Eszközhívást kezdeményezni, megvizsgálni annak argumentumait és eredményét, valamint elmagyarázni az átviteli módot. |
+| [3. Biztonságossá tétel](#stage-3-secure) | Megvédeni a hozzáférést az integráció megosztása előtt | Megkülönböztetni a hitelesítést a jogosultság-ellenőrzéstől, és elutasítani a jogosulatlan műveleteket. |
+| [4. Alkalmazás](#stage-4-apply) | Tesztelni és valós helyzetben használni az integrációt | Bemutatni egy sikeres tesztet, elmagyarázni egy hibát, és megindokolni az üzembe helyezés biztonsági intézkedéseit. |
+| [5. További elmélyülés](#stage-5-go-further) | Szakterületet választani vagy közreműködni | Elvégezni egy kiválasztott ágat, és dokumentálni a feltételezéseit, illetve korlátait. |
 
-5. **Gyakorlati megvalósítás (04-PracticalImplementation/)**
-   - SDK-k használata különböző programozási nyelveken
-   - Hibakeresési, tesztelési és validációs technikák
-   - Újrahasznosítható prompt sablonok és munkafolyamatok kialakítása
-   - Mintaprojektek megvalósítási példákkal
+Minden leckének egyetlen **elsődleges szakasza van** az alábbiakban. A mappaszámok változatlanok maradnak:
+a tanulási sorrend nem egyszerűen a könyvtárak sorrendje. A támogató mintaprojektek és megoldások
+README-fájljai ugyanahhoz a szakaszhoz tartoznak, mint a szülőleckéjük. A hivatkozásokhoz és a
+szójegyzékhez bármelyik szakaszban visszatérhetsz.
 
-6. **Haladó témák (05-AdvancedTopics/)**
-   - Kontextus mérnöki technikák
-   - Foundry ügynök integráció
-   - Többmodalitású AI munkafolyamatok
-   - OAuth2 hitelesítési bemutatók
-   - Valós idejű keresési képességek
-   - Valós idejű streaming
-   - Gyökér kontextusok megvalósítása
-   - Útválasztási stratégiák
-   - Mintavételezési technikák
-   - Skálázási megközelítések
-   - Biztonsági megfontolások
-   - Entra ID biztonsági integráció
-   - Webes keresés integráció
-   - Ellenséges többügynökös érvelés (vita minták)
+## 1. szakasz: Megértés
 
-7. **Közösségi hozzájárulások (06-CommunityContributions/)**
-   - Hogyan járulj hozzá kódhoz és dokumentációhoz
-   - Együttműködés GitHubon keresztül
-   - Közösség által hajtott bővítések és visszajelzések
-   - Különféle MCP kliensek használata (Claude Desktop, Cline, VSCode)
-   - Népszerű MCP szerverekkel való munka, beleértve a képgenerálást is
+**Belépési feltétel:** Nincs szükség MCP-tapasztalatra. **Szint:** Kezdő.
+Ebben a sorrendben olvass; a szójegyzéket referenciaként használd, ne bemagolandó anyagként.
 
-8. **Tanulságok a korai alkalmazásból (07-LessonsfromEarlyAdoption/)**
-   - Való életbéli megvalósítások és sikertörténetek
-   - MCP alapú megoldások építése és telepítése
-   - Trendek és jövőbeli útiterv
-   - **Microsoft MCP szerver útmutató**: Átfogó útmutató 10 termékérett Microsoft MCP szerverhez, többek között:
-     - Microsoft Learn Docs MCP szerver
-     - Azure MCP szerver (15+ speciális csatlakozó)
-     - GitHub MCP szerver
-     - Azure DevOps MCP szerver
-     - MarkItDown MCP szerver
-     - SQL Server MCP szerver
-     - Playwright MCP szerver
-     - Dev Box MCP szerver
-     - Microsoft Foundry MCP szerver
-     - Microsoft 365 Agents Toolkit MCP szerver
+| Sorrend | Lecke | Becsült idő |
+| --- | --- | --- |
+| 1 | [00 Bevezetés](./00-Introduction/README.md) | 20–40 perc |
+| 2 | [01 Alapfogalmak](./01-CoreConcepts/README.md) | 20–40 perc |
+| 3 | [A 2026-07-28-as specifikáció](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 perc |
 
-9. **Legjobb gyakorlatok (08-BestPractices/)**
-   - Teljesítmény finomhangolás és optimalizálás
-   - Hibamentes MCP rendszerek tervezése
-   - Tesztelés és ellenállósági stratégiák
+**Ellenőrzőpont:** Írd le, hogyan használ egy gazdagép egy klienst kiszolgáló hívására, és adj egy-egy példát
+az alábbiakra: [erőforrás](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt), valamint eszköz. Magyarázd el, miért nem ad jogosultságot egy eszköz
+leírása annak végrehajtására. Ezután folytasd a Létrehozás szakasszal.
 
-10. **Esettanulmányok (09-CaseStudy/)**
-    - **Hét átfogó esettanulmány** az MCP sokoldalúságának bemutatására különböző helyzetekben:
-    - **Azure AI utazási ügynökök**: Többügynökös összehangolás Azure OpenAI és AI kereséssel
-    - **Azure DevOps integráció**: Munkafolyamat automatizálása YouTube adatfrissítésekkel
-    - **Valós idejű dokumentáció lekérés**: Python konzol kliens HTTP streaminggel
-    - **Interaktív tanulmányi terv generátor**: Chainlit webalkalmazás beszélgető AI-val
-    - **Szerkesztőbeli dokumentáció**: VS Code integráció GitHub Copilot munkafolyamatokkal
-    - **Azure API menedzsment**: Vállalati API integráció MCP szerver létrehozással
-    - **GitHub MCP Regiszter**: Ökoszisztéma fejlesztés és ügynök integrációs platform
-    - Megvalósítási példák vállalati integrációra, fejlesztői termelékenységre és ökoszisztéma fejlesztésre
+## 2. szakasz: Létrehozás
 
-11. **Gyakorlati műhelymunka (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Átfogó gyakorlati műhelymunka MCP és AI Toolkit egyesítésére
-    - Intelligens alkalmazások készítése AI modellek és valós eszközök összekapcsolásával
-    - Gyakorlati modulok az alapoktól, egyedi szerverfejlesztésen át a termelésbe vitelekig
-    - **Labor felépítése**:
-      - Labor 1: MCP szerver alapjai
-      - Labor 2: Haladó MCP szerver fejlesztés
-      - Labor 3: AI Toolkit integráció
-      - Labor 4: Termelési telepítés és skálázás
-    - Labor-alapú tanulás lépésről lépésre
+**Belépési feltétel:** A Megértés ellenőrzőpontjának teljesítése és egy konfigurált programozási környezet.
+**Szint:** Kezdő. Először végezd el a
+[környezet beállítását](./03-GettingStarted/README.md), majd haladj végig az alapvető leckéken a megadott sorrendben.
+Az LLM-klienshez szükség van az adott leckében leírt szolgáltatói konfigurációra;
+ne helyezz hitelesítő adatokat forrásfájlokba.
 
-12. **MCP szerver adatbázis integráció laborok (11-MCPServerHandsOnLabs/)**
-    - **Átfogó 13 laborból álló tanulási útvonal** termékérett MCP szerverek építésére PostgreSQL integrációval
-    - **Valódi kereskedelmi elemző megvalósítás** a Zava Retail felhasználási esettel
-    - **Vállalati szintű minták**, beleértve Row Level Security (RLS), szemantikus keresést és multi-tenant adat-hozzáférést
-    - **Teljes labor struktúra**:
-      - **Laborok 00-03: Alapok** – Bevezetés, architektúra, biztonság, környezet beállítás
-      - **Laborok 04-06: MCP szerver építése** – Adatbázis tervezés, MCP szerver megvalósítás, eszközfejlesztés
-      - **Laborok 07-09: Haladó funkciók** – Szemantikus keresés, tesztelés és hibakeresés, VS Code integráció
-      - **Laborok 10-12: Termelés és legjobb gyakorlatok** – Telepítés, monitorozás, optimalizálás
-    - **Technológiák**: FastMCP keretrendszer, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Tanulási eredmények**: Termékérett MCP szerverek, adatbázis integrációs minták, AI-vezérelt elemzés, vállalati biztonság
+| Sorrend | Lecke | Becsült idő |
+| --- | --- | --- |
+| 1 | [03.01 Az első kiszolgálód](./03-GettingStarted/01-first-server/README.md) | 45–90 perc |
+| 2 | [03.02 Kliens](./03-GettingStarted/02-client/README.md) | 45–90 perc |
+| 3 | [03.03 Kliens LLM-mel](./03-GettingStarted/03-llm-client/README.md) | 45–90 perc |
+| 4 | [03.04 VS Code-integráció](./03-GettingStarted/04-vscode/README.md) | 45–90 perc |
+| 5 | [03.05 stdio átviteli mód](./03-GettingStarted/05-stdio-server/README.md) | 45–90 perc |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 perc |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 perc |
+| Opcionális | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 perc |
+| Opcionális | [03.12 MCP-gazdagépek konfigurálása](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 perc |
+| Opcionális – felhő szükséges | [03.16 Mi az a Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, fizetős erőforrások) | 30–45 perc |
 
-13. **Eszközök (12-tooling/)**
-    - MCP használata a Copilot alkalmazásban és más eszközökben
+A 03.02 leckéhez a [teljes klienspéldák](./03-GettingStarted/02-client/complete_examples.md)
+opcionális kiegészítő anyagok, nem újabb, időzített alaplépések.
 
-## További források
+Az opcionális leckék alternatív gazdagép-/eszközökkel való gyakorlást jelentenek, nem minden későbbi lecke előfeltételei
+. Tartsd szem előtt az általuk felsorolt szerkesztő- és fiókkövetelményeket.
+Ha nincs modell-szolgáltatói fiókod, előbb végezd el a helyi kiszolgáló/és kliens
+feladatait, valamint az átviteli módokkal kapcsolatos gyakorlatokat; az LLM-feladatra később is visszatérhetsz.
 
-A tár tartalmaz további támogató forrásokat:
+Az Inspectorhoz használd a javított 2.18.0-s kiadást, és válaszd a modern protokollt.
+Ha a csomagtárolódban nem érhető el ez a verzió,
+[az Inspector útmutatója](./03-GettingStarted/13-mcp-inspector/README.md) hivatkozik egy
+forrásból összeállítható CLI-alternatívára. Ne használd helyette az érintett 2.17.0-s kiadást.
 
-- **Képek mappa**: Tartalmaz diagramokat és illusztrációkat, melyek a tananyag folyamán használatosak
-- **Fordítások**: Többnyelvű támogatás, automatikus dokumentáció fordításokkal
-- **Hivatalos MCP források**:
-  - [MCP dokumentáció](https://modelcontextprotocol.io/)
-  - [MCP specifikáció](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub tár](https://github.com/modelcontextprotocol)
+**Ellenőrzőpont:** Kezdeményezz számológéphívást a klienseden keresztül, vizsgáld meg az eredményt,
+és magyarázd el a különbséget a [stdio](./00-Introduction/glossary.md#stdio) és a
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+között. Ha hasznos, már most [gyakorold a 03.08 Tesztelés lecke helyi ellenőrzéseit](./03-GettingStarted/08-testing/README.md)
+; ennek elsődleges szakasza az Alkalmazás. A hitelesítés nélküli példákat tartsd helyben,
+majd folytasd a Biztonságossá tétel szakasszal, mielőtt érzékeny adatokat használnál vagy megosztanád a kiszolgálót.
 
-## Hogyan használd ezt a tárat
+## 3. szakasz: Biztonságossá tétel
 
-1. **Sorrend szerinti tanulás**: Kövesd a fejezeteket sorrendben (00-tól 11-ig) egy strukturált tanulási élményhez.
-2. **Nyelvspecifikus fókusz**: Ha egy konkrét programozási nyelv érdekel, nézd át a mintakönyvtárakat a preferált nyelven készült megvalósításokért.
-3. **Gyakorlati megvalósítás**: Kezdd az „Első lépések” résszel, hogy beállítsd a környezeted, és létrehozd első MCP szervered és kliensed.
-4. **Haladó felfedezés**: Ha már kényelmes vagy az alapokkal, merülj el a haladó témákban tudásod bővítésére.
-5. **Közösségi részvétel**: Csatlakozz az MCP közösséghez GitHub beszélgetéseken és Discord csatornákon, hogy kapcsolatba kerülj szakértőkkel és fejlesztőtársaiddal.
+**Belépési feltétel:** A Létrehozás ellenőrzőpontjának teljesítése. **Szint:** A gyakorlati feladatokhoz középhaladó;
+a biztonsági áttekintés kezdőknek is megfelelő. A kiegészítő olvasmányoknak
+alább saját szintbesorolásuk van.
+Mielőtt hitelesítő adatokat adnál az alkalmazásodhoz, olvasd el az áttekintést.
 
-## MCP kliensek és eszközök
+| Sorrend | Lecke | Becsült idő |
+| --- | --- | --- |
+| 1 | [02 Biztonsági áttekintés](./02-Security/README.md) | 20–40 perc |
+| 2 | [03.11 Egyszerű hitelesítés](./03-GettingStarted/11-simple-auth/README.md) | 60–120 perc |
+| 3 | [05 OAuth-jogosultság-ellenőrzés](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 perc |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 perc |
 
-A tananyag különféle MCP klienseket és eszközöket tárgyal:
+Az Entra-gyakorlathoz szükség van a bérlő/alkalmazás-konfigurációjára, amelyet a lecke
+README-fájlja ismertet. Ha nincs ilyen hozzáférésed, olvasd el a megoldás tervét erőforrások létrehozása nélkül.
+Az egyszerű hitelesítés vagy egy önálló
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) bemutató nem helyettesíti
+az MCP HTTP-jogosultság-ellenőrzési folyamatát.
 
-1. **Hivatalos kliensek**:
-   - Visual Studio Code
-   - MCP Visual Studio Code-ban
-   - Claude Desktop
-   - Claude VSCode-ban
-   - Claude API
+Szükség szerint használd ezeket a Biztonságossá tétel szakaszhoz tartozó kiegészítő olvasmányokat. A nagyvállalati
+ellenőrzőlisták opcionális referenciák, nem előfeltételei az első helyi kiszolgálónak.
 
-2. **Közösségi kliensek**:
-   - Cline (terminál alapú)
-   - Cursor (kódszerkesztő)
-   - ChatMCP
-   - Windsurf
+| Olvasmány vagy gyakorlat | Szint | Becsült idő |
+| --- | --- | --- |
+| [Biztonsági ajánlott eljárások](./02-Security/mcp-security-best-practices.md) | Középhaladó–haladó | 30 perc |
+| [Biztonsági intézkedések](./02-Security/mcp-security-controls.md) | Haladó | 40 perc |
+| [Az ajánlott eljárások gyorsreferenciája](./02-Security/mcp-best-practices.md) | Középhaladó | 30 perc |
+| [Az Azure Content Safety alapfogalmai](./02-Security/azure-content-safety.md) | Kezdő–középhaladó | 20 perc |
+| [Az Azure Content Safety megvalósítása](./02-Security/azure-content-safety-implementation.md) (tervezési referencia) | Középhaladó | 20 perc |
+| [A CIMD és a régi DCR összehasonlítása](./02-Security/samples/cimd-dcr-auth/README.md) | Haladó | 60–120 perc |
 
-3. **MCP menedzsment eszközök**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[A CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) ismerteti a
+kliens metaadatait; [a DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+az elavult regisztrációs alternatíva.
 
-## Népszerű MCP szerverek
+**Ellenőrzőpont:** Magyarázd el a [hitelesítés](./00-Introduction/glossary.md#authentication)
+és a [jogosultság-ellenőrzés](./00-Introduction/glossary.md#authorization)közötti különbséget, azonosítsd,
+melyik szolgáltatás számára készült egy hozzáférési token, és mutasd be egy jogosulatlan
+kérés elutasítását a helyi gyakorlatban. Az OAuth- és Entra-leckék
+itt találhatók, noha az 05-ös modulban vannak tárolva. Térj vissza hozzájuk az
+üzembe helyezési lecke és minden identitásfüggő, további elmélyülést célzó integráció előtt.
 
-A tár különféle MCP szervereket mutat be, többek között:
+## 4. szakasz: Alkalmazás
 
-1. **Hivatalos Microsoft MCP szerverek**:
-   - Microsoft Learn Docs MCP szerver
-   - Azure MCP szerver (15+ speciális csatlakozóval)
-   - GitHub MCP szerver
-   - Azure DevOps MCP szerver
-   - MarkItDown MCP szerver
-   - SQL Server MCP szerver
-   - Playwright MCP szerver
-   - Dev Box MCP szerver
-   - Microsoft Foundry MCP szerver
-   - Microsoft 365 Agents Toolkit MCP szerver
+**Belépési feltétel:** A Biztonságossá tétel ellenőrzőpontjának teljesítése. **Szint:** Középhaladó.
+Térj vissza a 03-as modulhoz a teszteléshez és az üzembe helyezéshez, majd alkalmazd ezeket a készségeket
+a 04-es modulban, tekintsd át a megbízhatóságot a 08-as modulban, és válassz esettanulmányt a 09-es modulból.
+Az üzembe helyezéshez szükség van a leckében ismertetett, platformfüggő előfeltételekre, és
+költségekkel járhat; egy üzembe helyezési terv nem bizonyítja, hogy a környezet készen áll.
 
-2. **Hivatalos referencia szerverek**:
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+| Sorrend | Lecke | Becsült idő |
+| --- | --- | --- |
+| 1 | [03.08 Tesztelés](./03-GettingStarted/08-testing/README.md) | 45–90 perc |
+| 2 | [03.09 Üzembe helyezés](./03-GettingStarted/09-deployment/README.md) | 60–120 perc |
+| 3 | [04 Gyakorlati megvalósítás](./04-PracticalImplementation/README.md) | 60–120 perc |
+| 4 | [04 Lapozás](./04-PracticalImplementation/pagination/README.md) | 45–90 perc |
+| Opcionális gyakorlat | [04 Gyorsítótárazás](./04-PracticalImplementation/caching/README.md) | 30–45 perc |
+| 5 | [08 Ajánlott eljárások](./08-BestPractices/README.md) | 20–40 perc |
+| Opcionális gyakorlat | [08 Megbízhatósági sidecarok](./08-BestPractices/reliability-sidecars/README.md) | 60–120 perc |
+| Opcionális gyakorlat | [08 Eszköztervezés](./08-BestPractices/tool-design/README.md) | 60–90 perc |
+| 6 | [09 Esettanulmányok áttekintése](./09-CaseStudy/README.md) | 20–40 perc |
 
-3. **Képgenerálás**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Az alapgyakorlatok után válassz egy esettanulmányt. Ezek választható lehetőségek, nem követelmény, hogy minden hivatkozott szolgáltatást
+üzembe helyezz:
 
-4. **Fejlesztői eszközök**:
-   - Git MCP
-   - Terminál vezérlés
-   - Kódtámogató
+| Esettanulmány | Becsült idő |
+| --- | --- |
+| [Utazási ügynökök](./09-CaseStudy/travelagentsample.md) | 20–40 perc |
+| [Azure DevOps és YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 perc |
+| [Dokumentáció-visszakeresés, tanulási tervek és szerkesztőintegráció](./09-CaseStudy/docs-mcp/README.md) | 45–90 perc |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 perc |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 perc |
+| [Közösségi közzététel](./09-CaseStudy/publora-social-publishing.md) | 20–40 perc |
 
-5. **Speciális szerverek**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Ellenőrzőpont:** Futtasd a kiválasztott mintához tartozó ellenőrzéseket, magyarázz el egy várható
+hibát, és azonosítsd a külső szolgáltatási és engedélyezési követelményeket.
+A megosztás előtt térj vissza a Biztonság részhez, és a konfiguráció
+módosítása után ismételd meg a Tesztelést. Folytasd egy Továbbhaladási ággal; nem kell minden ágat teljesítened.
 
-## Hozzájárulás
+## 5. szakasz: Haladj tovább
 
-Ez a tár örömmel fogadja a közösség hozzájárulásait. A Közösségi hozzájárulások rész tartalmaz útmutatást, hogyan járulhatsz hozzá hatékonyan az MCP ökoszisztémához.
+**Belépési feltétel:** Teljesítsd az ellenőrzőpontot, valamint az alábbi ág előfeltételeit.
+A célodat támogató témákat válaszd ki, ne az összes haladó leckét olvasd el
+a könyvtár sorrendjében. A [haladó témák tárgymutatója](./05-AdvancedTopics/README.md)
+és a [minták tárgymutatója](./05-AdvancedTopics/samples/README.md) összekapcsolja az olvasnivalókat
+a megvalósításukkal. Az OAuth és az Entra továbbra is a Biztonság részhez tartozik.
 
-----
+### Bővítsd a megvalósításodat
 
-*Ezt a tanulmányi útmutatót utoljára 2026. szeptember 9-én frissítették. Tükrözi az MCP
-Specifikációt `2026-07-28`, a jelenlegi protokoll felülvizsgálatot. Néhány gyakorlati
-példa kifejezetten a `2025-11-25` verzióhoz van kötve, miközben SDK-k és eszközök
-az állapotmentes protokoll API-kat használják.*
+**Szint:** Haladó. Kiindulásként használd a tesztelt helyi kiszolgálódat.
+A szolgáltatói háttérrel rendelkező témákhoz szükség van a leckékben megnevezett
+hitelesítő adatokra és erőforrásokra; a szolgáltatón keresztüli közvetlen generálás nem az elavult MCP Sampling funkció.
+A közvetlen generálási feladathoz válassz egy támogatott,
+a Responses API-val és a reasoning-effort beállításokkal kompatibilis telepítést. Ellenőrizd a lecke
+előfeltételeit és költségeit; a helyi tesztekhez nem kell felhőfiók.
+
+| Lecke | További előfeltétel vagy fókusz | Becsült idő |
+| --- | --- | --- |
+| [03.10 Haladó kiszolgálóhasználat](./03-GettingStarted/10-advanced/README.md) | Eszközök, erőforrások és promptok | 60–120 perc |
+| [03.14 Kérdezz meg egy felhasználót vagy egy modellt (áthelyezve)](./03-GettingStarted/14-sampling/README.md) | A régi könyvjelzők kedvéért megőrizve; a 3.18-as leckére mutat (kérdezz meg egy felhasználót) és az 5.6-os vagy a 3.3-as lecke (kérdezz meg egy modellt) | 5 perc |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Apps-támogatással rendelkező kompatibilis gazdaalkalmazás | 60–120 perc |
+| [03.16 Mi az a Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (nem kötelező – felhő szükséges) | Azure-előfizetés és egy Toolboxszal rendelkező Foundry-projekt (fizetős erőforrások) | 30–45 perc |
+| [03.17 Állapot nélküli kérések és explicit fogantyúk](./03-GettingStarted/17-stateless-core/README.md) | Az első kiszolgáló/kliensleckéi; Python, TypeScript vagy C# (A Java- és Rust-portok csak az alapvető kommunikációt fedik le); felhőfüggőség nélkül | 45–60 perc |
+| [03.18 Többkörös felhasználói bevitel](./03-GettingStarted/18-multi-round-trip/README.md) | Állapot nélküli kérések; Python, TypeScript vagy C#; nem érzékeny helyi bevitel; URL-mód Pythonban, Java-klienssel az URL-mód kompatibilitásához | 45–60 perc |
+| [03.19 Feliratkozások és változási események](./03-GettingStarted/19-subscriptions/README.md) | Állapot nélküli kérések és gyorsítótárazási labor; csak Python; felhőfüggőség nélkül | 30–45 perc |
+| [03.20 Novemberi partner migrálása és a használt protokoll bizonyítása](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Állapot nélküli kérések; Python-labor, migrációs kártyákkal Pythonhoz, TypeScripthöz, C-hez#, Javához és Rusthoz; felhőfüggőség nélkül | 60–75 perc |
+| [05 Azure-integráció](./05-AdvancedTopics/mcp-integration/README.md) | Azure-konfiguráció éles használathoz | 60–120 perc |
+| [05 Multimodalitás](./05-AdvancedTopics/mcp-multi-modality/README.md) | Modell/szolgáltatói támogatás a kiválasztott médiatípusokhoz | 60–120 perc |
+| [05 OAuth-telepítési terv függelék](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (nem kötelező) | [Helyi OAuth-lecke](./05-AdvancedTopics/mcp-oauth2-demo/README.md) és [esettanulmányok](./09-CaseStudy/README.md) | 60–120 perc |
+| [05 Explicit kontextus](./05-AdvancedTopics/mcp-root-contexts/README.md) | Erőforrás-URI-k és jogosultságkezelés | 60–120 perc |
+| [05 Útválasztás](./05-AdvancedTopics/mcp-routing/README.md) | Kérések kezelése és eszközsémák | 60–120 perc |
+| [05 Modell közvetlen meghívása](./05-AdvancedTopics/mcp-sampling/README.md) | Explicit modell-szolgáltatói konfiguráció, költségkorlátok és hozzájárulás | 60–120 perc |
+| [05 Skálázás](./05-AdvancedTopics/mcp-scaling/README.md) | A megbízhatósági és telepítési leckék alkalmazása | 60–120 perc |
+| [05 Biztonsági megerősítés](./05-AdvancedTopics/mcp-security/README.md) | Először térj vissza a Biztonság részhez | 60–120 perc |
+| [05 Webes keresőeszköz mintája](./05-AdvancedTopics/web-search-mcp/README.md) | SerpAPI-hitelesítő adatok élő kereséshez | 60–120 perc |
+| [05 Valós idejű adatfolyam](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP és megszakítás | 60–120 perc |
+| [05 Valós idejű keresés](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Keresési munkafolyamat és az eredmények kezelése | 60–120 perc |
+| [05 Foundry-ügynök integrációja](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Foundry-konfiguráció az éles integrációhoz | 60–120 perc |
+| [05 Kontextustervezés](./05-AdvancedTopics/mcp-contextengineering/README.md) | Explicit kontextus és eszközeredmények | 60–120 perc |
+| [05 Egyéni transzportok](./05-AdvancedTopics/mcp-transport/README.md) | Szabványos transzportok és JSON-RPC | 60–120 perc |
+| [05 Protokollfunkciók](./05-AdvancedTopics/mcp-protocol-features/README.md) | Felderítés, metaadatok és hibák | 60–120 perc |
+| [05 Ellenséges többügynökös következtetés](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Ügynökök vezénylése és korlátozott eszközhozzáférés | 60–120 perc |
+| [05.18 Hosztolt ügynök Foundry Toolboxszal](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (nem kötelező – felhő szükséges) | 03.16-os lecke; Azure-előfizetés, Toolboxszal rendelkező Foundry-projekt és üzembe helyezett modell (fizetős erőforrások); csak Python vagy .NET | 60–90 perc |
+| [05.19 Béta-bővítmények: Skills, Server Cards és Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (választható) | Protokollfunkciók; csak Python; helyi, lekérdezési módú Events-fixture | 45–60 perc |
+| [05.20 Tasks-bővítmény: feladat visszaadása, nem ígéret](./05-AdvancedTopics/mcp-tasks/README.md) | Protokollfunkciók; Python vagy C#; helyi feladattároló | 60–75 perc |
+| [05.21 Átjáróházirend: a ténylegesen továbbított kérés engedélyezése](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Állapot nélküli kérések és OAuth-alapok; Python vagy TypeScript; helyi kibocsátó; az opcionális APIM-házirend nincs alkalmazva | 75–90 perc |
+| [05.22 Vállalati hitelesítés: ki bocsátotta ki ezt a tokent, és kinek?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth-alapok és a [biztonsági lecke](./02-Security/README.md); Python vagy TypeScript; csak helyi kibocsátók, Entra- vagy Okta-bérlő nélkül | 60–90 perc |
+
+### Tanulás a közösségtől
+
+**Szint:** Középhaladó. Hozz egy konkrét kérdést vagy egy megvitatandó kisebb módosítást.
+Olvasd el a 06-os, majd a 07-es részt; a kiszolgáló útmutatóját hivatkozásként használd, ne pedig minden felsorolt integráció
+ajánlásaként.
+
+| Lecke | Becsült idő |
+| --- | --- |
+| [06 Közösségi hozzájárulások](./06-CommunityContributions/README.md) | 20–40 perc |
+| [06 A felfedezhetőség nem egyenlő a bizalommal](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 perc |
+| [07 A korai bevezetés tanulságai](./07-LessonsfromEarlyAdoption/README.md) | 20–40 perc |
+| [07 Microsoft MCP-kiszolgáló útmutató](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 perc |
+
+### Teljes munkafolyamat összeállítása
+
+**Szint:** Középhaladó. Kövesd a
+[10. modul előfeltételeit](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+a Pythonhoz, a Githez, a szerkesztőhöz és a kiválasztott böngészős/modellgyakorlatokhoz.
+Végezd el ezeket a laborokat sorrendben:
+
+| Labor | Becsült idő |
+| --- | --- |
+| [10.1 Modellek és ügynökök felfedezése](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 perc |
+| [10.2 Böngészőügynök csatlakoztatása](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 perc |
+| [10.3 Időjárási kiszolgáló összeállítása](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 perc |
+| [10.4 Fejlesztési munkafolyamat automatizálása](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 perc |
+
+### Adatbázisból történő információ-visszakeresés hozzáadása
+
+**Szint:** Haladó. Használd az
+[adatbázis- és RAG-labor áttekintését](./11-MCPServerHandsOnLabs/README.md)
+offline gyakorlatok vagy konfigurált PostgreSQL- és/Azure-feladatok kiválasztásához.
+Ismerd meg a [RAG-ot](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+és a [beágyazásokat](./00-Introduction/glossary.md#embedding) alkalmazási fogalmakként,
+ne újabb MCP-primitívekként. Kövesd sorrendben a laborokat; egyetlen alkalmazást építenek fel.
+
+| Labor | Becsült idő |
+| --- | --- |
+| [11.00 Bevezetés](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 perc |
+| [11.01 Architektúra](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 perc |
+| [11.02 Biztonság](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 perc |
+| [11.03 Beállítás](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 perc |
+| [11.04 Adatbázis](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 perc |
+| [11.05 MCP-kiszolgáló](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 perc |
+| [11.06 Eszközök](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 perc |
+| [11.07 Szemantikus keresés](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 perc |
+| [11.08 Tesztelés](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 perc |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 perc |
+| [11.10 Üzembe helyezés](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 perc |
+| [11.10 Választható: két valódi replika](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 perc |
+| [11.11 Monitorozás](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 perc |
+| [11.12 Ajánlott eljárások](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 perc |
+
+### Másik gazdaalkalmazás felfedezése
+
+**Szint:** Középhaladó. Használd az
+[eszközök áttekintését](./12-tooling/README.md) és ellenőrizd a gazdaalkalmazás által támogatott
+protokollrevíziót és engedélyezési modellt, mielőtt kiszolgálót csatlakoztatsz.
+
+| Lecke | Becsült idő |
+| --- | --- |
+| [12.01 MCP a GitHub Copilot alkalmazásban](./12-tooling/01-copilot-app/README.md) | 45–90 perc |
+
+**Ellenőrzőpont:** Magyarázd el, mit ad hozzá a kiválasztott ág, hajtsd végre újra a helyi
+gyakorlatot, ahol elérhető, és különböztesd meg a helyi tesztadatokat az éles szolgáltató
+viselkedésétől. A transzportok, a hitelesítő adatok, az adathozzáférés
+vagy a mellékhatások módosításakor térj vissza a Tesztelés és a Biztonság részhez.
+
+## Tanulj tovább
+
+A [szószedetben](./00-Introduction/glossary.md) találod a fogalmak meghatározásait, az
+[hivatalos MCP-dokumentációban](https://modelcontextprotocol.io/) a protokollra vonatkozó
+útmutatást, az [MCP GitHub-szervezetben](https://github.com/modelcontextprotocol)
+pedig az SDK és a specifikáció fejlesztését követheted.
+
+Ha egy kisebb fejlesztéssel szeretnél hozzájárulni, kövesd a
+[Közösségi hozzájárulások](./06-CommunityContributions/README.md).
+A tananyag nyelvspecifikus mintákat, forráskód-illusztrációkat és
+automatikusan generált fordításokat is tartalmaz; a forrás módosításához kiindulásként használd az angol leckét és a hozzá tartozó minta
+README-fájlját.
 
 ---
 

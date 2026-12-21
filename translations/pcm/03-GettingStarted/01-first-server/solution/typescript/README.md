@@ -1,82 +1,107 @@
-# How to run dis sample
+# Run dis sample
 
-E good make you install `uv` but e no dey compulsory, check [instructions](https://docs.astral.sh/uv/#highlights)
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+## Wetin you go learn
+
+Start server and check im tool, resource, and prompt.
+
+## Wetin you need
+
+You need [Node.js](https://nodejs.org/) 26.14.0 LTS, wey get `npm` and `npx`. Use LTS release wey dem still support.
+Dis sample go wit [your first server](../../README.md). E get
+addition tool, greeting resource, and code-review prompt. Run di commands
+wey dey below from dis directory.
+
+## Concepts
+
+Tool dey do action, resource dey provide data, and prompt dey give
+message wey you fit use again. Stdio dey carry MCP messages through process standard
+input and output.
 
 ## -1- Install di dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- Run di sample
+## -2- Build di sample
 
 ```bash
 npm run build
 ```
 
+Dis dey compile `src/index.ts` go inside `build/index.js`.
+
+## -3- Run di sample
+
+```bash
+npm start
+```
+
+Di server dey use stdio transport, so e no dey print anything and e dey wait for client for stdin. Press `Ctrl+C` to stop am.
+
 ## -4- Test di sample
 
-Wen di server dey run for one terminal, open another terminal and run dis command:
+You no need make di server from step 3 dey run: di inspector go start im own copy of di server. Run dis command:
 
 ```bash
 npm run inspector
 ```
 
-Dis go start one web server wey get visual interface wey go allow you test di sample.
+Dis suppose start web server wey get visual interface wey you fit use test di sample.
 
-Wen di server don connect:
+Once di server don connect:
 
-- Try make you list tools and run `add`, wit args 2 and 4, you go see 6 for di result.
-- Go resources and resource template, call "greeting", type one name and you go see greeting wit di name wey you provide.
+- try list tools and run `add`, with args 2 and 4, you suppose see 6 for di result.
+- go to resources and resource templates, then select `greeting`, type name and you suppose see greeting wey get di name wey you provide.
+- go to prompts and select `review-code`, type some code and you suppose see prompt wey dey ask you to review am.
 
 ### Testing for CLI mode
 
-Di inspector wey you run na Node.js app and `mcp dev` na wrapper wey dey around am.
-
-You fit launch am directly for CLI mode by running dis command:
+Di inspector wey you run na Node.js app. You fit launch am for CLI mode too by running dis command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-Dis go list all di tools wey dey available for di server. You go see dis output:
+Dis dey list di server tools. Di output get one `add` tool wey get numeric
+`a` and `b` inputs, like di one wey dey below; extra metadata fit show:
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-To invoke one tool, type:
+To call tool, type:
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-You go see dis output:
+Di returned text get `3`, like di one wey dey below; extra metadata
+fit show:
 
 ```text
 {
@@ -85,18 +110,55 @@ You go see dis output:
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+To read greeting resource, type:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+Di returned content get greeting, like di one wey dey below; extra
+metadata fit show:
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> E dey usually faster to run di inspector for CLI mode dan for browser.
-> Read more about di inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Troubleshooting
+
+If your npm registry no fit find Inspector 2.18.0, use di
+[instructions to build from source](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+to build im CLI instead. Di CLI wey dem build from source dey separate from di web UI.
+
+## Check wetin you don understand
+
+Inspector need di server from step 3 to keep running? No. Inspector
+dey start im own server.
+
+## Summary
+
+Di server dey make tool, resource template, and prompt available through stdio.
+
+## Wetin to do next
+
+Continue with [your first client](../../../02-client/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transleshion service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transleshion. Even as we dey try make am correct, abeg no forget say automatik transleshion fit get mistake or no dey accurate well. Di original dokyument wey dey for im native language na di one wey you go take as di main source. For important informashon, e good make you use professional human transleshion. We no go fit take blame for any misunderstanding or wrong meaning wey fit happen because you use dis transleshion.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

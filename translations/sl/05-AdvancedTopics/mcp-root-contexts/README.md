@@ -1,149 +1,127 @@
-# MCP Rooti (zastarala funkcija)
+# Izrecni kontekst in ročaji, ki jih ustvari strežnik
 
-> [!WARNING]
-> Rooti so od MCP `2026-07-28` zastareli. Ostajajo v tej reviziji zaradi
-> združljivosti in so primerni za odstranitev v prvi različici specifikacije,
-> izdani 28. julija 2027 ali pozneje. Nove implementacije naj posredujejo
-> imenike ali datoteke preko parametrov orodja, URI-jev virov ali strežniške
-> konfiguracije.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Primer uporablja Python **3.13.17** in uradni `mcp` SDK **2.3.0**.
 
-## Pregled
+**Faza 5 · Napredno · Predvideno 60–120 minut**, brez časa za nastavitev, prenose,
+in zagotavljanje virov v oblaku. Dokončajte [Modul 09](../../09-CaseStudy/README.md)
+in pripravite [lokalno testno okolje](../README.md#run-and-validate).
+Ročica je neprosojen identifikator, ki se uporablja za sklicevanje na stanje, shranjeno na strežniku. OS pomeni
+operacijski sistem.
 
-Rooti omogočajo MCP klientu, da strežniku sporoči, katere lokacije v datotečnem sistemu so relevantne
-za trenutni zahtevek. Root vsebuje zahtevan `file://` URI in neobvezno
-čitljivo ime.
+## Učni cilji
 
-Rooti so informativne namige. Niso kontejnerji zgodovine pogovora,
-protokolarne seje ali mehanizem za nadzor dostopa. Protokol ne
-zagotavlja, da strežnik ostane znotraj navedenih rootov.
+- Kontekst izrecno posredujte prek argumentov orodij in URI-jev virov.
+- Ločite izbiro konteksta od dovoljenja za dostop do podatkov.
+- Ustvarite, uporabljajte, pustite, da poteče, in prekličite neprosojen ročaj konteksta.
+- Oblikujte stanje med klici brez sej protokola.
 
-## Cilji učenja
+## Zakaj to nadomešča Roots
 
-Do konca te lekcije boste lahko:
+Aplikacija pogosto potrebuje več klicev, ki se nanašajo na isti dokument. To
+ne zahteva, da odjemalec oglašuje korene datotečnega sistema ali da si strežnik zapomni
+inicializirano povezavo. Izberite enega od treh trenutno uporabljenih vzorcev:
 
-- Razložili, kaj rooti predstavljajo in česa ne predstavljajo.
-- Prepoznali trenutni večkrožni potek `roots/list`.
-- Neodvisno uporabljali varnostne kontrole od rootov.
-- Migrirali nove implementacije na podprte alternative.
+| Zahteva | Vzorec |
+| --- | --- |
+| Majhen kontekst | Kot argument posredujte ime dokumenta z dovoljenega seznama |
+| Vsebina, ki jo je mogoče nasloviti | Branje `lesson://documents/weather` |
+| Stanje med klici | Kot argument posredujte neprosojni ročaj, ki ga je ustvaril strežnik |
 
-## Podatki o rootih
+Niti URI niti ročica nista odločitev o avtorizaciji. Podana pot datotečnega sistema
+ne podeljuje dovoljenja za branje te poti.
 
-Klient vrne vsak root kot `file://` URI z neobveznim prikaznim imenom:
+## Zaženite primer
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Iz `05-AdvancedTopics`, namestite [zahteve z zaklenjenimi različicami](../../../../05-AdvancedTopics/requirements.txt)
+v navideznem okolju, nato zaženite:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Klienti naj razkrijejo samo lokacije, ki jih je odobril uporabnik. Strežniki naj
-rezultat obravnavajo kot usmeritev glede relevantnih datotek, ne kot dokaz za avtorizacijo.
+Ta [strežnik](../../../../05-AdvancedTopics/samples/advanced_server.py) uporablja majhen seznam dovoljenih javnih dokumentov
+namesto da bi sprejemal poljubne poti datotečnega sistema. Ta
+[odjemalec](../../../../05-AdvancedTopics/samples/advanced_client.py) odpre `weather`, posreduje vrnjeni
+ročaj funkciji `read_context`, in ga zapre v `finally` bloku. Uporablja
+`Client(..., mode="2026-07-28")`; ni inicializacijskega rokovanja.
 
-## MCP 2026-07-28 potek
+Ta `ContextStore` poveže vsak ročaj z lokalnim subjektom OS in poskrbi, da poteče
+po 60 sekundah ter ob vsakem branju znova preveri seznam dovoljenih dokumentov. Preklic
+odstrani ročaj. Neznani, pretečeni, ročaji z napačnim lastnikom in preklicani ročaji povzročijo
+isto napako, zato klicatelji ne morejo ugotoviti, ali gre za ročaj drugega uporabnika.
 
-Klient, ki podpira roote, deklarira to zmožnost pri vsakem zahtevku:
+To je **primer konteksta, ki uporablja samo stdio**. Njegova vezava na uporabnika operacijskega sistema je ustrezna
+za lokalno zagnan podproces, ne pa za skupni oddaljeni strežnik HTTP. Različica v produkciji
+mora identiteto pridobiti iz preverjene vmesne programske opreme za avtentikacijo,
+ne pa iz argumenta orodja, metapodatkov odjemalca ali poljubne glave zahteve.
+Če jih potrebuje več replik, shranite ročice v pooblaščeno skupno zaledno shrambo.
+Ohranite preverjanje poteka veljavnosti in avtorizacije pri vsakem postopku, tudi če je ročica
+kriptografsko nepredvidljiva.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Dokažite, da je klicatelju B zavrnjen dostop do ročaja klicatelja A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` v
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) zažene dva odjemalca v istem procesu
+za delo z enim skupnim `ContextStore`, s principaloma `alice` in `bob`,
+ter se dogovori za `2026-07-28`. Alice odpre kontekst in dobi ročaj. Bob
+ponovno uporabi točno ta ročaj in prejme isto `Context unavailable` napako kot pri
+ponarejenem ročaju, zato napaka ne razkrije, da ročaj obstaja. Bobov
+`close_context` prav tako ne uspe, Alice pa lahko tudi pozneje še vedno bere. Odstranite
+`entry.principal != principal` preverjanje v `ContextStore.read` in ta preizkus
+odpove. Ročaj označuje stanje; klicatelju nikoli ne podeljuje pooblastil.
+
+## MRTR ni seja
+
+Ko orodje potrebuje več neobčutljivih vhodnih podatkov, vrnite `InputRequiredResult`
+in odjemalcu dovolite, da prvotno operacijo ponovi z `inputResponses`.
+Ta [lekcija o protokolu](../mcp-protocol-features/README.md) ponazarja ta potek.
+Če uporabite `requestState`, povežite stanje, zaščiteno pred posegi, z varnostnim subjektom,
+operacijo, parametre in kratek rok veljavnosti; na strani strežnika zagotovite enkratno uporabo, kadar
+operacija to zahteva. Ta primer ne potrebuje `requestState` ker njegova
+izbira ciljnega občinstva vpliva samo na kratko poročilo, namenjeno samo branju.
+
+## Vaja
+
+Zaženite kontekstne teste, nato na seznam dovoljenih dokumentov strežnika dodajte tretji dokument.
+Preverite, ali neznano ime, niz za prehajanje po imenikih, napačen lastnik, potekel ročaj,
+in zaprt ročaj ne uspejo. Pojasnite, kje bi avtentikacija posredovala identiteto pri
+oddaljeni uvedbi.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Med obdelavo zahtevka klienta lahko strežnik vrne
-`InputRequiredResult`, ki vsebuje zahtevo za vnos `roots/list`:
+## Zgodovina: kako je Roots deloval nekoč
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Pred `2026-07-28`je lahko strežnik poslal nenaročeno `roots/list` zahtevo
+> da bi izvedel, katere imenike je odjemalec izpostavil. Roots je zastarel v
+> `2026-07-28` in ga je mogoče odstraniti 2027-07-28 ali pozneje; ta
+> datum ni obljuba, da bo odstranjen. Strežnik, ki še vedno potrebuje Roots za
+> združljivost, zanje zaprosi v rezultatu MRTR `input_required` in ne kot
+> zahtevi, ki jo sproži strežnik. Roots nikoli niso bili meja za nadzor dostopa: odjemalec
+> jih ne uveljavlja, zato strežnik še vedno odobri vsako pot.
+> Naučite se uporabljati izrecne argumente, URI-je virov in ročaje, ki jih ustvari strežnik, namesto tega,
+> kot kaže ta lekcija.
 
-Klient zbere odobrene roote in ponovno pošlje prvotni zahtevek z
-ustreznimi `inputResponses` in nespremenjenim `requestState`. Ta večkrožni vzorec
-ohranja protokol brezstatusen; ni rokopisa `initialize` ali
-protokolne seje.
+## Preveri in povzemi
 
-## Zastaralo vedenje 2025-11-25
+Ali posedovanje ročaja dokazuje, da je klicatelj pooblaščen za branje dokumenta? Ne. Ta
+strežnik mora pri vsakem branju preveriti klicatelja in rok veljavnosti. Ta lokalni primer poveže
+ročaje z uporabnikom operacijskega sistema; storitev v skupni rabi potrebuje avtenticiranega varnostnega subjekta in
+ustrezno skupno shrambo.
 
-Pri MCP `2025-11-25` so klienti objavljali roote med inicializacijo. Strežnik
-je lahko poslal neposredno zahtevo `roots/list`, klient pa je lahko poslal
-`notifications/roots/list_changed`, ko so se rooti spremenili.
+## Reference
 
-Ta življenjski cikel je zastarelo vedenje. Ne kombinirajte njegovih primerov inicializacije ali
-obvestil z implementacijo `2026-07-28`.
+- [Zastarele funkcionalnosti in njihove zamenjave](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Življenjski cikel brez stanja](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Zahteve z večkratnimi krogi izmenjave](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Priporočene nadomestitve
+## Kaj sledi
 
-### Parametri orodja
-
-Naredite zahtevan imenik ali datoteko eksplicitno v shemi orodja:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI-ji virov
-
-Uporabite MCP vire, kadar lahko strežnik razkrije relevantne datoteke preko stabilnih
-URI-jev. To ohranja odkrivanje in pridobivanje eksplicitno.
-
-### Strežniška konfiguracija
-
-Za fiksne namestitve konfigurirajte dovoljena imenike ob zagonu strežnika.
-To je pogosto bolj jasno kot jih odkrivati med klicem orodja.
-
-## Varnostne zahteve
-
-Ne glede na izbrano nadomestilo:
-
-- Pridobite soglasje uporabnika pred razkritjem lokacij v datotečnem sistemu.
-- Kanonizirajte in validirajte poti, da preprečite prestop.
-- Neodvisno izvajajte avtorizacijo in peskovnik.
-- Dovoljenja ponovno preverjajte, ko se datoteka dostopa, ne samo ob navajanju.
-- Izogibajte se vračanju občutljivih poti v dnevnikih ali sporočilih o napakah.
-
-## Glavne ugotovitve
-
-- Rooti opisujejo relevantne lokacije datotečnega sistema; ne shranjujejo stanja
-  pogovora.
-- Rooti so usmeritve, ne meja nadzora dostopa.
-- MCP `2026-07-28` nosi zmožnost na zahtevo in uporablja
-  `InputRequiredResult` za `roots/list`.
-- Nove implementacije naj uporabijo parametre orodja, URI-je virov ali strežniško
-  konfiguracijo.
-
-## Dodatni viri
-
-- [Rooti v MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Register zastarelih funkcij](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Kaj je spremenjeno v MCP: Specifikacija 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Prejšnje:** [večmodalna vsebina](../mcp-multi-modality/README.md) ·
+**Naslednje:** [usmerjanje](../mcp-routing/README.md).
 
 ---
 

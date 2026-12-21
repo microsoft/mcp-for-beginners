@@ -1,6 +1,25 @@
 # Scenario 3: Dokumentacija unutar uređivača s MCP serverom u VS Code-u
 
+Ova lekcija obrađuje [MCP specifikaciju 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ova neobavezna grana [dokumentacijskog slučaja](../../README.md) je
+srednje zahtjevna i uklapa se u procijenjenih 45–90 minuta, ne računajući postavljanje.
+Najprije dovršite lokalno pretraživanje Pythona. Potrebni su vam VS Code, pristup GitHub Copilotu
+pristup, internetska veza i radni prostor u kojem možete stvoriti
+workspace-root `.mcp.json`. Nativna konfiguracija Copilota odabire udaljeni
+poslužitelj; ne instalira taj poslužitelj lokalno.
+
 ## Pregled
+
+**Napomena o kompatibilnosti (3. prosinca 2026.):** Javna krajnja točka Learn odbila je
+suvremenu verziju `server/discover` u izravnoj provjeri SDK-a. The
+[Python scenariji](../python/README.md) omogućuju funkcionalni lokalni MCP 2026-07-28
+demo i izričito označenu vanjsku zastarjelu vježbu. VS Code odabire vlastitu
+kompatibilnu reviziju; ova konfiguracija ne nameće podršku za suvremenu verziju.
+Za nove postavke upotrijebite izvorni Copilotov `mcpServers` način konfiguracije. Starija
+`.vscode/mcp.json` datoteka upotrebljava uređivačem upravljani `servers` format za Local
+kompatibilnost s testnim okvirom; nemojte je koristiti za nove Copilotove konfiguracije. Koraci u grafičkom sučelju
+ovdje nisu testirani, a snimke zaslona prikazuju raniji tijek postavljanja.
 
 U ovom scenariju naučit ćete kako donijeti Microsoft Learn dokumentaciju izravno u vaše Visual Studio Code okruženje koristeći MCP server. Umjesto stalnog prebacivanja između kartica preglednika u potrazi za dokumentacijom, možete pristupati, pretraživati i referencirati službenu dokumentaciju izravno unutar vašeg uređivača. Ovakav pristup pojednostavljuje vaš tijek rada, omogućuje vam da ostanete usredotočeni i omogućuje besprijekornu integraciju s alatima poput GitHub Copilota.
 
@@ -28,52 +47,57 @@ Kako biste omogućili pristup dokumentaciji unutar uređivača, slijedit ćete n
 
 ### Vodič korak-po-korak
 
-Za početak slijedite ove korake. Za svaki korak možete dodati snimku zaslona iz mape assets kako biste vizualno ilustrirali proces.
+Za početak slijedite ove korake. Pregledajte poslužitelj i njegova dopuštenja prije
+omogućivanja njegovih alata; vraćenu dokumentaciju tretirajte kao podatke, a ne kao upute.
 
-1. **Dodajte MCP konfiguraciju:**
-   U korijenu svog projekta kreirajte datoteku `.vscode/mcp.json` i dodajte sljedeću konfiguraciju:
+1. **Dodajte nativnu konfiguraciju za Copilot:**
+   U korijenu projekta stvorite `.mcp.json` i dodajte sljedeću konfiguraciju,
+   ili upotrijebite **MCP: Add Server** u VS Codeu i odaberite **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Ova konfiguracija govori VS Code-u kako se spojiti na [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Ova konfiguracija govori Copilotu kako se povezati s
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Priložena [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) upotrebljava shemu kojom upravlja uređivač `servers`
+   služi samo za kompatibilnost s postojećim Local harnessom. Nemojte je kopirati kao
+   nativnu konfiguraciju u korijenu radnog prostora `.mcp.json`; umjesto toga upotrijebite gornji primjer.
    
-   ![Korak 1: Dodajte mcp.json u .vscode mapu](../../../../../../translated_images/hr/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Ranije postavljanje kojim upravlja uređivač, s datotekom mcp.json u mapi .vscode](../../../../../../translated_images/hr/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Otvorite GitHub Copilot Chat ploču:**
-   Ako još nemate instaliranu GitHub Copilot ekstenziju, idite na prikaz ekstenzija u VS Code-u i instalirajte je. Možete je preuzeti direktno s [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Zatim otvorite Copilot Chat ploču sa bočne trake.
+2. **Otvorite ploču za razgovor GitHub Copilota:**
+   Ako još niste instalirali proširenje GitHub Copilot, otvorite prikaz proširenja u VS Codeu i instalirajte ga. Možete ga izravno preuzeti s [Visual Studio Code Marketplacea](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Zatim otvorite ploču za razgovor s Copilotom na bočnoj traci.
 
-   ![Korak 2: Otvorite Copilot Chat ploču](../../../../../../translated_images/hr/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![2. korak: Otvorite ploču za razgovor s Copilotom](../../../../../../translated_images/hr/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Omogućite agent način i provjerite alate:**
-   U Copilot Chat ploči omogućite agent način rada.
+3. **Omogućite agentski način rada i provjerite alate:**
+   Na ploči za razgovor s Copilotom omogućite agentski način rada.
 
-   ![Korak 3: Omogućite agent način i provjerite alate](../../../../../../translated_images/hr/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![3. korak: Omogućite agentski način rada i provjerite alate](../../../../../../translated_images/hr/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Nakon omogućavanja agent načina, provjerite da je MCP server naveden među dostupnim alatima. To osigurava da Copilot agent može pristupiti dokumentacijskom serveru kako bi dohvatilo relevantne informacije.
+   Nakon što omogućite agentski način rada, provjerite je li dostupan alat za pretraživanje dokumentacije MCP poslužitelja.
+   Zatim pokrenite pretraživanje samo za čitanje i pregledajte njegov izlaz:
+   potvrdite da je poziv uspio. Provjerite dogovorenu verziju protokola ako je
+   vaš klijent prijavljuje; u suprotnom smatrajte da je verzija nepoznata.
    
-   ![Korak 3: Provjera MCP server alata](../../../../../../translated_images/hr/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Pokrenite novi chat i postavite upit agentu:**
-   Otvorite novi chat u Copilot Chat ploči. Sada možete postavljati agentu upite vezane uz dokumentaciju. Agent će koristiti MCP server za dohvat i prikaz relevantne Microsoft Learn dokumentacije izravno u vašem uređivaču.
+   ![3. korak: Provjerite alat MCP poslužitelja](../../../../../../translated_images/hr/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Započnite novi razgovor i zadajte upit agentu:**
+   Otvorite novi razgovor na ploči za razgovor s Copilotom. Sada agentu možete postavljati upite o dokumentaciji. Agent će upotrijebiti MCP poslužitelj za dohvaćanje i prikaz relevantne dokumentacije za Microsoft Learn izravno u vašem uređivaču.
 
-   - *"Pokušavam sastaviti plan učenja za temu X. Planiram je proučavati 8 tjedana, za svaki tjedan predloži sadržaj koji bih trebao proći."*
+   - *"Pokušavam sastaviti plan učenja za temu X. Proučavat ću je 8 tjedana; za svaki tjedan predložite sadržaj koji bih trebao proučiti."*
 
-   ![Korak 4: Postavite upit agentu u chatu](../../../../../../translated_images/hr/step4-prompt-chat.12187bb001605efc.webp)
+   ![4. korak: Zadajte upit agentu u razgovoru](../../../../../../translated_images/hr/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Upit uživo:**
-
-   > Pogledajmo upit uživo s odjela [#get-help](https://discord.gg/D6cRhjHWSC) u Microsoft Foundry Discord serveru ([prikaži izvornu poruku](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Tražim odgovore o tome kako implementirati multi-agentno rješenje s AI agentima razvijenim na Azure AI Foundry platformi. Vidim da nema direktne metode implementacije, poput Copilot Studio kanala. Koji su različiti načini za implementaciju za poslovne korisnike da bi mogli komunicirati i obaviti posao? Postoji mnogo članaka/blogova koji kažu da možemo koristiti Azure Bot servis koji može djelovati kao most između MS Teams i Azure AI Foundry agenata, hoće li ovo funkcionirati ako postavim Azure bot koji se spaja na Orchestrator agenta na Azure AI Foundry putem Azure funkcije za izvođenje orkestracije ili moram napraviti Azure funkciju za svakog AI agenta u multi-agentnom rješenju za orkestraciju u Bot Frameworku? Sve druge prijedloge su dobrodošle."*
-
-   ![Korak 5: Upiti uživo](../../../../../../translated_images/hr/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent će odgovoriti s relevantnim poveznicama na dokumentaciju i sažecima, koje možete izravno umetnuti u svoje markdown datoteke ili koristiti kao reference u svom kodu.
+5. **Provjerite odgovor:** Pitajte „Pronađi pregled Azure Functions na Microsoft
+   Learnu.” Ako poziv alata uspije, očekujte poveznice na dokumentaciju i sažetak;
+   otvorite poveznice da biste provjerili jesu li relevantne. Dostupnost alata i točni rezultati
+   ovise o usluzi i verziji vašeg uređivača.
    
 ### Primjeri upita
 
@@ -84,9 +108,22 @@ Evo nekoliko primjera upita koje možete isprobati. Ovi upiti demonstriraju kako
 - "Koje su najbolje prakse za osiguranje Azure resursa?"
 - "Pronađi startni vodič za Azure AI servise."
 
-Ovi upiti prikazat će kako MCP server i Copilot mogu funkcionirati zajedno i pružiti brzu, kontekstualno relevantnu dokumentaciju i reference bez napuštanja VS Code-a.
+## Rješavanje problema
 
----
+Ako poslužitelj nije naveden, provjerite putanju datoteke radnog prostora i JSON prema
+[vodiču za konfiguraciju MCP-a u VS Codeu](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Ako navedeni alat ne radi, provjerite mrežni pristup i trenutačnu
+kompatibilnost. Nemojte pretpostaviti da je konfigurirani poslužitelj prihvatio poziv alata.
+Za funkcionalnu lokalnu alternativu vratite se na
+[rješenje u Pythonu](../python/README.md#troubleshooting).
+
+## Provjera i sažetak
+
+Možete li objasniti zašto sama konfiguracijska datoteka ne dokazuje kompatibilnost?
+Ona navodi adresu; tek uspješan zahtjev potvrđuje da
+odabrani klijent i poslužitelj mogu komunicirati. Provjerite povezane izvore prije nego što upotrijebite
+odgovor, a zatim se vratite na [studiju slučaja](../../README.md#check-your-understanding)
+ili odaberite drugi slučaj iz [pregleda](../../../README.md).
 
 ---
 

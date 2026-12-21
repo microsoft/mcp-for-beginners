@@ -1,47 +1,75 @@
-# Pokretanje ovog primjera
+# Python MCP klijent
 
-Preporučuje se instalacija `uv`, ali nije obavezno, vidi [upute](https://docs.astral.sh/uv/#highlights)
+Ova je lekcija usmjerena na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Kreirajte virtualno okruženje
+Pokrenite klijenta koji pokreće lokalni MCP poslužitelj i komunicira s njim.
 
-```bash
-python -m venv venv
-```
+## Što ćete naučiti
 
-## -1- Aktivirajte virtualno okruženje
+Otkrijte mogućnosti poslužitelja, pročitajte resurs i pozovite alat.
 
-```bash
-venv\Scripts\activate
-```
+## Preduvjeti
 
-## -2- Instalirajte ovisnosti
+Koristite CPython **3.13.17** i **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Postavite i pokrenite
 
-## -3- Pokrenite primjer
+Iz ovog direktorija:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Trebali biste vidjeti izlaz sličan:
+U sustavu macOS ili Linux aktivirajte pomoću `source .venv/bin/activate`.
+Klijent pokreće `server.py` putem stdioa uz `sys.executable`, otkriva
+poslužitelj, izlistava alate i resurse, čita `greeting://World`te poziva
+`add(1, 7)`. Rezultat alata je `{"result": 8}`.
+Stdio znači da procesi razmjenjuju poruke putem standardnog ulaza i izlaza;
+`sys.executable` označava Pythonov interpreter koji pokreće klijent.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Što ćete naučiti
+
+`Client(..., mode="2026-07-28")` sprječava automatski povratak na zastarjelo
+rukovanje (početnu razmjenu za pregovaranje o protokolu). Način rada s fiksiranjem predmemorira
+sintetički rezultat otkrivanja: vrijednost generirana
+lokalno, umjesto primljene s poslužitelja. Zbog toga,
+`session.discover()` može vratiti rezultat bez kontaktiranja poslužitelja. Klijent
+izričito upotrebljava `send_discover("2026-07-28")`, provjerava `DiscoverResult`, i
+preuzima vraćeni rezultat za daljnje zahtjeve.
+Objekti tipiziranih rezultata izlažu `.tools`, `.resources`, i `.resource_templates`;
+nisu samo obični popisi.
+
+Iz korijena repozitorija pokrenite
+[zajedničke Python testove](../../../tests/python/README.md).
+Oni također izvršavaju klijent iz drugog radnog direktorija.
+
+Za neobveznu lokalnu vježbu traženja koda pogledajte
+[traženje koda putem stdio-a](./code-lookup/README.md). Istražuje razliku
+između odabira mape, dopuštenja procesa i izloženosti podataka modela.
+
+Izvorni uzorak: [službeni SDK klijentski transporti](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Otklanjanje poteškoća
+
+Ako klijent ne može uvesti `mcp`, aktivirajte okruženje u kojem ste instalirali
+ovisnosti. Ako otkrivanje ne uspije, provjerite izlaz pogreške i potvrdite da su
+datoteke klijenta i poslužitelja prisutne u ovom direktoriju rješenja.
+
+## Provjerite svoje razumijevanje
+
+Zašto ovaj klijent šalje izričit zahtjev za otkrivanje? Sam način rada s pinanjem može
+vratiti predmemorirani sintetički rezultat umjesto povezivanja s poslužiteljem.
+
+## Sažetak
+
+Klijent pokreće poslužitelj, otkriva njegove mogućnosti i poziva alat.
+
+## Što slijedi
+
+Nastavite s [lekcijom o LLM klijentu](../../../03-llm-client/README.md).
 
 ---
 

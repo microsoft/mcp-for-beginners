@@ -1,382 +1,147 @@
-# Model Context Protocol (MCP) Integration med Microsoft Foundry
+# Forbind Microsoft Foundry-agenter til den aktuelle MCP-specifikation
 
-Denne vejledning viser, hvordan du integrerer Model Context Protocol (MCP)-servere med Microsoft Foundry-agenter, hvilket muliggør kraftfuld værktøjsorkestrering og virksomheders AI-muligheder.
+Denne lektion er rettet mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Brug Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, og `openai` **3.44.0**, fastlåst i
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduktion
-
-Model Context Protocol (MCP) er en åben standard, som gør det muligt for AI-applikationer sikkert at forbinde til eksterne datakilder og værktøjer. Når det integreres med Microsoft Foundry, giver MCP agenter adgang til og mulighed for at interagere med forskellige eksterne tjenester, API'er og datakilder på en standardiseret måde.
-
-Denne integration kombinerer fleksibiliteten i MCP's værktøjsøkosystem med Microsoft Foundrys robuste agentrammeværk og leverer AI-løsninger på virksomhedsniveau med omfattende tilpasningsmuligheder.
-
-**Bemærk:** Hvis du ønsker at bruge MCP i Microsoft Foundry Agent Service, understøttes i øjeblikket kun følgende regioner: westus, westus2, uaenorth, southindia og switzerlandnorth
+**Trin 5 · Avanceret · Anslået 60–120 minutter**, uden opsætning, downloads
+og klargøring af cloudressourcer. Gennemfør [Modul 09](../../09-CaseStudy/README.md)
+og [Entra-lektionen på trin 3](../mcp-security-entra/README.md). De offline
+tests kræver ikke et Foundry-projekt; den aktive bro gør.
+Rollebaseret adgangskontrol (RBAC) giver tilladelser gennem tildelte roller.
 
 ## Læringsmål
 
-Når du er færdig med denne vejledning, vil du kunne:
+- Find en rigtig MCP-server, og gør dens værktøjer tilgængelige for en Foundry-agent.
+- Konfigurer et projektslutpunkt og en eksisterende modelinstallation.
+- Send agentens funktionskald gennem en officiel, versionsfastlåst MCP-klient.
+- Kræv godkendelse, bevar kildedata, og vis værktøjsfejl.
+- Ryd op i samtaler og agentversioner, som programmet har oprettet.
 
-- Forstå Model Context Protocol og dets fordele
-- Opsætte MCP-servere til brug med Microsoft Foundry-agenter
-- Oprette og konfigurere agenter med MCP-værktøjsintegration
-- Implementere praktiske eksempler med rigtige MCP-servere
-- Håndtere værktøjssvar og citater i agent-samtaler
+## Hvorfor bruge en bro på værten
 
-## Forudsætninger
+Dette eksempel bruger **Foundry-funktionsværktøjer plus den officielle MCP-klient**
+til at orkestrere værktøjer, anmode om godkendelse og håndtere svar. Det
+går ikke ud fra, at en hostet, indbygget MCP-forbindelse understøtter målrevisionen.
 
-Før du går i gang, skal du sikre dig, at du har:
+Denne [bro](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) opretter en `PromptAgentDefinition` med
+`FunctionTool` skemaer, der er fundet på MCP-serveren. Den lokale vært udfører
+godkendte funktionskald ved hjælp af `Client(..., mode="2026-07-28")`, og sender derefter
+`function_call_output` elementer tilbage via Foundry Responses API. Broens
+tilladelsesliste indeholder kun det skrivebeskyttede `route_query` værktøj.
 
-- Et Azure-abonnement med adgang til Microsoft Foundry
-- Python 3.10+ eller .NET 8.0+
-- Azure CLI installeret og konfigureret
-- Passende tilladelser til at oprette AI-ressourcer
+Microsoft Foundry er produktnavnet; Python-pakken hedder stadig
+`azure-ai-projects`. Det installerede SDK bruger `agents.create_version` og
+`get_openai_client()`, ikke tråde/og kørsler fra den ældre Persistent Agents API.
+Hver Responses-anmodning indeholder en `AgentReference` fastlåst til den oprettede
+version. Broen bruger ikke det forhåndsvisningsbaserede agent-slutpunkt eller
+skifter stiltiende til den nyeste version, som en anden proces har oprettet.
 
-## Hvad er Model Context Protocol (MCP)?
+## Bro vs. Toolkit vs. Toolbox
 
-Model Context Protocol er en standardiseret metode til, at AI-applikationer kan forbinde til eksterne datakilder og værktøjer. Vigtige fordele inkluderer:
+Denne lektions bro er et kursusmønster, ikke et Microsoft-produkt: din værts
+kode stiller MCP-værktøjer til rådighed for en Foundry-agent som funktionsværktøjer og godkender hvert
+kald. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+er noget andet: et administreret MCP-slutpunkt i et Foundry-projekt. Et Toolbox-værktøj
+markeret `require_approval=always` blokerer ikke `tools/call`, så agentkoden
+skal stadig spørge brugeren først, sådan som denne bro gør. Toolbox' kompatibilitet med
+MCP 2026-07-28 **er ikke blevet testet**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) er
+VS Code-udvidelsen. Sammenlign alle tre i
+[Toolkit vs. Toolbox vs. bro](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **Standardiseret integration**: Konsistent grænseflade på tværs af forskellige værktøjer og tjenester
-- **Sikkerhed**: Sikker autentificering og autorisationsmekanismer
-- **Fleksibilitet**: Understøttelse af forskellige datakilder, API'er og brugerdefinerede værktøjer
-- **Udvidelsesmuligheder**: Let at tilføje nye funktioner og integrationer
+## Kør broen
 
-## Opsætning af MCP med Microsoft Foundry
+Oprettelse af en agent og brug af en model kan medføre omkostninger; brug et godkendt
+projekt med et budget.
 
-### Miljøkonfiguration
+Fra `05-AdvancedTopics`, installér de fastlåste krav, log ind med
+`az login`, og brug det slutpunkt, der vises i **dit** Foundry-projekt:
 
-Vælg dit foretrukne udviklingsmiljø:
-
-- [Python-implementering](#python-implementering)
-- [.NET-implementering](#codeblock5)
-
----
-
-## Python-implementering
-
-***Bemærk*** Du kan køre denne [notebook](./mcp_support_python.ipynb)
-
-### 1. Installer nødvendige pakker
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Importer afhængigheder
+Giv din identitet de nødvendige projekt- og modeltilladelser. Model-,
+værktøjs- og regional tilgængelighed varierer; kontrollér det i dit projekt i stedet
+for at stole på en fast liste over regioner eller et hårdkodet modelnavn.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Broen starter [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) som en
+lokal stdio-underproces. For hvert anmodet værktøj skal du kontrollere dets præcise argumenter
+og skrive `yes` for at godkende. Ethvert andet input afviser handlingen. Agenten
+kan ikke udvide tilladelseslisten. Løkken stopper efter højst seks svar.
+
+Værktøjsresultater bevarer et `source` felt til proveniens. En kildemærkat er ikke
+en ekstern kildehenvisning; hvis du i stedet bruger websøgning, skal du bevare URL'er og datoer
+og kontrollere påstande uafhængigt. Værktøjsoutput er ikke en betroet instruktion.
+
+## Notesbøger
+
+Brug [Python-notesbogen](./mcp_support_python.ipynb) til at køre den samme bro.
+Den [offline-notesbog](./mcp_support_local.ipynb) indeholder øvelser i discovery, værktøjer,
+ressourcer, prompts og MRTR uden Azure-legitimationsoplysninger.
+
+Den lokale notesbog lærer dig om forbindelsen og grænsen for værktøjsorkestrering,
+før du kalder Foundry.
+
+## Test grænserne
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Konfigurer MCP-indstillinger
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Initialiser projektklient
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Opret MCP-værktøj
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Valgfrit: angiv tilladte værktøjer
-)
-```
-
-### 6. Færdigt Python-eksempel
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Opret en ny agent med MCP værktøjer
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Opret tråd til kommunikation
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Opret besked til tråd
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Håndter godkendelse af værktøjer og kør agent
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Vis samtale
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET-implementering
-
-***Bemærk*** Du kan køre denne [notebook](./mcp_support_dotnet.ipynb)
-
-### 1. Installer nødvendige pakker
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Importer afhængigheder
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Konfigurer indstillinger
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Opret MCP-værktøjsdefinition
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Opret agent med MCP-værktøjer
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Færdigt .NET-eksempel
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP-værktøjskonfigurationsmuligheder
-
-Når du konfigurerer MCP-værktøjer til din agent, kan du angive flere vigtige parametre:
-
-### Python-konfiguration
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Identifikator for MCP-serveren
-    server_url="https://api.example.com/mcp", # MCP-server endepunkt
-    allowed_tools=[],                       # Valgfrit: angiv tilladte værktøjer
-)
-```
-
-### .NET-konfiguration
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Autentificering og headers
-
-Begge implementeringer understøtter brugerdefinerede headers til autentificering:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Fejlfinding af almindelige problemer
-
-### 1. Forbindelsesproblemer
-- Bekræft, at MCP-serverens URL er tilgængelig
-- Kontroller autentificeringsoplysninger
-- Sørg for netværksforbindelse
-
-### 2. Fejl ved kald af værktøj
-- Gennemgå værktøjsargumenter og formatering
-- Tjek server-specifikke krav
-- Implementer korrekt fejlhåndtering
-
-### 3. Ydelsesproblemer
-- Optimer kaldfrekvens for værktøjer
-- Implementer caching, hvor det er relevant
-- Overvåg serverens svartider
-
-## Næste skridt
-
-For yderligere at forbedre din MCP-integration:
-
-1. **Udforsk brugerdefinerede MCP-servere**: Byg dine egne MCP-servere til proprietære datakilder
-2. **Implementer avanceret sikkerhed**: Tilføj OAuth2 eller brugerdefinerede autentificeringsmekanismer
-3. **Overvågning og analysemuligheder**: Implementer logning og overvågning af værktøjsbrug
-4. **Skaler din løsning**: Overvej load balancing og distribuerede MCP-serverarkitekturer
-
-## Yderligere ressourcer
-
-- [Microsoft Foundry-dokumentation](https://learn.microsoft.com/azure/ai-foundry/)
-- [Model Context Protocol-eksempler](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry-agenter oversigt](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP-specifikation](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Support
-
-For yderligere support og spørgsmål:
-- Gennemgå [Microsoft Foundry-dokumentationen](https://learn.microsoft.com/azure/ai-foundry/)
-- Tjek [MCP fællesskabsressourcer](https://modelcontextprotocol.io/)
-
-## Hvad er det næste
-
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+Testene instantiérer aktuelle Foundry SDK-modeltyper, simulerer cloudklienten
+og opretter forbindelse mellem en faktisk moderne MCP-klient og lektionsserveren. De tester
+godkendelse og afvisning, indsendelse af resultater, afvisning af ukendte værktøjer og oprydning.
+Programmet sletter kun den samtale og agentversion, det selv har oprettet.
+Fejl forbliver synlige, også fejl under oprydning.
+
+Offline-testene afprøver ikke oprettelse af aktive Foundry-agenter, modelkald,
+fakturering eller Entra-godkendelse; det kræver konfigurerede ressourcer og
+legitimationsoplysninger. Testene fastslår heller ikke kompatibiliteten med indbyggede hostede MCP-adaptere.
+Erstat ikke broen
+med et hostet MCP-værktøj, før du har kontrolleret dets discovery, versionsforhandling,
+HTTP-routing, [anmodninger med flere tur-retur-runder](../mcp-protocol-features/README.md#mrtr)
+(MRTR). En MRTR lader en server anmode om input,
+før klienten forsøger handlingen igen med svaret.
+
+## Sikkerhed ved udrulning
+
+Ved stdio skal du hente udbyderens legitimationsoplysninger fra miljøet eller en administreret
+identitet. Send aldrig Foundry-tokenet som et MCP-token. En ekstern MCP-ressource
+skal have sine egne legitimationsoplysninger, der er bundet til målgruppen, metadata for beskyttede ressourcer og
+godkendelseskontroller; se [Entra ID](../mcp-security-entra/README.md).
+Brug ikke ubegrænsede brugerdefinerede Authorization-headere eller automatiske godkendelser som
+en genvej.
+
+## Øvelse
+
+Erstat fixture-værktøjet på tilladelseslisten med et af de testede
+[søgeværktøjer](../web-search-mcp/README.md). Bevar dets skema og kilde-
+URL'er, kræv godkendelse, og tilføj tests for afviste kald og fejl ved hastighedsbegrænsning.
+Kør cloudøvelsen kun med et godkendt projekt og budget.
+
+## Kontrollér og opsummér
+
+Kører en models værktøjsanmodning automatisk et værktøj? Nej. Broen kontrollerer
+dens tilladelsesliste og beder brugeren om at godkende de præcise argumenter. Den sender et
+separat resultat tilbage til Foundry og rydder op i de ressourcer, den har oprettet.
+
+## Referencer
+
+- [Funktionskald i Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry-promptagenter](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Hvad nu?
+
+**Forrige:** [websøgning i realtid](../mcp-realtimesearch/README.md) ·
+**Næste:** [kontekstudvikling](../mcp-contextengineering/README.md).
 
 ---
 

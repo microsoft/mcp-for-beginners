@@ -1,149 +1,127 @@
-# Korzenie MCP (funkcja legacy)
+# Jawny kontekst i uchwyty generowane przez serwer
 
-> [!WARNING]
-> Korzenie zostały przestarzałe od wersji MCP `2026-07-28`. Pozostają w tej wersji dla
-> kompatybilności i mogą zostać usunięte w pierwszej rewizji specyfikacji
-> wydanej po 28 lipca 2027. Nowe implementacje powinny przekazywać
-> katalogi lub pliki przez parametry narzędzi, URI zasobów lub konfigurację
-> serwera.
+Ta lekcja dotyczy [specyfikacji MCP z 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Przykład wykorzystuje język Python **3.13.17** i oficjalny `mcp` SDK **2.3.0**.
 
-## Przegląd
-
-Korzenie pozwalają klientowi MCP poinformować serwer, które lokalizacje w systemie plików są istotne
-dla bieżącego żądania. Korzeń zawiera wymagany URI `file://` oraz opcjonalną
-nazwę czytelną dla człowieka.
-
-Korzenie są wskazówkami informacyjnymi. Nie są kontenerami historii konwersacji,
-sesjami protokołu ani mechanizmem kontroli dostępu. Protokół nie
-wymusza, aby serwer pozostawał w obrębie wymienionych korzeni.
+**Etap 5 · Poziom zaawansowany · Szacowany czas: 60–120 minut**, bez konfiguracji, pobierania
+ani aprowizacji chmury. Ukończ [Moduł 09](../../09-CaseStudy/README.md)
+i przygotuj [lokalne środowisko testowe](../README.md#run-and-validate).
+Uchwyt to nieprzezroczysty identyfikator służący do odwoływania się do stanu przechowywanego na serwerze. OS oznacza
+system operacyjny.
 
 ## Cele nauki
 
-Po zakończeniu tej lekcji będziesz w stanie:
+- Przekazuj kontekst jawnie w argumentach narzędzi i identyfikatorach URI zasobów.
+- Rozróżniaj wybór kontekstu od uprawnienia do dostępu do danych.
+- Twórz, używaj, wygaszaj i unieważniaj nieprzezroczyste uchwyty kontekstu.
+- Projektuj stan współdzielony między wywołaniami bez sesji protokołu.
 
-- Wyjaśnić, co reprezentują korzenie MCP, a czego nie reprezentują.
-- Rozpoznać bieżący przebieg wielorundowy `roots/list`.
-- Samodzielnie stosować kontrole bezpieczeństwa niezależnie od korzeni.
-- Migrować nowe implementacje na wspierane alternatywy.
+## Dlaczego to zastępuje Roots
 
-## Dane korzenia
+Aplikacja często potrzebuje kilku wywołań odnoszących się do tego samego dokumentu. Nie
+wymaga to, by klient deklarował korzenie systemu plików ani by serwer pamiętał
+o zainicjowanym połączeniu. Wybierz jeden z trzech obecnie stosowanych wzorców:
 
-Klient zwraca każdy korzeń jako URI `file://` z opcjonalną nazwą wyświetlaną:
+| Wymaganie | Wzorzec |
+| --- | --- |
+| Niewielki kontekst | Przekaż na liście dozwolonych nazwę dokumentu jako argument |
+| Treść dostępna pod adresem | Odczyt `lesson://documents/weather` |
+| Stan między wywołaniami | Przekaż jako argument nieprzezroczysty uchwyt wygenerowany przez serwer |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Ani identyfikator URI, ani uchwyt nie stanowią decyzji autoryzacyjnej. Podana ścieżka
+systemu plików nie daje uprawnień do jej odczytu.
+
+## Uruchom przykład
+
+W środowisku `05-AdvancedTopics`zainstaluj [przypięte wymagania](../../../../05-AdvancedTopics/requirements.txt)
+w środowisku wirtualnym, a następnie uruchom:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Klienci powinni udostępniać tylko lokalizacje zatwierdzone przez użytkownika. Serwery powinny traktować
-wynik jako wskazówkę dotyczącą istotnych plików, a nie dowód autoryzacji.
+Ten [serwer](../../../../05-AdvancedTopics/samples/advanced_server.py) korzysta z niewielkiej publicznej listy dozwolonych dokumentów
+zamiast akceptować dowolne ścieżki systemu plików. Klient
+[klient](../../../../05-AdvancedTopics/samples/advanced_client.py) otwiera `weather`, przekazuje zwrócony
+uchwyt do `read_context`i zamyka go w `finally` bloku. Używa
+`Client(..., mode="2026-07-28")`; nie ma tu uzgadniania podczas inicjalizacji.
 
-## Przebieg MCP 2026-07-28
+Serwer `ContextStore` wiąże każdy uchwyt z lokalnym podmiotem systemu operacyjnego, wygasza go
+po 60 sekundach i przy każdym odczycie ponownie sprawdza listę dozwolonych dokumentów. Unieważnienie
+usuwa uchwyt. Nieznane, wygasłe, należące do innego użytkownika i unieważnione uchwyty powodują
+ten sam błąd, dzięki czemu wywołujący nie mogą rozpoznać uchwytu innego użytkownika.
 
-Klient, który obsługuje korzenie, deklaruje tę zdolność w każdym żądaniu:
+To **przykład kontekstu korzystający wyłącznie ze stdio**. Powiązanie z użytkownikiem systemu operacyjnego jest odpowiednie
+dla lokalnie uruchamianego podprocesu, a nie współdzielonego zdalnego serwera HTTP. Wdrożona
+wersja musi pobierać tożsamość z poprawnie zweryfikowanego oprogramowania pośredniczącego uwierzytelniania,
+a nie z argumentu narzędzia, metadanych klienta ani dowolnego nagłówka żądania.
+Jeśli uchwyty mają być dostępne dla wielu replik, przechowuj je w autoryzowanym współdzielonym zapleczu.
+Zachowaj wygasanie i kontrole autoryzacji przy każdej operacji, nawet jeśli uchwyt jest
+nieprzewidywalny kryptograficznie.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Sprawdź, czy uchwyt wywołującego A jest niedostępny dla wywołującego B
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` w
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) uruchamia dwóch klientów w tym samym procesie
+wobec jednego współdzielonego `ContextStore`z podmiotami `alice` i `bob`,
+oraz uzgadnia `2026-07-28`. Alicja otwiera kontekst i otrzymuje uchwyt. Bob
+ponownie używa dokładnie tego uchwytu i otrzymuje ten sam `Context unavailable` błąd co dla
+podrobionego uchwytu, więc komunikat o błędzie nie ujawnia, że uchwyt istnieje. Próba Boba z
+`close_context` również kończy się niepowodzeniem, a Alicja nadal może później odczytać dane. Usuń
+`entry.principal != principal` kontrolę z `ContextStore.read` i ten test
+zakończy się niepowodzeniem. Uchwyt wskazuje stan; nigdy nie upoważnia wywołującego.
+
+## MRTR nie jest sesją
+
+Gdy narzędzie potrzebuje dodatkowych, niewrażliwych danych wejściowych, zwróć prośbę o ich uzupełnienie `InputRequiredResult`
+i pozwól klientowi ponowić pierwotną operację z `inputResponses`.
+Lekcja [dotycząca protokołu](../mcp-protocol-features/README.md) pokazuje ten przepływ.
+Jeśli używasz `requestState`powiąż stan chroniony pod względem integralności z podmiotem,
+operacją, parametrami i krótkim czasem ważności; jeśli wymaga tego operacja, wymuś po stronie serwera jednokrotne użycie.
+Ten przykład nie wymaga `requestState` ponieważ wybór odbiorców wpływa jedynie na krótkie podsumowanie przeznaczone do odczytu.
+a nie na nic więcej.
+
+## Ćwiczenie
+
+Uruchom testy kontekstu, a następnie dodaj trzeci dokument do listy dozwolonych na serwerze.
+Sprawdź, czy nieznana nazwa, ciąg zawierający próbę przejścia do katalogu nadrzędnego, nieprawidłowy właściciel, wygasły uchwyt
+i zamknięty uchwyt powodują błąd. Wyjaśnij, skąd uwierzytelnianie pobierałoby tożsamość w
+zdalnym wdrożeniu.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Podczas przetwarzania żądania klienta serwer może zwrócić
-`InputRequiredResult` zawierający żądanie wejściowe `roots/list`:
+## Historia: jak dawniej działało Roots
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Przed `2026-07-28`serwer mógł wysłać niezamówione `roots/list` żądanie
+> Roots jest przestarzałe w
+> `2026-07-28` i może zostać usunięte najwcześniej 2027-07-28; ta
+> data nie oznacza, że usunięcie na pewno nastąpi. Serwer, który nadal potrzebuje Roots ze względu na
+> zgodność, prosi o nie wewnątrz wyniku `input_required` MRTR, a nie jako
+> żądanie inicjowane przez serwer. Roots nigdy nie stanowiło granicy kontroli dostępu:
+> klient go nie egzekwuje, więc serwer nadal musi autoryzować każdą ścieżkę.
+> Zamiast tego ucz jawnego przekazywania argumentów, identyfikatorów URI zasobów i uchwytów generowanych przez serwer,
+> tak jak robi to ta lekcja.
 
-Klient zbiera zatwierdzone korzenie i ponawia oryginalne żądanie z
-dopasowanymi `inputResponses` i niezmienionym `requestState`. Ten wzór wielorundowy
-utrzymuje protokół bezstanowym; nie ma negocjacji `initialize` ani
-sesji na poziomie protokołu.
+## Sprawdzenie i podsumowanie
 
-## Zachowanie Legacy 2025-11-25
+Czy posiadanie uchwytu dowodzi, że wywołujący może odczytać dokument? Nie. Serwer
+musi sprawdzać wywołującego i czas ważności przy każdym odczycie. Ten lokalny przykład wiąże
+uchwyty z użytkownikiem systemu operacyjnego; współdzielona usługa potrzebuje uwierzytelnionego
+podmiotu i odpowiedniego współdzielonego magazynu danych.
 
-W MCP `2025-11-25` klienci deklarowali korzenie podczas inicjalizacji. Serwer
-mógł wydać bezpośrednie żądanie `roots/list`, a klient mógł wysłać
-`notifications/roots/list_changed` gdy jego korzenie ulegały zmianie.
+## Materiały referencyjne
 
-Ten cykl życia jest zachowaniem legacy. Nie łącz przykładów inicjalizacji lub
-powiadomień z implementacją z `2026-07-28`.
+- [Przestarzałe funkcje i ich zamienniki](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Bezstanowy cykl życia](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Żądania obejmujące wiele rund](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Zalecane zamienniki
+## Co dalej
 
-### Parametry narzędzia
-
-Uczyń wymagany katalog lub plik explicite w schemacie narzędzia:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI zasobów
-
-Używaj zasobów MCP, gdy serwer może udostępnić odpowiednie pliki przez stabilne
-URI. To utrzymuje odkrywanie i pobieranie explicite.
-
-### Konfiguracja serwera
-
-W przypadku stałych wdrożeń skonfiguruj dozwolone katalogi przy starcie serwera.
-Często jest to jaśniejsze niż odkrywanie ich w trakcie wywołania narzędzia.
-
-## Wymagania bezpieczeństwa
-
-Bez względu na wybraną zamianę:
-
-- Uzyskaj zgodę użytkownika przed udostępnianiem lokalizacji systemu plików.
-- Kanonizuj i waliduj ścieżki, aby zapobiec przejściom poza dozwolone obszary.
-- Egzekwuj autoryzację i izolację sandbox niezależnie od wartości korzeni.
-- Sprawdzaj uprawnienia w momencie dostępu do pliku, nie tylko podczas listowania.
-- Unikaj zwracania wrażliwych ścieżek w logach lub komunikatach o błędach.
-
-## Kluczowe wnioski
-
-- Korzenie opisują istotne lokalizacje systemu plików; nie przechowują stanu
-  konwersacji.
-- Korzenie to wskazówki, nie granica kontroli dostępu.
-- MCP `2026-07-28` przenosi zdolność per każde żądanie i używa
-  `InputRequiredResult` dla `roots/list`.
-- Nowe implementacje powinny używać parametrów narzędzi, URI zasobów lub
-  konfiguracji serwera zamiast tego.
-
-## Dodatkowe zasoby
-
-- [Korzenie w MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Rejestr funkcji przestarzałych](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Co się zmieniło w MCP: Specyfikacja z 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Poprzedni temat:** [treści multimodalne](../mcp-multi-modality/README.md) ·
+**Następny temat:** [routing](../mcp-routing/README.md).
 
 ---
 

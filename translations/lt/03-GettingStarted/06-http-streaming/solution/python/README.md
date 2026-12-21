@@ -1,144 +1,81 @@
-# Paleisti šį pavyzdį
+# MCP eigos perdavimas per HTTP
 
-Štai kaip paleisti klasikinį HTTP srautinį serverį ir klientą, taip pat MCP srautinį serverį ir klientą naudojant Python.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Apžvalga
+Paleiskite vietinį HTTP serverį ir klientą, kurie praneša apie eigą įrankio iškvietimo metu.
 
-- Jūs nustatysite MCP serverį, kuris siunčia progreso pranešimus klientui, kai apdoroja elementus.
-- Klientas realiu laiku rodys kiekvieną pranešimą.
-- Šiame vadove aptariami reikalavimai, nustatymas, paleidimas ir trikčių šalinimas.
+## Ko išmoksite
 
-### Reikalavimai
+Gauti su užklausa susietus eigos pranešimus per Streamable HTTP.
+Šie pranešimai priklauso įrankio užklausai, kuri juos suaktyvino.
 
-- Python 3.9 ar naujesnė versija
-- Python paketas `mcp` (įdiegti naudojant `pip install mcp`)
+## Būtinosios sąlygos
 
-### Įdiegimas ir nustatymas
+Naudokite CPython **3.13.17** ir **mcp==2.3.0**.
 
-1. Nukopijuokite saugyklą arba atsisiųskite sprendimo failus.
+## Sąranka ir paleidimas
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Iš šio katalogo:
 
-1. **Sukurkite ir aktyvuokite virtualią aplinką (rekomenduojama):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+„macOS“ arba „Linux“ aplinkoje aktyvinkite naudodami `source .venv/bin/activate`.
+Antrame terminale, toje pačioje aplinkoje, paleiskite `python client.py`.
+Galinis punktas yra `http://127.0.0.1:8000/mcp`.
+Tikėkitės vis didėjančių eigos pranešimų `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, po jų
+apdorotų failų pavadinimų ir pranešimo `hello`.
 
-1. **Įdiekite reikalingas priklausomybes:**
+## Ką sužinosite
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` imituoja darbą; jis neskaito failų iš disko.
+`ctx.report_progress` siunčia pranešimus kaip Server-Sent Events (SSE) HTTP
+POST atsakyme. Įprastas FastAPI `/stream` maršrutas nėra MCP
+įgyvendinimas ir čia nenaudojamas. Senasis `welcome.html` nėra pateikiamas
+šiame pavyzdyje.
 
-### Failai
+Serveris neturi būsenos: kiekviena užklausa turi savo protokolo kontekstą. Jis
+susiejamas tik su loopback ((vietiniu kompiuteriu)) ir tikrina Host bei Origin
+antraštes, kad apribotų priimamus adresus ir naršyklių kilmes.
+Klientas naudoja šiuolaikinį aptikimą ir kiekvienos užklausos metaduomenis. Jis nesiunčia
+`initialize`, nenaudoja sesijos antraštės ir neatidaro atskiro GET srauto.
+Neįjunkite `json_response=True` jei jums reikia srautu perduodamos eigos.
+Ši vietinė pamoka be autentifikavimo nėra skirta diegti internete; prieš suteikdami kitiems naudotojams prieigą prie galinio punkto, pereikite prie
+autorizavimo pamokos.
 
-- **Serveris:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Klientas:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Paleiskite [bendruosius Python testus](../../../tests/python/README.md) iš
+saugyklos šakninio katalogo. Jie tikrina tikrą HTTP eigos perdavimą, maršrutizavimo antraštes, versijų klaidas ir atmestas Host
+ir/Origin reikšmes.
 
-### Klasikinio HTTP srautinio serverio paleidimas
+Šaltinio šablonai: [SDK eigos perdavimas](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+ir [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Pereikite į sprendimo katalogą:
+## Trikčių šalinimas
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Jei klientui nepavyksta prisijungti, patikrinkite, ar serveris vis dar veikia
+pirmajame terminale ir ar 8000 prievadas dar nenaudojamas. Jei nepavyksta importuoti modulių,
+aktyvinkite aplinką, kurioje įdiegėte reikalavimus.
 
-2. Paleiskite klasikinį HTTP srautinį serverį:
+## Pasitikrinkite, ar supratote
 
-   ```pwsh
-   python server.py
-   ```
+Ar `process_files` skaito failus iš disko? Ne. Jis imituoja darbą ir praneša apie
+pateiktų pavadinimų eigą.
 
-3. Serveris pradės veikti ir parodys:
+## Santrauka
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Klientas gauna su užklausa susietus eigos pranešimus, kol veikia vietinis HTTP serveris.
 
-### Klasikinio HTTP srautinio kliento paleidimas
+## Kas toliau
 
-1. Atidarykite naują terminalą (aktyvuokite tą pačią virtualią aplinką ir katalogą):
-
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
-
-2. Turėtumėte matyti srautu siunčiamus pranešimus, rodomus nuosekliai:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### MCP srautinio serverio paleidimas
-
-1. Pereikite į sprendimo katalogą:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Paleiskite MCP serverį su streamable-http transportu:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Serveris pradės veikti ir parodys:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### MCP srautinio kliento paleidimas
-
-1. Atidarykite naują terminalą (aktyvuokite tą pačią virtualią aplinką ir katalogą):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Turėtumėte matyti pranešimus, rodomus realiu laiku, kai serveris apdoroja kiekvieną elementą:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Pagrindiniai įgyvendinimo žingsniai
-
-1. **Sukurkite MCP serverį naudodami FastMCP.**
-2. **Apibrėžkite įrankį, kuris apdoroja sąrašą ir siunčia pranešimus naudojant `ctx.info()` arba `ctx.log()`.**
-3. **Paleiskite serverį su `transport="streamable-http"`.**
-4. **Įgyvendinkite klientą su pranešimų tvarkytuvu, kad rodytų pranešimus, kai jie atvyksta.**
-
-### Kodo apžvalga
-- Serveris naudoja asinchronines funkcijas ir MCP kontekstą, kad siųstų progreso atnaujinimus.
-- Klientas įgyvendina asinchroninį pranešimų tvarkytuvą, kad spausdintų pranešimus ir galutinį rezultatą.
-
-### Patarimai ir trikčių šalinimas
-
-- Naudokite `async/await` neblokuojančioms operacijoms.
-- Visada tvarkykite išimtis tiek serveryje, tiek kliente, kad užtikrintumėte patikimumą.
-- Testuokite su keliais klientais, kad stebėtumėte realaus laiko atnaujinimus.
-- Jei susiduriate su klaidomis, patikrinkite savo Python versiją ir įsitikinkite, kad visos priklausomybės yra įdiegtos.
+Tęskite nuo [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama profesionali žmogaus vertimo paslauga. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius naudojant šį vertimą.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

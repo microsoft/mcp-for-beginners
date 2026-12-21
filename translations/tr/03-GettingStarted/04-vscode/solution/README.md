@@ -1,31 +1,73 @@
-# Örnek Çalıştırma
+# VS Code yapılandırma örneği
 
-Burada zaten çalışan bir sunucu kodunuzun olduğunu varsayıyoruz. Lütfen önceki bölümlerdeki sunuculardan birini bulun.
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## mcp.json Dosyasını Ayarlama
+VS Code'da Copilot için yerel bir sunucu yapılandırın, ardından eski
+düzenleyici tarafından yönetilen yapılandırma biçimini karşılaştırın.
 
-Referans olarak kullanabileceğiniz bir dosya var, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Öğrenecekleriniz
 
-Sunucu girdisini, sunucunuzu çalıştırmak için gereken tam komutu içeren mutlak yol gösterecek şekilde gerektiği gibi değiştirin.
+Bir stdio sunucusu ekleyin ve araç çağrısının sonucunu kontrol edin.
 
-Yukarıda bahsedilen örnek dosyada sunucu girdisi şu şekildedir:
+## Ön koşullar
+
+Copilot yüklü VS Code'u ve [TypeScript ilk sunucusunu](../../01-first-server/solution/typescript/README.md)
+tam bir depo klonunda oluşturmuş olun.
+
+## Güncel Copilot kurulumu
+
+Şunu oluşturun: [TypeScript ilk sunucusu](../../01-first-server/solution/typescript/README.md).
+Bir Copilot oturumunda şunu çalıştırın: **MCP: Add Server**, seçin: **Command (stdio)**,
+ve ardından şunu girin: `node` ve derlenmiş dosyanın mutlak yolunu belirtin. `build/index.js`.
+Adını `hello-mcp` olarak belirleyin ve şunu seçin: **Global** > **Copilot Global**. Copilot'tan
+şunu kullanmasını isteyin: `add` aracını kullanıp araç sonucunu kontrol edin. Tüm adımlar için şu [derse](../README.md)
+bakın.
+
+## Eski yapılandırma örneği
+
+Aşağıdaki yapılandırma, kullanımdan kaldırılmış
+Local harness için düzenleyici tarafından yönetilen eski bir örnektir. Uygun girdiler Copilot'a iletilebilir, ancak .NET örneğindeki
+Local'a özgü giriş istemi iletilemez. Yeniden kullanmadan önce
+[yapılandırma başvuru belgesine](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+bakın.
+
+### Eski düzenleyici tarafından yönetilen mcp.json
+
+Başvuru amacıyla kullanabileceğiniz bir dosya şöyle: [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Bunu, VS Code'da açtığınız çalışma alanındaki bir `.vscode` klasöre kopyalayın.
+
+Sunucu girdisini gerektiği gibi değiştirerek sunucunuza yönlendirin; çalıştırmak için tam komut da buna dahildir. Mutlak bir yol ya da `${workspaceFolder}`şu türden göreli bir yol kullanın: `build/index.js` yalnızca açtığınız çalışma alanı sunucunun kendi klasörü olduğunda işe yarar.
+
+Yukarıda belirtilen örnek dosyada sunucu girdisi şöyle görünür. Depoyu çalışma alanı olarak açtığınızı varsayar ve TypeScript sunucusunu şu konumdan başlatır: [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), bu nedenle önce sunucuyu derleyin:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-GitHub depo kökünü girmeniz gerekebilir, bu `git rev-parse --show-toplevel` komutuyla elde edilebilir.
+Komuttan alınabilecek GitHub depo kök dizinini girmeniz gerekebilir: `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ GitHub depo kökünü girmeniz gerekebilir, bu `git rev-parse --show-toplevel` k
 
 </details>
 
-Bu, şu şekilde bir komut çalıştırmaya karşılık gelir: `node build/index.js`.
+node.js girdisi şunu çalıştırmaya karşılık gelir: `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`.NET girdisi ayrıca şunu kullanarak da çalışır: `${workspaceFolder}` yerine `${input:repository-root}` depoyu çalışma alanı olarak açtığınızda.
 
-- Sunucu dosyanızın bulunduğu yeri veya seçtiğiniz çalışma zamanı ile sunucu konumuna bağlı olarak sunucunuzu başlatmak için gerekenleri karşılayacak şekilde bu sunucu girdisini değiştirin.
+- Sunucu girdisini, sunucu dosyanızın konumuna veya seçtiğiniz çalışma zamanına ve sunucu konumuna bağlı olarak sunucunuzu başlatmak için gerekenlere göre değiştirin.
 
-## Sunucudaki Özellikleri Kullanma
+## Eski sunucudaki özellikleri kullanma
 
-- *mcp.json* dosyasını *./vscode* klasörüne ekledikten sonra `play` simgesine tıklayın,
+- Şuna tıklayın: `play` simgesi; ekledikten sonra *mcp.json* şuraya: *.vscode* klasörüne,
 
-    Araç simgesinin değişerek mevcut araç sayısının arttığını gözlemleyin. Araç simgesi, GitHub Copilot'ta sohbet alanının hemen üstünde bulunur.
+    Kullanılabilir araç sayısının arttığını görmek için araç simgesindeki değişikliği gözlemleyin. Araç simgesi, GitHub Copilot'ta sohbet alanının hemen üstünde bulunur.
 
-## Bir Aracı Çalıştırma
+## Eski arayüzde araç çalıştırma
 
-- Sohbet penceresine aracınızın açıklamasına uygun bir komut yazın. Örneğin `add` aracını tetiklemek için "add 3 to 20" gibi bir şey yazın.
+- Sohbet pencerenize, aracınızın açıklamasıyla eşleşen bir istem yazın. Örneğin, aracı tetiklemek için `add` "20'ye 3 ekle" gibi bir şey yazın.
 
-    Sohbet metin kutusunun üzerinde, aracı çalıştırmak üzere seçim yapmanızı isteyen bir araç gösterildiğini görmelisiniz, şöyle bir görselde olduğu gibi:
+    Sohbet metin kutusunun üstünde, aracı çalıştırmak üzere seçmenizi isteyen bir araç gösterilmelidir; örneği aşağıda görebilirsiniz:
 
-    ![VS Code aracın çalıştırılmasını istediğini gösteriyor](../../../../../translated_images/tr/vscode-agent.d5a0e0b897331060.webp)
+    ![Aracı çalıştırma onayı isteyen eski sohbet arayüzü.](../../../../../translated_images/tr/vscode-agent.d5a0e0b897331060.webp)
 
-    Aracı seçmek, eğer komutumuz önceki gibi ise "23" sayısal sonucunu üretmelidir.
+    Aracı seçtiğinizde, önceki örnekteki gibi bir istem verdiyseniz "23" sayısal sonucu gösterilmelidir.
+
+## Sorun giderme
+
+Copilot sunucuyu başlatamıyorsa sunucunun derlendiğini ve
+yapılandırılmış mutlak yolun şunu gösterdiğini kontrol edin: `build/index.js`.
+
+## Anladığınızı kontrol edin
+
+Şu ifade neyi `${workspaceFolder}` belirtir? Düzenleyici tarafından yönetilen örnekte bu,
+VS Code'da açtığınız klasördür; dolayısıyla sunucu yolu bu klasöre göreli olmalıdır.
+Yerel Copilot yapılandırması farklı bir biçim kullanır.
+
+## Özet
+
+Güncel Copilot kurulumu ile düzenleyici tarafından yönetilen eski yapılandırma, sunucu kaydetmek için farklı
+biçimler kullanır.
+
+## Sırada ne var?
+
+Şununla devam edin: [stdio aktarımı](../../05-stdio-server/README.md).
 
 ---
 

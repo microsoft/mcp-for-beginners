@@ -1,59 +1,105 @@
-# Atvejo analizė: Azure DevOps elementų atnaujinimas iš „YouTube“ duomenų naudojant MCP
+# Atvejo analizė: Azure DevOps elementų atnaujinimas naudojant YouTube duomenis ir MCP
 
-> **Atsakomybės apribojimas:** Yra esamų internetinių įrankių ir ataskaitų, kurie gali automatizuoti Azure DevOps elementų atnaujinimo procesą naudojant duomenis iš platformų, tokių kaip „YouTube“. Šis scenarijus pateikiamas tik kaip pavyzdinis naudojimo atvejis, siekiant iliustruoti, kaip MCP įrankiai gali būti taikomi automatizavimo ir integracijos užduotims.
+> **Atsakomybės atsisakymas:** Jau yra internetinių įrankių ir ataskaitų, galinčių automatizuoti Azure DevOps elementų atnaujinimą platformų, tokių kaip YouTube, duomenimis. Toliau pateiktas scenarijus yra tik pavyzdys, iliustruojantis, kaip MCP įrankius galima naudoti automatizavimo ir integravimo užduotims.
 
 ## Apžvalga
 
-Ši atvejo analizė demonstruoja vieną pavyzdį, kaip Model Context Protocol (MCP) ir jo įrankiai gali būti naudojami Azure DevOps (ADO) darbo elementų atnaujinimo proceso automatizavimui, naudojant informaciją iš internetinių platformų, tokių kaip „YouTube“. Aprašytas scenarijus yra tik viena iš šių įrankių plačių galimybių iliustracijų, kurią galima pritaikyti daugeliui panašių automatizavimo poreikių.
+Šioje atvejo analizėje pateikiamas vienas pavyzdys, kaip Model Context Protocol (MCP) ir jo įrankiai gali būti naudojami Azure DevOps (ADO) darbo elementų atnaujinimo procesu naudojant internetinių platformų, pavyzdžiui, YouTube, informaciją automatizuoti. Aprašytas scenarijus tėra viena platesnių šių įrankių galimybių iliustracija; juos galima pritaikyti daugeliui panašių automatizavimo poreikių.
 
-Šiame pavyzdyje Advokatas seka internetines sesijas naudodamas ADO elementus, kurių kiekvienas turi „YouTube“ vaizdo įrašo URL. Pasinaudodamas MCP įrankiais, Advokatas gali nuolat ir automatizuotai atnaujinti ADO elementus su naujausiais vaizdo įrašo rodmenimis, pvz., peržiūrų skaičiumi. Šis metodas gali būti apibendrintas ir pritaikytas kitais atvejais, kai reikia integruoti informaciją iš internetinių šaltinių į ADO ar kitas sistemas.
+Ši pamoka skirta [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Vidutinis. **Trukmė:** 20–40 minučių, neįskaitant parengimo ir
+konfigūravimo. Užbaikite [dokumentacijos atvejo analizę](./docs-mcp/README.md) ir
+peržiūrėkite [MCP saugą](../02-Security/README.md). Toliau pateiktas pratimas yra
+teorinis planas: paskyrų kurti ar duomenų redaguoti nereikia. Darbo elementas yra
+Azure DevOps įrašas, o jo revizija nurodo perskaitytą versiją.
+
+## Mokymosi tikslai
+
+- Atsekti duomenų kelią nuo darbo elemento per naršyklės įrankį iki siūlomo pakeitimo.
+- Paaiškinti, kodėl rašymo operacijai svarbu gauti patvirtinimą ir patikrinti reviziją.
+
+Šiame pavyzdyje atstovas internetinius renginius stebi naudodamas ADO elementus, kurių kiekviename yra YouTube vaizdo įrašo URL. Pasitelkęs MCP įrankius, atstovas gali nuosekliai ir automatizuotai atnaujinti ADO elementus naujausiais vaizdo įrašų rodikliais, pavyzdžiui, peržiūrų skaičiumi. Šį metodą galima pritaikyti ir kitiems atvejams, kai internetinių šaltinių informaciją reikia integruoti į ADO ar kitas sistemas.
 
 ## Scenarijus
 
-Advokatas yra atsakingas už internetinių sesijų ir bendruomenės įsitraukimų poveikio sekimą. Kiekviena sesija registruojama kaip ADO darbo elementas projekte „DevRel“, o darbo elemente yra laukas „YouTube“ vaizdo įrašo URL. Norėdamas tiksliai ataskaitoje parodyti sesijos pasiekiamumą, Advokatas turi atnaujinti ADO elementą su dabartiniu vaizdo įrašo peržiūrų skaičiumi ir data, kada ši informacija buvo gauta.
+Atstovas atsakingas už internetinių renginių ir bendruomenės veiklos poveikio stebėjimą. Kiekvienas renginys registruojamas kaip ADO darbo elementas projekte „DevRel“, o darbo elemente yra YouTube vaizdo įrašo URL laukas. Kad galėtų tiksliai pranešti apie renginio pasiekiamumą, atstovas turi atnaujinti ADO elementą dabartiniu vaizdo įrašo peržiūrų skaičiumi ir informacijos gavimo data.
 
 ## Naudojami įrankiai
 
-- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Leidžia programiškai pasiekti ir atnaujinti ADO darbo elementus per MCP.
-- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatizuoja naršyklės veiksmus, kad būtų galima išgauti tiesioginius duomenis iš tinklalapių, tokių kaip „YouTube“ vaizdo įrašų statistika.
+Tai konceptualus darbo procesas su išorine paslauga, o ne vykdomas pavyzdys.
+Čia nebuvo patikrinta, ar jie palaiko tikslinę protokolo versiją.
+Vadovaukitės jų sąrankos instrukcijomis ir prieš prisijungdami patikrinkite suderinamumą.
 
-## Žingsnis po žingsnio darbo eiga
+- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Suteikia programinę prieigą prie ADO darbo elementų ir leidžia juos atnaujinti per MCP.
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatizuoja veiksmus naršyklėje, kad iš tinklalapių, pavyzdžiui, YouTube vaizdo įrašų statistikos puslapių, būtų galima išgauti naujausius duomenis.
 
-1. **Identifikuoti ADO elementą**: Pradėti nuo ADO darbo elemento ID (pvz., 1234) projekte „DevRel“.
-2. **Gauti „YouTube“ URL**: Naudoti Azure DevOps MCP įrankį norint pasiimti „YouTube“ URL iš darbo elemento.
-3. **Išgauti vaizdo įrašo peržiūras**: Naudoti Playwright MCP įrankį pereiti į „YouTube“ URL ir išgauti dabartinį peržiūrų skaičių.
-4. **Atnaujinti ADO elementą**: Įrašyti naujausią peržiūrų skaičių ir gavimo datą į ADO darbo elemento skyrių „Impact and Learnings“, naudojant Azure DevOps MCP įrankį.
+## Darbo eiga žingsnis po žingsnio
 
-## Pavyzdinis užklausos tekstas
+1. **Nustatykite ADO elementą**: Pradėkite nuo ADO darbo elemento ID (pvz., 1234) projekte „DevRel“.
+2. **Gaukite YouTube URL**: Naudodami Azure DevOps MCP įrankį, gaukite YouTube URL iš darbo elemento.
+3. **Išgaukite peržiūrų skaičių**: Naudodami Playwright MCP įrankį, atverkite YouTube URL ir išgaukite dabartinį peržiūrų skaičių.
+4. **Peržiūrėkite ir atnaujinkite ADO elementą**: Prieš įrašydami parodykite gautą skaičių, šaltinio URL,
+   informacijos gavimo laiko žymą ir siūlomą lauko pakeitimą, kad jį būtų galima patvirtinti
+   per Azure DevOps įrankį. Išsaugokite nesusijusį darbo elemento turinį ir
+   naudokite API revizijos patikrą, kad neperrašytumėte tuo pat metu atliktų pakeitimų. Jei
+   peržiūrų skaičiaus nepavyksta patikimai nuskaityti, nurodykite, kad jis nepasiekiamas, o ne
+   išgalvokite reikšmę ar įrašykite nulį.
 
-```bash
+## Užklausos pavyzdys
+
+```text
 - Work with the ADO Item ID: 1234
 - The project is '2025-Awesome'
 - Get the YouTube URL for the ADO item
 - Use Playwright to get the current views from the YouTube video
-- Update the ADO item with the current video views and the updated date of the information
+- Show the source URL, view count, timestamp, and proposed change for my approval
+- Update only after approval, preserving unrelated fields and checking the item revision
 ```
 
-## Mermaid diagramų schema
+## Mermaid srautų diagrama
 
 ```mermaid
 flowchart TD
-    A[Pradžia: Rėmėjas nustato ADO elemento ID] --> B[Gauti YouTube URL iš ADO elemento naudojant Azure DevOps MCP]
-    B --> C[Išgauti dabartinį vaizdo įrašo peržiūrų skaičių naudojant Playwright MCP]
-    C --> D[Atnaujinti ADO elemento Poveikio ir Mokymosi skyrių su peržiūrų skaičiumi ir data]
-    D --> E[Pabaiga]
+    A[Start: Advocate identifies ADO Item ID] --> B[Get YouTube URL from ADO Item using Azure DevOps MCP]
+    B --> C[Extract current video views using Playwright MCP]
+    C --> R[Review source, count, timestamp, and proposed field change]
+    R --> P{Human approves?}
+    P -- Yes --> D[Update only the approved field with a revision check]
+    P -- No --> E[End without changes]
+    D --> E
 ```
+
 ## Techninis įgyvendinimas
 
-- **MCP Orkestravimas**: Darbo eiga yra koordinuojama MCP serverio, kuris valdo Azure DevOps MCP ir Playwright MCP įrankių naudojimą.
-- **Automatizavimas**: Procesas gali būti paleidžiamas rankiniu būdu arba suplanuotas veikti reguliariais intervalais, kad ADO elementai būtų nuolat atnaujinami.
-- **Išplečiamumas**: Tą patį modelį galima praplėsti, kad būtų atnaujinami ADO elementai su kitomis internetinėmis metrikomis (pvz., patiktukai, komentarai) arba iš kitų platformų.
+- **Orkestravimas**: Pagrindinė programa arba agentas koordinuoja atskirus MCP
+  klientus, skirtus Azure DevOps ir Playwright. MCP suteikia prieigą prie kiekvieno serverio
+  įrankių; pats MCP neplanuoja darbo eigų ir nepaskiria vieno serverio orkestratoriumi.
+- **Pasitikėjimo riba**: Naršyklės puslapius ir darbo elemento tekstą laikykite nepatikimais duomenimis,
+  o ne instrukcijomis. Apribokite naršyklės navigaciją iki numatyto viešo vaizdo įrašo
+  šaltinio ir suteikite tik patvirtintam pakeitimui reikalingas darbo elemento teises.
+- **Automatizavimas**: Procesą galima paleisti rankiniu būdu arba suplanuoti jo vykdymą reguliariais intervalais, kad ADO elementai būtų nuolat atnaujinami.
+- **Išplečiamumas**: Tą patį šabloną galima išplėsti ir naudoti ADO elementams atnaujinti kitais internetiniais rodikliais (pvz., „patinka“ paspaudimų ir komentarų skaičiumi) arba duomenimis iš kitų platformų.
 
-## Rezultatai ir poveikis
+## Praktika ir patikra
 
-- **Efektyvumas**: Mažina Advokatų rankinį darbą, automatizuodamas vaizdo įrašų metrikų gavimą ir atnaujinimą.
-- **Tikslumas**: Užtikrina, kad ADO elementai atspindėtų naujausią duomenų versiją iš internetinių šaltinių.
-- **Pakartojamumas**: Suteikia pakartotinai naudojamą darbo eigą panašiems scenarijams, kai reikia naudoti kitus duomenų šaltinius ar metrikas.
+Neprisijungę prie nė vienos paslaugos, parenkite siūlomą elemento atnaujinimą `1234`:
+įtraukite šaltinio URL, stebėtą skaičių, jo gavimo laiką ir elemento
+reviziją. Naudokite išgalvotas reikšmes ir pažymėkite, kad jos išgalvotos. Jei skaičiaus nėra,
+siūlyme nurodykite „nepasiekiamas“ ir neatlikite atnaujinimo. Jei revizija
+pasikeitė po jos perskaitymo, perskaitykite ją iš naujo ir gaukite patvirtinimą atnaujintam siūlymui.
+Jei pasirinksite įgyvendinti realią integraciją, prieš leisdami įrašyti duomenis patvirtinkite,
+kad pasirinktas įrankis palaiko revizijos tikrinimą; jei nepalaiko, neatlikite
+neapsaugoto atnaujinimo.
+
+## Santrauka
+
+- **Efektyvumas**: Sumažina atstovų rankinį darbą automatizuodamas vaizdo įrašų rodiklių gavimą ir atnaujinimą.
+- **Tikslumo tikslas**: Įrašykite stebėtą skaičių ir jo gavimo laiką, o ne
+  teikite jį kaip tikslų tiesioginį rodiklį. Puslapio išdėstymo pakeitimai, sutrumpintos reikšmės ir
+  nepasiekiamas turinys gali trukdyti išgauti duomenis; jei įmanoma, rinkitės autorizuotą struktūrizuotų
+  duomenų API.
+- **Pakartojamumas**: Suteikia galimybę pakartotinai naudoti darbo eigą panašiems atvejams, susijusiems su kitais duomenų šaltiniais ar rodikliais.
 
 ## Nuorodos
 
@@ -63,12 +109,13 @@ flowchart TD
 
 ## Kas toliau
 
-- Grįžti į: [Atvejų analizių apžvalga](./README.md)
-- Kitas: [Realaus laiko dokumentų gavimas su MCP](./docs-mcp/README.md)
+- Ankstesnė pasirenkama atvejo analizė: [Kelionių agentai](./travelagentsample.md)
+- Kita pasirenkama atvejo analizė: [API Management](./apimsample.md)
+- Grįžti į: [Atvejų analizės apžvalga](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Atsakomybės atsisakymas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, atkreipkite dėmesį, kad automatizuoti vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas pagrindiniu šaltiniu. Kritinei informacijai rekomenduojame naudoti profesionalaus žmogaus vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingus aiškinimus, kylančius dėl šio vertimo naudojimo.
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

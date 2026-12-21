@@ -1,77 +1,98 @@
-# Beispiel ausführen
+# Überprüfen von OAuth-Zugriffstokens mit eingeschränkten Berechtigungen
 
-## Umgebung erstellen
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Führen Sie einen lokalen MCP-Server aus, der Tokens mit eingeschränkten Berechtigungen von einem vertrauenswürdigen Aussteller akzeptiert.
+
+## Das lernen Sie
+
+Überprüfen Sie die Signatur und Claims eines Tokens und verlangen Sie einen bestimmten Scope.
+
+## Voraussetzungen
+
+Verwenden Sie CPython **3.13.17**, **mcp==2.3.0**, und **PyJWT==2.15.1**.
+Sie benötigen einen vertrauenswürdigen Aussteller, der ein Zugriffstoken für diese lokale Ressource ausstellen kann.
+Begriffe wie JWT, RS256 und JWKS werden im
+[JWT-Lab](../../code/jwt-lab/python/README.md).
+
+## Einrichten und Ausführen
+
+Führen Sie in diesem Verzeichnis Folgendes aus:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Abhängigkeiten installieren
+Verwenden Sie unter macOS oder Linux `source .venv/bin/activate` und
+`[ -e .env ] || cp .env.example .env`. Beim Kopieren bleibt eine vorhandene
+`.env` Datei erhalten.
+Legen Sie `OAUTH_ISSUER`, `OAUTH_JWKS_URL`und `MCP_RESOURCE` Ihren vertrauenswürdigen
+Autorisierungsserver und lokalen Endpunkt fest. Die Ressource muss
+`http://127.0.0.1:8000/mcp` für diesen Startbefehl konfiguriert sein.
+Rufen Sie ein Zugriffstoken mit dieser Ressource/als Audience und genau diesem Scope ab
+`Admin.Write`; setzen Sie `MCP_ACCESS_TOKEN`. Der Verifizierer verlangt `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`und einen durch Leerzeichen getrennten `scope` String.
+Die Ausstellerkonfiguration muss mit der genauen Aussteller-URL des Tokens übereinstimmen.
+Verwenden Sie für den Aussteller und JWKS außerhalb der lokalen Entwicklung HTTPS.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Token generieren
-
-Sie müssen einen Token generieren, den der Client verwendet, um mit dem Server zu kommunizieren.
-
-Aufruf:
-
-```sh
-python util.py
-```
-
-## Code ausführen
-
-Führen Sie den Code aus mit:
-
-```sh
+```powershell
 python server.py
 ```
 
-In einem separaten Terminal geben Sie ein:
+Führen Sie den Befehl in einem anderen Terminal mit derselben Umgebung aus: `python client.py`.
+Das Ergebnis enthält die aktuelle Zeit mit einem `+00:00` UTC-Offset.
+Committen Sie niemals `.env`. `util.py` überprüft Tokens; es generiert keine
+Tokens mehr und schreibt keine Zugangsdaten in `.env`.
 
-```sh
-python client.py
-```
+## Was Sie lernen und überprüfen
 
-Im Server-Terminal sollten Sie etwas Ähnliches sehen wie:
+Der Server validiert RS256-Signaturen über die konfigurierte JWKS-URL,
+Aussteller, Audience, Ablaufzeit, Identitäts-Claims und die exakte Zugehörigkeit zum Scope.
+Das SDK `AuthSettings(validate_token_resource=True)` fügt die Ressourcenbindung hinzu.
+Das SDK stellt Metadaten für geschützte Ressourcen gemäß RFC 9728 und 401-Challenges bereit;
+RFC 8707 bindet ausgestellte Tokens an diese Ressource.
+Der Server leitet Zugriffstokens nicht an einen anderen Dienst weiter.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+Die [Basisstufe](../../code/basic/python/README.md) verwendet denselben Verifizierer,
+verlangt `mcp:read`; in dieser Stufe wird eine andere Autorisierungsrichtlinie veranschaulicht.
+Das [JWT-Lab](../../code/jwt-lab/python/README.md) erklärt Signaturen, nicht
+die OAuth-Ausstellung. Keine der beiden Stufen ersetzt einen echten Autorisierungsserver.
 
-Im Client-Fenster sollten Sie einen Text sehen, der ähnlich aussieht wie:
+Führen Sie die [gemeinsam genutzten Python-Tests](../../../tests/python/README.md) im
+Stammverzeichnis des Repositorys aus. Sie testen einen echten HTTP-Listener und einen nur für Tests verwendeten JWKS-Aussteller,
+fehlerhafte Bearer-Header, ungültige Signaturen sowie Fehler bei/Aussteller,/Audience und Ablaufzeit
+sowie Prüfungen auf exakte Scopes, Metadaten, UTC-Zeitstempel und Host-/Origin-Prüfungen.
+Diese Offline-Tests belegen weder die Integration mit externen Ausstellern noch eine interaktive
+Anmeldung/mit PKCE; dafür ist ein separat konfigurierter Autorisierungsserver erforderlich.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Quellmuster: [Autorisierung des offiziellen SDK](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Das bedeutet, dass alles funktioniert.
+## Testen Sie Ihr Verständnis
 
-### Ändern Sie die Informationen, um einen Fehler zu provozieren
+Stellt dieser Server Tokens aus? Nein. Er validiert Zugriffstokens von einem konfigurierten
+Autorisierungsserver.
 
-Suchen Sie diesen Code in *server.py*:
+## Fehlerbehebung
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Wenn der Client keine Verbindung herstellen kann, überprüfen Sie, ob der Server auf Port 8000 läuft.
+Überprüfen Sie bei einem 401- oder 403-Fehler, ob Aussteller, Audience, Ablaufzeit und
+`Admin.Write` Scope mit den Einstellungen übereinstimmen. Geben Sie weder das Token noch Logs, die es enthalten,
+weiter.
 
-Ändern Sie ihn so, dass er "User.Write" sagt. Ihr aktueller Token hat nicht diese Berechtigungsstufe, daher sollten Sie, wenn Sie den Server neu starten und versuchen, den Client erneut auszuführen, einen Fehler ähnlich dem folgenden im Server-Terminal sehen:
+## Zusammenfassung
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Der Server validiert vom Aussteller bereitgestellte Tokens und erzwingt den erforderlichen Scope.
 
-Sie können entweder Ihren Server-Code zurückändern oder einen neuen Token generieren, der diesen zusätzlichen Bereich enthält – ganz wie Sie möchten.
+## Wie geht es weiter?
+
+Fahren Sie mit [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

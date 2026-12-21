@@ -58,8 +58,8 @@ recomendados. Esa identidad nunca sustituye la credencial didáctica.
 
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
 ```
 
 Se esperan cinco pruebas aprobadas y dos herramientas enumeradas. Las pruebas inician y detienen sus

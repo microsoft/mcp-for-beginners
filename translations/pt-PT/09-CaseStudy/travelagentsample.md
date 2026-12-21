@@ -1,92 +1,148 @@
-# Estudo de Caso: Azure AI Travel Agents – Implementação de Referência
+# Estudo de caso: Azure AI Travel Agents
 
-## Visão Geral
+## Visão geral
 
-[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents) é uma solução de referência abrangente desenvolvida pela Microsoft que demonstra como construir uma aplicação de planeamento de viagens com múltiplos agentes e impulsionada por IA, utilizando o Protocolo de Contexto de Modelo (MCP), Azure OpenAI e Azure AI Search. Este projeto apresenta as melhores práticas para orquestrar múltiplos agentes de IA, integrar dados empresariais e fornecer uma plataforma segura e extensível para cenários do mundo real.
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+é uma aplicação de referência multiagente. O seu orquestrador interpreta um
+pedido de viagem e chama ferramentas especializadas através de clientes MCP. O MCP normaliza essas
+interações com ferramentas; não orquestra, por si só, agentes nem armazena conversas.
 
-## Características Principais
-- **Orquestração Multi-Agente:** Utiliza MCP para coordenar agentes especializados (ex.: agentes de voo, hotel e itinerário) que colaboram para cumprir tarefas complexas de planeamento de viagens.
-- **Integração de Dados Empresariais:** Liga-se ao Azure AI Search e outras fontes de dados empresariais para fornecer informações atualizadas e relevantes para recomendações de viagens.
-- **Arquitetura Segura e Escalável:** Aproveita os serviços Azure para autenticação, autorização e implementação escalável, seguindo as melhores práticas de segurança empresarial.
-- **Ferramentas Extensíveis:** Implementa ferramentas MCP reutilizáveis e modelos de prompt, permitindo uma rápida adaptação a novos domínios ou requisitos de negócio.
-- **Experiência do Utilizador:** Oferece uma interface conversacional para os utilizadores interagirem com os agentes de viagem, alimentada pelo Azure OpenAI e MCP.
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nível:** Intermédio. **Duração:** 20–40 minutos, excluindo a configuração, as transferências
+e o aprovisionamento na cloud. Conclua primeiro a [documentação do caso](./docs-mcp/README.md)
+. Esta investigação requer um browser e o código-fonte indicado; a execução
+da aplicação é opcional.
+
+Um *orquestrador* é código da aplicação que coordena etapas. Um cliente MCP
+liga essa aplicação a um servidor, que disponibiliza operações chamadas ferramentas.
+
+Esta descrição segue o
+[README a montante na revisão c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+, revisto a 3 de dezembro de 2026. A compatibilidade da aplicação externa com
+o MCP 2026-07-28 não foi verificada aqui. Uma descrição da arquitetura não comprova o
+suporte do protocolo nem a prontidão para produção.
+
+## Objetivos de aprendizagem
+
+- Distinguir a orquestração da aplicação do acesso a ferramentas MCP.
+- Acompanhar um pedido de utilizador através de serviços especializados e de volta à interface.
+- Comparar frameworks de orquestração mantendo consistente a fronteira das ferramentas.
+- Identificar onde se enquadram a implementação, a identidade, a inferência do modelo e a observabilidade.
 
 ## Arquitetura
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Descrição do Diagrama da Arquitetura
+![Interface da aplicação de viagens, orquestradores e servidores de ferramentas MCP alojados de forma independente](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-A solução Azure AI Travel Agents é arquitetada para modularidade, escalabilidade e integração segura de múltiplos agentes de IA e fontes de dados empresariais. Os principais componentes e fluxo de dados são os seguintes:
+A aplicação a montante documenta três opções de orquestração autónomas:
+**LangChain.js**, **LlamaIndex.TS**, e **Microsoft Agent Framework**. Cada
+orquestrador coordena agentes e clientes MCP. Os servidores MCP são implementados
+de forma independente em Python, Node.js, Java e .NET.
 
-- **Interface do Utilizador:** Os utilizadores interagem com o sistema através de uma UI conversacional (como um chat web ou bot do Teams), que envia perguntas dos utilizadores e recebe recomendações de viagens.
-- **Servidor MCP:** Serve como orquestrador central, recebendo a entrada do utilizador, gerindo o contexto e coordenando as ações dos agentes especializados (ex.: FlightAgent, HotelAgent, ItineraryAgent) via Protocolo de Contexto de Modelo.
-- **Agentes de IA:** Cada agente é responsável por um domínio específico (voos, hotéis, itinerários) e é implementado como uma ferramenta MCP. Os agentes utilizam modelos de prompt e lógica para processar pedidos e gerar respostas.
-- **Serviço Azure OpenAI:** Fornece compreensão e geração avançadas de linguagem natural, permitindo que os agentes interpretem a intenção do utilizador e gerem respostas conversacionais.
-- **Azure AI Search & Dados Empresariais:** Os agentes consultam o Azure AI Search e outras fontes de dados empresariais para obter informações atualizadas sobre voos, hotéis e opções de viagem.
-- **Autenticação e Segurança:** Integra com Microsoft Entra ID para autenticação segura e aplica controlos de acesso com privilégios mínimos a todos os recursos.
-- **Implementação:** Concebido para implementação em Azure Container Apps, garantindo escalabilidade, monitorização e eficiência operacional.
+As responsabilidades documentadas dos agentes são:
 
-Esta arquitetura permite a orquestração fluída de múltiplos agentes de IA, integração segura com dados empresariais e uma plataforma robusta e extensível para construir soluções de IA específicas por domínio.
+| Componente | Responsabilidade |
+|---|---|
+| Compreensão da consulta do cliente | Extrair as preferências de viagem do pedido do utilizador. |
+| Recomendação de destino | Sugerir destinos com base nessas preferências. |
+| Planeamento do itinerário | Elaborar um itinerário e um plano de viagem. |
+| Echo Ping | Fornecer um pequeno exemplo de servidor MCP para testes de conectividade. |
 
-## Explicação Passo a Passo do Diagrama da Arquitetura
-Imagine planear uma grande viagem e ter uma equipa de assistentes especializados a ajudar em cada detalhe. O sistema Azure AI Travel Agents funciona de forma semelhante, utilizando diferentes partes (como membros da equipa) que têm cada uma uma tarefa especial. Eis como tudo se encaixa:
+Os contentores suportam a implementação no Azure Container Apps. O README a montante
+também descreve a instrumentação OpenTelemetry e o Aspire Dashboard. O
+orquestrador, o fornecedor do modelo e os servidores MCP são elementos distintos: alterar um
+ponto final do modelo não tem de alterar o esquema de entrada de uma ferramenta.
 
-### Interface do Utilizador (UI):
-Pense nisto como a receção do seu agente de viagens. É onde você (o utilizador) faz perguntas ou pedidos, como “Encontra-me um voo para Paris.” Isto pode ser uma janela de chat num website ou numa aplicação de mensagens.
+Não parta do princípio de que todas as implementações incluem o Azure AI Search, que um servidor MCP
+gere a conversa ou que os controlos de identidade estão ativados apenas
+porque a aplicação é executada no Azure. Inspecione a variante a montante selecionada
+e a configuração da implementação para verificar essas propriedades.
 
-### Servidor MCP (O Coordenador):
-O Servidor MCP é como o gestor que ouve o seu pedido na receção e decide qual o especialista que deve tratar de cada parte. Ele acompanha a sua conversa e garante que tudo corre bem.
+## Acompanhar um pedido de viagem
 
-### Agentes de IA (Assistentes Especialistas):
-Cada agente é um especialista numa área específica—um conhece tudo sobre voos, outro sobre hotéis, e outro sobre planeamento de itinerários. Quando pede uma viagem, o Servidor MCP envia o pedido para o(s) agente(s) certo(s). Estes agentes usam os seus conhecimentos e ferramentas para encontrar as melhores opções para si.
+Considere o pedido: «Planeia uma visita de três dias a Paris, com museus e transportes públicos
+.»
 
-### Serviço Azure OpenAI (Especialista em Linguagem):
-Isto é como ter um especialista em linguagem que entende exatamente o que está a pedir, independentemente da forma como o diz. Ajuda os agentes a entender os seus pedidos e a responder em linguagem natural e conversacional.
+1. A interface envia o pedido para o orquestrador de aplicações selecionado.
+2. O componente de compreensão da consulta extrai o destino, a duração e as
+   preferências. O anfitrião conserva o estado da conversa de que necessita.
+3. O orquestrador utiliza clientes MCP para invocar as ferramentas adequadas de destino e
+   itinerário. Cada servidor valida os argumentos das ferramentas de forma independente.
+4. O orquestrador combina os resultados das ferramentas com o resultado do modelo e devolve um plano
+   à interface.
+5. A observabilidade regista as chamadas individuais para que as falhas possam ser
+   distinguidas de uma recomendação incompleta ou não suportada.
 
-### Azure AI Search & Dados Empresariais (Biblioteca de Informação):
-Imagine uma enorme biblioteca atualizada com todas as últimas informações de viagens—horários de voos, disponibilidade de hotéis, e mais. Os agentes pesquisam nesta biblioteca para obter as respostas mais precisas para si.
+Este é um percurso conceptual dos componentes documentados, não uma
+execução capturada. As recomendações de viagem não são reservas confirmadas. Qualquer extensão
+que faça reservas ou pagamentos requer aprovação explícita e autorização no servidor;
+as anotações das ferramentas são indicações, não mecanismos de imposição de permissões.
 
-### Autenticação e Segurança (Guarda de Segurança):
-Tal como um guarda de segurança verifica quem pode entrar em certas áreas, esta parte garante que só pessoas e agentes autorizados podem aceder a informações sensíveis. Mantém os seus dados seguros e privados.
+## Investigação prática
 
-### Implementação em Azure Container Apps (O Edifício):
-Todos estes assistentes e ferramentas trabalham juntos dentro de um edifício seguro e escalável (a cloud). Isto significa que o sistema pode tratar muitos utilizadores ao mesmo tempo e está sempre disponível quando precisar.
+Utilize as instruções a montante de
+[configuração e arquitetura](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+para a revisão escolhida, em vez de copiar um script de implementação antigo.
 
-## Como tudo funciona em conjunto:
+1. No README indicado, encontre o diagrama de arquitetura e selecione um
+   orquestrador. Identifique no diagrama a interface, o orquestrador e os servidores de ferramentas.
+2. Registe o percurso do pedido sobre Paris, desde o utilizador até ao serviço de itinerários
+   e de volta. Compare-o com o [percurso conceptual acima](#follow-a-travel-request).
+3. Opcional: inspecione a implementação escolhida para seguir o esquema e a
+   implementação de uma ferramenta. Registe as respetivas entradas, saídas, fontes de dados e falhas.
+4. Se a executar no seu próprio ambiente, inspecione a revisão real do protocolo.
+   Para o MCP 2026-07-28, envie um pedido com a `2026-07-28` versão em
+   `_meta` (por exemplo `server/discover`, e depois verifique `supportedVersions`),
+   ; em seguida, enumere e invoque uma ferramenta só de leitura. Um `initialize` handshake funcional comprova
+   apenas a interoperabilidade legada, não o suporte do protocolo atual.
+5. Compare a mesma fronteira de ferramentas noutra variante de orquestração. Separe
+   o estado específico do framework das mensagens do protocolo e da lógica de negócio.
 
-Começa por fazer uma pergunta na receção (UI).
-O gestor (Servidor MCP) descobre qual o especialista (agente) que deve ajudar.
-O especialista usa o especialista em linguagem (OpenAI) para entender o seu pedido e a biblioteca (AI Search) para encontrar a melhor resposta.
-O guarda de segurança (Autenticação) garante que tudo está seguro.
-Tudo isto acontece dentro de um edifício fiável e escalável (Azure Container Apps), para que a sua experiência seja fluida e segura.
-Este trabalho em equipa permite que o sistema o ajude a planear a sua viagem rápida e seguramente, tal como uma equipa de agentes de viagem especializados a trabalhar juntos num escritório moderno!
+A pré-visualização local a montante utiliza o Docker Model Runner e um modelo de grandes dimensões; não faz
+parte do conjunto de testes Python offline deste módulo. A implementação no Azure pode criar
+recursos faturáveis. Reveja os pré-requisitos, as estimativas de custos, as definições de identidade
+e as instruções de limpeza antes de a executar.
 
-## Implementação Técnica
-- **Servidor MCP:** Aloja a lógica central da orquestração, expõe ferramentas de agentes e gere o contexto para fluxos de trabalho de planeamento de viagem em múltiplas etapas.
-- **Agentes:** Cada agente (ex.: FlightAgent, HotelAgent) é implementado como uma ferramenta MCP com os seus próprios modelos de prompt e lógica.
-- **Integração Azure:** Usa Azure OpenAI para compreensão de linguagem natural e Azure AI Search para recuperação de dados.
-- **Segurança:** Integra com Microsoft Entra ID para autenticação e aplica controlos de acesso com privilégios mínimos a todos os recursos.
-- **Implementação:** Suporta implementação em Azure Container Apps para escalabilidade e eficiência operacional.
+Se o caminho para o código-fonte tiver mudado, utilize o README fixado acima, em vez de assumir
+que o ramo mais recente é idêntico. Se um modelo local ou contentor não arrancar,
+verifique os pré-requisitos e os registos a montante; o exercício do diagrama não
+requer uma implementação.
 
-## Resultados e Impacto
-- Demonstra como MCP pode ser utilizado para orquestrar múltiplos agentes de IA num cenário real e de nível de produção.
-- Acelera o desenvolvimento de soluções ao fornecer padrões reutilizáveis para coordenação de agentes, integração de dados e implementação segura.
-- Serve como modelo para construir aplicações específicas por domínio, impulsionadas por IA, usando MCP e serviços Azure.
+## Verifique a sua compreensão
+
+Que componente coordena os agentes? É o orquestrador; o MCP transporta
+pedidos de ferramentas entre cliente e servidor. Uma recomendação não é uma reserva confirmada.
+Para uma ferramenta de reserva, exija aprovação explícita e imponha a autorização no
+servidor, não apenas no prompt.
+
+## Padrões transferíveis
+
+Mantenha a orquestração na aplicação, disponibilize interfaces de ferramentas restritas e
+valide os dados na fronteira do servidor. Utilize identidade e autorização por pedido
+para ferramentas HTTP protegidas, em vez de depender de uma ligação anterior ou de um
+identificador de sessão. Prefira o
+[fluxo de autorização MCP atual](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+para servidores remotos protegidos; obtenha as credenciais stdio do ambiente.
+
+Estas são recomendações de conceção para a sua implementação, não afirmações de que
+todas as variantes a montante já as implementam.
 
 ## Referências
-- [Repositório GitHub Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Serviço Azure OpenAI](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Protocolo de Contexto de Modelo (MCP)](https://modelcontextprotocol.io/)
 
-## O que vem a seguir
+- [Código-fonte do Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Versionamento do MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Cliente de documentação local para MCP moderno](./docs-mcp/solution/python/README.md)
 
-- Voltar para: [Visão Geral dos Estudos de Caso](./README.md)
-- Seguinte: [Atualizando Itens ADO a partir do YouTube](./UpdateADOItemsFromYT.md)
+## O que se segue
+
+- Anterior: [Recuperação de documentação](./docs-mcp/README.md)
+- Próximo caso opcional: [Atualizar itens do Azure DevOps a partir do YouTube](./UpdateADOItemsFromYT.md)
+- Voltar a: [Visão geral dos estudos de caso](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos por garantir a precisão, esteja ciente de que as traduções automáticas podem conter erros ou imprecisões. O documento original no seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se a tradução profissional por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

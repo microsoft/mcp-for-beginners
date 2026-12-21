@@ -1,149 +1,127 @@
-# MCP Roots (pärandfunktsioon)
+# Selgesõnaline kontekst ja serveri loodud käepidemed
 
-> [!WARNING]
-> Roots on MCP `2026-07-28` seisuga aegunud. Need jäävad sellesse versiooni ühilduvuse eesmärgil ning neid võib esimeses spetsifikatsiooni
-> uuenduses alates 28. juulist 2027 eemaldada. Uued rakendused peaksid
-> edastama kaustasid või faile tööriista parameetrite, ressursi URI-de või serveri
-> konfiguratsiooni kaudu.
+See õppetund lähtub [MCP spetsifikatsioonist 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Näites kasutatakse Pythonit **3.13.17** ja ametlikku `mcp` SDK-d **2.3.0**.
 
-
-## Ülevaade
-
-Roots võimaldavad MCP kliendil öelda serverile, millised failisüsteemi asukohad on hetke päringu jaoks olulised. Root sisaldab kohustuslikku `file://` URI-d ja vabatahtlikku
-inimesele loetavat nime.
-
-
-protokolli sessioonid ega ligipääsukontrolli mehhanism. Protokoll ei
-sunni serverit jääma nimetatud roots piiridesse.
-
+**5. etapp · edasijõudnutele · hinnanguliselt 60–120 minutit**, ilma seadistamise, allalaadimiste
+ja pilvekeskkonna ettevalmistamiseta. Läbi [moodul 09](../../09-CaseStudy/README.md)
+ja valmista ette [kohalik testimiskeskkond](../README.md#run-and-validate).
+Käepide on läbipaistmatu identifikaator, millega viidatakse serveris hoitavale olekule. OS tähendab
+operatsioonisüsteemi.
 
 ## Õpieesmärgid
 
-Õppetunni lõpuks oskad sa:
+- Edasta kontekst selgesõnaliselt tööriistaargumentide ja ressursi URI-de kaudu.
+- Erista konteksti valimist andmetele juurdepääsu õigusest.
+- Loo läbipaistmatu konteksti käepide, kasuta seda, lase sel aeguda ja tühista see.
+- Kavanda päringutevahelist olekut ilma protokolliseanssideta.
 
-- Selgitada, mida MCP Roots tähistavad ja mida mitte.
-- Tunda ära jooksva `roots/list` mitme ringi päringu voo.
-- Rakendada turvameetmeid sõltumatult Roots'ist.
-- Migratsiooniks võtta kasutusele toetatud alternatiivid.
+## Miks see asendab Roots-funktsiooni
 
-## Root andmed
+Rakendusel võib sageli olla vaja, et mitu päringut viitaks samale dokumendile. See
+ei eelda, et klient reklaamiks failisüsteemi juurkirjeid või server peaks meeles
+initsialiseeritud ühendust. Vali üks kolmest praegusest mustrist:
 
-Klient tagastab iga root'i `file://` URI-na koos vabatahtliku kuvamisnimega:
+| Nõue | Muster |
+| --- | --- |
+| Väike kontekst | Edasta lubatud dokumendi nimi argumendina |
+| Aadressitav sisu | Loe `lesson://documents/weather` |
+| Päringutevaheline olek | Edasta serveri loodud läbipaistmatu käepide argumendina |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+URI ega käepide ei ole juurdepääsuõiguse otsus. Antud failisüsteemi
+tee ei anna luba selle tee lugemiseks.
+
+## Käivita näide
+
+Kataloogist `05-AdvancedTopics`paigalda [fikseeritud versioonidega sõltuvused](../../../../05-AdvancedTopics/requirements.txt)
+virtuaalkeskkonda ja käivita seejärel:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Kliendid peaksid avalikustama ainult kasutaja poolt kinnitatud asukohad. Serverid käsitlevad
-tulemust juhisena oluliste failide kohta, mitte tõendina autoriseerimiseks.
+See [server](../../../../05-AdvancedTopics/samples/advanced_server.py) kasutab suvaliste failisüsteemiteede vastuvõtmise asemel väikest avalike dokumentide
+lubatud loendit. See
+[klient](../../../../05-AdvancedTopics/samples/advanced_client.py) avab `weather`, edastab tagastatud
+käepideme `read_context`ja sulgeb selle `finally` plokis. See kasutab
+`Client(..., mode="2026-07-28")`; initsialiseerimise käepigistust pole.
 
-## MCP 2026-07-28 voog
+Server `ContextStore` seob iga käepideme kohaliku OS-i kasutajaga, laseb sellel aeguda
+60 sekundi pärast ja kontrollib dokumendi lubatud loendit iga lugemise puhul uuesti. Tühistamisel
+eemaldatakse käepide. Tundmatu, aegunud, vale omaniku või tühistatud käepide annab
+sama vea, et helistajad ei saaks eristada teise kasutaja käepidet.
 
-Roots toetav klient deklareerib selle võimaluse iga päringu juures:
+See on **ainult stdio-t kasutav kontekstinäide**. Selle sidumine OS-i kasutajaga sobib
+kohalikult käivitatud alamprotsessi jaoks, mitte jagatud kaug-HTTP-serveri jaoks. Juurutatud
+versioon peab hankima kasutaja tuvastuse valideeritud autentimise vahevarast,
+mitte tööriistaargumendist, kliendi metaandmetest ega suvalisest päringu päisest.
+Kui mitu koopiat vajavad käepidemeid, salvesta need volitatud jagatud taustsüsteemi.
+Säilita aegumine ja toimingupõhised autoriseerimiskontrollid ka siis, kui käepide on
+krüptograafiliselt ettearvamatu.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Tõesta, et helistaja A käepide keelatakse helistajale B
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` asub failis
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) käivitab kaks samas protsessis töötavat
+klienti ühe jagatud `ContextStore`serveri vastu, kasutades kasutajaid `alice` ja `bob`,
+ning lepib kokku `2026-07-28`. Alice avab konteksti ja saab käepideme. Bob
+esitab täpselt sama käepideme uuesti ja saab sama `Context unavailable` vea nagu
+võltsitud käepideme puhul, nii et viga ei paljasta, et käepide on olemas. Ka Bobi
+`close_context` katse nurjub ning Alice saab pärast seda endiselt lugeda. Eemalda
+`entry.principal != principal` kontroll `ContextStore.read` failist ja see test
+nurjub. Käepide tähistab olekut; see ei anna helistajale kunagi autoriseerimist.
+
+## MRTR ei ole seanss
+
+Kui tööriist vajab rohkem mittetundlikku sisendit, tagasta `InputRequiredResult`
+ja lase kliendil algset toimingut uuesti proovida, lisades `inputResponses`.
+selle. Selle [protokolli õppetunni](../mcp-protocol-features/README.md) harjutuses kasutatakse seda töövoogu.
+Kui kasutad `requestState`, seo terviklusmeetmetega kaitstud olek kasutaja,
+toimingu, parameetrite ja lühikese aegumisajaga; kui toiming seda nõuab, taga serveripoolne ühekordne kasutus.
+See näide ei vaja `requestState` sest selle
+sihtrühma valik mõjutab ainult kirjutuskaitstud lühikokkuvõtet.
+
+## Harjutus
+
+Käivita kontekstitestid ja lisa seejärel serveri lubatud loendisse kolmas dokument.
+Kontrolli, et tundmatu nimi, läbimistee string, vale omanik, aegunud käepide
+ja suletud käepide põhjustavad tõrke. Selgita, kust saadakse kaugjuurutuses
+autentimisandmed kasutaja tuvastamiseks.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Kliendi päringu töötlemisel võib server tagastada
-`InputRequiredResult`, mis sisaldab `roots/list` sisestuspäringut:
+## Ajalugu: kuidas Roots varem töötas
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Enne `2026-07-28`, võis server saata soovimatu `roots/list` päringu
+> et teada saada, milliseid katalooge klient avalikustas. Roots on iganenud alates versioonist
+> `2026-07-28` ja seda võib eemaldama hakata 2027-07-28 või hiljem; see
+> kuupäev ei tähenda, et eemaldamine kindlasti toimub. Server, mis vajab Roots-funktsiooni endiselt
+> ühilduvuse tagamiseks, küsib seda MRTR-i `input_required` tulemuse sees, mitte serveri algatatud
+> päringuna. Roots ei olnud kunagi juurdepääsu kontrollimise piir:
+> klient ei jõusta neid, seega peab server iga tee kasutamise ikka eraldi autoriseerima.
+> Õpeta selle asemel selgesõnalisi argumente, ressursi URI-sid ja serveri loodud käepidemeid,
+> nagu selles õppetunnis tehakse.
 
-Klient kogub kinnitatud roots ja proovib originaalset päringut uuesti koos sobivate `inputResponses` ja muutmata `requestState`-ga. See mitme ringi päring
-hoiab protokolli stateless; puudub `initialize` kättesaadavus või
-protokolli tasemel sessioon.
+## Kontroll ja kokkuvõte
 
+Kas käepideme olemasolu tõestab, et helistaja võib dokumenti lugeda? Ei. Server
+peab kontrollima helistajat ja aegumist iga lugemise korral. See kohalik näide seob
+käepidemed operatsioonisüsteemi kasutajaga; jagatud teenus vajab autentitud
+kasutajatunnust ja sobivat jagatud salvestusruumi.
 
-## Pärandkäitumine 2025-11-25
+## Viited
 
-MCP `2025-11-25` versioonis reklaamisid kliendid Roots'it algatamisel. Server võis esitada otsese `roots/list` päringu ning klient saatis
-`notifications/roots/list_changed` kui tema roots muutusid.
+- [Iganenud funktsioonid ja nende asendajad](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Olekuta elutsükkel](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Mitme edasi-tagasi päringuga päringud](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
+## Mis järgmiseks
 
-teavituse näiteid `2026-07-28` rakendusega.
-
-
-## Soovitatud asendused
-
-### Tööriista parameetrid
-
-Tee tööriista skeemi abil kohustuslik kaust või fail selgeks:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### Ressursi URI-d
-
-Kasuta MCP Ressursse, kui server saab näidata olulisi faile stabiilsete
-URI-de kaudu. See hoiab avastamise ja pärimise selgena.
-
-### Serveri konfiguratsioon
-
-Fikseeritud paigaldiste puhul konfigureeri lubatud kaustad serveri käivitamisel.
-See on sageli selgem kui nende avastamine tööriista kõne ajal.
-
-## Turvanõuded
-
-Millise asenduse sa ka ei valiks:
-
-- Saa kasutajalt luba enne failisüsteemi asukohtade avalikustamist.
-- Kanoniseeri ja valideeri teed, et vältida läbikäiku.
-- Jõusta autoriseerimine ja sandboximine sõltumatult root väärtustest.
-- Luba õigusi uuesti kontrollida faili avamisel, mitte ainult selle loetlemisel.
-- Väldi tundlike teede tagastamist logides või veateadetes.
-
-## Peamised kokkuvõtted
-
-- Roots kirjeldavad olulisi failisüsteemi asukohti; need ei talleta vestluse
-  seisundit.
-- Roots on juhised, mitte ligipääsu piirded.
-- MCP `2026-07-28` kannab võimekust päringu kohta ja kasutab
-  `InputRequiredResult` `roots/list` jaoks.
-- Uued rakendused peaksid kasutama hoopis tööriista parameetreid, ressursi URI-sid või serveri
-  konfiguratsiooni.
-
-## Lisamaterjalid
-
-- [Roots MCP 2026-07-28-s](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Aegunud funktsioonide register](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [MCP muudatused: 2026-07-28 spetsifikatsioon](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Eelmine:** [multimodaalne sisu](../mcp-multi-modality/README.md) ·
+**Järgmine:** [marsruutimine](../mcp-routing/README.md).
 
 ---
 

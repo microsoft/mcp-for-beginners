@@ -1,22 +1,29 @@
-# MCP stdio Server Solutions
+# Řešení MCP serverů používajících stdio
 
-> **⚠️ Důležité**: Tato řešení byla aktualizována tak, aby používala **stdio transport**, jak je doporučeno ve specifikaci MCP 2025-06-18. Původní transport SSE (Server-Sent Events) byl ukončen.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Zde jsou kompletní řešení pro vytváření MCP serverů s využitím stdio transportu v jednotlivých runtime prostředích:
+Po [lekci o stdio](../README.md), vyberte řešení. Každý průvodce vysvětluje
+požadavky na běhové prostředí a způsob spuštění. Stdio (standardní vstup a výstup)
+propojuje klienta s místním procesem. Použijte Streamable HTTP pro samostatně
+hostovaný server; zastaralé HTTP+SSE se již nedoporučuje.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Kompletní implementace stdio serveru
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server s asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server s dependency injection
+Vyberte běhové prostředí:
 
-Každé řešení ukazuje:
-- Nastavení stdio transportu
-- Definování serverových nástrojů
-- Správné zpracování zpráv JSON-RPC
-- Integraci s MCP klienty, jako je Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Všechna řešení odpovídají aktuální specifikaci MCP a využívají doporučený stdio transport pro optimální výkon a bezpečnost.
+Řešení ukazují nástroje používající stdio. Stdio nevyžaduje místní naslouchající HTTP server,
+ale nenahrazuje bezpečnou implementaci nástrojů ani autorizaci. Řiďte se pokyny v každém
+průvodci pro klienta, který podporuje cílový protokol.
+
+## Co dál
+
+Pokračujte k [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Prohlášení**:  
-Tento dokument byl přeložen pomocí služby pro automatický překlad [Co-op Translator](https://github.com/Azure/co-op-translator). Ačkoli se snažíme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za autoritativní zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Neodpovídáme za žádné nedorozumění nebo nesprávné interpretace vyplývající z použití tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

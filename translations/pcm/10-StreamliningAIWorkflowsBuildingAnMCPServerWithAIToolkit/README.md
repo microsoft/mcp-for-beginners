@@ -1,229 +1,167 @@
-# Streamlining AI Workflows: Building an MCP Server wit Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/pcm/logo.ec93918ec338dadd.webp)
-
-## 🎯 Overview
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs wit MCP and Microsoft Foundry Toolkit](../../../translated_images/pcm/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Click di pikshua we de for up to watch dis video lesson)_
-
-Welcome to di **Model Context Protocol (MCP) Workshop**! Dis complete hands-on workshop combine two beta technologies to change how AI app development dey done:
-
-> **Compatibility note:** di workshop code dem build and test wit MCP
-> `2025-11-25`, like di badge we de for above show. Use di
-> [current `2026-07-28` specification](https://modelcontextprotocol.io/specification/2026-07-28/)
-> for new protocol creations and check SDK release notes before
-> you move di labs.
-
-- **🔗 Model Context Protocol (MCP)**: Na open standard for easy AI tool joining
-- **🛠️ Microsoft Foundry Toolkit Extension for VS Code**: Microsoft strong AI development tool extension
-
-### 🎓 Wetin You Go Learn
-
-By di time you finish dis workshop, you go sabi how to build smart applications wey go connect AI models wit normal tools and services. From automatic testing to custom API connection, you go get real skills wey fit solve serious business wahala.
-
-## 🏗️ Technology Stack
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP na **"USB-C for AI"** - na general standard wey dey connect AI models to tools and data outside.
-
-**✨ Key Features:**
-
-- 🔄 **Standardized Integration**: One way wey dey universal to join AI to tools
-- 🏛️ **Flexible Architecture**: Local and remote servers through stdio/SSE transport
-- 🧰 **Rich Ecosystem**: Tools, prompts and resources all dey one protocol
-- 🔒 **Enterprise-Ready**: Security and dependability dey inside
-
-**🎯 Why MCP Matter:**
-Just like USB-C stop cable confusion, MCP stop AI integration palava. One protocol, plenty possibilities.
-
-### 🤖 Microsoft Foundry Toolkit Extension for VS Code
-
-Microsoft main AI development extension wey turn VS Code to strong AI system.
-
-**🚀 Core Capabilities:**
-
-- 📦 **Model Catalog**: Access models from Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Local Inference**: ONNX-optimized CPU/GPU/NPU execution
-- 🏗️ **Agent Builder**: Visual AI agent development wit MCP join
-- 🎭 **Multi-Modal**: Text, vision, and structured output support
-
-**💡 Development Benefits:**
-
-- No wahala config model deployment
-- Visual prompt engineering
-- Real-time testing playground
-- Smooth MCP server integration
-
-## 📚 Learning Journey
-
-### [🚀 Module 1: Microsoft Foundry Toolkit Fundamentals](./lab1/README.md)
-
-**Duration**: 15 minutes
-
-- 🛠️ Install and setup Microsoft Foundry Toolkit for VS Code
-- 🗂️ Check out di Model Catalog (100+ models from GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Master di interactive playground for real-time model testing
-- 🤖 Build your first AI agent wit Agent Builder
-- 📊 Check how model perform wit built-in metrics (F1, relevance, similarity, coherence)
-- ⚡ Learn batch processing and multi-modal support features
-
-**🎯 Learning Outcome**: Build working AI agent wit full understanding of Microsoft Foundry Toolkit capabilities
-
-### [🌐 Module 2: MCP wit Microsoft Foundry Toolkit Fundamentals](./lab2/README.md)
-
-**Duration**: 20 minutes
-
-- 🧠 Master Model Context Protocol (MCP) architecture and concepts
-- 🌐 Explore Microsoft MCP server ecosystem
-- 🤖 Build browser automation agent using Playwright MCP server
-- 🔧 Join MCP servers wit Microsoft Foundry Toolkit Agent Builder
-- 📊 Configure and test MCP tools inside your agents
-- 🚀 Export and deploy MCP-powered agents make dem ready for work
-
-**🎯 Learning Outcome**: Use AI agent wey dey powered by external tools through MCP
-
-### [🔧 Module 3: Advanced MCP Development wit Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Duration**: 20 minutes
-
-- 💻 Build custom MCP servers using Microsoft Foundry Toolkit
-- 🐍 Setup and use di newest MCP Python SDK (v1.9.3)
-- 🔍 Setup and use MCP Inspector for debugging
-- 🛠️ Build Weather MCP Server wit professional debugging workflows
-- 🧪 Debug MCP servers for both Agent Builder and Inspector area
-
-**🎯 Learning Outcome**: Develop and debug custom MCP servers wit powerful tools
-
-### [🐙 Module 4: Practical MCP Development - Custom GitHub Clone Server](./lab4/README.md)
-
-**Duration**: 30 minutes
-
-- 🏗️ Build real-world GitHub Clone MCP Server for development workflows
-- 🔄 Implement smart repo cloning wit validation and error control
-- 📁 Create smart directory management and VS Code join
-- 🤖 Use GitHub Copilot Agent Mode wit custom MCP tools
-- 🛡️ Apply production-level reliability and cross-platform support
-
-**🎯 Learning Outcome**: Deploy production-ready MCP server wey go smooth real development workflows
-
-## 💡 Real-World Applications & Impact
-
-### 🏢 Enterprise Use Cases
-
-#### 🔄 DevOps Automation
-
-Change your development workflow wit smart automation:
-
-- **Smart Repository Management**: AI-based code review and merge decisions
-- **Intelligent CI/CD**: Auto pipeline improvement based on code changes
-- **Issue Triage**: Automatic bug classification and assignment
-
-#### 🧪 Quality Assurance Revolution
-
-Make testing beta wit AI-powered automation:
-
-- **Intelligent Test Generation**: Automatically create full test suites
-- **Visual Regression Testing**: AI-powered UI change detection
-- **Performance Monitoring**: Find and fix problem before e big
-
-#### 📊 Data Pipeline Intelligence
-
-Build smarter data processing workflows:
-
-- **Adaptive ETL Processes**: Self-improve data transformations
-- **Anomaly Detection**: Real-time data quality checking
-- **Intelligent Routing**: Smart data flow management
-
-#### 🎧 Customer Experience Enhancement
-
-Create better customer interaction:
-
-- **Context-Aware Support**: AI agents wey get access to customer history
-- **Proactive Issue Resolution**: Predictive customer service
-- **Multi-Channel Integration**: Unified AI experience across different platforms
-
-## 🛠️ Prerequisites & Setup
-
-### 💻 System Requirements
-
-| Component | Requirement | Notes |
-|-----------|-------------|-------|
-| **Operating System** | Windows 10+, macOS 10.15+, Linux | Any modern OS |
-| **Visual Studio Code** | Latest stable version | Required for Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ and npm | For MCP server development |
-| **Python** | 3.10+ | Optional for Python MCP servers |
-| **Memory** | 8GB RAM minimum | 16GB recommended for local models |
-
-### 🔧 Development Environment
-
-#### Recommended VS Code Extensions
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Optional but dey helpful
-
-#### Optional Tools
-
-- **uv**: Modern Python package manager
-- **MCP Inspector**: Visual debugging tool for MCP servers
-- **Playwright**: For web automation examples
-
-## 🎖️ Learning Outcomes & Certification Path
-
-### 🏆 Skill Mastery Checklist
-
-By finishing dis workshop, you go master for:
-
-#### 🎯 Core Competencies
-
-- [ ] **MCP Protocol Mastery**: Deep sabi for architecture and how to implement am
-- [ ] **Microsoft Foundry Toolkit Proficiency**: Expert level use of Microsoft Foundry Toolkit for fast development
-- [ ] **Custom Server Development**: Build, deploy, and maintain production MCP servers
-- [ ] **Tool Integration Excellence**: Smooth join AI wit existing development workflows
-- [ ] **Problem-Solving Application**: Use wetin you learn solve real business problem
-
-#### 🔧 Technical Skills
-
-- [ ] Set up and configure Microsoft Foundry Toolkit inside VS Code
-- [ ] Design and create custom MCP servers
-- [ ] Join GitHub Models wit MCP architecture
-- [ ] Build automated testing workflows wit Playwright
-- [ ] Deploy AI agents for production use
-- [ ] Debug and optimize MCP server performance
-
-#### 🚀 Advanced Capabilities
-
-- [ ] Architect enterprise-scale AI integrations
-- [ ] Implement best security practices for AI apps
-- [ ] Design scalable MCP server architectures
-- [ ] Create custom tool chains for specific areas
-- [ ] Teach others about AI-native development
-
-## 📖 Additional Resources
-
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
-- [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
-- [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Security best practices
-
----
-
-**🚀 Ready to change your AI development workflow?**
-
-Make we build di future of smart applications together wit MCP and Microsoft Foundry Toolkit!
-
-## Wetin Go Happen Next
-
-Continue to: [Module 11: MCP Server Hands-On Labs](../11-MCPServerHandsOnLabs/README.md)
+# Build MCP workflows wit Microsoft Foundry Toolkit
+
+Previous lesson for this journey: [Module 07: Wetin early adopters learn](../07-LessonsfromEarlyAdoption/README.md).
+Use im MCP ideas for browser agent, weather server, and
+authorized Git/editor workflow.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Dis na **intermediate** extension of di beginner path. First complete di
+earlier lessons about MCP clients, servers, and tools. Each lab dey take
+**45–90 minutes**, no include software setup, downloads, and any cloud
+provisioning. Di labs dey build on top each oda; di Inspector page na
+optional reference wey Labs 2–4 dey use.
+
+An **agent** na application wey dey use model and tools to carry out
+task. Di **host** dey run di agent, MCP **client** dey connect am to
+**server**, and di server dey provide capabilities like tools. Tool dey do
+operation; resource dey provide data; prompt dey provide message template wey person fit reuse.
+A **deployment** na instance wey your provider name for model.
+For example, Python agent for browser lab na di host, `mcp.Client` na di
+client, and browser adapter na di server.
+**stdio** dey connect local client and server through standard input and output.
+Streamable HTTP dey use HTTP requests instead; `127.0.0.1` na di current
+loopback address for dis computer, no be public network address.
+
+## Learning path
+
+| Lab | Wetin you go learn | Sample wey fit run |
+| --- | --- | --- |
+| [1: Explore models and agents](lab1/README.md) | Compare deployments, design prompts, and identify di host/client/server boundary | No MCP server dey for dis UI-only exercise |
+| [2: Connect browser agent](lab2/README.md) | Find tools, automate Chromium, and translate tool calls to model provider | [Browser adapter and agent](lab2/code/README.md) |
+| [3: Build weather server](lab3/README.md) | Publish typed tools, resources, and prompts; debug stdio and HTTP | [Weather sample](lab3/code/weather_mcp/README.md) |
+| [4: Automate development workflow](lab4/README.md) | Authorize GitHub cloning and editor launches; test am without external writes | [Git/editor sample](lab4/code/github_mcp_server/README.md) |
+
+Di original [workshop video](https://youtu.be/r34Csn3rkeQ) and screenshots
+come before dis migration. Use di code and commands wey dey checked in, no be
+to try recreate old Toolkit template files.
+
+## Versions and wetin you need first
+
+Di baseline wey fit reproduce na CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, and optional Inspector **2.18.0** wey get Node.js **26.14.0 LTS**.
+Di model-provider and browser-library versions wey dey pinned na versions wey get tested availability,
+dem no mean say na di newest packages wey dem don publish.
+
+Install Python and Git first. For visual exercises, install VS Code,
+di Python and Python Debugger extensions, and
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot na optional. You no need Azure resource or credential for di
+default browser/weather flows or automated tests.
+
+**Microsoft Foundry** na di product name wey dey current. Toolkit UI labels and
+provider availability dey depend on extension version and account. Model
+deployment name belong to your resource; no replace am wit model name from
+old screenshot. Di optional agent dey use
+[Azure OpenAI in Microsoft Foundry Models' v1 API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+for `/openai/v1/`, no be di retired GitHub Models endpoint or old preview API.
+
+## Install and test di complete module
+
+Run dis PowerShell commands from dis directory. Short virtual-environment
+path dey avoid Windows old maximum-path limit for di `pywin32` dependency.
+Use new environment instead of reusing another project interpreter.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Expect test count wey no be zero and no failures. Di agent default run dey launch
+Chromium, go to bundled page, and print `resultType: "complete"` wit
+`structuredContent.title` wey equal to `MCP browser lesson`. E no dey call model.
+For macOS/Linux, use `python3`, short path like `/tmp/mcp10-env`, and dat
+environment `bin/python`; Playwright Linux system prerequisites fit need
+`python -m playwright install --with-deps chromium`.
+
+Di lock files wey dem don commit record exact dependency versions and hashes. As
+another option to pip, install uv **0.13.10** and run:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Dis na lessons wey run from source, no be installed Python distributions. If
+package host no dey available, use approved mirror or fix TLS
+problem; no disable certificate verification. See
+[Inspector setup](inspector/README.md) for di optional source-build path.
+
+### Change dependencies
+
+Keep `pyproject.toml`, `uv.lock`, and `requirements.lock` in sync. After one
+intentional dependency change, use documented uv version to generate
+both lock files again from dis directory:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Update di version baseline above when e need am. Di Sample validation workflow
+dey check say manifest agree wit `uv.lock` and say di hash-checked
+requirements dey match frozen export. E den test both documented installation
+paths inside separate clean environments, including local HTTP client/server
+tests and browser agent default local-page flow. Dis checks no dey
+verify optional live-model access, Azure sign-in, or external GitHub writes.
+
+## Understand how di connection work
+
+For dis examples, discovery dey allow client learn server identity,
+versions and capabilities wey e support. Di client dey use
+`Client(..., mode="2026-07-28")` followed by
+`client.session.send_discover("2026-07-28")`, e check say typed response correct,
+and adopt am. Dis dey bypass synthetic discovery cache wey explicit-version mode don fill.
+E dey check di version wey dem announce and e no go ever fall
+back to `initialize`. SDK 2.3.0 dey handle version for each request, client capability,
+and identity metadata, HTTP `Mcp-Method`/`Mcp-Name` headers, server identity,
+cache hints, and `resultType`. Each HTTP request dey stand by itself; di
+examples no dey use `Mcp-Session-Id`, resumable SSE, or connection state wey dey happen by itself.
+
+Di tests dey exercise SDK routes for tools, resources, and prompts. Dem dey use
+synthetic weather, temporary local Git repository, captured editor
+invocation, and simulated provider responses. Dem no dey create GitHub
+repositories, open editor, deploy to Azure, or cost money for models.
+
+## Connect and deploy safely
+
+Prefer stdio for desktop tools. HTTP dey bind only to `127.0.0.1`; im Host/Origin
+allowlist dey enabled. Agent wey dey hosted for cloud no fit reach your local loopback
+address. Di HTTP servers for lab no get authentication and dem no be production
+services. No expose dem through public tunnels or change di bind address
+to `0.0.0.0` as shortcut.
+
+For production, implement TLS, MCP authorization wit audience-bound tokens,
+tool permissions for each user, explicit origin allowlist, quotas, timeouts,
+and isolated workers. No forward provider credentials to MCP servers or
+accept server/page text as authority to do changes. Review di
+[MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+before deployment.
+
+## Troubleshooting
+
+- If `python --version` no be 3.13.17, install dat version and create di
+  environment again before you install di lock file.
+- If Chromium no dey installed, run di `playwright install chromium` command
+  wit di same `$python` interpreter wey you use to run di agent.
+- If port 3001 dey use already, stop di other server before you start di
+  next one, or set `PORT` and update di client URL.
+- If `server/discover` time out, check Python version, environment, and
+  server errors. Di run no don succeed until discovery don complete.
+- Test wey use fixture no prove say live provider, GitHub clone,
+  or desktop host dey work. Follow each lab optional live steps separately.
+
+## Next steps
+
+Start wit [Lab 1](lab1/README.md). After Lab 4, continue to
+[Module 11: MCP server hands-on labs](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

@@ -1,10 +1,10 @@
 # Serveur MCP météo
 
-Découvrez les outils, ressources et prompts typés.
-Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Utilisez CPython **3.13.17**, le SDK MCP **2.3.0**, debugpy **1.8.22** en option,
-et Inspector **2.17.0** en option. Les données météo sont un jeu de données déterministe,
-et non une prévision en temps réel ; aucun compte météo externe n'est nécessaire.
+Découvrez les outils typés, les ressources et les prompts.
+Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Utilisez CPython **3.13.17**, le SDK MCP **2.3.0**, debugpy facultatif **1.8.22**,
+et Inspector facultatif **2.18.0**. Les données météorologiques sont un jeu de données déterministe,
+et non une prévision en temps réel ; aucun compte météo externe n’est nécessaire.
 
 Ceci est le complément exécutable du [Lab 3](../../README.md). Un outil exécute
 la recherche météo, une ressource explique le jeu de données, et un prompt fournit à un

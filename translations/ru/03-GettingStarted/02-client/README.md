@@ -1,141 +1,189 @@
 # Создание клиента
 
-Клиенты — это пользовательские приложения или скрипты, которые напрямую взаимодействуют с сервером MCP для запроса ресурсов, инструментов и подсказок. В отличие от использования инструмента инспектора, который предоставляет графический интерфейс для взаимодействия с сервером, написание собственного клиента позволяет осуществлять программные и автоматизированные взаимодействия. Это дает разработчикам возможность интегрировать возможности MCP в свои рабочие процессы, автоматизировать задачи и создавать индивидуальные решения, адаптированные под конкретные потребности.
+В этом уроке рассматривается [спецификация MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Уровень:** Начальный. **Оценка времени:** 45–90 минут без учёта настройки.
+**Предварительное условие:** [Ваш первый сервер](../01-first-server/README.md).
+
+**Путь обучения:** [Предыдущий урок: Первый сервер](../01-first-server/README.md) |
+[Следующий урок: Клиент с LLM](../03-llm-client/README.md).
+
+Клиенты — это пользовательские приложения или скрипты, которые напрямую взаимодействуют с сервером MCP, запрашивая ресурсы, инструменты и промпты. В отличие от инструмента-инспектора, предоставляющего графический интерфейс для взаимодействия с сервером, собственный клиент позволяет программно автоматизировать взаимодействие. Это даёт разработчикам возможность интегрировать возможности MCP в собственные рабочие процессы, автоматизировать задачи и создавать решения, адаптированные к конкретным потребностям.
 
 ## Обзор
 
-В этом уроке рассматривается концепция клиентов в экосистеме протокола Model Context Protocol (MCP). Вы узнаете, как написать собственного клиента и подключить его к серверу MCP.
+В этом уроке вводится понятие клиентов в экосистеме Model Context Protocol (MCP) . Вы узнаете, как написать собственный клиент и подключить его к серверу MCP.
 
 ## Цели обучения
 
-К концу урока вы сможете:
+К концу этого урока вы сможете:
 
 - Понимать, что может делать клиент.
-- Написать собственного клиента.
-- Подключиться и протестировать клиента с сервером MCP, чтобы убедиться, что он работает как ожидается.
+- Написать собственный клиент.
+- Подключить клиент к серверу MCP и протестировать его, чтобы убедиться, что сервер работает как положено.
 
-## Что входит в написание клиента?
+## Что нужно для написания клиента?
 
-Чтобы написать клиента, вам нужно сделать следующее:
+Чтобы написать клиент, потребуется выполнить следующие действия:
 
-- **Импортировать правильные библиотеки**. Вы будете использовать ту же библиотеку, что и раньше, только разные конструкции.
-- **Создать экземпляр клиента**. Это включает создание экземпляра клиента и подключение его к выбранному способу транспортировки.
-- **Решить, какие ресурсы перечислять**. Ваш сервер MCP содержит ресурсы, инструменты и подсказки, вам нужно решить, какие из них перечислять.
-- **Интегрировать клиента в хост-приложение**. Как только вы узнаете возможности сервера, нужно интегрировать это в ваше хост-приложение, так чтобы при вводе пользователем подсказки или другой команды вызывалась соответствующая функция сервера.
+- **Импортировать нужные библиотеки**. Вы будете использовать ту же библиотеку, что и раньше, но другие конструкции.
+- **Создать экземпляр клиента**. Для этого нужно создать экземпляр клиента и подключить его с помощью выбранного транспортного механизма.
+- **Решить, какие ресурсы перечислять**. Сервер MCP предоставляет ресурсы, инструменты и промпты; вам нужно решить, что именно перечислять.
+- **Интегрировать клиент в хост-приложение**. Определив возможности сервера, нужно интегрировать их в хост-приложение, чтобы при вводе пользователем промпта или другой команды вызывалась соответствующая функция сервера.
 
-Теперь, когда мы в общих чертах понимаем, что предстоит сделать, давайте рассмотрим пример.
+Теперь, когда мы в общих чертах понимаем, что собираемся делать, давайте рассмотрим пример.
+
+### Какой запрос отправляется первым?
+
+В `2026-07-28` нет `initialize` рукопожатия и обязательного первого вызова.
+Каждый запрос содержит версию протокола и возможности клиента в `_meta`,
+поэтому оба варианта подходят в качестве первого запроса:
+
+| Первый запрос | Когда клиент выбирает этот вариант | Что возвращает сервер |
+| --- | --- | --- |
+| `server/discover` | Сначала он хочет получить поддерживаемые версии и возможности сервера. | `supportedVersions`, возможности и сведения о сервере. |
+| `tools/list` (или любой другой обычный запрос) | Он уже знает, какую версию ему нужно использовать. | Обычный результат или `-32022` с поддерживаемыми версиями, если версия указана неверно. |
+
+Серверы ДОЛЖНЫ реализовывать `server/discover`; клиенты МОГУТ вызывать этот метод. В некоторых
+примерах ниже сначала выполняется обнаружение возможностей; так решили авторы этих клиентов, а не
+правило протокола. Шаг `first-request-without-discovery` в
+[текстовой трассировке обмена данными версии 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) доказывает, что
+другой порядок работы поддерживается реальным сервером.
+
+Для дополнительной практики с локальным кодом и разрешениями процессов попробуйте
+[упражнение по поиску кода через stdio в Python](./solution/python/code-lookup/README.md).
+В нём используется временный репозиторий, и для выполнения не нужна модель или учётная запись в облаке.
 
 ### Пример клиента
 
-Рассмотрим этот пример клиента:
+Давайте рассмотрим этот пример клиента:
 
 ### TypeScript
 
+Этот полноценный клиент запускается из `solution/typescript` после `npm ci` и `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Список подсказок
+// List prompts
 const prompts = await client.listPrompts();
 
-// Получить подсказку
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Список ресурсов
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Прочитать ресурс
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Вызвать инструмент
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-В приведённом выше коде мы:
-
-- Импортировали библиотеки
-- Создали экземпляр клиента и подключили его, используя stdio в качестве транспорта.
-- Перечислили подсказки, ресурсы и инструменты и вызвали их все.
-
-Вот и всё, клиент, который может общаться с сервером MCP.
-
-В следующем упражнении мы подробно разберём каждый фрагмент кода и объясним, что происходит.
+Включённый в репозиторий клиент `for...in` цикл выводит индексы ресурсов, а не их
+названия. Если сервер не перечисляет конкретные ресурсы, индексы не выводятся;
+шаблоны перечисляются отдельно.
 
 ## Упражнение: написание клиента
 
-Как уже говорилось, давайте потратим время на объяснение кода, и вы можете писать код вместе с уроком, если хотите.
+Как уже говорилось, давайте подробно разберём код; при желании можете писать его параллельно.
+Выберите один язык. Приведённые далее фрагменты кода дополняют друг друга; в случае Python
+поместите фрагменты с перечислением и вызовом внутрь подключённого блока `async with`
+до его завершения. По ссылкам доступны полные файлы с решениями.
 
 ### -1- Импорт библиотек
 
-Давайте импортируем необходимые библиотеки — нам нужны ссылки на клиента и выбранный транспортный протокол stdio. stdio — это протокол для работы на вашем локальном компьютере. SSE — другой транспортный протокол, который мы покажем в будущих главах, но пока продолжим использовать stdio.
+Импортируйте библиотеки клиента и транспортного механизма. При использовании **stdio**, клиент запускает
+локальный сервер и обменивается сообщениями через стандартные потоки ввода и вывода.
+Сведения об отдельно размещённом сервере см. в разделе
+[Streamable HTTP](../06-http-streaming/README.md). Устаревший транспорт HTTP+SSE
+считается устаревшим; не используйте его в новых реализациях.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Для Java вы создадите клиента, который подключается к серверу MCP из предыдущего упражнения. Используя ту же структуру проекта Java Spring Boot из [Начало работы с MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), создайте новый класс Java с именем `SDKClient` в папке `src/main/java/com/microsoft/mcp/sample/client/` и добавьте следующие импорты:
+В Java вы создадите клиент, который подключается к серверу MCP из предыдущего упражнения. Используя ту же структуру проекта Java Spring Boot, что и в разделе [Начало работы с сервером MCP](../../../../03-GettingStarted/01-first-server/solution/java), создайте новый класс Java с именем `SDKClient` в папке `src/main/java/com/microsoft/mcp/sample/client/` и добавьте следующие импорты:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Вам потребуется добавить следующие зависимости в файл `Cargo.toml`.
+В файл `Cargo.toml` нужно добавить следующие зависимости.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Затем вы можете импортировать необходимые библиотеки в код клиента.
+Затем в коде клиента можно импортировать необходимые библиотеки.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Переходим к созданию экземпляров.
+Перейдём к созданию экземпляра.
 
-### -2- Создание экземпляра клиента и транспорта
+### -2- Создание экземпляров клиента и транспортного механизма
 
-Нам нужно создать экземпляр транспорта и клиента:
+Нужно создать экземпляры транспортного механизма и клиента:
 
 #### TypeScript
+
+Явно зафиксируйте ревизию. `connect()` выполняет `server/discover`; если сервер не поддерживает эту версию, произойдёт сбой, а не незаметный переход на более старую версию.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-В приведённом коде мы:
-
-- Создали экземпляр транспорта stdio. Обратите внимание, как указаны команда и аргументы для запуска сервера — это то, что нам нужно при создании клиента.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Создали экземпляр клиента, указав имя и версию.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Подключили клиента к выбранному транспорту.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Создать параметры сервера для соединения через stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Исполняемый файл
-    args=["run", "server.py"],  # Необязательные аргументы командной строки
-    env=None,  # Необязательные переменные окружения
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Инициализировать соединение
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-В приведённом коде мы:
-
-- Импортировали необходимые библиотеки
-- Создали объект параметров сервера, который будем использовать для запуска сервера и подключения к нему клиента.
-- Определили метод `run`, который запускает `stdio_client`, запускающий сессию клиента.
-- Создали точку входа, передав метод `run` в `asyncio.run`.
+В этом примере `StdioServerParameters` задаёт процесс сервера.
+`main` подключает клиент, отправляет запрос обнаружения возможностей, проверяет ответ
+и принимает объявленные сервером возможности. Точка входа запускается `main`
+с помощью `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-В приведённом коде мы:
+В приведённом выше коде мы:
 
-- Импортировали нужные библиотеки.
-- Создали транспорт stdio и клиента `mcpClient`. Этот клиент мы будем использовать для перечисления и вызова функций на сервере MCP.
+- Импортировали необходимые библиотеки.
+- Создали транспорт stdio и клиент `mcpClient`. Последний понадобится для перечисления и вызова функций сервера MCP.
 
-Обратите внимание, что в "Arguments" можно указать либо *.csproj*, либо исполняемый файл.
+Аргумент указывает на скомпилированную DLL сервера. Перед запуском этого клиента
+[соберите проект сервера](./solution/server/README.md) из соседней папки.
 
 #### Java
 
@@ -287,7 +308,7 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport);
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,237 +320,161 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Ваша клиентская логика располагается здесь
+        // Your client logic goes here
     }
 }
 ```
 
-В приведённом коде мы:
+В приведённом выше коде мы:
 
-- Создали метод main, который настраивает транспорт SSE, указывающий на `http://localhost:8080`, где будет работать наш сервер MCP.
-- Создали класс клиента, принимающий транспорт как параметр конструктора.
-- В методе `run` создали синхронный MCP-клиент с использованием транспорта и инициализировали соединение.
-- Использовали транспорт SSE (Server-Sent Events), подходящий для HTTP-коммуникации с сервером MCP на базе Java Spring Boot.
+- Создали метод main, который настраивает транспорт Streamable HTTP, указывающий на `http://localhost:8080`; он взаимодействует с конечной точкой MCP сервера по умолчанию, `/mcp`.
+- Создали класс клиента, принимающий транспортный механизм в качестве параметра конструктора.
+- Создайте синхронный клиент из пакета `io.modelcontextprotocol.modern` официального SDK и выполните обнаружение возможностей `2026-07-28`.
+- Используйте `HttpClientMcpTransport` для запросов Streamable HTTP, без устаревшей инициализации или сеансов протокола.
 
 #### Rust
 
-Обратите внимание, что клиент Rust предполагает, что сервер — это соседний проект с именем "calculator-server" в той же директории. Код ниже запустит сервер и подключится к нему.
+Включённый в репозиторий клиент Rust запускает сервер из `03-GettingStarted/01-first-server/solution/rust`. Для обнаружения он использует `2026-07-28` как единственную предпочтительную версию.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Предположим, что сервер — это родственный проект с именем "calculator-server" в той же директории
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Инициализация
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Список инструментов
+    // TODO: List tools
 
-    // TODO: Вызвать инструмент add с аргументами = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Перечисление функций сервера
+### -3- Перечисление возможностей сервера
 
-Теперь у нас есть клиент, который может подключаться, если запущена программа. Однако он еще не перечисляет функции сервера, давайте сделаем это:
+Теперь у нас есть клиент, способный подключиться к серверу при запуске программы. Но он пока не перечисляет его возможности, поэтому займёмся этим:
 
 #### TypeScript
 
+Проверьте возможности, объявленные сервером:
+
 ```typescript
-// Список подсказок
-const prompts = await client.listPrompts();
-
-// Список ресурсов
-const resources = await client.listResources();
-
-// список инструментов
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Список доступных ресурсов
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Список доступных инструментов
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Здесь мы перечисляем доступные ресурсы `list_resources()` и инструменты `list_tools` и выводим их.
+Здесь мы перечисляем доступные ресурсы, `list_resources()` а также инструменты `list_tools` и выводим их на экран.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Пример выше показывает, как можно перечислить инструменты на сервере. Для каждого инструмента выводим его имя.
+Выше показан пример перечисления инструментов сервера. Затем для каждого инструмента мы выводим его имя.
 
 #### Java
 
 ```java
-// Перечислите и продемонстрируйте инструменты
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Вы также можете отправить ping на сервер, чтобы проверить соединение
-client.ping();
 ```
 
-В приведенном коде мы:
+В приведённом выше коде мы:
 
-- Вызвали `listTools()` для получения всех доступных инструментов на сервере MCP.
-- Использовали `ping()`, чтобы проверить, что подключение к серверу работает.
-- В `ListToolsResult` содержится информация обо всех инструментах, включая имена, описания и схемы входных данных.
+- Вызвали `client.tools().list()` для получения инструментов сервера.
+- Получили `ListToolsResult` содержащий сведения обо всех инструментах, в том числе их имена, описания и схемы входных данных.
 
-Отлично, теперь у нас есть все функции. Но когда их использовать? Этот клиент достаточно простой: нужно явно вызывать функции, когда они нужны. В следующей главе мы создадим более продвинутого клиента с доступом к собственной большой языковой модели, LLM. А пока давайте посмотрим, как вызвать функции на сервере:
+Протокол больше не определяет `ping`. Чтобы проверить поддержку версии или возможности, вызовите `server/discover`.
+
+Отлично, теперь мы получили все возможности. Но когда их использовать? Этот клиент довольно простой: в том смысле, что нужные возможности необходимо вызывать явно. В следующей главе мы создадим более продвинутый клиент с доступом к собственной большой языковой модели — LLM. А пока посмотрим, как вызывать возможности сервера:
 
 #### Rust
 
-В главной функции после инициализации клиента можно инициализировать сервер и перечислить некоторые его функции.
+В функции `main` после подключения клиента получите сведения о сервере и перечислите некоторые его возможности. Рукопожатия `initialize` нет; каждый запрос содержит собственные метаданные протокола.
 
 ```rust
-// Инициализировать
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Список инструментов
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Вызов функций
+### -4- Вызов возможностей
 
-Чтобы вызвать функции, нужно указать правильные аргументы, а в некоторых случаях и имя вызываемой функции.
+Чтобы вызывать возможности, нужно указывать правильные аргументы, а в некоторых случаях — имя вызываемой функции.
 
 #### TypeScript
 
+Прочитайте приветствие, получите промпт для проверки и вызовите сложение:
+
 ```typescript
-
-// Читать ресурс
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Вызвать инструмент
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// вызвать подсказку
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-В приведённом коде мы:
-
-- Считываем ресурс, вызывая `readResource()` с указанным `uri`. Вот как это, скорее всего, выглядит на сервере:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Значение `uri` — `file://example.txt`, соответствует `file://{name}` на сервере. `example.txt` будет сопоставлен с `name`.
-
-- Вызываем инструмент, передавая его `name` и `arguments`, например так:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Получаем подсказку, вызывая `getPrompt()` с `name` и `arguments`. Серверный код примерно такой:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    В итоге ваш код клиента будет выглядеть так, чтобы соответствовать серверной декларации:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Читать ресурс
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Вызвать инструмент
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-В приведённом коде мы:
+В приведённом выше коде мы:
 
-- Вызвали ресурс `greeting` с помощью `read_resource`.
-- Вызвали инструмент `add` с помощью `call_tool`.
+- Вызвали ресурс с именем `greeting` с помощью `read_resource`.
+- Вызвали инструмент с именем `add` с помощью `call_tool`.
 
 #### .NET
 
@@ -537,79 +482,84 @@ print(result.content)
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Чтобы вывести результат, используем этот код:
+1. Вот код для обработки и вывода результата:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Вызов различных калькуляторных инструментов
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-В приведённом коде мы:
+В приведённом выше коде мы:
 
-- Вызвали несколько инструментов калькулятора с помощью метода `callTool()` и объектов `CallToolRequest`.
-- Каждый вызов инструмента указывает имя инструмента и `Map` с необходимыми параметрами.
-- Инструменты на сервере ожидают определённые имена параметров (например, "a", "b" для математических операций).
-- Результаты возвращаются в объектах `CallToolResult`, содержащих ответ с сервера.
+- Вызвали инструменты калькулятора с помощью метода `client.tool(...).arguments(...).call()` builder современного SDK.
+- Для каждого вызова инструмента указываются его имя и `Map` набор аргументов, необходимых этому инструменту.
+- Инструменты сервера ожидают определённые имена параметров (например «a» и «b» для математических операций).
+- Результаты возвращаются в виде объектов `CallToolResult` с ответом сервера.
 
 #### Rust
 
 ```rust
-// Вызов инструмента add с аргументами = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- Запуск клиента
 
-Чтобы запустить клиента, введите следующую команду в терминале:
+Чтобы запустить клиент, введите в терминале следующую команду:
 
 #### TypeScript
 
-Добавьте следующий скрипт в раздел "scripts" вашего *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Из `solution/typescript`выполните команду:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Клиент запускает соседний `build/index.js` сервер; запускать сервер в отдельном терминале не требуется.
+
 #### Python
 
-Запустите клиента с помощью команды:
+Перейдите в `solution/python`и следуйте инструкциям по
+[настройке](./solution/python/README.md), затем выполните команду:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Соберите соседний проект [сервера](./solution/server/README.md), затем запустите
+клиент из `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Сначала убедитесь, что ваш сервер MCP запущен по адресу `http://localhost:8080`. Затем запустите клиента:
+Сначала убедитесь, что сервер MCP запущен на `http://localhost:8080`. Затем запустите клиент:
 
 ```bash
-# Соберите ваш проект
+# Build you project
 ./mvnw clean compile
 
-# Запустите клиент
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Или запустите полный проект клиента, предоставленный в папке решения `03-GettingStarted\02-client\solution\java`:
+Также можно запустить полный проект клиента из папки с решением `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Перейти в каталог решения
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Собрать и запустить JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+Перейдите в `solution/rust`и следуйте
+[руководству по настройке Rust](./solution/rust/README.md), затем выполните команду:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Задание
 
-В этом задании вы используете полученные знания для создания собственного клиента.
+В этом задании вы примените полученные знания о создании клиента и напишете собственного клиента.
 
-Вот сервер, который вы можете использовать и к которому нужно обращаться через клиентский код. Попробуйте добавить больше функций к серверу, чтобы сделать его интереснее.
+Вот сервер, который можно вызывать из кода клиента. Попробуйте добавить серверу дополнительные возможности, чтобы сделать его интереснее.
 
 ### TypeScript
 
+Используйте для задания этот сервер. Добавьте ещё один инструмент, а затем дополните закреплённый клиент, чтобы он вызывал его:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Создать MCP сервер
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Добавить инструмент для сложения
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Добавить динамический ресурс приветствия
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Начать получать сообщения с stdin и отправлять сообщения на stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Создать MCP сервер
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Добавить инструмент сложения
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Добавить динамический ресурс приветствия
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,137 +727,100 @@ public static class CalculatorTool
 }
 ```
 
-Посмотрите этот проект, чтобы узнать, как [добавлять подсказки и ресурсы](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+В официальных примерах показано, как добавлять [промпты](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) и [ресурсы](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Также ознакомьтесь с этим ссылкой, чтобы узнать, как вызывать [подсказки и ресурсы](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Также изучите эту ссылку, чтобы узнать, как вызывать [промпты и ресурсы](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-В [предыдущем разделе](../../../../03-GettingStarted/01-first-server) вы узнали, как создать простой MCP сервер на Rust. Вы можете продолжать на этом строить или посмотреть примеры MCP серверов на Rust по этой ссылке: [Примеры MCP серверов](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+В [предыдущем разделе](../../../../03-GettingStarted/01-first-server)вы узнали, как создать простой сервер MCP на Rust. Можете продолжить его разрабатывать или перейти по этой ссылке, чтобы посмотреть другие примеры серверов MCP на Rust: [Примеры серверов MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Решение
 
-**Папка решения** содержит полный, готовый к запуску код клиентов, демонстрирующий все концепции, рассмотренные в этом уроке. Каждое решение включает как клиентский, так и серверный код, организованные в отдельные самостоятельные проекты.
+В **папке с решением** находятся клиенты для разных языков. Некоторые запускают
+локальный сервер, а клиент Java подключается к отдельно запущенному серверу.
+Возможности и настройка различаются; следуйте инструкциям в README для выбранного языка.
 
 ### 📁 Структура решения
 
-Директория решения организована по языкам программирования:
+Выберите язык в [списке решений](./solution/README.md). У каждого решения
+есть собственные файлы проекта и руководство по настройке. В `solution/server` каталоге
+находится дополнительный сервер .NET.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 Что входит в каждое решение
 
-### 🚀 Что включает каждое решение
-
-Каждый язык представлен следующими элементами:
-
-- **Полной реализацией клиента** со всеми функциями из урока
-- **Рабочей структурой проекта** с правильными зависимостями и конфигурацией
-- **Скриптами сборки и запуска** для удобной настройки и выполнения
-- **Подробной инструкцией README** со специфическими для языка указаниями
-- **Обработкой ошибок** и примерами обработки результатов
+Каждое решение для конкретного языка включает проект или скрипт и файл README
+с инструкциями по настройке и запуску.
 
 ### 📖 Использование решений
 
-1. **Перейдите в папку нужного языкового решения**:
+Следуйте инструкциям в README для выбранного языка, чтобы установить зависимости, собрать и запустить
+клиент. **Пример вывода TypeScript** включает объект промпта и приветствие
+шаблон, текст ресурса и результат выполнения инструмента. Например:
 
-   ```bash
-   cd solution/typescript/    # Для TypeScript
-   cd solution/java/          # Для Java
-   cd solution/python/        # Для Python
-   cd solution/dotnet/        # Для .NET
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **Следуйте инструкциям README** в каждой папке для:
-   - Установки зависимостей
-   - Сборки проекта
-   - Запуска клиента
-
-3. **Пример вывода, который вы должны увидеть:**
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Для полной документации и пошаговых инструкций смотрите: **[📖 Документация решения](./solution/README.md)**
+Полную документацию и пошаговые инструкции см. в разделе: **[📖 Документация по решению](./solution/README.md)**
 
 ## 🎯 Полные примеры
 
-Мы предоставили полнофункциональные, рабочие реализации клиентов для всех языков программирования, рассмотренных в этом уроке. Эти примеры демонстрируют полную функциональность, описанную выше, и могут использоваться в качестве эталонов или отправных точек для ваших собственных проектов.
+Эти автономные примеры демонстрируют различные операции клиента. Они не
+реализуют одинаковый набор функций и не используют одинаковый транспорт.
 
 ### Доступные полные примеры
 
-| Язык  | Файл | Описание |
-|-------|-------|----------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Полный клиент на Java с SSE транспортом и подробной обработкой ошибок |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Полный клиент на C# с stdio транспортом и автоматическим запуском сервера |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Полный клиент на TypeScript с полной поддержкой протокола MCP |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Полный клиент на Python с использованием async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Полный клиент на Rust с использованием Tokio для асинхронных операций |
+| Язык | Файл | Описание |
+|----------|------|-------------|
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Клиент Java, использующий Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Полный клиент на C# с использованием транспорта stdio с автоматическим запуском сервера |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Клиент TypeScript, демонстрирующий инструменты, ресурс и промпт |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Асинхронный клиент Python, который использует курсоры пагинации, чтобы получить список всех доступных инструментов |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Актуальный клиент Rust, использующий Tokio для асинхронных операций |
 
-Каждый полный пример включает:
-
-- ✅ **Установление соединения** и обработку ошибок
-- ✅ **Обнаружение сервера** (инструменты, ресурсы, подсказки, где применимо)
-- ✅ **Операции калькулятора** (сложение, вычитание, умножение, деление, помощь)
-- ✅ **Обработку результатов** и форматированный вывод
-- ✅ **Всестороннюю обработку ошибок**
-
-- ✅ **Чистый, документированный код** с пошаговыми комментариями
+**Что пришло на смену этому:** Повторяющийся пример на Rust удалили, поскольку в нём использовался
+устаревший жизненный цикл и несуществующий путь к соседнему серверу. Используйте запускаемое
+[решение на Rust](./solution/rust/README.md), в котором применяется современное обнаружение.
+См. [журнал изменений от 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+сведения об удалённом рукопожатии.
 
 ### Начало работы с полными примерами
 
 1. **Выберите предпочтительный язык** из таблицы выше
-2. **Изучите полный файл примера**, чтобы понять полную реализацию
-3. **Запустите пример** согласно инструкциям в [`complete_examples.md`](./complete_examples.md)
-4. **Измените и расширьте** пример под ваш конкретный случай использования
+2. **Изучите файл с полным примером** чтобы понять реализацию целиком
+3. **Запустите пример** с помощью [`complete_examples.md`](./complete_examples.md)
+   или руководства по решению на Rust
+4. **Измените и расширьте** пример для своего конкретного случая
 
-Для подробной документации о запуске и настройке этих примеров смотрите: **[📖 Документация по полным примерам](./complete_examples.md)**
+Подробную документацию по запуску и настройке этих примеров см. в разделе: **[📖 Документация по полным примерам](./complete_examples.md)**
 
-### 💡 Решение против полных примеров
+### 💡 Решение и полные примеры
 
 | **Папка с решением** | **Полные примеры** |
 |--------------------|--------------------- |
-| Полная структура проекта с файлами сборки | Однофайловые реализации |
-| Готово к запуску с зависимостями | Сфокусированные примеры кода |
-| Настройка, приближенная к продакшену | Образовательная справка |
+| Полная структура проекта с файлами сборки | Реализации в одном файле |
+| Готово к запуску с зависимостями | Примеры кода, посвящённые отдельным темам |
+| Проект для конкретного языка | Учебный справочник |
 | Инструменты для конкретного языка | Сравнение между языками |
 
-Оба подхода ценны — используйте **папку с решением** для полноценных проектов и **полные примеры** для обучения и справки.
+Оба подхода полезны — используйте **папку с решением** для полноценных проектов, а **полные примеры** для обучения и справки.
 
 ## Основные выводы
 
-Основные выводы этой главы о клиентах следующие:
+Основные выводы этой главы о клиентах:
 
-- Могут использоваться как для обнаружения, так и для вызова функций на сервере.
-- Могут запускать сервер, пока он сам стартует (как в этой главе), но клиенты могут подключаться и к уже запущенным серверам.
-- Отличный способ протестировать возможности сервера в дополнение к альтернативам, таким как Inspector, как было описано в предыдущей главе.
+- Можно использовать как для обнаружения возможностей сервера, так и для их вызова.
+- Могут запускать сервер одновременно с собственным запуском (как в этой главе) но клиенты также могут подключаться к уже запущенным серверам.
+- Это отличный способ проверить возможности сервера наряду с такими альтернативами, как Inspector, описанный в предыдущей главе.
+
+## Проверьте свои знания
+
+Зачем перечислять инструменты перед вызовом одного из них? Список сообщает клиенту, какие инструменты
+доступны и какие входные данные требуются каждому из них.
 
 ## Дополнительные ресурсы
 
@@ -906,7 +837,7 @@ solution/
 
 ## Что дальше
 
-- Далее: [Создание клиента с LLM](../03-llm-client/README.md)
+- Далее: [Создание клиента с помощью LLM](../03-llm-client/README.md)
 
 ---
 

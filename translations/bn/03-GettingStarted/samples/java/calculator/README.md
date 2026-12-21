@@ -1,240 +1,312 @@
-# বেসিক ক্যালকুলেটর MCP সার্ভিস
+# মৌলিক ক্যালকুলেটর MCP পরিষেবা
 
 > [!NOTE]
-> এই উদাহরণটি লিগ্যাসি HTTP+SSE ট্রান্সপোর্ট ব্যবহার করে এবং MCP `2025-11-25` এর সাথে সামঞ্জস্যপূর্ণ একটি SDK লক্ষ্য করে। নতুন রিমোট সার্ভারগুলোর জন্য `2026-07-28` স্ট্রিমেবল HTTP সাপোর্ট ব্যবহার করা উচিত।
-> 
->
+> এই পাঠে লক্ষ্য করা হয়েছে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Java 25 LTS ব্যবহার করুন (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 এবং LangChain4j 1.24.1।
+> এই `MODERN` ট্রান্সপোর্টে স্বতন্ত্র POST অনুরোধ পরিবেশন করা হয় `/mcp`.
 
-এই সার্ভিসটি Spring Boot সহ WebFlux ট্রান্সপোর্ট ব্যবহার করে Model Context Protocol (MCP) মাধ্যমে বেসিক ক্যালকুলেটর অপারেশন প্রদান করে। এটি MCP ইমপ্লিমেন্টেশন সম্পর্কে জানার জন্য নবীনদের জন্য একটি সহজ উদাহরণ হিসেবে তৈরি করা হয়েছে।
+এই পরিষেবাটি Model Context Protocol-এর মাধ্যমে ক্যালকুলেটরের মৌলিক কার্যক্রম সরবরাহ করে (MCP) WebFlux Streamable HTTP ট্রান্সপোর্টসহ Spring Boot ব্যবহার করে। MCP বাস্তবায়ন সম্পর্কে শেখা নতুনদের জন্য এটি একটি সহজ উদাহরণ হিসেবে তৈরি করা হয়েছে।
 
 আরও তথ্যের জন্য দেখুন [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) রেফারেন্স ডকুমেন্টেশন।
 
-## ওভারভিউ
+## আপনি যা শিখবেন
 
-সার্ভিসটি প্রদর্শন করে:
-- SSE (Server-Sent Events) সাপোর্ট
-- Spring AI এর `@Tool` অ্যানোটেশন ব্যবহার করে স্বয়ংক্রিয় টুল রেজিস্ট্রেশন
-- বেসিক ক্যালকুলেটর ফাংশনসমূহ:
+একটি স্থানীয় ক্যালকুলেটর সার্ভার তৈরি করুন, এর টুলগুলো খুঁজে বের করুন এবং পার্থক্য বুঝুন
+একটি অফলাইন প্রোটোকল পরীক্ষা ও মডেল-চালিত ক্লায়েন্টের মধ্যে।
+
+## পূর্বশর্ত
+
+দেখে নিন [প্রথম-সার্ভার পাঠটি](../../../01-first-server/README.md) এবং
+Java 25 ইনস্টল করুন। প্রয়োজন হলে অন্তর্ভুক্ত Maven wrapper Maven ডাউনলোড করে।
+Inspector-এর জন্য Node.js 26.14.0 দরকার; ঐচ্ছিক মডেল ক্লায়েন্টের জন্য আরও দরকার
+Microsoft Foundry deployment এবং পরিচয়পত্র।
+
+## সংক্ষিপ্ত বিবরণ
+
+পরিষেবাটিতে রয়েছে:
+- Streamable HTTP ট্রান্সপোর্টের সমর্থন (`/mcp` এন্ডপয়েন্ট)
+- Spring AI-এর মাধ্যমে স্বয়ংক্রিয় টুল নিবন্ধন `@Tool` অ্যানোটেশন
+- ক্যালকুলেটরের মৌলিক ফাংশন:
   - যোগ, বিয়োগ, গুণ, ভাগ
-  - পাওয়ার ক্যালকুলেশন এবং বর্গমূল
-  - মডুলাস (শেষাংশ) এবং আপেক্ষিক মান (absolute value)
-  - অপারেশন বর্ণনার জন্য সাহায্য ফাংশন
+  - ঘাত নির্ণয় এবং বর্গমূল
+  - মডুলাস (ভাগশেষ) এবং পরম মান
+  - অপারেশনের বিবরণ জানার সহায়তা ফাংশন
 
-## বৈশিষ্ট্য
+## পরিষেবাটি ব্যবহার করুন
 
-এই ক্যালকুলেটর সার্ভিস নিম্নলিখিত ক্ষমতা প্রদান করে:
+MCP প্রোটোকলের মাধ্যমে পরিষেবাটি নিম্নলিখিত API এন্ডপয়েন্টগুলো প্রকাশ করে:
 
-1. **বেসিক অ্যারিথমেটিক অপারেশনসমূহ**:
-   - দুই সংখ্যার যোগফল
-   - এক সংখ্যার থেকে অন্য সংখ্যার বিয়োগ
-   - দুই সংখ্যার গুণফল
-   - একটি সংখ্যাকে অন্য দ্বারা ভাগ (শূন্য ভাগের চেকসহ)
+- `add(a, b)`: দুটি সংখ্যা যোগ করুন
+- `subtract(a, b)`: প্রথম সংখ্যা থেকে দ্বিতীয় সংখ্যাটি বিয়োগ করুন
+- `multiply(a, b)`: দুটি সংখ্যা গুণ করুন
+- `divide(a, b)`: প্রথম সংখ্যাটিকে দ্বিতীয় সংখ্যা দিয়ে ভাগ করুন (শূন্য যাচাইসহ)
+- `power(base, exponent)`: একটি সংখ্যার ঘাত নির্ণয় করুন
+- `squareRoot(number)`: বর্গমূল নির্ণয় করুন (ঋণাত্মক সংখ্যা যাচাইসহ)
+- `modulus(a, b)`: ভাগ করার সময় ভাগশেষ নির্ণয় করুন
+- `absolute(number)`: পরম মান নির্ণয় করুন
+- `help()`: উপলভ্য অপারেশন সম্পর্কে তথ্য নিন
 
-2. **উন্নত অপারেশনসমূহ**:
-   - পাওয়ার ক্যালকুলেশন (বেসকে এক্সপোনেন্টে উত্তোলন)
-   - বর্গমূল ক্যালকুলেশন (নেগেটিভ সংখ্যার চেকসহ)
-   - মডুলাস (শেষাংশ) নির্ণয়
-   - আপেক্ষিক মান নির্ণয়
+## ক্লায়েন্ট পরীক্ষা করুন
 
-3. **সাহায্য ব্যবস্থা**:
-   - সকল উপলভ্য অপারেশন নিয়ে বিল্ট-ইন সাহায্য ফাংশন
+একটি সাধারণ পরীক্ষামূলক ক্লায়েন্ট অন্তর্ভুক্ত আছে `com.microsoft.mcp.sample.client` প্যাকেজে। `SDKClient` ক্লাসটি ক্যালকুলেটর পরিষেবার উপলভ্য অপারেশনগুলো প্রদর্শন করে।
 
-## সার্ভিস ব্যবহার করা
+## LangChain4j ক্লায়েন্ট ব্যবহার করুন
 
-MCP প্রোটোকলের মাধ্যমে এই সার্ভিস নিম্নলিখিত API এন্ডপয়েন্ট সরবরাহ করে:
-
-- `add(a, b)`: দুই সংখ্যা যোগ করা
-- `subtract(a, b)`: দ্বিতীয় সংখ্যাকে প্রথম থেকে বিয়োগ করা
-- `multiply(a, b)`: দুই সংখ্যার গুণফল
-- `divide(a, b)`: প্রথম সংখ্যাকে দ্বিতীয় দ্বারা ভাগ করা (শূন্য ভাগের চেকসহ)
-- `power(base, exponent)`: একটি সংখ্যার পাওয়ার ক্যালকুলেশন
-- `squareRoot(number)`: বর্গমূল নির্ণয় (নেগেটিভ সংখ্যার চেকসহ)
-- `modulus(a, b)`: ভাগশেষ নির্ণয়
-- `absolute(number)`: আপেক্ষিক মান নির্ণয়
-- `help()`: উপলভ্য অপারেশন সম্পর্কে তথ্য পাওয়া
-
-## টেস্ট ক্লায়েন্ট
-
-একটি সিম্পল টেস্ট ক্লায়েন্ট `com.microsoft.mcp.sample.client` প্যাকেজে অন্তর্ভুক্ত। `SampleCalculatorClient` ক্লাস ক্যালকুলেটর সার্ভিসের উপলভ্য অপারেশনগুলো প্রদর্শন করে।
-
-## LangChain4j ক্লায়েন্ট ব্যবহার
-
-প্রকল্পটিতে একটি LangChain4j উদাহরণ ক্লায়েন্ট অন্তর্ভুক্ত `com.microsoft.mcp.sample.client.LangChain4jClient` যা ক্যালকুলেটর সার্ভিসকে LangChain4j এবং GitHub মডেলগুলোর সাথে কিভাবে ইন্টিগ্রেট করতে হয় তা দেখায়:
+প্রকল্পে একটি LangChain4j উদাহরণ ক্লায়েন্ট রয়েছে
+`com.microsoft.mcp.sample.client.LangChain4jClient` যা প্রদর্শন করে কীভাবে
+ক্যালকুলেটর পরিষেবাটিকে Microsoft Foundry মডেলের সঙ্গে একীভূত করতে হয়।
 
 ### পূর্বশর্ত
 
-1. **GitHub টোকেন সেটআপ**:
-   
-   GitHub এর AI মডেলগুলো (যেমন phi-4) ব্যবহার করতে হলে একটি GitHub ব্যক্তিগত অ্যাক্সেস টোকেন প্রয়োজন:
+1. একটি Microsoft Foundry রিসোর্স তৈরি করুন এবং একটি সক্রিয় মডেল স্থাপন করুন, যেমন
+   `gpt-5.1`.
+2. মডেল এন্ডপয়েন্ট, API কী এবং deployment-এর নাম সেট করুন:
 
-   a. আপনার GitHub অ্যাকাউন্ট সেটিংসে যান: https://github.com/settings/tokens
-   
-   b. "Generate new token" → "Generate new token (classic)" এ ক্লিক করুন
-   
-   c. টোকেনটির জন্য একটি বর্ণনামূলক নাম দিন
-   
-   d. নিম্নলিখিত স্কোপগুলো নির্বাচন করুন:
-      - `repo` (প্রাইভেট রিপোজিটরির পূর্ণ নিয়ন্ত্রণ)
-      - `read:org` (অর্গানাইজেশন এবং টিম মেম্বারশিপ পড়ুন, অর্গানাইজেশন প্রোজেক্ট পড়ুন)
-      - `gist` (গিস্ট তৈরি করা)
-      - `user:email` (ব্যবহারকারীর ইমেল ঠিকানা অ্যাক্সেস (শুধুমাত্র-পঠন))
-   
-   e. "Generate token" ক্লিক করে নতুন টোকেনটি কপি করুন
-   
-   f. এটিকে একটি পরিবেশ ভেরিয়েবল হিসেবে সেট করুন:
-      
-      উইন্ডোজে:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      ম্যাকওএস/লিনাক্সে:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. স্থায়ী সেটআপের জন্য, সিস্টেম সেটিংস থেকে পরিবেশ ভেরিয়েবল হিসেবে এটি যোগ করুন
-
-2. আপনার প্রোজেক্টে LangChain4j GitHub ডিপেনডেন্সি যোগ করুন (pom.xml-এ ইতিমধ্যেই অন্তর্ভুক্ত):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. নিশ্চিত করুন ক্যালকুলেটর সার্ভার `localhost:8080` এ চলছে
+   PowerShell-এ ব্যবহার করুন:
 
-### LangChain4j ক্লায়েন্ট চালানো
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
+3. দেখে নিন
+   [Microsoft Foundry মডেল অবসরের সময়সূচি](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   deployment বেছে নেওয়ার আগে।
+4. নিশ্চিত করুন যে ক্যালকুলেটর সার্ভারটি চালু আছে `localhost:8080`.
+
+### LangChain4j ক্লায়েন্ট চালান
 
 এই উদাহরণে দেখানো হয়েছে:
-- SSE ট্রান্সপোর্টের মাধ্যমে ক্যালকুলেটর MCP সার্ভারে সংযোগ স্থাপন
-- LangChain4j ব্যবহার করে একটি চ্যাট বট তৈরি যা ক্যালকুলেটর অপারেশন ব্যবহার করে
-- GitHub AI মডেলগুলোর সাথে ইন্টিগ্রেশন (এখন phi-4 মডেল ব্যবহার)
+- Streamable HTTP ট্রান্সপোর্টের মাধ্যমে ক্যালকুলেটর MCP সার্ভারের সঙ্গে সংযোগ স্থাপন (`http://localhost:8080/mcp`)
+- ক্যালকুলেটরের কার্যক্রম ব্যবহার করে চ্যাটবট তৈরি করতে LangChain4j ব্যবহার
+- স্থাপিত Microsoft Foundry মডেলের সঙ্গে একীভূতকরণ
 
-ক্লায়েন্ট কার্যকারিতা প্রদর্শনের জন্য নিম্নলিখিত নমুনা প্রশ্ন পাঠায়:
-1. দুই সংখ্যার যোগফল নির্ণয়
-2. একটি সংখ্যার বর্গমূল নির্ণয়
-3. উপলভ্য ক্যালকুলেটর অপারেশন সম্পর্কে সাহায্য তথ্য পাওয়া
+কার্যকারিতা প্রদর্শনের জন্য ক্লায়েন্টটি নিচের নমুনা প্রশ্নগুলো পাঠায়:
+1. দুটি সংখ্যার যোগফল গণনা করা
+2. একটি সংখ্যার বর্গমূল নির্ণয় করা
+3. উপলভ্য ক্যালকুলেটর অপারেশন সম্পর্কে সহায়তার তথ্য পাওয়া
 
-উদাহরণটি চালান এবং কনসোল আউটপুট পরীক্ষা করুন কীভাবে AI মডেল ক্যালকুলেটর টুলগুলো ব্যবহার করে প্রশ্নের উত্তর দেয়।
+সার্ভার চালু থাকা অবস্থায়, এই প্রকল্প ডিরেক্টরিতে দ্বিতীয় একটি টার্মিনাল খুলে
+ক্লায়েন্টটি চালান। ক্লায়েন্টটি test sources-এ রয়েছে, তাই এর test
+classpath দরকার:
 
-### GitHub মডেল কনফিগারেশন
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j ক্লায়েন্ট GitHub এর phi-4 মডেল ব্যবহারের জন্য নিম্নলিখিত সেটিংস সহ কনফিগার করা হয়েছে:
+PowerShell-এ ব্যবহার করুন:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+মডেলটি কীভাবে ক্যালকুলেটর টুল ব্যবহার করছে তা দেখতে কনসোলের আউটপুট দেখুন।
+স্থাপিত মডেলের ওপর নির্ভর করে প্রতিক্রিয়া ভিন্ন হতে পারে। ক্লায়েন্ট অনুরোধ ও
+প্রতিক্রিয়া লগ করে, তাই সংবেদনশীল তথ্যযুক্ত লগ শেয়ার করবেন না।
+
+### Microsoft Foundry মডেল কনফিগারেশন
+
+LangChain4j ক্লায়েন্টটি Microsoft Foundry থেকে প্রকাশিত Azure OpenAI v1-সামঞ্জস্যপূর্ণ এন্ডপয়েন্ট ব্যবহার করে:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-বিভিন্ন GitHub মডেল ব্যবহার করতে, কেবল `modelName` প্যারামিটার অন্য সমর্থিত মডেলে (যেমন "claude-3-haiku-20240307", "llama-3-70b-8192", ইত্যাদি) পরিবর্তন করুন।
+`AZURE_OPENAI_DEPLOYMENT` মডেলকে যে নাম দেওয়া হয়েছিল তার সঙ্গে অবশ্যই মিলতে হবে
+স্থাপনের সময়; এটি অন্তর্নিহিত মডেলের নাম থেকে আলাদা হতে পারে।
 
 ## নির্ভরতা
 
-প্রকল্পটির জন্য নিম্নলিখিত প্রধান ডিপেনডেন্সি দরকার:
+প্রকল্পটির জন্য নিম্নলিখিত প্রধান নির্ভরতাগুলো প্রয়োজন:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## প্রোজেক্ট বিল্ড করা
+সার্ভারটি Streamable HTTP ট্রান্সপোর্টে স্যুইচ করে `src/main/resources/application.properties`:
 
-Maven ব্যবহার করে প্রোজেক্টটি তৈরি করুন:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## সার্ভার চালানো
+## প্রকল্পটি বিল্ড করুন
 
-### জাভা ব্যবহার করে
+Maven ব্যবহার করে প্রকল্পটি বিল্ড করুন:
+```bash
+./mvnw clean verify
+```
+
+Windows-এ চালান `.\mvnw.cmd clean verify`. পরীক্ষাগুলো একটি এলোমেলো loopback
+পোর্ট চালু করে এবং প্রতিটি ক্যালকুলেটর টুল খুঁজে বের করতে ও কল করতে MCP Java SDK 2.2.0 এবং LangChain4j 1.24.1 ব্যবহার করে।
+প্রতিটি ক্যালকুলেটর টুল।
+ক্লাউড পরিচয়পত্রের প্রয়োজন নেই। Microsoft Foundry-তে সরাসরি কল করা
+একটি পৃথক ধাপ, যার জন্য পরিচয়পত্র দরকার।
+
+সার্ভারটি bind করে `127.0.0.1` এবং Host ও Origin হেডারগুলো loopback allowlist-এর সঙ্গে যাচাই করে। প্রতিটি অনুরোধে নিজস্ব সংস্করণ ও সক্ষমতা থাকে।
+প্রতিটি অনুরোধে নিজস্ব সংস্করণ ও সক্ষমতা থাকে।
+
+## সার্ভার চালান
+
+### Java ব্যবহার করুন
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP Inspector ব্যবহার করে
+### MCP Inspector ব্যবহার করুন
 
-MCP Inspector MCP সার্ভিসের সাথে ইন্টারঅ্যাক্ট করার জন্য একটি সাহায্যকারী টুল। এই ক্যালকুলেটর সার্ভিসের জন্য এটি ব্যবহার করতে:
+MCP পরিষেবার সঙ্গে যোগাযোগের জন্য MCP Inspector একটি সহায়ক টুল। এই ক্যালকুলেটর পরিষেবার সঙ্গে এটি ব্যবহার করতে:
 
-1. **MCP Inspector ইনস্টল ও চালান** একটি নতুন টার্মিনাল উইন্ডোতে:
+1. **MCP Inspector ইনস্টল করে চালান** নতুন একটি টার্মিনাল উইন্ডোতে:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **ওয়েব UI অ্যাক্সেস করুন** অ্যাপ প্রদর্শিত URL-এ ক্লিক করে (সাধারণত http://localhost:6274)
+2. **ওয়েব UI-তে প্রবেশ করুন** অ্যাপটি যে URL দেখায় তাতে ক্লিক করে (সাধারণত http://localhost:6274)
 
-3. **কানেকশন কনফিগার করুন**:
-   - ট্রান্সপোর্ট টাইপ "SSE" সেট করুন
-   - আপনার চলমান সার্ভারের SSE এন্ডপয়েন্ট URL দিন: `http://localhost:8080/sse`
-   - "Connect" এ ক্লিক করুন
+3. **সংযোগ কনফিগার করুন**:
+   - ট্রান্সপোর্টের ধরন "Streamable HTTP" নির্ধারণ করুন
+   - চালু থাকা সার্ভারের MCP এন্ডপয়েন্টের URL নির্ধারণ করুন: `http://127.0.0.1:8080/mcp`
+   - "Connect"-এ ক্লিক করুন
 
 4. **টুলগুলো ব্যবহার করুন**:
-   - "List Tools" এ ক্লিক করে উপলভ্য ক্যালকুলেটর অপারেশন দেখুন
-   - একটি টুল নির্বাচন করে "Run Tool" ক্লিক করে অপারেশন চালান
+   - উপলভ্য ক্যালকুলেটর অপারেশন দেখতে "List Tools"-এ ক্লিক করুন
+   - একটি টুল বেছে নিয়ে অপারেশন চালাতে "Run Tool"-এ ক্লিক করুন
 
-![MCP Inspector Screenshot](../../../../../../translated_images/bn/tool.c75a0b2380efcf1a.webp)
+Inspector v0.10.2-এর নিচের পুরোনো স্ক্রিনশটটি কেবল একটি `divide`
+ফলাফল দেখায়। এর SSE ট্রান্সপোর্ট এবং `/sse` URL উপরের বর্তমান সেটআপের সঙ্গে মেলে না।
 
-### ডকার ব্যবহার করে
+![পুরোনো Inspector-এ 1-কে 2 দিয়ে ভাগ করে সফলভাবে 0.50 পাওয়া দেখানো হয়েছে।](../../../../../../translated_images/bn/tool.c75a0b2380efcf1a.webp)
 
-প্রকল্পে একটি Dockerfile অন্তর্ভুক্ত যা কন্টেইনারে ডিপ্লয়মেন্টের জন্য:
+বর্তমান প্রোটোকল CLI দিয়ে নির্ধারিতভাবে যাচাই করতে, প্রোটোকল যুগটি স্পষ্টভাবে উল্লেখ করুন:
 
-1. **ডকার ইমেজ তৈরি করুন**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+টুলটি ফেরত দেয় `5.00 + 3.00 = 8.00`. অন্যথায় Inspector-এ সরাসরি দেওয়া টার্গেটগুলো
+ডিফল্টভাবে পুরোনো প্রোটোকল যুগ ব্যবহার করে।
+
+### Docker ব্যবহার করুন
+
+কনটেইনারে স্থাপনের জন্য প্রকল্পটিতে একটি Dockerfile রয়েছে:
+
+1. **Docker image তৈরি করুন**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **ডকার কন্টেইনার চালান**:
+2. **Docker container চালান**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-এতে হবে:
-- Maven 3.9.9 এবং Eclipse Temurin 24 JDK সহ একটি মাল্টি-স্টেজ ডকার ইমেজ নির্মাণ
-- একটি অপ্টিমাইজড কন্টেইনার ইমেজ তৈরি
-- ৮০৮০ পোর্টে সার্ভিস এক্সপোজ করা
-- কন্টেইনারের ভিতরে MCP ক্যালকুলেটর সার্ভিস শুরু করা
+এতে যা হবে:
+- Maven 3.9.16 এবং Eclipse Temurin 25 ব্যবহার করে বহু-ধাপের Docker image তৈরি হবে
+- অপ্টিমাইজ করা কনটেইনার image তৈরি হবে
+- 8080 পোর্টে পরিষেবাটি প্রকাশ করা হবে
+- কনটেইনারের ভেতরে MCP ক্যালকুলেটর পরিষেবা চালু হবে
 
-কন্টেইনার চালু হলে আপনি `http://localhost:8080` এ সার্ভিস অ্যাক্সেস করতে পারবেন।
+আপনি পরিষেবাটিতে প্রবেশ করতে পারবেন `http://localhost:8080` কনটেইনার চালু হলে।
+`SERVER_ADDRESS` কনটেইনার পোর্ট ফরওয়ার্ডিংয়ের অনুমতি দেয়; প্রকাশিত হোস্ট পোর্টটি
+শুধু loopback-এ সীমাবদ্ধ থাকে। স্থানীয় নয় এমন deployment-এর আগে allowlist ও অনুমোদন যাচাই করুন।
+কনটেইনারে চালানো Maven পরীক্ষাগুলো থেকে আলাদা।
 
 ## সমস্যা সমাধান
 
-### GitHub টোকেন সম্পর্কিত সাধারণ সমস্যা
+### মডেল সংযোগের সাধারণ সমস্যা
 
+1. **প্রমাণীকরণ ত্রুটি**: নিশ্চিত করুন যে `AZURE_OPENAI_API_KEY` এর অন্তর্ভুক্ত
+   রিসোর্সটি `AZURE_OPENAI_ENDPOINT`.
+2. **Deployment খুঁজে পাওয়া যায়নি**: নিশ্চিত করুন যে `AZURE_OPENAI_DEPLOYMENT` হুবহু মেলে
+   Microsoft Foundry-তে থাকা deployment-এর নামের সঙ্গে।
+3. **হারের সীমা অতিক্রম**: deployment-এর কোটা যাচাই করুন এবং পরিষেবা থেকে
+   ফেরত পাওয়া বিরতির পর আবার চেষ্টা করুন।
+4. **ক্যালকুলেটর সংযোগ প্রত্যাখ্যাত হয়েছে**: নিশ্চিত করুন যে সার্ভারটি এই পোর্টে চলছে
+   8080. LangChain4j ক্লায়েন্ট ব্যবহার করে `localhost`; অন্যদিকে সার্ভারটি শুনছে
+   IPv4 loopback-এ (`127.0.0.1`). যদি `localhost` আপনার মেশিনে IPv6-এ resolve হয়, Maven ক্লায়েন্ট চালানোর আগে Java-কে IPv4 অগ্রাধিকার দিতে কনফিগার করুন:
+   আপনার মেশিনে IPv6-এ resolve হয়, Maven ক্লায়েন্ট চালানোর আগে Java-কে IPv4 অগ্রাধিকার দিতে কনফিগার করুন:
 
-1. **টোকেন অনুমতির সমস্যা**: যদি আপনি 403 Forbidden ত্রুটি পান, নিশ্চিত করুন যে আপনার টোকেনের সঠিক অনুমতি রয়েছে যা প্রয়োজনীয়তার মধ্যে নির্দিষ্ট করা হয়েছে।
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-2. **টোকেন পাওয়া যায়নি**: যদি আপনি "No API key found" ত্রুটি পান, নিশ্চিত করুন যে GITHUB_TOKEN পরিবেশ পরিবর্তনশীল সঠিকভাবে সেট করা হয়েছে।
+   POSIX shell-এ ব্যবহার করুন
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` এর পরিবর্তে।
 
-3. **রেট সীমাবদ্ধতা**: GitHub API-র রেট সীমা রয়েছে। যদি আপনি রেট সীমা ত্রুটি (স্ট্যাটাস কোড 429) সম্মুখীন হন, কিছুক্ষণ অপেক্ষা করুন তারপর পুনরায় চেষ্টা করুন।
+আরও সহায়তার জন্য দেখুন
+[LangChain4j ডকুমেন্টেশন](https://github.com/langchain4j/langchain4j) এবং
+[Microsoft Foundry ডকুমেন্টেশন](https://learn.microsoft.com/azure/ai-foundry/).
 
-4. **টোকেনের মেয়াদ উত্তীর্ণ**: GitHub টোকেনের মেয়াদ শেষ হতে পারে। কিছু সময় পর যদি আপনি প্রমাণীকরণ ত্রুটি পান, একটি নতুন টোকেন তৈরি করুন এবং আপনার পরিবেশ পরিবর্তনশীল আপডেট করুন।
+## আপনার উপলব্ধি যাচাই করুন
 
-যদি আপনার আরও সাহায্যের প্রয়োজন হয়, তাহলে দেখুন [LangChain4j ডকুমেন্টেশন](https://github.com/langchain4j/langchain4j) অথবা [GitHub API ডকুমেন্টেশন](https://docs.github.com/en/rest)।
+স্থানীয় পরীক্ষা পাস করতে কি সরাসরি মডেল deployment দরকার? না। Maven পরীক্ষাগুলো
+স্থানীয় fixture ব্যবহার করে; সরাসরি মডেল কলের জন্য আলাদা পরিচয়পত্র ও deployment দরকার।
+
+## সারসংক্ষেপ
+
+ক্যালকুলেটরটি স্থানীয় Streamable HTTP-এর মাধ্যমে গাণিতিক টুল প্রকাশ করে। অফলাইন
+পরীক্ষাগুলো ঐচ্ছিক মডেল ক্লায়েন্ট থেকে আলাদাভাবে MCP পরিষেবা যাচাই করে।
+
+## এরপর কী
+
+এগিয়ে যান [আপনার প্রথম ক্লায়েন্ট তৈরি করতে](../../../02-client/README.md).
 
 ---
 

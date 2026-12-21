@@ -1,146 +1,81 @@
-# How to run dis sample
+# Stream MCP progress over HTTP
 
-Dis na how you go fit run di classic HTTP streaming server and client, plus di MCP streaming server and client wey dey use Python.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Overview
+Run local HTTP server and client wey dey report progress during tool call.
 
-- You go set up MCP server wey go dey send progress notifications to di client as e dey process items.
-- Di client go dey show each notification as e dey happen.
-- Dis guide go cover wetin you need, setup, how to run am, and how to solve problems.
+## Wetin you go learn
 
-### Wetin you need
+Receive progress notifications wey dey tied to request through Streamable HTTP.
+These notifications belong to the tool request wey trigger dem.
 
-- Python 3.9 or newer
-- Di `mcp` Python package (install am wit `pip install mcp`)
+## Wetín you need before you start
 
-### Installation & Setup
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-1. Clone di repository or download di solution files.
+## Set up and run
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+From dis directory:
 
-1. **Create and activate virtual environment (e good make you do am):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+For macOS or Linux, activate am with `source .venv/bin/activate`.
+For another terminal wey dey use the same environment, run `python client.py`.
+The endpoint na `http://127.0.0.1:8000/mcp`.
+Expect progress reports wey dey increase `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, then
+and the processed file names and the message `hello`.
 
-1. **Install di things wey you need:**
+## Wetin you learn
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` dey simulate work; e no dey read files from disk.
+`ctx.report_progress` dey send notifications as Server-Sent Events (SSE) inside the
+HTTP POST response. A regular FastAPI `/stream` route no be MCP
+implementation and dem no dey use am here. The old `welcome.html` no dey serve through
+dis sample.
 
-### Files
+The server no dey keep state: each request get im own protocol context. E
+dey bind only to loopback (the local machine) and dey validate Host and Origin
+headers to limit the addresses and browser origins wey e go accept.
+The client dey use modern discovery and per-request metadata. E no dey send
+`initialize`, use session header, or open standalone GET stream.
+No enable `json_response=True` when you need progress wey dey stream.
+Dis local lesson wey no get authentication no be for internet deployment; continue to
+the authorization lesson before you expose an endpoint to other users.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Client:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Run the [shared Python tests](../../../tests/python/README.md) from the
+repository root. Dem dey verify real HTTP progress, routing headers, version
+errors, and rejected Host/Origin values.
 
-### How to run di Classic HTTP Streaming Server
+Source patterns: [SDK progress](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Enter di solution directory:
+## How to solve problems
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+If the client no fit connect, check say the server still dey run for the
+first terminal and say nobody else dey use port 8000. If imports fail,
+activate the environment wey you install the requirements inside.
 
-2. Start di classic HTTP streaming server:
+## Check wetin you understand
 
-   ```pwsh
-   python server.py
-   ```
+E dey `process_files` read files from disk? No. E dey simulate work and report
+progress for the names wey you provide.
 
-3. Di server go start and show dis:
+## Summary
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+The client dey receive request-scoped progress as the local HTTP server dey run.
 
-### How to run di Classic HTTP Streaming Client
+## Wetin next
 
-1. Open new terminal (activate di same virtual environment and directory):
-
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
-
-2. You go see di streamed messages wey go dey show one by one:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### How to run di MCP Streaming Server
-
-1. Enter di solution directory:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Start di MCP server wit di streamable-http transport:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Di server go start and show dis:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### How to run di MCP Streaming Client
-
-1. Open new terminal (activate di same virtual environment and directory):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. You go see notifications wey go dey show as di server dey process each item:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Key Implementation Steps
-
-1. **Create di MCP server wit FastMCP.**
-2. **Define tool wey go process list and send notifications wit `ctx.info()` or `ctx.log()`.**
-3. **Run di server wit `transport="streamable-http"`.**
-4. **Make client wey go get message handler to show notifications as dem dey come.**
-
-### Code Walkthrough
-- Di server dey use async functions and MCP context to send progress updates.
-- Di client dey use async message handler to show notifications and di final result.
-
-### Tips & How to Solve Problems
-
-- Use `async/await` for operations wey no go block.
-- Always handle exceptions for both server and client to make am strong.
-- Test am wit plenty clients to see di real-time updates.
-- If you see errors, check your Python version and make sure say you don install all di things wey you need.
+Continue with [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transleshion service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transleshion. Even as we dey try make am accurate, abeg make you sabi say automatik transleshion fit get mistake or no dey correct well. Di original dokyument wey dey for im native language na di main source wey you go fit trust. For important informashon, e good make you use professional human transleshion. We no go fit take blame for any misunderstanding or wrong meaning wey fit happen because you use dis transleshion.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

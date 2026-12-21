@@ -1,4 +1,20 @@
-# How to run dis sample
+# .NET Streamable HTTP server
+
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) wey get di official C# SDK 2.4.1.
+
+Run local calculator server over Streamable HTTP.
+
+## Wetin you go learn
+
+Find and call addition tool for HTTP server.
+
+## Wetin you need before you start
+
+Use di [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) and [Node.js 26.14.0 LTS](https://nodejs.org/) (for Inspector 2.18.0).
+Run di commands wey dey below from dis directory.
+Check di [Streamable HTTP lesson](../../README.md).
+
+Di SDK dey serve stateless requests wit `server/discover`, version and capability metadata for each request, and `resultType` fields. HTTP clients wey dey now send `Mcp-Method` and, for tool calls, `Mcp-Name`; no initialization handshake or protocol session dey.
 
 ## -1- Install di dependencies
 
@@ -12,92 +28,85 @@ dotnet restore
 dotnet run
 ```
 
+Di server dey bind to `127.0.0.1:3001` by default, and e dey serve MCP over Streamable
+HTTP for `/mcp`. Di default Host allowlist dey allow only loopback names and
+addresses. Dem dey accept requests wey no get `Origin` header; if person provide am, di
+`Origin` must match di request scheme and authority exactly. Dis local
+demo no get authentication. Add HTTPS and authorization, and configure
+`AllowedHosts` for di hostname wey you go deploy before you expose am remotely.
+
 ## -3- Test di sample
 
-Open another terminal before you run di one wey dey below (make sure say di server still dey run).
+Start another terminal before you run di command wey dey below (make sure say di server still dey run).
 
-Wit di server dey run for one terminal, open another terminal and run dis command:
+As di server dey run for one terminal, open another terminal and run dis command:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
-Dis go start one web server wey get visual interface wey go allow you test di sample.
+Dis suppose start web server wit visual interface wey go let you test di sample.
 
-> Make sure say **Streamable HTTP** dey selected as di transport type, and di URL na `http://localhost:3001/mcp`.
+> Choose **Streamable HTTP** as di transport type and set di URL to `http://127.0.0.1:3001/mcp`.
 
-When di server don connect: 
+Once di server don connect: 
 
-- try list tools and run `add`, wit args 2 and 4, you go see 6 for di result.
-- go resources and resource template, call "greeting", type one name and you go see greeting wit di name wey you provide.
+- try list tools and run `add_numbers`, wit args 2 and 4, you suppose see 6 for di result.
+
+> [!NOTE]
+> Di C# method dey called `AddNumbers`; di MCP C# SDK dey publish am for snake_case as `add_numbers`.
 
 ### Testing for CLI mode
 
-You fit launch am directly for CLI mode by running dis command:
-
-```bash 
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/list
-```
-
-Dis go list all di tools wey dey available for di server. You go see dis output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "AddNumbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "title": "AddNumbers",
-        "description": "Add two numbers together.",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
-
-To use one tool type:
+You fit start am direct for CLI mode by running dis command:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/call --tool-name AddNumbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-You go see dis output:
+Di list suppose include `add_numbers` wit integer inputs `a` and `b`. Full
+responses get `resultType`, `ttlMs`, and `cacheScope`.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
+To call tool, type:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
+
+Di tool result suppose contain `3`.
 
 > [!TIP]
-> E dey usually faster to run di inspector for CLI mode pass for di browser.
-> Read more about di inspector [here](https://github.com/modelcontextprotocol/inspector).
+> Read more about di [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Automated protocol test
+
+From full repository clone, follow [di .NET test instructions](../../../tests/dotnet/README.md). Di test suite dey check discovery, listing, `add_numbers`, errors for unsupported versions, HTTP metadata headers, say protocol sessions no dey, and rejection of untrusted origins, hosts wey no dey listed, and standalone GET streams.
+
+If your npm registry no get di Inspector release wey dem pin, di linked
+test instructions explain how to build am from source. Keep
+`--protocol-era modern` to avoid di CLI old default.
+
+## Troubleshooting
+
+If Inspector no fit connect, check say di server dey run for port 3001 and
+say you choose Streamable HTTP wit di endpoint wey dey above.
+
+## Check wetin you don understand
+
+Dis loopback demo dey authenticate callers? No. Add correct authorization
+and deployment controls before you make am available remotely.
+
+## Summary
+
+Di local server dey handle calculator tool calls over Streamable HTTP.
+
+## Wetin next
+
+Continue wit [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transleto service [Co-op Translator](https://github.com/Azure/co-op-translator) do di translation. Even as we dey try make am accurate, abeg sabi say machine translation fit get mistake or no dey correct well. Di original dokyument for im native language na di main source wey you go trust. For important mata, e better make professional human transleto check am. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

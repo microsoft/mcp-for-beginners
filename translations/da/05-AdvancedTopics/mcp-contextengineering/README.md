@@ -1,48 +1,66 @@
-# Context Engineering: Et Fremvoksende Koncept i MCP-Økosystemet
+# Kontekstengineering i MCP-økosystemet
+
+Denne lektion er målrettet [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+De eksekverbare konteksteksempler bruger Python **3.13.17** og det officielle
+`mcp` SDK **2.3.0**, fastlåst i [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Trin 5 · Avanceret · Anslået 60–120 minutter**, uden opsætning, downloads
+og klargøring af cloudmiljø. Gennemfør [Modul 09](../../09-CaseStudy/README.md)
+og [lektionen om eksplicit kontekst](../mcp-root-contexts/README.md).
+Tokenisering opdeler tekst i enheder, som en model behandler; tokens svarer ikke altid
+til enkelte ord.
+
+MCP gemmer ikke automatisk en samtale og initialiserer ikke en protokolsession.
+Send udvalgt kontekst i værktøjsargumenter eller ressource-URI'er, og brug autoriserede,
+serverudstedte referencer til applikationstilstand på tværs af kald. Lektionen om
+[eksplicit kontekst](../mcp-root-contexts/README.md) viser alternativer
+til forældede Roots. Driftslogfiler sendes til stderr eller
+OpenTelemetry i stedet for en forældet protokolfunktion til logning.
 
 ## Oversigt
 
-Context engineering er et fremvoksende koncept inden for AI-området, der undersøger, hvordan information struktureres, leveres og vedligeholdes gennem interaktioner mellem klienter og AI-tjenester. Efterhånden som Model Context Protocol (MCP)-økosystemet udvikler sig, bliver forståelsen af, hvordan man effektivt håndterer kontekst, stadig vigtigere. Denne modul introducerer konceptet context engineering og udforsker dets potentielle anvendelser i MCP-implementeringer.
+Kontekstengineering er et nyt begreb inden for AI, der undersøger, hvordan information struktureres, leveres og vedligeholdes under samspillet mellem klienter og AI-tjenester. Efterhånden som Model Context Protocol (MCP) økosystemet udvikler sig, bliver det stadig vigtigere at forstå, hvordan kontekst håndteres effektivt. Dette modul introducerer begrebet kontekstengineering og undersøger dets mulige anvendelser i MCP-implementeringer.
 
 ## Læringsmål
 
-Når du har gennemført denne modul, vil du kunne:
+Når du har gennemført dette modul, kan du:
 
-- Forstå det fremvoksende koncept context engineering og dets potentielle rolle i MCP-applikationer
-- Identificere nøgleudfordringer i kontekststyring, som MCP-protokolens design adresserer
-- Udforske teknikker til forbedring af modelpræstation gennem bedre kontekstbehandling
-- Overveje tilgange til at måle og evaluere kontekstens effektivitet
-- Anvende disse fremvoksende koncepter til at forbedre AI-oplevelser gennem MCP-rammen
+- Forstå det nye begreb kontekstengineering og dets mulige rolle i MCP-applikationer
+- Identificere centrale udfordringer inden for konteksthåndtering, som MCP-protokollens design adresserer
+- Udforske teknikker til at forbedre modellens ydeevne gennem bedre håndtering af kontekst
+- Overveje metoder til at måle og evaluere kontekstens effektivitet
+- Anvende disse nye begreber til at forbedre AI-oplevelser gennem MCP-rammeværket
 
-## Introduktion til Context Engineering
+## Introduktion til kontekstengineering
 
-Context engineering er et fremvoksende koncept, der fokuserer på den bevidste udformning og styring af informationsflowet mellem brugere, applikationer og AI-modeller. I modsætning til etablerede områder såsom prompt engineering defineres context engineering stadig af praktikere, efterhånden som de arbejder på at løse de unikke udfordringer ved at give AI-modeller den rette information på det rette tidspunkt.
+Kontekstengineering er et nyt begreb, der fokuserer på bevidst design og håndtering af informationsstrømmen mellem brugere, applikationer og AI-modeller. I modsætning til etablerede områder som prompt engineering er kontekstengineering stadig ved at blive defineret af praktikere, der arbejder på at løse de særlige udfordringer ved at give AI-modeller de rette oplysninger på det rette tidspunkt.
 
-Efterhånden som store sprogmodeller (LLMs) har udviklet sig, er vigtigheden af kontekst blevet stadig mere tydelig. Kvaliteten, relevansen og strukturen af den kontekst, vi leverer, påvirker direkte modellens output. Context engineering udforsker dette forhold og søger at udvikle principper for effektiv kontekststyring.
+Efterhånden som store sprogmodeller (LLM'er) har udviklet sig, er kontekstens betydning blevet stadig tydeligere. Kvaliteten, relevansen og strukturen af den kontekst, vi giver, påvirker direkte modellens output. Kontekstengineering undersøger dette forhold og søger at udvikle principper for effektiv konteksthåndtering.
 
-> "I 2025 er modellerne derude yderst intelligente. Men selv det klogeste menneske vil ikke kunne udføre deres arbejde effektivt uden konteksten af, hvad de bliver bedt om at gøre... 'Context engineering' er næste niveau af prompt engineering. Det handler om at gøre dette automatisk i et dynamisk system." — Walden Yan, Cognition AI
+> "I 2025 er modellerne derude ekstremt intelligente. Men selv det klogeste menneske kan ikke udføre sit arbejde effektivt uden konteksten for det, de bliver bedt om at gøre ... 'Kontekstengineering' er det næste niveau inden for prompt engineering. Det handler om at gøre dette automatisk i et dynamisk system." — Walden Yan, Cognition AI
 
-Context engineering kan omfatte:
+Kontekstengineering kan omfatte:
 
-1. **Context Selection**: Bestemme hvilken information der er relevant for en given opgave
-2. **Context Structuring**: Organisere information for at maksimere modelforståelsen
-3. **Context Delivery**: Optimere hvordan og hvornår information sendes til modeller
-4. **Context Maintenance**: Styre tilstand og udvikling af kontekst over tid
-5. **Context Evaluation**: Måle og forbedre kontekstens effektivitet
+1. **Valg af kontekst**: Afgørelse af, hvilke oplysninger der er relevante for en given opgave
+2. **Strukturering af kontekst**: Organisering af oplysninger, så modellen lettere kan forstå dem
+3. **Levering af kontekst**: Optimering af, hvordan og hvornår oplysninger sendes til modeller
+4. **Vedligeholdelse af kontekst**: Håndtering af tilstand og kontekstens udvikling over tid
+5. **Evaluering af kontekst**: Måling og forbedring af kontekstens effektivitet
 
-Disse fokusområder er særligt relevante for MCP-økosystemet, som tilbyder en standardiseret måde for applikationer at levere kontekst til LLM'er.
+Disse fokusområder er særligt relevante for MCP-økosystemet, som tilbyder en standardiseret måde, hvorpå applikationer kan give kontekst til LLM'er.
 
-## Perspektivet: Kontekstens Rejse
 
-En måde at visualisere context engineering på er at spore den rejse, information tager gennem et MCP-system:
+## Perspektivet med kontekstrejsen
+
+En måde at visualisere kontekstengineering på er at følge den rejse, informationen tager gennem et MCP-system:
 
 ```mermaid
 graph LR
-    A[Brugerinput] --> B[Sammenstilling af kontekst]
-    B --> C[Modelbehandling]
-    C --> D[Generering af svar]
-    D --> E[Tilstandsstyring]
-    E -->|Næste interaktion| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -51,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Nøglefaser i Kontekst-rejsen:
+### Centrale faser i kontekstrejsen:
 
-1. **Brugerinput**: Rå information fra brugeren (tekst, billeder, dokumenter)
-2. **Kontekstsammensætning**: Kombination af brugerinput med systemkontekst, samtalehistorik og anden hentet information
+1. **Brugerinput**: Rå oplysninger fra brugeren (tekst, billeder, dokumenter)
+2. **Sammensætning af kontekst**: Kombination af brugerinput med systemkontekst, samtalehistorik og andre hentede oplysninger
 3. **Modelbehandling**: AI-modellen behandler den sammensatte kontekst
-4. **Svar-generering**: Modellen producerer output baseret på den leverede kontekst
-5. **Tilstandsstyring**: Systemet opdaterer sin interne tilstand baseret på interaktionen
+4. **Generering af svar**: Modellen producerer output baseret på den angivne kontekst
+5. **Tilstandshåndtering**: Systemet opdaterer sin interne tilstand baseret på interaktionen
 
-Dette perspektiv fremhæver den dynamiske karakter af kontekst i AI-systemer og rejser vigtige spørgsmål om, hvordan man bedst håndterer information på hvert trin.
+Dette perspektiv fremhæver kontekstens dynamiske karakter i AI-systemer og rejser vigtige spørgsmål om, hvordan information bedst håndteres i hver fase.
 
-## Fremvoksende Principper i Context Engineering
+## Nye principper inden for kontekstengineering
 
-Efterhånden som området context engineering tager form, begynder nogle tidlige principper at dukke op fra praktikere. Disse principper kan hjælpe med at informere MCP-implementeringsvalg:
+Efterhånden som kontekstengineering tager form som fagområde, begynder nogle tidlige principper at tegne sig blandt praktikere. Disse principper kan være nyttige, når man skal træffe valg ved implementering af MCP:
 
-### Princip 1: Del Kontekst Komplet
+### Princip 1: Del relevant, autoriseret kontekst
 
-Kontekst bør deles fuldstændigt mellem alle systemkomponenter frem for at være fragmenteret på tværs af flere agenter eller processer. Når kontekst distribueres, kan beslutninger foretaget i ét del af systemet konflikte med beslutninger i andre dele.
+Sørg for, at de oplysninger, der er nødvendige for en beslutning, er ensartede på tværs af de komponenter,
+der er autoriseret til at træffe den beslutning. Del ikke hele historikker, legitimationsoplysninger
+eller private dokumenter blot for at undgå fragmentering. Udvælg relevante oplysninger,
+bevar deres oprindelse, og håndhæv hver modtagers tilladelser.
 
 ```mermaid
 graph TD
-    subgraph "Fragmenteret Konteksttilgang"
-    A1[Agent 1] --- C1[Kontekst 1]
-    A2[Agent 2] --- C2[Kontekst 2]
-    A3[Agent 3] --- C3[Kontekst 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Forenet Konteksttilgang"
-    B1[Agent] --- D1[Delte Fuldstændige Kontekst]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -91,87 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-I MCP-applikationer antyder dette, at man designer systemer, hvor kontekst flyder sømløst gennem hele pipeline i stedet for at blive opdelt i separate dele.
+I MCP-applikationer skal du videregive eksplicitte informationspakker på tværs af autoriserede
+grænser. Ensartethed tilsidesætter ikke princippet om mindst mulige privilegier.
 
-### Princip 2: Anerkend, At Handlinger Bærer Implicitte Beslutninger
+### Princip 2: Vær opmærksom på, at handlinger indebærer implicitte beslutninger
 
-Hver handling, en model udfører, indeholder implicitte beslutninger om, hvordan konteksten skal fortolkes. Når flere komponenter handler på forskellige kontekster, kan disse implicitte beslutninger konflikte og føre til inkonsistente resultater.
+Hver handling, en model foretager, indebærer implicitte beslutninger om, hvordan konteksten skal fortolkes. Når flere komponenter handler ud fra forskellige kontekster, kan disse implicitte beslutninger være i konflikt og føre til inkonsistente resultater.
 
-Dette princip har vigtige implikationer for MCP-applikationer:
+Dette princip har vigtige konsekvenser for MCP-applikationer:
 - Foretræk lineær behandling af komplekse opgaver frem for parallel udførelse med fragmenteret kontekst
-- Sørg for, at alle beslutningspunkter har adgang til den samme kontekstuelle information
-- Design systemer, hvor senere trin kan se den fulde kontekst af tidligere beslutninger
+- Giv hvert beslutningspunkt de relevante oplysninger, som det har tilladelse til at læse
+- Bevar tidligere beslutninger og kildeidentifikatorer uden at videregive hemmeligheder
 
-### Princip 3: Balancér Kontekstdybde med Vinduesbegrænsninger
+### Princip 3: Afvej kontekstdybde mod begrænsninger i kontekstvinduet
 
-Efterhånden som samtaler og processer bliver længere, flyder kontekst-vinduer over. Effektiv context engineering undersøger tilgange til at håndtere spændingen mellem omfattende kontekst og tekniske begrænsninger.
+Efterhånden som samtaler og processer bliver længere, bliver kontekstvinduerne til sidst overfyldte. Effektiv kontekstengineering undersøger metoder til at håndtere spændingen mellem omfattende kontekst og tekniske begrænsninger.
 
-Potentielle tilgange, der undersøges, inkluderer:
-- Kontekstkomprimering, der bevarer væsentlig information, mens tokenforbruget reduceres
-- Progressiv indlæsning af kontekst baseret på relevans for aktuelle behov
-- Opsummering af tidligere interaktioner samtidig med at nøglebeslutninger og fakta bevares
+Mulige tilgange, der undersøges, omfatter:
+- Komprimering af kontekst, der bevarer væsentlige oplysninger og samtidig reducerer tokenforbruget
+- Gradvis indlæsning af kontekst baseret på relevans for de aktuelle behov
+- Opsummering af tidligere interaktioner, samtidig med at centrale beslutninger og fakta bevares
 
-## Kontekstudfordringer og MCP Protokoldesign
+## Kontekstudfordringer og MCP-protokollens design
 
-Model Context Protocol (MCP) blev designet med en forståelse af de unikke udfordringer i kontekststyring. Forståelse af disse udfordringer hjælper med at forklare nøgleaspekter i MCP-protokolens design:
+Model Context Protocol (MCP) blev designet med forståelse for de særlige udfordringer ved konteksthåndtering. Når man forstår disse udfordringer, bliver centrale aspekter af MCP-protokollens design tydeligere:
 
 
-### Udfordring 1: Begrænsninger i Kontekst-vindue
+### Udfordring 1: Begrænsninger i kontekstvinduet
+De fleste AI-modeller har en fast størrelse på kontekstvinduet, hvilket begrænser, hvor mange oplysninger de kan behandle på én gang.
 
-De fleste AI-modeller har faste størrelser for kontekst-vinduer, hvilket begrænser, hvor meget information de kan behandle ad gangen.
-
-**MCP-designsvar:** 
+**MCP's designmæssige svar:** 
 - Protokollen understøtter struktureret, ressourcebaseret kontekst, som kan refereres effektivt
-- Ressourcer kan opdeles i sider og indlæses progressivt
+- Ressourcer kan pagineres og indlæses gradvist
 
-### Udfordring 2: Bestemmelse af Relevans
+### Udfordring 2: Afgørelse af relevans
+Det er vanskeligt at afgøre, hvilke oplysninger der er mest relevante at medtage i konteksten.
 
-At afgøre, hvilken information der er mest relevant at inkludere i kontekst, er vanskeligt.
+**MCP's designmæssige svar:**
+- Fleksible værktøjer muliggør dynamisk hentning af oplysninger efter behov
+- Strukturerede prompts muliggør ensartet organisering af kontekst
 
-**MCP-designsvar:**
-- Fleksible værktøjer tillader dynamisk indhentning af information baseret på behov
-- Strukturerede prompts muliggør konsekvent kontekstorganisation
+### Udfordring 3: Vedvarende kontekst
+Håndtering af tilstand på tværs af interaktioner kræver omhyggelig sporing af kontekst.
 
-### Udfordring 3: Kontekstpersistens
+**MCP's designmæssige svar:**
+- Ingen implicit protokolsession eller samtalehistorik
+- Eksplicit applikationstilstand, der sendes som argumenter eller autoriserede referencer
+- Ny autorisation, udløb og tilbagekaldelse ved opslag af en gemt reference
 
-Styring af tilstand på tværs af interaktioner kræver omhyggelig sporing af kontekst.
+### Udfordring 4: Multimodal kontekst
+Forskellige datatyper (tekst, billeder, strukturerede data) kræver forskellig håndtering.
 
-**MCP-designsvar:**
-- Standardiseret sessionstyring
-- Klart definerede interaktionsmønstre for kontekstevolution
+**MCP's designmæssige svar:**
+- Protokollens design understøtter forskellige indholdstyper
+- Standardiseret repræsentation af multimodale oplysninger
 
-### Udfordring 4: Multimodal Kontekst
+### Udfordring 5: Sikkerhed og privatliv
+Kontekst indeholder ofte følsomme oplysninger, der skal beskyttes.
 
-Forskellige typer data (tekst, billeder, strukturerede data) kræver forskellig håndtering.
+**MCP's designmæssige svar:**
+- Tydelige grænser mellem klientens og serverens ansvar
+- Muligheder for lokal behandling, der minimerer dataeksponering
 
-**MCP-designsvar:**
-- Protokoldesignet rummer forskellige indholdstyper
-- Standardiseret repræsentation af multimodal information
+Forståelse af disse udfordringer, og hvordan MCP håndterer dem, danner grundlag for at udforske mere avancerede teknikker inden for kontekstengineering.
 
-### Udfordring 5: Sikkerhed og Privatliv
+## Nye tilgange til kontekstengineering
 
-Kontekst indeholder ofte følsomme oplysninger, som skal beskyttes.
+Efterhånden som kontekstengineering udvikler sig, tegner flere lovende tilgange sig. De afspejler den aktuelle tænkning snarere end etableret bedste praksis og vil sandsynligvis ændre sig, efterhånden som vi får mere erfaring med MCP-implementeringer.
 
-**MCP-designsvar:**
-- Klare grænser mellem klient- og serveransvar
-- Lokale behandlingsmuligheder for at minimere dataeksponering
+### 1. Enkelttrådet, lineær behandling
 
-Forståelse af disse udfordringer og hvordan MCP adresserer dem giver et fundament for at udforske mere avancerede context engineering-teknikker.
-
-## Fremvoksende Tilgange til Context Engineering
-
-Efterhånden som området context engineering udvikler sig, dukker flere lovende tilgange op. De repræsenterer aktuel tænkning snarere end etablerede bedste praksisser og vil sandsynligvis udvikle sig, efterhånden som vi får mere erfaring med MCP-implementeringer.
-
-### 1. Enkel-Trådet Lineær Behandling
-
-I modsætning til multi-agent arkitekturer, der distribuerer kontekst, finder nogle praktikere, at enkel-trådet lineær behandling giver mere konsistente resultater. Dette stemmer overens med princippet om at bevare en samlet kontekst.
+I modsætning til multiagentarkitekturer, der fordeler konteksten, oplever nogle praktikere, at enkelttrådet, lineær behandling giver mere ensartede resultater. Det stemmer overens med princippet om at bevare en samlet kontekst.
+Følgende diagram viser en opgave, der gennemgår tre sekventielle behandlingstrin,
+før der fremkommer et resultat.
 
 ```mermaid
 graph TD
-    A[Opgave Start] --> B[Proces Trin 1]
-    B --> C[Proces Trin 2]
-    C --> D[Proces Trin 3]
-    D --> E[Resultat]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -180,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Selvom denne tilgang kan synes mindre effektiv end parallel behandling, producerer den ofte mere sammenhængende og pålidelige resultater, fordi hvert trin bygger på en komplet forståelse af tidligere beslutninger.
+Lineær behandling giver hvert trin adgang til resultaterne fra det foregående trin. Om den
+er mere pålidelig eller effektiv end parallel behandling afhænger af opgaven;
+sammenlign begge tilgange med det samme evalueringssæt.
 
-### 2. Context Chunking og Prioritering
+### 2. Opdeling og prioritering af kontekst
 
-Opdeling af store kontekster i håndterbare stykker og prioritering af det vigtigste.
+Opdeling af store kontekster i håndterbare dele og prioritering af det vigtigste.
 
-```python
-# Konceptuelt eksempel: Kontekst-opdeling og prioritering
-def process_with_chunked_context(documents, query):
-    # 1. Del dokumenter i mindre bidder
-    chunks = chunk_documents(documents)
-    
-    # 2. Beregn relevansscore for hver bid
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sorter bidder efter relevansscore
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Brug de mest relevante bidder som kontekst
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Bearbejd med den prioriterede kontekst
-    return generate_response(context, query)
+Start med den kørbare [kontekstserver](../../../../05-AdvancedTopics/samples/advanced_server.py) og
+[klienten](../../../../05-AdvancedTopics/samples/advanced_client.py). Serveren stiller et tilladelseslistet
+katalog og en dokumentskabelon for ressourcer til rådighed; klienten vælger et dokument og
+sender en eksplicit reference mellem værktøjskald. Testdataene implementerer ikke opdeling, rangering eller generering.
+
+I et større korpus skal du autorisere dokumenter, før du rangerer dem, opdele dem i
+afgrænsede tekststykker, rangere dem i forhold til forespørgslen og bevare kildeidentifikatorer, når
+den udvalgte kontekst sammensættes. Mål genkaldelse og tokenforbrug i forhold til et
+fast evalueringssæt. Dette er applikationens hentelogik, ikke en MCP-funktion.
+Del kun relevant, autoriseret kontekst, ikke alle tilgængelige
+dokumenter.
+
+Fra `05-AdvancedTopics`skal du køre eksemplet:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Konceptet ovenfor illustrerer, hvordan vi kan opdele store dokumenter i håndterbare dele og kun vælge de mest relevante dele til kontekst. Denne tilgang kan hjælpe med at arbejde inden for kontekst-vinduets begrænsninger, samtidig med at store vidensbaser udnyttes.
+Testdataene bruger offentligt tilgængelige lokale dokumenter; de forespørger ikke et aktivt søgeindeks
+og evaluerer ikke modeloutput. Hvis du vil vurdere disse forhold særskilt, skal du konfigurere
+udbyderne og sammenligne resultaterne med et evalueringsdatasæt.
 
-### 3. Progressiv Indlæsning af Kontekst
+Kontrollér outputtet for katalogposterne `security` og `weather`, efterfulgt
+af det valgte vejrdokument og en introduktionsbrief. Konstreferencen
+henviser til tilstand, der opbevares på serveren; den er ikke en legitimationsoplysning eller en protokolsession.
+Hvis klienten ikke kan importere `mcp`, skal du aktivere miljøet fra
+[modulopsætningen](../README.md#run-and-validate) og køre det igen.
 
-Indlæsning af kontekst progressivt efter behov snarere end alt på én gang.
+Prøv denne kontrol: Hvis spørgsmålet handler om vejret, hvilket testdokument skal du
+vælge, og skal du sende hele kataloget som privat kontekst? Vælg
+`weather` og send kun relevante, autoriserede oplysninger. Kataloget er
+syntetisk; at vælge det beviser ikke kvaliteten af et aktivt søgesystem.
+
+### 3. Gradvis indlæsning af kontekst
+
+Indlæsning af kontekst gradvist efter behov i stedet for det hele på én gang.
+I det følgende diagram sender en applikation en indledende forespørgsel, serveren
+forespørger modellen med minimal kontekst og tilføjer om nødvendigt kontekst, før
+et endeligt svar sendes tilbage til brugeren.
 
 ```mermaid
 sequenceDiagram
@@ -218,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Stil spørgsmål
-    App->>MCP Server: Initial forespørgsel
-    MCP Server->>AI Model: Minimalt kontekst
-    AI Model->>MCP Server: Initialt svar
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Har brug for mere kontekst
-        MCP Server->>MCP Server: Identificer manglende kontekst
-        MCP Server->>MCP Server: Indlæs yderligere kontekst
-        MCP Server->>AI Model: Forbedret kontekst
-        AI Model->>MCP Server: Endeligt svar
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Svar
-    App->>User: Svar
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Progressiv indlæsning starter med minimal kontekst og udvider kun, når det er nødvendigt. Dette kan betydeligt reducere tokenforbruget ved simple forespørgsler, samtidig med at evnen til at håndtere komplekse spørgsmål bevares.
+Gradvis indlæsning af kontekst begynder med minimal kontekst og udvider den kun, når det er nødvendigt. Det kan reducere tokenforbruget betydeligt ved enkle forespørgsler, samtidig med at komplekse spørgsmål stadig kan håndteres.
 
-### 4. Kontekstkomprimering og Opsummering
+### 4. Komprimering og opsummering af kontekst
 
-Reducere størrelsen af kontekst samtidig med at væsentlig information bevares.
+Reduktion af kontekststørrelsen, samtidig med at væsentlige oplysninger bevares.
 
 ```mermaid
 graph TD
-    A[Fuld Kontekst] --> B[Komprimeringsmodel]
-    B --> C[Komprimeret Kontekst]
-    C --> D[Hovedbehandlingsmodel]
-    D --> E[Svar]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -254,141 +292,148 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Kontekstkomprimering fokuserer på:
-- Fjernelse af redundant information
-- Opsummering af langvarigt indhold
-- Udtræk af nøglefakta og detaljer
-- Bevarelse af kritiske kontekst-elementer
-- Optimering for token-effektivitet
+Komprimering af kontekst fokuserer på:
+- Fjernelse af overflødige oplysninger
+- Opsummering af langt indhold
+- Udtræk af centrale fakta og detaljer
+- Bevarelse af kritiske kontekstelementer
+- Optimering af tokenforbruget
 
-Denne tilgang kan være særlig værdifuld for at vedligeholde lange samtaler inden for kontekst-vinduer eller til effektiv behandling af store dokumenter. Nogle praktikere bruger specialiserede modeller specifikt til kontekstkomprimering og opsummering af samtalehistorik.
+Denne tilgang kan være særligt værdifuld, når lange samtaler skal holdes inden for kontekstvinduer, eller når store dokumenter skal behandles effektivt. Nogle praktikere bruger specialiserede modeller specifikt til komprimering af kontekst og opsummering af samtalehistorik.
 
-## Overvejende over Context Engineering
 
-Når vi udforsker det fremvoksende felt context engineering, er der flere overvejelser, som det er værd at holde for øje, når man arbejder med MCP-implementeringer. Disse er ikke forskrifter for bedste praksis, men områder til udforskning, som måske kan give forbedringer i din specifikke anvendelse.
+## Overvejelser ved udforskning af kontekstengineering
 
-### Overvej Dine Kontekst-mål
+Når vi udforsker det nye felt kontekstengineering, er der flere overvejelser, som det er værd at have i tankerne, når man arbejder med MCP-implementeringer. Dette er ikke foreskrivende bedste praksis, men snarere områder, der kan udforskes for at finde forbedringer til netop dit anvendelsestilfælde.
 
-Før du implementerer komplekse løsninger til kontekststyring, formuler klart, hvad du forsøger at opnå:
-- Hvilken specifik information har modellen brug for for at lykkes?
-- Hvilken information er væsentlig kontra supplerende?
-- Hvad er dine ydelsesbegrænsninger (latens, token-grænser, omkostninger)?
+### Overvej dine mål for konteksten
 
-### Udforsk Lagdelte Kontekst-tilgange
+Før du implementerer komplekse løsninger til konteksthåndtering, skal du tydeligt formulere, hvad du forsøger at opnå:
+- Hvilke specifikke oplysninger har modellen brug for for at lykkes?
+- Hvilke oplysninger er nødvendige, og hvilke er supplerende?
+- Hvilke begrænsninger har du for ydeevnen (forsinkelse, tokenbegrænsninger, omkostninger)?
 
-Nogle praktikere finder succes med kontekst organiseret i konceptuelle lag:
-- **Kerne-laget**: Væsentlig information, som modellen altid behøver
-- **Situations-laget**: Kontekst specifik for den aktuelle interaktion
-- **Støtte-laget**: Yderligere information, der kan være nyttig
-- **Fallback-laget**: Information, der kun tilgås ved behov
+### Udforsk lagdelte tilgange til kontekst
 
-### Undersøg Strategier for Hentning
+Nogle praktikere har haft succes med at organisere kontekst i konceptuelle lag:
+- **Kerne lag**: Væsentlige oplysninger, som modellen altid har brug for
+- **Situationslag**: Kontekst, der er specifik for den aktuelle interaktion
+- **Understøttende lag**: Yderligere oplysninger, der kan være nyttige
+- **Fallbacklag**: Oplysninger, der kun hentes efter behov
 
-Kontekstens effektivitet afhænger ofte af, hvordan du henter information:
-- Semantisk søgning og indlejringer for at finde konceptuelt relevant information
-- Søgeordbaseret søgning efter specifikke faktuelle detaljer
-- Hybridtilgange, der kombinerer flere hentningsmetoder
-- Metadatafiltrering for at indsnævre omfang baseret på kategorier, datoer eller kilder
+### Undersøg strategier for informationssøgning
 
-### Eksperimentér med Kontextkohærens
+Kontekstens effektivitet afhænger ofte af, hvordan du henter oplysninger:
+En embedding er en numerisk repræsentation, der bruges til at sammenligne semantisk lighed.
 
-Strukturen og flowet af din kontekst kan påvirke modelens forståelse:
-- Grupér relateret information sammen
-- Brug konsekvent formatering og organisering
-- Vedligehold logisk eller kronologisk rækkefølge, hvor relevant
-- Undgå modstridende information
+- Semantisk søgning og embeddings til at finde begrebsmæssigt relevante oplysninger
+- Nøgleordsbaseret søgning efter specifikke faktuelle detaljer
+- Hybride tilgange, der kombinerer flere søgemetoder
+- Filtrering af metadata for at indsnævre omfanget efter kategorier, datoer eller kilder
 
-### Afvej Kompromiser ved Multi-Agent Arkitekturer
+### Eksperimentér med sammenhæng i konteksten
 
-Selvom multi-agent arkitekturer er populære i mange AI-rammer, medfører de væsentlige udfordringer for kontekststyring:
-- Kontekstfragmentering kan føre til inkonsistente beslutninger på tværs af agenter
-- Parallel behandling kan introducere konflikter, der er svære at forene
-- Kommunikationsomkostninger mellem agenter kan opveje ydelsesfordele
-- Komplekst tilstandsstyring er nødvendigt for at bevare sammenhæng
+Kontekstens struktur og forløb kan påvirke modellens forståelse:
+- Gruppér relaterede oplysninger
+- Brug ensartet formatering og organisering
+- Bevar en logisk eller kronologisk rækkefølge, hvor det er relevant
+- Undgå modstridende oplysninger
 
-I mange tilfælde kan en enkelt-agent tilgang med omfattende kontekststyring give mere pålidelige resultater end flere specialiserede agenter med fragmenteret kontekst.
+### Afvej kompromiserne ved multiagentarkitekturer
 
-### Udvikl Evalueringsmetoder
+Selvom multiagentarkitekturer er populære i mange AI-rammeværk, medfører de betydelige udfordringer for konteksthåndtering:
+- Fragmentering af kontekst kan føre til inkonsistente beslutninger mellem agenter
+- Parallel behandling kan skabe konflikter, der er vanskelige at afstemme
+- Kommunikationsomkostninger mellem agenter kan opveje forbedringer af ydeevnen
+- Kompleks tilstandshåndtering er nødvendig for at bevare sammenhængen
 
-For at forbedre context engineering over tid, overvej hvordan du vil måle succes:
-- A/B-test af forskellige kontekststrukturer
+I mange tilfælde kan en tilgang med én agent og omfattende konteksthåndtering give mere pålidelige resultater end flere specialiserede agenter med fragmenteret kontekst.
+
+### Udvikl evalueringsmetoder
+
+Hvis du vil forbedre kontekstengineering over tid, bør du overveje, hvordan du vil måle succes:
+- A/B-test/af forskellige kontekststrukturer
 - Overvågning af tokenforbrug og svartider
-- Registrering af brugertilfredshed og færdiggørelsesgrad af opgaver
-- Analyse af, hvornår og hvorfor kontekststrategier fejler
+- Sporing af brugertilfredshed og fuldførelsesrater for opgaver
+- Analyse af, hvornår og hvorfor strategier for kontekst fejler
 
-Disse overvejelser repræsenterer aktive udforskningsområder i context engineering. Efterhånden som området modnes, vil mere definitive mønstre og praksisser sandsynligvis opstå.
+Disse overvejelser er aktive udforskningsområder inden for kontekstengineering. Efterhånden som feltet modnes, vil der sandsynligvis opstå mere definitive mønstre og praksisser.
 
-## Måling af Kontekstens Effektivitet: En Udviklende Ramme
+## Måling af kontekstens effektivitet: en ramme under udvikling
 
-Som context engineering vokser frem som koncept, begynder praktikere at undersøge, hvordan vi kan måle dets effektivitet. Der findes endnu ingen etableret ramme, men forskellige målinger overvejes, som kan vejlede fremtidigt arbejde.
+Efterhånden som kontekstengineering vinder frem som begreb, begynder praktikere at undersøge, hvordan effektiviteten kan måles. Der findes endnu ingen etableret ramme, men forskellige målinger overvejes, som kan være med til at vejlede det fremtidige arbejde.
 
-### Potentielle Målingsdimensioner
+### Mulige måledimensioner
 
 
-#### 1. Overvejelser omkring Indtastnings-effektivitet
+#### 1. Overvejelser om inputeffektivitet
 
-- **Kontekst-til-Svar-forhold**: Hvor meget kontekst er nødvendigt i forhold til svarstørrelsen?
-- **Tokenudnyttelse**: Hvilken procentdel af leverede konteksttokens ser ud til at påvirke svaret?
-- **Kontekstreduktion**: Hvor effektivt kan vi komprimere rå information?
+- **Forholdet mellem kontekst og svar**: Hvor meget kontekst er nødvendig i forhold til svarstørrelsen?
+- **Tokenforbrug**: Hvor stor en andel af de angivne konteksttokens ser ud til at påvirke svaret?
+- **Kontekstkomprimering**: Hvor effektivt kan rå information komprimeres?
 
-#### 2. Ydelsesovervejelser
+#### 2. Ydelseshensyn
 
-- **Latency-påvirkning**: Hvordan påvirker kontekststyring svartiden?
+- **Påvirkning af svartid**: Hvordan påvirker konteksthåndtering svartiden?
 - **Tokenøkonomi**: Optimerer vi tokenforbruget effektivt?
-- **Hentningspræcision**: Hvor relevant er den hentede information?
-- **Ressourceudnyttelse**: Hvilke beregningsressourcer kræves?
+- **Præcision i informationssøgning**: Hvor relevant er den hentede information?
+- **Ressourceforbrug**: Hvilke beregningsressourcer kræves der?
 
-#### 3. Kvalitets-overvejelser
+#### 3. Kvalitetshensyn
 
-- **Svarrelevans**: Hvor godt adresserer svaret forespørgslen?
-- **Faktuel Nøjagtighed**: Forbedrer kontekststyring faktuel korrekthed?
-- **Konsistens**: Er svar konsistente på tværs af lignende forespørgsler?
-- **Hallucinationsrate**: Reducerer bedre kontekst modelhallucinationer?
+- **Relevans af svar**: Hvor godt besvarer svaret forespørgslen?
+- **Faktuel nøjagtighed**: Forbedrer konteksthåndtering den faktuelle korrekthed?
+- **Konsistens**: Er svarene konsistente på tværs af lignende forespørgsler?
+- **Hallucinationsrate**: Reducerer bedre kontekst modellens hallucinationer?
 
-#### 4. Brugererfarings-overvejelser
+#### 4. Hensyn til brugeroplevelsen
 
-- **Opfølgningsrate**: Hvor ofte behøver brugere afklaring?
-- **Opgavefærdiggørelse**: Lykkes det brugere at opnå deres mål?
-- **Tilfredshedindikatorer**: Hvordan vurderer brugerne deres oplevelse?
+- **Opfølgningsrate**: Hvor ofte har brugerne brug for en præcisering?
+- **Opgaveløsning**: Nås brugernes mål med succes?
+- **Tilfredshedsindikatorer**: Hvordan vurderer brugerne deres oplevelse?
 
-### Udforskende Tilgange til Måling
+### Eksperimenterende målemetoder
 
-Når du eksperimenterer med context engineering i MCP-implementeringer, overvej disse eksperimentelle tilgange:
+Når du eksperimenterer med kontekstteknik i MCP-implementeringer, kan du overveje følgende eksperimenterende metoder:
 
-1. **Baseline-sammenligninger**: Etabler en baseline med simple konteksttilgange før du tester mere sofistikerede metoder
+1. **Sammenligninger med udgangspunktet**: Fastlæg et udgangspunkt med enkle kontekstmetoder, før du afprøver mere avancerede metoder
 
-2. **Trinvise ændringer**: Ændr én aspekt af kontekststyringen ad gangen for at isolere effekterne
+2. **Trinvise ændringer**: Ændr ét aspekt af konteksthåndteringen ad gangen for at isolere dets virkninger
 
-3. **Brugercentreret evaluering**: Kombiner kvantitative målinger med kvalitativ brugerfeedback
+3. **Brugercentreret evaluering**: Kombinér kvantitative målinger med kvalitativ feedback fra brugerne
 
-4. **Fejlanalyse**: Undersøg tilfælde, hvor kontekststrategier fejler, for at forstå mulige forbedringer
+4. **Analyse af fejl**: Undersøg tilfælde, hvor kontekststrategierne slår fejl, for at finde mulige forbedringer
 
-5. **Måling på flere dimensioner**: Overvej afvejninger mellem effektivitet, kvalitet og brugererfaring
+5. **Flerdimensionel vurdering**: Overvej afvejninger mellem effektivitet, kvalitet og brugeroplevelse
 
-Denne eksperimentelle, flerfacetterede tilgang til måling stemmer overens med context engineerings fremvoksende karakter.
+Denne eksperimenterende og alsidige tilgang til måling stemmer overens med kontekstteknikkens nye og fremvoksende karakter.
 
-## Afsluttende Tanker
+## Afsluttende tanker
 
-Context engineering er et fremvoksende udforskningsområde, som kan vise sig centralt for effektive MCP-applikationer. Ved gennemgående at overveje, hvordan information flyder gennem dit system, kan du potentielt skabe AI-oplevelser, der er mere effektive, nøjagtige og værdifulde for brugerne.
+Kontekstteknik er et nyt udforskningsområde, som kan vise sig at være centralt for effektive MCP-applikationer. Ved nøje at overveje, hvordan information flyder gennem dit system, kan du potentielt skabe AI-oplevelser, der er mere effektive, præcise og værdifulde for brugerne.
 
-De teknikker og tilgange, der er beskrevet i denne modul, repræsenterer tidlig tænkning inden for området, ikke etablerede praksisser. Context engineering kan udvikle sig til en mere defineret disciplin, efterhånden som AI-kapaciteter forbedres, og vores forståelse bliver dybere. For nu synes eksperimentering kombineret med grundig måling at være den mest produktive tilgang.
+Teknikkerne og metoderne, der beskrives i dette modul, er tidlige tanker på området, ikke etableret praksis. Kontekstteknik kan udvikle sig til en mere veldefineret disciplin, efterhånden som AI-funktionerne udvikles, og vores forståelse bliver dybere. Indtil videre synes eksperimenter kombineret med omhyggelig måling at være den mest produktive tilgang.
 
-## Potentielle Fremtidige Retninger
+## Mulige fremtidige retninger
 
-Context engineering er stadig i sine tidlige stadier, men flere lovende retninger er ved at tage form:
+Feltet kontekstteknik er stadig på et tidligt stadie, men flere lovende retninger er ved at tegne sig:
 
-- Principper for context engineering kan få stor betydning for modelpræstation, effektivitet, brugererfaring og pålidelighed
-- Enkel-trådede tilgange med omfattende kontekststyring kan overgå multi-agent arkitekturer for mange anvendelsessituationer
+- Principper for kontekstteknik kan få betydelig indflydelse på modellens ydeevne, effektivitet, brugeroplevelse og pålidelighed
+- Enkelttrådede tilgange med omfattende konteksthåndtering kan overgå multiagentarkitekturer i mange anvendelsestilfælde
 - Specialiserede modeller til kontekstkomprimering kan blive standardkomponenter i AI-pipelines
-- Spændingen mellem fuldstændig kontekst og token-begrænsninger vil sandsynligvis drive innovation i konstekststyring
-- Efterhånden som modeller bliver mere kapable til effektiv menneskelignende kommunikation, kan ægte multi-agent samarbejde blive mere levedygtigt
-- MCP-implementeringer kan udvikle sig til at standardisere mønstre for kontekststyring, der dukker op fra den aktuelle eksperimentering
+- Spændingen mellem fuldstændig kontekst og tokenbegrænsninger vil sandsynligvis drive innovation inden for konteksthåndtering
+- Efterhånden som modeller bliver bedre til effektiv kommunikation, der minder om menneskelig kommunikation, kan reelt samarbejde mellem flere agenter blive mere realistisk
+- MCP-implementeringer kan udvikle sig, så de standardiserer mønstre for konteksthåndtering, der opstår gennem de aktuelle eksperimenter
+
+Følgende diagram illustrerer en cyklus: udforskning fører til nye
+mønstre, validering fører til etableret praksis, anvendelse fører til nye udfordringer,
+og innovation fører tilbage til udforskning.
 
 ```mermaid
 graph TD
-    A[Tidlige udforskninger] -->|Eksperimentering| B[Emerging Patterns]
-    B -->|Validering| C[Etablerede praksisser]
-    C -->|Anvendelse| D[Nye udfordringer]
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
     D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -399,36 +444,37 @@ graph TD
 
 ## Ressourcer
 
-### Officielle MCP-Ressourcer
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Dokumentation](https://modelcontextprotocol.io/docs)
+### Officielle MCP-ressourcer
+- [Model Context Protocol-websted](https://modelcontextprotocol.io/)
+- [Model Context Protocol-specifikation](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-dokumentation](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuelt testværktøj til MCP-servere
 
 ### Artikler om kontekstteknik
-- [Byg ikke multi-agenter: Principper for kontekstteknik](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yans indsigt i principper for kontekstteknik
-- [En praktisk guide til at bygge agenter](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI's guide til effektiv agentdesign
-- [Bygning af effektive agenter](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics tilgang til agentudvikling
+- [Byg ikke multiagenter: Principper for kontekstteknik](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yans indsigter i principperne for kontekstteknik
+- [En praktisk guide til at bygge agenter](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAIs guide til effektivt agentdesign
+- [Byg effektive agenter](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics tilgang til udvikling af agenter
 
 ### Relateret forskning
-- [Dynamisk retrievel-forstærkning for store sprogmodeller](https://arxiv.org/abs/2310.01487) - Forskning i dynamiske retrievel-metoder
-- [Fortabt i midten: Hvordan sprogemodeller bruger lange kontekster](https://arxiv.org/abs/2307.03172) - Vigtig forskning om mønstre i kontekstbehandling
-- [Hierarkisk tekst-betinget billedgenerering med CLIP Latents](https://arxiv.org/abs/2204.06125) - DALL-E 2 artikel med indsigt i kontekststrukturering
-- [Undersøgelse af kontekstens rolle i store sprogmodelarkitekturer](https://aclanthology.org/2023.findings-emnlp.124/) - Nyere forskning om håndtering af kontekst
-- [Multi-agent samarbejde: En undersøgelse](https://arxiv.org/abs/2304.03442) - Forskning i multi-agent systemer og deres udfordringer
+- [Dynamisk hentningsforstærkning til store sprogmodeller](https://arxiv.org/abs/2310.01487) - Forskning i dynamiske metoder til informationssøgning
+- [Fortabt i midten: Sådan bruger sprogmodeller lange kontekster](https://arxiv.org/abs/2307.03172) - Vigtig forskning i mønstre for kontekstbehandling
+- [Hierarkisk tekstbetinget billedgenerering med CLIP-latenter](https://arxiv.org/abs/2204.06125) - DALL-E 2-artiklen med indsigter i kontekststrukturering
+- [Undersøgelse af kontekstens rolle i arkitekturer til store sprogmodeller](https://aclanthology.org/2023.findings-emnlp.124/) - Nyere forskning i konteksthåndtering
+- [Samarbejde mellem flere agenter: En oversigt](https://arxiv.org/abs/2304.03442) - Forskning i multiagentsystemer og deres udfordringer
 
 ### Yderligere ressourcer
-- [Optimeringsteknikker for kontekstvindue](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Avancerede RAG-teknikker](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel Dokumentation](https://github.com/microsoft/semantic-kernel)
-- [AI-værktøjskasse til kontekststyring](https://github.com/microsoft/aitoolkit)
+- [Administrer samtalehistorik og kontekstvinduer](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dynamisk udvælgelse af fællesskaber](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Dokumentation til Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit til Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Hvad er det næste
+## Hvad er det næste? 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Forrige:** [Foundry-agentintegration](../mcp-foundry-agent-integration/README.md) ·
+**Næste:** [MCP-transport med brugerdefineret implementering](../mcp-transport/README.md).
 
 ---
 

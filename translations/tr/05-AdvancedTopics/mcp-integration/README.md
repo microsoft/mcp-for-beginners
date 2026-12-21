@@ -1,307 +1,120 @@
-# Kurumsal Entegrasyon
+# Kurumsal yapay zekâ hizmetleriyle MCP'yi entegre edin
 
-Kurumsal bağlamda MCP Sunucuları oluştururken, genellikle mevcut AI platformları ve hizmetleri ile entegrasyon yapmanız gerekir. Bu bölüm, gelişmiş AI yetenekleri ve araç orkestrasyonunu mümkün kılan Azure OpenAI ve Microsoft AI Foundry gibi kurumsal sistemlerle MCP'nin nasıl entegre edileceğini kapsar.
+Bu ders şu sürümü hedefler: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python kullanın **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, ve
+`azure-ai-ml` **1.35.2**, requirements.txt dosyasında sabitlenmiş [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Giriş
+**Aşama 5 · İleri Düzey · Tahmini 60–120 dakika**, kurulum, indirmeler,
+ve bulut hazırlığı hariç. Bu derse dönmeden önce [Modül 09](../../09-CaseStudy/README.md)
+tamamlayın. Yerel test ortamı için şu yönergeleri izleyin:
+[modül kurulumu](../README.md#run-and-validate).
+Rol tabanlı erişim denetimi (RBAC) atanmış roller aracılığıyla izinler sağlar.
+Microsoft Foundry, yapay zekâ uygulamaları geliştirmek için hizmetler sunar. Azure
+Machine Learning (Azure ML) ML işlerini ve modellerini yönetmek için hizmetler sunar.
 
-Bu derste, Model Context Protocol (MCP)'yi Azure OpenAI ve Microsoft AI Foundry odaklı olarak kurumsal AI sistemleri ile nasıl entegre edeceğinizi öğreneceksiniz. Bu entegrasyonlar, güçlü AI modellerinden ve araçlardan yararlanmanızı sağlar ve MCP'nin esnekliği ile genişletilebilirliğini korur.
+## Öğrenme hedefleri
 
-## Öğrenme Hedefleri
+- Yapılandırılmış bir Azure OpenAI/Foundry modelini bir MCP aracından çağırın.
+- Microsoft Foundry aracısını resmî MCP istemcisi üzerinden araçlara bağlayın.
+- Operatör tarafından yapılandırılmış bir Azure ML işlem hattını gönderin ve model meta verilerini sunun.
+- Bulut kimlik bilgilerini ve kaynak seçimini model denetimli girdilerin dışında tutun.
 
-Bu dersin sonunda şunları yapabileceksiniz:
+## Bir örnek seçin
 
-- MCP'yi Azure OpenAI ile entegre ederek AI yeteneklerinden faydalanmak.
-- MCP araç orkestrasyonunu Azure OpenAI ile uygulamak.
-- MCP'yi Microsoft AI Foundry ile birleştirerek gelişmiş AI ajan yetenekleri elde etmek.
-- Azure Machine Learning (ML)'i kullanarak ML boru hatlarını yürütmek ve modelleri MCP araçları olarak kaydetmek.
+Bu kaynak dosyaları güncel SDK'ları kullanır. Testlerinde taklit sağlayıcılar ve
+resmî MCP istemcileri kullanılır:
 
-## Azure OpenAI Entegrasyonu
+| Entegrasyon | Kaynak | Sınır |
+| --- | --- | --- |
+| Doğrudan model oluşturma | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP aracı, yapılandırılmış bir Responses API dağıtımını çağırır |
+| Foundry aracısı düzenlemesi | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Barındırıcı, onaylanmış işlev çağrılarını modern MCP'ye eşler |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Yerel sunucu, incelenmiş bir işi ve tam kayıtlı model sürümünü sunar |
 
-Azure OpenAI, GPT-4 ve diğerleri gibi güçlü AI modellerine erişim sağlar. MCP'nin Azure OpenAI ile entegrasyonu, bu modelleri kullanmanızı sağlarken MCP'nin araç orkestrasyonunun esnekliğini korur.
+MCP istekleri, şemaları ve sonuçları taşır. Model çıkarımı, aracı
+konuşma durumu ve ML işlem gücü protokolün dışındaki hizmetler olarak kalır.
+Ne keşif ne de bir araç açıklaması bunları kullanma izni verir.
 
-### C# Uygulaması
+## Doğrudan model ve aracı kurulumu
 
-Bu kod parçasında, Azure OpenAI SDK'sı kullanarak MCP'yi Azure OpenAI ile nasıl entegre edeceğimizi gösteriyoruz.
+Şu yönergeleri izleyin: [doğrudan sağlayıcıyla oluşturma](../mcp-sampling/README.md) için
+OpenAI ile uyumlu uç nokta ve [Foundry entegrasyonu](../mcp-foundry-agent-integration/README.md)
+proje uç noktası için. Kaynağınızdaki gerçek dağıtım adını kullanın,
+bir öğreticiden kopyalanmış model adını değil. Uç nokta türleri birbirinin yerine kullanılamaz.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` yetkilendirilmiş geliştirme kimliğinizi veya bir
+dağıtımın yönetilen kimliğini kullanır. Her hizmetin gerektirdiği rolleri yalnızca verin.
+Model hizmetinin taşıyıcı belirteci bir MCP erişim belirteci değildir; bunu
+başka bir kaynağa aktarmayın.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Azure ML yapılandırması
+
+ML örneği, araç bağımsız değişkenlerinde rastgele bir abonelik, model, dosya sistemi yolu
+veya çalıştırılabilir bir iş kabul etmez. Operatör şunları belirler:
+
+| Değişken | Değer |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Çalışma alanını içeren abonelik |
+| `AZURE_RESOURCE_GROUP` | Çalışma alanının kaynak grubu |
+| `AZURE_ML_WORKSPACE` | Mevcut çalışma alanı |
+| `AZURE_ML_JOB_FILE` | İncelenmiş işin mutlak yolu/işlem hattı YAML'si |
+| `AZURE_ML_MODEL_NAME` | Mevcut kayıtlı model adı |
+| `AZURE_ML_MODEL_VERSION` | Tam kayıtlı model sürümü |
+
+Şu konumdan `05-AdvancedTopics`, sabitlenmiş gereksinimler yüklenmişken ve bir
+yetkilendirilmiş kimlikle:
+
+```powershell
+python samples\ml_server.py
 ```
 
-Yukarıdaki kodda şunları yaptık:
+MCP ana makinenizi bu stdio komutunu başlatacak şekilde yapılandırın. `model_metadata` yapılandırılmış modelin kimliğini ve sürümünü
+okur. `submit_pipeline` çağrıyı
+`MLClient.jobs.create_or_update` işi yükleyen `load_job`ile yapar; araç
+tamamlandığını iddia etmek yerine gönderimin adını, kimliğini ve durumunu döndürür.
+İncelenmiş YAML, yetkilendirilmiş işlem gücüne, ortamlara ve girdilere başvurmalıdır.
 
-- Azure OpenAI istemcisini uç nokta, dağıtım adı ve API anahtarı ile yapılandırdık.
-- Araç desteğiyle tamamlamalar almak için `GetCompletionWithToolsAsync` adlı bir yöntem oluşturduk.
-- Yanıttaki araç çağrılarını ele aldık.
+**İşlem hattı gönderimi bir yan etkidir ve ücret doğurabilir.** Yürütmeden önce ana makine
+onayı ve Azure RBAC gerekir. Yıkıcı/idempotent olmayan
+açıklamalar, uygulama mekanizması değil ipuçlarıdır. Bu yerel
+süreci kimlik doğrulaması olmayan bir uzak hizmet olarak sunmayın veya
+belirsiz bir gönderimi otomatik olarak yeniden denemeyin. Yeni bir çevrimiçi model uç noktası dağıtmak bilinçli olarak
+model keşfinin içine gizlenmiş bir yan etki değil, operatörün görevidir.
 
-Spesifik MCP sunucu kurulumunuza bağlı olarak gerçek araç işleme mantığını uygulamanız önerilir.
+## Doğrulama ve alıştırma
 
-## Microsoft Foundry Entegrasyonu
-
-Microsoft Foundry, AI ajanları oluşturmak ve dağıtmak için bir platform sağlar. MCP'nin Microsoft Foundry ile entegrasyonu, MCP'nin esnekliğini korurken Foundry'nin yeteneklerinden yararlanmanızı sağlar.
-
-Aşağıdaki kodda, MCP kullanarak talepleri işleyen ve araç çağrılarını yöneten bir Ajan entegrasyonu geliştiriyoruz.
-
-### Java Uygulaması
-
-```java
-// Java AI Foundry Ajan Entegrasyonu
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // AI Foundry Ajan isteğini işle
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Ajanın araç kullanmayı isteyip istemediğini kontrol et
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Her araç çağrısı için, uygun MCP aracına yönlendir
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Aracı MCP kullanarak çalıştır
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // AI Foundry için araç yanıtı oluştur
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Araç yanıtını tekrar ajana gönder
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-Yukarıdaki kodda şunları yaptık:
+Testler, güncel SDK model türlerini ve ücretli/bulut işlemleri için taklitleri kullanır.
+Canlı Foundry oluşturma, aracı oluşturma, Azure ML
+gönderimini, model erişimini veya dağıtımını denemezler. Bunları kimlik bilgileri ve
+sağlanmış kaynaklarla test edin; taklit davranışı canlı izinlerin veya modelin
+kullanılabilirliğinin kanıtı değildir.
 
-- Hem AI Foundry hem de MCP ile entegre olan `AIFoundryMcpBridge` adlı bir sınıf oluşturduk.
-- AI Foundry ajan talebini işleyen `processAgentRequest` adlı bir yöntem uyguladık.
-- Araç çağrılarını MCP istemcisi ile çalıştırıp sonuçları AI Foundry ajanına geri göndererek ele aldık.
+Bir entegrasyon seçin ve kimlik, izin, veri saklama ve
+maliyet sınırlarını çizin. Canlı alıştırmayı çalıştırmadan önce sağlayıcı hatasını ve reddedilen işlemi test edin.
+Döndürülen iş kimliklerini saklayın; böylece operatör işi yeniden göndermeden inceleyebilir veya
+iptal edebilir.
 
-## MCP'nin Azure ML ile Entegrasyonu
+## Kontrol ve özet
 
-MCP'nin Azure Machine Learning (ML) ile entegrasyonu, Azure'un güçlü ML yeteneklerinden yararlanmanızı sağlarken MCP'nin esnekliğini korur. Bu entegrasyon, ML boru hatlarını yürütmek, modelleri araç olarak kaydetmek ve hesaplama kaynaklarını yönetmek için kullanılabilir.
+Eğer `submit_pipeline` bir iş kimliği döndürürse eğitim tamamlanmış mıdır? Hayır. Kimlik
+gönderimi doğrular, tamamlandığını değil; işin durumunu ayrıca inceleyin.
+Ana makine yan etkiyi onaylamalıdır ve bulut kimlik bilgileri
+MCP yetkilendirmesinden ayrı kalır.
 
-### Python Uygulaması
+## Kaynaklar
 
-```python
-# Python Azure AI Entegrasyonu
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry işlev çağrısı](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK desteği](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # MCP istemcisini ayarla
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Azure ML istemcisini ayarla
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Öncelikle giriş verilerini MCP araçlarıyla işleyin
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Boru hattını Azure ML'ye gönder
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # İş bilgilerini döndür
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Model detaylarını al
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Dağıtım ortamı oluştur
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Hesaplama kaynaklarını ayarla
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Modeli çevrimiçi uç nokta olarak dağıt
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Model şemasına dayalı MCP araç şeması oluştur
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Model şemasına dayalı giriş özellikleri ekle
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # MCP aracı olarak kaydet
-        # Gerçek bir uygulamada, uç noktayı çağıran bir araç oluşturursunuz
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Sırada ne var
 
-Yukarıdaki kodda şunları yaptık:
-
-- MCP'yi Azure ML ile entegre eden `EnterpriseAiIntegration` adlı bir sınıf oluşturduk.
-- Girdi verisini MCP araçları kullanarak işleyen ve Azure ML'ye bir ML boru hattı gönderen `execute_ml_pipeline` adlı bir yöntem uyguladık.
-- Azure ML modelini MCP aracı olarak kaydeden; gerekli dağıtım ortamı ve hesaplama kaynaklarını oluşturan `register_ml_model_as_tool` adlı bir yöntem uyguladık.
-- Azure ML veri tiplerini, araç kaydı için JSON şema tiplerine eşledik.
-- ML boru hattı yürütme ve model kaydı gibi potansiyel olarak uzun süren işlemleri ele almak için asenkron programlamayı kullandık.
-
-## Sonraki Adımlar
-
-- [5.2 Çoklu modalite](../mcp-multi-modality/README.md)
+**Önceki:** [Modül 09 vaka çalışması](../../09-CaseStudy/README.md) ·
+**Sonraki:** [çok modlu içerik](../mcp-multi-modality/README.md).
 
 ---
 

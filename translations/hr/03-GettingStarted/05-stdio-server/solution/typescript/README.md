@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript Rješenje
+# TypeScript stdio poslužitelj
 
-> **⚠️ Važno**: Ovo rješenje je ažurirano kako bi koristilo **stdio transport** prema preporuci MCP Specifikacije 2025-06-18. Izvorni SSE transport je ukinut.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pregled
+Pokrenite lokalni MCP poslužitelj koji komunicira putem standardnog ulaza i izlaza.
+Host pokreće poslužitelj kao potproces te razmjenjuje strukturirane JSON-RPC
+zahtjeve i odgovore putem tih tokova.
 
-Ovo TypeScript rješenje pokazuje kako izraditi MCP poslužitelj koristeći trenutni stdio transport. Stdio transport je jednostavniji, sigurniji i pruža bolje performanse u usporedbi s ukinutim SSE pristupom.
+## Što ćete naučiti
+
+Otkrijte alate i pozivajte ih putem prijenosa stdio.
 
 ## Preduvjeti
 
-- Node.js 18+ ili noviji
-- npm ili yarn upravitelj paketa
+Koristite Node.js 26.14.0 LTS i modularni SDK 2.4.0.
+Ovaj primjer prati [lekciju o stdio](../../README.md).
 
-## Upute za postavljanje
+## Postavljanje i pokretanje
 
-### Korak 1: Instalirajte ovisnosti
+Iz ovog direktorija:
 
-```bash
-npm install
-```
-
-### Korak 2: Izgradite projekt
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Pokretanje poslužitelja
-
-Stdio poslužitelj radi drugačije od starog SSE poslužitelja. Umjesto pokretanja web poslužitelja, komunicira putem stdin/stdout:
-
-```bash
-npm start
-```
-
-**Važno**: Poslužitelj će izgledati kao da "visi" - to je normalno! Čeka JSON-RPC poruke putem stdin-a.
-
-## Testiranje poslužitelja
-
-### Metoda 1: Korištenje MCP Inspectora (Preporučeno)
-
-```bash
 npm run inspector
 ```
 
-Ovo će:
-1. Pokrenuti vaš poslužitelj kao podproces
-2. Otvoriti web sučelje za testiranje
-3. Omogućiti interaktivno testiranje svih alata poslužitelja
+U Inspectoru odaberite moderno razdoblje protokola. Za provjeru samo putem CLI-ja:
 
-### Metoda 2: Testiranje putem naredbenog retka
-
-Također možete testirati pokretanjem Inspectora izravno:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Dostupni alati
+Popis alata uključuje `add`, `multiply`, `get_greeting`, i `get_server_info`.
+Primjerice, `add` s `a` postavljenim na `2` i `b` postavljenim na `3` vraća
+`2 + 3 = 5`.
 
-Poslužitelj pruža sljedeće alate:
+Ako vaš registar paketa ne može pronaći Inspector 2.18.0, upotrijebite
+[upute za izgradnju iz izvornog koda](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kao alternativu koja koristi samo CLI.
 
-- **add(a, b)**: Zbraja dva broja
-- **multiply(a, b)**: Množi dva broja  
-- **get_greeting(name)**: Generira personalizirani pozdrav
-- **get_server_info()**: Dohvaća informacije o poslužitelju
+Pozovite `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, i `get_server_info()`.
+`serveStdio(createServer)` obrađuje otkrivanje i moderne omotnice zahtjeva
+(informacije koje prate svaki zahtjev). SDK dodaje polja na razini prijenosa `resultType`
+i predmemorije za opisivanje potpunosti i ponovne uporabe odgovora; pozivatelji ne
+inicijaliziraju MCP sesiju. Dijagnostičke poruke pri pokretanju šalju se na stderr, nikad na stdout.
 
-### Testiranje s Claude Desktopom
+`npm start` čeka JSON-RPC ulaz i ne otvara HTTP priključak. Host
+obično sam pokreće taj proces. Upotrijebite host koji podržava `2026-07-28`
+otkrivanje i zaključajte tu verziju umjesto da pretpostavljate zadanu verziju SDK-a.
 
-Za korištenje ovog poslužitelja s Claude Desktopom, dodajte ovu konfiguraciju u vaš `claude_desktop_config.json`:
+## Otklanjanje poteškoća
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Ako Inspector ne može pokrenuti poslužitelj, provjerite jesu li `npm ci` i `npm run build`
+dovršeni u ovom direktoriju prije ponovnog pokušaja.
 
-## Struktura projekta
+## Provjerite svoje razumijevanje
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Otvara li `npm start` HTTP priključak? Ne. Poslužitelj čeka poruke putem stdio.
 
-## Ključne razlike u odnosu na SSE
+## Sažetak
 
-**stdio transport (Trenutni):**
-- ✅ Jednostavnije postavljanje - nije potreban HTTP poslužitelj
-- ✅ Bolja sigurnost - nema HTTP krajnjih točaka
-- ✅ Komunikacija temeljena na podprocesima
-- ✅ JSON-RPC putem stdin/stdout
-- ✅ Bolje performanse
+MCP host pokreće poslužitelj kao potproces i razmjenjuje poruke putem stdio.
 
-**SSE transport (Ukinut):**
-- ❌ Zahtijevao postavljanje Express poslužitelja
-- ❌ Potrebno složeno usmjeravanje i upravljanje sesijama
-- ❌ Više ovisnosti (Express, HTTP obrada)
-- ❌ Dodatni sigurnosni izazovi
-- ❌ Sada ukinut u MCP 2025-06-18
+## Što slijedi
 
-## Savjeti za razvoj
-
-- Koristite `console.error()` za zapisivanje logova (nikada `console.log()` jer piše u stdout)
-- Izgradite projekt s `npm run build` prije testiranja
-- Testirajte s Inspectorom za vizualno otklanjanje pogrešaka
-- Osigurajte da su sve JSON poruke ispravno formatirane
-- Poslužitelj automatski upravlja urednim gašenjem na SIGINT/SIGTERM
-
-Ovo rješenje slijedi trenutnu MCP specifikaciju i demonstrira najbolje prakse za implementaciju stdio transporta koristeći TypeScript.
+Nastavite s [HTTP-om s mogućnošću strujanja](../../../06-http-streaming/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden korištenjem AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati mjerodavnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane stručnjaka. Ne preuzimamo odgovornost za bilo kakve nesporazume ili pogrešne interpretacije proizašle iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

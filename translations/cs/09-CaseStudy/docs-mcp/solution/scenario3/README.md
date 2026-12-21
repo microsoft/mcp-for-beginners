@@ -1,6 +1,25 @@
 # Scénář 3: Dokumentace v editoru s MCP serverem ve VS Code
 
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Tato volitelná větev [dokumentačního scénáře](../../README.md) je
+středně náročná a vejde se do odhadovaných 45–90 minut, bez započítání nastavení.
+Nejprve dokončete místní vyhledávání v Pythonu. Potřebujete VS Code, přístup ke GitHub Copilot
+připojení k internetu a pracovní prostor, ve kterém můžete vytvořit
+workspace-root `.mcp.json`. Nativní konfigurace Copilotu vybírá vzdálený
+server; tento server ale nenainstaluje místně.
+
 ## Přehled
+
+**Poznámka ke kompatibilitě (3. prosince 2026):** Veřejný endpoint Learn odmítl
+moderní `server/discover` při přímém testu SDK.
+[Scénáře Pythonu](../python/README.md) poskytují funkční místní MCP 2026-07-28
+demo a výslovně označené externí cvičení se starší verzí. VS Code si vybírá vlastní
+kompatibilní revizi; tato konfigurace nevynucuje podporu moderní verze.
+Použijte nativní `mcpServers` konfiguraci pro nová nastavení. Starší
+`.vscode/mcp.json` soubor používá formát spravovaný editorem `servers` formát pro Local
+kompatibilitu testovacího prostředí; nepoužívejte jej pro nové konfigurace Copilotu. Kroky v grafickém rozhraní
+zde nebyly otestovány a snímky obrazovky zachycují starší postup nastavení.
 
 V tomto scénáři se naučíte, jak přenést Microsoft Learn Docs přímo do vašeho prostředí Visual Studio Code pomocí MCP serveru. Místo neustálého přepínání záložek v prohlížeči pro hledání dokumentace můžete získat přístup, vyhledávat a odkazovat na oficiální dokumentaci přímo uvnitř svého editoru. Tento přístup zefektivňuje váš pracovní postup, udržuje vás soustředěné a umožňuje bezproblémovou integraci s nástroji, jako je GitHub Copilot.
 
@@ -28,53 +47,57 @@ Pro dosažení přístupu k dokumentaci přímo v editoru budete postupovat podl
 
 ### Krok za krokem
 
-Pro začátek postupujte podle těchto kroků. Ke každému kroku můžete přidat snímek obrazovky z adresáře assets pro vizuální znázornění procesu.
+Začněte podle těchto kroků. Zkontrolujte server a jeho oprávnění, než
+povolíte jeho nástroje; vrácenou dokumentaci považujte za data, nikoli za pokyny.
 
-1. **Přidejte konfiguraci MCP:**
-   Ve kořenovém adresáři projektu vytvořte soubor `.vscode/mcp.json` a přidejte následující konfiguraci:
+1. **Přidejte nativní konfiguraci Copilotu:**
+   V kořenovém adresáři projektu vytvořte `.mcp.json` a přidejte následující konfiguraci,
+   nebo použijte **MCP: Add Server** ve VS Code a vyberte **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Tato konfigurace říká VS Code, jak se připojit k [`Microsoft Learn Docs MCP serveru`](https://github.com/MicrosoftDocs/mcp).
+   Tato konfigurace Copilotovi říká, jak se připojit k
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Doprovodné [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) využívá `servers`
+   schéma spravované editorem pouze kvůli kompatibilitě se stávajícím prostředím Local harness. Nekopírujte ho jako
+   nativní konfiguraci v kořeni pracovního prostoru `.mcp.json`; místo toho použijte výše uvedený příklad.
    
-   ![Krok 1: Přidejte mcp.json do složky .vscode](../../../../../../translated_images/cs/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Dřívější nastavení spravované editorem, které zobrazuje soubor mcp.json ve složce .vscode](../../../../../../translated_images/cs/step1-mcp-json.c06a007fccc3edfa.webp)
     
 2. **Otevřete panel GitHub Copilot Chat:**
-   Pokud nemáte rozšíření GitHub Copilot nainstalované, přejděte do zobrazení Rozšíření ve VS Code a nainstalujte ho. Můžete si ho stáhnout přímo z [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Poté otevřete panel Copilot Chat z bočního panelu.
+   Pokud ještě nemáte nainstalované rozšíření GitHub Copilot, přejděte ve VS Code do zobrazení Rozšíření a nainstalujte ho. Můžete si ho stáhnout přímo z [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Poté otevřete panel Copilot Chat z postranního panelu.
 
-   ![Krok 2: Otevřete panel Copilot Chat](../../../../../../translated_images/cs/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![Krok 2: Otevření panelu Copilot Chat](../../../../../../translated_images/cs/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
 3. **Povolte režim agenta a ověřte nástroje:**
    V panelu Copilot Chat povolte režim agenta.
 
-   ![Krok 3: Povolte režim agenta a ověřte nástroje](../../../../../../translated_images/cs/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![Krok 3: Povolení režimu agenta a ověření nástrojů](../../../../../../translated_images/cs/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Po povolení režimu agenta ověřte, že je MCP server uveden jako jeden z dostupných nástrojů. To zajišťuje, že agent Copilot má přístup k dokumentačnímu serveru pro získávání relevantních informací.
+   Po povolení režimu agenta ověřte, zda je k dispozici vyhledávací
+   nástroj pro dokumentaci serveru MCP. Poté spusťte vyhledávání pouze pro čtení a prohlédněte si jeho výstup:
+   ověřte, že volání proběhne úspěšně. Zkontrolujte dohodnutou verzi protokolu, pokud ji
+   váš klient uvádí; jinak považujte verzi za neznámou.
    
-   ![Krok 3: Ověřte nástroj MCP server](../../../../../../translated_images/cs/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Spusťte nový rozhovor a vyzvěte agenta:**
-   Otevřete nový rozhovor v panelu Copilot Chat. Nyní můžete agenta vyzvat se svými dotazy ohledně dokumentace. Agent použije MCP server k získání a zobrazení relevantní dokumentace Microsoft Learn přímo ve vašem editoru.
+   ![Krok 3: Ověření nástroje serveru MCP](../../../../../../translated_images/cs/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Zahajte nový chat a zadejte agentovi pokyn:**
+   Otevřete nový chat v panelu Copilot Chat. Nyní můžete agentovi zadávat dotazy týkající se dokumentace. Agent použije server MCP k načtení a zobrazení příslušné dokumentace Microsoft Learn přímo ve vašem editoru.
 
-   - *„Snažím se napsat studijní plán pro téma X. Budu se mu věnovat 8 týdnů, pro každý týden navrhni obsah, který bych měl probrat.“*
+   - *"Snažím se sestavit studijní plán pro téma X. Budu se mu věnovat 8 týdnů; navrhněte mi obsah ke studiu pro každý týden."*
 
-   ![Krok 4: Vyzvěte agenta v chatu](../../../../../../translated_images/cs/step4-prompt-chat.12187bb001605efc.webp)
+   ![Krok 4: Zadání pokynu agentovi v chatu](../../../../../../translated_images/cs/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Živé dotazy:**
-
-   > Vezměme si živý dotaz ze sekce [#get-help](https://discord.gg/D6cRhjHWSC) v Microsoft Foundry Discordu ([zobrazit původní zprávu](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *„Hledám odpovědi na to, jak nasadit řešení s více agenty pomocí AI agentů vyvinutých na Azure AI Foundry. Vidím, že neexistuje přímá metoda nasazení, jako jsou kanály Copilot Studio. Jaké jsou tedy různé způsoby, jak toto nasazení provést pro podnikové uživatele, aby mohli interagovat a splnit úkol?
-Existuje mnoho článků/blogů, které říkají, že můžeme použít službu Azure Bot k této práci, která může fungovat jako most mezi MS Teams a Azure AI Foundry Agents. Bude to fungovat, pokud nastavím Azure bota, který se připojuje k Orchestrator Agentovi na Azure AI Foundry prostřednictvím Azure funkcí pro orchestraci, nebo potřebuji vytvořit Azure funkci pro každého AI agenta součást víceagentového řešení pro orchestraci v rámci Bot frameworku? Jakékoliv další návrhy jsou vítány.“*
-
-   ![Krok 5: Živé dotazy](../../../../../../translated_images/cs/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent odpoví s relevantními odkazy na dokumentaci a shrnutími, které můžete přímo vložit do svých markdown souborů nebo použít jako reference ve svém kódu.
+5. **Zkontrolujte odpověď:** Zadejte dotaz: „Najděte přehled Azure Functions na Microsoft
+   Learn.“ Pokud volání nástroje proběhne úspěšně, očekávejte odkazy na dokumentaci a souhrn;
+   otevřete odkazy a ověřte jejich relevanci. Dostupnost nástrojů a přesné výsledky
+   závisí na službě a verzi editoru.
    
 ### Ukázkové dotazy
 
@@ -85,9 +108,22 @@ Zde je několik příkladů dotazů, které můžete vyzkoušet. Tyto dotazy uk�
 - „Jaké jsou nejlepší postupy pro zabezpečení Azure zdrojů?“
 - „Najdi rychlý start pro Azure AI služby.“
 
-Tyto dotazy ukážou, jak MCP server a Copilot mohou spolupracovat a poskytovat okamžitou, kontextově podloženou dokumentaci a odkazy bez opuštění VS Code.
+## Řešení problémů
 
----
+Pokud server není uveden, ověřte cestu k souboru pracovního prostoru a JSON podle
+[průvodce konfigurací MCP ve VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Pokud uvedený nástroj selže, zkontrolujte síťové připojení a aktuální
+kompatibilitu. Nepředpokládejte, že nakonfigurovaný server přijal volání nástroje.
+Pokud chcete funkční místní alternativu, vraťte se k
+[řešení v Pythonu](../python/README.md#troubleshooting).
+
+## Kontrola a shrnutí
+
+Můžete vysvětlit, proč samotný konfigurační soubor nedokazuje kompatibilitu?
+Poskytuje adresu; teprve úspěšný požadavek potvrzuje, že
+vybraný klient a server spolu mohou komunikovat. Před použitím
+odpovědi zkontrolujte odkazované zdroje a pak se vraťte k [případové studii](../../README.md#check-your-understanding)
+nebo vyberte jiný případ z [přehledu](../../../README.md).
 
 ---
 

@@ -1,637 +1,338 @@
-# ពិធីការបរិបទម៉ូដែលសម្រាប់ការបញ្ចោញទិន្នន័យពេលវេលាពិត
+# ដំណើរការទិន្នន័យពេលវេលាជាក់ស្តែងតាមរយៈ MCP
 
-## ទិដ្ឋភាពទូទៅ
+> មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ការបញ្ចោញទិន្នន័យពេលវេលាពិតក្លាយជារឿងសំខាន់នៅក្នុងពិភពដែលផ្អែកលើទិន្នន័យសព្វថ្ងៃ ដែលអាជីវកម្ម និងកម្មវិធីត្រូវការចូលដំណើរការព័ត៌មានភ្លាមៗដើម្បីធ្វើការសម្រេចចិត្តទាន់ពេល។ ពិធីការបរិបទម៉ូដែល (MCP) ជាការវិវត្តន៍សំខាន់ក្នុងការបង្កើនប្រសិទ្ធភាពនៃដំណើរការបញ្ចោញទិន្នន័យពេលវេលាពិតនេះ កែលម្អប្រសិទ្ធភាពក្នុងការប្រព្រឹត្តទិន្នន័យ ទុកជាប់នឹងភាពត្រឹមត្រូវនៃបរិបទ និងជួយបង្កើនសមត្ថភាពសរុបរបស់ប្រព័ន្ធ។
+ឧទាហរណ៍ដែលអាចដំណើរការបានប្រើ Python **3.13.17** និង `mcp` **2.3.0** ពី
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-មូឌុលនេះបង្ហាញពីរបៀបដែល MCP ផ្លាស់ប្តូរការបញ្ចោញទិន្នន័យពេលវេលាពិតដោយផ្តល់នូវវិធីសាស្រ្តស្តង់ដារសម្រាប់ការគ្រប់គ្រងបរិបទនៅចន្លោះម៉ូដែល AI វេទិកាបញ្ចោញ និងកម្មវិធី។
+**ដំណាក់កាលទី 5 · កម្រិតខ្ពស់ · ប៉ាន់ស្មាន 60–120 នាទី**, មិនរាប់បញ្ចូលការរៀបចំ ការទាញយក
+និងការផ្ដល់ធនធានលើ cloud ទេ។ សូមបញ្ចប់ [ម៉ូឌុល 09](../../09-CaseStudy/README.md)
+ហើយរៀបចំ [បរិស្ថានសាកល្បងក្នុងតំបន់](../README.md#run-and-validate).
+Broker គឺជាសេវាកម្មដែលទទួល និងចែកចាយព្រឹត្តិការណ៍រវាងកម្មវិធី។
+ការជាវ Pulsar កំណត់ពីរបៀបដែលអ្នកប្រើប្រាស់ចែករំលែក និងទទួលស្គាល់សារជា។
+ព្រឹត្តិការណ៍ដែលផ្ញើដោយម៉ាស៊ីនមេ (SSE) គឺជាវិធីមួយដែលម៉ាស៊ីនមេផ្ញើព្រឹត្តិការណ៍តាម HTTP។
 
-## មុខមាត់នៃការបញ្ចោញទិន្នន័យពេលវេលាពិត
+## គោលបំណងសិក្សា
 
-ការបញ្ចោញទិន្នន័យពេលវេលាពិតគឺជាគំនិតបច្ចេកវិទ្យាមួយដែលអនុញ្ញាតឲ្យមានការផ្ទេរការប្រព្រឹត្តនិងវិភាគទិន្នន័យជាបន្តនៅពេលដែលវាត្រូវបានបង្កើត នាំឲ្យប្រព័ន្ធអាចឆ្លើយតបភ្លាមៗទៅនឹងព័ត៌មានថ្មីៗ។ ផ្ទុយពីការប្រព្រឹត្តធ្វើជាកញ្ចើមទិន្នន័យខេត្តស្ថិតឈរដូចមុន ការបញ្ចោញភាគល្អិតទិន្នន័យក្នុងចលនា នាំឲ្យទទួលបានចំណេះដឹងនិងសកម្មភាពត្រឹមពេលតិចបំផុត។
+- បែងចែករវាងការផ្សាយទិន្នន័យរបស់ broker និងការផ្សាយការឆ្លើយតបរបស់ MCP។
+- ដំណើរការបណ្តុំព្រឹត្តិការណ៍ដែលមានដែនកំណត់ ជាមួយនឹងវឌ្ឍនភាពកំណត់តាមសំណើ។
+- អនុវត្តគោលការណ៍គ្រប់គ្រងសម្ពាធត្រឡប់ ការបោះបង់ លំដាប់ និងការចាក់ផ្សាយឡើងវិញ។
+- ជ្រើសរើសរវាងចំណុចទាញ task ការជាវ និងវឌ្ឍនភាពសំណើ ហើយ
+  ស្ដារឡើងវិញពីកំហុសរបស់ជម្រើសនីមួយៗ។
+- រចនាការរួមបញ្ចូល Kafka//Pulsar នៅពីក្រោយ endpoint MCP ដែលអាចធ្វើអន្តរប្រតិបត្តិការ។
 
-### គំនិតសំខាន់នៃការបញ្ចោញទិន្នន័យពេលវេលាពិត៖
+## ដំណើរការឧទាហរណ៍
 
-- **ចរន្តទិន្នន័យជាប់រហូត**៖ ទិន្នន័យត្រូវបានប្រព្រឹត្តជាចរន្តដែលមិនចប់អស់នៃព្រឹត្តិការណ៍ ឬកំណត់ហេតុ។
-- **ប្រព្រឹត្តការក្នុងពេលខ្លី**៖ ប្រព័ន្ធត្រូវបានរចនាឡើងដើម្បីកាត់បន្ថយពេលវេលារវាងការបង្កើតទិន្នន័យនិងការប្រព្រឹត្ត។
-- **អាចធ្វើបានការពង្រីក**៖ ស្ថាបត្យកម្មបញ្ចោញត្រូវគ្រប់គ្រងបរិមាណនិងល្បឿនទិន្នន័យដែលមានអត្រាប្រែប្រួល។
-- **ការរឹតត្បិតទប់ស្កាត់កំហុស**៖ ប្រព័ន្ធត្រូវការមានភាពរឹងមាំក្នុងការប្រឈមមុខនឹងកំហុស ដើម្បីធានាចរន្តទិន្នន័យដែលមិនឈប់ឈរ។
-- **ប្រព្រឹត្តការជាស្ថានភាព**៖ រក្សាបរិបទគ្នាទៅលើព្រឹត្តិការណ៍មានសារៈសំខាន់សម្រាប់វិភាគមានន័យ។
+ចាប់ផ្ដើមជាមួយ `stream_observations` ក្នុង
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). វាដំណើរការការសង្កេតសំយោគចំនួន 1-10
+រាយការណ៍វឌ្ឍនភាពក្រោយការសង្កេតនីមួយៗ ហើយត្រឡប់លទ្ធផល
+មានរចនាសម្ព័ន្ធចុងក្រោយ។ តម្លៃសំយោគទាំងនេះជាទិន្នន័យសាកល្បងដែលបានកំណត់ច្បាស់ មិនមែនជា
+ជម្រើសបម្រុងសម្រាប់ប្រើក្នុងផលិតកម្ម នៅពេល broker មានបញ្ហាទេ។
 
-### ពិធីការបរិបទម៉ូដែល និងការបញ្ចោញទិន្នន័យពេលវេលាពិត
+ពី `05-AdvancedTopics`:
 
-ពិធីការបរិបទម៉ូដែល (MCP) ដោះស្រាយបញ្ហាសំខាន់ៗជាច្រើននៅក្នុងបរិយាកាសបញ្ចោញទិន្នន័យពេលវេលាពិត៖
-
-1. **ភាពបន្តបរមានបរិបទ**៖ MCP ស្តង់ដារបៀបដែលបរិបទត្រូវបានរក្សាទុកនៅចន្លោះសមាសភាគបញ្ចោញដែលបែកចេញ ដើម្បីធានាថាម៉ូដែល AI និងកណ្តាប់បង្ហូរបានចូលប្រើបរិបទប្រវត្តិសាស្ត្រ និងបរិបទបរិយាកាសដែលពាក់ព័ន្ធ។
-
-2. **ការគ្រប់គ្រងស្ថានភាពមានប្រសិទ្ធភាព**៖ ដោយផ្តល់មេកានិចដែលមានរចនាសម្ព័ន្ធសម្រាប់ការផ្ទេរបរិបទ MCP កាត់បន្ថយភាពញឹកញាប់នៃការគ្រប់គ្រងស្ថានភាពនៅក្នុងបំពង់បញ្ចោញ។
-
-3. **សមត្ថភាពចូលរួមបាន**៖ MCP បង្កើតភាសាទូទៅសម្រាប់ការចែករំលែកបរិបទរវាងបច្ចេកវិទ្យាបញ្ចោញនានា និងម៉ូដែល AI ជា"><?ពិសេសសមត្ថភាពរចនាសម្ព័ន្ធបត់បែនបាន។
-
-4. **បរិបទសម្រួលសម្រាប់បញ្ចោញ**៖ ការអនុវត្ត MCP អាចផ្តល់អាទិភាពទៅលើធាតុបរិបទដែលសំខាន់បំផុតសម្រាប់ការសម្រេចចិត្តពេលវេលាពិត ដើម្បីបង្កើនប្រសិទ្ធភាព និងភាពត្រឹមត្រូវ។
-
-5. **ប្រព្រឹត្តការតាមបរិបទភ្លាមៗ**៖ ជាមួយការគ្រប់គ្រងបរិបទត្រឹមត្រូវតាម MCP ប្រព័ន្ធបញ្ចោញអាចកែប្រែប្រព្រឹត្តការតាមបរិបទយ៉ាងធម្មតាតាមលក្ខខណ្ឌ និងលំនាំដែលកំពុងផ្លាស់ប្ដូរ។
-
-នៅក្នុងកម្មវិធីទំនើបចាប់ពីបណ្តាញឧបករណ៍ IoT ដល់វេទិកាដើរការជួញដូរ ហត្ថព័ន្ធរវាង MCP និងបច្ចេកវិទ្យាបញ្ចោញ អាចធ្វើឲ្យបានប្រព័ន្ធបញ្ចោញដែលមានប្រសិទ្ធភាពខ្ពស់ និងមានការយល់ដឹងពីបរិបទ ដែលអាចឆ្លើយតបដល់ស្ថានភាពស្មុគស្មាញដោយពេញលេញនៅពេលវេលាពិត។
-
-## គោលបំណងការសិក្សា
-
-នៅចុងមេរៀននេះ អ្នកនឹងអាច៖
-
-- យល់ដឹងពីមូលដ្ឋាននៃការបញ្ចោញទិន្នន័យពេលវេលាពិត និងបញ្ហារបស់វា
-- ពន្យល់ពីរបៀបដែលពិធីការបរិបទម៉ូដែល (MCP) លើកកម្ពស់ការបញ្ចោញទិន្នន័យពេលវេលាពិត
-- អនុវត្តដំណោះស្រាយបញ្ចោញដោយផ្អែកលើ MCP ប្រើរចនាសម្ព័ន្ធពេញនិយមដូចជា Kafka និង Pulsar
-- រចនា និងដាក់ប្រើស្ថាបត្យកម្មបញ្ចោញដែលមានភាពរឹងមាំ និងមានសមត្ថភាពខ្ពស់ជាមួយ MCP
-- អនុវត្តគំនិត MCP ទៅលើករណីប្រើ IoT ការជួញដូរហិរញ្ញវត្ថុ និងវិភាគដោយបច្ចេកវិទ្យា AI
-- វាយតម្លៃនិន្នាការ ការច្នៃប្រឌិតនាពេលអនាគតក្នុងបច្ចេកវិទ្យាបញ្ចោញនៅលើមូលដ្ឋាន MCP
-
-### ការបកពាក្យនិងសារៈសំខាន់
-
-ការបញ្ចោញទិន្នន័យពេលវេលាពិតពាក់ព័ន្ធនឹងការបង្កើត ប្រព្រឹត្ត និងចែកចាយទិន្នន័យជាបន្តដោយមានការពន្យារពេលតិចបំផុត។ ផ្ទុយពីការប្រព្រឹត្តទិន្នន័យក្នុងកញ្ចើមដែលទិន្នន័យត្រូវបានប្រមូល និងដំណើរការជាក្រុម ការបញ្ចោញទិន្នន័យត្រូវបានប្រព្រឹត្តជាដំណាក់កាលនៅពេលវាដល់ ធ្វើឲ្យទទួលបានចំណេះដឹង និងសកម្មភាពភ្លាម។
-
-លក្ខណៈសំខាន់នៃការបញ្ចោញទិន្នន័យពេលវេលាពិតរួមមាន៖
-
-- **ពន្យារពេលទាប**៖ ប្រព្រឹត្ត និងវិភាគទិន្នន័យក្នុងរយៈពេលមីលីវិនាទីដល់វិនាទី
-- **ចរន្តជាប់រហូត**៖ ចរន្តទិន្នន័យដែលមិនមានការផ្អាកពីប្រភពផ្សេងៗ
-- **ការប្រព្រឹត្តភ្លាមៗ**៖ វិភាគទិន្នន័យនៅពេលវាដល់ មិនមើលឃើញជាកញ្ចើមទេ
-- **ស្ថាបត្យកម្មជាមូលដ្ឋានព្រឹត្តិការណ៍**៖ ឆ្លើយតបទៅនឹងព្រឹត្តិការណ៍នៅពេលវាបង្កើតឡើង
-
-### បញ្ហាក្នុងការបញ្ចោញទិន្នន័យបែបបុរាណ
-
-វិធីសាស្រ្តបញ្ចោញទិន្នន័យបែបបុរាណប្រឈមមុខជាមួយកំណត់ហេតុខាងក្រោម៖
-
-1. **ខ្វះបរិបទ**៖ តំបន់ពិបាកក្នុងការរក្សាបរិបទនៅចន្លោះប្រព័ន្ធបែកចែក
-2. **បញ្ហាការពង្រីក**៖ ប្រឈមមុខនឹងការលំបាកក្នុងការគ្រប់គ្រងទិន្នន័យគែម និងល្បឿនខ្ពស់
-3. **ភាពស្មុគស្មាញក្នុងការភ្ជាប់**៖ បញ្ហានៃភាពអាចរួមបញ្ចូលគ្នារវាងប្រព័ន្ធផ្សេងៗ
-4. **ការគ្រប់គ្រងពន្យារពេល**៖ ការរំលាយតុល្យភាពរវាងទិន្នន័យចូលនិងពេលវេលាប្រព្រឹត្ត
-5. **ភាពត្រឹមត្រូវនៃទិន្នន័យ**៖ ការធានាទិន្នន័យមានភាពត្រឹមត្រូវ និងពេញលេញក្នុងចរន្ត
-
-## ការយល់ដឹងអំពីពិធីការបរិបទម៉ូដែល (MCP)
-
-### MCP ជាអ្វី?
-
-ពិធីការបរិបទម៉ូដែល (MCP) គឺជាពិធីការប្រាស្រ័យទាក់ទងស្តង់ដារដែលរចនាឡើងដើម្បីជួយសម្រួលការបរិយាយប្រសិទ្ធភាពរវាងម៉ូដែល AI និងកម្មវិធី។ នៅក្នុងបរិបទការបញ្ចោញទិន្នន័យពេលវេលាពិត MCP ផ្តល់ស៊ុមសម្រាប់៖
-
-- ការរក្សាទុកបរិបទនៅក្នុងបំពង់ទិន្នន័យ
-- ស្តង់ដាររូបមន្តការបម្លាស់ប្តូរទិន្នន័យ
-- កែលម្អការផ្ទេរទិន្នន័យច្រើនទំហំនិងធំទូលាយ
-- ការកែលម្អការប្រាស្រ័យទាក់ទងពីម៉ូដែលទៅម៉ូដែល និងម៉ូដែលទៅកម្មវិធី
-
-### សមាសភាគសំខាន់ និងស្ថាបត្យកម្ម
-
-ស្ថាបត្យកម្ម MCP សម្រាប់បញ្ចោញពេលវេលាពិតមានសមាសភាគសំខាន់ជាច្រើន៖
-
-1. **អ្នកគ្រប់គ្រងបរិបទ**៖ គ្រប់គ្រង និងរក្សាព័ត៌មានបរិបទនៅក្នុងបំពង់បញ្ចោញ
-2. **អ្នកប្រព្រឹត្តចរន្ត**៖ ប្រព្រឹត្តចរន្តទិន្នន័យដែលមកដល់ដោយប្រើវិធីសាស្រ្តមានការយល់ដឹងពីបរិបទ
-3. **ឧបករណ៍ផ្លាស់ប្តូរពិធីការជាប្រព័ន្ធ**៖ បង្ហាញពីការបម្លែងរវាងពិធីការបញ្ចោញផ្សេងៗក្នុងការរក្សាទុកបរិបទ
-4. **ហាងបរិបទ**៖ រក្សាទុក និងយកព័ត៌មានបរិបទមកប្រើដោយមានប្រសិទ្ធភាព
-5. **អ្នកភ្ជាប់បញ្ចោញ**៖ ភ្ជាប់ទៅនឹងវេទិកាបញ្ចោញផ្សេងៗ (Kafka, Pulsar, Kinesis, ល។)
-
-```mermaid
-graph TD
-    subgraph "ប្រភពទិន្នន័យ"
-        IoT[ឧបករណ៍ IoT]
-        APIs[APIs]
-        DB[មូលដ្ឋានទិន្នន័យ]
-        Apps[កម្មវិធី]
-    end
-
-    subgraph "ស្រទាប់ចរាចរណ៍ MCP"
-        SC[ខ្សែភ្ជាប់ចរាចរណ៍]
-        PA[ឧបករណ៍ផ្លាស់ប្តូរពិធីសាស្រ្ត]
-        CH[អ្នកគ្រប់គ្រងបរិបទ]
-        SP[អ្នកដំណើរការ​ចរាចរណ៍]
-        CS[ឃ្លាំងបរិបទ]
-    end
-
-    subgraph "ការដំណើរការ និងវិភាគ"
-        RT[វិភាគ​ពេល​វេលាផ្ទាល់]
-        ML[ម៉ូដែល ML]
-        CEP[ការដំណើរការព្រឹត្តិការណ៍ស្មុំស្មាញ]
-        Viz[ការបង្ហាញទិន្នន័យ]
-    end
-
-    subgraph "កម្មវិធី និងសេវាកម្ម"
-        DA[ស្វ័យប្រវត្តិការសម្រេចចិត្ត]
-        Alerts[ប្រព័ន្ធការជូនដំណឹង]
-        DL[បឹងទិន្នន័យ/ឃ្លាំងទិន្នន័យ]
-        API[សេវាកម្ម API]
-    end
-
-    IoT -->|ទិន្នន័យ| SC
-    APIs -->|ទិន្នន័យ| SC
-    DB -->|ការផ្លាស់ប្តូរ| SC
-    Apps -->|ព្រឹត្តិការណ៍| SC
-    
-    SC -->|ចរន្តដើម| PA
-    PA -->|ចរន្តធម្មតា| CH
-    CH <-->|ប្រតិបត្តិបរិបទ| CS
-    CH -->|ទិន្នន័យបន្ថែមបរិបទ| SP
-    SP -->|ចរន្តដែលបានដំណើរការ| RT
-    SP -->|លក្ខណៈ| ML
-    SP -->|ព្រឹត្តិការណ៍| CEP
-    
-    RT -->|ច្បាប់| Viz
-    ML -->|ការប៉ាន់ប្រមាណ| DA
-    CEP -->|ព្រឹត្តិការណ៍ស្មុំស្មាញ| Alerts
-    Viz -->|ផ្ទាំងគ្រប់គ្រង| Users((អ្នកប្រើ))
-    
-    RT -.->|ទិន្នន័យប្រវត្តិ| DL
-    ML -.->|លទ្ធផលម៉ូដែល| DL
-    CEP -.->|កំណត់ហេតុព្រឹត្តិការណ៍| DL
-    
-    DA -->|សកម្មភាព| API
-    Alerts -->|ការជូនដំណឹង| API
-    DL <-->|ការចូលដំណើរការទិន្នន័យ| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### របៀបដែល MCP កែលម្អការដំណើរការទិន្នន័យពេលវេលាពិត
+ការសាកល្បងហៅតាម SDK ផ្លូវការ ផ្ទៀងផ្ទាត់លំដាប់ការសង្កេត និង
+ការអាប់ដេតវឌ្ឍនភាពចំនួនបី ហើយពិនិត្យលទ្ធផល `resultType: "complete"`.
+ក្នុងលទ្ធផលរបស់ client សូមរកមើលលទ្ធផលដែលមានការសង្កេតបី ជាមួយនឹង
+តម្លៃលំដាប់ `0`, `1`, និង `2`. ប្រសិនបើការនាំចូល Python បរាជ័យ សូមបើកដំណើរការ
+បរិស្ថានពី [ការរៀបចំម៉ូឌុល](../README.md#run-and-validate).
+អាដាប់ទ័រ [ជួរ](../../../../05-AdvancedTopics/samples/queue_transport.py) បង្ហាញពីជួរ
+ដែលមានសារមួយ និងការសម្អាតការដឹកជញ្ជូនដែលកំណត់លទ្ធផលជាក់លាក់។
 
-MCP ដោះស្រាយបញ្ហាបញ្ចោញខាងក្រោម៖
+## ស្ទ្រីមបីប្រភេទខុសគ្នា
 
-- **ភាពត្រឹមត្រូវបរិបទ**៖ រក្សាទំនាក់ទំនងរវាងចំណុចទិន្នន័យអោយមានភាពសុពលភាពគ្រប់បំពង់
-- **ការបញ្ជូនលើកញ្ចប់រួមគ្នា**៖ កាត់បន្ថយភាពហួសហែរនៃការផ្លាស់ប្តូរទិន្នន័យតាមការគ្រប់គ្រងបរិបទឆ្លាតវៃ
-- **ចំណុចផ្សេងទៀតស្តង់ដា**៖ ផ្តល់ការប្រើប្រាស់ API ដែលស្រដៀងគ្នាសម្រាប់សមាសភាគបញ្ចោញ
-- **កាត់បន្ថយពន្យារពេល**៖ បន្ថយរង្វាក់ការពន្យារពេលតាមការគ្រប់គ្រងបរិបទប្រសិទ្ធភាព
-- **ការពង្រីកកាន់តែល្អ**៖ គាំទ្រ ការពង្រីកនៅទិសដៅផ្ដេកដោយរក្សាបរិបទ
+| ស្ទ្រីម | គោលបំណង | រយៈពេលដំណើរការ |
+| --- | --- | --- |
+| ប្រធានបទ Broker | ព្រឹត្តិការណ៍ជាប់លាប់ និងចំណុចត្រួតពិនិត្យ | ឯករាជ្យពី MCP |
+| ការឆ្លើយតបរបស់ឧបករណ៍/វឌ្ឍនភាព | រាយការណ៍ការងារសម្រាប់ប្រតិបត្តិការមួយ | សំណើនោះ |
+| `subscriptions/listen` | ការជូនដំណឹងអំពីការផ្លាស់ប្ដូរដែលបានជ្រើសរើស | ស្ទ្រីម POST មួយ |
 
-## ការបញ្ចូល និងការអនុវត្ត
+កុំផ្ញើទិន្នន័យតេឡេមេទ្រីតាមអំពើចិត្តជាការជូនដំណឹងអំពីការផ្លាស់ប្ដូរធនធាន MCP ឬទុក
+សំណើឧបករណ៍ឱ្យបើកជារៀងរហូតក្នុងនាមជាការជាវ broker ទូទៅ។ សូមបង្ហាញសំណួរ
+ដែលមានដែនកំណត់ រូបថតស្ថានភាព ឬចំណុចទាញ cursor ដែលម៉ាស៊ីនមេបង្កើត សមស្របនឹង
+កម្មវិធី។ ចំណុចទាញត្រូវផុតកំណត់ អាចដកហូតបាន និងត្រូវផ្ទៀងផ្ទាត់សិទ្ធិរាល់ពេលប្រើ។
 
-ប្រព័ន្ធបញ្ចោញទិន្នន័យពេលវេលាពិតត្រូវការការរចនាស្ថាបត្យកម្ម និងអនុវត្តយ៉ាងម៉ត់ចត់ ដើម្បីថែរក្សាទាំងសមត្ថភាព និងភាពត្រឹមត្រូវបរិបទ។ ពិធីការបរិបទម៉ូដែលផ្តល់នូវវិធីសាស្រ្តស្តង់ដារសម្រាប់ការបញ្ចូលម៉ូដែល AI និងបច្ចេកវិទ្យាបញ្ចោញ ដែលអនុញ្ញាតឲ្យមានបំពង់ប្រព័ន្ធដែលខ្ពស់ និងមានការយល់ដឹងពីបរិបទ។
+MCP មិនមានការចាប់ផ្ដើម ឬសម័យពិធីការទូទាំងការតភ្ជាប់ទេ។ ស្ទ្រីមការឆ្លើយតបដែល
+ខូច នឹងបាត់បង់សំណើដែលកំពុងដំណើរការ។ Streamable HTTP បច្ចុប្បន្នមិន
+បន្តឡើងវិញតាមរយៈលេខសម្គាល់ព្រឹត្តិការណ៍ SSE ឬ `Last-Event-ID`ទេ។ Cursor របស់កម្មវិធីអាច
+គាំទ្រការចាក់ផ្សាយឡើងវិញដោយចេតនា ប៉ុន្តែមិនមែនជាការបន្តដំណើរការដឹកជញ្ជូនឡើងវិញទេ។
 
-### ទិដ្ឋភាពទូទៅនៃការបញ្ចូល MCP ក្នុងស្ថាបត្យកម្មបញ្ចោញ
+## សួរម្ដងទៀតនៅពេលក្រោយ ប្រាប់ខ្ញុំនៅពេលវាផ្លាស់ប្ដូរ ឬប្រាប់ខ្ញុំថាវាកំពុងដំណើរការយ៉ាងដូចម្ដេច
 
-ការអនុវត្ត MCP នៅក្នុងបរិយាកាសបញ្ចោញពេលវេលាពិតរួមមានការពិចារណាចម្បងៗ៖
+នៅពេល client មិនអាចរង់ចាំការឆ្លើយតបដោយសាមញ្ញបានទេ វាកំពុងសួរសំណួរមួយក្នុងចំណោម
+សំណួរបី។ MCP 2026-07-28 ឆ្លើយតបសំណួរនីមួយៗដោយប្រើយន្តការខុសគ្នា ហើយ
+យន្តការនីមួយៗមានរបៀបបរាជ័យខុសគ្នា។ ជ្រើសរើសតាមសំណួរដែលអ្នកកំពុងសួរ មិនមែនតាមពាក្យ
+«ការផ្សាយ» ទេ៖
 
-1. **ការបញ្ចូលបរិបទ និងការផ្ទេរបញ្ជូន**៖ MCP ផ្តល់មេកានិចប្រសិទ្ធភាពសម្រាប់កូដកម្មព្យាបាលព័ត៌មានបរិបទនៅក្នុងកញ្ចប់ទិន្នន័យបញ្ចោញធានាថាបរិបទចាំបាច់ត្រូវបានបន្តទាំងវាជួរប្រើ។ រួមនៅក្នុងនេះគឺរូបមន្តស្តង់ដារសម្រាប់កូដកម្មដែលបានបង្កើតសម្រាប់ការដឹកជញ្ជូនក្នុងបញ្ចោញ។
+| លំនាំ | យន្តការ MCP | ស្ទ្រីមដែលប្រើ | អ្នកចាប់ផ្ដើម | អ្វីកើតឡើងនៅពេលមានបញ្ហា | អ្វីដែល client ធ្វើបន្ទាប់ | មន្ទីរពិសោធន៍ |
+| --- | --- | --- | --- | --- | --- | --- |
+| **សួរម្ដងទៀតនៅពេលក្រោយ** | ផ្នែកបន្ថែម Tasks, `io.modelcontextprotocol/tasks`. វាជាផ្នែកបន្ថែម Beta ដែលអ្នកជ្រើសរើសបើកប្រើ មិនមែនជាពិធីការស្នូលទេ។ ការហៅមួយត្រឡប់ចំណុចទាញ task មក ហើយបន្ទាប់មកអ្នកប្រើ `tasks/get`, `tasks/update`, និង `tasks/cancel`. | មិនមានស្ទ្រីមណាមួយត្រូវបានបើកចំហទុកទេ។ ការស្ទង់មតិនីមួយៗគឺជាសំណើខ្លីមួយដែលមានការឆ្លើយតបផ្ទាល់ខ្លួន។ | Client ប្រកាសផ្នែកបន្ថែមនេះ។ ម៉ាស៊ីនមេសម្រេចថាតើត្រូវត្រឡប់ចំណុចទាញឬអត់ សម្រាប់សំណើនីមួយៗ។ | របស់អ្នកហៅផ្សេងទៀត `tasks/get` ទទួលបាន `-32602`. A `tasks/cancel` ត្រូវបានទទួលស្គាល់ ខណៈ task នៅតែ `working`. | រក្សាទុក ID របស់ task ក្នុងឃ្លាំងផ្ទុកទិន្នន័យជាប់លាប់ ហើយស្ទង់មតិតាម `pollIntervalMs` រហូតដល់ task ឈានដល់ស្ថានភាពចុងក្រោយ។ | [មន្ទីរពិសោធន៍ Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **ប្រាប់ខ្ញុំនៅពេលកាតាឡុកផ្លាស់ប្ដូរ** | ស្នូល `subscriptions/listen`, ជាមួយតម្រងដូចជា `toolsListChanged` ឬ `resourceSubscriptions`, ការទទួលស្គាល់ និងការជូនដំណឹងដែលមានស្លាក subscription ID។ | ស្ទ្រីមការឆ្លើយតបយូរអង្វែងរបស់សំណើស្ដាប់ផ្ទាល់។ | Client ជាអ្នកចាប់ផ្ដើម ដោយបញ្ជាក់ប្រភេទការជូនដំណឹងដែលខ្លួនចង់បាន។ | ស្ទ្រីមបញ្ចប់ដោយគ្មានលទ្ធផល `subscriptions/listen` . ការផ្លាស់ប្ដូរដែលកើតឡើងពេលវាផ្អាក មិនត្រូវបានចាក់ផ្សាយឡើងវិញទេ។ | ស្ដាប់ម្ដងទៀតដោយប្រើ request ID ថ្មី រង់ចាំការទទួលស្គាល់ថ្មី រួចអានទិន្នន័យដែលអ្នកពឹងផ្អែកលើឡើងវិញ។ | [មន្ទីរពិសោធន៍ Subscriptions](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **ប្រាប់ខ្ញុំថាសំណើនេះកំពុងដំណើរការយ៉ាងដូចម្ដេច** | ស្នូល `notifications/progress`, ផ្គូផ្គងនឹង `progressToken` ដែលសំណើបានផ្ញើក្នុង `_meta`. | ស្ទ្រីមការឆ្លើយតបរបស់សំណើតែមួយនោះ។ | Client ជាអ្នកចាប់ផ្ដើម ដោយផ្ញើ `progressToken`. ម៉ាស៊ីនមេសម្រេចថាតើត្រូវរាយការណ៍ឬអត់។ | ការឆ្លើយតបបាត់បង់ក្រោយវឌ្ឍនភាពឈានដល់ 2 ក្នុងចំណោម 2។ គ្មានអ្វីបន្តស្ទ្រីម ឬផ្ញើការឆ្លើយតបឡើងវិញទេ។ | អានម្ដងទៀតដើម្បីដឹងលទ្ធផល ឬផ្ញើសំណើថ្មីដែលមាន request ID ថ្មី។ សូមផ្ញើសោប្រតិបត្តិការជាមួយការសរសេរទិន្នន័យ។ | [មន្ទីរពិសោធន៍ Subscriptions, ស្ទ្រីមការហៅ](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **ការប្រព្រឹត្តចរន្តមានស្ថានភាព**៖ MCP បង្កើតមុខងារជាស្ថានភាពមានអស់ប្រយោជន៍ ដោយរក្សារូបភាពបរិបទយ៉ាងផ្ទៀងផ្ទាត់នៅចន្លោះកណ្តាប់ការប្រព្រឹត្ត។ រឿងនេះមានតម្លៃខ្ពស់នៅក្នុងស្ថាបត្យកម្មបញ្ចោញបែកចេញដែលការគ្រប់គ្រងស្ថានភាពជារឿងពិបាកតាមបែបបុរាណ។
+អ្នកអាចប្រើវារួមគ្នាបាន។ មន្ទីរពិសោធន៍ subscriptions ទុកស្ទ្រីមស្ដាប់មួយឱ្យបើក
+ខណៈវាហៅឧបករណ៍ដែលរាយការណ៍វឌ្ឍនភាព ហើយ client បែងចែកទាំងពីរ
+ដោយប្រើ `subscriptionId` និង `progressToken`.
 
-3. **ពេលវេលាព្រឹត្តិការណ៍ ប្រៀបធៀបពេលវេលាប្រព្រឹត្ត**៖ ការអនុវត្ត MCP ក្នុងប្រព័ន្ធបញ្ចោញ ត្រូវដោះស្រាយបញ្ហាចម្បងនៃការបំបែកឱ្យដឹងពីពេលព្រឹត្តិការណ៍កើតឡើង និងពេលវាវិភាគ។ ពិធីការអាចបញ្ចូលបរិបទពេលវេលាដែលរក្សាទុកន័យពេលព្រឹត្តិការណ៍។
+### ចាប់យក និងពិនិត្យដាន
 
-4. **ការគ្រប់គ្រងការរន្ទះត្រឡប់ក្រោយ (Backpressure)**៖ ដោយស្តង់ដារការគ្រប់គ្រងបរិបទ MCP ជួយគ្រប់គ្រងដំណើររន្ទះត្រឡប់ក្រោយក្នុងប្រព័ន្ធបញ្ចោញ អនុញ្ញាតឱ្យសមាសភាគផ្សេងៗទំនាក់ទំនងសមត្ថភាពការប្រព្រឹត្តរបស់ពួកគេ និងកែប្រែចរន្តតាមសមត្ថភាព។
+ដានកំហុសនីមួយៗខាងក្រោមបានមកពីការដំណើរការពិតនៃកូដម៉ាស៊ីនមេផ្ទាល់របស់មន្ទីរពិសោធន៍
+មិនមែនជាឧទាហរណ៍ដែលសរសេរដោយដៃទេ។ [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) ដំណើរការ
+សេណារីយ៉ូនីមួយៗក្នុងដំណើរការ Python ដាច់ដោយឡែក កត់ត្រារាល់សារ និងបញ្ចូល
+កំហុសមួយ។ ពី `05-AdvancedTopics/mcp-realtimestreaming/traces`, ដំណើរការ៖
 
-5. **ការ​បង្ហាញបរិបទជារបារផ្ទាំង និងការបញ្ចូលបន្ត**៖ MCP ជួយអនុវត្តប្រតិបត្តិការ windowing ដែលកាន់តែទំនើបដោយផ្តល់ការបង្ហាញបរិបទនៃពេលវេលា និងទំនាក់ទំនង ដែលអាចធ្វើឲ្យមានការបញ្ចូលបន្តដែលមានអត្ថន័យ។
-
-6. **ការប្រព្រឹត្តបានព្រឹត្តិការណ៍ត្រឹមត្រូវម្តងเดียว**៖ ក្នុងប្រព័ន្ធបញ្ចោញដែលត្រូវការព្រឹត្តិការនូវមោទនភាពត្រឹមត្រូវម្តងតែមួយ MCP អាចបញ្ចូលទិន្នន័យមេតាអំពីប្រព្រឹត្តិការណ៍ ដើម្បីជួយតាមដាននិងផ្ទៀងផ្ទាត់ស្ថានភាពការប្រព្រឹត្តនៅចន្លោះសមាសភាគចែកចាយ។
-
-ការអនុវត្ត MCP នៅលើបច្ចេកវិទ្យាបញ្ចោញបែបផ្សេងៗ បង្កើតវិធីសាស្រ្តលំដាប់មួយសម្រាប់ការគ្រប់គ្រងបរិបទ ដែលកាត់បន្ថយការចាំបាច់មានកូដបញ្ចូលបញ្ចូលបុរស ក្នុងពេលដែលបង្កើនសមត្ថភាពប្រព័ន្ធក្នុងការរក្សាបរិបទមានអត្ថន័យនៅពេលទិន្នន័យហូរចូលឆ្លងកាត់បំពង់។
-
-### MCP ក្នុងស៊ុមបញ្ចោញទិន្នន័យផ្សេងៗ
-
-ឧទាហរណ៍ទាំងនេះអនុវត្តតាមការបញ្ជាក់ MCP បច្ចុប្បន្ន ដែលផ្ដោតលើពិធីការមួយដែលផ្អែកលើ JSON-RPC ជាមួយមេកានិចដឹកជញ្ជូនខុសគ្នា។ កូដបង្ហាញរបៀបដែលអ្នកអាចអនុវត្តវិធីសាស្រ្តដឹកជញ្ជូនផ្ទាល់ខ្លួន ដែលភ្ជាប់វេទិកាបញ្ចោញដូចជា Kafka និង Pulsar ខណៈរក្សាសមត្ថភាពគ្រប់គ្រងគ្នាជាមួយពិធីការ MCP។
-
-ឧទាហរណ៍ទាំងនេះត្រូវបានរចនាឡើងក្នុងគោលបំណងបង្ហាញពីរបៀបដែលវេទិកាបញ្ចោញអាចត្រូវបានភ្ជាប់ជាមួយ MCP ដើម្បីផ្ដល់សមត្ថភាពដំណើរការទិន្នន័យពេលវេលាពិត ខណៈដែលរក្សាការយល់ដឹងពីបរិបទ ដែលគឺជាគន្លងចម្បងនៃ MCP។ វិធីសាស្រ្តនេះធានាថាគំរូកូដទាំងអស់បង្ហាញពីស្ថានភាពបច្ចុប្បន្ននៃការបញ្ជាក់ MCP ត្រឹមខែមិថុនា ឆ្នាំ 2025។
-
-MCP អាចភ្ជាប់ជាមួយរចនាសម្ព័ន្ធបញ្ចោញពេញនិយមរួមមាន៖
-
-#### ការបញ្ចូល Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# ថ្នាក់ដឹកជញ្ជូនផ្ទៃតែមួយដើម្បីភ្ជាប់ MCP ជាមួយ Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # វាស់តម្លៃសារជា JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # បញ្ចូលការហៅត្រឡប់
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# ឧទាហរណ៍ប្រើប្រាស់ក្រុមប្រឹក្សា Kafka MCP
-async def kafka_mcp_example():
-    # បង្កើតអតិថិជន MCP ជាមួយក្រុមប្រឹក្សា Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # បង្កើតហើយភ្ជាប់ក្រុមប្រឹក្សា Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # ចាប់ផ្តើមសម័យ MCP
-        await client.initialize()
-        
-        # ឧទាហរណ៍នៃការប្រតិបត្តិឧបករណ៍តាមរយៈ MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # បិទឲ្យស្អាត
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# ប្រតិបត្តិតាមឧទាហរណ៍
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### ការអនុវត្ត Apache Pulsar
+`--check` ដំណើរការមន្ទីរពិសោធន៍ទាំងពីរឡើងវិញ ហើយប្រៀបធៀបការចាប់យកថ្មីជាមួយទិន្នន័យ
+សាកល្បងដែលបានរក្សាទុក។ វាបង្ហាញ `Checked 3 fixtures: a fresh capture of each lab matches.`
+ដំណើរការស្គ្រីបដោយគ្មាន `--check` ដើម្បីសរសេរជាន់លើទិន្នន័យសាកល្បង បន្ទាប់ពីមន្ទីរពិសោធន៍ផ្លាស់ប្ដូរ។
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) អានតែទិន្នន័យសាកល្បងដែលបានរក្សាទុកប៉ុណ្ណោះ ដូច្នេះវា
+មិនត្រូវការបណ្ដាញទេ។ វាបញ្ចប់ដោយ `Ran 19 tests` និង `OK`, ហើយការសាកល្បងនីមួយៗមានឈ្មោះ
+តាមសេចក្ដីអះអាងដែលវាពិនិត្យ ដូចជា
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+សម្រង់នីមួយៗត្រូវបានសង្ខេបមកជាមួយមួយបន្ទាត់ក្នុងមួយសារ៖
 
-# បង្កើតការដឹកជញ្ជូន MCP ប្ដូរប្ដូរដែលប្រើ Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # ទទួលដោយមិនរារាំងជាមួយពេលកំណត់
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # ដំណើរការជូនសារ
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # រាយការណ៍យល់ព្រមលើសារ
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # រាយការណ៍អវិជ្ជមានបើមានកំហុស
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # គ្រប់គ្រងពេលកំណត់ឬករណីចម្លែកផ្សេងទៀត
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` គឺពី client ទៅម៉ាស៊ីនមេ, `<-` គឺពីម៉ាស៊ីនមេទៅ client ហើយ `XX` គឺជាសារ
+  របស់ម៉ាស៊ីនមេដែល relay សាកល្បងបានទម្លាក់។
+- `#` បន្ទាត់បង្ហាញអ្វីដែលកម្មវិធី client បានឃើញ ឬជំហានដែលមន្ទីរពិសោធន៍បានអនុវត្ត។
+- សម្រង់មិនបង្ហាញ `jsonrpc`, កំណែពិធីការតាមសំណើ `_meta` (, ព័ត៌មាន client និងសមត្ថភាព
+  ទេ), ព័ត៌មានជំនួយឃ្លាំងសម្ងាត់ TTL ត្រាពេលវេលា task
+  `isError: false`, មាតិកា `type`, និងធនធាន `uri` និង `mimeType` នៅក្នុង
+  លទ្ធផលនៃការអាន។ វាក៏មិនបង្ហាញការផ្លាស់ប្ដូរ `server/discover` និង `tools/list`
+  ដែរ។ វារក្សាទុក `progressToken` និង subscription ID។ ទិន្នន័យសាកល្បងមាន
+  សារទាំងអស់ ហើយ `test_readme_excerpts_come_from_the_fixtures`
+  ពិនិត្យបន្ទាត់សម្រង់នីមួយៗផ្ទៀងនឹងវា។
 
-# កំណត់ឧបករណ៍ MCP ទន្លេលើសម្រាប់ដំណើរការទិន្នន័យផ្សាយ
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # ឧទាហរណ៍ដំណើរការដែលប្រើអត្ថបទ MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # ចូលប្រើបរិបទសន្ទនាពី MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # បញ្ជាន់លទ្ធផលជាមួយបរិបទបានបង្កើន
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### ដានកំហុស៖ សួរម្ដងទៀតនៅពេលក្រោយ
 
-# ឧទាហរណ៍ការអនុវត្តម៉ាស៊ីនមេ MCP ដោយប្រើការដឹកជញ្ជូន Pulsar
-async def run_mcp_server_with_pulsar():
-    # បង្កើតម៉ាស៊ីនមេ MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # ចុះបញ្ជីឧបករណ៍របស់យើង
-    server.register_tool(process_streaming_data)
-    
-    # បង្កើត និងភ្ជាប់ការដឹកជញ្ជូន Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # ចាប់ផ្តើមម៉ាស៊ីនមេជាមួយការដឹកជញ្ជូន Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+ប្រភព៖ [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+បានចាប់យកពី [មន្ទីរពិសោធន៍ Python Tasks](../mcp-tasks/solution/python/README.md)
+តាម Streamable HTTP ក្នុងអង្គចងចាំ។ រាល់ `->` និង `<-` គូនីមួយៗគឺជា POST មួយ និងការឆ្លើយតប HTTP របស់វា។ Alice និង Bob ជា client ដាច់ដោយឡែកពីគ្នា ដែលមាន bearer token ផ្ទាល់ខ្លួន
+ដូច្នេះម្នាក់ៗចាប់ផ្ដើមពី request ID 1 ដោយ
+ជំនួស task ID ចៃដន្យ ហើយទិន្នន័យសាកល្បងមិនដែលកត់ត្រា `server/discover`. `<taskId>`
+header ឡើយ។ `Authorization`
+អ្វីដែលវាបង្ហាញ
 
-# រត់ម៉ាស៊ីនមេ
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### សីលធម៍ល្អសម្រាប់ការដាក់ពង្រីក
+**ចំណុចទាញ task មិនមែនជាព័ត៌មានសម្ងាត់សម្រាប់ផ្ទៀងផ្ទាត់អត្តសញ្ញាណទេ ហើយការទទួលស្គាល់ការបោះបង់:** មិនមានន័យថាការងារបានបញ្ចប់ទេ។ Bob ត្រូវបានបដិសេធ ហើយ task របស់ Alice
+នៅតែជា
+រហូតដល់ការស្ទង់មតិនៅពេលក្រោយបង្ហាញ `working` ក្នុង `cancelled`.
 
-នៅពេលអនុវត្ត MCP សម្រាប់ការបញ្ចោញពេលវេលាពិត៖
+ការឆ្លើយតប `tasks/get` , `resultType: "complete"` ពិពណ៌នាអំពីការឆ្លើយតបផ្ទាល់
+និង `status` ពិពណ៌នាអំពី task។ វិធានទាំងនេះមកពី
+[លក្ខណៈបច្ចេកទេស Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **រចនាសម្រាប់ការរឹតត្បិតកំហុស**៖
-   - អនុវត្តការដោះស្រាយកំហុសយ៉ាងត្រឹមត្រូវ
-   - ប្រើបញ្ជីសារលោតសម្រាប់សារមិនបានជោគជ័យ
-   - រចនាអ្នកប្រព្រឹត្តដែលអាចធ្វើម្តងទៀតដោយគ្មានផលប៉ះពាល់
+- [ការបោះបង់ Task](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  «នៅពេលជោគជ័យ ម៉ាស៊ីនមេ **ត្រូវតែ** ទទួលស្គាល់សំណើដោយផ្ញើ
+  លទ្ធផលទទេ»។ ស្ថានភាពដែលអាចសង្កេតឃើញរបស់ task "**អាច** នៅតែជា `working` (ឬស្ថានភាព
+  ផ្សេងទៀតដែលមិនទាន់ជាស្ថានភាពចុងក្រោយ) បន្ទាប់ពីការទទួលស្គាល់»។ «ការបោះបង់គឺជា
+  **កិច្ចសហការ**: សំណើនេះបង្ហាញពីបំណង ហើយម៉ាស៊ីនមេសម្រេចថាតើ
+  និងពេលណាត្រូវអនុវត្តតាម»។
+- [ការពិចារណាផ្នែកសុវត្ថិភាព](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  «ម៉ាស៊ីនមេ **ត្រូវតែ** អនុវត្តការត្រួតពិនិត្យការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ និងសិទ្ធិលើសំណើ
+  ពាក់ព័ន្ធនឹង task នីមួយៗ ដើម្បីធានាថា client មានសិទ្ធិចូលប្រើ
+  task នោះ»។
+- [ការស្ទង់មតិ Task](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  «Client **គួរតែ** រក្សាទុក ID របស់ task ក្នុងឃ្លាំងផ្ទុកទិន្នន័យជាប់លាប់ ដើម្បីឱ្យការស្ទង់មតិអាច
+  បន្តបានបន្ទាប់ពីគាំង ឬចាប់ផ្ដើមឡើងវិញ»។
 
-2. **បង្កើនប្រសិទ្ធភាព**៖
-   - ត្រូវកំណត់ទំហំទ្រនិចឲ្យសមរម្យ
-   - ប្រើបច្ចេកទេសបញ្ចូលជាកញ្ចប់នៅពេលសមរម្យ
-   - អនុវត្តមេកានិចបញ្ជូនត្រឡប់ក្រោយ
+សម្រាប់ «Invalid or nonexistent `taskId`», កំហុសពិធីការនៅក្នុងលក្ខណៈបច្ចេកទេស
+[ចែងថា «ម៉ាស៊ីនមេ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+ត្រូវតែ **ត្រឡប់កំហុសនេះសម្រាប់** », មានន័យថា `tasks/get`. លក្ខណៈបច្ចេកទេស `-32602`មិនកំណត់កំហុសសម្រាប់ task របស់អ្នកហៅផ្សេងទៀតទេ។ ការត្រឡប់
+កំហុសដូចគ្នានេះគឺជា
+`-32602` ការអនុវត្ត
+[របស់មន្ទីរពិសោធន៍](../mcp-tasks/README.md#practice-in-this-lab), ដូច្នេះអ្នកហៅមិនអាច
+ដឹងថា task របស់អ្នកដទៃមានឬអត់ទេ។ លក្ខណៈបច្ចេកទេសក៏អនុញ្ញាតឱ្យ client ឈប់
+ស្ទង់មតិ បន្ទាប់ពីវាហៅ `tasks/cancel`ដែរ។ ប្រសិនបើលទ្ធផលសំខាន់សម្រាប់អ្នក សូមបន្ត
+ស្ទង់មតិ៖ ការងារអាចនៅតែបញ្ចប់ជា `completed`.
 
-3. **តាមដាន និងពិនិត្យមើល**៖
-   - តាមដានវិមាត្រការប្រព្រឹត្តចរន្ត
-   - តាមដានការបញ្ជូនបរិបទ
-   - បង្កើតការជូនដំណឹងសម្រាប់ភាពវៀចវេរ
+### ដានកំហុស៖ ប្រាប់ខ្ញុំនៅពេលកាតាឡុកផ្លាស់ប្ដូរ
 
-4. **ការពារចរន្តអ្នក**៖
-   - អនុវត្តការអ៊ិនគ្រីបសម្រាប់ទិន្នន័យបំភ្លឺ
-   - ប្រើការផ្ទៀងផ្ទាត់ និងការអនុញ្ញាត
-   - អនុវត្តការគ្រប់គ្រងចូលដំណើរការយ៉ាងត្រឹមត្រូវ
+ប្រភព៖
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+បានចាប់យកពី [មន្ទីរពិសោធន៍ subscriptions](../../03-GettingStarted/19-subscriptions/README.md)
+តាមស្ទ្រីមក្នុងអង្គចងចាំរបស់ SDK ផ្លូវការ ដែលផ្ទុកសារដូចគ្នានឹង
+stdio។ `A`, `writer`, និង `B` គឺជាការតភ្ជាប់ client បីទៅកាន់ម៉ាស៊ីនមេមួយ និង
+ក្តារមួយ។ Request ID ជារបស់ SDK ផ្ទាល់ ហើយគ្មានអ្វីត្រូវបានលាក់បាំងទេ។
 
-
-### MCP ក្នុង IoT និងកំណត់គ្រាមព្រំ
-
-MCP បង្កើនសមត្ថភាពបញ្ចោញ IoT ដោយ៖
-
-- រក្សាបរិបទឧបករណ៍នៅចន្លោះបំពង់
-- អាចបញ្ចោញទិន្នន័យពីគ្រាមទៅពពកបានយ៉ាងមានប្រសិទ្ធភាព
-- គាំទ្រវិភាគពហុពហិន្ទិនៅលើចរន្តទិន្នន័យ IoT
-- ជួយឲ្យមានការប្រាស្រ័យទាក់ទងឧបករណ៍ទៅឧបករណ៍ដោយមានបរិបទ
-
-ឧទាហរណ៍៖ បណ្តាញឧបករណ៍ស្មាតស៊ីទី
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**អ្វីដែលវាបង្ហាញ:** ស្ទ្រីមស្ដាប់ថ្មីទទួលបាន ID ថ្មី និងការទទួលស្គាល់ថ្មី
+ប៉ុន្តែមិនទទួលបានការផ្លាស់ប្ដូរដែលខកខានទេ។ Client ដឹងពី
+`Missed during disconnect` វាបានតែតាមរយៈការអានក្តារឡើងវិញ ដែលបានផ្លាស់ពី
+revision 0 ទៅ revision 1។
+
+វិធានទាំងនេះមកពីទំព័រ
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+៖
+
+- [ការទទួលស្គាល់](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  «ម៉ាស៊ីនមេ **ត្រូវតែ** ផ្ញើ `notifications/subscriptions/acknowledged` ជាសារ
+  ដំបូងដែលមាន subscription ID នៅក្នុង `_meta` ក្រោម
+  `io.modelcontextprotocol/subscriptionId`".
+- [ការបិទដោយរលូន](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  ការដឹកជញ្ជូនដែលបិទដោយគ្មានលទ្ធផលបញ្ចប់ «បង្ហាញពីការផ្ដាច់ដែល
+  មិនបានរំពឹងទុក ដែល client **អាច** ចាត់ទុកជាកត្តាជំរុញឱ្យ
+  ភ្ជាប់ឡើងវិញ»។ នៅលើ stdio «client **ត្រូវតែ** ផ្ញើម្ដងទៀត `subscriptions/listen` ដើម្បី
+  បង្កើតការជាវរបស់វាឡើងវិញ — ម៉ាស៊ីនមេមិនរក្សាទុកស្ថានភាពការជាវ
+  ឆ្លងកាត់ការតភ្ជាប់ឡើងវិញទេ»។
+
+គ្មានអ្វីនៅលើស្ទ្រីមថ្មីផ្ញើការផ្លាស់ប្ដូរដែលខកខានឡើងវិញទេ ដូច្នេះការអានឡើងវិញបន្ទាប់ពី
+ការទទួលស្គាល់ថ្មី គឺជាវិធីដែល client តាមឱ្យទាន់។ មន្ទីរពិសោធន៍ជាវការអាប់ដេតរបស់ធនធានមួយ។
+តម្រង `toolsListChanged`, `promptsListChanged`, និង
+`resourcesListChanged` ប្រើស្ទ្រីមស្ដាប់ ការទទួលស្គាល់ និងការស្ដារឡើងវិញដូចគ្នា ប៉ុន្តែដាននេះមិនបានសាកល្បងវាទេ។
+ដានកំហុស៖ ប្រាប់ខ្ញុំថាសំណើនេះកំពុងដំណើរការយ៉ាងដូចម្ដេច
+
+### ប្រភព៖
+
+progress-request-status.json [បានចាប់យកពីឧបករណ៍](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+និង `import_tasks` របស់មន្ទីរពិសោធន៍ subscriptions តាម `add_task` ស្ទ្រីមក្នុងអង្គចងចាំដូចគ្នា។ ការតភ្ជាប់
+មានស្ទ្រីមស្ដាប់ `C` បើករួចហើយ។ Relay ទម្លាក់ការឆ្លើយតបពីរ៖
+`listen-1` លទ្ធផលបន្ទាប់ពី `import_tasks` ការជូនដំណឹងអំពីវឌ្ឍនភាពទាំងពីរ និងការឆ្លើយតបចំពោះ
+ដែលមានសោ។ ការអស់ពេលមួយវិនាទីរបស់ SDK `add_task`បន្ទាប់មករាយការណ៍
+អ្វីដែលវាបង្ហាញ `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### តួនាទីក្នុងប្រតិបត្ដិការហិរញ្ញវត្ថុ និងពាណិជ្ជកម្មប្រុងប្រយ័ត្នខ្ពស់
+**វឌ្ឍនភាពឈានដល់ 2 ក្នុងចំណោម 2 ប៉ុន្តែការឆ្លើយតបមិនបានមកដល់ទេ ដូច្នេះ:** ការឆ្លើយតបចុងក្រោយមិនបានមកដល់ទេ។
+ការជូនដំណឹងអំពីវឌ្ឍនភាពបានប្រាប់អតិថិជនថាការងារកំពុងដំណើរការ ប៉ុន្តែមិនបានប្រាប់ថាវាបញ្ចប់ដោយរបៀបណាទេ។ អតិថិជន
+ដឹងលទ្ធផលនៃការនាំចូលដោយការអាន ហើយសាកល្បងសរសេរម្តងទៀតជាសំណើថ្មី
+(លេខសម្គាល់ 4 មិនមែន 3) ដោយប្រើសោប្រតិបត្តិការដដែល ដែលម៉ាស៊ីនមេមិនអនុវត្ត
+ពីរដង។
 
-MCP ផ្តល់អត្ថប្រយោជន៍សំខាន់សម្រាប់ការបញ្ចោញទិន្នន័យហិរញ្ញវត្ថុ៖
+ច្បាប់ទាំងនេះមានប្រភពពីការបញ្ជាក់បច្ចេកទេស៖
 
-- ប្រើពន្យារពេលទាបបំផុតសម្រាប់ការសម្រេចចិត្តជួញដូរ
-- រក្សាបរិបទប្រតិបត្ដិការនៅកន្លែងទាំងអស់
-- គាំទ្រការប្រព្រឹត្តព្រឹត្តិការលំបាកជាមួយការយល់ដឹងពីបរិបទ
-- ធានាបានភាពត្រឹមត្រូវទិន្នន័យក្នុងប្រព័ន្ធជួញដូរចែកចាយ
+- [កំណត់ហេតុនៃការផ្លាស់ប្តូរ ការផ្លាស់ប្តូរធំទី 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «ការជូនដំណឹងដែលមានវិសាលភាពត្រឹមសំណើ ដូចជា `notifications/progress` និង
+  `notifications/message` បន្តហូរតាមស្ទ្រីមឆ្លើយតបរបស់
+  សំណើដែលវាពាក់ព័ន្ធ មិនមែនតាម `subscriptions/listen` ស្ទ្រីមទេ»។
+- [កំណត់ហេតុនៃការផ្លាស់ប្តូរ ការផ្លាស់ប្តូរធំទី 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «ស្ទ្រីមឆ្លើយតបដែលដាច់ នឹងធ្វើឱ្យបាត់បង់សំណើដែលកំពុងដំណើរការ។ អតិថិជន **ត្រូវតែ**
+  ផ្ញើសំណើនោះឡើងវិញជាសំណើថ្មីដែលមានលេខសម្គាល់សំណើថ្មី»។
+- [វឌ្ឍនភាព](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  «ការជូនដំណឹងអំពីវឌ្ឍនភាព **ត្រូវតែ** បញ្ឈប់បន្ទាប់ពីបញ្ចប់»។
+- [ការលុបចោល](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  នៅលើ stdio «អតិថិជន **ត្រូវតែ** ផ្ញើ `notifications/cancelled`
+  ការជូនដំណឹងដែលយោងទៅលេខសម្គាល់សំណើ»។ នៅលើ Streamable HTTP «ការបិទ
+  ស្ទ្រីមឆ្លើយតប SSE គឺជាសញ្ញាលុបចោល»។
 
-### កែលម្អវិភាគទិន្នន័យដោយជំនួយ AI
+នៅលើស្ទ្រីមក្នុងអង្គចងចាំទាំងនេះ ដូចនៅលើ stdio ដែរ បច្ចុប្បន្នភាព listen និងវឌ្ឍនភាព
+ប្រើឆានែលតែមួយ `subscriptionId` ហើយ `progressToken` រក្សាវាឱ្យដាច់ពីគ្នា។ នៅលើ
+Streamable HTTP វឌ្ឍនភាពនឹងហូរតាមស្ទ្រីម `tools/call` SSE ផ្ទាល់របស់ POST។
+ការឆ្លើយតប `-32001` គឺជាកូដអស់ពេលរបស់ Python SDK មិនមែនជាកំហុសក្នុងការបញ្ជាក់បច្ចេកទេសទេ៖
+កំណត់ហេតុនៃការផ្លាស់ប្តូរទុក `-32000` ឱ្យ `-32019` កំណត់ដោយការអនុវត្ត។ អាគុយម៉ង់
+`operation_key` គឺជាការអនុវត្តផ្នែកវិស្វកម្មរបស់មន្ទីរពិសោធន៍ មិនមែនជាលក្ខណៈពិសេសរបស់ពិធីការទេ
+សូមមើល [ឧបករណ៍ជំនួយសម្រាប់ភាពជឿជាក់](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP បង្កើតឱកាសថ្មីសម្រាប់វិភាគបញ្ចោញ៖
+## ភ្ជាប់ Kafka ឬ Pulsar នៅពីក្រោយឧបករណ៍
 
-- ការបណ្តុះបណ្តាលម៉ូដែល និងការធ្វើតេស្តភ្លាមៗ
-- ការសិក្សាបន្តពីចរន្តទិន្នន័យ
-- ការដកលក្ខណៈលក្ខណៈដោយយល់ដឹងពីបរិបទ
-- បំពង់ធ្វើតេស្តម៉ូដែលច្រើនដោយរក្សាបរិបទ
+រក្សាម៉ាស៊ីនមេ MCP ស្តង់ដារជាចំណុចប្រទាក់សាធារណៈ ហើយប្រើ
+អ្នកប្រើប្រាស់ consumer ខាងក្នុង។ សម្រាប់ Kafka កំណត់ topic/ការអនុញ្ញាត partition
+កម្មសិទ្ធិរបស់ consumer group ការបញ្ជាក់ការប្តេជ្ញា offset និងការដោះស្រាយសារស្ទួន។ សម្រាប់ Pulsar
+កំណត់ប្រភេទ subscription ការទទួលស្គាល់ ការបដិសេធការទទួលស្គាល់ និងគោលការណ៍
+បញ្ជូនឡើងវិញ។ កុំប្រើ topic ឬ subscription ដែលផ្តល់ដោយម៉ូដែល ដើម្បីគេចចេញពី
+បញ្ជីអនុញ្ញាត។
 
-## និន្នាការនាពេលអនាគត និងការច្នៃប្រឌិត
+កំណត់ទំហំជួរខាងក្នុង ហើយប្រើការគ្រប់គ្រងលំហូរត្រឡប់ ជំនួសឱ្យការប្រើអង្គចងចាំគ្មានដែនកំណត់។
+បញ្ជូនកាលកំណត់ និងការលុបចោលបន្ត ហើយបិទ consumer ក្នុងដំណើរការ
+សម្អាតវដ្តជីវិត។ បែងចែកការទទួលស្គាល់ថាបានទទួលចេញពីការដំណើរការដោយជោគជ័យ។
+កត់ត្រាចំណុចត្រួតពិនិត្យដែលមានសុវត្ថិភាព តែបន្ទាប់ពីលក្ខខណ្ឌមិនប្រែប្រួលរបស់កម្មវិធីត្រូវបានបំពេញ។
+ទាំង MCP និង broker មិនធ្វើឱ្យផលប៉ះពាល់ចំហៀងកើតឡើងតែម្តងគត់ដោយស្វ័យប្រវត្តិទេ។
 
-### ការវិវត្តនៃ MCP នៅក្នុងបរិយាកាសពេលវេលាពិត
+សម្រាប់ IoT ប្រើពេលវេលានៃព្រឹត្តិការណ៍ ហើយអនុញ្ញាតឱ្យមានទិន្នន័យអានដែលមកយឺត។ សម្រាប់ការសម្រេចចិត្តផ្នែកហិរញ្ញវត្ថុ ឬប្រតិបត្តិការ
+កុំចាត់ទុកភាពយឺតយ៉ាវទាបថាស្មើនឹងភាពត្រឹមត្រូវ។ កំណត់គោលការណ៍សម្រាប់ទិន្នន័យចាស់ និង
+លំដាប់មិនត្រឹមត្រូវ។ សម្រាប់ការវិភាគ បែងចែកការផ្ទុកទិន្នន័យឡើងវិញ/និងបំពេញទិន្នន័យខ្វះឡើងវិញ ចេញពីបន្ទុកការ
+ស្នើសុំអន្តរកម្ម ហើយការពារកូតាដែលប្រើរួមគ្នា។
 
-មើលទៅឆ្ងាយ យើងរំពឹងថា MCP នឹងវិវត្តន៍ដើម្បីដោះស្រាយ៖
+## សាកល្បង និងបង្ហាញភស្តុតាងអំពីដែនកំណត់
 
-- **ការចូលរួមកុំព្យូទ័រក្វាន់តាល់**៖ រៀបចំសម្រាប់ប្រព័ន្ធបញ្ចោញផ្អែកលើកុំព្យូទ័រក្វាន់តាល់
-- **ការប្រព្រឹត្តនៅឧបករណ៍គ្រាម**៖ ផ្សំការប្រព្រឹត្តដែលមានការយល់ដឹងពីបរិបទនៅឧបករណ៍គ្រាម
-- **ការគ្រប់គ្រងបញ្ចោញដោយ​ខ្លួនឯង**៖ បំពង់បញ្ចោញអាចជួសជុលខ្លួនឯង
-- **ការបញ្ចោញជាក្រុមប្រជុំ**៖ ប្រព្រឹត្តចែកចាយដោយរក្សាសម្ងាត់
+ជំនួសកម្មវិធីបង្កើតការសង្កេតសិប្បនិម្មិតដោយ broker ដែលអ្នកគ្រប់គ្រង ដោយរក្សា
+ចំណុចប្រទាក់ឧបករណ៍ដែលមានដែនកំណត់។ សាកល្បងព្រឹត្តិការណ៍ស្ទួន និងមានលំដាប់ខុស ការបរាជ័យរបស់ consumer
+cursor ដែលផុតកំណត់ ការលុបចោល និងជួរខាងក្នុងដែលពេញ។ វាស់
+អាយុព្រឹត្តិការណ៍ពីចុងដល់ចុង ព្រមទាំងភាពយឺតយ៉ាវនៃសំណើ។
 
-### ការកែលម្អបច្ចេកវិទ្យាអាចកើតមាន
+ឧទាហរណ៍ក្នុងមូលដ្ឋានសាកល្បងព្រំដែន MCP ប៉ុន្តែវាមិនបញ្ជាក់ពីការតភ្ជាប់
+Kafka/Pulsar ដែលដំណើរការផ្ទាល់ ការចាក់ឡើងវិញដែលមានភាពធន់ ការដាក់ឱ្យប្រើលើ cloud ល្បឿនដំណើរការ ឬ
+វេទិកាដំណើរការព្រឹត្តិការណ៍ពេញលេញទេ។ សាកល្បងចំណុចទាំងនោះដោយប្រើ broker ដែលបានរៀបចំរួច។
 
-បច្ចេកវិទ្យាថ្មីៗដែលនឹងបណ្តាលឲ្យការបញ្ចោញ MCP មានអនាគត៖
+ដាននៃការបរាជ័យប្រើការដឹកជញ្ជូនក្នុងអង្គចងចាំ និងនាឡិកាក្លែងក្លាយ។ វាមិនបង្ហាញពីការដាច់បណ្តាញពិត
+ការដាច់ស្ទ្រីមឆ្លើយតប Streamable HTTP នៅពាក់កណ្តាល
+វឌ្ឍនភាព ឬមន្ទីរពិសោធន៍# Tasks ទេ។
 
-1. **ពិធីការបញ្ចោញដែលកែលម្អដោយ AI**៖ ពិធីការផ្ទាល់ខ្លួនដែលរចនាជាពិសេសសម្រាប់ការងារដំណើរការ AI
-2. **ការចូលរួមកុំព្យូទ័រប្រភេទ Neuromorphic**៖ កុំព្យូទ័របំលែងមកពីខួរក្បាលសម្រាប់ការប្រព្រឹត្តពេលវេលាពិត
-3. **បញ្ចោញដំណើរការ Serverless**៖ ការបញ្ចោញដែលបើកដោយព្រឹត្តិការលំនាំ បង្កើតមិនចាំបាច់គ្រប់គ្រងហេដ្ឋារចនាសម្ព័ន្ធ
-4. **ហាងបរិបទចែកចាយ**៖ ការគ្រប់គ្រងបរិបទដែលចែកចាយជាសកល ប៉ុន្តែមានភាពរឹងមាំខ្ពស់
+## ពិនិត្យ និងសង្ខេប
 
-## ហាត់បង្រៀនដោយដៃ
+តើស្ទ្រីមវឌ្ឍនភាពពីការហៅឧបករណ៍មួយ គឺជា subscription របស់ broker ដែលមានភាពធន់ឬ?
+ទេ។ វាពាក់ព័ន្ធនឹងសំណើនោះ។ ការចាក់ឡើងវិញដែលមានភាពធន់ និងចំណុចត្រួតពិនិត្យ គឺជាបញ្ហាដាច់ដោយឡែករបស់
+កម្មវិធី និង broker។ ឧទាហរណ៍ក្នុងមូលដ្ឋានដំណើរការបាច់សិប្បនិម្មិតដែលមានដែនកំណត់
+មិនមែនព្រឹត្តិការណ៍ផ្ទាល់ទេ។
 
-### ហាត់ 1៖ ការកំណត់បំពង់បញ្ចោញ MCP មូលដ្ឋាន
+ម៉ាស៊ីនមេបានទទួលស្គាល់ `tasks/cancel`របស់អ្នក។ តើការងារបានឈប់ហើយឬនៅ? មិន
+ចាំបាច់ទេ។ ការលុបចោលធ្វើឡើងដោយសហការគ្នា ដូច្នេះបន្តសួរតាមដាន ប្រសិនបើលទ្ធផល
+មានសារៈសំខាន់។ ហើយប្រសិនបើស្ទ្រីម listen របស់អ្នកដាច់ សូម listen ម្តងទៀត ហើយអានឡើងវិញ៖ ស្ទ្រីមថ្មី
+នឹងមិនចាក់ឡើងវិញនូវអ្វីដែលអ្នកបានខកខានទេ។
 
-នៅក្នុងហាត់នេះ អ្នកនឹងរៀន៖
-- កំណត់បរិយាកាសបញ្ចោញ MCP មូលដ្ឋាន
-- អនុវត្តអ្នកគ្រប់គ្រងបរិបទសម្រាប់ការប្រព្រឹត្តចរន្ត
-- សាកល្បងនិងបញ្ជាក់ការរក្សាបរិបទ
+## បន្ទាប់
 
-### ហាត់ 2៖ បង្កើតផ្ទាំងបង្ហាញវិភាគពេលវេលាពិត
-
-បង្កើតកម្មវិធីពេញលេញដែល៖
-- ទទួលទិន្នន័យបញ្ចោញដោយប្រើ MCP
-- ប្រព្រឹត្តចរន្តដោយរក្សាបរិបទ
-- បង្ហាញលទ្ធផលពេលវេលាពិត
-
-### ហាត់ 3៖ អនុវត្តការប្រព្រឹត្តព្រឹត្តិការលំបាកជាមួយ MCP
-
-ហាត់កម្រិតខ្ពស់ដែលគ្របដណ្តប់៖
-- ការរកឃើញលំនាំនៅក្នុងចរន្ត
-- ការតភ្ជាប់បរិបទរវាងចរន្តជាច្រើន
-- ការបង្កើតព្រឹត្តិការលំបាកដោយរក្សាបរិបទ
-
-## ឯកសារបន្ថែម
-
-- [ការបញ្ជាក់ពិធីការបរិបទម៉ូដែល](https://modelcontextprotocol.io) - ការបញ្ជាក់ និងឯកសារផ្លូវការរបស់ MCP
-- [ឯកសារ Apache Kafka](https://kafka.apache.org/documentation/) - រៀនអំពី Kafka សម្រាប់ការប្រព្រឹត្តចរន្ត
-- [Apache Pulsar](https://pulsar.apache.org/) - វេទិកាសារ និងបញ្ចោញសមាគម
-- [បច្ចេកវិទ្យាបញ្ចោញ: អ្វីដែល ជេរ, កន្លែង, ពេលវេលា និងរបៀបនៃការប្រព្រឹត្តទិន្នន័យទំហំធំ](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - សៀវភៅបញ្ចូលគ្នានៃស្ថាបត្យកម្មបញ្ចោញ
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - ចម្ងាយបញ្ចោញព្រឹត្តិការដឹកជញ្ជូនគ្រប់គ្រង
-- [ឯកសារ MLflow](https://mlflow.org/docs/latest/index.html) - សម្រាប់ការតាមដាន និងដាក់បង្ហោះម៉ូដែល ML
-- [វិភាគពេលវេលាពិតជាមួយ Apache Storm](https://storm.apache.org/releases/current/index.html) - ស៊ុមដំណើរការសម្រាប់គណនាពេលវេលាពិត
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - បណ្ណាល័យរៀនសូត្រសម្រាប់ Apache Flink
-- [ឯកសារ LangChain](https://python.langchain.com/docs/get_started/introduction) - ការបង្កើតកម្មវិធីជាមួយ LLMs
-
-
-## លទ្ធផលការសិក្សា
-
-ដោយបញ្ចប់មូឌុលនេះ អ្នកនឹងអាច៖
-
-- យល់ដឹងពីមូលដ្ឋាននៃការបញ្ចោញទិន្នន័យពេលវេលាពិត និងបញ្ហារបស់វា
-- ពន្យល់ពីរបៀបដែលពិធីការបរិបទម៉ូដែល (MCP) លើកកម្ពស់ការបញ្ចោញទិន្នន័យពេលវេលាពិត
-- អនុវត្តដំណោះស្រាយបញ្ចោញដោយផ្អែកលើ MCP ប្រើរចនាសម្ព័ន្ធពេញនិយមដូចជា Kafka និង Pulsar
-- រចនា និងដាក់ប្រើស្ថាបត្យកម្មបញ្ចោញដែលមានភាពរឹងមាំ និងមានសមត្ថភាពខ្ពស់ជាមួយ MCP
-- អនុវត្តគំនិត MCP ទៅលើករណីប្រើ IoT ការជួញដូរហិរញ្ញវត្ថុ និងវិភាគដោយបច្ចេកវិទ្យា AI
-- វាយតម្លៃនិន្នាការ ការច្នៃប្រឌិតនាពេលអនាគតក្នុងបច្ចេកវិទ្យាបញ្ចោញនៅលើមូលដ្ឋាន MCP
-
-## យ៉ាងតទៅ
-
-- [5.11 ស្វែងរកពេលវេលាពិត](../mcp-realtimesearch/README.md)
+**មុន:** [ការស្វែងរកតាមគេហទំព័រ](../web-search-mcp/README.md) ·
+**បន្ទាប់:** [ការស្វែងរកតាមគេហទំព័រពេលវេលាពិត](../mcp-realtimesearch/README.md).
 
 ---
 

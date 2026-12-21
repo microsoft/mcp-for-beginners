@@ -1,24 +1,46 @@
-# MCP Programėlės
+# MCP Apps
 
-MCP Programėlės yra naujas MCP požiūris. Idėja ta, kad ne tik grąžini duomenis iš įrankio kvietimo, bet ir pateiki informaciją, kaip su šia informacija turėtų būti sąveikaujama. Tai reiškia, kad įrankių rezultatai dabar gali turėti naudotojo sąsajos informaciją. Kodėl to norėtume? Na, pažiūrėkime, kaip tu tai darai šiandien. Tikriausiai naudoji kažkokį priekį, kad vartotum MCP Serverio rezultatus – tai kodas, kurį turi rašyti ir prižiūrėti. Kartais tai yra norima, bet kartais būtų puiku tik atsivežti savarankišką informacijos fragmentą, kuriame būtų viskas nuo duomenų iki naudotojo sąsajos.
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Pažengusiems; neprivaloma. **Numatoma trukmė:** 60–120 minučių, neįskaitant
+sąrankos. **Būtina išankstinė sąlyga:** Sukurkite ir išbandykite serverį
+[pagrindiniame mokymosi kelyje](../README.md#your-learning-path).
+
+**Pasirenkamas kelias:** Išbandykite
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md) arba
+grįžkite į [mokymosi kelią](../README.md#your-learning-path).
+
+MCP Apps leidžia serveriui pateikti interaktyvią sąsają kartu su įrankio
+rezultatu. Suderinamas pagrindinis kompiuteris gali parodyti šią sąsają, todėl besimokantysis gali dirbti
+su rezultatu nekūręs atskiros naudotojo sąsajos.
 
 ## Apžvalga
 
-Ši pamoka suteikia praktinių nurodymų apie MCP Programėles, kaip pradėti su jomis dirbti ir kaip integruoti jas į esamas internetines programas. MCP Programėlės yra labai naujas MCP Standarto papildymas.
+Šioje pamokoje pristatomas MCP Apps plėtinys ir parodoma, kaip sukurti bei
+išbandyti paprastą programą suderinamame pagrindiniame kompiuteryje.
 
 ## Mokymosi tikslai
 
-Pamokos pabaigoje tu galėsi:
+Visą TypeScript pavyzdį rasite `code/typescript/my-app`, paleiskite
+`npm ci` tada paleiskite `npm test` iš to katalogo. Testas sukuria naudotojo sąsają
+ir naudoja oficialų SDK klientą per stdio, kad iškviestų kiekvieną įrankį ir perskaitytų kiekvieną
+išteklių. Pavyzdžiuose naudojami modulinis SDK 2.4.0, MCP Apps plėtinys 2.0.4
+ir protokolas `2026-07-28`.
 
-- Paaiškinti, kas yra MCP Programėlės.
-- Kada naudoti MCP Programėles.
-- Kurti ir integruoti savo MCP Programėles.
+Baigę šią pamoką galėsite:
 
-## MCP Programėlės – kaip tai veikia
+- Paaiškinti, kas yra MCP Apps.
+- Nuspręsti, kada naudoti MCP Apps.
+- Sukurti ir integruoti savo MCP Apps.
 
-Idėja su MCP Programėlėmis yra pateikti atsakymą, kuris iš esmės yra komponentas, skirtas renderinti. Toks komponentas gali turėti tiek vizualizacijas, tiek interaktyvumą, pavyzdžiui, mygtukų paspaudimus, vartotojo įvestį ir daugiau. Pradėkime nuo serverio pusės ir mūsų MCP Serverio. Norėdamas sukurti MCP Programėlės komponentą, turi sukurti įrankį, bet ir programėlės resursą. Šios dvi dalys sujungiamos per resourceUri.
+## MCP Apps – kaip tai veikia
 
-Štai pavyzdys. Pabandykime vizualizuoti, kas įeina ir ką atlieka kurios dalys:
+MCP Apps idėja – pateikti atsakymą, kuris iš esmės yra atvaizduojamas komponentas. Toks komponentas gali būti ir vizualus, ir interaktyvus, pvz., reaguoti į mygtukų paspaudimus, naudotojo įvestį ir kt. Pradėkime nuo serverio pusės ir mūsų MCP serverio. Norint sukurti MCP App komponentą, reikia sukurti įrankį ir programos išteklių. Šias dvi dalis susieja resourceUri. 
+Toliau pateikti fragmentai iliustruoja atskiras dalis; naudokite
+[visą pavyzdį](./code/typescript/README.md) visiems importams, išteklių
+registracijai ir paleidimo instrukcijoms.
+
+Štai pavyzdys. Pabandykime įsivaizduoti, kas čia vyksta ir ką daro skirtingos dalys:
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -27,43 +49,44 @@ src/
 mcp-app.html -- the user interface
 ```
 
-Šis vaizdas aprašo komponento kūrimo architektūrą ir jo logiką.
+Ši schema vaizduoja komponento ir jo logikos kūrimo architektūrą.
 
 ```mermaid
 flowchart LR
-  subgraph Backend[Backend: MCP Serveris]
-    T["Įrašyti įrankius: registerAppTool()"]
-    C["Įrašyti komponento išteklių: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[Tėvinis tinklalapis]
-    H[Įrankių programa]
-    IFRAME[IFrame konteineris]
-    H -->|Įterpti MCP programos vartotojo sąsają| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[Frontendas: MCP programa IFrame viduje]
-    UI["Vartotojo sąsaja: mcp-app.html"]
-    EH["Įvykių tvarkyklės: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|Spustelėjimas sukelia serverio įrankio kvietimą| T
-  T -->|Įrankio rezultatų duomenys| EH
-  EH -->|Siųsti žinutę tėviniam puslapiui| H
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
 ```
-Pabandykime aprašyti atsakomybes atitinkamai backend ir frontend pusėse.
 
-### Backend'as
+Toliau aprašykime atitinkamai serverio ir naudotojo sąsajos atsakomybes.
 
-Čia turime įvykdyti dvi užduotis:
+### Serverio pusė
+
+Čia turime atlikti du dalykus:
 
 - Užregistruoti įrankius, su kuriais norime sąveikauti.
-- Apibrėžti komponentą.
+- Apibrėžti komponentą. 
 
 **Įrankio registravimas**
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Susieja šį įrankį su jo UI resursu
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -85,16 +108,16 @@ registerAppTool(
 
 ```
 
-Aukščiau pateiktas kodas aprašo elgesį, kai atskleidžiamas įrankis pavadinimu `get-time`. Jis neturi įvesties, bet grąžina esamą laiką. Turime galimybę apibrėžti `inputSchema` įrankiams, kur reikia priimti vartotojo įvestį.
+Ankstesniame kode aprašoma elgsena: jame pateikiamas įrankis, pavadintas `get-time`. Jis nepriima įvesties, bet grąžina dabartinį laiką. Įrankiams taip pat galime apibrėžti `inputSchema` , kad būtų galima priimti naudotojo įvestį. 
 
 **Komponento registravimas**
 
-Ta pati faile, taip pat turime užregistruoti komponentą:
+Tame pačiame faile taip pat turime užregistruoti komponentą:
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// Užregistruokite resursą, kuris grąžina sujungtą HTML/JavaScript vartotojo sąsajai.
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -112,18 +135,18 @@ registerAppResource(
 );
 ```
 
-Atkreipk dėmesį į `resourceUri`, kuri sujungia komponentą su jo įrankiais. Įdomu yra ir callback funkcija, kur įkeliame UI failą ir grąžiname komponentą.
+Atkreipkite dėmesį, kad nurodome `resourceUri` komponentui susieti su jo įrankiais. Taip pat svarbi iškvietimo funkcija, kuri įkelia naudotojo sąsajos failą ir grąžina komponentą.
 
-### Komponento frontend'as
+### Komponento naudotojo sąsaja
 
-Kaip ir backend'e, yra dvi dalys:
+Kaip ir serverio pusėje, čia yra dvi dalys:
 
-- Frontend'as parašytas grynai HTML kalba.
-- Kodas, kuris apdoroja įvykius ir sprendžia, ką daryti - pavyzdžiui, kviesti įrankius ar siųsti žinutes tėvinio lango atžvilgiu.
+- Naudotojo sąsaja, sukurta vien HTML.
+- Kodas, apdorojantis įvykius ir nurodantis, ką daryti, pvz., iškviesti įrankius ar siųsti pranešimus pagrindiniam langui.
 
 **Naudotojo sąsaja**
 
-Pažiūrėkime į naudotojo sąsają.
+Pažvelkime į naudotojo sąsają.
 
 ```html
 <!-- mcp-app.html -->
@@ -143,51 +166,76 @@ Pažiūrėkime į naudotojo sąsają.
 </html>
 ```
 
-**Įvykių prijungimas**
+**Įvykių susiejimas**
 
-Paskutinė dalis yra įvykių prijungimas. Tai reiškia, kad identifikuojame, kuri naudotojo sąsajos dalis privalo turėti įvykių apdorojimą ir ką daryti, kai įvykiai kyla:
+Paskutinė dalis – įvykių susiejimas. Tai reiškia, kad nustatome, kuriai naudotojo sąsajos daliai reikia įvykių apdorojimo funkcijų ir ką daryti, kai įvykiai suveikia:
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// Gauti elemento nuorodas
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// Sukurti programos egzempliorių
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// Apdoroti įrankio rezultatus iš serverio. Nustatykite prieš `app.connect()`, kad būtų išvengta
-// pradinio įrankio rezultato praleidimo.
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// Prijungti mygtuko paspaudimą
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` leidžia vartotojo sąsajai prašyti naujų duomenų iš serverio
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// Prisijungti prie šeimininko
+// Connect to host
 app.connect();
 ```
 
-Kaip matyti iš aukščiau pateikto kodo, tai yra įprasta DOM elementų prijungimo prie įvykių tvarka. Verta paminėti kvietimą `callServerTool`, kuris galiausiai kviečia įrankį backend'e.
+Kaip matote aukščiau, tai įprastas kodas, susiejantis DOM elementus su įvykiais. Verta atkreipti dėmesį į iškvietimą `callServerTool` , kuris galiausiai iškviečia serverio pusėje esantį įrankį.
 
-## Darbas su vartotojo įvestimi
+## Pagrindiniai kompiuteriai su MCP Apps palaikymu ir be jo
 
-Iki šiol matėme komponentą, kuriame mygtuko paspaudimas kviečia įrankį. Pažiūrėkime, ar galime pridėti daugiau naudotojo sąsajos elementų, pavyzdžiui, įvesties lauką, ir ar galime perduoti argumentus įrankiui. Įgyvendinkime DUK funkcionalumą. Štai kaip tai turėtų veikti:
+MCP Apps yra pasirenkamas stabilus plėtinys, pavadintas `io.modelcontextprotocol/ui`.
+Jį palaikantis pagrindinis kompiuteris apie plėtinį praneša
+`io.modelcontextprotocol/clientCapabilities` kiekvienoje užklausoje. Puslapyje
+[„Plėtinių apžvalga“](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+nurodoma, kad jei plėtinys nepateiktas, reikia laikyti, jog jis nepalaikomas, ir kad serveris, teikiantis
+naudotojo sąsaja papildytus įrankius, vis tiek turėtų grąžinti prasmingą tekstinį turinį klientams, kurie
+nepalaiko naudotojo sąsajos plėtinio.
 
-- Turėtų būti mygtukas ir įvesties elementas, į kurį vartotojas įrašo raktažodį paieškai, pavyzdžiui, "Shipping". Tai turėtų kviesti įrankį backend'e, kuris atliktų paiešką DUK duomenyse.
+| Veiksmas | Pagrindinis kompiuteris, pranešantis apie plėtinį `io.modelcontextprotocol/ui` | Pagrindinis kompiuteris be plėtinio |
+| --- | --- | --- |
+| Įrankių sąrašo pateikimas | Nuskaito `_meta.ui.resourceUri` ir gali iš anksto įkelti `ui://` išteklių. | Mato įprastą įrankį, o naudotojo sąsajos metaduomenys jam nereikalingi. |
+| Įrankio iškvietimas | Atvaizduoja naudotojo sąsajos išteklių, paprastai izoliuotoje iframe srityje, kuriai taikoma `_meta.ui.csp`, ir perduoda jam rezultatą. | Rodo tik įrankio `content`, pvz., laiko eilutę iš `get-time`. |
+| Tolesni veiksmai | Programa iškviečia `callServerTool()` per pagrindinį kompiuterį. | Modelis arba naudotojas įrankius iškviečia tiesiogiai. |
+| Ką serveris gali laikyti savaime suprantamu dalyku | Tik tai, kad apie plėtinį buvo pranešta. Pagrindinis kompiuteris vis tiek gali nuspręsti jo neatvaizduoti. | Nieko apie atvaizdavimą. Tekstinis rezultatas turi būti suprantamas ir savarankiškai. |
+
+Kiekvienas šios pamokos pavyzdžio įrankis grąžina tekstinį rezultatą, todėl jis veikia ir
+pagrindiniame kompiuteryje, kuris negali atvaizduoti sąsajos. Pavyzdžio
+[serverio testas](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) naudoja paprastą SDK klientą,
+kuris nepraneša apie naudotojo sąsajos plėtinio palaikymą, iškviečia kiekvieną įrankį ir patikrina kiekvieno rezultato tekstą. Praktikoje neįtraukite informacijos tik į sąsają ir
+nelaikykite, kad protokolo palaikymas
+reiškia `2026-07-28` MCP Apps palaikymą; tikrinkite, ar apie plėtinį
+pranešta.
+
+## Naudotojo įvesties apdorojimas
+
+Iki šiol matėme komponentą su mygtuku, kurį paspaudus iškviečiamas įrankis. Pažiūrėkime, ar galime pridėti daugiau naudotojo sąsajos elementų, pavyzdžiui, įvesties lauką, ir perduoti įrankiui argumentus. Įgyvendinkime DUK paiešką. Ji turėtų veikti taip:
+
+- Turi būti mygtukas ir įvesties laukas, kuriame naudotojas įrašo paieškos raktažodį, pavyzdžiui, „Pristatymas“. Tai turėtų iškviesti serverio įrankį, kuris ieško DUK duomenyse.
 - Įrankis, palaikantis minėtą DUK paiešką.
 
-Pirmiausia pridėkime reikalingą palaikymą backend'e:
+Pirmiausia pridėkime reikiamą palaikymą serverio pusėje:
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Susieja šį įrankį su jo vartotojo sąsajos resursu
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -214,7 +264,7 @@ registerAppTool(
   );
 ```
 
-Čia matome, kaip užpildome `inputSchema` ir suteikiame jam `zod` schemą tokiu būdu:
+Čia matome, kaip užpildome `inputSchema` ir pateikiame jam `zod` schemą, kaip parodyta:
 
 ```typescript
 inputSchema: zod.object({
@@ -222,24 +272,27 @@ inputSchema: zod.object({
 })
 ```
 
-Aukščiau schemoje deklaruojame, kad turime įvesties parametrą pavadinimu `query`, kuris yra neprivalomas ir turi numatytą reikšmę "shipping".
+Pirmiau pateiktoje schemoje deklaruojame įvesties parametrą, pavadintą `query` ir nurodome, kad jis yra neprivalomas, o numatytoji reikšmė – „shipping“. 
 
-Gerai, pereikime prie *mcp-app.html* ir pažiūrėkime, kokią sąsają turime sukurti:
+Gerai, pereikime prie *mcp-app.html* ir pažiūrėkime, kokią naudotojo sąsają turime sukurti:
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Puiku, dabar turime įvesties elementą ir mygtuką. Eime prie *mcp-app.ts* prijungti šiuos įvykius:
+Matoma etiketė nurodo įvesties paskirtį. Toliau susiekime įvykius faile
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -249,84 +302,88 @@ getFaqBtn.addEventListener("click", async () => {
 });
 ```
 
-Aukščiau esančiame kode mes:
+Aukščiau pateiktame kode:
 
-- Kuriame nuorodas į interaktyvius UI elementus.
-- Apdorojame mygtuko paspaudimą: nuskaityti įvesties elementą ir kviečiame `app.callServerTool()` su `name` ir `arguments`, kuriuose argumentai perduoda `query` reikšmę.
+- Sukuriame nuorodas į interaktyvius naudotojo sąsajos elementus.
+- Apdorojame mygtuko paspaudimą, nuskaitome įvesties elemento reikšmę ir taip pat iškviečiame `app.callServerTool()` su `name` ir `arguments` , o pastarajam perduodame `query` kaip reikšmę. 
 
-Kas vyksta kai kviečiama `callServerTool` - tai siunčiama žinutė tėviniam langui, o tas langas galiausiai kviečia MCP Serverį.
+Iškvietus `callServerTool` išsiunčiamas pranešimas pagrindiniam langui, o šis galiausiai iškviečia MCP serverį.
 
-### Išbandykite tai
+### Išbandykite
 
-Išbandę turėtume matyti kažką panašaus:
+Išbandę dabar turėtume matyti štai ką:
+Šie vaizdai iliustruoja pavyzdį; pagrindinių kompiuterių sąsajos gali skirtis.
 
-![](../../../../translated_images/lt/faq.f78abe6b2cc68c83.webp)
+![DUK užklausos laukas, įkėlimo atsakymas ir mygtukas „Get FAQ Response“](../../../../translated_images/lt/faq.f78abe6b2cc68c83.webp)
 
-o štai pavyzdys su įvestimi kaip "warranty":
+o štai bandymas įvesti, pavyzdžiui, „warranty“
 
-![](../../../../translated_images/lt/faq-input.3e276f1c3d7e061e.webp)
+![Garantijos užklausa, kurioje pateiktas vienų metų garantijos atsakymas ir serverio laikas](../../../../translated_images/lt/faq-input.3e276f1c3d7e061e.webp)
 
-Norėdami paleisti šį kodą, eikite į [Kodo skyrių](./code/README.md)
+Norėdami paleisti šį kodą, eikite į [kodo skyrių](./code/README.md)
 
 ## Testavimas Visual Studio Code
 
-Visual Studio Code puikiai palaiko MCP Programėles ir yra vienas iš paprasčiausių būdų jas testuoti. Norėdami naudoti Visual Studio Code, pridėkite serverio įrašą į *mcp.json* tokiu būdu:
+Veikiant pavyzdiniam serveriui pasirinkite **Copilot** kaip VS Code sesijos
+tikslą. Paleiskite **MCP: Add Server**, pasirinkite **HTTP**, ir įveskite
+`http://127.0.0.1:3001/mcp`. Pavadinkite serverį, tada pasirinkite **Global** >
+**Copilot Global**. Prieš sutikdami peržiūrėkite visus patikimumo patvirtinimo pranešimus. Kitus konfigūracijos paskirties variantus rasite
+[konfigūracijos nuorodoje](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Paprašykite pagrindinio kompiuterio naudoti `get-faq` ir peržiūrėkite iškvietimo įrankiu informaciją. Modelio
+pasirinkimas ir pagrindinio kompiuterio sąsaja gali skirtis:
 
-Tuomet paleiskite serverį, turėtumėte galėti bendrauti su savo MCP Programėle per Pokalbių Langą, jei turite įdiegę GitHub Copilot.
+![VS Code prašo leidimo paleisti įrankį „Search FAQ“.](../../../../translated_images/lt/vscode-run.16cbab9436499f32.webp)
 
-Jį galima iškviesti per užklausą, pavyzdžiui "#get-faq":
+Pavyzdžiui, pagrindinis kompiuteris gali atvaizduoti DUK sąsają:
 
-![Visual Studio run prompt](../../../../translated_images/lt/vscode-run.16cbab9436499f32.webp)
-
-Ir, kaip kai paleidote per naršyklę, ji atvaizduojama taip pat:
-
-![UI Visual Studio Code](../../../../translated_images/lt/vscode-ui.f2771dcfce25ca0f.webp)
+![DUK sąsaja VS Code su garantijos atsakymu.](../../../../translated_images/lt/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Užduotis
 
-Sukurkite akmens, popieriaus, žirklių žaidimą. Jame turėtų būti:
+Sukurkite žaidimą „akmuo, popierius, žirklės“. Jame turi būti:
 
-UI:
+Naudotojo sąsaja:
 
-- Išskleidžiamas sąrašas su pasirinkimais
-- Mygtukas, skirtas pateikti pasirinkimą
-- Žymė, rodanti, kas ką pasirinko ir kas laimėjo
+- išskleidžiamasis sąrašas su pasirinkimais
+- mygtukas pasirinkimui pateikti
+- žyma, rodanti, kas ką pasirinko ir kas laimėjo
 
-Serverio pusė:
+Serveris:
 
-- Įrankis rock paper scissor, kuris priima "choice" kaip įvestį. Jis taip pat turėtų sugeneruoti kompiuterio pasirinkimą ir nustatyti laimėtoją
+- turi būti įrankis „akmuo, popierius, žirklės“, kuris priima įvestį „choice“. Jis taip pat turi parinkti kompiuterio ėjimą ir nustatyti laimėtoją
 
 ## Sprendimas
 
 [Sprendimas](./assignment/README.md)
 
-## Apibendrinimas
+## Santrauka
 
-Sužinojome apie naują MCP Programėlių paradigmą. Tai naujas požiūris, leidžiantis MCP Serveriams turėti nuomonę ne tik apie duomenis, bet ir apie tai, kaip tie duomenys turi būti pateikiami.
+MCP Apps leidžia serveriui kartu su duomenimis pateikti sąsają. Pagrindinis kompiuteris gali
+atvaizduoti sąsają iframe srityje ir perduoti jos pranešimus serveriui.
+JavaScript ir React bibliotekos padeda valdyti šį ryšį.
 
-Be to, sužinojome, kad šios MCP Programėlės yra talpinamos iFrame'e ir kad bendraudamos su MCP Serveriais jos turi siųsti žinutes tėviniam interneto programėlei. Yra keletas bibliotekų tiek grynam JavaScript, tiek React ir kitoms, kurios palengvina šią komunikaciją.
+## Pagrindinės išvados
 
-## Svarbiausios mintys
+Štai ką sužinojote:
 
-Štai ką išmokote:
+- MCP Apps yra naujas standartas, kuris gali būti naudingas, kai norite pateikti ir duomenis, ir naudotojo sąsajos funkcijas.
+- Pagrindiniai kompiuteriai gali izoliuoti programų sąsajas iframe srityje. Vien izoliacijos nepakanka, kad
+  nereikėtų peržiūrėti programos, jos leidimų ir pagrindinio kompiuterio saugos priemonių.
 
-- MCP Programėlės yra naujas standartas, naudingas, kai norite siųsti tiek duomenis, tiek naudotojo sąsajos funkcijas.
-- Tokios programėlės dėl saugumo veikia iFrame'e.
+## Pasitikrinkite, ar supratote
+
+Ar vien programos patalpinimas iframe srityje reiškia, kad ja saugu pasitikėti? Ne. Taip pat peržiūrėkite
+programą, leidimus, pranešimų apdorojimą ir pagrindinio kompiuterio saugos priemones.
 
 ## Kas toliau
 
-- [4 skyrius](../../04-PracticalImplementation/README.md)
+Grįžkite į [mokymosi kelią](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors stengiamės užtikrinti tikslumą, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Pirminis dokumentas gimtąja kalba turi būti laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojamas profesionalus žmogaus vertimas. Mes neatskaitingi už bet kokius nesusipratimus ar neteisingus aiškinimus, kylančius naudojant šį vertimą.
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,68 +1,103 @@
-# Nghiên cứu trường hợp: Phơi bày REST API trong API Management như một máy chủ MCP
+# Nghiên cứu tình huống: Đưa REST API vào API Management dưới dạng máy chủ MCP
 
-Azure API Management là một dịch vụ cung cấp một Gateway trên đỉnh các Điểm cuối API của bạn. Cách hoạt động là Azure API Management hoạt động như một proxy trước các API của bạn và có thể quyết định làm gì với các yêu cầu đến.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Bằng cách sử dụng nó, bạn thêm một loạt các tính năng như:
+**Cấp độ:** Trung cấp. **Thời lượng:** 20–40 phút, không tính thời gian thiết lập tài khoản và
+cấp phát đám mây. Hãy hoàn thành [tài liệu tình huống](./docs-mcp/README.md)
+và xem trước [bảo mật](../02-Security/README.md) . Bài thực hành miễn phí
+bên dưới chỉ yêu cầu kịch bản ví dụ; phần hướng dẫn tùy chọn trên cổng thông tin
+yêu cầu có gói đăng ký Azure, một phiên bản API Management, REST API đã nhập,
+VS Code và quyền truy cập Copilot. Tài nguyên Azure có thể phát sinh phí.
 
-- **Bảo mật**, bạn có thể sử dụng mọi thứ từ khóa API, JWT đến định danh được quản lý.
-- **Giới hạn tần suất**, một tính năng tuyệt vời là có thể quyết định bao nhiêu cuộc gọi được phép qua trong một đơn vị thời gian nhất định. Điều này giúp đảm bảo tất cả người dùng có trải nghiệm tốt và cũng tránh dịch vụ của bạn bị quá tải với các yêu cầu.
-- **Mở rộng & Cân bằng tải**. Bạn có thể thiết lập một số điểm cuối để cân bằng tải và bạn cũng có thể quyết định cách "cân bằng tải".
-- **Các tính năng AI như caching ngữ nghĩa**, giới hạn token và giám sát token và nhiều hơn nữa. Đây là các tính năng tuyệt vời giúp cải thiện khả năng phản hồi cũng như giúp bạn kiểm soát việc tiêu thụ token của mình. [Đọc thêm tại đây](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Điểm cuối API là địa chỉ của một thao tác. Cổng nằm phía trước một
+API và áp dụng các quy tắc đã cấu hình cho yêu cầu. Mã thông báo web JSON (JWT) có thể mang theo
+các xác nhận quyền được dùng để ủy quyền; giới hạn tốc độ giới hạn số yêu cầu trong một khoảng thời gian.
 
-## Tại sao chọn MCP + Azure API Management?
+## Mục tiêu học tập
 
-Model Context Protocol đang nhanh chóng trở thành tiêu chuẩn cho các ứng dụng AI có tính chủ động và cách phơi bày công cụ cũng như dữ liệu theo một cách nhất quán. Azure API Management là lựa chọn tự nhiên khi bạn cần "quản lý" các API. Các Máy chủ MCP thường tích hợp với các API khác để giải quyết các yêu cầu đến một công cụ ví dụ. Vì vậy, kết hợp Azure API Management và MCP rất hợp lý.
+- Giải thích cách một thao tác API trở thành công cụ MCP thông qua cổng.
+- Chọn một thao tác chỉ đọc và xác định nhu cầu truy cập cũng như giới hạn tốc độ của thao tác đó.
+
+Azure API Management đặt một cổng phía trước các API. Tùy theo cấu hình,
+cổng có thể kiểm tra thông tin xác thực, giới hạn tốc độ yêu cầu và định tuyến
+yêu cầu đến các điểm cuối phụ trợ. Dịch vụ này cũng cung cấp
+[các tính năng cổng AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+
+## Vì sao kết hợp MCP với Azure API Management?
+
+Công cụ MCP có thể sử dụng một thao tác API hiện có. API Management hiển thị các thao tác được chọn
+thông qua máy chủ MCP, đồng thời áp dụng các chính sách cổng mà bạn cấu hình.
 
 ## Tổng quan
 
-Trong trường hợp sử dụng cụ thể này, chúng ta sẽ học cách phơi bày các điểm cuối API như một Máy chủ MCP. Bằng cách này, chúng ta có thể dễ dàng biến các điểm cuối này thành một phần của ứng dụng có tính chủ động đồng thời tận dụng các tính năng từ Azure API Management.
+Tình huống này tìm hiểu cách hiển thị các thao tác API được chọn dưới dạng công cụ MCP.
 
-## Các tính năng chính
+Quy trình tùy chọn trên cổng thông tin làm theo
+[hướng dẫn về API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Cần kiểm tra riêng khả năng hỗ trợ bản sửa đổi mục tiêu của triển khai.
+Để xác minh khả năng hỗ trợ MCP 2026-07-28 cho điểm cuối Streamable HTTP,
+hãy dùng ứng dụng khách SDK hiện đại tuân thủ nghiêm ngặt
+để gửi `server/discover`, kiểm tra `supportedVersions`và chạy thử
+`tools/list` cùng một thao tác chỉ đọc `tools/call`. Ứng dụng
+[khách dùng trong tài liệu](./docs-mcp/solution/python/README.md) minh họa
+ranh giới khám phá; triển khai APIM cũng cần thiết lập xác thực riêng.
 
-- Bạn chọn các phương thức điểm cuối bạn muốn phơi bày như công cụ.
-- Các tính năng bổ sung bạn nhận được phụ thuộc vào những gì bạn cấu hình trong phần chính sách cho API của bạn. Nhưng ở đây chúng tôi sẽ chỉ bạn cách thêm giới hạn tần suất.
+## Tính năng chính
 
-## Bước chuẩn bị: nhập một API
+- Chọn những thao tác được hiển thị dưới dạng công cụ.
+- Cấu hình các chính sách, chẳng hạn như giới hạn tốc độ, cho những thao tác đó.
 
-Nếu bạn đã có API trong Azure API Management rồi thì tuyệt vời, bạn có thể bỏ qua bước này. Nếu chưa, xem liên kết sau, [nhập API vào Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+## Thực hành mà không cần triển khai
 
-## Phơi bày API như Máy chủ MCP
+Hãy tưởng tượng một API có `GET /orders/{id}` và `DELETE /orders/{id}`. Chọn thao tác
+chỉ đọc `GET` làm công cụ đầu tiên. Ghi lại mã đơn hàng bắt buộc,
+quyền cần thiết của người gọi và điều gì sẽ xảy ra khi không tìm thấy
+đơn hàng. Giới hạn tốc độ giúp bảo vệ năng lực xử lý nhưng không cấp quyền truy cập; đừng
+hiển thị thao tác xóa nếu không có nhu cầu nghiệp vụ và phê duyệt rõ ràng.
 
-Để phơi bày các điểm cuối API, hãy làm theo các bước sau:
+## Tùy chọn: Nhập API
 
-1. Điều hướng đến Azure Portal và địa chỉ sau <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
-Điều hướng đến thể hiện API Management của bạn.
+Nếu phiên bản API Management của bạn chưa có API, hãy làm theo
+[hướng dẫn Nhập và phát hành API phụ trợ](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Trong menu bên trái, chọn APIs > MCP Servers > + Tạo mới MCP Server.
+## Tùy chọn: Hiển thị API dưới dạng máy chủ MCP
 
-1. Trong API, chọn một REST API để phơi bày như một máy chủ MCP.
+Để hiển thị các điểm cuối API, hãy làm theo các bước sau:
 
-1. Chọn một hoặc nhiều Hoạt động API để phơi bày như công cụ. Bạn có thể chọn tất cả các hoạt động hoặc chỉ những hoạt động cụ thể.
+1. Đi đến Cổng Azure tại địa chỉ sau <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Đi đến phiên bản API Management của bạn.
 
-    ![Chọn các phương thức để phơi bày](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. Trong menu bên trái, chọn APIs > MCP Servers > + Create new MCP Server.
+
+1. Trong mục API, chọn REST API để hiển thị dưới dạng máy chủ MCP.
+
+1. Chọn một hoặc nhiều Thao tác API để hiển thị dưới dạng công cụ. Bạn có thể chọn tất cả thao tác hoặc chỉ một số thao tác cụ thể.
+
+    ![Chọn các phương thức cần hiển thị](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Chọn **Tạo**.
 
-1. Điều hướng đến tùy chọn menu **APIs** và **MCP Servers**, bạn sẽ thấy như sau:
+1. Đi đến tùy chọn menu **APIs** và **MCP Servers**, bạn sẽ thấy nội dung sau:
 
-    ![Xem MCP Server trong vùng chính](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Xem máy chủ MCP trong ngăn chính](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    Máy chủ MCP đã được tạo và các hoạt động API được phơi bày như công cụ. Máy chủ MCP được liệt kê trong bảng MCP Servers. Cột URL hiển thị điểm cuối của máy chủ MCP mà bạn có thể gọi để thử nghiệm hoặc trong ứng dụng khách.
+    Máy chủ MCP đã được tạo và các thao tác API được hiển thị dưới dạng công cụ. Máy chủ MCP xuất hiện trong ngăn MCP Servers. Cột URL hiển thị điểm cuối của máy chủ MCP mà bạn có thể gọi để kiểm tra hoặc dùng trong ứng dụng khách.
 
 ## Tùy chọn: Cấu hình chính sách
 
-Azure API Management có khái niệm cốt lõi về các chính sách nơi bạn thiết lập các quy tắc khác nhau cho các điểm cuối như ví dụ giới hạn tần suất hoặc caching ngữ nghĩa. Các chính sách này được viết bằng XML.
+Chính sách là các quy tắc XML được áp dụng cho yêu cầu. Ví dụ sau giới hạn số lần gọi
+theo địa chỉ IP của ứng dụng khách. Giới hạn tốc độ không thay thế xác thực hoặc ủy quyền.
 
-Đây là cách bạn có thể thiết lập một chính sách để giới hạn tần suất cho Máy chủ MCP của bạn:
+Sau đây là cách thiết lập chính sách giới hạn tốc độ cho máy chủ MCP:
 
-1. Trong portal, dưới APIs, chọn **MCP Servers**.
+1. Trong cổng thông tin, bên dưới APIs, chọn **MCP Servers**.
 
 1. Chọn máy chủ MCP bạn đã tạo.
 
-1. Trong menu bên trái, dưới MCP, chọn **Policies**.
+1. Trong menu bên trái, bên dưới MCP, chọn **Policies**.
 
-1. Trong trình soạn thảo chính sách, thêm hoặc chỉnh sửa các chính sách bạn muốn áp dụng cho các công cụ của máy chủ MCP. Các chính sách được định nghĩa ở định dạng XML. Ví dụ, bạn có thể thêm chính sách giới hạn cuộc gọi đến các công cụ của máy chủ MCP (trong ví dụ này, 5 cuộc gọi mỗi 30 giây cho mỗi địa chỉ IP khách). Đây là XML sẽ thực hiện giới hạn tần suất:
+1. Trong trình chỉnh sửa chính sách, thêm hoặc chỉnh sửa các chính sách bạn muốn áp dụng cho công cụ của máy chủ MCP. Chính sách được định nghĩa theo định dạng XML. Ví dụ: bạn có thể thêm chính sách giới hạn số lần gọi đến các công cụ của máy chủ MCP (trong ví dụ này là 5 lần gọi trong mỗi 30 giây cho từng địa chỉ IP của ứng dụng khách). Sau đây là XML dùng để giới hạn tốc độ:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Azure API Management có khái niệm cốt lõi về các chính sách nơi b�
     />
     ```
 
-    Đây là hình ảnh của trình soạn thảo chính sách:
+    Đây là hình ảnh trình chỉnh sửa chính sách:
 
-    ![Trình soạn thảo chính sách](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Thử nghiệm
+## Thử ngay
 
-Chúng ta hãy đảm bảo Máy chủ MCP của mình hoạt động như ý muốn.
+Hãy kiểm tra xem máy chủ MCP có hoạt động như mong đợi không.
 
 > [!NOTE]
-> Azure API Management hiện tại phơi bày máy chủ này thông qua endpoint HTTP Streamable `/mcp`. 
-> Giao thức cũ HTTP+SSE `/sse` đã bị ngừng dùng và 
-> chỉ nên sử dụng với các client cũ kỹ.
+> Hiện Azure API Management cung cấp máy chủ này thông qua điểm cuối
+> HTTP `/mcp` Streamable. Cơ chế truyền tải HTTP+SSE `/sse` cũ hơn đã bị khai tử và
+> chỉ nên dùng với các ứng dụng khách cũ.
 
-Để làm điều này, chúng ta sẽ sử dụng Visual Studio Code và GitHub Copilot với chế độ Agent của nó. Chúng ta sẽ thêm máy chủ MCP vào một *mcp.json*. Bằng cách này, Visual Studio Code sẽ hoạt động như một client có khả năng chủ động và người dùng cuối có thể nhập prompt và tương tác với máy chủ đó.
+VS Code với GitHub Copilot là ứng dụng máy chủ; ứng dụng này tạo một ứng dụng khách MCP
+cho mỗi máy chủ đã cấu hình. Để thiết lập gốc, hãy dùng **MCP: Add Server** và lưu
+máy chủ vào **Copilot Global** hoặc, nếu có tùy chọn, vào gốc không gian làm việc `.mcp.json`.
+Các vị trí gốc này sử dụng `mcpServers` lược đồ:
 
-Hãy xem cách thêm máy chủ MCP trong Visual Studio Code:
-
-1. Sử dụng lệnh MCP: **Add Server từ Command Palette**.
-
-1. Khi được yêu cầu, chọn loại máy chủ: **HTTP (HTTP hoặc Server Sent Events)**.
-
-1. Nhập URL HTTP Streamable hiển thị cho máy chủ MCP trong API Management.
-    Ví dụ:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Nhập một ID máy chủ tùy chọn. Đây không phải là giá trị quan trọng nhưng sẽ giúp bạn nhớ đây là instance máy chủ nào.
-
-1. Chọn lưu cấu hình vào cài đặt workspace hay cài đặt người dùng.
-
-  - **Cài đặt workspace** - Cấu hình máy chủ sẽ được lưu trong tập tin .vscode/mcp.json chỉ có trong workspace hiện tại.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Cài đặt người dùng** - Cấu hình máy chủ sẽ được thêm vào tập tin *settings.json* toàn cục và có sẵn trong tất cả các workspace. Cấu hình trông như sau:
+Không dùng `.vscode/mcp.json` cho thiết lập Copilot mới. Tệp do trình chỉnh sửa quản lý đó
+sử dụng `servers` lược đồ cho Local harness đã bị khai tử. Xem
+[hướng dẫn cấu hình MCP của VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+để biết các vị trí hiện tại và thông tin chi tiết về khả năng tương thích.
 
-    ![Cài đặt người dùng](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Nếu sản phẩm APIM của bạn yêu cầu khóa đăng ký, hãy cấu hình
+**Ocp-Apim-Subscription-Key**. Cơ chế truy cập dành riêng cho APIM này không phải là
+mã thông báo OAuth bearer. Cung cấp khóa mà không có `Bearer` tiền tố và không lưu khóa
+trong tệp cấu hình dùng chung. Cấu hình gốc có thể tham chiếu đến một
+biến môi trường:
 
-1. Bạn cũng cần thêm cấu hình, một header để đảm bảo xác thực đúng đến Azure API Management. Nó sử dụng một header có tên **Ocp-Apim-Subscription-Key**.
-
-    - Đây là cách bạn có thể thêm nó vào cài đặt:
-
-    ![Thêm header để xác thực](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), điều này sẽ khiến một prompt hiển thị yêu cầu bạn nhập giá trị khóa API mà bạn có thể tìm thấy trong Azure Portal cho thể hiện Azure API Management của bạn.
-
-   - Để thêm nó vào *mcp.json*, bạn có thể thêm như sau:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Đặt `APIM_KEY` trong môi trường khả dụng cho máy chủ Copilot. Đối với
+triển khai MCP được bảo vệ bằng OAuth, hãy làm theo
+[hướng dẫn bảo mật MCP của APIM](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+và [đặc tả ủy quyền MCP hiện hành](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+khóa đăng ký không thể thay thế cho việc ủy quyền người dùng.
+
+Ảnh chụp màn hình APIM trong các liên kết minh họa thiết lập cũ do trình chỉnh sửa quản lý và có thể
+không khớp với giao diện Copilot hiện tại. Các bước giao diện VS Code và điểm cuối từ xa chưa
+được kiểm thử trong bài học này.
 
 ### Sử dụng chế độ Agent
 
-Bây giờ ta đã thiết lập xong trong cài đặt hay trong *.vscode/mcp.json*. Hãy thử nghiệm.
+Sau khi thêm máy chủ thông qua vị trí gốc của Copilot, hãy mở chế độ Agent
+và kiểm tra xem các công cụ của máy chủ có được liệt kê hay không. Giao diện hiện tại có thể khác
+với ảnh chụp màn hình được liên kết, vốn minh họa quy trình thiết lập cũ.
 
-Sẽ có một biểu tượng Công cụ như sau, nơi các công cụ được phơi bày từ máy chủ của bạn được liệt kê:
+Bạn sẽ thấy biểu tượng Tools như sau, nơi liệt kê các công cụ được hiển thị từ máy chủ:
 
-![Công cụ từ máy chủ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+![Các công cụ từ máy chủ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Nhấn biểu tượng công cụ và bạn sẽ thấy danh sách các công cụ như sau:
+1. Nhấp vào biểu tượng công cụ để xem danh sách công cụ như sau:
 
     ![Công cụ](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Nhập một prompt trong hộp chat để gọi công cụ. Ví dụ, nếu bạn đã chọn một công cụ để lấy thông tin về một đơn hàng, bạn có thể hỏi đại lý về đơn hàng đó. Đây là ví dụ prompt:
+1. Nhập lời nhắc vào cuộc trò chuyện để gọi công cụ. Ví dụ: nếu bạn chọn công cụ lấy thông tin về đơn hàng, bạn có thể hỏi tác nhân về một đơn hàng. Đây là ví dụ về lời nhắc:
 
     ```text
     get information from order 2
     ```
 
-    Bạn sẽ được hiển thị một biểu tượng công cụ hỏi bạn có muốn tiếp tục gọi công cụ không. Chọn tiếp tục chạy công cụ, bạn sẽ thấy kết quả như sau:
+    Lúc này, bạn sẽ thấy biểu tượng công cụ yêu cầu xác nhận trước khi gọi công cụ. Chọn tiếp tục chạy công cụ; bạn sẽ thấy kết quả như sau:
 
-    ![Kết quả từ prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **Những gì bạn thấy ở trên phụ thuộc vào các công cụ bạn đã thiết lập, nhưng ý tưởng là bạn nhận được phản hồi bằng văn bản như trên**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Kiểm tra và khắc phục sự cố
+
+Với công cụ chỉ đọc thông tin đơn hàng, hãy chờ nhận được phản hồi về đơn hàng mà người gọi được
+ủy quyền đọc hoặc một lỗi rõ ràng nếu đơn hàng không tồn tại. Phản hồi cụ thể
+phụ thuộc vào hệ thống phụ trợ; mã đơn hàng trong ví dụ không đảm bảo tồn tại.
+Nếu máy chủ không xuất hiện trong VS Code, hãy kiểm tra URL và cấu hình theo
+[hướng dẫn cấu hình MCP của VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Nếu yêu cầu bị từ chối, hãy kiểm tra khóa đăng ký APIM và chính sách ủy quyền;
+không bao giờ dán khóa vào tệp được quản lý bằng hệ thống kiểm soát phiên bản. Nếu khám phá không thành công, hãy xác minh
+phiên bản giao thức được cổng đã triển khai hỗ trợ thay vì mặc định rằng điểm cuối
+HTTP đang dùng là phiên bản hiện hành.
+
+## Tóm tắt
+
+Cổng hiển thị các thao tác API được chọn dưới dạng công cụ và áp dụng các chính sách
+đã cấu hình. Việc chọn thao tác, ủy quyền và giới hạn tốc độ là những quyết định riêng biệt.
+Khi không còn cần đến các tài nguyên được tạo cho bài thực hành này, hãy xóa chúng theo
+chính sách dọn dẹp và lưu giữ của tổ chức bạn.
 
 
 ## Tài liệu tham khảo
 
-Đây là cách bạn có thể tìm hiểu thêm:
+Sau đây là một số tài liệu để tìm hiểu thêm:
 
 - [Hướng dẫn về Azure API Management và MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Ví dụ Python: Bảo vệ các máy chủ MCP từ xa bằng Azure API Management (thử nghiệm)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Mẫu Python: Bảo mật máy chủ MCP từ xa bằng Azure API Management (thử nghiệm)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Phòng thí nghiệm ủy quyền client MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Bài thực hành về ủy quyền ứng dụng khách MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Sử dụng tiện ích mở rộng Azure API Management cho VS Code để nhập và quản lý API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Dùng phần mở rộng Azure API Management cho VS Code để nhập và quản lý API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Đăng ký và khám phá các máy chủ MCP từ xa trong Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Kho lưu trữ tuyệt vời thể hiện nhiều khả năng AI với Azure API Management
-- [Hội thảo AI Gateway](https://azure-samples.github.io/AI-Gateway/) Chứa các buổi hội thảo sử dụng Azure Portal, là cách tuyệt vời để bắt đầu đánh giá các khả năng AI.
+- [Đăng ký và khám phá máy chủ MCP từ xa trong Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Cổng AI](https://github.com/Azure-Samples/AI-Gateway) Kho lưu trữ tuyệt vời minh họa nhiều khả năng AI với Azure API Management
+- [Các hội thảo thực hành về Cổng AI](https://azure-samples.github.io/AI-Gateway/)  Có các hội thảo sử dụng Cổng Azure, một cách tuyệt vời để bắt đầu đánh giá các khả năng AI.
 
 ## Tiếp theo là gì
 
-- Quay lại: [Tổng quan các nghiên cứu trường hợp](./README.md)
-- Tiếp theo: [Đại lý du lịch AI Azure](./travelagentsample.md)
+- Tình huống tùy chọn trước đó: [Azure DevOps và YouTube](./UpdateADOItemsFromYT.md)
+- Tình huống tùy chọn tiếp theo: [Đăng nội dung lên mạng xã hội](./publora-social-publishing.md)
+- Quay lại: [Tổng quan về các nghiên cứu tình huống](./README.md)
 
 ---
 

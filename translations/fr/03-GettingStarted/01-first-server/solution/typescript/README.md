@@ -62,7 +62,7 @@ Une fois le serveur connecté :
 L’inspecteur que vous avez exécuté est une application Node.js. Vous pouvez aussi le lancer en mode CLI en exécutant la commande suivante :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
 Cette commande affiche la liste des outils du serveur. Le résultat comprend un outil `add` avec des entrées numériques
@@ -97,7 +97,7 @@ Cette commande affiche la liste des outils du serveur. Le résultat comprend un 
 Pour appeler un outil, saisissez :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 Le texte renvoyé inclut `3`, comme ci-dessous ; des métadonnées supplémentaires
@@ -117,7 +117,7 @@ peuvent apparaître :
 Pour lire la ressource de salutation, saisissez :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
 ```
 
 Le contenu renvoyé comprend une salutation, comme ci-dessous ; des métadonnées supplémentaires
@@ -139,9 +139,9 @@ peuvent apparaître :
 
 ## Dépannage
 
-Si votre registre npm ne trouve pas Inspector 2.17.0, utilisez les
+Si votre registre npm ne trouve pas Inspector 2.18.0, utilisez les
 [instructions de compilation à partir des sources](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
-pour compiler plutôt son CLI. Le CLI compilé à partir des sources est distinct de l’interface web.
+pour compiler son interface en ligne de commande à la place. L’interface en ligne de commande compilée à partir des sources est distincte de l’interface web.
 
 ## Vérifier votre compréhension
 

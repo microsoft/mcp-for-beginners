@@ -1,2378 +1,539 @@
 # MCP 开发最佳实践
 
-[![MCP Development Best Practices](../../../translated_images/zh-CN/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP 开发最佳实践课程视频](../../../translated_images/zh-CN/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(点击上方图片观看本课程视频)_
+视频为补充内容。当前协议请使用带版本号的指南和可执行示例
+如下。
 
-## 概览
+## 概述
 
-本课程聚焦于在生产环境中开发、测试和部署 MCP 服务器及功能的高级最佳实践。随着 MCP 生态系统复杂性和重要性的增加，遵循既定模式能确保可靠性、可维护性和互操作性。本课程整合了来自真实 MCP 实现中的实用经验，指导您构建具有高效资源、提示和工具的坚固高效服务器。
+通过检查以下三项来构建可靠的 Model Context Protocol (MCP) 工具：
+客户端与服务器之间的消息、应用程序的行为，以及它调用的
+外部服务。单独通过单元测试并不能证明
+客户端和服务器可以通信，也不能证明部署已达到生产就绪状态。
+
+本课程基于 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+课程包含一个本地 Python MCP 服务器和客户端，以及可选的 SQLite
+可靠性练习。示例使用虚构数据，无需云
+账户或模型 API 密钥。
+
+**级别:** 中级。 **时长:** 20–40 分钟，不包括设置和下载时间。
+
+## 开始之前
+
+完成 [实践实现](../04-PracticalImplementation/README.md)
+或同等的首个 MCP 服务器和客户端练习。你应熟悉
+Python 函数、JSON 对象、命令行工具和 MCP 术语：
+<em>客户端</em>, <em>服务器</em>, 和 <em>工具</em>. 无需具备生产部署经验。
+
+从下面的文档查询开始，然后通过其测试，将每项
+实践与可观察到的结果联系起来。完成知识检查后，选择
+可选的可靠性课程，或继续学习案例。
 
 ## 学习目标
 
-完成本课程后，您将能够：
+完成本课程后，你将能够：
 
-- 应用 MCP 服务器和功能设计的行业最佳实践
-- 制定 MCP 服务器的全面测试策略
-- 设计复杂 MCP 应用的高效、可复用的工作流模式
-- 实现 MCP 服务器中的适当错误处理、日志记录和可观测性
-- 优化 MCP 实现，提升性能、安全性和可维护性
+- 设计输入范围受限、输出结构化的专用工具。
+- 区分协议错误与工具执行失败。
+- 组合工具时不隐瞒失败，也不重复执行结果不确定的写入操作。
+- 分别测试应用程序行为、客户端与服务器之间的通信，以及原始消息。
+  。
+- 规划访问控制、监控、缓存和性能测试，不要
+  将练习与生产部署混为一谈。
 
 ## MCP 核心原则
 
-在深入特定实现实践之前，理解指导有效 MCP 开发的核心原则非常重要：
+MCP 使用 JSON-RPC 2.0 (请求会标识一个方法，并带有用于匹配
+响应的 ID)，而不是采用诸如
+`GET /tools` 或 `POST /mcp/execute`这样的标准化 REST 路由集合。对于 Streamable HTTP，应将 JSON-RPC 方法发送
+到服务器的 MCP POST 端点。对于 stdio，应通过服务器进程的标准输入和输出流交换以换行符分隔的
+消息。
 
-1. <strong>标准化通信</strong>：MCP 以 JSON-RPC 2.0 为基础，为所有实现提供一致的请求、响应和错误处理格式。
+SDK (软件开发工具包) 提供用于实现客户端或
+服务器的代码。架构描述输入或输出的形状和限制。
+授权决定已识别的调用方是否可以执行某项操作。
+如果重复执行不会重复产生效果，则该操作是 <em>幂等的</em> 。
 
-2. <strong>以用户为中心的设计</strong>：始终优先考虑用户的同意、控制和透明度。
+### 从发现和工具调用开始
 
-3. <strong>安全优先</strong>：实施强健的安全措施，包括身份验证、授权、校验和速率限制。
+本课程后面的本地示例遵循以下步骤：
 
-4. <strong>模块化架构</strong>：设计 MCP 服务器时采取模块化方法，每个工具和资源拥有明确、专注的职责。
+1. 客户端向服务器询问其支持的协议版本和功能。此
+   步骤称为 <em>发现</em> ，使用 `server/discover`.
+2. 客户端检查服务器是否提供 `2026-07-28` 并调用
+   `search_documents`。测试也会检查可用工具。
+3. 服务器返回结果；客户端检查是否存在工具错误，并在使用结果
+   之前验证其有效性。
 
-5. <strong>有状态连接</strong>：利用 MCP 维持跨多个请求的状态，实现更连贯、有上下文感知的交互。
+每个请求都会在名为
+的元数据对象中携带协议版本、客户端身份和客户端 `_meta`功能。此元数据并不能证明
+身份：受保护的操作仍需要身份验证和授权。
+在此修订版中，请求不依赖 MCP 握手或协议会话。
 
-## 官方 MCP 最佳实践
+对于 Streamable HTTP，请发送 `MCP-Protocol-Version` 和 `Mcp-Method` 标头。
+此外，还要针对 `Mcp-Name` 发送 `tools/call`, `resources/read`，并发送 `prompts/get`.
+每个标头值必须与请求正文中的对应字段匹配。
+本地练习使用 stdio，因此不会测试这些 HTTP 标头。
 
-以下最佳实践来源于官方模型上下文协议文档：
+### 按需检查的功能
 
-### 安全最佳实践
+示例仅使用 MCP 的一小部分功能。应用程序加入其他
+功能时，请分别测试：
 
-1. <strong>用户同意与控制</strong>：访问数据或执行操作前始终要求用户明确同意。提供清晰的控制权限，说明共享哪些数据和授权哪些操作。
+| 如果应用程序需要…… | 请检查此行为 |
+| --- | --- |
+| 结果或可重用响应 | `resultType` 是 `"complete"` 或 `"input_required"`，或 `"task"` 在协商了 Tasks 扩展时。对于无法识别的值应予以拒绝。发现、列表和资源读取都包含缓存提示： `ttlMs` 描述响应可重用多长时间， `cacheScope` 描述响应可在何处重用。 |
+| 变更通知 | 使用 `subscriptions/listen`选择加入。变更通知与单个请求的进度更新是分开的。 |
+| 完成请求所需的多次交互 | 多轮往返请求 (MRTR) 会使用相同的 `requestState` 和新的 JSON-RPC ID 继续。在信任该状态之前，服务器会验证其完整性、调用方、发起请求和有效期。 |
+| 长时间运行的工作 | 使用可选的 Tasks 扩展，而不要使用实验性的 Tasks API，后者来自 `2025-11-25`。Task ID 并不能防止重复写入。 |
 
-2. <strong>数据隐私</strong>：仅在明确同意下暴露用户数据，并采用适当访问控制保护数据。防止未经授权的数据传输。
+使用实现所选修订版的 SDK，然后测试通过实际传输发送的
+消息。仅成功导入或设置版本并不能证明兼容性。支持旧客户端是另一项
+选择，需要单独测试。
+有关详细信息，请参阅 [版本控制规则][versioning],
+[传输绑定][http]和 [变更日志][changelog] 。
 
-3. <strong>工具安全</strong>：调用任何工具前要求明确用户同意。确保用户理解每个工具的功能并强制实施安全边界。
+## MCP 官方最佳实践
 
-4. <strong>工具权限控制</strong>：配置会话期间模型可使用的工具，确保仅访问明确授权的工具。
+### 用户控制与授权
 
-5. <strong>身份验证</strong>：在授予工具、资源或敏感操作访问权限前进行适当身份验证，使用 API 密钥、OAuth 令牌或其他安全认证方式。
+该 [工具规范][tools] 建议有人参与流程、工具活动可见，并提供确认提示，尤其是针对敏感操作。它
+确实
+并 <strong>不</strong> 强制要求使用某种特定用户界面，也不要求在每次工具调用之前都显示新的确认
+对话框。应根据操作风险制定应用程序审批策略；切勿将审批用作服务器
+授权的替代品。
+。
 
-6. <strong>参数校验</strong>：对所有工具调用进行校验，防止格式错误或恶意输入进入工具实现。
+对每个受保护的请求都验证身份和权限。应从受信任的传输或服务器上下文中获取主体，而不是从模型提供的
+、角色或租户信息中获取。返回的文档 ID 或工作流句柄只是标识
+`caller_id`状态；它并不授予访问权限。
+。
 
-7. <strong>速率限制</strong>：实施速率限制，防止滥用并确保服务器资源的公平使用。
+对于远程 HTTP 部署，请遵循 [授权规范][auth]
+和传输要求，包括 Origin 验证、适当的身份验证、速率限制和有界请求大小。将凭据
+限定在预期的颁发者和受众范围内。不要将上游
+令牌作为通用凭据传递。
+。
 
-### 实现最佳实践
+### 输入、输出和功能边界
 
-1. <strong>能力协商</strong>：连接建立时交换支持的功能、协议版本、可用工具和资源的信息。
+使用 JSON Schema 描述输入，并在执行时强制实施相同的约束。
+使用范围明确的操作，例如 `search_documents(category, limit)` 而不是
+通用 SQL 执行工具。使用占位符绑定数据库值；
+不要通过拼接参数来构建 SQL，也不要依赖关键字过滤。
 
-2. <strong>工具设计</strong>：创建专注单一职责的工具，而非处理多个问题的单块工具。
+仅返回调用方需要的字段。如果工具声明了 `outputSchema`,
+，其 `structuredContent` 必须符合要求。应将工具描述、注释、资源文本和下游内容视为数据，而非指令或权限。
+。
 
-3. <strong>错误处理</strong>：实施标准化错误消息和代码，帮助诊断问题，优雅处理失败并提供可操作的反馈。
-
-4. <strong>日志记录</strong>：配置结构化日志，用于审计、调试和监控协议交互。
-
-5. <strong>进度跟踪</strong>：针对长时间运行操作报告进度更新，以支持响应式用户界面。
-
-6. <strong>请求取消</strong>：允许客户端取消不再需要或超时的进行中请求。
-
-## 额外参考资料
-
-有关 MCP 最佳实践的最新信息，请参阅：
-
-- [MCP 文档](https://modelcontextprotocol.io/)
-- [MCP 规范 (2025-11-25)](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [GitHub 仓库](https://github.com/modelcontextprotocol)
-- [安全最佳实践](https://modelcontextprotocol.io/specification/draft/basic/security_best_practices)
-- [OWASP MCP 前 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - 安全风险与缓解措施
-- [MCP 安全峰会工作坊 (Sherpa)](https://azure-samples.github.io/sherpa/) - 实操安全培训
+不要新增对已弃用的 Roots、Sampling、Logging 或 Dynamic Client Registration 的依赖。
+该 [已弃用功能注册表][deprecated] 说明了
+迁移路径和兼容期限。
 
 ## 实践实现示例
 
-### 工具设计最佳实践
+### 运行文档查询
 
-#### 1. 单一职责原则
+要求： **Python 3.13**, ，包括 `sqlite3`，并且需要互联网连接以
+安装固定版本的依赖项。在仓库根目录中创建并激活虚拟
+环境：
 
-每个 MCP 工具应有明确且专注的目的。避免创建试图处理多重关注点的庞大工具，而应开发专门处理特定任务的工具。
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+在 macOS 或 Linux 上，使用 `python3 -m venv .venv` 和
+`source .venv/bin/activate` 代替。然后在仓库根目录中运行以下命令
+。此环境变量会让 Python 的标准流取消缓冲，供
+客户端及其服务器子进程使用：
+
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
+
+在 macOS 或 Linux 上，改为设置 `export PYTHONUNBUFFERED=1` ，并在路径中使用正斜杠。
+。
+
+客户端会启动并停止自己的 stdio 服务器。标准输出中的 JSON 包含两份指南和一条
+参考资料：
+
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
+  }
 }
 ```
 
-#### 2. 一致的错误处理
+测试命令会以 `Ran 7 tests` 和 `OK`结束。若要检查某个边界，
+请打开 `test_practices.py` 并查找
+`test_workflow_does_not_report_partial_success`：必需查询失败时，工作流必须
+失败，而不是返回不完整的阅读列表。
 
-实现健壮的错误处理，提供信息充分的错误消息和适当的恢复机制。
+如果找不到 `python` ，请安装 Python 3.13 并重新打开终端。如果出现
+`No module named 'mcp'` ，请激活安装时使用的同一个虚拟环境，
+然后重新运行 `pip install` 命令。如果 `server/discover`
+超时，请确认在运行 `PYTHONUNBUFFERED` 客户端的终端中已设置
+。在 Windows 上，即使设置了此变量，仍可能发生超时。如果超时
+持续存在，请重新运行命令并检查错误。调查期间，你可以继续使用
+[可靠性配套练习](./reliability-sidecars/README.md)
+。如果测试失败，请确认它是在仓库根目录中使用固定版本的依赖项运行的；不要将部分结果视为成功。
+。
+
+请打开完整源文件，不要试图根据片段重建 SDK：
+
+- [服务器和数据库操作](../../../08-BestPractices/samples/python/server.py)
+- [SDK 客户端和有界工作流](../../../08-BestPractices/samples/python/client.py)
+- [应用程序、SDK 和线路测试](../../../08-BestPractices/samples/python/test_practices.py)
+- [固定版本的依赖项](../../../08-BestPractices/samples/python/requirements.txt)
+
+> [!IMPORTANT]
+> 这是一个本地 stdio 练习，使用固定的演示身份和临时数据库。
+> 它不是远程、经过身份验证的多用户服务。
+> 所有者筛选条件展示了可信身份如何限制查询范围；它
+> 并未实现身份验证或生产级速率限制器。
+
+### 保持工具专用且精简
+
+`search_documents` 接受一个类别和一个上限。它的 Python 类型注解
+和 Pydantic 约束会生成 SDK 的输入架构：类别是一个
+枚举，上限是 1 到 20 之间的严格整数。模型无法通过工具声明的参数选择
+数据库路径或调用方。
+
+处理程序将调用委托给 `query_documents`，由后者独立检查其
+应用程序输入。这样便可以在不运行 MCP 服务器的情况下直接测试调用。它会以只读方式打开已配置的数据库，并按确定的顺序选择明确指定的
+列，同时限制结果数量：
+。
 
 ```python
-# 带有全面错误处理的Python示例
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # 参数验证
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # 安全验证
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # 带超时的数据库操作
-                async with timeout(10):  # 10秒超时
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # 连接错误可能是暂时性的
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # 查询错误可能是客户端错误
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # 让特定工具的错误通过
-            raise
-        except Exception as e:
-            # 捕获所有意外错误
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # SQL注入检测的实现
-        pass
-        
-    def _log_error(self, message, error):
-        # 错误日志记录的实现
-        pass
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-#### 3. 参数校验
+这是摘录自 `query_documents`的内容，并非独立程序。
+有关底层 API，请参阅 [SQLite 参数绑定指南][sqlite] 。
+在已部署的服务中，从经过验证的请求上下文中获取 `caller_id` ，并
+使用权限严格限定为所需最低范围的数据库账户。
 
-始终彻底校验参数，防止格式错误或恶意输入。
+### 明确结果和错误契约
 
-```javascript
-// JavaScript/TypeScript 示例，带详细参数验证
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. 验证参数是否存在
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. 验证参数类型
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. 验证参数值
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. 验证写入操作的内容是否存在
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. 路径安全性验证
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // 基于已验证参数的实现
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // 路径安全性检查的实现
-    // ...
-  }
-}
-```
+`SearchResult` 定义 `matches` 和 `returned_count`。SDK 会生成其
+输出架构，并在结构化内容之外发出 JSON 文本内容
+块。 `returned_count` 是此有界页面的长度，并非对
+所有匹配项数量的估算。
 
-### 安全实现示例
+空结果表示查询成功，但没有匹配记录。数据库
+故障并不等于空结果：处理程序会在 `stderr`
+上记录异常，并抛出 SDK 的 `ToolError` ，并附带经过控制且可采取行动的消息。它
+不会向客户端返回数据库路径或异常文本。
 
-#### 1. 身份验证和授权
+该 [工具错误契约][tools] 区分协议错误 (即请求
+无法作为 MCP 消息处理) 与工具错误 (即所请求的
+操作失败):
 
-```java
-// Java 示例，包含认证和授权
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // 依赖注入
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. 提取认证上下文
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. 用户认证
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. 检查特定操作的授权
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. 执行已授权的操作
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+| 失败情况 | 预期处理方式 |
+| --- | --- |
+| JSON-RPC 格式错误或未知方法 | 协议错误；检查错误代码。 |
+| 不支持的协议版本 | 选择双方都支持的版本，或停止。 |
+| 工具验证或执行失败 | 包含 `isError: true`. |
+| 的工具结果 | 未知资源 (`-32602`)Invalid Params `-32002`. |
+| 发送写入操作后断开连接 | 结果未知；请先核对。 |
 
-#### 2. 速率限制
+不支持的版本会产生 `UnsupportedProtocolVersionError` (`-32022`).
+绝不要将错误工具结果视为成功的业务输出。
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+客户端会检查 `is_error` 并根据 `structured_content` 验证
+`SearchResult` 然后才使用。不要仅凭 HTTP 200 推断工具调用成功。
 
 ## 测试最佳实践
 
-### 1. MCP 工具单元测试
-
-始终隔离测试您的工具，模拟外部依赖：
-
-```typescript
-// TypeScript 工具单元测试示例
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // 创建一个模拟天气服务
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // 使用模拟依赖创建工具
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // 准备
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // 执行
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // 断言
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // 准备
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // 执行并断言
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### 2. 集成测试
-
-测试从客户端请求到服务器响应的完整流程：
-
-```python
-# Python 集成测试示例
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # 启动测试服务器
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # 创建客户端
-        client = McpClient("http://localhost:5000")
-        
-        # 测试工具发现
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # 测试工具执行
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # 验证响应
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # 清理工作
-        await server.stop()
-```
-
-## 性能优化
-
-### 1. 缓存策略
-
-实施合适的缓存，以降低延迟和资源消耗：
-
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
-```
-
-#### 2. 依赖注入与可测试性
-
-设计工具通过构造函数注入依赖，使其可测试且可配置：
-
-```java
-// 使用依赖注入的Java示例
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // 通过构造函数注入依赖
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // 工具实现
-    // ...
-}
-```
-
-#### 3. 可组合工具
-
-设计可组合的工具，以构建更复杂的工作流：
-
-```python
-# Python 示例展示可组合工具
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # 实现...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # 此工具可以使用 dataFetch 工具的结果
-    async def execute_async(self, request):
-        # 实现...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # 此工具可以使用 dataAnalysis 工具的结果
-    async def execute_async(self, request):
-        # 实现...
-        pass
-
-# 这些工具可以独立使用，也可以作为工作流程的一部分使用
-```
-
-### 架构设计最佳实践
-
-架构是模型与工具之间的契约。良好设计的架构可提升工具的可用性。
-
-#### 1. 清晰的参数描述
-
-始终为每个参数包含描述信息：
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. 校验约束
-
-包含校验约束以防止无效输入：
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // 具有格式验证的电子邮件属性
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // 具有数值约束的年龄属性
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // 枚举属性
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. 一致的返回结构
-
-保持响应结构的一致性，方便模型解读结果：
-
-```python
-async def execute_async(self, request):
-    try:
-        # 处理请求
-        results = await self._search_database(request.parameters["query"])
-        
-        # 始终返回一致的结构
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### 错误处理
-
-健壮的错误处理对 MCP 工具的可靠性至关重要。
-
-#### 1. 优雅的错误处理
-
-在适当层级处理错误并提供信息丰富的消息：
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. 结构化错误响应
-
-尽可能返回结构化的错误信息：
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // 实现
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // 将其他异常重新抛出为 ToolExecutionException
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. 重试逻辑
-
-针对临时失败实现合适的重试逻辑：
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # 秒
-    
-    while retry_count < max_retries:
-        try:
-            # 调用外部API
-            return await self._call_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # 指数退避
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # 非暂时性错误，不重试
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### 性能优化
-
-#### 1. 缓存
-
-为耗费资源的操作实现缓存：
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. 异步处理
-
-对 I/O 绑定操作使用异步编程模式：
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // 对于长时间运行的操作，立即返回一个处理ID
-        String processId = UUID.randomUUID().toString();
-        
-        // 启动异步处理
-        CompletableFuture.runAsync(() -> {
-            try {
-                // 执行长时间运行的操作
-                documentService.processDocument(documentId);
-                
-                // 更新状态（通常存储在数据库中）
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // 返回带有处理ID的即时响应
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // 伴随的状态检查工具
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. 资源限流
-
-实施资源限流以防止过载：
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # 允许每秒5个请求
-            bucket_size=10        # 允许突发最多10个请求
-        )
-    
-    async def execute_async(self, request):
-        # 检查是否可以继续或需要等待
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # 如果等待时间过长
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # 等待适当的延迟时间
-                await asyncio.sleep(delay)
-        
-        # 消耗一个令牌并继续请求
-        self.rate_limiter.consume()
-        
-        # 调用API
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # 计算直到下一令牌可用的时间
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # 根据经过的时间添加新的令牌
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### 安全最佳实践
-
-#### 1. 输入校验
-
-始终彻底校验输入参数：
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. 授权检查
-
-实现适当的授权检查：
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // 从请求中获取用户上下文
-    UserContext user = request.getContext().getUserContext();
-    
-    // 检查用户是否具有所需权限
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // 对于特定资源，检查对该资源的访问权限
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // 继续执行工具
-    // ...
-}
-```
-
-#### 3. 敏感数据处理
-
-谨慎处理敏感数据：
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # 获取用户数据
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # 过滤敏感字段，除非明确请求且获得授权
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # 检查请求上下文中的授权级别
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # 创建副本以避免修改原始数据
-        redacted = user_data.copy()
-        
-        # 涂黑特定敏感字段
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # 涂黑嵌套的敏感数据
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP 工具测试最佳实践
-
-全面测试确保 MCP 工具正常工作，处理边界情况，并与系统其它部分正确集成。
-
-### 单元测试
-
-#### 1. 单独测试每个工具
-
-为每个工具的功能创建专注测试：
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. 架构校验测试
-
-测试架构的有效性及约束执行：
-
-```java
-@Test
-public void testSchemaValidation() {
-    // 创建工具实例
-    SearchTool searchTool = new SearchTool();
-    
-    // 获取模式
-    Object schema = searchTool.getSchema();
-    
-    // 将模式转换为 JSON 以进行验证
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // 验证模式是否为有效的 JSONSchema
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // 测试有效参数
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // 测试缺少必填参数
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // 测试参数类型无效
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. 错误处理测试
-
-为错误条件编写专门测试：
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # 排列
-    tool = ApiTool(timeout=0.1)  # 非常短的超时
-    
-    # 模拟一个会超时的请求
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # 超时更长
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # 执行并断言
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # 验证异常消息
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # 排列
-    tool = ApiTool()
-    
-    # 模拟一个限速响应
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # 执行并断言
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # 验证异常包含限速信息
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### 集成测试
-
-#### 1. 工具链测试
-
-测试多个工具按预期组合工作：
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. MCP 服务器测试
-
-测试已注册的工具在 MCP 服务器上的完整执行：
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // 测试发现端点
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // 创建工具请求
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // 发送请求并验证响应
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // 创建无效的工具请求
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // 缺少参数 "b"
-        request.put("parameters", parameters);
-        
-        // 发送请求并验证错误响应
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. 端到端测试
-
-测试从模型提示到工具执行的完整工作流：
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # 安排 - 设置 MCP 客户端和模拟模型
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # 模拟模型响应
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # 模拟天气工具响应
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # 执行
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # 断言
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### 性能测试
-
-#### 1. 负载测试
-
-测试 MCP 服务器可处理的并发请求数：
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. 压力测试
-
-测试系统在极端负载下的表现：
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // 设置 JMeter 进行压力测试
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // 配置 JMeter 测试计划
-    HashTree testPlanTree = new HashTree();
-    
-    // 创建测试计划、线程组、取样器等
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // 添加用于工具执行的 HTTP 取样器
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // 添加监听器
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // 运行测试
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // 验证结果
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // 平均响应时间 < 200毫秒
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 第90百分位 < 500毫秒
-}
-```
-
-#### 3. 监控与性能剖析
-
-设置监控用于长期性能分析：
-
-```python
-# 配置 MCP 服务器的监控
-def configure_monitoring(server):
-    # 设置 Prometheus 指标
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # 添加用于计时和记录指标的中间件
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # 暴露指标端点
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
+### 应用程序测试
+
+示例中的 `QueryTests` 会验证按所有者范围筛选的结果、确定的顺序、
+上限、有效的空页面、无效输入、带引号的值以及缺失数据库时的
+行为。临时测试夹具彼此隔离，并会在每次运行后清理。
+这些测试无需云账户或 LLM。
+
+仅在需要隔离外部服务时才用测试替身替代它。
+例如，模拟的 MCP 客户端可以测试工作流的错误处理，但
+无法证明真实消息、发现、架构或传输能够正常工作。
+
+### SDK 和线路测试
+
+`ProtocolTests` 会启动真实的服务器进程，并使用已安装的 MCP
+客户端。它们会发送 `server/discover`、检查所提供的修订版，并使用
+响应，然后再列出和调用工具。这一点很重要，因为经过测试的 SDK
+可以从 `Client(..., mode="2026-07-28")` 填充其发现缓存，而无需
+向服务器发出请求。单独设置版本并不能证明服务器支持该版本。
+
+SDK 测试会检查工具架构、结构化结果和 JSON 文本结果，以及无效调用。
+另一项原始 stdio 测试会检查消息本身，
+包括请求元数据、 `resultType`、缓存提示、服务器身份，以及
+不支持版本时的错误。这有助于发现 SDK 掩盖的差异。
+
+子进程测试会运行文档中说明的客户端命令并解析其输出。
+工作流失败测试会检查必需的查找失败时，不会因此变成
+成功的部分阅读列表。
+
+这些是有针对性的回归测试， **而不是完整的 MCP 一致性测试套件**.
+它们不会测试 HTTP 标头、Origin 检查、OAuth、订阅、MRTR、
+Tasks 或生产环境负载。请针对你使用的功能和部署方式添加测试，
+然后再声称提供支持。
+
+### 测试自动化
+
+在 CI 中运行文档所述的 `unittest` 命令，并安装锁定版本的依赖项。
+让非零退出代码导致作业失败，并保留运行时版本、
+依赖项版本、命令和输出作为证据。
+
+将以下三类证据分开保存：
+
+1. 应用测试用于验证业务行为和故障处理。
+2. 协议测试用于验证实际测试到的传输和功能行为。
+3. 部署测试用于验证你的代理、身份提供方、
+   数据库、资源限制和可观测性配置下的行为。
+
+模型驱动的端到端测试可补充关于工具选择、
+审批体验和结果呈现的证据。但它不能取代可重复执行的
+协议测试。
+使用虚构的测试数据和遵循最小权限原则的测试身份，而不是
+硬编码的 bearer token。
 
 ## MCP 工作流设计模式
 
-良好设计的 MCP 工作流提升效率、可靠性和可维护性。以下为关键模式：
+### 链式调用与组合
 
-### 1. 工具链模式
+使用 [客户端的 `reading_list`](../../../08-BestPractices/samples/python/client.py) 作为一个小型
+组合示例。它会执行两次独立查找，验证两个结果，
+然后构建一个以类别为键的输出。该工作流有
+10 秒的截止时间，并且只创建两个子任务。
 
-将多个工具按序连接，每个工具的输出作为下一个工具的输入：
+例如，重试幂等的工单创建操作不应创建第二张
+工单。只读查找更简单，但仍然需要截止时间和错误
+处理。
 
-```python
-# Python 工具链实现
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # 按顺序执行的工具名称列表
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # 执行链中的每个工具，传递前一个结果
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # 存储结果并用作下一个工具的输入
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
+对于文档处理链，请明确每个转换步骤：
 
-# 使用示例
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
+| 阶段 | 进入下一阶段前需要验证的契约 |
+| --- | --- |
+| 获取 | 已授权的文档 ID、有界大小的字节数据和受支持的媒体类型。 |
+| 提取 | 文本及提取状态；提取失败时不生成摘要。 |
+| 分类 | 来自已记录类别集合的值，并注明来源。 |
+| 摘要 | 关联到源 ID 和内容版本的摘要。 |
 
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
+只传递所需字段，不要传递之前工具结果的全部内容。必要时，
+将跨调用状态保存在显式句柄下，并对该句柄的每次使用进行授权。
+不要依赖连接记住先前的调用。
+
+### 分发器与并行处理
+
+如果分发器要在多个提取器之间进行选择，请使用允许列表限定格式到处理程序的
+映射。拒绝不受支持的格式，而不是动态导入代码或
+根据任意输入构造工具名称。在目标位置重新检查权限；
+路由不会委派权限。
+
+只并行处理相互独立的工作。示例中的 `TaskGroup` 会在必需分支失败时取消同级
+任务，并且只有两个分支都完成后才报告成功。对于输入规模决定的扇出，
+请使用有界队列和工作线程数量，而不是为每个文档创建一个任务。请定义是否
+允许部分结果，并明确表示这些结果。
+。
+
+### 错误恢复与安全重试
+
+只在有文档说明的暂时性故障下，重试只读依赖项；同时设置
+有界的尝试次数、总截止时间、退避、抖动以及任何适用的
+`Retry-After` 指引。不要重试验证失败或权限错误。
+对于获准使用的回退数据，应标明其来源和时效性，而不要悄悄
+用语义不同的数据替代。
+
+对于写入操作，超时或取消并不能证明操作没有
+提交。保留同一个稳定操作键，将其绑定到调用方、工具版本
+和决定效果的输入，然后在再次
+尝试前核对权威状态。MRTR 延续操作同样不会使副作用变为幂等。
+保护延续操作的完整性，并在应用有需要时，
+强制执行服务端单次使用或去重。
+
+## 工具设计配套课程
+
+[设计模型能够选择、客户端可以信任的工具](./tool-design/README.md)
+将深入讲解结构化结果、JSON Schema 2020-12 的限制、输出架构
+违规、工具名称规则、稳定的 `tools/list` 顺序，以及固定经过审核的
+定义，从而在使用前拒绝已更改的描述。其测试使用进程内客户端
+离线运行：
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-### 2. 分发器模式
+## 可靠性配套课程
 
-使用中央工具根据输入分发到专门工具：
+[MCP 工具的安全重试：可靠性旁路模式][sidecar] 包含
+六项确定性的故障注入测试，涵盖响应丢失、重启
+恢复、输入变更、不确定声明和并发准入。
 
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
+在仓库根目录运行：
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-### 3. 并行处理模式
-
-同时执行多个工具以提高效率：
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // 第一步：获取数据集元数据（同步）
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // 第二步：并行启动多个分析
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // 等待所有并行任务完成
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // 等待完成
-        
-        // 第三步：合并结果
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // 第四步：生成总结报告
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // 返回完整的工作流结果
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. 错误恢复模式
-
-实现工具失败时的优雅回退：
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # 首先尝试主工具
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # 记录失败信息
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # 回退到备用工具
-            try:
-                # 可能需要转换回退工具的参数
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # 两个工具都失败了
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # 具体实现依赖于特定工具
-        # 在此示例中，我们仅返回原始参数
-        return params
-
-# 示例用法
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # 主（付费）天气API
-        "basicWeatherService",    # 回退（免费）天气API
-        {"location": location}
-    )
-```
-
-### 5. 工作流组合模式
-
-通过组合更简单的工作流构建复杂工作流：
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# 测试 MCP 服务器：最佳实践与顶尖技巧
-
-## 概览
-
-测试是开发可靠、高质量 MCP 服务器的关键环节。本指南提供从单元测试到集成测试及端到端验证的全面最佳实践和技巧。
-
-## 为什么测试对 MCP 服务器至关重要
-
-MCP 服务器作为 AI 模型与客户端应用之间的重要中间层，彻底测试可确保：
-
-- 生产环境中的可靠性
-- 请求和响应的准确处理
-- MCP 规范的正确执行
-- 对故障和边界情况的韧性
-- 各种负载下的性能一致性
-
-## MCP 服务器单元测试
-
-### 单元测试（基础层）
-
-单元测试隔离验证 MCP 服务器各组件。
-
-#### 测试内容
-
-1. <strong>资源处理器</strong>：独立测试每个资源处理器的逻辑
-2. <strong>工具实现</strong>：验证工具在不同输入下的行为
-3. <strong>提示模板</strong>：确保提示模板渲染正确
-4. <strong>架构校验</strong>：测试参数校验逻辑
-5. <strong>错误处理</strong>：验证无效输入的错误响应
-
-#### 单元测试最佳实践
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# Python中计算器工具的示例单元测试
-def test_calculator_tool_add():
-    # 准备
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # 执行
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # 断言
-    assert result["value"] == 12
-```
-
-### 集成测试（中间层）
-
-集成测试验证 MCP 服务器组件间的交互。
-
-#### 测试内容
-
-1. <strong>服务器初始化</strong>：测试带不同配置的服务器启动
-2. <strong>路由注册</strong>：验证所有端点正确注册
-3. <strong>请求处理</strong>：测试完整请求-响应流程
-4. <strong>错误传播</strong>：确保错误在组件间恰当处理
-5. <strong>身份验证与授权</strong>：测试安全机制
-
-#### 集成测试最佳实践
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### 端到端测试（顶层）
-
-端到端测试验证从客户端到服务器的完整系统行为。
-
-#### 测试内容
-
-1. <strong>客户端与服务器通信</strong>：测试完整请求-响应周期
-2. **真实客户端 SDK**：使用实际客户端实现测试
-3. <strong>负载下性能</strong>：验证多并发请求下的行为
-4. <strong>错误恢复</strong>：测试系统从故障中恢复
-5. <strong>长时间运行操作</strong>：验证流处理和长操作支持
-
-#### 端到端测试最佳实践
-
-```typescript
-// 使用 TypeScript 编写的示例端到端测试客户端
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // 在测试环境中启动服务器
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // 执行操作
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // 断言
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## MCP 测试中的模拟策略
-
-模拟对于隔离组件测试必不可少。
-
-### 需要模拟的组件
-
-1. **外部 AI 模型**：模拟模型响应以实现可预测测试
-2. <strong>外部服务</strong>：模拟 API 依赖（数据库、第三方服务）
-3. <strong>身份验证服务</strong>：模拟身份提供者
-4. <strong>资源提供者</strong>：模拟高代价资源处理器
-
-### 示例：模拟 AI 模型响应
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# Python 使用 unittest.mock 的示例
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # 配置 mock
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # 在测试中使用 mock
-    server = McpServer(model_client=mock_model)
-    # 继续测试
-```
-
-## 性能测试
-
-性能测试对生产 MCP 服务器至关重要。
-
-### 测量内容
-
-1. <strong>延迟</strong>：请求响应时间
-2. <strong>吞吐量</strong>：每秒处理请求数
-3. <strong>资源利用</strong>：CPU、内存、网络使用情况
-4. <strong>并发处理</strong>：并行请求下的行为
-5. <strong>扩展特性</strong>：负载增加时的性能表现
-
-### 性能测试工具
-
-- **k6**：开源负载测试工具
-- **JMeter**：综合性能测试工具
-- **Locust**：基于 Python 的负载测试
-- **Azure 负载测试**：云端性能测试
-
-### 示例：使用 k6 的基础负载测试
-
-```javascript
-// 用于负载测试MCP服务器的k6脚本
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10个虚拟用户
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## MCP 服务器的测试自动化
-
-自动化测试确保一致的质量和更快的反馈循环。
-
-### CI/CD 集成
-
-1. <strong>在拉取请求时运行单元测试</strong>：确保代码变更不破坏现有功能
-2. <strong>预发布环境的集成测试</strong>：在预生产环境中运行集成测试  
-3. <strong>性能基准</strong>：维护性能基准以捕捉回归  
-4. <strong>安全扫描</strong>：将安全测试自动化作为流水线的一部分  
-
-### 示例 CI 流水线 (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-  
-## 检测 MCP 规范的合规性
-
-验证您的服务器是否正确实现了 MCP 规范。
-
-### 关键合规领域
-
-1. **API 端点**：测试必需的端点（/resources，/tools 等）  
-2. **请求/响应格式**：验证模式合规性  
-3. <strong>错误代码</strong>：验证各种场景的正确状态码  
-4. <strong>内容类型</strong>：测试不同内容类型的处理  
-5. <strong>认证流程</strong>：验证符合规范的认证机制  
-
-### 合规测试套件
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-  
-## 高效 MCP 服务器测试的十大建议
-
-1. <strong>单独测试工具定义</strong>：独立验证模式定义，而非工具逻辑  
-2. <strong>使用参数化测试</strong>：使用多种输入（包括边缘情况）测试工具  
-3. <strong>检查错误响应</strong>：验证所有可能错误情况的正确错误处理  
-4. <strong>测试授权逻辑</strong>：确保不同用户角色的访问控制正确  
-5. <strong>监控测试覆盖率</strong>：争取关键路径代码的高覆盖率  
-6. <strong>测试流式响应</strong>：验证流式内容的正确处理  
-7. <strong>模拟网络问题</strong>：测试差网络条件下的行为  
-8. <strong>测试资源限制</strong>：验证达到配额或速率限制时的表现  
-9. <strong>自动化回归测试</strong>：建立在每次代码变更时运行的测试套件  
-10. <strong>记录测试用例</strong>：维护清晰的测试场景文档  
-
-## 常见测试陷阱
-
-- **过度依赖“顺畅路径”测试**：确保彻底测试错误情况  
-- <strong>忽视性能测试</strong>：在影响生产前识别瓶颈  
-- <strong>仅孤立测试</strong>：结合单元测试、集成测试和端到端测试  
-- **API 覆盖不全面**：确保所有端点和功能均被测试  
-- <strong>测试环境不一致</strong>：使用容器确保一致的测试环境  
-
-## 结论
-
-制定全面的测试策略对于开发可靠、高质量的 MCP 服务器至关重要。通过实施本指南中列出的最佳实践和提示，您可以确保 MCP 实现达到最高的质量、可靠性和性能标准。  
-
-## 主要收获
-
-1. <strong>工具设计</strong>：遵循单一职责原则，使用依赖注入，设计为可组合  
-2. <strong>模式设计</strong>：创建清晰、文档完善且带有适当验证约束的模式  
-3. <strong>错误处理</strong>：实现优雅的错误处理、结构化错误响应和重试逻辑  
-4. <strong>性能</strong>：使用缓存、异步处理和资源限制  
-5. <strong>安全</strong>：应用彻底的输入验证、授权检查和敏感数据处理  
-6. <strong>测试</strong>：创建全面的单元测试、集成测试和端到端测试  
-7. <strong>工作流模式</strong>：应用诸如链、调度器和平行处理等成熟模式  
+这些辅助程序只使用 Python 和 SQLite。它们是 **普通的应用程序
+代码，而不是 MCP 线协议端点**. 测试通过证明的是恢复
+算法，而非协议合规性。配套课程提出的工具定义
+展示了一种适配器契约；辅助程序不会注册或验证该定义。
+
+操作检查点是应用记录内容的证据。
+从目标系统权威地读取状态，才能确认外部操作的效果。
+如果缺少此类证据或证据相互矛盾，请停止操作，不要猜测
+重试是否安全。
+
+## 性能优化
+
+### 缓存与资源限制
+
+先测量，再决定是否缓存。文档示例最多返回 20 条小型记录，
+不维护结果缓存，并使用 SQLite 锁等待超时。该
+超时 <strong>并非</strong> 通用的查询执行截止时间。客户端的工作流
+截止时间限制了等待时长；取消操作并不保证阻塞中的
+数据库操作会立即停止。
+
+对于生产环境中的结果缓存，应将授权范围、规范化后的
+参数、架构版本和相关数据版本纳入缓存键。
+重新授权缓存访问，限制保留时间，并在变更后使缓存失效。
+绝不要将一个租户的缓存结果用于另一个租户。
+
+协议缓存提示属于另一种契约。对于发现、列表和资源， `ttlMs` 请遵守
+`cacheScope` ；它们不会自动
+使任意工具结果都可缓存。按确定性顺序返回工具列表。
+
+限制并发数、队列长度、有效负载大小、连接池和下游
+截止时间。在适当的部署边界使用原子限流器；
+进程本地计数器无法在多个副本之间共享配额。
+
+### 可观测性与负载测试
+
+将标准输入输出 `stdout` 专用于 MCP 消息。将诊断信息发送到 `stderr`
+并使用 OpenTelemetry 进行结构化跟踪。不要记录令牌、文档
+内容或原始用户标识符。使用工具名称和结果等基数有界的标签，
+而不要将请求 ID 用作指标标签。
+
+记录延迟分布 (例如 p50、p95 和 p99)、吞吐量、错误
+率、队列时间、内存、CPU 和下游饱和度。区分应用程序
+错误和传输故障。根据明确说明的
+工作负载和服务目标设定验收阈值，而不是使用没有依据的平均值。
+
+使用有效的 MCP 请求和真实的测试数据，对实际传输方式进行负载测试。
+包含预热、逐步增载、稳态负载和恢复阶段。验证
+结果在并发、限流和注入故障的情况下仍然正确。
+针对自定义 `/execute` 路由的通用 HTTP 测试，不能证明 MCP
+互操作性或容量。
+
+## 带有源代码链接的 SDK 实现
+
+比较不同语言的 SDK 注册和传输设置时， [请使用模块 04](../04-PracticalImplementation/README.md)
+中的完整项目：
+
+- [Python 服务器](../../../04-PracticalImplementation/samples/python/server.py)
+  和 [客户端](../../../04-PracticalImplementation/samples/python/client.py).
+- [TypeScript 服务器](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [JavaScript 服务器](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# 工具](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  和 [宿主](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Java 应用程序](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+这些项目各自有依赖项和验证要求。
+模块 08 的测试不会构建或认证这些项目。运行前请查看各项目
+的 README，确认目标修订版本和设置要求。
+
+本地 Python 示例使用与 Python 项目相同的实际 `MCPServer`, `@server.tool()`,
+`Client`和 `StdioServerParameters` API。它没有
+引入替代的 `ITool` 接口、虚构的工具响应类，也没有把
+自定义 REST 端点当作 MCP SDK API。
 
 ## 练习
 
-设计一个针对文档处理系统的 MCP 工具和工作流，该系统需要：
+首先，使用现有测试回答以下问题：
 
-1. 接受多种格式的文档（PDF、DOCX、TXT）  
-2. 从文档中提取文本和关键信息  
-3. 根据类型和内容对文档进行分类  
-4. 生成每个文档的摘要  
+1. 任一必需查找失败时会发生什么？
+2. 为什么本地测试成功并不能证明远程用户已获授权？
+3. 如果工单创建的响应丢失，再次创建工单是否安全？
 
-实现工具模式、错误处理和适合此场景的工作流模式。考虑如何测试该实现。  
+核对答案：工作流会失败；示例使用固定的演示
+身份，而非远程身份验证；并且写入操作的结果未知，
+因此重试前应先核对状态。
 
-## 资源
+作为可选扩展，将文档工作流扩展为通过明确且经过
+授权的文档引用来接受 TXT、PDF 和 DOCX。先实现一种
+格式，然后再添加：
 
-1. 加入 [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) 上的 MCP 社区，获取最新动态  
-2. 参与开源的 [MCP 项目](https://github.com/modelcontextprotocol)  
-3. 在您组织的 AI 计划中应用 MCP 原则  
-4. 探索针对您行业的专门 MCP 实现  
-5. 考虑参加关于特定 MCP 主题的高级课程，例如多模态集成或企业应用集成  
-6. 通过 [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) 学习的原则，尝试构建自己的 MCP 工具和工作流  
+1. 包含有界输入、已记录输出和不支持格式错误的架构。
+2. 使用虚构测试数据对提取和分类进行单元测试。
+3. 验证实际发现结果和结构化结果的 SDK 集成测试。
+4. 提取失败时阻止生成摘要的故障测试。
+5. 有界的并行批处理，并明确部分失败策略。
+6. 在添加任何写入操作之前，单独设计幂等性和状态核对机制。
 
-## 下一步
+记录确切的命令和观察到的结果。区分已测试的内容和
+尚未测试的内容。本地测试数据不能证明生产环境中的
+身份验证、性能或云部署情况。
 
-下一章：[案例研究](../09-CaseStudy/README.md)
+## 总结
+
+有针对性且有界的工具和明确的错误能让工作流更易于测试。
+分别测试应用程序行为、实际 MCP 消息和部署控制。
+对于结果不确定的写入操作，请在重试前检查目标系统。
+
+## 其他参考资料
+
+- [MCP `2026-07-28` 规范][spec]
+- [版本管理与兼容性][versioning]
+- [工具、架构、结果和错误][tools]
+- [可流式 HTTP][http]
+- [多轮请求][mrtr]
+- [Tasks 扩展](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [已弃用的功能][deprecated]
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Microsoft Foundry 开发者社区](https://aka.ms/foundrydevs)
+
+## 接下来
+
+上一节： [实践实现](../04-PracticalImplementation/README.md).
+可选内容： [安全重试与可靠性旁路模式][sidecar] 将深入探讨
+结果不确定的写入操作，并回到本课程。
+下一节： [案例研究](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

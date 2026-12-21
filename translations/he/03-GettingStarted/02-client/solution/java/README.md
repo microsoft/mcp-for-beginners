@@ -1,168 +1,94 @@
-# MCP Java Client - הדגמת מחשבון
+# לקוח מחשבון Java של MCP
 
-הפרויקט הזה מדגים כיצד ליצור לקוח Java שמתחבר ומתקשר עם שרת MCP (Model Context Protocol). בדוגמה זו, נתחבר לשרת המחשבון מהפרק הראשון ונבצע פעולות מתמטיות שונות.
+שיעור זה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+הוא משתמש ב-SDK הרשמי של MCP ל-Java בגרסה 2.2.0, המנוהל באמצעות Spring AI 2.1.0,
+על Spring Boot 4.1.2.
 
-## דרישות מוקדמות
+## מה תלמדו
 
-לפני הרצת הלקוח, יש לבצע את הפעולות הבאות:
+- לגלות שרת ולהציג את רשימת הכלים שלו.
+- לקרוא לכל אחד מכלי המחשבון באמצעות בוני בקשות מטיפוס מוגדר של ה-SDK.
+- לשלוח בקשות HTTP עצמאיות ללא הפעלה או לחיצת יד בתחילת העבודה.
 
-1. **הפעלת שרת המחשבון** מהפרק הראשון:
-   - נווט לתיקיית שרת המחשבון: `03-GettingStarted/01-first-server/solution/java/`
-   - בנייה והרצת שרת המחשבון:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - השרת אמור לפעול בכתובת `http://localhost:8080`
+## דרישות קדם
 
-2. **Java 21 או גרסה גבוהה יותר** מותקנת במערכת שלך  
-3. **Maven** (כלול דרך Maven Wrapper)
+- Java 25 LTS, כגון Temurin 25.0.5.1+2.
+- Maven 3.9.16, או עטיפת Maven הכלולה.
+- את [שרת המחשבון של פרק 1](../../../01-first-server/solution/java/README.md)
+  הפועל בכתובת `http://127.0.0.1:8080/mcp` עם `spring.ai.mcp.server.protocol=MODERN`.
+- עיינו ב [שיעור הלקוח הראשון](../../README.md).
 
-## מהו SDKClient?
+## בנייה ובדיקות
 
-`SDKClient` הוא יישום Java שמדגים כיצד:
-- להתחבר לשרת MCP באמצעות Server-Sent Events (SSE)  
-- לרשום את הכלים הזמינים מהשרת  
-- לקרוא לפונקציות מחשבון שונות מרחוק  
-- לטפל בתגובות ולהציג תוצאות
+מתוך הספרייה הזו:
 
-## איך זה עובד
-
-הלקוח משתמש במסגרת Spring AI MCP כדי:
-
-1. **להקים חיבור**: יוצר WebFlux SSE לקוח תחבורה להתחברות לשרת המחשבון  
-2. **אתחול הלקוח**: מגדיר את לקוח MCP ומקים את החיבור  
-3. **גילוי כלים**: מציג את כל פעולות המחשבון הזמינות  
-4. **ביצוע פעולות**: קורא לפונקציות מתמטיות שונות עם נתוני דוגמה  
-5. **הצגת תוצאות**: מציג את תוצאות כל חישוב
-
-## מבנה הפרויקט
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## תלות מרכזית
+ב-macOS או ב-Linux, השתמשו ב `./mvnw clean verify`.
 
-הפרויקט משתמש בתלויות המרכזיות הבאות:
+## הרצה
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+השאירו את שרת המחשבון פועל בחלון מסוף אחר:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-תלות זו מספקת:
-- `McpClient` - ממשק הלקוח הראשי  
-- `WebFluxSseClientTransport` - תחבורה SSE לתקשורת מבוססת רשת  
-- סכמות פרוטוקול MCP וסוגי בקשות/תגובות
+הלקוח מדפיס את פרטי הגילוי, את רשימת הכלים ואת התוצאות של חיבור,
+חיסור, כפל, חילוק, חזקה, שורש ריבועי ומודולו,
+ערך מוחלט ועזרה. לדוגמה, חיבור מחזיר `5.00 + 3.00 = 8.00`.
+מפריד העשרוני נקבע לפי ההגדרות האזוריות שלכם.
 
-## בניית הפרויקט
+## איך בקשות פועלות
 
-בנה את הפרויקט באמצעות Maven wrapper:
+`SDKClient.java` משתמש בחבילות המודרניות של ה-SDK הרשמי:
 
-```cmd
-.\mvnw clean install
-```
-
-## הרצת הלקוח
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**[!NOTE]**: ודא ששרת המחשבון פועל בכתובת `http://localhost:8080` לפני ביצוע הפקודות.
-
-## מה הלקוח עושה
-
-בעת הרצת הלקוח, הוא יבצע:
-
-1. **חיבור** לשרת המחשבון בכתובת `http://localhost:8080`  
-2. **רשימת כלים** - מציג את כל פעולות המחשבון הזמינות  
-3. **ביצוע חישובים**:  
-   - חיבור: 5 + 3 = 8  
-   - חיסור: 10 - 4 = 6  
-   - כפל: 6 × 7 = 42  
-   - חילוק: 20 ÷ 4 = 5  
-   - חזקה: 2^8 = 256  
-   - שורש ריבועי: √16 = 4  
-   - ערך מוחלט: |-5.5| = 5.5  
-   - עזרה: מציג פעולות זמינות
-
-## פלט צפוי
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**[!NOTE]**: ייתכן שתראה אזהרות Maven לגבי תהליכים תלויים בסיום - זה נורמלי באפליקציות ריאקטיביות ואינו מצביע על שגיאה.
-
-## הבנת הקוד
-
-### 1. הגדרת תחבורה  
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
-```  
-יוצר תחבורה מסוג SSE (Server-Sent Events) שמתחברת לשרת המחשבון.
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
+```
 
-### 2. יצירת הלקוח  
+צרו לקוח סינכרוני וגלו את השרת:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
-```  
-יוצר לקוח MCP סינכרוני ומאתחל את החיבור.
+System.out.println("Server = " + client.discover());
+```
 
-### 3. קריאת כלים  
+קראו לכלי:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```  
-קורא לכלי "add" עם הפרמטרים a=5.0 ו-b=3.0.
-
-## פתרון תקלות
-
-### השרת לא פועל  
-אם מתקבלות שגיאות חיבור, ודא ששרת המחשבון מהפרק הראשון פועל:  
-```
-Error: Connection refused
-```  
-**פתרון**: הפעל את שרת המחשבון תחילה.
-
-### הפורט כבר בשימוש  
-אם הפורט 8080 תפוס:  
-```
-Error: Address already in use
-```  
-**פתרון**: עצור יישומים אחרים שמשתמשים בפורט 8080 או שנה את הפורט בשרת.
-
-### שגיאות בנייה  
-אם נתקלת בשגיאות בנייה:  
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## למידה נוספת
+ה-SDK מספק מטא-נתונים של גרסה ויכולות לכל בקשה, וכן את
+`MCP-Protocol-Version`, `Mcp-Method` ו־ `Mcp-Name` כותרות HTTP.
+השרת מחזיר תוצאות עם `resultType: "complete"` ומטא-נתונים של מטמון
+עבור גילוי ורשימות.
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)  
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)  
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## פתרון בעיות
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+אם החיבור נדחה, הפעילו תחילה את שרת פרק 1. אם הגילוי
+נכשל, ודאו שהוא משתמש ב-Spring AI 2.1.0 וב־ `MODERN`, ולא בתעבורה הישנה המבוססת על הפעלות. הלקוח הזה אינו מפעיל שרת מוטמע.
+הלקוח הזה אינו מפעיל שרת מוטמע.
+
+## בדקו את הבנתכם
+
+למה להפעיל את שרת המחשבון בנפרד? הלקוח הזה מתחבר אל
+נקודת הקצה שלו מסוג Streamable HTTP, במקום להפעיל תהליך שרת.
+
+## סיכום
+
+הלקוח מגלה שרת HTTP פועל וקורא לכלי המחשבון שלו.
+
+## מה הלאה
+
+המשיכו אל [שיעור לקוח ה-LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

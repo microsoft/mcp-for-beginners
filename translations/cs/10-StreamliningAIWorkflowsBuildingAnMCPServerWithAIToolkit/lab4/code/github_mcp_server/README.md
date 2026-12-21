@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub workflow MCP server
 
-Toto je ukázkový MCP Server v Pythonu, který implementuje nástroje pro počasí s falešnými odpověďmi. Může být použit jako základ pro vlastní MCP Server. Obsahuje následující funkce:
+Naučte se explicitně autorizovat klonování z Git a spouštění editoru.
+Tato lekce cílí na [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Použijte CPython **3.13.17**, MCP SDK **2.3.0**, volitelně debugpy **1.8.22**,
+a volitelně Inspector **2.18.0**. Tyto lokální výukové nástroje nejsou
+ověřenou produkční službou.
 
-- **Weather Tool**: Nástroj, který poskytuje falešné informace o počasí na základě zadané lokace.
-- **Git Clone Tool**: Nástroj, který klonuje git repozitář do specifikované složky.
-- **VS Code Open Tool**: Nástroj, který otevírá složku ve VS Code nebo VS Code Insiders.
-- **Připojení k Agent Builder**: Funkce, která umožňuje připojit MCP server k Agent Builder pro testování a ladění.
-- **Ladění v [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Funkce, která umožňuje ladit MCP Server pomocí MCP Inspector.
+Toto je spustitelný doprovodný materiál k [Laboratoři 4](../../README.md). Server zpřístupňuje
+dva nástroje, ale jejich vedlejší účinky musí operátor výslovně povolit.
+Seznam povolených položek je sada adres URL repozitářů, které operátor povoluje.
 
-## Začínáme s šablonou Weather MCP Server
+## Instalace a spuštění
 
-> **Požadavky**
->
-> Pro spuštění MCP Serveru na vašem lokálním vývojovém počítači budete potřebovat:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (požadováno pro nástroj git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) nebo [VS Code Insiders](https://code.visualstudio.com/insiders/) (požadováno pro nástroj open_in_vscode)
-> - (*Volitelné - pokud preferujete uv*) [uv](https://github.com/astral-sh/uv)
-> - [Rozšíření Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+V PowerShellu z tohoto adresáře:
 
-## Příprava prostředí
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Existují dva způsoby, jak nastavit prostředí pro tento projekt. Můžete si vybrat podle vlastní preference.
+Koncový bod je `http://127.0.0.1:3001/mcp`. U klientů stdio použijte stejný
+interpret s `src\__init__.py stdio`. Oba nástroje jsou ihned uvedeny,
+ale vedlejší účinky jsou odmítnuty, dokud operátor nenastaví oprávnění.
+Až budete hotovi, zastavte HTTP server stisknutím Ctrl+C.
 
-> Poznámka: Po vytvoření virtuálního prostředí restartujte VSCode nebo terminál, aby se začalo používat Python z virtuálního prostředí.
+Pro uv nastavte `UV_PROJECT_ENVIRONMENT` na krátkou vyhrazenou cestu, například
+`$env:TEMP\mcp10-github-uv`. Chcete-li použít připravené tranzitivní závislosti, spusťte
+`uv sync --frozen --extra dev
+--python 3.13.17`, pak `uv run --frozen python src/__init__.py http`.
+Viz poznámky k nastavení modulu [a platformám](../../../README.md#install-and-test-the-complete-module).
 
-| Přístup | Kroky |
-| -------- | ----- |
-| Použití `uv` | 1. Vytvořte virtuální prostředí: `uv venv` <br>2. Spusťte VSCode příkaz "***Python: Select Interpreter***" a vyberte Python z vytvořeného virtuálního prostředí <br>3. Nainstalujte závislosti (včetně vývojových): `uv pip install -r pyproject.toml --extra dev` |
-| Použití `pip` | 1. Vytvořte virtuální prostředí: `python -m venv .venv` <br>2. Spusťte VSCode příkaz "***Python: Select Interpreter***" a vyberte Python z vytvořeného virtuálního prostředí<br>3. Nainstalujte závislosti (včetně vývojových): `pip install -e .[dev]` |
+## Autorizace konkrétního workflow
 
-Po nastavení prostředí můžete spustit server ve vašem lokálním vývojovém počítači přes Agent Builder jako MCP Klienta a začít:
-1. Otevřete ladicí panel ve VS Code. Vyberte `Debug in Agent Builder` nebo stiskněte `F5` pro spuštění ladění MCP serveru.
-2. Použijte AI Toolkit Agent Builder k otestování serveru s [tímto promptem](../../../../../../../../../../../open_prompt_builder). Server bude automaticky připojen k Agent Builder.
-3. Klikněte na `Run` pro otestování serveru s promptem.
+Než změníte prostředí, zastavte naslouchající server. Ve vlastním terminálu
+vyberte vyhrazený existující pracovní prostor, který není checkoutem studijních materiálů.
+Použijte HTTPS repozitář GitHub, k jehož čtení máte oprávnění:
 
-**Gratulujeme!** Úspěšně jste spustili Weather MCP Server ve vašem lokálním vývojovém počítači přes Agent Builder jako MCP Klienta.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Co šablona obsahuje
+Nejprve si sami vytvořte `C:\mcp-workshop` ; server za vás pracovní prostor nevybere
+pro vás. V systémech macOS/Linux použijte absolutní nativní cestu ke spustitelnému souboru VS Code, nikoli
+obalovací skript shellu. Insiders používá `MCP_VSCODE_INSIDERS_EXE` a
+`use_insiders: true` argument nástroje.
 
-| Složka / Soubor | Obsah                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Soubory VSCode pro ladění                   |
-| `.aitk`      | Konfigurace pro AI Toolkit                |
-| `src`        | Zdrojový kód weather mcp serveru           |
+| Nástroj | Argumenty | Úspěšný strukturovaný výsledek |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Složka a URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Složka a editor |
 
-## Jak ladit Weather MCP Server
+Při klonování použijte přesnou adresu URL ze seznamu povolených položek a novou relativní cílovou složku.
+Spuštění editoru vyžaduje existující relativní složku a volitelný `use_insiders`.
+Lze zadat více schválených adres URL repozitářů oddělených čárkami. Nejsou povoleny zástupné znaky,
+přihlašovací údaje v adresách URL, místní adresy URL Git ani libovolné hostitele.
+Cesty ke složkám musí jednoznačně směřovat
+do pracovního prostoru. Nedávejte nedůvěryhodným místním uživatelům právo zápisu do tohoto
+pracovního prostoru: kontroly cest nejsou ochranou před souběžnými změnami souborového systému.
 
-> Poznámky:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizuální vývojářský nástroj pro testování a ladění MCP serverů.
-> - Všechny režimy ladění podporují breakpoints, takže můžete přidávat breakpoints do kódu implementace nástrojů.
+Nejprve otestujte zjišťování nástrojů a chování při odmítnutí pomocí
+[sdílených pokynů k Inspectoru](../../../inspector/README.md). Skutečné klonování
+vyžaduje souhlas operátora a přístup k síti. Výsledek nástroje potvrzující
+spuštění editoru nedokazuje, že se jeho grafické rozhraní zobrazilo ani že je projekt důvěryhodný.
+Zkontrolujte naklonovaný kód a před povolením rozšíření, úloh
+nebo skriptů projektu použijte funkci Workspace Trust ve VS Code.
 
-## Dostupné nástroje
+## Ladění a testování
 
-### Weather Tool
-Nástroj `get_weather` poskytuje falešné informace o počasí pro zadanou lokalitu.
+Zastavte naslouchající server a spusťte jej pod debugpy:
 
-| Parametr | Typ | Popis |
-| --------- | ---- | ----------- |
-| `location` | string | Lokace, pro kterou chcete získat počasí (např. název města, stát nebo souřadnice) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-Nástroj `git_clone_repo` klonuje git repozitář do specifikované složky.
+Ve VS Code vyberte prostředí a připojte Python Debugger k portu 5678.
+Připojte klienta MCP samostatně; automatický profil spuštění Toolkit není k dispozici.
 
-| Parametr | Typ | Popis |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL git repozitáře, který chcete klonovat |
-| `target_folder` | string | Cesta ke složce, kam má být repozitář klonován |
+Chcete-li nástroje otestovat bez externích akcí GitHubu nebo akcí na ploše, použijte
+[validační prostředí v kořeni modulu](../../../README.md#install-and-test-the-complete-module).
+Z adresáře modulu:
 
-Nástroj vrací JSON objekt s:
-- `success`: Boolean, který ukazuje, zda operace byla úspěšná
-- `target_folder` nebo `error`: Cesta ke klonovanému repozitáři nebo chybová zpráva
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Nástroj `open_in_vscode` otevírá složku ve VS Code nebo VS Code Insiders aplikaci.
+Testy používají dočasný repozitář Git, zachycený proces editoru a skutečné volání
+nástrojů MCP. Neklonují z GitHubu, nemění checkout studijních materiálů
+ani nespouštějí skutečný editor.
 
-| Parametr | Typ | Popis |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Cesta ke složce k otevření |
-| `use_insiders` | boolean (volitelné) | Jestli použít VS Code Insiders místo běžného VS Code |
+## Hranice nasazení
 
-Nástroj vrací JSON objekt s:
-- `success`: Boolean, který ukazuje, zda operace byla úspěšná
-- `message` nebo `error`: Potvrzovací zpráva nebo chybová zpráva
+HTTP naslouchá na loopbacku s přesným seznamem povolených hodnot Host/Origin. Nastavte `PORT` pro změnu
+této hodnoty a aktualizujte všechny adresy URL klientů. Nezveřejňujte naslouchající server bez ověřování.
+U desktopových aplikací upřednostňujte stdio. Produkční použití vyžaduje
+[mechanismy autorizace a izolace](../../../README.md#connect-and-deploy-safely)
+popsané v přehledu modulu.
 
-| Režim ladění | Popis | Kroky k ladění |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Ladění MCP serveru v Agent Builderu přes AI Toolkit. | 1. Otevřete ladicí panel ve VS Code. Vyberte `Debug in Agent Builder` a stiskněte `F5` pro spuštění ladění MCP serveru.<br>2. Použijte AI Toolkit Agent Builder pro otestování serveru s [tímto promptem](../../../../../../../../../../../open_prompt_builder). Server bude automaticky připojen k Agent Builder.<br>3. Klikněte na `Run` pro otestování serveru s promptem. |
-| MCP Inspector | Ladění MCP serveru pomocí MCP Inspector. | 1. Nainstalujte [Node.js](https://nodejs.org/)<br> 2. Nastavte Inspector: `cd inspector` && `npm install` <br> 3. Otevřete ladicí panel ve VS Code. Vyberte `Debug SSE in Inspector (Edge)` nebo `Debug SSE in Inspector (Chrome)`. Stiskněte F5 pro spuštění ladění.<br> 4. Když MCP Inspector spustí prohlížeč, klikněte na tlačítko `Connect` pro připojení tohoto MCP serveru.<br> 5. Poté můžete `List Tools`, vybrat nástroj, zadat parametry a `Run Tool` pro ladění vašeho kódu.<br> |
+## Řešení potíží
 
-## Výchozí porty a přizpůsobení
+- Pokud je klonování odmítnuto, zkontrolujte, zda adresa URL přesně odpovídá položce v
+  `MCP_ALLOWED_REPOSITORIES`, a zda `MCP_WORKSPACE` existuje. Po změně proměnných prostředí server
+  restartujte.
+- Pokud cílová složka už existuje, zvolte jinou relativní složku. Po
+  vypršení časového limitu před dalším pokusem zkontrolujte případnou neúplnou cílovou složku.
+- Pokud je spuštění editoru odmítnuto, ověřte své schválení, `MCP_ALLOW_EDITOR`,
+  nativní cestu ke spustitelnému souboru a existenci složky. Pokus o spuštění
+  nedokazuje, že se otevřelo okno editoru.
+- Pokud je port 3001 obsazený, zastavte jiný naslouchající server nebo nastavte `PORT` a aktualizujte
+  adresu URL klienta.
 
-| Režim ladění | Porty | Definice | Přizpůsobení | Poznámka |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Upravte [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) pro změnu výše uvedených portů. | N/A |
-| MCP Inspector | 3001 (Server); 5173 a 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Upravte [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) pro změnu výše uvedených portů. | N/A |
-
-## Zpětná vazba
-
-Pokud máte nějakou zpětnou vazbu nebo návrhy k této šabloně, otevřete prosím issue v [AI Toolkit GitHub repozitáři](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Zpět na [Laboratoř 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí služby automatického překladu AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ačkoli usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za závazný zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědni za žádné nedorozumění nebo chybné výklady vyplývající z použití tohoto překladu.
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

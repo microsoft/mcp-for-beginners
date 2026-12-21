@@ -368,7 +368,6 @@ pasando con una partición constante no demuestra que las personas que llaman es
 Las [pruebas de almacenamiento en caché](../../../../04-PracticalImplementation/samples/python/tests/test_caching.py) ejecutan clientes
 reales del SDK contra este servidor. Usan un reloj de prueba en lugar de esperar. Verifican que:
 
-
 - Se respeta la indicación de la lista hasta que haya transcurrido exactamente `ttlMs`; después, se vuelve a obtener.
 - Las páginas de continuación siempre llegan al servidor y un cursor obsoleto expulsa la
   primera página almacenada en caché.

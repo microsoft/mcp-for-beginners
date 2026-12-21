@@ -1,192 +1,246 @@
-# Palvelimen käyttäminen AI Toolkit -laajennuksesta Visual Studio Codeen
+# Microsoft Foundry Toolkit for Visual Studio Code -palvelimen käyttäminen
 
-Rakentaessasi tekoälyagenttia kyse ei ole pelkästään älykkäiden vastausten luomisesta; kyse on myös agentillesi annettavasta kyvystä toimia. Tässä astuu kuvaan Model Context Protocol (MCP). MCP helpottaa agenttien pääsyä ulkoisiin työkaluihin ja palveluihin johdonmukaisella tavalla. Voit ajatella sitä ikään kuin agenttisi liittämisenä työkalupakkiin, jota se *tosiasiassa* voi käyttää.
+Tämä oppitunti perustuu versioon [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Sanotaanpa, että yhdistät agentin laskin-MCP-palvelimeesi. Yhtäkkiä agenttisi voi suorittaa matemaattisia laskutoimituksia vastaanottamalla vain kehotteen, kuten "Paljonko on 47 kertaa 89?" — logiikkaa ei tarvitse kovakoodata tai rakentaa mukautettuja API-rajapintoja.
+**Taso:** Aloittelija; valinnainen. **Arvioitu kesto:** 45–90 minuuttia, pois lukien
+käyttöönotto. **Edellytys:** [Ensimmäinen palvelimesi](../01-first-server/README.md).
+
+**Valinnainen polku:** Aloita oppaasta [ensimmäinen palvelimesi](../01-first-server/README.md);
+ja palaa sen jälkeen [oppimispolulle](../README.md#your-learning-path).
+
+Kun rakennat tekoälyagenttia, kyse ei ole vain älykkäiden vastausten tuottamisesta, vaan myös siitä, että agentti pystyy toimimaan. Tässä tulee avuksi Model Context Protocol (MCP) MCP:n avulla agentit voivat helposti käyttää ulkoisia työkaluja ja palveluita yhdenmukaisella tavalla. Ajattele sitä agentin liittämisenä työkalupakkiin, jota se voi *todella* käyttää.
+Tämä on vain vertauskuva, ei Microsoft Foundry Toolbox -tuote; katso
+[Toolkitin, Toolboxin ja sillan erot](#toolkit-vs-toolbox-vs-bridge).
+
+Oletetaan, että yhdistät agentin laskin-MCP-palvelimeesi. Yhtäkkiä agentti voi suorittaa matemaattisia laskutoimituksia pelkän kehotteen, kuten ”Paljonko on 47 kertaa 89?”, perusteella – logiikkaa ei tarvitse kovakoodata eikä mukautettuja ohjelmointirajapintoja rakentaa.
 
 ## Yleiskatsaus
 
-Tässä oppitunnissa käsitellään, miten yhdistää laskin-MCP-palvelin agenttiin [AI Toolkit](https://aka.ms/AIToolkit) -laajennuksen avulla Visual Studio Codessa, jolloin agentti voi suorittaa matematiikan operaatioita, kuten yhteen- ja vähennyslaskuja, kertolaskua ja jakolaskua luonnollisen kielen avulla.
+Tässä oppitunnissa käsitellään laskin-MCP-palvelimen yhdistämistä agenttiin käyttämällä
+[Microsoft Foundry Toolkit for Visual Studio Codea](https://aka.ms/AIToolkit),
+jotta agentti voi suorittaa matemaattisia laskutoimituksia luonnollisella kielellä.
 
-AI Toolkit on tehokas Visual Studio Code -laajennus, joka virtaviivaistaa agenttien kehitystä. AI-suunnittelijat voivat helposti rakentaa tekoälysovelluksia kehittämällä ja testaamalla generatiivisia tekoälymalleja — paikallisesti tai pilvessä. Laajennus tukee useimpia nykyisin saatavilla olevia generatiivisia malleja.
+Microsoft Foundry Toolkit sujuvoittaa generatiivisten
+tekoälysovellusten kehittämistä ja testaamista paikallisilla ja pilvipalvelimissa isännöidyillä malleilla.
 
-*Huomautus*: AI Toolkit tukee tällä hetkellä Pythonia ja TypeScriptiä.
+*Huomautus*: Toolkit tukee tällä hetkellä Python- ja TypeScript-MCP-malleja.
+
+## Toolkitin, Toolboxin ja sillan erot
+
+Kolmella samankaltaisella nimellä tarkoitetaan eri asioita
+([sanastosta](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Nimi | Mikä se on | Milloin sitä käytetään | Lisätietoja |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Visual Studio Code -laajennus, jota käytetään tässä oppitunnissa | Kehität agentteja ja MCP-palvelimia editorissasi | [Toolkitin yleiskatsaus](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Hallittu MCP-päätepiste Foundry-projektissa monille työkaluille: MCP-palvelimille, OpenAPI:lle, A2A:lle, verkkohakuihin ja muuhun | Useat agentit tarvitsevat yhden hallitun päätepisteen; edellyttää Azurea (maksullisia resursseja) | [Toolboxin yleiskatsaus](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP-silta** | Kurssin toimintamalli: isäntäkoodisi tarjoaa MCP-työkaluja Foundry-agentille funktiotyökaluina | Haluat, että koodisi hyväksyy ja suorittaa jokaisen kutsun | [Oppitunti 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) ja [funktiokutsut](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit voi luoda aloituskoodin työkalupakkia varten. Työkalu, jonka kohdalla on merkintä
+`require_approval=always` ei estä `tools/call`, joten agenttisi koodin on
+[kysyttävä käyttäjältä ensin](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Protokollaa koskeva huomautus:** Toolboxin yhteensopivuutta MCP 2026-07-28:n kanssa ei ole
+> testattu; tämä kurssi ei esitä yhteensopivuutta koskevia väitteitä. Seuraa asiaa kohdassa
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Oppimistavoitteet
 
-Oppitunnin lopussa osaat:
+Tämän oppitunnin jälkeen osaat:
 
-- Käyttää MCP-palvelinta AI Toolkitin kautta.
-- Konfiguroida agentti löytämään ja käyttämään MCP-palvelimen tarjoamia työkaluja.
-- Hyödyntää MCP-työkaluja luonnollisen kielen avulla.
+- Käyttää MCP-palvelinta Microsoft Foundry Toolkitillä.
+- Määrittää agentin asetukset niin, että se löytää ja käyttää MCP-palvelimen tarjoamia työkaluja.
+- Käyttää MCP-työkaluja luonnollisella kielellä.
 
 ## Lähestymistapa
 
-Tässä on korkean tason lähestymistapamme:
+Näin etenemme yleisellä tasolla:
 
-- Luo agentti ja määritä sen järjestelmäkehotus.
-- Luo MCP-palvelin laskimen työkaluilla.
-- Yhdistä Agent Builder MCP-palvelimeen.
-- Testaa agentin työkalukutsut luonnollisen kielen avulla.
+- Luodaan agentti ja määritetään sen järjestelmäkehote.
+- Luodaan laskintyökaluja sisältävä MCP-palvelin.
+- Yhdistetään Agent Builder MCP-palvelimeen.
+- Testataan agentin työkalukutsuja luonnollisella kielellä.
 
-Hienoa, kun ymmärrämme työnkulun, konfiguroidaan tekoälyagentti hyödyntämään ulkoisia työkaluja MCP:n kautta, parantaen sen kykyjä!
+Nyt kun ymmärrämme työnkulun, määritetään tekoälyagentti hyödyntämään ulkoisia työkaluja MCP:n kautta ja laajentamaan sen ominaisuuksia!
 
-## Vaatimukset
+## Edellytykset
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 ja Microsoft Foundry -projekti, jossa on mallin käyttöönotto.
+  Mallipyyntöjen käytöstä voi aiheutua kuluja.
 
 ## Harjoitus: Palvelimen käyttäminen
 
-> [!WARNING]
-> Huomio macOS-käyttäjille. Tutkimme tällä hetkellä riippuvuuksien asennukseen liittyvää ongelmaa macOS:llä. Tämän seurauksena macOS-käyttäjät eivät tällä hetkellä pysty suorittamaan tätä opasta loppuun. Päivitämme ohjeet heti, kun korjaus on saatavilla. Kiitos kärsivällisyydestä ja ymmärryksestä!
+Tässä harjoituksessa rakennat, suoritat ja laajennat työkaluja sisältävää tekoälyagenttia, joka käyttää
+Visual Studio Coden sisäistä MCP-palvelinta Microsoft Foundry Toolkitillä.
 
-Tässä harjoituksessa rakennat, suoritat ja laajennat tekoälyagenttia MCP-palvelimen työkalujen avulla Visual Studio Codessa AI Toolkit -laajennusta käyttäen.
+### -0- Alkuvaihe: ota käyttöön Microsoft Foundry GPT-5.1
 
-### -0- Esivaihe, lisää OpenAI GPT-4o malli Omiin malleihin
+Luo Microsoft Foundry -resurssi, ota käyttöön **GPT-5.1**, ja lisää käyttöönotto
+kohtaan **My Models**. Tarkista
+[mallien poistumisaikataulu](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+kun valitset käyttöönottoa.
 
-Harjoitus hyödyntää **GPT-4o** mallia. Malli tulee lisätä **Omiin malleihin** ennen agentin luontia.
+1. Avaa **Microsoft Foundry Toolkit** toimintopalkista **Toimintopalkki**.
+1. Valitse osion **Luettelo** kohdasta **Mallit** avataksesi **malliluettelon**. Valitsemalla **Mallit** avaat **malliluettelon** uudella editorivälilehdellä.
+1. Yhdistä Microsoft Foundry -projekti ja valitse **GPT-5.1** käyttöönotto.
+1. Valitse **+ Lisää** lisätäksesi käyttöönoton **My Models** luetteloon.
+1. Varmista **toimintopalkista**, että käyttöönotto näkyy luettelossa.
 
-![Näyttökuva mallin valintaliittymästä Visual Studio Coden AI Toolkit -laajennuksessa. Otsikkona "Löydä oikea malli AI-ratkaisuusi" ja alaotsikkona kehotus löytää, testata ja ottaa käyttöön AI-malleja. Alla "Suositut mallit" -kohdassa kuusi mallikorttia: DeepSeek-R1 (GitHubilla ylläpidetty), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Pieni, Nope), ja DeepSeek-R1 (Ollama-ylläpidetty). Jokaisessa kortissa vaihtoehdot "Lisää" ja "Kokeile leikkikentällä"](../../../../translated_images/fi/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Agentin luominen
 
-1. Avaa **AI Toolkit** -laajennus **Activity Bar**:sta.
-1. Valitse **Luettelo**-osiosta **Mallit** avataksesi **Malliluettelon**. Mallien valinta avaa uuden editorin välilehden Malliluettelolle.
-1. Kirjoita Malliluettelon hakupalkkiin **OpenAI GPT-4o**.
-1. Klikkaa **+ Lisää** lisätäksesi mallin Omiin malleihin. Varmista, että valittu malli on **GitHubilla ylläpidetty**.
-1. Tarkista Activity Barista, että **OpenAI GPT-4o** malli näkyy listalla.
+Agent **Agent (Prompt) Builder** -toiminnolla voit luoda ja mukauttaa omia tekoälypohjaisia agenttejasi. Tässä osiossa luot uuden agentin ja määrität sille keskustelua ohjaavan mallin.
 
-### -1- Luo agentti
+1. Avaa **Microsoft Foundry Toolkit** toimintopalkista **Toimintopalkki**.
+1. Valitse osion **Työkalut** kohdasta **Agent (Prompt) Builder**. Valitsemalla **Agent (Prompt) Builder** avaat **Agent (Prompt) Builder** -toiminnon uudella editorivälilehdellä.
+1. Valitse painike **+ New Agent** . Laajennus käynnistää ohjatun määrityksen komentopaletin kautta **Komentopaletti**.
+1. Anna nimeksi **Calculator Agent** ja paina **Enter**.
+1. Valitse osiossa **Agent (Prompt) Builder**, käyttöönotettu **GPT-5.1** Foundry-malli.
 
-**Agent (Prompt) Builder** mahdollistaa oman tekoälyavusteisen agentin luomisen ja muokkaamisen. Tässä osassa luot uuden agentin ja valitset mallin, joka tehostaa keskustelua.
+### -2- Agentin järjestelmäkehotteen luominen
 
-![Näyttökuva "Calculator Agent" -rakentajan käyttöliittymästä AI Toolkit -laajennuksessa Visual Studio Codessa. Vasemmassa paneelissa valittu malli on "OpenAI GPT-4o (GitHubin kautta)." Järjestelmäkehotus on "Olet matematiikan professori yliopistossa," ja käyttäjän kehotus "Selitä Fourier'n yhtälö yksinkertaisesti." Lisävaihtoehtoina painikkeet työkalujen lisäämiseen, MCP-palvelimen käyttöön ottamiseen ja rakenteellisen tulosteen valintaan. Alhaalla sininen "Suorita" -painike. Oikeassa paneelissa "Aloita esimerkeillä" -osiosta löytyvät kolme näytteenomaista agenttia: Web Developer (MCP-palvelimella, Toisen luokan yksinkertaistaja ja Unien tulkitsija, jokaisella lyhyt kuvaus toiminnastaan.)](../../../../translated_images/fi/aitk-agent-builder.901e3a2960c3e477.webp)
+Kun agentin perusrakenne on luotu, on aika määrittää sen persoonallisuus ja tarkoitus. Tässä osiossa käytät toimintoa **Luo järjestelmäkehote** kuvaamaan agentin aiottua toimintaa – tässä tapauksessa laskinagentin – ja annat mallin kirjoittaa järjestelmäkehotteen puolestasi.
 
-1. Avaa **AI Toolkit** -laajennus **Activity Bar**:sta.
-1. Valitse **Työkalut**-osiosta **Agent (Prompt) Builder**. Tämä avaa uuden editorin välilehden.
-1. Klikkaa **+ Uusi agentti** -painiketta. Laajennus käynnistää asetustyökalun **Komento-palettin** kautta.
-1. Anna agentille nimi **Calculator Agent** ja paina **Enter**.
-1. Agent (Prompt) Builderissa valitse **Malliksi** **OpenAI GPT-4o (GitHubin kautta)**.
+1. Valitse osion **Kehotteet** kohdasta painike **Luo järjestelmäkehote** . Painike avaa kehotetyökalun, joka hyödyntää tekoälyä agentin järjestelmäkehotteen luomiseen.
+1. Kirjoita ikkunaan **Luo kehote** seuraava: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Valitse painike **Luo** . Oikeaan alakulmaan ilmestyy ilmoitus, joka vahvistaa järjestelmäkehotteen luonnin olevan käynnissä. Kun kehote on luotu, se näkyy kentässä **Järjestelmäkehote** toiminnossa **Agent (Prompt) Builder**.
+1. Tarkista **järjestelmäkehote** ja muokkaa sitä tarvittaessa.
 
-### -2- Luo agentille järjestelmäkehotus
+### -3- MCP-palvelimen luominen
 
-Kun agentin runko on luotu, määritä sen persoonallisuus ja tarkoitus. Tässä osassa käytät **Luo järjestelmäkehotus** -ominaisuutta kuvaamaan agentin tavoitteet — tässä tapauksessa laskinagentti — ja annat mallin kirjoittaa sinulle järjestelmäkehotuksen.
+Nyt kun olet määrittänyt agentin toimintaa ja vastauksia ohjaavan järjestelmäkehotteen, on aika varustaa agentti käytännöllisillä ominaisuuksilla. Tässä osiossa luot laskin-MCP-palvelimen, jonka työkaluilla suoritetaan yhteen-, vähennys-, kerto- ja jakolaskuja. Palvelimen avulla agentti voi suorittaa matemaattisia laskutoimituksia reaaliaikaisesti luonnollisen kielen kehotteiden perusteella.
 
-![Näyttökuva "Calculator Agent" -liittymästä AI Toolkitissa Visual Studio Codessa, jossa avoinna modaalinen ikkuna nimeltä "Luo kehotus". Ikkuna selittää, että kehotuspohja voidaan luoda jakamalla perus tietoa. Tekstikentässä esimerkkijärjestelmäkehotus: "Olet avulias ja tehokas matematiikka-avustaja. Saattaessasi peruslaskutehtävän, vastaat oikealla tuloksella." Ikkunan alareunassa ovat "Sulje" ja "Luo" -painikkeet. Taustalla näkyy osittain agentin konfiguraatio, jossa valittu malli "OpenAI GPT-4o (GitHubin kautta)" ja kentät järjestelmä- ja käyttäjäkehotuksille.](../../../../translated_images/fi/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Kuvakaappaus Microsoft Foundry Toolkit for Visual Studio Coden Calculator Agent -käyttöliittymän alaosasta.](../../../../translated_images/fi/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. Kehotukset-osiosta valitse **Luo järjestelmäkehotus** -painike. Se avaa kehotusrakentajan, joka käyttää tekoälyä luodakseen järjestelmäkehotuksen agentille.
-1. Kirjoita **Luo kehotus** -ikkunaan seuraava teksti: `Olet avulias ja tehokas matematiikka-avustaja. Saattaessasi peruslaskutehtävän, vastaat oikealla tuloksella.`
-1. Klikkaa **Luo** -painiketta. Ilmoitus näkyy oikeassa alakulmassa vahvistaen, että järjestelmäkehotus luodaan. Kun luonti on valmis, kehotus ilmestyy **Agent (Prompt) Builderin** Järjestelmäkehotus-kenttään.
-1. Tarkista järjestelmäkehotus ja muokkaa tarvittaessa.
+Microsoft Foundry Toolkit sisältää MCP-palvelimien luontiin tarkoitettuja malleja. Käytämme
+Python-mallia laskin-MCP-palvelimen luomiseen.
 
-### -3- Luo MCP-palvelin
+Pidä palvelin sidottuna loopback-osoitteeseen tätä paikallista harjoitusta varten. Älä lähetä arkaluonteisia
+tietoja kehotteissa tai jaa tunnistetietoja; mallin tarjoaja vastaanottaa kehotteet.
 
-Nyt kun olet määrittänyt agenttisi järjestelmäkehotuksen — joka ohjaa sen käyttäytymistä ja vastauksia — on aika varustaa agentti käytännöllisillä ominaisuuksilla. Tässä osassa luot laskin-MCP-palvelimen, joka sisältää työkalut yhteen-, vähennys-, kerto- ja jakolaskujen suorittamiseen. Tämä palvelin antaa agentille mahdollisuuden suorittaa reaaliaikaisia matemaattisia operaatioita luonnollisen kielen kehotusten perusteella.
+*Huomautus*: Toolkit tukee tällä hetkellä Python- ja TypeScript-MCP-malleja.
 
-![Näyttökuva Calculator Agent -liittymän alaosasta AI Toolkit -laajennuksessa Visual Studio Codessa. Näkyvissä ovat laajennettavat valikot "Tools" ja "Structure output", sekä alasvetovalikko "Choose output format" asetettuna "text." Oikealla on "+ MCP Server" -painike Model Context Protocol -palvelimen lisäämiseen. Yläpuolella näkyy paikkakuva kuvakkeelle.](../../../../translated_images/fi/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit sisältää malleja, jotka helpottavat oman MCP-palvelimen luomista. Käytämme Python-mallipohjaa laskin-MCP-palvelimen luomiseen.
-
-*Huomautus*: AI Toolkit tukee tällä hetkellä Pythonia ja TypeScriptiä.
-
-1. Agent (Prompt) Builderin **Työkalut**-osiosta klikkaa **+ MCP Server** -painiketta. Laajennus käynnistää asetustyökalun **Komento-palettin** kautta.
+1. Valitse osion **Työkalut** kohdassa **Agent (Prompt) Builder**, painike **+ MCP Server** . Laajennus käynnistää ohjatun määrityksen komentopaletin kautta **Komentopaletti**.
 1. Valitse **+ Lisää palvelin**.
 1. Valitse **Luo uusi MCP-palvelin**.
-1. Valitse mallipohjaksi **python-weather**.
-1. Valitse **Oletuskansio** tallennuspaikaksi MCP-palvelimen mallipohjalle.
-1. Anna palvelimelle nimi: **Calculator**
+1. Valitse **python-weather** malliksi.
+1. Valitse **Oletuskansio** MCP-palvelinmallin tallennusta varten.
+1. Anna palvelimelle seuraava nimi: **Calculator**
 1. Uusi Visual Studio Code -ikkuna avautuu. Valitse **Kyllä, luotan tekijöihin**.
-1. Käyttäen terminaalia (**Terminal** > **New Terminal**), luo virtuaaliympäristö: `python -m venv .venv`
-1. Aktivoi virtuaaliympäristö terminaalissa:
-    1. Windows - `.venv\Scripts\activate`
+1. Luo virtuaaliympäristö päätteessä komennolla (**Pääte** > **Uusi pääte**): `python -m venv .venv`
+1. Aktivoi virtuaaliympäristö päätteessä:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. Asenna riippuvuudet terminaalissa: `pip install -e .[dev]`
-1. **Explorer**-näkymässä avaa **src**-hakemisto ja valitse **server.py** tiedosto editorissa.
-1. Korvaa **server.py** -tiedoston sisältö seuraavalla ja tallenna:
+1. Avaa **pyproject.toml** ja varmista, että `mcp` riippuvuus on kiinnitetty tässä oppitunnissa käytettyyn Python SDK:n 2.x-versioon: `"mcp[cli]>=2.3.0,<3"`.
+1. Asenna riippuvuudet päätteessä: `pip install -e .[dev]`
+1. Laajenna **Resurssienhallinta** näkymässä **toimintopalkin**, kansio **src** ja valitse **server.py** avataksesi tiedoston editorissa.
+1. Korvaa tiedoston **server.py** koodi seuraavalla ja tallenna tiedosto:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Suorita agentti laskin-MCP-palvelimella
+1. Avaa **src/\_\_init\_\_.py**. MCP:n 2.x-versiossa `host` ja `port` välitetään funktiolle `server.run()` sen sijaan, että ne asetettaisiin funktiossa `server.settings`. Jos malli sisältää kohdat `server.settings.port = port` ja `server.settings.host = "127.0.0.1"`, poista nämä kaksi riviä ja muuta saman haaran `server.run(...)` kutsua, jotta palvelin käyttää Streamable HTTP -siirtotapaa (päätepisteessä `/mcp`) vanhentuneen SSE-siirtotavan sijaan:
 
-Nyt kun agentilla on työkalut, on aika käyttää niitä! Tässä osassa lähetät kehotteita agentille testataksesi ja vahvistaaksesi, käyttääkö agentti oikeaa työkalua laskin-MCP-palvelimelta.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Näyttökuva Calculator Agentin käyttöliittymästä AI Toolkit -laajennuksessa Visual Studio Codessa. Vasemmalla "Tools" -osiossa on lisätty MCP-palvelin nimeltä local-server-calculator_server, jossa on neljä käytettävissä olevaa työkalua: add, subtract, multiply ja divide. Neljä työkalua on aktiivisia. Alempana on kytketty "Structure output" -osio ja sininen "Run" -painike. Oikealla "Model Response" -osiossa agentti kutsuu multiply- ja subtract-työkaluja syötteillä {"a": 3, "b": 25} ja {"a": 75, "b": 20}. Lopullinen "Tool Response" on 75.0. Alhaalla on "View Code" -painike.](../../../../translated_images/fi/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Avaa **.aitk/mcp.json**. Jos palvelinmääritys käyttää asetusta `"type": "sse"` URL-osoitteen lopussa, jonka pääte on `/sse`, muuta määritystä niin, että Agent Builder muodostaa yhteyden Streamable HTTP -päätepisteeseen (säilytä palvelimen nimi ja portti, jotka malli loi):
 
-Suoritat laskin-MCP-palvelimen paikallisella kehityskoneellasi **Agent Builder**in kautta MCP-asiakkaana.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Paina `F5` aloittaaksesi MCP-palvelimen virheenkorjauksen. **Agent (Prompt) Builder** avautuu uuteen editorin välilehteen. Palvelimen tila näkyy terminaalissa.
-1. Kirjoita **Käyttäjän kehotus** -kenttään **Agent (Prompt) Builderissa** seuraava kehotus: `Ostin 3 kappaletta, joiden hinta oli 25 $ kappaleelta, ja käytin sitten 20 $ alennuksen. Paljonko maksoin?`
-1. Klikkaa **Suorita** tuottaaksesi agentin vastauksen.
-1. Tarkista agentin tuloste. Mallin tulisi päätyä siihen, että maksoit **55 dollaria**.
-1. Tässä mitä tapahtuu:
-    - Agentti valitsee **multiply** ja **subtract** -työkalut laskutoimitusten avuksi.
-    - Työkalulle **multiply** annetaan arvot `a` ja `b`.
-    - Työkalulle **subtract** annetaan arvot `a` ja `b`.
-    - Kunkin työkalun vastaus annetaan **Tool Response** -kentässä.
-    - Mallin lopullinen vastaus näkyy **Model Response** -kentässä.
-1. Lähetä lisää kehotteita testataksesi agenttia. Voit muuttaa nykyistä kehotetta **Käyttäjän kehotus** -kentässä muokkaamalla tekstiä.
-1. Kun olet valmis testaamaan agenttia, voit lopettaa palvelimen terminaalissa painamalla **CTRL/CMD+C**.
+### -4- Agentin suorittaminen laskin-MCP-palvelimen kanssa
+
+Nyt kun agentillasi on työkaluja, on aika käyttää niitä! Tässä osiossa lähetät agentille kehotteita testataksesi ja varmistaaksesi, käyttääkö agentti laskin-MCP-palvelimen sopivaa työkalua.
+
+![Kuvakaappaus Calculator Agentista, joka kutsuu MCP-laskintyökaluja Microsoft Foundry Toolkitissä.](../../../../translated_images/fi/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Suoritat laskin-MCP-palvelimen paikallisella tietokoneellasi. Agentin **Agent
+Builder** sisältää siihen yhdistävän MCP-asiakasohjelman.
+
+1. Aloita MCP-palvelimen virheenjäljitys painamalla `F5` . **Agent (Prompt) Builder** avautuu uudella editorivälilehdellä. Palvelimen tila näkyy päätteessä.
+1. Kirjoita toiminnon **Käyttäjän kehote** kenttään **Agent (Prompt) Builder**, seuraava kehote: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Valitse painike **Suorita** luodaksesi agentin vastauksen.
+1. Tarkista agentin tuloste. Oikea laskutoimituksen tulos on **$55**.
+1. Tarkista työkalukutsujen tiedot. Malli voi valita eri työkaluja tai vastata
+   käyttämättä työkalua. Työkaluja käyttävä suoritus voi edetä seuraavasti:
+    - Agentti valitsee työkalut **kertoa** ja **vähentää** .
+    - Vastaavat `a` ja `b` arvot määritetään työkalulle **kertoa** .
+    - Vastaavat `a` ja `b` arvot määritetään työkalulle **vähentää** .
+    - Kunkin työkalun vastaus annetaan vastaavassa **Työkalun vastaus**.
+    - Mallin lopullinen tuloste annetaan lopullisessa **Mallin vastauksessa**.
+1. Lähetä lisää kehotteita agentin testaamiseksi. Voit muokata nykyistä kehotetta kentässä **Käyttäjän kehote** napsauttamalla kenttää ja korvaamalla nykyisen kehotteen.
+1. Kun olet testannut agentin, voit pysäyttää palvelimen **päätteessä** kirjoittamalla **CTRL/CMD+C** lopettaaksesi.
+
+## Vianmääritys
+
+Jos riippuvuuksien asennus epäonnistuu, tarkista Python-versio ja päätteen
+tuloste ja yritä sitten uudelleen virtuaaliympäristön aktivoinnin jälkeen. Jos agentti
+ei saa yhteyttä, tarkista luotu portti ja palvelimen päätetuloste.
 
 ## Tehtävä
 
-Yritä lisätä uusi työkalu **server.py** -tiedostoosi (esim. laskea luvun neliöjuuri). Lähetä uusia kehotteita, jotka vaativat agenttia käyttämään uutta työkalua (tai olemassa olevia työkaluja). Muista käynnistää palvelin uudelleen, jotta juuri lisäämäsi työkalut latautuvat.
+Kokeile lisätä työkalu palvelimen **server.py** tiedostoon (esimerkiksi toiminto, joka palauttaa luvun neliöjuuren). Lähetä lisää kehotteita, jotka edellyttävät agentin käyttävän uutta työkalua (tai olemassa olevia työkaluja). Käynnistä palvelin uudelleen, jotta uudet työkalut latautuvat.
 
 ## Ratkaisu
 
 [Ratkaisu](./solution/README.md)
 
-## Tärkeimmät opit
+## Keskeiset asiat
 
-Tässä luvussa opittua:
+Tämän luvun keskeiset asiat ovat seuraavat:
 
-- AI Toolkit -laajennus on erinomainen asiakas, jonka avulla voit käyttää MCP-palvelimia ja niiden työkaluja.
-- Voit lisätä uusia työkaluja MCP-palvelimiin, laajentaen agentin kyvykkyyttä vastaamaan kehittyviä vaatimuksia.
-- AI Toolkit sisältää mallipohjia (esim. Python MCP-palvelinmallit) helpottamaan mukautettujen työkalujen luomista.
+- Microsoft Foundry Toolkitillä voi käyttää MCP-palvelimia ja niiden työkaluja.
+- Voit lisätä MCP-palvelimiin uusia työkaluja ja laajentaa agentin ominaisuuksia muuttuvien tarpeiden mukaan.
+- Microsoft Foundry Toolkit sisältää MCP-palvelinmalleja mukautettujen työkalujen luomiseen.
+
+## Testaa ymmärrystäsi
+
+Mitä sinun pitäisi tehdä, kun olet lisännyt työkalun käynnissä olevaan palvelimeen? Käynnistä
+palvelin uudelleen ja tarkista sitten, että isäntä löytää uuden työkalun ja kutsuu sitä.
 
 ## Lisäresurssit
 
-- [AI Toolkit dokumentaatio](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkitin dokumentaatio](https://aka.ms/AIToolkit/doc)
 
-## Mitä seuraavaksi
-- Seuraava: [Testaus & virheenkorjaus](../08-testing/README.md)
+## Seuraavaksi
+
+Palaa kohtaan [oppimispolku](../README.md#your-learning-path) jatkaaksesi
+keskeiset opit ja turvallisuusvaihe
 
 ---
 

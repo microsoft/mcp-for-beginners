@@ -1,723 +1,183 @@
-# MCP ပရိုတိုကော လက္ခဏာများ နက်နဲစွာ ရှုမြင်ခြင်း
+# stateless MCP အက်ပ်လီကေးရှင်းရှိ ပရိုတိုကော အင်္ဂါရပ်များ
 
-ဤလမ်းညွှန်မှာ MCP ပရိုတိုကောအခြေခံ ကိရိယာနှင့် အရင်းအမြစ်ကျွမ်းကျင်မှုကို ကျော်လွန်သည့် အဆင့်မြင့် MCP ပရိုတိုကိုး လက္ခဏာများကို ရှင်းလင်းပြောကြားပါသည်။ ဤလက္ခဏာများကို နားလည်ခြင်းဖြင့် သင်သည် ပိုမိုတည်ငြိမ်ပြီး အသုံးပြုရလွယ်ကူသော၊ ထုတ်လုပ်မှုအဆင့်သင့် MCP ဆာဗာများကို တည်ဆောက်နိုင်ပါသည်။
+ဤသင်ခန်းစာသည် [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+လုပ်ဆောင်နိုင်သော Python နမူနာအားလုံးတွင် **3.13.17** နှင့် တရားဝင် `mcp` SDK ကို အသုံးပြုသည်
+**2.3.0**. ထည့်သွင်းရန် [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) ကို အသုံးပြုပါ
+`pytest` **9.2.0** နှင့် သတ်မှတ်ထားသော မှီခိုမှုအစုံအတွက်။
 
-> **ရှေ့ဆက်ကြည့်ခြင်း** - `2026-07-28` ထုတ်ပြန်မည့် candidate သည် Logging primitive ကို ရုပ်သိမ်းကာ (`stderr` ကို stdio အတွက်နှင့် OpenTelemetry ကို ဖွဲ့စည်းထားသော နေကြတယ်ပါတယ် မှတ်တမ်းများအတွက်အားထားခြင်းဖြင့်), နောက်မှ Server Lifecycle Events တွင် ဖော်ပြသည့် `initialize`/session မော်ဒယ်ကို ဖယ်ရှား၍၊ နည်းပညာစမ်းသပ် ခြားနားသော Tasks လက္ခဏာကို dedicated Tasks extension ထဲသို့ သယ်ယူပြီး `tasks/get`/`tasks/update`/`tasks/cancel` lifecycle အသစ်ဖြင့် လည်ပတ်စေသည်။  [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) ကို ကြည့်ရှုပါ။
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းချိန် ၆၀–၁၂၀ မိနစ်**, ပြင်ဆင်မှု၊ ဒေါင်းလုဒ်များ၊
+နှင့် cloud စီစဉ်သတ်မှတ်မှုတို့ကို မပါဝင်ပါ။ ပြီးမြောက်အောင် လုပ်ဆောင်ပါ [မော်ဂျူး ၀၉](../../09-CaseStudy/README.md),
+ထို့နောက် ပြင်ဆင်ပါ [ဒေသတွင်း စမ်းသပ်မှုပတ်ဝန်းကျင်](../README.md#run-and-validate).
+အသက်ရှင်နေချိန် (TTL) က ကက်ရှ်လုပ်ထားသော ရလဒ်တစ်ခုကို မည်မျှကြာ ပြန်လည်အသုံးပြုနိုင်သည်ကို ဖော်ပြသည်။
+JSON-RPC သည် တောင်းဆိုချက်များ၊ တုံ့ပြန်ချက်များနှင့် အမှားများအတွက် အသုံးပြုသော မက်ဆေ့ချ်ပုံစံဖြစ်သည်။
+ဆာဗာမှ ပို့သော ဖြစ်ရပ်များ (SSE) သည် ဆာဗာဖြစ်ရပ်များကို HTTP မှတစ်ဆင့် သယ်ဆောင်သည်။
 
-## စုံလင်သော လက္ခဏာများ
+## သင်ယူမှုရည်မှန်းချက်များ
 
-1. **တိုးတက်မှု အသိပေးချက်များ** - အချိန်ကြာသော လုပ်ဆောင်မှုများကို တိုးတက်မှု လိုက်နာပြီး သတိပေးခြင်း
-2. **တောင်းဆိုမှုဖျက်သိမ်းခြင်း** - ဖောက်သည်များ၏ လက်ရှိတောင်းဆိုမှု များကို ဖျက်သိမ်းခွင့်ပြုခြင်း
-3. **အရင်းအမြစ် အစမ်းအရိပ်များ** - ပါရာမီတာများဖြင့် ရုပ်သိမ်း URI များ စိတ်ကြိုက်ဖန်တီးခြင်း
-4. **ဆာဗာ အသက်မွေးဝမ်းကြောင်းဖြစ်ရပ်များ** - သင့်တော်သော စလစ်နှင့် ပိတ်ဆို့မှု
-5. **မှတ်တမ်း ထိန်းချုပ်မှု** - ဆာဗာဖက်မှ မှတ်တမ်းရေးခြင်း စီမံခန့်ခွဲမှု
-6. **အမှား ကိုင်တွယ် နည်းပုံစံများ** - တိကျသော အမှား တုံ့ပြန်မှုများ
+- စတင်ချိတ်ဆက်မှု handshake မလုပ်ဘဲ ဆာဗာစွမ်းရည်များကို ရှာဖွေပါ။
+- ကိရိယာများ၊ ရင်းမြစ်များ၊ ရင်းမြစ်ပုံစံများနှင့် prompt များကို စမ်းသပ်ပါ။
+- တောင်းဆိုချက်အလိုက် တိုးတက်မှုကို အစီရင်ခံပြီး ပယ်ဖျက်ထားသော လုပ်ဆောင်မှုများကို ရှင်းလင်းပါ။
+- အလှည့်အပြန်များစွာပါသော တောင်းဆိုချက်တစ်ခုကို ပြီးမြောက်အောင် လုပ်ဆောင်ပါ (MRTR).
+- ပရိုတိုကောအမှားများနှင့် ကိရိယာလုပ်ဆောင်မှု မအောင်မြင်မှုများကို ခွဲခြားပါ။
+- လက်ရှိ ကက်ရှ်ညွှန်ပြချက်များ၊ မှတ်တမ်းရေးစည်းမျဉ်းများနှင့် တိုးချဲ့မှုနယ်နိမိတ်များကို အသုံးပြုပါ။
 
----
+## အမှန်တကယ် နမူနာများကို လုပ်ဆောင်ပါ
 
-## 1. တိုးတက်မှု အသိပေးချက်များ
+မှ `05-AdvancedTopics`:
 
-အချိန်ယူသော လုပ်ငန်းများ (ဒေတာကုန်ကြမ်းမှု, ဖိုင်ဒေါင်းလုတ်များ, API ခေါ်ဆိုမှုများ) အတွက် တိုးတက်မှု အသိပေးချက်များက အသုံးပြုသူများအား သတင်းပို့သည်။
-
-### မည်သို့ လည်ပတ်သနည်း
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (ရှည်လျားသော လည်ပတ်မှု)
-    Server-->>Client: အကြောင်းကြားချက်: တိုးတက်မှု 10%
-    Server-->>Client: အကြောင်းကြားချက်: တိုးတက်မှု 50%
-    Server-->>Client: အကြောင်းကြားချက်: တိုးတက်မှု 90%
-    Server->>Client: ရလဒ် (ပြီးစီးပြီ)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Python မှ အကောင်အထည်ဖော်ခြင်း
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # တိုးတက်မှုတွက်ချက်ရန် ဖိုင်အရွယ်အစားရယူခြင်း
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # ခြက်တစ်ခုကို ဆက်လက်လုပ်ဆောင်ခြင်း
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # တိုးတက်မှုဖြေကြောင်းပို့ခြင်း
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # အရာတိုင်းနောက်မှ တိုးတက်မှုကို အစီရင်ခံခြင်း
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### TypeScript မှ အကောင်အထည်ဖော်ခြင်း
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // တိုးတက်မှုအသိပေးချက် ပို့ရန်
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### ဖောက်သည်ကိုင်တွယ်မှု (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# ကိုင်တွယ်သူ ကိုမှတ်ပုံတင်ပါ
-session.on_notification("notifications/progress", handle_progress)
-
-# ကိရိယာကိုခေါ်ပါ (တိုးတက်မှု အပ်ဒိတ်များကို ကိုင်တွယ်သူမှတဆင့် လက်ခံရရှိမည်)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. တောင်းဆိုမှု ဖျက်သိမ်းခြင်း
-
-ဖောက်သည်များကို လိုအပ်မှုမရှိသည့် သို့မဟုတ် အချိန်မလုံလောက်သော တောင်းဆိုမှုများကို ဖျက်သိမ်းခွင့် ပေးပါ။
-
-### Python မှ အကောင်အထည်ဖော်ခြင်း
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # စာမျက်နှာများစွာတွင်ရှာဖွေပါ
-            # ဖျက်သိမ်းခြင်းတောင်းဆိုမှုရှိမရှိစစ်ဆေးပါ
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # စာမျက်နှာရှာဖွေမှုကို အတုယူပါ
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # သေးငယ်သောနောက်ကျမှုသည် ဖျက်သိမ်းမှုစစ်ဆေးမှုများအတွက်ခွင့်ပြုသည်
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # အပိုင်းအစရလဒ်များကိုပြန်အပ်ပါ
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### ဖျက်သိမ်းမှု ကွန်တက်စ် တည်ဆောက်ခြင်း
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # ပုံမှန်အချိန်ပြတ်၊ ဆက်လက်လုပ်ဆောင်ပါ။
-```
-
-### ဖောက်သည်ဖက်မှ ဖျက်သိမ်းခြင်း
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # မေတ္တာရပ်ဆိုင်းခြင်းကို တောင်းဆိုပါ။
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. အရင်းအမြစ် အစမ်းအရိပ်များ
-
-အရင်းအမြစ် အစမ်းအရိပ်များက ပါရာမီတာဖြင့် ဗဟိုပြု URI များ ဖန်တီးရန် အထောက်အကူပြုသည်၊ API များနှင့် ဒေတာဘေ့စ်များအတွက် သင့်တော်သည်။
-
-### အစမ်းအရိပ် သတ်မှတ်ခြင်း
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # URI ကို ပလာဇ်လုပြီး ပါရာမီတာတွေ အလွှာခွဲထုတ်ပါ
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### TypeScript မှ အကောင်အထည်ဖော်ခြင်း
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub အကြောင်းအရာ URI ကို ခွဲထုတ်ပါ။
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. ဆာဗာ အသက်မွေးဝမ်းကြောင်းဖြစ်ရပ်များ
-
-သင့်တော်သော စလစ် နှင့် ပိတ်ဆို့ခြင်းကို လုပ်ဆောင်ခြင်းအားဖြင့် သန့်ရှင်းသော အရင်းအမြစ် စီမံခန့်ခွဲမှု ဖြစ်စေသည်။
-
-### Python အသက်မွေးဝမ်းကြောင်း စီမံခန့်ခွဲမှု
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# မွေ့လျော်သော အခြေအနေ
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # စတင်မှု
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # ဆာဗာ ဒီမှာ ပြေးနေသည်
-    
-    # ပိတ်လိမ့်မည်
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### TypeScript အသက်မွေးဝမ်းကြောင်း
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // အရင်းအမြစ်များကို စတင်လုပ်ဆောင်သည်
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // ဆာဗာကို စတင်ပါ
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // အရင်းအမြစ်များကို သန့်ရှင်းပါ
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // ဒီ this.dbConnection ကို လုံခြုံစွာ အသုံးပြုပါ
-      // ...
-    });
-  }
-}
-
-// မြန်ဆန်ပြီး သာယာသော ပိတ်ဆို့မှုနှင့် အသုံးပြုမှု
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. မှတ်တမ်း ထိန်းချုပ်မှု
-
-MCP သည် ဖောက်သည်များအတွက် ထိန်းချုပ်နိုင်သော ဆာဗာဖက်မှ မှတ်တမ်းရေးလည်းကောင်း အဆင့်များကို ထောက်ပံ့သည်။
-
-### မှတ်တမ်းရေး အဆင့်များ လုပ်ဆောင်ခြင်း
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# MCP အဆင့်များကို Python မှတ်တမ်းရေးအဆင့်များနှင့် တွဲဖက်ပါ။
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### ဖောက်သည်ဆီ သတင်းမက်ဆေ့ခ်ျ ပို့ခြင်း
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # မက်ဆေ့ခ််အသိပေးချက်ကို ဖောက်သည်ထံ ပို့ပါ
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # အလုပ်လုပ်ဆောင်ပါ...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. အမှား ကိုင်တွယ် နည်းပုံစံများ
-
-တိကျစွာ အမှားကိုင်တွယ်မှုသည် ဒစ်ဘတ်ချ်ခြင်းနှင့် အသုံးပြုသူ အတွေ့အကြုံကို တိုးတက်စေသည်။
-
-### MCP အမှား ကုဒ်များ
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### ဖွဲ့စည်းထားသော အမှား တုံ့ပြန်ချက်များ
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # အချက်အလက်များကို အတည်ပြုပါ
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # ခွင့်ပြုချက်များကို စစ်ဆေးပါ
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # လုပ်ဆောင်ချက်ကို ပြုလုပ်ပါ
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # မမျှော်လင့်ထားသော အမှားများကို မှတ်တမ်းတင်ပါ
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### TypeScript တွင် အမှားကိုင်တွယ်ခြင်း
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // ပိုမိုစစ်ဆေးမှု...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // MCP အမှားဖြစ်ပြီးသား
-    }
-    
-    // အခြားအမှားများကို ပြောင်းလဲမည်
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // မသိရသောအမှား
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## စမ်းသပ် စိတ်အားထက်သန်သော လက္ခဏာများ (MCP 2025-11-25)
-
-ဤလက္ခဏာများကို သတ်မှတ်ချက်တွင် စမ်းသပ် စိတ်အားထက်သန်သည့် လက္ခဏာများအဖြစ် သတ်မှတ်ထားသည်။
-
-### Tasks (အချိန်ကြာသော လုပ်ဆောင်ချက်များ)
-
-```python
-# အလုပ်များသည် အခြေအနေဖြင့် ရေရှည်ဆောင်ရွက်နေသော လုပ်ငန်းစဉ်များကို လိုက်လံကြည့်ရှုရန် အထောက်အကူပြုသည်
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # အလုပ်စတင်ခြင်းကို အစီရင်ခံသည်
-    await ctx.report_status("running", "Initializing training...")
-    
-    # လေ့ကျင့်ရေးလည်ပတ်မှုကိန်း
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### ကိရိယာ မှတ်ချက်အညွှန်းများ
-
-```python
-# အကြောင်းပြချက်များသည် ကိရိယာအပြုအမူအကြောင်း မီတာဒေတာကို ပံ့ပိုးပေးသည်
-@app.tool(
-    annotations={
-        "destructive": False,      # ဒေတာကို မပြောင်းလဲပါ
-        "idempotent": True,        # ပြန်လည်ကြိုးစားရန် လုံခြုံသည်
-        "timeout_seconds": 30,     # မျှော်လင့်ထားသော အကြိုးအမြတ်အချိန်အများဆုံး
-        "requires_approval": False # အသုံးပြုသူ၏ အတည်ပြုချက် မလိုအပ်ပါ
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## နောက်တစ်ဆက်တွဲ
-
-- [Module 8 - အကောင်းဆုံး လေ့လာမှုများ](../../08-BestPractices/README.md)
-- [5.14 - ဘောလုံး အင်ဂျင်နီယာ](../mcp-contextengineering/README.md)
-- [MCP သတ်မှတ်ချက် ပြောင်းလဲမှု မှတ်တမ်း](https://spec.modelcontextprotocol.io/)
-
----
-
-## အပိုဆက်စပ် အရင်းအမြစ်များ
-
-- [MCP သတ်မှတ်ချက် 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 အမှား ကုဒ်များ](https://www.jsonrpc.org/specification#error_object)
-- [Python SDK နမူနာများ](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [TypeScript SDK နမူနာများ](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+ရှိသော [ဆာဗာ](../../../../05-AdvancedTopics/samples/advanced_server.py) နှင့်
+[ကလိုင်းယင့်](../../../../05-AdvancedTopics/samples/advanced_client.py) သင်ခန်းစာအတွက် လုပ်ဆောင်နိုင်သော မူရင်းကုဒ်ဖြစ်သည်
+။ ကလိုင်းယင့်သည် အမှန်တကယ် stdio subprocess တစ်ခုကို စတင်ပြီး `sys.executable`,
+ကို အသုံးပြုကာ `Client(..., mode="2026-07-28")`၊ ရှာဖွေခြင်း၊ ကိရိယာစာရင်းရယူခြင်း၊
+ရင်းမြစ်ဖတ်ခြင်း၊ prompt ရယူခြင်းနှင့် elicitation ပါသော ကိရိယာတစ်ခုကို ခေါ်ဆိုသည်။ ၎င်းသည်
+`initialize()` ကို ခေါ်ဆိုခြင်း သို့မဟုတ် Roots၊ Sampling၊ Logging တို့ကို ကြေညာခြင်း မပြုပါ။
+
+ကလိုင်းယင့်သည် `Protocol: 2026-07-28 complete`၊ ကိရိယာစာရင်း၊ ရင်းမြစ်၊
+နှင့် brief နှင့် observation ကိရိယာများမှ ရလဒ်များကို ပုံနှိပ်ဖော်ပြသည်။ စမ်းသပ်မှုအမိန့်က
+အောင်မြင်/မအောင်မြင် အနှစ်ချုပ်ကို ဖော်ပြသည်။ အကယ်၍ `mcp` တင်သွင်းမှု မအောင်မြင်ပါက
+မှ [မော်ဂျူးတပ်ဆင်မှု](../README.md#run-and-validate) ကို လိုက်နာပြီး အမိန့်များကို ထပ်မံလုပ်ဆောင်ပါ။
+
+## ရှာဖွေတွေ့ရှိမှုနှင့် တောင်းဆိုချက် မက်တာဒေတာ
+
+`server/discover` သည် ပံ့ပိုးထားသော ဗားရှင်းများ၊ စွမ်းရည်များနှင့် ဆာဗာ
+အထောက်အထားကို ကြေညာသည်။ တောင်းဆိုချက်တိုင်းတွင် ၎င်း၏ ဗားရှင်းနှင့် ကလိုင်းယင့်
+စွမ်းရည်များကို `_meta`အတွင်း သီးခြားစီ သယ်ဆောင်သည်။ ကလိုင်းယင့်ကို ဖော်ထုတ်ခြင်းကို အကြံပြုထားသည်။ SDK သည်
+ဤအချက်အလက်များကို အလိုအလျောက် ထည့်သွင်းပေးသည်။ ရှာဖွေတွေ့ရှိမှုသည် အထောက်အထားစစ်ဆေးထားသော session သို့မဟုတ် ခွင့်ပြုချက်
+ပေးအပ်မှု မဟုတ်ပါ။ ခေါ်ဆိုသူ၏ အထောက်အထားအဖြစ် ကလိုင်းယင့်အထောက်အထား မက်တာဒေတာကို မယုံကြည်ပါနှင့်။
+
+ကလိုင်းယင့်သည် `client.session.send_discover("2026-07-28")`,
+ကို အတိအလင်း ခေါ်ဆိုပြီး ပြန်ရလာသော `DiscoverResult`ကို စစ်ဆေးကာ လက်ခံအသုံးပြုသည်။ SDK 2.3.0 တွင်
+ခေတ်မီမုဒ်ကို အတင်းအသုံးပြုခြင်းက စမ်းသပ်ဖန်တီးထားသော ရှာဖွေတွေ့ရှိမှုဒေတာကို ကြိုတင်ဖြည့်သွင်းနိုင်သည်။ ထို့နောက်
+`session.discover()` ကို ခေါ်ဆိုရုံဖြင့် wire probe လုပ်ခဲ့ကြောင်း သက်သေမပြနိုင်ပါ။
+အမှန်တကယ် ရလဒ်ကို လက်ခံအသုံးပြုခြင်းသည် ပရိုတိုကော
+session တစ်ခု မဖန်တီးဘဲ ဒေသတွင်း မက်တာဒေတာကို အပ်ဒိတ်လုပ်သည်။
+
+သာမန်အောင်မြင်သော ရလဒ်များတွင် `resultType: "complete"`ပါဝင်သည်။ ရှာဖွေတွေ့ရှိမှု၊
+စာရင်းများ၊ ရင်းမြစ်ဖတ်ရှုမှုများနှင့် ရင်းမြစ်ပုံစံစာရင်းများတွင်လည်း `ttlMs`
+နှင့် `cacheScope`ပါဝင်သည်။ TTL သုညဆိုသည်မှာ လတ်ဆတ်မှုအရ ပြန်လည်အသုံးပြုခြင်း မရှိဟု ဆိုလိုသည်။ သီးသန့် ကက်ရှ်ဒေတာကို
+ရင်းမြစ် URI ကိုက်ညီနေသော်လည်း ခွင့်ပြုထားသော ခေါ်ဆိုသူအတွက်သာ အကျုံးဝင်အောင် ထိန်းသိမ်းရမည်။
+ကိရိယာများကို အဆုံးအဖြတ်တူညီသော အစီအစဉ်ဖြင့် ပြန်ပေးပါ။ အက္ခရာစဉ်အတိုင်း ဖြစ်ရန် မလိုပါ။
+
+## MRTR
+
+ဤ `prepare_brief` ကိရိယာတွင် အထိခိုက်မခံသော ပရိသတ်ရွေးချယ်မှုတစ်ခု လိုအပ်သည်။
+
+1. ကလိုင်းယင့်သည် ခေါင်းစဉ်တစ်ခုဖြင့် ကိရိယာကို ခေါ်ဆိုသည်။
+2. ဆာဗာသည် ကလိုင်းယင့်၏ elicitation စွမ်းရည်ကို စစ်ဆေးပြီး
+   `InputRequiredResult` ပါဝင်သော `elicitation/create` တောင်းဆိုချက်နှင့် object schema ကို ပြန်ပေးသည်။
+3. ကလိုင်းယင့်သည် ပရိသတ်အချက်အလက်ကို ရယူပြီး တူညီသော ကိရိယာကို
+   `inputResponses`ဖြင့် ထပ်မံခေါ်ဆိုကာ JSON-RPC တောင်းဆိုချက် ID အသစ်ကို အသုံးပြုသည်။
+4. ဆာဗာသည် `ctx.input_responses`ကို ဖတ်ရှု၊ အဖြေကို စစ်ဆေးပြီး
+   ပြီးစီးသော brief ကို ပြန်ပေးသည်။
+
+အဆင့်မြင့် `Client` သည် ၎င်း၏ callback မှတစ်ဆင့် ထပ်မံကြိုးစားမှုများကို ကိုင်တွယ်သည်။ စမ်းသပ်မှုသည်လည်း
+ကို အသုံးပြုပြီး `client.session.call_tool(..., allow_input_required=True)` ကို စစ်ဆေးကာ
+ကြားဖြတ်ရလဒ်ကို စစ်ဆေးပြီး တုံ့ပြန်ချက်ကို ကိုယ်တိုင်ပေးသည်။ SDK 2.3.0 ၏ legacy
+`ctx.elicit()` back-channel helper ကို ရည်ရွယ်ချက်ရှိရှိ **အသုံးမပြု** ထားသည့် ခေတ်မီ
+ဆာဗာဖြင့် လုပ်ဆောင်သည်။ အဖြေကို စစ်ဆေးအတည်ပြုမပြီးမချင်း ဘေးထွက်သက်ရောက်မှုရှိသော မည်သည့်လုပ်ဆောင်မှုမျှ မပြုလုပ်ပါ။
+
+မဖော်ပြသော `requestState`ကို ရှိပါက မပြောင်းလဲဘဲ ပြန်ပို့ရမည်။
+ဝင်ရောက်ခွင့် သို့မဟုတ် လုပ်ငန်းဆိုင်ရာ ယုတ္တိကို သက်ရောက်စေသော ဆာဗာအခြေအနေကို integrity၊ principal၊
+တောင်းဆိုချက်ပါရာမီတာများနှင့် သက်တမ်းကုန်ဆုံးချိန်တို့နှင့် ချိတ်ဆက်ကာ ကာကွယ်ပါ။ တစ်ကြိမ်သာ လုပ်ဆောင်ရမည့် အရာများအတွက် ဆာဗာဘက်တွင်
+ပြန်လည်ကစားမှု ကာကွယ်ရေးလည်း လိုအပ်သည်။ ဖတ်ရှုရန်သာဖြစ်သော ဤပရိသတ်နမူနာတွင် ဆက်လက်အသုံးပြုမည့်
+အခြေအနေ မလိုအပ်သကဲ့သို့ elicitation ကို အထောက်အထားစစ်ဆေးမှု သို့မဟုတ် လုပ်ဆောင်ချက်အတည်ပြုမှုဟုလည်း မယူဆပါ။
+
+## တိုးတက်မှုနှင့် ပယ်ဖျက်ခြင်း
+
+`stream_observations` သည် ကန့်သတ်ထားသော စမ်းသပ်ဖန်တီး batch တစ်ခုကို လုပ်ဆောင်သည်။ ပြီးစီးသည့်
+မှတ်တမ်းတိုင်းက `ctx.report_progress(...)`ကို ထုတ်ပေးသည်။ batch ပြီးဆုံးမှသာ ရလဒ်ကို ပြန်ပေးသည်။
+ကလိုင်းယင့်သည် ဤ
+တောင်းဆိုချက်အလိုက် အသိပေးချက်များကို လက်ခံရန် တိုးတက်မှု callback တစ်ခု ပေးသည်။
+
+ပယ်ဖျက်မှုကို သတိပြုနိုင်သော await များ၊ ကန့်သတ်ထားသော batch များ၊ အချိန်ကန့်သတ်ချက်များနှင့် `finally`
+ရှင်းလင်းရေးကို အသုံးပြုပါ။ `BaseException` ပယ်ဖျက်မှုကို ဖမ်းယူခြင်း သို့မဟုတ် ဖိနှိပ်ခြင်း မပြုပါနှင့်။
+MCP တောင်းဆိုချက်ကို ပယ်ဖျက်ခြင်းသည် အောက်ဆင့် write လုပ်ဆောင်မှုကို ပြန်လည်ရုပ်သိမ်းခြင်း မဟုတ်ပါ။ ပျက်ယွင်းနေသော
+တောင်းဆိုချက်ကို ထပ်မံကြိုးစားမီ အက်ပ်လီကေးရှင်းတွင် idempotency key လိုအပ်သလား ဆုံးဖြတ်ပါ။
+
+ကြာရှည်တည်တံ့သော ပြောင်းလဲမှု အသိပေးချက်များသည် `subscriptions/listen`တွင် ပါဝင်ပြီး၊ ရွေးချယ်ဝင်ရောက်ထားသော
+POST တုံ့ပြန်မှု stream ဖြစ်သည်။ သီးခြား GET သို့မဟုတ် session တစ်ခုလုံးအတွက် SSE channel မဟုတ်ပါ။
+လုပ်ဆောင်မှုတစ်ခုအတွက် တိုးတက်မှုသည် ထိုလုပ်ဆောင်မှု၏ တုံ့ပြန်မှု stream အတွင်းသာ ရှိသည်။
+
+## ရင်းမြစ်များ၊ prompt များနှင့် အမှားများ
+
+ဆာဗာသည် `lesson://catalog`၊ ပုံစံ
+`lesson://documents/{document}`နှင့် `review_evidence`တို့ကို ပံ့ပိုးပေးသည်။ document ပါရာမီတာ
+ကို ဖိုင်စနစ်လမ်းကြောင်းအဖြစ် အဓိပ္ပာယ်ကောက်ယူခြင်းမပြုဘဲ ခွင့်ပြုစာရင်းဖြင့်သာ ကန့်သတ်ထားသည်။ prompt
+သည် မော်ဒယ်အတွက် အကြံပြုထားသော ထည့်သွင်းချက်ကို ဖန်တီးပေးခြင်းဖြစ်ပြီး လုပ်ဆောင်ခွင့်ပြုသည့် မူဝါဒ မဟုတ်ပါ။
+
+| မအောင်မြင်မှု | လက်ရှိ ကိုင်တွယ်ပုံ |
+| --- | --- |
+| မပံ့ပိုးသော ဗားရှင်း | JSON-RPC `-32022`၊ ပံ့ပိုးထားသော ဗားရှင်းများနှင့်အတူ |
+| HTTP လမ်းကြောင်းသတ်မှတ်မှု/header မကိုက်ညီမှု | JSON-RPC `-32020` |
+| လိုအပ်သော စွမ်းရည် မရှိခြင်း | JSON-RPC `-32021` |
+| ရင်းမြစ် မရှိခြင်း သို့မဟုတ် ပါရာမီတာ မမှန်ကန်ခြင်း | JSON-RPC `-32602` |
+| မသိသော method | JSON-RPC `-32601` |
+| ကိရိယာ အတည်ပြုစစ်ဆေးမှု/ပံ့ပိုးသူဘက်မှ မအောင်မြင်မှု | ပါဝင်သော ကိရိယာရလဒ် `isError: true` |
+
+Streamable HTTP တွင် အခြေအနေကုဒ်သည် အဖြေ၏ တစ်စိတ်တစ်ပိုင်းကို သယ်ဆောင်သည်။
+
+- ဖယ်ရှားလိုက်သော `ping`ကဲ့သို့သော ပံ့ပိုးမထားသည့် method တစ်ခုက HTTP `404` ကို ပြန်ပေးပြီး
+  `-32601`ပါဝင်သည်။ ၎င်းသည် `404` ကို မပံ့ပိုးသော endpoint မှ ပြန်လာသည့် သာမန်
+  နှင့် ကွဲပြားသည်။
+- လက်ခံထားသော notification POST သည် body မပါဘဲ `202 Accepted` ကို ပြန်ပေးသည်။ ဇူလိုင်လ core
+  တွင် ကလိုင်းယင့်က ပို့ရန်လိုအပ်သော notification ကို မသတ်မှတ်ထားပါ။
+  HTTP တောင်းဆိုချက်ကို ပယ်ဖျက်ရန် ၎င်း၏ တုံ့ပြန်ချက်ကို ပိတ်ပါ။
+- ခေါ်ဆိုမှုတစ်ခုက မပြီးမီ တိုးတက်မှုကို ထုတ်လွှတ်ပါက ဆာဗာသည်
+  `text/event-stream` တုံ့ပြန်ချက်ကို commit လုပ်သည်။ ဆာဗာများသည် `X-Accel-Buffering: no` ကို ပို့သင့်သည်၊ သို့မှသာ
+  proxy များက ၎င်းကို buffer မလုပ်နိုင်သကဲ့သို့ SSE မှတ်ချက်များကို အခါအားလျော်စွာ ပို့ခြင်းကလည်း ၎င်းကို ဆက်လက်ဖွင့်ထားစေသည်။ မည်သည့်အရာမျှ
+  မထုတ်လွှတ်သော ခေါ်ဆိုမှုတစ်ခုက ရိုးရိုး JSON ကို ပြန်ပေးသည်။
+
+`test_http_request_contract_and_boundary` နှင့်
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+ရှိ [စမ်းသပ်မှုများ/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) သည် အခြေအနေတစ်ခုစီကို စစ်ဆေးသည်။
+
+မျှော်မှန်းထားသော ကိရိယာမအောင်မြင်မှုများအတွက် SDK ၏ `ToolError` ကို မြှင့်တင်ပါ။ "Error" ဖြင့် စတင်သည့် အောင်မြင်သလို ထင်ရသော string တစ်ခုကို မပြန်ပေးပါနှင့်။
+ပံ့ပိုးသူ URL များတွင် ပါဝင်သော key များ၊ token များ သို့မဟုတ် မပြင်ဆင်ထားသော exception payload များကို မဖော်ပြပါနှင့်။
+။
+
+## မှတ်တမ်းရေးခြင်းနှင့် တိုးချဲ့မှုများ
+
+stdio အတွက် လုပ်ငန်းဆောင်ရွက်မှုမှတ်တမ်းများကို stdout တွင် မဟုတ်ဘဲ stderr သို့ ရေးပါ။
+အသုံးချထားသော telemetry အတွက် OpenTelemetry ကို ဦးစားပေးပါ။ ပရိုတိုကော Logging ကို ကန့်ကွက်ထားပြီးဖြစ်သည်။ ၎င်းကို
+ဆက်လက်ထိန်းသိမ်းနေပါက `io.modelcontextprotocol/logLevel` တွင် **တစ်ခုစီအတွက်** တောင်းဆိုသော
+ခေါ်ဆိုမှုကို သတ်မှတ်ပြီး ၎င်းကို မတောင်းဆိုသော ခေါ်ဆိုမှုများအတွက် ပရိုတိုကောမက်ဆေ့ချ် မထုတ်ပါနှင့်။ `logging/setLevel`
+နှင့် `ping` တို့ကို ဖယ်ရှားထားသည်။
+
+ကြာရှည်လုပ်ဆောင်ရသော Tasks များကို core မှ ဖယ်ထုတ်ပြီး
+[Tasks တိုးချဲ့မှု](https://modelcontextprotocol.io/extensions/tasks).
+သို့ ရွှေ့ထားသည်။ တိုးချဲ့မှု ပံ့ပိုးမှုကို အတိအလင်း ညှိနှိုင်းသဘောတူပါ။ ယခင်စမ်းသပ်ဆဲ
+`tasks/result` သို့မဟုတ် `tasks/list` နမူနာများကို လက်ရှိအကောင်အထည်ဖော်မှုတွင် ကူးယူမထည့်ပါနှင့်။ ဤ
+ကန့်သတ်ထားသော core နမူနာသည် Tasks ကို မကြေညာပါ။
+
+## လက်တွေ့လေ့ကျင့်ပါ
+
+စမ်းသပ်မှုတွင် ရရှိလာသော MRTR ရလဒ်အကြမ်းကို စစ်ဆေးပါ။ elicitation ကို ငြင်းပယ်ပြီး brief ပြန်မရကြောင်း အတည်ပြုပါ။
+သင်ထိန်းချုပ်နိုင်သော provider လုပ်ဆောင်မှုတစ်ဝိုက်တွင် ပယ်ဖျက်မှုစမ်းသပ်မှုတစ်ခု ထည့်ပါ။
+ထိုလုပ်ဆောင်မှု၏ ရင်းမြစ်များ ရှင်းလင်းခြင်းကိုပါ ထည့်သွင်းပြီး ပယ်ဖျက်ခြင်းက
+ပြင်ပလုပ်ဆောင်ချက်တစ်ခုကို ပြန်လည်ရုပ်သိမ်းပေးမည်ဟု မယူဆပါနှင့်။
+
+## စစ်ဆေးပြီး ပြန်လည်သုံးသပ်ပါ
+
+ရလဒ်တစ်ခုက ဘေးထွက်သက်ရောက်မှုကို ခွင့်ပြုသလား။ မပြုပါ။ ၎င်းသည် `input_required` နောက်ထပ် ထည့်သွင်းချက်ကို တောင်းဆိုခြင်းသာဖြစ်သည်။ ခွင့်ပြုချက်နှင့် လိုအပ်သော အတည်ပြုမှုများကို သီးခြားစီ ဆောင်ရွက်ရမည်။
+။
+ရှာဖွေတွေ့ရှိမှုက စွမ်းရည်များကို ဖော်ပြပြီး လက်ရှိ တောင်းဆိုချက်တစ်ခုစီသည်
+ပရိုတိုကော session တစ်ခုအပေါ် မမှီခိုဘဲ ကိုယ်ပိုင် မက်တာဒေတာကို သယ်ဆောင်သည်။
+
+## ကိုးကားချက်များ
+
+- [ပြင်ဆင်မှုမှတ်တမ်း](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [v2.3.0 ရှိ Python SDK မူရင်းကုဒ်](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## နောက်တစ်ဆင့်
+
+**ယခင်:** [စိတ်ကြိုက် transport](../mcp-transport/README.md) ·
+**နောက်တစ်ခု:** [ဆန့်ကျင်ဘက်အခြေအနေများပါဝင်သော multi-agent ဆင်ခြင်သုံးသပ်မှု](../mcp-adversarial-agents/README.md).
 
 ---
 

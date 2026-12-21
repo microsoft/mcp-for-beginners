@@ -1,109 +1,66 @@
 # MCP-palvelin stdio-siirrolla
 
-> **⚠️ Tärkeä päivitys**: MCP-määritelmän 2025-06-18 alkaen itsenäinen SSE (Server-Sent Events) -siirtotapa on **poistettu käytöstä** ja korvattu "Streamable HTTP" -siirrolla. Nykyinen MCP-määritelmä määrittelee kaksi pääasiallista siirtotapaa:
-> 1. **stdio** - Standardi syöte/ulosotto (suositeltu paikallisille palvelimille)
-> 2. **Streamable HTTP** - Etäpalvelimille, jotka voivat käyttää SSE:tä sisäisesti
->
-> Tämä oppitunti on päivitetty keskittymään **stdio-siirtoon**, joka on suositeltu lähestymistapa useimmissa MCP-palvelinratkaisuissa.
+Tämä oppitunti perustuu versioon [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stdio-siirto mahdollistaa MCP-palvelimien kommunikoimisen asiakkaiden kanssa standardin syötteen ja ulostulon kautta. Tämä on yleisimmin käytetty ja suositeltu siirtotapa nykyisessä MCP-määritelmässä, tarjoten yksinkertaisen ja tehokkaan tavan rakentaa MCP-palvelimia, jotka voidaan helposti integroida erilaisiin asiakassovelluksiin.
+**Taso:** Aloittelija. **Arvioitu kesto:** 45–90 minuuttia ilman asennusta.
+**Edellytys:** [Ensimmäinen palvelimesi](../01-first-server/README.md).
+
+**Oppimispolku:** [Edellinen: VS Code](../04-vscode/README.md) |
+[Seuraava: Streamable HTTP](../06-http-streaming/README.md).
+
+Käytä **stdio-siirtoa** kun asiakas käynnistää paikallisen palvelinprosessin. Käytä
+**Streamable HTTP:tä** erikseen isännöidylle palvelimelle, jossa käytetään todennusta
+ja HTTP-suojausmenetelmiä. Kumpikaan siirtotapa ei ole aina toista turvallisempi
+tai nopeampi; valitse käyttöönoton rajojen mukaan.
+
+stdio-siirto välittää MCP-viestit aliprosessin vakiosyötteen ja
+vakiotulosteen kautta. Vanha HTTP+SSE-siirtotapa on vanhentunut; tämä ei
+kuitenkaan tee vanhentuneiksi SSE-vastauksia nykyisessä Streamable HTTP:ssä.
 
 ## Yleiskatsaus
 
-Tässä oppitunnissa käydään läpi, miten rakentaa ja hyödyntää MCP-palvelimia stdio-siirrolla.
+Tässä oppitunnissa käsitellään MCP-palvelinten rakentamista ja käyttöä stdio-siirtotavalla.
 
 ## Oppimistavoitteet
 
-Oppitunnin lopussa osaat:
+Oppitunnin lopuksi osaat:
 
-- Rakentaa MCP-palvelimen stdio-siirtoa käyttäen.
-- Debuggataa MCP-palvelimen Inspector-työkalulla.
-- Käyttää MCP-palvelinta Visual Studio Codella.
-- Ymmärtää nykyiset MCP-siirtomekanismit ja miksi stdio on suositeltu.
+- Rakentaa MCP-palvelimen stdio-siirtotavalla.
+- Virheenkorjata MCP-palvelimen Inspectorilla.
+- Käyttää MCP-palvelinta Visual Studio Codessa.
+- Valita stdio-siirron asiakkaan hallinnoimalle paikallisprosessille ja HTTP:n isännöidylle palvelimelle.
 
 
-## stdio-siirto – Miten se toimii
+## stdio-siirto – toimintaperiaate
 
-Stdio-siirto on yksi kahdesta MCP-määritelmän
-`2026-07-28` standardisiirtotavasta. Näin se toimii:
+stdio-siirto on toinen MCP Specificationin kahdesta vakiomuotoisesta siirtotavasta
+`2026-07-28`. Näin se toimii:
 
-- **Yksinkertainen viestintä**: Palvelin lukee JSON-RPC-viestejä standardisyötteestä (`stdin`) ja lähettää viestejä standardiulostuloon (`stdout`).
+- **Yksinkertainen viestintä**: Palvelin lukee JSON-RPC-viestejä vakiosyötteestä (`stdin`) ja lähettää viestejä vakiotulosteeseen (`stdout`).
 - **Prosessipohjainen**: Asiakas käynnistää MCP-palvelimen aliprosessina.
-- **Viestimuoto**: Viestit ovat yksittäisiä JSON-RPC-pyyntöjä, ilmoituksia tai vastauksia, jotka erotetaan rivinvaihdoilla.
-- **Lokitus**: Palvelin VOI kirjoittaa UTF-8-merkkijonoja standardivirheeseen (`stderr`) lokitusta varten.
+- **Viestimuoto**: Viestit ovat yksittäisiä JSON-RPC-pyyntöjä, ilmoituksia tai vastauksia, jotka erotetaan toisistaan rivinvaihdoilla.
+- **Lokitus**: Palvelin SAA kirjoittaa UTF-8-merkkijonoja vakiovirtaan (`stderr`) lokitusta varten.
 
 ### Keskeiset vaatimukset:
-- Viestit TULEE erottaa rivinvaihdoilla eikä niiden sisälle SAA sisältyä rivinvaihtoja
-- Palvelimen EI TULE kirjoittaa `stdout`-virtaan mitään muuta kuin kelvollisen MCP-viestin
-- Asiakkaan EI TULE kirjoittaa palvelimen `stdin`-virtaan mitään muuta kuin kelvollisen MCP-viestin
+- Viestit ON erotettava toisistaan rivinvaihdoilla, eivätkä ne SAA sisältää upotettuja rivinvaihtoja
+- Palvelin EI SAA kirjoittaa mitään sellaista kohteeseen `stdout` joka ei ole kelvollinen MCP-viesti
+- Asiakas EI SAA kirjoittaa palvelimen kohteeseen `stdin` mitään sellaista, joka ei ole kelvollinen MCP-viesti
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Edellisessä koodissa:
-
-- Tuodaan `Server`-luokka ja `StdioServerTransport` MCP SDK:sta
-- Luodaan palvelininstanssi perusasetuksilla ja ominaisuuksilla
-- Luodaan `StdioServerTransport`-instanssi ja yhdistetään palvelin siihen, mahdollistaen kommunikaation stdin/stdout läpi
+Tässä [TypeScript-esimerkissä](#typescript-stdio-server-example) käytetään nykyaikaista
+palvelimen käynnistystapaa vanhan kättely-yhteyden sijaan.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Luo palvelininstanssi
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Edellisessä koodissa me:
-
-- Luomme palvelimen MCP SDK:ta käyttäen
-- Määrittelemme työkalut koristeiden avulla
-- Käytämme stdio_server-context manageria siirron hallintaan
+Tässä [Python-harjoituksessa](#step-1-create-a-basic-stdio-server) luodaan `MCPServer`
+(nimeltään `FastMCP` SDK:n 1.x-versiossa), rekisteröidään työkalut dekoraattoreilla ja käynnistetään
+stdio-siirto käyttäen `server.run(transport="stdio")`.
 
 ### .NET
+
+Tämä osa määrittää siirtotavan; alla oleva täydellinen esimerkki myös
+määrittelee `Tools` luokan.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Keskeinen ero SSE:hen on, että stdio-palvelimet:
+Toisin kuin vanhaa HTTP+SSE-siirtotapaa käyttävät palvelimet, stdio-palvelimet:
 
-- Eivät vaadi web-palvelimen käyttöönottoa tai HTTP-päätepisteitä
-- Käynnistetään asiakkaan aliprosesseina
-- Kommunikoivat stdin/stdout-virtojen kautta
-- Ovat yksinkertaisempia toteuttaa ja debugata
+- Eivät vaadi verkkopalvelimen asetuksia tai HTTP-päätepisteitä
+- Asiakas käynnistää ne aliprosesseina
+- Viestivät stdin- ja/stdout-virtojen kautta
+- Ovat yksinkertaisempia toteuttaa ja virheenkorjata
 
-## Harjoitus: Stdio-palvelimen luominen
+## Harjoitus: stdio-palvelimen luominen
 
-Palvelinta luodessa meidän tulee pitää mielessä kaksi asiaa:
+Palvelimen luomisessa on pidettävä mielessä kaksi asiaa:
 
-- Meidän pitää käyttää web-palvelinta paljastamaan päätepisteet yhteyttä ja viestejä varten.
-## Labra: Yksinkertaisen MCP stdio-palvelimen luominen
+- Asiakas käynnistää palvelimen aliprosessina ja viestii sen kanssa stdin- ja/stdout-virtojen kautta, joten verkkopalvelinta tai HTTP-päätepisteitä ei tarvita.
+- stdout on varattu JSON-RPC-viesteille, joten kaikki lokitus on tehtävä stderr-virtaan.
 
-Tässä labrassa luomme yksinkertaisen MCP-palvelimen käyttäen suositeltua stdio-siirtoa. Tämä palvelin tarjoaa työkaluja, joita asiakkaat voivat kutsua käyttämällä standardoitua Model Context Protocolia.
+## Harjoitus: yksinkertaisen MCP stdio -palvelimen luominen
 
-### Vaatimukset
+Tässä harjoituksessa luodaan paikallinen stdio-palvelin työkaluineen, joita MCP-asiakas voi kutsua.
 
-- Python 3.8 tai uudempi
-- MCP Python SDK: `pip install mcp`
-- Perusymmärrys asynkronisesta ohjelmoinnista
+### Edellytykset
 
-Aloitetaan luomalla ensimmäinen MCP stdio-palvelimemme:
+- Python 3.10 tai uudempi
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- Async-ohjelmoinnin perusteiden tuntemus
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+## Keskeiset erot vanhentuneeseen SSE-lähestymistapaan
 
-# Määritä lokitus
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+Tässä vanhentuneella lähestymistavalla tarkoitetaan vanhaa HTTP+SSE-siirtotapaa, ei
+Streamable HTTP:n käyttämää SSE-vastausmuotoa.
 
-# Luo palvelin
-server = Server("example-stdio-server")
+**stdio-siirto (Nykyinen standardi):**
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+- Yksinkertainen aliprosessimalli – asiakas käynnistää palvelimen aliprosessina
+- Viestintä stdin- ja/stdout-virtojen kautta JSON-RPC-viesteillä
+- Ei vaadi HTTP-palvelimen määritystä
+- Paikallinen palvelinprosessi ei tarvitse verkkokuuntelijaa
+- Helpompi virheenkorjaus ja kehitys
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
+**HTTP+SSE-siirto** (vanhentunut versiosta
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-async def main():
-    # Käytä stdio-siirtoa
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
+- Vaatii HTTP-palvelimen ja SSE-päätepisteet
+- Monimutkaisempi asennus verkkopalvelininfrastruktuureineen
+- HTTP-päätepisteisiin liittyviä lisäturvallisuusnäkökohtia
+- Korvattu nyt Streamable HTTP:llä verkkopohjaisissa käyttötapauksissa
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+### Palvelimen luominen stdio-siirtotavalla
 
-## Keskeiset erot vanhentuneeseen SSE-malliin verrattuna
+stdio-palvelimen luomiseksi meidän on:
 
-**Stdio-siirto (nykyinen standardi):**
-- Yksinkertainen aliprosessimalli - asiakas käynnistää palvelimen lapsiprosessina
-- Kommunikaatio stdin/stdout -virtana JSON-RPC-viesteillä
-- Ei HTTP-palvelimen asennusta vaadita
-- Parempi suorituskyky ja turvallisuus
-- Helpompi debuggaus ja kehitys
-
-**SSE-siirto (poistettu käytöstä MCP 2025-06-18 alkaen):**
-- Vaatimuksena HTTP-palvelin SSE-päätepisteillä
-- Monimutkaisempi asennus web-palvelininfrastruktuurilla
-- Lisäturvatoimet HTTP-päätepisteille
-- Nyt korvattu Streamable HTTP:llä web-pohjaisissa skenaarioissa
-
-### Palvelimen luominen stdio-siirrolla
-
-Palvelimemme luomiseksi meidän tulee:
-
-1. **Tuoda tarvittavat kirjastot** - Tarvitsemme MCP-palvelinkomponentit ja stdio-siirron
-2. **Luoda palvelininstanssi** - Määritellä palvelin sen ominaisuuksineen
-3. **Määritellä työkalut** - Lisätä haluttu toiminnallisuus
-4. **Konfiguroida siirto** - Asettaa stdio-viestintä
-5. **Käynnistää palvelin** - Aloittaa palvelin ja käsitellä viestejä
+1. **Tuotava tarvittavat kirjastot** – Tarvitsemme MCP-palvelinkomponentit ja stdio-siirtotavan
+2. **Luotava palvelininstanssi** – Määritettävä palvelin ominaisuuksineen
+3. **Määritettävä työkalut** – Lisättävä käyttöön tarjottavat toiminnot
+4. **Määritettävä siirtotapa** – Määritettävä stdio-viestintä
+5. **Käynnistettävä palvelin** – Käynnistettävä palvelin ja käsiteltävä viestit
 
 Rakennetaan tämä vaihe vaiheelta:
 
-### Vaihe 1: Luo perustason stdio-palvelin
+### Vaihe 1: Luo yksinkertainen stdio-palvelin
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Määritä lokitus
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Luo palvelin
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### Vaihe 2: Lisää lisää työkaluja
+### Vaihe 2: Lisää työkaluja
+
+Lisää nämä funktiot tiedostoon `server.py` ennen `if __name__ == "__main__"`
+lohkoa. Muuten palvelin käynnistyy ennen niiden rekisteröintiä.
 
 ```python
 @server.tool()
@@ -270,88 +193,72 @@ def get_server_info() -> dict:
 
 ### Vaihe 3: Palvelimen käynnistäminen
 
-Tallenna koodi tiedostoon `server.py` ja suorita se komentoriviltä:
+Tallenna koodi nimellä `server.py` ja suorita se komentoriviltä:
 
 ```bash
 python server.py
 ```
 
-Palvelin käynnistyy ja odottaa syötettä stdin:stä. Se kommunikoi JSON-RPC-viestien avulla stdio-siirron kautta.
+Palvelin käynnistyy ja odottaa syötettä stdin-virrasta. Se viestii JSON-RPC-viesteillä stdio-siirtotavan kautta.
 
 ### Vaihe 4: Testaus Inspectorilla
 
 Voit testata palvelintasi MCP Inspectorilla:
 
-1. Asenna Inspector: `npx @modelcontextprotocol/inspector`
-2. Käynnistä Inspector ja osoita se palvelimeesi
+1. Käynnistä Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Valitse **nykyaikainen** protokollakausi ja muodosta yhteys palvelimeesi
 3. Testaa luomiasi työkaluja
 
-### .NET
+## stdio-palvelimen virheenkorjaus
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Saat vianetsinnän käyntiin stdio-palvelimelle
+### MCP Inspectorin käyttäminen
 
-### MCP Inspectorin käyttö
+MCP Inspector on hyödyllinen työkalu MCP-palvelinten virheenkorjaukseen ja testaamiseen. Näin käytät sitä stdio-palvelimesi kanssa:
 
-MCP Inspector on arvokas työkalu MCP-palvelinten debuggaamiseen ja testaamiseen. Näin käytät sitä stdio-palvelimesi kanssa:
-
-1. **Asenna Inspector**:
+1. **Suorita Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Käynnistä Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Valitse nykyaikainen protokollatila ja muodosta yhteys**, ja testaa sitten palvelintasi:
+   - Tarkastele palvelimen ominaisuuksia
+   - Testaa työkaluja eri parametreilla
+   - Seuraa JSON-RPC-viestejä
+   - Virheenkorjaa yhteysongelmat
 
-3. **Testaa palvelimesi**: Inspector tarjoaa web-käyttöliittymän, jossa voit:
-   - Näyttää palvelimen ominaisuudet
-   - Testata työkaluja eri parametreilla
-   - Tarkkailla JSON-RPC-viestejä
-   - Debuggataa yhteysongelmia
+Jos npm-rekisteristäsi ei löydy Inspector 2.18.0:aa, katso
+[vaihtoehtoinen tapa rakentaa lähdekoodista CLI:tä varten](../13-mcp-inspector/README.md#installation).
 
-### VS Coden käyttö
+### VS Coden käyttäminen
 
-Voit myös debugata MCP-palvelintasi suoraan VS Codessa:
+Inspector käynnistää oman palvelinprosessinsa. VS Coden erillinen virheenkorjauskäynnistys
+käynnistää eri prosessin, joten sen keskeytyskohdat eivät seuraa Inspectorin
+palvelinta. Käytä stderr-lokeja tai liitä virheenkorjain
+asiakkaan käynnistämään prosessiin.
 
-1. Luo käynnistyskonfiguraatio tiedostoon `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Yleisiä virheenkorjausvinkkejä
 
-2. Aseta breakpointit palvelinkoodiisi
-3. Käynnistä debugger ja testaa Inspectorilla
+- Käytä lokitukseen `stderr` – älä koskaan kirjoita kohteeseen `stdout` , sillä se on varattu MCP-viesteille
+- Varmista, että kaikki JSON-RPC-viestit erotetaan toisistaan rivinvaihdoilla
+- Testaa ensin yksinkertaisilla työkaluilla ennen monimutkaisten toimintojen lisäämistä
+- Tarkista viestimuodot Inspectorilla
 
-### Yleisiä vianetsintävinkkejä
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- Käytä `stderr`-virtaa lokitukseen - älä koskaan kirjoita `stdout`-virtuun, sillä se on varattu MCP-viesteille
-- Varmista, että kaikki JSON-RPC-viestit ovat rivinvaihdolla erotettuja
-- Testaa ensin yksinkertaisilla työkaluilla ennen monimutkaisen toiminnallisuuden lisäämistä
-- Käytä Inspector-työkalua viestimuotojen varmistukseen
+## Yhdistä stdio-palvelimesi Claude Desktopiin
 
-## Stdio-palvelimen käyttö VS Codessa
+Kun olet rakentanut MCP stdio -palvelimesi, voit yhdistää sen Claude Desktopiin
+erillisenä isäntänä, jos sen MCP-asiakas tukee palvelimen protokollaversiota.
+Jos käytät VS Codea Copilotin kanssa, noudata
+[VS Code -oppitunnin](../04-vscode/README.md) ohjeita.
 
-Kun olet rakentanut MCP stdio-palvelimesi, voit integroida sen VS Codeen käytettäväksi Clauden tai muiden MCP-yhteensopivien asiakkaiden kanssa.
+### Määritys
 
-### Konfigurointi
-
-1. **Luo MCP-konfiguraatiotiedosto** sijaintiin `%APPDATA%\Claude\claude_desktop_config.json` (Windows) tai `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Lisää MCP-palvelinmerkintä** tiedostoon `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windowsissa) tai `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Macissa). Luo tiedosto, jos sitä ei ole, ja säilytä olemassa olevat merkinnät.
+   Korvaa esimerkkipolku palvelimesi absoluuttisella polulla:
 
    ```json
    {
@@ -364,81 +271,59 @@ Kun olet rakentanut MCP stdio-palvelimesi, voit integroida sen VS Codeen käytet
    }
    ```
 
-2. **Käynnistä Claude uudelleen**: Sulje ja avaa Claude uudelleen ladataksesi uuden palvelinkonfiguraation.
+   Aseta `command` Python-suoritettavan tiedoston poluksi siinä ympäristössä, johon
+   asensit palvelimen riippuvuudet. Escapeta Windows-polkujen kenoviivat
+   muotoon `\\` JSONissa.
+
+2. **Käynnistä Claude uudelleen**: Sulje Claude ja avaa se uudelleen, jotta uusi palvelinmääritys latautuu.
 
 3. **Testaa yhteys**: Aloita keskustelu Clauden kanssa ja kokeile palvelimesi työkaluja:
    - "Voitko tervehtiä minua tervehdystyökalulla?"
    - "Laske lukujen 15 ja 27 summa"
-   - "Mikä on palvelimen tiedot?"
+   - "Mitä palvelimen tietoja saat näkyviin?"
 
-### TypeScript stdio-palvelinesimerkki
+### TypeScript stdio -palvelinesimerkki
 
-Tässä täydellinen TypeScript-esimerkki viitteeksi:
+Tarkistettu [TypeScript-ratkaisu](solution/typescript/README.md) toteuttaa nämä neljä työkalua. Sen täydellinen käynnistyspiste on:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Lisää työkaluja
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio-palvelinesimerkki
+### .NET stdio -palvelinesimerkki
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -476,123 +363,113 @@ public class Tools
 
 ## Yhteenveto
 
-Tässä päivitetystä oppitunnissa opit:
+Tässä päivitetyssä oppitunnissa opit:
 
-- Rakentamaan MCP-palvelimia nykyisellä **stdio-siirrolla** (suositeltu tapa)
-- Ymmärtämään, miksi SSE-siirto poistettiin käytöstä stdio- ja Streamable HTTP -siirtojen hyväksi
+- Rakentamaan paikallisia MCP-palvelimia nykyistä **stdio-siirtotapaa käyttäen**
+- Erottamaan vanhentuneen HTTP+SSE-siirtotavan stdio- ja Streamable HTTP -siirtotavoista
 - Luomaan työkaluja, joita MCP-asiakkaat voivat kutsua
-- Debuggaamaan palvelinta MCP Inspectorilla
-- Integroimaan stdio-palvelimen VS Codeen ja Claudeen
+- Virheenkorjaamaan palvelimesi MCP Inspectorilla
+- Integroimaan stdio-palvelimesi VS Codeen ja Claudeen
 
-Stdio-siirto tarjoaa yksinkertaisemman, turvallisemman ja suorituskykyisemmän tavan rakentaa MCP-palvelimia verrattuna poistettuun SSE-malliin. Se on suositeltu siirtotapa useimpiin MCP-palvelinratkaisuihin 2025-06-18 määritelmän jälkeen.
+stdio välttää paikallisen aliprosessin HTTP-kuuntelijan avaamisen. Se ei
+korvaa valtuutusta, turvallista työkalusuunnittelua tai etäkäyttöönottojen
+nykyaikaista HTTP-siirtotapaa.
 
 
-### .NET
+## Harjoitus: stdio-palvelimen testaaminen
 
-1. Luodaan ensin muutama työkalu, tähän luomme tiedoston *Tools.cs* seuraavalla sisällöllä:
+Nyt kun olet rakentanut stdio-palvelimesi, testataan, että se toimii oikein.
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### Edellytykset
 
-## Harjoitus: Stdio-palvelimen testaaminen
-
-Nyt kun olet rakentanut stdio-palvelimesi, testaamme sen, jotta varmistamme että se toimii oikein.
-
-### Vaaditut asiat
-
-1. Varmista, että MCP Inspector on asennettu:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. Palvelinkoodisi tulee olla tallennettuna (esim. `server.py`)
+1. Node.js:n ja npm:n on oltava käytettävissä Inspector 2.18.0:aa varten.
+2. Tallenna palvelimesi koodi nimellä `server.py`.
 
 ### Testaus Inspectorilla
 
 1. **Käynnistä Inspector palvelimesi kanssa**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Avaa web-käyttöliittymä**: Inspector avaa selaimen ikkunan, jossa näkyvät palvelimesi ominaisuudet.
+2. **Avaa verkkokäyttöliittymä**, valitse nykyaikainen protokollatila ja muodosta yhteys.
 
-3. **Testaa työkalut**: 
-   - Kokeile `get_greeting`-työkalua eri nimillä
-   - Testaa `calculate_sum`-työkalua eri luvuilla
-   - Kutsu `get_server_info`-työkalua nähdäksesi palvelimen metatiedot
+3. **Testaa työkaluja**: 
+   - Kokeile `get_greeting` työkalua eri nimillä
+   - Testaa `calculate_sum` työkalua erilaisilla luvuilla
+   - Kutsu `get_server_info` työkalua nähdäksesi palvelimen metatiedot
 
-4. **Valvo viestintää**: Inspector näyttää JSON-RPC-viestit, joita vaihdetaan asiakkaan ja palvelimen välillä.
+4. **Seuraa viestintää**: Inspector näyttää asiakkaan ja palvelimen välillä vaihdettavat JSON-RPC-viestit.
 
-### Mitä sinun pitäisi nähdä
+### Mitä pitäisi näkyä
 
-Kun palvelimesi käynnistyy oikein, sinun pitäisi nähdä:
-- Palvelimen ominaisuudet listattuna Inspectorissa
-- Työkalut käytettävissä testaukseen
-- Onnistuneita JSON-RPC-viestinvaihtoja
-- Työkalujen vastaukset näytetty käyttöliittymässä
+Kun palvelin käynnistyy oikein, pitäisi näkyä:
+- Palvelimen ominaisuudet Inspectorissa
+- Testattavissa olevat työkalut
+- Onnistuneet JSON-RPC-viestien vaihdot
+- Käyttöliittymässä näkyvät työkalujen vastaukset
 
 ### Yleisiä ongelmia ja ratkaisuja
 
 **Palvelin ei käynnisty:**
-- Tarkista että kaikki riippuvuudet on asennettu: `pip install mcp`
-- Varmista Python-koodin syntaksi ja sisennykset
-- Tarkkaile konsolin virheilmoituksia
+- Tarkista, että kaikki riippuvuudet on asennettu: `pip install "mcp[cli]>=2.3.0,<3"`
+- Varmista Python-syntaksi ja sisennys
+- Etsi virheilmoituksia konsolista
 
 **Työkalut eivät näy:**
-- Varmista, että `@server.tool()` -koristeet ovat paikallaan
-- Tarkista, että työkalufunktiot määritellään ennen `main()`-funktiota
-- Varmista, että palvelin on oikein konfiguroitu
+- Varmista, että `@server.tool()` dekoraattorit ovat mukana
+- Tarkista, että työkalufunktiot määritellään ennen `main()`
+- Varmista, että palvelin on määritetty oikein
 
 **Yhteysongelmat:**
-- Varmista, että palvelin käyttää stdio-siirtoa oikein
-- Tarkista, ettei muut prosessit häiritse
-- Tarkista Inspector-komentojen syntaksi
+- Varmista, että palvelin käyttää stdio-siirtotapaa oikein
+- Tarkista, etteivät muut prosessit häiritse toimintaa
+- Varmista Inspector-komennon syntaksi
 
 ## Tehtävä
 
-Yritä lisätä palvelimellesi enemmän ominaisuuksia. Katso [tätä sivua](https://api.chucknorris.io/) esimerkiksi lisätäksesi työkalun, joka kutsuu API:a. Sinä päätät miltä palvelimen tulisi näyttää. Hauskaa :)
+Lisää palvelimeesi paikallinen työkalu ja testaa sitä useilla syötteillä. Jos
+päätät kutsua ulkoista API:a, vältä arkaluonteisten tietojen lähettämistä ja käsittele sen
+vastausta epäluotettavana.
 ## Ratkaisu
 
-[Ratkaisu](./solution/README.md) Tässä on mahdollinen ratkaisu toimivalla koodilla.
+[Ratkaisu](./solution/README.md) Tässä on yksi mahdollinen ratkaisu toimivalla koodilla.
 
-## Tärkeimmät opit
+## Keskeiset opit
 
-Tässä luvussa tärkeimmät opit ovat:
+Tämän luvun keskeiset opit ovat seuraavat:
 
-- Stdio-siirto on suositeltu mekanismi paikallisille MCP-palvelimille.
-- Stdio-siirto mahdollistaa saumattoman kommunikoinnin MCP-palvelimien ja asiakkaiden välillä käyttämällä standardia syöttö- ja tulostustuloa.
-- Voit käyttää sekä Inspectoria että Visual Studio Codea stdio-palvelinten kuluttamiseen suoraan, mikä tekee debuggaamisesta ja integraatiosta vaivatonta.
+- stdio-siirto on suositeltu tapa toteuttaa paikallisia MCP-palvelimia.
+- stdio-siirto mahdollistaa MCP-palvelinten ja asiakkaiden saumattoman viestinnän vakiosyöte- ja vakiotulostevirtojen avulla.
+- Voit käyttää sekä Inspectoria että Visual Studio Codea stdio-palvelinten suoraan käyttämiseen, mikä tekee virheenkorjauksesta ja integroinnista helppoa.
+
+## Testaa ymmärrystäsi
+
+Mihin stdio-palvelimen tulee kirjoittaa diagnostiikkalokit? Käytä stderr-virtaa; stdout kuljettaa
+MCP-viestit asiakkaalle.
 
 ## Esimerkit 
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python) 
+- [Java-laskin](../samples/java/calculator/README.md)
+- [.NET-laskin](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript-laskin](../samples/javascript/README.md)
+- [TypeScript-laskin](../samples/typescript/README.md)
+- [Python-laskin](../../../../03-GettingStarted/samples/python) 
+
+## Mitä seuraavaksi
+
+Nyt kun olet oppinut rakentamaan MCP-palvelimia stdio-siirtotavalla, voit tutustua edistyneempiin aiheisiin:
+
+- **Seuraava**: [HTTP-suoratoisto MCP:llä (Streamable HTTP)](../06-http-streaming/README.md) – Tutustu toiseen tuettuun etäpalvelinten siirtotapaan
+- **Edistynyt**: [MCP:n tietoturvan parhaat käytännöt](../../02-Security/README.md) – Toteuta MCP-palvelinten tietoturva
+- **Tuotantokäyttö**: [Käyttöönoton strategiat](../09-deployment/README.md) – Ota palvelimesi käyttöön tuotantokäyttöä varten
 
 ## Lisäresurssit
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Mitä seuraavaksi
-
-## Seuraavat askeleet
-
-Nyt kun olet oppinut rakentamaan MCP-palvelimia stdio-siirrolla, voit tutustua edistyneempiin aiheisiin:
-
-- **Seuraava**: [HTTP Streaming MCP:llä (Streamable HTTP)](../06-http-streaming/README.md) – Tutustu toiseen tuettuun siirtomekanismiin etäpalvelimille
-- **Edistynyt**: [MCP:n turvallisuusohjeet](../../02-Security/README.md) – Toteuta turvallisuus MCP-palvelimissasi
-- **Tuotanto**: [Jälleenlanseerausstrategiat](../09-deployment/README.md) – Ota palvelimesi käyttöön tuotantoympäristössä
-
-## Lisäresurssit
-
-- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) – Nykyinen spesifikaatio
-- [MCP SDK Documentation](https://github.com/modelcontextprotocol/sdk) – SDK-viitteet kaikille kielille
-- [Yhteisön esimerkit](../../06-CommunityContributions/README.md) – Lisää palvelinesimerkkejä yhteisöltä
+- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) – Nykyinen määritys
+- [MCP SDK:n dokumentaatio](https://github.com/modelcontextprotocol) – SDK-viitteet kaikille kielille
+- [Yhteisön esimerkit](../../06-CommunityContributions/README.md) – Lisää yhteisön palvelinesimerkkejä
 
 ---
 

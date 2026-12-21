@@ -1,465 +1,234 @@
-# MCPにおけるページネーションと大規模結果セット
+# ページネーションと大規模な結果セット
 
-MCPサーバーが大量のデータセット、例えば何千ものファイル、データベースレコード、検索結果を扱う場合、メモリを効率的に管理し応答性の高いユーザー体験を提供するためにページネーションが必要です。本ガイドではMCPにおけるページネーションの実装と使用方法について解説します。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## なぜページネーションが重要か
+**レベル:** 中級。 **所要時間:** セットアップを除き45～90分
+とダウンロード。CPython `3.13.17` および公式 `mcp` SDK `2.3.0`.
 
-ページネーションがない場合、大量のレスポンスが以下を引き起こす可能性があります：
+開始する前に、 [実践的な実装](../README.md) を完了するか、
+標準入力/出力を介してPythonクライアントとサーバーを実行することに
+(`stdio`)慣れておいてください。カーソルとは、次のページ用にサーバーが提供するブックマークです。
+不透明なカーソルとは、クライアントが内容を解釈せず、そのまま扱うものです。
 
-- <strong>メモリ枯渇</strong> - 一度に何百万ものレコードを読み込む
-- <strong>応答遅延</strong> - 全データの読み込みをユーザーが待つ
-- <strong>タイムアウトエラー</strong> - リクエストがタイムアウト制限を超過
-- **AIパフォーマンス低下** - LLMが巨大なコンテキストに苦戦
+上限付きのページを返し、不透明なカーソルを引き継ぎ、順序を安定させ、
+無効なカーソルを拒否する方法を学びます。実行可能な
+[サーバー](../../../../04-PracticalImplementation/pagination/server.py) と [クライアント](../../../../04-PracticalImplementation/pagination/client.py) では公式SDKを使用します。
 
-MCPでは、信頼性と一貫性のある結果セットのページングのために<strong>カーソルベースのページネーション</strong>を採用しています。
+## なぜページネーションを使うのか
 
----
+データベースやディレクトリ全体を返すと、メモリを使い果たしたり、最初の
+有用な応答が遅れたり、クライアントのコンテキストやリクエストの上限を超えたりする可能性があります。取得して
+上限付きのページ単位で処理しましょう。
 
-## MCPのページネーションの仕組み
-
-### カーソルの概念
-
-<strong>カーソル</strong>とは、結果セットの現在位置を示す不透明な文字列のことです。長い本のしおりのようなイメージです。
+MCPはカーソルページネーションを次の項目でサポートしています。 `tools/list`, `resources/list`,
+`prompts/list`と `resources/templates/list`。ページにはエントリーが含まれ、
+次のページがある場合は、 `nextCursor`が含まれます。クライアントは次のリクエストで、その値をそのまま
+`cursor` として送信します。値がない、またはnullの場合は `nextCursor` 走査が終了します。
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list（カーソルなし）
-    Server-->>Client: tools [1-10]、nextCursor: "abc123"
-    
-    Client->>Server: tools/list（カーソル: "abc123"）
-    Server-->>Client: tools [11-20]、nextCursor: "def456"
-    
-    Client->>Server: tools/list（カーソル: "def456"）
-    Server-->>Client: tools [21-25]、nextCursor: null（終了）
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCPメソッドにおけるページネーション
+## 完全なサンプルを実行する
 
-以下のMCPメソッドがページネーションをサポートします：
+このディレクトリから、Pythonで次を実行します。 `3.13.17`:
 
-| メソッド | 戻り値 | カーソル対応 |
-|--------|---------|----------------|
-| `tools/list` | ツール定義 | ✅ |
-| `resources/list` | リソース定義 | ✅ |
-| `prompts/list` | プロンプト定義 | ✅ |
-| `resources/templates/list` | リソーステンプレート | ✅ |
-
----
-
-## サーバー実装
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# シミュレートされた大規模データセット
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # カーソルをデコードして開始インデックスを取得
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # 結果のページを取得
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # 次のカーソルを計算
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+クライアントは独自のサブプロセスを起動し、12個すべての項目名をJSONで出力します。
+テストスイートでは、このカタログ、空カーソルのフィクスチャ、キャッシュの演習、
+および実践的なPythonサンプルをテストします。
+次を確認してください。 `"items": ["Item 001", ... "Item 012"]` と
+`"supported_versions"` を含む `2026-07-28`。正確なJSONが
+1行に出力されます。途中で停止するには、Ctrl+Cを押します。
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShellで有効化がブロックされる場合は、代わりにインタープリターを直接使用してください。
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+その後、 `.\.venv\Scripts\python.exe client.py` を実行し、
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` の後に
+インストールします。インポートに失敗する場合は、現在の環境でインストールコマンドが正常に完了したことを確認してください。
+アクティブな環境でコマンドが正常に完了したことを確認してください。
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windowsでのトラブルシューティング:** があっても、ディスカバリーがタイムアウトすることがあります。クライアントまたはテストが
+`PYTHONUNBUFFERED=1`を待っている間にタイムアウトした場合は、Pythonと
+`server/discover`のバージョンを確認し、エラーを記録してください。 `mcp` のバージョンを確認し、エラーを記録してください。
+カタログを最後まで走査できたと思い込まないでください。
 
-// シミュレートされた大規模データセット
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+カタログは公開され、変更されず、意図的に小規模に保たれています。12個のリソースを
+4件ずつのページで提供します。データベースの性能や
+認可を示すものではありません。どちらのエンドポイントもローカルのstdioプロセスであり、リモートサービスではありません。
 
-const PAGE_SIZE = 10;
+## 実装を理解する
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // カーソルをデコードする
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // 結果のページを取得する
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // 次のカーソルを計算する
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### サーバーのコールバック
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) は低レベルSDKの `on_list_resources` コールバック
+を使います。これはページネーションを明示的に制御する必要があるためです。コールバックとは、リクエストの到着時に
+SDKが呼び出す関数です。このコールバックはページネーション
+パラメーターを受け取り、 `ListResourcesResult`を返します。SDKはサーバーの
+詳細とキャッシュヒントを追加します。privateは結果が共有キャッシュ向けではないことを、
+有効期間がゼロであることは、新鮮な結果として再利用すべきでないことを示します。
+
+サーバーは、カタログのバージョン
+に対して `v1`発行できる正確なブックマークのみを認識します。任意の入力を、検証されていないリストのオフセットに変換することはありません。
+空、形式不正、範囲外、または古いカーソルの場合は、最初のページから黙って再開するのではなく、 `-32602`
+(`Invalid Params`)を返します。この
+サーバーは `""`を発行しないため、ここでは空のカーソルは単に、このサーバーが
+発行しなかったものです。別のサーバーは、実際のカーソルとして `""` を発行する場合があります。
+[空のカーソルと省略されたカーソルを区別する](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` は、同じカタログ内に存在するURIのみを解決します。不明な
+項目も `-32602`.
+
+を返します。これらのブックマークの文字列表現は、クライアント向けAPIではありません。クライアントは
+解析したり、値を増やしたり、自分でブックマークを作成したりしてはいけません。
+
+### クライアントの走査
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) は現在のプロトコルを選択し、
+`server/discover` を送信して、サーバーがサポートする内容を確認します。SDKはバージョン選択時に、
+事前入力されたディスカバリー結果も保持します。このローカルの結果だけでは、サーバーがリクエストを受け取った証拠にはならないため、クライアントは実際の応答を確認して
+使用します。
+実際の応答を確認して使用します。
+
+次に、走査では以下を行います。
+
+1. カーソルを指定せず、最初のページをリクエストする。
+2. 返されたエントリーを処理し、そのリソースを読み取る。
+3. を `next_cursor` 変更せずに渡す。
+4. 次のカーソルがなくなった場合にのみ停止する。判定は `cursor is None`であるため、
+   空文字列のカーソルがあれば走査を続けます。
+5. カーソルの繰り返しを検出したら、無限ループを避けるため拒否する。
+
+の `iter_pages(client)` ヘルパーは [client.py](../../../../04-PracticalImplementation/pagination/client.py) で手順1、
+3、4、5を実装し、1ページずつ返します。
+
+この小さなデモでは、出力を読みやすくするため、12個の項目名を蓄積します。
+大規模なデータセットでは、すべてのエントリーを保持するのではなく、
+ループ内で各ページを処理するか、順次返してください。また、アプリケーションの予算に応じて、総ページ数、経過時間、後続の
+リソース読み取りにも上限を設けてください。
+
+## 空のカーソルと省略されたカーソルを区別する
+
+を指定しないリクエストは、最初のページを要求します。 `cursor` を指定したリクエストは、サーバーが空文字列で示したページを要求します。
+`cursor: ""` を指定したリクエストは、サーバーが空文字列で示したページを要求します。
+これらは異なるリクエストなので、異なるものとして扱ってください。
+
+この [ページネーション仕様](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+には次のように記されています。
+
+- クライアントは <strong>必ず</strong> カーソルを不透明なトークンとして扱わ
+- なければなりません。空文字列は有効なカーソルであるため、 <strong>絶対に</strong> 結果の終わりとして扱っては
+  なりません。
+- クライアントは **推奨される方法として、** がない場合は `nextCursor` 結果の終わりとして扱います。
+- 無効なカーソルは **推奨される方法として、** コードを含むエラーを返すべきです。 `-32602`.
+- クライアントは <strong>絶対に</strong> 固定のページサイズを前提にしてはいけません。
+
+この [キャッシュ仕様](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+では、サーバーは <strong>必ず</strong> 同じ `cacheScope` を、
+同一のリストリクエストに対するすべての応答ページに適用しなければならないとされています。
+
+練習：Pythonでは、カーソルを `None`. `if not cursor` と比較し、
+`if cursor:` のどちらも `""` を「これ以上ページがない」として扱うと、走査が早期に停止し、リストの残りが黙って破棄されます。
+TypeScriptでは、真偽値を判定するのではなく、
+`undefined` と比較してください。
+
+この [ページネーションテスト](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) では、最初の
+が `nextCursor` である小さなフィクスチャサーバーを `""`使用します。各ケースを個別に
+確認します。
+
+| テスト | リクエスト | 確認できること |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | カーソルなし | サーバーが最初のページを返し、その `nextCursor` が `""`であるため、続きがあることを示します。 |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | サーバーが最初のページではなく、2番目のページを返します。 |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | 走査はカーソルなしでリクエストし、続いて `""`、さらに `page-3`を送信し、5個すべての項目を返します。また、各ページの `ttlMs` と `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | キャッシュ済みの最初のページ、その後の `cursor: ""` | SDKクライアントがキャッシュしたのは、カーソルを指定しないページだけです。 `""` リクエストは引き続きサーバーに届きます。 |
+
+テストを自分で確認するには、 `if cursor is None` を `iter_pages` で変更し、テストを実行してください。走査テストでは最初の
+`if not cursor` ページしか取得されないため失敗します。変更後は元に戻してください。
+ページしか取得されません。変更後は元に戻してください。
+
+## カーソル戦略を選ぶ
+
+| データ | 適切な方法 | 重要な制約 |
+| --- | --- | --- |
+| 変更されないカタログ | バージョン指定の正確なブックマーク | 古いバージョンを拒否する |
+| 変更されるテーブル | 安定したキーとタイブレーカー | 挿入時の/削除時の動作を定義する |
+| ある時点に固定されたスナップショットレポート | スナップショットIDと最後のキー | 保持したスナップショットを期限切れにする |
+| プライベートクエリ | 呼び出し元に紐付けて保護した状態 | 各ページで再認可する |
+
+複数の行が同じソート値を持つ場合、タイブレーカーとは、
+項目IDのような追加の一意な値で、順序を一貫させるものです。
+
+不透明であることは、暗号化されている、または推測困難であるという意味ではありません。カーソルは認証情報でも、項目を読み取る
+権限でもありません。Base64はデータをテキストとして表現するもので、簡単にデコードできます。暗号化ではありません。Base64だけでは、完全性も
+機密性も保証されません。機密データを扱う場合は、カーソルの状態を検証済みの
+呼び出し元、クエリ、ソート順、データセットのバージョン、有効期限に紐付けてください。改ざんされた状態や
+期限切れの状態を拒否し、カーソルに秘密情報を含めないでください。
+期限切れの状態を拒否し、カーソルに秘密情報を含めないでください。
+
+データベースでは、データソース側で並べ替え、フィルタリング、ページ上限の適用を行ってください。
+すべての行を読み込んでからスライスしても、メモリの逼迫は解決しません。
+ページリクエスト間で、ディレクトリの反復順序が安定していると思い込まないでください。
+
+## 動作を検証する
+
+この [プロトコルテスト](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) では実際のSDK
+クライアントとサブプロセスを使用します。以下を検証します。
+
+- 3ページすべてが上限内で、順序が正しく、完全で、重複していない。
+- 最後のページには継続カーソルがない。
+- 最初のページを繰り返しリクエストしても、結果が一定である。
+- 無効または古いカーソルは、成功したようなページを返さず、エラーになる。
+- 一覧にあるリソースは読み取れ、不明なリソースはエラーになる。
+- 現在の結果型とキャッシュフィールドが存在する。
+
+この [ページネーションテスト](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) では、
+省略されたカーソルと空文字列のカーソルを個別に確認します。これは
+[空のカーソルと省略されたカーソルを区別する](#tell-an-empty-cursor-from-an-omitted-one).
+で説明したとおりです。このディレクトリから、次の両方のファイルを実行してください。
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+の [Inspector CLIのセットアップ](../README.md#inspector-cli-setup)が済んだら、次を実行します。
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // 大規模データセットを初期化する
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // カーソルをデコードする
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // 結果のページを取得する
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // 次のカーソルを計算する
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspectorのlistコマンドはカーソルを自動的にたどり、すべての
+12件を表示できます。個々の4件ずつのページを確認するには、SDKテストを使用してください。
 
-## クライアント実装
+## 学習を続ける
 
-### Pythonクライアント
+**確認問題：:** クライアントはなぜ `nextCursor` を変更せずに渡さなければならないのでしょうか。サーバーが
+ブックマークの意味を決めているためです。ブックマークを作成したり変更したりすると、
+間違ったページが選択されたり、無効なカーソルエラーが発生したりする可能性があります。
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# 使用法
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScriptクライアント
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// 使用方法
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### レイジーローディングパターン
-
-非常に大きなデータセットには、ページを必要に応じて読み込みます：
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # バッファが利用可能な場合はそこから返す
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # すべてのページを使い果たしたか確認する
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # 次のページを取得する
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# 使用例 - 大規模データセットに対してメモリ効率が良い
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## リソースのページネーション
-
-リソースはディレクトリや大規模データセットに対してページネーションが必要になることが多いです：
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # カーソルをデコードする（ファイルインデックス）
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # このページのリソースリストを作成する
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # 次のカーソルを計算する
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## カーソル設計戦略
-
-### 戦略1：インデックスベース（シンプル）
-
-```python
-# カーソルは単なるインデックスです
-cursor = "50"  # アイテム50から開始してください
-```
-
-**長所:** シンプルでステートレス
-**短所:** アイテムの追加・削除で結果がずれる可能性あり
-
-### 戦略2：IDベース（安定）
-
-```python
-# カーソルは最後に見たIDです
-cursor = "item_abc123"  # この項目の後から開始します
-```
-
-**長所:** アイテムが変わっても安定
-**短所:** 順序付けされたIDが必要
-
-### 戦略3：エンコードされた状態（複雑）
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# カーソルは複数の状態フィールドを含んでいます
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**長所:** 複雑な状態をエンコード可能
-**短所:** より複雑でカーソル文字列が大きくなる
-
----
-
-## ベストプラクティス
-
-### 1. 適切なページサイズを選択する
-
-```python
-# データサイズを考慮する
-PAGE_SIZE_SMALL_ITEMS = 100   # シンプルなメタデータ
-PAGE_SIZE_MEDIUM_ITEMS = 20   # より豊かなオブジェクト
-PAGE_SIZE_LARGE_ITEMS = 5     # 複雑なコンテンツ
-```
-
-### 2. 無効なカーソルを適切に処理する
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # 最初にリセット
-    except (ValueError, TypeError):
-        start_index = 0  # 無効なカーソル、新しく開始
-    # ...
-```
-
-### 3. 合計数を含める（任意）
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # 一部の実装にはUIの進行状況のための合計が含まれています
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. エッジケースをテストする
-
-```python
-async def test_pagination():
-    # 空の結果セット
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # 単一ページ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # 無効なカーソル
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # 最初のページを返すべきです
-```
-
----
-
-## よくある落とし穴
-
-### ❌ すべての結果を返してからクライアント側でページング
-
-```python
-# 悪い：全てをメモリに読み込む
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 100万のツール！
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ データソースでページングを行う
-
-```python
-# 良い: 必要なものだけを読み込みます
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## 次に読むべき内容
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## 追加リソース
-
-- [MCP仕様 - ページネーション](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [カーソルベースページネーションの解説](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDKのページネーションテスト](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+上限付きの3ページをたどり、カーソルが認可の許可ではないことを学びました。
+に戻って [実践的な実装](../README.md)を続けるか、
+次に [ベストプラクティス](../../08-BestPractices/README.md) と
+[事例](../../09-CaseStudy/README.md)に進んでください。コンテキスト管理についてさらに詳しく知るには、
+任意のレッスンである [コンテキストエンジニアリング](../../05-AdvancedTopics/mcp-contextengineering/README.md) をご覧ください。
 
 ---
 

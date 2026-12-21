@@ -1,4 +1,17 @@
-# Contoh Otorisasi CIMD dan DCR
+# Contoh otorisasi CIMD
+
+Pelajaran ini ditujukan untuk [Spesifikasi MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Lab lanjutan opsional. Perkiraan waktu:** 60–120 menit, tidak termasuk penyiapan,
+unduhan, konfigurasi penyedia, dan penyediaan cloud. Selesaikan
+[pelajaran keamanan](../../README.md), [autentikasi sederhana](../../../03-GettingStarted/11-simple-auth/README.md),
+dan [pelajaran OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) terlebih dahulu.
+Lab ini memerlukan penyedia otorisasi eksternal yang kompatibel dan endpoint publik
+HTTPS; pengujian lokal tidak memerlukannya.
+Istilah [lanjutan](../../README.md#terms-for-the-advanced-references)
+menjelaskan JWT, PKCE, dan konsep otorisasi terkait.
 
 Contoh TypeScript ini membandingkan dua cara klien OAuth dapat memperoleh identitas
 sebelum mengakses server MCP yang dilindungi:
@@ -10,11 +23,18 @@ sebelum mengakses server MCP yang dilindungi:
   client ID yang tidak dapat dibaca saat runtime. MCP `2026-07-28` mempertahankan DCR hanya demi
   kompatibilitas mundur.
 
-Contoh ini menggunakan SDK TypeScript MCP v2 yang stabil dan model permintaan
-MCP `2026-07-28` yang tanpa status. Ini bekerja dengan server otorisasi
-OAuth 2.1/OpenID Connect eksternal seperti Auth0. Server MCP adalah server sumber daya:
-ia memvalidasi token akses tetapi tidak mengautentikasi pengguna atau mengeluarkan
+Contoh ini menggunakan MCP TypeScript SDK v2 yang stabil dan model
+MCP `2026-07-28` permintaan tanpa status. Contoh ini dirancang untuk server/OpenID
+Connect authorization eksternal seperti Auth0. Server MCP adalah server
+resource: server ini memvalidasi token akses, tetapi tidak mengautentikasi pengguna atau menerbitkan
 token.
+
+**Sasaran:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+server TypeScript/klien/inti **2.4.0**, adapter Node **2.1.2**, dan Express
+adapter **2.0.2**. Server menolak lalu lintas lama; klien pengujian mengunci
+revisi alih-alih mengaktifkan fallback otomatis untuk sistem lama. Ikuti
+[persyaratan otorisasi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+dan [praktik terbaik keamanan](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Tujuan Pembelajaran
 
@@ -46,10 +66,11 @@ flowchart LR
 ```
 
 Server otorisasi memilih dan memvalidasi mekanisme pendaftaran.
-Server MCP hanya melihat klaim `client_id` terverifikasi yang dihasilkan. URL HTTPS
-dengan path menunjukkan CIMD. ID yang tidak dapat dibaca tidak cukup untuk membuktikan DCR karena seorang
-klien pra-registrasi juga dapat menggunakan ID yang tidak dapat dibaca; pengaturan opsional
-`DCR_CLIENT_ID_PREFIX` menyediakan petunjuk demo spesifik penyedia.
+Server MCP hanya melihat hasil yang telah diverifikasi `client_id` klaim. URL HTTPS
+yang memiliki path berbentuk pengenal CIMD; ini tidak membuktikan bahwa penyedia
+telah memvalidasi dokumen metadata. ID opak tidak cukup untuk membuktikan DCR karena sebuah
+klien yang telah terdaftar sebelumnya juga dapat menggunakan ID opak; pengaturan opsional
+`DCR_CLIENT_ID_PREFIX` memberikan petunjuk demo khusus penyedia.
 
 ## Prioritas Pendaftaran
 
@@ -68,6 +89,7 @@ Klien MCP yang mendukung semua mekanisme harus menggunakan urutan ini:
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,50 +101,90 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Prasyarat
 
-- Node.js 20.6 atau lebih baru. Skrip menggunakan `--env-file` dan `--import`.
-- Server otorisasi OAuth 2.1/OpenID Connect yang mendukung:
-  - Alur kode otorisasi dengan S256 PKCE.
-  - Metadata Sumber Daya yang Dilindungi OAuth dan Indikator Sumber Daya.
-  - Token akses JWT dan titik akhir JWKS.
-  - CIMD, plus DCR jika Anda ingin membandingkan fallback warisan.
-- MCP Inspector atau klien MCP `2026-07-28` lainnya.
-- URL HTTPS publik untuk dokumen CIMD. Terowongan pengembangan cocok
-  untuk lab; gunakan domain stabil dalam produksi.
+- Node.js **26.14.0 LTS** atau yang lebih baru. Skrip menggunakan `--env-file` dan `--import`.
+- Sebuah server otorisasi OAuth 2.1/OpenID Connect yang mendukung:
+  - Alur kode otorisasi dengan PKCE S256.
+  - OAuth Protected Resource Metadata dan Resource Indicators.
+  - Token akses JWT dan endpoint JWKS.
+  - CIMD, ditambah DCR jika Anda ingin membandingkan mekanisme fallback lama.
+- MCP Inspector **2.18.0** atau klien MCP lain yang secara eksplisit modern `2026-07-28` klien.
+- URL HTTPS publik untuk dokumen CIMD. Tunnel pengembangan cocok
+  untuk lab; gunakan domain yang stabil di lingkungan produksi.
 
 ## Instalasi dan Pengujian
 
+Dari root repositori, masuk ke direktori sampel:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+Di PowerShell, gunakan `cd 02-Security\samples\cimd-dcr-auth` sebagai gantinya. Kemudian jalankan:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Dua belas pengujian menggunakan kunci lokal dan titik akhir HTTP tiruan. Mereka tidak memerlukan
-akun server otorisasi. Mereka memverifikasi:
+Pengujian menggunakan kunci penandatanganan lokal sementara, penerbit pengujian loopback, dan
+aplikasi HTTP serta verifier JWT yang sama dengan yang digunakan oleh `npm start`. Pengujian ini tidak memerlukan
+akun server otorisasi. Eksekusi yang berhasil berakhir tanpa pengujian yang gagal.
+Pengujian mencakup:
 
 - Bentuk dokumen CIMD dan batasan URL.
-- Klasifikasi jujur dari URL dan ID klien yang tidak dapat dibaca.
+- Klasifikasi jujur atas URL dan ID klien buram.
 - Penanganan permintaan dan respons DCR.
-- Penolakan titik akhir DCR non-loopback yang tidak aman.
+- Penolakan endpoint DCR non-loopback yang tidak aman.
+- Validasi tanda tangan, penerbit, audiens, masa berlaku, ID klien, dan cakupan JWT.
+- Penemuan dan kedua alat melalui HTTP sungguhan, tanpa handshake atau header sesi.
+- `resultType`, petunjuk cache privat, header HTTP wajib, dan `-32022` kesalahan.
+- Host/Origin, pemeriksaan, penguraian Bearer, penolakan token, dan HTTP `403` peningkatan cakupan.
+- Pertukaran kode otorisasi S256 dengan RFC 8707 `resource` dan yang dikunci berdasarkan penerbit
+  kredensial menggunakan klien SDK resmi. Fixture menyimulasikan persetujuan pengguna;
+  ini bukan pengujian login interaktif melalui browser atau login ke penyedia sungguhan.
+- Pemeriksaan RFC 9207 sebelum pertukaran kode, termasuk keberadaan `iss` tanpa
+  pengumuman dan ketiadaan `iss` saat dukungan diumumkan.
+- Pendaftaran baru setelah memilih server otorisasi yang berbeda.
 
-- Validasi tanda tangan JWT, penerbit, audiens, kedaluwarsa, ID klien, dan ruang lingkup.
-- Panggilan MCP `2026-07-28` dalam proses ke `registration-info`.
+Fixture ini tidak mengambil URL CIMD publik atau mengimplementasikan versi produksi dari server
+otorisasi. Hosting dokumen publik melalui HTTPS dan persetujuan dari penyedia Anda,
+validasi CIMD, kebijakan token penyegaran, dan konfigurasi dasbor tetap perlu
+diverifikasi secara manual.
+
+### Integrasi inspektur
+
+Atur `INSPECTOR_CLI` ke jalur absolut menuju titik masuk CLI Inspector
+2.18.0 yang telah diinstal atau dibangun dari kode sumber, lalu jalankan:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Ini memulai layanan loopback terisolasi, menjalankan Inspector yang sebenarnya dengan
+`--transport http --protocol-era modern --connect-timeout 15000`, mencantumkan
+alat, memanggil kedua alat dengan JWT pengujian yang telah diverifikasi, lalu menghentikan semuanya.
+Ini tidak menggunakan status OAuth tersimpan Anda.
 
 ## Konfigurasi Server Otorisasi
 
 Nama kontrol tepat bervariasi menurut penyedia. Konfigurasikan kemampuan ini:
 
-1. Buat API atau server sumber daya yang pengenalannya persis sesuai URL MCP Anda,
-   termasuk `/mcp`, misalnya `http://127.0.0.1:3001/mcp`.
-2. Gunakan token akses RS256 dan sertakan klaim `client_id` atau `azp`.
-3. Tambahkan izin atau ruang lingkup `tool:greet`.
-4. Aktifkan alur kode otorisasi dengan S256 PKCE untuk klien asli publik.
-5. Aktifkan Dokumen Metadata ID Klien.
-6. Untuk perbandingan saja, aktifkan Pendaftaran Klien Dinamis.
+1. Buat server API atau server sumber daya yang pengidentifikasinya sama persis dengan MCP
+   URL, termasuk `/mcp`, misalnya `http://127.0.0.1:3001/mcp`.
+2. Gunakan token akses RS256 dan sertakan `client_id` atau `azp` sebagai klaim.
+3. Tambahkan `tool:greet` sebagai izin atau cakupan.
+4. Aktifkan alur kode otorisasi dengan S256 PKCE untuk klien native publik.
+5. Aktifkan Client ID Metadata Documents.
+6. Hanya untuk perbandingan, aktifkan Dynamic Client Registration.
 7. Pastikan metadata server otorisasi mengiklankan:
    - `issuer`
    - `authorization_endpoint`
@@ -130,6 +192,9 @@ Nama kontrol tepat bervariasi menurut penyedia. Konfigurasikan kemampuan ini:
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
    - `registration_endpoint` saat DCR diaktifkan
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` saat respons
+     menyertakan RFC 9207 `iss`
 
 ### Contoh Auth0
 
@@ -197,6 +262,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+Endpoint kesehatan mengembalikan `{"status":"ok"}`; endpoint metadata mengembalikan
+JSON. Periksa `client_id` di metadata klien dan pengenal sumber daya
+di metadata sumber daya yang dilindungi terhadap URL yang dikonfigurasi.
+
 `client_id` yang dikembalikan oleh URL metadata HTTPS publik harus identik byte-per-byte
 dengan URL itu. Server otorisasi harus memvalidasi dokumen dan
 URI pengalihan sebelum mengeluarkan token.
@@ -211,20 +280,23 @@ URI pengalihan sebelum mengeluarkan token.
 Mulai Inspektur MCP:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Gunakan HTTP Streamable dan sambungkan ke `http://127.0.0.1:3001/mcp`.
-
+Gunakan Streamable HTTP dan sambungkan ke `http://127.0.0.1:3001/mcp`.
+Gunakan Inspector 2.18.0 dalam **modern** mode protokol; jangan pilih fallback otomatis
+versi lama. Jika registry belum menerbitkan 2.18.0, gunakan
+[sumber rilis resmi](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+alih-alih menggantinya dengan Inspector versi yang lebih lama.
 
 ### CIMD (Diutamakan)
 
-
-1. Masukkan `CLIENT_METADATA_URL` publik sebagai OAuth Client ID.
-2. Minta `tool:greet` plus cakupan identitas apa pun yang diperlukan oleh penyedia Anda.
-3. Selesaikan masuk dan persetujuan.
+1. Masukkan nilai publik `CLIENT_METADATA_URL` sebagai ID Klien OAuth.
+2. Minta `tool:greet` serta cakupan identitas apa pun yang diperlukan oleh penyedia Anda.
+3. Selesaikan proses masuk dan persetujuan.
 4. Panggil `registration-info`. Ini melaporkan `mechanism: "cimd"`.
-5. Panggil `greet` untuk memverifikasi penegakan cakupan.
+5. Panggil `greet` dengan `{"name":"Ada"}`. Dengan `tool:greet`, hasil teksnya adalah
+   `Hello, Ada.` Tanpa cakupan tersebut, server akan mengirim tantangan untuk permintaan tersebut.
 
 ### DCR (Fallback Kompatibilitas)
 
@@ -247,6 +319,23 @@ npm run register:dcr
 Pembantu mencetak ID klien yang dikembalikan tetapi tidak pernah mencetak rahasia klien.
 Perlakukan rahasia yang dikembalikan sebagai informasi sensitif dan simpan di tempat penyimpanan rahasia yang tepat.
 
+## Pemecahan Masalah
+
+- **Variabel lingkungan tidak ditemukan:** Periksa `.env` terhadap `.env.example` dan
+  lalu mulai ulang server. Jangan membagikan token atau rahasia saat meminta bantuan.
+- **Issuer atau audience tidak cocok:** Bandingkan issuer yang dikonfigurasi secara persis,
+  termasuk garis miring di akhir, dengan metadata penyedia. Audience token
+  harus cocok `MCP_SERVER_URL`, termasuk `/mcp`.
+- **Cakupan tidak memadai:** Minta `tool:greet` dari penyedia dan dapatkan
+  token baru sebelum memanggil `greet`.
+- **CIMD tidak diambil:** Pastikan URL metadata HTTPS publik
+  dapat dijangkau oleh penyedia dan sama persis dengan yang dikembalikannya `client_id`.
+  Dukungan penyedia dan pengaturan persetujuan bervariasi.
+- **Paket Inspector tidak tersedia:** Gunakan rilis sumber resmi yang ditautkan
+  di atas; rangkaian pengujian lokal tidak memerlukan Inspector.
+
+Hentikan server dengan Ctrl+C dan hentikan tunnel pengembangan setelah selesai.
+
 ## Alat
 
 | Alat | Cakupan yang diperlukan | Tujuan |
@@ -257,17 +346,47 @@ Perlakukan rahasia yang dikembalikan sebagai informasi sensitif dan simpan di te
 ## Catatan Keamanan
 
 - Validasi tanda tangan JWT melalui endpoint JWKS server otorisasi.
-- Minta pencocokan penerbit dan audiens yang tepat.
-- Minta klaim kedaluwarsa dan ID klien.
-- Jangan pernah menerima token yang diterbitkan untuk sumber daya yang berbeda.
-- Jangan pernah meneruskan token MCP ke API downstream.
-- Pertahankan kredensial DCR terkait dengan penerbit yang membuatnya.
-- Validasi redirect URI CIMD dengan pencocokan tepat.
+- Wajibkan kecocokan persis untuk penerbit dan audiens.
+- Wajibkan klaim kedaluwarsa dan ID klien.
+- Jangan pernah menerima token yang diterbitkan untuk sumber daya lain.
+- Jangan pernah meneruskan token MCP ke API hilir.
+- Pastikan kredensial DCR tetap terikat pada penerbit yang membuatnya.
+- Kelompokkan token dan pendaftaran berdasarkan penerbit; daftarkan ulang saat mengganti
+  server otorisasi. Sebelum menukar kode, bandingkan setiap nilai yang ada
+  `iss` secara persis dengan penerbit yang dicatat sebelum pengalihan, meskipun nilai itu tidak
+  diiklankan. Tolak nilai yang tidak ada `iss` ketika metadata mengiklankan dukungan.
+- Validasi URI pengalihan CIMD dengan pencocokan persis.
 - Terapkan kontrol SSRF saat server otorisasi mengambil URL CIMD.
-- Gunakan HTTPS untuk endpoint otorisasi dan metadata di luar pengembangan loopback.
+- Terapkan kebijakan alamat hasil resolusi dan pengalihan untuk OAuth/pengambilan CIMD, dengan batas
+  ukuran respons/dan batas waktu, serta pembatasan lalu lintas jaringan keluar. Lab lokal ini memeriksa
+  skema endpoint yang dikonfigurasi dan identitas penerbit, bukan kebijakan SSRF serbaguna
+  untuk metadata publik sembarang.
+- Gunakan HTTPS untuk endpoint otorisasi dan metadata di luar lingkungan pengembangan
+  loopback.
+- Jangan menyimpulkan bahwa DCR digunakan hanya dari ID klien yang tidak transparan, kecuali penyedia mendokumentasikan
+  konvensi pengenal yang andal.
 
-- Jangan simpulkan DCR dari ID klien yang buram kecuali penyedia mendokumentasikan konvensi pengenal yang dapat diandalkan.
+## Perilaku kabel saat ini
 
+Setiap permintaan membawa versi protokol yang dicadangkan, info klien, dan kapabilitas
+di `_meta`. HTTP juga memerlukan `MCP-Protocol-Version`, `Mcp-Method`,
+serta `Mcp-Name` untuk `tools/call`. SDK menyediakan dan memvalidasi kolom-kolom ini.
+Gunakan `server/discover`bukan `initialize`; GET dan DELETE mengembalikan `405`.
+Server memvalidasi `Host` serta keberadaan `Origin`, memverifikasi setiap JWT, dan
+menantang `greet` dengan `403 insufficient_scope` sebelum pemanggilan jika diperlukan.
+`registration-info` tetap berfungsi dengan token terverifikasi yang tidak memiliki `tool:greet`.
+
+SDK menghasilkan `resultType: "complete"` dan secara default menetapkan penemuan yang dapat di-cache/list
+hasil menjadi `ttlMs: 0`, `cacheScope: "private"`. Contoh ini hanya mengiklankan tools
+saja: resource, prompt, langganan, atau interaksi MRTR tidak diimplementasikan.
+Untuk MRTR, pengelolaan state eksplisit, isolasi sistem file, dan pencatatan per permintaan
+panduan, lihat [daftar periksa modul](../../README.md#secure-the-current-request-model).
+
+### Catatan lama
+
+[Roots, Sampling, Logging, dan DCR sudah tidak digunakan lagi (deprecated), bukan dihapus](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Helper DCR opsional membandingkan mekanisme pendaftaran; helper ini tidak mengaktifkan
+layanan protokol MCP lama. Untuk klien baru, utamakan CIMD atau prapendaftaran.
 
 ## Referensi
 
@@ -284,6 +403,18 @@ Pendekatan pengajaran berdampingan ini terinspirasi oleh
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Ini
 adalah contoh implementasi netral penyedia yang asli yang dibangun dengan MCP
 SDK TypeScript resmi v2 untuk kurikulum ini.
+
+## Yang telah Anda pelajari
+
+Server lokal memvalidasi token pada setiap permintaan dan memerlukan `tool:greet`
+untuk `greet`. CIMD dan DCR adalah cara untuk mengidentifikasi atau mendaftarkan klien; keduanya tidak
+menggantikan validasi token atau otorisasi oleh server sumber daya.
+
+## Lanjutkan perjalanan Anda
+
+**Sebelumnya:** [Pelajaran keamanan](../../README.md) dan
+[Pelajaran OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Selanjutnya:** [Keamanan Microsoft Entra](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

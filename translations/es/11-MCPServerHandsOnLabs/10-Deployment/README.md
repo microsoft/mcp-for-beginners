@@ -2,11 +2,11 @@
 
 Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y el Inspector opcional **2.17.0**.
-Esta etapa empaqueta la [aplicación local compartida](../solution/README.md) y luego
-define un ejercicio independiente de aceptación de implementación remota.
-Dedica entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento. Lee primero
-[pruebas](../08-Testing/README.md). Para crear la imagen opcional se necesita
+Use CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
+Esta etapa empaqueta la [aplicación local compartida](../solution/README.md), y luego
+define un ejercicio de aceptación independiente para la implementación remota.
+Dedique entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento. Lea
+[pruebas](../08-Testing/README.md) primero. La creación de la imagen opcional requiere
 Docker; el acceso a una base de datos real requiere el laboratorio 04. La implementación remota es un ejercicio de diseño
 que requiere implementación adicional y recursos de Azure aprobados.
 

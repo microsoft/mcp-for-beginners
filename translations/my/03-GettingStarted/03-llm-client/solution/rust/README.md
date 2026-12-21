@@ -1,37 +1,111 @@
-# ဒီနမူနာကို အလုပ်လုပ်ခြင်း
+# ဤနမူနာကို လုပ်ဆောင်ခြင်း
 
-ဒါဟာ LLM client နမူနာအတွက် Rust ဖြေရှင်းချက်ဖြစ်ပါတယ်။ Rust toolchain တစ်ခုတပ်ဆင်ထားရမည်; [အတည်ပြု တပ်ဆင်မှုလမ်းညွှန်](https://www.rust-lang.org/tools/install) ကို ကြည့်ပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Client က GitHub Models inference endpoint (`https://models.github.ai/inference/chat`) မှတဆင့် မော်ဒယ်ကို ခေါ်သုံးပြီး၊ သင်၏ GitHub personal access token (PAT) ကို `OPENAI_API_KEY` environment variable မှ ဖတ်ယူပါသည်။
+ဤနမူနာတွင် တရားဝင် Rust SDK `rmcp` 3.12.1.
+
+မော်ဒယ်တစ်ခုကို ဒေသတွင်း calculator server တစ်ခုနှင့် ချိတ်ဆက်ပေးသည့် client ကို လုပ်ဆောင်ပါ။
+
+## သင်လေ့လာရမည့်အရာများ
+
+မော်ဒယ်အား tool တစ်ခုကို ရွေးချယ်စေပြီး နောက်ဆုံးအဖြေအတွက် tool ရလဒ်ကို ပြန်ပေးပါ။
+
+## လိုအပ်ချက်များ
+
+Rust 1.100.1 (edition 2024)ကို အသုံးပြုပါ။ [တရားဝင် ထည့်သွင်းတပ်ဆင်မှုလမ်းညွှန်](https://www.rust-lang.org/tools/install).
+တွင် ဘေးချင်းကပ်ရှိ Rust server နှင့် Microsoft
+Foundry မော်ဒယ် deployment ပါဝင်သော repository အပြည့်အစုံကို clone လုပ်ပါ။ ဤ directory မှ command များကို လုပ်ဆောင်ပါ။ Provider request များ
+သည် ကုန်ကျစရိတ်ရှိနိုင်သည်။
+သတ်မှတ်ထားသော ဂဏန်းသင်္ချာ prompt နှင့် tool သတ်မှတ်ချက်များကို provider ထံ ပေးပို့ပြီး၊
+မော်ဒယ်က tool တစ်ခုကို ရွေးချယ်ပါက tool ရလဒ်ကိုလည်း ပေးပို့သည်။ Prompt ကို ပြောင်းလဲပါက
+အရေးကြီးသော အချက်အလက်များမပါသည့် ဥပမာများကို အသုံးပြုပါ။
+
+Client သည် Azure OpenAI
+v1 endpoint မှတစ်ဆင့် deployment လုပ်ထားသော Microsoft Foundry မော်ဒယ်ကို ခေါ်ဆိုသည်။
 
 > [!NOTE]
-> ဒီ repository ထဲမှာရှိတဲ့ အခြားနည်းလမ်းများသည် `GITHUB_TOKEN` ကို အသုံးပြုသည်။ Rust အတွက်တော့ OpenAI client ဖော်ပြချက်နဲ့ ကိုက်ညီအောင် `OPENAI_API_KEY` ကို အတူတူ တန်ဖိုးပေးပြီး တပ်ဆင်ပါ။
+> အဖြစ် ပေးပို့သောတန်ဖိုးသည် `model` ဖြစ်ပြီး မဖြစ်မနေ
+> အောက်ခံမော်ဒယ်၏ အမည်ဖြစ်ရမည်ဟု မဆိုလိုပါ။
 
-## -0- သင့် GitHub token ကို သတ်မှတ်ပါ
+## -0- Microsoft Foundry ကို စီစဉ်သတ်မှတ်ပါ
 
 ```bash
 # zsh/bash
-export OPENAI_API_KEY="{{YOUR_GITHUB_PAT}}"
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 ```
 
 ```powershell
 # PowerShell
-$env:OPENAI_API_KEY = "{{YOUR_GITHUB_PAT}}"
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 ```
 
-## -1- နမူနာကို တည်ဆောက်ပါ
+## -1- နမူနာကို build လုပ်ပါ
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
-## -2- နမူနာကို အလုပ်လုပ်ပါ
+## -2- နမူနာကို လုပ်ဆောင်ပါ
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-Client က calculator MCP server ကို စတင်ပြီး၊ ၎င်း၏ tool စာရင်းကို ရယူပြီး၊ `openai/gpt-5-mini` မော်ဒယ်ကို သုံး၍ `add` tool ကို ခေါ်သုံးပါသည်။ သင်သည် tool ခေါ်ဆိုမှု ("Calling tool: add" ဆိုသည့်အတိုင်း) နှင့် ၎င်းခေါ်ဆိုမှုရလဒ်ကို မြင်ရမည်ဖြစ်သည်။
+Client သည် calculator MCP server ကို `01-first-server/solution/rust`
+ကိုယ်တိုင် (ဖြင့် စတင်ပြီး၊ ၎င်း၏ tool စာရင်းကို ရယူကာ deployment လုပ်ထားသော မော်ဒယ်ကို `cargo run`)တောင်းဆိုသည်။
+ဂဏန်းနှစ်လုံးကို ပေါင်းပါ။ မော်ဒယ်က `add`ကို ရွေးချယ်ပါက client သည် အတည်ပြုရန် အဆိုပြုထားသော
+အမည်နှင့် argument များကို ပြသသည်။ လုပ်ဆောင်ရန် `y` ဟု ရိုက်ထည့်ပါ။
+အခြားအဖြေတစ်ခုခု ပေးခြင်း သို့မဟုတ် အပြန်အလှန်လုပ်ဆောင်နိုင်သော terminal မရှိဘဲ လုပ်ဆောင်ခြင်းသည် ခေါ်ဆိုမှုကို ငြင်းပယ်သည်။
+ခွင့်ပြုချက်ပေးခြင်းသည် tool တစ်ခု ဘေးကင်းကြောင်း အတည်ပြုခြင်းမဟုတ်ပါ။ ခွင့်ပြုပါက client သည်
+ရလဒ်ကို မော်ဒယ်ထံ ပြန်ပို့ပြီး နောက်ဆုံးအဖြေကို ထုတ်ပြသည်။ စကားလုံးအသုံးအနှုန်းနှင့် မော်ဒယ်၏
+အပြုအမူသည် ကွဲပြားနိုင်သည်။ ရလဒ်သည် အောက်ပါအတိုင်း ဖြစ်နိုင်သည်-
+
+```text
+Approve tool call {"arguments":{"a":3,"b":2},"tool":"add"}? [y/N] y
+⚡ Calling tool: add
+🤖 The sum of 3 and 2 is 5.
+```
+
+MCP ချိတ်ဆက်မှုတွင် `server/discover` ကို initialization handshake မပါဘဲ အသုံးပြုသည်။
+SDK သည် request တိုင်းတွင် version နှင့် client စွမ်းဆောင်ရည်များကို ထည့်သွင်းပေးသည်။
+
+## -3- cloud အထောက်အထားများမပါဘဲ စမ်းသပ်ပါ
+
+```bash
+cargo test --locked
+```
+
+စမ်းသပ်မှုတွင် မော်ဒယ် endpoint ၏ ဒေသတွင်း mock နှင့် အမှန်တကယ် Rust MCP server ကို အသုံးပြုသည်။
+ထည့်သွင်းမှုသည် အပြန်အလှန်လုပ်ဆောင်နိုင်ခြင်းမရှိသည့်အခါ မော်ဒယ်ရွေးချယ်ထားသော tool ကို ငြင်းပယ်ကြောင်း စစ်ဆေးသည်။
+အတည်ပြုခြင်း၊ ငြင်းပယ်ခြင်းနှင့် အဖြေမပေးခြင်းတို့အတွက်လည်း approval helper ကို စမ်းသပ်ထားသည်။
+၎င်းသည် Azure ကို မခေါ်ဆိုသလို key တစ်ခုလည်း မလိုအပ်ပါ။ တိုက်ရိုက် Foundry
+လုပ်ဆောင်ရန် သင့်ကိုယ်ပိုင် deployment နှင့် အထောက်အထားများ လိုအပ်သည်။
+
+## သင်လေ့လာခဲ့သည့်အရာများ
+
+MCP tool schema များကို မော်ဒယ် function definition များအဖြစ် ပြောင်းလဲပြီး tool ရလဒ်များကို မော်ဒယ်ထံ ပြန်ပေးပါ။
+
+## ပြဿနာဖြေရှင်းခြင်း
+
+Server စတင်၍မရပါက clone အပြည့်အစုံတွင် ဘေးချင်းကပ်ရှိ Rust
+server ပါဝင်ကြောင်း စစ်ဆေးပါ။ Provider error များအတွက် endpoint၊ deployment နှင့် key တို့ကို
+တူညီသော terminal တွင် စစ်ဆေးပြီး key ကို မည်သူ့ကိုမျှ မမျှဝေပါနှင့်။
+
+## နားလည်မှုကို စစ်ဆေးပါ
+
+သည် `cargo test` cloud မော်ဒယ်ကို ဆက်သွယ်ပါသလား။ မဆက်သွယ်ပါ။ ၎င်းသည် ဒေသတွင်း model mock ကို အသုံးပြုသည်။
+
+## အနှစ်ချုပ်
+
+Client သည် မော်ဒယ်ရွေးချယ်ထားသော tool ကို လုပ်ဆောင်ပြီး ရလဒ်ကို မော်ဒယ်ထံ ပြန်ပေးသည်။
+
+## နောက်တစ်ဆင့်
+
+ဆက်လက်လေ့လာရန် [VS Code တွင် server အသုံးပြုခြင်း](../../../04-vscode/README.md).
 
 ---
 

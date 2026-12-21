@@ -1,673 +1,139 @@
-> [!WARNING]
-> Sampling bị loại bỏ trong MCP `2026-07-28`. Bài học này được giữ lại cho
-> các triển khai kế thừa. Các máy chủ mới nên tích hợp trực tiếp với API nhà cung cấp LLM.
+# Gọi trực tiếp một mô hình
 
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sử dụng Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.65.0**, và
+`azure-identity` **1.27.1**, được ghim trong [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-# Sampling trong Giao thức Ngữ cảnh Mô hình
-
-> Sampling vẫn tồn tại trong đặc tả `2026-07-28` để tương thích và có thể
-> bị loại bỏ trong lần sửa đổi đầu tiên được phát hành vào hoặc sau ngày 28 tháng 7,
-> 2027. Các ví dụ trong bài học này có thể sử dụng các API SDK thực hiện `2025-11-25`.
-> Xem [Có gì thay đổi trong MCP: Đặc tả 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
-
-Trong các triển khai MCP kế thừa, Sampling cho phép máy chủ yêu cầu các hoàn thành LLM
-thông qua client. Bài học này giải thích luồng giao thức đã bị loại bỏ đó
-để tương thích và phục vụ công việc di trú.
-
-## Giới thiệu
-
-Trong bài học này, chúng ta sẽ khám phá cách cấu hình các tham số sampling trong các yêu cầu MCP và hiểu các cơ chế giao thức nền tảng của sampling.
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không tính thời gian thiết lập, tải xuống,
+và cấp phát tài nguyên trên đám mây. Hoàn thành [Mô-đun 09](../../09-CaseStudy/README.md)
+và chuẩn bị [môi trường kiểm thử cục bộ](../README.md#run-and-validate).
+Nhà cung cấp mô hình cung cấp dịch vụ tạo ra phản hồi của mô hình.
+Responses API là giao diện của nhà cung cấp được dùng ở đây để yêu cầu tạo nội dung.
 
 ## Mục tiêu học tập
 
-Sau bài học này, bạn sẽ có thể:
+- Chọn tham số tạo nội dung cho việc trích xuất, giải thích và lên ý tưởng.
+- Giới hạn kích thước đầu vào, kích thước đầu ra, độ trễ và chi phí.
+- Tích hợp trực tiếp với nhà cung cấp thay vì dùng MCP Sampling đã lỗi thời.
+- Phân biệt mục tiêu về khả năng tái lập với những đảm bảo mà dịch vụ mô hình không đưa ra.
+- Giữ việc phê duyệt của con người và thông tin xác thực của nhà cung cấp bên ngoài đầu vào mô hình không đáng tin cậy.
 
-- Hiểu các tham số sampling chính có trong MCP.
-- Cấu hình các tham số sampling cho các trường hợp sử dụng khác nhau.
-- Triển khai sampling xác định để có kết quả lặp lại được.
-- Điều chỉnh động các tham số sampling dựa trên ngữ cảnh và sở thích người dùng.
-- Áp dụng các chiến lược sampling để nâng cao hiệu suất mô hình trong các kịch bản khác nhau.
-- Hiểu cách hoạt động của sampling trong luồng client-server của MCP.
+## Kiến trúc
 
-## Cách Sampling Hoạt động trong MCP
+Máy chủ [tạo nội dung](../../../../05-AdvancedTopics/samples/generation_server.py) cung cấp một `generate`
+công cụ thông qua SDK MCP chính thức. Công cụ này gọi một bản triển khai mô hình Microsoft Foundry đã cấu hình
+thông qua Responses API tương thích với OpenAI. MCP truyền tải yêu cầu và kết quả của công cụ; nó không chọn hoặc chạy mô hình.
+MCP truyền tải yêu cầu và kết quả của công cụ; nó không chọn hoặc chạy mô hình.
 
-Luồng sampling trong MCP theo các bước sau:
+| Tác vụ | Mức độ suy luận | Số token đầu ra tối đa |
+| --- | --- | --- |
+| `extract` | `none` | 256 |
+| `explain` | `low` | 512 |
+| `brainstorm` | `medium` | 768 |
 
-1. Máy chủ gửi yêu cầu `sampling/createMessage` đến client
-2. Client xem xét yêu cầu và có thể chỉnh sửa nó
-3. Client thực hiện sampling từ một LLM
-4. Client xem lại kết quả hoàn thành
-5. Client trả kết quả về cho máy chủ
+Đây là các cấu hình sẵn ở cấp ứng dụng, không phải trường MCP hay tham số mô hình được hỗ trợ phổ quát
+Mẫu này dùng mức độ suy luận GPT-5 thông qua Responses API;
+hãy chọn một bản triển khai hỗ trợ cả hai. Mức độ cao hơn có thể làm tăng độ trễ và
+mức sử dụng token suy luận. Giới hạn `max_output_tokens` bao gồm cả suy luận và
+đầu ra hiển thị, vì vậy phản hồi có thể không đầy đủ nếu ngân sách quá nhỏ.
+Các tham số không được hỗ trợ phải báo lỗi rõ ràng; đừng âm thầm thử lại bằng một
+mô hình khác hoặc loại bỏ các biện pháp kiểm soát.
 
-Thiết kế có người kiểm soát trong vòng lặp này đảm bảo người dùng giữ quyền kiểm soát những gì LLM nhìn thấy và tạo ra.
+Mức độ suy luận kiểm soát lượng suy luận của mô hình; đây không phải là một
+biện pháp kiểm soát tính ngẫu nhiên và **không đảm bảo đầu ra xác định**. Các thay đổi về phiên bản nhà cung cấp
+hạ tầng và các thao tác không xác định có thể làm thay đổi phản hồi.
+Hãy ghim phiên bản bản triển khai nếu được hỗ trợ, ghi lại đầu vào đánh giá và mã định danh của nhà cung cấp
+rồi so sánh các chỉ số chất lượng thay vì hứa hẹn khả năng
+tái tạo từng byte.
 
-## Tổng quan các Tham số Sampling
+## Chạy với bản triển khai của bạn
 
-MCP định nghĩa các tham số sampling có thể cấu hình trong các yêu cầu của client như sau:
+Việc gọi mô hình đã cấu hình có thể phát sinh phí; hãy sử dụng một bản triển khai được cấp quyền
+và ngân sách phù hợp.
 
-| Tham số | Mô tả | Phạm vi điển hình |
-|-----------|-------------|---------------|
-| `temperature` | Điều khiển tính ngẫu nhiên trong chọn token | 0.0 - 1.0 |
-| `maxTokens` | Số lượng token tối đa được tạo ra | Giá trị nguyên |
-| `stopSequences` | Các chuỗi tùy chỉnh dừng tạo khi gặp | Mảng các chuỗi |
-| `metadata` | Các tham số riêng nhà cung cấp bổ sung | Đối tượng JSON |
+Từ `05-AdvancedTopics`, cài đặt các gói phụ thuộc đã ghim, đăng nhập bằng
+`az login`, và đặt điểm cuối cùng **tên bản triển khai thực tế của bạn**:
 
-Nhiều nhà cung cấp LLM hỗ trợ các tham số bổ sung thông qua trường `metadata`, có thể bao gồm:
-
-| Tham số Mở rộng Thông dụng | Mô tả | Phạm vi điển hình |
-|-----------|-------------|---------------|
-| `top_p` | Nucleus sampling - giới hạn token vào xác suất tích lũy hàng đầu | 0.0 - 1.0 |
-| `top_k` | Giới hạn chọn token trong top K lựa chọn | 1 - 100 |
-| `presence_penalty` | Phạt token dựa trên sự xuất hiện của chúng trong văn bản đã có | -2.0 - 2.0 |
-| `frequency_penalty` | Phạt token dựa trên tần suất xuất hiện trong văn bản đã có | -2.0 - 2.0 |
-| `seed` | Hạt giống ngẫu nhiên cụ thể để tái tạo kết quả | Giá trị nguyên |
-
-## Ví dụ Định dạng Yêu cầu
-
-Đây là ví dụ yêu cầu sampling từ một client trong MCP:
-
-```json
-{
-  "method": "sampling/createMessage",
-  "params": {
-    "messages": [
-      {
-        "role": "user",
-        "content": {
-          "type": "text",
-          "text": "What files are in the current directory?"
-        }
-      }
-    ],
-    "systemPrompt": "You are a helpful file system assistant.",
-    "includeContext": "thisServer",
-    "maxTokens": 100,
-    "temperature": 0.7
-  }
-}
+```powershell
+$env:FOUNDRY_INFERENCE_ENDPOINT = "https://YOUR-RESOURCE.openai.azure.com/openai/v1/"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python samples\generation_server.py
 ```
 
-## Định dạng Phản hồi
+Điểm cuối phải dùng HTTPS và kết thúc bằng `/openai/v1/`. `DefaultAzureCredential`
+lấy mã thông báo cho dịch vụ Foundry; không đưa khóa API hay mã thông báo truy cập của người dùng
+vào đối số của công cụ. Chỉ cấp vai trò cần thiết để gọi mô hình.
+Chạy tiến trình stdio này từ máy chủ MCP hoặc cấu hình máy chủ để khởi chạy tiến trình.
+Đừng gửi lời nhắc dạng tự do có chứa thông tin xác thực hoặc dữ liệu cá nhân.
 
-Client trả về kết quả hoàn thành:
+Máy chủ xác thực độ dài đầu vào và enum tác vụ, chuyển tiếp một bản triển khai tường minh cùng cấu hình sẵn có giới hạn,
+đồng thời từ chối phản hồi chưa hoàn chỉnh hoặc rỗng từ nhà cung cấp.
+Lỗi từ nhà cung cấp trở thành lỗi của công cụ MCP thay vì một câu trả lời bịa đặt.
+Hãy xem xét chính sách lỗi và thử lại trước khi thêm tính năng tự động thử lại cho
+một thao tác có tính phí.
 
-```json
-{
-  "model": "string",  // Name of the model used
-  "stopReason": "endTurn" | "stopSequence" | "maxTokens" | "string",
-  "role": "assistant",
-  "content": {
-    "type": "text",
-    "text": "string"
-  }
-}
+## Kiểm thử khi không có quyền truy cập đám mây
+
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-## Điều khiển Người dùng trong Vòng lặp
+Các bài kiểm thử đưa vào một nhà cung cấp giả lập và xác nhận các tham số yêu cầu SDK thực tế,
+cách xử lý phản hồi chưa hoàn chỉnh và việc truyền lỗi. Chúng không kiểm thử trực tiếp
+khả năng tạo nội dung trên Foundry, vốn cần một bản triển khai đã cấu hình và thông tin xác thực.
+Các bài kiểm thử giả lập không xác nhận khả năng cung cấp theo khu vực, khả năng hỗ trợ mô hình hay
+quyền truy cập thực tế.
 
-Sampling trong MCP được thiết kế với sự giám sát của con người:
+## Quyền kiểm soát của con người
 
-- **Đối với các lời nhắc**:
-  - Client nên hiển thị lời nhắc đề xuất cho người dùng
-  - Người dùng nên có khả năng chỉnh sửa hoặc từ chối các lời nhắc
-  - Các lời nhắc hệ thống có thể được lọc hoặc chỉnh sửa
-  - Việc bao gồm ngữ cảnh được kiểm soát bởi client
+Cài đặt tạo nội dung không đồng nghĩa với sự đồng ý, và việc gọi mô hình không miễn phí. Hãy tách riêng ba
+vấn đề:
 
-- **Đối với các kết quả hoàn thành**:
-  - Client nên hiển thị kết quả hoàn thành cho người dùng
-  - Người dùng nên có khả năng chỉnh sửa hoặc từ chối các kết quả hoàn thành
-  - Client có thể lọc hoặc chỉnh sửa các kết quả hoàn thành
-  - Người dùng kiểm soát việc lựa chọn mô hình sử dụng
+| Vấn đề | Nội dung được hướng dẫn ở đâu |
+| --- | --- |
+| **Chi phí**: giới hạn token, độ trễ, mức đồng thời và chi tiêu cho nhà cung cấp | [Mở rộng quy mô: giới hạn chi phí nhà cung cấp](../mcp-scaling/README.md) và các cấu hình sẵn ở trên |
+| **Sự đồng ý**: phê duyệt trước khi công cụ gửi tin nhắn, tiêu tiền hoặc sửa đổi dữ liệu | [Thực hành bảo mật: đánh giá yêu cầu của công cụ](../../02-Security/README.md#practice-assess-a-tool-request) |
+| **Thiếu đầu vào**: máy chủ cần một giá trị không nhạy cảm từ người dùng | [yêu cầu nhiều lượt 3.18](../../03-GettingStarted/18-multi-round-trip/README.md) |
 
-Với những nguyên tắc này, chúng ta cùng xem cách triển khai sampling trong các ngôn ngữ lập trình khác nhau, tập trung vào các tham số được hỗ trợ phổ biến bởi các nhà cung cấp LLM.
+Chỉ dùng 3.18 để thu thập thông tin đầu vào còn thiếu. Máy chủ trả về
+`resultType: "input_required"` cùng với một yêu cầu gợi ý nhập liệu, rồi máy khách
+thử lại lệnh gọi ban đầu với câu trả lời của người dùng. Câu trả lời đó là đầu vào, không phải
+sự phê duyệt để tiêu tiền, và đó không phải MCP Sampling: bài học này gọi trực tiếp
+nhà cung cấp mô hình.
+Dùng stderr hoặc OpenTelemetry cho nhật ký vận hành; nếu duy trì
+ghi nhật ký giao thức, hãy tuân theo giá trị
+`io.modelcontextprotocol/logLevel` cho mỗi yêu cầu của bên gọi và không xuất nhật ký giao thức nếu thiếu giá trị đó.
 
-## Các Lưu ý về Bảo mật
+## Bài tập
 
-Khi triển khai sampling trong MCP, hãy cân nhắc các thực hành bảo mật tốt sau:
+Thêm một cấu hình sẵn cho tác vụ tóm tắt, có kiểm thử và ngân sách đầu ra nhỏ hơn. Đánh giá
+cấu hình đó trên cùng các đầu vào như `explain`, đo độ trễ và chất lượng câu trả lời, rồi
+ghi lại phiên bản bản triển khai. Giải thích vì sao thay đổi mức độ suy luận không phải là
+đảm bảo về tính chính xác hay tính xác định.
 
-- **Xác thực mọi nội dung thông điệp** trước khi gửi tới client
-- **Khử thông tin nhạy cảm** khỏi các lời nhắc và kết quả hoàn thành
-- **Áp dụng giới hạn tần suất** để ngăn chặn lạm dụng
-- **Giám sát sử dụng sampling** để phát hiện các mẫu bất thường
-- **Mã hóa dữ liệu khi truyền tải** bằng các giao thức bảo mật
-- **Xử lý quyền riêng tư dữ liệu người dùng** theo các quy định liên quan
-- **Kiểm toán các yêu cầu sampling** để đảm bảo tuân thủ và bảo mật
-- **Kiểm soát chi phí** với các giới hạn phù hợp
-- **Thiết lập thời gian chờ** cho các yêu cầu sampling
-- **Xử lý lỗi mô hình một cách mềm dẻo** với các phương án dự phòng thỏa đáng
+## Ghi chú về tính năng cũ
 
-Các tham số sampling cho phép tinh chỉnh hành vi của các mô hình ngôn ngữ để đạt được sự cân bằng mong muốn giữa các kết quả xác định và sáng tạo.
+MCP Sampling không còn được khuyến nghị trong `2026-07-28`; các triển khai mới nên gọi trực tiếp
+API của nhà cung cấp. Trong quá trình duy trì khả năng tương thích, các yêu cầu sampling
+dùng MRTR thay vì các lệnh gọi `sampling/createMessage` không được yêu cầu. Đừng thêm khả năng
+sampling vào ví dụ.
 
-Hãy xem cách cấu hình các tham số này trong các ngôn ngữ lập trình khác nhau.
+## Kiểm tra và tóm tắt
 
-# [.NET](#tab-dotnet)
+Việc đặt mức độ suy luận thành `none` có đảm bảo lần nào cũng nhận được cùng một câu trả lời không?
+Không. Bản triển khai và nhà cung cấp vẫn có thể tạo ra kết quả khác nhau. MCP truyền tải
+yêu cầu công cụ; nhà cung cấp đã cấu hình thực hiện việc tạo nội dung và phải áp dụng
+các biện pháp kiểm soát quyền truy cập và chi phí của riêng mình.
 
-```csharp
-// .NET Example: Configuring sampling parameters in MCP
-public class SamplingExample
-{
-    public async Task RunWithSamplingAsync()
-    {
-        // Create MCP client with sampling configuration
-        var client = new McpClient("https://mcp-server-url.com");
-        
-        // Create request with specific sampling parameters
-        var request = new McpRequest
-        {
-            Prompt = "Generate creative ideas for a mobile app",
-            SamplingParameters = new SamplingParameters
-            {
-                Temperature = 0.8f,     // Higher temperature for more creative outputs
-                TopP = 0.95f,           // Nucleus sampling parameter
-                TopK = 40,              // Limit token selection to top K options
-                FrequencyPenalty = 0.5f, // Reduce repetition
-                PresencePenalty = 0.2f   // Encourage diversity
-            },
-            AllowedTools = new[] { "ideaGenerator", "marketAnalyzer" }
-        };
-        
-        // Send request using specific sampling configuration
-        var response = await client.SendRequestAsync(request);
-        
-        // Output results
-        Console.WriteLine($"Generated with Temperature={request.SamplingParameters.Temperature}:");
-        Console.WriteLine(response.GeneratedText);
-    }
-}
-```
+## Tài liệu tham khảo
 
-Trong đoạn mã trước, chúng tôi đã:
+- [Các tính năng không còn được khuyến nghị](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Điểm cuối tương thích với OpenAI của Foundry](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/switching-endpoints)
 
-- Tạo một client MCP với URL máy chủ cụ thể.
-- Cấu hình một yêu cầu với các tham số sampling như `temperature`, `top_p`, và `top_k`.
-- Gửi yêu cầu và in văn bản tạo ra.
-- Đã sử dụng:
-    - `allowedTools` để chỉ định những công cụ mô hình có thể sử dụng trong quá trình tạo. Trong trường hợp này, chúng tôi cho phép công cụ `ideaGenerator` và `marketAnalyzer` hỗ trợ tạo ý tưởng ứng dụng sáng tạo.
-    - `frequencyPenalty` và `presencePenalty` để kiểm soát sự lặp lại và đa dạng trong đầu ra.
-    - `temperature` để điều khiển tính ngẫu nhiên của đầu ra, giá trị cao hơn dẫn đến các phản hồi sáng tạo hơn.
-    - `top_p` để giới hạn lựa chọn token vào các token đóng góp vào khối xác suất tích lũy hàng đầu, nâng cao chất lượng văn bản tạo ra.
-    - `top_k` để hạn chế mô hình chỉ chọn trong top K token có xác suất cao nhất, giúp tạo các phản hồi mạch lạc hơn.
-    - `frequencyPenalty` và `presencePenalty` để giảm lặp lại và khuyến khích đa dạng trong văn bản tạo ra.
+## Tiếp theo
 
-# [JavaScript](#tab/javascript)
-
-```javascript
-// Ví dụ JavaScript: Cấu hình nhiệt độ và lấy mẫu Top-P
-const { McpClient } = require('@mcp/client');
-
-async function demonstrateSampling() {
-  // Khởi tạo khách hàng MCP
-  const client = new McpClient({
-    serverUrl: 'https://mcp-server-example.com',
-    apiKey: process.env.MCP_API_KEY
-  });
-  
-  // Cấu hình yêu cầu với các tham số lấy mẫu khác nhau
-  const creativeSampling = {
-    temperature: 0.9,    // Nhiệt độ cao hơn = ngẫu nhiên/sáng tạo hơn
-    topP: 0.92,          // Xem xét các token với khối lượng xác suất top 92%
-    frequencyPenalty: 0.6, // Giảm lặp lại các chuỗi token
-    presencePenalty: 0.4   // Trừng phạt các token đã xuất hiện trong văn bản đến nay
-  };
-  
-  const factualSampling = {
-    temperature: 0.2,    // Nhiệt độ thấp hơn = xác định/chính xác hơn
-    topP: 0.85,          // Lựa chọn token tập trung hơn một chút
-    frequencyPenalty: 0.2, // Trừng phạt lặp lại tối thiểu
-    presencePenalty: 0.1   // Trừng phạt sự xuất hiện tối thiểu
-  };
-  
-  try {
-    // Gửi hai yêu cầu với các cấu hình lấy mẫu khác nhau
-    const creativeResponse = await client.sendPrompt(
-      "Generate innovative ideas for sustainable urban transportation",
-      {
-        allowedTools: ['ideaGenerator', 'environmentalImpactTool'],
-        ...creativeSampling
-      }
-    );
-    
-    const factualResponse = await client.sendPrompt(
-      "Explain how electric vehicles impact carbon emissions",
-      {
-        allowedTools: ['factChecker', 'dataAnalysisTool'],
-        ...factualSampling
-      }
-    );
-    
-    console.log('Creative Response (temperature=0.9):');
-    console.log(creativeResponse.generatedText);
-    
-    console.log('\nFactual Response (temperature=0.2):');
-    console.log(factualResponse.generatedText);
-    
-  } catch (error) {
-    console.error('Error demonstrating sampling:', error);
-  }
-}
-
-demonstrateSampling();
-```
-
-Trong đoạn mã trước, chúng tôi đã:
-
-- Khởi tạo một client MCP với URL máy chủ và khóa API.
-- Cấu hình hai bộ tham số sampling: một cho nhiệm vụ sáng tạo và một cho nhiệm vụ chính xác.
-- Gửi các yêu cầu với cấu hình này, cho phép mô hình sử dụng công cụ cụ thể cho từng nhiệm vụ.
-- In các phản hồi tạo ra để minh họa ảnh hưởng của các tham số sampling khác nhau.
-- Đã sử dụng `allowedTools` để chỉ định các công cụ mà mô hình có thể sử dụng trong quãng trình tạo. Trong trường hợp này, chúng tôi cho phép công cụ `ideaGenerator` và `environmentalImpactTool` cho các nhiệm vụ sáng tạo, và `factChecker` và `dataAnalysisTool` cho các nhiệm vụ thực tế.
-- Đã sử dụng `temperature` để điều khiển tính ngẫu nhiên của đầu ra, giá trị cao hơn dẫn đến các phản hồi sáng tạo hơn.
-
-- Đã sử dụng `top_p` để giới hạn việc lựa chọn các token vào những token góp phần vào xác suất tích lũy hàng đầu, nâng cao chất lượng văn bản được tạo ra.
-- Đã sử dụng `frequencyPenalty` và `presencePenalty` để giảm sự lặp lại và khuyến khích sự đa dạng trong kết quả.
-- Đã sử dụng `top_k` để giới hạn mô hình chỉ ở trên K token có xác suất cao nhất, giúp tạo ra các phản hồi mạch lạc hơn.
-
----
-
-## Lấy mẫu xác định
-
-Đối với các ứng dụng cần đầu ra nhất quán, lấy mẫu xác định đảm bảo kết quả có thể tái tạo. Cách thực hiện là sử dụng hạt ngẫu nhiên cố định và đặt nhiệt độ bằng 0.
-
-Hãy cùng xem ví dụ triển khai dưới đây để minh họa lấy mẫu xác định trong các ngôn ngữ lập trình khác nhau.
-
-# [Java](#tab/java)
-
-```java
-// Ví dụ Java: Phản hồi xác định với hạt giống cố định
-public class DeterministicSamplingExample {
-    public void demonstrateDeterministicResponses() {
-        McpClient client = new McpClient.Builder()
-            .setServerUrl("https://mcp-server-example.com")
-            .build();
-            
-        long fixedSeed = 12345; // Sử dụng hạt giống cố định để có kết quả xác định
-        
-        // Yêu cầu đầu tiên với hạt giống cố định
-        McpRequest request1 = new McpRequest.Builder()
-            .setPrompt("Generate a random number between 1 and 100")
-            .setSeed(fixedSeed)
-            .setTemperature(0.0) // Nhiệt độ bằng không để có độ xác định tối đa
-            .build();
-            
-        // Yêu cầu thứ hai với cùng hạt giống
-        McpRequest request2 = new McpRequest.Builder()
-            .setPrompt("Generate a random number between 1 and 100")
-            .setSeed(fixedSeed)
-            .setTemperature(0.0)
-            .build();
-        
-        // Thực thi cả hai yêu cầu
-        McpResponse response1 = client.sendRequest(request1);
-        McpResponse response2 = client.sendRequest(request2);
-        
-        // Phản hồi nên giống hệt nhau do cùng hạt giống và nhiệt độ=0
-        System.out.println("Response 1: " + response1.getGeneratedText());
-        System.out.println("Response 2: " + response2.getGeneratedText());
-        System.out.println("Are responses identical: " + 
-            response1.getGeneratedText().equals(response2.getGeneratedText()));
-    }
-}
-```
-
-Trong đoạn mã phía trên chúng ta đã:
-
-- Tạo một client MCP với URL máy chủ được chỉ định.
-- Cấu hình hai yêu cầu với cùng một prompt, hạt cố định và nhiệt độ bằng 0.
-- Gửi cả hai yêu cầu và in ra văn bản được tạo ra.
-- Minh họa rằng các phản hồi giống hệt nhau do tính chất xác định của cấu hình lấy mẫu (cùng hạt và nhiệt độ).
-- Dùng `setSeed` để chỉ định hạt ngẫu nhiên cố định, đảm bảo mô hình luôn tạo ra cùng một đầu ra cho cùng một đầu vào.
-- Đặt `temperature` bằng 0 để đảm bảo tính xác định tối đa, nghĩa là mô hình sẽ luôn chọn token kế tiếp có xác suất cao nhất mà không có yếu tố ngẫu nhiên.
-
-# [JavaScript](#tab/javascript-deterministic)
-
-```javascript
-// Ví dụ JavaScript: Các phản hồi xác định với việc kiểm soát seed
-const { McpClient } = require('@mcp/client');
-
-async function deterministicSampling() {
-  const client = new McpClient({
-    serverUrl: 'https://mcp-server-example.com'
-  });
-  
-  const fixedSeed = 12345;
-  const prompt = "Generate a random password with 8 characters";
-  
-  try {
-    // Yêu cầu đầu tiên với seed cố định
-    const response1 = await client.sendPrompt(prompt, {
-      seed: fixedSeed,
-      temperature: 0.0  // Nhiệt độ bằng 0 để có tính xác định tối đa
-    });
-    
-    // Yêu cầu thứ hai với cùng seed và nhiệt độ
-    const response2 = await client.sendPrompt(prompt, {
-      seed: fixedSeed,
-      temperature: 0.0
-    });
-    
-    // Yêu cầu thứ ba với seed khác nhưng cùng nhiệt độ
-    const response3 = await client.sendPrompt(prompt, {
-      seed: 67890,
-      temperature: 0.0
-    });
-    
-    console.log('Response 1:', response1.generatedText);
-    console.log('Response 2:', response2.generatedText);
-    console.log('Response 3:', response3.generatedText);
-    console.log('Responses 1 and 2 match:', response1.generatedText === response2.generatedText);
-    console.log('Responses 1 and 3 match:', response1.generatedText === response3.generatedText);
-    
-  } catch (error) {
-    console.error('Error in deterministic sampling demo:', error);
-  }
-}
-
-deterministicSampling();
-```
-
-Trong đoạn mã phía trên chúng ta đã:
-
-- Khởi tạo một client MCP với URL máy chủ.
-- Cấu hình hai yêu cầu với cùng một prompt, hạt cố định và nhiệt độ bằng 0.
-- Gửi cả hai yêu cầu và in ra văn bản được tạo ra.
-- Minh họa rằng các phản hồi giống hệt nhau do tính chất xác định của cấu hình lấy mẫu (cùng hạt và nhiệt độ).
-- Dùng `seed` để chỉ định hạt ngẫu nhiên cố định, đảm bảo mô hình luôn tạo ra cùng một đầu ra cho cùng một đầu vào.
-- Đặt `temperature` bằng 0 để đảm bảo tính xác định tối đa, nghĩa là mô hình sẽ luôn chọn token kế tiếp có xác suất cao nhất mà không có yếu tố ngẫu nhiên.
-- Dùng một hạt khác cho yêu cầu thứ ba để minh họa rằng thay đổi hạt sẽ tạo ra đầu ra khác, dù cùng prompt và nhiệt độ.
-
----
-
-## Cấu hình lấy mẫu động
-
-Lấy mẫu thông minh điều chỉnh các tham số dựa trên ngữ cảnh và yêu cầu của từng yêu cầu. Điều này có nghĩa là điều chỉnh động các tham số như nhiệt độ, top_p và các hình phạt dựa trên loại tác vụ, sở thích người dùng hoặc hiệu suất lịch sử.
-
-Hãy xem cách triển khai lấy mẫu động trong các ngôn ngữ lập trình khác nhau.
-
-# [Python](#tab/python)
-
-```python
-# Ví dụ Python: Lấy mẫu động dựa trên ngữ cảnh yêu cầu
-class DynamicSamplingService:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-        
-    async def generate_with_adaptive_sampling(self, prompt, task_type, user_preferences=None):
-        """Uses different sampling strategies based on task type and user preferences"""
-        
-        # Định nghĩa các mẫu lấy mẫu trước cho các loại nhiệm vụ khác nhau
-        sampling_presets = {
-            "creative": {"temperature": 0.9, "top_p": 0.95, "frequency_penalty": 0.7},
-            "factual": {"temperature": 0.2, "top_p": 0.85, "frequency_penalty": 0.2},
-            "code": {"temperature": 0.3, "top_p": 0.9, "frequency_penalty": 0.5},
-            "analytical": {"temperature": 0.4, "top_p": 0.92, "frequency_penalty": 0.3}
-        }
-        
-        # Chọn mẫu lấy mẫu cơ sở
-        sampling_params = sampling_presets.get(task_type, sampling_presets["factual"])
-        
-        # Điều chỉnh dựa trên sở thích người dùng nếu được cung cấp
-        if user_preferences:
-            if "creativity_level" in user_preferences:
-                # Điều chỉnh nhiệt độ dựa trên sở thích sáng tạo (1-10)
-                creativity = min(max(user_preferences["creativity_level"], 1), 10) / 10
-                sampling_params["temperature"] = 0.1 + (0.9 * creativity)
-            
-            if "diversity" in user_preferences:
-                # Điều chỉnh top_p dựa trên sự đa dạng phản hồi mong muốn
-                diversity = min(max(user_preferences["diversity"], 1), 10) / 10
-                sampling_params["top_p"] = 0.6 + (0.39 * diversity)
-        
-        # Tạo và gửi yêu cầu với các tham số lấy mẫu tùy chỉnh
-        response = await self.client.send_request(
-            prompt=prompt,
-            temperature=sampling_params["temperature"],
-            top_p=sampling_params["top_p"],
-            frequency_penalty=sampling_params["frequency_penalty"]
-        )
-        
-        # Trả về phản hồi với metadata lấy mẫu để minh bạch
-        return {
-            "text": response.generated_text,
-            "applied_sampling": sampling_params,
-            "task_type": task_type
-        }
-```
-
-Trong đoạn mã phía trên chúng ta đã:
-
-- Tạo một lớp `DynamicSamplingService` quản lý lấy mẫu thích ứng.
-- Định nghĩa các cấu hình lấy mẫu mặc định cho các loại tác vụ khác nhau (sáng tạo, thực tế, mã, phân tích).
-- Lựa chọn cấu hình lấy mẫu cơ sở dựa trên loại tác vụ.
-- Điều chỉnh các tham số lấy mẫu dựa trên sở thích người dùng, như mức độ sáng tạo và đa dạng.
-- Gửi yêu cầu với các tham số lấy mẫu được cấu hình động.
-- Trả về văn bản được tạo ra cùng với tham số lấy mẫu và loại tác vụ để minh bạch.
-- Dùng `temperature` để điều khiển độ ngẫu nhiên của đầu ra, trong đó giá trị cao hơn dẫn đến các phản hồi sáng tạo hơn.
-- Dùng `top_p` để giới hạn việc lựa chọn token vào các token góp phần vào xác suất tích lũy hàng đầu, nâng cao chất lượng văn bản được tạo ra.
-- Dùng `frequency_penalty` để giảm sự lặp lại và khuyến khích sự đa dạng trong kết quả.
-- Dùng `user_preferences` cho phép tùy chỉnh các tham số lấy mẫu dựa trên mức độ sáng tạo và đa dạng do người dùng định nghĩa.
-- Dùng `task_type` để xác định chiến lược lấy mẫu phù hợp cho yêu cầu, cho phép phản hồi được tùy biến hơn dựa trên bản chất của tác vụ.
-- Dùng phương thức `send_request` để gửi prompt với các tham số lấy mẫu đã cấu hình, đảm bảo mô hình tạo ra văn bản theo yêu cầu đã chỉ định.
-- Dùng `generated_text` để lấy phản hồi của mô hình, sau đó trả về cùng với tham số lấy mẫu và loại tác vụ để phân tích hoặc hiển thị thêm.
-- Dùng các hàm `min` và `max` để đảm bảo sở thích người dùng được giới hạn trong khoảng hợp lệ, tránh các cấu hình lấy mẫu không hợp lệ.
-
-# [JavaScript Dynamic](#tab/javascript-dynamic)
-
-```javascript
-// Ví dụ JavaScript: Cấu hình lấy mẫu động dựa trên ngữ cảnh người dùng
-class AdaptiveSamplingManager {
-  constructor(mcpClient) {
-    this.client = mcpClient;
-    
-    // Định nghĩa các hồ sơ lấy mẫu cơ bản
-    this.samplingProfiles = {
-      creative: { temperature: 0.85, topP: 0.94, frequencyPenalty: 0.7, presencePenalty: 0.5 },
-      factual: { temperature: 0.2, topP: 0.85, frequencyPenalty: 0.3, presencePenalty: 0.1 },
-      code: { temperature: 0.25, topP: 0.9, frequencyPenalty: 0.4, presencePenalty: 0.3 },
-      conversational: { temperature: 0.7, topP: 0.9, frequencyPenalty: 0.6, presencePenalty: 0.4 }
-    };
-    
-    // Theo dõi hiệu suất lịch sử
-    this.performanceHistory = [];
-  }
-  
-  // Phát hiện loại tác vụ từ lời nhắc
-  detectTaskType(prompt, context = {}) {
-    const promptLower = prompt.toLowerCase();
-    
-    // Phát hiện theo heuristics đơn giản - có thể cải tiến bằng phân loại ML
-    if (context.taskType) return context.taskType;
-    
-    if (promptLower.includes('code') || 
-        promptLower.includes('function') || 
-        promptLower.includes('program')) {
-      return 'code';
-    }
-    
-    if (promptLower.includes('explain') || 
-        promptLower.includes('what is') || 
-        promptLower.includes('how does')) {
-      return 'factual';
-    }
-    
-    if (promptLower.includes('creative') || 
-        promptLower.includes('imagine') || 
-        promptLower.includes('story')) {
-      return 'creative';
-    }
-    
-    // Mặc định là giao tiếp nếu không phát hiện được loại rõ ràng
-    return 'conversational';
-  }
-  
-  // Tính toán tham số lấy mẫu dựa trên ngữ cảnh và sở thích người dùng
-  getSamplingParameters(prompt, context = {}) {
-    // Phát hiện loại tác vụ
-    const taskType = this.detectTaskType(prompt, context);
-    
-    // Lấy hồ sơ cơ bản
-    let params = {...this.samplingProfiles[taskType]};
-    
-    // Điều chỉnh dựa trên sở thích người dùng
-    if (context.userPreferences) {
-      const { creativity, precision, consistency } = context.userPreferences;
-      
-      if (creativity !== undefined) {
-        // Chuyển đổi từ thang 1-10 sang phạm vi nhiệt độ phù hợp
-        params.temperature = 0.1 + (creativity * 0.09); // 0.1-1.0
-      }
-      
-      if (precision !== undefined) {
-        // Độ chính xác cao hơn nghĩa là topP thấp hơn (lựa chọn tập trung hơn)
-        params.topP = 1.0 - (precision * 0.05); // 0.5-1.0
-      }
-      
-      if (consistency !== undefined) {
-        // Độ nhất quán cao hơn nghĩa là mức phạt thấp hơn
-        params.frequencyPenalty = 0.1 + ((10 - consistency) * 0.08); // 0.1-0.9
-      }
-    }
-    
-    // Áp dụng điều chỉnh học được từ lịch sử hiệu suất
-    this.applyLearnedAdjustments(params, taskType);
-    
-    return params;
-  }
-  
-  applyLearnedAdjustments(params, taskType) {
-    // Logic thích nghi đơn giản - có thể được cải thiện bằng các thuật toán tinh vi hơn
-    const relevantHistory = this.performanceHistory
-      .filter(entry => entry.taskType === taskType)
-      .slice(-5); // Chỉ xem xét lịch sử gần đây
-    
-    if (relevantHistory.length > 0) {
-      // Tính điểm hiệu suất trung bình
-      const avgScore = relevantHistory.reduce((sum, entry) => sum + entry.score, 0) / relevantHistory.length;
-      
-      // Nếu hiệu suất dưới ngưỡng, điều chỉnh tham số
-      if (avgScore < 0.7) {
-        // Điều chỉnh nhẹ hướng đến các giá trị an toàn hơn
-        params.temperature = Math.max(params.temperature * 0.9, 0.1);
-        params.topP = Math.max(params.topP * 0.95, 0.5);
-      }
-    }
-  }
-  
-  recordPerformance(prompt, samplingParams, response, score) {
-    // Ghi lại hiệu suất để điều chỉnh trong tương lai
-    this.performanceHistory.push({
-      timestamp: Date.now(),
-      taskType: this.detectTaskType(prompt),
-      samplingParams,
-      responseLength: response.generatedText.length,
-      score // Đánh giá chất lượng phản hồi từ 0-1
-    });
-    
-    // Giới hạn kích thước lịch sử
-    if (this.performanceHistory.length > 100) {
-      this.performanceHistory.shift();
-    }
-  }
-  
-  async generateResponse(prompt, context = {}) {
-    // Lấy tham số lấy mẫu tối ưu
-    const samplingParams = this.getSamplingParameters(prompt, context);
-    
-    // Gửi yêu cầu với tham số tối ưu
-    const response = await this.client.sendPrompt(prompt, {
-      ...samplingParams,
-      allowedTools: context.allowedTools || []
-    });
-    
-    // Nếu người dùng cung cấp phản hồi, ghi lại để tối ưu hóa sau này
-    if (context.recordPerformance) {
-      this.recordPerformance(prompt, samplingParams, response, context.feedbackScore || 0.5);
-    }
-    
-    return {
-      response,
-      appliedSamplingParams: samplingParams,
-      detectedTaskType: this.detectTaskType(prompt, context)
-    };
-  }
-}
-
-// Ví dụ sử dụng
-async function demonstrateAdaptiveSampling() {
-  const client = new McpClient({
-    serverUrl: 'https://mcp-server-example.com'
-  });
-  
-  const samplingManager = new AdaptiveSamplingManager(client);
-  
-  try {
-    // Tác vụ sáng tạo với sở thích người dùng tùy chỉnh
-    const creativeResult = await samplingManager.generateResponse(
-      "Write a short poem about artificial intelligence",
-      {
-        userPreferences: {
-          creativity: 9,  // Sáng tạo cao (1-10)
-          consistency: 3  // Độ nhất quán thấp (1-10)
-        }
-      }
-    );
-    
-    console.log('Creative Task:');
-    console.log(`Detected type: ${creativeResult.detectedTaskType}`);
-    console.log('Applied sampling:', creativeResult.appliedSamplingParams);
-    console.log(creativeResult.response.generatedText);
-    
-    // Tác vụ tạo mã
-    const codeResult = await samplingManager.generateResponse(
-      "Write a JavaScript function to calculate the Fibonacci sequence",
-      {
-        userPreferences: {
-          creativity: 2,  // Sáng tạo thấp
-          precision: 8,   // Độ chính xác cao
-          consistency: 9  // Độ nhất quán cao
-        }
-      }
-    );
-    
-    console.log('\nCode Task:');
-    console.log(`Detected type: ${codeResult.detectedTaskType}`);
-    console.log('Applied sampling:', codeResult.appliedSamplingParams);
-    console.log(codeResult.response.generatedText);
-    
-  } catch (error) {
-    console.error('Error in adaptive sampling demo:', error);
-  }
-}
-
-demonstrateAdaptiveSampling();
-```
-
-Trong đoạn mã phía trên chúng ta đã:
-
-- Tạo một lớp `AdaptiveSamplingManager` quản lý lấy mẫu động dựa trên loại tác vụ và sở thích người dùng.
-- Định nghĩa các hồ sơ lấy mẫu cho các loại tác vụ khác nhau (sáng tạo, thực tế, mã, hội thoại).
-- Triển khai phương pháp phát hiện loại tác vụ từ prompt sử dụng các heuristic đơn giản.
-- Tính toán tham số lấy mẫu dựa trên loại tác vụ được phát hiện và sở thích người dùng.
-- Áp dụng các điều chỉnh học được dựa trên hiệu suất lịch sử để tối ưu hóa tham số lấy mẫu.
-- Ghi lại hiệu suất để điều chỉnh trong tương lai, cho phép hệ thống học hỏi từ các tương tác trước.
-- Gửi yêu cầu với các tham số lấy mẫu được cấu hình động và trả về văn bản tạo ra cùng với tham số áp dụng và loại tác vụ được phát hiện.
-- Đã dùng:
-    - `userPreferences` cho phép tùy chỉnh tham số lấy mẫu dựa trên mức độ sáng tạo, chính xác, và nhất quán do người dùng định nghĩa.
-    - `detectTaskType` để xác định bản chất của tác vụ dựa trên prompt, cho phép phản hồi được tùy chỉnh hơn.
-    - `recordPerformance` để ghi lại hiệu suất của các phản hồi tạo ra, giúp hệ thống thích ứng và cải thiện theo thời gian.
-    - `applyLearnedAdjustments` để sửa đổi tham số lấy mẫu dựa trên hiệu suất lịch sử, nâng cao khả năng tạo phản hồi chất lượng cao của mô hình.
-    - `generateResponse` để đóng gói toàn bộ quy trình tạo phản hồi với lấy mẫu thích ứng, giúp dễ dàng gọi với các prompt và ngữ cảnh khác nhau.
-    - `allowedTools` để xác định công cụ mà mô hình có thể sử dụng trong quá trình tạo phản hồi, cho phép phản hồi phù hợp hơn với ngữ cảnh.
-    - `feedbackScore` để người dùng có thể phản hồi về chất lượng phản hồi được tạo, sử dụng để cải thiện hiệu suất mô hình theo thời gian.
-    - `performanceHistory` để duy trì hồ sơ các tương tác trước đây, cho phép hệ thống học hỏi từ thành công và thất bại trước đó.
-    - `getSamplingParameters` để điều chỉnh tham số lấy mẫu động dựa trên ngữ cảnh yêu cầu, cho phép mô hình hoạt động linh hoạt và phản ứng tốt hơn.
-    - `detectTaskType` để phân loại tác vụ dựa trên prompt, cho phép hệ thống áp dụng các chiến lược lấy mẫu phù hợp cho từng loại yêu cầu.
-    - `samplingProfiles` để định nghĩa các cấu hình lấy mẫu cơ bản cho các loại tác vụ khác nhau, giúp điều chỉnh nhanh chóng dựa trên bản chất của yêu cầu.
-
----
-
-## Tiếp theo là gì
-
-- [5.7 Mở rộng quy mô](../mcp-scaling/README.md)
+**Trước:** [định tuyến](../mcp-routing/README.md) ·
+**Tiếp:** [mở rộng quy mô](../mcp-scaling/README.md).
 
 ---
 

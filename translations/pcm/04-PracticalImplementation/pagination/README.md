@@ -1,465 +1,234 @@
-# Pagination and Large Result Sets for MCP
+# Pagination and big result sets
 
-Wen ya MCP server dey handle big big data - whether na list of plenty files, database records, or search results - you need pagination to manage memory well well and make user experience quick. Dis guide go show how to do and use pagination for MCP.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Why Pagination Dey Important
+**Level:** Intermediate. **Estimated time:** 45–90 minutes, no count setup
+and downloads. Use CPython `3.13.17` and di official `mcp` SDK `2.3.0`.
 
-Without pagination, big big responses fit cause:
+Before you start, complete [practical implementation](../README.md) or make sure say you
+fit run Python client and server through standard input/output
+(`stdio`). Cursor na bookmark wey server provide for di next page; an
+opaque cursor na one wey client dey treat as value wey e no interpret.
 
-- **Memory finish** - To load millions of records at once
-- **Slow response** - Users go dey wait as all data dey load
-- **Timeout wahala** - Requests go pass di timeout limit
-- **AI no go perform well** - LLMs go struggle with plenty context
+Learn how to return pages wey get limit, carry opaque cursor, keep stable order,
+and reject cursor wey no valid. Di runnable
+[server](../../../../04-PracticalImplementation/pagination/server.py) and [client](../../../../04-PracticalImplementation/pagination/client.py) use di official SDK.
 
-MCP use **cursor-based pagination** to for reliable, consistent paging through result sets.
+## Why use pagination?
 
----
+If you return whole database or directory, e fit finish memory, delay di first
+useful response, and pass wetin client fit handle for context or request budget. Fetch and
+process one page wey get limit at a time.
 
-## How MCP Pagination Dey Work
-
-### The Cursor Idea
-
-A **cursor** na opaque string wey mark your position for one result set. Think am like bookmark for one long book.
+MCP support cursor pagination for `tools/list`, `resources/list`,
+`prompts/list`, and `resources/templates/list`. One page get entries and,
+when another page dey, `nextCursor`. Client send dat exact value as
+`cursor` for di next request. If e no dey or na null `nextCursor` e go end di traversal.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (no cursor)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (cursor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (cursor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (end)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Pagination for MCP Methods
+## Run di complete example
 
-Dem MCP methods wey dey support pagination na:
+From dis directory, use Python `3.13.17`:
 
-| Method | Returns | Cursor Support |
-|--------|---------|----------------|
-| `tools/list` | Tool definitions | ✅ |
-| `resources/list` | Resource definitions | ✅ |
-| `prompts/list` | Prompt definitions | ✅ |
-| `resources/templates/list` | Resource templates | ✅ |
-
----
-
-## Server Implementation
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simulate big big dataset
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Decode cursor make you fit get where e start
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Collect page of result dem
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Calculate next cursor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Di client start im own subprocess and print all twelve item names as JSON.
+Di test suite cover dis catalog, one empty-cursor fixture, di caching lab
+and di practical Python sample.
+Look for `"items": ["Item 001", ... "Item 012"]` and
+`"supported_versions"` wey get `2026-07-28`. Di exact JSON dey printed for
+one line. To stop early, press Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+If PowerShell block activation, use di interpreter direct instead:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` and
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` after
+installation. If import fail, check say di install command work
+for di active environment.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows troubleshooting:** Discovery fit time out even when
+`PYTHONUNBUFFERED=1`dey. If client or tests time out while dem dey wait for
+`server/discover`, check your Python and `mcp` versions, record di error,
+and no assume say di catalog don finish traversal.
 
-// Simulèt large dataset
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Di catalog dey public, e no dey change, and e small by design: twelve resources
+wey dem serve in pages of four. E no show database performance or
+authorization. Both endpoints na local stdio processes, no be remote services.
 
-const PAGE_SIZE = 10;
+## Understand di implementation
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Decode di cursor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Collect page of results
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Calculate di next cursor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Server callbacks
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) use di low-level SDK `on_list_resources` callback
+because e need control paging directly. Callback na function wey di
+SDK call when request reach. Dis callback receive pagination
+parameters and return one `ListResourcesResult`. Di SDK add di server
+details and cache hints: private mean say di result no be for shared cache,
+and zero lifetime mean say make dem no reuse am as fresh result.
+
+Di server sabi only exact bookmarks wey e fit issue for catalog
+version `v1`. E no dey change any random input to list offset without checking am.
+Empty, malformed, out-of-range, or stale cursor go return `-32602`
+(`Invalid Params`), instead of quietly restarting from di first page. Dis
+server no dey issue `""`, so for dis case, empty cursor na simply one wey e no
+issue. Another server fit issue `""` as real cursor; see
+[Know di difference between empty cursor and one wey no dey](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` only resolve URIs wey dey inside di same catalog; any unknown
+item go also return `-32602`.
+
+Di way dem write dese bookmarks no be client API. Clients
+no suppose parse am, increase am, or create their own bookmarks.
+
+### Client traversal
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) choose di current protocol and send
+`server/discover` to ask wetin di server support. Di SDK also hold one
+discovery result wey don pre-fill when dem choose one version. Dat local result
+no prove by itself say server receive request, so client check and
+use di real response.
+
+Di traversal go do dis:
+
+1. Request di first page without cursor.
+2. Process di entries wey return and read their resources.
+3. Pass `next_cursor` back without changing am.
+4. Stop only when no next cursor dey. Di check na `cursor is None`, so
+   cursor wey be empty string go continue di traversal.
+5. Reject cursor wey repeat instead of looping forever.
+
+Di `iter_pages(client)` helper for [client.py](../../../../04-PracticalImplementation/pagination/client.py) do steps 1,
+3, 4 and 5, and yield one page at a time.
+
+Dis small demo gather twelve item names so di output go easy to read.
+For big datasets, process or yield each page inside di loop instead of
+keeping all entries. Also put limit on total pages, time wey don pass, and downstream
+resource reads according to your application's budget.
+
+## Know di difference between empty cursor and one wey no dey
+
+Request wey no get `cursor` dey ask for di first page. Request wey get
+`cursor: ""` dey ask for any page wey server name with empty string.
+Dese na different requests, so treat dem differently.
+
+Di [pagination specification](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+talk say:
+
+- Clients **MUST** treat cursors as opaque tokens.
+- Empty string na valid cursor, so dem **MUST NOT** treat am as di
+  end of results.
+- Clients **SHOULD** treat one wey no get `nextCursor` as end of results.
+- Invalid cursors **SHOULD** cause error with code `-32602`.
+- Clients **MUST NOT** assume say page size no go change.
+
+Di [caching specification](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+add say servers **MUST** use di same `cacheScope` for all response pages
+for one list request.
+
+Practice: for Python, compare cursor with `None`. `if not cursor` and
+`if cursor:` both treat `""` as “no more pages”, so traversal go stop early
+and quietly drop di rest of di list. For TypeScript, compare with
+`undefined` instead of checking whether e get value.
+
+Di [pagination tests](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) use one small
+fixture server wey first `nextCursor` dey `""`. Dem check each case
+separately:
+
+| Test | Request | Wetin e prove |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | No cursor | Di server return di first page, and im `nextCursor` na `""`, wey mean say more results dey follow. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Di server return di second page, no be di first one. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Di traversal no send cursor, then `""`, then `page-3`, e return all five items, and every page get di same `ttlMs` and `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Cached first page, then `cursor: ""` | Di SDK client cache only di page wey no get cursor. Di `""` request still reach di server. |
+
+To check di tests yourself, change `if cursor is None` inside `iter_pages` to
+`if not cursor` and run dem. Di traversal test fail because e fetch only di first
+page. Change am back afterwards.
+
+## Choose cursor strategy
+
+| Data | Approach wey fit | Important limitation |
+| --- | --- | --- |
+| Catalog wey no dey change | Exact bookmarks wey get version | Reject versions wey don old |
+| Table wey dey change | Stable key plus tie-breaker | Set di way insert/and delete go work |
+| Snapshot report, fixed for one point in time | Snapshot ID and last key | Make saved snapshots expire |
+| Private query | Protect state and tie am to di caller | Check authorization again for every page |
+
+When rows get same sort value, tie-breaker na extra unique value,
+like item ID, wey give dem consistent order.
+
+Opaque no mean say e encrypted or hard to guess. Cursor no be authentication
+or permission to read item. Base64 represent data as text and e easy to
+decode; e no be encryption. Base64 by itself no provide integrity or
+confidentiality. For sensitive data, connect any cursor state to di verified
+caller, query, sort order, dataset version, and expiry. Reject state wey dem tamper with or
+wey don expire, and avoid putting secrets inside cursors.
+
+For databases, do ordering, filtering, and page limits for di data source.
+Loading every row first and slicing am afterwards no solve memory pressure.
+No assume say directory iteration order go remain stable between page requests.
+
+## Check di behavior
+
+Di [protocol tests](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) use real SDK
+clients and subprocesses. Dem verify say:
+
+- All three pages get limits, dey ordered and complete, and no overlap.
+- Di last page no get continuation cursor.
+- Requesting di first page again give same result.
+- Invalid and stale cursors fail instead of returning page wey look like success.
+- Dem fit read listed resources; unknown resources fail.
+- Current result types and cache fields dey present.
+
+Di [pagination tests](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) check
+cursor wey no dey and empty-string cursor separately, as dem describe for
+[Know di difference between empty cursor and one wey no dey](#tell-an-empty-cursor-from-an-omitted-one).
+From dis directory, run both files:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+With di [Inspector CLI setup](../README.md#inspector-cli-setup), run:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Start big dataset
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Change cursor back
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Collect page of results
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Find next cursor
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector list command fit follow cursors automatically and show all
+twelve entries. Use SDK tests to inspect di individual pages wey get four entries.
 
-## Client Implementation
+## Continue learning
 
-### Python Client
+**Check:** Why client suppose pass `nextCursor` back without changing am? Na di server
+own di bookmark meaning; if you create or change am, e fit select di
+wrong page or cause invalid-cursor error.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# How to use am
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript Client
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// How to take am use
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Lazy Loading Pattern
-
-For very big big datasets, you fit load pages when you need am:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Comot from buffer if e dey
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Check if we don finish all di pages
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Carry come next page
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Usage - dey use memory well for big big data sets
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Pagination for Resources
-
-Resources fit need pagination for directories or big datasets:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Decode cursor (file index)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Make resource list for dis page
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Calculate next cursor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Cursor Design Strategies
-
-### Strategy 1: Index-Based (Simple)
-
-```python
-# Cursor na di index
-cursor = "50"  # Start for item 50
-```
-
-**Pros:** Simple, no need state
-**Cons:** Results fit shift if items dey add or remove
-
-### Strategy 2: ID-Based (Stable)
-
-```python
-# Cursor na di last ID wey we see
-cursor = "item_abc123"  # Start afta dis item
-```
-
-**Pros:** Dey stable even if items change
-**Cons:** Need ordered IDs
-
-### Strategy 3: Encoded State (Complex)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Cursor get plenti state fields inside am
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Pros:** Fit encode complex state
-**Cons:** E dey more complex, cursor strings go big
-
----
-
-## Best Practices
-
-### 1. Choose Correct Page Sizes
-
-```python
-# Think about di data size
-PAGE_SIZE_SMALL_ITEMS = 100   # Simple metadata
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Better object dem
-PAGE_SIZE_LARGE_ITEMS = 5     # Complex content
-```
-
-### 2. Handle Wrong Cursors Well Well
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Reset go to di start
-    except (ValueError, TypeError):
-        start_index = 0  # Cursor no correct, begin new
-    # ...
-```
-
-### 3. Include Total Count (If You Want)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Som implementation dey include total for UI progress
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Test Edge Cases
-
-```python
-async def test_pagination():
-    # Empty result set
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # One page
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Wrong cursor
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # E suppose return first page
-```
-
----
-
-## Common Wahala Dem
-
-### ❌ To Return All Results Then Do Pagination for Client Side
-
-```python
-# BAD: E dey load everytin for inside memory
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 million tools!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Make Pagination Happen for Data Source
-
-```python
-# GOOD: E dey load only wetin e need
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Wetin Next
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Additional Resources
-
-- [MCP Specification - Pagination](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Cursor-Based Pagination Explained](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK pagination tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+You don follow three pages wey get limits and learn say cursor no be
+authorization grant. Go back to [practical implementation](../README.md), or
+continue to [best practices](../../08-BestPractices/README.md) and
+[case studies](../../09-CaseStudy/README.md). For more context management,
+see di optional [context engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md) lesson.
 
 ---
 

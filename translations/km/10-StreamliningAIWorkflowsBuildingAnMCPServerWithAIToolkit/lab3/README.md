@@ -1,398 +1,103 @@
-# 🔧 ម៉ូឌុល 3៖ ការអភិវឌ្ឍ MCP កម្រិតខ្ពស់ ជាមួយ Microsoft Foundry Toolkit
+# មន្ទីរពិសោធន៍ 3៖ បង្កើត និងបំបាត់កំហុសម៉ាស៊ីនមេអាកាសធាតុ
 
-> [!NOTE]
-> URLs របស់ Inspector ក្នុងមLaboratoryនេះប្រើ​ចុងបំផុត `/sse` ដែលមានមូលដ្ឋានយកលើ
-> MCP SDK ជា​ទំនើប `1.9.3` និង Inspector `0.14.0` ដែលបានតំឡើង។ ពួកវាមិនមែនជា
-> ឧទាហរណ៍ Streamable HTTP នៃកាលបរិច្ឆេទ `2026-07-28` ទេ។
+បោះផ្សាយឧបករណ៍អាកាសធាតុដែលមានប្រភេទ ធនធាន និងប្រូम्पต์ដោយប្រើ MCP SDK **2.3.0**,
+បន្ទាប់មកពិនិត្យឥរិយាបថរបស់ពួកវាតាម stdio និង Streamable HTTP។
+មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**កម្រិត:** មធ្យម។ **រយៈពេល:** 45–90 នាទី មិនរាប់បញ្ចូលការរៀបចំ ការទាញយក
+និងការផ្ដល់ធនធានលើពពកទេ។
 
-![រយៈពេល](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## គោលបំណងសិក្សា
 
-## 🎯 គោលបំណងការសិក្សា
+- ប្រកាសកម្រិតកំណត់ធាតុបញ្ចូល និងលទ្ធផលឧបករណ៍ដែលមានរចនាសម្ព័ន្ធ។
+- បែងចែកកំហុសពេលប្រតិបត្តិឧបករណ៍ពីកំហុសពិធីការ JSON-RPC។
+- បង្ហាញធនធាន និងប្រូम्पต์រួមជាមួយឧបករណ៍។
+- បំបាត់កំហុសម៉ាស៊ីនមេដែលប្រើពិធីការបច្ចុប្បន្ន ដោយមិនប្រើការចាប់ដៃតាមរបៀបចាស់។
+- តភ្ជាប់ម៉ាស៊ីនភ្ញៀវកុំព្យូទ័រដែលឆបគ្នា ដោយមិនសន្មតថាមានឯកសារ Toolkit ដែលបានបង្កើតរួច។
 
-ចុងបញ្ចប់មLaboratoryនេះ អ្នកនឹងអាចធ្វើបាន៖
+## តម្រូវការជាមុន
 
-- ✅ បង្កើតម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួន ដោយប្រើ Microsoft Foundry Toolkit
-- ✅ កំណត់ការកំណត់និងប្រើ MCP Python SDK ថ្មីបំផុត (v1.9.3)
-- ✅ ដំឡើង និងប្រើ MCP Inspector សម្រាប់ការត្រួតពិនិត្យកំហុស
-- ✅ ពិនិត្យកំហុសម៉ាស៊ីនមេ MCP ក្នុងបរិយាកាស Agent Builder និង Inspector
-- ✅ យល់ដឹងអំពីដំណើរការអភិវឌ្ឍម៉ាស៊ីនមេ MCP កម្រិតខ្ពស់
+បញ្ចប់ [មន្ទីរពិសោធន៍ 2](../lab2/README.md)។ ប្រើ CPython **3.13.17**, ជាជម្រើស
+debugpy **1.8.22**, និង Inspector ជាជម្រើស **2.18.0** ជាមួយ Node.js **26.14.0 LTS**.
+ពាក្យបញ្ជាដំឡើង/និងដំណើរការទាំងអស់មាននៅក្នុង [README នៃគំរូអាកាសធាតុ](code/weather_mcp/README.md).
 
-## 📋 តម្រូវការលក្ខណះជាមុន
+## ពិនិត្យម៉ាស៊ីនមេ
 
-- បានបញ្ចប់មLaboratory 2 (មូលដ្ឋាន MCP)
-- VS Code មានកម្មវិធីបន្ថែម Microsoft Foundry Toolkit
-- បរិយាកាស Python 3.10 ឬខ្ពស់ជាងនេះ
-- Node.js និង npm សម្រាប់ការដំឡើង Inspector
+MCP **ឧបករណ៍** ដំណើរការប្រតិបត្តិការ **ធនធាន** ផ្ដល់ទិន្នន័យដែលកំណត់អត្តសញ្ញាណដោយ
+URI ហើយ **ប្រូम्पต์** គឺជាគំរូសារដែលអាចប្រើឡើងវិញបាន។ ស្គីម៉ាពណ៌នា
+វាល និងកម្រិតកំណត់ដែលម៉ាស៊ីនភ្ញៀវអាចពិនិត្យបាន មុនពេលហៅឧបករណ៍។
 
-## 🏗️ អ្វីដែលអ្នកនឹងបង្កើត
+បើក [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` គឺជាថ្នាក់ម៉ាស៊ីនមេកម្រិតខ្ពស់ក្នុង SDK 2.x; វាជំនួសឈ្មោះក្នុង 1.x
+`FastMCP` ។ `get_weather` មុខងារទទួលយក
+ទីតាំងដែលមិនទទេ និងមានដែនកំណត់ ហើយត្រឡប់ `Weather` ម៉ូដែល Pydantic។ SDK បង្កើតស្គីម៉ាទាំងធាតុបញ្ចូល
+និងធាតុបញ្ចេញ ហើយបង្កើត `structuredContent`.
 
-ក្នុងមLaboratoryនេះ អ្នកនឹងបង្កើត **ម៉ាស៊ីនមេ Weather MCP** ដែលបង្ហាញពី៖
-- ការអនុវត្តម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួន
-- ការរួមបញ្ចូលជាមួយ Microsoft Foundry Toolkit Agent Builder
-- ដំណើរការត្រួតពិនិត្យកំហុសប្រកបដោយវិជ្ជាជីវៈ
-- គំរូការប្រើ MCP SDK មេដឹកនាំទំនើប
+ឧបករណ៍នេះត្រឡប់ទិន្នន័យសម្រាប់ការបង្រៀនដែលកំណត់ជាមុន ជំនួសឱ្យការព្យាករណ៍អាកាសធាតុចៃដន្យ។
+វាល `source` របស់វាបញ្ជាក់ថាលទ្ធផលមិនមែនជាព័ត៌មានអាកាសធាតុផ្ទាល់ទេ។ ទីតាំងទទេ ឬមានតែចន្លោះទទេ
+នឹងបង្កឱ្យមានកំហុស; កំហុសមិនត្រូវបានត្រឡប់ជាខ្សែអក្សរដែលជោគជ័យទេ។
 
----
+ធនធាន `weather://guide` នេះពន្យល់អំពីកម្រិតនេះ។ ប្រូम्पต์ `weather_report`
+នេះស្នើឱ្យម៉ូដែលបង្ហាញព័ត៌មាននេះ។ រាយបញ្ជី និងហៅសមត្ថភាពទាំងបីប្រភេទ
+ដោយប្រើ Inspector; កុំច្រឡំគំរូប្រូम्पต์ថាជាការណែនាំឱ្យដំណើរការ
+ឧបករណ៍ដោយស្វ័យប្រវត្តិ។
 
-## 🔧 សមាសធាតុស្នូលរួម
+## ដំណើរការ និងតភ្ជាប់
 
-### 🐍 MCP Python SDK
-MCP Python SDK ជាបេដ្ឋការ​សម្រាប់សាងសង់ម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួន។ អ្នកនឹងប្រើព版本 1.9.3 ដែលមានសមត្ថភាពត្រួតពិនិត្យកំហុសកាន់តែខ្លាំង។
+អនុវត្តតាម [ការរៀបចំគំរូ](code/weather_mcp/README.md#install-and-run).
+ចំណុចចូលគាំទ្រ `stdio`, `http`ហើយ `streamable-http` ឈ្មោះហៅក្រៅ។
+HTTP ស្ដាប់នៅ `http://127.0.0.1:3001/mcp`ដោយមានការត្រួតពិនិត្យ Host/និង Origin ច្បាស់លាស់
+ការឆ្លើយតបជា JSON និងសំណើគ្មានស្ថានភាព។
 
-### 🔍 MCP Inspector
-គ្រឿងมហិមាសម្រាប់ត្រួតពិនិត្យកំហុស ដែលផ្ដល់ជូន៖
-- ការត្រួតពិនិត្យម៉ាស៊ីនមេនៅពេលពិត
-- វីឌីអូបង្ហាញដំណើរការឧបករណ៍
-- ការត្រួតពិនិត្យសំណើ/ចម្លើយបណ្តាញ
-- បរិយាកាសសាកល្បងអន្តរកម្ម
+នៅក្នុង Toolkit Agent Builder ដែលប្រើពិធីការបច្ចុប្បន្ន សូមបន្ថែមចំណុចបញ្ចប់នេះជាម៉ាស៊ីនមេ MCP ប្រភេទ Streamable HTTP ផ្ទាល់ខ្លួន ហើយជ្រើសរើសការដាក់ឱ្យប្រើម៉ូដែលដែលមាន។ សួរថា៖
+សូមសួរឱ្យផ្ទៀងផ្ទាត់ថាចម្លើយបង្ហាញថាទិន្នន័យជាទិន្នន័យសំយោគ។
+`What does the Seattle weather fixture say, and is it a live forecast?`
+ផ្ទៀងផ្ទាត់ថាចម្លើយបង្ហាញថាទិន្នន័យសំយោគ។
 
----
+ប្រសិនបើអ្នកមិនមានការដាក់ឱ្យប្រើដែលបានអនុម័តទេ សូមរំលង Agent Builder ហើយប្រើ
+Inspector ឬតេស្តស្វ័យប្រវត្តិខាងក្រោម។ គំរូនេះមិនផ្ដល់
+ទម្រង់បើកដំណើរការ Agent Builder ដោយស្វ័យប្រវត្តិទេ។
 
-## 📖 ដំណាក់កាលអនុវត្តន៍ជារៀងរាល់ជំហាន
+## បំបាត់កំហុស និងផ្ទៀងផ្ទាត់
 
-### ជំហាន 1៖ បង្កើត WeatherAgent ក្នុង Agent Builder
+ប្រើ [ការរៀបចំប្រភព និងពាក្យបញ្ជា CLI របស់ Inspector](../inspector/README.md).
+ស្វែងរកម៉ាស៊ីនមេ រាយបញ្ជីឧបករណ៍/ធនធាន/ប្រូम्पต์ ហៅ `get_weather`អាន
+`weather://guide`និងទាញយក `weather_report` ដោយប្រើអាគុយម៉ង់ទីតាំង។
+ពិនិត្យមាតិកាឧបករណ៍ដែលមានរចនាសម្ព័ន្ធ និងព័ត៌មានជំនួយឃ្លាំងសម្ងាត់ដែលមាន។ CLI របស់ Inspector អាច
+មិនបង្ហាញស្រោមសំបុត្រខ្សែទំនាក់ទំនងរបស់ `resultType: "complete"`.
+សម្រាប់ Seattle រំពឹងថានឹងមាន `temperature_c` 21, `condition` `Sunny`, និង `source`
+ដែលកំណត់លទ្ធផលថាជាទិន្នន័យគំរូសម្រាប់ការបង្រៀន។ តម្លៃដូចគ្នានេះមិនមែនជា
+ការព្យាករណ៍សម្រាប់ទីក្រុងណាមួយទេ។
 
-1. **ចាប់ផ្ដើម Agent Builder** ក្នុង VS Code តាមរយៈកម្មវិធីបន្ថែម Microsoft Foundry Toolkit
-2. **បង្កើតភ្នាក់ងារ​ថ្មី** ដែលមានការកំណត់ដូចខាងក្រោម៖
-   - អ្នកភ្នាក់ងារ៖ `WeatherAgent`
+ការ [ណែនាំអំពីការបំបាត់កំហុសរបស់គំរូ](code/weather_mcp/README.md#debug-and-test)
+ចាប់ផ្ដើម debugpy តែលើ loopback ប៉ុណ្ណោះ។ កំណត់ breakpoint នៅក្នុង `get_weather`រួចភ្ជាប់
+VS Code ហើយហៅវាពីម៉ាស៊ីនភ្ញៀវរបស់អ្នក។ ការចាប់ផ្ដើមដំណើរការកម្មវិធីបំបាត់កំហុស មិនមែនជា
+ភស្តុតាងថាម៉ាស៊ីនភ្ញៀវដែលមានចំណុចប្រទាក់មើលឃើញបានតភ្ជាប់ទេ។
 
-![ការបង្កើតភ្នាក់ងារ](../../../../translated_images/km/Agent.c9c33f6a412b4cde.webp)
+ពីបរិស្ថានផ្ទៀងផ្ទាត់នៅថតឫសម៉ូឌុល សូមដំណើរការ៖
 
-### ជំហាន 2៖ ចាប់ផ្ដើមគម្រោងម៉ាស៊ីនមេ MCP
-
-1. **ទៅកាន់ Tools** → **Add Tool** ក្នុង Agent Builder
-2. **ជ្រើស "MCP Server"** ពីជម្រើសដែលមាន
-3. **ជ្រើស "Create A new MCP Server"**
-4. **ជ្រើសប្លង់ `python-weather`**
-5. **ឲ្យឈ្មោះម៉ាស៊ីនមេរបស់អ្នក៖** `weather_mcp`
-
-![ជ្រើសរើសប្លង់ Python](../../../../translated_images/km/Pythontemplate.9d0a2913c6491500.webp)
-
-### ជំហាន 3៖ បើក និង ពិនិត្យគម្រោង
-
-1. **បើកគម្រោងដែលបានបង្កើត** នៅ VS Code
-2. **ពិនិត្យរចនាសម្ព័ន្ធគម្រោង៖**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### ជំហាន 4៖ វានៅ MCP SDK ថ្មីបំផុត
-
-> **🔍 ហេតុអ្វីការវានៅ?** យើងចង់ប្រើ MCP SDK ថ្មីបំផុត (v1.9.3) និងសេវាកម្ម Inspector (0.14.0) សម្រាប់មុខងារការពារល្អនិងសមត្ថភាពត្រួតពិនិត្យកំហុសកាន់តែខ្លាំង។
-
-#### 4a. កែប្រែការគាំទ្រពី Python
-
-**កែប្រែ `pyproject.toml`:** កែប្រែ [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. កែប្រែការកំណត់ Inspector
-
-**កែប្រែ `inspector/package.json`:** កែប្រែ [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. កែប្រែការគាំទ្ររបស់ Inspector
-
-**កែប្រែ `inspector/package-lock.json`:** កែប្រែ [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 សម្គាល់:** ឯកសារនេះមានការបញ្ជាក់លម្អិតអំពីការគាំទ្រជាច្រើន។ ខាងក្រោមជារចនាសម្ព័ន្ធសំខាន់ - អត្ថបទពេញលេញធានាការដោះស្រាយការគាំទ្រយ៉ាងត្រឹមត្រូវ។
-
-
-> **⚡ ប្រូសេកល្បាប់ពេញលេញ៖** ផ្តល់ឯកសារ package-lock.json ពេញលេញ មានជួរដេកប្រហែល 3000 សម្រាប់ការគាំទ្រជាប្រភេទ។ ខាងលើបង្ហាញរចនាសម្ព័ន្ធសំខាន់ - សូមប្រើឯកសារដែលផ្តល់សម្រាប់ការដោះស្រាយការគាំទ្រពេញលេញ។
-
-### ជំហាន 5៖ កំណត់ការត្រួតពិនិត្យកំហុស VS Code
-
-*សំគាល់៖ សូមចម្លងឯកសារនៅផ្លូវដែលបញ្ជាក់ទៅជំនួសឯកសារកណ្ដាលក្នុងស្រុក*
-
-#### 5a. កែប្រែការកំណត់ចាប់ផ្ដើម
-
-**កែប្រែ `.vscode/launch.json`:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**កែប្រែ `.vscode/tasks.json`:**
+ទាំងនេះជាផ្លូវ SDK ពិតប្រាកដ មិនមែនគ្រាន់តែហៅមុខងារ Python ប៉ុណ្ណោះទេ។ តេស្តគ្របដណ្ដប់លើ
+ទិន្នន័យមេតា និងបឋមកថាកំណត់ផ្លូវបច្ចុប្បន្ន ធនធាន/ប្រូम्पต์ ធាតុបញ្ចូលមិនត្រឹមត្រូវ
+កំហុសធនធានដែលបាត់ `-32602`និងសំណើ HTTP ឯករាជ្យ ដោយគ្មាន
+ការចាប់ផ្ដើម ឬលេខសម្គាល់សម័យ។
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## ពិនិត្យ និងដោះស្រាយបញ្ហា
 
+ហេតុអ្វីបានជាបង្ហាញទាំងឧបករណ៍ និងធនធាន? ឧបករណ៍ត្រឡប់ការសង្កេត
+ដែលមានរចនាសម្ព័ន្ធសម្រាប់ទីតាំងមួយ; ធនធានពន្យល់ពីរបៀបបកស្រាយវា។
+ប្រូम्पต์ជាគំរូ ហើយមិនហៅឧបករណ៍ដោយខ្លួនឯងទេ។ ទីតាំងទទេគឺជា
+កំហុស មិនមែនជាការព្យាករណ៍អាកាសធាតុទេ។
 
----
+ប្រសិនបើច្រក HTTP កំពុងប្រើ ឬ Inspector មិនអាចតភ្ជាប់បានទេ សូមបញ្ឈប់ឧបករណ៍ស្ដាប់ផ្សេងទៀត
+ហើយពិនិត្យ URL និងមធ្យោបាយដឹកជញ្ជូននៅក្នុង
+[ការណែនាំដោះស្រាយបញ្ហារបស់គំរូ](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 រត់ និង សាកល្បងម៉ាស៊ីនមេ MCP របស់អ្នក
-
-### ជំហាន 6៖ ដំឡើងការគាំទ្រ
-
-បន្ទាប់ពីធ្វើការកែប្រែការកំណត់ អ្នកអាចដំណើរការ​ពាក្យបញ្ជាដូចតទៅ៖
-
-**ដំឡើងការគាំទ្រ Python:**
-```bash
-uv sync
-```
-
-**ដំឡើងការគាំទ្រ Inspector:**
-```bash
-cd inspector
-npm install
-```
-
-### ជំហាន 7៖ ត្រួតពិនិត្យកំហុសជាមួយ Agent Builder
-
-1. **ចុច F5** ឬប្រើ ការកំណត់ **"Debug in Agent Builder"**
-2. **ជ្រើសការកំណត់ផ្សំ** ពីផ្ទាំងត្រួតពិនិត្យកំហុស
-3. **រង់ចាំម៉ាស៊ីនមេចាប់ផ្តើម** ហើយបើក Agent Builder
-4. **សាកល្បងម៉ាស៊ីនមេ weather MCP របស់អ្នក** ជាមួយការសួរជាគ្រាន់តែភាសาธรรมชาติ
-
-បញ្ចូលពាក្យស្នើសុំដូចនេះ
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/km/Result.6ac570f7d2b1d538.webp)
-
-### ជំហាន 8៖ ត្រួតពិនិត្យកំហុសជាមួយ MCP Inspector
-
-1. **ប្រើការកំណត់ "Debug in Inspector"** (Edge ឬ Chrome)
-2. **បើកផ្ទាំង Inspector** នៅ `http://localhost:6274`
-3. **សืบស្រាវជ្រាវបរិយាកាសសាកល្បងអន្តរកម្ម៖**
-   - មើលឧបករណ៍ដែលមាន
-   - សាកល្បងការប្រតិបត្ដិការឧបករណ៍
-   - ត្រួតពិនិត្យសំណើបណ្តាញ
-   - ត្រួតពិនិត្យចម្លើយម៉ាស៊ីនមេ
-
-![ផ្ទាំង MCP Inspector](../../../../translated_images/km/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 លទ្ធផលសិក្សាដ៏សំខាន់
-
-ដោយបានបញ្ចប់មLaboratoryនេះ អ្នកបាន៖
-
-- [x] **បានបង្កើតម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួន** ដោយប្រើប្លង់ Microsoft Foundry Toolkit
-- [x] **បានវានៅ MCP SDK ថ្មីបំផុត** (v1.9.3) សម្រាប់មុខងារកាន់តែល្អ
-- [x] **បានកំណត់ដំណើរការត្រួតពិនិត្យកំហុសវិជ្ជាជីវៈ** ទាំង Agent Builder និង Inspector
-- [x] **បានដំឡើង MCP Inspector** សម្រាប់សាកល្បងម៉ាស៊ីនមេអន្តរកម្ម
-- [x] **បានចេះការកំណត់ត្រួតពិនិត្យកំហុស VS Code** សម្រាប់ការអភិវឌ្ឍ MCP
-
-## 🔧 មុខងារកម្រិតខ្ពស់ដែលបានស្ទុះស្ទាវ
-
-| មុខងារ | សេចក្ដីពិពណ៌នា | ករណីប្រើប្រាស់ |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | ការអនុវត្តពិធីការថ្មីបំផុត | ការអភិវឌ្ឍម៉ាស៊ីនមេទំនើប |
-| **MCP Inspector 0.14.0** | ឧបករណ៍ត្រួតពិនិត្យកំហុសអន្តរាគមន៍ | សាកល្បងម៉ាស៊ីនមេពេលពិត |
-| **VS Code Debugging** | បរិយាកាសការអភិវឌ្ឍបញ្ចូល | ដំណើរការត្រួតពិនិត្យកំហុសវិជ្ជាជីវៈ |
-| **Agent Builder Integration** | ការតភ្ជាប់ផ្ទាល់ Microsoft Foundry Toolkit | សាកល្បងភ្នាក់ងារចុងក្រោយ |
-
-## 📚 ជំនួយផ្នែកបន្ថែម
-
-- [ឯកសារ MCP Python SDK](https://modelcontextprotocol.io/docs/sdk/python)
-- [មគ្គុទេសក៍ Microsoft Foundry Toolkit Extension](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [ឯកសារត្រួតពិនិត្យកំហុស VS Code](https://code.visualstudio.com/docs/editor/debugging)
-- [លក្ខណៈបំណុល Model Context Protocol](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 សូមអបអរសាទរ!** អ្នកបានបញ្ចប់មLaboratory 3 សម្រេចបានជោគជ័យ ហើយឥឡូវនេះអាចបង្កើត, ត្រួតពិនិត្យកំហុស, និងចែកចាយម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួនដោយប្រើដំណើរការអភិវឌ្ឍវិជ្ជាជីវៈ។
-
-### 🔜 បន្តទៅម៉ូឌុលបន្ទាប់
-
-តើអ្នកបានរួចពីការប្រើជំនាញ MCP របស់អ្នកក្នុងដំណើរការអភិវឌ្ឍពិតប្រាកដហើយទេ? បន្តទៅ **[ម៉ូឌុល 4៖ ការអភិវឌ្ឍ MCP ជាក់ស្តែង - ម៉ាស៊ីនមេ GitHub Clone ផ្ទាល់ខ្លួន](../lab4/README.md)** ដែលនៅទីនោះអ្នកនឹងបាន៖
-- បង្កើតម៉ាស៊ីនមេ MCP សម្រាប់ផលិតកម្ម ដែលធ្វើស្វ័យប្រវត្តិប្រតិបត្តិការជាមួយ GitHub repository
-- អនុវត្តមុខងារចម្លង GitHub repository តាមរយៈ MCP
-- បញ្ចូលម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួនជាមួយ VS Code និង GitHub Copilot Agent Mode
-- សាកល្បង និងចែកចាយម៉ាស៊ីនមេ MCP ផ្ទាល់ខ្លួនក្នុងបរិយាកាសផលិតកម្ម
-- រៀនដំណើរការស្វ័យប្រវត្តិក្នុងការអភិវឌ្ឍន៍
+អ្នកបានស្វែងយល់អំពីសមត្ថភាពទាំងបីប្រភេទ និងដែនកំណត់របស់វា។ ត្រឡប់ទៅ
+[មេរៀនមុន៖ មន្ទីរពិសោធន៍ 2](../lab2/README.md)ឬបន្តទៅ
+[មន្ទីរពិសោធន៍ 4៖ ស្វ័យប្រវត្តិកម្មលំហូរការងារអភិវឌ្ឍន៍](../lab4/README.md).
 
 ---
 

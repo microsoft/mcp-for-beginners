@@ -1,46 +1,102 @@
-# Gelişmiş MCP Güvenliği ile Azure Content Safety
+# Azure Content Safety ile İleri Düzey MCP Güvenliği
 
-> **OWASP MCP Risk Adresleri**: [MCP06 - Niyet Akışı Sabotajı](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Bu ders şu hedef kitleye yöneliktir: [MCP belirtimi 2026-07-28][mcp-spec].
+Güncel [yetkilendirme gereksinimlerini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ve [güvenlikle ilgili en iyi uygulamaları](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+içerik denetimi eklemeden önce uygulayın. İçerik filtreleme bir savunma katmanıdır,
+bir işlemin yetkilendirildiğinin veya araç çıktısının güvenli olduğunun kanıtı değildir.
 
-Azure Content Safety, MCP uygulamalarınızın güvenliğini artırabilecek çeşitli güçlü araçlar sunar. Uygulamalı deneyim için bkz. [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Kamp 3: G/Ç Güvenliği.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## İsteme Kalkanları
+**Düzey:** Başlangıç-orta düzey kavram. **Tahmini süre:** 20 dakika,
+kurulum hariç.
 
-Microsoft'un AI İsteme Kalkanları, hem doğrudan hem de dolaylı istem enjeksiyonu saldırılarına karşı güçlü koruma sağlar:
+**Ön koşullar:** Önce [güvenlik dersini](./README.md) tamamlayın. Bir
+**jailbreak girişimi** bir yapay zekâ sistemini güvenlik önlemlerini yok saymaya yöneltmeye çalışır.
+İçerik denetimi metinleri riskler açısından inceler; bir çağrı yapanın
+izni olup olmadığına karar vermez. Bu kavram için Azure hesabı veya dağıtım gerekmez.
 
-1. **Gelişmiş Tespit**: İçerikte yer alan kötü niyetli talimatları tanımlamak için makine öğrenimini kullanır.
-2. **Spotlighting**: Girdi metnini dönüştürerek yapay zeka sistemlerinin geçerli talimatlar ile dış girdiler arasındaki ayrımı yapmasına yardımcı olur.
-3. **Sınırlayıcılar ve Veri İşaretleme**: Güvenilir ve güvenilmeyen veriler arasındaki sınırları işaretler.
-4. **Content Safety Entegrasyonu**: Jailbreak girişimleri ve zararlı içeriği tespit etmek için Azure AI Content Safety ile birlikte çalışır.
-5. **Sürekli Güncellemeler**: Microsoft, ortaya çıkan tehditlere karşı koruma mekanizmalarını düzenli olarak günceller.
+## Öğrenme hedefleri
 
-## MCP ile Azure Content Safety Uygulaması
+Bu kavramı okuduktan sonra şunları yapabileceksiniz:
 
-Bu yaklaşım çok katmanlı koruma sağlar:
-- İşlem öncesinde girdilerin taranması
-- Çıktıların geri dönmeden önce doğrulanması
-- Bilinen zararlı desenler için engelleme listeleri kullanımı
-- Azure'un sürekli güncellenen içerik güvenliği modellerinden yararlanılması
+- İçerik denetiminin riskli metinleri belirlemeye nasıl yardımcı olabileceğini açıklayın.
+- Denetim sonucunun başarılı olmasının neden yetkilendirmenin yerini tutmadığını açıklayın.
+
+JWT ve MRTR hakkında bilgi için [ileri düzey terimlere](./README.md#terms-for-the-advanced-references).
+
+> **Ele Alınan OWASP MCP Riski**: [MCP06 - Amaç Akışının Saptırılması](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+Azure Content Safety, MCP uygulamalarınızın güvenliğini artırabilecek çeşitli güçlü araçlar sunar. Uygulamalı deneyim kazanmak için şu kaynağa bakın: [MCP Güvenlik Zirvesi Atölyesi (Sherpa)](https://azure-samples.github.io/sherpa/) Kamp 3: I/O Güvenliği.
+
+## Prompt Shields
+
+Microsoft'un yapay zekâ Prompt Shields özelliği, doğrudan ve dolaylı istem enjeksiyonu
+girişimlerini şu yollarla algılamaya yardımcı olur:
+
+1. **Gelişmiş Algılama**: İçeriğe gömülü kötü amaçlı talimatları belirlemek için makine öğrenimini kullanır.
+2. **Spotlighting**: Yapay zekâ sistemlerinin geçerli talimatlarla harici girdileri ayırt etmesine yardımcı olmak için girdi metnini dönüştürür.
+3. **Ayraçlar ve Veri İşaretleme**: Güvenilir ve güvenilmeyen veriler arasındaki sınırları işaretler.
+4. **Content Safety Entegrasyonu**: Jailbreak girişimlerini ve zararlı içeriği algılamak için Azure AI Content Safety ile birlikte çalışır.
+5. **Sürekli Güncellemeler**: Microsoft, gelişen tehditlere karşı koruma mekanizmalarını düzenli olarak günceller.
+
+## MCP ile Azure Content Safety'yi Uygulama
+
+Bir uygulama birden çok denetimi bir arada kullanabilir:
+- İşlemeden önce girdileri tarama
+- Döndürmeden önce çıktıları doğrulama
+- Bilinen zararlı kalıplar için engelleme listeleri kullanma
+- Azure'un sürekli güncellenen içerik güvenliği modellerinden yararlanma
+
+## İstek ve güven sınırlarını koruyun
+
+Her isteği bağımsız olarak yetkilendirin. Gerekli `_meta` alanları
+ve HTTP `MCP-Protocol-Version`, `Mcp-Method`, ayrıca geçerli `Mcp-Name`
+başlıkları gönderimden önce doğrulayın. MCP el sıkışması veya protokol oturumu yoktur.
+Kullanın: `server/discover`, açık araç bağımsız değişkenleri ve sorumlu kimliğe bağlı durum
+tanıtıcıları; bunları [modül kontrol listesinde](./README.md#secure-the-current-request-model).
+
+açıklandığı şekilde kullanın. Bir sınıflandırıcı içeriği kabul etse bile, alınan belgeleri ve araç çıktılarını güvenilmeyen veri olarak değerlendirin.
+Araç izinlerini kısıtlayın, dosya sistemi erişimini sınırlandırın
+ve hassas işlemler için onay isteyin. Bir algılayıcı enjeksiyonu kaçırabilir;
+asla yeni izinler vermemeli veya JWT/kapsam doğrulamasının yerini almamalıdır.
+MRTR yeniden denemeleri için yeniden yetkilendirme ve içerik denetimleri gerekir.
+
+## Anladığınızı kontrol edin
+
+Yetkili bir çağrı yapan, alınan bir belgenin özetini ister. Bir içerik
+denetimi hizmeti belgeyi işaretlemez, ancak belgede başka dosyaların
+başka bir yere gönderilmesi yönünde bir talimat vardır. Asistan bu dosyaları göndermeli mi?
+
+**Yanıt:** Hayır. Bir algılayıcı saldırıyı kaçırabilir ve denetim sonucunun başarılı olması, dosya gönderme
+izni vermez. Belgeyi güvenilmeyen içerik olarak değerlendirin; önerilen işlemi ayrıca
+yetkilendirin ve uygun durumlarda işlem için onay isteyin.
 
 ## Azure Content Safety Kaynakları
 
-MCP sunucularınızda Azure Content Safety uygulaması hakkında daha fazla bilgi edinmek için bu resmi kaynaklara başvurabilirsiniz:
+MCP sunucularınızda Azure Content Safety'yi uygulama hakkında daha fazla bilgi edinmek için şu resmî kaynaklara başvurun:
 
-1. [Azure AI Content Safety Belgeleri](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety için resmi dokümantasyon.
-2. [İsteme Kalkanı Belgeleri](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - İsteme enjeksiyonu saldırılarını önleme rehberi.
-3. [Content Safety API Referansı](https://learn.microsoft.com/rest/api/contentsafety/) - Content Safety uygulaması için detaylı API referansı.
-4. [Hızlı Başlangıç: Azure Content Safety C# ile](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - C# kullanarak hızlı uygulama kılavuzu.
-5. [Content Safety İstemci Kütüphaneleri](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - Çeşitli programlama dillerine yönelik istemci kütüphaneleri.
-6. [Jailbreak Girişimlerini Tespit Etme](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Jailbreak girişimlerini tespit ve önlemeye yönelik özel rehber.
-7. [Content Safety için En İyi Uygulamalar](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - İçerik güvenliğini etkili şekilde uygulama en iyi uygulamaları.
+1. [Azure AI Content Safety Belgeleri](https://learn.microsoft.com/azure/ai-services/content-safety/) - Azure Content Safety için resmî belgeler.
+2. [Prompt Shield Belgeleri](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - İstem enjeksiyonu saldırılarını nasıl önleyeceğinizi öğrenin.
+3. [Content Safety API Başvurusu](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Content Safety'yi uygulamaya yönelik ayrıntılı API başvurusu.
+4. [Hızlı başlangıç: Azure Content Safety ile C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - C kullanarak hızlı uygulama kılavuzu#.
+5. [Content Safety İstemci Kitaplıkları](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - Çeşitli programlama dilleri için istemci kitaplıkları.
+6. [Jailbreak Girişimlerini Algılama](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Jailbreak girişimlerini algılama ve önlemeye yönelik özel yönergeler.
+7. [Azure AI güvenliğiyle ilgili en iyi uygulamalar](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - İçerik filtreleme ve Prompt Shields dâhil, derinlemesine savunma yönergeleri.
 
-Daha derinlemesine uygulama için bkz. [Azure Content Safety Uygulama rehberi](./azure-content-safety-implementation.md).
+Daha kapsamlı bir uygulama için [Azure Content Safety Uygulama Kılavuzumuza](./azure-content-safety-implementation.md).
 
-## Sonraki Adımlar
+## bakın.
 
-- Oku: [Azure Content Safety Uygulaması](./azure-content-safety-implementation.md)
-- Geri Dön: [Güvenlik Modülü Genel Bakışı](./README.md)
-- Devam Et: [Modül 3: Başlarken](../03-GettingStarted/README.md)
+İçerik denetimi riskli metinleri belirlemeye yardımcı olur, ancak güvenilmeyen içeriği
+yetkilendirilmiş bir talimata dönüştürmez.
+
+## Sırada Ne Var?
+
+- Önceki: [Güvenlik dersi](./README.md)
+- İsteğe bağlı sonraki adım: [Azure Content Safety uygulama modeli](./azure-content-safety-implementation.md)
+- Şuraya dön: [Güvenlik Modülüne Genel Bakış](./README.md)
+- Temel yolculuğa devam edin: [Basit kimlik doğrulama](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

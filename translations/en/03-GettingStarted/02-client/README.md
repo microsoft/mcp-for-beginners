@@ -50,6 +50,10 @@ protocol rule. The `first-request-without-discovery` step in the
 [3.17 wire transcript](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) proves the
 other ordering works against a real server.
 
+For optional practice with local code and process permissions, try the
+[Python stdio code-lookup exercise](./solution/python/code-lookup/README.md).
+It uses a disposable repository and doesn't require a model or cloud account.
+
 ### An example client
 
 Let's have a look at this example client:
@@ -723,7 +727,7 @@ public static class CalculatorTool
 }
 ```
 
-See this project to see how you can [add prompts and resources](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+See the official examples for adding [prompts](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) and [resources](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
 Also, check this link for how to invoke [prompts and resources](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
@@ -834,10 +838,3 @@ available and what input each tool expects.
 ## What's Next
 
 - Next: [Creating a client with an LLM](../03-llm-client/README.md)
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

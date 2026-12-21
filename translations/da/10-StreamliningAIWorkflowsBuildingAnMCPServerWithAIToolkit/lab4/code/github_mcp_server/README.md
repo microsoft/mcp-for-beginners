@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub-arbejdsforløbets MCP-server
 
-Dette er en eksempel-MCP-server i Python, der implementerer vejr-værktøjer med simulerede svar. Den kan bruges som en skabelon til din egen MCP-server. Den inkluderer følgende funktioner:
+Lær om eksplicit godkendelse af Git-kloning og editorstarter.
+Denne lektion er målrettet [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Brug CPython **3.13.17**, MCP SDK **2.3.0**, valgfri debugpy **1.8.22**,
+og valgfri Inspector **2.18.0**. Disse lokale undervisningsværktøjer er ikke en
+godkendt produktionstjeneste.
 
-- **Weather Tool**: Et værktøj, der leverer simulerede vejrdata baseret på den angivne placering.
-- **Git Clone Tool**: Et værktøj, der kloner et git-repositorium til en specificeret mappe.
-- **VS Code Open Tool**: Et værktøj, der åbner en mappe i VS Code eller VS Code Insiders.
-- **Connect to Agent Builder**: En funktion, der gør det muligt at forbinde MCP-serveren til Agent Builder til test og fejlfinding.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: En funktion, der gør det muligt at debugge MCP-serveren ved hjælp af MCP Inspector.
+Dette er det kørbare supplement til [Laboratorium 4](../../README.md). Serveren stiller
+to værktøjer til rådighed, men operatøren skal udtrykkeligt godkende deres bivirkninger.
+En tilladelsesliste er mængden af repository-URL'er, som operatøren tillader.
 
-## Kom i gang med Weather MCP Server-skabelonen
+## Installer og kør
 
-> **Forudsætninger**
->
-> For at køre MCP-serveren på din lokale udviklingsmaskine skal du bruge:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (krævet til git_clone_repo-værktøjet)
-> - [VS Code](https://code.visualstudio.com/) eller [VS Code Insiders](https://code.visualstudio.com/insiders/) (krævet til open_in_vscode-værktøjet)
-> - (*Valgfrit - hvis du foretrækker uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Fra denne mappe i PowerShell:
 
-## Forbered miljøet
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Der er to metoder til at sætte miljøet op for dette projekt. Du kan vælge den, der passer dig bedst.
+Endpointet er `http://127.0.0.1:3001/mcp`. Til stdio-klienter skal du bruge den samme
+fortolker med `src\__init__.py stdio`. Begge værktøjer vises med det samme,
+men bivirkninger afvises, indtil operatøren konfigurerer tilladelser.
+Stop HTTP-serveren med Ctrl+C, når du er færdig.
 
-> Bemærk: Genindlæs VSCode eller terminalen for at sikre, at den virtuelle miljø-python bruges efter oprettelse af det virtuelle miljø.
+For uv skal du angive `UV_PROJECT_ENVIRONMENT` til en kort, dedikeret sti som f.eks.
+`$env:TEMP\mcp10-github-uv`. For den fastlåste transitive afhængighedsopløsning skal du køre
+`uv sync --frozen --extra dev
+--python 3.13.17`, og derefter `uv run --frozen python src/__init__.py http`.
+Se [modulets opsætnings- og platformsnoter](../../../README.md#install-and-test-the-complete-module).
 
-| Metode | Trin |
-| -------- | ----- |
-| Brug af `uv` | 1. Opret virtuelt miljø: `uv venv` <br>2. Kør VSCode-kommando "***Python: Select Interpreter***" og vælg python fra det oprettede virtuelle miljø <br>3. Installer afhængigheder (inkl. udviklingsafhængigheder): `uv pip install -r pyproject.toml --extra dev` |
-| Brug af `pip` | 1. Opret virtuelt miljø: `python -m venv .venv` <br>2. Kør VSCode-kommando "***Python: Select Interpreter***" og vælg python fra det oprettede virtuelle miljø<br>3. Installer afhængigheder (inkl. udviklingsafhængigheder): `pip install -e .[dev]` |
+## Godkend et bestemt arbejdsforløb
 
-Efter opsætning af miljøet kan du køre serveren på din lokale udviklingsmaskine via Agent Builder som MCP-klient for at komme i gang:
-1. Åbn VS Code Debug-panelet. Vælg `Debug in Agent Builder` eller tryk på `F5` for at starte fejlfinding af MCP-serveren.
-2. Brug AI Toolkit Agent Builder til at teste serveren med [denne prompt](../../../../../../../../../../../open_prompt_builder). Serveren forbindes automatisk til Agent Builder.
-3. Klik `Run` for at teste serveren med prompten.
+Stop lytteren, før du ændrer dens miljø. I din egen terminal skal du
+vælge et dedikeret eksisterende arbejdsområde, som ikke er curriculum-checkout'et.
+Brug et HTTPS GitHub-repository, som du har tilladelse til at læse:
 
-**Tillykke**! Du har med succes kørt Weather MCP Server på din lokale udviklingsmaskine via Agent Builder som MCP-klient.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Hvad er inkluderet i skabelonen
+Opret `C:\mcp-workshop` selv først; serveren vælger ikke et arbejdsområde
+for dig. På macOS/Linux skal du bruge en absolut, native VS Code-programsti, ikke
+en shell-wrapper. Insiders bruger `MCP_VSCODE_INSIDERS_EXE` og
+`use_insiders: true` -argumentet til værktøjet.
 
-| Mappe / Fil | Indhold                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode filer til fejlfinding                 |
-| `.aitk`      | Konfigurationer til AI Toolkit                |
-| `src`        | Kildekoden til weather mcp-serveren           |
+| Værktøj | Argumenter | Vellykket struktureret resultat |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Mappe og URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Mappe og editor |
 
-## Hvordan man fejlfinder Weather MCP Server
+Brug en nøjagtig URL fra tilladelseslisten og en ny relativ målmappesti til kloning.
+Editorstart kræver en eksisterende relativ mappe og valgfri `use_insiders`.
+Flere godkendte repository-URL'er kan adskilles med kommaer. Jokertegn,
+legitimationsoplysninger i URL'er, lokale Git-URL'er eller vilkårlige værter accepteres ikke.
+Undermoduler klones ikke rekursivt. Mappeargumenter skal resolve strengt
+inden for arbejdsområdet. Giv ikke ikke-betroede lokale brugere skriveadgang til dette
+arbejdsområde: stilkontroller er ikke en sandkasse mod samtidige ændringer af filsystemet.
 
-> Bemærkninger:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) er et visuelt udviklingsværktøj til test og fejlfinding af MCP-servere.
-> - Alle fejlfindingstilstande understøtter breakpoint, så du kan tilføje breakpoints til værktøjets implementeringskode.
+Test først værktøjsregistrering og afvisningsadfærd med
+[de fælles Inspector-instruktioner](../../../inspector/README.md). En faktisk kloning
+kræver operatørgodkendelse og netværksadgang. Et værktøjsresultat, der bekræfter editorstart,
+beviser ikke, at GUI'en blev vist, eller at projektet er troværdigt.
+Gennemgå klonet kode, og brug VS Code Workspace Trust, før du aktiverer udvidelser,
+opgaver eller projektscripts.
 
-## Tilgængelige værktøjer
+## Fejlfinding og test
 
-### Weather Tool
-`get_weather`-værktøjet leverer simulerede vejrdata for en specificeret placering.
+Stop lytteren, og start den under debugpy:
 
-| Parameter | Type | Beskrivelse |
-| --------- | ---- | ----------- |
-| `location` | string | Placering, der skal hentes vejr for (f.eks. bynavn, stat eller koordinater) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-`git_clone_repo`-værktøjet kloner et git-repositorium til en bestemt mappe.
+I VS Code skal du vælge miljøet og tilslutte Python Debugger til port 5678.
+Tilslut MCP-klienten separat; der findes ingen automatisk Toolkit-startprofil.
 
-| Parameter | Type | Beskrivelse |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL til git-repositoriet, der skal klones |
-| `target_folder` | string | Sti til mappen, hvor repositoriet skal klones |
+Hvis du vil afprøve værktøjerne uden eksterne GitHub- eller skrivebordshandlinger, skal du bruge
+[valideringsmiljøet i modulets rod](../../../README.md#install-and-test-the-complete-module).
+Fra modulets mappe:
 
-Værktøjet returnerer et JSON-objekt med:
-- `success`: Boolean, der angiver om operationen lykkedes
-- `target_folder` eller `error`: Stien til det klonede repositorium eller en fejlmeddelelse
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-`open_in_vscode`-værktøjet åbner en mappe i VS Code eller VS Code Insiders-applikationen.
+Testene bruger et midlertidigt Git-repository, en opsamlet editorproces og reel MCP
+værktøjsafvikling. De kloner ikke fra GitHub, ændrer ikke curriculum-checkout'et,
+eller starter en faktisk editor.
 
-| Parameter | Type | Beskrivelse |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Sti til mappen, der skal åbnes |
-| `use_insiders` | boolean (valgfri) | Om der skal bruges VS Code Insiders i stedet for almindelig VS Code |
+## Afgrænsning for deployment
 
-Værktøjet returnerer et JSON-objekt med:
-- `success`: Boolean, der angiver om operationen lykkedes
-- `message` eller `error`: En bekræftelsesmeddelelse eller en fejlmeddelelse
+HTTP binder til loopback med en præcis Host/Origin-tilladelsesliste. Angiv `PORT` for at ændre
+den, og opdater alle klient-URL'er. Offentliggør ikke den ikke-godkendte lytter.
+Foretræk stdio til skrivebordsprogrammer. Produktionsbrug kræver de
+[godkendelses- og isoleringskontroller](../../../README.md#connect-and-deploy-safely)
+der er beskrevet i modulets oversigt.
 
-| Fejlfindingstilstand | Beskrivelse | Trin til fejlfinding |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Fejlfinding af MCP-serveren i Agent Builder via AI Toolkit. | 1. Åbn VS Code Debug-panelet. Vælg `Debug in Agent Builder` og tryk `F5` for at starte fejlfindingen af MCP-serveren.<br>2. Brug AI Toolkit Agent Builder til at teste serveren med [denne prompt](../../../../../../../../../../../open_prompt_builder). Serveren forbindes automatisk til Agent Builder.<br>3. Klik `Run` for at teste serveren med prompten. |
-| MCP Inspector | Fejlfinding af MCP-serveren ved hjælp af MCP Inspector. | 1. Installer [Node.js](https://nodejs.org/)<br>2. Opsæt Inspector: `cd inspector` && `npm install` <br>3. Åbn VS Code Debug-panelet. Vælg `Debug SSE in Inspector (Edge)` eller `Debug SSE in Inspector (Chrome)`. Tryk F5 for at starte fejlfinding.<br>4. Når MCP Inspector åbnes i browseren, klik på `Connect`-knappen for at forbinde denne MCP-server.<br>5. Derefter kan du `List Tools`, vælge et værktøj, indtaste parametre og `Run Tool` for at fejlfinding af din serverkode.<br> |
+## Fejlfinding
 
-## Standardporte og tilpasninger
+- Hvis kloning afvises, skal du kontrollere, at URL'en nøjagtigt matcher en post i
+  `MCP_ALLOWED_REPOSITORIES`, og at `MCP_WORKSPACE` findes. Genstart
+  serveren efter ændring af miljøvariabler.
+- Hvis målet allerede findes, skal du vælge en anden relativ mappe. Efter en
+  timeout skal du kontrollere eventuelle delvise mål, før du prøver igen.
+- Hvis editorstart afvises, skal du bekræfte din godkendelse, `MCP_ALLOW_EDITOR`,
+  den native programsti og den eksisterende mappe. Et startforsøg
+  beviser ikke, at et editorvindue blev åbnet.
+- Hvis port 3001 er optaget, skal du stoppe den anden lytter eller angive `PORT` og opdatere
+  klientens URL.
 
-| Fejlfindingstilstand | Porte | Definitioner | Tilpasninger | Bemærk |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Rediger [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) for at ændre ovenstående porte. | N/A |
-| MCP Inspector | 3001 (Server); 5173 og 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Rediger [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) for at ændre ovenstående porte.| N/A |
-
-## Feedback
-
-Hvis du har feedback eller forslag til denne skabelon, bedes du oprette en issue på [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Vend tilbage til [Laboratorium 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Ansvarsfraskrivelse**:
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det oprindelige dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritiske oplysninger anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

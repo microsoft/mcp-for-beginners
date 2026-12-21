@@ -1,9 +1,9 @@
 # Serveur MCP de flux de travail GitHub
 
-Découvrez l'autorisation explicite pour le clonage Git et le lancement d'éditeurs.
-Cette leçon cible [la spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Utilisez CPython **3.13.17**, le SDK MCP **2.3.0**, debugpy **1.8.22** en option,
-et Inspector **2.17.0** en option. Ces outils pédagogiques locaux ne constituent pas un
+Apprenez à autoriser explicitement le clonage Git et le lancement de l’éditeur.
+Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Utilisez CPython **3.13.17**, le SDK MCP **2.3.0**, debugpy en option **1.8.22**,
+et Inspector en option **2.18.0**. Ces outils pédagogiques locaux ne sont pas un
 service de production authentifié.
 
 Ce document accompagne l'exécution de [Lab 4](../../README.md). Le serveur expose

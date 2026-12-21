@@ -1,168 +1,94 @@
-# MCP Java Client - ตัวอย่างเครื่องคิดเลข
+# ไคลเอ็นต์เครื่องคิดเลข MCP สำหรับ Java
 
-โปรเจกต์นี้แสดงวิธีการสร้าง Java client ที่เชื่อมต่อและโต้ตอบกับ MCP (Model Context Protocol) server ในตัวอย่างนี้ เราจะเชื่อมต่อกับเซิร์ฟเวอร์เครื่องคิดเลขจากบทที่ 01 และทำการคำนวณทางคณิตศาสตร์ต่างๆ
+บทเรียนนี้มุ่งเป้าไปที่ [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ใช้ MCP Java SDK อย่างเป็นทางการเวอร์ชัน 2.2.0 ซึ่งจัดการผ่าน Spring AI 2.1.0
+บน Spring Boot 4.1.2
 
-## สิ่งที่ต้องเตรียม
+## สิ่งที่คุณจะได้เรียนรู้
 
-ก่อนรัน client นี้ คุณต้อง:
+- ค้นหาเซิร์ฟเวอร์และแสดงรายการเครื่องมือ
+- เรียกใช้เครื่องมือเครื่องคิดเลขแต่ละรายการด้วยตัวสร้างคำขอของ SDK ที่มีชนิดข้อมูลกำกับ
+- ส่งคำขอ HTTP แยกจากกันโดยไม่ต้องมีเซสชันหรือขั้นตอนจับมือเมื่อเริ่มต้น
 
-1. **เริ่มต้น Calculator Server** จากบทที่ 01:
-   - ไปที่ไดเรกทอรีของเซิร์ฟเวอร์เครื่องคิดเลข: `03-GettingStarted/01-first-server/solution/java/`
-   - สร้างและรันเซิร์ฟเวอร์เครื่องคิดเลข:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - เซิร์ฟเวอร์ควรรันอยู่ที่ `http://localhost:8080`
+## ข้อกำหนดเบื้องต้น
 
-2. ติดตั้ง **Java 21 หรือสูงกว่า** ในระบบของคุณ
-3. ติดตั้ง **Maven** (รวมมาใน Maven Wrapper)
+- Java 25 LTS เช่น Temurin 25.0.5.1+2
+- Maven 3.9.16 หรือ Maven wrapper ที่ให้มาด้วย
+- เซิร์ฟเวอร์ [เซิร์ฟเวอร์เครื่องคิดเลขในบทที่ 1](../../../01-first-server/solution/java/README.md)
+  ที่กำลังทำงานอยู่ที่ `http://127.0.0.1:8080/mcp` โดยใช้ `spring.ai.mcp.server.protocol=MODERN`.
+- ทบทวน [บทเรียนไคลเอ็นต์แรก](../../README.md).
 
-## SDKClient คืออะไร?
+## สร้างและทดสอบ
 
-`SDKClient` คือแอปพลิเคชัน Java ที่แสดงวิธีการ:
-- เชื่อมต่อกับ MCP server โดยใช้ Server-Sent Events (SSE) transport
-- แสดงรายการเครื่องมือที่มีในเซิร์ฟเวอร์
-- เรียกใช้ฟังก์ชันเครื่องคิดเลขต่างๆ จากระยะไกล
-- จัดการกับการตอบกลับและแสดงผลลัพธ์
+จากไดเรกทอรีนี้:
 
-## วิธีการทำงาน
-
-client ใช้ Spring AI MCP framework เพื่อ:
-
-1. **สร้างการเชื่อมต่อ**: สร้าง WebFlux SSE client transport เพื่อเชื่อมต่อกับเซิร์ฟเวอร์เครื่องคิดเลข
-2. **เริ่มต้น client**: ตั้งค่า MCP client และสร้างการเชื่อมต่อ
-3. **ค้นหาเครื่องมือ**: แสดงรายการการดำเนินการเครื่องคิดเลขทั้งหมดที่มี
-4. **ดำเนินการคำนวณ**: เรียกใช้ฟังก์ชันทางคณิตศาสตร์ต่างๆ ด้วยข้อมูลตัวอย่าง
-5. **แสดงผลลัพธ์**: แสดงผลลัพธ์ของแต่ละการคำนวณ
-
-## โครงสร้างโปรเจกต์
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## ไลบรารีหลักที่ใช้
+บน macOS หรือ Linux ให้ใช้ `./mvnw clean verify`.
 
-โปรเจกต์นี้ใช้ไลบรารีหลักดังนี้:
+## เรียกใช้
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+เปิดเซิร์ฟเวอร์เครื่องคิดเลขทิ้งไว้ในเทอร์มินัลอีกหน้าต่างหนึ่ง:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-ไลบรารีนี้ประกอบด้วย:
-- `McpClient` - อินเทอร์เฟซ client หลัก
-- `WebFluxSseClientTransport` - SSE transport สำหรับการสื่อสารผ่านเว็บ
-- สคีมาและประเภทคำขอ/คำตอบของโปรโตคอล MCP
+ไคลเอ็นต์จะแสดงข้อมูลการค้นพบ รายการเครื่องมือ และผลลัพธ์ของการบวก
+การลบ การคูณ การหาร การยกกำลัง รากที่สอง มอดุลัส
+ค่าสัมบูรณ์ และวิธีใช้ ตัวอย่างเช่น การบวกจะคืนค่า `5.00 + 3.00 = 8.00`.
+ตัวคั่นทศนิยมจะขึ้นอยู่กับการตั้งค่าภูมิภาคของคุณ
 
-## การสร้างโปรเจกต์
+## วิธีทำงานของคำขอ
 
-สร้างโปรเจกต์โดยใช้ Maven wrapper:
+`SDKClient.java` ใช้แพ็กเกจสมัยใหม่ของ SDK อย่างเป็นทางการ:
 
-```cmd
-.\mvnw clean install
-```
-
-## การรัน client
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**หมายเหตุ**: ตรวจสอบให้แน่ใจว่าเซิร์ฟเวอร์เครื่องคิดเลขกำลังรันอยู่ที่ `http://localhost:8080` ก่อนสั่งรันคำสั่งเหล่านี้
-
-## client ทำอะไรบ้าง
-
-เมื่อรัน client มันจะ:
-
-1. **เชื่อมต่อ** กับเซิร์ฟเวอร์เครื่องคิดเลขที่ `http://localhost:8080`
-2. **แสดงรายการเครื่องมือ** - แสดงการดำเนินการเครื่องคิดเลขทั้งหมดที่มี
-3. **ทำการคำนวณ**:
-   - บวก: 5 + 3 = 8
-   - ลบ: 10 - 4 = 6
-   - คูณ: 6 × 7 = 42
-   - หาร: 20 ÷ 4 = 5
-   - ยกกำลัง: 2^8 = 256
-   - รากที่สอง: √16 = 4
-   - ค่าสัมบูรณ์: |-5.5| = 5.5
-   - ช่วยเหลือ: แสดงการดำเนินการที่มี
-
-## ผลลัพธ์ที่คาดหวัง
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**หมายเหตุ**: คุณอาจเห็นคำเตือนของ Maven เกี่ยวกับเธรดที่ยังทำงานอยู่ตอนจบ - นี่เป็นเรื่องปกติของแอปพลิเคชันแบบ reactive และไม่ใช่ข้อผิดพลาด
-
-## ทำความเข้าใจกับโค้ด
-
-### 1. การตั้งค่า Transport
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-ส่วนนี้สร้าง SSE (Server-Sent Events) transport ที่เชื่อมต่อกับเซิร์ฟเวอร์เครื่องคิดเลข
 
-### 2. การสร้าง Client
+สร้างไคลเอ็นต์แบบซิงโครนัสและค้นหาเซิร์ฟเวอร์:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-สร้าง MCP client แบบ synchronous และเริ่มต้นการเชื่อมต่อ
 
-### 3. การเรียกใช้เครื่องมือ
+เรียกใช้เครื่องมือ:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-เรียกใช้เครื่องมือ "add" โดยส่งพารามิเตอร์ a=5.0 และ b=3.0
+
+SDK จะระบุข้อมูลเมตาของเวอร์ชันและความสามารถสำหรับแต่ละคำขอ รวมถึง
+`MCP-Protocol-Version`, `Mcp-Method` และ `Mcp-Name` ส่วนหัว HTTP
+เซิร์ฟเวอร์ส่งผลลัพธ์กลับมาพร้อมกับ `resultType: "complete"` และข้อมูลเมตาของแคช
+สำหรับการค้นพบและรายการต่าง ๆ
 
 ## การแก้ไขปัญหา
 
-### เซิร์ฟเวอร์ไม่ทำงาน
-ถ้าคุณเจอข้อผิดพลาดการเชื่อมต่อ ให้ตรวจสอบว่าเซิร์ฟเวอร์เครื่องคิดเลขจากบทที่ 01 กำลังรันอยู่:
-```
-Error: Connection refused
-```
-**วิธีแก้ไข**: เริ่มต้นเซิร์ฟเวอร์เครื่องคิดเลขก่อน
+หากการเชื่อมต่อถูกปฏิเสธ ให้เริ่มเซิร์ฟเวอร์ในบทที่ 1 ก่อน หากการค้นพบ
+ล้มเหลว ให้ตรวจสอบว่าเซิร์ฟเวอร์ใช้ Spring AI 2.1.0 และ `MODERN`, ไม่ใช่การขนส่งแบบใช้เซสชันแบบเดิม
+ไคลเอ็นต์นี้ไม่ได้เริ่มเซิร์ฟเวอร์แบบฝังตัว
 
-### พอร์ตถูกใช้งานแล้ว
-ถ้าพอร์ต 8080 ถูกใช้งาน:
-```
-Error: Address already in use
-```
-**วิธีแก้ไข**: หยุดแอปพลิเคชันอื่นที่ใช้พอร์ต 8080 หรือเปลี่ยนพอร์ตของเซิร์ฟเวอร์
+## ตรวจสอบความเข้าใจของคุณ
 
-### ข้อผิดพลาดในการสร้างโปรเจกต์
-ถ้าคุณเจอข้อผิดพลาดตอนสร้างโปรเจกต์:
-```cmd
-.\mvnw clean install -DskipTests
-```
+เหตุใดจึงต้องเริ่มเซิร์ฟเวอร์เครื่องคิดเลขแยกต่างหาก ไคลเอ็นต์นี้เชื่อมต่อกับ
+จุดเชื่อมต่อ Streamable HTTP ของเซิร์ฟเวอร์ แทนการเปิดใช้งานโพรเซสเซิร์ฟเวอร์
 
-## เรียนรู้เพิ่มเติม
+## สรุป
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+ไคลเอ็นต์ค้นหาเซิร์ฟเวอร์ HTTP ที่กำลังทำงานอยู่และเรียกใช้เครื่องมือเครื่องคิดเลขของเซิร์ฟเวอร์
 
-**ข้อจำกัดความรับผิดชอบ**:  
-เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษาอัตโนมัติ [Co-op Translator](https://github.com/Azure/co-op-translator) แม้เราจะพยายามให้ความถูกต้องสูงสุด แต่โปรดทราบว่าการแปลอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางถือเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ ขอแนะนำให้ใช้บริการแปลโดยผู้เชี่ยวชาญมนุษย์ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความผิดใด ๆ ที่เกิดจากการใช้การแปลนี้
+## ขั้นตอนถัดไป
+
+เรียนต่อที่ [บทเรียนไคลเอ็นต์ LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

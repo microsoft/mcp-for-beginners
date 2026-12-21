@@ -1,111 +1,173 @@
-# Model Context Protocol (MCP) ile HTTPS Akışı
+# Model Context Protocol ile Streamable HTTP (MCP)
 
-Bu bölüm, Model Context Protocol (MCP) kullanarak HTTPS üzerinden güvenli, ölçeklenebilir ve gerçek zamanlı akış uygulamak için kapsamlı bir rehber sunar. Akış motivasyonunu, mevcut taşıma mekanizmalarını, MCP'de akış yapılabilir HTTP'nin nasıl uygulanacağını, güvenlik en iyi uygulamalarını, SSE'den geçişi ve kendi akış MCP uygulamalarınızı oluşturmak için pratik rehberliği kapsar.
+Bu ders [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **İleriye bakarken:** Bu ders, bir oturumun `initialize` sırasında kurulduğu ve `Mcp-Session-Id` başlığı ile sabitlendiği **MCP Spesifikasyonu 2025-11-25** altında Akış Yapılabilir HTTP'yi açıklar. `2026-07-28` sürüm adayı ise el sıkışmayı ve oturum kimliğini tamamen kaldırarak her isteğin kendi içinde bağımsız ve yapışkan oturum olmadan herhangi bir sunucu örneğine yönlendirilebilir olmasını sağlar. Ayrıntılar için [MCP'de Neler Değişiyor: 2026-07-28 Sürüm Adayı](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) sayfasına bakınız.
+**Seviye:** Başlangıç. **Tahmini süre:** Kurulum hariç 45–90 dakika.
+**Ön koşul:** [stdio aktarımı](../05-stdio-server/README.md) ve
+HTTP'ye temel düzeyde aşinalık.
 
-## MCP'de Taşıma Mekanizmaları ve Akış
+**İzlenecek yol:** [Önceki: stdio aktarımı](../05-stdio-server/README.md) |
+[Sonraki: MCP Inspector](../13-mcp-inspector/README.md).
 
-Bu bölüm, MCP'de mevcut farklı taşıma mekanizmalarını ve istemci ile sunucu arasında gerçek zamanlı iletişimi mümkün kılan akış yeteneklerindeki rollerini inceler.
+Bu derste Streamable HTTP ile akış kullanımı tanıtılıyor. Yerel örneklerde
+döngüsel adres üzerinden HTTP kullanılır; uzaktan dağıtım için HTTPS, uygun yetkilendirme
+ve ağ denetimleri gerekir. Aktarımları, ilerleme bildirimlerini ve eski HTTP+SSE aktarımından
+geçişi inceleyeceksiniz.
 
-### Taşıma Mekanizması Nedir?
+## Öğrenecekleriniz
 
-Bir taşıma mekanizması, istemci ile sunucu arasında verinin nasıl değiş tokuş edildiğini tanımlar. MCP, farklı ortamlar ve gereksinimler için çeşitli taşıma türlerini destekler:
+- Bir dağıtım için stdio ile Streamable HTTP arasında seçim yapın.
+- İstek kapsamındaki ilerleme bildirimlerini açıklayın.
+- Yerel bir HTTP örneğini çalıştırın ve uzaktan dağıtım için gereken denetimleri belirleyin.
 
-- **stdio**: Standart giriş/çıkış, yerel ve CLI tabanlı araçlar için uygundur. Basittir ancak web veya bulut için uygun değildir.
-- **SSE (Server-Sent Events)**: Sunucuların HTTP üzerinden istemcilere gerçek zamanlı güncellemeler göndermesine olanak tanır. Web kullanıcı arayüzleri için iyidir, ancak ölçeklenebilirlik ve esneklik açısından sınırlıdır. MCP Spesifikasyonu 2025-06-18 itibariyle bağımsız SSE taşıması kullanımdan kaldırılmış ve yerine "Akış Yapılabilir HTTP" taşıması getirilmiştir.
-- **Akış Yapılabilir HTTP**: Bildirimleri destekleyen modern HTTP tabanlı akış taşıması, daha iyi ölçeklenebilirlik sunar. Çoğu üretim ve bulut senaryosu için önerilir.
+> [!NOTE]
+> Depoya eklenmiş çözümler şu hedefe yöneliktir: **MCP belirtimi `2026-07-28`**.
+> Güncel Streamable HTTP istekleri kendi içinde tamamdır
+> POST istekleri ve `MCP-Protocol-Version` ile `Mcp-Method` başlıkları; ayrıca gerektiğinde
+> `Mcp-Name` . Bkz.
+> [MCP'de Neler Değişti: 2026-07-28 Belirtimi](../../01-CoreConcepts/mcp-2026-07-28.md)
+> bu örnekleri yeni bir uygulamada kullanmadan önce.
+
+## MCP'de Aktarım Mekanizmaları ve Akış
+
+Bu bölüm, MCP'de kullanılabilen farklı aktarım mekanizmalarını ve istemciler ile sunucular arasında gerçek zamanlı iletişim için akış özelliklerini etkinleştirmedeki rollerini inceler.
+
+### Aktarım Mekanizması Nedir?
+
+Aktarım mekanizması, istemci ile sunucu arasında verilerin nasıl değiş tokuş edildiğini tanımlar. MCP, farklı ortam ve gereksinimlere uyacak çeşitli aktarım türlerini destekler:
+
+- **stdio**: Standart girdi//çıktı; yerel ve CLI tabanlı araçlar için uygundur. Basittir ancak web veya bulut için uygun değildir.
+- **HTTP+SSE**: Eski uzak aktarım; MCP'de kullanımdan kaldırılmıştır `2025-03-26`
+    ve yerini Streamable HTTP almıştır. Yeni uygulamalarda kullanmayın.
+- **Streamable HTTP**: Bildirimleri ve daha iyi ölçeklenebilirliği destekleyen modern, HTTP tabanlı akış aktarımı. Çoğu üretim ve bulut senaryosu için önerilir.
 
 ### Karşılaştırma Tablosu
 
-Bu taşıma mekanizmaları arasındaki farkları anlamak için aşağıdaki karşılaştırma tablosuna göz atın:
+Bu aktarım mekanizmaları arasındaki farkları anlamak için aşağıdaki karşılaştırma tablosuna göz atın:
 
-| Taşıma          | Gerçek Zamanlı Güncellemeler | Akış       | Ölçeklenebilirlik | Kullanım Alanı            |
-|-----------------|------------------------------|------------|-------------------|--------------------------|
-| stdio           | Hayır                        | Hayır      | Düşük             | Yerel CLI araçları       |
-| SSE             | Evet                         | Evet       | Orta              | Web, gerçek zamanlı güncellemeler |
-| Akış Yapılabilir HTTP | Evet                    | Evet       | Yüksek            | Bulut, çoklu istemci     |
+| Aktarım | Durum | Bildirimler | Tipik kullanım |
+|---|---|---|---|
+| stdio | Güncel | Evet | Yerel alt süreçler |
+| HTTP+SSE | Kullanımdan kaldırıldı | Evet | Eski uzak uygulamalar |
+| Streamable HTTP | Güncel | Evet | Uzak ve bulut sunucuları |
 
-> **İpucu:** Doğru taşıma seçimi performansı, ölçeklenebilirliği ve kullanıcı deneyimini etkiler. Modern, ölçeklenebilir ve bulut hazır uygulamalar için **Akış Yapılabilir HTTP** önerilir.
+> **İpucu:** Doğru aktarımı seçmek performansı, ölçeklenebilirliği ve kullanıcı deneyimini etkiler. **Streamable HTTP** modern, ölçeklenebilir ve buluta hazır uygulamalar için önerilir.
 
-Önceki bölümlerde gösterilen stdio ve SSE taşıma yöntemlerini ve bu bölümde kapsanan akış yapılabilir HTTP'nin taşıma yöntemi olduğunu unutmayın.
+Standart aktarımlar stdio ve Streamable HTTP'dir. HTTP+SSE yalnızca
+eski örneklerde yer alır.
 
-## Akış: Kavramlar ve Motivasyon
+## Akış: Kavramlar ve Gerekçeler
 
-Akışın temel kavramlarını ve motivasyonlarını anlamak, etkili gerçek zamanlı iletişim sistemleri uygulamak için gereklidir.
+Etkili gerçek zamanlı iletişim sistemleri uygulamak için akışın temel kavramlarını ve nedenlerini anlamak şarttır.
 
-**Akış**, ağ programlamasında verinin tüm yanıtın hazır olmasını beklemek yerine küçük, yönetilebilir parçalarda veya olaylar dizisi olarak gönderilip alınmasına olanak tanıyan bir tekniktir. Bu özellikle şunlar için kullanışlıdır:
+**Akış** ağ programlamasında, tüm yanıtın hazır olmasını beklemek yerine verilerin küçük, yönetilebilir parçalar halinde veya bir olay dizisi olarak gönderilip alınmasını sağlayan bir tekniktir. Bu özellikle şu durumlarda yararlıdır:
 
-- Büyük dosyalar veya veri setleri.
+- Büyük dosyalar veya veri kümeleri.
 - Gerçek zamanlı güncellemeler (ör. sohbet, ilerleme çubukları).
-- Kullanıcıyı bilgilendirmek istediğiniz uzun süre çalışan hesaplamalar.
+- Kullanıcıyı bilgilendirmek istediğiniz uzun süren hesaplamalar.
 
-Akış hakkında bilmeniz gerekenler:
+Akışla ilgili üst düzeyde bilmeniz gerekenler şunlardır:
 
-- Veri kademeli olarak iletilir, hepsi birden değil.
-- İstemci veriyi geldiği gibi işleyebilir.
+- Veriler tek seferde değil, aşamalı olarak iletilir.
+- İstemci, verileri geldikçe işleyebilir.
 - Algılanan gecikmeyi azaltır ve kullanıcı deneyimini iyileştirir.
 
 ### Neden akış kullanılır?
 
-Akış kullanmanın sebepleri şunlardır:
+Akış kullanmanın nedenleri şunlardır:
 
-- Kullanıcılar sadece sonunda değil, anında geri bildirim alır.
-- Gerçek zamanlı uygulamalar ve duyarlı kullanıcı arayüzleri sağlar.
-- Ağ ve hesaplama kaynaklarını daha verimli kullanır.
+- Kullanıcılar yalnızca işlem sonunda değil, hemen geri bildirim alır.
+- Gerçek zamanlı uygulamaları ve duyarlı kullanıcı arayüzlerini mümkün kılar.
+- Ağ ve işlem kaynaklarının daha verimli kullanılmasını sağlar.
 
-### Basit Örnek: HTTP Akış Sunucu ve İstemcisi
+### Örnek: güncel MCP ve genel HTTP akışı
 
-İşte akış uygulamayı gösteren basit bir örnek:
+Python örneği güncel MCP'yi kullanır. Aşağıdaki kısa Java WebFlux karşılaştırması
+genel HTTP'yi gösterir; **bir MCP uygulaması değildir**: GET uç noktası
+keşif, araçlar veya istek meta verilerini uygulamaz. Güncel Java MCP uygulamalarının tamamı için
+sunucu ve istemci kılavuzunu kullanın; bu kılavuz [ilerleme bildirimleri](solution/java/README.md),
+bir araç çağrısı sırasında iletir. `calculate` araç çağrısı.
 
 #### Python
 
-**Sunucu (Python, FastAPI ve StreamingResponse kullanarak):**
+**Sunucu (Python, resmi MCP HTTP uygulamasını kullanıyor):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**İstemci (Python, requests kullanarak):**
+**İstemci (Python, resmi MCP istemcisini kullanıyor):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Bu örnek, sunucunun tüm mesajların hazır olmasını beklemek yerine, mesajlar hazır oldukça istemciye göndermesini gösterir.
-
-**Nasıl çalışır:**
-
-- Sunucu her mesajı hazır oldukça verir.
-- İstemci gelen her parçayı alır ve yazdırır.
-
-**Gereksinimler:**
-
-- Sunucu akış yapabilir yanıt (örneğin FastAPI’de `StreamingResponse`) kullanmalıdır.
-- İstemci yanıtı akış olarak işlemelidir (`requests`’te `stream=True`).
-- İçerik türü genellikle `text/event-stream` veya `application/octet-stream` olur.
+Sunucu, tek bir tamamlanmış araç sonucu döndürmeden önce üç ilerleme bildirimi gönderir.
+SDK, POST yanıt akışını yönetir ve ilerleme güncellemelerini çağrıyla ilişkilendirir.
+Çağrının geri çağrısı. Herhangi bir `requests` veya FastAPI bağımlılığı gerekmez.
 
 #### Java
 
-**Sunucu (Java, Spring Boot ve Server-Sent Events kullanarak):**
+**Sunucu (Java, Spring Boot ve Server-Sent Events kullanıyor):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**İstemci (Java, Spring WebFlux WebClient kullanarak):**
+**İstemci (Java, Spring WebFlux WebClient kullanıyor):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java Uygulama Notları:**
+**Java Uygulamasıyla İlgili Notlar:**
 
-- Akış için `Flux` kullanan Spring Boot reaktif yığını
+- Spring Boot'un reaktif yığınını `Flux` akış için kullanır
 - `ServerSentEvent` olay türleriyle yapılandırılmış olay akışı sağlar
-- `WebClient` ve `bodyToFlux()` reaktif akış tüketimini sağlar
-- `delayElements()` olaylar arasında işleme süresi simüle eder
-- Olaylar (`info`, `result`) türlerine sahip olabilir, istemci için daha iyi işlem yapılır
+- `WebClient` ile `bodyToFlux()` reaktif akış tüketimini etkinleştirir
+- `delayElements()` olaylar arasında işlem süresini taklit eder
+- Olayların türleri olabilir (`info`, `result`) daha iyi istemci işleme için
 
-### Karşılaştırma: Klasik Akış ile MCP Akışı
+### Karşılaştırma: Geleneksel Akış ve MCP Akışı
 
-Klasik akış ve MCP akışının nasıl farklı çalıştığını şöyle gösterebiliriz:
+Akışın "klasik" biçimde çalışma şekli ile MCP'de çalışma şekli arasındaki farklar şöyle gösterilebilir:
 
-| Özellik                | Klasik HTTP Akışı            | MCP Akışı (Bildirimler)         |
-|------------------------|------------------------------|--------------------------------|
-| Ana yanıt              | Parçalı (chunked)            | Tek, sonunda                   |
-| İlerleme güncellemeleri| Veri parçaları olarak gönderilir | Bildirimler olarak gönderilir      |
-| İstemci gereksinimleri  | Akışı işlemeli               | Mesaj işleyici uygulamalı      |
-| Kullanım alanı          | Büyük dosyalar, AI token akışları | İlerleme, günlükler, gerçek zamanlı geri bildirim |
-
-### Gözlemlenen Temel Farklar
-
-Ayrıca, bazı temel farklar şunlardır:
-
-- **İletişim Deseni:**
-  - Klasik HTTP akışı: Basit parçalı aktarım kodlaması kullanır
-  - MCP akışı: JSON-RPC protokolü ile yapılandırılmış bildirim sistemi kullanır
-
-- **Mesaj Formatı:**
-  - Klasik HTTP: Yeni satırlarla bölünmüş düz metin parçaları
-  - MCP: Meta veriye sahip yapılandırılmış LoggingMessageNotification nesneleri
-
-- **İstemci Uygulaması:**
-  - Klasik HTTP: Akış yanıtları işleyen basit istemci
-  - MCP: Farklı mesaj türlerini işlemek için mesaj işleyici olan daha gelişmiş istemci
-
-- **İlerleme Güncellemeleri:**
-  - Klasik HTTP: İlerleme ana yanıt akışının parçasıdır
-  - MCP: İlerleme, ana yanıt sonunda gelirken ayrı bildirim mesajlarıyla gönderilir
+| Özellik                | Klasik HTTP Akışı         | MCP Akışı (Bildirimler)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Ana yanıt          | Parçalı                       | Sonda tek yanıt                      |
+| İlerleme güncellemeleri       | Veri parçaları olarak gönderilir           | Bildirim olarak gönderilir               |
+| İstemci gereksinimleri    | Akışı işlemelidir           | Çağrı başına SDK ilerleme geri çağrısı      |
+| Kullanım alanı               | Büyük dosyalar, yapay zekâ belirteç akışları | İstek kapsamındaki ilerleme             |
 
 ### Öneriler
 
-Klasik akışı (yukarıda `/stream` kullanarak gösterildiği gibi) veya MCP akışını uygulama arasında seçim yaparken bazı önerilerimiz var.
-
-- **Basit akış ihtiyaçları için:** Klasik HTTP akışı uygulaması daha basittir ve temel akış ihtiyaçları için yeterlidir.
-
-- **Karmaşık, etkileşimli uygulamalar için:** MCP akışı, bildirimler ve sonuçlar arasında net ayrım ile daha yapılandırılmış bir yaklaşım sunar.
-
-- **AI uygulamaları için:** MCP'nin bildirim sistemi, kullanıcıları ilerleme hakkında bilgilendirmek istediğiniz uzun süreli AI görevleri için özellikle kullanışlıdır.
+Java `/calculate`
+karşılaştırmasındaki gibi genel bir HTTP uç noktası ile MCP arasında, istemci sözleşmesine göre seçim yapın. Genel bir uç nokta
+basit veri akışlarına uygun olabilir; MCP ilerleme bildirimleri, nihai sonucu ayrı tutarken
+uzun süren araç çağrılarının durumunu bildirmeye yardımcı olur.
 
 ## MCP'de Akış
 
-Şimdiye kadar klasik akış ile MCP akışı arasındaki farklara ve önerilere baktınız. MCP'de tam olarak nasıl akış yapabileceğinize detaylı bakalım.
+MCP'de nihai araç yanıtı, eksiksiz bir JSON-RPC sonucu olarak kalır.
+İstek sürerken yanıt akışı,
+`notifications/progress` o isteğin ilerleme belirteciyle ilişkilendirilmiş iletileri taşıyabilir.
 
-MCP çerçevesi içinde akışın nasıl işlediğini anlamak, uzun süreli işlemler sırasında kullanıcılara gerçek zamanlı geri bildirim veren duyarlı uygulamalar geliştirmek için çok önemlidir.
+### Nasıl çalışır?
 
-MCP'de akış, ana yanıtı parçalara bölüp göndermek değil, bir aracın istekleri işlerken istemciye **bildirimler** göndermekle ilgilidir. Bu bildirimler ilerleme güncellemeleri, günlükler veya diğer olayları içerebilir.
+Ana sonuç yine tek bir yanıt olarak gönderilir. Ancak işleme sırasında ayrı iletiler olarak bildirimler gönderilebilir ve böylece istemci gerçek zamanlı güncellenebilir. İstemcinin bu bildirimleri işleyip görüntüleyebilmesi gerekir.
 
-### Nasıl çalışır
+### Alıştırma: istek kapsamındaki ilerlemeyi tüketme
 
-Ana sonuç yine tek bir yanıt olarak gönderilir. Ancak, işlem sırasında bildirimler ayrı mesajlar halinde gönderilerek istemci gerçek zamanlı olarak güncellenir. İstemci bu bildirimleri işleyip gösterebilmelidir.
+Başlatın: [yerel Python sunucusunu](./solution/python/README.md). Bu istemci
+depoya eklenmiş `process_files` aracını kullanır; harici bir
+barındırılan hizmetin güncel belirtimi desteklediğini varsaymaz. Hiçbir veri döngüsel adresin dışına çıkmaz.
 
-## Bildirim (Notification) Nedir?
+CPython 3.13.17 ve etkinleştirilmiş bir sanal ortamla SDK'yı yükleyin:
 
-"Bildirim" dedik, MCP bağlamında ne anlama geliyor?
-
-Bildirim, uzun süren bir işlem sırasında ilerleme, durum veya diğer olaylar hakkında bilgilendirmek için sunucudan istemciye gönderilen mesajdır. Bildirimler şeffaflığı ve kullanıcı deneyimini artırır.
-
-Örneğin, istemci sunucu ile ilk el sıkışması tamamlandığında bir bildirim göndermelidir.
-
-Bir bildirim JSON mesajı olarak şu şekildedir:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Bildirimler, MCP'de ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging) olarak adlandırılan bir konuya aittir.
+Bunu şu adla kaydedin: `progress_client.py` ve çalıştırın: `python progress_client.py`:
 
-> **Kaldırma bildirimi:** `2026-07-28` MCP spesifikasyon sürüm adayı, Logging özelliğini stdio taşıma için `stderr` ve yapılandırılmış gözlemlenebilirlik için OpenTelemetry lehine kullanımdan kaldırmayı işaret eder. Logging, `2025-11-25` sürümünde ve resmi kaldırmadan sonra en az bir yıl daha çalışmaya devam eder. Detaylar için [MCP'de Neler Değişiyor: 2026-07-28 Sürüm Adayı](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) sayfasına bakınız.
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-Logging'i etkinleştirmek için sunucu bunu özellik/yetenek olarak açmalıdır:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Üç ilerleme güncellemesinin giderek arttığını ve ardından eksiksiz dosya sonucunun döndürüldüğünü görmeniz gerekir.
+Komut dosyası şunu denetler: `is_error` çünkü HTTP başarılı olsa bile araç başarısız olabilir.
+İlerleme bu POST yanıtına aittir; kalıcı bir protokol oturumu,
+bağımsız bir GET akışı veya oturum tanımlayıcısı gerekmez.
+
+## Bildirim Nedir?
+
+"Bildirim" dedik; MCP bağlamında bu ne anlama geliyor?
+
+Bildirim, şu öğeye sahip olmayan bir JSON-RPC iletisidir: `id` ve
+yanıt almaz. MCP; ilerleme, iptal ve
+diğer tek yönlü olaylar için bildirimleri kullanır.
+
+MCP `2026-07-28` bir başlatma el sıkışması veya
+`notifications/initialized`kullanmaz. SDK, istek meta verilerini her işlemde bağımsız olarak gönderir.
+her işlemde bağımsız olarak gönderir.
+
+JSON iletisi olarak bildirim şöyle görünür:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Kullanılan SDK'ya bağlı olarak logging varsayılan etkin olabilir veya sunucu yapılandırmanızda açıkça etkinleştirmeniz gerekebilir.
-
-Farklı bildirim seviyeleri vardır:
-
-| Seviye   | Açıklama                     | Örnek Kullanım Alanı          |
-|---------|------------------------------|------------------------------|
-| debug   | Detaylı hata ayıklama bilgisi | Fonksiyon giriş/çıkış noktaları |
-| info    | Genel bilgilendirici mesajlar | İşlem ilerleme güncellemeleri  |
-| notice  | Normal ama önemli olaylar      | Yapılandırma değişiklikleri    |
-| warning | Uyarı durumu                  | Kullanımdan kaldırılmış özellik kullanımı |
-| error   | Hata durumu                  | İşlem hataları                |
-| critical| Kritik durumlar              | Sistem bileşeni hataları      |
-| alert   | Acilen işlem yapılmalı        | Veri bozulması tespit edildi |
-| emergency| Sistem kullanılamaz durumda   | Tam sistem hatası             |
+İstemci, ilerleme belirtecini başlatma isteğinin meta verilerinde sağlar.
+Belirteçleri elle oluşturmak yerine SDK ilerleme geri çağrılarını kullanın.
+İlerleme, bant dışı bir kanal değildir: etkin isteğe aittir.
+Tanılama için stdio ile stderr'yi veya
+kullanımdan kaldırılmış protokol Logging özelliği yerine OpenTelemetry gibi yapılandırılmış gözlemlenebilirlik araçlarını kullanın.
 
 ## MCP'de Bildirimleri Uygulama
 
-Bildirimleri MCP'de uygulamak için hem sunucu hem de istemci taraflarını gerçek zamanlı güncellemeleri işleyebilecek şekilde hazırlamanız gerekir. Bu, uygulamanızın uzun işlemler sırasında kullanıcılara anında geri bildirim sunmasını sağlar.
+MCP'de bildirimleri uygulamak için sunucu ve istemci taraflarını gerçek zamanlı güncellemeleri işleyecek şekilde ayarlamanız gerekir. Bu, uzun süren işlemler sırasında uygulamanızın kullanıcılara anında geri bildirim vermesini sağlar.
 
 ### Sunucu tarafı: Bildirim Gönderme
 
-Sunucu tarafından başlayalım. MCP'de, istekleri işlerken bildirim gönderebilen araçları tanımlarsınız. Sunucu, istemciye mesaj göndermek için genellikle `ctx` olan context nesnesini kullanır.
+Sunucu tarafıyla başlayalım. MCP'de, istekleri işlerken bildirim gönderebilen araçlar tanımlarsınız. Sunucu, istemciye ileti göndermek için bağlam nesnesini kullanır (genellikle `ctx`) istemciye ileti göndermek için.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Önceki örnekte, `process_files` aracı her dosyayı işledikçe istemciye üç bildirim gönderir. `ctx.info()` metodu bilgilendirici mesajlar göndermek için kullanılır.
+Bu `process_files` aracı dosyaları işlerken ilerleme bildirir.
+`ctx.report_progress(...)` gönderir `notifications/progress`; kullanımdan kaldırılmış günlük kaydı geri çağrısını kullanmaz.
+kullanımdan kaldırılmış günlük kaydı geri çağrısını kullanmaz.
 
-Ayrıca, bildirimlerin etkinleşmesi için sunucunuzun `streamable-http` gibi akışla taşıma kullanması ve istemcinizin bildirimleri işlemek için mesaj işleyicisi uygulaması gerekir. Sunucunun `streamable-http` taşımayı kullanması şöyle ayarlanabilir:
+İlerleme için HTTP yanıt akışını etkin tutun ve aracı çağırırken bir
+`progress_callback` sağlayın. Depoya eklenmiş sunucu şu şekilde çalışır:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Bu .NET örneğinde, `ProcessFiles` aracı her dosyayı işlerken istemciye üç bildirim gönderir. `ctx.Info()` metodu bilgilendirici mesajlar göndermek için kullanılır.
+Bu .NET örneğinde, `ProcessFiles` aracı şu öznitelikle işaretlenmiştir: `[McpServerTool]` ve her dosyayı işlerken istemciye üç ilerleme bildirimi gönderir. SDK, `IProgress<ProgressNotificationValue>` parametresini otomatik olarak ekler (bu parametre aracın girdi şemasında görünmez)ve her `progress.Report(...)` çağrısı istemciye bir `notifications/progress` iletisi gönderir.
 
-.NET MCP sunucunuzda bildirimleri etkinleştirmek için akış taşıma kullandığınızdan emin olun:
+.NET MCP sunucunuzda bildirimleri etkinleştirmek için, `ModelContextProtocol.AspNetCore` paketindeki Streamable HTTP aktarımını kullandığınızdan emin olun:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### İstemci tarafı: Bildirim Alma
+### İstemci tarafı: Bildirimleri Alma
 
-İstemci, gelen bildirimleri işleyip görüntülemek için mesaj işleyicisi uygulamalıdır.
+İstemci, bildirimleri geldikçe işleyip görüntülemek için bir ileti işleyicisi uygulamalıdır.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Önceki kodda, `message_handler` fonksiyonu gelen mesajın bildirim olup olmadığını kontrol eder. Bildirimse yazdırılır, değilse normal sunucu mesajı olarak işlenir. Ayrıca `ClientSession` gelen bildirimleri işlemek üzere `message_handler` ile başlatılır.
+İçindeki [alıştırma istemcisi](#exercise-consume-request-scoped-progress),
+`show_progress` çağrının ilerlemesini işler. Açık kablo keşfi,
+öncesinde sunucunun özelliklerini yükler; SDK güncellemeleri `call_tool`başlatıcı istekle ilişkilendirir.
+başlatıcı istekle ilişkilendirir.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Bu .NET örneğinde, `MessageHandler` fonksiyonu gelen mesajın bildirim olup olmadığını kontrol eder. Bildirimse yazdırılır, değilse normal sunucu mesajı olarak işlenir. `ClientSession`, mesaj işleyici ile `ClientSessionOptions` üzerinden başlatılır.
+Bu .NET örneğinde istemci bir `IProgress<ProgressNotificationValue>`
+işleyicisini `CallToolAsync`öğesine iletir. SDK, isteğe bir ilerleme belirteci ekler
+ve eşleşen `notifications/progress` iletilerini bu işleyiciye yönlendirir.
+Geri çağrı zamanlaması, çıktının ne zaman görüneceğini etkileyebilir. Diğer bildirim
+türleri için, şu yöntemle bir işleyici kaydedebilirsiniz: `client.RegisterNotificationHandler(...)`.
 
-Bildirimleri etkinleştirmek için sunucunuzun `streamable-http` gibi akış taşıma kullandığından ve istemcinizin bildirimleri işleyebilecek mesaj işleyicisi uyguladığından emin olun.
+Streamable HTTP için yanıt akışını etkin tutun ve istekte bir ilerleme
+geri çağrısı sağlayın. stdio da bildirimleri destekler.
 
 ## İlerleme Bildirimleri ve Senaryolar
 
-Bu bölümde MCP'de ilerleme bildirimlerinin kavramı, önemi ve Streamable HTTP kullanarak nasıl uygulanacağı açıklanır. Ayrıca anlayışınızı pekiştirmek için pratik bir görev bulunur.
+Bu bölümde MCP'deki ilerleme bildirimleri kavramı, neden önemli oldukları ve Streamable HTTP kullanılarak nasıl uygulanacakları açıklanır. Ayrıca öğrendiklerinizi pekiştirecek uygulamalı bir ödev de bulacaksınız.
 
-İlerleme bildirimleri, uzun süren işlemler boyunca sunucudan istemciye gönderilen gerçek zamanlı mesajlardır. Tüm işlemin bitmesini beklemek yerine, sunucu istemciyi mevcut durum hakkında güncel tutar. Bu şeffaflığı, kullanıcı deneyimini artırır ve hata ayıklamayı kolaylaştırır.
+İlerleme bildirimleri, uzun süren işlemler sırasında sunucudan istemciye gönderilen gerçek zamanlı iletilerdir. Tüm işlemin bitmesini beklemek yerine sunucu, istemciyi mevcut durum hakkında bilgilendirir. Bu, şeffaflığı ve kullanıcı deneyimini iyileştirir, hata ayıklamayı da kolaylaştırır.
 
 **Örnek:**
 
@@ -408,144 +510,129 @@ Bu bölümde MCP'de ilerleme bildirimlerinin kavramı, önemi ve Streamable HTTP
 
 ```
 
-### Neden İlerleme Bildirimleri Kullanılır?
+### İlerleme Bildirimleri Nasıl Uygulanır?
 
-İlerleme bildirimleri birkaç sebepten gereklidir:
+MCP'de ilerleme bildirimlerini şöyle uygulayabilirsiniz:
 
-- **Daha iyi kullanıcı deneyimi:** Kullanıcılar iş ilerledikçe güncelleme görür, yalnızca sonunda değil.
-- **Gerçek zamanlı geri bildirim:** İstemciler ilerleme çubuğu veya günlük gösterebilir, uygulama daha duyarlı hissedilir.
-- **Daha kolay hata ayıklama ve izleme:** Geliştiriciler ve kullanıcılar işlemin nerede yavaşladığını veya takıldığını görebilir.
+- **Sunucuda:** kullanın `ctx.report_progress(progress, total, message)` şu durumda
+  her öğe işlendiğinde, nihai sonucu döndürmeden önce.
+- **İstemcide:** Bildirimleri geldikçe dinleyip görüntüleyen bir ileti işleyicisi uygulayın. Bu işleyici, bildirimleri nihai sonuçtan ayırır.
 
-### İlerleme Bildirimleri Nasıl Uygulanır
+Bu [alıştırma](#exercise-consume-request-scoped-progress) eksiksiz bir
+Python istemcisi içerir ve sunucusuna bağlantı verir.
 
-MCP'de ilerleme bildirimleri şöyle uygulanabilir:
+## Güvenlikle İlgili Hususlar
 
-- **Sunucu tarafında:** Her öğe işlendiğinde `ctx.info()` veya `ctx.log()` kullanarak bildirim gönderilir. Bu, ana sonuç hazır olmadan istemciye mesaj gönderir.
-- **İstemci tarafında:** Gelen bildirimleri dinleyip gösteren bir mesaj işleyici uygulanır. Bu işleyici bildirimler ile nihai sonuçları ayırt eder.
+Herhangi bir sunucuyu uygularken güvenlik en önemli öncelik olmalıdır; bu, özellikle MCP'de Streamable HTTP gibi HTTP tabanlı aktarımlar kullanıldığında geçerlidir.
 
-**Sunucu Örneği:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**İstemci Örneği:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Güvenlik Hususları
-
-Herhangi bir sunucu uygulaması geliştirirken, özellikle MCP'de Streamable HTTP gibi HTTP tabanlı taşıyıcılar kullanıldığında güvenlik öncelikli olmalıdır.
-
-HTTP tabanlı taşıyıcılarla MCP sunucuları uygularken, güvenlik çok sayıda saldırı vektörüne ve koruma mekanizmasına dikkat gerektiren en önemli husustur.
+HTTP tabanlı aktarımlarla MCP sunucuları uygularken güvenlik büyük önem taşır; çeşitli saldırı vektörlerine ve koruma mekanizmalarına dikkat edilerek yapılandırma yapılması gerekir.
 
 ### Genel Bakış
 
-MCP sunucularını HTTP üzerinden erişime açarken güvenlik kritik öneme sahiptir. Streamable HTTP yeni saldırı yüzeyleri oluşturur ve dikkatli yapılandırma gerektirir.
+MCP sunucularını HTTP üzerinden kullanıma açarken güvenlik kritik önemdedir. Streamable HTTP yeni saldırı yüzeyleri oluşturur ve dikkatli yapılandırma gerektirir.
 
-İşte bazı önemli güvenlik hususları:
+Dikkate alınması gereken bazı temel güvenlik konuları şunlardır:
 
-- **Origin Başlığı Doğrulama**: DNS rebinding saldırılarını önlemek için `Origin` başlığını her zaman doğrulayın.
-- **Localhost Bağlama**: Yerel geliştirme için, sunucuları `localhost`'a bağlayarak genel internete açılmasını engelleyin.
-- **Kimlik Doğrulama**: Üretim dağıtımlarında kimlik doğrulamayı (ör. API anahtarları, OAuth) uygulayın.
-- **CORS**: Erişimi kısıtlamak için Çapraz Kaynak Paylaşımı (CORS) politikalarını yapılandırın.
+- **Host ve Origin doğrulaması**: DNS yeniden bağlama saldırılarına karşı korumaya yardımcı olması için HTTP host değerini ve aktarımın gerektirdiği tüm `Origin`
+  başlıklarını doğrulayın.
+  Origin denetimleri kimlik doğrulama değildir; tarayıcı dışı istemciler başlığı göndermeyebilir.
+- **Döngüsel adrese bağlama**: Yerel geliştirme için döngüsel bir adrese bağlanın;
+  örneğin `127.0.0.1` genel bir arayüz yerine.
+- **Kimlik doğrulama**: Kimlik doğrulamayı uygulayın (ör. API anahtarları, OAuth) üretim dağıtımları için.
+- **CORS**: Kaynaklar Arası Kaynak Paylaşımı'nı yapılandırın (CORS) erişimi kısıtlayacak ilkeleri.
 - **HTTPS**: Trafiği şifrelemek için üretimde HTTPS kullanın.
 
 ### En İyi Uygulamalar
 
-Ayrıca, MCP akış sunucunuzda güvenliği sağlarken şu en iyi uygulamaları izleyin:
+Ayrıca MCP akış sunucunuzda güvenliği uygularken izlemeniz gereken bazı en iyi uygulamalar şunlardır:
 
-- Gelen istekleri doğrulamadan asla güvenmeyin.
-- Tüm erişim ve hataları kaydedin ve izleyin.
+- Gelen istekleri doğrulamadan asla güvenilir kabul etmeyin.
+- Kimlik bilgilerini veya hassas girdileri günlüğe kaydetmeden erişimi ve hataları izleyin.
 - Güvenlik açıklarını gidermek için bağımlılıkları düzenli olarak güncelleyin.
 
 ### Zorluklar
 
-MCP akış sunucularında güvenlik uygularken bazı zorluklarla karşılaşacaksınız:
+MCP akış sunucularında güvenliği uygularken bazı zorluklarla karşılaşacaksınız:
 
 - Güvenlik ile geliştirme kolaylığı arasında denge kurmak
 - Çeşitli istemci ortamlarıyla uyumluluğu sağlamak
 
+## SSE'den Streamable HTTP'ye geçiş
 
-## SSE'den Streamable HTTP'ye Geçiş
+Eski HTTP+SSE aktarımını kullanan uygulamalar için Streamable
+HTTP. Sunucu Tarafından Gönderilen Olaylar (SSE) Streamable HTTP içinde bir yanıt biçimi olmaya devam eder.
 
-Şu anda Server-Sent Events (SSE) kullanan uygulamalar için Streamable HTTP'ye geçiş, MCP uygulamalarınızda gelişmiş yetenekler ve daha iyi uzun vadeli sürdürülebilirlik sunar.
+### Neden Yükseltme Yapmalı?
 
-### Neden Yükseltmeli?
-
-SSE'den Streamable HTTP'ye geçiş için iki önemli neden vardır:
-
-- Streamable HTTP, SSE'ye göre daha iyi ölçeklenebilirlik, uyumluluk ve zengin bildirim desteği sunar.
-- Yeni MCP uygulamaları için önerilen taşıyıcıdır.
+Uzak MCP sunucuları için modern Streamable HTTP kullanın. SSE,
+bir POST yanıtındaki ilerlemeyi yine de kodlayabilir; bu, kullanımdan kaldırılmış
+bağımsız HTTP+SSE aktarımını veya protokol oturumunu korumak için bir neden değildir.
 
 ### Geçiş Adımları
 
-MCP uygulamalarınızda SSE'den Streamable HTTP'ye nasıl geçiş yapabileceğiniz aşağıda açıklanmıştır:
+HTTP+SSE'den Streamable HTTP'ye şu şekilde geçiş yapabilirsiniz:
 
-- **Sunucu kodunu güncelleyin**: `mcp.run()` içinde `transport="streamable-http"` kullanın.
-- **İstemci kodunu güncelleyin**: SSE istemcisi yerine `streamablehttp_client` kullanın.
-- **İstemcide bir mesaj işleyici uygulayın**: Bildirimleri işlemek için.
-- **Mevcut araçlar ve iş akışlarıyla uyumluluğu test edin**.
+- **Sunucuyu güncelleyin** sürüm deposuna eklenmiş çözümde gösterilen durum bilgisi tutmayan HTTP uygulamasını kullanacak şekilde.
+- **İstemciyi sabitleyin** şu sürüme `2026-07-28` ve gerçek yetenekleri açıkça keşfedin.
+- **Bir ilerleme geri çağrısı ekleyin** her uzun süren araç çağrısına.
+- **İletim sözleşmesini test edin**: istek meta verilerini, yönlendirme üst bilgilerini, eksiksiz sonuçları,
+  desteklenmeyen sürüm hatalarını ve Host/Origin denetimlerini.
 
-### Uyumluluğun Sürdürülmesi
+### Uyumluluğu Korumak
 
-Geçiş sürecinde mevcut SSE istemcileriyle uyumluluğu sürdürmek önerilir. İşte bazı stratejiler:
-
-- Farklı uç noktalarda hem SSE hem Streamable HTTP taşıyıcılarını çalıştırarak her ikisini destekleyebilirsiniz.
-- İstemcileri kademeli olarak yeni taşıyıcıya geçirin.
+Bu örnekler, eski sürüme sessizce geri dönmek yerine eski protokol anlaşmasını reddeder.
+İstemcileri ve sunucuları birlikte geçirin. Ayrı bir üretim uyumluluk
+uç noktası gerekiyorsa bunu yalıtın ve kullanımdan kaldırılacağını belgeleyin; bu uç nokta
+bu güncel belirtim örneklerinin bir parçası değildir.
 
 ### Zorluklar
 
-Geçiş sırasında aşağıdaki zorluklara dikkat edin:
+Geçiş sırasında aşağıdaki zorlukları ele aldığınızdan emin olun:
 
-- Tüm istemcilerin güncellendiğinden emin olmak
-- Bildirim iletimindeki farklılıkları yönetmek
+- Tüm istemcilerin güncellenmesini sağlamak
+- Bildirimlerin iletilmesindeki farklılıkları ele almak
 
-### Ödev: Kendi MCP Akış Uygulamanızı Oluşturun
+### Ödev: Kendi Akış Destekli MCP Uygulamanızı Oluşturun
 
 **Senaryo:**
-Bir MCP sunucusu ve istemcisi oluşturun; sunucu bir öğe listesini (ör. dosyalar veya belgeler) işler ve işlenen her öğe için bir bildirim gönderir. İstemci ise her bildirimi varır varmaz görüntülemelidir.
+Sunucunun bir öğe listesini (ör. dosyaları veya belgeleri) işlediği ve işlenen her öğe için bir bildirim gönderdiği bir MCP sunucusu ve istemcisi oluşturun. İstemci, her bildirim geldiğinde onu görüntülemelidir.
 
 **Adımlar:**
 
-1. Bir listeyi işleyip her öğe için bildirim gönderen bir sunucu aracı uygulayın.
-2. Bildirimleri gerçek zamanlı göstermek için mesaj işleyiciye sahip bir istemci uygulayın.
-3. Hem sunucu hem istemciyi çalıştırarak uygulamanızı test edin ve bildirimleri gözlemleyin.
+1. Bir listeyi işleyen ve her öğe için bildirim gönderen bir sunucu aracı uygulayın.
+2. Güncellemeleri görüntülemek için çağrı başına bir ilerleme geri çağrısı kullanan bir istemci uygulayın.
+3. Sunucuyu ve istemciyi birlikte çalıştırarak uygulamanızı test edin ve bildirimleri gözlemleyin.
 
 [Çözüm](./solution/README.md)
 
-## Daha Fazla Okuma ve Sonrası
+## Özet
 
-MCP akış ile yolculuğunuza devam etmek ve bilginizi genişletmek için bu bölüm, daha gelişmiş uygulamalar oluşturmanız adına ek kaynaklar ve önerilen sonraki adımları sunar.
+Streamable HTTP, kendi içinde bütünlük taşıyan istekler gönderir ve bir istek sürerken
+ilerleme bildirimleri döndürebilir. Yerel geri döngü örnekleri, uzaktan dağıtımdan önce
+ek güvenlik denetimleri gerektirir.
 
-### Daha Fazla Okuma
+## Anlayıp Anlamadığınızı Kontrol Edin
 
-- [Microsoft: HTTP Akışa Giriş](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+İstek kapsamındaki ilerleme bildirimleri nereye ulaşır? Bunları oluşturan isteğin
+yanıt akışına, nihai yanıtından önce ulaşır.
+
+## Ek Okuma ve Sonraki Adımlar
+
+MCP akışları konusundaki yolculuğunuza devam etmeniz ve bilginizi genişletmeniz için bu bölüm, daha gelişmiş uygulamalar oluşturmaya yönelik ek kaynaklar ve önerilen sonraki adımları sunar.
+
+### Ek Okuma
+
+- [Microsoft: .NET'te HTTP yanıt akışlarını okuma](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Sunucu Tarafından Gönderilen Olaylar (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: ASP.NET Core'da CORS](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests: Akış İstekleri](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### Sonraki Adımlar
+### Sırada Ne Var?
 
-- Gerçek zamanlı analiz, sohbet veya ortak düzenleme için akış kullanan daha gelişmiş MCP araçları geliştirmeyi deneyin.
-- Canlı UI güncellemeleri için MCP akışını frontend frameworkleri (React, Vue vb.) ile entegre etmeyi keşfedin.
-- Sonraki: [VSCode İçin AI Araç Seti Kullanımı](../07-aitk/README.md)
+- Gerçek zamanlı analiz, sohbet veya ortak düzenleme için akış kullanan daha gelişmiş MCP araçları oluşturmayı deneyin.
+- MCP akışlarını ön uç çerçeveleriyle tümleştirmeyi keşfedin (React, Vue vb.) canlı kullanıcı arayüzü güncellemeleri için.
+- Sonraki: [MCP Inspector ile Hata Ayıklama](../13-mcp-inspector/README.md).
+- İsteğe bağlı: [Microsoft Foundry Toolkit'i kullanın](../07-aitk/README.md).
 
 ---
 

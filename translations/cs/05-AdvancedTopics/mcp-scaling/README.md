@@ -1,224 +1,119 @@
-# Škálovatelnost a vysoce výkonný MCP
+# Škálování bezstavové aplikace MCP
 
-Pro podnikové nasazení často musí implementace MCP zvládat vysoký objem požadavků s minimální latencí.
+Tato lekce vychází z [specifikace MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Spustitelné příklady používají Python **3.13.17**, `mcp` **2.3.0**, a
+[uzamčené závislosti modulu](../../../../05-AdvancedTopics/requirements.txt).
 
-## Úvod
+**Fáze 5 · Pokročilá úroveň · Odhadovaná doba 60–120 minut**, bez započítání instalace, stahování
+a dokončete [Modul 09](../../09-CaseStudy/README.md)
+a připravte [místní testovací prostředí](../README.md#run-and-validate).
+Škálování zvyšuje kapacitu přidáváním prostředků nebo kopií služby (replik).
+Například p95 latence je doba odezvy, během níž nebo dříve bylo dokončeno 95 %
+měřených požadavků.
+Doba platnosti (TTL) je interval, po který lze znovu použít výsledek uložený v mezipaměti.
+Idempotentní operaci lze opakovat, aniž by došlo k dalšímu účinku.
+Události odesílané serverem (SSE) přenášejí události serveru přes HTTP. JSON-RPC je
+formát zpráv používaný pro požadavky a odpovědi.
 
-V této lekci prozkoumáme strategie škálování MCP serverů tak, aby efektivně zvládaly velké pracovní zatížení. Pokryjeme horizontální a vertikální škálování, optimalizaci zdrojů a distribuované architektury.
+## Cíle výuky
 
-## Cíle učení
+- Škálujte repliky, aniž byste se spoléhali na stav připojení MCP.
+- Omezte CPU, I/O, souběžnost a náklady na poskytovatele.
+- Používejte pokyny pro ukládání do mezipaměti, aniž byste překračovali hranice autorizace.
+- Navrhněte zpracování selhání a měřte propustnost i latenci v horním chvostu rozdělení.
 
-Na konci této lekce budete schopni:
+## Začněte skutečným protokolem
 
-- Implementovat horizontální škálování pomocí load balancingu a distribuovaného cache.
-- Optimalizovat MCP servery pro vertikální škálování a správu zdrojů.
-- Navrhnout distribuované MCP architektury pro vysokou dostupnost a odolnost vůči chybám.
-- Využívat pokročilé nástroje a techniky pro monitorování výkonu a optimalizaci.
-- Aplikovat osvědčené postupy pro škálování MCP serverů v produkčním prostředí.
+Použijte [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). Zpřístupňuje aritmetický
+nástroj, používá Streamable HTTP a
+naslouchá pouze na rozhraní loopback a kontroluje Host a Origin.
 
-## Strategie škálování
+Ze souboru `05-AdvancedTopics`:
 
-Existuje několik strategií, jak efektivně škálovat MCP servery:
-
-- **Horizontální škálování**: Nasadit více instancí MCP serverů za load balancerem, který rovnoměrně rozděluje příchozí požadavky.
-- **Vertikální škálování**: Optimalizovat jednu instanci MCP serveru tak, aby zvládla více požadavků zvýšením zdrojů (CPU, paměť) a doladěním konfigurace.
-- **Optimalizace zdrojů**: Používat efektivní algoritmy, cache a asynchronní zpracování ke snížení spotřeby zdrojů a zlepšení doby odezvy.
-- **Distribuovaná architektura**: Implementovat distribuovaný systém, kde spolupracuje více MCP uzlů, sdílejí zátěž a zajišťují redundanci.
-
-## Horizontální škálování
-
-Horizontální škálování znamená nasazení více instancí MCP serverů a použití load balanceru k rozdělení příchozích požadavků. Tento přístup umožňuje současně zpracovat více požadavků a zajišťuje odolnost vůči chybám.
-
-Podívejme se na příklad, jak nakonfigurovat horizontální škálování a MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-V předchozím kódu jsme:
+Server naslouchá na `http://127.0.0.1:8000` a běží dál, dokud
+nestisknete Ctrl+C. Samotný běžící proces škálování nedokazuje. Pokud je
+port už obsazený, zastavte jinou místní službu nebo ve
+kopii příkladu zvolte volný port a zkuste to znovu.
 
-- Nakonfigurovali distribuovanou cache pomocí Redis pro ukládání stavů relací a dat nástrojů.
-- Povolení distribuovaného cache v konfiguraci MCP serveru.
-- Zaregistrovali vysoce výkonný nástroj, který lze používat napříč více instancemi MCP.
+Jde o veřejně přístupnou **místní testovací instanci**, nikoli o nasazení s ověřováním uživatelů.
+Pro chráněné úlohy začněte
+[ukázkou OAuth](../mcp-oauth2-demo/README.md) a před zpřístupněním služby si prostudujte
+[bezpečnostní požadavky](../mcp-security/README.md) .
 
----
+## Horizontální a vertikální škálování
 
-## Vertikální škálování a optimalizace zdrojů
+Každý aktuální požadavek obsahuje verzi protokolu a schopnosti klienta;
+neprobíhá žádné inicializační navázání spojení ani `Mcp-Session-Id`. Bezstavové
+repliky mohou zpracovávat nezávislé požadavky. Zjišťování nevytváří připnutou relaci
+a seznamy katalogu se podle připojení nemění.
 
-Vertikální škálování se zaměřuje na optimalizaci jedné instance MCP serveru tak, aby efektivně zvládla více požadavků. Toho lze dosáhnout doladěním konfigurace, použitím efektivních algoritmů a efektivní správou zdrojů. Například můžete upravit thread pooly, timeouty požadavků a limity paměti pro zlepšení výkonu.
+Stav aplikace uchovávejte v autorizované sdílené službě a odkazujte na něj pomocí
+explicitních identifikátorů vytvořených serverem. Ukázka
+[kontextu](../../../../05-AdvancedTopics/samples/advanced_server.py) záměrně ukládá své krátkodobé
+identifikátory v jediném procesu: demonstruje vlastnictví a vypršení platnosti,
+**nikoli** distribuované úložiště. Přesunutí za nástroj pro vyrovnávání zátěže bez
+nahrazení tohoto úložiště by způsobilo, že identifikátory nebudou dostupné na jiných replikách.
 
-Podívejme se na příklad, jak optimalizovat MCP server pro vertikální škálování a správu zdrojů.
+Při vertikálním škálování znovu používejte připojení k poskytovatelům, zajistěte, aby rušení I/O bylo respektováno,
+neblokujte smyčku událostí a omezte množství práce na jedno volání. Vyhledávací server
+znovu používá jednoho klienta HTTP; `stream_observations` přijímá pouze 1–10 záznamů.
+Pro práci náročnou na CPU použijte omezený fond pracovních vláken namísto vytváření neomezeného počtu
+úloh.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## Ukládání do mezipaměti
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+Zjišťování, seznamy a čtení prostředků obsahují `ttlMs` a `cacheScope`.
+Dodržujte TTL s hodnotou nula i rozdíl mezi veřejnými a soukromými daty v mezipaměti.
+Klíče mezipaměti pro chráněný obsah musí zahrnovat kontext autorizace a
+relevantní parametry; samotná sdílená URI nestačí.
+
+Vracejte nástroje ve stabilním pořadí a záměrně zneplatňujte data uložená v mezipaměti.
+Nikdy neukládejte vypršení časového limitu upstreamu ani selhání autorizace jako prázdný
+úspěšný výsledek. Respektujte aktuálnost dat poskytovatele a licenční omezení.
+
+## Spolehlivost a pozorovatelnost
+
+Nastavte celkové lhůty pro vyřízení požadavku i časové limity pro jednotlivé poskytovatele. Omezte opakování a podle potřeby přidejte náhodnou odchylku
+a u opakovaných vedlejších účinků vyžadujte idempotenci na úrovni aplikace.
+Odpojená odpověď nedokazuje, že operace neproběhla.
+ID událostí SSE a `Last-Event-ID` opětovné doručení nejsou součástí současného
+transportu; znovu odešlete vhodný požadavek s novým ID JSON-RPC.
+
+Měřte četnost požadavků, chybovost, hloubku fronty, využití prostředků a latenci p50/p95/p99
+. Z telemetrie vylučte tokeny a soukromá data nástrojů. Rozlišujte
+chyby při přijímání požadavků, chyby poskytovatele a chyby protokolu.
+
+## Ověření a důkazy
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-V předchozím kódu jsme:
+Jde o funkční kontroly, nikoli o zátěžový test kapacity. Navrhněte zátěžový test
+s pevně stanovenou zátěží, limitem souběžnosti, cílovou latencí a rozpočtem na selhání.
+Spusťte jej proti dvěma chráněným replikám a sdílenému úložišti kontextu. Místní
+kontroly neprokazují distribuovanou zátěž, automatické škálování ani převzetí provozu v cloudu; to vyžaduje
+nasazené prostředí a měření.
 
-- Nakonfigurovali thread pool s optimálním počtem vláken podle počtu dostupných procesorů.
-- Nastavili omezení zdrojů, jako je maximální velikost požadavku, maximální počet současných požadavků a timeout požadavku.
-- Použili strategii backpressure pro elegantní zvládání přetížení.
+## Kontrola a shrnutí
 
----
-
-## Distribuovaná architektura
-
-Distribuované architektury zahrnují více MCP uzlů, které spolupracují na zpracování požadavků, sdílení zdrojů a zajištění redundance. Tento přístup zvyšuje škálovatelnost a odolnost vůči chybám tím, že umožňuje uzlům komunikovat a koordinovat se prostřednictvím distribuovaného systému.
-
-Podívejme se na příklad, jak implementovat distribuovanou MCP serverovou architekturu s využitím Redis pro koordinaci.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-V předchozím kódu jsme:
-
-- Vytvořili distribuovaný MCP server, který se registruje u instance Redis pro koordinaci.
-- Implementovali heartbeat mechanismus pro aktualizaci stavu a zátěže uzlu v Redis.
-- Zaregistrovali nástroje, které lze specializovat podle ID uzlu, což umožňuje rozložení zátěže mezi uzly.
-- Poskytli metodu pro vypnutí, která uvolní zdroje a odregistruje uzel z clusteru.
-- Použili asynchronní programování pro efektivní zpracování požadavků a udržení odezvy.
-- Využili Redis pro koordinaci a správu stavu napříč distribuovanými uzly.
-
----
+Mohou dvě repliky bezpečně sdílet identifikátory kontextu z této ukázky v současné podobě? Ne.
+Identifikátory jsou uloženy v jediném procesu. Nasazení s více replikami vyžaduje
+autorizované sdílené úložiště, kontroly při každém použití a měřenou kapacitu, nikoli
+předpoklad, že funkční testy prokazují cílovou propustnost.
 
 ## Co dál
 
-- [5.8 Security](../mcp-security/README.md)
+**Předchozí:** [přímo zavolat model](../mcp-sampling/README.md) ·
+**Další:** [zabezpečení](../mcp-security/README.md).
 
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). I když usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za závazný zdroj. Pro důležité informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoliv nedorozumění nebo nesprávné výklady vyplývající z použití tohoto překladu.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

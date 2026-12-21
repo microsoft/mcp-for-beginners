@@ -1,34 +1,62 @@
-# Ladění s MCP Inspector
+# Ladění pomocí MCP Inspector
 
-**MCP Inspector** je zásadní nástroj pro ladění, který vám umožní interaktivně testovat a řešit problémy s vašimi MCP servery bez nutnosti plné AI hostitelské aplikace. Myslete na něj jako na „Postmana pro MCP“ – poskytuje vizuální rozhraní pro odesílání požadavků, zobrazování odpovědí a pochopení chování vašeho serveru.
+Tato lekce se vztahuje k [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Proč použít MCP Inspector?
+**Úroveň:** Začátečník. **Odhadovaná doba:** 30–45 minut bez započítání přípravy.
+**Předpoklady:** [Váš první server](../01-first-server/README.md) a
+[Streamable HTTP](../06-http-streaming/README.md).
 
-Při vytváření MCP serverů se často setkáte s těmito výzvami:
+**Průvodce:** [Předchozí: Streamable HTTP](../06-http-streaming/README.md) |
+[Další: zabezpečení MCP](../../02-Security/README.md).
 
-- **„Běží můj server vůbec?“** – Inspector zobrazuje stav připojení
-- **„Jsou moje nástroje správně registrované?“** – Inspector vyjmenuje všechny dostupné nástroje
-- **„Jaký je formát odpovědi?“** – Inspector zobrazuje úplné JSON odpovědi
-- **„Proč tento nástroj nefunguje?“** – Inspector ukazuje podrobné chybové zprávy
+> [!NOTE]
+> Síťové příklady v této příručce používají transport **Streamable HTTP** a
+> (`--transport http`) koncový bod serveru `/mcp` . Starší transport HTTP+SSE
+> a (`/sse` koncový bod) byly ve specifikaci MCP `2025-03-26`zastaralé; používejte
+> `--transport sse` pouze k testování starších serverů, které ještě nepřešly na novější verzi.
 
-## Požadavky
+Nástroj **MCP Inspector** je nezbytný nástroj pro ladění, který umožňuje interaktivně testovat a řešit potíže se servery MCP, aniž byste potřebovali kompletní hostitelskou aplikaci s AI. Představte si ho jako „Postman pro MCP“ – nabízí vizuální rozhraní k odesílání požadavků, prohlížení odpovědí a zjišťování, jak se váš server chová.
 
-- Nainstalovaný Node.js 18+
-- npm (součástí Node.js)
-- MCP server k otestování (viz [Modul 3.1 - První server](../01-first-server/README.md))
+## Co se naučíte
+
+Připojit Inspector k serveru, prohlížet jeho nástroje a odpovědi a využívat podrobnosti o
+chybách k řešení potíží s požadavky.
+
+## Proč používat MCP Inspector?
+
+Při vytváření serverů MCP se často setkáte s těmito problémy:
+
+- **"Je můj server vůbec spuštěný?"** – Inspector zobrazuje stav připojení
+- **"Jsou mé nástroje správně zaregistrované?"** – Inspector vypíše všechny dostupné nástroje
+- **"Jaký je formát odpovědi?"** – Inspector zobrazuje úplné odpovědi JSON
+- **"Proč tento nástroj nefunguje?"** – Inspector zobrazuje podrobné chybové zprávy
+
+## Předpoklady
+
+- Node.js 26.14.0 LTS (používaný ke kontrolám z příkazového řádku)
+- npm (je součástí Node.js)
+- Server MCP k testování (viz [Modul 3.1 – První server](../01-first-server/README.md))
 
 ## Instalace
 
-### Možnost 1: Spuštění přes npx (doporučeno pro rychlé testování)
+Inspector 2.17.0 je ovlivněn [bezpečnostním upozorněním z upstreamu](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Místo toho použijte opravenou verzi 2.18.0.
+
+Tyto příkazy vyžadují, aby byla verze Inspector 2.18.0 dostupná ve vašem registru npm.
+Pokud registr tuto verzi nenajde, použijte
+[pokyny k sestavení ze zdrojového kódu](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+jako alternativu pouze pro CLI, místo abyste použili starší verzi.
+
+### Možnost 1: Spuštění pomocí npx (Doporučeno pro rychlé testování)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 ### Možnost 2: Globální instalace
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
@@ -36,10 +64,10 @@ mcp-inspector
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-Přidat do `package.json`:
+Přidejte do `package.json`:
 ```json
 {
   "scripts": {
@@ -50,42 +78,65 @@ Přidat do `package.json`:
 
 ---
 
-## Připojení k vašemu serveru
+## Připojení k serveru
 
-### Servery stdio (lokální proces)
+V uživatelském rozhraní vyberte generaci protokolu **moderní** . Příkazy CLI musí obsahovat
+`--protocol-era modern`; výchozí hodnota pro jednorázový cíl může být legacy.
+Výše uvedená alternativa se sestavením ze zdrojového kódu pokrývá CLI, nikoli webové uživatelské rozhraní.
 
-Pro servery komunikující přes standardní vstup/výstup:
+Úplný místní příklad najdete v
+[průvodci TypeScriptu k vytvoření prvního serveru](../01-first-server/solution/typescript/README.md):
+nainstalujte jej a sestavte, potom pomocí příkazu Inspector CLI vypište `add`
+nástroj. Níže uvedené příkazy používají zástupné cesty k serveru; nahraďte je cestami
+k vlastnímu serveru.
+
+### Servery stdio (Místní proces)
+
+Pro servery, které komunikují prostřednictvím standardního vstupu/a výstupu:
+
+Inspector spouští server s minimálním prostředím, takže proměnné shellu
+se automaticky nepředávají. Použijte `-e` pouze pro necitlivé hodnoty.
+U serverů vyžadujících přihlašovací údaje použijte bezpečný způsob jejich předávání
+vhodný pro vaše prostředí, místo abyste tajné údaje vkládali do argumentů.
 
 ```bash
 # Python server
-npx @modelcontextprotocol/inspector python -m your_server_module
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
 # Node.js server
-npx @modelcontextprotocol/inspector node ./build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# S proměnnými prostředí
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP servery (síťové)
+Argumenty příkazů se mohou zobrazit ve výpisech procesů a historii shellu. Nevkládejte
+skutečné přihlašovací údaje do příkazového řádku.
 
-Pro servery běžící jako HTTP služby:
+### Servery Streamable HTTP (Síť)
 
-1. Nejprve spusťte svůj server:
+Pro servery spuštěné jako služby HTTP:
+
+1. Nejprve spusťte server:
    ```bash
-   python server.py  # Server běží na http://localhost:8080
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
 2. Spusťte Inspector a připojte se:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
 ## Přehled rozhraní Inspectoru
 
-Po spuštění Inspectoru uvidíte webové rozhraní (typicky na `http://localhost:5173`):
+Následující koncepční diagram znázorňuje relaci Inspectoru; nejde o
+přesný snímek obrazovky aktuálního uživatelského rozhraní:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -98,10 +149,10 @@ Po spuštění Inspectoru uvidíte webové rozhraní (typicky na `http://localho
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -115,21 +166,25 @@ Po spuštění Inspectoru uvidíte webové rozhraní (typicky na `http://localho
 
 ### Výpis dostupných nástrojů
 
-1. Klikněte na záložku **Tools**
-2. Inspector automaticky zavolá `tools/list`
-3. Uvidíte všechny registrované nástroje s:
-   - názvem nástroje
-   - popisem
-   - vstupním schématem (parametry)
+Vstupní schéma popisuje parametry, které nástroj přijímá.
 
-### Zavolání nástroje
+1. Klikněte na kartu **Nástroje** tab
+2. Inspector automaticky zavolá `tools/list`
+3. Zobrazí se všechny zaregistrované nástroje s těmito údaji:
+   - Název nástroje
+   - Popis
+   - Vstupní schéma (parametry)
+
+### Volání nástroje
 
 1. Vyberte nástroj ze seznamu
-2. Vyplňte požadované parametry ve formuláři
-3. Klikněte na **Run Tool**
-4. Výsledek si zobrazíte v panelu výsledků
+2. Vyplňte ve formuláři požadované parametry
+3. Klikněte na **Spustit nástroj**
+4. Zobrazte odpověď v panelu výsledků
 
-**Příklad: Testování kalkulačního nástroje**
+**Příklad: testování nástroje kalkulačky**
+
+Jde o ilustrativní výsledek; přesné znění závisí na serveru.
 
 ```
 Tool: add
@@ -148,9 +203,12 @@ Response:
 }
 ```
 
-### Ladění chyb nástroje
+### Ladění chyb nástrojů
 
 Když nástroj selže, Inspector zobrazí:
+
+Následující příklad představuje protokolovou chybu. Některá selhání nástrojů místo toho
+vracejí výsledek nástroje s `isError: true`.
 
 ```
 Error Response:
@@ -162,35 +220,38 @@ Error Response:
 }
 ```
 
-Běžné chybové kódy:
+Běžné kódy chyb:
 | Kód | Význam |
 |------|---------|
 | -32700 | Chyba parsování (neplatný JSON) |
 | -32600 | Neplatný požadavek |
-| -32601 | Metoda nenalezena |
+| -32601 | Metoda nebyla nalezena |
 | -32602 | Neplatné parametry |
 | -32603 | Interní chyba |
 
 ---
 
-## Testování zdrojů
+## Testování prostředků
 
-### Výpis zdrojů
+### Výpis prostředků
 
-1. Klikněte na záložku **Resources**
+Identifikátor URI označuje prostředek; jeho typ MIME popisuje druh obsahu, který
+vrací, například `application/json`.
+
+1. Klikněte na kartu **Prostředky** tab
 2. Inspector zavolá `resources/list`
 3. Zobrazí se:
-   - URI zdrojů
-   - názvy a popisy
-   - MIME typy
+   - Identifikátory URI prostředků
+   - Názvy a popisy
+   - Typy MIME
 
-### Čtení zdroje
+### Čtení prostředku
 
-1. Vyberte zdroj
-2. Klikněte na **Read Resource**
-3. Zobrazí se vrácený obsah
+1. Vyberte prostředek
+2. Klikněte na **Načíst prostředek**
+3. Zobrazte vrácený obsah
 
-**Příklad výstupu:**
+**Ilustrativní výstup:** Prostředek a jeho obsah na vašem serveru se budou lišit.
 
 ```
 Resource: file:///config/settings.json
@@ -206,50 +267,88 @@ Content-Type: application/json
 
 ---
 
-## Testování promptů
+## Testování výzev
 
-### Výpis promptů
+### Výpis výzev
 
-1. Klikněte na záložku **Prompts**
+1. Klikněte na kartu **Výzvy** tab
 2. Inspector zavolá `prompts/list`
-3. Zobrazí dostupné šablony promptů
+3. Zobrazte dostupné šablony výzev
 
-### Získání promptu
+### Získání výzvy
 
-1. Vyberte prompt
+1. Vyberte výzvu
 2. Vyplňte případné požadované argumenty
-3. Klikněte na **Get Prompt**
-4. Uvidíte vykreslené prompt zprávy
+3. Klikněte na **Získat výzvu**
+4. Zobrazte vykreslené zprávy výzvy
 
 ---
 
 ## Analýza protokolu zpráv
 
-Protokol zpráv ukazuje všechny zprávy protokolu MCP:
+Protokol zpráv zobrazuje zprávy protokolu MCP. `2026-07-28` neprovádí
+`initialize` handshake a není nutné, aby mu předcházel požadavek. Každý server MUSÍ
+implementovat `server/discover`; klient jej MŮŽE zavolat nebo MŮŽE nejprve odeslat běžný
+požadavek, protože každý požadavek obsahuje vlastní verzi a možnosti
+v `_meta`.
+
+Níže uvedené dva přepisy jsou **příklady dvou platných pořadí**, nikoli pravidlo
+kterým se řídí Inspector nebo jiný klient. Jsou zkrácené: kvůli čitelnosti vynechávají
+povinná metadata požadavků a obsah. Úplné příklady
+[ručních požadavků HTTP](../08-testing/README.md#manual-testing) najdete u nezpracovaných požadavků.
+
+**Příklad A: tento klient nejprve provede zjišťování.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
+
+**Příklad B: tento klient zjišťování přeskočí.** `tools/list` je první moderní
+požadavek a je úspěšný:
+
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+Krok `first-request-without-discovery` v přepisu na vodiči sdíleném
+[3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) ověřuje
+příklad B vůči skutečnému serveru. Spusťte jej pomocí
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
 
 ### Na co se zaměřit
 
-- **Páry požadavek/odpověď**: Každý `→` by měl mít odpovídající `←`
-- **Chybové zprávy**: Sledujte `"error"` v odpovědích
-- **Časování**: Velké mezery mohou naznačovat problém s výkonem
-- **Verze protokolu**: Ověřte, že server a klient se shodují ve verzi
+- **Požadavek/dvojice odpovědí**: Každý `→` by měl mít odpovídající `←`
+- **Chybové zprávy**: Hledejte `"error"` v odpovědích
+- **Časování**: Velké prodlevy mohou ukazovat na problémy s výkonem
+- **Verze protokolu**: Pole `_meta` každého požadavku uvádí verzi z `supportedVersions`serveru; nepodporovaná verze vrátí chybu `-32022`
 
 ---
 
-## Integrace do VS Code
+## Integrace s VS Code
 
-Inspector můžete spustit přímo z VS Code:
+Inspector můžete spouštět přímo z VS Code:
 
-### Použití launch.json
+### Použití souboru launch.json
+
+Otevřete sestavený příklad [prvního serveru v TypeScriptu](../01-first-server/solution/typescript/README.md)
+jako pracovní prostor VS Code. Následující konfigurace používají jeho
+`build/index.js`; nejprve příklad sestavte.
+
+Nejprve vygenerujte nový náhodný `MCP_INSPECTOR_API_TOKEN` v prostředí
+použitém ke spuštění VS Code. Například v shellu s dostupným Node.js:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Spusťte VS Code z tohoto prostředí, aby jeho úlohy a konfigurace spouštění
+převzaly stejnou hodnotu. Token nikomu nesdělujte.
 
 Přidejte do `.vscode/launch.json`:
 
@@ -263,24 +362,24 @@ Přidejte do `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Použití Tasks
+### Použití úloh
 
 Přidejte do `.vscode/tasks.json`:
 
@@ -291,7 +390,13 @@ Přidejte do `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -299,8 +404,8 @@ Přidejte do `.vscode/tasks.json`:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -308,45 +413,49 @@ Přidejte do `.vscode/tasks.json`:
 }
 ```
 
+Úloha a prohlížeč používají stejný token zadaný prostředím. Úloha vypne
+vlastní okno prohlížeče Inspectoru; její `endsPattern` čeká na zprávu o připravenosti webové
+služby. Token i místní adresu URL uchovávejte v tajnosti.
+
 ---
 
 ## Běžné scénáře ladění
 
-### Scénář 1: Server se nepřipojuje
+### Scénář 1: Server se nepřipojí
 
-**Příznaky:** Inspector zobrazuje „Disconnected“ nebo visí na „Connecting...“
+**Příznaky:** Inspector zobrazuje „Odpojeno“ nebo zůstává viset na „Připojování…“
 
 **Kontrolní seznam:**
-1. ✅ Je příkaz pro server správný?
-2. ✅ Jsou všechny závislosti nainstalovány?
-3. ✅ Je cesta k serveru absolutní nebo relativní k aktuálnímu adresáři?
-4. ✅ Jsou nastaveny požadované proměnné prostředí?
+1. ✅ Je příkaz serveru správný?
+2. ✅ Jsou nainstalované všechny závislosti?
+3. ✅ Je cesta k serveru absolutní, nebo relativní k aktuálnímu adresáři?
+4. ✅ Jsou nastavené požadované proměnné prostředí?
 
-**Kroky ladění:**
+**Postup ladění:**
 ```bash
-# Nejprve ručně otestujte server
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Zkontrolujte chyby při importu
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Ověřte, že je nainstalován MCP SDK
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
 ### Scénář 2: Nástroje se nezobrazují
 
-**Příznaky:** Záložka Tools zobrazuje prázdný seznam
+**Příznaky:** Karta Nástroje zobrazuje prázdný seznam
 
 **Možné příčiny:**
-1. Nástroje nejsou registrovány při inicializaci serveru
-2. Server havaroval po spuštění
-3. Handler `tools/list` vrací prázdné pole
+1. Nástroje nebyly zaregistrovány při inicializaci serveru
+2. Server po spuštění havaroval
+3. `tools/list` obslužná rutina vrací prázdné pole
 
-**Kroky ladění:**
-1. Zkontrolujte v protokolu zpráv odpověď `tools/list`
-2. Přidejte logování do kódu registrace nástrojů
-3. Ověřte, že jsou přítomny dekorátory `@mcp.tool()` (Python)
+**Postup ladění:**
+1. V protokolu zpráv zkontrolujte odpověď `tools/list` zprávy
+2. Přidejte do kódu registrace nástrojů protokolování
+3. Ověřte, zda jsou přítomny `@mcp.tool()` dekorátory (Pythonu)
 
 ### Scénář 3: Nástroj vrací chybu
 
@@ -354,88 +463,116 @@ pip show mcp
 
 **Postup ladění:**
 1. Pečlivě si přečtěte chybovou zprávu
-2. Ověřte, zda typy parametrů odpovídají schématu
-3. Přidejte try/catch s podrobnými chybovými hlášeními
-4. Zkontrolujte logy serveru pro stack trace
+2. Zkontrolujte, zda typy parametrů odpovídají schématu
+3. Přidejte try/catch s podrobnými chybovými zprávami
+4. Zkontrolujte výpisy serveru, zda neobsahují trasování zásobníku
 
-**Příklad vylepšené manipulace s chybami:**
+**Příklad lepšího zpracování chyb:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Zde je logika nástroje
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Scénář 4: Obsah zdroje prázdný
+### Scénář 4: Obsah prostředku je prázdný
 
-**Příznaky:** Zdroj se načte, ale obsah je prázdný nebo null
+**Příznaky:** Prostředek se vrátí, ale jeho obsah je prázdný nebo null
 
 **Kontrolní seznam:**
-1. ✅ Je cesta k souboru nebo URI správná
-2. ✅ Má server oprávnění číst zdroj
-3. ✅ Obsah zdroje je správně vracen
+1. ✅ Cesta k souboru nebo URI je správná
+2. ✅ Server má oprávnění ke čtení prostředku
+3. ✅ Obsah prostředku se vrací správně
 
 ---
 
 ## Pokročilé funkce Inspectoru
 
-### Vlastní hlavičky (SSE)
+### Vlastní hlavičky (HTTP a SSE)
+
+Tyto příkazy používají zástupný token. Skutečné přihlašovací údaje nepředávejte
+na příkazovém řádku, kde by je mohly odhalit jiné procesy nebo historie shellu.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Podrobné logování
+### Trasování zásobníku při chybách Inspectoru
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
 
-### Nahrávání sezení
+`MCP_DEBUG` (nebo `DEBUG`) způsobí, že Inspector při selhání vypíše úplné trasování zásobníku. Chcete-li zjistit, co váš server dělá, podívejte se na jeho výstup stderr, který Inspector zobrazuje ve webovém uživatelském rozhraní, a na zprávy v panelu historie.
 
-Inspector může exportovat protokol zpráv pro pozdější analýzu:
-1. Klikněte na **Export Log** v panelu zpráv
-2. Uložte JSON soubor
-3. Sdílejte jej s členy týmu pro ladění
+### Záznam relací
 
----
-
-## Nejlepší postupy
-
-1. **Testujte brzy a často** – Používejte Inspector během vývoje, nejen když něco selže
-2. **Začněte jednoduše** – Ověřte základní konektivitu před složitými voláními nástrojů
-3. **Zkontrolujte schéma** – Většina chyb pochází z nesouladu typů parametrů
-4. **Čtěte chybové zprávy** – Chyby MCP jsou obvykle popisné
-5. **Mějte Inspector otevřený** – Pomáhá odhalit problémy během vývoje
+Inspector může exportovat protokoly zpráv k pozdější analýze:
+1. Klikněte na **Exportovat protokol** v panelu zpráv
+2. Uložte soubor JSON
+3. Před sdílením z protokolu odstraňte přihlašovací údaje, tokeny, osobní údaje i další
+   citlivé informace.
 
 ---
 
-## Co dál
+## Doporučené postupy
 
-Dokončili jste Modul 3: Začínáme! Pokračujte ve vzdělávání:
+1. **Testujte včas a často** – Inspector používejte při vývoji, nejen když se něco pokazí
+2. **Začněte jednoduše** – Než začnete testovat složitá volání nástrojů, ověřte základní připojení
+3. **Zkontrolujte schéma** – Mnoho chyb způsobují neshody v typech parametrů
+4. **Čtěte chybové zprávy** – Chyby MCP bývají obvykle výstižné
+5. **Nechávejte Inspector otevřený** – Pomáhá odhalovat problémy během vývoje
 
-- [Modul 4: Praktická implementace](../../04-PracticalImplementation/README.md)
+---
+
+## Shrnutí
+
+Inspector vám pomůže zjišťovat a volat funkce serveru a zkoumat
+odpovědi. V příkladech této lekce používejte moderní režim protokolu.
+
+## Ověřte si znalosti
+
+1. Co Inspector zobrazí při výpisu nástrojů?
+2. Dokazuje úspěšné místní volání nástroje, že je vzdálené nasazení zabezpečené?
+
+Seznam nástrojů popisuje dostupné nástroje serveru. Úspěšné volání pomáhá
+ověřit chování, ale nepotvrzuje zabezpečení vzdáleného nasazení.
+
+## Co bude dál
+
+Pokračujte na [zabezpečení MCP](../../02-Security/README.md). Poté si projděte
+[jednoduché ověřování](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md)a
+[zabezpečení Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Poté se vraťte k [testování](../08-testing/README.md) a
+[nasazení](../09-deployment/README.md).
 
 ---
 
 ## Další zdroje
 
-- [GitHub repozitář MCP Inspector](https://github.com/modelcontextprotocol/inspector)
-- [Specifikace MCP - Protokolové zprávy](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 Specifikace](https://www.jsonrpc.org/specification)
+- [Repozitář MCP Inspector na GitHubu](https://github.com/modelcontextprotocol/inspector)
+- [Specifikace MCP – zprávy protokolu](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Specifikace JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za závazný zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Nejsme odpovědní za jakákoliv nedorozumění nebo chybné výklady vyplývající z použití tohoto překladu.
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

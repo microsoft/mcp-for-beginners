@@ -1,100 +1,100 @@
-# Tasks-Erweiterung: eine Aufgabe statt eines Promise zurückgeben
+# Tasks-Erweiterung: eine Task statt eines Promise zurückgeben
 
-Diese Lektion bezieht sich auf die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Diese Lektion richtet sich nach der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Manche Tool-Aufrufe dauern länger, als ein Client warten sollte. Mit der Tasks-
-Erweiterung kann ein Server auf ein `tools/call` mit einem Task-Handle antworten, statt
-mit einem Ergebnis. Ihr Client speichert dieses Handle, trennt die Verbindung und fragt später erneut nach.
-Das geht auch nach einem Neustart.
+Erweiterung kann ein Server mit einer `tools/call` Task-Referenz statt mit
+einem Ergebnis antworten. Dein Client speichert diese Referenz, trennt die Verbindung und fragt später erneut nach.
+Er kann auch nach einem Neustart erneut nachfragen.
 
-Stellen Sie sich eine Aufgabe wie einen Garderobenschein vor. Sie geben Ihren Mantel ab und erhalten einen
-Schein, statt am Schalter zu warten. Sie können weggehen, nur mit dem Schein
-zurückkommen und fragen, ob Ihr Mantel bereit ist. Der Schein beweist allerdings nicht, dass
-der Mantel Ihnen gehört, daher prüft die Garderobenaufsicht trotzdem Ihre Identität.
+Stell dir eine Task wie einen Garderobenbon vor. Du gibst deinen Mantel ab und erhältst einen
+Bon, statt am Schalter zu warten. Du kannst gehen, später nur mit
+dem Bon zurückkommen und fragen, ob dein Mantel fertig ist. Der Bon beweist allerdings nicht, dass
+der Mantel dir gehört – die Garderobe prüft also weiterhin, wer du bist.
 
 > [!IMPORTANT]
-> Tasks ist eine offizielle MCP-**Erweiterung** und kein Teil des Kernprotokolls. Die
-> [Übersicht über die Erweiterungen](https://modelcontextprotocol.io/extensions/overview)
-> führt sie als **Beta** auf, auf dem Weg zum Kern (überprüft am 2026-12-04; auf der Seite
-> ist kein Datum für diese Phase angegeben). Clients und Server verwenden sie nur, nachdem
-> sie sie ausgehandelt haben. Das Python SDK 2.3.0 hat keine integrierte Tasks-Implementierung.
-> Seine einzigen Task-Typen sind die älteren experimentellen Typen von 2025-11-25. Dieses Lab
-> implementiert den Wire-Vertrag der Erweiterung selbst, unter Verwendung der Extension-
-> Hooks des SDK: `Extension` und `MethodBinding` auf dem Server sowie `ClientExtension`
+> Tasks ist eine offizielle MCP- **Erweiterung**, und gehört nicht zum Kernprotokoll. Die
+> [Übersicht zu Erweiterungen](https://modelcontextprotocol.io/extensions/overview)
+> führt sie als **Beta**, auf dem Weg zum Core ((Stand: 2026-12-04; auf der Seite
+> wird kein Datum für diese Stufe genannt)). Clients und Server verwenden sie nur, nachdem
+> sie die Unterstützung dafür ausgehandelt haben. Das Python-SDK 2.3.0 bietet keine integrierte Tasks-Implementierung.
+> Es kennt nur die älteren experimentellen Task-Typen von 2025-11-25. Dieses Lab
+> implementiert den Wire-Vertrag der Erweiterung selbst und verwendet dafür die Extension-
+> Hooks des SDKs: `Extension` und `MethodBinding` auf dem Server sowie `ClientExtension`
 > und `ResultClaim` auf dem Client.
 
 ## Lernziele
 
-- `io.modelcontextprotocol/tasks` pro Anfrage aktivieren und zeigen, dass ein
-  Server Tasks niemals für einen Client verwendet, der dem nicht zugestimmt hat.
-- Beide Ergebnisformen eines Tools verarbeiten: ein sofortiges `CallToolResult` und
-  ein `CreateTaskResult` mit `resultType: "task"`.
-- Ein Task-Handle speichern, Client und Server neu starten und dasselbe
-  Handle mit `tasks/get` bis zum Abschluss abfragen.
-- Das vom Server vorgeschlagene `pollIntervalMs` beachten und auf Backoff
-  mit Jitter zurückgreifen, wenn der Server keines vorschlägt.
-- Eine Eingabeanfrage während der Ausführung einer Aufgabe mit `tasks/update` beantworten.
-- Abschlussergebnisse und Fehler lesen und `tasks/cancel` als Anfrage
-  statt als Garantie behandeln.
-- Einem anderen Aufrufer ein Task-Handle verweigern.
+- Tasks für `io.modelcontextprotocol/tasks` jede Anfrage aktivieren und zeigen, dass ein
+  Server Tasks niemals für einen Client verwendet, der sie nicht aktiviert hat.
+- Beide Ergebnisformen eines Tools verarbeiten: ein unmittelbares `CallToolResult` Ergebnis
+  und eine `CreateTaskResult` Task mit `resultType: "task"`.
+- einer Task-Referenz speichern, Client und Server neu starten und dieselbe
+  Referenz mit `tasks/get`.
+- der vom Server vorgeschlagenen Wartezeit `pollIntervalMs`abfragen und andernfalls auf Backoff
+  mit Jitter zurückgreifen.
+- Eine Anfrage nach Eingaben während einer Task mit `tasks/update`.
+- beantworten. Abschließende Ergebnisse und Fehler lesen und `tasks/cancel` als Anfrage
+  statt als Garantie verstehen.
+- Einem anderen Aufrufer den Zugriff auf eine Task-Referenz verweigern.
 - Die allgemeinen Regeln zur Aushandlung von Erweiterungen aus SEP-2133 auf jede
   Erweiterung anwenden, nicht nur auf Tasks.
 
 ## Voraussetzungen
 
-Schließen Sie [zustandslose Anfragen](../../03-GettingStarted/17-stateless-core/README.md),
-[Anfragen mit mehreren Roundtrips](../../03-GettingStarted/18-multi-round-trip/README.md)
-und [erweiterte Protokollfunktionen](../mcp-protocol-features/README.md) ab. In der Lektion zu
-Anfragen mit mehreren Roundtrips werden `inputRequests` und `inputResponses` erklärt, die
+Schließe [zustandslose Anfragen](../../03-GettingStarted/17-stateless-core/README.md),
+[Anfragen mit mehreren Roundtrips](../../03-GettingStarted/18-multi-round-trip/README.md),
+und [erweiterte Protokollfunktionen](../mcp-protocol-features/README.md)ab. In der
+Lektion zu Anfragen mit mehreren Roundtrips werden `inputRequests` und `inputResponses`erläutert, die
 Tasks wiederverwendet.
 
-| Sprache | Laufzeit | Festgelegte SDK-Version | Anleitung |
+| Sprache | Laufzeit | Festgelegtes SDK | Anleitung |
 | --- | --- | --- | --- |
 | Python | Python 3.13.17 | `mcp==2.3.0` | [Python-Lösung](solution/python/README.md) |
 
-Es sind keine Cloud-Ressourcen oder Modell-Anmeldedaten erforderlich. Die Demo verwendet den
-stdio-Transport. Die Tests führen den Server außerdem über Streamable HTTP im Arbeitsspeicher
-mit zwei Demo-Aufrufern aus. Planen Sie etwa 60 bis 75 Minuten ein.
+Es sind weder Cloud-Ressourcen noch Modellzugangsdaten erforderlich. Die Demo verwendet den
+stdio-Transport. Die Tests führen den Server außerdem über Streamable HTTP im
+Speicher mit zwei Demo-Aufrufern aus. Plane etwa 60 bis 75 Minuten ein.
 
-## Wissen, wann eine Aufgabe verwendet werden sollte
+## Wann du eine Task verwenden solltest
 
-Verschiedene MCP-Funktionen befassen sich mit „Das dauert eine Weile“. Sie beantworten unterschiedliche
+Mehrere MCP-Funktionen behandeln das Thema „Das dauert eine Weile“. Sie beantworten unterschiedliche
 Fragen.
 
-| Mechanismus | Welche Frage er beantwortet | Wie lange er gilt |
+| Mechanismus | Beantwortete Frage | Gültigkeitsdauer |
 | --- | --- | --- |
-| Fortschrittsbenachrichtigungen | „Wie läuft diese Anfrage?“ | Nur solange der Antwortstream der Anfrage offen ist. Siehe [erweiterte Protokollfunktionen](../mcp-protocol-features/README.md#progress-and-cancellation). |
-| Abonnements | „Sag mir Bescheid, wenn sich der Katalog ändert.“ | Nur solange ein `subscriptions/listen`-Stream offen ist. Siehe [Abonnements](../../03-GettingStarted/19-subscriptions/README.md). |
-| Tasks | „Ich frage später noch einmal nach.“ | Der Server hält den Zustand der Aufgabe vor, sodass er eine Verbindungsunterbrechung übersteht, bis die TTL abläuft. |
-| Idempotenzschlüssel oder Vorgangsschlüssel | „Hast du das bereits erledigt?“ | Solange Ihre Anwendung ihn speichert. Das ist eine Entscheidung beim Anwendungsentwurf und keine MCP-Funktion. |
+| Fortschrittsbenachrichtigungen | „Wie läuft diese Anfrage?“ | Nur solange der Antwort-Stream der Anfrage geöffnet ist. Siehe [erweiterte Protokollfunktionen](../mcp-protocol-features/README.md#progress-and-cancellation). |
+| Abonnements | „Sag mir Bescheid, wenn sich der Katalog ändert.“ | Nur solange ein `subscriptions/listen` Stream geöffnet ist. Siehe [Abonnements](../../03-GettingStarted/19-subscriptions/README.md). |
+| Tasks | „Ich frage später noch einmal nach.“ | Der Server hält den Zustand der Task vor, sodass er eine Verbindungsunterbrechung überdauert – bis ihre TTL abläuft. |
+| Idempotenzschlüssel oder Vorgangsschlüssel | „Hast du das bereits erledigt?“ | Solange deine Anwendung den Schlüssel speichert. Das ist eine Designentscheidung auf Anwendungsebene, keine MCP-Funktion. |
 
 Ein Idempotenzschlüssel verhindert, dass ein wiederholter Aufruf einen Seiteneffekt erneut auslöst. Eine Job-
--ID, die ein Tool als Text zurückgibt, ist einfach Inhalt in einem gewöhnlichen Ergebnis. In beiden
-Fällen kann ein generischer MCP-Client das Ergebnis nicht abfragen, und der Server gibt niemals
-`resultType: "task"` zurück. Mit Tasks definiert das Protokoll selbst das
-Handle, die Abfragemethode, den Eingabeaustausch und die Endzustände, sodass
-jeder Client, der die Erweiterung unterstützt, der Aufgabe folgen kann.
+ID, die ein Tool als Text zurückgibt, ist lediglich Inhalt eines gewöhnlichen Ergebnisses. In beiden
+Fällen kann ein allgemeiner MCP-Client den Ausgang nicht abfragen, und der Server
+gibt niemals `resultType: "task"`zurück. Bei Tasks definiert das Protokoll selbst die
+Referenz, die Abfragemethode, den Austausch von Eingaben und die Endzustände, sodass
+jeder Client, der die Erweiterung unterstützt, der Task folgen kann.
 
 ## Eine Erweiterung aushandeln
 
-Für Erweiterungen gelten dieselben Regeln, unabhängig davon, welche Sie verwenden. Auf der
-[Versionsseite](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation)
-steht:
+Für Erweiterungen gelten unabhängig davon, welche du verwendest, dieselben Regeln. Die
+[Versionsverwaltungsseite](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation)
+besagt:
 
-- Erweiterungskennungen **MÜSSEN** den Namensregeln für `_meta`-Schlüssel folgen und ein
+- Erweiterungskennungen **MÜSSEN** den `_meta` Regeln für die Benennung von Schlüsseln folgen und ein
   obligatorisches Präfix haben. Eine Kennung wie `tasks` allein ist ungültig.
-- Wenn eine Partei eine Erweiterung unterstützt und die andere nicht, **MUSS** die unterstützende
-  Partei entweder zum Verhalten des Kernprotokolls zurückkehren oder die
-  Anfrage mit einem passenden Fehler ablehnen.
-- Erweiterungen **SOLLTEN** das erwartete Rückfallverhalten dokumentieren.
+- Wenn eine Partei eine Erweiterung unterstützt und die andere nicht, muss die unterstützende
+  Partei **ENTWEDER** zum Verhalten des Kernprotokolls zurückkehren oder die
+  Anfrage mit einem geeigneten Fehler ablehnen.
+- Erweiterungen **SOLLTEN** ihr erwartetes Fallback-Verhalten dokumentieren.
 
 [SEP-2133](https://modelcontextprotocol.io/seps/2133-extensions) ergänzt, dass
-das Anbieterpräfix **SOLLTE** ein umgekehrter Domänenname sein, zum Beispiel
-`io.modelcontextprotocol` oder `com.example`. Offizielle Erweiterungen verwenden das
-Präfix `io.modelcontextprotocol`.
+das Herstellerpräfix **EIN** umgekehrter Domainname sein SOLLTE, zum Beispiel
+`io.modelcontextprotocol` oder `com.example`. Offizielle Erweiterungen verwenden das Präfix
+`io.modelcontextprotocol` .
 
-In 2026-07-28 gibt es keinen Handshake, daher findet die Aushandlung bei jeder Anfrage statt.
-Ein Client deklariert die Erweiterung in `_meta` der Anfrage:
+In 2026-07-28 gibt es keinen Handshake, daher erfolgt die Aushandlung bei jeder Anfrage.
+Ein Client gibt die Erweiterung in der Anfrage unter `_meta`:
 
 ```json
 "_meta": {
@@ -105,22 +105,22 @@ Ein Client deklariert die Erweiterung in `_meta` der Anfrage:
 }
 ```
 
-Der Server gibt dieselbe Kennung unter `capabilities.extensions` in
-seinem `server/discover`-Ergebnis bekannt. Der Wert `{}` bedeutet „unterstützt, keine Einstellungen“.
+an. Der Server gibt dieselbe Kennung unter `capabilities.extensions` in
+seinem `server/discover` Ergebnis an. Der Wert `{}` bedeutet „unterstützt, ohne Einstellungen“.
 
-Dieses Lab dokumentiert sein Rückfallverhalten so:
+Dieses Lab dokumentiert sein Fallback-Verhalten wie folgt:
 
-| Der Client deklariert Tasks nicht und ruft ... auf | Der Server ... | Warum |
+| Der Client gibt Tasks nicht an und ruft … auf | Der Server … | Grund |
 | --- | --- | --- |
-| `generate_report` | Führt den Bericht synchron aus und gibt ein gewöhnliches, vollständiges Ergebnis zurück. | Die Rückkehr zum Verhalten des Kernprotokolls funktioniert, sodass der Server geordnet zurückfällt. |
-| `generate_report` mit `require_approval: true` | Gibt den Fehler `-32021` mit `data.requiredCapabilities.extensions` zurück. | Eine Genehmigung während der Ausführung erfordert eine Aufgabe, daher muss der Server die Anfrage ablehnen. |
-| `tasks/get`, `tasks/update` oder `tasks/cancel` | Gibt den Fehler `-32021` zurück. | Die Tasks-Spezifikation verlangt dies für Clients, die die Erweiterung nicht deklariert haben. |
+| `generate_report` | führt den Bericht synchron aus und gibt ein gewöhnliches, vollständiges Ergebnis zurück. | Die Rückkehr zum Kernverhalten funktioniert, sodass der Server ordnungsgemäß auf die eingeschränkte Funktionalität zurückfällt. |
+| `generate_report` mit `require_approval: true` | gibt den Fehler `-32021` mit `data.requiredCapabilities.extensions`. | Eine Genehmigung während der Ausführung erfordert eine Task, daher muss der Server die Anfrage ablehnen. |
+| `tasks/get`, `tasks/update`, oder `tasks/cancel` | gibt den Fehler `-32021`. | Die Tasks-Spezifikation verlangt dies für Clients, die die Erweiterung nicht angegeben haben. |
 
-Das SDK setzt auch die Präfixregel durch. Wenn eine `Extension`-Unterklasse mit
-einer Kennung ohne Präfix definiert wird, löst das einen `TypeError` aus, sobald Python die
+Das SDK setzt auch die Präfixregel durch. Eine `Extension` Unterklasse von
+mit einer Kennung ohne Präfix löst einen `TypeError` aus, sobald Python die
 Klasse einliest.
 
-## Funktionsweise einer Aufgabe
+## Funktionsweise einer Task
 
 ```mermaid
 sequenceDiagram
@@ -143,26 +143,26 @@ sequenceDiagram
     S-->>C2: status completed, result holds the CallToolResult
 ```
 
-Eine Aufgabe befindet sich immer in einem von fünf Zuständen.
+Eine Task befindet sich immer in einem von fünf Zuständen.
 
-| Status | Endzustand | Was `tasks/get` enthält |
+| Status | Abschließend | Was `tasks/get` umfasst |
 | --- | --- | --- |
-| `working` | Nein | `pollIntervalMs`, wenn der Server einen Wert vorschlägt |
-| `input_required` | Nein | `inputRequests`, mit allen ausstehenden Anfragen |
-| `completed` | Ja | `result`, das Ergebnis der ursprünglichen Anfrage, auch wenn es `isError: true` enthält |
-| `failed` | Ja | `error`, der JSON-RPC-Fehler, der die Aufgabe beendet hat |
-| `cancelled` | Ja | Nichts Zusätzliches |
+| `working` | Nein | `pollIntervalMs` wenn der Server eine vorschlägt |
+| `input_required` | Nein | `inputRequests`, enthält jede noch ausstehende Anfrage |
+| `completed` | Ja | `result`, das Ergebnis der ursprünglichen Anfrage, auch wenn es `isError: true` |
+| `failed` | Ja | `error`, den JSON-RPC-Fehler, der die Task beendet hat |
+| `cancelled` | Ja | Keine zusätzlichen Informationen |
 
 ## Das Lab ausführen
 
-Richten Sie die [Python-Lösung](solution/python/README.md) ein und führen Sie dann Folgendes aus
+Richte die [Python-Lösung](solution/python/README.md)ein und führe dann Folgendes aus
 `solution/python`:
 
 ```powershell
 python -W error client.py
 ```
 
-Der Client startet über stdio drei separate Serverprozesse. Alle drei verwenden
+Der Client startet drei separate Serverprozesse über stdio. Alle drei verwenden
 dieselbe SQLite-Datei. Die Ausgabe sieht etwa so aus:
 
 ```text
@@ -191,24 +191,24 @@ dieselbe SQLite-Datei. Die Ausgabe sieht etwa so aus:
 }
 ```
 
-| Ausgabe | Was sie zeigt |
+| Ausgabe | Bedeutung |
 | --- | --- |
-| `protocolVersion` | Client und Server verwendeten 2026-07-28. |
-| `withoutExtension` | Ohne Opt-in gab dasselbe Tool ein gewöhnliches Ergebnis zurück. Es wurde keine Aufgabe erstellt. |
-| `approvalWithoutExtension` | Ein Aufruf, der ohne eine Aufgabe nicht abgeschlossen werden kann, wurde mit `-32021` abgewiesen. |
-| `handle` | Nach dem Opt-in gab der Server einen Aufgaben-Handle zurück. Der Client speicherte ihn und trennte die Verbindung. |
-| `input requested` | Ein neuer Client, der mit einem neuen Serverprozess kommunizierte, fragte den gespeicherten Handle ab und stellte fest, dass die Aufgabe eine Genehmigung benötigte. |
-| `resumed` | Nach der Genehmigung wurde die Aufgabe mit demselben Berichtstext abgeschlossen. |
+| `protocolVersion` | Client und Server haben 2026-07-28 verwendet. |
+| `withoutExtension` | Ohne Aktivierung gab dasselbe Tool ein gewöhnliches Ergebnis zurück. Es wurde keine Task erstellt. |
+| `approvalWithoutExtension` | Ein Aufruf, der ohne Task nicht abgeschlossen werden kann, wurde mit `-32021`. |
+| `handle` | abgelehnt. Nach der Aktivierung gab der Server eine Task-Referenz zurück. Der Client speicherte sie und trennte die Verbindung. |
+| `input requested` | Ein neuer Client kommunizierte mit einem neuen Serverprozess, fragte die gespeicherte Referenz ab und stellte fest, dass die Task eine Genehmigung benötigte. |
+| `resumed` | Nach der Genehmigung wurde die Task mit demselben Berichtstext abgeschlossen. |
 
 ### Den Wire-Trace lesen
 
-Ein Lauf über Streamable HTTP ist gespeichert unter
+Ein Lauf über Streamable HTTP ist gespeichert in
 [`fixtures/wire-trace-2026-07-28.json`](../../../../05-AdvancedTopics/mcp-tasks/solution/python/fixtures/wire-trace-2026-07-28.json).
-Er zeigt acht Austauschvorgänge: `server/discover`, das `tools/call`, das eine
-Aufgabe zurückgibt, vier `tasks/get`-Abfragen, ein `tasks/update` und das abschließende `tasks/get`.
+Er zeigt acht Austausche: `server/discover`, die `tools/call` eine
+Task zurückgibt, vier `tasks/get` Abfragen, eine `tasks/update`und das abschließende `tasks/get`.
 Jede Anfrage enthält `io.modelcontextprotocol/protocolVersion: 2026-07-28`
-in `_meta`. Aufgaben-IDs werden durch `<taskId>` ersetzt. Hier ist die Abfrage, bei der festgestellt wird,
-dass die Aufgabe auf Eingaben wartet:
+in `_meta`. Task-IDs wurden durch `<taskId>`ersetzt. Hier ist die Abfrage, bei der festgestellt wird, dass
+die Task auf Eingaben wartet:
 
 ```json
 {
@@ -257,89 +257,89 @@ dass die Aufgabe auf Eingaben wartet:
 }
 ```
 
-Dieser Auszug lässt einige Felder aus, etwa `createdAt`, `ttlMs`, das
-`requestedSchema` der Elicitation und das `_meta` des Servers. Beachte, dass das
-`tasks/get`-Ergebnis `resultType: "complete"` verwendet. Nur das `CreateTaskResult`
-von `tools/call` verwendet `"task"`.
+In diesem Auszug fehlen einige Felder, etwa `createdAt`, `ttlMs`, die
+der Elicitation `requestedSchema`und die `_meta`des Servers. Beachte, dass das
+`tasks/get` Ergebnis `resultType: "complete"`verwendet. Nur die `CreateTaskResult`
+aus `tools/call` verwendet `"task"`.
 
-Um den eingecheckten Trace zu prüfen, führe `python -W error wire_trace.py --check`
-aus `solution/python` aus.
+Um den gespeicherten Trace zu überprüfen, führe `python -W error wire_trace.py --check`
+aus `solution/python`.
 
 ## Die Regeln kennen
 
 Diese Regeln stammen aus der
-[Tasks-Spezifikation](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md),
-sofern die Tabelle nichts anderes angibt. Die Schlüsselwörter stimmen genau mit der Spezifikation überein.
+[Tasks-Spezifikation](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md)
+, sofern in der Tabelle nichts anderes angegeben ist. Die Schlüsselwörter entsprechen genau denen der Spezifikation.
 
-| Regel | Schlüsselwort | Wo sie im Lab vorkommt | Quelle |
+| Regel | Schlüsselwort | Verwendung im Lab | Quelle |
 | --- | --- | --- | --- |
-| Ein Server gibt `CreateTaskResult` an einen Client zurück, der die Erweiterung in dieser Anfrage nicht angegeben hat | **MUST NOT** | `intercept_tool_call` prüft zuerst die angegebenen Erweiterungen der Anfrage. | [Aushandlung von Fähigkeiten][spec-negotiation] |
-| Ein Server gibt nach eigenem Ermessen pro Anfrage `CreateTaskResult` zurück | **MAY** | `word_count` antwortet immer sofort. `generate_report` gibt eine Aufgabe zurück. | [Aushandlung von Fähigkeiten][spec-negotiation] |
-| Ein Client, der die Erweiterung angibt, ist darauf vorbereitet, entweder `CallToolResult` oder `CreateTaskResult` zu verarbeiten | **MUST** | `TasksClientExtension` beansprucht `resultType: "task"`. | [Aushandlung von Fähigkeiten][spec-negotiation] |
-| Ein Server, der einem Client ohne Angabe der Erweiterung nicht ohne eine Aufgabe dienen kann, gibt `-32021` zurück und benennt die Erweiterung | **MUST** | `require_approval` ohne Opt-in | [Aushandlung von Fähigkeiten][spec-negotiation] |
-| `resultType` ist `"task"` bei `CreateTaskResult` und niemals bei einem anderen Ergebnis | **MUST**, **MUST NOT** | Handles verwenden `"task"`. `tasks/*`-Ergebnisse verwenden `"complete"`. | [Polymorphe Ergebnisse][spec-polymorphic] |
-| Ein Server gibt `CreateTaskResult` erst zurück, nachdem die Aufgabe dauerhaft erstellt wurde | **MUST NOT** | Der SQLite-Insert wird bestätigt, bevor der Handle zurückgegeben wird. | [Aufgabenerstellung][spec-creation] |
-| Clients beachten `pollIntervalMs`, das sich während einer Aufgabe ändern kann | **SHOULD**, **MAY** | `TaskClient.wait` verwendet das aktuelle Intervall: 250 ms während der Ausführung, 1000 ms während des Wartens auf Eingaben. | [Aufgabenabfrage][spec-polling] |
-| Clients speichern Aufgaben-IDs dauerhaft, damit die Abfrage nach einem Neustart fortgesetzt werden kann | **SHOULD** | `save_handle` und `load_handle` | [Aufgabenabfrage][spec-polling] |
-| Bei `input_required` enthält `inputRequests` jede ausstehende Anfrage | **MUST** | `tasks/get` gibt `approval-1` zurück, bis sie beantwortet wurde. | [Aufgabenabfrage][spec-polling] |
-| Clients behandeln jeden `inputRequests`-Eintrag wie die entsprechende eigenständige Anfrage | **MUST** | Die Standardantwortstrategie, `decline_all`, lehnt alles ab, was nicht von einer Person geprüft wurde. | [Anfragen zu Aufgabenaktualisierungen][spec-update] |
-| Jeder `inputRequests`-Schlüssel ist während der gesamten Lebensdauer der Aufgabe eindeutig | **MUST** | `approval-1` wird einmal ausgegeben. Der Client beantwortet jeden Schlüssel einmal. | [Anfragen zu Aufgabenaktualisierungen][spec-update] |
-| Ein Server bestätigt `tasks/update` mit einem leeren Ergebnis und ignoriert Schlüssel, die nicht ausstehend sind | **MUST**, **SHOULD** | Unbekannte und wiederholte Schlüssel werden bestätigt, haben aber keine Wirkung. | [Anfragen zu Aufgabenaktualisierungen][spec-update] |
-| Zum Abbrechen wird `tasks/cancel` verwendet, niemals `notifications/cancelled` | **MUST NOT** | `TaskClient.cancel` | [Aufgabenabbruch][spec-cancel] |
-| Nach einer Abbruchbestätigung kann der Status `working` bleiben und in einem anderen Zustand als `cancelled` enden | **MAY** | Eine laufende Aufgabe stoppt beim nächsten Schritt. Eine abgeschlossene Aufgabe bleibt `completed`. | [Aufgabenabbruch][spec-cancel] |
-| `failed` wird niemals für ein Tool-Ergebnis mit `isError: true` verwendet. Eine fehlgeschlagene Aufgabe enthält `error` und sollte `statusMessage` enthalten | **MUST NOT**, **MUST**, **SHOULD** | Eine abgelehnte Genehmigung ist `completed` mit `isError`. Ein Renderer-Fehler ist `failed` mit `-32603`. | [Fehler bei der Aufgabenausführung][spec-exec-errors] |
-| Bei Streamable HTTP setzt der Client `Mcp-Name` auf `params.taskId` für `tasks/get`, `tasks/update` und `tasks/cancel` | **MUST** | Die Anfragemodelle setzen `name_param = "taskId"`, daher ergänzt das SDK den Header. | [Routing-Header][spec-routing] |
-| Ein ungültiges oder unbekanntes `taskId` gibt `-32602` zurück | **MUST** für `tasks/get`, **SHOULD** für Aktualisierung und Abbruch | Alle drei Methoden geben `-32602` „Failed to retrieve task: Task not found“ zurück. | [Protokollfehler][spec-protocol-errors] |
-| Ein Client, der die Erweiterung nicht angibt und `tasks/get`, `tasks/update` oder `tasks/cancel` sendet, erhält `-32021` | **MUST** | `_load` ruft `require_client_extension` des SDK auf. | [Protokollfehler][spec-protocol-errors] |
-| Aufgaben-IDs verfügen über genügend Entropie, sodass Dritte sie nicht erraten können | **MUST** | `secrets.token_urlsafe(32)` | [Sicherheitsüberlegungen][spec-security] |
-| Ein Server authentifiziert und autorisiert jede Aufgabenanfrage | **MUST** | Jede Aufgabe wird mit ihrem Eigentümer gespeichert und nur für diesen geladen. | [Sicherheitsüberlegungen][spec-security] |
-| Nach der TTL kann ein Server eine Aufgabe als `failed` markieren und löschen | **MAY** | Das Lab löscht eine abgelaufene Aufgabe und gibt `-32602` „Task has expired“ zurück. | [Aufgabenabfrage][spec-polling] |
-| Bei HTTP weist ein Server einen `Mcp-Name`-Header zurück, der nicht mit dem Body übereinstimmt, und gibt HTTP 400 sowie `-32020` zurück | **MUST** (Kern) | `check_routing_header` | [Validierung von Streamable-HTTP-Servern](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation) |
+| Ein Server gibt `CreateTaskResult` an einen Client zurück, der die Erweiterung in dieser Anfrage nicht angegeben hat | **DARF NICHT** | `intercept_tool_call` prüft zuerst die in der Anfrage angegebenen Erweiterungen. | [Aushandlung von Funktionen][spec-negotiation] |
+| Ein Server gibt `CreateTaskResult` nach eigenem Ermessen und pro Anfrage zurück | **DARF** | `word_count` antwortet stets sofort. `generate_report` gibt eine Task zurück. | [Aushandlung von Funktionen][spec-negotiation] |
+| Ein Client, der die Erweiterung angibt, ist darauf vorbereitet, entweder `CallToolResult` oder `CreateTaskResult` | **MUSS** | `TasksClientExtension` gibt an `resultType: "task"`. | [Aushandlung von Funktionen][spec-negotiation] |
+| Ein Server, der einen Client ohne Aktivierung nicht ohne Task bedienen kann, gibt `-32021` zurück und nennt die Erweiterung | **MUSS** | `require_approval` ohne Aktivierung | [Aushandlung von Funktionen][spec-negotiation] |
+| `resultType` ist `"task"` in `CreateTaskResult` enthalten und niemals in einem anderen Ergebnis | **MUSS**, **DARF NICHT** | Referenzen verwenden `"task"`. `tasks/*` Ergebnisse verwenden `"complete"`. | [Polymorphe Ergebnisse][spec-polymorphic] |
+| Ein Server gibt `CreateTaskResult` erst zurück, nachdem die Task dauerhaft erstellt wurde | **DARF NICHT** | Der SQLite-Eintrag wird festgeschrieben, bevor die Referenz zurückgegeben wird. | [Task-Erstellung][spec-creation] |
+| Clients beachten `pollIntervalMs`, die sich während einer Task ändern kann | **SOLLTE**, **DARF** | `TaskClient.wait` verwendet das jeweils aktuelle Intervall: 250 ms während der Verarbeitung, 1000 ms während des Wartens auf Eingaben. | [Task-Abfrage][spec-polling] |
+| Clients speichern Task-IDs dauerhaft, damit die Abfrage nach einem Neustart fortgesetzt werden kann | **SOLLTE** | `save_handle` und `load_handle` | [Task-Abfrage][spec-polling] |
+| Für `input_required`, `inputRequests` enthält jede noch ausstehende Anfrage | **MUSS** | `tasks/get` gibt `approval-1` zurück, bis sie beantwortet wurde. | [Task-Abfrage][spec-polling] |
+| Clients behandeln jeden Eintrag `inputRequests` wie die entsprechende eigenständige Anfrage | **MÜSSEN** | Die standardmäßige Antwortregelung `decline_all`lehnt alles ab, was nicht von einer Person geprüft wurde. | [Aktualisierungsanfragen für Tasks][spec-update] |
+| Jeder `inputRequests` Schlüssel ist während der gesamten Lebensdauer der Task eindeutig | **MUSS** | `approval-1` wird einmal ausgegeben. Der Client beantwortet jeden Schlüssel einmal. | [Aktualisierungsanfragen für Tasks][spec-update] |
+| Ein Server bestätigt `tasks/update` mit einem leeren Ergebnis und ignoriert Schlüssel, für die keine offenen Anfragen vorliegen | **MUSS**, **SOLLTE** | Unbekannte und wiederholte Schlüssel werden bestätigt, haben aber keine Wirkung. | [Anfragen zur Aktualisierung von Tasks][spec-update] |
+| Zum Abbrechen wird `tasks/cancel`verwendet, niemals `notifications/cancelled` | **DARF NICHT** | `TaskClient.cancel` | [Task-Abbruch][spec-cancel] |
+| Nach einer Abbruchbestätigung kann der Status bei `working` bleiben und in einem anderen Zustand als `cancelled` | **DARF** | Ein laufender Task wird beim nächsten Schritt angehalten. Ein abgeschlossener Task bleibt `completed`. | [Task-Abbruch][spec-cancel] |
+| `failed` wird niemals für ein Tool-Ergebnis mit `isError: true`verwendet. Ein fehlgeschlagener Task enthält `error`und sollte `statusMessage` | **DARF NICHT**, **MUSS**, **SOLLTE** | Eine abgelehnte Genehmigung hat den Zustand `completed` mit `isError`. Ein Rendererfehler hat den Zustand `failed` mit `-32603`. | [Fehler bei der Task-Ausführung][spec-exec-errors] |
+| Bei Streamable HTTP setzt der Client `Mcp-Name` auf `params.taskId` für `tasks/get`, `tasks/update`und `tasks/cancel` | **MUSS** | Die Request-Modelle setzen `name_param = "taskId"`, sodass das SDK den Header ausfüllt. | [Routing-Header][spec-routing] |
+| Ein ungültiger oder unbekannter `taskId` liefert `-32602` | **MUSS** für `tasks/get`, **SOLLTE** für Aktualisierungen und Abbrüche | Alle drei Methoden liefern `-32602` "Failed to retrieve task: Task not found". | [Protokollfehler][spec-protocol-errors] |
+| Ein Client, der die Erweiterung nicht deklariert und `tasks/get`, `tasks/update`oder `tasks/cancel` sendet, erhält `-32021` | **MUSS** | `_load` die SDK- `require_client_extension`. | [Protokollfehler][spec-protocol-errors] |
+| Task-IDs haben genügend Entropie, damit Dritte sie nicht erraten können | **MUSS** | `secrets.token_urlsafe(32)` | [Sicherheitsüberlegungen][spec-security] |
+| Ein Server authentifiziert und autorisiert jede Task-Anfrage | **MUSS** | Jeder Task wird zusammen mit seinem Besitzer gespeichert und nur für diesen geladen. | [Sicherheitsüberlegungen][spec-security] |
+| Nach Ablauf der TTL kann ein Server einen Task als `failed` markieren und ihn löschen | **DARF** | Das Lab löscht einen abgelaufenen Task und gibt `-32602` "Task has expired" zurück. | [Task-Abfragen][spec-polling] |
+| Über HTTP weist ein Server einen `Mcp-Name` Header zurück, der nicht mit dem Body übereinstimmt, und antwortet mit HTTP 400. Das `-32020` | **MUSS** (Core) | `check_routing_header` | [Validierung durch den Streamable-HTTP-Server](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation) |
 
-### In diesem Lab üben
+### Übung in diesem Lab
 
-Diese Entscheidungen sind keine Anforderungen der Spezifikation. Sie sind technische Praktiken, die
-das Labor sicherer oder einfacher nachvollziehbar machen.
+Diese Entscheidungen sind keine Anforderungen der Spezifikation. Es handelt sich um technische Vorgehensweisen, die
+das Lab sicherer oder leichter nachvollziehbar machen.
 
-- **Gleicher Fehler bei der Aufgabe eines anderen Aufrufers.** Die Spezifikation verlangt bei jeder
-  Aufgabenanfrage eine Autorisierungsprüfung, definiert aber keinen Fehler für einen
-  falschen Aufrufer. Das Labor gibt denselben Fehler `-32602` „Aufgabe nicht gefunden“ zurück wie
-  bei einer fehlenden Aufgabe, sodass ein Aufrufer nicht herausfinden kann, ob die Aufgabe
-  einer anderen Person existiert.
-- **Wartezeit mit Jitter.** Wenn der Server ein Intervall vorschlägt, wartet der Client
-  so lange plus bis zu 10 % zufälligen Jitter, wodurch die Anfragen vieler
-  Clients zeitlich verteilt werden. Ohne Vorschlag verlängert sich die Wartezeit von 1 Sekunde auf höchstens 30
+- **Gleicher Fehler bei Tasks anderer Aufrufer.** Die Spezifikation verlangt eine
+  Autorisierungsprüfung bei jeder Task-Anfrage, legt aber keinen Fehler für einen
+  falschen Aufrufer fest. Das Lab gibt denselben Fehler `-32602` "Task not found" aus wie
+  bei einem nicht vorhandenen Task, sodass ein Aufrufer nicht herausfinden kann, ob ein Task eines anderen
+  existiert.
+- **Wartezeit mit Jitter.** Wenn der Server ein Intervall vorgibt,
+  wartet der Client so lange zuzüglich eines zufälligen Jitters von bis zu 10 %, wodurch viele
+  Clients zeitlich verteilt werden. Ohne Vorgabe erhöht sich die Wartezeit von 1 Sekunde auf höchstens 30
   Sekunden.
-- **`Mcp-Name`-Validierung für `tasks/*`.** Die Tabelle der Kern-Header führt
-  `Mcp-Name` nur für `tools/call`, `resources/read` und `prompts/get` auf, und
-  das SDK prüft nur diese Methoden. Da die Tasks-Spezifikation verlangt, dass Clients
-  `Mcp-Name` zur Weiterleitung senden, wendet das Labor die Kernregel zur Servervalidierung
-  auch auf `tasks/*` an, damit Router und Server nie unterschiedlicher Meinung darüber sind,
-  für welche Aufgabe eine Anfrage bestimmt ist.
-- **Ein verzögerter Worker.** Der simulierte Bericht schreitet bei jedem Laden der
-  Aufgabe, basierend auf der Uhr, einen Schritt weiter. Dadurch bleiben die Tests deterministisch.
-  Ein echter Server führt die Arbeit im Hintergrund oder in einer Warteschlange aus.
-- **SQLite-Speicherung.** SQLite reicht aus, um nachzuweisen, dass eine Aufgabe einen
-  Neustart übersteht. Eine Bereitstellung mit mehreren Serverinstanzen benötigt einen gemeinsam genutzten Speicher,
-  oder eine Weiterleitung anhand von `Mcp-Name` an die Instanz, in der die Aufgabe gespeichert ist.
-- **Ein lokaler Principal über stdio.** stdio bietet keine Authentifizierung, daher gehört jede
-  stdio-Aufgabe dem lokalen Benutzer. Über HTTP gehören Aufgaben dem
+- **`Mcp-Name` Validierung für `tasks/*`.** In der Core-Header-Tabelle ist
+  `Mcp-Name` nur für `tools/call`, `resources/read`, und `prompts/get`, aufgeführt
+  und das SDK prüft nur diese Methoden. Da die Tasks-Spezifikation Clients auffordert,
+  zur Weiterleitung zu senden, wendet `Mcp-Name` das Lab die Core-Regel zur Servervalidierung auch auf
+  an, `tasks/*` damit Router und Server nicht unterschiedlicher Auffassung darüber sind,
+  für welchen Task eine Anfrage bestimmt ist.
+- **Ein Worker mit verzögerter Ausführung.** Der simulierte Bericht wird bei jedem Laden des
+  Tasks anhand der Uhr um einen Schritt weitergeführt. So bleiben die Tests deterministisch.
+  Ein echter Server führt die Arbeit im Hintergrund oder über eine Warteschlange aus.
+- **SQLite-Speicherung.** SQLite reicht aus, um nachzuweisen, dass ein Task einen
+  Neustart übersteht. Bei einer Bereitstellung mit mehreren Serverinstanzen ist ein gemeinsamer Speicher erforderlich
+  oder ein Routing anhand von `Mcp-Name` an die Instanz, auf der der Task gespeichert ist.
+- **Ein lokaler Principal über stdio.** Stdio bietet keine Authentifizierung, daher gehört jeder
+  stdio-Task dem lokalen Benutzer. Über HTTP gehören Tasks dem
   authentifizierten Aufrufer.
-- **Feste Demo-Tokens.** Die HTTP-Tests akzeptieren `alice-token` und
-  `bob-token`. Ein echter Server validiert Tokens, die ein Autorisierungsserver
+- **Fest codierte Demo-Tokens.** Die HTTP-Tests akzeptieren `alice-token` und
+  `bob-token`. Ein echter Server validiert die Tokens, die ein Autorisierungsserver
   ausstellt.
 
 > [!WARNING]
-> Eine Aufgaben-ID ist kein Beweis dafür, dass der Aufrufer die Aufgabe sehen darf. Die Spezifikation
-> gestattet einem Server, Aufgaben-IDs als Bearer-Tokens für seinen eigenen gespeicherten Zustand zu behandeln, verlangt aber weiterhin
-> bei jeder Aufgabenanfrage eine Authentifizierungs- und Autorisierungsprüfung. Verknüpfen Sie jede Aufgabe mit dem Aufrufer,
-> der sie erstellt hat.
+> Eine Task-ID ist kein Beweis dafür, dass der Aufrufer den Task sehen darf. Die Spezifikation
+> erlaubt einem Server zwar, Task-IDs als Bearer-Tokens für seinen gespeicherten Zustand zu behandeln,
+> verlangt aber dennoch bei jeder Task-Anfrage eine Authentifizierungs- und Autorisierungsprüfung.
+> Jeder Task muss an den Aufrufer gebunden sein, der ihn erstellt hat.
 
 ## Den Server verstehen
 
 [`server.py`](../../../../05-AdvancedTopics/mcp-tasks/solution/python/server.py) definiert eine Erweiterungsklasse.
 `intercept_tool_call` wird vor der normalen Toolverarbeitung des SDK ausgeführt und kann daher
-die Ergebnisform auswählen:
+die Form des Ergebnisses auswählen:
 
 ```python
 if not client_declared_tasks(ctx):
@@ -352,34 +352,34 @@ record = self._create(principal_of(ctx), arguments)
 return {"resultType": "task", **self._task_view(record)}
 ```
 
-`methods()` registriert `tasks/get`, `tasks/update` und `tasks/cancel` als
-`MethodBinding`-Objekte, die das SDK nur für die Protokollversion
-2026-07-28 bereitstellt. Jede Aufgabenmethode lädt die Aufgabe auf dieselbe Weise und in dieser Reihenfolge:
+`methods()` registriert `tasks/get`, `tasks/update`und `tasks/cancel` als
+`MethodBinding` Objekte, die das SDK nur für die Protokollversion
+2026-07-28 bereitstellt. Jede Task-Methode lädt den Task auf dieselbe Weise und in dieser Reihenfolge:
 
-1. Prüfen, ob `Mcp-Name` auf HTTP mit `params.taskId` übereinstimmt.
+1. Prüfen, ob `Mcp-Name` mit `params.taskId` über HTTP übereinstimmt.
 2. Prüfen, ob diese Anfrage die Erweiterung deklariert hat.
-3. Die Aufgabe nur für den Aufrufer laden, dem sie gehört.
-4. Die Aufgabe löschen und einen Fehler zurückgeben, wenn ihre TTL abgelaufen ist.
+3. Den Task nur für den Aufrufer laden, dem er gehört.
+4. Den Task löschen und einen Fehler zurückgeben, wenn seine TTL abgelaufen ist.
 5. Die simulierte Arbeit bis zur aktuellen Zeit fortschreiben.
 
-`tasks/cancel` hält nur die Absicht fest. Eine laufende Aufgabe stoppt an ihrer nächsten
-Schrittgrenze. Bei einer Aufgabe, die auf Eingabe wartet, ist keine Arbeit im Gange, daher wird sie
-sofort abgebrochen. Eine bereits beendete Aufgabe behält ihren Endzustand bei.
+`tasks/cancel` zeichnet lediglich die Absicht auf. Ein laufender Task wird an seiner nächsten
+Schrittgrenze angehalten. Bei einem Task, der auf Eingaben wartet, ist keine Arbeit im Gang, daher wird er
+sofort abgebrochen. Ein Task, der bereits beendet wurde, behält seinen Endzustand.
 
-Das Labor implementiert `tasks/result` oder `tasks/list` nicht. Sie gehören zur
-älteren experimentellen Tasks-API und sind in der Erweiterung nicht vorhanden.
+Das Lab implementiert weder `tasks/result` noch `tasks/list`. Diese gehören zur
+älteren experimentellen Tasks-API und sind in der Erweiterung nicht enthalten.
 
 ## Den Client verstehen
 
-[`client.py`](../../../../05-AdvancedTopics/mcp-tasks/solution/python/client.py) bietet Ihnen zwei Möglichkeiten, eine Aufgabe zu verwenden.
+[`client.py`](../../../../05-AdvancedTopics/mcp-tasks/solution/python/client.py) bietet zwei Möglichkeiten, einen Task zu verwenden.
 
-- **Transparent.** `TasksClientExtension` deklariert die Erweiterung und beansprucht
-  Ergebnisse mit `resultType: "task"`. `Client.call_tool` fragt dann die Aufgabe
-  für Sie wiederholt ab und gibt das endgültige `CallToolResult` zurück, sodass Ihr Code genauso aussieht
-  wie bei einem Aufruf ohne Aufgabe.
-- **Explizit.** `session.call_tool(..., allow_claimed=True)` gibt den unverarbeiteten
-  Handle zurück. Speichern Sie ihn und übergeben Sie ihn später an `TaskClient.wait`, das den Status wiederholt abfragt, jede Eingabeaufforderung einmal beantwortet
-  und den Endzustand zurückgibt.
+- **Transparent.** `TasksClientExtension` deklariert die Erweiterung und fordert
+  Ergebnisse mit `resultType: "task"`. `Client.call_tool` an und fragt anschließend den Task
+  für Sie ab und gibt das endgültige `CallToolResult`zurück, sodass Ihr Code genauso aussieht
+  wie bei einem Aufruf ohne Task.
+- **Explizit.** `session.call_tool(..., allow_claimed=True)` gibt das unverarbeitete
+  Handle zurück. Speichern Sie es und übergeben Sie es später an `TaskClient.wait`, das den Task abfragt, jede Eingabe
+  einmal beantwortet und den Endzustand zurückgibt.
 
 ```python
 handle = await first.session.call_tool("generate_report", arguments, allow_claimed=True)
@@ -389,127 +389,127 @@ saved = load_handle(handle_file)
 state = await TaskClient(second.session, answer=approve_and_show).wait(saved)
 ```
 
-`final_result` wandelt eine beendete Aufgabe in das um, was `tools/call` zurückgegeben hätte.
-Es löst `MCPError` für `failed` und `TaskCancelledError` für
-`cancelled` aus.
+`final_result` wandelt einen beendeten Task in das um, was `tools/call` der Aufruf
+zurückgegeben hätte. Bei `MCPError` löst es `failed` und bei `TaskCancelledError` aus.
+`cancelled`.
 
 > [!NOTE]
-> Die Demo genehmigt die Eingabeaufforderung automatisch, damit sie ohne
-> Sie ausgeführt werden kann. In einem echten Host zeigen Sie die Anfrage einer Person an, genau wie Sie es bei einer direkten
-> `elicitation/create`-Anfrage tun würden. Eine Aufgabe ist kein vertrauenswürdigerer Kanal.
+> In der Demo wird die Eingabeanfrage automatisch genehmigt, damit sie ohne
+> Sie ausgeführt werden kann. In einem echten Host zeigen Sie die Abfrage einer Person, genau wie bei einer direkten
+> Anfrage. `elicitation/create` Ein Task ist kein Kanal mit höherem Vertrauensniveau.
 
 ## Das Verhalten überprüfen
 
-Führen Sie unter [`solution/python`](solution/python/README.md) die 21 Tests in
-`test_tasks.py` aus:
+Führen Sie im Verzeichnis [`solution/python`](solution/python/README.md)die 21 Tests in
+`test_tasks.py`:
 
 ```powershell
 python -W error -m unittest -v test_tasks
 ```
 
-Die meisten Tests prüfen auch einen Negativfall und schlagen daher aus dem richtigen Grund fehl, wenn
-das Verhalten nicht mehr funktioniert.
+Die meisten Tests prüfen auch einen negativen Fall und schlagen daher aus dem richtigen Grund fehl, wenn
+das Verhalten nicht mehr stimmt.
 
-| Test | Was er nachweist |
+| Test | Was damit nachgewiesen wird |
 | --- | --- |
-| `test_without_opt_in_same_call_returns_complete_result_and_creates_no_task` | Ohne Opt-in gibt der Aufruf ein vollständiges Ergebnis zurück und der Aufgabenspeicher bleibt leer. Derselbe Aufruf mit Opt-in erstellt eine Aufgabe. |
-| `test_tasks_methods_without_negotiation_are_rejected_with_32021` | `tasks/get`, `tasks/update` und `tasks/cancel` geben bei einem Client, der die Erweiterung nicht deklariert, `-32021` zurück und nennen die Erweiterung. Das abgelehnte Abbrechen hat keine Wirkung. |
-| `test_call_that_needs_a_task_is_rejected_with_32021_without_opt_in` | Ein Aufruf, der nicht ohne eine Aufgabe ausgeführt werden kann, wird abgelehnt, und es wird keine Aufgabe erstellt. |
-| `test_server_advertises_tasks_and_identifiers_need_a_vendor_prefix` | `server/discover` bewirbt die Erweiterung mit 2026-07-28. Eine Kennung ohne Präfix wird abgewiesen. |
-| `test_opted_in_client_gets_immediate_result_for_fast_tool_and_task_for_long_tool` | Ein Client mit Opt-in erhält von `word_count` sofort ein Ergebnis und von `generate_report` eine Aufgabe. Ungültige Argumente geben einen Toolfehler zurück, keine Aufgabe. |
-| `test_call_tool_resolves_a_task_transparently` | `Client.call_tool` gibt das endgültige Ergebnis einer Aufgabe zurück. |
-| `test_task_survives_client_and_server_restart` | Ein neuer Server und ein neuer Client setzen auf derselben SQLite-Datei den gespeicherten Handle bis zum Abschluss fort. Der gespeicherte Handle enthält keinen Besitzer. Ein leerer Speicher gibt „Aufgabe nicht gefunden“ zurück. |
-| `test_poll_loop_honours_suggested_interval_and_sends_task_id_in_mcp_name` | Bei ausgeschaltetem Jitter und einer simulierten Uhr wartet der Client genau die vorgeschlagenen Intervalle (250 ms, dann 1000 ms beim Warten auf Eingabe). Jede `tasks/*`-Anfrage enthält ihre Aufgaben-ID in `Mcp-Name`. |
-| `test_poll_delay_adds_bounded_jitter_and_backs_off_without_a_suggestion` | Technische Praxis: Jitter verlängert die Wartezeit nur und bleibt unter 10 %. Ohne Vorschlag verdoppelt sich die Verzögerung bis auf 30 Sekunden. |
-| `test_tasks_request_with_wrong_mcp_name_is_rejected_with_32020` | Ein falsches oder fehlendes `Mcp-Name` gibt HTTP 400 und `-32020` zurück. Mit dem richtigen Wert wird die Aufgabe zurückgegeben. |
-| `test_tasks_update_supplies_requested_input_and_task_resumes` | `tasks/update` beantwortet `approval-1`, und die Aufgabe wird fortgesetzt und abgeschlossen. Unbekannte und wiederholte Schlüssel werden ignoriert. |
-| `test_declined_input_completes_with_tool_error_not_failed` | Eine abgelehnte Genehmigung endet als `completed` mit `isError: true`, nicht als `failed`. |
-| `test_completed_task_carries_the_tool_result` | Eine abgeschlossene Aufgabe enthält das Toolergebnis. Eine laufende Aufgabe hat noch kein Ergebnis. |
-| `test_failed_task_carries_the_json_rpc_error` | Eine fehlgeschlagene Aufgabe enthält `-32603` und eine Statusmeldung. `final_result` löst sie aus. |
-| `test_cancel_is_intent_and_task_stops_at_next_step` | Nach der Bestätigung des Abbruchs ist die Aufgabe weiterhin `working`. Sie ist erst nach ihrem nächsten Schritt `cancelled`. |
-| `test_cancel_after_completion_keeps_completed_and_waiting_task_cancels_at_once` | Wird eine beendete Aufgabe abgebrochen, bleibt sie `completed`. Eine Aufgabe, die auf Eingabe wartet, wird sofort abgebrochen. |
-| `test_different_principal_is_denied_the_handle` | Ein anderer Aufrufer mit der richtigen Task-ID erhält von allen drei Task-Methoden „Task not found“. Der Task des Eigentümers wird dennoch abgeschlossen. |
-| `test_unknown_and_expired_task_ids_are_invalid_params` | Für unbekannte und abgelaufene Task-IDs wird `-32602`zurückgegeben, und ein abgelaufener Task wird gelöscht. |
-| `test_committed_trace_proves_a_2026_07_28_tasks_run` | Der eingecheckte Trace sendete bei jeder Anfrage 2026-07-28. Eine ältere Version oder ein fehlendes `Mcp-Name` wird erkannt. |
-| `test_fresh_capture_matches_the_committed_trace` | Ein neuer Mitschnitt stimmt mit dem eingecheckten Trace überein. |
+| `test_without_opt_in_same_call_returns_complete_result_and_creates_no_task` | Ohne Opt-in gibt der Aufruf ein vollständiges Ergebnis zurück und der Task-Speicher bleibt leer. Derselbe Aufruf mit Opt-in erstellt einen Task. |
+| `test_tasks_methods_without_negotiation_are_rejected_with_32021` | `tasks/get`, `tasks/update`, und `tasks/cancel` von einem Client, der die Erweiterung nicht deklariert hat, geben `-32021` zurück und nennen die Erweiterung. Der abgelehnte Abbruch hat keine Wirkung. |
+| `test_call_that_needs_a_task_is_rejected_with_32021_without_opt_in` | Ein Aufruf, der nicht ohne einen Task ausgeführt werden kann, wird abgelehnt und es wird kein Task erstellt. |
+| `test_server_advertises_tasks_and_identifiers_need_a_vendor_prefix` | `server/discover` bewirbt die Erweiterung für 2026-07-28. Eine Kennung ohne Präfix wird zurückgewiesen. |
+| `test_opted_in_client_gets_immediate_result_for_fast_tool_and_task_for_long_tool` | Ein Client mit Opt-in erhält sofort ein Ergebnis von `word_count` und einen Task von `generate_report`. Ungültige Argumente führen zu einem Toolfehler, nicht zu einem Task. |
+| `test_call_tool_resolves_a_task_transparently` | `Client.call_tool` gibt das endgültige Ergebnis eines Tasks zurück. |
+| `test_task_survives_client_and_server_restart` | Ein neuer Server und ein neuer Client setzen den gespeicherten Handle anhand derselben SQLite-Datei bis zum Abschluss fort. Der gespeicherte Handle enthält keinen Besitzer. Ein leerer Speicher gibt "Task not found" zurück. |
+| `test_poll_loop_honours_suggested_interval_and_sends_task_id_in_mcp_name` | Bei deaktiviertem Jitter und einer simulierten Uhr wartet der Client genau die vorgegebenen Intervalle (250 ms und dann 1000 ms, während er auf Eingaben wartet). Jede `tasks/*` Anfrage enthält ihre Task-ID in `Mcp-Name`. |
+| `test_poll_delay_adds_bounded_jitter_and_backs_off_without_a_suggestion` | Technische Vorgehensweise: Jitter verlängert die Wartezeit nur und bleibt unter 10 %. Ohne Vorgabe verdoppelt sich die Verzögerung bis auf 30 Sekunden. |
+| `test_tasks_request_with_wrong_mcp_name_is_rejected_with_32020` | Ein falscher oder fehlender `Mcp-Name` führt zu HTTP 400 und `-32020`. Der richtige Header liefert den Task zurück. |
+| `test_tasks_update_supplies_requested_input_and_task_resumes` | `tasks/update` beantwortet `approval-1`, und der Task wird fortgesetzt und abgeschlossen. Unbekannte und wiederholte Schlüssel werden ignoriert. |
+| `test_declined_input_completes_with_tool_error_not_failed` | Eine abgelehnte Genehmigung endet mit dem Status `completed` und `isError: true`, nicht mit `failed`. |
+| `test_completed_task_carries_the_tool_result` | Ein abgeschlossener Task enthält das Tool-Ergebnis. Ein laufender Task hat noch kein Ergebnis. |
+| `test_failed_task_carries_the_json_rpc_error` | Ein fehlgeschlagener Task enthält `-32603` und eine Statusmeldung. `final_result` löst den Fehler aus. |
+| `test_cancel_is_intent_and_task_stops_at_next_step` | Nach der Abbruchbestätigung befindet sich der Task weiterhin im Zustand `working`. Erst `cancelled` nach seinem nächsten Schritt wird er abgebrochen. |
+| `test_cancel_after_completion_keeps_completed_and_waiting_task_cancels_at_once` | Das Abbrechen eines beendeten Tasks lässt ihn im Zustand `completed`. Ein Task, der auf Eingaben wartet, wird sofort abgebrochen. |
+| `test_different_principal_is_denied_the_handle` | Ein anderer Aufrufer mit der richtigen Task-ID erhält von allen drei Task-Methoden "Task not found". Der Task des Besitzers wird weiterhin abgeschlossen. |
+| `test_unknown_and_expired_task_ids_are_invalid_params` | Unbekannte und abgelaufene Task-IDs geben `-32602`zurück, und ein abgelaufener Task wird gelöscht. |
+| `test_committed_trace_proves_a_2026_07_28_tasks_run` | Der aufgezeichnete Trace enthielt bei jeder Anfrage 2026-07-28. Eine herabgestufte Version oder ein fehlendes `Mcp-Name` wird erkannt. |
+| `test_fresh_capture_matches_the_committed_trace` | Eine neue Aufzeichnung stimmt mit dem gespeicherten Trace überein. |
 | `test_documented_client_resumes_in_new_processes` | `client.py` wird in echten Unterprozessen ausgeführt, gibt den zuvor gezeigten Bericht aus und entfernt sein Zustandsverzeichnis. |
 
 ## Fehlerbehebung
 
 | Symptom | Ursache und Behebung |
 | --- | --- |
-| `-32021` „Client did not declare required extension“ | Die Anfrage deklarierte `io.modelcontextprotocol/tasks`nicht. Übergeben Sie `extensions=[TasksClientExtension()]` an `Client`. Die Deklaration gilt pro Anfrage, daher muss jede Task-Anfrage sie enthalten. |
-| `-32602` „Failed to retrieve task: Task not found“ | Die ID ist falsch, der Task gehört einem anderen Aufrufer oder der Server wurde mit einer anderen `--db` -Datei gestartet. |
-| `-32602` „Failed to retrieve task: Task has expired“ | Die TTL des Tasks von 15 Minuten ist abgelaufen. Starten Sie einen neuen Task. |
-| HTTP 400 mit `-32020` | `Mcp-Name` stimmt nicht mit `params.taskId`überein. Senden Sie die Task-Anfragemodelle aus `client.py`, die den Header für Sie setzen. |
-| `UnexpectedClaimedResult` | Sie haben `session.call_tool` für ein Task-Ergebnis ohne `allow_claimed=True`aufgerufen. Verwenden Sie `Client.call_tool`oder übergeben Sie `allow_claimed=True` und behandeln Sie das Handle selbst. |
-| `test_fresh_capture_matches_the_committed_trace` schlägt nach einem SDK-Upgrade fehl | Der Trace zeichnet den Client-Namen und die Version des SDK auf. Generieren Sie ihn erneut mit `python -W error wire_trace.py` und prüfen Sie den Diff. |
+| `-32021` "Client did not declare required extension" | Die Anfrage hat `io.modelcontextprotocol/tasks`nicht deklariert. Übergeben Sie `extensions=[TasksClientExtension()]` an `Client`. Die Deklaration gilt pro Anfrage, daher muss sie in jeder Task-Anfrage enthalten sein. |
+| `-32602` "Failed to retrieve task: Task not found" | Die ID ist falsch, der Task gehört einem anderen Aufrufer oder der Server wurde mit einer anderen `--db` Datei gestartet. |
+| `-32602` "Failed to retrieve task: Task has expired" | Die TTL des Tasks von 15 Minuten ist abgelaufen. Starten Sie einen neuen Task. |
+| HTTP 400 mit `-32020` | `Mcp-Name` stimmt nicht überein mit `params.taskId`. Senden Sie die Task-Request-Modelle aus `client.py`, die den Header für Sie setzen. |
+| `UnexpectedClaimedResult` | Sie haben `session.call_tool` für ein Task-Ergebnis ohne `allow_claimed=True`aufgerufen. Verwenden Sie `Client.call_tool`, oder übergeben Sie `allow_claimed=True` und verwalten Sie das Handle selbst. |
+| `test_fresh_capture_matches_the_committed_trace` schlägt nach einem SDK-Upgrade fehl | Der Trace protokolliert den Clientnamen und die Version des SDK. Generiere ihn erneut mit `python -W error wire_trace.py` und überprüfe den Diff. |
 
 ## Was dies ersetzt
 
 Die Spezifikation vom 2025-11-25 enthielt ein experimentelles
-[Tasks-Dienstprogramm](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks)
-im Kernprotokoll. Es verwendete einen `task` -Parameter in der Anfrage, eine blockierende
-`tasks/result` -Methode und `tasks/list`.
+[Tasks-Hilfsprogramm](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks)
+im Kernprotokoll. Es verwendete einen `task` Parameter in der Anfrage, eine blockierende
+`tasks/result` Methode und `tasks/list`.
 [SEP-2663](https://modelcontextprotocol.io/seps/2663-tasks-extension) verschob
 Tasks in diese Erweiterung und änderte das Design:
 
-- Der Server entscheidet für jede Anfrage, ob er einen Task zurückgibt. Der Client
-  deklariert nur, dass er einen solchen verarbeiten kann.
-- `tasks/get` gibt das Endergebnis direkt zurück, sodass kein `tasks/result`.
-- Es gibt kein `tasks/list`, sodass ein Aufrufer die
+- Der Server entscheidet für jede Anfrage, ob er eine Task zurückgibt. Der Client
+  gibt lediglich an, dass er eine verarbeiten kann.
+- `tasks/get` gibt das Endergebnis direkt zurück, sodass es keine `tasks/result`.
+- Es gibt keine `tasks/list`, sodass ein Aufrufer die
   Tasks eines anderen Aufrufers nicht entdecken kann.
-- Eingaben während der Ausführung verwenden `inputRequests` und `tasks/update`, dieselben Strukturen
+- Eingaben während der Ausführung verwenden `inputRequests` und `tasks/update`, dieselben Formen
   wie Anfragen mit mehreren Roundtrips.
 
-Die Erweiterung ist auf Protokollebene nicht mit der experimentellen Version kompatibel.
-Kopieren Sie keine älteren `tasks/result` - oder `tasks/list` -Beispiele in eine aktuelle
--Implementierung. Der Server dieses Labs beantwortet beide Methoden mit `-32601` Methode
+Die Erweiterung ist nicht drahtkompatibel mit der experimentellen Version. Kopiere keine
+älteren `tasks/result` oder `tasks/list` Beispiele in eine aktuelle
+Implementierung. Der Server dieses Labs beantwortet beide Methoden mit `-32601` Methode
 nicht gefunden.
 
-Dieses Lab ist die praktische Fortsetzung des Tasks-Abschnitts in
-[Erweiterte Protokollfunktionen](../mcp-protocol-features/README.md#logging-and-extensions),
-wo Tasks bewusst nicht angekündigt werden. Weitere Beta-Erweiterungen finden Sie unter
+Dieses Lab ist die praktische Fortsetzung des Absatzes zu Tasks in
+[erweiterte Protokollfunktionen](../mcp-protocol-features/README.md#logging-and-extensions),
+das Tasks bewusst nicht bewirbt. Weitere Beta-Erweiterungen findest du unter
 [Beta-Erweiterungen](../mcp-beta-extensions/README.md).
 
 ## Einschränkungen
 
-Diese Teile wurden nicht erprobt. Betrachten Sie sie als **NICHT VERIFIZIERT**.
+Diese Aspekte wurden nicht getestet. Behandle sie als **NICHT VERIFIZIERT**.
 
 - Andere Sprachen. Hier ist nur die Python-Lösung dokumentiert.
-- Echtes OAuth, TLS und Netzwerk-Listener. Die HTTP-Tests verwenden einen speicherinternen
-  ASGI-Transport und feste Demo-Token.
+- Echte OAuth-, TLS- und Netzwerk-Listener. Die HTTP-Tests verwenden einen speicherinternen
+  ASGI-Transport und festgelegte Demo-Tokens.
 - `notifications/tasks` über `subscriptions/listen`. Ein Server **DARF** den
-  Task-Status auf diese Weise übertragen, aber dieses Lab verwendet nur Polling.
+  Taskstatus auf diese Weise übertragen, aber dieses Lab verwendet nur Polling.
 - Serverseitige Ratenbegrenzung für Clients, die häufiger pollen als
   `pollIntervalMs`.
-- Routing anhand von `Mcp-Name` über mehrere Serverinstanzen hinweg.
-- Die `-32601` -Antworten für `tasks/result` und `tasks/list` wurden
-  mit einer manuellen Anfrage überprüft, nicht durch einen Test.
+- Weiterleitung anhand von `Mcp-Name` über mehrere Serverinstanzen hinweg.
+- Die `-32601` Antworten für `tasks/result` und `tasks/list` wurden geprüft
+  durch eine manuelle Anfrage, nicht durch einen Test.
 
-## Quellenherkunft
+## Herkunft der Quellen
 
-- [Übersicht über die Tasks-Erweiterung](https://modelcontextprotocol.io/extensions/tasks/overview)
-  und [Übersicht über Erweiterungen](https://modelcontextprotocol.io/extensions/overview),
-  die den Beta-Status angibt. Die Statusstufen werden definiert durch
+- [Überblick über die Tasks-Erweiterung](https://modelcontextprotocol.io/extensions/tasks/overview)
+  und [Überblick über Erweiterungen](https://modelcontextprotocol.io/extensions/overview),
+  der die Beta-Stufe angibt. Die Stufen werden definiert von
   [SEP-3392](https://modelcontextprotocol.io/seps/3392-extension-lifecycle).
-- Tasks-Spezifikation und -Schema, festgelegt auf `modelcontextprotocol/ext-tasks`
+- Tasks-Spezifikation und Schema, festgelegt auf `modelcontextprotocol/ext-tasks`
   Commit `cc9aaac1047a9440b07486e38f37060bbebeef4c`:
   [`specification/2026-07-28/tasks.md`](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md)
   und
   [`schema/2026-07-28/schema.ts`](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/schema/2026-07-28/schema.ts).
 - [SEP-2663: Tasks-Erweiterung](https://modelcontextprotocol.io/seps/2663-tasks-extension)
   und [SEP-2133: Erweiterungen](https://modelcontextprotocol.io/seps/2133-extensions).
-- Seiten des Kernprotokolls vom 2026-07-28:
+- Core-Seiten vom 2026-07-28:
   [Aushandlung von Erweiterungen](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation),
   [Fehlercodes](https://modelcontextprotocol.io/specification/2026-07-28/basic/index),
-  und [Validierung von Streamable HTTP-Servern](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation).
-- `mcp==2.3.0` (installiertes Wheel): `mcp/server/extension.py` (`MethodBinding`,
+  und [Validierung des Streamable-HTTP-Servers](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation).
+- `mcp==2.3.0` (installierten Wheel): `mcp/server/extension.py` (`MethodBinding`,
   `Extension`, `intercept_tool_call`), `mcp/client/extension.py`
   (`ResultClaim`, `ClientExtension`), `mcp/server/mcpserver/server.py`
   (`require_client_extension`), `mcp/shared/inbound.py` (`Mcp-Name` Behandlung),
-  `mcp/server/request_state.py` (`authenticated_principal`)und
-  `mcp_types/_types.py` (die nur in 2025-11-25 enthaltenen Task-Typen).
+  `mcp/server/request_state.py` (`authenticated_principal`), und
+  `mcp_types/_types.py` (die Tasktypen, die nur in der Spezifikation vom 2025-11-25 enthalten waren).
 
 Zurück zum [Lernpfad des Moduls](../README.md#lessons-and-sample-projects).
 
@@ -523,7 +523,6 @@ Zurück zum [Lernpfad des Moduls](../README.md#lessons-and-sample-projects).
 [spec-routing]: https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#streamable-http-routing-headers
 [spec-protocol-errors]: https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors
 [spec-security]: https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations
-
 
 ---
 

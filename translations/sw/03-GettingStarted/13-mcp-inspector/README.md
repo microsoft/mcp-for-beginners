@@ -1,47 +1,70 @@
-# Kurekebisha Hitilafu kwa MCP Inspector
+# Kutatuza hitilafu kwa kutumia MCP Inspector
+
+Somo hili linahusu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Kiwango:** Mwanzo. **Makadirio ya muda:** Dakika 30–45, bila kujumuisha usanidi.
+**Sharti la awali:** [Seva yako ya kwanza](../01-first-server/README.md) na
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**Safari:** [Iliyotangulia: Streamable HTTP](../06-http-streaming/README.md) |
+[Inayofuata: Usalama wa MCP](../../02-Security/README.md).
 
 > [!NOTE]
-> Amri zinazotumia `--sse` na URL zinazomalizika kwa `/sse` hujaribu usafirishaji wa zamani wa HTTP+SSE.
-> Kwa seva mpya ya MCP `2026-07-28`, tumia toleo la Inspector linalounga mkono HTTP Inayoweza Kutiririka na chagua usafirishaji huo badala yake.
+> Mifano ya mtandao katika mwongozo huu hutumia **Streamable HTTP** usafirishaji
+> (`--transport http`) na `/mcp` mwisho wa seva. HTTP+SSE ya zamani
+> usafirishaji (`/sse` mwisho) uliondolewa katika vipimo vya MCP `2025-03-26`; tumia
+> `--transport sse` tu kujaribu seva za zamani ambazo bado hazijahama.
 
+MCP Inspector **MCP Inspector** ni zana muhimu ya utatuzi inayokuwezesha kujaribu na kutatua matatizo ya seva zako za MCP kwa maingiliano, bila kuhitaji programu kamili ya seva pangishi ya AI. Ifikirie kama "Postman ya MCP" - hutoa kiolesura cha kuona cha kutuma maombi, kuona majibu na kuelewa jinsi seva yako inavyofanya kazi.
 
-**MCP Inspector** ni chombo muhimu cha kurekebisha hitilafu kinachokuwezesha kupima na kutatua matatizo ya seva zako za MCP kwa maingiliano bila hitaji la programu kamili ya mwenyeji AI. Fikiria kama "Postman kwa MCP" - kinatoa interface ya kuona kutuma maombi, kuona majibu, na kuelewa jinsi seva yako inavyotenda.
+## Utajifunza nini
 
-## Kwa Nini Utumie MCP Inspector?
+Unganisha Inspector kwenye seva, kagua zana na majibu yake, na utumie maelezo ya hitilafu
+kutatua tatizo la ombi.
 
-Unapojenga seva za MCP, mara nyingi utakutana na changamoto hizi:
+## Kwa nini utumie MCP Inspector?
 
-- **"Je, seva yangu inaendelea kufanya kazi?"** - Inspector inaonyesha hali ya muunganisho
-- **"Je, zana zangu zimesajiliwa ipasavyo?"** - Inspector inaorodhesha zana zote zinazopatikana
-- **"Ni muundo gani wa majibu?"** - Inspector inaonyesha majibu kamili ya JSON
-- **"Kwanini chombo hiki hakifanyi kazi?"** - Inspector inaonyesha ujumbe wa makosa kwa undani
+Unapounda seva za MCP, mara nyingi utakumbana na changamoto hizi:
 
-## Masharti
+- **"Je, seva yangu inafanya kazi kweli?"** - Inspector huonyesha hali ya muunganisho
+- **"Je, zana zangu zimesajiliwa ipasavyo?"** - Inspector huorodhesha zana zote zinazopatikana
+- **"Muundo wa jibu ni upi?"** - Inspector huonyesha majibu kamili ya JSON
+- **"Kwa nini zana hii haifanyi kazi?"** - Inspector huonyesha ujumbe wa hitilafu wenye maelezo
 
-- Node.js 18+ imewekwa
-- npm (huambatana na Node.js)
-- Seva ya MCP ya kupima (angalia [Module 3.1 - Seva ya Kwanza](../01-first-server/README.md))
+## Masharti ya awali
 
-## Ufungaji
+- Node.js 26.14.0 LTS (hutumika kwa ukaguzi wa mstari wa amri)
+- npm (huja pamoja na Node.js)
+- Seva ya MCP ya kujaribu (tazama [Moduli ya 3.1 - Seva ya Kwanza](../01-first-server/README.md))
 
-### Chaguo 1: Endesha kwa npx (Inapendekezwa kwa Upimaji wa Haraka)
+## Usakinishaji
+
+Inspector 2.17.0 imeathiriwa na [taarifa ya usalama kutoka kwa mradi wa chanzo](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Tumia toleo lililorekebishwa la 2.18.0 badala yake.
+
+Amri hizi zinahitaji Inspector 2.18.0 ipatikane kutoka kwenye sajili yako ya npm.
+Ikiwa sajili haiwezi kupata toleo hilo, tumia
+[maelekezo ya kujenga kutoka kwenye msimbo chanzo](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+badala yake kwa chaguo la CLI pekee, badala ya kutumia toleo la zamani.
+
+### Chaguo la 1: Endesha kwa npx (Inapendekezwa kwa Majaribio ya Haraka)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### Chaguo 2: Sakinisha Kwanza
+### Chaguo la 2: Sakinisha Kimataifa
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### Chaguo 3: Ongeza Kwenye Mradi Wako
+### Chaguo la 3: Ongeza kwenye Mradi Wako
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
 Ongeza kwenye `package.json`:
@@ -55,42 +78,65 @@ Ongeza kwenye `package.json`:
 
 ---
 
-## Kuunganisha na Seva Yako
+## Kuunganisha kwenye Seva Yako
 
-### seva za stdio (Mchakato wa Ndani)
+Chagua enzi ya itifaki **ya kisasa** kwenye kiolesura. Amri za CLI lazima zijumuishe
+`--protocol-era modern`; lengwa la muda linaweza kutumia enzi ya zamani kwa chaguomsingi.
+Chaguo la kujenga kutoka kwenye msimbo chanzo lililo hapo juu linahusu CLI, si kiolesura cha wavuti.
 
-Kwa seva zinazowasiliana kupitia ingizo/totizo la kawaida:
+Kwa mfano kamili wa ndani, fuata
+[mwongozo wa TypeScript wa seva ya kwanza](../01-first-server/solution/typescript/README.md):
+isakinishe na uijenge, kisha utumie amri yake ya Inspector CLI kuorodhesha `add`
+zana. Amri zilizo hapa chini zinatumia njia za seva za mfano; zibadilishe kwa njia
+za seva yako mwenyewe.
+
+### Seva za stdio (Mchakato wa Ndani)
+
+Kwa seva zinazowasiliana kupitia ingizo la kawaida/na matokeo:
+
+Inspector huanzisha seva kwa mazingira ya kiwango cha chini, kwa hiyo vigeu vya ganda
+havipitishwi kiotomatiki. Tumia `-e` kwa thamani zisizo nyeti pekee.
+Kwa seva zinazohitaji vitambulisho, tumia utaratibu salama wa vitambulisho
+unaofaa kwa mazingira yako badala ya kuweka siri kwenye hoja za amri.
 
 ```bash
-# Seva ya Python
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Seva ya Node.js
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# Kwa kutumia mabadiliko ya mazingira
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### seva za SSE/HTTP (Mtandao)
+Hoja za amri zinaweza kuonekana katika orodha za michakato na historia ya ganda. Usiweke
+vitambulisho halisi kwenye mstari wa amri.
 
-Kwa seva zinazofanya kazi kama huduma za HTTP:
+### Seva za Streamable HTTP (Mtandao)
+
+Kwa seva zinazoendeshwa kama huduma za HTTP:
 
 1. Anzisha seva yako kwanza:
    ```bash
-   python server.py  # Seva inafanya kazi kwenye http://localhost:8080
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. Anzisha Inspector na uungane:
+2. Zindua Inspector na uunganishe:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
-## Muhtasari wa Interface ya Inspector
+## Muhtasari wa Kiolesura cha Inspector
 
-Unapoanzisha Inspector, utaona interface ya wavuti (kwa kawaida kwenye `http://localhost:5173`):
+Mchoro wa dhana ufuatao unaonyesha kipindi cha Inspector; si
+picha halisi ya skrini ya kiolesura cha sasa:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Unapoanzisha Inspector, utaona interface ya wavuti (kwa kawaida kwenye `http://l
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -116,25 +162,29 @@ Unapoanzisha Inspector, utaona interface ya wavuti (kwa kawaida kwenye `http://l
 
 ---
 
-## Kupima Zana
+## Kujaribu Zana
 
-### Orodhesha Zana Zilizopo
+### Kuorodhesha Zana Zinazopatikana
 
-1. Bonyeza kichupo cha **Zana**
-2. Inspector huita moja kwa moja `tools/list`
+Skima ya ingizo hueleza vigezo vinavyokubaliwa na zana.
+
+1. Bofya **Zana** kichupo
+2. Inspector huita kiotomatiki `tools/list`
 3. Utaona zana zote zilizosajiliwa pamoja na:
-   - Jina la chombo
+   - Jina la zana
    - Maelezo
-   - Mfumo wa ingizo (vigezo)
+   - Skima ya ingizo (vigezo)
 
-### Kupiga Chombo
+### Kuendesha Zana
 
-1. Chagua chombo kutoka kwenye orodha
+1. Chagua zana kutoka kwenye orodha
 2. Jaza vigezo vinavyohitajika kwenye fomu
-3. Bonyeza **Endesha Chombo**
-4. Angalia jibu kwenye paneli ya matokeo
+3. Bofya **Endesha Zana**
+4. Tazama jibu kwenye paneli ya matokeo
 
-**Mfano: Kupima chombo cha kalikuleta**
+**Mfano: Kujaribu zana ya kikokotoo**
+
+Haya ni matokeo ya mfano; maandishi halisi hutegemea seva.
 
 ```
 Tool: add
@@ -153,9 +203,12 @@ Response:
 }
 ```
 
-### Kurekebisha Makosa ya Zana
+### Kutatuza Hitilafu za Zana
 
-Ukishindwa, Inspector inaonyesha:
+Zana inaposhindwa, Inspector huonyesha:
+
+Ifuatayo ni hitilafu ya itifaki ya mfano. Baadhi ya hitilafu za zana badala yake
+hurejesha matokeo ya zana yenye `isError: true`.
 
 ```
 Error Response:
@@ -167,22 +220,25 @@ Error Response:
 }
 ```
 
-Msimbo wa makosa wa kawaida:
+Misimbo ya hitilafu ya kawaida:
 | Msimbo | Maana |
 |------|---------|
-| -32700 | Hitilafu ya tafsiri (JSON batili) |
+| -32700 | Hitilafu ya uchanganuzi (JSON batili) |
 | -32600 | Ombi batili |
-| -32601 | Njia haipatikani |
+| -32601 | Mbinu haijapatikana |
 | -32602 | Vigezo batili |
 | -32603 | Hitilafu ya ndani |
 
 ---
 
-## Kupima Rasilimali
+## Kujaribu Rasilimali
 
-### Orodhesha Rasilimali
+### Kuorodhesha Rasilimali
 
-1. Bonyeza kichupo cha **Rasilimali**
+URI hutambulisha rasilimali; aina yake ya MIME hueleza aina ya maudhui ambayo
+inarudisha, kama vile `application/json`.
+
+1. Bofya **Rasilimali** kichupo
 2. Inspector huita `resources/list`
 3. Utaona:
    - URI za rasilimali
@@ -192,10 +248,10 @@ Msimbo wa makosa wa kawaida:
 ### Kusoma Rasilimali
 
 1. Chagua rasilimali
-2. Bonyeza **Soma Rasilimali**
-3. Angalia yaliyorejeshwa
+2. Bofya **Soma Rasilimali**
+3. Tazama maudhui yaliyorejeshwa
 
-**Matokeo ya mfano:**
+**Matokeo ya mfano:** Rasilimali na maudhui ya seva yako yatakuwa tofauti.
 
 ```
 Resource: file:///config/settings.json
@@ -211,53 +267,88 @@ Content-Type: application/json
 
 ---
 
-## Kupima Maelekezo
+## Kujaribu Vidokezo
 
-### Orodhesha Maelekezo
+### Kuorodhesha Vidokezo
 
-1. Bonyeza kichupo cha **Maelekezo**
+1. Bofya **Vidokezo** kichupo
 2. Inspector huita `prompts/list`
-3. Angalia templeti za maelekezo zinazopatikana
+3. Tazama violezo vya vidokezo vinavyopatikana
 
-### Kupata Maelekezo
+### Kupata Kidokezo
 
-1. Chagua maelekezo
-2. Jaza vilivyoombwa vigezo
-3. Bonyeza **Pata Maelekezo**
-4. Ona ujumbe wa maelekezo yaliyotolewa
+1. Chagua kidokezo
+2. Jaza hoja zozote zinazohitajika
+3. Bofya **Pata Kidokezo**
+4. Tazama ujumbe wa kidokezo ulioundwa
 
 ---
 
-## Uchambuzi wa Rekodi za Ujumbe
+## Uchambuzi wa Kumbukumbu ya Ujumbe
 
-Rekodi ya ujumbe inaonyesha ujumbe wote wa itifaki ya MCP. Mwisho wa mazungumzo hapo chini unatoka kwa
-seva ya zamani ya `2025-11-25` na inaonyesha utambulisho wa 'initialize' uliotolewa. Seva ya
-`2026-07-28` hutumia metadata ya maombi yenyewe na badala yake hutumia `server/discover`.
+Kumbukumbu ya ujumbe huonyesha ujumbe wa itifaki ya MCP. `2026-07-28` haina
+`initialize` mabadilishano ya kupeana mkono, na si lazima ombi lolote litangulie. Kila seva LAZIMA
+itekeleze `server/discover`; mteja ANAWEZA kuiita, au ANAWEZA kutuma ombi la kawaida
+kwanza, kwa sababu kila ombi hubeba toleo na uwezo wake yenyewe
+katika `_meta`.
 
+Nakala mbili za mawasiliano hapa chini ni **mifano ya mpangilio mbili halali**, si kanuni
+inayofuatwa na Inspector au mteja mwingine yeyote. Zimefupishwa: zinaacha
+metadata ya lazima ya ombi na maudhui kwa ajili ya urahisi wa kusoma. Tumia mfano kamili wa
+[HTTP wa mwongozo](../08-testing/README.md#manual-testing) kwa maombi ghafi.
+
+**Mfano A: mteja huyu hugundua kwanza.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
-### Kile Kinachopaswa Kutazamiwa
+**Mfano B: mteja huyu huruka ugunduzi.** `tools/list` ndilo ombi la kwanza la kisasa
+na linafanikiwa:
 
-- **Jozi za Ombi/Majibu**: Kila `→` inapaswa kuwa na inayoambatana na `←`
-- **Ujumbe wa makosa**: Tafuta `"error"` katika majibu
-- **Muda**: Mapengo makubwa yanaweza kuashiria matatizo ya utendaji
-- **Toleo la itifaki**: Hakikisha seva na mteja wanakubaliana juu ya toleo
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+Hatua ya `first-request-without-discovery` katika nakala ya pamoja ya
+[mawasiliano ya 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) hukagua
+Mfano B dhidi ya seva halisi. Iendeshe kwa
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
+
+### Unachopaswa Kutafuta
+
+- **Ombi/jozi za majibu**: Kila `→` inapaswa kuwa na inayolingana `←`
+- **Ujumbe wa hitilafu**: Tafuta `"error"` katika majibu
+- **Muda**: Vipindi virefu vinaweza kuashiria matatizo ya utendaji
+- **Toleo la itifaki**: Ya kila ombi `_meta` hutangaza toleo kutoka kwa seva ya `supportedVersions`; toleo lisilotumika hurudisha hitilafu `-32022`
 
 ---
 
-## Kuunganishwa na VS Code
+## Muunganisho wa VS Code
 
 Unaweza kuendesha Inspector moja kwa moja kutoka VS Code:
 
 ### Kutumia launch.json
+
+Fungua sampuli iliyojengwa ya [seva ya kwanza ya TypeScript](../01-first-server/solution/typescript/README.md)
+kama nafasi ya kazi ya VS Code. Mipangilio ifuatayo hutumia
+`build/index.js`yake; jenga sampuli kwanza.
+
+Kwanza, tengeneza tokeni mpya ya nasibu `MCP_INSPECTOR_API_TOKEN` kwenye mazingira
+yanayotumika kuanzisha VS Code. Kwa mfano, kwenye ganda lenye Node.js:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Anzisha VS Code kutoka kwenye mazingira hayo ili kazi zake na usanidi wa uzinduzi
+virithi thamani hiyo hiyo. Usishiriki tokeni.
 
 Ongeza kwenye `.vscode/launch.json`:
 
@@ -271,17 +362,17 @@ Ongeza kwenye `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
@@ -299,7 +390,13 @@ Ongeza kwenye `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Ongeza kwenye `.vscode/tasks.json`:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,131 +413,162 @@ Ongeza kwenye `.vscode/tasks.json`:
 }
 ```
 
+Task na kivinjari hutumia tokeni ileile iliyotolewa na mazingira. Task huzima
+dirisha lake la kivinjari la Inspector; `endsPattern` husubiri ujumbe wa huduma ya wavuti wa kuwa tayari. Weka tokeni na URL ya ndani kuwa
+za faragha.
+
 ---
 
-## Matukio ya Kawaida ya Kurekebisha Hitilafu
+## Matukio ya Kawaida ya Utatuzi
 
-### Tukio 1: Seva Haikuunganishi
+### Tukio la 1: Seva Haiwezi Kuunganisha
 
-**Dalili:** Inspector inaonyesha "Imevunjika" au inashikilia kwenye "Inaunganishwa..."
+**Dalili:** Inspector huonyesha "Imetenganishwa" au hukwama kwenye "Inaunganisha..."
 
-**Orodha ya Kukagua:**
+**Orodha ya ukaguzi:**
 1. ✅ Je, amri ya seva ni sahihi?
-2. ✅ Je, utegemezi wote umewekwa?
-3. ✅ Njia ya seva ni kamili au ni jamaa na saraka ya sasa?
-4. ✅ Je, mabadiliko ya mazingira yanayohitajika yamewekwa?
+2. ✅ Je, vitegemezi vyote vimesakinishwa?
+3. ✅ Je, njia ya seva ni kamili au inahusiana na saraka ya sasa?
+4. ✅ Je, vigeu vya mazingira vinavyohitajika vimewekwa?
 
-**Hatua za kurekebisha:**
+**Hatua za utatuzi:**
 ```bash
-# Jaribu seva kwa mkono kwanza
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Angalia kwa makosa ya kuingiza
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Thibitisha MCP SDK imewekwa
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### Tukio 2: Zana Hazionekani
+### Tukio la 2: Zana Hazionekani
 
-**Dalili:** Kichupo cha zana kinaonyesha orodha tupu
+**Dalili:** Kichupo cha Zana kinaonyesha orodha tupu
 
 **Sababu zinazowezekana:**
-1. Zana hazijasajiliwa wakati wa kuanzishwa kwa seva
-2. Seva iliharibika baada ya kuanzishwa
-3. Msimamizi wa `tools/list` anarudisha safu tupu
+1. Zana hazikusajiliwa wakati wa uanzishaji wa seva
+2. Seva ilianguka baada ya kuanza
+3. `tools/list` kidhibiti kinachorejesha safu tupu
 
-**Hatua za kurekebisha:**
-1. Kagua rekodi ya ujumbe kwa jibu la `tools/list`
-2. Ongeza kurekodi katika msajili wa zana zako
-3. Thibitisha kuwa maandiko ya `@mcp.tool()` yapo (Python)
+**Hatua za utatuzi:**
+1. Angalia kumbukumbu ya ujumbe kutafuta `tools/list` jibu
+2. Ongeza kumbukumbu kwenye msimbo wa usajili wa zana yako
+3. Thibitisha kuwa `@mcp.tool()` viambishi vya mapambo vipo (Python)
 
-### Tukio 3: Chombo Kinarejesha Hitilafu
+### Tukio la 3: Zana Hurejesha Hitilafu
 
-**Dalili:** Kuitwa kwa chombo kurudisha jibu la hitilafu
+**Dalili:** Wito wa zana hurejesha jibu la hitilafu
 
-**Mbinu ya kurekebisha:**
-1. Soma ujumbe wa makosa kwa makini
-2. Angalia aina za vigezo zililingana na mfumo
-3. Ongeza jaribu/shika na ujumbe wa makosa ya kina
-4. Kagua rekodi za seva kwa taarifa za mfululizo wa makosa
+**Mbinu ya utatuzi:**
+1. Soma ujumbe wa hitilafu kwa makini
+2. Hakikisha aina za vigezo zinalingana na skima
+3. Ongeza try/catch yenye ujumbe wa hitilafu wenye maelezo
+4. Angalia kumbukumbu za seva kutafuta ufuatiliaji wa mrundikano
 
-**Mfano wa kuboresha utunzaji wa makosa:**
+**Mfano wa ushughulikiaji bora wa hitilafu:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Mantiki ya chombo hapa
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Tukio 4: Yaliyomo ya Rasilimali YEmpty
+### Tukio la 4: Maudhui ya Rasilimali ni Tupu
 
-**Dalili:** Rasilimali inarudisha lakini yaliyomo ni tupu au ni sifuri
+**Dalili:** Rasilimali inarejeshwa lakini maudhui ni tupu au null
 
-**Orodha ya Kukagua:**
+**Orodha ya ukaguzi:**
 1. ✅ Njia ya faili au URI ni sahihi
 2. ✅ Seva ina ruhusa ya kusoma rasilimali
-3. ✅ Maudhui ya rasilimali yanarudishwa ipasavyo
+3. ✅ Maudhui ya rasilimali yanarejeshwa ipasavyo
 
 ---
 
-## Vipengele vya Juu vya Inspector
+## Vipengele vya Kina vya Inspector
 
-### Vichwa Maalum (SSE)
+### Vichwa Maalum (HTTP na SSE)
+
+Amri hizi hutumia tokeni ya mfano. Epuka kupitisha vitambulisho halisi kwenye
+mstari wa amri, ambako michakato mingine au historia ya ganda vinaweza kuvifichua.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Uandikishaji wa kina (Verbose Logging)
+### Ufuatiliaji wa Mrundikano kwa Hitilafu za Inspector
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
 
-### Kurekodi Vikao
+`MCP_DEBUG` (au `DEBUG`) hufanya Inspector ichapishe ufuatiliaji kamili wa mrundikano inaposhindwa. Ili kuona seva yako inachofanya, angalia matokeo yake ya stderr, ambayo Inspector huonyesha kwenye kiolesura cha wavuti, na ujumbe kwenye paneli ya historia.
 
-Inspector inaweza kutoa rekodi za ujumbe kwa uchambuzi wa baadaye:
-1. Bonyeza **Export Log** kwenye paneli ya ujumbe
-2. Hifadhi faili la JSON
-3. Shiriki na wanateam kwa ajili ya kurekebisha hitilafu
+### Kurekodi Vipindi
 
----
-
-
-## Mazoezi Bora
-
-1. **Jaribu mapema na mara kwa mara** - Tumia Inspector wakati wa maendeleo, si tu wakati vitu vinavunjika
-2. **Anza kwa urahisi** - Jaribu muunganisho wa msingi kabla ya simu za zana ngumu
-3. **Angalia schema** - Makosa mengi hutokea kutokana na kutofanana kwa aina za vigezo
-4. **Soma ujumbe wa makosa** - Makosa ya MCP kawaida ni ya kueleweka
-5. **Weka Inspector wazi** - Husaidia kugundua matatizo unapoendelea kuendeleza
+Inspector inaweza kuhamisha kumbukumbu za ujumbe kwa ajili ya uchambuzi wa baadaye:
+1. Bofya **Hamisha Kumbukumbu** kwenye paneli ya ujumbe
+2. Hifadhi faili ya JSON
+3. Kabla ya kushiriki, ondoa vitambulisho, tokeni, data binafsi na taarifa nyingine
+   nyeti kwenye kumbukumbu.
 
 ---
 
-## Nini Kifuatacho
+## Mbinu Bora
 
-Umeumaliza Moduli 3: Kuanzisha! Endelea na mafunzo yako:
-
-- [Moduli 4: Utekelezaji wa Kivitendo](../../04-PracticalImplementation/README.md)
+1. **Jaribu mapema na mara kwa mara** - Tumia Inspector wakati wa uendelezaji, si matatizo yanapotokea tu
+2. **Anza kwa urahisi** - Jaribu muunganisho wa msingi kabla ya miito changamano ya zana
+3. **Angalia skima** - Hitilafu nyingi hutokana na kutolingana kwa aina za vigezo
+4. **Soma ujumbe wa hitilafu** - Hitilafu za MCP kwa kawaida hueleza tatizo
+5. **Acha Inspector ikiwa wazi** - Husaidia kugundua matatizo unapounda
 
 ---
 
-## Rasilimali Zaidi
+## Muhtasari
 
-- [Hazina ya MCP Inspector GitHub](https://github.com/modelcontextprotocol/inspector)
-- [Ufafanuzi wa MCP - Ujumbe za Itifaki](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Ufafanuzi wa JSON-RPC 2.0](https://www.jsonrpc.org/specification)
+Inspector hukusaidia kugundua na kuita vipengele vya seva na kuchunguza
+majibu. Tumia hali ya itifaki ya kisasa kwa mifano ya somo hili.
+
+## Kagua uelewa wako
+
+1. Inspector huonyesha nini unapoorodhesha zana?
+2. Je, wito wa zana wa ndani uliofanikiwa unathibitisha kuwa utumaji wa mbali ni salama?
+
+Orodha ya zana hueleza zana zinazopatikana kwenye seva. Wito uliofanikiwa husaidia
+kukagua utendaji, lakini hauthibitishi usalama wa utumaji wa mbali.
+
+## Kinachofuata
+
+Endelea hadi [Usalama wa MCP](../../02-Security/README.md). Kisha jifunze
+[uthibitishaji rahisi](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), na
+[usalama wa Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Baada ya hapo, rudi kwenye [majaribio](../08-testing/README.md) na
+[utumaji](../09-deployment/README.md).
+
+---
+
+## Nyenzo za Ziada
+
+- [Hazina ya MCP Inspector kwenye GitHub](https://github.com/modelcontextprotocol/inspector)
+- [Vipimo vya MCP - Ujumbe wa Itifaki](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Vipimo vya JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 ---
 

@@ -1,7 +1,23 @@
-Här är lösningarna för varje runtime:
-- [Python](./python/README.md)
+# Dokumentation för klientlösningar
 
-För dokumentation i editorn och Copilot-integration, se [Scenario 3: In-Editor Docs med MCP Server i VS Code](./scenario3/README.md) (fungerar med alla runtime).
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, vänligen observera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+Börja med [fallstudien](../README.md) för mål och övningar.
+Den [Python-lösningen](./python/README.md) kör offlinebaserad sökning och
+studieplanering; den kräver Python 3.10 eller senare och installation av paket. Avsätt 45–90
+minuter för fallstudien, exklusive konfiguration och nedladdningar.
+
+För den valfria redigerargrenen, se [dokumentationen i VS Code](./scenario3/README.md);
+den använder en fjärrtjänst i stället för den lokala Python-demonstrationen.
+
+När du har kört Python-sökningen kontrollerar du att utdata visar `OFFLINE DEMO`.
+Om den inte startar, se [felsökningsstegen för Python](./python/README.md#troubleshooting).
+Gå tillbaka till [fallstudien](../README.md#check-your-understanding) för att jämföra
+det lokala och fjärrbaserade beteendet.
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

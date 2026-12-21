@@ -1,153 +1,226 @@
-## Testovanie a ladenie
+# Testovanie a ladenie
 
-Predtým, než začnete testovať svoj MCP server, je dôležité porozumieť dostupným nástrojom a najlepším praktikám ladenia. Efektívne testovanie zabezpečí, že váš server bude fungovať podľa očakávaní a pomôže vám rýchlo identifikovať a vyriešiť problémy. Nasledujúca časť popisuje odporúčané prístupy na validáciu vašej MCP implementácie.
+Táto lekcia sa riadi špecifikáciou [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Úroveň:** Stredne pokročilá. **Odhadovaný čas:** 45–90 minút bez započítania nastavenia.
+**Predpoklad:** [Inspector](../13-mcp-inspector/README.md) a bezpečnostnou
+fázou opísanou v [učebnej ceste](../README.md#your-learning-path).
+
+**Postup:**
+[Predchádzajúce: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Nasledujúce: Nasadenie](../09-deployment/README.md).
+
+Skôr než začnete testovať svoj server MCP, je dôležité porozumieť dostupným nástrojom a osvedčeným postupom pri ladení. Efektívne testovanie zabezpečí, že sa server správa podľa očakávaní, a pomôže vám rýchlo identifikovať a vyriešiť problémy. Nasledujúca časť opisuje odporúčané postupy na overenie implementácie MCP.
 
 ## Prehľad
 
-Táto lekcia pokrýva, ako vybrať správny testovací prístup a najefektívnejší testovací nástroj.
+V tejto lekcii sa dozviete, ako vybrať správny prístup k testovaniu a najúčinnejší testovací nástroj.
 
-## Ciele učenia
+Pripnutá [brána upstreamu](../../.github/conformance/README.md) teraz testuje
+obe roly: 37 povinných scenárov servera a 32 povinných scenárov klienta Python SDK
+pomocou negatívnych kontrol a uchovaných dôkazov na úrovni prenosu. Úspešná úloha servera, ktorá zohľadňuje základný stav, stále uvádza známe zlyhania; nejde o čistý
+výsledok testu zhody. Brána klienta nemá základný stav zlyhaní a jej zdokumentovaná
+výnimka pre zastaraný mock nie je dôkazom o prenose z júla.
+Jej zdokumentovaná výnimka pre zastaraný mock nie je dôkazom o prenose z júla.
 
-Po skončení tejto lekcie budete vedieť:
+## Ciele vzdelávania
+
+Na konci tejto lekcie budete vedieť:
 
 - Opísať rôzne prístupy k testovaniu.
-- Používať rôzne nástroje na efektívne testovanie svojho kódu.
+- Efektívne testovať kód pomocou rôznych nástrojov.
 
 
-## Testovanie MCP serverov
+## Testovanie serverov MCP
 
-MCP poskytuje nástroje, ktoré vám pomôžu testovať a ladiť vaše servery:
+MCP poskytuje nástroje, ktoré vám pomôžu testovať a ladiť servery:
 
-- **MCP Inspector**: Nástroj príkazového riadku, ktorý môžete spúšťať ako CLI nástroj aj ako vizuálny nástroj.
-- **Manuálne testovanie**: Môžete použiť nástroj ako curl na spúšťanie webových požiadaviek, ale stačí akýkoľvek nástroj schopný vykonávať HTTP požiadavky.
-- **Jednotkové testovanie**: Je možné použiť váš preferovaný testovací rámec na testovanie funkcií servera aj klienta.
+- **MCP Inspector**: Nástroj príkazového riadka, ktorý možno spustiť ako nástroj CLI aj ako vizuálny nástroj.
+- **Manuálne testovanie**: Na odosielanie webových požiadaviek môžete použiť nástroj ako curl, no poslúži akýkoľvek nástroj schopný pracovať s HTTP.
+- **Jednotkové testovanie**: Funkcie servera aj klienta môžete testovať pomocou preferovaného testovacieho frameworku.
 
-### Použitie MCP Inspectora
+### Používanie MCP Inspector
 
-Použitie tohto nástroja sme opísali v predchádzajúcich lekciách, ale poďme si o ňom povedať stručne vo vysokej úrovni. Je to nástroj postavený v Node.js a môžete ho použiť zavolaním vykonateľného súboru `npx`, ktorý si nástroj dočasne stiahne a nainštaluje a po spustení vášho požiadavku sa sám vyčistí.
+Inspector je vytvorený pomocou Node.js. Príkaz `npx` môže stiahnuť balík
+ak ešte nie je dostupný lokálne; npm môže stiahnutý balík uložiť do vyrovnávacej pamäte.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) vám pomáha:
+Nástroj [MCP Inspector](https://github.com/modelcontextprotocol/inspector) vám pomôže:
 
-- **Objaviť schopnosti servera**: Automaticky zistiť dostupné zdroje, nástroje a výzvy
-- **Testovať vykonávanie nástrojov**: Vyskúšať rôzne parametre a vidieť odpovede v reálnom čase
-- **Zobraziť metadata servera**: Skontrolovať informácie o serveri, schémy a konfigurácie
+- **Zisťovať možnosti servera**: Automaticky rozpoznať dostupné zdroje, nástroje a výzvy
+- **Testovať vykonávanie nástrojov**: Vyskúšať rôzne parametre a zobrazovať odpovede v reálnom čase
+- **Zobrazovať metadáta servera**: Skontrolovať informácie o serveri, schémy a konfigurácie
 
-Typický priebeh spustenia nástroja vyzerá takto:
+Vytvorte [prvý server v TypeScripte](../01-first-server/solution/typescript/README.md)
+a z jeho adresára spustite nasledujúci príkaz:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Príkaz vyššie spustí MCP a jeho vizuálne rozhranie a otvorí lokálne webové rozhranie vo vašom prehliadači. Môžete očakávať zobrazenie dashboardu zobrazujúceho vaše registrované MCP servery, ich dostupné nástroje, zdroje a výzvy. Rozhranie vám umožňuje interaktívne testovať vykonávanie nástrojov, skúmať metadata servera a sledovať odpovede v reálnom čase, čo uľahčuje validáciu a ladenie vašich implementácií MCP serverov.
+Tento príkaz spustí Inspector a vybraný lokálny server. Prejdite na
+zobrazený odkaz na webové rozhranie, vyberte modernú éru protokolu a
+pripojte sa, aby ste mohli skontrolovať nástroje, zdroje a výzvy servera.
 
-Takto to môže vyzerať: ![Inspector](../../../../translated_images/sk/connect.141db0b2bd05f096.webp)
+Nasledujúci obrázok zobrazuje Inspector 0.10.2 pred pripojením lokálneho servera;
+aktuálne rozhranie sa môže líšiť.
 
-Tento nástroj môžete tiež spustiť v režime CLI, kde pridáte atribút `--cli`. Tu je príklad spustenia nástroja v "CLI" režime, ktorý vypíše všetky nástroje na serveri:
+![Staršia verzia Inspector zobrazujúca nepripojený server Node cez stdio.](../../../../translated_images/sk/connect.141db0b2bd05f096.webp)
+
+Tento nástroj môžete spustiť aj v režime CLI; v takom prípade pridajte atribút `--cli` . Tu je príklad spustenia nástroja v režime „CLI“, ktorý vypíše všetky nástroje na serveri:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+Ak váš register npm nenájde Inspector 2.18.0, použite
+[pokyny na zostavenie zo zdrojového kódu](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ako alternatívu dostupnú iba cez CLI.
 
 ### Manuálne testovanie
 
-Okrem spustenia nástroja inspector na testovanie schopností servera je ďalším podobným prístupom spustenie klienta schopného využívať HTTP napríklad curl.
+Okrem testovania možností servera pomocou nástroja Inspector môžete použiť aj podobný prístup a spustiť klienta schopného pracovať s HTTP, napríklad curl.
 
-S curl môžete testovať MCP servery priamo pomocou HTTP požiadaviek:
+Moderné požiadavky HTTP sú nezávislé. Neexistuje inicializačné nadviazanie spojenia ani
+ID relácie protokolu. Spustite [základný server TypeScript s autentifikáciou](../11-simple-auth/code/basic/typescript/README.md)
+na adrese `http://127.0.0.1:8000/mcp`, pričom nastavte `MCP_TOKEN` na lokálne vygenerované
+tajné údaje v oboch shelloch. Nasledujúci príklad Bash používa curl; v PowerShelli
+použite `curl.exe` a zodpovedajúcu syntax premenných prostredia.
 
 ```bash
-# Príklad: Metadáta testovacieho servera
-curl http://localhost:3000/v1/metadata
-
-# Príklad: Spustiť nástroj
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Ako vidíte z uvedeného použitia curl, používate POST požiadavku na vyvolanie nástroja pomocou dátového objektu obsahujúceho názov nástroja a jeho parametre. Použite prístup, ktorý vám najviac vyhovuje. CLI nástroje sú obecne rýchlejšie a umožňujú ich použitie v skriptoch, čo môže byť užitočné v CI/CD prostredí.
+Úspešné výsledky prenosu obsahujú `resultType: "complete"`. Zisťovanie a zoznamy
+obsahujú aj metadáta vyrovnávacej pamäte, napríklad `ttlMs` a `cacheScope`. Pomocné metódy Inspector a SDK
+môžu tieto polia normalizovať a odstrániť: pri overovaní zmluvy prenosu
+skontrolujte nespracované odpovede. Nepodporované revízie vracajú chybu
+`-32022`. Chýbajúce prihlasovacie údaje vracajú HTTP 401; odmietnuté hlavičky Host a Origin
+vracajú 403. Ukážka nesprístupňuje samostatný prúd GET.
+
+Použite [automatizovanú JS/TS sadu testov protokolu](../tests/javascript/README.md) na
+opakované overovanie týchto zmlúv bez cloudových prihlasovacích údajov.
 
 ### Jednotkové testovanie
 
-Vytvorte jednotkové testy pre vaše nástroje a zdroje, aby ste zabezpečili, že fungujú podľa očakávaní. Tu je príklad testovacieho kódu.
+Vytvorte jednotkové testy pre svoje nástroje a zdroje a overte, že fungujú podľa očakávaní. Tu je ukážkový testovací kód.
+Nainštalujte [spoločné požiadavky na testovanie Pythonu](../tests/python/README.md),
+uložte tento príklad ako `test_example.py`a spustite ho v rovnakom prostredí:
 
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# Označte celý modul pre asynchrónne testy
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Vytvorte niekoľko testovacích nástrojov
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Testovať bez parametra kurzora (vynechané)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Testovať s kurzorom=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Testovať s kurzorom ako reťazec
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Testovať s kurzorom ako prázdny reťazec
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+```sh
+python -m pytest -q test_example.py
 ```
 
-Predchádzajúci kód robí nasledovné:
+Úspešné spustenie oznámi jeden test.
 
-- Využíva rámec pytest, ktorý umožňuje vytvárať testy ako funkcie a používať assert príkazy.
-- Vytvára MCP server s dvoma rôznymi nástrojmi.
-- Používa príkaz `assert` na kontrolu, či sú splnené určité podmienky.
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-Pozrite si [celý súbor tu](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-S daným súborom môžete testovať vlastný server, aby ste mali istotu, že schopnosti sú vytvorené tak, ako majú byť.
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
-Všetky hlavné SDK majú podobné testovacie sekcie, takže ich môžete prispôsobiť vašej vybranej runtime platforme.
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-## Príklady
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
 
-- [Java Kalkulačka](../samples/java/calculator/README.md)
-- [.Net Kalkulačka](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulačka](../samples/javascript/README.md)
-- [TypeScript Kalkulačka](../samples/typescript/README.md)
-- [Python Kalkulačka](../../../../03-GettingStarted/samples/python)
+Predchádzajúci kód vykonáva tieto činnosti:
 
-## Dodatočné zdroje
+- Využíva framework pytest, ktorý umožňuje vytvárať testy ako funkcie a používať príkazy assert.
+- Vytvára server MCP s `add` nástrojom.
+- Používa príkaz `assert` na overenie, že sú splnené určité podmienky.
+
+Ďalšie príklady nájdete v časti [Testy metód zoznamu Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
+
+Na základe uvedeného súboru môžete otestovať vlastný server a overiť, či sa jeho možnosti vytvárajú podľa očakávaní.
+
+Všetky hlavné súpravy SDK majú podobné časti o testovaní, takže ich môžete prispôsobiť zvolenému prostrediu.
+
+### Tri nástroje, tri otázky
+
+Úspešný výsledok jedného nástroja neodpovedá na otázku iného nástroja:
+
+| Dôkaz | Na akú otázku odpovedá | Čo nedokazuje |
+| --- | --- | --- |
+| Úspešné volanie v Inspector 2.18.0 | Dokáže sa tento klient spojiť s týmto serverom a raz získať výsledok? | Ktorá revízia protokolu sa použila alebo ako server spracúva nesprávne vstupy |
+| Obnovenie balíkov | Nainštalovala sa pripnutá verzia SDK? | Že kód používa moderné API alebo vyjednáva `2026-07-28` |
+| Úspešný scenár testu zhody upstreamu | Spĺňa server jednu konkrétnu požiadavku špecifikácie? | Že sú vaše nástroje správne alebo že prejdú aj nevykonané scenáre |
+
+Tento repozitár spúšťa v CI pripnutú bránu upstreamových testov zhody. Sprievodca
+[bránou testov zhody](../../.github/conformance/README.md) uvádza presnú
+verziu balíka, revíziu a scenáre a obsahuje zámerne pokazený
+server, ktorý musí spôsobiť zlyhanie úlohy. Použite ho ako vzor pre vlastné CI: pripnite
+súpravu testov, zaznamenajte spustené scenáre a ponechajte jednu negatívnu testovaciu vzorku.
+
+## Overte si porozumenie
+
+Prečo testovať neplatný argument nástroja? Overíte tým, že neplatný vstup vyvolá
+chybu namiesto toho, aby sa považoval za úspešný výsledok.
+
+## Zhrnutie
+
+Na interaktívne skúmanie použite Inspector, na podrobnosti o prenose surové HTTP a
+na opakovateľné kontroly automatizované testy.
+
+## Ukážky 
+
+- [Kalkulačka v jazyku Java](../samples/java/calculator/README.md)
+- [Kalkulačka v jazyku .NET](../samples/csharp/README.md)
+- [Kalkulačka v jazyku JavaScript](../samples/javascript/README.md)
+- [Kalkulačka v jazyku TypeScript](../samples/typescript/README.md)
+- [Kalkulačka v jazyku Python](../samples/python/README.md)
+
+## Ďalšie zdroje
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Čo bude ďalej
+## Čo ďalej
 
-- Ďalej: [Deployment](../09-deployment/README.md)
+- Nasledujúce: [Nasadenie](../09-deployment/README.md)
 
 ---
 

@@ -1,636 +1,338 @@
-# Real-Time Data Streaming အတွက် Model Context Protocol
+# MCP မှတစ်ဆင့် အချိန်နှင့်တစ်ပြေးညီ ဒေတာများကို လုပ်ဆောင်ပါ
 
-## ပြောကြားချက်
+> ဤသင်ခန်းစာသည် [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ယနေ့ခေတ်၏ ဒေတာအခြေပြု လောက၌၊ စီးပွားရေးလုပ်ငန်းများနှင့် လျင်မြန် စီမံချက်ချ ရေးအတွက် သတင်းအချက်အလက်များကို ချက်ချင်း ရယူရန် လိုအပ်သည်၊ ထိုကြောင့် real-time data streaming သည် မရှိမဖြစ် လိုအပ်လာသည်။ Model Context Protocol (MCP) သည် ဤ real-time streaming လုပ်ငန်းစဉ်များကို အဆင်ပြေပြီးစေပြီး ဒေတာကို ထိရောက်စွာ ပြုလုပ်ခြင်း၊ စနစ် အကျိုးသက်ရောက်မှု တိုးတက်စေရန်နှင့် context တိကျမှု ထိန်းသိမ်းမှုများကို အနည်းဆုံး အပိုင်းပိုင်း ကျဆင်းခြင်း မရှိစေဘဲ တိုးတက်ကောင်းမွန်အောင် ဆောင်ရွက်ပေးသည့် နည်းပညာ တစ်ရပ်ဖြစ်သည်။
+လုပ်ဆောင်နိုင်သော ဥပမာများတွင် Python **3.13.17** နှင့် `mcp` **2.3.0** မှ
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-ဒီမော်ဂျူးသည် MCP သည် AI မော်ဒယ်များ၊ streaming platforms နှင့် applications များအကြား context ကို စံသတ်မှတ်ချက်ဖြင့် စီမံခန့်ခွဲပုံကို ပံ့ပိုးပေးကာ real-time data streaming ကို ဘယ်လို ပြောင်းလဲတိုးတက်စေသည်ကို ဖော်ပြသည်။
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းခြေ မိနစ် ၆၀–၁၂၀**, တပ်ဆင်ခြင်း၊ ဒေါင်းလုဒ်လုပ်ခြင်း၊
+နှင့် cloud ပံ့ပိုးမှုများ ပြင်ဆင်ခြင်း မပါဝင်ပါ။ [Module 09](../../09-CaseStudy/README.md)
+ကို ပြီးမြောက်အောင်လုပ်ပြီး [ပြည်တွင်း စမ်းသပ်မှုပတ်ဝန်းကျင်](../README.md#run-and-validate).
+တစ်ခုကို ပြင်ဆင်ပါ။ Broker ဆိုသည်မှာ အက်ပ်များအကြား event များကို လက်ခံပြီး ဖြန့်ဝေပေးသည့် ဝန်ဆောင်မှုတစ်ခုဖြစ်သည်။
+Pulsar subscription တစ်ခုသည် consumer များက မက်ဆေ့ချ်များကို မည်သို့မျှဝေပြီး အတည်ပြုမည်ကို သတ်မှတ်ပေးသည်။
+Server-sent event (SSE) များသည် server တစ်ခုက HTTP မှတစ်ဆင့် event များ ပေးပို့နိုင်သည့် နည်းလမ်းဖြစ်သည်။
 
-## Real-Time Data Streaming အသိပညာအကြောင်း
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-Real-time data streaming သည် ဒေတာများကို ဆက်တိုက် ဖြန့်ဝေခြင်း၊ ျပုလုပ်ခြင်းနှင့် စုပေါင်း လေ့လာခြင်းကို ချက်ချင်းလုပ်ဆောင်နိုင်ရန် နည်းပညာ နယ်ပယ်ဖြစ်ပြီး၊ စနစ်များကို ပြောင်းလဲသည့် ဒေတာအသစ်များကို ချက်ချင်း အဖြေပြန်နိုင်စေသည်။ ရိုးရာ batch processing နည်းလမ်းသည် အတည်ပြုထားသော ဒေတာစုကို သုံးစွဲသော်လည်း streaming သည် ဆက်ရောက်လျက်ရှိသော ဒေတာများကို ချက်ချင်း ပြုလုပ်ခြင်းဖြင့် နည်းဗျူဟာကွဲ ပြောဆိုချက်များနှင့် လုပ်ဆောင်ချက်များကို နည်းပညာ အတိုင်းအတာနည်း ဖြစ်စေသည်။
+- Broker ဒေတာစီးဆင်းမှုနှင့် MCP တုံ့ပြန်မှုစီးဆင်းမှုကို ခွဲခြားသိရှိပါ။
+- တောင်းဆိုမှုတစ်ခုနှင့် သက်ဆိုင်သည့် တိုးတက်မှုအချက်အလက်ဖြင့် ကန့်သတ်ထားသော event အစုတစ်စုကို လုပ်ဆောင်ပါ။
+- ဖိအားပြန်တုံ့ပြန်မှု၊ ပယ်ဖျက်ခြင်း၊ အစီအစဉ်ထိန်းသိမ်းခြင်းနှင့် ပြန်လည်ဖွင့်ခြင်းဆိုင်ရာ မူဝါဒများကို အသုံးချပါ။
+- task handle၊ subscription နှင့် တောင်းဆိုမှုတိုးတက်မှုတို့အနက် တစ်ခုကို ရွေးချယ်ပြီး
+  တစ်ခုစီ၏ ချို့ယွင်းမှုမှ ပြန်လည်ထူထောင်ပါ။
+- Kafka/နှင့်
 
-### Real-Time Data Streaming ၏ အခြေခံ အယူအဆများ -
+## Pulsar ပေါင်းစည်းမှုကို အပြန်အလှန်အသုံးပြုနိုင်သော MCP endpoint နောက်ကွယ်တွင် ဒီဇိုင်းဆွဲပါ။
 
-- **ဆက်တိုက် ဒေတာစီးဆင်းမှု**: တစ်ဖြည်းဖြည်း မပြီးဆုံးသော၊ ပွင့်လင်းကြားဖြတ်မှု မရှိသော အဖြစ်ဖြစ်မှုများ သို့မဟုတ် မှတ်တမ်းများကို ဆက်တိုက် ပြုလုပ်ခြင်း
-- **နိမ့်ဆုံး နောက်ကျမှု ဖြေရှင်းမှု**: ဒေတာထုတ်လုပ်ခြင်းနှင့် ဖြန့်ဝေပေးခြင်း အကြား ဖြစ်ပေါ်ချိန်ကို အနည်းဆုံးလျှော့ချခြင်း
-- **တိုးချဲ့နိုင်မှု**: streaming ဘာသာရပ်သည် ဒေတာ ပမာဏနှင့်မြန်နှုန်း ပြောင်းလဲမှုကို ကိုင်တွယ်နိုင်ဖို့ လိုအပ်သည်
-- **ပြဿနာခံနိုင်မှု**: လုပ်ဆောင်ချက်မှားယွင်းမှုများကိုခံနိုင်ရည်ရှိစေကာ ချက်ချင်း ဒေတာလည်ပတ်မှု ချ်နိုင်သော စနစ်ဖြစ်စေရန်လို
-- **အခြေအနေထိန်းသိမ်းထားမှု**: အရေးပါသော လေ့လာမှုအတွက် အခြေအနေကို တစ်စဉ်တစ်ခု ပေါ်တွင် ထိန်းသိမ်းထားရမည်။
+ဥပမာကို `stream_observations` နှင့်
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)တွင် စတင်ပါ။ ၎င်းသည် စမ်းသပ်ဖန်တီးထားသော observation ၁ ခုမှ ၁၀ ခုအထိကို လုပ်ဆောင်ပြီး တစ်ခုစီအပြီးတွင် တိုးတက်မှုကို သတင်းပို့ကာ နောက်ဆုံး
+ဖွဲ့စည်းပုံကျသော ရလဒ်ကို ပြန်ပေးသည်။ စမ်းသပ်ဖန်တီးထားသော တန်ဖိုးများသည် တိကျစွာ သတ်မှတ်ထားသော fixture များဖြစ်ပြီး
+broker ချို့ယွင်းသည့်အခါ အသုံးပြုမည့်
+ထုတ်လုပ်မှုပတ်ဝန်းကျင်အတွက် အစားထိုးနည်းလမ်း မဟုတ်ပါ။
 
-### Model Context Protocol နှင့် Real-Time Streaming
+မှ `05-AdvancedTopics`:
 
-Model Context Protocol (MCP) သည် real-time streaming ပတ်ဝန်းကျင်များတွင်အရေးကြီးသော ပြဿနာများကိုဖြေရှင်းပေးသည်-
-
-1. **Contextual Continuity**: MCP သည် context ကို တရားဝင်အတိုင်း အချိုးချုပ်ထားခြင်းဖြင့် AI မော်ဒယ်များနှင့် ပြုလုပ်ထုတ်လုပ်ရေး nodes များအကြား သက်ဆိုင်ရာ သမိုင်းတရားနှင့် ပတ်ဝန်းကျင် context ကို ရရှိနိုင်စေသည်။
-2. **ထိရောက်သော အခြေအနေစီမံခြင်း**: context ပေးပို့ခြင်းအတွက် စံသတ်မှတ်ခြင်းဖြင့် streaming pipeline တွင် state များကို ထိန်းသိမ်းခြင်း overhead ကို လျော့ချပေးသည်။
-3. **သဟဇာတမှု**: MCP သည် အမျိုးမျိုးရှိသော streaming နည်းပညာများနှင့် AI မော်ဒယ်များအကြား context မျှဝေရေးတွင် တူညီသောဘာသာစကားကို ဖန်တီး၍ ပိုမိုတိုးတက်ပြီး ချဲ့ထွင်နိုင်သော ဇစ်လမ်းများ ဖြစ်လာစေသည်။
-4. **Streaming အတွက် ပြုပြင်ပြီးသော Context**: MCP လက်တွေ့အသုံးပြုမှုများသည် real-time ဆုံးဖြတ်ချက်များအတွက် သက်ဆိုင်ရာ context အချက်များကို ဦးစားပေးထားနိုင်ပြီး စွမ်းဆောင်ရည်နှင့် တိကျမှုပေါင်းစပ်ပြီး တိုးတက်စေသည်။
-5. **အဆင့်မြှင့် ပြုလုပ်မှု**: MCP ၏ သင့်တော်သော context စီမံခန့်ခွဲမှုဖြင့် streaming စနစ်များသည် ဒေတာမှလူ့အခြေအနေများနှင့် ပုံစံများပြောင်းလဲမှုအပေါ်တွင် ဆက်လက်ညီမျှစွာ ပြုပြင်မှု ပြုလုပ်နိုင်စေသည်။
-
-IoT စက်လုံးများမှ စ က ပြီး ငွေကြေးအရောင်းအဝယ်စနစ်များထိ၊ MCP အပြည့်အစုံဖြင့် streaming နည်းပညာကို ပေါင်းစည်းခြင်းဖြင့် ပိုမိုထက်မြက်သော၊ context အသိပညာ နဲ့ပြည့်စုံသော လုပ်ဆောင်ချက်များကို လက်ရှိ ဖြစ်ရပ်များအတွက် အကြောင်းပြု၍ တုံ့ပြန်နိုင်စေသည်။
-
-## သင်ယူစရာ ရည်ရွယ်ချက်များ
-
-ဤ သင်ခန်းစာ အတွင်း သင်သည်-
-
-- real-time data streaming ၏ အခြေခံအဆင့်နှင့် စိန်ခေါ်မှုများကို နားလည်နိုင်မည်
-- Model Context Protocol (MCP) သည် real-time data streaming ကို မည်သို့ တိုးတက်စေသည်ဆိုတာ ရှင်းလင်း ပြောကြားနိုင်မည်
-- Kafka နှင့် Pulsar ကဲ့သို့ နာမည်ကြီး framework များကို အသုံးပြု၍ MCP အခြေခံ streaming ဖြေရှင်းချက်များ တည်ဆောက်နိုင်မည်
-- MCP အသုံးပြု၍ ချို့ယွင်းမှုကိုခံနိုင်ရည်ရှိပြီး၊ အမြန်နှုန်းမြင့် streaming architecture များကို ဒီဇိုင်းပြုပြင် နှင့် မြှင့်တင်နိုင်မည်
-- MCP အယူအဆများကို IoT၊ ငွေကြေးကုန်သွယ်မှုနှင့် AI မောင်းနေသော ဒေတာခွဲခြမ်းစိတ်ဖြာမှု အတွက် အထောက်အကူပြုနိုင်မည်
-- MCP အခြေပြု streaming နည်းပညာများ၏ အနာဂတ် သွင်ပြင်လက္ခဏာအသစ်များကို သုံးသပ်နိုင်မည်
-
-### ဒီဖinition နှင့် အဓိပ္ပာယ်
-
-Real-time data streaming သည် ဒေတာကို အနည်းဆုံး နောက်ကျမှုဖြင့် ဆက်တိုက်ထုတ်လုပ်၊ ပြုလုပ်ပြီး ပို့ဆောင်ပေးခြင်းဟု ဆိုနိုင်သည်။ batch processing ကဲ့သို့ အုပ်စုလိုက် စုဆောင်း၍ ပြုလုပ်ခြင်းမဟုတ်ဘဲ streaming သည် ပြေးပေါက်လာသည့် ဒေတာကို တစ်ချက်ချင်း အသုံးချနိုင်စေရန် ဖြစ်သည်။
-
-Real-time data streaming ၏ အဓိက လက္ခဏာများမှာ-
-
-- **နိမ့်သော နောက်ကျမှု**: 毫秒 (မီလီစက္ကန့်) မှ စက္ကန့်အတွင်း ဒေတာကို ချက်ချင်း လုပ်ဆောင်ခြင်း
-- **ဆက်တိုက်ဒေတာစီးဆင်းမှု**: မတားဆီးသော ဒေတာများ လမ်းကြောင်းမှတဆင့် ထွက်လာခြင်း
-- **ချက်ချင်း ပြုလုပ်ခြင်း**: ဒေတာရောက်ချိန်မှ မကြာခင်တွင် စစ်ဆေးခြင်း
-- **ဖြစ်စဉ် အခြေပြု လုပ်ဆောင်ချက်**: ဖြစ်စဉ်အဖြစ်များအပေါ် အချက်အလက်ပြန်လည်တုံ့ပြန်ခြင်း
-
-### ရိုးရာ Data Streaming ရှုပ်ထွေးမှုများ
-
-ရိုးရာ streaming နည်းလမ်းများတွင် အောက်ပါ ကန့်သတ်ချက်များ ရှိသည်-
-
-1. **Context ပျောက်ဆုံးခြင်း**: ဖြန့်ဝေထားသောစနစ်များအတွင်း context ထိန်းသိမ်းရာမှာ အခက်အခဲ
-2. **တိုးချဲ့နိုင်မှု ပြဿနာများ**: ဒေတာ အမျိုးအစားနှင့် မြန်နှုန်းများမှာ အလွန်မတူညီရန်တွင် တိုးချဲ့ရန် ခက်ခဲမှု
-3. **ဆက်သွယ်မှု ရှုပ်ထွေးမှု**: စနစ်ကွာဟထားမှုများကြား အတူတကွလုပ်ဆောင်ရာတွင် ခက်ခဲမှုများ
-4. **နောက်ကျမှု စီမံခန့်ခွဲမှု**: throughput နှင့် ရက်ရှည် တုံ့ပြန်ချိန် စီမံရာတွင် ပြဿနာများ
-5. **ဒေတာ စည်းကမ်းလိုက်နာမှုပုံစံ**: ဖြန့်ဝေသည့် streaming အတွင်း ဒေတာတိကျမှု နှင့် ပြည့်စုံမှုကို ထိန်းသိမ်းရန်
-
-## Model Context Protocol (MCP) နားလည်ခြင်း
-
-### MCP ဆိုတာဘာလဲ?
-
-Model Context Protocol (MCP) သည် AI မော်ဒယ်များနှင့် applications များအကြား ထိရောက်စွာ ဆက်သွယ်ဆောင်ရွက်နိုင်ရန် စံသတ်မှတ်ထားသော ဆက်သွယ်ရေး protocol ဖြစ်သည်။ real-time data streaming ၏ လောက၌ MCP သည်-
-
-- ဒေတာ pipeline ပိုင်းဆိုင်ရာ context ကို ထိန်းသိမ်းခြင်း
-- ဒေတာလဲလှယ်ရေး အမျိုးအစားများကို စံသတ်မှတ်ခြင်း
-- အချက်အလက် အများအပြား ပေးပို့မှုကို ထိရောက်စွာ ပြုပြင်ခြင်း
-- မော်ဒယ်မှ မော်ဒယ်သို့ နှင့် မော်ဒယ်မှ application သို့ ဆက်သွယ်ရေး တိုးတက်စေရေး
-
-အတိုင်း ဖွဲ့စည်းထားပါသည်။
-
-### အခြေခံ အစိတ်အပိုင်းများနှင့် ဖွဲ့စည်းပုံ
-
-Real-time streaming အတွက် MCP ဖွဲ့စည်းပုံတွင် အဓိကအစိတ်အပိုင်းများမှာ -
-
-1. **Context Handlers**: streaming pipeline အသားပေး context အချက်အလက်များကို စီမံထိန်းသိမ်းသည်။
-2. **Stream Processors**: context အသိပညာနဲ့ ညီကိုက်စွာ လက်ခံသည့် ဒေတာ စီးဆင်းမှုများကို ပြုလုပ်သည်။
-3. **Protocol Adapters**: မတူညီသော streaming protocols များကို context ထိန်းသိမ်းကာ ပြောင်းလဲပေးသည်။
-4. **Context Store**: context အချက်အလက်များကို ထိရောက်စွာ သိမ်းဆည်းထုတ်ယူသည်။
-5. **Streaming Connectors**: Kafka, Pulsar, Kinesis စသည့် streaming platform များနှင့် ချိတ်ဆက်ပေးသည်။
-
-```mermaid
-graph TD
-    subgraph "ဒေတာ အရင်းအမြစ်များ"
-        IoT[IoT ကိရိယာများ]
-        APIs[API များ]
-        DB[ဒေတာဘေ့စ်များ]
-        Apps[အပလီကေးရှင်းများ]
-    end
-
-    subgraph "MCP စီးရီးမားထွက် အလွှာ"
-        SC[စီးရီးမား ချိတ်ဆက်ကိရိယာများ]
-        PA[ပရိုတိုကော အိပ်တာများ]
-        CH[အကြောင်းအရာ ကိုင်တွယ်သူများ]
-        SP[စီးရီးမား ကြိုတင် ဆောင်ရွက်သူများ]
-        CS[အကြောင်းအရာ သိမ်းဆည်းရုံ]
-    end
-
-    subgraph "ပြုလုပ်ခြင်း & စိစစ်ခွဲခြားခြင်း"
-        RT[တိုက်ရိုက် စိစစ်ခွဲခြားမှု]
-        ML[စက်ရုပ် မodel များ]
-        CEP[ရှုပ်ထွေးသော ဖြစ်ရပ် စီမံခန့်ခွဲမှု]
-        Viz[မြင်ကွင်းပြခြင်း]
-    end
-
-    subgraph "အပလီကေးရှင်းများ & ဝန်ဆောင်မှုများ"
-        DA[ဆုံးဖြတ်ချက် အလိုအလျောက်လုပ်ဆောင်ခြင်း]
-        Alerts[အသိပေး စနစ်များ]
-        DL[ဒေတာကန်/ဂိုဒေါင်]
-        API[API ဝန်ဆောင်မှုများ]
-    end
-
-    IoT -->|ဒေတာ| SC
-    APIs -->|ဒေတာ| SC
-    DB -->|ပြောင်းလဲမှု| SC
-    Apps -->|ဖြစ်ရပ်များ| SC
-    
-    SC -->|အသန့်ရှင်း လှည့်ပတ်မှု| PA
-    PA -->|ပုံသေ လှည့်ပတ်မှု| CH
-    CH <-->|အကြောင်းအရာ လုပ်ဆောင်မှု| CS
-    CH -->|အကြောင်းအရာ စုပေါင်း ဒေတာ| SP
-    SP -->|ပြုလုပ်ပြီး စီးရီးမား| RT
-    SP -->|အင်္ဂါရပ်များ| ML
-    SP -->|ဖြစ်ရပ်များ| CEP
-    
-    RT -->|အမြင်များ| Viz
-    ML -->|ခန့်မှန်းချက်များ| DA
-    CEP -->|ရှုပ်ထွေးသော ဖြစ်ရပ်များ| Alerts
-    Viz -->|ဒပ်ရှ်ဘုတ်များ| Users((အသုံးပြုသူများ))
-    
-    RT -.->|သမိုင်း ဒေတာ| DL
-    ML -.->|မော်ဒယ် ရလဒ်များ| DL
-    CEP -.->|ဖြစ်ရပ် မှတ်တမ်းများ| DL
-    
-    DA -->|လှုပ်ရှားမှုများ| API
-    Alerts -->|အသိပေးချက်များ| API
-    DL <-->|ဒေတာ ဝင်ရောက်ခွင့်| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP သည် Real-Time Data ကို ဘယ်လိုတိုးတက်စေသလဲ
+စမ်းသပ်မှုသည် တရားဝင် SDK ကို အသုံးပြု၍ ခေါ်ဆိုပြီး observation အစီအစဉ်နှင့် တိုးတက်မှုအပ်ဒိတ် သုံးခုကို စစ်ဆေးကာ နောက်ဆုံး
+ရလဒ်ကိုလည်း စစ်ဆေးသည်။ `resultType: "complete"`.
+Client ရလဒ်ထဲတွင် အစီအစဉ်
+တန်ဖိုးများ `0`, `1`ပါဝင်ပြီး `2`ဆိုသည့် observation သုံးခုပါသော ရလဒ်ကို ရှာပါ။ Python import မအောင်မြင်ပါက
+module setup [မှ ပတ်ဝန်းကျင်ကို](../README.md#run-and-validate).
+ဖွင့်ပါ။ [queue adapter](../../../../05-AdvancedTopics/samples/queue_transport.py) သည် ကန့်သတ်ထားသော
+မက်ဆေ့ချ်တစ်ခုစီပါ queue များနှင့် သတ်မှတ်နိုင်သော transport ရှင်းလင်းမှုကို ပြသသည်။
 
-MCP သည် ရိုးရာ streaming challenges များကို အောက်ပါအတိုင်း ဖြေရှင်းပေးသည်-
+## မတူညီသော စီးဆင်းမှု သုံးမျိုး
 
-- **Contextual Integrity**: ဒေတာအချက်များအတွင်း ဆက်နွယ်မှုများကို အပြည့်အဝ ထိန်းသိမ်းထားသည်။
-- **ပြုပြင်စီးပွားမှုတိုးတက်မှု**: context ချိတ်ဆက်မှုအားဖြင့် ဒေတာလဲလှယ် သားလျော့နည်းစေသည်။
-- **စံသတ်မှတ် API များ**: streaming component များအတွက် တိကျပြတ်သားသော API များ ပံ့ပိုးပေးသည်။
-- **နောက်ကျမှုလျော့ချခြင်း**: context ချိတ်ဆက်မှုကို ထိရောက်စွာ ထိန်းသိမ်း၍ လုပ်ဆောင်ချက်နောက်ကျမှုကို လျော့ချသည်။
-- **တိုးချဲ့နိုင်မှုတိုးတက်မှု**: context ထိန်းသိမ်းမှု ပြည့်တင်းစွာ ထိန်းသိမ်းကာ horizontal scaling ကို ပံ့ပိုးသည်။
+| စီးဆင်းမှု | ရည်ရွယ်ချက် | သက်တမ်း |
+| --- | --- | --- |
+| Broker topic | တည်မြဲသော event များနှင့် checkpoint များ | MCP နှင့် သီးခြား |
+| Tool တုံ့ပြန်မှု/တိုးတက်မှု | လုပ်ဆောင်ချက်တစ်ခုအတွက် လုပ်ဆောင်မှုကို သတင်းပို့ရန် | ထိုတောင်းဆိုမှု |
+| `subscriptions/listen` | ရွေးချယ်ဖွင့်ထားသော အပြောင်းအလဲ အသိပေးချက်များ | POST စီးဆင်းမှုတစ်ခု |
 
-## ပေါင်းစည်းခြင်းနှင့် အကောင်အထည်ဖော်ခြင်း
+ကျပန်း telemetry ကို MCP resource-change အသိပေးချက်များအဖြစ် မပို့ပါနှင့်၊
+သို့မဟုတ် broker subscription အထွေထွေအဖြစ် tool တောင်းဆိုမှုကို အကန့်အသတ်မရှိ ဖွင့်မထားပါနှင့်။
+အက်ပ်နှင့် သင့်လျော်သော ကန့်သတ်ထားသည့် query များ၊ snapshot များ သို့မဟုတ် server က ထုတ်ပေးသည့် cursor handle များကို ဖော်ထုတ်ပါ။
+Handle များသည် သက်တမ်းကုန်နိုင်ရမည်၊ ပြန်လည်ရုပ်သိမ်းနိုင်ရမည်၊ အသုံးပြုမှုတိုင်းတွင် ခွင့်ပြုချက် စစ်ဆေးရမည်။
 
-Real-time data streaming စနစ်များသည် စွမ်းဆောင်ရည်နှင့် context တိကျမှု ရှိခြင်းတို့ကို ထိန်းသိမ်းရန် ဂရုစိုက် ပြုလုပ်ထားသော ဖွဲ့စည်းပုံနှင့် အကောင်အထည်ဖော်မှု လိုအပ်ပါသည်။ Model Context Protocol သည် AI မော်ဒယ်များ ချိတ်ဆက်၍ streaming နည်းပညာဖြင့် ပိုမိုစဉ်ဆက်မပြတ်၊ context သိရှိသော ပြုလုပ်ချက်တွဲများ ရရှိစေရန် အဆင့်မြင့် စံသတ်မှတ်ချက် ဖြင့် ပံ့ပိုးပေးသည်။
+MCP တွင် ချိတ်ဆက်မှုတစ်ခုလုံးအတွက် initialization သို့မဟုတ် protocol session မရှိပါ။
+တုံ့ပြန်မှုစီးဆင်းမှု ပြတ်တောက်ပါက ဆောင်ရွက်ဆဲတောင်းဆိုမှု ပျောက်ဆုံးသွားသည်။ လက်ရှိ Streamable HTTP သည် SSE event ID သို့မဟုတ်
+မှတစ်ဆင့် ပြန်လည်စတင်ခြင်း မပြုနိုင်ပါ။ `Last-Event-ID`အက်ပ် cursor တစ်ခုက
+ရည်ရွယ်ချက်ရှိရှိ ပြန်လည်ဖွင့်ခြင်းကို ပံ့ပိုးနိုင်သော်လည်း transport ကို ပြန်လည်ဆက်လက်နိုင်ခြင်း မဟုတ်ပါ။
 
-### MCP ကို Streaming Architecture များတွင် ပေါင်းစည်းအသုံးပြုခြင်း အခြေခံအချက်များ
+## နောက်မှ ထပ်မေးပါ၊ ပြောင်းလဲသည့်အခါ ပြောပြပါ၊ သို့မဟုတ် အခြေအနေကို ပြောပြပါ
 
-MCP ကို real-time streaming ပတ်ဝန်းကျင်၌ ထည့်သွင်းအသုံးပြုရာတွင် အဓိက ယူဆရမည့် ကိစ္စများမှာ-
+Client တစ်ခုက အဖြေကိုသာ စောင့်နေရုံဖြင့် မဖြစ်နိုင်သည့်အခါ၊ ၎င်းက မေးခွန်း သုံးမျိုးအနက် တစ်ခုကို မေးနေခြင်းဖြစ်သည်။
+MCP 2026-07-28 သည် မေးခွန်းတစ်ခုစီကို မတူညီသော ယန္တရားတစ်ခုစီဖြင့် ဖြေရှင်းပြီး၊
+ယန္တရားတစ်ခုစီတွင် ချို့ယွင်းပုံလည်း မတူပါ။ ရွေးချယ်ရာတွင်
+“streaming” ဟူသောစကားလုံးကိုမဟုတ်ဘဲ မေးနေသည့်မေးခွန်းကို အခြေခံပါ-
 
-1. **Context Serialization နှင့် ပို့ဆောင်ခြင်း**: MCP သည် context ဖြင့်ထည့်သွင်းထားသော ဒေတာ package များကို အဆင်ပြေ ညှိနှိုင်းထားသော serialization ဖော်မတ်အမျိုးမျိုးနှင့် ပို့ဆောင်သည်။
+| ပုံစံ | MCP ယန္တရား | အသုံးပြုသည့် စီးဆင်းမှု | မည်သူက စတင်သနည်း | ချို့ယွင်းသည့်အခါ ဘာဖြစ်သနည်း | Client က နောက်တစ်ဆင့် ဘာလုပ်သနည်း | လက်တွေ့ခန်း |
+| --- | --- | --- | --- | --- | --- | --- |
+| **နောက်မှ ထပ်မေးပါ** | Tasks extension ဖြစ်ပြီး `io.modelcontextprotocol/tasks`၎င်းသည် ရွေးချယ်ဖွင့်သုံးရသော Beta extension ဖြစ်ပြီး core protocol ၏ အစိတ်အပိုင်း မဟုတ်ပါ။ ခေါ်ဆိုမှုတစ်ခုက task handle ကို ပြန်ပေးပြီးနောက် `tasks/get`, `tasks/update`နှင့် `tasks/cancel`. | အသုံးပြုရသည်။ ဖွင့်ထားသည့် စီးဆင်းမှု မရှိပါ။ Poll တစ်ခုစီသည် ကိုယ်ပိုင်တုံ့ပြန်မှုရှိသော တိုတောင်းသည့် တောင်းဆိုမှုဖြစ်သည်။ | Client က extension ကို ကြေညာသည်။ တောင်းဆိုမှုတစ်ခုစီအတွက် handle ပြန်ပေးမပေးကို server က ဆုံးဖြတ်သည်။ | အခြားခေါ်ဆိုသူ၏ `tasks/get` သည် `-32602`ကို ရရှိသည်။ `tasks/cancel` သည် task ဆက်လက် `working`. | လုပ်ဆောင်နေစဉ် အသိအမှတ်ပြုခံရသည်။ `pollIntervalMs` Task သည် နောက်ဆုံးအခြေအနေသို့ ရောက်သည်အထိ task ID ကို တည်မြဲသော သိုလှောင်မှုတွင် သိမ်းထားပြီး | [အချိန်ခြား၍ poll လုပ်ပါ။](../mcp-tasks/README.md#run-the-lab) |
+| **Tasks လက်တွေ့ခန်း** | Catalog ပြောင်းလဲသည့်အခါ ပြောပြပါ `subscriptions/listen`Core `toolsListChanged` ဖြစ်ပြီး `resourceSubscriptions`သို့မဟုတ် | ကဲ့သို့သော filter များ၊ အသိအမှတ်ပြုတုံ့ပြန်ချက်တစ်ခုနှင့် subscription ID ဖြင့် အမှတ်အသားပြုထားသော အသိပေးချက်များ ပါဝင်သည်။ | Listen တောင်းဆိုမှု၏ ရေရှည်ဖွင့်ထားသော ကိုယ်ပိုင်တုံ့ပြန်မှုစီးဆင်းမှု။ | Client က လိုချင်သည့် အသိပေးချက်အမျိုးအစားများကို အမည်ပေးခြင်းဖြင့် စတင်သည်။ `subscriptions/listen` စီးဆင်းမှုသည် | ရလဒ်မပါဘဲ အဆုံးသတ်သွားသည်။ ၎င်းရပ်နေစဉ် ဖြစ်ပေါ်ခဲ့သည့် အပြောင်းအလဲကို ပြန်လည်မပို့ပါ။ | [တောင်းဆိုမှု ID အသစ်ဖြင့် ထပ်မံနားထောင်ပါ၊ အသိအမှတ်ပြုချက်အသစ်ကို စောင့်ပါ၊ ထို့နောက် မိမိအပေါ် မူတည်နေသည့် အရာကို ပြန်လည်ဖတ်ပါ။](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Subscriptions လက်တွေ့ခန်း** | ဤတောင်းဆိုမှု အခြေအနေကို ပြောပြပါ `notifications/progress`Core `progressToken` ဖြစ်ပြီး `_meta`. | တောင်းဆိုမှုက | ပို့ထားသည့် `progressToken`ဖြင့် ကိုက်ညီသတ်မှတ်သည်။ | တစ်ခုတည်းသော တောင်းဆိုမှု၏ တုံ့ပြန်မှုစီးဆင်းမှု။ | Client က | [တစ်ခု ပို့ခြင်းဖြင့် စတင်သည်။ သတင်းပို့မပို့ကို server က ရွေးချယ်သည်။](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Stateful Stream Processing**: MCP သည် processing nodes များအတွင်း သက်ဆိုင်ရာ context ကို ထိန်းသိမ်းဖို့ အဆင်ပြေခြင်းဖြင့် stateful processing ကို တိုးတက်စေသည်။ ယင်းသည် ဖြန့်ဝေထားသော streaming အင်ဖရာစနစ်များတွင် state များကို ထိန်းသိမ်းရန် အသုံးဝင်သည်။
+တိုးတက်မှုသည် ၂ ခုအနက် ၂ ခုအထိ ရောက်ပြီးနောက် အဖြေ ပျောက်ဆုံးသွားသည်။ စီးဆင်းမှုကို ပြန်လည်စတင်ပေးခြင်း သို့မဟုတ် အဖြေကို ပြန်ပို့ပေးခြင်း မရှိပါ။
+ရလဒ်ကို သိရန် ပြန်ဖတ်ပါ၊ သို့မဟုတ် တောင်းဆိုမှု ID အသစ်ဖြင့် တောင်းဆိုမှုအသစ် ပို့ပါ။ ရေးသားသည့်လုပ်ဆောင်ချက်နှင့်အတူ operation key ကို ပို့ပါ။
+Subscriptions လက်တွေ့ခန်း၊ ခေါ်ဆိုမှုစီးဆင်းမှု `subscriptionId` ၎င်းတို့ကို အတူတကွ အသုံးပြုနိုင်သည်။ Subscriptions လက်တွေ့ခန်းတွင် listen စီးဆင်းမှုကို ဖွင့်ထားစဉ် တိုးတက်မှုသတင်းပို့သော tool တစ်ခုကို ခေါ်ဆိုပြီး၊ client က နှစ်ခုကို `progressToken`.
 
-3. **Event-Time နှင့် Processing-Time ကွာခြားမှု**: MCP သည် ကျင်းပချိန်နှင့် ဖြေရှင်းမှုချိန်တို့ကို သီးခြားစနစ်တကျ ကိုင်တွယ်နိုင်ရန် temporal context ကို ထည့်သွင်းပါသည်။
+### နှင့်
 
-4. **Backpressure စီမံမှု**: context handling စနစ်တစ်ခုအဖြစ် MCP သည် streaming စနစ်များတွင် backpressure ကို စနစ်တကျ စီမံခန့်ခွဲရန် ပံ့ပိုးပေးသည်။
+ခွဲခြားသတ်မှတ်သည်။
+Trace များကို ဖမ်းယူစစ်ဆေးပါ [capture_tracesအောက်ပါ ချို့ယွင်းမှု trace တစ်ခုစီသည် လက်တွေ့ခန်းများ၏ ကိုယ်ပိုင် server code ကို အမှန်တကယ် လုပ်ဆောင်ရာမှ ရရှိလာခြင်းဖြစ်ပြီး](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) လက်ဖြင့်ရေးထားသော ဥပမာ မဟုတ်ပါ။
+.py
+သည် အခြေအနေတစ်ခုစီကို သီးခြား Python process တစ်ခုတွင် လုပ်ဆောင်ပြီး မက်ဆေ့ချ်တိုင်းကို မှတ်တမ်းတင်ကာ ချို့ယွင်းမှုတစ်ခု ထည့်သွင်းသည်။ `05-AdvancedTopics/mcp-realtimestreaming/traces`မှ
 
-5. **Context Windowing နှင့် စုစည်းခြင်း**: MCP သည် temporal နှင့် relational context များ၏ ဖော်ပြချက်များအား ဖွဲ့စည်းပေးကာ event streams များအပေါ် ပိုမိုအသုံးဝင်သော aggregate လုပ်ခြင်းများ ပြုလုပ်နိုင်စေသည်။
-
-6. **တိကျမှန်ကန်စွာတစ်ကြိမ်သာ လုပ်ဆောင်ခြင်း**: streaming စနစ်များအတွက် တစ်ကြိမ်တည်း semantics များလိုအပ်သောနေရာ တွင် MCP သည် processing metadata များကို မျှဝေပေးကာ distributed components များအတွက် အခြေအနေ စစ်ဆေးမှု ချက်တင်ပေးပါသည်။
-
-MCP ကို streaming နည်းပညာအမျိုးမျိုးတွင် ထည့်သွင်းအသုံးပြုခြင်းဖြင့် custom integration ကုဒ်ရိုက်စရာ လိုအပ်ချက် လျှော့ချပြီး၊ ဒေတာစီးဆင်းမှုအတွင်း context ကို ဆက်လက် ထိန်းသိမ်းနိုင်စေရန် system ၏ စွမ်းအား တိုးတက်စေသည်။
-
-### MCP ကို ဘယ်လို Streaming Framework များနှင့် ပေါင်းစည်းမလဲ
-
-အောက်ပါ နမူနာများမှာ JSON-RPC အခြေခံ protocol နှင့် ထူးခြားသော ပို့ဆောင်မှုနည်းလမ်းများ အသုံးပြုထားသည့် MCP specification ကို လိုက်နာထားပါသည်။ ဒီကုဒ်များက streaming platforms များဖြစ်သော Kafka နှင့် Pulsar တို့တွင် MCP နှင့်ပေါင်းစည်းအသုံးပြုနိုင်ဖို့ custom transport များ ရေးဆွဲနည်း ပြသထားသည်။
-
-ဒီနမူနာများသည် streaming ပြုလုပ်ခြင်းအတွင်း MCP ၏ context သိရှိမှုကို သိသိသာသာ ထိန်းသိမ်းထားပြီး real-time data process လုပ်နိုင်ရန် streaming platforms များကို MCP နှင့် ပေါင်းစည်းနိုင်မှုကို ပြထားသည်။ ယခုနည်းလမ်းသည် 2025 ခုနှစ် ဇွန်လအချိန်အတိုင်း MCP specification အသစ်နှင့် ကိုက်ညီမှုရှိပါသည်။
-
-MCP ကို နာမည်ကြီး streaming framework များဖြစ်သော -
-
-#### Apache Kafka ပေါင်းစည်းခြင်း
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP နှင့် Kafka ကိုဆက်သွယ်ပေးသော ပုံစံထုတ်ပို့မှုအတန်း
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # မက်ဆေ့ခ်ျတန်ဖိုးကို JSON-RPC အဖြစ်ခွဲဖြတ်ပါ
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # ပြန်လည်ခေါ်ဆောင်မှုများကို လှုံ့ဆော်ပါ
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP ပုံမှန်ထုတ်ပို့မှုအသုံးပြုမှု ဥပမာ
-async def kafka_mcp_example():
-    # Kafka ထုတ်ပို့မှုဖြင့် MCP ဖောက်သည် ဖန်တီးပါ
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka ထုတ်ပို့မှုကို ဖန်တီးပြီး ချိတ်ဆက်ပါ
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP အစည်းအဝေးကို စတင်ပါ
-        await client.initialize()
-        
-        # MCP ဖြင့် ကိရိယာတစ်ခု စစ်ဆေးသုံးသပ်မှု ဥပမာ
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # သန့်ရှင်းသော ပိတ်သိမ်းမှု
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# ဥပမာကို ပြေးပါ
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar အကောင်အထည်ဖော်ခြင်း
+`--check` ကို လုပ်ဆောင်ပါ။
+၎င်းသည် လက်တွေ့ခန်းနှစ်ခုစလုံးကို ပြန်လုပ်ဆောင်ပြီး အသစ်ဖမ်းယူထားသည့် မှတ်တမ်းကို သိမ်းဆည်းထားသော `Checked 3 fixtures: a fresh capture of each lab matches.`
+fixture များနှင့် နှိုင်းယှဉ်သည်။ ၎င်းက `--check` ကို ပုံနှိပ်ထုတ်ပေးသည်။
+[test_tracesလက်တွေ့ခန်းတစ်ခု ပြောင်းလဲပြီးနောက် fixture များကို ပြန်ရေးရန်](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) မပါဘဲ script ကို လုပ်ဆောင်ပါ။
+.py `Ran 19 tests` သည် သိမ်းဆည်းထားသော fixture များကိုသာ ဖတ်သောကြောင့် `OK`ကွန်ရက် မလိုအပ်ပါ။ ၎င်းသည်
+နှင့်
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+ဖြင့် အဆုံးသတ်ပြီး စမ်းသပ်မှုတစ်ခုစီကို စစ်ဆေးသည့် အဆိုအမည်ဖြင့် သတ်မှတ်ထားသည်။ ဥပမာ
 
-# Pulsar ကို အသုံးပြုတဲ့ ကိုယ်ပိုင် MCP သယ်ယူပို့ဆောင်မှုကို ဖန်တီးပါ
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # ကြာချိန်ကုန်ဆုံးမှုဖြင့် ပိတ်မထားသော လက်ခံမှု
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # မက်ဆေ့ခ်ျကို စီမံပါ
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # မက်ဆေ့ခ်ျကို အတည်ပြုပါ
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # အမှားရှိခဲ့ရင် မအတည်ပြုမှု ပြုလုပ်ပါ
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # ကြာချိန်ကုန်ဆုံးမှု သို့မဟုတ် အခြား မမှန်ကန်မှုများကို ကိုင်တွယ်ပါ
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` အောက်ပါအတိုင်းဖြစ်သည်။ `<-` ကောက်နုတ်ချက်တစ်ခုစီကို မက်ဆေ့ချ်တစ်ခုလျှင် တစ်ကြောင်းတည်းအဖြစ် ချုံ့ထားသည်- `XX` သည် client မှ server သို့၊
+  သည် server မှ client သို့၊
+- `#` နှင့်
+- သည် စမ်းသပ်မှု relay က ပို့ချခြင်းမပြုခဲ့သော server မက်ဆေ့ချ်ဖြစ်သည်။ `jsonrpc`လိုင်းများက client အက်ပ်မြင်ခဲ့သည့်အရာ သို့မဟုတ် လက်တွေ့ခန်း လုပ်ဆောင်ခဲ့သည့် အဆင့်ကို ပြသသည်။ `_meta` (ကောက်နုတ်ချက်များတွင်
+  တစ်ခုစီအတွက် protocol version၊)client အချက်အလက်နှင့် စွမ်းဆောင်ရည်ကြေညာချက်များ၊
+  `isError: false`cache အရိပ်အမြွက်များ၊ TTL များ၊ task timestamp များ၊ `type`content `uri` များနှင့် resource ၏ `mimeType` တို့ကို ချန်လှပ်ထားသည်။
+  read ရလဒ်များထဲရှိ `server/discover` နှင့် `tools/list`
+  ဖလှယ်မှုများကိုလည်း ချန်လှပ်ထားသည်။ ၎င်းတို့တွင် `progressToken` နှင့် subscription ID ကို ထည့်သွင်းထားသည်။ Fixture များ
+  တွင် မက်ဆေ့ချ်တိုင်း ပါဝင်ပြီး `test_readme_excerpts_come_from_the_fixtures`
+  က ကောက်နုတ်ချက်ရှိ စာကြောင်းတိုင်းကို ၎င်းတို့နှင့် တိုက်စစ်သည်။
 
-# စတရီးမယ် ဒေတာကို ကိုင်တွယ်သည့် နမူနာ MCP ကိရိယာကို သတ်မှတ်ပါ
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP အခြေအနေကို အသုံးပြုသော နမူနာ စီမံခန့်ခွဲမှု
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP မှ နည်းနည်းဆက်သွယ်မှုအခြေအနေကို ရယူပါ
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # တိုးတက်သော အခြေအနေဖြင့် ရလဒ်များကို ပြန်လည်ပေးပါ
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### ချို့ယွင်းမှု trace- နောက်မှ ထပ်မေးပါ
 
-# Pulsar သယ်ယူပို့ဆောင်မှုဖြင့် MCP ဆာဗာကို သုံးသပ်ဖော်ပြချက်
-async def run_mcp_server_with_pulsar():
-    # MCP ဆာဗာ ဖန်တီးပါ
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # ကျွန်ုပ်တို့၏ ကိရိယာကို မှတ်ပုံတင်ပါ
-    server.register_tool(process_streaming_data)
-    
-    # Pulsar သယ်ယူပို့ဆောင်မှုကို ဖန်တီးပြီး ဆက်သွယ်ပါ
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Pulsar သယ်ယူပို့ဆောင်မှုဖြင့် ဆာဗာကို စတင်ပါ
-        await server.run(transport)
-    finally:
-        await transport.close()
+ရင်းမြစ်- [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+ကို [Python Tasks လက်တွေ့ခန်း](../mcp-tasks/solution/python/README.md)
+မှတ်ဉာဏ်အတွင်းရှိ Streamable HTTP မှတစ်ဆင့် ဖမ်းယူထားသည်။ `->` တစ်ခုစီနှင့် `<-` တွဲဖက်မှုသည် POST တစ်ခုနှင့် ၎င်း၏
+HTTP တုံ့ပြန်မှုတစ်ခုဖြစ်သည်။ Alice နှင့် Bob သည် ကိုယ်ပိုင် bearer token ရှိသော သီးခြား client များဖြစ်သဖြင့်၊ တစ်ဦးစီသည် တောင်းဆိုမှု ID 1 မှ စတင်ပြီး
+က ကျပန်း task ID ကို အစားထိုးကာ fixture တွင် `server/discover`. `<taskId>`
+header ကို မှတ်တမ်းတင်ခြင်း မရှိပါ။ `Authorization`
+ရလဒ်က ပြသသည်မှာ
 
-# ဆာဗာကို လည်ပတ်ပါ
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### တင်သွင်းမှုအတွက် အကောင်းဆုံးနည်းလမ်းများ
+**task handle တစ်ခုသည် အထောက်အထား မဟုတ်သကဲ့သို့ cancel:** အသိအမှတ်ပြုချက်သည် လုပ်ဆောင်မှု၏ အဆုံးလည်း မဟုတ်ပါ။ Bob ကို ငြင်းပယ်လိုက်ပြီး Alice ၏ task သည်
+နောက်ပိုင်း poll တစ်ခုက
+ကို ပြသသည်အထိ `working` အခြေအနေတွင် ရှိနေသည်။ `cancelled`.
 
-real-time streaming မှာ MCP အသုံးပြုရာတွင် -
+တစ်ခုတွင် `tasks/get` တုံ့ပြန်မှု၌ `resultType: "complete"` က တုံ့ပြန်မှုကိုယ်တိုင်ကို ဖော်ပြပြီး
+နှင့် `status` က task ကို ဖော်ပြသည်။ ဤစည်းမျဉ်းများသည်
+[Tasks သတ်မှတ်ချက်](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Fault Tolerance အတွက် ဒီဇိုင်းပြုလုပ်ခြင်း**:
-   - မှားယွင်းမှုကို ညီညာစွာ စီမံရန်
-   - မအောင်မြင်သော စာတိုများအတွက် dead-letter queues အသုံးပြုရန်
-   - idempotent processor များဒီဇိုင်း ထားရန်
+- [မှ လာခြင်းဖြစ်သည်။](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  Task ပယ်ဖျက်ခြင်း **“အောင်မြင်ပါက server သည်** MUST
+  တောင်းဆိုမှုကို ရလဒ်အလွတ်ဖြင့် အသိအမှတ်ပြုရမည်။” Task ၏ မြင်နိုင်သော အခြေအနေသည် "**MAY** ဆက်လက်တည်ရှိနိုင်သည် `working` (သို့မဟုတ်
+  အခြား နောက်ဆုံးမဟုတ်သည့် အခြေအနေတစ်ခုအဖြစ်) အသိအမှတ်ပြုချက်ပေးပြီးနောက်။” “ပယ်ဖျက်ခြင်းသည်
+  **ပူးပေါင်းဆောင်ရွက်မှု**: ဖြစ်သည်။ တောင်းဆိုမှုက ရည်ရွယ်ချက်ကို အချက်ပြပြီး server က
+  လိုက်နာမလား၊ မည်သည့်အချိန်တွင် လိုက်နာမလဲကို ဆုံးဖြတ်သည်။”
+- [လုံခြုံရေးဆိုင်ရာ ထည့်သွင်းစဉ်းစားချက်များ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  “Server များသည် **MUST** task နှင့် သက်ဆိုင်သော တောင်းဆိုမှုတိုင်းတွင် authentication နှင့် authorization စစ်ဆေးမှုများ ပြုလုပ်ရမည်၊
+  သို့မှသာ client သည်
+  task ကို ဝင်ရောက်အသုံးပြုရန် ခွင့်ပြုချက်ရှိကြောင်း သေချာစေနိုင်မည်။”
+- [Task polling](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  “Client များသည် **SHOULD** ပျက်ကျခြင်း သို့မဟုတ် ပြန်လည်စတင်ခြင်းပြီးနောက် polling
+  ဆက်လုပ်နိုင်ရန် task ID များကို တည်မြဲသော သိုလှောင်မှုတွင် သိမ်းဆည်းထားသင့်သည်။”
 
-2. **စွမ်းဆောင်ရည် တိုးတက်စေရန် ထိရောက်အောင် တည်ဆောက်ခြင်း**:
-   - buffer size များသင့်တော်စွာ သတ်မှတ်ခြင်း
-   - batch လုပ်ငန်းစဉ်များ အသုံးပြုခြင်း
-   - backpressure mechanism များတပ်ဆင်ခြင်း
+“မမှန်ကန်သော သို့မဟုတ် မရှိတော့သော `taskId`” အတွက် သတ်မှတ်ချက်၏
+[protocol အမှားများတွင်](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+“Server များသည် **MUST** ဤအမှားကို `tasks/get`ပြန်ပေးရမည်” ဟု ဆိုထားပြီး၊ ဆိုလိုသည်မှာ `-32602`ဖြစ်သည်။
+သတ်မှတ်ချက်တွင် အခြားခေါ်ဆိုသူ၏ task ဖြစ်သည့်အခါ အမှားတစ်ခုကို သတ်မှတ်မထားပါ။ အလားတူ
+`-32602` ကို ပြန်ပေးခြင်းသည် လက်တွေ့ခန်း၏
+[လုပ်ထုံးလုပ်နည်းဖြစ်သောကြောင့်](../mcp-tasks/README.md#practice-in-this-lab)ခေါ်ဆိုသူတစ်ဦးက အခြားသူ၏ task ရှိမရှိကို မသိနိုင်ပါ။ သတ်မှတ်ချက်ကလည်း client တစ်ခုအား
+ကို ခေါ်ပြီးသည်နှင့် polling ရပ်ရန် ခွင့်ပြုထားသည်။ ရလဒ်သည် သင့်အတွက် အရေးကြီးပါက
+ကို ဆက်လုပ်ပါ၊ အလုပ်သည် `tasks/cancel`အဖြစ် ဆက်လက်ပြီးမြောက်နိုင်သည်။
+ချို့ယွင်းမှု trace- Catalog ပြောင်းလဲသည့်အခါ ပြောပြပါ `completed`.
 
-3. **စနစ်ကို ကြည့်ရှု၊ စောင့်ကြည့်ခြင်း**:
-   - stream processing metrics များ အတည်ပြုခြင်း
-   - context ပေးပို့မှု အခြေအနေများ ကြည့်ရှုခြင်း
-   - မှားယွင်းမှုများအတွက် အချက်ပေးစနစ် တပ်ဆင်ခြင်း
+### ရင်းမြစ်-
 
-4. **သင့်စနစ်ကို လုံခြုံမှု အတွက် စောင့်ကြည့်ခြင်း**:
-   - အချက်အလက်ဒေတာကို အချက်လုံခြုံစွာ သို့ ပါကာရာကြည့်ခြင်း
-   - authentication နှင့် authorization ကို အသုံးပြုခြင်း
-   - သင့်လျော်သော access control များ သတ်မှတ်ခြင်း
+subscriptions-catalog-changes.json
+[ကို](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+Subscriptions လက်တွေ့ခန်း [မှတ်ဉာဏ်အတွင်းရှိ တရားဝင် SDK stream များမှ ဖမ်းယူထားပြီး၊ ၎င်းတို့တွင်](../../03-GettingStarted/19-subscriptions/README.md)
+stdio
+နှင့် တူညီသော မက်ဆေ့ချ်များ ပါဝင်သည်။ `A`, `writer`တို့နှင့် `B` တို့သည် server တစ်ခုတည်းနှင့်
+board တစ်ခုကို ချိတ်ဆက်ထားသည့် client ချိတ်ဆက်မှု သုံးခုဖြစ်သည်။ တောင်းဆိုမှု ID များသည် SDK ကိုယ်တိုင် သတ်မှတ်ပေးထားခြင်းဖြစ်ပြီး မည်သည့်အရာကိုမျှ ဖုံးကွယ်ထားခြင်း မရှိပါ။
 
-### MCP ကို IoT နှင့် Edge Computing တွင် အသုံးပြုခြင်း
-
-MCP သည် IoT စီးရီး streaming ကို အောက်ပါအတိုင်း တိုးတက်စေသည်-
-
-- စက်ပစ္စည်းများ၏ context ကို processing pipeline အတွင်း ထိန်းသိမ်းခြင်း
-- သက်ဆိုင်သော edge-to-cloud ဒေတာထုတ်ဝေမှုကို ထိရောက်စွာ ကူညီခြင်း
-- IoT ဒေတာ streams တွင် real-time သုံးသပ်သုံးတဲဖြစ်စေခြင်း
-- context ဖြင့် device-to-device ဆက်သွယ်ချက်ကို လုပ်ဆောင်နိုင်ခြင်း
-
-ဥပမာ - Smart City Sensor Networks
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**ရလဒ်က ပြသသည်မှာ:** listen စီးဆင်းမှုအသစ်သည် ID အသစ်နှင့် အသိအမှတ်ပြုချက်အသစ်ကို ရရှိသော်လည်း လွတ်သွားသော အပြောင်းအလဲကို မရရှိပါ။ Client သည်
+ကို board ကို ပြန်ဖတ်ခြင်းမှသာ သိရှိပြီး၊ board သည်
+`Missed during disconnect` ပြန်လည်ပြင်ဆင်မှု 0 မှ ပြင်ဆင်မှု 1 သို့ ရွေ့သွားသည်။
+ဤစည်းမျဉ်းများသည်
+
+Subscriptions
+[စာမျက်နှာမှ လာခြင်းဖြစ်သည်-](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+အသိအမှတ်ပြုခြင်း
+
+- [“Server သည်](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  MUST **subscription ID ပါဝင်သည့်** ၏ ပထမဆုံး မက်ဆေ့ချ်အဖြစ် `notifications/subscriptions/acknowledged` ကို ပို့ရမည်၊
+  အောက်တွင် `_meta` ဖြင့်။
+  `io.modelcontextprotocol/subscriptionId`".
+- [ပုံမှန်ပိတ်သိမ်းခြင်း](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  ပြီးဆုံးမှုရလဒ်မပါဘဲ ပိတ်သွားသော transport တစ်ခုသည် “မမျှော်လင့်ထားသော ချိတ်ဆက်မှုပြတ်တောက်မှုကို ညွှန်ပြပြီး၊ client က
+  ကို **MAY** ပြန်လည်ချိတ်ဆက်ရန် လှုံ့ဆော်ချက်အဖြစ် သတ်မှတ်နိုင်သည်။” stdio တွင် “client သည်
+  ကို **MUST** subscription များကို `subscriptions/listen` ပြန်လည်တည်ဆောက်ရန်
+  ပြန်ပို့ရမည် — server သည် ပြန်လည်ချိတ်ဆက်မှုများအကြား subscription အခြေအနေကို မထိန်းသိမ်းထားပါ။”
+  စီးဆင်းမှုအသစ်တွင် လွတ်သွားသော အပြောင်းအလဲကို ပြန်လည်ပို့ပေးခြင်းမရှိသောကြောင့် အသိအမှတ်ပြုချက်အသစ်ရပြီးနောက် ပြန်ဖတ်ခြင်းဖြင့် client က အမီလိုက်နိုင်သည်။ လက်တွေ့ခန်းသည် resource တစ်ခု၏ အပ်ဒိတ်များကို subscribe လုပ်ထားသည်။
+
+နှင့်
+filter များသည် listen စီးဆင်းမှု၊ အသိအမှတ်ပြုချက်နှင့် ပြန်လည်ရယူမှုတို့ကို တူညီစွာ အသုံးပြုသော်လည်း ဤ trace တွင် ၎င်းတို့ကို စမ်းသပ်ထားခြင်း မရှိပါ။
+ချို့ယွင်းမှု trace- ဤတောင်းဆိုမှု အခြေအနေကို ပြောပြပါ `toolsListChanged`, `promptsListChanged`ရင်းမြစ်-
+`resourcesListChanged` progress-request-status.json
+ကို Subscriptions လက်တွေ့ခန်း၏
+
+### နှင့်
+
+tools များမှတစ်ဆင့် တူညီသော မှတ်ဉာဏ်အတွင်းရှိ stream များပေါ်တွင် ဖမ်းယူထားသည်။ ချိတ်ဆက်မှု [တွင် listen စီးဆင်းမှု](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+ဖွင့်ထားပြီးသားဖြစ်သည်။ Relay သည် တုံ့ပြန်မှုနှစ်ခုကို ပို့ချသည်- `import_tasks` တိုးတက်မှုအသိပေးချက်နှစ်ခုလုံးအပြီးရှိ `add_task` ရလဒ်နှင့် key ပါသော
+တောင်းဆိုမှုကို ပြန်ကြားသည့် တုံ့ပြန်ချက်။ SDK ၏ `C` တစ်စက္ကန့် timeout သည်
+`listen-1` ကို အစီရင်ခံသည်။ `import_tasks` ရလဒ်က ပြသသည်မှာ
+တိုးတက်မှုသည် ၂ ခုအနက် ၂ ခုအထိ ရောက်ခဲ့သော်လည်း အဖြေ မရောက်လာခဲ့သောကြောင့် `add_task`.
+အရာကို ပြသသည်။ `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### ငွေကြေးလုပ်ငန်းများနှင့် အမြန်သွားလာမှု မိတ်ဆက်ခြင်း
+**ရလဒ်က ပြသသည်မှာ:** တိုးတက်မှုသည် ၂ ခုအနက် ၂ ခုအထိ ရောက်ခဲ့သော်လည်း အဖြေ မရောက်လာခဲ့သောကြောင့်
+တိုးတက်မှုအကြောင်းကြားချက်က အလုပ်လုပ်နေကြောင်းကိုသာ client ကို ပြောပြခဲ့ပြီး၊ ဘယ်လိုပြီးဆုံးသွားကြောင်းကို မပြောပြခဲ့ပါ။ client က
+ဖတ်ရှုခြင်းဖြင့် import ၏ရလဒ်ကို သိရှိပြီး၊ အရေးအသားကို request အသစ်အဖြစ် ပြန်လည်ကြိုးစားသည်
+(ID 4 ဖြင့်ဖြစ်ပြီး 3 မဟုတ်ပါ) server က တူညီသော operation key ဖြင့် ထပ်မံလုပ်ဆောင်မည်မဟုတ်ပါ
+။
 
-MCP သည် ငွေကြေး ဒေတာ streaming တွင် အရေးကြီးသော အကျိုးများကို ပေးဆောင်ပေးသည်-
+ဤစည်းမျဉ်းများသည် သတ်မှတ်ချက်မှ ဆင်းသက်လာသည်-
 
-- အမြန်ဆုံးဆုံးဖြတ်ချက်များအတွက် Ultra-low latency ပြုလုပ်ခြင်း
-- လုပ်ငန်းဆောင်ရွက်မှု အတွင်း transaction context ကို ထိန်းသိမ်းခြင်း
-- context သိရှိမှုဖြင့် ပြုလုပ်သော ဖြစ်စဉ်များကို ပြုလုပ်ခြင်း
-- ဖြန့်ဝေထားသော စနစ်များအတွင်း ဒေတာတိကျမှုကို သေချာအောင် စောင့်ရှောက်ပေးခြင်း
+- [Changelog၊ အဓိကပြောင်းလဲမှု 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "ကဲ့သို့သော request တစ်ခုနှင့်သက်ဆိုင်သည့် အသိပေးချက်များသည် `notifications/progress` နှင့်
+  `notifications/message` တို့သည် သက်ဆိုင်ရာ
+  request ၏ response stream ပေါ်တွင် ဆက်လက်စီးဆင်းရမည်ဖြစ်ပြီး၊ ၎င်းတို့နှင့်မသက်ဆိုင်သော `subscriptions/listen` stream ပေါ်တွင် မဟုတ်ပါ"။
+- [Changelog၊ အဓိကပြောင်းလဲမှု 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "response stream ပျက်သွားပါက လုပ်ဆောင်ဆဲ request ပျောက်ဆုံးသွားမည်ဖြစ်သည်။ client များသည် **မဖြစ်မနေ**
+  request ID အသစ်ဖြင့် request အသစ်တစ်ခုအဖြစ် ပြန်လည်ပေးပို့ရမည်"။
+- [တိုးတက်မှု](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "တိုးတက်မှုအသိပေးချက်များသည် **မဖြစ်မနေ** ပြီးဆုံးပြီးနောက် ရပ်တန့်ရမည်"။
+- [ပယ်ဖျက်ခြင်း](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio တွင် "client သည် **မဖြစ်မနေ** request ID ကို ကိုးကားထားသော အသိပေးချက်တစ်ခုကို ပေးပို့ရမည်"။ Streamable HTTP တွင် " `notifications/cancelled`
+  SSE response stream ကို ပိတ်ခြင်းသည် ပယ်ဖျက်ခြင်းအချက်ပြဖြစ်သည်"။
+  ။
 
-### AI တို့ရဲ့ ဒေတာ ခွဲခြမ်းစိတ်ဖြာမှုတိုးတက်စေခြင်း
+ဤ memory အတွင်းရှိ stream များတွင်လည်း stdio ကဲ့သို့ listen အပ်ဒိတ်နှင့် တိုးတက်မှုအသိပေးချက်တို့သည်
+ချန်နယ်တစ်ခုတည်းကို မျှဝေသုံးစွဲသည်။ `subscriptionId` နှင့် `progressToken` ၎င်းတို့ကို သီးခြားထားသည်။
+Streamable HTTP တွင် တိုးတက်မှုအသိပေးချက်သည် `tools/call` POST ၏ ကိုယ်ပိုင် SSE
+response stream ပေါ်တွင် စီးဆင်းမည်ဖြစ်သည်။ `-32001` သည် Python SDK ၏ timeout ကုဒ်ဖြစ်ပြီး သတ်မှတ်ချက်အမှား မဟုတ်ပါ-
+changelog တွင် `-32000` မှ `-32019` implementation-defined အဖြစ် သတ်မှတ်ထားသည်။
+`operation_key` argument သည် ဓာတ်ခွဲခန်း၏ အင်ဂျင်နီယာကျင့်သုံးမှုဖြစ်ပြီး protocol
+လုပ်ဆောင်ချက် မဟုတ်ပါ။ ကြည့်ရန် [ယုံကြည်စိတ်ချရမှု အထောက်အကူစနစ်များ](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP သည် streaming analytics နယ်ပယ်တွင် အသစ်သော အခွင့်အလမ်းများ ဖန်တီးပေးသည်-
+## Kafka သို့မဟုတ် Pulsar ကို tool နောက်ကွယ်တွင် ချိတ်ဆက်ခြင်း
 
-- real-time မှတဆင့် မော်ဒယ် လေ့လာမှုနှင့် inference ဆောင်ရွက်မှု
-- streaming ဒေတာမှ ဆက်တိုက် သင်ယူမှု
-- context သိရှိမှုဖြင့် feature extraction
-- Multi-model inference pipelines တွင် context ကို ထိန်းသိမ်းခြင်း
+ပုံမှန် MCP server ကို အများပြည်သူသုံး interface အဖြစ် ထားရှိပြီး broker
+consumer ကို အတွင်းပိုင်းတွင် အသုံးပြုပါ။ Kafka အတွက် topic/partition ခွင့်ပြုချက်၊
+consumer-group ပိုင်ဆိုင်မှု၊ offset commit များနှင့် ထပ်နေသည့်အရာများကို ကိုင်တွယ်ပုံတို့ကို သတ်မှတ်ပါ။ Pulsar အတွက်
+subscription အမျိုးအစား၊ acknowledgement များ၊ negative acknowledgement များနှင့်
+ပြန်လည်ပေးပို့မှုမူဝါဒတို့ကို သတ်မှတ်ပါ။ ခွင့်ပြုစာရင်းမှ ရှောင်ထွက်ရန် model က ပေးသည့် topic သို့မဟုတ် subscription ကို
+အသုံးမပြုပါနှင့်။
 
-## အနာဂတ် သွင်ပြင်လက္ခဏာများနှင့် နည်းပညာ ပြောင်းလဲမှုများ
+အတွင်းပိုင်း queue များကို ကန့်သတ်ထားပြီး အကန့်အသတ်မရှိ memory အသုံးပြုခြင်းအစား backpressure ကို အသုံးပြုပါ။
+deadline နှင့် ပယ်ဖျက်ခြင်းကို ဆက်လက်လွှဲပြောင်းပေးပြီး lifecycle
+cleanup လုပ်စဉ် consumer များကို ပိတ်ပါ။ လက်ခံရရှိကြောင်း အတည်ပြုခြင်းကို အောင်မြင်စွာလုပ်ဆောင်ပြီးကြောင်း အတည်ပြုခြင်းမှ ခွဲထားပါ။
+သင့် application ၏ မပြောင်းလဲရမည့်စည်းမျဉ်း ပြည့်မီပြီးမှသာ လုံခြုံသော checkpoint ကို မှတ်တမ်းတင်ပါ။
+MCP နှင့် broker နှစ်ခုစလုံးက side effect ကို အလိုအလျောက် exactly-once ဖြစ်စေမည်မဟုတ်ပါ။
 
-### Real-Time ပတ်ဝန်းကျင်အတွင်း MCP ၏ အဆင့်တက်မှု
+IoT အတွက် event time ကို အသုံးပြုပြီး နောက်ကျမှရောက်လာသော ဖတ်ရှုချက်များကို လက်ခံနိုင်အောင် စီမံပါ။ ငွေကြေး သို့မဟုတ် လုပ်ငန်းဆိုင်ရာ
+ဆုံးဖြတ်ချက်များအတွက် latency နည်းခြင်းကို မှန်ကန်မှုနှင့် မတူညီသည်ဟု မယူဆပါနှင့်။ ဒေတာဟောင်းခြင်းနှင့်
+အစဉ်လိုက်မဟုတ်ခြင်းဆိုင်ရာ မူဝါဒများကို သတ်မှတ်ပါ။ analytics အတွက် replay/နှင့် backfill လုပ်ငန်းများကို
+အပြန်အလှန်တုံ့ပြန်မှုရှိသော request များမှ ခွဲထားပြီး မျှဝေသုံးစွဲသည့် quota များကို ကာကွယ်ပါ။
 
-မကြာခင်သို့ MCP ပြောင်းလဲမှုများ:
+## ကန့်သတ်ချက်များကို စမ်းသပ်ပြီး သက်သေပြခြင်း
 
-- **Quantum Computing ပေါင်းစည်းမှု**: quantum နည်းပညာ ဖြင့် streaming စနစ်များအတွက် ကြိုတင်အဆင်ပြေအောင် ပြင်ဆင်ခြင်း
-- **Edge-Native Processing**: Edge စက်ပစ္စည်းများပေါ်တွင် context အသိပညာ ပြင်းထန်စွာ ပြုလုပ်ခြင်း
-- **Autonomous Stream Management**: streaming pipelines ကို ကျင့်သုံးသူ အလိုက် မိမိကိုယ်တိုင်တိုးတက်နိုင်သော စနစ်များ
-- **Federated Streaming**: ပုဂ္ဂိုလ်ရေး ကာကွယ်မှု ထိန်းသိမ်းထားသောဖြန့်ဝေ စနစ်
+synthetic observation ထုတ်လုပ်သည့်စနစ်ကို သင်ထိန်းချုပ်ထားသော broker ဖြင့် အစားထိုးပြီး၊
+ကန့်သတ်ထားသည့် tool interface ကို ဆက်လက်ထားရှိပါ။ ထပ်နေသောနှင့် အစဉ်လိုက်မဟုတ်သော event များ၊ consumer
+ပျက်ကွက်မှု၊ သက်တမ်းကုန်သွားသော cursor၊ ပယ်ဖျက်ခြင်းနှင့် အတွင်းပိုင်း queue ပြည့်နေခြင်းတို့ကို စမ်းသပ်ပါ။
+request latency အပြင် event တစ်ခုလုံး၏ သက်တမ်းကိုလည်း တိုင်းတာပါ။
 
-### နည်းပညာတိုးတက်မှု ရှေ့ဆက်လမ်း
+ဒေသတွင်း ဥပမာသည် MCP နယ်နိမိတ်ကို စမ်းသပ်ပေးသော်လည်း တိုက်ရိုက်
+Kafka/Pulsar ချိတ်ဆက်မှု၊ တာရှည်ခံ replay၊ cloud ဖြန့်ချိမှု၊ throughput သို့မဟုတ်
+ပြည့်စုံသော event-processing ပလက်ဖောင်းကို သက်သေမပြပါ။ ထိုအရာများကို provision လုပ်ထားသော broker များဖြင့် စမ်းသပ်ပါ။
 
-MCP streaming ၏ အနာဂတ်ကို အကွောငျးသုံးစွဲမည့် နည်းပညာများ
+ပျက်ကွက်မှု trace များတွင် memory အတွင်းရှိ transport များနှင့် fake clock ကို အသုံးပြုထားသည်။ ၎င်းတို့က
+တကယ့် network ပြတ်တောက်မှု၊ Streamable HTTP response stream သည် တိုးတက်မှုအသိပေးချက်ပို့နေစဉ်
+တစ်ဝက်တစ်ပျက် ပြတ်တောက်မှု သို့မဟုတ် C# Tasks ဓာတ်ခွဲခန်းကို မပြသပါ။
 
-1. **AI-optimized streaming protocol များ**: AI အလုပ်များအတွက် အထူးပြု protocol များ
-2. **Neuromorphic Computing ပေါင်းစည်းမှု**: မိသားစုအတုကို အခြေခံပြီး stream သုံး စနစ်
-3. **Serverless Streaming**: ပိုမိုတိုးချဲ့နိုင်ပြီး infrastructure မလိုအပ်သော streaming
-4. **Distributed Context Stores**: ကမ္ဘာပေါ် အစိတ်အပိုင်းခွဲထားသော်လည်း context consistency မြင့်မားမှု
+## စစ်ဆေးပြီး ပြန်လည်သုံးသပ်ခြင်း
 
-## လက်တွေ့လေ့ကျင့်ခန်းများ
+tool call တစ်ခုမှလာသော တိုးတက်မှု stream သည် တာရှည်ခံသော broker subscription လား။
+မဟုတ်ပါ။ ၎င်းသည် ထို request နှင့်သက်ဆိုင်သည်။ တာရှည်ခံ replay နှင့် checkpoint များသည် သီးခြား
+application နှင့် broker ဆိုင်ရာကိစ္စများဖြစ်သည်။ ဒေသတွင်း ဥပမာသည် ကန့်သတ်ထားသော
+synthetic batch ကို လုပ်ဆောင်ခြင်းဖြစ်ပြီး တိုက်ရိုက် event များ မဟုတ်ပါ။
 
-### လေ့ကျင့်ခန်း ၁: မူလ MCP Streaming Pipeline တည်ဆောက်ခြင်း
+server က သင့် `tasks/cancel`ကို အတည်ပြုပြီးပြီ။ အလုပ်ရပ်သွားပြီလား။
+မလိုအပ်ပါ။ ပယ်ဖျက်ခြင်းသည် ပူးပေါင်းဆောင်ရွက်မှုပေါ် မူတည်သဖြင့် ရလဒ်
+အရေးကြီးပါက ဆက်လက်စစ်ဆေးပါ။ သင်၏ listen stream ပြတ်တောက်ပါက listen ပြန်လုပ်ပြီး ထပ်ဖတ်ပါ။ stream အသစ်သည် သင်လွတ်သွားသည့်အရာများကို
+ပြန်မပို့ပေးပါ။
 
-ဤလေ့ကျင့်ခန်းတွင် -
+## နောက်တစ်ဆင့်
 
-- MCP streaming ပတ်ဝန်းကျင် အခြေခံ ပြင်ဆင်နည်း
-- stream processing အတွက် context handlers ဖန်တီးနည်း
-- context ကို ထိန်းသိမ်းမှုပြုလုပ်နိုင်မှု စမ်းသပ်နှင့် အတည်ပြုခြင်း
-
-### လေ့ကျင့်ခန်း ၂: Real-Time Analytics Dashboard တည်ဆောက်ခြင်း
-
-ပြည့်စုံသော application တစ်ခု ဖန်တီးရန် -
-
-- MCP အသုံးပြု၍ streaming data များကို ဝင်ရောက်ရယူခြင်း
-- context ကို ထိန်းသိမ်းထား၍ stream များ ပိုမိုတိကျစွာ ပြုလုပ်ခြင်း
-- လက္ရှိအချိန် သုံးရန် visualizations
-
-### လေ့ကျင့်ခန်း ၃: MCP နှင့် တရားဝင် ဖြစ်စဉ်အစီအစဉ် ပြုလုပ်ခြင်း
-
-တိုးတက်သော လေ့ကျင့်ခန်း-
-
-- stream များရှိ pattern ဖော်ထုတ်ခြင်း
-- streams များအကြား context တစ်ခုတည်း မှတ်တမ်းသားအဖြစ် ဆက်စပ်မှု
-- ရှင်းလင်းစွာ context ထိန်းသိမ်းပြီး ဖြစ်စဉ်များကို ပေးပို့စေခြင်း
-
-## အပိုဆောင်း အရင်းအမြစ်များ
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - MCP ၏ တရားဝင် စံနှင့် စာတမ်းများ
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Kafka နဲ့ streaming ပြုလုပ်ခြင်းသင်ခန်းစာများ
-- [Apache Pulsar](https://pulsar.apache.org/) - ပေါင်းစည်း messaging နှင့် streaming ပလက်ဖောင်း
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - streaming architecture အကြောင်း စာအုပ်လုံး
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - ကိုင်တွယ်ထားပြီးသော event streaming ဝန်ဆောင်မှု
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - ML မော်ဒယ် စနစ်သုံး tracking နှင့် deploy ဖော်ပြ
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - real-time တွက်ချက်ခြင်း framework 
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink အတွက် machine learning စုစုဝေးမှု
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLMs ဖြင့် application ဖန်တီးခြင်း
-
-## သင်ယူရလဒ်များ
-
-ဤမော်ဂျူးပြီးဆုံးသည့်အချိန်တွင် -
-
-- real-time data streaming အခြေခံ အစိတ်အပိုင်းများနှင့် စိန်ခေါ်မှုများကို နားလည်အောင် ရရှိမည်
-- Model Context Protocol (MCP) သည် real-time data streaming ကို မည်သို့ တိုးတက်စေသည်ကို ဖေါ်ပြနိုင်မည်
-- MCP ကို Kafka နှင့် Pulsar ကဲ့သို့ နာမည်ကြီး frameworks နှင့် ပေါင်းစပ်အသုံးပြုနည်း ကျွမ်းကျင်သွားမည်
-- MCP အသုံးပြု၍ ချို့ယွင်းမှုခံနိုင်ရည်မြင့်ပြီး စွမ်းဆောင်ရည်မြင့် streaming architecture များဒီဇိုင်းပြုလုပ်ကာ တပ်ဆင်နိုင်မည်
-- MCP အယူအဆများကို IoT၊ ငွေကြေးကုန်သွယ်ရေးနှင့် AI analytics စသည့် လုပ်ငန်းအကွက်များတွင် အသုံးချနိုင်မည်
-- MCP အခြေပြု streaming နည်းပညာများ၏ လူကြိုက်များနေသော အနာဂတ် ပြောင်းလဲမှုများနှင့် ခေတ်မီ ဖွံ့ဖြိုးတိုးတက်မှုများကို သုံးသပ်နိုင်မည်
-
-## နောက်အဆင့်
-
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**ယခင်:** [ဝဘ်ရှာဖွေမှု](../web-search-mcp/README.md) ·
+**နောက်တစ်ခု:** [အချိန်နှင့်တစ်ပြေးညီ ဝဘ်ရှာဖွေမှု](../mcp-realtimesearch/README.md).
 
 ---
 

@@ -1,145 +1,218 @@
-## चाचणी आणि डीबगिंग
+# चाचणी आणि डीबगिंग
 
-आपल्या MCP सर्व्हरची चाचणी करण्यापूर्वी, उपलब्ध साधने आणि डीबगिंगसाठी सर्वोत्तम पद्धती समजून घेणे महत्त्वाचे आहे. प्रभावी चाचणी आपल्या सर्व्हरच्या अपेक्षित वर्तनाचे सुनिश्चित करते आणि आपल्याला समस्या त्वरीत ओळखण्यासाठी आणि सोडवण्यासाठी मदत करते. पुढील विभागातील शिफारस केलेल्या दृष्टिकोनांची माहिती आपल्या MCP अंमलबजावणीचे प्रमाणीकरण करण्यासाठी दिलेली आहे.
+हा धडा यासाठी आहे [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**स्तर:** मध्यम. **नियोजनाचा अंदाज:** सेटअपचा वेळ वगळून ४५–९० मिनिटे.
+**पूर्वअट:** [Inspector](../13-mcp-inspector/README.md) आणि सुरक्षा
+मध्ये वर्णन केलेला टप्पा [शिकण्याच्या मार्गातील](../README.md#your-learning-path).
+
+**प्रवास:**
+[मागील: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[पुढील: उपयोजन](../09-deployment/README.md).
+
+तुमच्या MCP सर्व्हरची चाचणी सुरू करण्यापूर्वी, डीबगिंगसाठी उपलब्ध साधने आणि सर्वोत्तम पद्धती समजून घेणे महत्त्वाचे आहे. प्रभावी चाचणीमुळे तुमचा सर्व्हर अपेक्षेप्रमाणे कार्य करतो याची खात्री होते आणि समस्या त्वरीत ओळखून सोडवता येतात. पुढील विभागात तुमच्या MCP अंमलबजावणीचे प्रमाणीकरण करण्यासाठी शिफारस केलेले मार्ग दिले आहेत.
 
 ## आढावा
 
-हा धडा योग्य चाचणी दृष्टिकोन कसा निवडायचा आणि सर्वाधिक प्रभावी चाचणी साधन कोणते यावर आधारित आहे.
+या धड्यात योग्य चाचणी पद्धत आणि सर्वाधिक प्रभावी चाचणी साधन कसे निवडायचे हे समाविष्ट आहे.
 
-## शिकण्याचे उद्दिष्टे
+पिन केलेला [अपस्ट्रीम गेट](../../.github/conformance/README.md) आता चाचणी घेतो
+दोन्ही भूमिका: सर्व्हरसाठी आवश्यक असलेल्या ३७ परिस्थिती आणि Python SDK क्लायंटसाठी आवश्यक असलेल्या ३२
+परिस्थिती, नकारात्मक नियंत्रणांसह आणि जतन केलेल्या वायर पुराव्यासह. यशस्वी
+बेसलाइन-जाणकार सर्व्हर जॉबमध्येही ज्ञात अपयशे नोंदवली जातात; तो स्वच्छ
+अनुरूपता उत्तीर्ण झाल्याचा निकाल नाही. क्लायंट गेटमध्ये अपयशांची कोणतीही बेसलाइन नाही आणि त्याचा दस्तऐवजीकृत
+लेगसी-मॉक अपवाद हा जुलै महिन्यातील वायर पुरावा नाही.
 
-या धड्याच्या शेवटी, आपण पुढील कार्य करू शकाल:
+## अध्ययनाची उद्दिष्टे
 
-- चाचणीसाठी विविध दृष्टिकोनांचे वर्णन करा.
-- आपल्या कोडची प्रभावी चाचणी करण्यासाठी वेगवेगळ्या साधनांचा वापर करा.
+हा धडा पूर्ण केल्यानंतर, तुम्ही हे करू शकाल:
+
+- चाचणीच्या विविध पद्धतींचे वर्णन करणे.
+- तुमच्या कोडची प्रभावीपणे चाचणी घेण्यासाठी विविध साधने वापरणे.
 
 
-## MCP सर्व्हरची चाचणी करणे
+## MCP सर्व्हरची चाचणी
 
-MCP आपल्याला आपल्या सर्व्हरची चाचणी आणि डीबग करण्यासाठी साधने पुरवते:
+तुमच्या सर्व्हरची चाचणी आणि डीबगिंग करण्यासाठी MCP साधने उपलब्ध करून देते:
 
-- **MCP Inspector**: एक कमांड लाइन टूल जे CLI साधन म्हणून तसेच व्हिज्युअल साधन म्हणून चालवू शकता.
-- **मॅन्युअल चाचणी**: आपण curl सारखा टूल वापरू शकता ज्याद्वारे वेब विनंत्या चालवता येतील, परंतु कोणतेही उपकरण जे HTTP चालवू शकते ते चालेल.
-- **युनिट चाचणी**: आपण आपल्या आवडत्या चाचणी फ्रेमवर्क वापरुन सर्व्हर आणि क्लायंटचे वैशिष्ट्ये चाचणी करू शकता.
+- **MCP Inspector**: कमांड-लाइन साधन, जे CLI साधन आणि दृश्य साधन अशा दोन्ही प्रकारे चालवता येते.
+- **हाताने चाचणी**: वेब विनंत्या पाठवण्यासाठी curl सारखे साधन वापरू शकता; पण HTTP चालवू शकणारे कोणतेही साधन चालेल.
+- **युनिट चाचणी**: सर्व्हर आणि क्लायंट या दोघांच्या वैशिष्ट्यांची चाचणी घेण्यासाठी तुम्ही तुमचे पसंतीचे चाचणी फ्रेमवर्क वापरू शकता.
 
-### MCP Inspector चा वापर
+### MCP Inspector वापरणे
 
-आपण या टूलचा वापर मागील धड्यांमध्ये कसा करावा हे वर्णन केले आहे पण चला याबद्दल थोडक्यात बोलूया. हे Node.js मध्ये तयार केलेले टूल आहे आणि आपण याला `npx` अंमलबजावणी कॉल करून वापरू शकता ज्यामुळे टूल तात्पुरते डाउनलोड व इन्स्टॉल होते आणि आपली विनंती पूर्ण झाल्यावर स्वयंचलितपणे स्वच्छ केले जाते.
+Inspector Node.js वापरून तयार केले आहे. `npx` हे कमांड स्थानिकरित्या उपलब्ध नसल्यास पॅकेज डाउनलोड करू शकते; npm डाउनलोड केलेले पॅकेज कॅशे करू शकते.
+हे
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) आपल्याला मदत करतो:
+MCP Inspector [तुम्हाला यासाठी मदत करते:](https://github.com/modelcontextprotocol/inspector) यामुळे मदत होते:
 
-- **सर्व्हर क्षमता शोधा**: उपलब्ध संसाधने, साधने, आणि प्रॉम्प्ट आपोआप शोधा
-- **टूलची अंमलबजावणी तपासा**: वेगवेगळे पॅरामीटर्स वापरून त्वरित प्रतिसाद पाहा
-- **सर्व्हर मेटाडेटा बघा**: सर्व्हर माहिती, स्कीमा, आणि कॉन्फिगरेशन तपासा
+- **सर्व्हरची क्षमता शोधा**: उपलब्ध संसाधने, साधने आणि प्रॉम्प्ट स्वयंचलितपणे शोधा
+- **साधनाची अंमलबजावणी तपासा**: वेगवेगळे पॅरामीटर्स वापरून पहा आणि प्रतिसाद तत्काळ पाहा
+- **सर्व्हरचा मेटाडेटा पाहा**: सर्व्हरची माहिती, स्कीमा आणि कॉन्फिगरेशन तपासा
 
-टूलची एक सरासरी रन असा दिसू शकते:
+तयार करा: [पहिला TypeScript सर्व्हर](../01-first-server/solution/typescript/README.md)
+आणि त्याच्या डिरेक्टरीमधून पुढील कमांड चालवा:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-वर दिलेली कमांड MCP आणि त्याचा व्हिज्युअल इंटरफेस सुरू करते व आपण आपल्या वेब ब्राउझरमध्ये स्थानिक वेब इंटरफेस पाहू शकता. आपण एक डॅशबोर्ड पाहू शकता ज्यामध्ये आपल्या नोंदणीकृत MCP सर्व्हर, त्यांची उपलब्ध साधने, संसाधने, आणि प्रॉम्प्ट दाखवले जातात. इंटरफेसमुळे आपण टूलची interactive चाचणी करू शकता, सर्व्हर मेटाडेटा तपासू शकता, आणि प्रत्यक्ष प्रतिसाद पाहू शकता जे आपल्या MCP सर्व्हर अंमलबजावणीचे प्रमाणीकरण आणि डीबगिंग सुलभ करते.
+ही कमांड Inspector आणि निवडलेला स्थानिक सर्व्हर सुरू करते. दाखवलेली
+वेब इंटरफेसची लिंक उघडा, आधुनिक प्रोटोकॉल युग निवडा आणि
+सर्व्हरची साधने, संसाधने आणि प्रॉम्प्ट तपासण्यासाठी कनेक्ट करा.
 
-हे असं दिसू शकतं: ![Inspector](../../../../translated_images/mr/connect.141db0b2bd05f096.webp)
+खालील प्रतिमेत स्थानिक सर्व्हरशी कनेक्ट करण्यापूर्वीचा Inspector 0.10.2 दाखवला आहे;
+सध्याचा इंटरफेस वेगळा असू शकतो.
 
-आपण हे टूल CLI मोडमध्ये देखील चालवू शकता ज्यासाठी `--cli` अट जोडावी लागते. येथे "CLI" मोडमध्ये टूल चालवण्याचे उदाहरण आहे जे सर्व्हरवरील सर्व टूल्सची यादी देते:
+![पूर्वीचा Inspector; Node stdio सर्व्हरशी कनेक्शन केलेले नाही.](../../../../translated_images/mr/connect.141db0b2bd05f096.webp)
+
+हे साधन CLI मोडमध्येही चालवू शकता; त्या वेळी तुम्ही `--cli` अॅट्रिब्यूट जोडता. सर्व्हरवरील सर्व साधनांची यादी दाखवण्यासाठी हे साधन “CLI” मोडमध्ये चालवण्याचे उदाहरण येथे आहे:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### मॅन्युअल चाचणी
+तुमच्या npm रजिस्ट्रीमध्ये Inspector 2.18.0 सापडत नसल्यास, CLI-साठी पर्यायी
+[सोर्स-बिल्ड सूचना](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+वापरा.
 
-सर्व्हर क्षमता तपासण्यासाठी inspector टूल चालवण्याशिवाय, HTTP वापरू शकणारा क्लायंट चालवण्याचा आणखी एक उपाय आहे, उदाहरणार्थ curl.
+### हाताने चाचणी
 
-curl चा वापर करून आपण MCP सर्व्हर थेट HTTP विनंत्या वापरून चाचणी करू शकता:
+सर्व्हरची क्षमता तपासण्यासाठी Inspector साधन चालवण्याव्यतिरिक्त, curl सारख्या HTTP वापरू शकणाऱ्या क्लायंटचा वापर करणे हा आणखी एक समान मार्ग आहे.
+
+आधुनिक HTTP विनंत्या स्वतंत्र असतात. प्रारंभिक हँडशेक किंवा
+प्रोटोकॉल सत्र ID नसतो. सुरू करा: [मूलभूत प्रमाणीकरण असलेला TypeScript सर्व्हर](../11-simple-auth/code/basic/typescript/README.md)
+येथे `http://127.0.0.1:8000/mcp`सेट करून, `MCP_TOKEN` दोन्ही शेलमध्ये स्थानिकरित्या तयार केलेले
+गुपित वापरा. खालील Bash उदाहरणात curl वापरले आहे; PowerShell मध्ये,
+वापरा `curl.exe` आणि त्यानुसार पर्यावरण-चलांची मांडणी करा.
 
 ```bash
-# उदाहरणः चाचणी सर्व्हर मेटाडेटा
-curl http://localhost:3000/v1/metadata
-
-# उदाहरणः उपकरण चालवा
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-वर curl चा वापर कसा करायचा दिले आहे त्याप्रमाणे, आपण POST विनंती वापरून टूलचे नाव आणि त्याचे पॅरामीटर्स असलेली पेलोड वापरून टूल चालवता. आपल्याला सगळ्यात योग्य वाटणारा दृष्टिकोन वापरा. CLI साधने सामान्यतः जलद वापरता येतात आणि त्यासाठी स्क्रिप्टच्या सहाय्याने वापरता येते जे CI/CD वातावरणात उपयुक्त ठरू शकते.
+यशस्वी वायर परिणामांमध्ये `resultType: "complete"`असते. शोध आणि याद्यांमध्ये
+यांसारखा कॅशे मेटाडेटाही असतो: `ttlMs` आणि `cacheScope`. Inspector आणि SDK
+मधील सोयीच्या पद्धती ही फील्ड सामान्य स्वरूपात आणून काढून टाकू शकतात:
+वायर कराराचे प्रमाणीकरण करताना कच्चे प्रतिसाद तपासा. असमर्थित पुनरावृत्त्यांसाठी त्रुटी
+`-32022`परत येते. क्रेडेन्शियल्स नसल्यास HTTP 401 मिळतो; नाकारलेल्या Hosts आणि Origins
+साठी 403 मिळतो. या नमुन्यात स्वतंत्र GET stream उपलब्ध नाही.
+
+वापरा: [स्वयंचलित JS/TS प्रोटोकॉल संच](../tests/javascript/README.md) हे
+क्लाउड क्रेडेन्शियल्सशिवाय हे करार पुनरुत्पादित पद्धतीने तपासण्यासाठी.
 
 ### युनिट चाचणी
 
-आपल्या साधने आणि संसाधनांसाठी युनिट चाचणी तयार करा जेणेकरून ती अपेक्षितरित्या कार्य करतात याची खात्री होईल. येथे युनिट चाचणी कोडचे काही उदाहरण आहे.
+तुमची साधने आणि संसाधने अपेक्षेप्रमाणे कार्य करतात याची खात्री करण्यासाठी त्यांच्यासाठी युनिट चाचण्या तयार करा. चाचणी कोडचे उदाहरण येथे आहे.
+स्थापित करा: [सामायिक Python चाचणी आवश्यकता](../tests/python/README.md),
+हे उदाहरण म्हणून जतन करा: `test_example.py`आणि त्याच वातावरणात चालवा:
 
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# संपूर्ण मोड्यूल असिंक टेस्टसाठी मार्क करा
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # काही टेस्ट साधने तयार करा
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # कर्सर पॅरामीटरशिवाय टेस्ट करा (वगळलेले)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # कर्सर=None सह टेस्ट करा
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # स्ट्रिंग म्हणून कर्सरसह टेस्ट करा
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # रिक्त स्ट्रिंग कर्सरसह टेस्ट करा
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+```sh
+python -m pytest -q test_example.py
 ```
 
-वरील कोड खालीलप्रमाणे कार्य करतो:
+यशस्वी रनमध्ये एक चाचणी नोंदवली जाते.
 
-- pytest फ्रेमवर्कचा वापर करतो जो आपण फंक्शन्स स्वरूपात चाचणी तयार करू शकता आणि assert स्टेटमेंट वापरू शकता.
-- दोन वेगवेगळ्या साधनांसह MCP सर्व्हर तयार करतो.
-- `assert` स्टेटमेंट वापरून विशिष्ट अटी पूर्ण आहेत की नाहीत हे तपासतो.
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-[पूर्ण फाईल येथे पाहा](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-वरील फाईल असल्याने, आपण आपल्या स्वतःच्या सर्व्हरची चाचणी करू शकता जेणेकरून क्षमता आवश्यकतेनुसार तयार झाल्या आहेत याची खात्री होईल.
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
-सर्व प्रमुख SDKs मध्ये अशाच चाचणी विभाग असतात त्यामुळे आपण आपल्या निवडलेल्या रनटाइमनुसार समायोजित करू शकता.
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
+
+वरील कोड पुढील गोष्टी करतो:
+
+- pytest फ्रेमवर्कचा वापर करतो, ज्यामुळे फंक्शन्स म्हणून चाचण्या तयार करता येतात आणि assert स्टेटमेंट्स वापरता येतात.
+- एक MCP सर्व्हर तयार करतो, ज्यामध्ये `add` साधन असते.
+- वापरतो `assert` काही अटी पूर्ण झाल्या आहेत का हे तपासण्यासाठी स्टेटमेंट.
+
+अधिक उदाहरणांसाठी, पहा: [Python SDK यादी-पद्धतीच्या चाचण्या](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
+
+वरील फाइल वापरून, क्षमता अपेक्षेप्रमाणे तयार झाल्या आहेत याची खात्री करण्यासाठी तुम्ही स्वतःच्या सर्व्हरची चाचणी घेऊ शकता.
+
+सर्व प्रमुख SDK मध्ये अशाच प्रकारचे चाचणी विभाग आहेत, त्यामुळे तुम्ही तुमच्या निवडलेल्या रनटाइमनुसार त्यात बदल करू शकता.
+
+### तीन साधने, तीन प्रश्न
+
+एका साधनाचा हिरवा निकाल दुसऱ्या साधनाच्या प्रश्नाचे उत्तर देत नाही:
+
+| पुरावा | यातून कोणत्या प्रश्नाचे उत्तर मिळते | यातून काय सिद्ध होत नाही |
+| --- | --- | --- |
+| Inspector 2.18.0 मधील यशस्वी कॉल | हा क्लायंट या सर्व्हरपर्यंत पोहोचून एकदा निकाल मिळवू शकतो का? | कोणती प्रोटोकॉल पुनरावृत्ती वापरली गेली, किंवा चुकीच्या इनपुटवर सर्व्हर कसा प्रतिसाद देतो |
+| पॅकेज रिस्टोअर | पिन केलेली SDK आवृत्ती स्थापित झाली का? | कोड आधुनिक API वापरतो किंवा त्यावर सहमती करतो, हे `2026-07-28` |
+| अपस्ट्रीम अनुरूपता परिस्थिती उत्तीर्ण होणे | सर्व्हर स्पेसिफिकेशनची एका विशिष्ट आवश्यकतेची पूर्तता करतो का? | तुमची साधने योग्य आहेत, किंवा तुम्ही न चालवलेल्या परिस्थिती उत्तीर्ण होतात, हे |
+
+हे रेपॉझिटरी CI मध्ये पिन केलेला अपस्ट्रीम अनुरूपता गेट चालवते.
+[अनुरूपता गेट मार्गदर्शक](../../.github/conformance/README.md) अचूक
+पॅकेज आवृत्ती, कमिट आणि परिस्थिती नमूद करते, तसेच मुद्दाम बिघडवलेला
+सर्व्हर समाविष्ट करते, ज्यामुळे जॉब अयशस्वी होणे आवश्यक आहे. तुमच्या स्वतःच्या CI साठी हे नमुना म्हणून वापरा: संच पिन करा,
+कोणत्या परिस्थिती चालल्या याची नोंद ठेवा आणि एक नकारात्मक फिक्स्चर कायम ठेवा.
+
+## तुमची समज तपासा
+
+अवैध साधन आर्ग्युमेंटची चाचणी का घ्यावी? यामुळे अवैध इनपुटला यशस्वी निकाल समजण्याऐवजी
+त्रुटी मिळते याची तपासणी होते.
+
+## सारांश
+
+परस्परसंवादी पाहणीसाठी Inspector, वायरवरील तपशीलांसाठी कच्चा HTTP आणि
+पुन्हा करता येणाऱ्या तपासण्यांसाठी स्वयंचलित चाचण्या वापरा.
 
 ## नमुने 
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python) 
+- [Java कॅल्क्युलेटर](../samples/java/calculator/README.md)
+- [.NET कॅल्क्युलेटर](../samples/csharp/README.md)
+- [JavaScript कॅल्क्युलेटर](../samples/javascript/README.md)
+- [TypeScript कॅल्क्युलेटर](../samples/typescript/README.md)
+- [Python कॅल्क्युलेटर](../samples/python/README.md)
 
 ## अतिरिक्त संसाधने
 
@@ -147,7 +220,7 @@ async def test_list_tools_cursor_parameter():
 
 ## पुढे काय
 
-- पुढे: [तैनात करणे](../09-deployment/README.md)
+- पुढील: [उपयोजन](../09-deployment/README.md)
 
 ---
 

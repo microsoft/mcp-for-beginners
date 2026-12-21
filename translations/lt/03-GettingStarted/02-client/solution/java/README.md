@@ -1,170 +1,94 @@
-# MCP Java Client - Skaičiuotuvo Demonstracija
+# MCP Java skaičiuotuvo klientas
 
-Šis projektas parodo, kaip sukurti Java klientą, kuris jungiasi prie MCP (Model Context Protocol) serverio ir sąveikauja su juo. Šiame pavyzdyje prisijungsime prie skaičiuotuvo serverio iš 01 skyriaus ir atliksime įvairias matematines operacijas.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Jis naudoja oficialų MCP Java SDK 2.2.0, valdomą per Spring AI 2.1.0,
+ir veikia Spring Boot 4.1.2 pagrindu.
 
-## Reikalavimai
+## Ką išmoksite
 
-Prieš paleisdami klientą, turite:
+- Aptikti serverį ir išvardyti jo įrankius.
+- Iškviesti kiekvieną skaičiuotuvo įrankį naudojant tipizuotus SDK užklausų kūrimo įrankius.
+- Siųsti nepriklausomas HTTP užklausas be sesijos ar pradinio rankos paspaudimo.
 
-1. **Paleisti Skaičiuotuvo Serverį** iš 01 skyriaus:
-   - Eikite į skaičiuotuvo serverio katalogą: `03-GettingStarted/01-first-server/solution/java/`
-   - Sukurkite ir paleiskite skaičiuotuvo serverį:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Serveris turėtų veikti adresu `http://localhost:8080`
+## Būtinosios sąlygos
 
-2. **Java 21 ar naujesnė versija** įdiegta jūsų sistemoje
-3. **Maven** (įtrauktas per Maven Wrapper)
+- Java 25 LTS, pavyzdžiui, Temurin 25.0.5.1+2.
+- Maven 3.9.16 arba įtrauktas Maven apvalkalas.
+- Šis [1 skyriaus skaičiuotuvo serveris](../../../01-first-server/solution/java/README.md)
+  veikiantis adresu `http://127.0.0.1:8080/mcp` su `spring.ai.mcp.server.protocol=MODERN`.
+- Peržiūrėkite [pirmąją kliento pamoką](../../README.md).
 
-## Kas yra SDKClient?
+## Sukurkite ir išbandykite
 
-`SDKClient` yra Java programa, kuri parodo, kaip:
-- Prisijungti prie MCP serverio naudojant Server-Sent Events (SSE) transportą
-- Peržiūrėti serverio siūlomus įrankius
-- Nuotoliniu būdu iškviesti įvairias skaičiuotuvo funkcijas
-- Tvarkyti atsakymus ir rodyti rezultatus
+Šiame kataloge:
 
-## Kaip tai veikia
-
-Klientas naudoja Spring AI MCP sistemą, kad:
-
-1. **Užmegztų ryšį**: Sukuria WebFlux SSE klientą, kuris jungiasi prie skaičiuotuvo serverio
-2. **Inicializuotų klientą**: Nustato MCP klientą ir užmezga ryšį
-3. **Atrastų įrankius**: Peržiūri visus galimus skaičiuotuvo veiksmus
-4. **Vykdytų operacijas**: Nuotoliniu būdu iškviečia matematines funkcijas su pavyzdiniais duomenimis
-5. **Rodytų rezultatus**: Parodo kiekvienos operacijos rezultatus
-
-## Projekto struktūra
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Pagrindinės priklausomybės
+Jei naudojate macOS ar Linux, vykdykite `./mvnw clean verify`.
 
-Projektas naudoja šias pagrindines priklausomybes:
+## Paleiskite
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Palikite skaičiuotuvo serverį veikiantį kitame terminale:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Ši priklausomybė suteikia:
-- `McpClient` - Pagrindinę kliento sąsają
-- `WebFluxSseClientTransport` - SSE transportą, skirtą komunikacijai per internetą
-- MCP protokolo schemas ir užklausų/atsakymų tipus
+Klientas išveda aptikimo informaciją, įrankių sąrašą ir sudėties,
+atimties, daugybos, dalybos, kėlimo laipsniu, kvadratinės šaknies, liekanos,
+absoliučiosios vertės ir pagalbos rezultatus. Pavyzdžiui, sudėties rezultatas yra `5.00 + 3.00 = 8.00`.
+Dešimtainis skirtukas priklauso nuo lokalės.
 
-## Projekto kūrimas
+## Kaip veikia užklausos
 
-Sukurkite projektą naudodami Maven Wrapper:
+`SDKClient.java` naudoja šiuolaikinius oficialiojo SDK paketus:
 
-```cmd
-.\mvnw clean install
-```
-
-## Kliento paleidimas
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Pastaba**: Prieš vykdydami bet kurią iš šių komandų, įsitikinkite, kad skaičiuotuvo serveris veikia adresu `http://localhost:8080`.
-
-## Ką daro klientas
-
-Kai paleisite klientą, jis:
-
-1. **Prisijungs** prie skaičiuotuvo serverio adresu `http://localhost:8080`
-2. **Peržiūrės įrankius** - Parodys visus galimus skaičiuotuvo veiksmus
-3. **Atliks skaičiavimus**:
-   - Sudėtis: 5 + 3 = 8
-   - Atimtis: 10 - 4 = 6
-   - Daugyba: 6 × 7 = 42
-   - Dalyba: 20 ÷ 4 = 5
-   - Laipsnis: 2^8 = 256
-   - Kvadratinė šaknis: √16 = 4
-   - Absoliuti vertė: |-5.5| = 5.5
-   - Pagalba: Parodo galimus veiksmus
-
-## Tikėtinas rezultatas
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Pastaba**: Galite matyti Maven įspėjimus apie likusius gijas programos pabaigoje - tai yra normalu reaktyviose programose ir nereiškia klaidos.
-
-## Kodo supratimas
-
-### 1. Transporto nustatymas
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Tai sukuria SSE (Server-Sent Events) transportą, kuris jungiasi prie skaičiuotuvo serverio.
 
-### 2. Kliento sukūrimas
+Sukurkite sinchroninį klientą ir aptikite serverį:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Sukuria sinchroninį MCP klientą ir inicializuoja ryšį.
 
-### 3. Įrankių iškvietimas
+Iškvieskite įrankį:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-Iškviečia „add“ įrankį su parametrais a=5.0 ir b=3.0.
+
+SDK kiekvienai užklausai pateikia versijos ir galimybių metaduomenis, taip pat
+`MCP-Protocol-Version`, `Mcp-Method` ir `Mcp-Name` HTTP antraštes.
+Serveris grąžina rezultatus su `resultType: "complete"` ir talpyklos metaduomenimis
+aptikimui ir sąrašams.
 
 ## Trikčių šalinimas
 
-### Serveris neveikia
-Jei gaunate ryšio klaidas, įsitikinkite, kad skaičiuotuvo serveris iš 01 skyriaus veikia:
-```
-Error: Connection refused
-```
-**Sprendimas**: Pirmiausia paleiskite skaičiuotuvo serverį.
+Jei ryšys atmetamas, pirmiausia paleiskite 1 skyriaus serverį. Jei aptikimas
+nepavyksta, įsitikinkite, kad naudojama Spring AI 2.1.0 ir `MODERN`, o ne senoji, sesijomis pagrįsta
+transporto priemonė. Šis klientas nepaleidžia įterptojo serverio.
 
-### Uostas jau naudojamas
-Jei uostas 8080 užimtas:
-```
-Error: Address already in use
-```
-**Sprendimas**: Sustabdykite kitas programas, naudojančias uostą 8080, arba pakeiskite serverio uostą.
+## Pasitikrinkite, ar supratote
 
-### Kūrimo klaidos
-Jei susiduriate su kūrimo klaidomis:
-```cmd
-.\mvnw clean install -DskipTests
-```
+Kodėl skaičiuotuvo serverį reikia paleisti atskirai? Šis klientas jungiasi prie jo
+Streamable HTTP galinio punkto, o ne paleidžia serverio procesą.
 
-## Sužinokite daugiau
+## Santrauka
 
-- [Spring AI MCP Dokumentacija](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specifikacija](https://modelcontextprotocol.io/)
-- [Spring WebFlux Dokumentacija](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Klientas aptinka veikiantį HTTP serverį ir iškviečia jo skaičiuotuvo įrankius.
+
+## Kas toliau
+
+Tęskite su [LLM kliento pamoka](../../../03-llm-client/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

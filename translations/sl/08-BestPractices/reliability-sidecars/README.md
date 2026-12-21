@@ -1,82 +1,102 @@
-# Varni ponovni poskusi za orodja MCP: vzorec zanesljivostnega spremljevalca
+# Varni ponovni poskusi za orodja MCP: vzorec stranskega sistema za zanesljivost
 
-Manjkanje odgovora ne pomeni, da dejanje manjka. Orodje za podporna vstopnice
-lahko ustvari vstopnico `T-0001` in nato izgubi povezavo, preden stranka vidi
-rezultat. Če stranka slepo poskuša znova, lahko ustvari `T-0002`.
+Manjkajoč odgovor ne pomeni, da manjka tudi dejanje. Orodje za podporne zahtevke
+lahko ustvari zahtevek `T-0001` in nato izgubi povezavo, preden odjemalec vidi
+rezultat. Če odjemalec slepo ponovi klic, lahko ustvari `T-0002`.
 
-Ta lekcija prikazuje, kako prepoznati ta negotov izid, ohraniti eno stabilno
-identiteto za mišljeno dejanje in preveriti sistem vstopnic pred ponovnim poskusom.
-Priložena vaja v Pythonu se izvaja lokalno s standardno knjižnico
+Ta lekcija pokaže, kako prepoznati tak negotov izid, ohraniti enolično
+identiteto za predvideno dejanje in pred ponovnim poskusom preveriti sistem
+za zahtevke. Priložena vaja v Pythonu se izvaja lokalno s standardno knjižnico
 in SQLite.
 
-## Zakaj časovna omejitev pomeni "izid ni znan"
+> Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Predpostavimo, da klicatelj pokliče `create_support_ticket` z operacijskim ključem
-`op-login-ticket-0001`:
+**Raven:** Srednja. **Čas:** 60–120 minut, brez časa za namestitev in prenose.
+Ta izbirna veja sledi [dobrim praksam razvoja MCP](../README.md);
+najprej dokončajte iskanje po dokumentaciji. Znati morate brati Python,
+izvajati ukaze ter prepoznavati orodja MCP in objekte JSON. Račun v oblaku
+ali ključ API-ja modela nista potrebna.
+
+## Učni cilji
+
+Po tej lekciji boste znali:
+
+- Pojasniti, zakaj izgubljeni odgovor ne dokazuje, da zapis ni uspel.
+- Razlikovati ključ operacije od ID-ja zahteve, opravila ali zahtevka.
+- S priloženimi testi primerjati slepi ponovni poskus z varovanim ponovnim poskusom.
+- Odločiti se, kdaj uskladiti rezultat in kdaj se ustaviti namesto ponavljanja.
+- Razlikovati obnovitev protokola za opravila, naročnine in napredek od
+  obnovitve v lastnem stranskem sistemu.
+
+## Zakaj časovna omejitev pomeni »izid ni znan«
+
+Predpostavimo, da odjemalec pokliče `create_support_ticket` s ključem operacije
+`op-login-ticket-0001`. Ključ operacije je stabilen identifikator za eno
+predvideno dejanje, ki se znova uporabi, če je treba dejanje ponoviti:
 
 ```mermaid
 sequenceDiagram
     participant Client
-    participant Tool as MCP orodje
-    participant Store as Trgovina operacij
-    participant Tickets as Sistem vozovnic
+    participant Tool as MCP tool
+    participant Store as Operation store
+    participant Tickets as Ticket system
 
-    Client->>Tool: Ustvari (op-login-ticket-0001)
-    Tool->>Store: Prevzem ključa
-    Store-->>Tool: Prevzeto
-    Tool->>Tickets: Ustvari vozovnico
-    Tickets-->>Tool: Oddano T-0001
+    Client->>Tool: Create (op-login-ticket-0001)
+    Tool->>Store: Claim key
+    Store-->>Tool: Claimed
+    Tool->>Tickets: Create ticket
+    Tickets-->>Tool: Committed T-0001
     Tool--xClient: Reply lost
-    Client->>Tool: Poskusi znova isti ključ
-    Tool->>Store: Preberi zahtevek
-    Tool->>Tickets: Najdi po ključu
-    Tickets-->>Tool: Najdeno T-0001
-    Tool->>Store: Shrani preverjen rezultat
-    Tool-->>Client: Vrni T-0001
+    Client->>Tool: Retry same key
+    Tool->>Store: Read claim
+    Tool->>Tickets: Find by key
+    Tickets-->>Tool: Found T-0001
+    Tool->>Store: Save verified result
+    Tool-->>Client: Return T-0001
 ```
 
-Povezava pade po potrditvi vstopnice, a preden prispe rezultat.
-Klicatelj ve samo, da odgovor manjka. Ne ve, ali vstopnica manjka.
-Ponovna uporaba operacijskega ključa omogoči orodju, da najde in vrne
-`T-0001`, namesto da ustvari `T-0002`.
+Povezava odpove po tem, ko je zahtevek shranjen, vendar še preden prispe rezultat.
+Odjemalec ve samo, da odgovor manjka. Ne ve pa, ali manjka tudi
+zahtevek. Če znova uporabi ključ operacije, lahko orodje poišče in vrne
+`T-0001` namesto ustvarjanja `T-0002`.
 
-## Kaj počne zanesljivostni spremljevalec
+## Kaj počne stranski sistem za zanesljivost
 
-Zanesljivostni spremljevalec je programska koda, ki hrani stanje obnovitve okoli
-orodja. Lahko je knjižnica, vmesna programska oprema, storitev z bazo podatkov ali preprosto
-del implementacije orodja. Ni nujno, da je ločen proces,
+Stranski sistem za zanesljivost je aplikacijska koda, ki ob orodju hrani stanje
+za obnovitev. Lahko je knjižnica, vmesna programska oprema, storitev, podprta z bazo podatkov, ali preprosto
+del izvedbe orodja. Ni nujno, da gre za ločen proces,
 in ni funkcija protokola MCP.
 
-Spremljevalec ima štiri naloge:
+Stranski sistem ima štiri naloge:
 
-1. shraniti mišljeno dejanje pred klicem zunanjega sistema;
-2. dovoli, da le en izvajalec prevzame to dejanje;
-3. zapomniti dovolj stanja za obnovitev po zrušitvi; in
-4. preveriti zunanji sistem, ko je izid negotov.
+1. pred klicem zunanjega sistema shrani predvideno dejanje;
+2. dovoli, da dejanje prevzame samo en izvajalec;
+3. si zapomni dovolj stanja za obnovitev po sesutju; in
+4. ob negotovem izidu preveri zunanji sistem.
 
-Ta lekcija se nanaša na končno specifikacijo MCP `2026-07-28`. MCP nima
-seje na ravni protokola, zato je operacijski ključ običajen argument orodja
-, ki ga podpira trajno stanje aplikacije. Enak vzorec deluje tudi s starejšimi
-različicami MCP.
+V MCP `2026-07-28`, MCP nima
+seje na ravni protokola, zato je ključ operacije običajen argument orodja,
+podprt z obstojnim stanjem aplikacije. Isti vzorec deluje tudi v starejših
+različicah MCP.
 
-## Štiri ID-ji, ki rešujejo različne probleme
+## Štirje ID-ji za različne namene
 
-Ti identifikatorji so povezani, a niso zamenljivi:
+Ti identifikatorji so povezani, vendar niso medsebojno zamenljivi:
 
-| Identifikator | Kaj identificira | Preživi ponovni poskus? |
+| Identifikator | Kaj identificira | Se ohrani pri ponovnem poskusu? |
 | --- | --- | --- |
-| JSON-RPC ID | En zahtevek in odgovor | Ne; uporabi nov ID zahtevka |
-| MCP ID naloge | Ena dolgotrajna naloga | Da; obdrži za povpraševanje |
-| Operacijski ključ | Ena mišljena akcija | Da; ponovno uporabi za to dejanje |
-| ID vstopnice | Shranjeni rezultat | Da; vrni ga po preverjanju |
+| ID JSON-RPC | Eno zahtevo in odgovor | Ne; uporabite nov ID zahteve |
+| ID opravila MCP | Eno dolgotrajno opravilo | Da; ohranite ga za preverjanje stanja |
+| Ključ operacije | Eno predvideno dejanje | Da; znova ga uporabite za to dejanje |
+| ID zahtevka | Shranjeni rezultat | Da; vrnite ga po preverjanju |
 
-Obvestila o napredku in kontekst sledljivosti pomagajo opazovati zahtevek.
-Prekinitev zahteva ustavitev dela. Noben od njih ne preprečuje podvojene vstopnice.
+Obvestila o napredku in kontekst sledenja pomagajo opazovati zahtevo.
+Preklic zahteva, da se delo ustavi. Noben od teh mehanizmov ne prepreči podvojenega zahtevka.
 
-## Zgradi zaščito
+## Vzpostavite zaščito
 
-Ustvari operacijski ključ pred prvim klicem orodja in ga shrani s
-delovnim tokom. Vsak poskus ustvarjanja iste mišljene vstopnice uporabi isti ključ:
+Ključ operacije ustvarite pred prvim klicem orodja in ga shranite skupaj z
+delovnim tokom. Pri vsakem poskusu ustvarjanja istega predvidenega zahtevka uporabite isti ključ:
 
 ```json
 {
@@ -85,10 +105,12 @@ delovnim tokom. Vsak poskus ustvarjanja iste mišljene vstopnice uporabi isti kl
 }
 ```
 
-Druga mišljena vstopnica dobi nov ključ. V produkciji generiraj neprosojno,
-neizvedljivo vrednost namesto vstavljanja podatkov kupca v ključ.
+Za drug predvideni zahtevek ustvarite nov ključ. V produkciji ustvarite neprozorno,
+neugibljivo vrednost, namesto da bi v ključ vstavili podatke o stranki.
 
-Tukaj je popolna shema orodja MCP, uporabljena v tej lekciji:
+Tukaj je predlagana definicija orodja MCP za prilagojevalnik, ki uporablja pomožno funkcijo.
+Spodnja vaja kliče običajne metode Pythona: te definicije ne registrira,
+ne preverja teh shem in ne izpostavlja končne točke MCP za prenos sporočil.
 
 ```json
 {
@@ -135,179 +157,318 @@ Tukaj je popolna shema orodja MCP, uporabljena v tej lekciji:
 }
 ```
 
-Overjena identiteta klicatelja prihaja iz konteksta strežnika, ne iz
-vhodnih podatkov orodja, ki jih zagotavlja model. Omeji vsako shranjeno operacijo na:
+Identiteta preverjenega klicatelja izhaja iz konteksta strežnika, ne iz
+vnosa orodja, ki ga poda model. Vsako shranjeno operacijo omejite na:
 
-- tega klicatelja, najemnika ali storitvenega računa;
+- tega klicatelja, najemnika ali storitveni račun;
 - ime in različico orodja; in
-- zgoščenko normaliziranih vhodov, ki definirajo zunanjo akcijo.
+- zgoščeno vrednost normaliziranih vhodnih podatkov, ki določajo zunanje dejanje.
 
-Vhodna zgoščenka odgovori na preprosto vprašanje: "Ali ta ponovni poskus zahteva isto
-vstopnico?" Če ključ že pripada drugemu naslovu, zavrni klic.
+Zgoščena vrednost vhoda odgovarja na preprosto vprašanje: »Ali ta ponovni poskus zahteva isti
+zahtevek?« Če ključ že pripada drugemu naslovu, klic zavrnite.
+Vrnitev prejšnjega rezultata za spremenjeni vhod bi prikrila napako v pogodbi.
 
-Vrnjena zgodnejša rešitev za spremenjen vhod bi prikrila napako pogodbe.
+Zahtevek shranite z eno samo atomsko operacijo baze podatkov. »Atomsko« pomeni, da dva izvajalca
+ne moreta hkrati opaziti praznega zapisa in oba postati njegova lastnika. Zaklep, lokalen za proces,
+ne zadostuje, če lahko ponovni poskus prejme drug primerek strežnika.
 
-Zahtevek shranite z eno atomarno podatkovno operacijo. "Atomarno" pomeni, da dva delavca
-ne moreta oba opazovati praznega zapisa in oba postati lastnika. Zaklepanje, ki je lokalno
-za proces, ni dovolj, če lahko druga strežniška instanca prejme ponovni poskus.
+Delovni tok ustvari ključ, ko je dejanje `planned`. Vzorec nato
+shrani ta stanja:
 
-Delovni tok ustvari ključ, medtem ko je dejanje `načrtovano`. Vzorec nato
-trajno shrani te stanje:
+- `claimed`: en izvajalec si je rezerviral operacijo;
+- `completed`: sistem za zahtevke je vrnil rezultat; in
+- `verified`: branje iz sistema za zahtevke potrdi rezultat.
 
-- `zahtevan`: en delavec je rezerviral operacijo;
-- `zaključen`: sistem za vstopnice je vrnil rezultat; in
-- `preverjen`: branje iz sistema za vstopnice potrdi rezultat.
+Po sesutju je lahko shranjeno stanje še vedno `claimed` tudi po tem, ko je bil zahtevek
+ustvarjen. Vsak nezaključen zahtevek obravnavajte kot negotov, dokler ga ne razjasnijo zunanji dokazi. Ne predpostavljajte, da
+pomeni »nič se ni zgodilo«. `claimed` pomeni »nič se ni zgodilo«.
 
-Nesreča lahko pusti shranjeno stanje na `zahtevan` tudi po tem, ko je bila
-vstopnica ustvarjena. Vsak neodločen zahtevek obravnavajte kot negotovega, dokler ga zunanja
-dokazila ne razjasnijo. Ne domnevajte, da `zahtevan` pomeni "se ni zgodilo nič."
+## Pred ponovnim poskusom obnovite stanje
 
-## Oporavite se, preden ponovno poskusite
-
-Ko klic orodja ne uspe, določite, kaj je znano, preden pošljete še eno zunanjo
-pisanje:
+Ko klic orodja spodleti, pred pošiljanjem novega zunanjega zapisa ugotovite, kaj je znano:
+Če preverjanje ne uspe, še preden je poklican API za zahtevke, gre za znano napako.
 
 ```mermaid
 flowchart TD
-    A[Klic orodja ni uspel] --> B{Pred zunanjim klicem?}
-    B -- Yes --> C[Ponovno poskusi nezspremenjeno dejanje z istim ključem]
-    B -- No or unsure --> D[Preveri sistem vozovnic]
-    D --> E{Kaj je bilo najdeno?}
-    E -- One match --> F[Preveri in vrni]
-    E -- Proven absent --> G{Je drug poskus varen?}
-    G -- Yes --> H[Ponovno poskusi z istim ključem]
-    G -- No --> I[Ustavi za pregled]
+    A[Tool call failed] --> B{Before the external call?}
+    B -- Yes --> C[Fix the cause; retry only when appropriate]
+    B -- No or unsure --> D[Check the ticket system]
+    D --> E{What was found?}
+    E -- One match --> F[Verify and return it]
+    E -- Proven absent --> G{Is another attempt safe?}
+    G -- Yes --> H[Retry with the same key]
+    G -- No --> I[Stop for review]
     E -- Unknown/conflict --> I
 ```
 
-Preverjanje, ki ne uspe pred klicem API-ja za vstopnice, je znana napaka.
-Ponovno poskusite nespremenjeno dejanje z istim ključem operacije. Če popravljanje vhoda
-spremeni namenjeno vstopnico, ustvarite nov ključ za to novo dejanje.
+Ne ponavljajte istega neveljavnega vhoda: najprej ga popravite. Če popravek spremeni
+predvideni zahtevek, za to novo dejanje ustvarite nov ključ.
+Če je zahteva morda dosegla sistem za zahtevke, najprej uskladite stanje.
 
-Če je zahteva morda dosegla sistem za vstopnice, jo najprej uskladite.
-Usklajevanje pomeni primerjavo shranjenega zahtevka z avtoritativnim zapisom vstopnice.
-Vrni obstoječo vstopnico, ko je najden natanko en ujemajoči se zapis.
-Ponovno poskusite le, če vstopnica zagotovo ne obstaja in zgornja pogodba
-naredi še en poskus varnega.
+Uskladitev pomeni primerjavo shranjenega zahtevka z avtoritativnim zapisom
+zahtevka. Vrnite obstoječi zahtevek, če najdete natanko en ujemajoč se zapis.
+Poskus ponovite le, če je zanesljivo ugotovljeno, da zahtevka ni, in če pogodba nadaljnjega sistema
+zagotavlja varnost novega poskusa.
+»Ni najdeno« ni vedno zanesljiv dokaz. Ponudnik z iskanjem, ki zagotavlja le končno
 
-"Ni najdeno" ni vedno dokončno. Ponudnik s postopno doslednim
-iskanjem lahko potrebuje omejeno čakanje in še en pregled. Če sistema ni mogoče
-iskati, daje nasprotujoče se rezultate ali ne more varno deduplicirati drugega
-poskusa, ustavite in poročajte o `izidu neznanem`. Ustavitev tukaj se včasih imenuje
-"zataknjeno zaprto": delovni tok zavrne ugibanje.
+doslednost, lahko potrebuje omejeno čakanje in ponovno preverjanje. Če sistema ni mogoče
+preiskati, če daje nasprotujoče si rezultate ali če ni mogoče varno odpraviti podvojitve pri novem
+poskusu, se ustavite in sporočite
+. Takšna ustavitev se včasih imenuje `outcome unknown`»varno zapiranje«: delovni tok noče ugibati.
+»varno zapiranje«: delovni tok noče ugibati.
 
 ## Dokazi, opravila in preklic
 
 Odgovor orodja pove, kaj je orodje sporočilo. Shranjena kontrolna točka pove, kaj je
-delovni tok zabeležil. Najmočnejši dokazi prihajajo iz sistema, ki je lastnik
-rezultata: na primer, branje iz sistema za vstopnice, ki najde natanko eno
-ujemajočo se vstopnico.
+zabeležil delovni tok. Najmočnejši dokaz prihaja iz sistema, ki je lastnik
+rezultata: v tem primeru iz branja sistema za zahtevke, ki najde natanko en
+ustrezen zahtevek.
 
-Prilagodite dokaze tveganju. ID sporočila ponudnika je morda dovolj za
-obvestilo z nizkim tveganjem. Plačila, uvajanja in uničujoča dejanja lahko
-potrebujejo dokazilo o stanju ponudnika, knjigi ali ročni kontroli.
+Dokaz prilagodite tveganju. ID sporočila ponudnika lahko zadostuje za
+obvestilo z majhnim tveganjem. Za plačila, uvajanja in uničevalna dejanja boste morda
+potrebovali dokaz o stanju pri ponudniku, v glavni knjigi ali ročni pregled.
 
-Razširitev MCP Opravila dopolnjuje ta vzorec za dolgotrajno delo. ID opravila
-omogoča odjemalcu nadaljevanje preverjanja po prekinitvi povezave, vendar ne določi
-niti ne deduplira same vstopnice. Ko se uporabljajo opravil, se identitete povežejo
-takole:
+Razširitev MCP Tasks dopolnjuje ta vzorec pri dolgotrajnem delu. ID opravila
+omogoča odjemalcu, da po prekinitvi nadaljuje preverjanje stanja, vendar ne identificira
+in ne odstranjuje dvojnikov samega zahtevka. Ko uporabljate Tasks, so identitete
+povezane takole:
 
 ```text
 operation key -> Task ID -> ticket ID -> verification evidence
 ```
 
-Preklic je kooperativen, ne razveljavitev. Vstopnica je lahko še vedno ustvarjena
-po potrditvi preklica, zato negotov rezultat še vedno potrebuje
-uskladitev.
+Preklic je sodelovalen, ne pa povrnitev sprememb. Zahtevek je lahko ustvarjen
+tudi po potrditvi preklica, zato je treba negotov izid še vedno
+uskladiti.
 
-## Zaženite vajo vstavljanja napake
+## Obnovitev glede na način čakanja
 
-Vzorec uporablja dve datoteki SQLite: ena predstavlja trgovino operacij in
-druga predstavlja zunanji sistem za vstopnice. Ni transakcije, ki bi obsegala
-obe datoteki. Napako vstavimo po potrditvi vstopnice, a pred tem, ko
-stranski avto zabeleži zaključek.
+Stranski sistem odgovarja na eno vprašanje: ali je bil moj zapis izveden? MCP 2026-07-28 odjemalcu ponuja še tri
+načine čakanja na delo, pri čemer vsak odpove drugače. Nobeden od njih
+ne odgovori na to vprašanje namesto vas:
 
-Neposredna Python metoda sprejme `caller_id` kot nadomestek za avtenticirano
-strežniško okolje. Ne dodajajte `caller_id` v modelom nadzorovano MCP vhodno
-shemo.
+| Vzorec | Mehanizem MCP | Uporabljeni tok | Kdo ga zažene | Kaj se zgodi ob napaki | Kaj odjemalec naredi naslednje | Vaja |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Vprašaj znova pozneje** | Razširitev Tasks, `io.modelcontextprotocol/tasks`: izbirna razširitev Beta, ki jo omogočite sami, ne pa jedro protokola. Klic vrne ID opravila, ki ga lahko preverjate z `tasks/get`. | Noben tok ne ostane odprt. Vsako preverjanje stanja je ločena zahteva. | Odjemalec navede razširitev. Strežnik za vsako zahtevo posebej odloči, ali bo vrnil opravilo. | Zahteva za `tasks/cancel` je potrjena, ko je opravilo še vedno `working`. | ID opravila hranite skupaj s ključem operacije. Po preklicu pred novim zapisom uskladite stanje. | [Vaja Tasks](../../05-AdvancedTopics/mcp-tasks/README.md#run-the-lab) |
+| **Obvesti me, ko se katalog spremeni** | Jedro `subscriptions/listen`. | Dolgotrajni odzivni tok zahteve za poslušanje. | Odjemalec, ki navede vrste obvestil, ki jih želi prejemati. | Tok se konča brez rezultata. Sprememba, ki nastane med prekinitvijo, se ne predvaja znova. | Znova začnite poslušati z novim ID-jem zahteve, nato pa znova preberite zapis, od katerega ste odvisni. | [Vaja z naročninami](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Povej mi, kako napreduje ta zahteva** | Jedro `notifications/progress` za zahtevo `progressToken`. | Odzivni tok te zahteve. | Odjemalec, ki pošlje `progressToken`. Strežnik se odloči, ali bo poročal. | Odgovor se izgubi po izvedbi zapisa. | Pošljite novo zahtevo z novim ID-jem zahteve in **istim** ključem operacije. | [Vaja z naročninami](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-Napovejte rezultat pred zagonom testov:
+Obe plasti naj ostaneta ločeni:
 
-| Pot | Rezultat po ponovnem poskusu | Število vstopnic |
+- **Mehanizmi protokola** določajo, katero zahtevo, tok ali ročico uporabite naslednjič.
+  Izgubljenega odgovora ni mogoče nadaljevati: »Prekinjen odzivni tok povzroči izgubo zahteve v teku; odjemalci
+  JO **MORAJO** znova poslati kot novo zahtevo z novim ID-jem zahteve
+  « ([dnevnik sprememb](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes)).
+  Če želite po prekinitvi toka poslušanja še naprej prejemati spremembe, odprete novega,
+  ID opravila pa vam omogoča, da znova preverite stanje.
+- **Lokalna obnovitev stranskega sistema** je inženirska praksa: ključ operacije,
+  atomski zahtevek, uskladitev z avtoritativnim sistemom in ustavitev, kadar
+  izid ni znan. Samo ta plast prepreči, da bi ponovni poskus ustvaril
+  `T-0002`. Izvaja se v vaši kodi, ne glede na delovanje protokola.
+
+Spodnji sledi izvirata iz dejanskih zagonov vaj prek prenosov v pomnilniku, zato
+ne prikazujeta prave prekinitve omrežne povezave. Lekcija o
+[pretakanju v realnem času](../../05-AdvancedTopics/mcp-realtimestreaming/README.md#ask-again-later-tell-me-when-it-changes-or-tell-me-how-its-going)
+vsako prikaže v celoti, skupaj z ukazi za zajem in preverjanje.
+Vsak izsek prikazuje eno vrstico na sporočilo, pri čemer `->` označuje smer od odjemalca do strežnika, `<-`
+smer od strežnika do odjemalca, `XX` odgovor, ki ga je posredovalni testni sistem zavrgel, in `#` to, kar je
+videla odjemalska aplikacija. Izseki izpuščajo `jsonrpc`, metapodatke zahteve in
+nekatera polja rezultatov; lekcija navaja vse izpuščene dele.
+
+### Potrditev preklica ne povrne sprememb
+
+Iz datoteke [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+v kateri `<taskId>` zakrije naključni ID:
+
+```text
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+```
+
+**Kaj prikazuje:** strežnik je potrdil preklic, vendar je naslednje preverjanje stanja še vedno
+pokazalo `working`. Specifikacija
+[Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation)
+določa, da stanje "**LAHKO** ostane `working` (ali kakšno drugo nezaključno stanje)
+po potrditvi, in **LAHKO** sčasoma doseže končno stanje, ki ni
+`cancelled` , če je bilo delo končano, preden je preklic lahko začel učinkovati.« Če bi
+šlo za zapis zahtevka, bi še vedno morali uskladiti stanje.
+
+### Zamujena sprememba se ne predvaja znova
+
+Iz datoteke [subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+po tem, ko se je povezava `A`prekinila med tokom poslušanja `listen-1` :
+
+```text
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      #  app sees no events before the graceful close
+```
+
+**Kaj prikazuje:** novi tok ima nov ID in novo potrditev, vendar
+zapis, ki je bil izveden, ko ni bil odprt noben tok, prispe samo z branjem.
+Obvestilo obravnavajte kot namig za branje avtoritativnega sistema, ne pa kot
+dnevnik sprememb.
+
+### Za izgubljeni odgovor uporabite isti ključ operacije
+
+Iz datoteke [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+v kateri testni posredovalnik zavrže odgovor na zahtevo s ključem `add_task`:
+
+```text
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
+```
+
+**Kaj prikazuje:** to je `T-0001` primer v resničnih sporočilih MCP. Zapis
+je bil izveden, preden se je odgovor izgubil. Ponovni poskus je nova zahteva z (ID-jem 4) in istim
+ključem operacije, zato strežnik vrne prvotni izid, namesto da bi dodal
+drugo opravilo. `-32001` je lastna koda časovne omejitve SDK-ja Python, ne napaka specifikacije.
+
+## Izvedite vajo z vbrizgavanjem napak
+
+Vzorec uporablja dve datoteki SQLite: ena predstavlja shrambo operacij, druga pa
+zunanji sistem za zahtevke. Transakcija ne zajema obeh datotek.
+Napaka se vbrizga po potrditvi zahtevka, vendar preden stranski sistem
+zabeleži dokončanje.
+
+Neposredna metoda Python sprejme `caller_id` kot nadomestek za preverjeni
+kontekst strežnika. Ne dodajajte `caller_id` v shemo vhoda MCP, ki jo nadzoruje model
+.
+
+Pred izvajanjem testov napovejte rezultat:
+
+| Pot | Rezultat po ponovnem poskusu | Število zahtevkov |
 | --- | --- | --- |
 | Slepi ponovni poskus | Ustvari `T-0002` po izgubi odgovora za `T-0001` | 2 |
-| Varovano ponovno poskušanje | Najde in vrne `T-0001` | 1 |
+| Zaščiten ponovni poskus | Poišče in vrne `T-0001` | 1 |
 
-Zaženi:
+Namestite Python 3.13 z njegovim standardnim `sqlite3` modulom. V korenski mapi repozitorija
+zaženite:
 
 ```bash
 cd 08-BestPractices/reliability-sidecars/python
 python -m unittest discover -p "test_*.py" -v
 ```
 
-Šest testov pokaže, da:
+V sistemu Windows isti ukazi delujejo v lupini PowerShell; po potrebi zamenjajte
+`python` z `py -3.13`. Ukaz se konča z `Ran 6 tests` in `OK`.
+Ustvari začasne datoteke SQLite in jih po preizkusih odstrani.
 
-1. slepo ponovno poskušanje ustvari podvojitev;
-2. izguba odziva plus ponovni zagon obnovi eno vozovnico iz trajne zahteve;
-3. preverjeno ponovno poskušanje ponovno uporabi shranjeni rezultat;
-4. spremenjen vnos ali nasprotujoči zunanji dokazi se zavrnejo;
-5. obstoječa zahteva brez zunanjih dokazov se varno ustavi; in
-6. sočasne zahteve dovoljujejo enega lastnika brez nazadovanja preverjenega rezultata.
+Če Python ni najden, namestite Python 3.13 in znova odprite terminal. Če ukaz
+sporoči `No module named 'sqlite3'`, uporabite namestitev Pythona, ki
+vključuje SQLite. Če preizkusi niso najdeni, preverite, ali je trenutna mapa
+`08-BestPractices/reliability-sidecars/python` in znova zaženite ukaz.
 
-Odpri primer:
+Šest preizkusov pokaže, da:
 
-- [Python implementacija](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
-- [Deterministični testi](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
+1. slepi ponovni poskus ustvari dvojnik;
+2. izguba odziva in ponovni zagon iz trajnega zahtevka obnovita eno vstopnico;
+3. preverjeni ponovni poskus znova uporabi shranjeni rezultat;
+4. spremenjeni vhodni podatki ali nasprotujoči si zunanji dokazi so zavrnjeni;
+5. obstoječi zahtevek brez zunanjih dokazov se varno ustavi; in
+6. sočasni zahtevki dodelijo lastništvo enemu udeležencu, ne da bi poslabšali preverjeni rezultat.
 
-Vzorec namerno izpušča najeme zastarelih zahtev. Pravila prevzema v proizvodnji
-potrebujejo omejen najem, atomski prenos lastništva in drugo zunanjo
-preverbo pred izvedbo.
+Odprite vzorec:
 
-## Neobvezna skupnostna implementacija
+- [Implementacija v Pythonu](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
+- [Deterministični preizkusi](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
 
-Agent Enhancer Utilities je ena izmed skupnostnih implementacij tega
-aplikacijskega vzorca. Njegov planer izbere pristop okrevanja, medtem ko
-checkpoints beležijo stanje zahtev in negotovih rezultatov. Orodje domene ali
-MCP strežnik še vedno izvaja in preverja resnično dejanje. Ta storitev ni
-del MCP specifikacije in ni obvezna za to lekcijo.
+Sledite `test_guarded_retry_reconciles_after_response_loss` v datoteki s preizkusi:
+ugotovite, kje prvi klic izgubi svoj odziv, kje znova zagnani stranski proces
+znova uporabi ključ ter poiščite trditve o številu vstopnic in končnem stanju. Primerjajte
+ga z `test_naive_retry_repeats_a_committed_effect`. Nato pojasnite, zakaj bi nov
+ključ za isto dejanje izničil zaščito.
 
-| Koncept lekcije | Del Agent Enhancerja | Pomembna omejitev |
+Preverite svojo razlago: prvi klic po ustvarjanju vstopnice pusti trajen `claimed` zapis
+. Znova zagnani stranski proces najde vstopnico z istim
+ključem, vrne `T-0001`in zabeleži `verified`; število vstopnic ostane
+ena. Nov ključ označuje drugo operacijo in ne more obnoviti tega zahtevka.
+
+Zdaj sledite `test_existing_claim_without_evidence_does_not_repeat_effect` in
+`test_same_key_with_different_input_is_rejected`. Za vsakega zapišite
+shranjeno stanje ali spremenjene vhodne podatke, sproženo izjemo in to, ali je ustvarjena druga
+vstopnica. Primerjajte svoje zapiske s trditvami: negotov zahtevek
+sproži `OperationInProgress`, spremenjeni vhodni podatki sprožijo `OperationKeyConflict`,
+in noben primer ne upravičuje ustvarjanja dodatne vstopnice. Preizkus spora preveri tudi, ali neusklajeni zunanji dokazi sprožijo
+. `ReconciliationConflict`.
+
+Na koncu skicirajte, kako bi lahko vaša lastna operacija pisanja poiskala
+zapis na ciljnem sistemu z uporabo ključa operacije. Če ciljni sistem ne more ugotoviti, ali je
+dejanje izvedel, opišite, kako boste negotov izid sporočili
+upravljavcu, namesto da bi ugibali.
+
+Vzorec namerno izpušča zakupa za zastarele zahtevke. Politika prevzema v produkcijskem okolju
+potrebuje časovno omejen zakup, atomski prenos lastništva in dodatno zunanje
+preverjanje pred izvedbo.
+
+## Izbirna skupnostna implementacija
+
+Agent Enhancer Utilities je ena od skupnostnih implementacij tega
+vzorca na ravni aplikacije. Njegov načrtovalnik izbere pristop za obnovitev, njegova
+kontrolna točka pa beleži stanja zahtevkov in negotovih rezultatov. Orodje domene ali strežnik MCP
+še vedno izvede in preveri dejansko dejanje. Ta storitev ni del
+specifikacije MCP in za to lekcijo ni potrebna.
+
+| Koncept lekcije | Komponenta Agent Enhancer | Pomembna omejitev |
 | --- | --- | --- |
-| Načrt okrevanja | `workflow-guard-planner` | Ne kliče orodja domene |
-| Zahteva in okrevanje | `workflow-checkpoint` | `external_proof` ostane `false` |
-| Natančno predvajanje sidecarja | `lab.invoke_tool` | Uporablja ločen ključ idempotentnosti |
-| Preveri resnično dejanje | Iskanje/branje cilja | Lasti ga domena MCP |
+| Načrt obnovitve | `workflow-guard-planner` | Ne kliče orodja domene |
+| Zahtevek in obnovitev | `workflow-checkpoint` | `external_proof` ostane `false` |
+| Natančno ponovno predvajanje stranskega procesa | `lab.invoke_tool` | Uporablja ločen ključ idempotentnosti |
+| Preveri dejansko dejanje | Iskanje na ciljnem sistemu/branje nazaj | Upravlja ga MCP domene |
 
-Za natančno ponovno poskušanje enega klica sidecar `lab.invoke_tool` sprejme zunanji
-`idempotency_key`. Ta ključ identificira klic sidecar; ni poslovni
-`operation_key`, uporabljen za vozovnico.
+Za natančen ponovni poskus enega klica stranskega procesa `lab.invoke_tool` sprejme zunanji
+`idempotency_key`. Ta ključ označuje klic stranskega procesa; ni
+poslovni ključ idempotentnosti, `operation_key` ki se uporablja za vstopnico.
 
-Značkana javna pogodba in neobvezen primer v mreži so na voljo
+Označena javna pogodba in izbirni primer z omrežno povezavo sta na voljo
 tukaj:
 
-- [Pogodba Reliability Sidecar v1](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
-- [Primer planer in lažna domena](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
+- [Pogodba za stranski proces za zanesljivost v1](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
+- [Primer načrtovalnika in navidezne domene](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
 
-Te povezave ilustrirajo aplikacijski vzorec. Ne trdijo, da
-gostujoča storitev ustreza MCP `2026-07-28`, in stanje checkpoints nikoli ne šteje
-kot zunanji dokaz vozovnice.
+Te povezave prikazujejo vzorec za aplikacije. Ne trdijo, da je
+gostovana storitev skladna z MCP `2026-07-28`, stanje kontrolne točke pa nikoli ne šteje
+kot zunanji dokaz o vstopnici.
 
-## Seznam za proizvodnjo
+## Kontrolni seznam za produkcijsko okolje
 
-- [ ] Ustvari in shrani ključ operacije pred prvim zunanjim poskusom.
-- [ ] Poveži ključ z klicateljem, različico orodja in normaliziranim zgoščencem vnosa.
-- [ ] Zavrni spremenjen vnos pod obstoječim ključem.
-- [ ] Dovoli enega lastnika z atomsko operacijo deljenega skladišča.
-- [ ] Posreduj ključ navzdol do ponudnika, kadar podpira idempotentnost.
-- [ ] Uskladi negotove izide pred drugo zapisjo.
-- [ ] Ohrani preverjene rezultate in dokaze za celoten časovni okvir ponovnega poskusa.
-- [ ] Ustavi za pregled, ko zunanji izid ni varen za ugotavljanje.
+- [ ] Ustvarite in shranite ključ operacije pred prvim poskusom zunanjega klica.
+- [ ] Ključ povežite s klicateljem, različico orodja in zgoščeno vrednostjo normaliziranih vhodnih podatkov.
+- [ ] Zavrnite spremenjene vhodne podatke, če je ključ že uporabljen.
+- [ ] Z atomsko operacijo v skupni shrambi dodelite lastništvo enemu udeležencu.
+- [ ] Ključ posredujte ponudniku v nadaljnji obdelavi, če podpira idempotentnost.
+- [ ] Pred naslednjim zapisom razrešite negotove izide.
+- [ ] Preverjene rezultate in dokaze hranite skozi celotno obdobje ponovnih poskusov.
+- [ ] Ustavite se in zahtevajte pregled, kadar zunanjega izida ni mogoče varno ugotoviti.
 
-## Reference
+## Povzetek in naslednji koraki
+
+Po poteku časovne omejitve je izid zapisa neznan. Ključ operacije ohranite nespremenjen,
+preverite zapis na ciljnem sistemu in se ustavite, če dokazov ni ali si
+nasprotujejo. Lokalni vzorec prikazuje obnovitev na ravni aplikacije, ne pa končne točke MCP
+ali celovite implementacije za produkcijsko okolje.
+
+Prejšnje: [Najboljše prakse pri razvoju MCP](../README.md).
+Naslednje: [Študije primerov](../../09-CaseStudy/README.md).
+
+## Viri
 
 - [Specifikacija MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
-- [MCP `2026-07-28` smernice za orodja](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [Smernice MCP za `2026-07-28` orodja](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [Razširitev MCP Tasks](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [Naročnine `2026-07-28` MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [Preklic `2026-07-28` MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+- [Dnevnik sprememb `2026-07-28` specifikacija JSON-RPC 2.0](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 - [Specifikacija JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 ---

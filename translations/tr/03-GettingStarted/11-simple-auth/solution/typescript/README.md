@@ -1,85 +1,94 @@
-# Örnek Çalıştırma
+# Yerel JWT yetkilendirmesi
 
-## Bağımlılıkları Yükle
+Bu dersin hedeflediği sürüm: [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+İmzalı bir eğitim belirtecini ve kapsamını denetleyen yerel bir sunucu çalıştırın.
+
+## Öğrenecekleriniz
+
+Bir belirteç oluşturun, korumalı bir aracı çağırın ve reddedilen bir kapsamı inceleyin.
+
+## Ön koşullar
+
+Node.js 26.14.0 LTS kullanın. Bu yerel HS256 alıştırması, belirteç doğrulamayı ve
+kapsam denetimlerini öğretir; üretim OAuth'u değildir. Bunu herkese açık hâle getirmeyin veya
+eğitim belirteçlerini yeniden kullanmayın.
+Önce [kimlik doğrulama dersini](../../README.md) gözden geçirin.
+
+## Kurulum ve çalıştırma
+
+Bu dizinde bağımlılıkları yükleyin ve derleyin:
 
 ```sh
-npm install
-```
-
-## Derleme
-
-```sh
+npm ci
 npm run build
 ```
 
-## Token Oluşturma
+PowerShell'de bir imzalama gizli anahtarı, ardından kısa ömürlü bir belirteç oluşturun:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Bu işlem, *.env* dosyasında bir token oluşturur. İstemci bu dosyadan okuyacaktır.
-
-## Kod Çalıştırma
-
-Sunucuyu şu komutla başlatın:
-
-```sh
 npm start
 ```
 
-İstemciyi ayrı bir terminalde şu komutla çalıştırın:
+Oluşturucu, belirteci yok sayılan `.env.token` dosyasında saklar;
+ekrana yazdırmadan veya değiştirmeden `.env`. Başka bir belirteç oluşturmak, `.env.token`.
+Belirteci paylaşmayın veya dosyayı depoya eklemeyin. İşletim sisteminizin izinlerini kullanarak dosyaya erişimi kısıtlayın.
+Belirtecin süresi bir saat sonra dolar.
+POSIX sistemlerinde oluşturucu, mevcut bir dosyayı değiştirirken de yazma işleminden önce yalnızca sahibine izin veren izinleri ayarlar.
+Windows'ta dosyanın ACL'sini kendiniz yapılandırın; POSIX izin bitleri Windows ACL koruması sağlamaz.
+ikinci bir
+Bu dizindeki başka bir terminalde `npm run client`çalıştırın. İstemci
+bu belirteci okur ve sabit olarak `2026-07-28`;
+sunucu her istekte HS256'yı, sona erme zamanını, düzenleyeni, hedef kitleyi, kullanıcıyı ve `User.Read` kapsamı
+doğrular. Sunucuyu yeniden başlatırken aynı `JWT_SECRET` değerini ayarlayın.
 
-```sh
-npm run client
-```
+Sunucu şu adrese bağlanır: `127.0.0.1:8000/mcp`, güvenilmeyen Host/ve Origin değerlerini reddeder
+ve oturum taşıma mekanizmalarının durumunu tutmaz. `process-files` dosya listesini
+gizli oturum başına durum saklamak yerine açıkça alır. İstemci
+şunu bildirir: `Files processed: 3`örnek, sağlanan adları sayar; bu dosyaları
+okumaz. İçinde `src/server.ts`gerekli kapsamı `User.Read`
+olarak değiştirin `User.Write`, bir `403`gözlemlemek için yeniden derleyip başlatın. İşiniz bittiğinde özgün
+kapsamı geri yükleyin ve yeniden derleyin.
 
-Sunucu terminalinde aşağıdaki gibi bir çıktı görmelisiniz:
+## Kavramlar
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Bir JSON Web Belirteci (JWT) düzenleyeni ve hedef kitlesi gibi talepler içerir.
+HS256, belirteci paylaşılan bir gizli anahtarla imzalar; kapsam bir izni belirtir.
+Bu yerel alıştırma bir OAuth yetkilendirme sunucusu değildir.
 
-ve istemci terminalinde aşağıdaki gibi bir çıktı görmelisiniz:
+## Sorun giderme
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+İstemci veya belirteç denetleme betiği `Run npm run generate first`,
+hatasını bildirirse, `npm run generate` oluşturmak için bu dizinde `.env.token`çalıştırın ve yeniden deneyin.
 
-### Değişiklik Yapma
+İstemci `401`yanıtını alırsa, çalışan sunucunun kullandığı aynı `JWT_SECRET`
+ile yeni bir belirteç oluşturun. Bağlantı
+reddediliyorsa sunucunun çalıştığını kontrol edin.
 
-Hadi kapsamları anladığımızdan emin olalım. *server.ts* dosyasını bulun ve şu kodu:
+## Regresyon testlerini çalıştırın
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Belirteç oluşturma ve belirteç dosyasıyla ilgili `npm test` regresyon testlerini çalıştırmak için bu dizinde
+çalıştırın. Paylaşılan JavaScript doğrulama paketi de bu testleri çalıştırır.
+POSIX izin testi Windows'ta atlanır ve Windows ACL'lerini doğrulamaz.
 
-Bu, iletilen token'ın "User.Read" içermesi gerektiğini belirtir. Bunu "User.Write" olarak değiştirelim. Şimdi `npm run build` komutunu çalıştırın ve sunucuyu `npm start` ile yeniden başlatın. Artık kimlik doğrulamanın başarısız olduğunu görmelisiniz çünkü bu kapsam bizde yok (bizde User.Read ve Admin.Write var):
+## Anladıklarınızı sınayın
 
-İstemci şimdi şunu söylüyor:
+Tek başına geçerli bir imza erişim izni verir mi? Hayır. Bu sunucu ayrıca
+belirtecin taleplerini ve gerekli kapsamı da denetler.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Özet
 
-ve sunucu terminalinde şunu görebilirsiniz:
+Sunucu, belirtecin imzasını, taleplerini ve gerekli kapsamı denetler.
 
-```text
-User exists
-```
+## Sırada ne var?
 
-ve bu noktadan öteye geçmez.
-
-Ya bu kapsamı "User.Write" ekleyin, `npm run generate` komutunu çalıştırın ve istemciyi yeniden çalıştırın YA DA sunucu kodunu eski haline geri döndürün.
+Devam edin: [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlıklar içerebileceğini lütfen unutmayın. Belgenin orijinal dili, yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan yanlış anlamalar veya yanlış yorumlamalar için sorumluluk kabul edilmez.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

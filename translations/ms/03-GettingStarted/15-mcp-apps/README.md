@@ -1,12 +1,31 @@
 # Aplikasi MCP
 
-Aplikasi MCP adalah paradigma baru dalam MCP. Idea ini bukan sahaja anda memberi respon dengan data kembali dari panggilan alat, tetapi anda juga menyediakan maklumat tentang bagaimana maklumat ini harus berinteraksi. Itu bermakna hasil alat kini boleh mengandungi maklumat UI. Kenapa kita mahukannya? Baiklah, pertimbangkan bagaimana anda melakukan perkara hari ini. Anda mungkin menggunakan hasil dari Server MCP dengan meletakkan beberapa jenis frontend di hadapannya, itu kod yang anda perlu tulis dan selenggara. Kadangkala itu apa yang anda mahu, tetapi kadangkala lebih baik jika anda hanya boleh membawa sekeping maklumat yang bersendirian yang mempunyai semuanya dari data ke antara muka pengguna.
+Pelajaran ini menyasarkan [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tahap:** Lanjutan; pilihan. **Anggaran masa:** 60–120 minit, tidak termasuk
+persediaan. **Prasyarat:** Bina dan uji pelayan dalam
+[laluan pembelajaran teras](../README.md#your-learning-path).
+
+**Laluan pilihan:** Terokai
+[pencetusan MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) atau
+kembali ke [laluan pembelajaran](../README.md#your-learning-path).
+
+MCP Apps membolehkan pelayan menyediakan antara muka interaktif di samping alat
+hasil. Hos yang serasi boleh memaparkan antara muka itu, supaya pelajar dapat menggunakan
+hasil itu tanpa membina bahagian hadapan yang berasingan.
 
 ## Gambaran Keseluruhan
 
-Pelajaran ini memberikan panduan praktikal tentang Aplikasi MCP, bagaimana untuk bermula dengannya dan bagaimana mengintegrasikannya dalam Aplikasi Web sedia ada anda. Aplikasi MCP adalah penambahan yang sangat baru kepada Standard MCP.
+Pelajaran ini memperkenalkan sambungan MCP Apps dan menunjukkan cara membina serta
+mencuba aplikasi ringkas dalam hos yang serasi.
 
 ## Objektif Pembelajaran
+
+Untuk sampel TypeScript lengkap dalam `code/typescript/my-app`, jalankan
+`npm ci` diikuti dengan `npm test` daripada direktori itu. Ujian membina UI
+serta menggunakan klien SDK rasmi melalui stdio untuk memanggil setiap alat dan membaca setiap
+sumber. Sampel ini menggunakan SDK modular 2.4.0, sambungan MCP Apps 2.0.4,
+serta protokol `2026-07-28`.
 
 Pada akhir pelajaran ini, anda akan dapat:
 
@@ -16,7 +35,10 @@ Pada akhir pelajaran ini, anda akan dapat:
 
 ## Aplikasi MCP - bagaimana ia berfungsi
 
-Idea dengan Aplikasi MCP adalah untuk menyediakan respon yang sebenarnya adalah komponen untuk dirender. Komponen sebegini boleh mempunyai kedua-dua visual dan interaktiviti, contohnya, klik butang, input pengguna dan lain-lain. Mari bermula dengan bahagian server dan Server MCP kami. Untuk membuat komponen Aplikasi MCP anda perlu membuat alat tetapi juga sumber aplikasi. Kedua-dua bahagian ini dihubungkan oleh resourceUri.
+Idea MCP Apps adalah untuk menyediakan respons yang pada asasnya merupakan komponen yang akan dipaparkan. Komponen sedemikian boleh merangkumi visual dan interaktiviti, contohnya klik butang, input pengguna dan banyak lagi. Mari kita mulakan dengan bahagian pelayan dan MCP Server kita. Untuk mencipta komponen MCP App, anda perlu mencipta tool dan juga resource aplikasi. Kedua-dua bahagian ini dihubungkan melalui resourceUri. 
+Fragmen di bawah menggambarkan bahagian-bahagiannya; gunakan
+[sampel lengkap](./code/typescript/README.md) untuk semua import, pendaftaran sumber
+dan arahan permulaan.
 
 Berikut adalah contoh. Mari cuba visualisasikan apa yang terlibat dan bahagian mana melakukan apa:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Data keputusan alat| EH
   EH -->|Hantar mesej ke laman induk| H
 ```
+
 Mari cuba terangkan tanggungjawab seterusnya untuk backend dan frontend masing-masing.
 
 ### Backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Menghubungkan alat ini kepada sumber UI-nya
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Seperti yang anda lihat di atas, ini adalah kod biasa untuk mengaitkan elemen DOM kepada acara. Yang patut diperhatikan adalah panggilan ke `callServerTool` yang akhirnya memanggil alat di backend.
 
+## Hos dengan dan tanpa sokongan MCP Apps
+
+MCP Apps ialah sambungan pilihan yang stabil bernama `io.modelcontextprotocol/ui`.
+Hos yang menyokongnya mengiklankan sambungan itu dalam
+`io.modelcontextprotocol/clientCapabilities` pada setiap permintaan.
+[gambaran keseluruhan sambungan](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+menyatakan bahawa sambungan yang tidak disertakan hendaklah dianggap tidak disokong, dan bahawa pelayan yang menawarkan
+alat dengan UI dipertingkat masih harus mengembalikan kandungan teks yang bermakna untuk klien yang
+tidak menyokong sambungan UI.
+
+| Langkah | Hos yang mengiklankan `io.modelcontextprotocol/ui` | Hos tanpa sambungan |
+| --- | --- | --- |
+| Menyenaraikan alat | Membaca `_meta.ui.resourceUri` dan mungkin memuatkan lebih awal `ui://` sumber. | Melihat alat biasa dan tidak menggunakan metadata UI. |
+| Memanggil alat | Memaparkan sumber UI, biasanya dalam iframe berkotak pasir yang menggunakan `_meta.ui.csp`, dan menyerahkan hasilnya kepadanya. | Hanya memaparkan `content`, seperti rentetan masa daripada `get-time`. |
+| Tindakan susulan | Aplikasi memanggil `callServerTool()` melalui hos. | Model atau pengguna memanggil alat secara langsung. |
+| Perkara yang boleh diandaikan oleh pelayan | Hanya sambungan itu telah diiklankan. Hos masih boleh memilih untuk tidak memaparkannya. | Tiada apa-apa tentang pemaparan. Hasil teks mesti dapat berdiri sendiri. |
+
+Setiap alat dalam contoh pelajaran ini mengembalikan hasil teks, jadi ia masih berfungsi dalam
+hos yang tidak dapat memaparkan antara muka. Contoh ini
+[ujian pelayan](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) menggunakan klien SDK biasa
+yang tidak mengiklankan sambungan UI, memanggil setiap alat dan menyemak teks
+dalam setiap hasil. Sebagai amalan, jangan letakkan maklumat hanya dalam antara muka, dan
+jangan anggap sokongan terhadap protokol `2026-07-28` sebagai sokongan untuk MCP Apps; semak
+sambungan yang diiklankan sebagai gantinya.
+
 ## Mengendalikan input pengguna
 
 Setakat ini, kita telah melihat komponen yang mempunyai butang yang apabila diklik memanggil alat. Mari lihat jika kita boleh tambah elemen UI seperti medan input dan lihat jika kita boleh menghantar argumen ke alat. Mari laksanakan fungsi FAQ. Begini caranya ia sepatutnya berfungsi:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Pautkan alat ini kepada sumber UI-nya
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Ok, mari teruskan ke *mcp-app.html* untuk lihat UI apa yang perlu kita cipta unt
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Hebat, sekarang kita ada elemen input dan butang. Mari pergi ke *mcp-app.ts* seterusnya untuk sambungkan acara ini:
+Label yang kelihatan mengenal pasti input. Seterusnya, sambungkan peristiwa dalam
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Apa yang sebenarnya berlaku apabila anda memanggil `callServerTool` adalah ia me
 
 ### Cuba ia
 
-Mencubanya sekarang kita sepatutnya lihat yang berikut:
+Dengan mencuba ini, kita kini sepatutnya melihat perkara berikut:
+Imej-imej ini menggambarkan contoh tersebut; antara muka hos mungkin berbeza.
 
-![](../../../../translated_images/ms/faq.f78abe6b2cc68c83.webp)
+![Medan pertanyaan FAQ dengan respons pemuatan dan butang Dapatkan Respons FAQ](../../../../translated_images/ms/faq.f78abe6b2cc68c83.webp)
 
 dan ini adalah apabila kita cuba dengan input seperti "warranty"
 
-![](../../../../translated_images/ms/faq-input.3e276f1c3d7e061e.webp)
+![Pertanyaan waranti yang menunjukkan respons waranti satu tahun dan masa pelayan](../../../../translated_images/ms/faq-input.3e276f1c3d7e061e.webp)
 
 Untuk jalankan kod ini, pergi ke [seksyen Kod](./code/README.md)
 
 ## Ujian dalam Visual Studio Code
 
-Visual Studio Code mempunyai sokongan hebat untuk Aplikasi MCP dan mungkin salah satu cara paling mudah untuk menguji Aplikasi MCP anda. Untuk menggunakan Visual Studio Code, tambah entri server pada *mcp.json* seperti berikut:
+Dengan pelayan sampel sedang berjalan, pilih **Copilot** sebagai sesi VS Code
+sasaran. Jalankan **MCP: Add Server**, pilih **HTTP**, dan masukkan
+`http://127.0.0.1:3001/mcp`. Namakan pelayan, kemudian pilih **Global** >
+**Copilot Global**. Semak sebarang gesaan kepercayaan sebelum menerimanya. Lihat
+[rujukan konfigurasi](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+untuk destinasi konfigurasi lain.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Minta hos menggunakan `get-faq` dan periksa butiran panggilan alat. Model punya
+pilihan dan antara muka hos boleh berbeza:
 
-Kemudian mulakan server, anda sepatutnya boleh berkomunikasi dengan Aplikasi MCP anda melalui Tetingkap Sembang asalkan anda telah memasang GitHub Copilot.
+![VS Code meminta kebenaran untuk menjalankan alat Soalan Lazim Carian.](../../../../translated_images/ms/vscode-run.16cbab9436499f32.webp)
 
-Anda boleh mencetuskannya melalui prompt, contohnya "#get-faq":
+Sebagai contoh, hos mungkin memaparkan antara muka Soalan Lazim:
 
-![Visual Studio run prompt](../../../../translated_images/ms/vscode-run.16cbab9436499f32.webp)
-
-dan sama seperti apabila anda menjalankannya melalui pelayar web, ia memaparkan cara yang sama seperti berikut:
-
-![UI Visual Studio Code](../../../../translated_images/ms/vscode-ui.f2771dcfce25ca0f.webp)
+![Antara muka FAQ dalam VS Code yang memaparkan respons waranti.](../../../../translated_images/ms/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Tugasan
 
@@ -309,24 +360,30 @@ Server:
 
 ## Rumusan
 
-Kita telah belajar tentang paradigma baru ini Aplikasi MCP. Ia paradigma baru yang membolehkan Server MCP mempunyai pendapat bukan sahaja tentang data tetapi juga bagaimana data ini harus dipersembahkan.
-
-Selain itu, kita belajar bahawa Aplikasi MCP ini dihoskan dalam IFrame dan untuk berkomunikasi dengan Server MCP mereka perlu menghantar mesej ke aplikasi web induk. Terdapat beberapa perpustakaan untuk JavaScript biasa dan React dan lain-lain yang menjadikan komunikasi ini lebih mudah.
+MCP Apps membolehkan pelayan menawarkan antara muka bersama-sama datanya. Hos boleh
+memaparkan antara muka itu dalam iframe dan menyalurkan mesejnya kepada pelayan.
+Pustaka untuk JavaScript dan React membantu mengurus komunikasi tersebut.
 
 ## Perkara Penting
 
 Berikut adalah apa yang anda telah pelajari:
 
-- Aplikasi MCP adalah standard baru yang berguna apabila anda mahu menghantar kedua-dua data dan ciri UI.
-- Jenis aplikasi ini berjalan dalam IFrame untuk sebab keselamatan.
+- MCP Apps ialah standard baharu yang berguna apabila anda mahu menyediakan kedua-dua data dan ciri UI.
+- Hos boleh mengasingkan antara muka aplikasi dalam iframe. Pengasingan semata-mata tidak
+  menggantikan semakan terhadap aplikasi, kebenarannya dan kawalan keselamatan hos.
+
+## Uji pemahaman anda
+
+Adakah meletakkan aplikasi dalam iframe sahaja menjadikannya selamat untuk dipercayai? Tidak. Semak
+aplikasi, kebenaran, pengendalian mesej dan kawalan keselamatan hos juga.
 
 ## Apa Seterusnya
 
-- [Bab 4](../../04-PracticalImplementation/README.md)
+Kembali ke [laluan pembelajaran](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber rasmi. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

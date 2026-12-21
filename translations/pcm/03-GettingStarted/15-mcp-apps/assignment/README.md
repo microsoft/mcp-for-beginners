@@ -1,4 +1,9 @@
-Na so solution for the assignment be.
+# MCP Apps assignment answer
+
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Afta di [MCP Apps assignment](../README.md#assignment), use di TypeScript
+starter:
 
 - [TypeScript](./typescript/README.md)
 
@@ -6,5 +11,5 @@ Na so solution for the assignment be.
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Disclaimer**:
-Dis dokument don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you sabi say automated translation fit dey get some mistake or no clear well. Di original dokument wey dey inside im own language na di correct source. If na important info, make you use professional human translation. We no go responsible for any kasala or wrong meaning wey fit show from dis translation.
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

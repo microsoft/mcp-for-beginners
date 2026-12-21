@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub-työnkulun MCP-palvelin
 
-Tämä on esimerkkimallinen MCP-palvelin Pythonilla, joka toteuttaa säätyökaluja mallinnetuilla vastauksilla. Sitä voi käyttää oman MCP-palvelimesi rungoksi. Se sisältää seuraavat ominaisuudet:
+Opi vaatimaan nimenomainen valtuutus Git-kloonaamiseen ja editorin käynnistämiseen.
+Tämä oppitunti kohdistuu määritykseen [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Käytä CPythonia **3.13.17**, MCP SDK:ta **2.3.0**, valinnaista debugpy:tä **1.8.22**,
+ja valinnaista Inspectoria **2.18.0**. Nämä paikalliset opetustyökalut eivät ole
+todennettu tuotantopalvelu.
 
-- **Weather Tool**: Työkalu, joka tarjoaa mallinnettua sääinformaatiota annetun paikan perusteella.
-- **Git Clone Tool**: Työkalu, joka kloonaa git-repositorion määritettyyn kansioon.
-- **VS Code Open Tool**: Työkalu, joka avaa kansion VS Codessa tai VS Code Insidersissa.
-- **Connect to Agent Builder**: Ominaisuus, joka mahdollistaa MCP-palvelimen yhdistämisen Agent Builderiin testausta ja virheenkorjausta varten.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Ominaisuus, joka mahdollistaa MCP-palvelimen virheenkorjauksen MCP Inspectorin avulla.
+Tämä on [Lab 4](../../README.md):n suoritettava oheismateriaali. Palvelin tarjoaa
+kaksi työkalua, mutta käyttäjän on hyväksyttävä niiden sivuvaikutukset nimenomaisesti.
+Sallittujen luettelo sisältää ne repositorioiden URL-osoitteet, jotka käyttäjä hyväksyy.
 
-## Aloitus Weather MCP Server -mallipohjalla
+## Asenna ja suorita
 
-> **Esivaatimukset**
->
-> Jotta voit ajaa MCP-palvelinta paikallisessa kehitysympäristössä, tarvitset:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (vaaditaan git_clone_repo-työkalua varten)
-> - [VS Code](https://code.visualstudio.com/) tai [VS Code Insiders](https://code.visualstudio.com/insiders/) (vaaditaan open_in_vscode-työkalua varten)
-> - (*Valinnainen - jos haluat käyttää uv:tä*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Suorita PowerShellissä tästä hakemistosta:
 
-## Ympäristön valmistelu
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Tälle projektille on kaksi tapaa alustaa ympäristö. Voit valita haluamasi tavan.
+Päätepiste on `http://127.0.0.1:3001/mcp`. Käytä stdio-asiakkaissa samaa
+tulkkia komennon kanssa `src\__init__.py stdio`. Molemmat työkalut ovat heti luettelossa,
+mutta sivuvaikutukset estetään, kunnes käyttäjä määrittää käyttöoikeudet.
+Pysäytä HTTP-palvelin komennolla Ctrl+C, kun olet valmis.
 
-> Huomautus: Käynnistä VSCode tai komentorivi uudelleen varmistaaksesi, että virtuaaliympäristön python otetaan käyttöön ympäristön luomisen jälkeen.
+Jos käytät uv:tä, aseta `UV_PROJECT_ENVIRONMENT` lyhyeksi erilliseksi poluksi, esimerkiksi
+`$env:TEMP\mcp10-github-uv`. Suorita tallennetun transitiivisen riippuvuusratkaisun käyttämiseksi
+`uv sync --frozen --extra dev
+--python 3.13.17`, ja sitten `uv run --frozen python src/__init__.py http`.
+Katso [moduulin asennus- ja alustakohtaiset huomautukset](../../../README.md#install-and-test-the-complete-module).
 
-| Tapa | Vaiheet |
-| -------- | ----- |
-| Käyttämällä `uv` | 1. Luo virtuaaliympäristö: `uv venv` <br>2. Suorita VSCode-komento "***Python: Select Interpreter***" ja valitse luodun virtuaaliympäristön python <br>3. Asenna riippuvuudet (sisältäen kehitysriippuvuudet): `uv pip install -r pyproject.toml --extra dev` |
-| Käyttämällä `pip` | 1. Luo virtuaaliympäristö: `python -m venv .venv` <br>2. Suorita VSCode-komento "***Python: Select Interpreter***" ja valitse luodun virtuaaliympäristön python <br>3. Asenna riippuvuudet (sisältäen kehitysriippuvuudet): `pip install -e .[dev]` |
+## Valtuuta tietty työnkulku
 
-Ympäristön asettamisen jälkeen voit ajaa palvelimen paikallisessa kehityskoneessasi Agent Builderin kautta MCP Clientinä aloittamista varten:
-1. Avaa VS Code Debug-paneeli. Valitse `Debug in Agent Builder` tai paina `F5` aloittaaksesi MCP-palvelimen virheenkorjauksen.
-2. Käytä AI Toolkit Agent Builderia testataksesi palvelinta [tällä kehotteella](../../../../../../../../../../../open_prompt_builder). Palvelin yhdistyy automaattisesti Agent Builderiin.
-3. Klikkaa `Run` testataksesi palvelinta kehotteella.
+Pysäytä kuuntelija ennen ympäristön muuttamista. Valitse omassa päätelaitteessasi
+erillinen, jo olemassa oleva työtila, joka ei ole opetussuunnitelman työkopio.
+Käytä HTTPS-yhteydellä GitHub-repositoriota, jonka lukemiseen sinulla on oikeus:
 
-**Onnittelut**! Olet onnistuneesti ajanut Weather MCP Server -palvelimen paikallisessa kehityskoneessasi Agent Builderin kautta MCP Clientinä.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Mitä mallipohja sisältää
+Luo ensin itse `C:\mcp-workshop` : palvelin ei valitse työtilaa
+puolestasi. macOS- ja/Linux-järjestelmissä käytä absoluuttista, natiivia VS Code -suoritustiedoston polkua, älä
+komentotulkin käärettä. Insiders-versio käyttää `MCP_VSCODE_INSIDERS_EXE` ja
+`use_insiders: true` työkalun argumenttia.
 
-| Kansio / Tiedosto | Sisältö |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode-tiedostot virheenkorjausta varten      |
-| `.aitk`      | Asetukset AI Toolkitille                      |
-| `src`        | Weather MCP -palvelimen lähdekoodi            |
+| Työkalu | Argumentit | Onnistunut rakenteinen tulos |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Kansio ja URL-osoite |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Kansio ja editori |
 
-## Kuinka virheenkorjata Weather MCP Server
+Käytä kloonauksessa täsmälleen sallittua URL-osoitetta ja uutta suhteellista kohdekansiota.
+Editorin käynnistämiseen tarvitaan olemassa oleva suhteellinen kansio ja valinnainen `use_insiders`.
+Useita hyväksyttyjä repositorioiden URL-osoitteita voi erottaa pilkuilla. Yleismerkkejä,
+URL-osoitteisiin upotettuja tunnistetietoja, paikallisia Git-URL-osoitteita tai mielivaltaisia isäntiä ei hyväksytä.
+Alimoduuleja ei kloonata rekursiivisesti. Kansioiden on sijaittava kokonaan
+työtilan sisällä. Älä anna epäluotetuille paikallisille käyttäjille kirjoitusoikeutta tähän
+työtilaan: polkutarkistukset eivät suojaa samanaikaisilta tiedostojärjestelmän muutoksilta.
 
-> Huomautuksia:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalinen kehitystyökalu MCP-palvelimien testaamiseen ja virheenkorjaukseen.
-> - Kaikki virheenkorjaustilat tukevat breakpointteja, joten voit lisätä breakpointteja työkalun toteutuskoodiin.
+Testaa ensin työkalujen löytyminen ja kieltäytymiskäyttäytyminen käyttämällä
+[jaettuja Inspector-ohjeita](../../../inspector/README.md). Oikea kloonaus
+edellyttää käyttäjän hyväksyntää ja verkkoyhteyttä. Työkalun tulos, joka vahvistaa editorin
+käynnistämisen, ei todista, että sen graafinen käyttöliittymä näkyi tai että projekti on luotettava.
+Tarkista kloonattu koodi ja käytä VS Coden työtilan luottamusta ennen laajennusten,
+tehtävien tai projektiskriptien käyttöönottoa.
 
-## Saatavilla olevat työkalut
+## Virheenkorjaus ja testaus
 
-### Weather Tool
-`get_weather`-työkalu tarjoaa mallinnettua sääinformaatiota määritellylle paikalle.
+Pysäytä kuuntelija ja käynnistä se debugpy:n alaisuudessa:
 
-| Parametri | Tyyppi | Kuvaus |
-| --------- | ---- | ----------- |
-| `location` | merkkijono | Paikka, jolle säätiedot haetaan (esim. kaupungin nimi, osavaltio, tai koordinaatit) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-`git_clone_repo`-työkalu kloonaa git-repositorion määritettyyn kansioon.
+Valitse VS Codessa ympäristö ja yhdistä Python Debugger porttiin 5678.
+Yhdistä MCP-asiakas erikseen; automaattista Toolkit-käynnistysprofiilia ei ole.
 
-| Parametri | Tyyppi | Kuvaus |
-| --------- | ---- | ----------- |
-| `repo_url` | merkkijono | Git-repositorion URL, joka halutaan kloonata |
-| `target_folder` | merkkijono | Polku kansioon, johon repositorio kloonataan |
+Voit testata työkaluja ilman ulkoisia GitHub- tai työpöytätoimintoja käyttämällä
+[moduulin juuritason validointiympäristöä](../../../README.md#install-and-test-the-complete-module).
+Suorita moduulihakemistosta:
 
-Työkalu palauttaa JSON-objektin, jossa on:
-- `success`: Boolean, joka ilmoittaa onnistuiko operaatio
-- `target_folder` tai `error`: Kloonatun repositorion polku tai virheilmoitus
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-`open_in_vscode`-työkalu avaa kansion VS Code- tai VS Code Insiders -sovelluksessa.
+Testit käyttävät väliaikaista Git-repositoriota, kaapattua editoriprosessia ja todellista MCP-työkalujen
+suoritusta. Ne eivät kloonaa GitHubista, muuta opetussuunnitelman työkopiota
+eivätkä käynnistä varsinaista editoria.
 
-| Parametri | Tyyppi | Kuvaus |
-| --------- | ---- | ----------- |
-| `folder_path` | merkkijono | Polku avattavaan kansioon |
-| `use_insiders` | boolean (valinnainen) | Käytetäänkö VS Code Insidersia tavallisen VS Coden sijaan |
+## Käyttöönoton rajat
 
-Työkalu palauttaa JSON-objektin, jossa on:
-- `success`: Boolean, joka ilmoittaa onnistuiko operaatio
-- `message` tai `error`: Vahvistusviesti tai virheilmoitus
+HTTP kuuntelee loopback-osoitteessa tarkan Host-/ja Origin-sallittujen luettelon mukaisesti. Aseta `PORT` muuttaaksesi
+sitä ja päivitä kaikki asiakkaiden URL-osoitteet. Älä julkaise todentamatonta kuuntelijaa.
+Suosi työpöytäsovelluksissa stdio-yhteyttä. Tuotantokäyttö edellyttää
+[valtuutus- ja eristyskäytäntöjä,](../../../README.md#connect-and-deploy-safely)
+jotka kuvataan moduulin yleiskatsauksessa.
 
-| Virheenkorjaustila | Kuvaus | Vaiheet virheenkorjaukseen |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Virheenkorjaa MCP-palvelin Agent Builderissa AI Toolkitin kautta. | 1. Avaa VS Code Debug-paneeli. Valitse `Debug in Agent Builder` ja paina `F5` aloittaaksesi MCP-palvelimen virheenkorjauksen.<br>2. Käytä AI Toolkit Agent Builderia testataksesi palvelinta [tällä kehotteella](../../../../../../../../../../../open_prompt_builder). Palvelin yhdistyy automaattisesti Agent Builderiin.<br>3. Klikkaa `Run` testataksesi palvelinta kehotteella. |
-| MCP Inspector | Virheenkorjaa MCP-palvelin MCP Inspectorilla. | 1. Asenna [Node.js](https://nodejs.org/)<br> 2. Valmistele Inspector: `cd inspector` && `npm install` <br> 3. Avaa VS Code Debug-paneeli. Valitse `Debug SSE in Inspector (Edge)` tai `Debug SSE in Inspector (Chrome)`. Paina F5 aloittaaksesi virheenkorjauksen.<br> 4. Kun MCP Inspector käynnistyy selaimessa, klikkaa `Connect` yhdistääksesi tämän MCP-palvelimen.<br> 5. Tämän jälkeen voit `List Tools`, valita työkalun, syöttää parametrit ja `Run Tool` virheenkorjauksen tekemiseksi palvelimen koodiin.<br> |
+## Vianmääritys
 
-## Oletusportit ja mukautukset
+- Jos kloonaus evätään, tarkista, että URL-osoite vastaa täsmälleen jotakin kohteen
+  `MCP_ALLOWED_REPOSITORIES`merkintää ja että `MCP_WORKSPACE` on olemassa. Käynnistä
+  palvelin uudelleen ympäristömuuttujien muuttamisen jälkeen.
+- Jos kohde on jo olemassa, valitse toinen suhteellinen kansio. Jos tapahtuu
+  aikakatkaisu, tarkista mahdollinen osittainen kohde ennen uudelleenyritystä.
+- Jos editorin käynnistäminen evätään, varmista hyväksyntäsi, `MCP_ALLOW_EDITOR`,
+  natiivi suoritustiedostopolku ja olemassa oleva kansio. Käynnistysyritys
+  ei todista, että editorin ikkuna avautui.
+- Jos portti 3001 on varattu, pysäytä toinen kuuntelija tai aseta `PORT` ja päivitä
+  asiakkaan URL-osoite.
 
-| Virheenkorjaustila | Portit | Määritelmät | Mukautukset | Huomautus |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Muokkaa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) muuttaaksesi yllä olevia portteja. | Ei käytössä |
-| MCP Inspector | 3001 (palvelin); 5173 ja 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Muokkaa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) muuttaaksesi yllä olevia portteja.| Ei käytössä |
-
-## Palaute
-
-Jos sinulla on palautetta tai ehdotuksia tästä mallipohjasta, avaa issue [AI Toolkit GitHub -varastossa](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Palaa kohteeseen [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Vastuuvapauslauseke**:
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Pyrimme tarkkuuteen, mutta huomioithan, että automaattikäännöksissä saattaa esiintyä virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on voimassa oleva lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä johtuvista väärinymmärryksistä tai tulkinnoista.
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

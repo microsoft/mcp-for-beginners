@@ -1,112 +1,140 @@
-Itt egy példa az MCP App használatára
+# Az MCP App-példa futtatása
+
+Ez a lecke a következőre épül: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Futtasson egy interaktív alkalmazásfelületeket biztosító helyi MCP-kiszolgálót egy kompatibilis
+gazdagépen.
+
+## Amit megtanul
+
+Indítsa el a kiszolgálót, csatlakoztasson egy gazdagépet, és vizsgálja meg egy eszköz eredményét és felületét.
+
+## Előfeltételek
+
+Végezze el az [MCP Apps leckét](../../README.md), használja a Node.js 26.14.0 LTS-verzióját, és
+induljon egy teljes repository-klónból. Szüksége lesz Copilottal ellátott VS Code-ra vagy a
+mellékelt alapszintű gazdagépre és egy böngészőre.
 
 ## Telepítés
 
-1. Navigálj az *mcp-app* mappába
-1. Futtasd az `npm install` parancsot, ezzel telepíted a frontend és backend függőségeket
+1. Lépjen a *my-app* mappába
+1. Futtassa a `npm ci` parancsot a rögzített frontend- és backend-függőségek telepítéséhez.
 
-Ellenőrizd, hogy a backend sikeresen fordul az alábbi paranccsal:
+A kiszolgáló indítása előtt készítse el a backend deklarációit és a frontend felületét:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Ha minden rendben van, nem lesz kimenet.
+A build típusellenőrzi a backendet, és a felület csomagját ide írja: `dist/mcp-app.html`.
+A generált kimenet nincs verziókezelésbe felvéve. Futtassa a `npm test` parancsot az újbóli buildeléshez, majd próbálja ki a
+kiszolgálót felületet kezelni képes gazdagép nélkül.
 
-## Backend futtatása
+## A backend futtatása
 
-> Ez egy kicsit több munkát igényel Windows gépen, mivel az MCP Apps megoldás a `concurrently` könyvtárat használja, aminek helyettesítését meg kell találni. Itt van a szóban forgó sor a *package.json*-ban az MCP App esetében:
+`npm start` két folyamatot indít el: a Vite módosítás esetén újraépíti az alkalmazás felületét, (`mcp-app.html`)
+a `tsx` pedig futtatja a kiszolgálót (`main.ts`). A parancsfájl
+Windows rendszeren is működik.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Ennek az alkalmazásnak két része van: a backend és a gazdagép.
 
-Ennek az alkalmazásnak két része van, egy backend és egy host rész.
-
-Indítsd el a backendet az alábbi paranccsal:
+Indítsa el a backendet a következő paranccsal:
 
 ```sh
 npm start
 ```
 
-Ennek el kell indítania a backendet a `http://localhost:3001/mcp` címen.
+Ez a backendet a következő címen indítja el: `http://127.0.0.1:3001/mcp`. Elérhetővé teszi a `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`végpontokat, valamint az alkalmazás
+nevű eszközét `ping` (nem pedig az eltávolított protokoll-ping metódust). A `ping`
+kivételével mindegyik egy felületi erőforrásra hivatkozik (`ui://...`) , amelyet a gazdagép jelenít meg.
 
-> Megjegyzés: ha Codespace-ban vagy, be kell állítanod a port láthatóságát nyilvánosra. Ellenőrizd, hogy eléred-e az végpontot böngészőből a https://<Codespace neve>.app.github.dev/mcp címen
+A példa csak loopback kapcsolaton érhető el, és a következő böngészőeredeteket engedélyezi: `http://127.0.0.1:8080`
+és `http://localhost:8080`. Ne tegye nyilvánossá a továbbított portot. Távoli
+telepítéshez kifejezetten meg kell adni a megbízható Host- és/Origin-beállításokat, a HTTPS-t és a
+hitelesítést; a telepítés nem része ennek a helyi gyakorlatnak.
 
-## Választás -1- Az app tesztelése Visual Studio Code-ban
+## 1. lehetőség: Az alkalmazás tesztelése Visual Studio Code-ban
 
-A megoldás Visual Studio Code-ban való teszteléséhez tedd a következőt:
+A backend futása közben válassza ki a **Copilotot** a VS Code-munkamenet céljaként.
+Futtassa a **MCP: Add Server**, parancsot, válassza a **HTTP**, lehetőséget, majd adja meg a
+`http://127.0.0.1:3001/mcp`címet. Adjon nevet a kiszolgálónak, válassza a **Global** >
+**Copilot Global**, lehetőséget, majd tekintse át a bizalmi figyelmeztetéseket.
 
-- Adj hozzá egy szerver bejegyzést a `mcp.json`-hez így:
+Kérje meg a Copilotot, hogy használja a kiszolgáló `get-faq` eszközét, és vizsgálja meg az eszköz eredményét.
+Az MCP Apps-kompatibilis gazdagép meg tudja jeleníteni a hozzá tartozó felületet, például ezt a
+korábbi VS Code-példát:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![GYIK-felület, amely egy garanciával kapcsolatos választ és egy lekérdezési mezőt jelenít meg.](../../../../../../translated_images/hu/vscode-ui.f2771dcfce25ca0f.webp)
+
+## 2. lehetőség: Az alkalmazás tesztelése gazdagéppel
+
+Ez a lecke tartalmazza az alapszintű gazdagép másolatát innen:
+<https://github.com/modelcontextprotocol/ext-apps> a következő helyen:
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Önállóan telepíthető és buildelhető, így nem kell klónoznia a forrás
+repositoryt. Abban a repositoryban további gazdagépeket is talál, ha másokat is ki szeretne próbálni.
+
+Hagyja futni az előző lépésben elindított backendet, majd egy külön terminálban:
+
+1. Lépjen a következő mappába: *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Telepítse a függőségeket:
+
+    ```sh
+    npm ci
     ```
 
-1. Kattints az *mcp.json* "start" gombjára
-1. Győződj meg róla, hogy nyitva van egy chat ablak és írd be, hogy `get-faq`, ennek eredménye így fog kinézni:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/hu/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Választás -2- Az app tesztelése host segítségével
-
-A <https://github.com/modelcontextprotocol/ext-apps> repó több különböző hostot tartalmaz, amit használhatsz MVP Appjaid tesztelésére.
-
-Itt két különböző lehetőséget mutatunk be:
-
-### Helyi gép
-
-- Navigálj az *ext-apps* mappába miután klónoztad a repót.
-
-- Telepítsd a függőségeket
-
-   ```sh
-   npm install
-   ```
-
-- Egy külön terminál ablakban navigálj az *ext-apps/examples/basic-host* mappába
-
-    > Ha Codespace-ben vagy, akkor a serve.ts 27. sorában cseréld le a http://localhost:3001/mcp címet a Codespace URL-edre a backendhez, például https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Indítsd el a hostot:
+1. Készítse el és indítsa el a gazdagépet:
 
     ```sh
     npm start
     ```
 
-    Ez összekapcsolja a hostot a back-enddel, és így kell kinéznie az app futtatásának:
+    Ez a következő címen teszi elérhetővé a gazdagépet: `http://localhost:8080` (a sandboxát pedig a következő porton:
+    8081). Nyissa meg a böngészőben; a backendhez itt csatlakozik:
+    `http://127.0.0.1:3001/mcp`. A gazdagép megjelenít egy kiszolgáló- és eszközválasztót:
 
-    ![App fut](../../../../../../translated_images/hu/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/hu/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+A mellékelt gazdagép rögzíti a `2026-07-28` beállítást, és nem próbálkozik újra a régi SSE
+átvitellel. Használja a Node.js 26.14.0 LTS-verzióját és az MCP Apps-protokoll ezen
+verzióját támogató gazdagépet.
 
-Néhány plusz lépés kell, hogy egy Codespace környezet működjön. Ha hostot akarsz használni Codespace-en keresztül:
+## Próbálja ki az alkalmazást
 
-- Nézd meg az *ext-apps* mappát, és navigálj a *examples/basic-host* alá.
-- Futtasd az `npm install`-t a függőségek telepítéséhez
-- Futtasd az `npm start`-ot a host indításához.
+Próbálja ki az alkalmazást a következő módon:
 
-## Teszteld az alkalmazást
+- Válassza ki a **Call Tool** gombot a `get-time` kiválasztásával. A visszaadott
+  időbélyeg változó értékű:
 
-Próbáld ki az alkalmazást az alábbi módon:
+    ![Eszközeredmény, amely időbélyeget és a felület betöltési jelzőjét jeleníti meg.](../../../../../../translated_images/hu/tool-result.cfec4814ce8e0146.webp)
 
-- Válaszd az "Call Tool" gombot és az eredmények a következők lesznek:
+Továbblépés előtt ellenőrizze az eszköz eredményét és a megjelenített felületet.
 
-    ![Tool result](../../../../../../translated_images/hu/tool-result.cfec4814ce8e0146.webp)
+## Hibaelhárítás
 
-Nagyszerű, minden működik.
+Ha a gazdagép nem tud csatlakozni, ellenőrizze, hogy a backend továbbra is fut-e itt:
+`http://127.0.0.1:3001/mcp`. Ha a felület nem jelenik meg, ellenőrizze, hogy
+a gazdagép támogatja-e az MCP Apps alkalmazásokat, és vizsgálja meg az eszköz eredményét.
+
+## Ellenőrizze, mit tanult
+
+Biztosít az alkalmazáspélda helyi változata éles környezetben használható hitelesítést? Nem. A
+loopback címhez kötődik, és távoli telepítés előtt további védelmi intézkedéseket igényel.
+
+## Összefoglalás
+
+Az MCP Apps-gazdagép meg tudja jeleníteni az eszközhöz társított felületi erőforrást.
+
+## Mi következik?
+
+Tekintse át a [basic host](../../ext-apps/examples/basic-host/README.md) működését, hogy megtudja,
+hogyan jeleníti meg az alkalmazásfelületeket.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Kiadási nyilatkozat**:
-Ezt a dokumentumot az AI fordító szolgáltatás [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével fordítottuk le. Bár igyekszünk pontos fordítást biztosítani, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum anyanyelvű változata tekintendő hiteles forrásnak. Fontos információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

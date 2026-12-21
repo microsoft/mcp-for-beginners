@@ -1,4 +1,20 @@
-# Dit voorbeeld uitvoeren
+# .NET Streamable HTTP-server
+
+Deze les is gericht op [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) met de officiële C# SDK 2.4.1.
+
+Voer een lokale calculatorserver uit via Streamable HTTP.
+
+## Wat je leert
+
+Ontdek en roep de opteltool van een HTTP-server aan.
+
+## Vereisten
+
+Gebruik de [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) en [Node.js 26.14.0 LTS](https://nodejs.org/) (voor Inspector 2.18.0).
+Voer de onderstaande opdrachten uit vanuit deze map.
+Bekijk de [les over Streamable HTTP](../../README.md).
+
+De SDK verwerkt staatloze verzoeken met `server/discover`, versie- en capabilitymetadata per verzoek en `resultType` velden. Huidige HTTP-clients sturen `Mcp-Method` en, voor toolaanroepen, `Mcp-Name`; er is geen initialisatiehandshake of protocolsessie.
 
 ## -1- Installeer de afhankelijkheden
 
@@ -12,90 +28,85 @@ dotnet restore
 dotnet run
 ```
 
+De server luistert standaard op `127.0.0.1:3001` en biedt MCP via Streamable
+HTTP op `/mcp`. De standaard-Host-allowlist staat alleen loopbacknamen en
+adressen toe. Verzoeken zonder een `Origin` header worden geaccepteerd; een opgegeven
+`Origin` moet exact overeenkomen met het schema en de autoriteit van het verzoek. Deze lokale
+demo heeft geen authenticatie. Voeg HTTPS en autorisatie toe en configureer
+`AllowedHosts` voor de hostnaam van uw implementatie voordat u deze extern beschikbaar maakt.
+
 ## -3- Test het voorbeeld
 
-Start een aparte terminal voordat je de onderstaande stappen uitvoert (zorg ervoor dat de server nog steeds draait).
+Start een aparte terminal voordat u onderstaande opdracht uitvoert ((controleer of de server nog actief is)).
 
-Met de server actief in één terminal, open je een andere terminal en voer je het volgende commando uit:
+Open, terwijl de server in één terminal actief is, een andere terminal en voer de volgende opdracht uit:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
-Dit zou een webserver moeten starten met een visuele interface waarmee je het voorbeeld kunt testen.
+Hiermee wordt een webserver gestart met een visuele interface waarmee u het voorbeeld kunt testen.
 
-> Zorg ervoor dat **Streamable HTTP** is geselecteerd als het transporttype, en de URL is `http://localhost:3001/mcp`.
+> Selecteer **Streamable HTTP** als transporttype en stel de URL in op `http://127.0.0.1:3001/mcp`.
 
-Zodra de server is verbonden:
+Zodra de server is verbonden: 
 
-- probeer tools op te sommen en voer `add` uit met de argumenten 2 en 4. Je zou 6 als resultaat moeten zien.
-- ga naar resources en resource template en roep "greeting" aan, typ een naam in en je zou een begroeting moeten zien met de naam die je hebt ingevoerd.
+- probeer de tools op te sommen en voer `add_numbers`uit; met argumenten 2 en 4 moet het resultaat 6 zijn.
+
+> [!NOTE]
+> De C# methode heet `AddNumbers`; de MCP C# SDK publiceert deze in snake_case als `add_numbers`.
 
 ### Testen in CLI-modus
 
-Je kunt het direct in CLI-modus starten door het volgende commando uit te voeren:
-
-```bash 
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/list
-```
-
-Dit zal alle beschikbare tools op de server weergeven. Je zou de volgende uitvoer moeten zien:
-
-```text
-{
-  "tools": [
-    {
-      "name": "AddNumbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "title": "AddNumbers",
-        "description": "Add two numbers together.",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
-
-Om een tool aan te roepen, typ:
+U kunt deze rechtstreeks in CLI-modus starten door de volgende opdracht uit te voeren:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/call --tool-name AddNumbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-Je zou de volgende uitvoer moeten zien:
+De lijst moet `add_numbers` met gehele getallen als invoer bevatten `a` en `b`. Volledige
+antwoorden bevatten ook `resultType`, `ttlMs`, en `cacheScope`.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
+Typ het volgende om een tool aan te roepen:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
+
+Het toolresultaat moet `3`.
 
 > [!TIP]
-> Het is meestal veel sneller om de inspector in CLI-modus uit te voeren dan in de browser.
-> Lees meer over de inspector [hier](https://github.com/modelcontextprotocol/inspector).
+> Lees meer over de [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Geautomatiseerde protocoltest
+
+Volg vanuit een volledige kloon van de repository [de .NET-testinstructies](../../../tests/dotnet/README.md). De testsuite controleert de ontdekking, het opsommen van tools, `add_numbers`, fouten bij niet-ondersteunde versies, HTTP-metagegevensheaders, het ontbreken van protocolsessies en het afwijzen van niet-vertrouwde origins, niet-vermelde hosts en zelfstandige GET-streams.
+
+Als uw npm-register de vastgepinde Inspector-release niet bevat, leggen de gekoppelde
+testinstructies uit hoe u deze vanuit de broncode bouwt. Behoud
+`--protocol-era modern` om de verouderde standaardinstelling van de CLI te vermijden.
+
+## Probleemoplossing
+
+Als Inspector geen verbinding kan maken, controleer dan of de server op poort 3001 actief is en
+of u Streamable HTTP hebt geselecteerd met het hierboven weergegeven eindpunt.
+
+## Test je kennis
+
+Verifieert deze loopbackdemo de identiteit van aanroepers? Nee. Voeg passende autorisatie
+en implementatiecontroles toe voordat u deze extern beschikbaar maakt.
+
+## Samenvatting
+
+De lokale server verwerkt calculator-toolaanroepen via Streamable HTTP.
+
+## Wat nu
+
+Ga verder met [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

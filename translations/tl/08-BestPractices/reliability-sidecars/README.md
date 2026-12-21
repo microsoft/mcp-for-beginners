@@ -1,82 +1,102 @@
-# Ligtas na Pagsubok Muli para sa Mga MCP Tool: Isang Pattern ng Reliability Sidecar
+# Mga ligtas na muling pagsubok para sa mga MCP tool: Isang pattern ng reliability sidecar
 
-Ang nawawalang tugon ay hindi nangangahulugang nawawala ang aksyon. Maaaring gumawa ang isang tool sa support-ticket
-ng tiket na `T-0001` at pagkatapos ay mawalan ng koneksyon bago makita ng kliyente
-ang resulta. Kung susubukan muli nang walang pag-iingat ang kliyente, maaaring lumikha ito ng `T-0002`.
+Hindi nangangahulugang wala ang aksyon dahil walang natanggap na tugon. Maaaring gumawa ng ticket ang isang support-ticket tool
+na gumawa ng ticket `T-0001` at pagkatapos ay mawalan ng koneksyon bago makita ng kliyente
+ang resulta. Kung basta na lang susubok muli ang kliyente, maaari itong gumawa ng `T-0002`.
 
-Ipinapakita ng araling ito kung paano kilalanin ang hindi tiyak na resulta, panatilihin ang isang matatag na
-pagkakakilanlan para sa inaasahang aksyon, at suriin ang sistema ng tiket bago muling
-subukan. Ang kalakip na ehersisyong Python ay tumatakbo nang lokal gamit ang standard library
+Ipinapakita ng araling ito kung paano tukuyin ang hindi tiyak na kinalabasang iyon, panatilihin ang iisang matatag na
+pagkakakilanlan para sa nilalayong aksyon, at tingnan ang sistema ng ticket bago muling
+sumubok. Gumagana nang lokal ang kalakip na pagsasanay sa Python gamit ang karaniwang library
 at SQLite.
 
-## Bakit Nangangahulugan ng "Hindi Malamang Resulta" ang Timeout
+> Para sa araling ito ang [detalye ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ipagpalagay na tumawag ang kliyente sa `create_support_ticket` gamit ang operation key
-na `op-login-ticket-0001`:
+**Antas:** Katamtaman. **Oras:** 60–120 minuto, hindi kasama ang paghahanda at mga download.
+Sinusundan ng opsyonal na sangay na ito ang [mga pinakamahusay na kasanayan sa pag-develop ng MCP](../README.md);
+kumpletuhin muna ang paghahanap sa dokumento. Dapat ay komportable ka sa pagbabasa ng Python,
+pagpapatakbo ng mga command, at pagkilala sa mga MCP tool at JSON object. Hindi kailangan ng cloud account
+o API key ng modelo.
+
+## Mga layunin sa pagkatuto
+
+Pagkatapos ng araling ito, magagawa mong:
+
+- Ipaliwanag kung bakit hindi pinatutunayan ng nawalang tugon na nabigo ang isang write.
+- Ihiwalay ang operation key sa request, task, o ticket ID.
+- Gamitin ang mga ibinigay na test para ihambing ang basta na lang muling pagsubok sa pagsubok na may mga pananggalang.
+- Magpasya kung kailan dapat itugma ang resulta at kung kailan dapat huminto sa halip na muling sumubok.
+- Ihiwalay ang pagbawi sa protocol para sa mga task, subscription, at pag-usad mula sa
+  sarili mong pagbawi sa sidecar.
+
+## Bakit nangangahulugan ang timeout na “hindi alam ang kinalabasan”
+
+Ipagpalagay na tinawag ng kliyente ang `create_support_ticket` gamit ang operation key na
+`op-login-ticket-0001`. Ang operation key ay isang matatag na identifier para sa iisang
+nilalayong aksyon, na muling ginagamit kung kailangang subukang muli ang aksyong iyon:
 
 ```mermaid
 sequenceDiagram
     participant Client
-    participant Tool as Kasangkapan ng MCP
-    participant Store as Tindahan ng operasyon
-    participant Tickets as Sistema ng tiket
+    participant Tool as MCP tool
+    participant Store as Operation store
+    participant Tickets as Ticket system
 
-    Client->>Tool: Gumawa (op-login-ticket-0001)
-    Tool->>Store: I-claim ang susi
-    Store-->>Tool: Naklaim
-    Tool->>Tickets: Gumawa ng tiket
-    Tickets-->>Tool: Nakommit na T-0001
+    Client->>Tool: Create (op-login-ticket-0001)
+    Tool->>Store: Claim key
+    Store-->>Tool: Claimed
+    Tool->>Tickets: Create ticket
+    Tickets-->>Tool: Committed T-0001
     Tool--xClient: Reply lost
-    Client->>Tool: Subukang muli ang parehong susi
-    Tool->>Store: Basahin ang claim
-    Tool->>Tickets: Hanapin gamit ang susi
-    Tickets-->>Tool: Natagpuan ang T-0001
-    Tool->>Store: I-save ang verified na resulta
-    Tool-->>Client: Ibalik ang T-0001
+    Client->>Tool: Retry same key
+    Tool->>Store: Read claim
+    Tool->>Tickets: Find by key
+    Tickets-->>Tool: Found T-0001
+    Tool->>Store: Save verified result
+    Tool-->>Client: Return T-0001
 ```
 
-Nabigo ang koneksyon pagkatapos ma-commit ang tiket ngunit bago dumating ang resulta.
-Ang kliyente ay alam lamang na nawawala ang tugon. Hindi nito alam kung ang
-tiket ay nawala. Ang muling paggamit ng operation key ay nagpapahintulot sa tool na mahanap at maibalik
-ang `T-0001` sa halip na lumikha ng `T-0002`.
+Nabigo ang koneksyon matapos maitala ang ticket ngunit bago dumating ang resulta.
+Ang alam lang ng kliyente ay nawawala ang tugon. Hindi nito alam kung nawawala ang
+ticket. Dahil sa muling paggamit ng operation key, mahahanap at maibabalik ng tool
+`T-0001` sa halip na gumawa ng `T-0002`.
 
-## Ano ang Ginagawa ng Reliability Sidecar
+## Ang ginagawa ng reliability sidecar
 
-Ang reliability sidecar ay application code na nagpapanatili ng estado ng recovery sa paligid ng isang
-tool. Maaaring ito ay isang library, middleware, isang serbisyo na suportado ng database, o simpleng
-bahagi ng implementasyon ng tool. Hindi ito kailangang isang hiwalay na proseso,
-at hindi ito isang MCP protocol feature.
+Ang reliability sidecar ay application code na nagpapanatili ng estado ng pagbawi sa paligid ng isang
+tool. Maaari itong maging library, middleware, serbisyong gumagamit ng database, o bahagi lang
+ng implementasyon ng tool. Hindi ito kailangang hiwalay na proseso,
+at hindi ito tampok ng MCP protocol.
 
 May apat na gawain ang sidecar:
 
-1. i-save ang inaasahang aksyon bago tawagan ang panlabas na sistema;
-2. pahintulutan lamang ang isang manggagawa na akuin ang aksyon na iyon;
-3. tandaan ang sapat na estado upang maka-recover pagkatapos ng crash; at
-4. suriin ang panlabas na sistema kapag hindi sigurado ang resulta.
+1. i-save ang nilalayong aksyon bago tawagin ang panlabas na sistema;
+2. payagan lang ang isang worker na angkinin ang aksyong iyon;
+3. magpanatili ng sapat na estado para makabawi pagkatapos ng pag-crash; at
+4. tingnan ang panlabas na sistema kapag hindi tiyak ang kinalabasan.
 
-Ang araling ito ay nakatuon sa panghuling MCP specification `2026-07-28`. Walang protocol-level session ang MCP,
-kaya ang operation key ay isang ordinaryong argumento ng tool na suportado ng matibay na estado ng application.
-Ang parehong pattern ay gumagana rin sa mga naunang bersyon ng MCP.
+Sa MCP `2026-07-28`, walang session sa antas ng protocol ang MCP, kaya ordinaryong argumento ng tool ang operation key
+na sinusuportahan ng matibay na estado ng application. Gumagana rin ang parehong pattern sa mga naunang
+bersyon ng MCP.
+Apat na ID na magkakaiba ang tungkulin
 
+## Magkaugnay ang mga identifier na ito, pero hindi maaaring ipagpalit-palit:
 
-## Apat na ID na Nagtutugon sa Iba't Ibang Problema
+Identifier
 
-Ang mga identifier na ito ay magkaugnay, ngunit hindi sila maaaring palitan:
-
-| Identifier | Ano ang ini-identify nito | Nakakaligtas ba sa retry? |
+| Ano ang tinutukoy nito | Nananatili ba ito sa muling pagsubok? | JSON-RPC ID |
 | --- | --- | --- |
-| JSON-RPC ID | Isang request at tugon | Hindi; gumamit ng bagong request ID |
-| MCP Task ID | Isang pangmatagalang task | Oo; panatilihin ito para sa polling |
-| Operation key | Isang inaasahang aksyon | Oo; gamitin muli ito para sa aksyon na iyon |
-| Ticket ID | Ang naka-imbak na resulta | Oo; ibalik ito pagkatapos ng beripikasyon |
+| Isang request at tugon | Hindi; gumamit ng bagong request ID | MCP Task ID |
+| Isang matagal na task | Oo; panatilihin ito para sa polling | Operation key |
+| Isang nilalayong aksyon | Oo; gamitin itong muli para sa aksyong iyon | Ticket ID |
+| Ang nakaimbak na resulta | Oo; ibalik ito pagkatapos ng beripikasyon | Tumutulong sa pagsubaybay sa request ang mga notification sa pag-usad at konteksto ng trace. |
 
-Nakakatulong ang mga notipikasyon tungkol sa progreso at trace context upang obserbahan ang isang request.
-Ang pagkansela ay humihiling na itigil ang gawain. Wala sa mga ito ang pumipigil sa dobleng tiket.
+Humihiling ang pagkansela na ihinto ang gawain. Wala sa mga ito ang pumipigil sa paggawa ng duplicate na ticket.
+Buuin ang pananggalang
 
-## Gumawa ng Proteksyon
+## Gumawa ng operation key bago ang unang tawag sa tool at i-save ito kasama ng
 
-Lumikha ng operation key bago ang unang tawag sa tool at i-save ito kasama ang
-workflow. Bawat pagtatangka na lumikha ng parehong inaasahang tiket ay gumagamit ng parehong key:
+workflow. Gamitin ang parehong key sa bawat pagtatangkang gumawa ng parehong nilalayong ticket:
+Gumamit ng bagong key para sa ibang nilalayong ticket. Sa production, gumawa ng opaque at
 
 ```json
 {
@@ -85,10 +105,12 @@ workflow. Bawat pagtatangka na lumikha ng parehong inaasahang tiket ay gumagamit
 }
 ```
 
-Ang ibang inaasahang tiket ay magkakaroon ng bagong key. Sa produksyon, gumawa ng isang opaque,
-hindi mahuhulaan na halaga sa halip na ilagay ang datos ng customer sa key.
+hindi mahuhulaang value sa halip na ilagay sa key ang datos ng customer.
+Narito ang iminungkahing depinisyon ng MCP tool para sa adapter na gumagamit ng helper.
 
-Narito ang kompletong MCP tool schema na ginamit sa araling ito:
+Tumatawag ang pagsasanay sa ibaba ng mga ordinaryong method ng Python: hindi nito nirerehistro ang depinisyong ito,
+bineberipika ang mga schema na ito, o inilalantad ang MCP wire endpoint.
+Kinukuha ang pagkakakilanlan ng naka-authenticate na tumatawag mula sa konteksto ng server, hindi mula sa
 
 ```json
 {
@@ -135,180 +157,319 @@ Narito ang kompletong MCP tool schema na ginamit sa araling ito:
 }
 ```
 
-Ang authenticated caller identity ay nagmumula sa server context, hindi mula sa
-tool input na galing sa modelo. I-scope ang bawat naka-imbak na operasyon sa:
+input ng tool na ibinigay ng modelo. Ihiwalay ang bawat nakaimbak na operasyon ayon sa:
+tumatawag, tenant, o service account na iyon;
 
-- ang caller na iyon, tenant, o service account;
-- ang pangalan at bersyon ng tool; at
-- isang hash ng naka-normalize na mga input na nagtatakda ng panlabas na aksyon.
+- pangalan at bersyon ng tool; at
+- hash ng mga naka-normalize na input na tumutukoy sa panlabas na aksyon.
+- Sinasagot ng input hash ang simpleng tanong na: “Pareho bang ticket ang hinihiling ng muling pagsubok na ito?”
 
-Sinasagot ng input hash ang isang simpleng tanong: "Ito bang retry ay humihiling ng parehong
-tiket?" Kung ang key ay pagmamay-ari na ng ibang titulo, tanggihan ang tawag.
+Kung nakatalaga na ang key sa ibang pamagat, tanggihan ang tawag.
+Itatago ng pagbabalik ng naunang resulta para sa binagong input ang error sa kontrata.
+I-save ang claim gamit ang iisang atomic na operasyon sa database. Ibig sabihin ng “atomic” ay hindi maaaring
 
-Ang pagbabalik ng mas maagang resulta para sa nabagong input ay magtatakip ng isang error sa kontrata.
+makakita ang dalawang worker ng walang laman na record at kapwa maging may-ari nito. Hindi sapat ang lock na para lang sa proseso
+kapag maaaring makatanggap ng muling pagsubok ang isa pang instance ng server.
+Ginagawa ng workflow ang key habang ang aksyon ay
 
-I-save ang claim gamit ang isang atomic database operation. Ang "Atomic" ay nangangahulugan na dalawang workers
-ay hindi parehong makakakita ng walang laman na rekord at parehong magiging may-ari. Hindi sapat ang process-local
-lock kapag ang isa pang instance ng server ay maaaring makatanggap ng retry.
+. Pagkatapos ay `planned`iniimbak ng halimbawa ang mga estadong ito:
+: nagreserba ng operasyon ang isang worker;
 
-Ang workflow ay lumilikha ng key habang ang aksyon ay `planned`. Pagkatapos ay iniimbak ng sample
-ang mga estado na ito:
+- `claimed`: nagbalik ng resulta ang sistema ng ticket; at
+- `completed`: kinukumpirma ng pagbasa mula sa sistema ng ticket ang resulta.
+- `verified`Maaaring maiwan ng pag-crash ang nakaimbak na estado sa
 
-- `claimed`: isang worker ang nagpareserba ng operasyon;
-- `completed`: ang ticket system ay nagbalik ng resulta; at
-- `verified`: isang pagbabasa mula sa ticket system ang nagpapatunay ng resulta.
+kahit nagawa na ang `claimed` ticket. Ituring na hindi tiyak ang bawat claim na hindi pa terminal hangga't walang panlabas na ebidensyang
+nagbibigay-linaw dito. Huwag ipagpalagay na ang
+ay nangangahulugang “walang nangyari.” `claimed` Bumawi bago muling sumubok
 
-Maaaring mag-iwan ng crash ng estado na naka-imbak sa `claimed` kahit na ang ticket ay
-nalikha na. Ituring ang bawat nonterminal claim bilang hindi tiyak hanggang sa maayos ito ng panlabas na ebidensya.
-Huwag ipalagay na ang `claimed` ay nangangahulugang "walang nangyari."
+## Kapag nabigo ang tawag sa tool, alamin muna kung ano ang tiyak bago magpadala ng panibagong panlabas na
 
-## Mag-recover Bago Ka Mag-retry
-
-Kapag nabigo ang tawag ng tool, alamin kung ano ang alam bago magpadala ng isa pang external
-na pagsusulat:
+write:
+Ang beripikasyong nabigo bago tawagin ang ticket API ay tiyak na kabiguan.
 
 ```mermaid
 flowchart TD
-    A[Nabigo ang tawag sa tool] --> B{Bago ang panlabas na tawag?}
-    B -- Yes --> C[Subukang muli ang hindi binagong aksyon gamit ang parehong susi]
-    B -- No or unsure --> D[Suriin ang sistema ng tiket]
-    D --> E{Ano ang nakita?}
-    E -- One match --> F[Patunayan ito at isauli]
-    E -- Proven absent --> G{Ligtas ba ang isa pang pagtatangka?}
-    G -- Yes --> H[Subukang muli gamit ang parehong susi]
-    G -- No --> I[Huminto para sa pagsusuri]
+    A[Tool call failed] --> B{Before the external call?}
+    B -- Yes --> C[Fix the cause; retry only when appropriate]
+    B -- No or unsure --> D[Check the ticket system]
+    D --> E{What was found?}
+    E -- One match --> F[Verify and return it]
+    E -- Proven absent --> G{Is another attempt safe?}
+    G -- Yes --> H[Retry with the same key]
+    G -- No --> I[Stop for review]
     E -- Unknown/conflict --> I
 ```
 
-Ang validation na nabigo bago tawagan ang ticket API ay isang kilalang kabiguan.
-I-retry ang hindi nabagong aksyon gamit ang parehong operation key. Kung ang pagwawasto sa input
-ay nagbabago sa nilalayong ticket, gumawa ng bagong key para sa bagong aksyon.
+Huwag muling subukan ang parehong di-wastong input: itama muna ito. Kung babaguhin ng pagwawasto ang
+nilalayong ticket, gumawa ng bagong key para sa bagong aksyong iyon.
+Kung posibleng nakarating ang request sa sistema ng ticket, itugma muna ito.
 
-Kung maaaring naabot ng kahilingan ang ticket system, i-reconcile muna ito.
-Ang reconciliation ay nangangahulugang paghahambing ng naka-save na claim sa authoritative ticket
-record. Ibalik ang umiiral na ticket kapag natagpuan ang eksaktong isang tumutugmang rekord.
-Mag-retry lamang kung ang ticket ay malinaw na wala at ligtas ang isa pang pagtatangka ayon sa downstream contract.
+Ang pagtutugma ay paghahambing ng nakaimbak na claim sa opisyal na record ng ticket.
+Ibalik ang kasalukuyang ticket kapag eksaktong isang katugmang record ang nakita.
+Muling sumubok lamang kapag tiyak na wala ang ticket at ligtas ang isa pang pagtatangka ayon sa kontrata
+ng downstream na sistema.
+Hindi palaging tiyak ang “Hindi nahanap.” Maaaring kailanganin ang limitadong paghihintay at isa pang pagsusuri sa provider na gumagamit ng eventually consistent
 
+na paghahanap. Kung hindi mahahanap ang sistema, magkasalungat ang mga resulta, o hindi ligtas na pigilan ang pagdodoble sa isa pang
+pagtatangka, huminto at iulat ang
+. Minsan ay tinatawag itong
+“pagsasara nang ligtas”: tumatangging manghula ang workflow. `outcome unknown`Ebidensya, Tasks, at pagkansela
+Sinasabi ng tugon ng tool kung ano ang iniulat ng tool. Sinasabi ng nakaimbak na checkpoint kung ano ang
 
-Hindi palaging konklusibo ang "Not found". Maaaring kailanganin ng isang provider na may eventually consistent
-search ang isang nakapirming paghihintay at isa pang tsek. Kung hindi masusuri ang sistema,
-nagbibigay ng magkasalungat na resulta, o hindi ligtas na ma-deduplicate ang isa pang pagtatangka,
-itigil at iulat ang `outcome unknown`. Ang paghinto dito ay minsang tinatawag na
-"failing closed": tumatangging hulaan ng workflow.
+## itinala ng workflow. Nagmumula ang pinakamalakas na ebidensya sa sistemang nagmamay-ari ng
 
-## Ebidente, Mga Gawain, at Kanselasyon
+resulta: sa halimbawang ito, mula sa pagbasa sa sistema ng ticket na nakakakita ng eksaktong isang
+katugmang ticket.
+Iangkop ang ebidensya sa panganib. Maaaring sapat na ang message ID ng provider para sa
+notification na mababa ang panganib. Maaaring kailanganin sa mga pagbabayad, deployment, at mapanirang aksyon ang ebidensya mula sa status ng provider, ledger, o manu-manong pagsusuri.
 
-Sinasabi ng tugon ng tool kung ano ang iniulat ng tool. Sinasabi ng naka-imbak na checkpoint kung ano ang
-naitala ng workflow. Ang pinakamalakas na ebidensya ay galing sa sistema na nagmamay-ari ng
-resulta: para sa halimbawa ito, isang pagbabasa mula sa ticket system na nakakita ng eksaktong isang
-tumutugmang ticket.
+Kumukumpleto sa pattern na ito ang MCP Tasks extension para sa matagal na gawain. Hinahayaan ng Task
+ID na ipagpatuloy ng kliyente ang polling matapos maputol ang koneksyon, pero hindi nito tinutukoy
+o inaalis ang pagdodoble sa ticket mismo. Kapag ginamit ang Tasks, ganito magkaugnay ang
 
-Itugma ang ebidensya sa panganib. Maaaring sapat na ang provider message ID para sa isang
-notification na mababa ang panganib. Ang mga bayad, deployments, at mga mapanirang aksyon ay maaaring
-mangailangan ng provider status, ledger, o ebidensyang manual na pagsusuri.
-
-Pinapalawak ng MCP Tasks ang pattern na ito para sa pangmatagalang trabaho. Ang Task
-ID ay nagpapahintulot sa kliyente na magpatuloy sa polling pagkatapos ng disconnect, ngunit hindi nito tinutukoy
-o dineduplicate ang ticket mismo. Kapag ginamit ang Tasks, ang mga pagkakakilanlan ay konektado
-ng ganito:
+mga pagkakakilanlan:
+Kooperatibo ang pagkansela, hindi ito pag-rollback. Maaari pa ring magawa ang ticket
+pagkatapos makumpirma ang pagkansela, kaya kailangan pa ring itugma ang hindi tiyak na resulta.
+Bumawi sa bawat paraan ng paghihintay
 
 ```text
 operation key -> Task ID -> ticket ID -> verification evidence
 ```
 
-Ang kanselasyon ay magkatuwang, hindi rollback. Maaaring malikha pa rin ang ticket
-pagkatapos makilala ang kanselasyon, kaya't ang hindi tiyak na resulta ay nangangailangan pa rin ng
-reconciliation.
+Sinasagot ng sidecar ang isang tanong: naganap ba ang aking write? Nagbibigay ang MCP 2026-07-28 sa
+kliyente ng tatlo pang paraan ng paghihintay sa gawain, at magkakaiba ang pagkabigo ng bawat isa. Wala
+sa mga ito ang sumasagot sa tanong na iyon para sa iyo:
 
-## Patakbuhin ang Failure-Injection Exercise
+## Pattern
 
-Ang sample ay gumagamit ng dalawang SQLite files: ang isa ay kumakatawan sa operation store at ang
-isa pa ay kumakatawan sa external ticket system. Walang transaksyon na sumasaklaw sa
-parehong files. Ang failure ay ini-inject pagkatapos ma-commit ang ticket ngunit bago pa
-maitala ng sidecar ang pagkumpleto.
+Mekanismo ng MCP
+Stream na ginagamit nito
+Sino ang nagpapasimula nito
 
-Tinatanggap ng direktang pamamaraan sa Python ang `caller_id` bilang stand-in para sa authenticated
-server context. Huwag magdagdag ng `caller_id` sa schema ng model-controlled MCP input.
+| Ano ang nangyayari kapag pumalya | Ano ang susunod na ginagawa ng kliyente | Pagsasanay | Magtanong muli sa susunod | Ang Tasks extension, | : isang Beta extension na kusang gagamitin mo, hindi bahagi ng core protocol. Nagbabalik ang tawag ng task ID na maaaring i-poll gamit ang | Walang stream na pinananatiling bukas. Sariling request ang bawat poll. |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Idinedeklara ng kliyente ang extension. Nagpapasya ang server, sa bawat request, kung magbabalik ito ng task.** | Ang isang `io.modelcontextprotocol/tasks`ay kinukumpirma habang `tasks/get`. | Kaugnay ng operation key ang task ID. Pagkatapos magkansela, itugma muna bago muling magsulat. | Laboratoryo ng Tasks | Sabihin mo sa akin kapag nagbago ang catalog `tasks/cancel` Core `working`. | Ang matagal na response stream ng listen request. | [Ang kliyente, sa pamamagitan ng pagtukoy sa mga uri ng notification na gusto nito.](../../05-AdvancedTopics/mcp-tasks/README.md#run-the-lab) |
+| **Nagtatapos ang stream nang walang resulta. Hindi muling ipinapadala ang pagbabagong ginawa habang nakababa ito.** | Muling mag-listen gamit ang bagong request ID, at pagkatapos ay basahin muli ang record na kailangan mo. `subscriptions/listen`. | Laboratoryo ng Subscriptions | Sabihin mo sa akin ang pag-usad ng request na ito | Core | para sa | [Response stream ng request na iyon.](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Ang kliyente, sa pamamagitan ng pagpapadala ng** | . Pinipili ng server kung mag-uulat ito. `notifications/progress` Nawala ang tugon pagkatapos maisagawa ang write. `progressToken`. | Magpadala ng bagong request na may bagong request ID at parehong | operation key. `progressToken`Laboratoryo ng Subscriptions | Panatilihing magkahiwalay ang dalawang layer: | Tinutukoy ng mga mekanismo ng protocol **kung aling request, stream, o handle ang susunod mong gagamitin.** Hindi maipagpapatuloy ang nawalang tugon: “Nawawala ang kasalukuyang request kapag naputol ang response stream; dapat itong | [ipadala muli ng mga kliyente](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
+gamit ang bagong request
 
-Hulaan ang resulta bago patakbuhin ang mga pagsusulit:
+- **ID”** tala ng mga pagbabago
+  Para patuloy na makatanggap ng mga pagbabago kapag naputol ang listen stream, magbukas ng bago,
+  at hinahayaan ka ng task ID na mag-poll muli. **Kasanayan sa engineering ang pagbawi sa lokal na sidecar: ang operation key, ang** atomic na claim, ang pagtutugma sa opisyal na sistema, at paghinto kapag hindi alam ang kinalabasan. Tanging ang layer na ito ang pumipigil sa muling pagsubok na gumawa ng
+  . Tumatakbo ito sa code mo, anuman ang gawin ng protocol. ([Galing sa aktuwal na pagpapatakbo ng mga pagsasanay sa mga in-memory na transport ang mga trace sa ibaba, kaya](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes)).
+  hindi ipinapakita ng mga ito ang tunay na pagkawala ng network. Ipinapakita ng
+  aralin tungkol sa real-time streaming
+- **ang bawat isa nang buo, kasama ang mga command na kumukuha at sumusuri sa mga ito.** Ipinapakita ng bawat sipi ang tig-isang linya para sa bawat mensahe, kung saan
+  para sa kliyente papunta sa server,
+  para sa server papunta sa kliyente,
+  `T-0002`para sa tugong nawala dahil sa test relay, at
 
-| Path | Resulta pagkatapos ng retry | Bilang ng Ticket |
+para sa nakita ng
+client app. Hindi kasama sa mga sipi ang
+[, metadata ng request, at](../../05-AdvancedTopics/mcp-realtimestreaming/README.md#ask-again-later-tell-me-when-it-changes-or-tell-me-how-its-going)
+ilang field ng resulta; nakalista sa araling iyon ang lahat ng hindi isinama.
+Hindi pag-rollback ang pagkumpirma sa pagkansela `->` Mula sa `<-`
+tasks-ask-again-later.json `XX` kung saan `#` ikinukubli ng
+ang random na ID: `jsonrpc`Ipinapakita nito
+na kinumpirma ng server ang pagkansela, at ipinakita pa rin ng kasunod na poll ang
+
+### . Sinasabi ng
+
+detalye ng Tasks [na](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+MAAARI `<taskId>` manatili
+
+```text
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+```
+
+**o maging iba pang status na hindi pa terminal:** pagkatapos ng kumpirmasyon, at
+MAAARI `working`sa huli ay umabot sa terminal na status na hindi
+[kung natapos ang gawain bago magkabisa ang pagkansela.” Kung](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation)
+pagsulat ng ticket ang gawaing iyon, kailangan mo pa rin itong itugma. "**Hindi muling ipinapadala ang napalampas na pagbabago** Mula sa `working` (subscriptions-catalog-changes.json)
+pagkatapos maputol ang listen stream ng **:** Ipinapakita nito
+`cancelled` na may bagong ID at bagong kumpirmasyon ang bagong stream, pero
+dumarating lang sa pamamagitan ng pagbasa ang write na naisagawa habang walang nakabukas na stream.
+
+### Ituring ang notification bilang pahiwatig para basahin ang opisyal na sistema, hindi bilang talaan
+
+ng mga pagbabago. [Kailangan ng nawalang tugon ang parehong operation key](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+Mula sa `A`progress-request-status.json `listen-1` kung saan inaalis ng test relay ang tugon sa isang naka-key na
+
+```text
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      #  app sees no events before the graceful close
+```
+
+**Ipinapakita nito:** na ito ang
+kuwento sa tunay na mga mensahe ng MCP. Naisagawa ang write
+bago mawala ang tugon. Bagong request ang muling pagsubok
+ID 4
+
+### na may parehong
+
+operation key, kaya ibinabalik ng server ang orihinal na kinalabasan sa halip na magdagdag ng [ikalawang task.](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+sariling timeout code ito ng Python SDK, hindi error sa specification. `add_task`:
+
+```text
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
+```
+
+**Patakbuhin ang pagsasanay sa pag-iniksyon ng pagkabigo:** Gumagamit ang halimbawa ng dalawang SQLite file: kumakatawan ang isa sa imbakan ng operasyon at ang `T-0001` isa naman sa panlabas na sistema ng ticket. Walang transaksyong sumasaklaw sa
+dalawang file. Ini-inject ang pagkabigo pagkatapos maitala ang ticket ngunit bago (itala ng sidecar ang pagkumpleto.) Tumatanggap ang tuwirang method ng Python ng
+bilang pamalit sa naka-authenticate na
+konteksto ng server. Huwag idagdag ang `-32001` sa schema ng input ng MCP na kontrolado ng modelo
+
+## .
+
+Hulaan ang resulta bago patakbuhin ang mga test:
+Landas
+Resulta pagkatapos ng muling pagsubok
+Bilang ng ticket
+
+Muling pagsubok nang walang pananggalang `caller_id` Gumagawa ng
+pagkatapos mawala ang tugon para sa `caller_id` 2
+Muling pagsubok nang walang pananggalang
+
+Gumagawa ng
+
+| pagkatapos mawala ang tugon para sa | 2 | Blind retry |
 | --- | --- | --- |
-| Blind retry | Lumilikha ng `T-0002` pagkatapos mawala ang tugon para sa `T-0001` | 2 |
-| Guarded retry | Nakakahanap at nagbabalik ng `T-0001` | 1 |
+| Gumagawa ng | pagkatapos mawala ang tugon para sa `T-0002` 2 `T-0001` | 2 |
+| Retry na may proteksiyon | Hinahanap at ibinabalik `T-0001` | 1 |
 
-Patakbuhin:
+I-install ang Python 3.13 kasama ang karaniwang `sqlite3` module nito. Mula sa
+ugat ng repository, patakbuhin ang:
 
 ```bash
 cd 08-BestPractices/reliability-sidecars/python
 python -m unittest discover -p "test_*.py" -v
 ```
 
+Sa Windows, gumagana rin ang mga parehong command sa PowerShell; kung kinakailangan, palitan ang
+`python` ng `py -3.13`. Nagtatapos ang command sa `Ran 6 tests` at `OK`.
+Gumagawa ito ng mga pansamantalang SQLite file at inaalis ang mga ito pagkatapos ng mga pagsubok.
+
+Kung hindi makita ang Python, i-install ang Python 3.13 at buksan muli ang terminal. Kung mag-uulat ang
+command ng `No module named 'sqlite3'`, gumamit ng instalasyon ng Python na
+may kasamang SQLite. Kung walang makitang pagsubok, tiyaking ang kasalukuyang direktoryo ay
+`08-BestPractices/reliability-sidecars/python` at patakbuhin muli ang command.
+
 Ipinapakita ng anim na pagsubok na:
 
-1. ang isang blind retry ay lumilikha ng dobleng kopya;
-2. ang pagkawala ng tugon kasama ang muling pagsimula ay nakakabawi ng isang tiket mula sa matibay na claim;
-3. ang isang verified retry ay muling ginagamit ang na-save na resulta;
-4. tinatanggihan ang nabagong input o salungat na panlabas na ebidensya;
-5. ang umiiral na claim na walang panlabas na ebidensya ay ligtas na tumitigil; at
-6. ang sabay-sabay na mga claim ay tumatanggap ng isang may-ari nang hindi nire-regress ang isang verified na resulta.
+1. lumilikha ng duplicate ang bulag na muling pagsubok;
+2. nabawi ang isang ticket mula sa isang matibay na claim kapag nawala ang tugon at nag-restart ang system;
+3. muling ginagamit ng napatunayang muling pagsubok ang naka-save na resulta;
+4. tinatanggihan ang binagong input o magkasalungat na panlabas na ebidensiya;
+5. ligtas na humihinto kapag may umiiral na claim ngunit walang panlabas na ebidensiya; at
+6. iisang may-ari lang ang pinapahintulutan ng magkakasabay na claim nang hindi binabago ang napatunayang resulta.
 
 Buksan ang halimbawa:
 
-- [Python implementation](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
-- [Deterministic tests](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
+- [Implementasyon sa Python](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
+- [Mga deterministikong pagsubok](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
 
-Ang halimbawa ay sadyang hindi isinasama ang stale-claim leases. Ang polisiya sa production takeover
-ay nangangailangan ng isang bounded lease, atomic ownership transfer, at isa pang panlabas
-na tseke bago isakatuparan.
+Sundan ang `test_guarded_retry_reconciles_after_response_loss` sa file ng pagsubok:
+tukuyin kung saan nawawala ang tugon sa unang pagtawag, kung saan muling ginagamit ng na-restart na sidecar
+ang key, at ang mga assertion para sa bilang ng ticket at huling estado. Ihambing
+ito sa `test_naive_retry_repeats_a_committed_effect`. Pagkatapos, ipaliwanag kung bakit mabibigo ang proteksiyon kapag gumamit ng bagong
+key para sa parehong aksiyon.
 
-## Opsyonal na Implementasyon ng Komunidad
+Suriin ang paliwanag mo: nag-iiwan ang unang pagtawag ng matibay na `claimed` rekord
+pagkatapos malikha ang ticket. Hinahanap ng na-restart na sidecar ang ticket gamit ang
+parehong key, ibinabalik ang `T-0001`, at itinatala ang `verified`; nananatiling
+isa ang bilang ng ticket. Tinutukoy ng bagong key ang ibang operasyon at hindi nito mababawi ang claim na iyon.
 
-Ang Agent Enhancer Utilities ay isang implementasyon ng komunidad ng pattern na ito
-sa antas ng aplikasyon. Ang planner nito ang pumipili ng paraan ng pagbawi, habang
-ang checkpoint ay nagtatala ng estado ng claim at hindi tiyak na resulta. Ang domain tool o server ng MCP
-pa rin ang nagsasagawa at nagbe-verify ng totoong aksyon. Ang serbisyong ito ay hindi bahagi
-ng espesipikasyon ng MCP at hindi kinakailangan para sa leksiyon na ito.
+Ngayon, sundan ang `test_existing_claim_without_evidence_does_not_repeat_effect` at
+`test_same_key_with_different_input_is_rejected`. Para sa bawat isa, itala ang
+nakaimbak na estado o binagong input, ang ibinabang exception, at kung may nalilikhang pangalawang
+ticket. Ihambing ang mga tala mo sa mga assertion: nagbubunga ng exception ang hindi tiyak na claim
+, nagbubunga ng exception ang binagong input `OperationInProgress`at walang alinman sa mga kasong ito ang nagbibigay-katwiran sa paglikha ng isa pang ticket. Sinusuri rin ng pagsubok sa salungatan `OperationKeyConflict`,
+na ang hindi magkatugmang panlabas na ebidensiya ay nagbubunga ng exception na
+Sa huli, balangkasin kung paano hahanapin ng sarili mong operasyong pagsulat ang `ReconciliationConflict`.
 
-| Konsepto ng leksiyon | Bahagi ng Agent Enhancer | Mahalagang limitasyon |
+rekord ng destinasyon gamit ang key ng operasyon. Kung hindi matukoy ng destinasyon kung
+naisagawa nito ang aksiyon, ilarawan kung paano mo ipaaalam sa
+operator ang hindi tiyak na kinalabasan sa halip na manghula.
+Sadyang hindi isinama sa halimbawa ang mga lease para sa lipas nang claim. Kailangan ng patakaran sa pagkuha ng kontrol sa produksiyon ng limitadong tagal ng lease, atomikong paglilipat ng pagmamay-ari, at isa pang panlabas na
+
+pagsusuri bago isagawa ang aksiyon.
+Opsyonal na implementasyon ng komunidad
+Ang Agent Enhancer Utilities ay isang implementasyon ng komunidad ng ganitong padron sa antas ng aplikasyon. Pumipili ang planner nito ng paraan ng pagbawi, samantalang itinatala ng checkpoint nito ang mga estado ng claim at hindi tiyak na resulta. Ang domain tool o MCP
+
+## server pa rin ang nagsasagawa at nagpapatunay sa aktuwal na aksiyon. Hindi bahagi ng espesipikasyon ng MCP ang serbisyong ito at hindi ito kailangan para sa araling ito.
+
+Opsyonal na implementasyon ng komunidad
+Ang Agent Enhancer Utilities ay isang implementasyon ng komunidad ng ganitong padron sa antas ng aplikasyon. Pumipili ang planner nito ng paraan ng pagbawi, samantalang itinatala ng checkpoint nito ang mga estado ng claim at hindi tiyak na resulta. Ang domain tool o MCP
+server pa rin ang nagsasagawa at nagpapatunay sa aktuwal na aksiyon. Hindi bahagi ng espesipikasyon ng MCP ang serbisyong ito at hindi ito kailangan para sa araling ito.
+ng espesipikasyon ng MCP at hindi ito kailangan para sa araling ito.
+Konsepto ng aralin
+
+| Bahagi ng Agent Enhancer | Mahalagang limitasyon | Mahalagang limitasyon |
 | --- | --- | --- |
 | Plano ng pagbawi | `workflow-guard-planner` | Hindi tumatawag sa domain tool |
-| Claim at pagbawi | `workflow-checkpoint` | Ang `external_proof` ay nananatiling `false` |
-| Eksaktong sidecar replay | `lab.invoke_tool` | Gumagamit ng hiwalay na idempotency key |
-| Beripikahin ang totoong aksyon | Destination search/read-back | Ang Domain MCP ang may-ari nito |
+| Pag-claim at pagbawi | `workflow-checkpoint` | `external_proof` nananatiling `false` |
+| Eksaktong replay ng sidecar | `lab.invoke_tool` | Gumagamit ng hiwalay na idempotency key |
+| I-verify ang aktuwal na aksyon | paghahanap sa destinasyon/muling pagbasa | Domain MCP ang namamahala rito |
 
-Para sa eksaktong retry ng isang sidecar call, tinatanggap ng `lab.invoke_tool` ang panlabas na
-`idempotency_key`. Ang key na iyon ang nagtatakda ng sidecar invocation; hindi ito ang
-business `operation_key` na ginagamit para sa tiket.
+Para sa eksaktong muling pagsubok ng isang tawag sa sidecar, `lab.invoke_tool` tumatanggap ng panlabas na
+`idempotency_key`. Tinutukoy ng key na iyon ang pag-invoke sa sidecar; hindi ito ang
+pangnegosyong `operation_key` ginagamit para sa ticket.
 
-Ang naka-tag na pampublikong kontrata at isang opsyonal na halimbawa na naka-network ay available
+Available ang may-tag na pampublikong kontrata at isang opsyonal na halimbawang nakakonekta sa network
 dito:
 
-- [Reliability Sidecar Contract v1](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
-- [Planner and mock-domain example](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
+- [Kontrata ng Reliability Sidecar v1](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
+- [Halimbawa ng Planner at mock-domain](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
 
-Ipinapakita ng mga link na ito ang pattern ng aplikasyon. Hindi nila sinasabi na ang
-naka-host na serbisyo ay sumusunod sa MCP `2026-07-28`, at ang estado ng checkpoint ay hindi kailanman itinuturing
-na panlabas na ebidensya ng tiket.
+Inilalarawan ng mga link na ito ang pattern ng application. Hindi nila ipinahihiwatig na ang
+naka-host na serbisyo ay sumusunod sa MCP `2026-07-28`, at hindi kailanman binibilang ang estado ng checkpoint
+bilang panlabas na patunay ng ticket.
 
-## Production Checklist
+## Checklist para sa produksyon
 
-- [ ] Lumikha at i-save ang operation key bago ang unang panlabas na pagsubok.
-- [ ] I-bind ang key sa caller, bersyon ng tool, at normalized na hash ng input.
-- [ ] Tanggihan ang nabagong input sa ilalim ng umiiral na key.
-- [ ] Tumanggap ng isang may-ari gamit ang atomic shared-store operation.
-- [ ] I-forward ang key sa downstream provider kapag sinusuportahan nito ang idempotency.
-- [ ] I-reconcile ang hindi tiyak na resulta bago ang isa pang pagsusulat.
-- [ ] Panatilihin ang mga beripikadong resulta at ebidensya para sa buong retry window.
-- [ ] Huminto para sa pagsusuri kapag ang panlabas na resulta ay hindi ligtas na maitakda.
+- [ ] Gumawa at mag-save ng operation key bago ang unang pagtatangkang makipag-ugnayan sa external system.
+- [ ] Iugnay ang key sa tumatawag, bersyon ng tool, at hash ng normalized na input.
+- [ ] Tanggihan ang binagong input kapag ginagamit na ang key.
+- [ ] Magtalaga ng iisang may-ari sa pamamagitan ng atomic na operasyon sa shared store.
+- [ ] Ipasa ang key sa downstream provider kung sinusuportahan nito ang idempotency.
+- [ ] Tiyakin ang mga hindi tiyak na resulta bago magsagawa ng isa pang write.
+- [ ] Panatilihin ang mga na-verify na resulta at ebidensya sa buong panahon ng muling pagsubok.
+- [ ] Itigil at ipasuri kapag hindi matiyak nang ligtas ang kinalabasan sa external system.
 
-## Mga Sanggunian
+## Buod at mga susunod na hakbang
 
-- [MCP Specification `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
-- [MCP `2026-07-28` tool guidance](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
-- [MCP Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview)
-- [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
+Dahil sa timeout, hindi tiyak ang kinalabasan ng isang write. Panatilihing hindi nagbabago ang operation key,
+i-verify ang tala ng destinasyon, at huminto kung wala o
+magkasalungat ang ebidensya. Ipinapakita ng lokal na sample ang pagbawi ng application, hindi isang MCP
+endpoint o kumpletong implementasyong pangproduksyon.
+
+Nakaraan: [Pinakamahuhusay na kasanayan sa pag-develop ng MCP](../README.md).
+Susunod: [Mga case study](../../09-CaseStudy/README.md).
+
+## Mga sanggunian
+
+- [Pagtutukoy ng MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
+- [MCP `2026-07-28` gabay sa tool](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [Extension ng MCP Tasks](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [MCP `2026-07-28` mga subscription](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [MCP `2026-07-28` pagkansela](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+- [MCP `2026-07-28` talaan ng mga pagbabago](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Pagtutukoy ng JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 ---
 

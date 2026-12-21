@@ -1,47 +1,75 @@
-# Tämän esimerkin suorittaminen
+# Pythonin MCP-asiakasohjelma
 
-Suositellaan asentamaan `uv`, mutta se ei ole pakollista, katso [ohjeet](https://docs.astral.sh/uv/#highlights)
+Tämä oppitunti perustuu määritykseen [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Luo virtuaaliympäristö
+Suorita asiakasohjelma, joka käynnistää paikallisen MCP-palvelimen ja viestii sen kanssa.
 
-```bash
-python -m venv venv
-```
+## Mitä opit
 
-## -1- Aktivoi virtuaaliympäristö
+Selvitä palvelimen ominaisuudet, lue resurssi ja kutsu työkalua.
 
-```bash
-venv\Scripts\activate
-```
+## Edellytykset
 
-## -2- Asenna riippuvuudet
+Käytä CPythonia **3.13.17** ja **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Määritä ja suorita
 
-## -3- Suorita esimerkki
+Suorita tästä hakemistosta:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Näet tulosteen, joka on samankaltainen kuin:
+Ota ympäristö käyttöön macOS- tai Linux-järjestelmässä komennolla `source .venv/bin/activate`.
+Asiakasohjelma käynnistää `server.py` stdio-yhteyden kautta komennolla `sys.executable`, selvittää
+palvelimen, luettelee työkalut ja resurssit, lukee `greeting://World`ja kutsuu
+`add(1, 7)`. Työkalun tulos on `{"result": 8}`.
+Stdio tarkoittaa, että prosessit vaihtavat viestejä vakiosyötteen ja vakiotulosteen kautta;
+`sys.executable` ilmaisee asiakasohjelmaa suorittavan Python-tulkin.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Mitä opit
+
+`Client(..., mode="2026-07-28")` estää automaattisen siirtymisen vanhaan
+kättelyyn (alkuperäiseen protokollan neuvotteluvaihtoon). Kiinnitetyssä tilassa välimuistiin tallennetaan
+synteettinen löytämistulos: arvo, joka luodaan
+paikallisesti eikä saada palvelimelta. Tämän seurauksena
+`session.discover()` voi palauttaa tuloksen ottamatta yhteyttä palvelimeen. Asiakasohjelma
+käyttää nimenomaisesti `send_discover("2026-07-28")`, vahvistaa `DiscoverResult`ja
+ottaa palautetun tuloksen käyttöön myöhemmissä pyynnöissä.
+Tyypitetyt tulosoliot tarjoavat `.tools`, `.resources`ja `.resource_templates`;
+ne eivät ole pelkkiä listoja.
+
+Suorita repositorion juurihakemistosta
+[yhteiset Python-testit](../../../tests/python/README.md).
+Ne suorittavat asiakasohjelman myös toisesta työhakemistosta.
+
+Katso valinnaista paikallista koodihakuharjoitusta varten
+[koodihakua stdion kautta](./code-lookup/README.md). Siinä tarkastellaan eroa
+kansion valitsemisen, prosessin käyttöoikeuksien ja mallidatan näkyvyyden välillä.
+
+Lähdemalli: [virallisen SDK:n asiakasohjelmien siirtotavat](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Vianmääritys
+
+Jos asiakasohjelma ei pysty tuomaan moduulia `mcp`, ota käyttöön ympäristö, johon asensit
+riippuvuudet. Jos ominaisuuksien selvittäminen epäonnistuu, tarkista virheilmoitus ja varmista, että
+asiakas- ja palvelintiedostot ovat tässä ratkaisuhakemistossa.
+
+## Testaa ymmärrystäsi
+
+Miksi tämä asiakasohjelma lähettää eksplisiittisen ominaisuuksien selvityspyynnön? Pelkkä kiinnitetty tila voi
+palauttaa välimuistiin tallennetun synteettisen tuloksen ottamatta yhteyttä palvelimeen.
+
+## Yhteenveto
+
+Asiakasohjelma käynnistää palvelimen, selvittää sen ominaisuudet ja kutsuu työkalua.
+
+## Seuraavaksi
+
+Jatka oppituntiin [LLM-asiakasohjelma](../../../03-llm-client/README.md).
 
 ---
 

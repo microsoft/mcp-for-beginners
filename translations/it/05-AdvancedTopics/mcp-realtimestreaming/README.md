@@ -1,638 +1,338 @@
-# Protocollo Model Context per lo Streaming di Dati in Tempo Reale
+# Elabora dati in tempo reale tramite MCP
 
-## Panoramica
+> Questa lezione è basata su [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Lo streaming di dati in tempo reale è diventato essenziale nel mondo odierno guidato dai dati, dove aziende e applicazioni richiedono accesso immediato alle informazioni per prendere decisioni tempestive. Il Protocollo Model Context (MCP) rappresenta un significativo avanzamento nell'ottimizzazione di questi processi di streaming in tempo reale, migliorando l'efficienza del trattamento dei dati, mantenendo l'integrità contestuale e migliorando le prestazioni complessive del sistema.
+Gli esempi eseguibili usano Python **3.13.17** e `mcp` **2.3.0** da
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Questo modulo esplora come MCP trasformi lo streaming di dati in tempo reale offrendo un approccio standardizzato alla gestione del contesto tra modelli AI, piattaforme di streaming e applicazioni.
+**Fase 5 · Avanzato · Durata stimata: 60–120 minuti**, esclusi configurazione, download
+e provisioning cloud. Completa [il modulo 09](../../09-CaseStudy/README.md)
+e prepara [l'ambiente di test locale](../README.md#run-and-validate).
+Un broker è un servizio che riceve e distribuisce eventi tra applicazioni.
+Una sottoscrizione Pulsar definisce come i consumer condividono e confermano i messaggi.
+Gli eventi inviati dal server (SSE) sono un modo per inviare eventi dal server tramite HTTP.
 
-## Introduzione allo Streaming di Dati in Tempo Reale
+## Obiettivi di apprendimento
 
-Lo streaming di dati in tempo reale è un paradigma tecnologico che consente il trasferimento, l'elaborazione e l'analisi continui dei dati mentre vengono generati, permettendo ai sistemi di reagire immediatamente a nuove informazioni. A differenza del tradizionale batch processing che opera su dataset statici, lo streaming elabora dati in movimento, fornendo approfondimenti e azioni con minima latenza.
+- Distinguere lo streaming dei dati del broker dallo streaming delle risposte MCP.
+- Elaborare un batch limitato di eventi con avanzamento associato alla richiesta.
+- Applicare criteri di backpressure, annullamento, ordinamento e riproduzione.
+- Scegliere tra un handle di task, una sottoscrizione e l'avanzamento della richiesta, e
+  gestire gli errori di ciascuno.
+- Progettare un'integrazione Kafka/Pulsar dietro un endpoint MCP interoperabile.
 
-### Concetti Fondamentali dello Streaming di Dati in Tempo Reale:
+## Esegui l'esempio
 
-- **Flusso Continuo di Dati**: I dati sono processati come un flusso continuo e infinito di eventi o record.
-- **Elaborazione a Bassa Latenza**: I sistemi sono progettati per minimizzare il tempo tra la generazione e l'elaborazione dei dati.
-- **Scalabilità**: Le architetture di streaming devono gestire volumi e velocità di dati variabili.
-- **Tolleranza ai Guasti**: I sistemi devono essere resilienti contro i malfunzionamenti per assicurare un flusso dati ininterrotto.
-- **Elaborazione Stateful**: Mantenere il contesto tra gli eventi è cruciale per analisi significative.
+Inizia con `stream_observations` in
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Elabora da 1 a 10
+osservazioni sintetiche, segnala l'avanzamento dopo ciascuna e restituisce un
+risultato strutturato finale. I valori sintetici sono dati di test espliciti, non
+una soluzione di ripiego in produzione in caso di errore del broker.
 
-### Il Protocollo Model Context e lo Streaming in Tempo Reale
+Da `05-AdvancedTopics`:
 
-Il Protocollo Model Context (MCP) affronta molteplici sfide critiche negli ambienti di streaming in tempo reale:
-
-1. **Continuità Contestuale**: MCP standardizza il modo in cui il contesto viene mantenuto tra componenti di streaming distribuiti, garantendo che modelli AI e nodi di elaborazione abbiano accesso al contesto storico e ambientale rilevante.
-
-2. **Gestione Efficiente dello Stato**: Fornendo meccanismi strutturati per la trasmissione del contesto, MCP riduce il sovraccarico nella gestione dello stato nelle pipeline di streaming.
-
-3. **Interoperabilità**: MCP crea un linguaggio comune per la condivisione del contesto tra diverse tecnologie di streaming e modelli AI, permettendo architetture più flessibili ed estendibili.
-
-4. **Contesto Ottimizzato per lo Streaming**: Le implementazioni MCP possono dare priorità agli elementi di contesto più rilevanti per le decisioni in tempo reale, ottimizzando sia le prestazioni che l'accuratezza.
-
-5. **Elaborazione Adattiva**: Con una gestione corretta del contesto tramite MCP, i sistemi di streaming possono adattare dinamicamente l'elaborazione in base a condizioni e schemi in evoluzione nei dati.
-
-Nelle applicazioni moderne che spaziano dalle reti di sensori IoT alle piattaforme di trading finanziario, l'integrazione di MCP con tecnologie di streaming permette processi più intelligenti e consapevoli del contesto, capaci di rispondere appropriatamente a situazioni complesse ed in evoluzione in tempo reale.
-
-## Obiettivi di Apprendimento
-
-Al termine di questa lezione, sarai in grado di:
-
-- Comprendere le basi dello streaming di dati in tempo reale e le sue sfide
-- Spiegare come il Protocollo Model Context (MCP) migliori lo streaming di dati in tempo reale
-- Implementare soluzioni di streaming basate su MCP utilizzando framework popolari come Kafka e Pulsar
-- Progettare e distribuire architetture di streaming tolleranti ai guasti e ad alte prestazioni con MCP
-- Applicare i concetti MCP a casi d'uso IoT, trading finanziario e analisi AI-driven
-- Valutare le tendenze emergenti e le innovazioni future nelle tecnologie di streaming basate su MCP
-
-
-### Definizione e Importanza
-
-Lo streaming di dati in tempo reale coinvolge la generazione continua, l'elaborazione e la consegna di dati con latenza minima. A differenza del batch processing, dove i dati vengono raccolti e processati in gruppi, i dati in streaming sono processati incrementalmene al loro arrivo, abilitando approfondimenti e azioni immediate.
-
-Le caratteristiche chiave dello streaming di dati in tempo reale includono:
-
-- **Bassa Latenza**: Elaborare e analizzare dati entro millisecondi o secondi
-- **Flusso Continuo**: Flussi ininterrotti di dati da varie fonti
-- **Elaborazione Immediata**: Analizzare i dati man mano che arrivano e non a gruppi
-- **Architettura Event-Driven**: Rispondere agli eventi non appena si verificano
-
-### Sfide nello Streaming di Dati Tradizionale
-
-Gli approcci tradizionali allo streaming dati presentano diverse limitazioni:
-
-1. **Perdita di Contesto**: Difficoltà nel mantenere il contesto tra sistemi distribuiti
-2. **Problemi di Scalabilità**: Sfide nel gestire dati ad alto volume e alta velocità
-3. **Complessità di Integrazione**: Problemi di interoperabilità tra sistemi diversi
-4. **Gestione della Latenza**: Bilanciare throughput e tempo di elaborazione
-5. **Consistenza dei Dati**: Garantire accuratezza e completezza dei dati nel flusso
-
-## Comprendere il Protocollo Model Context (MCP)
-
-### Cos'è MCP?
-
-Il Protocollo Model Context (MCP) è un protocollo di comunicazione standardizzato progettato per facilitare l'interazione efficiente tra modelli AI e applicazioni. Nel contesto dello streaming di dati in tempo reale, MCP fornisce un framework per:
-
-- Preservare il contesto lungo tutta la pipeline di dati
-- Standardizzare formati di scambio dati
-- Ottimizzare la trasmissione di grandi dataset
-- Migliorare la comunicazione modello-a-modello e modello-a-applicazione
-
-### Componenti Chiave e Architettura
-
-L’architettura MCP per lo streaming in tempo reale include vari componenti fondamentali:
-
-1. **Context Handlers**: Gestiscono e mantengono informazioni contestuali lungo la pipeline di streaming
-2. **Stream Processors**: Elaborano i flussi di dati in ingresso usando tecniche a consapevolezza contestuale
-3. **Protocol Adapters**: Convertitori tra diversi protocolli di streaming preservando il contesto
-4. **Context Store**: Memorizza e recupera efficientemente informazioni contestuali
-5. **Streaming Connectors**: Connettono a diverse piattaforme di streaming (Kafka, Pulsar, Kinesis, ecc.)
-
-```mermaid
-graph TD
-    subgraph "Fonti di Dati"
-        IoT[Dispositivi IoT]
-        APIs[API]
-        DB[Database]
-        Apps[Applicazioni]
-    end
-
-    subgraph "Livello di Streaming MCP"
-        SC[Connettori di Streaming]
-        PA[Adattatori di Protocollo]
-        CH[Gestori di Contesto]
-        SP[Processori di Flussi]
-        CS[Archivio di Contesto]
-    end
-
-    subgraph "Elaborazione e Analisi"
-        RT[Analisi in tempo reale]
-        ML[Modelli ML]
-        CEP[Elaborazione Eventi Complessi]
-        Viz[Visualizzazione]
-    end
-
-    subgraph "Applicazioni e Servizi"
-        DA[Automazione Decisionale]
-        Alerts[Sistemi di Allerta]
-        DL[Lago/Magazzino Dati]
-        API[Servizi API]
-    end
-
-    IoT -->|Dati| SC
-    APIs -->|Dati| SC
-    DB -->|Modifiche| SC
-    Apps -->|Eventi| SC
-    
-    SC -->|Flussi Grezzi| PA
-    PA -->|Flussi Normalizzati| CH
-    CH <-->|Operazioni di Contesto| CS
-    CH -->|Dati Arricchiti con Contesto| SP
-    SP -->|Flussi Elaborati| RT
-    SP -->|Caratteristiche| ML
-    SP -->|Eventi| CEP
-    
-    RT -->|Approfondimenti| Viz
-    ML -->|Previsioni| DA
-    CEP -->|Eventi Complessi| Alerts
-    Viz -->|Cruscotti| Users((Utenti))
-    
-    RT -.->|Dati Storici| DL
-    ML -.->|Risultati Modello| DL
-    CEP -.->|Log Eventi| DL
-    
-    DA -->|Azioni| API
-    Alerts -->|Notifiche| API
-    DL <-->|Accesso ai Dati| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Come MCP Migliora la Gestione dei Dati in Tempo Reale
+Il test esegue chiamate tramite l'SDK ufficiale, verifica l'ordine delle osservazioni e i
+tre aggiornamenti di avanzamento, e controlla il valore finale `resultType: "complete"`.
+Nell'output del client, cerca un risultato contenente tre osservazioni con valori
+di sequenza `0`, `1`, e `2`. Se l'importazione Python non riesce, attiva l'ambiente
+del [setup del modulo](../README.md#run-and-validate).
+L'adattatore [di coda](../../../../05-AdvancedTopics/samples/queue_transport.py) dimostra code limitate a
+un messaggio e la pulizia deterministica del trasporto.
 
-MCP affronta le sfide tradizionali dello streaming tramite:
+## Tre flussi diversi
 
-- **Integrità Contestuale**: Mantenendo le relazioni tra punti dati lungo tutta la pipeline
-- **Trasmissione Ottimizzata**: Riducendo la ridondanza nello scambio dati tramite gestione intelligente del contesto
-- **Interfacce Standardizzate**: Fornendo API coerenti per i componenti di streaming
-- **Latenza Ridotta**: Minimizzando il sovraccarico di elaborazione attraverso una gestione efficiente del contesto
-- **Scalabilità Migliorata**: Supportando lo scaling orizzontale mantenendo il contesto
+| Flusso | Scopo | Durata |
+| --- | --- | --- |
+| Topic del broker | Eventi persistenti e checkpoint | Indipendente da MCP |
+| Risposta dello strumento/avanzamento | Segnala il lavoro di una singola operazione | Quella richiesta |
+| `subscriptions/listen` | Notifiche di modifica attivate esplicitamente | Un flusso POST |
 
-## Integrazione e Implementazione
+Non inviare telemetria arbitraria come notifiche di modifica delle risorse MCP né mantenere
+una richiesta dello strumento aperta all'infinito come sottoscrizione generica a un broker. Esponi query
+limitate, snapshot o handle di cursore generati dal server, adatti all'applicazione.
+Gli handle devono scadere, poter essere revocati ed essere autorizzati a ogni utilizzo.
 
-I sistemi di streaming di dati in tempo reale richiedono una progettazione architetturale attenta e implementazioni specifiche per mantenere sia le prestazioni che l'integrità contestuale. Il Protocollo Model Context offre un approccio standardizzato per integrare modelli AI e tecnologie di streaming, permettendo pipeline di elaborazione più sofisticate e consapevoli del contesto.
+MCP non ha un'inizializzazione valida per l'intera connessione né una sessione di protocollo. Se si interrompe
+un flusso di risposta, si perde la richiesta in corso; l'attuale HTTP Streamable non
+riprende tramite gli ID degli eventi SSE né `Last-Event-ID`. Un cursore dell'applicazione può
+supportare una riproduzione deliberata, ma non consente la ripresa del trasporto.
 
-### Panoramica sull’Integrazione MCP nelle Architetture di Streaming
+## Chiedi di nuovo più tardi, dimmi quando cambia oppure dimmi a che punto siamo
 
-Implementare MCP in ambienti di streaming in tempo reale implica considerazioni chiave:
+Quando un client non può semplicemente aspettare una risposta, sta ponendo una di tre
+domande. MCP 2026-07-28 risponde a ciascuna con un meccanismo diverso, e ognuno
+fallisce in modo diverso. Scegli in base alla domanda che poni, non in base alla parola
+«streaming»:
 
-1. **Serializzazione e Trasporto del Contesto**: MCP fornisce meccanismi efficienti per codificare informazioni contestuali all’interno dei pacchetti di dati in streaming, assicurando che il contesto essenziale accompagni i dati lungo tutta la pipeline di elaborazione. Ciò include formati di serializzazione standardizzati e ottimizzati per il trasporto in streaming.
+| Schema | Meccanismo MCP | Flusso utilizzato | Chi lo avvia | Cosa succede in caso di errore | Cosa fa il client dopo | Laboratorio |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Chiedi di nuovo più tardi** | L'estensione Tasks, `io.modelcontextprotocol/tasks`. È un'estensione Beta a cui si aderisce esplicitamente, non parte del protocollo di base. Una chiamata restituisce un handle di task; poi si usano `tasks/get`, `tasks/update`, e `tasks/cancel`. | Nessun flusso mantenuto aperto. Ogni polling è una richiesta breve con una propria risposta. | Il client dichiara l'estensione. Il server decide, per ogni richiesta, se restituire un handle. | La richiesta di un altro chiamante `tasks/get` riceve `-32602`. Un `tasks/cancel` viene confermato mentre il task è ancora in corso `working`. | Conserva l'ID del task in un archivio persistente ed esegui il polling a `pollIntervalMs` finché il task non raggiunge uno stato terminale. | [Laboratorio sui task](../mcp-tasks/README.md#run-the-lab) |
+| **Dimmi quando cambia il catalogo** | Nucleo `subscriptions/listen`, con filtri come `toolsListChanged` o `resourceSubscriptions`, una conferma e notifiche contrassegnate con l'ID della sottoscrizione. | Il flusso di risposta di lunga durata della richiesta di ascolto. | Il client, indicando i tipi di notifica che desidera. | Il flusso termina senza un `subscriptions/listen` risultato. Una modifica avvenuta mentre era interrotto non viene riprodotta. | Avvia di nuovo l'ascolto con un nuovo ID di richiesta, attendi la nuova conferma e poi rileggi ciò da cui dipendi. | [Laboratorio sulle sottoscrizioni](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Dimmi a che punto è questa richiesta** | Nucleo `notifications/progress`, abbinato a `progressToken` inviato dalla richiesta in `_meta`. | Il flusso di risposta di quella singola richiesta. | Il client, inviando un `progressToken`. Il server decide se segnalare l'avanzamento. | La risposta va persa dopo che l'avanzamento è arrivato a 2 su 2. Nulla riprende il flusso o recapita di nuovo la risposta. | Rileggi per conoscere l'esito oppure invia una nuova richiesta con un nuovo ID di richiesta. Per una scrittura, invia una chiave dell'operazione. | [Laboratorio sulle sottoscrizioni, flusso delle chiamate](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Elaborazione Stateful dei Flussi**: MCP abilita un’elaborazione stateful più intelligente mantenendo una rappresentazione del contesto coerente tra nodi di elaborazione. Questo è particolarmente prezioso nelle architetture di streaming distribuite dove la gestione dello stato è tradizionalmente difficile.
+Puoi usarli insieme. Il laboratorio sulle sottoscrizioni mantiene aperto un flusso di ascolto
+mentre chiama uno strumento che segnala l'avanzamento, e il client distingue i due
+tramite `subscriptionId` e `progressToken`.
 
-3. **Tempo Evento vs Tempo Elaborazione**: Le implementazioni MCP nei sistemi di streaming devono affrontare la comune sfida di differenziare quando sono avvenuti gli eventi e quando vengono elaborati. Il protocollo può incorporare contesto temporale che preserva la semantica del tempo evento.
+### Acquisisci e verifica le tracce
 
-4. **Gestione del Backpressure**: Standardizzando la gestione del contesto, MCP aiuta a gestire il backpressure nei sistemi di streaming, permettendo ai componenti di comunicare le proprie capacità di elaborazione e regolare il flusso di conseguenza.
+Ogni traccia di errore qui sotto proviene da un'esecuzione reale del codice server dei laboratori,
+non da un esempio scritto a mano. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) esegue
+ogni scenario in un processo Python separato, registra ogni messaggio e simula
+un errore. Da `05-AdvancedTopics/mcp-realtimestreaming/traces`, esegui:
 
-5. **Windowing e Aggregazione del Contesto**: MCP facilita operazioni di windowing più sofisticate fornendo rappresentazioni strutturate di contesti temporali e relazionali, abilitando aggregazioni più significative su flussi di eventi.
-
-6. **Elaborazione Exactly-Once**: Nei sistemi di streaming che richiedono semantica exactly-once, MCP può incorporare metadati di processo per aiutare a tracciare e verificare lo stato di elaborazione tra componenti distribuiti.
-
-L’implementazione di MCP nelle diverse tecnologie di streaming crea un approccio unificato alla gestione del contesto, riducendo la necessità di codice di integrazione personalizzato e migliorando la capacità del sistema di mantenere un contesto significativo durante il flusso dati.
-
-### MCP in Vari Framework di Streaming Dati
-
-Questi esempi seguono la specifica MCP attuale che si concentra su un protocollo basato su JSON-RPC con meccanismi di trasporto distinti. Il codice dimostra come implementare trasporti personalizzati che integrano piattaforme di streaming come Kafka e Pulsar mantenendo piena compatibilità con il protocollo MCP.
-
-Gli esempi sono progettati per mostrare come piattaforme di streaming possano essere integrate con MCP per fornire elaborazione dati in tempo reale mantenendo la consapevolezza contestuale centrale per MCP. Questo approccio assicura che i campioni di codice riflettano accuratamente lo stato attuale della specifica MCP a giugno 2025.
-
-MCP può essere integrato con framework di streaming popolari tra cui:
-
-#### Integrazione Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Classe di trasporto personalizzata per collegare MCP con Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Analizza il valore del messaggio come JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Attiva le callback
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Esempio di utilizzo del trasporto Kafka MCP
-async def kafka_mcp_example():
-    # Crea il client MCP con trasporto Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Crea e connetti il trasporto Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Inizializza la sessione MCP
-        await client.initialize()
-        
-        # Esempio di esecuzione di uno strumento tramite MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Spegnimento pulito
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Esegui l'esempio
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Implementazione Apache Pulsar
+`--check` riesegue entrambi i laboratori e confronta una nuova acquisizione con i
+dati di test salvati. Stampa `Checked 3 fixtures: a fresh capture of each lab matches.`
+Esegui lo script senza `--check` per riscrivere i dati di test dopo una modifica al laboratorio.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) legge solo i dati di test salvati, quindi
+non richiede una rete. Termina con `Ran 19 tests` e `OK`, e ogni test è
+denominato in base all'affermazione che verifica, ad esempio
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Ogni estratto è condensato in una riga per messaggio:
 
-# Crea un trasporto MCP personalizzato che utilizza Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Ricezione non bloccante con timeout
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Elabora il messaggio
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Conferma il messaggio
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Negativa la conferma se si è verificato un errore
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Gestisci timeout o altre eccezioni
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` indica un messaggio dal client al server, `<-` indica un messaggio dal server al client e `XX` è un messaggio del server
+  eliminato dal relay di test.
+- `#` Le righe mostrano ciò che l'app client ha visto o un passaggio eseguito dal laboratorio.
+- Gli estratti omettono `jsonrpc`, la `_meta` (versione del protocollo per richiesta,
+  le informazioni sul client e le funzionalità), gli hint della cache, i TTL, i timestamp dei task,
+  `isError: false`, il contenuto `type`, e i campi di una risorsa `uri` e `mimeType` nei risultati di lettura. Omettono anche gli scambi
+  e `server/discover` . Mantengono `tools/list`
+  e l'ID della sottoscrizione. I dati di test `progressToken` contengono tutti i messaggi e
+  verifica ogni riga degli estratti confrontandola con essi. `test_readme_excerpts_come_from_the_fixtures`
+  ha tutti i messaggi
 
-# Definisci uno strumento MCP di esempio che elabora dati in streaming
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Esempio di elaborazione che utilizza il contesto MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Accedi al contesto della conversazione da MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Restituisci i risultati con contesto migliorato
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Traccia di errore: chiedi di nuovo più tardi
 
-# Esempio di implementazione server MCP utilizzando il trasporto Pulsar
-async def run_mcp_server_with_pulsar():
-    # Crea il server MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Registra il nostro strumento
-    server.register_tool(process_streaming_data)
-    
-    # Crea e connetti il trasporto Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Avvia il server con il trasporto Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+Fonte: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+acquisita dal [laboratorio Python sui task](../mcp-tasks/solution/python/README.md)
+tramite HTTP Streamable in memoria. Ogni coppia di `->` e `<-` corrisponde a un POST e alla relativa
+risposta HTTP. Alice e Bob sono client separati, con i propri token bearer,
+quindi ciascuno inizia dall'ID di richiesta 1 con `server/discover`. `<taskId>`
+sostituisce l'ID casuale del task e il dato di test non registra mai l'header `Authorization`
+.
 
-# Esegui il server
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Best Practices per il Deployment
+**Cosa mostra:** un handle di task non è una credenziale e una conferma di annullamento
+non indica che il lavoro sia terminato. Bob viene rifiutato e il task di Alice
+rimane `working` finché un polling successivo non mostra `cancelled`.
 
-Quando si implementa MCP per lo streaming in tempo reale:
+In una risposta `tasks/get` , `resultType: "complete"` descrive la risposta stessa,
+e `status` descrive il task. Queste regole provengono dalla
+[specifica Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Progetta per la Tolleranza ai Guasti**:
-   - Implementa una gestione corretta degli errori
-   - Usa code dead-letter per messaggi falliti
-   - Progetta processori idempotenti
+- [Annullamento del task](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  «In caso di esito positivo, il server **DEVE** confermare la richiesta con un
+  risultato vuoto». Lo stato osservabile del task "**PUÒ** rimanere `working` (o assumere un altro
+  stato non terminale) dopo la conferma». «L'annullamento è
+  **cooperativo**: La richiesta segnala l'intenzione e il server decide se
+  e quando darvi seguito».
+- [Considerazioni sulla sicurezza](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  «I server **DEVONO** eseguire controlli di autenticazione e autorizzazione per ogni richiesta
+  relativa al task, per assicurarsi che il client abbia l'autorizzazione ad accedere al
+  task».
+- [Polling del task](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  «I client **DOVREBBERO** salvare gli ID dei task in un archivio persistente, così da poter riprendere il polling
+  dopo un arresto anomalo o un riavvio».
 
-2. **Ottimizza le Prestazioni**:
-   - Configura dimensioni buffer appropriate
-   - Usa batching ove opportuno
-   - Implementa meccanismi di backpressure
+Per un « `taskId`» non valido o inesistente, gli
+[errori di protocollo](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+della specifica stabiliscono che «i server **DEVONO** restituire questo errore per `tasks/get`», ovvero `-32602`. La
+specifica non definisce un errore per il task di un altro chiamante. Restituire lo stesso
+`-32602` è la
+[prassi](../mcp-tasks/README.md#practice-in-this-lab)del laboratorio, così un chiamante non può
+scoprire se il task di qualcun altro esiste. La specifica consente inoltre al client di interrompere il polling dopo aver invocato
+. Se l'esito è importante, continua a eseguire il polling: il lavoro può ancora terminare come `tasks/cancel`.
+Traccia di errore: dimmi quando cambia il catalogo `completed`.
 
-3. **Monitora e Osserva**:
-   - Traccia metriche di elaborazione stream
-   - Monitora la propagazione del contesto
-   - Imposta alert per anomalie
+### Fonte:
 
-4. **Metti in Sicurezza i Tuoi Stream**:
-   - Implementa crittografia per dati sensibili
-   - Usa autenticazione e autorizzazione
-   - Applica controlli di accesso adeguati
+subscriptions-catalog-changes.json
+[acquisita dal](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+laboratorio sulle sottoscrizioni [tramite i flussi in memoria dell'SDK ufficiale, che trasportano gli stessi messaggi di](../../03-GettingStarted/19-subscriptions/README.md)
+stdio.
+, e `A`, `writer`sono tre connessioni client a un solo server e `B` a una sola bacheca. Gli ID di richiesta sono quelli dell'SDK e non è stato mascherato nulla.
+Cosa mostra
 
-
-### MCP in IoT e Edge Computing
-
-MCP migliora lo streaming IoT:
-
-- Preservando il contesto dei dispositivi lungo la pipeline di elaborazione
-- Abilitando streaming dati efficienti da edge a cloud
-- Supportando analisi in tempo reale sui flussi dati IoT
-- Facilitando comunicazioni device-to-device con contesto
-
-Esempio: Reti di Sensori della Smart City
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**il nuovo flusso di ascolto riceve un nuovo ID e una nuova:** conferma, ma non la modifica persa. Il client viene a conoscenza della modifica
+solo rileggendo la bacheca, che è passata dalla
+`Missed during disconnect` revisione 0 alla revisione 1.
+Queste regole provengono dalla pagina
+
+Subscriptions
+[:](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+Conferma
+
+- [«Il server](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  DEVE **inviare** come primo messaggio contenente l'ID della sottoscrizione in `notifications/subscriptions/acknowledged` in
+  in base a `_meta` Chiusura regolare
+  `io.modelcontextprotocol/subscriptionId`".
+- [«un trasporto che si chiude senza il risultato di completamento indica una](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  disconnessione imprevista, che il client
+  PUÒ **considerare un motivo per** riconnettersi». Su stdio, «il client
+  DEVE **inviare nuovamente** per `subscriptions/listen` ristabilire le proprie sottoscrizioni: il server non conserva lo stato delle sottoscrizioni
+  tra una riconnessione e l'altra».
+  Nel nuovo flusso non viene recapitata di nuovo la modifica persa, quindi rileggere dopo
+
+la nuova conferma è il modo in cui il client recupera le modifiche. Il laboratorio sottoscrive gli aggiornamenti di una sola
+risorsa. I filtri
+e `toolsListChanged`, `promptsListChanged`usano lo stesso flusso di ascolto, la stessa conferma e lo stesso
+`resourcesListChanged` recupero, ma questa traccia non li mette alla prova.
+Traccia di errore: dimmi a che punto è questa richiesta
+
+### Fonte:
+
+progress-request-status.json [acquisita dagli strumenti](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+e `import_tasks` del laboratorio sulle sottoscrizioni tramite `add_task` gli stessi flussi in memoria. La connessione
+ha già il flusso di ascolto `C` aperto. Il relay elimina due risposte: il
+`listen-1` risultato dopo `import_tasks` entrambe le notifiche di avanzamento e la risposta a una
+richiesta con chiave. Il timeout di un secondo dell'SDK `add_task`segnala quindi
+Cosa mostra `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Ruolo nelle Transazioni Finanziarie e High-Frequency Trading
+**l'avanzamento è arrivato a 2 su 2, ma la risposta non è mai arrivata, quindi:** il risultato non è pervenuto
+l'avanzamento comunicava al client che il lavoro era in corso, non come era terminato. Il client
+scopre l'esito dell'import leggendo e riprova la scrittura come una nuova richiesta
+(ID 4, non 3) con la stessa chiave dell'operazione, che il server non applica
+due volte.
 
-MCP offre vantaggi significativi per lo streaming di dati finanziari:
+Queste regole derivano dalla specifica:
 
-- Elaborazione a latenza ultra-bassa per decisioni di trading
-- Mantenimento del contesto di transazione durante l’elaborazione
-- Supporto a complessi processi event-driven con consapevolezza contestuale
-- Garanzia di consistenza dati in sistemi distribuiti di trading
+- [Changelog, modifica principale 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «Le notifiche associate a una richiesta, come `notifications/progress` e
+  `notifications/message` continuano a essere trasmesse sullo stream di risposta della
+  richiesta a cui si riferiscono, non sullo stream `subscriptions/listen` ».
+- [Changelog, modifica principale 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «Se uno stream di risposta si interrompe, la richiesta in corso va persa; i client **DEVONO**
+  inviarla nuovamente come nuova richiesta con un nuovo ID richiesta».
+- [Avanzamento](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  «Le notifiche di avanzamento **DEVONO** interrompersi al completamento».
+- [Annullamento](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  su stdio, «Il client **DEVE** inviare una `notifications/cancelled`
+  notifica che fa riferimento all'ID richiesta». Su Streamable HTTP, «La chiusura dello stream di risposta
+  SSE è il segnale di annullamento».
 
-### Potenziare l’Analitica AI-Driven
+In questi stream in memoria, come su stdio, l'aggiornamento di ascolto e l'avanzamento
+condividono un canale; `subscriptionId` e `progressToken` tienili separati. Su
+Streamable HTTP, l'avanzamento viaggerebbe sullo stream di risposta SSE `tools/call` del POST.
+È `-32001` il codice di timeout dell'SDK Python, non un errore della specifica:
+il changelog lascia `-32000` a `-32019` discrezione dell'implementazione. L'argomento
+`operation_key` è una prassi ingegneristica del laboratorio, non una funzionalità del protocollo
+; vedi [sidecar di affidabilità](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP apre nuove possibilità per l’analitica in streaming:
+## Collegare Kafka o Pulsar dietro uno strumento
 
-- Addestramento e inferenza modelli in tempo reale
-- Apprendimento continuo da dati in streaming
-- Estrazione di feature consapevole del contesto
-- Pipeline di inferenza multi-modello con contesto preservato
+Mantieni il server MCP standard come interfaccia pubblica e usa internamente un
+consumer del broker. Per Kafka, definisci l'autorizzazione per partizione degli argomenti,/la proprietà dei gruppi di consumer, il commit degli offset e la gestione dei duplicati. Per Pulsar,
+definisci il tipo di sottoscrizione, gli ack, i nack e la
+policy di ridistribuzione. Non usare un argomento o una sottoscrizione forniti dal modello per aggirare
+una allowlist.
+Limita le code interne e usa il backpressure invece di una memoria illimitata.
 
-## Tendenze Future e Innovazioni
+Propaga le scadenze e l'annullamento, e chiudi i consumer durante la pulizia
+del ciclo di vita. Separa la conferma di ricezione dall'elaborazione riuscita.
+Registra un checkpoint sicuro solo dopo che l'invariante applicativo è soddisfatto.
+Né MCP né un broker rendono automaticamente un effetto collaterale esattamente una volta.
+Per l'IoT, usa l'ora dell'evento e tollera le letture in ritardo. Per le decisioni finanziarie o operative,
 
-### Evoluzione di MCP negli Ambienti in Tempo Reale
+non equiparare la bassa latenza alla correttezza; definisci policy per i dati obsoleti e
+fuori sequenza. Per l'analisi, separa i carichi di lavoro di replay
+e backfill da/quelli delle richieste interattive e proteggi le quote condivise.
+Verificare limiti e prove
 
-Guardando al futuro, ci aspettiamo che MCP evolva per affrontare:
+## Sostituisci il produttore sintetico di osservazioni con un broker sotto il tuo controllo, mantenendo
 
-- **Integrazione con il Calcolo Quantistico**: Prepararsi a sistemi di streaming basati su quantum computing
-- **Elaborazione Edge-Native**: Spostare più elaborazioni contestuali sui dispositivi edge
-- **Gestione Autonoma dei Flussi**: Pipeline di streaming auto-ottimizzanti
-- **Streaming Federato**: Elaborazione distribuita preservando la privacy
+l'interfaccia dello strumento limitata. Verifica gli eventi duplicati e fuori sequenza, il guasto del consumer,
+un cursore scaduto, l'annullamento e una coda interna piena. Misura
+sia l'età degli eventi end-to-end sia la latenza delle richieste.
+L'esempio locale verifica il confine MCP; non dimostra una connessione reale a
 
-### Possibili Progressi Tecnologici
+Kafka
+o Pulsar, replay persistente, distribuzione cloud, throughput o una/piattaforma completa di elaborazione degli eventi. Verifica questi aspetti con broker predisposti.
+Le tracce degli errori usano trasporti in memoria e un orologio fittizio. Non mostrano
 
-Tecnologie emergenti che plasmeranno il futuro dello streaming MCP:
+una vera interruzione di rete, uno stream di risposta Streamable HTTP che si interrompe a metà
+dell'avanzamento né il laboratorio C
+Tasks.# Verifica e riepilogo
 
-1. **Protocolli di Streaming Ottimizzati per AI**: Protocolli personalizzati specifici per carichi AI
-2. **Integrazione con Calcolo Neuromorfico**: Elaborazione ispirata al cervello per streaming
-3. **Streaming Serverless**: Streaming event-driven scalabile senza gestione infrastrutturale
-4. **Context Store Distribuiti**: Gestione del contesto globalmente distribuita ma altamente consistente
+## Lo stream di avanzamento di una chiamata a uno strumento è una sottoscrizione persistente a un broker?
 
-## Esercizi Pratici
+No. Appartiene a quella richiesta; il replay persistente e i checkpoint sono questioni separate
+dell'applicazione e del broker. L'esempio locale elabora un batch sintetico limitato,
+non eventi in tempo reale.
+Un server ha confermato la ricezione del tuo
 
-### Esercizio 1: Configurare una Pipeline di Streaming MCP Base
+. Il lavoro è terminato? Non `tasks/cancel`necessariamente. L'annullamento è cooperativo, quindi continua a interrogare se l'esito
+è importante. E se il tuo stream di ascolto si interrompe, ascolta di nuovo e rileggi: il nuovo
+stream non riprodurrà ciò che ti sei perso.
+Prossimi passi
 
-In questo esercizio imparerai a:
-- Configurare un ambiente base di streaming MCP
-- Implementare context handler per l'elaborazione stream
-- Testare e validare la preservazione del contesto
+## Precedente
 
-### Esercizio 2: Costruire una Dashboard di Analytics in Tempo Reale
-
-Crea un’applicazione completa che:
-- Ingesta dati in streaming usando MCP
-- Processa lo stream mantenendo il contesto
-- Visualizza i risultati in tempo reale
-
-### Esercizio 3: Implementare una Elaborazione Complessa di Eventi con MCP
-
-Esercizio avanzato che copre:
-- Rilevamento di pattern nei flussi
-- Correlazione contestuale tra molteplici stream
-- Generazione di eventi complessi con contesto preservato
-
-## Risorse Aggiuntive
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Specifica ufficiale MCP e documentazione
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Informazioni su Kafka per l'elaborazione stream
-- [Apache Pulsar](https://pulsar.apache.org/) - Piattaforma unificata di messaggistica e streaming
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Libro esaustivo sulle architetture di streaming
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Servizio gestito di streaming eventi
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Per il tracking e deployment di modelli ML
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Framework per il calcolo in tempo reale
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Libreria di machine learning per Apache Flink
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Costruire applicazioni con LLM
-
-
-## Risultati di Apprendimento
-
-Completando questo modulo, sarai in grado di:
-
-- Comprendere i fondamenti dello streaming di dati in tempo reale e le sue sfide
-- Spiegare come il Protocollo Model Context (MCP) migliori lo streaming di dati in tempo reale
-- Implementare soluzioni di streaming basate su MCP utilizzando framework popolari come Kafka e Pulsar
-- Progettare e distribuire architetture di streaming tolleranti ai guasti e ad alte prestazioni con MCP
-- Applicare i concetti MCP a casi d’uso IoT, trading finanziario e analisi AI-driven
-- Valutare tendenze emergenti e innovazioni future nelle tecnologie di streaming basate su MCP
-
-## Cosa c'è dopo
-
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**ricerca sul web:** [Successivo](../web-search-mcp/README.md) ·
+**ricerca web in tempo reale:** [ricerca web in tempo reale](../mcp-realtimesearch/README.md).
 
 ---
 

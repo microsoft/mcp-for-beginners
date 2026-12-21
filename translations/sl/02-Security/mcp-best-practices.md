@@ -1,4 +1,35 @@
-# Najboljše varnostne prakse MCP - Posodobitev september 2026
+# Hiter pregled varnosti MCP
+
+Ta lekcija se osredotoča na [Specifikacija MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Raven:** Vmesni referenčni priročnik. **Predvideni čas:** 30 minut, brez
+priprave.
+
+**Predpogoji:** Dokončajte [varnostno lekcijo](./README.md) najprej. Pri
+žetonu **občinstvo** določa storitev, za katero je namenjen; njegov **obseg**
+Oglejte si [napredne izraze](./README.md#terms-for-the-advanced-references)
+za terminologijo OAuth in zahtevkov.
+
+## Cilji učenja
+
+Po branju tega referenčnega gradiva boste znali:
+
+- Prepoznajte preverjanja preverjanja pristnosti, pooblastil in obravnave vnosa za orodje.
+- Pojasnite, zakaj oznaka stanja ali filter vsebine ne podeljuje dovoljenja.
+
+## Kako uporabljati ta referenčni priročnik
+
+Pri prvem pregledu se osredotočite na obvezne varnostne ukrepe, validacijo vhodnih podatkov,
+preverjanje pristnosti in stanje aplikacije. Preostali razdelki so neobvezne
+ideje za zahtevnejše uvedbe, ne pa seznam izdelkov, ki jih morate namestiti.
+Če na primer orodje prebere datoteko, preverite, ali jo klicatelj sme prebrati
+in ali razrešena pot ostane znotraj dovoljenega imenika.
+
+**Preverjanje:** Ali nepredvidljiv ročaj datoteke zadostuje za odobritev branja?
+Ne. Pri vsaki zahtevi preverite klicatelja in njegov dostop do te konkretne datoteke.
+Uporabite [referenco kontrolnikov](./mcp-security-controls.md) za podrobnejši pregled.
 
 Ta obsežen vodič predstavlja ključne varnostne najboljše prakse za
 implementacijo sistemov Model Context Protocol (MCP) na podlagi
@@ -6,31 +37,61 @@ implementacijo sistemov Model Context Protocol (MCP) na podlagi
 prakse naslovijo tako tradicionalne varnostne izzive kot tudi grožnje, specifične za AI,
 edinstvene za MCP implementacije.
 
+Uporabite [MCP `2026-07-28` specifikacijo](https://modelcontextprotocol.io/specification/2026-07-28/),
+[zahteve glede avtorizacije](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+in [uradne varnostne smernice](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+kot vir zahtev protokola.
+
+## Trenutni model zahtev
+
+Pošljite rezervirano različico protokola, identiteto odjemalca in zmožnosti v
+`_meta` pri vsaki zahtevi. HTTP zahteva tudi `MCP-Protocol-Version`,
+`Mcp-Method`, in `Mcp-Name` za poimenovane operacije. Uporabite `server/discover`;
+ni rokovanja ali seje protokola. Preverite Host in Origin pred
+posredovanjem. Uporabite `resultType` in zasebne namige predpomnilnika za podatke, odvisne od klicatelja.
+
+Za dodatne vnose uporabite MRTR, pri vsakem ponovnem poskusu znova opravite avtorizacijo in zaščiteno
+`requestState` povežite z njegovim principalom, operacijo in časom poteka. Izhodne podatke orodij in
+besedilo virov obravnavajte kot nezaupljive podatke. Za stanje aplikacije uporabljajte izrecne argumente in ročice, vezane na principal,
+ne povezave. Oglejte si
+[celoten kontrolni seznam modela zahtevkov](./README.md#secure-the-current-request-model)
+in [vzorec avtorizacije](./samples/cimd-dcr-auth/README.md).
+
 ## Kritične varnostne zahteve
 
 ### Obvezni varnostni ukrepi (ZAHTEVE)
 
-1. **Preverjanje žetonov**: MCP strežniki **NE SMEJO** sprejemati nobenih žetonov, ki niso bili izrecno izdani za samega MCP strežnika
-2. **Preverjanje pooblastil**: MCP strežniki, ki izvajajo pooblastila, **MORAJO** preveriti VSE vhodne zahteve in **NE SMEJO** uporabljati sej za preverjanje pristnosti  
-3. **Privolitev uporabnika**: MCP proxy strežniki, ki uporabljajo statične trojne ID-je odjemalcev, **MORAJO** pridobiti izrecno privolitev za vsakega MCP odjemalca pred posredovanjem toka avtentikacije
-4. **Varnost upravljalnika stanja**: MCP strežniki **NE SMEJO** obravnavati posedovanje
-	vrednosti stanja aplikacije kot overjanje in **MORAJO** pooblastiti vsak
-	zahtevek, ki ga uporablja
+1. **Preverjanje žetonov**: strežniki MCP **NE SMEJO** sprejeti nobenih žetonov, ki niso bili izrecno izdani za sam strežnik MCP
+2. **Preverjanje avtorizacije**: strežniki MCP, ki izvajajo avtorizacijo **MORAJO** preveriti VSE dohodne zahteve
+3. **Soglasje uporabnika**: proxy strežniki MCP, ki uporabljajo statične ID-je odjemalcev tretjih oseb **MORAJO** pridobiti izrecno soglasje za vsakega odjemalca MCP, preden posredujejo tok avtorizacije
+4. **Varnost ročaja stanja**: strežniki MCP **NE SMEJO** obravnavati posedovanja
+	ročaja stanja aplikacije kot avtentikacije in **MORAJO** avtorizirati vsako
+	zahtevo, ki ga uporablja
 
 ## Osnovne varnostne prakse
 
 ### 1. Preverjanje in čiščenje vhodov
-- **Celovito preverjanje vhodov**: Preverite in očistite vse vhode, da preprečite napade z injekcijo, probleme z zmedeno pooblastitvijo in ranljivosti z injiciranjem pozivov
-- **Izvajanje struktur parametrov**: Uvedite strogo preverjanje JSON shem za vse parametre orodij in API vhodov
-- **Filtriranje vsebine**: Uporabite Microsoft Prompt Shields in Azure Content Safety za filtriranje zlonamerne vsebine v pozivih in odzivih
-- **Čiščenje izhodov**: Preverite in očistite vse izhode modelov pred prikazom uporabnikom ali nadaljnjim sistemom
+- **Validacija vhodnih podatkov**: Preverjajte argumente orodij glede na sheme in poslovna pravila. Pridobljeno vsebino obravnavajte kot nezaupanja vredno; samo validacija ne more preprečiti vseh vbrizgov pozivov.
+- **Uveljavljanje shem parametrov**: Izvedite strogo preverjanje sheme JSON za vse parametre orodij in vhodne podatke API-ja.
+- **Filtriranje vsebine**: Kjer je to primerno, uporabljajte orodja za zaznavanje, kot sta Microsoft Prompt Shields in Azure Content Safety; uspešno preverjanje ne zagotavlja, da je vsebina varna.
+- **Sanitizacija izhoda**: Preverite in očistite vse izhode modela, preden jih predstavite uporabnikom ali posredujete nadaljnjim sistemom.
 
 ### 2. Odličnost avtentikacije in pooblastil  
-- **Zunanji ponudniki identitete**: Predelegirajte avtentikacijo uveljavljenim ponudnikom identitete (Microsoft Entra ID, ponudniki OAuth 2.1) namesto implementacije lastne avtentikacije
-- **Registracija odjemalcev**: Raje uporabljajte dokumente o metapodatkih ID odjemalcev ali predhodno registracijo; zastarelo Dinamično registracijo odjemalcev uporabite samo za združljivost
-- **Natančna dovoljenja**: Uvedite granulirana dovoljenja, specifična za orodja, po principu najmanjših pravic
-- **Upravljanje življenjskega cikla žetonov**: Uporabljajte kratkožive dostopne žetone s varnim rotiranjem in pravilnim preverjanjem ciljne publike
-- **Večfaktorska avtentikacija**: Zahtevajte MFA za vse administratorske dostope in občutljive operacije
+- **Zunanji ponudniki identitete**: Preverjanje pristnosti prepustite uveljavljenim ponudnikom identitete (Microsoft Entra ID, ponudniki OAuth 2.1) namesto da preverjanje pristnosti implementirate sami
+- **Registracija odjemalca**: Dajte prednost dokumentom metapodatkov ID-ja odjemalca ali vnaprejšnji registraciji; zastarelo dinamično registracijo odjemalca uporabljajte le zaradi združljivosti
+- **Odkrivanje OAuth**: Objavite metapodatke vira RFC 9728 in
+  `resource_metadata` izziv. Vključite RFC 8707 `resource` v obeh
+  zahtevah za avtorizacijo in žeton
+- **PKCE in preverjanje odziva**: Uporabite S256. Preverite prisotni parameter RFC 9207 `iss`
+  z natančno primerjavo pred izmenjavo žetona, tudi če podpora ni bila oglaševana;
+  zavrnite manjkajoči parameter `iss` če je bila podpora oglaševana
+- **Poverilnice, vezane na izdajatelja**: Registracije in žetone povežite z izdajateljem;
+  ob menjavi avtorizacijskih strežnikov se znova registrirajte
+- **Pridobivanje metapodatkov**: Uveljavite identiteto CIMD/preverjanje preusmeritev in zaščito pred SSRF
+  za razrešene naslove uporabite zaščitne ukrepe za preusmeritve, spremembe DNS, velikosti in časovne omejitve
+- **Dovoljenja z natančnim obsegom**: Uvedite podrobna dovoljenja za posamezna orodja po načelu najmanjših pooblastil
+- **Upravljanje življenjskega cikla žetonov**: Uporabljajte kratkotrajne dostopne žetone z varnim obnavljanjem in ustreznim preverjanjem ciljne publike
+- **Večfaktorska avtentikacija**: Za skrbniški dostop ljudi zahtevajte MFA; za storitvene obremenitve uporabljajte ustrezne poverilnice za neinteraktivno preverjanje pristnosti
 
 ### 3. Varnostni komunikacijski protokoli
 - **Varnost sloja transporta**: Uporabljajte HTTPS z ustreznim preverjanjem certifikatov
@@ -85,10 +146,12 @@ edinstvene za MCP implementacije.
 - **Zaščita okna konteksta**: Uvedite ukrepe za preprečevanje zastrupitve in manipulacijskih napadov na okna konteksta
 
 ### 10. Varnost izvajanja orodij
-- **Izvajanje v peskovniku**: Zaženite izvajanja orodij v vsebnikih, izoliranih okoljih z omejitvami virov
-- **Ločevanje privilegijev**: Izvajajte orodja z minimalnimi potrebnimi privilegiji in ločenimi servisnimi računi
-- **Omrežna izolacija**: Uvedite omrežno segmentacijo za okolja izvajanja orodij
-- **Nadzor izvajanja**: Spremljajte izvajanje orodij zaradi nenavadnega vedenja, porabe virov in varnostnih kršitev
+- **Izvajanje v peskovniku**: Izvajanja orodij izvajajte v vsebnikih in izoliranih okoljih z omejitvami virov
+- **Omejitev dostopa do datotečnega sistema**: Kanonizirajte poti in razrešite simbolne povezave, preden uveljavite
+  dovoljeni imenik; parameter poti ali URI vira ne pomeni pooblastila
+- **Ločevanje privilegijev**: Orodja izvajajte z najmanjšimi potrebnimi privilegiji in ločenimi servisnimi računi
+- **Izolacija omrežja**: Izvajajte segmentacijo omrežja za okolja izvajanja orodij
+- **Spremljanje izvajanja**: Spremljajte izvajanje orodij zaradi neobičajnega vedenja, porabe virov in kršitev varnosti
 
 ### 11. Neprekinjeno preverjanje varnosti
 - **Avtomatizirano varnostno testiranje**: Integrirajte varnostno testiranje v CI/CD pipeline z orodji, kot je GitHub Advanced Security
@@ -103,6 +166,13 @@ edinstvene za MCP implementacije.
 - **Nadzor dobavne verige**: Neprekinjeno spremljajte morebitne kompromitacije pri ponudnikih AI storitev in repozitorijih modelov
 
 ## Napredni varnostni vzorci
+
+### Zastarele opombe
+
+[Roots, Sampling, Logging in DCR so opuščeni, ne odstranjeni](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Raje uporabljajte izrecne argumente, neposredne API-je ponudnikov LLM, stderr/OpenTelemetry,
+ter CIMD ali predhodno registracijo. Ohranjeno beleženje protokola uporablja za vsako zahtevo posebej
+`_meta["io.modelcontextprotocol/logLevel"]`, ne `logging/setLevel`.
 
 ### Arhitektura ničelnega zaupanja za MCP
 - **Nikoli ne zaupaj, vedno preverjaj**: Uvedite neprekinjeno preverjanje za vse udeležence MCP
@@ -149,35 +219,34 @@ edinstvene za MCP implementacije.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Sistemi upravljanja informacijske varnosti
 
 ### Vodniki za implementacijo in vadnice
-- [Azure API Management kot MCP avtentikacijski prehod](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Vzorce bedrijfske avtentikacije
-- [Microsoft Entra ID z MCP strežniki](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integracija ponudnika identitete
-- [Implementacija varnega shranjevanja žetonov](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Najboljše prakse upravljanja žetonov
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Napredni vzorci šifriranja
+- [Azure API Management kot prehod za avtentikacijo MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Vzorci avtentikacije za podjetja
+- [Microsoft Entra ID s strežniki MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integracija ponudnika identitete
+- [Izvedba varnega shranjevanja žetonov](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Najboljše prakse za upravljanje žetonov
+- [Zaupna umetna inteligenca](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Zaščita podatkov in modelov med uporabo z zaupanja vrednim računalništvom
 
 ### Napredni varnostni viri
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Prakse varnega razvoja
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - AI-specifično varnostno testiranje
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Metodologija modeliranja groženj AI sistemov
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Tehnike varovanja zasebnosti AI
+- [Microsoftov življenjski cikel varnega razvoja](https://www.microsoft.com/sdl) - Prakse varnega razvoja
+- [Smernice za rdečo ekipo za AI](https://learn.microsoft.com/security/ai-red-team/) - Varnostno testiranje, specifično za AI
+- [Modeliranje groženj za sisteme AI](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Metodologija modeliranja groženj za AI
+- [Inženiring zasebnosti za AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Tehnike AI, ki varujejo zasebnost
 
 ### Skladnost in upravljanje
-- [GDPR skladnost za AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Skladnost z zasebnostjo v AI sistemih
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Odgovorna implementacija AI
-- [SOC 2 za AI storitve](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Varnostni ukrepi za ponudnike AI storitev
-- [HIPAA skladnost za AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Zahteve skladnosti za zdravstveni AI
+- [Skladnost z GDPR za umetno inteligenco](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Skladnost sistemov umetne inteligence z zahtevami glede zasebnosti
+- [Okvir upravljanja umetne inteligence](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Odgovorno uvajanje umetne inteligence
+- [SOC 2 za storitve umetne inteligence](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Varnostni ukrepi za ponudnike storitev umetne inteligence
+- [Skladnost umetne inteligence s HIPAA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Zahteve glede skladnosti za umetno inteligenco v zdravstvu
 
 ### DevSecOps in avtomatizacija
-- [DevSecOps pipeline za AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Varnostni razvojni pipeline za AI
-- [Avtomatizirano varnostno testiranje](https://learn.microsoft.com/security/engineering/devsecops) - Neprekinjeno preverjanje varnosti
-- [Varnost infrastrukture kot kode](https://learn.microsoft.com/security/engineering/infrastructure-security) - Varno uvajanje infrastrukture
-- [Varnost kontejnerjev za AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Varnost kontejnerizacije delovne obremenitve AI
+- [DevSecOpsov cevovod za umetno inteligenco](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Varni razvojni cevovodi za umetno inteligenco
+- [Avtomatizirano varnostno testiranje](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Nenehno preverjanje varnosti
+- [Varnost infrastrukture kot kode](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Varna uvedba infrastrukture
+- [Varnost vsebnikov za umetno inteligenco](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Varnost vsebnikov za delovne obremenitve umetne inteligence
 
 ### Nadzor in odziv na incidente  
-- [Azure Monitor za AI delovne obremenitve](https://learn.microsoft.com/azure/azure-monitor/overview) - Celovite rešitve za nadzor
-- [Odziv na varnostne incidente AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - AI-specifični postopki za incidente
-- [SIEM za AI sisteme](https://learn.microsoft.com/azure/sentinel/overview) - Upravljanje varnostnih informacij in dogodkov
-
-- [Obveščanje o grožnjah za AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Viri obveščanja o grožnjah za AI
+- [Azure Monitor za delovne obremenitve AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Celovite rešitve za spremljanje
+- [Odzivanje na varnostne incidente AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Postopki za odzivanje na incidente, specifični za AI
+- [SIEM za sisteme AI](https://learn.microsoft.com/azure/sentinel/overview) - Upravljanje varnostnih informacij in dogodkov
+- [Obveščevalni podatki o grožnjah v storitvi Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Vključite vire obveščevalnih podatkov o grožnjah v varnostno spremljanje
 
 ## 🔄 Nenehno Izboljševanje
 
@@ -199,11 +268,17 @@ edinstvene za MCP implementacije.
 na podlagi specifikacije MCP `2026-07-28`. Varnostne prakse je treba redno
 pregledovati, saj se protokol in grožnje spreminjajo.*
 
+## Ključna ugotovitev
+
+Vsako operacijo avtorizirajte neodvisno, z zunanjo vsebino ravnajte kot z nezaupanja vredno,
+in zaščitite stanje, ne da bi se zanašali na posedovanje ročaja.
+
 ## Kaj sledi
 
-- Preberi: [Najboljše varnostne prakse MCP](./mcp-security-best-practices.md)
-- Vrni se na: [Pregled varnostnega modula](./README.md)
-- Nadaljuj do: [Modul 3: Začetek](../03-GettingStarted/README.md)
+- Prejšnje: [Varnostna lekcija](./README.md)
+- Neobvezno naslednje: [Najboljše prakse za varnost MCP](./mcp-security-best-practices.md)
+- Nazaj na: [Pregled varnostnega modula](./README.md)
+- Nadaljujte osnovno pot: [Preprosta avtentikacija](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

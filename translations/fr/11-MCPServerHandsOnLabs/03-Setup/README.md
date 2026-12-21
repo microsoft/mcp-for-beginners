@@ -2,10 +2,10 @@
 
 Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-La [configuration de la solution](../solution/README.md) est le guide d’exécution de référence.
-Prévoyez 45 à 90 minutes pour le laboratoire, sans compter les téléchargements et le provisionnement cloud.
-Lisez d’abord la [sécurité](../02-Security/README.md) et assurez-vous d’avoir Python, Git et un
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Le [configuration de la solution](../solution/README.md) constitue le guide de référence faisant autorité.
+Prévoyez 45 à 90 minutes pour le laboratoire, sans compter les téléchargements et le provisionnement du cloud.
+Lisez [les consignes de sécurité](../02-Security/README.md) d’abord et munissez-vous de Python, Git et d’un
 éditeur à disposition. Une base de données et Azure sont facultatifs pour l’exercice hors ligne.
 
 ## Objectifs d’apprentissage

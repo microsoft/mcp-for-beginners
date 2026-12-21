@@ -1,193 +1,120 @@
-# Demo Penstriman HTTP Kalkulator
+# Strim kemajuan pengiraan MCP melalui HTTP
 
-Projek ini menunjukkan penstriman HTTP menggunakan Server-Sent Events (SSE) dengan Spring Boot WebFlux. Ia terdiri daripada dua aplikasi:
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Perkhidmatan web reaktif yang melakukan pengiraan dan menstrim keputusan menggunakan SSE
-- **Calculator Client**: Aplikasi klien yang menggunakan endpoint penstriman
+Jalankan pelayan dan klien Java yang menstrim kemajuan pengiraan melalui HTTP.
 
 ## Prasyarat
 
-- Java 17 atau lebih tinggi
-- Maven 3.6 atau lebih tinggi
+Gunakan Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 dan MCP Java SDK 2.2.0.
+Semak [pelajaran HTTP Boleh Distrim](../../README.md) terlebih dahulu.
 
-## Struktur Projek
+## Apa yang akan anda pelajari
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Dedahkan aritmetik sebagai alat MCP sebenar melalui Streamable HTTP.
+- Hantar pemberitahuan kemajuan sebelum pengiraan selesai.
+- Gunakan SDK rasmi untuk menggunakan kemajuan yang distrim dan hasil akhir.
+- Pulangkan ralat alat yang jelas untuk operasi tidak sah.
 
-## Cara Ia Berfungsi
+**Nota legasi:** Demonstrasi ad hoc terdahulu `GET /calculate` telah
+digantikan dengan `POST /mcp`. SSE masih membingkaikan respons POST penstriman; ia
+bukan pengangkutan legasi yang berasingan atau sambungan GET yang boleh disambung semula.
 
-1. **Calculator Server** menyediakan endpoint `/calculate` yang:
-   - Menerima parameter query: `a` (nombor), `b` (nombor), `op` (operasi)
-   - Operasi yang disokong: `add`, `sub`, `mul`, `div`
-   - Mengembalikan Server-Sent Events dengan kemajuan pengiraan dan keputusan
+## Persediaan
 
-2. **Calculator Client** menyambung ke server dan:
-   - Membuat permintaan untuk mengira `7 * 5`
-   - Menggunakan respons penstriman
-   - Mencetak setiap acara ke konsol
+Dalam direktori `calculator-server` :
 
-## Menjalankan Aplikasi
-
-### Pilihan 1: Menggunakan Maven (Disyorkan)
-
-#### 1. Mulakan Calculator Server
-
-Buka terminal dan pergi ke direktori server:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Server akan bermula di `http://localhost:8080`
+Pelayan diikat pada `127.0.0.1:8080` dan hanya membenarkan pengepala Host dan Origin daripada loopback
+. Ia tidak memerlukan sesi atau jabat tangan pemulaan.
+Contoh setempat ini tidak mempunyai pengesahan; jangan dedahkannya kepada umum.
 
-Anda akan melihat output seperti:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Dalam terminal lain, dari `calculator-client`:
 
-#### 2. Jalankan Calculator Client
-
-Buka **terminal baru** dan pergi ke direktori klien:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Klien akan menyambung ke server, melakukan pengiraan, dan memaparkan keputusan penstriman.
+Pada macOS dan Linux, gunakan `/` dalam laluan JAR.
 
-### Pilihan 2: Menggunakan Java secara langsung
+## Cara penstriman berfungsi
 
-#### 1. Kompil dan jalankan server:
+`CalculatorController.calculate` ialah `@McpTool` kaedah
+`McpSyncNotifier` parameternya memberitahu Spring AI supaya menstrim respons.
+`notifier.progress` mengeluarkan pemberitahuan kemajuan sebelum alat memulangkan
+hasil MCP akhir. SDK mengendalikan pembingkaian HTTP dan metadata permintaan.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klien menemui pelayan dan memanggil:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Kompil dan jalankan klien:
+Anda akan melihat `Calculating: 7.0 mul 5.0`, `Calculation complete`, dan hasil akhir
+alat yang mengandungi `35.0`. Setiap hasil membawa `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operasi dan ralat
+
+Alat `calculate` memerlukan `a`berangka, `b`serta `op` rentetan:
+`add`, `sub`, `mul`, atau `div`. Pembahagian dengan sifar dan operasi yang tidak diketahui menghasilkan
+ralat alat dan bukannya `NaN`.
+
+## Ujian
+
+`mvn clean verify` dalam pelayan memulakan port setempat rawak dan menjalankan klien SDK rasmi. Ia menyemak penemuan, senarai alat, keempat-empat operasi,
+peristiwa kemajuan mengikut turutan, kes ralat dan senarai sumber kosong
+serta senarai prompt kosong./Tiada kelayakan atau perkhidmatan luaran diperlukan.
+Dengan pelayan berjalan, periksa alat daripada baris perintah:
+
+Era protokol yang dinyatakan secara jelas mengelakkan lalai Inspector yang lebih lama untuk sasaran ad hoc
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Uji Server Secara Manual
+. Kandungan alat akhir ialah
+Klien menggunakan `35.0`.
 
-Anda juga boleh menguji server menggunakan pelayar web atau curl:
+sebagai titik akhir tetapnya. Jika port 8080 `127.0.0.1:8080` sedang digunakan, hentikan perkhidmatan lain jika anda pemiliknya, kemudian mulakan pelayan. Hentikan
+aplikasi dengan Ctrl+C dalam terminal masing-masing.
+Penyelesaian masalah
 
-### Menggunakan pelayar web:
-Lawati: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Jika klien tidak dapat menyambung, pastikan pelayan berjalan pada
 
-### Menggunakan curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+. Jika arahan Maven tidak ditemui, pasang Maven 3.9.16 dan
+`127.0.0.1:8080`pastikan ia berada dalam laluan anda.
+Uji kefahaman anda
 
-## Output Dijangka
+## Bilakah klien menerima pemberitahuan kemajuan? Semasa permintaan,
 
-Apabila menjalankan klien, anda akan melihat output penstriman seperti:
+sebelum hasil alat akhir.
+Ringkasan
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Pelayan menstrim pemberitahuan kemajuan sebelum memulangkan hasil alat.
 
-event:result
-data:35.0
-```
+Seterusnya
 
-## Operasi Disokong
+## Teruskan dengan
 
-- `add` - Penambahan (a + b)
-- `sub` - Penolakan (a - b)
-- `mul` - Pendaraban (a * b)
-- `div` - Pembahagian (a / b, mengembalikan NaN jika b = 0)
+MCP Inspector [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## Rujukan API
+---
 
-### GET /calculate
-
-**Parameter:**
-- `a` (wajib): Nombor pertama (double)
-- `b` (wajib): Nombor kedua (double)
-- `op` (wajib): Operasi (`add`, `sub`, `mul`, `div`)
-
-**Respons:**
-- Content-Type: `text/event-stream`
-- Mengembalikan Server-Sent Events dengan kemajuan pengiraan dan keputusan
-
-**Contoh Permintaan:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Contoh Respons:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Penyelesaian Masalah
-
-### Isu Biasa
-
-1. **Port 8080 sudah digunakan**
-   - Hentikan mana-mana aplikasi lain yang menggunakan port 8080
-   - Atau tukar port server dalam `calculator-server/src/main/resources/application.yml`
-
-2. **Sambungan ditolak**
-   - Pastikan server berjalan sebelum memulakan klien
-   - Semak bahawa server berjaya bermula pada port 8080
-
-3. **Isu nama parameter**
-   - Projek ini termasuk konfigurasi compiler Maven dengan flag `-parameters`
-   - Jika anda menghadapi masalah pengikatan parameter, pastikan projek dibina dengan konfigurasi ini
-
-### Menghentikan Aplikasi
-
-- Tekan `Ctrl+C` di terminal tempat setiap aplikasi dijalankan
-- Atau gunakan `mvn spring-boot:stop` jika dijalankan sebagai proses latar belakang
-
-## Teknologi Digunakan
-
-- **Spring Boot 3.3.1** - Rangka kerja aplikasi
-- **Spring WebFlux** - Rangka kerja web reaktif
-- **Project Reactor** - Perpustakaan aliran reaktif
-- **Netty** - Server I/O tanpa sekatan
-- **Maven** - Alat binaan
-- **Java 17+** - Bahasa pengaturcaraan
-
-## Langkah Seterusnya
-
-Cuba ubah suai kod untuk:
-- Menambah lebih banyak operasi matematik
-- Sertakan pengendalian ralat untuk operasi tidak sah
-- Tambah log permintaan/respons
-- Laksanakan pengesahan
-- Tambah ujian unit
-
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,162 +1,175 @@
-# Các Ví Dụ MCP Client Hoàn Chỉnh
+# Các ví dụ về MCP client độc lập
 
-Thư mục này chứa các ví dụ hoàn chỉnh và hoạt động của MCP client trong các ngôn ngữ lập trình khác nhau. Mỗi client minh họa đầy đủ các chức năng được mô tả trong hướng dẫn README.md chính.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Các Client Có Sẵn
+Những ví dụ độc lập này bổ sung cho [hướng dẫn về client](./README.md).
+Chọn một ngôn ngữ để xem cách client khám phá máy chủ và gọi các công cụ của máy chủ đó.
+Các ví dụ không phải đều cung cấp cùng một số thao tác.
+
+## Bạn sẽ học được gì
+
+Xác định phương thức truyền tải, khởi chạy client và kiểm tra kết quả công cụ.
+
+## Điều kiện tiên quyết
+
+Hoàn thành bài học về [máy chủ đầu tiên](../01-first-server/README.md) và
+[client đầu tiên](./README.md) cài đặt môi trường thực thi ngôn ngữ và
+các phần phụ thuộc được liệt kê cho ví dụ bạn chọn. Java kết nối với một máy chủ
+đang chạy; các ví dụ khác khởi chạy máy chủ thông qua đầu vào và đầu ra
+tiêu chuẩn (stdio).
+
+## Các client hiện có
 
 ### 1. Java Client (`client_example_java.java`)
 
-- **Giao thức truyền tải**: SSE (Server-Sent Events) qua HTTP
-- **Máy chủ mục tiêu**: `http://localhost:8080`
+- **Phương thức truyền tải**: HTTP có thể truyền luồng
+- **Máy chủ đích**: `http://127.0.0.1:8080/mcp`
 - **Tính năng**:
-  - Thiết lập kết nối và ping
+  - Khám phá hiện đại và các khả năng của máy chủ
   - Liệt kê công cụ
-  - Các phép toán máy tính (cộng, trừ, nhân, chia, trợ giúp)
-  - Xử lý lỗi và trích xuất kết quả
+  - Các phép tính trên máy tính (cộng, trừ, nhân, chia, trợ giúp)
+  - In kết quả của các công cụ
 
 **Cách chạy:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Tệp khai báo `SDKClient` và sử dụng Java SDK hiện đại chính thức phiên bản 2.2.0.
+Khởi chạy máy chủ Java đầu tiên, sau đó biên dịch bản sao độc lập này bằng Java 25
+và Maven 3.9.16 từ thư mục này. Ví dụ PowerShell này dùng một thư mục đầu ra tạm thời
+mà không thay thế mã nguồn của lời giải:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
+
+Xóa riêng thư mục tạm đó khi bạn hoàn tất.
+Đầu ra bao gồm các công cụ hiện có và kết quả của các phép tính
+cùng công cụ trợ giúp.
 
 ### 2. C# Client (`client_example_csharp.cs`)
 
-- **Giao thức truyền tải**: Stdio (Đầu vào/Đầu ra chuẩn)
-- **Máy chủ mục tiêu**: Máy chủ MCP .NET cục bộ qua dotnet run
+- **Phương thức truyền tải**: Stdio (Đầu vào tiêu chuẩn/Đầu ra)
+- **Máy chủ đích**: Máy chủ .NET đầu tiên đã biên dịch, được khởi chạy bằng `dotnet`
 - **Tính năng**:
-  - Tự động khởi động máy chủ qua giao thức stdio
-  - Liệt kê công cụ và tài nguyên
-  - Các phép toán máy tính
-  - Phân tích kết quả JSON
-  - Xử lý lỗi toàn diện
+  - Tự động khởi chạy máy chủ thông qua phương thức truyền tải stdio
+  - Liệt kê công cụ
+  - Công cụ `add` công cụ (SDK C# công bố phương thức `Add` với tên `add`)
+  - Trích xuất kết quả dạng văn bản từ `CallToolResult`
 
-**Cách chạy:**
+**Cách chạy:** sử dụng .NET SDK 10.0.404. Từ thư mục này, hãy tạo bản dựng máy chủ,
+sau đó tạo một dự án console bên cạnh ví dụ:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+Danh sách công cụ và `Add 5 + 3 = Sum 8` xuất hiện trong đầu ra.
+Hãy chọn một `csharp-example` thư mục mới để không ghi đè các tệp hiện có.
+
 ### 3. TypeScript Client (`client_example_typescript.ts`)
 
-- **Giao thức truyền tải**: Stdio (Đầu vào/Đầu ra chuẩn)
-- **Máy chủ mục tiêu**: Máy chủ MCP Node.js cục bộ
+- **Phương thức truyền tải**: Stdio (Đầu vào tiêu chuẩn/Đầu ra)
+- **Máy chủ đích**: Máy chủ TypeScript từ `01-first-server/solution/typescript`
 - **Tính năng**:
-  - Hỗ trợ đầy đủ giao thức MCP
-  - Các thao tác công cụ, tài nguyên và prompt
-  - Các phép toán máy tính
-  - Đọc tài nguyên và thực thi prompt
-  - Xử lý lỗi mạnh mẽ
+  - Liệt kê công cụ và `add` công cụ
+  - Liệt kê và đọc mẫu tài nguyên `greeting://World`
+  - Liệt kê lời nhắc và `review-code` lời nhắc
+  - Đóng kết nối để tiến trình kết thúc
 
-**Cách chạy:**
+**Cách chạy:** với Node.js 26.14.0, client khởi chạy máy chủ bằng
+`node build/index.js`, vì vậy hãy chạy client từ dự án TypeScript của máy chủ đầu tiên.
+Kiểm tra để đảm bảo `src/client_example_typescript.ts` chưa tồn tại trước khi sao chép:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Đầu ra bao gồm `Add 5 + 3 = 8`, một tài nguyên lời chào và lời nhắc đánh giá.
+Bản sao vẫn nằm trong thư mục `src` của dự án máy chủ đầu tiên.
 
 ### 4. Python Client (`client_example_python.py`)
 
-- **Giao thức truyền tải**: Stdio (Đầu vào/Đầu ra chuẩn)  
-- **Máy chủ mục tiêu**: Máy chủ MCP Python cục bộ
+- **Phương thức truyền tải**: Stdio (Đầu vào tiêu chuẩn/Đầu ra)  
+- **Máy chủ đích**: Máy chủ Python từ `01-first-server/solution/python`
 - **Tính năng**:
-  - Mô hình async/await cho các thao tác
-  - Khám phá công cụ và tài nguyên
-  - Kiểm tra các phép toán máy tính
-  - Đọc nội dung tài nguyên
-  - Tổ chức theo lớp
+  - Bất đồng bộ/mẫu await cho các thao tác
+  - Khám phá công cụ cùng các công cụ `add` và `subtract` công cụ
+  - Liệt kê và đọc mẫu tài nguyên `greeting://World`
 
-**Cách chạy:**
+**Cách chạy:** từ thư mục này, hãy dùng CPython 3.13.17 và một môi trường ảo
+đã cài MCP Python SDK. Xem
+[hướng dẫn về máy chủ Python đầu tiên](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Các Tính Năng Chung Giữa Các Client
+Đầu ra liệt kê các công cụ, kết quả của phép cộng và phép trừ, cùng lời chào.
+Cách biểu diễn chính xác các kết quả có cấu trúc tùy thuộc vào SDK.
 
-Mỗi triển khai client minh họa:
+## Các điểm khác biệt chính giữa các cách triển khai
 
-1. **Quản lý kết nối**
-   - Thiết lập kết nối với máy chủ MCP
-   - Xử lý lỗi kết nối
-   - Dọn dẹp và quản lý tài nguyên đúng cách
+| Ngôn ngữ | Phương thức truyền tải | Khởi chạy máy chủ | Thực thi | SDK |
+| --- | --- | --- | --- | --- |
+| Java | HTTP có thể truyền luồng | Bên ngoài | Đồng bộ | Java MCP SDK |
+| C# | Stdio | Tự động | Bất đồng bộ/await | .NET MCP SDK |
+| TypeScript | Stdio | Tự động | Bất đồng bộ/await | Node MCP SDK |
+| Python | Stdio | Tự động | AsyncIO | Python MCP SDK |
 
-2. **Khám phá máy chủ**
-   - Liệt kê các công cụ có sẵn
-   - Liệt kê các tài nguyên có sẵn (nếu được hỗ trợ)
-   - Liệt kê các prompt có sẵn (nếu được hỗ trợ)
+## Kiểm tra mức độ hiểu bài
 
-3. **Thực thi công cụ**
-   - Các phép toán máy tính cơ bản (cộng, trừ, nhân, chia)
-   - Lệnh trợ giúp để lấy thông tin máy chủ
-   - Truyền tham số đúng cách và xử lý kết quả
+Ví dụ nào cần khởi chạy máy chủ riêng? Client Java; các client dùng stdio
+tự khởi chạy máy chủ của mình.
 
-4. **Xử lý lỗi**
-   - Lỗi kết nối
-   - Lỗi thực thi công cụ
-   - Xử lý thất bại một cách nhẹ nhàng và phản hồi cho người dùng
+## Tóm tắt
 
-5. **Xử lý kết quả**
-   - Trích xuất nội dung văn bản từ phản hồi
-   - Định dạng đầu ra để dễ đọc
-   - Xử lý các định dạng phản hồi khác nhau
+Các client này minh họa cách khám phá và gọi công cụ bằng HTTP hoặc stdio.
 
-## Yêu Cầu Trước Khi Chạy
+## Tiếp theo là gì
 
-Trước khi chạy các client này, hãy đảm bảo bạn đã:
+Tiếp tục đến [bài học về LLM client](../03-llm-client/README.md).
 
-1. **Máy chủ MCP tương ứng đang chạy** (từ `../01-first-server/`)
-2. **Cài đặt các phụ thuộc cần thiết** cho ngôn ngữ bạn chọn
-3. **Kết nối mạng đúng cách** (đối với các giao thức truyền tải qua HTTP)
+## Khắc phục sự cố
 
-## Sự Khác Biệt Chính Giữa Các Triển Khai
+### Các vấn đề thường gặp
 
-| Ngôn ngữ   | Giao thức truyền tải | Khởi động máy chủ | Mô hình Async | Thư viện chính       |
-|------------|----------------------|-------------------|---------------|---------------------|
-| Java       | SSE/HTTP            | Bên ngoài         | Đồng bộ       | WebFlux, MCP SDK    |
-| C#         | Stdio               | Tự động           | Async/Await   | .NET MCP SDK        |
-| TypeScript | Stdio               | Tự động           | Async/Await   | Node MCP SDK        |
-| Python     | Stdio               | Tự động           | AsyncIO       | Python MCP SDK      |
-| Rust       | Stdio               | Tự động           | Async/Await   | Rust MCP SDK, Tokio |
+1. **Kết nối bị từ chối**: Với Java, hãy kiểm tra máy chủ và điểm cuối.
+2. **Không tìm thấy mô-đun**: Cài đặt MCP SDK cần thiết cho ngôn ngữ của bạn
+3. **Không đủ quyền**: Kiểm tra quyền truy cập tệp khi dùng phương thức truyền tải stdio
+4. **Không tìm thấy công cụ**: Xác minh máy chủ có triển khai các công cụ mong đợi
 
-## Các Bước Tiếp Theo
-
-Sau khi khám phá các ví dụ client này:
-
-1. **Chỉnh sửa các client** để thêm tính năng hoặc thao tác mới
-2. **Tạo máy chủ của riêng bạn** và kiểm tra với các client này
-3. **Thử nghiệm với các giao thức truyền tải khác nhau** (SSE so với Stdio)
-4. **Xây dựng ứng dụng phức tạp hơn** tích hợp chức năng MCP
-
-## Xử Lý Sự Cố
-
-### Các Vấn Đề Thường Gặp
-
-1. **Kết nối bị từ chối**: Đảm bảo máy chủ MCP đang chạy trên cổng/đường dẫn mong đợi
-2. **Không tìm thấy module**: Cài đặt MCP SDK cần thiết cho ngôn ngữ của bạn
-3. **Quyền bị từ chối**: Kiểm tra quyền tệp cho giao thức stdio
-4. **Không tìm thấy công cụ**: Xác minh máy chủ triển khai các công cụ mong đợi
-
-### Mẹo Gỡ Lỗi
+### Mẹo gỡ lỗi
 
 1. **Bật ghi nhật ký chi tiết** trong MCP SDK của bạn
 2. **Kiểm tra nhật ký máy chủ** để tìm thông báo lỗi
-3. **Xác minh tên và chữ ký công cụ** khớp giữa client và máy chủ
-4. **Kiểm tra với MCP Inspector** trước để xác thực chức năng máy chủ
+3. **Xác minh tên và chữ ký công cụ** khớp nhau giữa client và máy chủ
+4. **Trước tiên, hãy thử nghiệm bằng MCP Inspector** để xác thực chức năng của máy chủ
 
-## Tài Liệu Liên Quan
+## Tài liệu liên quan
 
-- [Hướng Dẫn Client Chính](./README.md)
-- [Ví Dụ Máy Chủ MCP](../../../../03-GettingStarted/01-first-server)
-- [MCP với Tích Hợp LLM](../../../../03-GettingStarted/03-llm-client)
-- [Tài Liệu MCP Chính Thức](https://modelcontextprotocol.io/)
+- [Hướng dẫn chính về Client](./README.md)
+- [Các ví dụ về MCP Server](../01-first-server/README.md)
+- [MCP tích hợp với LLM](../03-llm-client/README.md)
+- [Tài liệu MCP chính thức](https://modelcontextprotocol.io/)
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn tham khảo chính thức. Đối với các thông tin quan trọng, chúng tôi khuyến nghị sử dụng dịch vụ dịch thuật chuyên nghiệp từ con người. Chúng tôi không chịu trách nhiệm cho bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

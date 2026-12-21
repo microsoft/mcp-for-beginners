@@ -1,469 +1,99 @@
-# การกำหนดเส้นทางในโปรโตคอลบริบทของโมเดล
+# กำหนดเส้นทางคำขอเครื่องมือ MCP
 
-การกำหนดเส้นทางเป็นสิ่งสำคัญสำหรับการนำคำขอไปยังโมเดล เครื่องมือ หรือบริการที่เหมาะสมภายในระบบ MCP
+บทเรียนนี้มุ่งเป้าไปที่ [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ใช้ Python **3.13.17** และ `mcp` **2.3.0** จาก
+[ข้อกำหนดของโมดูล](../../../../05-AdvancedTopics/requirements.txt).
 
-## บทนำ
-
-การกำหนดเส้นทางในโปรโตคอลบริบทของโมเดล (MCP) เกี่ยวข้องกับการนำคำขอไปยังโมเดลหรือบริการที่เหมาะสมที่สุดโดยอิงตามเกณฑ์ต่างๆ เช่น ประเภทเนื้อหา บริบทของผู้ใช้ และภาระงานของระบบ ซึ่งช่วยให้การประมวลผลมีประสิทธิภาพและใช้ทรัพยากรได้อย่างเหมาะสม
+**ขั้นที่ 5 · ขั้นสูง · ใช้เวลาประมาณ 60–120 นาที**, ไม่รวมการตั้งค่า การดาวน์โหลด
+และการจัดเตรียมคลาวด์ ทำ [โมดูล 09](../../09-CaseStudy/README.md)
+และเตรียม [สภาพแวดล้อมทดสอบในเครื่อง](../README.md#run-and-validate).
+การกำหนดเส้นทางจะเลือกปลายทางที่จัดการคำขอ
+การควบคุมแรงดันย้อนกลับจะชะลอหรือปฏิเสธงานใหม่เมื่อบริการมีงานถึงขีดความสามารถ
+การดำเนินการแบบ idempotent สามารถทำซ้ำได้โดยไม่ก่อให้เกิดผลเพิ่มเติม
 
 ## วัตถุประสงค์การเรียนรู้
 
-เมื่อเรียนจบบทนี้ คุณจะสามารถ:
+- ติดตั้งการกำหนดเส้นทางตามเนื้อหาไปยังบริการที่รู้จัก
+- แยกความแตกต่างระหว่างการกำหนดเส้นทางของแอปพลิเคชันกับการกำหนดเส้นทางตามชื่อเมธอด/ของ HTTP
+- วางแผนการทำโหลดบาลานซ์โดยใช้กำหนดเวลา การตรวจสอบสถานะ และการควบคุมแรงดันย้อนกลับ
+- ใช้การอนุญาตก่อนเลือกแบ็กเอนด์
 
-- เข้าใจหลักการกำหนดเส้นทางใน MCP
-- ใช้การกำหนดเส้นทางแบบเนื้อหาเพื่อส่งคำขอไปยังบริการเฉพาะทาง
-- ใช้กลยุทธ์การปรับสมดุลภาระงานอัจฉริยะเพื่อเพิ่มประสิทธิภาพการใช้ทรัพยากร
-- ใช้การกำหนดเส้นทางของเครื่องมือแบบไดนามิกโดยอิงตามบริบทของคำขอ
+## เรียกใช้ตัวอย่าง
 
-## การกำหนดเส้นทางแบบเนื้อหา
+เซิร์ฟเวอร์ [ขั้นสูง](../../../../05-AdvancedTopics/samples/advanced_server.py) เปิดเผย
+`route_query` เครื่องมือผ่าน MCP SDK อย่างเป็นทางการ โดย enum หัวข้อจะเลือก
+หนึ่งในสองแบ็กเอนด์ที่รู้จัก `weather` หรือ `security`และส่งคืนทั้งข้อความและ
+ตัวระบุแหล่งที่มา ปลายทางที่ไม่รองรับจะไม่ผ่านการตรวจสอบความถูกต้องของสคีมา
 
-การกำหนดเส้นทางแบบเนื้อหาจะนำคำขอไปยังบริการเฉพาะทางตามเนื้อหาของคำขอ เช่น คำขอที่เกี่ยวข้องกับการสร้างโค้ดสามารถกำหนดเส้นทางไปยังโมเดลโค้ดเฉพาะทาง ขณะที่คำขอเขียนเชิงสร้างสรรค์จะถูกส่งไปยังโมเดลเขียนเชิงสร้างสรรค์
+จาก `05-AdvancedTopics`:
 
-มาดูตัวอย่างการใช้งานในภาษาโปรแกรมต่างๆ
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-ในโค้ดข้างต้น เราได้:
+ไคลเอ็นต์จะแสดงการค้นพบโปรโตคอลและเอกสาร fixture แต่จะไม่
+เรียกใช้ `route_query`การทดสอบเรียกใช้เครื่องมือนั้นด้วย `security` และตรวจสอบว่า
+ผลลัพธ์ `source` เป็น `security`; นอกจากนี้ยังตรวจสอบว่า URL ที่กำหนดขึ้นเองถูก
+ปฏิเสธ คาดว่าจะเห็นสรุปผลผ่านและไม่ผ่านของ pytest หาก/ไม่สามารถนำเข้า `mcp` ได้
+ให้เปิดใช้งานสภาพแวดล้อมใน [การตั้งค่าโมดูล](../README.md#run-and-validate).
 
-- สร้างคลาส `ContentBasedRouter` ที่กำหนดเส้นทางคำขอตามเนื้อหาของพรอมต์
-- เริ่มต้นไคลเอนต์เฉพาะทางสำหรับโดเมนต่างๆ (โค้ด สร้างสรรค์ วิทยาศาสตร์ ทั่วไป)
-- ใช้ตัวจัดหมวดหมู่แบบง่ายที่กำหนดประเภทของพรอมต์และกำหนดเส้นทางไปยังบริการเฉพาะทางที่เหมาะสม
-- ใช้กลไกสำรองเพื่อกำหนดเส้นทางคำขอไปยังบริการทั่วไปหากไม่มีบริการเฉพาะทาง
-- ใช้การประมวลผลแบบอะซิงโครนัสเพื่อจัดการคำขออย่างมีประสิทธิภาพ
-- ใช้พจนานุกรมในการแมปประเภทเนื้อหาไปยังไคลเอนต์ MCP เฉพาะทาง
-- ใช้ตัวจัดหมวดหมู่แบบง่ายที่วิเคราะห์พรอมต์และคืนค่าประเภทที่เหมาะสม
-- ใช้ไคลเอนต์เฉพาะทางในการส่งคำขอและรับคำตอบ
-- จัดการกรณีที่พรอมต์ไม่ตรงกับหมวดหมู่เฉพาะทางใดโดยกำหนดเส้นทางไปยังบริการทั่วไป
+บริดจ์ [Foundry](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+แสดงให้เห็นว่าโมเดลเลือกใช้เครื่องมือนี้ โดยมีรายการอนุญาตที่ชัดเจนและต้องได้รับการอนุมัติ
+ก่อนที่โฮสต์จะดำเนินการเรียกใช้ โมเดลไม่สามารถระบุ
+URL ปลายทางใดก็ได้ หรือเปลี่ยนเครื่องมือที่ได้รับอนุญาตได้
 
-</details>
+## ชั้นการกำหนดเส้นทาง
 
-## การปรับสมดุลภาระงานอัจฉริยะ
+| ชั้น | หน้าที่รับผิดชอบ |
+| --- | --- |
+| การส่งข้อมูลผ่าน HTTP ของ MCP | จับคู่ `Mcp-Method`/`Mcp-Name` กับการดำเนินการ |
+| นโยบายแอปพลิเคชัน | ตรวจสอบตัวตน สิทธิ์ อินพุต และปลายทาง |
+| เราเตอร์ตามเนื้อหา | เลือกแบ็กเอนด์ที่เข้าเกณฑ์สำหรับหัวข้อที่ร้องขอ |
+| โหลดบาลานเซอร์ | เลือกเรพลิกาที่มีสถานะปกติภายในแบ็กเอนด์ที่ได้รับอนุญาต |
+| ไคลเอ็นต์ผู้ให้บริการ | จำกัดคำขอให้อยู่ในขอบเขต และใช้ข้อมูลรับรองเฉพาะบริการ |
 
-การปรับสมดุลภาระงานช่วยเพิ่มประสิทธิภาพการใช้ทรัพยากรและประกันความพร้อมใช้งานสูงสำหรับบริการ MCP มีหลายวิธีในการปรับสมดุลภาระงาน เช่น แบบรอบหมุน เวลาเฉลี่ยตอบสนองถ่วงน้ำหนัก หรือกลยุทธ์ที่ตระหนักถึงเนื้อหา
+ส่วนหัวสำหรับกำหนดเส้นทางไม่ใช่การยืนยันตัวตน อย่าใช้ส่วนหัวที่โมเดลสร้างขึ้น
+เพื่อหลีกเลี่ยงนโยบาย หัวข้อหรือชื่อเอกสารใช้เลือกบริบท ไม่ใช่สิทธิ์
 
-มาดูตัวอย่างการใช้งานด้านล่างที่ใช้กลยุทธ์ดังต่อไปนี้:
+## ปรับขนาดการตัดสินใจอย่างปลอดภัย
 
-- **รอบหมุน (Round Robin)**: กระจายคำขออย่างเท่าเทียมกันไปยังเซิร์ฟเวอร์ที่พร้อมใช้งาน
-- **เวลาเฉลี่ยตอบสนองถ่วงน้ำหนัก (Weighted Response Time)**: กำหนดเส้นทางคำขอไปยังเซิร์ฟเวอร์ตามเวลาเฉลี่ยตอบสนอง
-- **ตระหนักถึงเนื้อหา (Content-Aware)**: กำหนดเส้นทางคำขอไปยังเซิร์ฟเวอร์เฉพาะทางตามเนื้อหาของคำขอ
+ใช้กฎการกำหนดเส้นทางที่ชัดเจนก่อนนำตัวจำแนกประเภทที่อิงโมเดลมาใช้
+วัดข้อผิดพลาดของตัวจำแนกประเภท เวลาแฝง และค่าใช้จ่าย โดยเทียบกับคำค้นที่ติดป้ายกำกับ หาก
+ตัวจำแนกประเภทไม่สามารถเลือกได้อย่างมั่นใจ ให้ส่งคำขอที่ไม่รองรับกลับอย่างชัดเจน
+หรือขอคำชี้แจงผ่านคำขอแบบ
+[หลายรอบการรับส่งข้อมูล (MRTR)](../mcp-protocol-features/README.md)ใน
+MRTR เซิร์ฟเวอร์จะขอข้อมูล แล้วไคลเอ็นต์ส่งคำขออีกครั้งพร้อมคำตอบ
+อย่าส่งข้อมูลที่ละเอียดอ่อนไปยังผู้ให้บริการรายอื่นโดยไม่แจ้งให้ทราบ
 
-<details>
-<summary>Java</summary>
+ภายในแบ็กเอนด์ที่ได้รับอนุญาต ให้ใช้ความลึกของคิว เวลาแฝง และสถานะสุขภาพที่วัดได้
+เพื่อทำโหลดบาลานซ์ จำกัดการทำงานพร้อมกันและการลองใหม่ การเรียกใช้เครื่องมือที่มีผลข้างเคียงภายนอก
+ต้องมี idempotency ก่อนทำ failover ตัวตัดวงจรต้องรายงานว่าบริการไม่พร้อมใช้งาน
+ไม่ใช่ส่งผลลัพธ์ที่แต่งขึ้น
 
-```java
-// ตัวอย่าง Java: การปรับสมดุลโหลดอัจฉริยะสำหรับเซิร์ฟเวอร์ MCP
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // เลือกเซิร์ฟเวอร์ที่ดีที่สุดโดยอิงตามกลยุทธ์
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // ส่งคำขอไปยังโหนดที่เลือก
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // จัดการความล้มเหลว - ใช้ตรรกะการลองใหม่หรือสำรอง
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // ติ๊กเครื่องหมายโหนดว่าอาจไม่แข็งแรง
-            selectedNode.recordFailure();
-            
-            // ลองโหนดที่ดีที่สุดถัดไปเป็นสำรอง
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // งานตรวจสอบสุขภาพโหนด
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // อินเทอร์เฟซสำหรับกลยุทธ์การปรับสมดุลโหลด
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // กลยุทธ์รอบวงกลม
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // กลยุทธ์เวลาตอบสนองถ่วงน้ำหนัก
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // กลยุทธ์ตระหนักถึงเนื้อหา
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // กำหนดลักษณะคำขอ
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // ค้นหาโหนดเฉพาะทาง
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // คืนค่าโหนดเฉพาะทางหรือโหนดที่มีโหลดน้อยที่สุด
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP ไม่มีเซสชันโปรโตคอลสำหรับการยึดติดเซสชันอีกต่อไป ให้จัดเก็บสถานะที่จำเป็นระหว่าง
+การเรียกใช้ไว้ในแบ็กเอนด์ที่ใช้ร่วมกันซึ่งได้รับอนุญาต และส่งต่อ
+[แฮนเดิลที่เซิร์ฟเวอร์สร้าง](../mcp-root-contexts/README.md)การค้นพบและ
+แค็ตตาล็อกเครื่องมือต้องไม่เปลี่ยนแปลงตามการเชื่อมต่อ
 
-ในโค้ดข้างต้น เราได้:
+## ฝึกปฏิบัติ
 
-- สร้างคลาส `McpLoadBalancer` ที่จัดการรายการโหนดเซิร์ฟเวอร์ MCP และกำหนดเส้นทางคำขอตามกลยุทธ์การปรับสมดุลภาระงานที่เลือก
-- ใช้กลยุทธ์การปรับสมดุลภาระงานที่แตกต่างกัน ได้แก่ `RoundRobinStrategy` `ResponseTimeStrategy` และ `ContentAwareStrategy`
-- ใช้ `ScheduledExecutorService` เพื่อตรวจสอบสุขภาพของโหนดเซิร์ฟเวอร์เป็นระยะ
-- ใช้กลไกตรวจสอบสุขภาพที่ทำเครื่องหมายโหนดเป็นสุขภาพดีหรือไม่ดีตามการตอบสนองต่อการตรวจสอบสุขภาพ
-- จัดการการประมวลผลคำขอพร้อมกับการจัดการข้อผิดพลาดและตรรกะสำรองเพื่อรับประกันความพร้อมใช้งานสูง
-- ใช้คลาส `McpServerNode` เพื่อแทนโหนดเซิร์ฟเวอร์ MCP แต่ละโหนด รวมถึงสถานะสุขภาพ เวลาเฉลี่ยตอบสนอง และภาระงานปัจจุบัน
-- สร้างคลาส `McpRequest` เพื่อเก็บรายละเอียดคำขอ เช่น พรอมต์และเครื่องมือที่อนุญาต
-- ใช้ Java Streams เพื่อกรองและเลือกโหนดตามสถานะสุขภาพและความเชี่ยวชาญเฉพาะด้าน
+เพิ่มหัวข้อที่สามในรายการอนุญาต จากนั้นทดสอบเส้นทางและการปฏิเสธ
+URL ที่กำหนดขึ้นเอง ออกแบบแบ็กเอนด์ที่มีเรพลิกาสองชุด แล้วระบุกำหนดเวลา
+ขีดจำกัดการทำงานพร้อมกัน นโยบายสถานะสุขภาพ และกฎการลองใหม่ ตัวอย่างในเครื่องไม่ได้
+วัดโหลดหรือทดสอบ failover แบบกระจาย ให้ทดสอบสิ่งเหล่านั้นกับ
+การติดตั้งใช้งานของคุณก่อนพึ่งพาสิ่งเหล่านี้
 
-</details>
+## ตรวจสอบและทบทวน
 
-## การกำหนดเส้นทางเครื่องมือแบบไดนามิก
+ในตัวอย่างนี้ โมเดลสามารถเลือก URL ของแบ็กเอนด์ใดก็ได้หรือไม่? ไม่ เครื่องมือ
+รับเฉพาะ `weather` และ `security` หัวข้อเท่านั้น การกำหนดเส้นทางจะเลือก
+ปลายทางหลังตรวจสอบนโยบายแล้ว ตัวเลือกเส้นทางเองไม่ใช่การอนุญาต
 
-การกำหนดเส้นทางเครื่องมือทำให้การเรียกใช้เครื่องมือถูกส่งไปยังบริการที่เหมาะสมที่สุดตามบริบท เช่น การเรียกเครื่องมือสภาพอากาศอาจต้องกำหนดเส้นทางไปยังจุดปลายภูมิภาคตามตำแหน่งผู้ใช้ หรือเครื่องมือเครื่องคิดเลขอาจต้องใช้เวอร์ชัน API เฉพาะ
+## ขั้นต่อไป
 
-มาดูตัวอย่างการใช้งานที่แสดงการกำหนดเส้นทางเครื่องมือแบบไดนามิกโดยอิงจากการวิเคราะห์คำขอ จุดปลายภูมิภาค และการรองรับเวอร์ชัน
-
-<details>
-<summary>Python</summary>
-
-```python
-# ตัวอย่าง Python: การกำหนดเส้นทางเครื่องมือแบบไดนามิกโดยอิงจากการวิเคราะห์คำขอ
-class McpToolRouter:
-    def __init__(self):
-        # ลงทะเบียนปลายทางเครื่องมือที่ใช้ได้
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # ปลายทางตามภูมิภาคสำหรับการกระจายทั่วโลก
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # รองรับการกำหนดเวอร์ชันเครื่องมือ
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # ดำเนินการคำขอจริงไปยังปลายทางที่เลือก
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # ปลายทางพื้นฐานจากทะเบียน
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # ตรวจสอบว่าเราจำเป็นต้องใช้เวอร์ชันเครื่องมือเฉพาะหรือไม่
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # ใช้เวอร์ชันที่ระบุหรือค่าเริ่มต้น
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # ตรวจสอบการกำหนดเส้นทางตามภูมิภาคหากทราบภูมิภาคของผู้ใช้
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # ใช้ปลายทางเฉพาะภูมิภาค
-                    return regional_tools[tool_name]
-        
-        # ตรวจสอบข้อกำหนดที่เกี่ยวกับการจัดเก็บข้อมูลในภูมิภาค
-        if user_context and "data_residency" in user_context:
-            # นี่จะเป็นตรรกะเพื่อให้แน่ใจว่าข้อมูลยังคงอยู่ในเขตอำนาจที่กำหนด
-            pass
-        
-        # ตรวจสอบการกำหนดเส้นทางตามความหน่วง
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # นี่จะเป็นตรรกะเพื่อเลือกปลายทางที่มีความหน่วงต่ำที่สุด
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # ดำเนินการตรรกะการลองใหม่หรือนโยบายสำรองข้อมูล
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-ในโค้ดข้างต้น เราได้:
-
-- สร้างคลาส `McpToolRouter` ที่จัดการการกำหนดเส้นทางเครื่องมือตามการวิเคราะห์คำขอ จุดปลายภูมิภาค และการรองรับเวอร์ชัน
-- ลงทะเบียนจุดปลายเครื่องมือที่พร้อมใช้งานและจุดปลายภูมิภาคสำหรับการกระจายทั่วโลก
-- ใช้ตรรกะการกำหนดเส้นทางแบบไดนามิกที่เลือกจุดปลายที่เหมาะสมตามบริบทผู้ใช้ เช่น ภูมิภาคและข้อกำหนดการเก็บข้อมูล
-- รองรับการเวอร์ชันของเครื่องมือ ทำให้ผู้ใช้สามารถระบุเวอร์ชันของเครื่องมือที่ต้องการได้
-- ใช้คำขอ HTTP แบบอะซิงโครนัสในการเรียกใช้เครื่องมือและจัดการคำตอบ
-
-</details>
-
-## สถาปัตยกรรมการสุ่มตัวอย่างและการกำหนดเส้นทางใน MCP
-
-การสุ่มตัวอย่างเป็นส่วนสำคัญของโปรโตคอลบริบทของโมเดล (MCP) ที่ช่วยให้การประมวลผลและกำหนดเส้นทางคำขอมีประสิทธิภาพ โดยจะวิเคราะห์คำขอที่เข้ามาเพื่อกำหนดโมเดลหรือบริการที่เหมาะสมที่สุดในการจัดการคำขอ อิงตามเกณฑ์ต่างๆ เช่น ประเภทเนื้อหา บริบทผู้ใช้ และภาระงานของระบบ
-
-การสุ่มตัวอย่างและการกำหนดเส้นทางสามารถรวมกันเพื่อสร้างสถาปัตยกรรมที่แข็งแกร่งซึ่งเพิ่มประสิทธิภาพการใช้ทรัพยากรและรับประกันความพร้อมใช้งานสูง กระบวนการสุ่มตัวอย่างถูกใช้ในการจัดหมวดหมู่คำขอ ขณะที่การกำหนดเส้นทางนำคำขอไปยังโมเดลหรือบริการที่เหมาะสม
-
-แผนภูมิด้านล่างแสดงให้เห็นว่าการสุ่มตัวอย่างและการกำหนดเส้นทางทำงานร่วมกันในสถาปัตยกรรม MCP แบบครอบคลุมอย่างไร:
-
-```mermaid
-flowchart TB
-    Client([ลูกค้า MCP])
-    
-    subgraph "การประมวลผลคำขอ"
-        Router{ตัวกำหนดเส้นทางคำขอ}
-        Analyzer[ตัววิเคราะห์เนื้อหา]
-        Sampler[ตัวกำหนดค่าการสุ่มตัวอย่าง]
-    end
-    
-    subgraph "การเลือกเซิร์ฟเวอร์"
-        LoadBalancer{ตัวปรับสมดุลโหลด}
-        ModelSelector[ตัวเลือกโมเดล]
-        ServerPool[(กลุ่มเซิร์ฟเวอร์)]
-    end
-    
-    subgraph "การประมวลผลโมเดล"
-        ModelA[โมเดลเฉพาะทาง A]
-        ModelB[โมเดลเฉพาะทาง B]
-        ModelC[โมเดลทั่วไป]
-    end
-    
-    subgraph "การดำเนินการเครื่องมือ"
-        ToolRouter{ตัวกำหนดเส้นทางเครื่องมือ}
-        ToolRegistryA[(เครื่องมือหลัก)]
-        ToolRegistryB[(เครื่องมือภูมิภาค)]
-    end
-    
-    Client -->|คำขอ| Router
-    Router -->|วิเคราะห์| Analyzer
-    Analyzer -->|กำหนดค่า| Sampler
-    Router -->|กำหนดเส้นทางคำขอ| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|การเรียกเครื่องมือ| ToolRouter
-    ModelB -->|การเรียกเครื่องมือ| ToolRouter
-    ModelC -->|การเรียกเครื่องมือ| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|ผลลัพธ์| ModelA
-    ToolRegistryA -->|ผลลัพธ์| ModelB
-    ToolRegistryA -->|ผลลัพธ์| ModelC
-    ToolRegistryB -->|ผลลัพธ์| ModelA
-    ToolRegistryB -->|ผลลัพธ์| ModelB
-    ToolRegistryB -->|ผลลัพธ์| ModelC
-    
-    ModelA -->|การตอบกลับ| Client
-    ModelB -->|การตอบกลับ| Client
-    ModelC -->|การตอบกลับ| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-
-## ขั้นตอนต่อไป
-
-- [5.6 การสุ่มตัวอย่าง](../mcp-sampling/README.md)
+**ก่อนหน้า:** [บริบทที่ชัดเจน](../mcp-root-contexts/README.md) ·
+**ถัดไป:** [เรียกใช้โมเดลโดยตรง](../mcp-sampling/README.md).
 
 ---
 

@@ -2,38 +2,45 @@
 sequenceDiagram
     actor User
     participant WebApp as Web App<br/>(ContentSafetyController)
-    participant SafetyService as Indholdssikkerhedstjeneste
+    participant SafetyService as Content Safety Service
     participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
     participant McpClient as MCP Client
     participant McpServer as MCP Calculator Server<br/>(Port 8080)
     participant CalcService as Calculator Service
 
-    %% Brugerkontakt
-    User->>WebApp: Indtast beregningsprompt
-    WebApp->>WebApp: Opret PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Kontrol af indholdssikkerhed
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: Tjek om indholdet er sikkert<br/>(alvorlighed < 2 for alle kategorier)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Behandlingsflow - Sikkert indhold
-    alt Indholdet er sikkert
-        SafetyService->>LangChain: Send prompt til Bot.chat()
-        LangChain->>McpClient: Behandl prompt
-        McpClient->>McpServer: Kald passende beregningsværktøj via SSE
-        McpServer->>CalcService: Udfør beregning<br/>(plus, minus, gange, osv.)
-        CalcService-->>McpServer: Beregningsresultat
-        McpServer-->>McpClient: Resultat af værktøjsudførelse
-        McpClient-->>LangChain: Værktøjsresultat
-        LangChain-->>SafetyService: Bot-svar
-        SafetyService-->>WebApp: Returner resultatskort<br/>{isSafe: "true", botResponse: resultat, safetyResult: detaljer}
-        WebApp-->>User: Vis beregningsresultat og sikkerhedsinformation
-    else Indholdet er usikkert
-        SafetyService-->>WebApp: Returner resultatskort<br/>{isSafe: "false", safetyResult: detaljer}
-        WebApp-->>User: Vis sikkerhedsadvarsel<br/>(uden beregning)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

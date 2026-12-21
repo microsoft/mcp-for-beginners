@@ -112,11 +112,11 @@ TypeScript supprime ses en-têtes de cadrage entrants afin que `fetch` cadre le 
 
 ## Inspector et provenance des sources
 
-Utilisez les commandes Inspector 2.17.0 du fichier README de la langue. Sélectionnez explicitement le mode moderne :
-le mode par défaut d’Inspector est l’ancien mode. `tools/list` doit afficher
-`create_basket` et `add_document` ; `tools/call create_basket` renvoie une poignée.
-Une commande Inspector démarre un nouveau processus STDIO ; une poignée ne survit donc pas
-à des invocations CLI distinctes. Utilisez le client SDK ou les tests pour ce flux.
+Utilisez les commandes Inspector 2.18.0 du README du langage. Sélectionnez le mode moderne
+explicitement : le mode par défaut d’Inspector est le mode legacy. `tools/list` devrait afficher
+`create_basket` et `add_document`; `tools/call create_basket` renvoie un handle.
+Une commande Inspector démarre un nouveau processus STDIO ; un handle ne persiste donc pas
+entre des invocations CLI distinctes. Utilisez le client SDK ou des tests pour ce flux.
 
 Sources des API :
 

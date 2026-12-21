@@ -1,47 +1,75 @@
-# تشغيل هذا المثال
+# عميل Python لـ MCP
 
-يُنصح بتثبيت `uv` لكنه ليس ضروريًا، راجع [التعليمات](https://docs.astral.sh/uv/#highlights)
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- إنشاء بيئة افتراضية
+شغّل عميلاً يبدأ خادم MCP محلياً ويتواصل معه.
 
-```bash
-python -m venv venv
-```
+## ما ستتعلّمه
 
-## -1- تفعيل البيئة الافتراضية
+اكتشاف إمكانات الخادم، وقراءة مورد، واستدعاء أداة.
 
-```bash
-venv\Scripts\activate
-```
+## المتطلبات الأساسية
 
-## -2- تثبيت التبعيات
+استخدم CPython **3.13.17** و **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## الإعداد والتشغيل
 
-## -3- تشغيل المثال
+من هذا الدليل:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-يجب أن ترى مخرجًا مشابهًا لـ:
+على macOS أو Linux، فعّل البيئة باستخدام `source .venv/bin/activate`.
+يطلق العميل `server.py` عبر stdio باستخدام `sys.executable`، ويكتشف
+الخادم، ويسرد الأدوات والموارد، ويقرأ `greeting://World`، ويستدعي
+`add(1, 7)`. نتيجة الأداة هي `{"result": 8}`.
+يعني Stdio أن العمليات تتبادل الرسائل عبر الإدخال والإخراج القياسيين؛
+`sys.executable` يحدّد مفسّر Python الذي يشغّل العميل.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## ما تتعلّمه
+
+`Client(..., mode="2026-07-28")` يمنع الرجوع التلقائي إلى نمط قديم من
+المصافحة (تبادل أولي للتفاوض على البروتوكول). يخزّن الوضع المثبّت مؤقتاً
+نتيجة اكتشاف اصطناعية: قيمة مُنشأة
+محلياً بدلاً من تلقيها من الخادم. ونتيجة لذلك،
+`session.discover()` يمكن أن يعيد نتيجة دون الاتصال بالخادم. والعميل
+يستخدم صراحةً `send_discover("2026-07-28")`، ويتحقق من `DiscoverResult`، و
+يعتمد النتيجة المعادة للطلبات اللاحقة.
+تُظهر كائنات النتائج ذات الأنواع `.tools`, `.resources`، و `.resource_templates`;
+ليست قوائم مجردة.
+
+من جذر المستودع، شغّل
+[اختبارات Python المشتركة](../../../tests/python/README.md).
+كما تنفّذ الاختبارات العميل من دليل عمل مختلف.
+
+للاطّلاع على تمرين اختياري محلي للبحث في التعليمات البرمجية، راجع
+[البحث عن التعليمات البرمجية عبر stdio](./code-lookup/README.md). يستكشف الفرق
+بين اختيار مجلد، وأذونات العمليات، والتعرّض لبيانات النموذج.
+
+نمط المصدر: [وسائل النقل الخاصة بعميل SDK الرسمي](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## استكشاف الأخطاء وإصلاحها
+
+إذا تعذّر على العميل استيراد `mcp`، ففعّل البيئة التي ثبّت فيها
+المتطلبات. إذا فشل الاكتشاف، فتحقّق من مخرجات الخطأ وتأكد من وجود ملفات
+العميل والخادم في دليل الحل هذا.
+
+## اختبر فهمك
+
+لماذا يرسل هذا العميل طلب اكتشاف صريحاً؟ يمكن للوضع المثبّت وحده أن
+يعيد نتيجة اصطناعية مخزّنة مؤقتاً بدلاً من الاتصال بالخادم.
+
+## الخلاصة
+
+يبدأ العميل خادماً، ويكتشف إمكاناته، ويستدعي أداة.
+
+## ما التالي
+
+تابع مع [درس عميل LLM](../../../03-llm-client/README.md).
 
 ---
 

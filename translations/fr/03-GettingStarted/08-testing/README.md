@@ -54,7 +54,7 @@ Compilez le [premier serveur TypeScript](../01-first-server/solution/typescript/
 et exécutez la commande suivante depuis son répertoire :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
 La commande démarre Inspector et le serveur local sélectionné. Suivez le
@@ -69,11 +69,11 @@ l’interface actuelle peut être différente.
 Vous pouvez également exécuter cet outil en mode CLI ; dans ce cas, ajoutez l’attribut `--cli`. Voici un exemple d’exécution de l’outil en mode « CLI », qui répertorie tous les outils du serveur :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-Si votre registre npm ne trouve pas Inspector 2.17.0, utilisez les
-[instructions de compilation depuis les sources](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+Si votre registre npm ne trouve pas Inspector 2.18.0, utilisez les
+[instructions de compilation à partir des sources](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
 pour une solution de remplacement réservée à la CLI.
 
 ### Tests manuels
@@ -184,11 +184,11 @@ Tous les principaux SDK proposent des sections de test similaires ; vous pouvez 
 
 Un résultat positif obtenu avec un outil ne répond pas à la question posée par un autre outil :
 
-| Preuve | Question à laquelle elle répond | Ce qu’elle ne prouve pas |
+| Élément de preuve | Question à laquelle cela répond | Ce que cela ne prouve pas |
 | --- | --- | --- |
-| Un appel réussi dans Inspector 2.17.0 | Ce client peut-il joindre ce serveur et obtenir un résultat une fois ? | Quelle révision du protocole a été utilisée, ou comment le serveur traite les entrées incorrectes |
-| Une restauration de paquet | La version du SDK épinglée s’est-elle installée ? | Que le code utilise l’API moderne ou négocie `2026-07-28` |
-| Un scénario de conformité amont réussi | Le serveur satisfait-il à une exigence précise de la spécification ? | Que vos outils sont corrects ou que les scénarios que vous n’avez pas exécutés réussissent |
+| Un appel réussi dans Inspector 2.18.0 | Ce client peut-il joindre ce serveur et obtenir un résultat une fois ? | Quelle révision du protocole a été exécutée, ou comment le serveur gère les entrées incorrectes |
+| Une restauration de package | La version épinglée du SDK s’est-elle installée ? | Que le code utilise l’API moderne ou négocie `2026-07-28` |
+| Un scénario de conformité en amont réussi | Le serveur respecte-t-il une exigence précise de la spécification ? | Que vos outils sont corrects, ou que les scénarios que vous n’avez pas exécutés réussissent |
 
 Ce dépôt exécute une barrière de validation de conformité amont épinglée dans CI. Le
 [guide de la barrière de validation de conformité](../../.github/conformance/README.md) indique la version

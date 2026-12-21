@@ -1,34 +1,221 @@
-![MCP-for-beginners](../../translated_images/pl/mcp-beginners.2ce2b317996369ff.webp) 
+# Protokół kontekstu modelu (MCP) dla początkujących
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+![MCP dla początkujących](../../translated_images/pl/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![Kontrybutorzy GitHub](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![Zgłoszenia GitHub](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![Pull requesty GitHub](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![Pull requesty mile widziane](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![Lista MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+
+[![Obserwujący GitHub](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![Forki GitHub](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![Gwiazdy GitHub](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-Postępuj zgodnie z tymi krokami, aby rozpocząć korzystanie z tych zasobów:
-1. **Sforkuj repozytorium**: Kliknij [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **Sklonuj repozytorium**:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **Dołącz do** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+Ten program nauczania typu open source przedstawia podstawy protokołu kontekstu modelu (MCP) za pomocą praktycznych przykładów w różnych językach: .NET (C#), Java, TypeScript, JavaScript, Rust i Python. Jest przeznaczony dla programistów i skupia się na praktycznych technikach tworzenia modułowych, skalowalnych i bezpiecznych przepływów pracy AI — od pierwszego serwera obsługującego żądania po wykrywanie, autoryzację, testowanie, wdrażanie, routing i skalowanie.
 
+## Czego się nauczysz
 
-### 🌐 Wsparcie wielojęzyczne
+- Wyjaśniać, czym są hosty, klienci i serwery MCP oraz jakie mają możliwości.
+- Wyjaśniać, jak działa bezstanowy model MCP oparty na żądaniach: nie trzeba konfigurować sesji, serwery opisują siebie za pomocą `server/discover`, a każde żądanie zawiera własne metadane.
+- Tworzyć i testować serwer MCP oraz łączyć się z klientem.
+- Stosować dobre praktyki bezpieczeństwa w aplikacjach MCP.
+- Korzystać z MCP w praktycznych projektach i poznawać zaawansowane wzorce.
 
-#### Obsługiwane za pomocą GitHub Action (Automatyczne i zawsze aktualne)
+## Szybki start
+
+Potrzebna będzie podstawowa znajomość programowania, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), oraz [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/), który obejmuje npm.
+
+1. Sklonuj repozytorium i otwórz je w VS Code:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   Aby pobrać repozytorium bez tłumaczeń, skorzystaj z instrukcji dotyczących sparse-checkout w sekcji [Obsługa wielu języków](#multi-language-support).
+2. Zainstaluj i zbuduj [przykładowy serwer TypeScript](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. Uruchom `npm run inspector` zgodnie z opisem w przykładzie. Użyj poprawionej wersji Inspector 2.18.0, wybierz nowoczesny protokół, połącz się i wywołaj `add` za pomocą `1` oraz `2`; wynikiem powinno być `3`. Przewodnik [Inspector](./03-GettingStarted/13-mcp-inspector/README.md) opisuje to narzędzie oraz ostrzeżenie dotyczące bezpieczeństwa w wersji 2.17.0.
+
+   Jeśli pakiet Inspector nie jest dostępny w Twoim rejestrze, skorzystaj z [instrukcji kompilacji ze źródeł](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md), a następnie uruchom to polecenie z katalogu przykładu, zastępując `<inspector-cli-path>` ścieżką do skompilowanego pliku CLI:
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. Przejdź dalej do [lekcji o pierwszym serwerze](./03-GettingStarted/01-first-server/README.md) i [ścieżki nauki](#your-learning-journey). Aby skorzystać z innego języka, wybierz [przykładowy kalkulator](#basic-mcp-calculator-samples), na przykład [kalkulator w Pythonie](./03-GettingStarted/samples/python/README.md).
+
+## Wersja MCP
+
+Ten program nauczania dotyczy [specyfikacji MCP z 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). W MCP wersje protokołu są oparte na datach; zobacz [wersjonowanie specyfikacji](https://modelcontextprotocol.io/specification/versioning) oraz [Co się zmieniło w MCP](./01-CoreConcepts/mcp-2026-07-28.md) , aby uzyskać szczegóły.
+
+Wersja `2026-07-28` usuwa `initialize` uzgadnianie połączenia i `Mcp-Session-Id` sesję protokołu. Nie trzeba otwierać sesji przed wywołaniem narzędzia: każde żądanie zawiera wersję protokołu i możliwości klienta, a klient może najpierw wywołać `server/discover` , aby sprawdzić, co obsługuje serwer. Aplikacje nadal mogą przechowywać własny stan; MCP po prostu nie wymaga, by protokół go przenosił. Lekcje celowo zachowujące starsze działanie są oznaczone jako starsze.
+
+## Bieżący stan
+
+Na dzień 4 grudnia 2026 r. lekcje i przykłady pierwszej strony w modułach 00–12 są zgodne z MCP `2026-07-28`. Serwery zewnętrzne, hosty i dostawcy wspomniani w lekcjach mogą obsługiwać inne wersje.
+
+- **Automatyczne testy:** Przepływ pracy [sprawdzania przykładów](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([definicji](../../.github/workflows/samples-ci.yml)) zakończył się powodzeniem w 60 zadaniach `main` w zatwierdzeniu `7977ad14`; pominięto jedno zadanie warunkowe. Obejmuje ono Rust, Java, JavaScript i TypeScript, .NET oraz Python. Niektóre zadania korzystają ze wspólnych zestawów testów obejmujących kilka przykładów. Późniejsze zmiany są sprawdzane w ramach własnych pull requestów.
+- **Czego testy nie potwierdzają:** Testy uruchamiają kompilacje i testy w trybie offline. Nie uruchamiają każdego fragmentu kodu z lekcji ani nie sprawdzają działających modeli czy dostawców chmurowych, procesów logowania ani narzędzi graficznych. Wymagania wstępne każdej lekcji wskazują czynności wymagające własnych kont lub zasobów.
+- **Szczegóły i historia:** Dziennik [zmian](./changelog.md) zawiera zmiany w programie nauczania uporządkowane według dat. Raport [dotyczący usuwania niezgodności](./REMEDIATION_REPORT.md) opisuje zakres weryfikacji i pozostałe braki, a [raport z audytu](./AUDIT_REPORT.md) przedstawia historyczny stan bazowy z 2 grudnia.
+- **Tłumaczenia:** Ręcznie aktualizowane są tylko pliki angielskie. Przetłumaczone kopie są generowane automatycznie i mogą nie uwzględniać najnowszych zmian w wersji angielskiej.
+
+## Ścieżka nauki
+
+Przechodź przez kolejne etapy po kolei lub skorzystaj z tabeli programu nauczania, aby wybrać temat.
+
+1. **Poznaj podstawy:** Zacznij od [wprowadzenia](./00-Introduction/README.md) i [podstawowych pojęć](./01-CoreConcepts/README.md).
+2. **Twórz:** Utwórz [pierwszy serwer](./03-GettingStarted/01-first-server/README.md), [klienta](./03-GettingStarted/02-client/README.md), a także [klienta LLM](./03-GettingStarted/03-llm-client/README.md). Następnie poznaj [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md)oraz [Inspector](./03-GettingStarted/13-mcp-inspector/README.md). Opcjonalnie wypróbuj [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) i inne [hosty MCP](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **Zabezpiecz:** Poznaj [zagadnienia bezpieczeństwa](./02-Security/README.md), [prostą autoryzację](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md)oraz [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **Wykorzystaj wiedzę w praktyce:** Poznaj [testowanie](./03-GettingStarted/08-testing/README.md), [wdrażanie](./03-GettingStarted/09-deployment/README.md), [praktyczne zastosowania](./04-PracticalImplementation/README.md), [najlepsze praktyki](./08-BestPractices/README.md)oraz [studia przypadków](./09-CaseStudy/README.md).
+5. **Rozwijaj umiejętności:** Wybierz spośród pozostałych tematów [zaawansowanych](./05-AdvancedTopics/README.md), [współtworzenia przez społeczność](./06-CommunityContributions/README.md), [lekcji o wczesnym wdrażaniu](./07-LessonsfromEarlyAdoption/README.md), [warsztatów](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [ćwiczeń z bazami danych](./11-MCPServerHandsOnLabs/README.md)oraz [narzędzi](./12-tooling/README.md). Opcjonalnie poznaj [zaawansowane wykorzystanie serwerów](./03-GettingStarted/10-advanced/README.md), [elicytację MRTR](./05-AdvancedTopics/mcp-protocol-features/README.md)oraz [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+
+## Pełny program nauczania
+
+Podane czasy to przybliżone szacunki planistyczne, a nie zmierzone wartości; nie obejmują konfiguracji, pobierania ani udostępniania zasobów chmurowych. Indeksy ułatwiają nawigację i nie oznaczają dodatkowych lekcji z określonym czasem trwania. **Początkujący** zakłada brak doświadczenia z MCP; **średnio zaawansowany** zakłada umiejętność tworzenia lokalnego narzędzia; **zaawansowany** zakłada umiejętność zabezpieczenia i przetestowania takiego narzędzia. Każda lekcja zawiera własne wymagania wstępne.
+
+| Moduł | Temat | Opis | Odnośnik | Poziom | Szacowany czas |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | Wprowadzenie do MCP | Przegląd protokołu kontekstu modelu i jego znaczenia w potokach AI | [Czytaj więcej](./00-Introduction/README.md) | Początkujący | 20–40 min |
+| 0.1 | Słowniczek MCP | Przystępne definicje hostów, klientów, serwerów, wykrywania, autoryzacji i innych podstawowych pojęć | [Słowniczek](./00-Introduction/glossary.md) | Początkujący | Informacje pomocnicze |
+| 01 | Wyjaśnienie podstawowych pojęć MCP | Szczegółowe omówienie podstawowych pojęć MCP | [Czytaj więcej](./01-CoreConcepts/README.md) | Początkujący | 20–40 min |
+| 1.1 | Co się zmieniło w MCP (2026-07-28) | Bezstanowy protokół, platforma rozszerzeń i wycofywane funkcje w bieżącej specyfikacji | [Przewodnik](./01-CoreConcepts/mcp-2026-07-28.md) | Początkujący | 20–40 min |
+| 02 | Bezpieczeństwo w MCP | Zagrożenia bezpieczeństwa i najlepsze praktyki; korporacyjne listy kontrolne są opcjonalne | [Czytaj więcej](./02-Security/README.md) | Początkujący | 20–40 min |
+| 2.1 | Autoryzacja CIMD i DCR | Porównanie preferowanej rejestracji CIMD z wycofywanym mechanizmem awaryjnym DCR przy użyciu chronionego serwera MCP | [Przykład](./02-Security/samples/cimd-dcr-auth/README.md) | Zaawansowany | 60–120 min |
+| 03 | Pierwsze kroki z MCP | Konfiguracja środowiska, podstawowe serwery/klienci, integracja | [Czytaj więcej](./03-GettingStarted/README.md) | Początkujący | Nawigacja |
+| 3.1 | Pierwszy serwer | Utwórz swój pierwszy serwer MCP | [Przewodnik](./03-GettingStarted/01-first-server/README.md) | Początkujący | 45–90 min |
+| 3.2 | Pierwszy klient | Opracuj podstawowego klienta MCP | [Przewodnik](./03-GettingStarted/02-client/README.md) | Początkujący | 45–90 min |
+| 3.3 | Klient z LLM | Integracja dużych modeli językowych | [Przewodnik](./03-GettingStarted/03-llm-client/README.md) | Początkujący | 45–90 min |
+| 3.4 | Integracja z VS Code | Korzystanie z serwerów MCP w VS Code | [Przewodnik](./03-GettingStarted/04-vscode/README.md) | Początkujący | 45–90 min |
+| 3.5 | Serwer stdio | Tworzenie serwerów korzystających z transportu stdio | [Przewodnik](./03-GettingStarted/05-stdio-server/README.md) | Początkujący | 45–90 min |
+| 3.6 | Strumieniowanie HTTP | Implementacja strumieniowania HTTP w MCP | [Przewodnik](./03-GettingStarted/06-http-streaming/README.md) | Początkujący | 45–90 min |
+| 3.7 | Microsoft Foundry Toolkit | Korzystanie z Microsoft Foundry Toolkit z MCP | [Przewodnik](./03-GettingStarted/07-aitk/README.md) | Początkujący | 45–90 min |
+| 3.8 | Testowanie | Testowanie implementacji serwera MCP | [Przewodnik](./03-GettingStarted/08-testing/README.md) | Średnio zaawansowany | 45–90 min |
+| 3.9 | Wdrażanie | Wdrażanie serwerów MCP na środowisko produkcyjne | [Przewodnik](./03-GettingStarted/09-deployment/README.md) | Średnio zaawansowany | 60–120 min |
+| 3.10 | Zaawansowane wykorzystanie serwerów | Korzystanie z zaawansowanych serwerów w celu użycia zaawansowanych funkcji i ulepszenia architektury | [Przewodnik](./03-GettingStarted/10-advanced/README.md) | Zaawansowany | 60–120 min |
+| 3.11 | Prosta autoryzacja | Rozdział pokazujący autoryzację od podstaw oraz RBAC | [Przewodnik](./03-GettingStarted/11-simple-auth/README.md) | Średnio zaawansowany | 60–120 min |
+| 3.12 | Hosty MCP | Konfiguracja Claude Desktop, Cursor, Cline i innych hostów MCP | [Przewodnik](./03-GettingStarted/12-mcp-hosts/README.md) | Początkujący | 45–90 min |
+| 3.13 | MCP Inspector | Debugowanie i testowanie serwerów MCP za pomocą narzędzia Inspector | [Przewodnik](./03-GettingStarted/13-mcp-inspector/README.md) | Początkujący | 30–45 min |
+| 3.14 | Zapytaj użytkownika lub model (przeniesiono) | Pozostawiono dla starych zakładek: pytanie użytkownika w 3.18, pytanie modelu w 5.6 lub 3.3 | [Co dalej](./03-GettingStarted/14-sampling/README.md) | Informacje pomocnicze | 5 min |
+| 3.15 | MCP Apps | Tworzenie aplikacji MCP | [Przewodnik](./03-GettingStarted/15-mcp-apps/README.md) | Zaawansowany | 60–120 min |
+| 3.16 | Czym jest Foundry Toolbox? | **Opcjonalne — wymagana chmura.** Wyświetlanie narzędzi w zestawie narzędzi Microsoft Foundry za pomocą MCP Inspector i Python; wymagany Azure (płatne zasoby) | [Przewodnik](./03-GettingStarted/16-foundry-toolbox/README.md) | Średnio zaawansowany | 30–45 min |
+| 3.17 | Żądania bezstanowe i jawne uchwyty | Odkrywanie, metadane, koszyki powiązane z wywołującym i dwie repliki za routowaniem round-robin; Python, TypeScript, C#, a także porty podstawowej wymiany dla języków Java i Rust | [Przewodnik](./03-GettingStarted/17-stateless-core/README.md) | Średniozaawansowany | 45–60 min |
+| 3.18 | Wprowadzanie danych przez użytkownika z wieloma rundami | Elicytacja, jawna zgoda, chroniony stan kontynuacji i bezpieczne ponawianie prób; tryb URL zadaje pytania w przeglądarce bez ujawniania poświadczeń; Python, TypeScript, C#, a także klient zgodny z trybem URL w języku Java | [Przewodnik](./03-GettingStarted/18-multi-round-trip/README.md) | Średniozaawansowany | 45–60 min |
+| 3.19 | Subskrypcje i zdarzenia zmian | Nasłuchuj zmian, potwierdzaj ich odbiór, filtruj, ponownie nasłuchuj po przerwaniu strumienia i usuwaj duplikaty ponawianych prób za pomocą klucza operacji; Python | [Przewodnik](./03-GettingStarted/19-subscriptions/README.md) | Średniozaawansowany | 30–45 min |
+| 3.20 | Migracja peera z listopada | Sprawdź stare i nowe peery, przełączaj się awaryjnie tylko wtedy, gdy jest to dozwolone, i nigdy w przypadku błędu autoryzacji; udowodnij śladem przewodowym, która wersja została uruchomiona; laboratorium w Pythonie z kartami migracji dla języków Python, TypeScript, C#, Java i Rust | [Przewodnik](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Zaawansowany | 60–75 min |
+| 04 | Praktyczna implementacja | SDK, debugowanie, testowanie, wielokrotnego użytku szablony promptów | [Czytaj więcej](./04-PracticalImplementation/README.md) | Średniozaawansowany | 60–120 min |
+| 4.1 | Paginacja | Obsługuj duże zbiory wyników za pomocą paginacji opartej na kursorze | [Przewodnik](./04-PracticalImplementation/pagination/README.md) | Średniozaawansowany | 45–90 min |
+| 4.2 | Buforowanie | Buforuj katalog bez udostępniania danych dzierżawcy: `ttlMs`, `cacheScope`, prywatne pamięci podręczne dla każdego kontekstu autoryzacji i unieważnianie po zmianie | [Przewodnik](./04-PracticalImplementation/caching/README.md) | Średniozaawansowany | 30–45 min |
+| 05 | Zaawansowane zagadnienia MCP | Multimodalna AI, skalowanie, zastosowania w przedsiębiorstwach | [Czytaj więcej](./05-AdvancedTopics/README.md) | Zaawansowany | Nawigacja |
+| 5.1 | Integracja z Azure | Integracja MCP z Azure | [Przewodnik](./05-AdvancedTopics/mcp-integration/README.md) | Zaawansowany | 60–120 min |
+| 5.2 | Multimodalność | Praca z wieloma modalnościami | [Przewodnik](./05-AdvancedTopics/mcp-multi-modality/README.md) | Zaawansowany | 60–120 min |
+| 5.3 | Prezentacja OAuth2 | Implementacja uwierzytelniania OAuth2 | [Przewodnik](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | Średniozaawansowany | 60–120 min |
+| 5.4 | Jawny kontekst | Używaj argumentów, identyfikatorów URI zasobów i uchwytów generowanych przez serwer; starszy mechanizm Roots jest przestarzały w MCP `2026-07-28` | [Przewodnik](./05-AdvancedTopics/mcp-root-contexts/README.md) | Zaawansowany | 60–120 min |
+| 5.5 | Routing | Strategie routingu MCP | [Przewodnik](./05-AdvancedTopics/mcp-routing/README.md) | Zaawansowany | 60–120 min |
+| 5.6 | Bezpośrednie wywołanie modelu | Generuj za pomocą dostawcy modelu bezpośrednio, z limitami kosztów i oddzielną zgodą; starszy mechanizm Sampling jest przestarzały w MCP `2026-07-28` | [Przewodnik](./05-AdvancedTopics/mcp-sampling/README.md) | Zaawansowany | 60–120 min |
+| 5.7 | Skalowanie | Skalowanie implementacji MCP | [Przewodnik](./05-AdvancedTopics/mcp-scaling/README.md) | Zaawansowany | 60–120 min |
+| 5.8 | Bezpieczeństwo | Zaawansowane zagadnienia bezpieczeństwa | [Przewodnik](./05-AdvancedTopics/mcp-security/README.md) | Zaawansowany | 60–120 min |
+| 5.9 | Wyszukiwanie w sieci | Implementacja funkcji wyszukiwania w sieci | [Przewodnik](./05-AdvancedTopics/web-search-mcp/README.md) | Zaawansowany | 60–120 min |
+| 5.10 | Strumieniowanie w czasie rzeczywistym | Tworzenie funkcji strumieniowania w czasie rzeczywistym | [Przewodnik](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Zaawansowany | 60–120 min |
+| 5.11 | Wyszukiwanie w czasie rzeczywistym | Implementacja wyszukiwania w czasie rzeczywistym | [Przewodnik](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Zaawansowany | 60–120 min |
+| 5.12 | Uwierzytelnianie Entra ID | Uwierzytelnianie za pomocą Microsoft Entra ID | [Przewodnik](./05-AdvancedTopics/mcp-security-entra/README.md) | Średniozaawansowany | 60–120 min |
+| 5.13 | Integracja z Foundry | Integracja z Microsoft Foundry | [Przewodnik](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Zaawansowany | 60–120 min |
+| 5.14 | Inżynieria kontekstu | Techniki skutecznej inżynierii kontekstu | [Przewodnik](./05-AdvancedTopics/mcp-contextengineering/README.md) | Zaawansowany | 60–120 min |
+| 5.15 | Niestandardowy transport MCP | Implementacje niestandardowego transportu | [Przewodnik](./05-AdvancedTopics/mcp-transport/README.md) | Zaawansowany | 60–120 min |
+| 5.16 | Funkcje protokołu | Powiadomienia o postępie, anulowanie, szablony zasobów | [Przewodnik](./05-AdvancedTopics/mcp-protocol-features/README.md) | Zaawansowany | 60–120 min |
+| 5.17 | Adwersarialne rozumowanie wieloagentowe | Dwaj agenci przedstawiają przeciwne stanowiska, korzystając ze współdzielonych narzędzi MCP; ocenia ich agent-sędzia | [Przewodnik](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Zaawansowany | 60–120 min |
+| 5.18 | Hostowany agent z Foundry Toolbox | **Opcjonalnie – wymagane zasoby w chmurze.** Hostowany agent w Pythonie lub .NET korzystający z zestawu narzędzi Foundry, z kontrolą zatwierdzania po stronie wywołującego, przypinaniem wersji i wyszukiwaniem narzędzi; wymaga Azure (płatne zasoby) | [Przewodnik](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | Zaawansowany | 60–90 min |
+| 5.19 | Rozszerzenia beta | **Do wyboru.** Porównaj Skills, Server Cards i Events według etapów cyklu życia; uruchom lokalny testowy mechanizm Events w trybie odpytywania | [Przewodnik](./05-AdvancedTopics/mcp-beta-extensions/README.md) | Zaawansowany | 45–60 min |
+| 5.20 | Rozszerzenie Tasks | Zwracaj zadanie, a nie obietnicę: włącz je, odpytuj, podaj dane wejściowe, anuluj i wznów po ponownym uruchomieniu (Rozszerzenie beta); Python, C# | [Przewodnik](./05-AdvancedTopics/mcp-tasks/README.md) | Zaawansowany | 60–75 min |
+| 5.21 | Zasady bramy | Autoryzuj żądanie, które brama faktycznie przekazuje dalej: sprawdzaj routing i `Mcp-Param-*` nagłówki względem treści, autoryzuj na podstawie tokenu, rozszerzaj zakresy uprawnień, propaguj kontekst śledzenia W3C i bezpiecznie ponawiaj utracone zapisy; Python, TypeScript; opcjonalnie zasady APIM | [Przewodnik](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Zaawansowany | 75–90 min |
+| 5.22 | Uwierzytelnianie w przedsiębiorstwie (do wyboru) | Kto wystawił ten token i dla kogo? Porównaj delegowanie użytkownika, poświadczenia klienta (M2M) oraz wymianę Enterprise-Managed Authorization ID-JAG według wystawcy i odbiorcy, wyłącznie z lokalnymi wystawcami; Python, TypeScript | [Przewodnik](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Zaawansowany | 60–90 min |
+| 06 | Wkład społeczności | Jak wnosić wkład w ekosystem MCP | [Przewodnik](./06-CommunityContributions/README.md) | Średniozaawansowany | 20–40 min |
+| 6.1 | Odkrywanie to nie to samo co zaufanie | Weryfikuj wpis w rejestrze, przypinaj definicje narzędzi i oddzielaj odkrywanie od uprawnień | [Przewodnik](./06-CommunityContributions/discover-vs-trust/README.md) | Średniozaawansowany | 45–60 min |
+| 07 | Wnioski z wczesnego wdrażania | Historie wdrożeń z rzeczywistego świata | [Przewodnik](./07-LessonsfromEarlyAdoption/README.md) | Średniozaawansowany | 20–40 min |
+| 7.1 | Serwery MCP firmy Microsoft | Poznaj przykłady serwerów MCP firmy Microsoft | [Przewodnik](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | Średniozaawansowany | 20–40 min |
+| 08 | Najlepsze praktyki MCP | Wydajność, odporność na błędy, niezawodność | [Przewodnik](./08-BestPractices/README.md) | Średniozaawansowany | 20–40 min |
+| 8.1 | Komponenty pomocnicze niezawodności | Poznaj wzorce niezawodności | [Przewodnik](./08-BestPractices/reliability-sidecars/README.md) | Średniozaawansowany | 60–120 min |
+| 8.2 | Projektowanie narzędzi | Projektuj narzędzia, które model potrafi wybrać, a klient może im zaufać: ustrukturyzowane wyniki, ograniczenia schematów, przypięte definicje | [Przewodnik](./08-BestPractices/tool-design/README.md) | Średniozaawansowany | 60–90 min |
+| 09 | Studia przypadków MCP | Przykłady praktycznych implementacji | [Przewodnik](./09-CaseStudy/README.md) | Średniozaawansowany | 20–40 min |
+| 9.1 | Studium przypadku MCP dotyczące dokumentacji | Poznaj scenariusz serwera dokumentacji | [Przewodnik](./09-CaseStudy/docs-mcp/README.md) | Średniozaawansowany | 45–90 min |
+| 10 | Warsztaty praktyczne | Tworzenie serwera MCP za pomocą Microsoft Foundry Toolkit | [Warsztaty](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | Średniozaawansowany | Nawigacja |
+| 10.1 | Modele i agenci | Poznaj modele i agentów | [Laboratorium 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | Średniozaawansowany | 45–90 min |
+| 10.2 | Agent przeglądarki | Połącz agenta przeglądarki | [Laboratorium 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | Średniozaawansowany | 45–90 min |
+| 10.3 | Serwer pogodowy | Zbuduj serwer pogodowy | [Laboratorium 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | Średniozaawansowany | 45–90 min |
+| 10.4 | Przepływ pracy programistycznej | Zautomatyzuj przepływ pracy z Git i edytorem | [Laboratorium 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | Średniozaawansowany | 45–90 min |
+| 11 | Integracja serwera MCP z bazą danych | Kompleksowa, praktyczna ścieżka nauki obejmująca 13 laboratoriów dotyczących integracji z PostgreSQL | [Laboratoria](./11-MCPServerHandsOnLabs/README.md) | Zaawansowany | Nawigacja |
+| 11.1 | Wprowadzenie | Omówienie MCP z integracją bazy danych i przykładem zastosowania w analityce handlu detalicznego | [Laboratorium 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | Zaawansowany | 45–90 min każde |
+| 11.2 | Podstawowa architektura | Architektura serwera MCP, warstwy bazy danych i wzorce bezpieczeństwa | [Laboratorium 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | Zaawansowany | 45–90 min każde |
+| 11.3 | Bezpieczeństwo i obsługa wielu dzierżawców | Zabezpieczenia na poziomie wierszy, uwierzytelnianie i dostęp do danych dla wielu dzierżawców | [Laboratorium 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | Zaawansowany | 45–90 min każde |
+| 11.4 | Konfiguracja środowiska | Konfiguracja środowiska programistycznego, Dockera i zasobów Azure | [Laboratorium 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | Zaawansowany | 45–90 min każde |
+| 11.5 | Projektowanie bazy danych | Konfiguracja PostgreSQL, projekt schematu dla handlu detalicznego i przykładowe dane | [Laboratorium 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | Zaawansowany | 45–90 min każde |
+| 11.6 | Implementacja serwera MCP | Tworzenie serwera z integracją bazy danych | [Laboratorium 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | Zaawansowany | 45–90 min każde |
+| 11.7 | Tworzenie narzędzi | Tworzenie narzędzi do zapytań do bazy danych i introspekcji schematu | [Laboratorium 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | Zaawansowany | 45–90 min każde |
+| 11.8 | Wyszukiwanie semantyczne | Implementacja osadzeń wektorowych za pomocą Azure OpenAI i pgvector | [Laboratorium 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | Zaawansowany | 45–90 min każde |
+| 11.9 | Testowanie i debugowanie | Strategie testowania, narzędzia debugowania i metody walidacji | [Laboratorium 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | Zaawansowany | 45–90 min każde |
+| 11.10 | Integracja z VS Code | Konfiguracja integracji MCP z VS Code i korzystania z czatu AI | [Laboratorium 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | Zaawansowany | 45–90 min każde |
+| 11.11 | Strategie wdrażania | Wdrażanie w Dockerze, Azure Container Apps i zagadnienia związane ze skalowaniem | [Laboratorium 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | Zaawansowany | 45–90 min każde |
+| 11.11a | Dwie rzeczywiste repliki | **Do wyboru.** Wykonaj to samo wywołanie w dwóch procesach replik z współdzielonym magazynem, zrestartuj jeden z nich, bezpiecznie ponów próbę i skoreluj ślady; opcjonalny szablon Azure z ograniczonym budżetem | [Przewodnik](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | Zaawansowany | 45–60 min |
+| 11.12 | Monitorowanie | Application Insights, rejestrowanie, monitorowanie wydajności | [Laboratorium 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | Zaawansowany | 45–90 min każde |
+| 11.13 | Najlepsze praktyki | Optymalizacja wydajności, wzmacnianie zabezpieczeń i wskazówki dotyczące środowiska produkcyjnego | [Laboratorium 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | Zaawansowany | 45–90 min każde |
+| 12 | Narzędzia | Łączenie serwerów MCP z aplikacjami hostującymi | [Przewodnik](./12-tooling/README.md) | Średniozaawansowany | 20–40 min |
+| 12.1 | Aplikacja Copilot | Korzystanie z serwerów MCP w aplikacji Copilot | [Przewodnik](./12-tooling/01-copilot-app/README.md) | Średniozaawansowany | 45–90 min |
+
+## Projekty z przykładowym kodem
+
+Wybierz na początek przykładowy kalkulator, a następnie poznaj praktyczne implementacje.
+
+### Podstawowe przykłady kalkulatora MCP
+
+| Język | Opis | Link |
+|----------|-------------|------|
+| C# | Przykładowy serwer MCP | [Wyświetl kod](./03-GettingStarted/samples/csharp/README.md) |
+| Java | Kalkulator MCP | [Wyświetl kod](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | Demo MCP | [Wyświetl kod](./03-GettingStarted/samples/javascript/README.md) |
+| Python | Serwer MCP | [Wyświetl kod](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | Przykład MCP | [Wyświetl kod](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | Przykład MCP | [Wyświetl kod](./03-GettingStarted/samples/rust/README.md) |
+
+### Zaawansowane implementacje MCP
+
+| Język | Opis | Łącze |
+|----------|-------------|------|
+| C# | Zaawansowany przykład | [Wyświetl kod](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java ze Springiem | Przykład aplikacji kontenerowej | [Wyświetl kod](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | Zaawansowany przykład | [Wyświetl kod](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | Złożona implementacja | [Wyświetl kod](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | Przykład kontenera | [Wyświetl kod](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## Niezbędne podstawy
+
+MCP to protokół: wspólny zestaw reguł wymiany informacji. Host MCP **hostem** jest aplikacja zarządzająca interakcjami z modelem i tworząca klienta MCP **klienta** dla każdego **serwera** MCP, z którym się łączy. Każdy klient komunikuje się dokładnie z jednym serwerem. Serwery udostępniają możliwości, takie jak narzędzia, zasoby i prompt’y. Sam model nie jest klientem MCP.
+
+## Pomoc i zasoby
+
+- Skorzystaj z [przewodnika do nauki](./study_guide.md) z mapą wizualną i proponowanymi ścieżkami nauki, ze [słowniczka](./00-Introduction/glossary.md) zawierającego objaśnienia nieznanych terminów, oraz z [dziennika zmian](./changelog.md) z informacjami o aktualizacjach programu nauczania.
+- Dołącz do [serwera Discord Microsoft Foundry](https://discord.gg/nTYy5BXMWG) i porozmawiaj o MCP lub odwiedź [forum dla deweloperów Microsoft Foundry](https://aka.ms/foundry/forum) i podziel się opiniami o produkcie lub zgłoś błędy.
+- Zapoznaj się z [dokumentacją MCP](https://modelcontextprotocol.io/) oraz [społecznością MCP](https://modelcontextprotocol.io/community/communication).
+
+### Obsługa wielu języków
+
+#### Tłumaczenia są utrzymywane za pomocą [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](./README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[Arabski](../ar/README.md) | [Bengalski](../bn/README.md) | [Bułgarski](../bg/README.md) | [Birmański (Mjanma)](../my/README.md) | [Chiński (uproszczony)](../zh-CN/README.md) | [Chiński (tradycyjny, Hongkong)](../zh-HK/README.md) | [Chiński (tradycyjny, Makau)](../zh-MO/README.md) | [Chiński (tradycyjny, Tajwan)](../zh-TW/README.md) | [Chorwacki](../hr/README.md) | [Czeski](../cs/README.md) | [Duński](../da/README.md) | [Niderlandzki](../nl/README.md) | [Estoński](../et/README.md) | [Fiński](../fi/README.md) | [Francuski](../fr/README.md) | [Niemiecki](../de/README.md) | [Grecki](../el/README.md) | [Hebrajski](../he/README.md) | [Hindi](../hi/README.md) | [Węgierski](../hu/README.md) | [Indonezyjski](../id/README.md) | [Włoski](../it/README.md) | [Japoński](../ja/README.md) | [Kannada](../kn/README.md) | [Khmerski](../km/README.md) | [Koreański](../ko/README.md) | [Litewski](../lt/README.md) | [Malajski](../ms/README.md) | [Malajalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepalski](../ne/README.md) | [Nigeryjski pidżyn](../pcm/README.md) | [Norweski](../no/README.md) | [Perski (Farsi)](../fa/README.md) | [Polski](./README.md) | [Portugalski (Brazylia)](../pt-BR/README.md) | [Portugalski (Portugalia)](../pt-PT/README.md) | [Pendżabski (Gurmukhi)](../pa/README.md) | [Rumuński](../ro/README.md) | [Rosyjski](../ru/README.md) | [Serbski (cyrylica)](../sr/README.md) | [Słowacki](../sk/README.md) | [Słoweński](../sl/README.md) | [Hiszpański](../es/README.md) | [Suahili](../sw/README.md) | [Szwedzki](../sv/README.md) | [Tagalski (Filipiński)](../tl/README.md) | [Tamilski](../ta/README.md) | [Telugu](../te/README.md) | [Tajski](../th/README.md) | [Turecki](../tr/README.md) | [Ukraiński](../uk/README.md) | [Urdu](../ur/README.md) | [Wietnamski](../vi/README.md)
 
-> **Wolisz klonować lokalnie?**
+> **Wolisz sklonować repozytorium lokalnie??**
 >
-> To repozytorium zawiera ponad 50 tłumaczeń językowych, co znacznie zwiększa rozmiar pobierania. Aby sklonować bez tłumaczeń, użyj sparse checkout:
+> To repozytorium zawiera tłumaczenia na ponad 50 języków, co znacznie zwiększa rozmiar pobieranych danych. Aby sklonować repozytorium bez tłumaczeń, użyj rzadkiego pobierania (sparse checkout):
 >
 > **Bash / macOS / Linux:**
 > ```bash
@@ -44,327 +231,42 @@ Postępuj zgodnie z tymi krokami, aby rozpocząć korzystanie z tych zasobów:
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> To da ci wszystko, czego potrzebujesz, aby ukończyć kurs z dużo szybszym pobieraniem.
+> Dzięki temu pobierzesz wszystko, czego potrzebujesz do ukończenia kursu, znacznie szybciej.
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 Program nauczania Model Context Protocol (MCP) dla początkujących
+## 🤝 Wspieranie społeczności uczących się
 
-## **Naucz się MCP na praktycznych przykładach kodu w C#, Java, JavaScript, Rust, Python i TypeScript**
-
-## 🧠 Przegląd programu nauczania Model Context Protocol
-Witamy w twojej podróży po Model Context Protocol! Jeśli kiedykolwiek zastanawiałeś się, jak aplikacje AI komunikują się z różnymi narzędziami i usługami, zaraz odkryjesz eleganckie rozwiązanie, które zmienia sposób, w jaki programiści tworzą inteligentne systemy.
-
-Pomyśl o MCP jako o uniwersalnym tłumaczu dla aplikacji AI – tak jak porty USB pozwalają podłączyć dowolne urządzenie do komputera, tak MCP pozwala modelom AI łączyć się z dowolnym narzędziem lub usługą w ustandaryzowany sposób. Niezależnie od tego, czy tworzysz swojego pierwszego chatbota, czy pracujesz nad złożonymi przepływami pracy AI, zrozumienie MCP da ci moc tworzenia bardziej wszechstronnych i elastycznych aplikacji.
-
-Ten program nauczania jest zaprojektowany z cierpliwością i troską o twoją naukę. Zaczniemy od prostych koncepcji, które już znasz, i stopniowo będziemy budować twoją wiedzę poprzez praktyczne ćwiczenia w twoim ulubionym języku programowania. Każdy krok zawiera jasne wyjaśnienia, praktyczne przykłady i mnóstwo zachęty w trakcie nauki.
-
-Po ukończeniu tej podróży będziesz pewny siebie w budowaniu własnych serwerów MCP, integrowaniu ich z popularnymi platformami AI oraz zrozumiesz, jak ta technologia kształtuje przyszłość rozwoju AI. Zacznijmy tę ekscytującą przygodę razem!
-
-### Oficjalna dokumentacja i specyfikacje
-
-Obecna rewizja protokołu to **Specyfikacja MCP 2026-07-28**. Specyfikacja MCP
-używa wersjonowania opartego na dacie (format RRRR-MM-DD), aby uczynić kompatybilność protokołu jasną.
-
-
-> **Uwaga o wersji:** ten program nauczania uczy aktualnych konceptów `2026-07-28`,
-> w tym bezstanowych żądań, frameworku rozszerzeń oraz
-> wycofania Roots, Sampling i Logging. Niektóre praktyczne przykłady
-> pozostają wyraźnie wersjonowane do `2025-11-25`, podczas gdy wsparcie SDK się rozwija. Zobacz
-> [Co się zmieniło w MCP: Specyfikacja 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md)
-> w celu poznania zmian i wskazówek migracyjnych.
-
-Te zasoby stają się bardziej wartościowe w miarę wzrostu twojego zrozumienia, ale nie czuj presji, by czytać wszystko od razu. Zacznij od obszarów, które najbardziej cię interesują!
-- 📘 [Dokumentacja MCP](https://modelcontextprotocol.io/) – To jest twoje podstawowe źródło krok po kroku tutoriali i przewodników dla użytkowników. Dokumentacja jest pisana z myślą o początkujących, dostarczając jasne przykłady, które możesz śledzić we własnym tempie.
-- 📜 [Specyfikacja MCP](https://modelcontextprotocol.io/specification/2026-07-28) – Traktuj to jako swój wszechstronny podręcznik referencyjny. W trakcie realizacji programu będziesz tu wracać, by szukać szczegółów i poznawać zaawansowane funkcje.
-- 📜 [Wersjonowanie Specyfikacji MCP](https://modelcontextprotocol.io/specification/versioning) – Zawiera informacje o historii wersji protokołu i sposobie korzystania przez MCP z wersjonowania opartego na dacie (format RRRR-MM-DD).
-- 🧑‍💻 [Repozytorium MCP na GitHub](https://github.com/modelcontextprotocol) – Znajdziesz tu SDK, narzędzia i przykłady kodu w różnych językach programowania. To prawdziwa skarbnica praktycznych przykładów i gotowych komponentów.
-- 🌐 [Społeczność MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Dołącz do innych uczących się i doświadczonych programistów w dyskusjach o MCP. To wspierająca społeczność, w której pytania są mile widziane, a wiedza dzielona jest swobodnie.
-  
-## Cele nauki
-
-Na koniec tego programu będziesz czuć się pewnie i podekscytowany swoimi nowymi umiejętnościami. Oto, co osiągniesz:
-
-• **Zrozumiesz podstawy MCP:** Pojmiesz, czym jest Model Context Protocol i dlaczego rewolucjonizuje współpracę aplikacji AI, korzystając z analogii i przykładów, które mają sens.
-
-• **Zbudujesz swój pierwszy serwer MCP:** Stworzysz działający serwer MCP w wybranym języku programowania, zaczynając od prostych przykładów i rozwijając umiejętności krok po kroku.
-
-• **Połączysz modele AI z prawdziwymi narzędziami:** Nauczysz się, jak zbudować most między modelami AI a rzeczywistymi usługami, dając swoim aplikacjom nowe, potężne możliwości.
-
-• **Wdrożysz najlepsze praktyki bezpieczeństwa:** Zrozumiesz, jak chronić swoje implementacje MCP, zabezpieczając zarówno aplikacje, jak i użytkowników.
-
-• **Rozpoczniesz wdrożenia z pewnością:** Dowiesz się, jak przenieść swoje projekty MCP z fazy rozwoju do produkcji, stosując praktyczne strategie wdrożeniowe działające w rzeczywistych warunkach.
-
-• **Dołączysz do społeczności MCP:** Staniesz się częścią rosnącej społeczności programistów, którzy kształtują przyszłość tworzenia aplikacji AI. 
-
-## Podstawowe informacje wstępne
-
-Zanim zagłębimy się w szczegóły MCP, upewnijmy się, że czujesz się komfortowo z niektórymi podstawowymi koncepcjami. Nie martw się, jeśli nie jesteś ekspertem w tych dziedzinach – wyjaśnimy wszystko, co musisz wiedzieć, w trakcie nauki!
-
-### Zrozumienie protokołów (Podstawa)
-
-Pomyśl o protokole jak o zasadach prowadzenia rozmowy. Kiedy dzwonisz do przyjaciela, oboje wiecie, że na początku mówicie „cześć”, mówicie na zmianę i na końcu żegnacie się słowami „do widzenia”. Programy komputerowe potrzebują podobnych zasad, by skutecznie się komunikować.
-
-MCP to protokół – zestaw uzgodnionych zasad, które pomagają modelom AI i aplikacjom prowadzić produktywne "rozmowy" z narzędziami i usługami. Tak jak zasady rozmowy ułatwiają komunikację ludziom, tak MCP czyni komunikację aplikacji AI dużo bardziej niezawodną i potężną.
-
-### Relacje klient-serwer (Jak programy współpracują)
-
-Korzystasz z relacji klient-serwer na co dzień! Kiedy używasz przeglądarki internetowej (klient) do odwiedzenia strony, łączysz się z serwerem WWW, który wysyła ci zawartość strony. Przeglądarka wie, jak poprosić o informacje, a serwer wie, jak odpowiedzieć.
-
-W MCP mamy podobną relację: modele AI działają jako klienci, którzy żądają informacji lub czynności, a serwery MCP dostarczają te możliwości. To jak posiadanie pomocnego asystenta (serwera), o którego AI może prosić, by wykonał określone zadania.
-
-### Dlaczego standaryzacja ma znaczenie (Ułatwianie współpracy)
-
-Wyobraź sobie, że każdy producent samochodów używał innego kształtu pistoletu do tankowania – potrzebowałbyś innego adaptera do każdego samochodu! Standaryzacja oznacza uzgadnianie wspólnych podejść, aby rzeczy działały razem bezproblemowo.
-
-MCP zapewnia taką standaryzację dla aplikacji AI. Zamiast, aby każdy model AI wymagał niestandardowego kodu do pracy z każdym narzędziem, MCP tworzy uniwersalny sposób komunikacji. Oznacza to, że programiści mogą tworzyć narzędzia raz i mieć je działające z wieloma różnymi systemami AI.
-
-## 🧭 Przegląd ścieżki nauki
-
-Twoja podróż MCP jest starannie ułożona, aby stopniowo budować twoją pewność siebie i umiejętności. Każda faza wprowadza nowe koncepcje, jednocześnie utrwalając to, czego już się nauczyłeś.
-
-### 🌱 Faza podstawowa: Zrozumienie podstaw (Moduły 0-2)
-
-Tutaj zaczyna się twoja przygoda! Przedstawimy ci koncepcje MCP za pomocą znanych analogii i prostych przykładów. Zrozumiesz, czym jest MCP, dlaczego istnieje i jak wpasowuje się w szerszy świat rozwoju AI.
-
-
-• **Moduł 0 - Wprowadzenie do MCP**: Zaczniemy od zapoznania się z tym, czym jest MCP i dlaczego jest tak ważny dla nowoczesnych zastosowań AI. Zobaczysz przykłady MCP w działaniu w rzeczywistym świecie i zrozumiesz, jak rozwiązuje typowe problemy, z jakimi mierzą się programiści.
-
-• **Moduł 1 - Wyjaśnienie kluczowych koncepcji**: Tutaj poznasz podstawowe elementy MCP. Skorzystamy z licznych analogii i wizualnych przykładów, aby te pojęcia stały się naturalne i zrozumiałe.
-
-• **Moduł 2 - Bezpieczeństwo w MCP**: Bezpieczeństwo może wydawać się trudne, ale pokażemy Ci, jak MCP zawiera wbudowane funkcje ochronne i nauczysz się najlepszych praktyk, które zabezpieczą Twoje aplikacje od samego początku.
-
-### 🔨 Faza budowania: Tworzenie pierwszych implementacji (Moduł 3)
-
-Teraz zaczyna się prawdziwa zabawa! Zdobędziesz praktyczne doświadczenie w budowaniu rzeczywistych serwerów i klientów MCP. Nie martw się — zaczniemy od prostych kroków i przeprowadzimy Cię przez każdy etap.
-
-Ten moduł zawiera wiele przewodników praktycznych, które pozwalają ćwiczyć w preferowanym języku programowania. Stworzysz swój pierwszy serwer, zbudujesz klienta do połączenia z nim, a nawet zintegrujesz się z popularnymi narzędziami developerskimi, takimi jak VS Code.
-
-Każdy przewodnik zawiera kompletne przykłady kodu, wskazówki dotyczące rozwiązywania problemów oraz wyjaśnienia, dlaczego podejmujemy konkretne decyzje projektowe. Na koniec tej fazy będziesz miał działające implementacje MCP, z których możesz być dumny!
-
-### 🚀 Faza rozwoju: Zaawansowane koncepcje i zastosowanie w praktyce (Moduły 4-5)
-
-Po opanowaniu podstaw, jesteś gotowy, aby zbadać bardziej wyrafinowane funkcje MCP. Omówimy praktyczne strategie implementacji, techniki debugowania oraz zaawansowane tematy, takie jak integracja wielomodalnego AI.
-
-Nauczysz się także, jak skalować swoje implementacje MCP do zastosowań produkcyjnych i integrować się z platformami chmurowymi, takimi jak Azure. Te moduły przygotują Cię do budowy rozwiązań MCP zdolnych sprostać realnym wymaganiom.
-
-### 🌟 Faza mistrzowska: Społeczność i specjalizacja (Moduły 6-11)
-
-Ostatnia faza koncentruje się na dołączeniu do społeczności MCP i specjalizacji w obszarach, które Cię najbardziej interesują. Nauczysz się, jak wnosić wkład do otwartoźródłowych projektów MCP, implementować zaawansowane wzorce uwierzytelniania oraz budować kompleksowe rozwiązania zintegrowane z bazami danych.
-
-Moduł 11 zasługuje na szczególne wyróżnienie — to kompletny, 13-laboratoryjny praktyczny kurs uczący, jak budować serwery MCP gotowe do produkcji z integracją PostgreSQL. To jak projekt końcowy, który łączy wszystko, czego się nauczyłeś!
-
-### 📚 Kompletny plan nauczania
-
-| Moduł | Temat | Opis | Link |
-|--------|-------|-------------|------|
-| **Moduły 0-3: Podstawy** | | | |
-| 00 | Wprowadzenie do MCP | Przegląd Model Context Protocol i jego znaczenia w pipeline’ach AI | [Czytaj więcej](./00-Introduction/README.md) |
-| 01 | Wyjaśnienie kluczowych koncepcji | Dogłębne omówienie podstawowych koncepcji MCP | [Czytaj więcej](./01-CoreConcepts/README.md) |
-| 1.1 | Co się zmieniło w MCP (2026-07-28) | Protokół bezstanowy, ramy rozszerzeń oraz wycofania funkcji w obecnej specyfikacji | [Przewodnik](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | Bezpieczeństwo w MCP | Zagrożenia bezpieczeństwa i najlepsze praktyki | [Czytaj więcej](./02-Security/README.md) |
-| 2.1 | Autoryzacja CIMD i DCR | Porównanie preferowanej rejestracji CIMD z wycofanym DCR przy użyciu chronionego serwera MCP | [Przykład](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | Rozpoczęcie pracy z MCP | Konfiguracja środowiska, podstawowe serwery/klienci, integracja | [Czytaj więcej](./03-GettingStarted/README.md) |
-| **Moduł 3: Tworzenie pierwszego serwera i klienta** | | | |
-| 3.1 | Pierwszy serwer | Stwórz swój pierwszy serwer MCP | [Przewodnik](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | Pierwszy klient | Opracuj podstawowego klienta MCP | [Przewodnik](./03-GettingStarted/02-client/README.md) |
-| 3.3 | Klient z LLM | Integracja dużych modeli językowych | [Przewodnik](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | Integracja z VS Code | Konsumpcja serwerów MCP w VS Code | [Przewodnik](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | Serwer stdio | Tworzenie serwerów przy użyciu transportu stdio | [Przewodnik](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | Strumieniowanie HTTP | Implementacja strumieniowania HTTP w MCP | [Przewodnik](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Microsoft Foundry Toolkit | Używanie Microsoft Foundry Toolkit z MCP | [Przewodnik](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | Testowanie | Testuj swoją implementację serwera MCP | [Przewodnik](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | Wdrażanie | Wdrażanie serwerów MCP do produkcji | [Przewodnik](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | Zaawansowane użycie serwerów | Użyj zaawansowanych serwerów dla lepszego wykorzystania funkcji i architektury | [Przewodnik](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | Proste uwierzytelnianie | Rozdział pokazujący uwierzytelnianie od podstaw oraz RBAC | [Przewodnik](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hosty MCP | Konfiguracja Claude Desktop, Cursor, Cline i innych hostów MCP | [Przewodnik](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | Inspektor MCP | Debugowanie i testowanie serwerów MCP za pomocą narzędzia Inspector | [Przewodnik](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | Próbkowanie | Użyj próbkowania do współpracy z klientem | [Przewodnik](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | Aplikacje MCP | Buduj aplikacje MCP | [Przewodnik](./03-GettingStarted/15-mcp-apps/README.md) |
-| **Moduły 4-5: Praktyczne i zaawansowane** | | | |
-| 04 | Praktyczna implementacja | SDK, debugowanie, testowanie, wielokrotnego użytku szablony promptów | [Czytaj więcej](./04-PracticalImplementation/README.md) |
-| 4.1 | Paginacja | Obsługa dużych zestawów wyników za pomocą paginacji bazującej na kursorze | [Przewodnik](./04-PracticalImplementation/pagination/README.md) |
-| 05 | Zaawansowane tematy w MCP | Wielomodalne AI, skalowanie, zastosowania korporacyjne | [Czytaj więcej](./05-AdvancedTopics/README.md) |
-| 5.1 | Integracja z Azure | Integracja MCP z Azure | [Przewodnik](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | Wielomodalność | Praca z wieloma modalnościami | [Przewodnik](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | Demo OAuth2 | Implementacja uwierzytelniania OAuth2 | [Przewodnik](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | Konteksty główne | Zrozumienie i implementacja kontekstów głównych | [Przewodnik](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | Trasowanie | Strategie trasowania MCP | [Przewodnik](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | Próbkowanie | Techniki próbkowania w MCP | [Przewodnik](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | Skalowanie | Skalowanie implementacji MCP | [Przewodnik](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | Bezpieczeństwo | Zaawansowane aspekty bezpieczeństwa | [Przewodnik](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | Wyszukiwanie w sieci | Implementacja funkcji wyszukiwania w sieci | [Przewodnik](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | Strumieniowanie w czasie rzeczywistym | Budowa funkcjonalności strumieniowania na żywo | [Przewodnik](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | Wyszukiwanie w czasie rzeczywistym | Implementacja wyszukiwania na żywo | [Przewodnik](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Uwierzytelnianie Entra ID | Uwierzytelnianie z Microsoft Entra ID | [Przewodnik](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Integracja z Foundry | Integracja z Microsoft Foundry | [Przewodnik](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | Inżynieria kontekstu | Techniki skutecznej inżynierii kontekstu | [Przewodnik](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | Własny transport MCP | Implementacje własnych transportów | [Przewodnik](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | Funkcje protokołu | Powiadomienia o postępie, anulowanie, szablony zasobów | [Przewodnik](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | Adwersarialne rozumowanie wieloagentowe | Dwóch agentów argumentuje przeciwne strony, korzystając ze wspólnych narzędzi MCP, oceniani przez agenta sędziego | [Przewodnik](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **Moduły 6-10: Społeczność i najlepsze praktyki** | | | |
-| 06 | Wkład społeczności | Jak wnosić wkład do ekosystemu MCP | [Przewodnik](./06-CommunityContributions/README.md) |
-| 07 | Wnioski z wczesnego wdrożenia | Historie implementacji w rzeczywistych warunkach | [Przewodnik](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | Najlepsze praktyki dla MCP | Wydajność, odporność na błędy, odporność | [Przewodnik](./08-BestPractices/README.md) |
-| 09 | Studium przypadku MCP | Praktyczne przykłady implementacji | [Przewodnik](./09-CaseStudy/README.md) |
-| 10 | Warsztat praktyczny | Budowanie serwera MCP z Microsoft Foundry Toolkit | [Laboratorium](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **Moduł 11: Laboratorium praktyczne serwera MCP** | | | |
-| 11 | Integracja bazy danych serwera MCP | Kompleksowy, 13-laboratoryjny praktyczny kurs integracji PostgreSQL | [Laboratoria](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | Wprowadzenie | Przegląd MCP z integracją bazy danych i przypadkiem użycia analityki retailowej | [Laboratorium 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | Podstawowa architektura | Zrozumienie architektury serwera MCP, warstw bazodanowych i wzorców bezpieczeństwa | [Laboratorium 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | Bezpieczeństwo i multi-tenancy | Bezpieczeństwo na poziomie wiersza, uwierzytelnianie i dostęp do danych wielonajemców | [Laboratorium 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | Konfiguracja środowiska | Konfiguracja środowiska deweloperskiego, Docker, zasoby Azure | [Laboratorium 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | Projektowanie bazy danych | Konfiguracja PostgreSQL, projektowanie schematu retail i przykładowe dane | [Laboratorium 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | Implementacja serwera MCP | Budowa serwera FastMCP z integracją bazy danych | [Laboratorium 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | Tworzenie narzędzi | Tworzenie narzędzi do zapytań bazodanowych i introspekcji schematu | [Laboratorium 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | Wyszukiwanie semantyczne | Implementacja osadzeń wektorowych z Azure OpenAI i pgvector | [Laboratorium 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | Testowanie i debugowanie | Strategie testowania, narzędzia do debugowania i metody walidacji | [Laboratorium 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | Integracja z VS Code | Konfiguracja integracji MCP z VS Code i korzystanie z AI Chat | [Laboratorium 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | Strategie wdrażania | Wdrażanie z Docker, Azure Container Apps oraz aspekty skalowania | [Laboratorium 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | Monitorowanie | Application Insights, logowanie, monitorowanie wydajności | [Laboratorium 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | Najlepsze praktyki | Optymalizacja wydajności, utwardzanie bezpieczeństwa i wskazówki produkcyjne | [Laboratorium 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **Moduł 12: Narzędzia MCP** | | | |
-| 12.1 | Narzędzia | Użycie MCP w aplikacji Copilot | [ Przewodnik ](./12-tooling/README.md) |
-
-### 💻 Przykładowe projekty kodu
-
-
-Jedną z najbardziej ekscytujących części nauki MCP jest obserwowanie, jak umiejętności programistyczne rozwijają się stopniowo. Zaprojektowaliśmy nasze przykłady kodu tak, aby zaczynały się prosto i stawały się coraz bardziej zaawansowane wraz z pogłębianiem zrozumienia. Oto jak wprowadzamy koncepcje — za pomocą kodu, który jest łatwy do zrozumienia, ale demonstruje rzeczywiste zasady MCP, zrozumiesz nie tylko, co ten kod robi, ale także, dlaczego jest tak zbudowany i jak pasuje do większych aplikacji MCP.
-
-#### Podstawowe przykłady kalkulatora MCP
-
-| Język | Opis | Link |
-|----------|-------------|------|
-| C# | Przykład serwera MCP | [Zobacz kod](./03-GettingStarted/samples/csharp/README.md) |
-| Java | Kalkulator MCP | [Zobacz kod](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | Demo MCP | [Zobacz kod](./03-GettingStarted/samples/javascript/README.md) |
-| Python | Serwer MCP | [Zobacz kod](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | Przykład MCP | [Zobacz kod](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | Przykład MCP | [Zobacz kod](./03-GettingStarted/samples/rust/README.md) |
-
-#### Zaawansowane implementacje MCP
-
-| Język | Opis | Link |
-|----------|-------------|------|
-| C# | Zaawansowany przykład | [Zobacz kod](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java z Springiem | Przykład aplikacji kontenerowej | [Zobacz kod](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | Zaawansowany przykład | [Zobacz kod](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | Złożona implementacja | [Zobacz kod](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | Przykład kontenera | [Zobacz kod](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 Wymagania wstępne do nauki MCP
-
-Aby w pełni wykorzystać ten program nauczania, powinieneś mieć:
-
-- Podstawową wiedzę programowania w przynajmniej jednym z następujących języków: C#, Java, JavaScript, Python lub TypeScript
-- Zrozumienie modelu klient-serwer i API
-- Znajomość koncepcji REST i HTTP
-- (Opcjonalnie) Tło w koncepcjach AI/ML
-
-- Dołączanie do dyskusji naszej społeczności w celu uzyskania wsparcia
-
-## 📚 Przewodnik i zasoby do nauki
-
-To repozytorium zawiera wiele zasobów, które pomogą Ci efektywnie nawigować i uczyć się:
-
-### Przewodnik nauki
-
-Kompleksowy [Przewodnik nauki](./study_guide.md) jest dostępny, aby pomóc Ci skutecznie poruszać się po tym repozytorium. Ten wizualny mapowy plan nauczania pokazuje, jak wszystkie tematy są powiązane i dostarcza wskazówek, jak efektywnie korzystać z projektów przykładowych. Jest szczególnie pomocny, jeśli jesteś uczniem wizualnym, który lubi widzieć całościowy obraz.
-
-Przewodnik obejmuje:
-- Wizualną mapę programu nauczania pokazującą wszystkie omawiane tematy
-- Szczegółowy podział każdej sekcji repozytorium
-- Wskazówki dotyczące korzystania z projektów przykładowych
-- Zalecane ścieżki nauki dla różnych poziomów umiejętności
-- Dodatkowe zasoby uzupełniające Twoją podróż edukacyjną
-
-### Dziennik zmian
-
-Prowadzimy szczegółowy [Dziennik zmian](./changelog.md), który śledzi wszystkie znaczące aktualizacje materiałów programu nauczania, abyś mógł pozostać na bieżąco z najnowszymi ulepszeniami i dodatkami.
-- Nowe treści
-- Zmiany strukturalne
-- Ulepszenia funkcji
-- Aktualizacje dokumentacji
-
-## 🛠️ Jak efektywnie korzystać z tego programu nauczania
-
-Każda lekcja w tym przewodniku zawiera:
-
-1. Jasne wyjaśnienia koncepcji MCP  
-2. Przykłady kodu na żywo w wielu językach  
-3. Ćwiczenia do budowania prawdziwych aplikacji MCP  
-4. Dodatkowe zasoby dla zaawansowanych uczących się
-
-### Nauczmy się MCP z C# - seria tutoriali
-Nauczmy się Model Context Protocol (MCP), nowoczesnego frameworka zaprojektowanego do standaryzacji interakcji między modelami AI a aplikacjami klienckimi. Podczas tej przyjaznej dla początkujących sesji przedstawimy Ci MCP i przeprowadzimy przez tworzenie Twojego pierwszego serwera MCP.
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 Twoja podróż z MCP się zaczyna
-
-Gratulacje! Właśnie zrobiłeś pierwszy krok w ekscytującej podróży, która poszerzy Twoje możliwości programistyczne i połączy Cię z najnowocześniejszymi osiągnięciami w rozwoju AI.
-
-### Co już osiągnąłeś
-
-Przez przeczytanie tego wprowadzenia zacząłeś już budować swoją bazę wiedzy o MCP. Rozumiesz, czym jest MCP, dlaczego jest ważne, oraz jak ten program nauczania wesprze Twoją edukacyjną podróż. To znaczące osiągnięcie i początek Twojej ekspertyzy w tej ważnej technologii.
-
-### Przygoda, która przed Tobą
-
-W miarę postępów w modułach pamiętaj, że każdy ekspert kiedyś był początkującym. Koncepcje, które teraz mogą wydawać się skomplikowane, staną się drugą naturą, gdy będziesz je ćwiczyć i stosować. Każdy mały krok buduje potężne umiejętności, które będą Ci służyć przez całą karierę developerską.
-
-### Twoja sieć wsparcia
-
-Dołączasz do społeczności uczących się i ekspertów, którzy pasjonują się MCP i chętnie pomagają innym odnieść sukces. Niezależnie od tego, czy utkniesz na wyzwaniu programistycznym, czy będziesz chciał podzielić się przełomem, społeczność jest tutaj, aby wspierać Twoją podróż.
-
-Jeśli utkniesz lub masz pytania dotyczące tworzenia aplikacji AI, dołącz do innych uczących się i doświadczonych programistów w dyskusjach o MCP. To wspierająca społeczność, gdzie pytania są mile widziane, a wiedza jest dzielona bez ograniczeń.
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-Jeśli masz uwagi dotyczące produktu lub napotkasz błędy podczas tworzenia, odwiedź:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### Gotowy do rozpoczęcia?
-
-Twoja przygoda z MCP zaczyna się teraz! Zacznij od Modułu 0, aby zanurzyć się w pierwsze praktyczne doświadczenia z MCP, lub eksploruj projekty przykładowe, aby zobaczyć, co będziesz tworzyć. Pamiętaj — każdy ekspert zaczynał dokładnie tam, gdzie Ty teraz jesteś, a dzięki cierpliwości i praktyce będziesz zdumiony tym, co osiągniesz.
-
-Witamy w świecie rozwoju Model Context Protocol. Zbudujmy coś niesamowitego razem!
-
-## 🤝 Wkład w społeczność uczącą się
-
-Ten program nauczania staje się silniejszy dzięki wkładowi od uczących się takich jak Ty! Niezależnie od tego, czy poprawiasz literówkę, sugerujesz jaśniejsze wyjaśnienie, czy dodajesz nowy przykład, Twoje zaangażowanie pomaga innym początkującym odnieść sukces.
+Ten program nauczania staje się lepszy dzięki wkładowi osób uczących się, takich jak Ty! Niezależnie od tego, czy poprawiasz literówkę, proponujesz jaśniejsze objaśnienie, czy dodajesz nowy przykład, Twój wkład pomaga innym początkującym osiągnąć sukces.
 
 Podziękowania dla Microsoft Valued Professional [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) za udostępnienie przykładów kodu.
 
-Proces wkładu jest zaprojektowany tak, aby był przyjazny i wspierający. Większość wkładów wymaga podpisania Contributor License Agreement (CLA), ale narzędzia automatyczne poprowadzą Cię przez ten proces bez problemów.
+Proces wnoszenia wkładu został zaprojektowany tak, aby był przyjazny i wspierający. Większość wkładów wymaga podpisania umowy licencyjnej współautora (CLA), ale zautomatyzowane narzędzia sprawnie przeprowadzą Cię przez ten proces.
 
-## 📜 Nauka w modelu open source
+## 📜 Nauka oparta na otwartym kodzie źródłowym
 
-Cały ten program nauczania jest dostępny na licencji MIT [LICENSE](../../LICENSE), co oznacza, że możesz go używać, modyfikować i swobodnie udostępniać. Wspiera to naszą misję uczynienia wiedzy o MCP dostępną dla programistów na całym świecie.
-## 🤝 Zasady współpracy
+Cały ten program nauczania jest dostępny na licencji MIT [LICENCJA](../../LICENSE), co oznacza, że możesz go swobodnie wykorzystywać, modyfikować i udostępniać. Wspiera to naszą misję upowszechniania wiedzy o MCP wśród deweloperów na całym świecie.
+## 🤝 Zasady współtworzenia
 
-Ten projekt zachęca do wkładu i sugestii. Większość wkładów wymaga zgody na Contributor License Agreement (CLA), który deklaruje, że masz prawo i rzeczywiście udzielasz nam
-praw do korzystania z Twojego wkładu. Szczegóły znajdziesz na <https://cla.opensource.microsoft.com>.
+Ten projekt zaprasza do wnoszenia wkładu i zgłaszania sugestii. Większość form wkładu wymaga zaakceptowania
+Umowy licencyjnej współautora (CLA) potwierdzającej, że masz prawo udzielić nam i faktycznie udzielasz nam
+praw do wykorzystania Twojego wkładu. Szczegółowe informacje znajdziesz na stronie <https://cla.opensource.microsoft.com>.
 
+Gdy prześlesz pull request, bot CLA automatycznie ustali, czy musisz dostarczyć
+umowę CLA, i odpowiednio oznaczy pull request (np. kontrolą stanu lub komentarzem). Wystarczy postępować zgodnie z instrukcjami
+bota. Wystarczy zrobić to tylko raz we wszystkich repozytoriach korzystających z naszej umowy CLA.
 
-CLA i odpowiednio oznaczy PR (np. kontrola statusu, komentarz). Po prostu postępuj zgodnie z instrukcjami
-podanymi przez bota. Musisz zrobić to tylko raz dla wszystkich repozytoriów korzystających z naszego CLA.
-
-
-Więcej informacji znajdziesz w [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) lub
-skontaktuj się pod adresem [opencode@microsoft.com](mailto:opencode@microsoft.com) w razie dodatkowych pytań lub uwag.
-
+Ten projekt przyjął [Kodeks postępowania dotyczący otwartego kodu źródłowego Microsoft](https://opensource.microsoft.com/codeofconduct/).
+Więcej informacji znajdziesz w [FAQ dotyczącym Kodeksu postępowania](https://opensource.microsoft.com/codeofconduct/faq/) lub
+napisz na adres [opencode@microsoft.com](mailto:opencode@microsoft.com) w razie dodatkowych pytań lub uwag.
 
 ---
 
-*Gotowy, aby rozpocząć swoją podróż z MCP? Zacznij od [Moduł 00 - Wprowadzenie do MCP](./00-Introduction/README.md) i postaw swoje pierwsze kroki w świecie rozwoju Model Context Protocol!*
+*Chcesz rozpocząć przygodę z MCP? Zacznij od [Moduł 00 — Wprowadzenie do MCP](./00-Introduction/README.md) i postaw pierwsze kroki w świecie programowania z użyciem Model Context Protocol!*
 
 
 
 ## 🎒 Inne kursy
-Nasz zespół tworzy także inne kursy! Sprawdź:
+Nasz zespół tworzy też inne kursy! Sprawdź:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
@@ -377,11 +279,11 @@ Nasz zespół tworzy także inne kursy! Sprawdź:
 [![AZD dla początkujących](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
 [![Edge AI dla początkujących](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
 [![MCP dla początkujących](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agenci dla początkujących](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Agenci AI dla początkujących](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Generatywna seria AI
+### Seria o generatywnej AI
 [![Generatywna AI dla początkujących](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
 [![Generatywna AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
 [![Generatywna AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
@@ -389,22 +291,21 @@ Nasz zespół tworzy także inne kursy! Sprawdź:
 
 ---
  
-### Podstawowa nauka
-[![ML dla początkujących](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Data Science dla początkujących](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![AI for Beginners](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![Cybersecurity for Beginners](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![Web Dev for Beginners](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![IoT for Beginners](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![XR Development for Beginners](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+### Podstawowe kursy
+[![Uczenie maszynowe dla początkujących](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![Nauka o danych dla początkujących](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI dla początkujących](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![Cyberbezpieczeństwo dla początkujących](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![Tworzenie stron internetowych dla początkujących](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![IoT dla początkujących](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![Tworzenie aplikacji XR dla początkujących](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Seria Copilot
-[![Copilot for AI Paired Programming](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![Copilot for C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Copilot Adventure](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+### Seria o Copilot
+[![Copilot do programowania w duecie z AI](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![Copilot dla C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Przygoda z Copilot](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

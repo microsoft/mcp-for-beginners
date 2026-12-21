@@ -62,19 +62,19 @@ serveur peut demander davantage d'informations à son client.
 
 [mrtr]: ../../../05-AdvancedTopics/mcp-protocol-features/README.md
 
-| Racine de l'exemple | Couverture |
+| Racine d’exemple | Couverture |
 | --- | --- |
 | `01-first-server/solution/python` | Découverte, les deux outils et un modèle |
-| `02-client/solution/python` | Client lancé depuis l'extérieur de son propre répertoire |
-| `03-llm-client/solution/python` | Résultat d'outil renvoyé à un modèle simulé |
+| `02-client/solution/python` | Client lancé depuis un autre répertoire que le sien ; recherche de code facultative via stdio |
+| `03-llm-client/solution/python` | Résultat de l’outil renvoyé à un modèle simulé |
 | `05-stdio-server/solution/python` | Quatre outils et arguments non valides |
 | `06-http-streaming/solution/python` | Progression, routage et en-têtes HTTP |
-| `10-advanced/code/python` | Définitions d'outils, validation et client |
-| `11-simple-auth/code/basic/python` | Vérification de jeton et `mcp:read` |
-| `11-simple-auth/code/jwt-lab/python` | Signature de jeton ; aucun serveur MCP |
-| `11-simple-auth/solution/python` | Vérification de jeton et `Admin.Write` |
-| `16-foundry-toolbox/python` | En-tête Bearer, liste des outils et métadonnées d'approbation contre un substitut local ; aucun Azure |
-| `samples/python` | Outils de calculatrice, division par zéro et client |
+| `10-advanced/code/python` | Définitions des outils, validation et client |
+| `11-simple-auth/code/basic/python` | Vérification du jeton et `mcp:read` |
+| `11-simple-auth/code/jwt-lab/python` | Signature du jeton ; aucun serveur MCP |
+| `11-simple-auth/solution/python` | Vérification du jeton et `Admin.Write` |
+| `16-foundry-toolbox/python` | En-tête Bearer, liste des outils et métadonnées d’approbation avec un substitut local ; pas d’Azure |
+| `samples/python` | Outils de calcul, division par zéro et client |
 
 Certains exemples partagent des fonctions d'aide : les deux exemples d'authentification utilisent les mêmes
 vérifications de jeton.

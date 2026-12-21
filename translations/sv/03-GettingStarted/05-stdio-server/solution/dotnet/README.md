@@ -1,17 +1,25 @@
-# MCP stdio Server - .NET-lösning
+# MCP stdio-server – .NET-lösning
 
-> **⚠️ Viktigt**: Den här lösningen har uppdaterats för att använda **stdio-transport** enligt rekommendationerna i MCP-specifikationen 2025-06-18. Den ursprungliga SSE-transporten har avvecklats.
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) med den officiella C# SDK 2.4.1.
 
 ## Översikt
 
-Den här .NET-lösningen visar hur man bygger en MCP-server med den aktuella stdio-transporten. Stdio-transporten är enklare, säkrare och ger bättre prestanda än den avvecklade SSE-metoden.
+Den här lösningen kommunicerar via standardinmatning och standardutmatning i stället för att öppna en HTTP-lyssnare. SDK:t implementerar upptäckt, versions- och kapacitetsmetadata per begäran samt `resultType` fält.
 
-## Förutsättningar
+## Det här får du lära dig
 
-- .NET 9.0 SDK eller senare
-- Grundläggande förståelse för .NET dependency injection
+Starta en stdio-server och granska dess fyra verktyg.
 
-## Installationsinstruktioner
+## Förkunskaper
+
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (körmiljö 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) för Inspector 2.18.0
+- Grundläggande förståelse för beroendeinjektion i .NET
+- Gå igenom [stdio-lektionen](../../README.md).
+
+## Installationsanvisningar
+
+Kör de här kommandona från den här katalogen.
 
 ### Steg 1: Återställ beroenden
 
@@ -27,107 +35,130 @@ dotnet build
 
 ## Köra servern
 
-Stdio-servern fungerar annorlunda än den gamla HTTP-baserade servern. Istället för att starta en webbserver kommunicerar den via stdin/stdout:
+stdio-servern körs på ett annat sätt än den gamla HTTP-baserade servern. I stället för att starta en webbserver kommunicerar den via stdin/stdout:
 
 ```bash
 dotnet run
 ```
 
-**Viktigt**: Servern kommer att verka som att den "hänger" – detta är normalt! Den väntar på JSON-RPC-meddelanden från stdin.
+**Viktigt**: Servern verkar hänga sig – det är normalt! Den väntar på JSON-RPC-meddelanden från stdin.
+Servern loggar de angivna namnen och talen till stderr. Använd icke-känsliga
+exempel och granska loggarna innan du delar dem.
 
 ## Testa servern
 
-### Metod 1: Använd MCP Inspector (Rekommenderas)
+För automatiserade kontroller följer du [.NET-testanvisningarna](../../../tests/dotnet/README.md) från en fullständig klon av kodarkivet. De låser protokollversionen `2026-07-28` och testar upptäckt samt alla fyra verktygen.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### Metod 1: Använda MCP Inspector (Rekommenderas)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 Detta kommer att:
-1. Starta din server som en subprocess
+1. Starta servern som en underprocess
 2. Öppna ett webbgränssnitt för testning
-3. Låta dig testa alla serververktyg interaktivt
+3. Göra det möjligt att testa alla serververktyg interaktivt
 
-### Metod 2: Direkt testning via kommandoraden
+### Metod 2: Testa direkt från kommandoraden
 
-Du kan också testa genom att starta Inspectorn direkt:
+Visa verktygen utan att öppna det interaktiva gränssnittet:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
+
+Om ditt npm-register inte innehåller den låsta Inspector-versionen
+[.NET-testanvisningarna](../../../tests/dotnet/README.md) förklarar hur du kan
+bygga den från källkod. Använd `--protocol-era modern` för att undvika CLI:ts äldre
+standardvärde.
 
 ### Tillgängliga verktyg
 
 Servern tillhandahåller följande verktyg:
 
-- **AddNumbers(a, b)**: Addera två tal
-- **MultiplyNumbers(a, b)**: Multiplicera två tal  
-- **GetGreeting(name)**: Generera en personlig hälsning
-- **GetServerInfo()**: Hämta information om servern
+- **add_numbers(a, b)**: Addera två tal
+- **multiply_numbers(a, b)**: Multiplicera två tal
+- **get_greeting(name)**: Skapa en personlig hälsning
+- **get_server_info()**: Hämta information om servern
+
+C# metoderna anropas `AddNumbers`, `MultiplyNumbers`, och så vidare; MCP:s C# SDK publicerar dem i snake_case, så använd dessa namn när du anropar verktygen.
 
 ### Testa med Claude Desktop
 
-För att använda denna server med Claude Desktop, lägg till följande konfiguration i din `claude_desktop_config.json`:
+Om du vill använda den här servern med Claude Desktop lägger du till den här konfigurationen i `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
+Bygg först och använd den absoluta sökvägen till den kompilerade DLL-filen, eftersom Claude
+Desktop inte startar servern från den här katalogen. Det gör också att byggresultatet
+inte hamnar i stdio-protokollströmmen.
+
 ## Projektstruktur
 
-```
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## Viktiga skillnader från HTTP/SSE
+## Val av transport
 
-**stdio-transport (Nuvarande):**
-- ✅ Enklare installation - ingen webbserver behövs
-- ✅ Bättre säkerhet - inga HTTP-endpoints
-- ✅ Använder `Host.CreateApplicationBuilder()` istället för `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` istället för `WithHttpTransport()`
-- ✅ Konsolapplikation istället för webbapplikation
-- ✅ Bättre prestanda
+Den här konsolapplikationen använder `Host.CreateApplicationBuilder()` och `WithStdioServerTransport()`. För en nätverkstjänst använder du det separata [exemplet med Streamable HTTP](../../../06-http-streaming/solution/dotnet/README.md), som använder ASP.NET Core och `app.MapMcp()`.
 
-**HTTP/SSE-transport (Avvecklad):**
-- ❌ Krävde ASP.NET Core-webbserver
-- ❌ Behövde `app.MapMcp()`-routning
-- ❌ Mer komplex konfiguration och fler beroenden
-- ❌ Ytterligare säkerhetsöverväganden
-- ❌ Nu avvecklad i MCP 2025-06-18
+**Kommentar om äldre teknik:** HTTP+SSE är föråldrat. Streamable HTTP stöds fortfarande; det är inte samma transport som den föråldrade HTTP+SSE-metoden.
 
 ## Utvecklingsfunktioner
 
-- **Dependency Injection**: Fullt DI-stöd för tjänster och loggning
+- **Beroendeinjektion**: Fullständigt DI-stöd för tjänster och loggning
 - **Strukturerad loggning**: Korrekt loggning till stderr med `ILogger<T>`
-- **Tool Attributes**: Ren verktygsdefinition med `[McpServerTool]`-attribut
-- **Async-stöd**: Alla verktyg stödjer asynkrona operationer
-- **Felfunktionalitet**: Smidig felhantering och loggning
+- **Verktygsattribut**: Tydlig verktygsdefinition med `[McpServerTool]` attribut
+- **Asynkront stöd**: Alla verktyg stöder asynkrona åtgärder
+- **Felhantering**: Smidig felhantering och loggning
 
 ## Utvecklingstips
 
 - Använd `ILogger` för loggning (skriv aldrig direkt till stdout)
-- Bygg med `dotnet build` innan testning
-- Testa med Inspectorn för visuell felsökning
-- All loggning går automatiskt till stderr
+- Bygg med `dotnet build` innan du testar
+- Testa med Inspector för visuell felsökning
+- All loggning går till stderr: `Program.cs` ställer in `LogToStandardErrorThreshold = LogLevel.Trace` för konsolloggern, vars standardmål är stdout
 - Servern hanterar signaler för smidig avstängning
 
-Den här lösningen följer den aktuella MCP-specifikationen och visar bästa praxis för implementering av stdio-transport med .NET.
+Den här lösningen demonstrerar stdio-transport med .NET och den aktuella MCP-
+specifikationen.
+
+## Felsökning
+
+Om Inspector inte kan starta servern kontrollerar du att `dotnet build` har slutförts och att
+den kompilerade DLL-filen finns på sökvägen som anges ovan.
+
+## Kontrollera vad du har lärt dig
+
+Varför ska serverloggar skickas till stderr? Stdout innehåller MCP-meddelanden till klienten.
+
+## Sammanfattning
+
+Servern hanterar verktygsanrop via stdio utan att öppna en HTTP-port.
+
+## Nästa steg
+
+Fortsätt med [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, bör du vara medveten om att automatiserade översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess originalspråk bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för eventuella missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

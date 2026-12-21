@@ -1,95 +1,172 @@
 # MCPの高度なトピック
 
-[![Advanced MCP: Secure, Scalable, and Multi-modal AI Agents](../../../translated_images/ja/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Pythonの例では **3.13.17** および公式の `mcp` SDK **2.3.0**.
+OAuthサンプルではJava **25.0.5.1+2**, Spring AI **2.1.0**, およびMCP Java
+SDK **2.2.0**. すべてのプロバイダーのバージョン指定を含む [実行可能なサンプル](./samples/README.md) を参照してください
+また、 [OAuthのセットアップ](./mcp-oauth2-demo/README.md) については、MavenとSpring Bootのバージョンを確認してください。
 
-_(上の画像をクリックすると、このレッスンのビデオが表示されます)_
+[![高度なMCP：安全でスケーラブルなマルチモーダルAIエージェント](../../../translated_images/ja/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-本章では、モデルコンテキストプロトコル（MCP）実装の高度なトピックを一連で扱います。マルチモーダル統合、スケーラビリティ、セキュリティのベストプラクティス、エンタープライズ統合などを含みます。これらのトピックは、現代のAIシステムの要求に応えられる堅牢で製品投入可能なMCPアプリケーション構築に重要です。
+画像を選択してレッスン動画を視聴してください。
+
+マルチモーダル統合、スケーラビリティ、セキュリティ、エンタープライズ統合を探る
+Model Context Protocolの (MCP) アプリケーションにおける。
+
+## このモジュールの位置付け
+
+モジュール番号は、すべてのレッスンを読む順番を示すものではありません。ガイド付き学習の途中で、次の2つのタイミングに
+このインデックスに戻ってください。
+
+1. **ステージ3：認可.** 次を完了してください： [モジュール02のセキュリティ](../02-Security/README.md)
+   と [シンプルな認証](../03-GettingStarted/11-simple-auth/README.md).
+   次に、順番に [OAuth](./mcp-oauth2-demo/README.md) と
+   [Microsoft Entra ID](./mcp-security-entra/README.md)に取り組みます。その後、
+   テスト [と](../03-GettingStarted/08-testing/README.md) デプロイに進んでください。
+2. **ステージ5：高度なトピック.** 「 [モジュール09](../09-CaseStudy/README.md),
+   を終えたらここに戻り、目的に合った他のレッスンを選びます。まずは
+   [統合](./mcp-integration/README.md)から始めるか、表からトピックを選んでください。
+
+OAuthとEntraのレッスンは中級者向けで、その他のレッスンは上級者向けです。
+各レッスンの所要時間は **60～120分**, 程度です。セットアップ、ダウンロード、
+クラウドのプロビジョニングにかかる時間は含みません。このインデックスはナビゲーション用であり、時間制限付きのレッスンではありません。
 
 ## 概要
 
-このレッスンでは、モデルコンテキストプロトコル実装における高度な概念を探求します。特にマルチモーダル統合、スケーラビリティ、セキュリティのベストプラクティス、エンタープライズ統合に焦点を当てています。これらは、エンタープライズ環境での複雑な要件に対応できる製品品質のMCPアプリケーション構築に不可欠です。
+ローカルの例を使ってプロトコルの動作を学び、その後、デプロイ前にID、
+サービスの可用性、容量をそれぞれ個別に評価してください。
 
-> **現在の仕様に関する注意:** MCP `2026-07-28`はレッスン5.4と5.6で扱うRootsおよびSamplingプリミティブを廃止します。また、プロトコル機能（5.16）で参照される実験的なTasks機能を専用のTasks拡張に移行しました。それらのレッスンはレガシー`2025-11-25`実装のために保持されており、移行ガイダンスを含みます。詳細は[What's Changed in MCP: The 2026-07-28 Specification](../01-CoreConcepts/mcp-2026-07-28.md)を参照してください。
-
-
-
-
-
+実行可能なレッスンでは、初期化ハンドシェイクやプロトコルセッションを使わずに、最新のディスカバリーとリクエストごとのメタデータを使用します。
+非推奨となったRootsとSamplingの例は、明示的なコンテキストとプロバイダーへの直接呼び出しに置き換えられています。
+Tasksは任意の拡張機能であり、実験的なコア機能ではありません。
+複数回のラウンドトリップを伴うリクエスト
+（ (MRTR) ）では、サーバーが追加の入力を要求し、
+クライアントがその応答を使って操作を再試行できます。
 
 ## 学習目標
 
-このレッスンの終わりまでに、以下が可能になります：
+このレッスンを終えると、次のことができるようになります。
 
-- MCPフレームワーク内でのマルチモーダル機能の実装
-- 高負荷シナリオに対応するスケーラブルなMCPアーキテクチャの設計
-- MCPのセキュリティ原則に沿ったベストプラクティスの適用
-- MCPをエンタープライズAIシステムやフレームワークと統合
-- 製品環境でのパフォーマンスと信頼性の最適化
+- MCPフレームワークにマルチモーダル機能を実装する
+- 高負荷のシナリオに対応するスケーラブルなMCPアーキテクチャを設計する
+- MCPのセキュリティ原則に沿ったベストプラクティスを適用する
+- MCPをエンタープライズAIシステムやフレームワークと統合する
+- 本番環境でパフォーマンスと信頼性を最適化する
 
 ## レッスンとサンプルプロジェクト
 
 | リンク | タイトル | 説明 |
-|------|-------|-------------|
-| [5.1 Azure との統合](./mcp-integration/README.md) | Azureとの統合 | Azure上のMCPサーバーとの統合方法を学ぶ |
-| [5.2 マルチモーダル・サンプル](./mcp-multi-modality/README.md) | MCPマルチモーダルサンプル | 音声、画像、マルチモーダル応答のサンプル |
-| [5.3 MCP OAuth2 サンプル](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 デモ | OAuth2を利用した最小限のSpring Bootアプリ。Authorization ServerとResource Server両方の役割を示し、安全なトークン発行、保護されたエンドポイント、Azure Container Appsへの展開、API管理統合を実演。 |
-| [5.4 ルートコンテキスト](./mcp-root-contexts/README.md) | ルートコンテキスト | ルートコンテキストについて学び、その実装方法を習得（`2026-07-28`リリース候補で非推奨; `2025-11-25`までは有効） |
-| [5.5 ルーティング](./mcp-routing/README.md) | ルーティング | さまざまなルーティングの種類を学ぶ |
-| [5.6 サンプリング](./mcp-sampling/README.md) | サンプリング | サンプリングの扱い方を学ぶ（`2026-07-28`リリース候補で非推奨; `2025-11-25`までは有効） |
-| [5.7 スケーリング](./mcp-scaling/README.md) | スケーリング | スケーリングについて学ぶ |
-| [5.8 セキュリティ](./mcp-security/README.md) | セキュリティ | MCPサーバーを安全に保つ方法 |
-| [5.9 Web 検索サンプル](./web-search-mcp/README.md) | Web検索MCP | SerpAPIと連携するPythonのMCPサーバーとクライアントの例。リアルタイムのウェブ、ニュース、製品検索、Q&Aに対応。マルチツールのオーケストレーション、外部API連携、堅牢なエラー処理を実証。 |
-| [5.10 リアルタイム・ストリーミング](./mcp-realtimestreaming/README.md) | ストリーミング | 現代のデータ駆動型世界では、ビジネスやアプリケーションがタイムリーな意思決定のために即時情報アクセスを必要とし、リアルタイムデータストリーミングが不可欠となっている |
-| [5.11 リアルタイム Web 検索証](./mcp-realtimesearch/README.md) | ウェブ検索 | MCPが提供する標準化されたコンテキスト管理を通じて、AIモデルや検索エンジン、アプリケーション間でリアルタイムウェブ検索がどのように変革されるかを学ぶ |
-| [5.12 Model Context Protocol サーバー向け Entra ID 認証](./mcp-security-entra/README.md) | Entra ID認証 | Microsoft Entra IDは認証・アクセス管理の強力なクラウドベースソリューション。許可されたユーザーとアプリケーションのみがMCPサーバーとやり取りできるよう支援。 |
-| [5.13 Microsoft Foundry エージェントとの統合](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry統合 | Model Context ProtocolサーバーをMicrosoft Foundryエージェントと統合する方法を学ぶ。標準化された外部データソース接続により強力なツールオーケストレーションとエンタープライズAI機能を実現。 |
-| [5.14 コンテキスト・エンジニアリング](./mcp-contextengineering/README.md) | コンテキストエンジニアリング | MCPサーバーの将来におけるコンテキストエンジニアリング技術の可能性。コンテキスト最適化、動的コンテキスト管理、効果的なプロンプトエンジニアリング戦略を含む。 |
-| [5.15 MCP カスタム・トランスポート](./mcp-transport/README.md) | カスタムトランスポート | 特殊なMCP通信シナリオ向けにカスタムトランスポート機構を実装する方法を学ぶ。 |
-| [5.16 プロトコル機能の詳細解説](./mcp-protocol-features/README.md) | プロトコル機能 | 進捗通知、リクエストキャンセル、リソーステンプレート、エラーハンドリングパターンなど、高度なプロトコル機能をマスターする。 |
-| [5.17 敵対的マルチエージェント推論](./mcp-adversarial-agents/README.md) | 対立するエージェント | 対立する立場の2エージェントが単一のMCPツールセットを共有し、幻覚の検出、エッジケースの表出、構造化された討論を通じてより精度の高い出力を生成。 |
+| ------ | ------- | ------------- |
+| [5.1 Azureとの統合](./mcp-integration/README.md) | Azureと統合する | Azure上のMCPサーバーを統合する方法を学びます |
+| [5.2 マルチモーダルサンプル](./mcp-multi-modality/README.md) | MCPマルチモーダルサンプル | 音声、画像、マルチモーダル応答のサンプル |
+| [5.3 MCP OAuth2サンプル](./mcp-oauth2-demo/README.md) | OAuth2デモ | ローカルリソースにバインドされた認可と実際のMCPツールを使用します。Azureへのデプロイには別途構成と検証が必要です。 |
+| [5.4 明示的なコンテキスト](./mcp-root-contexts/README.md) | 明示的なコンテキスト | 引数、リソースURI、認可済みのサーバー発行ハンドルを通じてコンテキストを渡す |
+| [5.5 ルーティング](./mcp-routing/README.md) | ルーティング | さまざまな種類のルーティングについて学びます |
+| [5.6 モデルを直接呼び出す](./mcp-sampling/README.md) | モデルを直接呼び出す | 非推奨のSamplingを、範囲を限定して明示的に構成したプロバイダー呼び出しに置き換える |
+| [5.7 スケーリング](./mcp-scaling/README.md) | スケーリング | スケーリングについて学びます |
+| [5.8 セキュリティ](./mcp-security/README.md) | セキュリティ | MCPサーバーを保護する |
+| [5.9 Web検索サンプル](./web-search-mcp/README.md) | Web検索MCP | SerpAPIと統合し、リアルタイムのWeb、ニュース、製品検索、質疑応答を行うPython製MCPサーバーとクライアント。複数ツールのオーケストレーション、外部API統合、堅牢なエラー処理を実演します。 |
+| [5.10 リアルタイムストリーミング](./mcp-realtimestreaming/README.md) | ストリーミング | 企業やアプリケーションが適時に意思決定するため即時の情報アクセスを必要とする今日のデータ駆動型社会では、リアルタイムのデータストリーミングが不可欠になっています。 |
+| [5.11 リアルタイムWeb検索](./mcp-realtimesearch/README.md) | Web検索 | MCPがAIモデル、検索エンジン、アプリケーション間のコンテキスト管理を標準化することで、リアルタイムWeb検索をどのように変えるかを学びます。 |
+| [5.12 Model Context Protocolサーバー向けEntra ID認証](./mcp-security-entra/README.md) | Entra ID認証 | Microsoft Entra IDは堅牢なクラウドベースのIDおよびアクセス管理ソリューションを提供し、認可されたユーザーとアプリケーションだけがMCPサーバーとやり取りできるようにします。 |
+| [5.13 Microsoft Foundryエージェント統合](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry統合 | Model Context ProtocolサーバーをMicrosoft Foundryエージェントと統合する方法を学び、標準化された外部データソース接続を通じて強力なツールオーケストレーションとエンタープライズAI機能を実現します。 |
+| [5.14 コンテキストエンジニアリング](./mcp-contextengineering/README.md) | コンテキストエンジニアリング | コンテキストの最適化、動的なコンテキスト管理、MCPフレームワーク内で効果的なプロンプトエンジニアリングを行う方法など、MCPサーバーにおけるコンテキストエンジニアリング技法の今後の可能性を学びます。 |
+| [5.15 MCPカスタムトランスポート](./mcp-transport/README.md) | カスタムトランスポート | 特殊なMCP通信シナリオ向けにカスタムトランスポート機構を実装する方法を学びます。 |
+| [5.16 プロトコル機能の詳細](./mcp-protocol-features/README.md) | プロトコル機能 | 進捗通知、リクエストのキャンセル、リソーステンプレート、エラー処理パターンなど、高度なプロトコル機能を習得します。 |
+| [5.17 敵対的マルチエージェント推論](./mcp-adversarial-agents/README.md) | 敵対するエージェント | 対立する立場を持ち、同じMCPツールセットを共有する2つのエージェントを使い、構造化された議論を通じて幻覚を検出し、エッジケースを明らかにし、より適切に確度を調整した出力を生成します。 |
+| [5.18 Foundry Toolboxを使うホスト型エージェント](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **任意（クラウドが必要）.** Microsoft Foundry toolboxからツールを取得し、承認が必要なツールを使う前にユーザーに確認し、toolboxのバージョンを固定してツール検索を使用する、Pythonまたは.NETのホスト型エージェントを構築します。Azureの (有料リソースが必要です). |
+| [5.19 ベータ拡張機能](./mcp-beta-extensions/README.md) | 拡張機能 | **選択科目.** ライフサイクル段階と日付を基準にSkills、Server Cards、Eventsを比較し、ローカルのポーリングモードEventsフィクスチャを実行します。いずれも必須のコア機能ではありません。 |
+| [5.20 Tasks拡張機能：約束ではなくタスクを返す](./mcp-tasks/README.md) | 拡張機能 | Beta Tasks拡張機能をネゴシエートし、時間のかかるツール呼び出しに対して永続的なタスクハンドルを返します。その後、ポーリングし、次を使って入力を渡し、 `tasks/update`キャンセルし、再起動後に再開します。オプトインしない限りTasksは使用されません。 |
+| [5.21 ゲートウェイポリシー：ゲートウェイが実際に転送するリクエストを認可する](./mcp-gateway-policy/README.md) | ゲートウェイ | リクエストのルーティングと `Mcp-Param-*` ヘッダーを本文と照合し、トークンに基づいて認可し、必要に応じてスコープを追加し、W3Cトレースコンテキストを伝播し、失われた書き込みを安全に再試行します。PythonとTypeScriptに加え、任意のAPIMポリシーを使用します。 |
+| [5.22 エンタープライズ認証：このトークンの発行者と対象者は誰か？](./mcp-enterprise-auth/README.md) | エンタープライズ認可 (選択科目) | ローカルの発行者のみを使い、発行者と対象者に基づいて、ユーザー委任、クライアント資格情報、Enterprise-Managed Authorization ID-JAG交換を比較します。Python、TypeScript。 |
+## 実行と検証
 
-> **MCP仕様 2025-11-25の新機能**: 仕様には実験的な<strong>Tasks</strong>（進捗追跡付きの長時間実行操作）、<strong>ツール注釈</strong>（安全性のためのツールの振る舞いに関するメタデータ）、**URLモード誘導**（クライアントからの特定URLコンテンツ要求）、および拡張された<strong>ルート</strong>（ワークスペースコンテキスト管理）が含まれています。詳細は[MCP仕様の変更履歴](https://spec.modelcontextprotocol.io/)を参照してください。
+ローカルのPythonの例を実行するには、PowerShellで `05-AdvancedTopics` を開き、
+仮想環境を作成して有効化します。
 
-## 追加リファレンス
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
 
-最新の高度なMCPトピックについては、以下を参照してください：
-- [MCP Documentation](https://modelcontextprotocol.io/)
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub Repository](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - セキュリティリスクと緩和策
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - ハンズオンセキュリティトレーニング
+クライアントは選択したプロトコル、ツール、リソース、範囲を限定した
+観測結果を出力します。テストコマンドは成功・/失敗の概要を報告します。
+PowerShellのポリシーによって有効化が妨げられる場合は、各コマンドの `.\.venv\Scripts\python.exe`
+代わりに `python` を使用してください。依存関係をインストールできない場合は、
+Pythonのバージョンとパッケージエラーを確認してから再実行してください。
 
-## 主要ポイント
+Python 3.13.14を使ったWindows環境では、stdioクライアントとオフラインノートブックはディスカバリー中にタイムアウトしました。
+を指定せずに `PYTHONUNBUFFERED=1`、示されたとおりに設定すると両方とも実行できました。
+根本原因は不明で、この回避策は
+Python 3.13.17では異なる動作をする可能性があります。それでもディスカバリーがタイムアウトする場合は、
+インプロセスキューの演習を使い、成功した実行として扱わずに失敗を報告してください。
+。
 
-- マルチモーダルのMCP実装はテキスト処理を超えたAI機能を拡張する
-- スケーラビリティはエンタープライズ展開に不可欠であり、水平方向および垂直方向のスケーリングで対応可能
-- 包括的なセキュリティ対策でデータを保護し、適切なアクセス制御を確保
-- Azure OpenAIやMicrosoft AI Foundryなどのプラットフォームとのエンタープライズ統合によりMCPの機能が強化される
-- 高度なMCP実装には最適化されたアーキテクチャと慎重なリソース管理が有益
+この [サンプルインデックス](./samples/README.md) では、各レッスンと実行可能なソースを対応付けています。
+テストでは、クラウド/プロバイダーとの境界をモックした、実際の公式MCPクライアントを使用します。
+この [オフラインノートブック](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+にはクラウド資格情報は不要です。エージェント統合には、Pythonブリッジと
+オフラインのプロトコル演習を使用してください。
+
+**未検証:** ライブのAzure、/Foundry、外部IDプロバイダー、SerpAPI、
+ブローカーのデプロイは、必要なリソースと資格情報を利用できなかったため、ここではテストしていません。
+負荷特性も測定していません。
+ご自身のデプロイ環境で測定してください。
+合成ローカルデータには明示的にラベルを付けており、
+本番環境の代替として使うことはありません。ローカルの算術HTTPの例はセキュリティ保護されたデプロイではありません。保護されたトランスポートにはOAuthサンプルを使用し、現在の
+認可
+[要件を確認してください。](./mcp-security/README.md) 。
+
+## その他の参考資料
+
+MCPの高度なトピックに関する最新情報については、次を参照してください。
+
+- [MCPドキュメント](https://modelcontextprotocol.io/)
+- [MCP仕様 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [GitHubリポジトリ](https://github.com/modelcontextprotocol)
+- [Open Worldwide Application Security Project (（) ）のリスク][owasp] -
+  セキュリティリスクと緩和策
+- [Sherpaセキュリティワークショップ](https://azure-samples.github.io/sherpa/) -
+  実践的なセキュリティトレーニング
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
+
+## 重要なポイント
+
+- マルチモーダルMCPの実装により、AIの機能はテキスト処理の枠を超えて拡張されます
+- 測定に基づく水平・垂直スケーリングでエンタープライズ環境へのデプロイを拡張します
+- 包括的なセキュリティ対策により、データを保護し、適切なアクセス制御を実現します
+- 明示的な境界を通じてAzure OpenAIとMicrosoft Foundryを統合します
+- アーキテクチャを最適化し、リソースを慎重に管理します
 
 ## 演習
 
-特定のユースケースに対するエンタープライズ級のMCP実装を設計してください：
+特定のユースケースについて、エンタープライズグレードのMCP実装を設計してください。
 
-1. ユースケースのマルチモーダル要件を特定する
-2. 機微なデータを保護するためのセキュリティコントロールを概説する
-3. 変動する負荷に対応可能なスケーラブルなアーキテクチャを設計する
+1. ユースケースに必要なマルチモーダル要件を特定する
+2. 機密データを保護するために必要なセキュリティ制御の概要をまとめる
+3. 変動する負荷に対応できるスケーラブルなアーキテクチャを設計する
 4. エンタープライズAIシステムとの統合ポイントを計画する
-5. 潜在的なパフォーマンスボトルネックと緩和策を文書化する
+5. パフォーマンスのボトルネック候補と緩和策を文書化する
 
-## 追加リソース
+## その他のリソース
 
-- [Azure OpenAI Documentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry Documentation](https://learn.microsoft.com/en-us/ai-services/)
+- [Azure OpenAIドキュメント](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
+- [Microsoft Foundryドキュメント](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
-## 次に進むには
+## 次のステップ
 
-このモジュールのレッスンを[5.1 Model Context Protocol（MCP）統合](./mcp-integration/README.md)から開始してください
-
-このモジュールを完了したら、次は[モジュール6: コミュニティと貢献](../06-CommunityContributions/README.md)へ進みましょう
+ステージ3では、まず [OAuth](./mcp-oauth2-demo/README.md)に取り組みます。ステージ5では、
+まず [統合](./mcp-integration/README.md) に取り組むか、レッスン表から選んでください。
+選択したトピックを終えたら、次に進んで
+[コミュニティへの貢献を行ってください。](../06-CommunityContributions/README.md).
 
 ---
 

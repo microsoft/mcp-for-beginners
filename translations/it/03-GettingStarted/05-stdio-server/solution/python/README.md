@@ -1,128 +1,88 @@
-# MCP stdio Server - Soluzione Python
+# Server stdio Python di basso livello
 
-> **⚠️ Importante**: Questa soluzione è stata aggiornata per utilizzare il **trasporto stdio** come raccomandato dalla Specifica MCP 2025-06-18. Il trasporto SSE originale è stato deprecato.
+Questa lezione è in linea con [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Panoramica
+Esplora un server che gestisce richieste di strumenti MCP tramite input e output standard.
+L'host avvia il server come sottoprocesso e scambia messaggi JSON-RPC
+(richieste e risposte strutturate) tramite questi flussi.
 
-Questa soluzione Python dimostra come costruire un server MCP utilizzando il trasporto stdio attuale. Il trasporto stdio è più semplice, più sicuro e offre prestazioni migliori rispetto all'approccio SSE deprecato.
+## Cosa imparerai
+
+Usare gestori di basso livello per elencare gli strumenti e convalidare le chiamate.
 
 ## Prerequisiti
 
-- Python 3.8 o successivo
-- Si consiglia di installare `uv` per la gestione dei pacchetti, vedere [istruzioni](https://docs.astral.sh/uv/#highlights)
+Usa CPython **3.13.17** e **mcp==2.3.0**.
 
-## Istruzioni di configurazione
+## Configurazione ed esecuzione
 
-### Passaggio 1: Creare un ambiente virtuale
+Da questa directory:
 
-```bash
-python -m venv venv
-```
-
-### Passaggio 2: Attivare l'ambiente virtuale
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Passaggio 3: Installare le dipendenze
-
-```bash
-pip install mcp
-```
-
-## Avvio del Server
-
-Il server stdio funziona in modo diverso rispetto al vecchio server SSE. Invece di avviare un server web, comunica tramite stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Importante**: Il server sembrerà bloccarsi - è normale! Sta aspettando messaggi JSON-RPC da stdin.
+Su macOS o Linux, attiva l'ambiente con `source .venv/bin/activate`.
+Il server attende su stdin. Connetti un host MCP moderno usando l'eseguibile Python di questo ambiente e il percorso assoluto di
+Python `server.py`.
+Mantieni l'output diagnostico su stderr: stdout contiene solo JSON-RPC.
+Il server registra su stderr i nomi e i numeri forniti. Usa valori di
+esempio non sensibili e controlla i log prima di condividerli.
 
-## Test del Server
+## Cosa imparerai
 
-### Metodo 1: Utilizzo dell'MCP Inspector (Consigliato)
+Il `Server` riceve `on_list_tools` e `on_call_tool` gestori,
+non decoratori legacy. Espone `add`, `multiply`, `get_greeting`, e
+`get_server_info`a differenza di `MCPServer`deve convalidare
+gli argomenti; questo esempio convalida ogni chiamata rispetto allo schema JSON pubblicizzato.
+Lo schema descrive i nomi e i tipi di argomenti previsti.
+Gli argomenti non validi e gli strumenti sconosciuti generano risultati di errore espliciti.
+Ad esempio, chiamando `add` con `{"a": 5, "b": 3}` restituisce testo `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Esegui i [test Python condivisi](../../../tests/python/README.md) dalla
+radice del repository. Individuano il sottoprocesso effettivo, chiamano ogni strumento e
+controllano i metadati moderni dei risultati e gli errori relativi alle versioni non supportate.
+
+Modello di riferimento: [guida ufficiale ai server di basso livello](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Prova il server
+
+Dopo aver installato i requisiti condivisi per i test, esegui questo comando dalla
+radice del repository nello stesso ambiente Python:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Questo farà:
-1. Avviare il server come sottoprocesso
-2. Aprire un'interfaccia web per il test
-3. Permettere di testare tutti gli strumenti del server in modo interattivo
+I test selezionati dovrebbero essere superati. Avviano un proprio sottoprocesso del server, quindi
+arresta il server nel primo terminale al termine.
 
-### Metodo 2: Test diretto con JSON-RPC
+## Risoluzione dei problemi
 
-Puoi anche testare inviando messaggi JSON-RPC direttamente:
+Se l'importazione non riesce, attiva l'ambiente contenente l'esempio e i requisiti
+condivisi per i test. Se il rilevamento va in timeout su Windows, prova a impostare
+`PYTHONUNBUFFERED=1` nel terminale dei test prima di eseguire di nuovo il comando.
+In PowerShell, impostala con `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Avvia il server: `python server.py`
-2. Invia un messaggio JSON-RPC (esempio):
+## Verifica la tua comprensione
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Cosa deve fare questo gestore di basso livello con gli argomenti degli strumenti? Convalidarli rispetto
+allo schema pubblicizzato prima di eseguire lo strumento.
 
-3. Il server risponderà con gli strumenti disponibili
+## Riepilogo
 
-### Strumenti Disponibili
+Il server convalida gli input degli strumenti e scambia messaggi MCP tramite stdio.
 
-Il server fornisce questi strumenti:
+## Prossimi passi
 
-- **add(a, b)**: Somma due numeri
-- **multiply(a, b)**: Moltiplica due numeri  
-- **get_greeting(name)**: Genera un saluto personalizzato
-- **get_server_info()**: Ottieni informazioni sul server
-
-### Test con Claude Desktop
-
-Per utilizzare questo server con Claude Desktop, aggiungi questa configurazione al tuo `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Differenze Chiave rispetto a SSE
-
-**Trasporto stdio (Attuale):**
-- ✅ Configurazione più semplice - non serve un server web
-- ✅ Maggiore sicurezza - nessun endpoint HTTP
-- ✅ Comunicazione basata su sottoprocessi
-- ✅ JSON-RPC su stdin/stdout
-- ✅ Prestazioni migliori
-
-**Trasporto SSE (Deprecato):**
-- ❌ Richiedeva la configurazione di un server HTTP
-- ❌ Necessitava di un framework web (Starlette/FastAPI)
-- ❌ Gestione di routing e sessioni più complessa
-- ❌ Considerazioni aggiuntive sulla sicurezza
-- ❌ Ora deprecato nella MCP 2025-06-18
-
-## Suggerimenti per il Debug
-
-- Usa `stderr` per il logging (mai `stdout`)
-- Testa con l'Inspector per il debug visivo
-- Assicurati che tutti i messaggi JSON siano delimitati da newline
-- Controlla che il server si avvii senza errori
-
-Questa soluzione segue la specifica MCP attuale e dimostra le migliori pratiche per l'implementazione del trasporto stdio.
+Continua con [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire l'accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa dovrebbe essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un traduttore umano. Non siamo responsabili per eventuali incomprensioni o interpretazioni errate derivanti dall'uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

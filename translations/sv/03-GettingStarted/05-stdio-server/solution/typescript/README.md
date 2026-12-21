@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript-lösning
+# TypeScript-stdio-server
 
-> **⚠️ Viktigt**: Den här lösningen har uppdaterats för att använda **stdio-transport** enligt rekommendationerna i MCP-specifikationen 2025-06-18. Den ursprungliga SSE-transporten har avvecklats.
+Den här lektionen riktar in sig på [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Översikt
+Kör en lokal MCP-server som kommunicerar via standardinmatning och standardutmatning.
+Värden startar servern som en underprocess och utbyter strukturerade JSON-RPC
+förfrågningar och svar via dessa strömmar.
 
-Den här TypeScript-lösningen visar hur man bygger en MCP-server med den aktuella stdio-transporten. Stdio-transporten är enklare, säkrare och ger bättre prestanda än den avvecklade SSE-metoden.
+## Det här får du lära dig
 
-## Förutsättningar
+Upptäck och anropa verktyg med stdio-transporten.
 
-- Node.js 18+ eller senare
-- npm eller yarn som pakethanterare
+## Förkunskaper
 
-## Installationsinstruktioner
+Använd Node.js 26.14.0 LTS och det modulära SDK:t 2.4.0.
+Det här exemplet hör till [stdio-lektionen](../../README.md).
 
-### Steg 1: Installera beroenden
+## Konfigurera och kör
 
-```bash
-npm install
-```
+Från den här katalogen:
 
-### Steg 2: Bygg projektet
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Köra servern
-
-Stdio-servern fungerar annorlunda än den gamla SSE-servern. Istället för att starta en webbserver kommunicerar den via stdin/stdout:
-
-```bash
-npm start
-```
-
-**Viktigt**: Servern kommer att verka "hänga" – detta är normalt! Den väntar på JSON-RPC-meddelanden från stdin.
-
-## Testa servern
-
-### Metod 1: Använd MCP Inspector (Rekommenderas)
-
-```bash
 npm run inspector
 ```
 
-Detta kommer att:
-1. Starta din server som en subprocess
-2. Öppna ett webbgränssnitt för testning
-3. Låta dig testa alla serververktyg interaktivt
+Välj den moderna protokolleran i Inspector. För en kontroll enbart via CLI:
 
-### Metod 2: Direkt testning via kommandoraden
-
-Du kan också testa genom att starta Inspectorn direkt:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Tillgängliga verktyg
+Verktygslistan innehåller `add`, `multiply`, `get_greeting`, och `get_server_info`.
+Till exempel, `add` med `a` inställt på `2` och `b` inställt på `3` returnerar
+`2 + 3 = 5`.
 
-Servern tillhandahåller följande verktyg:
+Om ditt paketregister inte hittar Inspector 2.18.0 kan du använda
+[instruktionerna för att bygga från källkod](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+som ett alternativ enbart via CLI.
 
-- **add(a, b)**: Addera två tal
-- **multiply(a, b)**: Multiplicera två tal  
-- **get_greeting(name)**: Generera en personlig hälsning
-- **get_server_info()**: Hämta information om servern
+Anropa `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, och `get_server_info()`.
+`serveStdio(createServer)` hanterar upptäckt och moderna förfrågningskuvert
+(informationen som medföljer varje förfrågan). SDK:t lägger till wire- `resultType`
+och cachefält för att beskriva hur fullständiga svaren är och om de kan återanvändas; anropare
+initierar inte någon MCP-session. Startdiagnostik skickas till stderr, aldrig stdout.
 
-### Testa med Claude Desktop
+`npm start` väntar på JSON-RPC-indata och öppnar ingen HTTP-port. En värd
+startar vanligtvis den här processen själv. Använd en värd som stöder `2026-07-28`
+upptäckt och lås fast den versionen i stället för att förlita dig på SDK:ts standardversion.
 
-För att använda den här servern med Claude Desktop, lägg till följande konfiguration i din `claude_desktop_config.json`:
+## Felsökning
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Om Inspector inte kan starta servern kontrollerar du att `npm ci` och `npm run build`
+har slutförts i den här katalogen innan du försöker igen.
 
-## Projektstruktur
+## Kontrollera dina kunskaper
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Öppnar `npm start` en HTTP-port? Nej. Servern väntar på stdio-meddelanden.
 
-## Viktiga skillnader från SSE
+## Sammanfattning
 
-**stdio-transport (Nuvarande):**
-- ✅ Enklare installation – ingen HTTP-server behövs
-- ✅ Bättre säkerhet – inga HTTP-endpoints
-- ✅ Kommunikation baserad på subprocess
-- ✅ JSON-RPC via stdin/stdout
-- ✅ Bättre prestanda
+En MCP-värd startar servern som en underprocess och utbyter meddelanden via stdio.
 
-**SSE-transport (Avvecklad):**
-- ❌ Krävde installation av Express-server
-- ❌ Behövde komplex routing och sessionshantering
-- ❌ Fler beroenden (Express, HTTP-hantering)
-- ❌ Ytterligare säkerhetsöverväganden
-- ❌ Nu avvecklad i MCP 2025-06-18
+## Nästa steg
 
-## Utvecklingstips
-
-- Använd `console.error()` för loggning (aldrig `console.log()` eftersom det skriver till stdout)
-- Bygg med `npm run build` innan testning
-- Testa med Inspectorn för visuell felsökning
-- Säkerställ att alla JSON-meddelanden är korrekt formaterade
-- Servern hanterar automatiskt en smidig avstängning vid SIGINT/SIGTERM
-
-Den här lösningen följer den aktuella MCP-specifikationen och visar bästa praxis för implementering av stdio-transport med TypeScript.
+Fortsätt med [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, bör du vara medveten om att automatiserade översättningar kan innehålla fel eller felaktigheter. Det ursprungliga dokumentet på dess originalspråk bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för eventuella missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

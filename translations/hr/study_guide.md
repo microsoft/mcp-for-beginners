@@ -1,356 +1,342 @@
-# Protokol konteksta modela (MCP) za početnike - Vodič za učenje
+# Vodič za učenje MCP-a za početnike
 
-Ovaj vodič za učenje pruža pregled strukture i sadržaja repozitorija za kurikulum "Protokol konteksta modela (MCP) za početnike". Koristite ovaj vodič za učinkovito snalaženje u repozitoriju i maksimalno iskorištavanje dostupnih resursa.
+Prođite pet faza, od razumijevanja MCP-a do izrade, zaštite i primjene
+vlastite integracije. Započnite s [glavnim README-om](./README.md), poslužite se
+donjom mapom lekcija za planiranje učenja, a
+[pojmovnik](./00-Introduction/glossary.md) držite pri ruci za nepoznate pojmove.
 
-## Pregled repozitorija
+Ova lekcija odnosi se na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Specifikacija i poveznice na kurikulum provjerene su
+3. prosinca 2026. Ciljana revizija lekcije ne jamči da je podržavaju svi
+vanjski poslužitelji ili servisi; slijedite napomene o kompatibilnosti za tu lekciju.
 
-Protokol konteksta modela (MCP) je standardizirani okvir za interakcije između AI modela i klijentskih aplikacija. Izvorno stvoren od strane Anthropic-a, MCP sada održava šira MCP zajednica kroz službenu GitHub organizaciju. Ovaj repozitorij pruža sveobuhvatan kurikulum s praktičnim primjerima koda u C#, Java, JavaScript, Python i TypeScript, namijenjen AI programerima, arhitektima sustava i softverskim inženjerima.
+## Odaberite svoj put
 
-## Vizualna karta kurikuluma
+- **Novi ste u MCP-u:** Započnite s [Razumijevanje](#stage-1-understand), a zatim dovršite
+  [Izradu](#stage-2-build), [Zaštitu](#stage-3-secure)i
+  [Primjenu](#stage-4-apply) prije nego što odaberete temu [Daljnjeg istraživanja](#stage-5-go-further) .
+- **Neobavezni ubrzani put:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Procijenjeno trajanje: 180–345 minuta (otprilike 3–6 sati), bez vremena za postavljanje.** Ovaj put
+  preskače lekcije izrade; vratite im se u [2. fazi](#stage-2-build) prije nego što se
+  oslonite na LLM klijente, integracije domaćina ili udaljene prijenose.
+- **Već ste izradili lokalni poslužitelj:** Provjerite kontrolne točke Razumijevanja i Izrade,
+  a zatim započnite sa Zaštitom. Odaberite jedan jezik, a ne svaku implementaciju.
+- **Istražujete bez pristupa oblaku:** Prođite Razumijevanje i vježbe za lokalni
+  poslužitelj/i klijent u dijelu Izrada. Vježbe za pružatelje modela, pružatelje identiteta i
+  implementaciju imaju zasebne preduvjete; nemojte nabavljati servise
+  samo da biste čitali kurikulum.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Prije početka
 
-## Struktura repozitorija
+Za Razumijevanje vam nije potrebno prethodno iskustvo s MCP-om ni račun za oblak. Za Izradu trebate biti vješti u
+uređivanju datoteke i pokretanju naredbe u terminalu na jednom podržanom jeziku.
+Poslužite se uputama [Početak rada](./03-GettingStarted/README.md) kako biste pripremili okruženje za izvođenje
+tog jezika, upravitelj paketa i uređivač. Svaki ogledni README sadrži vlastite
+ovisnosti i naredbe.
 
-Repozitorij je organiziran u dvanaest glavnih sekcija, od kojih se svaka fokusira na različite aspekte MCP-a:
+Domaćin [host](./00-Introduction/glossary.md#host) upravlja pristupom modelu i dozvolama;
+njegovi [klijenti](./00-Introduction/glossary.md#client) komuniciraju s
+[poslužiteljima](./00-Introduction/glossary.md#server). Model može predložiti
+[poziv alata](./00-Introduction/glossary.md#tool) , no nije MCP klijent.
+Započnite s lokalnim kalkulatorom prije povezivanja stvarnih podataka ili alata koji mogu zapisivati podatke.
 
-1. **Uvod (00-Introduction/)**
-   - Pregled Protokola konteksta modela
-   - Zašto je standardizacija važna u AI procesima
-   - Praktične primjene i koristi
+**Razine opisuju potrebne početne vještine:** Početnička razina znači da još niste radili s MCP-om;
+srednja razina znači da možete izraditi i pregledati lokalni alat; napredna razina znači da ga možete i
+testirati te objasniti granice autorizacije.
 
-2. **Osnovni pojmovi (01-CoreConcepts/)**
-   - Klijent-poslužitelj arhitektura
-   - Ključne komponente protokola
-   - Obrasci slanja poruka u MCP-u
-   - Trenutna specifikacija: [Što je promijenjeno u MCP-u: specifikacija 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — bezdržavni protokolarni jezgra, okviri za proširenja te ukidanja korijena/sampling/logiranja
+**Sva su vremena procjene za planiranje, a ne izmjerena vremena dovršetka.** Predvidite
+20–40 minuta za čitanje koncepta ili studije slučaja, 45–90 minuta za uobičajenu
+praktičnu lekciju i 60–120 minuta za naprednu integraciju. Iznimke su
+navedene u nastavku. Procjene ne uključuju instalaciju okruženja za izvođenje, preuzimanja, postavljanje usluga u oblaku
+ni otklanjanje poteškoća. Navigacijski indeksi i alternativna rješenja na drugim jezicima
+nisu dodatne lekcije s procijenjenim trajanjem.
 
-3. **Sigurnost (02-Security/)**
-   - Sigurnosne prijetnje u sustavima temeljenim na MCP-u
-   - Najbolje prakse za osiguranje implementacija
-   - Strategije autentifikacije i autorizacije
-   - Praktični [primjer autorizacije CIMD i DCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Sveobuhvatna dokumentacija sigurnosti**:
-     - Najbolje sigurnosne prakse MCP-a
-     - Vodič za implementaciju Azure Content Safety
-     - Kontrole i tehnike sigurnosti MCP-a
-     - Brzi pregled najboljih praksi MCP-a
-   - **Ključne teme sigurnosti**:
-     - Napadi ubrizgavanja naredbi i trovanje alata
-     - Otimačina sesije i problemi zbunjenog zastupnika
-     - Ranljivosti prijenosa tokena
-     - Prekomjerna dopuštenja i kontrola pristupa
-     - Sigurnost opskrbnog lanca za AI komponente
-     - Integracija Microsoft Prompt Shields
+## Put učenja u pet faza
 
-4. **Početak rada (03-GettingStarted/)**
-   - Postavljanje okoline i konfiguracija
-   - Izrada osnovnih MCP poslužitelja i klijenata
-   - Integracija s postojećim aplikacijama
-   - Sadrži sekcije za:
-     - Prvu implementaciju poslužitelja
-     - Razvoj klijenata
-     - Integracija LLM klijenta
-     - Integracija s VS Code
-     - Poslužitelj poslanih događaja (SSE)
-     - Napredna uporaba poslužitelja
-     - HTTP streaming
-     - Integracija AI Toolkit-a
-     - Strategije testiranja
-     - Smjernice za implementaciju
+| Faza | Cilj | Spremni ste nastaviti kada možete... |
+| --- | --- | --- |
+| [1. Razumijevanje](#stage-1-understand) | Objasniti protokol i njegove granice | Razlikovati domaćina, klijenta, poslužitelj, alat, resurs i upit. |
+| [2. Izrada](#stage-2-build) | Pokrenuti i pregledati lokalni poslužitelj i klijent | Pozvati alat, pregledati njegove argumente i rezultat te objasniti prijenos. |
+| [3. Zaštita](#stage-3-secure) | Zaštititi pristup prije dijeljenja integracije | Razlikovati autentifikaciju od autorizacije i odbiti neovlaštenu operaciju. |
+| [4. Primjena](#stage-4-apply) | Testirati i koristiti integraciju u stvarnom scenariju | Pokazati uspješno testiranje, objasniti pogrešku i obrazložiti kontrole implementacije. |
+| [5. Daljnje istraživanje](#stage-5-go-further) | Odabrati specijalizaciju ili dati doprinos | Dovršiti odabrani smjer i dokumentirati njegove pretpostavke i ograničenja. |
 
-5. **Praktična implementacija (04-PracticalImplementation/)**
-   - Korištenje SDK-a u različitim programskim jezicima
-   - Tehnike otklanjanja pogrešaka, testiranja i validacije
-   - Izrada ponovo iskoristivih predložaka promptova i tijekova rada
-   - Primjeri projekata s implementacijama
+Svaka lekcija pripada jednoj **matičnoj fazi** u nastavku. Brojevi mapa ostaju nepromijenjeni:
+redoslijed učenja ne odgovara jednostavno redoslijedu direktorija. Pomoćni primjeri i rješenja
+u README-ovima pripadaju istoj fazi kao i nadređena lekcija. Reference i
+pojmovnik mogu se ponovno pregledati u bilo kojoj fazi.
 
-6. **Napredne teme (05-AdvancedTopics/)**
-   - Tehnike inženjeringa konteksta
-   - Integracija Foundry agenta
-   - Višemodalni AI tijekovi rada
-   - Demonstracije OAuth2 autentifikacije
-   - Mogućnosti pretraživanja u stvarnom vremenu
-   - Streaming u stvarnom vremenu
-   - Implementacija korijenskih konteksta
-   - Strategije usmjeravanja
-   - Tehnike uzorkovanja
-   - Pristupi skaliranju
-   - Sigurnosni aspekti
-   - Integracija sigurnosti Entra ID-a
-   - Integracija web pretraživanja
-   - Protivničko multi-agentno rezoniranje (obrasci debate)
+## 1. faza: Razumijevanje
 
-7. **Doprinosi zajednice (06-CommunityContributions/)**
-   - Kako pridonijeti kodom i dokumentacijom
-   - Suradnja putem GitHuba
-   - Unapređenja i povratne informacije potaknute zajednicom
-   - Korištenje raznih MCP klijenata (Claude Desktop, Cline, VSCode)
-   - Rad s popularnim MCP poslužiteljima uključujući generiranje slika
+**Početna razina:** Nije potrebno iskustvo s MCP-om. **Razina:** Početnička.
+Čitajte ovim redoslijedom; pojmovnik koristite kao referencu, a ne kao gradivo za učenje napamet.
 
-8. **Lekcije iz rane primjene (07-LessonsfromEarlyAdoption/)**
-   - Implementacije iz stvarnog svijeta i priče o uspjehu
-   - Izgradnja i implementacija rješenja temeljenih na MCP-u
-   - Trendovi i buduća karta puta
-   - **Vodič za Microsoft MCP poslužitelje**: Sveobuhvatan vodič za 10 Microsoft MCP poslužitelja spremnih za produkciju, uključujući:
-     - Microsoft Learn Docs MCP poslužitelj
-     - Azure MCP poslužitelj (15+ specijaliziranih konektora)
-     - GitHub MCP poslužitelj
-     - Azure DevOps MCP poslužitelj
-     - MarkItDown MCP poslužitelj
-     - SQL Server MCP poslužitelj
-     - Playwright MCP poslužitelj
-     - Dev Box MCP poslužitelj
-     - Microsoft Foundry MCP poslužitelj
-     - Microsoft 365 Agents Toolkit MCP poslužitelj
+| Redoslijed | Lekcija | Procijenjeno trajanje |
+| --- | --- | --- |
+| 1 | [00 Uvod](./00-Introduction/README.md) | 20–40 min |
+| 2 | [01 Osnovni pojmovi](./01-CoreConcepts/README.md) | 20–40 min |
+| 3 | [Specifikacija 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 min |
 
-9. **Najbolje prakse (08-BestPractices/)**
-   - Podešavanje performansi i optimizacija
-   - Dizajniranje otpornog MCP sustava
-   - Strategije testiranja i otpornosti
+**Kontrolna točka:** Opišite kako domaćin koristi klijent za pozivanje poslužitelja i navedite
+po jedan primjer za [resurs](./00-Introduction/glossary.md#resource),
+[predložak upita](./00-Introduction/glossary.md#prompt), i alat. Objasnite zašto opis alata
+ne daje dozvolu za njegovo izvršavanje. Nastavite na Izradu.
 
-10. **Studije slučaja (09-CaseStudy/)**
-    - **Sedam sveobuhvatnih studija slučaja** koje pokazuju svestranost MCP-a u različitim scenarijima:
-    - **Azure AI Travel Agents**: Orkestracija više agenata s Azure OpenAI i AI pretraživanjem
-    - **Integracija Azure DevOps-a**: Automatizacija tokova rada s ažuriranjima podataka s YouTubea
-    - **Prikupljanje dokumenata u stvarnom vremenu**: Python konzolni klijent s HTTP streamingom
-    - **Interaktivni generator plana učenja**: Chainlit web aplikacija s konverzacijskom AI
-    - **Dokumentacija unutar uređivača**: Integracija VS Codea s GitHub Copilot tijekovima rada
-    - **Upravljanje Azure API-jem**: Enterprise integracija API-ja s kreiranjem MCP poslužitelja
-    - **GitHub MCP registar**: Razvoj ekosustava i platforma za agentsku integraciju
-    - Primjeri implementacija obuhvaćaju enterprise integraciju, produktivnost programera i razvoj ekosustava
+## 2. faza: Izrada
 
-11. **Praktične radionice (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Sveznajuće praktične radionice koje povezuju MCP s AI Toolkitom
-    - Izrada inteligentnih aplikacija koje povezuju AI modele s alatima iz stvarnog svijeta
-    - Praktični moduli koji pokrivaju osnove, razvoj prilagođenih poslužitelja i strategije produkcijske implementacije
-    - **Struktura laboratorija**:
-      - Laboratorij 1: Osnove MCP poslužitelja
-      - Laboratorij 2: Napredni razvoj MCP poslužitelja
-      - Laboratorij 3: Integracija AI Toolkita
-      - Laboratorij 4: Produkcijska implementacija i skaliranje
-    - Pristup učenju kroz laboratorije s uputama korak po korak
+**Početna razina:** Uspješno prošli kontrolnu točku Razumijevanja i konfigurirali jedno programsko okruženje.
+**Razina:** Početnička. Započnite s
+[postavljanjem okruženja](./03-GettingStarted/README.md), a zatim slijedite osnovni redoslijed.
+Za LLM klijent potrebna je konfiguracija pružatelja usluge opisana u toj lekciji;
+nemojte stavljati vjerodajnice u izvorne datoteke.
 
-12. **Laboratoriji integracije baze podataka MCP poslužitelja (11-MCPServerHandsOnLabs/)**
-    - **Sveobuhvatni put učenja kroz 13 laboratorija** za izgradnju MCP poslužitelja spremnih za produkciju s PostgreSQL integracijom
-    - **Primjena analitike trgovine u stvarnom svijetu** koristeći Zava Retail slučaj
-    - **Enterprise obrasci** uključujući sigurnost na razini retka (RLS), semantičko pretraživanje i višekorisnički pristup podacima
-    - **Potpuna struktura laboratorija**:
-      - **Laboratoriji 00-03: Osnove** - Uvod, arhitektura, sigurnost, postavljanje okoline
-      - **Laboratoriji 04-06: Izgradnja MCP poslužitelja** - Dizajn baze podataka, implementacija MCP poslužitelja, razvoj alata
-      - **Laboratoriji 07-09: Napredne značajke** - Semantičko pretraživanje, testiranje i otklanjanje pogrešaka, integracija s VS Codeom
-      - **Laboratoriji 10-12: Produkcija i najbolje prakse** - Implementacija, nadzor, optimizacija
-    - **Obuhvaćene tehnologije**: FastMCP okvir, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Ishodi učenja**: MCP poslužitelji spremni za produkciju, obrasci integracije baze podataka, AI podržana analitika, sigurnost na razini poduzeća
+| Redoslijed | Lekcija | Procijenjeno trajanje |
+| --- | --- | --- |
+| 1 | [03.01 Vaš prvi poslužitelj](./03-GettingStarted/01-first-server/README.md) | 45–90 min |
+| 2 | [03.02 Klijent](./03-GettingStarted/02-client/README.md) | 45–90 min |
+| 3 | [03.03 Klijent s LLM-om](./03-GettingStarted/03-llm-client/README.md) | 45–90 min |
+| 4 | [03.04 Integracija s VS Codeom](./03-GettingStarted/04-vscode/README.md) | 45–90 min |
+| 5 | [03.05 stdio prijenos](./03-GettingStarted/05-stdio-server/README.md) | 45–90 min |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 min |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 min |
+| Neobavezno | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 min |
+| Neobavezno | [03.12 Konfiguriranje domaćina MCP-a](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 min |
+| Neobavezno – potreban je oblak | [03.16 Što je Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, plaćeni resursi) | 30–45 min |
 
-13. **Alati (12-tooling/)**
-    - Naučite kako koristiti MCP u Copilot aplikaciji i drugim alatima
+Za 03.02, [cjeloviti primjeri klijenta](./03-GettingStarted/02-client/complete_examples.md)
+neobavezni su pomoćni materijali, a ne još jedan vremenski ograničen korak u osnovnom planu.
 
-## Dodatni resursi
+Neobavezne su lekcije alternativna praksa s alatima/domaćina, a ne preduvjeti
+za sve kasnije lekcije. Provjerite navedene zahtjeve za uređivač i račun.
+Ako nemate račun kod pružatelja modela, najprije dovršite rad s lokalnim poslužiteljem/i klijentom
+te prijenosom, a LLM vježbi vratite se poslije.
 
-Repozitorij uključuje prateće resurse:
+Za Inspector koristite zakrpano izdanje 2.18.0 i odaberite suvremeni protokol.
+Ako ta verzija nije dostupna u vašem registru,
+[vodič za Inspector](./03-GettingStarted/13-mcp-inspector/README.md) sadrži poveznicu na
+alternativni CLI izgrađen iz izvornog koda. Nemojte umjesto njega koristiti zahvaćeno izdanje 2.17.0.
 
-- **Mapa s slikama**: Sadrži dijagrame i ilustracije korištene kroz cijeli kurikulum
-- **Prijevodi**: Podrška za više jezika s automatiziranim prijevodima dokumentacije
-- **Službeni MCP resursi**:
-  - [MCP dokumentacija](https://modelcontextprotocol.io/)
-  - [MCP specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub repozitorij](https://github.com/modelcontextprotocol)
+**Kontrolna točka:** Pozovite kalkulator putem klijenta, pregledajte rezultat
+i objasnite razliku između [stdio](./00-Introduction/glossary.md#stdio) i
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+Ako vam je korisno, sada isprobajte lokalne provjere iz lekcije [03.08 Testiranje](./03-GettingStarted/08-testing/README.md)
+; njezina je matična faza Primjena. Primjere bez autentifikacije koristite lokalno,
+a zatim prije korištenja osjetljivih podataka ili dijeljenja poslužitelja nastavite na Zaštitu.
 
-## Kako koristiti ovaj repozitorij
+## 3. faza: Zaštita
 
-1. **Sekvencijalno učenje**: Slijedite poglavlja redom (00 do 11) za strukturirano učenje.
-2. **Fokus na programski jezik**: Ako ste zainteresirani za određeni programski jezik, istražite direktorije uzoraka za implementacije u vašem preferiranom jeziku.
-3. **Praktična implementacija**: Počnite sa sekcijom "Početak rada" kako biste postavili okruženje i kreirali svoj prvi MCP poslužitelj i klijenta.
-4. **Napredno istraživanje**: Kad savladate osnove, zaronite u napredne teme za širenje znanja.
-5. **Angažman u zajednici**: Pridružite se MCP zajednici putem GitHub diskusija i Discord kanala kako biste se povezali s stručnjacima i kolegama programerima.
+**Početna razina:** Uspješno prošli kontrolnu točku Izrade. **Razina:** Srednja za praktični rad;
+pregled sigurnosti prikladan je i za početnike. Pomoćna štiva imaju
+vlastite razine navedene u nastavku.
+Pročitajte pregled prije dodavanja vjerodajnica u aplikaciju.
 
-## MCP klijenti i alati
+| Redoslijed | Lekcija | Procijenjeno trajanje |
+| --- | --- | --- |
+| 1 | [02 Pregled sigurnosti](./02-Security/README.md) | 20–40 min |
+| 2 | [03.11 Jednostavna autentifikacija](./03-GettingStarted/11-simple-auth/README.md) | 60–120 min |
+| 3 | [05 Autorizacija OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 min |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 min |
 
-Kurikulum pokriva razne MCP klijente i alate:
+Vježba s Entra ID-om zahtijeva konfiguraciju aplikacije/za klijenta opisanu u njezinu
+README-u. Ako nemate potreban pristup, proučite dizajn bez postavljanja resursa.
+Osnovna autentifikacija ili samostalna demonstracija
+[JWT-a](./00-Introduction/glossary.md#json-web-token-jwt) nije zamjena
+za HTTP tijek autorizacije MCP-a.
 
-1. **Službeni klijenti**:
-   - Visual Studio Code
-   - MCP u Visual Studio Codeu
-   - Claude Desktop
-   - Claude u VSCode-u
-   - Claude API
+Po potrebi koristite ova pomoćna štiva; sva pripadaju fazi Zaštita. Kontrolni popisi za poduzeća
+neobavezne su reference, a ne preduvjeti za prvi lokalni poslužitelj.
 
-2. **Klijenti zajednice**:
-   - Cline (terminalski baziran)
-   - Cursor (uređivač koda)
-   - ChatMCP
-   - Windsurf
+| Štivo ili vježba | Razina | Procijenjeno trajanje |
+| --- | --- | --- |
+| [Najbolje sigurnosne prakse](./02-Security/mcp-security-best-practices.md) | Srednja do napredna | 30 min |
+| [Sigurnosne kontrole](./02-Security/mcp-security-controls.md) | Napredna | 40 min |
+| [Brzi pregled najboljih praksi](./02-Security/mcp-best-practices.md) | Srednja | 30 min |
+| [Osnove usluge Azure Content Safety](./02-Security/azure-content-safety.md) | Početna do srednja | 20 min |
+| [Implementacija usluge Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (referenca za dizajn) | Srednja | 20 min |
+| [Usporedba CIMD-a i naslijeđenog DCR-a](./02-Security/samples/cimd-dcr-auth/README.md) | Napredna | 60–120 min |
 
-3. **Alati za upravljanje MCP-om**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) opisuje
+metapodatke klijenta; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+zastarjela je alternativa za registraciju.
 
-## Popularni MCP poslužitelji
+**Kontrolna točka:** Objasnite razliku između [autentifikacije](./00-Introduction/glossary.md#authentication)
+i [autorizacije](./00-Introduction/glossary.md#authorization), odredite
+za koju je uslugu namijenjen pristupni token i pokažite odbijanje
+neovlaštenog zahtjeva u lokalnoj vježbi. Lekcije o OAuthu i Entra ID-u nalaze se
+ovdje iako su pohranjene u modulu 05. Ponovno ih pregledajte prije lekcije o
+implementaciji i svake integracije iz smjera Daljnje istraživanje koja ovisi o identitetu.
 
-Repozitorij uvodi razne MCP poslužitelje, uključujući:
+## 4. faza: Primjena
 
-1. **Službeni Microsoft MCP poslužitelji**:
-   - Microsoft Learn Docs MCP poslužitelj
-   - Azure MCP poslužitelj (15+ specijaliziranih konektora)
-   - GitHub MCP poslužitelj
-   - Azure DevOps MCP poslužitelj
-   - MarkItDown MCP poslužitelj
-   - SQL Server MCP poslužitelj
-   - Playwright MCP poslužitelj
-   - Dev Box MCP poslužitelj
-   - Microsoft Foundry MCP poslužitelj
-   - Microsoft 365 Agents Toolkit MCP poslužitelj
+**Početna razina:** Uspješno prošli kontrolnu točku Zaštite. **Razina:** Srednja.
+Vratite se u modul 03 radi testiranja i implementacije, zatim primijenite te vještine u
+modulu 04, proučite pouzdanost u modulu 08 i odaberite studiju slučaja iz modula 09.
+Implementacija zahtijeva preduvjete specifične za platformu, navedene u lekciji, te može
+uzrokovati troškove; dizajn implementacije nije dokaz da je okruženje spremno.
 
-2. **Službeni referentni poslužitelji**:
-   - Datotečni sustav
-   - Fetch
-   - Memory
-   - Sekvencijalno razmišljanje
+| Redoslijed | Lekcija | Procijenjeno trajanje |
+| --- | --- | --- |
+| 1 | [03.08 Testiranje](./03-GettingStarted/08-testing/README.md) | 45–90 min |
+| 2 | [03.09 Implementacija](./03-GettingStarted/09-deployment/README.md) | 60–120 min |
+| 3 | [04 Praktična implementacija](./04-PracticalImplementation/README.md) | 60–120 min |
+| 4 | [04 Paginacija](./04-PracticalImplementation/pagination/README.md) | 45–90 min |
+| Neobavezna vježba | [04 Predmemoriranje](./04-PracticalImplementation/caching/README.md) | 30–45 min |
+| 5 | [08 Najbolje prakse](./08-BestPractices/README.md) | 20–40 min |
+| Neobavezna vježba | [08 Pomoćni procesi za pouzdanost](./08-BestPractices/reliability-sidecars/README.md) | 60–120 min |
+| Neobavezna vježba | [08 Dizajn alata](./08-BestPractices/tool-design/README.md) | 60–90 min |
+| 6 | [09 Pregled studija slučaja](./09-CaseStudy/README.md) | 20–40 min |
 
-3. **Generiranje slika**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Odaberite studiju slučaja nakon osnovnih vježbi. Riječ je o alternativama, a ne o
+zahtjevu da implementirate svaki navedeni servis:
 
-4. **Razvojni alati**:
-   - Git MCP
-   - Kontrola terminala
-   - Asistent za kod
+| Studija slučaja | Procijenjeno trajanje |
+| --- | --- |
+| [Putničke agencije](./09-CaseStudy/travelagentsample.md) | 20–40 min |
+| [Azure DevOps i YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 min |
+| [Dohvaćanje dokumentacije, planovi učenja i integracija s uređivačem](./09-CaseStudy/docs-mcp/README.md) | 45–90 min |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 min |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 min |
+| [Objavljivanje na društvenim mrežama](./09-CaseStudy/publora-social-publishing.md) | 20–40 min |
 
-5. **Specijalizirani poslužitelji**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Kontrolna točka:** Pokrenite provjere za odabrani primjer, objasnite jedan očekivani
+neuspjeh i utvrdite njegove zahtjeve za vanjskim uslugama i dozvolama.
+Prije dijeljenja vratite se na stavku Secure i ponovite Testing nakon promjena konfiguracije.
+Nastavite s granom Go further; ne morate dovršiti svaku granu.
 
-## Doprinosi
+## Faza 5: Go further
 
-Ovaj repozitorij pozdravlja doprinose zajednice. Pogledajte sekciju Doprinosi zajednice za upute kako učinkovito pridonijeti MCP ekosustavu.
+**Ulazna točka:** Primijenite kontrolnu točku i preduvjete navedene u nastavku za granu.
+Odaberite teme koje podupiru vaš cilj umjesto da napredne lekcije čitate
+redoslijedom u direktoriju. Kazalo [naprednih tema](./05-AdvancedTopics/README.md)
+i [kazalo primjera](./05-AdvancedTopics/samples/README.md) povezuju štivo s njihovim
+implementacijama. OAuth i Entra i dalje su dio stavke Secure.
 
-----
+### Proširite svoju implementaciju
 
-*Ovaj vodič za učenje posljednji put je ažuriran 9. rujna 2026. godine. Odražava MCP
-Specifikaciju `2026-07-28`, trenutno revidirani protokol. Neki praktični
-primjeri ostaju eksplicitno verzionirani na `2025-11-25` dok njihovi SDK-i i alati
-usvajaju bezdržavne protokolarne API-je.*
+**Razina:** Napredno. Kao polazište upotrijebite lokalni poslužitelj koji ste testirali.
+Za teme koje ovise o pružatelju potrebni su vjerodajnice i resursi navedeni u svakoj
+lekciji; izravno generiranje kod pružatelja nije zastarjela značajka MCP Sampling.
+Za vježbu izravnog generiranja odaberite podržanu implementaciju kompatibilnu
+s API-jem Responses i postavkama reasoning-effort. Provjerite preduvjete i troškove lekcije;
+za lokalne testove nije potreban račun u oblaku.
+
+| Lekcija | Dodatni preduvjet ili fokus | Procijenjeno vrijeme |
+| --- | --- | --- |
+| [03.10 Napredna upotreba poslužitelja](./03-GettingStarted/10-advanced/README.md) | Alati, resursi i upiti | 60–120 min |
+| [03.14 Zatražite unos od korisnika ili modela (premješteno)](./03-GettingStarted/14-sampling/README.md) | Zadržano za stare oznake; vodi na 3.18 (zatražite unos od korisnika) i 5.6 ili 3.3 (zatražite unos od modela) | 5 min |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Kompatibilno okruženje s podrškom za Apps | 60–120 min |
+| [03.16 Što je Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (neobavezno – potreban je oblak) | Pretplata na Azure i projekt Foundry s alatom toolbox (plaćeni resursi) | 30–45 min |
+| [03.17 Stateless zahtjevi i eksplicitni identifikatori](./03-GettingStarted/17-stateless-core/README.md) | Prve lekcije o poslužitelju/i klijentu; Python, TypeScript ili C# (priključci za Java i Rust obrađuju samo osnovnu razmjenu); nije potrebna ovisnost o oblaku | 45–60 min |
+| [03.18 Višekružni unos korisnika](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless zahtjevi; Python, TypeScript ili C#; neosjetljivi lokalni unos; način rada URL u Pythonu, uz klijent za usklađenost načina URL u Javi | 45–60 min |
+| [03.19 Pretplate i događaji promjena](./03-GettingStarted/19-subscriptions/README.md) | Stateless zahtjevi i vježba predmemoriranja; samo Python; nije potrebna ovisnost o oblaku | 30–45 min |
+| [03.20 Migrirajte peer iz studenog i dokažite koji se protokol koristio](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Stateless zahtjevi; vježba u Pythonu, uz kartice za migraciju za Python, TypeScript, C#, Javu i Rust; nije potrebna ovisnost o oblaku | 60–75 min |
+| [05 Integracija s Azureom](./05-AdvancedTopics/mcp-integration/README.md) | Konfiguracija Azurea za rad uživo | 60–120 min |
+| [05 Multimodalnost](./05-AdvancedTopics/mcp-multi-modality/README.md) | Podrška/pružatelja modela za odabrane medije | 60–120 min |
+| [05 Dodatak o dizajnu implementacije OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (neobavezno) | [Lokalna lekcija o OAuthu](./05-AdvancedTopics/mcp-oauth2-demo/README.md) i [studije slučaja](./09-CaseStudy/README.md) | 60–120 min |
+| [05 Eksplicitni kontekst](./05-AdvancedTopics/mcp-root-contexts/README.md) | URI-ji resursa i autorizacija | 60–120 min |
+| [05 Usmjeravanje](./05-AdvancedTopics/mcp-routing/README.md) | Obrada zahtjeva i sheme alata | 60–120 min |
+| [05 Izravan poziv modela](./05-AdvancedTopics/mcp-sampling/README.md) | Eksplicitna konfiguracija pružatelja modela, ograničenja troškova i pristanak | 60–120 min |
+| [05 Skaliranje](./05-AdvancedTopics/mcp-scaling/README.md) | Primijenite lekcije o pouzdanosti i implementaciji | 60–120 min |
+| [05 Ojačavanje sigurnosti](./05-AdvancedTopics/mcp-security/README.md) | Najprije ponovite Secure | 60–120 min |
+| [05 Primjer alata za pretraživanje weba](./05-AdvancedTopics/web-search-mcp/README.md) | Vjerodajnice za SerpAPI za pretraživanje uživo | 60–120 min |
+| [05 Strujanje u stvarnom vremenu](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP i otkazivanje | 60–120 min |
+| [05 Pretraživanje u stvarnom vremenu](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Tijek rada pretraživanja i obrada rezultata | 60–120 min |
+| [05 Integracija agenta Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Konfiguracija Foundryja za integraciju uživo | 60–120 min |
+| [05 Inženjering konteksta](./05-AdvancedTopics/mcp-contextengineering/README.md) | Eksplicitni kontekst i rezultati alata | 60–120 min |
+| [05 Prilagođeni prijenosi](./05-AdvancedTopics/mcp-transport/README.md) | Standardni prijenosi i JSON-RPC | 60–120 min |
+| [05 Značajke protokola](./05-AdvancedTopics/mcp-protocol-features/README.md) | Otkrivanje, metapodaci i pogreške | 60–120 min |
+| [05 Adverzarno rezoniranje s više agenata](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Orkestracija agenata i ograničen pristup alatima | 60–120 min |
+| [05.18 Agent s hostingom i Foundry Toolboxom](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (neobavezno – potreban je oblak) | Lekcija 03.16; pretplata na Azure, projekt Foundry s alatom toolbox i implementirani model (plaćeni resursi); samo Python ili .NET | 60–90 min |
+| [05.19 Beta proširenja: Skills, Server Cards i Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (izborno) | Značajke protokola; samo Python; lokalni primjer Events u načinu rada poll | 45–60 min |
+| [05.20 Proširenje Tasks: vrati zadatak, a ne obećanje](./05-AdvancedTopics/mcp-tasks/README.md) | Značajke protokola; Python ili C#; lokalno spremište zadataka | 60–75 min |
+| [05.21 Pravila pristupnika: autorizirajte zahtjev koji pristupnik doista prosljeđuje](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Stateless zahtjevi i osnove OAutha; Python ili TypeScript; lokalni izdavatelj; neobavezno pravilo APIM-a nije primijenjeno | 75–90 min |
+| [05.22 Autentifikacija u poduzeću: tko je izdao ovaj token i kome je namijenjen?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Osnove OAutha i [sigurnosna lekcija](./02-Security/README.md); Python ili TypeScript; samo lokalni izdavatelji, bez zakupnika Entra ili Okta | 60–90 min |
+
+### Učite od zajednice
+
+**Razina:** Srednje. Pripremite konkretno pitanje ili malu izmjenu za raspravu.
+Pročitajte 06, a zatim 07; vodič za poslužitelj upotrijebite kao referencu, a ne kao preporuku
+svake navedene integracije.
+
+| Lekcija | Procijenjeno vrijeme |
+| --- | --- |
+| [06 Doprinosi zajednice](./06-CommunityContributions/README.md) | 20–40 min |
+| [06 Otkrivanje nije isto što i povjerenje](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 min |
+| [07 Lekcije iz ranog prihvaćanja](./07-LessonsfromEarlyAdoption/README.md) | 20–40 min |
+| [07 Microsoftov vodič za MCP poslužitelje](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 min |
+
+### Izradite cjelovit tijek rada
+
+**Razina:** Srednje. Slijedite
+[preduvjete modula 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+za Python, Git, uređivač i odabrane vježbe s preglednikom/i modelom.
+Dovršite ove vježbe redom:
+
+| Vježba | Procijenjeno vrijeme |
+| --- | --- |
+| [10.1 Istražite modele i agente](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 min |
+| [10.2 Povežite agenta preglednika](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 min |
+| [10.3 Izradite poslužitelj za vremensku prognozu](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 min |
+| [10.4 Automatizirajte tijek rada razvoja](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 min |
+
+### Dodajte dohvaćanje iz baze podataka
+
+**Razina:** Napredno. Upotrijebite
+[pregled vježbe za baze podataka i RAG](./11-MCPServerHandsOnLabs/README.md)
+kako biste odabrali izvanmrežne vježbe ili konfigurirani PostgreSQL/rad na Azureu.
+Učite [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+i [ugradnje](./00-Introduction/glossary.md#embedding) kao koncepte aplikacija,
+a ne kao dodatne primitive MCP-a. Slijedite vježbe redom; zajedno čine jednu aplikaciju.
+
+| Vježba | Procijenjeno vrijeme |
+| --- | --- |
+| [11.00 Uvod](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 min |
+| [11.01 Arhitektura](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 min |
+| [11.02 Sigurnost](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 min |
+| [11.03 Postavljanje](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 min |
+| [11.04 Baza podataka](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 min |
+| [11.05 MCP poslužitelj](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 min |
+| [11.06 Alati](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 min |
+| [11.07 Semantičko pretraživanje](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 min |
+| [11.08 Testiranje](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 min |
+| [11.10 Implementacija](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 min |
+| [11.10 Izborno: dvije stvarne replike](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 min |
+| [11.11 Praćenje](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 min |
+| [11.12 Najbolji postupci](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 min |
+
+### Istražite drugo okruženje
+
+**Razina:** Srednje. Upotrijebite
+[pregled alata](./12-tooling/README.md) i prije povezivanja poslužitelja provjerite podržanu reviziju
+protokola i model dozvola tog okruženja.
+
+| Lekcija | Procijenjeno vrijeme |
+| --- | --- |
+| [12.01 MCP u aplikaciji GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45–90 min |
+
+**Kontrolna točka:** Objasnite što dodaje odabrana grana, ponovite njezinu lokalnu
+vježbu kad je dostupna i razlikujte lokalne testne podatke od ponašanja
+pružatelja uživo. Vratite se na Testing i Secure kad god promijenite prijenose,
+vjerodajnice, pristup podacima ili nuspojave.
+
+## Nastavite učiti
+
+Za definicije upotrijebite [pojmovnik](./00-Introduction/glossary.md) , za smjernice o protokolu
+[službenu dokumentaciju MCP-a](https://modelcontextprotocol.io/) te za razvoj SDK-ova i specifikacije
+organizaciju MCP na GitHubu [.](https://github.com/modelcontextprotocol)
+Za doprinos manjim poboljšanjima slijedite
+
+ove upute:
+[Doprinosi zajednice](./06-CommunityContributions/README.md).
+Nastavni program sadrži primjere specifične za pojedine jezike, ilustracije izvornog koda i
+automatski generirane prijevode; za izmjene izvornog koda počnite engleskom lekcijom i njezinom oglednom
+datotekom README.
 
 ---
 

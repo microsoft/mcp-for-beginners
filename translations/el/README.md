@@ -1,34 +1,221 @@
+# Πρωτόκολλο περιβάλλοντος μοντέλου (MCP) για αρχάριους
+
 ![MCP-for-beginners](../../translated_images/el/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+[![Συνεισφέροντες στο GitHub](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![Ζητήματα GitHub](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![Αιτήματα έλξης GitHub](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![Καλώς ήρθαν τα PR](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![Κορυφαία MCP](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
-
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-Ακολουθήστε αυτά τα βήματα για να ξεκινήσετε να χρησιμοποιείτε αυτούς τους πόρους:
-1. **Κάντε Fork το Αποθετήριο**: Κάντε κλικ στο [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **Κλωνοποιήστε το Αποθετήριο**:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **Ενώστε τη** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+[![Παρατηρητές GitHub](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![Διακλαδώσεις GitHub](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![Αστέρια GitHub](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
-### 🌐 Υποστήριξη Πολυγλωσσικότητας
+[![Discord του Microsoft Foundry](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-#### Υποστηρίζεται μέσω GitHub Action (Αυτοματοποιημένο & Πάντοτε Ενημερωμένο)
+Αυτό το πρόγραμμα σπουδών ανοιχτού κώδικα εισάγει τις βασικές αρχές του Πρωτοκόλλου περιβάλλοντος μοντέλου (MCP) μέσα από πρακτικά παραδείγματα σε πολλές γλώσσες, σε .NET (C#), Java, TypeScript, JavaScript, Rust και Python. Είναι σχεδιασμένο για προγραμματιστές και εστιάζει σε πρακτικές τεχνικές για τη δημιουργία αρθρωτών, κλιμακώσιμων και ασφαλών ροών εργασίας ΤΝ, από τον πρώτο διακομιστή που βασίζεται σε αιτήματα έως τον εντοπισμό, την εξουσιοδότηση, τις δοκιμές, την ανάπτυξη, τη δρομολόγηση και την κλιμάκωση.
+
+## Τι θα μάθετε
+
+- Να εξηγείτε τους κεντρικούς υπολογιστές, τους πελάτες, τους διακομιστές MCP και τις δυνατότητές τους.
+- Να εξηγείτε πώς λειτουργεί το μοντέλο MCP χωρίς κατάσταση, που βασίζεται σε αιτήματα: δεν χρειάζεται να ρυθμίσετε συνεδρία, οι διακομιστές περιγράφουν τον εαυτό τους με `server/discover`, και κάθε αίτημα περιλαμβάνει τα δικά του μεταδεδομένα.
+- Να δημιουργείτε και να δοκιμάζετε έναν διακομιστή MCP και να συνδέετε έναν πελάτη.
+- Να εφαρμόζετε πρακτικές ασφάλειας σε εφαρμογές MCP.
+- Να χρησιμοποιείτε το MCP σε πρακτικά έργα και να εξερευνάτε προηγμένα μοτίβα.
+
+## Γρήγορη εκκίνηση
+
+Θα χρειαστείτε βασικές γνώσεις προγραμματισμού, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), και [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/), το οποίο περιλαμβάνει το npm.
+
+1. Κλωνοποιήστε το αποθετήριο και ανοίξτε το στο VS Code:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   Για λήψη χωρίς μεταφράσεις, χρησιμοποιήστε τις οδηγίες sparse-checkout στο [Υποστήριξη πολλών γλωσσών](#multi-language-support).
+2. Εγκαταστήστε και δημιουργήστε το [δείγμα πρώτου διακομιστή TypeScript](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. Εκτελέστε `npm run inspector` όπως περιγράφεται στο δείγμα. Χρησιμοποιήστε την ενημερωμένη έκδοση Inspector 2.18.0, επιλέξτε το σύγχρονο πρωτόκολλο, συνδεθείτε και καλέστε `add` με `1` και `2`· το αποτέλεσμα θα πρέπει να είναι `3`. Ο [οδηγός Inspector](./03-GettingStarted/13-mcp-inspector/README.md) εξηγεί το εργαλείο και τη συμβουλευτική ασφαλείας 2.17.0.
+
+   Αν το πακέτο Inspector δεν είναι διαθέσιμο από το μητρώο σας, ακολουθήστε τις [οδηγίες δημιουργίας από τον πηγαίο κώδικα](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md), και έπειτα εκτελέστε αυτήν την εντολή από τον κατάλογο του δείγματος, αντικαθιστώντας το `<inspector-cli-path>` με τη διαδρομή του CLI που δημιουργήθηκε:
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. Συνεχίστε με το μάθημα [πρώτου διακομιστή](./03-GettingStarted/01-first-server/README.md) και τη [μαθησιακή διαδρομή](#your-learning-journey). Για να χρησιμοποιήσετε άλλη γλώσσα, επιλέξτε ένα [δείγμα αριθμομηχανής](#basic-mcp-calculator-samples), όπως την [αριθμομηχανή Python](./03-GettingStarted/samples/python/README.md).
+
+## Έκδοση MCP
+
+Αυτό το πρόγραμμα σπουδών στοχεύει στην [προδιαγραφή MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). Το MCP χρησιμοποιεί εκδόσεις πρωτοκόλλου βάσει ημερομηνίας· ανατρέξτε στην [διαχείριση εκδόσεων προδιαγραφών](https://modelcontextprotocol.io/specification/versioning) και στο [Τι άλλαξε στο MCP](./01-CoreConcepts/mcp-2026-07-28.md) για λεπτομέρειες.
+
+Η έκδοση `2026-07-28` καταργεί την `initialize` χειραψία και τη `Mcp-Session-Id` συνεδρία πρωτοκόλλου. Δεν ανοίγετε συνεδρία πριν καλέσετε ένα εργαλείο: κάθε αίτημα περιλαμβάνει την έκδοση πρωτοκόλλου και τις δυνατότητες του πελάτη, και ο πελάτης μπορεί πρώτα να καλέσει το `server/discover` για να μάθει τι υποστηρίζει ένας διακομιστής. Οι εφαρμογές μπορούν και πάλι να διατηρούν τη δική τους κατάσταση· το MCP απλώς δεν απαιτεί να τη μεταφέρει το πρωτόκολλο. Τα μαθήματα που διατηρούν σκόπιμα παλαιότερη συμπεριφορά τη χαρακτηρίζουν ως παλαιού τύπου.
+
+## Τρέχουσα κατάσταση
+
+Στις 4 Δεκεμβρίου 2026, τα μαθήματα και τα δείγματα πρώτου μέρους στις ενότητες 00-12 στοχεύουν στο MCP `2026-07-28`. Οι εξωτερικοί διακομιστές, κεντρικοί υπολογιστές και πάροχοι που αναφέρονται στα μαθήματα ενδέχεται να υποστηρίζουν άλλες αναθεωρήσεις.
+
+- **Αυτοματοποιημένοι έλεγχοι:** Η [ροή εργασίας επικύρωσης δειγμάτων](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([ορισμού](../../.github/workflows/samples-ci.yml)) ολοκλήρωσε επιτυχώς 60 εργασίες στις `main` στη δέσμευση `7977ad14`· παραλείφθηκε μία εργασία υπό προϋποθέσεις. Περιλαμβάνει Rust, Java, JavaScript και TypeScript, .NET και Python. Ορισμένες εργασίες είναι κοινόχρηστες σουίτες δοκιμών που καλύπτουν πολλά δείγματα. Οι μεταγενέστερες αλλαγές επικυρώνονται στα δικά τους αιτήματα έλξης.
+- **Τι δεν αποδεικνύουν οι έλεγχοι:** Εκτελούν εκτός σύνδεσης δοκιμές δημιουργίας και ελέγχους. Δεν εκτελούν κάθε απόσπασμα κώδικα των μαθημάτων και δεν δοκιμάζουν ζωντανά μοντέλα ή παρόχους cloud, ροές σύνδεσης ή γραφικά εργαλεία. Ελέγξτε τις προϋποθέσεις κάθε μαθήματος για βήματα που απαιτούν δικούς σας λογαριασμούς ή πόρους.
+- **Λεπτομέρειες και ιστορικό:** Το [αρχείο αλλαγών](./changelog.md) καταγράφει τις αλλαγές του προγράμματος σπουδών ανά ημερομηνία. Η [αναφορά αποκατάστασης](./REMEDIATION_REPORT.md) καταγράφει το πεδίο επαλήθευσης και τις εναπομένουσες ελλείψεις, ενώ η [αναφορά ελέγχου](./AUDIT_REPORT.md) είναι η ιστορική βάση αναφοράς της 2ας Δεκεμβρίου.
+- **Μεταφράσεις:** Μόνο τα αγγλικά αρχεία ενημερώνονται χειροκίνητα. Τα μεταφρασμένα αντίγραφα δημιουργούνται αυτόματα και ενδέχεται να μην περιλαμβάνουν πρόσφατες αλλαγές στα αγγλικά.
+
+## Η μαθησιακή σας διαδρομή
+
+Ακολουθήστε αυτά τα στάδια με τη σειρά ή χρησιμοποιήστε τον πίνακα προγράμματος σπουδών για να επιλέξετε θέμα.
+
+1. **Κατανόηση:** Ξεκινήστε με την [εισαγωγή](./00-Introduction/README.md) και τις [βασικές έννοιες](./01-CoreConcepts/README.md).
+2. **Δημιουργία:** Δημιουργήστε έναν [πρώτο διακομιστή](./03-GettingStarted/01-first-server/README.md), [πελάτη](./03-GettingStarted/02-client/README.md), και [πελάτη LLM](./03-GettingStarted/03-llm-client/README.md). Έπειτα εξερευνήστε το [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md), και το [Inspector](./03-GettingStarted/13-mcp-inspector/README.md). Προαιρετικά, δοκιμάστε το [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) και άλλους [κεντρικούς υπολογιστές MCP](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **Ασφάλεια:** Μελετήστε την [ασφάλεια](./02-Security/README.md), [απλή εξουσιοδότηση](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md), και το [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **Εφαρμογή:** Εξερευνήστε τις [δοκιμές](./03-GettingStarted/08-testing/README.md), [ανάπτυξη](./03-GettingStarted/09-deployment/README.md), [πρακτική υλοποίηση](./04-PracticalImplementation/README.md), [βέλτιστες πρακτικές](./08-BestPractices/README.md), και [μελέτες περιπτώσεων](./09-CaseStudy/README.md).
+5. **Περαιτέρω εξερεύνηση:** Επιλέξτε από τα υπόλοιπα [προηγμένα θέματα](./05-AdvancedTopics/README.md), [συνεισφορές της κοινότητας](./06-CommunityContributions/README.md), [μαθήματα πρώιμης υιοθέτησης](./07-LessonsfromEarlyAdoption/README.md), [εργαστήριο](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [εργαστήρια βάσεων δεδομένων](./11-MCPServerHandsOnLabs/README.md), και [εργαλεία](./12-tooling/README.md). Προαιρετικά, εξερευνήστε την [προηγμένη χρήση διακομιστών](./03-GettingStarted/10-advanced/README.md), [πρόκληση elicitation MRTR](./05-AdvancedTopics/mcp-protocol-features/README.md), και τις [εφαρμογές MCP](./03-GettingStarted/15-mcp-apps/README.md).
+
+## Πλήρες πρόγραμμα σπουδών
+
+Οι χρόνοι είναι κατά προσέγγιση εκτιμήσεις προγραμματισμού, όχι μετρημένες διάρκειες, και δεν περιλαμβάνουν εγκατάσταση, λήψεις και παροχή πόρων cloud. Οι δείκτες είναι για πλοήγηση, όχι πρόσθετα μαθήματα με εκτιμώμενη διάρκεια. **Αρχάριοι** δεν απαιτείται εμπειρία MCP· το **ενδιάμεσο επίπεδο** προϋποθέτει ότι μπορείτε να δημιουργήσετε ένα τοπικό εργαλείο· το **προχωρημένο επίπεδο** προϋποθέτει ότι μπορείτε να ασφαλίσετε και να δοκιμάσετε ένα. Κάθε μάθημα μέσω συνδέσμου αναφέρει τις δικές του προϋποθέσεις.
+
+| Ενότητα | Θέμα | Περιγραφή | Σύνδεσμος | Επίπεδο | Εκτιμώμενος χρόνος |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | Εισαγωγή στο MCP | Επισκόπηση του Πρωτοκόλλου περιβάλλοντος μοντέλου και της σημασίας του στις διοχετεύσεις ΤΝ | [Μάθετε περισσότερα](./00-Introduction/README.md) | Αρχάριοι | 20–40 λεπτά |
+| 0.1 | Γλωσσάρι MCP | Ορισμοί σε απλή γλώσσα για κεντρικούς υπολογιστές, πελάτες, διακομιστές, εντοπισμό, εξουσιοδότηση και άλλους βασικούς όρους | [Γλωσσάρι](./00-Introduction/glossary.md) | Αρχάριοι | Αναφορά |
+| 01 | Επεξήγηση βασικών εννοιών | Αναλυτική διερεύνηση των βασικών εννοιών του MCP | [Μάθετε περισσότερα](./01-CoreConcepts/README.md) | Αρχάριοι | 20–40 λεπτά |
+| 1.1 | Τι άλλαξε στο MCP (2026-07-28) | Πρωτόκολλο χωρίς κατάσταση, πλαίσιο επεκτάσεων και αποσύρσεις δυνατοτήτων στην τρέχουσα προδιαγραφή | [Οδηγός](./01-CoreConcepts/mcp-2026-07-28.md) | Αρχάριοι | 20–40 λεπτά |
+| 02 | Ασφάλεια στο MCP | Απειλές ασφαλείας και βέλτιστες πρακτικές· οι λίστες ελέγχου για επιχειρήσεις είναι προαιρετικές | [Μάθετε περισσότερα](./02-Security/README.md) | Αρχάριοι | 20–40 λεπτά |
+| 2.1 | Εξουσιοδότηση CIMD και DCR | Συγκρίνετε την προτιμώμενη εγγραφή CIMD με την εφεδρική επιλογή DCR που έχει καταργηθεί, χρησιμοποιώντας έναν προστατευμένο διακομιστή MCP | [Δείγμα](./02-Security/samples/cimd-dcr-auth/README.md) | Προχωρημένοι | 60–120 λεπτά |
+| 03 | Ξεκινώντας με το MCP | Ρύθμιση περιβάλλοντος, βασικοί διακομιστές/πελάτες, ενσωμάτωση | [Μάθετε περισσότερα](./03-GettingStarted/README.md) | Αρχάριοι | Πλοήγηση |
+| 3.1 | Πρώτος διακομιστής | Δημιουργήστε τον πρώτο σας διακομιστή MCP | [Οδηγός](./03-GettingStarted/01-first-server/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.2 | Πρώτος πελάτης | Αναπτύξτε έναν βασικό πελάτη MCP | [Οδηγός](./03-GettingStarted/02-client/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.3 | Πελάτης με LLM | Ενσωματώστε μεγάλα γλωσσικά μοντέλα | [Οδηγός](./03-GettingStarted/03-llm-client/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.4 | Ενσωμάτωση με το VS Code | Χρησιμοποιήστε διακομιστές MCP στο VS Code | [Οδηγός](./03-GettingStarted/04-vscode/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.5 | Διακομιστής stdio | Δημιουργήστε διακομιστές με μεταφορά stdio | [Οδηγός](./03-GettingStarted/05-stdio-server/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.6 | Ροή HTTP | Υλοποιήστε ροή HTTP στο MCP | [Οδηγός](./03-GettingStarted/06-http-streaming/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.7 | Microsoft Foundry Toolkit | Χρησιμοποιήστε το Microsoft Foundry Toolkit με το MCP | [Οδηγός](./03-GettingStarted/07-aitk/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.8 | Δοκιμές | Δοκιμάστε την υλοποίηση του διακομιστή MCP σας | [Οδηγός](./03-GettingStarted/08-testing/README.md) | Ενδιάμεσοι | 45–90 λεπτά |
+| 3.9 | Ανάπτυξη | Αναπτύξτε διακομιστές MCP σε περιβάλλον παραγωγής | [Οδηγός](./03-GettingStarted/09-deployment/README.md) | Ενδιάμεσοι | 60–120 λεπτά |
+| 3.10 | Προηγμένη χρήση διακομιστών | Χρησιμοποιήστε προηγμένους διακομιστές για προηγμένες δυνατότητες και βελτιωμένη αρχιτεκτονική | [Οδηγός](./03-GettingStarted/10-advanced/README.md) | Προχωρημένοι | 60–120 λεπτά |
+| 3.11 | Απλή εξουσιοδότηση | Κεφάλαιο που παρουσιάζει την εξουσιοδότηση από την αρχή και το RBAC | [Οδηγός](./03-GettingStarted/11-simple-auth/README.md) | Ενδιάμεσοι | 60–120 λεπτά |
+| 3.12 | Κεντρικοί υπολογιστές MCP | Ρυθμίστε το Claude Desktop, το Cursor, το Cline και άλλους κεντρικούς υπολογιστές MCP | [Οδηγός](./03-GettingStarted/12-mcp-hosts/README.md) | Αρχάριοι | 45–90 λεπτά |
+| 3.13 | MCP Inspector | Εντοπίστε σφάλματα και δοκιμάστε διακομιστές MCP με το εργαλείο Inspector | [Οδηγός](./03-GettingStarted/13-mcp-inspector/README.md) | Αρχάριοι | 30–45 λεπτά |
+| 3.14 | Ρωτήστε έναν χρήστη ή ένα μοντέλο (μετακινήθηκε) | Διατηρήθηκε για παλιούς σελιδοδείκτες: ρωτήστε έναν χρήστη στην ενότητα 3.18, ρωτήστε ένα μοντέλο στην 5.6 ή 3.3 | [Πού να συνεχίσετε](./03-GettingStarted/14-sampling/README.md) | Αναφορά | 5 λεπτά |
+| 3.15 | Εφαρμογές MCP | Δημιουργήστε εφαρμογές MCP | [Οδηγός](./03-GettingStarted/15-mcp-apps/README.md) | Προχωρημένοι | 60–120 λεπτά |
+| 3.16 | Τι είναι το Foundry Toolbox; | **Προαιρετικό – απαιτείται cloud.** Καταγράψτε τα εργαλεία σε ένα Microsoft Foundry toolbox με το MCP Inspector και την Python· απαιτούνται επί πληρωμή πόροι Azure (επί πληρωμή πόρους) | [Οδηγός](./03-GettingStarted/16-foundry-toolbox/README.md) | Ενδιάμεσοι | 30–45 λεπτά |
+| 3.17 | Αιτήματα χωρίς κατάσταση και ρητά handles | Ανακάλυψη, μεταδεδομένα, καλάθια δεσμευμένα στον καλούντα και δύο αντίγραφα πίσω από δρομολόγηση round-robin· Python, TypeScript, C#, καθώς και μεταφορές του βασικού exchange για Java και Rust | [Οδηγός](./03-GettingStarted/17-stateless-core/README.md) | Μεσαίο | 45–60 λεπτά |
+| 3.18 | Είσοδος χρήστη σε πολλαπλούς κύκλους | Elicitation, ρητή συγκατάθεση, προστατευμένη κατάσταση συνέχισης και ασφαλείς επαναλήψεις· η λειτουργία URL ζητά στοιχεία στο πρόγραμμα περιήγησης χωρίς να εκθέτει διαπιστευτήρια· Python, TypeScript, C#, καθώς και πρόγραμμα-πελάτης ισοτιμίας λειτουργίας URL σε Java | [Οδηγός](./03-GettingStarted/18-multi-round-trip/README.md) | Μεσαίο | 45–60 λεπτά |
+| 3.19 | Συνδρομές και συμβάντα αλλαγών | Ακούστε για αλλαγές, επιβεβαιώστε τις, φιλτράρετε, εγγραφείτε ξανά μετά από διακοπή της ροής και εξαλείψτε διπλότυπα επαναλήψεων με ένα κλειδί λειτουργίας· Python | [Οδηγός](./03-GettingStarted/19-subscriptions/README.md) | Μεσαίο | 30–45 λεπτά |
+| 3.20 | Μετεγκαταστήστε έναν ομότιμο Νοεμβρίου | Ελέγξτε παλιούς και νέους ομότιμους, κάντε εναλλακτική μετάβαση μόνο όταν επιτρέπεται και ποτέ σε περίπτωση σφάλματος εξουσιοδότησης, και αποδείξτε ποια αναθεώρηση εκτελέστηκε με ένα ίχνος wire· εργαστήριο Python με κάρτες μετεγκατάστασης για Python, TypeScript, C#, Java και Rust | [Οδηγός](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Για προχωρημένους | 60–75 λεπτά |
+| 04 | Πρακτική υλοποίηση | SDK, εντοπισμός σφαλμάτων, δοκιμές, επαναχρησιμοποιήσιμα πρότυπα προτροπών | [Μάθετε περισσότερα](./04-PracticalImplementation/README.md) | Μεσαίο | 60–120 λεπτά |
+| 4.1 | Σελιδοποίηση | Διαχειριστείτε μεγάλα σύνολα αποτελεσμάτων με σελιδοποίηση βάσει δρομέα | [Οδηγός](./04-PracticalImplementation/pagination/README.md) | Μεσαίο | 45–90 λεπτά |
+| 4.2 | Προσωρινή αποθήκευση | Αποθηκεύστε προσωρινά έναν κατάλογο χωρίς να μοιράζεστε τα δεδομένα ενός μισθωτή: `ttlMs`, `cacheScope`, ιδιωτικές κρυφές μνήμες ανά πλαίσιο εξουσιοδότησης και ακύρωση κατά την αλλαγή | [Οδηγός](./04-PracticalImplementation/caching/README.md) | Μεσαίο | 30–45 λεπτά |
+| 05 | Προχωρημένα θέματα στο MCP | Πολυτροπική AI, κλιμάκωση, εταιρική χρήση | [Μάθετε περισσότερα](./05-AdvancedTopics/README.md) | Για προχωρημένους | Πλοήγηση |
+| 5.1 | Ενοποίηση με το Azure | Ενοποίηση MCP με το Azure | [Οδηγός](./05-AdvancedTopics/mcp-integration/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.2 | Πολυτροπικότητα | Εργασία με πολλαπλές τροπικότητες | [Οδηγός](./05-AdvancedTopics/mcp-multi-modality/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.3 | Επίδειξη OAuth2 | Υλοποίηση ελέγχου ταυτότητας OAuth2 | [Οδηγός](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | Μεσαίο | 60–120 λεπτά |
+| 5.4 | Ρητό περιβάλλον | Χρησιμοποιήστε ορίσματα, URI πόρων και handles που δημιουργούνται από τον διακομιστή· τα παλαιού τύπου Roots έχουν καταργηθεί στο MCP `2026-07-28` | [Οδηγός](./05-AdvancedTopics/mcp-root-contexts/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.5 | Δρομολόγηση | Στρατηγικές δρομολόγησης MCP | [Οδηγός](./05-AdvancedTopics/mcp-routing/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.6 | Άμεση κλήση μοντέλου | Δημιουργήστε περιεχόμενο απευθείας με έναν πάροχο μοντέλου, με όρια κόστους και ξεχωριστή συγκατάθεση· το παλαιού τύπου Sampling έχει καταργηθεί στο MCP `2026-07-28` | [Οδηγός](./05-AdvancedTopics/mcp-sampling/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.7 | Κλιμάκωση | Κλιμακώστε τις υλοποιήσεις MCP | [Οδηγός](./05-AdvancedTopics/mcp-scaling/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.8 | Ασφάλεια | Προχωρημένες ζητήματα ασφάλειας | [Οδηγός](./05-AdvancedTopics/mcp-security/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.9 | Αναζήτηση στον ιστό | Υλοποίηση δυνατοτήτων αναζήτησης στον ιστό | [Οδηγός](./05-AdvancedTopics/web-search-mcp/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.10 | Ροή δεδομένων σε πραγματικό χρόνο | Δημιουργία λειτουργιών ροής δεδομένων σε πραγματικό χρόνο | [Οδηγός](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.11 | Αναζήτηση σε πραγματικό χρόνο | Υλοποίηση αναζήτησης σε πραγματικό χρόνο | [Οδηγός](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.12 | Έλεγχος ταυτότητας Entra ID | Έλεγχος ταυτότητας με Microsoft Entra ID | [Οδηγός](./05-AdvancedTopics/mcp-security-entra/README.md) | Μεσαίο | 60–120 λεπτά |
+| 5.13 | Ενοποίηση με το Foundry | Ενοποίηση με το Microsoft Foundry | [Οδηγός](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.14 | Μηχανική περιβάλλοντος | Τεχνικές για αποτελεσματική μηχανική περιβάλλοντος | [Οδηγός](./05-AdvancedTopics/mcp-contextengineering/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.15 | Προσαρμοσμένη μεταφορά MCP | Υλοποιήσεις προσαρμοσμένων μεταφορών | [Οδηγός](./05-AdvancedTopics/mcp-transport/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.16 | Λειτουργίες πρωτοκόλλου | Ειδοποιήσεις προόδου, ακύρωση, πρότυπα πόρων | [Οδηγός](./05-AdvancedTopics/mcp-protocol-features/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.17 | Αντιπαραθετικός συλλογισμός πολλών πρακτόρων | Δύο πράκτορες επιχειρηματολογούν υπέρ αντίθετων πλευρών χρησιμοποιώντας κοινά εργαλεία MCP και αξιολογούνται από έναν πράκτορα-κριτή | [Οδηγός](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Για προχωρημένους | 60–120 λεπτά |
+| 5.18 | Φιλοξενούμενος πράκτορας με Foundry Toolbox | **Προαιρετικό – απαιτείται cloud.** Φιλοξενούμενος πράκτορας Python ή .NET που χρησιμοποιεί ένα Foundry toolbox, με έλεγχο έγκρισης από την πλευρά του καλούντος, σταθερή έκδοση και αναζήτηση εργαλείων· απαιτείται Azure (επί πληρωμή πόροι) | [Οδηγός](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | Για προχωρημένους | 60–90 λεπτά |
+| 5.19 | Επεκτάσεις beta | **Επιλογή.** Συγκρίνετε τα Skills, τις Server Cards και τα Events ανά στάδιο κύκλου ζωής· εκτελέστε ένα τοπικό fixture Events σε λειτουργία polling | [Οδηγός](./05-AdvancedTopics/mcp-beta-extensions/README.md) | Για προχωρημένους | 45–60 λεπτά |
+| 5.20 | Επέκταση Tasks | Επιστρέψτε μια εργασία, όχι μια υπόσχεση: δηλώστε συμμετοχή, κάντε polling, δώστε είσοδο, ακυρώστε και συνεχίστε μετά από επανεκκίνηση (Επέκταση beta)· Python, C# | [Οδηγός](./05-AdvancedTopics/mcp-tasks/README.md) | Για προχωρημένους | 60–75 λεπτά |
+| 5.21 | Πολιτική πύλης | Εξουσιοδοτήστε το αίτημα που πράγματι προωθεί μια πύλη: ελέγξτε τη δρομολόγηση και τις `Mcp-Param-*` κεφαλίδες σε σχέση με το σώμα, εξουσιοδοτήστε βάσει του διακριτικού, αναβαθμίστε τα scopes, μεταδώστε το πλαίσιο ιχνηλάτησης W3C και επαναλάβετε με ασφάλεια τις χαμένες εγγραφές· Python, TypeScript· προαιρετική πολιτική APIM | [Οδηγός](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Για προχωρημένους | 75–90 λεπτά |
+| 5.22 | Εταιρικός έλεγχος ταυτότητας (επιλογή) | Ποιος εξέδωσε αυτό το διακριτικό και για ποιον; Συγκρίνετε την ανάθεση χρήστη, τα διαπιστευτήρια προγράμματος-πελάτη (M2M) και την ανταλλαγή Enterprise-Managed Authorization ID-JAG ανά εκδότη και κοινό, μόνο με τοπικούς εκδότες· Python, TypeScript | [Οδηγός](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Για προχωρημένους | 60–90 λεπτά |
+| 06 | Συνεισφορές της κοινότητας | Πώς να συνεισφέρετε στο οικοσύστημα MCP | [Οδηγός](./06-CommunityContributions/README.md) | Μεσαίο | 20–40 λεπτά |
+| 6.1 | Η ανακάλυψη δεν ισοδυναμεί με εμπιστοσύνη | Επικυρώστε μια καταχώριση μητρώου, ορίστε σταθερές εκδόσεις για τους ορισμούς εργαλείων και διατηρήστε την ανακάλυψη ξεχωριστά από τα δικαιώματα | [Οδηγός](./06-CommunityContributions/discover-vs-trust/README.md) | Μεσαίο | 45–60 λεπτά |
+| 07 | Εμπειρίες από την πρώιμη υιοθέτηση | Ιστορίες υλοποίησης από τον πραγματικό κόσμο | [Οδηγός](./07-LessonsfromEarlyAdoption/README.md) | Μεσαίο | 20–40 λεπτά |
+| 7.1 | Διακομιστές MCP της Microsoft | Εξερευνήστε παραδείγματα διακομιστών MCP της Microsoft | [Οδηγός](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | Μεσαίο | 20–40 λεπτά |
+| 08 | Βέλτιστες πρακτικές για το MCP | Απόδοση, ανοχή σε σφάλματα, ανθεκτικότητα | [Οδηγός](./08-BestPractices/README.md) | Μεσαίο | 20–40 λεπτά |
+| 8.1 | Sidecar αξιοπιστίας | Εξερευνήστε μοτίβα αξιοπιστίας | [Οδηγός](./08-BestPractices/reliability-sidecars/README.md) | Μεσαίο | 60–120 λεπτά |
+| 8.2 | Σχεδιασμός εργαλείων | Σχεδιάστε εργαλεία που μπορεί να επιλέξει ένα μοντέλο και να εμπιστευτεί ένα πρόγραμμα-πελάτης: δομημένα αποτελέσματα, όρια σχήματος, ορισμοί με σταθερές εκδόσεις | [Οδηγός](./08-BestPractices/tool-design/README.md) | Μεσαίο | 60–90 λεπτά |
+| 09 | Μελέτες περιπτώσεων MCP | Παραδείγματα πρακτικής υλοποίησης | [Οδηγός](./09-CaseStudy/README.md) | Μεσαίο | 20–40 λεπτά |
+| 9.1 | Μελέτη περίπτωσης MCP για τεκμηρίωση | Εξερευνήστε ένα σενάριο διακομιστή τεκμηρίωσης | [Οδηγός](./09-CaseStudy/docs-mcp/README.md) | Μεσαίο | 45–90 λεπτά |
+| 10 | Πρακτικό εργαστήριο | Δημιουργία διακομιστή MCP με το Microsoft Foundry Toolkit | [Εργαστήριο](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | Μεσαίο | Πλοήγηση |
+| 10.1 | Μοντέλα και πράκτορες | Εξερευνήστε μοντέλα και πράκτορες | [Εργαστήριο 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | Μεσαίο | 45–90 λεπτά |
+| 10.2 | Πράκτορας προγράμματος περιήγησης | Συνδέστε έναν πράκτορα προγράμματος περιήγησης | [Εργαστήριο 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | Μεσαίο | 45–90 λεπτά |
+| 10.3 | Διακομιστής καιρού | Δημιουργήστε έναν διακομιστή καιρού | [Εργαστήριο 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | Μεσαίο | 45–90 λεπτά |
+| 10.4 | Ροή εργασίας ανάπτυξης | Αυτοματοποιήστε μια ροή εργασίας Git και επεξεργαστή | [Εργαστήριο 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | Μεσαίο | 45–90 λεπτά |
+| 11 | Ενοποίηση διακομιστή MCP με βάση δεδομένων | Ολοκληρωμένη μαθησιακή διαδρομή 13 πρακτικών εργαστηρίων για ενοποίηση με PostgreSQL | [Εργαστήρια](./11-MCPServerHandsOnLabs/README.md) | Για προχωρημένους | Πλοήγηση |
+| 11.1 | Εισαγωγή | Επισκόπηση του MCP με ενοποίηση βάσης δεδομένων και περίπτωση χρήσης αναλυτικών στοιχείων λιανικής | [Εργαστήριο 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.2 | Βασική αρχιτεκτονική | Κατανόηση της αρχιτεκτονικής διακομιστή MCP, των επιπέδων βάσης δεδομένων και των μοτίβων ασφάλειας | [Εργαστήριο 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.3 | Ασφάλεια και πολυμίσθωση | Ασφάλεια σε επίπεδο γραμμής, έλεγχος ταυτότητας και πρόσβαση σε δεδομένα πολλών μισθωτών | [Εργαστήριο 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.4 | Ρύθμιση περιβάλλοντος | Ρύθμιση περιβάλλοντος ανάπτυξης, Docker και πόρων Azure | [Εργαστήριο 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.5 | Σχεδιασμός βάσης δεδομένων | Ρύθμιση PostgreSQL, σχεδιασμός σχήματος λιανικής και δείγματα δεδομένων | [Εργαστήριο 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.6 | Υλοποίηση διακομιστή MCP | Δημιουργία διακομιστή με ενοποίηση βάσης δεδομένων | [Εργαστήριο 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.7 | Ανάπτυξη εργαλείων | Δημιουργία εργαλείων ερωτημάτων βάσης δεδομένων και ενδοσκόπησης σχήματος | [Εργαστήριο 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.8 | Σημασιολογική αναζήτηση | Υλοποίηση ενσωματώσεων διανυσμάτων με Azure OpenAI και pgvector | [Εργαστήριο 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.9 | Δοκιμές και εντοπισμός σφαλμάτων | Στρατηγικές δοκιμών, εργαλεία εντοπισμού σφαλμάτων και προσεγγίσεις επικύρωσης | [Εργαστήριο 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.10 | Ενοποίηση με το VS Code | Ρύθμιση της ενοποίησης MCP του VS Code και χρήση του AI Chat | [Εργαστήριο 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.11 | Στρατηγικές ανάπτυξης | Ανάπτυξη Docker, Azure Container Apps και ζητήματα κλιμάκωσης | [Εργαστήριο 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.11a | Δύο πραγματικά αντίγραφα | **Επιλογή.** Εκτελέστε την ίδια κλήση σε δύο διεργασίες αντιγράφων με κοινό χώρο αποθήκευσης, επανεκκινήστε τη μία, επαναλάβετε με ασφάλεια και συσχετίστε τα ίχνη· προαιρετικό πρότυπο Azure με ανώτατο όριο προϋπολογισμού | [Οδηγός](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | Για προχωρημένους | 45–60 λεπτά |
+| 11.12 | Παρακολούθηση | Application Insights, καταγραφή συμβάντων, παρακολούθηση απόδοσης | [Εργαστήριο 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 11.13 | Βέλτιστες πρακτικές | Βελτιστοποίηση απόδοσης, ενίσχυση ασφάλειας και συμβουλές για παραγωγικά περιβάλλοντα | [Εργαστήριο 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | Για προχωρημένους | 45–90 λεπτά το καθένα |
+| 12 | Εργαλεία | Συνδέστε διακομιστές MCP με εφαρμογές υποδοχής | [Οδηγός](./12-tooling/README.md) | Μεσαίο | 20–40 λεπτά |
+| 12.1 | Εφαρμογή Copilot | Χρησιμοποιήστε διακομιστές MCP στην εφαρμογή Copilot | [Οδηγός](./12-tooling/01-copilot-app/README.md) | Μεσαίο | 45–90 λεπτά |
+
+## Έργα δείγματος κώδικα
+
+Επιλέξτε ένα δείγμα αριθμομηχανής για να ξεκινήσετε και, στη συνέχεια, εξερευνήστε τις πρακτικές υλοποιήσεις.
+
+### Βασικά δείγματα αριθμομηχανής MCP
+
+| Γλώσσα | Περιγραφή | Σύνδεσμος |
+|----------|-------------|------|
+| C# | Παράδειγμα διακομιστή MCP | [Προβολή κώδικα](./03-GettingStarted/samples/csharp/README.md) |
+| Java | Αριθμομηχανή MCP | [Προβολή κώδικα](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | Επίδειξη MCP | [Προβολή κώδικα](./03-GettingStarted/samples/javascript/README.md) |
+| Python | Διακομιστής MCP | [Προβολή κώδικα](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | Παράδειγμα MCP | [Προβολή κώδικα](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | Παράδειγμα MCP | [Προβολή κώδικα](./03-GettingStarted/samples/rust/README.md) |
+
+### Προηγμένες υλοποιήσεις MCP
+
+| Γλώσσα | Περιγραφή | Σύνδεσμος |
+|----------|-------------|------|
+| C# | Προηγμένο δείγμα | [Προβολή κώδικα](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java με Spring | Παράδειγμα εφαρμογής κοντέινερ | [Προβολή κώδικα](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | Προηγμένο δείγμα | [Προβολή κώδικα](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | Σύνθετη υλοποίηση | [Προβολή κώδικα](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | Δείγμα κοντέινερ | [Προβολή κώδικα](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## Βασικές γνώσεις
+
+Το MCP είναι ένα πρωτόκολλο: ένα κοινό σύνολο κανόνων για την ανταλλαγή πληροφοριών. Ένας **κεντρικός υπολογιστής** είναι μια εφαρμογή που διαχειρίζεται τις αλληλεπιδράσεις με ένα μοντέλο και δημιουργεί έναν **πελάτη** για κάθε διακομιστή MCP **διακομιστή** με τον οποίο συνδέεται. Κάθε πελάτης επικοινωνεί με έναν μόνο διακομιστή. Οι διακομιστές παρέχουν δυνατότητες, όπως εργαλεία, πόρους και προτροπές. Το ίδιο το μοντέλο δεν είναι ο πελάτης MCP.
+
+## Βοήθεια και πόροι
+
+- Χρησιμοποιήστε τον [οδηγό μελέτης](./study_guide.md) για έναν οπτικό χάρτη και προτεινόμενες διαδρομές μάθησης, το [γλωσσάρι](./00-Introduction/glossary.md) για άγνωστους όρους και το [αρχείο αλλαγών](./changelog.md) για ενημερώσεις του προγράμματος σπουδών.
+- Εγγραφείτε στο [Discord του Microsoft Foundry](https://discord.gg/nTYy5BXMWG) για να συζητήσετε για το MCP ή επισκεφθείτε το [Φόρουμ προγραμματιστών Microsoft Foundry](https://aka.ms/foundry/forum) για σχόλια σχετικά με το προϊόν και αναφορά σφαλμάτων.
+- Εξερευνήστε την [τεκμηρίωση MCP](https://modelcontextprotocol.io/) και την [κοινότητα MCP](https://modelcontextprotocol.io/community/communication).
+
+### Υποστήριξη πολλών γλωσσών
+
+#### Μεταφράσεις που συντηρούνται με το [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](./README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[Αραβικά](../ar/README.md) | [Βεγγαλικά](../bn/README.md) | [Βουλγαρικά](../bg/README.md) | [Βιρμανικά (Μιανμάρ)](../my/README.md) | [Κινεζικά (Απλοποιημένα)](../zh-CN/README.md) | [Κινεζικά (Παραδοσιακά, Χονγκ Κονγκ)](../zh-HK/README.md) | [Κινεζικά (Παραδοσιακά, Μακάο)](../zh-MO/README.md) | [Κινεζικά (Παραδοσιακά, Ταϊβάν)](../zh-TW/README.md) | [Κροατικά](../hr/README.md) | [Τσεχικά](../cs/README.md) | [Δανικά](../da/README.md) | [Ολλανδικά](../nl/README.md) | [Εσθονικά](../et/README.md) | [Φινλανδικά](../fi/README.md) | [Γαλλικά](../fr/README.md) | [Γερμανικά](../de/README.md) | [Ελληνικά](./README.md) | [Εβραϊκά](../he/README.md) | [Χίντι](../hi/README.md) | [Ουγγρικά](../hu/README.md) | [Ινδονησιακά](../id/README.md) | [Ιταλικά](../it/README.md) | [Ιαπωνικά](../ja/README.md) | [Κανάντα](../kn/README.md) | [Χμερ](../km/README.md) | [Κορεατικά](../ko/README.md) | [Λιθουανικά](../lt/README.md) | [Μαλαισιανά](../ms/README.md) | [Μαλαγιαλάμ](../ml/README.md) | [Μαράθι](../mr/README.md) | [Νεπαλικά](../ne/README.md) | [Νιγηριανά πίντζιν](../pcm/README.md) | [Νορβηγικά](../no/README.md) | [Περσικά (Φαρσί)](../fa/README.md) | [Πολωνικά](../pl/README.md) | [Πορτογαλικά (Βραζιλία)](../pt-BR/README.md) | [Πορτογαλικά (Πορτογαλία)](../pt-PT/README.md) | [Παντζάμπι (Γκουρμουκί)](../pa/README.md) | [Ρουμανικά](../ro/README.md) | [Ρωσικά](../ru/README.md) | [Σερβικά (Κυριλλικό)](../sr/README.md) | [Σλοβακικά](../sk/README.md) | [Σλοβενικά](../sl/README.md) | [Ισπανικά](../es/README.md) | [Σουαχίλι](../sw/README.md) | [Σουηδικά](../sv/README.md) | [Ταγκαλόγκ (Φιλιππινέζικα)](../tl/README.md) | [Ταμίλ](../ta/README.md) | [Τελούγκου](../te/README.md) | [Ταϊλανδικά](../th/README.md) | [Τουρκικά](../tr/README.md) | [Ουκρανικά](../uk/README.md) | [Ούρντου](../ur/README.md) | [Βιετναμικά](../vi/README.md)
 
-> **Προτιμάτε να Κλωνοποιήσετε Τοπικά;**
+> **Προτιμάτε να κλωνοποιήσετε το αποθετήριο τοπικά;?**
 >
-> Αυτό το αποθετήριο περιλαμβάνει πάνω από 50 μεταφράσεις γλωσσών που αυξάνουν σημαντικά το μέγεθος λήψης. Για να κλωνοποιήσετε χωρίς τις μεταφράσεις, χρησιμοποιήστε sparse checkout:
+> Αυτό το αποθετήριο περιλαμβάνει μεταφράσεις σε περισσότερες από 50 γλώσσες, γεγονός που αυξάνει σημαντικά το μέγεθος λήψης. Για να κλωνοποιήσετε το αποθετήριο χωρίς τις μεταφράσεις, χρησιμοποιήστε μερικό checkout:
 >
 > **Bash / macOS / Linux:**
 > ```bash
@@ -44,367 +231,81 @@
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> Αυτό σας δίνει όλα όσα χρειάζεστε για να ολοκληρώσετε το μάθημα με πολύ πιο γρήγορη λήψη.
+> Έτσι θα έχετε όλα όσα χρειάζεστε για να ολοκληρώσετε το μάθημα, με πολύ ταχύτερη λήψη.
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 Πρόγραμμα Σπουδών Model Context Protocol (MCP) για Αρχάριους
+## 🤝 Συνεισφορά στην κοινότητα μάθησης
 
-## **Μάθετε MCP με Παραδείγματα Κώδικα σε C#, Java, JavaScript, Rust, Python και TypeScript**
+Αυτό το πρόγραμμα σπουδών γίνεται καλύτερο χάρη στις συνεισφορές μαθητών όπως εσείς! Είτε διορθώνετε ένα τυπογραφικό λάθος, προτείνετε μια σαφέστερη εξήγηση είτε προσθέτετε ένα νέο παράδειγμα, οι συνεισφορές σας βοηθούν άλλους αρχάριους να πετύχουν.
 
-## 🧠 Επισκόπηση του Προγράμματος Σπουδών Model Context Protocol
-Καλώς ήρθατε στο ταξίδι σας στο Model Context Protocol! Αν ποτέ αναρωτηθήκατε πώς οι εφαρμογές AI επικοινωνούν με διάφορα εργαλεία και υπηρεσίες, είστε έτοιμοι να ανακαλύψετε την κομψή λύση που μετασχηματίζει τον τρόπο που οι προγραμματιστές δημιουργούν έξυπνα συστήματα.
+Ευχαριστούμε τον Microsoft Valued Professional [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) για τη συνεισφορά δειγμάτων κώδικα.
 
-Σκεφτείτε το MCP σαν έναν καθολικό μεταφραστή για εφαρμογές AI - ακριβώς όπως οι θύρες USB σας επιτρέπουν να συνδέσετε οποιαδήποτε συσκευή στον υπολογιστή σας, το MCP επιτρέπει στα μοντέλα AI να συνδεθούν με οποιοδήποτε εργαλείο ή υπηρεσία με τυποποιημένο τρόπο. Είτε δημιουργείτε το πρώτο σας chatbot είτε εργάζεστε σε πολύπλοκες ροές εργασίας AI, η κατανόηση του MCP θα σας δώσει τη δύναμη να δημιουργήσετε πιο ικανούς και ευέλικτους εφαρμογές.
+Η διαδικασία συνεισφοράς έχει σχεδιαστεί ώστε να είναι φιλόξενη και υποστηρικτική. Για τις περισσότερες συνεισφορές απαιτείται μια Συμφωνία Άδειας Συνεισφέροντος (CLA), αλλά τα αυτοματοποιημένα εργαλεία θα σας καθοδηγήσουν ομαλά στη διαδικασία.
 
-Το πρόγραμμα σπουδών αυτό έχει σχεδιαστεί με υπομονή και φροντίδα για τη μαθησιακή σας πορεία. Θα ξεκινήσουμε με απλές έννοιες που ήδη γνωρίζετε και θα χτίσουμε σταδιακά την εξειδίκευσή σας μέσω πρακτικής εξάσκησης στη γλώσσα προγραμματισμού που προτιμάτε. Κάθε βήμα περιλαμβάνει σαφείς εξηγήσεις, πρακτικά παραδείγματα, και πολλή ενθάρρυνση στην πορεία.
+## 📜 Μάθηση ανοιχτού κώδικα
 
-Μέχρι να ολοκληρώσετε αυτό το ταξίδι, θα έχετε την εμπιστοσύνη να δημιουργήσετε τους δικούς σας MCP servers, να τους ενσωματώσετε με δημοφιλείς πλατφόρμες AI, και να κατανοήσετε πώς αυτή η τεχνολογία αναδιαμορφώνει το μέλλον της ανάπτυξης AI. Ας ξεκινήσουμε αυτή τη συναρπαστική περιπέτεια μαζί!
+Ολόκληρο αυτό το πρόγραμμα σπουδών διατίθεται με την άδεια MIT [ΑΔΕΙΑ](../../LICENSE), πράγμα που σημαίνει ότι μπορείτε να το χρησιμοποιείτε, να το τροποποιείτε και να το κοινοποιείτε ελεύθερα. Αυτό υποστηρίζει την αποστολή μας να κάνουμε τη γνώση γύρω από το MCP προσβάσιμη σε προγραμματιστές παντού.
+## 🤝 Οδηγίες συνεισφοράς
 
-### Επίσημη Τεκμηρίωση και Προδιαγραφές
-
-Η τρέχουσα αναθεώρηση πρωτοκόλλου είναι **MCP Specification 2026-07-28**. Η προδιαγραφή MCP
-χρησιμοποιεί εκδόσεις βάσει ημερομηνίας (μορφή YYYY-MM-DD) για να καταστήσει τη συμβατότητα πρωτοκόλλου
-σαφή.
-
-> **Σημείωση έκδοσης:** αυτό το πρόγραμμα σπουδών διδάσκει τα τρέχοντα `2026-07-28`
-> concepts, συμπεριλαμβανομένων των stateless αιτημάτων, του πλαισίου Extensions, και της
-> απόσυρσης των Roots, Sampling, και Logging. Κάποια πρακτικά παραδείγματα παραμένουν
-> ρητά εκδοσιακά στην `2025-11-25` ενώ η υποστήριξη SDK φτάνει. Δείτε
-> [Τι Αλλάζει στο MCP: Η Προδιαγραφή 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md)
-> για τις αλλαγές και οδηγίες μετανάστευσης.
-
-Αυτοί οι πόροι γίνονται πιο πολύτιμοι όσο αυξάνεται η κατανόησή σας, αλλά μην αισθάνεστε πίεση να διαβάσετε τα πάντα αμέσως. Ξεκινήστε με τις περιοχές που σας ενδιαφέρουν περισσότερο!
-- 📘 [Τεκμηρίωση MCP](https://modelcontextprotocol.io/) – Αυτός είναι ο πόρος σας για βήμα προς βήμα μαθήματα και οδηγούς χρήσης. Η τεκμηρίωση είναι γραμμένη για αρχάριους, παρέχοντας σαφή παραδείγματα που μπορείτε να ακολουθήσετε στον δικό σας ρυθμό.
-- 📜 [Προδιαγραφή MCP](https://modelcontextprotocol.io/specification/2026-07-28) – Σκεφτείτε το ως τον ολοκληρωμένο οδηγό αναφοράς σας. Καθώς προχωράτε στο πρόγραμμα σπουδών, θα επιστρέφετε εδώ για να αναζητήσετε συγκεκριμένες λεπτομέρειες και να εξερευνήσετε προηγμένες δυνατότητες.
-- 📜 [Έκδοση Προδιαγραφής MCP](https://modelcontextprotocol.io/specification/versioning) – Περιέχει πληροφορίες για το ιστορικό εκδόσεων του πρωτοκόλλου και τον τρόπο που το MCP χρησιμοποιεί εκδόσεις βάσει ημερομηνίας (μορφή YYYY-MM-DD).
-- 🧑‍💻 [Αποθετήριο MCP GitHub](https://github.com/modelcontextprotocol) – Εδώ θα βρείτε SDK, εργαλεία και δείγματα κώδικα σε πολλές γλώσσες προγραμματισμού. Είναι σαν ένας θησαυρός πρακτικών παραδειγμάτων και έτοιμων για χρήση στοιχείων.
-- 🌐 [Κοινότητα MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Ενώστε τους συναδέλφους μαθητές και έμπειρους προγραμματιστές σε συζητήσεις γύρω από το MCP. Είναι μια υποστηρικτική κοινότητα όπου οι ερωτήσεις είναι ευπρόσδεκτες και η γνώση μοιράζεται ελεύθερα.
-  
-## Στόχοι Μάθησης
-
-Μέχρι το τέλος αυτού του προγράμματος σπουδών, θα αισθάνεστε αυτοπεποίθηση και ενθουσιασμό για τις νέες σας ικανότητες. Δείτε τι θα καταφέρετε:
-
-• **Κατανοήστε τα βασικά του MCP**: Θα καταλάβετε τι είναι το Model Context Protocol και γιατί φέρνει επανάσταση στον τρόπο που οι εφαρμογές AI συνεργάζονται, χρησιμοποιώντας αναλογίες και παραδείγματα που έχουν νόημα.
-
-• **Δημιουργήστε τον πρώτο σας MCP server**: Θα φτιάξετε έναν λειτουργικό MCP server στη γλώσσα προγραμματισμού της επιλογής σας, ξεκινώντας με απλά παραδείγματα και αυξάνοντας τις δεξιότητές σας βήμα βήμα.
-
-• **Συνδέστε μοντέλα AI με πραγματικά εργαλεία**: Θα μάθετε πώς να γεφυρώσετε το χάσμα μεταξύ των μοντέλων AI και των πραγματικών υπηρεσιών, δίνοντας στις εφαρμογές σας νέες ισχυρές δυνατότητες.
-
-• **Εφαρμόστε βέλτιστες πρακτικές ασφάλειας**: Θα κατανοήσετε πώς να διατηρήσετε τις υλοποιήσεις MCP ασφαλείς, προστατεύοντας τόσο τις εφαρμογές σας όσο και τους χρήστες σας.
-
-• **Αναπτύξτε με εμπιστοσύνη**: Θα ξέρετε πώς να μεταφέρετε τα έργα MCP από την ανάπτυξη στην παραγωγή, με πρακτικές στρατηγικές ανάπτυξης που λειτουργούν στον πραγματικό κόσμο.
-
-• **Ενταχθείτε στην κοινότητα MCP**: Θα γίνετε μέλος μιας αναπτυσσόμενης κοινότητας προγραμματιστών που διαμορφώνουν το μέλλον της ανάπτυξης εφαρμογών AI.
-
-## Απαραίτητο Υπόβαθρο
-
-Πριν βουτήξουμε στα συγκεκριμένα του MCP, ας βεβαιωθούμε ότι αισθάνεστε άνετα με κάποιες βασικές έννοιες. Μην ανησυχείτε αν δεν είστε ειδικός σε αυτούς τους τομείς - θα εξηγήσουμε όλα όσα χρειάζεστε καθώς προχωρούμε!
-
-### Κατανόηση Πρωτοκόλλων (Το Θεμέλιο)
-
-Σκεφτείτε ένα πρωτόκολλο σαν τους κανόνες για μια συνομιλία. Όταν καλείτε έναν φίλο, και οι δύο ξέρετε να λέτε «γεια» όταν απαντάτε, να μιλάτε με τη σειρά, και να λέτε «αντίο» όταν τελειώνετε. Τα προγράμματα υπολογιστών χρειάζονται παρόμοιους κανόνες για να επικοινωνούν αποτελεσματικά.
-
-Το MCP είναι ένα πρωτόκολλο - ένα σύνολο συμφωνημένων κανόνων που βοηθούν τα μοντέλα AI και τις εφαρμογές να έχουν παραγωγικές «συνομιλίες» με εργαλεία και υπηρεσίες. Όπως το να υπάρχουν κανόνες συνομιλίας κάνει την ανθρώπινη επικοινωνία πιο ομαλή, έτσι το MCP κάνει την επικοινωνία εφαρμογών AI πολύ πιο αξιόπιστη και ισχυρή.
-
-### Σχέσεις Πελάτη-Διακομιστή (Πώς τα Προγράμματα Συνεργάζονται)
-
-Χρησιμοποιείτε ήδη σχέσεις πελάτη-διακομιστή καθημερινά! Όταν χρησιμοποιείτε έναν φυλλομετρητή (τον πελάτη) για να επισκεφθείτε μια ιστοσελίδα, συνδέεστε με έναν διακομιστή ιστού που σας στέλνει το περιεχόμενο της σελίδας. Ο φυλλομετρητής ξέρει πώς να ζητήσει πληροφορίες και ο διακομιστής ξέρει πώς να απαντήσει.
-
-Στο MCP, έχουμε μια παρόμοια σχέση: τα μοντέλα AI λειτουργούν ως πελάτες που ζητούν πληροφορίες ή ενέργειες, ενώ οι MCP servers προσφέρουν αυτές τις δυνατότητες. Είναι σαν να έχετε έναν βοηθό (τον διακομιστή) που το AI μπορεί να ζητήσει να εκτελέσει συγκεκριμένες εργασίες.
-
-### Γιατί η Τυποποίηση Είναι Σημαντική (Κάνοντας τα Πράγματα να Λειτουργούν Μαζί)
-
-Φανταστείτε αν κάθε κατασκευαστής αυτοκινήτων χρησιμοποιούσε διαφορετικά σχήματα αντλιών καυσίμου - θα χρειαζόσασταν διαφορετικό προσαρμογέα για κάθε αυτοκίνητο! Η τυποποίηση σημαίνει συμφωνία σε κοινές προσεγγίσεις ώστε τα πράγματα να λειτουργούν απρόσκοπτα μαζί.
-
-Το MCP παρέχει αυτή την τυποποίηση για τις εφαρμογές AI. Αντί κάθε μοντέλο AI να χρειάζεται προσαρμοσμένο κώδικα για να λειτουργεί με κάθε εργαλείο, το MCP δημιουργεί έναν καθολικό τρόπο να επικοινωνούν. Αυτό σημαίνει ότι οι προγραμματιστές μπορούν να φτιάξουν εργαλεία μία φορά και να λειτουργούν με πολλά διαφορετικά συστήματα AI.
-
-## 🧭 Επισκόπηση της Διαδρομής Μάθησης σας
-
-Το ταξίδι σας στο MCP έχει δομηθεί προσεκτικά ώστε να αναπτύξετε την αυτοπεποίθηση και τις δεξιότητές σας σταδιακά. Κάθε φάση εισάγει νέες έννοιες ενώ ενισχύει όσα έχετε ήδη μάθει.
-
-### 🌱 Φάση Θεμελίωσης: Κατανόηση των Βασικών (Ενότητες 0-2)
-
-Εδώ ξεκινά η περιπέτειά σας! Θα σας εισαγάγουμε στις έννοιες του MCP χρησιμοποιώντας οικείες αναλογίες και απλά παραδείγματα. Θα κατανοήσετε τι είναι το MCP, γιατί υπάρχει, και πώς εντάσσεται στον ευρύτερο κόσμο της ανάπτυξης AI.
-
-
-• **Ενότητα 0 - Εισαγωγή στο MCP**: Θα ξεκινήσουμε εξερευνώντας τι είναι το MCP και γιατί είναι τόσο σημαντικό για σύγχρονες εφαρμογές AI. Θα δείτε πραγματικά παραδείγματα MCP σε δράση και θα κατανοήσετε πώς λύνει συνηθισμένα προβλήματα που αντιμετωπίζουν οι προγραμματιστές.
-
-• **Ενότητα 1 - Επεξήγηση Βασικών Εννοιών**: Εδώ θα μάθετε τα απαραίτητα θεμέλια του MCP. Θα χρησιμοποιήσουμε πολλές αναλογίες και οπτικά παραδείγματα για να διασφαλίσουμε ότι αυτές οι έννοιες γίνονται φυσικές και κατανοητές.
-
-• **Ενότητα 2 - Ασφάλεια στο MCP**: Η ασφάλεια μπορεί να ακούγεται εκφοβιστική, αλλά θα σας δείξουμε πώς το MCP περιλαμβάνει ενσωματωμένα χαρακτηριστικά ασφαλείας και θα σας μάθουμε τις βέλτιστες πρακτικές που προστατεύουν τις εφαρμογές σας από την αρχή.
-
-### 🔨 Φάση Κατασκευής: Δημιουργία των Πρώτων Υλοποιήσεών σας (Ενότητα 3)
-
-Τώρα αρχίζει η πραγματική διασκέδαση! Θα αποκτήσετε πρακτική εμπειρία δημιουργώντας πραγματικούς MCP servers και clients. Μην ανησυχείτε – θα ξεκινήσουμε απλά και θα σας καθοδηγήσουμε σε κάθε βήμα.
-
-Αυτή η ενότητα περιλαμβάνει πολλούς πρακτικούς οδηγούς που σας επιτρέπουν να εξασκηθείτε στη γλώσσα προγραμματισμού της επιλογής σας. Θα δημιουργήσετε τον πρώτο σας server, θα φτιάξετε έναν client για να συνδεθεί σε αυτόν, και ακόμα θα ενσωματωθείτε με δημοφιλή εργαλεία ανάπτυξης όπως το VS Code.
-
-Κάθε οδηγός περιλαμβάνει πλήρη παραδείγματα κώδικα, συμβουλές επίλυσης προβλημάτων, και επεξηγήσεις για το γιατί κάνουμε συγκεκριμένες επιλογές σχεδιασμού. Στο τέλος αυτής της φάσης, θα έχετε λειτουργικές υλοποιήσεις MCP που μπορείτε να αισθάνεστε υπερήφανοι!
-
-### 🚀 Φάση Ανάπτυξης: Προχωρημένες Έννοιες και Εφαρμογή στον Πραγματικό Κόσμο (Ενότητες 4-5)
-
-Με τις βασικές γνώσεις κατεκτημένες, είστε έτοιμοι να εξερευνήσετε πιο εξελιγμένα χαρακτηριστικά του MCP. Θα καλύψουμε πρακτικές στρατηγικές υλοποίησης, τεχνικές αποσφαλμάτωσης, και προχωρημένα θέματα όπως η ενσωμάτωση πολυτροπικής AI.
-
-Θα μάθετε επίσης πώς να κλιμακώνετε τις υλοποιήσεις MCP για παραγωγική χρήση και πώς να ενσωματωθείτε με πλατφόρμες cloud όπως το Azure. Αυτές οι ενότητες σας προετοιμάζουν να δημιουργήσετε λύσεις MCP ικανές να αντιμετωπίσουν τις απαιτήσεις του πραγματικού κόσμου.
-
-### 🌟 Φάση Εμβάθυνσης: Κοινότητα και Εξειδίκευση (Ενότητες 6-11)
-
-Η τελική φάση εστιάζει στην ένταξη στην κοινότητα MCP και στην εξειδίκευση σε τομείς που σας ενδιαφέρουν περισσότερο. Θα μάθετε πώς να συνεισφέρετε σε έργα ανοικτού κώδικα MCP, να εφαρμόζετε προχωρημένα πρότυπα αυθεντικότητας, και να κατασκευάζετε ολοκληρωμένες λύσεις με ενσωμάτωση βάσεων δεδομένων.
-
-Η Ενότητα 11 αξίζει ειδική αναφορά – είναι μια πλήρης πορεία εκμάθησης 13 εργαστηρίων που σας διδάσκει να δημιουργείτε production-ready MCP servers με ενσωμάτωση PostgreSQL. Είναι σαν ένα έργο κορύφωσης που συνδυάζει όλα όσα έχετε μάθει!
-
-### 📚 Πλήρης Δομή Αναλυτικού Προγράμματος
-
-| Ενότητα | Θέμα | Περιγραφή | Σύνδεσμος |
-|--------|-------|-------------|------|
-| **Ενότητες 0-3: Βασικά** | | | |
-| 00 | Εισαγωγή στο MCP | Επισκόπηση του Πρωτοκόλλου Μοντέλου Πλαισίου και η σημασία του σε AI ροές εργασίας | [Read more](./00-Introduction/README.md) |
-| 01 | Επεξήγηση Βασικών Εννοιών | Αναλυτική διερεύνηση των βασικών εννοιών MCP | [Read more](./01-CoreConcepts/README.md) |
-| 1.1 | Τι Αλλάζει στο MCP (2026-07-28) | Πρωτόκολλο χωρίς κατάσταση, πλαίσιο επεκτάσεων, και απενεργοποιήσεις χαρακτηριστικών στην τρέχουσα προδιαγραφή | [Guide](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | Ασφάλεια στο MCP | Απειλές ασφαλείας και βέλτιστες πρακτικές | [Read more](./02-Security/README.md) |
-| 2.1 | CIMD και Εξουσιοδότηση DCR | Σύγκριση προτιμώμενης εγγραφής CIMD με την παρωχημένη εναλλακτική DCR μέσω προστατευμένου MCP server | [Sample](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | Ξεκινώντας με το MCP | Ρύθμιση περιβάλλοντος, βασικοί servers/clients, ενσωμάτωση | [Read more](./03-GettingStarted/README.md) |
-| **Ενότητα 3: Δημιουργία Πρώτου Server & Client** | | | |
-| 3.1 | Πρώτος Server | Δημιουργία του πρώτου MCP server σας | [Guide](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | Πρώτος Client | Ανάπτυξη βασικού MCP client | [Guide](./03-GettingStarted/02-client/README.md) |
-| 3.3 | Client με LLM | Ενσωμάτωση μεγάλων γλωσσικών μοντέλων | [Guide](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | Ενσωμάτωση VS Code | Κατανάλωση MCP servers στο VS Code | [Guide](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdio Server | Δημιουργία servers με μεταφορά stdio | [Guide](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP Streaming | Υλοποίηση HTTP streaming στο MCP | [Guide](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Microsoft Foundry Toolkit | Χρήση Microsoft Foundry Toolkit με MCP | [Guide](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | Δοκιμές | Δοκιμάστε την υλοποίηση MCP server σας | [Guide](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | Ανάπτυξη | Ανάπτυξη MCP servers σε παραγωγή | [Guide](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | Προχωρημένη χρήση server | Χρήση προχωρημένων servers για προχωρημένη χρήση χαρακτηριστικών και βελτιωμένη αρχιτεκτονική | [Guide](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | Απλή αυθεντικοποίηση | Ένα κεφάλαιο που σας δείχνει την αυθεντικοποίηση από την αρχή και RBAC | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Hosts MCP | Ρύθμιση Claude Desktop, Cursor, Cline, και άλλων MCP hosts | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | Ελεγκτής MCP | Αποσφαλμάτωση και δοκιμές MCP servers με το εργαλείο Inspector | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | Δειγματοληψία | Χρήση δειγματοληψίας για συνεργασία με τον client | [Guide](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | Εφαρμογές MCP | Δημιουργία εφαρμογών MCP | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |
-| **Ενότητες 4-5: Πρακτικά & Προχωρημένα** | | | |
-| 04 | Πρακτική Υλοποίηση | SDKs, αποσφαλμάτωση, δοκιμές, επαναχρησιμοποιήσιμα πρότυπα προτροπών | [Read more](./04-PracticalImplementation/README.md) |
-| 4.1 | Σελιδοποίηση | Διαχείριση μεγάλων συνόλων αποτελεσμάτων με σελιδοποίηση βασισμένη σε δρομολογητή | [Guide](./04-PracticalImplementation/pagination/README.md) |
-| 05 | Προχωρημένα Θέματα στο MCP | Πολυτροπική AI, κλιμάκωση, εταιρική χρήση | [Read more](./05-AdvancedTopics/README.md) |
-| 5.1 | Ενσωμάτωση Azure | Ενσωμάτωση MCP με Azure | [Guide](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | Πολυτροπικότητα | Εργασία με πολλαπλές μορφές δεδομένων | [Guide](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | Παράδειγμα OAuth2 | Υλοποίηση αυθεντικοποίησης OAuth2 | [Guide](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | Ρίζες Πλαισίων | Κατανόηση και υλοποίηση ριζικών πλαισίων | [Guide](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | Δρομολόγηση | Στρατηγικές δρομολόγησης MCP | [Guide](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | Δειγματοληψία | Τεχνικές δειγματοληψίας στο MCP | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | Κλιμάκωση | Κλιμάκωση υλοποιήσεων MCP | [Guide](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | Ασφάλεια | Προχωρημένες σκέψεις για ασφάλεια | [Guide](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | Αναζήτηση στον Ιστό | Υλοποίηση δυνατοτήτων αναζήτησης ιστοσελίδων | [Guide](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | Streaming σε Πραγματικό Χρόνο | Δημιουργία λειτουργίας streaming σε πραγματικό χρόνο | [Guide](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | Αναζήτηση σε Πραγματικό Χρόνο | Υλοποίηση αναζήτησης σε πραγματικό χρόνο | [Guide](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Αυθεντικοποίηση Entra ID | Αυθεντικοποίηση με Microsoft Entra ID | [Guide](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Ενσωμάτωση Foundry | Ενσωμάτωση με το Microsoft Foundry | [Guide](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | Μηχανική Πλαισίου | Τεχνικές για αποτελεσματική μηχανική πλαισίου | [Guide](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | Προσαρμοσμένη Μεταφορά MCP | Προσαρμοσμένες υλοποιήσεις μεταφοράς | [Guide](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | Χαρακτηριστικά Πρωτοκόλλου | Ειδοποιήσεις προόδου, ακύρωση, πρότυπα πόρων | [Guide](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | Αντιθετική Λογική Πολυ-Πρακτόρων | Δύο πράκτορες αντιπαρατίθενται με αντίθετες απόψεις χρησιμοποιώντας εργαλεία MCP, αξιολογούμενοι από πράκτορα κριτή | [Guide](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **Ενότητες 6-10: Κοινότητα & Βέλτιστες Πρακτικές** | | | |
-| 06 | Συνεισφορές Κοινότητας | Πώς να συμβάλλετε στο οικοσύστημα MCP | [Guide](./06-CommunityContributions/README.md) |
-| 07 | Μαθήματα από Πρώιμη Υιοθέτηση | Ιστορίες πραγματικής υλοποίησης | [Guide](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | Βέλτιστες Πρακτικές για MCP | Απόδοση, αντοχή σε σφάλματα, ανθεκτικότητα | [Guide](./08-BestPractices/README.md) |
-| 09 | Μελέτες Περίπτωσης MCP | Πρακτικά παραδείγματα υλοποίησης | [Guide](./09-CaseStudy/README.md) |
-| 10 | Εργαστήριο με Πρακτική Εμπειρία | Δημιουργία MCP Server με Microsoft Foundry Toolkit | [Lab](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **Ενότητα 11: MCP Server Πρακτικό Εργαστήριο** | | | |
-| 11 | Ενσωμάτωση Βάσης Δεδομένων MCP Server | Συνολική πορεία 13 εργαστηρίων για ενσωμάτωση PostgreSQL | [Labs](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | Εισαγωγή | Επισκόπηση MCP με ενσωμάτωση βάσης δεδομένων και περιπτώσεις ανάλυσης λιανικής | [Lab 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | Κύρια Αρχιτεκτονική | Κατανόηση της αρχιτεκτονικής MCP server, στρώματα βάσης δεδομένων, και πρότυπα ασφάλειας | [Lab 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | Ασφάλεια & Πολυ-ενοικιαστικότητα | Ασφάλεια Επιπέδου Γραμμής, αυθεντικοποίηση, και πρόσβαση δεδομένων πολλαπλών ενοικιαστών | [Lab 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | Ρύθμιση Περιβάλλοντος | Ρύθμιση περιβάλλοντος ανάπτυξης, Docker, πόροι Azure | [Lab 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | Σχεδίαση Βάσης Δεδομένων | Ρύθμιση PostgreSQL, σχεδίαση σχήματος λιανικής, και δείγματα δεδομένων | [Lab 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | Υλοποίηση MCP Server | Δημιουργία του FastMCP server με ενσωμάτωση βάσης δεδομένων | [Lab 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | Ανάπτυξη Εργαλείων | Δημιουργία εργαλείων ερωτημάτων βάσης δεδομένων και αυτοματοποιημένης επιθεώρησης σχήματος | [Lab 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | Σημασιολογική Αναζήτηση | Υλοποίηση διανυσματικών embeddings με Azure OpenAI και pgvector | [Lab 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | Δοκιμές & Αποσφαλμάτωση | Στρατηγικές δοκιμών, εργαλεία αποσφαλμάτωσης, και προσεγγίσεις επαλήθευσης | [Lab 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | Ενσωμάτωση VS Code | Ρύθμιση ενσωμάτωσης MCP στο VS Code και χρήση AI Chat | [Lab 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | Στρατηγικές Ανάπτυξης | Ανάπτυξη με Docker, Azure Container Apps, και παραμέτρους κλιμάκωσης | [Lab 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | Παρακολούθηση | Application Insights, καταγραφή, παρακολούθηση απόδοσης | [Lab 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | Βέλτιστες Πρακτικές | Βελτιστοποίηση απόδοσης, ενίσχυση ασφάλειας, και συμβουλές παραγωγής | [Lab 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **Ενότητα 12: Εργαλεία MCP** | | | |
-| 12.1 | Εργαλεία | Χρήση MCP στην εφαρμογή Copilot | [ Guide ](./12-tooling/README.md) |
-
-### 💻 Πρότυπα Έργα Κώδικα
-
-
-Ένα από τα πιο συναρπαστικά μέρη της εκμάθησης του MCP είναι να βλέπεις τις δεξιότητες προγραμματισμού σου να αναπτύσσονται σταδιακά. Έχουμε σχεδιάσει τα παραδείγματα κώδικά μας ώστε να ξεκινούν απλά και να γίνονται πιο προηγμένα καθώς εμβαθύνεις στην κατανόηση. Δείτε πώς παρουσιάζουμε τις έννοιες - με κώδικα που είναι εύκολος στην κατανόηση αλλά δείχνει πραγματικές αρχές MCP, θα καταλάβεις όχι μόνο τι κάνει αυτός ο κώδικας, αλλά και γιατί είναι δομημένος έτσι και πώς εντάσσεται σε μεγαλύτερες εφαρμογές MCP.
-
-#### Βασικά Παραδείγματα Υπολογιστή MCP
-
-| Γλώσσα | Περιγραφή | Σύνδεσμος |
-|----------|-------------|------|
-| C# | Παράδειγμα MCP Server | [Δείτε Κώδικα](./03-GettingStarted/samples/csharp/README.md) |
-| Java | Υπολογιστής MCP | [Δείτε Κώδικα](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | Επίδειξη MCP | [Δείτε Κώδικα](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCP Server | [Δείτε Κώδικα](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | Παράδειγμα MCP | [Δείτε Κώδικα](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | Παράδειγμα MCP | [Δείτε Κώδικα](./03-GettingStarted/samples/rust/README.md) |
-
-#### Προηγμένες Υλοποιήσεις MCP
-
-| Γλώσσα | Περιγραφή | Σύνδεσμος |
-|----------|-------------|------|
-| C# | Προηγμένο Παράδειγμα | [Δείτε Κώδικα](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java με Spring | Παράδειγμα Εφαρμογής Container | [Δείτε Κώδικα](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | Προηγμένο Παράδειγμα | [Δείτε Κώδικα](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | Σύνθετη Υλοποίηση | [Δείτε Κώδικα](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | Παράδειγμα Container | [Δείτε Κώδικα](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 Προαπαιτούμενα για την Εκμάθηση MCP
-
-Για να αξιοποιήσετε στο έπακρο αυτό το μάθημα, θα πρέπει να έχετε:
-
-- Βασικές γνώσεις προγραμματισμού σε τουλάχιστον μία από τις ακόλουθες γλώσσες: C#, Java, JavaScript, Python ή TypeScript
-- Κατανόηση του μοντέλου πελάτη-εξυπηρετητή και των API
-- Εξοικείωση με έννοιες REST και HTTP
-- (Προαιρετικά) Υπόβαθρο σε έννοιες AI/ML
-
-- Συμμετοχή στις συζητήσεις της κοινότητάς μας για υποστήριξη
-
-## 📚 Οδηγός Μελέτης & Πόροι
-
-Αυτό το αποθετήριο περιλαμβάνει αρκετούς πόρους για να σας βοηθήσει να πλοηγηθείτε και να μάθετε αποτελεσματικά:
-
-### Οδηγός Μελέτης
-
-Υπάρχει διαθέσιμος ένας περιεκτικός [Οδηγός Μελέτης](./study_guide.md) για να σας βοηθήσει να πλοηγηθείτε αποτελεσματικά σε αυτό το αποθετήριο. Αυτός ο οπτικός χάρτης μαθήματος δείχνει πώς συνδέονται όλα τα θέματα και παρέχει οδηγίες για το πώς να χρησιμοποιείτε τα δείγματα έργων με αποδοτικό τρόπο. Είναι ιδιαίτερα χρήσιμος αν είστε οπτικός τύπος μαθητή που θέλει να δει την ευρύτερη εικόνα.
-
-Ο οδηγός περιλαμβάνει:
-- Έναν οπτικό χάρτη μαθήματος που δείχνει όλα τα καλυπτόμενα θέματα
-- Αναλυτική ανάλυση κάθε ενότητας του αποθετηρίου
-- Οδηγίες για το πώς να χρησιμοποιείτε τα δείγματα projects
-- Συνιστώμενες διαδρομές μάθησης για διαφορετικά επίπεδα δεξιοτήτων
-- Πρόσθετους πόρους για να συμπληρώσετε το ταξίδι μάθησής σας
-
-### Αρχείο Αλλαγών
-
-Διατηρούμε ένα λεπτομερές [Αρχείο Αλλαγών](./changelog.md) που παρακολουθεί όλες τις σημαντικές ενημερώσεις στο υλικό του μαθήματος, ώστε να μένετε ενημερωμένοι με τις τελευταίες βελτιώσεις και προσθήκες.
-- Προσθήκες νέου περιεχομένου
-- Δομικές αλλαγές
-- Βελτιώσεις δυνατοτήτων
-- Ενημερώσεις τεκμηρίωσης
-
-## 🛠️ Πώς να Χρησιμοποιήσετε αυτό το Μάθημα Αποτελεσματικά
-
-Κάθε μάθημα σε αυτόν τον οδηγό περιλαμβάνει:
-
-1. Ξεκάθαρες εξηγήσεις των εννοιών MCP  
-2. Παραδείγματα κώδικα σε πραγματικό χρόνο σε πολλές γλώσσες  
-3. Ασκήσεις για την κατασκευή πραγματικών εφαρμογών MCP  
-4. Πρόσθετους πόρους για προχωρημένους μαθητές
-
-### Ας μάθουμε MCP με C# - Σειρά Μαθημάτων
-Ας μάθουμε για το Model Context Protocol (MCP), ένα πρωτοποριακό πλαίσιο σχεδιασμένο να τυποποιεί τις αλληλεπιδράσεις ανάμεσα σε μοντέλα AI και εφαρμογές πελατών. Μέσα από αυτή τη φιλική για αρχάριους συνεδρία, θα σας εισαγάγουμε στο MCP και θα σας καθοδηγήσουμε στη δημιουργία του πρώτου σας MCP server.
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 Το Ταξίδι MCP Ξεκινά
-
-Συγχαρητήρια! Μόλις κάνατε το πρώτο βήμα σε ένα συναρπαστικό ταξίδι που θα διευρύνει τις προγραμματιστικές σας ικανότητες και θα σας συνδέσει με την αιχμή της ανάπτυξης AI.
-
-### Τι Έχετε Ήδη Επιτύχει
-
-Με την ανάγνωση αυτής της εισαγωγής, έχετε ήδη ξεκινήσει να χτίζετε τα θεμέλια της γνώσης MCP. Καταλαβαίνετε τι είναι το MCP, γιατί έχει σημασία και πώς αυτό το μάθημα θα στηρίξει το ταξίδι της μάθησής σας. Αυτό είναι ένα σημαντικό επίτευγμα και η αρχή της εξειδίκευσής σας σε αυτή την κρίσιμη τεχνολογία.
-
-### Η Περιπέτεια Που Έρχεται
-
-Καθώς προχωράτε στα μαθήματα, θυμηθείτε ότι κάθε ειδικός ήταν κάποτε αρχάριος. Οι έννοιες που τώρα μπορεί να φαίνονται πολύπλοκες θα γίνουν δεύτερη φύση καθώς τις εξασκείτε και τις εφαρμόζετε. Κάθε μικρό βήμα χτίζει ισχυρές ικανότητες που θα σας εξυπηρετούν σε όλη την καριέρα σας στην ανάπτυξη.
-
-### Το Δίκτυο Υποστήριξής Σας
-
-Ενώνεστε με μια κοινότητα μαθητών και ειδικών που αγαπούν το MCP και είναι πρόθυμοι να βοηθήσουν άλλους να πετύχουν. Είτε κολλήσετε σε μια πρόκληση κώδικα είτε ενθουσιαστείτε να μοιραστείτε μια κατάκτηση, η κοινότητα είναι εδώ για να στηρίξει το ταξίδι σας.
-
-Αν κολλήσετε ή έχετε οποιαδήποτε ερώτηση σχετικά με την κατασκευή εφαρμογών AI, συμμετάσχετε μαζί με άλλους μαθητές και έμπειρους προγραμματιστές σε συζητήσεις για το MCP. Είναι μια υποστηρικτική κοινότητα όπου οι ερωτήσεις είναι ευπρόσδεκτες και η γνώση διαμοιράζεται ελεύθερα.
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-Αν έχετε σχόλια για το προϊόν ή σφάλματα κατά την κατασκευή, επισκεφθείτε:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### Έτοιμοι να Ξεκινήσετε;
-
-Η περιπέτεια MCP σας ξεκινά τώρα! Ξεκινήστε με το Μάθημα 0 για να βουτήξετε στις πρώτες πρακτικές εμπειρίες MCP σας, ή εξερευνήστε τα δείγματα έργων για να δείτε τι θα κατασκευάσετε. Θυμηθείτε - κάθε ειδικός ξεκίνησε ακριβώς από εκεί που βρίσκεστε τώρα, και με υπομονή και εξάσκηση, θα εκπλαγείτε από το τι μπορείτε να πετύχετε.
-
-Καλώς ήρθατε στον κόσμο της ανάπτυξης Model Context Protocol. Ας φτιάξουμε κάτι καταπληκτικό μαζί!
-
-## 🤝 Συμβολή στην Κοινότητα Μάθησης
-
-Αυτό το μάθημα γίνεται πιο ισχυρό με τις συνεισφορές από μαθητές σαν εσάς! Είτε διορθώνετε ένα ορθογραφικό λάθος, προτείνετε μια πιο καθαρή εξήγηση, ή προσθέτετε ένα νέο παράδειγμα, οι συνεισφορές σας βοηθούν άλλους αρχάριους να πετύχουν.
-
-Ευχαριστούμε τον Πολύτιμο Επαγγελματία της Microsoft [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) για τη συνεισφορά των δειγμάτων κώδικα.
-
-Η διαδικασία συνεισφοράς έχει σχεδιαστεί για να είναι φιλόξενη και υποστηρικτική. Οι περισσότερες συνεισφορές απαιτούν Συμφωνία Άδειας Συνεισφοράς (CLA), αλλά τα αυτοματοποιημένα εργαλεία θα σας καθοδηγήσουν ομαλά μέσα στη διαδικασία.
-
-## 📜 Ανοιχτό Μάθημα
-
-Ολόκληρο αυτό το μάθημα είναι διαθέσιμο υπό την αδειοδότηση MIT [LICENSE](../../LICENSE), που σημαίνει ότι μπορείτε να το χρησιμοποιήσετε, τροποποιήσετε και διαμοιράσετε ελεύθερα. Αυτό υποστηρίζει την αποστολή μας να κάνουμε τη γνώση MCP προσβάσιμη σε προγραμματιστές παντού.
-## 🤝 Οδηγίες Συμβολής
-
-Αυτό το έργο καλωσορίζει τις συνεισφορές και τις προτάσεις. Οι περισσότερες συνεισφορές απαιτούν να συμφωνήσετε σε μια
-Συμφωνία Άδειας Συνεισφοράς (CLA) που δηλώνει ότι έχετε το δικαίωμα και πράγματι παραχωρείτε
+Αυτό το έργο καλωσορίζει συνεισφορές και προτάσεις. Για τις περισσότερες συνεισφορές απαιτείται να συμφωνήσετε με μια
+Συμφωνία Άδειας Συνεισφέροντος (CLA) δηλώνοντας ότι έχετε το δικαίωμα να μας παραχωρήσετε και πράγματι μας παραχωρείτε
 τα δικαιώματα χρήσης της συνεισφοράς σας. Για λεπτομέρειες, επισκεφθείτε <https://cla.opensource.microsoft.com>.
 
-Όταν υποβάλλετε ένα pull request, ένα bot CLA θα καθορίσει αυτόματα αν χρειάζεται να παράσχετε
-μια CLA και θα διακοσμήσει το PR αναλόγως (π.χ., έλεγχος κατάστασης, σχόλιο). Απλώς ακολουθήστε τις οδηγίες
-που παρέχει το bot. Θα χρειαστεί να το κάνετε αυτό μόνο μία φορά σε όλα τα αποθετήρια που χρησιμοποιούν τη CLA μας.
+Όταν υποβάλετε ένα αίτημα έλξης, ένα bot CLA θα καθορίσει αυτόματα αν χρειάζεται να υποβάλετε
+μια CLA και θα επισημάνει κατάλληλα το αίτημα έλξης (π.χ. έλεγχος κατάστασης, σχόλιο). Απλώς ακολουθήστε τις οδηγίες
+που θα σας δώσει το bot. Θα χρειαστεί να το κάνετε μόνο μία φορά για όλα τα αποθετήρια που χρησιμοποιούν τη CLA μας.
 
-Αυτό το έργο έχει υιοθετήσει τον [Κώδικα Συμπεριφοράς Ανοιχτού Κώδικα της Microsoft](https://opensource.microsoft.com/codeofconduct/).
-Για περισσότερες πληροφορίες δείτε τις [Συχνές Ερωτήσεις για τον Κώδικα Συμπεριφοράς](https://opensource.microsoft.com/codeofconduct/faq/) ή
-επικοινωνήστε στο [opencode@microsoft.com](mailto:opencode@microsoft.com) για τυχόν επιπλέον ερωτήσεις ή παρατηρήσεις.
+Αυτό το έργο έχει υιοθετήσει τον [Κώδικα Δεοντολογίας Ανοιχτού Κώδικα της Microsoft](https://opensource.microsoft.com/codeofconduct/).
+Για περισσότερες πληροφορίες, δείτε τις [Συνήθεις ερωτήσεις για τον Κώδικα Δεοντολογίας](https://opensource.microsoft.com/codeofconduct/faq/) ή
+επικοινωνήστε με [opencode@microsoft.com](mailto:opencode@microsoft.com) για οποιεσδήποτε άλλες ερωτήσεις ή σχόλια.
 
 ---
 
-*Έτοιμοι να ξεκινήσετε το ταξίδι σας στο MCP; Ξεκινήστε με το [Μάθημα 00 - Εισαγωγή στο MCP](./00-Introduction/README.md) και κάντε τα πρώτα σας βήματα στον κόσμο της ανάπτυξης Model Context Protocol!*
+*Είστε έτοιμοι να ξεκινήσετε το ταξίδι σας στο MCP; Ξεκινήστε με την [Ενότητα 00 - Εισαγωγή στο MCP](./00-Introduction/README.md) και κάντε τα πρώτα σας βήματα στον κόσμο της ανάπτυξης με το Model Context Protocol!*
 
 
 
-## 🎒 Άλλα Μαθήματα
-Η ομάδα μας παράγει και άλλα μαθήματα! Ρίξτε μια ματιά:
+## 🎒 Άλλα μαθήματα
+Η ομάδα μας δημιουργεί και άλλα μαθήματα! Δείτε:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j για Αρχάριους](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js για Αρχάριους](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain για Αρχάριους](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain4j για αρχάριους](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![LangChain.js για αρχάριους](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain για αρχάριους](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### Azure / Edge / MCP / Agents
-[![AZD για Αρχάριους](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI για Αρχάριους](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP για Αρχάριους](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents για Αρχάριους](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
-
----
- 
-### Σειρά Γενετικής Τεχνητής Νοημοσύνης
-[![Γενετική Τεχνητή Νοημοσύνη για Αρχάριους](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Γενετική Τεχνητή Νοημοσύνη (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![Γενετική Τεχνητή Νοημοσύνη (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![Γενετική Τεχνητή Νοημοσύνη (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / Πράκτορες
+[![AZD για αρχάριους](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Edge AI για αρχάριους](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![MCP για αρχάριους](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Πράκτορες AI για αρχάριους](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Βασική Μάθηση
-[![Μηχανική Μάθηση για Αρχάριους](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Επιστήμη Δεδομένων για Αρχάριους](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+### Σειρά Παραγωγικής AI
+[![Παραγωγική AI για αρχάριους](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Παραγωγική AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![Παραγωγική AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![Παραγωγική AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
-[![AI για Αρχάριους](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![Κυβερνοασφάλεια για Αρχάριους](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![Ανάπτυξη Ιστού για Αρχάριους](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![IoT για Αρχάριους](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![Ανάπτυξη XR για Αρχάριους](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+---
+ 
+### Βασική μάθηση
+[![Μηχανική μάθηση για αρχάριους](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![Επιστήμη δεδομένων για αρχάριους](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI για αρχάριους](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![Κυβερνοασφάλεια για αρχάριους](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![Ανάπτυξη ιστού για αρχάριους](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![IoT για αρχάριους](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![Ανάπτυξη XR για αρχάριους](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
 ### Σειρά Copilot
-[![Copilot για Συνεργατικό Προγραμματισμό με AI](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![Copilot για προγραμματισμό με τη βοήθεια AI](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
 [![Copilot για C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Περιπέτεια Copilot](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+[![Περιπέτεια με το Copilot](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

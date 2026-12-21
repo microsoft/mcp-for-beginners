@@ -135,10 +135,3 @@ Return to the [three scenarios](../../README.md#three-illustrative-scenarios)
 and compare their descriptions with the output. The sample retrieves synthetic
 data and a review prompt; it doesn't enforce approval or call a model. Then
 try the knowledge check in the parent lesson.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

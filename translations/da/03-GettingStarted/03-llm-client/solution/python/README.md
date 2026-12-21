@@ -1,49 +1,93 @@
-# Kør dette eksempel
+# Forbind en model med MCP-værktøjer
 
-Det anbefales at installere `uv`, men det er ikke et krav, se [instructions](https://docs.astral.sh/uv/#highlights)
+Denne lektion følger [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Opret et virtuelt miljø
+Forbind en model med en lokal MCP-lommeregner via en Python-klient.
 
-```bash
-python -m venv venv
+## Det lærer du
+
+Lad modellen vælge et værktøj og returnere resultatet til et endeligt svar.
+
+## Forudsætninger
+
+Brug CPython **3.13.17**, **mcp==2.3.0**, og **openai==3.44.0**.
+Du skal bruge en OpenAI-kompatibel udbyder og en konfigureret model.
+Gennemgå [Python-klienteksemplet](../../../02-client/solution/python/README.md)
+til værktøjsopdagelse og stdio (standard input og output).
+
+## Opsætning og kørsel
+
+Fra denne mappe:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## -1- Aktivér det virtuelle miljø
+På macOS eller Linux skal du bruge `source .venv/bin/activate` og
+`[ -e .env ] || cp .env.example .env`. Kopieringstrinnet bevarer en eksisterende
+`.env` fil.
+Udfyld `OPENAI_BASE_URL`, `OPENAI_API_KEY`, og `OPENAI_MODEL` i `.env`.
+Brug et OpenAI-kompatibelt slutpunkt, f.eks. dit Azure OpenAI-ressources
+`https://<resource>.openai.azure.com/openai/v1/`, og navnet på din udrullede model.
+Commitér aldrig `.env` eller send udbyderens legitimationsoplysninger til MCP-serveren.
+Hold filen privat; forespørgsler til udbyderen kan medføre omkostninger.
+Udbyderen modtager prompten, værktøjsbeskrivelserne og værktøjsresultaterne. Brug
+ikke-følsomme eksempler, og gennemgå udbyderens politikker for datahåndtering.
 
-```bash
-venv\Scrips\activate
-```
-
-## -2- Installer afhængighederne
-
-```bash
-pip install "mcp[cli]"
-pip install openai
-pip install azure-ai-inference
-```
-
-## -3- Kør eksemplet
-
-```bash
+```powershell
 python client.py
 ```
 
-Du burde se en output, der ligner:
+Gennemgå det foreslåede værktøjsnavn og argumenterne, og indtast `y` for at godkende
+kaldet. Et afslag eller ikke-interaktivt input medfører, at handlingen afvises uden at kalde
+værktøjet. Klienten udskriver modellens endelige svar til `Add 2 to 20`. Det korrekte
+aritmetiske resultat er `22`, men modellens formulering og adfærd kan variere.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-                    INFO     Processing request of type ListToolsRequest                                                                               server.py:534
-LISTING TOOLS
-Tool:  add
-Tool {'a': {'title': 'A', 'type': 'integer'}, 'b': {'title': 'B', 'type': 'integer'}}
-CALLING LLM
-TOOL:  {'function': {'arguments': '{"a":2,"b":20}', 'name': 'add'}, 'id': 'call_BCbyoCcMgq0jDwR8AuAF9QY3', 'type': 'function'}
-[05/08/25 21:04:55] INFO     Processing request of type CallToolRequest                                                                                server.py:534
-TOOLS result:  [TextContent(type='text', text='22', annotations=None)]
-```
+Klienten starter `server.py` via stdio og finder eksplicit den moderne
+server, annoncerer dens værktøjsskemaer til modellen, spørger før den udfører det valgte MCP-
+værktøj og returnerer værktøjsresultatet til udbyderen for et endeligt svar.
+Ukendte værktøjsnavne og ugyldige JSON-argumenter giver en eksplicit fejl.
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, bedes du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det oprindelige dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+## Fejlfinding
+
+Hvis en påkrævet `OPENAI_` variabel mangler, skal du kontrollere, at `.env` findes i denne
+mappe og indeholder slutpunktet, API-nøglen og navnet på den udrullede model. Hvis
+udbyderen afviser en anmodning, skal du kontrollere værdierne og udrulningens
+tilgængelighed uden at dele din nøgle.
+
+## Hvad du lærer og verificerer
+
+Modellen vælger værktøjet; MCP-klienten udfører det. Et værktøjsskema beskriver
+dets inputparametre. Hvis du beholder det oprindelige assistent-værktøjskald og dets
+`tool_call_id` (identifikator, der knytter et resultat til kaldet) i udbyderens
+samtale kan modellen bruge resultatet i stedet for at gætte.
+
+Kør [de delte Python-tests](../../../tests/python/README.md) fra
+repository-roden. Den offline udbyder-mock anmoder `add(2, 20)` gennem en
+ægte SDK-klient og verificerer, at `22` returneres til udbyderen.
+Kørsel i cloudmiljøet i realtid kræver udbyderens legitimationsoplysninger og en udrullet model.
+
+Kildemønster: [officiel SDK-klient](https://py.sdk.modelcontextprotocol.io/client/).
+
+## Tjek din forståelse
+
+Hvem udfører det værktøj, modellen vælger? MCP-klienten kalder MCP-serveren,
+og returnerer derefter resultatet til modellen.
+
+## Opsummering
+
+Klienten udfører det værktøj, modellen har valgt, og returnerer resultatet til modellen.
+
+## Næste trin
+
+Fortsæt med [at bruge en server i VS Code](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -116,6 +116,11 @@ para todas las lecciones posteriores. Sigue los requisitos de editor y cuenta qu
 Si no tienes una cuenta de proveedor de modelos, completa primero el trabajo con el servidor/cliente
 y el transporte locales, y vuelve al ejercicio de LLM más adelante.
 
+Para Inspector, usa la versión corregida 2.18.0 y selecciona el protocolo moderno.
+Si tu registro no tiene esa versión, la
+[guía de Inspector](./03-GettingStarted/13-mcp-inspector/README.md) remite a una
+alternativa de CLI compilada a partir del código fuente. No la sustituyas por la versión afectada 2.17.0.
+
 **Punto de control:** Haz una llamada a la calculadora a través de tu cliente, inspecciona el resultado
 y explica la diferencia entre [stdio](./00-Introduction/glossary.md#stdio) y
 [HTTP transmitible](./00-Introduction/glossary.md#streamable-http).
@@ -214,8 +219,11 @@ sus implementaciones. OAuth y Entra siguen asignados a Seguridad.
 ### Amplía tu implementación
 
 **Nivel:** Avanzado. Usa tu servidor local probado como punto de partida.
-Los temas respaldados por proveedores requieren las credenciales y los recursos indicados en cada
-lección; la generación directa del proveedor no es la función MCP Sampling obsoleta.
+Los temas que dependen de proveedores requieren las credenciales y los recursos indicados en cada
+lección; la generación directa con proveedores no es la función MCP Sampling obsoleta.
+Para el ejercicio de generación directa, elige una implementación compatible
+con la API Responses y la configuración del nivel de razonamiento. Consulta los
+requisitos previos y los costos de la lección; las pruebas locales no requieren una cuenta en la nube.
 
 | Lección | Requisito previo adicional o enfoque | Tiempo estimado |
 | --- | --- | --- |

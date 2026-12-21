@@ -1,112 +1,124 @@
-# Implantando Servidores MCP
+# Implantação de servidores MCP
 
-Implantar seu servidor MCP permite que outros acessem suas ferramentas e recursos além do seu ambiente local. Existem várias estratégias de implantação a considerar, dependendo dos seus requisitos de escalabilidade, confiabilidade e facilidade de gerenciamento. Abaixo você encontrará orientações para implantar servidores MCP localmente, em contêineres e na nuvem.
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Visão Geral
+**Nível:** Intermediário. **Estimativa de planejamento:** 60–120 minutos, sem contar a configuração
+e o provisionamento. **Pré-requisito:** [Testes](../08-testing/README.md) e a
+etapa de segurança descrita no [roteiro de aprendizagem](../README.md#your-learning-path).
 
-Esta lição cobre como implantar seu aplicativo Servidor MCP.
+**Jornada:** [Anterior: Testes](../08-testing/README.md) |
+[Próximo: Implementação prática](../../04-PracticalImplementation/README.md).
 
-## Objetivos de Aprendizagem
+Empacote um servidor MCP atual antes de escolher uma plataforma de hospedagem. Um pacote
+atualizado, por si só, não basta: os clientes implantados precisam usar descoberta moderna e
+enviar metadados de solicitação e cabeçalhos de roteamento HTTP em cada chamada.
 
-Ao final desta lição, você será capaz de:
+## Objetivos de aprendizagem
 
-- Avaliar diferentes abordagens de implantação.
-- Implantar seu aplicativo.
+- Escolher entre um subprocesso local e um serviço de rede.
+- Empacotar em um contêiner um servidor atual incluído no repositório.
+- Identificar os controles de autorização e de rede necessários antes da implantação na nuvem.
 
-## Desenvolvimento e implantação local
+## Subprocessos locais
 
-Se seu servidor se destina a ser consumido executando na máquina dos usuários, você pode seguir os seguintes passos:
+Um host stdio inicia o próprio servidor. Compile o
+[primeiro servidor em TypeScript](../01-first-server/solution/typescript/README.md)
+com Node.js 26.14.0 LTS:
+Execute estes comandos a partir de `03-GettingStarted/01-first-server/solution/typescript`:
 
-1. **Baixe o servidor**. Se você não escreveu o servidor, baixe-o primeiro para sua máquina.  
-1. **Inicie o processo do servidor**: Execute seu aplicativo servidor MCP.
+```sh
+npm ci
+npm run build
+```
 
-Para SSE (não necessário para servidor do tipo stdio)
+Configure o host para iniciar `node` com o caminho absoluto para `build/index.js`.
+Use um host compatível com `2026-07-28`; clientes personalizados devem fixar essa revisão.
+Não envie diagnósticos de inicialização para stdout.
 
-1. **Configure a rede**: Garanta que o servidor seja acessível na porta esperada.  
-1. **Conecte os clientes**: Use URLs de conexão local como `http://localhost:3000`.
+## Contêineres HTTP locais
 
-## Implantação na Nuvem
+Use o [calculador Java](../samples/java/calculator/README.md),
+incluído no repositório, que implementa o MCP moderno em vez de um servidor de clima legado sem relação com o exemplo.
+O Dockerfile usa Java 25 e Maven 3.9.16 na compilação.
 
-Servidores MCP podem ser implantados em várias plataformas de nuvem:
+A partir de `03-GettingStarted/samples/java/calculator`, execute:
 
-- **Funções Serverless**: Implemente servidores MCP leves como funções serverless.  
-- **Serviços de Contêiner**: Use serviços como Azure Container Apps, AWS ECS ou Google Cloud Run.  
-- **Kubernetes**: Implemente e gerencie servidores MCP em clusters Kubernetes para alta disponibilidade.
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-### Exemplo: Azure Container Apps
+A substituição de endereço permite que o serviço receba tráfego **dentro do contêiner**.
+A porta do host permanece vinculada somente à interface de loopback. Não altere o vínculo da porta do host para
+`0.0.0.0` nem a publique na internet: esta calculadora local não é um
+serviço remoto autenticado.
 
-Azure Container Apps suportam a implantação de Servidores MCP. Ainda está em desenvolvimento e atualmente suporta servidores SSE.
+Conecte-se ao Inspector 2.18.0:
 
-Veja como você pode fazer isso:
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-1. Clone um repositório:
+O HTTP Streamable moderno usa solicitações POST autocontidas, não `/sse`,
+`initialize`IDs de sessão nem um fluxo GET de notificações independente. O SDK
+define `MCP-Protocol-Version`, `Mcp-Method`e, para operações nomeadas,
+`Mcp-Name`de forma consistente com o corpo JSON-RPC.
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+## Implantação na nuvem
 
-1. Execute localmente para testar:
+Serviços de contêiner, Kubernetes e plataformas serverless adequadas podem hospedar
+o mesmo protocolo. Antes de expor este exemplo local, implemente e verifique:
 
-  ```sh
-  uv venv
-  uv sync
+1. HTTPS e autorização de acordo com os
+   [requisitos de autorização atuais](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Políticas exatas de confiança para Host e Origin no endpoint implantado.
+1. Armazenamento de segredos, validação do público-alvo do token e autorização em cada operação.
+1. Limites de solicitações, cancelamento, tempos limite, verificações de integridade e registro em stderr ou por telemetria.
+1. Armazenamento durável compartilhado para identificadores explícitos da aplicação quando necessário, com
+   vinculação ao solicitante, prazo de expiração e autorização por operação.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+Não use sessões de protocolo como identidade ou autorização. Configure o
+cliente para o `/mcp` endpoint implantado e verifique a descoberta, cada
+ferramenta exposta, a rejeição de cabeçalhos de roteamento e o erro de versão não compatível `-32022`.
 
-  uv run fastapi dev main.py
-  ```
+**Limites de validação:** Os testes locais do protocolo Java são executados sem recursos de nuvem.
+A compilação da imagem Docker, o provisionamento da plataforma, a entrada pública e a autorização
+ativa na nuvem ainda precisam ser verificados no seu ambiente.
+Este exercício não inclui implantação na nuvem nem criação de recursos pagos.
 
-1. Para testar localmente, crie um arquivo *mcp.json* dentro de um diretório *.vscode* e adicione o seguinte conteúdo:
+## Solução de problemas
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+Se o contêiner local não iniciar, verifique a saída do Docker e se a porta
+8080 já está em uso. Se o Inspector não conseguir se conectar, verifique se o contêiner
+está em execução e se a porta do host está vinculada à interface de loopback.
 
-  Depois que o servidor SSE for iniciado, você pode clicar no ícone de play no arquivo JSON, agora deverá ver as ferramentas no servidor sendo captadas pelo GitHub Copilot, veja o ícone da Ferramenta.
+## Teste sua compreensão
 
-1. Para implantar, execute o seguinte comando:
+1. Por que o exemplo de contêiner vincula a porta do host a `127.0.0.1`?
+2. Uma sessão de protocolo MCP é um mecanismo de autenticação?
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+O vínculo à interface de loopback limita o acesso de outros hosts. Sessões de protocolo não são
+um mecanismo de autenticação; aplique autorização a cada operação.
 
-Pronto, implante localmente, implante no Azure seguindo esses passos.
+## Resumo
 
-## Recursos Adicionais
+Execute servidores locais com exposição limitada e verifique os controles de transporte e autorização
+antes de implantar um servidor para acesso remoto.
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Artigo Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Repositório Azure Container Apps MCP](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+## Recursos adicionais
 
+- [Visão geral do Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Requisitos de transporte do MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Práticas recomendadas de segurança do MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
-## O que vem a seguir
+## Próximos passos
 
-- Próximo: [Tópicos Avançados do Servidor](../10-advanced/README.md)
+Continue para a [implementação prática](../../04-PracticalImplementation/README.md).
+Para um aprofundamento opcional, explore os [tópicos avançados sobre servidores](../10-advanced/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte oficial. Para informações críticas, recomenda-se a tradução profissional realizada por um humano. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações equivocadas decorrentes do uso desta tradução.
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

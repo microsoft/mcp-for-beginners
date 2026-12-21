@@ -1,723 +1,183 @@
-# MCP Protocol Functies Diepgaande Analyse
+# Protocolfuncties in een staatloze MCP-applicatie
 
-Deze gids onderzoekt geavanceerde MCP protocol functies die verder gaan dan basis tool- en resourcebeheer. Begrip van deze functies helpt je om robuustere, gebruiksvriendelijkere en productieklare MCP servers te bouwen.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Alle uitvoerbare Python-voorbeelden gebruiken **3.13.17** en de officiële `mcp` SDK
+**2.3.0**. Installeer [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) voor
+`pytest` **9.2.0** en de vastgezette afhankelijkhedenset.
 
-> **Vooruitkijkend:** de releasekandidaat van `2026-07-28` schaft de Logging-primitive af (met voorkeur voor `stderr` voor stdio en OpenTelemetry voor gestructureerde observatie), verwijdert het `initialize`/sessiemodel dat hieronder wordt genoemd bij Server Lifecycle Events, en verplaatst de experimentele Tasks-functie naar een toegewijde Tasks-extensie met een nieuwe `tasks/get`/`tasks/update`/`tasks/cancel` levenscyclus. Zie [Wat Verandert in MCP: De 2026-07-28 Releasekandidaat](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Fase 5 · Gevorderd · Geschatte duur 60–120 minuten**, exclusief installatie, downloads,
+en cloudprovisioning. Voltooi [Module 09](../../09-CaseStudy/README.md),
+en bereid vervolgens de [lokale testomgeving](../README.md#run-and-validate).
+Time-to-live (TTL) geeft aan hoelang een resultaat in de cache opnieuw mag worden gebruikt.
+JSON-RPC is het berichtformaat dat wordt gebruikt voor verzoeken, antwoorden en fouten.
+Server-sent events (SSE) vervoeren servergebeurtenissen via HTTP.
 
-## Behandelde Functies
+## Leerdoelen
 
-1. **Voortgangsnotificaties** - Voortgang rapporteren voor langlopende operaties  
-2. **Annulering van Verzoeken** - Clients toestaan om lopende verzoeken te annuleren  
-3. **Resource Sjablonen** - Dynamische resource-URI's met parameters  
-4. **Server Levenscyclus Evenementen** - Correct initialiseren en afsluiten  
-5. **Logging Beheer** - Serverzijde configuratie van logging  
-6. **Foutafhandelingspatronen** - Consistente foutreacties  
+- Ontdek servermogelijkheden zonder initialisatie-handshake.
+- Oefen met tools, resources, resourcetemplates en prompts.
+- Rapporteer verzoekgebonden voortgang en ruim geannuleerd werk op.
+- Voltooi een verzoek met meerdere roundtrips (MRTR).
+- Maak onderscheid tussen protocolfouten en fouten bij tooluitvoering.
+- Pas actuele cachehints, loggingregels en grenzen voor extensies toe.
 
----
+## De echte voorbeelden uitvoeren
 
-## 1. Voortgangsnotificaties
+Vanuit `05-AdvancedTopics`:
 
-Voor operaties die tijd kosten (gegevensverwerking, bestandsdownloads, API-aanroepen) houden voortgangsnotificaties gebruikers geïnformeerd.
-
-### Hoe Het Werkt
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (lange bewerking)
-    Server-->>Client: melding: voortgang 10%
-    Server-->>Client: melding: voortgang 50%
-    Server-->>Client: melding: voortgang 90%
-    Server->>Client: resultaat (voltooid)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
-  
-### Python Implementatie
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Bestandsgrootte ophalen voor voortgangsberekening
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Verwerk chunk
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Verstuur voortgangsmelding
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Rapporteer voortgang na elk item
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-  
-### TypeScript Implementatie
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Stuur voortgangsmelding
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-  
-### Clientafhandeling (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Registreer handler
-session.on_notification("notifications/progress", handle_progress)
-
-# Roep gereedschap aan (voortgangsupdates worden via handler ontvangen)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-  
----
-
-## 2. Annulering van Verzoeken
-
-Clients toestaan om verzoeken te annuleren die niet langer nodig zijn of te lang duren.
-
-### Python Implementatie
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Zoek door veel pagina's
-            # Controleer of annulering is aangevraagd
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Simuleer paginazoektocht
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Kleine vertraging maakt annuleringcontroles mogelijk
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Retourneer gedeeltelijke resultaten
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-  
-### Implementatie van Annuleringscontext
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Normale time-out, doorgaan
-```
-  
-### Annulering aan Klantzijde
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Annulering aanvragen
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-  
----
-
-## 3. Resource Sjablonen
-
-Resource sjablonen maken dynamische URI-constructies met parameters mogelijk, handig voor API's en databases.
-
-### Sjablonen Definiëren
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Analyseer de URI om parameters te extraheren
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-  
-### TypeScript Implementatie
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Parseer GitHub issue URI
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-  
----
-
-## 4. Server Levenscyclus Evenementen
-
-Correcte initialisatie en afsluiting zorgt voor schoon resourcebeheer.
-
-### Python Levenscyclusbeheer
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Gedeelde status
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Opstarten
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Server draait hier
-    
-    # Afsluiten
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-  
-### TypeScript Levenscyclus
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Initialiseer bronnen
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Start server
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Ruim bronnen op
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Gebruik deze.dbConnection veilig
-      // ...
-    });
-  }
-}
-
-// Gebruik met nette afsluiting
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-  
----
-
-## 5. Logging Beheer
-
-MCP ondersteunt serverzijde loggingniveaus die clients kunnen beheren.
-
-### Loggingniveaus Implementeren
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Map MCP-niveaus naar Python loggingniveaus
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-  
-### Logberichten Naar Client Verzenden
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Verzenden logmelding naar client
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Werk uitvoeren...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-  
----
-
-## 6. Foutafhandelingspatronen
-
-Consistente foutafhandeling verbetert debugging en gebruikerservaring.
-
-### MCP Foutcodes
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-  
-### Gestructureerde Foutreacties
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Valideer invoer
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Controleer permissies
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Voer bewerking uit
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Log onverwachte fouten
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-  
-### Foutafhandeling in TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Meer validatie...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Al een MCP-fout
-    }
-    
-    // Andere fouten omzetten
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Onbekende fout
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-  
----
-
-## Experimentele Functies (MCP 2025-11-25)
-
-Deze functies zijn als experimenteel gemarkeerd in de specificatie:
-
-### Taken (Langlopende Operaties)
-
-```python
-# Taken maken het mogelijk om langlopende operaties met status te volgen
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Taak gestart rapporteren
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Trainingslus
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-  
-### Tool Annotaties
-
-```python
-# Annotaties bieden metadata over het gedrag van de tool
-@app.tool(
-    annotations={
-        "destructive": False,      # Wijzigt de gegevens niet
-        "idempotent": True,        # Veilig om opnieuw te proberen
-        "timeout_seconds": 30,     # Verwachte maximale duur
-        "requires_approval": False # Geen gebruikersgoedkeuring nodig
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-  
----
-
-## Wat Volgt
-
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)  
-- [5.14 - Context Engineering](../mcp-contextengineering/README.md)  
-- [MCP Specificatie Wijzigingenlog](https://spec.modelcontextprotocol.io/)  
-
----
-
-## Extra Bronnen
-
-- [MCP Specificatie 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)  
-- [JSON-RPC 2.0 Foutcodes](https://www.jsonrpc.org/specification#error_object)  
-- [Python SDK Voorbeelden](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)  
-- [TypeScript SDK Voorbeelden](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+
+De [server](../../../../05-AdvancedTopics/samples/advanced_server.py) en de
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py) vormen de uitvoerbare bron voor deze
+les. De client start een echt stdio-subproces met `sys.executable`,
+gebruikt `Client(..., mode="2026-07-28")`, en roept discovery, het opvragen van tools,
+het lezen van resources, het ophalen van prompts en een tool die om input vraagt aan. De client roept geen
+`initialize()` aan en kondigt Roots, Sampling of Logging niet aan.
+
+De client toont `Protocol: 2026-07-28 complete`, een lijst met tools, de resource,
+en resultaten van de korte en observatietools. De testopdracht geeft een
+geslaagd/mislukt-overzicht. Als de `mcp` import mislukt, activeer dan de omgeving vanuit
+de [module-installatie](../README.md#run-and-validate) en voer de opdrachten opnieuw uit.
+
+## Discovery en verzoekmetadata
+
+`server/discover` maakt de ondersteunde versies, mogelijkheden en server-
+identiteit bekend. Elk verzoek bevat afzonderlijk de versie en client-
+mogelijkheden in `_meta`; identificatie van de client wordt aanbevolen. De SDK
+voegt deze velden toe. Discovery is geen geverifieerde sessie en verleent geen
+toestemming. Vertrouw clientidentiteitsmetadata niet als bewijs van de aanroeper.
+
+De client roept expliciet `client.session.send_discover("2026-07-28")`,
+aan, valideert de geretourneerde `DiscoverResult`, en neemt deze over. In SDK 2.3.0 kan het afdwingen van een
+moderne modus synthetische discovery vooraf invullen; alleen
+`session.discover()` daarna aanroepen bewijst niet dat er een wire-probe heeft plaatsgevonden.
+Door het echte resultaat over te nemen, wordt lokale metadata bijgewerkt zonder een protocol-
+sessie aan te maken.
+
+Succesvolle gewone resultaten bevatten `resultType: "complete"`. Discovery,
+lijsten, het lezen van resources en lijsten met resourcetemplates bevatten ook `ttlMs`
+en `cacheScope`. Een TTL van nul betekent dat hergebruik op basis van versheid niet is toegestaan. Privégegevens in de cache
+moeten beperkt blijven tot de geautoriseerde aanroeper, zelfs als een resource-URI overeenkomt.
+Geef tools een deterministische volgorde; alfabetische volgorde is niet vereist.
+
+## MRTR
+
+De `prepare_brief` tool vereist een niet-gevoelige keuze van de doelgroep:
+
+1. De client roept de tool aan met een onderwerp.
+2. De server controleert de elicitation-mogelijkheid van de client en retourneert een
+   `InputRequiredResult` met een `elicitation/create` verzoek en objectschema.
+3. De client verzamelt de doelgroep en probeert dezelfde tool opnieuw aan met
+   `inputResponses`, met een nieuwe JSON-RPC-verzoek-ID.
+4. De server leest `ctx.input_responses`, valideert het antwoord en retourneert
+   de voltooide briefing.
+
+De API op hoog niveau `Client` verwerkt nieuwe pogingen via de callback. De test
+gebruikt `client.session.call_tool(..., allow_input_required=True)` om het
+tussenresultaat te inspecteren en het antwoord expliciet te leveren. De legacy back-channelhelper van SDK 2.3.0 wordt bewust
+`ctx.elicit()` niet **niet** gebruikt door de moderne
+server. Er wordt geen werk met neveneffecten uitgevoerd voordat het antwoord is gevalideerd.
+
+Een ondoorzichtige `requestState`moet, indien aanwezig, ongewijzigd worden teruggestuurd. Bescherm
+serverstatus die van invloed is op toegang of bedrijfslogica met integriteits-, principal-,
+verzoekparameter- en vervalbinding. Eenmalige acties vereisen ook serverzijdige
+bescherming tegen herhaling. Voor dit alleen-lezen doelgroepvoorbeeld is geen voortzettings-
+status nodig en wordt elicitation niet behandeld als authenticatie of goedkeuring van een actie.
+
+## Voortgang en annulering
+
+`stream_observations` verwerkt een begrensde synthetische batch. Voor elk voltooid
+record wordt `ctx.report_progress(...)`geproduceerd; het resultaat wordt pas geretourneerd wanneer
+de batch is voltooid. Een client geeft een voortgangscallback op om deze
+verzoekgebonden meldingen te ontvangen.
+
+Gebruik annuleringsbewuste await-bewerkingen, begrensde batches, deadlines en `finally`
+opschoning. Vang `BaseException` niet op en onderdruk annulering niet. Het annuleren van een
+MCP-verzoek maakt een downstream-write niet ongedaan. Bepaal voordat je een defect
+verzoek opnieuw probeert of de applicatie een idempotentiesleutel nodig heeft.
+
+Langdurige wijzigingsmeldingen horen bij `subscriptions/listen`, een expliciet ingeschakelde
+stream na het POST-antwoord, niet bij een zelfstandige GET of een SSE-kanaal voor de hele sessie.
+Voortgang voor één bewerking blijft op de antwoordstream van die bewerking.
+
+## Resources, prompts en fouten
+
+De server biedt `lesson://catalog`, de template
+`lesson://documents/{document}`, en `review_evidence`. De documentparameter
+staat op een toelatingslijst, in plaats van als bestandssysteempad te worden geïnterpreteerd. Een prompt
+maakt voorgestelde modelinvoer; het is geen uitvoerbaar autorisatiebeleid.
+
+| Fouttype | Huidige afhandeling |
+| --- | --- |
+| Niet-ondersteunde versie | JSON-RPC `-32022`, met ondersteunde versies |
+| HTTP-routering/niet-overeenkomende header | JSON-RPC `-32020` |
+| Vereiste mogelijkheid ontbreekt | JSON-RPC `-32021` |
+| Resource ontbreekt of ongeldige parameters | JSON-RPC `-32602` |
+| Onbekende methode | JSON-RPC `-32601` |
+| Toolvalidatie/providerfout | Toolresultaat met `isError: true` |
+
+Bij Streamable HTTP draagt de statuscode een deel van het antwoord:
+
+- Een niet-ondersteunde methode, zoals de verwijderde `ping`, retourneert HTTP `404` met
+  `-32601`. Dat verschilt van een kale `404` van een endpoint dat helemaal geen
+  MCP spreekt.
+- Een geaccepteerde notification-POST retourneert `202 Accepted` zonder body. De kernspecificatie van juli
+  definieert geen clientmelding die een HTTP-client moet verzenden; om een
+  HTTP-verzoek te annuleren, sluit je de response.
+- Wanneer een aanroep voortgang meldt voordat deze is voltooid, commit de server een
+  `text/event-stream` antwoord. Servers SHOULD dit versturen `X-Accel-Buffering: no` zodat
+  proxy's het niet bufferen, en periodieke SSE-commentaren houden de verbinding actief. Een aanroep die
+  niets verstuurt, retourneert gewone JSON.
+
+`test_http_request_contract_and_boundary` en
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+in [tests/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) controleren elk geval.
+
+Werp de `ToolError` van de SDK op voor verwachte toolfouten; retourneer geen
+schijnbaar geslaagde tekenreeks die begint met "Error". Maak geen provider-
+URL's met sleutels, tokens of onbewerkte uitzonderingspayloads openbaar.
+
+## Logging en extensies
+
+Schrijf operationele logs voor stdio naar stderr, nooit naar stdout. Geef de voorkeur aan
+OpenTelemetry voor telemetrie in productie. Protocol Logging is verouderd; stel, als je dit
+onderhoudt, `io.modelcontextprotocol/logLevel` in op **elke** aanroep die dit aanvraagt
+en verstuur geen protocolbericht voor aanroepen die dit weglaten. `logging/setLevel`
+en `ping` zijn verwijderd.
+
+Langlopende Tasks zijn buiten de kern geplaatst en ondergebracht in de
+[Tasks-extensie](https://modelcontextprotocol.io/extensions/tasks).
+Onderhandel expliciet over ondersteuning van extensies. Kopieer geen voormalige experimentele
+`tasks/result` of `tasks/list` voorbeelden naar een actuele implementatie. Dit
+begrensde kernvoorbeeld kondigt Tasks niet aan.
+
+## Oefenen
+
+Inspecteer het onbewerkte MRTR-resultaat in de test. Wijs elicitation af en bevestig
+dat er geen briefing wordt geretourneerd. Voeg een annuleringstest toe rond een providerbewerking
+die je beheert, inclusief het opruimen van de resources, in plaats van aan te nemen dat annulering
+een externe actie ongedaan maakt.
+
+## Controleren en samenvatten
+
+Geeft een `input_required` resultaat toestemming voor een neveneffect? Nee. Het vraagt om
+aanvullende invoer; autorisatie en eventueel vereiste goedkeuring blijven gescheiden.
+Discovery beschrijft mogelijkheden, en elk huidig verzoek bevat zijn eigen
+metadata in plaats van te vertrouwen op een protocolsessie.
+
+## Referenties
+
+- [Revisiegeschiedenis](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Python SDK-broncode op v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Wat hierna?
+
+**Vorige:** [aangepast transport](../mcp-transport/README.md) ·
+**Volgende:** [adversariële redenering met meerdere agents](../mcp-adversarial-agents/README.md).
 
 ---
 

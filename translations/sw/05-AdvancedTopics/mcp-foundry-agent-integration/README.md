@@ -1,382 +1,147 @@
-# Itifaki ya Muktadha wa Mfano (MCP) Ushirikiano na Microsoft Foundry
+# Unganisha mawakala wa Microsoft Foundry na MCP ya sasa
 
-Mwongozo huu unaonyesha jinsi ya kuunganisha seva za Itifaki ya Muktadha wa Mfano (MCP) na maajenti wa Microsoft Foundry, kuruhusu uratibu wa zana wenye nguvu na uwezo wa AI wa mashirika.
+Somo hili linatumia [vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, na `openai` **3.44.0**, zilizofungwa kwenye matoleo katika
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Utangulizi
+**Hatua ya 5 · Ya juu · Makadirio ya dakika 60–120**, bila kujumuisha usanidi, upakuaji,
+na uwekaji wa rasilimali za wingu. Kamilisha [Moduli ya 09](../../09-CaseStudy/README.md)
+na [somo la Entra la Hatua ya 3](../mcp-security-entra/README.md). Majaribio ya nje ya mtandao
+hayahitaji mradi wa Foundry; daraja la moja kwa moja linauhitaji.
+Udhibiti wa ufikiaji unaotegemea majukumu (RBAC) hutoa ruhusa kupitia majukumu yaliyokabidhiwa.
 
-Itifaki ya Muktadha wa Mfano (MCP) ni kiwango wazi kinachoruhusu programu za AI kuunganishwa salama na vyanzo vya data na zana za nje. Inapounganishwa na Microsoft Foundry, MCP inaruhusu maajenti kufikia na kuingiliana na huduma mbalimbali za nje, API, na vyanzo vya data kwa njia iliyobinafsishwa.
+## Malengo ya kujifunza
 
-Ushirikiano huu unachanganya unyumbufu wa mfumo wa zana wa MCP na mfumo imara wa maajenti wa Microsoft Foundry, ukitoa suluhisho za AI za kiwango cha shirika zenye uwezo mkubwa wa kusanidiwa.
+- Gundua seva halisi ya MCP na ufanye zana zake zipatikane kwa wakala wa Foundry.
+- Sanidi endpoint ya mradi na model deployment iliyopo.
+- Elekeza miito ya function ya wakala kupitia mteja rasmi wa MCP aliyefungwa kwenye toleo maalumu.
+- Hitaji idhini, hifadhi data ya chanzo, na onyesha hitilafu za zana.
+- Safisha mazungumzo na matoleo ya wakala yaliyoundwa na programu.
 
-**Kumbuka:** Ikiwa unataka kutumia MCP katika Huduma ya Maajenti ya Microsoft Foundry, kwa sasa mikoa ifuatayo tu inasaidiwa: westus, westus2, uaenorth, southindia na switzerlandnorth
+## Kwa nini utumie daraja la upande wa mwenyeji
 
-## Malengo ya Kujifunza
+Mfano huu unatumia **zana za function za Foundry pamoja na mteja rasmi wa MCP**
+kuratibu zana, kuomba idhini, na kushughulikia majibu. Haudhanishi
+kwamba kiunganishi asilia cha MCP kinachopangishwa kinaunga mkono toleo lengwa.
 
-Mwisho wa mwongozo huu, utakuwa na uwezo wa:
+Hili [daraja](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) linaunda `PromptAgentDefinition` lenye
+`FunctionTool` skimu zilizogunduliwa kutoka kwenye seva ya MCP. Mwenyeji wa ndani hutekeleza
+miito ya function iliyoidhinishwa kwa kutumia `Client(..., mode="2026-07-28")`, kisha hutuma
+`function_call_output` vipengee tena kupitia Foundry Responses API. Orodha
+ya vinavyoruhusiwa ina zana ya kusoma pekee `route_query` tu.
 
-- Kuelewa Itifaki ya Muktadha wa Mfano na faida zake
-- Kuweka seva za MCP kwa matumizi na maajenti wa Microsoft Foundry
-- Kuunda na kusanidi maajenti na ushirikiano wa zana za MCP
-- Kutekeleza mifano halisi kwa kutumia seva za MCP halisi
-- Kushughulikia majibu ya zana na marejeleo katika mazungumzo ya maajenti
+Microsoft Foundry ni jina la bidhaa; kifurushi cha Python bado ni
+`azure-ai-projects`. SDK iliyosakinishwa inatumia `agents.create_version` na
+`get_openai_client()`, si threads/runs za Persistent Agents API ya zamani.
+Kila ombi la Responses linajumuisha `AgentReference` iliyofungwa kwenye
+toleo la wakala lililoundwa. Daraja halitumii endpoint ya wakala ya majaribio pekee wala
+kubadilisha kimyakimya hadi toleo jipya zaidi lililoundwa na mchakato mwingine.
 
-## Masharti ya Awali
+## Daraja dhidi ya Toolkit na Toolbox
 
-Kabla ya kuanza, hakikisha una:
+Daraja la somo hili ni mbinu ya kozi, si bidhaa ya Microsoft: msimbo
+wa mwenyeji wako hutoa zana za MCP kwa wakala wa Foundry kama zana za function na kuidhinisha kila
+mwito. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+ni tofauti: ni endpoint ya MCP inayodhibitiwa katika mradi wa Foundry. Zana ya Toolbox
+iliyowekwa alama `require_approval=always` haizuii `tools/call`, kwa hivyo msimbo wa wakala
+bado lazima umwombe mtumiaji kwanza, kama daraja hili linavyofanya. Uoanifu wa Toolbox na
+MCP 2026-07-28 **haujajaribiwa**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) ni
+kiendelezi cha VS Code. Linganisha vyote vitatu katika
+[Toolkit dhidi ya Toolbox dhidi ya daraja](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Usajili wa Azure wenye ufikiaji wa Microsoft Foundry
-- Python 3.10+ au .NET 8.0+
-- Azure CLI imewekwa na kusanidiwa
-- Ruhusa zinazofaa za kuunda rasilimali za AI
+## Endesha daraja
 
-## Model Context Protocol (MCP) ni Nini?
+Kuunda wakala na kuita modeli kunaweza kutoza gharama; tumia
+mradi ulioidhinishwa wenye bajeti.
 
-Itifaki ya Muktadha wa Mfano ni njia iliyowekwa viwango kwa programu za AI kuunganishwa na vyanzo vya data na zana za nje. Faida kuu ni:
+Kutoka `05-AdvancedTopics`, sakinisha utegemezi uliofungwa kwenye matoleo maalumu, ingia kwa kutumia
+`az login`, na utumie endpoint inayoonyeshwa na **mradi wako** wa Foundry:
 
-- **Ushirikiano wa Viwango**: Kiolesura cha mara kwa mara kwa zana na huduma mbalimbali
-- **Usalama**: Mbinu salama za utambulisho na idhini
-- **Unyumbufu**: Msaada kwa vyanzo vya data mbalimbali, API, na zana maalum
-- **Ukuaji**: Rahisi kuongeza uwezo na ushirikiano mpya
-
-## Kuweka MCP na Microsoft Foundry
-
-### Usanidi wa Mazingira
-
-Chagua mazingira yako unayopendelea ya maendeleo:
-
-- [Utekelezaji wa Python](#utekelezaji-wa-python)
-- [Utekelezaji wa .NET](#codeblock5)
-
----
-
-## Utekelezaji wa Python
-
-***Kumbuka*** Unaweza kuendesha [daftari hili](./mcp_support_python.ipynb)
-
-### 1. Sakinisha Vifurushi Vinavyohitajika
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Ingiza Mategemeo
+Ipe utambulisho wako ruhusa zinazohitajika za mradi na modeli. Upatikanaji wa modeli,
+zana na maeneo hutofautiana; thibitisha katika mradi wako badala
+ya kutegemea orodha isiyobadilika ya maeneo au jina la modeli lililowekwa moja kwa moja kwenye msimbo.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Daraja linazindua [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) kama
+mchakato mdogo wa stdio wa ndani. Kwa kila zana inayoombwa, kagua hoja zake halisi
+na uandike `yes` ili kuidhinisha. Ingizo lingine lolote linakataa operesheni. Wakala
+hawezi kupanua orodha ya vinavyoruhusiwa. Mzunguko unasimama baada ya majibu sita au machache zaidi.
+
+Matokeo ya zana huhifadhi sehemu ya `source` kwa ajili ya asili ya data. Lebo ya chanzo si
+nukuu ya chanzo cha nje; unapotumia utafutaji wa wavuti badala yake, hifadhi URL na tarehe
+na uthibitishe madai kwa kujitegemea. Matokeo ya zana si maagizo yanayopaswa kuaminiwa.
+
+## Notebooks
+
+Tumia [notebook ya Python](./mcp_support_python.ipynb) kuendesha daraja hilo hilo.
+Hii [notebook ya nje ya mtandao](./mcp_support_local.ipynb) inajaribu ugunduzi, zana,
+rasilimali, prompt na MRTR bila vitambulisho vya Azure.
+
+Notebook ya ndani inafundisha mipaka ya uunganishaji na uratibu wa zana
+kabla ya kuita Foundry.
+
+## Mipaka ya majaribio
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Sanidi Mipangilio ya MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Anzisha Mteja wa Mradi
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Unda Zana ya MCP
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Hiari: eleza zana zilizoruhusiwa
-)
-```
-
-### 6. Mfano Kamili wa Python
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Unda wakala mpya kwa kutumia zana za MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Unda thread kwa mawasiliano
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Tuma ujumbe kwa thread
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Shughulikia idhini za zana na endesha wakala
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Onyesha mazungumzo
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Utekelezaji wa .NET
-
-***Kumbuka*** Unaweza kuendesha [daftari hili](./mcp_support_dotnet.ipynb)
-
-### 1. Sakinisha Vifurushi Vinavyohitajika
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Ingiza Mategemeo
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Sanidi Mipangilio
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Unda Ufafanuzi wa Zana ya MCP
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Unda Mwakala na Vifaa vya MCP
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Mfano Kamili wa .NET
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Chaguzi za Usanidi wa Zana za MCP
-
-Unapokuwa unasanidi zana za MCP kwa mwakala wako, unaweza kubainisha vigezo kadhaa muhimu:
-
-### Usanidi wa Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Kitambulisho cha seva ya MCP
-    server_url="https://api.example.com/mcp", # Mwangizo wa seva ya MCP
-    allowed_tools=[],                       # Hiari: bainisha zana zinazoruhusiwa
-)
-```
-
-### Usanidi wa .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Utambuzi na Vichwa
-
-Utekelezaji wote unasaidia vichwa maalum kwa utambuzi:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Utatuzi wa Matatizo ya Kawaida
-
-### 1. Matatizo ya Muunganisho
-- Hakiki URL ya seva ya MCP iwe inapatikana
-- Angalia nywila za utambuzi
-- Hakikisha muunganisho wa mtandao
-
-### 2. Kushindwa kwa Miito ya Zana
-- Kagua hoja na muundo wa zana
-- Angalia mahitaji maalum ya seva
-- Tekeleza usimamizi sahihi wa makosa
-
-### 3. Matatizo ya Utendaji
-- Boresha mara za miito ya zana
-- Tekeleza uhifadhi wa muda inapofaa
-- Fuatilia nyakati za majibu ya seva
-
-## Hatua Zifuatazo
-
-Ili kuimarisha zaidi ushirikiano wako wa MCP:
-
-1. **Chunguza Seva za MCP Zilizobinafsishwa**: Jenga seva zako za MCP kwa vyanzo vya data vya kipekee
-2. **Tekeleza Usalama wa Juu**: Ongeza OAuth2 au mbinu za utambuzi maalum
-3. **Fuatilia na Uchambuzi**: Tekeleza uandikishaji na ufuatiliaji wa matumizi ya zana
-4. **Panua Suluhisho lako**: Fikiria usawa wa mzigo na usanifu wa seva za MCP zilizogatuliwa
-
-## Rasilimali Zaidi
-
-- [Nyaraka za Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Mifano ya Model Context Protocol](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Muhtasari wa Maajenti wa Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Maelezo ya MCP](https://spec.modelcontextprotocol.io/)
-
-## Msaada
-
-Kwa msaada zaidi na maswali:
-- Pitia [nyaraka za Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Angalia [rasilimali za jamii za MCP](https://modelcontextprotocol.io/)
-
-## Ifuatayo
-
-- [5.14 Uhandisi wa Muktadha wa MCP](../mcp-contextengineering/README.md)
+Majaribio yanaunda instansi za aina za modeli za Foundry SDK ya sasa, yanaiga mteja wa wingu,
+na kuunganisha mteja halisi wa kisasa wa MCP kwenye seva ya somo. Yanashughulikia
+uidhinishaji na ukataaji, uwasilishaji wa matokeo, ukataaji wa zana zisizojulikana, na usafishaji.
+Programu inafuta tu mazungumzo na toleo la wakala ililounda.
+Hitilafu zinaendelea kuonekana, zikiwemo hitilafu za usafishaji.
+
+Majaribio ya nje ya mtandao hayajaribu uundaji wa wakala wa Foundry wa moja kwa moja, uitaji wa modeli,
+utozaji, au uidhinishaji wa Entra; hayo yanahitaji rasilimali zilizosanidiwa na
+vitambulisho. Majaribio pia hayathibitishi uoanifu wa adapta asilia
+ya MCP inayopangishwa. Usibadilishe daraja
+kwa zana ya MCP inayopangishwa hadi uthibitishe ugunduzi wake, majadiliano ya toleo,
+uelekezaji wa HTTP, [maombi ya mizunguko mingi ya mawasiliano](../mcp-protocol-features/README.md#mrtr)
+(MRTR), na jinsi uidhinishaji unavyofanya kazi. MRTR huwezesha seva kuomba ingizo
+kabla ya mteja kujaribu tena operesheni kwa kutumia jibu hilo.
+
+## Usalama wa uwekaji
+
+Kwa stdio, pata vitambulisho vya mtoa huduma kutoka kwenye mazingira au utambulisho
+unaodhibitiwa. Usitume kamwe token ya Foundry kama token ya MCP. Rasilimali ya mbali ya MCP
+inahitaji kitambulisho chake chenye audience maalumu, metadata ya rasilimali iliyolindwa, na
+ukaguzi wa uidhinishaji; angalia [Entra ID](../mcp-security-entra/README.md).
+Usitumie vichwa maalumu vya Authorization visivyo na vizuizi au uidhinishaji wa kiotomatiki kama
+njia ya mkato.
+
+## Zoezi
+
+Badilisha zana ya majaribio iliyo kwenye orodha ya vinavyoruhusiwa kwa mojawapo ya
+[zana za utafutaji](../web-search-mcp/README.md)zilizojaribiwa. Hifadhi skimu yake na
+URL za chanzo, hitaji idhini, na ongeza majaribio ya miito iliyokataliwa na hitilafu
+za kikomo cha kasi. Endesha zoezi la wingu tu kwa mradi ulioidhinishwa wenye bajeti.
+
+## Ukaguzi na muhtasari
+
+Je, ombi la zana la modeli huendesha zana moja kwa moja? Hapana. Daraja hukagua
+orodha yake ya vinavyoruhusiwa na kumwomba mtumiaji aidhinishe hoja halisi. Hutuma
+matokeo tofauti kwa Foundry na kusafisha rasilimali ilizounda.
+
+## Marejeleo
+
+- [Uiti wa function wa Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Mawakala wa prompt wa Foundry](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Nini kinafuata
+
+**Iliyotangulia:** [utafutaji wa wavuti wa wakati halisi](../mcp-realtimesearch/README.md) ·
+**Inayofuata:** [uhandisi wa muktadha](../mcp-contextengineering/README.md).
 
 ---
 

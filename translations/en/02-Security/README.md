@@ -733,10 +733,3 @@ For comprehensive security guidance, refer to these specialized documents in thi
 **Next:** [Simple authentication](../03-GettingStarted/11-simple-auth/README.md),
 where you'll apply these ideas to a server. The references above are optional;
 you don't need to complete them before continuing.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

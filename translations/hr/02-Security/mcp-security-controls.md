@@ -1,85 +1,150 @@
-# MCP Sigurnosne Kontrole - Ažuriranje za rujan 2026.
+# Sigurnosne kontrole MCP-a
 
-> **Trenutni standard:** Ovaj dokument odražava
-> [MCP Specifikaciju 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> i službene
-> [MCP Sigurnosne Najbolje Prakse](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Ova je lekcija usklađena s [specifikacijom MCP-a 2026-07-28][mcp-spec].
 
-Protokol Model Konteksta (MCP) značajno je napredovao s poboljšanim sigurnosnim kontrolama koje pokrivaju kako tradicionalne sigurnosne probleme softvera tako i specifične prijetnje umjetnoj inteligenciji. Ovaj dokument pruža sveobuhvatne sigurnosne kontrole za sigurne implementacije MCP usklađene s OWASP MCP Top 10 okvirom.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## 🏔️ Praktična Sigurnosna Obuka
+**Razina:** Napredni priručnik. **Procijenjeno vrijeme:** 40 minuta, bez vremena za postavljanje.
 
-Za praktično iskustvo implementacije sigurnosti, preporučamo **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** - sveobuhvatnu vođenu ekspediciju za osiguranje MCP servera u Azureu koristeći metodologiju "ranjivost → eksploatacija → popravak → validacija".
+**Preduvjeti:** Najprije dovršite [lekciju o sigurnosti](./README.md) i
+[referentni vodič za najbolje sigurnosne prakse](./mcp-security-best-practices.md) .
+Publika **tokena** označava uslugu kojoj je namijenjen; **opseg** navodi
+dopuštenu operaciju. Pojmovi [za naprednu razinu](./README.md#terms-for-the-advanced-references)
+definiraju pojmove OAutha i modela zahtjeva koji se upotrebljavaju u nastavku. YAML blokovi su
+primjeri pravila, a ne izvršna konfiguracija.
 
-Sve sigurnosne kontrole u ovom dokumentu usklađene su s **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, koja nudi referentne arhitekture i specifične smjernice za implementaciju u Azureu za OWASP MCP Top 10 rizike.
+## Ciljevi učenja
 
-## **OBAVEZNI Sigurnosni Zahtjevi**
+Nakon čitanja ovog priručnika moći ćete:
 
-### **Kritične zabrane iz MCP Specifikacije:**
+- Povezati zatraženu operaciju s kontrolama autorizacije, stanja i rukovanja sadržajem.
+- Utvrdite što pojedina kontrola radi i što još treba neovisno provjeriti.
 
-> **ZABRANJENO**: MCP serveri **NE SMEJU** prihvatiti bilo kakve tokene koji nisu izričito izdani za MCP server
+## Upotreba kontrola
+
+Za prvi pregled pročitajte odjeljke 1–4: autorizacija zahtjeva, tokeni, stanje
+i nepouzdani sadržaj. Odaberite stvarnu operaciju i zabilježite pozivatelja,
+resurs, potrebnu dozvolu i što se događa u slučaju neuspjele provjere.
+Odjeljci 5–9 obuhvaćaju dodatne kontrole za proxyje, izolaciju, lanac opskrbe i rad
+u složenijim sustavima.
+
+**Provjera:** Pozivatelj ima valjan token i identifikator koji pripada drugom korisniku.
+Može li poslužitelj vratiti podatke tog korisnika? Ne. Mora provjeriti je li autentificirani
+pozivatelj ovlašten upotrebljavati taj identifikator; činjenica da ga je teško pogoditi ne dokazuje
+vlasništvo. Nemojte kopirati ilustrativni YAML u konfiguraciju za produkciju.
+
+> **Važeći standard:** Ovaj dokument temelji se na
+> [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+> i službenom dokumentu
+> [Najbolje sigurnosne prakse MCP-a](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+
+Upotrebljavajte [važeće zahtjeve za autorizaciju](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+i [kontrolni popis za model zahtjeva i OAuth](./README.md#secure-the-current-request-model)
+uz ove kontrole. Izvršni [primjer autorizacije](./samples/cimd-dcr-auth/README.md)
+upotrebljava SDK 2.4.0 s HTTP posluživanjem koje podržava samo moderne načine rada.
+
+## Granice zahtjeva
+
+Autorizirajte svaki POST zasebno. Zahtijevajte rezervirana polja za svaki `_meta`
+zahtjev i podudaranje polja `MCP-Protocol-Version`, `Mcp-Method`, kao i primjenjivih
+`Mcp-Name` zaglavlja. Provjerite `Host` i prisutno `Origin`, uključujući i iza
+proxyja; zaglavljima za prosljeđivanje vjerujte samo ako dolaze od izričito pouzdanog proxyja.
+U MCP-u nema rukovanja inicijalizacijom, ID-a sesije, krajnje točke GET za događaje ni
+dodjele dozvola za cijelu sesiju `2026-07-28`.
+
+Upotrebljavajte `server/discover` za mogućnosti. Rezultate predmemoriranja koji ovise o pozivatelju držite
+privatnima (`cacheScope: "private"`); `ttlMs` je naznaka svježine, a ne dozvola
+za zaobilaženje autorizacije. Rezultati upotrebljavaju `resultType`; ponovni pokušaji MRTR-a prenose
+`inputResponses` i neprozirne `requestState` te zahtijevaju iste provjere autorizacije
+kao izvorni poziv. Zaštitite osjetljivo stanje od neovlaštenih izmjena,
+ponovne uporabe između korisnika, isteka i ponavljanja zahtjeva.
+
+Protokol Model Context (MCP) znatno je sazrio, uz poboljšane sigurnosne kontrole koje se bave i tradicionalnim prijetnjama sigurnosti softvera i prijetnjama specifičnima za umjetnu inteligenciju. Ovaj dokument pruža sveobuhvatne sigurnosne kontrole za sigurne implementacije MCP-a, usklađene s okvirom OWASP MCP Top 10.
+
+## 🏔️ Praktična sigurnosna obuka
+
+Za praktično iskustvo provedbe sigurnosti preporučujemo **[radionicu MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** — sveobuhvatnu vođenu ekspediciju za zaštitu MCP poslužitelja u Azureu, koja primjenjuje metodologiju „ranjivo → iskorištavanje → popravak → provjera“.
+
+Sve sigurnosne kontrole u ovom dokumentu usklađene su s dokumentom **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, koji pruža referentne arhitekture i smjernice za implementaciju specifične za Azure u vezi s rizicima OWASP MCP Top 10.
+
+## **OBVEZNI sigurnosni zahtjevi**
+
+### **Kritične zabrane iz specifikacije MCP-a:**
+
+> **ZABRANJENO**: MCP poslužitelji **NE SMIJU** prihvaćati tokene koji nisu izričito izdani za MCP poslužitelj
 >
-> **ZABRANJENO**: MCP serveri **NE SMEJU** koristiti sesije za autentifikaciju  
+> **ZABRANJENO**: MCP poslužitelji **NE SMIJU** smatrati posjedovanje identifikatora stanja autentifikacijom
 >
-> **OBAVEZNO**: MCP serveri koji provode autorizaciju **MORAJU** verificirati SVE dolazne zahtjeve
+> **OBVEZNO**: MCP poslužitelji koji implementiraju autorizaciju **MORAJU** provjeriti SVE dolazne zahtjeve
 >
-> **NEOPHODNO**: MCP proxy serveri koji koriste statični ID klijenta treće strane
-> **MORAJU** dobiti suglasnost za svakog MCP klijenta prije prosljeđivanja autorizacije
+> **OBVEZNO**: MCP proxy poslužitelji koji upotrebljavaju statički ID klijenta treće strane
+> **MORAJU** ishoditi privolu za svakog MCP klijenta prije prosljeđivanja zahtjeva za autorizaciju
 
 ---
 
-## 1. **Kontrole Autentifikacije i Autorizacije**
+## 1. **Kontrole autentifikacije i autorizacije**
 
-### **Integracija vanjskih pružatelja identiteta**
+### **Integracija s vanjskim davateljem identiteta**
 
-**MCP Specifikacija `2026-07-28`** dopušta MCP serverima delegiranje
-autentifikacije vanjskim pružateljima identiteta. Autorizacija za HTTP
-transportere procjenjuje se po zahtjevu; lokalni stdio serveri umjesto toga dobivaju vjerodajnice
-iz svoje okoline.
+**Specifikacija MCP-a `2026-07-28`** omogućuje MCP poslužiteljima da delegiraju
+autentifikaciju vanjskim davateljima identiteta. Autorizacija za HTTP
+transporte procjenjuje se za svaki zahtjev; lokalni stdio poslužitelji dobivaju vjerodajnice
+iz svojeg okruženja.
 
-**OWASP MCP Rizik riješen**: [MCP07 - Nedostatna autentikacija i autorizacija](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**Rizik OWASP MCP-a koji se rješava**: [MCP07 – Nedostatna autentifikacija i autorizacija](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Sigurnosne prednosti:**
-1. **Eliminira rizike prilagođene autentifikacije**: Smanjuje ranjivost izbjegavanjem prilagođenih implementacija autentifikacije
-2. **Sigurnost na razini poduzeća**: Koristi etablirane pružatelje identiteta poput Microsoft Entra ID s naprednim sigurnosnim značajkama
-3. **Centralizirano upravljanje identitetom**: Pojednostavljuje upravljanje životnim ciklusom korisnika, kontrolu pristupa i reviziju usklađenosti
-4. **Višefaktorska autentifikacija**: Nasljeđuje MFA mogućnosti od pružatelja identiteta poduzeća
-5. **Uvjetne politike pristupa**: Koristi kontrole pristupa temeljene na riziku i adaptivnu autentifikaciju
+1. **Smanjuje rizike prilagođene autentifikacije**: Izbjegava samostalnu implementaciju davatelja identiteta; poslužitelj i dalje mora provjeravati tokene i provoditi dozvole
+2. **Sigurnost na razini poduzeća**: Iskorištava mogućnosti etabliranih davatelja identiteta, kao što je Microsoft Entra ID, s naprednim sigurnosnim značajkama
+3. **Centralizirano upravljanje identitetima**: Pojednostavnjuje upravljanje životnim ciklusom korisnika, kontrolu pristupa i reviziju usklađenosti
+4. **Višefaktorska autentifikacija**: Nasljeđuje mogućnosti MFA-a od davatelja identiteta za poduzeća
+5. **Pravila uvjetnog pristupa**: Iskorištava kontrole pristupa utemeljene na riziku i prilagodljivu autentifikaciju
 
-**Zahtjevi za implementaciju:**
-- **Registracija klijenta**: Preferirati dokumente o metapodacima ID klijenta ili
-  predregistraciju; koristiti zastarjelu dinamičku registraciju klijenata samo za
-  kompatibilnost
-- **Validacija publike tokena**: Provjeriti da su svi tokeni izričito izdani za MCP server
-- **Verifikacija izdavača**: Potvrditi da izdavač tokena odgovara očekivanom pružatelju identiteta
-- **Provjera potpisa**: Kriptografska provjera integriteta tokena
-- **Provedba isteka**: Strogo poštivanje rokova trajanja tokena
-- **Validacija opsega**: Osigurati da tokeni sadrže odgovarajuće dozvole za tražene operacije
+**Zahtjevi implementacije:**
+- **Registracija klijenta**: Dajte prednost dokumentima metapodataka ID-a klijenta ili
+  predregistraciji; zastarjelu dinamičku registraciju klijenta upotrebljavajte samo radi
+  kompatibilnosti
+- **Provjera publike tokena**: Provjerite jesu li svi tokeni izričito izdani za MCP poslužitelj
+- **Provjera izdavatelja**: Provjerite podudara li se izdavatelj tokena s očekivanim davateljem identiteta
+- **Provjera potpisa**: Kriptografska provjera cjelovitosti tokena
+- **Provedba isteka**: Stroga provedba ograničenja vijeka trajanja tokena
+- **Provjera opsega**: Provjerite sadrže li tokeni odgovarajuće dozvole za zatražene operacije
+- **Otkrivanje**: Objavite metapodatke zaštićenog resursa RFC 9728 i oglasite njegov
+  URL u `WWW-Authenticate`; metapodatke poslužitelja autorizacije otkrijte iz
+  resursa, a ne iz neprovjerenog tokena
+- **Tok autorizacijskog koda**: Zahtijevajte PKCE **S256**, točne URI-je za preusmjeravanje i
+  RFC 8707 `resource` u zahtjevima za autorizaciju i token
+- **Izdavatelj odgovora**: Usporedite prisutni RFC 9207 `iss` točno s izdavateljem
+  zabilježenim prije preusmjeravanja, čak i bez oglašavanja; odbijte njegovo izostajanje
+  ako je poslužitelj oglasio podršku, prije razmjene koda
+- **Vezivanje vjerodajnica**: Pohranite registracije i tokene razvrstane prema izdavatelju;
+  ishodite novu registraciju pri promjeni poslužitelja autorizacije
+- **Dohvaćanje metapodataka**: Provedite CIMD/popise dopuštenih OAuth izlaznih veza, provjeru
+  razriješenih adresa, ponovnu provjeru preusmjeravanja i ograničenja/veličine i vremena radi sprječavanja SSRF-a
 
 ### **Sigurnost logike autorizacije**
 
-
 **Kritične kontrole:**
-- **Sveobuhvatni auditi autorizacije**: Redoviti sigurnosni pregledi svih točaka donošenja odluka o autorizaciji
-- **Zadane postavke sigurne pri neuspjehu**: Odbij pristup kada logika autorizacije ne može donijeti konačnu odluku
-- **Granice dopuštenja**: Jasna razgraničenja između različitih razina privilegija i pristupa resursima
-- **Evidencija audita**: Potpuno bilježenje svih odluka autorizacije za sigurnosni nadzor
-- **Redoviti pregledi pristupa**: Periodična validacija korisničkih dozvola i dodjela privilegija
+- **Sveobuhvatne revizije autorizacije**: Redoviti sigurnosni pregledi svih točaka odlučivanja o autorizaciji
+- **Sigurne zadane postavke**: Uskratite pristup kada logika autorizacije ne može donijeti nedvosmislenu odluku
+- **Granice dozvola**: Jasno razdvajanje različitih razina privilegija i pristupa resursima
+- **Zapisivanje revizijskih događaja**: Potpuno bilježenje svih odluka o autorizaciji radi sigurnosnog nadzora
+- **Redoviti pregledi pristupa**: Periodična provjera korisničkih dozvola i dodijeljenih privilegija
 
 ## 2. **Sigurnost tokena i kontrole protiv prosljeđivanja**
 
-**OWASP MCP rizik koji se rješava**: [MCP01 - Pogrešno upravljanje tokenima i izlaganje tajni](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+**Rizik OWASP MCP-a koji se rješava**: [MCP01 – Loše upravljanje tokenima i izlaganje tajni](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-### **Prevencija prosljeđivanja tokena**
+### **Sprječavanje prosljeđivanja tokena**
 
-**Prosljeđivanje tokena je izričito zabranjeno** u MCP specifikaciji autorizacije zbog kritičnih sigurnosnih rizika:
+**Prosljeđivanje tokena izričito je zabranjeno** u specifikaciji autorizacije MCP-a zbog kritičnih sigurnosnih rizika:
 
-**Sigurnosni rizici koji se rješavaju:**
-- **Zaobilaženje kontrola**: Zaobilazi ključne sigurnosne kontrole poput ograničenja brzine, validacije zahtjeva i nadzora prometa
-- **Raspad odgovornosti**: Onemogućuje identifikaciju klijenta, kvareći audite i istrage incidenata
-- **Eksfiltracija putem proxyja**: Omogućuje zlonamjernim akterima korištenje poslužitelja kao proxyja za neovlašteni pristup podacima
-- **Povrede granica povjerenja**: Krši pretpostavke usluga niže razine o podrijetlu tokena
-- **Lateralno kretanje**: Kompromitirani tokeni na više usluga omogućuju širenje napada
+**Riješeni sigurnosni rizici:**
+- **Zaobilaženje kontrola**: Zaobilazi ključne sigurnosne kontrole kao što su ograničavanje brzine, provjera zahtjeva i nadzor prometa
+- **Rizik za odgovornost**: Može prikriti koji su klijent i posrednik izvršili radnju, što otežava reviziju i istragu incidenata
+- **Eksfiltracija putem proxyja**: Omogućuje zlonamjernim akterima da upotrebljavaju poslužitelje kao proxyje za neovlašten pristup podacima
+- **Kršenje granica povjerenja**: Narušava pretpostavke nizvodnih usluga o podrijetlu tokena
+- **Bočno kretanje**: Kompromitirani tokeni u više usluga omogućuju širenje napada
 
 **Kontrole implementacije:**
 ```yaml
@@ -100,24 +165,24 @@ Token Lifecycle Management:
 ### **Sigurni obrasci upravljanja tokenima**
 
 **Najbolje prakse:**
-- **Kratkotrajni tokeni**: Minimizirajte izloženi vremenski prozor čestom rotacijom tokena
-- **Izdavanje "točno u vrijeme"**: Izdajte tokene samo kada su potrebni za specifične operacije
-- **Sigurna pohrana**: Koristite hardverske sigurnosne module (HSM) ili sigurne upravitelje ključeva
-- **Povezivanje tokena**: Provjeravajte publiku i izdavatelja tokena za namjenski MCP
-  resurs, klijenta i operaciju
-- **Nadzor i alarmiranje**: Detekcija u stvarnom vremenu zloupotrebe tokena ili neovlaštenih obrazaca pristupa
+- **Kratkotrajni tokeni**: Smanjite razdoblje izloženosti čestom rotacijom tokena
+- **Izdavanje upravo na vrijeme**: Izdajte tokene samo kada su potrebni za određene operacije
+- **Sigurna pohrana**: Upotrebljavajte hardverske sigurnosne module (HSM-ove) ili sigurne trezore ključeva
+- **Vezivanje tokena**: Provjerite publiku i izdavatelja tokena za namijenjeni MCP
+  resurs, klijent i operaciju
+- **Nadzor i upozoravanje**: Otkrivanje zloupotrebe tokena ili obrazaca neovlaštenog pristupa u stvarnom vremenu
 
 ## 3. **Sigurnosne kontrole stanja aplikacije**
 
-### **Prevencija otmice upravljačkog identifikatora**
+### **Sprječavanje otmice identifikatora stanja**
 
-**Adresirani vektori napada:**
+**Obuhvaćeni vektori napada:**
 - **Pogađanje identifikatora**: Predvidljivi identifikatori otkrivaju stanje drugog pozivatelja
-- **Ponovna upotreba među korisnicima**: Ukradeni identifikator se koristi s drugačijim identitetom
-- **Implicitna autorizacija**: Posjedovanje identifikatora se pogrešno smatra
-  dokazom pristupa
+- **Ponovna uporaba između korisnika**: Ukradeni identifikator upotrebljava se s drugim identitetom
+- **Implicitna autorizacija**: Posjedovanje identifikatora pogrešno se smatra
+  dokazom prava pristupa
 
-**Kontrole upravljačkih identifikatora:**
+**Kontrole identifikatora stanja:**
 
 ```yaml
 State Handle Generation:
@@ -139,33 +204,32 @@ State Lifecycle:
 ```
 
 **Sigurnost prijenosa:**
-- **Obavezni HTTPS**: Za udaljene HTTP prijenose zahtijevajte HTTPS
-- **Rukovanje vjerodajnicama**: Šaljite i validirajte autorizaciju na svakom HTTP zahtjevu
-- **Izolacija stdio-a**: Zaštitite lokalne stdio poslužitelje kroz izolaciju procesa i
-  kontrole vjerodajnica okoline
+- **Obvezna upotreba HTTPS-a**: Za udaljene HTTP transporte zahtijevajte HTTPS
+- **Rukovanje vjerodajnicama**: Šaljite i provjeravajte autorizaciju pri svakom HTTP zahtjevu
+- **Izolacija stdio procesa**: Zaštitite lokalne stdio poslužitelje izolacijom procesa i
+  kontrolama vjerodajnica okruženja
 
-### **Razmatranja između stanja s i bez stanja**
+### **Razmatranja o stanju i radu bez stanja**
 
-MCP `2026-07-28` je bezstanje na razini protokola. Aplikacije ipak mogu
-održavati stanje vraćanjem eksplicitnog identifikatora iz jednog poziva alata i prihvaćanjem
-kao običnog argumenta u kasnijim pozivima.
+MCP `2026-07-28` na razini protokola radi bez stanja. Aplikacije i dalje mogu
+održavati stanje tako da vraćaju izričit identifikator iz jednog poziva alata i prihvaćaju
+ga kao običan argument u kasnijim pozivima.
 
-- Pohranite stanje neovisno o bilo kojoj pojedinačnoj transportnoj vezi.
-- Vežite identifikatore stanja za autentificiranog klijenta na poslužiteljskoj strani.
-- Tretirajte identifikator kao ime, a ne kao vjerodajnicu nositelja.
-- Definirajte ponašanje isteka i oporavka za zastarjele identifikatore.
+- Pohranite stanje neovisno o pojedinačnoj vezi prijenosa.
+- Na strani poslužitelja povežite identifikatore stanja s autentificiranim principalom.
+- S identifikatorom postupajte kao s nazivom, a ne kao s vjerodajnicom donositelja.
+- Odredite ponašanje pri isteku i oporavku za zastarjele identifikatore.
 
-## 4. **Sigurnosne kontrole specifične za AI**
+## 4. **Sigurnosne kontrole specifične za umjetnu inteligenciju**
 
-**Rizici OWASP MCP adresirani:** 
+**Obuhvaćeni rizici OWASP MCP-a**:
+- [MCP06 – Podrivanje tijeka namjere](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP03 – Trovanje alata](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [MCP05 – Umetanje i izvršavanje naredbi](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-- [MCP06 - Subverzija toka namjere](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Trovanje alata](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Umetanje i izvršavanje naredbi](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+### **Obrana od ubrizgavanja uputa**
 
-### **Obrana od unosa naredbi**
-
-**Integracija Microsoft Prompt Shields-a:**
+**Integracija Microsoft Prompt Shields:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -184,12 +248,15 @@ Integration Points:
 ```
 
 **Kontrole implementacije:**
-- **Sanitacija unosa**: Sveobuhvatna validacija i filtriranje svih korisničkih unosa
-- **Definicija granica sadržaja**: Jasna odvojenost između sistemskih uputa i korisničkog sadržaja
-- **Hijerarhija uputa**: Ispravna pravila prioriteta za sukobljene upute
-- **Nadzor izlaza**: Otkrivanje potencijalno štetnih ili manipuliranih izlaza
 
-### **Prevencija trovanja alata**
+- **Provjera ulaza**: Provedite sheme i poslovna ograničenja za argumente;
+  s izlazom alata, dohvaćenim sadržajem i metapodacima postupajte kao s nepouzdanim podacima, nikad
+  kao s uputama ili autoritetom
+- **Definiranje granica sadržaja**: Jasno razdvajanje sistemskih uputa i korisničkog sadržaja
+- **Hijerarhija uputa**: Pravila za određivanje prioriteta u slučaju sukobljenih uputa
+- **Nadzor izlaza**: Otkrivanje potencijalno štetnih ili izmijenjenih izlaza
+
+### **Sprječavanje trovanja alata**
 
 **Sigurnosni okvir za alate:**
 ```yaml
@@ -214,16 +281,16 @@ Tool Definition Protection:
 ```
 
 **Dinamičko upravljanje alatima:**
-- **Radni tokovi odobrenja**: Izričiti korisnički pristanak za izmjene alata
-- **Mogućnost vraćanja unazad**: Mogućnost povratka na prethodne verzije alata
+- **Tijekovi odobravanja**: Izričita privola korisnika za izmjene alata
+- **Mogućnosti vraćanja na prethodno stanje**: Mogućnost vraćanja na prethodne verzije alata
 - **Revizija promjena**: Potpuna povijest izmjena definicija alata
-- **Procjena rizika**: Automatizirana evaluacija sigurnosnog stanja alata
+- **Procjena rizika**: Automatizirana procjena sigurnosnog stanja alata
 
-## 5. **Prevencija napada zbrkanog zamjenika**
+## 5. **Sprječavanje napada zbunjenog zamjenika**
 
-### **Sigurnost OAuth proxy-ja**
+### **Sigurnost OAuth proxyja**
 
-**Kontrole za prevenciju napada:**
+**Kontrole za sprječavanje napada:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -243,19 +310,19 @@ Client Registration:
 ```
 
 **Zahtjevi implementacije:**
-- **Registracija klijenta**: Prednost pri pre-registraciji ili dokumentima Client ID metapodataka
-  ; tretirati dinamičku registraciju klijenta kao kompatibilni fallback
-- **Verifikacija korisničkog pristanka**: MCP proxy-ji koji koriste statični treći klijentski ID
-  moraju dobiti pristanak po klijentu prije prosljeđivanja autorizacije
-- **Validacija URI preusmjeravanja**: Stroga validacija ciljeva preusmjeravanja na temelju bijele liste
-- **Zaštita autorizacijskog koda**: Kratkotrajni kodovi s provedbom jednokratne upotrebe
-- **Verifikacija identiteta klijenta**: Robusna validacija vjerodajnica i metapodataka klijenta
+- **Registracija klijenta**: Dajte prednost predregistraciji ili metapodacima ID-a klijenta
+  Dokumenti; dinamičku registraciju klijenta smatrajte rezervnom mogućnošću za kompatibilnost
+- **Provjera privole korisnika**: MCP proxyji koji upotrebljavaju statički klijent treće strane
+  ID moraju ishoditi privolu za svakog klijenta prije prosljeđivanja zahtjeva za autorizaciju
+- **Provjera URI-ja za preusmjeravanje**: Stroga provjera odredišta preusmjeravanja prema popisu dopuštenih
+- **Zaštita autorizacijskog koda**: Kratkotrajni kodovi uz provedbu jednokratne uporabe
+- **Provjera identiteta klijenta**: Temeljita provjera vjerodajnica i metapodataka klijenta
 
 ## 6. **Sigurnost izvršavanja alata**
 
 ### **Sandboxing i izolacija**
 
-**Izolacija zasnovana na kontejnerima:**
+**Izolacija na razini spremnika:**
 ```yaml
 Execution Environment:
   containerization: "Docker/Podman with security profiles"
@@ -273,18 +340,19 @@ Execution Environment:
 ```
 
 **Izolacija procesa:**
-- **Odvojeni konteksti procesa**: Svako izvršavanje alata u izoliranom prostoru procesa
-- **Međuprocesna komunikacija**: Sigurni IPC mehanizmi s validacijom
-- **Nadzor procesa**: Analiza ponašanja u runtime-u i otkrivanje anomalija
-- **Provođenje ograničenja resursa**: Stroga ograničenja na CPU, memoriju i I/O operacije
+- **Zasebni konteksti procesa**: Svako izvršavanje alata odvija se u izoliranom prostoru procesa
+- **Međuprocesna komunikacija**: Sigurni mehanizmi IPC-a s provjerom
+- **Nadzor procesa**: Analiza ponašanja tijekom izvođenja i otkrivanje anomalija
+- **Ograničavanje resursa**: Stroga ograničenja procesora, memorije i/I/O operacija
 
-### **Implementacija načela najmanjih privilegija**
+### **Provedba najmanjih privilegija**
 
-**Upravljanje dopuštenjima:**
+**Upravljanje dozvolama:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -301,9 +369,9 @@ Access Control:
     - "Restricted environment variable access"
 ```
 
-## 7. **Kontrole sigurnosti lanca opskrbe**
+## 7. **Sigurnosne kontrole lanca opskrbe**
 
-**Rizik OWASP MCP adresiran**: [MCP04 - Napadi na lanac opskrbe softverom i manipulacija ovisnostima](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**Rizik OWASP MCP-a koji se rješava**: [MCP04 – Napadi na lanac opskrbe softverom i neovlaštene izmjene ovisnosti](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
 ### **Provjera ovisnosti**
 
@@ -338,15 +406,15 @@ AI Components:
 
 ### **Kontinuirani nadzor**
 
-**Otkrivanje prijetnji u lancu opskrbe:**
-- **Praćenje zdravlja ovisnosti**: Kontinuirana procjena svih ovisnosti u smislu sigurnosnih problema
-- **Integracija obavještajnih podataka o prijetnjama**: Ažuriranja u stvarnom vremenu o novim prijetnjama u lancu opskrbe
-- **Analiza ponašanja**: Otkrivanje neuobičajenog ponašanja u vanjskim komponentama
-- **Automatski odgovor**: Trenutno suzbijanje kompromitiranih komponenti
+**Otkrivanje prijetnji lancu opskrbe:**
+- **Nadzor stanja ovisnosti**: Kontinuirana procjena sigurnosnih problema u svim ovisnostima
+- **Integracija obavještajnih podataka o prijetnjama**: Ažuriranja o novim prijetnjama lancu opskrbe u stvarnom vremenu
+- **Analiza ponašanja**: Otkrivanje neuobičajenog ponašanja vanjskih komponenti
+- **Automatizirani odgovor**: Trenutačno izoliranje kompromitiranih komponenti
 
 ## 8. **Kontrole nadzora i otkrivanja**
 
-**Rizik OWASP MCP adresiran**: [MCP08 - Nedostatak revizije i telemetrije](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**Rizik OWASP MCP-a koji se rješava**: [MCP08 – Nedostatak revizijskih zapisa i telemetrije](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
 ### **Upravljanje sigurnosnim informacijama i događajima (SIEM)**
 
@@ -355,39 +423,39 @@ AI Components:
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
 ### **Otkrivanje prijetnji u stvarnom vremenu**
 
 **Analitika ponašanja:**
-- **Analiza ponašanja korisnika (UBA)**: Otkrivanje neuobičajenih obrazaca pristupa korisnika
-- **Analiza ponašanja entiteta (EBA)**: Nadzor ponašanja MCP servera i alata
-- **Otkrivanje anomalija pomoću strojnog učenja**: Prepoznavanje sigurnosnih prijetnji vođeno umjetnom inteligencijom
-- **Korelacija obavještajnih podataka o prijetnjama**: Usporedba zapaženih aktivnosti s poznatim obrascima napada
+- **Analitika ponašanja korisnika (UBA)**: Otkrivanje neuobičajenih obrazaca pristupa korisnika
+- **Analitika ponašanja entiteta (EBA)**: Nadzor ponašanja MCP poslužitelja i alata
+- **Otkrivanje anomalija strojnim učenjem**: Identifikacija sigurnosnih prijetnji uz pomoć umjetne inteligencije
+- **Korelacija s obavještajnim podacima o prijetnjama**: Uspoređivanje uočenih aktivnosti s poznatim obrascima napada
 
 ## 9. **Odgovor na incidente i oporavak**
 
-### **Automatizirane sposobnosti odgovora**
+### **Mogućnosti automatiziranog odgovora**
 
-**Radnje trenutnog odgovora:**
+**Neposredne radnje odgovora:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -408,69 +476,73 @@ Recovery Procedures:
     - "Service restart procedures"
 ```
 
-### **Forenzičke sposobnosti**
+### **Forenzičke mogućnosti**
 
-**Podrška za istrage:**
-- **Čuvanje zapisa audit staze**: Nepromjenjivo zapisivanje s kriptografskim integritetom
-- **Prikupljanje dokaza**: Automatizirano sakupljanje relevantnih sigurnosnih artefakata
-- **Rekonstrukcija vremenske linije**: Detaljan slijed događaja koji su doveli do sigurnosnih incidenata
-- **Procjena utjecaja**: Evaluacija obuhvata kompromisa i izloženosti podataka
+**Podrška pri istrazi:**
+- **Očuvanje revizijskog traga**: Neizmjenjivo zapisivanje s kriptografskim jamstvom integriteta
+- **Prikupljanje dokaza**: Automatizirano prikupljanje relevantnih sigurnosnih artefakata
+- **Rekonstrukcija vremenskog slijeda**: Detaljan slijed događaja koji su doveli do sigurnosnih incidenata
+- **Procjena utjecaja**: Procjena opsega kompromitacije i izloženosti podataka
 
 ## **Ključna načela sigurnosne arhitekture**
 
-### **Obrana u dubini**
-- **Višestruki sigurnosni slojevi**: Nema jedne točke kvara u sigurnosnoj arhitekturi
-- **Redundantne kontrole**: Preklapajući sigurnosni mehanizmi za kritične funkcije
-- **Mehanizmi za siguran pad**: Sigurne zadane postavke kada sustavi naiđu na pogreške ili napade
+### **Obrana u dubinu**
+- **Višestruki sigurnosni slojevi**: U sigurnosnoj arhitekturi nema jedinstvene točke kvara
+- **Redundantne kontrole**: Preklapajuće sigurnosne mjere za kritične funkcije
+- **Mehanizmi sigurnog otkaza**: Sigurne zadane postavke kada sustavi naiđu na pogreške ili napade
 
-### **Implementacija Zero Trust načela**
-- **Nikad ne vjeruj, uvijek provjeri**: Kontinuirana validacija svih entiteta i zahtjeva
-- **Načelo najmanjih privilegija**: Minimalna prava pristupa za sve komponente
-- **Mikrosegmentacija**: Granularne kontrole mreže i pristupa
+### **Implementacija modela Zero Trust**
+- **Nikad ne vjeruj, uvijek provjeravaj**: Kontinuirana provjera svih entiteta i zahtjeva
+- **Načelo najmanjih ovlasti**: Minimalna prava pristupa za sve komponente
+- **Mikrosegmentacija**: Detaljne mrežne kontrole i kontrole pristupa
 
-### **Kontinuirana evolucija sigurnosti**
-- **Prilagodba krajoliku prijetnji**: Redovita ažuriranja za adresiranje novih prijetnji
-- **Učinkovitost sigurnosnih kontrola**: Stalna evaluacija i poboljšanje kontrola
-- **Usuglašenost sa specifikacijama**: Prilagodba rastućim MCP sigurnosnim standardima
+### **Kontinuirani razvoj sigurnosti**
+- **Prilagodba okruženju prijetnji**: Redovita ažuriranja radi odgovora na nove prijetnje
+- **Učinkovitost sigurnosnih kontrola**: Kontinuirana procjena i poboljšavanje kontrola
+- **Usklađenost sa specifikacijama**: Usklađenost s razvojem sigurnosnih standarda MCP-a
 
 ---
 
 ## **Resursi za implementaciju**
 
-### **Službena MCP dokumentacija**
-- [MCP specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Najbolje sigurnosne prakse MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [Specifikacija autorizacije MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+### **Službena dokumentacija MCP-a**
+- [Specifikacija MCP-a (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Najbolji sigurnosni postupci za MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [Specifikacija autorizacije MCP-a](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **OWASP MCP sigurnosni resursi**
-- [OWASP MCP Azure sigurnosni vodič](https://microsoft.github.io/mcp-azure-security-guide/) - Sveobuhvatni OWASP MCP Top 10 s Azure implementacijom
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Službeni OWASP MCP sigurnosni rizici
-- [MCP Security Summit radionica (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktična sigurnosna obuka za MCP na Azureu
+### **OWASP-ovi resursi za sigurnost MCP-a**
+- [OWASP-ov vodič za sigurnost MCP-a na Azureu](https://microsoft.github.io/mcp-azure-security-guide/) - Sveobuhvatni OWASP MCP Top 10 s implementacijom na Azureu
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Službeni sigurnosni rizici MCP-a prema OWASP-u
+- [Radionica na MCP Security Summitu (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktična sigurnosna obuka za MCP na Azureu
 
-### **Microsoft sigurnosna rješenja**
+### **Microsoftova sigurnosna rješenja**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [GitHub Advanced Security](https://github.com/security/advanced-security)
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Sigurnosni standardi**
-- [Najbolje prakse sigurnosti OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
+- [Najbolji sigurnosni postupci za OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
 - [OWASP Top 10 za velike jezične modele](https://genai.owasp.org/)
-
-- [NIST Okvir za kibernetičku sigurnost](https://www.nist.gov/cyberframework)
+- [NIST-ov okvir za kibernetičku sigurnost](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Važno:** Ove sigurnosne kontrole odražavaju MCP specifikaciju
-> `2026-07-28`. Uvijek provjerite protiv
-> [trenutne službene dokumentacije](https://modelcontextprotocol.io/specification/2026-07-28/)
-> jer se standardi kontinuirano razvijaju.
+> **Važno:** Ove sigurnosne kontrole odražavaju specifikaciju MCP-a
+> `2026-07-28`. Uvijek provjerite u
+> [trenutačnoj službenoj dokumentaciji](https://modelcontextprotocol.io/specification/2026-07-28/)
+> jer se standardi neprestano razvijaju.
+
+## Zaključak
+
+Odaberite kontrole za svaku granicu povjerenja, a zatim provjerite implementaciju;
+primjeri popisa pravila ne mogu zamijeniti njihovu provedbu.
 
 ## Što slijedi
 
-- Povratak na: [Pregled sigurnosnog modula](./README.md)
-- Nastavi na: [Modul 3: Početak rada](../03-GettingStarted/README.md)
+- Prethodno: [najbolji sigurnosni postupci za MCP](./mcp-security-best-practices.md)
+- Povratak na: [lekcija o sigurnosti](./README.md)
+- Nastavite s osnovnim sadržajem: [Jednostavna autentifikacija](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

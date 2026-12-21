@@ -1,174 +1,204 @@
-# Spring AI MCP Uygulamasını Azure Container Apps'e Dağıtma
+# Azure ile OAuth korumalı bir MCP dağıtımı planlayın
 
-> [!WARNING]
-> Bu birleşik yetkilendirme/kaynak sunucusu öğrenme ve geliştirme/test amaçlıdır.
-> Üretim sistemleri ayrı bir kimlik sağlayıcısı,
-> kalıcı imzalama anahtarları ve yönetilen gizli depolarda saklanan kimlik bilgileri kullanmalıdır.
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps kapsayıcıyı barındırır; Azure API Management (APIM) MCP uç noktasının önündeki
+ağ geçididir.
 
- ([Spring AI MCP sunucularını OAuth2 ile güvence altına alma](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Şekil: Spring Yetkilendirme Sunucusu ile güvence altına alınmış Spring AI MCP sunucusu. Sunucu erişim belirteçlerini istemcilere verir ve gelen isteklere bunları doğrular (kaynak: Spring blog) ([Spring AI MCP sunucularını OAuth2 ile güvence altına alma](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Spring MCP sunucusunu dağıtmak için, onu bir konteyner olarak oluşturun ve dış giriş ile Azure Container Apps kullanın. Örneğin, Azure CLI ile şu komutu çalıştırabilirsiniz:
+**Aşama 5 · İleri Düzey · Tahmini 60–120 dakika**, kurulum, indirmeler
+ve bulut hazırlığı hariç. Önce şunları tamamlayın: [Modül 02 güvenlik](../../02-Security/README.md),
+ve [yerel OAuth dersi](README.md), ayrıca [Modül 09](../../09-CaseStudy/README.md).
+APIM, istekler
+arka ucunuza ulaşmadan önce kimlik doğrulaması yapabilen ve istekleri yönlendirebilen bir ağ geçididir; arka ucun yetkilendirme denetimlerinin yerini almaz.
+Kaynaklar arası kaynak paylaşımı (CORS) hangi tarayıcı kaynaklarının yanıtları okuyabileceğini
+denetler; yetkilendirmenin yerini tutmaz.
+OpenID Connect (OIDC) OAuth üzerine kurulu bir kimlik katmanıdır.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Bu ek, bir dağıtım tasarımı kontrol listesidir; denenmiş bir Azure dağıtım
+> tarifi değildir. Değiştirilmemiş yerel demo
+> genel erişime açılmaya hazır değildir. Yerel testlerde Container App, APIM politikası, harici kimlik
+> sağlayıcısı veya bulut kimlik bilgileri denenmemiştir.
 
-Bu, HTTPS etkinleştirilmiş ve herkese açık erişimli bir Container App oluşturur (Azure, varsayılan `*.azurecontainerapps.io` alan adı için ücretsiz bir TLS sertifikası verir ([Azure Container Apps'de özel alan adları ve ücretsiz yönetilen sertifikalar | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Komut çıktısı, uygulamanın FQDN'sini (örneğin `my-mcp-app.eastus.azurecontainerapps.io`) içerir ve bu **issuer URL** tabanı olur. APIM’nin uygulamaya ulaşabilmesi için HTTP girişi etkinleştirdiğinizden emin olun (yukarıdaki gibi). Test/geliştirme ortamında, `--ingress external` seçeneğini kullanın (veya bir özel alan adını TLS ile bağlayın, bkz. [Microsoft belgeleri](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Azure Container Apps'de özel alan adları ve ücretsiz yönetilen sertifikalar | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Hassas özellikleri (OAuth istemci gizli anahtarları gibi) Container Apps gizli anahtarlarına veya Azure Key Vault'a kaydedin ve konteynere ortam değişkenleri olarak eşleyin.
+## Öğrenecekleriniz
 
-## Spring Yetkilendirme Sunucusunu Yapılandırma
+- Genel MCP kaynağını ve yetkilendirme sunucusunun verenini belirleyin.
+- Ağ geçidinde ve arka uçta gereken denetimleri açıklayın.
+- Bir dağıtımı üretime hazır olarak nitelendirmeden önce kabul testlerini planlayın.
 
-Spring Boot uygulamanızın kodunda, Spring Yetkilendirme Sunucusu ve Kaynak Sunucusu başlangıçlarını dahil edin. `RegisteredClient` (geliştirme/test için `client_credentials` grant) ve bir JWT anahtar kaynağı yapılandırın. Örneğin, `application.properties` dosyasında şu ayarları yapabilirsiniz:
+## Hedef sürümler ve test edilen kaynak kodu
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Bileşen | Hedef |
+|---|---|
+| MCP specification | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Bkz. [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Inspector için Node.js | 26.14.0 |
 
-Yetkilendirme Sunucusunu ve Kaynak Sunucusunu bir güvenlik filtre zinciri tanımlayarak etkinleştirin. Örneğin:
+Şunlarla başlayın: [yerel kurulum ve Inspector talimatları](README.md). Gerçek
+uygulama, ikinci bir yapılandırma örneğinden ziyade başvurulacak kaynaktır:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) selamlama aracını ve döngü geri dönüşü Host
+  ve Origin izin listelerini kaydeder./ve Origin izin listelerini kaydeder.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  yetkilendirme sunucusu ve kaynak sunucusu filtrelerini ayırır,
+  korumalı kaynak meta verilerini yayımlar ve veren, kaynak kitlesi ile kapsamı doğrular.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) şunları tanımlar:
+  yerel veren, kaynak ve bağlantı noktası.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  yerel token oluşturmayı, meta verileri, kimliği doğrulanmış MCP çağrılarını ve
+  taşıma katmanının reddetme durumlarını sınar.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  istemci yapılandırmasını denetler ve hatalı JWT verenleriyle kitlelerini reddeder.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Yetkilendirme Sunucusu uç noktalarını etkinleştir
-            .apply(authzServer.and())
-            // Kaynak Sunucusunu etkinleştir (gelen isteklerde JWT doğrulaması yap)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // CSRF'yi devre dışı bırak (MCP sunucusu tarayıcı tabanlı değildir)
-            .csrf(csrf -> csrf.disable())
-            // İstemci demo araçları için CORS'a izin ver
-            .cors(withDefaults());
-        return http.build();
-    }
+Bu testler, bir ağ geçidinin aynı davranışı koruduğunu kanıtlamaz.
+Bu alıştırma, dağıtılabilir bir APIM politikası sunmaz.
 
-    // Bir bellek içi istemci (RegisteredClient) ve bir JWK kaynağı tanımla:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Genel kaynağı ve vereni seçin
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Bir RSA anahtarı oluştur (geliştirme/test için, her başlatmada yenisini oluştur)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Bir **veren** tokenları imzalayan yetkilendirme sunucusunu tanımlar.
+Bir **kaynak kitlesi** tokenın erişebileceği API'yi tanımlar. İstemci kimliği
+istekte bulunan uygulamayı tanımlar; MCP kaynak kitlesi değildir.
 
-Bu yapılandırma varsayılan OAuth2 uç noktalarını açığa çıkarır: jetonlar için `/oauth2/token` ve JSON Web Anahtar Seti için `/oauth2/jwks`. (Varsayılan olarak Spring’in `AuthorizationServerSettings` `/oauth2/token` ve `/oauth2/jwks` adreslerini eşler ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Sunucu, yukarıdaki RSA anahtarıyla imzalanmış JWT erişim belirteçleri verir ve genel anahtarını `https://<uygulamanız>:/oauth2/jwks` adresinde yayınlar.
+Örneğin, aşağıdakiler tasarım yer tutucularıdır; dağıtılmış uç noktalar değildir:
 
-**OpenID Connect keşfini etkinleştirin:** APIM’in issuer ve JWKS’yi otomatik almasını sağlamak için, güvenlik yapılandırmanızda `.oidc(Customizer.withDefaults())` ekleyerek OIDC sağlayıcı yapılandırma uç noktasını etkinleştirin ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Örneğin:
+| Ayar | Örnek | Gerekli mutabakat |
+|---|---|---|
+| Genel MCP kaynağı | `https://mcp.example.com/mcp` | İstemcinin `resource` parametresi, JWT kitlesi, APIM kitle denetimi ve arka uç kitle denetimi |
+| Yetkilendirme sunucusu vereni | `https://login.example.com/tenant` | Sağlayıcı meta verileri, JWT vereni, APIM güveni ve arka uç güveni |
+| Gerekli izin | `mcp.access` | Token izinleri ve hem ağ geçidinin hem de/arka ucun yetkilendirme kuralları |
+| Korumalı kaynak meta verileri | MCP sorgulamasında duyurulan genel HTTPS URL'si | Meta verilerin `resource` genel MCP kaynağıdır; `authorization_servers` güvenilen vereni adlandırır |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– /.well-known/openid-configuration için etkinleştirir
-```
+APIM farklı bir özel arka uç ana makine adına erişse bile kitle olarak genel MCP kaynak URI'sini kullanın.
+Bu değerleri tutarlı tutun; doğrulamayı
+istemci kimliğini veya ilgisiz bir API'nin tokenını kabul edecek şekilde gevşetmeyin.
 
-Bu, APIM’in meta verileri için kullanabileceği `/.well-known/openid-configuration` adresini açığa çıkarır. Son olarak, JWT **audience** (hedef kitle) alanını APIM’in `<audiences>` kontrolünden geçmesi için özelleştirebilirsiniz. Örnek olarak bir token özelleştirici ekleyin:
+Örnek, yerel bir istemci kimlik bilgileri yetkilendirme türü, bellekte tutulan bir istemci kayıt defteri
+ve başlangıçta oluşturulan imzalama anahtarlarını kullanır. Değişiklik yapmak `DEMO_OAUTH_ISSUER` veya
+`DEMO_OAUTH_RESOURCE` demo adreslerini değiştirir; harici bir kimlik sağlayıcıyla entegrasyon sağlamaz, anahtarları kalıcı kılmaz veya üretim güvenini yapılandırmaz.
+veya
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Özel bir hedef kitle belirleyin (ör. müşteri kimliği veya API tanımlayıcısı)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Üretim için, dağıtımdan önce kalıcı anahtar döndürme ve kimlik bilgisi yönetimi içeren özel bir yetkilendirme sunucusu
+entegrasyonu uygulayıp doğrulayın.
+Etkileşimli istemciler OAuth 2.1 yetkilendirme kodu akışını PKCE ile,
+yetkilendirme yanıtı veren doğrulamasını ve güncel istemci kaydı
+gereksinimlerini kullanmalıdır; kullanımdan kaldırılmış DCR yerine CIMD tercih edilmelidir. Yerel makineden makineye
+demo, bu etkileşimli akışları uygulamaz. Şunları izleyin:
+[güncel MCP yetkilendirme gereksinimleri](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Bu, belirteçlerin `"aud": ["mcp-client"]` içermesini sağlar ve APIM’in beklediği istemci kimliği veya kapsamla eşleşir.
+## Container App sınırını hazırlayın
 
-## Jeton ve JWKS Uç Noktalarını Açığa Çıkarma
+Bu özel Java sunucusu için bağımsız bir kapsayıcı uygulaması kullanın. Bir kapsayıcı
+barındırmak MCP yetkilendirmesini otomatik olarak eklemez veya yükseltmez.
 
-Dağıtım sonrası, uygulamanızın **issuer URL**’si `https://<uygulama-fqdn>` olacaktır, örneğin `https://my-mcp-app.eastus.azurecontainerapps.io`. OAuth2 uç noktaları:
+1. Projeyi yerel olarak oluşturup doğrulayın; bunun için [README](README.md)dosyasını kullanın, ardından
+   şurada bulunan [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) dosyasını Docker'ın bulunduğu bir ortamda derleyin. Kapsayıcı
+   çalıştırma, yerel Maven testlerinin kapsamında değildir.
+2. Şu hedef bağlantı noktası için bir giriş planlayın: **8081**, bu örnekte buna eşleşen. Varsayılanı
+   `SERVER_ADDRESS=127.0.0.1` kapsayıcı bağlantı noktası yönlendirmesi üzerinden erişilebilir değildir.
+   Kapsayıcının içinde şu adrese bağlanmak `SERVER_ADDRESS=0.0.0.0` giriş için gereklidir,
+   ancak uygulamayı genel kullanıma hazır hâle getirmez.
+3. SDK başlık doğrulayıcısını koruyun. Yalnızca yerel kullanıma yönelik izin listelerini,
+   gözden geçirilmiş ve açıkça belirtilmiş arka uç/ve seçilen topoloji için onaylanmış tarayıcı Origin değerleriyle değiştirin.
+   Yönlendirmeyi çalıştırmak için doğrulamayı kaldırmayın veya sınırsız
+   joker karakterler kullanmayın. İletilen başlıklara yalnızca denetiminizdeki
+   ağ geçidinden geldiklerinde güvenin.
+4. APIM'in erişebileceği özel bir arka ucu tercih edin veya arka uç girişini
+   hedeflenen ağ geçidi ağıyla sınırlayın. Ağ geçidi yapılandırmasını basitleştirmek
+   için Container App'i herkese açık hâle getirmeyin.
+5. Genel sınırda HTTPS zorunlu kılın ve arka uç TLS sertifikalarını doğrulayın.
+   Kimlik bilgilerini görüntü katmanlarında, komutlarda veya kaynak dosyalarında değil,
+   yönetilen gizli bilgilerde ya da Key Vault'ta saklayın.
+6. Çoğaltma eklemeden önce anahtar kalıcılığını ve sağlayıcı entegrasyonunu çözün.
+   Değiştirilmemiş demonun işlem başına kullandığı imzalama anahtarları, paylaşılan bir kimlik
+   hizmeti değildir ve hizmet yeniden başlatıldığında değişir.
 
-- **Jeton uç noktası:** `https://<uygulama-fqdn>/oauth2/token` – istemciler buradan jeton alır (client_credentials akışı).
-- **JWKS uç noktası:** `https://<uygulama-fqdn>/oauth2/jwks` – JWK setini döndürür (APIM imzalama anahtarlarını bu uç noktadan alır).
-- **OpenID Yapılandırma:** `https://<uygulama-fqdn>/.well-known/openid-configuration` – OIDC keşif JSON’u (içinde `issuer`, `token_endpoint`, `jwks_uri` vb. bulunur).  
+Desteklenen barındırma ve giriş seçenekleri için bkz.
+[Container Apps üzerinde MCP](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+ve [Container Apps girişi](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM, `jwks_uri`yi keşfetmek için **OpenID yapılandırma URL**'sini kullanır. Örneğin, Container App’inizin FQDN’si `my-mcp-app.eastus.azurecontainerapps.io` ise, APIM’in `<openid-config url="...">` `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` olmalıdır. (Spring varsayılan olarak bu meta veride `issuer` olarak aynı taban URL’yi ayarlar ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## APIM sınırını yapılandırın
 
-## Azure API Yönetimi'ni Yapılandırma (`validate-jwt`)
+Mevcut MCP HTTP uç noktasını korumak ve yönlendirmek için APIM kullanın. Yönetilen bir MCP özelliğini etkinleştirmenin
+arka uç protokolünü yükselttiğini varsaymayın.
 
-Azure APIM’de, Spring Yetkilendirme Sunucunuza karşı gelen JWT’leri doğrulamak için `<validate-jwt>` politikası kullanan bir inbound policy ekleyin. Basit bir kurulum için OpenID Connect meta veri URL’sini kullanabilirsiniz. Örnek politika parçacığı:
+**Her iki sınırda da doğrulayın.** Yönlendirmeden önce güvenilen imzayı, vereni, genel MCP kitlesini
+ve gerekli izni denetlemek üzere uygun bir token doğrulama politikası
+yapılandırın. Sağlayıcının gerçek kapsam veya uygulama izni talebi biçimiyle
+eşleşin. APIM aynı isteği doğrulasa bile arka uçtaki JWT ve
+izin doğrulamasını etkin tutun.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM'in `validate-jwt` politikası, imzalama anahtarlarını bulmak için sağlayıcının OpenID Connect keşif
+belgesini kullanabilir. Gerçek sağlayıcının desteklenen meta veri ve anahtar döndürme yapılandırmasını
+kullanın. Bu demo OIDC keşfini etkinleştirmez:
+öğesinin mevcut olduğunu `/.well-known/openid-configuration` varsaymayın ve
+yetkilendirme sunucusu keşfini MCP korumalı kaynak meta verileriyle karıştırmayın.
 
-Bu politika, APIM’e Spring Yetkilendirme Sunucusundan OpenID yapılandırmasını almasını, onun JWKS’sini getirmesini ve her jetonu güvenilen anahtar tarafından imzalanmış ve doğru hedef kitleye sahip olup olmadığını doğrulamasını söyler. (`<issuers>` atlanırsa APIM otomatik olarak meta verideki `issuer` alanını kullanır.) `<audience>`, belirteç içindeki istemci kimliği veya API kaynak tanımlayıcısı ile eşleşmelidir (yukarıdaki örnekte `"mcp-client"` olarak ayarlanmıştır). Bu, Microsoft'un `validate-jwt` ile `<openid-config>` kullanımı belgeleriyle uyumludur ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Keşif uç noktalarına erişimi koruyun.** Korumalı kaynak meta verilerini, istemcilerin almaya çalıştığı erişim tokenını
+zorunlu kılmadan yönlendirin. 401 sorgulamasını ve içindeki
+`WWW-Authenticate` URL'yi koruyun. Sorgulama `resource_metadata` ve meta verilerde, döngü geri dönüşü veya özel kapsayıcı adresleri değil, erişilebilir genel HTTPS URL'leri bulunmalıdır. APIM bir isteği arka uca
+ulaşmadan reddederse APIM'in kendi 401 yanıtı uygun meta veri sorgulamasını sağlamalıdır.
+yetkilendirme sunucusu keşfini ve token uç noktalarını MCP aracı
+rotasının erişim tokenı gereksiniminin dışında tutun; token uç noktası yine de sağlayıcısının istemci kimlik doğrulamasını gerektirir.
+Birleşik yerel demo, her iki rol de aynı kaynağı paylaştığından meta veri sorgulamasını
+yerel verene göre oluşturur. Yetkilendirme sunucusunu
+MCP kaynağından ayırmak, bu mantığın uyarlanmasını ve ağ geçidi üzerinden sınanmasını gerektirir;
 
-Doğrulama sonrası, APIM isteği (orijinal `Authorization` başlığıyla birlikte) backend’e iletir. Spring uygulaması da bir kaynak sunucusu olduğundan, jetonu tekrar doğrulayacaktır, ancak APIM zaten geçerliliğini sağlamıştır. (Geliştirme sırasında, APIM’in kontrolüne güvenebilir ve uygulamadaki ek kontrolleri devre dışı bırakabilirsiniz, ancak her ikisini de tutmak daha güvenlidir.)
+yalnızca adres özelliklerini değiştirmek yeterli değildir.
+Protokolü koruyun
+POST isteklerini,
+dâhil olmak üzere JSON gövdesini,
 
-## Örnek Ayarlar
+**istek başına.** ve gerekli içerik müzakere başlıklarını iletin. JSON-RPC hatalarını ve akışlı POST yanıtlarını koruyun; bunları oturum açma HTML'siyle değiştirmeyin, ilerleme bilgilerini `/mcp`tamamlanana kadar arabelleğe almayın veya uygun olmayan bir zaman aşımı uygulamayın. Başlangıç el sıkışması,
+oturum başlığı ya da devam ettirilebilir GET taşıması eklemeyin. Kimliği doğrulanmış MCP sonuçlarını `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`istekte bulunanlar arasında paylaşılan önbelleğe almayın.
+İlgisiz tokenları iletmeyin
+Aynı MCP kaynağına bağlı taşıyıcı tokenı
+APIM üzerinden kendi MCP arka ucuna iletilebilir; burada tekrar doğrulanır.
+Bu, tek bir mantıksal kaynak için ağ geçidi üzerinden iletimdir; başka bir API için verilmiş tokenı kabul etme
+veya sonraki bir hizmete aktarma izni değildir. Sonraki çağrılar için ayrı olarak yetkilendirilmiş, hedefi doğru belirlenmiş kimlik bilgileri edinin.
 
-| Ayar              | Örnek Değer                                                         | Notlar                                     |
-|-------------------|--------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**        | `https://my-mcp-app.eastus.azurecontainerapps.io`                  | Container App’inizin URL’si (taban URI)    |
-| **Jeton uç noktası** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`     | Varsayılan Spring jeton uç noktası ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS uç noktası** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`      | Varsayılan JWK Set uç noktası ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Yapılandırması** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC keşif belgesi (otomatik oluşturulur)  |
-| **APIM hedef kitlesi** | `mcp-client`                                                      | OAuth istemci kimliği veya API kaynak adı |
-| **APIM politikası** | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` bu URL’yi kullanır ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Bir tokenı kabul ettirmek için arka uç doğrulamasını asla devre dışı bırakmayın veya kitle denetimlerini.** değiştirmeyin.
+Bkz.
+APIM'de MCP erişimini güvenceye alma
+ve
+validate-jwt ilkesi başvurusu
+Dağıtım kabul kontrol listesi
+Dağıtımı çalışıyor olarak nitelendirmeden önce bu denetimleri genel ağ geçidine karşı çalıştırın ve gerçek komutları
 
-## Ortak Sorunlar
+ve çıktıları kaydedin: [Eksik token, erişilebilir bir korumalı kaynak meta verisi](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+sorgulamasıyla birlikte 401 döndürür; meta veriler genel kaynağı ve güvenilen vereni tanımlar. [Yanlış veren, kitle veya izinler, süresi dolmuş tokenlar ve geçersiz imzalar](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM geçidi, OpenID/JWKS uç noktasının geçerli sertifikalı HTTPS olması gerekir. Varsayılan olarak, Azure Container Apps Azure tarafından yönetilen alan adı için güvenilir bir TLS sertifikası sağlar ([Azure Container Apps'de özel alan adları ve ücretsiz yönetilen sertifikalar | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Özel alan adı kullanıyorsanız, bir sertifika bağladığınızdan emin olun (Azure’un ücretsiz yönetilen sertifika özelliğini kullanabilirsiniz) ([Azure Container Apps'de özel alan adları ve ücretsiz yönetilen sertifikalar | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). APIM uç noktasının sertifikasına güvenemezse, `<validate-jwt>` meta verileri getirmede başarısız olur.
+## APIM ve arka uç tarafından reddedilir. Denetimleri atlayan alternatif bir rota yoktur.
 
-- **Uç Nokta Erişilebilirliği:** Spring uygulamanızın uç noktalarının APIM’den erişilebilir olduğundan emin olun. `--ingress external` kullanmak (veya portalda girişi etkinleştirmek) en basit yoldur. Dahili veya vNet bağlı bir ortam seçerseniz, APIM (varsayılan olarak genel) aynı VNet’te değilse uygulamaya ulaşamayabilir. Test ortamında, APIM’in `.well-known` ve `/jwks` URL’lerini çağırabilmesi için genel giriş tercih edin.
+Yetkili ve güncel protokolü kullanan bir istemci sunucuyu keşfeder, araçları listeler ve çağırır;
+APIM üzerinden beklenen selamlama yanıtını alır.
 
-- **OpenID Keşfi Etkin:** Varsayılan olarak, Spring Yetkilendirme Sunucusu `.well-known/openid-configuration` adresini **açığa çıkarmaz**; OIDC etkin değilse. Sağlayıcı yapılandırma uç noktasının etkin olması için güvenlik yapılandırmanıza `.oidc(Customizer.withDefaults())` ekleyin (bkz. yukarıdaki) ([Yapılandırma Modeli :: Spring Yetkilendirme Sunucusu](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Aksi takdirde APIM’in `<openid-config>` çağrısı 404 döner.
+- Ham yanıtlar
+  değerini korur; desteklenmeyen sürümler reddedilir;
+- Origin
+  ve Host korumaları ile yalnızca POST davranışı etkili kalır.
+- Kullanılıyorsa akış, ilerleme ve tamamlanma bilgilerini korur. Ağ geçidi önbelleğe alma,
+  `hello`CORS, hata politikaları ve zaman aşımları MCP sözleşmesini değiştirmez.
+- Yeniden başlatma, imzalama anahtarı döndürme ve çoğaltma testleri, tokenları günlüklerde açığa çıkarmadan `resultType`amaçlanan yetkilendirme davranışını korur.
+  Yerel Java ve Inspector sonuçları yalnızca yerel örnek için geçerlidir;/Azure dağıtım davranışını kanıtlamaz. Azure kaynaklarını, yönlendirmeyi, politikaları,
+- sağlayıcı güvenini ve dağıtım maliyetlerini kendi yapılandırdığınız dağıtımda doğrulayın.
+  Kontrol edin ve sonraki adım
+- Bir ağ geçidi tokenı doğruluyorsa arka uç kendi kitle ve
+  izin denetimlerini atlayabilir mi? Hayır. Yetkilendirmeyi her iki sınırda da uygulayın ve doğrulayın.
 
-- **Audience (Hedef Kitle) Alanı:** Spring’in varsayılan davranışı, `aud` alanını istemci kimliğine ayarlamaktır. APIM’in `<audience>` kontrolü başarısız olursa, belirteci (yukarıda gösterildiği gibi) özelleştirmeniz veya APIM politikasını ayarlamanız gerekebilir. JWT’deki hedef kitlenizin `<audience>` ile eşleştiğinden emin olun.
+Bu ek, bir dağıtım tarifi değil, tasarım alıştırmasıdır. Başka bir Aşama 5 konusu seçmek için
+ileri düzey konular dizinine
+dönün.
 
-- **JSON Meta Veri Ayrıştırma:** OpenID yapılandırma JSON’u geçerli olmalıdır. Spring’in varsayılan ayarı standart bir OIDC meta veri belgesi üretir. İçinde doğru `issuer` ve `jwks_uri` olduğundan emin olun. Spring’i proxy veya yol tabanlı bir rotanın arkasında barındırıyorsanız, bu meta verilere ait URL’leri iki kez kontrol edin. APIM bu değerleri aynen kullanır.
+## Kontrol ve sonraki adım
 
-- **Politika Sıralaması:** APIM politikasında, `<validate-jwt>`’yi backend yönlendirmesinden **önce** yerleştirin. Aksi halde çağrılar geçerli jeton olmadan uygulamaya ulaşabilir. Ayrıca, `<validate-jwt>`’nin `<inbound>` altında (başka bir koşul içine gömülü olmadan) hemen görünmesini sağlayın.
-
-Yukarıdaki adımları izleyerek, Spring AI MCP sunucunuzu Azure Container Apps’te çalıştırabilir ve Azure API Yönetimi’nin gelen OAuth2 JWT’lerini minimum politika ile doğrulamasını sağlayabilirsiniz. Temel noktalar: Spring Yetkilendirme uç noktalarını TLS ile genel kullanıma açmak, OIDC keşfini etkinleştirmek ve APIM’in `validate-jwt` politikası için OpenID yapılandırma URL’sini göstermek (JWKS’yi otomatik getirebilmesi için). Bu kurulum geliştirme/test ortamları içindir; üretim için uygun gizli yönetimi, jeton ömürleri ve JWKS anahtar dönüşümü gibi önlemleri değerlendirin.
-
-
-**Referanslar:** Varsayılan uç noktalar için Spring Authorization Server belgelerine bakınız ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) ve OIDC yapılandırması için ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); `validate-jwt` örnekleri için Microsoft APIM belgelerine bakınız ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); dağıtım ve sertifikalar için Azure Container Apps belgelerine bakınız ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Bir ağ geçidi tokenı doğruluyorsa arka uç kendi kitle ve
+izin denetimlerini atlayabilir mi? Hayır. Yetkilendirmeyi her iki sınırda da uygulayın ve doğrulayın.
+Bu ek, bir dağıtım tarifi değil, tasarım alıştırmasıdır. Başka bir Aşama 5 konusu seçmek için
+[ileri düzey konular dizinine](../README.md) dönün.
 
 ---
 

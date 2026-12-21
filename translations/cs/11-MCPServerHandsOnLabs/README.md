@@ -1,160 +1,82 @@
-# 🚀 MCP server s PostgreSQL – Kompletní průvodce učením
+# Laboratoře s databází MCP a načítáním dat
 
-## 🧠 Přehled učební cesty integrace databáze MCP
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tento komplexní učební průvodce vás naučí, jak postavit produkčně připravené **server MCP (Model Context Protocol)** integrované s databázemi prostřednictvím praktické implementace analytiky maloobchodu. Naučíte se podnikové vzory včetně **Row Level Security (RLS)**, **sémantického vyhledávání**, **integrace Azure AI** a **víceuživatelského přístupu k datům**.
+Tato volitelná pokročilá cesta navazuje na modul 10 a uplatňuje dříve probrané koncepty MCP
+v maloobchodním scénáři. Sestavte server pro maloobchodní analýzu pouze pro čtení s PostgreSQL,
+zabezpečení na úrovni řádků (RLS), a vyhledáváním produktů pomocí Azure OpenAI ve službě Microsoft
+Foundry. Použijte **CPython 3.13.17**, **mcp 2.3.0**, a volitelně
+**MCP Inspector 2.18.0**.
+Připnuté [závislosti](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) a
+[spustitelné řešení](./solution/README.md) jsou součástí tohoto kurikula.
+Generování rozšířené o vyhledávání (RAG) využívá vyhledaná data jako podklad pro modelovu
+odpověď. Požadavek s více koly komunikace (MRTR) umožňuje serveru požádat klienta o
+chybějící vstupní údaje před dokončením operace.
 
-Ať už jste backendový vývojář, AI inženýr nebo datový architekt, tento průvodce poskytuje strukturované učení s reálnými příklady a praktickými cvičeními, která vás provedou následujícím serverem MCP https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Vyberte si další laboratorní cvičení
 
-## 🔗 Oficiální zdroje MCP
+Těchto 13 cvičení používá jednu sdílenou aplikaci; nejde o samostatné servery. Počítejte s
+45–90 minutami na každé cvičení, bez času na nastavení, stahování a zřizování cloudových služeb.
+První cvičení vysvětlují návrh; pozdější navazují na nastavení a práci s databází
+z předchozích cvičení. Cvičení s cloudem a hostitelem jsou volitelná a vyžadují další služby.
+Tento výukový příklad není certifikací pro produkční prostředí.
 
-- 📘 [Dokumentace MCP](https://modelcontextprotocol.io/) – Detailní tutoriály a uživatelské příručky
-- 📜 [Specifikace MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Architektura protokolu a technické reference
-- 🧑‍💻 [MCP GitHub repository](https://github.com/modelcontextprotocol) – Open-source SDK, nástroje a ukázkový kód
-- 🌐 [Komunita MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Přidejte se k diskuzím a přispívejte komunitě
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Nejlepší bezpečnostní postupy a mitigace rizik
+| Lekce | Zaměření | Zdroj nebo cvičení |
+| --- | --- | --- |
+| [00 Úvod](./00-Introduction/README.md) | Přínosy MCP, maloobchodní požadavky, architektura, podnikové vzory, technologie | Obchodní zdůvodnění a hranice důvěry |
+| [01 Architektura](./01-Architecture/README.md) | Vrstvy, víceklientská architektura, sdružování připojení, životnost prostředků, chyby a kompromisy | `server.py`, `retail.py`, `schema.sql` |
+| [02 Zabezpečení](./02-Security/README.md) | RLS, identita Azure, autorizace, audit, testování a reakce na hrozby | Ověřování hlavní identity, kontext vázaný na transakci, aktuální návrh autorizace HTTP |
+| [03 Nastavení](./03-Setup/README.md) | Nástroje, zřizování Azure, kontejnery, konektivita, řešení problémů, pracovní postup | Nejprve nastavení offline; volitelné služby pod kontrolou operátora |
+| [04 Databáze](./04-Database/README.md) | Maloobchodní schéma, pgvector, RLS, syntetická data, výkon, zálohování a obnova | `schema.sql`, `seed.sql`, ověření skutečné databáze |
+| [05 Server](./05-MCP-Server/README.md) | Server SDK, sdružování připojení, introspekce, spouštění dotazů, kontext, stav, místní testování | Oficiální `MCPServer`objevování, skládání přes stdio |
+| [06 Nástroje](./06-Tools/README.md) | Ověřování vstupů, bezpečné dotazy, introspekce, analytika, chyby, optimalizace | Pět směrovaných nástrojů a výběr obchodu MRTR |
+| [07 Vyhledávání](./07-Semantic-Search/README.md) | Vložení, pgvector, sémantické/hybridní vyhledávání, optimalizace, doporučení | Adaptér poskytovatele, načítání dat, řazení a nástroje pro doporučení |
+| [08 Testování](./08-Testing/README.md) | Jednotkové/integrační testy, ladění, realistická zátěž, monitorování, CI | Offline testy protokolu SDK/a volitelný živý test RLS |
+| [09 VS Code](./09-VS-Code/README.md) | Nastavení hostitele, chat, ladění, výzvy, pracovní prostor a více serverů | Aktuální konfigurace stdio a explicitní argumenty požadavků |
+| [10 Nasazení](./10-Deployment/README.md) | Kontejner s více fázemi, Container Apps, síťování, vysoká dostupnost PostgreSQL, CI/CD, škálování, monitorování | Kontejner stdio a podmíněné cvičení vzdáleného nasazení; volitelné [cvičení se dvěma replikami](./10-Deployment/two-replicas/README.md) |
+| [11 Monitorování](./11-Monitoring/README.md) | Application Insights, protokoly, metriky, upozornění, řídicí panely, provozní příručky | Místní telemetrie a volitelná cvičení s cloudovým monitorováním |
+| [12 Osvědčené postupy](./12-Best-Practices/README.md) | Výkon, zabezpečení, škálování, provoz, náklady, komunita | Měřitelný závěrečný projekt a kritéria pro přijetí do produkce |
 
+## Začněte zde
 
-## 🧭 Učební cesta integrace databáze MCP
+**Předchozí cesta:** [modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Pokud už máte odpovídající zkušenosti se spuštěním serveru a klienta MCP,
+pokračujte touto volitelnou etapou. Hodí se znalost Pythonu, terminálu, základů
+SQL a proměnných prostředí.
+Přečtěte si [úvod](./00-Introduction/README.md), poté postupujte podle cvičení
+v daném pořadí. Začněte s [offline testy](./solution/README.md#run-without-external-services)
+ještě před zřizováním čehokoli. Budete potřebovat Python a stažení závislostí;
+pro offline testy nejsou vyžadovány Azure, PostgreSQL, Docker ani VS Code.
 
-### 📚 Kompletní struktura učení pro https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Aplikace zpřístupňuje pojmenované parametrizované operace pouze pro čtení, nikoli neomezené
+SQL vytvořené modelem. Lekce o bezpečném dotazování se přesto věnuje introspekci a
+analytice, aniž by naznačovala, že filtr klíčových slov SQL představuje bezpečnostní hranici.
+Výběr obchodu se provádí explicitně při každém volání; pokud výběr chybí, použije se
+požadavek s více koly komunikace (MRTR), nikoli stav připojení.
 
-| Laboratoř | Téma | Popis | Odkaz |
-|--------|-------|-------------|------|
-| **Laboratoře 1-3: Základy** | | | |
-| 00 | [Úvod do integrace databáze MCP](./00-Introduction/README.md) | Přehled MCP s integrací databáze a případem použití maloobchodní analytiky | [Začít zde](./00-Introduction/README.md) |
-| 01 | [Základní architektonické koncepty](./01-Architecture/README.md) | Porozumění architektuře serveru MCP, databázovým vrstvám a bezpečnostním vzorům | [Naučit se](./01-Architecture/README.md) |
-| 02 | [Bezpečnost a víceuživatelský přístup](./02-Security/README.md) | Row Level Security, autentizace a přístup k datům více zákazníků | [Naučit se](./02-Security/README.md) |
-| 03 | [Nastavení prostředí](./03-Setup/README.md) | Nastavení vývojového prostředí, Docker, Azure zdroje | [Nastavit](./03-Setup/README.md) |
-| **Laboratoře 4-6: Budování MCP serveru** | | | |
-| 04 | [Návrh databáze a schéma](./04-Database/README.md) | Nastavení PostgreSQL, návrh maloobchodního schématu a ukázková data | [Vytvořit](./04-Database/README.md) |
-| 05 | [Implementace MCP serveru](./05-MCP-Server/README.md) | Budování FastMCP serveru s integrací databáze | [Vytvořit](./05-MCP-Server/README.md) |
-| 06 | [Vývoj nástrojů](./06-Tools/README.md) | Vytváření nástrojů pro dotazy do databáze a introspekce schématu | [Vytvořit](./06-Tools/README.md) |
-| **Laboratoře 7-9: Pokročilé funkce** | | | |
-| 07 | [Integrace sémantického vyhledávání](./07-Semantic-Search/README.md) | Implementace vektorových embeddingů s Azure OpenAI a pgvector | [Pokročilé](./07-Semantic-Search/README.md) |
-| 08 | [Testování a ladění](./08-Testing/README.md) | Strategie testování, nástroje pro ladění a přístupy k validaci | [Testovat](./08-Testing/README.md) |
-| 09 | [Integrace s VS Code](./09-VS-Code/README.md) | Konfigurace integrace MCP ve VS Code a využití AI chatu | [Integrovat](./09-VS-Code/README.md) |
-| **Laboratoře 10-12: Produkce a nejlepší praxe** | | | |
-| 10 | [Strategie nasazení](./10-Deployment/README.md) | Nasazení pomocí Dockeru, Azure Container Apps a škálování | [Nasadit](./10-Deployment/README.md) |
-| 11 | [Monitoring a observabilita](./11-Monitoring/README.md) | Application Insights, logování, monitorování výkonu | [Monitorovat](./11-Monitoring/README.md) |
-| 12 | [Nejlepší praxe a optimalizace](./12-Best-Practices/README.md) | Optimalizace výkonu, zabezpečení a tipy pro produkci | [Optimalizovat](./12-Best-Practices/README.md) |
+## Vyberte správné kontroly
 
-### 💻 Co postavíte
+Offline testy ověřují **skutečné oficiální SDK**, objevování, JSON-RPC přes stdio,
+požadované `resultType`, odmítnutí neplatné verze, všech pět nástrojů, MRTR, ověřování argumentů
+a hranice poskytovatele databáze pro ověřování vstupů, protokolování operátora na stderr/a vloženého poskytovatele databáze.
+Neověřují **však** RLS v PostgreSQL, kvalitu řazení pgvector, identitu Azure,
+dostupnost nasazení Foundry, interoperabilitu s VS Code, sestavení kontejnerů
+ani infrastrukturu Azure.
 
-Na konci této učební cesty budete mít postavený kompletní **Zava Retail Analytics MCP server** obsahující:
+Živý databázový test se spustí pouze tehdy, když proměnná `TEST_DATABASE_URL` určuje již
+zřízenou a naplněnou testovací databázi, kterou lze zahodit. Bez tohoto nastavení pytest
+živý test přeskočí; k ověření RLS použijte skutečnou databázi. Výchozí příkaz pro testování
+nenasazuje cloudové prostředky, nespouští Docker ani nezpůsobuje cloudové poplatky.
 
-- **Více-tabulkovou maloobchodní databázi** s objednávkami zákazníků, produkty a skladovými zásobami
-- **Row Level Security** pro izolaci dat podle prodejen
-- **Sémantické vyhledávání produktů** pomocí Azure OpenAI embeddingů
-- **Integraci VS Code AI chatu** pro dotazy v přirozeném jazyce
-- **Produkční nasazení** s Dockerem a Azure
-- **Komplexní monitoring** pomocí Application Insights
+## Oficiální odkazy
 
-## 🎯 Předpoklady pro učení
+- [Záznam změn revizí](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorizace](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Osvědčené bezpečnostní postupy](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Komunita MCP](https://modelcontextprotocol.io/community/communication)
 
-Aby vám tato učební cesta co nejvíce pomohla, měli byste mít:
-
-- **Zkušenosti s programováním**: Znalost Pythonu (preferováno) nebo podobných jazyků
-- **Znalosti databází**: Základní porozumění SQL a relačním databázím
-- **Koncepty API**: Porozumění REST API a HTTP principům
-- **Vývojové nástroje**: Zkušenost s příkazovou řádkou, Gitem a editory kódu
-- **Základy cloudu**: (volitelné) Základní znalost Azure nebo podobných cloudových platforem
-- **Znalost Dockeru**: (volitelné) Porozumění kontejnerizaci
-
-### Požadované nástroje
-
-- **Docker Desktop** – Pro spuštění PostgreSQL a MCP serveru
-- **Azure CLI** – Pro nasazení cloudových zdrojů
-- **VS Code** – Pro vývoj a integraci MCP
-- **Git** – Pro správu verzí
-- **Python 3.8+** – Pro vývoj MCP serveru
-
-## 📚 Studijní průvodce a zdroje
-
-Tato učební cesta obsahuje komplexní zdroje, které vám pomohou efektivně se zorientovat:
-
-### Studijní průvodce
-
-Každá laboratoř obsahuje:
-- **Jasné učební cíle** – Co dosáhnete
-- **Krok za krokem instrukce** – Podrobné průvodce implementací
-- **Ukázky kódu** – Funkční příklady s vysvětlením
-- **Cvičení** – Možnosti praktického procvičování
-- **Průvodce řešením problémů** – Časté problémy a řešení
-- **Další zdroje** – Další čtení a prohlubování znalostí
-
-### Kontrola předpokladů
-
-Před zahájením každé laboratoře najdete:
-- **Požadované znalosti** – Co byste měli znát předem
-- **Validace nastavení** – Jak ověřit své prostředí
-- **Odhady času** – Očekávaná doba dokončení
-- **Výsledky učení** – Co budete umět po dokončení
-
-### Doporučené učební cesty
-
-Vyberte si cestu podle své úrovně zkušeností:
-
-#### 🟢 **Začátečnická cesta** (nováček MCP)
-1. Nejprve si dokončete 0-10 modulu [MCP pro začátečníky](https://aka.ms/mcp-for-beginners)
-2. Dokončete laboratoře 00-03 pro posílení základů
-3. Následujte laboratoře 04-06 pro praktické budování
-4. Vyzkoušejte laboratoře 07-09 pro praktické použití
-
-#### 🟡 **Středně pokročilá cesta** (nějaké zkušenosti s MCP)
-1. Prohlédněte si laboratoře 00-01 pro databázové koncepty
-2. Zaměřte se na laboratoře 02-06 pro implementaci
-3. Ponořte se hluboko do laboratoří 07-12 pro pokročilé funkce
-
-#### 🔴 **Pokročilá cesta** (zkušený s MCP)
-1. Prohlédněte si laboratoře 00-03 pro kontext
-2. Zaměřte se na laboratoře 04-09 pro integraci databáze
-3. Soustřeďte se na laboratoře 10-12 pro produkční nasazení
-
-## 🛠️ Jak efektivně používat tuto učební cestu
-
-### Sekvenční učení (doporučené)
-
-Projděte laboratoře v pořadí pro komplexní pochopení:
-
-1. **Přečtěte si přehled** – Pochopte, co se naučíte
-2. **Zkontrolujte předpoklady** – Ujistěte se, že máte potřebné znalosti
-3. **Následujte průvodce krok za krokem** – Implementujte při učení
-4. **Dokončete cvičení** – Posilte své znalosti
-5. **Zopakujte klíčové poznatky** – Upevněte výsledky učení
-
-### Cílené učení
-
-Pokud potřebujete specifické dovednosti:
-
-- **Integrace databáze**: Zaměřte se na laboratoře 04-06
-- **Implementace zabezpečení**: Soustřeďte se na laboratoře 02, 08, 12
-- **AI/sémantické vyhledávání**: Dopodrobna laboratoř 07
-- **Produkční nasazení**: Studujte laboratoře 10-12
-
-### Praktické cvičení
-
-Každá laboratoř obsahuje:
-- **Funkční ukázky kódu** – Kopírujte, upravujte a experimentujte
-- **Reálné scénáře** – Praktické případy použití maloobchodní analytiky
-- **Postupnou složitost** – Budování od jednoduchých po pokročilé
-- **Validace** – Ověřte, že vaše implementace funguje
-
-## 🌟 Komunita a podpora
-
-### Získejte pomoc
-
-- **Azure AI Discord**: [Připojte se pro odbornou podporu](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub repozitář a ukázka implementace**: [Ukázka nasazení a zdroje](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **Komunita MCP**: [Přidejte se k širším diskuzím MCP](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Připraven začít?
-
-Začněte svou cestu s **[Laboratoří 00: Úvod do integrace databáze MCP](./00-Introduction/README.md)**
-
----
-
-*Ovládněte tvorbu produkčně připravených MCP serverů s integrací databází díky tomuto komplexnímu, praktickému vzdělávacímu zážitku.*
+Po závěrečném projektu pokračujte na [modul 12](../12-tooling/README.md).
 
 ---
 

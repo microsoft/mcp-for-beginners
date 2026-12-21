@@ -1,33 +1,33 @@
 # Abonnements et événements de changement
 
-Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Apprenez à être informé des changements au lieu de les rechercher par interrogation répétée. Un client ouvre un
+Apprenez à être informé des changements au lieu de les rechercher périodiquement. Un client ouvre un
 `subscriptions/listen` flux, indique les changements qui l’intéressent et récupère à nouveau les
 données uniquement lorsque le serveur signale un changement. Vous apprendrez aussi quoi faire lorsque le
 flux se termine, car les événements manqués ne sont jamais rejoués.
 
-Imaginez un abonnement comme une notification de livraison. Vous ne vérifiez pas constamment
+Voyez un abonnement comme une notification de livraison. Vous ne vérifiez pas sans cesse
 votre pas de porte. Vous attendez le message, puis allez chercher le colis. Si votre
-téléphone était éteint, vous vérifiez le pas de porte une fois rallumé.
+téléphone était éteint, vous vérifiez votre pas de porte une fois qu’il est rallumé.
 
-## Objectifs pédagogiques
+## Objectifs d’apprentissage
 
 - Ouvrir un `subscriptions/listen` flux avec un filtre de notification.
 - Vérifier le filtre confirmé et l’ID d’abonnement.
 - Récupérer à nouveau une ressource lorsqu’un `ResourceUpdated` événement arrive, et comprendre pourquoi
   le SDK évince d’abord la copie mise en cache.
-- Distinguer une fermeture normale d’une interruption du flux.
-- Écouter de nouveau et récupérer les données après toute fin de flux.
+- Distinguer une fermeture normale d’un flux interrompu.
+- Écouter à nouveau et récupérer les données après toute fin de flux.
 - Distinguer le flux d’écoute d’un appel distinct qui signale la progression,
-  à l’aide d’une trace réseau enregistrée.
+  à l’aide d’une trace enregistrée sur le fil.
 - Réessayer une écriture dont la réponse a été perdue sans l’appliquer deux fois, à l’aide d’une
   clé d’opération au niveau de l’application.
 
 ## Prérequis
 
 Terminez [la leçon sur le client](../02-client/README.md) et
-[les requêtes sans état](../17-stateless-core/README.md). L’
+[les requêtes sans état](../17-stateless-core/README.md). Le
 [atelier sur la mise en cache](../../04-PracticalImplementation/caching/README.md) explique
 `ttlMs` et `cache_mode`, utilisés dans cette leçon.
 
@@ -35,7 +35,7 @@ Terminez [la leçon sur le client](../02-client/README.md) et
 | --- | --- | --- | --- |
 | Python | Python 3.13.17 | `mcp==2.3.0` | [Solution Python](solution/python/README.md) |
 
-Aucune ressource cloud ni aucun identifiant de modèle ne sont requis. L’atelier utilise uniquement le transport
+Aucune ressource cloud ni aucun identifiant de modèle ne sont nécessaires. L’atelier utilise uniquement le transport
 stdio. Les versions TypeScript et C# ne sont pas implémentées ici ; leur
 absence ne prouve pas une limitation du SDK.
 
@@ -56,8 +56,8 @@ sequenceDiagram
     S-->>C: subscriptions/listen result (resultType: complete)
 ```
 
-Le client choisit les événements qu’il souhaite recevoir à l’aide de ces champs de filtre. Ils sont tous
-facultatifs ; omettre un champ signifie que vous ne recevez pas cet événement.
+Le client choisit les événements souhaités à l’aide de ces champs de filtre. Ils sont tous
+facultatifs ; si l’un d’eux est omis, l’événement correspondant ne sera pas reçu.
 
 | Champ de filtre | Événement reçu par le client |
 | --- | --- |
@@ -67,42 +67,42 @@ facultatifs ; omettre un champ signifie que vous ne recevez pas cet événement.
 | `resourceSubscriptions` | `notifications/resources/updated` pour les URI indiqués |
 
 La [spécification des abonnements](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
-définit les règles suivantes :
+établit les règles suivantes :
 
 - Le serveur **ne doit pas** envoyer un type de notification que le client n’a pas demandé.
 - Le serveur **doit** envoyer `notifications/subscriptions/acknowledged` d’abord.
-  Son filtre est le sous-ensemble que le serveur a accepté de respecter. Le client **devrait**
+  Son filtre est le sous-ensemble que le serveur accepte d’honorer. Le client **devrait**
   le comparer à celui qu’il a demandé.
-- Chaque message du flux contient
-  `io.modelcontextprotocol/subscriptionId` un champ `_meta`. Sa valeur est l’
-  ID JSON-RPC de la `subscriptions/listen` requête. Avec stdio, les clients
-  **doivent** l’utiliser pour associer les notifications à leur abonnement.
-- Un client **peut** maintenir plusieurs abonnements simultanément.
-- Un serveur qui met fin lui-même à un abonnement **devrait** répondre à la
-  `subscriptions/listen` requête initiale avec un `complete` résultat. Il s’agit d’une fermeture
-  normale.
-- Avec stdio, après une reconnexion, le client **doit** renvoyer
-  `subscriptions/listen` . Le serveur ne conserve aucun état d’abonnement.
+- Chaque message sur le flux contient
+  `io.modelcontextprotocol/subscriptionId` dans `_meta`. Sa valeur est l’ID JSON-RPC de la
+  requête. Sur stdio, les clients `subscriptions/listen` doivent
+  **l’utiliser pour associer les notifications à leur abonnement.** Un client
+- peut **maintenir plusieurs abonnements à la fois.** Un serveur qui met lui-même fin à un abonnement
+- devrait **répondre à la** requête d’origine par un
+  `subscriptions/listen` résultat. Il s’agit d’une fermeture `complete` normale.
+  Sur stdio, après une reconnexion, le client
+- doit **renvoyer** la requête. Le serveur ne conserve aucun état d’abonnement.
+  `subscriptions/listen` Exécuter l’atelier
 
-## Exécuter l’atelier
+## Suivez le
 
-Suivez le [README de la solution Python](solution/python/README.md). Le client
-démarre le serveur en tant que sous-processus, puis :
+README de la solution Python [. Le client](solution/python/README.md)démarre le serveur en tant que sous-processus, puis :
+Lit le tableau vide.
 
-1. Lit le tableau vide.
-2. Écoute les mises à jour de `board://tasks`.
-3. Ajoute une tâche, attend l’événement, puis relit le tableau.
-4. Appelle `import_tasks` avec un rappel de progression pendant que le flux d’écoute reste
-   ouvert. La progression arrive avec l’appel ; un événement de changement arrive sur le
+1. Écoute les mises à jour de
+2. Ajoute une tâche, attend l’événement, puis relit le tableau. `board://tasks`.
+3. Appelle
+4. avec un rappel de progression tandis que le flux d’écoute reste `import_tasks` ouvert. La progression arrive avec l’appel ; un événement de changement arrive sur le
    flux d’écoute.
-5. Appelle `drain_subscriptions`, ce qui amène le serveur à fermer normalement tous les
-   flux ouverts, comme cela pourrait se produire lors d’un déploiement.
-6. Ajoute une autre tâche pendant que personne n’écoute.
-7. Écoute de nouveau, puis lit le tableau deux fois : une fois depuis son cache et une fois
-   avec `cache_mode="refresh"`.
+   Appelle
+5. , ce qui amène le serveur à fermer normalement chaque `drain_subscriptions`flux ouvert, comme cela pourrait arriver lors d’un déploiement.
+   Ajoute une autre tâche pendant que personne n’écoute.
+6. Écoute à nouveau, puis lit deux fois le tableau : une fois depuis son cache et une fois
+7. avec
+   Sortie attendue, espaces superflus supprimés. Le `cache_mode="refresh"`.
 
-Sortie attendue, espaces superflus supprimés. La `revision` correspond à son nombre de tâches
-:
+d’un tableau correspond à son nombre de `revision` tâches :
+Sortie
 
 ```json
 {
@@ -127,37 +127,37 @@ Sortie attendue, espaces superflus supprimés. La `revision` correspond à son n
 }
 ```
 
-| Sortie | Ce que cela montre |
+| Ce que cela montre | Le serveur a accepté l’ensemble du filtre. Comparez-le à votre requête. |
 | --- | --- |
-| `honored` | Le serveur a accepté l’ensemble du filtre. Comparez-le à votre demande. |
-| `board_after_event` | La révision du tableau `ttlMs` est de 60 secondes, pourtant la lecture a renvoyé des données actualisées. Le SDK a évincé le tableau mis en cache avant de vous transmettre l’événement. |
-| `import_progress` | `[done, total]` paires provenant de `notifications/progress`. Elles appartiennent à l’ `import_tasks` appel, pas à l’abonnement. |
-| `import_event` | Le lot a produit un événement de changement sur le flux d’écoute. |
-| `first_stream_end` | La boucle s’est terminée sans erreur : le serveur a donc fermé le flux intentionnellement. |
-| `cached_board_revision` | La quatrième tâche a été ajoutée pendant que personne n’écoutait. Aucun événement n’est arrivé, donc le cache contient toujours la révision 3. |
-| `refetched_board` | Une récupération après une nouvelle écoute renvoie le changement que vous avez manqué. |
+| `honored` | Le |
+| `board_after_event` | du tableau est de 60 secondes, et pourtant la lecture a renvoyé des données à jour. Le SDK a évincé le tableau mis en cache avant de vous transmettre l’événement. `ttlMs` paires provenant de |
+| `import_progress` | `[done, total]` . Elles appartiennent à `notifications/progress`l’appel, pas à l’abonnement. `import_tasks` Le lot a produit un événement de changement sur le flux d’écoute. |
+| `import_event` | La boucle s’est terminée sans erreur : le serveur a donc fermé volontairement le flux. |
+| `first_stream_end` | La quatrième tâche a été ajoutée pendant que personne n’écoutait. Aucun événement n’est arrivé ; le cache contient donc toujours la révision 3. |
+| `cached_board_revision` | Récupérer à nouveau les données après avoir repris l’écoute renvoie le changement manqué. |
+| `refetched_board` | Distinguer le flux d’écoute du flux d’appel |
 
-## Distinguer le flux d’écoute du flux d’appel
+## Un abonnement et un appel qui signale la progression sont des requêtes distinctes, et chacune
 
-Un abonnement et un appel qui signale la progression sont des requêtes distinctes, et chacune
-possède ses propres messages. Ne les confondez pas :
+a ses propres messages. Ne les confondez pas :
+Vous voulez savoir
 
-| Vous voulez savoir | Demandez avec | Les messages contiennent |
+| Demandez avec | Les messages contiennent | « Indiquez-moi quand le tableau change » |
 | --- | --- | --- |
-| « Indiquez-moi quand le tableau change » | `subscriptions/listen` | `_meta["io.modelcontextprotocol/subscriptionId"]`, égal à l’ID de la requête d’écoute |
-| « Indiquez-moi l’état d’avancement de cette requête » | Toute requête avec `_meta.progressToken` | `params.progressToken`, égal au jeton envoyé par cette requête |
+| , égal à l’ID de la requête d’écoute | `subscriptions/listen` | `_meta["io.modelcontextprotocol/subscriptionId"]`« Indiquez-moi l’avancement de cette requête » |
+| Toute requête avec | , égal au jeton envoyé par cette requête `_meta.progressToken` | `params.progressToken`Enregistrez le trafic réel pour le constater. |
 
-Enregistrez le trafic réel pour le voir. `--record` lance le serveur derrière
-[`wire_recorder.py`](../../../../03-GettingStarted/19-subscriptions/solution/python/wire_recorder.py), un proxy stdio qui
-écrit un objet JSON par message :
+exécute le serveur derrière `--record` , un proxy stdio qui
+[`wire_recorder.py`](../../../../03-GettingStarted/19-subscriptions/solution/python/wire_recorder.py)écrit un objet JSON par message :
+Cet extrait d’une exécution enregistrée montre les deux flux entrelacés sur une seule
 
 ```powershell
 python -W error client.py --record trace.jsonl
 python -W error wire_recorder.py --check trace.jsonl
 ```
 
-Cet extrait d’une exécution enregistrée montre les deux flux entrelacés sur une seule
-connexion stdio, condensée à une ligne par message :
+connexion stdio, condensés à raison d’une ligne par message :
+Le vérificateur rejette la trace si une requête autre que
 
 ```text
 client  id=listen-1  subscriptions/listen                      resourceSubscriptions=[board://tasks]
@@ -172,172 +172,172 @@ server               notifications/resources/updated           subscriptionId=li
 server  id=6         result
 ```
 
-Le vérificateur rejette la trace si une requête autre que `server/discover` ne contient pas
-la version du protocole `2026-07-28`, si l’accusé de réception ne contient pas d’ID d’abonnement, si
-une mise à jour n’est pas corrélée à la requête d’écoute, si l’appel qui signale la progression
-réutilise l’ID d’écoute, si la progression contient un ID d’abonnement, ou si l’
-appel ne renvoie jamais de résultat. La dernière ligne d’une trace complète est souvent une erreur
-pour la requête d’écoute `listen-2` ouverte, `-32000 Connection closed`: le client a fermé
-la connexion sans mettre fin à cette écoute auparavant.
+ne comporte pas de `server/discover` version du protocole
+, si l’accusé de réception ne contient pas d’ID d’abonnement, si `2026-07-28`une mise à jour n’est pas associée à la requête d’écoute, si l’appel qui signale la progression réutilise l’ID d’écoute, si la progression contient un ID d’abonnement ou si l’appel ne renvoie jamais de résultat. La dernière ligne d’une trace complète est souvent une erreur pour la requête
+ouverte
+: le client a fermé
+la connexion sans avoir d’abord terminé cette écoute.
+L’enregistreur fonctionne avec n’importe quel langage. Placez-le devant la commande du serveur `listen-2` lancée par votre client : `-32000 Connection closed`Réessayer une écriture perdue sans la dupliquer
+Les transports 2026-07-28 ne reprennent pas une réponse perdue. Si une réponse n’
 
-L’enregistreur fonctionne avec n’importe quel langage. Placez-le devant la commande du serveur
-que votre client lance :
+arrive
+pas, le client ne peut que renvoyer la requête, et une nouvelle tentative constitue une
 
 ```powershell
 python wire_recorder.py --out trace.jsonl -- <your server command>
 ```
 
-## Réessayer une écriture perdue sans la dupliquer
+## nouvelle
 
-Les transports du 2026-07-28 ne reprennent pas une réponse perdue. Lorsqu’une réponse n’
-arrive pas, le client ne peut que renvoyer la requête, et une nouvelle tentative est une **nouvelle
-requête avec un nouvel ID JSON-RPC**. Le protocole ne permet pas au client de savoir si
-la première tentative a déjà été exécutée. Pour une lecture, c’est sans conséquence. Pour une écriture, elle peut
-appliquer le changement deux fois.
+requête avec un nouvel ID JSON-RPC
+Le protocole ne peut pas indiquer au client si la première tentative **a déjà été exécutée. Pour une lecture, cela ne pose pas de problème. Pour une écriture, la modification peut être
+appliquée deux fois.**. accepte un
+facultatif de 8 à 128 caractères. Le
+client crée une clé pour chaque modification prévue et envoie la même clé à
 
-`add_task` accepte un champ `operation_key` facultatif de 8 à 128 caractères. Le
-client crée une clé pour chaque changement qu’il prévoit d’effectuer et envoie la même clé à
-chaque nouvelle tentative de ce changement. Le serveur enregistre le résultat pour chaque clé. Une
-répétition renvoie `Already applied: <original message>` et n’écrit pas ni ne
-publie à nouveau.
+`add_task` chaque nouvelle tentative de cette modification. Le serveur enregistre le résultat pour chaque clé. Une `operation_key` répétition renvoie
+et n’effectue pas de nouvelle écriture ni de nouvelle
+publication.
+Les tests simulent une réponse perdue : le relais d’enregistrement abandonne la première `Already applied: <original message>` réponse, si bien que le client expire au bout d’une seconde avec
+, et le SDK envoie
 
-Les tests simulent une réponse perdue : le relais d’enregistrement abandonne la première
-`add_task` réponse, le client expire donc au bout d'une seconde avec
-`MCPError(-32001, "Request 'tools/call' timed out")`, et le SDK envoie
-`notifications/cancelled`. L'écriture a déjà eu lieu. Le client réessaie ensuite :
+. L’écriture a déjà eu lieu. Le client réessaie alors :
+`add_task` Nouvelle tentative
+`MCPError(-32001, "Request 'tools/call' timed out")`État ultérieur du tableau
+`notifications/cancelled`Mises à jour sur le fil
 
-| Nouvelle tentative | Tableau ensuite | Mises à jour sur le réseau | Réponse à la nouvelle tentative |
+| Réponse de la nouvelle tentative | Avec | Sans clé | Le SDK Python fusionne les événements identiques que vous n’avez pas encore lus ; le |
 | --- | --- | --- | --- |
-| Avec `operation_key` | `["Ship"]` | 1 | `Already applied: Added task 1: Ship` |
-| Sans clé | `["Ship", "Ship"]` | 2 | `Added task 2: Ship` |
+| flux d’écoute a donc fourni un seul événement lors des `operation_key` | `["Ship"]` | 1 | `Already applied: Added task 1: Ship` |
+| deux | `["Ship", "Ship"]` | 2 | `Added task 2: Ship` |
 
 > [!NOTE]
-> Le SDK Python fusionne les événements identiques que vous n'avez pas encore lus, donc le
-> flux d'écoute a produit un événement dans **les deux** exécutions, bien que le serveur en ait envoyé deux
-> sans clé. Considérez un événement comme un indice indiquant qu'il faut récupérer de nouveau les données, et non comme un journal des modifications.
-> Comptez les modifications à partir des données ou du réseau, jamais des événements produits.
+> exécutions, bien que le serveur en ait envoyé deux
+> sans clé. Considérez un événement comme un signal invitant à récupérer à nouveau les données, et non comme un journal des modifications. **Comptez les changements à partir des données ou du trafic sur le fil, jamais à partir des événements fournis.** Il s’agit de pratiques d’ingénierie, et non de règles du protocole :
+> Réessayez après les délais d’attente et les interruptions de connexion avec la même clé. Ne réessayez pas silencieusement les échecs d’authentification ou d’autorisation. Un résultat d’outil avec
+> signifie que l’appel a été exécuté ; ne le réessayez pas aveuglément.
 
-Voici des pratiques d'ingénierie, et non des règles de protocole :
+L’annulation est une demande, pas une garantie. Le serveur peut terminer l’écriture
 
-- Réessayez les délais d'attente et les connexions interrompues en utilisant la même clé. Ne réessayez pas silencieusement
-  les échecs d'authentification ou d'autorisation. Un résultat d'outil avec
-  `isError: true` signifie que l'appel a été exécuté ; ne le réessayez pas aveuglément.
-- L'annulation est une demande, pas une garantie. Le serveur peut terminer l'écriture
-  avant de voir `notifications/cancelled`.
-- Ce tableau n'a qu'un seul utilisateur, donc ses clés s'appliquent à tout le tableau. Un vrai service limite la portée
-  des clés à l'appelant et à l'outil, les expire après une période de conservation et
-  stocke chaque clé dans la même transaction que l'écriture.
+- avant de recevoir
+  Ce tableau n’a qu’un seul utilisateur ; ses clés s’appliquent donc à tout le tableau. Un vrai service associe les clés à l’appelant et à l’outil, les fait expirer après une période de rétention et stocke chaque clé dans la même transaction que l’écriture.
+  `isError: true` Gérer toutes les façons dont un flux peut se terminer
+- Les événements ne sont jamais rejoués ; quelle que soit la fin du flux, la récupération est donc identique : reprendre l’écoute, puis récupérer à nouveau tout ce dont vous dépendez, en contournant la copie en cache. La seule différence concerne la façon dont vous apprenez que le flux est terminé.
+  Fin du flux `notifications/cancelled`.
+- Comportement du SDK Python
+  Votre action
+  Fermeture normale : le serveur envoie un
 
-## Gérez toutes les façons dont un flux peut se terminer
+## résultat
 
-Les événements ne sont jamais rejoués, donc chaque terminaison mène à la même récupération : réécoutez
-puis récupérez de nouveau tout ce dont vous dépendez, en ignorant toute copie en cache. La
-différence tient uniquement à la façon dont vous apprenez que le flux s'est terminé.
+La
+boucle se termine normalement
+Reprenez l’écoute lorsque vous êtes prêt, puis récupérez à nouveau les données
 
-| Comment il se termine | Comportement du SDK Python | Ce que vous faites |
+| Flux interrompu : la connexion échoue sans résultat | La boucle déclenche une exception | Reconnectez-vous si nécessaire, reprenez l’écoute, puis récupérez à nouveau les données |
 | --- | --- | --- |
-| Fermeture normale : le serveur envoie un résultat `complete` | La boucle `async for` se termine normalement | Réécoutez lorsque vous êtes prêt, puis récupérez de nouveau les données |
-| Flux interrompu : la connexion échoue sans résultat | La boucle lève `SubscriptionLost` | Reconnectez-vous si nécessaire, réécoutez, puis récupérez de nouveau les données |
-| Votre code quitte le bloc `async with` | Le SDK annule la requête `subscriptions/listen` | Rien, sauf si vous avez encore besoin d'événements |
-| Plus de 1 024 événements non lus | Le SDK termine le flux en le déclarant perdu et lève `SubscriptionLost` | Lisez les événements rapidement ; réécoutez et récupérez de nouveau les données |
+| Votre code quitte le bloc `complete` Le SDK annule la | requête `async for` Aucune, sauf si vous avez encore besoin des événements | Plus de 1 024 événements non lus |
+| Le SDK termine le flux en le déclarant perdu et déclenche une exception | Lisez les événements rapidement ; reprenez l’écoute et récupérez à nouveau les données `SubscriptionLost` | N’appelez pas |
+| à répétition depuis un client déconnecté. Le `async with` test de connexion interrompue | illustre `subscriptions/listen` la séquence de récupération : | Observez |
+| la fermeture de la sortie de transport du serveur sans | résultat final. `SubscriptionLost` | Quittez les anciens contextes d’abonnement et de client afin que leurs tâches soient nettoyées. |
 
-N'appelez pas à répétition `listen()` sur un client déconnecté. Le
-[test de connexion interrompue](../../../../03-GettingStarted/19-subscriptions/solution/python/test_subscriptions.py) illustre
-la séquence de récupération :
+Ouvrez un `listen()` nouveau transport et un nouveau client
+[Un cache de réponses partagé peut toujours contenir un tableau d’apparence récente mais obsolète ; la reconnexion ne le rend pas actuel.](../../../../03-GettingStarted/19-subscriptions/solution/python/test_subscriptions.py) Renvoyez
+la requête et vérifiez le nouvel accusé de réception et le filtre.
 
-1. Observez `SubscriptionLost` lorsque la sortie de transport du serveur se ferme sans
-   résultat `subscriptions/listen` final.
-2. Quittez les anciens contextes d'abonnement et de client afin que leurs tâches soient nettoyées.
-3. Ouvrez un **nouveau transport et un nouveau client**. Un cache de réponses partagé peut toujours contenir
-   un tableau qui semble récent, mais qui est obsolète ; la reconnexion ne le rend pas à jour.
-4. Envoyez de nouveau `subscriptions/listen` et vérifiez le nouvel accusé de réception et le filtre.
-5. Lisez le tableau avec `cache_mode="refresh"` pour réconcilier les modifications manquées.
-6. Gérez les événements suivants normalement. Le SDK évince l'entrée correspondante avant
-   de vous transmettre chaque événement, de sorte que ces lectures n'ont pas besoin de `refresh`.
+1. Relisez le tableau avec `SubscriptionLost` pour rapprocher les changements manqués.
+   Traitez normalement les événements suivants. Le SDK évince l’entrée correspondante avant de vous transmettre chaque événement ; ces lectures n’ont donc pas besoin de `subscriptions/listen` Le test conserve le tableau en mémoire tout en remplaçant la connexion. Il ferme un transport de flux mémoire du SDK pour produire EOF, plutôt que d’injecter
+2. ou d’appeler l’outil de fermeture normale sur le premier flux.
+3. Il effectue ensuite un changement pendant la déconnexion, prouve qu’aucun événement manqué n’est rejoué et reçoit une nouvelle mise à jour après la récupération. Il s’agit d’un test déterministe de perte de transport, et non d’un test de défaillance TCP ou de redémarrage d’un sous-processus. **Une boucle de récupération en production devrait signaler la déconnexion, appliquer un délai d’attente exponentiel borné avec une variation aléatoire et respecter l’annulation. Ne réessayez pas silencieusement les échecs d’authentification ou d’autorisation. Revérifiez le contexte d’autorisation avant de réutiliser**. un cache partagé ; le
+   cloisonnement du cache
+4. reste également applicable après une reconnexion. `subscriptions/listen` Récupérez à nouveau les données
+5. après `cache_mode="refresh"` la confirmation du nouveau flux, pas avant. Sinon, un changement effectué entre votre nouvelle lecture et la confirmation pourrait être manqué.
+6. Comprendre le serveur
+   utilise le niveau bas `refresh`.
 
-Le test conserve le tableau en mémoire tout en remplaçant la connexion. Il ferme
-un transport SDK en flux mémoire pour produire EOF, au lieu d'injecter
-`SubscriptionLost` ou d'appeler l'outil de vidage normal du premier flux.
-Il effectue ensuite une modification pendant la déconnexion, prouve qu'aucun événement manqué n'est
-rejoué, puis reçoit une nouvelle mise à jour après la récupération. Il s'agit d'un test déterministe de
-perte de transport, et non d'un test d'échec TCP ou de redémarrage d'un sous-processus.
+afin de pouvoir
+conserver une référence à son gestionnaire d’écoute :
+`SubscriptionLost` transporte les événements au sein d’un même processus.
+publie
+sur celui-ci après avoir modifié le
+tableau.
 
-Une boucle de récupération en production devrait signaler la déconnexion, appliquer un délai d'attente
-exponentiel limité avec une gigue, et respecter l'annulation. Ne réessayez pas silencieusement les échecs
-d'authentification ou d'autorisation. Revalidez le contexte d'autorisation avant de réutiliser
-un cache partagé ; le [partitionnement du cache](../../04-PracticalImplementation/caching/README.md#share-a-cache-store-safely)
-s'applique toujours après une reconnexion.
+sert
+. Il envoie l’accusé de réception, filtre les événements pour chaque flux et associe à chaque trame l’ID d’abonnement.
+appelle sa
+méthode, qui [lance une fermeture normale de tous les flux sans attendre qu’ils se terminent.](../../04-PracticalImplementation/caching/README.md#share-a-cache-store-safely)
+.
 
 > [!TIP]
-> Récupérez de nouveau les données *après* l'accusé de réception du nouveau flux, et non avant. Sinon, une modification effectuée
-> entre cette nouvelle récupération et l'accusé de réception ne serait pas détectée.
+> . *.* .
+> .
 
-## Comprendre le serveur
+## .
 
-[`server.py`](../../../../03-GettingStarted/19-subscriptions/solution/python/server.py) utilise le `Server` de bas niveau afin de pouvoir
-conserver une référence à son gestionnaire d'écoute :
+[`server.py`](../../../../03-GettingStarted/19-subscriptions/solution/python/server.py) . `Server` .
+.
 
-- `InMemorySubscriptionBus` transporte les événements au sein d'un même processus. `add_task`
-  y publie `ResourceUpdated(uri="board://tasks")` après avoir modifié le
-  tableau.
-- `ListenHandler(bus)` sert `subscriptions/listen`. Il envoie l'accusé de réception, filtre les
-  événements pour chaque flux et associe à chaque trame l'ID d'abonnement.
-  `drain_subscriptions` appelle sa méthode `close()`, qui démarre
-  une fermeture normale de chaque flux sans attendre qu'ils se terminent.
-- Le résultat du tableau a `ttlMs: 60000`. Les événements de mise à jour transmis évinceraient la copie du client
-  avant son expiration, mais les événements manqués ne peuvent pas le faire. Actualisez après avoir réécouté.
+- `InMemorySubscriptionBus` . `add_task`
+  . `ResourceUpdated(uri="board://tasks")` .
+  .
+- `ListenHandler(bus)` . `subscriptions/listen`.
+  .
+  . `drain_subscriptions` . `close()` .
+  .
+- Le résultat du tableau comporte `ttlMs: 60000`les événements de mise à jour livrés évincant la
+  copie du client avant expiration, mais les événements manqués ne le peuvent pas. Actualisez après vous être réabonné.
 
 `MCPServer` crée un bus et un gestionnaire pour vous. Publiez depuis un outil avec
 `await ctx.notify_resource_updated(uri)` ou
-`await ctx.notify_tools_changed()`. Passez `subscriptions=False` pour désactiver
-`subscriptions/listen`.
+`await ctx.notify_tools_changed()`. Passez `subscriptions=False` pour
+`subscriptions/listen` désactiver.
 
-Le tableau et le bus sont en mémoire : le redémarrage du sous-processus de l'exemple fait perdre ses
-tâches. Utilisez un stockage applicatif persistant si vous devez récupérer l'état après un
+Le tableau et le bus sont en mémoire : le redémarrage du sous-processus de l’exemple fait perdre ses
+tâches. Utilisez un stockage applicatif persistant si vous devez récupérer l’état après un
 redémarrage du serveur ; se reconnecter ne rend pas les données persistantes.
 
-Un bus en mémoire n'atteint que les clients connectés au même processus. Si vous
-exécutez plusieurs réplicas derrière un répartiteur de charge, passez `MCPServer` ou
-`ListenHandler`, un `SubscriptionBus` reposant sur un service de publication-abonnement
-partagé afin que chaque réplica reçoive tous les événements.
+Un bus en mémoire ne touche que les clients connectés au même processus. Si vous
+exécutez plusieurs réplicas derrière un équilibreur de charge, transmettez `MCPServer` ou
+`ListenHandler` un `SubscriptionBus` adossé à un service partagé de publication-abonnement
+afin que chaque réplica voie tous les événements.
 
 ## Vérifier le comportement
 
 Depuis [`solution/python`](solution/python/README.md), exécutez les 14 tests dans
-`test_subscriptions.py`. Ils utilisent de vrais clients SDK et vérifient que :
+`test_subscriptions.py`. Ils utilisent de véritables clients SDK et vérifient que :
 
-- L'accusé de réception contient un ID d'abonnement et le filtre demandé.
-- Un événement de mise à jour évince le tableau mis en cache, de sorte que la lecture suivante atteint le serveur.
-- Sans abonnement, le tableau mis en cache reste obsolète jusqu'à l'expiration de son TTL
-  ou jusqu'à son actualisation.
-- Un événement atteint uniquement les flux dont le filtre lui correspond.
-- Une fermeture normale termine la boucle sans erreur ; une deuxième écoute obtient un nouvel
+- L’accusé de réception contient un ID d’abonnement et le filtre demandé.
+- Un événement de mise à jour évince le tableau mis en cache, de sorte que la lecture suivante interroge le serveur.
+- Sans abonnement, le tableau mis en cache reste obsolète jusqu’à l’expiration de son TTL
+  ou jusqu’à son actualisation.
+- Un événement n’atteint que les flux dont le filtre lui correspond.
+- Une fermeture normale met fin à la boucle sans erreur ; une seconde écoute obtient un nouvel
   ID, et une nouvelle récupération renvoie la modification manquée.
-- Un EOF de transport lève `SubscriptionLost`. Un nouveau client et un nouveau transport
-  réécoutent avec un ID récent, actualisent le tableau toujours en cache, ne reçoivent aucun rejeu
-  des événements manqués et reçoivent normalement les mises à jour suivantes.
-- La progression de `import_tasks` contient le jeton de progression de l'appel et aucun
-  ID d'abonnement, tandis que son événement de modification arrive sur le flux d'écoute.
-- Une nouvelle tentative après une réponse perdue utilise un nouvel ID JSON-RPC. Avec une clé d'opération, le
-  tableau contient une tâche et le réseau transporte une mise à jour. Sans clé, le
-  tableau contient deux tâches et le réseau transporte deux mises à jour.
-- Le vérificateur de traces rejette une mise à jour non corrélée, une progression contenant un
-  ID d'abonnement et une requête qui déclare `2025-11-25`.
-- `add_task` rejette un titre vide et une clé d'opération de moins de huit
+- Une fin de flux de transport déclenche `SubscriptionLost`. Un nouveau client et un nouveau transport
+  se réabonnent avec un nouvel ID, actualisent le tableau toujours en cache, ne reçoivent aucune rediffusion
+  des événements manqués, puis reçoivent normalement les mises à jour suivantes.
+- La progression provenant de `import_tasks` transporte le jeton de progression de l’appel et aucun
+  ID d’abonnement, tandis que son événement de modification arrive sur le flux d’écoute.
+- Une nouvelle tentative après une réponse perdue utilise un nouvel ID JSON-RPC. Avec une clé d’opération, le
+  tableau contient une tâche et le protocole transporte une mise à jour. Sans clé, le
+  tableau contient deux tâches et le protocole transporte deux mises à jour.
+- Le vérificateur de trace rejette une mise à jour sans corrélation, une progression qui transporte un
+  ID d’abonnement, ainsi qu’une requête qui déclare `2025-11-25`.
+- `add_task` rejette un titre vide et une clé d’opération de moins de huit
   caractères ; `import_tasks` rejette un lot vide.
-- Le client documenté affiche le résultat présenté plus haut, et sa trace stdio enregistrée
-  passe la vérification.
+- Le client documenté affiche le résultat présenté plus haut, et sa trace
+  stdio enregistrée passe la vérification.
 
 ## Ce que cela remplace
 
 `subscriptions/listen` remplace `resources/subscribe`,
-`resources/unsubscribe` et le flux d'événements autonome HTTP GET. En HTTP,
-chaque requête d'écoute obtient son propre flux de réponse, et le client annule en le
-fermant. Sur une connexion ayant négocié une version antérieure du protocole, le
-SDK Python lève `ListenNotSupportedError` et vous renvoie vers l'ancienne
-API `subscribe_resource()`. Consultez le
+`resources/unsubscribe`, ainsi que le flux d’événements HTTP GET autonome. En HTTP,
+chaque requête d’écoute obtient son propre flux de réponse, et le client l’annule en
+le fermant. Sur une connexion ayant négocié une version antérieure du protocole, le
+SDK Python déclenche `ListenNotSupportedError` et vous renvoie vers l’ancienne
+`subscribe_resource()` API. Consultez le
 [journal des modifications du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-et [ce qui a changé le 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+et [les changements du 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
 ## Provenance des sources
 
@@ -346,9 +346,9 @@ et [ce qui a changé le 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
   `src/mcp/server/mcpserver/context.py`.
 - Le scénario de perte de transport utilise
   `modelcontextprotocol/python-sdk@v2.3.0:src/mcp/shared/memory.py`.
-- [Spécification des abonnements](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions).
+- [la spécification des abonnements](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions).
 
-Revenir au [parcours d’apprentissage du module](../README.md#your-learning-path).
+Retourner au [parcours d’apprentissage du module](../README.md#your-learning-path).
 
 ---
 

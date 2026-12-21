@@ -1,172 +1,94 @@
-# MCP Java Client - Calculator Demo
+# MCP Java calculator client
 
-Dis project dey show how pesin fit take create Java client wey go connect and work wit MCP (Model Context Protocol) server. For dis example, we go connect to di calculator server wey dey Chapter 01 and do different kind mathematical operations.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+E dey use official MCP Java SDK 2.2.0, wey Spring AI 2.1.0 dey manage,
+for Spring Boot 4.1.2.
 
-## Wetin You Need Before You Start
+## Wetin you go learn
 
-Before you go fit run dis client, you go need:
+- Find server and list the tools wey e get.
+- Call each calculator tool wit typed SDK request builders.
+- Send independent HTTP requests witout session or startup handshake.
 
-1. **Start di Calculator Server** wey dey Chapter 01:
-   - Go di calculator server folder: `03-GettingStarted/01-first-server/solution/java/`
-   - Build and run di calculator server:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Di server suppose dey run for `http://localhost:8080`
+## Wetin you need before you start
 
-2. **Java 21 or higher** wey don dey your system
-3. **Maven** (wey dey inside Maven Wrapper)
+- Java 25 LTS, like Temurin 25.0.5.1+2.
+- Maven 3.9.16, or the Maven wrapper wey dey inside.
+- The [chapter 1 calculator server](../../../01-first-server/solution/java/README.md)
+  wey dey run for `http://127.0.0.1:8080/mcp` wit `spring.ai.mcp.server.protocol=MODERN`.
+- Check [first client lesson](../../README.md).
 
-## Wetin Be SDKClient?
+## Build and test
 
-Di `SDKClient` na Java application wey dey show how pesin fit:
-- Connect to MCP server using Server-Sent Events (SSE) transport
-- See di tools wey dey available for di server
-- Call different calculator functions from far place
-- Handle di response and show di result
+From dis directory:
 
-## How E Dey Work
-
-Di client dey use Spring AI MCP framework to:
-
-1. **Make Connection**: E go create WebFlux SSE client transport wey go connect to di calculator server
-2. **Set Up Client**: E go arrange di MCP client and make di connection
-3. **Find Tools**: E go list all di calculator operations wey dey available
-4. **Do Operations**: E go call different mathematical functions wit sample data
-5. **Show Results**: E go display di result of each calculation
-
-## Project Structure
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Key Dependencies
+For macOS or Linux, use `./mvnw clean verify`.
 
-Dis project dey use di following key dependencies:
+## Run
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Make the calculator server dey run for another terminal:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Dis dependency dey provide:
-- `McpClient` - Di main client interface
-- `WebFluxSseClientTransport` - SSE transport for web communication
-- MCP protocol schemas and request/response types
+The client dey print discovery, the tool list, and results for addition,
+subtraction, multiplication, division, power, square root, modulus,
+absolute value and help. For example, addition dey return `5.00 + 3.00 = 8.00`.
+The decimal separator go follow your locale.
 
-## How to Build di Project
+## How requests dey work
 
-Use Maven wrapper to build di project:
+`SDKClient.java` dey use the official SDK modern packages:
 
-```cmd
-.\mvnw clean install
-```
-
-## How to Run di Client
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note**: Make sure say di calculator server dey run for `http://localhost:8080` before you run any of dis commands.
-
-## Wetin di Client Dey Do
-
-When you run di client, e go:
-
-1. **Connect** to di calculator server for `http://localhost:8080`
-2. **List Tools** - E go show all di calculator operations wey dey available
-3. **Do Calculations**:
-   - Addition: 5 + 3 = 8
-   - Subtraction: 10 - 4 = 6
-   - Multiplication: 6 × 7 = 42
-   - Division: 20 ÷ 4 = 5
-   - Power: 2^8 = 256
-   - Square Root: √16 = 4
-   - Absolute Value: |-5.5| = 5.5
-   - Help: E go show di operations wey dey available
-
-## Wetin You Go See As Output
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note**: You fit see Maven warnings about threads wey still dey linger for di end - dis na normal for reactive applications and e no mean say error dey.
-
-## Understand di Code
-
-### 1. Transport Setup
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Dis one dey create SSE (Server-Sent Events) transport wey go connect to di calculator server.
 
-### 2. Client Creation
+Create synchronous client and discover the server:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Dis one dey create synchronous MCP client and e go set up di connection.
 
-### 3. Calling Tools
+Call one tool:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```
-Dis one dey call di "add" tool wit parameters a=5.0 and b=3.0.
-
-## How to Solve Problems
-
-### Server No Dey Run
-If you see connection errors, make sure say di calculator server wey dey Chapter 01 dey run:
-```
-Error: Connection refused
-```
-**Solution**: Start di calculator server first.
-
-### Port Don Full
-If port 8080 dey busy:
-```
-Error: Address already in use
-```
-**Solution**: Stop di other applications wey dey use port 8080 or change di server to use another port.
-
-### Build Errors
-If you see build errors:
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## Learn More
+The SDK dey provide version and capability metadata for each request, plus the
+`MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` HTTP headers.
+The server dey return results wit `resultType: "complete"` and cache metadata
+for discovery and lists.
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## How to fix problems
+
+If connection no go through, start the chapter 1 server first. If discovery
+no work, make sure e dey use Spring AI 2.1.0 and `MODERN`, no be the old session-based
+transport. Dis client no dey start embedded server.
+
+## Check wetin you don understand
+
+Why make you start the calculator server separately? Dis client dey connect to im
+Streamable HTTP endpoint instead of starting server process.
+
+## Summary
+
+The client dey find running HTTP server and call im calculator tools.
+
+## Wetin dey next
+
+Continue wit the [LLM client lesson](../../../03-llm-client/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even though we dey try make am accurate, abeg make you sabi say automatic translation fit get mistake or no dey correct well. Di original dokyument for di language wey dem write am first na di main source wey you go trust. For important information, e better make professional human translator check am. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

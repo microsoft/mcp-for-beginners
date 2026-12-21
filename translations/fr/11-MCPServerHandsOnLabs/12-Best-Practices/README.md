@@ -2,10 +2,10 @@
 
 Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
 Terminez la [solution partagée](../solution/README.md) avant le projet de synthèse.
-Prévoyez 45 à 90 minutes, sans compter la configuration et le provisionnement. Consultez d’abord les
-ateliers précédents. Les tâches en direct de récupération, de base de données, de packaging et de cloud nécessitent
+Prévoyez 45 à 90 minutes, sans compter la configuration et le provisionnement. Consultez les précédents
+ateliers au préalable. Les tâches en direct de récupération, de base de données, d’empaquetage et de cloud nécessitent
 leurs dépendances facultatives respectives.
 
 ## Objectifs d’apprentissage

@@ -1,287 +1,225 @@
 # Praktická implementácia
 
-[![Ako vytvoriť, testovať a nasadiť MCP aplikácie pomocou reálnych nástrojov a pracovných tokov](../../../translated_images/sk/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Vytváranie, testovanie a nasadzovanie aplikácií MCP](../../../translated_images/sk/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Kliknite na obrázok vyššie pre zobrazenie videa k tejto lekcii)_
+Ak video používa staršiu syntax SDK, použite nižšie uvedený zdrojový kód s verziou.
 
-Praktická implementácia je miesto, kde sa sila Model Context Protocolu (MCP) stáva hmatateľnou. Kým pochopenie teórie a architektúry za MCP je dôležité, skutočná hodnota sa ukazuje, keď tieto koncepty využijete na tvorbu, testovanie a nasadenie riešení, ktoré riešia reálne problémy. Táto kapitola premostí priepasť medzi konceptuálnymi znalosťami a praktickým vývojom a prevedie vás procesom oživenia aplikácií založených na MCP.
+V tejto kapitole premeníte koncepty MCP na funkčné nástroje, zdroje, výzvy a
+klientov. Začnite lokálnym príkladom, otestujte správanie jeho protokolu a potom
+zvážte ďalšie bezpečnostné opatrenia potrebné pri vzdialenom nasadení.
 
-Či už vyvíjate inteligentných asistentov, integrujete AI do podnikových pracovných tokov alebo tvoríte vlastné nástroje na spracovanie dát, MCP poskytuje flexibilný základ. Jeho jazykovo nezávislý dizajn a oficiálne SDK pre populárne programovacie jazyky ho sprístupňujú širokému spektru vývojárov. Využitím týchto SDK môžete rýchlo prototypovať, iterovať a škálovať svoje riešenia na rôznych platformách a prostrediach.
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-V nasledujúcich častiach nájdete praktické príklady, ukážkový kód a stratégie nasadenia, ktoré demonštrujú, ako implementovať MCP v C#, Java so Spring, TypeScript, JavaScript a Pythone. Naučíte sa tiež, ako ladit a testovať svoje MCP servery, spravovať API a nasadzovať riešenia do cloudu pomocou Azure. Tieto praktické zdroje sú navrhnuté tak, aby urýchlili vaše učenie a pomohli vám s istotou vytvárať robustné produkčné MCP aplikácie.
+**Úroveň:** Stredne pokročilá. **Odhadovaný čas na precvičenie:** 60–120 minút,
+bez započítania nastavovania, sťahovania a zriaďovania cloudových zdrojov.
 
-## Prehľad
+## Skôr než začnete
 
-Táto lekcia sa zameriava na praktické aspekty implementácie MCP v rôznych programovacích jazykoch. Preskúmame, ako používať MCP SDK v C#, Java so Spring, TypeScript, JavaScript a Pythone na tvorbu robustných aplikácií, ladenie a testovanie MCP serverov a tvorbu znovupoužiteľných zdrojov, promptov a nástrojov.
+Najprv si prejdite lekcie o [testovaní](../03-GettingStarted/08-testing/README.md) a
+[nasadzovaní](../03-GettingStarted/09-deployment/README.md) .
+Mali by ste vedieť spustiť lokálny server, použiť klienta na zavolanie nástroja a
+vysvetliť, prečo vzdialený prístup vyžaduje autentifikáciu a autorizáciu. Vyberte si
+jazyk, ktorému rozumiete; nemusíte inštalovať každé prostredie.
 
-## Ciele učenia
+Skratka **SDK** ((súprava na vývoj softvéru)) označuje súbor knižníc na vytváranie
+softvéru. **stdio** (štandardný vstup/a výstup) umožňuje klientovi vymieňať si správy
+s procesom, ktorý spustí. Skratka **cache** označuje vyrovnávaciu pamäť, ktorá uchováva výsledok na prípadné opätovné použitie;
+metadáta vyrovnávacej pamäte informujú klienta, či a ako dlho ju môže opätovne použiť. Komponent
+**brána** sa nachádza medzi klientom a serverom a môže kontrolovať alebo smerovať sieťové
+požiadavky.
 
-Na konci tejto lekcie budete schopní:
+## Ciele vzdelávania
 
-- Implementovať MCP riešenia pomocou oficiálnych SDK v rôznych programovacích jazykoch
-- Systematicky ladiť a testovať MCP servery
-- Vytvárať a používať funkcie servera (Zdroje, Prompt a Nástroje)
-- Navrhovať efektívne MCP pracovné toky pre komplexné úlohy
-- Optimalizovať MCP implementácie pre výkon a spoľahlivosť
+Na konci tejto lekcie budete vedieť:
 
-## Oficiálne SDK zdroje
+- Implementovať funkcie MCP pomocou oficiálneho SDK.
+- Ladiť a testovať skutočnú komunikáciu medzi klientom a serverom.
+- Vytvárať opakovane použiteľné nástroje, zdroje a výzvy.
+- Navrhnúť pracovný postup, ktorý kombinuje viacero nástrojov.
+- Vysvetliť stránkovanie, spracovanie zlyhaní a hranice vzdialeného nasadenia.
 
-Model Context Protocol ponúka oficiálne SDK pre viaceré jazyky (v súlade s [MCP Špecifikáciou 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+## Precvičenie: vyberte si jeden príklad
 
+1. Vyberte jeden riadok a postupujte podľa pokynov na nastavenie a testovanie. Python je
+   vhodný začiatok, ak chcete vidieť server aj klienta spolu.
+2. Nájdite jeden zaregistrovaný nástroj a sledujte jeho vstupy počas volania klientom
+   a spracovanie výsledku. Potom nájdite zdroj alebo výzvu, ak ich daný príklad poskytuje.
+3. V testoch daného príkladu vyskúšajte neplatný vstup. Zistite, či ide o
+   chybu overenia, chybu nástroja alebo problém s pripojením.
+4. Potom sa vráťte k nižšie uvedenému cvičeniu a overeniu znalostí.
+
+Súbory README príkladov používajú príkazy PowerShell; spúšťajte ich z uvedených
+adresárov. Nastavenie a závislosti sa líšia podľa jazyka.
+
+| Príklad | Cieľové SDK | Cieľové prostredie | Zameranie |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP server a lokálna orchestrácia Aspire |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Integrácia Spring a hranice poskytovateľa |
+| [JavaScript](samples/javascript/README.md) | Modulárny server/a klient `2.4.0` | Node.js `26.14.0` | Nástroj na dokončovanie, šablóna zdroja, udalosti |
+| [TypeScript](samples/typescript/README.md) | Modulárny server/a klient `2.4.0` | Node.js `26.14.0` | Typovaná obdoba a spoločné testy protokolu |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Nástroje, zdroje, výzvy, úplný klient |
+| [Stránkovanie](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Stránky katalógu s obmedzenou veľkosťou a overenými kurzormi |
+| [Ukladanie do vyrovnávacej pamäte](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` a `cacheScope` rady, režimy vyrovnávacej pamäte, zdieľané úložiská |
+
+Ide o ciele overovania, nie o prísľub, že každá externá služba alebo
+služba podporuje túto revíziu. Verzie SDK a revízie protokolu sú
+odlišné čísla verzií. Riaďte sa pokynmi na nastavenie a dôkazmi v každom príklade.
+
+Nástroje na dokončovanie v Node a Pythone používajú `demo-model` a simulované odpovede.
+Nekontaktujú poskytovateľa ani nedokazujú skutočnú kvalitu modelu, latenciu či
+spotrebu tokenov. Testy podľa potreby nahrádzajú hranice poskytovateľa; živé volania do cloudu
+sa kontrolujú samostatne.
+
+Oficiálne referencie:
+
+- [Prehľad SDK](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java so Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Poznámka:** vyžaduje závislosť na [Project Reactor](https://projectreactor.io). (Pozri [diskusný issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## Práca s MCP SDK
-
-Táto sekcia poskytuje praktické príklady implementácie MCP v rôznych programovacích jazykoch. Ukážkový kód nájdete v adresári `samples` zoradený podľa jazyka.
-
-### Dostupné ukážky
-
-Repozitár obsahuje [ukážkové implementácie](../../../04-PracticalImplementation/samples) v nasledujúcich jazykoch:
-
-- [C#](./samples/csharp/README.md)
-- [Java so Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Každá ukážka demonštruje kľúčové MCP koncepty a vzory implementácie pre daný jazyk a ekosystém.
-
-### Praktické návody
-
-Ďalšie návody pre praktickú implementáciu MCP:
-
-- [Paginácia a veľké výsledkové sady](./pagination/README.md) – Správa stránkovania pomocou kurzorov pre nástroje, zdroje a veľké množiny dát
-
-## Hlavné funkcie servera
-
-MCP servery môžu implementovať ľubovoľnú kombináciu týchto funkcií:
-
-### Zdroje
-
-Zdroje poskytujú kontext a dáta pre používateľa alebo AI model:
-
-- Úložiská dokumentov
-- Znalostné bázy
-- Štruktúrované dátové zdroje
-- Súborové systémy
-
-### Prompt (výzvy)
-
-Prompt sú šablónované správy a pracovné toky pre používateľov:
-
-- Preddefinované konverzačné šablóny
-- Usmernené vzory interakcie
-- Špecializované dialógové štruktúry
-
-### Nástroje
-
-Nástroje sú funkcie, ktoré môže AI model vykonávať:
-
-- Nástroje na spracovanie dát
-- Integrácie s externými API
-- Výpočtové schopnosti
-- Funkcionalita vyhľadávania
-
-## Ukážkové implementácie: C# implementácia
-
-Oficiálny C# SDK repozitár obsahuje niekoľko ukážkových implementácií demonštrujúcich rôzne aspekty MCP:
-
-- **Základný MCP klient**: Jednoduchý príklad, ako vytvoriť MCP klienta a volať nástroje
-- **Základný MCP server**: Minimálna implementácia servera so základnou registráciou nástrojov
-- **Pokročilý MCP server**: Plnofunkčný server s registráciou nástrojov, autentifikáciou a ošetrením chýb
-- **Integrácia ASP.NET**: Príklady integrácie s ASP.NET Core
-- **Vzory implementácie nástrojov**: Rôzne vzory implementácie nástrojov s rôznou mierou zložitosti
-
-MCP C# SDK je vo verzii preview a API sa môžu meniť. Tento blog budeme priebežne aktualizovať podľa vývoja SDK.
-
-### Kľúčové funkcie
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Stavba vášho [prvého MCP servera](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Pre kompletné ukážky implementácie v C# navštívte [oficiálny repozitár s ukážkami C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Ukážková implementácia: Java so Spring implementácia
-
-Java so Spring SDK ponúka robustné možnosti implementácie MCP s funkcionalitami na úrovni enterprise.
-
-### Kľúčové funkcie
-
-- Integrácia so Spring Frameworkom
-- Silná typová bezpečnosť
-- Podpora reaktívneho programovania
-- Komplexné ošetrovanie chýb
-
-Pre kompletnú ukážku implementácie Java so Spring pozrite [Java so Spring ukážku](samples/java/containerapp/README.md) v adresári samples.
-
-## Ukážková implementácia: JavaScript implementácia
-
-JavaScript SDK poskytuje ľahký a flexibilný prístup k implementácii MCP.
-
-### Kľúčové funkcie
-
-- Podpora Node.js a prehliadača
-- API založené na Promise
-- Jednoduchá integrácia s Express a ďalšími frameworkmi
-- Podpora WebSocket pre streamovanie
-
-Pre kompletnú JavaScript ukážku implementácie pozrite [JavaScript ukážku](samples/javascript/README.md) v adresári samples.
-
-## Ukážková implementácia: Python implementácia
-
-Python SDK ponúka pythonický prístup k implementácii MCP s vynikajúcou integráciou ML frameworkov.
-
-### Kľúčové funkcie
-
-- Podpora async/await s asyncio
-- Integrácia s FastAPI``
-- Jednoduchá registrácia nástrojov
-- Nativna integrácia s populárnymi ML knižnicami
-
-Pre kompletnú Python implementáciu pozrite [Python ukážku](samples/python/README.md) v adresári samples.
-
-## Správa API
-
-Azure API Management je skvelým riešením na zabezpečenie MCP serverov. Myšlienka je umiestniť Azure API Management inštanciu pred váš MCP server a nechať ju spravovať funkcie, ktoré pravdepodobne budete chcieť, ako napríklad:
-
-- obmedzovanie rýchlosti
-- správa tokenov
-- monitorovanie
-- vyvažovanie záťaže
-- bezpečnosť
-
-### Príklad Azure
-
-Tu je Azure ukážka, ktorá robí presne to, teda [vytvára MCP server a zabezpečuje ho pomocou Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Pozrite sa, ako prebieha autorizačný tok na obrázku nižšie:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Na predchádzajúcom obrázku prebieha:
-
-- Autentifikácia/autorizácia pomocou Microsoft Entra.
-- Azure API Management funguje ako brána a používa politiky na smerovanie a správu prevádzky.
-- Azure Monitor zapisuje všetky požiadavky pre ďalšiu analýzu.
-
-#### Autorizačný tok
-
-Pozrime sa bližšie na autorizačný tok:
-
-![Sekvenčný diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Špecifikácia autorizácie MCP
-
-Viac sa dozviete o [MCP špecifikácii autorizácie](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Nasadenie vzdialeného MCP servera do Azure
-
-Pozrime sa, či môžeme nasadiť ukážku, ktorú sme spomenuli vyššie:
-
-1. Klonujte repozitár
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Zaregistrujte poskytovateľa zdrojov `Microsoft.App`.
-
-   - Ak používate Azure CLI, spustite `az provider register --namespace Microsoft.App --wait`.
-   - Ak používate Azure PowerShell, spustite `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Následne po nejakej dobe skontrolujte `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState`, či je registrácia dokončená.
-
-1. Spustite tento [azd](https://aka.ms/azd) príkaz na provisionovanie služby správy API, funkčnej aplikácie (s kódom) a všetkých ostatných potrebných Azure zdrojov
-
-    ```shell
-    azd up
-    ```
-
-    Tento príkaz by mal nasadiť všetky cloudové zdroje na Azure
-
-### Testovanie vášho servera pomocou MCP Inspector
-
-1. V **novom terminálovom okne** nainštalujte a spustite MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Mali by ste vidieť rozhranie podobné:
-
-    ![Pripojenie k Node inspector](../../../translated_images/sk/connect.141db0b2bd05f096.webp)
-
-1. CTRL kliknite pre načítanie MCP Inspector webovej aplikácie z URL zobrazenej aplikáciou (napr. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Nastavte typ transportu na `SSE`
-1. Nastavte URL na bežiaci API Management SSE endpoint, ktorý sa zobrazil po `azd up` a **Pripojte sa**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Zoznam nástrojov**. Kliknite na nástroj a **Spustite nástroj**.
-
-Ak všetky kroky prebehli správne, teraz by ste mali byť pripojení k MCP serveru a úspešne zavolali nástroj.
-
-## MCP servery pre Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Táto skupina repozitárov je rýchly štartovací šablónový projekt na tvorbu a nasadenie vlastných vzdialených MCP (Model Context Protocol) serverov pomocou Azure Functions v Pythone, C# .NET alebo Node/TypeScript.
-
-Ukážky poskytujú kompletné riešenie, ktoré umožňuje vývojárom:
-
-- Vytvárať a spúšťať lokálne: Vyvíjať a ladiť MCP server na lokálnom počítači
-- Nasadzovať do Azure: Jednoducho nasadiť do cloudu príkazom azd up
-- Pripojiť sa z klientov: Pripojiť sa k MCP serveru z rôznych klientov vrátane režimu agenta Copilot vo VS Code a nástroja MCP Inspector
-
-### Kľúčové funkcie
-
-- Bezpečnosť podľa dizajnu: MCP server je zabezpečený pomocou kľúčov a HTTPS
-- Možnosti autentifikácie: Podporuje OAuth s integrovanou autentifikáciou a/alebo API Management
-- Izolácia siete: Umožňuje sieťovú izoláciu pomocou Azure Virtual Networks (VNET)
-- Serverless architektúra: Využíva Azure Functions pre škálovateľnú event-driven exekúciu
-- Lokálny vývoj: Komplexná podpora pre lokálny vývoj a ladenie
-- Jednoduché nasadenie: Zjednodušený proces nasadenia do Azure
-
-Repozitár obsahuje všetky potrebné konfiguračné súbory, zdrojový kód a definície infraštruktúry na rýchly štart s produkčnou MCP serverovou implementáciou.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Ukážková implementácia MCP pomocou Azure Functions v Pythone
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Ukážková implementácia MCP pomocou Azure Functions v C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Ukážková implementácia MCP pomocou Azure Functions v Node/TypeScript.
-
-## Kľúčové poznatky
-
-- MCP SDK poskytujú nástroje špecifické pre jazyky na implementáciu robustných MCP riešení
-- Proces ladenia a testovania je kritický pre spoľahlivé MCP aplikácie
-- Znovupoužiteľné šablóny promptov umožňujú konzistentnú AI interakciu
-- Dobre navrhnuté pracovné toky dokážu zorganizovať komplexné úlohy s viacerými nástrojmi
-- Implementácia MCP riešení si vyžaduje zváženie bezpečnosti, výkonu a ošetrenia chýb
+- [Aktuálna špecifikácia](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Implementácia základných prvkov servera
+
+**Zdroje** sprístupňujú kontext prostredníctvom URI. Vypíšte zdroje alebo šablóny zdrojov
+a potom načítajte konkrétne URI. Príklad v Pythone sprístupňuje `models://` a
+`greeting://{name}` šablónu. Prístup k zdrojom si stále vyžaduje autorizáciu, ak
+údaje nie sú verejné.
+
+**Výzvy** poskytujú opakovane použiteľné správy, ktoré môže aplikácia predložiť
+modelu. Výzva v Pythone `review_code` vloží zadaný kód do požiadavky na jeho kontrolu;
+kód sama nespustí ani kontrolu nevykoná.
+
+**Nástroje** sprístupňujú volateľné operácie so schémami vstupov. Model môže navrhnúť
+volanie, no hostiteľ riadi vykonanie, schválenie používateľom a prístup. Overujte
+argumenty, povoľujte požadovanú operáciu a pri
+zlyhaní vráťte viditeľnú chybu. Samotné overenie schémy nepovoľuje vykonanie akcie.
+
+Prečítajte si prepojený zdrojový kód namiesto kopírovania starších úryvkov `.tool(...)`na inicializáciu,
+alebo spätné volania zo servera klientovi. Príklady v Node používajú modulárnu registráciu SDK
+a moderný vstupný bod `serveStdio` . Klient v Pythone pripína
+revíziu a výslovne odosiela požiadavku na zisťovanie, čím obchádza syntetickú
+vyrovnávaciu pamäť zisťovania s pripnutou verziou v SDK.
+
+## Testovanie správania protokolu
+
+Moderný protokol nepoužíva `initialize`,
+`notifications/initialized`, ani `Mcp-Session-Id`. Každá požiadavka obsahuje svoju
+verziu a metadáta klienta. Servery implementujú `server/discover`, vracajú
+metadáta servera a odmietajú nepodporované revízie.
+
+Testy spúšťajú skutočných klientov a servery. Niektoré si vymieňajú správy medzi
+procesmi cez stdio; iné odosielajú HTTP požiadavky na adresu loopback, ktorá
+zostáva vo vašom počítači. Niektoré testy kontrolujú aj pôvodné správy
+vrátane typu výsledku a metadát vyrovnávacej pamäte, nielen ich naformátované zobrazenie v Inspectore.
+zobrazenie v Inspectore.
+
+Zdieľaná sada testov Node inštaluje oba jazykové varianty, zostavuje TypeScript
+a spúšťa sa z JavaScriptu. Sada testov Pythonu spúšťa aj programy na stránkovanie
+a ukladanie do vyrovnávacej pamäte. Presné príkazy nájdete v súboroch README.
+
+V prípade serverov stdio nenechávajte logy na stdout. Pred opakovaním pokusu diagnostikujte zlyhanie;
+opakované vykonanie zápisu bez aplikačného kľúča operácie a zosúladenia môže
+zopakovať jeho vedľajší účinok. Kľúč operácie je identifikátor, ktorý aplikácia
+používa na rozpoznanie opakovaných pokusov o ten istý zápis; server ho musí kontrolovať a zaznamenávať,
+aby táto ochrana fungovala. Zosúladenie znamená overiť, či sa zápis už
+uskutočnil, a až potom rozhodnúť, čo ďalej. Pri väčších
+zoznamoch si pozrite cvičenie o [stránkovaní](pagination/README.md).
+
+## Nastavenie Inspector CLI
+
+Inspector je voliteľný nástroj na odosielanie požiadaviek serveru MCP; testy
+príkladov ho nevyžadujú. Postupujte podľa pokynov na [zostavenie zo zdrojového kódu](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+a zostavte Inspector `2.18.0`, potom v PowerShell nastavte cestu k CLI:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Vráťte sa do adresára vybraného príkladu a spustite zdokumentované príkazy CLI.
+Vždy zadajte `--protocol-era modern`: jednorazové príkazy inak predvolene používajú
+staršiu verziu. `--connect-timeout 15000` trvá milisekundy. Pre viacero argumentov použite jedinú variadickú
+`--tool-arg` možnosť pre niekoľko `key=value` argumentov.
+
+Týmto sa zostaví CLI, nie interaktívna webová aplikácia. Používajte iba
+necitatlivé vzorové údaje a pred použitím súkromných údajov skontrolujte závislosti.
+
+## Zabezpečenie vzdialeného nasadenia
+
+Lokálne príklady stdio sa spoliehajú na dôveryhodné spúšťanie procesov. Presunutie jedného z nich za
+sieťový listener samo osebe nepridá autentifikáciu ani autorizáciu.
+Pri Streamable HTTP musí každá požiadavka obsahovať zodpovedajúce `Mcp-Method` a podľa
+potreby aj `Mcp-Name` hlavičky. Brána musí zachovať telo a požadované
+metadáta, overiť alebo preposlať príslušnú výzvu na autentifikáciu a
+nesmie znova zaviesť odstránené ID relácie ani starší tok `/sse` .
+
+Jedným z príkladov brány je Azure API Management. Môže uplatňovať politiky a
+obmedzovať frekvenciu požiadaviek, ale server musí stále overiť, že token bol vydaný
+preň a že volajúci môže vykonať požadovanú operáciu. Neposielajte ďalej službe token
+určený pre iný prostriedok.
+Z logov odstráňte poverenia a citlivé telá požiadaviek.
+
+Toto cvičenie nasadenia vykonajte po úspešnom prechode lokálneho príkladu:
+
+1. Vyberte HTTP príklad a zdokumentujte jeho skutočný port, koncový bod a prostredie.
+2. Zabaľte aktuálny zdrojový kód, nie starú externú šablónu, o ktorej sa predpokladá, že je
+   kompatibilná s protokolom. Tajomstvá uchovávajte v úložisku tajomstiev platformy.
+3. Pred sprístupnením verejnosti nakonfigurujte HTTPS a autorizáciu. Overte, že
+   token je určený pre tento server a udeľuje iba oprávnenia, ktoré
+   volajúci potrebuje.
+4. Nakonfigurujte spracovanie hlavičiek požiadaviek na bráne a obmedzte veľkosť/požiadaviek,
+   čas vykonávania a frekvenciu.
+5. Pomocou skutočného klienta SDK overte zisťovanie a povolenú operáciu cez
+   bránu. Overte tiež, že chýbajúce tokeny, nesprávne publiká, nedostatočné
+   oprávnenia a konfliktné hlavičky s názvom/metódy spôsobia zlyhanie.
+6. Vyskúšajte čistenie, rotáciu poverení a monitorovateľnosť bez zaznamenávania
+   tokenov alebo nespracovaného súkromného obsahu.
+
+Lokálne príklady nekonfigurujú vzdialené nasadenie, poskytovateľa identity
+ani pravidlá brány. Pred sprístupnením služby overte každú z týchto súčastí samostatne.
+Zriaďovanie zdrojov môže byť spoplatnené; použite testovacie predplatné a po skončení zdroje
+odstráňte.
+
+Pred nasadením si pozrite [špecifikáciu autorizácie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+a [lekcie o zabezpečení](../02-Security/README.md) .
 
 ## Cvičenie
 
-Navrhnite praktický MCP pracovný tok, ktorý rieši reálny problém vo vašej oblasti:
+Navrhnite pracovný postup pre problém vo vašej oblasti:
 
-1. Identifikujte 3-4 nástroje, ktoré by boli užitočné na riešenie tohto problému
-2. Vytvorte diagram pracovného toku ukazujúci, ako tieto nástroje spolupracujú
-3. Implementujte základnú verziu jedného z nástrojov vo vašom preferovanom jazyku
-4. Vytvorte šablónu promptu, ktorá by pomohla modelu efektívne používať váš nástroj
+1. Určte tri alebo štyri užitočné operácie a požadované oprávnenia.
+2. Nakreslite, ako spolu komunikujú hostiteľ, poskytovateľ modelu, klient MCP a server.
+3. Implementujte jednu operáciu podľa skutočného vzoru SDK v spustiteľnom príklade.
+4. Pridajte výzvu, ktorá opisuje, ako nástroj používať bez udeľovania ďalších oprávnení.
+5. Otestujte úspešné vykonanie, neplatný vstup, zamietnutie a opakovanú požiadavku.
+6. Rozhodnite, ktorý stav potrebuje výslovný identifikátor, dobu platnosti alebo kľúč operácie.
 
-## Dodatočné zdroje
+## Overte si svoje znalosti
 
----
+1. Aký je rozdiel medzi nástrojom, zdrojom a výzvou?
+2. Prečo samotné overenie schémy nepovoľuje volanie nástroja?
+3. Čo musí klient urobiť so stránkovacím kurzorom?
 
-## Čo nasleduje
+**Kontrola:** Nástroj vykonáva operáciu, zdroj poskytuje kontext a
+výzva poskytuje opakovane použiteľné správy. Autorizácia samostatne rozhoduje, či
+volajúci môže vykonať operáciu. Kurzor odovzdávajte späť bez zmien, kým
+server nevráti informáciu, že ďalší kurzor neexistuje.
 
-Nasleduje: [Pokročilé témy](../05-AdvancedTopics/README.md)
+## Zhrnutie a ďalšie kroky
+
+Sledovali ste lokálnu operáciu MCP a zvážili, čo sa mení na hranici
+siete. Pokračujte témami [stránkovania](pagination/README.md) a
+[ukladania do vyrovnávacej pamäte](caching/README.md) v rámci cielených voliteľných cvičení a potom uplatnite, čo
+ste sa naučili, v
+[odporúčaných postupoch](../08-BestPractices/README.md) a
+[prípadových štúdiách](../09-CaseStudy/README.md). Ak chcete pokračovať vo voliteľnej podrobnejšej téme, pozrite si
+[pokročilé témy](../05-AdvancedTopics/README.md).
+
+**Predchádzajúca lekcia:** [Nasadzovanie serverov MCP](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vyhlásenie o vylúčení zodpovednosti**:  
-Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, uvedomte si, prosím, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho rodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

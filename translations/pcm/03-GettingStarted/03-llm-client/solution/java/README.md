@@ -1,143 +1,201 @@
-# Calculator LLM Client
+# Calculator LLM client
 
 > [!NOTE]
-> Dis solution dey connect to di course legacy HTTP+SSE calculator service an
-> e dey target MCP `2025-11-25` SDK APIs. E no be `2026-07-28` Streamable HTTP
-> example.
+> Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> E dey use LangChain4j 1.24.1 and Spring Boot 4.1.2. Di client dey choose explicitly
+> `2026-07-28`, so e no go ever silently fall back to an old handshake.
+> Start di chapter 1 server wey dey use Spring AI 2.1.0 `MODERN` transport.
 
-Java application wey dey show how to use LangChain4j take connect MCP (Model Context Protocol) calculator service through di MiniMax OpenAI-compatible API.
+Java application wey dey show how to use LangChain4j connect to an MCP (Model Context Protocol) calculator service through di MiniMax OpenAI-compatible API.
+LLM na large language model. Tool definition dey tell di model which
+operations dey available and wetin be di arguments wey dem accept.
 
-## Prerequisites
+## Wetin you go learn
 
-- Java 21 or higher
-- Maven 3.6+ (or use di included Maven wrapper)
+Connect model to calculator server and check di responses wey e give.
+
+## Wetin you need before you start
+
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (or use di Maven wrapper wey dey inside)
 - MiniMax API key
-- MCP calculator service wey dey run for `http://localhost:8080`
+- Di [calculator server](../../../01-first-server/solution/java/README.md)
+  wey dey run for `http://127.0.0.1:8080/mcp`
 
-## How to Get the API Key
+Run commands from dis directory. Provider requests fit cost money.
+Dem dey send di example prompts and tool definitions go MiniMax; use
+examples wey no sensitive if you change dem.
 
-Dis application dey use MiniMax OpenAI-compatible API. Follow dis steps to get your key an endpoint:
+For each tool call wey di model suggest, check di name and arguments wey dem show.
+Enter `y` to approve am; any other answer, or if you run am without interactive
+console, e go deny di call. Approval no mean say tool safe.
 
-### 1. Choose di endpoint
+## Get API key
+
+Dis application dey use di MiniMax OpenAI-compatible API. Follow dese steps to get your key and endpoint:
+
+### 1. Choose endpoint
 1. Use `https://api.minimax.io/v1` for di global endpoint
 2. Use `https://api.minimaxi.com/v1` for di China endpoint
 
 ### 2. Create API key
-1. Make MiniMax API key from your MiniMax account
-2. Keep di key somewhere wey safe
+1. Create MiniMax API key from your MiniMax account
+2. Keep di key for somewhere wey secure
 
-### 3. Set Environment Variables
+### 3. Set di environment variables
 
 #### For Windows (Command Prompt):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### For Windows (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### For macOS/Linux:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Setup and Installation
+## Setup and installation
 
-1. **Clone or waka go di project directory**
+1. **Clone or go to di project directory**
 
 2. **Install dependencies**:
    ```cmd
    mvnw clean install
    ```
-   Or if you get Maven installed globally:
+   For macOS/Linux:
+   ```bash
+   ./mvnw clean install
+   ```
+   Or if Maven don dey installed globally:
    ```cmd
    mvn clean install
    ```
 
-3. **Setup environment variables** (see di "Getting the API Key" section above)
+3. **Set up di environment variables** (check di “Getting the API Key” section wey dey above)
 
 4. **Start di MCP Calculator Service**:
-   Make sure sey di chapter 1 MCP calculator service dey run for `http://localhost:8080/sse`. E suppose dey run before you start di client.
+   Start di linked calculator server before di client. E get Streamable HTTP
+   endpoint na `http://127.0.0.1:8080/mcp`.
 
-## How to Run di Application
+## Run di application
+
+For Windows:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Wetin di Application Dey Do
+For macOS/Linux:
 
-Di application go show three main things wey e fit do with di calculator service:
-
-1. **Addition**: E go calculate sum of 24.5 and 17.3
-2. **Square Root**: E go calculate di square root of 144
-3. **Help**: E go show di calculator functions wey dey available
-
-## Wetin You Go See as Output
-
-When e run well, you suppose see output like dis:
-
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
+
+## Wetin di application dey do
+
+Di application dey show three main interactions with di calculator service:
+
+1. **Addition**: E calculate di sum of 24.5 and 17.3
+2. **Square Root**: E calculate di square root of 144
+3. **Help**: E show di calculator functions wey dey available
+
+## Wetin you suppose see
+
+If e run well, you suppose see output wey resemble dis:
+Di model fit use different wording and choose different tools.
+
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
 ```
 
-## Troubleshooting
+## How to fix problems
 
-### Common Wahala
+### Common problems
 
 1. **"OPENAI_API_KEY environment variable no dey set"**
-   - Make sure sey you don set di `OPENAI_API_KEY` environment variable
-   - Restart your terminal/command prompt after you don set di variable
+   - Set `OPENAI_API_KEY` for di same terminal wey you use run di application.
+   - If you open new terminal, set am again before you run di application.
 
-2. **"Connection refused to localhost:8080"**
-   - Make sure di MCP calculator service dey run for port 8080
-   - Check if another service dey use port 8080
+2. **Connection refused to `127.0.0.1:8080`**
+   - Make sure say di MCP calculator service dey run for port 8080
+   - Check whether another service dey use port 8080
 
-3. **"Authentication failed"**
-   - Check if your API key valid
-   - Make sure say `OPENAI_BASE_URL` match di endpoint wey you mean to use
+3. **"Authentication fail"**
+   - Check say your API key valid
+   - Check say `OPENAI_BASE_URL` match di endpoint wey you plan to use
 
 4. **Maven build errors**
-   - Make sure you dey use Java 21 or pass: `java -version`
-   - Try cleaning di build: `mvnw clean`
+   - Make sure say you dey use Java 25 LTS: `java -version`
+   - Try clean di build: `mvnw clean`
 
 ### Debugging
 
-To enable debug logging, add dis JVM argument when you dey run:
+To turn on debug logging, add dis JVM argument when you dey run am:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+Logs fit contain request data; use examples wey no sensitive and check dem
+before you share dem.
+
 ## Configuration
 
-Di application dey configured to:
-- Use MiniMax-M3 as default; set `MINIMAX_MODEL_ID` to choose whether `MiniMax-M3` or `MiniMax-M2.7`
-- Connect to `OPENAI_BASE_URL` if e set; otherwise use `https://api.minimaxi.com/v1` if `MINIMAX_REGION=cn_zh`, or `https://api.minimax.io/v1` as default
-- Connect to MCP service for `http://localhost:8080/sse`
-- Use 60 seconds timeout for requests
+Dem configure di application to:
+
+- Use `MiniMax-M3.1-Flash` by default; set `MINIMAX_MODEL_ID=MiniMax-M3` for di
+  other current model
+- Keep legacy or custom `MINIMAX_MODEL_ID` values wey dem configure explicitly;
+  availability depend on your endpoint
+- Connect to `OPENAI_BASE_URL` when e don set; otherwise use `https://api.minimaxi.com/v1` when `MINIMAX_REGION=cn_zh`, or `https://api.minimax.io/v1` by default
+- Connect to di MCP service for `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- Use 60-second timeout for requests
 
 ## Dependencies
 
-Main dependencies wey dis project use:
-- **LangChain4j**: For AI integration an tool management
+Main dependencies wey dis project dey use:
+- **LangChain4j**: For AI integration and tool management
 - **LangChain4j MCP**: For Model Context Protocol support
-- **LangChain4j OpenAI official**: For MiniMax OpenAI-compatible API integration
+- **LangChain4j OpenAI official**: For integration with MiniMax OpenAI-compatible API
 - **Spring Boot**: For application framework and dependency injection
+
+## Test without cloud credentials
+
+Run `mvn clean verify` to run di model-request tests against local mocks,
+plus one current-protocol MCP fixture test wey dey test di production client
+factory. E no dey make any MiniMax or Azure requests. Live model calls need your
+own credentials, and di offline test suite no dey prove say dem work.
 
 ## License
 
-Dis project dey licensed under Apache License 2.0 - check [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) file for details.
+See di repository [license](../../../../../../LICENSE) for more details.
+
+## Check wetin you don understand
+
+Di offline test prove say your provider credentials dey work? No. Live calls
+need your own credentials and deployment wey dey available.
+
+## Summary
+
+Di client dey connect model to calculator tools wey di MCP server dey provide.
+
+## Wetin you go do next
+
+Continue with [using server for VS Code](../../../04-vscode/README.md).
 
 ---
 

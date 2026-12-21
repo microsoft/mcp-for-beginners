@@ -1,197 +1,165 @@
-# Atvejo analizė: prisijungimas prie Microsoft Learn Docs MCP serverio iš kliento
+# Atvejo analizė: dokumentacijos paieška ir studijų planai naudojant MCP
 
-Ar kada nors teko šokinėti tarp dokumentacijos svetainių, Stack Overflow ir begalės paieškos variklių skirtukų, tuo pačiu bandant išspręsti problemą savo kode? Galbūt turi antrą monitorių tik dokumentacijai arba nuolatos keiti langus tarp IDE ir naršyklės. Ar negeriau būtų, jei dokumentacija būtų tiesiai tavo darbo eigoje – integruota į tavo programas, IDE ar net tavo pačių sukurtus įrankius? Šioje atvejo analizėje apžvelgsime, kaip tai padaryti prisijungiant tiesiogiai prie Microsoft Learn Docs MCP serverio iš savo kliento programos.
+Per MCP įrankį įkelkite dokumentaciją į terminalą arba redaktorių. Šioje
+pamokoje dokumentacijos paieškai naudojamas oficialus Python SDK, o tada ši
+paieškos galimybė panaudojama savaitėmis suskirstytam studijų planui sudaryti.
 
-## Apžvalga
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Moderni plėtra yra ne tik kodo rašymas – tai tinkamos informacijos radimas tinkamu metu. Dokumentacija yra visur, tačiau retai ten, kur jos labiausiai reikia: tavo įrankiuose ir darbo procesuose. Integravus dokumentacijos gavimą tiesiogiai į programas, galima sutaupyti laiko, sumažinti konteksto keitimą ir padidinti produktyvumą. Šioje dalyje parodysime, kaip prijungti klientą prie Microsoft Learn Docs MCP serverio, kad galėtum prieiti prie realaus laiko, kontekstui pritaikytos dokumentacijos neišeidamas iš savo programos.
+**Lygis:** Vidutinis. **Trukmė:** 45–90 minučių, neįskaitant diegimo ir
+atsisiuntimų. Pradėkite nuo [3 modulio kliento užduoties](../../03-GettingStarted/02-client/README.md)
+ir [8 modulio](../../08-BestPractices/README.md). Jums reikia Python 3.10 ar naujesnės versijos
+ir terminalo; diegimui būtina interneto prieiga. Numatytoji vietinė užduotis
+nereikalauja nei paskyros, nei nuolatinio tinklo ryšio.
 
-Pažingsniui pereisime per ryšio užmezgimo procesą, užklausos siuntimą ir efektyvų srautinio atsakymo apdorojimą. Šis metodas ne tik supaprastina darbo eigą, bet ir atveria duris kurti protingesnius, naudingesnius kūrėjų įrankius.
+Klientas yra programa, kuri prašo įrankio; serveris teikia įrankį.
+*stdio* reiškia, kad programos apsikeičia pranešimais per standartinę įvestį ir išvestį.
+Šiame vadove tiek vietiniam serveriui, tiek pasirenkamam nuotoliniam pavyzdžiui naudojamas Streamable HTTP. Jei nenaudojate
+arba naudojate `--server` (Python `--server demo`)klientas
+paleidžia vietinį serverį ir vietoj to naudoja stdio.
 
 ## Mokymosi tikslai
 
-Kodėl tai darome? Nes geriausios kūrėjo patirtys yra tos, kurios pašalina trintį. Įsivaizduok pasaulį, kuriame tavo kodo redaktorius, pokalbių robotas ar žiniatinklio programa gali akimirksniu atsakyti į dokumentacijos klausimus, naudodami naujausią turinį iš Microsoft Learn. Skaitydamas šį skyrių tu:
+- Prijungti klientą prie MCP serverio per stdio arba Streamable HTTP.
+- Patikrinti MCP 2026-07-28 palaikymą atliekant tikrą aptikimo užklausą.
+- Aptikti ir iškviesti `microsoft_docs_search` su užklausa.
+- Apdoroti tipizuotus tekstinius rezultatus, struktūruotą išvestį ir įrankio klaidas.
+- Paversti temą ir trukmę studijų planu, pagrįstu gauta dokumentacija.
+- Konfigūruoti redaktoriaus klientą, nepainiojant kliento konfigūracijos su
+  serverio protokolo suderinamumu.
 
-- Suprasies MCP serverio-kliento komunikacijos pagrindus dokumentacijai
-- Įgyvendinsi konsolinę ar web- programą, jungiamą prie Microsoft Learn Docs MCP serverio
-- Naudosi srautinio HTTP kliento technologiją realaus laiko dokumentacijos gavimui
-- Fiksuosi ir interpretuosi dokumentacijos atsakymus savo programoje
+## Protokolo ir teikėjo ribos
 
-Sužinosi, kaip šie įgūdžiai padės kurti įrankius, kurie yra ne tik reaktyvūs, bet ir tikrai interaktyvūs bei kontekstui pritaikyti.
+Vykdomuose Python pavyzdžiuose naudojamas `mcp==2.3.0` ir MCP **2026-07-28** pagal numatytuosius nustatymus.
+Jie naudoja tikrą vietinį SDK serverį su aiškiai pažymėtu, atrinktu neprisijungus pasiekiamu
+nuorodų rinkiniu. Modelio ar debesijos paskyros nereikia.
 
-## Scenario 1 – realaus laiko dokumentacijos gavimas su MCP
+2026 m. gruodžio 3 d. **2026 m. gruodžio 3 d.**, viešasis Microsoft Learn galinis punktas atmetė tikrą
+modernią aptikimo užklausą su `Method 'server/discover' is not available.`
+Aiškiai pasirinkus senosios versijos suderinamumo režimą buvo suderinta **2025-06-18** ir sėkmingai
+gauta dokumentacija. Todėl pavyzdyje niekada tyliai negrįžtama prie senesnės versijos: vietinis
+modernus veikimas ir išorinis suderinamumas su senesne versija yra atskiros užduotys.
 
-Šiame scenarijuje parodysime, kaip prijungti klientą prie Microsoft Learn Docs MCP serverio, kad galėtum prieiti prie realaus laiko, kontekstui pritaikytos dokumentacijos neišeidamas iš savo programos.
+Modernus MCP yra pagrįstas užklausomis, o ne inicijavimo sesija. Žr.
+[versijų kūrimas ir suderinamumas](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP yra transportas; tai nereiškia, kad kiekvienas paieškos rezultatas
+perduodamas žetonas po žetono. Pavyzdžiuose laukiama tipizuoto įrankio rezultato.
 
-Pradėkime praktikuotis. Tavo užduotis – parašyti programą, kuri prisijungia prie Microsoft Learn Docs MCP serverio, iškviečia `microsoft_docs_search` įrankį ir fiksuoja srautinius atsakymus konsolėje.
+## 1 scenarijus: dokumentacijos paieška
 
-### Kodėl šis metodas?
-Nes tai pagrindas kurti pažangesnes integracijas – ar tai būtų pokalbių robotas, IDE plėtinys, ar web valdymo skydelis.
+Raskite abi šakas [sprendimų rodyklėje](./solution/README.md). Vadovaukitės
+[Python sąrankos instrukcijomis](./solution/python/README.md), paleiskite vietinį HTTP
+serverį, kaip ten aprašyta, tada paleiskite iš `solution/python` katalogo
+kitame terminale:
 
-Šio scenarijaus kodą ir instrukcijas rasi [`solution`](./solution/README.md) kataloge šiame atvejo analize. Žingsniai parodys, kaip sukurti ryšį:
-- Naudoti oficialų MCP SDK ir srautinį HTTP klientą ryšiui
-- Kviesti `microsoft_docs_search` įrankį su užklausos parametru dokumentacijai gauti
-- Įdiegti tinkamą žurnalo fiksavimą ir klaidų valdymą
-- Sukurti interaktyvią konsolės sąsają vartotojams įvesti kelias paieškos užklausas
-
-Šis scenarijus demonstruoja, kaip:
-- Prisijungti prie Docs MCP serverio
-- Išsiųsti užklausą
-- Išanalizuoti ir atspausdinti rezultatus
-
-Štai kaip gali atrodyti sprendimo paleidimas:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Žemiau pateiktas minimalus pavyzdinis sprendimas. Visas kodas ir detalės yra sprendimo kataloge.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Dėl pilnos įgyvendinimo ir žurnalo žymėjimo žr. [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Dėl diegimo ir naudojimo instrukcijų žr. [`README.md`](./solution/python/README.md) tą pačią katalogą.
-</details>
+Klientas perduoda `server/discover`, patikrina `supportedVersions`, išvardija įrankius,
+ir iškviečia `microsoft_docs_search`. Jis išspausdina grąžintą dokumentaciją, o ne daro prielaidą,
+kad visi teksto blokai turi vienodą konkretaus tiekėjo JSON struktūrą.
 
+Interaktyviai naudodami praleiskite `--query` ir įveskite kelias užklausas.
+Patikrinkite [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) ir bendrąjį
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) , kad galėtumėte sekti užklausos eigą.
 
-## Scenario 2 – interaktyvi studijų plano generatoriaus web programa su MCP
+### Užduotis: prisijunkite prie Microsoft Learn
 
-Šiame scenarijuje išmoksite, kaip integruoti Docs MCP į web vystymo projektą. Tikslas – leisti vartotojams tiesiogiai iš web sąsajos ieškoti Microsoft Learn dokumentacijos, kad ji būtų akimirksniu prieinama tavo programoje ar svetainėje.
-
-Sužinosi, kaip:
-- Sukurti web programą
-- Prisijungti prie Docs MCP serverio
-- Apdoroti vartotojo įvestį ir pateikti rezultatus
-
-Štai kaip gali atrodyti sprendimo paleidimas:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Žemiau pateiktas minimalus pavyzdinis sprendimas. Visas kodas ir detalės yra sprendimo kataloge.
+Jei griežtas aptikimas atmetamas, atkreipkite dėmesį į ne nulinį išėjimo kodą; nevadinkite to
+sėkmingu moderniu prisijungimu. Jei norite sąmoningai naudoti senesnę išorinę
+paslaugą, paleiskite dar kartą su aiškia suderinamumo vėliavėle:
 
-![Scenario 2 Overview](../../../../translated_images/lt/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit yra karkasas pokalbių dirbtinio intelekto web programoms kurti. Jis leidžia lengvai sukurti interaktyvius robotus ir asistentus, kurie gali kviesti MCP įrankius ir realiu laiku rodyti rezultatus. Puikiai tinka greitam prototipų kūrimui ir draugiškoms vartotojo sąsajoms.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Dėl pilnos įgyvendinimo žr. [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Dėl nustatymo ir paleidimo instrukcijų žr. [`README.md`](./solution/python/README.md).
-</details>
+Užrašykite stderr išvestą suderintą versiją. Palyginkite ją su vietine
+modernia demonstracija. Sėkminga paieška pati savaime nepatvirtina protokolo laikotarpio.
 
+## 2 scenarijus: savaitinio studijų plano sudarymas
 
-## Scenario 3: dokumentacija redaktoriuje su MCP serveriu VS Code
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Jei nori Microsoft Learn dokumentaciją gauti tiesiai VS Code (vietoje naršyklės skirtukų keitimo), gali naudoti MCP serverį savo redaktoriuje. Tai leidžia:
-- Ieškoti ir skaityti dokumentaciją VS Code nepaliekant kodo kūrimo aplinkos
-- Įterpti dokumentacijos nuorodas tiesiogiai README ar kursų failuose
-- Derinti GitHub Copilot ir MCP sklandžiam, AI pagrindu veikiančiam dokumentacijos darbo procesui
+CLI priima tokias pačias temos ir trukmės įvestis kaip ir ankstesnė žiniatinklio pokalbio
+užduotis. Jis gauna šaltinių medžiagą kiekvienai savaitei ir sukuria Markdown
+skyrius apie pagrindus, vadovėlius ir baigiamojo projekto/peržiūrą. Praleiskite
+argumentus, kad reikšmes įvestumėte interaktyviai.
 
-**Sužinosi, kaip:**
-- Įtraukti galiojantį `.vscode/mcp.json` failą į savo darbo srities šaknį (žr. žemiau pateiktą pavyzdį).
-- Atidaryti MCP panelę arba naudoti komandų meniu VS Code paieškai ir įrašymui.
-- Tiesiogiai nuorodinti dokumentaciją markdown failuose darbo metu.
-- Derinti šį procesą su GitHub Copilot dar didesniam produktyvumui.
+Išvestis yra paieška pagrįstas planas, o ne LLM sugeneruotas atsakymas ar išsami
+sertifikavimo programa. Neprisijungus naudojamos nuorodos sąmoningai ribotos.
+Peržiūrėkite įgyvendinimą faile [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Pavyzdys, kaip nustatyti MCP serverį VS Code:
+### Užduotis: palyginkite neprisijungus ir tiesiogiai gaunamą studijų medžiagą
+
+1. Sudarykite keturių savaičių vietinį planą `Azure Functions`.
+2. Atkreipkite dėmesį į `OFFLINE DEMO` žymą ir sąmoningai mažą šaltinių rinkinį.
+3. Sudarykite dviejų savaičių planą Learn platformoje, naudodami aiškią suderinamumo
+   komandą, pateiktą [sprendimo README faile](./solution/python/README.md).
+4. Palyginkite grąžintus šaltinius, nustatykite pasikartojantį turinį ir pakoreguokite savo
+   mokymosi tikslus. Įrankio turinį laikykite šaltinio duomenimis, o ne vykdytinomis instrukcijomis.
+5. Išbandykite nulinę trukmę ir patikrinkite, kad programa ją atmeta, užuot
+   pateikusi neribotą arba tuščią planą.
+
+## 3 scenarijus: dokumentacijos įrankių naudojimas VS Code
+
+Norėdami nustatyti GitHub Copilot natyviai, naudokite darbo srities šakninio katalogo `.mcp.json` formatą
+su `mcpServers`arba įtraukite serverį į **Copilot Global** MCP serverio
+tinkinimus programoje VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Nedėkite šio natyvaus formato į `.vscode/mcp.json`; redaktoriaus valdoma byla
+naudoja `servers` schemą, skirtą nebenaudojamai Local harness. Žr.
+[redaktoriaus vadovą](./solution/scenario3/README.md) sąrankos informacijai.
+VS Code pats tvarko protokolo suderinamumą; šis JSON nepatvirtina, kad
+serveris palaiko MCP 2026-07-28. Grafinės sąsajos veiksmai čia neišbandyti.
 
-> Detalus žingsnis po žingsnio gidų ir ekrano kopijų rinkinys yra [`README.md`](./solution/scenario3/README.md).
+## Pasitikrinkite, ką supratote
 
-![Scenario 3 Overview](../../../../translated_images/lt/step4-prompt-chat.12187bb001605efc.webp)
+Kodėl neprisijungus gaunami rezultatai kartojasi skirtingomis savaitėmis? Vietinis serveris ieško
+nedideliame atrinktame sąraše; jis neieško tiesioginiame žiniatinklyje. Kodėl sėkminga tiesioginė
+paieška neįrodo dabartinio protokolo palaikymo? Išorinis serveris galėjo suderinti
+senesnę versiją. Sąrankos klaidas ir laukiamą išvestį rasite
+[Python sprendime](./solution/python/README.md#troubleshooting).
 
-Šis metodas puikiai tinka tiems, kas kuria techninius kursus, rašo dokumentaciją ar vysto kodą su dažnai reikalingomis nuorodomis.
+## Santrauka
 
-## Svarbiausios išvados
-
-Dokumentacijos integravimas tiesiogiai į tavo įrankius yra ne tik patogumas – tai produktyvumo žaidimo keitėjas. Prisijungęs prie Microsoft Learn Docs MCP serverio iš savo kliento, tu gali:
-
-- Pašalinti konteksto keitimą tarp kodo ir dokumentacijos
-- Gauti atnaujintą, kontekstui pritaikytą dokumentaciją realiu laiku
-- Kurti protingesnius, interaktyvesnius kūrėjų įrankius
-
-Šie įgūdžiai padės sukurti sprendimus, kurie yra ne tik efektyvūs, bet ir malonūs naudoti.
+Vietoje iškvietėte tik skaitymui skirtą įrankį ir panaudojote jo rezultatus studijų plane.
+Patikrinkite šaltinius prieš imdamiesi veiksmų ir atskirkite suderinamumą su senesnėmis versijomis
+nuo dabartinio protokolo aptikimo.
 
 ## Papildomi ištekliai
 
-Gilink savo žinias šiais oficialiais šaltiniais:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Pradžia su Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Kas yra Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) įvadas](https://modelcontextprotocol.io/introduction)
-- [Kaip pridėti papildinius iš MCP serverio (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [Oficialus Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Microsoft Learn MCP serveris](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP serverių konfigūravimas programoje VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## Kas toliau
 
-- Grįžti į: [Atvejo analizės apžvalga](../README.md)
-- Tęsti į: [Modulis 10: AI darbo eigų sklandinimas su AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Ankstesnis: [8 modulis: geroji praktika](../../08-BestPractices/README.md)
+- Pasirinkite kitą atvejo analizę: [Atvejų analizių apžvalga](../README.md)
+- Po atvejų analizių: [5 modulis: išplėstinės temos](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors stengiamės užtikrinti tikslumą, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų arba netikslumų. Originalus dokumentas gimtąja kalba laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neatsakome už bet kokius nesusipratimus ar klaidingus interpretavimus, kylančius dėl šio vertimo naudojimo.
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

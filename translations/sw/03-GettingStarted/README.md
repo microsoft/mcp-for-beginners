@@ -1,123 +1,139 @@
-## Kuanzia  
+# Kuanza
 
-[![Jenga Server Yako ya Kwanza ya MCP](../../../translated_images/sw/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Bonyeza picha hapo juu kutazama video ya somo hili)_
+[![Jenga seva yako ya kwanza ya MCP](../../../translated_images/sw/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Sehemu hii ina masomo kadhaa:
+_(Bofya picha iliyo juu ili kutazama video ya somo hili)_
 
-- **1 Server yako ya kwanza**, katika somo hili la kwanza, utajifunza jinsi ya kuunda server yako ya kwanza na kuichunguza kwa kutumia chombo cha mkaguzi, njia muhimu ya kujaribu na kutatua matatizo ya server yako, [kuma somo](01-first-server/README.md)
+## Safari yako ya kujifunza
 
-- **2 Mteja**, katika somo hili, utajifunza jinsi ya kuandika mteja anayeweza kuunganishwa na server yako, [kuma somo](02-client/README.md)
+Kamilisha kwanza [Dhana za msingi](../01-CoreConcepts/README.md). Kisha fuata masomo haya
+masomo kwa mpangilio. A **seva** hutoa zana au data; **mteja** huunganisha
+nayo. Modeli kubwa ya lugha (LLM) ni ya hiari kwa masomo mawili ya kwanza.
+Stdio humaanisha ingizo na towe sanifu: mitiririko ambayo hosti hutumia kubadilishana
+ujumbe na mchakato wa seva ya ndani.
 
-- **3 Mteja na LLM**, njia bora zaidi ya kuandika mteja ni kwa kuongeza LLM ili aweze "kujadiliana" na server yako kuhusu nini cha kufanya, [kuma somo](03-llm-client/README.md)
+1. [Jenga seva yako ya kwanza](01-first-server/README.md).
+2. [Unda mteja](02-client/README.md).
+3. [Ongeza LLM kwenye mteja wako](03-llm-client/README.md).
+4. [Tumia seva katika Visual Studio Code](04-vscode/README.md).
+5. [Tumia usafirishaji wa stdio wa ndani](05-stdio-server/README.md).
+6. [Tumia HTTP Inayoweza Kutiririshwa](06-http-streaming/README.md).
+7. [Kagua na utatue hitilafu za seva](13-mcp-inspector/README.md).
 
-- **4 Kutumia mode ya GitHub Copilot Agent kwa server MCP katika Visual Studio Code**. Hapa, tunatazama jinsi ya kuendesha Server yetu ya MCP ndani ya Visual Studio Code, [kuma somo](04-vscode/README.md)
+Kisha, soma kuhusu [usalama wa MCP](../02-Security/README.md), halafu
+[uthibitishaji rahisi](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), na
+[usalama wa Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+Rudi hapa kwa ajili ya [majaribio](08-testing/README.md) na
+[usambazaji](09-deployment/README.md), kisha endelea na
+[utekelezaji wa vitendo](../04-PracticalImplementation/README.md).
 
-- **5 Server ya Usafiri stdio** usafiri wa stdio unashauriwa kuwa njia ya kawaida kwa mawasiliano ya ndani kati ya server na mteja wa MCP, ukitoa mawasiliano salama ya sehemu ndogo zilizoendelea pamoja na kutenganishwa kwa mchakato wa ndani [kuma somo](05-stdio-server/README.md)
+### Njia za hiari
 
-- **6 Utoaji wa HTTP na MCP (HTTP Inayoweza Kutiririka)**. Jifunze kuhusu 
-usafiri wa mbali wa kawaida katika [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-pamoja na utekelezaji wa zamani wa kikao uliodumu katika somo.
-[kuma somo](06-http-streaming/README.md)
+Chunguza [Microsoft Foundry Toolkit](07-aitk/README.md) au
+[hosti nyingine za MCP](12-mcp-hosts/README.md) baada ya kuweza kuendesha seva ya ndani.
+Baada ya safari ya msingi, jaribu [matumizi ya kina ya seva](10-advanced/README.md),
+[maombi yasiyo na hali na vishikio vilivyoainishwa wazi](17-stateless-core/README.md),
+[ingizo la mtumiaji la mizunguko mingi](18-multi-round-trip/README.md) (ikiwemo
+hali ya URL: uliza kwenye kivinjari bila kufichua vitambulisho),
+[usajili na matukio ya mabadiliko](19-subscriptions/README.md),
+[hamisha peer ya Novemba na uthibitishe itifaki iliyotumika](20-migrate-legacy-peer/README.md), au
+[MCP Apps](15-mcp-apps/README.md). Haya yanazidi njia ya wanaoanza.
 
-- **7 Kutumia AI Toolkit kwa VSCode** ili kutumia na kujaribu Wateja na Servers zako za MCP [kuma somo](07-aitk/README.md)
+Vielelezo vya Sampling vinavyojitegemea viliondolewa. Tazama
+[mahali somo la 3.14 lilipohamishiwa](14-sampling/README.md): muulize mtumiaji katika 3.18, au uite
+modeli moja kwa moja katika 5.6.
 
-- **8 Kupima**. Hapa tutazingatia hasa jinsi tunavyoweza kupima server na mteja wetu kwa njia tofauti, [kuma somo](08-testing/README.md)
+**Hiari – huduma ya wingu inahitajika:** [Foundry Toolbox ni nini?](16-foundry-toolbox/README.md)
+huorodhesha zana zilizo katika kisanduku cha zana cha Microsoft Foundry. Inahitaji Azure (rasilimali za kulipia)
+na haijajumuishwa katika mkondo wa bure wa wanaoanza.
 
-- **9 Uwasilishaji**. Sura hii itatazama njia tofauti za kuweka suluhisho zako za MCP, [kuma somo](09-deployment/README.md)
-
-- **10 Matumizi ya server ya juu**. Sura hii inashughulikia matumizi ya juu ya server, [kuma somo](./10-advanced/README.md)
-
-- **11 Uthibitishaji**. Sura hii inashughulikia jinsi ya kuongeza uthibitishaji rahisi, kutoka Basic Auth hadi kutumia JWT na RBAC. Unahimizwa kuanza hapa kisha utaangalia Mada za Juu katika Sura ya 5 na kufanya ukali wa ziada wa usalama kupitia mapendekezo katika Sura ya 2, [kuma somo](./11-simple-auth/README.md)
-
-- **12 Wenyeji wa MCP**. Sanidi na tumia wateja maarufu wa mwenyeji wa MCP ikiwa ni pamoja na Claude Desktop, Cursor, Cline, na Windsurf. Jifunze aina za usafiri na kutatua matatizo, [kuma somo](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 Mkaguzi wa MCP**. Tatuza na jaribu servers zako za MCP kwa njia ya mwingiliano kwa kutumia chombo cha MCP Inspector. Jifunze kutatua matatizo ya zana, rasilimali, na ujumbe wa itifaki, [kuma somo](./13-mcp-inspector/README.md)
-
-
-- **14 Sampuli**. Jifunze primitive ya zamani ya Sampuli kwa `2025-11-25` na
-	 jinsi ya kuhama miundo mipya kwa muunganisho wa moja kwa moja wa mtoa huduma wa LLM. Sampuli ina
- kuvunjwa matumizi katika MCP `2026-07-28`. [kwenda somo](./14-sampling/README.md)
-
-- **15 Programu za MCP**. Jenga Seva za MCP ambazo pia hurudisha maelekezo ya UI, [kwenda somo](./15-mcp-apps/README.md)
-
-Itifaki ya Muktadha wa Mfano (MCP) ni itifaki ya wazi inayobainisha jinsi programu zinavyotoa muktadha kwa LLMs. Fikiria MCP kama bandari ya USB-C kwa programu za AI - inatoa njia iliyobainishwa ya kuunganisha mifano ya AI kwa vyanzo tofauti vya data na zana.
+Itifaki ya Model Context (MCP) ni itifaki iliyo wazi inayosanifisha jinsi programu zinavyotoa muktadha kwa LLM. Fikiria MCP kama tundu la USB-C la programu za AI - hutoa njia sanifu ya kuunganisha modeli za AI na vyanzo tofauti vya data na zana.
 
 ## Malengo ya Kujifunza
 
 Mwisho wa somo hili, utaweza:
 
-- Sakinisha mazingira ya maendeleo kwa MCP kwa C#, Java, Python, TypeScript, na JavaScript
-- Jenga na tuma seva za msingi za MCP zenye vipengele maalum (rasilimali, maagizo, na zana)
-- Tengeneza programu za mwenyeji zinazounganisha na seva za MCP
-- Jaribu na futa kasoro katika utekelezaji wa MCP
-- Elewa changamoto za kawaida za usanidi na suluhisho zao
-- Unganisha utekelezaji wako wa MCP na huduma maarufu za LLM
+- Kusanidi mazingira ya uendelezaji wa MCP katika C#, Java, Python, TypeScript na JavaScript
+- Kujenga na kusambaza seva za msingi za MCP zenye vipengele maalum (rasilimali, vidokezo na zana)
+- Kuunda programu za hosti zinazounganishwa na seva za MCP
+- Kujaribu na kutatua hitilafu katika utekelezaji wa MCP
+- Kuelewa changamoto za kawaida za usanidi na suluhisho zake
+- Kuunganisha utekelezaji wako wa MCP na huduma maarufu za LLM
 
 ## Kusanidi Mazingira Yako ya MCP
 
-Kabla hujaanza kufanya kazi na MCP, ni muhimu kuandaa mazingira yako ya maendeleo na kuelewa mtiririko wa kazi wa msingi. Sehemu hii itakuongoza kupitia hatua za mwanzo za usanidi kuhakikisha mwanzo mzuri na MCP.
+Kabla ya kuanza kufanya kazi na MCP, ni muhimu kuandaa mazingira yako ya uendelezaji na kuelewa mtiririko wa msingi wa kazi. Sehemu hii itakuongoza katika hatua za awali za usanidi ili kuhakikisha unaanza kutumia MCP kwa urahisi.
 
 ### Mahitaji ya Awali
 
-Kabla ya kuingia kwenye maendeleo ya MCP, hakikisha una:
+Kabla ya kuanza uendelezaji wa MCP, hakikisha una:
 
-- **Mazingira ya Maendeleo**: Kwa lugha uliyoiamua (C#, Java, Python, TypeScript, au JavaScript)
-- **IDE/Mhariri**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, au mhariri wa kisasa wa msimbo wowote
-- **Majumuishe ya Kifurushi**: NuGet, Maven/Gradle, pip, au npm/yarn
-- **Vifunguo vya API**: Kwa huduma yoyote ya AI unayopanga kutumia katika programu zako za mwenyeji
+- **Mazingira ya Uendelezaji**: Kwa lugha uliyochagua (C#, Java, Python, TypeScript au JavaScript)
+- **IDE/Kihariri**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm au kihariri chochote cha kisasa cha msimbo
+- **Wasimamizi wa Vifurushi**: NuGet, Maven/Gradle, pip au npm/yarn
+- **Funguo za API**: Kwa mifano tu inayopiga huduma ya nje ya AI; seva na mteja wa kwanza wa
+  ndani havihitaji ufunguo. Usihifadhi funguo kwenye udhibiti wa msimbo wa chanzo.
 
 
 ### SDK Rasmi
 
 Katika sura zijazo utaona suluhisho zilizojengwa kwa kutumia Python, TypeScript,
-Java na .NET. Hapa kuna SDK rasmi.
+Java na .NET. Hizi hapa SDK rasmi.
 
-Msaada wa SDK kwa MCP `2026-07-28` unazinduliwa kiasili na lugha.
-Kabla ya kuendesha mfano, angalia toleo la kifurushi chake na taarifa za kuachilia SDK
-kwa marekebisho ya itifaki yanayoungwa mkono. Tazama
+Usaidizi wa SDK kwa MCP `2026-07-28` unazinduliwa kwa kujitegemea kwa kila lugha.
+Kabla ya kuendesha mfano, angalia toleo la kifurushi chake na maelezo ya toleo la SDK
+ili kujua marekebisho ya itifaki yanayotumika. Tazama
 [orodha rasmi ya SDK](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Inadumishwa kwa ushirikiano na Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Inadumishwa kwa ushirikiano na Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Utekelezaji rasmi wa TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Utekelezaji rasmi wa Python (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Utekelezaji rasmi wa Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Inadumishwa kwa ushirikiano na Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Utekelezaji rasmi wa Rust
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Utekelezaji rasmi wa Go
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Hutunzwa kwa ushirikiano na Microsoft
+- [SDK ya Java](https://github.com/modelcontextprotocol/java-sdk) - Hutunzwa kwa ushirikiano na Spring AI
+- [SDK ya TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - Utekelezaji rasmi wa TypeScript
+- [SDK ya Python](https://github.com/modelcontextprotocol/python-sdk) - Utekelezaji rasmi wa Python (`MCPServer`, inayoitwa `FastMCP` kabla ya SDK 2.x)
+- [SDK ya Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - Utekelezaji rasmi wa Kotlin
+- [SDK ya Swift](https://github.com/modelcontextprotocol/swift-sdk) - Hutunzwa kwa ushirikiano na Loopwork AI
+- [SDK ya Rust](https://github.com/modelcontextprotocol/rust-sdk) - Utekelezaji rasmi wa Rust
+- [SDK ya Go](https://github.com/modelcontextprotocol/go-sdk) - Utekelezaji rasmi wa Go
 
-## Muhimu wa Kunukuliwa
+## Hakiki uelewa wako
 
-- Kusanidi mazingira ya maendeleo ya MCP ni rahisi kwa kutumia SDK maalum za lugha
-- Kujenga seva za MCP kunahusisha kuanzisha na kusajili zana zenye miundo wazi
+1. Kuna tofauti gani kati ya mteja wa MCP na seva ya MCP?
+2. Ni usafirishaji upi unaoanzisha seva ya ndani kama mchakato mdogo?
+3. Unapaswa kusoma nini kabla ya kuonyesha seva kwa watumiaji wengine?
 
-- Wateja wa MCP huunganishwa na seva na mifano ili kupata uwezo wa ziada
-- Kujaribu na kutatua matatizo ni muhimu kwa utekelezaji wa MCP unaotegemewa
-- Chaguzi za uenezi zinaanzia kwenye maendeleo ya ndani hadi suluhisho la msingi la wingu
+Mteja wa MCP huunganisha kwenye seva, ambayo hutoa uwezo kama vile zana.
+Usafirishaji wa stdio hutumia mchakato mdogo wa ndani. Soma hatua ya usalama kabla ya
+kuifanya seva ipatikane kwa wengine.
 
-## Kufanya Mazoezi
+## Mambo Muhimu ya Kukumbuka
 
+- Kusanidi mazingira ya uendelezaji wa MCP ni rahisi kwa kutumia SDK mahususi za lugha
+- Kujenga seva za MCP kunahusisha kuunda na kusajili zana zenye skima zilizo wazi
+- Wateja wa MCP huunganisha kwenye seva na modeli ili kutumia uwezo uliopanuliwa
+- Kujaribu na kutatua hitilafu ni muhimu ili utekelezaji wa MCP uwe wa kuaminika
+- Chaguo za usambazaji huanzia uendelezaji wa ndani hadi suluhisho za wingu
 
-Tuna seti ya sampuli inayoongeza mazoezi utakayoyaona katika sura zote katika sehemu hii. Zaidi ya hayo kila sura pia ina mazoezi na kazi zao binafsi
+## Mazoezi
 
-- [Kalkuleta ya Java](./samples/java/calculator/README.md)
-- [Kalkuleta ya .NET](../../../03-GettingStarted/samples/csharp)
-- [Kalkuleta ya JavaScript](./samples/javascript/README.md)
-- [Kalkuleta ya TypeScript](./samples/typescript/README.md)
-- [Kalkuleta ya Python](../../../03-GettingStarted/samples/python)
+Tuna seti ya sampuli zinazokamilisha mazoezi utakayoyaona katika sura zote za sehemu hii. Aidha, kila sura ina mazoezi na kazi zake yenyewe
 
-## Rasilimali Zaidi
+- [Kikokotoo cha Java](./samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](./samples/csharp/README.md)
+- [Kikokotoo cha JavaScript](./samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](./samples/typescript/README.md)
+- [Kikokotoo cha Python](./samples/python/README.md)
 
-- [Jenga Maajenti kwa kutumia Itifaki ya Muktadha wa Mfano kwenye Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP ya Mbali na Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [Maajenti wa MCP wa OpenAI wa .NET](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+## Nyenzo za Ziada
 
-## Nini Kifuatayo
+- [Jenga Ajenti kwa kutumia Model Context Protocol kwenye Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-Anza na somo la kwanza: [Kuumba Server yako ya MCP ya Kwanza](01-first-server/README.md)
+## Nini kinafuata
 
-Mara baada ya kumaliza moduli hii, endelea kwenda: [Moduli 4: Utekelezaji wa Vitendo](../04-PracticalImplementation/README.md)
+Anza na somo la kwanza: [Kuunda seva yako ya kwanza ya MCP](01-first-server/README.md)
+
+Baada ya Inspector, fuata hatua za usalama na majaribio katika
+[safari yako ya kujifunza](#your-learning-path) kabla ya kuendelea na Moduli ya 4.
 
 ---
 

@@ -1,2412 +1,539 @@
 # MCP-kehityksen parhaat käytännöt
 
-[![MCP-kehityksen parhaat käytännöt](../../../translated_images/fi/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP-kehityksen parhaat käytännöt -oppitunnin video](../../../translated_images/fi/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(Napsauta yllä olevaa kuvaa katsellaksesi tämän oppitunnin videota)_
+Video on täydentävää materiaalia. Käytä versioituja ohjeita ja suoritettavia esimerkkejä
+alla nykyisen protokollan mukaisesti.
 
 ## Yleiskatsaus
 
-Tämä oppitunti keskittyy edistyneisiin parhaisiin käytäntöihin MCP-palvelimien ja ominaisuuksien kehittämisessä, testaamisessa ja käyttöönotossa tuotantoympäristöissä. MCP-ekosysteemien kasvaessa monimutkaisuudeltaan ja tärkeydeltään seuraamalla vakiintuneita malleja varmistetaan luotettavuus, ylläpidettävyys ja yhteensopivuus. Tämä oppitunti kokoaa yhteen käytännön viisautta, joka on saatu todellisista MCP-toteutuksista, opastaakseen sinua luomaan vankkoja, tehokkaita palvelimia tehokkailla resursseilla, kehotteilla ja työkaluilla.
+Rakenna luotettavia Model Context Protocol (MCP) -työkaluja tarkistamalla kolme asiaa:
+asiakkaan ja palvelimen väliset viestit, sovelluksesi toiminta ja sen kutsumat
+ulkoiset palvelut. Pelkkä läpäisty yksikkötesti ei todista, että
+asiakas ja palvelin voivat viestiä keskenään tai että käyttöönotto on tuotantovalmis.
+
+Tämä oppitunti perustuu versioon [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Se sisältää paikallisen Python MCP -palvelimen ja asiakkaan sekä valinnaisen SQLite
+-luotettavuusharjoituksen. Esimerkeissä käytetään kuvitteellisia tietoja, eikä niihin tarvita pilvi-
+tiliä tai mallin API-avainta.
+
+**Taso:** Keskitaso. **Kesto:** 20–40 minuuttia, ilman asennusta ja latauksia.
+
+## Ennen aloittamista
+
+Suorita ensin [Käytännön toteutus](../04-PracticalImplementation/README.md)
+tai vastaava ensimmäisen MCP-palvelimen ja -asiakkaan harjoitus. Sinun tulisi tuntea
+Python-funktiot, JSON-oliot, komentorivityökalut ja MCP-termit
+*asiakas*, *palvelin*, ja *työkalu*. Et tarvitse kokemusta tuotantoon viennistä.
+
+Aloita alla olevasta dokumenttihausta ja yhdistä sitten sen testien avulla kukin
+käytäntö havaittavaan tulokseen. Tietotestin jälkeen valitse
+valinnainen luotettavuusoppitunti tai jatka tapaustutkimuksiin.
 
 ## Oppimistavoitteet
 
 Oppitunnin lopuksi osaat:
 
-- Soveltaa alan parhaimpia käytäntöjä MCP-palvelinten ja ominaisuuksien suunnittelussa
-- Luoda kattavia testausstrategioita MCP-palvelimille
-- Suunnitella tehokkaita, uudelleenkäytettäviä työnkulkujen malleja monimutkaisille MCP-sovelluksille
-- Toteuttaa asianmukainen virheenkäsittely, lokitus ja havaittavuus MCP-palvelimissa
-- Optimoida MCP-toteutuksia suorituskyvyn, turvallisuuden ja ylläpidettävyyden osalta
+- Suunnitella kohdennettuja työkaluja, joiden syötteet ovat rajattuja ja tulosteet jäsenneltyjä.
+- Erottaa protokollavirheet työkalun suoritusvirheistä.
+- Yhdistää työkaluja piilottamatta virheitä tai toistamatta epävarmoja kirjoitustoimintoja.
+- Testata sovelluksen toimintaa, asiakas-palvelin-viestintää ja raakoja viestejä
+  erikseen.
+- Suunnitella pääsynhallintaa, valvontaa, välimuistia ja suorituskykytestejä sekoittamatta
+  harjoitusta tuotantoon vietyyn palveluun.
 
-## MCP:n ydinperiaatteet
+## MCP:n keskeiset periaatteet
 
-Ennen kuin sukellamme tiettyihin toteutuskäytäntöihin, on tärkeää ymmärtää ydinperiaatteet, jotka ohjaavat tehokasta MCP-kehitystä:
+MCP käyttää JSON-RPC 2.0:aa (pyynnöissä määritetään metodi, ja niillä on tunniste, jolla vastaus voidaan yhdistää
+pyyntöön), ei standardoitua REST-reittien kokoelmaa, kuten
+`GET /tools` tai `POST /mcp/execute`. Streamable HTTP -kuljetuksessa JSON-RPC-metodit lähetetään
+palvelimen MCP POST -päätepisteeseen. stdio-kuljetuksessa palvelinprosessin kanssa vaihdetaan rivinvaihdolla erotettuja
+viestejä sen vakiosyöte- ja vakiotulostevirtojen kautta.
 
-1. **Standardoitu viestintä**: MCP käyttää perustana JSON-RPC 2.0 -protokollaa, tarjoten yhtenäisen muodon pyynnöille, vastauksille ja virheenkäsittelylle kaikissa toteutuksissa.
+SDK (ohjelmistokehityspaketti) sisältää koodia asiakkaan tai
+palvelimen toteuttamiseen. Skeema kuvaa syötteen tai tulosteen muotoa ja rajoituksia.
+Valtuutus määrittää, saako tunnistettu kutsuja suorittaa toiminnon.
+Toiminto on *idempotentti* kun sen toistaminen ei toista sen vaikutusta.
 
-2. **Käyttäjäkeskeinen suunnittelu**: Priorisoi aina käyttäjän suostumus, hallinta ja läpinäkyvyys MCP-toteutuksissasi.
+### Aloita ominaisuuksien selvittämisestä ja työkalun kutsumisesta
 
-3. **Turvallisuus ensin**: Toteuta vahvat turvallisuustoimenpiteet, mukaan lukien tunnistus, valtuutus, validointi ja nopeuden rajoitus.
+Tämän oppitunnin myöhempi paikallinen esimerkki etenee näin:
 
-4. **Modulaarinen arkkitehtuuri**: Suunnittele MCP-palvelimesi modulaarisesti, missä jokaisella työkalulla ja resurssilla on selkeä, kohdennettu tarkoitus.
+1. Asiakas kysyy palvelimelta, mitä protokollaversioita ja ominaisuuksia se
+   tarjoaa. Tätä vaihetta kutsutaan *ominaisuuksien selvittämiseksi* ja siinä käytetään `server/discover`.
+2. Asiakas tarkistaa, että palvelin tarjoaa `2026-07-28` ja kutsuu
+   `search_documents`. Testeissä tarkistetaan myös käytettävissä olevat työkalut.
+3. Palvelin palauttaa tuloksen; asiakas tarkistaa, onko työkalussa virhe, ja
+   varmistaa tuloksen kelvollisuuden ennen sen käyttöä.
 
-5. **Eksplisiittinen tila**: MCP `2026-07-28` on tilaton protokollatasolla.
-   Kun työnkulku tarvitsee tilan kutsujen välillä, käytä eksplisiittisiä kahvoja tai
-   tavallisia työkalun argumentteja, joita tukee kestävä sovellustila.
+Jokainen pyyntö sisältää protokollaversion, asiakkaan tunnistetiedot ja asiakkaan
+ominaisuudet metatieto-oliossa, jonka nimi on `_meta`. Nämä metatiedot eivät todista
+henkilöllisyyttä: suojatut toiminnot edellyttävät silti tunnistautumista ja valtuutusta.
+Tässä versiossa pyynnöt eivät edellytä MCP-kättelyä tai protokollaistuntoa.
 
-## Viralliset MCP:n parhaat käytännöt
+Streamable HTTP -kuljetuksessa lähetä `MCP-Protocol-Version` - ja `Mcp-Method` -otsakkeet.
+Lähetä myös `Mcp-Name` arvolle `tools/call`, `resources/read`sekä `prompts/get`.
+Kunkin otsakkeen arvon on vastattava pyyntörungon vastaavaa kenttää.
+Paikallisessa harjoituksessa käytetään stdio-kuljetusta, joten siinä ei testata näitä HTTP-otsakkeita.
 
-Seuraavat parhaat käytännöt perustuvat viralliseen Model Context Protocol -dokumentaatioon:
+### Tarkistettavat ominaisuudet tarpeen mukaan
 
-### Turvallisuuden parhaat käytännöt
+Esimerkissä käytetään vain pientä osaa MCP:stä. Kun sovellukseesi lisätään muita
+ominaisuuksia, testaa ne erikseen:
 
-1. **Käyttäjän suostumus ja hallinta**: Vaadi aina käyttäjän selkeä suostumus ennen tietojen käsittelyä tai toimenpiteiden suorittamista. Tarjoa selkeä hallinta siitä, mitä tietoja jaetaan ja mitkä toiminnot ovat sallittuja.
+| Jos sovelluksesi tarvitsee... | Tarkista tämä toiminta |
+| --- | --- |
+| Tulokset tai uudelleenkäytettävät vastaukset | `resultType` on `"complete"` tai `"input_required"`, tai `"task"` , kun Tasks-laajennuksesta on sovittu. Hylkää arvo, jota et tunnista. Ominaisuuksien selvitykseen, luetteloihin ja resurssien lukemiseen sisältyy välimuistivihjeitä: `ttlMs` kuvaa, kuinka pitkään vastausta voi käyttää uudelleen, ja `cacheScope` kuvaa, missä sitä voi käyttää uudelleen. |
+| Muutosilmoitukset | Ota käyttöön asetuksella `subscriptions/listen`. Muutosilmoitus on erillinen yksittäisen pyynnön edistymispäivityksistä. |
+| Useampi kuin yksi keskustelukierros pyynnön suorittamiseksi | Usean kierroksen pyyntö (MRTR) jatkuu samalla `requestState` ja uudella JSON-RPC-tunnisteella. Ennen kuin palvelin luottaa tähän tilaan, se tarkistaa sen eheyden, kutsujan, alkuperäisen pyynnön ja vanhenemisajan. |
+| Pitkäkestoinen työ | Käytä valinnaista Tasks-laajennusta kokeellisen Tasks API:n sijaan, joka on peräisin versiosta `2025-11-25`. Task ID ei estä päällekkäisiä kirjoituksia. |
 
-2. **Tietosuojakäytännöt**: Näytä käyttäjän tiedot vain selkeällä suostumuksella ja suojaa ne asianmukaisilla pääsynhallinnoilla. Suojaa luvattomalta tiedonsiirrolta.
+Käytä valittua versiota toteuttavaa SDK:ta ja testaa sitten todellisen kuljetustavan
+kautta lähetetyt viestit. Onnistunut tuonti tai pelkkä version asetus
+ei osoita yhteensopivuutta. Vanhempien asiakkaiden tukeminen on erillinen
+valinta, joka vaatii omat testinsä. Lisätietoja on kohdissa [versiointisäännöt][versioning],
+[kuljetussidonta][http]ja [muutosloki][changelog] .
 
-3. **Työkalujen turvallisuus**: Vaadi selkeä käyttäjän suostumus ennen työkalun kutsumista. Varmista, että käyttäjät ymmärtävät jokaisen työkalun toiminnallisuuden ja valvo vahvoja turvallisuusrajoja.
+## MCP:n viralliset parhaat käytännöt
 
-4. **Työkalujen käyttöoikeuksien hallinta**: Määrittele, mitkä työkalut malli voi käyttää
-   kussakin pyyntö- ja valtuutuskontekstissa varmistaaksesi, että vain nimenomaisesti valtuutetut
-   työkalut ovat käytettävissä.
+### Käyttäjän hallinta ja valtuutus
 
-5. **Tunnistus**: Vaadi asianmukainen tunnistus ennen palveluiden, resurssien tai arkaluontoisten toimintojen käyttöä käyttämällä API-avaimia, OAuth-tunnuksia tai muita turvallisia tunnistusmenetelmiä.
+MCP:n [työkalumääritys][tools] suosittelee ihmisen mukanaoloa, näkyvää työkalujen
+käyttöä ja vahvistuskehotteita erityisesti arkaluonteisissa toiminnoissa. Se
+ei **kuitenkaan** määrää tiettyä käyttöliittymää tai uutta vahvistusikkunaa
+ennen jokaista työkalukutsua. Valitse sovellukselle hyväksymiskäytäntö, joka
+vastaa toiminnon riskiä; älä koskaan käytä hyväksyntää palvelimen
+valtuutuksen korvikkeena.
 
-6. **Parametrien validointi**: Pakota validointi kaikille työkalukutsuissa estääksesi viallisten tai haitallisten syötteiden pääsyn työkalun toteutuksiin.
+Tarkista henkilöllisyys ja käyttöoikeudet jokaisessa suojatussa pyynnössä. Muodosta
+käyttäjä luotetusta kuljetuksesta tai palvelimen kontekstista, älä mallin antamasta
+`caller_id`-, rooli- tai vuokraajatiedosta. Palautettu dokumenttitunniste tai työnkulun tunniste yksilöi
+tilan; se ei anna siihen käyttöoikeutta.
 
-7. **Nopeuden rajoitus**: Toteuta nopeuden rajoituksia estääksesi väärinkäytökset ja varmista palvelinresurssien oikeudenmukainen käyttö.
+Noudata etäkäyttöön tarkoitetuissa HTTP-käyttöönottoissa [valtuutusmääritystä][auth]
+ja kuljetusvaatimuksia, kuten Origin-validointia, asianmukaista
+tunnistautumista, nopeusrajoituksia ja pyyntöjen koon rajoittamista. Rajaa tunnistetiedot
+aiotulle myöntäjälle ja kohdeyleisölle. Älä välitä eteenpäin yleiskäyttöisenä tunnistetietona
+ylävirran tokenia.
 
-### Toteutuksen parhaat käytännöt
+### Syötteiden, tulosteiden ja ominaisuuksien rajat
 
-1. **Ominaisuuksien neuvottelu**: Neuvottele tuetut protokollaversiot ja
-   ominaisuudet. MCP `2026-07-28` -versiossa kukin pyyntö on itsenäinen ja voi
-   käyttää `server/discover`-menettelyä; vanhemmissa versioissa käytetään aloitushanskekohtaamista.
+Kuvaa syötteet JSON Schemalla ja valvo samoja rajoituksia suorituksen aikana.
+Käytä rajattuja toimintoja, kuten `search_documents(category, limit)` yleiskäyttöisen SQL-suoritustyökalun sijaan.
+Sido tietokannan arvot paikkamerkeillä;
+älä muodosta SQL:ää yhdistämällä argumentteja tai luota avainsanojen suodatukseen.
 
-2. **Työkalujen suunnittelu**: Luo kohdennettuja työkaluja, jotka tekevät yhden asian hyvin, sen sijaan että luot monoliittisia työkaluja, jotka käsittelevät useita tehtäviä.
+Palauta vain kutsujan tarvitsemat kentät. Kun työkalu määrittää `outputSchema`,
+sen `structuredContent` on oltava vaatimusten mukainen. Käsittele työkalujen kuvauksia, huomautuksia,
+resurssitekstiä ja jatkokäsittelyn sisältöä datana, älä ohjeina tai valtuutuksena.
 
-3. **Virheenkäsittely**: Toteuta standardoidut virhesanomat ja koodit auttamaan ongelmien diagnosoinnissa, virheiden elegantissa käsittelyssä ja käytännön palautteen antamisessa.
+Älä ota käyttöön uusia riippuvuuksia vanhentuneista Roots-, Sampling-, Logging- tai Dynamic
+Client Registration -ominaisuuksista. Rekisteri [deprecated features registry][deprecated] kuvaa
+siirtymäpolut ja yhteensopivuusajan.
 
-4. **Havaittavuus**: Käytä `stderr`-virtaulogien diagnostiikkaan ja OpenTelemetryä
-   rakenteelliseen havaittavuuteen. MCP:n lokitusominaisuus on vanhentunut
-   `2026-07-28`-määrityksessä.
+## Käytännön toteutusesimerkkejä
 
-5. **Edistymisen seuranta**: Pitkissä toiminnoissa raportoi edistymistietoja mahdollistamaan reagoivat käyttöliittymät.
+### Suorita dokumenttihaku
 
-6. **Pyyntöjen peruuttaminen**: Salli asiakkaiden peruuttaa käynnissä olevat pyynnöt, jotka eivät enää ole tarpeen tai kestävät liian kauan.
+Vaatimukset: **Python 3.13**, mukaan lukien `sqlite3`sekä internetyhteys
+kiinnitettyjen riippuvuuksien asentamista varten. Luo virtuaaliympäristö repositorion juuresta
+ja aktivoi se:
 
-## Lisäviitteet
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-Viimeisimpään MCP:n parhaiden käytäntöjen tietoon voit tutustua:
+Käytä macOS:ssä tai Linuxissa komentoa `python3 -m venv .venv` ja
+`source .venv/bin/activate` sen sijaan. Suorita sitten seuraava repositorion
+juuresta. Ympäristömuuttuja poistaa Pythonin vakiovirtojen puskuroinnin käytöstä
+asiakasohjelmassa ja sen palvelimen aliprocessissa:
 
-- [MCP-dokumentaatio](https://modelcontextprotocol.io/)
-- [MCP-määritys (2026-07-28)][mcp-2026-spec]
-- [Edellinen MCP-määritys (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25)
-- [MCP-tehtävälaajennus][mcp-tasks-extension]
-- [GitHub-varasto](https://github.com/modelcontextprotocol)
-- [Turvallisuuden parhaat käytännöt](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/) - Turvallisuusriskit ja -toimenpiteet
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Käytännön turvallisuuskoulutus
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
 
-### Luotettavuuden lisäopetus
+Aseta macOS:ssä tai Linuxissa `export PYTHONUNBUFFERED=1` sen sijaan ja käytä poluissa kenoviivojen
+sijasta kauttaviivoja.
 
-Yleiset uudelleenyrityssilmukat eivät ole turvallisia työkaluilla, jotka luovat lippuja, maksuja,
-viestejä, käyttöönottoja tai muita todellisen maailman vaikutuksia. Vastaus voi kadota
-vaikutuksen sitouttamisen jälkeen.
+Asiakas käynnistää ja pysäyttää oman stdio-palvelimensa. Vakiotulosteeseen kirjoitettu JSON sisältää kaksi opasta ja yhden
+viitteen:
 
-Käytä luotettavuuden lisäopetusta,
-[Turvalliset uudelleenyritykset MCP-työkaluille: Luotettavuuden sivuvaunu-malli][reliability-sidecar],
-oppiaksesi vakaista toimintavahvuuksista, kaksoissyötöistä, tarkistuskohtauksista,
-sovittelusta, todistustasoista ja virheinjektioista.
-
-[mcp-2026-spec]: https://modelcontextprotocol.io/specification/2026-07-28
-[mcp-tasks-extension]: https://modelcontextprotocol.io/extensions/tasks/overview
-[reliability-sidecar]: ./reliability-sidecars/README.md
-
-## Käytännön toteutusesimerkit
-
-### Työkalujen suunnittelun parhaat käytännöt
-
-#### 1. Yhden vastuun periaate
-
-Jokaisella MCP-työkalulla tulisi olla selkeä, kohdennettu tarkoitus. Sen sijaan, että luot monoliittisia työkaluja, jotka yrittävät kattaa useita tehtäviä, kehitä erikoistuneita työkaluja, jotka ovat erinomaisia tietyissä tehtävissä.
-
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
+  }
 }
 ```
 
-#### 2. Johdonmukainen virheenkäsittely
+Testikomento päättyy tekstiin `Ran 7 tests` ja `OK`. Jos haluat tarkastella yhtä rajatapausta,
+avaa tiedosto `test_practices.py` ja etsi kohta
+`test_workflow_does_not_report_partial_success`: vaaditun haun epäonnistumisen on
+kaadettava työnkulku sen sijaan, että se palauttaisi keskeneräisen lukulistan.
 
-Toteuta vahva virheenkäsittely informatiivisilla virheilmoituksilla ja asianmukaisilla palautumismekanismeilla.
+Jos komentoa `python` ei löydy, asenna Python 3.13 ja avaa pääte uudelleen. Jos näet
+`No module named 'mcp'` -virheen, aktivoi sama virtuaaliympäristö, jota käytit
+asennuksessa, ja suorita komento `pip install` uudelleen. Jos `server/discover`
+aikakatkaistaan, varmista, että `PYTHONUNBUFFERED` on asetettu asiakasohjelmaa suorittavassa
+päätteessä. Windowsissa aikakatkaisuja voi silti ilmetä tämän asetuksen kanssa. Jos aikakatkaisu
+jatkuu, suorita komento uudelleen ja tarkista virhe. Voit jatkaa
+[luotettavuuden lisämateriaalin](./reliability-sidecars/README.md)
+parissa selvityksen aikana. Jos testi epäonnistuu, varmista, että se suoritetaan repositorion
+juuresta kiinnitetyillä riippuvuuksilla; älä pidä osittaista tulosta onnistumisena.
+
+Avaa koko lähdekoodi sen sijaan, että yrittäisit koota SDK:n katkelmista:
+
+- [Palvelimen ja tietokannan toiminta](../../../08-BestPractices/samples/python/server.py)
+- [SDK-asiakas ja rajattu työnkulku](../../../08-BestPractices/samples/python/client.py)
+- [Sovelluksen, SDK:n ja viestiliikenteen testit](../../../08-BestPractices/samples/python/test_practices.py)
+- [Kiinnitetty riippuvuus](../../../08-BestPractices/samples/python/requirements.txt)
+
+> [!IMPORTANT]
+> Tämä on paikallinen stdio-harjoitus, jossa käytetään kiinteää esimerkkikäyttäjää ja
+> tilapäistä tietokantaa. Se ei ole etäkäyttöön tarkoitettu, tunnistautuva monen käyttäjän palvelu.
+> Omistajasuodatin havainnollistaa, miten luotettu käyttäjäidentiteetti rajaa kyselyä; se
+> ei toteuta tunnistautumista eikä tuotantokäyttöön tarkoitettua nopeusrajoitinta.
+
+### Pidä työkalu kohdennettuna
+
+`search_documents` hyväksyy luokan ja rajan. Sen Python-tyyppimerkinnät
+ja Pydantic-rajoitteet muodostavat SDK:n syöteskeeman: luokka on
+lueteltu arvo ja raja on tiukka kokonaisluku väliltä 1–20. Malli ei voi valita
+tietokantapolkua tai kutsujaa työkalun määritetyillä argumenteilla.
+
+Käsittelijä delegoi toiminnon moduulille `query_documents`, joka tarkistaa sovelluksen syötteet
+itsenäisesti. Näin suoria kutsuja voidaan testata ilman MCP-palvelimen
+käynnistämistä. Se avaa määritetyn tietokannan vain luku -tilassa ja valitsee nimenomaisesti määritetyt
+sarakkeet määrätyssä järjestyksessä ja rajatulla tulosmäärällä:
 
 ```python
-# Python-esimerkki kattavalla virheenkäsittelyllä
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # Parametrien tarkastus
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # Turvallisuustarkastus
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # Tietokantatoiminto aikakatkaisulla
-                async with timeout(10):  # 10 sekunnin aikakatkaisu
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # Yhteysvirheet voivat olla väliaikaisia
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # Kyselyvirheet ovat todennäköisesti asiakasvirheitä
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # Anna työkalukohtaisten virheiden mennä läpi
-            raise
-        except Exception as e:
-            # Kaikkien odottamattomien virheiden poiminta
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # SQL-injektioiden tunnistuksen toteutus
-        pass
-        
-    def _log_error(self, message, error):
-        # Virhelokin kirjaamisen toteutus
-        pass
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-#### 3. Parametrien validointi
+Tämä on ote tiedostosta `query_documents`, ei itsenäinen ohjelma.
+Katso [SQLite-ohjeet parametrien sitomisesta][sqlite] taustalla olevan API:n osalta.
+Käyttöönotetussa palvelussa hae `caller_id` vahvistetusta pyyntökontekstista ja
+käytä tietokantatiliä, jolla on vain tarvittavat vähimmäisoikeudet.
 
-Validoi aina parametrit huolellisesti estääksesi vialliset tai haitalliset syötteet.
+### Määritä tulosten ja virheiden sopimukset selkeästi
 
-```javascript
-// JavaScript/TypeScript esimerkki yksityiskohtaisella parametrien validoinnilla
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. Tarkista parametrin olemassaolo
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. Tarkista parametrin tyypit
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. Tarkista parametrin arvot
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. Tarkista sisällön olemassaolo kirjoitusoperaatiolle
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. Polun turvallisuuden validointi
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // Toteutus validoitujen parametrien perusteella
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // Polun turvallisuustarkistuksen toteutus
-    // ...
-  }
-}
-```
+`SearchResult` määrittää `matches` ja `returned_count`. SDK luo sen
+tulosteskeeman ja lähettää jäsenneltyä sisältöä sekä JSON-tekstisisältölohkon
+. `returned_count` on tämän rajatun sivun pituus, ei arvio
+kaikkien osumien määrästä.
 
-### Turvallisuuden toteutusesimerkit
+Tyhjä tulos tarkoittaa onnistunutta kyselyä, jolle ei löytynyt vastaavia tietueita. Tietokanta-
+virhe ei tarkoita tyhjää tulosta: käsittelijä kirjaa poikkeuksen kohteeseen `stderr`
+ja nostaa SDK:n `ToolError` hallittua, toimintakelpoista viestiä sisältävän virheen. Se
+ei palauta tietokantapolkuja tai poikkeuksen tekstiä asiakkaalle.
 
-#### 1. Tunnistus ja valtuutus
+MCP:n [työkalujen virhesopimus][tools] erottaa protokollavirheet (pyyntöä
+ei voida käsitellä MCP-viestinä) työkalujen virheistä (pyydetty
+toiminto epäonnistui):
 
-```java
-// Java-esimerkki todennuksella ja valtuutuksella
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // Riippuvuuksien injektointi
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. Hae todennuskonteksti
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. Todennus käyttäjälle
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. Tarkista valtuutus tietylle toimenpiteelle
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. Jatka valtuutetun toimenpiteen kanssa
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+| Virhe | Odotettu käsittely |
+| --- | --- |
+| Virheellinen JSON-RPC tai tuntematon metodi | Protokollavirhe; tarkista sen koodi. |
+| Protokollaversiota ei tueta | Valitse yhteisesti tuettu versio tai keskeytä. |
+| Työkalun validointi- tai suoritusvirhe | Työkalun tulos, jossa on `isError: true`. |
+| Tuntematon resurssi | Virheelliset parametrit (`-32602`), ei vanhempi `-32002`. |
+| Yhteys katkeaa kirjoituspyynnön lähettämisen jälkeen | Lopputulos tuntematon; selvitä tilanne ensin. |
 
-#### 2. Nopeuden rajoitus
+Versiota, jota ei tueta, vastaa virhe `UnsupportedProtocolVersionError` (`-32022`).
+Älä koskaan käsittele virheellistä työkalun tulosta onnistuneena liiketoimintatuloksena.
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+Asiakas tarkistaa `is_error` ja validoi `structured_content` vastaavan kohteen
+`SearchResult` ennen sen käyttöä. Älä päättele työkalun onnistumista pelkästään HTTP 200 -vastauksesta.
 
 ## Testauksen parhaat käytännöt
 
-### 1. Yksikkötestaus MCP-työkaluissa
+### Sovellustestit
 
-Testaa aina työkalusi eristyksissä, mallintaen ulkoiset riippuvuudet:
+Esimerkin `QueryTests` varmistavat omistajakohtaiset tulokset, määrätyn järjestyksen,
+rajat, kelvollisen tyhjän sivun, virheelliset syötteet, lainausmerkilliset arvot ja puuttuvan tietokannan
+toiminnan. Väliaikaiset testitietueet eristävät testit ja poistetaan kunkin suorituksen jälkeen.
+Pilvitiliä tai LLM:ää ei tarvita.
 
-```typescript
-// TypeScript-esimerkki työkalun yksikkötestistä
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // Luo väärennetty sääpalvelu
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // Luo työkalu väärennetyllä riippuvuudella
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // Järjestele
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // Toimi
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // Vahvista
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // Järjestele
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // Toimi ja vahvista
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
+Korvaa ulkoinen palvelu testidoublella vain silloin, kun sinun on eristettävä
+se. Esimerkiksi teeskennelty MCP-asiakas voi testata työnkulun virheenkäsittelyä, mutta
+se ei voi todistaa, että oikeat viestit, ominaisuuksien selvittäminen, skeemat tai kuljetus toimivat.
+
+### SDK- ja viestiliikennetestit
+
+`ProtocolTests` käynnistävät oikean palvelinprosessin ja käyttävät asennettua MCP
+-asiakasta. Ne lähettävät `server/discover`, tarkistavat tarjotun version ja käyttävät
+-vastausta ennen työkalujen luettelointia ja kutsumista. Tämä on tärkeää, koska testattava SDK
+voi täyttää ominaisuuksien selvityksen välimuistinsa kohteesta `Client(..., mode="2026-07-28")` kysymättä
+palvelimelta. Pelkkä version asettaminen ei todista, että palvelin tukee sitä.
+
+SDK-testi tarkistaa työkaluskeeman, jäsennellyt tulokset ja JSON-tekstimuotoiset tulokset sekä
+virheelliset kutsut. Erillisessä raa'assa stdio-testissä tarkastellaan itse viestejä,
+mukaan lukien pyyntöjen metatiedot, `resultType`välimuistivihjeet, palvelimen identiteetti ja
+virhe, joka ilmoittaa, ettei versiota tueta. Näin voidaan havaita SDK:n peittämiä eroja.
+
+Aliprosessitesti suorittaa dokumentoidun asiakaskomennon ja jäsentää sen tulosteen&#46;
+Työnkulun virhetesti tarkistaa, ettei epäonnistunut pakollinen haku muutu
+onnistuneeksi osittaiseksi lukulistaksi&#46;
+
+Nämä ovat kohdennettuja regressiotestejä, **eivät täydellinen MCP&#45;vaatimustenmukaisuustestistö**.
+Ne eivät testaa HTTP&#45;otsakkeita, Origin&#45;tarkistuksia, OAuthia, tilauksia, MRTR&#58;ää,
+tehtäviä tai tuotantokuormaa&#46; Lisää testejä käyttämillesi ominaisuuksille ja käyttöönotolle
+ennen kuin väität niiden olevan tuettuja&#46;
+
+### Testiautomaatio
+
+Suorita dokumentoidut `unittest` komennot CI&#58;ssä asennettuna lukitulla riippuvuusversiolla
+Asenna riippuvuus&#46; Anna nollasta poikkeavien poistumiskoodien epäonnistuttaa työ ja säilytä todisteena ajoaikaversio,
+riippuvuusversiot, komennot ja tulosteet&#46;
+
+Pidä kolmenlaiset todisteet erillään&#58;
+
+1. Sovellustestit osoittavat liiketoimintakäyttäytymisen ja virheiden käsittelyn&#46;
+2. Protokollatestit osoittavat testatun siirtotavan ja ominaisuuksien toiminnan&#46;
+3. Käyttöönottotestit osoittavat toiminnan välityspalvelimen, tunnistetietojen tarjoajan,
+   tietokannan, resurssirajojen ja havainnoitavuusmääritysten kanssa&#46;
+
+Malliohjattu päästä päähän &#45;testi antaa lisänäyttöä työkalun valinnasta,
+hyväksyntäkokemuksesta ja tulosten esittämisestä&#46; Se ei korvaa toistettavia
+protokollatestejä&#46;
+Käytä kuvitteellisia testitietoja ja vähimmillä oikeuksilla varustettuja testi&#45;identiteettejä kiinteäksi
+kovakoodatun bearer&#45;tokenin sijaan&#46;
+
+## MCP&#45;työnkulkujen suunnittelumallit
+
+### Ketjutus ja koostaminen
+
+Käytä [asiakkaan `reading_list`](../../../08-BestPractices/samples/python/client.py) pienenä koostamisesimerkkinä&#46; Se tekee kaksi toisistaan riippumatonta hakua,
+tarkistaa molemmat tulokset ja muodostaa sitten yhden luokittain avaimistetun tulosteen&#46; Työnkululla on
+10 sekunnin aikaraja, ja se luo täsmälleen kaksi alitehtävää&#46;
+Esimerkiksi idempotentin tiketin luomisen uudelleenyritys ei saa luoda toista
+
+tikettiä&#46; Vain luku &#45;haku on yksinkertaisempi, mutta sekin tarvitsee aikarajan ja virheiden
+käsittelyn&#46;
+Tee dokumentinkäsittelyketjussa jokainen siirtymä eksplisiittiseksi&#58;
+
+Vaihe
+
+| Seuraavassa vaiheessa tarkistettava sopimus | Nouda |
+| --- | --- |
+| Valtuutettu dokumenttitunnus, rajattu tavumäärä ja tuettu mediatyyppi&#46; | Poimi |
+| Teksti ja poiminnan tila; epäonnistuneesta poiminnasta ei tehdä yhteenvetoa&#46; | Luokittele |
+| Arvo dokumentoidusta luokkajoukosta, lähdetiedot mukana&#46; | Tee yhteenveto |
+| Lähdetunnukseen ja sisällön versioon linkitetty yhteenveto&#46; | Välitä vain tarvittavat kentät, älä koko aiemman työkalun tulosta&#46; Tallenna |
+
+kutsujen välinen tila tarvittaessa eksplisiittisen tunnisteen alle ja valtuuta sen jokainen käyttökerta&#46;
+Älä luota siihen, että yhteys muistaa edellisen kutsun&#46;
+Jakelija ja rinnakkainen käsittely
+
+### Jos jakelija valitsee poimijoiden välillä, käytä sallittujen formaattien ja käsittelijöiden
+
+luettelolla rajattua yhdistämää&#46; Hylkää tukemattomat formaatit sen sijaan, että tuot koodia dynaamisesti
+tai muodostaisit työkalun nimen mielivaltaisesta syötteestä&#46; Tarkista käyttöoikeudet uudelleen
+kohteessa; reititys ei siirrä valtuuksia&#46;
+Rinnakkaista vain toisistaan riippumaton työ&#46; Esimerkin
+
+peruuttaa rinnakkaisen `TaskGroup` työn, jos pakollinen haara epäonnistuu, eikä ilmoita onnistumisesta ennen kuin molemmat
+haarat ovat valmistuneet&#46; Syötteen koosta riippuvassa rinnakkaistuksessa käytä rajattua jonoa ja työntekijämäärää
+sen sijaan, että loisit yhden tehtävän kutakin dokumenttia kohti&#46; Määritä, sallitaanko osittaiset tulokset, ja esitä ne
+eksplisiittisesti&#46;
+Virheistä palautuminen ja turvalliset uudelleenyritykset
+
+### Yritä vain luku &#45;riippuvuutta uudelleen ainoastaan dokumentoitujen tilapäisten virheiden yhteydessä, käyttäen
+
+rajattua yritysmäärää, kokonaisaikarajaa, viivettä, satunnaisvaihtelua ja soveltuvia
+ohjeita&#46; Älä yritä uudelleen validointi&#45; tai käyttöoikeusvirheitä&#46;
+`Retry-After` Merkitse hyväksytyn varavaihtoehdon lähde ja ajantasaisuus sen sijaan, että
+korvaisit tiedot huomaamatta eri merkityksen omaavilla tiedoilla&#46;
+Kirjoituksissa aikakatkaisu tai peruutus ei todista, ettei toimintoa
+
+vahvistettu&#46; Käytä samaa vakaata toimintoavainta, sido se kutsujaan, työkalun versioon
+ja vaikutuksen määrittäviin syötteisiin ja täsmäytä sitten auktoritatiivinen tila ennen uutta
+yritystä&#46; Myöskään MRTR&#45;jatkot eivät tee sivuvaikutuksista idempotentteja&#46;
+Suojaa jatkon eheys ja valvo palvelinpuolella kertakäyttöisyyttä tai
+kaksoiskappaleiden poistoa, kun sovellus sitä edellyttää&#46;
+Työkalujen suunnittelun lisäoppitunti
+
+## Suunnittele työkaluja, jotka malli osaa valita ja joihin asiakas voi luottaa
+
+[käsittelee tarkemmin rakenteisia tuloksia, JSON Schema 2020&#45;12&#58;n rajoituksia, tulosskeeman](./tool-design/README.md)
+rikkomuksia, työkalujen nimisääntöjä, vakaata
+järjestystä sekä tarkastettujen `tools/list` määritelmien lukitsemista, jotta muutettu kuvaus hylätään ennen käyttöä&#46; Sen testit suoritetaan
+offline&#45;tilassa prosessin sisäisellä asiakkaalla&#58;
+Luotettavuuden lisäoppitunti
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-### 2. Integraatiotestaus
+## Turvalliset MCP&#45;työkalujen uudelleenyritykset&#58; luotettavuuden sidecar&#45;malli
 
-Testaa koko työnkulku asiakkaan pyynnöistä palvelimen vastauksiin:
+[sisältää][sidecar] kuusi determinististä virheiden injektointitestiä, jotka kattavat kadonneet vastaukset, uudelleenkäynnistyksestä
+palautumisen, muuttuneet syötteet, epävarmat väitteet ja samanaikaisen hyväksynnän&#46;
+Suorita juurihakemistosta&#58;
 
-```python
-# Python-integraatiotestiesimerkki
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # Käynnistä testipalvelin
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # Luo asiakas
-        client = McpClient("http://localhost:5000")
-        
-        # Testaa työkalun löytö
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # Testaa työkalun suoritus
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # Vahvista vastaus
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # Siivoa jäljet
-        await server.stop()
+Nämä apufunktiot käyttävät vain Pythonia ja SQLitea&#46; Ne ovat
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-## Suorituskyvyn optimointi
-
-### 1. Välimuististrategiat
-
-Toteuta asianmukainen välimuisti vähentääksesi viivettä ja resurssien käyttöä:
-
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
-```
-
-#### 2. Riippuvuuksien injektointi ja testattavuus
-
-Suunnittele työkalut vastaanottamaan riippuvuuksiaan konstruktorin kautta, mikä tekee niistä testattavia ja konfiguroitavia:
-
-```java
-// Java-esimerkki riippuvuuden injektiolla
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // Riippuvuudet injektoidaan konstruktorin kautta
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // Työkalun toteutus
-    // ...
-}
-```
-
-#### 3. Yhdisteltävät työkalut
-
-Suunnittele työkaluja, jotka voidaan yhdistää monimutkaisempiin työnkulkuihin:
-
-```python
-# Python-esimerkki yhdisteltävistä työkaluista
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # Toteutus...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # Tämä työkalu voi käyttää datanHakutyökalun tuloksia
-    async def execute_async(self, request):
-        # Toteutus...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # Tämä työkalu voi käyttää dataAnalyysi-työkalun tuloksia
-    async def execute_async(self, request):
-        # Toteutus...
-        pass
-
-# Näitä työkaluja voidaan käyttää itsenäisesti tai osana työnkulkua
-```
-
-### Skeemasuunnittelun parhaat käytännöt
-
-Skeema on sopimus mallin ja työkalusi välillä. Hyvin suunnitellut skeemat parantavat työkalun käytettävyyttä.
-
-#### 1. Selkeät parametrikuvaukset
-
-Sisällytä aina kuvailevaa tietoa jokaiselle parametrille:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. Validointirajoitteet
-
-Sisällytä validointirajoitteita ehkäistäksesi virheelliset syötteet:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // Sähköpostiominaisuus, jossa muodon validointi
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // Ikäominaisuus, jossa numeeriset rajoitukset
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // Enumeraatio-ominaisuus
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. Johdonmukaiset palauterakenteet
-
-Säilytä johdonmukaisuus vastausrakenteissa helpottaaksesi mallien tulkintaa:
-
-```python
-async def execute_async(self, request):
-    try:
-        # Käsittele pyyntö
-        results = await self._search_database(request.parameters["query"])
-        
-        # Palauta aina johdonmukainen rakenne
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### Virheenkäsittely
-
-Vahva virheenkäsittely on kriittistä MCP-työkalujen luotettavuuden ylläpitämiseksi.
-
-#### 1. Tyylikäs virheenkäsittely
-
-Käsittele virheet sopivilla tasoilla ja tarjoa informatiivisia viestejä:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. Rakenteelliset virhevastaukset
-
-Palauta rakenteellista virhetietoa mahdollisuuksien mukaan:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // Toteutus
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // Heitä muut poikkeukset uudelleen ToolExecutionExceptionina
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. Uudelleenyrityslogiikka
-
-Käytä yleistä uudelleenyrityslogiikkaa vain lukuoikeudellisille kutsuille tai operaatioille, joiden
-alapuolinen sopimus on jo idempotentti. Vaikutteellisille operaatioille aikakatkaisu
-pyynnön lähettämisen jälkeen on epäselvä. Sovita autoritatiivinen tila ja
-käytä samaa vakaata toimintavakautta ennen uudelleenkäyttöä. Katso
-[luotettavuuden sivuvaunukasikirja](./reliability-sidecars/README.md).
-
-Seuraava rajattu uudelleenyrityssilmukka sopii lukuoikeudelliseen hakuun:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # sekuntia
-    
-    while retry_count < max_retries:
-        try:
-            # Kutsu vain luku - ulkoista API:a
-            return await self._call_read_only_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # Eksponentiaalinen takaisinkytkentä
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # Ei-yliääninen virhe, älä yritä uudelleen
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### Suorituskyvyn optimointi
-
-#### 1. Välimuisti
-
-Toteuta välimuisti kalliille toiminnoille:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. Asynkroninen käsittely
-
-Käytä asynkronisia ohjelmointimalleja I/O-sidonnaisiin toimiin:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // Pitkään kestävissä operaatioissa palauta käsittelytunnus välittömästi
-        String processId = UUID.randomUUID().toString();
-        
-        // Aloita asynkroninen käsittely
-        CompletableFuture.runAsync(() -> {
-            try {
-                // Suorita pitkään kestävä operaatio
-                documentService.processDocument(documentId);
-                
-                // Päivitä status (tyypillisesti tallennetaan tietokantaan)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // Palauta välitön vastaus prosessitunnuksella
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // Kumppani status-tarkistustyökalu
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. Resurssien rajoitus
-
-Toteuta resurssien rajoitus estääksesi kuormituksen ylityksen:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # Salli 5 pyyntöä sekunnissa
-            bucket_size=10        # Salli piikit jopa 10 pyyntöön
-        )
-    
-    async def execute_async(self, request):
-        # Tarkista, voimmeko jatkaa vai täytyykö odottaa
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # Jos odotus on liian pitkä
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # Odota sopiva viiveaika
-                await asyncio.sleep(delay)
-        
-        # Kuluta token ja jatka pyyntöä
-        self.rate_limiter.consume()
-        
-        # Kutsu APIa
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # Laske aika, kunnes seuraava token on saatavilla
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # Lisää uusia tokeneita kuluneen ajan perusteella
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### Turvallisuuden parhaat käytännöt
-
-#### 1. Syötteen validointi
-
-Validoi syöteparametrit aina huolellisesti:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. Valtuutuksen tarkistukset
-
-Toteuta asianmukaiset valtuutustarkistukset:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // Hae käyttäjän konteksti pyynnöstä
-    UserContext user = request.getContext().getUserContext();
-    
-    // Tarkista, onko käyttäjällä vaadittavat oikeudet
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // Tietyille resursseille tarkista pääsy kyseiseen resurssiin
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // Jatka työkalun suorittamista
-    // ...
-}
-```
-
-#### 3. Arkaluonteisten tietojen käsittely
-
-Käsittele arkaluonteisia tietoja huolellisesti:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # Hae käyttäjätiedot
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # Suodata arkaluonteiset kentät, ellei niitä erikseen pyydetä JA valtuuteta
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # Tarkista valtuutustaso pyyntöympäristöstä
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # Luo kopio välttääksesi alkuperäisen muuttamisen
-        redacted = user_data.copy()
-        
-        # Peitä tietyt arkaluonteiset kentät
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # Peitä sisäkkäiset arkaluonteiset tiedot
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP-työkalujen testauksen parhaat käytännöt
-
-Kattava testaus varmistaa MCP-työkalujen oikean toiminnan, reunatapauksien käsittelyn ja oikean integraation järjestelmän kanssa.
-
-### Yksikkötestaus
-
-#### 1. Testaa kukin työkalu erikseen
-
-Luo kohdennetut testit kunkin työkalun toiminnallisuudelle:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. Skeeman validointitestaus
-
-Testaa, että skeemat ovat valideja ja pakottavat rajoitteet oikein:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // Luo työkalun instanssi
-    SearchTool searchTool = new SearchTool();
-    
-    // Hae skeema
-    Object schema = searchTool.getSchema();
-    
-    // Muunna skeema JSONiksi validointia varten
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // Vahvista, että skeema on kelvollinen JSONSchema
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // Testaa kelvolliset parametrin arvot
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // Testaa puuttuva pakollinen parametri
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // Testaa virheellinen parametrin tyyppi
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. Virheenkäsittelytestit
-
-Luo erityistestit virhetilanteille:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # Järjestä
-    tool = ApiTool(timeout=0.1)  # Erittäin lyhyt aikakatkaisu
-    
-    # Tee pyyntö, joka aikakatkaistaan
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # Pidempi kuin aikakatkaisu
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Toimi ja varmista
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Varmista poikkeusviesti
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # Järjestä
-    tool = ApiTool()
-    
-    # Tee rajoitetun vasteen mockaus
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Toimi ja varmista
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Varmista, että poikkeus sisältää rajoitustiedot
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### Integraatiotestaus
-
-#### 1. Työkaluketjun testaus
-
-Testaa työkalujen toiminta yhdessä odotetuissa yhdistelmissä:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. MCP-palvelimen testaus
-
-Testaa MCP-palvelinta täydellisellä työkalujen rekisteröinnillä ja suorituksella:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // Testaa löydön päätepiste
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // Luo työkalupyyntö
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // Lähetä pyyntö ja tarkista vastaus
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // Luo virheellinen työkalupyyntö
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // Puuttuva parametri "b"
-        request.put("parameters", parameters);
-        
-        // Lähetä pyyntö ja tarkista virhevastaus
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. End-to-end-testaus
-
-Testaa täydelliset työnkulut mallikehotteesta työkalun suoritukseen:
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # Järjestä - Asenna MCP-asiakas ja mallin näyte
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # Mallin näytevastaukset
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # Sään työkalun näytevaste
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # Toimi
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # Vahvista
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### Suorituskyvyn testaus
-
-#### 1. Kuormitustestaus
-
-Testaa, kuinka monta rinnakkaista pyyntöä MCP-palvelimesi kestää:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. Rasitustestaus
-
-Testaa järjestelmä äärikuormituksessa:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // Määritä JMeter stressitestausta varten
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // Konfiguroi JMeter-testaussuunnitelma
-    HashTree testPlanTree = new HashTree();
-    
-    // Luo testaussuunnitelma, säike ryhmä, näytteentekijät jne.
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // Lisää HTTP-näytteentekijä työkalun suorittamista varten
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // Lisää kuuntelijat
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // Suorita testi
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // Vahvista tulokset
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // Keskimääräinen vasteaika < 200ms
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90. prosenttipiste < 500ms
-}
-```
-
-#### 3. Valvonta ja profilointi
-
-Ota käyttöön valvonta pitkäaikaista suorituskyvyn analysointia varten:
-
-```python
-# Määritä valvonta MCP-palvelimelle
-def configure_monitoring(server):
-    # Ota käyttöön Prometheus-mittarit
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # Lisää välikerros ajastusta ja mittareiden tallentamista varten
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # Avaa mittaripäätepiste
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## MCP-työnkulun suunnittelumallit
-
-Hyvin suunnitellut MCP-työnkulut parantavat tehokkuutta, luotettavuutta ja ylläpidettävyyttä. Tässä keskeiset mallit:
-
-### 1. Työkaluketju-malli
-
-Yhdistä useita työkaluja sarjana, jossa kunkin työkalun tuotos on seuraavan syöte:
-
-```python
-# Python-työkaluketjun toteutus
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # Suoritettavien työkalujen nimet listana
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # Suorita kukin työkalu ketjussa, välitä edellinen tulos
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # Tallenna tulos ja käytä seuraavan työkalun syötteenä
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# Esimerkkikäyttö
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### 2. Lähettäjä-malli
-
-Käytä keskitettyä työkalua, joka ohjaa syötteen perusteella erikoistuneisiin työkaluihin:
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### 3. Rinnakkaiskäsittelymalli
-
-Suorita useita työkaluja samanaikaisesti tehokkuuden parantamiseksi:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // Vaihe 1: Hae aineiston metatiedot (synkroninen)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // Vaihe 2: Käynnistä useita analyysejä samanaikaisesti
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // Odota kaikkien rinnakkaisten tehtävien valmistumista
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // Odota valmistumista
-        
-        // Vaihe 3: Yhdistä tulokset
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // Vaihe 4: Luo yhteenvetoraportti
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // Palauta täydellinen työnkulun tulos
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. Virheiden toipumismalli
-
-Toteuta tyylikkäät varajärjestelmät työkalujen virheiden varalle:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # Kokeile ensin ensisijaista työkalua
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # Kirjaa epäonnistuminen
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # Palaa toissijaiseen työkaluun
-            try:
-                # Saattaa tarvita parametrien muuntamista varatyökalua varten
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # Molemmat työkalut epäonnistuivat
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # Tämä toteutus riippuisi käytettävistä työkaluista
-        # Tässä esimerkissä palautamme alkuperäiset parametrit
-        return params
-
-# Esimerkin käyttö
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # Ensisijainen (maksullinen) sää-API
-        "basicWeatherService",    # Varatyökalu (ilmainen) sää-API
-        {"location": location}
-    )
-```
-
-### 5. Työnkulkujen koostamismalli
-
-Rakenna monimutkaisia työnkulkuja koostamalla yksinkertaisempia:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# MCP-palvelinten testaus: parhaat käytännöt ja vinkit
-
-## Yleiskatsaus
-
-Testaus on ratkaiseva osa luotettavien, korkealaatuisten MCP-palvelimien kehitystä. Tämä opas tarjoaa kattavat parhaat käytännöt ja vinkit MCP-palvelimesi testaamiseen koko kehityssyklin ajan, yksikkötesteistä integraatiotesteihin ja järjestelmän loppuun asti validoimiseen.
-
-## Miksi testaus on tärkeää MCP-palvelimille
-
-MCP-palvelimet toimivat keskeisinä välikerroksina tekoälymallien ja asiakasohjelmistojen välillä. Huolellinen testaus varmistaa:
-
-- Luotettavuuden tuotantoympäristöissä
-- Tarkkuuden pyyntöjen ja vastausten käsittelyssä
-- MCP-määritysten asianmukaisen toteutuksen
-- Kestävyys virheiden ja reunatapauksien varalta
-- Johdonmukainen suorituskyky eri kuormitusolosuhteissa
-
-## Yksikkötestaus MCP-palvelimille
-
-### Yksikkötestaus (Perustaso)
-
-Yksikkötestit tarkistavat yksittäiset komponentit MCP-palvelimessasi eristyksissä.
-
-#### Mitä testata
-
-1. **Resurssien käsittelijät**: Testaa kunkin resurssin käsittelijän logiikka erikseen
-2. **Työkalujen toteutukset**: Varmista työkalujen käyttäytyminen erilaisilla syötteillä
-3. **Kehote- tai prompt-mallit**: Varmista, että kehotemallit renderöityvät oikein
-4. **Skeeman validointi**: Testaa parametrien validointilogiikka
-5. **Virheenkäsittely**: Tarkista virhevastausten toimivuus virheellisillä syötteillä
-
-#### Parhaat käytännöt yksikkötestaukseen
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# Esimerkkiyksikkötesti laskin-työkalulle Pythonissa
-def test_calculator_tool_add():
-    # Järjestä
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # Toimi
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # Varmista
-    assert result["value"] == 12
-```
-
-### Integraatiotestaus (Välikerros)
-
-Integraatiotestit tarkistavat MCP-palvelimesi komponenttien väliset toiminnot.
-
-#### Mitä testata
-
-1. **Palvelimen käynnistys**: Testaa palvelimen käynnistymistä eri kokoonpanoilla
-2. **Reittien rekisteröinti**: Varmista, että kaikki rajapinnat rekisteröityvät oikein
-3. **Pyyntöjen käsittely**: Testaa täydellinen pyyntö-vastaussykli
-4. **Virheiden välittyminen**: Varmista virheenkäsittelyn oikeellisuus komponenttien välillä
-5. **Tunnistus ja valtuutus**: Testaa turvallisuusmekanismit
-
-#### Parhaat käytännöt integraatiotestaukseen
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### End-to-end-testaus (Ylin taso)
-
-End-to-end-testit varmistavat koko järjestelmän käyttäytymisen asiakkaasta palvelimeen.
-
-#### Mitä testata
-
-1. **Asiakas-palvelin -viestintä**: Testaa täydelliset pyyntö-vastaus-syklit
-2. **Todelliset asiakas-SDK:t**: Testaa oikeilla asiakasohjelmistototeutuksilla
-3. **Suorituskyky kuormituksen alla**: Varmista käyttäytyminen monien rinnakkaisten pyyntöjen kanssa
-4. **Virheenkorjaus**: Testaa järjestelmän toipuminen virheistä
-
-5. **Pitkään käynnissä olevat toiminnot**: Varmista suoratoiston ja pitkien toimintojen käsittely
-
-#### Parhaat käytännöt E2E-testaamiseen
-
-```typescript
-// Esimerkki E2E-testaus asiakkaalla TypeScriptillä
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // Käynnistä palvelin testausympäristössä
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // Toimi
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // Varmista
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## Mockausstrategiat MCP-testaukseen
-
-Mockaus on välttämätöntä komponenttien eristämiseksi testauksen aikana.
-
-### Mockattavat komponentit
-
-1. **Ulkoiset tekoälymallit**: Mockaa mallivasteet ennustettavaa testausta varten
-2. **Ulkoiset palvelut**: Mockaa API-riippuvuudet (tietokannat, kolmannen osapuolen palvelut)
-3. **Autentikointipalvelut**: Mockaa tunnistautumispalvelimet
-4. **Resurssien tarjoajat**: Mockaa kalliita resurssinkäsittelijöitä
-
-### Esimerkki: Tekoälymallivasteen mockaus
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# Python-esimerkki unittest.mockin kanssa
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # Määritä mock
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # Käytä mockia testissä
-    server = McpServer(model_client=mock_model)
-    # Jatka testillä
-```
-
-## Suorituskykytestaus
-
-Suorituskykytestaus on ratkaisevaa tuotannon MCP-palvelimille.
-
-### Mittaa seuraavaa
-
-1. **Viive**: Vastausaika pyynnöille
-2. **Käsittelykapasiteetti**: Pyyntöjen määrä sekunnissa
-3. **Resurssien käyttö**: CPU, muisti, verkkokäyttö
-4. **Samaan aikaan käsittely**: Käyttäytyminen rinnakkaisissa pyynnöissä
-5. **Skaalauksen ominaisuudet**: Suorituskyky kuorman kasvaessa
-
-### Suorituskykytestausvälineet
-
-- **k6**: Avoimen lähdekoodin kuormitustestaustyökalu
-- **JMeter**: Kattava suorituskykytestaus
-- **Locust**: Python-pohjainen kuormitustestaus
-- **Azure Load Testing**: Pilvipohjainen suorituskykytestaus
-
-### Esimerkki: Peruskuormitustesti k6:lla
-
-```javascript
-// k6-skripti MCP-palvelimen kuormitustestaukseen
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10 virtuaalikäyttäjää
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## Testiautomaatio MCP-palvelimille
-
-Testien automatisointi varmistaa johdonmukaisen laadun ja nopeammat palautesilmukat.
-
-### CI/CD-integraatio
-
-1. **Suorita yksikkötestit pull-pyyntöihin**: Varmista, etteivät koodimuutokset riko olemassaolevaa toimintaa
-2. **Integraatiotestit staging-ympäristössä**: Suorita integraatiotestit ennen tuotantoon siirtymistä
-3. **Suorituskykypohjat**: Ylläpidä suorituskykyvertailuarvoja regressioiden havaitsemiseksi
-4. **Tietoturvatarkastukset**: Automatisoi tietoturvatestaus osana putkea
-
-### Esimerkki CI-putkesta (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## Testaus MCP-määrityksen noudattamiseksi
-
-Varmista, että palvelimesi toteuttaa MCP-määrityksen oikein.
-
-### Keskeiset vaatimusten noudattamisen alueet
-
-1. **API-päätepisteet**: Testaa vaaditut päätepisteet (/resources, /tools, jne.)
-2. **Pyynnön/Vasteen muoto**: Varmista skeeman mukaisuus
-3. **Virhekoodit**: Vahvista oikeat tilakoodit eri tilanteissa
-4. **Sisältötyypit**: Testaa eri sisältötyyppien käsittelyä
-5. **Autentikointivirta**: Vahvista määrityksen mukaiset tunnistautumismekanismit
-
-### Vaatimusten noudattamisen testisarja
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## Top 10 vinkkiä tehokkaaseen MCP-palvelimen testaukseen
-
-1. **Testaa työkalun määritelmät erikseen**: Varmista skeemojen määritelmät erillään työkalulogiiikasta
-2. **Käytä parametreja testaavia testejä**: Testaa työkaluja erilaisilla syötteillä, mukaan lukien reunatapaukset
-3. **Tarkista virhevastausten oikeellisuus**: Varmista asianmukainen virheenkäsittely kaikissa virhetilanteissa
-4. **Testaa valtuutuslogiikka**: Varmista oikea käyttöoikeuksien hallinta eri käyttäjärooleille
-5. **Seuraa testikattavuutta**: Pyri kattavuuteen kriittisissä koodipoluissa
-6. **Testaa suoratoistovasteet**: Varmista suoratoiston sisällön asianmukainen käsittely
-7. **Simuloi verkko-ongelmia**: Testaa käyttäytyminen huonoissa verkkoyhteyksissä
-8. **Testaa resurssirajoituksia**: Varmista toiminta, kun saavutetaan kiintiöt tai nopeusrajoitukset
-9. **Automatisoi regression-testaus**: Rakenna testisarja joka suoritetaan jokaisessa koodimuutoksessa
-10. **Dokumentoi testitapaukset**: Pidä testitapausskenaarioiden selkeä dokumentaatio
-
-## Yleiset testauksen sudenkuopat
-
-- **Liiallinen luottamus onnistumistapauksiin**: Muista testata virhetilanteet perusteellisesti
-- **Suorituskykytestauksen laiminlyönti**: Tunnista pullonkaulat ennen tuotantovaikutuksia
-- **Testaus eristyksissä ainoastaan**: Yhdistä yksikkö-, integraatio- ja E2E-testit
-- **Epätyydyttävä API-kattavuus**: Varmista kaikkien päätepisteiden ja ominaisuuksien testaus
-- **Epäjohdonmukaiset testiympäristöt**: Käytä kontteja johdonmukaisuuden takaamiseksi
-
-## Yhteenveto
-
-Kattava testausstrategia on olennaista luotettavien, korkealaatuisten MCP-palvelimien kehittämisessä. Toteuttamalla tässä oppaassa esitetyt parhaat käytännöt ja vinkit voit varmistaa, että MCP-toteutuksesi täyttävät korkeimmat laatu-, luotettavuus- ja suorituskykystandardit.
-
-
-## Keskeiset opit
-
-1. **Työkalun suunnittelu**: Noudata yhden vastuun periaatetta, käytä riippuvuuksien injektiota ja suunnittele kokoonpantavaksi
-2. **Skeemasuunnittelu**: Luo selkeät, hyvin dokumentoidut skeemat asianmukaisilla validointirajoitteilla
-3. **Virheenkäsittely**: Toteuta sujuva virheenkäsittely, rakenteelliset virhevastaukset ja lopputulostietoinen uudelleenkokeilulogiikka
- 
-4. **Suorituskyky**: Käytä välimuistia, asynkronista käsittelyä ja resurssien rajoittamista
-5. **Tietoturva**: Käytä perusteellista syötteiden validointia, valtuutuksen tarkistuksia ja arkaluonteisten tietojen käsittelyä
-6. **Testaus**: Luo kattavat yksikkö-, integraatio- ja pääte-pääte-testaussarjat
-7. **Työnkulkujen mallit**: Käytä vakiintuneita malleja kuten ketjut, lähettäjät ja rinnakkainen käsittely
-
-## Harjoitus
-
-Suunnittele MCP-työkalu ja työnkulku dokumenttien käsittelyjärjestelmälle, joka:
-
-1. Ottaa vastaan dokumentteja useissa formaateissa (PDF, DOCX, TXT)
-2. Tunnistaa tekstin ja keskeiset tiedot dokumenteista
-3. Luokittelee dokumentit tyypin ja sisällön perusteella
-4. Luo yhteenvedon jokaisesta dokumentista
-
-Toteuta työkalujen skeemat, virheenkäsittely ja työnkulkun malli, joka parhaiten sopii tähän tapaukseen. Pohdi myös, miten testaisit tätä toteutusta.
-
-## Resurssit 
-
-1. Liity MCP-yhteisöön [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) -kanavalla pysyäksesi kärryillä uusimmista kehityksistä 
-2. Osallistu avoimen lähdekoodin [MCP-projekteihin](https://github.com/modelcontextprotocol)
-3. Hyödynnä MCP-periaatteita omien organisaatiosi tekoälyhankkeissa
-4. Tutustu erikoistuneisiin MCP-toteutuksiin oman teollisuusalasi näkökulmasta. 
-5. Harkitse jatkokurssien suorittamista MCP-aiheista, kuten multimodaalisesta integraatiosta tai yrityssovellusintegraatiosta.
-6. Kokeile rakentaa omia MCP-työkaluja ja työnkulkuja oppimiesi periaatteiden pohjalta [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) -materiaalin avulla  
-
-## Mitä seuraavaksi
-
-Seuraavaksi: [Tapaustutkimukset](../09-CaseStudy/README.md)
+tavallista sovelluksen **koodia, eivät MCP&#45;siirtotason päätepisteitä
+Testien läpäisy osoittaa palautumisalgoritmin**. toimivuuden, ei protokollan vaatimustenmukaisuutta&#46; Lisäoppitunnissa ehdotettu työkalumäärittely
+havainnollistaa sovittimen sopimusta; apufunktio ei rekisteröi eikä validoi sitä&#46;
+Toiminnon tarkistuspiste on todiste siitä, mitä sovelluksesi tallensi&#46;
+
+Kohteesta auktoritatiivisesti luettu tila osoittaa ulkoisen vaikutuksen&#46;
+Jos tällainen näyttö puuttuu tai on ristiriitaista, pysähdy sen sijaan, että arvaisit
+uudelleenyrityksen olevan turvallinen&#46;
+Suorituskyvyn optimointi
+
+## Välimuisti ja resurssirajat
+
+### Mittaa ennen välimuistin käyttöönottoa&#46; Dokumenttiesimerkki palauttaa enintään 20 pientä tietuetta,
+
+ei ylläpidä tulosvälimuistia ja käyttää SQLite&#45;lukon odotuksen aikakatkaisua&#46; Tämä
+aikakatkaisu
+ei ole **yleinen kyselyn suorittamisen aikaraja&#46; Asiakkaan työnkulun** aikaraja rajoittaa odotusta; peruutus ei takaa, että estävä
+tietokantatyö pysähtyy heti&#46;
+Tuotantokäyttöön tarkoitetun tulosvälimuistin avaimen tulee sisältää valtuutuksen laajuus, normalisoidut
+
+argumentit, skeeman versio ja asiaankuuluvien tietojen versio&#46;
+Valtuuta välimuistin käyttö uudelleen, rajaa säilytysaika ja mitätöi välimuisti muutosten jälkeen&#46;
+Älä koskaan käytä yhden vuokraajan välimuistitallennettua tulosta toiselle vuokraajalle&#46;
+Protokollan välimuistivihjeet ovat eri sopimus&#46; Noudata
+
+ja `ttlMs` löytämiseen, luetteloihin ja resursseihin liittyviä vihjeitä; ne eivät automaattisesti
+`cacheScope` tee mielivaltaisista työkalutuloksista välimuistiin tallennettavia&#46; Palauta työkaluluettelot deterministisessä järjestyksessä&#46;
+Rajaa samanaikaisuus, jonon pituus, hyötykuorman koko, yhteyspoolit ja jatkopalveluiden
+
+aikarajat&#46; Käytä atomista nopeusrajoitinta sopivalla käyttöönottorajalla;
+prosessikohtainen laskuri ei ole usean replikan yhteinen kiintiö&#46;
+Havainnoitavuus ja kuormitustestit
+
+### Pidä stdio
+
+varattuna yksinomaan MCP&#45;viesteille&#46; Lähetä diagnostiikkatiedot `stdout` ja käytä OpenTelemetryä rakenteiseen jäljitykseen&#46; Älä kirjaa tunnuksia, dokumenttien `stderr`
+sisältöä tai käyttäjien raakoja tunnisteita&#46; Käytä rajatun kardinaliteetin tunnisteita, kuten työkalun
+nimeä ja tulosta, pyyntötunnusten sijaan mittaritunnisteina&#46;
+Tallenna viivejakaumat
+
+esimerkiksi p50, p95 ja p99 (, läpimeno, virhe)prosentti, jonotusaika, muisti, suoritin ja jatkopalveluiden kuormitus&#46; Erota sovellusvirheet
+siirtovirheistä&#46; Aseta hyväksymisrajat määritellyn
+kuormituksen ja palvelutavoitteen perusteella, älä selittämättömän keskiarvon mukaan&#46;
+Testaa kuormalla todellista siirtotapaa käyttäen kelvollisia MCP&#45;pyyntöjä ja realistisia testitietoja&#46;
+
+Sisällytä lämmittely, kuorman nosto, vakaan tilan kuorma ja palautumisjakso&#46; Varmista, että
+tulokset pysyvät oikeina samanaikaisuuden, nopeusrajoitusten ja injektoitujen virheiden aikana&#46;
+Yleinen HTTP&#45;testi mukautettua
+reittiä vasten ei osoita MCP&#45;yhteentoimivuutta `/execute` eikä kapasiteettia&#46;
+Lähteisiin linkitetyt SDK&#45;toteutukset
+
+## Käytä kokonaisia projekteja
+
+Moduulissa 04 [verratessasi SDK&#45;rekisteröintiä ja siirtoyhteyden määritystä eri kielissä&#58;](../04-PracticalImplementation/README.md)
+Python&#45;palvelin
+
+- [ja](../../../04-PracticalImplementation/samples/python/server.py)
+  asiakas [TypeScript&#45;palvelin](../../../04-PracticalImplementation/samples/python/client.py).
+- [JavaScript&#45;palvelin](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [C](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [työkalu# ja](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  isäntä [Java&#45;sovellus](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Näillä projekteilla on omat riippuvuutensa ja validointivaatimuksensa&#46;](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+Moduulin 08 testit eivät rakenna tai sertifioi näitä projekteja&#46; Tarkista kunkin projektin
+README&#45;tiedostosta sen kohderevisio ja käyttöönotto ennen sen suorittamista&#46;
+Paikallinen Python&#45;esimerkki käyttää samaa todellista
+
+&#45; sekä `MCPServer`, `@server.tool()`,
+`Client`&#45;rajapintaa kuin Python&#45;projekti&#46; Se ei `StdioServerParameters` ota käyttöön korvaavaa
+rajapintaa, keksittyjä työkalun vastausluokkia tai `ITool` mukautettuja REST&#45;päätepisteitä ikään kuin ne olisivat MCP SDK&#58;n rajapintoja&#46;
+Harjoittele
+
+## Vastaa ensin seuraaviin kysymyksiin nykyisten testien avulla&#58;
+
+Mitä tapahtuu, jos jompikumpi pakollinen haku epäonnistuu?
+
+1. Miksi onnistunut paikallinen testi ei todista, että etäkäyttäjä on valtuutettu?
+2. Jos tiketin luomisvastaus katoaa, onko tiketin luominen uudelleen turvallista?
+3. Tarkista vastauksesi&#58; työnkulku epäonnistuu; esimerkissä käytetään kiinteää esittelykäyttäjää
+
+etäautentikoinnin sijaan; ja kirjoituksen tulos on tuntematon,
+joten se on täsmäytettävä ennen uudelleenyritystä&#46;
+Valinnaisena laajennuksena laajenna dokumenttityönkulkua käsittelemään TXT&#45;, PDF&#45;
+
+ja DOCX&#45;tiedostoja eksplisiittisten,
+valtuutettujen dokumenttiviitteiden kautta&#46; Toteuta ensin yksi formaatti ja lisää sitten&#58;
+Skeema, jossa on rajatut syötteet, dokumentoidut tulosteet ja virheet tukemattomista formaateista&#46;
+
+1. Yksikkötestit poiminnalle ja luokittelulle kuvitteellisilla testitiedoilla&#46;
+2. SDK&#45;integraatiotesti, joka tarkistaa todellisen löytämisen ja rakenteiset tulokset&#46;
+3. Virhetesti, joka estää yhteenvedon tekemisen, jos poiminta epäonnistuu&#46;
+4. Rajattu rinnakkainen erä, jossa osittaiselle epäonnistumiselle on eksplisiittinen toimintatapa&#46;
+5. Erillinen idempotenssi&#45; ja täsmäytyssuunnitelma ennen kirjoitustoimintojen lisäämistä&#46;
+6. Kirjaa täsmälliset komennot ja havaitut tulokset&#46; Erota testaamasi asiat
+
+niistä, joita et ole testannut&#46; Paikallinen testitieto ei todista tuotannon
+autentikointia, suorituskykyä tai pilvikäyttöönottoa&#46;
+Yhteenveto
+
+## Kohdennetut, rajatut työkalut ja eksplisiittiset virheet helpottavat työnkulkujen testaamista&#46;
+
+Testaa sovelluksen toiminta, todelliset MCP&#45;viestit ja käyttöönottokontrollit
+erikseen&#46; Jos kirjoituksen onnistuminen on epävarmaa, tarkista kohde ennen uudelleenyritystä&#46;
+Lisäviitteet
+
+## MCP&#58;n
+
+- [määritys `2026-07-28` Versiointi ja yhteensopivuus][spec]
+- [Työkalut, skeemat, tulokset ja virheet][versioning]
+- [Streamable HTTP][tools]
+- [Usean kierroksen pyynnöt][http]
+- [Tasks&#45;laajennus][mrtr]
+- [Vanhentuneet ominaisuudet](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [Python SDK][deprecated]
+- [Microsoft Foundry &#45;kehittäjäyhteisö](https://github.com/modelcontextprotocol/python-sdk)
+- [Mitä seuraavaksi](https://aka.ms/foundrydevs)
+
+## Edellinen&#58;
+
+Käytännön toteutus [Valinnainen&#58;](../04-PracticalImplementation/README.md).
+Turvalliset uudelleenyritykset ja luotettavuuden sidecar&#45;mallit [käsittelee][sidecar] epävarman kirjoituksen tapausta tarkemmin ja palaa tähän oppituntiin&#46;
+Seuraava&#58;
+Tapaustutkimukset [Tapaustutkimukset](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

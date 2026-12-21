@@ -1,85 +1,94 @@
-# Executar exemplo
+# Autorização JWT local
 
-## Instalar dependências
+Esta lição tem como alvo [a especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Execute um servidor local que verifica um token de ensino assinado e seu escopo.
+
+## O que você vai aprender
+
+Gere um token, chame uma ferramenta protegida e explore um escopo rejeitado.
+
+## Pré-requisitos
+
+Use Node.js 26.14.0 LTS. Este exercício local com HS256 ensina a validação de tokens e
+verificações de escopo, não o OAuth de produção. Não o exponha publicamente nem reutilize seus
+tokens de ensino.
+Leia primeiro a [lição sobre autenticação](../../README.md) .
+
+## Configure e execute
+
+Neste diretório, instale as dependências e compile:
 
 ```sh
-npm install
-```
-
-## Compilar
-
-```sh
+npm ci
 npm run build
 ```
 
-## Gerar tokens
+Gere um segredo de assinatura no PowerShell e, em seguida, um token de curta duração:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Isso cria um token em um arquivo *.env*. O cliente irá ler a partir deste arquivo.
-
-## Executar o código
-
-Inicie o servidor com:
-
-```sh
 npm start
 ```
 
-Execute o cliente, em um terminal separado, com:
+O gerador armazena o token no `.env.token` arquivo ignorado sem
+imprimi-lo nem alterar `.env`. Gerar outro token substitui `.env.token`.
+Não compartilhe o token nem faça commit do arquivo. Restrinja o acesso ao arquivo usando
+as permissões do seu sistema operacional. O token expira após uma hora.
+Em sistemas POSIX, o gerador define permissões exclusivas para o proprietário antes de gravar,
+inclusive ao substituir um arquivo existente. No Windows, configure você mesmo a ACL do arquivo;
+os bits de modo POSIX não oferecem proteção por ACL no Windows.
+Em um segundo terminal neste diretório, execute `npm run client`. O cliente lê
+este token e fixa `2026-07-28`;
+o servidor verifica HS256, expiração, emissor, público, usuário e `User.Read` escopo
+em cada solicitação. Defina o mesmo `JWT_SECRET` ao reiniciar o servidor.
 
-```sh
-npm run client
-```
+O servidor escuta em `127.0.0.1:8000/mcp`, rejeita valores de Host/e Origin não confiáveis,
+e não mantém transportes de sessão. `process-files` recebe explicitamente sua lista de
+arquivos, em vez de persistir estado oculto por sessão. O cliente
+informa `Files processed: 3`: o exemplo conta os nomes fornecidos; ele não
+lê esses arquivos. Em `src/server.ts`altere o escopo obrigatório de `User.Read`
+para `User.Write`, recompile e reinicie para observar um `403`. Restaure o
+escopo original e recompile ao terminar.
 
-No terminal do servidor, você deve ver uma saída semelhante a:
+## Conceitos
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Um JSON Web Token (JWT) contém declarações, como o emissor e o público.
+HS256 assina o token usando um segredo compartilhado; um escopo identifica uma permissão.
+Este exercício local não é um servidor de autorização OAuth.
 
-e no terminal do cliente, você deve ver uma saída semelhante a:
+## Solução de problemas
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Se o cliente ou o script de verificação do token informar `Run npm run generate first`,
+execute `npm run generate` neste diretório para criar `.env.token`e tente novamente.
 
-### Alterando coisas
+Se o cliente receber `401`, gere um novo token com o mesmo `JWT_SECRET`
+usado pelo servidor em execução. Se a conexão for recusada, verifique se o servidor está em execução.
+Se a conexão for recusada.
 
-Vamos garantir que entendemos os escopos. Localize o arquivo *server.ts* e este código:
+## Execute os testes de regressão
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Execute `npm test` neste diretório para os testes de regressão de geração do token e do arquivo de token
+. O conjunto compartilhado de testes de validação em JavaScript também executa esses testes.
+O teste de permissões POSIX é ignorado no Windows e não valida ACLs do Windows.
 
-Isso indica que o token passado precisa ter "User.Read". Vamos alterar isso para "User.Write". Agora execute `npm run build` e reinicie o servidor com `npm start`. Você deve ver a autenticação falhar, pois não temos esse escopo (temos User.Read e Admin.Write):
+## Verifique sua compreensão
 
-O cliente agora diz
+Uma assinatura válida, por si só, concede acesso? Não. Este servidor também verifica
+as declarações do token e o escopo obrigatório.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Resumo
 
-e você pode ver no terminal do servidor que ele diz:
+O servidor verifica a assinatura do token, suas declarações e o escopo obrigatório.
 
-```text
-User exists
-```
+## Próximos passos
 
-e que não avança além deste ponto.
-
-Ou adicione este escopo "User.Write", execute `npm run generate` e execute novamente o cliente OU altere o código do servidor de volta.
+Continue para [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autoritativa. Para informações críticas, recomenda-se a tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

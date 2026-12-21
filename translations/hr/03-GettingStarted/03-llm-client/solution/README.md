@@ -1,4 +1,9 @@
-Evo rješenja za svaki runtime:
+# Rješenja za klijente modela
+
+Ova je lekcija usmjerena na [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Dovršite [lekciju o klijentu modela](../README.md), a zatim odaberite jezik.
+Primjeri usluge modela mogu zahtijevati račun i vjerodajnice.
 
 - [TypeScript](./typescript/README.md)
 - [Python](./python/README.md)
@@ -6,5 +11,9 @@ Evo rješenja za svaki runtime:
 - [Java](./java/README.md)
 - [Rust](./rust/README.md)
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za nesporazume ili pogrešna tumačenja koja mogu proizaći iz korištenja ovog prijevoda.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

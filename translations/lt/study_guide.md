@@ -1,356 +1,342 @@
-# Modelio konteksto protokolas (MCP) pradedantiesiems – studijų vadovas
+# MCP pradedančiųjų mokymosi vadovas
 
-Šis studijų vadovas pateikia apžvalgą apie saugyklos struktūrą ir turinį „Modelio konteksto protokolo (MCP) pradedantiesiems“ kursui. Naudokitės šiuo vadovu, kad efektyviai naršytumėte saugykloje ir maksimaliai išnaudotumėte prieinamus išteklius.
+Pereikite penkis etapus: nuo MCP supratimo iki integracijos kūrimo, apsaugos ir taikymo
+savo integraciją. Pradėkite nuo [pagrindinio README](./README.md), naudokite toliau pateiktą pamokų
+žemėlapį mokymuisi planuoti, o nežinomų terminų ieškokite
+[žodynėlyje](./00-Introduction/glossary.md) .
 
-## Saugyklos apžvalga
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Specifikacija ir susieti mokymo programos pradžios taškai buvo patikrinti
+2026 m. gruodžio 3 d. Nurodyta pamokos versija negarantuoja, kad ją palaiko kiekvienas
+išorinis kompiuteris ar paslauga; vadovaukitės tos pamokos suderinamumo pastabomis.
 
-Modelio konteksto protokolas (MCP) yra standartizuota sąveikos tarp DI modelių ir klientų programų sistema. Iš pradžių sukurta Anthropic, MCP dabar prižiūrima platesnės MCP bendruomenės per oficialią GitHub organizaciją. Ši saugykla pateikia išsamų kursą su praktiniais kodo pavyzdžiais C#, Java, JavaScript, Python ir TypeScript kalbomis, skirtą DI kūrėjams, sistemų architektams ir programinės įrangos inžinieriams.
+## Pasirinkite savo kelią
 
-## Vizualus kurso žemėlapis
+- **Jei MCP jums naujiena:** Pradėkite nuo [Supratimo](#stage-1-understand), tada pereikite prie
+  [Kūrimo](#stage-2-build), [Apsaugos](#stage-3-secure)ir
+  [Taikymo](#stage-4-apply) prieš pasirinkdami temą [Tolimesnės galimybės](#stage-5-go-further) .
+- **Pasirinktinis greitasis kelias:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Numatoma trukmė – 180–345 minutės (apie 3–6 valandas), neįskaitant parengimo.** Šiame kelyje
+  praleidžiamos kūrimo pamokos; prieš [2 etapą](#stage-2-build) grįžkite prie jų
+  prieš pasikliaudami LLM klientais, pagrindinių kompiuterių integracijomis ar nuotoliniais transportais.
+- **Jei jau sukūrėte vietinį serverį:** Patikrinkite Supratimo ir Kūrimo etapuose numatytus pasiekimus,
+  tada pradėkite nuo Apsaugos. Pasirinkite vieną kalbą, o ne visas realizacijas.
+- **Jei mokotės neturėdami prieigos prie debesijos:** Pereikite Supratimo etapą ir Kūrimo vietinio
+  serverio/bei kliento užduotis. Modelių teikėjo, tapatybės teikėjo ir
+  diegimo užduotims taikomi atskiri reikalavimai; nekurkite paslaugų
+  vien tam, kad galėtumėte skaityti mokymo programą.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Prieš pradedant
 
-## Saugyklos struktūra
+Supratimo etapui nereikia MCP patirties ar debesijos paskyros. Kūrimo etapui reikia mokėti
+redaguoti failą ir vykdyti terminalo komandą viena iš palaikomų kalbų.
+Naudokite [Darbo pradžios vadovą](./03-GettingStarted/README.md) tos kalbos
+vykdymo aplinkai, paketų tvarkyklei ir redaktoriui parengti. Kiekvieno pavyzdžio README faile pateikiamos
+jo priklausomybės ir komandos.
 
-Saugykla suskirstyta į dvylika pagrindinių sekcijų, kiekviena iš jų skirta skirtingiems MCP aspektams:
+„ [Pagrindinis kompiuteris](./00-Introduction/glossary.md#host) tvarko prieigą prie modelio ir teises;
+jo [klientai](./00-Introduction/glossary.md#client) bendrauja su
+[serveriais](./00-Introduction/glossary.md#server). Modelis gali pasiūlyti
+[įrankio](./00-Introduction/glossary.md#tool) iškvietimą, tačiau jis nėra MCP klientas.
+Prieš jungdami tikrus duomenis ar įrankius, galinčius juos keisti, pradėkite nuo vietinio skaičiuotuvo.
 
-1. **Įvadas (00-Introduction/)**
-   - Modelio konteksto protokolo apžvalga
-   - Kodėl standartizacija svarbi DI procesuose
-   - Praktiniai panaudojimo atvejai ir nauda
+**Lygiai apibūdina pradinius gebėjimus:** Pradedančiojo lygis reiškia, kad anksčiau nedirbote su MCP;
+vidutinis lygis – kad galite sukurti ir patikrinti vietinį įrankį; pažengusiojo lygis – kad
+taip pat galite jį išbandyti ir paaiškinti jo autorizavimo ribas.
 
-2. **Pagrindinės sąvokos (01-CoreConcepts/)**
-   - Klientų-serverių architektūra
-   - Pagrindiniai protokolo komponentai
-   - Pranešimų modeliai MCP
-   - Dabartinė specifikacija: [Kas pasikeitė MCP: 2026-07-28 specifikacija](./01-CoreConcepts/mcp-2026-07-28.md) — būsenos nepriklausomas protokolo branduolys, plėtinių sistema, ir Roots/Sampling/Logging funkcijų atšaukimas
+**Visi laikai yra planavimo įverčiai, o ne išmatuota užduočių trukmė.** Skirkite
+20–40 minučių sąvokų ar atvejo analizės skaitymui, 45–90 minučių įprastai
+praktinei pamokai ir 60–120 minučių pažangiai integracijai. Išimtys
+nurodytos toliau. Į laiką neįskaičiuotas vykdymo aplinkos diegimas, atsisiuntimai, debesijos išteklių parengimas
+ir trikčių šalinimas. Navigacijos rodyklės ir alternatyvūs sprendimai kitomis kalbomis
+nėra papildomos laiko trukmės pamokos.
 
-3. **Saugumas (02-Security/)**
-   - Grėsmės MCP pagrįstose sistemose
-   - Geriausios saugumo praktikos diegimui
-   - Autentifikacijos ir autorizacijos strategijos
-   - Praktinis [CIMD ir DCR autorizacijos pavyzdys](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Išsami saugumo dokumentacija**:
-     - MCP saugumo geriausios praktikos
-     - Azure turinio saugos įgyvendinimo vadovas
-     - MCP saugumo kontrolės ir technikos
-     - MCP geriausių praktikų greita nuoroda
-   - **Pagrindinės saugumo temos**:
-     - Promptų įterpimas ir įrankių užnuodijimo atakos
-     - Sesijos užgrobtis ir „confused deputy“ problemos
-     - Žetonų persiuntimo pažeidžiamumai
-     - Pernelyg didelės leidimų teisės ir prieigos valdymas
-     - Tiekimo grandinės saugumas DI komponentams
-     - Microsoft Prompt Shields integracija
+## Penkių etapų mokymosi kelias
 
-4. **Pradžia (03-GettingStarted/)**
-   - Aplinkos paruošimas ir konfigūravimas
-   - Pirmųjų MCP serverių ir klientų kūrimas
-   - Integracija su esamomis programomis
-   - Įtrauktos skiltys:
-     - Pirmoji serverio įgyvendinimo versija
-     - Klientų kūrimas
-     - LLM kliento integracija
-     - VS Code integracija
-     - Server-Sent Events (SSE) serveris
-     - Pažangus serverio naudojimas
-     - HTTP srautinis perdavimas
-     - DI įrankių komplekto integracija
-     - Testavimo strategijos
-     - Diegimo gairės
+| Etapas | Tikslas | Galite pereiti toliau, kai gebate... |
+| --- | --- | --- |
+| [1. Suprasti](#stage-1-understand) | Paaiškinti protokolą ir jo ribas | Atskirti pagrindinį kompiuterį, klientą, serverį, įrankį, išteklių ir raginimą. |
+| [2. Kurti](#stage-2-build) | Paleisti ir patikrinti vietinį serverį bei klientą | Iškviesti įrankį, patikrinti jo argumentus ir rezultatą bei paaiškinti transportą. |
+| [3. Apsaugoti](#stage-3-secure) | Apsaugoti prieigą prieš bendrinant integraciją | Atskirti autentifikavimą nuo autorizavimo ir atmesti neleistiną operaciją. |
+| [4. Taikyti](#stage-4-apply) | Išbandyti ir naudoti integraciją realiame scenarijuje | Parodyti sėkmingą testą, paaiškinti nesėkmę ir pagrįsti diegimo kontrolės priemones. |
+| [5. Gilintis](#stage-5-go-further) | Pasirinkti specializaciją arba prisidėti prie projekto | Užbaigti pasirinktą kryptį ir aprašyti jos prielaidas bei apribojimus. |
 
-5. **Praktinė įgyvendinimas (04-PracticalImplementation/)**
-   - SDK naudojimas skirtingose programavimo kalbose
-   - Derinimo, testavimo ir patikros metodikos
-   - Pakartotinai naudojamų promptų šablonų ir darbo srautų kūrimas
-   - Pavyzdiniai projektai su įgyvendinimo pavyzdžiais
+Kiekviena pamoka turi vieną **pagrindinį etapą** toliau. Aplankų numeriai nekinta:
+mokymosi tvarka nebūtinai sutampa su katalogų tvarka. Pagalbiniai pavyzdžių ir sprendimų
+README failai priklauso tam pačiam etapui kaip ir pagrindinė pamoka. Nuorodomis ir
+žodynėliu galima naudotis bet kuriame etape.
 
-6. **Pažangios temos (05-AdvancedTopics/)**
-   - Konteksto inžinerijos technikos
-   - Foundry agento integracija
-   - Daugi režimo DI darbo srautai
-   - OAuth2 autentifikacijos demonstracijos
-   - Veiksmingo laiko paieškos galimybės
-   - Veiksmingo laiko srautinimas
-   - Root kontekstų įgyvendinimas
-   - Maršruto atrankos strategijos
-   - Imties ėmimo (sampling) metodai
-   - Skalavimo metodikos
-   - Saugumo aspektai
-   - Entra ID saugumo integracija
-   - Internetinės paieškos integracija
-   - Konkurencinė daugiagentė logika (debatai)
+## 1 etapas: Suprasti
 
-7. **Bendruomenės indėliai (06-CommunityContributions/)**
-   - Kaip prisidėti prie kodo ir dokumentacijos
-   - Bendradarbiavimas per GitHub
-   - Bendruomenės vedamos patobulinimų ir atsiliepimų iniciatyvos
-   - Naudojant įvairius MCP klientus (Claude Desktop, Cline, VSCode)
-   - Darbas su populiariais MCP serveriais, įskaitant vaizdų generavimą
+**Pradinės žinios:** MCP patirties nereikia. **Lygis:** Pradedančiojo.
+Skaitykite šia tvarka; naudokite žodynėlį kaip žinyną, o ne kaip medžiagą, kurią reikia išmokti mintinai.
 
-8. **Pamokos iš ankstyvosios taikymo (07-LessonsfromEarlyAdoption/)**
-   - Tikri realizacijos atvejai ir sėkmės istorijos
-   - MCP pagrįstų sprendimų kūrimas ir diegimas
-   - Tendencijos ir ateities kelrodė žemėlapis
-   - **Microsoft MCP serverių vadovas**: Išsamus vadovas 10 gamybai paruoštų Microsoft MCP serverių, įskaitant:
-     - Microsoft Learn Docs MCP serveris
-     - Azure MCP serveris (15+ specializuotų jungčių)
-     - GitHub MCP serveris
-     - Azure DevOps MCP serveris
-     - MarkItDown MCP serveris
-     - SQL Server MCP serveris
-     - Playwright MCP serveris
-     - Dev Box MCP serveris
-     - Microsoft Foundry MCP serveris
-     - Microsoft 365 Agents Toolkit MCP serveris
+| Eilė | Pamoka | Numatoma trukmė |
+| --- | --- | --- |
+| 1 | [00 Įvadas](./00-Introduction/README.md) | 20–40 min. |
+| 2 | [01 Pagrindinės sąvokos](./01-CoreConcepts/README.md) | 20–40 min. |
+| 3 | [2026-07-28 specifikacija](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 min. |
 
-9. **Geriausios praktikos (08-BestPractices/)**
-   - Veiklos derinimas ir optimizacija
-   - Atsparių gedimams MCP sistemų projektavimas
-   - Testavimo ir atsparumo strategijos
+**Kontrolinis taškas:** Apibūdinkite, kaip pagrindinis kompiuteris naudoja klientą serveriui iškviesti, ir pateikite po
+vieną [ištekliaus](./00-Introduction/glossary.md#resource),
+[raginimo](./00-Introduction/glossary.md#prompt)ir įrankio pavyzdį. Paaiškinkite, kodėl įrankio
+aprašas nesuteikia teisės jį vykdyti. Tęskite kūrimo etapą.
 
-10. **Atvejų analizės (09-CaseStudy/)**
-    - **Septynios išsamios atvejų analizės**, demonstruojančios MCP universalumą įvairiose situacijose:
-    - **Azure AI kelionių agentai**: Daugiagentinė orchestracija su Azure OpenAI ir DI paieška
-    - **Azure DevOps integracija**: Darbo eigos procesų automatizavimas su YouTube duomenų atnaujinimais
-    - **Veiksmingas laiko dokumentų gavimas**: Python konsolės klientas su HTTP srautinimu
-    - **Interaktyvus studijų plano generatorius**: Chainlit žiniatinklio programa su pokalbių DI
-    - **Dokumentacija redaktoriuje**: VS Code integracija su GitHub Copilot darbo srautais
-    - **Azure API valdymas**: Įmonių API integracija su MCP serverio kūrimu
-    - **GitHub MCP registras**: Ekosistemos vystymas ir agentinė integracijos platforma
-    - Įgyvendinimo pavyzdžiai apimantys įmonių integraciją, kūrėjų produktyvumą ir ekosistemų plėtrą
+## 2 etapas: Kurti
 
-11. **Praktinis dirbtuvės kursas (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Išsamus praktinis dirbtuvių kursas derinant MCP su DI įrankių paketu
-    - Protingų programų kūrimas, jungiant DI modelius su realaus pasaulio įrankiais
-    - Praktiniai moduliai apimantys pagrindus, individualų serverio kūrimą ir gamybos diegimo strategijas
-    - **Dirbtuvių struktūra**:
-      - Dirbtuvės 1: MCP serverio pagrindai
-      - Dirbtuvės 2: Pažangus MCP serverio kūrimas
-      - Dirbtuvės 3: DI įrankių komplekto integracija
-      - Dirbtuvės 4: Gamybos diegimas ir skalavimas
-    - Mokymasis per laboratorinius darbus su žingsnis po žingsnio instrukcijomis
+**Pradinės žinios:** Supratimo etapo kontrolinis taškas ir viena sukonfigūruota programavimo aplinka.
+**Lygis:** Pradedančiojo. Pradėkite nuo
+[aplinkos parengimo](./03-GettingStarted/README.md), tada laikykitės pagrindinės eilės.
+LLM klientui reikalinga pamokoje aprašyta teikėjo konfigūracija;
+nedėkite prisijungimo duomenų į šaltinio failus.
 
-12. **MCP serverių duomenų bazės integracijos laboratorijos (11-MCPServerHandsOnLabs/)**
-    - **Išsamus 13 laboratorijų mokymosi kelias** gamybai paruoštų MCP serverių kūrimui su PostgreSQL integracija
-    - **Realios mažmeninės prekybos analizės įgyvendinimas** naudojant Zava Retail atvejį
-    - **Verslo lygio modeliai**, įskaitant Row Level Security (RLS), semantinę paiešką ir daugiatentinę duomenų prieigą
-    - **Pilna laboratorijų struktūra**:
-      - **Laboratorijos 00-03: Pagrindai** - Įvadas, architektūra, saugumas, aplinkos paruošimas
-      - **Laboratorijos 04-06: MCP serverio kūrimas** - Duomenų bazės dizainas, MCP serverio įgyvendinimas, įrankių kūrimas
-      - **Laboratorijos 07-09: Pažangios funkcijos** - Semantinė paieška, testavimas ir derinimas, VS Code integracija
-      - **Laboratorijos 10-12: Gamyba ir geriausios praktikos** - Diegimas, stebėsena, optimizavimas
-    - **Naudotos technologijos**: FastMCP sistema, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Mokymosi rezultatai**: Gamybai paruošti MCP serveriai, duomenų bazės integravimo modeliai, DI pagrįsta analizė, įmonių saugumas
+| Eilė | Pamoka | Numatoma trukmė |
+| --- | --- | --- |
+| 1 | [03.01 Pirmasis serveris](./03-GettingStarted/01-first-server/README.md) | 45–90 min. |
+| 2 | [03.02 Klientas](./03-GettingStarted/02-client/README.md) | 45–90 min. |
+| 3 | [03.03 Klientas su LLM](./03-GettingStarted/03-llm-client/README.md) | 45–90 min. |
+| 4 | [03.04 VS Code integracija](./03-GettingStarted/04-vscode/README.md) | 45–90 min. |
+| 5 | [03.05 stdio transportas](./03-GettingStarted/05-stdio-server/README.md) | 45–90 min. |
+| 6 | [03.06 Srautinis HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 min. |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 min. |
+| Pasirinktinai | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 min. |
+| Pasirinktinai | [03.12 MCP pagrindinių kompiuterių konfigūravimas](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 min. |
+| Pasirinktinai – reikia debesijos | [03.16 Kas yra Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, mokami ištekliai) | 30–45 min. |
 
-13. **Įrankiai (12-tooling/)**
-    - Sužinokite, kaip naudoti MCP Copilot programoje ir kituose įrankiuose
+03.02 pamokoje [išsamūs klientų pavyzdžiai](./03-GettingStarted/02-client/complete_examples.md)
+yra pasirenkama pagalbinė medžiaga, o ne dar vienas pagrindinis žingsnis, kuriam reikia skirti laiko.
 
-## Papildomi ištekliai
+Pasirenkamos pamokos – tai alternatyvi pagrindinio kompiuterio/įrankių praktika, o ne būtina sąlyga
+visoms vėlesnėms pamokoms. Atsižvelkite į nurodytus redaktoriaus ir paskyros reikalavimus.
+Jei neturite modelių teikėjo paskyros, pirmiausia atlikite vietinio serverio ir/kliento
+bei transporto užduotis, o prie LLM užduoties grįžkite vėliau.
 
-Saugykloje yra papildomi ištekliai:
+Naudodami Inspector, pasirinkite pataisytą 2.18.0 versiją ir šiuolaikinį protokolą.
+Jei jūsų registre šios versijos nėra,
+[Inspector vadove](./03-GettingStarted/13-mcp-inspector/README.md) pateikiama nuoroda į alternatyvą – iš šaltinio sukurtą CLI. Nenaudokite paveiktos 2.17.0 versijos.
+šaltinio kodo pagrindu sukurtą CLI alternatyvą. Nenaudokite paveiktos 2.17.0 versijos.
 
-- **Vaizdų aplankas**: Pateikiami diagramos ir iliustracijos, naudojamos viso kurso metu
-- **Vertimai**: Daugakalbė palaikymas su automatiniais dokumentacijos vertimais
-- **Oficialūs MCP ištekliai**:
-  - [MCP dokumentacija](https://modelcontextprotocol.io/)
-  - [MCP specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub saugykla](https://github.com/modelcontextprotocol)
+**Kontrolinis taškas:** Iškvieskite skaičiuotuvą per klientą, patikrinkite rezultatą
+ir paaiškinkite skirtumą tarp [stdio](./00-Introduction/glossary.md#stdio) ir
+[srautinio HTTP](./00-Introduction/glossary.md#streamable-http).
+Jei naudinga, jau dabar atlikite vietines patikras iš [03.08 Testavimas](./03-GettingStarted/08-testing/README.md)
+pamokos; jos pagrindinis etapas yra Taikymas. Neautentifikuotus pavyzdžius naudokite tik vietoje,
+o prieš naudodami jautrius duomenis ar bendrindami serverį tęskite Apsaugos etapą.
 
-## Kaip naudotis šia saugykla
+## 3 etapas: Apsaugoti
 
-1. **Sekantis mokymasis**: Sekite skyrius tvarka (nuo 00 iki 11) struktūruotam mokymuisi.
-2. **Kalbos specifinis fokusas**: Jei domina konkreti programavimo kalba, tyrinėkite pavyzdžių katalogus, skirtus jūsų pageidaujamai kalbai.
-3. **Praktinis įgyvendinimas**: Pradėkite nuo „Pradžia“ skyriaus, kad pasiruoštumėte aplinką ir sukurtumėte pirmą MCP serverį ir klientą.
-4. **Pažangus tyrinėjimas**: Įvalgius pagrindus, gilinkitės į pažangias temas ir plėskite žinias.
-5. **Bendruomenės įsitraukimas**: Įsijunkite į MCP bendruomenę per GitHub diskusijas ir Discord kanalus, kad bendrautumėte su ekspertais ir kolegomis kūrėjais.
+**Pradinės žinios:** Kūrimo etapo kontrolinis taškas. **Lygis:** Praktinėms užduotims reikia vidutinio lygio žinių;
+su saugumo apžvalga gali susipažinti ir pradedantieji. Pagalbiniai skaitiniai
+turi atskirai nurodytus lygius.
+Prieš įtraukdami prisijungimo duomenis į programą perskaitykite apžvalgą.
 
-## MCP klientai ir įrankiai
+| Eilė | Pamoka | Numatoma trukmė |
+| --- | --- | --- |
+| 1 | [02 Saugumo apžvalga](./02-Security/README.md) | 20–40 min. |
+| 2 | [03.11 Paprastasis autentifikavimas](./03-GettingStarted/11-simple-auth/README.md) | 60–120 min. |
+| 3 | [05 OAuth autorizavimas](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 min. |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 min. |
 
-Kursas apima įvairius MCP klientus ir įrankius:
+Entra užduočiai reikia nuomininko/programos konfigūracijos, aprašytos jos
+README faile. Jei neturite reikiamos prieigos, susipažinkite su projektu nieko neparengę.
+Pagrindinis autentifikavimas arba atskira
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) demonstracija nėra MCP HTTP autorizavimo srauto pakaitalas.
+MCP HTTP autorizavimo srauto pakaitalas.
 
-1. **Oficialūs klientai**:
-   - Visual Studio Code 
-   - MCP Visual Studio Code aplinkoje
-   - Claude Desktop
-   - Claude VSCode aplinkoje
-   - Claude API
+Pagal poreikį naudokite šiuos pagalbinius skaitinius; visi jie priklauso Apsaugos etapui. Įmonės
+kontroliniai sąrašai yra pasirenkami žinynai, o ne būtina sąlyga pirmajam vietiniam serveriui sukurti.
 
-2. **Bendruomenės klientai**:
-   - Cline (terminalinis)
-   - Cursor (kodo redaktorius)
-   - ChatMCP
-   - Windsurf
+| Skaitinys arba užduotis | Lygis | Numatoma trukmė |
+| --- | --- | --- |
+| [Geriausios saugumo praktikos](./02-Security/mcp-security-best-practices.md) | Nuo vidutinio iki pažengusiojo | 30 min. |
+| [Saugumo kontrolės priemonės](./02-Security/mcp-security-controls.md) | Pažengusiojo | 40 min. |
+| [Trumpasis geriausių praktikų žinynas](./02-Security/mcp-best-practices.md) | Vidutinio | 30 min. |
+| [Azure Content Safety sąvokos](./02-Security/azure-content-safety.md) | Nuo pradedančiojo iki vidutinio | 20 min. |
+| [Azure Content Safety realizacijos](./02-Security/azure-content-safety-implementation.md) (projektavimo žinynas) | Vidutinio | 20 min. |
+| [CIMD ir pasenusio DCR palyginimas](./02-Security/samples/cimd-dcr-auth/README.md) | Pažengusiojo | 60–120 min. |
 
-3. **MCP valdymo įrankiai**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) aprašo
+kliento metaduomenis; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+yra pasenusi registravimo alternatyva.
 
-## Populiarūs MCP serveriai
+**Kontrolinis taškas:** Paaiškinkite [autentifikavimo](./00-Introduction/glossary.md#authentication)
+ir [autorizavimo skirtumą](./00-Introduction/glossary.md#authorization); nustatykite, kuriai paslaugai skirtas prieigos žetonas, ir pademonstruokite, kad
+vietinėje užduotyje atmetama neautorizuota užklausa. OAuth ir Entra pamokos yra
+šiame etape, nors saugomos 05 modulyje. Prieš diegimo pamoką ir bet kokią nuo tapatybės priklausančią
+tolesnio mokymosi integraciją grįžkite prie jų.
+ir bet kokią nuo tapatybės priklausančią tolesnio mokymosi integraciją.
 
-Saugykla pristato įvairius MCP serverius, įskaitant:
+## 4 etapas: Taikyti
 
-1. **Oficialūs Microsoft MCP serveriai**:
-   - Microsoft Learn Docs MCP serveris
-   - Azure MCP serveris (15+ specializuotų jungčių)
-   - GitHub MCP serveris
-   - Azure DevOps MCP serveris
-   - MarkItDown MCP serveris
-   - SQL Server MCP serveris
-   - Playwright MCP serveris
-   - Dev Box MCP serveris
-   - Microsoft Foundry MCP serveris
-   - Microsoft 365 Agents Toolkit MCP serveris
+**Pradinės žinios:** Apsaugos etapo kontrolinis taškas. **Lygis:** Vidutinio.
+Grįžkite į 03 modulį ir mokykitės testavimo bei diegimo, tada pritaikykite įgūdžius
+04 modulyje, 08 modulyje aptarkite patikimumą ir pasirinkite atvejo analizę iš 09 modulio.
+Diegimui reikia pamokoje nurodytų konkrečios platformos išankstinių sąlygų, be to, jis gali
+kainuoti; diegimo projektas dar neįrodo, kad aplinka yra parengta.
 
-2. **Oficialūs atspirties serveriai**:
-   - Failų sistema
-   - Fetch
-   - Atmintis
-   - Sekvencinis mąstymas
+| Eilė | Pamoka | Numatoma trukmė |
+| --- | --- | --- |
+| 1 | [03.08 Testavimas](./03-GettingStarted/08-testing/README.md) | 45–90 min. |
+| 2 | [03.09 Diegimas](./03-GettingStarted/09-deployment/README.md) | 60–120 min. |
+| 3 | [04 Praktinis įgyvendinimas](./04-PracticalImplementation/README.md) | 60–120 min. |
+| 4 | [04 Puslapiavimas](./04-PracticalImplementation/pagination/README.md) | 45–90 min. |
+| Pasirenkama praktika | [04 Spartinimas podėlyje](./04-PracticalImplementation/caching/README.md) | 30–45 min. |
+| 5 | [08 Geriausios praktikos](./08-BestPractices/README.md) | 20–40 min. |
+| Pasirenkama praktika | [08 Patikimumo šalutiniai procesai](./08-BestPractices/reliability-sidecars/README.md) | 60–120 min. |
+| Pasirenkama praktika | [08 Įrankių projektavimas](./08-BestPractices/tool-design/README.md) | 60–90 min. |
+| 6 | [09 Atvejų analizių apžvalga](./09-CaseStudy/README.md) | 20–40 min. |
 
-3. **Vaizdų generavimas**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Pagrindines praktines užduotis atlikę pasirinkite atvejo analizę. Tai alternatyvos, o ne
+reikalavimas įdiegti visas nurodytas paslaugas:
 
-4. **Kūrimo įrankiai**:
-   - Git MCP
-   - Terminalo valdymas
-   - Kodo asistentas
+| Atvejo analizė | Numatoma trukmė |
+| --- | --- |
+| [Kelionių agentai](./09-CaseStudy/travelagentsample.md) | 20–40 min. |
+| [Azure DevOps ir YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 min. |
+| [Dokumentacijos paieška, mokymosi planai ir redaktoriaus integracija](./09-CaseStudy/docs-mcp/README.md) | 45–90 min. |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 min. |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 min. |
+| [Social publishing](./09-CaseStudy/publora-social-publishing.md) | 20–40 min. |
 
-5. **Specializuoti serveriai**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira ir Confluence
+**Kontrolinis etapas:** Atlikite pasirinkto pavyzdžio patikras, paaiškinkite vieną numatomą
+nesėkmę ir nustatykite jos išorinių paslaugų bei teisių reikalavimus.
+Prieš bendrindami grįžkite į „Secure“ ir pakartokite testavimą pakeitę
+konfigūraciją. Tęskite vieną iš papildomo gilinimosi krypčių; nebūtina įgyvendinti jų visų.
 
-## Prisidėjimas
+## 5 etapas: gilinkitės
 
-Ši saugykla kviečia bendruomenės indėlį. Žr. Bendruomenės indėlių skyrių, kaip veiksmingai prisidėti prie MCP ekosistemos.
+**Pradinis lygis:** Taikykite kontrolinio etapo reikalavimus ir toliau nurodytus krypties reikalavimus.
+Rinkitės temas pagal savo tikslą, o ne skaitykite visas išplėstines pamokas
+katalogo tvarka. Skaitymai susieti su įgyvendinimais per [išplėstinių temų rodyklę](./05-AdvancedTopics/README.md)
+ir [pavyzdžių rodyklę](./05-AdvancedTopics/samples/README.md) ; OAuth ir Entra temos lieka „Secure“ dalyje.
+Šios rodyklės susieja skaitymus su jų įgyvendinimais.
 
-----
+### Išplėskite savo įgyvendinimą
 
-*Šis studijų vadovas paskutinį kartą atnaujintas 2026 m. rugsėjo 9 d. Jis atspindi MCP
-Specifikaciją `2026-07-28`, dabartinį protokolo atnaujinimą. Kai kurie praktiniai
-pavyzdžiai yra aiškiai versijuoti `2025-11-25`, tuo tarpu jų SDK ir įrankiai
-naudoja būsenos nepriklausomas protokolo API.*
+**Lygis:** Pažengusiųjų. Pradėkite nuo savo išbandyto vietinio serverio.
+Teikėjų naudojamoms temoms reikia kiekvienoje pamokoje nurodytų kredencialų ir
+išteklių; tiesioginis generavimas teikėjų aplinkoje nėra nebenaudojama MCP Sampling funkcija.
+Tiesioginio generavimo pratimui pasirinkite palaikomą diegimo aplinką, suderinamą
+su Responses API ir samprotavimo pastangų nustatymais. Peržiūrėkite pamokos
+reikalavimus ir išlaidas; vietiniams testams debesijos paskyros nereikia.
+
+| Pamoka | Papildomi reikalavimai arba dėmesio sritis | Numatoma trukmė |
+| --- | --- | --- |
+| [03.10 Išplėstinis serverio naudojimas](./03-GettingStarted/10-advanced/README.md) | Įrankiai, ištekliai ir raginimai | 60–120 min. |
+| [03.14 Paklauskite naudotojo arba modelio (perkelta)](./03-GettingStarted/14-sampling/README.md) | Palikta senoms žymelėms; nukreipia į 3.18 (paklausti naudotojo) ir 5.6 arba 3.3 (paklausti modelio) | 5 min. |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Suderinama prieglobos aplinka su Apps palaikymu | 60–120 min. |
+| [03.16 Kas yra Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (pasirenkama – reikia debesijos) | Azure prenumerata ir Foundry projektas su įrankių rinkiniu (mokami ištekliai) | 30–45 min. |
+| [03.17 Būsenos neturinčios užklausos ir aiškios nuorodos](./03-GettingStarted/17-stateless-core/README.md) | Pirmosios serverio/kliento pamokos; Python, TypeScript arba C# (Java ir Rust perkėlimai apima tik pagrindinius mainus); debesijos nereikia | 45–60 min. |
+| [03.18 Kelių etapų naudotojo įvestis](./03-GettingStarted/18-multi-round-trip/README.md) | Būsenos neturinčios užklausos; Python, TypeScript arba C#; nejautrūs vietiniai duomenys; Python URL režimas ir su juo suderinamas Java URL režimo klientas | 45–60 min. |
+| [03.19 Prenumeratos ir pakeitimų įvykiai](./03-GettingStarted/19-subscriptions/README.md) | Būsenos neturinčios užklausos ir spartinimo laboratorinis darbas; tik Python; debesijos nereikia | 30–45 min. |
+| [03.20 Perkelkite lapkričio mėnesio partnerį ir įrodykite, kuris protokolas veikė](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Būsenos neturinčios užklausos; Python laboratorinis darbas ir perkėlimo kortelės Python, TypeScript, C#, Java ir Rust; debesijos nereikia | 60–75 min. |
+| [05 Azure integravimas](./05-AdvancedTopics/mcp-integration/README.md) | Azure konfigūracija darbui su veikiančia aplinka | 60–120 min. |
+| [05 Multimodalumas](./05-AdvancedTopics/mcp-multi-modality/README.md) | Modelio/teikėjo pasirinktos medijos palaikymas | 60–120 min. |
+| [05 OAuth diegimo projektavimo priedas](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (pasirenkama) | [Vietinė OAuth pamoka](./05-AdvancedTopics/mcp-oauth2-demo/README.md) ir [atvejų analizės](./09-CaseStudy/README.md) | 60–120 min. |
+| [05 Aiškus kontekstas](./05-AdvancedTopics/mcp-root-contexts/README.md) | Išteklių URI ir autorizavimas | 60–120 min. |
+| [05 Maršrutizavimas](./05-AdvancedTopics/mcp-routing/README.md) | Užklausų apdorojimas ir įrankių schemos | 60–120 min. |
+| [05 Tiesiogiai iškvieskite modelį](./05-AdvancedTopics/mcp-sampling/README.md) | Aiški modelio teikėjo konfigūracija, išlaidų ribos ir sutikimas | 60–120 min. |
+| [05 Mastelio didinimas](./05-AdvancedTopics/mcp-scaling/README.md) | Taikykite patikimumo ir diegimo pamokas | 60–120 min. |
+| [05 Saugumo stiprinimas](./05-AdvancedTopics/mcp-security/README.md) | Pirmiausia peržiūrėkite „Secure“ | 60–120 min. |
+| [05 Žiniatinklio paieškos įrankio pavyzdys](./05-AdvancedTopics/web-search-mcp/README.md) | SerpAPI kredencialai paieškai realiuoju laiku | 60–120 min. |
+| [05 Srautinė transliacija realiuoju laiku](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP ir atšaukimas | 60–120 min. |
+| [05 Paieška realiuoju laiku](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Paieškos eiga ir rezultatų apdorojimas | 60–120 min. |
+| [05 Foundry agento integravimas](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Foundry konfigūracija integravimui su veikiančia aplinka | 60–120 min. |
+| [05 Konteksto inžinerija](./05-AdvancedTopics/mcp-contextengineering/README.md) | Aiškus kontekstas ir įrankių rezultatai | 60–120 min. |
+| [05 Pasirinktiniai transportai](./05-AdvancedTopics/mcp-transport/README.md) | Standartiniai transportai ir JSON-RPC | 60–120 min. |
+| [05 Protokolo funkcijos](./05-AdvancedTopics/mcp-protocol-features/README.md) | Aptikimas, metaduomenys ir klaidos | 60–120 min. |
+| [05 Adversarinis kelių agentų samprotavimas](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agentų orkestravimas ir ribota prieiga prie įrankių | 60–120 min. |
+| [05.18 Priglobtas agentas su Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (pasirenkama – reikia debesijos) | 03.16 pamoka; Azure prenumerata, Foundry projektas su įrankių rinkiniu ir įdiegtas modelis (mokami ištekliai); tik Python arba .NET | 60–90 min. |
+| [05.19 Beta plėtiniai: Skills, Server Cards ir Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (pasirenkama) | Protokolo funkcijos; tik Python; vietinis Events bandomasis duomenų rinkinys apklausos režimui | 45–60 min. |
+| [05.20 Tasks plėtinys: grąžinkite užduotį, o ne pažadą](./05-AdvancedTopics/mcp-tasks/README.md) | Protokolo funkcijos; Python arba C#; vietinė užduočių saugykla | 60–75 min. |
+| [05.21 Vartų strategija: autorizuokite užklausą, kurią vartai iš tikrųjų persiunčia](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Būsenos neturinčios užklausos ir OAuth pagrindai; Python arba TypeScript; vietinis išdavėjas; pasirinktinė APIM strategija netaikoma | 75–90 min. |
+| [05.22 Įmonės autentifikavimas: kas išdavė šį atpažinimo ženklą ir kam?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth pagrindai ir [saugumo pamoka](./02-Security/README.md); Python arba TypeScript; tik vietiniai išdavėjai, be Entra ar Okta nuomininko | 60–90 min. |
+
+### Mokykitės iš bendruomenės
+
+**Lygis:** Vidutinio lygio. Atsineškite konkretų klausimą arba nedidelį pakeitimą aptarti.
+Perskaitykite 06, tada 07; serverių vadovą naudokite kaip nuorodą, o ne kaip patvirtinimą
+kiekvienai išvardytai integracijai.
+
+| Pamoka | Numatoma trukmė |
+| --- | --- |
+| [06 Bendruomenės indėlis](./06-CommunityContributions/README.md) | 20–40 min. |
+| [06 Aptikimas nėra tas pats, kas pasitikėjimas](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 min. |
+| [07 Ankstyvojo diegimo pamokos](./07-LessonsfromEarlyAdoption/README.md) | 20–40 min. |
+| [07 Microsoft MCP serverių vadovas](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 min. |
+
+### Sukurkite visą darbo eigą
+
+**Lygis:** Vidutinio lygio. Laikykitės
+[10 modulio reikalavimų](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+dėl Python, Git, redaktoriaus ir pasirinkto naršyklės/modelio pratimų.
+Atlikite laboratorinius darbus nurodyta tvarka:
+
+| Laboratorinis darbas | Numatoma trukmė |
+| --- | --- |
+| [10.1 Naršykite modelius ir agentus](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 min. |
+| [10.2 Prijunkite naršyklės agentą](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 min. |
+| [10.3 Sukurkite orų serverį](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 min. |
+| [10.4 Automatizuokite kūrimo darbo eigą](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 min. |
+
+### Pridėkite duomenų bazės paiešką
+
+**Lygis:** Pažengusiųjų. Naudokite
+[duomenų bazės ir RAG laboratorinių darbų apžvalgą](./11-MCPServerHandsOnLabs/README.md)
+norėdami pasirinkti neprisijungus atliekamus pratimus arba sukonfigūruotą PostgreSQL/Azure darbą.
+Išmokite [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+ir [įterpinių](./00-Introduction/glossary.md#embedding) kaip taikomųjų programų sąvokų,
+o ne kaip papildomų MCP primityvų. Atlikite laboratorinius darbus iš eilės; jie kuria vieną programą.
+
+| Laboratorinis darbas | Numatoma trukmė |
+| --- | --- |
+| [11.00 Įvadas](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 min. |
+| [11.01 Architektūra](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 min. |
+| [11.02 Saugumas](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 min. |
+| [11.03 Sąranka](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 min. |
+| [11.04 Duomenų bazė](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 min. |
+| [11.05 MCP serveris](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 min. |
+| [11.06 Įrankiai](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 min. |
+| [11.07 Semantinė paieška](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 min. |
+| [11.08 Testavimas](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 min. |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 min. |
+| [11.10 Diegimas](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 min. |
+| [11.10 Pasirenkama: dvi tikros kopijos](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 min. |
+| [11.11 Stebėsena](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 min. |
+| [11.12 Geriausios praktikos](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 min. |
+
+### Išbandykite kitą prieglobos aplinką
+
+**Lygis:** Vidutinio lygio. Naudokite
+[įrankių apžvalgą](./12-tooling/README.md) ir prieš prijungdami serverį patikrinkite prieglobos aplinkos palaikomą
+protokolo versiją ir teisių modelį.
+
+| Pamoka | Numatoma trukmė |
+| --- | --- |
+| [12.01 MCP programėlėje GitHub Copilot](./12-tooling/01-copilot-app/README.md) | 45–90 min. |
+
+**Kontrolinis etapas:** Paaiškinkite, ką suteikia pasirinkta kryptis, jei įmanoma, pakartokite jos vietinį
+pratimą ir atskirkite vietinius bandomuosius duomenis nuo veikimo su tikru teikėju.
+Grįžkite į „Testing“ ir „Secure“, kai keičiate transportus,
+kredencialus, prieigą prie duomenų ar šalutinius veiksmus.
+
+## Mokykitės toliau
+
+Naudokite [žodynėlį](./00-Introduction/glossary.md) sąvokų apibrėžtims,
+[oficialią MCP dokumentaciją](https://modelcontextprotocol.io/) protokolo gairėms, o
+MCP GitHub organizaciją [— SDK ir specifikacijos kūrimui.](https://github.com/modelcontextprotocol)
+Norėdami prisidėti nedideliu patobulinimu, vadovaukitės
+
+bendruomenės indėlio gairėmis
+[bendruomenės indėlio gairėmis](./06-CommunityContributions/README.md).
+Mokymo programoje yra konkrečioms kalboms skirtų pavyzdžių, šaltinio kodo iliustracijų ir
+automatiškai sugeneruotų vertimų; pradėdami keisti šaltinio kodą, remkitės pamoka anglų kalba ir jos pavyzdžio
+README failu.
 
 ---
 

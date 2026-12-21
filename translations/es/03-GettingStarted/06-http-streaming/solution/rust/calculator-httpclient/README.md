@@ -49,7 +49,6 @@ El cliente selecciona explícitamente el modo de descubrimiento. El SDK envía l
 y las capacidades del cliente en `_meta` de cada solicitud, además de los encabezados estándar
 `Mcp-Method` y `Mcp-Name`. No se usa ningún intercambio de inicialización ni ID de sesión.
 
-
 ## -4- Probar el ejemplo
 
 ```bash

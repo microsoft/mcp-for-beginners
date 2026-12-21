@@ -1,142 +1,81 @@
-# اس نمونے کو چلانا
+# HTTP پر MCP کی پیش رفت اسٹریم کریں
 
-یہاں بتایا گیا ہے کہ کلاسک HTTP اسٹریمنگ سرور اور کلائنٹ، اور MCP اسٹریمنگ سرور اور کلائنٹ کو Python کے ذریعے کیسے چلایا جائے۔
+یہ سبق ہدف رکھتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### جائزہ
+ایک مقامی HTTP سرور اور کلائنٹ چلائیں جو ٹول کال کے دوران پیش رفت کی اطلاع دیں۔
 
-- آپ ایک MCP سرور سیٹ اپ کریں گے جو آئٹمز کو پروسیس کرتے وقت کلائنٹ کو پروگریس نوٹیفکیشنز بھیجے گا۔
-- کلائنٹ ہر نوٹیفکیشن کو حقیقی وقت میں دکھائے گا۔
-- یہ گائیڈ پیشگی ضروریات، سیٹ اپ، چلانے اور خرابیوں کو دور کرنے کا احاطہ کرتا ہے۔
+## آپ کیا سیکھیں گے
 
-### پیشگی ضروریات
+Streamable HTTP کے ذریعے درخواست سے وابستہ پیش رفت کی اطلاعات وصول کریں۔
+یہ اطلاعات اسی ٹول درخواست سے تعلق رکھتی ہیں جس نے انہیں متحرک کیا۔
 
-- Python 3.9 یا اس سے جدید ورژن
-- `mcp` Python پیکیج (انسٹال کریں `pip install mcp` کے ذریعے)
+## ضروری شرائط
 
-### انسٹالیشن اور سیٹ اپ
+CPython استعمال کریں **3.13.17** اور **mcp==2.3.0**.
 
-1. ریپوزٹری کلون کریں یا سلوشن فائلز ڈاؤنلوڈ کریں۔
+## سیٹ اپ اور چلائیں
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+اس ڈائریکٹری سے:
 
-1. **ایک ورچوئل ماحول بنائیں اور اسے ایکٹیویٹ کریں (تجویز کردہ):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+macOS یا Linux پر، اس کے ذریعے فعال کریں `source .venv/bin/activate`.
+اسی ماحول میں دوسرے ٹرمینل پر، یہ چلائیں `python client.py`.
+اینڈ پوائنٹ ہے `http://127.0.0.1:8000/mcp`.
+پیش رفت کی بڑھتی ہوئی اطلاعات کی توقع رکھیں `1.0/3.0`, `2.0/3.0`, `3.0/3.0`، اس کے بعد
+پروسیس کی گئی فائلوں کے نام اور یہ پیغام `hello`.
 
-1. **ضروری ڈپینڈنسیز انسٹال کریں:**
+## آپ کیا سیکھتے ہیں
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` کام کی نقل کرتا ہے؛ یہ ڈسک سے فائلیں نہیں پڑھتا۔
+`ctx.report_progress` اطلاعات کو Server-Sent Events کے طور پر بھیجتا ہے (SSE) میں
+HTTP POST کے جواب میں۔ ایک عام FastAPI `/stream` روٹ MCP کی
+عمل درآمد نہیں ہے اور یہاں استعمال نہیں ہوتا۔ پرانا `welcome.html` اس نمونے میں فراہم نہیں کیا جاتا۔
+یہ نمونہ۔
 
-### فائلز
+سرور اسٹیٹ لیس ہے: ہر درخواست اپنا پروٹوکول سیاق و سباق ساتھ رکھتی ہے۔ یہ
+صرف لوپ بیک انٹرفیس سے منسلک ہوتا ہے (مقامی مشین) اور Host اور Origin
+ہیڈرز کی توثیق کرتا ہے تاکہ ان پتے اور براؤزر اوریجنز کو محدود کیا جا سکے جنہیں یہ قبول کرتا ہے۔
+کلائنٹ جدید دریافت اور ہر درخواست کے لیے میٹا ڈیٹا استعمال کرتا ہے۔ یہ نہیں بھیجتا
+`initialize`، سیشن ہیڈر استعمال نہیں کرتا، اور الگ GET اسٹریم نہیں کھولتا۔
+فعال نہ کریں `json_response=True` جب آپ کو اسٹریم شدہ پیش رفت درکار ہو۔
+یہ غیر مصدقہ مقامی سبق انٹرنیٹ پر تعیناتی کے لیے نہیں ہے؛ کسی دوسرے صارف کو اینڈ پوائنٹ تک رسائی دینے سے پہلے
+اجازت کے سبق پر جائیں۔
 
-- **سرور:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **کلائنٹ:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+چلائیں [مشترکہ Python ٹیسٹس](../../../tests/python/README.md) سے
+ریپوزٹری کی جڑ۔ یہ حقیقی HTTP پیش رفت، روٹنگ ہیڈرز، ورژن کی
+خرابیوں اور مسترد کردہ Host/اور Origin اقدار کی توثیق کرتے ہیں۔
 
-### کلاسک HTTP اسٹریمنگ سرور چلانا
+ماخذ کے نمونے: [SDK کی پیش رفت](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+اور [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. سلوشن ڈائریکٹری پر جائیں:
+## مسائل کا حل
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+اگر کلائنٹ منسلک نہیں ہو پا رہا تو دیکھیں کہ سرور اب بھی پہلے ٹرمینل میں چل رہا ہے
+اور پورٹ 8000 پہلے سے استعمال میں تو نہیں۔ اگر امپورٹس ناکام ہوں تو
+وہ ماحول فعال کریں جہاں آپ نے تقاضے انسٹال کیے تھے۔
 
-2. کلاسک HTTP اسٹریمنگ سرور شروع کریں:
+## اپنی سمجھ جانچیں
 
-   ```pwsh
-   python server.py
-   ```
+کیا `process_files` ڈسک سے فائلیں پڑھتا ہے؟ نہیں۔ یہ کام کی نقل کرتا ہے اور فراہم کردہ ناموں کے لیے
+پیش رفت کی اطلاع دیتا ہے۔
 
-3. سرور شروع ہوگا اور یہ دکھائے گا:
+## خلاصہ
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+مقامی HTTP سرور چلنے کے دوران کلائنٹ کو درخواست سے وابستہ پیش رفت موصول ہوتی ہے۔
 
-### کلاسک HTTP اسٹریمنگ کلائنٹ چلانا
+## آگے کیا ہے
 
-1. ایک نیا ٹرمینل کھولیں (اسی ورچوئل ماحول اور ڈائریکٹری کو ایکٹیویٹ کریں):
+جاری رکھیں [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. آپ کو اسٹریمنگ میسجز ترتیب وار پرنٹ ہوتے نظر آئیں گے:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### MCP اسٹریمنگ سرور چلانا
-
-1. سلوشن ڈائریکٹری پر جائیں:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. MCP سرور کو streamable-http ٹرانسپورٹ کے ساتھ شروع کریں:
-   ```pwsh
-   python server.py mcp
-   ```
-3. سرور شروع ہوگا اور یہ دکھائے گا:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### MCP اسٹریمنگ کلائنٹ چلانا
-
-1. ایک نیا ٹرمینل کھولیں (اسی ورچوئل ماحول اور ڈائریکٹری کو ایکٹیویٹ کریں):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. آپ کو نوٹیفکیشنز حقیقی وقت میں پرنٹ ہوتے نظر آئیں گے جب سرور ہر آئٹم کو پروسیس کرے گا:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### اہم عمل درآمد کے مراحل
-
-1. **FastMCP کا استعمال کرتے ہوئے MCP سرور بنائیں۔**
-2. **ایک ایسا ٹول ڈیفائن کریں جو ایک لسٹ کو پروسیس کرے اور `ctx.info()` یا `ctx.log()` کے ذریعے نوٹیفکیشنز بھیجے۔**
-3. **سرور کو `transport="streamable-http"` کے ساتھ چلائیں۔**
-4. **ایک کلائنٹ نافذ کریں جو میسج ہینڈلر کے ذریعے نوٹیفکیشنز کو دکھائے جب وہ آئیں۔**
-
-### کوڈ کا جائزہ
-- سرور async فنکشنز اور MCP کانٹیکسٹ کا استعمال کرتا ہے تاکہ پروگریس اپڈیٹس بھیجے۔
-- کلائنٹ ایک async میسج ہینڈلر نافذ کرتا ہے تاکہ نوٹیفکیشنز اور حتمی نتیجہ پرنٹ کرے۔
-
-### تجاویز اور خرابیوں کا ازالہ
-
-- غیر مسدود آپریشنز کے لیے `async/await` کا استعمال کریں۔
-- سرور اور کلائنٹ دونوں میں مضبوطی کے لیے ہمیشہ ایکسیپشنز کو ہینڈل کریں۔
-- متعدد کلائنٹس کے ساتھ ٹیسٹ کریں تاکہ حقیقی وقت کی اپڈیٹس کا مشاہدہ کریں۔
-- اگر آپ کو ایررز کا سامنا ہو تو اپنے Python ورژن کو چیک کریں اور یقینی بنائیں کہ تمام ڈپینڈنسیز انسٹال ہیں۔
-
-**ڈسکلیمر**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کا استعمال کرتے ہوئے ترجمہ کی گئی ہے۔ ہم درستگی کے لیے کوشش کرتے ہیں، لیکن براہ کرم آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستگی ہو سکتی ہیں۔ اصل دستاویز، جو اس کی مقامی زبان میں ہے، کو مستند ذریعہ سمجھا جانا چاہیے۔ اہم معلومات کے لیے، پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کے لیے ہم ذمہ دار نہیں ہیں۔
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

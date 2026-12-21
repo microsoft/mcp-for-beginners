@@ -1,469 +1,99 @@
-# Upatanishi katika Itifaki ya Muktadha wa Mfano
+# Elekeza maombi ya zana za MCP
 
-Upatanishi ni muhimu kwa kuelekeza maombi kwa mifano, zana, au huduma sahihi ndani ya mfumo wa MCP.
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia Python **3.13.17** na `mcp` **2.3.0** kutoka kwenye moduli ya
+[mahitaji](../../../../05-AdvancedTopics/requirements.txt).
 
-## Utangulizi
+**Hatua ya 5 · Mahiri · Dakika 60–120 zinazokadiriwa**, bila kujumuisha usanidi, upakuaji,
+na maandalizi ya huduma za wingu. Kamilisha [Moduli ya 09](../../09-CaseStudy/README.md)
+na uandae [mazingira ya majaribio ya ndani](../README.md#run-and-validate).
+Uelekezaji huchagua mahali pa kupeleka ombi ili lishughulikiwe.
+Udhibiti wa msongamano hupunguza kasi au kukataa kazi mpya huduma inapofikia uwezo wake.
+Operesheni isiyoathiriwa na marudio inaweza kurudiwa bila kusababisha athari ya ziada.
 
-Upatanishi katika Itifaki ya Muktadha wa Mfano (MCP) unahusisha kuelekeza maombi kwa mifano au huduma zinazofaa zaidi kulingana na vigezo mbalimbali kama vile aina ya maudhui, muktadha wa mtumiaji, na mzigo wa mfumo. Hii huhakikisha usindikaji mzuri na matumizi bora ya rasilimali.
+## Malengo ya kujifunza
 
-## Malengo ya Kujifunza
+- Tekeleza uelekezaji unaotegemea maudhui kwenda kwenye huduma zinazojulikana.
+- Tofautisha uelekezaji wa programu na uelekezaji kwa jina la/mbinu ya HTTP.
+- Panga usawazishaji wa mzigo kwa kutumia vikomo vya muda, ukaguzi wa afya na udhibiti wa msongamano.
+- Tekeleza uidhinishaji kabla ya kuchagua seva ya nyuma.
 
-Mwisho wa somo hili, utaweza:
+## Endesha mfano
 
-- Kuelewa misingi ya upatanishi katika MCP.
-- Kutekeleza upatanishi unaotegemea maudhui kuelekeza maombi kwa huduma maalum.
-- Kutumia mbinu za usawa mzigo zenye akili kuboresha matumizi ya rasilimali.
-- Kutekeleza upatanishi wa zana za mabadiliko kulingana na muktadha wa ombi.
+Seva [ya hali ya juu](../../../../05-AdvancedTopics/samples/advanced_server.py) hutoa
+`route_query` zana kupitia SDK rasmi ya MCP. Enum ya mada yake huchagua
+moja kati ya seva mbili za nyuma zinazojulikana, `weather` au `security`, na kurudisha maandishi yote mawili pamoja na
+kitambulisho cha chanzo. Maeneo yasiyotumika hukataliwa wakati wa uthibitishaji wa schema.
 
-## Upatanishi Unaotegemea Maudhui
+Kutoka kwa `05-AdvancedTopics`:
 
-Upatanishi unaotegemea maudhui hupeleka maombi kwa huduma maalum kulingana na maudhui ya ombi. Kwa mfano, maombi yanayohusiana na utengenezaji wa msimbo yanaweza kupangwa kwa mfano maalum wa msimbo, wakati maombi ya uandishi wa ubunifu yanaweza kutumwa kwa mfano wa uandishi wa ubunifu.
-
-Tuchunguze mfano wa utekelezaji katika lugha tofauti za programu.
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Katika msimbo uliopita, tume:
+Mteja huchapisha ugunduzi wa itifaki na nyaraka za majaribio; hau
+iiti `route_query`. Jaribio huita zana hiyo kwa kutumia `security` na hukagua kwamba
+matokeo ya `source` ni `security`; pia hukagua kwamba URL yoyote isiyojulikana
+imekataliwa. Tarajia muhtasari wa majaribio yaliyofaulu ya pytest/na yaliyoshindwa. Ikiwa `mcp` haiwezi kuingizwa,
+washa mazingira kwenye [usanidi wa moduli](../README.md#run-and-validate).
 
-- Kuunda darasa `ContentBasedRouter` linaloelekeza maombi kulingana na maudhui ya ombi.
-- Kuanzisha wateja maalum kwa maeneo tofauti (msimbo, ubunifu, kisayansi, jumla).
-- Kutekeleza kipangaji rahisi kinachobaini aina ya ombi na kuliwaelekeza kwa huduma maalum inayofaa.
-- Kutumia utaratibu wa kurudi nyuma kuelekeza maombi kwa huduma ya jumla ikiwa hakuna huduma maalum inayopatikana.
-- Kutekeleza usindikaji wa asynchro kuendesha maombi kwa ufanisi.
-- Kutumia kamusi kuoanisha aina za maudhui na wateja maalum wa MCP.
-- Kutekeleza kipangaji rahisi kinachochambua ombi na kurudisha aina inayofaa.
-- Kutumia mteja maalum kutuma ombi na kupokea jibu.
-- Kushughulikia visa ambapo ombi halilingani na aina yoyote maalum kwa kuelekeza kwa huduma ya jumla.
+Daraja la [Foundry](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+huonyesha modeli ikichagua zana hii, ikiwa na orodha iliyoruhusiwa iliyo wazi na idhini
+kabla mwenyeji hajatekeleza mwito huo. Modeli haiwezi kutoa URL yoyote ya
+mahali pa kwenda wala kubadilisha zana zinazoruhusiwa.
 
-</details>
+## Tabaka za uelekezaji
 
-## Usawazishaji Mzigo wa Kifahamu
+| Tabaka | Wajibu |
+| --- | --- |
+| Usafirishaji wa HTTP wa MCP | Linganisha `Mcp-Method`/`Mcp-Name` na operesheni |
+| Sera ya programu | Kagua utambulisho, ruhusa, ingizo na maeneo ya kwenda |
+| Kielekezaji cha maudhui | Chagua seva ya nyuma inayofaa kwa mada iliyoombwa |
+| Kisawazishaji cha mzigo | Chagua nakala yenye afya ndani ya seva ya nyuma iliyoidhinishwa |
+| Mteja wa mtoa huduma | Weka vikomo vya maombi; tumia vitambulisho vinavyohusu huduma husika |
 
-Usawazishaji mzigo unaboresha matumizi ya rasilimali na kuhakikisha upatikanaji wa juu kwa huduma za MCP. Kuna njia mbalimbali za kutekeleza usawazishaji mzigo, kama vile round-robin, wakati wa majibu ulioyepukwa, au mbinu zinazojali maudhui.
+Vichwa vya uelekezaji si uthibitisho wa utambulisho. Usitumie vichwa vilivyotengenezwa na modeli
+kukwepa sera. Mada au jina la hati huchagua muktadha, si mapendeleo.
 
-Tuchunguze mfano wa utekelezaji ufuatao unaotumia mikakati ifuatayo:
+## Panua uwezo wa uamuzi kwa usalama
 
-- **Round Robin**: Hugawa maombi kwa usawa miongoni mwa seva zinazopatikana.
-- **Wakati wa Majibu ulioyepukwa**: Huelekeza maombi kwa seva kulingana na wastani wa wakati wa majibu yao.
-- **Mbadala unaojali Maudhui**: Huelekeza maombi kwa seva maalum kulingana na maudhui ya ombi.
+Tumia kanuni za uelekezaji zilizo wazi kabla ya kuanzisha kiainishaji kinachotegemea modeli.
+Pima makosa ya kiainishaji, ucheleweshaji na gharama kwa kutumia hoja zilizo na lebo. Ikiwa
+kiainishaji hakiwezi kufanya uamuzi kwa uhakika, rudisha ombi lisilotumika waziwazi
+au omba ufafanuzi kupitia
+[ombi la safari nyingi (MRTR)](../mcp-protocol-features/README.md). Katika
+MRTR, seva huomba ingizo na mteja hutuma ombi tena pamoja na jibu.
+Usitume kimyakimya data nyeti kwa mtoa huduma tofauti.
 
-<details>
-<summary>Java</summary>
+Ndani ya seva ya nyuma iliyoidhinishwa, tumia kina cha foleni, ucheleweshaji na afya vilivyopimwa
+kusawazisha mzigo. Weka vikomo vya miito inayotekelezwa kwa wakati mmoja na majaribio tena; mwito wa zana wenye athari za nje
+unahitaji kutekeleza operesheni mara nyingi bila athari ya ziada kabla ya kuhamia seva nyingine. Vivunja-mzunguko lazima viripoti
+huduma isiyopatikana, wala visitoe matokeo yaliyobuniwa.
 
-```java
-// Mfano wa Java: Usawazishaji mzuri wa mzigo kwa seva za MCP
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // Chagua seva bora kulingana na mkakati
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // Panga ombi kwenda nodi iliyochaguliwa
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // Shughulikia kushindwa - tekeleza jaribio tena au mantiki ya mbadala
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // Taja nodi kama inayoweza kuwa na afya duni
-            selectedNode.recordFailure();
-            
-            // Jaribu nodi inayofuata bora kama mbadala
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // Kazi ya ukaguzi wa afya ya nodi
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // Kiolesura kwa mikakati ya usawazishaji mzigo
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // Mkakati wa mzunguko wa mviringo
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // Mkakati wa muda wa majibu wenye uzito
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // Mkakati unaojali maudhui
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // Bainisha sifa za ombi
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // Tafuta nodi maalum
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // Rudisha nodi maalum au nodi iliyopewa mzigo mdogo zaidi
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP haitoi tena kipindi cha itifaki kwa ajili ya uhusiano wa kudumu. Weka hali inayohitajika kati ya
+miito kwenye seva ya nyuma inayoshirikiwa na iliyoidhinishwa, kisha pitisha
+[kishikio kilichotolewa na seva](../mcp-root-contexts/README.md). Ugunduzi na
+katalogi za zana hazipaswi kutofautiana kulingana na muunganisho.
 
-Katika msimbo uliopita, tume:
+## Fanya mazoezi
 
-- Kuunda darasa `McpLoadBalancer` linalosimamia orodha ya nodi za seva za MCP na kuelekeza maombi kulingana na mkakati wa usawazishaji mzigo uliotumiwa.
-- Kutekeleza mikakati tofauti ya usawazishaji mzigo: `RoundRobinStrategy`, `ResponseTimeStrategy`, na `ContentAwareStrategy`.
-- Kutumia `ScheduledExecutorService` kuangalia afya ya nodi za seva mara kwa mara.
-- Kutekeleza utaratibu wa ukaguzi wa afya unaoashiria nodi kama zenye afya au zisizo na afya kulingana na majibu kwa ukaguzi wa afya.
-- Kushughulikia usindikaji wa maombi kwa kushughulikia makosa na mantiki ya kurudi nyuma ili kuhakikisha upatikanaji wa juu.
-- Kutumia darasa la `McpServerNode` kuwakilisha nodi binafsi za seva za MCP, ikiwa ni pamoja na hali ya afya, wastani wa wakati wa majibu, na mzigo wa sasa.
-- Kutekeleza darasa la `McpRequest` kuhifadhi maelezo ya ombi kama vile ombi la maelekezo na zana zinazoruhusiwa.
-- Kutumia Java Streams kuchuja na kuchagua nodi kulingana na hali ya afya na utaalamu.
+Ongeza mada ya tatu kwenye orodha iliyoruhusiwa, kisha ujaribu njia yake na ukataliwe kwa
+URL yoyote isiyojulikana. Buni seva ya nyuma yenye nakala mbili na ubainishe kikomo chake cha muda,
+kikomo cha miito ya wakati mmoja, sera ya afya na kanuni za majaribio tena. Mfano wa ndani hau
+pimi mzigo wala kujaribu uhamishaji wa kazi uliosambazwa; jaribu mambo hayo kwenye
+utumiaji wako kabla ya kuyategemea.
 
-</details>
+## Kagua na ufupishe
 
-## Upatanishi wa Zana za Mabadiliko
+Je, modeli inaweza kuchagua URL yoyote ya seva ya nyuma katika mfano huu? Hapana. Zana hii
+inakubali mada za `weather` na `security` pekee. Uelekezaji huchagua mahali pa kwenda
+baada ya ukaguzi wa sera; chaguo la uelekezaji lenyewe si uidhinishaji.
 
-Upatanishi wa zana huhakikisha kwamba simu za zana zinaelekezwa kwa huduma inayofaa zaidi kulingana na muktadha. Kwa mfano, simu ya zana ya hali ya hewa inaweza kuhitaji kuelekezwa kwa sehemu ya kikanda kulingana na eneo la mtumiaji, au zana ya kalkuleta inaweza kuhitaji kutumia toleo maalum la API.
+## Nini kinachofuata
 
-Tuchunguze mfano wa utekelezaji unaoonyesha upatanishi wa zana za mabadiliko kulingana na uchambuzi wa ombi, sehemu za kikanda, na msaada wa matoleo.
-
-<details>
-<summary>Python</summary>
-
-```python
-# Mfano wa Python: Kupanga njia ya chombo kwa msingi wa uchambuzi wa ombi
-class McpToolRouter:
-    def __init__(self):
-        # Sajili sehemu za zana zinazopatikana
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # Sehemu za kikanda kwa usambazaji wa kimataifa
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # Msaada wa toleo la zana
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # Fanya ombi halisi kwa sehemu iliyochaguliwa
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # Sehemu ya msingi kutoka kwenye rejista
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # Angalia kama tunahitaji kutumia toleo maalum la zana
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # Tumia toleo lililotajwa au chaguo-msingi
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # Angalia upangaji wa njia ukitumia eneo la mtumiaji linapojulikana
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # Tumia sehemu maalum ya eneo
-                    return regional_tools[tool_name]
-        
-        # Angalia mahitaji ya ukaaji wa data
-        if user_context and "data_residency" in user_context:
-            # Hii itatekeleza mantiki kuhakikisha data inabaki katika mamlaka iliyotajwa
-            pass
-        
-        # Angalia upangaji wa njia unaotegemea ucheleweshaji
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # Hii itatekeleza mantiki ya kuchagua sehemu yenye ucheleweshaji mdogo zaidi
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # Tekeleza mantiki ya jaribu tena au mkakati wa kurejea nyuma
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-Katika msimbo uliopita, tume:
-
-- Kuunda darasa `McpToolRouter` linasimamia upatanishi wa zana kulingana na uchambuzi wa ombi, sehemu za kikanda, na msaada wa matoleo.
-- Kusajili sehemu za zana zinazopatikana na sehemu za kikanda kwa usambazaji wa kimataifa.
-- Kutekeleza mantiki ya upatanishi wa mabadiliko inayochagua sehemu inayofaa kulingana na muktadha wa mtumiaji, kama eneo na mahitaji ya makazi ya data.
-- Kutekeleza msaada wa matoleo kwa zana, kuwezesha watumiaji kubainisha toleo la zana wanayotaka kutumia.
-- Kutumia maombi ya HTTP ya asynchro kutekeleza simu za zana na kushughulikia majibu.
-
-</details>
-
-## Muundo wa Sampuli na Upatanishi katika MCP
-
-Sampuli ni sehemu muhimu ya Itifaki ya Muktadha wa Mfano (MCP) inayoruhusu usindikaji mzuri wa maombi na upatanishi. Inahusisha kuchambua maombi yanayoingia ili kubaini mfano au huduma inayofaa kushughulikia, kulingana na vigezo mbalimbali kama aina ya maudhui, muktadha wa mtumiaji, na mzigo wa mfumo.
-
-Sampuli na upatanishi vinaweza kuunganishwa kuunda muundo imara unaoboresha matumizi ya rasilimali na kuhakikisha upatikanaji wa juu. Mchakato wa sampuli unaweza kutumika kupanga maombi, wakati upatanishi huyaelekeza kwa mifano au huduma zinazofaa.
-
-Mchoro hapa chini unaonyesha jinsi sampuli na upatanishi vinavyofanya kazi pamoja katika muundo kamili wa MCP:
-
-```mermaid
-flowchart TB
-    Client([Mteja wa MCP])
-    
-    subgraph "Usindikaji wa Ombi"
-        Router{Mpelekezi wa Maombi}
-        Analyzer[Mchambuzi wa Yaliyomo]
-        Sampler[Msanidi wa Sampuli]
-    end
-    
-    subgraph "Uchaguzi wa Seva"
-        LoadBalancer{Msawazishaji wa Mizigo}
-        ModelSelector[Mchaguaji wa Mfano]
-        ServerPool[(Kundi la Seva)]
-    end
-    
-    subgraph "Usindikaji wa Mfano"
-        ModelA[Mfano Maalum A]
-        ModelB[Mfano Maalum B]
-        ModelC[Mfano wa Kawaida]
-    end
-    
-    subgraph "Utekelezaji wa Zana"
-        ToolRouter{Mpelekezi wa Zana}
-        ToolRegistryA[(Zana za Msingi)]
-        ToolRegistryB[(Zana za Kanda)]
-    end
-    
-    Client -->|Ombi| Router
-    Router -->|Chambua| Analyzer
-    Analyzer -->|Sanidi| Sampler
-    Router -->|Elekeza Ombi| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|Mitoo ya Zana| ToolRouter
-    ModelB -->|Mitoo ya Zana| ToolRouter
-    ModelC -->|Mitoo ya Zana| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|Matokeo| ModelA
-    ToolRegistryA -->|Matokeo| ModelB
-    ToolRegistryA -->|Matokeo| ModelC
-    ToolRegistryB -->|Matokeo| ModelA
-    ToolRegistryB -->|Matokeo| ModelB
-    ToolRegistryB -->|Matokeo| ModelC
-    
-    ModelA -->|Jibu| Client
-    ModelB -->|Jibu| Client
-    ModelC -->|Jibu| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-
-## Nini Kifuatacho
-
-- [5.6 Sampuli](../mcp-sampling/README.md)
+**Iliyotangulia:** [muktadha wazi](../mcp-root-contexts/README.md) ·
+**Inayofuata:** [ita modeli moja kwa moja](../mcp-sampling/README.md).
 
 ---
 

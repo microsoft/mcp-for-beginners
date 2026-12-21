@@ -1,469 +1,99 @@
-# Usmerjanje v protokolu konteksta modela
+# Usmerjanje zahtev orodij MCP
 
-Usmerjanje je ključnega pomena za usmerjanje zahtev na ustrezne modele, orodja ali storitve znotraj ekosistema MCP.
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uporabite Python **3.13.17** in `mcp` **2.3.0** iz zahtev
+[modula](../../../../05-AdvancedTopics/requirements.txt).
 
-## Uvod
-
-Usmerjanje v protokolu konteksta modela (MCP) vključuje usmerjanje zahtev na najbolj primerne modele ali storitve na podlagi različnih kriterijev, kot so tip vsebine, uporabniški kontekst in obremenitev sistema. To zagotavlja učinkovito obdelavo in optimalno uporabo virov.
+**5. stopnja · Napredno · Ocenjeno 60–120 minut**, brez priprave okolja, prenosov
+in zagotavljanja virov v oblaku. Dokončajte [Modul 09](../../09-CaseStudy/README.md)
+ter pripravite [lokalno testno okolje](../README.md#run-and-validate).
+Usmerjanje izbere cilj, ki obdela zahtevo.
+Nadzor pretoka upočasni ali zavrne novo delo, ko storitev doseže svojo zmogljivost.
+Idempotentno operacijo je mogoče ponoviti, ne da bi povzročila dodaten učinek.
 
 ## Cilji učenja
 
-Ob koncu te lekcije boste lahko:
+- Izvedite usmerjanje na podlagi vsebine do znanih storitev.
+- Razlikujte med usmerjanjem na ravni aplikacije in usmerjanjem po metodi HTTP/po imenu.
+- Načrtujte uravnoteževanje obremenitve z roki, preverjanji stanja in nadzorom pretoka.
+- Pred izbiro zalednega sistema uporabite avtorizacijo.
 
-- Razumeli princip usmerjanja v MCP.
-- Implementirali usmerjanje na podlagi vsebine za usmerjanje zahtev k specializiranim storitvam.
-- Uporabili inteligentne strategije uravnoteženja obremenitve za optimizacijo rabe virov.
-- Implementirali dinamično usmerjanje orodij glede na kontekst zahteve.
+## Zaženite primer
 
-## Usmerjanje na podlagi vsebine
+Napredni [strežnik](../../../../05-AdvancedTopics/samples/advanced_server.py) izpostavi
+`route_query` orodje prek uradnega SDK-ja MCP. Njegova naštevna vrednost za temo izbere
+eno od dveh znanih zalednih storitev, `weather` ali `security`, ter vrne tako besedilo kot
+identifikator vira. Nepodprti cilji ne prestanejo preverjanja sheme.
 
-Usmerjanje na podlagi vsebine usmerja zahteve k specializiranim storitvam glede na vsebino zahteve. Na primer, zahteve, povezane z generiranjem kode, se lahko usmerijo k specializiranemu modelu za kodo, medtem ko se ustvarjalne pisalne zahteve lahko pošljejo k modelu za ustvarjalno pisanje.
+Iz `05-AdvancedTopics`:
 
-Poglejmo primer implementacije v različnih programskih jezikih.
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-V zgornji kodi smo:
+Odjemalec izpiše odkrivanje protokola in dokumente iz testnih podatkov; ne
+pokliče `route_query`. Test to orodje pokliče z `security` in preveri, ali je
+rezultatov `source` enak `security`; preveri tudi, ali je poljuben URL
+zavrnjena. Pričakujte povzetek uspešno opravljenih/neuspešnih testov pytest. Če `mcp` ni mogoče uvoziti,
+aktivirajte okolje, pripravljeno v [nastavitvah modula](../README.md#run-and-validate).
 
-- Ustvarili razred `ContentBasedRouter`, ki usmerja zahteve glede na vsebino poziva.
-- Inicializirali specializirane kliente za različna področja (koda, ustvarjalnost, znanost, splošno).
-- Implementirali preprost klasifikator, ki določi kategorijo poziva in ga usmeri na ustrezno specializirano storitev.
-- Uporabili mehanizem za rezervno usmerjanje, ki zahteve usmeri na splošno storitev, če ni na voljo specializirane storitve.
-- Implementirali asinhrono obdelavo za učinkovito ravnanje z zahtevami.
-- Uporabili slovar za preslikavo vsebinskih kategorij na specializirane MCP kliente.
-- Implementirali preprost klasifikator, ki analizira poziv in vrne ustrezno kategorijo.
-- Uporabili specializiranega klienta za pošiljanje zahteve in prejem odgovora.
-- Obdelali primere, ko poziv ne ustreza nobeni specializirani kategoriji, tako da smo ga usmerili na splošno storitev.
+Most [Foundry](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+prikazuje model, ki izbere to orodje, z izrecnim seznamom dovoljenih orodij in odobritvijo
+preden gostitelj izvede klic. Model ne more podati poljubnega
+ciljnega URL-ja ali spremeniti, katera orodja so dovoljena.
 
-</details>
+## Plasti usmerjanja
 
-## Inteligentno uravnoteženje obremenitve
+| Plast | Odgovornost |
+| --- | --- |
+| Prenos HTTP MCP | Ujemanje `Mcp-Method`/`Mcp-Name` z operacijo |
+| Pravilnik aplikacije | Preverjanje identitete, dovoljenj, vhodnih podatkov in ciljev |
+| Usmerjevalnik vsebine | Izbira ustreznega zalednega sistema za zahtevano temo |
+| Uravnoteževalnik obremenitve | Izbira zdrave replike znotraj avtoriziranega zalednega sistema |
+| Odjemalec ponudnika | Omejevanje zahtev; uporaba poverilnic, specifičnih za storitev |
 
-Uravnoteženje obremenitve optimizira rabo virov in zagotavlja visoko razpoložljivost za MCP storitve. Obstajajo različni načini za izvajanje uravnoteženja obremenitve, kot so round-robin, tehtani odzivni čas ali strategije, ki upoštevajo vsebino.
+Glave za usmerjanje niso dokaz identitete. Glav, ki jih ustvari model, ne uporabljajte
+za obid pravilnika. Tema ali ime dokumenta izbere kontekst, ne pa privilegijev.
 
-Poglejmo spodnji primer implementacije, ki uporablja naslednje strategije:
+## Varno razširite odločanje
 
-- **Round Robin**: Razporeja zahteve enakomerno med razpoložljive strežnike.
-- **Tehtani odzivni čas**: Usmerja zahteve do strežnikov na podlagi njihovega povprečnega odzivnega časa.
-- **Upoštevanje vsebine**: Usmerja zahteve na specializirane strežnike glede na vsebino zahteve.
+Pred uvedbo klasifikatorja, ki temelji na modelu, uporabite izrecna pravila usmerjanja.
+Napake, zakasnitev in stroške klasifikatorja primerjajte z označenimi poizvedbami. Če
+klasifikator ne more zanesljivo izbrati, vrnite izrecno sporočilo, da zahteva ni podprta,
+ali zaprosite za pojasnilo prek
+[zahteve z več izmenjavami (MRTR)](../mcp-protocol-features/README.md). Pri
+MRTR strežnik zaprosi za vhodne podatke, odjemalec pa zahtevo ponovi z odgovorom.
+Občutljivih podatkov ne pošiljajte tiho drugemu ponudniku.
 
-<details>
-<summary>Java</summary>
+Znotraj avtoriziranega zalednega sistema pri uravnoteževanju uporabite izmerjeno dolžino čakalne vrste, zakasnitev in stanje.
+Omejite sočasnost in število ponovnih poskusov; za priklic orodja z zunanjimi
+stranskimi učinki je pred preklopom potrebno zagotavljanje idempotentnosti. Odklopniki morajo sporočiti
+nedosegljivo storitev, ne pa vrniti izmišljenih rezultatov.
 
-```java
-// Java primer: Inteligentno uravnoteženje obremenitve za MCP strežnike
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // Izberi najboljši strežnik glede na strategijo
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // Usmeri zahtevo na izbrani vozlišče
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // Obravnava napake - implementiraj logiko ponovnega poskusa ali rezervni načrt
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // Označi vozlišče kot potencialno nezdravo
-            selectedNode.recordFailure();
-            
-            // Poskusi naslednje najboljše vozlišče kot rezervno možnost
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // Naloga preverjanja zdravja vozlišča
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // Vmesnik za strategije uravnoteženja obremenitve
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // Strategija kroženja
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // Strategija tehtanega odzivnega časa
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // Strategija, ki upošteva vsebino
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // Določi značilnosti zahteve
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // Najdi specializirana vozlišča
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // Vrni specializirano vozlišče ali najmanj obremenjeno vozlišče
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP ne zagotavlja več seje protokola za ohranjanje pripadnosti. Zahtevano
+stanje med klici shranite v avtoriziranem skupnem zalednem sistemu in posredujte
+[ročico, ki jo ustvari strežnik](../mcp-root-contexts/README.md). Odkrivanje in katalogi
+orodij se ne smejo razlikovati glede na povezavo.
 
-V zgornji kodi smo:
+## Preizkusite
 
-- Ustvarili razred `McpLoadBalancer`, ki upravlja seznam MCP strežniških vozlišč in usmerja zahteve glede na izbrano strategijo uravnoteženja obremenitve.
-- Implementirali različne strategije uravnoteženja obremenitve: `RoundRobinStrategy`, `ResponseTimeStrategy` in `ContentAwareStrategy`.
-- Uporabili `ScheduledExecutorService` za periodično preverjanje zdravja strežniških vozlišč.
-- Implementirali mehanizem za preverjanje zdravja, ki vozlišča označuje kot zdrava ali nezdrava glede na njihov odziv.
-- Obdelali zahteve z upravljanjem napak in rezervno logiko za zagotavljanje visoke razpoložljivosti.
-- Uporabili razred `McpServerNode` za predstavitev posameznih MCP strežniških vozlišč, vključno z njihovim statusom zdravja, povprečnim odzivnim časom in trenutno obremenitvijo.
-- Implementirali razred `McpRequest`, ki ovija podrobnosti zahteve, kot so poziv in dovoljena orodja.
-- Uporabili Java Streams za filtriranje in izbiro vozlišč na podlagi statusa zdravja in specializacije.
+Dodajte tretjo temo na seznam dovoljenih, nato preizkusite njeno pot usmerjanja in zavrnitev
+poljubnega URL-ja. Načrtujte zaledni sistem z dvema replikama in določite njegov rok,
+omejitev sočasnosti, pravilnik preverjanja stanja in pravila ponovnih poskusov. Lokalni primer ne
+meri obremenitve in ne preizkuša porazdeljenega preklopa; pred zanašanjem nanju to preizkusite v svoji
+postavitvi.
 
-</details>
+## Preverjanje in povzetek
 
-## Dinamično usmerjanje orodij
-
-Usmerjanje orodij zagotavlja, da so klici orodij usmerjeni na najbolj ustrezno storitev glede na kontekst. Na primer, klic vremenskega orodja se lahko usmeri na regionalno končno točko glede na lokacijo uporabnika, ali pa mora kalkulator uporabiti določeno različico API-ja.
-
-Poglejmo primer implementacije, ki prikazuje dinamično usmerjanje orodij na podlagi analize zahtev, regionalnih končnih točk in podpore za različice.
-
-<details>
-<summary>Python</summary>
-
-```python
-# Python primer: Dinamično usmerjanje orodij na podlagi analize zahtevka
-class McpToolRouter:
-    def __init__(self):
-        # Registrirajte razpoložljive končne točke orodij
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # Regionalne končne točke za globalno distribucijo
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # Podpora za različice orodij
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # Izvedite dejanski zahtevek na izbrano končno točko
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # Osnovna končna točka iz registra
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # Preverite, ali moramo uporabiti določeno različico orodja
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # Uporabite določeno različico ali privzeto
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # Preverite regionalno usmerjanje, če je znana regija uporabnika
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # Uporabite končno točko, specifično za regijo
-                    return regional_tools[tool_name]
-        
-        # Preverite zahteve za rezidentnost podatkov
-        if user_context and "data_residency" in user_context:
-            # To bi implementiralo logiko za zagotovitev, da podatki ostanejo v določeni jurisdikciji
-            pass
-        
-        # Preverite usmerjanje na podlagi zakasnitve
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # To bi implementiralo logiko za izbiro končne točke z najnižjo zakasnitvijo
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # Implementirajte logiko ponovnega poskusa ali strategijo zasilnega prehoda
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-V zgornji kodi smo:
-
-- Ustvarili razred `McpToolRouter`, ki upravlja usmerjanje orodij na podlagi analize zahtev, regionalnih končnih točk in podpore za različice.
-- Registrirali razpoložljive končne točke orodij in regionalne končne točke za globalno distribucijo.
-- Implementirali dinamično logiko usmerjanja, ki izbere ustrezno končno točko glede na uporabniški kontekst, kot sta regija in zahteve glede rezidence podatkov.
-- Implementirali podporo za različice orodij, ki uporabnikom omogoča, da določijo, katero različico orodja želijo uporabiti.
-- Uporabili asinhrone HTTP zahteve za izvajanje klicev orodij in obdelavo odgovorov.
-
-</details>
-
-## Vzorec in arhitektura usmerjanja v MCP
-
-Vzorec je ključna komponenta protokola konteksta modela (MCP), ki omogoča učinkovito obdelavo in usmerjanje zahtev. Vzorec vključuje analizo dohodnih zahtev za določitev najbolj ustreznega modela ali storitve za njihovo obdelavo, na podlagi različnih kriterijev, kot so tip vsebine, uporabniški kontekst in obremenitev sistema.
-
-Vzorec in usmerjanje se lahko kombinirata za ustvarjanje robustne arhitekture, ki optimizira rabo virov in zagotavlja visoko razpoložljivost. Proces vzorčenja se lahko uporabi za klasifikacijo zahtev, medtem ko usmerjanje zahteve usmeri na ustrezne modele ali storitve.
-
-Spodnja shema ponazarja, kako vzorec in usmerjanje delujeta skupaj v celoviti arhitekturi MCP:
-
-```mermaid
-flowchart TB
-    Client([MCP odjemalec])
-    
-    subgraph "Obdelava zahteve"
-        Router{Usmerjevalnik zahtev}
-        Analyzer[Analizator vsebine]
-        Sampler[Konfigurator vzorčenja]
-    end
-    
-    subgraph "Izbira strežnika"
-        LoadBalancer{Obremenitveni uravnoteževalnik}
-        ModelSelector[Izbirnik modela]
-        ServerPool[(Skupina strežnikov)]
-    end
-    
-    subgraph "Obdelava modela"
-        ModelA[Specializirani model A]
-        ModelB[Specializirani model B]
-        ModelC[Splošni model]
-    end
-    
-    subgraph "Zagon orodja"
-        ToolRouter{Usmerjevalnik orodij}
-        ToolRegistryA[(Primarna orodja)]
-        ToolRegistryB[(Regionalna orodja)]
-    end
-    
-    Client -->|Zahteva| Router
-    Router -->|Analiziraj| Analyzer
-    Analyzer -->|Konfiguriraj| Sampler
-    Router -->|Usmeri zahtevo| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|Klici orodij| ToolRouter
-    ModelB -->|Klici orodij| ToolRouter
-    ModelC -->|Klici orodij| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|Rezultati| ModelA
-    ToolRegistryA -->|Rezultati| ModelB
-    ToolRegistryA -->|Rezultati| ModelC
-    ToolRegistryB -->|Rezultati| ModelA
-    ToolRegistryB -->|Rezultati| ModelB
-    ToolRegistryB -->|Rezultati| ModelC
-    
-    ModelA -->|Odgovor| Client
-    ModelB -->|Odgovor| Client
-    ModelC -->|Odgovor| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
+Ali lahko model v tem primeru izbere poljuben URL zalednega sistema? Ne. Orodje
+sprejema samo temi `weather` in `security` . Usmerjanje izbere cilj po preverjanju pravilnika; sama izbira poti usmerjanja ni avtorizacija.
+Z izbiro poti usmerjanja se po preverjanju pravilnika določi cilj; sama izbira poti usmerjanja ni avtorizacija.
 
 ## Kaj sledi
 
-- [5.6 Sampling](../mcp-sampling/README.md)
+**Prejšnje:** [izrecni kontekst](../mcp-root-contexts/README.md) ·
+**Naslednje:** [neposredno poklicati model](../mcp-sampling/README.md).
 
 ---
 

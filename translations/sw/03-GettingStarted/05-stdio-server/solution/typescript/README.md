@@ -1,124 +1,74 @@
-# MCP stdio Server - Suluhisho la TypeScript
+# Seva ya stdio ya TypeScript
 
-> **⚠️ Muhimu**: Suluhisho hili limeboreshwa kutumia **stdio transport** kama ilivyopendekezwa na MCP Specification 2025-06-18. Njia ya awali ya SSE imeachwa.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Muhtasari
+Endesha seva ya MCP ya ndani inayowasiliana kupitia ingizo na towe sanifu.
+Mwenyeji huanzisha seva kama mchakato mdogo na hubadilishana
+maombi na majibu ya JSON-RPC yaliyopangwa kupitia mitiririko hiyo.
 
-Suluhisho hili la TypeScript linaonyesha jinsi ya kujenga seva ya MCP kwa kutumia stdio transport ya sasa. Stdio transport ni rahisi zaidi, salama zaidi, na inatoa utendaji bora kuliko njia ya zamani ya SSE.
+## Utajifunza nini
 
-## Mahitaji
+Gundua na uite zana kwa kutumia usafirishaji wa stdio.
 
-- Node.js 18+ au toleo jipya zaidi
-- Meneja wa kifurushi cha npm au yarn
+## Mahitaji ya awali
 
-## Maelekezo ya Usanidi
+Tumia Node.js 26.14.0 LTS na SDK ya moduli 2.4.0.
+Mfano huu unaambatana na [somo la stdio](../../README.md).
 
-### Hatua ya 1: Sakinisha utegemezi
+## Sanidi na uendeshe
 
-```bash
-npm install
-```
+Kutoka kwenye saraka hii:
 
-### Hatua ya 2: Jenga mradi
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Kuendesha Seva
-
-Seva ya stdio inaendeshwa tofauti na seva ya zamani ya SSE. Badala ya kuanzisha seva ya wavuti, inawasiliana kupitia stdin/stdout:
-
-```bash
-npm start
-```
-
-**Muhimu**: Seva itaonekana kama imekwama - hili ni jambo la kawaida! Inasubiri ujumbe wa JSON-RPC kutoka stdin.
-
-## Kupima Seva
-
-### Njia ya 1: Kutumia MCP Inspector (Inapendekezwa)
-
-```bash
 npm run inspector
 ```
 
-Hii itafanya:
-1. Kuzindua seva yako kama subprocess
-2. Kufungua kiolesura cha wavuti kwa ajili ya kupima
-3. Kukuruhusu kupima zana zote za seva kwa njia ya mwingiliano
+Chagua enzi ya kisasa ya itifaki katika Inspector. Kwa ukaguzi wa CLI pekee:
 
-### Njia ya 2: Kupima moja kwa moja kupitia mstari wa amri
-
-Unaweza pia kupima kwa kuzindua Inspector moja kwa moja:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Zana Zinazopatikana
+Orodha ya zana inajumuisha `add`, `multiply`, `get_greeting`, na `get_server_info`.
+Kwa mfano, `add` ikiwa `a` imewekwa kuwa `2` na `b` imewekwa kuwa `3` hurejesha
+`2 + 3 = 5`.
 
-Seva inatoa zana hizi:
+Ikiwa sajili ya vifurushi vyako haiwezi kupata Inspector 2.18.0, tumia
+[maelekezo ya kujenga kutoka kwenye msimbo chanzo](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kama njia mbadala ya CLI pekee.
 
-- **add(a, b)**: Jumlisha namba mbili
-- **multiply(a, b)**: Zidisha namba mbili  
-- **get_greeting(name)**: Tengeneza salamu ya kibinafsi
-- **get_server_info()**: Pata taarifa kuhusu seva
+Tumia `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, na `get_server_info()`.
+`serveStdio(createServer)` hushughulikia ugunduzi na miundo ya kisasa ya maombi
+(maelezo yanayoambatana na kila ombi). SDK huongeza sehemu za wire `resultType`
+na sehemu za akiba zinazoeleza ukamilifu na matumizi tena ya majibu; watumiaji hawaanzishi
+kipindi cha MCP. Uchunguzi wa uanzishaji huenda kwenye stderr, kamwe si stdout.
 
-### Kupima na Claude Desktop
+`npm start` inasubiri ingizo la JSON-RPC na haifungui mlango wa HTTP. Mwenyeji
+kwa kawaida huanzisha mchakato huu yenyewe. Tumia mwenyeji anayeunga mkono `2026-07-28`
+ugunduzi na ubainishe toleo hilo badala ya kudhani toleo-msingi la SDK.
 
-Ili kutumia seva hii na Claude Desktop, ongeza usanidi huu kwenye `claude_desktop_config.json` yako:
+## Utatuzi wa matatizo
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Ikiwa Inspector haiwezi kuanzisha seva, hakikisha kwamba `npm ci` na `npm run build`
+zimekamilika katika saraka hii kabla ya kujaribu tena.
 
-## Muundo wa Mradi
+## Jaribu uelewa wako
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Je, `npm start` hufungua mlango wa HTTP? Hapana. Seva husubiri ujumbe wa stdio.
 
-## Tofauti Muhimu kutoka SSE
+## Muhtasari
 
-**stdio transport (Ya sasa):**
-- ✅ Usanidi rahisi - hakuna seva ya HTTP inayohitajika
-- ✅ Usalama bora - hakuna endpoints za HTTP
-- ✅ Mawasiliano yanayotegemea subprocess
-- ✅ JSON-RPC kupitia stdin/stdout
-- ✅ Utendaji bora
+Mwenyeji wa MCP huanzisha seva kama mchakato mdogo na hubadilishana ujumbe kupitia stdio.
 
-**SSE transport (Imeachwa):**
-- ❌ Ilihitaji usanidi wa seva ya Express
-- ❌ Ilihitaji uratibu mgumu na usimamizi wa vikao
-- ❌ Utegemezi zaidi (Express, usimamizi wa HTTP)
-- ❌ Masuala ya ziada ya usalama
-- ❌ Sasa imeachwa katika MCP 2025-06-18
+## Hatua inayofuata
 
-## Vidokezo vya Maendeleo
-
-- Tumia `console.error()` kwa kuandika kumbukumbu (kamwe usitumie `console.log()` kwani inaandika kwenye stdout)
-- Jenga kwa `npm run build` kabla ya kupima
-- Pima na Inspector kwa ufuatiliaji wa kuona
-- Hakikisha ujumbe wote wa JSON umeundwa vizuri
-- Seva inashughulikia kuzimwa kwa heshima kiotomatiki kwenye SIGINT/SIGTERM
-
-Suluhisho hili linafuata maelezo ya sasa ya MCP na linaonyesha mbinu bora za utekelezaji wa stdio transport kwa kutumia TypeScript.
+Endelea na [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kuhakikisha usahihi, tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatutawajibika kwa kutoelewana au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

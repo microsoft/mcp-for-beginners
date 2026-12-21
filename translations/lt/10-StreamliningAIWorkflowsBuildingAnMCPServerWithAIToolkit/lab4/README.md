@@ -1,209 +1,112 @@
-# 🐙 Modulis 4: Praktinis MCP kūrimas – Pasirinktinis GitHub klono serveris
+# 4 laboratorinis darbas: automatizuokite GitHub ir VS Code darbo eigą
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Sukurkite MCP įrankius, kurie klonuoja aiškų leidimą turinčią GitHub saugyklą ir atidaro
+gautą aplanką VS Code naudojant MCP SDK **2.3.0**.
+Ši pamoka skirta [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Lygis:** Vidutinis. **Trukmė:** 45–90 minučių, neskaičiuojant sąrankos, atsisiuntimų,
+ir debesijos išteklių parengimo.
 
-> **⚡ Greitas paleidimas:** Sukurkite produkcijai tinkamą MCP serverį, kuris automatizuoja GitHub saugyklų klonavimą ir VS Code integraciją per vos 30 minučių!
+## Mokymosi tikslai
 
-## 🎯 Mokymosi tikslai
+- Atskirti modelio ketinimus nuo operatoriaus suteikto leidimo.
+- Apriboti prieigą prie failų sistemos ir procesų prieš įtraukiant įrankius į agentą.
+- Grąžinti tipizuotus rezultatus ir aiškias vykdymo klaidas.
+- Testuoti šalutinį poveikį turinčius įrankius per tikrus MCP maršrutus su izoliuotais testiniais duomenimis.
+- Atskirti vietinį mokomąjį kodą nuo autentifikuotos produkcinės paslaugos.
 
-Baigę šį laboratorinį darbą galėsite:
+## Būtinosios sąlygos
 
-- ✅ Kurti pasirinktinius MCP serverius realiems kūrimo procesams
-- ✅ Įgyvendinti GitHub saugyklų klonavimą per MCP
-- ✅ Integruoti pasirinktinius MCP serverius su VS Code ir Agent Builder įrankiais
-- ✅ Naudoti GitHub Copilot Agent režimą su pasirinktinais MCP įrankiais
-- ✅ Testuoti ir diegti pasirinktinius MCP serverius gamybos aplinkose
+Užbaikite [1–3 laboratorinius darbus](../README.md#learning-path)Įdiekite CPython **3.13.17**
+ir Git. Norint paleisti redaktorių, taip pat reikia VS Code arba VS Code
+Insiders ir aiškaus operatoriaus patvirtinimo. Derinimui pasirinktinai naudojamas debugpy
+**1.8.22** ir [Inspector **2.18.0**](../inspector/README.md).
+Testams modelio prenumerata nereikalinga.
 
-## 📋 Reikalavimai
+## Įrankių projektavimas
 
-- Baigti laboratorinius darbus 1–3 (MCP pagrindai ir pažangus kūrimas)
-- GitHub Copilot prenumerata ([nemokamas registracijos variantas](https://github.com/github-copilot/signup))
-- VS Code su Microsoft Foundry Toolkit ir GitHub Copilot plėtiniais
-- Įdiegta ir sukonfigūruota Git komandinės eilutės priemonė
+Peržiūrėkite [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Jame pateikiami
+`git_clone_repo` ir `open_in_vscode`; nukopijuotas orų įrankis pašalintas.
+Įrankiai grąžina Pydantic modelius, todėl klientai gauna kompiuterio skaitomus duomenis.
 
-## 🏗️ Projekto apžvalga
+Operatorius (asmuo, paleidžiantis serverį) sukonfigūruoja tam skirtą esamą
+`MCP_WORKSPACE`Leidžiamų reikšmių sąrašas – aiškiai apibrėžtas leidžiamų reikšmių rinkinys.
+Kiekvienas prašomas aplankas turi būti griežtai šio katalogo viduje. Klonuojant taip pat
+reikalaujama tikslaus HTTPS GitHub URL, nurodyto `MCP_ALLOWED_REPOSITORIES`.
+Esami tikslai atmetami. Git procesas neklonuoja submodulių rekursyviai,
+be to, jam nustatytas laiko limitas. Apvalkalas nenaudojamas.
 
-### **Realaus pasaulio kūrimo iššūkis**
-Kaip kūrėjai, mes dažnai naudojame GitHub klonuoti saugyklas ir atidaryti jas VS Code arba VS Code Insiders. Šis rankinis procesas apima:
-1. Terminalo / komandų eilutės atidarymą
-2. Navigavimą į norimą katalogą
-3. `git clone` komandos vykdymą
-4. VS Code paleidimą klonuotame kataloge
+Projekto atidarymas yra atskiras šalutinis veiksmas. Reikalaukite `MCP_ALLOW_EDITOR=1`
+ir patikimos savosios vykdomosios programos, esančios `MCP_VSCODE_EXE` arba
+`MCP_VSCODE_INSIDERS_EXE`. Įrankiai nepaverčia modelio pateikto kelio
+apvalkalo komanda ir nepasikliauja Windows failų susiejimais.
 
-**Mūsų MCP sprendimas tai supaprastina į vieną išmanią komandą!**
+Anotacija, pavyzdžiui, `destructiveHint: false` yra aprašomieji metaduomenys, o ne
+leidimas. Autentifikuotam diegimui vis tiek reikia kiekvienam naudotojui
+pritaikytų leidimų ir patvirtinimo prieš klonuojant ar paleidžiant redaktorių.
 
-### **Ką sukursite**
-**GitHub Clone MCP serverį** (`git_mcp_server`), kuris suteikia:
+## Paleiskite pavyzdį
 
-| Funkcija | Aprašymas | Privalumas |
-|---------|-------------|---------|
-| 🔄 **Išmanus saugyklų klonavimas** | Klonuoti GitHub saugyklas su patikrinimu | Automatinis klaidų tikrinimas |
-| 📁 **Išmanus katalogų valdymas** | Patikrinti ir saugiai sukurti katalogus | Neleidžia perrašyti duomenų |
-| 🚀 **Daugiasystemė VS Code integracija** | Atidaryti projektus VS Code/Insiders | Sklandus darbo perėjimas |
-| 🛡️ **Tvirtas klaidų valdymas** | Tvarkyti tinklo, leidimų ir kelių problemas | Produkcijai tinkama patikimumas |
+Vykdykite [tikslias pavyzdžio sąrankos ir komandų instrukcijas](code/github_mcp_server/README.md).
+Pagal numatytuosius nustatymus įrankių paieška veikia, tačiau abu įrankiai atsisako atlikti šalutinius veiksmus. Kol susipažįstate su schemomis ir klaidų rezultatais programoje Inspector, palikite šį
+numatytąjį nustatymą.
+Išbandykite `git_clone_repo` su HTTPS GitHub URL ir nauju santykiniu aplanku
+nesukonfigūravę leidžiamų saugyklų sąrašo. Tikėkitės klaidos, kad saugyklos nėra
+sąraše `MCP_ALLOWED_REPOSITORIES`; klonavimas neturėtų prasidėti.
 
----
+Jei naudojate Agent Builder darbalaukio programą arba Copilot agento režimą, rankiniu būdu pridėkite vietinį
+Streamable HTTP galinį punktą arba sukonfigūruokite stdio procesą. Naudokite tik pagrindinės programos
+versiją, palaikančią reikiamą protokolą, ir patvirtinkite tik numatytus įrankius.
+Pasirinkite savo paskyroje pasiekiamą modelį; nepasikliaukite modelio pavadinimu iš
+senųjų praktinių užsiėmimų.
 
-## 📖 Žingsnis po žingsnio įgyvendinimas
+Operatoriui sukonfigūravus darbo sritį, leidžiamų saugyklų sąrašą ir redaktorių,
+pavyzdinė užklausa galėtų būti tokia:
 
-### 1 žingsnis: Sukurkite GitHub agentą Agent Builder
-
-1. **Paleiskite Agent Builder** per Microsoft Foundry Toolkit plėtinį
-2. **Sukurkite naują agentą** su šia konfigūracija:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Inicijuokite pasirinktinius MCP serverį:**
-   - Eikite į **Tools** → **Add Tool** → **MCP Server**
-   - Pasirinkite **"Create A new MCP Server"**
-   - Pasirinkite **Python šabloną** dėl didžiausio lankstumo
-   - **Serverio pavadinimas:** `git_mcp_server`
-
-### 2 žingsnis: Konfigūruokite GitHub Copilot Agent režimą
-
-1. **Atidarykite GitHub Copilot** VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Pasirinkite Agent modelį** Copilot sąsajoje
-3. **Pasirinkite Claude 3.7 modelį** dėl pagerintų samprotavimo galimybių
-4. **Įjungti MCP integraciją** įrankių prieigai
-
-> **💡 Naudingas patarimas:** Claude 3.7 suteikia geresnį supratimą apie kūrimo procesus ir klaidų tvarkymo modelius.
-
-### 3 žingsnis: Įgyvendinkite pagrindinius MCP serverio funkcionalumus
-
-**Naudokite šią išsamų promptą su GitHub Copilot Agent režimu:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### 4 žingsnis: Išbandykite savo MCP serverį
+Užklausos įrankiams nepakeičia pagrindinės programos privalomo patvirtinimo. Nepateikite
+kredencialų ir nevykdykite šios užklausos su tikra saugykla automatinio
+tikrinimo metu.
 
-#### 4a. Testavimas Agent Builder
+## Testavimas neatliekant išorinių pakeitimų
 
-1. **Paleiskite debug konfigūraciją** Agent Builder
-2. **Sukonfigūruokite agentą su šiuo sistemos promptu:**
+Iš [modulio šakninio katalogo tikrinimo aplinkos](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Testuokite realistiškuose naudotojo scenarijuose:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/lt/DebugAgent.81d152370c503241.webp)
+Git testas sukuria ir klonuoja laikiną vietinę saugyklą. Pakeičiamas tik
+nuotolinis GitHub šaltinis, todėl tikrasis Git ir failų sistemos veikimas vyksta
+testinėje aplinkoje. Redaktoriaus testas užfiksuoja tikslius savosios programos proceso iškvietimo parametrus
+neatidarydamas programos. Pakartotinio tikslo, netinkamo URL, kelio už saugios srities,
+leidimų ir laiko limito atvejais per MCP grąžinamos aiškios klaidos.
 
-**Tikėtini rezultatai:**
-- ✅ Sėkmingas klonavimas su kelio patvirtinimu
-- ✅ Automatinis VS Code paleidimas
-- ✅ Aiškios klaidų žinutės netinkamoms situacijoms
-- ✅ Tinkamas kraštutinių atvejų tvarkymas
+Šie testai neįrodo, kad klonavimas iš tikros GitHub saugyklos ar darbalaukio grafinė sąsaja veikia. Tokius
+patikrinimus atlikite tik gavę atskirą leidimą, tam skirtame kataloge. Prieš diegdami peržiūrėkite
+[produkcijos ribas](../README.md#connect-and-deploy-safely) prieš diegdami
+bet kokią paslaugą, paleidžiančią procesus.
 
-#### 4b. Testavimas MCP Inspector
+## Tikrinimas ir trikčių šalinimas
 
+Kodėl pavyzdinės užklausos nepakanka leidimui suteikti? Modelis gali paprašyti
+įrankio, tačiau serveris užtikrina darbo srities, URL leidžiamų reikšmių sąrašo ir redaktoriaus
+apribojimus; produkcinei pagrindinei programai taip pat reikia naudotojo patvirtinimo. Jei iškvietimas
+atmetamas jį patvirtinus, patikrinkite tikslų URL, esamą darbo sritį ir
+santykinį aplanką pagal [pavyzdžio instrukcijas](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/lt/DebugInspector.eb5c95f94c69a8ba.webp)
+## Praktinių užsiėmimų rezultatai
 
----
-
-
-
-**🎉 Sveikiname!** Jūs sėkmingai sukūrėte praktišką, gamybai tinkamą MCP serverį, kuris sprendžia tikrus kūrimo darbo eigos iššūkius. Jūsų pasirinktinis GitHub klono serveris demonstruoja MCP galimybes automatizuoti ir pagerinti kūrėjo produktyvumą.
-
-### 🏆 Pasiekimai:
-- ✅ **MCP kūrėjas** – Sukūrė pasirinktinius MCP serverius
-- ✅ **Darbo eigos automatizatorius** – Supaprastino kūrimo procesus  
-- ✅ **Integracijos ekspertas** – Sujungė kelis kūrimo įrankius
-- ✅ **Gamybai pasiruošęs** – Sukūrė diegiamus sprendimus
-
----
-
-## 🎓 Dirbtuvės užbaigimas: Jūsų kelionė su Model Context Protocol
-
-**Gerbiamas dirbtuvių dalyvi,**
-
-Sveikiname jus baigus visas keturias Model Context Protocol dirbtuvių modulius! Jūs nuejote ilgą kelią nuo Microsoft Foundry Toolkit pagrindų supratimo iki gamybai tinkamų MCP serverių kūrimo, sprendžiančių realius kūrimo iššūkius.
-
-### 🚀 Jūsų mokymosi kelias trumpai:
-
-**[Modulis 1](../lab1/README.md)**: Pradėjote tyrinėdami Microsoft Foundry Toolkit pagrindus, modelių testavimą ir pirmojo AI agento kūrimą.
-
-**[Modulis 2](../lab2/README.md)**: Išmokote MCP architektūrą, integravote Playwright MCP ir sukūrėte pirmąjį naršyklės automatizavimo agentą.
-
-**[Modulis 3](../lab3/README.md)**: Patobulinote pasirinktinių MCP serverių kūrimą su Weather MCP serveriu ir įvaldėte derinimo įrankius.
-
-**[Modulis 4](../lab4/README.md)**: Dabar pritaikėte viską, kad sukurtumėte praktišką GitHub saugyklos darbo eigos automatizavimo įrankį.
-
-### 🌟 Įvaldėte:
-
-- ✅ **Microsoft Foundry Toolkit ekosistemą**: Modeliai, agentai ir integracijos modeliai
-- ✅ **MCP architektūrą**: Klientų-serverių dizainas, transporto protokolai ir saugumas
-- ✅ **Kūrimo įrankius**: Nuo Playground iki Inspector iki gamybos diegimo
-- ✅ **Pasirinktinius sprendimus**: Kūrimą, testavimą ir diegimą savo MCP serveriams
-- ✅ **Praktinį taikymą**: Spręsti realius darbo eigos iššūkius su AI
-
-### 🔮 Tolimesni žingsniai:
-
-1. **Sukurkite savo MCP serverį**: Pritaikykite šias žinias automatizuoti savo unikalius procesus
-2. **Prisijunkite prie MCP bendruomenės**: Dalinkitės kūriniais ir mokykitės iš kitų
-3. **Tyrinėkite pažangią integraciją**: Jungkite MCP serverius su įmonių sistemomis
-4. **Prisidėkite prie atviro kodo**: Pagerinkite MCP įrankius ir dokumentaciją
-
-Atminkite, kad šios dirbtuvės yra tik pradžia. Model Context Protocol ekosistema sparčiai vystosi, ir dabar jūs esate pasiruošę būti AI varomų kūrimo įrankių priešakyje.
-
-**Dėkojame už dalyvavimą ir mokymosi atsidavimą!**
-
-Tikimės, kad šios dirbtuvės įkvėpė idėjų, kurios pakeis jūsų požiūrį į AI įrankių kūrimą ir naudojimą jūsų kūrimo kelionėje.
-
-**Sėkmės programuojant!**
-
----
-
-## Kas toliau
-
-Sveikiname pabaigus visus modulio 10 laboratorinius darbus!
-
-- Grįžti į: [Modulio 10 apžvalgą](../README.md)
-- Tęsti į: [Modulio 11: MCP serverio praktiniai laboratoriniai darbai](../../11-MCPServerHandsOnLabs/README.md)
+Išbandėte modelių pasirinkimą, šiuolaikinį įrankių aptikimą, naršyklės automatizavimą,
+tipizuotas orų funkcijas ir leidimų paisančius darbo eigos įrankius.
+Ankstesnis: [3 laboratorinis darbas: sukurkite ir derinkite orų serverį](../lab3/README.md).
+Tęskite į
+[11 modulį](../../11-MCPServerHandsOnLabs/README.md), arba peržiūrėkite
+[10 modulio apžvalgą](../README.md).
 
 ---
 

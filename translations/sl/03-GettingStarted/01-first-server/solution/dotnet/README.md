@@ -1,95 +1,105 @@
-# Zagon tega vzorca
+# .NET: prvi strežnik
 
-## -1- Namestite odvisnosti
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) z uradnim C# SDK 2.4.1.
+
+Zaženite lokalni strežnik .NET, ki ponuja orodje za seštevanje.
+
+## Kaj se boste naučili
+
+Zaženite strežnik prek stdio in preglejte njegovo orodje.
+
+## Predpogoji
+
+Uporabite [SDK za .NET 10 različice 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Za Inspector 2.18.0 namestite [Node.js 26.14.0 LTS](https://nodejs.org/).
+Spodnje ukaze zaženite iz tega imenika.
+Oglejte si [lekcijo o prvem strežniku](../../README.md).
+
+SDK poskrbi za `server/discover`, metapodatke o različici in zmogljivostih za vsako zahtevo ter `resultType` polja. Samodejni test določi različico protokola, da se ta ne more tiho vrniti na starejše rokovanje.
+
+## -1- Namestitev odvisnosti
 
 ```bash
 dotnet restore
 ```
 
-## -3- Zaženite vzorec
+## -2- Zagon vzorca
 
 ```bash
 dotnet run
 ```
 
-## -4- Preizkusite vzorec
+Strežnik uporablja prenos stdio: na stdin čaka na odjemalca, dnevniška sporočila pa zapisuje na stderr. Pritisnite `Ctrl+C` za zaustavitev.
 
-Ko strežnik deluje v enem terminalu, odprite drug terminal in zaženite naslednji ukaz:
+## -3- Preizkus vzorca
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector zažene svojo kopijo strežnika, zato vam ni treba pustiti delujočega strežnika iz 2. koraka. Zaženite naslednji ukaz:
+
+Najprej izvedite gradnjo, nato pa zaženite prevedeni strežnik, da obnavljanje paketov ali izpis gradnje ne bo motil protokola:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-To bi moralo zagnati spletni strežnik z vizualnim vmesnikom, ki vam omogoča testiranje vzorca.
+S tem bi se moral zagnati spletni strežnik z vizualnim vmesnikom, ki omogoča preizkus vzorca.
 
-Ko je strežnik povezan:
+Ko je strežnik povezan, poskusite prikazati seznam orodij in zagnati `add`, z argumentoma 2 in 4 bi morali videti `Sum 6` v rezultatu.
 
-- poskusite našteti orodja in zaženite `add` z argumentoma 2 in 4, v rezultatu bi morali videti 6.
-- pojdite na vire in predlogo virov ter pokličite "greeting", vnesite ime in videli boste pozdrav z imenom, ki ste ga vnesli.
+### Preizkušanje v načinu CLI
 
-### Testiranje v načinu CLI
+Zaženete ga lahko neposredno v načinu CLI, tako da zaženete naslednji ukaz:
 
-Lahko ga neposredno zaženete v načinu CLI z naslednjim ukazom:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-To bo prikazalo seznam vseh orodij, ki so na voljo na strežniku. Videti bi morali naslednji izpis:
+Seznam mora vsebovati `add` in njegova celoštevilska argumenta `a` ter `b`. Celotni
+odgovori vključujejo polja protokola, kot sta `resultType`, `ttlMs`in
+`cacheScope`. Dnevniška sporočila strežnika se lahko prikažejo tudi na stderr.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> Metoda C# se kliče `Add`, vendar SDK MCP C# imena orodij objavlja v obliki snake_case, zato se orodje imenuje `add`.
+
+Če želite priklicati orodje, vnesite:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Za uporabo orodja vnesite:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-Videti bi morali naslednji izpis:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Rezultat orodja mora vsebovati `Sum 3`.
 
 > [!TIP]
-> Običajno je veliko hitreje zagnati inšpektor v načinu CLI kot v brskalniku.
-> Več o inšpektorju preberite [tukaj](https://github.com/modelcontextprotocol/inspector).
+> Več o tem si preberite v dokumentaciji za [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Samodejni preizkus protokola
+
+V celotnem klonu repozitorija upoštevajte [navodila za preizkušanje .NET](../../../tests/dotnet/README.md). Z njimi zgradite ta strežnik ter preverite odkrivanje, seznam orodij, `add`in zavrnitev nepodprte različice protokola.
+
+Če vaš register npm ne vsebuje določene izdaje Inspectorja, povezana
+navodila za preizkušanje pojasnjujejo, kako ga zgraditi iz izvorne kode. Ohranite
+`--protocol-era modern` da se izognete zastavljeni privzeti nastavitvi CLI.
+
+## Odpravljanje težav
+
+Če Inspector ne more zagnati strežnika, preverite, ali se je `dotnet build` končal in ali
+prevedena datoteka DLL obstaja na zgoraj prikazani poti.
+
+## Preverite svoje razumevanje
+
+Zakaj je treba izvesti gradnjo, preden zaženete Inspector? Z zagonom prevedenega strežnika se izognete
+zapisovanju izpisa gradnje v tok protokola stdio.
+
+## Povzetek
+
+Inspector zažene strežnik in prek stdio pokliče njegovo orodje za seštevanje.
+
+## Kaj sledi
+
+Nadaljujte z [svojim prvim odjemalcem](../../../02-client/README.md).
 
 ---
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve za prevajanje z umetno inteligenco [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da se zavedate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem maternem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne prevzemamo odgovornosti za morebitna napačna razumevanja ali napačne interpretacije, ki bi nastale zaradi uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

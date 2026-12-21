@@ -62,7 +62,7 @@ Una vez conectado el servidor:
 El inspector que ejecutaste es una aplicación de Node.js. También puedes iniciarlo en modo CLI ejecutando el siguiente comando:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
 Esto enumera las herramientas del servidor. El resultado incluye una herramienta `add` con entradas numéricas
@@ -97,7 +97,7 @@ Esto enumera las herramientas del servidor. El resultado incluye una herramienta
 Para invocar una herramienta, escribe:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 El texto devuelto incluye `3`, como se muestra a continuación; pueden aparecer metadatos
@@ -117,7 +117,7 @@ adicionales:
 Para leer el recurso de saludo, escribe:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
 ```
 
 El contenido devuelto incluye un saludo, como se muestra a continuación; pueden aparecer
@@ -139,9 +139,9 @@ metadatos adicionales:
 
 ## Solución de problemas
 
-Si el registro de npm no encuentra Inspector 2.17.0, usa las
+Si tu registro de npm no encuentra Inspector 2.18.0, usa las
 [instrucciones para compilar desde el código fuente](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
-para compilar su CLI. La CLI compilada desde el código fuente es independiente de la interfaz web.
+para compilar su CLI en su lugar. La CLI compilada desde el código fuente es independiente de la interfaz web.
 
 ## Comprueba lo que has aprendido
 

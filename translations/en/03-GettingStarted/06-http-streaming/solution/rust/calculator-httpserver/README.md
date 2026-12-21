@@ -28,8 +28,8 @@ cargo run --locked
 ```
 
 The server listens on `http://127.0.0.1:8000` and serves MCP over Streamable HTTP
-at `/mcp`. Prepare the source-built Inspector 2.17.0 CLI as described in the
-[first server instructions](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170),
+at `/mcp`. Prepare the source-built Inspector 2.18.0 CLI as described in the
+[first server instructions](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180),
 then test it in modern protocol mode:
 
 ```bash
@@ -84,10 +84,3 @@ The server exposes a local, unauthenticated addition tool over HTTP.
 ## What's next
 
 Continue with [MCP Inspector](../../../../13-mcp-inspector/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

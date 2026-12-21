@@ -1,50 +1,103 @@
-# Näide: Põhiline Host
+# Näide: lihtne host
 
-Võrdlusrakendus, mis näitab, kuidas ehitada MCP hostrakendus, mis ühendub MCP serveritega ja kuvab turvalises liivakastis tööriistade kasutajaliideseid.
+See õppetund on mõeldud [MCP spetsifikatsioonile 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Seda põhilist hosti saab kasutada ka MCP rakenduste testimiseks kohalikus arenduses.
+Kohalik viitehost, mis ühendub praeguste MCP-serveritega ja kuvab
+tööriistade kasutajaliideseid eraldi päritoluga iframe-liivakastis. See pole tootmiskeskkonna
+turvapiir suvaliste ebausaldusväärsete rakenduste jaoks.
 
-## Peamised Failid
+Seda lihtsat hosti saab kasutada ka MCP Appsi testimiseks kohaliku arenduse käigus.
 
-- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - React UI host tööriista valiku, parameetrite sisendi ja iframe haldusega
-- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - Välimine iframe proxy turvalisuse valideerimise ja kahepoolselt sõnumite edastamisega
-- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Tuumikloogika: serveri ühendus, tööriista kutsumine ja AppBridge seadistus
+## Mida õpid
+
+Ühendama hosti kohaliku rakendusserveriga ja uurima, kuidas see tööriista kasutajaliidest kuvab.
+
+## Eeltingimused
+
+Kasuta Node.js 26.14.0 LTS-i ja brauserit. Alusta täielikust hoidla kloonist ning tutvu
+õppetunniga [MCP Apps](../../../README.md).
+
+## Põhifailid
+
+- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - Reacti host
+  tööriistade valimiseks, parameetrite määramiseks ja iframe'ide haldamiseks.
+- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - Väline
+  iframe-puhverserver koos valideerimise ja kahesuunalise sõnumiedastusega.
+- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Serveriga ühendamine,
+  tööriista kutsumine ja AppBridge'i seadistamine.
 
 ## Alustamine
 
+Käivita `npm test` teemaregressiooni kontrollimiseks Vitest 4-ga ning
+`npm run build` mõlema hostilehe tüübikontrolliks ja komplekteerimiseks.
+Kõigepealt koosta ja käivita [rakendusserver](../../../code/typescript/README.md).
+Seejärel käivita host sellest kataloogist:
+
 ```bash
-npm install
+npm ci
 npm run start
-# Ava http://localhost:8080
+# Open http://127.0.0.1:8080
 ```
 
-Vaikimisi proovib host-rakendus ühendada MCP serveriga aadressil `http://localhost:3001/mcp`. Seda käitumist saab seadistada, määrates keskkonnamuutujas `SERVERS` JSON-massiivi serveri URLidega:
+Vaikimisi ühendub host aadressiga `http://127.0.0.1:3001/mcp` kasutades fikseeritud
+`2026-07-28` avastust, ilma SSE-ta ega pärandvaruvariandita. Mõlema hosti pordid
+8080 ja 8081 peavad olema vabad. Serverid seostuvad ainult aadressiga `127.0.0.1` ning keelduvad
+loendisse kandmata hostidest ja originidest. Erinevate MCP-lõpp-punktide seadistamiseks kasuta JSON
+massiivi failis `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
+
+Vali brauseris server ja `get-time` tööriist ning seejärel vali **Kutsu
+tööriista**. Uuri tagastatud ajatemplit ja renderdatud liidest; ajatempel
+muutub.
 
 ## Arhitektuur
 
-See näide kasutab turvaliseks kasutajaliidese isoleerimiseks topeltiframe liivakasti mustrit:
+See näide kasutab kasutajaliidese isoleerimiseks kahe iframe'iga liivakastimustrit:
 
-```
+```text
 Host (port 8080)
   └── Outer iframe (port 8081) - sandbox proxy
         └── Inner iframe (srcdoc) - untrusted tool UI
 ```
 
-**Miks kaks iframe'i?**
+**Miks on vaja kahte iframe'i?**
 
-- Välimine iframe töötab eraldi päritoluga (port 8081), takistades otsest juurdepääsu hostile
-- Siseiframe saab HTML-i `srcdoc` kaudu ja on piiratud liivakasti atribuudi poolt
-- Sõnumid voolavad läbi välise iframe'i, mis valideerib ja edastab need kahepoolselt
+- Väline iframe töötab eraldi päritolul ((port 8081)), mis takistab otsest
+  juurdepääsu hostile.
+- Sisemine iframe saab HTML-i `srcdoc` kaudu ning selle kasutust piiravad liivakasti
+  atribuudid.
+- Sõnumid liiguvad läbi välimise iframe'i, mis valideerib ja edastab need.
 
-See arhitektuur tagab, et ka siis, kui tööriista UI kood on pahatahtlik, ei pääse see ligi host-rakenduse DOM-ile, küpsistele ega JavaScripti kontekstile.
+Päritolude eraldamine ja liivakastipiirangud vähendavad ligipääsu hosti DOM-ile.
+Enne välise rakenduse sisu usaldamist vaata üle sõnumite valideerimine, CSP, lubatud ressursidomeenid ja autoriseerimine
+ning juurutuse konfiguratsioon.
+
+## Tõrkeotsing
+
+Kui host ei saa ühendust luua, kontrolli, kas rakendusserver töötab aadressil
+`http://127.0.0.1:3001/mcp` ning kas pordid 8080 ja 8081 on vabad.
+Kui kasutajaliidest ei kuvata, uuri tööriista tulemust ja koosta rakenduse
+serveri kasutajaliides uuesti.
+
+## Kontrolli, kas said aru
+
+Kas iframe'i piirangud asendavad rakenduse turvameetmete ülevaatamist? Ei.
+Vaata üle ka sõnumite valideerimine, õigused ja juurutussätted.
+
+## Kokkuvõte
+
+Host ühendub MCP-serveriga ja kuvab sellega seotud rakenduse ressursi.
+
+## Järgmiseks
+
+Naase [MCP Appsi õppetunni juurde](../../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vastutusest loobumine**:
-See dokument on tõlgitud kasutades tehisintellektil põhinevat tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsust, on oluline arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument oma algkeeles tuleks pidada autoriteetseks allikaks. Kriitilise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tingitud arusaamatuste või valesti mõistmiste eest.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

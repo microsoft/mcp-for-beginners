@@ -1,140 +1,140 @@
-# GitHub Copilot Agent modundan bir sunucu kullanmak
+# GitHub Copilot Agent modunda bir sunucuyu kullanma
 
-Visual Studio Code ve GitHub Copilot, bir MCP Sunucusunu istemci olarak kullanabilirler. Neden bunu yapmak isteyelim diye sorabilirsiniz? Çünkü bu, MCP Sunucusunun sahip olduğu özelliklerin artık IDE'nizden kullanılabileceği anlamına gelir. Örneğin GitHub'ın MCP sunucusunu eklediğinizi hayal edin, bu terminalde belirli komutları yazmak yerine istemlerle GitHub'ı kontrol etmeyi sağlar. Ya da geliştirici deneyiminizi doğal dil ile kontrol edilen herhangi bir şey genel olarak iyileştirebilir. Artık kazancı görmeye başlıyorsunuz değil mi?
+Bu ders şu hedefe yöneliktir [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Düzey:** Başlangıç. **Tahmini süre:** Kurulum hariç 45–90 dakika.
+**Ön koşul:** [Bir istemci oluşturma](../02-client/README.md), yerel bir MCP
+sunucu, Visual Studio Code ve GitHub Copilot uzantısı.
+Alıştırmada Node.js 26.14.0 LTS ve deponun tam bir klonu kullanılır.
+
+**İzlenecek yol:** [Önceki: LLM'li istemci](../03-llm-client/README.md) |
+[Sonraki: stdio aktarımı](../05-stdio-server/README.md).
+
+GitHub Copilot ile Visual Studio Code bir MCP ana bilgisayarıdır. Ana bilgisayar,
+her sunucu için bir MCP istemcisi oluşturur ve o sunucunun araçlarını
+düzenleyicinizde kullanıma sunar. Örneğin, bir GitHub MCP sunucusu GitHub ile
+terminalde her komutu yazmak yerine istemler aracılığıyla çalışmanızı sağlayabilir.
 
 ## Genel Bakış
 
-Bu ders, Visual Studio Code ve GitHub Copilot'un Agent modunu MCP Sunucunuz için bir istemci olarak nasıl kullanacağınızı kapsar.
+Bu derste, bir MCP sunucusunun Visual Studio Code'daki bir Copilot oturumuna
+nasıl bağlanacağı ele alınır.
 
 ## Öğrenme Hedefleri
 
-Bu dersin sonunda yapabilecekleriniz:
+Bu dersin sonunda şunları yapabileceksiniz:
 
-- Visual Studio Code üzerinden bir MCP Sunucusunu kullanmak.
-- GitHub Copilot aracılığıyla araçları çalıştırmak.
-- MCP Sunucunuzu bulup yönetmek için Visual Studio Code'u yapılandırmak.
+- Visual Studio Code aracılığıyla bir MCP sunucusunu kullanmak.
+- GitHub Copilot üzerinden araçlar gibi işlevleri çalıştırmak.
+- Visual Studio Code'u MCP sunucunuzu bulup yönetebilecek şekilde yapılandırmak.
 
 ## Kullanım
 
-MCP sunucunuzu iki farklı şekilde kontrol edebilirsiniz:
+Sunucuyu bir Copilot oturumuna eklemek için VS Code arayüzünü kullanın. Sunucuyu
+başlatmadan önce komutunu ve izinlerini gözden geçirin.
 
-- Kullanıcı arayüzü, bunun nasıl yapıldığını bu bölümün ilerleyen kısımlarında göreceksiniz.
-- Terminal, `code` yürütülebilir dosyasını kullanarak terminalden kontrol etmek mümkündür:
+### Önceki arayüz örnekleri
 
-  Kullanıcı profilinize bir MCP sunucusu eklemek için --add-mcp komut satırı seçeneğini kullanın ve JSON sunucu yapılandırmasını {\"name\":\"server-name\",\"command\":...} şeklinde sağlayın.
+Bu ekran görüntüleri önceki bir arayüzü göstermektedir. Copilot oturumları için
+aşağıdaki güncel adımları izleyin.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Agent seçili olan önceki sohbet modu menüsü.](../../../../translated_images/tr/chat-mode-agent.729a22473f822216.webp)
+![Fetch ve memory sunucularının araçlarını listeleyen önceki araç seçicisi.](../../../../translated_images/tr/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Durdurulmuş fetch ve memory sunucularını gösteren önceki sunucu listesi.](../../../../translated_images/tr/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Ekran Görüntüleri
-
-![Visual Studio Code'da yönlendirilmiş MCP sunucu yapılandırması](../../../../translated_images/tr/chat-mode-agent.729a22473f822216.webp)
-![Her agent oturumu için araç seçimi](../../../../translated_images/tr/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![MCP geliştirme sırasında hataları kolayca hata ayıklama](../../../../translated_images/tr/mcp-list-servers.fce89eefe3f30032.webp)
-
-Şimdi görsel arayüzü nasıl kullandığımızı sonraki bölümlerde daha detaylı konuşalım.
+Sonraki bölümlerde görsel arayüzü nasıl kullandığımızı daha ayrıntılı konuşalım.
 
 ## Yaklaşım
 
-İşte bu konuya nasıl yaklaşmamız gerektiği yüksek seviyede:
+Üst düzeyde yaklaşımımız şöyle olmalı:
 
-- MCP Sunucumuzu bulmak için bir dosya yapılandır.
-- Söz konusu sunucuyu başlat/bağlan ve yeteneklerini listele.
-- Bu yetenekleri GitHub Copilot Chat arayüzü üzerinden kullan.
+- MCP sunucumuzu bulacak bir dosya yapılandırmak.
+- Başlatmak// sunucuyu başlatmak ve yeteneklerini listelemesini sağlamak için ona bağlanmak.
+- Bu yetenekleri GitHub Copilot Sohbet arayüzü üzerinden kullanmak.
 
-Harika, akışı anladığımıza göre şimdi bir egzersiz aracılığıyla Visual Studio Code üzerinden bir MCP Sunucusu kullanmaya çalışalım.
+Harika, artık akışı anladığımıza göre, bir alıştırmayla Visual Studio Code üzerinden bir MCP sunucusu kullanmayı deneyelim.
 
-## Egzersiz: Bir sunucuyu kullanmak
+## Alıştırma: Bir sunucuyu kullanma
 
-Bu egzersizde, GitHub Copilot Chat arayüzünden kullanılabilmesi için MCP sunucunuzu bulacak şekilde Visual Studio Code'u yapılandıracağız.
+Bu alıştırmada, GitHub Copilot Sohbet arayüzünden kullanılabilmesi için MCP sunucunuzu bulacak şekilde Visual Studio Code'u yapılandıracağız.
 
-### -0- Ön adım, MCP Sunucu keşfini etkinleştir
+### -1- Sunucuyu derleme
 
-MCP Sunucularının keşfi için etkinleştirme yapmanız gerekebilir.
+Bu örnek, bu depoyu VS Code'da açtığınızı varsayar ve
+[ilk TypeScript sunucusuyla başlar](../01-first-server/solution/typescript/README.md).
+Önce bu sunucuyu kendi proje klasöründe derleyin:
 
-1. Visual Studio Code'da `Dosya -> Tercihler -> Ayarlar`a gidin.
-
-1. "MCP" araması yapın ve settings.json dosyasındaki `chat.mcp.discovery.enabled` özelliğini etkinleştirin.
-
-### -1- Yapılandırma dosyası oluştur
-
-Proje kök dizininizde .vscode adlı bir klasörde MCP.json adında bir dosya oluşturarak başlayın. Aşağıdaki gibi olmalı:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Şimdi bir sunucu girdisi nasıl eklenir ona bakalım.
+### -2- Sunucuyu Copilot'a ekleme
 
-### -2- Bir sunucu yapılandır
+1. VS Code sohbet oturumunda **Copilot'u** oturum hedefi olarak seçin.
+1. Komut Paleti'ni açın, **MCP: Add Server**, komutunu çalıştırın ve **Command
+   (stdio seçeneğini belirleyin)**.
+1. Girin `node` ve ardından derlenmiş
+   `01-first-server/solution/typescript/build/index.js` dosyanın deponuzdaki mutlak yolunu yazın.
+   Yol boşluk içeriyorsa tırnak içine alın.
+1. Sunucuya bir ad `hello-mcp`verin ve **Global** > **Copilot Global'ı seçin.**.
+   Sunucuya güven istemini kabul etmeden önce gözden geçirin.
 
-*mcp.json* dosyasına aşağıdaki içeriği ekleyin:
+Yönlendirmeli kurulum, Copilot'un yerel yapılandırmasını kullanır. Eski
+`.vscode/mcp.json` `servers` biçim düzenleyici tarafından yönetilir ve
+kullanımdan kaldırılmış Local harness'a aittir; uygun mevcut girdiler aktarılabilir, ancak
+yeni bir Copilot kurulumu için varsayılan olarak kullanılmamalıdır. Bkz.
+[yapılandırma başvurusu](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+çalışma alanı paylaşımı ve uyumluluk hakkında bilgi için.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Bir aracı çalıştırma
 
-Yukarıdaki basit örnek, Node.js ile yazılmış bir sunucuyu nasıl başlatacağınızı gösteriyor, diğer çalışma ortamları için `command` ve `args` kullanarak uygun sunucu başlatma komutunu belirtin.
+1. Copilot'tan `hello-mcp` toplama aracını kullanarak 22 ile 1'i toplamasını isteyin.
+1. İstenirse araç çağrısını gözden geçirip onaylayın. Aracın
+   aracını kullandığını ve 23 sonucunu döndürdüğünü doğrulamak için araç çağrısı `add` ayrıntılarını kontrol edin.
 
-### -3- Sunucuyu başlat
-
-Artık bir giriş eklediğinize göre sunucuyu başlatalım:
-
-1. *mcp.json* dosyanızdaki girişinizi bulun ve "oynat" simgesini görebildiğinizden emin olun:
-
-  ![Visual Studio Code'da sunucu başlatma](../../../../translated_images/tr/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. "Oynat" simgesine tıklayın, GitHub Copilot Chat içindeki araçlar simgesindeki mevcut araç sayısının arttığını görmelisiniz. Bu araç simgesine tıkladığınızda kayıtlı araçların listesini görürsünüz. GitHub Copilot'un onları bağlam olarak kullanmasını isteyip istemediğinize bağlı olarak her aracı işaretleyip kaldırabilirsiniz:
-
-  ![Visual Studio Code'da araç başlatma](../../../../translated_images/tr/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Bir aracı çalıştırmak için, araçlarınızdan birinin açıklamasıyla eşleşeceğini bildiğiniz bir istem yazın, örneğin "1'e 22 ekle" gibi bir istem:
-
-  ![GitHub Copilot'dan bir aracı çalıştırma](../../../../translated_images/tr/vscode-agent.d5a0e0b897331060.webp)
-
-  23 diyen bir yanıt görmelisiniz.
+Sunucu başlamazsa mutlak yolu kontrol edin, `node` öğesinin
+PATH'inizde bulunduğunu doğrulayın ve sunucu çıktısını şu araç üzerinden inceleyin: **MCP: List Servers**. Daha
+fazla yardım için bkz. [MCP sorun giderme](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Ödev
 
-*mcp.json* dosyanıza bir sunucu girişi eklemeyi deneyin ve sunucuyu başlatıp durdurabildiğinizden emin olun. Ayrıca GitHub Copilot Chat arayüzü üzerinden sunucunuzdaki araçlarla iletişim kurabildiğinizden emin olun.
+Sunucuyu Copilot'a ekleyin, aracını `add` çağırın ve sonucu inceleyin.
+Artık ihtiyacınız kalmadığında sunucuyu devre dışı bırakın.
 
 ## Çözüm
 
 [Çözüm](./solution/README.md)
 
-## Anahtar Noktalar
+## Önemli Noktalar
 
-Bu bölümün anahtar çıkarımları şunlardır:
+Bu bölümden çıkarılacak önemli noktalar şunlardır:
 
-- Visual Studio Code, birden fazla MCP Sunucusu ve araçlarını kullanmanızı sağlayan harika bir istemcidir.
-- GitHub Copilot Chat arayüzü, sunucularla etkileşim kurmanın yoludur.
-- *mcp.json* dosyasındaki sunucu girişini yapılandırırken MCP Sunucusuna iletilmek üzere API anahtarları gibi girdiler için kullanıcıya istemde bulunabilirsiniz.
+- GitHub Copilot ile Visual Studio Code, bağlandığı her MCP sunucusu için bir
+  istemci oluşturan bir ana bilgisayardır.
+- Sunucularla etkileşim kurmak için GitHub Copilot Sohbet arayüzü kullanılır.
+- Yerel Copilot yapılandırması, eski ve düzenleyici tarafından yönetilen biçimden farklıdır.
+  Paylaşılan yapılandırma dosyalarına API anahtarları koymayın.
+
+## Anlayıp anlamadığınızı kontrol edin
+
+Sohbet yanıtının yanı sıra araç çağrısını da neden kontrol etmelisiniz? Araç çağrısı ayrıntıları,
+hangi MCP aracının çağrıldığını ve ne döndürdüğünü gösterir.
 
 ## Örnekler
 
 - [Java Hesap Makinesi](../samples/java/calculator/README.md)
-- [.Net Hesap Makinesi](../../../../03-GettingStarted/samples/csharp)
+- [.NET Hesap Makinesi](../samples/csharp/README.md)
 - [JavaScript Hesap Makinesi](../samples/javascript/README.md)
 - [TypeScript Hesap Makinesi](../samples/typescript/README.md)
-- [Python Hesap Makinesi](../../../../03-GettingStarted/samples/python)
+- [Python Hesap Makinesi](../samples/python/README.md)
 
 ## Ek Kaynaklar
 
-- [Visual Studio dökümantasyonu](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Visual Studio belgeleri](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## Sonraki Adım
+## Sırada Ne Var
 
 - Sonraki: [stdio Sunucusu Oluşturma](../05-stdio-server/README.md)
 

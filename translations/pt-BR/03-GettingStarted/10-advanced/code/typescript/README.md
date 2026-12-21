@@ -1,191 +1,88 @@
-# Executar exemplo
+# Manipuladores de ferramentas de baixo nível
 
-## Instalar dependências
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Execute um servidor local com um registro tipado de ferramentas e manipuladores de solicitações de baixo nível.
+
+## O que você aprenderá
+
+Liste ferramentas e valide seus argumentos antes de invocar um manipulador.
+
+## Pré-requisitos
+
+Use Node.js 26.14.0 LTS e o SDK modular 2.4.0. Este exemplo mantém um registro tipado de
+ferramentas e instala manipuladores de baixo nível para métodos de string `tools/list`
+e `tools/call` até `McpServer.server`. O Zod valida os argumentos antes de
+os callbacks serem executados; o SDK adiciona o envelope moderno de solicitação e resposta.
+Consulte a [lição avançada sobre servidores](../../README.md) primeiro.
+
+## Instalar, compilar e executar
+
+Neste diretório:
 
 ```sh
-npm install
-```
-
-## Construir
-
-```sh
+npm ci
 npm run build
-```
-
-## Executar
-
-```sh
 npm start
 ```
 
-Você deve ver o texto:
+O servidor grava diagnósticos de inicialização em stderr e aguarda JSON-RPC em
+stdin. A ausência de saída em stdout não significa falha. Interrompa-o com **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Ótimo, isso significa que está iniciando corretamente.
-
-## Testar o servidor
-
-Teste as funcionalidades com o seguinte comando:
+## Testar
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Isso deve iniciar a interface web da ferramenta de inspeção.
+O teste compila o exemplo, verifica os callbacks aritméticos e os esquemas JSON,
+e chama as duas ferramentas por meio do cliente oficial do SDK fixado na versão `2026-07-28`.
 
-### Testar no modo CLI
+Com o Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Você deve ver a seguinte saída:
+A lista contém `add` e `subtract`, cada uma exigindo valores numéricos `a` e `b`.
+A chamada retorna um resultado de texto contendo a resposta do callback `3`.
+O resultado da ferramenta também inclui os argumentos fornecidos; use valores não confidenciais
+ao experimentar o exemplo.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Use `--tool-name add2` para testar uma ferramenta desconhecida ou `--tool-arg a=1 c=2`
+para omitir os argumentos obrigatórios `b`. O Inspector pode rejeitar nomes desconhecidos antes do despacho;
+uma chamada direta chega ao resultado do `isError: true` servidor. Argumentos inválidos
+retornam um erro da ferramenta com o diagnóstico do Zod, e não um resultado
+aritmético bem-sucedido.
 
-Executar uma ferramenta:
+Consulte a [suíte de protocolo compartilhada](../../../tests/javascript/README.md) para
+verificações do protocolo bruto e a alternativa do Inspector baseada na fonte oficial quando o registro
+não contém a versão fixada.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Solução de problemas
 
-Você deve ver uma resposta semelhante a:
+Se um comando não encontrar um arquivo compilado ou pacote, execute `npm ci` e
+`npm run build` neste diretório antes de tentar novamente.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Verifique se você entendeu
 
-Tente testar uma ferramenta que não existe, como "add2", com este comando:
+O que acontece quando quem chama omite um argumento obrigatório? O validador informa
+um erro da ferramenta em vez de retornar um resultado aritmético.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Resumo
 
-Agora você deve ver esta mensagem mostrando que sua validação funciona:
+O registro descreve as ferramentas e valida seus argumentos antes do despacho.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Próximos passos
 
-Também tente enviar um parâmetro `c` que deve ser rejeitado pelo esquema, como:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Agora você deve ver o erro "argumentos inválidos":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Volte à [lição avançada sobre servidores](../../README.md).
 
 ---
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte oficial. Para informações críticas, recomenda-se a tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações equivocadas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

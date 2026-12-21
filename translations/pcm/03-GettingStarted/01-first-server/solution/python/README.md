@@ -1,115 +1,82 @@
-# How to run dis sample
+# First MCP server wey dem build with Python
 
-E good make you install `uv` but e no dey compulsory, check [instructions](https://docs.astral.sh/uv/#highlights)
+Dis lesson target [MCP specification for 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Create virtual environment
+Build one local server wey dey provide arithmetic tools and one greeting resource.
+Di server dey use standard input and output (stdio) to exchange structured
+JSON-RPC messages wit one client.
 
-```bash
-python -m venv venv
+## Wetin you go learn
+
+Start one stdio server and connect one client to im tools and resource.
+
+## Wetin you need before you start
+
+Use CPython **3.13.17** and di official Python SDK **mcp==2.3.0**.
+
+## Set am up and run am
+
+From dis directory, create and activate one virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Activate di virtual environment
+For macOS or Linux, activate am wit `source .venv/bin/activate` instead.
+Di server dey wait for JSON-RPC for stdin; na normal make terminal dey idle.
+Press Ctrl+C to stop am. To try di example client, open one second terminal,
+activate di same virtual environment, and run am from dis directory:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Install di dependencies
+Di client go start im own server, discover am, call `add` and `subtract`,
+and read `greeting://World`. Im output get results `8` and `6` and di
+greeting `Hello, World!`. E go find di server path no matter wetin your
+current directory be. Stop di first server separately wen you don finish.
 
-```bash
-pip install "mcp[cli]"
-```
+## Wetin you go learn
 
-## -3- Run di sample
+`MCPServer` dey derive tool schemas from type hints and register one dynamic
+resource template. Schema dey describe di inputs wey one tool dey expect; one resource
+template get one variable, like `{name}` inside `greeting://{name}`. One type
+hint, like `a: int`, dey declare di Python value type wey dem expect. Di SDK dey handle
+discovery, request metadata (information wey dey come wit one request), and errors.
+You no need custom protocol stream adapter or initialization handshake.
 
-```bash
-mcp run server.py
-```
+From di repository root, follow di
+[shared Python test instructions](../../../tests/python/README.md).
+Dem dey test di real stdio server, both tools, di resource template,
+invalid arguments, deterministic lists, cache hints, and versions wey dem no support.
 
-## -4- Test di sample
+Source pattern: [official SDK first steps](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Wit di server dey run for one terminal, open another terminal and run dis command:
+## How to troubleshoot
 
-```bash
-mcp dev server.py
-```
+If di client no fit import `mcp`, activate di environment wey you install
+di requirements inside. If di server look idle, na normal until one client
+send one request over stdio.
 
-Dis go start web server wey get visual interface wey go allow you test di sample.
+## Check wetin you understand
 
-When di server don connect:
+Di example client need di server wey you start for di first terminal?
+No. E dey start im own server process.
 
-- Try list tools and run `add`, wit args 2 and 4, you go see 6 for di result.
+## Summary
 
-- Go resources and resource template, call get_greeting, type name and you go see greeting wit di name wey you provide.
+Di server dey provide arithmetic tools and one greeting resource over stdio.
 
-### Testing for CLI mode
+## Wetin to do next
 
-Di inspector wey you run na Node.js app and `mcp dev` na wrapper wey dey around am.
-
-You fit launch am directly for CLI mode by running dis command:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Dis go list all di tools wey dey available for di server. You go see dis output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-To invoke tool type:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-You go see dis output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> E dey usually faster to run di inspector for CLI mode pass for browser.
-> Read more about di inspector [here](https://github.com/modelcontextprotocol/inspector).
+Continue wit [your first client](../../../02-client/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis docu wey you dey see so na AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) translate am. Even though we dey try make sure say e correct, abeg no forget say machine translation fit get mistake or no too accurate. Di original docu for di language wey dem first write am na di main correct one. If na important matter, e go better make you use professional human translation. We no go fit take blame for any misunderstanding or wahala wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

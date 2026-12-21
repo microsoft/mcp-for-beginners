@@ -1,31 +1,73 @@
-# Pokretanje primjera
+# Primjer konfiguracije za VS Code
 
-Ovdje pretpostavljamo da već imate radni server kod. Molimo pronađite server iz nekog od ranijih poglavlja.
+Ova lekcija prati [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Postavljanje mcp.json
+Konfigurirajte lokalni poslužitelj za Copilot u VS Codeu, a zatim usporedite naslijeđeni
+format konfiguracije kojim upravlja uređivač.
 
-Evo datoteke koju koristite kao referencu, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Što ćete naučiti
 
-Promijenite unos za server prema potrebi kako biste naveli apsolutnu putanju do vašeg servera uključujući potrebnu kompletnu naredbu za pokretanje.
+Dodati poslužitelj putem stdio sučelja i provjeriti rezultat poziva alata.
 
-U primjeru datoteke navedenom gore unos za server izgleda ovako:
+## Preduvjeti
+
+Koristite VS Code s Copilotom i [prvi poslužitelj u TypeScriptu](../../01-first-server/solution/typescript/README.md)
+izgrađen u potpunom klonu spremišta.
+
+## Trenutačno postavljanje Copilota
+
+Izradite [prvi poslužitelj u TypeScriptu](../../01-first-server/solution/typescript/README.md).
+U Copilot sesiji pokrenite **MCP: Add Server**, odaberite **Command (stdio)**,
+i unesite `node` nakon čega unesite apsolutnu putanju do izgrađenog `build/index.js`.
+Nazovite ga `hello-mcp` i odaberite **Global** > **Copilot Global**. Zatražite od Copilota
+da upotrijebi svoj `add` alat i provjerite rezultat alata. Pogledajte [lekciju](../README.md)
+za potpune korake.
+
+## Primjer naslijeđene konfiguracije
+
+Konfiguracija u nastavku stariji je primjer kojim upravlja uređivač, a odnosi se na zastarjelo okruženje
+Local. Unosi koji ispunjavaju uvjete mogu se proslijediti Copilotu, no
+ulazni upit specifičan za Local u primjeru za .NET ne može se proslijediti. Pogledajte
+[referencu za konfiguraciju](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+prije ponovne upotrebe.
+
+### Naslijeđeni mcp.json kojim upravlja uređivač
+
+Evo datoteke koju možete koristiti kao referencu, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Kopirajte je u `.vscode` mapu u radnom prostoru koji otvorite u VS Codeu.
+
+Po potrebi promijenite unos poslužitelja tako da upućuje na vaš poslužitelj, uključujući cijelu naredbu za njegovo pokretanje. Upotrijebite apsolutnu putanju ili `${workspaceFolder}`: relativna putanja, kao što je `build/index.js` funkcionira samo kada je radni prostor koji ste otvorili mapa samog poslužitelja.
+
+U prethodno navedenoj datoteci primjera unos poslužitelja izgleda ovako. Pretpostavlja se da ste ovo spremište otvorili kao radni prostor, a TypeScript poslužitelj pokreće se iz [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), stoga najprije izgradite taj poslužitelj:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Možda ćete morati unijeti korijen GitHub repozitorija, koji se može dohvatiti naredbom `git rev-parse --show-toplevel`.
+Možda ćete morati unijeti korijensku mapu GitHubova spremišta, koju možete dohvatiti naredbom, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Možda ćete morati unijeti korijen GitHub repozitorija, koji se može dohvatiti
 
 </details>
 
-Ovo odgovara pokretanju naredbe poput: `node build/index.js`.
+Unos node.js odgovara pokretanju `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Unos za .NET funkcionira i s `${workspaceFolder}` umjesto `${input:repository-root}` kada ste spremište otvorili kao radni prostor.
 
-- Promijenite ovaj unos za server da odgovara lokaciji vaše server datoteke ili onome što je potrebno za pokretanje vašeg servera, ovisno o odabranom runtimeu i lokaciji servera.
+- Prilagodite ovaj unos poslužitelja lokaciji datoteke poslužitelja ili potrebama pokretanja poslužitelja, ovisno o odabranom okruženju izvođenja i lokaciji poslužitelja.
 
-## Iskoristite značajke na serveru
+## Korištenje značajki u naslijeđenom poslužitelju
 
-- Kliknite ikonu `play` nakon što ste dodali *mcp.json* u mapu *./vscode*,
+- Kliknite ikonu `play` nakon što dodate *mcp.json* u *.mapu* ,
 
-    Primijetite da se ikona alata promijenila povećavajući broj dostupnih alata. Ikona alata nalazi se odmah iznad polja za chat u GitHub Copilot-u.
+    Primijetite da se ikona alata mijenja i prikazuje veći broj dostupnih alata. Ikona alata nalazi se odmah iznad polja za razgovor u GitHub Copilotu.
 
-## Pokrenite alat
+## Pokretanje alata u naslijeđenom sučelju
 
-- Upišite upit u vaš chat prozor koji odgovara opisu vašeg alata. Na primjer, za pokretanje alata `add` upišite nešto poput "add 3 to 20".
+- U prozor za razgovor upišite upit koji odgovara opisu alata. Na primjer, da biste pokrenuli alat `add` upišite nešto poput „add 3 to 20”.
 
-    Trebali biste vidjeti da alat bude prikazan iznad okvira za unos teksta čavrljanja, upućujući vas da odaberete pokretanje alata kao na ovom prikazu:
+    Iznad tekstnog okvira za razgovor trebao bi se prikazati alat koji možete odabrati za pokretanje, kao na ovoj slici:
 
-    ![VS Code pokazuje da želi pokrenuti alat](../../../../../translated_images/hr/vscode-agent.d5a0e0b897331060.webp)
+    ![Ranije sučelje za razgovor koje traži odobrenje za pokretanje alata add.](../../../../../translated_images/hr/vscode-agent.d5a0e0b897331060.webp)
 
-    Odabirom alata trebali biste dobiti numerički rezultat "23" ako je vaš upit bio kao što smo ranije spomenuli.
+    Odabirom alata trebao bi se prikazati brojčani rezultat „23” ako ste upisali upit poput prethodno navedenog.
+
+## Otklanjanje poteškoća
+
+Ako Copilot ne može pokrenuti poslužitelj, provjerite je li poslužitelj izgrađen i upućuje li
+konfigurirana apsolutna putanja na `build/index.js`.
+
+## Provjerite jeste li razumjeli
+
+Na što se odnosi `${workspaceFolder}` u primjeru kojim upravlja uređivač? To je
+mapa koju ste otvorili u VS Codeu, pa putanja poslužitelja mora biti relativna u odnosu na tu
+mapu. Izvorna konfiguracija Copilota koristi drukčiji format.
+
+## Sažetak
+
+Trenutačno postavljanje Copilota i naslijeđena konfiguracija kojom upravlja uređivač koriste različite
+formate za registraciju poslužitelja.
+
+## Što slijedi
+
+Nastavite s [stdio prijenosom](../../05-stdio-server/README.md).
 
 ---
 

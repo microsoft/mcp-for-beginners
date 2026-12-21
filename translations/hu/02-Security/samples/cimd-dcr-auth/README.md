@@ -1,4 +1,17 @@
-# CIMD és DCR jogosultságkezelési minta
+# CIMD-hitelesítési példa
+
+Ez a lecke a következőre irányul: [2026-07-28-as MCP-specifikáció][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Opcionális haladó labor. Becsült idő:** 60–120 perc, a beállítás nélkül,
+a letöltések, a szolgáltató konfigurálása és a felhő-erőforrások létrehozása. Először végezze el a
+[biztonsági leckét](../../README.md), [az egyszerű hitelesítésről szóló leckét](../../../03-GettingStarted/11-simple-auth/README.md),
+és [az OAuth-leckét](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) is.
+Ehhez a laborhoz kompatibilis külső engedélyezési szolgáltatóra és nyilvános
+HTTPS-végpontra van szükség; a helyi tesztekhez nincs.
+A [haladó kifejezések](../../README.md#terms-for-the-advanced-references)
+definiálják a JWT-t, a PKCE-t és a kapcsolódó engedélyezési fogalmakat.
 
 Ez a TypeScript minta összehasonlítja azt a két módot, ahogyan egy OAuth kliens identitást szerezhet
 mielőtt hozzáférne egy védett MCP szerverhez:
@@ -10,11 +23,18 @@ mielőtt hozzáférne egy védett MCP szerverhez:
   futásidőben hozzon létre egy átlátszatlan kliensazonosítót. Az MCP `2026-07-28` csak 
   visszafelé kompatibilitás céljából tartja meg a DCR-t.
 
-A minta a stabil MCP TypeScript SDK v2-t és az állapotmentes
-MCP `2026-07-28` kérései modellt használja. Egy külső OAuth 2.1/OpenID
-Connect jogosultságszerverrel működik, mint például az Auth0. Az MCP szerver egy erőforrás-
-szerver: hozzáférési tokeneket hitelesít, de nem hitelesíti a felhasználókat és nem bocsát ki
+A példa az MCP TypeScript SDK v2 stabil verzióját és az állapotmentes
+MCP `2026-07-28` -kérésmodellt használ. Külső OAuth 2.1/OpenID
+Connect hitelesítési kiszolgálóhoz készült, például az Auth0-hoz. Az MCP-kiszolgáló erőforrás-
+kiszolgáló: hozzáférési tokeneket érvényesít, de nem hitelesíti a felhasználókat, és nem bocsát ki
 tokeneket.
+
+**Cél:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript-kiszolgáló/kliens/mag **2.4.0**, Node-adapter **2.1.2**, és Express
+adapter **2.0.2**. A kiszolgáló elutasítja a régi protokoll szerinti forgalmat; a tesztkliensek rögzítik a
+verziót ahelyett, hogy engedélyeznék a régi protokollra való automatikus visszaállást. Kövesse a
+[hitelesítési követelményeket](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+és [biztonsági bevált gyakorlatokat](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Tanulási célok
 
@@ -45,11 +65,12 @@ flowchart LR
     MCP -->|kulcsok felfedezése és token ellenőrzése| AS
 ```
 
-A jogosultságszerver választja ki és érvényesíti a regisztrációs mechanizmust.
-Az MCP szerver csak az eredményként kapott ellenőrzött `client_id` állítást látja. Egy HTTPS URL
-útvonallal azonosítja a CIMD-et. Egy átlátszatlan azonosító nem elegendő a DCR bizonyításához, mert egy
-előre regisztrált kliens is használhat átlátszatlan azonosítót; az opcionális
-`DCR_CLIENT_ID_PREFIX` beállítás szolgáltatóspecifikus demo tippet ad.
+Az engedélyezési kiszolgáló választja ki és ellenőrzi a regisztrációs mechanizmust.
+Az MCP-kiszolgáló csak az így létrejött, ellenőrzött `client_id` állítást látja. Egy HTTPS-URL
+amely útvonallal rendelkezik, CIMD-azonosító alakú; ez nem bizonyítja, hogy a szolgáltató
+ellenőrzött egy metaadatdokumentumot. Egy átlátszatlan azonosító nem elegendő a DCR bizonyítására, mert egy
+előzetesen regisztrált kliens is használhat átlátszatlan azonosítót; az opcionális
+`DCR_CLIENT_ID_PREFIX` beállítás szolgáltatóspecifikus demózási tippet ad.
 
 ## Regisztrációs prioritás
 
@@ -62,12 +83,12 @@ Az MCP kliensek, amelyek minden mechanizmust támogatnak, a következő sorrende
    `registration_endpoint` végpontot.
 4. Kérdezd meg a felhasználót előre regisztrált kliensinformációkról, ha a fentiek közül egyik sem áll rendelkezésre.
 
-
 ## Projekt felépítés
 
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,56 +100,100 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Előfeltételek
 
-- Node.js 20.6 vagy újabb. A szkriptek használják a `--env-file` és `--import` opciókat.
-- Egy OAuth 2.1/OpenID Connect jogosultságszerver, amely támogatja:
-  - Authorization code flow S256 PKCE-vel.
+- Node.js **26.14.0 LTS** vagy újabb verziót. A szkriptek a következőt használják `--env-file` és `--import`.
+- Egy OAuth 2.1/OpenID Connect-engedélyezési kiszolgáló, amely támogatja:
+  - S256 PKCE-t használó engedélyezési kód folyamat.
   - OAuth Protected Resource Metadata és Resource Indicators.
-  - JWT hozzáférési tokeneket és JWKS végpontot.
-  - CIMD-t, plusz DCR-t, ha szeretnéd összehasonlítani a régi megoldást.
-- MCP Inspektor vagy más MCP `2026-07-28` kliens.
-- Egy nyilvános HTTPS URL a CIMD dokumentumnak. Fejlesztési alagút alkalmas
-  a laborhoz; élesben stabil domain használata ajánlott.
+  - JWT hozzáférési tokenek és JWKS-végpont.
+  - CIMD, valamint DCR, ha össze szeretné hasonlítani a régi tartalékmegoldással.
+- MCP Inspector **2.18.0** vagy egy másik, kifejezetten modern MCP `2026-07-28` ügyfél.
+- A CIMD-dokumentum nyilvános HTTPS-URL-je. Fejlesztői alagút is megfelelő
+  a laborhoz; éles környezetben használjon stabil domaint.
 
 ## Telepítés és tesztelés
 
+A tároló gyökérkönyvtárából lépjen be a példakönyvtárba:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+PowerShellben használd `cd 02-Security\samples\cimd-dcr-auth` helyette. Ezután futtasd:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-A tizenkét teszt helyi kulcsokat és hamisított HTTP végpontokat használ. Nincs szükség jogosultságszerver fiókra.
-Ellenőrzik:
+A tesztek ideiglenes helyi aláírókulcsokat, loopbackes tesztkibocsátót és ugyanazt a
+HTTP-alkalmazást és JWT-ellenőrzőt használják, mint `npm start`. Nincs szükségük engedélyezési szerverhez tartozó fiókra.
+Sikeres futás esetén egyetlen teszt sem bukik el.
+A tesztek az alábbiakat ellenőrzik:
 
-- A CIMD dokumentum alakját és URL-korlátozásait.
-- Őszinte osztályozását URL és átlátszatlan kliensazonosítóknak.
-- DCR kérés és válasz kezelését.
-- Biztonságtalan nem loopback DCR végpontok elutasítását.
-- JWT aláírás, kibocsátó, közönség, lejárat, kliens azonosító és scope érvényesítését.
-- Belső folyamatban futó MCP `2026-07-28` hívás a `registration-info`-ra.
+- A CIMD-dokumentum szerkezete és az URL-korlátozások.
+- Az URL-ek és az átlátszatlan kliensazonosítók korrekt besorolása.
+- A DCR-kérések és -válaszok kezelése.
+- A nem biztonságos, nem loopback DCR-végpontok elutasítása.
+- A JWT-aláírás, a kibocsátó, a közönség, a lejárat, a kliensazonosító és a hatókör ellenőrzése.
+- A felderítés és mindkét eszköz tesztelése valódi HTTP-n keresztül, kézfogás vagy munkamenetfejlécek nélkül.
+- `resultType`, privát gyorsítótárazási utasítások, kötelező HTTP-fejlécek és `-32022` hibák.
+- Host-/és Origin-ellenőrzések, Bearer-tokenek feldolgozása, tokenelutasítás és HTTP- `403` hatókör-emelés.
+- S256-os engedélyezési kódcsere az RFC 8707 szerint, `resource` és kibocsátó szerint kulcsolt
+  hitelesítő adatokkal, a hivatalos SDK-kliens használatával. A tesztkörnyezet a felhasználói hozzájárulást szimulálja;
+  ez nem interaktív böngészős vagy valódi szolgáltatónál történő bejelentkezési teszt.
+- RFC 9207 szerinti ellenőrzések a kódcsere előtt, beleértve azt az esetet, amikor jelen van `iss` anélkül, hogy a
+  támogatását hirdetnék, valamint azt, amikor hiányzik `iss` annak ellenére, hogy a támogatást hirdetik.
+- Új regisztráció egy másik engedélyezési kiszolgáló kiválasztása után.
+
+A fixture nem kér le nyilvános CIMD URL-t, és nem valósít meg éles
+engedélyezési kiszolgálót. A nyilvános HTTPS-dokumentumok tárhelyét és a szolgáltatód hozzájárulását,
+a CIMD ellenőrzését, a frissítési tokenekre vonatkozó szabályzatot és az irányítópult konfigurációját továbbra is
+manuálisan kell ellenőrizni.
+
+### Az Inspector integrációja
+
+Állítsa be `INSPECTOR_CLI` értékét egy telepített vagy forrásból fordított Inspector
+2.18.0-s CLI-belépési pontjának abszolút elérési útjára, majd futtassa:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Ez elindítja az elkülönített loopback szolgáltatásokat, és a tényleges Inspectort futtatja ezzel:
+`--transport http --protocol-era modern --connect-timeout 15000`, majd kilistázza az
+eszközöket, mindkét eszközt meghívja egy ellenőrzött teszt-JWT-vel, és mindent leállít.
+Nem használja a mentett OAuth-állapotodat.
 
 ## Jogosultságszerver konfigurálása
 
 A pontos vezérlőnevek szolgáltatónként eltérőek. Állítsd be a következő képességeket:
 
-1. Hozz létre egy API-t vagy erőforrás szervert, amelynek azonosítója pontosan megegyezik az MCP
-   URL-jével, beleértve az `/mcp` útvonalat, például `http://127.0.0.1:3001/mcp`.
-2. Használj RS256 hozzáférési tokeneket, és tartalmazzon `client_id` vagy `azp` állítást.
-3. Add hozzá a `tool:greet` engedélyt vagy scope-ot.
-4. Engedélyezd az authorization code flow-t S256 PKCE-vel nyilvános natív klienseknek.
-5. Engedélyezd a Client ID Metadata dokumentumokat.
-6. Csak az összehasonlításhoz, engedélyezd a Dinamikus kliensregisztrációt.
-7. Biztosítsd, hogy a jogosultságszerver metaadatai a következőket hirdessék:
+1. Hozzon létre egy API-t vagy erőforrás-kiszolgálót, amelynek azonosítója pontosan megegyezik az MCP
+   URL-címével, beleértve `/mcp`, például `http://127.0.0.1:3001/mcp`.
+2. Használjon RS256 hozzáférési tokeneket, és vegyen fel egy `client_id` vagy `azp` állítást.
+3. Adja hozzá a `tool:greet` engedélyt vagy hatókört.
+4. Engedélyezze a nyilvános natív kliensek számára az S256 PKCE-t használó engedélyezési kód folyamatot.
+5. Engedélyezze a Client ID Metadata Documents funkciót.
+6. Csak az összehasonlításhoz engedélyezze a dinamikus kliensregisztrációt.
+7. Győződjön meg róla, hogy az engedélyezési kiszolgáló metaadatai meghirdetik a következőket:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
-   - `registration_endpoint`, ha a DCR engedélyezett
+   - `registration_endpoint` ha a DCR engedélyezve van
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` ha a válaszok
+     tartalmazzák az RFC 9207-et `iss`
 
 ### Auth0 példa
 
@@ -196,6 +261,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+Az állapotvégpont a következőt adja vissza `{"status":"ok"}`; a metaadat-végpontok pedig a következőt adják vissza
+JSON. Ellenőrizze a `client_id` értékét az ügyfél-metaadatokban, valamint az erőforrás-azonosítót
+a védett erőforrás-metaadatokban, majd vesse össze őket a konfigurált URL-ekkel.
+
 A nyilvános HTTPS metaadat URL által visszaadott `client_id` byte-pontosan
 egyezzen meg ezzel az URL-lel. A jogosultságszervernek ellenőriznie kell a dokumentumot és
 annak átirányítási URI-ját a token kiadása előtt.
@@ -210,19 +279,23 @@ annak átirányítási URI-ját a token kiadása előtt.
 Indítsd el az MCP Inspektort:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Használj Streamable HTTP protokollt, és csatlakozz a `http://127.0.0.1:3001/mcp` címhez.
+Használd a Streamable HTTP-t, és csatlakozz a `http://127.0.0.1:3001/mcp`.
+Az Inspector 2.18.0-t **modern** protokollmódban használd; ne válaszd az automatikus
+örökölt tartalékmegoldást. Ha a regiszter még nem tette közzé a 2.18.0-s verziót, használd a
+[hivatalos kiadási forrást](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+ahelyett, hogy egy régebbi Inspectort használnál.
 
 ### CIMD (preferált)
 
-
-1. Adja meg a nyilvános `CLIENT_METADATA_URL`-t, mint az OAuth Ügyfélazonosítót.
-2. Kérje a `tool:greet`-et, valamint a szolgáltatójától igényelt azonosítási jogosultságokat.
-3. Fejezze be a bejelentkezést és az elfogadást.
-4. Hívja meg a `registration-info`-t. Ez visszajelzi a `mechanism: "cimd"` értéket.
-5. Hívja meg a `greet`-et a jogosultság érvényesítésének ellenőrzéséhez.
+1. Adja meg a nyilvános `CLIENT_METADATA_URL` OAuth Client ID-ként.
+2. Igényelje `tool:greet` valamint a szolgáltató által megkövetelt identitási hatóköröket.
+3. Fejezze be a bejelentkezést és a hozzájárulást.
+4. Hívja meg `registration-info`. Az eredmény: `mechanism: "cimd"`.
+5. Hívja meg `greet` a(z) `{"name":"Ada"}`. A(z) `tool:greet`, a szöveges eredménye pedig
+   `Hello, Ada.` E hatókör nélkül a szerver ehelyett kihívással válaszol a kérésre.
 
 ### DCR (Kompatibilitási tartalék)
 
@@ -245,6 +318,23 @@ npm run register:dcr
 A segédprogram kiírja a visszakapott ügyfélazonosítót, de soha nem írja ki az ügyfél titkát.
 Bármely visszakapott titkot tekintsen érzékeny adatnak, és tárolja megfelelő titoktárolóban.
 
+## Hibaelhárítás
+
+- **Hiányzó környezeti változó:** Ellenőrizd a `.env` értékét a `.env.example` és a
+  majd indítsd újra a kiszolgálót. Segítségkéréskor ne ossz meg tokeneket vagy titkokat.
+- **A kibocsátó vagy a célközönség nem egyezik:** Hasonlítsd össze pontosan a beállított kibocsátót,
+  beleértve a záró perjelet is, a szolgáltató metaadataival. A token célközönségének
+  meg kell egyeznie `MCP_SERVER_URL`, beleértve `/mcp`.
+- **Nem elegendő hatókör:** Kérj `tool:greet` a szolgáltatótól, és szerezz be egy
+  új tokent a hívás előtt `greet`.
+- **A CIMD lekérése nem történik meg:** Ellenőrizd, hogy a nyilvános HTTPS-metaadat-URL
+  elérhető-e a szolgáltató számára, és pontosan megegyezik-e az általa visszaadott `client_id`.
+  A szolgáltatói támogatás és a hozzájárulási beállítások eltérőek lehetnek.
+- **Az Inspector-csomag nem érhető el:** Használd a fent hivatkozott hivatalos forráskiadást
+  ; a helyi tesztcsomag futtatásához nincs szükség az Inspectorra.
+
+Állítsd le a szervert a Ctrl+C billentyűkombinációval, és ha végeztél, állítsd le a fejlesztői tunnelt is.
+
 ## Eszközök
 
 | Eszköz | Szükséges jogosultság | Cél |
@@ -254,18 +344,48 @@ Bármely visszakapott titkot tekintsen érzékeny adatnak, és tárolja megfelel
 
 ## Biztonsági megjegyzések
 
-- Ellenőrizze a JWT aláírásokat az engedélyező szerver JWKS végpontján keresztül.
-- Követelje meg a pontos kibocsátó és közönség egyezést.
-- Követelje meg a lejárati és ügyfélazonosító állításokat.
-- Soha ne fogadjon el tokeneket, amelyeket más erőforrásra bocsátottak ki.
-- Soha ne továbbítsa az MCP tokent lefelé irányuló API-khoz.
-- Tartsa a DCR hitelesítő adatokat a kibocsátóhoz kötve, aki azokat létrehozta.
-- Ellenőrizze a CIMD átirányítási URI-kat pontos egyezéssel.
-- Alkalmazzon SSRF kontrollokat, amikor az engedélyező szerver CIMD URL-eket kér.
-- Fejlesztési környezeten kívüli engedélyezéshez és metaadat végpontokhoz használjon HTTPS-t.
+- A JWT-aláírásokat az engedélyezési kiszolgáló JWKS-végpontján keresztül ellenőrizd.
+- Követelj meg pontos egyezést a kibocsátó és a közönség tekintetében.
+- Követeld meg a lejárati időre és az ügyfélazonosítóra vonatkozó claim-eket.
+- Soha ne fogadj el más erőforráshoz kibocsátott tokent.
+- Soha ne add tovább az MCP-tokent egy további API-nak.
+- A DCR-hitelesítő adatokat tartsd ahhoz a kibocsátóhoz kötve, amely létrehozta őket.
+- A tokeneket és regisztrációkat kibocsátó szerint kulcsold; regisztrálj újra, amikor módosítod
+  az engedélyezési kiszolgálókat. A kód beváltása előtt hasonlíts össze minden jelen lévő
+  `iss` értéket pontosan az átirányítás előtt rögzített kibocsátóval, még akkor is, ha azt nem
+  hirdették meg. Utasítsd el a hiányzó kibocsátót `iss` ha a metaadatok támogatást hirdetnek.
+- A CIMD átirányítási URI-kat pontos egyezéssel ellenőrizd.
+- Alkalmazz SSRF-védelmet, amikor egy engedélyezési kiszolgáló CIMD URL-eket kér le.
+- Az OAuth/CIMD-lekérésekre vonatkozó feloldottcím- és átirányítási szabályokat érvényesítsd, és korlátozd a
+  válaszméreteket/időtúllépéseket, valamint a hálózati kimenő forgalmat. Ez a helyi labor a
+  beállított végpontok sémáját és a kibocsátó azonosságát ellenőrzi, nem pedig általános célú SSRF-
+  szabályzatot tetszőleges nyilvános metaadatokhoz.
+- Az engedélyezési és metaadat-végpontokhoz loopbacken kívül használj HTTPS-t
+  fejlesztés során.
+- Ne következtess DCR-re egy átlátszatlan ügyfélazonosítóból, hacsak a szolgáltató nem dokumentál egy
+  megbízható azonosító-konvenciót.
 
-- Ne következtesse ki a DCR-t átlátszatlan ügyfélazonosítóból, hacsak a szolgáltató nem dokumentál
-  megbízható azonosító konvenciót.
+## Jelenlegi vezetékviselkedés
+
+Minden kérés tartalmazza a fenntartott protokollverziót, az ügyfél-információkat és a képességeket
+a `_meta`mezőben. A HTTP ezenfelül megköveteli a `MCP-Protocol-Version`, `Mcp-Method`,
+és `Mcp-Name` a `tools/call`esetében. Az SDK biztosítja és ellenőrzi ezeket a mezőket.
+Használd `server/discover`, ne pedig `initialize`; a GET és DELETE metódusok pedig ezt adják vissza `405`.
+A szerver ellenőrzi a `Host` és a megadott `Origin`fejlécet, ellenőrzi az egyes JWT-ket, és
+kihívást küld a `greet` számára a `403 insufficient_scope` használatával, szükség esetén a meghívás előtt.
+`registration-info` továbbra is működik ellenőrzött tokennel, amelyből hiányzik a `tool:greet`.
+
+Az SDK kibocsátja `resultType: "complete"` és alapértelmezés szerint gyorsítótárazható felderítési/lista
+eredményeket `ttlMs: 0`, `cacheScope: "private"`. Ez a példa eszközöket hirdet
+kizárólag: nincsenek megvalósítva erőforrások, promptok, feliratkozások vagy MRTR-interakciók.
+Az MRTR esetében explicit állapotkezelők, fájlrendszer-izoláció és kérésenkénti naplózási
+útmutatásért lásd a [modul ellenőrzőlistáját](../../README.md#secure-the-current-request-model).
+
+### Korábbi jegyzetek
+
+[A Roots, Sampling, Logging és DCR elavultnak minősül, nem távolították el őket](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Az opcionális DCR-segédeszköz összehasonlítja a regisztrációs mechanizmusokat; nem teszi lehetővé a
+régi MCP-protokoll kiszolgálását. Új kliensek esetén részesítsd előnyben a CIMD-t vagy az előzetes regisztrációt.
 
 ## Hivatkozások
 
@@ -282,6 +402,18 @@ A párhuzamos oktatási megközelítés a
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd) ihlette. Ez a
 minta egy eredeti, szolgáltató-független megvalósítás, amely az MCP TypeScript SDK v2 hivatalos
 verziójával készült ehhez a tananyaghoz.
+
+## Amit megtanultál
+
+A helyi szerver minden kérésnél ellenőrzi a tokeneket, és megköveteli `tool:greet`
+a `greet`. A CIMD és a DCR az ügyfél azonosításának vagy regisztrálásának módjai; egyik sem
+helyettesíti az erőforrás-kiszolgáló tokenellenőrzését vagy engedélyezését.
+
+## Folytasd az utadat
+
+**Előző:** [Biztonsági lecke](../../README.md) és
+[OAuth-lecke](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Következő:** [Microsoft Entra-biztonság](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

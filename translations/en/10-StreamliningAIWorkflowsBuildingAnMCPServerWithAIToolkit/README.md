@@ -38,8 +38,8 @@ reconstructing old Toolkit template files.
 ## Versions and prerequisites
 
 The reproducible baseline is CPython **3.13.17**, MCP Python SDK **2.3.0**,
-OpenAI Python SDK **3.59.0**, Playwright **1.65.2**, debugpy **1.8.22**,
-pytest **9.2.0**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS**.
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, and optional Inspector **2.18.0** with Node.js **26.14.0 LTS**.
 The model-provider and browser-library pins are tested available versions,
 not claims that they are the newest published packages.
 
@@ -94,6 +94,24 @@ package host is unavailable, use an approved mirror or resolve the TLS
 problem; don't disable certificate verification. See
 [Inspector setup](inspector/README.md) for its optional source-build path.
 
+### Changing dependencies
+
+Keep `pyproject.toml`, `uv.lock`, and `requirements.lock` in sync. After an
+intentional dependency change, use the documented uv version to regenerate
+both locks from this directory:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Update the version baseline above when needed. The Sample validation workflow
+checks that the manifest agrees with `uv.lock` and that the hash-checked
+requirements match a frozen export. It then tests both documented installation
+paths in separate clean environments, including the local HTTP client/server
+tests and the browser agent's default local-page flow. These checks do not
+verify optional live-model access, Azure sign-in, or external GitHub writes.
+
 ## Understand the connection
 
 In these examples, discovery lets a client learn the server's identity,
@@ -144,10 +162,3 @@ before deployment.
 
 Start with [Lab 1](lab1/README.md). After Lab 4, continue to
 [Module 11: MCP server hands-on labs](../11-MCPServerHandsOnLabs/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

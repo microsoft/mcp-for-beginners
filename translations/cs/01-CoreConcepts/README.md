@@ -1,788 +1,861 @@
-# Základní koncepty MCP: Ovládání Model Context Protocol pro integraci AI
+# Základní pojmy MCP: hostitelé, klienti a servery
 
-[![Základní koncepty MCP](../../../translated_images/cs/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Předchozí:** [Úvod do MCP](../00-Introduction/README.md) ·
+**Další:** [Revize z 2026-07-28](./mcp-2026-07-28.md)
 
-_(Klikněte na obrázek výše pro zobrazení videa tohoto lekce)_
+Tato lekce se vztahuje ke specifikaci [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) je výkonný, standardizovaný rámec, který optimalizuje komunikaci mezi rozsáhlými jazykovými modely (LLMs) a externími nástroji, aplikacemi a zdroji dat.
-Tento průvodce vás provede základními koncepty MCP. Naučíte se o jeho klient-server architektuře, základních komponentách, mechanismech komunikace a nejlepších postupech implementace.
+[![Základní pojmy MCP](../../../translated_images/cs/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Kontrola uživatele a souhlas**: Hostitelé by měli jasně zobrazit, jaká data a nástroje
-  server zpřístupňuje, umožnit uživatelům odmítnout operace a získat explicitní potvrzení
-  pro citlivé či zásadní akce. MCP nevyžaduje potvrzovací dialog před každým zavoláním nástroje.
+Kliknutím na obrázek výše spustíte volitelné video k lekci. Může zobrazovat
+starší revizi protokolu; pro aktuální model požadavků použijte tuto lekci.
 
+Protokol [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+poskytuje standardní způsob, jak mohou aplikace připojovat externí nástroje a
+data. Velký jazykový model (LLM) může navrhnout použití nástroje, ale
+aplikace rozhoduje, zda požadavek odešle a jaké informace poskytne.
 
-- **Ochrana soukromí dat**: Uživatelská data jsou zpřístupněna pouze s explicitním souhlasem a musí být chráněna robustními kontrolami přístupu během celého životního cyklu interakce. Implementace musí zabránit neoprávněnému přenosu dat a udržovat přísné hranice soukromí.
+**Předpoklady:** Přečtěte si [úvod](../00-Introduction/README.md). Není potřeba žádné
+programovací prostředí ani účet a nejsou nutné ani předchozí zkušenosti s MCP,
+abyste zvládli toto koncepční cvičení.
 
-- **Bezpečnost spouštění nástrojů**: Hostitelé by měli zobrazovat volání nástrojů a umožnit člověku je zamítnout. Citlivé operace by měly zobrazovat vstupy a dopady nástroje před spuštěním, s bezpečnostními hranicemi, které zabraňují nechtěným nebo škodlivým akcím.
+**Odhadovaná doba:** 20–40 minut bez přípravy a stahování. Přečtěte si
+architekturu, primitiva serverů, tok informací a hlavní poznatky a poté
+proveďte cvičení. Podrobnosti o protokolu a kód v konkrétních jazycích jsou
+volitelným referenčním materiálem; vraťte se k nim po první lekci o serverech.
 
+## Pojmy, které je třeba znát
 
+- **Protokol:** dohodnutá pravidla pro výměnu zpráv.
+- **Hostitel:** aplikace, kterou používáte. Její **klient** odesílá zprávy MCP
+  **serveru**, programu, který poskytuje funkce.
+- **Přenos:** způsob, jakým se zprávy přenášejí. Standardní vstup/a výstup (stdio) propojuje
+  místní procesy; Streamable HTTP přenáší zprávy přes HTTP.
+- **JSON-RPC:** formát požadavků a odpovědí zapsaných v JSON. A
+  **schéma** popisuje strukturu a omezení dat, například vstupů nástrojů.
+- **Možnost:** podporovaná funkce. **Zjišťování** umožňuje klientovi zjistit, co
+  server podporuje; **URI** je identifikátor prostředku.
+- **Požadavek s více výměnami (MRTR):** požadavek, u kterého server vrátí výsledek
+  vyžadující vstup a klient může požadavek zopakovat s požadovaným vstupem.
 
+## Hlavní cíle učení
 
-- **Bezpečnost přenosu**: Vzdálená připojení by měla používat HTTPS a autorizační model MCP. Lokální stdio servery spoléhají na izolaci procesů, důvěryhodnou konfiguraci a bezpečné zacházení s děděnými přihlašovacími údaji.
+Na konci této lekce budete umět:
 
+- porozumět architektuře MCP klient-server.
+- určit role a odpovědnosti hostitelů, klientů a serverů.
+- analyzovat klíčové funkce, díky nimž je MCP flexibilní integrační vrstvou.
+- poznat, jak v ekosystému MCP proudí informace.
+- popsat bezpečný požadavek na nástroj a ověřit své porozumění na příkladu.
 
+## Architektura MCP podrobněji
 
-#### Pokyny k implementaci:
+Ekosystém MCP je založen na modelu klient-server. Tato modulární struktura umožňuje aplikacím s umělou inteligencí efektivně komunikovat s nástroji, databázemi, rozhraními API a kontextovými zdroji. Pojďme si tuto architekturu rozdělit na její základní součásti.
 
-- **Správa oprávnění**: Implementujte jemně zrnité systémy oprávnění, které umožní uživatelům kontrolovat, ke kterým serverům, nástrojům a zdrojům mají přístup
-- **Autentizace a autorizace**: Používejte bezpečné metody autentizace (OAuth, API klíče) s řádnou správou tokenů a expirací  
-- **Validace vstupu**: Ověřujte všechny parametry a vstupy dat podle definovaných schémat, abyste zabránili útokům typu injection
-- **Auditní logování**: Vedení komplexních záznamů všech operací pro bezpečnostní monitoring a dodržování předpisů
-
-## Přehled
-
-Tato lekce zkoumá základní architekturu a komponenty, z nichž se skládá ekosystém Model Context Protocol (MCP). Naučíte se o klient-server architektuře, klíčových komponentách a komunikačních mechanismech, které pohánějí interakce MCP.
-
-## Klíčové učební cíle
-
-Na konci této lekce budete:
-
-- Rozumět klient-server architektuře MCP.
-- Identifikovat role a odpovědnosti hostitelů, klientů a serverů.
-- Analyzovat hlavní funkce, které činí MCP flexibilní integrační vrstvou.
-- Naučit se, jak proudí informace v rámci ekosystému MCP.
-- Získat praktické poznatky prostřednictvím příkladů kódu v .NET, Javě, Pythonu a JavScriptu.
-
-## Architektura MCP: Hlouběji
-
-Ekosystém MCP je postaven na modelu klient-server. Tato modulární struktura umožňuje AI aplikacím efektivně komunikovat s nástroji, databázemi, API a kontextovými zdroji. Rozdělme si tuto architekturu na základní komponenty.
-
-V jádru MCP sleduje klient-server architekturu, kde hostitelská aplikace může připojit k více serverům:
+Základem MCP je architektura klient-server, v níž se hostitelská aplikace může připojit k několika serverům:
 
 ```mermaid
 flowchart LR
-    subgraph "Váš počítač"
-        Host["Hostitel s MCP (Visual Studio, VS Code, IDE, nástroje)"]
-        S1["MCP server A"]
-        S2["MCP server B"]
-        S3["MCP server C"]
-        Host <-->|"MCP protokol"| S1
-        Host <-->|"MCP protokol"| S2
-        Host <-->|"MCP protokol"| S3
-        S1 <--> D1[("Místní\Datový zdroj A")]
-        S2 <--> D2[("Místní\Datový zdroj B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Webové API"| D3[("Vzdálené\Služby")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP hostitelé**: Programy jako VSCode, Claude Desktop, IDE nebo AI nástroje, které chtějí přistupovat k datům přes MCP
-- **MCP klienti**: Protokolové komponenty, které udržují jednu logickou relaci
-  se serverem; požadavky MCP `2026-07-28` nezávisí na jedné trvalé
-  spojení nebo relaci
+- **Hostitelé MCP**: Programy, jako jsou VSCode, Claude Desktop, IDE nebo nástroje AI, které chtějí přistupovat k datům prostřednictvím MCP
+- **Klienti MCP**: Komponenty protokolu, které udržují jeden logický vztah
+  se serverem; požadavky MCP `2026-07-28` nejsou závislé na jednom trvalém
+  připojení ani relaci
+- **Servery MCP**: Nenáročné programy, z nichž každý zpřístupňuje konkrétní funkce prostřednictvím standardizovaného Model Context Protocol
+- **Místní zdroje dat**: Soubory, databáze a služby ve vašem počítači, ke kterým mohou servery MCP bezpečně přistupovat
+- **Vzdálené služby**: Externí systémy dostupné přes internet, ke kterým se servery MCP mohou připojit prostřednictvím rozhraní API.
 
-- **Servery MCP**: Lehká programy, které každý zpřístupňují konkrétní schopnosti prostřednictvím standardizovaného Model Context Protocol
-- **Lokální zdroje dat**: Soubory, databáze a služby vašeho počítače, ke kterým servery MCP mohou bezpečně přistupovat
-- **Vzdálené služby**: Externí systémy dostupné přes internet, ke kterým se servery MCP mohou připojit přes API.
-
-Protokol MCP je vyvíjející se standard používající verzování založené na datu
-(formát RRRR-MM-DD). Aktuální verze protokolu je **2026-07-28**. Viz
+Specifikace MCP je vyvíjející se standard, který používá verzování založené na datech
+(ve formátu YYYY-MM-DD). Aktuální stabilní verze protokolu je **2026-07-28**
+(ověřeno 3. prosince 2026). Viz
 [specifikace protokolu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Aktuální verze:** MCP `2026-07-28` činí protokol bezstavovým na
-> transportní vrstvě odstraněním inicializačního handshaku a protokolových
-> relací session ID. Rovněž formalizuje rámec Extensions a označuje za zastaralé
-> koncepty Roots, Sampling a Logging ve prospěch novějších vzorů. Viz
+> **Aktuální vydání:** MCP `2026-07-28` činí protokol bezstavovým na
+> transportní vrstvě tím, že odstraňuje `initialize` handshake a identifikátory relací na úrovni protokolu. Také formalizuje framework Extensions a označuje jako zastaralé
+> Roots, Sampling a Logging ve prospěch novějších postupů. Viz
+> vysvětlení a pokyny k migraci. Volitelné příklady kódu níže
 > [Co se změnilo v MCP: specifikace 2026-07-28](./mcp-2026-07-28.md)
-> pro kompletní rozbor a návody k migraci. Příklady explicitně cílící na
-> `2025-11-25` jsou zachovány jako lekce pro zpětnou kompatibilitu.
+> obsahují vysvětlení a pokyny k migraci. Volitelné příklady kódu níže
+> jsou určeny pro verzi `2026-07-28`; lekce o tomto vydání označuje historické srovnání.
 
 ### 1. Hostitelé
 
-V Model Context Protocol (MCP) jsou **Hostitelé** AI aplikace, které slouží jako primární rozhraní, skrze které uživatelé komunikují s protokolem. Hostitelé koordinují a spravují připojení k více serverům MCP vytvářením dedikovaných klientů MCP pro každé serverové připojení. Příklady hostitelů zahrnují:
+V rámci Model Context Protocol (MCP), **jsou hostitelé** aplikace s umělou inteligencí, které slouží jako hlavní rozhraní, jehož prostřednictvím uživatelé komunikují s protokolem. Hostitelé koordinují několik serverů MCP prostřednictvím vyhrazených klientů, přičemž pro každý server existuje jeden logický vztah klienta. Příklady hostitelů:
 
-- **AI aplikace**: Claude Desktop, Visual Studio Code, Claude Code
+- **Aplikace AI**: Claude Desktop, Visual Studio Code, Claude Code
 - **Vývojová prostředí**: IDE a editory kódu s integrací MCP  
-- **Vlastní aplikace**: Účelově vytvoření AI agenti a nástroje
+- **Vlastní aplikace**: Specializovaní agenti a nástroje AI
 
-**Hostitelé** jsou aplikace, které koordinují interakce s AI modely. Oni:
+**Hostitelé** jsou aplikace, které koordinují interakce s modely AI. Jejich úkolem je:
 
-- **Orchestrace AI modelů**: Spouští nebo interagují s LLM k vytvoření odpovědí a koordinují AI pracovní postupy
-- **Správa klientských vztahů**: Vytvářejí a spravují jednoho klienta MCP pro každý používáný MCP
-  server
-- **Řízení uživatelského rozhraní**: Řídí tok konverzace, uživatelské interakce a prezentaci odpovědí  
-- **Prosazování bezpečnosti**: Řídí oprávnění, bezpečnostní omezení a autentizaci
-- **Řešení souhlasu uživatele**: Spravují uživatelský souhlas pro sdílení dat a spouštění nástrojů
-
+- **Orchestrace modelů AI**: Spouštět LLM nebo s nimi interagovat za účelem generování odpovědí a koordinace pracovních postupů AI
+- **Správa vztahů s klienty**: Vytvořit a spravovat jednoho klienta MCP pro každý server MCP, který
+  hostitel používá
+- **Ovládání uživatelského rozhraní**: Zajišťovat průběh konverzace, interakce s uživateli a prezentaci odpovědí  
+- **Vynucování zabezpečení**: Řídit oprávnění, bezpečnostní omezení a ověřování
+- **Zajištění souhlasu uživatele**: Spravovat schvalování sdílení dat a spouštění nástrojů uživatelem
 
 ### 2. Klienti
 
-**Klienti** jsou komponenty protokolu vytvořené hostitelem pro konkrétní MCP
-servery. Jedná se o logický vztah jeden ku jednomu, nikoliv o požadavek na
-trvalé síťové spojení. V MCP `2026-07-28` je každá žádost
-soběstačná a může být zpracována kteroukoliv instancí serveru.
+**Klienti** jsou komponenty protokolu, které hostitel vytváří pro konkrétní servery MCP. Jde o logický vztah jedna ku jedné, nikoli o požadavek na
+trvalé síťové připojení. V MCP
+každý požadavek je `2026-07-28`samostatný
+a může jej zpracovat kterákoli instance serveru.
 
-**Klienti** jsou konektorové komponenty v aplikačním hostiteli. Oni:
+**Klienti** jsou konektorové komponenty hostitelské aplikace. Jejich úkolem je:
 
-- **Protokolová komunikace**: Odesílají požadavky JSON-RPC 2.0 serverům s promptami a instrukcemi
-- **Zjišťování schopností**: Používají `server/discover` k získání informací o podporovaných
-  verzích protokolu, schopnostech a rozšířeních serveru
-- **Spouštění nástrojů**: Řídí spouštění nástrojů z modelů a zpracovávají odpovědi
-- **Aktualizace v reálném čase**: Zpracovávají notifikace a aktualizace ze serverů v reálném čase
-- **Zpracování odpovědí**: Zpracovávají a formátují odpovědi serveru k zobrazení uživatelům
+- **Komunikace protokolem**: Odesílat požadavky JSON-RPC 2.0, například `tools/call`, `resources/read`, a `prompts/get`; zpráva uživatele v chatu sama o sobě není požadavkem MCP
+- **Zjišťování funkcí**: Používat `server/discover` ke zjištění podporovaných funkcí serveru,
+  verzí protokolu a rozšíření
+- **Spouštění nástrojů**: Odesílat volání nástrojů schválená hostitelem a vracet výsledky hostiteli
+- **Aktualizace v reálném čase**: Přihlásit se k odběru podporovaných oznámení o změnách pomocí `subscriptions/listen`
+- **Zpracování odpovědí**: Dekódovat výsledky protokolu; hostitel rozhoduje, co se dostane k modelu a do uživatelského rozhraní
 
 ### 3. Servery
 
+**Servery** jsou programy, které klientům MCP poskytují kontext, nástroje a funkce. Mohou běžet místně (na stejném počítači jako hostitel) nebo vzdáleně (na externích platformách)a odpovídají za zpracování požadavků klientů a poskytování strukturovaných odpovědí. Konkrétní funkce zpřístupňují prostřednictvím standardizovaného Model Context Protocol.
 
-**Servery** jsou programy, které poskytují kontext, nástroje a schopnosti klientům MCP. Mohou být spuštěny lokálně (na stejném počítači jako Hostitel) nebo vzdáleně (na externích platformách) a jsou zodpovědné za zpracování požadavků klienta a poskytování strukturovaných odpovědí. Servery zpřístupňují specifickou funkcionalitu prostřednictvím standardizovaného Model Context Protocolu.
+**Servery** jsou služby, které poskytují kontext a funkce. Jejich úkolem je:
 
-**Servery** jsou služby, které poskytují kontext a schopnosti. Tyto:
+- **Registrace funkcí**: Registrovat a zpřístupňovat dostupná primitiva (prostředky, výzvy, nástroje) klientům
+- **Zpracování požadavků**: Přijímat a zpracovávat volání nástrojů, požadavky na prostředky a požadavky na výzvy od klientů
+- **Poskytování kontextu**: Poskytovat kontextové informace a data, která zlepšují odpovědi modelu
+- **Správa stavu**: Udržovat stav aplikace pomocí explicitních identifikátorů předávaných
+  v případě potřeby v požadavcích; MCP `2026-07-28` nemá relace na úrovni protokolu
+- **Oznámení v reálném čase**: Odesílat oznámení o změnách pouze klientům, kteří se k jejich odběru přihlásili prostřednictvím `subscriptions/listen`; průběh související s požadavkem zůstává ve streamu odpovědi původního požadavku
 
+Servery může vyvíjet kdokoli, kdo chce rozšířit schopnosti modelu o specializované funkce. Podporují nasazení na místním počítači i na vzdálených systémech.
 
-- **Registrace funkcí**: Zaregistrovat a zpřístupnit dostupné primitivy (zdroje, výzvy, nástroje) klientům
-- **Zpracování požadavků**: Přijímat a vykonávat volání nástrojů, žádosti o zdroje a žádosti o výzvy od klientů
-- **Poskytování kontextu**: Poskytnout kontextové informace a data pro zlepšení odpovědí modelu
-- **Správa stavu**: Udržovat stav aplikace s explicitními odkazy předávanými
-  v požadavcích, pokud je to potřeba; MCP `2026-07-28` nemá protokolové relace na úrovni protokolu
-- **Notifikace v reálném čase**: Odesílat oznámení o změnách schopností a aktualizacích připojeným klientům
+### 4. Primitiva serverů
 
-Servery může vyvíjet kdokoliv pro rozšíření schopností modelu specializovanou funkcionalitou a podporují jak scénáře lokálního, tak vzdáleného nasazení.
+Servery v rámci Model Context Protocol (MCP) poskytují tři základní **primitiva** která definují základní stavební prvky bohatých interakcí mezi klienty, hostiteli a jazykovými modely. Tato primitiva určují typy kontextových informací a akcí dostupných prostřednictvím protokolu.
 
-### 4. Serverové primitivy
+Servery MCP mohou zpřístupňovat libovolnou kombinaci následujících tří základních primitiv:
 
-Servery v rámci Model Context Protocol (MCP) poskytují tři hlavní **primitivy**, které definují základní stavební bloky pro bohaté interakce mezi klienty, hostiteli a jazykovými modely. Tyto primitivy specifikují typy kontextových informací a akcí dostupných přes protokol.
+#### Prostředky
 
-MCP servery mohou zpřístupnit jakoukoli kombinaci následujících tří hlavních primitiv:
+**Prostředky** jsou zdroje dat, které poskytují kontextové informace aplikacím AI. Představují statický nebo dynamický obsah, jenž může zlepšit porozumění modelu a jeho rozhodování:
 
-#### Zdroje
+- **Kontextová data**: Strukturované informace a kontext určené ke zpracování modelem AI
+- **Znalostní báze**: Úložiště dokumentů, články, příručky a výzkumné práce
+- **Místní zdroje dat**: Soubory, databáze a informace o místním systému  
+- **Externí data**: Odpovědi rozhraní API, webové služby a data vzdálených systémů
+- **Dynamický obsah**: Data v reálném čase, která se aktualizují podle vnějších podmínek
 
-**Zdroje** jsou datové zdroje, které poskytují kontextové informace AI aplikacím. Představují statický nebo dynamický obsah, který může zlepšit pochopení modelu a rozhodování:
-
-- **Kontextová data**: Strukturované informace a kontext pro spotřebu AI modelem
-- **Znalostní báze**: Repozitáře dokumentů, články, manuály a výzkumné práce
-- **Místní datové zdroje**: Soubory, databáze a místní systémové informace
-- **Externí data**: Odpovědi API, webové služby a data vzdálených systémů
-- **Dynamický obsah**: Data v reálném čase, která se aktualizují na základě vnějších podmínek
-
-Zdroje jsou identifikovány pomocí URI a podporují vyhledávání přes metody `resources/list` a načítání přes `resources/read`:
+Prostředky jsou označeny identifikátory URI a lze je vyhledávat pomocí `resources/list` a načítat pomocí `resources/read` metod:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
+Tyto URI jsou názorné identifikátory, nikoli požadavky na přístup k daným systémům.
+Parametrizované prostředky se inzerují pomocí `resources/templates/list`.
+Hostitel vybírá, který obsah prostředků zahrne do kontextu modelu.
+
 #### Výzvy
 
-**Výzvy** jsou znovupoužitelné šablony, které pomáhají strukturovat interakce s jazykovými modely. Poskytují standardizované vzory interakcí a šablonované pracovní postupy:
+**Výzvy** jsou opakovaně použitelné šablony, které pomáhají strukturovat interakce s jazykovými modely. Poskytují standardizované vzorce interakce a šablonovité pracovní postupy:
 
-- **Interakce založené na šablonách**: Předstrukturované zprávy a otevírače konverzací
-- **Šablony pracovních postupů**: Standardizované sekvence pro běžné úkoly a interakce
-- **Příklady s několika vzory**: Šablony založené na příkladech pro instrukce modelu
-- **Systémové výzvy**: Základní výzvy, které definují chování a kontext modelu
-- **Dynamické šablony**: Parametrizované výzvy přizpůsobující se specifickým kontextům
+- **Interakce založené na šablonách**: Předem strukturované zprávy a úvody konverzací
+- **Šablony pracovních postupů**: Standardizované posloupnosti pro běžné úkoly a interakce
+- **Příklady few-shot**: Šablony s příklady pro zadávání pokynů modelu
+- **Pokyny vybrané hostitelem**: Šablony, které hostitel může zahrnout do kontextu modelu; nejde o způsob, jakým by server mohl přepsat systémové pokyny hostitele
+- **Dynamické šablony**: Parametrizované výzvy, které se přizpůsobují konkrétním kontextům
 
-Výzvy podporují nahrazování proměnných a lze je nalézt přes `prompts/list` a získat přes `prompts/get`:
+Výzvy podporují nahrazování proměnných a lze je vyhledávat pomocí `prompts/list` a načítat pomocí `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Jde o ukázkový text šablony, nikoli o zprávu přenášenou protokolem MCP ani o povinnou
+syntaxi interpolace. Náhradu argumentů implementuje server; uživatel
+obvykle vybírá výzvu prostřednictvím hostitele.
+
 #### Nástroje
 
-**Nástroje** jsou spustitelné funkce, které může AI model vyvolat k provedení konkrétních akcí. Představují „slovesa“ ekosystému MCP, umožňující modelům interagovat s externími systémy:
+**Nástroje** jsou spustitelné funkce, jejichž použití může navrhnout model. Hostitel uplatňuje zásady a kontroluje souhlas, poté jeho klient MCP odešle volání serveru. Nástroje představují „slovesa“ ekosystému MCP:
 
-- **Spustitelné funkce**: Diskrétní operace, které může model vyvolat se specifickými parametry
-- **Integrace s externími systémy**: API volání, dotazy do databáze, operace se soubory, výpočty
-- **Jedinečná identita**: Každý nástroj má jedinečný název, popis a schéma parametrů
-- **Strukturovaný vstup/výstup**: Nástroje přijímají validované parametry a vracejí strukturované, typované odpovědi
-- **Akční schopnosti**: Umožňují modelům provádět reálné akce a získávat aktuální data
+- **Spustitelné funkce**: Jednotlivé operace, které modely mohou volat s konkrétními parametry
+- **Integrace externích systémů**: Volání rozhraní API, dotazy do databází, operace se soubory, výpočty
+- **Jedinečná identita**: Každý nástroj má odlišný název, popis a schéma parametrů
+- **Strukturované I/O**: Nástroje přijímají ověřené parametry a vracejí strukturované odpovědi s určenými typy
+- **Možnosti provádění akcí**: Umožňují modelům provádět akce v reálném světě a získávat aktuální data
 
-Nástroje jsou definovány pomocí JSON Schema pro validaci parametrů a vyhledávají se přes `tools/list` a spouštějí přes `tools/call`. Nástroje mohou také obsahovat **ikony** jako doplňkové metadata pro lepší prezentaci v uživatelském rozhraní.
+Nástroje jsou definovány pomocí JSON Schema pro ověřování parametrů a vyhledávají se prostřednictvím `tools/list` a spouštějí pomocí `tools/call`. Nástroje mohou obsahovat také **ikony** jako další metadata pro lepší zobrazení v uživatelském rozhraní.
 
-**Anotace nástrojů**: Nástroje podporují behaviorální anotace (např. `readOnlyHint`, `destructiveHint`), které popisují, zda je nástroj pouze pro čtení nebo destruktivní, pomáhající klientům učinit informované rozhodnutí o provedení nástroje.
+**Anotace nástrojů**: Nástroje podporují anotace chování (např. `readOnlyHint`, `destructiveHint`) které popisují zamýšlené chování. Jde o nedůvěryhodné nápovědy, nikoli o udělení oprávnění nebo důkaz bezpečnosti.
 
-Příklad definice nástroje:
+Tato koncepční definice nástroje jsou data protokolu, nikoli volání registrace SDK:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Proveď vyhledávání a vrať strukturované výsledky
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Klientské primitivy
+Server ověřuje argumenty a uplatňuje výchozí hodnoty za vynechané argumenty ve své
+implementaci; anotace JSON Schema `default` nedoplňuje hodnoty.
+Při přizpůsobování nástrojů MCP pro poskytovatele modelu zachovejte celé
+`inputSchema`, včetně `$defs`, odkazů a klíčových slov pro kompozici. Ne
+rekonstruujte jej pouze z `properties` a `required`. Pokud poskytovatel
+některou funkci schématu nepodporuje, uveďte toto omezení místo toho, abyste
+omezení tiše odstranili. Zachovejte ověřování na straně serveru, i když ověřuje také hostitel.
+Viz závěrečná pravidla pro [schémata nástrojů](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-V Model Context Protocol (MCP) mohou **klienti** zpřístupnit primitivy, které umožňují serverům požadovat další schopnosti od hostitelské aplikace. Tyto klientské primitivy umožňují bohatší, interaktivnější implementace serverů, které mohou přistupovat ke schopnostem AI modelu a interakcím uživatele.
+## Primitiva klientů
 
-### Vzorkování
+V rámci Model Context Protocol (MCP), **mohou klienti** zpřístupňovat primitiva, která serverům umožňují požádat hostitelskou aplikaci o další funkce. Tato primitiva na straně klienta umožňují vytvářet bohatší a interaktivnější implementace serverů, které mohou využívat schopnosti modelů AI a interakce s uživateli.
 
-> **Zastaralé v MCP `2026-07-28`:** Vzorkování zůstává dostupné pro
-> zpětnou kompatibilitu, ale nové implementace by měly přímo integrovat API poskytovatele LLM.
-> Je vhodné ho odstranit v první revizi specifikace
-> vydané dne nebo po 28. červenci 2027. Viz
-> [Co se změnilo v MCP: Specifikace 2026-07-28](./mcp-2026-07-28.md).
+### Sampling
 
-**Vzorkování** umožňuje serverům požadovat dokončení jazykového modelu z AI aplikace klienta. Tento primitiv umožňuje serverům přístup k schopnostem LLM bez vkládání vlastních závislostí na modelu:
+> **V MCP je označeno jako zastaralé `2026-07-28`:** Sampling je nadále dostupné kvůli
+> kompatibilitě, nové implementace by však měly integrovat přímo rozhraní API
+> poskytovatele LLM. Může být odstraněno v první revizi specifikace vydané
+> 28. července 2027 nebo později. Viz
+> [Co se změnilo v MCP: specifikace 2026-07-28](./mcp-2026-07-28.md).
 
-- **Nezávislý přístup k modelu**: Servery mohou požadovat dokončení bez zahrnování LLM SDK nebo správy přístupu k modelu
-- **Serverem iniciovaná AI**: Umožňuje serverům autonomně generovat obsah pomocí modelu klienta
-- **Rekurzivní interakce s LLM**: Podpora složitých scénářů, kde servery potřebují AI asistenci k zpracování
-- **Dynamická tvorba obsahu**: Umožňuje serverům vytvářet kontextové odpovědi s využitím modelu hostitele
-- **Podpora volání nástrojů**: Servery mohou zahrnout parametry `tools` a `toolChoice` pro umožnění modelu klienta vyvolávat nástroje během vzorkování
+**Sampling** umožňuje serverům požadovat od aplikace AI klienta dokončení textu jazykovým modelem. Toto primitivum umožňuje serverům využívat schopnosti LLM, aniž by obsahovaly vlastní závislosti na modelech:
 
-Vzorkování používá metodu `sampling/createMessage`, kde servery požadují
-dokončení od klientů.
+- **Přístup nezávislý na modelu**: Servery mohou požadovat dokončení, aniž by zahrnovaly sady SDK LLM nebo spravovaly přístup k modelu
+- **AI vázaná na požadavek**: Server může při zpracování podporovaného požadavku klienta požádat o dokončení, podléhá to zásadám hostitele
+- **Rekurzivní interakce s LLM**: Podpora složitých případů, kdy servery potřebují pomoc AI se zpracováním
+- **Dynamické generování obsahu**: Umožňuje serverům vytvářet kontextové odpovědi pomocí modelu hostitele
+- **Podpora volání nástrojů**: Servery mohou zahrnout `tools` a `toolChoice` parametry, které modelu klienta umožní volat nástroje během samplingu
 
-### Kořeny
+V této revizi je kvůli kompatibilitě do požadavku sampling vloženo `sampling/createMessage` v rámci
+požadavku `InputRequiredResult`; nejde o nezávislé RPC ze serveru ke klientovi.
 
-> **Zastaralé v MCP `2026-07-28`:** Kořeny zůstávají dostupné pro
-> zpětnou kompatibilitu, ale nové implementace by měly předávat adresáře nebo soubory prostřednictvím
-> parametrů nástrojů, URI zdrojů nebo konfigurace serveru. Kořeny jsou vhodné pro
-> odstranění v první revizi specifikace vydané dne nebo po
-> 28. červenci 2027. Viz
-> [Co se změnilo v MCP: Specifikace 2026-07-28](./mcp-2026-07-28.md).
+### Roots
+
+> **V MCP je označeno jako zastaralé `2026-07-28`:** Roots je nadále dostupné kvůli
+> kompatibilitě, nové implementace by však měly předávat adresáře nebo soubory prostřednictvím
+> parametry nástrojů, URI zdrojů nebo konfigurace serveru. Kořeny jsou způsobilé
+> k odstranění v první revizi specifikace vydané dne nebo po 28. červenci
+> 2027. Viz
+> [Co se změnilo v MCP: specifikace z 28. 7. 2026](./mcp-2026-07-28.md).
 
 **Kořeny** poskytují standardizovaný způsob, jak mohou klienti identifikovat umístění souborového systému
 relevantní pro servery:
 
-- **Nápovědy k souborovému systému**: Identifikují adresáře a soubory relevantní pro požadavek
-- **Oddělené oprávnění**: Neudělují přístup ani nevymezují bezpečnostní hranici
-- **Schopnost na požadavek**: Klienti oznamují podporu Kořenů v metadatech požadavku
-- **Identifikace založená na URI**: Kořeny používají URI `file://` k identifikaci přístupných adresářů a souborů
+- **Nápověda k souborovému systému**: Určují adresáře a soubory relevantní pro požadavek
+- **Oddělená autorizace**: Neudělují přístup ani nevytvářejí bezpečnostní hranici
+- **Možnosti pro jednotlivé požadavky**: Klienti oznamují podporu kořenů v metadatech požadavku
+- **Identifikace pomocí URI**: Kořeny používají `file://` URI k identifikaci přístupných adresářů a souborů
 
-V MCP `2026-07-28` server požaduje `roots/list` přes
-`InputRequiredResult` během zpracování podporovaného požadavku klienta.
-Klient vrátí kořeny při opětovném pokusu o původní požadavek.
+V MCP `2026-07-28`, server požaduje `roots/list` prostřednictvím
+`InputRequiredResult` při zpracování podporovaného požadavku klienta. Klient
+vrátí kořeny při opakování původního požadavku.
 
-### Vyvolání
+### Vyžádání informací
 
-**Vyvolání** umožňuje serverům požadovat další informace nebo potvrzení od uživatelů prostřednictvím klientského rozhraní:
+**Vyžádání informací** umožňuje serverům požadovat od uživatelů další informace nebo potvrzení prostřednictvím rozhraní klienta:
 
-- **Požadavky na vstup uživatele**: Servery mohou požadovat další informace, pokud jsou potřeba k vykonání nástroje
-- **Potvrzovací dialogy**: Požádat o schválení uživatele pro citlivé nebo zásadní operace
-- **Interaktivní pracovní postupy**: Umožnit serverům vytvářet krok za krokem uživatelské interakce
-- **Dynamický sběr parametrů**: Shromažďovat chybějící nebo volitelné parametry během provádění nástroje
+- **Požadavky na vstup od uživatele**: Servery mohou podle potřeby požadovat další informace pro provedení nástroje
+- **Dialogová okna s žádostí o potvrzení**: Žádost o schválení citlivých nebo významných operací od uživatele
+- **Interaktivní pracovní postupy**: Umožňují serverům vytvářet postupné interakce s uživatelem
+- **Dynamické shromažďování parametrů**: Shromažďování chybějících nebo volitelných parametrů během provádění nástroje
 
-Vyvolání používá metodu `elicitation/create` uvnitř
-`InputRequiredResult` k získání uživatelského vstupu přes rozhraní klienta.
+Vyžádání informací používá metodu `elicitation/create` uvnitř
+`InputRequiredResult` ke shromažďování vstupů uživatele prostřednictvím rozhraní klienta.
+Hostitel musí oznamovat příslušnou schopnost vyžádání informací. Může požadavek odmítnout
+nebo zrušit a server nesmí předpokládat, že dojde k opakování. Vyžádání informací ve formuláři
+nesmí sloužit ke shromažďování hesel, tokenů ani jiných citlivých přihlašovacích údajů.
 
-
-**Elicitace režimu URL**: Servery mohou také požadovat interakce uživatelů založené na URL, což umožňuje serverům směrovat uživatele na externí webové stránky pro autentizaci, potvrzení nebo zadání dat.
+**Vyžádání informací v režimu URL**: Servery mohou požádat o webovou interakci mimo pásmo.
+Hostitel zobrazí cíl ke kontrole uživateli; dokončení této interakce
+samo o sobě nepředstavuje oprávnění provést nesouvisející akci nástroje. V této
+revizi se klient dozví výsledek opakováním původního požadavku, nikoli
+prostřednictvím `notifications/elicitation/complete`.
 
 ### Protokolování
 
-> **Zastaralé v MCP `2026-07-28`:** Protokolování zůstává dostupné pro
-> zpětnou kompatibilitu, ale nové implementace by měly používat `stderr` se stdio a
-> OpenTelemetry pro strukturovanou sledovatelnost. Protokolování je způsobilé k odstranění
+> **V MCP je zastaralé `2026-07-28`:** Protokolování zůstává dostupné kvůli
+> kompatibilitě, ale nové implementace by měly používat `stderr` se stdio a
+> OpenTelemetry pro strukturovatelné pozorování systému. Protokolování je způsobilé k odstranění
 > v první revizi specifikace vydané dne nebo po 28. červenci 2027. Viz
-> [Co se změnilo v MCP: Specifikace 2026-07-28](./mcp-2026-07-28.md).
+> [Co se změnilo v MCP: specifikace z 28. 7. 2026](./mcp-2026-07-28.md).
 
-**Protokolování** umožňuje serverům odesílat strukturované logovací zprávy klientům pro ladění, monitorování a operační přehled:
+**Protokolování** umožňuje serverům odesílat klientům strukturované zprávy protokolu pro ladění, monitorování a provozní přehled:
 
-- **Podpora ladění**: Umožnit serverům poskytovat podrobné výpisy běhu pro odstraňování problémů
-- **Operační monitorování**: Odesílat aktualizace stavu a metriky výkonu klientům
-- **Hlášení chyb**: Poskytnout podrobný kontext chyby a diagnostické informace
-- **Auditní stopy**: Vytvářet komplexní záznamy o činnostech a rozhodnutích serveru
+- **Podpora ladění**: Umožňuje serverům poskytovat podrobné protokoly provádění pro řešení problémů
+- **Provozní monitorování**: Odesílání aktualizací stavu a výkonnostních metrik klientům
+- **Hlášení chyb**: Poskytování podrobného kontextu chyb a diagnostických informací
+- **Auditní záznamy**: Vytváření úplných protokolů operací a rozhodnutí serveru
 
-Logovací zprávy jsou odesílány klientům, aby poskytly průhlednost do operací serveru a usnadnily ladění.
+Protokolování kvůli kompatibilitě vyžaduje `io.modelcontextprotocol/logLevel` v
+původním požadavku; `_meta`; bez něj server nesmí vysílat
+`notifications/message`. `logging/setLevel` bylo odstraněno. Diagnostické
+protokoly nikdy nezapisujte do stdout serveru stdio, který je vyhrazen pro zprávy protokolu.
 
 ## Tok informací v MCP
 
-Protokol Model Context Protocol (MCP) definuje strukturovaný tok informací mezi hostiteli, klienty, servery a modely. Pochopení tohoto toku pomáhá objasnit, jak jsou zpracovávány uživatelské požadavky a jak jsou externí nástroje a data integrovány do odpovědí modelu.
+Protokol Model Context (MCP) definuje strukturovaný tok informací mezi hostiteli, klienty, servery a modely. Porozumění tomuto toku pomáhá objasnit zpracování požadavků uživatelů i začlenění externích nástrojů a dat do odpovědí modelu.
 
-- **Hostitel inicializuje připojení**  
-  Hostitelská aplikace (např. IDE nebo chatovací rozhraní) naváže spojení se serverem MCP, obvykle přes STDIO, WebSocket nebo jiný podporovaný transport.
+- **Hostitel vytvoří klienta**
+  Hostitel vytvoří protokolového klienta pro server pomocí stdio nebo Streamable HTTP, což jsou dva standardní přenosy. Vlastní přenosy vyžadují výslovnou dohodu; WebSocket není standardním přenosem MCP.
 
-- **Vyjednávání schopností**  
-  Klient (vložený v hostiteli) a server si vymění informace o podporovaných funkcích, nástrojích, zdrojích a verzích protokolu. To zajišťuje, že obě strany rozumí, jaké schopnosti jsou pro relaci k dispozici.
+- **Zjištění verze a schopností**
+  Klient může zavolat `server/discover` a zjistit podporované verze a schopnosti serveru. Každý požadavek obsahuje svou verzi a schopnosti klienta v `_meta`; inicializační handshake nezakládá relaci.
 
-- **Uživatelský požadavek**  
-  Uživatel interaguje s hostitelem (např. zadá příkaz nebo dotaz). Hostitel tento vstup sbírá a předává klientovi k zpracování.
+- **Požadavek uživatele**  
+  Uživatel komunikuje s hostitelem (například zadá výzvu nebo příkaz). Hostitel koordinuje konverzaci s modelem; klient MCP nenahrazuje hostitele ani nevolá model jeho jménem.
 
-- **Použití zdrojů nebo nástrojů**  
-  - Klient může požadovat další kontext nebo zdroje ze serveru (například soubory, databázové záznamy nebo články z databáze znalostí) pro obohacení porozumění modelu.
-  - Pokud model zjistí, že je potřeba nástroj (například pro získání dat, provedení výpočtu nebo volání API), klient odešle na server požadavek na vyvolání nástroje, přičemž specifikuje název nástroje a parametry.
+- **Použití zdroje nebo nástroje**  
+  - Klient může od serveru požadovat další kontext nebo zdroje (například soubory, záznamy v databázi nebo články ve znalostní bázi) pro rozšíření porozumění modelu.
+  - Pokud model navrhne použití nástroje (například načtení dat nebo provedení výpočtu), hostitel před odesláním názvu a argumentů serveru klientem ověří oprávnění a případné požadované schválení.
 
-- **Provádění na serveru**  
-  Server přijme požadavek na zdroj nebo nástroj, vykoná potřebné operace (např. spuštění funkce, dotaz do databáze nebo získání souboru) a vrátí výsledky klientovi ve strukturovaném formátu.
+- **Provedení serverem**  
+  Server přijme požadavek na zdroj nebo nástroj, provede potřebné operace (například spuštění funkce, dotaz do databáze nebo načtení souboru)a vrátí výsledky klientovi ve strukturovaném formátu.
 
-- **Generování odpovědi**  
-  Klient integruje odpovědi serveru (data ze zdrojů, výstupy nástrojů atd.) do probíhající interakce modelu. Model tyto informace využívá k vytvoření komplexní a kontextově relevantní odpovědi.
+- **Vytvoření odpovědi**  
+  Klient vrátí výsledek protokolu hostiteli. Hostitel považuje obsah serveru za nedůvěryhodná data a rozhodne, co zahrnout do interakce s modelem.
 
-- **Prezentace výsledku**  
-  Hostitel přijme finální výstup od klienta a zobrazí jej uživateli, často včetně textu vygenerovaného modelem a také výsledků z volání nástrojů nebo dotazů na zdroje.
+- **Zobrazení výsledku**  
+  Hostitel zobrazí uživateli odpověď modelu a relevantní výsledky nástrojů nebo zdrojů. MCP nestandardizuje API poskytovatele modelu ani uživatelské rozhraní hostitele.
 
-Tento tok umožňuje MCP podporovat pokročilé, interaktivní a kontextově uvědomělé aplikace AI tím, že bezproblémově propojuje modely s externími nástroji a zdroji dat.
+Tento tok umožňuje MCP podporovat pokročilé, interaktivní aplikace AI zohledňující kontext tím, že bezproblémově propojuje modely s externími nástroji a zdroji dat.
 
-## Architektura protokolu a vrstvy
+## Architektura a vrstvy protokolu
 
-MCP se skládá ze dvou odlišných architektonických vrstev, které spolupracují a poskytují kompletní rámec komunikace:
+MCP se skládá ze dvou odlišných architektonických vrstev, které společně tvoří úplný komunikační rámec:
 
 ### Datová vrstva
 
-**Datová vrstva** implementuje jádro protokolu MCP pomocí **JSON-RPC 2.0** jako základu. Tato vrstva definuje strukturu zpráv, sémantiku a vzory interakcí:
+Vrstva **dat** implementuje základní protokol MCP pomocí **JSON-RPC 2.0** jako svého základu. Tato vrstva definuje strukturu zpráv, sémantiku a vzorce interakce:
 
-#### Hlavní komponenty:
+#### Základní komponenty
 
 - **Protokol JSON-RPC 2.0**: Veškerá komunikace používá standardizovaný formát zpráv JSON-RPC 2.0 pro volání metod, odpovědi a oznámení
-- **Správa životního cyklu**: Řídí inicializaci připojení, vyjednávání schopností a ukončení relace mezi klienty a servery
-- **Primární funkce serveru**: Umožňuje serverům poskytovat základní funkce prostřednictvím nástrojů, zdrojů a výzev
-- **Primární funkce klienta**: Umožňuje serverům požadovat vzorkování z LLM, získání vstupu od uživatele a zasílání logovacích zpráv
-- **Notifikace v reálném čase**: Podporuje asynchronní notifikace pro dynamické aktualizace bez nutnosti opakovaného dotazování
+- **Správa verzí a zjišťování**: Oznamuje verzi protokolu a schopnosti klienta v každém požadavku; `server/discover` zpřístupňuje podporu serveru
+- **Primitiva serveru**: Umožňuje serverům poskytovat základní funkce prostřednictvím nástrojů, zdrojů a výzev
+- **Vstup od klienta**: Používá MRTR k vyžádání informací od uživatele (žádost o dodatečné informace); Sampling a Roots zůstávají zastaralými funkcemi kvůli kompatibilitě
+- **Oznámení**: Odděluje odběr změn se souhlasem od průběhu souvisejícího s požadavkem
 
-#### Klíčové vlastnosti:
+#### Klíčové funkce
 
-- **Vyjednávání verzí protokolu**: Používá verzování založené na datu (RRRR-MM-DD) pro zajištění kompatibility
-- **Objevování schopností**: Klienti a servery si vyměňují informace o podporovaných funkcích během inicializace
-- **Stavové relace**: Udržuje stav připojení napříč vícero interakcemi pro kontinuitu kontextu
+- **Vyjednávání verze protokolu**: Používá verzování založené na datech (YYYY-MM-DD) k zajištění kompatibility
+- **Zjišťování schopností**: Klienti mohou zjišťovat schopnosti serveru a oznamovat své vlastní v každém požadavku
+- **Výslovný stav aplikace**: Stav se předává běžnými argumenty, například identifikátorem košíku vytvořeným serverem, nikoli skrytými relacemi protokolu; identifikátor nikdy nenahrazuje autorizaci
 
 ### Transportní vrstva
 
-**Transportní vrstva** spravuje komunikační kanály, rámování zpráv a autentizaci mezi účastníky MCP:
+Vrstva **přenosu** spravuje komunikační kanály, rámování zpráv a ověřování účastníků MCP:
 
-#### Podporované transportní mechanismy:
+#### Podporované mechanismy přenosu
 
-1. **STDIO transport**:
-   - Používá standardní vstupní/výstupní proudy pro přímou komunikaci procesů
-   - Optimální pro lokální procesy na stejném stroji bez síťové režie
-   - Běžně používaný pro lokální implementace MCP serverů
+1. **Přenos STDIO**:
+   - Používá JSON-RPC oddělené znaky nového řádku na standardním vstupu/a výstupu pro přímou komunikaci mezi procesy
+   - Vhodné pro místní procesy na stejném počítači bez naslouchajícího serveru HTTP
+   - Běžně se používá pro implementace místních serverů MCP
 
-2. **Streamovatelný HTTP transport**:
-   - Používá HTTP POST pro zprávy klient→server  
-   - Volitelné Server-Sent Events (SSE) pro streamování server→klient
-   - Umožňuje vzdálenou komunikaci serverů přes sítě
-   - Podporuje standardní HTTP autentizaci (bearer tokeny, API klíče, vlastní hlavičky)
-   - MCP doporučuje OAuth pro bezpečnou autentizaci založenou na tokenech
+2. **Přenos Streamable HTTP**:
+   - Používá HTTP POST pro zprávy od klienta k serveru  
+   - Vrací buď JSON, nebo události Server-Sent Events omezené na požadavek (SSE) jako odpověď, tedy proud událostí přes HTTP; klienti HTTP musí podporovat obě možnosti
+   - Umožňuje komunikaci se vzdálenými servery přes sítě
+   - Pro chráněné vzdálené servery používá specifikaci autorizace OAuth protokolu MCP
+   - Nemá samostatný proud událostí GET; změny, k jejichž odběru se klient přihlásil, používají proud odpovědi `subscriptions/listen` protokolu
 
-#### Abstrakce transportu:
+#### Abstrakce přenosu
 
-Transportní vrstva abstrahuje detaily komunikace od datové vrstvy, což umožňuje používat stejný formát zpráv JSON-RPC 2.0 přes všechny transportní mechanismy. Tato abstrakce dovoluje aplikacím plynule přepínat mezi lokálními a vzdálenými servery.
+Transportní vrstva abstrahuje podrobnosti komunikace od datové vrstvy a umožňuje používat stejný formát zpráv JSON-RPC 2.0 napříč všemi mechanismy přenosu. Díky této abstrakci mohou aplikace bezproblémově přecházet mezi místními a vzdálenými servery.
 
-### Bezpečnostní ohledy
+### Bezpečnostní aspekty
 
-Implementace MCP musí dodržovat několik zásadních bezpečnostních principů, aby zajistily bezpečné, důvěryhodné a zabezpečené interakce napříč všemi operacemi protokolu:
+Implementace MCP musí dodržovat několik zásadních bezpečnostních principů, aby zajistily bezpečné a důvěryhodné interakce napříč všemi operacemi protokolu:
 
-- **Souhlas a kontrola uživatele**: Uživatelé musí poskytnout výslovný souhlas před tím, než jsou přistupována jakákoliv data nebo prováděny operace. Měli by mít jasnou kontrolu nad tím, jaká data jsou sdílena a jaké činnosti jsou autorizovány, kterou podporují intuitivní uživatelská rozhraní pro kontrolu a schvalování aktivit.
+- **Souhlas a kontrola uživatele**: Uživatelé musí výslovně souhlasit před přístupem k jakýmkoli datům nebo provedením operací. Měli by mít jasnou kontrolu nad tím, která data sdílejí a které akce povolují, s podporou intuitivního uživatelského rozhraní pro kontrolu a schvalování činností.
 
-- **Ochrana soukromí dat**: Uživatelská data by měla být zpřístupněna pouze s výslovným souhlasem a musí být chráněna vhodnými přístupovými kontrolami. Implementace MCP musí zabránit neautorizovanému přenosu dat a zajistit, že soukromí je udržováno v průběhu všech interakcí.
+- **Ochrana soukromí dat**: Uživatelská data by měla být zpřístupněna pouze s výslovným souhlasem a musí být chráněna odpovídajícími kontrolami přístupu. Implementace MCP musí chránit před neoprávněným přenosem dat a zajistit zachování soukromí během všech interakcí.
 
-- **Bezpečnost nástrojů**: Před vyvoláním jakéhokoliv nástroje je nutný výslovný souhlas uživatele. Uživatelé by měli mít jasné pochopení funkčnosti každého nástroje a musí být vynuceny robustní bezpečnostní hranice, aby se zabránilo neúmyslnému nebo nebezpečnému spuštění nástroje.
+- **Bezpečnost nástrojů**: Zpřístupněte používané nástroje i jejich volání, umožněte uživatelům jejich odmítnutí a vyžadujte potvrzení citlivých nebo závažných operací. MCP nenařizuje samostatné potvrzovací dialogové okno pro každé volání. Autorizace na straně serveru je stále nutná, i když hostitel volání schválil.
 
-Dodržováním těchto bezpečnostních principů MCP zajišťuje důvěru uživatelů, ochranu soukromí a bezpečnost napříč všemi interakcemi protokolu, přičemž umožňuje výkonné AI integrace.
+Jde o odpovědnost za implementaci, nikoli o záruky poskytované pouhým
+používáním MCP. U HTTP ověřujte `Origin`, místní vývojové naslouchací procesy omezte na
+loopback a ověřujte chráněné požadavky. Viz
+[požadavky na zabezpečení přenosu](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Ukázky kódu: Klíčové komponenty
+## Příklady kódu: klíčové komponenty
 
-Níže jsou ukázky kódu v několika populárních programovacích jazycích, které ilustrují, jak implementovat klíčové komponenty a nástroje MCP serveru.
+Tyto úplné servery stdio zpřístupňují `add` nástroj. Aritmetika zachovává příklad
+deterministický: není potřeba API pro počasí, přihlašovací údaje ani účet u poskytovatele modelu.
+Každá sada SDK zajišťuje rámování, zjišťování, metadata pro jednotlivé požadavky a obálky výsledků.
+Použijte klienta nakonfigurovaného pro MCP `2026-07-28`, nikoli klienta pouze pro `initialize`.
+Jde o referenční implementace, nikoli o předpoklady pro koncepční
+cvičení. Pro návodné nastavení spusťte
+[lekci o prvním serveru](../03-GettingStarted/01-first-server/README.md) místo toho;
+obsahuje prostředí i pracovní postup testování.
 
-### Příklad .NET: Vytvoření jednoduchého MCP serveru s nástroji
+### .NET: atributy a vkládání závislostí
 
-Zde je praktický příklad kódu v .NET, který demonstruje, jak implementovat jednoduchý MCP server s vlastními nástroji. Tento příklad ukazuje, jak definovat a zaregistrovat nástroje, zpracovat požadavky a připojit server pomocí Model Context Protocol.
+Pomocí .NET SDK 10 vytvořte konzolový projekt a přidejte připnuté balíčky:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Nahraďte `Program.cs` tímto:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Příklad Java: Komponenty MCP serveru
+Sestavte pomocí `dotnet build`. Nakonfigurujte klienta MCP tak, aby spustil `dotnet` s
+sestavenou `ConceptsServer.dll` cestou jako argumentem. Použijte sestavený soubor DLL
+místo `dotnet run` , aby výstup sestavení nemohl poškodit stdout.
+Atributy popisují nástroj; obecný hostitel .NET jej zaregistruje a řídí
+vypnutí serverového procesu. Tato abstrakce hostování v .NET není hostitelem AI
+popsaným dříve v lekci.
+Výslovná verze protokolu odmítá zastaralou inicializaci.
 
-Tento příklad demonstruje stejný MCP server a registraci nástrojů jako výše uvedený příklad v .NET, ale implementovaný v Javě.
+Zdroje: [Rychlý úvod k C# SDK v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+a [možnost verze protokolu](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: moderní funkce serveru
+
+Sada Java SDK rozděluje moderní protokol do
+`io.modelcontextprotocol.modern`. Funkce nástroje poskytuje operaci výpisu
+i vyhledávání podle názvu; přenos obsluhuje protokol bez inicializačního
+handshaku.
+
+S JDK 25 a Mavenem vytvořte prázdný adresář projektu a vložte do něj
+`pom.xml` tento soubor:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Vytvořte adresáře `src/main/java` v projektu a uložte do nich následující obsah jako
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Vytvořit MCP server
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Zaregistrovat nástroj pro počasí
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Získat data o počasí (zjednodušeno)
-                WeatherData data = getWeatherData(location);
-                
-                // Vrátit formátovanou odpověď
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Připojit server pomocí stdio transportu
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Udržet server běžící, dokud není proces ukončen
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Implementace by volala API pro počasí
-        // Zjednodušeno pro účely příkladu
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Příklad Python: Vytvoření MCP serveru
+Sestavte třídu a zkopírujte její běhové závislosti:
 
-Tento příklad používá fastmcp, proto prosím nejprve jej nainstalujte:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Ukázka kódu:
+
+Nakonfigurujte klienta tak, aby spustil `java` s argumenty `-cp`,
+`target/classes;target/dependency/*`a `AddServer`, přičemž jako pracovní adresář použije adresář
+. V systémech Linux a macOS použijte jako oddělovač cest v classpath `:` místo
+`;` . Funkce ověřuje argumenty ještě před spuštěním obslužné rutiny. Udržujte proces spuštěný pomocí
+až do uzavření stdin. `start().block()` dokud se stdin neuzavře.
+
+Pro projekt Java založený na frameworku a pokyny k sestavení použijte
+[řešení Java pro první server](../03-GettingStarted/01-first-server/solution/java/README.md).
+Zdroje: [moderní ukázkový server stdio](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+a [ověřená funkce nástroje](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: typové nápovědy a dekorátory
+
+Použijte Python 3.13.17 a oficiální balíček `mcp` , nikoli samostatný
+balíček třetí strany `fastmcp` :
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Spusťte instalační příkaz pomocí aktuální verze pip, která podporuje `--python`, nebo
+aktivujte `.venv` a spusťte `python -m pip install "mcp==2.3.0"`.
+Uložte jako `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Vytvořit server FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Alternativní přístup pomocí třídy
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Registrovat nástroje třídy
-weather_tools = WeatherTools()
-
-# Spustit server
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Příklad JavaScript: Vytvoření MCP serveru
+Nakonfigurujte klienta tak, aby spustil interpret Pythonu z virtuálního prostředí
+s absolutní cestou `server.py` . Typové nápovědy vytvoří schéma argumentů;
+dekorátor zaregistruje funkci. Tento server podporuje moderní požadavky;
+sada SDK podporuje také starší klienty, proto při kontrole této lekce
+`2026-07-28` nakonfigurujte klienta výslovně pro
 
-Tento příklad ukazuje vytvoření MCP serveru v JavaScriptu a jak zaregistrovat dva nástroje související s počasím.
+Zdroj: [minimální server Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+a [implementace serveru](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: schémata a továrna serveru
+
+Použijte Node.js 26.14.0. V prázdném adresáři nainstalujte modulární balíček serveru
+a Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Uložte jako `server.mjs` (přípona `.mjs` umožňuje moduly ES):
 
 ```javascript
-// Použití oficiálního SDK pro Model Context Protocol
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Pro ověření parametrů
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Vytvořit MCP server
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Definovat nástroj počasí
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Toto by normálně volalo API počasí
-    // Zjednodušeno pro demonstraci
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Definovat nástroj předpovědi
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Toto by normálně volalo API počasí
-    // Zjednodušeno pro demonstraci
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Pomocné funkce
-async function getWeatherData(location) {
-  // Simulovat volání API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simulovat volání API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Připojit server pomocí stdio transportu
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Tento JavaScriptový příklad demonstruje, jak vytvořit MCP server pomocí Model Context Protocol SDK. Ukazuje, jak zaregistrovat dva nástroje nazvané `weatherTool` a `forecastTool` a zpřístupnit je klientům MCP prostřednictvím `StdioServerTransport`.
+Nakonfigurujte klienta tak, aby spustil `node` s absolutní cestou `server.mjs` .
+`registerTool` přiřadí ověřené schéma k jeho implementaci.
+`serveStdio` volí moderní způsob obsluhy; přímé připojení serveru k
+`StdioServerTransport` je v této sadě SDK zastaralým postupem, i když je nakonfigurována
+verze. `legacy: "reject"` zabraňuje nechtěnému návratu k náhradnímu řešení.
 
-## Bezpečnost a autorizace
+Zdroje: [Příklady registrace TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+a [moderní vstupní bod stdio](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
 
-MCP obsahuje několik vestavěných konceptů a mechanismů pro správu bezpečnosti a autorizace napříč celým protokolem:
+### Vyzkoušejte stejnou operaci v různých jazycích
 
-1. **Kontrola práv nástrojů**:  
-  Klienti mohou stanovit, které nástroje může model použít pro každý požadavek nebo pracovní tok.
-  To zajišťuje, že jsou přístupné pouze explicitně autorizované nástroje, což snižuje
-  riziko neúmyslných nebo nebezpečných operací.
+Pokud jste již nakonfigurovali moderního klienta, odešlete `server/discover`a poté `tools/list`a zavolejte `add`
+pomocí `{"a": 2, "b": 3}`. Výsledek by měl představovat `5`. SDK mohou zabalit
+primitivní výsledek odlišně, proto zkontrolujte `content` a případně
+`structuredContent` místo předpokladu, že každé SDK vrátí totožný text.
+Odešlete také nečíselný argument a ověřte, že operace skončí chybou, místo aby vrátila
+úspěšný součet. Zkontrolujte podporované verze při zjišťování informací a skutečná metadata
+požadavku: samotný běžící proces nedokazuje, který protokol obsluhuje.
+
+Všechny čtyři vložené servery používají stdio a čekají na vstup klienta; spuštění jednoho z nich v
+běžném terminálu nezobrazí odpověď chatu. Vyhraďte stdout výhradně
+pro zprávy MCP a pro diagnostiku použijte stderr. Pokud klient nemůže spustit
+server, zkontrolujte spustitelný soubor, absolutní cestu ke skriptu nebo knihovně DLL, jeho pracovní
+adresář a nainstalovanou verzi SDK. Pokud se zjišťování informací nezdaří, zkontrolujte, zda klient používá
+místo `2026-07-28` starší inicializační výměny.
+Zkontrolujte stderr serveru, místo abyste předpokládali, že běžící proces
+odpovídá. Návod na klienta najdete v lekci
+[o klientech](../03-GettingStarted/02-client/README.md).
+
+## Zabezpečení a autorizace
+
+MCP obsahuje několik vestavěných konceptů a mechanismů pro správu zabezpečení a autorizace v rámci celého protokolu:
+
+1. **Řízení oprávnění nástrojů**:  
+  Klienti mohou pro každý požadavek nebo pracovní postup určit, které nástroje může model používat.
+  Tím se snižuje riziko nechtěného zpřístupnění modelu, nejde však o řízení
+  přístupu na straně serveru. Server musí volajícího nezávisle autorizovat při každém požadavku.
 
 2. **Autentizace**:  
-  Servery mohou vyžadovat autentizaci před udělením přístupu k nástrojům, zdrojům nebo citlivým operacím. Může se jednat o API klíče, OAuth tokeny nebo jiné autentizační schémata. Správná autentizace zajistí, že serverové schopnosti mohou vyvolávat pouze důvěryhodní klienti a uživatelé.
+  Chráněné vzdálené servery se řídí specifikací autorizace OAuth protokolu MCP.
+  Ověřujte nosné tokeny určené pro daný prostředek a rozlišujte
+  autentizaci (kdo volá) od autorizace (co smí dělat).
 
-3. **Validace**:  
-  Kontrola parametrů je vynucena u všech volání nástrojů. Každý nástroj definuje očekávané typy, formáty a omezení svých parametrů a server validuje příchozí požadavky podle toho. To zabraňuje tomu, aby do implementací nástrojů pronikl špatný nebo škodlivý vstup a pomáhá udržovat integritu operací.
+3. **Ověřování**:  
+  Každý nástroj definuje očekávané typy a omezení a server musí před vykonáním
+  ověřit argumenty. Samotná validace schématu nezabrání injekci:
+  používejte parametrizované databázové dotazy, bezpečná rozhraní API pro podprocesy a v implementaci jasně vymezte
+  hranice cest.
 
-4. **Omezování rychlosti**:  
-  Aby se zabránilo zneužívání a zajistilo spravedlivé využití zdrojů serveru, mohou MCP servery implementovat omezování rychlosti volání nástrojů a přístupu ke zdrojům. Limitace mohou být aplikovány na uživatele, přístupové údaje, operace nebo globálně.
+4. **Omezení rychlosti**:  
+  Servery MCP mohou zavést omezení rychlosti volání nástrojů a přístupu k prostředkům, aby
+  zabránily zneužití a zajistily spravedlivé využívání prostředků serveru. Limity lze
+  uplatňovat podle uživatele, přihlašovacích údajů, operace nebo globálně.
 
-  Limitace mohou být aplikovány na uživatele, přístupové údaje, operace nebo globálně.
-
-Kombinací těchto mechanismů MCP poskytuje bezpečný základ pro integraci jazykových modelů s externími nástroji a zdroji dat a současně dává uživatelům a vývojářům jemně odstupňovanou kontrolu nad přístupem a využitím.
+Kombinací těchto mechanismů MCP poskytuje bezpečný základ pro integraci jazykových modelů s externími nástroji a zdroji dat a uživatelům i vývojářům umožňuje podrobně řídit přístup a používání.
 
 ## Zprávy protokolu a tok komunikace
 
-Komunikace MCP používá strukturované zprávy **JSON-RPC 2.0** k usnadnění jasných a spolehlivých interakcí mezi hostiteli, klienty a servery. Protokol definuje specifické vzory zpráv pro různé typy operací:
+Komunikace MCP používá strukturované zprávy **JSON-RPC 2.0** k zajištění jasné a spolehlivé interakce mezi hostiteli, klienty a servery. Protokol definuje konkrétní vzory zpráv pro různé typy operací:
 
 ### Základní typy zpráv
 
-#### **Metadata požadavků a objevování**
+#### Metadata požadavku a zjišťování informací
 
-- **Metadata na požadavek**: Každý požadavek `2026-07-28` je samostatný a
-  nese verzi protokolu, identitu klienta a schopnosti klienta v `_meta`.
-- **Požadavek `server/discover`**: Získává podporované verze protokolu, identitu serveru,
-  schopnosti a rozšíření, kdy je klient potřebuje.
-- **HTTP hlavičky pro streamování**: HTTP požadavky obsahují `MCP-Protocol-Version` a
-  `Mcp-Method`; metody, které adresují pojmenovaný nástroj nebo zdroj, také obsahují
-  `Mcp-Name`.
+- **Metadata jednotlivých požadavků**: Každý `2026-07-28` požadavek je samostatný.
+  Verze protokolu a schopnosti klienta v `_meta` jsou povinné. Identita klienta
+  je (`clientInfo`) doporučená (SHOULD): ukázky v tomto kurzu ji posílají jako
+  konvenci a přijímají požadavky i bez ní. Všechny tři údaje jsou tvrzeními klienta, která si sám deklaruje,
+  nikoli autentizací; nikdy na jejich základě požadavek neautorizujte.
+  Tento `identity-is-optional` krok v
+  [přepisu komunikace 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  to ověřuje.
+- **`server/discover` Požadavek**: Získává podporované verze protokolu, identitu serveru,
+  schopnosti a rozšíření, když je klient potřebuje.
+- **Hlavičky Streamable HTTP**: Požadavky HTTP obsahují `MCP-Protocol-Version` a
+  `Mcp-Method`; `tools/call`, `resources/read`, a také `prompts/get` obsahují
+  `Mcp-Name`, odpovídající hodnotě v těle zprávy `name` nebo prostředku `uri`. Hlavička protokolu
+  musí odpovídat metadatům verze v těle zprávy.
 
-Přenos `initialize`/`initialized` a protokolové ID relací patří
-k dřívějším revizím protokolu a nejsou součástí MCP `2026-07-28`.
+Handshake `initialize`/`notifications/initialized` a ID relací na úrovni protokolu patří ke starším verzím protokolu a nejsou součástí MCP
+MCP `2026-07-28`.
 
-#### **Zprávy pro objevování**
-- **Požadavek `tools/list`**: Objevuje dostupné nástroje na serveru
-- **Požadavek `resources/list`**: Vypisuje dostupné zdroje (datové zdroje)
-- **Požadavek `prompts/list`**: Získává dostupné šablony výzev
+#### Zprávy pro zjišťování informací
 
-#### **Zprávy pro vykonání**  
-- **Požadavek `tools/call`**: Spouští konkrétní nástroj s předanými parametry
-- **Požadavek `resources/read`**: Načítá obsah z konkrétního zdroje
-- **Požadavek `prompts/get`**: Získává šablonu výzvy s nepovinnými parametry
+- **`tools/list` Požadavek**: Zjišťuje dostupné nástroje na serveru
+- **`resources/list` Požadavek**: Vypisuje dostupné prostředky (zdroje dat)
+- **`prompts/list` Požadavek**: Získává dostupné šablony promptů
 
-#### **Požadavky klientského vstupu**
+#### Zprávy pro vykonávání
 
-- **`elicitation/create`**: Server požaduje vstup uživatele prostřednictvím klientského
-  rozhraní během zpracování požadavku klienta.
-- **`sampling/createMessage`**: Zastaralý požadavek serveru pro dokončení LLM.
-- **`roots/list`**: Zastaralý požadavek serveru pro kořenové adresáře souborového systému klienta.
+- **`tools/call` Požadavek**: Spouští konkrétní nástroj se zadanými parametry
+- **`resources/read` Požadavek**: Získává obsah konkrétního prostředku
+- **`prompts/get` Požadavek**: Načítá šablonu promptu s volitelnými parametry
 
-Pod verzí `2026-07-28` používají vstupní požadavky ze serveru na klienta vzor vícekolového
-`InputRequiredResult` namísto spoléhání se na trvalou relaci.
+#### Požadavky na vstup na straně klienta
 
-#### **Notifikační zprávy**
-- **`notifications/tools/list_changed`**: Server upozorňuje klienta na změny v nástrojích
-- **`notifications/resources/list_changed`**: Server upozorňuje klienta na změny ve zdrojích  
-- **`notifications/prompts/list_changed`**: Server upozorňuje klienta na změny ve výzvách
+- **`elicitation/create`**: Server požádá prostřednictvím klienta o vstup od uživatele
+  během zpracování požadavku klienta.
+- **`sampling/createMessage`**: Zastaralý požadavek serveru na dokončení LLM.
+- **`roots/list`**: Zastaralý požadavek serveru na kořenové adresáře systému souborů klienta.
 
-### Struktura zpráv:
+V rámci `2026-07-28`požadavky na vstup od serveru ke klientovi používají vícekrokový vzor
+`InputRequiredResult` místo spoléhání na trvalou relaci.
 
-Všechny zprávy MCP dodržují formát JSON-RPC 2.0 s:
-- **Požadavkové zprávy**: Obsahují `id`, `method` a nepovinné `params`
-- **Odpovědní zprávy**: Obsahují `id` a buď `result` nebo `error`  
-- **Notifikační zprávy**: Obsahují `method` a nepovinné `params` (žádné `id` ani očekávaná odpověď)
+#### Oznamovací zprávy
 
-Tato strukturovaná komunikace zajišťuje spolehlivé, sledovatelné a rozšiřitelné interakce, které podporují pokročilé scénáře jako aktualizace v reálném čase, řetězení nástrojů a robustní zpracování chyb.
+Oznámení změn vyžadují podporovaný `subscriptions/listen` požadavek s
+odpovídajícím filtrem výslovného souhlasu a potvrzením. Nejsou rozesílána
+všem připojeným klientům:
+
+- **`notifications/tools/list_changed`**: Server oznamuje klientovi změny nástrojů
+- **`notifications/resources/list_changed`**: Server oznamuje klientovi změny prostředků  
+- **`notifications/prompts/list_changed`**: Server oznamuje klientovi změny promptů
+
+Průběh vázaný na požadavek `notifications/progress` vyžaduje token průběhu od
+klienta a zůstává spojen s původním požadavkem, nikoli s proudem odběru
+oznámení změn. Výsledky dokončených zjišťovacích požadavků, výpisů a čtení
+prostředků, které lze ukládat do mezipaměti, vyžadují `ttlMs` a `cacheScope`; používejte deklarovanou dobu
+aktuálnosti a oddělujte soukromé mezipaměti podle kontextu autorizace, nikoli pouze podle
+uživatele. Neukládejte do mezipaměti průběžné výsledky MRTR ani výsledky opakovaných pokusů obsahujících
+`inputResponses` nebo `requestState`. Viz
+[odběry](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+a [ukládání do mezipaměti](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Struktura zprávy
+
+Všechny zprávy MCP odpovídají formátu JSON-RPC 2.0 a obsahují:
+
+- **Zprávy požadavků**: Obsahují `id` a `method`; moderní požadavky MCP navíc vyžadují `params._meta`, přestože je v základním JSON-RPC `params` volitelné
+- **Zprávy odpovědí**: Obsahují `id` a buď `result` nebo `error`  
+- **Oznamovací zprávy**: Obsahují `method` a volitelné `params` (žádná `id` ani odpověď se neočekává)
+
+Úspěšné objekty výsledků také vyžadují `resultType`: `"complete"` pro konečný
+výsledek nebo `"input_required"` pro průběžný výsledek MRTR. Chybějící
+`resultType` považujte za `"complete"` pouze u serveru se starší revizí protokolu; server z 2026-07-28 jej MUSÍ posílat. Klient MUSÍ považovat
+neznámou hodnotu za neplatnou. Chyby protokolu
+`resultType` hodnotu, kterou nezná, za neplatnou. Chyby protokolu používají
+JSON-RPC `error`; chyba při vykonávání nástroje může být místo toho dokončeným
+výsledkem nástroje s `isError: true`. Ani jedno nepovažujte za úspěšný výstup.
+
+Tato strukturovaná komunikace zajišťuje spolehlivé, sledovatelné a rozšiřitelné interakce podporující pokročilé scénáře, jako jsou aktualizace v reálném čase, řetězení nástrojů a robustní zpracování chyb.
 
 ### Rozšíření Tasks
 
-V MCP `2026-07-28` je Tasks oficiálním rozšířením místo experimentální
-základní funkce. Používá přepracovaný životní cyklus `tasks/get`, `tasks/update` a
-`tasks/cancel`; `tasks/list` bylo odstraněno. Experimentální
-API Tasks z `2025-11-25` není zpětně kompatibilní s tímto rozšířením. Viz
-[Co se změnilo v MCP: Specifikace 2026-07-28](./mcp-2026-07-28.md).
+V MCP `2026-07-28`jsou Tasks oficiálním rozšířením, nikoli experimentální
+základní funkcí. Používá přepracovaný `tasks/get`, `tasks/update`, a
+`tasks/cancel` životní cyklus; `tasks/list` bylo odstraněno. Experimentální rozhraní API
+`2025-11-25` Tasks není s tímto rozšířením zpětně kompatibilní. Viz
+[Co se změnilo v MCP: specifikace z 2026-07-28](./mcp-2026-07-28.md).
 
-**Tasks** poskytují trvalé obaly provádění pro odložené získávání výsledků a
+**Tasks** poskytují trvalé obálky vykonávání pro pozdější získání výsledků a
 sledování stavu:
 
-- **Dlouho běžící operace**: Sledují náročné výpočty, automatizaci pracovních toků a dávkové zpracování
-- **Odložené výsledky**: Pollování stavu úkolu a získávání výsledků po dokončení operace
-- **Sledování stavu**: Monitoruje postup úkolu přes definované fáze životního cyklu
-- **Vícekrokové operace**: Podporuje složité pracovní toky zahrnující více interakcí
+- **Dlouhotrvající operace**: Sledování náročných výpočtů, automatizace pracovních postupů a dávkového zpracování
+- **Odložené výsledky**: Dotazování na stav úloh a získávání výsledků po dokončení operací
+- **Sledování stavu**: Monitorování průběhu úloh prostřednictvím definovaných stavů životního cyklu
+- **Vícekrokové operace**: Podpora složitých pracovních postupů zahrnujících více interakcí
 
-Tasks obalují standardní požadavky MCP, aby umožnily asynchronní vzory vykonávání u operací, které nemohou být dokončeny okamžitě.
+Tasks obalují standardní požadavky MCP a umožňují asynchronní vzory vykonávání operací, které nelze dokončit okamžitě.
 
 ## Klíčové poznatky
 
-- **Architektura**: MCP používá architekturu klient-server, kde hostitelé spravují více klientských připojení k serverům
-- **Účastníci**: Ekosystém zahrnuje hostitele (AI aplikace), klienty (protokolové konektory) a servery (poskytovatele schopností)
-- **Transportní mechanismy**: Komunikace podporuje stdio (lokální) a Streamovatelný
-  HTTP (vzdálený); verze `2026-07-28` odstraňuje samostatný GET event stream
-- **Jádrové primitivy**: Servery zpřístupňují nástroje (vykonatelné funkce), zdroje (datové zdroje) a výzvy (šablony)
-- **Primitiva klienta**: Elicitace podporuje uživatelský vstup, zatímco Sampling a
-  Roots jsou zachovány pouze jako zastaralé funkce pro kompatibilitu
-- **Rozšíření**: Oficiální rozšíření Tasks poskytuje trvalé obaly vykonávání
-  pro dlouho běžící operace
-- **Základ protokolu**: Postaveno na JSON-RPC 2.0 s verzováním dle data
+- **Architektura**: MCP používá architekturu klient-server, v níž hostitelé spravují více připojení klientů k serverům
+- **Účastníci**: Ekosystém zahrnuje hostitele (aplikace umělé inteligence), klienty (konektory protokolu)a servery (poskytovatele schopností)
+- **Mechanismy přenosu**: Komunikace podporuje stdio (místní) a Streamable
+  HTTP (vzdálený); `2026-07-28` odstraňuje samostatný proud událostí GET
+- **Základní primitiva**: Servery zpřístupňují nástroje (spustitelné funkce), prostředky (zdroje dat)a prompty (šablony)
+- **Primitiva klienta**: Elicitation podporuje vstup od uživatele, zatímco Sampling a
+  Roots zůstávají zachovány pouze jako zastaralé funkce pro zajištění kompatibility
+- **Rozšíření**: Oficiální rozšíření Tasks poskytuje trvalé obálky
+  vykonávání pro dlouhotrvající operace
+- **Základ protokolu**: Postaven na JSON-RPC 2.0 s verzováním podle data
   (aktuální: `2026-07-28`)
-
-- **Schopnosti v reálném čase**: Podpora notifikací pro dynamické aktualizace a synchronizaci v reálném čase
-- **Bezpečnost na prvním místě**: Jasný souhlas uživatele, ochrana soukromí dat a zabezpečený přenos jsou základní požadavky
+- **Možnosti v reálném čase**: Podporuje odběry změn s výslovným souhlasem a oznámení průběhu vázaná na požadavek
+- **Zabezpečení na prvním místě**: Výslovný souhlas uživatele, ochrana soukromí dat a zabezpečený přenos jsou základními požadavky
 
 ## Cvičení
 
-Navrhněte jednoduchý nástroj MCP, který by byl užitečný ve vašem oboru. Definujte:
-1. Jak by se nástroj jmenoval
-2. Jaké parametry by přijímal
-3. Jaký výstup by vracel
-4. Jak by model mohl tento nástroj použít k řešení uživatelských problémů
+Procvičujte bez nutnosti cokoli instalovat:
 
+1. Uživatel požádá asistenta, aby sečetl 2 a 3. Určete hostitele, klienta, server,
+   nástroj, vstup a výsledek v tomto scénáři.
+2. Uveďte jeden krok, který by měl hostitel provést před důležitým voláním nástroje.
+3. Navrhněte nástroj užitečný ve vašem oboru. Napište jeho název, vstupní parametry,
+   očekávaný výstup a situaci, ve které by jej model mohl navrhnout.
+
+**Zkontrolujte svou práci:** Aplikace asistenta je hostitel, její komponenta MCP
+je klient a program kalkulačky je server. Jeho `add` nástroj
+přijímá `2` a `3` a vrací `5`. Hostitel by měl akci zobrazit a požádat
+o potvrzení, pokud je citlivá nebo závažná; server musí
+požadavek přesto autorizovat. Odpověď vašeho vlastního nástroje se může lišit.
 
 ---
 
-## Co bude dál
+## Co dál
 
-Dále: [Kapitola 2: Bezpečnost](../02-Security/README.md)
-
-Přečtěte si [Co se změnilo v MCP: Specifikace 2026-07-28](./mcp-2026-07-28.md)
-pro pokyny k migraci z `2025-11-25`.
+Pokračujte na [revizi z 2026-07-28](./mcp-2026-07-28.md) a seznamte se
+s aktuálním modelem požadavků a naučte se rozpoznávat starší příklady. Poté vytvořte
+[první server](../03-GettingStarted/01-first-server/README.md). Následuje lekce
+[o zabezpečení](../02-Security/README.md) v úvodní praktické
+části.
 
 ---
 

@@ -1,191 +1,88 @@
-# နမူနာကို အလုပ်လုပ်စေပါ
+# အဆင့်နိမ့် tool handler များ
 
-## လိုအပ်သောအရာများကို ထည့်သွင်းပါ
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+အမျိုးအစားသတ်မှတ်ထားသော tool registry နှင့် အဆင့်နိမ့် request handler များကို အသုံးပြု၍ ဒေသတွင်း server တစ်ခုကို လုပ်ဆောင်ပါ။
+
+## သင်လေ့လာရမည့်အရာများ
+
+handler ကို မခေါ်မီ tool များကို စာရင်းပြုစု၍ ၎င်းတို့၏ argument များကို စစ်ဆေးအတည်ပြုပါ။
+
+## လိုအပ်ချက်များ
+
+Node.js 26.14.0 LTS နှင့် modular SDK 2.4.0 ကို အသုံးပြုပါ။ ဤဥပမာတွင် အမျိုးအစားသတ်မှတ်ထားသော
+tool registry တစ်ခုကို ထားရှိပြီး အဆင့်နိမ့် string-method handler များကို ထည့်သွင်းထားသည်၊ `tools/list`
+နှင့် `tools/call` မှတစ်ဆင့် `McpServer.server`အတွက် ဖြစ်သည်။
+callback များ မလုပ်ဆောင်မီ Zod က argument များကို စစ်ဆေးအတည်ပြုပေးပြီး၊ SDK က ခေတ်မီသော request နှင့် response envelope ကို ထည့်သွင်းပေးသည်။
+ဦးစွာ [အဆင့်မြင့် server သင်ခန်းစာ](../../README.md) ကို ပြန်လည်လေ့လာပါ။
+
+## ထည့်သွင်းခြင်း၊ build လုပ်ခြင်းနှင့် လုပ်ဆောင်ခြင်း
+
+ဤ directory မှ—
 
 ```sh
-npm install
-```
-
-## တည်ဆောက်ပါ
-
-```sh
+npm ci
 npm run build
-```
-
-## အလုပ်လုပ်စေပါ
-
-```sh
 npm start
 ```
 
-သင့်အနေနဲ့ အောက်ပါစာသားကို မြင်ရပါမည်-
+server သည် စတင်လုပ်ဆောင်မှုဆိုင်ရာ အချက်အလက်များကို stderr သို့ ရေးသားပြီး stdin မှ JSON-RPC ကို စောင့်ဆိုင်းနေသည်။
+stdout တွင် ဘာမျှမပေါ်ခြင်းသည် အမှားဖြစ်သည်ဟု မဆိုလိုပါ။ ရပ်တန့်ရန် **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-အလွန်ကောင်းပါပြီ၊ ဒါက သင့်စနစ်မှန်ကန်စွာ စတင်နေသည်ကို ဆိုလိုသည်။
-
-## Server ကို စမ်းသပ်ပါ
-
-အောက်ပါ command ကို အသုံးပြုပြီး စွမ်းဆောင်ရည်များကို စမ်းသပ်ပါ-
+## စမ်းသပ်ခြင်း
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-ဒါက inspector tool ရဲ့ web interface ကို စတင်ဖွင့်လှစ်ပေးပါမည်။
+စမ်းသပ်မှုသည် ဥပမာကို build လုပ်ပြီး၊ arithmetic callback များနှင့် JSON schema များကို စစ်ဆေးကာ၊
+official SDK client ကို အသုံးပြုပြီး tool နှစ်ခုလုံးကို ခေါ်ဆိုသည်။ ၎င်းကို အောက်ပါအတိုင်း သတ်မှတ်ထားသည်— `2026-07-28`.
 
-### CLI mode မှာ စမ်းသပ်ပါ
+Inspector 2.18.0 ဖြင့်—
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-သင့်အနေနဲ့ အောက်ပါ output ကို မြင်ရပါမည်-
+စာရင်းတွင် `add` နှင့် `subtract`တို့ ပါဝင်ပြီး၊ တစ်ခုစီတွင် ကိန်းဂဏန်း `a` နှင့် `b`.
+တို့ လိုအပ်သည်။ `3`.
+ခေါ်ဆိုမှုမှ callback ၏ အဖြေပါဝင်သော စာသားရလဒ်ကို ပြန်ပေးသည်။
+tool ရလဒ်တွင် ပေးပို့ထားသော argument များလည်း ပါဝင်သည်။ ဥပမာကို စမ်းသုံးရာတွင် အရေးကြီးသော အချက်အလက်မဟုတ်သည့်
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+တန်ဖိုးများကို အသုံးပြုပါ။ `--tool-name add2` အောက်ပါကို အသုံးပြု၍ `--tool-arg a=1 c=2`
+မသိသော tool တစ်ခုကို စမ်းသုံးနိုင်သည်၊ သို့မဟုတ် `b`လိုအပ်သော
+ကို ချန်လှပ်နိုင်သည်။ Inspector သည် dispatch မလုပ်မီ မသိသောအမည်များကို ငြင်းပယ်နိုင်သည်။ `isError: true` တိုက်ရိုက်ခေါ်ဆိုပါက server ၏
+ရလဒ်ကို ရရှိသည်။ မမှန်ကန်သော
+argument များအတွက် အောင်မြင်သော arithmetic ရလဒ်ကို ပြန်ပေးမည့်အစား Zod ၏ စစ်ဆေးချက်အကြောင်းကြားချက်ပါသော tool error ကို ပြန်ပေးသည်။
 
-Tool တစ်ခုကို အလုပ်လုပ်စေပါ-
+အောက်ပါ [မျှဝေထားသော protocol စမ်းသပ်မှုစု](../../../tests/javascript/README.md) တွင်
+raw wire စစ်ဆေးမှုများနှင့် registry တွင် သတ်မှတ်ထားသော release မပါဝင်ပါက official-source Inspector ကို အစားထိုးအသုံးပြုနိုင်သည့် နည်းလမ်းကို ကြည့်ပါ။
+။
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## ပြဿနာဖြေရှင်းခြင်း
 
-သင့်အနေနဲ့ အောက်ပါနမူနာ output ကို မြင်ရပါမည်-
+command တစ်ခုက build လုပ်ပြီးသား file သို့မဟုတ် package ကို ရှာမတွေ့ပါက ဤ directory ထဲတွင် `npm ci` နှင့်
+`npm run build` ကို run ပြီးမှ ထပ်မံကြိုးစားပါ။
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## နားလည်မှုကို စစ်ဆေးပါ
 
-"add2" လို tool မရှိတဲ့အရာကို စမ်းသပ်ကြည့်ပါ၊ အောက်ပါ command ကို အသုံးပြုပါ-
+ခေါ်ဆိုသူက လိုအပ်သော argument တစ်ခုကို ချန်လှပ်လိုက်လျှင် ဘာဖြစ်မည်နည်း။ စစ်ဆေးအတည်ပြုသူက
+arithmetic ရလဒ်ကို ပြန်ပေးမည့်အစား tool error တစ်ခုကို အသိပေးသည်။
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## အကျဉ်းချုပ်
 
-အခု သင့် validation မှန်ကန်နေသည်ကို ပြသတဲ့ message ကို မြင်ရပါမည်-
+registry သည် tool များကို ဖော်ပြပြီး dispatch မလုပ်မီ ၎င်းတို့၏ argument များကို စစ်ဆေးအတည်ပြုသည်။
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## နောက်တစ်ဆင့်
 
-Schema ကနေ ပယ်ချသင့်တဲ့ `c` parameter ကို ပေးပို့ကြည့်ပါ၊ အောက်ပါအတိုင်းလုပ်ပါ-
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-အခု "invalid arguments" error ကို မြင်ရပါမည်-
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+ပြန်သွားရန်— [အဆင့်မြင့် server သင်ခန်းစာ](../../README.md).
 
 ---
 
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း အလိုအလျောက် ဘာသာပြန်မှုများတွင် အမှားများ သို့မဟုတ် မမှန်ကန်မှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းဘာသာစကားဖြင့် ရေးသားထားသော စာရွက်စာတမ်းကို အာဏာတရ အရင်းအမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူက ဘာသာပြန်မှုကို အသုံးပြုရန် အကြံပြုပါသည်။ ဤဘာသာပြန်မှုကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုမှားများ သို့မဟုတ် အဓိပ္ပါယ်မှားများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

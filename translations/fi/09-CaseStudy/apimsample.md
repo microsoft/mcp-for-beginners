@@ -1,68 +1,103 @@
-# Tapaustutkimus: Altista REST-rajapinta API Managementissa MCP-palvelimena
+# Tapaustutkimus: REST-rajapinnan tuominen saataville API Managementissa MCP-palvelimena
 
-Azure API Management on palvelu, joka tarjoaa portin API-päätteidesi päälle. Sen toimintaperiaate on, että Azure API Management toimii proxyna API:esi edessä ja voi päättää, mitä saapuville pyynnöille tehdään.
+Tämä oppitunti käsittelee aihetta [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Käyttämällä sitä lisäät kokonaisen joukon ominaisuuksia, kuten:
+**Taso:** Keskitaso. **Aika:** 20–40 minuuttia, tilin määritystä ja
+pilvipalvelujen käyttöönottoa lukuun ottamatta. Suorita [dokumentaatiotapaus](./docs-mcp/README.md)
+ja tutustu [tietoturvaan](../02-Security/README.md) ensin. Maksuton harjoitus
+alla edellyttää vain esimerkkiskenaariota; valinnainen portaalin esittely
+edellyttää Azure-tilausta, API Management -instanssia, tuotua REST-
+rajapintaa, VS Codea ja Copilot-käyttöoikeutta. Azure-resursseista voi aiheutua kuluja.
 
-- **Turvallisuus**, voit käyttää kaikkea API-avaimista, JWT:hen ja hallittuun identiteettiin.
-- **Kutsujen rajoittaminen**, hieno ominaisuus on pystyä päättämään, kuinka monta kutsua menee läpi tiettyä aikayksikköä kohden. Tämä auttaa varmistamaan, että kaikilla käyttäjillä on erinomainen kokemus ja että palvelusi ei kuormitu liikaa pyynnöistä.
-- **Skaalaus ja kuormantasapainotus**. Voit määrittää useita päätepisteitä kuorman tasaamiseksi ja voit myös päättää, miten "kuormantasaat".
-- **AI-ominaisuudet kuten semanttinen välimuisti**, token-raja ja tokenin seuranta sekä muuta. Nämä ovat hienoja ominaisuuksia, jotka parantavat reagointikykyä ja auttavat seuraamaan token-menojasi. [Lue lisää tästä](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+API-päätepiste on toiminnon osoite. Yhdyskäytävä sijaitsee API:n edessä ja
+soveltaa pyyntöihin määritettyjä sääntöjä. JSON Web Token (JWT) voi sisältää
+valtuutukseen käytettäviä claim-arvoja; nopeusrajoitus rajoittaa pyyntöjen määrää aikavälillä.
+
+## Oppimistavoitteet
+
+- Selitä, miten API-toiminnosta tulee MCP-työkalu yhdyskäytävän kautta.
+- Valitse vain luku -toiminto ja määritä sen käyttöoikeus- ja nopeusrajoitustarpeet.
+
+Azure API Management sijoittaa yhdyskäytävän API-rajapintojen eteen. Määrityksistäsi
+riippuen se voi tarkistaa tunnistetiedot, rajoittaa pyyntötahtia ja reitittää
+pyynnöt taustajärjestelmien päätepisteisiin. Se tarjoaa myös
+[tekoäly-yhdyskäytävän ominaisuudet](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Miksi MCP + Azure API Management?
 
-Model Context Protocol on nopeasti muodostumassa standardiksi agenttisille AI-sovelluksille ja tavaksi altistaa työkaluja ja dataa yhdenmukaisella tavalla. Azure API Management on luonteva valinta, kun sinun tarvitsee "hallita" API:ita. MCP-palvelimet integroituvat usein muihin API:ihin ratkaistakseen pyyntöjä esimerkiksi työkaluille. Siksi Azure API Managementin ja MCP:n yhdistäminen on hyvin järkevää.
+MCP-työkalu voi käyttää olemassa olevaa API-toimintoa. API Management tuo valitut
+toiminnot saataville MCP-palvelimen kautta soveltaen samalla määrittämiäsi yhdyskäytäväkäytäntöjä.
 
 ## Yleiskatsaus
 
-Tässä käyttötapauksessa opimme altistamaan API-päätteet MCP-palvelimena. Näin voimme helposti tehdä näistä päätteistä osan agenttista sovellusta samalla hyödyntäen Azure API Managementin ominaisuuksia.
+Tässä tapaustutkimuksessa tarkastellaan, miten valitut API-toiminnot tuodaan saataville MCP-työkaluina.
+
+Valinnainen portaalin työnkulku noudattaa
+[API Managementin ohjeita](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Käyttöönoton tuki kohdeversiolle on testattava erikseen.
+MCP 2026-07-28 -tuen tarkistamiseksi Streamable HTTP -päätepisteessä
+käytä tiukkaa, nykyaikaista SDK-asiakasohjelmaa
+lähettämään `server/discover`, tarkastamaan `supportedVersions`ja testaamaan
+`tools/list` sekä vain luku- `tools/call`toimintoa.
+[dokumentaation asiakasohjelma](./docs-mcp/solution/python/README.md) osoittaa
+löytämisen rajan; APIM-käyttöönotto tarvitsee lisäksi oman todennuksen määrityksensä.
 
 ## Keskeiset ominaisuudet
 
-- Valitset pääte-metodit, jotka haluat altistaa työkaluina.
-- Lisäominaisuudet riippuvat siitä, mitä konfiguroit API:n politiikkaosiossa. Tässä näytämme, kuinka voit lisätä kutsujen rajoituksen.
+- Valitse, mitkä toiminnot tuodaan saataville työkaluina.
+- Määritä näille toiminnoille käytäntöjä, kuten nopeusrajoitus.
 
-## Esivaihe: Tuo API
+## Harjoittele ilman käyttöönottoa
 
-Jos sinulla on jo API Azure API Managementissa, hienoa, voit ohittaa tämän vaiheen. Jos ei, katso tämä linkki, [API:n tuominen Azure API Managementiin](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Kuvittele API, jossa on `GET /orders/{id}` ja `DELETE /orders/{id}`. Valitse
+vain luku - `GET` toiminto ensimmäiseksi työkaluksi. Kirjaa ylös sen edellyttämä tilauksen tunnus,
+soittajan edellyttämä käyttöoikeus ja se, mitä tapahtuu, jos tilausta
+ei löydy. Nopeusrajoitus suojaa kapasiteettia mutta ei anna käyttöoikeutta; älä
+tuo poistotoimintoa saataville ilman nimenomaista liiketoiminnallista tarvetta ja hyväksyntää.
 
-## Altista API MCP-palvelimena
+## Valinnainen: tuo API
 
-Jotta altistat API-päätteet, seuraa näitä ohjeita:
+Jos API Management -instanssissasi ei ole API:a, noudata ohjetta
+[Taustajärjestelmän API:n tuominen ja julkaiseminen](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Siirry Azure-portaaliin ja osoitteeseen <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
+## Valinnainen: tuo API saataville MCP-palvelimena
+
+Tuo API-päätepisteet saataville seuraavasti:
+
+1. Siirry Azure-portaaliin ja seuraavaan osoitteeseen <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
 Siirry API Management -instanssiisi.
 
-1. Vasemman valikon kautta valitse APIs > MCP Servers > + Luo uusi MCP Server.
+1. Valitse vasemmasta valikosta APIs > MCP Servers > + Create new MCP Server.
 
-1. API:ssa valitse REST API, jonka haluat altistaa MCP-palvelimena.
+1. Valitse kohdassa API REST-API, jonka haluat tuoda MCP-palvelimena saataville.
 
-1. Valitse yksi tai useampi API-toiminto altistettavaksi työkaluina. Voit valita kaikki toiminnot tai vain tietyt.
+1. Valitse yksi tai useampi API-toiminto, jotka tuodaan saataville työkaluina. Voit valita kaikki toiminnot tai vain tietyt.
 
-    ![Valitse metodit altistettavaksi](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+    ![Valitse näytettävät menetelmät](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Valitse **Luo**.
 
-1. Siirry valikkokohtaan **APIs** ja **MCP Servers**, sinun pitäisi nähdä seuraava:
+1. Siirry valikkokohtaan **APIs** ja **MCP Servers**, Näkyviin pitäisi tulla seuraava näkymä:
 
-    ![Näe MCP-palvelin pääikkunassa](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Katso MCP-palvelinta pääruudussa](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP-palvelin on luotu ja API-toiminnot on altistettu työkaluina. MCP-palvelin näkyy MCP Servers -paneelissa. URL-sarake näyttää MCP-palvelimen päätepisteen, jota voit kutsua testauksessa tai asiakassovelluksessa.
+    MCP-palvelin on luotu, ja API-toiminnot ovat saatavilla työkaluina. MCP-palvelin näkyy MCP Servers -ruudussa. URL-sarakkeessa näkyy MCP-palvelimen päätepiste, jota voit kutsua testausta tai asiakassovelluksen käyttöä varten.
 
-## Valinnainen: Määritä politiikat
+## Valinnainen: määritä käytäntöjä
 
-Azure API Managementissa on ydinkonsepti nimeltä politiikat, joissa määrittelet erilaisia sääntöjä päätepisteille, kuten kutsujen rajoitus tai semanttinen välimuisti. Näitä politiikkoja kirjoitetaan XML-muodossa.
+Käytännöt ovat pyyntöihin sovellettavia XML-sääntöjä. Seuraava esimerkki rajoittaa kutsuja
+asiakkaan IP-osoitteen perusteella. Nopeusrajoitus ei korvaa todennusta tai valtuutusta.
 
-Näin voit määrittää politiikan rajoittamaan MCP-palvelimesi kuormitusta:
+Näin voit määrittää käytännön, joka rajoittaa MCP-palvelimesi pyyntötahtia:
 
-1. Portaalissa, APIs-kohdan alta, valitse **MCP Servers**.
+1. Valitse portaalissa kohdasta APIs **MCP Servers**.
 
 1. Valitse luomasi MCP-palvelin.
 
-1. Vasemmasta valikosta MCP:n alta valitse **Politiikat**.
+1. Valitse vasemmasta valikosta kohdasta MCP **Policies**.
 
-1. Politiikkaeditorissa lisää tai muokkaa politiikkoja, joita haluat soveltaa MCP-palvelimen työkaluihin. Politiikat määritellään XML-muodossa. Esimerkiksi voit lisätä politiikan rajoittamaan kutsuja MCP-palvelimen työkaluihin (tässä esimerkissä 5 kutsua 30 sekunnissa per asiakas-IP-osoite). Tässä on XML, joka aiheuttaa kutsujen rajoituksen:
+1. Lisää tai muokkaa käytäntöeditorissa käytäntöjä, joita haluat soveltaa MCP-palvelimen työkaluihin. Käytännöt määritetään XML-muodossa. Voit esimerkiksi lisätä käytännön, joka rajoittaa MCP-palvelimen työkalujen kutsuja (tässä esimerkissä 5 kutsua 30 sekunnissa asiakaskohtaista IP-osoitetta kohden). Seuraava XML ottaa nopeusrajoituksen käyttöön:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,125 +107,136 @@ Näin voit määrittää politiikan rajoittamaan MCP-palvelimesi kuormitusta:
     />
     ```
 
-    Tässä on kuva politiikkaeditorista:
+    Tässä on kuva käytäntöeditorista:
 
-    ![Politiikkaeditori](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## Kokeile
 
-Varmistetaan, että MCP-palvelimemme toimii suunnitellulla tavalla.
+Varmistetaan, että MCP-palvelimemme toimii tarkoitetulla tavalla.
 
 > [!NOTE]
-> Azure API Management altistaa tällä hetkellä tämän palvelimen Streamable
-> HTTP `/mcp` -päätepisteen kautta. Vanhempi HTTP+SSE `/sse` -kuljetus on vanhentunut ja
-> sitä tulisi käyttää vain vanhempien asiakkaiden kanssa.
+> Azure API Management tuo tämän palvelimen tällä hetkellä saataville Streamable
+> HTTP- `/mcp` päätepisteen kautta. Vanhempi HTTP+SSE- `/sse` siirtotapa on vanhentunut, ja sitä
+> tulee käyttää vain vanhojen asiakasohjelmien kanssa.
 
-Tätä varten käytämme Visual Studio Codea ja GitHub Copilotia sen Agent-tilassa. Lisäämme MCP-palvelimen *mcp.json*-tiedostoon. Näin Visual Studio Code toimii asiakkaana, jolla on agenttikyvyt, ja loppukäyttäjät voivat kirjoittaa kehotteen ja olla vuorovaikutuksessa kyseisen palvelimen kanssa.
+VS Code ja GitHub Copilot toimivat isäntäsovelluksena; se luo MCP-asiakasohjelman
+kutakin määritettyä palvelinta varten. Käytä natiivia määritystä varten komentoa **MCP: Add Server** ja tallenna
+palvelin kohteeseen **Copilot Global** tai, jos vaihtoehto tarjotaan, työtilan juureen `.mcp.json`.
+Nämä natiivikohteet käyttävät `mcpServers` skeemaa:
 
-Katsotaan, miten lisäät MCP-palvelimen Visual Studio Codeen:
-
-1. Käytä MCP: **Add Server -komentoa Komentopalettista**.
-
-1. Kun sinulta kysytään, valitse palvelintyyppi: **HTTP (HTTP tai Server Sent Events)**.
-
-1. Syötä MCP-palvelimen Streamable HTTP -URL, joka näkyy API Managementissa.
-    Esimerkiksi:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Syötä palvelimen tunniste (server ID) oman valintasi mukaan. Tämä ei ole tärkeä arvo, mutta se auttaa muistamaan, mikä palvelininstanssi on kyseessä.
-
-1. Valitse, tallennetaanko konfiguraatio työtilan asetuksiin vai käyttäjän asetuksiin.
-
-  - **Työtilan asetukset** - Palvelinconfig tallennetaan .vscode/mcp.json -tiedostoon, joka on käytettävissä vain nykyisessä työtilassa.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Käyttäjän asetukset** - Palvelinconfig lisätään globaaliin *settings.json* -tiedostoon ja on käytettävissä kaikissa työtiloissa. Konfiguraatio näyttää seuraavalta:
+Älä käytä `.vscode/mcp.json` uutta Copilot-määritystä varten. Editorin hallitsema tiedosto
+käyttää `servers` skeemaa, joka on tarkoitettu vanhentuneelle Local-harnessille. Katso
+[VS Coden MCP-määritysoppaasta](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+ajantasaiset kohteet ja yhteensopivuustiedot.
 
-    ![Käyttäjän asetus](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Jos APIM-tuotteesi edellyttää tilausavainta, määritä
+**Ocp-Apim-Subscription-Key**. Tämä APIM-kohtainen käyttöoikeusmekanismi ei ole
+OAuth bearer -tunnus. Anna avain ilman `Bearer` etuliitettä äläkä tallenna
+sitä jaettuun määritystiedostoon. Natiivi määritys voi viitata
+ympäristömuuttujaan:
 
-1. Sinun tulee myös lisätä konfiguraatioon otsikko varmistaaksesi, että se autentikoi oikein Azure API Managementia vastaan. Se käyttää otsikkoa nimeltä **Ocp-Apim-Subscription-Key**.
-
-
-    - Näin voit lisätä sen asetuksiin:
-
-    ![Todennuksen otsikon lisääminen](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), tämä saa aikaan kehotteen, jossa pyydetään API-avaimen arvoa, jonka löydät Azure-portaalista Azure API Management -instanssillesi.
-
-   - Jos haluat lisätä sen *mcp.json*-tiedostoon, voit tehdä sen näin:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Määritä `APIM_KEY` se Copilot-isäntäsovelluksen käytettävissä olevassa ympäristössä. Jos kyseessä on
+OAuth-suojattu MCP-käyttöönotto, noudata
+[APIM:n MCP-tietoturvaohjeita](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+ja [ajantasaista MCP-valtuutusmääritystä](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+tilausavain ei korvaa käyttäjän valtuutusta.
+
+Linkitetyissä APIM-kuvakaappauksissa näkyy aiempi editorin hallitsema määritys, eivätkä ne välttämättä
+vastaa nykyistä Copilot-käyttöliittymää. VS Code -käyttöliittymän ohjeita ja etäpäätepistettä ei ole
+testattu tässä oppitunnissa.
 
 ### Käytä Agent-tilaa
 
-Nyt olemme valmiina asetuksissa tai *.vscode/mcp.json*-tiedostossa. Kokeillaanpa.
+Kun olet lisännyt palvelimen natiivin Copilot-kohteen kautta, avaa Agent-tila
+ja tarkista, näkyvätkö sen työkalut luettelossa. Nykyinen käyttöliittymä voi poiketa
+linkitetyistä kuvakaappauksista, joissa näkyy aiempi määritysprosessi.
 
-Työkalukuvake pitäisi näkyä tältä, jossa serveriltäsi paljastetut työkalut on listattu:
+Työkalut-kuvakkeen pitäisi olla näkyvissä, ja siinä luetellaan palvelimesi kautta saataville tuodut työkalut:
 
-![Työkalut palvelimelta](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+![Palvelimen työkalut](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Klikkaa työkalukuvaketta, niin näet työkaluluettelon tältä:
+1. Napsauta työkalukuvaketta, jolloin näkyviin pitäisi tulla työkaluluettelo, esimerkiksi:
 
     ![Työkalut](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Anna kehotteeseen viesti käynnistääksesi työkalun. Esimerkiksi, jos valitsit työkalun saadaksesi tietoa tilauksesta, voit kysyä agentilta tilauksesta. Tässä esimerkki kehotteesta:
+1. Anna keskusteluun kehote, joka kutsuu työkalua. Jos esimerkiksi valitsit työkalun, jolla haetaan tilausta koskevia tietoja, voit kysyä agentilta tilauksesta. Esimerkki kehotteesta:
 
     ```text
     get information from order 2
     ```
 
-    Sinulle näytetään nyt työkalukuvake, joka pyytää jatkamaan työkalun kutsumista. Valitse jatkaaksesi työkalun suorittamista, ja sinun tulisi nyt nähdä tulos tältä:
+    Näkyviin tulee nyt työkalukuvake, jossa pyydetään vahvistamaan työkalun kutsuminen. Valitse jatkaaksesi työkalun suorittamista. Tämän jälkeen näkyviin pitäisi tulla seuraavanlainen tulos:
 
-    ![Tulos kehotteesta](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **näkemäsi yllä riippuu asetetuista työkaluista, mutta idea on, että saat tekstipohjaisen vastauksen kuten yllä**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Tarkista ja selvitä ongelmat
+
+Vain luku -tilaustyökalun pitäisi palauttaa vastaus tilauksesta, jonka lukemiseen soittajalla on
+valtuudet, tai selkeä virhe, jos tilausta ei ole. Tarkka vastaus
+riippuu taustajärjestelmästä; esimerkin tilauksen tunnuksen olemassaoloa ei taata.
+Jos palvelinta ei näy VS Codessa, tarkista URL-osoite ja määritys seuraavan ohjeen avulla:
+[VS Coden MCP-määritysopas](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Jos pyyntö hylätään, tarkista APIM-tilaus ja valtuutuskäytäntö;
+älä koskaan liitä avaimia versionhallittuihin tiedostoihin. Jos etsintä epäonnistuu, varmista
+käyttöönotetun yhdyskäytävän tukema protokollaversio sen sijaan, että olettaisit HTTP-
+päätepisteen olevan ajantasainen.
+
+## Yhteenveto
+
+Yhdyskäytävä tuo valitut API-toiminnot saataville työkaluina ja soveltaa määritettyjä
+käytäntöjä. Valinta, valtuutus ja nopeusrajoitus ovat erillisiä päätöksiä.
+Poista tässä harjoituksessa luodut resurssit, kun niitä ei enää tarvita, noudattaen
+organisaatiosi puhdistus- ja säilytyskäytäntöjä.
 
 
 ## Viitteet
 
-Näin voit oppia lisää:
+Lue lisää seuraavista:
 
-- [Opas Azure API Managementistä ja MCP:stä](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python-esimerkki: Suojaa etä-MCP-palvelimet Azure API Managementilla (kokeellinen)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Azure API Managementin ja MCP:n opas](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Python-esimerkki: Suojatut etä-MCP-palvelimet Azure API Managementin avulla (kokeellinen)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [MCP-asiakkaan auktorisoinnin laboratorio](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [MCP-asiakasohjelman valtuutusharjoitus](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Käytä Azure API Management -laajennusta VS Codeen API:en tuontiin ja hallintaan](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Tuo ja hallitse API-rajapintoja VS Coden Azure API Management -laajennuksella](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Rekisteröi ja löydä etä-MCP-palvelimet Azure API Centerissä](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Hieno repositorio, joka esittelee monia tekoälyominaisuuksia Azure API Managementilla
-- [AI Gateway -työpajat](https://azure-samples.github.io/AI-Gateway/) Sisältää työpajoja Azure-portaalin avulla, mikä on loistava tapa aloittaa tekoälyominaisuuksien arviointi.
+- [Rekisteröi etä-MCP-palvelimia ja löydä ne Azure API Centerissä](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Erinomainen repositorio, jossa esitellään monia Azure API Managementin tekoälyominaisuuksia
+- [AI Gateway -työpajat](https://azure-samples.github.io/AI-Gateway/)  Sisältää Azure-portaalia käyttäviä työpajoja, jotka ovat erinomainen tapa aloittaa tekoälyominaisuuksien arviointi.
 
-## Mitä seuraavaksi
+## Seuraavaksi
 
+- Edellinen valinnainen tapaus: [Azure DevOps ja YouTube](./UpdateADOItemsFromYT.md)
+- Seuraava valinnainen tapaus: [Sosiaalisen median julkaiseminen](./publora-social-publishing.md)
 - Takaisin: [Tapaustutkimusten yleiskatsaus](./README.md)
-- Seuraava: [Azure AI matkatoimistot](./travelagentsample.md)
 
 ---
 

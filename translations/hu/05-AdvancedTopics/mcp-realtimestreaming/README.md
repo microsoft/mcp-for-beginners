@@ -1,639 +1,338 @@
-# Modellszintű Kontextus Protokoll valós idejű adatfolyamokhoz
+# Valós idejű adatok feldolgozása MCP-n keresztül
 
-## Áttekintés
+> Ez a lecke a következőket veszi célba: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-A valós idejű adatfolyam alapvető fontosságúvá vált a mai adatvezérelt világban, ahol a vállalkozások és alkalmazások azonnali hozzáférést igényelnek az információkhoz a gyors döntéshozatal érdekében. A Modellszintű Kontextus Protokoll (MCP) jelentős előrelépést képvisel ezen valós idejű adatfolyamatok optimalizálásában, javítva az adatfeldolgozás hatékonyságát, megőrizve a kontextuális integritást és növelve a rendszer teljesítményét.
+A futtatható példák Pythonban készültek **3.13.17** és `mcp` **2.3.0** a
+[requirements.txt fájlból](../../../../05-AdvancedTopics/requirements.txt).
 
-Ez a modul azt vizsgálja, hogyan alakítja át az MCP a valós idejű adatfolyamokat egy szabványosított megközelítést nyújtva a kontextuskezelésben az AI modellek, adatfolyam-platformok és alkalmazások között.
-
-## Bevezetés a valós idejű adatfolyamba
-
-A valós idejű adatfolyam egy technológiai paradigma, amely lehetővé teszi az adatok folyamatos átvitelét, feldolgozását és elemzését, ahogy azok keletkeznek, lehetővé téve a rendszerek azonnali reagálását az új információkra. Ellentétben a hagyományos kötegelt feldolgozással, amely statikus adathalmazokon működik, az adatfolyam mozgásban lévő adatokat kezel, minimális késleltetéssel adva betekintést és cselekvési lehetőséget.
-
-### A valós idejű adatfolyam alapvető fogalmai:
-
-- **Folyamatos adatforgalom**: Az adatok események vagy rekordok folyamatos, soha véget nem érő sorozataként kerülnek feldolgozásra.
-- **Alacsony késleltetésű feldolgozás**: A rendszereket úgy tervezték, hogy minimalizálják az adatkeletkezés és a feldolgozás közötti időt.
-- **Skálázhatóság**: Az adatfolyam-architektúráknak kezelniük kell a változó adatvolument és -sebességet.
-- **Hibatűrés**: A rendszereknek ellenállónak kell lenniük a meghibásodásokkal szemben az adatfolyam folyamatos biztosítása érdekében.
-- **Állapotfüggő feldolgozás**: A kontextus fenntartása az események között elengedhetetlen a releváns elemzéshez.
-
-### A Modellszintű Kontextus Protokoll és a valós idejű adatfolyam
-
-A Modellszintű Kontextus Protokoll (MCP) számos kritikus kihívást kezel a valós idejű adatfolyam környezetekben:
-
-1. **Kontextuális folytonosság**: Az MCP szabványosítja, hogyan tartják fenn a kontextust az elosztott adatfolyam-összetevők között, biztosítva, hogy az AI modellek és a feldolgozó csomópontok hozzáférjenek a releváns történeti és környezeti kontextushoz.
-
-2. **Hatékony állapotkezelés**: Strukturált mechanizmusokat nyújtva a kontextus átvitelére az MCP csökkenti az állapotkezelés overhead-jét az adatfolyam-vonalakban.
-
-3. **Interoperabilitás**: Az MCP közös nyelvet teremt a kontextus megosztására a különböző adatfolyam technológiák és AI modellek között, lehetővé téve rugalmasabb és bővíthetőbb architektúrákat.
-
-4. **Adatfolyamra optimalizált kontextus**: Az MCP megvalósítások kiemelhetik a valós idejű döntéshozatal szempontjából legfontosabb kontextuselemeket, optimalizálva a teljesítményt és pontosságot.
-
-5. **Adaptív feldolgozás**: Megfelelő kontextuskezeléssel az MCP-n keresztül az adatfolyam rendszerek dinamikusan igazíthatják a feldolgozást az adatok változó körülményei és mintázatai alapján.
-
-A modern alkalmazásokban az IoT érzékelőhálózatoktól a pénzügyi kereskedési platformokig az MCP integrációja a streaming technológiákkal intelligensebb, kontextus-érzékeny feldolgozást tesz lehetővé, amely valós időben képes megfelelően reagálni a bonyolult, folyamatosan változó helyzetekre.
+**5. szakasz · Haladó · Becsült idő: 60–120 perc**, a beállítás, letöltések
+és a felhő kiépítése nélkül. Végezze el a következőt: [09. modul](../../09-CaseStudy/README.md)
+és készítse elő a [helyi tesztkörnyezetet](../README.md#run-and-validate).
+Az üzenetközvetítő olyan szolgáltatás, amely eseményeket fogad és továbbít az alkalmazások között.
+A Pulsar-előfizetés határozza meg, hogyan osztják meg a fogyasztók az üzeneteket, és hogyan nyugtázzák azokat.
+A szerver által küldött események ((SSE)) lehetővé teszik, hogy a szerver eseményeket küldjön HTTP-n keresztül.
 
 ## Tanulási célok
 
-A tanóra végére képes leszel:
+- Különböztesse meg az üzenetközvetítő adatfolyamát az MCP-válasz adatfolyamától.
+- Dolgozzon fel egy korlátozott eseményköteget kéréshez kötött előrehaladás-jelentéssel.
+- Alkalmazzon visszanyomási, megszakítási, sorrendezési és visszajátszási szabályzatokat.
+- Válasszon egy feladatkezelő, egy előfizetés és a kérés előrehaladás-jelentése közül, és
+  állítsa helyre mindegyiket hiba esetén.
+- Tervezzen Kafka-/Pulsar-integrációt egy együttműködő MCP-végpont mögött.
 
-- Megérteni a valós idejű adatfolyam alapfogalmait és kihívásait
-- Elmagyarázni, hogyan javítja a Modellszintű Kontextus Protokoll (MCP) a valós idejű adatfolyamokat
-- MCP alapú adatfolyam-megoldásokat megvalósítani népszerű keretrendszerek, mint a Kafka és Pulsar használatával
-- Megtervezni és telepíteni hibatűrő, nagy teljesítményű adatfolyam-architektúrákat MCP-vel
-- MCP koncepciókat alkalmazni IoT, pénzügyi kereskedés és AI-vezérelt elemzési esetekben
-- Értékelni a feltörekvő trendeket és jövőbeli innovációkat az MCP-alapú adatfolyam-technológiákban
+## A példa futtatása
 
-### Meghatározás és jelentőség
+Kezdje ezzel: `stream_observations` a
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Ez 1–10
+szintetikus megfigyelést dolgoz fel, mindegyik után jelenti az előrehaladást, majd visszaad egy végső
+strukturált eredményt. A szintetikus értékek explicit tesztadatok, nem pedig
+éles környezetben használt tartalékmegoldások arra az esetre, ha az üzenetközvetítő meghibásodik.
 
-A valós idejű adatfolyam a folyamatos adatgenerálást, feldolgozást és szállítást jelenti minimális késleltetéssel. Ellentétben a kötegelt feldolgozással, ahol az adatokat csoportokban gyűjtik és dolgozzák fel, az adatfolyam az adatokat fokozatosan, érkezésük után dolgozza fel, lehetővé téve az azonnali betekintést és cselekvést.
+A következőtől: `05-AdvancedTopics`:
 
-A valós idejű adatfolyam kulcsjellemzői:
-
-- **Alacsony késleltetés**: Másodpercek, milliszekundumok alatti adatfeldolgozás és elemzés
-- **Folyamatos áramlás**: Megszakítás nélküli adatfolyam különféle forrásokból
-- **Azonnali feldolgozás**: Az adat érkezése szerinti elemzés, nem kötegelt feldolgozásban
-- **Eseményvezérelt architektúra**: Reagálás az események bekövetkezésekor
-
-### Kihívások a hagyományos adatfolyam-kezelésben
-
-A hagyományos adatfolyam-megoldások számos korláttal küzdenek:
-
-1. **Kontextusvesztés**: Nehézség a kontextus fenntartásában az elosztott rendszerek között
-2. **Skálázási problémák**: Nehézség a nagy volumenű, nagy sebességű adat kezelésében
-3. **Integrációs komplexitás**: Interoperabilitási problémák a különböző rendszerek között
-4. **Késleltetés kezelése**: Az áteresztőképesség és a feldolgozási idő egyensúlyozása
-5. **Adatkonzisztencia**: Az adatok pontosságának és teljességének biztosítása az egész adatfolyamon át
-
-## A Modellszintű Kontextus Protokoll (MCP) megértése
-
-### Mi az MCP?
-
-A Modellszintű Kontextus Protokoll (MCP) egy szabványosított kommunikációs protokoll, amely hatékony együttműködést tesz lehetővé AI modellek és alkalmazások között. A valós idejű adatfolyamban az MCP keretrendszert biztosít a következőkhöz:
-
-- A kontextus megőrzése az adatfeldolgozási csővezeték egészében
-- Az adatcsere formátumok szabványosítása
-- Nagyméretű adatkészletek továbbításának optimalizálása
-- Modellközi és modell-alkalmazás közötti kommunikáció fokozása
-
-### Fő komponensek és architektúra
-
-Az MCP architektúrája valós idejű adatfolyamhoz több kulcselemből áll:
-
-1. **Kontextuskezelők**: A kontextuális információk kezelése és fenntartása az adatfolyam csővezetékben
-2. **Stream-feldolgozók**: Beérkező adatfolyamok feldolgozása kontextusérzékeny módszerekkel
-3. **Protokoll adapterek**: Különböző adatfolyam-protokollok közti átalakítás kontextusmegőrzéssel
-4. **Kontextustároló**: A kontextuális információk hatékony tárolása és lekérése
-5. **Streaming kapcsolók**: Kapcsolódás különböző adatfolyam-platformokhoz (Kafka, Pulsar, Kinesis stb.)
-
-```mermaid
-graph TD
-    subgraph "Adatforrások"
-        IoT[IoT Eszközök]
-        APIs[API-k]
-        DB[Adatbázisok]
-        Apps[Alkalmazások]
-    end
-
-    subgraph "MCP Streaming Réteg"
-        SC[Streaming Csatlakozók]
-        PA[Protokoll Adapterek]
-        CH[Kontextus Kezelők]
-        SP[Stream Feldolgozók]
-        CS[Kontextus Tároló]
-    end
-
-    subgraph "Feldolgozás & Elemzés"
-        RT[Valós Idejű Elemzés]
-        ML[ML Modellek]
-        CEP[Komplex Esemény Feldolgozás]
-        Viz[Vizualizáció]
-    end
-
-    subgraph "Alkalmazások & Szolgáltatások"
-        DA[Döntés Automatizálás]
-        Alerts[Értesítő Rendszerek]
-        DL[Adattó / Adatraktár]
-        API[API Szolgáltatások]
-    end
-
-    IoT -->|Adatok| SC
-    APIs -->|Adatok| SC
-    DB -->|Változások| SC
-    Apps -->|Események| SC
-    
-    SC -->|Nyers Stream-ek| PA
-    PA -->|Normalizált Stream-ek| CH
-    CH <-->|Kontextus Műveletek| CS
-    CH -->|Kontextussal Gazdagított Adatok| SP
-    SP -->|Feldolgozott Stream-ek| RT
-    SP -->|Jellemzők| ML
-    SP -->|Események| CEP
-    
-    RT -->|Elemzések| Viz
-    ML -->|Előrejelzések| DA
-    CEP -->|Komplex Események| Alerts
-    Viz -->|Irányítópultok| Users((Felhasználók))
-    
-    RT -.->|Történeti Adatok| DL
-    ML -.->|Modell Eredmények| DL
-    CEP -.->|Esemény Naplók| DL
-    
-    DA -->|Műveletek| API
-    Alerts -->|Értesítések| API
-    DL <-->|Adathozzáférés| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Hogyan javítja az MCP a valós idejű adatkezelést
+A teszt a hivatalos SDK-n keresztül hívja meg a kódot, ellenőrzi a megfigyelések sorrendjét és a
+három előrehaladási frissítést, továbbá ellenőrzi a végső `resultType: "complete"`.
+A kliens kimenetében keressen egy eredményt, amely három megfigyelést tartalmaz
+sorozatértékekkel `0`, `1`, valamint `2`. Ha a Python-importálás sikertelen, aktiválja a
+környezetet a [modul beállítása](../README.md#run-and-validate).
+A [várólista-adapter](../../../../05-AdvancedTopics/samples/queue_transport.py) korlátozott méretű
+egyelemű várólistákat és determinisztikus átviteli erőforrás-felszabadítást mutat be.
 
-Az MCP a hagyományos adatfolyam-kihívásokat az alábbi módokon kezeli:
+## Három különböző adatfolyam
 
-- **Kontextuális integritás**: Az adatok közötti kapcsolatok fenntartása a teljes csővezetéken át
-- **Optimalizált továbbítás**: Az adatexchange redundanciájának csökkentése intelligens kontextuskezeléssel
-- **Szabványosított interfészek**: Konzisztens API-k biztosítása az adatfolyam-összetevők számára
-- **Késleltetés csökkentése**: Feldolgozási overhead minimalizálása hatékony kontextuskezeléssel
-- **Fokozott skálázhatóság**: Vízszintes skálázás támogatása a kontextus megőrzésével
+| Adatfolyam | Cél | Élettartam |
+| --- | --- | --- |
+| Üzenetközvetítő témája | Tartós események és ellenőrzőpontok | Az MCP-től független |
+| Eszközválasz/előrehaladás-jelentése | Egy művelet munkájának jelentése | Az adott kérés |
+| `subscriptions/listen` | Kifejezetten kért változásértesítések | Egyetlen POST-adatfolyam |
 
-## Integráció és megvalósítás
+Ne küldjön tetszőleges telemetriai adatokat MCP-erőforrás-változási értesítésként, és ne tartson
+nyitva örökké egy eszközkérést általános üzenetközvetítő-előfizetésként. Tegyen közzé korlátozott
+lekérdezéseket, pillanatfelvételeket vagy a szerver által létrehozott kurzorkezelőket, amelyek megfelelnek az
+alkalmazásnak. A kezelőknek le kell járniuk, visszavonhatóknak kell lenniük, és minden használatkor engedélyezni kell őket.
 
-A valós idejű adatfolyam rendszerek gondos architekturális tervezést és implementációt igényelnek a teljesítmény és a kontextuális integritás fenntartásához. A Modellszintű Kontextus Protokoll szabványos megközelítést kínál az AI modellek és adatfolyam technológiák integrációjára, lehetővé téve kifinomultabb, kontextusérzékeny feldolgozási csővezetékek kialakítását.
+Az MCP-ben nincs kapcsolatszintű inicializálás vagy protokoll-munkamenet. Ha megszakad egy
+válaszadatfolyam, elveszik a folyamatban lévő kérés; a jelenlegi Streamable HTTP nem folytatja
+az adatfolyamot SSE-eseményazonosítókkal vagy `Last-Event-ID`segítségével. Az alkalmazáskurzor lehetővé teheti a szándékos visszajátszást,
+de ez nem jelenti az átviteli kapcsolat folytathatóságát.
 
-### Az MCP integrálása az adatfolyam-architektúrákban
+## Kérdezz rá később, szólj, ha változik, vagy mondd el, hogyan halad
 
-Az MCP megvalósítása valós idejű adatfolyamban több kulcstényezőt vesz figyelembe:
+Ha a kliens nem tud egyszerűen megvárni egy választ, akkor háromféle
+kérdést tehet fel. Az MCP 2026-07-28 mindegyikre más mechanizmussal válaszol, és mindegyik
+másképp hibásodik meg. A kérdés alapján válasszon, ne a
+„adatfolyam” szó alapján:
 
-1. **Kontextus szerializáció és átvitel**: Az MCP hatékony mechanizmusokat kínál a kontextuális információk kódolására az adatfolyam adatcsomagjaiban, biztosítva, hogy a fontos kontextus az adatfeldolgozás során végig kövesse az adatot. Ez tartalmazza a streaming átvitelre optimalizált, szabványosított szerializációs formátumokat.
+| Minta | MCP-mechanizmus | Használt adatfolyam | Ki indítja el | Mi történik hiba esetén | Mi a kliens következő lépése | Gyakorlat |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Kérdezz rá később** | A Tasks-bővítmény, `io.modelcontextprotocol/tasks`. Ez egy béta bővítmény, amelyet külön engedélyezni kell, nem része az alapprotokollnak. Egy hívás feladatkezelőt ad vissza; ezután használja a következőket: `tasks/get`, `tasks/update`, és `tasks/cancel`. | Egyik sincs nyitva tartva. Minden lekérdezés rövid kérés, saját válasszal. | A kliens deklarálja a bővítményt. A szerver kérésenként dönti el, hogy visszaad-e kezelőt. | Egy másik hívó `tasks/get` értéke `-32602`. Egy `tasks/cancel` nyugtázása akkor történik meg, amikor a feladat még `working`. | A feladatazonosítót tartós tárhelyen tárolja, és kérdezzen le `pollIntervalMs` gyakorisággal, amíg a feladat el nem ér egy végállapotot. | [Tasks-gyakorlat](../mcp-tasks/README.md#run-the-lab) |
+| **Szólj, ha megváltozik a katalógus** | Alapvető `subscriptions/listen`, például a következő szűrőkkel: `toolsListChanged` vagy `resourceSubscriptions`, nyugtázással és az előfizetés-azonosítóval megjelölt értesítésekkel. | A figyelési kérés saját, hosszú élettartamú válaszadatfolyama. | A kliens az általa kért értesítéstípusok megadásával. | Az adatfolyam egy `subscriptions/listen` eredmény nélkül ér véget. A leállás alatt bekövetkezett változásokat nem játssza vissza a rendszer. | Kezdje újra a figyelést új kérésazonosítóval, várja meg az új nyugtázást, majd olvassa be újra a szükséges adatokat. | [Előfizetési gyakorlat](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Mondd el, hogyan halad ez a kérés** | Alapvető `notifications/progress`, amelyet a kérés által küldött `progressToken` értékkel párosít a rendszer a `_meta`. | kérés egyetlen válaszadatfolyamában. | A kliens egy `progressToken`küldésével. A szerver dönti el, hogy jelent-e előrehaladást. | A válasz elveszik, miután az előrehaladás elérte a 2/2-t. Semmi sem folytatja az adatfolyamot, és a válasz sem érkezik meg újra. | Olvassa be újra az eredmény megismeréséhez, vagy küldjön új kérést új kérésazonosítóval. Írási művelethez küldjön műveletkulcsot. | [Előfizetési gyakorlat, hívás adatfolyama](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Állapotfüggő adatfolyam-feldolgozás**: Az MCP lehetővé teszi az intelligensebb, állapotfüggő feldolgozást azáltal, hogy konzisztens kontextusábrázolást tart fenn a feldolgozó csomópontok között. Ez különösen értékes elosztott adatfolyam-architektúrákban, ahol az állapotkezelés hagyományosan kihívást jelent.
+Ezeket együtt is használhatja. Az előfizetési gyakorlat nyitva tart egy figyelési adatfolyamot,
+miközben olyan eszközt hív, amely előrehaladást jelent; a kliens pedig megkülönbözteti a kettőt
+a következők alapján: `subscriptionId` és `progressToken`.
 
-3. **Eseményidő vs. feldolgozási idő**: Az MCP megvalósításoknak foglalkozniuk kell azzal a kihívással, hogy megkülönböztessék az események bekövetkezési idejét és azok feldolgozási idejét. A protokoll képes beépíteni a temporális kontextust, amely megőrzi az eseményidő szemantikát.
+### A nyomkövetések rögzítése és ellenőrzése
 
-4. **Nyomáscsökkentés (Backpressure) kezelése**: A kontextus kezelésének szabványosításával az MCP segít kezelni a nyomást az adatfolyam rendszerekben, lehetővé téve az összetevők számára, hogy kommunikálják feldolgozási kapacitásukat és ennek megfelelően állítsák a forgalmat.
+Az alábbi hibanyomkövetések a gyakorlatok saját szerverkódjának valódi futtatásaiból származnak,
+nem kézzel írt példák. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) külön Python-folyamatban futtatja
+az egyes forgatókönyveket, rögzít minden üzenetet, és egy hibát idéz elő. A következőtől:
+, futtassa: `05-AdvancedTopics/mcp-realtimestreaming/traces`parancsot:
 
-5. **Kontextus ablakolás és aggregáció**: Az MCP támogatja a kifinomult ablakolási műveleteket strukturált reprezentációk biztosításával a temporális és relációs kontextusokról, lehetővé téve jelentősebb aggregációkat az eseményfolyamok között.
-
-6. **Pontosan egyszeri feldolgozás**: Az olyan adatfolyam-rendszerekben, ahol pontosan egyszeri szemantikára van szükség, az MCP feldolgozási metaadatokat is beépíthet a feldolgozási állapot nyomon követésére és ellenőrzésére az elosztott összetevők között.
-
-Az MCP különféle adatfolyam-technológiákon keresztüli megvalósítása egységes megközelítést teremt a kontextuskezelésre, csökkentve az egyedi integrációs kód szükségességét és növelve a rendszer képességét a jelentőségteljes kontextus fenntartására az adatfolyam áramlása során.
-
-### MCP különböző adatfolyam-keretrendszerekben
-
-Ezek a példák az aktuális MCP specifikációt követik, amely egy JSON-RPC alapú protokollra épül, különálló közlekedési mechanizmusokkal. A kód bemutatja, hogyan lehet egyedi átviteli megoldásokat megvalósítani streaming platformokkal, mint a Kafka és a Pulsar, miközben teljes kompatibilitást őriz meg az MCP protokollal.
-
-A példák célja, hogy bemutassák, hogyan integrálhatók az adatfolyam platformok az MCP-vel a valós idejű adatfeldolgozás érdekében, megőrizve a kontextusérzékelést, amely az MCP központi eleme. Ez a megközelítés biztosítja, hogy a kódrészletek pontosan tükrözzék az MCP specifikáció jelenlegi állapotát 2025 júniusában.
-
-Az MCP népszerű streaming keretrendszerekkel integrálható, beleértve:
-
-#### Apache Kafka integráció
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Egyéni szállítóosztály az MCP és a Kafka közötti kapcsolat létrehozásához
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # A üzenetérték JSON-RPC-ként történő elemzése
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Visszahívások indítása
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Példa a Kafka MCP szállító használatára
-async def kafka_mcp_example():
-    # MCP kliens létrehozása Kafka szállítóval
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka szállító létrehozása és csatlakoztatása
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Az MCP munkamenet inicializálása
-        await client.initialize()
-        
-        # Példa eszköz végrehajtására MCP-n keresztül
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Tiszta leállítás
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# A példa futtatása
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar megvalósítás
+`--check` újra lefuttatja mindkét gyakorlatot, és összehasonlítja az új rögzítést a mentett
+tesztadatokkal. A következőket írja ki: `Checked 3 fixtures: a fresh capture of each lab matches.`
+Futtassa a parancsfájlt `--check` nélkül, ha nem akarja frissíteni a tesztadatokat a gyakorlat módosítása után.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) csak a mentett tesztadatokat olvassa be, így
+nem igényel hálózatot. A végén ezt írja ki: `Ran 19 tests` és `OK`, továbbá minden teszt
+az általa ellenőrzött állításról kapta a nevét, például
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Minden részlet egy sorra tömörítve jeleníti meg az üzeneteket:
 
-# Egyedi MCP szállítás létrehozása, amely a Pulsart használja
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Nem blokkoló fogadás időkorláttal
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Üzenet feldolgozása
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Üzenet visszaigazolása
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Negatív visszaigazolás hiba esetén
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Időkorlát vagy egyéb kivételek kezelése
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` a kliens-szerver irányt jelöli, `<-` a szerver-kliens irányt jelöli, `XX` pedig olyan szerverüzenet,
+  amelyet a tesztátjátszó eldobott.
+- `#` A sorok azt mutatják, mit látott a kliensalkalmazás, vagy milyen lépést tett a gyakorlat.
+- A részletekből kimarad `jsonrpc`, a kérésenkénti `_meta` (protokollverzió,
+  a kliens adatai és képességei), a gyorsítótárra vonatkozó tippek, a TTL-ek, a feladat időbélyegei,
+  `isError: false`, a tartalom `type`, valamint az erőforrás `uri` és `mimeType` mezője
+  az olvasási eredményekben. Kimaradnak továbbá a `server/discover` és `tools/list`
+  üzenetváltások is. Megmarad viszont `progressToken` és az előfizetés-azonosító. A tesztadatok
+  minden üzenetet tartalmaznak, az `test_readme_excerpts_come_from_the_fixtures`
+  pedig minden részletsort ellenőriz velük szemben.
 
-# Egy mintapélda MCP eszköz definiálása streaming adat feldolgozására
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Példa feldolgozás, amely kihasználja az MCP kontextust
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Beszélgetési kontextus elérése az MCP-ből
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Eredmények visszaadása kibővített kontextussal
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Hibanyomkövetés: kérdezz rá később
 
-# Példa MCP szerver implementáció Pulsar szállítással
-async def run_mcp_server_with_pulsar():
-    # MCP szerver létrehozása
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Az eszköz regisztrálása
-    server.register_tool(process_streaming_data)
-    
-    # Pulsar szállítás létrehozása és csatlakoztatása
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # A szerver indítása a Pulsar szállítással
-        await server.run(transport)
-    finally:
-        await transport.close()
+Forrás: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+rögzítve a [Python Tasks-gyakorlatból](../mcp-tasks/solution/python/README.md)
+memórián belüli Streamable HTTP-n keresztül. Minden `->` és `<-` pár egy POST-kérésből és annak
+HTTP-válaszából áll. Alice és Bob különálló kliensek saját bearer
+tokenekkel, ezért mindkettő az 1-es kérésazonosítóval kezd, a `server/discover`. `<taskId>`
+helyettesíti a véletlenszerű feladatazonosítót, a tesztadatok pedig soha nem rögzítik az `Authorization`
+fejlécet.
 
-# A szerver futtatása
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Legjobb gyakorlatok telepítéskor
+**Amit bemutat:** a feladatkezelő nem hitelesítő adat, és a megszakítás
+nyugtázása nem jelenti a munka végét. Bob kérése elutasításra kerül, Alice feladata pedig
+marad, `working` amíg egy későbbi lekérdezés nem mutatja a következőt: `cancelled`.
 
-MCP valós idejű adatfolyamhoz történő megvalósításakor:
+Egy `tasks/get` válaszban a `resultType: "complete"` magát a választ írja le,
+a `status` pedig a feladatot. Ezek a szabályok a következőből származnak:
+[Tasks-specifikáció](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Tervezzen hibatűrésre**:
-   - Megfelelő hibakezelést valósítson meg
-   - Használjon elhalt levelek sorát (dead-letter queue) a sikertelen üzenetekhez
-   - Tervezzen idempotens feldolgozókat
+- [Feladat megszakítása](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  „Siker esetén a szerver **KÖTELES** üres
+  eredménnyel nyugtázni a kérést.” A feladat megfigyelhető állapota "**MARADHAT** a `working` (vagy valamely másik
+  nem végleges állapotban) a nyugtázást követően.” „A megszakítás
+  **együttműködésen alapul.**: A kérés jelzi a szándékot, a szerver pedig eldönti, hogy
+  mikor teljesíti azt.”
+- [Biztonsági megfontolások](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  „A szerverek **KÖTELESEK** minden, feladattal kapcsolatos kérésnél elvégezni a hitelesítési és engedélyezési
+  ellenőrzéseket, hogy megbizonyosodjanak arról, a kliens hozzáférhet-e az adott
+  feladathoz.”
+- [Feladat lekérdezése](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  „Az ügyfeleknek **AJÁNLOTT** a feladatazonosítókat tartós tárhelyen tárolniuk, hogy a lekérdezés
+  összeomlás vagy újraindítás után is folytatható legyen.”
 
-2. **Optimalizáljon teljesítményre**:
-   - Állítsa be a megfelelő pufferméreteket
-   - Alkalmazzon kötegelést, ahol indokolt
-   - Valósítson meg nyomáscsökkentő (backpressure) mechanizmusokat
+Érvénytelen vagy nem létező `taskId`esetén a specifikáció
+[protokollhibái](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+szerint „a szerverek **KÖTELESEK** ezt a hibát visszaadni erre: `tasks/get`”, vagyis `-32602`. A
+specifikáció nem határoz meg hibát arra az esetre, ha másik hívó feladatáról van szó. Ugyanezt a
+`-32602` hibaértéket visszaadni a gyakorlat
+[bevált módszere,](../mcp-tasks/README.md#practice-in-this-lab)így a hívó nem tudja
+megállapítani, létezik-e másvalaki feladata. A specifikáció azt is lehetővé teszi, hogy a kliens abbahagyja a
+lekérdezést, amint meghívja a következőt: `tasks/cancel`. Ha fontos az eredmény, folytassa a
+lekérdezést: a munka ettől még befejeződhet `completed`.
 
-3. **Figyelje és ellenőrizze**:
-   - Kövesse az adatfolyam-feldolgozási metrikákat
-   - Monitorozza a kontextus terjedését
-   - Állítson be riasztásokat rendellenességek esetére
+### Hibanyomkövetés: szólj, ha megváltozik a katalógus
 
-4. **Biztosítsa az adatfolyamokat**:
-   - Titkosítást alkalmazzon érzékeny adatokhoz
-   - Használjon hitelesítést és jogosultságkezelést
-   - Alkalmazzon megfelelő hozzáférés-ellenőrzést
+Forrás:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+rögzítve a [Subscriptions-gyakorlatból](../../03-GettingStarted/19-subscriptions/README.md)
+a hivatalos SDK memórián belüli adatfolyamain keresztül, amelyek ugyanazokat az üzeneteket továbbítják, mint a
+stdio. `A`, `writer`, valamint `B` három klienskapcsolat ugyanahhoz a szerverhez és
+egy táblához tartozik. A kérésazonosítókat maga az SDK adja, semmi sincs maszkolva.
 
-
-### MCP az IoT-ben és az élőhálózati (edge) számítástechnikában
-
-Az MCP fejleszti az IoT adatfolyamokat azáltal, hogy:
-
-- Megőrzi az eszközkontextust az adatfeldolgozási csővezetékben
-- Lehetővé teszi a hatékony élőhálózati-felhő közötti adatfolyamot
-- Támogatja az IoT adatfolyamok valós idejű elemzését
-- Elősegíti az eszközök közti kommunikációt kontextussal együtt
-
-Példa: Okos városi érzékelőhálózatok  
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**Amit bemutat:** az új figyelési adatfolyam új azonosítót és új
+nyugtázást kap, de nem kapja meg a kimaradt változást. A kliens csak
+`Missed during disconnect` a tábla újbóli beolvasásával értesül róla; a tábla
+verziója 0-ról 1-re változott.
+
+Ezek a szabályok a következő oldalról származnak:
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+oldal:
+
+- [Nyugtázás](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  „A szervernek **KÖTELEZŐ** elküldenie `notifications/subscriptions/acknowledged` az előfizetés azonosítóját tartalmazó első üzenetként
+  a `_meta` alatt
+  `io.modelcontextprotocol/subscriptionId`".
+- [Szabályos lezárás](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  az olyan átviteli kapcsolat, amely a befejező eredmény nélkül zárul le, „váratlan kapcsolatmegszakadást jelez, amelyet a kliens
+  KIVÁLTHAT **a következő műveletet:** újracsatlakozás.” stdio esetén „a kliensnek
+  KÖTELEZŐ **újraküldenie a** kérést az `subscriptions/listen` alatt,
+  hogy újra létrehozza az előfizetéseit – a szerver nem őriz meg előfizetési állapotot
+  az újracsatlakozások között.”
+
+Az új adatfolyamban semmi sem kézbesíti újra a kimaradt változást, ezért a kliens az új
+nyugtázás után az adatok újbóli beolvasásával zárkózik fel. A gyakorlat egyetlen erőforrás
+frissítéseire iratkozik fel. A `toolsListChanged`, `promptsListChanged`, valamint a
+`resourcesListChanged` szűrők ugyanazt a figyelési adatfolyamot, nyugtázást és
+helyreállítást használják, de ez a nyomkövetés nem vizsgálja őket.
+
+### Hibanyomkövetés: mondd el, hogyan halad ez a kérés
+
+Forrás: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+rögzítve a Subscriptions-gyakorlat `import_tasks` és `add_task` eszközeiből
+ugyanazokon a memórián belüli adatfolyamokon keresztül. A `C` kapcsolaton már nyitva van a figyelési adatfolyam. A
+`listen-1` átjátszó két választ dob el: a `import_tasks` utáni
+eredményt, miután mindkét előrehaladási értesítés megérkezett, valamint a kulccsal ellátott `add_task`válaszát. Az SDK
+egy másodperces időkorlátja ekkor a következőt jelenti: `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Szerepe a pénzügyi tranzakciókban és a magas frekvenciájú kereskedésben
+**Amit bemutat:** az előrehaladás elérte a 2/2-t, de a válasz soha nem érkezett meg, ezért
+a folyamatjelzés azt mondta az ügyfélnek, hogy a munka folyamatban van, nem pedig azt, hogyan végződött. Az ügyfél
+az importálás eredményét az olvasással tudja meg, az írást pedig új kérésként próbálja megismételni
+(a 4-es azonosítóval, nem a 3-assal) ugyanazzal a műveleti kulccsal, amelyet a szerver nem alkalmaz
+kétszer.
 
-Az MCP jelentős előnyöket nyújt a pénzügyi adatfolyamokhoz:
+Ezek a szabályok a specifikációból származnak:
 
-- Ultra-alacsony késleltetésű feldolgozás a kereskedési döntésekhez
-- A tranzakciós kontextus fenntartása a teljes feldolgozás alatt
-- Összetett eseményfeldolgozás támogatása kontextuális tudatossággal
-- Az adatkonzisztencia biztosítása az elosztott kereskedési rendszerek között
+- [Változásnapló, 4. jelentős változtatás](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „A kérésekhez kötött értesítések, például a `notifications/progress` és a
+  `notifications/message` továbbra is az ahhoz a
+  kéréshez tartozó válaszfolyamon továbbítódnak, nem pedig az `subscriptions/listen` adatfolyamon.”
+- [Változásnapló, 9. jelentős változtatás](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „A megszakadt válaszfolyam miatt elvész a folyamatban lévő kérés; az ügyfeleknek **KELL**
+  újraküldeniük azt új kérésként, új kérésazonosítóval.”
+- [Folyamatjelzés](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  „A folyamatjelzéseket **KELL** leállítani a befejezés után.”
+- [Megszakítás](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio esetén: „Az ügyfélnek **KELL** küldenie egy `notifications/cancelled`
+  értesítést, amely a kérésazonosítóra hivatkozik.” Streamable HTTP esetén: „Az
+  SSE-válaszfolyam lezárása jelzi a megszakítást.”
 
-### AI-vezérelt adat elemzés fejlesztése
+Ezeken a memóriabeli adatfolyamokon – ahogy a stdio esetén is – a figyelési frissítés és a folyamatjelzés
+közös csatornát használ; `subscriptionId` ezért `progressToken` tartsd őket külön. A
+Streamable HTTP esetén a folyamatjelzés a `tools/call` POST saját SSE
+válaszfolyamán haladna. `-32001` a Python SDK időtúllépési kódja, nem specifikációs hiba: a
+változásnapló a `-32000` értékét `-32019` a megvalósításra bízza. A
+`operation_key` argumentum a labor mérnöki gyakorlata, nem protokoll
+funkció; lásd a [megbízhatósági kiegészítőket](../../08-BestPractices/reliability-sidecars/README.md).
 
-Az MCP új lehetőségeket teremt az adatfolyam-elemzéshez:
+## Kafka vagy Pulsar csatlakoztatása egy eszköz mögé
 
-- Valós idejű modelltréning és következtetés
-- Folyamatos tanulás adatfolyamokból
-- Kontextus-érzékeny jellemzők kinyerése
-- Többmodellből álló következtetési csővezeték kontextus megőrzéssel
+Tartsd meg a szabványos MCP-szervert nyilvános felületként, és használj belsőleg egy üzenetközvetítő
+fogyasztót. Kafka esetén határozd meg a témakör/partícióinak jogosultságkezelését,
+a fogyasztói csoportok tulajdonjogát, az eltolásértékek véglegesítését és a duplikátumok kezelését. Pulsar esetén
+határozd meg a feliratkozás típusát, a nyugtázásokat, a negatív nyugtázásokat és az
+újrakézbesítési szabályzatot. Ne engedd, hogy a modell által megadott témakörrel vagy feliratkozással megkerüljék
+az engedélyezési listát.
 
-## Jövőbeli trendek és újítások
+Korlátozd a belső sorok méretét, és korlátlan memóriahasználat helyett alkalmazz visszanyomást.
+Továbbítsd a határidőket és a megszakítást, az életciklus
+lezárásakor pedig zárd be a fogyasztókat. Különítsd el az üzenet átvételének nyugtázását a sikeres feldolgozástól.
+Csak akkor rögzíts biztonságos ellenőrzőpontot, ha az alkalmazás invariánsa teljesült.
+Sem az MCP, sem az üzenetközvetítő nem garantálja automatikusan a mellékhatások pontosan egyszeri végrehajtását.
 
-### Az MCP fejlődése valós idejű környezetekben
+IoT esetén használd az esemény idejét, és számolj a későn érkező mérésekkel. Pénzügyi vagy működési
+döntéseknél ne tekintsd a kis késleltetést a helyesség bizonyítékának; határozd meg az elavult adatokra és a
+nem időrendben érkező adatokra vonatkozó szabályokat. Az elemzési feladatoknál különítsd el az újrajátszási/és visszatöltési munkaterhelést az
+interaktív kérésektől, és védd a megosztott kvótákat.
 
-Előre tekintve azt várjuk, hogy az MCP a következőket célozza meg:
+## Korlátok tesztelése és bizonyítékok
 
-- **Kvantumszámítástechnika integrációja**: Felkészülés kvantum-alapú adatfolyam rendszerekre
-- **Élőhálózati natív feldolgozás**: Egyre több kontextusérzékeny feldolgozás az élőhálózati eszközökön
-- **Autonóm adatfolyam-menedzsment**: Öntanuló és optimalizáló adatfolyam-csővezetékek
-- **Federált adatfolyam**: Elosztott feldolgozás adatvédelem megőrzése mellett
+Cseréld le a szintetikus megfigyeléseket előállító komponenst egy általad felügyelt üzenetközvetítőre, miközben megtartod
+a korlátozott eszközfelületet. Teszteld a duplikált és nem időrendben érkező eseményeket, a fogyasztó
+hibáját, a lejárt kurzort, a megszakítást és a megtelt belső sort. Mérd meg
+a végpontok közötti eseménykort is, ne csak a kérés késleltetését.
 
-### Potenciális technológiai fejlődések
+A helyi példa az MCP határfelületét teszteli; nem bizonyítja az élő
+Kafka- vagy/Pulsar-kapcsolatot, a tartós újrajátszást, a felhőbeli telepítést, az átviteli sebességet vagy egy
+teljes eseményfeldolgozó platformot. Ezeket kiépített üzenetközvetítőkkel teszteld.
 
-Feltörekvő technológiák, melyek alakítják az MCP adatfolyam jövőjét:
+A hibanyomok memóriabeli átviteli csatornákat és hamis órát használnak. Nem mutatnak be
+valódi hálózati megszakadást, a Streamable HTTP válaszfolyamának részleges
+megszakadását a folyamatjelzés során, vagy a C# Tasks-labort.
 
-1. **AI-optimalizált adatfolyam-protokollok**: Kifejezetten AI munkaterhelések számára tervezett protokollok
-2. **Neurormorfikus számítástechnika integrációja**: Az agy által inspirált számítás adatfolyam feldolgozáshoz
-3. **Szerver nélküli adatfolyam**: Eseményvezérelt, skálázható streaming infrastruktúra-kezelés nélkül
-4. **Elosztott kontextustárolók**: Globálisan elosztott, mégis magas konzisztenciájú kontextuskezelés
+## Ellenőrzés és összefoglalás
 
-## Gyakorlati feladatok
+Egy eszközhívás folyamatjelző adatfolyama tartós üzenetközvetítő-feliratkozás?
+Nem. Az az adott kéréshez tartozik; a tartós újrajátszás és az ellenőrzőpontok külön
+alkalmazási és üzenetközvetítői kérdések. A helyi példa korlátozott méretű
+szintetikus köteget dolgoz fel, nem élő eseményeket.
 
-### 1. feladat: Alap MCP adatfolyam csővezeték beállítása
+A szerver nyugtázta a `tasks/cancel`üzenetet. Leállt a munka? Nem
+feltétlenül. A megszakítás együttműködésen alapul, ezért ha fontos az eredmény, folytasd a lekérdezést. Ha pedig megszakad a figyelési
+adatfolyamod, indítsd újra a figyelést és olvasd be ismét az adatokat: az új
+adatfolyam nem játssza újra azt, amiről lemaradtál.
 
-Ebben a gyakorlatban megtanulod:
+## Mi következik
 
-- Egy alap MCP adatfolyam környezet konfigurálását
-- Kontextuskezelők megvalósítását az adatfolyam feldolgozásához
-- A kontextus megőrzésének tesztelését és validálását
-
-### 2. feladat: Valós idejű elemző műszerfal létrehozása
-
-Készíts egy teljes alkalmazást, amely:
-
-- MCP segítségével adatfolyamot vesz fel
-- Feldolgozza a folyamot kontextus fenntartása mellett
-- Valós időben megjeleníti az eredményeket
-
-### 3. feladat: Összetett eseményfeldolgozás megvalósítása MCP-vel
-
-Haladó feladat, amely lefedi:
-
-- Mintaérzékelést adatfolyamokban
-- Kontextuális korreláció több adatfolyamon át
-- Összetett események generálása megőrzött kontextussal
-
-## További források
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Hivatalos MCP specifikáció és dokumentáció  
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Kafka adatfolyam feldolgozásról  
-- [Apache Pulsar](https://pulsar.apache.org/) - Egységes üzenetküldő és adatfolyam platform  
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Átfogó könyv adatfolyam-architektúrákról  
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Kezelt esemény streaming szolgáltatás  
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Gépi tanuló modellek követéséhez és telepítéséhez  
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Valós idejű számítási feldolgozó keretrendszer  
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Gépi tanulási könyvtár Apache Flinkhez  
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLM alapú alkalmazások fejlesztése
-
-## Tanulási eredmények
-
-A modul elvégzése után képes leszel:
-
-- Megérteni a valós idejű adatfolyam alapjait és kihívásait
-- Elmagyarázni, hogyan javítja az MCP a valós idejű adatfolyamokat
-- MCP-alapú adatfolyam-megoldásokat megvalósítani népszerű keretrendszerekkel, mint Kafka és Pulsar
-- Megtervezni és telepíteni hibatűrő, nagy teljesítményű adatfolyam-architektúrákat MCP-vel
-- Alkalmazni az MCP koncepciókat IoT-ban, pénzügyi kereskedésben és AI-vezérelt elemzési esetekben
-- Értékelni az MCP-alapú adatfolyam technológiák feltörekvő trendjeit és jövőbeli innovációit
-
-## Mi a következő lépés
-
-- [5.11 Valós idejű keresés](../mcp-realtimesearch/README.md)
+**Előző:** [webes keresés](../web-search-mcp/README.md) ·
+**Következő:** [valós idejű webes keresés](../mcp-realtimesearch/README.md).
 
 ---
 

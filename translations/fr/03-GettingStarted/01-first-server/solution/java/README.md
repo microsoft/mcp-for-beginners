@@ -100,20 +100,20 @@ MCP Inspector est un outil utile pour interagir avec les services MCP. Pour l’
 
 1. **Installez et exécutez MCP Inspector** dans une nouvelle fenêtre de terminal :
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Accédez à l’interface Web** en cliquant sur l’URL affichée par l’application (généralement http://localhost:6274)
+2. **Accédez à l’interface web** en cliquant sur l’URL affichée par l’application (généralement http://localhost:6274)
 
-3. **Configurez la connexion** :
+3. **Configurez la connexion**:
    - Définissez le type de transport sur « Streamable HTTP »
-   - Définissez l’URL sur le point de terminaison MCP du serveur en cours d’exécution :
+   - Définissez l’URL sur le point de terminaison MCP de votre serveur en cours d’exécution :
      `http://127.0.0.1:8080/mcp`
    - Cliquez sur « Connecter »
 
-4. **Utilisez les outils** :
-   - Cliquez sur « Lister les outils » pour afficher les opérations de calculatrice disponibles
-   - Sélectionnez un outil et cliquez sur « Exécuter l’outil » pour effectuer une opération
+4. **Utilisez les outils**:
+   - Cliquez sur « Lister les outils » pour voir les opérations de calcul disponibles
+   - Sélectionnez un outil et cliquez sur « Exécuter l’outil » pour exécuter une opération
 
 Cette image historique d’Inspector 0.10.2 illustre un appel d’outil. Elle montre
 le transport HTTP+SSE obsolète, et non les paramètres de connexion actuels ci-dessus.
@@ -125,7 +125,7 @@ le transport HTTP+SSE obsolète, et non les paramètres de connexion actuels ci-
 Lorsque le serveur est en cours d’exécution, vous pouvez également le tester depuis la ligne de commande :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 Le texte du résultat `add` est `5.00 + 3.00 = 8.00`. Les autres champs de la

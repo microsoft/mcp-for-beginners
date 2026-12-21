@@ -10,9 +10,9 @@ Descubre e invoca la herramienta de suma de un servidor HTTP.
 
 ## Requisitos previos
 
-Usa el [SDK de .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) y [Node.js 26.14.0 LTS](https://nodejs.org/) (para Inspector 2.17.0).
+Utiliza el [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) y [Node.js 26.14.0 LTS](https://nodejs.org/) (para Inspector 2.18.0).
 Ejecuta los comandos siguientes desde este directorio.
-Revisa la [lección de Streamable HTTP](../../README.md).
+Consulta la [lección sobre Streamable HTTP](../../README.md).
 
 El SDK atiende solicitudes sin estado con `server/discover`, metadatos de versión y capacidades por solicitud, y campos `resultType`. Los clientes HTTP actuales envían `Mcp-Method` y, para las llamadas a herramientas, `Mcp-Name`; no hay intercambio de inicialización ni sesión de protocolo.
 
@@ -42,7 +42,7 @@ Abre una terminal aparte antes de ejecutar lo siguiente (asegúrate de que el se
 Con el servidor en ejecución en una terminal, abre otra terminal y ejecuta el siguiente comando:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 http://127.0.0.1:3001/mcp
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
 Esto debería iniciar un servidor web con una interfaz visual que te permita probar el ejemplo.
@@ -61,7 +61,7 @@ Una vez conectado el servidor:
 Puedes iniciarlo directamente en modo CLI ejecutando el siguiente comando:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
 La lista debería incluir `add_numbers` con las entradas enteras `a` y `b`. Las respuestas
@@ -70,7 +70,7 @@ completas también incluyen `resultType`, `ttlMs` y `cacheScope`.
 Para invocar una herramienta, escribe:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 El resultado de la herramienta debería contener `3`.

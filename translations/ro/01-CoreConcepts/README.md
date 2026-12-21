@@ -1,717 +1,861 @@
-# Concepte de Bază MCP: Stăpânirea Protocolului Contextului Modelului pentru Integrarea AI
+# Concepte de bază MCP: gazde, clienți și servere
 
-[![Concepte de Bază MCP](../../../translated_images/ro/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Anterior:** [Introducere în MCP](../00-Introduction/README.md) ·
+**Următorul:** [Revizia din 2026-07-28](./mcp-2026-07-28.md)
 
-_(Faceți clic pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) este un cadru puternic, standardizat, care optimizează comunicarea între Modelele Mari de Limbaj (LLM-uri) și uneltele externe, aplicațiile și sursele de date.  
-Acest ghid vă va conduce prin conceptele de bază ale MCP. Veți învăța despre arhitectura client-server, componentele esențiale, mecanismele de comunicare și cele mai bune practici de implementare.
+[![Concepte de bază MCP](../../../translated_images/ro/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Consimțământ Explicit al Utilizatorului**: Toate accesările și operațiunile asupra datelor necesită aprobarea explicită a utilizatorului înainte de execuție. Utilizatorii trebuie să înțeleagă clar ce date vor fi accesate și ce acțiuni vor fi efectuate, cu control granular asupra permisiunilor și autorizațiilor.
+Selectați imaginea de mai sus pentru a viziona videoclipul opțional al lecției. Este posibil să prezinte o
+revizie anterioară a protocolului; folosiți această lecție pentru modelul actual de solicitări.
 
-- **Protecția Confidențialității Datelor**: Datele utilizatorilor sunt expuse doar cu consimțământ explicit și trebuie protejate prin controale robuste de acces pe întreaga durată a interacțiunii. Implementările trebuie să prevină transmiterea neautorizată a datelor și să mențină limite stricte de confidențialitate.
+Protocolul [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+oferă o modalitate standard pentru ca aplicațiile să se conecteze la instrumente externe și la
+date. Un model lingvistic de mari dimensiuni (LLM) poate sugera folosirea unui instrument, dar
+aplicația decide dacă trimite solicitarea și ce informații partajează.
 
-- **Siguranța Executării Uneltelor**: Fiecare utilizare a unei unelte necesită consimțământ explicit al utilizatorului, cu înțelegerea clară a funcționalității, parametrilor și impactului potențial al uneltei. Limitele robuste de securitate trebuie să împiedice execuția neintenționată, nesigură sau rău intenționată a uneltelor.
+**Cerință preliminară:** Citiți [introducerea](../00-Introduction/README.md). Nu este necesar niciun
+mediu de programare, cont sau experiență anterioară cu MCP pentru
+exercițiul conceptual.
 
-- **Securitatea Straturilor de Transport**: Toate canalele de comunicare trebuie să folosească mecanisme corespunzătoare de criptare și autentificare. Conexiunile la distanță trebuie să implementeze protocoale de transport securizate și o gestionare adecvată a acreditărilor.
+**Durată estimată:** 20–40 de minute, fără a include configurarea și descărcările. Citiți
+arhitectura, primitivele serverului, fluxul de informații și concluziile, apoi
+parcurgeți exercițiul. Detaliile protocolului și codul specific limbajelor sunt
+materiale de referință opționale; reveniți la ele după prima lecție despre servere.
 
-#### Linii directoare pentru implementare:
+## Termeni de cunoscut
 
-- **Gestionarea Permisiunilor**: Implementați sisteme de permisiuni detaliate care să permită utilizatorilor să controleze ce servere, unelte și resurse sunt accesibile
-- **Autentificare și Autorizare**: Folosiți metode sigure de autentificare (OAuth, chei API) cu o gestionare corespunzătoare a tokenurilor și expirării acestora  
-- **Validarea Intrărilor**: Validați toți parametrii și datele de intrare conform schemelor definite pentru a preveni atacurile de tip injecție
-- **Logare în Auditurile Operațiunilor**: Mențineți jurnale cuprinzătoare ale tuturor operațiunilor pentru monitorizarea securității și conformitate
+- **Protocol:** reguli convenite pentru schimbul de mesaje.
+- **Gazdă:** aplicația pe care o folosiți. Clientul său **client** trimite mesaje MCP către un
+  **server**, un program care oferă funcționalități.
+- **Transport:** modul în care circulă mesajele. Intrarea standard/ieșirea (stdio) conectează
+  procese locale; HTTP Streamable trimite mesaje prin HTTP.
+- **JSON-RPC:** un format pentru solicitări și răspunsuri scrise în JSON. O
+  **schemă** descrie structura și constrângerile datelor, cum ar fi intrările unui instrument.
+- **Capacitate:** o funcționalitate acceptată. **Descoperire** permite unui client să afle ce acceptă un
+  server; un **URI** este un identificator pentru o resursă.
+- **Solicitare cu mai multe schimburi (MRTR):** o solicitare în care serverul returnează un rezultat care necesită
+  date de intrare, iar clientul poate reîncerca folosind datele solicitate.
 
-## Prezentare generală
+## Obiective-cheie de învățare
 
-Această lecție explorează arhitectura fundamentală și componentele care alcătuiesc ecosistemul Model Context Protocol (MCP). Veți învăța despre arhitectura client-server, componentele cheie și mecanismele de comunicare care susțin interacțiunile MCP.
-
-## Obiective cheie de învățare
-
-La finalul acestei lecții, veți:
+La finalul acestei lecții, veți putea:
 
 - Înțelege arhitectura client-server MCP.
 - Identifica rolurile și responsabilitățile gazdelor, clienților și serverelor.
-- Analiza caracteristicile de bază care fac MCP un strat de integrare flexibil.
-- Înțelege cum circulă informația în cadrul ecosistemului MCP.
-- Dobândi perspective practice prin exemple de cod în .NET, Java, Python și JavaScript.
+- Analiza funcționalitățile de bază care fac din MCP un strat flexibil de integrare.
+- Afla cum circulă informațiile în ecosistemul MCP.
+- Descrie o solicitare sigură către un instrument și vă puteți verifica înțelegerea cu ajutorul unui exemplu.
 
-## Arhitectura MCP: O privire mai aprofundată
+## Arhitectura MCP: o analiză aprofundată
 
-Ecosistemul MCP se bazează pe un model client-server. Această structură modulară permite aplicațiilor AI să interacționeze eficient cu unelte, baze de date, API-uri și resurse contextuale. Hai să detaliem această arhitectură în componentele sale fundamentale.
+Ecosistemul MCP se bazează pe un model client-server. Această structură modulară permite aplicațiilor AI să interacționeze eficient cu instrumente, baze de date, API-uri și resurse contextuale. Să împărțim această arhitectură în componentele sale de bază.
 
-La bază, MCP urmează o arhitectură client-server unde o aplicație gazdă se poate conecta la mai mulți servere:
+În esență, MCP urmează o arhitectură client-server în care o aplicație gazdă se poate conecta la mai multe servere:
 
 ```mermaid
 flowchart LR
-    subgraph "Calculatorul Tău"
-        Host["Gazdă cu MCP (Visual Studio, VS Code, IDE-uri, Unelte)"]
-        S1["Server MCP A"]
-        S2["Server MCP B"]
-        S3["Server MCP C"]
-        Host <-->|"Protocol MCP"| S1
-        Host <-->|"Protocol MCP"| S2
-        Host <-->|"Protocol MCP"| S3
-        S1 <--> D1[("Local\Sursă de Date A")]
-        S2 <--> D2[("Local\Sursă de Date B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"API-uri Web"| D3[("Servicii La Distanță")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **Gazde MCP**: Programe precum VSCode, Claude Desktop, IDE-uri sau unelte AI care doresc să acceseze date prin MCP
-- **Clienți MCP**: Clienți de protocol care mențin conexiuni directe 1:1 cu serverele
-- **Servere MCP**: Programe ușoare care expun fiecare capabilități specifice prin Protocolul Contextului Modelului standardizat
-- **Surse Locale de Date**: Fișierele, bazele de date și serviciile calculatorului dvs. la care serverele MCP pot accesa securizat
-- **Servicii la Distanță**: Sisteme externe disponibile prin internet la care serverele MCP se pot conecta prin API-uri.
+- **Gazde MCP**: Programe precum VSCode, Claude Desktop, IDE-uri sau instrumente AI care doresc să acceseze date prin MCP
+- **Clienți MCP**: Componente de protocol care mențin o relație logică
+  cu un server; solicitările MCP `2026-07-28` nu depind de o singură
+  conexiune sau sesiune persistentă
+- **Servere MCP**: Programe ușoare, fiecare dintre acestea expunând anumite capacități prin Model Context Protocol standardizat
+- **Surse de date locale**: Fișierele, bazele de date și serviciile de pe computerul dvs., la care serverele MCP pot accesa în siguranță
+- **Servicii la distanță**: Sisteme externe disponibile pe internet, la care serverele MCP se pot conecta prin API-uri.
 
-Protocolul MCP este un standard în evoluție care utilizează versiuni bazate pe dată (format YYYY-MM-DD). Versiunea curentă a protocolului este **2025-11-25**. Puteți vedea ultimele actualizări la [specificația protocolului](https://modelcontextprotocol.io/specification/2025-11-25/)
+Specificația MCP este un standard în evoluție, cu versiuni datate
+(formatul YYYY-MM-DD). Versiunea stabilă actuală a protocolului este **2026-07-28**
+(verificată la 3 decembrie 2026). Consultați
+[specificația protocolului 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Privind înainte:** un candidat pentru lansarea următoarei versiuni a specificației, **2026-07-28**, a fost anunțat în mai 2026 și este programat să fie lansat pe 28 iulie 2026. Acesta face protocolul lipsit de stare la nivelul stratului de transport (eliminând handshake-ul `initialize` și ID-urile de sesiune), formalizează un cadru de Extensii și deprecierea Roots, Sampling și Logging în favoarea unor modele noi. Consultați [Ce se schimbă în MCP: Candidatul pentru lansarea din 2026-07-28](./mcp-2026-07-28-release-candidate.md) pentru o descriere completă.
+> **Versiunea actuală:** MCP `2026-07-28` face ca protocolul să nu păstreze starea la
+> nivelul de transport, eliminând `initialize` negocierea inițială și ID-urile de
+> sesiune la nivelul protocolului. De asemenea, formalizează un cadru pentru extensii și marchează drept învechite
+> Roots, Sampling și Logging în favoarea unor modele mai noi. Consultați
+> [Ce s-a schimbat în MCP: Specificația 2026-07-28](./mcp-2026-07-28.md)
+> pentru o explicație și îndrumări privind migrarea. Exemplele de cod opționale de mai jos
+> vizează `2026-07-28`; lecția despre versiune prezintă comparația istorică.
 
 ### 1. Gazde
 
-În Protocolul Contextului Modelului (MCP), **Gazdele** sunt aplicații AI care servesc ca interfața principală prin care utilizatorii interacționează cu protocolul. Gazdele coordonează și gestionează conexiunile la mai mulți servere MCP, creând clienți MCP dedicați pentru fiecare conexiune la server. Exemple de Gazde includ:
+În Model Context Protocol (MCP), **gazdele** sunt aplicații AI care servesc drept interfață principală prin care utilizatorii interacționează cu protocolul. Gazdele coordonează mai multe servere MCP prin clienți dedicați, câte o relație logică de client pentru fiecare server. Exemple de gazde:
 
 - **Aplicații AI**: Claude Desktop, Visual Studio Code, Claude Code
-- **Mediile de Dezvoltare**: IDE-uri și editori de cod cu integrare MCP  
-- **Aplicații Personalizate**: Agenți și unelte AI concepute special
+- **Medii de dezvoltare**: IDE-uri și editoare de cod cu integrare MCP  
+- **Aplicații personalizate**: Agenți și instrumente AI create pentru scopuri specifice
 
-**Gazdele** sunt aplicații care coordonează interacțiunile modelelor AI. Ele:
+**Gazdele** sunt aplicații care coordonează interacțiunile cu modelele AI. Acestea:
 
-- **Orchestrarea Modelelor AI**: Execută sau interacționează cu LLM-uri pentru a genera răspunsuri și a coordona fluxurile de lucru AI
-- **Gestionarea Conexiunilor Clienților**: Creează și menține câte un client MCP pentru fiecare conexiune la server MCP
-- **Controlul Interfeței Utilizatorului**: Gestionează fluxul conversației, interacțiunile utilizatorilor și prezentarea răspunsurilor  
-- **Impunerea Securității**: Controlează permisiunile, constrângerile de securitate și autentificarea
-- **Gestionarea Consimțământului Utilizatorului**: Administrează aprobările utilizatorului pentru partajarea datelor și execuția uneltelor
-
+- **Orchestrează modelele AI**: Execută sau utilizează LLM-uri pentru a genera răspunsuri și a coordona fluxurile de lucru AI
+- **Gestionează relațiile cu clienții**: Creează și gestionează un client MCP pentru fiecare
+  server utilizat de gazdă
+- **Controlează interfața utilizatorului**: Gestionează fluxul conversației, interacțiunile utilizatorilor și prezentarea răspunsurilor  
+- **Aplică măsurile de securitate**: Controlează permisiunile, constrângerile de securitate și autentificarea
+- **Gestionează consimțământul utilizatorului**: Gestionează aprobarea utilizatorului pentru partajarea datelor și executarea instrumentelor
 
 ### 2. Clienți
 
-**Clienții** sunt componente esențiale care mențin conexiuni dedicate unu-la-unu între Gazde și serverele MCP. Fiecare client MCP este creat de gazdă pentru a se conecta la un server MCP specific, asigurând canale de comunicare organizate și securizate. Mai mulți clienți permit Gazdelor să se conecteze la mai mulți servere simultan.
+**Clienții** sunt componente de protocol create de o gazdă pentru anumite
+servere. Este o relație logică unu-la-unu, nu o cerință pentru o
+conexiune persistentă la rețea. În MCP `2026-07-28`, fiecare solicitare este
+autonomă și poate fi gestionată de orice instanță de server.
 
-**Clienții** sunt componente conector în aplicația gazdă. Ei:
+**Clienții** sunt componente de conectare din aplicația gazdă. Acestea:
 
-- **Comunicarea de Protocol**: Trimit solicitări JSON-RPC 2.0 către servere cu prompturi și instrucțiuni
-- **Negocierea Capabilităților**: Negociază caracteristicile suportate și versiunile protocolului cu serverele în timpul inițializării
-- **Executarea Uneltelor**: Gestionează cererile de execuție a uneltelor de la modele și procesează răspunsurile
-- **Actualizări în Timp Real**: Manevrează notificările și actualizările în timp real de la servere
-- **Procesarea Răspunsurilor**: Procesează și formatează răspunsurile serverelor pentru a fi afișate utilizatorilor
+- **Comunicarea prin protocol**: Trimit solicitări JSON-RPC 2.0, precum `tools/call`, `resources/read`, și `prompts/get`; mesajul de chat al unui utilizator nu este în sine o solicitare MCP
+- **Descoperirea capacităților**: Folosesc `server/discover` pentru a afla versiunile de protocol, capacitățile și extensiile
+  acceptate de server
+- **Executarea instrumentelor**: Trimit apeluri către instrumente autorizate de gazdă și returnează rezultatele acestora gazdei
+- **Actualizări în timp real**: Se înscriu pentru notificările de modificare acceptate, folosind `subscriptions/listen`
+- **Procesarea răspunsurilor**: Decodifică rezultatele protocolului; gazda decide ce ajunge la model și la interfața utilizatorului
 
 ### 3. Servere
 
-**Serverele** sunt programe care furnizează context, unelte și capabilități către clienții MCP. Ele pot rula local (pe aceeași mașină cu Gazda) sau la distanță (pe platforme externe) și sunt responsabile pentru gestionarea cererilor clienților și oferirea de răspunsuri structurate. Serverele expun funcționalitate specifică prin Protocolul Contextului Modelului standardizat.
+**Serverele** sunt programe care furnizează context, instrumente și capacități clienților MCP. Acestea pot fi executate local (pe același computer cu gazda) sau la distanță (pe platforme externe), fiind responsabile de gestionarea solicitărilor clienților și de furnizarea de răspunsuri structurate. Serverele expun funcționalități specifice prin Model Context Protocol standardizat.
 
-**Serverele** sunt servicii care furnizează context și capabilități. Ele:
+**Serverele** sunt servicii care furnizează context și capacități. Acestea:
 
-- **Înregistrarea Caracteristicilor**: Înregistrează și expun primitive disponibile (resurse, prompturi, unelte) către clienți
-- **Procesarea Cererilor**: Primește și execută apeluri către unelte, solicitări de resurse și solicitări de prompturi de la clienți
-- **Furnizarea Contextului**: Oferă informații și date contextuale pentru a îmbunătăți răspunsurile modelelor
-- **Gestionarea Stării**: Menține starea sesiunii și gestionează interacțiunile cu stare, atunci când este nevoie
+- **Înregistrarea funcționalităților**: Înregistrează și expun primitivele disponibile (resurse, prompturi, instrumente) clienților
+- **Procesarea solicitărilor**: Primesc și execută apeluri către instrumente, solicitări de resurse și solicitări de prompturi de la clienți
+- **Furnizarea contextului**: Furnizează informații contextuale și date pentru a îmbunătăți răspunsurile modelului
+- **Gestionarea stării**: Mențin starea aplicației prin identificatori expliciți transmiși
+  în solicitări, când este necesar; MCP `2026-07-28` nu are sesiuni la nivelul protocolului
+- **Notificări în timp real**: Trimit notificări de modificare numai clienților care s-au înscris prin `subscriptions/listen`; progresul asociat unei solicitări rămâne în fluxul de răspuns al solicitării inițiale
 
-- **Notificări în timp real**: Trimite notificări despre modificările și actualizările capabilităților către clienții conectați
+Oricine poate dezvolta servere pentru a extinde capacitățile modelelor cu funcționalități specializate, iar acestea acceptă atât implementări locale, cât și la distanță.
 
-Serverele pot fi dezvoltate de oricine pentru a extinde capabilitățile modelului cu funcționalitate specializată și suportă atât scenarii de implementare locală, cât și la distanță.
+### 4. Primitivele serverului
 
-### 4. Primitivele Serverului
+Serverele din Model Context Protocol (MCP) oferă trei **primitive** de bază, care definesc elementele fundamentale pentru interacțiuni bogate între clienți, gazde și modele lingvistice. Aceste primitive specifică tipurile de informații contextuale și acțiuni disponibile prin protocol.
 
-Serverele în Protocolul Contextului Modelului (MCP) oferă trei **primitive** principale care definesc blocurile fundamentale pentru interacțiuni complexe între clienți, gazde și modele lingvistice. Aceste primitive specifică tipurile de informații contextuale și acțiunile disponibile prin protocol.
-
-Serverele MCP pot expune orice combinație dintre următoarele trei primitive principale:
+Serverele MCP pot expune orice combinație dintre următoarele trei primitive de bază:
 
 #### Resurse
 
-**Resursele** sunt surse de date care furnizează informații contextuale aplicațiilor AI. Ele reprezintă conținut static sau dinamic care poate îmbunătăți înțelegerea modelelor și luarea deciziilor:
+**Resursele** sunt surse de date care furnizează informații contextuale aplicațiilor AI. Acestea reprezintă conținut static sau dinamic care poate îmbunătăți înțelegerea și procesul decizional al modelului:
 
-- **Date contextuale**: Informații structurate și context pentru consumul modelului AI
-- **Baze de cunoștințe**: Repozitoare de documente, articole, manuale și lucrări de cercetare
-- **Surse locale de date**: Fișiere, baze de date și informații locale ale sistemului  
-- **Date externe**: Răspunsuri API, servicii web și date de la sistemele la distanță
-- **Conținut dinamic**: Date în timp real care se actualizează în funcție de condiții externe
+- **Date contextuale**: Informații structurate și context pentru utilizarea de către modelul AI
+- **Baze de cunoștințe**: Depozite de documente, articole, manuale și lucrări de cercetare
+- **Surse de date locale**: Fișiere, baze de date și informații despre sistemul local  
+- **Date externe**: Răspunsuri API, servicii web și date de la sisteme la distanță
+- **Conținut dinamic**: Date în timp real care se actualizează în funcție de condițiile externe
 
-Resursele sunt identificate prin URI-uri și suportă descoperirea prin metodele `resources/list` și accesarea prin `resources/read`:
+Resursele sunt identificate prin URI-uri și pot fi descoperite prin `resources/list` și preluate prin metodele `resources/read` :
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Prompts
+Aceste URI-uri sunt identificatori ilustrativi, nu solicitări de accesare a sistemelor respective.
+Resursele parametrizate sunt anunțate prin `resources/templates/list`.
+Gazda alege conținutul resursei pe care îl include în contextul modelului.
 
-**Prompts** sunt șabloane reutilizabile care ajută la structurarea interacțiunilor cu modelele lingvistice. Ele oferă modele standardizate de interacțiune și fluxuri de lucru șablonate:
+#### Prompturi
 
-- **Interacțiuni bazate pe șabloane**: Mesaje pre-structurate și inițiatori de conversații
-- **Șabloane de flux de lucru**: Secvențe standardizate pentru sarcini și interacțiuni comune
+**Prompturile** sunt șabloane reutilizabile care ajută la structurarea interacțiunilor cu modelele lingvistice. Acestea oferă modele standardizate de interacțiune și fluxuri de lucru bazate pe șabloane:
+
+- **Interacțiuni bazate pe șabloane**: Mesaje prestructurate și începuturi de conversație
+- **Șabloane de flux de lucru**: Secvențe standardizate pentru sarcini și interacțiuni uzuale
 - **Exemple few-shot**: Șabloane bazate pe exemple pentru instruirea modelului
-- **Prompts de sistem**: Prompts fundamentale care definesc comportamentul și contextul modelului
-- **Șabloane dinamice**: Prompts parametrizate care se adaptează la contexte specifice
+- **Instrucțiuni selectate de gazdă**: Șabloane pe care gazda le poate include în contextul modelului; nu permit serverului să suprascrie instrucțiunile de sistem ale gazdei
+- **Șabloane dinamice**: Prompturi parametrizate care se adaptează la anumite contexte
 
-Prompts suportă înlocuirea variabilelor și pot fi descoperite prin `prompts/list` și accesate prin `prompts/get`:
+Prompturile acceptă înlocuirea variabilelor și pot fi descoperite prin `prompts/list` și preluate cu `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
-#### Unelte
+Acesta este un text ilustrativ de șablon, nu un mesaj MCP transmis prin protocol și nici o sintaxă de
+interpolare obligatorie. Serverul implementează substituirea argumentelor; de regulă, utilizatorul
+alege promptul prin intermediul gazdei.
 
-**Uneltele** sunt funcții executabile pe care modelele AI le pot invoca pentru a efectua acțiuni specifice. Ele reprezintă „verbele” ecosistemului MCP, permițând modelelor să interacționeze cu sisteme externe:
+#### Instrumente
 
-- **Funcții executabile**: Operații discrete pe care modelele le pot invoca cu parametri specifici
-- **Integrare cu sisteme externe**: Apeluri API, interogări de baze de date, operațiuni pe fișiere, calcule
-- **Identitate unică**: Fiecare unealtă are un nume, o descriere și un schema de parametri distinctă
-- **I/O structurat**: Uneltele acceptă parametri validați și returnează răspunsuri structurate și tipizate
-- **Capabilități de acțiune**: Permit modelelor să execute acțiuni în lumea reală și să obțină date live
+**Instrumentele** sunt funcții executabile pe care un model le poate propune spre utilizare. Gazda aplică verificările de politică și consimțământ, apoi clientul său MCP trimite invocarea către server. Instrumentele reprezintă „verbele” ecosistemului MCP:
 
-Uneltele sunt definite cu ajutorul JSON Schema pentru validarea parametrilor, sunt descoperite prin `tools/list` și executate prin `tools/call`. Uneltele pot include de asemenea **icoane** ca metadate suplimentare pentru o mai bună prezentare UI.
+- **Funcții executabile**: Operații distincte pe care modelele le pot invoca cu parametri specifici
+- **Integrarea cu sisteme externe**: Apeluri API, interogări de baze de date, operații asupra fișierelor, calcule
+- **Identitate unică**: Fiecare instrument are un nume, o descriere și o schemă de parametri distincte
+- **Intrări structurate/I**: Instrumentele acceptă parametri validați și returnează răspunsuri structurate și tipizate
+- **Capacități de acțiune**: Permit modelelor să efectueze acțiuni în lumea reală și să preia date actualizate
 
-**Anotări pentru unelte**: Uneltele suportă anotări comportamentale (ex. `readOnlyHint`, `destructiveHint`) care descriu dacă o unealtă este doar în citire sau distructivă, ajutând clienții să ia decizii informate despre execuția uneltei.
+Instrumentele sunt definite cu JSON Schema pentru validarea parametrilor și descoperite prin `tools/list` și executate prin `tools/call`. Instrumentele pot include și **pictograme** ca metadate suplimentare pentru o prezentare îmbunătățită în interfața utilizatorului.
 
-Exemplu de definiție a unei unelte:
+**Adnotări ale instrumentelor**: Instrumentele acceptă adnotări comportamentale (de exemplu, `readOnlyHint`, `destructiveHint`) care descriu comportamentul intenționat. Acestea sunt indicii care nu sunt de încredere, nu acordă permisiuni și nu dovedesc că un instrument este sigur.
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Execută căutarea și returnează rezultate structurate
-    return await productService.search(params);
+Această definiție conceptuală a unui instrument reprezintă date de protocol, nu un apel de înregistrare SDK:
+
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Primitive ale Clientului
+Serverul validează argumentele și aplică valorile implicite pentru argumentele omise în
+implementarea sa; o adnotare JSON Schema `default` nu completează valorile.
+Când adaptați instrumentele MCP pentru un furnizor de modele, păstrați schema completă,
+`inputSchema`inclusiv `$defs`, referințele și cuvintele-cheie de compunere. Nu o
+reconstruiți doar din `properties` și `required`. Dacă furnizorul nu
+acceptă o funcționalitate a schemei, semnalați această limitare, în loc să eliminați tacit
+constrângerile. Păstrați validarea pe server chiar și atunci când gazda validează și ea.
+Consultați, în final, [regulile pentru schemele instrumentelor](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-În Model Context Protocol (MCP), **clienții** pot expune primitive care permit serverelor să solicite capabilități suplimentare din aplicația gazdă. Aceste primitive de partea clientului permit implementări mai bogate și interactive ale serverelor care pot accesa capabilitățile modelului AI și interacțiunile utilizatorului.
+## Primitivele clientului
+
+În Model Context Protocol (MCP), **clienții** pot expune primitive care permit serverelor să solicite capabilități suplimentare de la aplicația gazdă. Aceste primitive de pe partea clientului permit implementări de server mai bogate și interactive, care pot accesa capabilitățile modelelor AI și interacțiunile cu utilizatorii.
 
 ### Sampling
 
-> **Notificare de deprecate:** candidatul de lansare `2026-07-28` marchează Sampling ca fiind depreciat în favoarea integrării directe cu API-urile furnizorilor LLM. Continuă să funcționeze în `2025-11-25` și cel puțin un an după orice deprecare, dar noile concepte ar trebui să prefere modelul de înlocuire. Vezi [Ce se schimbă în MCP: Candidatul de lansare 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Depreciat în MCP `2026-07-28`:** Sampling rămâne disponibil pentru
+> compatibilitate, dar implementările noi ar trebui să se integreze direct cu API-ul unui furnizor
+> LLM. Poate fi eliminat în prima revizie a specificației
+> publicată la sau după 28 iulie 2027. Consultați
+> [Ce s-a schimbat în MCP: Specificația 2026-07-28](./mcp-2026-07-28.md).
 
-**Sampling** permite serverelor să solicite completări de la modelul lingvistic din aplicația AI a clientului. Această primitivă permite serverelor să acceseze capabilitățile LLM fără a-și integra propriile dependențe de model:
+**Sampling** permite serverelor să solicite completări de la modelul lingvistic al aplicației AI a clientului. Această primitivă permite serverelor să acceseze capacitățile LLM fără a include propriile dependențe de model:
 
-- **Acces independent de model**: Serverele pot solicita completări fără a include SDK-uri LLM sau a gestiona accesul la model
-- **AI inițiat de server**: Permite serverelor să genereze autonom conținut cu modelul AI al clientului
-- **Interacțiuni recursive LLM**: Suportă scenarii complexe în care serverele au nevoie de asistență AI pentru procesare
-- **Generare dinamică de conținut**: Permite serverelor să creeze răspunsuri contextuale folosind modelul gazdei
-- **Suport pentru apelarea uneltelor**: Serverele pot include parametrii `tools` și `toolChoice` pentru ca modelul clientului să invoce unelte în timpul samplingului
+- **Acces independent de model**: Serverele pot solicita completări fără a include SDK-uri LLM sau a gestiona accesul la modele
+- **AI cu domeniu de aplicare limitat la solicitare**: Un server poate solicita o completare în timp ce gestionează o solicitare acceptată de client, sub rezerva politicii gazdei
+- **Interacțiuni LLM recursive**: Acceptă scenarii complexe în care serverele au nevoie de asistență AI pentru procesare
+- **Generarea de conținut dinamic**: Permite serverelor să creeze răspunsuri contextuale folosind modelul gazdei
+- **Acceptarea apelurilor către instrumente**: Serverele pot include `tools` și `toolChoice` parametri pentru a permite modelului clientului să invoce instrumente în timpul procesului de sampling
 
-Sampling este inițiat prin metoda `sampling/complete`, unde serverele trimit cereri de completare către clienți.
+În această revizie, samplingul compatibil încorporează `sampling/createMessage` în
+un `InputRequiredResult`; nu este un RPC independent de la server la client.
 
 ### Roots
 
-> **Notificare de deprecate:** candidatul de lansare `2026-07-28` marchează Roots ca fiind depreciat în favoarea parametrilor uneltelor, URI-urilor resurselor sau configurației serverului. Continuă să funcționeze în `2025-11-25` și cel puțin un an după orice deprecare. Vezi [Ce se schimbă în MCP: Candidatul de lansare 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Depreciat în MCP `2026-07-28`:** Roots rămâne disponibil pentru
+> compatibilitate, dar implementările noi ar trebui să transmită directoare sau fișiere prin
+> eligibile pentru eliminare în prima revizie a specificației lansată la data de
+> 28 iulie 2027 sau ulterior. Consultați
+> Ce s-a schimbat în MCP: specificația din 2026-07-28
+> [Ce s-a schimbat în MCP: specificația din 2026-07-28](./mcp-2026-07-28.md).
 
-**Roots** furnizează o metodă standardizată pentru ca clienții să expună limitele sistemului de fișiere către servere, ajutând serverele să înțeleagă care directoare și fișiere sunt accesibile:
+**Roots** oferă o modalitate standardizată prin care clienții pot identifica locațiile din sistemul de fișiere
+relevante pentru servere:
 
-- **Limitele sistemului de fișiere**: Definirea limitelor unde serverele pot opera în sistemul de fișiere
-- **Controlul accesului**: Ajută serverele să înțeleagă care directoare și fișiere au permisiunea de a fi accesate
-- **Actualizări dinamice**: Clienții pot notifica serverele când lista de roots se schimbă
-- **Identificare bazată pe URI**: Roots utilizează URI-uri `file://` pentru identificarea directoarelor și fișierelor accesibile
+- **Indicii privind sistemul de fișiere**: Identifică directoarele și fișierele relevante pentru solicitare
+- **Autorizare separată**: Nu acordă acces și nu impune o limită de securitate
+- **Capacitate per solicitare**: Clienții anunță compatibilitatea cu Roots în metadatele solicitării
+- **Identificare bazată pe URI**: Roots folosesc `file://` URI-uri pentru a identifica directoarele și fișierele accesibile
 
-Roots sunt descoperite prin metoda `roots/list`, iar clienții trimit notificări `notifications/roots/list_changed` când roots se modifică.
+În MCP `2026-07-28`, un server solicită rădăcinile `roots/list` prin intermediul unui
+`InputRequiredResult` în timp ce procesează o solicitare acceptată a clientului. Clientul
+returnează rădăcinile atunci când reîncearcă solicitarea inițială.
 
-### Elicitation
+### Solicitarea de informații
 
-**Elicitation** permite serverelor să solicite informații suplimentare sau confirmări de la utilizatori prin interfața clientului:
+**Solicitarea de informații** le permite serverelor să ceară utilizatorilor informații suplimentare sau confirmarea acestora prin interfața clientului:
 
-- **Solicitări de input de la utilizator**: Serverele pot cere informații suplimentare atunci când sunt necesare pentru executarea unei unelte
-- **Dialoguri de confirmare**: Solicită aprobarea utilizatorului pentru operațiuni sensibile sau cu impact
-- **Fluxuri interactive**: Permite serverelor să creeze interacțiuni pas cu pas cu utilizatorii
-- **Colectare dinamică de parametri**: Adună parametri lipsă sau opționali în timpul execuției uneltei
+- **Solicitări de informații de la utilizator**: Serverele pot cere informații suplimentare atunci când sunt necesare pentru executarea unui instrument
+- **Dialoguri de confirmare**: Solicită aprobarea utilizatorului pentru operațiuni sensibile sau cu impact semnificativ
+- **Fluxuri de lucru interactive**: Le permit serverelor să creeze interacțiuni cu utilizatorul, pas cu pas
+- **Colectarea dinamică a parametrilor**: Colectează parametrii lipsă sau opționali în timpul executării unui instrument
 
-Cererile de elicitation se fac folosind metoda `elicitation/request` pentru a colecta input de la utilizator prin intermediul interfeței clientului.
+Solicitarea de informații folosește metoda `elicitation/create` în cadrul unui
+`InputRequiredResult` pentru a colecta informații de la utilizator prin interfața clientului.
+Gazda trebuie să anunțe capacitatea relevantă de solicitare a informațiilor. Poate refuza
+sau anula, iar serverul nu trebuie să presupună că va avea loc o reîncercare. Solicitarea de informații prin formular
+nu trebuie să colecteze parole, tokenuri sau alte date de autentificare sensibile.
 
-**Elicitation în mod URL**: Serverele pot solicita și interacțiuni bazate pe URL, permițându-le să direcționeze utilizatorii către pagini web externe pentru autentificare, confirmare sau introducerea datelor.
+**Solicitarea de informații în modul URL**: Serverele pot solicita o interacțiune web în afara benzii.
+Gazda prezintă destinația pentru ca utilizatorul să o examineze; finalizarea interacțiunii
+nu constituie, în sine, o autorizare pentru efectuarea unei acțiuni fără legătură printr-un instrument. În această
+revizie, clientul află rezultatul reîncercând solicitarea inițială, nu
+prin intermediul `notifications/elicitation/complete`.
 
-### Înregistrare
+### Jurnalizarea
 
+> **Învechit în MCP `2026-07-28`:** Jurnalizarea rămâne disponibilă pentru
+> compatibilitate, dar noile implementări ar trebui să folosească `stderr` cu stdio și
+> OpenTelemetry pentru observabilitate structurată. Jurnalizarea este eligibilă pentru eliminare
+> în prima revizie a specificației lansată la data de 28 iulie 2027 sau ulterior. Consultați
+> [Ce s-a schimbat în MCP: specificația din 2026-07-28](./mcp-2026-07-28.md).
 
-> **Notificare de deprecate:** candidatul pentru lansarea `2026-07-28` marchează Logging ca fiind depreciat în favoarea `stderr` pentru transporturile stdio și OpenTelemetry pentru observabilitate structurată. Continuă să funcționeze în `2025-11-25` și cel puțin un an după orice deprecate. Vezi [Ce se schimbă în MCP: candidatul pentru lansarea 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+**Jurnalizarea** le permite serverelor să trimită clienților mesaje de jurnal structurate pentru depanare, monitorizare și vizibilitate operațională:
 
-**Logging** permite serverelor să trimită mesaje structurate de log către clienți pentru depanare, monitorizare și vizibilitate operațională:
+- **Asistență pentru depanare**: Le permite serverelor să furnizeze jurnale detaliate de execuție pentru depanare
+- **Monitorizare operațională**: Trimite clienților actualizări de stare și indicatori de performanță
+- **Raportarea erorilor**: Furnizează context detaliat despre erori și informații de diagnosticare
+- **Jurnale de audit**: Creează jurnale complete privind operațiunile și deciziile serverului
 
-- **Suport pentru depanare**: Permite serverelor să ofere jurnale detaliate de execuție pentru depanare
-- **Monitorizare operațională**: Trimite actualizări de stare și metrici de performanță către clienți
-- **Raportare erori**: Oferă context detaliat al erorilor și informații diagnostice
-- **Piste de audit**: Creează jurnale complete ale operațiunilor și deciziilor serverului
+Jurnalizarea pentru compatibilitate necesită `io.modelcontextprotocol/logLevel` în
+solicitarea inițială; fără aceasta `_meta`; serverul nu trebuie să emită
+`notifications/message`. `logging/setLevel` a fost eliminat. Nu scrieți niciodată jurnalele de diagnosticare
+în stdout-ul unui server stdio, care este rezervat mesajelor de protocol.
 
-Mesajele de logging sunt trimise către clienți pentru a oferi transparență asupra operațiunilor serverului și pentru a facilita depanarea.
+## Fluxul de informații în MCP
 
-## Fluxul informației în MCP
+Model Context Protocol (MCP) definește un flux structurat de informații între gazde, clienți, servere și modele. Înțelegerea acestui flux ajută la clarificarea modului în care sunt procesate solicitările utilizatorilor și a integrării instrumentelor și datelor externe în răspunsurile modelului.
 
-Protocolul de Context al Modelului (MCP) definește un flux structurat de informații între gazde, clienți, servere și modele. Înțelegerea acestui flux ajută la clarificarea modului în care sunt procesate cererile utilizatorilor și cum sunt integrate uneltele și datele externe în răspunsurile modelului.
+- **Gazda creează un client**
+  Gazda creează un client de protocol pentru un server folosind stdio sau Streamable HTTP, cele două transporturi standard. Transporturile personalizate necesită un acord explicit; WebSocket nu este un transport MCP standard.
 
-- **Inițierea conexiunii de către gazdă**  
-  Aplicația gazdă (cum ar fi un IDE sau interfață de chat) stabilește o conexiune către un server MCP, de obicei prin STDIO, WebSocket sau alt transport suportat.
+- **Descoperirea versiunii și a capacităților**
+  Clientul poate apela `server/discover` pentru a afla versiunile și capacitățile acceptate de server. Fiecare solicitare include versiunea și capacitățile clientului în `_meta`; nicio negociere de inițializare nu stabilește o sesiune.
 
-- **Negocierea capabilităților**  
-  Clientul (încorporat în gazdă) și serverul schimbă informații despre funcțiile, instrumentele, resursele și versiunile protocolului pe care le susțin. Acest lucru asigură că ambele părți înțeleg ce capabilități sunt disponibile pentru sesiune.
+- **Solicitarea utilizatorului**  
+  Utilizatorul interacționează cu gazda (de exemplu, introducând un prompt sau o comandă). Gazda coordonează conversația cu modelul; clientul MCP nu înlocuiește gazda și nu apelează modelul în numele acesteia.
 
-- **Cererea utilizatorului**  
-  Utilizatorul interacționează cu gazda (ex: introduce un prompt sau o comandă). Gazda colectează această intrare și o transmite clientului pentru procesare.
+- **Utilizarea unei resurse sau a unui instrument**  
+  - Clientul poate solicita serverului context sau resurse suplimentare (precum fișiere, înregistrări din baze de date sau articole din baze de cunoștințe) pentru a îmbogăți înțelegerea modelului.
+  - Dacă modelul propune un instrument (de exemplu, pentru a prelua date sau a efectua un calcul), gazda verifică permisiunile și orice aprobare necesară înainte ca clientul să trimită serverului numele și argumentele.
 
-- **Utilizarea resurselor sau uneltelor**  
-  - Clientul poate solicita context suplimentar sau resurse de la server (cum ar fi fișiere, înregistrări din baze de date sau articole din baze de cunoștințe) pentru a îmbogăți înțelegerea modelului.
-  - Dacă modelul determină că este necesară o unealtă (ex: pentru a prelua date, a efectua un calcul sau a apela o API), clientul trimite o cerere de invocare a uneltei către server, specificând numele uneltei și parametrii.
-
-- **Execuția pe server**  
-  Serverul primește cererea de resurse sau unealtă, execută operațiile necesare (cum ar fi rularea unei funcții, interogarea unei baze de date sau recuperarea unui fișier) și returnează rezultatele clientului într-un format structurat.
+- **Executarea pe server**  
+  Serverul primește solicitarea privind resursa sau instrumentul, execută operațiunile necesare (precum rularea unei funcții, interogarea unei baze de date sau preluarea unui fișier), apoi returnează rezultatele clientului într-un format structurat.
 
 - **Generarea răspunsului**  
-  Clientul integrează răspunsurile serverului (date de resurse, rezultate ale uneltelor etc.) în interacțiunea curentă cu modelul. Modelul folosește aceste informații pentru a genera un răspuns cuprinzător și relevant contextual.
+  Clientul returnează rezultatul protocolului gazdei. Gazda tratează conținutul serverului ca date de neîncredere și decide ce să includă în interacțiunea cu modelul.
 
 - **Prezentarea rezultatului**  
-  Gazda primește output-ul final de la client și îl prezintă utilizatorului, adesea incluzând atât textul generat de model, cât și orice rezultate ale execuțiilor uneltelor sau căutărilor de resurse.
+  Gazda prezintă utilizatorului răspunsul modelului și rezultatele relevante ale instrumentelor sau resurselor. MCP nu standardizează API-ul furnizorului modelului sau interfața de utilizator a gazdei.
 
-Acest flux permite MCP să susțină aplicații AI avansate, interactive și conștiente de context, conectând fără întreruperi modelele cu unelte externe și surse de date.
+Acest flux permite MCP să susțină aplicații IA avansate, interactive și sensibile la context, conectând fără probleme modelele la instrumente și surse de date externe.
 
 ## Arhitectura și straturile protocolului
 
-MCP constă din două straturi arhitecturale distincte care colaborează pentru a oferi un cadru complet de comunicare:
+MCP este alcătuit din două straturi arhitecturale distincte care funcționează împreună pentru a oferi un cadru complet de comunicare:
 
-### Strat de date
+### Stratul de date
 
-**Stratul de date** implementează protocolul de bază MCP utilizând **JSON-RPC 2.0** ca fundament. Acest strat definește structura mesajelor, semantica și tiparele de interacțiune:
+Stratul **de date** implementează protocolul MCP de bază folosind **JSON-RPC 2.0** drept fundament. Acest strat definește structura mesajelor, semantica și tiparele de interacțiune:
 
-#### Componente principale:
+#### Componente de bază
 
-- **Protocol JSON-RPC 2.0**: Toată comunicarea utilizează formatul standardizat JSON-RPC 2.0 pentru apeluri de metodă, răspunsuri și notificări
-- **Managementul ciclului de viață**: Gestionează inițializarea conexiunii, negocierea capabilităților și terminarea sesiunii între clienți și servere
-- **Primitivii serverului**: Permite serverelor să ofere funcționalități de bază prin unelte, resurse și prompturi
-- **Primitivii clientului**: Permite serverelor să solicite eșantionare din LLM-uri, să ceară input de la utilizator și să trimită mesaje de log
-- **Notificări în timp real**: Suportă notificări asincrone pentru actualizări dinamice fără polling
+- **Protocolul JSON-RPC 2.0**: Toată comunicarea folosește formatul standardizat de mesaje JSON-RPC 2.0 pentru apeluri de metode, răspunsuri și notificări
+- **Gestionarea versiunilor și descoperirea**: Declară versiunea protocolului și capacitățile clientului pentru fiecare solicitare; `server/discover` expune compatibilitatea serverului
+- **Primitive ale serverului**: Le permite serverelor să ofere funcționalități de bază prin instrumente, resurse și prompturi
+- **Intrare de la client**: Folosește MRTR pentru solicitarea de informații de la utilizator (solicitând informații suplimentare); Sampling și Roots rămân funcții de compatibilitate învechite
+- **Notificări**: Separă abonamentele opționale la modificări de progresul asociat solicitărilor
 
-#### Caracteristici cheie:
+#### Caracteristici cheie
 
-- **Negocierea versiunii protocolului**: Folosește versionare bazată pe dată (YYYY-MM-DD) pentru a asigura compatibilitatea
-- **Descoperirea capabilităților**: Clienții și serverele schimbă informații despre funcțiile suportate la inițializare
-- **Sesiuni cu stare**: Menține starea conexiunii prin multiple interacțiuni pentru continuitatea contextului
+- **Negocierea versiunii protocolului**: Folosește versionarea bazată pe dată (AAAA-LL-ZZ) pentru a asigura compatibilitatea
+- **Descoperirea capacităților**: Clienții pot descoperi capacitățile serverului și le pot declara pe ale lor în fiecare solicitare
+- **Starea explicită a aplicației**: Starea este adresată prin argumente obișnuite, cum ar fi un identificator de coș emis de server, nu prin sesiuni de protocol ascunse; un identificator nu înlocuiește niciodată autorizarea
 
-### Strat de transport
+### Stratul de transport
 
-**Stratul de transport** gestionează canalele de comunicare, încadrarea mesajelor și autentificarea între participanții MCP:
+Stratul **de transport** gestionează canalele de comunicare, încadrarea mesajelor și autentificarea între participanții MCP:
 
-#### Mecanisme de transport suportate:
+#### Mecanisme de transport acceptate
 
 1. **Transport STDIO**:
-   - Folosește fluxurile standard de intrare/ieșire pentru comunicare directă între procese
-   - Optim pentru procese locale pe aceeași mașină fără overhead de rețea
-   - Folosit frecvent pentru implementări locale de server MCP
+   - Folosește mesaje JSON-RPC delimitate prin newline la intrarea standard/și la ieșirea standard pentru comunicarea directă între procese
+   - Potrivit pentru procese locale de pe aceeași mașină, fără un ascultător HTTP
+   - Folosit frecvent pentru implementările locale ale serverelor MCP
 
-2. **Transport HTTP Streamabil**:
-   - Folosește HTTP POST pentru mesaje client-server  
-   - Opțional, Server-Sent Events (SSE) pentru streaming server-client
-   - Permite comunicarea cu servere remote prin rețele
-   - Suportă autentificare standard HTTP (token-uri bearer, chei API, header-e custom)
-   - MCP recomandă OAuth pentru autentificare sigură bazată pe token-uri
+2. **Transport Streamable HTTP**:
+   - Folosește HTTP POST pentru mesajele de la client la server  
+   - Returnează fie JSON, fie evenimente trimise de server, cu domeniu de aplicare limitat la solicitare (SSE) ca răspuns, un flux de evenimente prin HTTP; clienții HTTP trebuie să le accepte pe ambele
+   - Permite comunicarea cu servere la distanță prin rețele
+   - Folosește specificația de autorizare OAuth a MCP pentru servere protejate la distanță
+   - Nu are un flux de evenimente GET autonom; modificările opționale folosesc un flux de răspuns `subscriptions/listen` POST
 
-#### Abstractizarea transportului:
+#### Abstractizarea transportului
 
-Strat de transport abstractizează detaliile comunicării față de stratul de date, permițând același format JSON-RPC 2.0 să fie folosit peste toate mecanismele de transport. Această abstractizare permite aplicațiilor să treacă fără probleme între servere locale și remote.
+Stratul de transport abstractizează detaliile de comunicare față de stratul de date, permițând folosirea aceluiași format de mesaje JSON-RPC 2.0 pentru toate mecanismele de transport. Această abstractizare le permite aplicațiilor să treacă fără probleme de la servere locale la servere la distanță.
 
-### Considerații de securitate
+### Considerații privind securitatea
 
-Implementările MCP trebuie să respecte mai multe principii critice de securitate pentru a asigura interacțiuni sigure, de încredere și securizate în toate operațiunile protocolului:
+Implementările MCP trebuie să respecte mai multe principii esențiale de securitate pentru a asigura interacțiuni sigure și de încredere în toate operațiunile protocolului:
 
-- **Consimțământul și controlul utilizatorului**: Utilizatorii trebuie să ofere consimțământ explicit înainte de accesarea oricăror date sau efectuarea operațiunilor. Ei trebuie să aibă un control clar asupra datelor distribuite și a acțiunilor autorizate, susținut de interfețe intuitive pentru revizuirea și aprobarea activităților.
+- **Consimțământul și controlul utilizatorului**: Utilizatorii trebuie să își dea consimțământul explicit înainte de accesarea datelor sau de efectuarea operațiunilor. Ei trebuie să aibă control clar asupra datelor partajate și acțiunilor autorizate, cu ajutorul unor interfețe intuitive pentru examinarea și aprobarea activităților.
 
-- **Confidențialitatea datelor**: Datele utilizatorului trebuie expuse doar cu consimțământ explicit și trebuie protejate prin controale adecvate de acces. Implementările MCP trebuie să prevină transmiterea neautorizată a datelor și să asigure menținerea confidențialității în toate interacțiunile.
+- **Confidențialitatea datelor**: Datele utilizatorilor trebuie expuse numai cu consimțământ explicit și protejate prin controale de acces adecvate. Implementările MCP trebuie să prevină transmiterea neautorizată a datelor și să asigure păstrarea confidențialității pe parcursul tuturor interacțiunilor.
 
-- **Siguranța uneltelor**: Înainte de a invoca orice unealtă, este necesar consimțământ explicit al utilizatorului. Utilizatorii trebuie să înțeleagă clar funcționalitatea fiecărei unelte, iar frontiere robuste de securitate trebuie aplicate pentru a preveni execuții accidentale sau nesigure.
+- **Siguranța instrumentelor**: Faceți vizibile instrumentele disponibile și invocările lor, permiteți utilizatorilor să le refuze și confirmați operațiunile sensibile sau cu consecințe importante. MCP nu impune un dialog separat de confirmare pentru fiecare apel. Autorizarea la nivelul serverului rămâne obligatorie chiar dacă gazda a aprobat apelul.
 
-Urmând aceste principii de securitate, MCP asigură încrederea utilizatorului, confidențialitatea și siguranța în toate interacțiunile protocolului, permițând integrări AI puternice.
+Acestea sunt responsabilități de implementare, nu garanții oferite doar prin
+utilizarea MCP. Pentru HTTP, validați `Origin`, asociați ascultătorii locali de dezvoltare cu
+interfața loopback și autentificați solicitările protejate. Consultați
+[cerințele de securitate pentru transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Exemple de cod: Componente cheie
+## Exemple de cod: componente cheie
 
-Mai jos sunt exemple de cod în mai multe limbaje populare care ilustrează cum să implementezi componente cheie de server MCP și unelte.
+Aceste servere stdio complete expun un `add` instrument. Exemplul de aritmetică rămâne
+determinist: nu sunt necesare API meteo, acreditări sau un cont la un furnizor de modele.
+Fiecare SDK gestionează încadrarea mesajelor, descoperirea, metadatele per solicitare și anvelopele rezultatelor.
+Folosiți un client configurat pentru MCP `2026-07-28`, nu un client doar pentru `initialize`-
+Acestea sunt implementări de referință, nu condiții prealabile pentru exercițiul conceptual. Pentru o configurare ghidată, rulați
+în schimb
+[lecția despre primul server](../03-GettingStarted/01-first-server/README.md) ;
+aceasta oferă mediul și fluxul de lucru pentru testare.
 
-### Exemplu .NET: Crearea unui server MCP simplu cu unelte
+### .NET: atribute și injecție de dependențe
 
-Iată un exemplu practic de cod .NET care demonstrează cum să implementezi un server MCP simplu cu unelte personalizate. Exemplul arată cum să definești și să înregistrezi unelte, să gestionezi cereri și să conectezi serverul folosind Protocolul de Context al Modelului.
+Cu .NET SDK 10, creați un proiect de consolă și adăugați pachetele fixate la versiune:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Înlocuiți `Program.cs` cu:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Exemplu Java: Componente server MCP
+Compilați cu `dotnet build`. Configurați clientul MCP să lanseze `dotnet` cu
+calea compilată `ConceptsServer.dll` drept argument. Folosiți DLL-ul compilat
+în loc de `dotnet run` pentru ca rezultatul compilării să nu poată corupe stdout.
+Atributele descriu instrumentul; gazda generică .NET îl înregistrează și gestionează
+oprirea procesului serverului. Această abstractizare de găzduire .NET nu este gazda IA
+descrisă mai devreme în lecție.
+Versiunea explicită a protocolului respinge inițializarea veche.
 
-Acest exemplu demonstrează același server MCP și înregistrarea uneltelor ca exemplul .NET de mai sus, dar implementat în Java.
+Surse: [Ghidul de pornire rapidă al SDK-ului C# SDK v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+și [opțiunea versiunii protocolului](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: funcționalități moderne ale serverului
+
+SDK-ul Java separă protocolul modern în
+`io.modelcontextprotocol.modern`. O funcționalitate de instrument furnizează atât o operație de listare
+cât și o căutare după nume; transportul deservește protocolul fără o negociere de
+inițializare.
+
+Cu JDK 25 și Maven, creați un director de proiect gol și plasați în el
+`pom.xml` următorul fișier:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Creați directoarele `src/main/java` în proiect, apoi salvați acest fișier ca
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Creează un server MCP
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Înregistrează un instrument meteo
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Obține date meteo (simplificat)
-                WeatherData data = getWeatherData(location);
-                
-                // Returnează un răspuns formatat
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Conectează serverul folosind transport stdio
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Menține serverul activ până la terminarea procesului
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Implementarea ar apela o API meteo
-        // Simplificat în scopuri de exemplu
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Exemplu Python: Construirea unui server MCP
+Compilați clasa și copiați dependențele de execuție:
 
-Acest exemplu folosește fastmcp, așa că te rugăm să îl instalezi mai întâi:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Exemplu de cod:
+
+Configurați clientul să lanseze `java` cu argumentele `-cp`,
+`target/classes;target/dependency/*`și `AddServer`, folosind directorul proiectului
+drept director de lucru. Pe Linux și macOS, folosiți `:` în loc de
+`;` ca separator al căii de clasă. Funcționalitatea validează argumentele înainte de rularea
+handlerului. Mențineți procesul activ cu `start().block()` până la închiderea stdin.
+
+Pentru un proiect Java bazat pe un cadru și instrucțiuni de compilare, folosiți
+[soluția Java pentru primul server](../03-GettingStarted/01-first-server/solution/java/README.md).
+Surse: [implementarea de referință a serverului stdio modern](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+și [funcționalitatea de instrument validată](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: indicii de tip și decoratori
+
+Folosiți Python 3.13.17 și pachetul oficial `mcp` în locul pachetului terț separat
+care se numește `fastmcp` :
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Rulați comanda de instalare cu o versiune recentă de pip care acceptă `--python`, sau
+activați `.venv` și rulați `python -m pip install "mcp==2.3.0"`.
+Salvați acest fișier ca `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Creează un server FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Abordare alternativă folosind o clasă
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Înregistrează uneltele clasei
-weather_tools = WeatherTools()
-
-# Pornește serverul
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Exemplu JavaScript: Crearea unui server MCP
+Configurați clientul să lanseze interpretul Python din mediul virtual
+cu calea absolută `server.py` . Indiciile de tip generează schema argumentelor;
+decoratorul înregistrează funcția. Acest server acceptă solicitări moderne;
+SDK-ul acceptă și clienți vechi, așadar configurați explicit clientul pentru
+`2026-07-28` atunci când parcurgeți această lecție.
 
-Acest exemplu arată crearea unui server MCP în JavaScript și cum să înregistrezi două unelte legate de vreme.
+Sursă: [server minimal Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+și [implementarea serverului](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: scheme și o fabrică de servere
+
+Folosiți Node.js 26.14.0. Într-un director gol, instalați pachetul modular
+pentru server și Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Salvați acest fișier ca `server.mjs` (extensia `.mjs` activează modulele ES):
 
 ```javascript
-// Folosind SDK-ul oficial Model Context Protocol
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Pentru validarea parametrilor
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Creează un server MCP
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Definește un instrument meteo
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Acesta ar apela în mod normal o API meteo
-    // Simplificat pentru demonstrație
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Definește un instrument de prognoză
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Acesta ar apela în mod normal o API meteo
-    // Simplificat pentru demonstrație
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Funcții ajutătoare
-async function getWeatherData(location) {
-  // Simulează apelul API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simulează apelul API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Conectează serverul folosind transportul stdio
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Acest exemplu JavaScript demonstrează cum să creezi un server MCP folosind SDK-ul Model Context Protocol. Arată cum să înregistrezi două unelte numite `weatherTool` și `forecastTool` și să le faci disponibile clienților MCP prin `StdioServerTransport`.
+Configurați clientul să lanseze `node` cu calea absolută `server.mjs` .
+`registerTool` asociază o schemă validată cu implementarea acesteia.
+`serveStdio` selectează comportamentul modern de servire; conectarea directă a unui server la
+`StdioServerTransport` reprezintă calea veche în acest SDK, chiar dacă este configurată o versiune
+. `legacy: "reject"` previne revenirea accidentală.
+
+Surse: [Exemple de înregistrare pentru TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+și [punct de intrare stdio modern](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Încercați aceeași operație în mai multe limbaje
+
+Dacă ați configurat deja un client modern, trimiteți `server/discover`, apoi `tools/list`și apelați `add`
+cu `{"a": 2, "b": 3}`. Rezultatul ar trebui să reprezinte `5`. SDK-urile pot încadra un rezultat
+primitiv în mod diferit, așadar inspectați `content` și, dacă este prezent,
+`structuredContent` în loc să presupuneți că fiecare SDK returnează text identic.
+Trimiteți și un argument nenumeric și confirmați că operația eșuează, în loc să producă o
+sumă validă. Inspectați versiunile acceptate la descoperire și metadatele
+efective ale solicitării: simpla existență a unui proces în execuție nu dovedește ce protocol oferă.
+
+Toate cele patru servere inline folosesc stdio și așteaptă intrarea clientului; rularea unuia într-un
+terminal obișnuit nu afișează un răspuns de chat. Păstrați stdout exclusiv
+pentru mesajele MCP și folosiți stderr pentru diagnosticare. Dacă clientul nu poate porni
+serverul, verificați executabilul, calea absolută către script sau DLL, directorul
+de lucru și versiunea SDK instalată. Dacă descoperirea eșuează, verificați dacă
+clientul folosește `2026-07-28` în locul vechiului handshake de inițializare.
+Inspectați stderr-ul serverului, în loc să presupuneți că un proces în execuție
+răspunde. Pentru un client cu ghid pas cu pas, consultați
+[lecția despre clienți](../03-GettingStarted/02-client/README.md).
 
 ## Securitate și autorizare
 
 MCP include mai multe concepte și mecanisme încorporate pentru gestionarea securității și autorizării pe tot parcursul protocolului:
 
-1. **Controlul permisiunilor uneltelor**:  
-  Clienții pot specifica ce unelte are permisiunea să utilizeze un model în timpul unei sesiuni. Acest lucru asigură că doar uneltele autorizate explicit sunt accesibile, reducând riscul unor operațiuni neintenționate sau nesigure. Permisiunile pot fi configurate dinamic în funcție de preferințele utilizatorului, politicile organizaționale sau contextul interacțiunii.
+1. **Controlul permisiunilor pentru instrumente**:  
+  Clienții pot specifica instrumentele pe care le poate folosi un model pentru fiecare solicitare sau flux de lucru.
+  Acest lucru reduce expunerea accidentală a modelului, dar nu reprezintă un control al
+  accesului la nivelul serverului. Serverul trebuie să autorizeze independent apelantul pentru fiecare solicitare.
 
 2. **Autentificare**:  
-  Serverele pot solicita autentificare înainte de a acorda acces la unelte, resurse sau operațiuni sensibile. Acest lucru poate implica chei API, token-uri OAuth sau alte scheme de autentificare. Autentificarea corectă asigură că doar clienții și utilizatorii de încredere pot invoca capabilități server-side.
+  Serverele remote protejate respectă specificația de autorizare OAuth MCP.
+  Validați tokenurile bearer pentru resursa vizată și distingeți
+  autentificarea (cine efectuează apelul) de autorizare (ce are voie să facă).
 
 3. **Validare**:  
-  Validarea parametrilor este aplicată pentru toate invocările uneltelor. Fiecare unealtă definește tipurile, formatele și constrângerile așteptate pentru parametrii săi, iar serverul validează cererile primite în consecință. Acest lucru previne trimiterea de input formatat greșit sau malițios către implementările uneltelor și ajută la menținerea integrității operațiunilor.
+  Fiecare instrument definește tipurile și constrângerile așteptate, iar serverul trebuie să valideze
+  argumentele înainte de execuție. Validarea schemei singură nu previne injecțiile:
+  folosiți interogări parametrizate pentru bazele de date, API-uri sigure pentru subprocese și limite explicite
+  pentru căile din implementare.
 
-4. **Limitare de rată**:  
-  Pentru a preveni abuzurile și a asigura utilizarea echitabilă a resurselor serverului, serverele MCP pot implementa limitarea ratei pentru apelurile uneltelor și accesul la resurse. Limitele pot fi aplicate pe utilizator, pe sesiune sau global și ajută la protecția împotriva atacurilor de tip denial-of-service sau consumului excesiv de resurse.
+4. **Limitarea ratei**:  
+  Pentru a preveni abuzurile și a asigura o utilizare echitabilă a resurselor serverului, serverele MCP pot
+  implementa limitarea ratei pentru apelurile instrumentelor și accesul la resurse. Limitele pot fi
+  aplicate per utilizator, acreditare, operație sau la nivel global.
 
-Combinând aceste mecanisme, MCP oferă o fundație sigură pentru integrarea modelelor de limbaj cu unelte externe și surse de date, oferind utilizatorilor și dezvoltatorilor control detaliat asupra accesului și utilizării.
+Prin combinarea acestor mecanisme, MCP oferă o bază sigură pentru integrarea modelelor lingvistice cu instrumente și surse de date externe, oferind în același timp utilizatorilor și dezvoltatorilor un control granular asupra accesului și utilizării.
 
-## Mesaje ale protocolului și fluxul de comunicare
+## Mesaje de protocol și fluxul de comunicare
 
-Comunicarea MCP utilizează mesaje structurate **JSON-RPC 2.0** pentru a facilita interacțiuni clare și fiabile între gazde, clienți și servere. Protocolul definește tipare specifice de mesaje pentru diferite tipuri de operațiuni:
+Comunicarea MCP folosește mesaje structurate **JSON-RPC 2.0** pentru a facilita interacțiuni clare și fiabile între gazde, clienți și servere. Protocolul definește modele specifice de mesaje pentru diferite tipuri de operații:
 
-### Tipuri principale de mesaje:
+### Tipuri de mesaje de bază
 
-#### **Mesaje de inițializare**
-- **Cerere `initialize`**: Stabilește conexiunea și negociază versiunea protocolului și capabilitățile
-- **Răspuns `initialize`**: Confirmă funcțiile și informațiile serverului susținute  
-- **`notifications/initialized`**: Semnalează că inițializarea este completă și sesiunea este gata
+#### Metadatele solicitării și descoperirea
 
-#### **Mesaje de descoperire**
-- **Cerere `tools/list`**: Descoperă uneltele disponibile de la server
-- **Cerere `resources/list`**: Listează resursele disponibile (surse de date)
-- **Cerere `prompts/list`**: Recuperează template-urile din prompturi disponibile
+- **Metadate per solicitare**: Fiecare `2026-07-28` solicitare este autonomă.
+  Versiunea protocolului și capabilitățile clientului din `_meta` sunt obligatorii. Identitatea clientului
+  identitatea (`clientInfo`) este RECOMANDATĂ: exemplele din acest curs o trimit ca
+  convenție și acceptă solicitări fără ea. Toate trei sunt afirmații declarate de
+  client, nu autentificare; nu autorizați niciodată o solicitare pe baza
+  lor. Etapa `identity-is-optional` din
+  [transcrierea wire 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  testează acest lucru.
+- **`server/discover` Solicitare**: Obține versiunile de protocol acceptate, identitatea
+  serverului, capabilitățile și extensiile atunci când clientul are nevoie de ele.
+- **Antete Streamable HTTP**: Solicitările HTTP includ `MCP-Protocol-Version` și
+  `Mcp-Method`; `tools/call`, `resources/read`, precum și `prompts/get` includ și
+  `Mcp-Name`, corespunzând valorii din corp, `name` sau resursei `uri`. Antetul protocolului
+  trebuie să corespundă metadatelor versiunii din corp.
 
-#### **Mesaje de execuție**  
-- **Cerere `tools/call`**: Execută o unealtă specifică cu parametrii furnizați
-- **Cerere `resources/read`**: Recuperează conținut dintr-o resursă specifică
-- **Cerere `prompts/get`**: Obține un template de prompt cu parametri opționali
+Handshake-ul `initialize`/`notifications/initialized` și ID-urile de sesiune la nivel de protocol aparțin
+reviziilor anterioare ale protocolului și nu fac parte din MCP `2026-07-28`.
 
-#### **Mesaje de partea clientului**
-- **Cerere `sampling/complete`**: Serverul solicită completarea LLM de la client
-- **`elicitation/request`**: Serverul solicită input de la utilizator prin interfața clientului
-- **Mesaje de logging**: Serverul trimite mesaje structurate de log către client
+#### Mesaje de descoperire
 
-#### **Mesaje de notificare**
-- **`notifications/tools/list_changed`**: Serverul notifică clientul despre schimbările uneltelor
-- **`notifications/resources/list_changed`**: Serverul notifică clientul despre schimbările resurselor  
-- **`notifications/prompts/list_changed`**: Serverul notifică clientul despre schimbările prompturilor
+- **`tools/list` Solicitare**: Descoperă instrumentele disponibile pe server
+- **`resources/list` Solicitare**: Enumeră resursele disponibile (surse de date)
+- **`prompts/list` Solicitare**: Obține șabloanele de prompt disponibile
 
-### Structura mesajelor:
+#### Mesaje de execuție
 
-Toate mesajele MCP urmează formatul JSON-RPC 2.0 cu:
-- **Mesaje de cerere**: Include `id`, `method` și parametri opționali
-- **Mesaje de răspuns**: Include `id` și fie `result` sau `error`  
-- **Mesaje de notificare**: Include `method` și parametri opționali (fără `id` și nu se așteaptă răspuns)
+- **`tools/call` Solicitare**: Execută un anumit instrument cu parametrii furnizați
+- **`resources/read` Solicitare**: Obține conținutul unei anumite resurse
+- **`prompts/get` Solicitare**: Preia un șablon de prompt cu parametri opționali
 
-Această comunicare structurată asigură interacțiuni fiabile, trasabile și extensibile, susținând scenarii avansate precum actualizări în timp real, concatenare de unelte și gestionare robustă a erorilor.
+#### Solicitări de intrare inițiate de client
 
-### Task-uri (Experimental)
+- **`elicitation/create`**: Serverul solicită informații de la utilizator prin interfața clientului
+  în timp ce procesează o solicitare a clientului.
+- **`sampling/createMessage`**: Solicitare de server depreciată pentru completarea unui LLM.
+- **`roots/list`**: Solicitare de server depreciată pentru rădăcinile sistemului de fișiere ale clientului.
 
-> **Privind înainte:** candidatul pentru lansarea `2026-07-28` mută Task-urile din nucleul experimental într-o extensie dedicată Task-uri cu un ciclu de viață redesenat (`tasks/get`, `tasks/update`, `tasks/cancel`; `tasks/list` este eliminat). Dacă construiești folosind API-ul experimental descris mai jos, planifică migrarea. Vezi [Ce se schimbă în MCP: candidatul pentru lansarea 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+În `2026-07-28`, solicitările de intrare de la server la client folosesc modelul
+`InputRequiredResult` cu mai multe mesaje dus-întors, în loc să se bazeze pe o sesiune persistentă.
 
-**Task-urile** sunt o funcționalitate experimentală care oferă învelitori durabile de execuție, permițând recuperarea amânată a rezultatelor și urmărirea statusului pentru cererile MCP:
+#### Mesaje de notificare
 
-- **Operațiuni de lungă durată**: Urmează calcule costisitoare, automatizarea fluxului de lucru și procesarea batch
-- **Rezultate amânate**: Interoghează statusul task-ului și recuperează rezultatele când operațiunile se termină
-- **Urmărirea statusului**: Monitorizează progresul task-ului prin stări de ciclul de viață definite
-- **Operațiuni multi-step**: Susține fluxuri complexe care se întind pe mai multe interacțiuni
+Notificările de modificare necesită o solicitare `subscriptions/listen` acceptată, cu
+filtrul corespunzător activat explicit și o confirmare. Acestea nu sunt difuzate
+către fiecare client conectat:
 
-Task-urile învelesc cereri standard MCP pentru a permite tipare de execuție asincronă pentru operațiuni care nu pot fi finalizate imediat.
+- **`notifications/tools/list_changed`**: Serverul notifică clientul despre modificările instrumentelor
+- **`notifications/resources/list_changed`**: Serverul notifică clientul despre modificările resurselor  
+- **`notifications/prompts/list_changed`**: Serverul notifică clientul despre modificările prompturilor
 
-## Concluzii cheie
+Progresul asociat solicitării `notifications/progress` necesită un token de progres de la
+client și rămâne asociat solicitării inițiale, nu fluxului de
+abonare la modificări. Rezultatele finalizate și memorabile în cache pentru descoperire, enumerare și
+citirea resurselor necesită `ttlMs` și `cacheScope`; folosiți valorile de
+prospețime anunțate și izolați cache-urile private în funcție de contextul de autorizare, nu doar de
+utilizator. Nu memorați în cache rezultatele intermediare MRTR sau rezultatele reîncercărilor care conțin
+`inputResponses` sau `requestState`. Consultați
+[abonamentele](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+și [memorizarea în cache](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- **Arhitectura**: MCP folosește o arhitectură client-server unde gazdele gestionează mai multe conexiuni client către servere
-- **Participanți**: Ecosistemul include gazde (aplicații AI), clienți (conectori de protocol) și servere (furnizori de capabilități)
-- **Mecanisme de transport**: Comunicarea suportă STDIO (local) și HTTP Streamabil cu SSE opțional (remote)
-- **Primitivi de bază**: Serverele expun unelte (funcții executabile), resurse (surse de date) și prompturi (template-uri)
-- **Primitivi client**: Serverele pot solicita eșantionare (completări LLM cu suport pentru apelarea uneltelor), elicitație (input utilizator inclusiv mod URL), rădăcini (frontiere de sistem de fișiere) și logging de la clienți
-- **Funcționalități experimentale**: Task-urile oferă învelitori durabile de execuție pentru operații de lungă durată
-- **Fundația protocolului**: Construiește pe JSON-RPC 2.0 cu versionare bazată pe dată (curent: 2025-11-25)
-- **Capabilități în timp real**: Suportă notificări pentru actualizări dinamice și sincronizare în timp real
-- **Securitate în prim-plan**: Consimțământ explicit al utilizatorului, protecția confidențialității și transport securizat sunt cerințe de bază
+### Structura mesajelor
 
-## Exercitiu
+Toate mesajele MCP respectă formatul JSON-RPC 2.0 și includ:
 
-Proiectează o unealtă MCP simplă care ar fi utilă în domeniul tău. Definește:
-1. Cum s-ar numi unealta
-2. Ce parametri ar accepta
-3. Ce output ar returna
-4. Cum ar putea un model să folosească această unealtă pentru a rezolva problemele utilizatorului
+- **Mesaje de solicitare**: Includ `id` și `method`; solicitările MCP moderne necesită și `params._meta`, deși JSON-RPC de bază consideră acest câmp `params` opțional
+- **Mesaje de răspuns**: Includ `id` și fie `result` fie `error`  
+- **Mesaje de notificare**: Includ `method` și, opțional, `params` (niciun `id` răspuns așteptat)
 
+Obiectele rezultatului unei operații reușite necesită și `resultType`: `"complete"` pentru un rezultat final
+sau `"input_required"` pentru un rezultat intermediar MRTR. Tratați lipsa câmpului
+`resultType` ca `"complete"` fiind acceptabilă numai pentru un server care folosește o revizie anterioară a protocolului; un server din 2026-07-28 TREBUIE să îl trimită. Un client TREBUIE să considere invalidă o
+valoare pe care nu o recunoaște. Erorile de protocol
+`resultType` folosesc o eroare JSON-RPC
+; în schimb, o eroare de execuție a instrumentului poate fi un rezultat de `error`instrument finalizat, cu
+. Nu tratați niciuna dintre situații ca rezultat reușit. `isError: true`Această comunicare structurată asigură interacțiuni fiabile, trasabile și extensibile, care permit scenarii avansate precum actualizări în timp real, înlănțuirea instrumentelor și gestionarea robustă a erorilor.
+
+Extensia Tasks
+
+### În MCP
+
+, Tasks este o extensie oficială, nu o funcționalitate experimentală de `2026-07-28`bază. Folosește un
+redesenat `tasks/get`, `tasks/update`ciclu de viață, iar
+`tasks/cancel` a fost eliminat. API-ul experimental `tasks/list` Tasks nu este compatibil retroactiv cu această extensie. Consultați
+`2025-11-25` Ce s-a schimbat în MCP: specificația din 2026-07-28
+[Tasks](./mcp-2026-07-28.md).
+
+**oferă învelișuri de execuție persistente pentru preluarea amânată a rezultatelor și** urmărirea stării:
+Operații de lungă durată
+
+- **Urmăriți calcule costisitoare, automatizarea fluxurilor de lucru și procesarea pe loturi**: Rezultate amânate
+- **Interogați starea sarcinii și preluați rezultatele la finalizarea operațiilor**: Urmărirea stării
+- **Monitorizați progresul sarcinii prin stări definite ale ciclului de viață**: Operații în mai mulți pași
+- **Permiteți fluxuri de lucru complexe care se desfășoară pe parcursul mai multor interacțiuni**: Tasks încadrează solicitările MCP standard pentru a permite modele de execuție asincronă pentru operații care nu se pot finaliza imediat.
+
+Idei-cheie
+
+## Arhitectură
+
+- **MCP folosește o arhitectură client-server în care gazdele gestionează mai multe conexiuni ale clienților la servere**: Participanți
+- **Ecosistemul include gazde**: aplicații AI (, clienți)conectori de protocol (și servere)furnizori de capabilități (Mecanisme de transport)
+- **Comunicarea acceptă stdio**: local (și Streamable) HTTP
+  remote (elimină fluxul de evenimente GET independent); `2026-07-28` Primitive de bază
+- **Serverele expun instrumente**: funcții executabile (, resurse)surse de date (și prompturi)șabloane (Primitive ale clientului)
+- **Elicitation permite introducerea datelor de către utilizator, în timp ce Sampling și**: Roots sunt păstrate doar ca funcționalități depreciate pentru compatibilitate
+  Extensii
+- **Extensia oficială Tasks oferă execuție persistentă**: prin învelișuri pentru operații de lungă durată
+  Baza protocolului
+- **Bazat pe JSON-RPC 2.0, cu versionare bazată pe date**: curentă:
+  (Capabilități în timp real `2026-07-28`)
+- **Acceptă abonamente explicite la modificări și notificări de progres asociate solicitărilor**: Securitatea pe primul loc
+- **Consimțământul explicit al utilizatorului, protecția confidențialității datelor și transportul securizat sunt cerințe de bază**: Exercițiu
+
+## Exersați fără să instalați nimic:
+
+Un utilizator îi cere unui asistent să adune 2 și 3. Identificați gazda, clientul, serverul,
+
+1. instrumentul, intrarea și rezultatul în acest scenariu.
+   Numiți o acțiune pe care gazda ar trebui să o întreprindă înaintea unui apel de instrument cu consecințe importante.
+2. Proiectați un instrument util în domeniul dumneavoastră. Scrieți-i numele, parametrii de intrare,
+3. rezultatul așteptat și o situație în care un model l-ar putea sugera.
+   Verificați-vă răspunsurile
+
+**Aplicația asistentului este gazda, componenta sa MCP:** este clientul, iar programul calculator este serverul. Instrumentul său
+instrument `add` primește
+și `2` și returnează `3` . Gazda ar trebui să prezinte acțiunea și să solicite `5`confirmarea atunci când este sensibilă sau are consecințe importante; serverul trebuie
+totuși să autorizeze solicitarea. Răspunsul pentru propriul instrument poate varia.
+Ce urmează
 
 ---
 
-## Ce urmează
+## Continuați cu
 
-Următorul: [Capitolul 2: Securitate](../02-Security/README.md)
-
-
-Curios ce urmează după `2025-11-25`? Citește [Ce se schimbă în MCP: Candidatul pentru lansarea din 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+revizia din 2026-07-28 [pentru a înțelege](./mcp-2026-07-28.md) modelul actual al solicitărilor și a recunoaște exemplele mai vechi. Apoi creați un
+prim server
+[. Lecția despre](../03-GettingStarted/01-first-server/README.md)securitate
+[urmează secvența introductivă de exerciții practice](../02-Security/README.md) .
+.
 
 ---
 

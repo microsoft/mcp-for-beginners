@@ -1,107 +1,89 @@
 # மேம்பட்ட சர்வர் பயன்பாடு
 
-MCP SDK இல் இரண்டு விதமான சர்வர்கள் உள்ளன, உங்கள் சாதாரண சர்வர் மற்றும் குறைந்த நிலை சர்வர். பொதுவாக, நீங்கள் அதன் மீது அம்சங்களை சேர்க்க வழக்கமான சர்வரைப் பயன்படுத்துவீர்கள். சில சந்தர்ப்பங்களில், நீங்கள் குறைந்த நிலை சர்வருக்கு சார்ந்திருக்க விரும்பலாம் உதாரணத்திற்கு:
+இந்தப் பாடம் பின்வருவதை இலக்காகக் கொண்டுள்ளது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- சிறந்த வரைவுரு. இரண்டு வழக்கமான சர்வர் மற்றும் குறைந்த நிலை சர்வர் இரண்டையும் கொண்டு ஒரு தெளிவான வரைவுருவை உருவாக்க இயலும், ஆனால் குறைந்த நிலை சர்வருடன் இது கொஞ்சம் எளிதாக இருக்கும் என்று வாதிடப்படலாம்.
-- அம்ச கிடைக்குமிடம். சில மேம்பட்ட அம்சங்களை மட்டுமே
-    குறைந்த நிலை சர்வருடன் மட்டுமே பயன்படுத்த முடியும். பிறகு பகுதிகள் Elicitation மற்றும் பழைய Sampling
-    அம்சத்தை கவர்ந்துள்ளோம், இது MCP `2026-07-28` இல் பழமைவாய்ந்தது.
+**நிலை:** மேம்பட்டது; விருப்பத்தேர்வு. **திட்டமிடப்பட்ட நேரம்:** 60–120 நிமிடங்கள்; இதில்
+அமைவு சேராது. **முன்தேவை:** இதில் ஒரு சர்வரை உருவாக்கி சோதிக்கவும்
+[முக்கியக் கற்றல் பாதை](../README.md#your-learning-path).
 
-## வழக்கமான சர்வர் மற்றும் குறைந்த நிலை சர்வர்
+**விருப்பப் பாதை:** இதிலிருந்து [கற்றல் பாதை](../README.md#your-learning-path);
+பிறகு அதற்குத் திரும்பவும் அல்லது இதை ஆராயவும்
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-வழக்கமான சர்வருடன் MCP Server உருவாக்குவது இவ்வாறு இருக்கும்
+## நீங்கள் என்ன கற்றுக்கொள்வீர்கள்
+
+உயர்நிலைப் பதிவு முறையையும் குறைந்தநிலை ஹேண்ட்லர்களையும் ஒப்பிட்டு, கருவியின்
+ஆர்க்யூமெண்டுகளை Pydantic அல்லது Zod மூலம் சரிபார்க்கவும்.
+
+கீழே உள்ள குறியீட்டுத் துணுக்குகள் செயலாக்கத்தின் தனித்தனி பகுதிகளை விளக்குகின்றன.
+முழுமையான அமைப்பு மற்றும் இயக்கக்கூடிய எடுத்துக்காட்டுகளுக்கு, இதைத் தேர்வுசெய்யவும்
+[Python அல்லது TypeScript வழிகாட்டி](./code/README.md).
+
+MCP SDK-இல் இரண்டு வகையான சர்வர்கள் உள்ளன: வழக்கமான சர்வர் மற்றும் குறைந்தநிலை சர்வர். பொதுவாக, அம்சங்களைச் சேர்க்க வழக்கமான சர்வரைப் பயன்படுத்துவீர்கள். இருப்பினும், சில சந்தர்ப்பங்களில் குறைந்தநிலை சர்வரைப் பயன்படுத்த விரும்பலாம். எடுத்துக்காட்டாக:
+
+- சிறந்த கட்டமைப்பு. வழக்கமான சர்வரையும் குறைந்தநிலை சர்வரையும் பயன்படுத்தி நேர்த்தியான கட்டமைப்பை உருவாக்க முடியும்; இருப்பினும், குறைந்தநிலை சர்வரைப் பயன்படுத்துவது சற்றே எளிது என்று கூறலாம்.
+- நெறிமுறைக் கட்டுப்பாடு. குறைந்தநிலை சர்வர், வகைப்படுத்தப்பட்ட கோரிக்கை ஹேண்ட்லர்களை
+  நேரடியாக வெளிப்படுத்துகிறது. கிளையன்ட் கட்டுப்பாட்டில் உள்ள மாடல் அழைப்புகளுக்கு, நீக்கப்பட்டவற்றைப் பயன்படுத்தாமல்
+  [நேரடி வழங்குநர் LLM கிளையன்ட்களை](../03-llm-client/README.md)பயன்படுத்தவும்
+  மாதிரி எடுத்தல். உணர்வுபூர்வமற்ற பயனர் உள்ளீட்டுக்கு, இதைப் பயன்படுத்தவும்
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## வழக்கமான சர்வர் மற்றும் குறைந்தநிலை சர்வர்
+
+வழக்கமான சர்வரைப் பயன்படுத்தி MCP சர்வரை உருவாக்குவது இதுபோல் இருக்கும்
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# ஒரு கூட்டல் கருவியைச் சேர்க்கவும்
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// ஒரு கூட்டல் கருவியைச் சேர்
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-முக்கியமாக நீங்கள் சர்வரில் சேர்க்க விரும்பும் அனைத்து கருவிகள், ஆதாரங்கள் அல்லது ஊக்கங்களை தெளிவாக சேர்க்கிறீர்கள். அதில் பிரச்சனை ஏதும் இல்லை.  
+இதன் நோக்கம், சர்வரில் இருக்க வேண்டிய ஒவ்வொரு கருவி, வளம் அல்லது அறிவுறுத்தலையும் நீங்கள் வெளிப்படையாகச் சேர்ப்பதாகும். அதில் தவறில்லை.  
 
-### குறைந்த நிலை சர்வர் அணுகுமுறை
+### குறைந்தநிலை சர்வர் அணுகுமுறை
 
-ஆனால், குறைந்த நிலை சர்வர் அணுகுமுறையைப் பயன்படுத்தும்போது அதை வேறுபடியாக யோசிக்க வேண்டும். ஒவ்வொரு அம்ச வகைக்கும் (கருவிகள், ஆதாரங்கள் அல்லது ஊக்கங்கள்) இரண்டு ஹேன்ட்லர்களை உருவாக்குகிறீர்கள். உதாரணமாக கருவிகளுக்கு இரண்டு செயல்பாடுகள் உள்ளன:
+குறைந்தநிலை அணுகுமுறையில், நெறிமுறை முறைகளை நேரடியாகக் கையாளுவீர்கள். இந்த எடுத்துக்காட்டில் உள்ள
+கருவிகளுக்கு, இரண்டு ஹேண்ட்லர்களை வரையறுக்கவும்:
 
-- அனைத்து கருவிகளையும் பட்டியல்செய்தல். ஒன்று அனைத்து கருவிகளையும் பட்டியல்செய்ய பொறுப்பாக இருக்கும்.
-- அனைத்து கருவி அழைப்புகளையும் கையாளுதல். இங்கு ஒரே செயல்பாடு ஒரு கருவிக்கு அழைப்புகளை கையாளும்.
+- அனைத்து கருவிகளையும் பட்டியலிடுதல். கருவிகளைப் பட்டியலிடுவதற்கான எல்லா முயற்சிகளையும் ஒரு செயல்பாடு கையாளும்.
+- அனைத்து கருவிகளையும் அழைத்தல். இங்கும், கருவிக்கான அழைப்புகளைக் கையாள ஒரே ஒரு செயல்பாடு மட்டுமே உள்ளது.
 
-இது குறைவான வேலை போல தான் தோன்றுகிறதா? எனவே ஒரு கருவியை பதிவு செய்வதற்குப் பதிலாக, எனக்கு தேவையானது அனைத்து கருவிகளையும் பட்டியல்செய்து உடனே கருவிக்கு அழைப்பை கையாள்வதே தான். 
+அப்படியென்றால், இது குறைவான வேலையாகத் தோன்றுகிறதல்லவா? ஒரு கருவியைப் பதிவு செய்வதற்குப் பதிலாக, எல்லா கருவிகளையும் பட்டியலிடும்போது அது பட்டியலில் இருப்பதையும், கருவியை அழைப்பதற்கான கோரிக்கை வரும்போது அது அழைக்கப்படுவதையும் உறுதிசெய்தால் போதும். 
 
-இப்போது கோடு எப்படி இருக்கும் என்று பார்ப்போம்:
+குறியீடு இப்போது எப்படி இருக்கிறது என்று பார்ப்போம்:
 
-**Python**
+**Python:** SDK 2.x-இல் (`mcp>=2.3.0,<3`)ஒத்திசைவற்ற ஹேண்ட்லர்களை
+`Server` கன்ஸ்ட்ரக்டருக்கு வழங்கவும். ஒவ்வொன்றும் ஒரு கோரிக்கைச் சூழலையும் வகைப்படுத்தப்பட்ட அளபுருக்களையும் பெறும்
+மேலும் முழுமையான முடிவு பொருளைத் திருப்பி வழங்கும். இந்தப் பயிற்சி காட்டுவது
+[பட்டியலிடும் ஹேண்ட்லர்](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+என்பதை. இதில் [TypeScript பட்டியலிடும் ஹேண்ட்லர்](#-3--handle-tool-listing) அதே
+பயிற்சியில் இடம்பெறுகிறது.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // பதிவு செய்யப்பட்ட கருவிகளின் பட்டியலை திருப்பி வழங்கவும்
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-இப்போது ஒரு செயல்பாடு அம்சங்களின் பட்டியலை திருப்பி தருகிறது. அறிமுகப்பட்ட கருவிகளின் ஒவ்வொரு நுழைவிலும் `name`, `description` மற்றும் `inputSchema` போன்ற புலங்கள் உள்ளன, இது திருப்புகை வகையை பின்பற்றுகிறது. இதனால் நமது கருவிகள் மற்றும் அம்ச வரைவுகளை வேறு இடங்களில் வைக்கலாம். நமது அனைத்து கருவிகளை ஒரு tools கோப்புறையில் உருவாக்கலாம் மற்றும் உங்கள் அனைத்து அம்சங்களுக்கும் அதே விதமாக உங்கள் திட்டம் இந்த மாதிரி அமைக்கலாம்:
+இந்த ஹேண்ட்லர்கள் கருவி வரையறைகளைத் திருப்பி வழங்குகின்றன. ஒவ்வொரு கருவிக்கும் ஒரு பெயரும் உள்ளீட்டு
+ஸ்கீமாவும் உள்ளன; Python பயிற்சியில் விளக்கமும் இடம்பெறுகிறது. வரையறைகளை
+தனிக் கோப்புறையில் வைக்கலாம். எடுத்துக்காட்டாக:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-இது சிறந்தது, நமது வரைவாறு நன்றாக சுத்தமாக தெரியும்.
+அருமை, இப்போது நமது கட்டமைப்பை மிகவும் நேர்த்தியாக அமைக்கலாம்.
 
-கருவிகளை அழைப்பது எப்படி, அதே யோசனை தானா, எது மாதிரியான கருவி என்றாலும் ஒரு ஹேன்ட்லர் கருவியை அழைக்கும், ஆம் அதுவே, இதோ அதன் கோடு:
+கருவிகளை அழைப்பது எப்படி? அதுவும் இதே யோசனையா—எந்தக் கருவியாக இருந்தாலும் அதை அழைக்க ஒரே ஹேண்ட்லர்? ஆம், சரியாகவே. அதற்கான குறியீடு இதோ:
 
-**Python**
+**Python:** பார்க்கவும் [அழைப்பு ஹேண்ட்லரை](#-4--handle-calling-a-tool) பயிற்சியில்.
+அது பெயரிடப்பட்ட கருவியைத் தேர்ந்தெடுத்து, அதன் ஆர்க்யூமெண்டுகளைச் சரிபார்த்து, கருவி முடிவைத் திருப்பி வழங்குகிறது.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools என்பது கருவி பெயர்களைக் கழுதைகளாக கொண்ட ஒரு அகராதி ஆகும்
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+இதில் [TypeScript எடுத்துக்காட்டு](#-3--handle-tool-listing) இரண்டு ஹேண்ட்லர்களும் உள்ளன: அது
+பெயரிடப்பட்ட கருவியைக் கண்டறிந்து, ஆர்க்யூமெண்டுகளைச் சரிபார்த்து, அதன் கால்பேக்கை அழைக்கிறது.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## சரிபார்ப்பின் மூலம் அணுகுமுறையை மேம்படுத்துதல்
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+கருவி ஹேண்ட்லர்களும் தங்களுக்குக் கிடைக்கும் ஆர்க்யூமெண்டுகளைச் சரிபார்க்க வேண்டும். இந்த எடுத்துக்காட்டில் Python
+Pydantic-ஐயும், TypeScript Zod-ஐயும் பயன்படுத்துகிறது. இதன் நோக்கம்:
+
+- ஒரு அம்சத்தை உருவாக்கும் தர்க்கத்தை (கருவி, வளம் அல்லது அறிவுறுத்தல்) அதற்கென உள்ள கோப்புறைக்கு நகர்த்துதல்.
+- உதாரணமாக, கருவியை அழைக்கக் கோரும் உள்வரும் கோரிக்கையைச் சரிபார்க்கும் வழியைச் சேர்த்தல்.
+
+### ஒரு அம்சத்தை உருவாக்குதல்
+
+அம்சங்களுக்குத் தேவையான புலங்கள் வெவ்வேறாக இருக்கும். இந்த [கருவிப் பயிற்சி](#-2--creating-a-tool)
+ஒரு `add` கருவியையும் அதன் உள்ளீட்டு ஸ்கீமாவையும் வரையறுக்கிறது. Python ஹேண்ட்லர் அதன்
+ஆர்க்யூமெண்டுகளை Pydantic மூலம் சரிபார்க்கிறது; சரிபார்ப்புப் பிழை
+அழைப்பு ஹேண்ட்லர் மூலம் கிளையன்ட்டுக்குத் தெரிவிக்கப்படுகிறது.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // செய்ய வேண்டியது கருவியை அழைக்கவும்,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-மேலே உள்ள கோட்டில், எது கருவி என்பதையும் எந்த புணர்ச்சிகளுடன் அழைக்கப்பட வேண்டும் என்பதையும் நாம் பிரித்து பார்ப்போம், பின்னர் கருவியை அழைப்பதில் முன்னேற வேண்டும்.
-
-## பரிசுத்தப்படுத்தல் மூலம் அணுகுமுறையை மேம்படுத்துதல்
-
-இப்போது வரை, கருவிகள், ஆதாரங்கள் மற்றும் ஊக்கங்களை சேர்க்க உங்கள் எல்லா பதிவுகளையும் இந்த இரண்டு ஹேன்ட்லர்களால் மாற்றலாம். இன்னும் என்ன செய்வது? நிச்சயமாகக் கருவி சரியான புணர்ச்சிகளுடன் அழைக்கப்படுவதை உறுதி செய்ய ஒரு வகையான பரிசுத்தப்படுத்தலைச் சேர்க்க வேண்டும். ஒவ்வொரு ரன்டைமும் இதற்கான தன்னுடைய தீர்வை கொண்டுள்ளது, உதாரணத்திற்கு Python பைடான்டிக் மற்றும் TypeScript Zod ஐப் பயன்படுத்துகிறது. நோக்கம் இதுதான்:
-
-- ஒரு அம்சத்தை (கருவி, ஆதாரம் அல்லது ஊக்கம்) உருவாக்குவதற்கான தர்க்கத்தை அதன் சொந்த கோப்புறைக்கு நகர்த்துதல்.
-- ஒரு வருகையை பரிசுத்தப்படுத்த வழி சேர்க்க, உதாரணத்திற்கு கருவி அழைப்பை பரிசுத்தப்படுத்த முடியுமென்பதை உறுதி செய்ய.
-
-### ஒரு அம்சம் உருவாக்கு
-
-ஒரு அம்சத்தை உருவாக்க, அந்த அம்சத்திற்கு ஒரு கோப்பை உருவாக்கி அதில் அவசியமான புலங்கள் இருக்க வேண்டும். கருவிகள், ஆதாரங்கள் மற்றும் ஊக்கங்களில் புலங்கள் கொஞ்சம் വ്യത്യस्थമായി இருக்கும்.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic மாதிரியை பயன்படுத்தி உள்ளீட்டை சரிபார்க்கவும்
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # செய்ய: Pydantic ஐச் சேர்க்கவும், ஆகையால் நாம் AddInputModel ஐ உருவாக்கி args ஐ சரிபார்க்கலாம்
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-இங்கு நாம் கீழ்க்காணும் செயல்களை செய்ய்கிறோம்:
+இதில் [TypeScript அழைப்பு ஹேண்ட்லர்](#-3--handle-tool-listing) உள்வரும் ஆர்க்யூமெண்டுகளை, கருவியின் Zod ஸ்கீமாவைப் பயன்படுத்திப் பாகுபடுத்தி, அதன் கால்பேக்கை இயக்குகிறது. இது
+சரிபார்ப்பையும் கருவித் தர்க்கத்தையும் சர்வரின் கோரிக்கை ஹேண்ட்லர்களிடமிருந்து
+தனியாகப் பிரிக்கிறது.
 
-- Pydantic `AddInputModel` ஐ schema.py கோப்பில் `a` மற்றும் `b` என்ற புலங்களுடன் உருவாக்கு.
-- வருகையை `AddInputModel` வகையாக பிரிக்க முயற்சி செய், அளவுகோல்களில் முரண்பாடு இருந்தால் இது தகரும்:
+## பயிற்சி: குறைந்தநிலை சர்வரை உருவாக்குதல்
 
-   ```python
-   # add.py
-    try:
-        # Pydantic மாடலை பயன்படுத்தி உள்ளீட்டை சரிபார்க்கவும்
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+இந்தப் பயிற்சியில், நாம் செய்யப்போவது:
 
-இந்த பிரிக்கைகலை கருவி அழைப்பில் அல்லது ஹேன்ட்லர் செயல்பாட்டில் வைக்கலாம்.
+1. கருவிகளைப் பட்டியலிடுவதையும் அழைப்பதையும் கையாளும் குறைந்தநிலை சர்வரை உருவாக்குதல்.
+1. மேலும் விரிவாக்கக்கூடிய கட்டமைப்பைச் செயல்படுத்துதல்.
+1. கருவி அழைப்புகள் சரியாகச் சரிபார்க்கப்படுவதை உறுதிசெய்ய சரிபார்ப்பைச் சேர்த்தல்.
 
-**TypeScript**
+### -1- ஒரு கட்டமைப்பை உருவாக்குதல்
 
-```typescript
-// சர்வர்.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-புறக்கணி
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// திட்டம்.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// சேர்க்க.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- அனைத்து கருவி அழைப்புக்களையும் கையாளும் ஹேன்ட்லரில், வருகையை கருவியின் வரையறுக்கப்பட்ட schema-படி பிரிக்க முயல்கிறோம்:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    அது நேர்ந்தால், உண்மையான கருவியை அழைக்க முன்னேறுவோம்:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-இப்போது இந்த அணுகுமுறை நன்றாக ஒருங்கிணைந்த வரைவாக்கத்தை உருவாக்குகிறது, *server.ts* என்பது கோரிக்கை கையாளிகளைக் இணைக்கும் மிகச் சிறிய கோப்பு மட்டுமே, மேலும் ஒவ்வொரு அம்சமும் அவருடைய சொந்த கோப்புறைகளில் இயங்குகிறது உதாரணத்திற்கு tools/, resources/ அல்லது /prompts.
-
-சிறப்பாக, அடுத்ததாக இதை கட்டமைக்க முயலுவோம்.
-
-## பயிற்சி: குறைந்த நிலை சர்வர் உருவாக்குதல்
-
-இந்த பயிற்சியில் நாம் பின்வருமாறு செய்கிறோம்:
-
-1. கருவிகள் பட்டியலிடும் மற்றும் கருவிகளை அழைக்கும் குறைந்த நிலை சர்வரை உருவாக்கு.
-1. நீங்கள் கட்டமைக்கக்கூடிய வரைவுருவை செயலாக்கு.
-1. உங்கள் கருவி அழைப்புகள் சரியான பரிசுத்தப்படுத்தப்பட்டுள்ளன என்பதை உறுதி செய்ய பரிசுத்தப்படுத்தலைச் சேர்க்கவும்.
-
-### -1- ஒரு வரைவுரு உருவாக்கு
-
-முதலில், நாம் அதிகமான அம்சங்களைச் சேர்ப்பதற்கு உதவும் வரைவுருவை கவனிக்க வேண்டும், இது இவ்வாறு இருக்கும்:
+மேலும் அம்சங்களைச் சேர்க்கும்போது விரிவாக்க உதவும் கட்டமைப்பை முதலில் கவனிக்க வேண்டும். அது இதுபோல் இருக்கும்:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-இப்போது நாமெளிமையுடன் tools கோப்புறையில் புதிய கருவிகளைச் சேர்க்கும் கட்டமைப்பு அமைத்துள்ளோம். resources மற்றும் prompts க்கும் துணை கோப்புறைகள் சேர்க்க விரும்பினால் இதைக் கடைபிடிக்கலாம்.
+இப்போது, tools கோப்புறையில் புதிய கருவிகளை எளிதாகச் சேர்க்க உதவும் கட்டமைப்பை அமைத்துவிட்டோம். வளங்கள் மற்றும் அறிவுறுத்தல்களுக்கான துணைக் கோப்புறைகளையும் இதேபோல் உருவாக்கலாம்.
 
-### -2- ஒரு கருவி உருவாக்குதல்
+### -2- ஒரு கருவியை உருவாக்குதல்
 
-அடுத்து ஒரு கருவி உருவாக்குதல் எப்படி என பார்ப்போம். முதலில் அதனை *tool* துணை கோப்புறையில் உருவாக்க வேண்டும் இவ்வாறாக:
+அடுத்து, ஒரு கருவியை உருவாக்குவது எப்படி என்று பார்ப்போம். முதலில், அதை அதன் *கருவி* துணைக் கோப்புறையில் இவ்வாறு உருவாக்க வேண்டும்:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic மாதிரியைப் பயன்படுத்தி உள்ளீட்டை சரிபார்க்கவும்
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # செய்யவேண்டியது: Pydantic ஐச் சேர்க்கவும், அதனால் நாம் AddInputModel உருவாக்கி args ஐ சரிபார்க்க முடியும்
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-இங்கு நாம் பெயர், விளக்கம் மற்றும் உள்ளீட்டு சரிபார்ப்பை Pydantic கொண்டு வரையறுக்கும் விதத்தை பார்க்கின்றோம் மற்றும் இந்த கருவி அழைக்கப்படும் போது அழைக்கப்படும் ஹேன்ட்லர் உண்மை ஆகும். இறுதியில் `tool_add` என்ற அகராதி அனைத்தும் உள்ளதாக்கப்படுகிறது.
+இதில் `add` அகராதியில் பெயர், விளக்கம், உள்ளீட்டு ஸ்கீமா, ஹேண்ட்லர் ஆகியவை உள்ளன.
 
-கூடவே, *schema.py* என்பது கருவி உள்ளீட்டு சரிபார்ப்பை வரையறுக்கும் கோப்பாகும்:
+மேலும் *schema.py* என்ற கோப்பும் உள்ளது; இது நமது கருவி பயன்படுத்தும் உள்ளீட்டு ஸ்கீமாவை வரையறுக்கிறது:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-மேலும் *__init__.py* ஐ நிரப்பி tools கோப்புறை ஒரு மாட்யூல் ஆக நடத்தப்படுவதை உறுதி செய்ய வேண்டும். கூடுதலாக, அதில் உள்ள உறுப்புகள் வெளியிடப்பட வேண்டும் இவ்வாறு:
+மேலும், *__init__.py* கருவிகள் கோப்புறை ஒரு மாட்யூலாகக் கருதப்படுவதை உறுதிசெய்ய வேண்டும். அதில் உள்ள மாட்யூல்களையும் பின்வருமாறு வெளிப்படுத்த வேண்டும்:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-நாம் அதிக கருவிகள் சேர்க்கும்போது இந்த கோப்பில் தொடர்ந்தும் சேர்க்கலாம்.
+மேலும் கருவிகளைச் சேர்க்கும்போது இந்தக் கோப்பிலும் சேர்த்துக்கொண்டே இருக்கலாம்.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-இங்கு சொத்துக்களை உடைய அகராதி ஒன்றை உருவாக்குகிறோம்:
+இங்கே, பண்புகளைக் கொண்ட அகராதியை உருவாக்குகிறோம்:
 
 - name, இது கருவியின் பெயர்.
-- rawSchema, இது Zod schema ஆகும், இது கருவி அழைப்புகளின் வருகைகளை பரிசுத்தப்படுத்த பயன்படுத்தப்படும்.
-- inputSchema, இவ்வளவு schema ஹேன்ட்லரால் பயன்படுத்தப்படும்.
-- callback, இது கருவியை அழைக்கப்பயன்படும்.
+- rawSchema, இது Zod ஸ்கீமா; இந்தக் கருவியை அழைப்பதற்கான உள்வரும் கோரிக்கைகளைச் சரிபார்க்க இது பயன்படும்.
+- inputSchema, கருவிகளைப் பட்டியலிடும்போது கிளையன்ட்களுக்கு அறிவிக்கப்படும் JSON ஸ்கீமா.
+- callback, கருவியை இயக்க இது பயன்படும்.
 
-மேலும் `Tool` உள்ளது, இது இந்த அகராதியை mcp சர்வர் ஹேன்ட்லர் ஏற்றுக்கொள்ளும் வகையாக மாற்ற கையாளப்படுகிறது மற்றும் இதோவையாக தெரிகிறது:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-மேலும் *schema.ts* உள்ளது, இது ஒவ்வொரு கருவிக்கும் உள்ளீட்டு schemas சேமிக்கும் இடமாகும், இங்கு தற்போது ஒரே schema உள்ளது, ஆனால் கருவிகள் அதிகரிக்கும் போது நாங்கள் கூடுதலாக நுழைவுகளைச் சேர்க்கலாம்:
+இந்த `schema.ts` கோப்பு உள்ளீட்டு ஸ்கீமாவை வரையறுக்கிறது:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-சிறப்பாக, அடுத்து நமது கருவிகளின் பட்டியலை கையாள்வோம்.
+இந்த `index.ts` கோப்பு சர்வருக்கான கருவிகளைத் தொகுக்கிறது:
 
-### -3- கருவி பட்டியலை கையாளு
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-அடுத்து நமது கருவிகளின் பட்டியலை கையாள, ஒரு கோரிக்கை ஹேன்ட்லரை அமைக்க வேண்டும். சர்வர் கோப்பில் இதைப் பின்வருமாறு சேர்க்க வேண்டும்:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+சரி, அடுத்து நமது கருவிகளைப் பட்டியலிடுவதைக் கையாள்வோம்.
+
+### -3- கருவிப் பட்டியலைக் கையாளுதல்
+
+அடுத்து, நமது கருவிகளின் பட்டியலைக் கையாள, அதற்கான கோரிக்கை ஹேண்ட்லரை அமைக்க வேண்டும். நமது சர்வர் கோப்பில் சேர்க்க வேண்டியது இதோ:
 
 **Python**
 
 ```python
-# குறுகியதற்காக குறியீடு省略ப்பட்டது
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-இங்கு, `@server.list_tools` என்ற டெக்கரேட்டரும், அதனை நடைமுறைப்படுத்தும் `handle_list_tools` செயல்பாடும் சேர்க்கப்பட்டுள்ளன. கடைசியில், ஒரு கருவிகளின் பட்டியலை உருவாக்க வேண்டும். ஒவ்வொரு கருவியும் பெயர், விளக்கம் மற்றும் inputSchema வைத்திருக்க வேண்டும்.   
+இங்கே, இந்தச் செயல்பாட்டைச் செயல்படுத்துகிறோம் `handle_list_tools` பின்னர் அதை சர்வருக்கு இவ்வாறு வழங்குகிறோம் `on_list_tools=handle_list_tools`. இந்தச் செயல்பாட்டில், கருவிகளின் பட்டியலை உருவாக்க வேண்டும். ஒவ்வொரு கருவிக்கும் பெயர், விளக்கம், உள்ளீட்டு ஸ்கீமா தேவை என்பதைக் கவனிக்கவும் (`input_schema` Python-இல், `inputSchema` wire-இல்). `convert_to_json` Pydantic மாதிரியை JSON ஸ்கீமாவாக மாற்றுகிறது. அதன் செயலாக்கத்திற்கு [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) ஐப் பார்க்கவும்.   
 
 **TypeScript**
 
-கருவிகள் பட்டியலைக் கையாள கோரிக்கை ஹேன்ட்லரை அமைக்க, சர்வர் மீது `setRequestHandler` க்கு பாஸ்பாடாக இது போன்ற schema வழங்க வேண்டும், இந்நிலையில் `ListToolsRequestSchema`. 
+பட்டியலிடும் ஹேண்ட்லரைப் பதிவு செய்ய `setRequestHandler` முறைச்சொல்லுடன் `"tools/list"` இதைப் பயன்படுத்தவும்:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// சுருக்கத்தில் குறியீடு விலக்கப்பட்டது
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // பதிவு செய்யப்பட்ட கருவிகளின் பட்டியலை திருப்பி கொடு
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-சிறப்பாக, இப்போது கருவிகளை பட்டியலிடும் பிரச்சனையை தீர்த்தோம், அடுத்து கருவிகளை அழைக்கும் விதமாக பார்ப்போம்.
+அருமை, இப்போது கருவிகளைப் பட்டியலிடும் பகுதியை முடித்துவிட்டோம். அடுத்து, கருவிகளை எப்படி அழைப்பது என்று பார்ப்போம்.
 
-### -4- கருவி அழைப்பை கையாளு
+### -4- ஒரு கருவி அழைப்பைக் கையாளுதல்
 
-கருவியை அழைக்கும் ஹேன்ட்லரை இன்னொரு முறையாக அமைக்க வேண்டும், இதில் எந்த அம்சத்தை எவ்வாறு அழைக்க வேண்டும் என்பது கோரிக்கையில் குறிப்பிடப்படும்.
+ஒரு கருவியை அழைக்க, மற்றொரு கோரிக்கை ஹேண்ட்லரை அமைக்க வேண்டும். இந்த முறை, எந்த அம்சத்தை அழைக்க வேண்டும், எந்த ஆர்க்யூமெண்டுகளுடன் அழைக்க வேண்டும் என்பதைக் குறிப்பிடும் கோரிக்கையைக் கையாள்வதில் கவனம் செலுத்துவோம்.
 
 **Python**
 
-`@server.call_tool` என்ற டெக்கரேட்டரை பயன்படுத்தி `handle_call_tool` என்ற செயல்பாட்டை நடைமுறைப்படுத்துவோம். இதில் கருவி பெயர், அதன் புணர்ச்சிகள் பிரிக்கப்பட்டு சரிபார்க்கப்பட வேண்டும். இந்த புணர்ச்சிகள் இந்த இடத்தில் அல்லது கருவியில் நேரடியாக பரிசுத்தப்படுத்தப்படலாம்.
+இது போன்ற ஒரு செயல்பாட்டைச் செயல்படுத்தி `handle_call_tool` அதை சர்வருக்கு இவ்வாறு வழங்குவோம் `on_call_tool=handle_call_tool`. அந்தச் செயல்பாட்டில், கருவியின் பெயரையும் அதன் ஆர்க்யூமெண்டையும் கண்டறிந்து, குறிப்பிட்ட கருவிக்கு அந்த ஆர்க்யூமெண்டுகள் சரியானவை என்பதை உறுதிசெய்ய வேண்டும். ஆர்க்யூமெண்டுகளை இந்தச் செயல்பாட்டிலோ அல்லது பின்னர் உண்மையான கருவியிலோ சரிபார்க்கலாம்.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools என்பது கருவி பெயர்களை விசைகளாக கொண்டு உள்ள ஒரு அகராதி
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # கருவியை அழைக்கவும்
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-இதோ நடந்துகொள்ளும் செயல்முறை:
+இதில் என்ன நடக்கிறது:
 
-- நமது கருவி பெயர் ஏற்கனவே உள்ளீட்டை வழங்கும் `name` என்ற இடத்தில் உள்ளது, புணர்ச்சிகள் `arguments` அகராதியில் உள்ளன.
+- கருவியின் பெயரும் அதன் ஆர்க்யூமெண்டுகளும் கோரிக்கை அளபுருக்களிலிருந்து வருகின்றன; `params.name` மேலும் `params.arguments`.
 
-- கருவி அழைக்கப்படுகிறது `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` என்பதை பயன்படுத்தி. புணர்ச்சிகளின் பரிசுத்தப்படுத்தல் `handler` சொத்தில் நடக்கும், அது செயல்பாடாக இருக்கிறது, தோல்வியுற்றால் தவறுஉருப்பை எழுப்பும். 
+- கருவி இவ்வாறு அழைக்கப்படுகிறது `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. ஆர்க்யூமெண்டுகளின் சரிபார்ப்பு, செயல்பாட்டைக் குறிக்கும் `handler` பண்பில் நடைபெறுகிறது; அது தோல்வியடைந்தால் விதிவிலக்கு எழுப்பப்படும். 
 
-இதோ, இப்போது குறைந்த நிலை சர்வரைப் பயன்படுத்தி கருவிகளை பட்டியலிடுவதும் அழைப்பதின் முழுமையான புரிதல் உள்ளது.
+இதோ, குறைந்தநிலை சர்வரைப் பயன்படுத்தி கருவிகளைப் பட்டியலிடுவதும் அழைப்பதும் எப்படி என்பதை இப்போது முழுமையாகப் புரிந்துகொண்டோம்.
 
-முழு உதாரணம் இதோ காண்க: [full example](./code/README.md)
+இங்கே உள்ள [முழுமையான எடுத்துக்காட்டைப்](./code/README.md) பார்க்கவும்
 
-## பணிகள்
+## பணி
 
-இனி நீங்கள் பெற்றுள்ள கோட்டை சிறிது கருவிகள், ஆதாரங்கள் மற்றும் ஊக்கங்களுடன் விரிவுபடுத்தி, tools கோப்புறையில் மட்டும் கோப்புகளை சேர்த்தால் போதும் என்பதைக் கவனியுங்கள்.
+tools கோப்புறையிலும் அதன் index-இலும் ஒரு கருவியைச் சேர்க்கவும். வளங்கள் அல்லது அறிவுறுத்தல்களுக்கு,
+அதற்குரிய ஹேண்ட்லர்களையும் பதிவுகளையும் சேர்க்கவும்.
 
-*ஏதாவது தீர்வு இல்லை*
+இவற்றைத் தொடக்கமாகப் பயன்படுத்தவும் [முழுமையான எடுத்துக்காட்டுகளை](./code/README.md) .
 
-## சாராம்சம்
+## சுருக்கம்
 
-இந்த அத்தியாயத்தில் குறைந்த நிலை சர்வர் அணுகுமுறை எப்படி வேலை செய்கிறது, அதை வைத்து எளிமையான வரைவுருவை எவ்வாறு உருவாக்க முடியும் என்பதைப் பார்த்தோம். பரிசுத்தப்படுத்தலை பற்றியும் விவாதித்து, உள்ளீட்டு பார்வையீட்டிற்கு schema உருவாக்கும் validation நூலகங்களைப் பயன்படுத்துவது எப்படி என்பதைக் கற்றுக்கொண்டீர்கள்.
+இந்த அத்தியாயத்தில், குறைந்தநிலை சர்வர் அணுகுமுறை எவ்வாறு செயல்படுகிறது, மேலும் தொடர்ந்து விரிவாக்கக்கூடிய நேர்த்தியான கட்டமைப்பை உருவாக்க அது எவ்வாறு உதவும் என்பதைப் பார்த்தோம். சரிபார்ப்பைப் பற்றியும் கலந்துரையாடினோம்; உள்ளீடுகளைச் சரிபார்க்கும் ஸ்கீமாக்களை உருவாக்க சரிபார்ப்பு நூலகங்களை எவ்வாறு பயன்படுத்துவது என்றும் கற்றுக்கொண்டீர்கள்.
 
-## அடுத்தது என்ன
+## உங்கள் புரிதலைச் சரிபார்க்கவும்
 
-- அடுத்து: [எளிய அங்கீகாரம்](../11-simple-auth/README.md)
+குறைந்தநிலை ஹேண்ட்லரில் ஆர்க்யூமெண்டுகளை ஏன் சரிபார்க்க வேண்டும்? அழைப்பாளர் தவறான உள்ளீட்டை அனுப்பக்கூடும்;
+அது அறிவிக்கப்பட்ட ஸ்கீமாவுடன் பொருந்தும் என்று கருதாமல், ஹேண்ட்லர் அதை நிராகரிக்க வேண்டும்.
+
+## அடுத்து என்ன
+
+திரும்பிச் செல்லவும் [கற்றல் பாதைக்கு](../README.md#your-learning-path) அல்லது இதை ஆராயவும்
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

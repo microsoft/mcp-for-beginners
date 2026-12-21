@@ -1,83 +1,93 @@
-# Örnek
+# TypeScript ile pratik sunucu
 
-Bu, bir MCP Sunucusu için Typescript örneğidir
+Bu ders şunları hedefler: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-İşte bir araç oluşturma örneği:
+Node.js kullanın `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, ve Zod
+`4.6.7`. Bu,
+[pratik uygulama dersi](../../README.md), kurulum ve indirmeler hariç tahmini süre 60–120
+dakikadır. Temel TypeScript ve MCP araçlarını bilin.
+Sunucuyu oluşturup çalıştıracak, tür güvenli aracını ve kaynağını kullanacak ve
+hangi yanıtların simüle edildiğini belirleyeceksiniz.
+SDK, sunucuyu oluşturmak için kullanılan kütüphanedir. Kaynak şablonu,
+değişken bir bölüm içeren adresleri tanımlar; doğrulama ise araç bağımsız değişkenlerinin türlerini denetler.
+İzleme olayları, programın neler olduğunu kaydetmek için gönderdiği iletilerdir.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) tür belirtilmiş araç kaydını, doğrulamayı,
+izleme olaylarını ve `test://{query}` kaynak şablonunu gösterir. Onun `demo-model`
+tamamlama ve arama sonuçları simüle edilmiştir; sağlayıcı kimlik bilgileri
+gerekmez. Tamamlama seçenekleri gerçek bir akış veya model
+üretimi uygulaması değildir.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Yükleme, derleme ve çalıştırma
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+Bu dizinden:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Kurulum
-
-Aşağıdaki komutu çalıştırın:
-
-```bash
-npm install
-```
-
-## Çalıştırma
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Feragatname**:  
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba gösterilse de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+Sunucu, bir istemciyle standart giriş/çıkış üzerinden iletişim kurmayı bekler (stdio).
+`serveStdio` geçerli protokolü başlatmak ve eski bağlantı
+açılışlarını reddetmek için kullanır. Günlükler standart hataya (stderr)yazılır; standart çıktıya (stdout),
+değil; standart çıktı protokol iletilerini taşır.
+Durdurmak için Ctrl+C tuşlarına basın. Inspector olmadan denemek için sunucuyu durdurup
+aşağıdaki ortak testleri çalıştırın; testler kendi sunucularını başlatır.
+
+## Her iki Node uygulamasını da test edin
+
+Ortak test paketi şurada bulunur:
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+İstemci bağımlılığını da yükleyin:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Keşif, istemcinin sunucunun neleri desteklediğini öğrenmesini sağlar. Dört denetim
+her iki sunucuyu başlatır; keşif, araç ve kaynak işlemlerini, geçersiz modelleri
+ve desteklenmeyen sürümleri kapsar. Ayrıca
+sonuç ve önbellek meta verilerini inceler: önbellek meta verileri, bir sonucun
+saklanıp yeniden kullanılabileceğini belirtir.
+Dört testin geçmesini ve hiç hata olmamasını bekleyin. Bir bağımlılık eksikse,
+şunun `npm ci` her iki dizinde de başarıyla çalıştığını kontrol edin. Derleme eksikse yeniden çalıştırın
+`npm run build` bu dizinde.
+
+## Derlenmiş sunucuyu inceleyin
+
+Önce [Inspector CLI kurulum](../../README.md#inspector-cli-setup) adımını tamamlayın:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Örnekte HTTP dinleyicisi veya OAuth uygulaması yoktur. OAuth, hizmetlere
+erişim izni vermeye yönelik bir çerçevedir. Bu alt süreç aktarımını
+kimlik doğrulaması olmayan bir uzak hizmet olarak sunmayın.
+
+## Kontrol edin ve devam edin
+
+Tür belirtilmiş `completion` kaydını şurada bulun: [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Bir modelle iletişim kurmadan ne döndürür?
+
+Sunucu, tür belirtilmiş araç kaydı kullanır ve girdileri doğrular. Tamamlama
+ve kaynak sonuçları simüle edilir; herhangi bir sağlayıcıyla iletişim kurulmaz. Şuraya dönün:
+[ders alıştırması](../../README.md#exercise) ya da deneyin
+[sayfalandırma](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,69 +1,100 @@
 # Weather MCP サーバー
 
-これは、モックレスポンスを使用した天気ツールを実装するPythonのサンプルMCPサーバーです。自身のMCPサーバーの足がかりとして利用できます。以下の機能が含まれています：
+型付きツール、リソース、プロンプトについて学びます。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython を使用 **3.13.17**, MCP SDK **2.3.0**, 任意の debugpy **1.8.22**,
+および任意の Inspector を使用します。 **2.18.0**. 天気データは決定論的なフィクスチャであり、
+実際の予報ではありません。外部の天気アカウントは必要ありません。
 
-- **Weather Tool**：指定された場所に基づいてモックされた天気情報を提供するツール。
-- **Agent Builderとの接続**：テストやデバッグのためにMCPサーバーをAgent Builderに接続できる機能。
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector)でのデバッグ**：MCP Inspectorを使用してMCPサーバーをデバッグできる機能。
+これは、 [ラボ 3](../../README.md)の実行可能な補足資料です。ツールは
+天気を検索し、リソースはフィクスチャについて説明し、プロンプトはモデルに再利用可能なリクエストを
+提供します。
 
-## Weather MCPサーバーテンプレートの始め方
+## インストールして実行する
 
-> <strong>前提条件</strong>
->
-> ローカル開発環境でMCPサーバーを実行するには、以下が必要です：
->
-> - [Python](https://www.python.org/)
-> - (*任意 - uvを利用する場合*) [uv](https://github.com/astral-sh/uv)
-> - [Pythonデバッガー拡張機能](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+PowerShell でこのディレクトリから実行します。
 
-## 環境の準備
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-このプロジェクトの環境設定には2つの方法があります。お好みに応じていずれかを選択してください。
+サーバーを起動したままにします。エンドポイントは `http://127.0.0.1:3001/mcp`.
+代わりに stdio を使う場合は、 `& $python .\src\__init__.py stdio` MCP クライアント経由で実行します。
+stdout はプロトコルメッセージ専用です。終了したら HTTP サーバーを
+Ctrl+C で停止します。
 
-> 注意：仮想環境を作成した後、VSCodeまたはターミナルを再読み込みして仮想環境のPythonが使用されるようにしてください。
+uv の場合は、 `UV_PROJECT_ENVIRONMENT` などの短い専用パスに設定します。
+`$env:TEMP\mcp10-weather-uv`。コミット済みの推移的依存関係の解決を使用するには、
+`uv sync --frozen --extra dev
+--python 3.13.17`を実行してから、 `uv run --frozen python src/__init__.py http`.
+モジュールのセットアップとプラットフォームに関する注意事項は、 [こちらを参照してください。](../../../README.md#install-and-test-the-complete-module).
 
-| 方法 | 手順 |
-| -------- | ----- |
-| `uv`を使用 | 1. 仮想環境を作成：`uv venv` <br>2. VSCodeコマンド「***Python: Select Interpreter***」を実行し、作成した仮想環境のPythonを選択 <br>3. 依存関係（開発依存を含む）をインストール：`uv pip install -r pyproject.toml --extra dev` |
-| `pip`を使用 | 1. 仮想環境を作成：`python -m venv .venv` <br>2. VSCodeコマンド「***Python: Select Interpreter***」を実行し、作成した仮想環境のPythonを選択<br>3. 依存関係（開発依存を含む）をインストール：`pip install -e .[dev]` | 
+## すべての機能を試す
 
-環境設定後は、ローカル開発機でAgent BuilderをMCPクライアントとして使用してサーバーを起動できます：
-1. VS Codeのデバッグパネルを開きます。`Debug in Agent Builder`を選択するか、`F5`キーを押してMCPサーバーのデバッグを開始します。
-2. Microsoft Foundry Toolkit Agent Builderで、`gpt-5.1`などのアクティブなFoundryデプロイメントを選択し、`What is the weather in Shanghai?`と入力します。サーバーへの接続が自動的に行われます。
-3. `Run`をクリックしてプロンプトでサーバーをテストします。
+共有の Inspector セットアップに [従って](../../../inspector/README.md) 、
+古い Inspector 2.0 の依存関係バンドルをインストールしないでください。これは任意であり、サーバーの実行時依存関係には
+含まれません。
 
-<strong>おめでとうございます</strong>！Agent BuilderをMCPクライアントとして使用し、ローカル開発機上でWeather MCPサーバーが正常に起動しました。
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| 操作 | 入力 | 期待される結果 |
+| --- | --- | --- |
+| `server/discover` | 引数なし | 次を含む `2026-07-28` およびサーバーの識別情報 |
+| `tools/list` | 引数なし | `get_weather` 入力スキーマと出力スキーマを含む |
+| `tools/call` | `get_weather`、シアトル | `temperature_c: 21`, `condition: Sunny`、および合成データのソース |
+| `resources/read` | `weather://guide` | フィクスチャデータについて説明 |
+| `prompts/get` | `weather_report`、シアトル | 合成データに関する注意事項 |
 
-## テンプレートに含まれるもの
+リソースを読み取る前に、リソースとプロンプトを一覧表示します。場所が空の場合は、
+を含むツールの結果が返されます `isError: true`。リソースが見つからない場合は JSON-RPC エラー
+`-32602`。SDK は必須の `resultType`、識別情報のメタデータ、および
+キャッシュヒントを、プロトコルのシリアライズを独自に実装せずに提供します。
 
-| フォルダー / ファイル | 内容                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | デバッグ用のVSCodeファイル                   |
-| `.aitk`      | Microsoft Foundry Toolkitの設定                |
-| `src`        | weather mcp サーバーのソースコード   |
+Agent Builder の場合は、ローカルの Streamable HTTP エンドポイントを手動で追加し、
+利用可能なデプロイを自分で選択します。 `.aitk` 設定や自動
+接続は提供されません。クラウドでホストされたエージェントから、ループバックサーバーにはアクセスできません。
 
-## Weather MCPサーバーのデバッグ方法
+## デバッグとテスト
 
-> 注意：
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector)はMCPサーバーのテストやデバッグ用のビジュアル開発ツールです。
-> - すべてのデバッグモードはブレークポイントをサポートしており、ツールの実装コードにブレークポイントを追加できます。
+既存のリスナーを停止し、VS Code でこの環境を選択して、次を起動します。
 
-| デバッグモード | 説明 | デバッグ手順 |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Microsoft Foundry Toolkit経由でAgent Builder内のMCPサーバーをデバッグします。 | 1. VS Codeのデバッグパネルを開きます。`Debug in Agent Builder`を選択し、`F5`キーを押してMCPサーバーのデバッグを開始します。<br>2. `gpt-5.1`などのアクティブなFoundryデプロイメントを選択し、「What is the weather in Shanghai?」と入力します。サーバーへの接続が自動的に行われます。<br>3. `Run`をクリックしてプロンプトでサーバーをテストします。 |
-| MCP Inspector | MCP Inspectorを使ってMCPサーバーをデバッグします。 | 1. [Node.js](https://nodejs.org/)をインストール<br>2. Inspectorをセットアップ：`cd inspector` && `npm install` <br>3. VS Codeのデバッグパネルを開き、`Debug SSE in Inspector (Edge)`または`Debug SSE in Inspector (Chrome)`を選択。F5を押してデバッグを開始。<br>4. MCP Inspectorがブラウザで起動したら、`Connect`ボタンをクリックしてこのMCPサーバーに接続。<br>5. その後、`List Tools`でツールを選択し、パラメーターを入力して`Run Tool`でサーバーコードのデバッグが可能です。<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## デフォルトポートとカスタマイズ
+Python Debugger を `127.0.0.1:5678`にアタッチし、 `get_weather`,
+にブレークポイントを設定して、Inspector を別途接続します。事前設定済みの複合起動プロファイルはありません。自動検証を行うには、
+をインストールします。
+[モジュールルートのテスト環境](../../../README.md#install-and-test-the-complete-module),
+をインストールした後、モジュールディレクトリから次を実行します。
 
-| デバッグモード | ポート | 定義ファイル | カスタマイズ方法 | 備考 |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | 上記ポートを変更するには、[launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json)を編集 | なし |
-| MCP Inspector | 3001 (サーバー); 5173と3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | 上記ポートを変更するには、[launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)、[tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)、[\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)、[mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json)を編集 | なし |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## フィードバック
+テストでは、実際の SDK を介して天気ツール、リソース、プロンプトを検証します。
+ビジュアルデバッグと Agent Builder への接続には、対話形式での確認が必要です。
 
-このテンプレートに関するフィードバックや提案があれば、[Microsoft Foundry Toolkit GitHubリポジトリ](https://github.com/microsoft/vscode-ai-toolkit/issues)でIssueを開いてください。
+## HTTP を安全に設定する
+
+起動前に `PORT` を設定して別のポートを選び、クライアントの URL を更新します。
+サーバーが受け入れるのは、対応するループバックの Host/Origin のみです。
+認証はありません。トンネル経由で公開したり、パブリックにバインドしたりしないでください。
+本番環境での認可、TLS、分離、ユーザーごとの権限については、
+「 [デプロイ境界](../../../README.md#connect-and-deploy-safely).
+
+## トラブルシューティング
+
+- ポート 3001 が使用中でリスナーを起動できない場合は、他のサーバーを停止するか、
+  を設定し、 `PORT` クライアントの URL を更新してください。
+- Inspector が接続できない場合は、サーバーが起動していること、および
+  ループバック URL には HTTP、Python コマンドには stdio を選択していることを確認してください。
+- ツールが無効な場所を報告する場合は、120 文字以内の空でない文字列を
+  指定してください。リソースが見つからない場合はプロトコルエラーであり、天気データではありません。
+
+「 [ラボ 3 に戻る](../../README.md).
 
 ---
 

@@ -1,82 +1,107 @@
-# Ausführen dieses Beispiels
+# Dieses Beispiel ausführen
 
-Es wird empfohlen, `uv` zu installieren, aber es ist nicht zwingend erforderlich. Siehe [Anleitung](https://docs.astral.sh/uv/#highlights).
+Diese Lektion richtet sich nach der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+## Das lernst du
+
+Einen Server starten und sein Tool, seine Ressource und seine Eingabeaufforderung untersuchen.
+
+## Voraussetzungen
+
+Du benötigst [Node.js](https://nodejs.org/) 26.14.0 LTS, das `npm` und `npx`. Verwende eine unterstützte LTS-Version.
+Dieses Beispiel begleitet [deinen ersten Server](../../README.md). Es stellt ein
+Additions-Tool, eine Begrüßungsressource und eine Code-Review-Eingabeaufforderung bereit. Führe die Befehle
+unten in diesem Verzeichnis aus.
+
+## Konzepte
+
+Ein Tool führt eine Aktion aus, eine Ressource stellt Daten bereit und eine Eingabeaufforderung liefert eine
+wiederverwendbare Nachricht. Stdio überträgt MCP-Nachrichten über die Standardeingabe und -ausgabe eines
+Prozesses.
 
 ## -1- Abhängigkeiten installieren
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- Beispiel ausführen
+## -2- Beispiel erstellen
 
 ```bash
 npm run build
 ```
 
+Dadurch wird `src/index.ts` kompiliert. `build/index.js`.
+
+## -3- Beispiel ausführen
+
+```bash
+npm start
+```
+
+Der Server verwendet den Stdio-Transport, gibt daher nichts aus und wartet auf einen Client über stdin. Drücke `Ctrl+C` um ihn zu beenden.
+
 ## -4- Beispiel testen
 
-Während der Server in einem Terminal läuft, öffnen Sie ein weiteres Terminal und führen Sie den folgenden Befehl aus:
+Der Server aus Schritt 3 muss nicht weiterlaufen: Der Inspector startet eine eigene Kopie des Servers. Führe den folgenden Befehl aus:
 
 ```bash
 npm run inspector
 ```
 
-Dies sollte einen Webserver mit einer visuellen Oberfläche starten, die es Ihnen ermöglicht, das Beispiel zu testen.
+Dadurch sollte ein Webserver mit einer visuellen Oberfläche gestartet werden, über die du das Beispiel testen kannst.
 
-Sobald der Server verbunden ist:
+Sobald die Verbindung zum Server hergestellt ist:
 
-- Versuchen Sie, Werkzeuge aufzulisten und führen Sie `add` aus, mit den Argumenten 2 und 4. Sie sollten 6 als Ergebnis sehen.
-- Gehen Sie zu Ressourcen und Ressourcenvorlagen und rufen Sie "greeting" auf. Geben Sie einen Namen ein, und Sie sollten eine Begrüßung mit dem von Ihnen angegebenen Namen sehen.
+- Versuche, die Tools aufzulisten, und führe `add`mit den Argumenten 2 und 4 aus. Als Ergebnis solltest du 6 erhalten.
+- Gehe zu den Ressourcen und Ressourcenvorlagen und wähle `greeting`aus. Gib einen Namen ein. Daraufhin solltest du eine Begrüßung mit dem von dir angegebenen Namen sehen.
+- Gehe zu den Eingabeaufforderungen und wähle `review-code`aus. Gib etwas Code ein. Daraufhin solltest du eine Eingabeaufforderung sehen, in der du gebeten wirst, ihn zu überprüfen.
 
 ### Testen im CLI-Modus
 
-Der von Ihnen gestartete Inspector ist tatsächlich eine Node.js-Anwendung, und `mcp dev` ist ein Wrapper dafür.
-
-Sie können ihn direkt im CLI-Modus starten, indem Sie den folgenden Befehl ausführen:
+Der Inspector, den du ausgeführt hast, ist eine Node.js-App. Du kannst ihn auch im CLI-Modus starten, indem du den folgenden Befehl ausführst:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-Dies wird alle im Server verfügbaren Werkzeuge auflisten. Sie sollten die folgende Ausgabe sehen:
+Damit werden die Tools des Servers aufgelistet. Die Ausgabe enthält ein `add` Tool mit numerischen
+`a` und `b` Eingaben, ähnlich wie im folgenden Beispiel; es können zusätzliche Metadaten angezeigt werden:
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-Um ein Werkzeug aufzurufen, geben Sie Folgendes ein:
+Gib zum Aufrufen eines Tools Folgendes ein:
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Sie sollten die folgende Ausgabe sehen:
+Der zurückgegebene Text enthält `3`, ähnlich wie im folgenden Beispiel; es können zusätzliche Metadaten
+angezeigt werden:
 
 ```text
 {
@@ -85,16 +110,55 @@ Sie sollten die folgende Ausgabe sehen:
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+Gib zum Lesen der Begrüßungsressource Folgendes ein:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+Der zurückgegebene Inhalt enthält eine Begrüßung, ähnlich wie im folgenden Beispiel; es können zusätzliche
+Metadaten angezeigt werden:
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> Es ist normalerweise viel schneller, den Inspector im CLI-Modus auszuführen als im Browser.
-> Lesen Sie mehr über den Inspector [hier](https://github.com/modelcontextprotocol/inspector).
+> Weitere Informationen zum [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Fehlerbehebung
+
+Wenn deine npm-Registry Inspector 2.18.0 nicht finden kann, verwende die
+[Anleitung zum Erstellen aus dem Quellcode](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+um stattdessen die CLI zu erstellen. Die aus dem Quellcode erstellte CLI ist von der Weboberfläche unabhängig.
+
+## Überprüfe dein Verständnis
+
+Muss der Server aus Schritt 3 weiterlaufen, damit Inspector funktioniert? Nein. Inspector
+startet einen eigenen Server.
+
+## Zusammenfassung
+
+Der Server stellt über stdio ein Tool, eine Ressourcenvorlage und eine Eingabeaufforderung bereit.
+
+## Wie geht es weiter?
+
+Fahre fort mit [deinem ersten Client](../../../02-client/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

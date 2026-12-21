@@ -112,11 +112,11 @@ elimina sus encabezados de encuadre entrantes para que `fetch` encuadre el sigui
 
 ## Inspector y procedencia del código fuente
 
-Usa los comandos de Inspector 2.17.0 del README del lenguaje. Selecciona explícitamente el modo moderno
-: el modo predeterminado de Inspector es el heredado. `tools/list` debería mostrar
-`create_basket` y `add_document`; `tools/call create_basket` devuelve un manejador.
-Un comando de Inspector inicia un proceso STDIO nuevo, por lo que un manejador no persiste
-entre invocaciones CLI independientes. Usa el cliente SDK o las pruebas para ese flujo.
+Usa los comandos de Inspector 2.18.0 del README del lenguaje. Selecciona el modo moderno
+explícitamente: el modo predeterminado de Inspector es el heredado. `tools/list` debería mostrar
+`create_basket` y `add_document`; `tools/call create_basket` devuelve un handle.
+Un comando de Inspector inicia un nuevo proceso STDIO, por lo que un handle no perdura
+entre invocaciones independientes de la CLI. Usa el cliente del SDK o las pruebas para ese flujo.
 
 Fuentes de las API:
 

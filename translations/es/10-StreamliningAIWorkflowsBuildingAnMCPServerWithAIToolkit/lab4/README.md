@@ -16,11 +16,11 @@ y aprovisionamiento en la nube.
 
 ## Requisitos previos
 
-Complete [Laboratorios 1-3](../README.md#learning-path). Instale CPython **3.13.17**
-y Git. El lanzamiento real del editor además requiere VS Code o VS Code
-Insiders y la aprobación explícita del operador. La depuración usa debugpy opcional
-**1.8.22** y [Inspector **2.17.0**](../inspector/README.md).
-No se requiere suscripción al modelo para las pruebas.
+Completa [Laboratorios 1-3](../README.md#learning-path). Instala CPython **3.13.17**
+y Git. El inicio del editor propiamente dicho también requiere VS Code o VS Code
+Insiders y aprobación explícita del operador. La depuración usa debugpy opcional
+**1.8.22** y [Inspector **2.18.0**](../inspector/README.md).
+No se requiere una suscripción a un modelo para las pruebas.
 
 ## Diseñar las herramientas
 

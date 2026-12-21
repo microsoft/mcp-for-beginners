@@ -1,4 +1,35 @@
-# Praktik Terbaik Keamanan MCP - Pembaruan September 2026
+# Referensi cepat keamanan MCP
+
+Pelajaran ini ditujukan pada [spesifikasi MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Tingkat:** Referensi tingkat menengah. **Estimasi waktu:** 30 menit, tidak termasuk
+penyiapan.
+
+**Prasyarat:** Selesaikan pelajaran [keamanan](./README.md) terlebih dahulu. Sebuah
+Token **audiens** menunjukkan layanan yang ditujukan untuknya; **cakupannya**
+menyebutkan operasi yang diizinkan. Lihat [istilah tingkat lanjut](./README.md#terms-for-the-advanced-references)
+untuk terminologi OAuth dan permintaan.
+
+## Tujuan pembelajaran
+
+Setelah membaca referensi ini, Anda akan dapat:
+
+- Identifikasi pemeriksaan autentikasi, otorisasi, dan penanganan input untuk suatu alat.
+- Jelaskan mengapa handle status atau filter konten tidak memberikan izin.
+
+## Cara menggunakan referensi ini
+
+Untuk tinjauan awal, fokuslah pada kontrol wajib, validasi input,
+autentikasi, dan status aplikasi. Bagian lainnya merupakan ide opsional
+untuk deployment yang lebih kompleks, bukan daftar produk yang harus Anda instal.
+Misalnya, jika suatu alat membaca file, periksa apakah pemanggil diizinkan membaca file tersebut
+dan apakah jalur hasil resolusi tetap berada di dalam direktori yang diizinkan.
+
+**Periksa:** Apakah handle file yang tidak dapat diprediksi cukup untuk mengotorisasi pembacaan?
+Tidak. Verifikasi pemanggil dan aksesnya ke file tertentu tersebut pada setiap permintaan.
+Gunakan [referensi kontrol](./mcp-security-controls.md) untuk peninjauan yang lebih mendalam.
 
 Panduan komprehensif ini menguraikan praktik terbaik keamanan penting untuk
 mengimplementasikan sistem Model Context Protocol (MCP) berdasarkan
@@ -6,31 +37,61 @@ mengimplementasikan sistem Model Context Protocol (MCP) berdasarkan
 mengatasi baik kekhawatiran keamanan tradisional maupun ancaman
 khusus AI yang unik untuk implementasi MCP.
 
+Gunakan [MCP `2026-07-28` spesifikasi](https://modelcontextprotocol.io/specification/2026-07-28/),
+[persyaratan otorisasi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+dan [panduan keamanan resmi](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+sebagai sumber persyaratan protokol.
+
+## Model permintaan saat ini
+
+Sertakan versi protokol yang dicadangkan, identitas klien, dan kapabilitas dalam
+`_meta` pada setiap permintaan. HTTP juga mewajibkan `MCP-Protocol-Version`,
+`Mcp-Method`, serta `Mcp-Name` untuk operasi bernama. Gunakan `server/discover`;
+tidak ada handshake atau sesi protokol. Validasi Host dan Origin sebelum
+melakukan dispatch. Gunakan `resultType` serta petunjuk cache privat untuk data yang bergantung pada pemanggil.
+
+Gunakan MRTR untuk input tambahan, lakukan otorisasi ulang pada setiap percobaan ulang, dan kaitkan objek terlindungi
+`requestState` ke prinsipal, operasi, dan masa kedaluwarsanya. Perlakukan keluaran alat dan
+teks sumber daya sebagai data yang tidak tepercaya. Gunakan argumen eksplisit dan
+handle yang terikat pada prinsipal, bukan koneksi, untuk status aplikasi. Lihat
+[daftar periksa model permintaan lengkap](./README.md#secure-the-current-request-model)
+serta [contoh otorisasi](./samples/cimd-dcr-auth/README.md).
+
 ## Persyaratan Keamanan Kritis
 
 ### Kontrol Keamanan Wajib (Persyaratan HARUS)
 
-1. **Validasi Token**: Server MCP **TIDAK BOLEH** menerima token apa pun yang tidak secara eksplisit diterbitkan untuk server MCP itu sendiri
-2. **Verifikasi Otorisasi**: Server MCP yang mengimplementasikan otorisasi **HARUS** memverifikasi SEMUA permintaan masuk dan **TIDAK BOLEH** menggunakan sesi untuk autentikasi  
-3. **Persetujuan Pengguna**: Server proxy MCP yang menggunakan ID klien pihak ketiga statis **HARUS** mendapatkan persetujuan eksplisit untuk setiap klien MCP sebelum meneruskan alur otorisasi
-4. **Keamanan Handle Status**: Server MCP **TIDAK BOLEH** menganggap kepemilikan
-	handle status aplikasi sebagai autentikasi dan **HARUS** mengotorisasi setiap
-	permintaan yang menggunakan handle tersebut
+1. **Validasi Token**: server MCP **TIDAK BOLEH** menerima token apa pun yang tidak secara eksplisit diterbitkan untuk server MCP itu sendiri
+2. **Verifikasi Otorisasi**: server MCP yang mengimplementasikan otorisasi **WAJIB** memverifikasi SEMUA permintaan masuk
+3. **Persetujuan Pengguna**: server proxy MCP yang menggunakan ID klien pihak ketiga statis **WAJIB** memperoleh persetujuan eksplisit untuk setiap klien MCP sebelum meneruskan alur otorisasi
+4. **Keamanan Handle Status**: server MCP **TIDAK BOLEH** memperlakukan kepemilikan sebuah
+	handle status aplikasi sebagai autentikasi dan **WAJIB** mengotorisasi setiap
+	permintaan yang menggunakannya
 
 ## Praktik Keamanan Inti
 
 ### 1. Validasi & Sanitasi Masukan
-- **Validasi Masukan Menyeluruh**: Validasi dan sanitasi semua masukan untuk mencegah serangan injeksi, masalah deputi bingung, dan kerentanan injeksi prompt
-- **Penegakan Skema Parameter**: Terapkan validasi skema JSON yang ketat untuk semua parameter alat dan masukan API
-- **Penyaringan Konten**: Gunakan Microsoft Prompt Shields dan Azure Content Safety untuk menyaring konten berbahaya dalam prompt dan respons
-- **Sanitasi Keluaran**: Validasi dan sanitasi semua keluaran model sebelum disajikan ke pengguna atau sistem hilir
+- **Validasi Input**: Validasi argumen alat terhadap skema dan aturan bisnis. Perlakukan konten yang diambil sebagai tidak tepercaya; validasi saja tidak dapat mencegah setiap injeksi prompt.
+- **Penegakan Skema Parameter**: Terapkan validasi skema JSON yang ketat untuk semua parameter alat dan input API
+- **Pemfilteran Konten**: Gunakan alat deteksi seperti Microsoft Prompt Shields dan Azure Content Safety jika sesuai; hasil yang lolos tidak menjamin konten aman
+- **Sanitasi Output**: Validasi dan sanitasi semua output model sebelum menyajikannya kepada pengguna atau sistem hilir
 
 ### 2. Keunggulan Autentikasi & Otorisasi  
-- **Penyedia Identitas Eksternal**: Delegasikan autentikasi ke penyedia identitas yang sudah mapan (Microsoft Entra ID, penyedia OAuth 2.1) daripada mengimplementasikan autentikasi kustom
-- **Registrasi Klien**: Utamakan Dokumen Metadata ID Klien atau pra-registrasi; gunakan Registrasi Klien Dinamis yang sudah usang hanya untuk kompatibilitas
-- **Izin Terperinci**: Terapkan izin granular spesifik alat mengikuti prinsip hak istimewa paling sedikit
-- **Manajemen Siklus Hidup Token**: Gunakan token akses berumur pendek dengan rotasi yang aman dan validasi audiens yang tepat
-- **Autentikasi Multi-Faktor**: Wajibkan MFA untuk semua akses administratif dan operasi sensitif
+- **Penyedia Identitas Eksternal**: Delegasikan autentikasi kepada penyedia identitas tepercaya (Microsoft Entra ID, penyedia OAuth 2.1) alih-alih menerapkan autentikasi khusus
+- **Pendaftaran Klien**: Utamakan Dokumen Metadata ID Klien atau pendaftaran sebelumnya; gunakan Pendaftaran Klien Dinamis yang sudah usang hanya demi kompatibilitas
+- **Penemuan OAuth**: Publikasikan metadata sumber daya RFC 9728 dan sebuah
+  `resource_metadata` tantangan. Sertakan RFC 8707 `resource` dalam kedua
+  permintaan otorisasi dan token
+- **PKCE dan Validasi Respons**: Gunakan S256. Validasi RFC 9207 yang tersedia `iss`
+  dengan pencocokan persis sebelum pertukaran token, bahkan tanpa pengumuman;
+  tolak jika tidak ada `iss` ketika dukungan telah diumumkan
+- **Kredensial yang Dikunci pada Penerbit**: Ikat pendaftaran dan token ke penerbit;
+  daftar ulang saat mengganti server otorisasi
+- **Pengambilan Metadata**: Terapkan identitas CIMD/validasi pengalihan dan SSRF
+  terapkan kontrol untuk alamat yang diresolusikan, pengalihan, perubahan DNS, ukuran, dan batas waktu
+- **Izin Terperinci**: Terapkan izin terperinci yang spesifik untuk tiap alat dengan mengikuti prinsip hak akses minimum
+- **Pengelolaan Siklus Hidup Token**: Gunakan token akses berumur pendek dengan rotasi aman dan validasi audiens yang tepat
+- **Autentikasi multifaktor**: Wajibkan MFA untuk akses administratif manusia; gunakan kredensial noninteraktif yang sesuai untuk beban kerja layanan
 
 ### 3. Protokol Komunikasi Aman
 - **Transport Layer Security**: Gunakan HTTPS dengan validasi sertifikat yang tepat
@@ -86,9 +147,11 @@ khusus AI yang unik untuk implementasi MCP.
 
 ### 10. Keamanan Eksekusi Alat
 - **Sandboxing Eksekusi**: Jalankan eksekusi alat dalam lingkungan terisolasi berbasis kontainer dengan batas sumber daya
-- **Pemecahan Hak Istimewa**: Eksekusi alat dengan hak istimewa minimum yang diperlukan dan pisahkan akun layanan
+- **Isolasi Sistem Berkas**: Kanonisasi jalur dan selesaikan symlink sebelum menerapkan
+  direktori yang diizinkan; parameter jalur atau URI sumber daya bukanlah otorisasi
+- **Pemisahan Hak Istimewa**: Jalankan alat dengan hak istimewa minimum yang diperlukan dan akun layanan terpisah
 - **Isolasi Jaringan**: Terapkan segmentasi jaringan untuk lingkungan eksekusi alat
-- **Pemantauan Eksekusi**: Pantau eksekusi alat untuk perilaku anomali, penggunaan sumber daya, dan pelanggaran keamanan
+- **Pemantauan Eksekusi**: Pantau eksekusi alat untuk mendeteksi perilaku anomali, penggunaan sumber daya, dan pelanggaran keamanan
 
 ### 11. Validasi Keamanan Berkelanjutan
 - **Pengujian Keamanan Otomatis**: Integrasikan pengujian keamanan ke dalam pipeline CI/CD dengan alat seperti GitHub Advanced Security
@@ -102,8 +165,14 @@ khusus AI yang unik untuk implementasi MCP.
 - **Repositori Terpercaya**: Gunakan sumber yang terverifikasi dan terpercaya untuk semua model AI, pustaka, dan alat
 - **Pemantauan Rantai Pasokan**: Pantau secara terus menerus kompromi pada penyedia layanan AI dan repositori model
 
-
 ## Pola Keamanan Lanjutan
+
+### Catatan lama
+
+[Roots, Sampling, Logging, dan DCR sudah deprecated, bukan dihapus](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Utamakan argumen eksplisit, API penyedia LLM langsung, stderr/OpenTelemetry,
+dan CIMD atau praregistrasi. Pencatatan protokol yang dipertahankan menggunakan per permintaan
+`_meta["io.modelcontextprotocol/logLevel"]`, bukan `logging/setLevel`.
 
 ### Arsitektur Zero Trust untuk MCP
 - **Jangan Pernah Percaya, Selalu Verifikasi**: Terapkan verifikasi berkelanjutan untuk semua peserta MCP
@@ -150,35 +219,34 @@ khusus AI yang unik untuk implementasi MCP.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Sistem manajemen keamanan informasi
 
 ### Panduan & Tutorial Implementasi
-- [Manajemen API Azure sebagai Gerbang Otorisasi MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Pola otentikasi perusahaan
+- [Azure API Management sebagai Gateway Autentikasi MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Pola autentikasi perusahaan
 - [Microsoft Entra ID dengan Server MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrasi penyedia identitas
 - [Implementasi Penyimpanan Token yang Aman](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Praktik terbaik manajemen token
-- [Enkripsi End-to-End untuk AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Pola enkripsi lanjutan
+- [AI Rahasia](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Lindungi data dan model selama digunakan dengan komputasi rahasia
 
 ### Sumber Daya Keamanan Lanjutan
 - [Siklus Hidup Pengembangan Keamanan Microsoft](https://www.microsoft.com/sdl) - Praktik pengembangan yang aman
-- [Panduan Tim Merah AI](https://learn.microsoft.com/security/ai-red-team/) - Pengujian keamanan spesifik AI
-- [Pemodelan Ancaman untuk Sistem AI](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Metodologi pemodelan ancaman AI
-- [Rekayasa Privasi untuk AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Teknik AI yang melindungi privasi
+- [Panduan Red Team AI](https://learn.microsoft.com/security/ai-red-team/) - Pengujian keamanan khusus AI
+- [Pemodelan Ancaman untuk Sistem AI](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Metodologi pemodelan ancaman AI
+- [Rekayasa Privasi untuk AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Teknik AI yang menjaga privasi
 
 ### Kepatuhan & Tata Kelola
 - [Kepatuhan GDPR untuk AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Kepatuhan privasi dalam sistem AI
-- [Kerangka Tata Kelola AI](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Implementasi AI yang bertanggung jawab
+- [Kerangka Tata Kelola AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Penerapan AI yang bertanggung jawab
 - [SOC 2 untuk Layanan AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Kontrol keamanan untuk penyedia layanan AI
-- [Kepatuhan HIPAA untuk AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Persyaratan kepatuhan AI di layanan kesehatan
+- [Kepatuhan HIPAA untuk AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Persyaratan kepatuhan AI di bidang kesehatan
 
 ### DevSecOps & Otomatisasi
 - [Pipeline DevSecOps untuk AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Pipeline pengembangan AI yang aman
-- [Pengujian Keamanan Otomatis](https://learn.microsoft.com/security/engineering/devsecops) - Validasi keamanan berkelanjutan
-- [Keamanan Infrastruktur sebagai Kode](https://learn.microsoft.com/security/engineering/infrastructure-security) - Penyebaran infrastruktur yang aman
-- [Keamanan Kontainer untuk AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Keamanan kontainer beban kerja AI
+- [Pengujian Keamanan Otomatis](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Validasi keamanan berkelanjutan
+- [Keamanan Infrastruktur sebagai Kode](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Penerapan infrastruktur yang aman
+- [Keamanan Kontainer untuk AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Keamanan kontainerisasi beban kerja AI
 
 ### Pemantauan & Tanggapan Insiden  
 - [Azure Monitor untuk Beban Kerja AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Solusi pemantauan komprehensif
-- [Tanggapan Insiden Keamanan AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Prosedur insiden spesifik AI
+- [Respons Insiden Keamanan AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Prosedur insiden khusus AI
 - [SIEM untuk Sistem AI](https://learn.microsoft.com/azure/sentinel/overview) - Manajemen informasi dan peristiwa keamanan
-
-- [Intelijen Ancaman untuk AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Sumber intelijen ancaman AI
+- [Intelijen ancaman Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integrasikan umpan intelijen ancaman ke dalam pemantauan keamanan
 
 ## 🔄 Peningkatan Berkelanjutan
 
@@ -200,11 +268,17 @@ khusus AI yang unik untuk implementasi MCP.
 berdasarkan Spesifikasi MCP `2026-07-28`. Praktik keamanan harus secara rutin
 ditinjau seiring evolusi protokol dan lanskap ancaman.*
 
+## Intisari
+
+Otorisasi setiap operasi secara independen, perlakukan konten eksternal sebagai tidak tepercaya,
+dan lindungi state tanpa bergantung pada kepemilikan handle.
+
 ## Selanjutnya
 
-- Baca: [Praktik Terbaik Keamanan MCP](./mcp-security-best-practices.md)
+- Sebelumnya: [Pelajaran keamanan](./README.md)
+- Berikutnya (opsional): [Praktik Terbaik Keamanan MCP](./mcp-security-best-practices.md)
 - Kembali ke: [Ikhtisar Modul Keamanan](./README.md)
-- Lanjut ke: [Modul 3: Memulai](../03-GettingStarted/README.md)
+- Lanjutkan perjalanan inti: [Autentikasi sederhana](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

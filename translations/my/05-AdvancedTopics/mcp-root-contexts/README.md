@@ -1,660 +1,127 @@
-> [ပယ်ချခြင်း: 2026-07-28 ထုတ်ဝေမှု အလျင်အမြန်စားရန်](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated)
+# တိကျသော context နှင့် ဆာဗာက ထုတ်ပေးသော handle များ
 
-# MCP Root Contexts
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ဥပမာတွင် Python **3.13.17** နှင့် တရားဝင် `mcp` SDK **2.3.0**.
 
-> **ပယ်ချခြင်း အသိပေးချက်:** `2026-07-28` MCP specification ထုတ်ဝေမှုအလျင်အမြန်စားရန်သည် Roots ကို tool parameters, resource URIs, သို့မဟုတ် server configuration အစားထိုးခြင်းအတွက် deprecated ဖြစ်ကြောင်းသတ်မှတ်ထားသည်။ Roots များကို `2025-11-25` မှာ တည်ရှိနေဆဲဖြစ်ပြီး တရားဝင် Deprecated ဖြစ်ကြပြီးနောက် အနည်းဆုံး တစ်နှစ်ကြာအောင် ဆက်လက်အလုပ်လုပ်နိုင်သဖြင့် ဒီသင်ခန်းစာရှိ အရာအားလုံးကို မှန်ကန်နေဆဲဖြစ်သည် - သို့သော် ဆာဗာဒီဇိုင်းအသစ်များသည် အစားထိုးပုံစံကို သုံးသပ်သင့်သည်။ ဆက်လက်ကြည့်ရှုရန် [MCP မှာ ဘာတွေပြောင်းလဲနေသလဲ: 2026-07-28 ထုတ်ဝေမှု အလျင်အမြန်စားရန်](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) ကိုကြည့်ပါ။
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းချိန် ၆၀–၁၂၀ မိနစ်**, ပြင်ဆင်မှု၊ ဒေါင်းလုဒ်များ၊
+နှင့် cloud provisioning တို့ မပါဝင်ပါ။ [Module 09](../../09-CaseStudy/README.md)
+ကို ပြီးမြောက်အောင်လုပ်ပြီး [စက်တွင်း စမ်းသပ်မှုပတ်ဝန်းကျင်](../README.md#run-and-validate).
+ကို ပြင်ဆင်ပါ။ Handle ဆိုသည်မှာ ဆာဗာတွင် သိမ်းဆည်းထားသော အခြေအနေကို ရည်ညွှန်းရန် အသုံးပြုသည့် အဓိပ္ပာယ်ဖော်ထုတ်၍မရသော အမှတ်အသားတစ်ခုဖြစ်သည်။ OS ဆိုသည်မှာ
+လည်ပတ်မှုစနစ်ကို ဆိုလိုသည်။
 
-Root contexts သည် Model Context Protocol တွင် အခြေခံ အကြောင်းအရာဖြစ်ပြီး ဆက်သွယ်ဖြေဆိုမှုမှတ်တမ်းနှင့် မတူညီသော တောင်းဆိုမှုများနှင့် အစည်းအဝေးများအတွင်း မျှဝေထားသော အခြေအနေများကို ဆက်လက် ထိန်းသိမ်းထားရန်အတွက် အမြဲတမ်း အလွှာကို ပေးသည်။
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-## နိဒါန်း
+- Context ကို tool argument များနှင့် resource URI များမှတစ်ဆင့် တိတိကျကျ ပေးပို့ပါ။
+- Context ကို ရွေးချယ်ခြင်းနှင့် ဒေတာကို ဝင်ရောက်ခွင့်ရှိခြင်းတို့ကို ခွဲခြားပါ။
+- အဓိပ္ပာယ်ဖော်ထုတ်၍မရသော context handle တစ်ခုကို ဖန်တီး၊ အသုံးပြု၊ သက်တမ်းကုန်စေပြီး ပြန်လည်ရုပ်သိမ်းပါ။
+- Protocol session များမပါဘဲ ခေါ်ဆိုမှုများကြား အခြေအနေကို ဒီဇိုင်းဆွဲပါ။
 
-ဒီသင်ခန်းစာမှာ MCP မှာ root contexts ကို မည်သို့ ဖန်တီး၊ စီမံ၊ အသုံးပြုရမည်ကို လေ့လာကြမယ်။
+## ဤနည်းလမ်းက Roots ကို ဘာကြောင့် အစားထိုးသနည်း
 
-## သင်ယူရမည့် ရည်ရွယ်ချက်များ
+အပလီကေးရှင်းတစ်ခုသည် တူညီသောစာရွက်စာတမ်းကို ရည်ညွှန်းရန် ခေါ်ဆိုမှုများစွာ လိုအပ်လေ့ရှိသည်။ ထိုသို့လုပ်ရန်
+ကလိုင်းယင့်က ဖိုင်စနစ် root များကို ကြေညာပေးရန် သို့မဟုတ် ဆာဗာက စတင်ချိတ်ဆက်ထားသော
+ချိတ်ဆက်မှုတစ်ခုကို မှတ်ထားရန် မလိုအပ်ပါ။ လက်ရှိအသုံးပြုနိုင်သော ပုံစံသုံးမျိုးထဲမှ တစ်ခုကို ရွေးပါ။
 
-သင်ခန်းစာပြီးဆုံးချိန်မှာ သင်မှာ အောက်ပါအရာများကို သိရှိနိုင်ပါမည် -
+| လိုအပ်ချက် | ပုံစံ |
+| --- | --- |
+| Context အနည်းငယ် | ခွင့်ပြုစာရင်းထဲရှိ စာရွက်စာတမ်းအမည်ကို argument အဖြစ် ပေးပို့ပါ |
+| လိပ်စာဖြင့် ရယူနိုင်သော အကြောင်းအရာ | ဖတ်ရန် `lesson://documents/weather` |
+| ခေါ်ဆိုမှုများကြား အခြေအနေ | ဆာဗာက ထုတ်ပေးသော အဓိပ္ပာယ်ဖော်ထုတ်၍မရသည့် handle ကို argument အဖြစ် ပေးပို့ပါ |
 
-- root contexts ရဲ့ ရည်ရွယ်ချက်နှင့် ဖွဲ့စည်းပုံကို နားလည်နိုင်ခြင်း
-- MCP client libraries ကို အသုံးပြုပြီး root contexts ဖန်တီး၊ စီမံနိုင်ခြင်း
-- .NET, Java, JavaScript နှင့် Python အက်ပလီကေးရှင်းများတွင် root contexts ရေးဆွဲနိုင်ခြင်း
-- multi-turn ဆက်ဆံရေးနှင့် အခြေအနေ စီမံခန့်ခွဲမှုအတွက် root contexts ကို အသုံးပြုနိုင်ခြင်း
-- root context စီမံခန့်ခွဲမှုအတွက် အကောင်းဆုံးနည်းလမ်းများကို လုပ်ကိုင်နိုင်ခြင်း
+URI ဖြစ်စေ handle ဖြစ်စေ ခွင့်ပြုချက်ကို ဆုံးဖြတ်ပေးခြင်း မဟုတ်ပါ။ ပေးပို့လာသော ဖိုင်စနစ်
+လမ်းကြောင်းတစ်ခုက ထိုလမ်းကြောင်းကို ဖတ်ရှုခွင့် မပေးပါ။
 
-## Root Contexts နားလည်မှု
+## ဥပမာကို လုပ်ဆောင်ပါ
 
-Root contexts သည် ဆက်စပ်မှုရှိသည့် ဆက်ဆံရေးများ၏ သမိုင်းနှင့် အခြေအနေများကို ထိန်းသိမ်းထားသော အခြားတစ်မျိုး ပုံးကဲ့သို့ အလုပ်လုပ်သည်။ ၎င်းတို့သည် -
+မှ `05-AdvancedTopics`လိုအပ်ချက်များကို သတ်မှတ်ပေးထားသော ဗားရှင်းဖြင့် [ထည့်သွင်းပြီး](../../../../05-AdvancedTopics/requirements.txt)
+virtual environment တစ်ခုအတွင်း၊ ထို့နောက် အောက်ပါအတိုင်း လုပ်ဆောင်ပါ။
 
-- **ဆက်ဆံရေး တည်တံ့မှု**: စဉ်ဆက်မပြတ် မူလဆက်ဆံရေးများကို ထိန်းသိမ်းခြင်း
-- **မှတ်ဉာဏ် စီမံခန့်ခွဲမှု**: ဆက်ဆံရေးများအတွင်း ဒေတာများ သိမ်းဆည်းပြီး ထုတ်ယူခြင်း
-- **အခြေအနေ စီမံခန့်ခွဲမှု**: ပြင်းပြမှု အဆင့်ဆင့်လုပ်ငန်းစဉ်များကို ချိန်ညှိခြင်း
-- **Context အချက်များ မျှဝေပေးခြင်း**: အမျိုးမျိုးသော client များအတွက် ဆက်ဆံရေး အခြေအနေတူကို ဝင်ရောက်အသုံးပြုခွင့် ပေးခြင်း
-
-MCP တွင် root contexts တွင် အဓိကအောက်ပါ လက္ခဏာများ ရှိပါသည် -
-
-- တစ်ခုချင်း root context အသီးသီးသည် ထူးခြားတဲ့ အသိအမှတ်ပြု အမှတ်စဉ်ရှိသည်။
-- ဆက်ဆံရေးသမိုင်း, အသုံးပြုသူ နှစ်သက်ရာနှင့် အခြား metadata များပါဝင်နိုင်သည်။
-- လိုအပ်သလောက် ဖန်တီး, ဝင်ရောက်, မှတ်တိုက်သိမ်းဆည်းခြင်း ပြုလုပ်နိုင်သည်။
-- အသေးစိတ် access control နှင့် ခြင်းချက်များကို ပံ့ပိုးပေးသည်။
-
-## Root Context အသက်တာဝင်ခြင်း
-
-```mermaid
-flowchart TD
-    A[အမြစ်အကြောင်းအရာ ဖန်တီးပါ] --> B[မီတာဒေတာဖြင့် စတင်ချိတ်ဆက်ပါ]
-    B --> C[Context ID နှင့် လိုအပ်ချက်များ ပို့ပါ]
-    C --> D[ရလဒ်များဖြင့် အကြောင်းအရာကို အပ်ဒိတ်လုပ်ပါ]
-    D --> C
-    D --> E[ပြီးမြောက်သည့်အခါ Context ကို သိမ်းဆည်းပါ]
+```powershell
+python samples\advanced_client.py
 ```
 
-## Root Contexts နှင့် ဆိုင်ရာလုပ်ဆောင်မှု
+ဤ [ဆာဗာသည်](../../../../05-AdvancedTopics/samples/advanced_server.py) မိမိသဘောကျသည့် ဖိုင်စနစ်လမ်းကြောင်းများကို လက်ခံမည့်အစား အများပြည်သူသုံး စာရွက်စာတမ်းအနည်းငယ်ကို
+ခွင့်ပြုစာရင်းထဲ ထည့်သွင်းအသုံးပြုသည်။
+[ကလိုင်းယင့်သည်](../../../../05-AdvancedTopics/samples/advanced_client.py) ဖွင့်ပြီး `weather`ပြန်ရလာသော
+handle ကို `read_context`ထံသို့ ပေးပို့ကာ `finally` ဘလောက်အတွင်း ပိတ်သည်။ ၎င်းသည်
+`Client(..., mode="2026-07-28")`ကို အသုံးပြုသည်။ စတင်အတည်ပြုသည့် လက်ဆွဲနှုတ်ဆက်မှု မရှိပါ။
 
-Root contexts ကို ဖန်တီး၍ စီမံထိန်းသိမ်းတဲ့ နမူနာတစ်ခုကို ဒီမှာပြထားပါတယ်။
+ဤ `ContextStore` သည် handle တစ်ခုစီကို စက်တွင်းရှိ OS principal နှင့် ချိတ်ဆက်ပေးပြီး ၎င်း၏သက်တမ်းကို
+စက္ကန့် ၆၀ အကြာတွင် ကုန်ဆုံးစေကာ ဖတ်ရှုမှုတိုင်းတွင် စာရွက်စာတမ်းခွင့်ပြုစာရင်းကို ပြန်လည်စစ်ဆေးသည်။ ပြန်လည်ရုပ်သိမ်းသောအခါ
+handle ကို ဖယ်ရှားသည်။ မသိသော၊ သက်တမ်းကုန်သော၊ ပိုင်ရှင်မတူသော၊ ပြန်လည်ရုပ်သိမ်းထားသော handle များအားလုံးသည်
+တူညီသော အမှားကို ဖြစ်စေသဖြင့် ခေါ်ဆိုသူများက အခြားအသုံးပြုသူ၏ handle ကို ခွဲခြားမသိနိုင်ပါ။
 
-### C# အကောင်အထည်ဖော်မှု
+ဤသည်မှာ **stdio သာအသုံးပြုသော context ဥပမာ**. ဖြစ်သည်။ OS အသုံးပြုသူနှင့် ချိတ်ဆက်ထားခြင်းသည်
+စက်တွင်းမှ စတင်ဖွင့်လှစ်သော subprocess အတွက် သင့်လျော်သော်လည်း မျှဝေသုံးစွဲသော အဝေးမှ HTTP ဆာဗာအတွက် မသင့်လျော်ပါ။ ထုတ်လုပ်မှုပတ်ဝန်းကျင်တွင် အသုံးပြုမည့်
+ဗားရှင်းသည် principal ကို အတည်ပြုထားသော authentication middleware မှ ရယူရမည်ဖြစ်ပြီး
+tool argument၊ client metadata သို့မဟုတ် မည်သည့် request header မှမဆို ရယူခြင်း မပြုရပါ။
+replica အများအပြားက handle များကို လိုအပ်ပါက ခွင့်ပြုထားသော မျှဝေသုံး backend တစ်ခုတွင် သိမ်းဆည်းပါ။
+handle သည် လျှို့ဝှက်သင်္ကေတဆိုင်ရာနည်းဖြင့် ခန့်မှန်း၍မရသည့်တိုင် သက်တမ်းကုန်ဆုံးမှုနှင့် လုပ်ဆောင်ချက်တစ်ခုချင်းစီအတွက် ခွင့်ပြုချက်စစ်ဆေးမှုများကို
+ဆက်လက်ထားရှိပါ။
 
-```csharp
-// .NET Example: Root Context Management
-using Microsoft.Mcp.Client;
-using System;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+## ခေါ်ဆိုသူ A ၏ handle ကို ခေါ်ဆိုသူ B က အသုံးပြုခွင့်မရကြောင်း သက်သေပြပါ
 
-public class RootContextExample
-{
-    private readonly IMcpClient _client;
-    private readonly IRootContextManager _contextManager;
-    
-    public RootContextExample(IMcpClient client, IRootContextManager contextManager)
-    {
-        _client = client;
-        _contextManager = contextManager;
-    }
-    
-    public async Task DemonstrateRootContextAsync()
-    {
-        // 1. Create a new root context
-        var contextResult = await _contextManager.CreateRootContextAsync(new RootContextCreateOptions
-        {
-            Name = "Customer Support Session",
-            Metadata = new Dictionary<string, string>
-            {
-                ["CustomerName"] = "Acme Corporation",
-                ["PriorityLevel"] = "High",
-                ["Domain"] = "Cloud Services"
-            }
-        });
-        
-        string contextId = contextResult.ContextId;
-        Console.WriteLine($"Created root context with ID: {contextId}");
-        
-        // 2. First interaction using the context
-        var response1 = await _client.SendPromptAsync(
-            "I'm having issues scaling my web service deployment in the cloud.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"First response: {response1.GeneratedText}");
-        
-        // Second interaction - the model will have access to the previous conversation
-        var response2 = await _client.SendPromptAsync(
-            "Yes, we're using containerized deployments with Kubernetes.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"Second response: {response2.GeneratedText}");
-        
-        // 3. Add metadata to the context based on conversation
-        await _contextManager.UpdateContextMetadataAsync(contextId, new Dictionary<string, string>
-        {
-            ["TechnicalEnvironment"] = "Kubernetes",
-            ["IssueType"] = "Scaling"
-        });
-        
-        // 4. Get context information
-        var contextInfo = await _contextManager.GetRootContextInfoAsync(contextId);
-        
-        Console.WriteLine("Context Information:");
-        Console.WriteLine($"- Name: {contextInfo.Name}");
-        Console.WriteLine($"- Created: {contextInfo.CreatedAt}");
-        Console.WriteLine($"- Messages: {contextInfo.MessageCount}");
-        
-        // 5. When the conversation is complete, archive the context
-        await _contextManager.ArchiveRootContextAsync(contextId);
-        Console.WriteLine($"Archived context {contextId}");
-    }
-}
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` တွင်
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) လုပ်ငန်းစဉ်တစ်ခုတည်းအတွင်းရှိ
+ကလိုင်းယင့်နှစ်ခုကို မျှဝေသုံး `ContextStore`တစ်ခုနှင့် စမ်းသပ်ပြီး၊ principal များအဖြစ် `alice` နှင့် `bob`,
+တို့ကို အသုံးပြုကာ `2026-07-28`ညှိနှိုင်းသည်။ Alice က context တစ်ခုကို ဖွင့်ပြီး handle တစ်ခုရသည်။ Bob က
+ထို handle ကို အတိအကျ ပြန်လည်အသုံးပြုသော်လည်း၊ ထို handle တကယ်ရှိကြောင်း ဖော်ပြမသွားသည့် `Context unavailable` အတုလုပ်ထားသော handle နှင့်
+တူညီသည့် အမှားကို ရရှိသည်။ Bob ၏
+`close_context` လည်း မအောင်မြင်သော်လည်း Alice သည် နောက်ပိုင်းတွင် ဆက်လက်ဖတ်ရှုနိုင်သည်။
+`entry.principal != principal` အတွင်းရှိ `ContextStore.read` စစ်ဆေးမှုကို ဖယ်ရှားလိုက်ပါက ဤစမ်းသပ်မှု
+မအောင်မြင်တော့ပါ။ Handle သည် အခြေအနေကို ညွှန်းဆိုခြင်းသာဖြစ်ပြီး ခေါ်ဆိုသူကို ခွင့်ပြုချက်ပေးခြင်း မဟုတ်ပါ။
+
+## MRTR သည် session မဟုတ်ပါ
+
+Tool တစ်ခုသည် အရေးမကြီးသော ထပ်ဆောင်းအချက်အလက်များ လိုအပ်ပါက `InputRequiredResult`
+တစ်ခုကို ပြန်ပေးပြီး ကလိုင်းယင့်က မူလလုပ်ဆောင်မှုကို `inputResponses`.
+ဖြင့် ပြန်လည်ကြိုးစားစေပါ။ [Protocol သင်ခန်းစာ](../mcp-protocol-features/README.md) တွင် ထိုလုပ်ငန်းစဉ်ကို လေ့ကျင့်ထားသည်။
+အကယ်၍ `requestState`ကို အသုံးပြုပါက၊ integrity ကို ကာကွယ်ထားသော အခြေအနေကို principal၊
+လုပ်ဆောင်မှု၊ ပါရာမီတာများနှင့် သက်တမ်းတိုတစ်ခုတို့နှင့် ချိတ်ဆက်ပါ။ လုပ်ဆောင်မှုက လိုအပ်ပါက ဆာဗာဘက်တွင် တစ်ကြိမ်သာ အသုံးပြုနိုင်ကြောင်း သတ်မှတ်ပါ။
+ဤဥပမာတွင် `requestState` မလိုအပ်ပါ၊ အကြောင်းမှာ ၎င်း၏
+ပရိသတ်ရွေးချယ်မှုသည် ဖတ်ရှုရန်သာဖြစ်သော အကျဉ်းချုပ်အပေါ် သက်ရောက်မှုရှိသောကြောင့်ဖြစ်သည်။
+
+## လေ့ကျင့်ခန်း
+
+context စမ်းသပ်မှုများကို လုပ်ဆောင်ပြီးနောက် ဆာဗာ၏ ခွင့်ပြုစာရင်းထဲသို့ တတိယစာရွက်စာတမ်းတစ်ခု ထည့်ပါ။
+မသိသောအမည်၊ လမ်းကြောင်းကျော်ဝင်ရန် ကြိုးစားသည့်စာသား၊ ပိုင်ရှင်မတူမှု၊ သက်တမ်းကုန်သော handle
+နှင့် ပိတ်ထားသော handle တို့သည် မအောင်မြင်ကြောင်း စစ်ဆေးပါ။ အဝေးမှ အသုံးပြုမည့်စနစ်တွင် authentication က မည်သည့်နေရာ၌ အထောက်အထားကို ပေးမည်ကို
+ရှင်းပြပါ။
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-အပေါ်ပါ ကုဒ်တွင် ကျွန်တော်တို့ -
+## မှတ်တမ်း—Roots ယခင်က မည်သို့အလုပ်လုပ်ခဲ့သနည်း
 
-1. ဖောက်သည်ထောက်ခံမှု အစည်းအဝေးအတွက် root context တစ်ခု ဖန်တီးထားသည်။
-1. ထို context တွင်း မက်ဆေ့ခ်ျများစွာ ပို ့ခဲ့ပြီး မော်ဒယ်အနေဖြင့် အခြေအနေ ထိန်းသိမ်းနိုင်သည်။
-1. ဆက်ဆံရေးအပေါ် အခြေခံ၍ context အချက်အလက်များကို Update ပြုလုပ်သည်။
-1. ဆက်ဆံမှုသမိုင်းကို နားလည်ရန် context အချက်အလက် သားတွေ ရယူထားသည်။
-1. ဆက်ဆံရေးပြီးဆုံးသည့်အခါ context ကို မှတ်တိုက်သိမ်းဆည်းသည်။
+> [!NOTE]
+> ယခင်က `2026-07-28`ဆာဗာတစ်ခုသည် မတောင်းဆိုဘဲ ပေးပို့သော `roots/list` တောင်းဆိုချက်တစ်ခုကို ပေးပို့၍ ကလိုင်းယင့်က မည်သည့်လမ်းညွှန်များကို ဖွင့်ပေးထားကြောင်း သိရှိနိုင်သည်။ Roots ကို
+> အသုံးမပြုရန် သတ်မှတ်ထားပြီး
+> `2026-07-28` 2027-07-28 တွင်ဖြစ်စေ ထိုနေ့နောက်ပိုင်းတွင်ဖြစ်စေ ဖယ်ရှားရန် အရည်အချင်းပြည့်မီလာမည်။ ထို
+> ရက်စွဲသည် ဖယ်ရှားမည်ဟု ကတိပြုခြင်း မဟုတ်ပါ။ လိုက်ဖက်ညီမှုအတွက် Roots ကို ဆက်လက်လိုအပ်နေသော ဆာဗာသည်
+> ၎င်းတို့ကို MRTR `input_required` ရလဒ်အတွင်း တောင်းဆိုရမည်ဖြစ်ပြီး ဆာဗာက စတင်ပေးပို့သော
+> တောင်းဆိုချက်အဖြစ် မတောင်းဆိုရပါ။ Roots များသည် ဝင်ရောက်ခွင့်ထိန်းချုပ်ရေး နယ်နိမိတ်အဖြစ် ဘယ်တုန်းကမှ မဖြစ်ခဲ့ပါ။
+> ကလိုင်းယင့်က ၎င်းတို့ကို အတည်ပြုစစ်ဆေးခြင်း မပြုသောကြောင့် ဆာဗာက လမ်းကြောင်းတိုင်းကို ခွင့်ပြုမိန့်ပေးရဆဲဖြစ်သည်။
+> ထို့အစား တိကျစွာဖော်ပြထားသော argument များ၊ resource URI များနှင့် ဆာဗာက ထုတ်ပေးသော handle များကို သင်ကြားပေးပါ။
+> ဤသင်ခန်းစာတွင် လုပ်ထားသည့်အတိုင်း ဖြစ်သည်။
 
-## ဥပမာ: root context ကို ငွေကြေး စိစစ်မှုအတွက် တည်ဆောက်ခြင်း
+## စစ်ဆေးပြီး ပြန်လည်သုံးသပ်ရန်
 
-ဤဥပမာတွင်၊ အကြိမ်ရေစုံဆက်ဆံမှုများအတွင်း အခြေအနေကို ထိန်းသိမ်းရန် root context တစ်ခု ဖန်တီးသွားမည်ဖြစ်သည်။
+Handle တစ်ခုကို ပိုင်ဆိုင်ထားခြင်းက ခေါ်ဆိုသူသည် စာရွက်စာတမ်းကို ဖတ်ရှုခွင့်ရှိကြောင်း သက်သေပြသလား။ မပြပါ။
+ဆာဗာသည် ဖတ်ရှုမှုတစ်ခုစီတွင် ခေါ်ဆိုသူနှင့် သက်တမ်းကုန်ဆုံးမှုကို စစ်ဆေးရမည်။ ဤစက်တွင်းဥပမာသည်
+handle များကို လည်ပတ်မှုစနစ်အသုံးပြုသူနှင့် ချိတ်ဆက်ထားသည်။ မျှဝေသုံးဝန်ဆောင်မှုတစ်ခုအတွက် အတည်ပြုထားသော
+principal နှင့် သင့်လျော်သော မျှဝေသုံးသိုလှောင်မှု လိုအပ်သည်။
 
-### Java အကောင်အထည်ဖော်မှု
+## ကိုးကားချက်များ
 
-```java
-// Java ဥပမာ - အမြစ် Context အကောင်အထည်ဖော်ခြင်း
-package com.example.mcp.contexts;
+- [အသုံးမပြုရန် သတ်မှတ်ထားသော အင်္ဂါရပ်များနှင့် အစားထိုးနည်းများ](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [အခြေအနေမဲ့ lifecycle](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [အကြိမ်များစွာ အပြန်အလှန်ဆက်သွယ်ရသော တောင်းဆိုမှုများ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-import com.mcp.client.McpClient;
-import com.mcp.client.ContextManager;
-import com.mcp.models.RootContext;
-import com.mcp.models.McpResponse;
+## နောက်တစ်ဆင့်
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public class RootContextsDemo {
-    private final McpClient client;
-    private final ContextManager contextManager;
-    
-    public RootContextsDemo(String serverUrl) {
-        this.client = new McpClient.Builder()
-            .setServerUrl(serverUrl)
-            .build();
-            
-        this.contextManager = new ContextManager(client);
-    }
-    
-    public void demonstrateRootContext() throws Exception {
-        // Context metadata ဖန်တီးရန်
-        Map<String, String> metadata = new HashMap<>();
-        metadata.put("projectName", "Financial Analysis");
-        metadata.put("userRole", "Financial Analyst");
-        metadata.put("dataSource", "Q1 2025 Financial Reports");
-        
-        // 1. အသစ်သော အမြစ် context ကို ဖန်တီးသည်
-        RootContext context = contextManager.createRootContext("Financial Analysis Session", metadata);
-        String contextId = context.getId();
-        
-        System.out.println("Created context: " + contextId);
-        
-        // 2. ပထမဆုံး အပြောအဆို
-        McpResponse response1 = client.sendPrompt(
-            "Analyze the trends in Q1 financial data for our technology division",
-            contextId
-        );
-        
-        System.out.println("First response: " + response1.getGeneratedText());
-        
-        // 3. ပြန်ကြားချက်မှ သိရှိရသော အရေးကြီးသော အချက်အလက်များဖြင့် context ကို အပ်ဒိတ်လုပ်ပါ
-        contextManager.addContextMetadata(contextId, 
-            Map.of("identifiedTrend", "Increasing cloud infrastructure costs"));
-        
-        // ဒုတိယ အပြောအဆို - တူညီသော context ကို အသုံးပြုနေခြင်း
-        McpResponse response2 = client.sendPrompt(
-            "What's driving the increase in cloud infrastructure costs?",
-            contextId
-        );
-        
-        System.out.println("Second response: " + response2.getGeneratedText());
-        
-        // 4. စိစစ်မှု အစည်းအဝေး၏ အကျဉ်းချုပ်ကို ဖန်တီးပါ
-        McpResponse summaryResponse = client.sendPrompt(
-            "Summarize our analysis of the technology division financials in 3-5 key points",
-            contextId
-        );
-        
-        // အကျဉ်းချုပ်ကို context metadata တွင် သိမ်းဆည်းပါ
-        contextManager.addContextMetadata(contextId, 
-            Map.of("analysisSummary", summaryResponse.getGeneratedText()));
-            
-        // အပ်ဒိတ်လုပ်ပြီး context အချက်အလက်များကို ရယူပါ
-        RootContext updatedContext = contextManager.getRootContext(contextId);
-        
-        System.out.println("Context Information:");
-        System.out.println("- Created: " + updatedContext.getCreatedAt());
-        System.out.println("- Last Updated: " + updatedContext.getLastUpdatedAt());
-        System.out.println("- Analysis Summary: " + 
-            updatedContext.getMetadata().get("analysisSummary"));
-            
-        // 5. ပြီးဆုံးလျှင် context ကို စုဆောင်းသိမ်းသွင်းပါ
-        contextManager.archiveContext(contextId);
-        System.out.println("Context archived");
-    }
-}
-```
-
-အပေါ်ပါ ကုဒ်တွင် ကျွန်တော်တို့ -
-
-1. ငွေကြေးစိစစ်မှုအစည်းအဝေးအတွက် root context တင်ဆောက်သည်။
-2. ထို context တွင်း မက်ဆေ့ခ်ျများစွာ ပို့ပြီး မော်ဒယ်အနေဖြင့် အခြေအနေ ထိန်းသိမ်းသည်။
-3. ဆက်ဆံရေးအပေါ် အခြေခံ၍ context အချက်အလက်များ Update ပြုလုပ်သည်။
-4. စိစစ်မှုအစည်းအဝေးအကျဉ်းချုပ် ရေးဆွဲပြီး context metadata တွင် သိမ်းဆည်းထားသည်။
-5. ဆက်ဆံမှုပြီးဆုံးသည့်အခါ context ကို သိုလှောင်ထားသည်။
-
-## ဥပမာ: Root Context စီမံခန့်ခွဲမှု
-
-Root contexts ကို ထိရောက်စွာ စီမံခြင်းမှာ ဆက်ဆံမှုသမိုင်းနှင့် အခြေအနေ ထိန်းသိမ်းမှုအတွက် အရေးကြီးပါသည်။ အောက်တွင် root context စီမံခန့်ခွဲမှု ပြုလုပ်ပုံကို နမူနာအဖြစ် ပြထားသည်။
-
-### JavaScript အကောင်အထည်ဖော်မှု
-
-```javascript
-// JavaScript ဥပမာ: MCP Root Context များကို စီမံခန့်ခွဲခြင်း
-const { McpClient, RootContextManager } = require('@mcp/client');
-
-class ContextSession {
-  constructor(serverUrl, apiKey = null) {
-    // MCP client ကို စတင်ပြင်ဆင်ခြင်း
-    this.client = new McpClient({
-      serverUrl,
-      apiKey
-    });
-    
-    // context manager ကို စတင်ပြင်ဆင်ခြင်း
-    this.contextManager = new RootContextManager(this.client);
-  }
-  
-  /**
-   * Create a new conversation context
-   * @param {string} sessionName - Name of the conversation session
-   * @param {Object} metadata - Additional metadata for the context
-   * @returns {Promise<string>} - Context ID
-   */
-  async createConversationContext(sessionName, metadata = {}) {
-    try {
-      const contextResult = await this.contextManager.createRootContext({
-        name: sessionName,
-        metadata: {
-          ...metadata,
-          createdAt: new Date().toISOString(),
-          status: 'active'
-        }
-      });
-      
-      console.log(`Created root context '${sessionName}' with ID: ${contextResult.id}`);
-      return contextResult.id;
-    } catch (error) {
-      console.error('Error creating root context:', error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Send a message in an existing context
-   * @param {string} contextId - The root context ID
-   * @param {string} message - The user's message
-   * @param {Object} options - Additional options
-   * @returns {Promise<Object>} - Response data
-   */
-  async sendMessage(contextId, message, options = {}) {
-    try {
-      // ဖော်ပြထားသော context ကို အသုံးပြုပြီး အကြောင်းကြားစာ ပို့ခြင်း
-      const response = await this.client.sendPrompt(message, {
-        rootContextId: contextId,
-        temperature: options.temperature || 0.7,
-        allowedTools: options.allowedTools || []
-      });
-      
-      // ဆွေးနွေးပွဲမှ အရေးကြီးသော နက်နက်ရှိုင်းရှိုင်းများကို လိုအပ်ပါက သိမ်းဆည်းခြင်း
-      if (options.storeInsights) {
-        await this.storeConversationInsights(contextId, message, response.generatedText);
-      }
-      
-      return {
-        message: response.generatedText,
-        toolCalls: response.toolCalls || [],
-        contextId
-      };
-    } catch (error) {
-      console.error(`Error sending message in context ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Store important insights from a conversation
-   * @param {string} contextId - The root context ID
-   * @param {string} userMessage - User's message
-   * @param {string} aiResponse - AI's response
-   */
-  async storeConversationInsights(contextId, userMessage, aiResponse) {
-    try {
-      // ဖြစ်နိုင်သော နက်နက်ရှိုင်းရှိုင်းများကို ထုတ်ယူခြင်း (အမှန်တကယ် အက်ပ်တစ်ခုတွင် ထိုနေ့ ကျွမ်းကျင်မှုများ ပိုမိုပြီး ကြည့်ရှုနိုင်မည်)
-      const combinedText = userMessage + "\n" + aiResponse;
-      
-      // ဖြစ်နိုင်သော နက်နက်ရှိုင်းရှိုင်းများကို ဖော်ထုတ်ရန် ရိုးရိုးရှင်းရှင်း heuristic
-      const insightWords = ["important", "key point", "remember", "significant", "crucial"];
-      
-      const potentialInsights = combinedText
-        .split(".")
-        .filter(sentence => 
-          insightWords.some(word => sentence.toLowerCase().includes(word))
-        )
-        .map(sentence => sentence.trim())
-        .filter(sentence => sentence.length > 10);
-      
-      // နက်နက်ရှိုင်းရှိုင်းများကို context metadata ထဲသို့ သိမ်းဆည်းခြင်း
-      if (potentialInsights.length > 0) {
-        const insights = {};
-        potentialInsights.forEach((insight, index) => {
-          insights[`insight_${Date.now()}_${index}`] = insight;
-        });
-        
-        await this.contextManager.updateContextMetadata(contextId, insights);
-        console.log(`Stored ${potentialInsights.length} insights in context ${contextId}`);
-      }
-    } catch (error) {
-      console.warn('Error storing conversation insights:', error);
-      // အရေးကြီးမဟုတ်သော အမှား၊ ထိုကြောင့် သတိပေးချက်ကိုသာ မှတ်တမ်းတင်ခြင်း
-    }
-  }
-  
-  /**
-   * Get summary information about a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Context information
-   */
-  async getContextInfo(contextId) {
-    try {
-      const contextInfo = await this.contextManager.getContextInfo(contextId);
-      
-      return {
-        id: contextInfo.id,
-        name: contextInfo.name,
-        created: new Date(contextInfo.createdAt).toLocaleString(),
-        lastUpdated: new Date(contextInfo.lastUpdatedAt).toLocaleString(),
-        messageCount: contextInfo.messageCount,
-        metadata: contextInfo.metadata,
-        status: contextInfo.status
-      };
-    } catch (error) {
-      console.error(`Error getting context info for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Generate a summary of the conversation in a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<string>} - Generated summary
-   */
-  async generateContextSummary(contextId) {
-    try {
-      // မော်ဒယ်ကို ယနေ့အထိ ဆွေးနွေးမှု၏ အကျဥ်းချုပ်တစ်ခု ဖန်တီးရန် မေးခြင်း
-      const response = await this.client.sendPrompt(
-        "Please summarize our conversation so far in 3-4 sentences, highlighting the main points discussed.",
-        { rootContextId: contextId, temperature: 0.3 }
-      );
-      
-      // အကျဥ်းချုပ်ကို context metadata ထဲသို့ သိမ်းဆည်းခြင်း
-      await this.contextManager.updateContextMetadata(contextId, {
-        conversationSummary: response.generatedText,
-        summarizedAt: new Date().toISOString()
-      });
-      
-      return response.generatedText;
-    } catch (error) {
-      console.error(`Error generating context summary for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Archive a context when it's no longer needed
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Result of the archive operation
-   */
-  async archiveContext(contextId) {
-    try {
-      // မှတ်တမ်းတင်ရန် မတိုင်မီ နောက်ဆုံးအကျဥ်းချုပ် တစ်ခု ဖန်တီးခြင်း
-      const summary = await this.generateContextSummary(contextId);
-      
-      // context ကို မှတ်တမ်းတင်ခြင်း
-      await this.contextManager.archiveContext(contextId);
-      
-      return {
-        status: "archived",
-        contextId,
-        summary
-      };
-    } catch (error) {
-      console.error(`Error archiving context ${contextId}:`, error);
-      throw error;
-    }
-  }
-}
-
-// ဥပမာ အသုံးပြုမှု
-async function demonstrateContextSession() {
-  const session = new ContextSession('https://mcp-server-example.com');
-  
-  try {
-    // ၁။ ထုတ်ကုန် ပံ့ပိုးမှုဆွေးနွေးမှုအတွက် context အသစ် တစ်ခု ဖန်တီးခြင်း
-    const contextId = await session.createConversationContext(
-      'Product Support - Database Performance',
-      {
-        customer: 'Globex Corporation',
-        product: 'Enterprise Database',
-        severity: 'Medium',
-        supportAgent: 'AI Assistant'
-      }
-    );
-    
-    // ၂။ ဆွေးနွေးမှုအတွင်း ပထမဆုံး အကြောင်းကြားစာ
-    const response1 = await session.sendMessage(
-      contextId,
-      "I'm experiencing slow query performance on our database cluster after the latest update.",
-      { storeInsights: true }
-    );
-    console.log('Response 1:', response1.message);
-    
-    // အတူတူ context တွင် ဆက်လက် ပေးပို့သော အကြောင်းကြားစာ
-    const response2 = await session.sendMessage(
-      contextId,
-      "Yes, we've already checked the indexes and they seem to be properly configured.",
-      { storeInsights: true }
-    );
-    console.log('Response 2:', response2.message);
-    
-    // ၃။ context အကြောင်း အချက်အလက် ရယူခြင်း
-    const contextInfo = await session.getContextInfo(contextId);
-    console.log('Context Information:', contextInfo);
-    
-    // ၄။ ဆွေးနွေးမှု အကျဥ်းချုပ် ဖန်တီးပြီး ပြသခြင်း
-    const summary = await session.generateContextSummary(contextId);
-    console.log('Conversation Summary:', summary);
-    
-    // ၅။ ပြီးဆုံးသည်နှင့် context ကို မှတ်တမ်းတင်ခြင်း
-    const archiveResult = await session.archiveContext(contextId);
-    console.log('Archive Result:', archiveResult);
-    
-    // ၆။ အမှားများကို ကြင်နာစွာ စီမံခန့်ခွဲခြင်း
-  } catch (error) {
-    console.error('Error in context session demonstration:', error);
-  }
-}
-
-demonstrateContextSession();
-```
-
-အပေါ်ပါ ကုဒ်တွင် ကျွန်တော်တို့ -
-
-1. `createConversationContext` function ဖြင့် ထုတ်ကုန်ထောက်ခံရေး ဆက်ဆံရေးအတွက် root context တစ်ခု ဖန်တီးထားသည်။ ဤ context သည် ဒေတာဘေ့စ် လုပ်ဆောင်မှုချို့ယွင်းမှုများအကြောင်း ဖြစ်သည်။
-
-1. `sendMessage` function ဖြင့် ထို context တွင်း မက်ဆေ့ခ်ျများစွာ ပို့ပြီး မော်ဒယ်ကို အခြေအနေ ထိန်းသိမ်းခွင့်ပြုသည်။ ပို့သောမက်ဆေ့ခ်ျများမှာ နှေးသော query လုပ်ဆောင်ချက်နှင့် index ပြုပြင်မှုများ အကြောင်းဖြစ်သည်။
-
-1. ဆက်ဆံရေး အပေါ် အခြေခံ၍ context အသေးစိတ်အချက်အလက်များ Update ပြုလုပ်သည်။
-
-1. `generateContextSummary` function သုံးပြီး ဆက်ဆံရေးအကျဉ်းချုပ် ပြုလုပ်၍ context metadata တွင် သိမ်းဆည်းထားသည်။
-
-1. ဆက်ဆံမှုပြီးဆုံးသည့်အခါ `archiveContext` function ဖြင့် context ကို မှတ်တိုက်တင်သိမ်းသည်။
-
-1. မှားယွင်းမှုများကို ချောမွေ့စွာ သွားရောက် ဟန်ချက်ညှိသည်။
-
-## Multi-Turn အကူအညီအတွက် Root Context
-
-ဤဥပမာတွင် multi-turn အကူအညီအစည်းအဝေးအတွက် root context တစ်ခု ဖန်တီးသွားမည်ဖြစ်ပြီး အနည်းငယ်ဆက်ဆံမှုများအတွင်း အခြေအနေ ထိန်းသိမ်းပုံကို တွေ့မြင်ရမည်။
-
-### Python အကောင်အထည်ဖော်မှု
-
-```python
-# Python ဥပမာ: Multi-Turn အကူအညီအတွက် Root Context
-import asyncio
-from datetime import datetime
-from mcp_client import McpClient, RootContextManager
-
-class AssistantSession:
-    def __init__(self, server_url, api_key=None):
-        self.client = McpClient(server_url=server_url, api_key=api_key)
-        self.context_manager = RootContextManager(self.client)
-    
-    async def create_session(self, name, user_info=None):
-        """Create a new root context for an assistant session"""
-        metadata = {
-            "session_type": "assistant",
-            "created_at": datetime.now().isoformat(),
-        }
-        
-        # အသုံးပြုသူ အချက်အလက်များ ပေးထားလျှင် ထည့်သွင်းပါ
-        if user_info:
-            metadata.update({f"user_{k}": v for k, v in user_info.items()})
-            
-        # Root context ကို ဖန်တီးပါ
-        context = await self.context_manager.create_root_context(name, metadata)
-        return context.id
-    
-    async def send_message(self, context_id, message, tools=None):
-        """Send a message within a root context"""
-        # context ID ဖြင့် options ဖန်တီးပါ
-        options = {
-            "root_context_id": context_id
-        }
-        
-        # အသုံးပြုရန် ကိရိယာများရှိလျှင် ထည့်ပါ
-        if tools:
-            options["allowed_tools"] = tools
-        
-        # Context အတွင်း prompt ကို ပို့ပါ
-        response = await self.client.send_prompt(message, options)
-        
-        # စကားပြော ရှုပ်ထွေးမှုနှင့် အတူ context metadata ကို အပ်ဒိတ်လုပ်ပါ
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                f"message_{datetime.now().timestamp()}": message[:50] + "...",
-                "last_interaction": datetime.now().isoformat()
-            }
-        )
-        
-        return response
-    
-    async def get_conversation_history(self, context_id):
-        """Retrieve conversation history from a context"""
-        context_info = await self.context_manager.get_context_info(context_id)
-        messages = await self.client.get_context_messages(context_id)
-        
-        return {
-            "context_info": context_info,
-            "messages": messages
-        }
-    
-    async def end_session(self, context_id):
-        """End an assistant session by archiving the context"""
-        # အကျဉ်းချုပ် prompt ကို ပထမဆုံး ဖန်တီးပါ
-        summary_response = await self.client.send_prompt(
-            "Please summarize our conversation and any key points or decisions made.",
-            {"root_context_id": context_id}
-        )
-        
-        # အကျဉ်းချုပ်ကို metadata ထဲသို့ သိမ်းဆည်းပါ
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                "summary": summary_response.generated_text,
-                "ended_at": datetime.now().isoformat(),
-                "status": "completed"
-            }
-        )
-        
-        # Context ကို မှတ်တမ်းတင်ပါ
-        await self.context_manager.archive_context(context_id)
-        
-        return {
-            "status": "completed",
-            "summary": summary_response.generated_text
-        }
-
-# အသုံးပြုခြင်း ဥပမာ
-async def demo_assistant_session():
-    assistant = AssistantSession("https://mcp-server-example.com")
-    
-    # 1. အတန်းသစ် ဖန်တီးပါ
-    context_id = await assistant.create_session(
-        "Technical Support Session",
-        {"name": "Alex", "technical_level": "advanced", "product": "Cloud Services"}
-    )
-    print(f"Created session with context ID: {context_id}")
-    
-    # 2. ပထမဆုံး အပြန်အလှန် ဆက်သွယ်မှု
-    response1 = await assistant.send_message(
-        context_id, 
-        "I'm having trouble with the auto-scaling feature in your cloud platform.",
-        ["documentation_search", "diagnostic_tool"]
-    )
-    print(f"Response 1: {response1.generated_text}")
-    
-    # တူညီသော context အတွင်း ဒုတိယ အပြန်အလှန် ဆက်သွယ်မှု
-    response2 = await assistant.send_message(
-        context_id,
-        "Yes, I've already checked the configuration settings you mentioned, but it's still not working."
-    )
-    print(f"Response 2: {response2.generated_text}")
-    
-    # 3. သမိုင်းအကြောင်း ရယူပါ
-    history = await assistant.get_conversation_history(context_id)
-    print(f"Session has {len(history['messages'])} messages")
-    
-    # 4. အတန်းကို နိမ့်ချအပြီး
-    end_result = await assistant.end_session(context_id)
-    print(f"Session ended with summary: {end_result['summary']}")
-
-if __name__ == "__main__":
-    asyncio.run(demo_assistant_session())
-```
-
-အပေါ်ပါ ကုဒ်တွင် ကျွန်တော်တို့ -
-
-1. `create_session` function ဖြင့် နည်းပညာဆိုင်ရာထောက်ခံမှုအစည်းအဝေးအတွက် root context တစ်ခု ဖန်တီးထားသည်။ Context တွင် အသုံးပြုသူ အချက်အလက်များ (နာမည်နှင့် နည်းပညာအဆင့်) ပါဝင်သည်။
-
-1. `send_message` function ဖြင့် ထို context တွင်း မက်ဆေ့ခ်ျများစွာ ပို့ပြီး မော်ဒယ်အား အခြေအနေ ထိန်းသိမ်းခွင့်ပြုပါသည်။ ပို့သော မက်ဆေ့ခ်ျများသည် auto-scaling feature ဆိုင်ရာပြဿနာများ ဖြစ်သည်။
-
-1. `get_conversation_history` function ကိုသုံး၍ ဆက်ဆံရေးသမိုင်းနှင့် မက်ဆေ့ခ်ျများ စုဆောင်းရယူထားသည်။
-
-1. အစည်းအဝေးပြီးဆုံးသောအခါ `end_session` function ဖြင့် context ကို မှတ်တိုက်တင်သိမ်းပြီး အကျဉ်းချုပ် ရေးဆွဲထားသည်။ အကျဉ်းချုပ်သည် ဆွေးနွေးချက်အချက်အလက် အဓိကအချက်များပါဝင်သည်။
-
-## Root Context အကောင်းဆုံးလေ့လာမှုနည်းလမ်းများ
-
-Root contexts ကို ထိရောက်စွာ စီမံရန် အကောင်းဆုံးလေ့လာမှုများမှာ -
-
-- **အာရုံစိုက်သော Context များ ဖန်တီးပါ**: မည်မျှမူကားဖြစ်စေ သီးခြားသော စာအုပ်ခွဲများ သို့ domain များအတွက် သီးခြား root contexts ဖန်တီးပါ။
-
-- **ကာလ သတ်မှတ်ချက်များ ချထားပါ**: အဟောင်းများကို မှတ်တိုက်သိုလှောင်ခြင်း သို့မဟုတ် ဖျက်ပစ်ခြင်း ၊ သိမ်းဆည်းမှု စီမံရန် နှင့် ဒေတာသိုလှောင်မှုမူဝါဒနှင့် ကိုက်ညီရန် မူဝါဒများချထားပါ။
-
-- **သက်ဆိုင်သော Metadata သိမ်းဆည်းပါ**: ဆက်ဆံရေးအချက်အလက် ဖြစ်နိုင်သော ထိရောက်သော အချက်အလက်များ ကို context metadata တွင်သိမ်းဆည်းပါ။
-
-- **Context ID များကို အတည်ပြုမည့်အခါ သုံးပါ**: Context တစ်ခု ဖန်တီးပြီးနောက်၊ ဆက်လက်တောင်းဆိုမှုများအတွက် အဲဒီ ID ကို မပြောင်းပဲ အတိအကျ အသုံးပြုပါ။
-
-- **အကျဉ်းချုပ်များ ဖန်တီးပါ**: Context အရွယ်အစား ကြီးလာသည်နှင့်အမျှ၊ အရေးကြီးသော အချက်အလက်များကို ဖော်ထုတ်ရန် အကျဉ်းချုပ်များ ဖန်တီးစဉ်းစားပါ။
-
-- **Access Control ကို လိုက်နာပါ**: မျိုးစုံသော အသုံးပြုသူစနစ်များအတွက် privacy နှင့် စနစ်လုံခြုံရေးအတွက် သင့်လျော်သော access control များ ပြုလုပ်ပါ။
-
-- **Context ကန့်သတ်ချက်များ ကို ကျေနပ်စွာ ကြည့်ပါ**: အလွန် ကြာရှည်စဉ်ဆက်ဆံမှုများကို စီမံရန် နည်းလမ်းများကို ဖြည့်ဆည်းပါ။
-
-- **ပြီးဆုံးသည်နှင့် တင်သိမ်းပါ**: ဆက်ဆံမှုပြီးဆုံးသည့်အခါ context များကို မှတ်တိုက်သိုလှောင်ခြင်းဖြင့် ယာဉ်ကြောကင်းလွတ်ရေးနှင့် သမိုင်းတင်ခြင်းများကို ဆက်ထားနိုင်ပါသည်။
-
-## နောက်တစ်ခုမှာဘာဖြစ်မလဲ
-
-- [5.5 Routing](../mcp-routing/README.md)
+**ယခင်:** [မီဒီယာအမျိုးအစားစုံ အကြောင်းအရာ](../mcp-multi-modality/README.md) ·
+**နောက်တစ်ခု:** [လမ်းကြောင်းသတ်မှတ်ခြင်း](../mcp-routing/README.md).
 
 ---
 

@@ -96,9 +96,9 @@ Las pruebas cubren operaciones aritméticas, la división por cero y un cliente 
 descubre el servidor, enumera las herramientas en orden determinista y llama a todas ellas.
 La división por cero es un error de herramienta (`isError: true`), no un resultado de texto satisfactorio.
 
-Prepara la CLI de Inspector 2.17.0 compilada desde el código fuente siguiendo las
-[instrucciones del primer servidor](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
-Para inspeccionar una llamada a herramienta, ejecútala en el modo de protocolo moderno:
+Prepare el CLI Inspector 2.18.0 compilado desde el código fuente usando las
+[primeras instrucciones del servidor](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
+Para inspeccionar una llamada a una herramienta, ejecútelo en modo de protocolo moderno:
 
 ```bash
 node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 \

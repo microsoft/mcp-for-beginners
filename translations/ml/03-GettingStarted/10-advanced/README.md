@@ -1,107 +1,89 @@
-# പുരോഗമിച്ച സെർവർ ഉപയോഗം
+# വിപുലമായ സെർവർ ഉപയോഗം
 
-MCP SDK-യിൽ രണ്ട് വ്യത്യസ്ത തരത്തിലുള്ള സെർവർകൾ ഉണ്ട്, നിങ്ങളുടെ സാധാരണ സെർവർയും ലോ ലെവൽ സെർവർയും. സാധാരണയായി, നിങ്ങൾ സാധാരണ സെർവർ ഉപയോഗിച്ച് അതിനെ ഫീച്ചറുകൾ ചേർക്കാൻ ഉപയോഗിക്കും. ചില സാഹചര്യങ്ങളിൽ, നിങ്ങൾ ലോ ലെവൽ സെർവർ ആശ്രയിക്കണമെന്ന് ആഗ്രഹിക്കുന്നതാണ്, ഉദാ:
+ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- മെച്ചപ്പെട്ട ആർക്കിടെക്ചർ. സാധാരണ സെർവർയും ലോ ലെവൽ സെർവർയും ഉപയോഗിച്ച് സുചിത റിതിയിൽ ആർക്കിടെക്ചർ സൃഷ്ടിക്കാൻ സാധിക്കാം, പക്ഷേ ലോ ലെവൽ സെർവറോടെ ഇത് കുറച്ചു എളുപ്പമാണ് എന്ന് പറയാനാകും.
-- ഫീച്ചർ ലഭ്യത. ചില പുരോഗമിച്ച ഫീച്ചറുകൾ മാത്രമേ ലോ ലെവൽ സെർവറോടുകൂടി ഉപയോഗിക്കാനാകൂ.
-    പിന്നീട് അദ്ധ്യായങ്ങളിൽ Elicitation-ഉം legacy Sampling
-    ഫീച്ചറും ഉൾപ്പെടുത്തുന്നു, ഇത് MCP `2026-07-28`-ൽ ഒഴിവാക്കി.
+**നില:** വിപുലം; ഐച്ഛികം. **ആസൂത്രിത സമയം:** 60–120 മിനിറ്റ്, ഇതിൽ ഉൾപ്പെടാത്തത്
+സജ്ജീകരണ സമയം. **മുൻവ്യവസ്ഥ:** ഇതിൽ ഒരു സെർവർ നിർമ്മിക്കുകയും പരിശോധിക്കുകയും ചെയ്യുക
+[പ്രധാന പഠനപാത](../README.md#your-learning-path).
 
-## സാധാരണ സെർവറും ലോ ലെവൽ സെർവറും തമ്മിലുള്ള വ്യത്യാസം
+**ഐച്ഛിക പാത:** ഇതിൽ നിന്ന് [പഠനപാത](../README.md#your-learning-path);
+തുടർന്ന് അതിലേക്ക് മടങ്ങുകയോ പര്യവേക്ഷണം ചെയ്യുകയോ ചെയ്യുക
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-സാധാരണ സെർവറിനൊപ്പം MCP സെർവർ സൃഷ്ടിക്കുന്നതിന്റെ രൂപം ഇതുപോലെ ആണ്
+## നിങ്ങൾ എന്തെല്ലാം പഠിക്കും
+
+ഉയർന്ന തലത്തിലുള്ള രജിസ്ട്രേഷനും താഴ്ന്ന തലത്തിലുള്ള ഹാൻഡ്ലറുകളും താരതമ്യം ചെയ്യുക; ടൂൾ
+ആർഗ്യുമെന്റുകൾ Pydantic അല്ലെങ്കിൽ Zod ഉപയോഗിച്ച് സാധൂകരിക്കുക.
+
+താഴെയുള്ള കോഡ് ഭാഗങ്ങൾ നടപ്പാക്കലിലെ ഓരോ ഘടകവും ഉദാഹരിക്കുന്നു.
+പൂർണ്ണ സജ്ജീകരണത്തിനും പ്രവർത്തിപ്പിക്കാവുന്ന ഉദാഹരണങ്ങൾക്കും, തിരഞ്ഞെടുക്കുക
+[Python അല്ലെങ്കിൽ TypeScript ഗൈഡ്](./code/README.md).
+
+MCP SDK-യിൽ പുറത്തുകാണിക്കുന്ന സെർവറുകൾ രണ്ട് തരത്തിലുണ്ട്: സാധാരണ സെർവറും താഴ്ന്ന തലത്തിലുള്ള സെർവറും. സാധാരണയായി, സവിശേഷതകൾ ചേർക്കാൻ സാധാരണ സെർവറാണ് ഉപയോഗിക്കുക. എന്നാൽ ചില സന്ദർഭങ്ങളിൽ താഴ്ന്ന തലത്തിലുള്ള സെർവർ ആശ്രയിക്കാൻ നിങ്ങൾ ആഗ്രഹിച്ചേക്കാം, ഉദാഹരണത്തിന്:
+
+- മികച്ച ആർക്കിടെക്ചർ. സാധാരണ സെർവറും താഴ്ന്ന തലത്തിലുള്ള സെർവറും ചേർത്ത് വൃത്തിയുള്ള ഒരു ആർക്കിടെക്ചർ സൃഷ്ടിക്കാനാകും. എന്നാൽ താഴ്ന്ന തലത്തിലുള്ള സെർവർ ഉപയോഗിക്കുമ്പോൾ അത് അൽപ്പം എളുപ്പമാണെന്ന് വാദിക്കാം.
+- പ്രോട്ടോക്കോൾ നിയന്ത്രണം. താഴ്ന്ന തലത്തിലുള്ള സെർവർ ടൈപ്പ് ചെയ്ത അഭ്യർത്ഥന ഹാൻഡ്ലറുകൾ
+  നേരിട്ട് പുറത്തുകാണിക്കുന്നു. ക്ലയന്റിന്റെ ഉടമസ്ഥതയിലുള്ള മോഡൽ കോളുകൾക്ക്, ഉപയോഗിക്കുക
+  [നേരിട്ടുള്ള പ്രൊവൈഡർ LLM ക്ലയന്റുകൾ](../03-llm-client/README.md), പകരം നിർത്തിയ
+  സാമ്പിളിംഗ്. സംവേദനക്ഷമമല്ലാത്ത ഉപയോക്തൃ ഇൻപുട്ടിന്, ഉപയോഗിക്കുക
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## സാധാരണ സെർവറും താഴ്ന്ന തലത്തിലുള്ള സെർവറും
+
+സാധാരണ സെർവർ ഉപയോഗിച്ച് MCP Server സൃഷ്ടിക്കുന്നത് ഇങ്ങനെയാണ്
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# ഒരു കൂട്ടിച്ചേർക്കൽ ഉപകരണം ചേർക്കുക
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// ഒരു കൂട്ടിച്ചേർക്കൽ ഉപകരണം ചേർക്കുക
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ലക്ഷ്യം ഏത് ടൂൾ, വിഭവം, പ്രോംപ്റ്റ് സെർവറിന് ലഭ്യമാക്കണമെന്ന് വ്യക്തമായി ചേർക്കുകയാണ്. അതിൽ എന്തെങ്കിലും തെറ്റ് ഇല്ല.  
+സെർവറിന് വേണ്ട ഓരോ ടൂളും റിസോഴ്‌സും പ്രോംപ്റ്റും നിങ്ങൾ വ്യക്തമായി ചേർക്കുന്നു എന്നതാണ് കാര്യം. അതിൽ തെറ്റൊന്നുമില്ല.  
 
-### ലോ ലെവൽ സെർവർ സമീപനം
+### താഴ്ന്ന തലത്തിലുള്ള സെർവർ സമീപനം
 
-എന്നാൽ ലോ ലെവൽ സെർവർ സമീപനം ഉപയോഗിക്കുമ്പോൾ, ഇത് വ്യത്യസ്തമായി ചിന്തിക്കണം. ഓരോ ഫീച്ചർ തരം (ടൂളുകൾ, വിഭവങ്ങൾ, പ്രോംപ്റ്റുകൾ)ക്ക് രണ്ട് ഹാൻഡ്ലറുകൾ സൃഷ്ടിക്കണം. ഉദാഹരണത്തിന് ടൂളുകൾക്ക് രണ്ടു ഫംഗ്ഷനുകൾ മാത്രമാണുള്ളത്:
+താഴ്ന്ന തലത്തിലുള്ള സമീപനത്തിൽ, പ്രോട്ടോക്കോൾ രീതികൾ നേരിട്ട് കൈകാര്യം ചെയ്യുന്നു. ഈ ഉദാഹരണത്തിലെ
+ടൂളുകൾക്കായി, രണ്ട് ഹാൻഡ്ലറുകൾ നിർവചിക്കുക:
 
-- എല്ലാ ടൂളുകളും ലിസ്റ്റ് ചെയ്യുക. ഒരു ഫംഗ്ഷൻ ടൂളുകൾ ലിസ്റ്റ് ചെയ്യാനുള്ള എല്ലാ ശ്രമങ്ങൾക്കും ഉത്തരവാദിയാണ്.
-- എല്ലാ ടൂൾ വിളികളും കൈകാര്യം ചെയ്യുക. ഇവിടെ കൂടി ഒരു ഫംഗ്ഷൻ മാത്രം ടൂൾ വിളികൾ കൈകാര്യം ചെയ്യുന്നു.
+- എല്ലാ ടൂളുകളും പട്ടികപ്പെടുത്തൽ. ടൂളുകൾ പട്ടികപ്പെടുത്താനുള്ള എല്ലാ ശ്രമങ്ങൾക്കും ഒരു ഫംഗ്ഷൻ ഉത്തരവാദിയായിരിക്കും.
+- എല്ലാ ടൂളുകളെയും വിളിക്കൽ. ഇവിടെയും, ടൂൾ വിളിക്കാനുള്ള അഭ്യർത്ഥനകൾ കൈകാര്യം ചെയ്യുന്നത് ഒരേയൊരു ഫംഗ്ഷനാണ്
 
-ഇത് കുറവ് ജോലി ആകാമെന്ന് തോന്നുന്നില്ലേ? അതായത് ഒരു ടൂൾ രജിസ്റ്റർ ചെയ്യുന്നതിന് പകരം, ഞാൻ ഓരോ ടൂളും ലിസ്റ്റിൽ ഉണ്ടെന്നത് ഉറപ്പാക്കണം, കൂടാതെ ടൂൾ വിളിക്കാൻ ആവശ്യപ്പെട്ടാൽ അത് വിളിക്കണം.
+അത് കുറച്ച് ജോലിയാണെന്ന് തോന്നുന്നില്ലേ? അതായത്, ഒരു ടൂൾ രജിസ്റ്റർ ചെയ്യുന്നതിനുപകരം, എല്ലാ ടൂളുകളും പട്ടികപ്പെടുത്തുമ്പോൾ അത് പട്ടികയിലുണ്ടെന്നും ടൂൾ വിളിക്കാനുള്ള അഭ്യർത്ഥന വരുമ്പോൾ അത് വിളിക്കപ്പെടുന്നുവെന്നും ഉറപ്പാക്കിയാൽ മതി. 
 
-ഇപ്പോൾ കോഡ് ഇങ്ങനെ കാണാം:
+കോഡ് ഇപ്പോൾ എങ്ങനെയുണ്ടെന്ന് നോക്കാം:
 
-**Python**
+**Python:** SDK 2.x-ൽ (`mcp>=2.3.0,<3`), അസിങ്ക് ഹാൻഡ്ലറുകൾ
+`Server` കൺസ്ട്രക്ടറിലേക്ക് നൽകുക. ഓരോന്നിനും ഒരു അഭ്യർത്ഥനാ കോൺടെക്സ്റ്റും ടൈപ്പ് ചെയ്ത പാരാമീറ്ററുകളും ലഭിക്കും
+കൂടാതെ പൂർണ്ണമായ ഫല ഒബ്ജക്റ്റ് തിരികെ നൽകും. ഈ അഭ്യാസം കാണിക്കുന്നത്
+[പട്ടികപ്പെടുത്തൽ ഹാൻഡ്ലറാണ്](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+ഇതിലെ [TypeScript പട്ടികപ്പെടുത്തൽ ഹാൻഡ്ലർ](#-3--handle-tool-listing) അതേ
+അഭ്യാസത്തിലാണ്.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // റജിസ്റ്റർ ചെയ്തിട്ടുള്ള ടൂളുകളുടെ ലിസ്റ്റ് മടക്കി നൽകുക
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-ഇവിടെ ഓരോ ഫീച്ചറിന്റെ ഒരു ലിസ്റ്റ് റിട്ടേൺ ചെയ്യുന്ന ഫംഗ്ഷൻ ഉണ്ട്. ടൂളുകളുടെ ലിസ്റ്റിലുള്ള ഓരോ എൻട്രിക്കും `name`, `description`, `inputSchema` പോലുള്ള ഫീൽഡുകൾ ഉണ്ടാകണം റിട്ടേൺ തരം പാലിക്കാൻ. ഇത് ടൂളുകളും ഫീച്ചർ നിർവചനങ്ങളും വേറിടാൻ സഹായിക്കുന്നു. നമ്മുടെ എല്ലാ ടൂളുകളും tools ഫോൾഡറിൽ സൃഷ്ടിക്കാം, അതുപോലെ തന്നെ എല്ലാ ഫീച്ചറുകളും; പ്രോജക്ട് ഇങ്ങനെ ക്രമീകരിക്കാം:
+ഈ ഹാൻഡ്ലറുകൾ ടൂൾ നിർവചനങ്ങൾ തിരികെ നൽകുന്നു. ഓരോ ടൂളിനും ഒരു പേരും ഇൻപുട്ട്
+സ്കീമയും ഉണ്ട്; Python അഭ്യാസത്തിൽ ഒരു വിവരണവും ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. നിർവചനങ്ങൾ
+ഉദാഹരണത്തിന്, വേറൊരു ഫോൾഡറിൽ സൂക്ഷിക്കാം:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-അതിനോട് അനുയോജ്യമായി നമ്മുടെ ആർക്കിടെക്ചർ കൂടി സുചിതമായി കാണാം.
+മികച്ചത്, നമ്മുടെ ആർക്കിടെക്ചർ വളരെ വൃത്തിയായി ക്രമീകരിക്കാനാകും.
 
-ടൂളുകൾ വിളിക്കുന്നത് എങ്ങനെ? ഐഡിയ ഒരേപോലെ തന്നേ, ഒരു ഹാൻഡ്ലർ ഏതൊരു ടൂളും വിളിക്കുന്നത് കൈകാര്യം ചെയ്യുമോ? അതെ, ഇവിടെ അത് നടത്താനുള്ള കോഡ്:
+ടൂളുകൾ വിളിക്കുന്നതെങ്ങനെ? ആശയവും അതുതന്നെയാണോ—ഏത് ടൂളായാലും വിളിക്കാൻ ഒരേയൊരു ഹാൻഡ്ലർ? അതെ, കൃത്യമായി. അതിനുള്ള കോഡ് ഇതാ:
 
-**Python**
+**Python:** കാണുക [വിളിക്കൽ ഹാൻഡ്ലർ](#-4--handle-calling-a-tool) അഭ്യാസത്തിൽ.
+ഇത് പേരിട്ട ടൂൾ തിരഞ്ഞെടുക്കുകയും അതിന്റെ ആർഗ്യുമെന്റുകൾ സാധൂകരിക്കുകയും ഒരു ടൂൾ ഫലം തിരികെ നൽകുകയും ചെയ്യുന്നു.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools ഒരു നിഘണ്ടുവാണ്, അതിൽ ടൂൾ നെയിമുകൾ കീ എന്ന നിലയിൽ ഉണ്ട്
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+ഇതിലെ [TypeScript ഉദാഹരണത്തിൽ](#-3--handle-tool-listing) രണ്ട് ഹാൻഡ്ലറുകളും ഉൾപ്പെടുന്നു: അത്
+പേരിട്ട ടൂൾ കണ്ടെത്തുകയും ആർഗ്യുമെന്റുകൾ സാധൂകരിക്കുകയും അതിന്റെ കോൾബാക്ക് വിളിക്കുകയും ചെയ്യുന്നു.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## സാധൂകരണത്തിലൂടെ സമീപനം മെച്ചപ്പെടുത്തൽ
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+ടൂൾ ഹാൻഡ്ലറുകൾക്ക് ലഭിക്കുന്ന ആർഗ്യുമെന്റുകളും സാധൂകരിക്കണം. ഈ ഉദാഹരണത്തിൽ Python ഉപയോഗിക്കുന്നത്
+Pydantic ആണ്; TypeScript ഉപയോഗിക്കുന്നത് Zod ആണ്. ലക്ഷ്യം:
+
+- ഒരു സവിശേഷത സൃഷ്ടിക്കുന്നതിനുള്ള ലോജിക് (ടൂൾ, റിസോഴ്‌സ്, അല്ലെങ്കിൽ പ്രോംപ്റ്റ്) അതിന്റെ നിർദ്ദിഷ്ട ഫോൾഡറിലേക്ക് മാറ്റുക.
+- ഉദാഹരണത്തിന്, ടൂൾ വിളിക്കാൻ ആവശ്യപ്പെടുന്ന ഇൻകമിംഗ് അഭ്യർത്ഥന സാധൂകരിക്കാനുള്ള മാർഗം ചേർക്കുക.
+
+### ഒരു സവിശേഷത സൃഷ്ടിക്കുക
+
+സവിശേഷതകൾക്ക് വ്യത്യസ്ത ആവശ്യമായ ഫീൽഡുകളുണ്ട്. ടൂൾ [അഭ്യാസം](#-2--creating-a-tool)
+ഒരു `add` ടൂളും അതിന്റെ ഇൻപുട്ട് സ്കീമയും നിർവചിക്കുന്നു. Python ഹാൻഡ്ലർ അതിന്റെ
+ആർഗ്യുമെന്റുകൾ Pydantic ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു; സാധൂകരണ പിശക് ക്ലയന്റിനെ അറിയിക്കുന്നത്
+വിളിക്കൽ ഹാൻഡ്ലറാണ്.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO ടൂൾ വിളിക്കുക,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-മുകളിൽ നൽകിയ കോഡിൽ നിന്നും കാണാനാകും, ടൂൾ ഏതാണ് വിളിക്കേണ്ടതെന്ന്, ആർക്ക് എന്ത് ഉൾക്കൊള്ളണമെന്നും പാഴ്സ്ചെയ്യണം, പിന്നെ ടൂൾ വിളിക്കാനാണ് മുന്നോട്ട് പോവേണ്ടത്.
-
-## സ്ഥിരീകരണത്തോടെ സമീപനം മെച്ചപ്പെടുത്തൽ
-
-ഇതുവരെയായി, ടൂളുകൾ, വിഭവങ്ങൾ, പ്രോംപ്റ്റുകൾ ചേർക്കുന്ന എല്ലാ രജിസ്ട്രേഷനുകളും ഓരോ ഫീച്ചർ തരംപ്രകാരമുള്ള രണ്ട് ഹാൻഡ്ലറുകൾ കൊണ്ട് മാറ്റാം. ഇപ്പോൾ എന്ത് ചെയ്യണം? ടൂൾ വിളിക്കുമ്പോൾ ശരിയായ ആർഗ്യുമെന്റുകൾ ഉപയോഗിക്കപ്പെടുന്നതെന്ന് ഉറപ്പാക്കാൻ ഏതെങ്കിലും സ്വഭാവത്തിലുള്ള സ്ഥിരീകരണം ചേർക്കണം. ഓരോ റൺടൈമിനും ഈ രംഗത്ത് തങ്ങളുടെ പരിഹാരങ്ങളുണ്ട്, ഉദാഹരണത്തിന് Python Pydantic ഉപയോഗിക്കുന്നു, TypeScript Zod ഉപയോഗിക്കുന്നു. ആശയം താഴെപറയുന്നത് പോലെ ആണ്:
-
-- ഒരു ഫീച്ചർ (ടൂൾ, വിഭവം, പ്രോംപ്റ്റ്) സൃഷ്ടിക്കുന്ന ലോഗിക് അതിന്റെ സമർപ്പിത ഫോൾഡറിൽ മാറ്റുക.
-- ഒരു ഇൻകമിംഗ് അഭ്യർത്ഥനക്ക്, ഉദാഹരണത്തിന് ടൂൾ വിളിക്കാനായി ആവശ്യപ്പെടുമ്പോൾ, അതിനെ ശരിവെക്കാൻ വഴി ചേർക്കുക.
-
-### ഒരു ഫീച്ചർ സൃഷ്ടിക്കൂ
-
-ഒരു ഫീച്ചർ സൃഷ്ടിക്കാൻ, ആ ഫീച്ചറിനായി ഒരു ഫയൽ സൃഷ്ടിച്ച് അതിനുള്ള നിർബന്ധമായ ഫീൽഡുകൾ ചേർക്കണം. ടൂളുകൾ, വിഭവങ്ങൾ, പ്രോംപ്റ്റുകൾക്കിടയിൽ ഫീൽഡുകൾ കുറച്ചു വ്യത്യാസം ഉണ്ടാകാം.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic മോഡൽ ഉപയോഗിച്ച് ഇൻപുട്ട് പരിശോധന നടത്തുക
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic ചേർക്കുക, ώστε നാം ഒരു AddInputModel സൃഷ്ടിച്ച് арг്സ് പരിശോധന നടത്താൻ കഴിയും
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-താഴെ പറയുന്നതുപോലെ ചെയ്യുന്നതാണ് കാണുന്നത്:
+ഇതിലെ [TypeScript വിളിക്കൽ ഹാൻഡ്ലർ](#-3--handle-tool-listing) ഇൻകമിംഗ് ആർഗ്യുമെന്റുകൾ ടൂളിന്റെ Zod സ്കീമ ഉപയോഗിച്ച് പാഴ്സ് ചെയ്യുന്നു; തുടർന്ന് അതിന്റെ
+കോൾബാക്ക് വിളിക്കുന്നു. ഇത് സാധൂകരണത്തെയും ടൂൾ ലോജിക്കിനെയും സെർവറിന്റെ അഭ്യർത്ഥനാ ഹാൻഡ്ലറുകളിൽ നിന്ന്
+വേർതിരിക്കുന്നു.
 
-- Pydantic ഉപയോഗിച്ച് `AddInputModel` എന്ന സ്കീമ സൃഷ്ടിക്കുക, *schema.py* ഫയലിൽ ഫീൽഡുകൾ `a` , `b` എന്നിവ ചേർക്കുക.
-- ഇൻകമിംഗ് അഭ്യർത്ഥനം `AddInputModel` തരത്തിൽ പാഴ്സ്ചെയ്യാൻ ശ്രമിക്കുക, പാരാമീറ്ററുകളിൽ പൊരുത്തക്കേട് ഉണ്ടെങ്കിൽ ഇത് ക്രാഷ് ചെയ്യും:
+## അഭ്യാസം: താഴ്ന്ന തലത്തിലുള്ള സെർവർ സൃഷ്ടിക്കൽ
 
-   ```python
-   # add.py
-    try:
-        # പൈഡാന്റിക് മോഡൽ ഉപയോഗിച്ച് ഇൻപുട്ട് സാധുത പരിശോധിക്കുക
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+ഈ അഭ്യാസത്തിൽ നമ്മൾ ചെയ്യുന്നത്:
 
-ഈ പാഴ്സിംഗ് ലോഗിക് ടൂൾ കോളിൽ തന്നെ വച്ചുപോവുകയോ ഹാൻഡ്ലർ ഫംഗ്ഷനിലോ വയ്ക്കാം.
-
-**TypeScript**
-
-```typescript
-// സെർവർ.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-അഗ്നൈഗ്നോർ
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// സ്കീമ.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// ചേർക്കുക.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- ടൂൾ വിളികളെ കൈകാര്യം ചെയ്യുന്ന ഹാൻഡ്ലറിൽ, ഇൻകമിംഗ് അഭ്യർത്ഥനം ടൂളിന്റെ സ്കീമയിലേക്ക് പാഴ്സ് ചെയ്യാൻ ശ്രമിക്കുന്നു:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    ഇത് സഫലമായാൽ πραγματικό ടൂൾ കോളിലേക്ക് മുന്നോട്ട് പോവുന്നു:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-കാണുന്നതുപോലെ, ഈ സമീപനം മികച്ച ആർക്കിടെക്ചർ സൃഷ്ടിക്കുന്നു. *server.ts* വളരെ ചെറിയ ഫയലാണ്, വെറും ഹാൻഡ്ലറുകൾ ഘടിപ്പിക്കുന്നു, ഓരോ ഫീച്ചറും അവരുടെ അതേ ഫോൾഡറിൽ ആണ്; tools/, resources/, അല്ലെങ്കിൽ prompts/.
-
-നന്നെ, ഇനി ഇത് നമുക്ക് നിർമ്മിക്കാം.
-
-## അഭ്യാസം: ലോ ലെവൽ സെർവർ സൃഷ്ടിക്കൽ
-
-ഈ അഭ്യാസത്തിൽ നാം നൽകാനുള്ളത്:
-
-1. ടൂളുകളുടെ ലിസ്റ്റിംഗ്, ടൂൾ കോളിംഗ് കൈകാര്യം ചെയ്യുന്ന ലോ ലെവൽ സെർവർ സൃഷ്ടിക്കുക.
-1. നിങ്ങൾ വളർത്താൻ കഴിയുന്ന ആർക്കിടെക്ചർ നടപ്പിലാക്കുക.
-1. ടൂൾ കോളുകൾ ശരിയായ രീതിയിൽ സ്ഥിരീകരിക്കപ്പെടുന്നുവെന്ന് ഉറപ്പാക്കാൻ സ്ഥിരീകരണം ചേർക്കുക.
+1. ടൂളുകൾ പട്ടികപ്പെടുത്തുകയും വിളിക്കുകയും ചെയ്യുന്ന ഒരു താഴ്ന്ന തലത്തിലുള്ള സെർവർ സൃഷ്ടിക്കുക.
+1. വികസിപ്പിച്ചുകൊണ്ടുപോകാൻ കഴിയുന്ന ഒരു ആർക്കിടെക്ചർ നടപ്പിലാക്കുക.
+1. ടൂൾ കോളുകൾ ശരിയായി സാധൂകരിക്കപ്പെടുന്നുവെന്ന് ഉറപ്പാക്കാൻ സാധൂകരണം ചേർക്കുക.
 
 ### -1- ഒരു ആർക്കിടെക്ചർ സൃഷ്ടിക്കുക
 
-കൂടുതൽ ഫീച്ചറുകൾ ചേർക്കുമ്പോൾ എങ്ങനെ സ്കെയിൽ ചെയ്യാമെന്ന് സഹായിക്കുന്ന ഒരു ആർക്കിടെക്ചർ പരിഗണിക്കാം, ഇങ്ങനെ കാണാം:
+കൂടുതൽ സവിശേഷതകൾ ചേർക്കുമ്പോൾ വിപുലീകരിക്കാൻ സഹായിക്കുന്ന ആർക്കിടെക്ചറാണ് ആദ്യം പരിഗണിക്കേണ്ടത്. അത് ഇങ്ങനെയിരിക്കും:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-ഇപ്പോൾ tools ഫോൾഡറിൽ പുതിയ ടൂളുകൾ ചേർക്കാൻ എളുപ്പമുള്ള ഒരു ആർക്കിടെക്ചർ ഒരുക്കിയിട്ടുണ്ട്. resources, prompts എന്നിവയ്ക്കായി സബ്ഡയറക്ടറികൾ നിർമിക്കാൻ അനുമതിയുണ്ട്.
+ഇപ്പോൾ, tools ഫോൾഡറിലേക്ക് പുതിയ ടൂളുകൾ എളുപ്പത്തിൽ ചേർക്കാനാകുന്ന ആർക്കിടെക്ചർ സജ്ജീകരിച്ചുകഴിഞ്ഞു. റിസോഴ്‌സുകൾക്കും പ്രോംപ്റ്റുകൾക്കുമായി ഉപഡയറക്ടറികൾ ചേർക്കാൻ ഇതേ രീതി പിന്തുടരാം.
 
 ### -2- ഒരു ടൂൾ സൃഷ്ടിക്കൽ
 
-ടൂൾ സൃഷ്ടിക്കലിന്റെ പ്രത്യക്ഷം കാണാം. ആദ്യം അത് *tool* സബ്‌ഡയറക്ടറിയിൽ സൃഷ്ടിക്കണം, ഇങ്ങനെ:
+അടുത്തതായി ഒരു ടൂൾ സൃഷ്ടിക്കുന്നത് എങ്ങനെയെന്ന് നോക്കാം. ആദ്യം, അത് അതിന്റെ *tool* ഉപഡയറക്ടറിയിൽ ഇങ്ങനെ സൃഷ്ടിക്കണം:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic മോഡൽ ഉപയോഗിച്ച് ഇൻപുട്ട് സാധുതാപരിപ്പിക്കുക
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic ചേർക്കുക, ώστε μπορούμε να δημιουργήσουμε ένα AddInputModel και να επικυρώσουμε τα args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-ഇവിടെ നാം βλέക്കുന്നത് പോലെ, നാം Pydantic ഉപയോഗിച്ച് name, description, input schema നിർവചിക്കുന്നു, ടൂൾ വിളിക്കുമ്പോൾ വിളിക്കാവുന്ന ഹാൻഡ്ലറും. അവസാനത്തിലും `tool_add` എന്ന ഡിക്ഷണറി എല്ലാ പ്രോപ്പർട്ടികളും കൈവശം വയ്ക്കുന്നു.
+ഇതിലെ `add` dictionary-യിൽ പേര്, വിവരണം, ഇൻപുട്ട് സ്കീമ, ഹാൻഡ്ലർ എന്നിവയുണ്ട്.
 
-ഒരു *schema.py* ഫയൽ കൂടി ഉണ്ട്, ടൂളിന്റെ ഇൻപുട്ട് സ്കീമ നിർവചിക്കാൻ.
+കൂടാതെ *schema.py* എന്നതും ഉണ്ട്; നമ്മുടെ ടൂൾ ഉപയോഗിക്കുന്ന ഇൻപുട്ട് സ്കീമ നിർവചിക്കാൻ ഇത് ഉപയോഗിക്കുന്നു:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-tools ഡയറക്ടറി ഒരു മോഡ്യൂളായി പരിഗണിക്കാൻ *__init__.py* പൂരിപ്പിക്കണം. കൂടാതെ ഇൻപുട്ട് മോഡ്യൂളുകൾ ഇവിടുകൾ വഴി പുറത്തെടുക്കണം:
+നമ്മൾ *__init__.py* യും പൂരിപ്പിക്കണം; അങ്ങനെ tools ഡയറക്ടറി ഒരു മൊഡ്യൂളായി കണക്കാക്കപ്പെടും. കൂടാതെ, അതിലുള്ള മൊഡ്യൂളുകൾ ഇങ്ങനെ പുറത്തുകാണിക്കണം:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-പുതിയ ടൂളുകൾ കൂട്ടിച്ചേർക്കുമ്പോൾ ഈ ഫയൽ അപ്‌ഡേറ്റ് ചെയ്യുക.
+കൂടുതൽ ടൂളുകൾ ചേർക്കുമ്പോൾ ഈ ഫയലിലേക്ക് കൂടുതൽ ചേർക്കാം.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-ഇവിടെ നാം ഒരു ഡിക്ഷണറി സൃഷ്ടിക്കുന്നു, ഇതിൽ പ്രോപ്പർട്ടികൾ ഉൾപ്പെടുന്നു:
+ഇവിടെ ഗുണവിശേഷതകൾ അടങ്ങിയ ഒരു dictionary സൃഷ്ടിക്കുന്നു:
 
 - name, ടൂളിന്റെ പേര്.
-- rawSchema, Zod സ്കീമ, ടൂൾ വിളിക്കുന്ന ഇൻകമിംഗ് അഭ്യർത്ഥനകളെ സ്ഥിരീകരിക്കാൻ ഉപയോഗിക്കുന്നു.
-- inputSchema, ഹാൻഡ്ലർ ഉപയോഗിക്കുന്ന സ്കീമ.
-- callback, ടൂൾ പ്രവർത്തിപ്പിക്കാൻ ഉപയോഗിക്കുന്നു.
+- rawSchema, ഇൻകമിംഗ് അഭ്യർത്ഥനകളിൽ ഈ ടൂൾ വിളിക്കാനുള്ള അഭ്യർത്ഥനകൾ സാധൂകരിക്കാൻ ഉപയോഗിക്കുന്ന Zod സ്കീമ.
+- inputSchema, ക്ലയന്റുകൾ ടൂളുകൾ പട്ടികപ്പെടുത്തുമ്പോൾ അവർക്കു കാണിക്കുന്ന JSON സ്കീമ.
+- callback, ടൂൾ പ്രവർത്തിപ്പിക്കാൻ ഇത് ഉപയോഗിക്കുന്നു.
 
-`Tool` ടൈപ്പ് ഉപയോഗിച്ച് ഡിക്ഷണറി ഒരു ടൈപ്പായി പരിവർത്തനം ചെയ്യുന്നു, ഇത് MCP സെർവർ ഹാൻഡ്ലർ സ്വീകരിക്കും:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-*schema.ts* ഫയലിൽ ഓരോ ടൂളിനും ഇൻപുട്ട് സ്കീമ സൂക്ഷിക്കുന്നു, ഇപ്പോൾ ഒറ്റ സ്കീമ മാത്രമാണ് ഉണ്ടെങ്കിലും പുതിയ ടൂളുകൾ ചേർക്കുമ്പോൾ കൂടുതൽ ചേർക്കാം:
+ഈ `schema.ts` ഫയൽ ഇൻപുട്ട് സ്കീമ നിർവചിക്കുന്നു:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-നന്നായി, ഇനി നമുക്ക് ടൂളുകൾ ലിസ്റ്റ് ചെയ്യുന്നത് കൈകാര്യം ചെയ്യാം.
+ഈ `index.ts` ഫയൽ സെർവറിനായുള്ള ടൂളുകൾ ശേഖരിക്കുന്നു:
 
-### -3- ടൂൾ ലിസ്റ്റിംഗ് കൈകാര്യം ചെയ്യുക
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-ടൂളുകൾ ലിസ്റ്റ് ചെയ്യാൻ ഒരു അഭ്യർത്ഥന കൈകാര്യം ചെയ്യാനുള്ള ഹാൻഡ്ലർ സജ്ജീകരിക്കണം. സെർവർ ഫയലിൽ ചേർക്കേണ്ടത് ഇങ്ങനെ:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+ശരി, ഇനി നമ്മുടെ ടൂളുകൾ പട്ടികപ്പെടുത്തുന്നത് കൈകാര്യം ചെയ്യാം.
+
+### -3- ടൂൾ പട്ടികപ്പെടുത്തൽ കൈകാര്യം ചെയ്യുക
+
+അടുത്തതായി, ടൂളുകൾ പട്ടികപ്പെടുത്തുന്നത് കൈകാര്യം ചെയ്യാൻ അതിനായി ഒരു അഭ്യർത്ഥനാ ഹാൻഡ്ലർ സജ്ജീകരിക്കണം. സെർവർ ഫയലിൽ ചേർക്കേണ്ടത് ഇതാ:
 
 **Python**
 
 ```python
-# ചുരുക്കത്തിന് കോഡ് ഒഴിവാക്കിയിരിക്കുന്നു
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-ഇവിടെ `@server.list_tools` ഡികോറേറ്റർ ചേർക്കുന്നു, `handle_list_tools` എന്ന ഫംഗ്ഷൻ നടപ്പാക്കുന്നു. ഈ ഫംഗ്ഷൻ ടൂളുകളുടെ ലിസ്റ്റ് സൃഷ്ടിക്കണം. ഓരോ ടൂളിനും name, description, inputSchema ഉണ്ടായിരിക്കണം.   
+ഇവിടെ, നമ്മൾ ഫംഗ്ഷൻ നടപ്പിലാക്കുന്നു `handle_list_tools` പിന്നീട് അതിനെ സെർവറിലേക്ക് ഇങ്ങനെ നൽകുന്നു `on_list_tools=handle_list_tools`. ഈ ഫംഗ്ഷനിൽ ടൂളുകളുടെ ഒരു പട്ടിക തയ്യാറാക്കണം. ഓരോ ടൂളിനും പേര്, വിവരണം, ഇൻപുട്ട് സ്കീമ എന്നിവ ഉണ്ടായിരിക്കണമെന്ന് ശ്രദ്ധിക്കുക (`input_schema` Python-ൽ, `inputSchema` വയർ വഴി കൈമാറുമ്പോൾ). `convert_to_json` Pydantic മോഡലിനെ JSON സ്കീമയാക്കി മാറ്റുന്നു; നടപ്പാക്കൽ കാണാൻ [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) നോക്കുക.   
 
 **TypeScript**
 
-ടൂളുകൾ ലിസ്റ്റ് ചെയ്യാൻ അഭ്യർത്ഥന കൈകാര്യം ചെയ്യാൻ സെർവറിൽ `setRequestHandler` ഉപയോഗിച്ച് കാണിച്ചിരിക്കുന്നു, ഇതിന് `ListToolsRequestSchema` ഉപയോഗിക്കാം.
+ഉപയോഗിക്കുക `setRequestHandler` രീതി സ്ട്രിംഗിനൊപ്പം `"tools/list"` പട്ടികപ്പെടുത്തൽ ഹാൻഡ്ലർ ഇൻസ്റ്റാൾ ചെയ്യാൻ:
 
 ```typescript
-// ഇൻഡക്സ്.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// സെർവർ.ts
-// ലഘുവാക്കലിനായി കോഡ് ഒഴിവാക്കി
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // രജിസ്റ്റർ ചെയ്ത ടൂളുകളുടെ പട്ടിക മടക്കുക
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-നൻവഴി ടൂളുകൾ ലിസ്റ്റിംഗ് എന്ന ഭാഗം തീർന്നു, ഇനി ടൂളുകൾ വിളിക്കുന്ന സന്ദർഭം കാണാം.
+ശരി, ഇപ്പോൾ ടൂളുകൾ പട്ടികപ്പെടുത്താനുള്ള ഭാഗം പൂർത്തിയായി. ഇനി ടൂളുകൾ എങ്ങനെ വിളിക്കാമെന്ന് നോക്കാം.
 
-### -4- ടൂൾ വിളിക്കുന്നതിനുപരി
+### -4- ഒരു ടൂൾ വിളിക്കുന്നത് കൈകാര്യം ചെയ്യുക
 
-ടൂൾ വിളിക്കാനായി മറ്റു ഒരു അഭ്യർത്ഥന ഹാൻഡ്ലർ സജ്ജീകരിക്കണം, ഇത് ഏത് ഫീച്ചർ വിളിക്കണമെന്ന്, ഏത് ആർഗുമെന്റുകളോടുകൂടി എന്നെല്ലാം കൈകാര്യം ചെയ്യണം.
+ഒരു ടൂൾ വിളിക്കാൻ മറ്റൊരു അഭ്യർത്ഥനാ ഹാൻഡ്ലർ സജ്ജീകരിക്കണം. ഏത് സവിശേഷത വിളിക്കണമെന്നും ഏതെല്ലാം ആർഗ്യുമെന്റുകളോടെയെന്നും വ്യക്തമാക്കുന്ന അഭ്യർത്ഥന കൈകാര്യം ചെയ്യുന്നതിലായിരിക്കും ഇതിന്റെ ശ്രദ്ധ.
 
 **Python**
 
-`@server.call_tool` ഡികോറേറ്റർ ഉപയോഗിച്ച് `handle_call_tool` എന്നു ഫംഗ്ഷൻ നടപ്പാക്കാം. അതിൽ ടൂൾ നാമം, ആർഗുമെന്റുകൾ പാഴ്സുചെയ്യണം, അവ ശരിയായവയാണെന്ന് ഉറപ്പാക്കണം. ഇത് ഈ ഫംഗ്ഷനിൽ വെയ്ക്കാമോ, അല്ലെങ്കിൽ യഥാർത്ഥ ടൂളിൽ വെയ്ക്കാമോ.
+ഇതുപോലൊരു ഫംഗ്ഷൻ നടപ്പിലാക്കാം `handle_call_tool` അത് സെർവറിലേക്ക് ഇങ്ങനെ നൽകാം `on_call_tool=handle_call_tool`. ആ ഫംഗ്ഷനിൽ ടൂളിന്റെ പേരും ആർഗ്യുമെന്റുകളും വേർതിരിച്ചെടുക്കുകയും, ആ ടൂളിനുള്ള ആർഗ്യുമെന്റുകൾ സാധുവാണെന്ന് ഉറപ്പാക്കുകയും വേണം. ആർഗ്യുമെന്റുകൾ ഈ ഫംഗ്ഷനിലോ യഥാർത്ഥ ടൂളിലേക്കുള്ള തുടർനടപടിയിലോ സാധൂകരിക്കാം.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools എന്നത് ടൂൾ നാമങ്ങൾ കീകളായി ഉള്ള ഒരു നിഘണ്ടുവാണ്
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # ടൂൾ അഭിമുഖീകരിക്കുക
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-ഇവ നടക്കുന്നത് ഇങ്ങനെ:
+ഇവിടെ നടക്കുന്നത് ഇതാണ്:
 
-- ടൂൾ നാമം `name` എന്ന ഇൻപുട്ട് പാരാമീറ്ററിൽ ഇതിനകം ഉണ്ടെന്നാണ്.
+- ടൂളിന്റെ പേരും ആർഗ്യുമെന്റുകളും അഭ്യർത്ഥനാ പാരാമീറ്ററുകളിൽ നിന്നാണ് ലഭിക്കുന്നത്, `params.name` കൂടാതെ `params.arguments`.
 
-- ടൂൾ വിളിക്കപ്പെടുന്നത് `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` വഴി ആണ്. പാരാമീറ്ററുകളുടെ സ്ഥിരീകരണം ഹാൻഡ്ലർ ഫംഗ്ഷനിലാണ് നടക്കുന്നത്, പരാജയം ഉണ്ടെങ്കിൽ ഒഴിവാക്കൽ.Throw ചെയ്യും.
+- ടൂളിനെ വിളിക്കുന്നത് `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`ഉപയോഗിച്ചാണ്. ആർഗ്യുമെന്റുകളുടെ സാധൂകരണം നടക്കുന്നത് `handler` ഫംഗ്ഷനിലേക്ക് ചൂണ്ടിക്കാണിക്കുന്ന പ്രോപ്പർട്ടിയിലാണ്; പരാജയപ്പെട്ടാൽ അത് ഒരു എക്സെപ്ഷൻ ഉയർത്തും. 
 
-ഇങ്ങനെ, ലോ ലെവൽ സെർവർ ഉപയോഗിച്ച് ടൂളുകൾ ലിസ്റ്റ് ചെയ്യുകയും വിളിക്കയും ചെയ്യുന്നത് പൂർണ്ണമായി മനസ്സിലായി.
+ഇതോടെ താഴ്ന്ന തലത്തിലുള്ള സെർവർ ഉപയോഗിച്ച് ടൂളുകൾ പട്ടികപ്പെടുത്തുന്നതും വിളിക്കുന്നതും പൂർണ്ണമായി മനസ്സിലായി.
 
-[സമ്പൂർണ്ണ ഉദാഹരണം](./code/README.md) ഇവിടെയാണ് കാണുക
+കാണുക [പൂർണ്ണമായ ഉദാഹരണം](./code/README.md) ഇവിടെ
 
-## അസൈൻമെന്റ്സ്
+## അസൈൻമെന്റ്
 
-നിങ്ങൾ ലഭിച്ച കോഡ് വിപുലീകരിച്ച് കൂടുതൽ ടൂളുകൾ, വിഭവങ്ങൾ, പ്രോംപ്റ്റുകൾ ചേർക്കുക, tools ഡയറക്ടറിയിൽ മാത്രമാണ് ഫയലുകൾ ചേർക്കേണ്ടത് എന്നതിനെ കുറിച്ച് നിരൂപിക്കുക.
+tools ഡയറക്ടറിയിലും അതിന്റെ ഇൻഡക്സിലും ഒരു ടൂൾ ചേർക്കുക. റിസോഴ്‌സുകൾക്കോ പ്രോംപ്റ്റുകൾക്കോ,
+അനുബന്ധ ഹാൻഡ്ലറുകളും രജിസ്ട്രേഷനുകളും ചേർക്കുക.
 
-*വിഭവം നൽകിയിട്ടില്ല*
+ഉപയോഗിക്കുക [പൂർണ്ണ ഉദാഹരണങ്ങൾ](./code/README.md) ആരംഭ മാതൃകയായി.
 
-## സംക്ഷേപം
+## സംഗ്രഹം
 
-ഈ അദ്ധ്യായത്തിൽ, ലോ ലെവൽ സെർവർ സമീപനം എങ്ങനെ പ്രവർത്തിക്കുന്നു എന്നതും, അത് ഉപയോഗിച്ച് നന്നായി ഒരു ആർക്കിടെക്ചർ നിർമ്മിക്കാനുള്ള സഹായവും, സ്ഥിരീകരണവും ചർച്ച ചെയ്തു. ഇൻപുട്ട് സ്ഥിരീകരണത്തിനായി ഉപയോഗിക്കുന്ന ലൈബ്രറികൾ ഉപയോഗിച്ച് സ്കീമ നിർമ്മിക്കുന്ന രീതി കാണിച്ചു.
+ഈ അധ്യായത്തിൽ, താഴ്ന്ന തലത്തിലുള്ള സെർവർ സമീപനം എങ്ങനെ പ്രവർത്തിക്കുന്നുവെന്നും തുടർച്ചയായി വികസിപ്പിക്കാവുന്ന മികച്ച ആർക്കിടെക്ചർ സൃഷ്ടിക്കാൻ അത് എങ്ങനെ സഹായിക്കുമെന്നും കണ്ടു. സാധൂകരണത്തെക്കുറിച്ചും ചർച്ച ചെയ്തു; ഇൻപുട്ട് സാധൂകരണത്തിനുള്ള സ്കീമകൾ സൃഷ്ടിക്കാൻ സാധൂകരണ ലൈബ്രറികൾ എങ്ങനെ ഉപയോഗിക്കാമെന്നും പരിചയപ്പെടുത്തി.
 
-## അടുത്തതായി എന്ത്
+## നിങ്ങളുടെ ധാരണ പരിശോധിക്കുക
 
-- അടുത്തത്: [സിംപിൾ ഓതന്റിക്കേഷൻ](../11-simple-auth/README.md)
+താഴ്ന്ന തലത്തിലുള്ള ഹാൻഡ്ലറിൽ ആർഗ്യുമെന്റുകൾ സാധൂകരിക്കുന്നത് എന്തിന്? ഒരു വിളിക്കുന്നയാൾ അസാധുവായ ഇൻപുട്ട് അയയ്ക്കാം;
+അത് പ്രഖ്യാപിച്ച സ്കീമയോട് പൊരുത്തപ്പെടുമെന്ന് കരുതാതെ ഹാൻഡ്ലർ അത് നിരസിക്കണം.
+
+## അടുത്തത്
+
+മടങ്ങുക [പഠനപാതയിലേക്ക്](../README.md#your-learning-path) അല്ലെങ്കിൽ പര്യവേക്ഷണം ചെയ്യുക
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

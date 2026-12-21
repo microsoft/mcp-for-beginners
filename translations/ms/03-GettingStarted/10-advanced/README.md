@@ -1,107 +1,89 @@
 # Penggunaan pelayan lanjutan
 
-Terdapat dua jenis pelayan yang berbeza yang didedahkan dalam MCP SDK, pelayan biasa anda dan pelayan tahap rendah. Biasanya, anda akan menggunakan pelayan biasa untuk menambah ciri kepadanya. Namun untuk beberapa kes, anda ingin bergantung pada pelayan tahap rendah seperti:
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Senibina yang lebih baik. Adalah mungkin untuk mencipta senibina yang bersih dengan kedua-dua pelayan biasa dan pelayan tahap rendah tetapi boleh diperdebatkan bahawa ia sedikit lebih mudah dengan pelayan tahap rendah.
-- Ketersediaan ciri. Sesetengah ciri lanjutan hanya boleh digunakan dengan
-    pelayan tahap rendah. Bab-bab kemudian membincangkan Elicitation dan ciri Sampling warisan,
-    yang telah dihentikan dalam MCP `2026-07-28`.
+**Tahap:** Lanjutan; pilihan. **Anggaran masa:** 60–120 minit, tidak termasuk
+persediaan. **Prasyarat:** Bina dan uji pelayan dalam
+[laluan pembelajaran teras](../README.md#your-learning-path).
 
-## Pelayan biasa vs pelayan tahap rendah
+**Laluan pilihan:** Daripada [laluan pembelajaran](../README.md#your-learning-path);
+kemudian kembali kepadanya atau terokai
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Berikut adalah bagaimana penciptaan Pelayan MCP kelihatan dengan pelayan biasa
+## Perkara yang akan dipelajari
+
+Bandingkan pendaftaran aras tinggi dengan pengendali aras rendah dan sahkan
+argumen alat menggunakan Pydantic atau Zod.
+
+Fragmen kod di bawah menggambarkan bahagian pelaksanaan yang berasingan.
+Untuk persediaan lengkap dan contoh yang boleh dijalankan, pilih panduan
+[Python atau TypeScript](./code/README.md).
+
+Terdapat dua jenis pelayan berbeza yang didedahkan dalam SDK MCP: pelayan biasa dan pelayan aras rendah. Biasanya, anda akan menggunakan pelayan biasa untuk menambah ciri. Namun, dalam sesetengah keadaan, anda mungkin mahu bergantung pada pelayan aras rendah seperti:
+
+- Seni bina yang lebih baik. Anda boleh mewujudkan seni bina yang kemas dengan kedua-dua pelayan biasa dan pelayan aras rendah, tetapi boleh dikatakan bahawa hal ini sedikit lebih mudah dilakukan dengan pelayan aras rendah.
+- Kawalan protokol. Pelayan aras rendah mendedahkan pengendali permintaan bertip
+  secara langsung. Untuk panggilan model yang dimiliki klien, gunakan
+  [klien LLM pembekal langsung](../03-llm-client/README.md), bukan yang telah ditamatkan penggunaan
+  Persampelan. Untuk input pengguna yang tidak sensitif, gunakan
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Pelayan biasa berbanding pelayan aras rendah
+
+Beginilah rupa penciptaan Pelayan MCP menggunakan pelayan biasa
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Tambahkan alat penambahan
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Tambah alat penambahan
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Intinya adalah anda secara eksplisit menambah setiap alat, sumber atau prompt yang anda mahu pelayan miliki. Tiada apa yang salah dengan itu.  
+Maksudnya, anda menambah secara eksplisit setiap alat, sumber atau gesaan yang anda mahu tersedia pada pelayan. Tiada masalah dengan pendekatan itu.  
 
-### Pendekatan pelayan tahap rendah
+### Pendekatan pelayan aras rendah
 
-Namun, apabila anda menggunakan pendekatan pelayan tahap rendah anda perlu berfikir dengan cara yang berbeza. Daripada mendaftar setiap alat, anda sebaliknya mencipta dua pengendali bagi setiap jenis ciri (alat, sumber atau prompt). Jadi sebagai contoh alat hanya mempunyai dua fungsi seperti berikut:
+Dengan pendekatan aras rendah, anda mengendalikan kaedah protokol secara langsung. Untuk
+alat dalam contoh ini, tentukan dua pengendali:
 
-- Menyenaraikan semua alat. Satu fungsi akan bertanggungjawab untuk semua percubaan untuk menyenaraikan alat.
-- mengendalikan panggilan semua alat. Di sini juga, hanya ada satu fungsi yang mengendalikan panggilan kepada alat
+- Menyenaraikan semua alat. Satu fungsi bertanggungjawab mengendalikan semua permintaan untuk menyenaraikan alat.
+- Mengendalikan panggilan kepada semua alat. Di sini juga, hanya ada satu fungsi yang mengendalikan panggilan kepada alat
 
-Kedengarannya mungkin kerja yang kurang kan? Jadi daripada mendaftar alat, saya hanya perlu pastikan alat disenaraikan apabila saya menyenaraikan semua alat dan ia dipanggil apabila ada permintaan masuk untuk memanggil alat. 
+Nampaknya kerja yang diperlukan mungkin lebih sedikit, bukan? Jadi, daripada mendaftarkan alat, saya hanya perlu memastikan alat itu disenaraikan apabila saya menyenaraikan semua alat dan dipanggil apabila terdapat permintaan masuk untuk memanggil alat. 
 
-Mari kita lihat bagaimana kod kini kelihatan:
+Mari lihat rupa kodnya sekarang:
 
-**Python**
+**Python:** Dalam SDK 2.x (`mcp>=2.3.0,<3`), hantarkan pengendali tak segerak kepada
+`Server` pembina. Setiap pengendali menerima konteks permintaan dan parameter bertip
+serta memulangkan objek hasil yang lengkap. Latihan ini menunjukkan
+[pengendali penyenaraian](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Pengendali penyenaraian [TypeScript](#-3--handle-tool-listing) terdapat dalam latihan
+yang sama.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Kembalikan senarai alat yang berdaftar
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Di sini kita kini mempunyai fungsi yang mengembalikan senarai ciri. Setiap entri dalam senarai alat kini mempunyai medan seperti `name`, `description` dan `inputSchema` untuk mematuhi jenis pulangan. Ini membolehkan kita meletakkan alat dan definisi ciri kita di tempat lain. Kita kini boleh mencipta semua alat dalam folder alat dan begitu juga untuk semua ciri anda supaya projek anda tiba-tiba boleh disusun seperti berikut:
+Pengendali ini memulangkan takrifan alat. Setiap alat mempunyai nama dan skema
+input; latihan Python turut menyertakan perihalan. Takrifan boleh
+diletakkan dalam folder berasingan, contohnya:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Bagus, senibina kita boleh dibuat kelihatan sangat bersih.
+Bagus, seni bina kita boleh disusun dengan agak kemas.
 
-Bagaimana pula dengan memanggil alat, adakah ia idea yang sama juga, satu pengendali untuk memanggil alat, mana-mana alat? Ya, tepat, berikut adalah kod untuk itu:
+Bagaimana pula dengan panggilan alat? Adakah konsepnya sama, iaitu satu pengendali untuk memanggil mana-mana alat? Ya, tepat sekali. Berikut ialah kodnya:
 
-**Python**
+**Python:** Lihat [pengendali panggilan](#-4--handle-calling-a-tool) dalam latihan.
+Pengendali ini memilih alat yang dinamakan, mengesahkan argumennya dan memulangkan hasil alat.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools adalah sebuah kamus dengan nama alat sebagai kunci
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Contoh [TypeScript](#-3--handle-tool-listing) menyertakan kedua-dua pengendali: ia
+mencari alat yang dinamakan, mengesahkan argumen dan memanggil fungsi panggil baliknya.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Menambah baik pendekatan dengan pengesahan
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Pengendali alat juga mesti mengesahkan argumen yang diterimanya. Contoh ini menggunakan
+Pydantic dalam Python dan Zod dalam TypeScript. Tujuannya adalah untuk:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO panggil alat tersebut,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Seperti yang anda boleh lihat dari kod di atas, kita perlu mengurai alat untuk dipanggil, dan dengan hujah apa, dan kemudian kita perlu meneruskan memanggil alat itu.
-
-## Memperbaiki pendekatan dengan pengesahan
-
-Setakat ini, anda telah melihat bagaimana semua pendaftaran anda untuk menambah alat, sumber dan prompt boleh digantikan dengan dua pengendali ini bagi setiap jenis ciri. Apa lagi yang perlu kita lakukan? Baiklah, kita sepatutnya menambah beberapa bentuk pengesahan untuk memastikan bahawa alat dipanggil dengan hujah yang betul. Setiap runtime mempunyai penyelesaian mereka sendiri untuk ini, sebagai contoh Python menggunakan Pydantic dan TypeScript menggunakan Zod. Idea adalah kita melakukan yang berikut:
-
-- Pindahkan logik untuk mencipta ciri (alat, sumber atau prompt) ke folder khususnya.
-- Tambah cara untuk mengesahkan permintaan masuk yang meminta sebagai contoh memanggil alat.
+- Memindahkan logik untuk mencipta ciri (alat, sumber atau gesaan) ke folder khususnya.
+- Menambah cara untuk mengesahkan permintaan masuk, contohnya permintaan untuk memanggil alat.
 
 ### Mencipta ciri
 
-Untuk mencipta ciri, kita perlu mencipta fail untuk ciri itu dan pastikan ia mempunyai medan wajib yang diperlukan oleh ciri itu. Medan yang berbeza sedikit antara alat, sumber dan prompt.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Sahkan input menggunakan model Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: tambah Pydantic, supaya kita boleh membuat AddInputModel dan sahkan args
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-di sini anda boleh melihat bagaimana kita melakukan yang berikut:
-
-- Cipta skema menggunakan Pydantic `AddInputModel` dengan medan `a` dan `b` dalam fail *schema.py*.
-- Cuba uraikan permintaan masuk menjadi jenis `AddInputModel`, jika terdapat ketidakpadanan parameter ini akan menyebabkan kerosakan:
-
-   ```python
-   # add.py
-    try:
-        # Sahkan input menggunakan model Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Anda boleh memilih sama ada untuk meletakkan logik penguraian ini dalam panggilan alat itu sendiri atau dalam fungsi pengendali.
+Ciri mempunyai medan wajib yang berbeza. Latihan [alat](#-2--creating-a-tool)
+mentakrifkan `add` alat dan skema inputnya. Pengendali Python mengesahkan
+argumennya dengan Pydantic; ralat pengesahan dilaporkan kepada klien oleh
+pengendali panggilan.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Dalam pengendali yang mengendalikan semua panggilan alat, kita kini cuba mengurai permintaan masuk ke dalam skema alat yang telah didefinisikan:
+Pengendali panggilan [TypeScript](#-3--handle-tool-listing) menghuraikan argumen masuk menggunakan
+skema Zod alat sebelum memanggil fungsi panggil baliknya. Ini
+mengasingkan pengesahan dan logik alat daripada pengendali permintaan pelayan.
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## Latihan: Mencipta pelayan aras rendah
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+Dalam latihan ini, kita akan melakukan perkara berikut:
 
-    jika itu berjaya maka kita teruskan untuk memanggil alat sebenar:
+1. Mencipta pelayan aras rendah yang mengendalikan penyenaraian dan panggilan alat.
+1. Melaksanakan seni bina yang boleh anda kembangkan.
+1. Menambah pengesahan untuk memastikan panggilan alat anda disahkan dengan betul.
 
-    ```typescript
-    const result = await tool.callback(input);
-    ```
+### -1- Mencipta seni bina
 
-Seperti yang anda boleh lihat, pendekatan ini mencipta satu senibina yang bagus kerana segala-galanya ada tempatnya, *server.ts* adalah fail yang sangat kecil yang hanya menyambungkan pengendali permintaan dan setiap ciri berada dalam folder masing-masing iaitu tools/, resources/ atau /prompts.
-
-Bagus, mari kita cuba bina ini seterusnya. 
-
-## Latihan: Mencipta pelayan tahap rendah
-
-Dalam latihan ini, kita akan melakukan yang berikut:
-
-1. Cipta pelayan tahap rendah yang mengendalikan penyenaraian alat dan pemanggilan alat.
-1. Laksanakan satu senibina yang boleh anda bina di atasnya.
-1. Tambah pengesahan untuk memastikan panggilan alat anda disahkan dengan betul.
-
-### -1- Cipta senibina
-
-Perkara pertama yang perlu kita atasi ialah satu senibina yang membantu kita membangun apabila kita menambah lebih banyak ciri, berikut adalah rupa bentuknya:
+Perkara pertama yang perlu ditangani ialah seni bina yang membantu kita membuat penskalaan apabila menambah lebih banyak ciri. Beginilah rupanya:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Kini kita telah menyusun satu senibina yang memastikan kita boleh dengan mudah menambah alat baru di dalam folder alat. Sila ikut cara ini untuk menambah subdirektori untuk sumber dan prompt juga.
+Kini kita telah menyediakan seni bina yang membolehkan kita menambah alat baharu dengan mudah dalam folder tools. Anda bebas mengikut corak ini untuk menambah subdirektori bagi sumber dan gesaan.
 
 ### -2- Mencipta alat
 
-Mari kita lihat bagaimana mencipta alat seterusnya. Pertama, ia perlu dicipta dalam subdirektori *tool* seperti berikut:
+Seterusnya, mari lihat rupa penciptaan alat. Mula-mula, alat itu perlu dicipta dalam subdirektori *alat* seperti berikut:
 
 **Python**
 
@@ -354,60 +187,55 @@ Mari kita lihat bagaimana mencipta alat seterusnya. Pertama, ia perlu dicipta da
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Sahkan input menggunakan model Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: tambah Pydantic, supaya kita boleh buat AddInputModel dan sahkan args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Apa yang kita lihat di sini adalah bagaimana kita mentakrifkan nama, keterangan, dan skema input menggunakan Pydantic dan pengendali yang akan dipanggil apabila alat ini dipanggil. Akhir sekali, kita dedahkan `tool_add` yang merupakan kamus yang memegang semua sifat ini.
+Kamus `add` mengandungi nama, perihalan, skema input dan pengendali.
 
-Terdapat juga *schema.py* yang digunakan untuk mentakrifkan skema input yang digunakan oleh alat kita:
+Terdapat juga *schema.py* yang digunakan untuk mentakrifkan skema input bagi alat kita:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Kita juga perlu mengisi *__init__.py* untuk memastikan direktori alat dianggap sebagai modul. Tambahan pula, kita perlu dedahkan modul di dalamnya seperti berikut:
+Kita juga perlu mengisi *__init__.py* untuk memastikan direktori tools dianggap sebagai modul. Selain itu, kita perlu mendedahkan modul di dalamnya seperti berikut:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Kita boleh terus menambah pada fail ini apabila kita menambah lebih banyak alat.
+Kita boleh terus menambah kandungan pada fail ini apabila menambah lebih banyak alat.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Di sini kita mencipta satu kamus yang mengandungi sifat:
+Di sini kita mencipta kamus yang terdiri daripada sifat-sifat berikut:
 
-- name, ini adalah nama alat.
-- rawSchema, ini adalah skema Zod, ia akan digunakan untuk mengesahkan permintaan masuk untuk memanggil alat ini.
-- inputSchema, skema ini akan digunakan oleh pengendali.
-- callback, ini digunakan untuk memanggil alat.
+- name ialah nama alat.
+- rawSchema ialah skema Zod yang akan digunakan untuk mengesahkan permintaan masuk bagi memanggil alat ini.
+- inputSchema ialah skema JSON yang diiklankan kepada klien apabila mereka menyenaraikan alat.
+- callback digunakan untuk memanggil alat.
 
-Terdapat juga `Tool` yang digunakan untuk menukar kamus ini kepada jenis yang boleh diterima oleh pengendali pelayan mcp dan ia kelihatan seperti berikut:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Dan terdapat *schema.ts* di mana kita menyimpan skema input bagi setiap alat yang kelihatan seperti berikut dengan hanya satu skema buat masa ini tetapi apabila kita menambah alat kita boleh menambah lebih banyak entri:
+Fail `schema.ts` mentakrifkan skema input:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Bagus, mari kita teruskan untuk mengendalikan penyenaraian alat kita seterusnya.
+Fail `index.ts` mengumpulkan alat untuk pelayan:
+
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
+
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Bagus, seterusnya mari kita kendalikan penyenaraian alat.
 
 ### -3- Mengendalikan penyenaraian alat
 
-Seterusnya, untuk mengendalikan penyenaraian alat kita, kita perlu menetapkan pengendali permintaan untuk itu. Berikut adalah apa yang perlu kita tambah ke fail pelayan:
+Seterusnya, untuk mengendalikan penyenaraian alat, kita perlu menyediakan pengendali permintaan. Inilah yang perlu ditambahkan pada fail pelayan kita:
 
 **Python**
 
 ```python
-# kod dibuang untuk ringkasan
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Di sini, kita tambah decorator `@server.list_tools` dan fungsi pelaksanaan `handle_list_tools`. Dalam fungsi terakhir, kita perlu menghasilkan satu senarai alat. Perhatikan bagaimana setiap alat perlu mempunyai nama, keterangan dan inputSchema.   
+Di sini, kita melaksanakan fungsi `handle_list_tools` dan kemudian menghantarkannya kepada pelayan sebagai `on_list_tools=handle_list_tools`. Dalam fungsi ini, kita perlu menghasilkan senarai alat. Perhatikan bahawa setiap alat perlu mempunyai nama, perihalan dan skema input (`input_schema` dalam Python, `inputSchema` pada talian). `convert_to_json` menukarkan model Pydantic kepada skema JSON; lihat [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) untuk pelaksanaannya.   
 
 **TypeScript**
 
-Untuk menetapkan pengendali permintaan bagi penyenaraian alat, kita perlu memanggil `setRequestHandler` pada pelayan dengan skema yang sesuai dengan apa yang kita cuba lakukan, dalam kes ini `ListToolsRequestSchema`. 
+Gunakan `setRequestHandler` dengan rentetan kaedah `"tools/list"` untuk memasang pengendali penyenaraian:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// kod disingkatkan
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Pulangkan senarai alat yang didaftarkan
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Bagus, kini kita telah menyelesaikan bahagian menyenaraikan alat, mari kita lihat bagaimana kita boleh memanggil alat seterusnya.
+Bagus, kini kita telah menyelesaikan bahagian penyenaraian alat. Mari lihat pula cara memanggil alat.
 
-### -4- Mengendalikan pemanggilan alat
+### -4- Mengendalikan panggilan alat
 
-Untuk memanggil alat, kita perlu menetapkan satu lagi pengendali permintaan, kali ini fokus kepada mengendalikan permintaan yang menyatakan ciri mana yang perlu dipanggil dan dengan hujah apa.
+Untuk memanggil alat, kita perlu menyediakan satu lagi pengendali permintaan. Kali ini, pengendali tersebut akan mengendalikan permintaan yang menyatakan ciri yang hendak dipanggil serta argumen yang perlu digunakan.
 
 **Python**
 
-Mari kita gunakan decorator `@server.call_tool` dan laksanakan dengan fungsi seperti `handle_call_tool`. Dalam fungsi itu, kita perlu mengurai nama alat, hujahnya dan pastikan hujah itu sah untuk alat tersebut. Kita boleh sama ada mengesahkan hujah dalam fungsi ini atau di bawah dalam alat sebenar.
+Mari laksanakan fungsi seperti `handle_call_tool` dan hantarkannya kepada pelayan sebagai `on_call_tool=handle_call_tool`. Dalam fungsi itu, kita perlu mendapatkan nama alat dan argumennya, serta memastikan argumen tersebut sah untuk alat berkenaan. Kita boleh mengesahkan argumen dalam fungsi ini atau di bahagian hiliran, dalam alat sebenar.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools ialah kamus dengan nama alat sebagai kekunci
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # sambungkan alat
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Berikut adalah apa yang berlaku:
+Beginilah prosesnya:
 
-- Nama alat kita sudah ada sebagai parameter input `name` yang juga betul untuk hujah kita dalam bentuk kamus `arguments`.
+- Nama alat dan argumennya datang daripada parameter permintaan, `params.name` dan `params.arguments`.
 
-- Alat dipanggil dengan `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Pengesahan hujah berlaku dalam sifat `handler` yang menunjuk ke fungsi, jika gagal ia akan menaikkan pengecualian. 
+- Alat dipanggil dengan `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Pengesahan argumen berlaku dalam sifat `handler` yang merujuk kepada fungsi; jika pengesahan gagal, pengecualian akan dicetuskan. 
 
-Nah, kini kita mempunyai pemahaman penuh tentang cara menyenaraikan dan memanggil alat menggunakan pelayan tahap rendah.
+Begitulah, kini kita memahami sepenuhnya cara menyenaraikan dan memanggil alat menggunakan pelayan aras rendah.
 
-Lihat [contoh penuh](./code/README.md) di sini
+Lihat [contoh lengkap](./code/README.md) di sini
 
 ## Tugasan
 
-Luaskan kod yang telah diberikan kepada anda dengan beberapa alat, sumber dan prompt dan renungkan bagaimana anda menyedari bahawa anda hanya perlu menambah fail dalam direktori alat dan tiada tempat lain. 
+Tambahkan alat pada direktori tools dan indeksnya. Bagi sumber atau gesaan,
+tambahkan juga pengendali dan pendaftaran yang sepadan.
 
-*Tiada penyelesaian diberikan*
+Gunakan [contoh lengkap](./code/README.md) sebagai titik permulaan.
 
 ## Ringkasan
 
-Dalam bab ini, kita melihat bagaimana pendekatan pelayan tahap rendah berfungsi dan bagaimana itu boleh membantu kita mencipta satu senibina yang baik untuk kita terus bina. Kita juga membincangkan pengesahan dan anda ditunjukkan bagaimana untuk bekerja dengan perpustakaan pengesahan untuk mencipta skema bagi pengesahan input.
+Dalam bab ini, kita melihat cara pendekatan pelayan aras rendah berfungsi dan bagaimana pendekatan itu boleh membantu kita mencipta seni bina yang kemas untuk terus dikembangkan. Kita juga membincangkan pengesahan dan anda ditunjukkan cara menggunakan pustaka pengesahan untuk mencipta skema bagi pengesahan input.
+
+## Uji pemahaman anda
+
+Mengapa argumen perlu disahkan dalam pengendali aras rendah? Pemanggil boleh menghantar input yang tidak sah;
+pengendali mesti menolaknya dan bukannya menganggap input itu sepadan dengan skema yang diiklankan.
 
 ## Seterusnya
 
-- Seterusnya: [Pengesahan Mudah](../11-simple-auth/README.md)
+Kembali ke [laluan pembelajaran](../README.md#your-learning-path) atau terokai
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

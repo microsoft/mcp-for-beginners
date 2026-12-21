@@ -1,723 +1,183 @@
-# MCP 프로토콜 기능 심층 분석
+# 상태 비저장 MCP 애플리케이션의 프로토콜 기능
 
-이 가이드는 기본 도구 및 리소스 처리 이상의 고급 MCP 프로토콜 기능을 탐구합니다. 이러한 기능을 이해하면 보다 견고하고 사용자 친화적이며 생산 준비가 된 MCP 서버를 구축하는 데 도움이 됩니다.
+이 강의는 다음을 대상으로 합니다 [MCP 사양 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+실행 가능한 모든 Python 예제는 **3.13.17** 및 공식 `mcp` SDK
+**2.3.0**. 설치하려면 [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) 를 사용하여
+`pytest` **9.2.0** 고정된 종속 항목 집합을 설치합니다.
 
-> **앞을 내다보며:** `2026-07-28` 릴리스 후보는 로깅 원시 기능을 폐기합니다(stdio의 경우 `stderr` 사용, 구조화된 관찰 가능성에는 OpenTelemetry 권장), 아래 서버 라이프사이클 이벤트에서 참조하는 `initialize`/세션 모델을 제거하며, 실험적 작업 기능을 새로운 `tasks/get`/`tasks/update`/`tasks/cancel` 라이프사이클이 포함된 전용 작업 확장으로 이동합니다. 자세한 내용은 [MCP 변경 사항: 2026-07-28 릴리스 후보](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)를 참조하세요.
+**5단계 · 고급 · 예상 소요 시간 60~120분**, 설정, 다운로드,
+클라우드 프로비저닝 시간을 제외합니다. 먼저 완료하세요 [모듈 09](../../09-CaseStudy/README.md),
+그런 다음 준비하세요 [로컬 테스트 환경](../README.md#run-and-validate).
+유효 기간 (TTL) 은 캐시된 결과를 재사용할 수 있는 기간을 나타냅니다.
+JSON-RPC는 요청, 응답, 오류에 사용되는 메시지 형식입니다.
+서버 전송 이벤트 (SSE) 는 HTTP를 통해 서버 이벤트를 전달합니다.
 
-## 다루는 기능
+## 학습 목표
 
-1. **진행 상황 알림** - 장기간 실행 작업의 진행 상황 보고
-2. **요청 취소** - 클라이언트가 진행 중인 요청을 취소할 수 있음
-3. **리소스 템플릿** - 매개변수로 동적 리소스 URI 생성
-4. **서버 라이프사이클 이벤트** - 적절한 초기화 및 종료 처리
-5. **로깅 제어** - 서버 측 로깅 구성
-6. **오류 처리 패턴** - 일관된 오류 응답
+- 초기화 핸드셰이크 없이 서버 기능을 검색합니다.
+- 도구, 리소스, 리소스 템플릿, 프롬프트를 실행해 봅니다.
+- 요청 범위 진행 상황을 보고하고 취소된 작업을 정리합니다.
+- 왕복 요청을 여러 번 수행하는 요청 (MRTR).
+- 프로토콜 오류와 도구 실행 실패를 구분합니다.
+- 최신 캐시 힌트, 로깅 규칙, 확장 경계를 적용합니다.
 
----
+## 실제 예제 실행
 
-## 1. 진행 상황 알림
+다음에서 `05-AdvancedTopics`:
 
-시간이 걸리는 작업(데이터 처리, 파일 다운로드, API 호출)에 대해 진행 상황 알림이 사용자를 계속 정보를 제공합니다.
-
-### 작동 방식
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (장기 작업)
-    Server-->>Client: 알림: 진행률 10%
-    Server-->>Client: 알림: 진행률 50%
-    Server-->>Client: 알림: 진행률 90%
-    Server->>Client: 결과 (완료)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### 파이썬 구현
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # 진행 상황 계산을 위한 파일 크기 가져오기
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # 청크 처리
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # 진행 알림 전송
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # 각 항목 처리 후 진행 상황 보고
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### 타입스크립트 구현
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // 진행 알림 전송
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### 클라이언트 처리 (파이썬)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# 핸들러 등록
-session.on_notification("notifications/progress", handle_progress)
-
-# 도구 호출 (진행 상황 업데이트는 핸들러를 통해 수신됩니다)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. 요청 취소
-
-클라이언트가 더 이상 필요 없거나 시간이 너무 오래 걸리는 요청을 취소할 수 있도록 허용합니다.
-
-### 파이썬 구현
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # 여러 페이지를 검색합니다
-            # 취소 요청이 있는지 확인합니다
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # 페이지 검색을 시뮬레이션합니다
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # 짧은 지연으로 취소 확인이 가능합니다
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # 부분 결과를 반환합니다
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### 취소 컨텍스트 구현
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # 정상 시간 초과, 계속 진행
-```
-
-### 클라이언트 측 취소
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # 요청 취소
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. 리소스 템플릿
-
-리소스 템플릿은 매개변수를 사용하여 동적으로 URI를 구성할 수 있게 해주며, API와 데이터베이스에 유용합니다.
-
-### 템플릿 정의
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # URI를 구문 분석하여 매개변수를 추출합니다
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### 타입스크립트 구현
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // GitHub 이슈 URI를 파싱합니다
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. 서버 라이프사이클 이벤트
-
-적절한 초기화 및 종료 처리는 리소스 관리를 깨끗하게 보장합니다.
-
-### 파이썬 라이프사이클 관리
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# 공유 상태
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # 시작
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # 서버가 여기에서 실행됩니다
-    
-    # 종료
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### 타입스크립트 라이프사이클
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // 리소스 초기화
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // 서버 시작
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // 리소스 정리
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // this.dbConnection을 안전하게 사용
-      // ...
-    });
-  }
-}
-
-// 우아한 종료와 함께 사용하기
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. 로깅 제어
-
-MCP는 클라이언트가 제어할 수 있는 서버 측 로깅 레벨을 지원합니다.
-
-### 로깅 레벨 구현
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# MCP 레벨을 파이썬 로깅 레벨에 매핑합니다
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### 클라이언트로 로그 메시지 전송
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # 클라이언트에 로그 알림 전송
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # 작업 수행 중...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. 오류 처리 패턴
-
-일관된 오류 처리는 디버깅과 사용자 경험을 향상시킵니다.
-
-### MCP 오류 코드
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### 구조화된 오류 응답
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # 입력 유효성 검사
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # 권한 확인
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # 작업 수행
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # 예상치 못한 오류 기록
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### 타입스크립트 오류 처리
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // 더 많은 검증...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // 이미 MCP 오류
-    }
-    
-    // 다른 오류 변환
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // 알 수 없는 오류
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## 실험적 기능 (MCP 2025-11-25)
-
-이 기능들은 사양에서 실험적인 것으로 표시됩니다:
-
-### 작업(장기간 실행 작업)
-
-```python
-# 작업은 상태를 가진 장기 실행 작업을 추적할 수 있게 합니다
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # 작업 시작 보고
-    await ctx.report_status("running", "Initializing training...")
-    
-    # 훈련 루프
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### 도구 주석
-
-```python
-# 주석은 도구 동작에 대한 메타데이터를 제공합니다
-@app.tool(
-    annotations={
-        "destructive": False,      # 데이터를 수정하지 않습니다
-        "idempotent": True,        # 재시도해도 안전합니다
-        "timeout_seconds": 30,     # 예상 최대 기간
-        "requires_approval": False # 사용자 승인이 필요 없습니다
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## 다음 단계
-
-- [모듈 8 - 모범 사례](../../08-BestPractices/README.md)
-- [5.14 - 컨텍스트 엔지니어링](../mcp-contextengineering/README.md)
-- [MCP 사양 변경 로그](https://spec.modelcontextprotocol.io/)
-
----
-
-## 추가 리소스
-
-- [MCP 사양 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 오류 코드](https://www.jsonrpc.org/specification#error_object)
-- [파이썬 SDK 예제](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [타입스크립트 SDK 예제](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+의 [서버](../../../../05-AdvancedTopics/samples/advanced_server.py) 와
+[클라이언트](../../../../05-AdvancedTopics/samples/advanced_client.py) 강의에서 실행할 수 있는 소스입니다
+강의. 클라이언트는 실제 stdio 하위 프로세스를 실행하며 `sys.executable`,
+사용하고 `Client(..., mode="2026-07-28")`, 검색, 도구 목록 조회,
+리소스 읽기, 프롬프트 가져오기, 사용자에게 정보를 요청하는 도구를 호출합니다. 다음은 호출하거나
+`initialize()` Roots, Sampling, Logging을 알리지 않습니다.
+
+클라이언트는 다음을 출력합니다 `Protocol: 2026-07-28 complete`, 도구 목록, 리소스,
+그리고 요약 및 관찰 도구의 결과를 출력합니다. 테스트 명령은
+성공/실패 요약을 보고합니다. 만약 `mcp` 가져오기에 실패하면 다음에서 환경을 활성화하세요
+모듈 [설정](../README.md#run-and-validate) 그런 다음 명령을 다시 실행하세요.
+
+## 검색 및 요청 메타데이터
+
+`server/discover` 지원되는 버전, 기능, 서버
+ID를 알립니다. 각 요청에는 버전과 클라이언트
+기능이 각각 포함됩니다 `_meta`. 클라이언트 식별 정보도 포함하는 것이 좋습니다. SDK가
+이 필드에 값을 채웁니다. 검색은 인증된 세션이나 권한
+부여가 아닙니다. 클라이언트 식별 메타데이터를 호출자 증명의 근거로 신뢰하지 마세요.
+
+클라이언트는 명시적으로 다음을 호출하고 `client.session.send_discover("2026-07-28")`,
+반환된 값을 검증한 뒤 `DiscoverResult`이를 채택합니다. SDK 2.3.0에서는
+최신 모드를 강제하면 합성 검색 정보가 미리 채워질 수 있습니다. 그 이후에 단순히
+`session.discover()` 를 호출해도 실제 와이어 프로브가 발생했다는 증거는 되지 않습니다.
+실제 결과를 채택하면 프로토콜
+세션을 생성하지 않고 로컬 메타데이터를 갱신합니다.
+
+성공한 일반 결과에는 다음이 포함됩니다 `resultType: "complete"`. 검색,
+목록 조회, 리소스 읽기, 리소스 템플릿 목록 조회에도 다음이 포함됩니다 `ttlMs`
+및 `cacheScope`. TTL이 0이면 최신 데이터로 간주하여 재사용하지 않습니다. 비공개 캐시 데이터는
+리소스 URI가 일치하더라도 권한이 부여된 호출자에게만 계속 한정해야 합니다.
+도구 순서는 결정적으로 반환하세요. 반드시 알파벳순일 필요는 없습니다.
+
+## MRTR
+
+다음 `prepare_brief` 도구에는 민감하지 않은 대상 선택이 필요합니다:
+
+1. 클라이언트가 주제를 지정해 도구를 호출합니다.
+2. 서버는 클라이언트의 사용자 입력 요청 기능을 확인하고 다음을 반환합니다
+   `InputRequiredResult` 와 `elicitation/create` 요청 및 객체 스키마가 포함됩니다.
+3. 클라이언트가 대상 정보를 수집한 후 같은 도구를 다시 호출하여
+   `inputResponses`를 전달합니다. 이때 새로운 JSON-RPC 요청 ID를 사용합니다.
+4. 서버는 다음을 읽고 `ctx.input_responses`응답을 검증한 뒤 반환합니다
+   완성된 요약을 제공합니다.
+
+상위 수준의 `Client` 콜백을 통해 재시도를 처리합니다. 테스트에서는 또한
+를 사용하여 `client.session.call_tool(..., allow_input_required=True)` 중간 결과를 확인하고 응답을 명시적으로 제공합니다. SDK 2.3.0의 레거시
+백채널 도우미는 의도적으로
+`ctx.elicit()` 사용하지 않습니다 <strong>않고</strong> 최신
+서버에서도 사용하지 않습니다. 응답을 검증하기 전에 부작용이 있는 작업은 수행되지 않습니다.
+
+불투명한 `requestState`값이 있다면 변경하지 않고 그대로 에코해야 합니다. 액세스나 비즈니스 로직에 영향을 주는 서버 상태는 무결성, 주체,
+요청 매개변수, 만료 시각에 묶어 보호하세요. 한 번만 수행되는 작업에는 서버 측
+재생 방지도 필요합니다. 이 읽기 전용 대상 예제에는 이어지는
+상태가 필요하지 않으며, 사용자 입력 요청을 인증이나 작업 승인으로 간주하지 않습니다.
+상태
+
+## 진행 상황 및 취소
+
+`stream_observations` 제한된 크기의 합성 배치를 처리합니다. 완료된 각
+레코드마다 `ctx.report_progress(...)`가 생성됩니다. 결과는 배치가
+완료되었을 때만 반환됩니다. 클라이언트는 진행 상황 콜백을 제공해 이러한
+요청 범위 알림을 받습니다.
+
+취소를 고려하는 await, 제한된 배치 크기, 기한, `finally`
+정리 작업을 사용하세요. 다음을 포착하거나 `BaseException` 취소를 억제하지 마세요. 취소된
+MCP 요청은 하위 시스템에 기록된 내용을 롤백하지 않습니다. 실패한
+요청을 재시도하기 전에 애플리케이션에 멱등성 키가 필요한지 판단하세요.
+
+장기간 유지되는 변경 알림은 다음에 속합니다 `subscriptions/listen`, 명시적으로 선택한
+POST 응답 스트림이지 독립적인 GET이나 세션 전체의 SSE 채널이 아닙니다.
+한 작업의 진행 상황은 해당 작업의 응답 스트림에 유지됩니다.
+
+## 리소스, 프롬프트, 오류
+
+서버는 다음을 제공합니다 `lesson://catalog`, 템플릿
+`lesson://documents/{document}`, 그리고 `review_evidence`. 문서 매개변수
+는 파일 시스템 경로로 해석되는 대신 허용 목록에 따라 제한됩니다. 프롬프트는
+모델에 제공할 입력을 제안하며, 실행 가능한 권한 부여 정책은 아닙니다.
+
+| 실패 유형 | 현재 처리 방식 |
+| --- | --- |
+| 지원되지 않는 버전 | JSON-RPC 오류 `-32022`, 지원되는 버전 포함 |
+| HTTP 라우팅/헤더 불일치 | JSON-RPC 오류 `-32020` |
+| 필수 기능 누락 | JSON-RPC 오류 `-32021` |
+| 리소스 없음 또는 잘못된 매개변수 | JSON-RPC 오류 `-32602` |
+| 알 수 없는 메서드 | JSON-RPC 오류 `-32601` |
+| 도구 검증/공급자 실패 | 다음을 포함한 도구 결과 `isError: true` |
+
+Streamable HTTP에서는 상태 코드가 응답의 일부를 전달합니다:
+
+- 제거된 메서드와 같이 지원되지 않는 메서드인 `ping`는 HTTP를 반환합니다 `404` 와 함께
+  `-32601`. 이는 단순한 `404` 응답을 반환하는 엔드포인트와 다릅니다. 그런 엔드포인트는
+  MCP 자체를 지원하지 않습니다.
+- 수락된 알림 POST는 다음을 반환합니다 `202 Accepted` 본문은 없습니다. 7월 코어 사양
+  에는 HTTP 클라이언트가 전송해야 하는 클라이언트 알림이 정의되어 있지 않습니다. HTTP
+  요청을 취소하려면 응답을 닫으세요.
+- 호출이 완료되기 전에 진행 상황을 보내면 서버는
+  `text/event-stream` 응답을 확정합니다. 서버는 다음을 전송하는 것이 좋습니다 `X-Accel-Buffering: no` 이를 통해
+  프록시가 응답을 버퍼링하지 않게 하고, 주기적인 SSE 주석으로 연결을 유지합니다. 아무 내용도
+  보내지 않는 호출은 일반 JSON을 반환합니다.
+
+`test_http_request_contract_and_boundary` 및
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+에서 [테스트/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) 각 사례를 확인합니다.
+
+예상되는 도구 실패에는 SDK의 `ToolError` 를 발생시키세요. 성공한 것처럼 보이는 "Error"로 시작하는 문자열을 반환하지 마세요. 공급자
+URL에 포함된 키, 토큰, 원시 예외 페이로드를 노출하지 마세요.
+원시 예외 페이로드를 노출하지 마세요.
+
+## 로깅 및 확장
+
+stdio의 운영 로그는 stdout이 아니라 stderr에 기록하세요. 배포 환경의 텔레메트리에는
+OpenTelemetry를 사용하는 것이 좋습니다. 프로토콜 Logging은 더 이상 사용되지 않습니다. 이를
+계속 유지한다면 각 `io.modelcontextprotocol/logLevel` 요청에서 <strong>각</strong> 요청에 대해 다음을 설정하고
+이를 생략한 호출에 대해서는 프로토콜 메시지를 보내지 마세요. `logging/setLevel`
+와 `ping` 는 제거되었습니다.
+
+장시간 실행되는 Tasks는 코어에서 빠져나와 다음으로 이동했습니다
+[Tasks 확장](https://modelcontextprotocol.io/extensions/tasks).
+확장 지원은 명시적으로 협상하세요. 이전의 실험적
+`tasks/result` 또는 `tasks/list` 예제를 현재 구현에 복사하지 마세요. 이
+제한된 코어 예제는 Tasks를 알리지 않습니다.
+
+## 실습
+
+테스트에서 원시 MRTR 결과를 확인하세요. 사용자 입력 요청을 거부하고
+요약이 반환되지 않는지 확인하세요. 직접 제어하는 공급자 작업에 대해 리소스 정리를 포함한
+취소 테스트를 추가하세요. 취소가 외부 동작을
+되돌린다고 가정하지 마세요.
+
+## 확인 및 정리
+
+결과가 부작용을 허용하나요? 아니요. 이는 `input_required` 추가 입력을 요청합니다. 권한 부여 및 필요한 승인은 별개로 유지됩니다.
+검색은 기능을 설명하고, 현재의 각 요청에는 프로토콜 세션에 의존하는 대신
+자체 메타데이터가 포함됩니다.
+요청 자체의 메타데이터가 포함됩니다.
+
+## 참고 자료
+
+- [개정 변경 기록](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [v2.3.0의 Python SDK 소스](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## 다음 학습 내용
+
+**이전:** [사용자 지정 전송 방식](../mcp-transport/README.md) ·
+**다음:** [적대적 다중 에이전트 추론](../mcp-adversarial-agents/README.md).
 
 ---
 

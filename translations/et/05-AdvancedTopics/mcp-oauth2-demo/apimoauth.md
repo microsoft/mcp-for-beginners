@@ -1,174 +1,204 @@
-# Spring AI MCP rakenduse juurutamine Azure Container Apps keskkonda
+# Planeeri Azure'is OAuthiga kaitstud MCP juurutus
 
-> [!WARNING]
-> See kombineeritud autoriseerimis-/ressursiserver on mõeldud õppimiseks ja arendus-/testkasutuseks.
-> Tootmiskeskkondades tuleks kasutada spetsiaalset identiteedipakkujat,
-> püsivaid allkirjastamisvõtmeid ja volitusi, mis on hoitud hallatavas salajases poest.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps majutab konteinerit; Azure API Management (APIM) on
+lüüs selle MCP lõpp-punkti ees.
 
- ([Spring AI MCP serverite turvamine OAuth2-ga](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Joonis: Spring AI MCP server, mis on kaitstud Spring Authorization Serveriga. Server väljastab kliendile ligipääsutokeneid ja kontrollib neid sissetulevatel päringutel (allikas: Spring blogi) ([Spring AI MCP serverite turvamine OAuth2-ga](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Spring MCP serveri juurutamiseks ehitage see konteineriks ja kasutage Azure Container Appsi koos välise sisenemisega. Näiteks Azure CLI-ga saate käivitada:
+**Etapp 5 · edasijõudnutele · hinnanguliselt 60–120 minutit**, arvestamata seadistamist, allalaadimisi,
+ja pilvekeskkonna ettevalmistamist. Läbi tuleb esmalt teha [mooduli 02 turvalisuse osa](../../02-Security/README.md),
+ning [kohalik OAuthi õppetund](README.md)ning [moodul 09](../../09-CaseStudy/README.md).
+APIM on lüüs, mis saab päringuid autentida ja suunata enne, kui need jõuavad
+taustateenuseni; see ei asenda taustateenuse autoriseerimiskontrolle.
+Ristpäritolupäringute jagamine (CORS) määrab, milliste brauseri päritolude päringud saavad
+vastuseid lugeda; see ei asenda autoriseerimist.
+OpenID Connect (OIDC) on OAuthile rajatud identiteedikiht.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> See lisa on juurutuse kavandamise kontrollnimekiri, mitte Azure'i testitud
+> juurutusjuhend. Muutmata kohalik demoprogramm pole
+> avalikuks sissetulevaks liikluseks valmis. Kohalikes testides ei kasutatud ühtegi Container Appi, APIM-i poliitikat, välist identiteedi
+> pakkujat ega pilve mandaati.
 
-See loob avalikult ligipääsetava Container App-i HTTPS-iga (Azure väljastab tasuta TLS-sertifikaadi vaikimisi `*.azurecontainerapps.io` domeeniks ([Kohandatud domeeninimed ja tasuta hallatud sertifikaadid Azure Container Appsis | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Käsu väljundis on rakenduse FQDN (nt `my-mcp-app.eastus.azurecontainerapps.io`), mis saab olema **väljastaja URL-i** alus. Veenduge, et HTTP sisenemine on lubatud (nagu eespool), et APIM saaks rakendusele ligi. Test-/arenduskeskkonnas kasutage `--ingress external` valikut (või siduge kohandatud domeen TLS-iga vastavalt [Microsofti dokumentatsioonile](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Kohandatud domeeninimed ja tasuta hallatud sertifikaadid Azure Container Appsis | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Hoidke kõik tundlikud omadused (nt OAuth kliendisaladused) Container Appsi saladustes või Azure Key Vaultis ning kaardistage need konteinerisse keskkonnamuutujatena.
+## Mida õpid
 
-## Spring Authorization Serveri konfigureerimine
+- Tuvasta avalik MCP-ressurss ja autoriseerimisserveri väljastaja.
+- Kirjelda lüüsis ja taustateenuses vajalikke kontrolle.
+- Kavanda vastuvõtutestid enne, kui nimetad juurutuse tootmiskõlblikuks.
 
-Lisage oma Spring Boot rakenduse koodi Spring Authorization Serveri ja Resource Serveri starterid. Konfigureerige `RegisteredClient` (arendus-/testkeskkonnas `client_credentials` grant-tüüp) ja JWT võtmeallikas. Näiteks võite `application.properties` failis seada:
+## Sihtversioonid ja testitud lähtekood
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Komponent | Sihtversioon |
+|---|---|
+| MCP spetsifikatsioon | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Vaata [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js Inspectori jaoks | 26.14.0 |
 
-Lubage Authorization Server ja Resource Server, määrates turvafiltri ketti. Näiteks:
+Alusta [kohaliku seadistuse ja Inspectori juhistest](README.md). Tegelik
+teostus, mitte teine konfiguratsiooninäide, on võrdlusalus:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) registreerib
+  tervitustööriista ja loopback-aadresside Host-/ja Origin-lubatud loendid.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  eraldab autoriseerimisserveri ja ressursiserveri filtrid, avaldab
+  kaitstud ressursi metaandmed ning valideerib väljastaja, ressursi sihtrühma ja ulatuse.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) määratleb
+  kohaliku väljastaja, ressursi ja pordi.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  testib kohalike pääsutõendite väljastamist, metaandmeid, autentitud MCP-päringuid ja
+  transpordi tagasilükkamise juhtumeid.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  kontrollib kliendi konfiguratsiooni ning lükkab tagasi valed JWT väljastajad ja sihtrühmad.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Luba autoriseerimiserveri lõpp-punktid
-            .apply(authzServer.and())
-            // Luba ressursiserver (kontrolli sissetulevaid päringuid JWT abil)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Keela CSRF (MCP server ei põhine brauseril)
-            .csrf(csrf -> csrf.disable())
-            // Luba CORS kliendi demo tööriistadele
-            .cors(withDefaults());
-        return http.build();
-    }
+Need testid ei tõesta, et lüüs säilitab sama käitumise.
+See harjutus ei sisalda juurutatavat APIM-i poliitikat.
 
-    // Määra mälus olev klient (RegisteredClient) ja JWK allikas:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Vali avalik ressurss ja väljastaja
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Genereeri RSA võti (arenduseks/testimiseks, genereeri iga käivitusega uus)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+„ **väljastaja** tähistab autoriseerimisserverit, mis pääsutõendeid allkirjastab.
+„ **ressursi sihtrühm** tähistab API-t, millele pääsutõend annab juurdepääsu. Kliendi ID
+tähistab päringu teinud rakendust; see ei ole MCP-ressursi sihtrühm.
 
-See seadistus avab vaikimisi OAuth2 otspunktid: `/oauth2/token` tokenite saamiseks ja `/oauth2/jwks` JSON Web Key Seti pärimiseks. (Vaikimisi seab Spring `AuthorizationServerSettings` `/oauth2/token` ja `/oauth2/jwks` ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Server väljastab JWT ligipääsutokeneid, mis on allkirjastatud ülaltoodud RSA võtmega ja avaldab oma avaliku võtme aadressil `https://<your-app>:/oauth2/jwks`.
+Näiteks järgmised väärtused on kavandamise kohatäited, mitte juurutatud lõpp-punktid:
 
-**Lubage OpenID Connecti avastamine:** Selleks, et APIM saaks automaatselt väljastajat ja JWKS-i hankida, lubage OIDC pakkuja konfigureerimise otspunkt, lisades `.oidc(Customizer.withDefaults())` oma turvakonfiguratsiooni ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Näiteks:
+| Seadistus | Näide | Vajalik kokkulepe |
+|---|---|---|
+| Avalik MCP-ressurss | `https://mcp.example.com/mcp` | Kliendi `resource` parameeter, JWT sihtrühm, APIM-i sihtrühma kontroll ja taustateenuse sihtrühma kontroll |
+| Autoriseerimisserveri väljastaja | `https://login.example.com/tenant` | Pakkuja metaandmed, JWT väljastaja, APIM-i usaldus ja taustateenuse usaldus |
+| Nõutav õigus | `mcp.access` | Pääsutõendi õigused ning lüüsi ja/taustateenuse autoriseerimisreeglid |
+| Kaitstud ressursi metaandmed | MCP väljakutses avaldatud avalik HTTPS-i URL | Metaandmete `resource` väärtus on avalik MCP-ressurss; `authorization_servers` määrab usaldatud väljastaja |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– lubab /.well-known/openid-configuration
-```
+Kasuta sihtrühmana avaliku MCP-ressursi URI-d ka siis, kui APIM pöördub
+teise privaatse taustateenuse hostinime poole. Hoia need väärtused kooskõlas, selle asemel et
+nõrgendada valideerimist kliendi ID või sõltumatu API pääsutõendi aktsepteerimiseks.
 
-See avab `/.well-known/openid-configuration`, mida APIM saab kasutada metaandmete jaoks. Lõpuks võite soovida kohandada JWT **audience** claim-i, et APIM-i `<audiences>` kontroll peaks läbi. Näiteks lisage tokeni kohandaja:
+Näidis kasutab kohalikku kliendi mandaadivoogu, mälus olevat klientide registrit
+ja käivitamisel loodud allkirjastamisvõtmeid. Muutes `DEMO_OAUTH_ISSUER` või
+`DEMO_OAUTH_RESOURCE` muutuvad demoaadressid; see ei ühenda välist
+identiteedipakkujat, salvesta võtmeid püsivalt ega seadista tootmiskeskkonna usaldust.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Määra kohandatud sihtgrupp (nt kliendi ID või API identifikaator)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Tootmiskeskkonna jaoks loo ja valideeri spetsiaalne autoriseerimisserveri
+integratsioon koos püsiva võtmete vahetamise ja mandaatide haldamisega enne
+juurutamist. Interaktiivsed kliendid vajavad OAuth 2.1 autoriseerimiskoodi voogu
+koos PKCE-ga, autoriseerimisvastuse väljastaja valideerimist ja kehtivaid klientide registreerimise
+nõudeid, eelistades aegunud DCR-ile CIMD-d. Kohalik masinatevahelise suhtluse
+demoprogramm neid interaktiivseid vooge ei rakenda. Järgi
+[kehtivaid MCP autoriseerimisnõudeid](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-See tagab, et tokenid kannavad `"aud": ["mcp-client"]`, mis vastab kliendi ID-le või APIM-i oodatud õigustele.
+## Valmista ette Container Appi piir
 
-## Tokeni ja JWKS otspunktide avalikustamine
+Kasuta selle kohandatud Java-serveri jaoks eraldiseisvat konteinerirakendust. Konteineri
+majutamine ei lisa ega uuenda automaatselt MCP autoriseerimist.
 
-Pärast juurutamist on teie rakenduse **väljastaja URL** `https://<app-fqdn>`, nt `https://my-mcp-app.eastus.azurecontainerapps.io`. Selle OAuth2 otspunktid on:
+1. Koosta ja kontrolli projekti kohapeal, kasutades [README-d](README.md), seejärel
+   koosta [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) keskkonnas, kus on Docker. Konteineri
+   käivitamist kohalikud Maveni testid ei hõlma.
+2. Kavanda siseneva liikluse sihtpordiks **8081**, see, mis vastab näidisele. Vaikimisi
+   `SERVER_ADDRESS=127.0.0.1` pole konteineri pordi suunamise kaudu ligipääsetav.
+   Konteineri sees aadressiga `SERVER_ADDRESS=0.0.0.0` sidumine on vajalik
+   sissetuleva liikluse jaoks, kuid ei muuda rakendust avalikuks kasutamiseks valmis olevaks.
+3. Jäta SDK päise valideerija alles. Asenda ainult kohaliku keskkonna lubatud loendid
+   ülevaadatud, selgesõnaliste taustateenuse/ja lüüsi Host-väärtuste ning heakskiidetud brauseri Origin-väärtustega
+   valitud topoloogia jaoks. Ära eemalda valideerimist ega kasuta marsruutimise toimima saamiseks piiramatuid
+   metamärke. Usalda edastatud päiseid ainult enda hallatavalt
+   lüüsilt.
+4. Eelista APIM-i kaudu ligipääsetavat privaatset taustateenust või piira taustateenuse sissetulev liiklus
+   ettenähtud lüüsi võrguga. Ära muuda Container Appi avalikult
+   ligipääsetavaks pelgalt lüüsi seadistamise lihtsustamiseks.
+5. Nõua avalikus piiris HTTPS-i ja valideeri taustateenuse TLS-sertifikaate.
+   Hoia mandaate hallatavates saladustes või Key Vaultis, mitte pildikihtides,
+   käskudes ega lähtefailides.
+6. Lahenda võtmete püsivuse ja pakkujaga integreerimise küsimused enne replikate lisamist.
+   Muutmata demo protsessipõhised allkirjastamisvõtmed ei moodusta jagatud identiteedi
+   teenust ning muutuvad taaskäivitamisel.
 
-- **Tokeni otspunkt:** `https://<app-fqdn>/oauth2/token` – tokenite saamiseks klientide poolt (client_credentials voog).
-- **JWKS otspunkt:** `https://<app-fqdn>/oauth2/jwks` – tagastab JWK komplekti (APIM kasutab allkirjavõtmete hankimiseks).
-- **OpenID konfiguratsioon:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC avastus JSON (sisaldab `issuer`, `token_endpoint`, `jwks_uri` jne).  
+Toetatud majutus- ja siseneva liikluse võimaluste kohta vaata
+[MCP-d Container Appsis](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+ja [Container Appsi sisenevat liiklust](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM osutab **OpenID konfiguratsiooni URL-ile**, kust ta avastab `jwks_uri`. Näiteks kui teie Container Appi FQDN on `my-mcp-app.eastus.azurecontainerapps.io`, peaks APIM-i `<openid-config url="...">` kasutama `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Vaikimisi seab Spring selle metaandmete `issuer` samale baas-URL-ile ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Seadista APIM-i piir
 
-## Azure API Managementu konfigureerimine (`validate-jwt`)
+Kasuta APIM-i olemasoleva MCP HTTP-lõpp-punkti kaitsmiseks ja marsruutimiseks. Ära eelda,
+et hallatava MCP-funktsiooni lubamine uuendab taustateenuse protokolli.
 
-Azure APIM-is lisage sissetulev poliitika, mis kasutab `<validate-jwt>` poliitikat, et kontrollida sissetulevaid JWT-sid teie Spring Authorization Serveri vastu. Lihtsaks seadistuseks võite kasutada OpenID Connect metaandmete URL-i. Näidis poliitika fragment:
+**Valideeri mõlemas piiris.** Seadista sobiv pääsutõendi valideerimise
+poliitika, mis kontrollib usaldatud allkirja, väljastajat, aegumisaega, avaliku MCP ressursi sihtrühma
+ja nõutavat õigust enne tööriistapäringute suunamist. Arvesta pakkuja tegeliku
+ulatuse või rakendusõiguse nõude vorminguga. Jäta taustateenuse JWT ja
+õiguste valideerimine sisse ka siis, kui APIM valideerib sama päringu.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM-i `validate-jwt` poliitika saab pakkuja OpenID Connecti avastusdokumendi abil
+allkirjastamisvõtmed leida. Kasuta tegeliku pakkuja toetatud metaandmeid
+ja võtmevahetuse konfiguratsiooni. See demo ei luba OIDC avastamist:
+ära eelda, et `/.well-known/openid-configuration` on olemas, ega aja segi
+autoriseerimisserveri avastamist MCP kaitstud ressursi metaandmetega.
 
-See poliitika ütleb APIM-ile, et ta hangib Spring Authorization Serverist OpenID konfiguratsiooni, teeb JWKS päringu ja kontrollib, et iga token on allkirjastatud usaldusväärse võtmega ning tal on õige sihtrühm. (Kui `<issuers>` jäetakse välja, kasutab APIM automaatselt metaandmetest `issuer` claim-i.) `<audience>` peaks vastama teie kliendi ID-le või API ressurssi identifikaatorile tokenis (ülaltoodud näites on see `"mcp-client"`). See vastab Microsofti dokumentatsioonile `validate-jwt` kasutamise kohta koos `<openid-config>`-iga ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Hoia avastamine ligipääsetavana.** Suuna kaitstud ressursi metaandmed nii, et neile pääsemiseks pole
+vaja pääsutõendit, mida klient alles hangib. Säilita 401
+`WWW-Authenticate` väljakutse ja selle `resource_metadata` URL. Väljakutse
+ja metaandmed peavad sisaldama ligipääsetavaid avalikke HTTPS-i URL-e, mitte loopback- ega
+privaatseid konteineri aadresse. Kui APIM lükkab päringu tagasi enne, kui see jõuab
+taustateenuseni, peab APIM-i enda 401 sisaldama sobivat metaandmete väljakutset.
+Hoia autoriseerimisserveri avastamine ja pääsutõendi lõpp-punktid MCP tööriista
+marsruudi pääsutõendi nõudest väljas; pääsutõendi lõpp-punkt nõuab endiselt
+pakkuja kliendi autentimist.
 
-Pärast valideerimist edastab APIM päringu (sh originaalse `Authorization` päise) backendile. Kuna Spring rakendus on ka ressursiserver, valideerib see tokeni uuesti, kuid APIM on juba taganud selle kehtivuse. (Arenduses võite tugineda APIM-i kontrollile ja soovi korral rakenduses täiendavad kontrollid keelata, kuid turvalisem on säilitada mõlemad.)
+Kohalik ühendatud demoprogramm koostab metaandmete väljakutse kohaliku väljastaja põhjal,
+sest mõlemad rollid jagavad sama lähtekohta. Autoriseerimisserveri
+eraldamine MCP-ressursist nõuab selle loogika kohandamist ja lüüsi kaudu testimist;
+ainult aadressi omaduste muutmisest ei piisa.
 
-## Näidis seaded
+**Säilita protokoll.** Edasta POST-päringud `/mcp`, JSON-sisu, sealhulgas
+päringupõhised `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, ja
+nõutavad sisutüübi läbirääkimise päised. Säilita JSON-RPC vead ja voogedastusega
+POST-vastused, asendamata neid sisselogimise HTML-iga, puhverdamata edenemist lõpetamiseni
+ega kehtestamata sobimatut ajalõppu. Ära lisa käivituse käepigistust,
+seansipäist ega jätkatavat GET-transporti. Ära kasuta autentitud MCP
+tulemuste jaoks eri helistajate vahel jagatud vahemälu.
 
-| Seade             | Näidisväärtus                                                     | Märkused                                   |
-|--------------------|------------------------------------------------------------------|--------------------------------------------|
-| **Väljastaja**     | `https://my-mcp-app.eastus.azurecontainerapps.io`                  | Teie Container Appi URL (baas URI)          |
-| **Tokeni otspunkt**| `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`     | Vaikimisi Springi tokeni otspunkt ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS otspunkt** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`      | Vaikimisi JWK komplekti otspunkt ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID konfiguratsioon** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC avastusdokument (automaatselt genereeritud)  |
-| **APIM-i sihtrühm**  | `mcp-client`                                                      | OAuth kliendi ID või API ressurssi nimi     |
-| **APIM poliitika**  | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` kasutab seda URL-i ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Ära edasta sõltumatuid pääsutõendeid.** Sama MCP-ressursiga seotud kandjapääsutõendi
+võib APIM-i kaudu jõuda selle enda MCP taustateenuseni, kus seda uuesti valideeritakse.
+See on lüüsi kaudu edastamine ühe loogilise ressursi jaoks, mitte luba aktsepteerida
+teise API jaoks väljastatud pääsutõendit või edastada seda järgmisele teenusele. Hangi
+järgmiste teenuste jaoks eraldi autoriseeritud, õige sihtmärgiga mandaadid.
+Ära kunagi keela taustateenuse valideerimist ega asenda sihtrühma kontrolle selleks, et pääsutõend
+aktsepteeritaks.
 
-## Levinud probleemid
+Vaata [MCP juurdepääsu kaitsmine APIM-is](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+ja [validate-jwt-poliitika viidet](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM värav nõuab, et OpenID/JWKS otspunkt oleks HTTPS-i ja kehtiva sertifikaadiga. Vaikimisi pakub Azure Container Apps usaldusväärset TLS sertifikaati Azure'i hallataval domeenil ([Kohandatud domeeninimed ja tasuta hallatud sertifikaadid Azure Container Appsis | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Kui kasutate kohandatud domeeni, veenduge sertifikaadi sidumises (võite kasutada Azure tasuta hallatavat sertifikaadi teenust) ([Kohandatud domeeninimed ja tasuta hallatud sertifikaadid Azure Container Appsis | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Kui APIM ei saa usaldada otspunkti sertifikaati, ebaõnnestub `<validate-jwt>` metaandmete hankimine.
+## Juurutuse vastuvõtukontrolli nimekiri
 
-- **Otspunkti ligipääsetavus:** Veenduge, et Spring rakenduse otspunktid oleksid APIM-ist ligipääsetavad. Lihtsaim on kasutada `--ingress external` (või sisenemise lubamine portaalis). Kui valisite sisemise või vNet piiritletud keskkonna, ei pruugi APIM (vaikimisi avalik) sinna ligi pääseda, kui see pole samas VNetis. Testimiskeskkonnas eelistage avalikku sisenemist, et APIM pääseks ligi `.well-known` ja `/jwks` URL-idele.
+Käivita need kontrollid avaliku lüüsi kaudu ning salvesta tegelikud käsud
+ja väljundid enne, kui kirjeldad juurutust toimivana:
 
-- **OpenID avastus on lubatud:** Vaikimisi ei avalda Spring Authorization Server `/.well-known/openid-configuration` väljaspool OIDC lubamist. Veenduge, et lisate `.oidc(Customizer.withDefaults())` oma turvakonfiguratsiooni (vt eespool), et pakkuja konfigureerimise otspunkt oleks aktiivne ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Vastasel korral tagastab APIM-i `<openid-config>` kõne 404.
+- Puuduva pääsutõendi korral tagastatakse 401 koos ligipääsetava kaitstud ressursi metaandmete
+  väljakutsega; metaandmed määratlevad avaliku ressursi ja usaldatud väljastaja.
+- Vale väljastaja, sihtrühm, õigused, aegunud pääsutõendid ja kehtetud allkirjad
+  lükatakse tagasi nii APIM-is kui ka taustateenuses. Ükski alternatiivne marsruut ei jäta kontrolle vahele.
+- Praeguse protokolliga autoriseeritud klient avastab serveri, loetleb ja kutsub
+  `hello`tööriista ning saab APIM-i kaudu oodatud tervituse.
+- Toorvastustes säilib `resultType`; toetamata versioonid lükatakse tagasi;
+  Origin-/ja Host-kaitsed ning ainult POST-i lubav käitumine jäävad toimima.
+- Kasutusel olev voogedastus säilitab edenemise ja lõpetamise. Lüüsivahemälu,
+  CORS, veapoliitikad ja ajalõpud ei muuda MCP lepingut.
+- Taaskäivitamise, allkirjastamisvõtmete vahetamise ja replikate testid säilitavad ettenähtud
+  autoriseerimiskäitumise ega avalda pääsutõendeid logides.
 
-- **Sihtrühma claim:** Spring vaikimisi seab `aud` claimiks kliendi ID. Kui APIM-i `<audience>` kontroll ebaõnnestub, peate võib-olla tokenit kohandama (nagu eespool näidatud) või APIM poliitikat muutma. Tagage, et JWT-s olev sihtrühm vastab teie `<audience>` seadele.
+Kohaliku Java ja Inspectori tulemused kehtivad ainult kohaliku näidise kohta; need ei
+tõesta Azure'i juurutuse käitumist. Kontrolli Azure'i ressursse, marsruutimist, poliitikaid,
+pakkuja usaldust ja juurutuskulusid enda seadistatud juurutuse põhjal.
 
-- **JSON metaandmete töötlemine:** OpenID konfiguratsiooni JSON peab olema kehtiv. Springi vaikimisi konfiguratsioon genereerib standardse OIDC metaandmete dokumendi. Kontrollige, et see sisaldab õiget `issuer` ja `jwks_uri`. Kui hostite Springi proxy või teepõhise marsruudi taga, kontrollige tähelepanelikult nende metaandmete URL-e. APIM kasutab neid väärtusi täpselt nii nagu on.
+## Kontrolli ja järgmine samm
 
-- **Poliitika järjekord:** APIM poliitikas paigutage `<validate-jwt>` **enne** kõiki taustateenuste marsruute. Vastasel korral võivad kõned ilma kehtiva tokenita teie rakendusse jõuda. Samuti veenduge, et `<validate-jwt>` oleks kõnealuse `<inbound>` sõlme all kohe (mitte mõne teise tingimuse sees), nii rakendab APIM seda korrektselt.
-
-Järgides ülaltoodud samme, saate käivitada oma Spring AI MCP serveri Azure Container Appsis ning Azure API Management valideerib sisenevad OAuth2 JWT-d minimaalse poliitikaga. Peamised punktid on: avage Springi autentimisotspunktid avalikult TLS-iga, lubage OIDC avastus ja osutage APIM-i `validate-jwt` OpenID konfi URL-ile (et ta saaks JWKS-i automaatselt pärida). See seadistus sobib arendus-/testkeskkonnale; tootmises kaaluge sidebarimajandust, tokenite kestvust ja võtmete pööramist JWKS-is vastavalt vajadusele.
-
-
-**Viited:** Vaadake Spring Authorization Serveri dokumentatsiooni vaikeotsapunktide kohta ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) ja OIDC konfiguratsiooni kohta ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); vaadake Microsofti APIM dokumentatsiooni `validate-jwt` näidete jaoks ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); ja Azure Container Appsi dokumentatsiooni juurutamise ja sertifikaatide kohta ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Kui lüüs valideerib pääsutõendit, kas taustateenus võib enda sihtrühma ja
+õiguste kontrollid vahele jätta? Ei. Rakenda ja kontrolli autoriseerimist mõlemas piiris.
+See lisa on kavandamisharjutus, mitte juurutusjuhend. Tagasi edasijõudnute teemade
+[indeksi juurde](../README.md) et valida mõni teine 5. etapi teema.
 
 ---
 

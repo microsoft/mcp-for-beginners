@@ -1,238 +1,316 @@
-# ప్రాథమిక క్యాల్క్యులేటర్ MCP సర్వీస్
+# ప్రాథమిక కాలిక్యులేటర్ MCP సేవ
 
-ఈ సర్వీస్ మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ (MCP) ద్వారా ప్రాథమిక క్యాల్క్యులేటర్ ఆపరేషన్లను Spring Boot తో WebFlux ట్రాన్స్‌పోర్ట్ ఉపయోగించి అందిస్తుంది. ఇది MCP అమలు గురించి నేర్చుకుంటున్న ప్రారంభకులకు ఒక సాదారణ ఉదాహరణగా రూపొందించబడింది.
+> [!NOTE]
+> ఈ పాఠం లక్ష్యంగా పెట్టుకున్నవి [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Java 25 LTS ఉపయోగించండి (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 మరియు LangChain4j 1.24.1.
+> ఈ `MODERN` ట్రాన్స్‌పోర్ట్ స్వతంత్ర POST అభ్యర్థనలను ఈ చిరునామాలో అందిస్తుంది `/mcp`.
 
-మరింత సమాచారం కోసం, [MCP సర్వర్ బూట్ స్టార్టర్](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) సూచన డాక్యుమెంటేషన్ చూడండి.
+ఈ సేవ Model Context Protocol ద్వారా ప్రాథమిక కాలిక్యులేటర్ కార్యకలాపాలను అందిస్తుంది (MCP) WebFlux Streamable HTTP ట్రాన్స్‌పోర్ట్‌తో Spring Bootను ఉపయోగించి. MCP అమలుల గురించి నేర్చుకునే ప్రారంభకుల కోసం ఇది ఒక సరళమైన ఉదాహరణగా రూపొందించబడింది.
+
+మరింత సమాచారం కోసం, చూడండి: [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) సూచన డాక్యుమెంటేషన్.
+
+## మీరు ఏమి నేర్చుకుంటారు
+
+స్థానిక కాలిక్యులేటర్ సర్వర్‌ను నిర్మించడం, దాని టూల్స్‌ను కనుగొనడం, అలాగే
+ఆఫ్‌లైన్ ప్రోటోకాల్ పరీక్షకు, మోడల్ ఆధారిత క్లయింట్‌కు మధ్య తేడాను గుర్తించడం.
+
+## ముందస్తు అవసరాలు
+
+సమీక్షించండి: [మొదటి-సర్వర్ పాఠం](../../../01-first-server/README.md) మరియు
+Java 25ను ఇన్‌స్టాల్ చేయండి. అవసరమైనప్పుడు చేర్చిన Maven wrapper Mavenను డౌన్‌లోడ్ చేస్తుంది.
+Inspectorకు Node.js 26.14.0 అవసరం; ఐచ్ఛిక మోడల్ క్లయింట్‌కు ఇవి కూడా అవసరం:
+Microsoft Foundry deployment మరియు ఆధారాలు.
 
 ## అవలోకనం
 
-ఈ సర్వీస్ ఈ క్రింది అంశాలను ప్రదర్శిస్తుంది:
-- SSE (సర్వర్-సెంట్స్ ఈవెంట్స్) కి మద్దతు
-- Spring AI యొక్క `@Tool` అనోటేషన్ ఉపయోగించి ఆటోమేటిక్ టూల్ రిజిస్ట్రేషన్
-- ప్రాథమిక క్యాల్క్యులేటర్ ఫంక్షన్లు:
-  - జోడింపు, తీసివేత, గుణకం, భాగాకారం
-  - పవర్ లెక్కింపు మరియు వర్గమూలం
-  - మాడ్యులస్ (శేషం) మరియు సాపేక్ష విలువ
-  - ఆపరేషన్ వివరణల కోసం సహాయం ఫంక్షన్
+ఈ సేవ చూపించేవి:
+- Streamable HTTP ట్రాన్స్‌పోర్ట్‌కు మద్దతు (`/mcp` ఎండ్‌పాయింట్)
+- Spring AI యొక్క `@Tool` అనోటేషన్‌ను ఉపయోగించి ఆటోమేటిక్ టూల్ నమోదు
+- ప్రాథమిక కాలిక్యులేటర్ ఫంక్షన్‌లు:
+  - కూడిక, తీసివేత, గుణకారం, భాగహారం
+  - ఘాత గణన మరియు వర్గమూలం
+  - మోడ్యులస్ (శేషం) మరియు సంపూర్ణ విలువ
+  - ఆపరేషన్ వివరణల కోసం సహాయ ఫంక్షన్
 
-## లక్షణాలు
+## సేవను ఉపయోగించండి
 
-ఈ క్యాల్క్యులేటర్ సర్వీస్ క్రింది సామర్థ్యాలను అందిస్తుంది:
+MCP ప్రోటోకాల్ ద్వారా ఈ API ఎండ్‌పాయింట్‌లను సేవ అందిస్తుంది:
 
-1. **ప్రాథమిక గణిత ఆపరేషన్లు**:
-   - రెండు సంఖ్యల జోడింపు
-   - ఒక సంఖ్య నుండి మరొక సంఖ్య తీసివేత
-   - రెండు సంఖ్యల గుణకం
-   - ఒక సంఖ్యను మరొక సంఖ్యతో భాగించడం (శూన్యం భాగాకారం తనిఖీతో)
-
-2. **అధునాతన ఆపరేషన్లు**:
-   - పవర్ లెక్కింపు (బేస్ ను ఎక్స్‌పోనెంట్ కు ఎత్తడం)
-   - వర్గమూలం లెక్కింపు (నెగటివ్ సంఖ్య తనిఖీతో)
-   - మాడ్యులస్ (శేషం) లెక్కింపు
-   - సాపేక్ష విలువ లెక్కింపు
-
-3. **సహాయం వ్యవస్థ**:
-   - అందుబాటులో ఉన్న అన్ని ఆపరేషన్లను వివరిస్తున్న బిల్ట్-ఇన్ సహాయం ఫంక్షన్
-
-## సర్వీస్ ఉపయోగించడం
-
-ఈ సర్వీస్ MCP ప్రోటోకాల్ ద్వారా క్రింది API ఎండ్‌పాయింట్లను అందిస్తుంది:
-
-- `add(a, b)`: రెండు సంఖ్యలను జోడించండి
-- `subtract(a, b)`: రెండవ సంఖ్యను మొదటి నుండి తీసివేయండి
+- `add(a, b)`: రెండు సంఖ్యలను కలపండి
+- `subtract(a, b)`: మొదటి సంఖ్య నుంచి రెండవ సంఖ్యను తీసివేయండి
 - `multiply(a, b)`: రెండు సంఖ్యలను గుణించండి
-- `divide(a, b)`: మొదటి సంఖ్యను రెండవదితో భాగించండి (శూన్యం తనిఖీతో)
-- `power(base, exponent)`: ఒక సంఖ్య యొక్క పవర్ లెక్కించండి
-- `squareRoot(number)`: వర్గమూలం లెక్కించండి (నెగటివ్ సంఖ్య తనిఖీతో)
-- `modulus(a, b)`: భాగాకారంలో శేషాన్ని లెక్కించండి
-- `absolute(number)`: సాపేక్ష విలువ లెక్కించండి
-- `help()`: అందుబాటులో ఉన్న ఆపరేషన్ల గురించి సమాచారం పొందండి
+- `divide(a, b)`: మొదటి సంఖ్యను రెండవ సంఖ్యతో భాగించండి (సున్నా తనిఖీతో)
+- `power(base, exponent)`: ఒక సంఖ్య యొక్క ఘాతాన్ని లెక్కించండి
+- `squareRoot(number)`: వర్గమూలాన్ని లెక్కించండి (ఋణ సంఖ్య తనిఖీతో)
+- `modulus(a, b)`: భాగించినప్పుడు వచ్చే శేషాన్ని లెక్కించండి
+- `absolute(number)`: సంపూర్ణ విలువను లెక్కించండి
+- `help()`: అందుబాటులో ఉన్న ఆపరేషన్‌ల గురించి సమాచారం పొందండి
 
-## టెస్ట్ క్లయింట్
+## క్లయింట్‌ను పరీక్షించండి
 
-`com.microsoft.mcp.sample.client` ప్యాకేజీలో ఒక సాదారణ టెస్ట్ క్లయింట్ ఉంది. `SampleCalculatorClient` క్లాస్ క్యాల్క్యులేటర్ సర్వీస్ అందించే ఆపరేషన్లను ప్రదర్శిస్తుంది.
+సరళమైన పరీక్ష క్లయింట్ ఇందులో చేర్చబడింది: `com.microsoft.mcp.sample.client` ప్యాకేజీ. ఈ `SDKClient` క్లాస్ కాలిక్యులేటర్ సేవలో అందుబాటులో ఉన్న ఆపరేషన్‌లను చూపిస్తుంది.
 
-## LangChain4j క్లయింట్ ఉపయోగించడం
+## LangChain4j క్లయింట్‌ను ఉపయోగించండి
 
-ప్రాజెక్ట్‌లో `com.microsoft.mcp.sample.client.LangChain4jClient` లో LangChain4j ఉదాహరణ క్లయింట్ ఉంది, ఇది క్యాల్క్యులేటర్ సర్వీస్‌ను LangChain4j మరియు GitHub మోడల్స్‌తో ఎలా ఇంటిగ్రేట్ చేయాలో చూపిస్తుంది:
+ఈ ప్రాజెక్ట్‌లో LangChain4j ఉదాహరణ క్లయింట్ చేర్చబడింది:
+`com.microsoft.mcp.sample.client.LangChain4jClient` అది ఎలా చేయాలో చూపిస్తుంది
+కాలిక్యులేటర్ సేవను Microsoft Foundry మోడల్‌తో అనుసంధానించడం.
 
 ### ముందస్తు అవసరాలు
 
-1. **GitHub టోకెన్ సెటప్**:
-   
-   GitHub యొక్క AI మోడల్స్ (ఉదా: phi-4) ఉపయోగించడానికి, మీకు GitHub వ్యక్తిగత యాక్సెస్ టోకెన్ అవసరం:
+1. Microsoft Foundry వనరును సృష్టించి, క్రియాశీల మోడల్‌ను deploy చేయండి; ఉదాహరణకు
+   `gpt-5.1`.
+2. మోడల్ ఎండ్‌పాయింట్, API కీ, deployment పేరును సెట్ చేయండి:
 
-   a. మీ GitHub ఖాతా సెట్టింగ్స్‌కు వెళ్ళండి: https://github.com/settings/tokens
-   
-   b. "Generate new token" → "Generate new token (classic)" క్లిక్ చేయండి
-   
-   c. మీ టోకెన్‌కు వివరణాత్మక పేరు ఇవ్వండి
-   
-   d. క్రింది స్కోప్స్ ఎంచుకోండి:
-      - `repo` (ప్రైవేట్ రిపోజిటరీల పూర్తి నియంత్రణ)
-      - `read:org` (ఆర్గ్ మరియు టీమ్ సభ్యత్వం చదవడం, ఆర్గ్ ప్రాజెక్టులు చదవడం)
-      - `gist` (గిస్ట్లు సృష్టించడం)
-      - `user:email` (వినియోగదారు ఇమెయిల్ చిరునామాలు యాక్సెస్ (ఓన్లీ రీడ్))
-   
-   e. "Generate token" క్లిక్ చేసి కొత్త టోకెన్ కాపీ చేసుకోండి
-   
-   f. దాన్ని ఎన్విరాన్‌మెంట్ వేరియబుల్‌గా సెట్ చేయండి:
-      
-      Windows లో:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linux లో:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. స్థిరమైన సెటప్ కోసం, సిస్టమ్ సెట్టింగ్స్ ద్వారా ఎన్విరాన్‌మెంట్ వేరియబుల్స్‌లో జోడించండి
-
-2. మీ ప్రాజెక్ట్‌లో LangChain4j GitHub డిపెండెన్సీని జోడించండి (pom.xml లో ఇప్పటికే ఉంది):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. క్యాల్క్యులేటర్ సర్వర్ `localhost:8080` పై నడుస్తున్నదని నిర్ధారించుకోండి
+   PowerShellలో, ఇలా ఉపయోగించండి:
 
-### LangChain4j క్లయింట్ నడపడం
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-ఈ ఉదాహరణ చూపిస్తుంది:
-- SSE ట్రాన్స్‌పోర్ట్ ద్వారా క్యాల్క్యులేటర్ MCP సర్వర్‌కు కనెక్ట్ అవడం
-- LangChain4j ఉపయోగించి క్యాల్క్యులేటర్ ఆపరేషన్లను ఉపయోగించే చాట్ బాట్ సృష్టించడం
-- GitHub AI మోడల్స్ (ఇప్పుడు phi-4 మోడల్ ఉపయోగిస్తూ) తో ఇంటిగ్రేషన్
+3. పరిశీలించండి:
+   [Microsoft Foundry మోడల్ రిటైర్మెంట్ షెడ్యూల్](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   deploymentను ఎంచుకునే ముందు.
+4. కాలిక్యులేటర్ సర్వర్ ఈ చిరునామాలో నడుస్తోందని నిర్ధారించుకోండి `localhost:8080`.
 
-క్లయింట్ క్రింది నమూనా ప్రశ్నలను పంపి ఫంక్షనాలిటీని ప్రదర్శిస్తుంది:
-1. రెండు సంఖ్యల మొత్తం లెక్కించడం
-2. ఒక సంఖ్య యొక్క వర్గమూలం కనుగొనడం
-3. అందుబాటులో ఉన్న క్యాల్క్యులేటర్ ఆపరేషన్ల గురించి సహాయం పొందడం
+### LangChain4j క్లయింట్‌ను అమలు చేయండి
 
-ఉదాహరణ నడిపించి కన్సోల్ అవుట్‌పుట్‌ను చూడండి, AI మోడల్ క్యాల్క్యులేటర్ టూల్స్‌ను ఎలా ఉపయోగించి ప్రశ్నలకు సమాధానం ఇస్తుందో.
+ఈ ఉదాహరణ చూపించేవి:
+- Streamable HTTP ట్రాన్స్‌పోర్ట్ ద్వారా కాలిక్యులేటర్ MCP సర్వర్‌కు అనుసంధానం (`http://localhost:8080/mcp`)
+- కాలిక్యులేటర్ ఆపరేషన్‌లను ఉపయోగించే చాట్‌బాట్‌ను రూపొందించడానికి LangChain4jను ఉపయోగించడం
+- deploy చేసిన Microsoft Foundry మోడల్‌తో అనుసంధానం
 
-### GitHub మోడల్ కాన్ఫిగరేషన్
+కార్యాచరణను చూపించడానికి క్లయింట్ ఈ నమూనా ప్రశ్నలను పంపుతుంది:
+1. రెండు సంఖ్యల మొత్తాన్ని లెక్కించడం
+2. ఒక సంఖ్య యొక్క వర్గమూలాన్ని కనుగొనడం
+3. అందుబాటులో ఉన్న కాలిక్యులేటర్ ఆపరేషన్‌ల గురించి సహాయ సమాచారాన్ని పొందడం
 
-LangChain4j క్లయింట్ GitHub యొక్క phi-4 మోడల్‌ను క్రింది సెట్టింగ్స్‌తో ఉపయోగించడానికి కాన్ఫిగర్ చేయబడింది:
+సర్వర్ నడుస్తున్నప్పుడు, ఈ ప్రాజెక్ట్ డైరెక్టరీలో రెండవ టెర్మినల్‌ను తెరిచి
+క్లయింట్‌ను అమలు చేయండి. క్లయింట్ పరీక్షా సోర్స్‌లలో ఉంది కాబట్టి, దీనికి పరీక్షల
+క్లాస్‌పాత్ అవసరం:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
+
+PowerShellలో, ఇలా ఉపయోగించండి:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+మోడల్ కాలిక్యులేటర్ టూల్స్‌ను ఎలా ఉపయోగిస్తుందో తెలుసుకోవడానికి కన్సోల్ అవుట్‌పుట్‌ను పరిశీలించండి.
+ప్రతిస్పందనలు deploy చేసిన మోడల్‌పై ఆధారపడి ఉంటాయి. క్లయింట్ అభ్యర్థనలు మరియు
+ప్రతిస్పందనలను లాగ్ చేస్తుంది; కాబట్టి సున్నితమైన సమాచారం ఉన్న లాగ్‌లను పంచుకోవద్దు.
+
+### Microsoft Foundry మోడల్ కాన్ఫిగరేషన్
+
+LangChain4j క్లయింట్ Microsoft Foundry అందించే Azure OpenAI v1-అనుకూల ఎండ్‌పాయింట్‌ను ఉపయోగిస్తుంది:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-వేరే GitHub మోడల్స్ ఉపయోగించాలంటే, `modelName` పారామీటర్‌ను మద్దతు ఉన్న మరో మోడల్‌కు మార్చండి (ఉదా: "claude-3-haiku-20240307", "llama-3-70b-8192", మొదలైనవి).
+`AZURE_OPENAI_DEPLOYMENT` మోడల్‌కు కేటాయించిన పేరుతో సరిపోలాలి
+deploy చేసినప్పుడు; ఇది అంతర్లీన మోడల్ పేరుకు భిన్నంగా ఉండవచ్చు.
 
 ## డిపెండెన్సీలు
 
-ప్రాజెక్ట్‌కు క్రింది ముఖ్యమైన డిపెండెన్సీలు అవసరం:
+ఈ ప్రాజెక్ట్‌కు ఈ కీలక డిపెండెన్సీలు అవసరం:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## ప్రాజెక్ట్ నిర్మాణం
+సర్వర్ Streamable HTTP ట్రాన్స్‌పోర్ట్‌కు మారుతుంది `src/main/resources/application.properties`:
 
-Maven ఉపయోగించి ప్రాజెక్ట్‌ను నిర్మించండి:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## సర్వర్ నడపడం
+## ప్రాజెక్ట్‌ను బిల్డ్ చేయండి
 
-### Java ఉపయోగించడం
+Mavenను ఉపయోగించి ప్రాజెక్ట్‌ను బిల్డ్ చేయండి:
+```bash
+./mvnw clean verify
+```
+
+Windowsలో, అమలు చేయండి `.\mvnw.cmd clean verify`. పరీక్షలు యాదృచ్ఛిక loopback పోర్ట్‌ను ప్రారంభించి
+MCP Java SDK 2.2.0 మరియు LangChain4j 1.24.1ను ఉపయోగించి కనుగొని కాల్ చేస్తాయి
+కాలిక్యులేటర్‌లోని ప్రతి టూల్‌ను.
+క్లౌడ్ ఆధారాలు అవసరం లేదు. Microsoft Foundryకి ప్రత్యక్ష కాల్‌లు
+విడిగా, ఆధారాలపై ఆధారపడే దశగా ఉంటాయి.
+
+సర్వర్ ఈ చిరునామాకు బైండ్ అవుతుంది `127.0.0.1` మరియు Host, Origin హెడర్‌లను
+loopback అనుమతి జాబితాలతో సరిపోల్చి ధృవీకరిస్తుంది. ప్రతి అభ్యర్థనలో దాని స్వంత వెర్షన్, సామర్థ్యాలు ఉంటాయి.
+
+## సర్వర్‌ను అమలు చేయండి
+
+### Javaను ఉపయోగించండి
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP ఇన్స్పెక్టర్ ఉపయోగించడం
+### MCP Inspectorను ఉపయోగించండి
 
-MCP ఇన్స్పెక్టర్ MCP సర్వీసులతో ఇంటరాక్ట్ అయ్యేందుకు ఉపయోగకరమైన టూల్. ఈ క్యాల్క్యులేటర్ సర్వీస్‌తో ఉపయోగించడానికి:
+MCP సేవలతో పరస్పర చర్య చేయడానికి MCP Inspector ఉపయోగకరమైన టూల్. ఈ కాలిక్యులేటర్ సేవతో దీన్ని ఉపయోగించడానికి:
 
-1. **MCP ఇన్స్పెక్టర్ ఇన్‌స్టాల్ చేసి నడపండి** కొత్త టెర్మినల్ విండోలో:
+1. **MCP Inspectorను ఇన్‌స్టాల్ చేసి అమలు చేయండి** కొత్త టెర్మినల్ విండోలో:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **వెబ్ UI యాక్సెస్ చేయండి** యాప్ చూపించే URL పై క్లిక్ చేయండి (సాధారణంగా http://localhost:6274)
+2. **వెబ్ UIని తెరవండి** యాప్ చూపించే URLపై క్లిక్ చేయడం ద్వారా (సాధారణంగా http://localhost:6274)
 
-3. **కనెక్షన్ కాన్ఫిగర్ చేయండి**:
-   - ట్రాన్స్‌పోర్ట్ టైప్‌ను "SSE" గా సెట్ చేయండి
-   - మీ నడుస్తున్న సర్వర్ యొక్క SSE ఎండ్‌పాయింట్ URL ను సెట్ చేయండి: `http://localhost:8080/sse`
-   - "Connect" క్లిక్ చేయండి
+3. **కనెక్షన్‌ను కాన్ఫిగర్ చేయండి**:
+   - ట్రాన్స్‌పోర్ట్ రకాన్ని "Streamable HTTP"గా సెట్ చేయండి
+   - URLను నడుస్తున్న మీ సర్వర్ MCP ఎండ్‌పాయింట్‌కు సెట్ చేయండి: `http://127.0.0.1:8080/mcp`
+   - "Connect"పై క్లిక్ చేయండి
 
-4. **టూల్స్ ఉపయోగించండి**:
-   - "List Tools" క్లిక్ చేసి అందుబాటులో ఉన్న క్యాల్క్యులేటర్ ఆపరేషన్లను చూడండి
-   - ఒక టూల్ ఎంచుకుని "Run Tool" క్లిక్ చేసి ఆపరేషన్ నడపండి
+4. **టూల్స్‌ను ఉపయోగించండి**:
+   - అందుబాటులో ఉన్న కాలిక్యులేటర్ ఆపరేషన్‌లను చూడటానికి "List Tools"పై క్లిక్ చేయండి
+   - ఒక టూల్‌ను ఎంచుకుని, ఆపరేషన్‌ను అమలు చేయడానికి "Run Tool"పై క్లిక్ చేయండి
 
-![MCP Inspector Screenshot](../../../../../../translated_images/te/tool.c75a0b2380efcf1a.webp)
+క్రింది పాత Inspector v0.10.2 స్క్రీన్‌షాట్ ఒక `divide`
+ఫలితాన్ని మాత్రమే చూపిస్తుంది. దాని SSE ట్రాన్స్‌పోర్ట్, `/sse` URL పైన పేర్కొన్న ప్రస్తుత సెటప్‌వి కావు.
 
-### Docker ఉపయోగించడం
+![విభజన 1ను 2తో చేసి, 0.50 అనే విజయవంతమైన ఫలితాన్ని చూపిస్తున్న పాత Inspector.](../../../../../../translated_images/te/tool.c75a0b2380efcf1a.webp)
 
-ప్రాజెక్ట్‌లో కంటైనర్ డిప్లాయ్‌మెంట్ కోసం Dockerfile ఉంది:
+ప్రస్తుత ప్రోటోకాల్‌ను CLI ద్వారా నిర్దిష్టంగా తనిఖీ చేయడానికి, ప్రోటోకాల్ కాలాన్ని స్పష్టంగా ఇవ్వండి:
 
-1. **Docker ఇమేజ్ నిర్మించండి**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+టూల్ ఈ ఫలితాన్ని ఇస్తుంది `5.00 + 3.00 = 8.00`. స్వయంగా Inspector లక్ష్యాలను ఎంచుకున్నప్పుడు, లేకపోతే
+పాత ప్రోటోకాల్ కాలాన్నే డిఫాల్ట్‌గా ఉపయోగిస్తాయి.
+
+### Dockerను ఉపయోగించండి
+
+కంటైనర్‌లో deploy చేయడానికి ఈ ప్రాజెక్ట్‌లో Dockerfile చేర్చబడింది:
+
+1. **Docker ఇమేజ్‌ను బిల్డ్ చేయండి**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Docker కంటైనర్ నడపండి**:
+2. **Docker కంటైనర్‌ను అమలు చేయండి**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-ఇది:
-- Maven 3.9.9 మరియు Eclipse Temurin 24 JDK తో మల్టీ-స్టేజ్ Docker ఇమేజ్‌ను నిర్మిస్తుంది
-- ఆప్టిమైజ్డ్ కంటైనర్ ఇమేజ్ సృష్టిస్తుంది
-- సర్వీస్‌ను 8080 పోర్ట్‌పై ఎక్స్‌పోజ్ చేస్తుంది
-- కంటైనర్ లో MCP క్యాల్క్యులేటర్ సర్వీస్‌ను ప్రారంభిస్తుంది
+దీంతో ఇవి జరుగుతాయి:
+- Maven 3.9.16, Eclipse Temurin 25తో బహుళ-దశల Docker ఇమేజ్‌ను బిల్డ్ చేయడం
+- ఆప్టిమైజ్ చేసిన కంటైనర్ ఇమేజ్‌ను సృష్టించడం
+- సేవను 8080 పోర్ట్‌లో అందుబాటులో ఉంచడం
+- కంటైనర్‌లో MCP కాలిక్యులేటర్ సేవను ప్రారంభించడం
 
-కంటైనర్ నడుస్తున్న తర్వాత మీరు `http://localhost:8080` వద్ద సర్వీస్‌ను యాక్సెస్ చేయవచ్చు.
+కంటైనర్ నడుస్తున్నప్పుడు, మీరు సేవను ఇక్కడ పొందవచ్చు `http://localhost:8080` .
+`SERVER_ADDRESS` కంటైనర్ పోర్ట్ ఫార్వార్డింగ్‌ను అనుమతిస్తుంది; ప్రచురించిన హోస్ట్ పోర్ట్
+loopbackకే పరిమితమవుతుంది. స్థానికం కాని deploymentకు ముందు అనుమతి జాబితాలు, ప్రామాణీకరణను సమీక్షించండి.
+కంటైనర్‌లో అమలు చేయడం Maven పరీక్షలకు వేరుగా ఉంటుంది.
 
 ## సమస్య పరిష్కారం
 
-### GitHub టోకెన్ సంబంధిత సాధారణ సమస్యలు
+### మోడల్ కనెక్షన్‌లో సాధారణ సమస్యలు
 
-1. **టోకెన్ అనుమతుల సమస్యలు**: 403 Forbidden లోపం వస్తే, మీ టోకెన్ సరైన అనుమతులు కలిగి ఉన్నాయా అని ముందస్తు అవసరాల్లో పేర్కొన్నట్లుగా తనిఖీ చేయండి.
+1. **ప్రామాణీకరణ లోపాలు**: నిర్ధారించండి: `AZURE_OPENAI_API_KEY` దీనికి చెందినదని
+   ఈ వనరు గుర్తించబడిందని `AZURE_OPENAI_ENDPOINT`.
+2. **Deployment కనుగొనబడలేదు**: నిర్ధారించండి: `AZURE_OPENAI_DEPLOYMENT` ఖచ్చితంగా సరిపోతుందని
+   Microsoft Foundryలోని deployment పేరుతో.
+3. **రేట్ పరిమితి**: deployment కోటాను సమీక్షించి, సేవ అందించిన
+   సమయ వ్యవధి తర్వాత మళ్లీ ప్రయత్నించండి.
+4. **కాలిక్యులేటర్ కనెక్షన్ తిరస్కరించబడింది**: సర్వర్ ఈ పోర్ట్‌లో నడుస్తోందని నిర్ధారించుకోండి
+   8080. LangChain4j క్లయింట్ దీనిని ఉపయోగిస్తుంది `localhost`, అయితే సర్వర్ ఈ చిరునామాలో వింటుంది
+   IPv4 loopback (`127.0.0.1`). ఒకవేళ `localhost` మీ
+   మెషీన్‌లో IPv6కు resolve అయితే, Maven క్లయింట్‌ను ప్రారంభించే ముందు IPv4కు ప్రాధాన్యత ఇచ్చేలా Javaను కాన్ఫిగర్ చేయండి:
 
-2. **టోకెన్ కనుగొనబడలేదు**: "No API key found" లోపం వస్తే, GITHUB_TOKEN ఎన్విరాన్‌మెంట్ వేరియబుల్ సరిగ్గా సెట్ అయ్యిందా అని నిర్ధారించుకోండి.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **రేట్ లిమిటింగ్**: GitHub API కి రేట్ లిమిట్స్ ఉన్నాయి. 429 స్థితి కోడ్ తో రేట్ లిమిట్ లోపం వస్తే, కొంతసేపు వేచి మళ్లీ ప్రయత్నించండి.
+   POSIX షెల్‌లో, ఇలా ఉపయోగించండి
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` దానికి బదులుగా.
 
-4. **టోకెన్ గడువు ముగింపు**: GitHub టోకెన్లు గడువు ముగించవచ్చు. కొంతకాలం తర్వాత ఆథెంటికేషన్ లోపాలు వస్తే, కొత్త టోకెన్ సృష్టించి ఎన్విరాన్‌మెంట్ వేరియబుల్‌ను అప్డేట్ చేయండి.
+మరింత సహాయం కోసం, చూడండి:
+[LangChain4j డాక్యుమెంటేషన్](https://github.com/langchain4j/langchain4j) మరియు
+[Microsoft Foundry డాక్యుమెంటేషన్](https://learn.microsoft.com/azure/ai-foundry/).
 
-మరింత సహాయం కోసం, [LangChain4j డాక్యుమెంటేషన్](https://github.com/langchain4j/langchain4j) లేదా [GitHub API డాక్యుమెంటేషన్](https://docs.github.com/en/rest) చూడండి.
+## మీ అవగాహనను తనిఖీ చేయండి
+
+స్థానిక పరీక్షలో ఉత్తీర్ణత సాధించడానికి ప్రత్యక్ష మోడల్ deployment అవసరమా? అవసరం లేదు. Maven పరీక్షలు
+స్థానిక fixturesను ఉపయోగిస్తాయి; ప్రత్యక్ష మోడల్ కాల్‌లకు ప్రత్యేక ఆధారాలు, deployment అవసరం.
+
+## సారాంశం
+
+కాలిక్యులేటర్ స్థానిక Streamable HTTP ద్వారా అంకగణిత టూల్స్‌ను అందిస్తుంది. ఆఫ్‌లైన్
+పరీక్షలు ఐచ్ఛిక మోడల్ క్లయింట్‌కు వేరుగా MCP సేవను పరీక్షిస్తాయి.
+
+## తర్వాత ఏమిటి
+
+కొనసాగించండి: [మీ మొదటి క్లయింట్](../../../02-client/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**అస్పష్టత**:  
-ఈ పత్రాన్ని AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నించినప్పటికీ, ఆటోమేటెడ్ అనువాదాల్లో పొరపాట్లు లేదా తప్పిదాలు ఉండవచ్చు. మూల పత్రం దాని స్వదేశీ భాషలో అధికారిక మూలంగా పరిగణించాలి. ముఖ్యమైన సమాచారానికి, ప్రొఫెషనల్ మానవ అనువాదం సిఫార్సు చేయబడుతుంది. ఈ అనువాదం వాడకంలో ఏర్పడిన ఏవైనా అపార్థాలు లేదా తప్పుదారుల కోసం మేము బాధ్యత వహించము.
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

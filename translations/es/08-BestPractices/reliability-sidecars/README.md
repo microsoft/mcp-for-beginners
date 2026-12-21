@@ -344,7 +344,6 @@ sidecar registre la finalización.
 El método directo de Python acepta `caller_id` como sustituto del contexto autenticado
 del servidor. No añadas `caller_id` al esquema de entrada MCP controlado por el modelo.
 
-
 Predice el resultado antes de ejecutar las pruebas:
 
 | Ruta | Resultado después del reintento | Cantidad de tickets |

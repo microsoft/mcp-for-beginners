@@ -1,113 +1,82 @@
-# Ausführen dieses Beispiels
+# Erster MCP-Server in Python
 
-Es wird empfohlen, `uv` zu installieren, aber es ist nicht zwingend erforderlich. Siehe [Anleitung](https://docs.astral.sh/uv/#highlights).
+Diese Lektion bezieht sich auf [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Erstellen Sie eine virtuelle Umgebung
+Erstelle einen lokalen Server, der Rechenwerkzeuge und eine Begrüßungsressource bereitstellt.
+Der Server verwendet die Standardein- und -ausgabe (stdio) um strukturierte
+JSON-RPC-Nachrichten mit einem Client auszutauschen.
 
-```bash
-python -m venv venv
+## Das lernst du
+
+Starte einen stdio-Server und verbinde einen Client mit seinen Tools und seiner Ressource.
+
+## Voraussetzungen
+
+Verwende CPython **3.13.17** und das offizielle Python-SDK **mcp==2.3.0**.
+
+## Einrichten und ausführen
+
+Erstelle und aktiviere in diesem Verzeichnis eine virtuelle Umgebung:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivieren Sie die virtuelle Umgebung
+Unter macOS oder Linux aktivierst du sie mit `source .venv/bin/activate` stattdessen.
+Der Server wartet in stdin auf JSON-RPC-Nachrichten; ein inaktives Terminal ist zu erwarten.
+Drücke Strg+C, um ihn zu beenden. Um den Beispielclient auszuprobieren, öffne ein zweites Terminal,
+aktiviere dieselbe virtuelle Umgebung und führe den folgenden Befehl in diesem Verzeichnis aus:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Installieren Sie die Abhängigkeiten
+Der Client startet einen eigenen Server, sucht ihn, ruft `add` und `subtract`,
+auf und liest `greeting://World`. Seine Ausgabe umfasst Ergebnisse `8` und `6` sowie die
+Begrüßung `Hello, World!`. Der Serverpfad wird unabhängig von deinem
+aktuellen Verzeichnis aufgelöst. Beende den ersten Server separat, wenn du fertig bist.
 
-```bash
-pip install "mcp[cli]"
-```
+## Was du lernst
 
-## -3- Führen Sie das Beispiel aus
+`MCPServer` leitet Tool-Schemas aus Typhinweisen ab und registriert eine dynamische
+Ressourcenvorlage. Ein Schema beschreibt die erwarteten Eingaben eines Tools; eine Ressourcenvorlage
+enthält eine Variable, zum Beispiel `{name}` in `greeting://{name}`. Ein Typ
+hinweis, wie `a: int`, gibt den erwarteten Python-Werttyp an. Das SDK übernimmt
+die Erkennung, Anforderungsmetadaten (Informationen, die eine Anfrage begleiten)und Fehler.
+Ein benutzerdefinierter Protokoll-Stream-Adapter oder ein Initialisierungs-Handshake ist nicht erforderlich.
 
-```bash
-mcp run server.py
-```
+Folge im Stammverzeichnis des Repositorys den
+[gemeinsamen Python-Testanweisungen](../../../tests/python/README.md).
+Sie testen den tatsächlichen stdio-Server, beide Tools, die Ressourcenvorlage,
+ungültige Argumente, deterministische Listen, Cache-Hinweise und nicht unterstützte Versionen.
 
-## -4- Testen Sie das Beispiel
+Quellcodevorlage: [den ersten Schritten des offiziellen SDK](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Während der Server in einem Terminal läuft, öffnen Sie ein weiteres Terminal und führen Sie den folgenden Befehl aus:
+## Fehlerbehebung
 
-```bash
-mcp dev server.py
-```
+Wenn der Client `mcp`nicht importieren kann, aktiviere die Umgebung, in der du
+die Abhängigkeiten installiert hast. Wenn der Server inaktiv zu sein scheint, ist das zu erwarten, bis ein Client
+eine Anfrage über stdio sendet.
 
-Dies sollte einen Webserver mit einer visuellen Oberfläche starten, die es Ihnen ermöglicht, das Beispiel zu testen.
+## Überprüfe dein Verständnis
 
-Sobald der Server verbunden ist:
+Benötigt der Beispielclient den Server, den du im ersten Terminal gestartet hast?
+Nein. Er startet seinen eigenen Serverprozess.
 
-- Versuchen Sie, Werkzeuge aufzulisten und führen Sie `add` aus, mit den Argumenten 2 und 4. Sie sollten 6 als Ergebnis sehen.
+## Zusammenfassung
 
-- Gehen Sie zu Ressourcen und Ressourcenvorlage und rufen Sie `get_greeting` auf. Geben Sie einen Namen ein, und Sie sollten eine Begrüßung mit dem eingegebenen Namen sehen.
+Der Server stellt über stdio Rechenwerkzeuge und eine Begrüßungsressource bereit.
 
-### Testen im CLI-Modus
+## Wie geht es weiter?
 
-Der von Ihnen gestartete Inspector ist tatsächlich eine Node.js-Anwendung, und `mcp dev` ist ein Wrapper dafür.
-
-Sie können ihn direkt im CLI-Modus starten, indem Sie den folgenden Befehl ausführen:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Dies wird alle verfügbaren Werkzeuge auf dem Server auflisten. Sie sollten die folgende Ausgabe sehen:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Um ein Werkzeug aufzurufen, geben Sie Folgendes ein:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Sie sollten die folgende Ausgabe sehen:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Es ist in der Regel viel schneller, den Inspector im CLI-Modus auszuführen als im Browser.
-> Lesen Sie mehr über den Inspector [hier](https://github.com/modelcontextprotocol/inspector).
+Fahre fort mit [deinem ersten Client](../../../02-client/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

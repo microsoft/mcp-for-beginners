@@ -2,11 +2,11 @@
 
 Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y, opcionalmente, Inspector **2.17.0**.
+Usa CPython **3.13.17**, **mcp 2.3.0**, e Inspector opcional **2.18.0**.
 Esta es una lección de arquitectura para la [aplicación compartida](../solution/README.md),
 no un segundo servidor independiente.
-Dedica entre 45 y 90 minutos, sin contar la configuración ni las descargas. Lee primero la
-[introducción](../00-Introduction/README.md); el ejercicio sin conexión
+Reserva entre 45 y 90 minutos, sin incluir la configuración ni las descargas. Lee la
+[introducción](../00-Introduction/README.md) primero; el ejercicio sin conexión
 también requiere la [configuración de la solución](../solution/README.md#run-without-external-services).
 
 ## Objetivos de aprendizaje

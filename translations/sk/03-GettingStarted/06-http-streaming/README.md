@@ -1,121 +1,173 @@
-# HTTPS streamovanie s Model Context Protocol (MCP)
+# Streamable HTTP s protokolom Model Context Protocol (MCP)
 
-Táto kapitola poskytuje komplexný návod na implementáciu bezpečného, škálovateľného a reálneho streamovania pomocou Model Context Protocol (MCP) cez HTTPS. Pokrýva motiváciu pre streamovanie, dostupné transportné mechanizmy, spôsob implementácie streamovateľného HTTP v MCP, bezpečnostné odporúčania, migráciu zo SSE a praktické rady pre vytváranie vlastných streamovacích MCP aplikácií.
+Táto lekcia vychádza z [špecifikácie MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> Implementačné príklady v tejto lekcii sú zamerané na **MCP špecifikáciu
-> `2025-11-25`** a demonštrujú legacy handshake `initialize`,
-> `Mcp-Session-Id`, GET event stream a model obnoviteľnosti. MCP `2026-07-28`
-> tieto funkcie odstraňuje. Súčasné Streamovateľné HTTP požiadavky sú samostatné
-> POST požiadavky s hlavičkami `MCP-Protocol-Version` a `Mcp-Method`, plus
+**Úroveň:** Začiatočník. **Odhadovaný čas:** 45–90 minút bez času na nastavenie.
+**Predpokladané znalosti:** [Transport stdio](../05-stdio-server/README.md) a
+základná znalosť HTTP.
+
+**Postupnosť lekcií:** [Predchádzajúce: transport stdio](../05-stdio-server/README.md) |
+[Nasledujúce: MCP Inspector](../13-mcp-inspector/README.md).
+
+V tejto lekcii sa zoznámite so streamovaním pomocou Streamable HTTP. Lokálne príklady používajú
+HTTP cez loopback; vzdialené nasadenie vyžaduje HTTPS a vhodné autorizačné
+a sieťové opatrenia. Preskúmate transporty, upozornenia na priebeh a
+migráciu zo staršieho transportu HTTP+SSE.
+
+## Čo sa naučíte
+
+- Vybrať medzi stdio a Streamable HTTP pre nasadenie.
+- Vysvetliť upozornenia na priebeh viazané na požiadavku.
+- Spustiť lokálny príklad HTTP a určiť opatrenia potrebné pri vzdialenom nasadení.
+
+> [!NOTE]
+> Príklady v repozitári sú určené pre **špecifikáciu MCP `2026-07-28`**.
+> Aktuálne požiadavky Streamable HTTP sú samostatné
+> požiadavky POST s `MCP-Protocol-Version` a `Mcp-Method` hlavičkami a
 > `Mcp-Name` tam, kde je to potrebné. Pozrite si
-> [Čo sa zmenilo v MCP: Špecifikácia 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> [Čo sa zmenilo v MCP: špecifikácia z 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
 > pred použitím týchto príkladov v novej implementácii.
 
-## Transportné mechanizmy a streamovanie v MCP
+## Mechanizmy transportu a streamovanie v MCP
 
-Táto sekcia skúma rôzne dostupné transportné mechanizmy v MCP a ich úlohu pri umožňovaní streamovacích schopností pre reálnu komunikáciu medzi klientmi a servermi.
+V tejto časti preskúmate rôzne mechanizmy transportu dostupné v MCP a ich úlohu pri umožnení streamovania na komunikáciu medzi klientmi a servermi v reálnom čase.
 
-### Čo je transportný mechanizmus?
+### Čo je mechanizmus transportu?
 
-Transportný mechanizmus definuje, ako sa vymieňajú dáta medzi klientom a serverom. MCP podporuje viacero typov transportov, ktoré vyhovujú rôznym prostrediam a požiadavkám:
+Mechanizmus transportu určuje, ako sa vymieňajú údaje medzi klientom a serverom. MCP podporuje viacero typov transportu pre rôzne prostredia a požiadavky:
 
-- **stdio**: Štandardný vstup/výstup, vhodný pre lokálne a CLI nástroje. Jednoduchý, ale nevhodný pre web alebo cloud.
-- **HTTP+SSE**: Legacy vzdialený transport, zastaraný v MCP `2025-03-26`
-    a nahradený Streamovateľným HTTP. Nepoužívajte ho pre nové implementácie.
-- **Streamable HTTP**: Moderný HTTP založený streamovací transport, podporujúci notifikácie a lepšiu škálovateľnosť. Odporúča sa pre väčšinu produkčných a cloudových scénarov.
+- **stdio**: štandardný vstup/a výstup, vhodný pre lokálne nástroje a nástroje CLI. Je jednoduchý, ale nevhodný pre webové alebo cloudové prostredie.
+- **HTTP+SSE**: starší vzdialený transport, v MCP označený ako zastaraný `2025-03-26`
+    a nahradený transportom Streamable HTTP. Nepoužívajte ho v nových implementáciách.
+- **Streamable HTTP**: Moderný streamovací transport založený na HTTP, ktorý podporuje upozornenia a lepšiu škálovateľnosť. Odporúča sa pre väčšinu produkčných a cloudových scenárov.
 
 ### Porovnávacia tabuľka
 
-Pozrite sa na porovnávaciu tabuľku nižšie, aby ste pochopili rozdiely medzi týmito transportnými mechanizmami:
+Pozrite si nasledujúcu porovnávaciu tabuľku, aby ste porozumeli rozdielom medzi týmito mechanizmami transportu:
 
-| Transport | Stav | Notifikácie | Typické použitie |
+| Transport | Stav | Upozornenia | Typické použitie |
 |---|---|---|---|
 | stdio | Aktuálny | Áno | Lokálne podprocesy |
-| HTTP+SSE | Zastaraný | Áno | Legacy vzdialené implementácie |
+| HTTP+SSE | Zastaraný | Áno | Staršie vzdialené implementácie |
 | Streamable HTTP | Aktuálny | Áno | Vzdialené a cloudové servery |
 
-> **Tip:** Výber správneho transportu ovplyvňuje výkonnosť, škálovateľnosť a užívateľskú skúsenosť. **Streamable HTTP** sa odporúča pre moderné, škálovateľné a cloud-ready aplikácie.
+> **Tip:** Výber správneho transportu ovplyvňuje výkon, škálovateľnosť a používateľskú skúsenosť. **Streamable HTTP** sa odporúča pre moderné, škálovateľné a cloudové aplikácie.
 
-Štandardné transporty sú stdio a Streamable HTTP. HTTP+SSE sa objavuje
-iba v starších príkladoch.
+Štandardné transporty sú stdio a Streamable HTTP. HTTP+SSE sa vyskytuje iba
+v starších príkladoch.
 
-## Streamovanie: Koncepty a motivácia
+## Streamovanie: koncepty a motivácia
 
-Pochopenie základných konceptov a motivácií za streamovaním je kľúčové pre implementáciu efektívnych systémov reálnej komunikácie.
+Pochopenie základných konceptov a dôvodov streamovania je nevyhnutné na implementáciu efektívnych systémov komunikácie v reálnom čase.
 
-**Streamovanie** je technika v sieťovom programovaní, ktorá umožňuje posielať a prijímať dáta v malých, spravovateľných častiach alebo ako sekvenciu udalostí, namiesto čakania na celú odpoveď. Toto je obzvlášť užitočné pre:
+**Streamovanie** je technika v sieťovom programovaní, ktorá umožňuje odosielať a prijímať údaje v malých, spravovateľných častiach alebo ako postupnosť udalostí namiesto čakania, kým bude pripravená celá odpoveď. Je obzvlášť užitočná pre:
 
-- Veľké súbory alebo dátové súbory.
-- Reálne aktualizácie (napr. chat, progress bary).
-- Dlhodobé výpočty s cieľom informovať používateľa priebežne.
+- Veľké súbory alebo množiny údajov.
+- Aktualizácie v reálnom čase (napr. chat, indikátory priebehu).
+- Dlho trvajúce výpočty, pri ktorých chcete používateľa priebežne informovať.
 
-Tu je, čo potrebujete vedieť o streamovaní na vysokej úrovni:
+Tu sú základné informácie o streamovaní:
 
-- Dáta sa doručujú postupne, nie naraz.
-- Klient môže spracovávať dáta, ako prichádzajú.
+- Údaje sa doručujú postupne, nie naraz.
+- Klient môže údaje spracúvať hneď po ich príchode.
 - Znižuje vnímanú latenciu a zlepšuje používateľskú skúsenosť.
 
 ### Prečo používať streamovanie?
 
-Dôvody použitia streamovania sú nasledujúce:
+Dôvody na používanie streamovania sú tieto:
 
-- Používatelia dostávajú okamžitú spätnú väzbu, nielen na konci.
-- Umožňuje reálne aplikácie a responzívne používateľské rozhrania.
-- Efektívnejšie využitie sieťových a výpočtových zdrojov.
+- Používatelia dostávajú spätnú väzbu okamžite, nie až na konci
+- Umožňuje vytvárať aplikácie v reálnom čase a responzívne používateľské rozhrania
+- Efektívnejšie využíva sieťové a výpočtové zdroje
 
-### Jednoduchý príklad: HTTP streaming server a klient
+### Príklad: aktuálne streamovanie MCP a všeobecné streamovanie HTTP
 
-Tu je jednoduchý príklad, ako možno implementovať streamovanie:
+Príklad v Pythone používa aktuálne MCP. Krátke porovnanie Java WebFlux
+nižšie predstavuje všeobecné HTTP, **nie implementáciu MCP**: jeho koncový bod GET
+neimplementuje zisťovanie, nástroje ani metadáta požiadavky. Úplné aktuálne
+implementácie MCP v jazyku Java nájdete v [príručke pre server a klienta](solution/java/README.md),
+ktorá hlási priebeh počas `calculate` volania nástroja.
 
 #### Python
 
-**Server (Python, používa FastAPI a StreamingResponse):**
+**Server (Python s oficiálnou HTTP aplikáciou MCP):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klient (Python, používa requests):**
+**Klient (Python s oficiálnym klientom MCP):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Tento príklad demonštruje server, ktorý posiela sériu správ klientovi, ako sú dostupné, namiesto čakania, kým sú všetky správy pripravené.
-
-**Ako to funguje:**
-
-- Server vydáva každú správu, keď je pripravená.
-- Klient prijíma a vypisuje každý dielik, ako prichádza.
-
-**Požiadavky:**
-
-- Server musí používať streamovaciu odpoveď (napr. `StreamingResponse` vo FastAPI).
-- Klient musí spracovať odpoveď ako stream (`stream=True` v requests).
-- Content-Type je zvyčajne `text/event-stream` alebo `application/octet-stream`.
+Server odošle tri upozornenia na priebeh a potom vráti jeden úplný výsledok
+nástroja. SDK spravuje stream odpovede POST a priraďuje upozornenia na priebeh
+k spätnému volaniu daného volania. Nie je potrebná závislosť od `requests` ani od FastAPI.
 
 #### Java
 
-**Server (Java, používa Spring Boot a Server-Sent Events):**
+**Server (Java so Spring Boot a Server-Sent Events):**
 
 ```java
 @RestController
@@ -150,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Klient (Java, používa Spring WebFlux WebClient):**
+**Klient (Java s WebClientom Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -180,323 +232,272 @@ public class CalculatorClientApplication implements CommandLineRunner {
 
 **Poznámky k implementácii v Jave:**
 
-- Používa reaktívny stack Spring Boot s `Flux` pre streamovanie
+- Používa reaktívny zásobník Spring Boot s `Flux` na streamovanie
 - `ServerSentEvent` poskytuje štruktúrované streamovanie udalostí s typmi udalostí
-- `WebClient` s `bodyToFlux()` umožňuje konzumovať reaktívne streamy
-- `delayElements()` simuluje spracovanie medzi udalosťami
-- Udalosti môžu mať typy (`info`, `result`) pre lepšie spracovanie klientom
+- `WebClient` s `bodyToFlux()` umožňuje reaktívne spracovanie streamu
+- `delayElements()` simuluje čas spracovania medzi udalosťami
+- Udalosti môžu mať typy (`info`, `result`) na uľahčenie spracovania klientom
 
-### Porovnanie: Klasické streamovanie verzus MCP streamovanie
+### Porovnanie: klasické streamovanie a streamovanie MCP
 
-Rozdiely medzi klasickým spôsobom streamovania a spôsobom v MCP možno znázorniť takto:
+Rozdiely medzi klasickým spôsobom streamovania a spôsobom používaným v MCP možno znázorniť takto:
 
-| Funkcia                | Klasické HTTP streamovanie     | MCP streamovanie (notifikácie)      |
+| Funkcia                | Klasické streamovanie HTTP         | Streamovanie MCP (Upozornenia)      |
 |------------------------|-------------------------------|-------------------------------------|
-| Hlavná odpoveď         | Časti (chunked)                | Jedna, na konci                      |
-| Aktualizácie priebehu  | Odosielané ako dátové časti    | Odosielané ako notifikácie           |
-| Požiadavky klienta     | Musí spracovať stream          | Musí implementovať spracovač správ  |
-| Použitie               | Veľké súbory, AI token stream | Priebeh, logy, spätná väzba v reálnom čase |
-
-### Kľúčové pozorované rozdiely
-
-Okrem toho platia tieto kľúčové rozdiely:
-
-- **Komunikačný vzorec:**
-  - Klasické HTTP streamovanie: používa jednoduché chunkované prenosové kódovanie pre dáta v častiach
-  - MCP streamovanie: používa štruktúrovaný notifikačný systém s JSON-RPC protokolom
-
-- **Formát správ:**
-  - Klasické HTTP: jednoduché textové časti s novými riadkami
-  - MCP: štruktúrované LoggingMessageNotification objekty s metadátami
-
-- **Implementácia klienta:**
-  - Klasické HTTP: jednoduchý klient spracujúci streamovacie odpovede
-  - MCP: zložitejší klient so spracovačom správ na spracovanie rôznych typov správ
-
-- **Aktualizácie priebehu:**
-  - Klasické HTTP: priebeh je súčasťou hlavného streamu odpovede
-  - MCP: priebeh sa posiela cez samostatné notifikačné správy, zatiaľ čo hlavná odpoveď príde na konci
+| Hlavná odpoveď          | Rozdelená na časti                       | Jedna, na konci                      |
+| Aktualizácie priebehu       | Odosielané ako časti údajov           | Odosielané ako upozornenia               |
+| Požiadavky na klienta    | Musí spracúvať stream           | Spätné volanie SDK pre priebeh jednotlivých požiadaviek      |
+| Prípad použitia               | Veľké súbory, streamy tokenov AI | Priebeh viazaný na požiadavku             |
 
 ### Odporúčania
 
-Existujú určité odporúčania pri výbere medzi implementáciou klasického streamovania (ako endpoint, ktorý sme ukázali vyššie pomocou `/stream`) versus použitím streamovania cez MCP.
+Vyberte si medzi všeobecným koncovým bodom HTTP, napríklad `/calculate`
+porovnaním v Jave, a MCP podľa zmluvy s klientom. Všeobecný koncový bod môže vyhovovať
+jednoduchým dátovým streamom; upozornenia MCP na priebeh pomáhajú hlásiť stav
+dlho trvajúcich volaní nástrojov a zároveň ponechávajú konečný výsledok oddelený.
 
-- **Pre jednoduché potreby streamovania:** Klasické HTTP streamovanie je jednoduchšie na implementáciu a postačuje pre základné streamovacie potreby.
+## Streamovanie v MCP
 
-
-- **Pre zložité, interaktívne aplikácie:** MCP streaming poskytuje štruktúrovanejší prístup s bohatšími metadátami a oddelením medzi notifikáciami a konečnými výsledkami.
-
-- **Pre AI aplikácie:** Notifikačný systém MCP je obzvlášť užitočný pre dlhodobé AI úlohy, kde chcete používateľov informovať o priebehu.
-
-## Streaming v MCP
-
-Dobre, takže doteraz ste videli niektoré odporúčania a porovnania rozdielov medzi klasickým streamovaním a streamovaním v MCP. Pozrime sa podrobnejšie na to, ako presne môžete využiť streaming v MCP.
-
-Pochopenie, ako streaming funguje v rámci MCP rámca je nevyhnutné pre tvorbu responzívnych aplikácií, ktoré poskytujú používateľom spätnú väzbu v reálnom čase počas dlhodobých operácií.
-
-V MCP nejde o posielanie hlavnej odpovede po častiach, ale o posielanie **notifikácií** klientovi počas spracovania požiadavky nástrojom. Tieto notifikácie môžu obsahovať aktualizácie priebehu, logy alebo iné udalosti.
+V MCP zostáva konečná odpoveď nástroja úplným výsledkom JSON-RPC.
+Počas spracovania požiadavky môže jej stream odpovede prenášať
+`notifications/progress` správy spojené s tokenom priebehu danej požiadavky.
 
 ### Ako to funguje
 
-Hlavný výsledok sa stále posiela ako jedna odpoveď. Notifikácie však môžu byť zasielané ako samostatné správy počas spracovania a tak aktualizovať klienta v reálnom čase. Klient musí vedieť tieto notifikácie spracovať a zobraziť.
+Hlavný výsledok sa stále odosiela ako jedna odpoveď. Počas spracovania sa však môžu odosielať samostatné správy s upozorneniami, ktoré tak aktualizujú klienta v reálnom čase. Klient musí vedieť tieto upozornenia spracovať a zobraziť.
 
-### Nepovinné cvičenie: pripojenie k hosťovanému MCP serveru
+### Cvičenie: spracovanie priebehu viazaného na požiadavku
 
-Môžete tiež použiť Streamable HTTP bez toho, aby ste spúšťali lokálny server. Tento príklad
-sa pripája k [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-zisťuje jeho nástroje a vyhľadáva verejnú MCP dokumentáciu pomocou toho istého
-Python SDK ako [lokálny klient](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
+Spustite [lokálny server v Pythone](./solution/python/README.md). Tento klient
+používa nástroj z repozitára namiesto predpokladu, že externá `process_files` hostovaná služba podporuje aktuálnu špecifikáciu. Žiadne údaje neopustia loopback.
+Žiadne údaje neopustia loopback.
 
-Anonymné rozhranie Parallel nevyžaduje účet ani API kľúč. Bezplatný prístup je
-limitovaný podľa rýchlosti. Spustením tohto skriptu sa odošlú vyhľadávacie dotazy, cieľ a
-náhodný identifikátor relácie na Parallel. Služba tiež ponúka `web_fetch`,
-ktorá odosiela požadované URL a akýkoľvek dodaný kontext na Parallel. Pre toto cvičenie používajte verejné
-informácie; pozrite si jeho [podmienky](https://parallel.ai/customer-terms)
-a [zásady ochrany osobných údajov](https://parallel.ai/privacy-policy).
-
-S Python 3.10 alebo novším a aktivovaným virtuálnym prostredím nainštalujte SDK:
+Pri aktivovanom virtuálnom prostredí s CPython 3.13.17 nainštalujte SDK:
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-Uložte to ako `hosted_search.py` a spustite `python hosted_search.py`:
+Uložte to ako `progress_client.py` a spustite `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Očakávajte, že objavovanie bude zahŕňať `web_search` a `web_fetch`, po ktorých nasleduje odpoveď na vyhľadávanie obsahujúca zdrojové URL a úryvky. Výsledky sa môžu líšiť alebo byť prázdne.
-Skript kontroluje `isError`, pretože nástroj môže zlyhať aj keď HTTP požiadavka
-uspeje. Ak je prístup limitovaný podľa rýchlosti, počkajte pred ďalším pokusom. Opätovne používajte ten istý
-`session_id` ak skript rozšírite o súvisiace vyhľadávacie alebo fetch volania.
+Očakávajte tri postupne sa zvyšujúce aktualizácie priebehu a potom úplný výsledok súboru.
+Skript kontroluje `is_error` pretože nástroj môže zlyhať aj vtedy, keď HTTP funguje.
+Priebeh patrí k tejto odpovedi POST; netreba trvalú protokolovú reláciu,
+samostatný stream GET ani identifikátor relácie.
 
+## Čo je upozornenie?
 
-kompletný JSON výsledok bez notifikácií o priebehu. SDK sa stará o
-transport. Pokračujte s lokálnym príkladom nižšie, aby ste sa dozvedeli viac o notifikáciách.
-Tento voliteľný skript vykoná jedno explicitné vyhľadávanie a po jeho dokončení zatvorí pripojenie.
-Ak neskôr tieto nástroje sprístupníte agentovi, agent ich môže počas svojej práce vyvolať; považujte získaný webový text za nedôveryhodné dáta.
+Povedali sme „upozornenie“; čo to znamená v kontexte MCP?
 
+Upozornenie je správa JSON-RPC, ktorá nemá `id` a nedostane
+odpoveď. MCP používa upozornenia na priebeh, zrušenie a
+ďalšie jednosmerné udalosti.
 
+MCP `2026-07-28` nemá inicializačné nadviazanie spojenia ani
+`notifications/initialized`. SDK odosiela metadáta požiadavky nezávisle
+pri každej operácii.
 
-## Čo je to Notifikácia?
-
-Povedali sme "Notifikácia", čo to znamená v kontexte MCP?
-
-Notifikácia je JSON-RPC správa, ktorá nemá `id` a na ktorú sa nečaká odpoveď.
-MCP používa notifikácie pre priebeh, zrušenie a
-iné jednosmerné udalosti.
-
-V MCP `2025-11-25` klient pošle `notifications/initialized` po
-
-inicializácia handshake. MCP `2026-07-28` nemá inicializačný handshake, takže
-toto oznámenie je staré správanie.
-
-Oznámenie vyzerá ako JSON správa:
+Upozornenie vyzerá ako táto správa JSON:
 
 ```json
 {
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logovanie je jedna z funkcií, ktorá používa oznámenia; samotné oznámenia sú
-všeobecný typ JSON-RPC správy.
-
-> **Zastarané v MCP `2026-07-28`:** funkcia Logovania zostáva dostupná
-> pre kompatibilitu, ale môže byť odstránená v prvej revízii špecifikácie
-> vydanej dňa alebo po 28. júla 2027. Nové implementácie by mali používať
-> `stderr` so stdio alebo OpenTelemetry pre štruktúrovanú pozorovateľnosť.
-
-Pre starú implementáciu `2025-11-25` server aktivuje schopnosť Logovania
-nasledovne:
-
-```json
-{
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> V závislosti od použitého SDK môže byť logovanie povolené predvolene, alebo ho možno budete musieť explicitne povoliť v konfigurácii servera.
+Klient poskytuje token priebehu v metadátach inicializačnej požiadavky.
+Namiesto manuálneho vytvárania tokenov používajte spätné volania priebehu SDK.
+Priebeh nie je kanál mimo pásma: patrí k aktívnej požiadavke.
+Na diagnostiku používajte stderr pri stdio alebo štruktúrovanú observabilitu, napríklad
+OpenTelemetry, nie zastaranú funkciu protokolového zaznamenávania.
 
-Existujú rôzne typy oznámení:
+## Implementácia upozornení v MCP
 
-| Úroveň    | Popis                         | Príklad použitia             |
-|-----------|-------------------------------|-----------------------------|
-| debug     | Podrobné informácie pre debug  | Vstupy/výstupy funkcií      |
-| info      | Všeobecné informačné správy    | Aktualizácie priebehu operácií |
-| notice    | Normálne ale významné udalosti  | Zmeny konfigurácie          |
-| warning   | Varovné podmienky              | Použitie zastaranej funkcie |
-| error     | Chybové podmienky              | Zlyhania operácií           |
-| critical  | Kritické podmienky             | Zlyhania systémových komponentov |
-| alert     | Vyžaduje okamžité opatrenie   | Zistená korupcia dát        |
-| emergency | Systém je nepoužiteľný        | Kompletné zlyhanie systému  |
+Ak chcete implementovať upozornenia v MCP, musíte nastaviť spracovanie aktualizácií v reálnom čase na strane servera aj klienta. Aplikácia tak môže používateľom poskytovať okamžitú spätnú väzbu počas dlho trvajúcich operácií.
 
-## Implementácia Oznámení v MCP
+### Strana servera: odosielanie upozornení
 
-Aby ste implementovali oznámenia v MCP, je potrebné nastaviť na strane servera aj klienta spracovanie aktualizácií v reálnom čase. To umožňuje vašej aplikácii poskytovať okamžitú spätnú väzbu používateľom počas dlhšie trvajúcich operácií.
-
-### Strana servera: Odosielanie oznámení
-
-Začnime so stranou servera. V MCP definujete nástroje, ktoré môžu pri spracovaní požiadaviek odosielať oznámenia. Server používa objekt kontextu (obvykle `ctx`) na odosielanie správ klientovi.
+Začnime stranou servera. V MCP definujete nástroje, ktoré môžu počas spracovania požiadaviek odosielať upozornenia. Server na odosielanie správ klientovi používa objekt kontextu (zvyčajne `ctx`) .
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-V predchádzajúcom príklade nástroj `process_files` odosiela klientovi tri oznámenia počas spracovania každého súboru. Metóda `ctx.info()` sa používa na odosielanie informačných správ.
+Nástroj `process_files` priebežne hlási priebeh pri spracovaní súborov.
+`ctx.report_progress(...)` odosiela `notifications/progress`; nepoužíva zastarané spätné volanie
+na zaznamenávanie.
 
-Okrem toho, aby boli oznámenia povolené, uistite sa, že váš server používa streamingový transport (ako `streamable-http`) a váš klient implementuje spracovanie správ pre oznamovanie oznámení. Takto môžete nastaviť server na použitie transportu `streamable-http`:
+Pri hlásení priebehu ponechajte streamovanie odpovede HTTP povolené a pri
+`progress_callback` volaní nástroja zadajte hodnotu. Server z repozitára sa spúšťa takto:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-V tomto príklade .NET je nástroj `ProcessFiles` označený atribútom `Tool` a odosiela klientovi tri oznámenia počas spracovania každého súboru. Metóda `ctx.Info()` sa používa na odosielanie informačných správ.
+V tomto príklade .NET je nástroj `ProcessFiles` označený atribútom `[McpServerTool]` a počas spracovania každého súboru odosiela klientovi tri upozornenia na priebeh. SDK automaticky vkladá parameter `IProgress<ProgressNotificationValue>` ; nezobrazuje sa v schéme vstupu nástroja (a každé)volanie odošle klientovi správu `progress.Report(...)` správy `notifications/progress` klientovi.
 
-Na povolenie oznámení vo vašom .NET MCP serveri sa uistite, že používate streamingový transport:
+Ak chcete povoliť upozornenia na serveri MCP pre .NET, uistite sa, že používate transport Streamable HTTP z balíka `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Strana klienta: Prijímanie oznámení
+### Strana klienta: prijímanie upozornení
 
-Klient musí implementovať spracovanie správ na spracovanie a zobrazenie prichádzajúcich oznámení.
+Klient musí implementovať obslužnú rutinu správ, ktorá spracúva a zobrazuje prichádzajúce upozornenia.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-
-V predchádzajúcom kóde funkcia `message_handler` kontroluje, či prichádzajúca správa je notifikácia. Ak áno, vypíše notifikáciu; inak ju spracuje ako bežnú serverovú správu. Tiež všimnite si, ako je `ClientSession` inicializovaný so `message_handler`, aby sa spracovali prichádzajúce notifikácie.
+V [klientovi z cvičenia](#exercise-consume-request-scoped-progress),
+`show_progress` spracúva priebeh volania. Explicitné zisťovanie cez sieť nainštaluje
+schopnosti servera pred `call_tool`; SDK priradí aktualizácie
+inicializačnej požiadavke.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
+V tomto príklade .NET klient odovzdáva obslužnú rutinu `IProgress<ProgressNotificationValue>`
+do `CallToolAsync`. SDK pripája k požiadavke token priebehu
+a smeruje zodpovedajúce správy `notifications/progress` do tejto obslužnej rutiny.
+Plánovanie spätných volaní môže ovplyvniť, kedy sa zobrazí výstup. Pre iné typy upozornení
+môžete zaregistrovať obslužnú rutinu pomocou `client.RegisterNotificationHandler(...)`.
 
-V tomto príklade .NET funkcia `MessageHandler` kontroluje, či je prichádzajúca správa notifikáciou. Ak áno, vytlačí notifikáciu; inak ju spracuje ako bežnú správu zo servera. `ClientSession` je inicializovaná s obsluhou správ cez `ClientSessionOptions`.
+Pri použití Streamable HTTP ponechajte streamovanie odpovede povolené a pre požiadavku zadajte
+spätné volanie priebehu. Upozornenia podporuje aj stdio.
 
-Ak chcete povoliť notifikácie, uistite sa, že váš server používa streamingový transport (ako `streamable-http`) a váš klient implementuje obsluhu správ na spracovanie notifikácií.
+## Upozornenia na priebeh a scenáre
 
-## Notifikácie priebehu a scenáre
+Táto časť vysvetľuje koncept upozornení na priebeh v MCP, ich význam a spôsob implementácie pomocou Streamable HTTP. Nájdete tu aj praktické zadanie, ktoré vám pomôže upevniť si vedomosti.
 
-Táto sekcia vysvetľuje koncept notifikácií priebehu v MCP, prečo sú dôležité a ako ich implementovať pomocou Streamable HTTP. Tiež tu nájdete praktické zadanie na upevnenie vedomostí.
-
-Notifikácie priebehu sú správy v reálnom čase odosielané zo servera klientovi počas dlhodobých operácií. Namiesto čakania, kým sa celý proces dokončí, server priebežne informuje klienta o aktuálnom stave. To zlepšuje transparentnosť, užívateľský zážitok a uľahčuje ladenie.
+Upozornenia na priebeh sú správy v reálnom čase, ktoré server odosiela klientovi počas dlho trvajúcich operácií. Namiesto čakania na dokončenie celého procesu server priebežne informuje klienta o aktuálnom stave. Zvyšuje sa tým transparentnosť a kvalita používateľskej skúsenosti a zjednodušuje sa ladenie.
 
 **Príklad:**
 
@@ -509,143 +510,129 @@ Notifikácie priebehu sú správy v reálnom čase odosielané zo servera klient
 
 ```
 
-### Prečo používať notifikácie priebehu?
+### Implementácia upozornení na priebeh
 
-Notifikácie priebehu sú nevyhnutné z niekoľkých dôvodov:
+Upozornenia na priebeh v MCP môžete implementovať takto:
 
-- **Lepší užívateľský zážitok:** Používatelia vidia aktualizácie počas práce, nie len na jej konci.
-- **Spätná väzba v reálnom čase:** Klienti môžu zobrazovať ukazovatele priebehu alebo logy, čo zvyšuje vnímanú reakčnosť aplikácie.
-- **Jednoduchšie ladenie a monitorovanie:** Vývojári a používatelia môžu vidieť, kde môže proces spomaliť alebo sa zaseknúť.
+- **Na serveri:** Použite `ctx.report_progress(progress, total, message)` pri spracovaní každej položky
+  pred vrátením konečného výsledku.
+- **Na klientovi:** Implementujte obslužnú rutinu správ, ktorá počúva upozornenia a zobrazuje ich hneď po príchode. Táto rutina rozlišuje medzi upozorneniami a konečným výsledkom.
 
-### Ako implementovať notifikácie priebehu
+Cvičenie [obsahuje](#exercise-consume-request-scoped-progress) úplného klienta v Pythone a odkaz na jeho server.
+klienta v Pythone a odkaz na jeho server.
 
-Takto môžete implementovať notifikácie priebehu v MCP:
+## Bezpečnostné aspekty
 
-- **Na serveri:** Použite `ctx.info()` alebo `ctx.log()` na odosielanie notifikácií pri spracovaní jednotlivých položiek. Táto správa sa odošle klientovi predtým, než je pripravený hlavný výsledok.
-- **Na klientovi:** Implementujte obsluhu správ, ktorá bude počúvať a zobrazovať prichádzajúce notifikácie. Táto obsluha rozlišuje notifikácie a konečný výsledok.
+Bezpečnosť by mala byť najvyššou prioritou pri implementácii každého servera, najmä pri použití transportov založených na HTTP, ako je Streamable HTTP v MCP.
 
-**Príklad servera:**
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Príklad klienta:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Bezpečnostné úvahy
-
-Bezpečnosť by mala byť na prvom mieste pri implementácii akéhokoľvek servera, najmä pri použití HTTP-based transportov ako Streamable HTTP v MCP.
-
-Pri implementácii MCP serverov s HTTP-based transportami sa bezpečnosť stáva zásadnou témou, ktorá vyžaduje dôkladnú pozornosť viacerým útokovým vektorom a ochranným mechanizmom.
+Pri implementácii serverov MCP s transportmi založenými na HTTP je bezpečnosť zásadnou otázkou, ktorá si vyžaduje dôkladnú pozornosť voči viacerým vektorom útokov a ochranným mechanizmom.
 
 ### Prehľad
 
-Bezpečnosť je kritická pri sprístupňovaní MCP serverov cez HTTP. Streamable HTTP prináša nové útočné povrchy a vyžaduje dôkladnú konfiguráciu.
+Bezpečnosť je kľúčová pri sprístupňovaní serverov MCP cez HTTP. Streamable HTTP prináša nové oblasti možných útokov a vyžaduje starostlivú konfiguráciu.
 
-Tu sú niektoré kľúčové bezpečnostné úvahy:
+Tu je niekoľko dôležitých bezpečnostných aspektov:
 
-- **Validácia hlavičky Origin**: Vždy validujte hlavičku `Origin`, aby ste predišli DNS rebinding útokom.
-- **Väzba na localhost**: Na lokálny vývoj viažte servery na `localhost`, aby neboli prístupné verejnej sieti.
-- **Autentifikácia**: Implementujte autentifikáciu (napr. API kľúče, OAuth) pre produkčné nasadenie.
-- **CORS**: Nastavte politiky Cross-Origin Resource Sharing (CORS) na obmedzenie prístupu.
-- **HTTPS**: Používajte HTTPS v produkcii na šifrovanie komunikácie.
+- **Overovanie Host a Origin**: Overujte hlavičku HTTP Host a prípadnú hlavičku `Origin`
+  podľa požiadaviek transportu, aby ste pomohli predchádzať útokom DNS rebinding.
+  Kontrola Origin nie je autentifikácia; klienti mimo prehliadača môžu hlavičku vynechať.
+- **Naviazanie na loopback**: Pri lokálnom vývoji naviažte server na loopback adresu,
+  napríklad `127.0.0.1` namiesto verejného rozhrania.
+- **Autentifikácia**: Implementujte autentifikáciu (napr. pomocou kľúčov API alebo OAuth) pre produkčné nasadenia.
+- **CORS**: Nakonfigurujte zdieľanie zdrojov medzi rôznymi pôvodmi ((CORS)) pomocou pravidiel obmedzujúcich prístup.
+- **HTTPS**: V produkcii používajte HTTPS na šifrovanie prenosu.
 
-### Najlepšie praktiky
+### Osvedčené postupy
 
-Okrem toho tu sú niektoré najlepšie praktiky pri implementácii bezpečnosti vo vašom MCP streamingovom serveri:
+Pri implementácii zabezpečenia streamovacieho servera MCP dodržiavajte aj tieto osvedčené postupy:
 
-- Nikdy neverte prichádzajúcim požiadavkám bez validácie.
-- Logujte a monitorujte všetky prístupy a chyby.
-- Pravidelne aktualizujte závislosti kvôli záplatovaniu bezpečnostných zraniteľností.
+- Nikdy neverte prichádzajúcim požiadavkám bez ich overenia.
+- Monitorujte prístup a chyby, no nezaznamenávajte prihlasovacie údaje ani citlivé vstupy.
+- Pravidelne aktualizujte závislosti, aby ste opravili bezpečnostné zraniteľnosti.
 
 ### Výzvy
 
-Pri implementácii bezpečnosti v MCP streamingových serveroch vás čakajú tieto výzvy:
+Pri implementácii zabezpečenia streamovacích serverov MCP sa stretnete s týmito výzvami:
 
-- Balansovanie bezpečnosti s jednoduchosťou vývoja
+- Vyváženie bezpečnosti a jednoduchosti vývoja
 - Zabezpečenie kompatibility s rôznymi klientskymi prostrediami
 
+## Prechod z SSE na Streamable HTTP
 
-## Prechod zo SSE na Streamable HTTP
+V prípade aplikácií používajúcich zastaraný prenos HTTP+SSE prejdite na Streamable
+HTTP. Server-Sent Events (SSE) zostávajú formátom odpovede v rámci Streamable HTTP.
 
-Pre aplikácie, ktoré momentálne používajú Server-Sent Events (SSE), migrácia na Streamable HTTP poskytuje rozšírené možnosti a lepšiu dlhodobú udržateľnosť pre vaše MCP implementácie.
+### Prečo prejsť na novú verziu?
 
-### Prečo prejsť na vyššiu verziu?
+Pre vzdialené servery MCP používajte moderný Streamable HTTP. SSE môže naďalej prenášať
+priebeh spracovania v odpovedi POST; nie je to dôvod na zachovanie zastaraného
+samostatného prenosu HTTP+SSE ani protokolovej relácie.
 
-Sú dva presvedčivé dôvody na prechod zo SSE na Streamable HTTP:
+### Postup migrácie
 
-- Streamable HTTP ponúka lepšiu škálovateľnosť, kompatibilitu a bohatšiu podporu notifikácií než SSE.
-- Je odporúčaným transportom pre nové MCP aplikácie.
+Postup migrácie z HTTP+SSE na Streamable HTTP:
 
-### Kroky migrácie
+- **Aktualizujte server** na bezstavovú HTTP aplikáciu uvedenú v riešení v repozitári.
+- **Nastavte verziu klienta** na `2026-07-28` a explicitne zisťujte skutočné možnosti.
+- **Priraďte spätné volanie priebehu** ku každému dlhšie trvajúcemu volaniu nástroja.
+- **Otestujte komunikačný kontrakt**: metadáta požiadavky, smerovacie hlavičky, úplné výsledky,
+  chyby nepodporovanej verzie a kontroly hlavičiek Host/a Origin.
 
-Takto môžete migrovať zo SSE na Streamable HTTP vo vašich MCP aplikáciách:
+### Zachovanie kompatibility
 
-- **Aktualizujte serverový kód** tak, aby používal `transport="streamable-http"` v `mcp.run()`.
-- **Aktualizujte klientský kód** tak, aby používal `streamablehttp_client` namiesto SSE klienta.
-- **Implementujte obsluhu správ** v klientovi na spracovanie notifikácií.
-- **Otestujte kompatibilitu** s existujúcimi nástrojmi a pracovnými tokmi.
-
-### Udržiavanie kompatibility
-
-Počas migrácie sa odporúča udržiavať kompatibilitu s existujúcimi SSE klientmi. Tu sú niektoré stratégie:
-
-- Môžete podporovať SSE aj Streamable HTTP súčasne spustením oboch transportov na rôznych endpointoch.
-- Postupne migrujte klientov na nový transport.
+Tieto ukážky odmietajú zastaranú negociáciu namiesto tichého prechodu na staršiu verziu.
+Migrujte klientov a servery súčasne. Ak je potrebný samostatný koncový bod
+pre produkčnú kompatibilitu, oddeľte ho a zdokumentujte jeho vyradenie; nie je
+súčasťou týchto ukážok zodpovedajúcich aktuálnej špecifikácii.
 
 ### Výzvy
 
-Počas migrácie majte na pamäti nasledujúce výzvy:
+Počas migrácie nezabudnite vyriešiť tieto výzvy:
 
-- Zaistiť, aby všetci klienti boli aktualizovaní
-- Riešiť rozdiely v doručovaní notifikácií
+- Zabezpečenie aktualizácie všetkých klientov
+- Riešenie rozdielov v doručovaní oznámení
 
-### Zadanie: Vytvorte vlastnú streamingovú MCP aplikáciu
+### Zadanie: Vytvorte si vlastnú streamovaciu aplikáciu MCP
 
 **Scenár:**
-Vytvorte MCP server a klienta, kde server spracuje zoznam položiek (napr. súbory alebo dokumenty) a odosiela notifikáciu za každú spracovanú položku. Klient by mal zobrazovať každú notifikáciu hneď, ako príde.
+Vytvorte server MCP a klienta, pri ktorom server spracúva zoznam položiek (napríklad súborov alebo dokumentov) a pre každú spracovanú položku odošle oznámenie. Klient má každé oznámenie zobraziť hneď po jeho prijatí.
 
-**Kroky:**
+**Postup:**
 
-1. Implementujte serverový nástroj, ktorý spracuje zoznam a odosiela notifikácie za každú položku.
-2. Implementujte klienta s obsluhou správ, ktorý v reálnom čase zobrazí notifikácie.
-3. Otestujte implementáciu spustením servera aj klienta a sledujte notifikácie.
+1. Implementujte nástroj servera, ktorý spracúva zoznam a odosiela oznámenia pre každú položku.
+2. Implementujte klienta so spätným volaním priebehu pre každé volanie, ktoré zobrazuje aktualizácie.
+3. Otestujte svoju implementáciu spustením servera aj klienta a sledujte oznámenia.
 
 [Riešenie](./solution/README.md)
 
+## Zhrnutie
+
+Streamable HTTP odosiela samostatné požiadavky a počas ich spracovania môže vracať
+oznámenia o priebehu. Ukážky využívajúce lokálnu slučku spätnej väzby potrebujú
+pred nasadením na vzdialené prostredie ďalšie bezpečnostné opatrenia.
+
+## Overte si, čo ste sa naučili
+
+Kam prichádzajú oznámenia o priebehu viazané na požiadavku? Do streamu odpovede
+na požiadavku, ktorá ich vyvolala, ešte pred jej konečnou odpoveďou.
+
 ## Ďalšie čítanie a čo ďalej?
 
-Ak chcete pokračovať na svojej ceste s MCP streamingom a rozšíriť svoje vedomosti, táto sekcia poskytuje dodatočné zdroje a navrhované ďalšie kroky pre tvorbu pokročilejších aplikácií.
+Ak chcete pokračovať v práci so streamovaním MCP a rozšíriť si znalosti, táto časť ponúka ďalšie zdroje a odporúčané nasledujúce kroky na vytváranie pokročilejších aplikácií.
 
 ### Ďalšie čítanie
 
-- [Microsoft: Úvod do HTTP streamingu](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+- [Microsoft: Čítanie streamov odpovedí HTTP v .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS v ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Požiadavky so streamovaním](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Čo ďalej?
 
-- Skúste vytvoriť pokročilejšie MCP nástroje, ktoré využívajú streaming pre analytiku v reálnom čase, chat alebo kolaboratívnu editáciu.
-- Preskúmajte integráciu MCP streamingu s frontendovými frameworkami (React, Vue a pod.) pre živé aktualizácie UI.
-- Ďalej: [Využitie AI Toolkit pre VSCode](../07-aitk/README.md)
+- Skúste vytvoriť pokročilejšie nástroje MCP, ktoré využívajú streamovanie na analýzy v reálnom čase, chat alebo spoločnú úpravu.
+- Preskúmajte integráciu streamovania MCP s frontendovými frameworkami (napríklad React, Vue a ďalšími) na živé aktualizácie používateľského rozhrania.
+- Ďalej: [Ladenie pomocou MCP Inspector](../13-mcp-inspector/README.md).
+- Voliteľné: [Použite Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

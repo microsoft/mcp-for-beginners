@@ -1,142 +1,142 @@
-# Egy szerver használata a GitHub Copilot Agent módból
+# GitHub Copilot Agent módban használt szerver
 
-A Visual Studio Code és a GitHub Copilot képesek ügyfélként működni és fogyasztani egy MCP Szervert. Ön talán megkérdezheti, miért is szeretnénk ezt? Nos, ez azt jelenti, hogy az MCP Szerver bármilyen funkcióját mostantól az IDE-ből is használhatja. Képzelje el például, hogy hozzáadja a GitHub MCP szerverét, amely lehetővé teszi, hogy a GitHubot parancsszó hozzárendelésekkel vezérelje, ahelyett, hogy a terminálban konkrét parancsokat gépelne. Vagy képzeljen el bármit, ami általánosságban javíthatja a fejlesztői élményt, mindez természetes nyelvű vezérlés alatt. Most már látja, hogy ez mekkora előny, ugye?
+A lecke célja a [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Szint:** Kezdő. **Becsült idő:** 45–90 perc, a beállítást nem számítva.
+**Előfeltétel:** [Kliens létrehozása](../02-client/README.md), egy helyi MCP
+szerver, Visual Studio Code és a GitHub Copilot-bővítmény.
+A gyakorlat Node.js 26.14.0 LTS-t és a teljes adattár klónozott példányát használja.
+
+**Útvonal:** [Előző: Kliens LLM-mel](../03-llm-client/README.md) |
+[Következő: stdio-átvitel](../05-stdio-server/README.md).
+
+A Visual Studio Code a GitHub Copilottal MCP-gazdagép. A gazdagép minden szerverhez létrehoz egy
+MCP-klienst, így az adott szerver eszközei elérhetővé válnak a
+szerkesztőben. Egy GitHub MCP-szerver például lehetővé teszi, hogy a GitHubon
+parancsok terminálba gépelése helyett promptokkal dolgozz.
 
 ## Áttekintés
 
-Ez a lecke bemutatja, hogyan használható a Visual Studio Code és a GitHub Copilot Agent módja ügyfélként az MCP Szerverhez.
+Ez a lecke azt mutatja be, hogyan csatlakoztathatunk egy MCP-szervert egy Copilot-munkamenethez a
+Visual Studio Code-ban.
 
 ## Tanulási célok
 
-A lecke végére képes lesz:
+A lecke végére képes leszel:
 
-- MCP Szervert használni a Visual Studio Code-on keresztül.
-- Képességeket futtatni, például eszközöket kezelni a GitHub Copilot segítségével.
-- Beállítani a Visual Studio Code-ot az MCP Szerver keresésére és kezelésére.
+- MCP-szervert használni a Visual Studio Code-on keresztül.
+- Képességeket, például eszközöket futtatni a GitHub Copilot segítségével.
+- Úgy beállítani a Visual Studio Code-ot, hogy megtalálja és kezelje az MCP-szervert.
 
 ## Használat
 
-Kétféleképpen vezérelheti az MCP szerverét:
+A VS Code felületén add hozzá a szervert egy Copilot-munkamenethez. A szerver indítása előtt tekintsd át annak
+parancsát és engedélyeit.
 
-- Felhasználói felületen, ezt később ebben a fejezetben részletezzük.
-- Terminálon keresztül, lehetséges a `code` végrehajtható használatával a terminálból is vezérelni:
+### Korábbi felületi példák
 
-  Ahhoz, hogy MCP szervert adjon hozzá a felhasználói profiljához, használja a --add-mcp parancssori opciót, és adja meg a JSON szerverkonfigurációt a következő formátumban: {\"name\":\"server-name\",\"command\":...}.
+Ezek a képernyőképek egy korábbi felületet mutatnak. A Copilot-munkamenetekhez kövesd az alábbi
+aktuális lépéseket.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Korábbi csevegési mód menü, kiválasztott Agent móddal.](../../../../translated_images/hu/chat-mode-agent.729a22473f822216.webp)
+![Korábbi eszközválasztó, amely a fetch és memory szerverek eszközeit sorolja fel.](../../../../translated_images/hu/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Korábbi szerverlista, amelyen a fetch és memory szerverek leállított állapotban láthatók.](../../../../translated_images/hu/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Képernyőképek
-
-![Vezérelt MCP szerver konfiguráció a Visual Studio Code-ban](../../../../translated_images/hu/chat-mode-agent.729a22473f822216.webp)
-![Eszközök kiválasztása ügynök munkamenetenként](../../../../translated_images/hu/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Hibakeresés könnyedén MCP fejlesztés közben](../../../../translated_images/hu/mcp-list-servers.fce89eefe3f30032.webp)
-
-Beszéljünk részletesebben a vizuális felület használatáról a következő szakaszokban.
+A következő szakaszokban részletesebben bemutatjuk a vizuális felület használatát.
 
 ## Megközelítés
 
-Íme, hogyan kell ezt magas szinten megközelíteni:
+Nagy vonalakban a következőképpen kell eljárnunk:
 
-- Konfigurálni egy fájlt az MCP Szerver megtalálásához.
-- Elindítani / csatlakozni a szerverhez, hogy listázza a képességeit.
-- Használni a képességeket a GitHub Copilot Chat felületen keresztül.
+- Állítsunk be egy fájlt az MCP-szerver megtalálásához.
+- Indítsuk el, és/csatlakozzunk az említett szerverhez, hogy felsorolja a képességeit.
+- Használjuk ezeket a képességeket a GitHub Copilot Chat felületén keresztül.
 
-Remek, most, hogy értjük a folyamatot, próbáljunk meg egy MCP Szervert használni Visual Studio Code-on egy gyakorlat keretében.
+Most, hogy már értjük a folyamatot, próbáljunk meg egy gyakorlatban MCP-szervert használni a Visual Studio Code-ban.
 
-## Gyakorlat: Egy szerver használata
+## Gyakorlat: Szerver használata
 
-Ebben a gyakorlatban beállítjuk a Visual Studio Code-ot, hogy megtalálja az MCP szerverét, így az használható a GitHub Copilot Chat interfészen keresztül.
+Ebben a gyakorlatban beállítjuk a Visual Studio Code-ot, hogy megtalálja az MCP-szerveredet, így az használható lesz a GitHub Copilot Chat felületéről.
 
-### -0- Előzetes lépés, MCP Szerver felfedezés engedélyezése
+### -1- A szerver felépítése
 
-Előfordulhat, hogy engedélyezni kell az MCP Szerverek felfedezését.
+Ez a példa feltételezi, hogy megnyitottad ezt az adattárat a VS Code-ban, és a
+[TypeScript első szerverét](../01-first-server/solution/typescript/README.md).
+először a saját projektmappájában kell felépíteni:
 
-1. Lépjen a `File -> Preferences -> Settings` menüpontra a Visual Studio Code-ban.
-
-1. Keressen rá a "MCP" kifejezésre, és engedélyezze a `chat.mcp.discovery.enabled` beállítást a settings.json fájlban.
-
-### -1- Konfigurációs fájl létrehozása
-
-Kezdje azzal, hogy létrehoz egy konfigurációs fájlt a projekt gyökerében, szüksége lesz egy MCP.json nevű fájlra, amelyet a .vscode mappába kell helyezni. Így nézzen ki:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Ezután nézzük meg, hogyan adhatunk hozzá szerver bejegyzést.
+### -2- A szerver hozzáadása a Copilothoz
 
-### -2- Szerver konfigurálása
+1. Egy VS Code-csevegési munkamenetben válaszd ki a **Copilotot** munkamenet céljaként.
+1. Nyisd meg a Parancskatalógust, futtasd a **MCP: Add Server**, parancsot, majd válaszd a **Command
+   (lehetőséget a stdio-hoz.)**.
+1. Add meg a `node` értéket, majd a lefordított
+   `01-first-server/solution/typescript/build/index.js` fájl abszolút elérési útját a munkapéldányodban.
+   Ha az elérési út szóközöket tartalmaz, tedd idézőjelek közé.
+1. Nevezd el a szervert `hello-mcp`, majd válaszd a **Global** > **lehetőséget a Copilot Globalhoz.**.
+   Elfogadás előtt tekintsd át a szerver megbízhatóságára vonatkozó figyelmeztetést.
 
-Adja hozzá a következő tartalmat az *mcp.json* fájlhoz:
+Az irányított beállítás a Copilot natív konfigurációját használja. A régebbi
+`.vscode/mcp.json` `servers` formátumot a szerkesztő kezeli, és az
+elavult Local harness része; a jogosult meglévő bejegyzések továbbíthatók, de
+új Copilot-beállításnál nem ezt kell alapértelmezettként használni. Lásd a
+[konfigurációs hivatkozást](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+a munkaterületek megosztásával és a kompatibilitással kapcsolatban.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Eszköz futtatása
 
-A fenti egyszerű példában, hogyan indítsunk egy Node.js-ben írt szervert; más futtatókörnyezeteknél adja meg a megfelelő indító parancsot `command` és `args` segítségével.
+1. Kérd meg a Copilotot, hogy használja az `hello-mcp` addition eszközt a 22 és az 1 összeadására.
+1. Ha a rendszer kéri, tekintsd át és hagyd jóvá az eszközhívást. Ellenőrizd az eszközhívás részleteit,
+   hogy megerősítsd, az `add` eszközt használta, és 23-at adott vissza.
 
-### -3- A szerver indítása
-
-Miután hozzáadta a bejegyzést, indítsa el a szervert:
-
-1. Keresse meg a bejegyzést az *mcp.json* fájlban, és győződjön meg arról, hogy megtalálja a "play" ikont:
-
-  ![Szerver indítása Visual Studio Code-ban](../../../../translated_images/hu/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Kattintson a "play" ikonra, ekkor a GitHub Copilot Chat eszköz ikonja meg fogja jeleníteni az elérhető eszközök számát. Ha erre az ikonra kattint, egy regisztrált eszközök listáját fogja látni. Ki/bejelölhet minden eszközt attól függően, hogy szeretné-e, hogy a GitHub Copilot használja őket kontextusként:
-
-  ![Szerver indítása Visual Studio Code-ban](../../../../translated_images/hu/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Egy eszköz futtatásához írjon egy olyan utasítást, ami megfelel valamelyik eszköz leírásának, például egy ilyen promptot: "add 22 to 1":
-
-  ![Eszköz futtatása GitHub Copilotból](../../../../translated_images/hu/vscode-agent.d5a0e0b897331060.webp)
-
-  Válaszként 23-at kell kapnia.
+Ha a szerver nem indul el, ellenőrizd az abszolút elérési utat, győződj meg róla, hogy a `node` a
+PATH változóban szerepel, és vizsgáld meg a szerver kimenetét a következőn keresztül: **MCP: List Servers**. További
+segítségért lásd az [MCP-hibaelhárítást](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Feladat
 
-Próbáljon meg egy szerver bejegyzést hozzáadni az *mcp.json* fájlhoz, és győződjön meg arról, hogy el tudja indítani/leállítani a szervert. Ellenőrizze, hogy a GitHub Copilot Chat interfészen keresztül tud-e kommunikálni a szervere eszközeivel.
+Add hozzá a szervert a Copilothoz, hívd meg az `add` eszközét, és vizsgáld meg az eredményt.
+Ezután tiltsd le a szervert, ha már nincs rá szükséged.
 
 ## Megoldás
 
 [Megoldás](./solution/README.md)
 
-## Főbb tanulságok
+## Legfontosabb tudnivalók
 
-A fejezet fő tanulságai a következők:
+A fejezet legfontosabb tanulságai a következők:
 
-- A Visual Studio Code kiváló ügyfél, amely lehetővé teszi több MCP Szerver és azok eszközeinek használatát.
-- A GitHub Copilot Chat felület az, amelyen keresztül a szerverekkel interakcióba lép.
-- A felhasználótól kérhetünk be bemeneti adatokat, például API-kulcsokat, amelyeket át lehet adni az MCP Szervernek a szerver bejegyzés konfigurálásakor az *mcp.json* fájlban.
+- A Visual Studio Code a GitHub Copilottal olyan gazdagép, amely minden csatlakoztatott MCP-szerverhez
+  létrehoz egy klienst.
+- A szerverekkel a GitHub Copilot Chat felületén keresztül léphetsz kapcsolatba.
+- A Copilot natív konfigurációja eltér a szerkesztő által kezelt régebbi formátumtól.
+  Ne helyezz API-kulcsokat megosztott konfigurációs fájlokba.
 
-## Minták
+## Ellenőrizd a tudásodat
 
-- [Java Kalkulátor](../samples/java/calculator/README.md)
-- [.Net Kalkulátor](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulátor](../samples/javascript/README.md)
-- [TypeScript Kalkulátor](../samples/typescript/README.md)
-- [Python Kalkulátor](../../../../03-GettingStarted/samples/python)
+Miért kell a csevegési válasz mellett az eszközhívást is ellenőrizni? Az eszközhívás részletei
+megmutatják, hogy melyik MCP-eszközt hívták meg, és mit adott vissza.
+
+## Példák
+
+- [Java-számológép](../samples/java/calculator/README.md)
+- [.NET-számológép](../samples/csharp/README.md)
+- [JavaScript-számológép](../samples/javascript/README.md)
+- [TypeScript-számológép](../samples/typescript/README.md)
+- [Python-számológép](../samples/python/README.md)
 
 ## További források
 
-- [Visual Studio dokumentáció](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Visual Studio-dokumentáció](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## Mi a következő lépés
+## Mi következik?
 
-- Következő: [Egy stdio Szerver létrehozása](../05-stdio-server/README.md)
+- Következő: [stdio-szerver létrehozása](../05-stdio-server/README.md)
 
 ---
 

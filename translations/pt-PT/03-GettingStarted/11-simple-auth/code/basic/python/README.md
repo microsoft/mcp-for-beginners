@@ -1,42 +1,94 @@
-# Executar exemplo
+# Proteja um endpoint MCP
 
-Este exemplo inicia um Servidor MCP com um middleware que verifica se existe um cabeçalho de Autorização válido.
+Esta lição tem como alvo [Especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Instalar dependências
+Ligue um cliente MCP local a um servidor protegido por um token fornecido por um emissor.
 
-```bash
-pip install "mcp[cli]" 
+## O que vai aprender
+
+Configure a verificação de tokens e distinga a autenticação da emissão de tokens.
+
+## Pré-requisitos
+
+Utilize CPython **3.13.17**, **mcp==2.3.0**, e **PyJWT==2.15.1**.
+Precisa de um emissor de confiança que possa emitir um token de acesso para este recurso local.
+Para conhecer a terminologia JWT, RS256 e JWKS, consulte o [laboratório JWT](../../jwt-lab/python/README.md).
+
+## Configuração e execução
+
+A partir deste diretório:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Iniciar servidor
+No macOS ou Linux, utilize `source .venv/bin/activate` e
+`[ -e .env ] || cp .env.example .env`. O passo de cópia preserva um ficheiro
+`.env` existente.
+Defina `OAUTH_ISSUER` e `OAUTH_JWKS_URL` como o emissor de confiança e o respetivo conjunto de chaves públicas
+URL, e defina
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Obtenha um token de acesso RS256 desse emissor com o público-alvo/igual ao recurso
+a `MCP_RESOURCE` e o âmbito exato `mcp:read`. Coloque-o em `MCP_ACCESS_TOKEN`.
+Utilize HTTPS para o emissor e o JWKS fora do desenvolvimento local.
 
-```bash
+```powershell
 python server.py
 ```
 
-inicie o cliente noutro terminal
+Execute `python client.py` num segundo terminal, utilizando o mesmo ambiente.
+O cliente deteta o servidor moderno e chama `get_time`, que devolve
+um carimbo temporal UTC com fuso horário. Nunca submeta `.env` nem utilize uma chave de API de um fornecedor como token de acesso
+MCP.
 
-```bash
-python client.py
-```
+## O que vai aprender
 
-Deverá ver um resultado semelhante a:
+O SDK oficial `TokenVerifier` e `AuthSettings` impõem a autenticação,
+os âmbitos exatos e a associação ao recurso. Esta etapa utiliza o elemento partilhado
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), que verifica as
+assinaturas em relação ao JWKS, ao emissor, ao público-alvo, às declarações de identidade obrigatórias e à
+expiração. A etapa da solução requer `Admin.Write` em vez de `mcp:read`.
+Não resta nenhum token fixo nem middleware personalizado para analisar cabeçalhos.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+O SDK publica `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+As chamadas não autenticadas recebem 401 com `WWW-Authenticate` e um apontador para os metadados.
+Os tokens válidos sem o âmbito obrigatório recebem 403.
+Pedir um token para o recurso exato segue a RFC 8707.
+Este exemplo utiliza um token existente; não demonstra o início de
+sessão, o consentimento nem o PKCE.
 
-isto significa que a credencial enviada foi permitida.
+Execute os [testes Python partilhados](../../../../tests/python/README.md) a partir da raiz do
+repositório. Utilizam um emissor JWKS local, exclusivo para testes, com assinaturas RSA reais,
+e não um verificador que contorne a validação. A integração com um emissor externo requer
+credenciais e um emissor de confiança.
 
-Experimente alterar a credencial em `client.py` para "secret-token2", então deverá ver este texto como parte da resposta:
+Padrão de origem: [autorização do SDK oficial](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Verifique a sua compreensão
 
-isto significa que foi autenticado (tinha uma credencial), mas era inválida.
+Este exemplo emite tokens de acesso? Não. Valida tokens de um emissor de confiança,
+que os emite.
+
+## Resolução de problemas
+
+Se o cliente não conseguir estabelecer ligação, confirme que o servidor está a funcionar na porta 8000.
+Para um erro 401 ou 403, confirme se o emissor, o público-alvo, a validade e o `mcp:read`
+âmbito do token correspondem às definições. Não partilhe o token nem registos que o contenham.
+
+## Resumo
+
+O servidor valida um token fornecido por um emissor antes de processar o pedido.
+
+## O que se segue
+
+Continue com a [solução de autenticação](../../../solution/README.md).
 
 ---
 
-**Aviso**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, é importante notar que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autoritária. Para informações críticas, recomenda-se uma tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

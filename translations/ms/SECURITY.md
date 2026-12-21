@@ -1,40 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Keselamatan
 
-Microsoft mengambil serius keselamatan produk perisian dan perkhidmatan kami, termasuk semua repositori kod sumber yang diuruskan melalui organisasi GitHub kami, yang merangkumi [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) dan [Xamarin](https://github.com/xamarin).
+Microsoft mengambil serius keselamatan produk dan perkhidmatan perisian kami, termasuk semua repositori kod sumber yang diuruskan melalui organisasi GitHub kami.
 
-Jika anda percaya anda telah menemui kelemahan keselamatan dalam mana-mana repositori milik Microsoft yang memenuhi [definisi kelemahan keselamatan Microsoft](https://aka.ms/security.md/definition), sila laporkan kepada kami seperti yang diterangkan di bawah.
+Jika anda percaya bahawa anda telah menemui kerentanan keselamatan dalam mana-mana repositori milik Microsoft yang memenuhi [takrif kerentanan keselamatan Microsoft](https://aka.ms/security.md/definition), sila laporkannya kepada kami seperti yang diterangkan di bawah.
 
 ## Melaporkan Isu Keselamatan
 
-**Sila jangan laporkan kelemahan keselamatan melalui isu GitHub awam.**
+**Jangan laporkan kerentanan keselamatan melalui isu GitHub awam.**
 
-Sebaliknya, sila laporkan kepada Microsoft Security Response Center (MSRC) di [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+Sebaliknya, sila laporkannya kepada Pusat Tindak Balas Keselamatan Microsoft (MSRC) di [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Jika anda lebih suka menghantar tanpa log masuk, hantar emel ke [secure@microsoft.com](mailto:secure@microsoft.com). Jika boleh, sila enkripsi mesej anda dengan kunci PGP kami; sila muat turun dari [Microsoft Security Response Center PGP Key page](https://aka.ms/security.md/msrc/pgp).
+Anda sepatutnya menerima maklum balas dalam masa 24 jam. Jika atas apa-apa sebab anda tidak menerimanya, sila buat susulan menggunakan fungsi pemesejan di bahagian bawah tab Activity pada laporan kerentanan anda di [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) atau melalui e-mel seperti yang diterangkan dalam arahan di bahagian bawah [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Maklumat tambahan boleh didapati di [microsoft.com/msrc](https://www.microsoft.com/msrc) atau pada [halaman FAQ MSRC untuk melaporkan isu](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Anda sepatutnya menerima maklum balas dalam masa 24 jam. Jika atas sebab tertentu anda tidak menerimanya, sila ikuti semula melalui emel untuk memastikan kami telah menerima mesej asal anda. Maklumat tambahan boleh didapati di [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Sila sertakan maklumat yang diminta seperti yang disenaraikan di bawah (setakat yang anda mampu berikan) untuk membantu kami memahami dengan lebih baik sifat dan skop isu yang mungkin berlaku:
 
-Sila sertakan maklumat yang diminta di bawah (seberapa banyak yang anda boleh berikan) untuk membantu kami memahami dengan lebih baik sifat dan skop isu yang mungkin:
+  * Jenis isu (cth. limpahan penimbal, suntikan SQL, penskripan silang tapak dan sebagainya.)
+  * Laluan penuh fail sumber((jamak)) yang berkaitan dengan kejadian isu tersebut
+  * Lokasi kod sumber yang terjejas (teg/cawangan/komit atau URL langsung)
+  * Sebarang konfigurasi khas yang diperlukan untuk menghasilkan semula isu tersebut
+  * Arahan langkah demi langkah untuk menghasilkan semula isu tersebut
+  * Kod bukti konsep atau eksploit (jika boleh)
+  * Kesan isu tersebut, termasuk cara penyerang mungkin mengeksploitasi isu itu
 
-  * Jenis isu (contoh: buffer overflow, suntikan SQL, cross-site scripting, dan lain-lain)
-  * Laluan penuh fail sumber yang berkaitan dengan manifestasi isu
-  * Lokasi kod sumber yang terjejas (tag/branch/commit atau URL langsung)
-  * Sebarang konfigurasi khas yang diperlukan untuk menghasilkan semula isu
-  * Arahan langkah demi langkah untuk menghasilkan semula isu
-  * Bukti konsep atau kod eksploitasi (jika boleh)
-  * Kesan isu, termasuk bagaimana penyerang mungkin mengeksploitasi isu tersebut
+Maklumat ini akan membantu kami mengutamakan laporan anda dengan lebih cepat.
 
-Maklumat ini akan membantu kami menilai laporan anda dengan lebih cepat.
-
-Jika anda melaporkan untuk bug bounty, laporan yang lebih lengkap boleh menyumbang kepada ganjaran bounty yang lebih tinggi. Sila lawati halaman [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) untuk maklumat lanjut mengenai program aktif kami.
+Jika anda membuat laporan untuk mendapatkan ganjaran pepijat, laporan yang lebih lengkap boleh menyumbang kepada ganjaran yang lebih tinggi. Sila lawati [Program Ganjaran Pepijat Microsoft](https://aka.ms/security.md/msrc/bounty) untuk mendapatkan maklumat lanjut tentang program aktif kami.
 
 ## Bahasa Pilihan
 
-Kami mengutamakan semua komunikasi dalam Bahasa Inggeris.
+Kami lebih mengutamakan semua komunikasi dalam bahasa Inggeris.
 
-## Polisi
+## Dasar
 
-Microsoft mengikut prinsip [Pendedahan Kelemahan Berkoordinasi](https://aka.ms/security.md/cvd).
+Microsoft mengikut prinsip [Pendedahan Kerentanan yang Diselaraskan](https://aka.ms/security.md/cvd).
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

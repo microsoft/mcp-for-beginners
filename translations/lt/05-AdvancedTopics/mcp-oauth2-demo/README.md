@@ -1,168 +1,182 @@
-# MCP OAuth2 Demonstracija
+# OAuth apsaugotas MCP pasisveikinimo įrankis
+
+Šioje pamokoje naudojamos [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Naudokite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+ir MCP Java SDK 2.2.0. Spring Boot versiją rasite faile [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**3 etapas · Vidutinis lygis · Numatyta trukmė – 60–120 minučių**, neįskaitant parengimo,
+atsisiuntimų ir debesijos išteklių parengimo. Pirmiausia užbaikite [02 modulio saugą](../../02-Security/README.md)
+ir [paprastą autentifikavimą](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth suteikia klientui galimybę gauti prieigos raktą, skirtą apsaugotam ištekliui pasiekti. Šiuo atveju
+išteklius yra MCP galinis taškas, o rakto auditorija nurodo šį
+galinį tašką. Šiame pavyzdyje naudojama kliento kredencialų suteikimo procedūra, skirta programai, veikiančiai
+savo vardu; čia neparodoma, kaip prisijungia naudotojas.
+Prieigos raktas yra JSON žiniatinklio prieigos raktas (JWT): pasirašytas teiginių rinkinys, kuriame nurodytas
+išdavėjas, numatyta auditorija ir teisės. Aprėptis nurodo kliento prašomą
+teisę.
+
+Prieigos rakto **išdavėjas** yra autorizavimo serveris, išduodantis prieigos raktą. Klientas pateikia
+**turėtojo prieigos raktą** norėdamas pasiekti jam skirtą išteklių,
+todėl saugokite jį paslaptyje. Apsaugoto ištekliaus metaduomenys nurodo klientui, kuris
+išteklius yra apsaugotas ir kur rasti jo autorizavimo serverį.
 
 > [!WARNING]
-> Tai yra vietinis mokymosi pavyzdys, o ne gamybinė autorizavimo paslauga. Jis
-> naudoja atmintyje saugomą klientą ir generuoja naują pasirašymo raktą paleidimo metu. Niekada
-> neįdiekite jo su bendrinu, numatytuoju ar šaltinio valdomu kliento slaptu kodu.
+> Tai mokomasis vietinis mašinų tarpusavio sąveikos pavyzdys, o ne gamybinis tapatybės
+> teikėjas. Klientai ir prieigos raktai saugomi atmintyje, o pasirašymo raktai keičiami
+> paleidžiant programą. Niekada neįdiekite bendrinamo kliento slapto rakto ar tokio, kuris laikomas šaltinio kode.
 
-## Įvadas
+## Ko išmoksite
 
-OAuth2 yra pramonės standartas autoritacijos protokolas, leidžiantis saugiai pasiekti išteklius nesidalinant prisijungimo duomenimis. MCP (Model Context Protocol) įgyvendinimuose OAuth2 suteikia patikimą būdą autentifikuoti ir autorizuoti klientus (pvz., AI agentus) pasiekti MCP serverius ir jų priemones.
+- Išduoti prieigos raktą naudojant OAuth kliento kredencialų suteikimo procedūrą.
+- Pagal RFC 9728 aptikti apsaugoto ištekliaus metaduomenis.
+- Paprašyti MCP ištekliui skirto prieigos rakto pagal RFC 8707 `resource` parametrą.
+- MCP užklausose patikrinti JWT išdavėją, auditoriją ir `mcp.access` aprėptį.
+- Iškviesti tikrą MCP įrankį naudojant oficialų SDK ir turėtojo autentifikavimą.
 
-Ši pamoka demonstruoja, kaip įgyvendinti OAuth2 autentifikaciją MCP serveriams naudojant Spring Boot, kas yra įprasta praktika verslo ir gamybos aplinkose.
+MCP įrankį `hello` rasite adresu `/mcp`. Nėra nei seanso, nei paleisties
+sujungimo procedūros. SDK kiekvienai užklausai prideda metaduomenis ir HTTP antraštes.
 
-## Mokymosi tikslai
+## Parengimas
 
-Pamokos pabaigoje jūs:
-- Suprasite, kaip OAuth2 integruojasi su MCP serveriais
-- Įgyvendinsite Spring autorizacijos serverį žetonų išdavimui
-- Apsaugosite MCP galinius taškus naudojant JWT pagrindu veikiančią autentifikaciją
-- Konfigūruosite kliento kredencialų srautą mašinų tarpusavio komunikacijai
-
-## Priešprielaidos
-
-- Pagrindinės Java ir Spring Boot žinios
-- Susipažinimas su MCP koncepcijomis iš ankstesnių modulių
-- Įdiegtas Maven arba Gradle
-
----
-
-## Projekto apžvalga
-
-Šis projektas yra **minimalus Spring Boot programa**, kuri veikia kaip abu:
-
-* **Spring autorizacijos serveris** (išduodantis JWT prieigos žetonus per `client_credentials` srautą), ir  
-* **Ištekliaus serveris** (apsaugantis savo `/hello` galinį tašką).
-
-Jis atspindi konfigūraciją, parodytą [Spring tinklaraščio įraše (2025-04-02)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## Greitas paleidimas (vietinis)
-
-```bash
-# Naudokite unikalią vietinę reikšmę ir, jei įmanoma, nelaikykite jos shell istorijoje.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# gauti žetoną
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# kvieskite apsaugotą galinį tašką
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## OAuth2 konfigūracijos testavimas
-
-Galite patikrinti OAuth2 saugos konfigūraciją atlikdami šiuos veiksmus:
-
-### 1. Patvirtinkite, kad serveris veikia ir yra apsaugotas
-
-```bash
-# Tai turėtų grąžinti 401 Unauthorized, patvirtinant, kad OAuth2 saugumas yra aktyvus
-curl -v http://localhost:8081/
-```
-
-### 2. Gaukite prieigos žetoną naudodami kliento kredencialus
-
-```bash
-# Gauti ir išskleisti pilną žetonų atsakymą
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# Arba išskleisti tik žetoną (reikalauja jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-PowerShell lange nustatykite vietinį slaptą kodą prieš paleisdami Maven:
+Atidarykite PowerShell aplinką kataloge `05-AdvancedTopics\mcp-oauth2-demo`. Nustatykite
+`OAUTH_CLIENT_SECRET` unikalią vietinę reikšmę ir neįrašykite jos į šaltinio failus
+arba komandų eilutės istoriją. Įveskite reikšmę, kai būsite paraginti:
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` parodo nustatymus;
+Spring Boot automatiškai neįkelia `.env` failų.
+
+```powershell
+mvn clean verify
+```
+
+Testuose pateikiamas trumpalaikis vietinis slaptas raktas, paleidžiamas serveris atsitiktiniame vietiniame prievade, gaunamas
+prieigos raktas, o pasisveikinimo įrankiui aptikti ir iškviesti naudojamas oficialus SDK.
+Nenaudojami nei Azure kredencialai, nei išorinis autorizavimo teikėjas.
+Kompiliavimas turėtų baigtis pranešimu `BUILD SUCCESS`. Jei Maven arba Java nerandama,
+įdiekite pirmiau nurodytas versijas ir iš naujo atidarykite terminalą; jei kompiliavimas nepavyksta,
+prieš vykdydami serverio komandą perskaitykite pirmąją Maven klaidą.
+
+## Paleidimas vietoje
+
+Šiame kataloge, kai nustatytas `OAUTH_CLIENT_SECRET` :
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. Naudokite žetoną prieigos prie apsaugoto galinio taško gavimui
+Paslauga susiejama su adresu `127.0.0.1:8081`. MCP transportas leidžia naudoti tik ciklinio grįžtamojo ryšio
+pagrindinio kompiuterio ir kilmės antraštes. Jei nėra turėtojo prieigos rakto, grąžinamas 401 atsakymas su
+`WWW-Authenticate` iššūkiu, kuriame pateikiama nuoroda į apsaugoto ištekliaus metaduomenis:
 
-```bash
-# Naudojant išsaugotą žetoną
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# Arba tiesiogiai su žetono verte
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-Sėkmingas atsakymas su "Hello from MCP OAuth2 Demo!" patvirtina, kad OAuth2 konfigūracija veikia teisingai.
+Kitame PowerShell terminale nustatykite tą pačią vietinę `OAUTH_CLIENT_SECRET`,
+reikšmę, tada paprašykite prieigos rakto neįrašydami jo į failą:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## Konteinerio kūrimas
+Autorizavimo serveris atmeta trūkstamus arba kitokius ištekliaus indikatorius.
+Išteklių serveris priima tik šios demonstracinės programos raktu pasirašytus JWT, kurių
+išdavėjas yra sukonfigūruotas, auditorija – MCP išteklius, o aprėptis – privaloma.
 
-```bash
+`OAuthMcpProtocolTest.java` parodo, kaip prie kiekvienos oficialaus SDK užklausos pridėti prieigos raktą:
+SDK užklausos:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+Iškvieskite `client.discover()`, `client.tools().list()`, tada
+`client.tool("hello").arguments(Map.of()).call()`. Pasisveikinimo rezultatas yra
+`Hello from MCP OAuth2 Demo!`; įrankio rezultatas turi `resultType: "complete"`.
+Ištekliai ir raginimai yra tušti.
+
+Naudodami tą pačią atmintyje saugomą `$token`reikšmę, per Inspector patikrinkite pasisveikinimo įrankį:
+Šiam pasirenkamam veiksmui reikia Node.js **26.14.0** ir tinklo prieigos, kad būtų galima gauti
+nurodytą Inspector paketą.
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+Aiškiai nurodykite protokolo versiją ir nelaikykite prieigos rakto failuose ar šaltinio
+kodo valdymo sistemoje. `--stored-auth-only` padeda išvengti netikėto interaktyvaus prisijungimo; ši
+komanda tiesiogiai pateikia turėtojo prieigos raktą, o ne naudoja naršyklės OAuth.
+Tikėkitės `Hello from MCP OAuth2 Demo!` užbaigtame įrankio rezultate. Jei gaunate
+401 klaidą, patikrinkite, ar serveris veikia, ar abiejuose terminaluose naudojamas tas pats slaptas raktas
+ir ar prieigos rakto buvo paprašyta ištekliui `http://127.0.0.1:8081/mcp`. Baigę sustabdykite serverį
+paspausdami Ctrl+C.
+
+## Pasitikrinkite, ką išmokote
+
+Kodėl čia nepakanka prieigos rakto, skirto kitai API? Serveris
+patikrina, ar rakto auditorija sutampa su jo MCP ištekliumi. Vietiniame pavyzdyje
+patikrinama ši riba, tačiau nesukuriama gamybinė tapatybės paslauga.
+
+## Konteineris
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## Gamybos saugumas
+Konteineryje naudojama Java 25. Paskelbtas pagrindinio kompiuterio prievadas pasiekiamas tik per ciklinio grįžtamojo ryšio sąsają.
+Konteinerio paleidimas atskirtas nuo Maven testų. Vykdykite jį terminale,
+kuriame vis dar nustatyta `OAUTH_CLIENT_SECRET` , ir sustabdykite paspausdami Ctrl+C.
 
-Gamybos diegimui naudokite specialų tapatybės tiekėją, o ne
-šį vykdomą autorizavimo serverį demonstracijai. Saugojimo duomenis laikykite valdomame
-slaptame sandėlyje, rotuokite juos, naudokite nuolatinį pasirašymo raktą, ribokite prieigos lygius ir
-nustatykite aiškų leidėją. Niekada nepridėkite kliento slapto kodo į šaltinio kodą, konteinerių
-atvaizdus, diegimo manifestus ar komandų išvestį.
+Atlikę vietinį arba pasirenkamą darbą su konteineriu, išvalykite kintamuosius ir
+aplinkos nustatymą kiekviename PowerShell terminale:
 
-Azure Container Apps atveju, slaptą reikšmę laikykite Container Apps slaptajame saugykloje, paremtoje
-Key Vault, jei įmanoma, ir tada atskleiskite tik slaptos nuorodos per
-`OAUTH_CLIENT_SECRET` aplinkos kintamąjį.
-
----
-
-## Diegimas į **Azure Container Apps**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-Įeinantis FQDN tampa jūsų **leidėju** (`https://<fqdn>`).  
-Azure automatiškai suteikia pasitikėjimo vertą TLS sertifikatą `*.azurecontainerapps.io`.
+## Gamybinė aplinka ir interaktyvus prisijungimas
 
----
+Interaktyviems klientams naudokite išorinį OAuth 2.1 autorizavimo serverį ir
+autorizavimo kodo procedūrą su PKCE, išdavėjo tikrinimą, nuolatinius raktus, trumpalaikius
+su ištekliumi susietus prieigos raktus ir valdomus kredencialus. Šiame pavyzdyje naudojama kliento
+kredencialų suteikimo procedūra nepalaiko prisijungimo per naršyklę, PKCE, CIMD ar DCR.
+Dinaminė klientų registracija (DCR) užregistruoja klientą autorizavimo
+serveryje. Ši demonstracinė programa neperduoda modelio teikėjo prieigos raktų MCP serveriui.
+PKCE susieja autorizavimo kodą su jo paprašiusiu klientu; taikant S256
+metodą iššūkis apskaičiuojamas naudojant SHA-256 maišos funkciją. CIMD
+(Kliento ID metaduomenų dokumentai) aprašo klientą paskelbtais metaduomenimis.
+Pamokoje apie [Entra](../mcp-security-entra/README.md) išsamiau paaiškinama interaktyvi
+eigos tvarka.
 
-## Integracija su **Azure API Management**
+Jei keičiate vietinį adresą, sukonfigūruokite `DEMO_OAUTH_ISSUER` ir
+`DEMO_OAUTH_RESOURCE` taip, kad jie sutaptų su prieigos rakto užklausa ir metaduomenimis, ir
+peržiūrėkite HTTP leidžiamų reikšmių sąrašus. Neeksponuokite šio tame pačiame procese veikiančio autorizavimo serverio
+kaip gamybinės paslaugos. Tikros Entra ID, išorinių teikėjų, Azure diegimo
+ir konteinerių eigos lieka atskirai tikrinamos ir priklauso nuo kredencialų.
 
-Pridėkite šią įeinančią politiką prie savo API:
-
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
-
-APIM parsisiųs JWKS ir patikrins kiekvieną užklausą.
-
----
+Žr. [dabartinius autorizavimo reikalavimus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
 ## Kas toliau
 
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+**Ankstesnė pamoka:** [paprastas autentifikavimas](../../03-GettingStarted/11-simple-auth/README.md) ·
+**Kita pamoka:** [Microsoft Entra ID ir MCP autorizavimas](../mcp-security-entra/README.md).
+Azure diegimo [projektas](./apimoauth.md) yra pasirenkamas pažengusiųjų temos pakartojimas.
 
 ---
 

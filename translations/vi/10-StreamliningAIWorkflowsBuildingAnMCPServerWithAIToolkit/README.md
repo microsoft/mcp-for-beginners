@@ -1,229 +1,167 @@
-# Tinh giản Quy trình AI: Xây dựng Máy chủ MCP với Bộ công cụ Microsoft Foundry
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/vi/logo.ec93918ec338dadd.webp)
-
-## 🎯 Tổng quan
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/vi/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Nhấn vào hình ảnh trên để xem video bài học này)_
-
-Chào mừng bạn đến với **Hội thảo Model Context Protocol (MCP)**! Hội thảo thực hành toàn diện này kết hợp hai công nghệ tiên tiến để cách mạng hóa phát triển ứng dụng AI:
-
-> **Lưu ý về tương thích:** mã hội thảo được xây dựng và thử nghiệm với MCP
-> `2025-11-25`, như được thể hiện trên huy hiệu ở trên. Sử dụng
-> [đặc tả `2026-07-28` hiện tại](https://modelcontextprotocol.io/specification/2026-07-28/)
-> để triển khai giao thức mới và xem trước ghi chú phát hành SDK trước khi
-> di chuyển các phòng thí nghiệm.
-
-- **🔗 Model Context Protocol (MCP)**: Một tiêu chuẩn mở cho tích hợp công cụ AI liền mạch
-- **🛠️ Phần mở rộng Microsoft Foundry Toolkit cho VS Code**: Phần mở rộng phát triển AI mạnh mẽ của Microsoft
-
-### 🎓 Bạn sẽ học được gì
-
-Cuối hội thảo, bạn sẽ thành thạo xây dựng các ứng dụng thông minh kết nối các mô hình AI với công cụ và dịch vụ thực tế. Từ kiểm thử tự động đến tích hợp API tùy chỉnh, bạn sẽ có kỹ năng thực tế để giải quyết các thách thức kinh doanh phức tạp.
-
-## 🏗️ Ngăn xếp Công nghệ
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP là **"USB-C cho AI"** - một tiêu chuẩn phổ quát kết nối mô hình AI với các công cụ và nguồn dữ liệu bên ngoài.
-
-**✨ Tính năng chính:**
-
-- 🔄 **Tích hợp Chuẩn hóa**: Giao diện phổ quát cho kết nối công cụ AI
-- 🏛️ **Kiến trúc Linh hoạt**: Máy chủ cục bộ & từ xa qua giao thức stdio/SSE
-- 🧰 **Hệ sinh thái Phong phú**: Công cụ, prompt, và tài nguyên trong một giao thức
-- 🔒 **Sẵn sàng Doanh nghiệp**: Bảo mật và độ tin cậy tích hợp sẵn
-
-**🎯 Vì sao MCP quan trọng:**
-Giống như USB-C đã loại bỏ sự rối rắm của cáp, MCP đơn giản hóa sự phức tạp của tích hợp AI. Một giao thức, vô hạn khả năng.
-
-### 🤖 Phần mở rộng Microsoft Foundry Toolkit cho VS Code
-
-Phần mở rộng phát triển AI chủ lực của Microsoft biến VS Code thành trung tâm AI mạnh mẽ.
-
-**🚀 Khả năng cốt lõi:**
-
-- 📦 **Danh mục Mô hình**: Truy cập mô hình từ Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Suy luận cục bộ**: Thực thi CPU/GPU/NPU tối ưu ONNX
-- 🏗️ **Trình tạo Agent**: Phát triển agent AI trực quan với tích hợp MCP
-- 🎭 **Đa phương thức**: Hỗ trợ văn bản, thị giác, và đầu ra cấu trúc
-
-**💡 Lợi ích phát triển:**
-
-- Triển khai mô hình không cần cấu hình
-- Kỹ thuật prompt trực quan
-- Sân chơi kiểm thử thời gian thực
-- Tích hợp máy chủ MCP liền mạch
-
-## 📚 Hành trình học tập
-
-### [🚀 Module 1: Cơ bản Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Thời lượng**: 15 phút
-
-- 🛠️ Cài đặt và cấu hình Microsoft Foundry Toolkit cho VS Code
-- 🗂️ Khám phá Danh mục Mô hình (100+ mô hình từ GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Thành thạo Sân chơi Tương tác kiểm thử mô hình thời gian thực
-- 🤖 Xây dựng agent AI đầu tiên với Trình tạo Agent
-- 📊 Đánh giá hiệu suất mô hình với các chỉ số tích hợp (F1, liên quan, tương đồng, mạch lạc)
-- ⚡ Học xử lý theo lô và khả năng đa phương thức
-
-**🎯 Kết quả học tập**: Tạo agent AI chức năng với hiểu biết toàn diện về khả năng Microsoft Foundry Toolkit
-
-### [🌐 Module 2: MCP với Cơ bản Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Thời lượng**: 20 phút
-
-- 🧠 Thành thạo kiến trúc và khái niệm Model Context Protocol (MCP)
-- 🌐 Khám phá hệ sinh thái máy chủ MCP của Microsoft
-- 🤖 Xây dựng agent tự động trình duyệt sử dụng máy chủ MCP Playwright
-- 🔧 Tích hợp máy chủ MCP với Trình tạo Agent Microsoft Foundry Toolkit
-- 📊 Cấu hình và kiểm thử công cụ MCP trong agent của bạn
-- 🚀 Xuất và triển khai agent tích hợp MCP cho sản xuất
-
-**🎯 Kết quả học tập**: Triển khai agent AI được tăng cường với công cụ bên ngoài qua MCP
-
-### [🔧 Module 3: Phát triển MCP Nâng cao với Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Thời lượng**: 20 phút
-
-- 💻 Tạo máy chủ MCP tùy chỉnh bằng Microsoft Foundry Toolkit
-- 🐍 Cấu hình và sử dụng SDK Python MCP mới nhất (v1.9.3)
-- 🔍 Thiết lập và sử dụng MCP Inspector để gỡ lỗi
-- 🛠️ Xây dựng Máy chủ MCP Thời tiết với quy trình gỡ lỗi chuyên nghiệp
-- 🧪 Gỡ lỗi máy chủ MCP trong cả môi trường Trình tạo Agent và Inspector
-
-**🎯 Kết quả học tập**: Phát triển và gỡ lỗi máy chủ MCP tùy chỉnh với công cụ hiện đại
-
-### [🐙 Module 4: Phát triển MCP Thực tiễn - Máy chủ GitHub Clone Tùy chỉnh](./lab4/README.md)
-
-**Thời lượng**: 30 phút
-
-- 🏗️ Xây dựng Máy chủ MCP GitHub Clone thực tế cho quy trình phát triển
-- 🔄 Triển khai nhân bản kho thông minh với xác thực và xử lý lỗi
-- 📁 Tạo quản lý thư mục thông minh và tích hợp VS Code
-- 🤖 Sử dụng Chế độ Agent GitHub Copilot với công cụ MCP tùy chỉnh
-- 🛡️ Áp dụng độ tin cậy sản xuất và tương thích đa nền tảng
-
-**🎯 Kết quả học tập**: Triển khai máy chủ MCP sẵn sàng sản xuất tinh giản quy trình phát triển thực tế
-
-## 💡 Ứng dụng Thực tế & Tác động
-
-### 🏢 Trường hợp sử dụng Doanh nghiệp
-
-#### 🔄 Tự động hóa DevOps
-
-Chuyển đổi quy trình phát triển của bạn với tự động hóa thông minh:
-
-- **Quản lý Kho thông minh**: Đánh giá và hợp nhất mã bằng AI
-- **CI/CD Thông minh**: Tối ưu hóa pipeline tự động dựa trên thay đổi mã
-- **Phân loại Lỗi**: Phân loại và phân công lỗi tự động
-
-#### 🧪 Cách mạng Đảm bảo Chất lượng
-
-Nâng cao kiểm thử với tự động hóa AI:
-
-- **Tạo kiểm thử Thông minh**: Tạo bộ kiểm thử toàn diện tự động
-- **Kiểm thử Tái hồi trực quan**: Phát hiện thay đổi UI bằng AI
-- **Giám sát Hiệu suất**: Phát hiện và xử lý vấn đề chủ động
-
-#### 📊 Tính thông minh Chu trình Dữ liệu
-
-Xây dựng quy trình xử lý dữ liệu thông minh hơn:
-
-- **Quy trình ETL Thích nghi**: Biến đổi dữ liệu tự tối ưu
-- **Phát hiện Dị thường**: Giám sát chất lượng dữ liệu theo thời gian thực
-- **Định tuyến Thông minh**: Quản lý luồng dữ liệu thông minh
-
-#### 🎧 Nâng cao Trải nghiệm Khách hàng
-
-Tạo trải nghiệm khách hàng xuất sắc:
-
-- **Hỗ trợ Nhận biết ngữ cảnh**: Agent AI truy cập lịch sử khách hàng
-- **Giải quyết Vấn đề Chủ động**: Dịch vụ khách hàng dự đoán
-- **Tích hợp Đa kênh**: Trải nghiệm AI thống nhất trên các nền tảng
-
-## 🛠️ Yêu cầu & Cài đặt
-
-### 💻 Yêu cầu Hệ thống
-
-| Thành phần | Yêu cầu | Ghi chú |
-|-----------|-------------|-------|
-| **Hệ điều hành** | Windows 10+, macOS 10.15+, Linux | Bất kỳ hệ điều hành hiện đại nào |
-| **Visual Studio Code** | Phiên bản ổn định mới nhất | Cần cho Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ và npm | Dùng cho phát triển máy chủ MCP |
-| **Python** | 3.10+ | Tùy chọn cho máy chủ MCP Python |
-| **Bộ nhớ** | Tối thiểu 8GB RAM | Khuyến nghị 16GB cho mô hình cục bộ |
-
-### 🔧 Môi trường Phát triển
-
-#### Các phần mở rộng VS Code được khuyến nghị
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Tùy chọn nhưng hữu ích
-
-#### Công cụ Tùy chọn
-
-- **uv**: Trình quản lý gói Python hiện đại
-- **MCP Inspector**: Công cụ gỡ lỗi trực quan cho máy chủ MCP
-- **Playwright**: Cho các ví dụ tự động hóa web
-
-## 🎖️ Kết quả Học tập & Lộ trình Chứng nhận
-
-### 🏆 Danh sách Thành thạo Kỹ năng
-
-Hoàn thành hội thảo này, bạn sẽ thành thạo:
-
-#### 🎯 Năng lực cốt lõi
-
-- [ ] **Thành thạo Giao thức MCP**: Hiểu sâu kiến trúc và mẫu triển khai
-- [ ] **Thành thạo Microsoft Foundry Toolkit**: Sử dụng thành thạo cho phát triển nhanh
-- [ ] **Phát triển Máy chủ Tùy chỉnh**: Xây dựng, triển khai và duy trì máy chủ MCP sản xuất
-- [ ] **Tích hợp Công cụ Xuất sắc**: Kết nối AI với quy trình phát triển hiện có liền mạch
-- [ ] **Ứng dụng Giải quyết Vấn đề**: Áp dụng kỹ năng đã học vào thách thức kinh doanh thực tế
-
-#### 🔧 Kỹ năng Kỹ thuật
-
-- [ ] Cài đặt và cấu hình Microsoft Foundry Toolkit trong VS Code
-- [ ] Thiết kế và triển khai máy chủ MCP tùy chỉnh
-- [ ] Tích hợp Mô hình GitHub với kiến trúc MCP
-- [ ] Xây dựng quy trình kiểm thử tự động với Playwright
-- [ ] Triển khai agent AI cho sử dụng sản xuất
-- [ ] Gỡ lỗi và tối ưu hiệu năng máy chủ MCP
-
-#### 🚀 Khả năng Nâng cao
-
-- [ ] Kiến trúc tích hợp AI quy mô doanh nghiệp
-- [ ] Triển khai thực hành bảo mật tốt nhất cho ứng dụng AI
-- [ ] Thiết kế kiến trúc máy chủ MCP mở rộng
-- [ ] Tạo chuỗi công cụ tùy chỉnh cho lĩnh vực cụ thể
-- [ ] Hướng dẫn người khác phát triển AI nguyên sinh
-
-## 📖 Tài nguyên Bổ sung
-
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
-- [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
-- [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Thực hành bảo mật tốt nhất
-
----
-
-**🚀 Sẵn sàng cách mạng hóa quy trình phát triển AI của bạn?**
-
-Cùng xây dựng tương lai ứng dụng thông minh với MCP và Microsoft Foundry Toolkit!
-
-## Tiếp theo là gì
-
-Tiếp tục đến: [Module 11: Các phòng thí nghiệm thực hành máy chủ MCP](../11-MCPServerHandsOnLabs/README.md)
+# Xây dựng quy trình MCP với Microsoft Foundry Toolkit
+
+Bài học trước trong hành trình: [Mô-đun 07: Bài học từ giai đoạn áp dụng ban đầu](../07-LessonsfromEarlyAdoption/README.md).
+Áp dụng các khái niệm MCP vào tác tử trình duyệt, máy chủ thời tiết và quy trình biên tập Git
+Git được cấp quyền/và quy trình biên tập.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Đây là phần mở rộng **trình độ trung cấp** của lộ trình dành cho người mới. Trước tiên, hãy hoàn thành
+các bài học trước về ứng dụng khách, máy chủ và công cụ MCP. Mỗi bài thực hành mất
+**45–90 phút**, không tính thời gian cài đặt phần mềm, tải xuống và cung cấp tài nguyên đám mây. Các bài thực hành nối tiếp nhau; trang Inspector là tài liệu
+tham khảo tùy chọn dùng trong Bài thực hành 2–4.
+tham khảo tùy chọn dùng trong Bài thực hành 2–4.
+
+Một **tác tử** là ứng dụng sử dụng mô hình và công cụ để thực hiện một
+tác vụ. Thành phần **máy chủ chủ** chạy tác tử, một ứng dụng khách MCP **kết nối** nó với một
+**máy chủ**, và máy chủ cung cấp các khả năng như công cụ. Công cụ thực hiện
+một thao tác; tài nguyên cung cấp dữ liệu; lời nhắc cung cấp mẫu thông điệp có thể tái sử dụng
+Mẫu. Một **triển khai** là phiên bản mô hình có tên của nhà cung cấp.
+Ví dụ: tác tử Python trong bài thực hành trình duyệt là máy chủ chủ, `mcp.Client` là
+ứng dụng khách, còn bộ điều hợp trình duyệt là máy chủ.
+**stdio** kết nối ứng dụng khách và máy chủ cục bộ thông qua đầu vào và đầu ra tiêu chuẩn.
+Streamable HTTP thay vào đó sử dụng các yêu cầu HTTP; `127.0.0.1` là địa chỉ loopback của
+máy tính hiện tại, không phải địa chỉ mạng công cộng.
+
+## Lộ trình học tập
+
+| Bài thực hành | Bạn sẽ học được gì | Mẫu có thể chạy |
+| --- | --- | --- |
+| [1: Khám phá mô hình và tác tử](lab1/README.md) | So sánh các bản triển khai, thiết kế lời nhắc và xác định ranh giới máy chủ chủ/ứng dụng khách/máy chủ | Không có máy chủ MCP trong bài thực hành chỉ dùng giao diện này |
+| [2: Kết nối tác tử trình duyệt](lab2/README.md) | Khám phá công cụ, tự động hóa Chromium và chuyển các lệnh gọi công cụ đến nhà cung cấp mô hình | [Bộ điều hợp trình duyệt và tác tử](lab2/code/README.md) |
+| [3: Xây dựng máy chủ thời tiết](lab3/README.md) | Công bố công cụ, tài nguyên và lời nhắc có kiểu; gỡ lỗi stdio và HTTP | [Mẫu thời tiết](lab3/code/weather_mcp/README.md) |
+| [4: Tự động hóa quy trình phát triển](lab4/README.md) | Cấp quyền sao chép GitHub và khởi chạy trình biên tập; kiểm thử mà không ghi dữ liệu ra bên ngoài | [Mẫu/trình biên tập Git](lab4/code/github_mcp_server/README.md) |
+
+Video hội thảo [video hội thảo](https://youtu.be/r34Csn3rkeQ) và ảnh chụp màn hình gốc
+có trước đợt chuyển đổi này. Hãy dùng mã và lệnh đã được kiểm tra trong kho thay vì
+dựng lại các tệp mẫu Toolkit cũ.
+
+## Phiên bản và điều kiện tiên quyết
+
+Mốc cơ sở có thể tái tạo là CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, và Inspector tùy chọn **2.18.0** với Node.js **26.14.0 LTS**.
+Các phiên bản cố định của nhà cung cấp mô hình và thư viện trình duyệt là những phiên bản đã được kiểm tra là có sẵn,
+không có nghĩa là chúng là các gói mới nhất được phát hành.
+
+Trước tiên, hãy cài Python và Git. Đối với các bài thực hành trực quan, hãy cài VS Code,
+các phần mở rộng Python và Python Debugger, cùng
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot là tùy chọn. Không cần tài nguyên hay thông tin xác thực Azure cho
+các quy trình trình duyệt/và thời tiết mặc định hoặc các bài kiểm thử tự động.
+
+**Microsoft Foundry** là tên sản phẩm hiện tại. Nhãn giao diện Toolkit và
+tính khả dụng của nhà cung cấp tùy thuộc vào phiên bản phần mở rộng và tài khoản. Tên triển khai mô hình
+thuộc về tài nguyên của bạn; đừng thay bằng tên mô hình trong
+ảnh chụp màn hình cũ. Tác tử tùy chọn sử dụng
+[Azure OpenAI trong API v1 của Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+tại `/openai/v1/`, không phải điểm cuối GitHub Models đã ngừng hoạt động hay API xem trước đã cũ.
+
+## Cài đặt và kiểm thử toàn bộ mô-đun
+
+Chạy các lệnh PowerShell này từ thư mục hiện tại. Đường dẫn môi trường ảo ngắn
+giúp tránh giới hạn độ dài đường dẫn tối đa cũ của Windows trong `pywin32` phần phụ thuộc.
+Hãy dùng môi trường mới thay vì tái sử dụng trình thông dịch của dự án khác.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Kết quả mong đợi là có một số lượng kiểm thử khác không và không có lỗi. Lần chạy mặc định của tác tử khởi chạy
+Chromium, mở một trang được đóng gói sẵn và in ra `resultType: "complete"` với
+`structuredContent.title` được đặt thành `MCP browser lesson`. Tác tử không gọi mô hình.
+Trên macOS/Linux, hãy dùng `python3`, một đường dẫn ngắn như `/tmp/mcp10-env`, và
+của môi trường đó `bin/python`; các điều kiện tiên quyết hệ thống của Playwright trên Linux có thể yêu cầu
+`python -m playwright install --with-deps chromium`.
+
+Các tệp khóa đã lưu trữ ghi lại phiên bản và mã băm chính xác của các phần phụ thuộc. Thay vào đó, nếu muốn dùng pip, hãy
+cài uv **0.13.10** rồi chạy:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Đây là các bài học chạy từ mã nguồn, không phải các bản phân phối Python đã cài đặt. Nếu
+không truy cập được máy chủ lưu trữ gói, hãy dùng máy nhân bản được phê duyệt hoặc xử lý sự cố TLS;
+đừng tắt xác minh chứng chỉ. Xem
+[hướng dẫn thiết lập Inspector](inspector/README.md) để biết cách tùy chọn dựng từ mã nguồn.
+
+### Thay đổi phần phụ thuộc
+
+Hãy giữ `pyproject.toml`, `uv.lock`, và `requirements.lock` đồng bộ với nhau. Sau khi
+cố ý thay đổi phần phụ thuộc, hãy dùng phiên bản uv được ghi nhận để tạo lại
+cả hai tệp khóa từ thư mục này:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Khi cần, hãy cập nhật mốc phiên bản ở trên. Quy trình xác thực Sample
+kiểm tra xem tệp kê khai có khớp với `uv.lock` và các yêu cầu có mã băm được kiểm tra có khớp với bản xuất đã đóng băng hay không. Sau đó, quy trình kiểm thử cả hai
+cách cài đặt được ghi nhận trong các môi trường sạch riêng biệt, bao gồm các bài kiểm thử ứng dụng khách HTTP cục bộ
+và máy chủ/cũng như
+quy trình trang cục bộ mặc định của tác tử trình duyệt. Các bước kiểm tra này không
+xác minh quyền truy cập mô hình trực tiếp tùy chọn, đăng nhập Azure hay thao tác ghi ra GitHub bên ngoài.
+
+## Tìm hiểu kết nối
+
+Trong các ví dụ này, quá trình khám phá cho phép ứng dụng khách tìm hiểu danh tính máy chủ,
+các phiên bản được hỗ trợ và khả năng. Ứng dụng khách dùng
+`Client(..., mode="2026-07-28")` sau đó là
+`client.session.send_discover("2026-07-28")`, xác thực phản hồi có kiểu,
+và áp dụng phản hồi đó. Cách này bỏ qua bộ nhớ đệm khám phá tổng hợp được điền ở
+chế độ phiên bản tường minh. Cách này kiểm tra phiên bản được quảng bá và không bao giờ
+chuyển về `initialize`. SDK 2.3.0 xử lý thông tin phiên bản theo từng yêu cầu, khả năng ứng dụng khách
+và siêu dữ liệu danh tính, các tiêu đề HTTP `Mcp-Method`/`Mcp-Name` , danh tính máy chủ,
+gợi ý bộ nhớ đệm và `resultType`. Mỗi yêu cầu HTTP đều độc lập; các
+ví dụ không dùng `Mcp-Session-Id`, SSE có thể tiếp tục hoặc trạng thái kết nối ngầm định.
+
+Các bài kiểm thử thực thi những tuyến SDK dành cho công cụ, tài nguyên và lời nhắc. Chúng sử dụng
+dữ liệu thời tiết tổng hợp, một kho Git cục bộ tạm thời, một lệnh gọi trình biên tập được ghi nhận
+và phản hồi nhà cung cấp được mô phỏng. Chúng không tạo kho lưu trữ GitHub,
+mở trình biên tập, triển khai lên Azure hay phát sinh chi phí mô hình.
+
+## Kết nối và triển khai an toàn
+
+Ưu tiên stdio cho các công cụ trên máy tính. HTTP chỉ liên kết với `127.0.0.1`; danh sách cho phép Host/và Origin
+được bật. Tác tử lưu trữ trên đám mây không thể truy cập địa chỉ loopback cục bộ của bạn.
+Các máy chủ HTTP trong bài thực hành không có xác thực và không phải dịch vụ sản xuất.
+Đừng đưa chúng ra ngoài qua đường hầm công cộng hoặc đổi địa chỉ liên kết
+thành `0.0.0.0` để tìm lối tắt.
+
+Đối với môi trường sản xuất, hãy triển khai TLS, cơ chế cấp quyền MCP bằng mã thông báo ràng buộc đối tượng,
+quyền dùng công cụ theo từng người dùng, danh sách cho phép nguồn tường minh, hạn mức, thời gian chờ
+và các tiến trình làm việc được cô lập. Đừng chuyển tiếp thông tin xác thực của nhà cung cấp đến máy chủ MCP hoặc
+coi văn bản trang do máy chủ cung cấp/là thẩm quyền để thực hiện thay đổi. Hãy xem
+[các phương pháp bảo mật MCP tốt nhất](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+trước khi triển khai.
+
+## Khắc phục sự cố
+
+- Nếu `python --version` không phải 3.13.17, hãy cài phiên bản đó và tạo lại
+  môi trường trước khi cài tệp khóa.
+- Nếu chưa cài Chromium, hãy chạy lại lệnh `playwright install chromium` lệnh
+  bằng cùng một `$python` trình thông dịch được dùng để chạy tác tử.
+- Nếu cổng 3001 đang được sử dụng, hãy dừng máy chủ kia trước khi khởi động máy chủ tiếp theo
+  hoặc đặt `PORT` và cập nhật URL của ứng dụng khách.
+- Nếu `server/discover` hết thời gian chờ, hãy kiểm tra phiên bản Python, môi trường và
+  lỗi máy chủ. Chỉ khi quá trình khám phá hoàn tất thì lần chạy mới được xem là thành công.
+- Bài kiểm thử dùng fixture không chứng minh rằng nhà cung cấp trực tiếp, thao tác sao chép GitHub
+  hay máy chủ máy tính để bàn hoạt động. Hãy làm riêng các bước trực tiếp tùy chọn của từng bài thực hành.
+
+## Các bước tiếp theo
+
+Bắt đầu với [Bài thực hành 1](lab1/README.md). Sau Bài thực hành 4, hãy tiếp tục với
+[Mô-đun 11: Bài thực hành thực tế về máy chủ MCP](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

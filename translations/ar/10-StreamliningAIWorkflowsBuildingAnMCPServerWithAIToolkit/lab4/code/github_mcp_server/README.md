@@ -1,110 +1,127 @@
-# خادم MCP للطقس
+# خادم MCP لسير عمل GitHub
 
-هذا نموذج لخادم MCP بلغة بايثون ينفذ أدوات الطقس مع استجابات وهمية. يمكن استخدامه كأساس لخادم MCP الخاص بك. يتضمن الميزات التالية:
+تعرّف على التفويض الصريح لاستنساخ مستودعات Git وتشغيل المحررات.
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+استخدم CPython **3.13.17**, حزمة MCP SDK **2.3.0**, أداة debugpy الاختيارية **1.8.22**,
+وInspector الاختياري **2.18.0**. أدوات التعليم المحلية هذه ليست
+خدمة إنتاجية موثّقة.
 
-- **أداة الطقس**: أداة توفر معلومات الطقس الوهمية بناءً على الموقع المعطى.
-- **أداة استنساخ Git**: أداة تستنسخ مستودع Git إلى مجلد محدد.
-- **أداة فتح VS Code**: أداة تفتح مجلداً في VS Code أو VS Code Insiders.
-- **الاتصال بمنشئ الوكلاء**: ميزة تتيح لك ربط خادم MCP بمنشئ الوكلاء للاختبار وتصحيح الأخطاء.
-- **التصحيح في [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: ميزة تتيح لك تصحيح خادم MCP باستخدام MCP Inspector.
+هذا هو المرافق القابل للتشغيل لـ [المختبر 4](../../README.md). يعرض الخادم
+أداتين، لكن يجب على المشغّل التصريح صراحةً بآثارهما الجانبية.
+قائمة السماح هي مجموعة عناوين URL للمستودعات التي يسمح بها المشغّل.
 
-## البدء مع قالب خادم MCP للطقس
+## التثبيت والتشغيل
 
-> **المتطلبات المسبقة**
->
-> لتشغيل خادم MCP على جهاز التطوير المحلي الخاص بك، ستحتاج إلى:
->
-> - [بايثون](https://www.python.org/)
-> - [Git](https://git-scm.com/) (مطلوب لأداة git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) أو [VS Code Insiders](https://code.visualstudio.com/insiders/) (مطلوب لأداة open_in_vscode)
-> - (*اختياري - إذا كنت تفضل uv*) [uv](https://github.com/astral-sh/uv)
-> - [إضافة مصحح بايثون](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+من هذا الدليل في PowerShell:
 
-## إعداد البيئة
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-هناك طريقتان لإعداد البيئة لهذا المشروع. يمكنك اختيار أي منهما بناءً على تفضيلاتك.
+نقطة النهاية هي `http://127.0.0.1:3001/mcp`. بالنسبة إلى عملاء stdio، استخدم
+المفسّر نفسه مع `src\__init__.py stdio`. تُدرج الأداتان فورًا،
+لكن تُرفض الآثار الجانبية إلى أن يهيّئ المشغّل الأذونات.
+أوقف خادم HTTP باستخدام Ctrl+C عند الانتهاء.
 
-> ملاحظة: قم بإعادة تحميل VSCode أو الطرفية للتأكد من استخدام Python للبيئة الافتراضية بعد إنشاء البيئة الافتراضية.
+بالنسبة إلى uv، عيّن `UV_PROJECT_ENVIRONMENT` إلى مسار قصير ومخصّص مثل
+`$env:TEMP\mcp10-github-uv`. لحل الاعتماديات الانتقالية المثبّت في المستودع، شغّل
+`uv sync --frozen --extra dev
+--python 3.13.17`، ثم `uv run --frozen python src/__init__.py http`.
+راجع [ملاحظات إعداد الوحدة والمنصة](../../../README.md#install-and-test-the-complete-module).
 
-| الطريقة | الخطوات |
-| -------- | ----- |
-| باستخدام `uv` | 1. أنشئ البيئة الافتراضية: `uv venv` <br>2. نفّذ أمر VSCode "***Python: Select Interpreter***" واختر بايثون من البيئة الافتراضية التي أنشأتها <br>3. ثبّت التبعيات (بما في ذلك تبعيات التطوير): `uv pip install -r pyproject.toml --extra dev` |
-| باستخدام `pip` | 1. أنشئ البيئة الافتراضية: `python -m venv .venv` <br>2. نفّذ أمر VSCode "***Python: Select Interpreter***" واختر بايثون من البيئة الافتراضية التي أنشأتها<br>3. ثبّت التبعيات (بما في ذلك تبعيات التطوير): `pip install -e .[dev]` | 
+## التفويض لسير عمل محدد
 
-بعد إعداد البيئة، يمكنك تشغيل الخادم على جهاز التطوير المحلي عبر منشئ الوكلاء كعميل MCP للبدء:
-1. افتح لوحة التصحيح في VS Code. اختر `Debug in Agent Builder` أو اضغط على `F5` لبدء تصحيح خادم MCP.
-2. استخدم منشئ الوكلاء AI Toolkit لاختبار الخادم باستخدام [هذا الطلب](../../../../../../../../../../../open_prompt_builder). سيتم ربط الخادم تلقائياً بمنشئ الوكلاء.
-3. انقر على `Run` لاختبار الخادم باستخدام الطلب.
+أوقف المستمع قبل تغيير بيئته. في الطرفية الخاصة بك،
+اختر مساحة عمل مخصّصة موجودة مسبقًا وليست نسخة المنهج الدراسي.
+استخدم مستودع GitHub عبر HTTPS مخوّلًا لك قراءته:
 
-**تهانينا**! لقد نجحت في تشغيل خادم MCP للطقس على جهاز التطوير المحلي الخاص بك عبر منشئ الوكلاء كعميل MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## ما يتضمنه القالب
+أنشئ `C:\mcp-workshop` بنفسك أولًا؛ لن يختار الخادم مساحة عمل
+على macOS/Linux،
+غلافًا للأوامر. يستخدم إصدار Insiders `MCP_VSCODE_INSIDERS_EXE` و
+`use_insiders: true` وسيطة الأداة.
 
-| المجلد / الملف| المحتويات                                   |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | ملفات VSCode للتصحيح                         |
-| `.aitk`      | إعدادات AI Toolkit                           |
-| `src`        | الشيفرة المصدرية لخادم MCP للطقس             |
+| الأداة | الوسيطات | النتيجة المنظّمة الناجحة |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | المجلد وعنوان URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | المجلد والمحرر |
 
-## كيفية تصحيح خادم MCP للطقس
+استخدم عنوان URL مطابقًا تمامًا لقائمة السماح ومجلدًا نسبيًا جديدًا كهدف للاستنساخ.
+يستقبل تشغيل المحرر مجلدًا نسبيًا موجودًا وخيارًا اختياريًا `use_insiders`.
+يمكن فصل عناوين URL متعددة للمستودعات المعتمدة بفواصل. لا تُقبل أحرف البدل،
+ولا بيانات اعتماد ضمن عناوين URL، ولا عناوين Git المحلية، ولا مضيفون عشوائيون.
+لا تُستنسخ الوحدات الفرعية تكراريًا. يجب أن تُحلّ مسارات المجلدات بدقة
+داخل مساحة العمل. لا تمنح مستخدمين محليين غير موثوق بهم صلاحية الكتابة إلى
+مساحة العمل هذه: ففحوص المسارات ليست آلية عزل ضد تغييرات نظام الملفات المتزامنة.
 
-> ملاحظات:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) هو أداة مطور بصرية لاختبار وتصحيح خوادم MCP.
-> - تدعم جميع أوضاع التصحيح نقاط التوقف، لذا يمكنك إضافة نقاط توقف إلى كود تنفيذ الأداة.
+اختبر أولًا اكتشاف الأدوات وسلوك الرفض باستخدام
+[إرشادات Inspector المشتركة](../../../inspector/README.md). يتطلب الاستنساخ الفعلي
+موافقة المشغّل وإمكانية الوصول إلى الشبكة. ولا تؤكد نتيجة الأداة التي تفيد بتشغيل المحرر
+أن واجهته الرسومية عُرضت أو أن المشروع جدير بالثقة.
+راجع الشيفرة المستنسخة واستخدم ميزة الثقة بمساحة عمل VS Code قبل تفعيل الإضافات،
+أو المهام أو نصوص المشروع البرمجية.
 
-## الأدوات المتاحة
+## التصحيح والاختبار
 
-### أداة الطقس
-توفر أداة `get_weather` معلومات طقس وهمية لموقع محدد.
+أوقف المستمع وابدأ تشغيله باستخدام debugpy:
 
-| المتغير | النوع | الوصف |
-| --------- | ---- | ----------- |
-| `location` | string | الموقع المطلوب الحصول على الطقس له (مثل اسم المدينة، الولاية، أو الإحداثيات) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### أداة استنساخ Git
-تقوم أداة `git_clone_repo` باستنساخ مستودع Git إلى مجلد محدد.
+في VS Code، حدّد البيئة وأرفق Python Debugger بالمنفذ 5678.
+اتصل بعميل MCP على نحو منفصل؛ لا يوجد ملف تعريف تشغيل تلقائي لـ Toolkit.
 
-| المتغير | النوع | الوصف |
-| --------- | ---- | ----------- |
-| `repo_url` | string | عنوان URL لمستودع git لاستنساخه |
-| `target_folder` | string | مسار المجلد الذي سيُستنسخ إليه المستودع |
+لممارسة الأدوات دون إجراءات خارجية مع GitHub أو سطح المكتب، استخدم
+[بيئة التحقق من صحة جذر الوحدة](../../../README.md#install-and-test-the-complete-module).
+من دليل الوحدة:
 
-تعيد الأداة كائن JSON يحتوي على:
-- `success`: قيمة منطقية تشير إلى نجاح العملية
-- `target_folder` أو `error`: مسار المستودع المستنسخ أو رسالة الخطأ
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### أداة فتح VS Code
-تقوم أداة `open_in_vscode` بفتح مجلد في تطبيق VS Code أو VS Code Insiders.
+تستخدم الاختبارات مستودع Git مؤقتًا، وعملية محرر ملتقطة، وتوجيه أدوات MCP فعليًا.
+لا تستنسخ من GitHub، ولا تعدّل نسخة المنهج الدراسي،
+ولا تشغّل محررًا فعليًا.
 
-| المتغير | النوع | الوصف |
-| --------- | ---- | ----------- |
-| `folder_path` | string | مسار المجلد المراد فتحه |
-| `use_insiders` | boolean (اختياري) | هل تستخدم VS Code Insiders بدلاً من VS Code العادي |
+## حدود النشر
 
-تعيد الأداة كائن JSON يحتوي على:
-- `success`: قيمة منطقية تشير إلى نجاح العملية
-- `message` أو `error`: رسالة تأكيد أو رسالة خطأ
+يرتبط HTTP بالواجهة المحلية مع قائمة سماح دقيقة لـ Host/وOrigin. عيّن `PORT` لتغييره
+وحدّث جميع عناوين URL للعملاء. لا تنشر المستمع غير الموثّق.
+فضّل stdio لتطبيقات سطح المكتب. يتطلب الاستخدام الإنتاجي عناصر التحكم في
+[التفويض والعزل](../../../README.md#connect-and-deploy-safely)
+الموضحة في نظرة عامة على الوحدة.
 
-| وضع التصحيح | الوصف | خطوات التصحيح |
-| ---------- | ----------- | --------------- |
-| منشئ الوكلاء | تصحيح خادم MCP في منشئ الوكلاء عبر AI Toolkit. | 1. افتح لوحة التصحيح في VS Code. اختر `Debug in Agent Builder` واضغط على `F5` لبدء التصحيح.<br>2. استخدم منشئ الوكلاء AI Toolkit لاختبار الخادم باستخدام [هذا الطلب](../../../../../../../../../../../open_prompt_builder). سيتم ربط الخادم تلقائياً بمنشئ الوكلاء.<br>3. انقر على `Run` لاختبار الخادم باستخدام الطلب. |
-| MCP Inspector | تصحيح خادم MCP باستخدام MCP Inspector. | 1. ثبّت [Node.js](https://nodejs.org/)<br> 2. إعداد Inspector: `cd inspector` && `npm install` <br> 3. افتح لوحة التصحيح في VS Code. اختر `Debug SSE in Inspector (Edge)` أو `Debug SSE in Inspector (Chrome)`. اضغط F5 لبدء التصحيح.<br> 4. عند إطلاق MCP Inspector في المتصفح، انقر على زر `Connect` لربط هذا الخادم.<br> 5. بعدها يمكنك `List Tools`، اختيار أداة، إدخال المتغيرات، و`Run Tool` لتصحيح كود خادمك.<br> |
+## استكشاف الأخطاء وإصلاحها
 
-## المنافذ الافتراضية والتخصيصات
+- إذا رُفض الاستنساخ، فتحقق من أن عنوان URL يطابق تمامًا أحد الإدخالات في
+  `MCP_ALLOWED_REPOSITORIES`، وأن `MCP_WORKSPACE` موجود. أعد تشغيل
+  الخادم بعد تغيير متغيرات البيئة.
+- إذا كان الهدف موجودًا بالفعل، فاختر مجلدًا نسبيًا آخر. بعد انتهاء
+  المهلة، افحص أي هدف جزئي قبل إعادة المحاولة.
+- إذا رُفض تشغيل المحرر، فتأكد من موافقتك، `MCP_ALLOW_EDITOR`,
+  ومن مسار الملف التنفيذي الأصلي، ومن وجود المجلد. إن محاولة التشغيل
+  لا تثبت أن نافذة محرر قد فُتحت.
+- إذا كان المنفذ 3001 مشغولًا، فأوقف المستمع الآخر أو عيّن `PORT` وحدّث
+  عنوان URL للعميل.
 
-| وضع التصحيح | المنافذ | التعريفات | التخصيصات | ملاحظة |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| منشئ الوكلاء | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | حرّر [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) لتغيير المنافذ أعلاه. | لا يوجد |
-| MCP Inspector | 3001 (الخادم); 5173 و3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | حرّر [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) لتغيير المنافذ أعلاه.| لا يوجد |
-
-## الملاحظات
-
-إذا كان لديك أي ملاحظات أو اقتراحات حول هذا القالب، يرجى فتح تقرير مشكلة على [مستودع AI Toolkit على GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+عُد إلى [المختبر 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**إخلاء المسؤولية**:
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يُرجى العلم بأن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. بالنسبة للمعلومات الهامة، يُوصى بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير خاطئ ناتج عن استخدام هذه الترجمة.
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

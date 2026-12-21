@@ -1,16 +1,25 @@
-# Server MCP dengan Pengangkutan stdio
+# Pelayan MCP dengan Pengangkutan stdio
 
-> **⚠️ Kemas Kini Penting**: Mulai Spesifikasi MCP 2025-06-18, pengangkutan SSE (Server-Sent Events) berdiri sendiri telah **dihentikan** dan digantikan dengan pengangkutan "Streamable HTTP". Spesifikasi MCP semasa menetapkan dua mekanisme pengangkutan utama:
-> 1. **stdio** - Input/output standard (disyorkan untuk pelayan tempatan)
-> 2. **Streamable HTTP** - Untuk pelayan jauh yang mungkin menggunakan SSE secara dalaman
->
-> Pelajaran ini telah dikemas kini untuk memberi tumpuan kepada **pengangkutan stdio**, yang merupakan pendekatan yang disyorkan untuk kebanyakan pelaksanaan pelayan MCP.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Pengangkutan stdio membolehkan pelayan MCP berkomunikasi dengan pelanggan melalui aliran input dan output standard. Ini adalah mekanisme pengangkutan yang paling biasa digunakan dan disyorkan dalam spesifikasi MCP semasa, menyediakan cara yang mudah dan cekap untuk membina pelayan MCP yang boleh disepadukan dengan pelbagai aplikasi pelanggan.
+**Tahap:** Pemula. **Anggaran masa:** 45–90 minit, tidak termasuk persediaan.
+**Prasyarat:** [Pelayan pertama anda](../01-first-server/README.md).
+
+**Perjalanan:** [Sebelumnya: VS Code](../04-vscode/README.md) |
+[Seterusnya: HTTP Boleh Strim](../06-http-streaming/README.md).
+
+Gunakan **stdio** apabila klien melancarkan proses pelayan setempat. Gunakan
+**HTTP Boleh Strim** untuk pelayan yang dihoskan secara berasingan, dengan pengesahan
+dan kawalan keselamatan HTTP. Tiada satu pun pengangkutan ini sentiasa lebih selamat
+atau lebih pantas; pilih berdasarkan sempadan penggunaan anda.
+
+Pengangkutan stdio membawa mesej MCP melalui input dan output standard
+proses anak. Pengangkutan HTTP+SSE lama tidak digunakan lagi; itu tidak
+bermakna respons SSE dalam HTTP Boleh Strim semasa turut dihentikan.
 
 ## Gambaran Keseluruhan
 
-Pelajaran ini menerangkan cara membina dan menggunakan Pelayan MCP menggunakan pengangkutan stdio.
+Pelajaran ini merangkumi cara membina dan menggunakan Pelayan MCP dengan pengangkutan stdio.
 
 ## Objektif Pembelajaran
 
@@ -18,92 +27,40 @@ Pada akhir pelajaran ini, anda akan dapat:
 
 - Membina Pelayan MCP menggunakan pengangkutan stdio.
 - Menyahpepijat Pelayan MCP menggunakan Inspector.
-- Menggunakan Pelayan MCP dalam Visual Studio Code.
-- Memahami mekanisme pengangkutan MCP semasa dan sebab pengangkutan stdio disyorkan.
+- Menggunakan Pelayan MCP dengan Visual Studio Code.
+- Memilih stdio untuk proses setempat yang diurus oleh klien dan HTTP untuk pelayan yang dihoskan.
 
 
-## Pengangkutan stdio - Cara Kerjanya
+## Pengangkutan stdio - Cara Ia Berfungsi
 
-Pengangkutan stdio adalah salah satu daripada dua pengangkutan standard dalam Spesifikasi MCP
-`2026-07-28`. Berikut adalah cara kerjanya:
+Pengangkutan stdio ialah salah satu daripada dua pengangkutan standard dalam Spesifikasi MCP
+`2026-07-28`. Begini cara ia berfungsi:
 
-- **Komunikasi Mudah**: Pelayan membaca mesej JSON-RPC dari input standard (`stdin`) dan menghantar mesej ke output standard (`stdout`).
-- **Berasaskan Proses**: Pelanggan melancarkan pelayan MCP sebagai subprocess.
-- **Format Mesej**: Mesej adalah permintaan JSON-RPC, notifikasi, atau tindak balas individu, yang dipisahkan oleh baris baru.
-- **Log**: Pelayan BOLEH menulis string UTF-8 ke ralat standard (`stderr`) untuk tujuan logging.
+- **Komunikasi Mudah**: Pelayan membaca mesej JSON-RPC daripada input standard (`stdin`) dan menghantar mesej kepada output standard (`stdout`).
+- **Berasaskan Proses**: Klien melancarkan pelayan MCP sebagai subproses.
+- **Format Mesej**: Mesej ialah permintaan, pemberitahuan atau respons JSON-RPC individu, yang dipisahkan oleh baris baharu.
+- **Pengelogan**: Pelayan BOLEH menulis rentetan UTF-8 kepada ralat standard (`stderr`) untuk tujuan pengelogan.
 
 ### Keperluan Utama:
-- Mesej MESTI dipisahkan oleh baris baru dan TIDAK MESTI mengandungi baris baru tertanam
-- Pelayan TIDAK MESTI menulis apa-apa ke `stdout` yang bukan mesej MCP yang sah
-- Pelanggan TIDAK MESTI menulis apa-apa ke `stdin` pelayan yang bukan mesej MCP yang sah
+- Mesej MESTI dipisahkan oleh baris baharu dan TIDAK BOLEH mengandungi baris baharu terbenam
+- Pelayan TIDAK BOLEH menulis apa-apa kepada `stdout` yang bukan mesej MCP yang sah
+- Klien TIDAK BOLEH menulis apa-apa kepada `stdin` pelayan yang bukan mesej MCP yang sah
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Dalam kod di atas:
-
-- Kami mengimport kelas `Server` dan `StdioServerTransport` dari SDK MCP
-- Kami membuat satu instans pelayan dengan konfigurasi dan kebolehan asas
-- Kami membuat instans `StdioServerTransport` dan menghubungkan pelayan kepadanya, membolehkan komunikasi melalui stdin/stdout
+Contoh [TypeScript](#typescript-stdio-server-example) menggunakan titik masuk penyajian moden dan bukannya sambungan jabat tangan lama.
+titik masuk penyajian dan bukannya sambungan jabat tangan lama.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Cipta instans pelayan
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Dalam kod di atas kami:
-
-- Membuat instans pelayan menggunakan SDK MCP
-- Mendefinisikan alat menggunakan dekorator
-- Menggunakan pengurus konteks stdio_server untuk mengendalikan pengangkutan
+Makmal [Python](#step-1-create-a-basic-stdio-server) mencipta `MCPServer`
+(yang dipanggil `FastMCP` dalam SDK 1.x), mendaftarkan alat dengan penghias dan memulakan pengangkutan
+stdio dengan `server.run(transport="stdio")`.
 
 ### .NET
+
+Fragmen ini mengkonfigurasi pengangkutan; contoh lengkap di bawah turut
+mentakrifkan kelas `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Perbezaan utama daripada SSE ialah pelayan stdio:
+Tidak seperti pelayan yang menggunakan pengangkutan HTTP+SSE lama, pelayan stdio:
 
-- Tidak memerlukan setup pelayan web atau endpoint HTTP
-- Dilancarkan sebagai subprocess oleh pelanggan
-- Berkomunikasi melalui aliran stdin/stdout
-- Lebih mudah untuk diimplementasi dan debug
+- Tidak memerlukan persediaan pelayan web atau titik akhir HTTP
+- Dilancarkan sebagai subproses oleh klien
+- Berkomunikasi melalui strim stdin/dan stdout
+- Lebih mudah dilaksanakan dan dinyahpepijat
 
-## Latihan: Membuat Pelayan stdio
+## Latihan: Mencipta Pelayan stdio
 
-Untuk membuat pelayan kita, kita perlu ingat dua perkara:
+Untuk mencipta pelayan kita, kita perlu mengingati dua perkara:
 
-- Kita perlu menggunakan pelayan web untuk mendedahkan endpoint untuk sambungan dan mesej.
-## Makmal: Membuat pelayan MCP stdio mudah
+- Klien melancarkan pelayan sebagai subproses dan berkomunikasi dengannya melalui stdin/dan stdout, jadi pelayan web atau titik akhir HTTP tidak diperlukan.
+- stdout dikhaskan untuk mesej JSON-RPC, jadi semua pengelogan mesti menggunakan stderr.
 
-Dalam makmal ini, kita akan membuat pelayan MCP mudah menggunakan pengangkutan stdio yang disyorkan. Pelayan ini akan mendedahkan alat yang boleh dipanggil oleh pelanggan menggunakan Protokol Konteks Model standard.
+## Makmal: Mencipta pelayan stdio MCP yang ringkas
+
+Dalam makmal ini, cipta pelayan stdio setempat dengan alat yang boleh dipanggil oleh klien MCP.
 
 ### Prasyarat
 
-- Python 3.8 atau lebih baru
-- SDK MCP Python: `pip install mcp`
+- Python 3.10 atau lebih baharu
+- SDK Python MCP: `pip install "mcp[cli]>=2.3.0,<3"`
 - Pemahaman asas tentang pengaturcaraan async
 
-Mari kita mulakan dengan membuat pelayan MCP stdio pertama kita:
+## Perbezaan utama daripada pendekatan SSE yang tidak digunakan lagi
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
-
-# Konfigurasikan log
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# Cipta pelayan
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # Gunakan pengangkutan stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Perbezaan utama daripada pendekatan SSE yang dihentikan
+Di sini, pendekatan yang tidak digunakan lagi merujuk kepada pengangkutan HTTP+SSE lama, bukan
+format respons SSE yang digunakan oleh HTTP Boleh Strim.
 
 **Pengangkutan Stdio (Standard Semasa):**
-- Model subprocess mudah - pelanggan melancarkan pelayan sebagai proses anak
-- Komunikasi melalui stdin/stdout menggunakan mesej JSON-RPC
-- Tiada setup pelayan HTTP diperlukan
-- Prestasi dan keselamatan lebih baik
-- Mudah untuk debug dan pembangunan
 
-**Pengangkutan SSE (Dihentikan mulai MCP 2025-06-18):**
-- Memerlukan pelayan HTTP dengan endpoint SSE
-- Setup lebih kompleks dengan infrastruktur pelayan web
-- Pertimbangan keselamatan tambahan untuk endpoint HTTP
-- Kini digantikan oleh Streamable HTTP untuk senario berasaskan web
+- Model subproses yang ringkas - klien melancarkan pelayan sebagai proses anak
+- Komunikasi melalui stdin/dan stdout menggunakan mesej JSON-RPC
+- Tidak perlu persediaan pelayan HTTP
+- Tiada pendengar rangkaian untuk proses pelayan setempat
+- Penyahpepijatan dan pembangunan lebih mudah
 
-### Membuat pelayan dengan pengangkutan stdio
+**Pengangkutan HTTP+SSE** (tidak digunakan lagi sejak
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-Untuk membuat pelayan stdio kita, kita perlu:
+- Memerlukan pelayan HTTP dengan titik akhir SSE
+- Persediaan lebih rumit dengan infrastruktur pelayan web
+- Pertimbangan keselamatan tambahan untuk titik akhir HTTP
+- Kini digantikan oleh HTTP Boleh Strim untuk senario berasaskan web
 
-1. **Import perpustakaan yang diperlukan** - Kita perlukan komponen pelayan MCP dan pengangkutan stdio
-2. **Buat instans pelayan** - Definisikan pelayan dengan kebolehannya
-3. **Definisikan alat** - Tambah fungsi yang mahu didedahkan
-4. **Atur pengangkutan** - Konfigurasi komunikasi stdio
-5. **Jalankan pelayan** - Mulakan pelayan dan kendalikan mesej
+### Mencipta pelayan dengan pengangkutan stdio
 
-Mari bina ini langkah demi langkah:
+Untuk mencipta pelayan stdio kita, kita perlu:
 
-### Langkah 1: Buat pelayan stdio asas
+1. **Mengimport pustaka yang diperlukan** - Kita memerlukan komponen pelayan MCP dan pengangkutan stdio
+2. **Mencipta tika pelayan** - Mentakrifkan pelayan dengan keupayaannya
+3. **Mentakrifkan alat** - Menambahkan fungsi yang ingin kita dedahkan
+4. **Menyediakan pengangkutan** - Mengkonfigurasi komunikasi stdio
+5. **Menjalankan pelayan** - Memulakan pelayan dan mengendalikan mesej
+
+Mari kita bina langkah demi langkah:
+
+### Langkah 1: Cipta pelayan stdio asas
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Konfigurasikan pencatatan
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Cipta pelayan
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
 ### Langkah 2: Tambah lebih banyak alat
+
+Tambahkan fungsi ini pada `server.py` sebelum blok `if __name__ == "__main__"`
+. Jika tidak, pelayan akan bermula sebelum fungsi tersebut didaftarkan.
 
 ```python
 @server.tool()
@@ -270,88 +193,72 @@ def get_server_info() -> dict:
 
 ### Langkah 3: Menjalankan pelayan
 
-Simpan kod sebagai `server.py` dan jalankan dari baris arahan:
+Simpan kod sebagai `server.py` dan jalankannya daripada baris perintah:
 
 ```bash
 python server.py
 ```
 
-Pelayan akan bermula dan menunggu input dari stdin. Ia berkomunikasi menggunakan mesej JSON-RPC melalui pengangkutan stdio.
+Pelayan akan bermula dan menunggu input daripada stdin. Ia berkomunikasi menggunakan mesej JSON-RPC melalui pengangkutan stdio.
 
 ### Langkah 4: Menguji dengan Inspector
 
-Anda boleh menguji pelayan anda menggunakan MCP Inspector:
+Anda boleh menguji pelayan menggunakan MCP Inspector:
 
-1. Pasang Inspector: `npx @modelcontextprotocol/inspector`
-2. Jalankan Inspector dan arahkan ke pelayan anda
+1. Mulakan Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Pilih **era protokol moden** dan sambungkan kepada pelayan anda
 3. Uji alat yang telah anda cipta
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
 ## Menyahpepijat pelayan stdio anda
 
 ### Menggunakan MCP Inspector
 
-MCP Inspector adalah alat berharga untuk menyahpepijat dan menguji pelayan MCP. Berikut adalah cara menggunakannya dengan pelayan stdio anda:
+MCP Inspector ialah alat yang berguna untuk menyahpepijat dan menguji pelayan MCP. Begini cara menggunakannya dengan pelayan stdio anda:
 
-1. **Pasang Inspector**:
+1. **Jalankan Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Jalankan Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Pilih mod protokol moden dan sambungkan**, kemudian uji pelayan anda:
+   - Lihat keupayaan pelayan
+   - Uji alat dengan parameter yang berbeza
+   - Pantau mesej JSON-RPC
+   - Nyahpepijat masalah sambungan
 
-3. **Uji pelayan anda**: Inspector menyediakan antara muka web di mana anda boleh:
-   - Melihat kebolehan pelayan
-   - Menguji alat dengan parameter berbeza
-   - Memantau mesej JSON-RPC
-   - Menyahpepijat masalah sambungan
+Jika registri npm anda tidak menyediakan Inspector 2.18.0, lihat
+[alternatif binaan sumber CLI](../13-mcp-inspector/README.md#installation).
 
 ### Menggunakan VS Code
 
-Anda juga boleh menyahpepijat pelayan MCP anda terus dalam VS Code:
+Inspector melancarkan proses pelayannya sendiri. Pelancaran penyahpepijatan VS Code yang berasingan
+memulakan proses yang berbeza, jadi titik henti tidak akan memantau pelayan
+Inspector. Gunakan log stderr atau lampirkan penyahpepijat pada proses yang dilancarkan oleh
+klien.
 
-1. Buat konfigurasi pelancaran di `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Petua penyahpepijatan lazim
 
-2. Tetapkan titik henti dalam kod pelayan anda
-3. Jalankan debugger dan uji dengan Inspector
-
-### Petua penyahpepijatan biasa
-
-- Gunakan `stderr` untuk logging - jangan tulis ke `stdout` kerana ia dikhaskan untuk mesej MCP
-- Pastikan semua mesej JSON-RPC dipisahkan dengan baris baru
-- Uji dengan alat mudah terlebih dahulu sebelum menambah fungsi kompleks
+- Gunakan `stderr` untuk pengelogan - jangan sekali-kali menulis kepada `stdout` kerana ia dikhaskan untuk mesej MCP
+- Pastikan semua mesej JSON-RPC dipisahkan dengan baris baharu
+- Uji dengan alat ringkas dahulu sebelum menambah fungsi yang rumit
 - Gunakan Inspector untuk mengesahkan format mesej
 
-## Menggunakan pelayan stdio anda dalam VS Code
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-Setelah anda membina pelayan MCP stdio anda, anda boleh menyepadukannya dengan VS Code untuk menggunakannya dengan Claude atau pelanggan MCP lain.
+## Sambungkan pelayan stdio anda kepada Claude Desktop
+
+Setelah anda membina pelayan stdio MCP, anda boleh menyambungkannya kepada Claude Desktop
+sebagai hos berasingan jika klien MCP-nya menyokong versi protokol pelayan tersebut.
+Untuk VS Code dengan Copilot, ikuti
+[pelajaran VS Code](../04-vscode/README.md) sebaliknya.
 
 ### Konfigurasi
 
-1. **Buat fail konfigurasi MCP** di `%APPDATA%\Claude\claude_desktop_config.json` (Windows) atau `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Tambahkan entri pelayan MCP** pada `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) atau `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Cipta fail itu jika belum wujud dan kekalkan entri sedia ada.
+   Gantikan laluan contoh dengan laluan mutlak ke pelayan anda:
 
    ```json
    {
@@ -364,78 +271,56 @@ Setelah anda membina pelayan MCP stdio anda, anda boleh menyepadukannya dengan V
    }
    ```
 
-2. **Mulakan semula Claude**: Tutup dan buka semula Claude untuk memuat konfigurasi pelayan baru.
+   Tetapkan `command` kepada boleh laku Python dalam persekitaran tempat anda
+   memasang kebergantungan pelayan. Lepaskan aksara garis sendeng terbalik dalam laluan Windows
+   sebagai `\\` dalam JSON.
+
+2. **Mulakan semula Claude**: Tutup dan buka semula Claude untuk memuatkan konfigurasi pelayan baharu.
 
 3. **Uji sambungan**: Mulakan perbualan dengan Claude dan cuba gunakan alat pelayan anda:
-   - "Bolehkah anda menyapa saya menggunakan alat sapaan?"
+   - "Bolehkah anda menyapa saya menggunakan alat greeting?"
    - "Kira jumlah 15 dan 27"
-   - "Apa maklumat pelayan?"
+   - "Apakah maklumat pelayan?"
 
 ### Contoh pelayan stdio TypeScript
 
-Berikut adalah contoh lengkap TypeScript untuk rujukan:
+Fail [penyelesaian TypeScript](solution/typescript/README.md) yang disertakan melaksanakan empat alat ini. Titik masuk lengkapnya ialah:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Tambah alat
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### Contoh pelayan stdio .NET
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -476,123 +363,113 @@ public class Tools
 
 ## Ringkasan
 
-Dalam pelajaran yang dikemas kini ini, anda belajar bagaimana untuk:
+Dalam pelajaran yang dikemas kini ini, anda telah mempelajari cara untuk:
 
-- Membina pelayan MCP menggunakan **pengangkutan stdio** semasa (pendekatan yang disyorkan)
-- Memahami sebab pengangkutan SSE dihentikan dan digantikan oleh pengangkutan stdio dan Streamable HTTP
-- Membina alat yang boleh dipanggil oleh pelanggan MCP
+- Membina pelayan MCP setempat menggunakan **pengangkutan stdio**
+- Membezakan pengangkutan HTTP+SSE yang tidak digunakan lagi daripada stdio dan HTTP Boleh Strim
+- Mencipta alat yang boleh dipanggil oleh klien MCP
 - Menyahpepijat pelayan anda menggunakan MCP Inspector
-- Menyepadukan pelayan stdio anda dengan VS Code dan Claude
+- Mengintegrasikan pelayan stdio anda dengan VS Code dan Claude
 
-Pengangkutan stdio menyediakan cara yang lebih mudah, selamat, dan berprestasi untuk membina pelayan MCP berbanding pendekatan SSE yang dihentikan. Ia adalah pengangkutan yang disyorkan untuk kebanyakan pelaksanaan pelayan MCP mulai spesifikasi 2025-06-18.
+Stdio mengelakkan pembukaan pendengar HTTP untuk proses anak setempat. Ia tidak
+menggantikan kebenaran, reka bentuk alat yang selamat atau pengangkutan HTTP moden untuk
+penggunaan jauh.
 
-
-### .NET
-
-1. Mari kita cipta beberapa alat terlebih dahulu, untuk ini kita akan membuat fail *Tools.cs* dengan kandungan berikut:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
 
 ## Latihan: Menguji pelayan stdio anda
 
-Sekarang anda telah membina pelayan stdio anda, mari uji untuk memastikan ia berfungsi dengan betul.
+Kini setelah anda membina pelayan stdio, mari uji untuk memastikan ia berfungsi dengan betul.
 
 ### Prasyarat
 
-1. Pastikan anda telah memasang MCP Inspector:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. Kod pelayan anda harus disimpan (contoh, sebagai `server.py`)
+1. Pastikan Node.js dan npm tersedia untuk Inspector 2.18.0.
+2. Simpan kod pelayan anda sebagai `server.py`.
 
 ### Menguji dengan Inspector
 
 1. **Mulakan Inspector dengan pelayan anda**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Buka antara muka web**: Inspector akan membuka tetingkap pelayar yang memaparkan kebolehan pelayan anda.
+2. **Buka antara muka web**, pilih mod protokol moden dan sambungkan.
 
-3. **Uji alat**:
+3. **Uji alat**: 
    - Cuba alat `get_greeting` dengan nama yang berbeza
    - Uji alat `calculate_sum` dengan pelbagai nombor
    - Panggil alat `get_server_info` untuk melihat metadata pelayan
 
-4. **Pantau komunikasi**: Inspector memaparkan mesej JSON-RPC yang dipertukarkan antara pelanggan dan pelayan.
+4. **Pantau komunikasi**: Inspector memaparkan mesej JSON-RPC yang ditukar antara klien dengan pelayan.
 
-### Apa yang anda harus lihat
+### Perkara yang sepatutnya anda lihat
 
-Apabila pelayan anda bermula dengan betul, anda harus melihat:
-- Kebolehan pelayan disenaraikan dalam Inspector
-- Alat tersedia untuk ujian
-- Pertukaran mesej JSON-RPC berjaya
+Apabila pelayan anda bermula dengan betul, anda sepatutnya melihat:
+- Keupayaan pelayan disenaraikan dalam Inspector
+- Alat yang tersedia untuk diuji
+- Pertukaran mesej JSON-RPC yang berjaya
 - Respons alat dipaparkan dalam antara muka
 
-### Isu biasa dan penyelesaian
+### Masalah lazim dan penyelesaiannya
 
-**Pelayan tidak bermula:**
-- Semak semua kebergantungan telah dipasang: `pip install mcp`
-- Semak sintaks dan indentasi Python
+**Pelayan tidak dapat dimulakan:**
+- Pastikan semua kebergantungan telah dipasang: `pip install "mcp[cli]>=2.3.0,<3"`
+- Sahkan sintaks dan inden Python
 - Cari mesej ralat dalam konsol
 
-**Alat tidak muncul:**
-- Pastikan dekorator `@server.tool()` ada
-- Semak fungsi alat telah didefinisikan sebelum `main()`
-- Pastikan pelayan dikonfigurasikan dengan betul
+**Alat tidak dipaparkan:**
+- Pastikan penghias `@server.tool()` digunakan
+- Pastikan fungsi alat ditakrifkan sebelum `main()`
+- Sahkan konfigurasi pelayan adalah betul
 
 **Masalah sambungan:**
 - Pastikan pelayan menggunakan pengangkutan stdio dengan betul
-- Semak tiada proses lain mengganggu
-- Semak sintaks arahan Inspector
+- Pastikan tiada proses lain yang mengganggu
+- Sahkan sintaks perintah Inspector
 
 ## Tugasan
 
-Cuba bina pelayan anda dengan lebih kebolehan. Lihat [halaman ini](https://api.chucknorris.io/) untuk, sebagai contoh, menambah alat yang memanggil API. Anda tentukan bagaimana pelayan harus kelihatan. Selamat berseronok :)
+Tambahkan alat setempat pada pelayan anda dan uji dengan beberapa input. Jika anda
+memilih untuk memanggil API luaran, elakkan menghantar data sensitif dan anggap responsnya
+sebagai tidak dipercayai.
 ## Penyelesaian
 
-[Penyelesaian](./solution/README.md) Berikut adalah penyelesaian yang mungkin dengan kod yang berfungsi.
+[Penyelesaian](./solution/README.md) Berikut ialah satu penyelesaian yang mungkin dengan kod yang berfungsi.
 
-## Pengajaran Utama
+## Perkara Utama
 
-Pengajaran utama dari bab ini adalah:
+Perkara utama daripada bab ini adalah seperti berikut:
 
-- Pengangkutan stdio adalah mekanisme yang disyorkan untuk pelayan MCP tempatan.
-- Pengangkutan stdio membolehkan komunikasi lancar antara pelayan MCP dan pelanggan menggunakan aliran input dan output standard.
-- Anda boleh menggunakan kedua-dua Inspector dan Visual Studio Code untuk menggunakan pelayan stdio secara langsung, menjadikan penyahpepijatan dan penyepaduan mudah.
+- Pengangkutan stdio ialah mekanisme yang disyorkan untuk pelayan MCP setempat.
+- Pengangkutan stdio membolehkan komunikasi lancar antara pelayan dan klien MCP menggunakan strim input dan output standard.
+- Anda boleh menggunakan Inspector dan Visual Studio Code untuk menggunakan pelayan stdio secara langsung, sekali gus memudahkan penyahpepijatan dan penyepaduan.
 
-## Contoh
+## Uji pemahaman anda
+
+Di manakah pelayan stdio patut menulis log diagnostik? Gunakan stderr; stdout membawa
+mesej MCP kepada klien.
+
+## Contoh 
 
 - [Kalkulator Java](../samples/java/calculator/README.md)
-- [Kalkulator .Net](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulator .NET](../../../../03-GettingStarted/samples/csharp)
 - [Kalkulator JavaScript](../samples/javascript/README.md)
 - [Kalkulator TypeScript](../samples/typescript/README.md)
 - [Kalkulator Python](../../../../03-GettingStarted/samples/python) 
 
+## Langkah seterusnya
+
+Kini setelah anda mempelajari cara membina pelayan MCP dengan pengangkutan stdio, anda boleh meneroka topik yang lebih lanjutan:
+
+- **Seterusnya**: [Penstriman HTTP dengan MCP (HTTP Boleh Strim)](../06-http-streaming/README.md) - Ketahui mekanisme pengangkutan lain yang disokong untuk pelayan jauh
+- **Lanjutan**: [Amalan Terbaik Keselamatan MCP](../../02-Security/README.md) - Laksanakan keselamatan dalam pelayan MCP anda
+- **Pengeluaran**: [Strategi Penggunaan](../09-deployment/README.md) - Gunakan pelayan anda untuk kegunaan pengeluaran
+
 ## Sumber Tambahan
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Apa Seterusnya
-
-## Langkah Seterusnya
-
-Kini anda telah belajar cara membina pelayan MCP dengan pengangkutan stdio, anda boleh meneroka topik lebih maju:
-
-- **Seterusnya**: [Penstriman HTTP dengan MCP (Streamable HTTP)](../06-http-streaming/README.md) - Pelajari mekanisme pengangkutan lain untuk pelayan jauh
-- **Lanjutan**: [Amalan Terbaik Keselamatan MCP](../../02-Security/README.md) - Laksanakan keselamatan dalam pelayan MCP anda
-- **Produksi**: [Strategi Penggubahan](../09-deployment/README.md) - Gunakan pelayan anda untuk penggunaan produksi
-
-## Sumber Tambahan
-
 - [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Spesifikasi semasa
-- [Dokumentasi SDK MCP](https://github.com/modelcontextprotocol/sdk) - Rujukan SDK untuk semua bahasa
-- [Contoh Komuniti](../../06-CommunityContributions/README.md) - Lebih banyak contoh pelayan dari komuniti
+- [Dokumentasi SDK MCP](https://github.com/modelcontextprotocol) - Rujukan SDK untuk semua bahasa
+- [Contoh Komuniti](../../06-CommunityContributions/README.md) - Lebih banyak contoh pelayan daripada komuniti
 
 ---
 

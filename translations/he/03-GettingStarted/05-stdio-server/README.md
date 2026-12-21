@@ -1,109 +1,66 @@
-# שרת MCP עם טרנספורט stdio
+# שרת MCP עם תעבורת stdio
 
-> **⚠️ עדכון חשוב**: מאז מפרט MCP מ-2025-06-18, הטרנספורט העצמאי SSE (Server-Sent Events) הוכרז כלא מומלץ והוחלף על ידי טרנספורט "HTTP סטרימבילי". מפרט MCP הנוכחי מגדיר שני מנגנוני טרנספורט עיקריים:
-> 1. **stdio** - קלט/פלט סטנדרטי (מומלץ לשרתים מקומיים)
-> 2. **HTTP סטרימבילי** - לשרתים מרוחקים שעשויים להשתמש ב-SSE פנימית
->
-> שיעור זה עודכן כדי להתמקד ב**טרנספורט stdio**, שהוא הגישה המומלצת לרוב יישומי שרת MCP.
+השיעור הזה מתייחס ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-טרנספורט stdio מאפשר לשרתי MCP לתקשר עם לקוחות דרך זרמי הקלט והפלט הסטנדרטיים. זהו המנגנון הנפוץ והמומלץ במפרט MCP הנוכחי, ומספק דרך פשוטה ויעילה לבניית שרתי MCP שניתן לשלב בקלות עם יישומי לקוח מגוונים.
+**רמה:** מתחילים. **הערכת זמן:** 45–90 דקות, לא כולל התקנה.
+**דרישות קדם:** [השרת הראשון שלך](../01-first-server/README.md).
+
+**מסלול:** [הקודם: VS Code](../04-vscode/README.md) |
+[הבא: Streamable HTTP](../06-http-streaming/README.md).
+
+השתמשו ב- **stdio** כאשר לקוח מפעיל תהליך שרת מקומי. השתמשו ב-
+**Streamable HTTP** עבור שרת שמתארח בנפרד, עם אימות
+ואמצעי אבטחה של HTTP. אף אחת מהתעבורות אינה מאובטחת יותר באופן גורף
+או מהירה יותר; בחרו לפי גבולות הפריסה שלכם.
+
+תעבורת stdio מעבירה הודעות MCP דרך הקלט והפלט הסטנדרטיים של תהליך הבן.
+תעבורת HTTP+SSE מדור קודם הוצאה משימוש; אין בכך כדי להוציא משימוש
+תגובות SSE במסגרת Streamable HTTP הנוכחית.
 
 ## סקירה כללית
 
-שיעור זה מכסה כיצד לבנות ולצרוך שרתי MCP באמצעות טרנספורט stdio.
+השיעור הזה מסביר כיצד לבנות שרתי MCP ולצרוך אותם באמצעות תעבורת stdio.
 
-## מטרות הלמידה
+## יעדי למידה
 
-בסיום שיעור זה תוכל/י:
+בסוף השיעור תוכלו:
 
-- לבנות שרת MCP תוך שימוש בטרנספורט stdio.
-- לבצע איתור באגים בשרת MCP באמצעות ה-Inspector.
-- לצרוך שרת MCP באמצעות Visual Studio Code.
-- להבין את מנגנוני הטרנספורט של MCP הנוכחיים ולמה stdio הוא המומלץ.
+- לבנות שרת MCP באמצעות תעבורת stdio.
+- לנפות שגיאות בשרת MCP באמצעות Inspector.
+- להשתמש בשרת MCP באמצעות Visual Studio Code.
+- לבחור ב-stdio עבור תהליך מקומי שמנוהל בידי לקוח, וב-HTTP עבור שרת מתארח.
 
 
-## טרנספורט stdio - איך זה עובד
+## תעבורת stdio — איך היא פועלת
 
-טרנספורט stdio הוא אחד משני הטרנספורטים הסטנדרטיים במפרט MCP
-`2026-07-28`. כך זה עובד:
+תעבורת stdio היא אחת משתי התעבורות התקניות במפרט MCP
+`2026-07-28`. כך היא פועלת:
 
-- **תקשורת פשוטה**: השרת קורא הודעות JSON-RPC מקלט סטנדרטי (`stdin`) ושולח הודעות לפלט סטנדרטי (`stdout`).
-- **מבוסס תהליך**: הלקוח מפעיל את שרת MCP כתהליך משנה.
-- **פורמט הודעה**: ההודעות הן בקשות JSON-RPC בודדות, התראות או תגובות, מופרדות על ידי שורות חדשות.
-- **רישום לוגים**: השרת רשאי לכתוב מחרוזות UTF-8 לזרם השגיאות הסטנדרטי (`stderr`) למטרות רישום.
+- **תקשורת פשוטה**: השרת קורא הודעות JSON-RPC מהקלט הסטנדרטי (`stdin`) ושולח הודעות לפלט הסטנדרטי (`stdout`).
+- **מבוססת תהליך**: הלקוח מפעיל את שרת MCP כתהליך משנה.
+- **פורמט הודעה**: ההודעות הן בקשות, התראות או תגובות JSON-RPC נפרדות, המופרדות באמצעות ירידות שורה.
+- **רישום ביומן**: השרת רשאי לכתוב מחרוזות UTF-8 לזרם השגיאות הסטנדרטי (`stderr`) לצורכי רישום ביומן.
 
 ### דרישות מרכזיות:
-- ההודעות חייבות להיות מופרדות על ידי שורות חדשות וחייבות לא להכיל שורות חדשות מוטמעות
-- השרת אסור שיכתוב ל-`stdout` משהו שאינו הודעת MCP חוקית
-- הלקוח אסור שיכתוב ל-`stdin` של השרת משהו שאינו הודעת MCP חוקית
+- ההודעות חייבות להיות מופרדות בירידות שורה ואסור שיכילו ירידות שורה פנימיות
+- אסור לשרת לכתוב אל `stdout` תוכן שאינו הודעת MCP תקינה
+- אסור ללקוח לכתוב אל `stdin` תוכן שאינו הודעת MCP תקינה
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-בקוד הבא:
-
-- מייבאים את המחלקה `Server` ואת `StdioServerTransport` מ-SDK של MCP
-- יוצרים מופע שרת עם קונפיגורציה וכישורים בסיסיים
-- יוצרים מופע `StdioServerTransport` ומחברים את השרת אליו, מאפשרים תקשורת על פני stdin/stdout
+ה [דוגמת TypeScript](#typescript-stdio-server-example) משתמשת בנקודת הכניסה המודרנית של הגשה במקום בחיבור לחיצת יד מדור קודם.
+במקום בחיבור לחיצת יד מדור קודם.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# צור מופע שרת
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-בקוד הבא:
-
-- יוצרים מופע שרת באמצעות MCP SDK
-- מגדירים כלים באמצעות קישוטים (decorators)
-- משתמשים במנהל ההקשר stdio_server כדי לטפל בטרנספורט
+ה [מעבדת Python](#step-1-create-a-basic-stdio-server) יוצרת `MCPServer`
+(שנקרא `FastMCP` ב-SDK 1.x), רושמת כלים באמצעות מעטרים ומפעילה את
+תעבורת stdio עם `server.run(transport="stdio")`.
 
 ### .NET
+
+קטע זה מגדיר את התעבורה; הדוגמה המלאה שלהלן גם
+מגדירה את המחלקה `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-ההבדל המרכזי מ-SSE הוא ששרתי stdio:
+בניגוד לשרתים המשתמשים בתעבורת HTTP+SSE מדור קודם, שרתי stdio:
 
-- אינם דורשים התקנת שרת רשת או נקודות קצה HTTP
-- מופעלים כתהליכים משנה על ידי הלקוח
-- מתקשרים דרך זרמי stdin/stdout
-- פשוטים יותר ליישום ואיתור באגים
+- אינם דורשים הגדרת שרת אינטרנט או נקודות קצה של HTTP
+- מופעלים כתהליכי משנה בידי הלקוח
+- מתקשרים דרך זרמי stdin/ו-stdout
+- פשוטים יותר למימוש ולניפוי שגיאות
 
 ## תרגיל: יצירת שרת stdio
 
-כדי ליצור את השרת שלנו, עלינו לזכור שתי נקודות:
+כדי ליצור את השרת שלנו, צריך לזכור שני דברים:
 
-- אנחנו צריכים להשתמש בשרת רשת כדי לחשוף נקודות קצה לחיבור ולהודעות.
-## מעבדה: יצירת שרת MCP פשוט ב_stdio_
+- הלקוח מפעיל את השרת כתהליך משנה ומתקשר איתו דרך stdin/ו-stdout, ולכן אין צורך בשרת אינטרנט או בנקודות קצה של HTTP.
+- stdout מיועד להודעות JSON-RPC, ולכן כל הרישום ביומן חייב להתבצע דרך stderr.
 
-במעבדה זו ניצור שרת MCP פשוט באמצעות טרנספורט stdio המומלץ. שרת זה יחשוף כלים שיכולים לקוחות לקרוא באמצעות פרוטוקול Model Context Protocol הסטנדרטי.
+## מעבדה: יצירת שרת MCP פשוט באמצעות stdio
 
-### דרישות מוקדמות
+במעבדה הזאת תיצרו שרת stdio מקומי עם כלים שלקוח MCP יכול להפעיל.
 
-- Python 3.8 או גרסה חדשה יותר
-- MCP Python SDK: `pip install mcp`
+### דרישות קדם
+
+- Python 3.10 ואילך
+- ערכת הפיתוח MCP ל-Python: `pip install "mcp[cli]>=2.3.0,<3"`
 - הבנה בסיסית של תכנות אסינכרוני
 
-נתחיל ביצירת שרת stdio ראשון:
+## הבדלים מרכזיים מגישת SSE שהוצאה משימוש
+
+כאן, הגישה שהוצאה משימוש מתייחסת לתעבורת HTTP+SSE מדור קודם, ולא לפורמט תגובת
+SSE שבו משתמשת Streamable HTTP.
+
+**תעבורת Stdio (תקן נוכחי):**
+
+- מודל פשוט של תהליך משנה — הלקוח מפעיל את השרת כתהליך בן
+- תקשורת באמצעות stdin/ו-stdout, עם הודעות JSON-RPC
+- אין צורך בהגדרת שרת HTTP
+- אין מאזין רשת עבור תהליך השרת המקומי
+- ניפוי שגיאות ופיתוח קלים יותר
+
+**תעבורת HTTP+SSE** (הוצאה משימוש מאז
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
+- נדרש שרת HTTP עם נקודות קצה של SSE
+- הגדרה מורכבת יותר עם תשתית שרת אינטרנט
+- שיקולי אבטחה נוספים עבור נקודות קצה של HTTP
+- הוחלפה כעת ב-Streamable HTTP עבור תרחישים מבוססי אינטרנט
+
+### יצירת שרת עם תעבורת stdio
+
+כדי ליצור את שרת ה-stdio שלנו, עלינו:
+
+1. **לייבא את הספריות הנדרשות** - אנחנו צריכים את רכיבי שרת MCP ואת תעבורת stdio
+2. **ליצור מופע שרת** - להגדיר את השרת ואת היכולות שלו
+3. **להגדיר כלים** - להוסיף את הפונקציונליות שנרצה לחשוף
+4. **להגדיר את התעבורה** - להגדיר תקשורת stdio
+5. **להפעיל את השרת** - להפעיל את השרת ולטפל בהודעות
+
+נבנה את זה שלב אחר שלב:
+
+### שלב 1: יצירת שרת stdio בסיסי
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
 
-# תכנת רישום
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# צור את השרת
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # השתמש בהעברת stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## הבדלים מרכזיים מהגישה המיושנת SSE
-
-**טרנספורט stdio (תקן נוכחי):**
-- מודל תהליך משנה פשוט - הלקוח מפעיל את השרת כתהליך ילד
-- תקשורת דרך stdin/stdout באמצעות הודעות JSON-RPC
-- ללא צורך בהתקנת שרת HTTP
-- ביצועים ואבטחה טובים יותר
-- איתור באגים ופיתוח קלים יותר
-
-**טרנספורט SSE (מיושן מאז MCP 2025-06-18):**
-- דרוש שרת HTTP עם נקודות SSE
-- התקנה מורכבת יותר עם תשתית שרת אינטרנט
-- שיקולי אבטחה נוספים עבור נקודות קצה HTTP
-- כעת מוחלף ב-Streamable HTTP לתרחישי רשת
-
-### יצירת שרת עם טרנספורט stdio
-
-כדי ליצור את שרת stdio שלנו, עלינו:
-
-1. **ייבא את הספריות הדרושות** - אנו זקוקים לרכיבי שרת MCP וטרנספורט stdio
-2. **צור מופע שרת** - הגדר את השרת עם הכישורים שלו
-3. **הגדר כלים** - הוסף את הפונקציונליות שברצונך לחשוף
-4. **הגדר את הטרנספורט** - קונפיגורציית תקשורת stdio
-5. **הפעל את השרת** - התחל את השרת וטפל בהודעות
-
-נבנה זאת שלב אחרי שלב:
-
-### שלב 1: צור שרת stdio בסיסי
-
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# הגדר תיעוד
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# צור את השרת
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### שלב 2: הוסף כלים נוספים
+### שלב 2: הוספת כלים נוספים
+
+הוסיפו את הפונקציות האלה אל `server.py` לפני בלוק ה- `if __name__ == "__main__"`
+. אחרת השרת יופעל לפני שהן יירשמו.
 
 ```python
 @server.tool()
@@ -270,88 +193,72 @@ def get_server_info() -> dict:
 
 ### שלב 3: הפעלת השרת
 
-שמור את הקוד כ`server.py` והפעל אותו משורת הפקודה:
+שמרו את הקוד בשם `server.py` והפעילו אותו משורת הפקודה:
 
 ```bash
 python server.py
 ```
 
-השרת יתחיל ויחכה לקלט מ-stdin. הוא מתקשר באמצעות הודעות JSON-RPC על גבי טרנספורט stdio.
+השרת יופעל וימתין לקלט מ-stdin. הוא מתקשר באמצעות הודעות JSON-RPC דרך תעבורת stdio.
 
-### שלב 4: בדיקה עם ה-Inspector
+### שלב 4: בדיקה באמצעות Inspector
 
-ניתן לבדוק את השרת באמצעות MCP Inspector:
+אפשר לבדוק את השרת באמצעות MCP Inspector:
 
-1. התקן את ה-Inspector: `npx @modelcontextprotocol/inspector`
-2. הפעל את ה-Inspector והצביע אליו על השרת שלך
-3. בדוק את הכלים שיצרת
+1. הפעילו את Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. בחרו בעידן הפרוטוקול **המודרני** והתחברו לשרת שלכם
+3. בדקו את הכלים שיצרתם
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## איתור באגים בשרת stdio שלך
+## ניפוי שגיאות בשרת stdio שלכם
 
 ### שימוש ב-MCP Inspector
 
-MCP Inspector הוא כלי חשוב לאיתור באגים ובדיקת שרתי MCP. כך משתמשים בו עם שרת stdio שלך:
+MCP Inspector הוא כלי שימושי לניפוי שגיאות ולבדיקת שרתי MCP. כך תשתמשו בו עם שרת ה-stdio שלכם:
 
-1. **התקנת ה-Inspector**:
+1. **הפעילו את Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **הפעלת ה-Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **בחרו במצב הפרוטוקול המודרני והתחברו**, ואז בדקו את השרת שלכם:
+   - הציגו את יכולות השרת
+   - בדקו כלים עם פרמטרים שונים
+   - עקבו אחר הודעות JSON-RPC
+   - נפו שגיאות בחיבור
 
-3. **בדוק את השרת שלך**: ה-Inspector מספק ממשק רשת שבו תוכל:
-   - לצפות בכישורי השרת
-   - לבדוק כלים עם פרמטרים שונים
-   - לעקוב אחרי הודעות JSON-RPC
-   - לאתר בעיות חיבור
+אם מרשם ה-npm שלכם אינו מספק את Inspector 2.18.0, עיינו בחלופה של
+[בניית קוד המקור של ה-CLI](../13-mcp-inspector/README.md#installation).
 
 ### שימוש ב-VS Code
 
-ניתן גם לבצע איתור באגים ישירות ב-VS Code:
+Inspector מפעיל תהליך שרת משלו. הפעלת ניפוי שגיאות נפרדת של VS Code
+מפעילה תהליך אחר, ולכן נקודות העצירה שלה לא יצפו בשרת של Inspector.
+השתמשו ביומני stderr או חברו מנפה שגיאות לתהליך שהופעל בידי
+הלקוח.
 
-1. צור קובץ קונפיגורציה ב`.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### עצות נפוצות לניפוי שגיאות
 
-2. הגדר נקודות עצירה בקוד השרת שלך
-3. הפעל את הדיבאגר ובדוק עם ה-Inspector
+- השתמשו ב- `stderr` לרישום ביומן — לעולם אל תכתבו אל `stdout` כי הוא מיועד להודעות MCP
+- ודאו שכל הודעות JSON-RPC מופרדות בירידות שורה
+- בדקו תחילה כלים פשוטים לפני הוספת פונקציונליות מורכבת
+- השתמשו ב-Inspector כדי לאמת את פורמטי ההודעות
 
-### טיפים נפוצים לאיתור באגים
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- השתמש ב-`stderr` לרישום לוגים - לעולם אל תכתוב ל-`stdout` שכן הוא שמור להודעות MCP
-- ודא שכל הודעות JSON-RPC מופרדות בשורות חדשות
-- נסה כלים פשוטים תחילה לפני הוספת פונקציונליות מורכבת
-- השתמש ב-Inspector כדי לוודא את פורמטי ההודעות
+## חיבור שרת ה-stdio שלכם ל-Claude Desktop
 
-## צריכת שרת stdio שלך ב-VS Code
+לאחר שבניתם את שרת MCP stdio שלכם, תוכלו לחבר אותו ל-Claude Desktop
+כמארח נפרד, אם לקוח ה-MCP שלו תומך בגרסת הפרוטוקול של השרת.
+עבור VS Code עם Copilot, פעלו לפי
+[השיעור של VS Code](../04-vscode/README.md) במקום זאת.
 
-ברגע שבנית את שרת stdio שלך, תוכל לשלב אותו עם VS Code לשימוש עם Claude או לקוחות אחרים התומכים ב-MCP.
+### הגדרה
 
-### קונפיגורציה
-
-1. **צור קובץ קונפיגורציה MCP** ב`%APPDATA%\Claude\claude_desktop_config.json` (ווינדוס) או `~/Library/Application Support/Claude/claude_desktop_config.json` (מק):
+1. **הוסיפו רשומת שרת MCP** אל `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) או `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). צרו את הקובץ אם הוא לא קיים, ושמרו על הרשומות הקיימות.
+   החליפו את נתיב הדוגמה בנתיב המוחלט לשרת שלכם:
 
    ```json
    {
@@ -364,78 +271,56 @@ MCP Inspector הוא כלי חשוב לאיתור באגים ובדיקת שרת
    }
    ```
 
-2. **אתחל מחדש את Claude**: סגור ופתח מחדש את Claude לטעינת קונפיגורציית השרת החדשה.
+   הגדירו את `command` לקובץ ההפעלה של Python בסביבה שבה
+   התקנתם את התלויות של השרת. בנתיבי Windows יש להוסיף תווי escape ללוכסנים ההפוכים
+   כמו `\\` ב-JSON.
 
-3. **בדוק את החיבור**: התחל שיחה עם Claude ונסה להשתמש בכלי השרת שלך:
+2. **הפעילו מחדש את Claude**: סגרו את Claude ופתחו אותו מחדש כדי לטעון את הגדרת השרת החדשה.
+
+3. **בדקו את החיבור**: פתחו שיחה עם Claude ונסו להשתמש בכלים של השרת שלכם:
    - "האם תוכל לברך אותי באמצעות כלי הברכה?"
    - "חשב את הסכום של 15 ו-27"
-   - "מהו מידע השרת?"
+   - "מה פרטי השרת?"
 
 ### דוגמת שרת stdio ב-TypeScript
 
-הנה דוגמה מלאה ב-TypeScript כהפניה:
+הפתרון שנמצא במאגר [פתרון TypeScript](solution/typescript/README.md) מממש את ארבעת הכלים האלה. נקודת הכניסה המלאה שלו היא:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// הוסף כלים
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### דוגמת שרת stdio ב-.NET
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -476,123 +363,113 @@ public class Tools
 
 ## סיכום
 
-בשיעור המעודכן הזה למדת כיצד:
+בשיעור המעודכן הזה למדתם כיצד:
 
-- לבנות שרתי MCP באמצעות **טרנספורט stdio** הנוכחי (הגישה המומלצת)
-- להבין מדוע טרנספורט SSE הפך ללא מומלץ לטובת stdio ו-Streamable HTTP
-- ליצור כלים שניתן לקרוא להם על ידי לקוחות MCP
-- לבצע איתור באגים בשרת שלך באמצעות MCP Inspector
-- לשלב את שרת stdio שלך עם VS Code ו-Claude
+- לבנות שרתי MCP מקומיים באמצעות תעבורת **stdio הנוכחית**
+- להבחין בין תעבורת HTTP+SSE שהוצאה משימוש לבין stdio ו-Streamable HTTP
+- ליצור כלים שלקוחות MCP יכולים להפעיל
+- לנפות שגיאות בשרת שלכם באמצעות MCP Inspector
+- לשלב את שרת ה-stdio שלכם עם VS Code ו-Claude
 
-טרנספורט stdio מספק דרך פשוטה, בטוחה ובעלת ביצועים טובים יותר לבניית שרתי MCP לעומת גישת SSE המיושנת. זוהי הדרך המומלצת לרוב יישומי שרת MCP מאז המפרט מ-2025-06-18.
+stdio מונעת פתיחת מאזין HTTP עבור תהליך בן מקומי. היא אינה
+מחליפה הרשאות, תכנון בטוח של כלים או את תעבורת HTTP המודרנית עבור
+פריסות מרוחקות.
 
 
-### .NET
+## תרגיל: בדיקת שרת ה-stdio שלכם
 
-1. נתחיל ביצירת כלים, לשם כך ניצור קובץ *Tools.cs* עם התוכן הבא:
+כעת, לאחר שבניתם את שרת ה-stdio שלכם, נבדוק שהוא פועל כראוי.
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### דרישות קדם
 
-## תרגיל: בדיקת שרת stdio שלך
+1. ודאו ש-Node.js ו-npm זמינים עבור Inspector 2.18.0.
+2. שמרו את קוד השרת בשם `server.py`.
 
-כעת שכבר בנית את שרת stdio שלך, בוא נבדוק שהוא פועל כראוי.
+### בדיקה באמצעות Inspector
 
-### דרישות מוקדמות
-
-1. ודא שהתקנת את MCP Inspector:
+1. **הפעילו את Inspector עם השרת שלכם**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. קוד השרת שלך צריך להיות שמור (למשל כ-`server.py`)
+2. **פתחו את ממשק האינטרנט**, בחרו במצב הפרוטוקול המודרני והתחברו.
 
-### בדיקה עם ה-Inspector
+3. **בדקו את הכלים**: 
+   - נסו את הכלי `get_greeting` עם שמות שונים
+   - בדקו את הכלי `calculate_sum` עם מספרים שונים
+   - הפעילו את הכלי `get_server_info` כדי לראות את המטא-נתונים של השרת
 
-1. **הפעל את ה-Inspector יחד עם השרת**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+4. **עקבו אחר התקשורת**: Inspector מציג את הודעות JSON-RPC המוחלפות בין הלקוח לשרת.
 
-2. **פתח את ממשק הרשת**: Inspector יפתח דפדפן המציג את יכולות השרת.
+### מה אמור להופיע
 
-3. **בדוק את הכלים**: 
-   - נסה את כלי `get_greeting` עם שמות שונים
-   - בדוק את כלי `calculate_sum` עם מספרים מגוונים
-   - קרא לכלי `get_server_info` כדי לראות מטא-נתוני שרת
-
-4. **עקוב אחרי התקשורת**: ה-Inspector מראה את הודעות ה-JSON-RPC המוחלפות בין הלקוח לשרת.
-
-### מה תראה
-
-כאשר השרת שלך יתחיל כהלכה, תראה:
-- יכולות שרת המופיעות ב-Inspector
+כשהשרת מופעל כראוי, אתם אמורים לראות:
+- יכולות השרת המוצגות ב-Inspector
 - כלים זמינים לבדיקה
-- חילופי הודעות JSON-RPC מוצלחים
-- תגובות הכלים מוצגות בממשק
+- החלפות מוצלחות של הודעות JSON-RPC
+- תגובות הכלים המוצגות בממשק
 
 ### בעיות נפוצות ופתרונות
 
-**השרת לא מתחיל:**
-- בדוק שכל התלויות מותקנות: `pip install mcp`
-- אמת תחביר והיסטים של Python
-- חפש הודעות שגיאה בקונסולה
+**השרת לא מופעל:**
+- בדקו שכל התלויות מותקנות: `pip install "mcp[cli]>=2.3.0,<3"`
+- ודאו שתחביר Python וההזחה תקינים
+- חפשו הודעות שגיאה במסוף
 
-**כלים לא מופיעים:**
-- ודא שקישוטי `@server.tool()` קיימים
-- בדוק שהפונקציות לכלים מוגדרות לפני `main()`
-- אמת שהשרת מוגדר כראוי
+**הכלים אינם מופיעים:**
+- ודאו שמעטרי `@server.tool()` קיימים
+- בדקו שפונקציות הכלים מוגדרות לפני `main()`
+- ודאו שהשרת מוגדר כראוי
 
-**בעיות חיבור:**
-- ודא שהשרת משתמש בטרנספורט stdio כראוי
-- בדוק שאין תהליכים אחרים שמפריעים
-- אמת את תחביר הפקודה ל-Inspector
+**בעיות בחיבור:**
+- ודאו שהשרת משתמש כראוי בתעבורת stdio
+- בדקו שאין תהליכים אחרים שמפריעים
+- ודאו שתחביר הפקודה של Inspector תקין
 
-## משימה
+## מטלה
 
-נסה להרחיב את השרת עם יכולות נוספות. ראה [אתר זה](https://api.chucknorris.io/) כדי למשל להוסיף כלי שקורא ל-API. תחליט בעצמך איך השרת ייראה. שיהיה כיף :)
+הוסיפו לשרת שלכם כלי מקומי ובדקו אותו עם כמה קלטים. אם
+תבחרו לקרוא ל-API חיצוני, הימנעו משליחת נתונים רגישים והתייחסו לתגובה שלו
+כאל נתון שאינו מהימן.
 ## פתרון
 
-[פתרון](./solution/README.md) הנה פתרון אפשרי עם קוד עובד.
+[פתרון](./solution/README.md) הנה פתרון אפשרי עם קוד פעיל.
 
-## נקודות עיקריות לזכור
+## נקודות מרכזיות
 
-נקודות העיקריות מפרק זה הן:
+אלה הנקודות המרכזיות מהפרק:
 
-- טרנספורט stdio הוא המנגנון המומלץ לשרתים מקומיים ב-MCP.
-- טרנספורט stdio מאפשר תקשורת חלקה בין שרתי MCP ללקוחות באמצעות זרמי הקלט והפלט הסטנדרטיים.
-- אפשר להשתמש גם ב-Inspector וגם ב-Visual Studio Code כדי לצרוך שרתי stdio ישירות, מה שהופך את איתור הבאגים והאינטגרציה לפשוטים.
+- תעבורת stdio היא המנגנון המומלץ לשרתי MCP מקומיים.
+- תעבורת Stdio מאפשרת תקשורת חלקה בין שרתי MCP ללקוחות באמצעות זרמי הקלט והפלט הסטנדרטיים.
+- אפשר להשתמש הן ב-Inspector והן ב-Visual Studio Code כדי לצרוך שרתי stdio ישירות, וכך לפשט את ניפוי השגיאות ואת האינטגרציה.
+
+## בדקו את הבנתכם
+
+היכן שרת stdio צריך לכתוב יומני אבחון? השתמשו ב-stderr; stdout מעביר
+הודעות MCP ללקוח.
 
 ## דוגמאות 
 
 - [מחשבון Java](../samples/java/calculator/README.md)
-- [מחשבון .Net](../../../../03-GettingStarted/samples/csharp)
+- [מחשבון .NET](../../../../03-GettingStarted/samples/csharp)
 - [מחשבון JavaScript](../samples/javascript/README.md)
 - [מחשבון TypeScript](../samples/typescript/README.md)
 - [מחשבון Python](../../../../03-GettingStarted/samples/python) 
 
+## מה הלאה
+
+כעת, לאחר שלמדתם לבנות שרתי MCP עם תעבורת stdio, תוכלו להעמיק בנושאים מתקדמים יותר:
+
+- **הבא**: [הזרמת HTTP עם MCP (Streamable HTTP)](../06-http-streaming/README.md) - למדו על מנגנון התעבורה הנתמך הנוסף עבור שרתים מרוחקים
+- **מתקדם**: [שיטות מומלצות לאבטחת MCP](../../02-Security/README.md) - הטמיעו אבטחה בשרתי MCP שלכם
+- **ייצור**: [אסטרטגיות פריסה](../09-deployment/README.md) - פרסו את השרתים שלכם לשימוש בסביבת ייצור
+
 ## משאבים נוספים
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## מה הלאה
-
-## צעדים הבאים
-
-אחרי שלמדת כיצד לבנות שרתי MCP עם טרנספורט stdio, תוכל לחקור נושאים מתקדמים יותר:
-
-- **הבא**: [HTTP סטרימינג עם MCP (Streamable HTTP)](../06-http-streaming/README.md) - ללמוד על מנגנון הטרנספורט הנתמך השני לשרתים מרוחקים
-- **מתקדם**: [הנחיות אבטחה ב-MCP](../../02-Security/README.md) - ליישם אבטחה בשרתי MCP שלך
-- **ייצור**: [אסטרטגיות פריסה](../09-deployment/README.md) - לפרוס את השרתים לשימוש ייצור
-
-## משאבים נוספים
-
-- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - מפרט נוכחי
-- [תיעוד MCP SDK](https://github.com/modelcontextprotocol/sdk) - הפניות ל-SDK בכל השפות
-- [דוגמאות קהילתיות](../../06-CommunityContributions/README.md) - דוגמאות שרת נוספות מהקהילה
+- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - המפרט הנוכחי
+- [תיעוד SDK של MCP](https://github.com/modelcontextprotocol) - הפניות ל-SDK בכל השפות
+- [דוגמאות מהקהילה](../../06-CommunityContributions/README.md) - דוגמאות נוספות לשרתים מהקהילה
 
 ---
 

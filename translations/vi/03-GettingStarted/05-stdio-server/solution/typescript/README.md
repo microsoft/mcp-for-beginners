@@ -1,124 +1,74 @@
-# MCP stdio Server - Giải pháp TypeScript
+# Máy chủ stdio TypeScript
 
-> **⚠️ Quan trọng**: Giải pháp này đã được cập nhật để sử dụng **giao thức stdio** theo khuyến nghị của MCP Specification 2025-06-18. Giao thức SSE cũ đã bị ngừng sử dụng.
+Bài học này hướng đến [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Tổng quan
+Chạy một máy chủ MCP cục bộ giao tiếp qua đầu vào và đầu ra tiêu chuẩn.
+Máy chủ lưu trữ khởi chạy máy chủ này dưới dạng tiến trình con và trao đổi các
+yêu cầu và phản hồi JSON-RPC có cấu trúc qua các luồng đó.
 
-Giải pháp TypeScript này minh họa cách xây dựng một máy chủ MCP sử dụng giao thức stdio hiện tại. Giao thức stdio đơn giản hơn, an toàn hơn và mang lại hiệu suất tốt hơn so với phương pháp SSE đã bị ngừng sử dụng.
+## Bạn sẽ học được gì
 
-## Yêu cầu trước
+Khám phá và gọi công cụ bằng phương thức truyền tải stdio.
 
-- Node.js 18+ hoặc phiên bản mới hơn
-- Trình quản lý gói npm hoặc yarn
+## Điều kiện tiên quyết
 
-## Hướng dẫn thiết lập
+Sử dụng Node.js 26.14.0 LTS và SDK mô-đun 2.4.0.
+Mẫu này đi kèm với [bài học về stdio](../../README.md).
 
-### Bước 1: Cài đặt các phụ thuộc
+## Thiết lập và chạy
 
-```bash
-npm install
-```
+Từ thư mục này:
 
-### Bước 2: Xây dựng dự án
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Chạy máy chủ
-
-Máy chủ stdio hoạt động khác so với máy chủ SSE cũ. Thay vì khởi động một máy chủ web, nó giao tiếp thông qua stdin/stdout:
-
-```bash
-npm start
-```
-
-**Quan trọng**: Máy chủ sẽ có vẻ như bị treo - điều này là bình thường! Nó đang chờ các thông điệp JSON-RPC từ stdin.
-
-## Kiểm tra máy chủ
-
-### Phương pháp 1: Sử dụng MCP Inspector (Khuyến nghị)
-
-```bash
 npm run inspector
 ```
 
-Điều này sẽ:
-1. Khởi chạy máy chủ của bạn dưới dạng một tiến trình con
-2. Mở giao diện web để kiểm tra
-3. Cho phép bạn kiểm tra tất cả các công cụ của máy chủ một cách tương tác
+Chọn thời kỳ giao thức hiện đại trong Inspector. Để kiểm tra chỉ bằng CLI:
 
-### Phương pháp 2: Kiểm tra trực tiếp qua dòng lệnh
-
-Bạn cũng có thể kiểm tra bằng cách khởi chạy Inspector trực tiếp:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Các công cụ có sẵn
+Danh sách công cụ bao gồm `add`, `multiply`, `get_greeting`, và `get_server_info`.
+Ví dụ: `add` với `a` được đặt thành `2` và `b` được đặt thành `3` trả về
+`2 + 3 = 5`.
 
-Máy chủ cung cấp các công cụ sau:
+Nếu registry gói của bạn không tìm thấy Inspector 2.18.0, hãy dùng
+[hướng dẫn biên dịch từ mã nguồn](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+để thay thế bằng phương án chỉ dùng CLI.
 
-- **add(a, b)**: Cộng hai số
-- **multiply(a, b)**: Nhân hai số  
-- **get_greeting(name)**: Tạo lời chào cá nhân hóa
-- **get_server_info()**: Lấy thông tin về máy chủ
+Gọi `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, và `get_server_info()`.
+`serveStdio(createServer)` xử lý việc khám phá và các phong bì yêu cầu hiện đại
+(thông tin đi kèm mỗi yêu cầu). SDK bổ sung các trường trên wire `resultType`
+và bộ nhớ đệm để mô tả tính đầy đủ và khả năng tái sử dụng của phản hồi; bên gọi không
+khởi tạo phiên MCP. Thông tin chẩn đoán khi khởi động được ghi ra stderr, không bao giờ ra stdout.
 
-### Kiểm tra với Claude Desktop
+`npm start` chờ dữ liệu đầu vào JSON-RPC và không mở cổng HTTP. Một máy chủ lưu trữ
+thường tự khởi chạy tiến trình này. Hãy dùng máy chủ lưu trữ hỗ trợ `2026-07-28`
+khám phá và cố định phiên bản đó thay vì cho rằng SDK sẽ dùng phiên bản mặc định.
 
-Để sử dụng máy chủ này với Claude Desktop, thêm cấu hình sau vào tệp `claude_desktop_config.json` của bạn:
+## Khắc phục sự cố
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Nếu Inspector không thể khởi chạy máy chủ, hãy kiểm tra xem `npm ci` và `npm run build`
+đã hoàn tất trong thư mục này trước khi thử lại.
 
-## Cấu trúc dự án
+## Kiểm tra mức độ hiểu bài
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Có phải `npm start` mở cổng HTTP không? Không. Máy chủ chờ các thông báo qua stdio.
 
-## Những điểm khác biệt chính so với SSE
+## Tóm tắt
 
-**Giao thức stdio (Hiện tại):**
-- ✅ Thiết lập đơn giản hơn - không cần máy chủ HTTP
-- ✅ An toàn hơn - không có endpoint HTTP
-- ✅ Giao tiếp dựa trên tiến trình con
-- ✅ JSON-RPC qua stdin/stdout
-- ✅ Hiệu suất tốt hơn
+Máy chủ lưu trữ MCP khởi chạy máy chủ dưới dạng tiến trình con và trao đổi thông báo qua stdio.
 
-**Giao thức SSE (Đã ngừng sử dụng):**
-- ❌ Yêu cầu thiết lập máy chủ Express
-- ❌ Cần định tuyến và quản lý phiên phức tạp
-- ❌ Nhiều phụ thuộc hơn (Express, xử lý HTTP)
-- ❌ Cần xem xét thêm về bảo mật
-- ❌ Hiện đã bị ngừng sử dụng trong MCP 2025-06-18
+## Tiếp theo
 
-## Mẹo phát triển
-
-- Sử dụng `console.error()` để ghi nhật ký (không bao giờ sử dụng `console.log()` vì nó ghi vào stdout)
-- Xây dựng với `npm run build` trước khi kiểm tra
-- Kiểm tra với Inspector để gỡ lỗi trực quan
-- Đảm bảo tất cả các thông điệp JSON được định dạng đúng
-- Máy chủ tự động xử lý việc tắt máy an toàn khi nhận SIGINT/SIGTERM
-
-Giải pháp này tuân theo đặc tả MCP hiện tại và minh họa các phương pháp tốt nhất để triển khai giao thức stdio bằng TypeScript.
+Tiếp tục với [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn thông tin chính thức. Đối với các thông tin quan trọng, khuyến nghị sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm cho bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

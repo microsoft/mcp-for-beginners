@@ -1,168 +1,182 @@
-# MCP OAuth2 演示
+# 受 OAuth 保护的 MCP 问候示例
+
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+使用 Java 25 LTS (Temurin 25.0.5.1+2)、Maven 3.9.16、Spring AI 2.1.0，
+以及 MCP Java SDK 2.2.0。可在 [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**阶段 3 · 中级 · 预计 60–120 分钟**, 不包括环境设置、
+下载和云资源配置。请先完成 [模块 02 安全](../../02-Security/README.md)
+和 [简单身份验证](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth 允许客户端获取访问令牌，以访问受保护的资源。此处的
+资源是 MCP 端点，令牌的受众标识该
+端点。此示例使用客户端凭据授权，适用于代表自身行事的程序；
+它不会演示用户登录。
+访问令牌是一个 JSON Web Token (JWT)：一组经过签名的声明，包括
+其颁发者、预期受众和权限。作用域用于标明客户端
+请求的权限。
+
+令牌 <strong>颁发者</strong> 是颁发令牌的授权服务器。
+<strong>持有者令牌</strong> 由客户端出示，用于访问其预期资源，
+因此请妥善保密。受保护资源元数据会告知客户端受保护的
+资源以及授权服务器的位置。
 
 > [!WARNING]
-> 这是一个本地学习示例，不是生产授权服务。它
-> 使用内存中的客户端并在启动时生成新的签名密钥。切勿
-> 在共享、默认或源代码控制的客户端密钥下部署。
+> 这是用于学习的本地机器对机器示例，并非生产级身份
+> 提供程序。客户端和令牌存储在内存中，签名密钥会在
+> 启动时更改。切勿部署共享的或纳入源代码管理的客户端密钥。
 
-## 介绍
+## 你将学到什么
 
-OAuth2 是行业标准的授权协议，实现了不共享凭据的安全访问资源。在 MCP（模型上下文协议）实现中，OAuth2 提供了一种强大方式，验证和授权客户端（例如 AI 代理）访问 MCP 服务器及其工具。
+- 使用 OAuth 客户端凭据授权颁发访问令牌。
+- 使用 RFC 9728 发现受保护资源元数据。
+- 使用 RFC 8707 的 `resource` 参数，为 MCP 资源请求令牌。
+- 验证 MCP 请求中的 JWT 颁发者、受众和 `mcp.access` 作用域。
+- 使用官方 SDK 和持有者身份验证调用真实的 MCP 工具。
 
-本课演示如何使用 Spring Boot 实现 MCP 服务器的 OAuth2 身份验证，这是一种企业和生产部署的常见模式。
+该 `hello` MCP 工具位于 `/mcp`。这里没有会话或启动
+握手。SDK 会为每个请求提供元数据和 HTTP 标头。
 
-## 学习目标
+## 环境设置
 
-到本课结束，您将能够：
-- 理解 OAuth2 如何与 MCP 服务器集成
-- 实现用于令牌发行的 Spring 授权服务器
-- 用基于 JWT 的身份验证保护 MCP 端点
-- 配置客户端凭据流实现机器对机器通信
-
-## 先决条件
-
-- 基本的 Java 和 Spring Boot 知识
-- 熟悉早期模块中的 MCP 概念
-- 已安装 Maven 或 Gradle
-
----
-
-## 项目概览
-
-该项目是一个<strong>最简化的 Spring Boot 应用程序</strong>，同时作为：
-
-* 一个<strong>Spring 授权服务器</strong>（通过 `client_credentials` 流发放 JWT 访问令牌），以及  
-* 一个<strong>资源服务器</strong>（保护其自身的 `/hello` 端点）。
-
-它映射了 [Spring 博客文章 (2025 年 4 月 2 日)](https://spring.io/blog/2025/04/02/mcp-server-oauth2) 中展示的设置。
-
----
-
-## 快速开始（本地）
-
-```bash
-# 使用唯一的本地值，并在可能的情况下将其排除在shell历史之外。
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# 获取令牌
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# 调用受保护的端点
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## 测试 OAuth2 配置
-
-你可以通过以下步骤测试 OAuth2 安全配置：
-
-### 1. 验证服务器是否运行并已加固
-
-```bash
-# 这应返回401未授权，确认OAuth2安全性已启用
-curl -v http://localhost:8081/
-```
-
-### 2. 使用客户端凭据获取访问令牌
-
-```bash
-# 获取并提取完整的令牌响应
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# 或仅提取令牌（需要 jq）
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-在 PowerShell 中，在运行 Maven 之前设置本地密钥：
+在 `05-AdvancedTopics\mcp-oauth2-demo`中打开 PowerShell。将
+`OAUTH_CLIENT_SECRET` 设为唯一的本地值，并避免将其写入源代码
+文件或 Shell 历史记录。在提示符处输入该值：
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` 会列出设置；
+Spring Boot 不会自动加载 `.env` 文件。
+
+```powershell
+mvn clean verify
+```
+
+测试会提供一个临时的本地密钥、启动一个随机本地端口、获取
+令牌，并使用官方 SDK 发现和调用问候工具。
+不会使用 Azure 凭据或外部授权提供程序。
+构建结束时应显示 `BUILD SUCCESS`。如果找不到 Maven 或 Java，
+请安装上述版本并重新打开终端；如果构建失败，
+请先查看 Maven 的首条错误，再执行服务器命令。
+
+## 在本地运行
+
+在此目录中，确保已设置 `OAUTH_CLIENT_SECRET` 后执行：
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. 使用令牌访问受保护端点
+服务绑定到 `127.0.0.1:8081`。MCP 传输仅允许回环
+Host 和 Origin 标头。缺少持有者令牌时会返回 401，并附带一个
+`WWW-Authenticate` 指向受保护资源元数据的质询：
 
-```bash
-# 使用保存的令牌
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# 或者直接使用令牌值
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-返回 "Hello from MCP OAuth2 Demo!" 的成功响应确认 OAuth2 配置运行正常。
+在另一个 PowerShell 终端中，设置相同的本地 `OAUTH_CLIENT_SECRET`,
+值，然后请求令牌，不将其写入文件：
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## 容器构建
+授权服务器会拒绝缺少或不同的资源指示符。
+资源服务器只接受由此演示密钥签名、具有
+配置的颁发者、以 MCP 资源为受众且包含所需作用域的 JWT。
 
-```bash
+`OAuthMcpProtocolTest.java` 展示如何为每个官方
+SDK 请求附加令牌：
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+调用 `client.discover()`, `client.tools().list()`，然后调用
+`client.tool("hello").arguments(Map.of()).call()`。问候内容为
+`Hello from MCP OAuth2 Demo!`；工具结果包含 `resultType: "complete"`.
+资源和提示均为空。
+
+使用相同的内存中 `$token`，通过 Inspector 检查问候内容：
+此可选步骤需要 Node.js **26.14.0** 以及网络连接，以获取
+指定的 Inspector 软件包。
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+明确指定协议时代，并避免将令牌写入文件或提交到源代码
+管理系统。 `--stored-auth-only` 可防止意外触发交互式登录；此
+命令直接提供其持有者令牌，而不使用浏览器 OAuth。
+预期会得到 `Hello from MCP OAuth2 Demo!` 作为已完成工具调用的结果。如果收到
+401，请检查服务器是否正在运行、两个终端是否使用相同密钥，
+以及请求令牌时使用的资源是否为 `http://127.0.0.1:8081/mcp`。完成后使用 Ctrl+C
+停止服务器。
+
+## 检查你是否理解
+
+为什么面向其他 API 的访问令牌在这里不够用？服务器
+会将令牌受众与其自身的 MCP 资源进行比对。本地示例
+会验证这一边界，但不会建立生产级身份服务。
+
+## 容器
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## 生产环境安全
+容器使用 Java 25。发布的主机端口仍仅限回环访问。
+容器运行与 Maven 测试相互独立。请在仍设置了
+的终端中 `OAUTH_CLIENT_SECRET` 运行，并使用 Ctrl+C 停止。
 
-对于生产部署，应使用专门的身份提供者，而非
-此进程内示范授权服务器。将凭据存储在托管的
-密钥库中，定期轮换，使用持久签名密钥，限制范围，
-并设置明确的签发者。切勿将客户端密钥放入源代码、容器
-镜像、部署清单或命令输出。
+完成本地或可选的容器练习后，请在每个 PowerShell 终端中清除变量和
+环境设置：
 
-对于 Azure 容器应用，尽可能将值存储为基于
-Key Vault 的容器应用密钥，然后仅通过
-`OAUTH_CLIENT_SECRET` 环境变量暴露密钥引用。
-
----
-
-## 部署到 **Azure 容器应用**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-入口 FQDN 将成为你的<strong>签发者</strong> (`https://<fqdn>`)。  
-Azure 自动为 `*.azurecontainerapps.io` 提供受信任的 TLS 证书。
+## 生产环境与交互式登录
 
----
+对于交互式客户端，请使用外部 OAuth 2.1 授权服务器，并采用
+授权码加 PKCE、颁发者检查、持久化密钥、短期
+且绑定资源的令牌，以及托管凭据。此示例中的客户端
+凭据授权未实现浏览器登录、PKCE、CIMD 或 DCR。
+动态客户端注册 (DCR) 会向授权服务器注册客户端。
+此演示不会将模型提供程序令牌转发给 MCP 服务器。
+PKCE 将授权码绑定到请求该授权码的客户端；其 S256
+方法使用 SHA-256 哈希函数生成质询。CIMD
+(客户端 ID 元数据文档) 通过已发布的元数据描述客户端。
+关于交互式 [Entra 课程](../mcp-security-entra/README.md) 的流程有更详细的说明。
+请参阅以了解更多详情。
 
-## 集成到 **Azure API 管理**
+如果要更改本地地址，请确保 `DEMO_OAUTH_ISSUER` 和
+`DEMO_OAUTH_RESOURCE` 与令牌请求和元数据中的设置保持一致，并
+检查 HTTP 允许列表。不要将此进程内授权服务器
+作为生产服务对外开放。实时 Entra ID、外部提供程序、Azure 部署
+和容器流程仍需单独进行依赖凭据的验证。
 
-在你的 API 中添加此入站策略：
+请参阅 [当前授权要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
+## 接下来
 
-APIM 将获取 JWKS，并验证每一个请求。
-
----
-
-## 下一步
-
-- [5.4 根上下文](../mcp-root-contexts/README.md)
+**上一课:** [简单身份验证](../../03-GettingStarted/11-simple-auth/README.md) ·
+**下一课:** [Microsoft Entra ID 和 MCP 授权](../mcp-security-entra/README.md).
+此 [Azure 部署设计](./apimoauth.md) 可作为高级内容选学复习。
 
 ---
 

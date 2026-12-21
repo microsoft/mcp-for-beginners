@@ -1,4 +1,20 @@
-# Eseguire questo esempio
+# .NET server Streamable HTTP
+
+Questa lezione è basata sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) con l'SDK ufficiale C# SDK 2.4.1.
+
+Esegui un server di calcolo locale tramite Streamable HTTP.
+
+## Cosa imparerai
+
+Scoprire e chiamare lo strumento di addizione di un server HTTP.
+
+## Prerequisiti
+
+Usa [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) e [Node.js 26.14.0 LTS](https://nodejs.org/) (per Inspector 2.18.0).
+Esegui i comandi qui sotto da questa directory.
+Consulta la [lezione su Streamable HTTP](../../README.md).
+
+L'SDK gestisce richieste senza stato con `server/discover`, metadati di versione e funzionalità per richiesta, e `resultType` campi. Gli attuali client HTTP inviano `Mcp-Method` e, per le chiamate agli strumenti, `Mcp-Name`; non è previsto alcun handshake di inizializzazione né alcuna sessione di protocollo.
 
 ## -1- Installa le dipendenze
 
@@ -12,90 +28,85 @@ dotnet restore
 dotnet run
 ```
 
-## -3- Testa l'esempio
+Per impostazione predefinita, il server si associa a `127.0.0.1:3001` e fornisce MCP tramite Streamable
+HTTP su `/mcp`. L'elenco di host consentiti predefinito ammette solo nomi di loopback e indirizzi
+. Le richieste senza un'intestazione `Origin` vengono accettate; se fornita,
+`Origin` deve corrispondere esattamente allo schema e all'autorità della richiesta. Questa
+demo locale non prevede autenticazione. Aggiungi HTTPS e autorizzazione e configura
+`AllowedHosts` per il nome host della tua distribuzione prima di esporla da remoto.
 
-Avvia un terminale separato prima di eseguire il comando seguente (assicurati che il server sia ancora in esecuzione).
+## -3- Prova l'esempio
 
-Con il server in esecuzione in un terminale, apri un altro terminale ed esegui il seguente comando:
+Apri un terminale separato prima di eseguire il comando qui sotto (e assicurati che il server sia ancora in esecuzione).
+
+Con il server in esecuzione in un terminale, aprine un altro ed esegui il comando seguente:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
-Questo dovrebbe avviare un server web con un'interfaccia visiva che ti permette di testare l'esempio.
+Dovrebbe avviarsi un server web con un'interfaccia visiva che ti consente di provare l'esempio.
 
-> Assicurati che **Streamable HTTP** sia selezionato come tipo di trasporto e che l'URL sia `http://localhost:3001/mcp`.
+> Seleziona **Streamable HTTP** come tipo di trasporto e imposta l'URL su `http://127.0.0.1:3001/mcp`.
 
-Una volta che il server è connesso:
+Una volta connesso il server: 
 
-- prova a elencare gli strumenti e a eseguire `add`, con argomenti 2 e 4, dovresti vedere 6 nel risultato.
-- vai alle risorse e al modello di risorsa e chiama "greeting", inserisci un nome e dovresti vedere un saluto con il nome che hai fornito.
+- prova a elencare gli strumenti ed eseguire `add_numbers`, con gli argomenti 2 e 4, dovresti ottenere 6 come risultato.
+
+> [!NOTE]
+> Il C# metodo viene chiamato `AddNumbers`; l'SDK MCP C# lo pubblica in snake_case come `add_numbers`.
 
 ### Test in modalità CLI
 
-Puoi avviarlo direttamente in modalità CLI eseguendo il seguente comando:
-
-```bash 
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/list
-```
-
-Questo elencherà tutti gli strumenti disponibili nel server. Dovresti vedere il seguente output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "AddNumbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "title": "AddNumbers",
-        "description": "Add two numbers together.",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
-
-Per invocare uno strumento digita:
+Puoi avviarlo direttamente in modalità CLI eseguendo il comando seguente:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/call --tool-name AddNumbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-Dovresti vedere il seguente output:
+L'elenco dovrebbe includere `add_numbers` con input interi `a` e `b`. Le
+risposte complete includono anche `resultType`, `ttlMs`, e `cacheScope`.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
+Per richiamare uno strumento, digita:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
+
+Il risultato dello strumento dovrebbe contenere `3`.
 
 > [!TIP]
-> Di solito è molto più veloce eseguire l'inspector in modalità CLI rispetto al browser.
-> Leggi di più sull'inspector [qui](https://github.com/modelcontextprotocol/inspector).
+> Scopri di più su [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Test automatizzato del protocollo
+
+Da un clone completo del repository, segui [le istruzioni per i test .NET](../../../tests/dotnet/README.md). La suite verifica il rilevamento, l'elenco, `add_numbers`, gli errori per le versioni non supportate, le intestazioni dei metadati HTTP, l'assenza di sessioni di protocollo e il rifiuto di origini non attendibili, host non inclusi nell'elenco e flussi GET autonomi.
+
+Se il tuo registro npm non contiene la versione bloccata di Inspector, le
+istruzioni per i test spiegano come compilare il progetto dal codice sorgente. Mantieni
+`--protocol-era modern` per evitare l'impostazione predefinita legacy della CLI.
+
+## Risoluzione dei problemi
+
+Se Inspector non riesce a connettersi, verifica che il server sia in esecuzione sulla porta 3001 e
+che tu abbia selezionato Streamable HTTP con l'endpoint indicato sopra.
+
+## Verifica la tua comprensione
+
+Questa demo loopback autentica i chiamanti? No. Aggiungi un'autorizzazione adeguata
+e controlli di distribuzione prima di renderla disponibile da remoto.
+
+## Riepilogo
+
+Il server locale gestisce le chiamate allo strumento di calcolo tramite Streamable HTTP.
+
+## Prossimi passi
+
+Continua con [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire l'accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa dovrebbe essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un traduttore umano. Non siamo responsabili per eventuali incomprensioni o interpretazioni errate derivanti dall'uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

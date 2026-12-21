@@ -1,193 +1,120 @@
-# Demo di Streaming HTTP per la Calcolatrice
+# Trasmettere in streaming l'avanzamento dei calcoli tramite HTTP
 
-Questo progetto dimostra lo streaming HTTP utilizzando Server-Sent Events (SSE) con Spring Boot WebFlux. È composto da due applicazioni:
+Questa lezione si basa sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: un servizio web reattivo che esegue calcoli e trasmette i risultati tramite SSE
-- **Calculator Client**: un'applicazione client che consuma l'endpoint di streaming
+Eseguire un server e un client Java che trasmettono in streaming l'avanzamento dei calcoli tramite HTTP.
 
 ## Prerequisiti
 
-- Java 17 o superiore
-- Maven 3.6 o superiore
+Usa Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 e MCP Java SDK 2.2.0.
+Consulta prima la [lezione su Streamable HTTP](../../README.md) per prima.
 
-## Struttura del Progetto
+## Cosa imparerai
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Esporre l'aritmetica come un vero strumento MCP tramite Streamable HTTP.
+- Inviare notifiche di avanzamento prima che un calcolo sia completato.
+- Consumare l'avanzamento trasmesso in streaming e il risultato finale con l'SDK ufficiale.
+- Restituire errori espliciti dello strumento per operazioni non valide.
 
-## Come Funziona
+**Nota sulla versione legacy:** La precedente dimostrazione ad hoc `GET /calculate` SSE è stata
+sostituita da `POST /mcp`. SSE continua a incapsulare una risposta POST in streaming;
+non è un trasporto legacy separato né una connessione GET riprendibile.
 
-1. Il **Calculator Server** espone un endpoint `/calculate` che:
-   - Accetta parametri di query: `a` (numero), `b` (numero), `op` (operazione)
-   - Operazioni supportate: `add`, `sub`, `mul`, `div`
-   - Restituisce Server-Sent Events con il progresso del calcolo e il risultato
+## Configurazione
 
-2. Il **Calculator Client** si connette al server e:
-   - Effettua una richiesta per calcolare `7 * 5`
-   - Consuma la risposta in streaming
-   - Stampa ogni evento sulla console
+Nella directory `calculator-server` :
 
-## Esecuzione delle Applicazioni
-
-### Opzione 1: Usare Maven (Consigliato)
-
-#### 1. Avviare il Calculator Server
-
-Apri un terminale e vai nella directory del server:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Il server partirà su `http://localhost:8080`
+Il server si associa a `127.0.0.1:8080` e consente solo intestazioni Host e Origin di loopback
+. Non richiede una sessione né una procedura di handshake di inizializzazione.
+Questo esempio locale non prevede autenticazione; non esporlo pubblicamente.
 
-Dovresti vedere un output simile a:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+In un altro terminale, dalla `calculator-client`:
 
-#### 2. Eseguire il Calculator Client
-
-Apri un **nuovo terminale** e vai nella directory del client:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Il client si connetterà al server, eseguirà il calcolo e mostrerà i risultati in streaming.
+Su macOS e Linux, usa `/` nei percorsi dei JAR.
 
-### Opzione 2: Usare Java direttamente
+## Come funziona lo streaming
 
-#### 1. Compilare ed eseguire il server:
+`CalculatorController.calculate` è un `@McpTool` metodo.
+`McpSyncNotifier` Il parametro indica a Spring AI di trasmettere in streaming la risposta.
+`notifier.progress` emette notifiche di avanzamento prima che lo strumento restituisca un
+risultato MCP finale. L'SDK gestisce l'incapsulamento HTTP e i metadati delle richieste.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Il client individua il server e chiama:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compilare ed eseguire il client:
+Vedrai `Calculating: 7.0 mul 5.0`, `Calculation complete`, e un risultato finale
+dello strumento contenente `35.0`. Ogni risultato include `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operazioni ed errori
+
+Lo `calculate` strumento richiede un valore numerico `a`, un valore numerico `b`e una `op` stringa:
+`add`, `sub`, `mul`, oppure `div`. La divisione per zero e le operazioni sconosciute producono
+errori dello strumento invece di un risultato positivo `NaN`.
+
+## Test
+
+`mvn clean verify` nel server avvia una porta locale casuale ed esegue un client SDK ufficiale. Verifica il
+rilevamento, l'elenco degli strumenti, tutte e quattro le operazioni,
+gli eventi di avanzamento ordinati, i casi di errore e gli elenchi vuoti di risorse/prompt
+Non sono necessarie credenziali o servizi esterni.
+
+Con il server in esecuzione, controlla lo strumento dalla riga di comando:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Testare il Server Manualmente
+L'era di protocollo esplicita evita il valore predefinito meno recente dell'Inspector per le destinazioni ad hoc
+. Il contenuto finale dello strumento è `35.0`.
 
-Puoi anche testare il server usando un browser o curl:
+Il client usa `127.0.0.1:8080` come endpoint fisso. Se la porta 8080 è
+occupata, arresta l'altro servizio se è tuo, quindi avvia il server. Arresta
+le applicazioni con Ctrl+C nei terminali da cui sono state avviate.
 
-### Usando un browser:
-Visita: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Risoluzione dei problemi
 
-### Usando curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Se il client non riesce a connettersi, verifica che il server sia in esecuzione su
+`127.0.0.1:8080`. Se i comandi Maven non vengono trovati, installa Maven 3.9.16 e
+verifica che sia incluso nel PATH.
 
-## Output Atteso
+## Verifica la comprensione
 
-Quando esegui il client, dovresti vedere un output in streaming simile a:
+Quando riceve il client le notifiche di avanzamento? Durante la richiesta,
+prima del risultato finale dello strumento.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Riepilogo
 
-event:result
-data:35.0
-```
+Il server trasmette in streaming notifiche di avanzamento prima di restituire un risultato dello strumento.
 
-## Operazioni Supportate
+## Prossimi passi
 
-- `add` - Addizione (a + b)
-- `sub` - Sottrazione (a - b)
-- `mul` - Moltiplicazione (a * b)
-- `div` - Divisione (a / b, restituisce NaN se b = 0)
+Continua con [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## Riferimento API
+---
 
-### GET /calculate
-
-**Parametri:**
-- `a` (obbligatorio): Primo numero (double)
-- `b` (obbligatorio): Secondo numero (double)
-- `op` (obbligatorio): Operazione (`add`, `sub`, `mul`, `div`)
-
-**Risposta:**
-- Content-Type: `text/event-stream`
-- Restituisce Server-Sent Events con il progresso del calcolo e il risultato
-
-**Esempio di richiesta:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Esempio di risposta:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Risoluzione dei Problemi
-
-### Problemi Comuni
-
-1. **Porta 8080 già in uso**
-   - Ferma qualsiasi altra applicazione che usa la porta 8080
-   - Oppure cambia la porta del server in `calculator-server/src/main/resources/application.yml`
-
-2. **Connessione rifiutata**
-   - Assicurati che il server sia in esecuzione prima di avviare il client
-   - Verifica che il server sia partito correttamente sulla porta 8080
-
-3. **Problemi con i nomi dei parametri**
-   - Questo progetto include la configurazione Maven del compilatore con il flag `-parameters`
-   - Se riscontri problemi di binding dei parametri, assicurati che il progetto sia compilato con questa configurazione
-
-### Arresto delle Applicazioni
-
-- Premi `Ctrl+C` nel terminale dove è in esecuzione ciascuna applicazione
-- Oppure usa `mvn spring-boot:stop` se stai eseguendo come processo in background
-
-## Tecnologia Utilizzata
-
-- **Spring Boot 3.3.1** - Framework applicativo
-- **Spring WebFlux** - Framework web reattivo
-- **Project Reactor** - Libreria per flussi reattivi
-- **Netty** - Server I/O non bloccante
-- **Maven** - Strumento di build
-- **Java 17+** - Linguaggio di programmazione
-
-## Passi Successivi
-
-Prova a modificare il codice per:
-- Aggiungere altre operazioni matematiche
-- Includere la gestione degli errori per operazioni non valide
-- Aggiungere logging per richieste/risposte
-- Implementare l'autenticazione
-- Aggiungere test unitari
-
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Pur impegnandoci per garantire l’accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un umano. Non ci assumiamo alcuna responsabilità per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

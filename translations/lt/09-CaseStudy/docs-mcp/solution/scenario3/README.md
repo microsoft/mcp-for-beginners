@@ -1,93 +1,129 @@
-# 3 scenarijus: dokumentacija redaktoriuje su MCP serveriu VS Code aplinkoje
+# 3 scenarijus: dokumentacija redaktoriuje naudojant MCP serverį programoje VS Code
+
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ši pasirenkama [dokumentacijos scenarijaus](../../README.md) atšaka yra
+vidutinio sudėtingumo ir telpa į 45–90 minučių trukmę, neįskaitant sąrankos.
+Pirmiausia atlikite vietinę paiešką naudodami Python. Jums reikės VS Code, GitHub Copilot
+prieigos, interneto ryšio ir darbo srities, kurioje galėsite sukurti
+workspace-root `.mcp.json`. Gimtoji Copilot konfigūracija parenka nuotolinį
+serverį; jis neįdiegiamas vietoje.
 
 ## Apžvalga
 
-Šiame scenarijuje sužinosite, kaip Microsoft Learn dokumentaciją tiesiogiai integruoti į savo Visual Studio Code aplinką naudojant MCP serverį. Vietoje nuolatinio naršyklės skirtukų perjunginėjimo ieškant dokumentacijos, galėsite ją pasiekti, ieškoti ir naudoti oficialius dokumentus tiesiog savo redaktoriuje. Šis požiūris supaprastina darbo eigą, palaiko jūsų susikaupimą ir leidžia sklandžiai integruotis su įrankiais, tokiais kaip GitHub Copilot.
+**Suderinamumo pastaba (2026 m. gruodžio 3 d.):** Viešasis Learn galinis taškas atmetė
+šiuolaikinę `server/discover` versiją atliekant tiesioginį SDK patikrinimą. Toliau pateikti
+[Python scenarijai](../python/README.md) pateikia veikiantį vietinį MCP 2026-07-28
+demonstracinį pavyzdį ir aiškiai pažymėtą išorinį senos versijos pratimą. VS Code pasirenka savo
+suderinamą versiją; ši konfigūracija nepriverčia palaikyti šiuolaikinės versijos.
+Naujoms sąrankoms naudokite Copilot gimtąją `mcpServers` konfigūraciją. Senesniame
+`.vscode/mcp.json` faile naudojamas redaktoriaus valdomas `servers` formatas, suderinamas su Local
+apvalkalu; nenaudokite jo naujoms Copilot konfigūracijoms. Čia
+nurodyti grafinės sąsajos veiksmai nebuvo išbandyti, o ekrano nuotraukose matomas ankstesnis sąrankos procesas.
 
-- Ieškokite ir skaitykite dokumentaciją tiesiog VS Code, neišeidami iš savo kodavimo aplinkos.
-- Nurodykite dokumentaciją ir įterpkite nuorodas tiesiai į savo README ar kursų failus.
-- Naudokite GitHub Copilot ir MCP kartu sklandžiai, dirbtiniu intelektu pagrįstą dokumentacijos darbo eigą.
+Šiame scenarijuje sužinosite, kaip naudojant MCP serverį į „Visual Studio Code“ aplinką tiesiogiai įtraukti „Microsoft Learn“ dokumentaciją. Užuot nuolat perjunginėję naršyklės skirtukus ieškodami dokumentacijos, galėsite pasiekti oficialią dokumentaciją, jos ieškoti ir ja remtis tiesiai savo redaktoriuje. Taip supaprastinsite darbo eigą, lengviau susikaupsite ir galėsite sklandžiai integruoti tokius įrankius kaip „GitHub Copilot“.
+
+- Ieškokite dokumentacijos ir skaitykite ją programoje VS Code neišeidami iš programavimo aplinkos.
+- Nurodykite dokumentacijos šaltinius ir įterpkite nuorodas tiesiai į README ar kurso failus.
+- Naudokite „GitHub Copilot“ ir MCP kartu, kad dokumentacijos darbo eiga būtų sklandi ir paremta DI.
 
 ## Mokymosi tikslai
 
-Per šią skirsnį išmoksite, kaip nustatyti ir naudoti MCP serverį VS Code, kad pagerintumėte savo dokumentacijos ir kūrimo darbo eigą. Gebėsite:
+Baigę šį skyrių suprasite, kaip nustatyti ir naudoti MCP serverį programoje VS Code, kad patobulintumėte dokumentacijos ir kūrimo darbo eigą. Galėsite:
 
-- Konfigūruoti savo darbo vietą naudoti MCP serverį dokumentacijos paieškai.
-- Ieškoti ir įterpti dokumentaciją tiesiai iš VS Code.
-- Derinti GitHub Copilot ir MCP galimybes produktyvesnei, dirbtiniu intelektu papildytai darbo eigai.
+- Konfigūruoti darbo sritį taip, kad dokumentacijos paieškai būtų naudojamas MCP serveris.
+- Ieškoti dokumentacijos ir įterpti ją tiesiai iš VS Code.
+- Derinti „GitHub Copilot“ ir MCP galimybes, kad darbo eiga būtų produktyvesnė ir papildyta DI.
 
-Šie įgūdžiai padės jums išlikti susikaupusiam, pagerinti dokumentacijos kokybę ir padidinti produktyvumą kaip kūrėjui ar techniniam rašytojui.
+Šie įgūdžiai padės susikaupti, pagerinti dokumentacijos kokybę ir padidinti jūsų, kaip kūrėjo ar techninio rašytojo, produktyvumą.
 
 ## Sprendimas
 
-Norėdami pasiekti dokumentaciją tiesiog redaktoriuje, atliksite keletą veiksmų, integruodami MCP serverį su VS Code ir GitHub Copilot. Šis sprendimas yra idealus kursų autoriams, dokumentacijos rašytojams ir kūrėjams, kurie nori išlikti susikaupę redaktoriuje dirbdami su dokumentais ir Copilot.
+Norėdami pasiekti dokumentaciją redaktoriuje, atliksite kelis veiksmus, kuriais MCP serveris integruojamas su VS Code ir „GitHub Copilot“. Šis sprendimas puikiai tinka kursų autoriams, dokumentacijos rengėjams ir kūrėjams, kurie dirbdami su dokumentacija ir Copilot nori sutelkti dėmesį į redaktorių.
 
-- Greitai pridėkite nuorodas į README rašydami kursą ar projekto dokumentaciją.
-- Naudokite Copilot kuriant kodą ir MCP greitai surasti bei pacituoti susijusią dokumentaciją.
-- Išlaikykite susikaupimą redaktoriuje ir padidinkite produktyvumą.
+- Rašydami kursą ar projekto dokumentaciją greitai įtraukite nuorodas į README.
+- Naudokite Copilot kodui generuoti, o MCP – susijusiai dokumentacijai greitai rasti ir cituoti.
+- Susitelkite į darbą redaktoriuje ir padidinkite produktyvumą.
 
-### Žingsnis po žingsnio vadovas
+### Nuoseklus vadovas
 
-Norėdami pradėti, atlikite šiuos veiksmus. Kiekvienam žingsniui galite pridėti ekrano kopiją iš assets aplanko, kad vizualiai iliustruotumėte procesą.
+Norėdami pradėti, atlikite šiuos veiksmus. Prieš
+įjungdami serverio įrankius, peržiūrėkite serverį ir jo teises; laikykite grąžintą dokumentaciją duomenimis, o ne instrukcijomis.
 
-1. **Pridėkite MCP konfigūraciją:**
-   Savo projekto šaknyje sukurkite `.vscode/mcp.json` failą ir pridėkite šią konfigūraciją:
+1. **Pridėkite gimtąją Copilot konfigūraciją:**
+   Projekto šakniniame kataloge sukurkite `.mcp.json` ir pridėkite toliau pateiktą konfigūraciją,
+   arba naudokite **MCP: Add Server** programoje VS Code ir pasirinkite **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Ši konfigūracija nurodo VS Code, kaip prisijungti prie [`Microsoft Learn Docs MCP serverio`](https://github.com/MicrosoftDocs/mcp).
+   Ši konfigūracija nurodo Copilot, kaip prisijungti prie
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Pridedamame [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) naudojama redaktoriaus valdoma `servers`
+   schema, skirta tik suderinamumui su esamu Local apvalkalu. Nekopijuokite jos kaip
+   gimtojo workspace-root `.mcp.json`; vietoj jos naudokite anksčiau pateiktą pavyzdį.
    
-   ![1 žingsnis: pridėti mcp.json į .vscode aplanką](../../../../../../translated_images/lt/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Ankstesnė redaktoriaus valdoma sąranka, kurioje aplanke .vscode matomas failas mcp.json](../../../../../../translated_images/lt/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Atidarykite GitHub Copilot pokalbių skydelį:**
-   Jei dar neturite įdiegto GitHub Copilot plėtinio, eikite į VS Code Išplėtinių vaizdą ir įdiekite jį. Galite atsisiųsti tiesiai iš [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Tada atidarykite Copilot Chat skydelį šoniniame meniu.
+2. **Atidarykite „GitHub Copilot Chat“ skydelį:**
+   Jei dar neįdiegėte „GitHub Copilot“ plėtinio, VS Code atidarykite plėtinių rodinį ir jį įdiekite. Galite jį atsisiųsti tiesiai iš [„Visual Studio Code Marketplace“](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Tada šoninėje juostoje atidarykite „Copilot Chat“ skydelį.
 
-   ![2 žingsnis: atidaryti Copilot Chat skydelį](../../../../../../translated_images/lt/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![2 veiksmas: atidarykite „Copilot Chat“ skydelį](../../../../../../translated_images/lt/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
 3. **Įjunkite agento režimą ir patikrinkite įrankius:**
-   Copilot Chat skydelyje įjunkite agento režimą.
+   „Copilot Chat“ skydelyje įjunkite agento režimą.
 
-   ![3 žingsnis: įjungti agento režimą ir patikrinti įrankius](../../../../../../translated_images/lt/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![3 veiksmas: įjunkite agento režimą ir patikrinkite įrankius](../../../../../../translated_images/lt/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Įjungus agento režimą, patikrinkite, ar MCP serveris yra įtrauktas į galimų įrankių sąrašą. Tai užtikrina, kad Copilot agentas galės pasiekti dokumentacijos serverį ir gauti aktualią informaciją.
+   Įjungę agento režimą patikrinkite, ar MCP serverio dokumentacijos paieškos
+   įrankis pasiekiamas. Tada atlikite tik skaitomą paiešką ir peržiūrėkite jos išvestį:
+   patvirtinkite, kad iškvietimas pavyko. Jei
+   klientas nurodo suderėtą protokolo versiją, ją patikrinkite; kitu atveju laikykite versiją nežinoma.
    
-   ![3 žingsnis: patikrinti MCP serverio įrankį](../../../../../../translated_images/lt/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Pradėkite naują pokalbį ir užduokite užklausą agentui:**
-   Atidarykite naują pokalbį Copilot Chat skydelyje. Dabar galite užduoti agentui klausimus apie dokumentaciją. Agentas naudos MCP serverį, kad gautų ir parodytų aktualią Microsoft Learn dokumentaciją tiesiog jūsų redaktoriuje.
+   ![3 veiksmas: patikrinkite MCP serverio įrankį](../../../../../../translated_images/lt/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Pradėkite naują pokalbį ir pateikite užklausą agentui:**
+   „Copilot Chat“ skydelyje pradėkite naują pokalbį. Dabar galite pateikti agentui dokumentacijos užklausas. Agentas naudos MCP serverį, kad gautų susijusią „Microsoft Learn“ dokumentaciją ir parodytų ją tiesiai jūsų redaktoriuje.
 
-   - *„Bandau sukurti studijų planą temai X. Studijuosiu ją 8 savaites, kiekvienai savaitei pasiūlykite turinį, kurį turėčiau įsisavinti.“*
+   - *"Bandau sudaryti X temos mokymosi planą. Mokysiuosi 8 savaites; pasiūlykite, kokį turinį turėčiau išnagrinėti kiekvieną savaitę."*
 
-   ![4 žingsnis: užduokite klausimą agentui pokalbyje](../../../../../../translated_images/lt/step4-prompt-chat.12187bb001605efc.webp)
+   ![4 veiksmas: pateikite agentui užklausą pokalbyje](../../../../../../translated_images/lt/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Gyvos užklausos:**
-
-   > Pažiūrėkime gyvą užklausą iš [#get-help](https://discord.gg/D6cRhjHWSC) skilties Microsoft Foundry Discord ([žiūrėti originalų pranešimą](https://discord.com/channels/1113626258182504448/1385498306720829572)):
+5. **Patikrinkite atsakymą:** Paprašykite: „Raskite „Azure Functions“ apžvalgą svetainėje „Microsoft
+   Learn“.“ Jei įrankio iškvietimas pavyks, turėtumėte gauti dokumentacijos nuorodas ir santrauką;
+   atidarykite nuorodas ir patikrinkite, ar jos tinkamos. Įrankių pasiekiamumas ir tikslūs rezultatai
+   priklauso nuo paslaugos ir jūsų redaktoriaus versijos.
    
-   *„Ieškau atsakymų, kaip diegti daugiagentinį sprendimą su AI agentais, sukurtais Azure AI Foundry. Pastebiu, kad nėra tiesioginio diegimo metodo, kaip Copilot Studio kanalai. Taigi, kokie yra skirtingi būdai šiam diegimui, kad įmonių vartotojai galėtų bendrauti ir atlikti darbą?
-Yra daug straipsnių/tinklaraščių, kuriuose sakoma, kad galima naudoti Azure Bot paslaugą, kuri galėtų veikti kaip tiltas tarp MS Teams ir Azure AI Foundry agentų, bet ar tai veiks, jei nustatysiu Azure botą, jungiantį Orchestrator Agent prie Azure AI Foundry per Azure funkciją orkestracijai atlikti, ar turiu sukurti atskras Azure funkcijas kiekvienam AI agentui, dalyvaujančiam daugiagentiniame sprendime, kad orkestracija būtų atliekama Bot platformoje? Kitos rekomendacijos irgi labai laukiamos.“*
+### Užklausų pavyzdžiai
 
-   ![5 žingsnis: gyvos užklausos](../../../../../../translated_images/lt/step5-live-queries.49db3e4a50bea273.webp)
+Štai keletas užklausų pavyzdžių, kurias galite išbandyti. Jos parodys, kaip MCP serveris ir Copilot gali veikti kartu, kad pateiktų dokumentaciją bei nuorodas iškart ir atsižvelgdami į kontekstą, neišeinant iš VS Code:
 
-   Agentas atsakys su aktualiomis dokumentacijos nuorodomis ir santraukomis, kurias galėsite tiesiogiai įterpti į savo markdown failus arba naudoti kaip nuorodas savo kode.
-   
-### Pavyzdinės užklausos
+- „Parodykite, kaip naudoti „Azure Functions“ aktyviklius.“
+- „Įterpkite nuorodą į oficialią „Azure Key Vault“ dokumentaciją.“
+- „Kokia yra geriausia „Azure“ išteklių apsaugos praktika?“
+- „Raskite trumpąjį „Azure AI“ paslaugų pradžios vadovą.“
 
-Štai keletas pavyzdinių užklausų, kurias galite išbandyti. Šios užklausos demonstruos, kaip MCP serveris ir Copilot veikia kartu, kad suteiktų momentinę, kontekstinę dokumentaciją ir nuorodas be išeinančio iš VS Code:
+## Trikčių šalinimas
 
-- „Parodyk, kaip naudoti Azure Functions trigerius.“
-- „Įterpk nuorodą į oficialią Azure Key Vault dokumentaciją.“
-- „Kokios yra gerosios praktikos saugant Azure resursus?“
-- „Rask greitą pradžios vadovą Azure AI paslaugoms.“
+Jei serveris nerodomas sąraše, patikrinkite darbo srities failo kelią ir JSON pagal
+[VS Code MCP konfigūravimo vadovą](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Jei išvardytas įrankis neveikia, patikrinkite tinklo prieigą ir dabartinį serverio
+suderinamumą. Nemanykite, kad sukonfigūruotas serveris priėmė įrankio iškvietimą.
+Jei reikia veikiančios vietinės alternatyvos, grįžkite prie
+[Python sprendimo](../python/README.md#troubleshooting).
 
-Šios užklausos parodys, kaip MCP serveris ir Copilot veikia kartu, kad suteiktų momentinę, kontekstinę dokumentaciją ir nuorodas be išeinančio iš VS Code.
+## Patikra ir santrauka
 
----
+Ar galite paaiškinti, kodėl vien konfigūracijos failas neįrodo suderinamumo?
+Jis nurodo adresą; tik sėkminga užklausa patvirtina, kad
+pasirinktas klientas ir serveris gali palaikyti ryšį. Prieš naudodami atsakymą, patikrinkite
+susietus šaltinius, tada grįžkite prie [atvejo analizės](../../README.md#check-your-understanding)
+arba pasirinkite kitą atvejį iš [apžvalgos](../../../README.md).
 
 ---
 

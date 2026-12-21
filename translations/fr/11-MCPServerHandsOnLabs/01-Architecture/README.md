@@ -2,11 +2,11 @@
 
 Cette leçon cible [la spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-Il s’agit d’une leçon d’architecture pour [l’application partagée](../solution/README.md),
-et non d’un second serveur autonome.
-Prévoyez 45 à 90 minutes, sans compter l’installation et les téléchargements. Lisez
-d’abord [l’introduction](../00-Introduction/README.md) ; l’exercice hors ligne
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et Inspector facultatif **2.18.0**.
+Il s’agit d’une leçon d’architecture pour l’ [application partagée](../solution/README.md),
+et non d’un deuxième serveur autonome.
+Prévoyez 45 à 90 minutes, sans compter l’installation et les téléchargements. Lisez d’abord l’
+[introduction](../00-Introduction/README.md) ; l’exercice hors ligne
 nécessite également la [configuration de la solution](../solution/README.md#run-without-external-services).
 
 ## Objectifs d’apprentissage
@@ -86,7 +86,6 @@ module `logging` de Python. Il n’envoie pas de notifications de journal MCP : 
 que l’exemple ne dépend pas de l’outil de journalisation obsolète du SDK. Une requête qui
 fournit la clé de métadonnées `io.modelcontextprotocol/logLevel` ne reçoit tout de même aucune
 notification de journal du protocole. Les journaux des opérateurs restent sur stderr afin que stdout contienne le JSON-RPC MCP.
-
 
 ## Exercice
 

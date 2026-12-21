@@ -1,848 +1,129 @@
-# MCP การขนส่งแบบกำหนดเอง - คู่มือการใช้งานขั้นสูง
+# ปรับใช้ทรานสปอร์ตโดยไม่เปลี่ยน MCP
 
-โปรโตคอลบริบทของโมเดล (MCP) มอบความยืดหยุ่นในกลไกการขนส่งโดยอนุญาตให้มีการใช้งานแบบกำหนดเองสำหรับสภาพแวดล้อมองค์กรเฉพาะ คู่มือขั้นสูงนี้จะสำรวจการใช้งานขนส่งแบบกำหนดเองโดยใช้ Azure Event Grid และ Azure Event Hubs เป็นตัวอย่างการใช้งานจริงในการสร้างโซลูชัน MCP ที่ปรับขนาดได้และเนทีฟบนคลาวด์
+บทเรียนนี้มุ่งเน้นที่ [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ใช้ Python **3.13.17** และ `mcp` SDK อย่างเป็นทางการ **2.3.0**, ซึ่งระบุเวอร์ชันตายตัวไว้ใน
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-> **มองไปข้างหน้า:** คู่มือนี้เขียนตาม **MCP Specification 2025-11-25** ซึ่งต้องรักษาการจัดลำดับการสนทนาต่อการสนทนา (ดู โปรโตคอลข้อความ ด้านล่าง) ตัวอย่างรุ่นทดสอบ `2026-07-28` จะตัดการสนทนาระดับโปรโตคอลออกทั้งหมดและต้องการ header `Mcp-Method`/`Mcp-Name` เพื่อให้เกตเวย์และการขนส่งแบบกำหนดเองสามารถกำหนดเส้นทางต่อคำขอแทนที่จะเป็นต่อการสนทนา ดู [มีอะไรเปลี่ยนแปลงใน MCP: ตัวอย่างรุ่นทดสอบ 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)
-
-## บทนำ
-
-แม้การขนส่งมาตรฐานของ MCP (stdio และการสตรีม HTTP) จะรองรับการใช้งานส่วนใหญ่ แต่สภาพแวดล้อมองค์กรมักต้องการกลไกการขนส่งเฉพาะเพื่อเพิ่มความสามารถในการปรับขนาด ความน่าเชื่อถือ และการรวมเข้ากับโครงสร้างพื้นฐานคลาวด์ที่มีอยู่ การขนส่งแบบกำหนดเองช่วยให้ MCP สามารถใช้บริการส่งข้อความเนทีฟบนคลาวด์สำหรับการสื่อสารแบบอะซิงโครนัส สถาปัตยกรรมขับเคลื่อนด้วยเหตุการณ์ และการประมวลผลแบบกระจาย
-
-บทเรียนนี้จะสำรวจการใช้งานขนส่งขั้นสูงโดยอิงตามสเปค MCP ล่าสุด (2025-11-25) บริการส่งข้อความของ Azure และรูปแบบการรวมระบบองค์กรที่ได้รับการยอมรับ
-
-### **สถาปัตยกรรมการขนส่ง MCP**
-
-**จาก MCP Specification (2025-11-25):**
-
-- **การขนส่งมาตรฐาน**: stdio (แนะนำ), สตรีม HTTP (สำหรับกรณีระยะไกล)
-- **การขนส่งแบบกำหนดเอง**: การขนส่งใด ๆ ที่ใช้งานโปรโตคอลแลกเปลี่ยนข้อความ MCP
-- **รูปแบบข้อความ**: JSON-RPC 2.0 พร้อมส่วนขยายเฉพาะสำหรับ MCP
-- **การสื่อสารสองทาง**: ต้องการการสื่อสารแบบดูเพล็กซ์เต็มสำหรับการแจ้งเตือนและการตอบสนอง
+**ขั้นที่ 5 · ระดับสูง · เวลาประมาณ 60–120 นาที**, ไม่รวมการตั้งค่า การดาวน์โหลด
+และการจัดเตรียมระบบคลาวด์ ทำ [โมดูล 09](../../09-CaseStudy/README.md)
+ให้เสร็จ และเตรียม [สภาพแวดล้อมทดสอบในเครื่อง](../README.md#run-and-validate).
+ทรานสปอร์ตทำหน้าที่ส่งข้อความ MCP ระหว่างไคลเอนต์กับเซิร์ฟเวอร์
+นโยบายการจัดการอย่างชัดเจน แทนที่จะปล่อยให้ลองใหม่ไม่รู้จบ
+ข้อความที่เป็นพิษคือข้อความที่ประมวลผลล้มเหลวซ้ำ ๆ และต้องมี
+การดำเนินการแบบ idempotent สามารถทำซ้ำได้โดยไม่ก่อให้เกิดผลเพิ่มเติม
+เหตุการณ์ที่เซิร์ฟเวอร์ส่ง (SSE) เป็นวิธีที่เซิร์ฟเวอร์ใช้ส่งเหตุการณ์ผ่าน HTTP
+JSON-RPC คือรูปแบบข้อความที่ใช้สำหรับคำขอและการตอบกลับ
+คำขอที่มีการไปกลับหลายรอบ (MRTR) ช่วยให้เซิร์ฟเวอร์ขอข้อมูลก่อนที่ไคลเอนต์จะ
+ลองดำเนินการอีกครั้งพร้อมคำตอบ
 
 ## วัตถุประสงค์การเรียนรู้
 
-เมื่อสิ้นสุดบทเรียนขั้นสูงนี้ คุณจะสามารถ:
+- แยกความหมายของ JSON-RPC/และ MCP ออกจากกลไกการส่งข้อมูลของทรานสปอร์ต
+- ติดตั้งใช้งานคิวที่มีขอบเขตจำกัด การจับคู่การตอบกลับ และการล้างข้อมูลเมื่อยกเลิก
+- รักษา metadata ระดับคำขอแต่ละรายการและพฤติกรรมการค้นพบข้อมูลในปัจจุบัน
+- ประเมินการออกแบบ Event Grid/และ Event Hubs โดยไม่แต่งอินเทอร์เฟซ SDK ขึ้นมาเอง
+- เลือกใช้ทรานสปอร์ตมาตรฐานเมื่อไคลเอนต์ที่ทำงานร่วมกันได้ต้องเชื่อมต่อ
 
-- **เข้าใจข้อกำหนดของการขนส่งแบบกำหนดเอง**: ใช้โปรโตคอล MCP บนชั้นขนส่งใด ๆ พร้อมรักษามาตรฐาน
-- **สร้าง Azure Event Grid Transport**: สร้างเซิร์ฟเวอร์ MCP โดยขับเคลื่อนด้วยเหตุการณ์โดยใช้ Azure Event Grid สำหรับความสามารถในการปรับขนาดแบบไม่มีเซิร์ฟเวอร์
-- **ใช้งาน Azure Event Hubs Transport**: ออกแบบโซลูชัน MCP ที่มีอัตราผ่านข้อมูลสูงโดยใช้ Azure Event Hubs สำหรับการสตรีมแบบเรียลไทม์
-- **ประยุกต์ใช้รูปแบบองค์กร**: รวมการขนส่งแบบกำหนดเองกับโครงสร้างพื้นฐานและโมเดลความปลอดภัยของ Azure ที่มีอยู่
-- **จัดการความน่าเชื่อถือของการขนส่ง**: ใช้งานความทนทานของข้อความ การจัดลำดับ และการจัดการข้อผิดพลาดสำหรับกรณีองค์กร
-- **เพิ่มประสิทธิภาพการทำงาน**: ออกแบบโซลูชันการขนส่งสำหรับความต้องการของขนาด ความหน่วง และอัตราผ่านข้อมูล
+## เรียกใช้ตัวอย่าง
 
-## **ข้อกำหนดการขนส่ง**
+ตัวอย่าง [ทรานสปอร์ตคิว](../../../../05-AdvancedTopics/samples/queue_transport.py) สาธิต
+ขอบเขตของแอดapter โดยใช้ `Server` callback ระดับต่ำที่เปิดให้ใช้งานได้
+สตรีมหน่วยความจำของ SDK อย่างเป็นทางการ และ `ClientSession`.
 
-### **ข้อกำหนดหลักจาก MCP Specification (2025-11-25):**
+จาก `05-AdvancedTopics`:
 
-```yaml
-Message Protocol:
-  format: "JSON-RPC 2.0 with MCP extensions"
-  bidirectional: "Full duplex communication required"
-  ordering: "Message ordering must be preserved per session"
-  
-Transport Layer:
-  reliability: "Transport MUST handle connection failures gracefully"
-  security: "Transport MUST support secure communication"
-  identification: "Each session MUST have unique identifier"
-  
-Custom Transport:
-  compliance: "MUST implement complete MCP message exchange"
-  extensibility: "MAY add transport-specific features"
-  interoperability: "MUST maintain protocol compatibility"
+```powershell
+python samples\queue_transport.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-## **การใช้งาน Azure Event Grid Transport**
+ตัวอย่างคิวจะแสดง `echo` เครื่องมือและพิมพ์ `Bounded queue transport`.
+การทดสอบจะแสดงสรุปผลผ่าน/และผลไม่ผ่าน หาก `mcp` ไม่สามารถนำเข้าได้ ให้เปิดใช้งาน
+สภาพแวดล้อมจาก [การตั้งค่าโมดูล](../README.md#run-and-validate).
 
-Azure Event Grid ให้บริการกำหนดเส้นทางเหตุการณ์แบบไม่มีเซิร์ฟเวอร์ซึ่งเหมาะสมกับสถาปัตยกรรม MCP ขับเคลื่อนด้วยเหตุการณ์ ตัวอย่างนี้แสดงวิธีสร้างระบบ MCP ที่ปรับขนาดและแยกชิ้นส่วนได้อย่างยืดหยุ่น
+คิวที่มีขอบเขตจำกัดสองคิวซึ่งเก็บข้อความได้คิวละหนึ่งรายการจะส่งผ่าน `SessionMessage` ออบเจ็กต์ระหว่าง
+ไคลเอนต์กับเซิร์ฟเวอร์ โดย SDK จัดการ ID คำขอ การค้นพบข้อมูล metadata ของเวอร์ชัน สคีมา และซองข้อความตอบกลับ แอดapterจะเริ่มเซิร์ฟเวอร์ในกลุ่มงาน
+และยกเลิก
+รวมถึงรอให้งานดังกล่าวสิ้นสุดเมื่อการเชื่อมต่อปิด การตรวจสอบเพย์โหลด/จำกัดอินพุตสำหรับการสะท้อนกลับไว้ที่ 1,000 อักขระ
+ขีดจำกัดนี้
 
-### **ภาพรวมสถาปัตยกรรม**
+นี่คือทรานสปอร์ตเพื่อการเรียนรู้ที่ทำงาน **ภายในโปรเซสเดียว**, ไม่ใช่รูปแบบข้อมูลบนสายของโบรกเกอร์
+คิวที่คงทน หรือกลไกการอนุญาตแบบกระจาย โดยไม่ได้อ้างว่ารองรับการเชื่อมต่อกับ
+Event Grid, Event Hubs, Kafka หรือ Pulsar แอดapterเครือข่ายจริง
+ต้องจัดลำดับข้อมูลและตรวจสอบเฟรม รวมถึงยืนยันตัวตนของเพียร์แยกต่างหาก
 
-```mermaid
-graph TB
-    Client[ไคลเอ็นต์ MCP] --> EG[Azure Event Grid]
-    EG --> Server[ฟังก์ชันเซิร์ฟเวอร์ MCP]
-    Server --> EG
-    EG --> Client
-    
-    subgraph "บริการ Azure"
-        EG
-        Server
-        KV[Key Vault]
-        Monitor[Application Insights]
-    end
+## รักษาสัญญาการทำงานในปัจจุบัน
+
+คำขอทุกคำขอมีข้อมูลครบในตัวเอง การค้นพบข้อมูลไม่ได้สร้างเซสชัน
+ใช้ `server/discover`เวอร์ชันและความสามารถของไคลเอนต์ต่อคำขอ และ
+`resultType` กับผลลัพธ์ รายการที่คงที่ควรรวมคำใบ้แคชปัจจุบันไว้ด้วย แยกอัตลักษณ์ข้อความของ
+ทรานสปอร์ตออกจาก ID คำขอ JSON-RPC
+
+ส่งการแจ้งเตือนความคืบหน้าและการวินิจฉัยที่ผูกกับคำขอไปพร้อมกับการดำเนินการ
+ต้นทาง ส่งผลลัพธ์ MRTR `input_required` และประมวลผลการลองใหม่ของ
+ไคลเอนต์ แทนที่จะส่ง RPC ย้อนกลับโดยไม่ได้รับการร้องขอ ตรวจสอบสถานะการดำเนินการต่อใด ๆ และอย่าอนุมานสิทธิ์การอนุญาตจากพาร์ทิชันของคิว
+ที่ใช้ดำเนินการต่อ
+
+การส่งมอบแบบอย่างน้อยหนึ่งครั้งของโบรกเกอร์ที่คงทนไม่ได้ทำให้เครื่องมือที่มีผลข้างเคียงทำงานแบบครั้งเดียวพอดี
+กำหนดการทำงานแบบ idempotent ในระดับแอปพลิเคชัน การระงับรายการซ้ำ ระยะเวลาเก็บรักษาที่จำกัด
+กำหนดเวลา การยกเลิก และการจัดการข้อความที่เป็นพิษ การส่งซ้ำ
+หลังเกิดผลลัพธ์ที่ไม่แน่ชัดต้องไม่ทำให้การดำเนินการที่มีค่าใช้จ่ายถูกเรียกซ้ำสองครั้งโดยไม่แจ้งให้ทราบ
+
+## ทางเลือกมาตรฐานผ่าน HTTP
+
+ตัวอย่าง [HTTP](../../../../05-AdvancedTopics/samples/http_server.py) ใช้ทรานสปอร์ต Streamable HTTP อย่างเป็นทางการและการตรวจสอบ Host
+แบบ loopback และ/Origin เรียกใช้จากไดเรกทอรีของโมดูล:
+
+```powershell
+python samples\http_server.py
 ```
 
-### **การใช้งาน C# - Event Grid Transport**
-
-```csharp
-using Azure.Messaging.EventGrid;
-using Microsoft.Extensions.Azure;
-using System.Text.Json;
-
-public class EventGridMcpTransport : IMcpTransport
-{
-    private readonly EventGridPublisherClient _publisher;
-    private readonly string _topicEndpoint;
-    private readonly string _clientId;
-    
-    public EventGridMcpTransport(string topicEndpoint, string accessKey, string clientId)
-    {
-        _publisher = new EventGridPublisherClient(
-            new Uri(topicEndpoint), 
-            new AzureKeyCredential(accessKey));
-        _topicEndpoint = topicEndpoint;
-        _clientId = clientId;
-    }
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        var eventGridEvent = new EventGridEvent(
-            subject: $"mcp/{_clientId}",
-            eventType: "MCP.MessageReceived",
-            dataVersion: "1.0",
-            data: JsonSerializer.Serialize(message))
-        {
-            Id = Guid.NewGuid().ToString(),
-            EventTime = DateTimeOffset.UtcNow
-        };
-        
-        await _publisher.SendEventAsync(eventGridEvent);
-    }
-    
-    public async Task<McpMessage> ReceiveMessageAsync(CancellationToken cancellationToken)
-    {
-        // Event Grid is push-based, so implement webhook receiver
-        // This would typically be handled by Azure Functions trigger
-        throw new NotImplementedException("Use EventGridTrigger in Azure Functions");
-    }
-}
-
-// Azure Function for receiving Event Grid events
-[FunctionName("McpEventGridReceiver")]
-public async Task<IActionResult> HandleEventGridMessage(
-    [EventGridTrigger] EventGridEvent eventGridEvent,
-    ILogger log)
-{
-    try
-    {
-        var mcpMessage = JsonSerializer.Deserialize<McpMessage>(
-            eventGridEvent.Data.ToString());
-        
-        // Process MCP message
-        var response = await _mcpServer.ProcessMessageAsync(mcpMessage);
-        
-        // Send response back via Event Grid
-        await _transport.SendMessageAsync(response);
-        
-        return new OkResult();
-    }
-    catch (Exception ex)
-    {
-        log.LogError(ex, "Error processing Event Grid MCP message");
-        return new BadRequestResult();
-    }
-}
-```
-
-### **การใช้งาน TypeScript - Event Grid Transport**
-
-```typescript
-import { EventGridPublisherClient, AzureKeyCredential } from "@azure/eventgrid";
-import { McpTransport, McpMessage } from "./mcp-types";
-
-export class EventGridMcpTransport implements McpTransport {
-    private publisher: EventGridPublisherClient;
-    private clientId: string;
-    
-    constructor(
-        private topicEndpoint: string,
-        private accessKey: string,
-        clientId: string
-    ) {
-        this.publisher = new EventGridPublisherClient(
-            topicEndpoint,
-            new AzureKeyCredential(accessKey)
-        );
-        this.clientId = clientId;
-    }
-    
-    async sendMessage(message: McpMessage): Promise<void> {
-        const event = {
-            id: crypto.randomUUID(),
-            source: `mcp-client-${this.clientId}`,
-            type: "MCP.MessageReceived",
-            time: new Date(),
-            data: message
-        };
-        
-        await this.publisher.sendEvents([event]);
-    }
-    
-    // รับข้อมูลแบบขับเคลื่อนด้วยเหตุการณ์ผ่าน Azure Functions
-    onMessage(handler: (message: McpMessage) => Promise<void>): void {
-        // การดำเนินการจะใช้ Azure Functions Event Grid trigger
-        // นี่คืออินเทอร์เฟซแนวคิดสำหรับตัวรับ webhook
-    }
-}
-
-// การใช้งาน Azure Functions
-import { app, InvocationContext, EventGridEvent } from "@azure/functions";
-
-app.eventGrid("mcpEventGridHandler", {
-    handler: async (event: EventGridEvent, context: InvocationContext) => {
-        try {
-            const mcpMessage = event.data as McpMessage;
-            
-            // ประมวลผลข้อความ MCP
-            const response = await mcpServer.processMessage(mcpMessage);
-            
-            // ส่งการตอบกลับผ่าน Event Grid
-            await transport.sendMessage(response);
-            
-        } catch (error) {
-            context.error("Error processing MCP message:", error);
-            throw error;
-        }
-    }
-});
-```
-
-### **การใช้งาน Python - Event Grid Transport**
-
-```python
-from azure.eventgrid import EventGridPublisherClient, EventGridEvent
-from azure.core.credentials import AzureKeyCredential
-import asyncio
-import json
-from typing import Callable, Optional
-import uuid
-from datetime import datetime
-
-class EventGridMcpTransport:
-    def __init__(self, topic_endpoint: str, access_key: str, client_id: str):
-        self.client = EventGridPublisherClient(
-            topic_endpoint, 
-            AzureKeyCredential(access_key)
-        )
-        self.client_id = client_id
-        self.message_handler: Optional[Callable] = None
-    
-    async def send_message(self, message: dict) -> None:
-        """Send MCP message via Event Grid"""
-        event = EventGridEvent(
-            data=message,
-            subject=f"mcp/{self.client_id}",
-            event_type="MCP.MessageReceived",
-            data_version="1.0"
-        )
-        
-        await self.client.send(event)
-    
-    def on_message(self, handler: Callable[[dict], None]) -> None:
-        """Register message handler for incoming events"""
-        self.message_handler = handler
-
-# การใช้งาน Azure Functions
-import azure.functions as func
-import logging
-
-def main(event: func.EventGridEvent) -> None:
-    """Azure Functions Event Grid trigger for MCP messages"""
-    try:
-        # แยกวิเคราะห์ข้อความ MCP จากเหตุการณ์ Event Grid
-        mcp_message = json.loads(event.get_body().decode('utf-8'))
-        
-        # ประมวลผลข้อความ MCP
-        response = process_mcp_message(mcp_message)
-        
-        # ส่งการตอบกลับผ่านทาง Event Grid
-        # (การใช้งานจะสร้างไคลเอนต์ Event Grid ใหม่)
-        
-    except Exception as e:
-        logging.error(f"Error processing MCP Event Grid message: {e}")
-        raise
-```
-
-## **การใช้งาน Azure Event Hubs Transport**
-
-Azure Event Hubs ให้ความสามารถในการส่งข้อมูลผ่านสตรีมความเร็วสูงแบบเรียลไทม์สำหรับกรณี MCP ที่ต้องการความหน่วงต่ำและปริมาณข้อความสูง
-
-### **ภาพรวมสถาปัตยกรรม**
-
-```mermaid
-graph TB
-    Client[ลูกค้า MCP] --> EH[Azure Event Hubs]
-    EH --> Server[เซิร์ฟเวอร์ MCP]
-    Server --> EH
-    EH --> Client
-    
-    subgraph "คุณลักษณะของ Event Hubs"
-        Partition[การแบ่งพาร์ติชัน]
-        Retention[การเก็บรักษาข้อความ]
-        Scaling[การปรับขนาดอัตโนมัติ]
-    end
-    
-    EH --> Partition
-    EH --> Retention
-    EH --> Scaling
-```
-
-### **การใช้งาน C# - Event Hubs Transport**
-
-```csharp
-using Azure.Messaging.EventHubs;
-using Azure.Messaging.EventHubs.Producer;
-using Azure.Messaging.EventHubs.Consumer;
-using System.Text;
-
-public class EventHubsMcpTransport : IMcpTransport, IDisposable
-{
-    private readonly EventHubProducerClient _producer;
-    private readonly EventHubConsumerClient _consumer;
-    private readonly string _consumerGroup;
-    private readonly CancellationTokenSource _cancellationTokenSource;
-    
-    public EventHubsMcpTransport(
-        string connectionString, 
-        string eventHubName,
-        string consumerGroup = "$Default")
-    {
-        _producer = new EventHubProducerClient(connectionString, eventHubName);
-        _consumer = new EventHubConsumerClient(
-            consumerGroup, 
-            connectionString, 
-            eventHubName);
-        _consumerGroup = consumerGroup;
-        _cancellationTokenSource = new CancellationTokenSource();
-    }
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        var messageBody = JsonSerializer.Serialize(message);
-        var eventData = new EventData(Encoding.UTF8.GetBytes(messageBody));
-        
-        // Add MCP-specific properties
-        eventData.Properties.Add("MessageType", message.Method ?? "response");
-        eventData.Properties.Add("MessageId", message.Id);
-        eventData.Properties.Add("Timestamp", DateTimeOffset.UtcNow);
-        
-        await _producer.SendAsync(new[] { eventData });
-    }
-    
-    public async Task StartReceivingAsync(
-        Func<McpMessage, Task> messageHandler)
-    {
-        await foreach (PartitionEvent partitionEvent in _consumer.ReadEventsAsync(
-            _cancellationTokenSource.Token))
-        {
-            try
-            {
-                var messageBody = Encoding.UTF8.GetString(
-                    partitionEvent.Data.EventBody.ToArray());
-                var mcpMessage = JsonSerializer.Deserialize<McpMessage>(messageBody);
-                
-                await messageHandler(mcpMessage);
-            }
-            catch (Exception ex)
-            {
-                // Handle deserialization or processing errors
-                Console.WriteLine($"Error processing message: {ex.Message}");
-            }
-        }
-    }
-    
-    public void Dispose()
-    {
-        _cancellationTokenSource?.Cancel();
-        _producer?.DisposeAsync().AsTask().Wait();
-        _consumer?.DisposeAsync().AsTask().Wait();
-        _cancellationTokenSource?.Dispose();
-    }
-}
-```
-
-### **การใช้งาน TypeScript - Event Hubs Transport**
-
-```typescript
-import { 
-    EventHubProducerClient, 
-    EventHubConsumerClient, 
-    EventData 
-} from "@azure/event-hubs";
-
-export class EventHubsMcpTransport implements McpTransport {
-    private producer: EventHubProducerClient;
-    private consumer: EventHubConsumerClient;
-    private isReceiving = false;
-    
-    constructor(
-        private connectionString: string,
-        private eventHubName: string,
-        private consumerGroup: string = "$Default"
-    ) {
-        this.producer = new EventHubProducerClient(
-            connectionString, 
-            eventHubName
-        );
-        this.consumer = new EventHubConsumerClient(
-            consumerGroup,
-            connectionString,
-            eventHubName
-        );
-    }
-    
-    async sendMessage(message: McpMessage): Promise<void> {
-        const eventData: EventData = {
-            body: JSON.stringify(message),
-            properties: {
-                messageType: message.method || "response",
-                messageId: message.id,
-                timestamp: new Date().toISOString()
-            }
-        };
-        
-        await this.producer.sendBatch([eventData]);
-    }
-    
-    async startReceiving(
-        messageHandler: (message: McpMessage) => Promise<void>
-    ): Promise<void> {
-        if (this.isReceiving) return;
-        
-        this.isReceiving = true;
-        
-        const subscription = this.consumer.subscribe({
-            processEvents: async (events, context) => {
-                for (const event of events) {
-                    try {
-                        const messageBody = event.body as string;
-                        const mcpMessage: McpMessage = JSON.parse(messageBody);
-                        
-                        await messageHandler(mcpMessage);
-                        
-                        // อัปเดตจุดตรวจสำหรับการส่งอย่างน้อยหนึ่งครั้ง
-                        await context.updateCheckpoint(event);
-                    } catch (error) {
-                        console.error("Error processing Event Hubs message:", error);
-                    }
-                }
-            },
-            processError: async (err, context) => {
-                console.error("Event Hubs error:", err);
-            }
-        });
-    }
-    
-    async close(): Promise<void> {
-        this.isReceiving = false;
-        await this.producer.close();
-        await this.consumer.close();
-    }
-}
-```
-
-### **การใช้งาน Python - Event Hubs Transport**
-
-```python
-from azure.eventhub import EventHubProducerClient, EventHubConsumerClient
-from azure.eventhub import EventData
-import json
-import asyncio
-from typing import Callable, Dict, Any
-import logging
-
-class EventHubsMcpTransport:
-    def __init__(
-        self, 
-        connection_string: str, 
-        eventhub_name: str,
-        consumer_group: str = "$Default"
-    ):
-        self.producer = EventHubProducerClient.from_connection_string(
-            connection_string, 
-            eventhub_name=eventhub_name
-        )
-        self.consumer = EventHubConsumerClient.from_connection_string(
-            connection_string,
-            consumer_group=consumer_group,
-            eventhub_name=eventhub_name
-        )
-        self.is_receiving = False
-    
-    async def send_message(self, message: Dict[str, Any]) -> None:
-        """Send MCP message via Event Hubs"""
-        event_data = EventData(json.dumps(message))
-        
-        # เพิ่มคุณสมบัติเฉพาะของ MCP
-        event_data.properties = {
-            "messageType": message.get("method", "response"),
-            "messageId": message.get("id"),
-            "timestamp": "2025-01-14T10:30:00Z"  # ใช้เวลาปัจจุบันจริง
-        }
-        
-        async with self.producer:
-            event_data_batch = await self.producer.create_batch()
-            event_data_batch.add(event_data)
-            await self.producer.send_batch(event_data_batch)
-    
-    async def start_receiving(
-        self, 
-        message_handler: Callable[[Dict[str, Any]], None]
-    ) -> None:
-        """Start receiving MCP messages from Event Hubs"""
-        if self.is_receiving:
-            return
-        
-        self.is_receiving = True
-        
-        async with self.consumer:
-            await self.consumer.receive(
-                on_event=self._on_event_received(message_handler),
-                starting_position="-1"  # เริ่มจากจุดเริ่มต้น
-            )
-    
-    def _on_event_received(self, handler: Callable):
-        """Internal event handler wrapper"""
-        async def handle_event(partition_context, event):
-            try:
-                # แยกข้อความ MCP จากเหตุการณ์ Event Hubs
-                message_body = event.body_as_str(encoding='UTF-8')
-                mcp_message = json.loads(message_body)
-                
-                # ประมวลผลข้อความ MCP
-                await handler(mcp_message)
-                
-                # อัปเดตจุดตรวจสอบสำหรับการส่งซ้ำอย่างน้อยหนึ่งครั้ง
-                await partition_context.update_checkpoint(event)
-                
-            except Exception as e:
-                logging.error(f"Error processing Event Hubs message: {e}")
-        
-        return handle_event
-    
-    async def close(self) -> None:
-        """Clean up transport resources"""
-        self.is_receiving = False
-        await self.producer.close()
-        await self.consumer.close()
-```
-
-## **รูปแบบการขนส่งขั้นสูง**
-
-### **ความทนทานและความน่าเชื่อถือของข้อความ**
-
-```csharp
-// Implementing message durability with retry logic
-public class ReliableTransportWrapper : IMcpTransport
-{
-    private readonly IMcpTransport _innerTransport;
-    private readonly RetryPolicy _retryPolicy;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        await _retryPolicy.ExecuteAsync(async () =>
-        {
-            try
-            {
-                await _innerTransport.SendMessageAsync(message);
-            }
-            catch (TransportException ex) when (ex.IsRetryable)
-            {
-                // Log and retry
-                throw;
-            }
-        });
-    }
-}
-```
-
-### **การรวมความปลอดภัยของการขนส่ง**
-
-```csharp
-// Integrating Azure Key Vault for transport security
-public class SecureTransportFactory
-{
-    private readonly SecretClient _keyVaultClient;
-    
-    public async Task<IMcpTransport> CreateEventGridTransportAsync()
-    {
-        var accessKey = await _keyVaultClient.GetSecretAsync("EventGridAccessKey");
-        var topicEndpoint = await _keyVaultClient.GetSecretAsync("EventGridTopic");
-        
-        return new EventGridMcpTransport(
-            topicEndpoint.Value.Value,
-            accessKey.Value.Value,
-            Environment.MachineName
-        );
-    }
-}
-```
-
-### **การตรวจสอบและการสังเกตการณ์ของการขนส่ง**
-
-```csharp
-// Adding telemetry to custom transports
-public class ObservableTransport : IMcpTransport
-{
-    private readonly IMcpTransport _transport;
-    private readonly ILogger _logger;
-    private readonly TelemetryClient _telemetryClient;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        using var activity = Activity.StartActivity("MCP.Transport.Send");
-        activity?.SetTag("transport.type", "EventGrid");
-        activity?.SetTag("message.method", message.Method);
-        
-        var stopwatch = Stopwatch.StartNew();
-        
-        try
-        {
-            await _transport.SendMessageAsync(message);
-            
-            _telemetryClient.TrackDependency(
-                "EventGrid",
-                "SendMessage",
-                DateTime.UtcNow.Subtract(stopwatch.Elapsed),
-                stopwatch.Elapsed,
-                true
-            );
-        }
-        catch (Exception ex)
-        {
-            _telemetryClient.TrackException(ex);
-            throw;
-        }
-    }
-}
-```
-
-## **สถานการณ์การรวมระบบองค์กร**
-
-### **สถานการณ์ที่ 1: การประมวลผล MCP แบบกระจาย**
-
-การใช้ Azure Event Grid สำหรับการแจกจ่ายคำขอ MCP ข้ามโหนดการประมวลผลหลายตัว:
-
-```yaml
-Architecture:
-  - MCP Client sends requests to Event Grid topic
-  - Multiple Azure Functions subscribe to process different tool types
-  - Results aggregated and returned via separate response topic
-  
-Benefits:
-  - Horizontal scaling based on message volume
-  - Fault tolerance through redundant processors
-  - Cost optimization with serverless compute
-```
-
-### **สถานการณ์ที่ 2: การสตรีม MCP แบบเรียลไทม์**
-
-การใช้ Azure Event Hubs สำหรับการโต้ตอบ MCP ด้วยความถี่สูง:
-
-```yaml
-Architecture:
-  - MCP Client streams continuous requests via Event Hubs
-  - Stream Analytics processes and routes messages
-  - Multiple consumers handle different aspect of processing
-  
-Benefits:
-  - Low latency for real-time scenarios
-  - High throughput for batch processing
-  - Built-in partitioning for parallel processing
-```
-
-### **สถานการณ์ที่ 3: สถาปัตยกรรมการขนส่งแบบไฮบริด**
-
-การผสมผสานการขนส่งหลายแบบสำหรับกรณีใช้งานที่แตกต่างกัน:
-
-```csharp
-public class HybridMcpTransport : IMcpTransport
-{
-    private readonly IMcpTransport _realtimeTransport; // Event Hubs
-    private readonly IMcpTransport _batchTransport;    // Event Grid
-    private readonly IMcpTransport _fallbackTransport; // HTTP Streaming
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        // Route based on message characteristics
-        var transport = message.Method switch
-        {
-            "tools/call" when IsRealtime(message) => _realtimeTransport,
-            "resources/read" when IsBatch(message) => _batchTransport,
-            _ => _fallbackTransport
-        };
-        
-        await transport.SendMessageAsync(message);
-    }
-}
-```
-
-## **การเพิ่มประสิทธิภาพประสิทธิภาพ**
-
-### **การจัดกลุ่มข้อความสำหรับ Event Grid**
-
-```csharp
-public class BatchingEventGridTransport : IMcpTransport
-{
-    private readonly List<McpMessage> _messageBuffer = new();
-    private readonly Timer _flushTimer;
-    private const int MaxBatchSize = 100;
-    
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        lock (_messageBuffer)
-        {
-            _messageBuffer.Add(message);
-            
-            if (_messageBuffer.Count >= MaxBatchSize)
-            {
-                _ = Task.Run(FlushMessages);
-            }
-        }
-    }
-    
-    private async Task FlushMessages()
-    {
-        List<McpMessage> toSend;
-        lock (_messageBuffer)
-        {
-            toSend = new List<McpMessage>(_messageBuffer);
-            _messageBuffer.Clear();
-        }
-        
-        if (toSend.Any())
-        {
-            var events = toSend.Select(CreateEventGridEvent);
-            await _publisher.SendEventsAsync(events);
-        }
-    }
-}
-```
-
-### **กลยุทธ์แบ่งพาร์ติชันสำหรับ Event Hubs**
-
-```csharp
-public class PartitionedEventHubsTransport : IMcpTransport
-{
-    public async Task SendMessageAsync(McpMessage message)
-    {
-        // Partition by client ID for session affinity
-        var partitionKey = ExtractClientId(message);
-        
-        var eventData = new EventData(JsonSerializer.SerializeToUtf8Bytes(message))
-        {
-            PartitionKey = partitionKey
-        };
-        
-        await _producer.SendAsync(new[] { eventData });
-    }
-}
-```
-
-## **การทดสอบการขนส่งแบบกำหนดเอง**
-
-### **การทดสอบหน่วยด้วย Test Doubles**
-
-```csharp
-[Test]
-public async Task EventGridTransport_SendMessage_PublishesCorrectEvent()
-{
-    // Arrange
-    var mockPublisher = new Mock<EventGridPublisherClient>();
-    var transport = new EventGridMcpTransport(mockPublisher.Object);
-    var message = new McpMessage { Method = "tools/list", Id = "test-123" };
-    
-    // Act
-    await transport.SendMessageAsync(message);
-    
-    // Assert
-    mockPublisher.Verify(
-        x => x.SendEventAsync(
-            It.Is<EventGridEvent>(e => 
-                e.EventType == "MCP.MessageReceived" &&
-                e.Subject == "mcp/test-client"
-            )
-        ),
-        Times.Once
-    );
-}
-```
-
-### **การทดสอบการรวมกับ Azure Test Containers**
-
-```csharp
-[Test]
-public async Task EventHubsTransport_IntegrationTest()
-{
-    // Using Testcontainers for integration testing
-    var eventHubsContainer = new EventHubsContainer()
-        .WithEventHub("test-hub");
-    
-    await eventHubsContainer.StartAsync();
-    
-    var transport = new EventHubsMcpTransport(
-        eventHubsContainer.GetConnectionString(),
-        "test-hub"
-    );
-    
-    // Test message round-trip
-    var sentMessage = new McpMessage { Method = "test", Id = "123" };
-    McpMessage receivedMessage = null;
-    
-    await transport.StartReceivingAsync(msg => {
-        receivedMessage = msg;
-        return Task.CompletedTask;
-    });
-    
-    await transport.SendMessageAsync(sentMessage);
-    await Task.Delay(1000); // Allow for message processing
-    
-    Assert.That(receivedMessage?.Id, Is.EqualTo("123"));
-}
-```
-
-## **แนวทางปฏิบัติที่ดีที่สุดและแนวทาง**
-
-### **หลักการออกแบบการขนส่ง**
-
-1. **ความซ้ำซ้อน (Idempotency)**: ตรวจสอบให้แน่ใจว่าการประมวลผลข้อความสามารถทำซ้ำได้โดยไม่เกิดผลข้างเคียงสำหรับการจัดการข้อความซ้ำ
-2. **การจัดการข้อผิดพลาด**: ใช้งานการจัดการข้อผิดพลาดครบวงจรและคิวจดหมายตาย
-3. **การตรวจสอบ**: เพิ่มเทเลเมทรีและการตรวจสุขภาพอย่างละเอียด
-4. **ความปลอดภัย**: ใช้ managed identities และการเข้าถึงแบบน้อยที่สุด
-5. **ประสิทธิภาพ**: ออกแบบตามความต้องการของคุณในเรื่องความหน่วงและอัตราผ่านข้อมูล
-
-### **คำแนะนำเฉพาะ Azure**
-
-1. **ใช้ Managed Identity**: หลีกเลี่ยงการใช้สตริงการเชื่อมต่อในสภาพแวดล้อมการผลิต
-2. **ใช้งาน Circuit Breakers**: ป้องกันปัญหาบริการ Azure ขัดข้อง
-3. **ติดตามค่าใช้จ่าย**: ตรวจสอบปริมาณข้อความและค่าใช้จ่ายการประมวลผล
-4. **วางแผนสำหรับการปรับขนาด**: ออกแบบการแบ่งพาร์ติชันและกลยุทธ์ปรับขนาดตั้งแต่เนิ่น ๆ
-5. **ทดสอบอย่างละเอียด**: ใช้ Azure DevTest Labs สำหรับการทดสอบอย่างครบถ้วน
-
-## **สรุป**
-
-การขนส่ง MCP แบบกำหนดเองช่วยเสริมสร้างสถานการณ์องค์กรที่ทรงพลังโดยใช้บริการส่งข้อความของ Azure ด้วยการใช้งาน Event Grid หรือ Event Hubs เป็นการขนส่ง คุณสามารถสร้างโซลูชัน MCP ที่ปรับขนาดได้ น่าเชื่อถือ และรวมเข้ากับโครงสร้างพื้นฐาน Azure ที่มีอยู่ได้อย่างราบรื่น
-
-ตัวอย่างที่ให้แสดงรูปแบบที่พร้อมใช้งานในการผลิตสำหรับการใช้งานขนส่งแบบกำหนดเองในขณะที่ยังคงรักษามาตรฐานโปรโตคอล MCP และแนวทางปฏิบัติที่ดีที่สุดของ Azure
-
-## **ทรัพยากรเพิ่มเติม**
-
-- [MCP Specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/)
-- [เอกสาร Azure Event Grid](https://docs.microsoft.com/azure/event-grid/)
-- [เอกสาร Azure Event Hubs](https://docs.microsoft.com/azure/event-hubs/)
-- [Azure Functions Event Grid Trigger](https://docs.microsoft.com/azure/azure-functions/functions-bindings-event-grid)
-- [Azure SDK สำหรับ .NET](https://github.com/Azure/azure-sdk-for-net)
-- [Azure SDK สำหรับ TypeScript](https://github.com/Azure/azure-sdk-for-js)
-- [Azure SDK สำหรับ Python](https://github.com/Azure/azure-sdk-for-python)
-
----
-
-> *คู่มือนี้เน้นรูปแบบการใช้งานจริงสำหรับระบบ MCP ในการผลิต โปรดยืนยันการใช้งานการขนส่งตามข้อกำหนดเฉพาะของคุณและข้อจำกัดของบริการ Azure เสมอ*
-> **มาตรฐานปัจจุบัน**: คู่มือนี้สะท้อนข้อกำหนดการขนส่งและรูปแบบการขนส่งขั้นสูงสำหรับสภาพแวดล้อมองค์กรใน [MCP Specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/)
-
-
-## ต่อไป
-- [6. การสนับสนุนจากชุมชน](../../06-CommunityContributions/README.md)
+คำขอ POST ปัจจุบันจะส่ง `Mcp-Method` และ `Mcp-Name` เมื่อจำเป็น
+`MCP-Protocol-Version` และ metadata ใน body ต้องสอดคล้องกัน สตรีม GET, ID เหตุการณ์ SSE,
+การส่งซ้ำ `Last-Event-ID` และเฮดเดอร์เซสชันของโปรโตคอลไม่ได้เป็นส่วนหนึ่งของ
+ทรานสปอร์ตปัจจุบัน การแจ้งเตือนการเปลี่ยนแปลงที่มีอายุยาวจะใช้สตรีม POST ที่เลือกเปิดใช้
+`subscriptions/listen` ไว้
+
+เซิร์ฟเวอร์คำนวณเลขคณิตในเครื่องนี้ไม่มีการยืนยันตัวตนโดยเจตนาและไม่มีข้อมูล
+ที่มีการปกป้อง ใช้ตัวอย่าง [OAuth](../mcp-oauth2-demo/README.md) ก่อน
+ออกแบบการติดตั้งใช้งานระยะไกลที่มีการปกป้อง
+
+## แบบฝึกหัดการออกแบบ Event Grid และ Event Hubs
+
+คงปลายทาง MCP มาตรฐานไว้ที่ขอบระบบ และใช้โบรกเกอร์อยู่เบื้องหลังเครื่องมือ
+เว้นแต่ทั้งไคลเอนต์และเซิร์ฟเวอร์ตั้งใจจะติดตั้งทรานสปอร์ตแบบกำหนดเองเดียวกัน
+วิธีนี้ช่วยรักษาความสามารถในการทำงานร่วมกันของไคลเอนต์ และแยกความหมายของการส่งข้อมูลผ่านโบรกเกอร์
+ออกจากพฤติกรรมของโปรโตคอล
+
+สำหรับ Event Grid ให้กำหนดวิธีที่ webhook ใช้ตอบรับการรับข้อมูลแยกจากการทำงานของเครื่องมือที่เสร็จสมบูรณ์
+วิธีตรวจจับเหตุการณ์ซ้ำ และตำแหน่งที่สามารถเรียกดูคำตอบได้
+สำหรับ Event Hubs ให้กำหนดคีย์พาร์ทิชัน จุดตรวจสอบของผู้ใช้ข้อมูล
+ลำดับ และระยะเวลาเก็บรักษา สำหรับทั้งสองแบบ ให้ใช้ข้อมูลรับรองที่มีการจัดการ สิทธิ์เท่าที่จำเป็น
+การเข้ารหัส telemetry ที่ปลอดภัย และการอนุญาตแยกตามการดำเนินการ
+
+ทดสอบการส่งข้อมูลผิดลำดับ การส่งข้อมูลซ้ำ ข้อความขนาดใหญ่เกินกำหนด
+การยกเลิก คำขอหมดอายุ และคำตอบที่สูญหาย วัดเวลาแฝงและความยาวคิว
+ภายใต้ปริมาณงานที่มีขอบเขตจำกัด การทดสอบของตัวอย่างคิวไม่ได้ยืนยันการส่งข้อมูลจริงผ่าน
+โบรกเกอร์ Azure การติดตั้งใช้งาน หรือประสิทธิภาพ สิ่งเหล่านี้ต้องใช้ทรัพยากรที่จัดเตรียมไว้
+และการทดสอบแยกต่างหาก
+
+## ตรวจสอบและทบทวน
+
+ตัวอย่างคิวที่ทำงานภายในโปรเซสเดียวให้การส่งข้อมูลที่คงทนหรือไม่ ไม่ให้ คิวที่มีขอบเขตจำกัดของตัวอย่างนี้
+สาธิตการแลกเปลี่ยนข้อความและการล้างข้อมูลภายในโปรเซสเดียว แอดapterแบบกระจาย
+ต้องมีการยืนยันตัวตน การส่งข้อมูล และพฤติกรรมการเล่นซ้ำที่ตรวจสอบแยกต่างหาก
+พร้อมรักษาสัญญาการทำงานของคำขอและการตอบกลับ MCP
+
+## เอกสารอ้างอิง
+
+- [ข้อกำหนดของทรานสปอร์ต](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## ขั้นต่อไป
+
+**ก่อนหน้า:** [วิศวกรรมบริบท](../mcp-contextengineering/README.md) ·
+**ถัดไป:** [คุณลักษณะของโปรโตคอล](../mcp-protocol-features/README.md).
 
 ---
 

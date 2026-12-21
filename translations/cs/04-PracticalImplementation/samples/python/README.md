@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python Implementace
+# Praktický server a klient v Pythonu
 
-Tento repozitář obsahuje Python implementaci Model Context Protocolu (MCP), která ukazuje, jak vytvořit serverovou i klientskou aplikaci komunikující pomocí standardu MCP.
+Tato lekce je určena pro [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Přehled
+Použijte CPython `3.13.17`, oficiální `mcp` SDK `2.3.0`a pytest `9.2.0`.
+Toto je jedna z možností v [lekci praktické implementace](../../README.md):
+Na lekci si vyhraďte 60–120 minut, bez přípravy a stahování. Měli byste
+umět spouštět Python a rozumět nástrojům a prostředkům.
+Spustíte klienta, vysledujete volání nástroje a rozlišíte prompt od
+odpovědi modelu.
+SDK je knihovna pro vytváření aplikací MCP. Šablona prostředku
+popisuje skupinu adres prostředků, například `greeting://{name}`.
 
-Implementace MCP se skládá ze dvou hlavních částí:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) zpřístupňuje tyto funkce:
 
-1. **MCP Server (`server.py`)** – Server, který zpřístupňuje:
-   - **Nástroje**: Funkce, které lze volat vzdáleně
-   - **Zdroje**: Data, která lze získat
-   - **Výzvy**: Šablony pro generování výzev pro jazykové modely
+| Typ | Název nebo URI | Účel |
+| --- | --- | --- |
+| Nástroj | `completion` | Vrátí simulovanou odpověď z `demo-model` |
+| Nástroj | `add` | Sečte dvě celá čísla |
+| Prostředek | `models://` | Popíše místní demonstrační model |
+| Šablona prostředku | `greeting://{name}` | Vrátí personalizovaný pozdrav |
+| Prompt | `review_code` | Vytvoří prompt pro kontrolu kódu |
 
-2. **MCP Klient (`client.py`)** – Klientská aplikace, která se připojuje k serveru a využívá jeho funkce
+Není kontaktován žádný poskytovatel modelu. Parametry teploty a počtu tokenů jsou
+pouze ilustrativní vstupy, nikoli důkaz skutečného generování nebo používání modelu.
+Tokeny jsou části textu používané modelem; teplota obvykle ovlivňuje
+míru rozmanitosti odpovědí modelu. Toto nastavení simulaci nijak nemění.
 
-## Funkce
+## Instalace a spuštění
 
-Tato implementace demonstruje několik klíčových funkcí MCP:
-
-### Nástroje
-- `completion` – Generuje textová dokončení z AI modelů (simulováno)
-- `add` – Jednoduchá kalkulačka, která sčítá dvě čísla
-
-### Zdroje
-- `models://` – Vrací informace o dostupných AI modelech
-- `greeting://{name}` – Vrací personalizovaný pozdrav pro zadané jméno
-
-### Výzvy
-- `review_code` – Generuje výzvu pro kontrolu kódu
-
-## Instalace
-
-Pro použití této MCP implementace nainstalujte požadované balíčky:
+V tomto adresáři použijte cílový interpret Pythonu:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Spuštění serveru a klienta
-
-### Spuštění serveru
-
-Spusťte server v jednom terminálovém okně:
-
-```powershell
-python server.py
-```
-
-Server lze také spustit v režimu vývoje pomocí MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Nebo jej nainstalovat do Claude Desktop (pokud je k dispozici):
-
-```powershell
-mcp install server.py
-```
-
-### Spuštění klienta
-
-Spusťte klienta v jiném terminálovém okně:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Tím se připojíte k serveru a vyzkoušíte všechny dostupné funkce.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) spustí a ukončí vlastní podproces serveru pomocí
+stejného interpretu Pythonu. Nespouštějte jiný server v samostatném terminálu.
+Vypíše JSON obsahující zjištěnou verzi, názvy nástrojů, součet, `12`,
+simulované dokončení, popis modelu, pozdrav a prompt ke kontrole.
+Například vyhledejte `"sum": "12"` a `"greeting": "Hello, MCP Explorer!"`.
 
-### Použití klienta
+Pokud je aktivace blokována, spusťte
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+a potom `.\.venv\Scripts\python.exe client.py` bez aktivace. Pro
+níže uvedené testy použijte stejný interpret. Pokud se import nezdaří, zkontrolujte, zda instalace proběhla pro interpret, kterým spouštíte klienta.
+stejný interpret
 
-Klient (`client.py`) demonstruje všechny schopnosti MCP:
+**Omezení systému Windows:** Během testování s Pythonem vypršel časový limit zjišťování
+`3.13.14` a `mcp` `2.3.0`. Výše uvedené nastavení zabrání ukládání výstupu klienta do vyrovnávací paměti, ale
+SDK nepředává `PYTHONUNBUFFERED` podprocesu serveru. Chcete-li vypnout ukládání výstupu
+tohoto procesu do vyrovnávací paměti, výslovně nastavte `env={"PYTHONUNBUFFERED": "1"}` v
+`StdioServerParameters` nebo přidejte `-u` před skript serveru v argumentech Pythonu
+. Žádná z těchto změn není ověřenou opravou časových limitů stránkování.
+
+Chcete-li umožnit jinému klientovi stdio spustit server, nastavte `python server.py`.
+Přímé spuštění tohoto příkazu čeká na zprávy MCP přes standardní
+vstup/výstup (stdio). Protokoly serveru se zapisují na standardní chybový výstup (stderr), nikdy ne na
+standardní výstup (stdout), který přenáší zprávy protokolu. Tento příklad nemá žádný vzdálený
+naslouchající proces ani OAuth. OAuth je rámec pro udělování přístupu ke
+službám.
+
+## Seznamte se se zjišťováním aktuálního protokolu
+
+Zjišťování umožňuje klientovi zjistit, co server podporuje. Klient vybere
+`mode="2026-07-28"` verzi, takže nemůže potichu použít starší
+verzi. V SDK `2.3.0`výběr verze také předvyplní místní výsledek zjišťování
+. Samotné volání `session.discover()` může vrátit tento uložený výsledek
+aniž by se dotázalo serveru. Chcete-li ověřit skutečný server, klient odešle
+`session.send_discover`, ověří odpověď, zkontroluje nabízenou verzi
+a poté použije tuto odpověď.
+
+Následující požadavky obsahují verzi protokolu a metadata klienta,
+tedy informace identifikující klienta. V tomto moderním postupu nedochází k `initialize` /
+`notifications/initialized` výměně.
+
+## Spuštění testů
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Tím se připojíte k serveru a vyzkoušíte všechny funkce včetně nástrojů, zdrojů a výzev. Výstup zobrazí:
+Pět kontrol spustí skutečné servery SDK, otestuje všechny funkce, odmítne
+nepodporované modely a chybné argumenty, spustí oba popsané klienty
+a ověří metadata výsledků a chyby nepodporovaných verzí v surovém stdio.
+Sada také testuje
+[server a klient pro stránkování](../../pagination/README.md), včetně všech
+stránek, zastaralých a neplatných kurzorů a chybějících prostředků.
 
-1. Výsledek kalkulačky (5 + 7 = 12)
-2. Odpověď nástroje completion na otázku „Jaký je smysl života?“
-3. Seznam dostupných AI modelů
-4. Personalizovaný pozdrav pro „MCP Explorer“
-5. Šablonu výzvy pro kontrolu kódu
+## Prohlédněte si server
 
-## Detaily implementace
+Postupujte podle pokynů pro [nastavení Inspector CLI](../../README.md#inspector-cli-setup):
 
-Server je implementován pomocí API `FastMCP`, které poskytuje vysoce úrovňové abstrakce pro definování MCP služeb. Zde je zjednodušený příklad definice nástrojů:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Klient používá MCP klientskou knihovnu pro připojení a volání serveru:
+Ponechte virtuální prostředí aktivní, aby Inspector spustil stejný interpret
+a použil nainstalované SDK.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Ověřte a pokračujte
 
-## Další informace
+Najděte `add` v [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) a jeho volání v [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Proč není `review_code` samotný kód kontrolou kódu? Vrací prompt; ne
+volá model.
 
-Pro více informací o MCP navštivte: https://modelcontextprotocol.io/
+Klient zjistí informace o serveru a použije jeho nástroje, prostředky a prompt.
+Odpověď dokončení je simulovaná, negeneruje ji model. Vraťte se k
+tomuto [cvičení v lekci](../../README.md#exercise) nebo vyzkoušejte
+[stránkování](../../pagination/README.md).
 
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). I když usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro důležité informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoliv nedorozumění nebo nesprávné výklady vyplývající z použití tohoto překladu.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

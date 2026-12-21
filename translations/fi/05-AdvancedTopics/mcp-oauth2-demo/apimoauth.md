@@ -1,174 +1,204 @@
-# Spring AI MCP -sovelluksen käyttöönotto Azure Container Apps -palvelussa
+# Suunnittele OAuth-suojattu MCP-käyttöönotto Azuren avulla
 
-> [!WARNING]
-> Tämä yhdistetty valtuutus-/resurssipalvelin on tarkoitettu oppimista ja
-> kehitys-/testikäyttöä varten. Tuotantojärjestelmien tulisi käyttää omistettua identiteetin tarjoajaa,
-> pysyviä allekirjoitusavaimia ja tunnistetietoja, jotka on tallennettu hallittuun salaisuuksien säilytykseen.
+Tässä oppitunnissa käytetään versiota [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps isännöi säilöä; Azure API Management (APIM) toimii
+yhdyskäytävänä MCP-päätepisteen edessä.
 
- ([Spring AI MCP -palvelimien suojaaminen OAuth2:lla](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Kuvassa: Spring AI MCP -palvelin suojattuna Spring Authorization Serverilla. Palvelin myöntää käyttöoikeustunnuksia asiakkaille ja validoi ne saapuvissa pyynnöissä (lähde: Spring blogi) ([Spring AI MCP -palvelimien suojaaminen OAuth2:lla](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Spring MCP -palvelimen käyttöönottoa varten rakenna se kontiksi ja käytä Azure Container Appsia ulkoisella sisääntulolla. Esimerkiksi Azure CLI:llä voit ajaa:
+**Vaihe 5 · Edistynyt · Arvioitu kesto 60–120 minuuttia**, ilman valmisteluun, latauksiin
+ja pilvipalvelujen käyttöönottoon kuluvaa aikaa. Suorita ensin [Moduulin 02 tietoturvaosio](../../02-Security/README.md),
+sekä [paikallinen OAuth-oppitunti](README.md), ja [Moduuli 09](../../09-CaseStudy/README.md).
+APIM on yhdyskäytävä, joka voi todentaa pyynnöt ja reitittää ne ennen niiden saapumista
+taustajärjestelmääsi; se ei korvaa taustajärjestelmän valtuutustarkistuksia.
+Eri alkuperien välinen resurssien jakaminen (CORS) määrittää, mitkä selaimen alkuperät voivat lukea
+vastauksia; se ei korvaa valtuutusta.
+OpenID Connect (OIDC) on OAuthin päälle rakennettu identiteettikerros.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Tämä liite on käyttöönoton suunnittelun tarkistuslista, ei testattu Azuren
+> käyttöönottoresepti. Muuttamaton paikallinen esimerkkisovellus ei ole
+> valmis julkiseen käyttöön. Paikallisissa testeissä ei kokeiltu Container Appia, APIM-käytäntöä, ulkoista identiteetintarjoajaa
+> eikä pilvipalvelun tunnistetietoja.
 
-Tämä luo julkisesti saavutettavan Container App -sovelluksen, jossa HTTPS on käytössä (Azure myöntää ilmaisen TLS-varmenteen oletusverkkotunnukselle `*.azurecontainerapps.io` ([Raikkaat verkkotunnukset ja ilmaiset hallitut varmenteet Azure Container Appsissa | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Komentotuloste sisältää sovelluksen FQDN:n (esim. `my-mcp-app.eastus.azurecontainerapps.io`), joka toimii **myöntäjän URL-pohjana**. Varmista, että HTTP-sisääntulo on käytössä (kuten yllä) jotta APIM pääsee sovellukseen. Testi-/kehitysympäristössä käytä `--ingress external` -vaihtoehtoa (tai määritä mukautettu verkkotunnus TLS:llä Microsoftin ohjeiden mukaan ([Microsoft docs](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Raikkaat verkkotunnukset ja ilmaiset hallitut varmenteet Azure Container Appsissa | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Tallenna herkät tiedot (kuten OAuth-asiakassalaisuudet) Container Apps -salaisuuksiin tai Azure Key Vaultiin, ja map-paa ne konttiin ympäristömuuttujina.
+## Mitä opit
 
-## Spring Authorization Serverin määritys
+- Tunnistamaan julkisen MCP-resurssin ja valtuutuspalvelimen myöntäjän.
+- Kuvailemaan yhdyskäytävässä ja taustajärjestelmässä vaadittavat tarkistukset.
+- Suunnittelemaan hyväksymistestit ennen kuin käyttöönottoa kutsutaan tuotantovalmiiksi.
 
-Lisää Spring Boot -sovelluksesi koodiin Spring Authorization Server ja Resource Server -aloituspaketit. Määritä `RegisteredClient` (käyttämällä `client_credentials` -valtuutusta kehitys/testikäytössä) sekä JWT-avaimen lähde. Esimerkiksi `application.properties` tiedostossa voit asettaa:
+## Kohdeversiot ja testattu lähdekoodi
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Komponentti | Kohde |
+|---|---|
+| MCP-määritys | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Katso [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js Inspector-työkalua varten | 26.14.0 |
 
-Ota Authorization Server ja Resource Server käyttöön määrittämällä turvallisuusketju (security filter chain). Esimerkki:
+Aloita tutustumalla [paikallisen ympäristön määritysohjeisiin ja Inspector-ohjeisiin](README.md). Varsinainen
+toteutus on viite, ei toinen määritysesimerkki:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) rekisteröi
+  tervehdystyökalun ja silmukkaliittymän Host-otsakkeen/alkuperäluettelot.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  erottaa valtuutuspalvelimen ja resurssipalvelimen suodattimet, julkaisee
+  suojatun resurssin metatiedot sekä tarkistaa myöntäjän, resurssin yleisön ja käyttöoikeuden laajuuden.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) määrittää
+  paikallisen myöntäjän, resurssin ja portin.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  testaa paikallisen tunnisteen myöntämisen, metatiedot, todennetut MCP-kutsut ja
+  siirtotason hylkäystapaukset.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  tarkistaa asiakkaan määritykset ja hylkää virheelliset JWT-myöntäjät ja yleisöt.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Ota käyttöön valtuutuspalvelimen päätepisteet
-            .apply(authzServer.and())
-            // Ota käyttöön resurssipalvelin (vahvista JWT saapuvissa pyynnöissä)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Poista CSRF käytöstä (MCP-palvelin ei perustu selaimeen)
-            .csrf(csrf -> csrf.disable())
-            // Salli CORS asiakasdemotyökaluille
-            .cors(withDefaults());
-        return http.build();
-    }
+Nämä testit eivät osoita, että yhdyskäytävä säilyttää saman toiminnan.
+Tässä harjoituksessa ei ole toimitettu käyttöönotettavaa APIM-käytäntöä.
 
-    // Määrittele muistissa oleva asiakas (RegisteredClient) ja JWK-lähde:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Valitse julkinen resurssi ja myöntäjä
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Luo RSA-avain (kehitys/testi, luo uudelleen käynnistyksessä)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Myöntäjä **myöntäjä** tunnistaa tunnisteet allekirjoittavan valtuutuspalvelimen.
+Resurssin **yleisö** tunnistaa API:n, jota tunnisteella voi käyttää. Asiakastunnus
+tunnistaa kutsuvan sovelluksen; se ei ole MCP-resurssin yleisö.
 
-Tämä kokoonpano paljastaa oletusarvoiset OAuth2-päätepisteet: `/oauth2/token` tunnuksia varten ja `/oauth2/jwks` JSON Web Key Setia varten. (Springin `AuthorizationServerSettings` mapittaa oletuksena `/oauth2/token` ja `/oauth2/jwks` ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Palvelin myöntää RSA-avaimella allekirjoitettuja JWT-hyväksyntätunnuksia ja julkaisee julkisen avaimensa osoitteessa `https://<your-app>:/oauth2/jwks`.
+Esimerkiksi seuraavat ovat suunnittelun paikkamerkkejä, eivät käyttöönotettuja päätepisteitä:
 
-**Ota käyttöön OpenID Connect -löytö:** Jotta APIM voi automaattisesti hakea myöntäjän ja JWKS:n, ota käyttöön OIDC-tarjoajan kokoonpano lisäämällä `.oidc(Customizer.withDefaults())` turvallisuusasetuksiin ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Esimerkiksi:
+| Asetus | Esimerkki | Sovittava arvo |
+|---|---|---|
+| Julkinen MCP-resurssi | `https://mcp.example.com/mcp` | Asiakkaan `resource` parametri, JWT-yleisö sekä APIM:n ja taustajärjestelmän yleisötarkistukset |
+| Valtuutuspalvelimen myöntäjä | `https://login.example.com/tenant` | Palveluntarjoajan metatiedot, JWT-myöntäjä sekä APIM:n ja taustajärjestelmän luottamusasetukset |
+| Vaadittu käyttöoikeus | `mcp.access` | Tunnisteen käyttöoikeudet sekä yhdyskäytävän ja/taustajärjestelmän valtuutussäännöt |
+| Suojatun resurssin metatiedot | MCP-haasteessa ilmoitettu julkinen HTTPS-URL-osoite | Metatietojen `resource` on julkinen MCP-resurssi; `authorization_servers` ilmaisee luotetun myöntäjän |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– ottaa käyttöön /.well-known/openid-configuration
-```
+Käytä yleisönä julkisen MCP-resurssin URI-osoitetta, vaikka APIM käyttäisi
+eri yksityistä taustapalvelimen isäntänimeä. Pidä nämä arvot yhdenmukaisina sen sijaan, että
+lieventäisit tarkistuksia hyväksymään asiakastunnuksen tai toisen API:n tunnisteen.
 
-Tämä julkaisee osoitteessa `/.well-known/openid-configuration`, jota APIM voi käyttää metatietojen hakemiseen. Lopuksi saatat haluta mukauttaa JWT:n **audience**-väitettä, jotta APIM:n `<audiences>`-tarkistus läpäisee. Lisää esimerkiksi tokenin muokkaaja:
+Esimerkissä käytetään paikallista asiakastunnistetietojen myöntämisvirtaa, muistissa olevaa asiakasrekisteriä
+ja käynnistyksen yhteydessä luotuja allekirjoitusavaimia. Arvojen `DEMO_OAUTH_ISSUER` tai
+`DEMO_OAUTH_RESOURCE` muuttaminen vaihtaa esimerkkiosoitteita; se ei yhdistä ulkoiseen
+identiteetintarjoajaan, tallenna avaimia pysyvästi eikä määritä tuotantoympäristön luottamusta.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Aseta mukautettu yleisö (esim. asiakas-ID tai API-tunniste)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Toteuta ja validoi tuotantoa varten erillinen valtuutuspalvelinintegraatio
+pysyvällä avainten kierrolla ja tunnistetietojen hallinnalla ennen
+käyttöönottoa. Vuorovaikutteiset asiakkaat edellyttävät OAuth 2.1:n authorization code -virtaa
+PKCE:llä, valtuutusvastauksen myöntäjän tarkistusta ja ajantasaisten asiakasrekisteröintivaatimusten
+noudattamista; CIMD:tä tulee suosia vanhentuneen DCR:n sijaan. Paikallinen koneiden välinen
+esimerkki ei toteuta näitä vuorovaikutteisia virtoja. Noudata
+[voimassa olevia MCP-valtuutusvaatimuksia](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Tämä varmistaa, että tunnukset sisältävät `"aud": ["mcp-client"]`, joka vastaa APIM:n odottamaa asiakastunnusta tai laajuutta.
+## Valmistele Container Appin rajapinta
 
-## Token- ja JWKS-päätepisteiden julkaiseminen
+Käytä tälle mukautetulle Java-palvelimelle erillistä konttisovellusta. Kontin
+isännöinti ei automaattisesti lisää MCP-valtuutusta eikä päivitä sitä.
 
-Käyttöönoton jälkeen sovelluksesi **myöntäjän URL** on `https://<app-fqdn>`, esim. `https://my-mcp-app.eastus.azurecontainerapps.io`. OAuth2-päätepisteet ovat:
+1. Rakenna projekti ja tarkista se paikallisesti käyttämällä [README-tiedostoa](README.md), ja
+   rakenna sitten [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) Dockerilla varustetussa ympäristössä. Kontin
+   suoritusta ei käsitellä paikallisissa Maven-testeissä.
+2. Suunnittele sisääntulon kohdeportiksi **8081**, tämän esimerkin mukainen portti. Oletusarvoinen
+   `SERVER_ADDRESS=127.0.0.1` ei ole käytettävissä kontin porttiohjauksen kautta.
+   Sido kuuntelu kontin sisällä osoitteeseen `SERVER_ADDRESS=0.0.0.0` se on tarpeen
+   sisääntuloa varten, mutta se ei tee sovelluksesta valmista julkiseen käyttöön.
+3. Säilytä SDK:n otsakkeiden validoija. Korvaa vain paikalliseen käyttöön tarkoitetut luettelot
+   tarkistetuilla ja nimenomaisesti määritetyillä taustajärjestelmän/yhdyskäytävän Host-arvoilla ja hyväksytyillä selaimen Origin-arvoilla
+   valitun topologian mukaisesti. Älä poista validointia äläkä käytä rajoittamattomia
+   jokerimerkkejä reitityksen toimintaan saamiseksi. Luota välitettyihin otsakkeisiin vain hallitsemastasi
+   yhdyskäytävästä.
+4. Suosi yksityistä taustajärjestelmää, johon APIM pääsee, tai rajaa taustajärjestelmän sisääntulo
+   tarkoitetun yhdyskäytävän verkkoon. Älä tee Container Appista julkisesti
+   saavutettavaa vain yhdyskäytävän määrityksen yksinkertaistamiseksi.
+5. Edellytä HTTPS-yhteyttä julkisella rajapinnalla ja validoi taustapalvelimen TLS-varmenteet.
+   Tallenna tunnistetiedot hallittuihin salaisuuksiin tai Key Vaultiin, älä näköistiedoston kerroksiin,
+   komentoihin tai lähdetiedostoihin.
+6. Selvitä avainten pysyvä tallennus ja palveluntarjoajaintegraatio ennen replikoiden lisäämistä.
+   Muuttumattoman esimerkin prosessikohtaiset allekirjoitusavaimet eivät muodosta jaettua identiteetti
+   palvelua, ja ne vaihtuvat uudelleenkäynnistyksen yhteydessä.
 
-- **Token-päätepiste:** `https://<app-fqdn>/oauth2/token` – asiakkaat hakevat tunnuksia täältä (client_credentials-flown yhteydessä).
-- **JWKS-päätepiste:** `https://<app-fqdn>/oauth2/jwks` – palauttaa JWK-setin (käytetään APIM:ssä allekirjoitusavaimien hakemiseen).
-- **OpenID-asetukset:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC-löytö JSON (sisältää `issuer`, `token_endpoint`, `jwks_uri` jne.).
+Tuettuihin isännöinti- ja sisääntulovaihtoehtoihin tutustu kohdassa
+[MCP Container Appsissa](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+ja [Container Appsin sisääntulo](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM osoittaa **OpenID-konfiguraatio-URL:**iin, josta se löytää `jwks_uri`:n. Esimerkiksi, jos Container App FQDN on `my-mcp-app.eastus.azurecontainerapps.io`, APIM:n `<openid-config url="...">` tulisi käyttää `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Spring asettaa oletuksena `issuer`-kentän samaan perus-URL:iin ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Määritä APIM-rajapinta
 
-## Azure API Managementin määritys (`validate-jwt`)
+Suojaa ja reititä olemassa oleva MCP HTTP -päätepiste APIM:n avulla. Älä oleta,
+että hallitun MCP-ominaisuuden käyttöönotto päivittää taustajärjestelmän protokollan.
 
-Lisää Azure APIM:iin saapuva politiikka, joka käyttää `<validate-jwt>` -politiikkaa tarkistamaan saapuvat JWT:t Spring Authorization Serveriasi vastaan. Yksinkertaisessa asennossa voit käyttää OpenID Connect -metatietojen URL:ia. Esimerkki politiikan osasta:
+**Validoi molemmissa rajapinnoissa.** Määritä sopiva tunnisteen validointi
+tarkistamaan luotettu allekirjoitus, myöntäjä, vanhenemisaika, julkisen MCP:n yleisö
+ja vaadittu käyttöoikeus ennen työkalupyyntöjen reitittämistä. Vastaa palveluntarjoajan
+todellista laajuus- tai sovelluskäyttöoikeusvaatimuksen esitystapaa. Pidä taustajärjestelmän JWT- ja
+käyttöoikeustarkistukset käytössä, vaikka APIM validoisi saman pyynnön.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM:n `validate-jwt` käytäntö voi hyödyntää palveluntarjoajan OpenID Connect -hakumääritysasiakirjaa
+allekirjoitusavainten löytämiseen. Käytä kyseisen palveluntarjoajan tukemia metatietoja
+ja avainten kierron määrityksiä. Tässä esimerkissä OIDC-hakua ei oteta käyttöön:
+älä oleta, että `/.well-known/openid-configuration` on olemassa, äläkä sekoita
+valtuutuspalvelimen hakumääritystä MCP:n suojatun resurssin metatietoihin.
 
-Tämä politiikka käskee APIM:iä hakemaan OpenID-konfiguraation Spring Auth Serverilta, hakemaan JWKS:n ja validoimaan, että jokainen tunnus on allekirjoitettu luotetulla avaimella ja että sillä on oikea tuotejoukko. (Jos jätät `<issuers>` pois, APIM käyttää automaattisesti metadatan `issuer`-väitettä.) `<audience>` tulisi vastata asiakastunnustasi tai API-resurssin tunnistetta tunnuksessa (esimerkissämme asetimme sen `"mcp-client"`). Tämä on linjassa Microsoftin dokumentaation kanssa `validate-jwt`-käytöstä `<openid-config>` kanssa ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Pidä hakumäärityksen päätepiste saavutettavana.** Reititä suojatun resurssin metatiedot vaatimatta
+käyttöoikeustunnistetta, jota asiakkaat ovat vasta hakemassa. Säilytä 401-haaste ja sen
+`WWW-Authenticate` URL-osoite. Haasteen `resource_metadata` ja metatietojen
+on sisällettävä saavutettavat julkiset HTTPS-URL-osoitteet, ei silmukkaosoitteita tai
+yksityisiä konttiosoitteita. Jos APIM hylkää pyynnön ennen kuin se saavuttaa
+taustajärjestelmän, APIM:n oman 401-vastauksen on sisällettävä asianmukainen metatietohaaste.
+Pidä valtuutuspalvelimen hakumääritys ja tunnistepäätepiste MCP-työkalureitin
+käyttöoikeustunnistevaatimuksen ulkopuolella; tunnistepäätepiste edellyttää silti
+palveluntarjoajansa asiakastodennusta.
 
-Vahvistuksen jälkeen APIM välittää pyynnön edelleen (sisältäen alkuperäisen `Authorization`-otsikon) backendille. Koska Spring-sovellus on myös resurssipalvelin, se validoi tunnuksen uudelleen, mutta APIM on jo varmistanut sen kelvollisuuden. (Kehityksessä voit luottaa APIM:n tarkistukseen ja poistaa lisätarkistukset sovelluksesta, mutta molempien pitäminen on turvallisempaa.)
+Yhdistetty paikallinen esimerkki muodostaa metatietohaasteen paikallisesta myöntäjästään,
+koska molemmat roolit käyttävät samaa alkuperää. Valtuutuspalvelimen erottaminen
+MCP-resurssista edellyttää tämän logiikan mukauttamista ja testaamista yhdyskäytävän kautta;
+pelkkä osoiteominaisuuksien muuttaminen ei riitä.
 
-## Esimerkkiasetukset
+**Säilytä protokolla.** Välitä POST `/mcp`-pyynnöt ja JSON-runko, mukaan lukien
+pyyntökohtaiset `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`sekä
+vaaditut sisällön neuvottelun otsakkeet. Säilytä JSON-RPC-virheet ja suoratoistettavat
+POST-vastaukset korvaamatta niitä kirjautumissivun HTML:llä, puskuroimatta edistymistä valmistumiseen
+asti tai asettamatta sopimatonta aikakatkaisua. Älä lisää käynnistyskättelyä,
+istunto-otsaketta tai jatkettavaa GET-siirtotapaa. Älä jaa välimuistissa olevia todennettuja
+MCP-tuloksia eri kutsujien kesken.
 
-| Asetus             | Esimerkkiarvo                                                      | Huomautuksia                                 |
-|--------------------|--------------------------------------------------------------------|---------------------------------------------|
-| **Myöntäjä**       | `https://my-mcp-app.eastus.azurecontainerapps.io`                  | Container Appisi URL (perus-URI)             |
-| **Token-päätepiste** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`    | Oletus Springin token-päätepiste ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) |
-| **JWKS-päätepiste** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`      | Oletus JWK Set -päätepiste ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))   |
-| **OpenID-config**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC-löytödokumentti (automaattisesti luotu)  |
-| **APIM audience**  | `mcp-client`                                                       | OAuth-asiakastunnus tai API-resurssin nimi  |
-| **APIM-politiikka** | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` käyttää tätä URL:ia ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Älä välitä asiaankuulumattomia tunnisteita.** Samaan MCP-resurssiin sidottu bearer-
+tunniste voidaan välittää APIM:n kautta sen omaan MCP-taustajärjestelmään, jossa se validoidaan uudelleen.
+Tämä on yhdyskäytävän kautta välittämistä yhdelle loogiselle resurssille, ei lupa hyväksyä
+toiselle API:lle myönnettyä tunnistetta tai välittää sitä edelleen taustapalveluun. Hanki
+taustakutsuja varten erikseen valtuutetut ja oikein kohdennetut tunnistetiedot.
+Älä koskaan poista taustajärjestelmän validointia käytöstä tai korvaa yleisötarkistuksia, jotta tunniste
+hyväksyttäisiin.
 
-## Yleiset sudenkuopat
+Katso [MCP-käytön suojaaminen APIM:ssä](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+ja [validate-jwt-käytännön viite](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM-portaali vaatii, että OpenID/JWKS-päätepiste käyttää HTTPS:ää kelvollisella varmenteella. Oletuksena Azure Container Apps tarjoaa luotettavan TLS-varmenteen Azure-hallinnoidulle verkkotunnukselle ([Raikkaat verkkotunnukset ja ilmaiset hallitut varmenteet Azure Container Appsissa | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Jos käytät mukautettua verkkotunnusta, varmista että varmenne on sidottu oikein (voit käyttää Azuren ilmaista hallittua varmennetta) ([Raikkaat verkkotunnukset ja ilmaiset hallitut varmenteet Azure Container Appsissa | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Jos APIM ei voi luottaa päätepisteen varmenteeseen, `<validate-jwt>` epäonnistuu metadatan haussa.
+## Käyttöönoton hyväksymistarkistuslista
 
-- **Päätepisteiden saatavuus:** Varmista, että Spring-sovelluksen päätepisteet ovat APIM:stä saavutettavissa. `--ingress external`-vaihtoehdon käyttö (tai sisääntulon aktivointi portaalissa) on helpoin tapa. Jos käytät sisäistä tai vNetiin sidottua ympäristöä, APIM (joka on oletuksena julkinen) ei välttämättä pääse siihen, ellei se ole samassa VNetissä. Testikäytössä suositaan julkista sisääntuloa, jotta APIM voi kutsua `.well-known` ja `/jwks` URL-osoitteita.
+Suorita nämä tarkistukset julkiselle yhdyskäytävälle ja kirjaa todelliset komennot
+ja tulosteet ennen kuin kuvaat käyttöönottoa toimivaksi:
 
-- **OpenID-löytö käytössä:** Oletuksena Spring Authorization Server **ei julkaise** `/.well-known/openid-configuration` -polkua, ellei OIDC-ominaisuus ole käytössä. Muista sisällyttää `.oidc(Customizer.withDefaults())` turva-asetuksiin (ks. yllä), jotta tarjoajan kokoonpano on käytössä ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Muuten APIM:n `<openid-config>` kutsu palauttaa 404:n.
+- Puuttuva tunniste palauttaa 401-vastauksen, jossa on saavutettavissa oleva suojatun resurssin metatieto
+  haaste; metatiedot ilmoittavat julkisen resurssin ja luotetun myöntäjän.
+- Väärät myöntäjät, yleisöt tai käyttöoikeudet, vanhentuneet tunnisteet ja virheelliset allekirjoitukset
+  hylätään sekä APIM:ssä että taustajärjestelmässä. Mikään vaihtoehtoinen reitti ei ohita tarkistuksia.
+- Valtuutettu nykyisen protokollan mukainen asiakas löytää palvelimen, luettelee ja kutsuu
+  `hello`, ja saa odotetun tervehdyksen APIM:n kautta.
+- Raakavastauksissa säilyy `resultType`; ei-tuetut versiot hylätään;
+  Origin-/ja Host-suojaukset sekä vain POST-pyyntöjä salliva toiminta pysyvät tehokkaina.
+- Suoratoisto säilyttää edistymisen ja valmistumisen silloin, kun sitä käytetään. Yhdyskäytävän välimuistitus,
+  CORS, virhekäytännöt ja aikakatkaisut eivät muuta MCP-sopimusta.
+- Uudelleenkäynnistys-, allekirjoitusavainten kierto- ja replikoiden testit säilyttävät tarkoitetun
+  valtuutustoiminnan paljastamatta tunnisteita lokeissa.
 
-- **Audience-väite:** Springin oletuskäyttäytyminen on asettaa `aud`-väite asiakastunnukseksi. Jos APIM:n `<audience>` tarkistus epäonnistuu, sinun saattaa olla tarpeen mukauttaa tokenia (kuten yllä) tai säätää APIM-politiikkaa. Varmista, että tokenin audience vastaa sitä, minkä määrität `<audience>`-kentässä.
+Paikalliset Java- ja Inspector-tulokset koskevat vain paikallista esimerkkiä; ne eivät
+osoita Azuren käyttöönoton toimintaa. Tarkista Azure-resurssit, reititys, käytännöt,
+palveluntarjoajaan luottaminen ja käyttöönoton kustannukset omassa määrityksessäsi.
 
-- **JSON-metadatan jäsentäminen:** OpenID-konfiguraation JSON:n tulee olla kelvollinen. Springin oletusasetukset tuottavat standardin OIDC-metadokumentin. Tarkista, että se sisältää oikeat arvot `issuer` ja `jwks_uri`. Jos isännöit Springiä proxyn tai polkuperusteisen reitin takana, tarkista URL:t tässä metadatassa. APIM käyttää arvoja sellaisenaan.
+## Tarkistus ja seuraava vaihe
 
-- **Politiikan järjestys:** APIM-politiikassa sijoita `<validate-jwt>` **ennen** mitään reititystä backendille. Muuten kutsut voivat saavuttaa sovelluksen ilman kelvollista tunnusta. Varmista lisäksi, että `<validate-jwt>` on heti `<inbound>`-lohkon alla (ei toisten ehtojen sisällä), jotta APIM soveltaa sitä.
-
-Noudattamalla yllä olevia ohjeita voit ajaa Spring AI MCP -palvelimesi Azure Container Appsissa ja antaa Azure API Managementin validoida saapuvat OAuth2 JWT -tunnukset minimipolitiikalla. Keskeiset kohdat ovat: paljasta Spring Auth -päätepisteet julkisesti TLS:llä, ota käyttöön OIDC-löytö ja suuntaa APIM:n `validate-jwt` OpenID-konfiguraatio-URL:iin (jotta se voi hakea JWKS:n automaattisesti). Tämä kokoonpano sopii kehitys-/testiympäristöön; tuotantoon harkitse asianmukaista salaisuudenhallintaa, tunnusten elinaikoja ja JWKS-avainten kierrätystä tarpeen mukaan.
-
-
-**Viitteet:** Katso Spring Authorization Server -dokumentaatio oletuspäätteistä ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) ja OIDC-konfiguraatiosta ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); katso Microsoft APIM -dokumentaatio `validate-jwt` -esimerkeistä ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); ja Azure Container Apps -dokumentaatio käyttöönotosta ja sertifikaateista ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Jos yhdyskäytävä validoi tunnisteen, voiko taustajärjestelmä jättää omat yleisö- ja
+käyttöoikeustarkistuksensa tekemättä? Ei. Toteuta ja varmista valtuutus molemmissa rajapinnoissa.
+Tämä liite on suunnitteluharjoitus, ei käyttöönottoresepti. Palaa
+[edistyneiden aiheiden hakemistoon](../README.md) valitaksesi toisen vaiheen 5 aiheen.
 
 ---
 

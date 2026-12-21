@@ -1,602 +1,383 @@
-# 🌟 Pengajaran daripada Pengguna Awal
+# Pengajaran daripada penggunaan awal
 
-[![Pengajaran daripada MCP Early Adopters](../../../translated_images/ms/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video yang memperkenalkan pengajaran daripada pengguna MCP terawal](../../../translated_images/ms/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Klik pada imej di atas untuk menonton video pengajaran ini)_
+Gunakan sumber berversi di bawah jika video memaparkan sintaks SDK yang lebih lama.
 
-## 🎯 Apa yang Modul Ini Liputi
+MCP menyeragamkan akses kepada alat, sumber dan gesaan. Ia tidak memilih
+model, menguatkuasakan pematuhan industri atau menjadikan tindakan alat selamat dengan sendirinya.
+Modul ini membezakan **senario pembelajaran ilustrasi** daripada **yang didokumenkan
+projek luaran**, kemudian menukar senario itu menjadi aplikasi setempat yang boleh dijalankan.
 
-Modul ini meneroka bagaimana organisasi sebenar dan pemaju menggunakan Model Context Protocol (MCP) untuk menyelesaikan cabaran sebenar dan memacu inovasi. Melalui kajian kes yang terperinci, projek praktikal, dan contoh yang praktikal, anda akan menemui bagaimana MCP membolehkan integrasi AI yang selamat, boleh diskalakan yang menghubungkan model bahasa, alat, dan data perusahaan.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Lihat MCP dalam Tindakan
+**Tahap:** Pertengahan, dengan panduan mesra pemula. **Tempoh:** 20–40 minit
+untuk pelajaran teras dan latihan setempat, tidak termasuk persediaan dan muat turun. Projek
+pilihan mengambil masa lebih lama.
 
-Mahu melihat prinsip-prinsip ini diterapkan pada alat bersedia pengeluaran? Lihat [**10 Microsoft MCP Servers Yang Mempertingkatkan Produktiviti Pemaju**](microsoft-mcp-servers.md), yang memaparkan server MCP Microsoft sebenar yang boleh anda gunakan hari ini.
+## Sebelum anda bermula
 
-## Gambaran Keseluruhan
+Teruskan daripada [Modul 06: Komuniti dan sumbangan](../06-CommunityContributions/README.md).
+Semak konsepnya dan fahami cara hos, klien, pelayan, alat, sumber dan
+gesaan berfungsi bersama.
+Jika perkara ini masih asing, ulang kaji [Konsep teras](../01-CoreConcepts/README.md).
+Latihan setempat memerlukan Python dan terminal; arahan
+[persediaan](samples/python/README.md) menyatakan versi yang diperlukan. Akaun awan atau
+data pelanggan sebenar tidak diperlukan.
 
-Pengajaran ini meneroka bagaimana pengguna awal telah menggunakan Model Context Protocol (MCP) untuk menyelesaikan cabaran dunia nyata dan memacu inovasi merentasi industri. Melalui kajian kes terperinci dan projek praktikal, anda akan melihat bagaimana MCP membolehkan integrasi AI yang distandardkan, selamat, dan boleh diskalakan—menghubungkan model bahasa besar, alat, dan data perusahaan dalam kerangka yang bersatu. Anda akan mendapat pengalaman praktikal mereka bentuk dan membina penyelesaian berasaskan MCP, belajar daripada corak pelaksanaan yang terbukti, dan menemui amalan terbaik untuk melaksanakan MCP dalam persekitaran pengeluaran. Pengajaran ini juga menonjolkan trend yang muncul, arah masa depan, dan sumber terbuka untuk membantu anda kekal di barisan hadapan teknologi MCP dan ekosistem yang berkembang.
+Dalam pelajaran ini, **data ujian tetap** ialah data ujian yang ditetapkan, **penghalaan model** bermaksud
+memilih penyedia model yang mengendalikan permintaan, dan **keizinan** bermaksud
+menyemak sama ada identiti dibenarkan untuk melakukan sesuatu tindakan.
+SDK **SDK** ialah kit pembangunan perisian, **skema** menerangkan bentuk
+data, dan **pengangkutan** membawa mesej antara klien dengan pelayan.
+**JSON-RPC** ialah format mesej yang digunakan MCP untuk permintaan, respons dan
+pemberitahuan; **metadata** ialah maklumat tambahan yang dilampirkan pada mesej.
+Cache **cache** menyimpan hasil buat sementara waktu untuk digunakan semula; **penyewa** ialah
+organisasi atau pelanggan lain yang diasingkan.
 
-## Objektif Pembelajaran
+Ikuti laluan ini: jalankan klien setempat, baca tiga senario, uji pemahaman anda, kemudian tentukan sama ada mahu meneroka
+panduan pelayan
+[Microsoft](microsoft-mcp-servers.md). Panduan itu ialah
+cabang pilihan sebelum meneruskan ke [Modul 10: Bina aliran kerja MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Menganalisis pelaksanaan MCP dunia nyata merentasi pelbagai industri
-- Reka dan bina aplikasi lengkap berasaskan MCP
-- Meneroka trend yang muncul dan arah masa depan dalam teknologi MCP
-- Gunakan amalan terbaik dalam senario pembangunan sebenar
+## Objektif pembelajaran
 
-## Pelaksanaan MCP Dunia Nyata
+Pada akhir modul ini, anda akan dapat:
 
-### Kajian Kes 1: Automasi Sokongan Pelanggan Enterprise
+- Menganalisis keperluan integrasi sokongan pelanggan, penjagaan kesihatan dan kewangan.
+- Membina dan menguji aplikasi MCP dengan alat, sumber dan gesaan.
+- Membezakan keupayaan protokol daripada dasar hos, penyedia dan keizinan.
+- Menilai pelaksanaan luaran menggunakan sumber dan bukti yang boleh dilaksanakan.
+- Mereka bentuk eksperimen untuk penghalaan, pengurusan gesaan dan penjanaan yang disemak.
 
-Sebuah korporat multinasional melaksanakan penyelesaian berasaskan MCP untuk menstandardkan interaksi AI merentasi sistem sokongan pelanggan mereka. Ini membolehkan mereka:
+## Jalankan aplikasi pembelajaran
 
-- Mewujudkan antara muka bersatu untuk pelbagai pembekal LLM
-- Menyenggara pengurusan prompt yang konsisten merentasi jabatan
-- Melaksanakan kawalan keselamatan dan pematuhan yang kukuh
-- Mudah bertukar antara model AI yang berbeza berdasarkan keperluan tertentu
+Mulakan dengan [sampel Python](samples/python/README.md). Ia hanya menggunakan
+`mcp==2.3.0` SDK dan data sintetik. Akaun, kunci API, muat turun model,
+rekod pesakit, pangkalan data atau sumber berbayar tidak diperlukan.
 
-**Pelaksanaan Teknikal:**
+Pelayan [pelayan](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) mendedahkan tiga alat baca sahaja, satu sumber,
+dan satu gesaan. Klien [klien](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) memulakan pelayan itu melalui
+input dan output standard (stdio), menemui keupayaannya dan memanggil setiap
+ciri. Ikuti README sampel untuk menjalankannya sekali, kemudian biarkan output JSON
+terbuka sambil membaca senario di bawah. Jika penemuan tamat masa, rujuk bahagian
+penyelesaian masalah sampel dan gunakan nilai jangkaan yang disenaraikan untuk mengikuti
+konsep sambil menyiasat ralat tersebut.
 
-```python
-# Pelaksanaan pelayan MCP Python untuk sokongan pelanggan
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+Satu bahasa yang boleh dijalankan memastikan pelajaran domain dapat dibandingkan. Untuk bahasa lain,
+kaji pelaksanaan berfungsi dalam sampel berversi
+[C# sampel](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+dan [sampel Java](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Semua itu ialah artifak Modul 04 yang berasingan, bukannya pelaksanaan C#/dan Java bagi
+senario Modul 07 ini.
 
-# Konfigurasikan pencatatan
-logging.basicConfig(level=logging.INFO)
+### Perubahan pada protokol
 
-async def main():
-    # Buat konfigurasi pelayan
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Mulakan pelayan MCP
-    server = create_server(config)
-    
-    # Daftarkan sumber pangkalan pengetahuan
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Daftarkan templat arahan
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Daftarkan alat sokongan
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Mulakan pelayan dengan pengangkutan HTTP
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+Log perubahan [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+menerangkan perubahan yang penting untuk contoh ini. SDK mengendalikan mesej protokol
+supaya kod aplikasi boleh menumpukan perhatian pada alat dan datanya.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Permintaan moden adalah kendiri; ia tidak memerlukan
+  `initialize`/`notifications/initialized` jabat tangan atau sesi pada peringkat protokol.
+- `server/discover` mengiklankan versi dan keupayaan yang disokong.
+- Setiap permintaan membawa versi protokol dan keupayaan klien dalam `_meta`.
+  Hasil membawa `resultType` untuk mengenal pasti jenisnya. Bagi hasil yang boleh dicache,
+  `ttlMs` memberikan masa kesegaran dalam milisaat dan `cacheScope` menunjukkan
+  sama ada respons itu dimaksudkan untuk umum atau peribadi.
+- Sumber yang tiada menggunakan JSON-RPC `-32602`; revisi yang tidak disokong menggunakan `-32022`.
+- Permintaan Streamable HTTP memerlukan `Mcp-Method` dan, jika berkenaan, `Mcp-Name`.
+  Sampel ini menggunakan stdio dan **tidak menguji pengepala HTTP atau keizinan jauh**.
+- Aplikasi baharu tidak sepatutnya menggunakan Roots, Sampling atau Logging yang sudah lapuk.
+  Kekalkan panggilan penyedia model dalam aplikasi dan diagnostik stdio pada stderr.
 
-**Keputusan:** Pengurangan kos model sebanyak 30%, peningkatan konsistensi tindak balas sebanyak 45%, dan pematuhan yang dipertingkatkan merentasi operasi global.
+SDK mengendalikan sampul mesej. Python `Client(mode="2026-07-28")` sahaja bukan
+bukti penemuan: mod itu mengisi hasil penemuan setempat. Sampel ini
+secara jelas menghantar penemuan kepada subproses dan menggunakan balasan yang disahkan.
+SDK juga mungkin menyokong klien lama; ini bukan contoh penolakan sistem lama.
 
-### Kajian Kes 2: Pembantu Diagnostik Penjagaan Kesihatan
+## Tiga senario ilustrasi
 
-Penyedia penjagaan kesihatan membangunkan infrastruktur MCP untuk mengintegrasikan pelbagai model AI perubatan khusus sambil memastikan data pesakit sensitif kekal dilindungi:
+Semua ini ialah **senario latihan rekaan**, dan bukan laporan tentang pelanggan yang dinamakan atau tanpa nama.
+Tiada pengurangan kos, peningkatan klinikal, penambahbaikan kelajuan penggunaan atau pensijilan pematuhan yang diukur
+atau mendasari senario ini.
 
-- Penukaran lancar antara model perubatan umum dan khusus
-- Kawalan privasi ketat dan jejak audit
-- Integrasi dengan sistem Rekod Kesihatan Elektronik (EHR) sedia ada
-- Kejuruteraan prompt yang konsisten untuk terminologi perubatan
+### Senario 1: Sokongan pelanggan perusahaan
 
-**Pelaksanaan Teknikal:**
+**Masalah:** Pasukan sokongan yang berbeza mahukan jawapan yang konsisten sambil mencuba
+penyedia model yang berbeza. Pengetahuan bersama tidak sepatutnya bergantung pada data latihan model atau memberi model kebenaran untuk mengemas kini akaun pelanggan.
+akaun pelanggan.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Reka bentuk aplikasi:** Letakkan artikel sokongan yang diluluskan di sebalik alat baca sahaja,
+jadikan semakan artikelnya kelihatan dan dedahkan gesaan semakan yang boleh digunakan semula. Hos
+memilih model dan membentangkan respons yang dicadangkan kepada penyemak. Alat berasingan untuk menulis tiket,
+jika ditambah kemudian, memerlukan dasar keizinan dan pengesahan tersendiri;
+gesaan yang meminta kelulusan bukan mekanisme penguatkuasaan.
 
-public class DiagnosticAssistant
+**Cuba:** Dalam output klien, cari `support`. Klien memanggil
+`lookup_support_article` dengan `topic="billing"`.
+Hasilnya mengandungi artikel `KB-DEMO-001`, revisinya, panduan tetap dan
+`requires_human_review=true`. `account_access` Topik itu memberi amaran supaya tidak meminta
+kata laluan atau token akses. Topik yang tidak diketahui menghasilkan ralat alat yang jelas.
+
+Gesaan `review_support_response` merangkumi artikel dan revisi yang dipilih.
+Mendapatkan gesaan tidak menjalankan model atau menghantar respons kepada pelanggan. Sumber itu
+`training://scenarios` menerangkan set data tetap dan sempadan data.
+
+**Pengajaran:** MCP menyeragamkan antara muka kepada konteks yang diluluskan. Penghalaan model,
+penyimpanan kelayakan, pengasingan cache, penguatkuasaan semakan dan keizinan
+sistem tiket kekal sebagai tanggungjawab aplikasi. Anotasi alat ialah petunjuk,
+bukannya kawalan akses.
+
+**Latihan reka bentuk:** Cadangkan kunci cache yang mengandungi penyewa, revisi artikel,
+konteks keizinan dan konfigurasi model. Terangkan cara pembatalan akses
+membatalkan jawapan yang dicache. Jangan cache teks pelanggan semata-mata kerana dua
+permintaan kelihatan serupa.
+
+**Ukur sebelum mendakwa terdapat penambahbaikan:** Gunakan soalan sintetik dan
+rubrik semakan yang sama bagi setiap penyedia. Catat ketepatan jawapan, atribusi sumber,
+latensi, token dan input harga sebenar secara berasingan. Sampel ini tidak membuat panggilan model,
+jadi ia tidak memberikan bukti tentang kos model atau kualiti respons.
+
+### Senario 2: Rujukan penjagaan kesihatan dan semakan manusia
+
+**Masalah:** Pasukan klinikal mahu berlatih menyemak ringkasan yang dijana AI
+tanpa mendedahkan data pesakit atau mengelirukan pencarian rujukan dengan diagnosis.
+
+**Reka bentuk aplikasi:** Mulakan dengan kes fiksyen tetap dan asal usul yang dinyatakan dengan jelas.
+Penggunaan sebenar memerlukan pengesahan identiti, keizinan pada peringkat rekod,
+akses minimum yang diperlukan, peraturan pengekalan dan peristiwa audit yang dilindungi
+dengan sewajarnya. Organisasi penjagaan kesihatan mesti menilai secara bebas keperluan undang-undang,
+klinikal dan kontrak yang berkenaan; tetapan SDK tidak dapat mengesahkan
+pematuhan HIPAA.
+
+**Cuba:** Cari `healthcare` dalam output klien. Klien memanggil
+`get_training_case` dengan `case_id="DEMO-001"` dan memulangkan
+aliran kerja fiksyen serta tiga langkah semakan: sahkan data ujian tetap, bandingkan dengan
+sumber yang diluluskan dan dapatkan semakan klinikal yang layak untuk tafsiran.
+Ia tidak menerima gejala, sejarah, pengecam pesakit atau pertanyaan sewenang-wenangnya.
+ID kes lain dan argumen wajib yang tiada akan gagal.
+
+**Pengajaran:** Tentukan sempadan data sebelum menambah penyambung rekod kesihatan elektronik
+(EHR) . Contoh ini mendapatkan rujukan latihan; ia tidak
+mendiagnosis, mengesyorkan rawatan, berintegrasi dengan EHR atau menunjukkan keberkesanan klinikal.
+keberkesanan klinikal.
+
+**Latihan reka bentuk:** Lukiskan sempadan keizinan antara hos, pelayan
+MCP dan stor EHR. Tentukan di mana akses profesional yang membuat permintaan akan
+disahkan pada **setiap permintaan**. Terangkan peristiwa audit yang berguna tanpa meletakkan
+teks pesakit dalam log diagnostik.
+
+**Ukur sebelum mendakwa terdapat penambahbaikan:** Dengan data ujian tetap sintetik yang diluluskan oleh klinisian,
+nilai kesetiaan sumber dan maklumat yang tertinggal. Contoh ini tidak
+membuktikan keselamatan klinikal, keberkesanan dunia sebenar atau pematuhan undang-undang: tiada
+kajian klinikal, penggunaan sebenar atau penilaian pematuhan dijalankan.
+
+### Senario 3: Pengiraan risiko kewangan
+
+**Masalah:** Beberapa jabatan memerlukan pengiraan yang boleh diulang dengan input yang jelas
+dan formula yang boleh dijejaki, bukannya nombor janaan model yang tidak disemak.
+
+**Reka bentuk aplikasi:** Kekalkan pengiraan deterministik dalam kod aplikasi.
+Dedahkan input terbatas dan output berstruktur melalui MCP. Versikan formula
+secara berasingan daripada protokol dan kekalkan maklumat asal usul yang mencukupi untuk semakan.
+
+**Cuba:** Cari `finance` dalam output klien. Klien memanggil
+`estimate_demo_expected_loss` dengan argumen rentetan berikut:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Keputusan:** Cadangan diagnostik yang dipertingkatkan untuk doktor sambil mengekalkan pematuhan penuh HIPAA dan pengurangan ketara dalam penukaran konteks antara sistem.
-
-### Kajian Kes 3: Analisis Risiko Perkhidmatan Kewangan
-
-Institusi kewangan melaksanakan MCP untuk menstandardkan proses analisis risiko mereka merentasi jabatan yang berbeza:
-
-- Mewujudkan antara muka bersatu untuk model risiko kredit, pengesanan penipuan, dan risiko pelaburan
-- Melaksanakan kawalan akses dan pemversian model yang ketat
-- Menjamin audibiliti semua cadangan AI
-- Menyenggara format data yang konsisten merentasi sistem yang pelbagai
-
-**Pelaksanaan Teknikal:**
-
-```java
-// Pelayan MCP Java untuk penilaian risiko kewangan
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Buat pelayan MCP dengan ciri pematuhan kewangan
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Keputusan:** Pematuhan peraturan yang dipertingkatkan, kitaran pelaksanaan model 40% lebih pantas, dan konsistensi penilaian risiko yang diperbaiki merentasi jabatan.
-
-### Kajian Kes 4: Server Playwright MCP Microsoft untuk Automasi Pelayar
-
-Microsoft membangunkan [Server Playwright MCP](https://github.com/microsoft/playwright-mcp) untuk membolehkan automasi pelayar yang selamat dan distandardkan melalui Model Context Protocol. Server bersedia pengeluaran ini membolehkan ejen AI dan LLM berinteraksi dengan pelayar web secara terkawal, boleh diaudit, dan boleh dikembangkan—membolehkan kes penggunaan seperti ujian web automatik, pengekstrakan data, dan aliran kerja hujung ke hujung.
-
-> **🎯 Alat Sedia Pengeluaran**
-> 
-> Kajian kes ini memaparkan server MCP sebenar yang boleh anda gunakan hari ini! Ketahui lebih lanjut mengenai Server Playwright MCP dan 9 server MCP Microsoft lain yang bersedia pengeluaran dalam [**Panduan Server MCP Microsoft**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Ciri Utama:**
-- Mendedahkan kemampuan automasi pelayar (navigasi, isian borang, tangkapan skrin, dsb.) sebagai alat MCP
-- Melaksanakan kawalan akses ketat dan sandboxing untuk mengelakkan tindakan tidak dibenarkan
-- Menyediakan log audit terperinci untuk semua interaksi pelayar
-- Menyokong integrasi dengan Azure OpenAI dan pembekal LLM lain untuk automasi berasaskan ejen
-- Menyokong Ejen Pengkodan GitHub Copilot dengan kemampuan pelayaran web
-
-**Pelaksanaan Teknikal:**
-
-```typescript
-// TypeScript: Mendaftar alat automasi pelayar Playwright dalam pelayan MCP
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Daftar alat untuk menavigasi ke URL dan menangkap tangkapan skrin
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Mulakan pelayan MCP
-server.listen(8080);
-```
-
-**Keputusan:**
-
-- Membolehkan automasi pelayar secara programatik yang selamat untuk ejen AI dan LLM
-- Mengurangkan usaha ujian manual dan meningkatkan liputan ujian untuk aplikasi web
-- Menyediakan kerangka kerja boleh guna semula dan boleh dikembangkan untuk integrasi alat berasaskan pelayar dalam persekitaran perusahaan
-- Menyokong kemampuan pelayaran web GitHub Copilot
-
-**Rujukan:**
-
-- [Repositori GitHub Server Playwright MCP](https://github.com/microsoft/playwright-mcp)
-- [Penyelesaian AI dan Automasi Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Kajian Kes 5: Azure MCP – Model Context Protocol Tahap Perusahaan sebagai Perkhidmatan
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) ialah pelaksanaan MCP tahap perusahaan yang diurus oleh Microsoft, direka untuk menyediakan kemampuan server MCP yang boleh diskalakan, selamat, dan mematuhi peraturan sebagai perkhidmatan awan. Azure MCP membolehkan organisasi melaksanakan, mengurus, dan mengintegrasikan server MCP dengan Azure AI, data, dan perkhidmatan keselamatan dengan cepat, mengurangkan beban operasi dan mempercepat penerimaan AI.
-
-> **🎯 Alat Sedia Pengeluaran**
-> 
-> Ini adalah server MCP sebenar yang boleh anda gunakan hari ini! Ketahui lebih lanjut mengenai Server Foundry MCP Microsoft dalam [**Panduan Server MCP Microsoft**](microsoft-mcp-servers.md).
-
-
-- Penghosan server MCP sepenuhnya diurus dengan skala, pemantauan, dan keselamatan terbina dalam
-- Integrasi asli dengan Azure OpenAI, Azure AI Search, dan perkhidmatan Azure lain
-- Pengesahan dan kebenaran perusahaan melalui Microsoft Entra ID
-- Sokongan untuk alat khusus, templat prompt, dan penyambung sumber
-- Pematuhan dengan keselamatan dan keperluan peraturan perusahaan
-
-**Pelaksanaan Teknikal:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Keputusan:**
-- Mengurangkan masa untuk nilai bagi projek AI perusahaan dengan menyediakan platform server MCP siap guna dan mematuhi
-- Memudahkan integrasi LLM, alat, dan sumber data perusahaan
-- Meningkatkan keselamatan, kebolehamatan, dan kecekapan operasi untuk beban kerja MCP
-- Memperbaiki kualiti kod dengan amalan terbaik SDK Azure dan corak pengesahan terkini
-
-**Rujukan:**
-- [Dokumentasi Azure MCP](https://aka.ms/azmcp)
-- [Repositori GitHub Server Azure MCP](https://github.com/Azure/azure-mcp)
-- [Perkhidmatan AI Azure](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Pusat MCP Microsoft](https://mcp.azure.com)
-
-## Kajian Kes 6: NLWeb 
-MCP (Model Context Protocol) ialah protokol yang sedang berkembang untuk Chatbot dan pembantu AI berinteraksi dengan alat. Setiap instans NLWeb juga merupakan server MCP, yang menyokong satu kaedah teras, ask, yang digunakan untuk bertanya kepada laman web soalan dalam bahasa semula jadi. Respons yang dikembalikan menggunakan schema.org, sebuah kosa kata yang digunakan meluas untuk menerangkan data web. Secara longgar, MCP adalah NLWeb seperti Http kepada HTML. NLWeb menggabungkan protokol, format Schema.org, dan kod contoh untuk membantu laman web dengan cepat mewujudkan endpoint ini, memberi manfaat kepada kedua-dua manusia melalui antara muka perbualan dan mesin melalui interaksi agen-ke-agen secara semula jadi.
-
-Terdapat dua komponen berbeza kepada NLWeb.
-- Satu protokol, sangat mudah untuk bermula, untuk berinteraksi dengan laman web dalam bahasa semula jadi dan satu format, menggunakan json dan schema.org untuk jawapan yang dikembalikan. Lihat dokumentasi API REST untuk maklumat lanjut.
-- Satu pelaksanaan mudah (1) yang memanfaatkan markup sedia ada, untuk laman yang boleh diabstrakkan sebagai senarai item (produk, resipi, tarikan, ulasan, dsb.). Bersama-sama dengan set widget antara muka pengguna, laman web boleh dengan mudah menyediakan antara muka perbualan kepada kandungan mereka. Lihat dokumentasi Life of a chat query untuk maklumat lanjut tentang cara ini berfungsi.
- 
-**Rujukan:**
-- [Dokumentasi Azure MCP](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+Formula demonstrasi ialah pendedahan didarab dengan kebarangkalian mungkir,
+kemudian didarab dengan satu tolak kadar pemulihan. Jangkaan kerugian ialah `"12.00"` USD.
+Output merangkumi rentetan input, `formula_version="demo-el-v1"`,
+`synthetic=true`, dan batasan yang menyatakan bahawa ini bukan model risiko terkalibrasi
+atau nasihat kewangan.
 
-### Kajian Kes 7: Server Foundry MCP Microsoft – Integrasi Ejen AI Enterprise
-
-Server Foundry MCP Microsoft mempamerkan bagaimana MCP boleh digunakan untuk mengatur dan mengurus ejen AI dan aliran kerja dalam persekitaran perusahaan. Dengan mengintegrasikan MCP dengan Microsoft Foundry, organisasi boleh menstandardkan interaksi ejen, menggunakan pengurusan aliran kerja Foundry, dan memastikan pelaksanaan yang selamat dan boleh diskalakan.
+Amaun ialah rentetan perpuluhan dari sifar hingga `999999999.99`, dengan maksimum dua
+tempat perpuluhan. Kebarangkalian dan kadar pemulihan berjulat dari sifar hingga satu, dengan
+maksimum empat tempat perpuluhan. Notasi saintifik, nilai bukan terhingga dan
+input di luar julat ditolak. `Decimal` Pengiraan aritmetik mengelakkan hanyutan
+titik apung binari; amaun akhir menggunakan pembundaran separuh ke atas kepada sen.
 
-> **🎯 Alat Sedia Pengeluaran**
-> 
-> Ini adalah server MCP sebenar yang boleh anda gunakan hari ini! Ketahui lebih lanjut mengenai Server Foundry MCP Microsoft dalam [**Panduan Server MCP Microsoft**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Pengajaran:** Formula yang boleh diulang tidak membuktikan kalibrasi model,
+keadilan, kelulusan kawal selia atau kesesuaian untuk pemberian pinjaman atau pelaburan.
+Perkara tersebut memerlukan bukti dan tadbir urus yang bebas.
 
-**Ciri Utama:**
-- Akses komprehensif ke ekosistem AI Azure, termasuk katalog model dan pengurusan pelaksanaan
-- Pengindeksan ilmu dengan Azure AI Search untuk aplikasi RAG
-- Alat penilaian untuk prestasi model AI dan jaminan kualiti
-- Integrasi dengan Microsoft Foundry Catalog dan Labs untuk model penyelidikan terkini
-- Pengurusan dan penilaian ejen untuk senario pengeluaran
-
-**Keputusan:**
-- Prototaip cepat dan pemantauan kukuh aliran kerja ejen AI
-- Integrasi lancar dengan perkhidmatan Azure AI untuk senario maju
-- Antara muka bersatu untuk membina, melaksanakan, dan memantau saluran ejen
-- Keselamatan, pematuhan, dan kecekapan operasi yang dipertingkatkan untuk perusahaan
-- Percepatan penerimaan AI sambil mengekalkan kawalan ke atas proses berasaskan ejen yang kompleks
+**Latihan reka bentuk:** Tambah versi formula kedua menggunakan data ujian sintetik.
+Wajibkan pemilihan versi yang jelas dan kes regresi pada sempadan pembundaran.
+Terangkan cara juruaudit membezakan perubahan formula daripada perubahan input.
 
-**Rujukan:**
-- [Repositori GitHub Server Foundry MCP Microsoft](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Mengintegrasi Ejen Azure AI dengan MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Ukur sebelum mendakwa terdapat penambahbaikan:** Semak output yang diketahui, kes sempadan
+dan tingkah laku penolakan. Ujian mengesahkan aritmetik dan tingkah laku pengangkutan,
+bukan ketepatan ramalan risiko, pengesanan penipuan atau pematuhan kawal selia.
 
-### Kajian Kes 8: Foundry MCP Playground – Eksperimen dan Prototaip
+## Belajar daripada projek luaran yang didokumenkan
 
-Foundry MCP Playground menawarkan persekitaran siap guna untuk bereksperimen dengan server MCP dan integrasi Microsoft Foundry. Pemaju boleh dengan cepat membuat prototaip, menguji, dan menilai model AI dan aliran kerja ejen menggunakan sumber daripada Microsoft Foundry Catalog dan Labs. Playground mempermudah penyediaan, menyediakan projek contoh, dan menyokong pembangunan kolaboratif, memudahkan penerokaan amalan terbaik dan senario baru dengan beban minimum. Ia amat berguna untuk pasukan yang ingin mengesahkan idea, berkongsi eksperimen, dan mempercepat pembelajaran tanpa memerlukan infrastruktur yang kompleks. Dengan menurunkan halangan kemasukan, playground membantu memupuk inovasi dan sumbangan komuniti dalam ekosistem MCP dan Microsoft Foundry.
+Baca [panduan pelayan MCP Microsoft](microsoft-mcp-servers.md) untuk mengetahui sumber,
+sempadan persediaan dan status keserasian bagi setiap pelayan. Repositori awam
+atau halaman web yang boleh diakses tidak membuktikan `2026-07-28` keserasian protokol pada wayar.
 
-**Rujukan:**
+### Automasi pelayar dengan Playwright MCP
 
-- [Repositori GitHub Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+Sumber [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+menerangkan alat pelayar yang menggunakan petikan kebolehcapaian berstruktur.
+Petikan kebolehcapaian mewakili elemen halaman yang boleh diakses dan
+hubungannya sebagai data berstruktur.
+Gunakan pelaksanaan penerbit dan bukannya membinanya semula dengan
+rekaan `createServer` API.
 
-### Kajian Kes 9: Server Microsoft Learn Docs MCP – Akses Dokumentasi Berkuasa AI
+Untuk eksperimen pembelajaran, gunakan profil pelayar terpencil dan halaman setempat sementara.
+Minta navigasi dan pemeriksaan dahulu, kemudian bandingkan sebarang ujian yang dijana
+dengan penegasan yang jelas. Anggap kandungan halaman sebagai input yang tidak dipercayai.
+Akses pelayar boleh mendedahkan kelayakan dan melakukan penulisan; MCP sendiri tidak
+mengasingkan pelayar atau menjadikan setiap interaksi boleh diaudit.
 
-Server Microsoft Learn Docs MCP ialah perkhidmatan dihoskan awan yang menyediakan pembantu AI dengan akses masa nyata ke dokumentasi rasmi Microsoft melalui Model Context Protocol. Server bersedia pengeluaran ini menghubungkan ke ekosistem Microsoft Learn yang komprehensif dan membolehkan carian semantik merentasi semua sumber rasmi Microsoft.
+Sebelum bergantung pada Playwright MCP, semak revisi protokol dan tingkah laku pelayar yang disokong
+untuk versi yang anda gunakan; ukur kesan produktiviti
+secara berasingan.
 
-> **🎯 Alat Sedia Pengeluaran**
-> 
-> Ini adalah server MCP sebenar yang boleh anda gunakan hari ini! Ketahui lebih lanjut mengenai Server Microsoft Learn Docs MCP dalam [**Panduan Server MCP Microsoft**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP dan pengehosan ialah perkara yang berbeza
 
-**Ciri Utama:**
-- Akses masa nyata ke dokumentasi rasmi Microsoft, dokumentasi Azure, dan dokumentasi Microsoft 365
-- Keupayaan carian semantik maju yang memahami konteks dan niat
-- Maklumat sentiasa dikemaskini apabila kandungan Microsoft Learn diterbitkan
-- Liputan komprehensif merentasi Microsoft Learn, dokumentasi Azure, dan sumber Microsoft 365
-- Mengembalikan hingga 10 bahagian kandungan berkualiti tinggi dengan tajuk artikel dan URL
+README [Azure MCP](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+menerangkan alat untuk perkhidmatan Azure dan pilihan pengehosan jauh yang berasingan.
+Azure MCP Server tidak sama dengan pengehosan terurus untuk aplikasi MCP sewenang-wenangnya.
+Gunakan templat penggunaan yang didokumenkan jika anda memilih untuk menggunakan;
+tiada sumber tersuai `mcp.microsoft.com/v1` yang boleh dijalankan dalam pelajaran ini.
 
-**Kenapa Ini Kritikal:**
-- Menyelesaikan masalah "pengetahuan AI yang ketinggalan zaman" untuk teknologi Microsoft
-- Memastikan pembantu AI mempunyai akses ke ciri terbaru .NET, C#, Azure, dan Microsoft 365
-- Menyediakan maklumat berautoriti, pihak pertama untuk penjanaan kod yang tepat
-- Penting untuk pemaju yang bekerja dengan teknologi Microsoft yang berkembang pesat
+Untuk eksperimen, kenal pasti satu operasi baca sahaja dan peranan dengan keistimewaan minimum
+yang diperlukannya sebelum menyambungkan akaun. Jangan dayakan operasi tulis
+semata-mata untuk meneroka katalog.
 
-**Keputusan:**
-- Ketepatan kod yang dihasilkan AI untuk teknologi Microsoft bertambah dengan ketara
-- Mengurangkan masa yang dihabiskan untuk mencari dokumentasi semasa dan amalan terbaik
-- Produktiviti pemaju dipertingkatkan dengan pengambilan dokumentasi berasaskan konteks
-- Integrasi lancar dengan aliran kerja pembangunan tanpa meninggalkan IDE
+Semak akses perkhidmatan Azure, penggunaan, konfigurasi identiti, sempadan
+keizinan awan dan revisi protokol untuk persekitaran anda sendiri.
 
-**Rujukan:**
-- [Repositori GitHub Server Microsoft Learn Docs MCP](https://github.com/MicrosoftDocs/mcp)
-- [Dokumentasi Microsoft Learn](https://learn.microsoft.com/)
+### NLWeb dan Foundry
+
+README [NLWeb](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+menerangkan antara muka laman web perbualan yang menggunakan kandungan web berstruktur dan
+keupayaan yang menghadap MCP `ask` . Ia membentangkan pelaksanaan bukti konsep,
+bukan jaminan menyeluruh bagi setiap penggunaan.
+
+Repositori [Foundry percubaan lama](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+kini mengarahkan pengguna kepada pratonton Foundry MCP Server jauh. Jangan ikuti arahan pelancaran percubaan lama
+seolah-olah ia perkhidmatan semasa.
+
+Semak sokongan protokol dan kesediaan pengeluaran untuk penggunaan tertentu;
+jangan anggap mana-mana projek itu mempunyai hasil pelanggan yang telah diukur.
+
+## Projek amali
 
-## Projek Praktikal
+Ini ialah tugasan lanjutan, bukannya sampel tambahan yang telah disiapkan atau diuji.
+Mulakan secara setempat dengan data ujian sintetik dan penyedia olokan.
+
+### Projek 1: Bina penghalaan berbilang penyedia
 
-### Projek 1: Bina Server MCP Pelbagai Pembekal
-
-**Objektif:** Cipta server MCP yang boleh menghala permintaan ke pelbagai pembekal model AI berdasarkan kriteria tertentu.
-
-**Keperluan:**
-
-- Sokong sekurang-kurangnya tiga pembekal model yang berbeza (contohnya, OpenAI, Anthropic, model tempatan)
-- Laksanakan mekanisme penghalaan berdasarkan metadata permintaan
-- Cipta sistem konfigurasi untuk menguruskan kelayakan pembekal
-- Tambah penyimpanan cache untuk mengoptimumkan prestasi dan kos
-- Bina papan pemuka ringkas untuk memantau penggunaan
-
-**Langkah Pelaksanaan:**
-
-1. Sediakan infrastruktur asas server MCP
-2. Laksanakan penyesuai pembekal untuk setiap perkhidmatan model AI
-3. Cipta logik penghalaan berdasarkan atribut permintaan
-4. Tambah mekanisme cache untuk permintaan kerap
-5. Bangunkan papan pemuka pemantauan
-6. Uji dengan pelbagai corak permintaan
-
-**Teknologi:** Pilih daripada Python (.NET/Java/Python bergantung kepada pilihan anda), Redis untuk cache, dan rangka kerja web ringkas untuk papan pemuka.
-
-### Projek 2: Sistem Pengurusan Prompt Enterprise
-
-**Objektif:** Bangunkan sistem berasaskan MCP untuk mengurus, memversi, dan melaksanakan templat prompt merentasi organisasi.
-
-**Keperluan:**
-
-
-- Cipta repositori berpusat untuk templat arahan
-- Laksanakan versi dan aliran kerja kelulusan
-- Bina keupayaan pengujian templat dengan input contoh
-- Bangunkan kawalan akses berasaskan peranan
-- Cipta API untuk pengambilan dan penyebaran templat
-
-**Langkah Pelaksanaan:**
-
-1. Reka skema pangkalan data untuk penyimpanan templat
-2. Cipta API teras untuk operasi CRUD templat
-3. Laksanakan sistem versi
-4. Bina aliran kerja kelulusan
-5. Bangunkan rangka kerja pengujian
-6. Cipta antara muka web mudah untuk pengurusan
-7. Integrasi dengan pelayan MCP
-
-**Teknologi:** Pilihan rangka kerja backend anda, pangkalan data SQL atau NoSQL, dan rangka kerja frontend untuk antara muka pengurusan.
-
-### Projek 3: Platform Penjanaan Kandungan Berasaskan MCP
-
-**Objektif:** Bina platform penjanaan kandungan yang memanfaatkan MCP untuk memberikan hasil konsisten merentas pelbagai jenis kandungan.
-
-**Keperluan:**
-
-- Sokong pelbagai format kandungan (catatan blog, media sosial, salinan pemasaran)
-- Laksanakan penjanaan berasaskan templat dengan pilihan penyesuaian
-- Cipta sistem semakan dan maklum balas kandungan
-- Jejaki metrik prestasi kandungan
-- Sokong versi kandungan dan iterasi
-
-**Langkah Pelaksanaan:**
-
-1. Sediakan infrastruktur klien MCP
-2. Cipta templat untuk pelbagai jenis kandungan
-3. Bina saluran penjanaan kandungan
-4. Laksanakan sistem semakan
-5. Bangunkan sistem penjejakan metrik
-6. Cipta antara muka pengguna untuk pengurusan templat dan penjanaan kandungan
-
-**Teknologi:** Bahasa pengaturcaraan pilihan anda, rangka kerja web, dan sistem pangkalan data.
-
-## Arah Masa Depan untuk Teknologi MCP
-
-### Tren Muncul
-
-1. **MCP Pelbagai Mod**
-   - Pengembangan MCP untuk menstandardkan interaksi dengan model imej, audio, dan video
-   - Pembangunan keupayaan penaakulan silang mod
-   - Format arahan standard untuk pelbagai modaliti
-
-2. **Infrastruktur MCP Federasi**
-   - Rangkaian MCP teragih yang boleh berkongsi sumber merentas organisasi
-   - Protokol standard untuk perkongsian model yang selamat
-   - Teknik pengiraan yang memelihara privasi
-
-3. **Pasar MCP**
-   - Ekosistem untuk berkongsi dan memonetisasi templat dan plugin MCP
-   - Proses jaminan kualiti dan pensijilan
-   - Integrasi dengan pasar model
-
-4. **MCP untuk Pengkomputeran Edge**
-   - Penyesuaian piawaian MCP untuk peranti edge dengan sumber terhad
-   - Protokol dioptimumkan untuk persekitaran jalur lebar rendah
-   - Pelaksanaan MCP khusus untuk ekosistem IoT
-
-5. **Rangka Kerja Peraturan**
-   - Pembangunan sambungan MCP untuk pematuhan peraturan
-   - Jejak audit standard dan antara muka kebolehterangan
-   - Integrasi dengan rangka kerja tadbir urus AI yang muncul
-
-### Penyelesaian MCP dari Microsoft
-
-Microsoft dan Azure telah membangunkan beberapa repositori sumber terbuka untuk membantu pembangun melaksanakan MCP dalam pelbagai senario:
-
-#### Organisasi Microsoft
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Pelayan MCP Playwright untuk automasi dan pengujian pelayar
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Pelaksanaan pelayan MCP OneDrive untuk pengujian tempatan dan sumbangan komuniti
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb adalah koleksi protokol terbuka dan alat sumber terbuka yang berkaitan. Fokus utamanya adalah menubuhkan lapisan asas untuk Web AI
-
-#### Organisasi Azure-Samples
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Pautan kepada contoh, alat, dan sumber untuk membina dan mengintegrasi pelayan MCP di Azure menggunakan pelbagai bahasa
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Pelayan MCP rujukan yang menunjukkan pengesahan dengan spesifikasi Model Context Protocol semasa
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Halaman pendaratan untuk pelaksanaan Pelayan MCP Jauh dalam Azure Functions dengan pautan ke repos bahasa khusus
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Templat permulaan pantas untuk membina dan menyebarkan pelayan MCP jauh tersuai menggunakan Azure Functions dengan Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Templat permulaan pantas untuk membina dan menyebarkan pelayan MCP jauh tersuai menggunakan Azure Functions dengan .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Templat permulaan pantas untuk membina dan menyebarkan pelayan MCP jauh tersuai menggunakan Azure Functions dengan TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Pengurusan API Azure sebagai AI Gateway ke pelayan MCP Jauh menggunakan Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - Eksperimen APIM ❤️ AI termasuk keupayaan MCP, integrasi dengan Azure OpenAI dan AI Foundry
-
-Repositori ini menyediakan pelbagai pelaksanaan, templat, dan sumber untuk bekerja dengan Model Context Protocol merentas pelbagai bahasa pengaturcaraan dan perkhidmatan Azure. Ia merangkumi pelbagai kes penggunaan dari pelaksanaan pelayan asas hingga pengesahan, penyebaran awan, dan senario integrasi perusahaan.
-
-#### Direktori Sumber MCP
-
-Direktori [Sumber MCP](https://github.com/microsoft/mcp/tree/main/Resources) dalam repositori MCP Microsoft rasmi menyediakan koleksi sumber contoh terkurasi, templat arahan, dan definisi alat untuk digunakan dengan pelayan Model Context Protocol. Direktori ini direka untuk membantu pembangun memulakan dengan cepat dengan MCP dengan menawarkan blok binaan boleh guna semula dan contoh amalan terbaik untuk:
-
-- **Templat Arahan:** Templat arahan siap guna untuk tugas dan senario AI biasa, yang boleh diadaptasi untuk pelaksanaan pelayan MCP anda sendiri.
-- **Definisi Alat:** Skema dan metadata alat contoh untuk menstandardkan integrasi dan panggilan alat merentas pelayan MCP berbeza.
-- **Sumber Contoh:** Definisi sumber contoh untuk sambungan ke sumber data, API, dan perkhidmatan luaran dalam rangka kerja MCP.
-- **Pelaksanaan Rujukan:** Contoh praktikal yang menunjukkan cara menyusun dan mengatur sumber, arahan, dan alat dalam projek MCP dunia sebenar.
-
-Sumber ini mempercepat pembangunan, mempromosikan standardisasi, dan membantu memastikan amalan terbaik apabila membina dan menyebarkan penyelesaian berasaskan MCP.
-
-#### Direktori Sumber MCP
-
-- [Sumber MCP (Prompt Contoh, Alat, dan Definisi Sumber)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Peluang Penyelidikan
-
-- Teknik pengoptimuman arahan yang cekap dalam rangka kerja MCP
-- Model keselamatan untuk penyebaran MCP pelbagai penyewa
-- Penanda aras prestasi merentas pelaksanaan MCP berbeza
-- Kaedah pengesahan formal untuk pelayan MCP
-
-## Kesimpulan
-
-Model Context Protocol (MCP) dengan pantas membentuk masa depan integrasi AI yang standard, selamat, dan boleh beroperasi antara satu sama lain merentas industri. Melalui kajian kes dan projek amali dalam pelajaran ini, anda telah melihat bagaimana penerima awal—termasuk Microsoft dan Azure—memanfaatkan MCP untuk menyelesaikan cabaran dunia sebenar, mempercepat pengambilan AI, dan memastikan pematuhan, keselamatan, dan kebolehskalaan. Pendekatan modular MCP membolehkan organisasi menyambungkan model bahasa besar, alat, dan data perusahaan dalam rangka kerja yang bersatu dan boleh diaudit. Semasa MCP terus berkembang, kekal berinteraksi dengan komuniti, meneroka sumber terbuka, dan menerapkan amalan terbaik akan menjadi kunci untuk membina penyelesaian AI yang kukuh dan bersedia untuk masa hadapan.
-
-## Sumber Tambahan
-
-- [Repositori GitHub MCP Foundry](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Mengintegrasi Ejen Azure AI dengan MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [Repositori GitHub MCP (Microsoft)](https://github.com/microsoft/mcp)
-- [Direktori Sumber MCP (Prompt Contoh, Alat, dan Definisi Sumber)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [Komuniti & Dokumentasi MCP](https://modelcontextprotocol.io/introduction)
-- [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Dokumentasi Azure MCP](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Amalan terbaik keselamatan
-- [Repositori GitHub Pelayan MCP Playwright](https://github.com/microsoft/playwright-mcp)
-- [Pelayan MCP Fail (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [Pelayan Pengesahan MCP (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Fungsi MCP Jauh (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Fungsi MCP Jauh Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Fungsi MCP Jauh .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Fungsi MCP Jauh TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Fungsi MCP APIM Jauh Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Penyelesaian AI dan Automasi Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Latihan
-
-1. Analisa salah satu kajian kes dan cadangkan pendekatan pelaksanaan alternatif.
-2. Pilih satu idea projek dan cipta spesifikasi teknikal terperinci.
-3. Selidik satu industri yang tidak disentuh dalam kajian kes dan gariskan bagaimana MCP boleh menangani cabaran khususnya.
-4. Terokai salah satu arah masa depan dan cipta konsep untuk sambungan MCP baru untuk menyokongnya.
-
-## Apa Seterusnya
-
-Terokai lagi: [Pelayan MCP Microsoft](./microsoft-mcp-servers.md)
-
-Teruskan ke: [Modul 8: Amalan Terbaik](../08-BestPractices/README.md)
+**Objektif:** Kekalkan satu antara muka MCP sambil membandingkan tiga penyesuai model.
+
+Laksanakan dasar penghalaan pada bahagian hos dengan ID penyedia dan model yang jelas.
+Mulakan dengan tiga stub setempat yang deterministik, kemudian uji penyedia yang
+tidak tersedia, tamat masa dan format respons yang berbeza. Simpan kelayakan penyedia di luar
+prom dan kawalan sumber. Tambahkan cache yang peka penyewa hanya selepas menetapkan peraturan
+pembatalan sahnya. Laporkan keputusan penghalaan, kependaman dan ralat tanpa
+merekod isi permintaan yang sensitif.
+
+**Bukti penerimaan:** Jalankan set lekapan yang sama melalui setiap penyesuai; tunjukkan
+penyedia yang mengendalikan setiap permintaan, uji penyebaran tamat masa dan buktikan
+bahawa entri cache tidak boleh merentas sempadan penyewa atau kebenaran. Papan pemuka
+hanya berguna jika mencerminkan ukuran ini, bukannya penjimatan yang direka-reka.
+
+### Projek 2: Urus versi prom yang diluluskan
+
+**Objektif:** Versikan, semak dan dapatkan prom melalui API yang konsisten.
+
+Kembangkan senario sokongan dengan stor prom berversi. Asingkan versi draf dan
+versi yang diluluskan, kuatkuasakan kelulusan dalam kod aplikasi dan benarkan akses baca
+serta perubahan secara berasingan. Sertakan versi prom dalam rekod penilaian.
+Untuk MCP moden, jangan jadikan katalog alat bergantung pada permintaan terdahulu
+sesuatu sambungan; kuatkuasakan akses kepada data terlindung pada masa pelaksanaan.
+
+**Bukti penerimaan:** Tunjukkan bahawa perubahan tanpa kebenaran gagal, versi yang belum diluluskan
+tidak boleh disediakan sebagai versi yang diluluskan dan penilaian boleh dihasilkan semula
+berdasarkan versi yang ditetapkan. Gunakan stor ujian setempat sahaja.
+
+### Projek 3: Jana kandungan dengan semakan
+
+**Objektif:** Bina aliran kerja penjanaan dengan semakan, maklum balas dan asal usul.
+
+Gunakan alat sokongan dan prom untuk menyediakan konteks bagi stub model setempat.
+Asingkan kandungan yang diperoleh daripada arahan yang dipercayai. Simpan semakan sumber
+serta konfigurasi model dan keputusan penyemak bersama setiap draf.
+Jadikan penerbitan operasi berasingan yang memerlukan kebenaran secara jelas; jangan tambahkan
+penulisan sebenar pada e-mel, tiket atau media sosial untuk latihan ini.
+
+**Bukti penerimaan:** Tunjukkan penjanaan draf, aliran semakan yang ditolak dan diluluskan
+serta input yang mengandungi arahan mengelirukan yang disisipkan.
+Ukur kesepadanan fakta dengan artikel tetap, bukan kelancaran output sahaja.
+
+## Hala tuju masa depan dan penyelidikan
+
+Anggap perkara ini sebagai soalan untuk disiasat, bukannya jaminan protokol yang telah dilaksanakan:
+
+- Bagaimanakah kebenaran dan kesegaran cache patut berinteraksi merentas organisasi?
+- Aliran kerja multimodal yang manakah mendapat manfaat daripada sumber MCP berbanding input alat?
+- Bagaimanakah hos boleh membandingkan perubahan skema, kebenaran dan versi sebelum mengaktifkan
+  pelayan yang dinaik taraf?
+- Apakah bukti yang patut diwajibkan oleh daftar selain penerangan penerbit?
+- Bagaimanakah pelaksanaan pinggir patut mengimbangi had sumber dengan kependaman respons?
+
+Bandingkan cadangan dengan
+[spesifikasi semasa](https://modelcontextprotocol.io/specification/2026-07-28/)
+dan [sambungan](https://modelcontextprotocol.io/extensions/overview).
+Jangan gambarkan sambungan pematuhan yang dicadangkan atau proses pensijilan sebagai
+ciri yang sudah wujud.
+
+## Uji pemahaman anda
+
+1. Dalam output klien, medan yang manakah menunjukkan bahawa kes penjagaan kesihatan itu
+   sintetik? Mengapakah hasil itu tidak membuktikan keberkesanan klinikal?
+2. Sahkan bahawa `finance.expected_loss_usd` ialah `"12.00"`. Kira
+   1,000 × 0.02 × (1 − 0.40) dan bandingkannya dengan hasil tersebut.
+3. Jika prom meminta kelulusan manusia, apakah lagi yang perlu dilakukan oleh aplikasi
+   sebelum menerbitkan respons?
+
+**Semak:** Medan `synthetic` objek penjagaan kesihatan itu `true`; lekapan fiksyen
+ialah
+bukan kajian klinikal. Pengiraannya ialah 12 USD. Aplikasi
+mesti menguatkuasakan semakan dan kebenaran sendiri: teks prom sahaja tidak
+
+## menghalang penulisan.
+
+1. Latihan lanjutan
+   Gantikan dasar aplikasi bagi satu senario sambil mengekalkan antara muka MCPnya.
+2. Kenal pasti ujian yang patut berubah dan yang patut kekal sama.
+   Tulis spesifikasi teknikal untuk satu projek amali, termasuk sempadan data,
+3. tingkah laku kegagalan dan kriteria penerimaan yang boleh dilaksanakan.
+   Pilih pelayan luaran daripada panduan pendamping. Catat keluaran tepatnya,
+   versi hos, pengangkutan, respons penemuan dan satu hasil alat baca sahaja.
+4. Catat sebarang langkah yang tidak dapat dijalankan dan jelaskan sebabnya.
+   Cadangkan eksperimen dalam industri lain. Asingkan matlamat ilustrasi daripada
+
+## hasil yang diukur dan nyatakan perkara yang akan menyangkal hipotesis anda.
+
+- [Sumber tambahan](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [SDK Python rasmi v2.3.0](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Kitar hayat 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Kebenaran 2026-07-28](https://github.com/microsoft/mcp)
+
+## Direktori projek MCP Microsoft
+
+Ringkasan dan langkah seterusnya
+Sampel ini menggunakan MCP untuk mendedahkan rujukan sintetik dan aritmetik
+deterministik. Aplikasi tetap bertanggungjawab terhadap kebenaran, semakan dan sebarang panggilan
+model. Penerangan sumber tentang pelayan luaran tidak membuktikan keserasian
+
+atau keselamatan. [Terokai secara pilihan](microsoft-mcp-servers.md)panduan pelayan Microsoft
+, atau [teruskan perjalanan berpandu ke Modul 10: Bina aliran kerja MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

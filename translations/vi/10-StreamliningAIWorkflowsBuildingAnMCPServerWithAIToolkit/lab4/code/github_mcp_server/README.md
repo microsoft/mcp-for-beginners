@@ -1,110 +1,127 @@
-# Weather MCP Server
+# Máy chủ MCP cho quy trình GitHub
 
-Đây là một mẫu MCP Server bằng Python triển khai các công cụ thời tiết với các phản hồi giả lập. Nó có thể được sử dụng như một khung để bạn xây dựng MCP Server riêng của mình. Nó bao gồm các tính năng sau:
+Tìm hiểu cách yêu cầu cấp quyền rõ ràng khi sao chép kho Git và mở trình chỉnh sửa.
+Bài học này nhắm đến [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sử dụng CPython **3.13.17**, MCP SDK **2.3.0**, debugpy tùy chọn **1.8.22**,
+và Inspector tùy chọn **2.18.0**. Các công cụ giảng dạy cục bộ này không phải là
+dịch vụ sản xuất có xác thực.
 
-- **Weather Tool**: Công cụ cung cấp thông tin thời tiết giả lập dựa trên vị trí được cung cấp.
-- **Git Clone Tool**: Công cụ sao chép một kho git vào thư mục được chỉ định.
-- **VS Code Open Tool**: Công cụ mở một thư mục trong VS Code hoặc VS Code Insiders.
-- **Connect to Agent Builder**: Tính năng cho phép bạn kết nối MCP server với Agent Builder để kiểm thử và gỡ lỗi.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Tính năng cho phép bạn gỡ lỗi MCP Server bằng MCP Inspector.
+Đây là phần bổ trợ có thể chạy được của [Lab 4](../../README.md). Máy chủ cung cấp
+hai công cụ, nhưng người vận hành phải cấp quyền rõ ràng cho các tác động phụ của chúng.
+Danh sách cho phép là tập hợp các URL kho lưu trữ mà người vận hành cho phép.
 
-## Bắt đầu với mẫu Weather MCP Server
+## Cài đặt và chạy
 
-> **Yêu cầu trước**
->
-> Để chạy MCP Server trên máy phát triển cục bộ của bạn, bạn cần:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Cần cho công cụ git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) hoặc [VS Code Insiders](https://code.visualstudio.com/insiders/) (Cần cho công cụ open_in_vscode)
-> - (*Tùy chọn - nếu bạn thích uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Từ thư mục này trong PowerShell:
 
-## Chuẩn bị môi trường
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Có hai cách để thiết lập môi trường cho dự án này. Bạn có thể chọn một trong hai tùy theo sở thích của mình.
+Điểm cuối là `http://127.0.0.1:3001/mcp`. Với các ứng dụng khách stdio, hãy dùng cùng
+trình thông dịch với `src\__init__.py stdio`. Cả hai công cụ đều được liệt kê ngay lập tức,
+nhưng các tác động phụ sẽ bị từ chối cho đến khi người vận hành cấu hình quyền.
+Nhấn Ctrl+C để dừng máy chủ HTTP khi hoàn tất.
 
-> Lưu ý: Khởi động lại VSCode hoặc terminal để đảm bảo python trong môi trường ảo được sử dụng sau khi tạo môi trường ảo.
+Với uv, hãy đặt `UV_PROJECT_ENVIRONMENT` thành một đường dẫn ngắn dành riêng, chẳng hạn như
+`$env:TEMP\mcp10-github-uv`. Để dùng bản phân giải phụ thuộc bắc cầu đã được đưa vào kho lưu trữ, hãy chạy
+`uv sync --frozen --extra dev
+--python 3.13.17`, sau đó `uv run --frozen python src/__init__.py http`.
+Xem [ghi chú thiết lập và nền tảng của mô-đun](../../../README.md#install-and-test-the-complete-module).
 
-| Cách tiếp cận | Các bước |
-| -------- | --------- |
-| Dùng `uv` | 1. Tạo môi trường ảo: `uv venv` <br>2. Chạy lệnh VSCode "***Python: Select Interpreter***" và chọn python từ môi trường ảo đã tạo <br>3. Cài đặt các phụ thuộc (bao gồm cả phụ thuộc phát triển): `uv pip install -r pyproject.toml --extra dev` |
-| Dùng `pip` | 1. Tạo môi trường ảo: `python -m venv .venv` <br>2. Chạy lệnh VSCode "***Python: Select Interpreter***" và chọn python từ môi trường ảo đã tạo<br>3. Cài đặt các phụ thuộc (bao gồm cả phụ thuộc phát triển): `pip install -e .[dev]` |
+## Cấp quyền cho một quy trình cụ thể
 
-Sau khi thiết lập môi trường, bạn có thể chạy server trên máy phát triển cục bộ qua Agent Builder như MCP Client để bắt đầu:
-1. Mở bảng Debug trong VS Code. Chọn `Debug in Agent Builder` hoặc nhấn `F5` để bắt đầu gỡ lỗi MCP server.
-2. Dùng AI Toolkit Agent Builder để thử nghiệm server với [nhắc này](../../../../../../../../../../../open_prompt_builder). Server sẽ tự động kết nối với Agent Builder.
-3. Nhấn `Run` để thử server với nhắc lệnh.
+Dừng trình lắng nghe trước khi thay đổi môi trường. Trong cửa sổ dòng lệnh của bạn,
+chọn một không gian làm việc chuyên dụng đã tồn tại, không phải bản sao của chương trình học.
+Dùng kho GitHub qua HTTPS mà bạn được phép đọc:
 
-**Chúc mừng**! Bạn đã chạy thành công Weather MCP Server trên máy phát triển cục bộ qua Agent Builder như MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Nội dung trong mẫu
+Trước tiên, hãy tự tạo `C:\mcp-workshop` ; máy chủ sẽ không tự chọn không gian làm việc
+cho bạn. Trên macOS/Linux, hãy dùng đường dẫn tuyệt đối đến tệp thực thi VS Code gốc, không dùng
+trình bao bọc shell. Bản Insiders sử dụng `MCP_VSCODE_INSIDERS_EXE` và
+`use_insiders: true` đối số công cụ.
 
-| Thư mục / Tập tin | Nội dung                                      |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Các tập tin VSCode hỗ trợ gỡ lỗi              |
-| `.aitk`      | Cấu hình cho AI Toolkit                       |
-| `src`        | Mã nguồn cho server weather mcp               |
+| Công cụ | Đối số | Kết quả có cấu trúc thành công |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Thư mục và URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Thư mục và trình chỉnh sửa |
 
-## Làm thế nào để gỡ lỗi Weather MCP Server
+Dùng URL khớp chính xác với danh sách cho phép và một thư mục đích tương đối mới để sao chép kho.
+Việc mở trình chỉnh sửa yêu cầu một thư mục tương đối đã tồn tại và có thể có `use_insiders`.
+Có thể phân tách nhiều URL kho lưu trữ được phê duyệt bằng dấu phẩy. Không chấp nhận ký tự đại diện,
+thông tin xác thực trong URL, URL Git cục bộ hoặc máy chủ tùy ý.
+Không sao chép đệ quy các mô-đun con. Các đối số thư mục phải được phân giải hoàn toàn
+bên trong không gian làm việc. Không cấp quyền ghi vào không gian làm việc đó cho người dùng cục bộ
+không đáng tin cậy: việc kiểm tra đường dẫn không phải là cơ chế cách ly trước các thay đổi hệ thống tệp đồng thời.
 
-> Lưu ý:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) là công cụ phát triển trực quan để kiểm thử và gỡ lỗi MCP server.
-> - Tất cả chế độ gỡ lỗi đều hỗ trợ điểm dừng (breakpoints), bạn có thể thêm breakpoint vào mã hiện thực công cụ.
+Trước tiên, hãy kiểm tra khả năng phát hiện và từ chối bằng
+[hướng dẫn Inspector dùng chung](../../../inspector/README.md). Việc sao chép thực tế
+cần người vận hành phê duyệt và có quyền truy cập mạng. Kết quả công cụ xác nhận đã khởi chạy trình chỉnh sửa
+không chứng minh rằng giao diện đồ họa của nó đã hiển thị hay dự án đáng tin cậy.
+Hãy xem xét mã đã sao chép và sử dụng Workspace Trust của VS Code trước khi bật tiện ích mở rộng,
+tác vụ hoặc tập lệnh của dự án.
 
-## Các Công Cụ có sẵn
+## Gỡ lỗi và kiểm thử
 
-### Weather Tool
-Công cụ `get_weather` cung cấp thông tin thời tiết giả lập cho một vị trí xác định.
+Dừng trình lắng nghe rồi khởi động nó bằng debugpy:
 
-| Tham số | Kiểu | Mô tả |
-| --------- | ---- | ----------- |
-| `location` | chuỗi | Vị trí để lấy thông tin thời tiết (ví dụ tên thành phố, bang, hoặc tọa độ) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-Công cụ `git_clone_repo` sao chép một kho git vào thư mục được chỉ định.
+Trong VS Code, chọn môi trường rồi đính kèm Python Debugger vào cổng 5678.
+Kết nối riêng ứng dụng khách MCP; không có cấu hình khởi chạy Toolkit tự động.
 
-| Tham số | Kiểu | Mô tả |
-| --------- | ---- | ----------- |
-| `repo_url` | chuỗi | URL của kho git cần sao chép |
-| `target_folder` | chuỗi | Đường dẫn đến thư mục nơi kho sẽ được sao chép |
+Để thử các công cụ mà không thực hiện thao tác GitHub hoặc trên máy tính để bàn bên ngoài, hãy dùng
+[môi trường xác thực ở thư mục gốc của mô-đun](../../../README.md#install-and-test-the-complete-module).
+Từ thư mục mô-đun:
 
-Công cụ trả về một đối tượng JSON gồm:
-- `success`: Boolean chỉ ra liệu thao tác có thành công hay không
-- `target_folder` hoặc `error`: Đường dẫn kho được sao chép hoặc thông báo lỗi
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Công cụ `open_in_vscode` mở một thư mục trong ứng dụng VS Code hoặc VS Code Insiders.
+Các bài kiểm thử sử dụng một kho Git tạm thời, một tiến trình trình chỉnh sửa được ghi nhận và thao tác
+gọi công cụ MCP thực. Chúng không sao chép từ GitHub, sửa đổi bản sao chương trình học
+hay khởi chạy trình chỉnh sửa thực tế.
 
-| Tham số | Kiểu | Mô tả |
-| --------- | ---- | ----------- |
-| `folder_path` | chuỗi | Đường dẫn thư mục cần mở |
-| `use_insiders` | boolean (tùy chọn) | Có sử dụng VS Code Insiders thay vì VS Code thông thường hay không |
+## Giới hạn triển khai
 
-Công cụ trả về một đối tượng JSON gồm:
-- `success`: Boolean chỉ ra thao tác có thành công hay không
-- `message` hoặc `error`: Thông điệp xác nhận hoặc thông báo lỗi
+HTTP liên kết với loopback bằng danh sách cho phép Host/và Origin chính xác. Đặt `PORT` để thay đổi
+giá trị này và cập nhật tất cả URL của ứng dụng khách. Đừng công khai trình lắng nghe không có xác thực.
+Ưu tiên stdio cho các ứng dụng máy tính để bàn. Việc sử dụng trong môi trường sản xuất cần có các biện pháp
+[kiểm soát quyền và cách ly](../../../README.md#connect-and-deploy-safely)
+được mô tả trong phần tổng quan mô-đun.
 
-| Chế độ gỡ lỗi | Mô tả | Các bước gỡ lỗi |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Gỡ lỗi MCP server trong Agent Builder qua AI Toolkit. | 1. Mở bảng Debug VS Code. Chọn `Debug in Agent Builder` và nhấn `F5` để bắt đầu gỡ lỗi MCP server.<br>2. Dùng AI Toolkit Agent Builder để thử server với [nhắc này](../../../../../../../../../../../open_prompt_builder). Server sẽ tự động kết nối Agent Builder.<br>3. Nhấn `Run` để thử server với nhắc lệnh. |
-| MCP Inspector | Gỡ lỗi MCP server sử dụng MCP Inspector. | 1. Cài đặt [Node.js](https://nodejs.org/)<br> 2. Thiết lập Inspector: `cd inspector` && `npm install` <br> 3. Mở bảng Debug VS Code. Chọn `Debug SSE in Inspector (Edge)` hoặc `Debug SSE in Inspector (Chrome)`. Nhấn F5 để bắt đầu gỡ lỗi.<br> 4. Khi MCP Inspector khởi chạy trên trình duyệt, nhấn nút `Connect` để kết nối MCP server này.<br> 5. Sau đó bạn có thể `List Tools`, chọn một công cụ, nhập tham số, và `Run Tool` để gỡ lỗi mã server.<br> |
+## Khắc phục sự cố
 
-## Các cổng mặc định và tuỳ chỉnh
+- Nếu thao tác sao chép bị từ chối, hãy kiểm tra xem URL có khớp chính xác với một mục trong
+  `MCP_ALLOWED_REPOSITORIES`hay không, và liệu `MCP_WORKSPACE` có tồn tại hay không. Khởi động lại
+  máy chủ sau khi thay đổi biến môi trường.
+- Nếu đích đã tồn tại, hãy chọn một thư mục tương đối khác. Sau khi
+  hết thời gian chờ, hãy kiểm tra mọi đích được tạo dở trước khi thử lại.
+- Nếu thao tác mở trình chỉnh sửa bị từ chối, hãy xác nhận rằng bạn đã phê duyệt, `MCP_ALLOW_EDITOR`,
+  đường dẫn đến tệp thực thi gốc chính xác và thư mục đã tồn tại. Việc thử khởi chạy
+  không chứng minh rằng cửa sổ trình chỉnh sửa đã mở.
+- Nếu cổng 3001 đang bận, hãy dừng trình lắng nghe khác hoặc đặt `PORT` rồi cập nhật
+  URL của ứng dụng khách.
 
-| Chế độ gỡ lỗi | Cổng | Định nghĩa | Tùy chỉnh | Ghi chú |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Chỉnh sửa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) để thay đổi các cổng trên. | N/A |
-| MCP Inspector | 3001 (Server); 5173 và 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Chỉnh sửa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) để thay đổi các cổng trên.| N/A |
-
-## Phản hồi
-
-Nếu bạn có bất kỳ phản hồi hoặc đề xuất nào cho mẫu này, vui lòng mở một issue trên [kho AI Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Quay lại [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Tuyên bố từ chối trách nhiệm**:
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi nỗ lực đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ ban đầu nên được coi là nguồn tham khảo chính thức. Đối với các thông tin quan trọng, nên sử dụng dịch thuật chuyên nghiệp do con người thực hiện. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

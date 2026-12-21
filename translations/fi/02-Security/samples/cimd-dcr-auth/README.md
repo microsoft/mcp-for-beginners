@@ -1,73 +1,95 @@
-# CIMD- ja DCR-valtuutusesimerkki
+# CIMD-valtuutuksen esimerkki
 
-Tämä TypeScript-esimerkki vertaa kahta tapaa, joilla OAuth-asiakas voi hankkia identiteetin
-ennen suojattuun MCP-palvelimeen pääsyä:
+Tämä oppitunti perustuu [MCP-spesifikaatioon 2026-07-28][mcp-spec].
 
-- **Client ID Metadata Documents (CIMD)** käyttävät vakaata HTTPS-URL-osoitetta
-  `client_id`-arvona. Tämä on suositeltu mekanismi asiakkaille ja valtuutuspalvelimille,
-  joilla ei ole ennestään olemassa olevaa suhdetta.
-- **Dynamic Client Registration (DCR)** pyytää valtuutuspalvelinta luomaan
-  epäselvän asiakas-ID:n ajon aikana. MCP `2026-07-28` säilyttää DCR:n vain taaksepäin
-  yhteensopivuuden vuoksi.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-Esimerkki käyttää vakaata MCP TypeScript SDK v2:ta ja tilatonta
-MCP `2026-07-28` -pyyntömallia. Se toimii ulkoisen OAuth 2.1/OpenID
-Connect -valtuutuspalvelimen kanssa, kuten Auth0. MCP-palvelin toimii resurssipalvelimena:
-se validoi käyttöoikeustunnukset, mutta ei tunnista käyttäjiä eikä anna
+**Valinnainen edistynyt harjoitus. Arvioitu kesto:** 60–120 minuuttia, valmisteluja lukuun ottamatta,
+latauksia, palveluntarjoajan määrityksiä ja pilvipalvelujen käyttöönottoa. Suorita ensin
+[tietoturvaoppitunti](../../README.md), [yksinkertainen todennus](../../../03-GettingStarted/11-simple-auth/README.md),
+ja [OAuth-oppitunti](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) ensin.
+Tämä harjoitus edellyttää yhteensopivaa ulkoista valtuutuspalveluntarjoajaa ja julkista
+HTTPS-päätepistettä; paikalliset testit eivät.
+Edistyneissä [termeissä](../../README.md#terms-for-the-advanced-references)
+määritellään JWT, PKCE ja niihin liittyvät valtuutuskäsitteet.
+
+Tässä TypeScript-esimerkissä verrataan kahta tapaa, joilla OAuth-asiakasohjelma voi hankkia identiteetin
+ennen suojatun MCP-palvelimen käyttöä:
+
+- **Asiakkaan tunnistetietojen metatietodokumentit (CIMD)** käyttävät vakaata HTTPS-URL-osoitetta
+  `client_id`. Tämä on ensisijainen mekanismi asiakasohjelmille ja valtuutuspalvelimille,
+  joilla ei ole aiempaa suhdetta toisiinsa.
+- **Dynaaminen asiakkaan rekisteröinti (DCR)** pyytää valtuutuspalvelinta luomaan
+  läpinäkymättömän asiakastunnuksen ajonaikaisesti. MCP `2026-07-28` säilyttää DCR:n vain taaksepäin
+  yhteensopivuutta varten.
+
+Esimerkissä käytetään vakaata MCP TypeScript SDK v2:ta ja tilatonta
+MCP:n `2026-07-28` pyyntömallia. Se on suunniteltu käytettäväksi ulkoisen OAuth 2.1- ja/OpenID
+Connect -valtuutuspalvelimen, kuten Auth0:n, kanssa. MCP-palvelin on resurssipalvelin:
+se tarkistaa käyttöoikeustunnukset, mutta ei todenna käyttäjiä eikä myönnä
 tunnuksia.
+
+**Kohde:** [MCP:n `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript-palvelin/asiakasohjelman/ytimen **2.4.0**, Node-sovittimen **2.1.2**, ja Express-
+sovittimen **2.0.2**. Palvelin hylkää vanhan liikenteen; testiasiakasohjelmat kiinnittävät käytettävän
+versioinnin sen sijaan, että automaattinen vanhan version varatuki otettaisiin käyttöön. Noudata
+[valtuutusvaatimuksia](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ja [tietoturvan parhaita käytäntöjä](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Oppimistavoitteet
 
-Täyttämällä tämän esimerkin osaat:
+Tämän esimerkin suoritettuasi osaat:
 
-- Selittää, miksi CIMD on suositeltavampi kuin DCR uusille MCP-asiakkaille.
-- Julkaista kelvollinen CIMD-dokumentti julkiselle natiivisovellukselle.
-- Konfiguroida MCP-resurssipalvelin OAuthin löytymiseen ja JWT-validointiin.
-- Käyttää CIMD- ja DCR-menetelmiä samassa MCP-palvelimessa ja valtuutuspalvelimessa.
-- Pakottaa OAuth-lupaskoopin MCP-työkalun sisällä.
-- Tunnistaa, mitkä vastuut kuuluvat asiakkaalle, resurssipalvelimelle ja
+- Selittää, miksi CIMD on uusille MCP-asiakasohjelmille suositeltavampi kuin DCR.
+- Julkaista kelvollisen CIMD-dokumentin julkiselle natiiville asiakasohjelmalle.
+- Määrittää MCP-resurssipalvelimen OAuth-hakua ja JWT-tunnisteiden tarkistusta varten.
+- Kokeilla CIMD:tä ja DCR:ää samalla MCP-palvelimella ja valtuutuspalvelimella.
+- Valvoa OAuth-käyttöoikeusaluetta MCP-työkalussa.
+- Tunnistaa, mitkä vastuut kuuluvat asiakasohjelmalle, resurssipalvelimelle ja
   valtuutuspalvelimelle.
 
 ## Arkkitehtuuri
 
 ```mermaid
 flowchart LR
-    Client[MCP-tarkastaja tai asiakas]
-    CIMD[HTTPS-asiakkaan metatietodokumentti]
-    AS[OAuth-valtuutuspalvelin]
-    MCP[MCP-resurssipalvelin]
+    Client[MCP Inspector or client]
+    CIMD[HTTPS client metadata document]
+    AS[OAuth authorization server]
+    MCP[MCP resource server]
 
     Client -->|CIMD: URL client_id| AS
-    AS -->|hae ja validoi| CIMD
-    Client -->|DCR fallback: POST rekisteröintipiste| AS
-    AS -->|käyttöoikeustunnus| Client
-    Client -->|Bearer-tunnus ja MCP-pyyntö| MCP
-    MCP -->|löydä avaimet ja validoi tunnus| AS
+    AS -->|fetch and validate| CIMD
+    Client -->|DCR fallback: POST registration_endpoint| AS
+    AS -->|access token| Client
+    Client -->|Bearer token and MCP request| MCP
+    MCP -->|discover keys and validate token| AS
 ```
 
-Valtuutuspalvelin valitsee ja validoi rekisteröintimekanismin.
-MCP-palvelin näkee vain lopputuloksena vahvistetun `client_id`-väitteen. HTTPS-URL,
-jossa on polku, tunnistaa CIMD:n. Epäselvä ID ei riitä todistamaan DCR:ää, koska
-ennakkoon rekisteröity asiakas voi myös käyttää epäselvää ID:tä; valinnainen
-`DCR_CLIENT_ID_PREFIX`-asetus tarjoaa tarjoajakohtaisen demon vihjeen.
+Valtuutuspalvelin valitsee rekisteröintimekanismin ja tarkistaa sen.
+MCP-palvelin näkee vain tuloksena saadun vahvistetun `client_id` väitteen. HTTPS-URL
+jossa on polku, vastaa CIMD-tunnisteen muotoa; se ei todista, että palveluntarjoaja
+tarkisti metatietodokumentin. Läpinäkymätön tunnus ei yksin todista DCR:n käyttöä, sillä myös
+ennalta rekisteröity asiakasohjelma voi käyttää läpinäkymätöntä tunnusta; valinnainen
+`DCR_CLIENT_ID_PREFIX` asetus antaa palveluntarjoajakohtaisen esimerkkivihjeen.
 
-## Rekisteröintietusija
+## Rekisteröinnin ensisijaisuusjärjestys
 
-MCP-asiakkaiden, jotka tukevat kaikkia mekanismeja, tulisi käyttää tätä järjestystä:
+Kaikkia mekanismeja tukevien MCP-asiakasohjelmien tulisi käyttää seuraavaa järjestystä:
 
-1. Käytä ennakkoon rekisteröityjä asiakastietoja, jos ne ovat jo käytettävissä.
-2. Käytä CIMD:tä, kun valtuutuspalvelin mainostaa
+1. Käytä ennalta rekisteröityjä asiakastietoja, jos ne ovat jo saatavilla.
+2. Käytä CIMD:tä, kun valtuutuspalvelin ilmoittaa tukevansa sitä
    `client_id_metadata_document_supported: true`.
-3. Käytä DCR:ää vain varavaihtoehtona, kun palvelin mainostaa
-   `registration_endpoint`-pistettä.
-4. Kysy käyttäjältä ennakkoon rekisteröityjä asiakastietoja, kun mikään yllä olevista
-   ei ole käytettävissä.
+3. Käytä DCR:ää vararatkaisuna vain, jos palvelin ilmoittaa tukevansa sitä
+   `registration_endpoint`.
+4. Pyydä käyttäjältä ennalta rekisteröidyt asiakastiedot, jos mitään edellä mainituista ei ole
+   saatavilla.
 
 ## Projektin rakenne
 
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,82 +101,126 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
-## Esivaatimukset
+## Edellytykset
 
-- Node.js 20.6 tai uudempi versio. Skriptit käyttävät `--env-file` ja `--import`.
-- OAuth 2.1/OpenID Connect -valtuutuspalvelin, joka tukee:
-  - Valtuutuskoodi-flown S256 PKCE:n kanssa.
-  - OAuth Protected Resource Metadataa ja Resource Indicatorsia.
-  - JWT-käyttöoikeustunnuksia ja JWKS-päätepistettä.
-  - CIMD:tä, sekä DCR:ää, jos haluat vertailla perinteistä varavaihtoehtoa.
-- MCP Inspector tai toinen MCP `2026-07-28` asiakas.
+- Node.js **26.14.0 LTS** tai uudempi. Skripteissä käytetään `--env-file` ja `--import`.
+- OAuth 2.1- ja/OpenID Connect -valtuutuspalvelinta, joka tukee seuraavia:
+  - Valtuutuskoodivirta S256 PKCE:llä.
+  - OAuth Protected Resource Metadata ja Resource Indicators.
+  - JWT-käyttöoikeustunnukset ja JWKS-päätepiste.
+  - CIMD sekä DCR, jos haluat verrata vanhaa vararatkaisua.
+- MCP Inspector **2.18.0** tai muu nimenomaisesti nykyaikainen MCP- `2026-07-28` asiakasohjelma.
 - Julkinen HTTPS-URL CIMD-dokumentille. Kehitystunneli sopii
-  laboratoriokäyttöön; käytä vakaata domainia tuotannossa.
+  harjoitukseen; käytä tuotannossa vakaata verkkotunnusta.
 
 ## Asennus ja testaus
 
+Siirry näytehakemistoon repositorion juuresta:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+Käytä PowerShellissä komentoa `cd 02-Security\samples\cimd-dcr-auth` sen sijaan. Suorita sitten:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Kaksitoista testiä käyttävät paikallisia avaimia ja simuloituja HTTP-päätepisteitä. Ne eivät vaadi
-valtuutuspalvelintiliä. Ne tarkistavat:
+Testeissä käytetään tilapäisiä paikallisia allekirjoitusavaimia, silmukkaliitännän testimyöntäjää sekä
+samaa HTTP-sovellusta ja JWT-tarkistinta kuin `npm start`. Ne eivät tarvitse
+valtuutuspalvelutiliä. Onnistunut suoritus päättyy ilman epäonnistuneita testejä.
+Testit kattavat seuraavat:
 
-- CIMD-dokumentin muodon ja URL-rajoitukset.
-- Rehellinen luokittelu URL- ja epäselville asiakas-ID:ille.
-- DCR-pyyntöjen ja vastausten käsittelyn.
-- Epävarmojen ei-loopback-DCR-päätepisteiden hylkäyksen.
-- JWT-allekirjoituksen, julkaisijan, vastaanottajan, vanhentumisen, asiakas-ID:n ja lupaskoopin validoinnin.
-- Sisäprosessi MCP `2026-07-28` -kutsu `registration-info`:lle.
+- CIMD-dokumentin muoto ja URL-rajoitukset.
+- URL-osoitteiden ja läpinäkymättömien asiakastunnusten asianmukainen luokittelu.
+- DCR-pyyntöjen ja -vastausten käsittely.
+- Suojaamattomien, silmukkaliitännän ulkopuolisten DCR-päätepisteiden hylkääminen.
+- JWT-allekirjoituksen, myöntäjän, kohdeyleisön, vanhenemisajan, asiakastunnuksen ja käyttöoikeusalueen tarkistus.
+- Haku ja molemmat työkalut oikean HTTP:n kautta ilman kättely- tai istunto-otsakkeita.
+- `resultType`, yksityisen välimuistin vihjeet, vaaditut HTTP-otsakkeet ja `-32022` virheet.
+- Host- ja/Origin-tarkistukset, Bearer-jäsennys, tunnuksen hylkääminen ja HTTP- `403` käyttöoikeusalueen korotus.
+- S256-valtuutuskoodin vaihto RFC 8707:n `resource` ja myöntäjäkohtaisesti avaintettujen
+  tunnistetietojen avulla virallisen SDK-asiakasohjelman kanssa. Testijärjestely jäljittelee käyttäjän suostumusta;
+  tämä ei ole vuorovaikutteinen selain- eikä todellisen palveluntarjoajan kirjautumistesti.
+- RFC 9207 -tarkistukset ennen koodin vaihtoa, mukaan lukien olemassa oleva `iss` ilman
+  ilmoitusta ja puuttuva `iss` tilanteessa, jossa tuki on ilmoitettu.
+- Uusi rekisteröinti toisen valtuutuspalvelimen valitsemisen jälkeen.
 
-## Konfiguroi valtuutuspalvelin
+Testijärjestely ei hae julkista CIMD-URL-osoitetta eikä toteuta tuotantokäyttöön sopivaa
+valtuutuspalvelinta. Julkisen HTTPS-dokumentin isännöinti sekä palveluntarjoajasi suostumus-,
+CIMD-tarkistus-, päivitystunnuskäytäntö- ja hallintapaneeliasetukset on edelleen
+tarkistettava manuaalisesti.
 
-Tarkat ohjausnimet vaihtelevat tarjoajan mukaan. Konfiguroi nämä toiminnot:
+### Inspector-integraatio
 
-1. Luo API tai resurssipalvelin, jonka tunniste täsmää täsmälleen MCP-URL:isi kanssa,
-   mukaan lukien `/mcp`, esimerkiksi `http://127.0.0.1:3001/mcp`.
-2. Käytä RS256-käyttöoikeustunnuksia ja sisällytä `client_id` tai `azp` -väite.
-3. Lisää `tool:greet`-oikeus tai -lupaskooppi.
-4. Salli valtuutuskoodin flow S256 PKCE:llä julkisille natiiviasiakkaille.
-5. Ota käyttöön Client ID Metadata Documents (CIMD).
-6. Vertaillaksesi, ota käyttöön Dynamic Client Registration (DCR).
-7. Varmista, että valtuutuspalvelimen metadata mainostaa:
+Aseta `INSPECTOR_CLI` asennetun tai lähdekoodista kootun Inspectorin
+2.18.0 CLI -ohjelman absoluuttiseen polkuun ja suorita sitten:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Tämä käynnistää eristetyt silmukkaliitäntäpalvelut, suorittaa varsinaisen Inspectorin komennolla
+`--transport http --protocol-era modern --connect-timeout 15000`, luettelee
+työkalut, kutsuu molempia työkaluja vahvistetulla test-JWT:llä ja sammuttaa kaikki palvelut.
+Se ei käytä tallennettua OAuth-tilaasi.
+
+## Valtuutuspalvelimen määrittäminen
+
+Tarkat ohjausnimet vaihtelevat palveluntarjoajan mukaan. Määritä seuraavat ominaisuudet:
+
+1. Luo API tai resurssipalvelin, jonka tunniste vastaa täsmälleen MCP:n
+   URL-osoitetta, mukaan lukien `/mcp`, esimerkiksi `http://127.0.0.1:3001/mcp`.
+2. Käytä RS256-käyttöoikeustunnuksia ja sisällytä niihin `client_id` tai `azp` -väite.
+3. Lisää `tool:greet` käyttöoikeus tai käyttöoikeusalue.
+4. Ota käyttöön valtuutuskoodivirta S256 PKCE:llä julkisille natiiveille asiakasohjelmille.
+5. Ota käyttöön Client ID Metadata Documents.
+6. Ota vertailua varten käyttöön Dynamic Client Registration.
+7. Varmista, että valtuutuspalvelimen metatiedot ilmoittavat seuraavien tuen:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
    - `registration_endpoint` kun DCR on käytössä
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` kun vastaukset
+     sisältävät RFC 9207:n `iss`
 
 ### Auth0-esimerkki
 
-Auth0:ssa ota käyttöön Client ID Metadata Document Registration, OIDC Dynamic
+Ota Auth0:ssa käyttöön Client ID Metadata Document Registration, OIDC Dynamic
 Application Registration ja Resource Parameter -yhteensopivuus. Luo API,
-jonka tunniste on täsmälleen MCP-URL ja lisää `tool:greet`-oikeus.
-Salli testikäyttäjän ja kolmannen osapuolen asiakkaiden pyytää tätä lupaa.
+jonka tunniste on täsmälleen MCP-URL, ja lisää siihen `tool:greet` käyttöoikeus.
+Salli testikäyttäjän ja kolmannen osapuolen asiakasohjelmien pyytää kyseistä käyttöoikeutta.
 
-Tarjoajan hallintapaneelit ja ominaisuuksien saatavuus muuttuvat ajan myötä. Tarkista
-tarjoajan dokumentaatio ennen näiden asetusten käyttöä tämän laboratorion ulkopuolella.
+Palveluntarjoajien hallintapaneelit ja ominaisuuksien saatavuus muuttuvat ajan myötä. Tarkista
+palveluntarjoajan dokumentaatio ennen näiden asetusten käyttämistä tämän harjoituksen ulkopuolella.
 
-## Konfiguroi esimerkki
+## Esimerkin määrittäminen
 
-Luo `.env` esimerkin pohjalta:
+Luo `.env` esimerkistä:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Bash-yhteensopivilla kuorilla:
+bash-yhteensopivissa komentotulkeissa:
 
 ```bash
 cp .env.example .env
 ```
 
-Aseta nämä arvot:
+Aseta seuraavat arvot:
 
 ```dotenv
 MCP_SERVER_URL=http://127.0.0.1:3001/mcp
@@ -165,30 +231,30 @@ OAUTH_REDIRECT_URIS=http://127.0.0.1:6274/oauth/callback
 DCR_CLIENT_ID_PREFIX=tpc_
 ```
 
-Tärkeitä yksityiskohtia:
+Tärkeitä huomioita:
 
-- `AUTHORIZATION_SERVER_ISSUER` täytyy täsmätä tarkasti löydetyn
-  valtuutuspalvelimen metadatan `issuer`-kentän kanssa, mukaan lukien mahdollinen perässä oleva kauttaviiva.
-- `MCP_SERVER_URL` täytyy täsmätä käyttöoikeustunnuksen vastaanottajan kanssa.
-- `CLIENT_METADATA_URL` täytyy olla HTTPS, sisältää ei-juuripolkua, ja olla
-  julkinen URL, joka palvelee metadata-reittiä. Kyselymerkkijonot ja fragmentit hylätään,
-  jotta reitti ja `client_id` pysyvät identtisinä.
-- `OAUTH_REDIRECT_URIS` on pilkulla eroteltu sallittujen listaus. Oletuksena on MCP
-  Inspectorin loopback-palautusosoite.
-- `DCR_CLIENT_ID_PREFIX` on valinnainen ja tarjoajakohtainen. Jätä tyhjäksi,
-  jos tarjoajallasi ei ole luotettavaa DCR-etuliitettä.
+- `AUTHORIZATION_SERVER_ISSUER` on vastattava täsmälleen `issuer` löydetyissä
+  valtuutuspalvelimen metatiedoissa, myös mahdollisen lopussa olevan kauttaviivan osalta.
+- `MCP_SERVER_URL` on vastattava käyttöoikeustunnuksen kohdeyleisöä.
+- `CLIENT_METADATA_URL` on käytettävä HTTPS:ää, sisällettävä muu kuin juuripolku ja oltava
+  julkinen URL-osoite, josta metatietoreittiä tarjotaan. Kyselymerkkijonot ja fragmentit
+  hylätään, jotta reitti ja `client_id` pysyvät samoina.
+- `OAUTH_REDIRECT_URIS` on pilkuilla eroteltu sallittujen luettelo. Oletusarvo on MCP-
+  Inspectorin silmukkaliitännän paluukutsu.
+- `DCR_CLIENT_ID_PREFIX` on valinnainen ja palveluntarjoajakohtainen. Jätä se tyhjäksi, jos
+  palveluntarjoajallasi ei ole luotettavaa DCR-etuliitettä.
 
-## Julkaise CIMD-dokumentti
+## CIMD-dokumentin julkaiseminen
 
-Käynnistä tunneli, joka välittää julkisen HTTPS-alkuperänsä osoitteeseen `127.0.0.1:3001`.
-Aseta `CLIENT_METADATA_URL` tuohon alkuperään plus `/client-metadata.json`, sitten suorita:
+Käynnistä tunneli, joka välittää sen julkisen HTTPS-alkuperän osoitteeseen `127.0.0.1:3001`.
+Aseta `CLIENT_METADATA_URL` arvoksi kyseinen alkuperä sekä `/client-metadata.json`ja suorita sitten:
 
 ```bash
 npm run build
 npm start
 ```
 
-Tarkista molemmat löytymisasiakirjat:
+Tarkista molemmat hakudokumentit:
 
 ```bash
 curl http://127.0.0.1:3001/health
@@ -196,92 +262,159 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
-Julkisen HTTPS-metadata-URL:n palauttaman `client_id`-arvon on oltava tavu tavulta
-identtinen kyseisen URL:n kanssa. Valtuutuspalvelimen on validoitava dokumentti ja
+Terveystarkistuspäätepiste palauttaa `{"status":"ok"}`; metatietopäätepisteet palauttavat
+JSON-muodossa. Tarkista, että asiakasohjelman metatiedoissa oleva `client_id` ja suojatun resurssin metatiedoissa oleva resurssitunniste
+vastaavat määrittämiäsi URL-osoitteita.
+
+Julkisesta HTTPS-metatieto-URL-osoitteesta `client_id` palautetun arvon on oltava täsmälleen tavutasolla
+sama kuin kyseinen URL-osoite. Valtuutuspalvelimen on tarkistettava dokumentti ja
 sen uudelleenohjaus-URI ennen tunnuksen myöntämistä.
 
 > [!NOTE]
-> Esimerkki isännöi asiakasdokumenttia ja MCP-resurssipalvelinta samassa prosessissa
-> pitääkseen laboratorion pienenä. Tuotannossa MCP-asiakas omistaa ja isännöi omaa CIMD-
-> dokumenttiaan erillään resurssipalvelimesta.
+> Esimerkissä asiakasdokumenttia ja MCP-resurssipalvelinta isännöidään samassa prosessissa
+> harjoituksen pitämiseksi yksinkertaisena. Tuotannossa MCP-asiakasohjelma omistaa CIMD-
+> dokumenttinsa ja isännöi sitä resurssipalvelimesta riippumatta.
 
-## Vertaa CIMD:tä ja DCR:ää
+## CIMD:n ja DCR:n vertailu
 
 Käynnistä MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Käytä Streamable HTTP:tä ja yhdistä osoitteeseen `http://127.0.0.1:3001/mcp`.
+Valitse Streamable HTTP ja muodosta yhteys osoitteeseen `http://127.0.0.1:3001/mcp`.
+Käytä Inspector 2.18.0:aa **nykyaikaisessa** protokollatilassa; älä valitse automaattista
+vanhan version varatukea. Jos rekisterissä ei ole julkaistu versiota 2.18.0, käytä
+[virallista julkaisutietolähdettä](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+sen sijaan, että käyttäisit vanhempaa Inspectoria.
 
-### CIMD (Suositeltu)
-
+### CIMD (Ensisijainen)
 
 1. Syötä julkinen `CLIENT_METADATA_URL` OAuth-asiakastunnukseksi.
-2. Pyydä `tool:greet` sekä kaikki tarvittavat identiteettiavaruudet palveluntarjoajaltasi.
-3. Suorita sisäänkirjautuminen ja suostumus.
-4. Kutsu `registration-info`. Se raportoi `mechanism: "cimd"`.
-5. Kutsu `greet` varmistaaksesi avaruuden noudattamisen.
+2. Pyydä `tool:greet` sekä palveluntarjoajasi mahdollisesti edellyttämät identiteetin käyttöoikeusalueet.
+3. Suorita kirjautuminen ja anna suostumus.
+4. Kutsu `registration-info`. Se ilmoittaa `mechanism: "cimd"`.
+5. Kutsu `greet` arvolla `{"name":"Ada"}`. Kun käytössä on `tool:greet`, sen tekstimuotoinen tulos on
+   `Hello, Ada.` Ilman tätä käyttöoikeusaluetta palvelin haastaa pyynnön sen sijaan.
 
-### DCR (Yhteensopivuuden varaparannus)
+### DCR (Yhteensopivuuden vararatkaisu)
 
 1. Tyhjennä Inspectorin tallennettu OAuth-tila.
 2. Jätä OAuth-asiakastunnus tyhjäksi, jotta Inspector voi käyttää ilmoitettua
-   `registration_endpoint`-osoitetta.
-3. Suorita sisäänkirjautuminen ja suostumus.
+   `registration_endpoint`.
+3. Suorita kirjautuminen ja anna suostumus.
 4. Kutsu `registration-info`.
-5. Jos `DCR_CLIENT_ID_PREFIX` vastaa palveluntarjoajan generoimia tunnuksia, työkalu
-   raportoi `mechanism: "dcr"`; muussa tapauksessa se raportoi oikein
+5. Jos `DCR_CLIENT_ID_PREFIX` vastaa palveluntarjoajan luomia tunnuksia, työkalu
+   ilmoittaa `mechanism: "dcr"`; muuten se ilmoittaa oikein
    `opaque-client-id`.
 
-Voit myös näyttää rekisteröintipyynnön suoraan:
+Voit myös havainnollistaa rekisteröintipyyntöä suoraan:
 
 ```bash
 npm run build
 npm run register:dcr
 ```
 
-Apuri tulostaa palautetun asiakastunnuksen, mutta ei koskaan tulosta asiakassalaisuutta.
-Kohtele kaikkia palautettuja salaisuuksia luottamuksellisina ja tallenna ne asianmukaiseen salaisuuksien säilytyspaikkaan.
+Apuohjelma tulostaa palautetun asiakastunnuksen, mutta ei koskaan asiakassalaisuutta.
+Käsittele mahdollisia palautettuja salaisuuksia arkaluonteisina ja tallenna ne asianmukaiseen salaisuuksien säilöön.
+
+## Vianmääritys
+
+- **Ympäristömuuttuja puuttuu:** Tarkista `.env` arvo suhteessa arvoon `.env.example` ja
+  käynnistä palvelin uudelleen. Älä jaa tunnuksia tai salaisuuksia apua pyytäessäsi.
+- **Myöntäjä tai kohdeyleisö ei täsmää:** Vertaa määritettyä myöntäjää täsmälleen
+  palveluntarjoajan metatietoihin, myös lopussa olevan kauttaviivan osalta. Tunnuksen kohdeyleisön
+  on vastattava arvoa `MCP_SERVER_URL`, myös `/mcp`.
+- **Riittämätön käyttöoikeusalue:** Pyydä palveluntarjoajalta `tool:greet` ja hanki
+  uusi tunnus ennen kutsua `greet`.
+- **CIMD:tä ei haeta:** Varmista, että julkinen HTTPS-metatieto-URL-osoite on
+  palveluntarjoajan saavutettavissa ja täsmää täsmälleen sen palauttamaan `client_id`.
+  Palveluntarjoajien tuki ja suostumusasetukset vaihtelevat.
+- **Inspector-pakettia ei ole saatavilla:** Käytä yllä linkitettyä virallista lähdejulkaisua
+  ; paikallinen testisarja ei edellytä Inspectoria.
+
+Pysäytä palvelin näppäinyhdistelmällä Ctrl+C ja pysäytä kehitystunneli, kun olet valmis.
 
 ## Työkalut
 
-| Työkalu | Vaadittu avaruus | Tarkoitus |
+| Työkalu | Vaadittu käyttöoikeusalue | Tarkoitus |
 | --- | --- | --- |
-| `registration-info` | Vahvistettu asiakas | Raportoi asiakastunnuksen tyyppi |
-| `greet` | `tool:greet` | Havainnollista työkohtainen valtuutus |
+| `registration-info` | Vahvistettu asiakas | Ilmoita asiakastunnuksen tyyppi |
+| `greet` | `tool:greet` | Havainnollista työkalukohtaista valtuutusta |
 
-## Turvallisuusmuistiinpanot
+## Tietoturvahuomioita
 
-- Vahvista JWT-allekirjoitukset valtuutuspalvelimen JWKS-päätepisteen kautta.
-- Vaadi tarkat myöntäjän ja vastaanottajan osumat.
-- Vaadi vanhenemis- ja asiakastunnusväitteet.
-- Älä koskaan hyväksy tunnusta, joka on myönnetty eri resurssille.
-- Älä koskaan välitä MCP-tunnusta alavirran API:lle.
-- Pidä DCR-tunnukset sidottuina myöntäjään, joka loi ne.
-- Vahvista CIMD-osoitteen uudelleenohjaukset tarkasti osumalla.
-- Käytä SSRF-suojausta, kun valtuutuspalvelin hakee CIMD-URL-osoitteita.
-- Käytä HTTPS:ää valtuutus- ja metatiedot-päätepisteille, jotka ovat kehityksessä käyttäen loopbackin ulkopuolisia osoitteita.
- 
+- Tarkista JWT-allekirjoitukset valtuutuspalvelimen JWKS-päätepisteen kautta.
+- Edellytä täsmällistä myöntäjän ja kohdeyleisön vastaavuutta.
+- Edellytä vanhenemis- ja asiakastunnusväitteitä.
+- Älä koskaan hyväksy tunnusta, joka on myönnetty toiselle resurssille.
+- Älä koskaan välitä MCP-tunnusta edelleen alavirran API:lle.
+- Sido DCR-tunnistetiedot niiden luoneeseen myöntäjään.
+- Avaimenna tunnukset ja rekisteröinnit myöntäjän mukaan; rekisteröidy uudelleen vaihtaessasi
+  valtuutuspalvelinta. Vertaa ennen koodin vaihtamista mahdollisen olemassa olevan
+  `iss` arvoa täsmälleen ennen uudelleenohjausta tallennettuun myöntäjään, vaikka sitä ei olisi
+  ilmoitettu. Hylkää puuttuva `iss` jos metatiedoissa ilmoitetaan tuesta.
+- Tarkista CIMD-uudelleenohjaus-URI:t täsmällisellä vastaavuudella.
+- Sovella SSRF-suojauksia, kun valtuutuspalvelin hakee CIMD-URL-osoitteita.
+- Valvo OAuthin/CIMD-hakujen ratkaistujen osoitteiden ja uudelleenohjausten käytäntöä sekä rajoitettuja
+  vastauskokoja/aikakatkaisuja ja rajoitettua verkon ulospäin suuntautuvaa liikennettä. Tämä paikallinen laboratorio tarkistaa
+  määritettyjen päätepisteiden skeemat ja myöntäjän identiteetin, ei yleiskäyttöistä SSRF-
+  käytäntöä mielivaltaisille julkisille metatiedoille.
+- Käytä HTTPS:ää valtuutus- ja metatietopäätepisteissä loopback-osoitteiden ulkopuolella
+  kehitysympäristössä.
 - Älä päättele DCR:ää läpinäkymättömästä asiakastunnuksesta, ellei palveluntarjoaja dokumentoi
-  luotettavaa tunnistekonventiota.
+  luotettavaa tunnistekäytäntöä.
+
+## Nykyinen protokollan toiminta
+
+Jokainen pyyntö sisältää varatun protokollaversion, asiakastiedot ja ominaisuudet
+kentässä `_meta`. HTTP vaatii lisäksi `MCP-Protocol-Version`, `Mcp-Method`,
+ja `Mcp-Name` arvoille `tools/call`. SDK täyttää ja tarkistaa nämä kentät.
+Käytä `server/discover`, älä `initialize`; GET- ja DELETE-pyynnöt palauttavat `405`.
+Palvelin tarkistaa `Host` sekä mahdollisen `Origin`, vahvistaa jokaisen JWT:n ja
+haastaa `greet` arvolla `403 insufficient_scope` ennen kutsua tarvittaessa.
+`registration-info` toimii edelleen myös vahvistetun tunnuksen kanssa, josta puuttuu `tool:greet`.
+
+SDK tuottaa `resultType: "complete"` ja asettaa välimuistiin tallennettavien löydettävyyden/luettelon
+tulosten oletusarvoksi `ttlMs: 0`, `cacheScope: "private"`. Tämä esimerkki ilmoittaa vain työkalut; resursseja, kehotteita, tilauksia tai MRTR-vuorovaikutuksia ei ole toteutettu.
+Tämä esimerkki ilmoittaa vain työkalut: resursseja, kehotteita, tilauksia tai MRTR-vuorovaikutuksia ei ole toteutettu.
+MRTR:n tilakahvoihin, tiedostojärjestelmän eristämiseen ja pyyntökohtaiseen lokitukseen liittyvät
+ohjeet ovat [moduulin tarkistuslistassa](../../README.md#secure-the-current-request-model).
+
+### Vanhentuneita huomioita
+
+[Roots, Sampling, Logging ja DCR ovat vanhentuneita, mutta niitä ei ole poistettu](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Valinnainen DCR-aputoiminto vertailee rekisteröintimekanismeja; se ei ota käyttöön
+vanhan MCP-protokollan palvelemista. Suosi uusille asiakkaille CIMD:tä tai ennakkorekisteröintiä.
 
 ## Viitteet
 
-- [MCP:n valtuutuksen määrittely](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP:n asiakasrekisteröinti](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
-- [MCP:n turvallisuuskäytännöt](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP TypeScript SDK v2 valtuutusopas](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
-- [OAuth Dynamic Client Registration (RFC 7591)](https://datatracker.ietf.org/doc/html/rfc7591)
+- [MCP-valtuutusmäärittely](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP-asiakasrekisteröinti](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
+- [MCP:n tietoturvan parhaat käytännöt](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [MCP TypeScript SDK v2:n valtuutusopas](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
+- [OAuthin dynaaminen asiakasrekisteröinti (RFC 7591)](https://datatracker.ietf.org/doc/html/rfc7591)
 - [OAuth Client ID Metadata Document -luonnos](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00)
 
 ## Kiitokset
 
-Sivuttain opetustyyli sai inspiraationsa
-[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd) -projektista. Tämä
-esimerkki on alkuperäinen, palveluntarjoajista riippumaton toteutus, joka on rakennettu virallisella
-MCP TypeScript SDK v2:lla tätä opetussuunnitelmaa varten.
+Rinnakkain etenevä opetustapa sai innoituksensa projektista
+[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Tämä
+esimerkki on alkuperäinen ja palveluntarjoajaneutraali toteutus, joka on laadittu
+tätä opetussuunnitelmaa varten virallisella MCP TypeScript SDK v2:lla.
+
+## Mitä opit
+
+Paikallinen palvelin tarkistaa tunnukset jokaisessa pyynnössä ja edellyttää `tool:greet`
+arvoa `greet`varten. CIMD ja DCR ovat tapoja tunnistaa asiakas tai rekisteröidä se; kumpikaan
+ei korvaa resurssipalvelimen tekemää tunnuksen tarkistusta tai valtuutusta.
+
+## Jatka matkaasi
+
+**Edellinen:** [Tietoturvaoppitunti](../../README.md) ja
+[OAuth-oppitunti](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Seuraava:** [Microsoft Entra -tietoturva](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

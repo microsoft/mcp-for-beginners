@@ -1,113 +1,82 @@
-# Köra detta exempel
+# Första MCP-servern i Python
 
-Det rekommenderas att installera `uv`, men det är inte ett krav, se [instruktioner](https://docs.astral.sh/uv/#highlights)
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Skapa en virtuell miljö
+Skapa en lokal server som erbjuder aritmetiska verktyg och en hälsningsresurs.
+Servern använder standardindata och standardutdata (stdio) för att utbyta strukturerade
+JSON-RPC-meddelanden med en klient.
 
-```bash
-python -m venv venv
+## Det här får du lära dig
+
+Starta en stdio-server och anslut en klient till dess verktyg och resurs.
+
+## Förkunskaper
+
+Använd CPython **3.13.17** och det officiella Python SDK:t **mcp==2.3.0**.
+
+## Konfigurera och kör
+
+Skapa och aktivera en virtuell miljö från den här katalogen:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivera den virtuella miljön
+På macOS eller Linux aktiverar du den med `source .venv/bin/activate` i stället.
+Servern väntar på JSON-RPC på stdin; det är normalt att terminalen är inaktiv.
+Tryck på Ctrl+C för att stoppa den. Om du vill prova exemp klienten öppnar du en andra terminal,
+aktiverar samma virtuella miljö och kör från den här katalogen:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Installera beroenden
+Klienten startar en egen server, hittar den och anropar `add` och `subtract`,
+och läser `greeting://World`. Utdata innehåller resultaten `8` och `6` samt
+hälsningen `Hello, World!`. Den hittar serverns sökväg oberoende av din
+aktuella katalog. Stoppa den första servern separat när du är klar.
 
-```bash
-pip install "mcp[cli]"
-```
+## Vad du lär dig
 
-## -3- Kör exemplet
+`MCPServer` härleder verktygsscheman från typangivelser och registrerar en dynamisk
+resursmall. Ett schema beskriver vilka indata ett verktyg förväntar sig; en resurs
+mall innehåller en variabel, till exempel `{name}` i `greeting://{name}`. En typ
+angivelse, till exempel `a: int`, anger den förväntade Python-värdetypen. SDK:t hanterar
+upptäckt och metadata för begäranden (information som följer med en begäran), och fel.
+Ingen anpassad protokollströmsadapter eller initieringshandskakning behövs.
 
-```bash
-mcp run server.py
-```
+Följ instruktionerna för
+[gemensamma Python-tester](../../../tests/python/README.md).
+från roten av kodförrådet. De testar den faktiska stdio-servern, båda verktygen, resursmallen,
+ogiltiga argument, deterministiska listor, cachehintar och versioner som inte stöds.
 
-## -4- Testa exemplet
+Källkodsmönster: [officiella SDK:ts första steg](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Med servern igång i en terminal, öppna en annan terminal och kör följande kommando:
+## Felsökning
 
-```bash
-mcp dev server.py
-```
+Om klienten inte kan importera `mcp`, aktivera miljön där du installerade
+kraven. Om servern verkar inaktiv är det förväntat tills en klient
+skickar en begäran via stdio.
 
-Detta bör starta en webbserver med ett visuellt gränssnitt som låter dig testa exemplet.
+## Kontrollera att du förstått
 
-När servern är ansluten:
+Behöver exempellienten servern som du startade i den första terminalen?
+Nej. Den startar en egen serverprocess.
 
-- Försök att lista verktyg och kör `add` med argumenten 2 och 4, du bör se 6 som resultat.
+## Sammanfattning
 
-- Gå till resurser och resursmall och anropa get_greeting, skriv in ett namn och du bör se en hälsning med det namn du angav.
+Servern tillhandahåller aritmetiska verktyg och en hälsningsresurs via stdio.
 
-### Testa i CLI-läge
+## Nästa steg
 
-Inspektorn du körde är faktiskt en Node.js-app och `mcp dev` är ett omslag runt den.
-
-Du kan starta den direkt i CLI-läge genom att köra följande kommando:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Detta kommer att lista alla verktyg som finns tillgängliga på servern. Du bör se följande output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-För att anropa ett verktyg, skriv:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Du bör se följande output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Det är vanligtvis mycket snabbare att köra inspektorn i CLI-läge än i webbläsaren.
-> Läs mer om inspektorn [här](https://github.com/modelcontextprotocol/inspector).
+Fortsätt med [din första klient](../../../02-client/README.md).
 
 ---
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, bör du vara medveten om att automatiska översättningar kan innehålla fel eller felaktigheter. Det ursprungliga dokumentet på dess ursprungliga språk bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för eventuella missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

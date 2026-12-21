@@ -1,85 +1,94 @@
-# 运行示例
+# 本地 JWT 授权
 
-## 安装依赖
+本课程针对 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+运行本地服务器，检查已签名的教学令牌及其范围。
+
+## 你将学到
+
+生成令牌、调用受保护的工具，并了解被拒绝的范围。
+
+## 先决条件
+
+使用 Node.js 26.14.0 LTS。本地 HS256 练习旨在讲解令牌验证和
+范围检查，而非生产环境中的 OAuth。请勿将其公开，也不要重复使用其中的
+教学令牌。
+请先阅读 [身份验证课程](../../README.md) 。
+
+## 设置并运行
+
+在此目录中安装依赖项并构建：
 
 ```sh
-npm install
-```
-
-## 构建
-
-```sh
+npm ci
 npm run build
 ```
 
-## 生成令牌
+在 PowerShell 中生成签名密钥，然后生成一个短期令牌：
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-这会在文件 *.env* 中创建一个令牌。客户端将从该文件中读取。
-
-## 运行代码
-
-启动服务器：
-
-```sh
 npm start
 ```
 
-在另一个终端中运行客户端：
+生成器会将令牌存储在被忽略的 `.env.token` 文件中，且不会
+打印令牌或更改 `.env`。再次生成令牌会替换 `.env.token`.
+请勿分享令牌或提交该文件。请使用操作系统的权限设置限制对此文件的访问。
+令牌将在一小时后过期。
+在 POSIX 系统上，生成器会在写入前设置仅所有者可访问的权限，
+即使是替换现有文件时也如此。在 Windows 上，请自行配置文件的 ACL；
+POSIX 模式位无法提供 Windows ACL 保护。
+在此目录下的另一个终端中，运行 `npm run client`。客户端会读取
+此令牌，并固定 `2026-07-28`;
+服务器会在每个请求中验证 HS256、过期时间、颁发者、受众、用户和 `User.Read` 范围
+。重启服务器时，请设置相同的 `JWT_SECRET` 。
 
-```sh
-npm run client
-```
+服务器绑定到 `127.0.0.1:8000/mcp`，拒绝不受信任的 Host/和 Origin 值，
+并且不会维护会话传输。 `process-files` 会显式接收其文件
+列表，而不是持久保存隐藏的每会话状态。客户端
+会报告 `Files processed: 3`：此示例只统计提供的名称，不会
+读取这些文件。在 `src/server.ts`中，将所需范围从 `User.Read`
+更改为 `User.Write`，重新构建并重启，以观察 `403`。完成后，恢复原来的
+范围并重新构建。
 
-在服务器的终端中，你应该看到类似以下的输出：
+## 概念
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON Web Token (JWT) 包含颁发者和受众等声明。
+HS256 使用共享密钥对令牌签名；范围用于标识权限。
+此本地练习并不是 OAuth 授权服务器。
 
-而在客户端终端中，你应该看到类似以下的输出：
+## 故障排除
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+如果客户端或令牌检查脚本报告 `Run npm run generate first`,
+，请运行 `npm run generate` ，以便在此目录中创建 `.env.token`，然后重试。
 
-### 修改内容
+如果客户端收到 `401`，请使用与运行中的服务器相同的 `JWT_SECRET`
+生成新令牌。如果连接被拒绝，请检查服务器是否正在运行。
+。
 
-让我们确保理解权限范围。找到文件 *server.ts* 和以下代码：
+## 运行回归测试
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+在此目录中运行 `npm test` ，以测试令牌生成和令牌文件
+回归问题。共享的 JavaScript 验证套件也会运行这些测试。
+Windows 上会跳过 POSIX 权限测试，且该测试不会验证 Windows ACL。
 
-这表示传递的令牌需要具有 "User.Read" 权限，我们将其更改为 "User.Write"。然后运行 `npm run build` 并重新启动服务器 `npm start`。你现在应该看到认证失败，因为我们没有这个权限范围（我们有 User.Read 和 Admin.Write）：
+## 检查你是否理解
 
-客户端现在显示
+有效签名本身就能授予访问权限吗？不能。此服务器还会检查
+令牌的声明和所需范围。
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## 总结
 
-你可以在服务器终端中看到它显示：
+服务器会检查令牌的签名、声明和所需范围。
 
-```text
-User exists
-```
+## 接下来
 
-并且它不会继续执行。
-
-可以选择添加权限范围 "User.Write"，然后运行 `npm run generate` 并重新运行客户端，或者将服务器代码改回原样。
+继续学习 [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**免责声明**：  
-本文档使用AI翻译服务[Co-op Translator](https://github.com/Azure/co-op-translator)进行翻译。尽管我们努力确保翻译的准确性，但请注意，自动翻译可能包含错误或不准确之处。原始语言的文档应被视为权威来源。对于重要信息，建议使用专业人工翻译。我们不对因使用此翻译而产生的任何误解或误读承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

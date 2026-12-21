@@ -1,107 +1,89 @@
 # Geavanceerd servergebruik
 
-Er zijn twee verschillende soorten servers beschikbaar in de MCP SDK, je normale server en de laag-niveau server. Normaal gesproken gebruik je de reguliere server om er functies aan toe te voegen. In sommige gevallen wil je echter vertrouwen op de laag-niveau server, zoals:
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Betere architectuur. Het is mogelijk om een nette architectuur te maken met zowel de reguliere server als een laag-niveau server, maar het kan worden betoogd dat het iets gemakkelijker is met een laag-niveau server.
-- Beschikbaarheid van functies. Sommige geavanceerde functies kunnen alleen worden gebruikt met een
-    laag-niveau server. Latere hoofdstukken behandelen Elicitation en de legacy Sampling
-    functie, die is afgekeurd in MCP `2026-07-28`.
+**Niveau:** Gevorderd; optioneel. **Geschatte duur:** 60–120 minuten, exclusief
+de installatie. **Vereiste voorkennis:** Een server bouwen en testen in het
+[basistrajact](../README.md#your-learning-path).
 
-## Reguliere server vs laag-niveau server
+**Optioneel traject:** Volg [het leertraject](../README.md#your-learning-path);
+en keer daarna hiernaar terug of verken
+[MRTR-elicitering](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Zo ziet het maken van een MCP Server eruit met de reguliere server
+## Wat je leert
+
+Vergelijk registratie op hoog niveau met handlers op laag niveau en valideer toolargumenten
+met Pydantic of Zod.
+
+De codefragmenten hieronder illustreren afzonderlijke onderdelen van de implementatie.
+Kies voor volledige installatie-instructies en uitvoerbare voorbeelden de
+[Python- of TypeScript-handleiding](./code/README.md).
+
+De MCP SDK biedt twee verschillende typen servers: de gewone server en de server op laag niveau. Normaal gesproken gebruik je de gewone server om er functies aan toe te voegen. In sommige gevallen wil je echter vertrouwen op de server op laag niveau, bijvoorbeeld voor:
+
+- Een betere architectuur. Je kunt een heldere architectuur maken met zowel de gewone server als een server op laag niveau, maar je kunt stellen dat dit met een server op laag niveau iets eenvoudiger is.
+- Protocolcontrole. Een server op laag niveau stelt getypeerde requesthandlers
+  rechtstreeks beschikbaar. Gebruik voor modelaanroepen die door de client worden beheerd de
+  [LLM-clients van directe providers](../03-llm-client/README.md), niet de verouderde
+  Sampling. Gebruik voor niet-gevoelige gebruikersinvoer
+  [MRTR-elicitering](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Gewone server versus server op laag niveau
+
+Zo ziet het maken van een MCP-server met de gewone server eruit
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Voeg een toevoegingshulpmiddel toe
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Voeg een optellingstool toe
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Het punt is dat je expliciet elk hulpmiddel, bron of prompt toevoegt dat je wilt dat de server heeft. Daar is niets mis mee.  
+Het komt erop neer dat je expliciet elke tool, resource of prompt toevoegt die de server moet hebben. Daar is niets mis mee.  
 
-### Laag-niveau server benadering
+### Aanpak met een server op laag niveau
 
-Echter, wanneer je de laag-niveau server benadering gebruikt, moet je er anders over denken. In plaats van elk hulpmiddel te registreren, maak je twee handlers per functietype (tools, resources of prompts). Dus bijvoorbeeld tools hebben dan maar twee functies zoals:
+Bij de aanpak op laag niveau handel je protocolmethoden rechtstreeks af. Voor de
+tools in dit voorbeeld definieer je twee handlers:
 
-- Lijst van alle tools opvragen. Eén functie is verantwoordelijk voor alle pogingen om tools op te sommen.
-- Aanroepen van alle tools afhandelen. Ook hier is er maar één functie die oproepen naar een tool afhandelt.
+- Alle tools weergeven. Eén functie is verantwoordelijk voor alle pogingen om tools weer te geven.
+- Alle toolaanroepen afhandelen. Ook hier handelt slechts één functie de aanroepen van een tool af
 
-Dat klinkt als mogelijk minder werk toch? Dus in plaats van een tool te registreren, hoef ik alleen maar te zorgen dat de tool wordt weergegeven wanneer ik alle tools opsom, en dat het wordt aangeroepen wanneer er een binnenkomend verzoek is om een tool aan te roepen. 
+Dat klinkt alsof het mogelijk minder werk is, toch? Dus in plaats van een tool te registreren, hoef ik er alleen voor te zorgen dat de tool wordt vermeld wanneer ik alle tools weergeef en dat deze wordt aangeroepen wanneer er een request binnenkomt om een tool aan te roepen. 
 
-Laten we eens kijken hoe de code er nu uitziet:
+Laten we eens bekijken hoe de code er nu uitziet:
 
-**Python**
+**Python:** In SDK 2.x (`mcp>=2.3.0,<3`)geef je asynchrone handlers door aan de
+`Server` constructor. Elke handler ontvangt een requestcontext en getypeerde parameters
+en retourneert een volledig resultaatobject. De oefening laat zien
+[de handler voor het weergeven](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+De [TypeScript-handler voor het weergeven](#-3--handle-tool-listing) staat in dezelfde
+oefening.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Retourneer de lijst van geregistreerde hulpmiddelen
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Hier hebben we nu een functie die een lijst van functies teruggeeft. Elke invoer in de lijst van tools heeft nu velden zoals `name`, `description` en `inputSchema` om te voldoen aan het retourtype. Dit stelt ons in staat om onze tools en functiedefinities elders te plaatsen. We kunnen nu al onze tools in een tools map aanmaken en hetzelfde geldt voor al je functies, zodat je project er plotseling zo georganiseerd uitziet:
+Deze handlers retourneren tooldefinities. Elke tool heeft een naam en een invoer
+schema; de Python-oefening bevat ook een beschrijving. Definities kunnen
+in een aparte map staan, bijvoorbeeld:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Dat is geweldig, onze architectuur kan er behoorlijk netjes uitzien.
+Geweldig, onze architectuur kan er dus behoorlijk overzichtelijk uitzien.
 
-En het aanroepen van tools, is dat dan hetzelfde idee, één handler om een tool aan te roepen, welke tool dan ook? Ja, precies, hier is de code daarvoor:
+Hoe zit het met het aanroepen van tools? Werkt dat volgens hetzelfde idee, met één handler die een willekeurige tool aanroept? Ja, precies. Hier is de code daarvoor:
 
-**Python**
+**Python:** Bekijk [de aanroephandler](#-4--handle-calling-a-tool) in de oefening.
+Deze selecteert de tool met de opgegeven naam, valideert de argumenten en retourneert een toolresultaat.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools is een woordenboek met toolnamen als sleutels
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Het [TypeScript-voorbeeld](#-3--handle-tool-listing) bevat beide handlers: het
+zoekt de tool met de opgegeven naam, valideert de argumenten en roept de callback aan.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## De aanpak verbeteren met validatie
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+De toolhandlers moeten ook de argumenten valideren die ze ontvangen. Python gebruikt
+in dit voorbeeld Pydantic en TypeScript gebruikt Zod. Het idee is om:
+
+- De logica voor het maken van een functie ((tool, resource of prompt)) naar de bijbehorende map te verplaatsen.
+- Een manier toe te voegen om een binnenkomend request te valideren, bijvoorbeeld een request om een tool aan te roepen.
+
+### Een functie maken
+
+Functies hebben verschillende vereiste velden. De [tooloefening](#-2--creating-a-tool)
+definieert een `add` tool en het invoerschema ervan. De Python-handler valideert de
+argumenten met Pydantic; een validatiefout wordt door de
+aanroephandler aan de client gemeld.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO bel het hulpmiddel,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Zoals je kunt zien aan de bovenstaande code, moeten we de tool om aan te roepen ontleden, en met welke argumenten, en dan moeten we doorgaan met het aanroepen van de tool.
-
-## Verbetering van de benadering met validatie
-
-Tot nu toe heb je gezien hoe al je registraties om tools, resources en prompts toe te voegen kunnen worden vervangen door deze twee handlers per functietype. Wat moeten we nog meer doen? Nou, we moeten een vorm van validatie toevoegen om ervoor te zorgen dat de tool wordt aangeroepen met de juiste argumenten. Elke runtime heeft hier zijn eigen oplossing voor, bijvoorbeeld Python gebruikt Pydantic en TypeScript gebruikt Zod. Het idee is dat we het volgende doen:
-
-- Verplaats de logica voor het maken van een functie (tool, resource of prompt) naar zijn toegewijde map.
-- Voeg een manier toe om een binnenkomend verzoek te valideren dat bijvoorbeeld vraagt om een tool aan te roepen.
-
-### Maak een functie aan
-
-Om een functie aan te maken, moeten we een bestand voor die functie maken en ervoor zorgen dat het de verplichte velden heeft die vereist zijn voor die functie. Welke velden verschillen enigszins tussen tools, resources en prompts.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Valideer invoer met behulp van Pydantic-model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: voeg Pydantic toe, zodat we een AddInputModel kunnen maken en argumenten kunnen valideren
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-Hier zie je hoe we het volgende doen:
+De [TypeScript-aanroephandler](#-3--handle-tool-listing) parseert binnenkomende
+argumenten met het Zod-schema van de tool voordat de callback wordt aangeroepen. Hierdoor
+staan validatie en toollogica los van de requesthandlers van de server.
 
-- Maak een schema met Pydantic `AddInputModel` met velden `a` en `b` in bestand *schema.py*.
-- Probeer het binnenkomende verzoek te ontleden als type `AddInputModel`, als er een mismatch is in parameters zal dit crashen:
+## Oefening: een server op laag niveau maken
 
-   ```python
-   # add.py
-    try:
-        # Valideer invoer met behulp van Pydantic-model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+In deze oefening gaan we het volgende doen:
 
-Je kunt kiezen of je deze ontledingslogica in de toolaanroep zelf plaatst of in de handlerfunctie.
+1. Een server op laag niveau maken die tools kan weergeven en aanroepen.
+1. Een architectuur implementeren waarop je kunt voortbouwen.
+1. Validatie toevoegen om ervoor te zorgen dat je toolaanroepen goed worden gevalideerd.
 
-**TypeScript**
+### -1- Een architectuur maken
 
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- In de handler die alle tooloproepen afhandelt, proberen we het binnenkomende verzoek te ontleden tot het schema dat door de tool is gedefinieerd:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    als dat werkt dan gaan we door met het aanroepen van de daadwerkelijke tool:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Zoals je kunt zien, creëert deze benadering een prachtige architectuur omdat alles zijn plaats heeft, het *server.ts* is een heel klein bestand dat alleen de verzoek handlers aan elkaar knoopt en elke functie bevindt zich in hun respectievelijke map zoals tools/, resources/ of /prompts.
-
-Geweldig, laten we dit nu proberen te bouwen. 
-
-## Oefening: Een laag-niveau server maken
-
-In deze oefening doen we het volgende:
-
-1. Maak een laag-niveau server die het opsommen van tools en het aanroepen van tools afhandelt.
-1. Implementeer een architectuur waarop je kunt voortbouwen.
-1. Voeg validatie toe om ervoor te zorgen dat je tool aanroepen correct worden gevalideerd.
-
-### -1- Maak een architectuur
-
-Het eerste wat we moeten aanpakken is een architectuur die ons helpt opschalen als we meer functies toevoegen, zo ziet dat eruit:
+Het eerste wat we moeten aanpakken, is een architectuur die ons helpt op te schalen wanneer we meer functies toevoegen. Zo ziet die eruit:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Nu hebben we een architectuur opgezet die ervoor zorgt dat we gemakkelijk nieuwe tools kunnen toevoegen in een tools map. Voel je vrij om dit te volgen om submappen toe te voegen voor resources en prompts.
+Nu hebben we een architectuur opgezet waarmee we eenvoudig nieuwe tools aan een map met tools kunnen toevoegen. Je kunt dit patroon gerust volgen om submappen voor resources en prompts toe te voegen.
 
 ### -2- Een tool maken
 
-Laten we eens kijken hoe het maken van een tool er uitziet. Eerst moet het in zijn *tool* subdirectory worden aangemaakt zoals volgt:
+Laten we vervolgens bekijken hoe je een tool maakt. Eerst moet deze worden aangemaakt in de *tool* submap, als volgt:
 
 **Python**
 
@@ -354,60 +187,55 @@ Laten we eens kijken hoe het maken van een tool er uitziet. Eerst moet het in zi
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Valideer invoer met behulp van Pydantic-model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: voeg Pydantic toe, zodat we een AddInputModel kunnen maken en args kunnen valideren
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Wat we hier zien is hoe we naam, beschrijving en input schema definiëren met Pydantic en een handler die wordt aangeroepen zodra deze tool wordt aangeroepen. Ten slotte exposeren we `tool_add` wat een dictionary is die al deze eigenschappen bevat.
+Het `add` woordenboek bevat de naam, beschrijving, het invoerschema en de handler.
 
-Er is ook *schema.py* die wordt gebruikt om het input schema te definiëren dat door onze tool wordt gebruikt:
+Er is ook *schema.py* dat wordt gebruikt om het invoerschema voor onze tool te definiëren:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-We moeten ook *__init__.py* vullen om ervoor te zorgen dat de tools directory als module wordt behandeld. Daarnaast moeten we de modules binnenin zoals volgt exposeren:
+We moeten ook *__init__.py* invullen, zodat de map met tools als een module wordt behandeld. Daarnaast moeten we de modules erin beschikbaar maken, als volgt:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-We kunnen blijven toevoegen aan dit bestand naarmate we meer tools toevoegen.
+We kunnen dit bestand blijven aanvullen wanneer we meer tools toevoegen.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Hier maken we een dictionary bestaande uit eigenschappen:
+Hier maken we een woordenboek met de volgende eigenschappen:
 
-- name, dit is de naam van het hulpmiddel.
-- rawSchema, dit is het Zod-schema, het zal worden gebruikt om inkomende verzoeken om deze tool aan te roepen te valideren.
-- inputSchema, dit schema zal worden gebruikt door de handler.
-- callback, dit wordt gebruikt om de tool aan te roepen.
+- name: de naam van de tool.
+- rawSchema: het Zod-schema dat wordt gebruikt om binnenkomende requests om deze tool aan te roepen te valideren.
+- inputSchema: het JSON-schema dat aan clients wordt getoond wanneer ze tools opvragen.
+- callback: deze wordt gebruikt om de tool aan te roepen.
 
-Er is ook `Tool` die wordt gebruikt om deze dictionary om te zetten in een type dat de mcp server handler kan accepteren en het ziet er zo uit:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-En er is *schema.ts* waar we de inputschema's voor elke tool opslaan die er zo uitziet met momenteel maar één schema, maar naarmate we tools toevoegen kunnen we meer invoeren:
+Het `schema.ts` bestand definieert het invoerschema:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Geweldig, laten we verder gaan met het afhandelen van het opsommen van onze tools.
+Het `index.ts` bestand verzamelt de tools voor de server:
 
-### -3- Tools opsommen afhandelen
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Vervolgens moeten we een request handler opzetten om onze tools op te sommen. Hier is wat we moeten toevoegen aan ons serverbestand:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Mooi, laten we nu verdergaan met het afhandelen van de lijst met tools.
+
+### -3- De lijst met tools afhandelen
+
+Om de lijst met tools af te handelen, moeten we vervolgens een requesthandler instellen. Dit moeten we aan ons serverbestand toevoegen:
 
 **Python**
 
 ```python
-# code weggelaten voor de beknoptheid
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Hier voegen we de decorator `@server.list_tools` toe en de implementerende functie `handle_list_tools`. In deze laatste moeten we een lijst van tools produceren. Let op dat elke tool een naam, beschrijving en inputSchema moet hebben.   
+Hier implementeren we de functie `handle_list_tools` en geven we die later aan de server door als `on_list_tools=handle_list_tools`. In deze functie moeten we een lijst met tools samenstellen. Let erop dat elke tool een naam, beschrijving en invoerschema nodig heeft (`input_schema` in Python, `inputSchema` op de draad). `convert_to_json` zet het Pydantic-model om in een JSON-schema; zie [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) voor de implementatie.   
 
 **TypeScript**
 
-Om de request handler op te zetten om tools op te sommen, moeten we `setRequestHandler` op de server aanroepen met een schema passend bij wat we proberen te doen, in dit geval `ListToolsRequestSchema`. 
+Gebruik `setRequestHandler` met de methode `"tools/list"` om de handler voor het weergeven te installeren:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// code weggelaten ter beknoptheid
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Geef de lijst met geregistreerde tools terug
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Geweldig, nu we het stuk van het opsommen van tools hebben opgelost, laten we eens kijken hoe we tools kunnen aanroepen.
+Geweldig, nu hebben we het weergeven van tools geregeld. Laten we bekijken hoe we tools kunnen aanroepen.
 
-### -4- Een tool aanroepen afhandelen
+### -4- Een toolaanroep afhandelen
 
-Om een tool aan te roepen moeten we een andere request handler opzetten, deze keer gericht op het afhandelen van een verzoek dat specificeert welke functie moet worden aangeroepen en met welke argumenten.
+Om een tool aan te roepen, moeten we nog een requesthandler instellen. Deze richt zich op het afhandelen van een request dat aangeeft welke functie moet worden aangeroepen en met welke argumenten.
 
 **Python**
 
-Laten we de decorator `@server.call_tool` gebruiken en deze implementeren met een functie als `handle_call_tool`. Binnen die functie moeten we de naam van de tool, de argumenten eruit halen en ervoor zorgen dat de argumenten geldig zijn voor de betreffende tool. We kunnen de argumenten valideren in deze functie of verderop in de daadwerkelijke tool.
+Laten we een functie implementeren zoals `handle_call_tool` en deze aan de server doorgeven als `on_call_tool=handle_call_tool`. Binnen die functie moeten we de toolnaam en de argumenten eruit halen en controleren of de argumenten geldig zijn voor de betreffende tool. We kunnen de argumenten in deze functie valideren of verderop, in de tool zelf.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools is een woordenboek met toolnamen als sleutels
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # roep de tool aan
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Dit gebeurt er:
 
-- Onze toolnaam is al aanwezig als inputparameter `name` wat ook geldt voor onze argumenten in de vorm van de `arguments` dictionary.
+- De toolnaam en de argumenten komen uit de requestparameters, `params.name` en `params.arguments`.
 
-- De tool wordt aangeroepen met `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. De validatie van de argumenten gebeurt in de `handler` property die naar een functie wijst, als dat faalt wordt er een uitzondering opgegooid. 
+- De tool wordt aangeroepen met `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. De argumenten worden gevalideerd in de `handler` eigenschap, die naar een functie verwijst. Als de validatie mislukt, wordt een uitzondering gegenereerd. 
 
-Zo, nu hebben we een volledig begrip van het opsommen en aanroepen van tools met een laag-niveau server.
+Zo, nu begrijpen we volledig hoe we tools kunnen weergeven en aanroepen met een server op laag niveau.
 
-Zie het [volledige voorbeeld](./code/README.md) hier
+Bekijk het [volledige voorbeeld](./code/README.md) hier
 
 ## Opdracht
 
-Breid de code die je gegeven is uit met een aantal tools, resources en prompts en reflecteer op hoe je opvalt dat je alleen bestanden hoeft toe te voegen in de tools directory en nergens anders. 
+Voeg een tool toe aan de map met tools en aan de index ervan. Voeg voor resources of prompts
+ook de bijbehorende handlers en registraties toe.
 
-*Geen oplossing gegeven*
+Gebruik de [volledige voorbeelden](./code/README.md) als uitgangspunt.
 
 ## Samenvatting
 
-In dit hoofdstuk hebben we gezien hoe de laag-niveau server benadering werkt en hoe dat ons kan helpen een mooie architectuur te creëren waarop we kunnen blijven bouwen. We hebben ook validatie besproken en je is getoond hoe je kunt werken met validatiebibliotheken om schema's te maken voor inputvalidatie.
+In dit hoofdstuk hebben we gezien hoe de aanpak met een server op laag niveau werkt en hoe die ons kan helpen een overzichtelijke architectuur te maken waarop we kunnen voortbouwen. We hebben ook validatie besproken en je hebt gezien hoe je validatiebibliotheken kunt gebruiken om schema's voor invoervalidatie te maken.
 
-## Wat Nu
+## Controleer je begrip
 
-- Volgende: [Eenvoudige authenticatie](../11-simple-auth/README.md)
+Waarom argumenten valideren in een handler op laag niveau? Een aanroeper kan ongeldige invoer versturen;
+de handler moet die afwijzen in plaats van ervan uit te gaan dat de invoer overeenkomt met het aangekondigde schema.
+
+## Wat nu?
+
+Keer terug naar [het leertraject](../README.md#your-learning-path) of verken
+[MRTR-elicitering](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

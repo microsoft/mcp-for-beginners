@@ -1,22 +1,29 @@
-# MCP stdio Server Rješenja
+# Rješenja MCP poslužitelja stdio
 
-> **⚠️ Važno**: Ova rješenja su ažurirana kako bi koristila **stdio transport** prema preporuci MCP Specifikacije 2025-06-18. Izvorni SSE (Server-Sent Events) transport je ukinut.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ovdje su potpuna rješenja za izgradnju MCP servera koristeći stdio transport u svakom runtimeu:
+Nakon [lekcije o stdio](../README.md), odaberite rješenje. Svaki vodič objašnjava
+njegove preduvjete za izvođenje i kako ga pokrenuti. Stdio (standardni ulaz i izlaz)
+povezuje klijenta s lokalnim procesom. Upotrijebite Streamable HTTP za zasebno
+hostirani poslužitelj; zastarjeli HTTP+SSE više se ne preporučuje.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Potpuna implementacija stdio servera
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server s asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server s dependency injection
+Odaberite izvršno okruženje:
 
-Svako rješenje prikazuje:
-- Postavljanje stdio transporta
-- Definiranje alata za server
-- Ispravno rukovanje JSON-RPC porukama
-- Integraciju s MCP klijentima poput Claudea
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Sva rješenja slijede trenutnu MCP specifikaciju i koriste preporučeni stdio transport za optimalne performanse i sigurnost.
+Rješenja prikazuju alate putem stdio. Stdio ne zahtijeva lokalni HTTP osluškivač,
+ali ne zamjenjuje sigurnu implementaciju alata ni autorizaciju. Slijedite upute svakog
+vodiča za klijent koji podržava ciljni protokol.
+
+## Što slijedi
+
+Nastavite s [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

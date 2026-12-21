@@ -1,109 +1,66 @@
-# เซิร์ฟเวอร์ MCP กับการขนส่ง stdio
+# เซิร์ฟเวอร์ MCP ที่ใช้การส่งข้อมูลแบบ stdio
 
-> **⚠️ อัปเดตสำคัญ**: ตั้งแต่ข้อกำหนด MCP วันที่ 2025-06-18 การขนส่ง SSE แบบสแตนด์อโลน (Server-Sent Events) ได้ถูก **เลิกใช้** และถูกแทนที่ด้วยการขนส่ง "Streamable HTTP" ข้อกำหนด MCP ปัจจุบันกำหนดกลไกการขนส่งหลักสองแบบ:
-> 1. **stdio** - อินพุต/เอาต์พุตมาตรฐาน (แนะนำสำหรับเซิร์ฟเวอร์ในเครื่อง)
-> 2. **Streamable HTTP** - สำหรับเซิร์ฟเวอร์ระยะไกลที่อาจใช้ SSE ภายใน
->
-> บทเรียนนี้ได้รับการอัปเดตเพื่อเน้นที่ **การขนส่ง stdio** ซึ่งเป็นวิธีที่แนะนำสำหรับการใช้งานเซิร์ฟเวอร์ MCP ส่วนใหญ่
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-การขนส่ง stdio ช่วยให้เซิร์ฟเวอร์ MCP สื่อสารกับไคลเอนต์ผ่านทางสตรีมอินพุตและเอาต์พุตมาตรฐาน นี่คือกลไกการขนส่งที่ใช้งานบ่อยที่สุดและแนะนำในข้อกำหนด MCP ปัจจุบัน โดยให้วิธีที่ง่ายและมีประสิทธิภาพในการสร้างเซิร์ฟเวอร์ MCP ที่สามารถรวมเข้ากับแอปพลิเคชันไคลเอนต์หลากหลายได้อย่างง่ายดาย
+**ระดับ:** เริ่มต้น **เวลาที่คาดว่าจะใช้:** 45–90 นาที ไม่รวมเวลาติดตั้ง
+**ข้อกำหนดเบื้องต้น:** [เซิร์ฟเวอร์แรกของคุณ](../01-first-server/README.md).
+
+**เส้นทางการเรียนรู้:** [ก่อนหน้า: VS Code](../04-vscode/README.md) |
+[ถัดไป: Streamable HTTP](../06-http-streaming/README.md).
+
+ใช้ **stdio** เมื่อไคลเอ็นต์เรียกใช้โปรเซสเซิร์ฟเวอร์ภายในเครื่อง ใช้
+**Streamable HTTP** สำหรับเซิร์ฟเวอร์ที่โฮสต์แยกต่างหาก พร้อมการยืนยันตัวตน
+และมาตรการควบคุมความปลอดภัย HTTP ไม่มีรูปแบบการส่งข้อมูลใดปลอดภัยกว่า
+หรือเร็วกว่าเสมอไป ให้เลือกตามขอบเขตการติดตั้งใช้งานของคุณ
+
+การส่งข้อมูลแบบ stdio รับส่งข้อความ MCP ผ่านอินพุตและเอาต์พุตมาตรฐาน
+ของโปรเซสลูก ส่วนการส่งข้อมูล HTTP+SSE แบบเดิมเลิกใช้แล้ว แต่นั่นไม่ได้หมายความว่า
+การตอบกลับ SSE ภายใน Streamable HTTP รุ่นปัจจุบันจะเลิกใช้ด้วย
 
 ## ภาพรวม
 
-บทเรียนนี้ครอบคลุมวิธีการสร้างและใช้งานเซิร์ฟเวอร์ MCP โดยใช้การขนส่ง stdio
+บทเรียนนี้ครอบคลุมวิธีสร้างและใช้งานเซิร์ฟเวอร์ MCP โดยใช้การส่งข้อมูลแบบ stdio
 
 ## วัตถุประสงค์การเรียนรู้
 
 เมื่อจบบทเรียนนี้ คุณจะสามารถ:
 
-- สร้างเซิร์ฟเวอร์ MCP โดยใช้การขนส่ง stdio
+- สร้างเซิร์ฟเวอร์ MCP โดยใช้การส่งข้อมูลแบบ stdio
 - ดีบักเซิร์ฟเวอร์ MCP โดยใช้ Inspector
 - ใช้งานเซิร์ฟเวอร์ MCP ผ่าน Visual Studio Code
-- เข้าใจกลไกการขนส่ง MCP ปัจจุบันและเหตุผลว่าทำไม stdio ถึงได้รับการแนะนำ
+- เลือกใช้ stdio สำหรับโปรเซสภายในเครื่องที่ไคลเอ็นต์จัดการ และใช้ HTTP สำหรับเซิร์ฟเวอร์ที่โฮสต์
 
 
-## การขนส่ง stdio - วิธีการทำงาน
+## การส่งข้อมูลแบบ stdio - วิธีการทำงาน
 
-การขนส่ง stdio เป็นหนึ่งในสองกลไกการขนส่งมาตรฐานในข้อกำหนด MCP
-`2026-07-28` นี่คือวิธีการทำงาน:
+การส่งข้อมูลแบบ stdio เป็นหนึ่งในสองรูปแบบการส่งข้อมูลมาตรฐานในข้อกำหนด MCP
+`2026-07-28`ต่อไปนี้คือวิธีการทำงาน:
 
-- **การสื่อสารที่เรียบง่าย**: เซิร์ฟเวอร์อ่านข้อความ JSON-RPC จากอินพุตมาตรฐาน (`stdin`) และส่งข้อความไปยังเอาต์พุตมาตรฐาน (`stdout`)
-- **กระบวนการ**: ไคลเอนต์เปิดเซิร์ฟเวอร์ MCP เป็นกระบวนการย่อย
-- **รูปแบบข้อความ**: ข้อความเป็นคำขอ แจ้งเตือน หรือการตอบสนองแบบ JSON-RPC ทีละข้อความ โดยแยกด้วยบรรทัดใหม่
-- **การบันทึก**: เซิร์ฟเวอร์สามารถเขียนสตริง UTF-8 ลงในข้อผิดพลาดมาตรฐาน (`stderr`) เพื่อบันทึกได้
+- **การสื่อสารอย่างง่าย**: เซิร์ฟเวอร์อ่านข้อความ JSON-RPC จากอินพุตมาตรฐาน (`stdin`) และส่งข้อความไปยังเอาต์พุตมาตรฐาน (`stdout`).
+- **ทำงานตามโปรเซส**: ไคลเอ็นต์เรียกใช้เซิร์ฟเวอร์ MCP เป็นโปรเซสย่อย
+- **รูปแบบข้อความ**: ข้อความเป็นคำขอ การแจ้งเตือน หรือการตอบกลับ JSON-RPC แต่ละรายการ โดยคั่นด้วยอักขระขึ้นบรรทัดใหม่
+- **การบันทึกล็อก**: เซิร์ฟเวอร์ MAY เขียนสตริง UTF-8 ไปยังข้อผิดพลาดมาตรฐาน (`stderr`) เพื่อใช้บันทึกล็อก
 
-### ข้อกำหนดหลัก:
-- ข้อความต้องถูกแยกด้วยบรรทัดใหม่ และห้ามมีบรรทัดใหม่ฝังอยู่ในข้อความ
-- เซิร์ฟเวอร์ห้ามเขียนอะไรลง `stdout` ที่ไม่ใช่ข้อความ MCP ที่ถูกต้อง
-- ไคลเอนต์ห้ามเขียนอะไรลง `stdin` ของเซิร์ฟเวอร์ที่ไม่ใช่ข้อความ MCP ที่ถูกต้อง
+### ข้อกำหนดสำคัญ:
+- ข้อความ MUST คั่นด้วยอักขระขึ้นบรรทัดใหม่ และ MUST NOT มีอักขระขึ้นบรรทัดใหม่แทรกอยู่ภายใน
+- เซิร์ฟเวอร์ MUST NOT เขียนสิ่งใดลงใน `stdout` ที่ไม่ใช่ข้อความ MCP ที่ถูกต้อง
+- ไคลเอ็นต์ MUST NOT เขียนสิ่งใดไปยัง `stdin` ของเซิร์ฟเวอร์ที่ไม่ใช่ข้อความ MCP ที่ถูกต้อง
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-ในโค้ดก่อนหน้านี้:
-
-- เรานำเข้า `Server` class และ `StdioServerTransport` จาก MCP SDK
-- สร้างอินสแตนซ์เซิร์ฟเวอร์ด้วยการกำหนดค่าพื้นฐานและความสามารถ
-- สร้างอินสแตนซ์ `StdioServerTransport` และเชื่อมต่อเซิร์ฟเวอร์กับมัน ทำให้สื่อสารผ่าน stdin/stdout ได้
+ตัวอย่าง [TypeScript](#typescript-stdio-server-example) ใช้ส่วนเริ่มให้บริการแบบสมัยใหม่
+แทนการเชื่อมต่อ handshake แบบเดิม
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# สร้างอินสแตนซ์เซิร์ฟเวอร์
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-ในโค้ดก่อนหน้านี้เราทำ:
-
-- สร้างอินสแตนซ์เซิร์ฟเวอร์โดยใช้ MCP SDK
-- กำหนดเครื่องมือโดยใช้ตัวตกแต่ง (decorators)
-- ใช้ตัวจัดการบริบท stdio_server เพื่อจัดการการขนส่ง
+แบบฝึกหัด [Python](#step-1-create-a-basic-stdio-server) สร้าง `MCPServer`
+(ชื่อ `FastMCP` ใน SDK 1.x)ลงทะเบียนเครื่องมือด้วย decorator และเริ่มการ
+ส่งข้อมูลแบบ stdio โดยใช้ `server.run(transport="stdio")`.
 
 ### .NET
+
+ส่วนนี้กำหนดค่าการส่งข้อมูล ตัวอย่างฉบับสมบูรณ์ด้านล่างยัง
+กำหนดคลาส `Tools` ด้วย
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-ความแตกต่างที่สำคัญจาก SSE คือเซิร์ฟเวอร์ stdio:
+ต่างจากเซิร์ฟเวอร์ที่ใช้การส่งข้อมูล HTTP+SSE แบบเดิม เซิร์ฟเวอร์ stdio:
 
-- ไม่ต้องตั้งค่าเว็บเซิร์ฟเวอร์หรือจุดปลาย HTTP
-- ถูกเปิดเป็นกระบวนการย่อยโดยไคลเอนต์
-- สื่อสารผ่านสตรีม stdin/stdout
-- ง่ายต่อการติดตั้งและดีบัก
+- ไม่จำเป็นต้องตั้งค่าเว็บเซิร์ฟเวอร์หรือ HTTP endpoint
+- ไคลเอ็นต์เรียกใช้เป็นโปรเซสย่อย
+- สื่อสารผ่านสตรีม stdin/และ stdout
+- นำไปใช้งานและดีบักได้ง่ายกว่า
 
-## แบบฝึกหัด: การสร้างเซิร์ฟเวอร์ stdio
+## แบบฝึกหัด: สร้างเซิร์ฟเวอร์ stdio
 
-เพื่อสร้างเซิร์ฟเวอร์ของเรา เราต้องระลึกถึงสองสิ่ง:
+ในการสร้างเซิร์ฟเวอร์ เราต้องคำนึงถึงสองเรื่อง:
 
-- เราต้องใช้เว็บเซิร์ฟเวอร์เพื่อเปิดเผยจุดปลายสำหรับการเชื่อมต่อและข้อความ
-## แล็บ: การสร้างเซิร์ฟเวอร์ MCP stdio ที่เรียบง่าย
+- ไคลเอ็นต์เรียกใช้เซิร์ฟเวอร์เป็นโปรเซสย่อยและสื่อสารกับเซิร์ฟเวอร์ผ่าน stdin/และ stdout ดังนั้นจึงไม่จำเป็นต้องมีเว็บเซิร์ฟเวอร์หรือ HTTP endpoint
+- สงวน stdout ไว้สำหรับข้อความ JSON-RPC ดังนั้นการบันทึกล็อกทั้งหมดต้องส่งไปที่ stderr
 
-ในแล็บนี้ เราจะสร้างเซิร์ฟเวอร์ MCP เรียบง่ายโดยใช้การขนส่ง stdio ที่แนะนำ เซิร์ฟเวอร์นี้จะเปิดเผยเครื่องมือที่ไคลเอนต์สามารถเรียกโดยใช้โปรโตคอล Model Context มาตรฐาน
+## แล็บ: สร้างเซิร์ฟเวอร์ MCP stdio อย่างง่าย
+
+ในแล็บนี้ ให้สร้างเซิร์ฟเวอร์ stdio ภายในเครื่องที่มีเครื่องมือซึ่งไคลเอ็นต์ MCP เรียกใช้ได้
 
 ### ข้อกำหนดเบื้องต้น
 
-- Python 3.8 หรือสูงกว่า
-- MCP Python SDK: `pip install mcp`
-- ความเข้าใจพื้นฐานเกี่ยวกับโปรแกรมแบบอะซิงโครนัส
+- Python 3.10 ขึ้นไป
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- ความเข้าใจพื้นฐานเกี่ยวกับการเขียนโปรแกรมแบบ async
 
-มาเริ่มสร้างเซิร์ฟเวอร์ MCP stdio แรกของเรากัน:
+## ความแตกต่างที่สำคัญจากแนวทาง SSE ที่เลิกใช้แล้ว
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+ในที่นี้ แนวทางที่เลิกใช้แล้วหมายถึงการส่งข้อมูล HTTP+SSE แบบเดิม ไม่ใช่
+รูปแบบการตอบกลับ SSE ที่ Streamable HTTP ใช้
 
-# กำหนดค่าการบันทึก
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+**การส่งข้อมูลแบบ stdio (มาตรฐานปัจจุบัน):**
 
-# สร้างเซิร์ฟเวอร์
-server = Server("example-stdio-server")
+- รูปแบบโปรเซสย่อยอย่างง่าย - ไคลเอ็นต์เรียกใช้เซิร์ฟเวอร์เป็นโปรเซสลูก
+- สื่อสารผ่าน stdin/และ stdout โดยใช้ข้อความ JSON-RPC
+- ไม่จำเป็นต้องตั้งค่าเซิร์ฟเวอร์ HTTP
+- ไม่มีตัวรับการเชื่อมต่อเครือข่ายสำหรับโปรเซสเซิร์ฟเวอร์ภายในเครื่อง
+- ดีบักและพัฒนาได้ง่ายกว่า
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+**การส่งข้อมูลแบบ HTTP+SSE** (เลิกใช้ตั้งแต่
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
+- ต้องมีเซิร์ฟเวอร์ HTTP ที่มี SSE endpoint
+- ตั้งค่าซับซ้อนขึ้น เนื่องจากต้องมีโครงสร้างพื้นฐานเว็บเซิร์ฟเวอร์
+- มีข้อควรพิจารณาด้านความปลอดภัยเพิ่มเติมสำหรับ HTTP endpoint
+- ปัจจุบัน Streamable HTTP เข้ามาแทนที่สำหรับกรณีใช้งานบนเว็บ
 
-async def main():
-    # ใช้การขนส่ง stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
+### สร้างเซิร์ฟเวอร์ด้วยการส่งข้อมูลแบบ stdio
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+ในการสร้างเซิร์ฟเวอร์ stdio เราต้อง:
 
-## ความแตกต่างหลักจากวิธีที่เลิกใช้ SSE
-
-**การขนส่ง Stdio (มาตรฐานปัจจุบัน):**
-- แบบโมเดลกระบวนการย่อยง่าย ๆ - ไคลเอนต์เปิดเซิร์ฟเวอร์ในฐานะกระบวนการลูก
-- สื่อสารผ่าน stdin/stdout โดยใช้ข้อความ JSON-RPC
-- ไม่ต้องตั้งค่าเว็บเซิร์ฟเวอร์ HTTP
-- มีประสิทธิภาพและความปลอดภัยที่ดีขึ้น
-- ง่ายต่อการดีบักและพัฒนา
-
-**การขนส่ง SSE (เลิกใช้ตั้งแต่ MCP 2025-06-18):**
-- ต้องการเว็บเซิร์ฟเวอร์พร้อมจุดปลาย SSE
-- การตั้งค่าซับซ้อนกับโครงสร้างพื้นฐานเว็บเซิร์ฟเวอร์
-- พิจารณาเรื่องความปลอดภัยเพิ่มเติมสำหรับจุดปลาย HTTP
-- ปัจจุบันถูกแทนที่ด้วย Streamable HTTP สำหรับสถานการณ์บนเว็บ
-
-### การสร้างเซิร์ฟเวอร์ด้วยการขนส่ง stdio
-
-เพื่อสร้างเซิร์ฟเวอร์ stdio ของเรา เราต้อง:
-
-1. **นำเข้าห้องสมุดที่จำเป็น** - เราต้องการส่วนประกอบเซิร์ฟเวอร์ MCP และการขนส่ง stdio
-2. **สร้างอินสแตนซ์เซิร์ฟเวอร์** - กำหนดเซิร์ฟเวอร์และความสามารถของมัน
-3. **กำหนดเครื่องมือ** - เพิ่มฟังก์ชันที่ต้องการเปิดเผย
-4. **ตั้งค่าการขนส่ง** - กำหนดค่าการสื่อสาร stdio
-5. **รันเซิร์ฟเวอร์** - เริ่มเซิร์ฟเวอร์และจัดการกับข้อความ
+1. **นำเข้าไลบรารีที่จำเป็น** - เราต้องใช้คอมโพเนนต์เซิร์ฟเวอร์ MCP และการส่งข้อมูลแบบ stdio
+2. **สร้างอินสแตนซ์เซิร์ฟเวอร์** - กำหนดเซิร์ฟเวอร์พร้อมความสามารถต่าง ๆ
+3. **กำหนดเครื่องมือ** - เพิ่มฟังก์ชันที่เราต้องการเปิดให้ใช้งาน
+4. **ตั้งค่าการส่งข้อมูล** - กำหนดค่าการสื่อสารแบบ stdio
+5. **เรียกใช้เซิร์ฟเวอร์** - เริ่มเซิร์ฟเวอร์และจัดการข้อความ
 
 มาสร้างทีละขั้นตอนกัน:
 
-### ขั้นตอนที่ 1: สร้างเซิร์ฟเวอร์ stdio เบื้องต้น
+### ขั้นตอนที่ 1: สร้างเซิร์ฟเวอร์ stdio พื้นฐาน
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# กำหนดการบันทึกเหตุการณ์
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# สร้างเซิร์ฟเวอร์
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### ขั้นตอนที่ 2: เพิ่มเครื่องมือมากขึ้น
+### ขั้นตอนที่ 2: เพิ่มเครื่องมือเพิ่มเติม
+
+เพิ่มฟังก์ชันเหล่านี้ใน `server.py` ก่อนบล็อก `if __name__ == "__main__"`
+มิฉะนั้นเซิร์ฟเวอร์จะเริ่มทำงานก่อนที่จะลงทะเบียนฟังก์ชันเหล่านี้
 
 ```python
 @server.tool()
@@ -268,90 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### ขั้นตอนที่ 3: การรันเซิร์ฟเวอร์
+### ขั้นตอนที่ 3: เรียกใช้เซิร์ฟเวอร์
 
-บันทึกโค้ดเป็น `server.py` และรันจากบรรทัดคำสั่ง:
+บันทึกโค้ดเป็น `server.py` แล้วเรียกใช้จากบรรทัดคำสั่ง:
 
 ```bash
 python server.py
 ```
 
-เซิร์ฟเวอร์จะเริ่มและรอการป้อนข้อมูลจาก stdin มันสื่อสารโดยใช้ข้อความ JSON-RPC ผ่านการขนส่ง stdio
+เซิร์ฟเวอร์จะเริ่มทำงานและรอรับอินพุตจาก stdin โดยสื่อสารผ่านข้อความ JSON-RPC บนการส่งข้อมูลแบบ stdio
 
-### ขั้นตอนที่ 4: การทดสอบด้วย Inspector
+### ขั้นตอนที่ 4: ทดสอบด้วย Inspector
 
-คุณสามารถทดสอบเซิร์ฟเวอร์ของคุณโดยใช้ MCP Inspector:
+คุณสามารถทดสอบเซิร์ฟเวอร์โดยใช้ MCP Inspector:
 
-1. ติดตั้ง Inspector: `npx @modelcontextprotocol/inspector`
-2. รัน Inspector และชี้ไปยังเซิร์ฟเวอร์ของคุณ
+1. เริ่ม Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. เลือก **ยุคโปรโตคอลสมัยใหม่** แล้วเชื่อมต่อกับเซิร์ฟเวอร์ของคุณ
 3. ทดสอบเครื่องมือที่คุณสร้าง
 
-### .NET
+## ดีบักเซิร์ฟเวอร์ stdio ของคุณ
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## การดีบักเซิร์ฟเวอร์ stdio ของคุณ
+### ใช้ MCP Inspector
 
-### การใช้ MCP Inspector
+MCP Inspector เป็นเครื่องมือที่มีประโยชน์สำหรับดีบักและทดสอบเซิร์ฟเวอร์ MCP ต่อไปนี้คือวิธีใช้กับเซิร์ฟเวอร์ stdio ของคุณ:
 
-MCP Inspector เป็นเครื่องมือที่มีคุณค่าสำหรับการดีบักและทดสอบเซิร์ฟเวอร์ MCP นี่คือวิธีใช้กับเซิร์ฟเวอร์ stdio ของคุณ:
-
-1. **ติดตั้ง Inspector**:
+1. **เรียกใช้ Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **รัน Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
-
-3. **ทดสอบเซิร์ฟเวอร์ของคุณ**: Inspector มีส่วนติดต่อเว็บที่คุณสามารถ:
+2. **เลือกโหมดโปรโตคอลสมัยใหม่แล้วเชื่อมต่อ**, จากนั้นทดสอบเซิร์ฟเวอร์ของคุณ:
    - ดูความสามารถของเซิร์ฟเวอร์
-   - ทดสอบเครื่องมือด้วยพารามิเตอร์ต่าง ๆ
-   - ติดตามข้อความ JSON-RPC
+   - ทดสอบเครื่องมือด้วยพารามิเตอร์ที่แตกต่างกัน
+   - ตรวจสอบข้อความ JSON-RPC
    - ดีบักปัญหาการเชื่อมต่อ
 
-### การใช้ VS Code
+หาก registry ของ npm ไม่มี Inspector 2.18.0 ให้ดู
+[ทางเลือกในการ build จากซอร์สของ CLI](../13-mcp-inspector/README.md#installation).
 
-คุณยังสามารถดีบักเซิร์ฟเวอร์ MCP ของคุณโดยตรงใน VS Code:
+### ใช้ VS Code
 
-1. สร้างการตั้งค่า launch ใน `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+Inspector เรียกใช้โปรเซสเซิร์ฟเวอร์ของตัวเอง การเปิดดีบักแยกต่างหากใน VS Code
+จะเริ่มโปรเซสอีกตัวหนึ่ง ดังนั้น breakpoint ใน VS Code จะไม่ตรวจจับโปรเซสเซิร์ฟเวอร์ของ Inspector
+ให้ใช้ล็อก stderr หรือเชื่อมต่อ debugger เข้ากับโปรเซสที่เรียกใช้โดย
+ไคลเอ็นต์
 
-2. ตั้งจุดหยุดในโค้ดเซิร์ฟเวอร์ของคุณ
-3. รันดีบักเกอร์และทดสอบกับ Inspector
+### เคล็ดลับการดีบักที่พบบ่อย
 
-### เคล็ดลับการดีบักทั่วไป
-
-- ใช้ `stderr` สำหรับบันทึก - ห้ามเขียนอะไรไปยัง `stdout` เพราะสงวนไว้สำหรับข้อความ MCP
-- ตรวจสอบให้แน่ใจว่าข้อความ JSON-RPC ทุกข้อความถูกแยกด้วยบรรทัดใหม่
-- ทดสอบด้วยเครื่องมือเรียบง่ายก่อนเพิ่มฟังก์ชันซับซ้อน
+- ใช้ `stderr` เพื่อบันทึกล็อก - ห้ามเขียนลงใน `stdout` เนื่องจากสงวนไว้สำหรับข้อความ MCP
+- ตรวจสอบให้แน่ใจว่าข้อความ JSON-RPC ทั้งหมดคั่นด้วยอักขระขึ้นบรรทัดใหม่
+- ทดสอบด้วยเครื่องมือง่าย ๆ ก่อนเพิ่มฟังก์ชันที่ซับซ้อน
 - ใช้ Inspector เพื่อตรวจสอบรูปแบบข้อความ
 
-## การใช้งานเซิร์ฟเวอร์ stdio ของคุณใน VS Code
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-เมื่อตัวคุณสร้างเซิร์ฟเวอร์ MCP stdio แล้ว คุณสามารถรวมเข้ากับ VS Code เพื่อใช้กับ Claude หรือไคลเอนต์ MCP ที่รองรับอื่น ๆ
+## เชื่อมต่อเซิร์ฟเวอร์ stdio กับ Claude Desktop
+
+เมื่อสร้างเซิร์ฟเวอร์ MCP stdio แล้ว คุณสามารถเชื่อมต่อกับ Claude Desktop
+เป็นโฮสต์แยกต่างหากได้ หากไคลเอ็นต์ MCP รองรับเวอร์ชันโปรโตคอลของเซิร์ฟเวอร์
+สำหรับ VS Code ที่ใช้ Copilot ให้ทำตาม
+[บทเรียน VS Code](../04-vscode/README.md) แทน
 
 ### การกำหนดค่า
 
-1. **สร้างไฟล์การกำหนดค่า MCP** ที่ `%APPDATA%\Claude\claude_desktop_config.json` (Windows) หรือ `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **เพิ่มรายการเซิร์ฟเวอร์ MCP** ลงใน `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) หรือ `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac)สร้างไฟล์หากยังไม่มี และเก็บรายการเดิมไว้
+   แทนที่พาธตัวอย่างด้วยพาธแบบสัมบูรณ์ไปยังเซิร์ฟเวอร์ของคุณ:
 
    ```json
    {
@@ -364,78 +271,56 @@ MCP Inspector เป็นเครื่องมือที่มีคุณ
    }
    ```
 
-2. **รีสตาร์ท Claude**: ปิดและเปิด Claude ใหม่เพื่อโหลดการกำหนดค่าเซิร์ฟเวอร์ใหม่
+   ตั้งค่า `command` เป็นไฟล์ปฏิบัติการ Python ในสภาพแวดล้อมที่คุณ
+   ติดตั้งการขึ้นต่อกันของเซิร์ฟเวอร์แล้ว สำหรับพาธ Windows ให้ใส่ escape ให้เครื่องหมายแบ็กสแลช
+   เป็น `\\` ใน JSON
 
-3. **ทดสอบการเชื่อมต่อ**: เริ่มต้นการสนทนากับ Claude และลองใช้เครื่องมือของเซิร์ฟเวอร์:
-   - "ช่วยทักทายฉันโดยใช้เครื่องมือทักทายได้ไหม?"
-   - "คำนวณผลรวมของ 15 และ 27"
-   - "ขอข้อมูลเซิร์ฟเวอร์ได้ไหม?"
+2. **รีสตาร์ต Claude**: ปิดแล้วเปิด Claude อีกครั้งเพื่อโหลดการกำหนดค่าเซิร์ฟเวอร์ใหม่
+
+3. **ทดสอบการเชื่อมต่อ**: เริ่มการสนทนากับ Claude แล้วลองใช้เครื่องมือของเซิร์ฟเวอร์:
+   - "ช่วยทักทายฉันด้วยเครื่องมือทักทายได้ไหม"
+   - "คำนวณผลบวกของ 15 กับ 27"
+   - "ข้อมูลเซิร์ฟเวอร์คืออะไร"
 
 ### ตัวอย่างเซิร์ฟเวอร์ stdio ด้วย TypeScript
 
-นี่คือตัวอย่าง TypeScript ที่สมบูรณ์สำหรับอ้างอิง:
+โซลูชัน [TypeScript](solution/typescript/README.md) ที่เช็กอินไว้ใช้เครื่องมือทั้งสี่รายการนี้ จุดเริ่มต้นฉบับสมบูรณ์คือ:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// เพิ่มเครื่องมือ
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### ตัวอย่างเซิร์ฟเวอร์ stdio ด้วย .NET
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -476,122 +363,112 @@ public class Tools
 
 ## สรุป
 
-ในบทเรียนที่อัปเดตนี้ คุณได้เรียนรู้วิธี:
+ในบทเรียนฉบับปรับปรุงนี้ คุณได้เรียนรู้วิธี:
 
-- สร้างเซิร์ฟเวอร์ MCP โดยใช้การขนส่ง **stdio** ปัจจุบัน (วิธีที่แนะนำ)
-- เข้าใจเหตุผลที่เลิกใช้การขนส่ง SSE และหันมาใช้ stdio และ Streamable HTTP
-- สร้างเครื่องมือที่ไคลเอนต์ MCP สามารถเรียกใช้งานได้
-- ดีบักเซิร์ฟเวอร์ของคุณโดยใช้ MCP Inspector
-- รวมเซิร์ฟเวอร์ stdio ของคุณกับ VS Code และ Claude
+- สร้างเซิร์ฟเวอร์ MCP ภายในเครื่องโดยใช้ **การส่งข้อมูลแบบ stdio**
+- แยกความแตกต่างระหว่างการส่งข้อมูล HTTP+SSE ที่เลิกใช้แล้ว กับ stdio และ Streamable HTTP
+- สร้างเครื่องมือที่ไคลเอ็นต์ MCP เรียกใช้ได้
+- ดีบักเซิร์ฟเวอร์โดยใช้ MCP Inspector
+- ผสานเซิร์ฟเวอร์ stdio เข้ากับ VS Code และ Claude
 
-การขนส่ง stdio ให้วิธีการที่ง่ายกว่า ปลอดภัยกว่า และมีประสิทธิภาพมากกว่าในการสร้างเซิร์ฟเวอร์ MCP เมื่อเทียบกับวิธี SSE ที่เลิกใช้ เป็นวิธีขนส่งที่แนะนำสำหรับการใช้งานเซิร์ฟเวอร์ MCP ส่วนใหญ่ตั้งแต่ข้อกำหนด 2025-06-18
+stdio ช่วยให้โปรเซสลูกภายในเครื่องไม่ต้องเปิดตัวรับการเชื่อมต่อ HTTP แต่ไม่ได้
+ใช้แทนการให้สิทธิ์ การออกแบบเครื่องมืออย่างปลอดภัย หรือการส่งข้อมูล HTTP สมัยใหม่สำหรับ
+การติดตั้งใช้งานระยะไกล
 
 
-### .NET
+## แบบฝึกหัด: ทดสอบเซิร์ฟเวอร์ stdio
 
-1. มาเริ่มสร้างเครื่องมือกันก่อน สำหรับนี้เราจะสร้างไฟล์ *Tools.cs* ด้วยเนื้อหาดังต่อไปนี้:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
-
-## แบบฝึกหัด: การทดสอบเซิร์ฟเวอร์ stdio ของคุณ
-
-ตอนนี้ที่คุณได้สร้างเซิร์ฟเวอร์ stdio แล้ว ลองทดสอบเพื่อให้แน่ใจว่าทำงานถูกต้อง
+เมื่อสร้างเซิร์ฟเวอร์ stdio แล้ว มาทดสอบกันเพื่อให้แน่ใจว่าทำงานได้อย่างถูกต้อง
 
 ### ข้อกำหนดเบื้องต้น
 
-1. ตรวจสอบให้แน่ใจว่าคุณติดตั้ง MCP Inspector แล้ว:
+1. ต้องมี Node.js และ npm สำหรับ Inspector 2.18.0
+2. บันทึกโค้ดเซิร์ฟเวอร์เป็น `server.py`.
+
+### ทดสอบด้วย Inspector
+
+1. **เริ่ม Inspector พร้อมเซิร์ฟเวอร์ของคุณ**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. โค้ดเซิร์ฟเวอร์ของคุณควรถูกบันทึก (เช่น เป็น `server.py`)
-
-### การทดสอบด้วย Inspector
-
-1. **เริ่ม Inspector พร้อมกับเซิร์ฟเวอร์ของคุณ**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
-
-2. **เปิดส่วนติดต่อเว็บ**: Inspector จะเปิดหน้าต่างเบราว์เซอร์แสดงความสามารถของเซิร์ฟเวอร์ของคุณ
+2. **เปิดเว็บอินเทอร์เฟซ**, เลือกโหมดโปรโตคอลสมัยใหม่ แล้วเชื่อมต่อ
 
 3. **ทดสอบเครื่องมือ**: 
-   - ลองใช้เครื่องมือ `get_greeting` กับชื่อที่แตกต่างกัน
-   - ทดสอบเครื่องมือ `calculate_sum` กับตัวเลขต่าง ๆ
-   - เรียกเครื่องมือ `get_server_info` เพื่อดูข้อมูลเมตาของเซิร์ฟเวอร์
+   - ลองใช้เครื่องมือ `get_greeting` ด้วยชื่อที่แตกต่างกัน
+   - ทดสอบเครื่องมือ `calculate_sum` ด้วยตัวเลขหลายค่า
+   - เรียกใช้เครื่องมือ `get_server_info` เพื่อดูข้อมูลเมตาของเซิร์ฟเวอร์
 
-4. **ติดตามการสื่อสาร**: Inspector แสดงข้อความ JSON-RPC ที่แลกเปลี่ยนระหว่างไคลเอนต์และเซิร์ฟเวอร์
+4. **ตรวจสอบการสื่อสาร**: Inspector จะแสดงข้อความ JSON-RPC ที่แลกเปลี่ยนระหว่างไคลเอ็นต์กับเซิร์ฟเวอร์
 
-### สิ่งที่คุณควรเห็น
+### สิ่งที่ควรเห็น
 
-เมื่อเซิร์ฟเวอร์ของคุณเริ่มต้นอย่างถูกต้อง คุณจะเห็น:
-- ความสามารถของเซิร์ฟเวอร์ใน Inspector
+เมื่อเซิร์ฟเวอร์เริ่มทำงานอย่างถูกต้อง คุณควรเห็น:
+- รายการความสามารถของเซิร์ฟเวอร์ใน Inspector
 - เครื่องมือที่พร้อมสำหรับการทดสอบ
 - การแลกเปลี่ยนข้อความ JSON-RPC ที่สำเร็จ
-- การตอบสนองของเครื่องมือแสดงในส่วนติดต่อ
+- การตอบกลับจากเครื่องมือที่แสดงในอินเทอร์เฟซ
 
-### ปัญหาทั่วไปและวิธีแก้ไข
+### ปัญหาที่พบบ่อยและวิธีแก้ไข
 
-**เซิร์ฟเวอร์ไม่เริ่ม:**
-- ตรวจสอบว่าติดตั้ง dependencies ครบ: `pip install mcp`
-- ตรวจสอบไวยากรณ์และการเยื้องบรรทัดของ Python
-- มองหาข้อความผิดพลาดในคอนโซล
+**เซิร์ฟเวอร์เริ่มทำงานไม่ได้:**
+- ตรวจสอบว่าติดตั้งการขึ้นต่อกันทั้งหมดแล้ว: `pip install "mcp[cli]>=2.3.0,<3"`
+- ตรวจสอบไวยากรณ์และการเยื้องของ Python
+- ค้นหาข้อความแสดงข้อผิดพลาดในคอนโซล
 
-**เครื่องมือไม่แสดง:**
-- ตรวจสอบว่ามีตัวตกแต่ง `@server.tool()` อยู่
-- ตรวจสอบว่าได้กำหนดฟังก์ชันของเครื่องมือก่อน `main()`
-- ยืนยันว่าเซิร์ฟเวอร์ถูกตั้งค่าอย่างถูกต้อง
+**ไม่พบเครื่องมือ:**
+- ตรวจสอบว่ามี decorator `@server.tool()` อยู่
+- ตรวจสอบว่ากำหนดฟังก์ชันเครื่องมือก่อน `main()`
+- ตรวจสอบว่ากำหนดค่าเซิร์ฟเวอร์อย่างถูกต้อง
 
 **ปัญหาการเชื่อมต่อ:**
-- ตรวจสอบว่าเซิร์ฟเวอร์ใช้การขนส่ง stdio อย่างถูกต้อง
+- ตรวจสอบว่าเซิร์ฟเวอร์ใช้การส่งข้อมูลแบบ stdio อย่างถูกต้อง
 - ตรวจสอบว่าไม่มีโปรเซสอื่นรบกวน
-- ยืนยันไวยากรณ์คำสั่ง Inspector
+- ตรวจสอบไวยากรณ์คำสั่ง Inspector
 
-## การบ้าน
+## งานที่มอบหมาย
 
-ลองสร้างเซิร์ฟเวอร์ของคุณโดยเพิ่มความสามารถมากขึ้น ดูที่ [หน้านี้](https://api.chucknorris.io/) เพื่อเพิ่มเครื่องมือที่เรียกใช้ API ได้ตามที่คุณต้องการ เซิร์ฟเวอร์จะออกมาเป็นอย่างไรก็ตัดสินใจได้ตามใจคุณ สนุกกับการสร้าง :)
-## ตัวอย่างคำตอบ
+เพิ่มเครื่องมือภายในเครื่องลงในเซิร์ฟเวอร์ แล้วทดสอบด้วยอินพุตหลายรูปแบบ หาก
+คุณเลือกเรียกใช้ API ภายนอก หลีกเลี่ยงการส่งข้อมูลที่ละเอียดอ่อน และถือว่า
+การตอบกลับนั้นไม่น่าเชื่อถือ
+## โซลูชัน
 
-[ตัวอย่างคำตอบ](./solution/README.md) นี่คือตัวอย่างคำตอบที่เป็นไปได้พร้อมโค้ดที่ทำงานได้
+[โซลูชัน](./solution/README.md) นี่คือตัวอย่างโซลูชันพร้อมโค้ดที่ใช้งานได้
 
-## ข้อสรุปที่สำคัญ
+## ประเด็นสำคัญ
 
-ข้อสรุปหลักจากบทนี้คือ:
+ประเด็นสำคัญจากบทนี้มีดังต่อไปนี้:
 
-- การขนส่ง stdio เป็นกลไกที่แนะนำสำหรับเซิร์ฟเวอร์ MCP ในเครื่อง
-- การขนส่ง stdio อนุญาตให้สื่อสารอย่างราบรื่นระหว่างเซิร์ฟเวอร์ MCP และไคลเอนต์โดยใช้สตรีมอินพุตและเอาต์พุตมาตรฐาน
-- คุณสามารถใช้ทั้ง Inspector และ Visual Studio Code เพื่อใช้งานเซิร์ฟเวอร์ stdio โดยตรง ทำให้การดีบักและการรวมระบบง่ายขึ้นมาก
+- การส่งข้อมูลแบบ stdio เป็นกลไกที่แนะนำสำหรับเซิร์ฟเวอร์ MCP ภายในเครื่อง
+- การส่งข้อมูลแบบ stdio ช่วยให้เซิร์ฟเวอร์ MCP และไคลเอ็นต์สื่อสารกันได้อย่างราบรื่นผ่านสตรีมอินพุตและเอาต์พุตมาตรฐาน
+- คุณสามารถใช้ทั้ง Inspector และ Visual Studio Code เพื่อใช้งานเซิร์ฟเวอร์ stdio ได้โดยตรง ทำให้การดีบักและการผสานรวมทำได้ง่าย
 
-## ตัวอย่าง
+## ตรวจสอบความเข้าใจ
+
+เซิร์ฟเวอร์ stdio ควรเขียนบันทึกการวินิจฉัยไว้ที่ใด ใช้ stderr ส่วน stdout ใช้ส่ง
+ข้อความ MCP ไปยังไคลเอ็นต์
+
+## ตัวอย่าง 
 
 - [เครื่องคิดเลข Java](../samples/java/calculator/README.md)
-- [เครื่องคิดเลข .Net](../../../../03-GettingStarted/samples/csharp)
+- [เครื่องคิดเลข .NET](../../../../03-GettingStarted/samples/csharp)
 - [เครื่องคิดเลข JavaScript](../samples/javascript/README.md)
 - [เครื่องคิดเลข TypeScript](../samples/typescript/README.md)
 - [เครื่องคิดเลข Python](../../../../03-GettingStarted/samples/python) 
 
+## เรียนรู้ต่อไป
+
+เมื่อเรียนรู้วิธีสร้างเซิร์ฟเวอร์ MCP ด้วยการส่งข้อมูลแบบ stdio แล้ว คุณสามารถศึกษาเรื่องขั้นสูงเพิ่มเติมได้:
+
+- **ถัดไป**: [การสตรีม HTTP ด้วย MCP (Streamable HTTP)](../06-http-streaming/README.md) - เรียนรู้เกี่ยวกับกลไกการส่งข้อมูลอีกแบบที่รองรับสำหรับเซิร์ฟเวอร์ระยะไกล
+- **ขั้นสูง**: [แนวทางปฏิบัติที่ดีที่สุดด้านความปลอดภัยของ MCP](../../02-Security/README.md) - นำระบบรักษาความปลอดภัยมาใช้ในเซิร์ฟเวอร์ MCP ของคุณ
+- **การใช้งานจริง**: [กลยุทธ์การติดตั้งใช้งาน](../09-deployment/README.md) - ติดตั้งเซิร์ฟเวอร์ของคุณเพื่อใช้งานจริง
+
 ## แหล่งข้อมูลเพิ่มเติม
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## ต่อไปคืออะไร
-
-## ขั้นตอนถัดไป
-
-ตอนนี้คุณได้เรียนรู้วิธีการสร้างเซิร์ฟเวอร์ MCP ด้วยการขนส่ง stdio แล้ว คุณสามารถสำรวจหัวข้อขั้นสูงเพิ่มเติมได้:
-
-- **ถัดไป**: [HTTP Streaming กับ MCP (Streamable HTTP)](../06-http-streaming/README.md) - เรียนรู้เกี่ยวกับกลไกการขนส่งอีกแบบที่รองรับสำหรับเซิร์ฟเวอร์ระยะไกล
-- **ขั้นสูง**: [แนวทางปฏิบัติที่ดีที่สุดด้านความปลอดภัยของ MCP](../../02-Security/README.md) - นำความปลอดภัยมาประยุกต์ใช้ในเซิร์ฟเวอร์ MCP ของคุณ
-- **ผลิตจริง**: [กลยุทธ์การใช้งาน](../09-deployment/README.md) - นำเซิร์ฟเวอร์ของคุณไปใช้งานจริง
-
-## แหล่งข้อมูลเพิ่มเติม
-
 - [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - ข้อกำหนดปัจจุบัน
-- [เอกสาร SDK MCP](https://github.com/modelcontextprotocol/sdk) - เอกสารอ้างอิง SDK สำหรับทุกภาษา
+- [เอกสาร MCP SDK](https://github.com/modelcontextprotocol) - เอกสารอ้างอิง SDK สำหรับทุกภาษา
 - [ตัวอย่างจากชุมชน](../../06-CommunityContributions/README.md) - ตัวอย่างเซิร์ฟเวอร์เพิ่มเติมจากชุมชน
 
 ---

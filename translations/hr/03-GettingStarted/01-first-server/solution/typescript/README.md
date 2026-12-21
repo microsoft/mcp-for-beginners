@@ -1,82 +1,107 @@
 # Pokretanje ovog primjera
 
-Preporučuje se instalirati `uv`, ali nije obavezno, pogledajte [upute](https://docs.astral.sh/uv/#highlights)
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+## Što ćete naučiti
+
+Pokrenuti poslužitelj i pregledati njegov alat, resurs i upit.
+
+## Preduvjeti
+
+Potreban vam je [Node.js](https://nodejs.org/) 26.14.0 LTS, koji uključuje `npm` i `npx`. Upotrijebite podržano izdanje LTS-a.
+Ovaj primjer prati [vaš prvi poslužitelj](../../README.md). Pruža
+alat za zbrajanje, resurs s pozdravom i upit za pregled koda. Pokrenite naredbe
+u nastavku iz ovog direktorija.
+
+## Koncepti
+
+Alat izvršava radnju, resurs pruža podatke, a upit nudi
+poruku za ponovnu upotrebu. Stdio prenosi MCP poruke putem standardnog ulaza i
+izlaza procesa.
 
 ## -1- Instalirajte ovisnosti
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- Pokrenite primjer
+## -2- Izgradite primjer
 
 ```bash
 npm run build
 ```
 
+Time se kompajlira `src/index.ts` u `build/index.js`.
+
+## -3- Pokrenite primjer
+
+```bash
+npm start
+```
+
+Poslužitelj koristi stdio transport, pa ne ispisuje ništa i čeka klijenta na standardnom ulazu. Pritisnite `Ctrl+C` da biste ga zaustavili.
+
 ## -4- Testirajte primjer
 
-Dok je server pokrenut u jednom terminalu, otvorite drugi terminal i pokrenite sljedeću naredbu:
+Ne morate ostaviti pokrenut poslužitelj iz 3. koraka: inspektor pokreće vlastitu kopiju poslužitelja. Pokrenite sljedeću naredbu:
 
 ```bash
 npm run inspector
 ```
 
-Ovo bi trebalo pokrenuti web server s vizualnim sučeljem koje vam omogućuje testiranje primjera.
+Time bi se trebao pokrenuti web-poslužitelj s vizualnim sučeljem za testiranje primjera.
 
-Kada se server poveže:
+Nakon povezivanja poslužitelja:
 
-- pokušajte popisati alate i pokrenuti `add`, s argumentima 2 i 4, trebali biste vidjeti rezultat 6.
-- idite na resurse i predložak resursa te pozovite "greeting", unesite ime i trebali biste vidjeti pozdrav s imenom koje ste unijeli.
+- pokušajte prikazati alate i pokrenite `add`, uz argumente 2 i 4; rezultat bi trebao biti 6.
+- otvorite resurse i predloške resursa te odaberite `greeting`, upišite ime i trebali biste vidjeti pozdrav s imenom koje ste unijeli.
+- otvorite upite i odaberite `review-code`, upišite nešto koda i trebali biste vidjeti upit za njegov pregled.
 
-### Testiranje u CLI načinu rada
+### Testiranje u načinu rada CLI
 
-Inspektor koji ste pokrenuli zapravo je Node.js aplikacija, a `mcp dev` je omotač oko nje.
-
-Možete ga pokrenuti izravno u CLI načinu rada pokretanjem sljedeće naredbe:
+Inspektor koji ste pokrenuli aplikacija je Node.js. Možete ga pokrenuti i u načinu rada CLI tako da pokrenete sljedeću naredbu:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-Ovo će prikazati sve alate dostupne na serveru. Trebali biste vidjeti sljedeći izlaz:
+Ovo prikazuje alate poslužitelja. Izlaz uključuje alat `add` s numeričkim
+`a` i `b` ulazima, kao u sljedećem primjeru; mogu se pojaviti i dodatni metapodaci:
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-Za pozivanje alata upišite:
+Da biste pozvali alat, upišite:
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Trebali biste vidjeti sljedeći izlaz:
+Vraćeni tekst uključuje `3`, slično sljedećem primjeru; mogu se pojaviti i dodatni metapodaci
+:
 
 ```text
 {
@@ -85,16 +110,55 @@ Trebali biste vidjeti sljedeći izlaz:
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+Da biste pročitali resurs s pozdravom, upišite:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+Vraćeni sadržaj uključuje pozdrav, kao u sljedećem primjeru; mogu se pojaviti i dodatni
+metapodaci:
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> Obično je puno brže pokrenuti inspektor u CLI načinu rada nego u pregledniku.
-> Više o inspektoru pročitajte [ovdje](https://github.com/modelcontextprotocol/inspector).
+> Pročitajte više o alatu [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Otklanjanje poteškoća
+
+Ako vaš npm registar ne može pronaći Inspector 2.18.0, upotrijebite
+[upute za izgradnju iz izvornog koda](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+da biste umjesto toga izgradili njegov CLI. CLI izgrađen iz izvornog koda odvojen je od web-sučelja.
+
+## Provjerite svoje razumijevanje
+
+Mora li poslužitelj iz 3. koraka ostati pokrenut da bi Inspector radio? Ne. Inspector
+pokreće vlastiti poslužitelj.
+
+## Sažetak
+
+Poslužitelj putem stdio protokola izlaže alat, predložak resursa i upit.
+
+## Što slijedi
+
+Nastavite s lekcijom [o svom prvom klijentu](../../../02-client/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni prijevod od strane ljudskog prevoditelja. Ne preuzimamo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -100,7 +100,6 @@ ou de rappels serveur-client. Les exemples Node utilisent l'enregistrement modul
 et le point d'entrée moderne `serveStdio`. Le client Python épingle
 la révision et envoie explicitement la découverte, évitant ainsi le cache synthétique de découverte épinglée de son SDK.
 
-
 ## Tester le comportement du protocole
 
 Le protocole moderne n'utilise pas `initialize`,
@@ -112,7 +111,6 @@ Les tests démarrent de vrais clients et serveurs. Certains échangent des messa
 processus via stdio ; d'autres envoient des requêtes HTTP à une adresse de bouclage, qui
 reste sur votre propre machine. Certains tests examinent également les messages d'origine,
 notamment le type de résultat et les métadonnées du cache, au lieu de se limiter à l'affichage formaté d'Inspector.
-
 
 La suite partagée Node installe les deux variantes de langage, génère le code TypeScript
 et s'exécute une fois depuis JavaScript. La suite Python lance également les programmes de pagination
@@ -128,23 +126,12 @@ suivez l'[exercice de pagination](pagination/README.md).
 
 ## Configuration de l'interface de ligne de commande Inspector
 
-Inspector est un outil facultatif qui permet d'envoyer des requêtes à un serveur MCP. Ces
-commandes génèrent son interface de ligne de commande (CLI) à partir du code source officiel `2.17.0` ;
-les tests des exemples n'en ont pas besoin.
-
-Dans un répertoire d'outils distinct, avec Node.js `26.14.0` :
+Inspector est un outil facultatif permettant d’envoyer des requêtes à un serveur MCP ; les
+tests d’exemple n’en ont pas besoin. Suivez les [instructions de compilation à partir des sources](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+pour compiler Inspector `2.18.0`, puis définissez le chemin d’accès à la CLI dans PowerShell :
 
 ```powershell
-git clone https://github.com/modelcontextprotocol/inspector.git inspector-source
-Set-Location inspector-source
-git checkout --detach 2069a1a4d8c777360621f4c90c04017012bd5fae
-npm ci --ignore-scripts --no-audit --no-fund
-Push-Location clients\cli
-npm ci --ignore-scripts --no-audit --no-fund
-npm run build
-$env:INSPECTOR_CLI = (Resolve-Path .\build\index.js).Path
-node $env:INSPECTOR_CLI --version
-Pop-Location
+$env:INSPECTOR_CLI = $inspector
 ```
 
 Retournez au répertoire de l'exemple choisi et exécutez les commandes CLI documentées.

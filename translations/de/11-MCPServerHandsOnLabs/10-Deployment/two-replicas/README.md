@@ -1,44 +1,44 @@
-# Dieselben Aufrufe auf zwei echten Replikaten ausführen
+# Führen Sie denselben Aufruf auf zwei echten Replikaten aus
 
-> Diese Lektion bezieht sich auf [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Diese Lektion richtet sich nach der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dieses Wahlmodul erweitert [Lab 10, Bereitstellungsstrategien](../README.md). Du startest
-zwei MCP-Server als separate Betriebssystemprozesse, schaltest einen Round-Robin-Proxy
-davor und gibst ihnen einen gemeinsamen Speicher. Dann bringst du einen der Server absichtlich zum Absturz und
-prüfst, ob dein Aufrufer es bemerkt.
+Dieses Wahlmodul baut auf [Labor 10, Bereitstellungsstrategien](../README.md). Sie starten
+zwei MCP-Server als separate Betriebssystemprozesse, schalten einen Round-Robin-Proxy
+davor und geben ihnen einen gemeinsamen Speicher. Dann legen Sie absichtlich einen der Server lahm und prüfen, ob Ihr Aufrufer etwas davon bemerkt.
+auf die vorgesehene Weise
 
-Stell dir eine Garderobe mit zwei Mitarbeitenden und einer gemeinsamen Kleiderstange vor. Deine Abholnummer befindet sich
-an der Stange und nicht im Gedächtnis einer bestimmten Person, sodass jede der beiden Personen deinen
-Mantel holen kann. Die Person prüft trotzdem, ob die Abholnummer zu dir gehört. Wenn eine Person
-Pause macht, arbeitet die andere weiter mit derselben Kleiderstange.
+Stellen Sie sich eine Garderobe mit zwei Angestellten und einem gemeinsamen Kleiderständer vor. Ihre Nummer befindet sich
+am Ständer und nicht im Gedächtnis eines Angestellten, sodass jeder der beiden Ihre
+Jacke holen kann. Der Angestellte prüft trotzdem, ob die Nummer zu Ihnen gehört. Wenn einer der beiden
+Pause macht, arbeitet der andere mit demselben Kleiderständer weiter.
 
-Plane für den lokalen Teil 45–60 Minuten ein. Der Azure-Teil ist optional.
+Planen Sie für den lokalen Teil 45–60 Minuten ein. Der Azure-Teil ist optional.
 
-## Was du lernen wirst
+## Das lernen Sie
 
-- Warum ein Server mit der Spezifikation 2026-07-28 keine Sitzungshaffinität braucht und wodurch sie ersetzt wird.
+- Warum ein Server nach dem Stand vom 2026-07-28 keine Sitzungshaftung benötigt und was sie ersetzt.
 - Wie ein vom Server ausgegebener Handle auf jedem Replikat an den Aufrufer gebunden bleibt, der ihn erstellt hat.
-
-- Wie du sicher erneut versuchst, wenn ein Replikat nach dem Commit abstürzt: eine neue JSON-RPC-
-  `id`, derselbe Schlüssel für die Anwendungsoperation und keine doppelte Nebenwirkung.
-- Wie ein W3C-`traceparent` in `_meta` es ermöglicht, Spans von verschiedenen
-  Replikaten zusammenzuführen.
-- Wie du die Latenz bei kaltem und warmem Start, Aufrufe pro Replikat und Speicheroperationen
-  misst und die Zählwerte anschließend in eine Kostenschätzung *umwandelst*.
-- Warum ein langer `subscriptions/listen`-Stream und Zeitlimits für serverlose Ausführungen
-  unterschiedliche Anforderungen mit sich bringen.
+  bei jedem Replikat.
+- Wie Sie sicher erneut versuchen, wenn ein Replikat nach dem Commit ausfällt: eine neue JSON-RPC
+  `id`, derselbe Schlüssel für den Anwendungsvorgang und keine doppelte Nebenwirkung.
+- Wie sich ein W3C `traceparent` -Kontext `_meta` zum Verknüpfen von Spans aus verschiedenen
+  Replikaten verwenden lässt.
+- Wie sich Latenz bei kaltem und warmem Start, Aufrufe pro Replikat und Speicher
+  vorgänge messen und die Zahlen anschließend in eine Kostenschätzung *umwandeln*.
+- Warum ein langer `subscriptions/listen` Datenstrom und serverlose Zeitlimits in
+  unterschiedliche Richtungen weisen.
 
 ## Voraussetzungen
 
-- Schließe [zustandslose Anfragen und explizite Handles](../../../03-GettingStarted/17-stateless-core/README.md) ab.
-  In diesem Lab werden die In-Process-Replikate in echte Prozesse verschoben.
-- Lies [Abonnements und Änderungsereignisse](../../../03-GettingStarted/19-subscriptions/README.md),
-  um die spätere Vergleichstabelle in diesem Lab einordnen zu können.
-- CPython 3.13.17 (das Kursziel) und `mcp==2.3.0`. Die unten aufgezeichneten Durchläufe
-  verwendeten CPython 3.13.14 unter Windows.
-- Für den lokalen Teil sind weder Docker noch ein Cloud-Konto, eine Modell-API oder Zugangsdaten erforderlich.
+- Schließen Sie [zustandslose Anfragen und explizite Handles](../../../03-GettingStarted/17-stateless-core/README.md).
+  ab. In diesem Labor verlagern Sie die In-Process-Replikate in echte Prozesse.
+- Lesen Sie [Abonnements und Änderungsereignisse](../../../03-GettingStarted/19-subscriptions/README.md)
+  als Gegenüberstellung in der Tabelle weiter unten in diesem Labor.
+- CPython 3.13.17 (ist die Zielversion des Kurses) und `mcp==2.3.0`. Die aufgezeichneten Durchläufe
+  unten wurden mit CPython 3.13.14 unter Windows ausgeführt.
+- Für den lokalen Teil benötigen Sie weder Docker noch ein Cloud-Konto, eine Modell-API oder Anmeldedaten.
 
-## Wie die Testumgebung aufgebaut ist
+## So greifen die Bestandteile zusammen
 
 ```mermaid
 flowchart LR
@@ -51,24 +51,24 @@ flowchart LR
     fleet -.-> b
 ```
 
-| Datei | Aufgabe |
+| Datei | Rolle |
 | --- | --- |
-| `server.py` | Ein Replikat. Zustandsloses Streamable HTTP `MCPServer` mit JSON-Antworten. Tools `create_basket`, `add_item` und `view_basket`. Ordnet ein Bearer-Token einem Prinzipal zu, fügt die Antwort-Header `x-replica` und `x-replica-pid` hinzu und stellt `/healthz` bereit. |
-| `balancer.py` | Ein einfacher Round-Robin-Reverse-Proxy. Er bindet Aufrufer niemals an ein Replikat. Kann er keine Verbindung herstellen, versucht er es mit dem nächsten Replikat. Stürzt ein Replikat ab, nachdem die Anfrage gesendet wurde, gibt er `502` mit `x-upstream-error: after-send` zurück, weil er nicht wissen kann, ob das Tool den Commit ausgeführt hat. |
+| `server.py` | Ein Replikat. Zustandsloses Streamable HTTP `MCPServer` mit JSON-Antworten. Tools `create_basket`, `add_item`, und `view_basket`. Ordnet ein Bearer-Token einem Principal zu, ergänzt `x-replica` - und `x-replica-pid` -Antwortheader und stellt `/healthz`. |
+| `balancer.py` | einen kleinen Round-Robin-Reverse-Proxy dar. Er bindet Aufrufer nie an ein Replikat. Kann er keine Verbindung herstellen, versucht er es mit dem nächsten Replikat. Stirbt ein Replikat, nachdem die Anfrage gesendet wurde, gibt er `502` mit `x-upstream-error: after-send`zurück, da er nicht wissen kann, ob das Tool den Commit ausgeführt hat. |
 | `fleet.py` | Startet beide Replikate und den Load Balancer an temporären Loopback-Ports, wartet mit einer Frist auf `/healthz` und beendet oder startet ein Replikat neu. |
-| `client.py` | Führt das Szenario aus, zeichnet auf, welches Replikat jede Anfrage bearbeitet hat, versucht Vorgänge sicher erneut und gibt die Messwerte aus. |
-| `cost_estimate.py` | Wandelt gemessene Zählwerte in eine gekennzeichnete Kostenschätzung um. |
+| `client.py` | Führt das Szenario aus, zeichnet auf, welches Replikat jede Anfrage bearbeitet hat, versucht es sicher erneut und gibt die Messwerte aus. |
+| `cost_estimate.py` | Wandelt die gemessenen Werte in eine gekennzeichnete Kostenschätzung um. |
 | `test_two_replicas.py` | Sieben Tests, die die Invarianten nachweisen. |
 | `Dockerfile`, `../infra/` | Optionale Bereitstellung in Azure Container Apps. Von den Kursautoren nicht ausgeführt. |
 
-Der Load Balancer ist ein separater Prozess und kein clientseitiger Round-Robin-Mechanismus. Eine
-clientseitige Schleife könnte die Replikate selbst auswählen, aber dann wüsste dein Client
-von den Replikaten, und genau das verbirgt ein echter Load Balancer. Mit einem Proxy
-sieht der Client eine einzige URL, wie auch in Azure.
+Der Load Balancer ist ein eigener Prozess und kein Round-Robin-Verfahren auf Clientseite. Eine
+Schleife auf Clientseite könnte die Replikate selbst auswählen, aber dann wüsste Ihr Client
+von den Replikaten – genau das, was ein echter Load Balancer verbirgt. Mit einem Proxy
+sieht der Client nur eine URL, wie auch in Azure.
 
 ## Ausführen
 
-Wechsle zum Stammverzeichnis des Repositorys:
+Führen Sie im Stammverzeichnis des Repositorys Folgendes aus:
 
 ```powershell
 cd 11-MCPServerHandsOnLabs/10-Deployment/two-replicas/solution/python
@@ -76,12 +76,12 @@ python -m pip install -r requirements.txt "pytest>=9.2.0,<10"
 python client.py --launch
 ```
 
-Verwende unter macOS oder Linux `python3`, wenn `python` nicht in deinem Pfad liegt.
+Verwenden Sie unter macOS oder Linux `python3` , falls `python` nicht in Ihrem PATH liegt.
 
 ### Erwartete Ausgabe
 
-Prozess-IDs, Ports, Trace-IDs und Zeitangaben unterscheiden sich bei jedem Durchlauf. Die Reihenfolge der Replikate
-kann mit `B` beginnen. Die Ausgabe stammt aus einem aufgezeichneten Durchlauf:
+Prozess-IDs, Ports, Trace-IDs und Zeitmessungen unterscheiden sich bei jedem Durchlauf. Die Reihenfolge der Replikate
+kann mit `B`beginnen. Dies stammt aus einem aufgezeichneten Durchlauf:
 
 ```text
 Started replicas A (pid 26416) and B (pid 175632) sharing baskets.sqlite3; balancer at http://127.0.0.1:61606/mcp
@@ -119,50 +119,50 @@ Log ingestion (GB)                          1.252e-05      not set            -
 total: prices not supplied for Container Apps vCPU-seconds, ...
 ```
 
-Jede `[A#9:502 -> B#10:200]`-Spur listet für jeden Versuch das Replikat, das JSON-RPC-`id` und
-den HTTP-Status auf. Der Windows-Exitcode für einen beendeten Prozess ist
-`1`. Der Exitcode `70` stammt vom Test-Hook, der ein Replikat nach dem Commit
-abstürzen lässt.
+Jeder `[A#9:502 -> B#10:200]` Verlauf listet für jeden Versuch das Replikat, die JSON-RPC `id`-ID und
+den HTTP-Status auf. Der Windows-Exitcode für einen beendeten Prozess lautet
+`1`. Der Exitcode `70` stammt aus dem Test-Hook, der ein Replikat zum Absturz bringt, nachdem es
+den Commit ausgeführt hat.
 
-## Warum keine Sitzungshaffinität erforderlich ist
+## Warum keine Sitzungshaftung erforderlich ist
 
-Die Spezifikation definiert MCP als zustandsloses Protokoll. Unter
-[Zustandslosigkeit](https://modelcontextprotocol.io/specification/2026-07-28/basic#statelessness)
-heißt es, dass Server **NICHT** verlangen **SOLLTEN**, dass ein Client dieselbe Verbindung oder
-denselben Prozess wiederverwendet, und dass ein anfrageübergreifender Zustand mit einer expliziten Kennung **MUSS**
-referenziert werden, die der Client bei jeder Anfrage übermittelt. Der
+Die Spezifikation definiert MCP als zustandsloses Protokoll. Bei
+[Zustandslosigkeit](https://modelcontextprotocol.io/specification/2026-07-28/basic#statelessness),
+SOLLTEN **Server** NICHT verlangen
+dass ein Client dieselbe Verbindung oder denselben **Prozess wiederverwendet, und Zustände, die Anfragen überdauern,** MÜSSEN
+über einen expliziten Bezeichner referenziert werden, den der Client bei jeder Anfrage übermittelt. Der
 [Streamable-HTTP-Transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-hat Sitzungen auf Protokollebene entfernt, sodass es kein `Mcp-Session-Id` gibt, nach dem weitergeleitet werden könnte.
+hat protokollseitige Sitzungen entfernt; es gibt daher keine `Mcp-Session-Id` Sitzung, anhand derer geroutet werden müsste.
 
-Damit bleiben zwei Aufgaben für deinen Code:
+Damit bleiben zwei Aufgaben für Ihren Code:
 
-1. **Zustand außerhalb des Prozesses halten.** Beide Replikate öffnen dieselbe SQLite-Datei.
+1. **Zustand außerhalb des Prozesses speichern.** Beide Replikate öffnen dieselbe SQLite-Datei.
    Jeder Tool-Aufruf öffnet eine eigene kurze Transaktion, und Schreibvorgänge verwenden
    `BEGIN IMMEDIATE`, sodass die beiden Prozesse niemals Teile eines Schreibvorgangs ineinander verschachteln.
 2. **Jede Verwendung eines Handles autorisieren.** `create_basket` gibt einen
-   nicht vorhersagbaren `basket_id` zurück, und der Speicher zeichnet den Prinzipal auf, dem es gehört.
-   `view_basket` und `add_item` suchen sowohl den Warenkorb *als auch* den Besitzer. bob
-   erhält für den Warenkorb einer anderen Person dieselbe `Basket unavailable`-Antwort wie für einen
-   nicht vorhandenen Warenkorb, sodass der Fehler nicht bestätigt, dass ein Handle
+   nicht vorhersagbaren `basket_id`zurück, und der Speicher erfasst den Principal, dem
+   er gehört. `view_basket` und `add_item` schlagen den Warenkorb *sowie* den Eigentümer nach. bob
+   erhält dieselbe `Basket unavailable` Antwort für den Warenkorb einer anderen Person wie für einen
+   Warenkorb, der nicht existiert. So bestätigt die Fehlermeldung nicht, dass ein Handle
    tatsächlich existiert.
 
-Da beide Aufgaben in Code und Daten verankert sind, bleibt die Azure-Container-Apps-Einstellung für
-[Sitzungshaffinität](https://learn.microsoft.com/azure/container-apps/sticky-sessions)
+Da beide Aufgaben in Code und Daten umgesetzt sind, bleibt die Einstellung für Sitzungshaftung in Azure Container Apps
+[Sitzungshaftung](https://learn.microsoft.com/azure/container-apps/sticky-sessions)
 auf ihrem Standardwert `none`.
 
 ## Ein Replikat neu starten und den Zustand beibehalten
 
 `fleet.kill("A")` beendet den Prozess von Replikat A. Der Verbindungsversuch des Load Balancers
-schlägt fehl, daher sendet er die Anfrage an B, das den Warenkorb aus dem Speicher liest.
+schlägt fehl, also sendet er die Anfrage an B, das den Warenkorb aus dem Speicher liest.
 `fleet.restart("A")` startet einen neuen Prozess mit einer neuen Prozess-ID und einem neuen
-Port, und der Load Balancer wird über die neue Adresse informiert. Das neu gestartete A bedient dann einen
-Warenkorb, dessen Erstellung es nie miterlebt hat. Das ist die Eigenschaft, die horizontale Skalierung ermöglicht: Kein Replikat
+Port, und der Load Balancer erhält die neue Adresse. Das neu gestartete A bearbeitet dann einen
+Warenkorb, dessen Erstellung es nie mitbekommen hat. Das ist die Eigenschaft der horizontalen Skalierung: Kein Replikat
 besitzt irgendetwas.
 
-## Erneut versuchen, ohne doppelte Nebenwirkungen auszulösen
+## Erneut versuchen, ohne doppelte Nebenwirkungen
 
-Der gefährliche Fehlerfall ist ein Replikat, das den Commit ausführt und dann abstürzt, bevor es
-antwortet. Der Test-Hook tut genau das beim Aufruf von `cheese`:
+Der gefährliche Fehlerfall ist ein Replikat, das den Commit ausführt und dann stirbt, bevor es
+antwortet. Der Test-Hook tut genau das beim `cheese` Aufruf:
 
 ```mermaid
 sequenceDiagram
@@ -184,63 +184,63 @@ sequenceDiagram
 
 Zwei Regeln machen den erneuten Versuch sicher:
 
-- **Für jeden Versuch eine neue JSON-RPC-`id`.** Die `id` ordnet eine Antwort
-  lediglich ihrer Anfrage zu. Die Spezifikation verlangt, dass sie sich von jeder Anfrage unterscheidet,
-  auf deren Antwort der Sender noch wartet, und sagt nichts darüber aus, ob die Arbeit
-  bereits erledigt wurde. Das SDK weist jedem Versuch eine neue `id` zu, verwende also nicht
-  die `id`, um doppelte Vorgänge zu erkennen.
-- **Für dieselbe Absicht denselben Operationsschlüssel verwenden.** `add_item` und
-  `create_basket` erfordern ein `operation_key`. Der Speicher sichert jeden Schlüssel pro
-  Prinzipal mit einem Fingerabdruck der Argumente und dem Ergebnis in derselben
-  Transaktion wie die Änderung. Bei einer Wiederholung mit denselben Argumenten wird das
-  gespeicherte Ergebnis mit `replayed: true` zurückgegeben. Eine Wiederholung mit *anderen* Argumenten wird
-  mit `Operation key already used for a different request` abgelehnt.
+- **Eine neue JSON-RPC `id` für jeden Versuch.** Die `id` ordnet eine Antwort lediglich einer
+  Anfrage zu. Die Spezifikation verlangt, dass sie sich von allen Anfragen unterscheidet, auf die der Absender noch wartet, und sagt nichts darüber aus, ob die Arbeit
+  bereits erledigt wurde. Das SDK erzeugt für jeden Versuch eine neue
+  ID `id` ; verwenden Sie daher nicht
+  die `id` zur Erkennung doppelter Aufrufe.
+- **Derselbe Vorgangsschlüssel für dieselbe Absicht.** `add_item` und
+  `create_basket` verlangen Sie einen `operation_key`. Der Speicher legt jeden Schlüssel pro
+  Principal zusammen mit einem Fingerabdruck der Argumente und dem Ergebnis in derselben
+  Transaktion wie die Änderung ab. Bei einer Wiederholung mit denselben Argumenten wird das
+  gespeicherte Ergebnis mit `replayed: true`zurückgegeben. Eine Wiederholung mit *anderen* Argumenten wird
+  mit `Operation key already used for a different request`.
 
-`client.py` versucht nur schreibgeschützte Tools oder Aufrufe mit einem Operationsschlüssel erneut.
-Schlüssel und Warenkörbe laufen ab, sodass der Speicher begrenzt bleibt.
+`client.py` abgelehnt. Erneute Versuche führt er nur für schreibgeschützte Tools oder Aufrufe mit einem Vorgangsschlüssel durch.
+Schlüssel und Warenkörbe laufen ab, sodass der Speicher eine begrenzte Größe behält.
 
 ## Traces über Replikate hinweg korrelieren
 
-Die Spezifikation reserviert die `traceparent`, `tracestate`, sowie `baggage` Schlüssel
-im [`_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta)
-für den W3C Trace Context. `client.py` sendet eine Trace-ID für die gesamte `cheese`
-Operation und eine neue Span-ID für jeden Versuch:
+Die Spezifikation reserviert den `traceparent`, `tracestate`-Header und die `baggage` -Header
+in [`_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta)
+für W3C Trace Context. `client.py` sendet für den gesamten `cheese`
+Vorgang eine Trace-ID und für jeden Versuch eine neue Span-ID:
 
 ```python
 meta = {"traceparent": f"00-{trace_id}-{span_id}-01"}
 ```
 
-Der Load Balancer protokolliert die weitergeleitete Trace-ID, und jedes Replikat schreibt eine JSON-
-`tool_call` Protokollzeile mit `trace_id`, `parent_span_id`, `jsonrpc_id`und
-`operation_key`. In der erwarteten Ausgabe protokollierte Replikat A den abgeschlossenen
-Versuch und Replikat B die Wiederholung, beide unter der Trace-ID
-`ba68082fee58d280957fa593d06a6a0d`. Suche nach dieser ID, um beide Spans zu finden.
-Ein fehlerhaftes `traceparent` wird ignoriert, und das Replikat startet einen neuen Trace.
+Der Load Balancer protokolliert die weitergeleitete Trace-ID, und jedes Replikat schreibt eine JSON
+`tool_call` -Protokollzeile mit `trace_id`, `parent_span_id`, `jsonrpc_id`, und
+`operation_key`. In der erwarteten Ausgabe protokollierte Replikat A den Versuch mit Commit
+und Replikat B die Wiederholung – beide unter der Trace-ID
+`ba68082fee58d280957fa593d06a6a0d`. Suchen Sie nach dieser ID, um beide Spans zu finden.
+Ein fehlerhaft formatierter `traceparent` wird ignoriert, und das Replikat beginnt einen neuen Trace.
 
-Dieses Labor schreibt Protokollzeilen, anstatt OpenTelemetry-Spans zu exportieren. Daher
-kannst du sie ohne Collector lesen. Die Feldnamen stimmen mit denen überein, die ein
+Dieses Labor schreibt Protokollzeilen, statt OpenTelemetry-Spans zu exportieren, sodass Sie sie
+ohne Collector lesen können. Die Feldnamen entsprechen denen, die ein
 Exporter senden würde.
 
 ## Latenz, Aufrufe und Speichervorgänge messen
 
-Die Latenztabelle enthält eine Zeile pro Replikat- *Prozess*, damit ein neu gestartetes Replikat
+Die Latenztabelle enthält eine Zeile pro Replikat *prozess*, , sodass ein neu gestartetes Replikat
 eine neue Zeile erhält:
 
-- **Startzeit in ms**: vom Starten des Prozesses bis zu einem betriebsbereiten `/healthz`.
-- **Kaltstart in ms**: die erste MCP-Anfrage, die dieser Prozess verarbeitet hat.
-- **Warm p50 in ms**: der Median der übrigen Werte.
-- **Anfragen** und **Speichervorgänge**: die vom Client, von jeder
-  Replikat- `/stats` Route und den Protokollzeilen gezählt werden. Die Tests prüfen, ob alle
+- **Startzeit in ms**: vom Starten des Prozesses bis zu einem erfolgreichen `/healthz`.
+- **Kaltstart in ms**: der ersten MCP-Anfrage, die dieser Prozess bearbeitet hat.
+- **Warmstart, p50 in ms**: der Median der übrigen Werte.
+- **Anfragen** und **Speichervorgänge**: werden vom Client, von jedem
+  Replikat-Endpunkt `/stats` und anhand der Protokollzeilen gezählt. Die Tests prüfen, ob alle
   drei übereinstimmen.
 
-Dies sind Loopback-Messungen auf einem Rechner. Sie zeigen, wo Zeit anfällt,
-zum Beispiel beim Starten des Interpreters, aber nicht die Cloud-Latenz. Die Tests prüfen
-Invarianten, keine Zeitgrenzwerte: Beide Replikate haben Anfragen verarbeitet, und der Zustand ist erhalten geblieben.
+Dies sind Loopback-Messungen auf einem einzelnen Computer. Sie zeigen, wo Zeit anfällt,
+etwa beim Starten des Interpreters, sind aber keine Cloud-Latenzwerte. Die Tests prüfen
+Invarianten, keine Zeitgrenzwerte: Beide Replikate haben Anfragen bearbeitet, und der Zustand blieb erhalten.
 
-## Kosten anhand deiner Messwerte schätzen
+## Kosten anhand Ihrer Messwerte schätzen
 
-`cost_estimate.py` ist eine **Schätzung**, und als technische Praxis gekennzeichnet. Sie
-ist keine Rechnung, Preisliste oder Protokollanforderung:
+`cost_estimate.py` ist eine **Schätzung**, , die als technische Praxis gekennzeichnet ist. Sie
+ist weder eine Rechnung noch eine Preisliste oder eine Protokollanforderung:
 
 ```text
 quantity                = measured count x (target requests / measured requests)
@@ -252,71 +252,71 @@ log GB                  = log bytes / 1,000,000,000
 estimate                = sum of (quantity x unit price you supply)
 ```
 
-Der Kurs enthält keine Preise, da diese sich ändern und von Region und
-Währung abhängen. Kopiere `prices.example.json` nach `prices.json`, trage die Einzelpreise
-von den verlinkten Azure-Preisseiten ein und führe Folgendes aus:
+Der Kurs enthält keine Preise, da diese sich ändern und von der Region und
+Währung abhängen. Kopieren Sie `prices.example.json` nach `prices.json`, tragen Sie die Einheitspreise von den verlinkten Azure-Preisseiten ein und führen Sie Folgendes aus:
+Die Schätzung verwendet vCPU- und Arbeitsspeichergrößen, die
 
 ```powershell
 python client.py --launch --usage-out usage.json
 python cost_estimate.py usage.json --prices prices.json --target-requests 1000000
 ```
 
-Die Schätzung verwendet vCPU- und Speichergrößen, die `infra/main.bicep`entsprechen. Sie
-zieht den monatlichen Gratis-Kontingent nicht ab, da dieser von allen
-Apps in deinem Abonnement gemeinsam genutzt wird. Eine lineare Skalierung überschätzt die Rechenleistung bei einer stark ausgelasteten App und
-unterschätzt sie, wenn `minReplicas` nicht ausgelastete Replikate weiterlaufen lässt. Vergleiche die Schätzung daher
-mit tatsächlichen Zahlen, wenn du die App bereitstellst.
+entsprechen. Sie `infra/main.bicep`zieht
+den monatlichen kostenlosen Freibetrag nicht ab, denn dieser wird von jeder
+App in Ihrem Abonnement gemeinsam genutzt. Eine lineare Skalierung überschätzt die Rechenkosten bei einer ausgelasteten App und
+unterschätzt sie, wenn `minReplicas` inaktive Replikate weiterlaufen lässt. Vergleichen Sie die Schätzung daher
+bei einer Bereitstellung mit echten Zahlen.
 
-## Lang laufende Streams und Hosting-Beschränkungen
+## Lang laufende Datenströme und Hosting-Limits
 
-Kurze Tool-Aufrufe eignen sich für fast jeden Host. Ein `subscriptions/listen` Stream ist
-etwas anderes: Es handelt sich um eine einzelne Anfrage, deren Antwort offen bleibt.
+Kurze Tool-Aufrufe passen auf fast jede Hosting-Plattform. Ein `subscriptions/listen` Datenstrom ist
+etwas anderes: eine einzelne Anfrage, deren Antwortverbindung offen bleibt.
 
 | Frage | `subscriptions/listen` (Protokoll) | Azure Container Apps | Azure Functions, HTTP-Trigger |
 | --- | --- | --- | --- |
-| Wie lange kann eine einzelne Anfrage dauern? | Keine protokollbedingte Höchstdauer. Der Stream bleibt offen, bis der Client ihn abbricht, der Server ihn beendet oder die Verbindung geschlossen wird. | Ingress- [Anfrage-Timeout beträgt 240 Sekunden](https://learn.microsoft.com/azure/container-apps/ingress-overview). Premium Ingress, das auf einem kostenpflichtigen dedizierten Workloadprofil ausgeführt wird, bietet ein [Inaktivitäts-Timeout für Anfragen von 4–30 Minuten](https://learn.microsoft.com/azure/container-apps/ingress-environment-configuration#advanced-ingress-settings) (Standardwert: 4 Minuten). | Eine Funktion mit HTTP-Trigger muss innerhalb von [230 Sekunden](https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout) auf jedem Tarif antworten. Danach erhält der Aufrufer eine `502` während die Funktion weiterläuft. |
-| Separates Ausführungslimit | Keines. | Keines pro Anfrage, abgesehen vom Ingress. Replikate laufen, bis sie herunterskaliert werden. | Funktions-Timeout: Consumption standardmäßig 5 Minuten, höchstens 10. Flex Consumption, Premium und Dedicated: standardmäßig 30 Minuten. |
-| Was passiert, wenn der Stream unerwartet endet? | Die [Verbindung wird ohne Abschlussergebnis geschlossen](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#cancellation). Der Client kann die Verbindung wiederherstellen, muss erneut `subscriptions/listen` senden und sollte den aktuellen Zustand abrufen, da verpasste Benachrichtigungen nicht erneut gesendet werden. | Dieselben Protokollregeln. Auch eine Herunterskalierung oder eine neue Revision kann offene Streams beenden. | Dieselben Protokollregeln, aber das passiert deutlich häufiger. |
-| Eignung für dieses Labor | Nicht verwendet. Die Tools dieses Labors führen kurze Aufrufe aus. | Gut geeignet für kurze Aufrufe. Bei langen Streams benötigt der Client eine Funktion zum erneuten Verbinden und Abrufen des Zustands. | Kurze Aufrufe sind geeignet. Ein dauerhaft geöffneter Listen-Stream passt nicht zum HTTP-Limit. |
+| Wie lange kann eine Anfrage dauern? | Keine protokollseitige Höchstdauer. Der Datenstrom bleibt offen, bis der Client abbricht, der Server ihn beendet oder der Transport geschlossen wird. | Das Ingress [-Anfragezeitlimit beträgt 240 Sekunden](https://learn.microsoft.com/azure/container-apps/ingress-overview). Premium Ingress, das auf einem kostenpflichtigen dedizierten Workloadprofil ausgeführt wird, bietet zusätzlich ein [Leerlaufzeitlimit für Anfragen von 4–30 Minuten](https://learn.microsoft.com/azure/container-apps/ingress-environment-configuration#advanced-ingress-settings) ((Standardwert: 4 Minuten).). | Eine Funktion mit HTTP-Trigger muss innerhalb von [230 Sekunden](https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout) antworten – bei jedem Tarif. Danach erhält der Aufrufer `502` einen Timeout, während die Funktion weiterläuft. |
+| Separates Ausführungslimit | Keines. | Keines pro Anfrage, abgesehen vom Ingress. Replikate laufen, bis sie herunterskaliert werden. | Funktionszeitlimit: Im Tarif „Consumption“ standardmäßig 5 Minuten, maximal 10. Bei Flex Consumption, Premium und Dedicated standardmäßig 30 Minuten. |
+| Was geschieht, wenn der Datenstrom unerwartet endet? | Der [Transport wird ohne Abschlussergebnis geschlossen](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#cancellation). Der Client kann die Verbindung wiederherstellen, muss `subscriptions/listen` erneut senden und sollte den aktuellen Zustand abrufen, da verpasste Benachrichtigungen nicht erneut übertragen werden. | Dieselben Protokollregeln. Auch ein Herunterskalieren oder eine neue Revision kann offene Datenströme beenden. | Dieselben Protokollregeln; das passiert jedoch deutlich häufiger. |
+| Eignung für dieses Labor | Nicht verwendet. Die Tools in diesem Labor führen kurze Aufrufe aus. | Gut für kurze Aufrufe geeignet. Bei langen Datenströmen benötigt der Client eine Logik zum Wiederverbinden und erneuten Abrufen. | Kurze Aufrufe sind geeignet. Ein lang laufender Ereignisstream passt nicht in das HTTP-Limit. |
 
-Hosting-Beschränkungen sind Plattformfakten. Ob häufige erneute Verbindungen akzeptabel sind, ist
-technische Praxis und keine Protokollanforderung. Ob das 240-Sekunden-Limit von
-Container Apps einen Stream unterbricht, der weiterhin Ereignisse sendet, wurde hier nicht überprüft.
-Teste das in deiner eigenen Bereitstellung, bevor du dich darauf verlässt.
+Hosting-Limits sind Plattformgegebenheiten. Ob häufige Wiederverbindungen akzeptabel sind, ist
+eine Frage der technischen Praxis und keine Protokollanforderung. Ob das 240-Sekunden-Limit von
+Container Apps einen Datenstrom unterbricht, der fortlaufend Ereignisse sendet, wurde hier nicht überprüft.
+Testen Sie dies in Ihrer eigenen Bereitstellung, bevor Sie sich darauf verlassen.
 
 ## Optional: Bereitstellung in Azure Container Apps mit begrenztem Budget
 
 > [!IMPORTANT]
 > **NICHT VERIFIZIERTE Bereitstellung.** Die Kursautoren haben
-> `infra/main.bicep` mit Bicep CLI 0.49.2 kompiliert und Lint-Prüfungen ausgeführt, aber weder das Image erstellt noch es
-> bereitgestellt. Bei den Schritten werden kostenpflichtige Ressourcen erstellt: eine Basic-
-> Containerregistrierung, ein Speicherkonto, ein Log-Analytics-Arbeitsbereich und eine
-> Container-App. Ein Budget löst Warnungen aus, stoppt aber keine Ausgaben, und Kostendaten
-> können um 8–24 Stunden verzögert eintreffen. Entferne alle Ressourcen, wenn du fertig bist.
+> `infra/main.bicep` mit Bicep CLI 0.49.2 kompiliert und die Lint-Prüfung ausgeführt, aber das Image nicht erstellt oder
+> stellen Sie es bereit. Bei den folgenden Schritten werden kostenpflichtige Ressourcen erstellt: eine Basic
+> Containerregistrierung, ein Speicherkonto, ein Log Analytics-Arbeitsbereich und eine
+> Container-App. Ein Budget sendet Warnmeldungen, stoppt aber keine Ausgaben, und Kostendaten
+> können sich um 8–24 Stunden verzögern. Löschen Sie nach Abschluss alle Ressourcen.
 
 `infra/main.bicep` hält die Bereitstellung klein:
 
 - `minReplicas: 0` standardmäßig, sodass die App [auf null skaliert](https://learn.microsoft.com/azure/container-apps/scale-app)
-  wird und im Leerlauf keine nutzungsabhängigen Gebühren anfallen.
-- `maxReplicas: 2`, dem Höchstwert, den das Template zulässt.
+  und im Leerlauf keine nutzungsabhängigen Kosten verursacht.
+- `maxReplicas: 2`, das vom Template zugelassene Maximum.
 - Sitzungsaffinität `none`, Einzelrevisionsmodus und 0,25 vCPU mit 0,5 GiB pro
   Replikat.
-- Ein tägliches Ingestion-Limit für Log Analytics und eine Aufbewahrungsdauer von 30 Tagen.
-- Ein monatliches Budget mit Warnungen bei 50 % und 90 % der tatsächlichen Kosten sowie bei 100 % der
+- Eine tägliche Erfassungsgrenze für Log Analytics und eine Aufbewahrungsdauer von 30 Tagen.
+- Ein monatliches Budget mit Warnmeldungen bei 50 % und 90 % der tatsächlichen Kosten sowie bei 100 % der
   prognostizierten Kosten.
 - Das Image wird mit einer verwalteten Identität abgerufen, und zufällige Bearer-Tokens werden als
-  Secret übergeben. Der Server verweigert den Start außerhalb des Loopbacks, wenn die öffentlichen Fixture-
-  Tokens verwendet werden.
+  Secret übergeben. Der Server verweigert den Start außerhalb von Loopback mit den öffentlichen Fixture-
+  Tokens.
 
 > [!WARNING]
-> Das Template bindet die SQLite-Datei über eine Azure-Files-Freigabe ein. Das hält
-> diese Übung überschaubar, aber SQLite über ein Netzwerkdateisystem ist
-> nur bei geringer Parallelität sicher, wie in
-> [den eigenen Richtlinien von SQLite](https://www.sqlite.org/useovernet.html)beschrieben. Für echten
-> Datenverkehr solltest du denselben Speichervertrag in einer verwalteten Datenbank umsetzen.
+> Das Template bindet die SQLite-Datei aus einer Azure Files-Freigabe ein. Dadurch beschränkt sich
+> diese Übung auf eine bewegliche Komponente, aber SQLite über ein Netzwerkdateisystem ist
+> nur bei geringer Parallelität sicher, gemäß
+> [den eigenen Empfehlungen von SQLite](https://www.sqlite.org/useovernet.html). Für echten
+> Datenverkehr sollten Sie denselben Speichervertrag in einer verwalteten Datenbank bereitstellen.
 
-Stelle die App mit PowerShell 7 und der Azure CLI bereit. `az acr build` erstellt das Image in
-Azure, du brauchst also kein Docker:
+Stellen Sie die Anwendung mit PowerShell 7 und der Azure CLI bereit. `az acr build` erstellt das Image in
+Azure, sodass Sie Docker nicht benötigen:
 
 ```powershell
 cd 11-MCPServerHandsOnLabs/10-Deployment/two-replicas/infra
@@ -324,10 +324,10 @@ az login
 ./deploy.ps1 -ResourceGroup rg-two-replicas -Location <region> -BudgetAmount <amount> -BudgetEmail <you@example.com>
 ```
 
-Das Skript gibt die MCP-URL aus und legt `TWO_REPLICAS_TOKEN` und
-`TWO_REPLICAS_BOB_TOKEN` in deiner PowerShell-Sitzung fest, ohne sie auszugeben.
+Das Skript gibt die MCP-URL aus und setzt `TWO_REPLICAS_TOKEN` und
+`TWO_REPLICAS_BOB_TOKEN` in Ihrer PowerShell-Sitzung, ohne sie auszugeben.
 
-Um zwei warme Replikate zu messen, erhöhe die Mindestanzahl nur für die Dauer der Messung:
+Um zwei laufende Replikate zu messen, erhöhen Sie die Mindestanzahl nur während der Messung:
 
 ```powershell
 az containerapp update --name two-replicas --resource-group rg-two-replicas --min-replicas 2
@@ -336,13 +336,13 @@ python client.py --url <mcp-url>
 az containerapp update --name two-replicas --resource-group rg-two-replicas --min-replicas 0
 ```
 
-Um einen Kaltstart zu messen, warte, bis die App auf null herunterskaliert wurde. Das Herunterskalieren
-erfolgt nach einer Abkühlphase. Prüfe daher mit
+Um einen Kaltstart zu messen, warten Sie, bis die App auf null skaliert wurde. Das Herunterskalieren
+erfolgt nach einer Abkühlzeit. Prüfen Sie daher mit
 `az containerapp replica list --name two-replicas --resource-group rg-two-replicas`.
-und führe den Client dann erneut aus. Seine erste Anfrage umfasst den Start des Replikats.
+Führen Sie dann den Client erneut aus. Seine erste Anfrage umfasst den Start des Replikats.
 
-Die Namen der Replikate stammen aus der Umgebungsvariable `CONTAINER_APP_REPLICA_NAME` .
-Speichervorgänge und Trace-Korrelation findest du in den
+Die Namen der Replikate stammen aus der `CONTAINER_APP_REPLICA_NAME` Umgebungsvariablen.
+Speichervorgänge und Trace-Korrelation stammen aus
 [Konsolenprotokollen in Log Analytics](https://learn.microsoft.com/azure/container-apps/log-monitoring):
 
 ```kusto
@@ -362,12 +362,12 @@ ContainerAppConsoleLogs_CL
     parent_span_id = tostring(e.parent_span_id), outcome = tostring(e.outcome)
 ```
 
-Miss die tatsächlichen Kosten im Azure-Portal: Öffne **Kostenverwaltung** > **Kosten
-analyse**, lege den Umfang auf deine Ressourcengruppe fest, gruppiere nach **Messgröße**, und verwende eine
-tägliche Granularität. Vergleiche die Werte mit deiner `cost_estimate.py` Ausgabe und passe
-deine Annahmen an. Warte einen Tag, bis die Daten eingetroffen sind.
+Messen Sie die tatsächlichen Kosten im Azure-Portal: Öffnen Sie **Kostenverwaltung** > **Kosten
+analyse**, Legen Sie den Umfang auf Ihre Ressourcengruppe fest, gruppieren Sie nach **Messgröße**, und verwenden Sie
+eine tägliche Granularität. Vergleichen Sie das Ergebnis mit Ihrer `cost_estimate.py` Ausgabe und passen Sie
+Ihre Annahmen an. Warten Sie einen Tag, bis die Daten vorliegen.
 
-Entferne alle Ressourcen:
+Löschen Sie anschließend alle Ressourcen:
 
 ```powershell
 ./deploy.ps1 -ResourceGroup rg-two-replicas -Teardown
@@ -378,35 +378,35 @@ Der zweite Befehl gibt `false` aus, sobald der Löschvorgang abgeschlossen ist.
 
 ## Überprüfen
 
-Führe die Tests aus von `solution/python`:
+Führen Sie die Tests über `solution/python`:
 
 ```powershell
 python -m pytest -q test_two_replicas.py
 ```
 
-Erwartetes Ergebnis: `7 passed`. Jeder Test startet ein eigenes Replikatpaar, daher dauert die
-Testsuite ein bis zwei Minuten. Füge `-s` hinzu, um die Latenztabelle anzuzeigen.
+Erwartetes Ergebnis: `7 passed`. Jeder Test startet ein eigenes Paar von Replikaten, daher dauert die
+Testsuite ein bis zwei Minuten. Fügen Sie `-s` hinzu, um die Latenztabelle anzuzeigen.
 
 | Kriterium | Test |
 | --- | --- |
-| Aufrufe wechseln zwischen zwei Prozessen, und ein Handle eines Replikats funktioniert auf dem anderen ohne Sitzungsheader | `test_calls_alternate_and_handle_works_on_both_replicas` |
-| Ein anderer Prinzipal wird auf beiden Replikaten abgewiesen, und eine Anfrage ohne Token erhält `401` | `test_other_principal_is_denied_on_either_replica` |
-| Beende das Replikat, das ein Handle erstellt hat, arbeite auf dem anderen weiter, starte es neu und lies denselben Zustand auf beiden aus; bob wird weiterhin abgewiesen | `test_recycling_a_replica_preserves_authorized_state` |
-| Ein Absturz nach dem Commit wird mit einer neuen JSON-RPC-`id` und demselben Operationsschlüssel wiederholt, ohne doppeltes Element; die Wiederverwendung des Schlüssels mit anderen Argumenten wird abgelehnt | `test_retry_after_crash_uses_new_jsonrpc_id_and_no_duplicate` |
-| Eine Trace-ID verknüpft den Load Balancer und beide Replikate; ein fehlerhaftes `traceparent` startet einen neuen Trace | `test_traceparent_correlates_spans_across_replicas` |
-| Kalte und warme Latenz, Anfragen pro Replikat und Speichervorgänge werden gemessen, auf drei Arten gezählt und in eine gekennzeichnete Schätzung eingespeist | `test_measures_cold_warm_latency_call_counts_and_store_ops` |
-| Ein Replikat, das über Loopback hinaus gebunden ist, weist die öffentlichen Fixture-Token zurück | `PublicModeTest.test_public_mode_refuses_fixture_credentials` |
+| Aufrufe wechseln zwischen zwei Prozessen, und ein Handle von einem Replikat funktioniert auch auf dem anderen ohne Sitzungsheader | `test_calls_alternate_and_handle_works_on_both_replicas` |
+| Ein anderer Principal wird auf beiden Replikaten abgewiesen, und eine Anfrage ohne Token erhält `401` | `test_other_principal_is_denied_on_either_replica` |
+| Beenden Sie das Replikat, das ein Handle erstellt hat, arbeiten Sie auf dem anderen weiter, starten Sie es neu und lesen Sie denselben Zustand auf beiden aus; bob wird weiterhin abgewiesen | `test_recycling_a_replica_preserves_authorized_state` |
+| Ein Absturz nach dem Commit wird mit einer neuen JSON-RPC-Anfrage wiederholt `id` und demselben Vorgangsschlüssel, ohne doppelten Eintrag; die Wiederverwendung des Schlüssels mit anderen Argumenten wird abgewiesen | `test_retry_after_crash_uses_new_jsonrpc_id_and_no_duplicate` |
+| Eine Trace-ID verknüpft den Load Balancer und beide Replikate; eine fehlerhafte `traceparent` startet einen neuen Trace | `test_traceparent_correlates_spans_across_replicas` |
+| Kalt- und Warmlatenz, Anfragen pro Replikat und Speichervorgänge werden gemessen, auf drei Arten gezählt und in eine gekennzeichnete Schätzung eingespeist | `test_measures_cold_warm_latency_call_counts_and_store_ops` |
+| Ein Replikat, das an eine Adresse außerhalb von Loopback gebunden ist, weist die öffentlichen Fixture-Tokens zurück | `PublicModeTest.test_public_mode_refuses_fixture_credentials` |
 
-Überprüfe dein Verständnis:
+Überprüfen Sie Ihr Verständnis:
 
-- Warum kann der Load Balancer bei einem Verbindungsfehler ein Failover durchführen, aber nicht, nachdem er
-  die Anfrage gesendet hat?
-- Was würde schiefgehen, wenn die Wiederholung denselben Operationsschlüssel verwendete, aber das
-  Element änderte?
-- Welche Zahlen in der Tabelle würden sich in Azure ändern, und welche würden
-  gleich bleiben?
+- Warum kann der Load Balancer bei einem Verbindungsfehler ein Failover durchführen, aber nicht, nachdem er die Anfrage
+  gesendet hat?
+- Was würde schiefgehen, wenn der Wiederholungsversuch denselben Vorgangsschlüssel, aber einen anderen
+  Eintrag verwenden würde?
+- Welche Zahlen in der Tabelle würden sich in Azure ändern, und welche blieben
+  gleich?
 
-## Herkunft der Quellen
+## Quellen und Herkunft
 
 Spezifikation (2026-07-28):
 
@@ -416,49 +416,48 @@ Spezifikation (2026-07-28):
 - [Abonnements und Abbruch](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
 
 Python-SDK `mcp==2.3.0`
-([Release](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)):
+([Version](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)):
 
-- `MCPServer(...)`, `tool()` und `streamable_http_app()` mit
+- `MCPServer(...)`, `tool()`, sowie `streamable_http_app()` mit
   `stateless_http=True` und `json_response=True`:
   `src/mcp/server/mcpserver/server.py`.
-- `Context.request_context.meta` überträgt das `_meta` des Clients, einschließlich
+- `Context.request_context.meta` überträgt den vom Client gesendeten `_meta`, einschließlich
   `traceparent`: `src/mcp/server/mcpserver/context.py` und
   `src/mcp/server/context.py`.
-- Eine neue JSON-RPC-`id` pro Anfrage: `src/mcp/shared/jsonrpc_dispatcher.py`.
-- Ein `502` des Load Balancers wird als `MCPError` mit dem Code `-32603` sichtbar:
+- Eine neue JSON-RPC-Anfrage `id` pro Anfrage: `src/mcp/shared/jsonrpc_dispatcher.py`.
+- Ein `502` vom Load Balancer wird als `MCPError` mit dem Code `-32603`:
   `src/mcp/client/streamable_http.py`.
 
-Azure auf Microsoft Learn:
+Azure, in Microsoft Learn:
 
-- [Ingress-Übersicht](https://learn.microsoft.com/azure/container-apps/ingress-overview),
-  [Sitzungsaffinität](https://learn.microsoft.com/azure/container-apps/sticky-sessions)
+- [Übersicht über den Ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview),
+  [Sitzungsaffinität](https://learn.microsoft.com/azure/container-apps/sticky-sessions),
   und [Ingress-Einstellungen der Umgebung](https://learn.microsoft.com/azure/container-apps/ingress-environment-configuration)
-- [Skalierungsregeln und Replikatlimits](https://learn.microsoft.com/azure/container-apps/scale-app),
-  [Integritätsprüfungen](https://learn.microsoft.com/azure/container-apps/health-probes)
+- [Skalierungsregeln und Replikatgrenzen](https://learn.microsoft.com/azure/container-apps/scale-app),
+  [Integritätsprüfungen](https://learn.microsoft.com/azure/container-apps/health-probes),
   und [Azure-Files-Speicherbereitstellungen](https://learn.microsoft.com/azure/container-apps/storage-mounts)
-- [Abrechnung und kostenloses Guthaben](https://learn.microsoft.com/azure/container-apps/billing)
+- [Abrechnung und kostenloses Kontingent](https://learn.microsoft.com/azure/container-apps/billing)
   und [integrierte Umgebungsvariablen](https://learn.microsoft.com/azure/container-apps/environment-variables)
 - [Zeitüberschreitungen von Azure Functions](https://learn.microsoft.com/azure/azure-functions/functions-scale#timeout)
-  und [Einschränkungen für HTTP-Trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-http-webhook-trigger)
+  und [Grenzwerte für HTTP-Trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-http-webhook-trigger)
 - [Budgets erstellen](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
-  und [Tageslimit für Log Analytics](https://learn.microsoft.com/azure/azure-monitor/logs/daily-cap)
+  und [tägliche Erfassungsgrenze für Log Analytics](https://learn.microsoft.com/azure/azure-monitor/logs/daily-cap)
 - Preise: [Container Apps](https://azure.microsoft.com/pricing/details/container-apps/),
-  [Azure Files](https://azure.microsoft.com/pricing/details/storage/files/) und
+  [Azure Files](https://azure.microsoft.com/pricing/details/storage/files/), und
   [Azure Monitor](https://azure.microsoft.com/pricing/details/monitor/)
 
-Die Kursautoren haben `infra/main.bicep` erstellt und gelintet (Bicep CLI 0.49.2,
-keine Warnungen) und `infra/deploy.ps1` ohne Fehler geparst. Nicht verifiziert: eine
-Bereitstellung der Vorlage, der Image-Build, die Ausführung des Bereitstellungsskripts,
+Die Kursautoren haben den Code mit `infra/main.bicep` (Bicep CLI 0.49.2 zusammengestellt und geprüft,
+ohne Warnungen) und fehlerfrei geparst. Nicht überprüft wurden: eine `infra/deploy.ps1` Bereitstellung des Templates, die Image-Erstellung, ein Durchlauf des Bereitstellungsskripts,
 SQLite-Sperren auf Azure Files, das Löschen des Budgets, die KQL-Abfragen, die tatsächlichen Kosten
-und wie Container Apps oder Functions einen langen `subscriptions/listen`
--Stream behandeln.
+und das Verhalten von Container Apps oder Functions bei einem langen
+Datenstrom. `subscriptions/listen`
+Datenstrom.
 
 ## Wie geht es weiter?
 
-Kehre zu [Lab 10, Bereitstellungsstrategien](../README.md) zurück oder lies
-[Eine zustandslose MCP-Anwendung skalieren](../../../05-AdvancedTopics/mcp-scaling/README.md),
-um Produktionsmuster kennenzulernen.
-
+Kehren Sie zurück zu [Lab 10: Bereitstellungsstrategien](../README.md), oder lesen Sie
+[Eine zustandslose MCP-Anwendung skalieren](../../../05-AdvancedTopics/mcp-scaling/README.md)
+für Produktionsmuster.
 
 ---
 

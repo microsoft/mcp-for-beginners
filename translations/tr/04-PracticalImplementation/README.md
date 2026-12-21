@@ -1,289 +1,225 @@
-# Pratik Uygulama
-
-[![Gerçek Araçlar ve İş Akışlarıyla MCP Uygulamaları Nasıl Oluşturulur, Test Edilir ve Yayınlanır](../../../translated_images/tr/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
-
-_(Bu dersin videosunu izlemek için yukarıdaki resme tıklayın)_
-
-Pratik uygulama, Model Context Protocol'ün (MCP) gücünün somutlaştığı yerdir. MCP'nin teorisini ve mimarisini anlamak önemli olsa da, gerçek değer bu kavramları gerçek dünya problemlerini çözen çözümler oluşturmak, test etmek ve dağıtmak için uyguladığınızda ortaya çıkar. Bu bölüm, kavramsal bilgiler ile uygulamalı geliştirme arasındaki boşluğu kapatarak MCP tabanlı uygulamaları hayata geçirme sürecinde size rehberlik eder.
-
-İster akıllı asistanlar geliştiriyor olun, ister AI'yı iş akışlarına entegre edin ya da veri işleme için özel araçlar oluşturun, MCP esnek bir temel sunar. Dil bağımsız tasarımı ve popüler programlama dilleri için resmi SDK'ları sayesinde geniş bir geliştirici kitlesi için erişilebilir durumdadır. Bu SDK'ları kullanarak çözümlerinizi çeşitli platformlarda ve ortamlarda hızla prototipleyebilir, yineleyebilir ve ölçeklendirebilirsiniz.
-
-Aşağıdaki bölümlerde, MCP'yi C#, Java with Spring, TypeScript, JavaScript ve Python'da nasıl uygulayacağınıza dair pratik örnekler, örnek kodlar ve dağıtım stratejileri bulacaksınız. Ayrıca MCP sunucularınızı nasıl hata ayıklayıp test edeceğinizi, API'leri nasıl yöneteceğinizi ve Azure kullanarak çözümleri buluta nasıl dağıtacağınızı öğreneceksiniz. Bu uygulamalı kaynaklar, öğrenmenizi hızlandırmak ve güvenle sağlam, üretime hazır MCP uygulamaları geliştirmenize yardımcı olmak için tasarlanmıştır.
-
-## Genel Bakış
-
-Bu ders, MCP uygulamasının birden çok programlama dili üzerinde pratik yönlerine odaklanmaktadır. C#, Java with Spring, TypeScript, JavaScript ve Python MCP SDK'larını kullanarak sağlam uygulamalar oluşturmayı, MCP sunucularını hata ayıklamayı ve test etmeyi ve yeniden kullanılabilir kaynaklar, promptlar ve araçlar yaratmayı keşfedeceğiz.
-
-## Öğrenme Hedefleri
-
-Bu dersin sonunda şunları yapabileceksiniz:
-
-- Resmi SDK'ları kullanarak çeşitli programlama dillerinde MCP çözümleri uygulamak
-- MCP sunucularını sistematik olarak hata ayıklamak ve test etmek
-- Sunucu özellikleri (Kaynaklar, Prompts, Araçlar) oluşturmak ve kullanmak
-- Karmaşık görevler için etkili MCP iş akışları tasarlamak
-- MCP uygulamalarını performans ve güvenilirlik açısından optimize etmek
-
-## Resmi SDK Kaynakları
-
-Model Context Protocol, birden çok dil için resmi SDK'lar sunar ([MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/) ile uyumlu):
-
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java with Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Not:** [Project Reactor](https://projectreactor.io) bağımlılığı gerektirir. (Bkz. [tartışma konusu 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## MCP SDK'ları ile Çalışmak
-
-Bu bölüm, birden fazla programlama dilinde MCP uygulamasına dair pratik örnekler sunar. Örnek kodları `samples` dizininde, dile göre organize edilmiş olarak bulabilirsiniz.
-
-### Mevcut Örnekler
-
-Depoda, aşağıdaki dillerde [örnek uygulamalar](../../../04-PracticalImplementation/samples) bulunmaktadır:
-
-- [C#](./samples/csharp/README.md)
-- [Java with Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Her örnek, o dile ve ekosisteme özgü temel MCP kavramlarını ve uygulama örüntülerini gösterir.
-
-### Pratik Kılavuzlar
-
-Pratik MCP uygulamalarına yönelik ek kılavuzlar:
-
-- [Sayfalandırma ve Büyük Sonuç Kümeleri](./pagination/README.md) - Araçlar, kaynaklar ve büyük veri kümeleri için imleç tabanlı sayfalandırma işlemlerini ele alın
-
-## Temel Sunucu Özellikleri
-
-MCP sunucuları, aşağıdaki özelliklerin herhangi bir kombinasyonunu uygulayabilir:
-
-### Kaynaklar
-
-Kaynaklar, kullanıcı veya AI modelinin kullanması için bağlam ve veri sağlar:
-
-- Belge depoları
-- Bilgi tabanları
-- Yapılandırılmış veri kaynakları
-- Dosya sistemleri
-
-### Promptlar
-
-Promptlar, kullanıcılar için şablonlanmış mesajlar ve iş akışlarıdır:
-
-- Önceden tanımlanmış konuşma şablonları
-- Yönlendirilmiş etkileşim desenleri
-- Özelleşmiş diyalog yapıları
-
-### Araçlar
-
-Araçlar, AI modelinin çalıştıracağı fonksiyonlardır:
-
-- Veri işleme araçları
-- Harici API entegrasyonları
-- Hesaplama kabiliyetleri
-- Arama işlevselliği
-
-## Örnek Uygulamalar: C# Uygulaması
-
-Resmi C# SDK deposu, MCP'nin farklı yönlerini gösteren çeşitli örnek uygulamalar içerir:
-
-- **Temel MCP İstemcisi**: MCP istemcisi oluşturmayı ve araçları çağırmayı gösteren basit örnek
-- **Temel MCP Sunucusu**: Basit araç kaydı ile minimal sunucu uygulaması
-- **Gelişmiş MCP Sunucusu**: Araç kaydı, kimlik doğrulama ve hata işlemesi olan tam özellikli sunucu
-- **ASP.NET Entegrasyonu**: ASP.NET Core ile entegrasyonu gösteren örnekler
-- **Araç Uygulama Desenleri**: Farklı karmaşıklık seviyelerinde araçların uygulanmasına dair çeşitli desenler
-
-MCP C# SDK'sı önizleme aşamasındadır ve API'lerde değişiklik olabilir. SDK geliştikçe bu blogu sürekli güncelleyeceğiz.
-
-### Temel Özellikler
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- [İlk MCP Sunucunuzu oluşturma](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Tam C# uygulama örnekleri için [resmi C# SDK örnek deposunu](https://github.com/modelcontextprotocol/csharp-sdk) ziyaret edin
-
-## Örnek Uygulama: Java with Spring Uygulaması
-
-Java with Spring SDK, kurumsal seviyede özelliklerle sağlam MCP uygulama seçenekleri sunar.
-
-### Temel Özellikler
-
-- Spring Framework entegrasyonu
-- Güçlü tip güvenliği
-- Reaktif programlama desteği
-- Kapsamlı hata yönetimi
-
-Tam Java with Spring uygulama örneği için örnekler dizinindeki [Java with Spring örneğine](samples/java/containerapp/README.md) bakabilirsiniz.
-
-## Örnek Uygulama: JavaScript Uygulaması
-
-JavaScript SDK, MCP uygulaması için hafif ve esnek bir yaklaşım sağlar.
-
-### Temel Özellikler
-
-- Node.js ve tarayıcı desteği
-- Promise tabanlı API
-- Express ve diğer frameworklerle kolay entegrasyon
-- Akış için WebSocket desteği
-
-Tam JavaScript uygulama örneği için örnekler dizinindeki [JavaScript örneğine](samples/javascript/README.md) göz atın.
-
-## Örnek Uygulama: Python Uygulaması
-
-Python SDK, MCP uygulamasına Pythonik bir yaklaşım sunar ve mükemmel ML framework entegrasyonlarına sahiptir.
-
-### Temel Özellikler
-
-- asyncio ile async/await desteği
-- FastAPI entegrasyonu
-- Basit araç kaydı
-- Popüler ML kütüphaneleri ile yerel entegrasyon
-
-Tam Python uygulama örneği için örnekler dizinindeki [Python örneğine](samples/python/README.md) bakabilirsiniz.
-
-## API Yönetimi
-
-Azure API Yönetimi, MCP Sunucularını nasıl güvence altına alabileceğimize dair harika bir çözümdür. Fikir, MCP Sunucunuzun önünde bir Azure API Yönetimi örneği koymak ve muhtemelen isteyeceğiniz özellikleri yönetmesine izin vermektir:
-
-- oran sınırlaması
-- token yönetimi
-- izleme
-- yük dengeleme
-- güvenlik
-
-### Azure Örneği
-
-İşte tam da bunu yapan bir Azure Örneği, yani [bir MCP Sunucusu oluşturup Azure API Yönetimi ile güvenceye alma](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Yetkilendirme akışının nasıl gerçekleştiğini aşağıdaki resimde görün:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Yukarıdaki resimde şu işlemler gerçekleşmektedir:
-
-- Kimlik Doğrulama/Yetkilendirme Microsoft Entra kullanılarak yapılır.
-- Azure API Yönetimi bir ağ geçidi görevi görür ve politikalar kullanarak trafiği yönlendirir ve yönetir.
-- Azure Monitor tüm talepleri analiz için kaydeder.
-
-#### Yetkilendirme akışı
-
-Yetkilendirme akışına daha yakından bakalım:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP yetkilendirme spesifikasyonu
-
-[MCP Yetkilendirme spesifikasyonu](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/) hakkında daha fazla bilgi edinin
-
-## Uzak MCP Sunucusunu Azure'a Dağıtma
-
-Daha önce bahsettiğimiz örneği dağıtıp dağıtamayacağımıza bakalım:
-
-1. Depoyu klonlayın
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. `Microsoft.App` kaynak sağlayıcısını kaydedin.
-
-   - Azure CLI kullanıyorsanız, `az provider register --namespace Microsoft.App --wait` komutunu çalıştırın.
-   - Azure PowerShell kullanıyorsanız, `Register-AzResourceProvider -ProviderNamespace Microsoft.App` komutunu çalıştırın. Ardından kaydın tamamlandığını kontrol etmek için bir süre sonra `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` çalıştırın.
-
-1. Bu [azd](https://aka.ms/azd) komutunu, API yönetim hizmeti, işlev uygulaması(kod ile) ve diğer gerekli Azure kaynaklarını oluşturmak için çalıştırın
-
-    ```shell
-    azd up
-    ```
-
-    Bu komutlar Azure üzerinde tüm bulut kaynaklarını dağıtmalıdır
-
-### MCP Inspector ile sunucunuzu test etme
-
-1. **Yeni bir terminal penceresinde**, MCP Inspector'ı yükleyip çalıştırın
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Aşağıdaki gibi bir arayüz görmelisiniz:
-
-    ![Node inspector'a bağlan](../../../translated_images/tr/connect.141db0b2bd05f096.webp)
-
-1. MCP Inspector web uygulamasını uygulamanın gösterdiği URL'den CTRL tıklayarak açın (ör. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Taşıma türünü `SSE` olarak ayarlayın
-1. `azd up` sonrası görüntülenen API Yönetimi SSE uç noktasının URL'sini ayarlayın ve **Bağlan**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Araçları Listele**. Bir araca tıklayın ve **Aracı Çalıştır**.
-
-Tüm adımlar başarılıysa, artık MCP sunucusuna bağlısınız ve bir aracı çağırabilmişsinizdir.
-
-## Azure için MCP sunucuları
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Bu depo seti, Python, C# .NET veya Node/TypeScript ile Azure Functions kullanarak özel uzak MCP (Model Context Protocol) sunucuları oluşturmak ve dağıtmak için hızlı başlangıç şablonlarıdır.
-
-Örnekler, geliştiricilerin:
-
-- Yerelde oluşturma ve çalıştırma: Yerel makinede MCP sunucusu geliştirme ve hata ayıklama
-- Azure'a dağıtma: Basit bir azd up komutuyla buluta kolay dağıtım
-- İstemcilerden bağlanma: VS Code'un Copilot ajan modu ve MCP Inspector aracı dahil çeşitli istemcilerden MCP sunucusuna bağlanma
-
-yapabilmelerini sağlayan eksiksiz bir çözüm sunar.
-
-### Temel Özellikler
-
-- Tasarımdan güvenlik: MCP sunucusu anahtarlar ve HTTPS ile güvence altına alınmıştır
-- Kimlik doğrulama seçenekleri: Dahili auth ve/veya API Yönetimi kullanarak OAuth desteği
-- Ağ izolasyonu: Azure Virtual Networks (VNET) kullanarak ağ izolasyonu sağlar
-- Sunucusuz mimari: Ölçeklenebilir, olay odaklı çalıştırma için Azure Functions kullanır
-- Yerel geliştirme: Kapsamlı yerel geliştirme ve hata ayıklama desteği
-- Basit dağıtım: Azure'a kolaylaştırılmış dağıtım süreci
-
-Bu depo, üretime hazır bir MCP sunucu uygulamasıyla hızlı başlamanız için gerekli yapılandırma dosyalarını, kaynak kodunu ve altyapı tanımlarını içerir.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Python ile Azure Functions kullanarak MCP'nin örnek uygulaması
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - C# .NET ile Azure Functions kullanarak MCP'nin örnek uygulaması
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Node/TypeScript ile Azure Functions kullanarak MCP'nin örnek uygulaması.
-
-## Temel Çıkarımlar
-
-- MCP SDK'ları, sağlam MCP çözümleri uygulamak için dile özgü araçlar sağlar
-- Hata ayıklama ve test süreci, güvenilir MCP uygulamaları için kritiktir
-- Yeniden kullanılabilir prompt şablonları, tutarlı AI etkileşimleri sağlar
-- İyi tasarlanmış iş akışları, birden çok aracı kullanarak karmaşık görevleri koordine edebilir
-- MCP çözümleri uygularken güvenlik, performans ve hata yönetimi dikkate alınmalıdır
-
-## Alıştırma
-
-Alanınızdaki gerçek bir problemi adresleyen pratik bir MCP iş akışı tasarlayın:
-
-1. Bu problemi çözmek için faydalı olabilecek 3-4 araç belirleyin
-2. Bu araçların nasıl etkileşime girdiğini gösteren bir iş akışı diyagramı oluşturun
-3. Tercih ettiğiniz dilde araçlardan birinin temel bir versiyonunu uygulayın
-4. Modelin aracınızı etkili kullanmasına yardımcı olacak bir prompt şablonu oluşturun
-
-## Ek Kaynaklar
-
----
-
-## Sonraki Adım
-
-Sonraki: [Gelişmiş Konular](../05-AdvancedTopics/README.md)
+# Pratik uygulama
+
+[![MCP uygulamalarını oluşturun, test edin ve dağıtın](../../../translated_images/tr/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+
+Videoda daha eski SDK sözdizimi gösteriliyorsa aşağıdaki sürümlenmiş kaynak kodu kullanın.
+
+Bu bölümde MCP kavramlarını çalışan araçlara, kaynaklara, istemlere ve
+istemcilere dönüştüreceğiz. Yerel bir örnekle başlayın, protokol davranışını
+uygulayın ve ardından uzak dağıtım için gereken ek denetimleri değerlendirin.
+
+Bu ders şu hedefi ele alır: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Düzey:** Orta. **Tahmini uygulama süresi:** 60–120 dakika;
+kurulum, indirme ve bulut kaynaklarının sağlanması hariç.
+
+## Başlamadan önce
+
+Önce [test](../03-GettingStarted/08-testing/README.md) ve
+[dağıtım](../03-GettingStarted/09-deployment/README.md) derslerini tamamlayın.
+Yerel bir sunucuyu çalıştırabilmeli, bir aracı çağırmak için istemci kullanabilmeli ve
+uzaktan erişimin neden kimlik doğrulaması ve yetkilendirme gerektirdiğini açıklayabilmelisiniz. Okuyabildiğiniz
+bir dili seçin; her çalışma ortamını kurmanız gerekmez.
+
+Bir **SDK** (yazılım geliştirme kiti) yazılım geliştirmek için kullanılan bir kitaplıklar kümesidir.
+stdio **standart girdi** (çıktı/bir istemcinin mesajları) başlattığı bir süreçle alışveriş etmesini sağlar. Bir
+önbellek **sonucun yeniden kullanılma olasılığı için onu saklar;** önbellek meta verileri, istemciye sonucu yeniden kullanıp kullanamayacağını ve ne kadar süreyle kullanabileceğini bildirir. Bir
+ağ geçidi
+**istemci ile sunucu arasında yer alır ve ağ** isteklerini denetleyebilir veya yönlendirebilir.
+öğrenme hedefleri
+
+## Bu dersin sonunda şunları yapabileceksiniz:
+
+Resmî bir SDK ile MCP özelliklerini uygulamak.
+
+- Gerçek istemci-sunucu etkileşimlerini hata ayıklamak ve test etmek.
+- Yeniden kullanılabilir araçlar, kaynaklar ve istemler oluşturmak.
+- Birden çok aracı birleştiren bir iş akışı tasarlamak.
+- Sayfalandırmayı, hata işlemeyi ve uzak dağıtım sınırlarını açıklamak.
+- Uygulama: bir örnek seçin
+
+## Bir satır seçin ve kurulum ile test yönergelerini izleyin. Sunucu ve istemciyi
+
+1. birlikte görmek istiyorsanız Python iyi bir başlangıç noktasıdır.
+   Kayıtlı bir aracı bulun ve istemci çağrısından başlayarak girdilerini izleyin
+2. ve sonucu inceleyin. Ardından, örnek sunuyorsa bir kaynak veya istem bulun.
+   Örneğin testlerinde geçersiz girdi denetimi çalıştırın. Hatanın
+3. bir doğrulama hatası mı, araç hatası mı yoksa bağlantı sorunu mu olduğunu belirleyin.
+   Alıştırma ve aşağıdaki bilgi kontrolü için buraya dönün.
+4. Örnek README dosyalarında PowerShell komutları kullanılır; bunları belirtilen
+
+dizinlerden çalıştırın. Kurulum ve bağımlılıklar dile göre değişir.
+Örnek
+
+| SDK hedefi | Çalışma ortamı hedefi | Odak | C |
+| --- | --- | --- | --- |
+| [.NET SDK#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | HTTP sunucusu ve yerel Aspire orkestrasyonu `10.0.404` | Java |
+| [Java SDK](samples/java/containerapp/README.md) | , Spring AI `2.2.0`JDK `2.1.0` | , Maven `25.0.5.1+2`Spring tümleştirmesi ve sağlayıcı sınırları `3.9.16` | JavaScript |
+| [Modüler sunucu](samples/javascript/README.md) | istemcisi/Node.js `2.4.0` | Tamamlama aracı, kaynak şablonu, olaylar `26.14.0` | TypeScript |
+| [Modüler sunucu](samples/typescript/README.md) | istemcisi/Node.js `2.4.0` | Türlenmiş karşılık ve paylaşılan protokol testleri `26.14.0` | Python |
+| [CPython](samples/python/README.md) | `mcp` `2.3.0` | Araçlar, kaynaklar, istemler, tam istemci `3.13.17` | Sayfalandırma |
+| [CPython](pagination/README.md) | `mcp` `2.3.0` | Sınırlandırılmış katalog sayfaları ve doğrulanmış imleçler `3.13.17` | Önbelleğe alma |
+| [CPython](caching/README.md) | `mcp` `2.3.0` | ve `3.13.17` | `ttlMs` ipuçları, önbellek modları, paylaşılan depolar `cacheScope` Bunlar doğrulama hedefleridir; her harici ana bilgisayarın veya |
+
+hizmetin bu sürümü destekleyeceği garantisi değildir. SDK sürümleri ile protokol sürümleri
+farklı sürüm numaralarıdır. Her örneğin kendi kurulum ve kanıt yönergelerini izleyin.
+Node ve Python tamamlama araçları
+
+ve simüle edilmiş yanıtları kullanır. `demo-model` Bir sağlayıcıyı çağırmaz ve gerçek model kalitesini, gecikmeyi veya belirteç
+kullanımını kanıtlamaz. Uygun durumlarda testler sağlayıcı sınırlarına sahte bağımlılıklar ekler; canlı bulut çağrıları
+ayrı denetimler olarak kalır.
+Resmî başvuru kaynakları:
+
+SDK'ya genel bakış
+
+- [C](https://modelcontextprotocol.io/docs/sdk)
+- [SDK# Java SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+- [TypeScript SDK](https://github.com/modelcontextprotocol/java-sdk)
+- [Python SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [Geçerli belirtim](https://github.com/modelcontextprotocol/python-sdk)
+- [Sunucu ilkellerini uygulayın](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Kaynaklar
+
+**URI'ler aracılığıyla bağlam sunar. Kaynakları veya kaynak şablonlarını listeleyin,** ardından belirli bir URI'yi okuyun. Python örneği şunları sunar:
+ve bir `models://` şablonu. Veriler herkese açık değilse kaynak erişimi için yine de yetkilendirme gerekir.
+`greeting://{name}` İstemler
+bir uygulamanın modele sunabileceği yeniden kullanılabilir mesajlar sağlar.
+
+**Python** isteminde sağlanan kod bir inceleme isteğine eklenir;
+kodu çalıştırmaz veya incelemeyi kendisi gerçekleştirmez. `review_code` Araçlar
+girdi şemalarına sahip çağrılabilir işlemler sunar. Model bir
+
+**çağrı önerebilir; ancak yürütmeyi, kullanıcı onayını ve erişimi ana bilgisayar denetler. Bağımsız değişkenleri doğrulayın,** istenen işlemi yetkilendirin ve hata durumunda görünür bir hata döndürün.
+Tek başına şema doğrulaması bir eyleme yetki vermez.
+Daha eski
+parçalarını, başlatma ve sunucudan istemciye geri çağrı parçalarını kopyalamak yerine bağlantılı kaynak kodunu okuyun.
+
+Node örneklerinde modüler SDK kaydı ve modern `.tool(...)`giriş noktası kullanılır. Python istemcisi
+sürümünü sabitler ve SDK'sının sentetik sabitlenmiş-keşif önbelleğini kullanmamak için keşif isteğini açıkça gönderir.
+Protokol davranışını test edin `serveStdio` Modern protokolde
+, veya
+kullanılmaz. Her istek kendi
+
+## sürümünü ve istemci meta verilerini taşır. Sunucular
+
+uygular, `initialize`,
+`notifications/initialized`sunucu meta verilerini döndürür ve desteklenmeyen sürümleri reddeder. `Mcp-Session-Id`Testler gerçek istemcileri ve sunucuları başlatır. Bazıları süreçler arasında
+stdio üzerinden mesaj alışverişi yapar; diğerleri kendi makinenizde kalan `server/discover`döngüsel bağlantı adresine HTTP istekleri gönderir. Bazı testler, yalnızca Inspector'ın
+biçimlendirilmiş görünümünü değil, sonuç türü ve önbellek meta verileri dahil
+
+özgün mesajları da inceler.
+Node paylaşılan paketi her iki dil varyantını da kurar, TypeScript'i derler
+ve JavaScript'ten bir kez çalıştırır. Python paketi ayrıca sayfalandırma
+ve önbelleğe alma programlarını başlatır. Kesin komutlar için README dosyalarını izleyin.
+stdio sunucularında günlükleri stdout dışında tutun. Yeniden denemeden önce hatayı teşhis edin;
+
+uygulama işlem anahtarı ve uzlaştırma olmadan bir yazma işlemini yeniden denemek yan etkisini
+tekrarlayabilir. İşlem anahtarı, uygulamanın aynı yazma işleminin yeniden denemelerini tanımak için
+kullandığı bir tanımlayıcıdır; bu korumanın işe yaraması için sunucunun anahtarı denetleyip kaydetmesi gerekir.
+
+Uzlaştırma, sonraki adıma karar vermeden önce yazma işleminin
+zaten etkili olup olmadığını denetlemek demektir. Daha büyük
+listelemeler için
+sayfalandırma alıştırmasını
+izleyin.
+Inspector CLI kurulumu
+Inspector, bir MCP sunucusuna istek göndermek için kullanılan isteğe bağlı bir araçtır; [örnek testlerinde gerekmez. Inspector'ı derlemek için](pagination/README.md).
+
+## kaynak koddan derleme yönergelerini
+
+izleyin
+ardından PowerShell'de CLI yolunu ayarlayın: [Seçtiğiniz örnek dizinine dönün ve belgelenen CLI komutlarını çalıştırın.](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+Her zaman `2.18.0`belirtin: geçici komutlar aksi durumda
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+varsayılan olarak eski sürümü kullanır.
+Milisaniye cinsinden süre alır. Birden çok `--protocol-era modern`bağımsız değişken için değişken sayıda değer alan tek bir
+seçenek kullanın. `--connect-timeout 15000` Bu işlem CLI'yi derler, etkileşimli web uygulamasını değil. Yalnızca
+`--tool-arg` hassas olmayan örnek verileri kullanın ve özel verilerle çalışmadan önce bağımlılıkları gözden geçirin. `key=value` Uzak dağıtımı güvenli hâle getirin
+
+Yerel stdio örnekleri, güvenilir süreç başlatmaya dayanır. Bunlardan birini bir
+ağ dinleyicisinin arkasına taşımak otomatik olarak kimlik doğrulaması veya yetkilendirme eklemez.
+
+## Streamable HTTP için her isteğin eşleşen
+
+bilgileri ve gerektiği durumlarda
+başlıkları taşıması gerekir. Bir ağ geçidi gövdeyi ve gerekli
+meta verileri korumalı, uygun kimlik doğrulama sorgulamasını doğrulamalı veya iletmeli ve `Mcp-Method` kaldırılmış oturum kimliği ya da eski
+akışını yeniden devreye sokmamalıdır. `Mcp-Name` Azure API Management, bir ağ geçidi örneğidir. İlkeler uygulayabilir ve
+istek hızlarını sınırlayabilir; ancak sunucu yine de belirtecin kendisi için verildiğini
+ve çağıranın istenen işlemi gerçekleştirebileceğini denetlemelidir. Başka bir kaynağa yönelik belirteci doğrudan bir alt hizmete iletmeyin. `/sse` Kimlik bilgilerini ve hassas istek gövdelerini günlüklerden çıkarın.
+
+Yerel örnek başarıyla çalıştıktan sonra bu dağıtım alıştırmasını uygulayın:
+HTTP örneğini seçin ve gerçek bağlantı noktasını, uç noktasını ve çalışma ortamını belgeleyin.
+Eski ve protokolle uyumlu olduğu varsayılan harici bir şablon yerine güncel kaynak kodu
+paketleyin. Gizli bilgileri platformun gizli bilgi deposunda tutun.
+Herkese açık erişimi açmadan önce HTTPS ve yetkilendirmeyi yapılandırın. Belirtecin
+
+bu sunucu için verildiğini ve yalnızca çağıranın ihtiyaç duyduğu izinleri sağladığını denetleyin.
+
+1. Ağ geçidinin istek
+2. başlıklarını işleme biçimini ve istek boyutlarına
+   yürütme süresine ve hızlara sınırlar koyun.
+3. Gerçek bir SDK istemcisinden ağ geçidi üzerinden keşfi ve izin verilen bir işlemi doğrulayın.
+   Ayrıca eksik belirteçlerin, yanlış hedef kitlelerin, yetersiz
+   izinlerin ve çakışan yöntem
+4. adı başlıklarının hata verdiğini doğrulayın./Belirteçleri veya ham özel içeriği günlüğe kaydetmeden temizleme, kimlik bilgisi döndürme ve gözlemlenebilirlik işlemlerini
+   deneyin.
+5. Yerel örnekler uzak dağıtım, kimlik sağlayıcısı
+   veya ağ geçidi ilkesi yapılandırmaz. Bir hizmeti kullanıma açmadan önce her birini ayrı ayrı doğrulayın.
+   Kaynak sağlama maliyet doğurabilir; bir test aboneliği kullanın ve/kaynakları temizleyin.
+6. Dağıtımdan önce
+   yetkilendirme belirtimine
+
+ve
+güvenlik derslerine
+bakın.
+Alıştırma
+
+Alanınızdaki bir sorun için iş akışı tasarlayın: [Üç veya dört yararlı işlemi ve bunlar için gereken izinleri belirleyin.](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+Ana bilgisayarın, model sağlayıcısının, MCP istemcisinin ve sunucunun nasıl etkileştiğini çizin. [Çalıştırılabilir bir örneğin gerçek SDK desenini kullanarak bir işlemi uygulayın.](../02-Security/README.md) Ek yetki vermeden işlemin nasıl kullanılacağını açıklayan bir istem ekleyin.
+
+## Başarılı yürütmeyi, geçersiz girdiyi, reddetmeyi ve yinelenen isteği test edin.
+
+Hangi durumun açık bir tanıtıcıya, sona erme süresine veya işlem anahtarına ihtiyaç duyduğuna karar verin.
+
+1. Anlayışınızı sınayın
+2. Araç, kaynak ve istem arasındaki fark nedir?
+3. Tek başına şema doğrulaması neden bir araç çağrısına yetki vermez?
+4. İstemci sayfalandırma imleciyle ne yapmalıdır?
+5. Yanıt
+6. Araç bir işlemi gerçekleştirir, kaynak bağlam sağlar ve
+
+## istem yeniden kullanılabilir mesajlar sağlar. Yetkilendirme, çağıranın işlemi
+
+1. gerçekleştirip gerçekleştiremeyeceğine ayrıca karar verir. Sunucu sonraki imleci döndürmeyene kadar
+2. imleci değiştirmeden geri gönderin.
+3. Özet ve sonraki adımlar
+
+**Yerel bir MCP işlemini izlediniz ve ağ:** sınırında nelerin değiştiğini değerlendirdiniz. Odaklı isteğe bağlı alıştırmalar için
+sayfalandırma
+ve
+önbelleğe alma
+
+## ile devam edin; ardından öğrendiklerinizi
+
+en iyi uygulamalarda
+ve [örnek olay incelemelerinde](pagination/README.md) uygulayın. Daha kapsamlı, isteğe bağlı bir konu dalı için bkz.
+[ileri düzey konular](caching/README.md) .
+Önceki ders
+[MCP sunucularını dağıtma](../08-BestPractices/README.md) Uygulamalı uygulama
+[MCP uygulamalarını oluşturun, test edin ve dağıtın](../09-CaseStudy/README.md)Videoda daha eski SDK sözdizimi gösteriliyorsa aşağıdaki sürümlenmiş kaynak kodu kullanın.
+[Bu bölümde MCP kavramlarını çalışan araçlara, kaynaklara, istemlere ve](../05-AdvancedTopics/README.md).
+
+**istemcilere dönüştüreceğiz. Yerel bir örnekle başlayın, protokol davranışını:** [uygulayın ve ardından uzak dağıtım için gereken ek denetimleri değerlendirin.](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Feragatname**:
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımıyla doğabilecek herhangi bir yanlış anlama veya yanlış yorumdan sorumlu değiliz.
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

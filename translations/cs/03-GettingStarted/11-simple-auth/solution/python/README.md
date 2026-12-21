@@ -1,77 +1,98 @@
-# Spustit ukázku
+# Ověřování přístupových tokenů OAuth s omezeným rozsahem oprávnění
 
-## Vytvoření prostředí
+Tato lekce cílí na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Spusťte místní server MCP, který přijímá tokeny s omezeným rozsahem oprávnění od důvěryhodného vydavatele.
+
+## Co se naučíte
+
+Ověřit podpis a deklarace tokenu a vyžadovat konkrétní rozsah oprávnění.
+
+## Předpoklady
+
+Použijte CPython **3.13.17**, **mcp==2.3.0**, a **PyJWT==2.15.1**.
+Potřebujete důvěryhodného vydavatele, který může pro tento místní prostředek vydat přístupový token.
+Terminologii JWT, RS256 a JWKS najdete v
+[laboratoři JWT](../../code/jwt-lab/python/README.md).
+
+## Nastavení a spuštění
+
+V tomto adresáři:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Instalace závislostí
+V systému macOS nebo Linux použijte `source .venv/bin/activate` a
+`[ -e .env ] || cp .env.example .env`. Krok kopírování zachová existující soubor
+`.env` souboru.
+Nastavte `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, a `MCP_RESOURCE` pro váš důvěryhodný
+autorizační server a místní koncový bod. Prostředek musí být
+`http://127.0.0.1:8000/mcp` pro tento příkaz ke spuštění.
+Získejte přístupový token s tímto prostředkem/audience a přesným rozsahem oprávnění
+`Admin.Write`; nastavte `MCP_ACCESS_TOKEN`. Ověřovač vyžaduje `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, a řetězec `scope` oddělený mezerami.
+Nastavení vydavatele musí odpovídat přesné adrese URL vydavatele uvedené v tokenu.
+Mimo místní vývoj používejte pro vydavatele a JWKS HTTPS.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Generování tokenu
-
-Budete muset vygenerovat token, který klient použije pro komunikaci se serverem.
-
-Zavolejte:
-
-```sh
-python util.py
-```
-
-## Spuštění kódu
-
-Spusťte kód pomocí:
-
-```sh
+```powershell
 python server.py
 ```
 
-V samostatném terminálu napište:
+V dalším terminálu se stejným prostředím spusťte `python client.py`.
+Výsledek obsahuje aktuální čas s posunem `+00:00` od UTC.
+Nikdy nepotvrzujte do úložiště `.env`. `util.py` ověřuje tokeny; už je negeneruje
+ani nezapisuje přihlašovací údaje do `.env`.
 
-```sh
-python client.py
-```
+## Co se naučíte a ověříte
 
-V terminálu serveru byste měli vidět něco jako:
+Server ověřuje podpisy RS256 prostřednictvím nakonfigurované adresy URL JWKS,
+vydavatele, audience, platnosti, deklarací identity a přesné shody rozsahu oprávnění.
+SDK `AuthSettings(validate_token_resource=True)` přidává vazbu na prostředek.
+SDK poskytuje metadata chráněných prostředků podle RFC 9728 a výzvy 401;
+RFC 8707 váže vydané tokeny na tento prostředek.
+Server nepředává přístupové tokeny jiné službě.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+Tato [základní fáze](../../code/basic/python/README.md) používá tento ověřovač, ale
+vyžaduje `mcp:read`; tato fáze ukazuje jinou autorizační zásadu.
+Laboratoř [JWT](../../code/jwt-lab/python/README.md) vysvětluje podpisy, nikoli
+vydávání tokenů OAuth. Ani jedna fáze nenahrazuje skutečný autorizační server.
 
-V okně klienta byste měli vidět text podobný:
+Spusťte [sdílené testy v Pythonu](../../../tests/python/README.md) z
+kořene repozitáře. Testují skutečný HTTP listener a testovacího vydavatele JWKS,
+chybně formátované hlavičky Bearer, neplatné podpisy, vydavatele,/audience,/platnost,
+chyby, kontroly přesné shody rozsahu oprávnění, metadata, časová razítka UTC a kontroly hlaviček Host/a Origin.
+Tyto offline testy neověřují integraci s externím vydavatelem ani interaktivní
+přihlášení/PKCE; k tomu je potřeba samostatně nakonfigurovaný autorizační server.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Zdrojový vzor: [autorizace oficiálního SDK](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-To znamená, že vše funguje.
+## Ověřte si porozumění
 
-### Změna informací, abyste viděli chybu
+Vydává tento server tokeny? Ne. Ověřuje přístupové tokeny z nakonfigurovaného
+autorizačního serveru.
 
-Najděte tento kód v *server.py*:
+## Řešení problémů
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Pokud se klient nemůže připojit, zkontrolujte, zda server běží na portu 8000.
+Při chybě 401 nebo 403 zkontrolujte vydavatele tokenu, audience, platnost a to, zda
+`Admin.Write` rozsah oprávnění odpovídá nastavení. Nesdílejte token ani protokoly, které obsahují
+jej.
 
-Změňte ho tak, aby říkal "User.Write". Váš aktuální token nemá tuto úroveň oprávnění, takže pokud restartujete server a pokusíte se znovu spustit klienta, měli byste v terminálu serveru vidět chybu podobnou následující:
+## Shrnutí
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Server ověřuje tokeny poskytnuté vydavatelem a vynucuje požadovaný rozsah oprávnění.
 
-Můžete buď vrátit zpět změny v kódu serveru, nebo vygenerovat nový token, který obsahuje tento dodatečný rozsah, je to na vás.
+## Co dál
+
+Pokračujte k [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Prohlášení**:  
-Tento dokument byl přeložen pomocí služby AI pro překlady [Co-op Translator](https://github.com/Azure/co-op-translator). I když se snažíme o přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za autoritativní zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Neodpovídáme za žádná nedorozumění nebo nesprávné interpretace vyplývající z použití tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

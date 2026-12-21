@@ -1,25 +1,44 @@
-# Paprasta autentifikacija
+# Paprastas autentifikavimas
 
-MCP SDK palaiko OAuth 2.1 naudojimą, kuris, tiesą sakant, yra gana sudėtingas procesas, apimantis tokius konceptus kaip autentifikavimo serveris, išteklių serveris, kredencialų siuntimas, kodo gavimas, kodo apsikeitimas į nešėjo žetoną, kol galiausiai gaunate prieigą prie savo išteklių duomenų. Jei nesate pripratę prie OAuth, nors tai yra puikus dalykas įgyvendinti, geriausia pradėti nuo paprasto autentifikavimo lygio ir palaipsniui didinti saugumą. Todėl ši skyrius egzistuoja — kad išmokytume jus pažangesnės autentifikacijos.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Autentifikacija, ką turime omenyje?
+**Lygis:** Vidutinis. **Numatoma trukmė:** 60–120 minučių, neįskaitant paruošimo.
+**Būtinos išankstinės žinios:** [MCP sauga](../../02-Security/README.md) ir veikiantis
+vietinis MCP serveris.
 
-Autentifikacija yra vartojama kaip autentifikacijos ir autorizacijos trumpinys. Idėja yra tokia, kad turime atlikti du dalykus:
+**Mokymosi seka:** [Ankstesnė pamoka: MCP sauga](../../02-Security/README.md) |
+[Kita pamoka: OAuth protokolas MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Autentifikacija**, tai procesas, kurio metu nusprendžiame, ar leisti asmeniui patekti į mūsų namus, ar jie turi teisę būti "čia", t.y., turėti prieigą prie mūsų išteklių serverio, kuriame veikia mūsų MCP serverio funkcijos.
-- **Autorizacija**, tai procesas, kurio metu nustatome, ar vartotojas turėtų turėti prieigą prie tų konkrečių išteklių, kurių jis prašo, pavyzdžiui, prie užsakymų ar produktų, arba ar jam leidžiama tik skaityti turinį, bet ne trinti, kaip kitas pavyzdys.
+Šioje pamokoje prieš OAuth pamoką pristatomi prisijungimo duomenys ir prieigos raktų
+tikrinimas. Prieigos raktus išduoda autorizavimo serveris, o MCP serveris yra
+išteklių serveris, kuris prieš suteikdamas prieigą juos patikrina. Python pavyzdžiui
+reikia išorinio išdavėjo. TypeScript pavyzdžiuose naudojami vietiniai mokomieji
+prisijungimo duomenys ir tai nėra visavertis OAuth įgyvendinimas.
 
-## Kredencialai: kaip pasakome sistemai, kas mes esame
+## Ką reiškia autentifikavimas ir autorizavimas?
 
-Dauguma interneto kūrėjų pradeda galvoti apie tai kaip apie kredencialų siuntimą serveriui, dažniausiai slaptą raktą, kuris sako, ar jie čia gali būti — "Autentifikacija". Šis kredencialas paprastai yra base64 koduota vartotojo vardo ir slaptažodžio versija arba API raktas, kuris unikalizuoja konkretų vartotoją.
+Autentifikavimas ir autorizavimas – du susiję, bet skirtingi veiksmai:
 
-Tai reiškia, kad jis siunčiamas per antraštę, vadinamą "Authorization", taip:
+- **Autentifikavimas** nustato besikreipiančio subjekto tapatybę.
+- **Autorizavimas**, yra procesas, kuriuo nustatoma, ar naudotojui turėtų būti suteikta prieiga prie konkrečių prašomų išteklių, pavyzdžiui, tam tikrų užsakymų ar produktų, arba ar jam leidžiama skaityti turinį, bet ne jį ištrinti.
 
-```json
-{ "Authorization": "secret123" }
+## Prisijungimo duomenys: kaip prisistatome sistemai
+
+Klientas pateikia serveriui prisijungimo duomenis. Tai gali būti slaptažodis, API
+raktas arba prieigos raktas. API raktas ar pateikėjo prieigos raktas nebūtinai identifikuoja
+konkretų asmenį.
+
+Duomenys siunčiami antraštėje „Authorization“, pavyzdžiui:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Tai paprastai vadinama paprasta autentifikacija. Bendras srautas veikia taip:
+Šiame supaprastintame pavyzdyje rodomas pateikėjo prieigos raktas, o ne HTTP Basic autentifikavimas. Basic naudojama kitokia antraštės forma – `Authorization: Basic <base64(username:password)>`. Tikroje programoje niekada neįrašykite nė vienos rūšies slaptųjų duomenų tiesiai į kodą. Visas procesas veikia taip:
+
+Naudotojas paprašo kliento duomenų. Klientas išsiunčia užklausą ir savo
+prisijungimo duomenis serveriui. Serveris grąžina duomenis arba atsako kodu
+401, jei prisijungimo duomenys negalioja.
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: parodyk man duomenis
-   Client->>Server: parodyk man duomenis, štai mano paskyros duomenys
-   Server-->>Client: 1a, aš tave pažįstu, štai tavo duomenys
-   Server-->>Client: 1b, aš tavęs nepažįstu, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Dabar, kai suprantame, kaip tai veikia srauto atžvilgiu, kaip tai įgyvendinti? Dauguma žiniatinklio serverių turi koncepciją, vadinamą middleware — tai kodo dalis, kuri veikia kaip užklausa ir gali patikrinti kredencialus, o jei jie galioja, leidžia užklausai praeiti. Jei užklausa neturi galiojančių kredencialų, gausite autentifikacijos klaidą. Pažiūrėkime, kaip tai galima įgyvendinti:
+Autentifikavimo sluoksnis patikrina prisijungimo duomenis prieš paleidžiant MCP apdorojimo programą.
+Atliekant [Python užduotį](#-2--implement-a-middleware-for-the-server) sukonfigūruojamas
+SDK, kad tikrintų išdavėjo pateiktus prieigos raktus ir reikalautų `Admin.Write` aprėpties.
+Taip pat patikrinama, ar į užklausą be prisijungimo duomenų atsakoma 401 autentifikavimo reikalavimu.
+Atliekant [TypeScript kliento užduotį](#-3--send-web-request-with-credential-via-header)
+vietiniam mokomajam serveriui siunčiamas pateikėjo prieigos raktas.
 
-**Python**
+Pagrindiniam Python pavyzdžiui vietoj to reikia `mcp:read` ; prašykite prieigos rakto su
+aprėptimi, kurios reikalauja jūsų paleistas serveris.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Serveris atmeta trūkstamus arba negaliojančius prisijungimo duomenis, grąžindamas 401. Galiojantys prisijungimo duomenys,
+kuriems trūksta leidimų, gali sulaukti atsakymo 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Užduotis: įgyvendinkite autentifikavimą
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # pridėti bet kokias kliento antraštes arba kažkaip pakeisti atsakymą
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Čia turime:
-
-- Sukurtą middleware pavadinimu `AuthMiddleware`, kurio `dispatch` metodas kviečiamas žiniatinklio serverio.
-- Pridėtą middleware prie žiniatinklio serverio:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Parašytą patikros logiką, kuri tikrina, ar yra Authorization antraštė, ir ar siunčiamas slaptasis raktas galioja:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    jei slaptažodis yra pateiktas ir galioja, tada leidžiame užklausai pereiti kviesdami `call_next` ir grąžiname atsakymą.
-
-    ```python
-    response = await call_next(request)
-    # pridėti bet kokius klientų antraštes arba kitaip pakeisti atsakymą
-    return response
-    ```
-
-Veikia tai taip: jei užklausa į serverį yra atlikta, middleware bus iškviestas ir atsižvelgdamas į savo įgyvendinimą arba leis užklausai patekti, arba grąžins klaidą, kuri rodo, kad klientas negali tęsti.
-
-**TypeScript**
-
-Čia sukuriame middleware naudojant populiarią Express sistemą ir aptinkame užklausą prieš jai pasiekiant MCP serverį. Štai kodas:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Ar yra autorizacijos antraštė?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Patikrinkite galiojimą.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Perduoda užklausą kitam žingsniui užklausų apdorojimo grandinėje.
-    next();
-});
-```
-
-Šiame kode:
-
-1. Patikriname, ar apskritai yra Authorization antraštė, jei ne, siunčiame 401 klaidą.
-2. Užtikriname, kad kredencialas/žetonas galioja, jei ne, siunčiame 403 klaidą.
-3. Galiausiai perduodame užklausą toliau užklausų vamzdyje ir grąžiname prašomą išteklių.
-
-## Užduotis: Įgyvendinti autentifikaciją
-
-Panaudosime mūsų žinias ir pabandysime tai įgyvendinti. Štai planas:
+Pritaikykime savo žinias ir pabandykime tai įgyvendinti. Štai planas:
 
 Serveris
 
-- Sukurti žiniatinklio serverį ir MCP instanciją.
-- Įgyvendinti middleware serveriui.
+- Sukurkite žiniatinklio serverį ir MCP egzempliorių.
+- Įgyvendinkite serverio tarpinę programinę įrangą.
 
-Klientas
+Klientas 
 
-- Siųsti užklausą su kredencialu per antraštę.
+- Išsiųskite žiniatinklio užklausą su prisijungimo duomenimis antraštėje.
 
-### -1- Sukurti žiniatinklio serverį ir MCP instanciją
+### -1- Sukurkite žiniatinklio serverį ir MCP egzempliorių
 
-> [!WARNING]
-> Žemiau pateiktas TypeScript pavyzdys taikomas MCP `2025-11-25`. Jis sekasi transliacijas
-> naudodamas `mcp-session-id` ir nėra dabartinis `2026-07-28` transliacijos pavyzdys. MCP
-> `2026-07-28` pašalina `initialize` rankų paspaudimą ir protokolo sesijos ID; nauji
-> įgyvendinimai naudoja savaiminius užklausimus. Žr.
+> [!NOTE]
+> TypeScript pavyzdžiuose naudojamas modulinis SDK 2.4.0 su autentifikuotomis,
+> savarankiškomis `2026-07-28` užklausomis. Nėra nei pradinio ryšio užmezgimo,
+> nei protokolo seanso ID. Žr.
 > [Kas pasikeitė MCP: 2026-07-28 specifikacija](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Pirmame žingsnyje turime sukurti žiniatinklio serverio instanciją ir MCP serverį.
+Pirmiausia turime sukurti žiniatinklio serverio egzempliorių ir MCP serverį.
 
 **Python**
 
-Čia sukuriame MCP serverio instanciją, sukuriame starlette žiniatinklio programą ir jį talpiname naudodami uvicorn.
+Sukurkite MCP serverį naudodami Python SDK 2.3.0 autentifikavimo sąsajas
+ir paleiskite jo būsenos neišsaugančią HTTP programą. Atskiroje aplinkoje vadovaukitės
+[pagrindinio pavyzdžio paruošimo instrukcijomis](./code/basic/python/README.md) arba
+[sprendimo paruošimo instrukcijomis](./solution/python/README.md) .
 
 ```python
-# kuriamas MCP serveris
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# kuriama starlette tinklalapio programa
-starlette_app = app.streamable_http_app()
 
-# programos tiekimas per uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 Šiame kode:
 
-- Sukuriame MCP serverį.
-- Konstrupuojame starlette žiniatinklio programą iš MCP serverio, `app.streamable_http_app()`.
-- Talpiname ir paleidžiame žiniatinklio programą naudodami uvicorn `server.serve()`.
+- Sukonfigūruojame tikrintuvą, reikiamą aprėptį ir apsaugoto ištekliaus metaduomenis.
+- Užregistruojame laikrodžio įrankį ir paleidžiame serverį vietinėje loopback sąsajoje, tikrindami Host ir Origin.
 
 **TypeScript**
 
-Čia sukuriame MCP serverio instanciją.
+Čia sukuriame MCP serverio egzempliorių.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... nustatykite serverio išteklius, įrankius ir užklausas ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Šis MCP serverio kūrimas turi vykti mūsų POST /mcp maršruto apibrėžime, todėl paimkime aukščiau pateiktą kodą ir perkelkime taip:
+Naudokite `createMcpHandler` naujam serveriui kiekvienai užklausai sukurti. Prieš persiųsdami užklausą į `toNodeHandler`, autentifikuokite ją; neišsaugokite seansų transporto objektų:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Žemėlapis, skirtas saugoti transportus pagal sesijos ID
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Tvarkyti POST užklausas klientas-serveris komunikacijai
-app.post('/mcp', async (req, res) => {
-  // Tikrinti, ar sesijos ID jau egzistuoja
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Pakartotinai naudoti esamą transportą
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Naujas inicializavimo užklausimas
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Saugyti transportą pagal sesijos ID
-        transports[sessionId] = transport;
-      },
-      // DNS pakartotinio sujungimo apsauga pagal nutylėjimą išjungta dėl atgalinio suderinamumo. Jei paleidžiate šį serverį
-      // vietoje, būtinai nustatykite:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Išvalyti transportą, kai jis uždaromas
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... parengti serverio išteklius, įrankius ir užklausas ...
-
-    // Prisijungti prie MCP serverio
-    await server.connect(transport);
-  } else {
-    // Neteisinga užklausa
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Tvarkyti užklausą
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Pakartotinai naudojamas tvarkytojas GET ir DELETE užklausoms
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Tvarkyti GET užklausas serveris-klientas pranešimams per SSE
-app.get('/mcp', handleSessionRequest);
-
-// Tvarkyti DELETE užklausas sesijos nutraukimui
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Dabar matote, kaip MCP serverio kūrimas buvo perkeltas į `app.post("/mcp")`.
+Apdorojimo programa aptarnauja šiuolaikines atskiras HTTP užklausas. Ji neinicializuoja seansų ir neatidaro atskirų GET srautų.
 
-Pereikime prie kito žingsnio — middleware kūrimo, kad galėtume patikrinti gaunamus kredencialus.
+Tada prieš apdorodami MCP užklausas patikrinkite gautus prisijungimo duomenis.
 
-### -2- Įgyvendinti middleware serveriui
+### -2- Įgyvendinkite serverio tarpinę programinę įrangą
 
-Dabar pereiname prie middleware dalies. Čia sukursime middleware, kuris ieškos kredencialo `Authorization` antraštėje ir jį patikrins. Jei jis priimtinas, užklausa bus perduota toliau ir atliks tai, ką reikia (pvz., įrankių sąrašą, išteklių skaitymą ar kitą MCP funkcionalumą, kurio klientas prašė).
+Autentifikavimo sluoksnis patikrina `Authorization` antraštę prieš leisdamas užklausai
+išvardyti įrankius, skaityti išteklių ar iškviesti kitą MCP funkciją. Python SDK
+pateikia šį sluoksnį, o TypeScript pavyzdyje prieigos raktas tikrinamas vietiniu būdu.
 
 **Python**
 
-Norėdami sukurti middleware, turime sukurti klasę, paveldinčią iš `BaseHTTPMiddleware`. Yra du svarbūs dalykai:
-
-- Užklausa `request`, iš kurios skaitome antraštės informaciją.
-- `call_next` — atgalinio kvietimo funkcija, kurią turi kvieti, jei klientas atneša mums priimamą kredencialą.
-
-Pirmiausia turime apdoroti atvejį, kai `Authorization` antraštė trūksta:
+SDK pateikia autentifikavimo sluoksnį. Paleidę serverį, patikrinkite
+užklausą be `Authorization` antraštės:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# antraštė nerasta, nepavyko su 401, kitaip tęsti.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Čia siunčiame 401 nesankcionuoto pranešimą, nes klientas nepavyko autentifikacijos.
+Čia siunčiame pranešimą 401 Unauthorized, nes kliento autentifikavimas nepavyksta.
 
-Tada, jei kredencialas buvo pateiktas, turime patikrinti jo galiojimą taip:
+Pateikus negaliojančius prisijungimo duomenis taip pat turėtų būti grąžinamas atsakymas 401 Unauthorized. Pateikus galiojančius duomenis
+be reikiamo leidimo gali būti grąžinamas atsakymas 403 Forbidden. Sukonfigūruokite SDK tikrintuvą:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Atkreipkite dėmesį, kaip aukščiau siunčiame 403 uždraustą pranešimą. Pažiūrėkime pilną middleware, įgyvendinantį viską, ką minėjome:
+Sprendime esantis `JWTVerifier` įgyvendinimas patikrina išdavėją,
+auditoriją, parašą, galiojimo pabaigą ir reikiamus teiginius naudodamas išdavėjo JWKS
+(JSON žiniatinklio raktų rinkinį):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Puiku, o kaip dėl `valid_token` funkcijos? Štai ji žemiau:
-
-```python
-# NE NAUDOKITE produkcijai - patobulinkite tai !!
-def valid_token(token: str) -> bool:
-    # pašalinkite "Bearer " prefiksą
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Tai, žinoma, turėtų būti patobulinta.
-
-SVARBU: Niekada neturėtumėte turėti tokių paslapčių kode. Geriausia reikšmę, su kuria lyginate, paimti iš duomenų šaltinio arba iš IDP (tapatybės paslaugų teikėjo) arba dar geriau – leisti IDP atlikti validaciją.
+Nelaikykite prisijungimo duomenų pirminiame kode, o patikimą išdavėją ir
+jo raktus nurodykite patikimoje diegimo konfigūracijoje.
 
 **TypeScript**
 
-Norėdami įgyvendinti tai su Express, turime iškviesti `use` metodą, kuris priima middleware funkcijas.
+Pirmiau pateiktas Node HTTP serveris patikrina prisijungimo duomenis prieš persiųsdamas užklausas.
 
 Turime:
 
-- Sąveikauti su užklausos kintamuoju ir patikrinti perduotą kredencialą `Authorization` savybėje.
-- Patikrinti kredencialą ir, jei jis galioja, leisti užklausai tęstis ir atlikti klientui skirtą MCP užklausą (pvz., įrankių sąrašą, išteklių skaitymą ar kitą su MCP susijusį veiksmą).
+- Patikrinti užklausos kintamojo `Authorization` savybėje perduotus prisijungimo duomenis.
+- Patikrinti prisijungimo duomenis ir, jei jie galioja, leisti tęsti užklausą ir atlikti kliento MCP prašomą veiksmą (pvz., išvardyti įrankius, perskaityti išteklių ar atlikti kitą su MCP susijusį veiksmą).
 
-Čia tikriname, ar yra `Authorization` antraštė, o jei jos nėra, sustabdome užklausą:
+Pirmiausia paleidimo metu pareikalaukite serverio mokomojo prieigos rakto:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Tada palyginkite užklausos prisijungimo duomenis ir atmeskite juos, jei jų nėra arba jie negalioja:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Jei antraštė išvis nėra siunčiama, gaunate 401.
+Dėl negaliojančių prisijungimo duomenų grąžinamas 401. Dėl galiojančių duomenų, kuriems nepakanka leidimų operacijai, grąžinamas 403.
 
-Tada tikriname, ar kredencialas galioja; jei ne, ir vėl sustabdome užklausą, bet su kiek kita žinute:
+Priimta užklausa perduodama MCP apdorojimo programai:
 
 ```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Atkreipkite dėmesį, kaip dabar gaunate 403 klaidą.
+Sukonfigūravome žiniatinklio serverį naudoti tarpinę programinę įrangą, kuri tikrina, ar klientas atsiuntė prisijungimo duomenis. O kaip pats klientas?
 
-Štai visas kodas:
+### -3- Išsiųskite žiniatinklio užklausą su prisijungimo duomenimis antraštėje
+
+Turime užtikrinti, kad klientas perduotų prisijungimo duomenis antraštėje. Kadangi tam naudosime MCP klientą, turime išsiaiškinti, kaip tai padaryti.
+
+**Python**
+
+Klientui turime perduoti antraštę su prisijungimo duomenimis, pavyzdžiui:
+
+```python
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
+
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Atkreipkite dėmesį, kaip užpildome HTTP kliento savybę `headers` – `headers={"Authorization": f"Bearer {token}"}`. Python SDK 2.x versijoje antraštės, skirtojo laiko ir autentifikavimo nuostatos konfigūruojamos objekte `httpx2.AsyncClient` , kurį perduodate į `streamable_http_client`.
+
+**TypeScript**
+
+Tai galime padaryti dviem žingsniais:
+
+1. Užpildykite konfigūracijos objektą prisijungimo duomenimis.
+2. Perduokite konfigūracijos objektą transporto sluoksniui.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Nustatėme žiniatinklio serverį priimti middleware, kuris tikrina, ar klientas siunčia kredencialą. O kaip dėl paties kliento?
+Pirmiau matote, kaip turėjome sukurti objektą `options` ir įrašyti antraštes į savybę `requestInit` .
 
-### -3- Siųsti užklausą su kredencialu per antraštę
+SVARBU: kaip galime tai patobulinti? Dabartinis įgyvendinimas turi trūkumų. Pirmiausia taip perduoti prisijungimo duomenis gana rizikinga, jei nenaudojate bent jau HTTPS. Net ir tada duomenys gali būti pavogti, todėl reikia sistemos, kurioje būtų galima lengvai atšaukti prieigos raktą ir atlikti papildomas patikras, pavyzdžiui, nustatyti, iš kurios pasaulio vietos atkeliauja užklausa ir ar ji nesiunčiama pernelyg dažnai (robotams būdingas elgesys). Trumpai tariant, reikia atsižvelgti į daugybę aspektų. 
 
-Turime užtikrinti, kad klientas perduotų kredencialą per antraštę. Kadangi naudosime MCP klientą, turime išsiaiškinti, kaip tai padaryti.
+Šis vietinis pavyzdys yra mokymosi pradžios taškas, o ne produkcinės aplinkos
+autentifikavimo projektas. Toliau susipažinkite su JSON žiniatinklio rakto (JWT) formatu ir
+papildomomis patikromis, kurių reikia prieigos raktais pagrįstam sprendimui.
 
-**Python**
+## JSON žiniatinklio raktai, JWT
 
-Klientui turime perduoti antraštę su savo kredencialu taip:
+JWT yra teiginių ir jis dažnai pasirašomas, kad gavėjas galėtų patikrinti jo
+vientisumą. Vien JWT neautentifikuoja besikreipiančio subjekto ir negarantuoja saugaus
+autorizavimo:
 
-```python
-# NESIKODUOKITE vertės tiesiogiai, bent jau laikykite ją aplinkos kintamajame arba saugesnėje vietoje
-token = "secret-token"
+- **Patikrinkite prieš naudodami.** Patikrinkite parašą, leidžiamą algoritmą, išdavėją,
+  auditoriją, galiojimo pabaigą ir visus kitus pagal jūsų politiką reikiamus teiginius. Prieigos rakto dekodavimas
+  nėra jo tikrinimas.
+- **Ribokite prieigą.** Patikrinkite kiekvienos operacijos aprėptis arba vaidmenis. Teiginiai
+  automatiškai neužtikrina leidimų, o pasirašyti duomenys nebūtinai yra
+  užšifruoti.
+- **Apsaugokite prisijungimo duomenis.** Už vietinės loopback sąsajos ribų naudokite HTTPS, nesidalykite
+  prieigos raktais ir nustatykite programai tinkamą trumpą jų galiojimo laiką.
+- **Numatykite atšaukimą.** Savarankiškas prieigos raktas automatiškai nesuteikia
+  atšaukimo ar būsenos tikrinimo galimybės. Tam reikia tapatybės sistemos
+  ir išteklių serverio palaikymo.
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # DAROMA, ką norite, kad klientas atliktų, pvz., įrankių sąrašą, įrankių kvietimą ir pan.
-```
+Tapatybės teikėjai gali išduoti prieigos raktus vykdant OAuth ir OpenID Connect
+procesus. Ši vietinė užduotis parodo prieigos raktų veikimą, o ne visą OAuth procesą.
 
-Atkreipkite dėmesį, kaip pildome `headers` savybę taip: ` headers = {"Authorization": f"Bearer {token}"}`.
+## JWT tikrinimo nagrinėjimas
 
-**TypeScript**
+Bendrais bruožais turime atlikti šiuos pakeitimus:
 
-Tai galime išspręsti dviem žingsniais:
+- **Išmokti sukurti JWT** ir paruošti jį siųsti iš kliento serveriui.
+- **Patikrinti JWT**, ir, jei jis galioja, suteikti klientui prieigą prie mūsų išteklių.
+- **Saugiai laikyti prieigos raktą**. Nuspręsti, kaip laikysime šį prieigos raktą.
+- **Apsaugoti maršrutus**. Turime apsaugoti maršrutus, o mūsų atveju – ir konkrečias MCP funkcijas.
+- **Apsvarstyti prieigos raktų atnaujinimą**. Produkcinėje aplinkoje veikianti tapatybės sistema gali išduoti ir keisti
+  atnaujinimo raktus; šioje vietinėje užduotyje toks procesas neįgyvendinamas.
 
-1. Užpildyti konfigūracijos objektą savo kredencialu.
-2. Perduoti konfigūracijos objektą transportui.
+### -1- Sukurkite JWT
 
-```typescript
+Pirmiausia JWT sudaro šios dalys:
 
-// NESIKODUOKITE reikšmės tiesiogiai, kaip čia parodyta. Bent jau laikykite ją kaip aplinkos kintamąjį ir naudokite kažką panašaus į dotenv (plikrų režimu).
-let token = "secret123"
+- **antraštė**, naudojamas algoritmas ir prieigos rakto tipas.
+- **duomenų dalis**, teiginiai, tokie kaip sub (naudotojas arba subjektas, kuriam atstovauja prieigos raktas; autentifikavimo atveju tai paprastai yra naudotojo ID), exp (kada baigiasi galiojimas) role (vaidmuo)
+- **parašas**, pasirašomas slaptuoju arba privačiuoju raktu.
 
-// apibrėžti kliento transporto parinkčių objektą
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// perduoti parinkčių objektą transportui
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-```
-
-Čia matote, kaip turėjome sukurti `options` objektą ir savo antraštes įdėti į `requestInit` savybę.
-
-SVARBU: Kaip tai patobulinti? Dabartinis įgyvendinimas turi trūkumų. Pirma, tokį kredencialą siųsti yra gana rizikinga, nebent bent jau turite HTTPS. Net ir tada kredencialas gali būti pavogtas, todėl jums reikalinga sistema, kurioje galite lengvai anuliuoti žetoną ir pridėti papildomų patikrinimų, pavyzdžiui, iš kurios pasaulio vietos jis ateina, ar užklausa bus atliekama per dažnai (robotų elgesys) — trumpai tariant, yra daugybė rūpesčių.
-
-Vis dėlto, labai paprastoms API, kur nenorite, kad kas nors galėtų kviesti jūsų API be autentifikacijos, tai yra gera pradžia.
-
-Taigi, pabandykime šiek tiek sustiprinti saugumą naudodami standartizuotą formatą, pavyzdžiui, JSON Web Token, dar vadinamą JWT arba "JOT" žetonus.
-
-## JSON Web Tokens, JWT
-
-Taigi, stengiamės pagerinti situaciją nuo paprastų kredencialų. Kokie tiesioginiai privalumai, jei priimsime JWT?
-
-- **Saugumo patobulinimai**. Paprastoje autentifikacijoje jūs siunčiate vartotojo vardą ir slaptažodį kaip base64 koduotą žetoną (arba siunčiate API raktą) vėl ir vėl, kas didina riziką. Naudojant JWT, siunčiate savo vartotojo vardą ir slaptažodį ir gaunate žetoną, kuris taip pat laiko apribotas — jis galioja tik tam tikrą laiką. JWT leidžia lengvai naudoti smulkesnę prieigos kontrolę naudojant vaidmenis, sritis ir leidimus.
-- **Be valstybės (statelessness) ir mastelio keitimo**. JWT yra savaiminiai, nes jie talpina visą vartotojo informaciją ir nereikalauja saugoti sesijų serverio pusėje. Žetonas taip pat gali būti patikrintas vietoje.
-- **Sąveikumas ir federacija**. JWT yra Open ID Connect pagrindas ir naudojamas su žinomais tapatybės teikėjais kaip Entra ID, Google Identity ir Auth0. Jie taip pat leidžia naudoti vieną prisijungimą ir daug kitų funkcijų, darant juos verslo klasės sprendimu.
-- **Moduliškumas ir lankstumas**. JWT taip pat galima naudoti su API vartais, kaip Azure API Management, NGINX ir kt. Jie palaiko autentifikacijos scenarijus bei serverio-serverio komunikaciją, įskaitant įgaliotinę ir delegavimo scenarijus.
-- **Veikimas ir talpykla**. JWT galima kešuoti po iššifravimo, kas sumažina analizės poreikį. Tai naudinga ypač didelio srauto programoms, nes pagerina pralaidumą ir sumažina apkrovą jūsų infrastruktūrai.
-- **Pažangios funkcijos**. Taip pat palaiko introspekciją (galiojimo patikrinimą serveryje) ir atšaukimą (padarant žetoną nebegaliojančiu).
-
-Su visais šiais privalumais pažiūrėkime, kaip galime pakelti savo įgyvendinimą į kitą lygį.
-
-## Paverčiame paprastą autentifikaciją į JWT
-
-Taigi, aukšto lygio pakeitimai, kuriuos turime padaryti:
-
-- **Išmokti kurti JWT žetoną** ir paruošti jį siuntimui iš kliento į serverį.
-- **Patikrinti JWT žetoną**, o jei galioja, leisti klientui pasiekti mūsų išteklius.
-- **Saugiai saugoti žetoną**. Kaip mes jį saugosime.
-- **Apsaugoti maršrutus**. Reikia apsaugoti maršrutus, mūsų atveju, apsaugoti MCP funkcionalumus.
-- **Pridėti atnaujinimo žetonus**. Užtikrinti, kad kuriami trumpalaikiai žetonai, tačiau atnaujinimo žetonai būtų ilgalaikiai ir galėtų būti naudojami gauti naujus žetonus pasibaigus galiojimui. Taip pat įrengti atnaujinimo endpoint'ą ir rotacijos strategiją.
-
-### -1- Sukurti JWT žetoną
-
-Iš pradžių JWT žetonas turi šias dalis:
-
-- **antraštę (header)**, naudojamą algoritmą ir žetono tipą.
-- **naudą (payload)**, teiginius, kaip sub (vartotojas arba subjektas, kurį žetonas atstovauja; autentifikacijos scenarijuje tai paprastai naudotojo ID), exp (kai jis pasibaigia), role (vaidmuo).
-- **parašą (signature)**, pasirašytą su slaptuoju arba privačiu raktu.
-
-Tam mums reikės sukurti antraštę, naudą ir koduotą žetoną.
+Tam reikės sukurti antraštę, duomenų dalį ir užkoduotą prieigos raktą.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Slaptasis raktas, naudojamas pasirašyti JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# vartotojo informacija, jos teiginiai ir galiojimo laikas
-payload = {
-    "sub": "1234567890",               # Tema (vartotojo ID)
-    "name": "User Userson",                # Pasirinktinis teiginys
-    "admin": True,                     # Pasirinktinis teiginys
-    "iat": datetime.datetime.utcnow(),# Išleista
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Galiojimo laikas
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# užkoduokite tai
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-Aukščiau mes:
+Pirmiau pateiktame kode:
 
-- Apibrėžėme antraštę naudodami HS256 algoritmą ir tipą JWT.
-- Sukūrėme naudą, kurioje yra subject arba naudotojo ID, vartotojo vardas, vaidmuo, kada išduota ir kada numatytas galiojimo laikas, taip įgyvendinant ankstesnėje dalyje minėtą laiko ribotumo aspektą.
+- Pasirašėme prieigos raktą naudodami RS256 ir sugeneruotą privatųjį RSA raktą.
+- Pridėjome išdavėjo, auditorijos, subjekto, kliento ID, aprėpties, išdavimo laiko ir galiojimo pabaigos
+  teiginius, tada patikrinome prieigos raktą atitinkamu viešuoju raktu.
 
 **TypeScript**
 
-Čia mums prireiks kai kurių paketų, kurie padės sukurti JWT žetoną.
+Čia mums reikės kelių priklausomybių, kurios padės sukurti JWT.
+Norėdami paruošti aplinką, vadovaukitės [TypeScript sprendimo vadovu](./solution/typescript/README.md) .
+Jo generatorius pakeičia `.env.token` neišspausdindamas prieigos rakto ir
+nekeisdamas `.env`. Nesidalykite prieigos raktu ir neįtraukite failo į repozitoriją.
+POSIX sistemose generatorius prieš įrašydamas duomenis apriboja naujų ir esamų prieigos rakto failų
+prieigą taip, kad juos pasiektų tik savininkas. Windows sistemoje failo ACL apribokite patys;
+POSIX režimo bitai neužtikrina Windows ACL apsaugos.
 
 Priklausomybės
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Dabar kai tai įgyvendinome, sukurkime antraštę, naudą ir per tai sukursime užkoduotą žetoną.
+Dabar, kai viską paruošėme, sukurkime antraštę ir duomenų dalį, o iš jų – užkoduotą prieigos raktą.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Naudokite aplinkos kintamuosius gamyboje
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Apibrėžkite naudingo krovinio duomenis
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Išduota
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Galioja 1 valandą
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Apibrėžkite antraštę (pasirinktinai, jsonwebtoken nustato numatytuosius)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Sukurkite žetoną
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
-Šis žetonas yra:
+Šis prieigos raktas:
 
 Pasirašytas naudojant HS256
 Galioja 1 valandą
-Apima teiginius kaip sub, name, admin, iat ir exp.
+Turi tokius teiginius kaip sub, name, admin, iat ir exp.
 
-### -2- Patikrinti žetoną
+### -2- Patikrinkite prieigos raktą
 
-Taip pat turime patikrinti žetoną, tai turėtume daryti serveryje, kad užtikrintume, jog tai, ką klientas siunčia, iš tiesų yra galiojanti. Yra daug patikrinimų, kuriuos turėtume atlikti, nuo struktūros iki galiojimo. Taip pat patartina pridėti papildomų patikrinimų, ar vartotojas yra mūsų sistemoje ir pan.
+Taip pat turėsime patikrinti prieigos raktą. Tai turėtume padaryti serveryje, kad įsitikintume, jog kliento siunčiami duomenys iš tiesų galioja. Reikėtų atlikti daug patikrų – nuo struktūros iki galiojimo. Taip pat rekomenduojama papildomai patikrinti, ar naudotojas yra jūsų sistemoje, ir kitus dalykus.
 
-Norėdami patikrinti žetoną, jį turime iššifruoti, kad galėtume perskaityti ir tada pradėti tikrinti galiojimą:
+Norėdami patikrinti prieigos raktą, turime jį dekoduoti, kad galėtume perskaityti ir pradėti tikrinti jo galiojimą:
 
 **Python**
 
 ```python
-
-# Iššifruoti ir patikrinti JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-Šiame kode mes kviečiame `jwt.decode` naudodami tokeną, slaptą raktą ir pasirinktą algoritmą kaip įvestį. Atkreipkite dėmesį, kaip naudojame try-catch konstrukciją, nes nepavykusi patikra sukelia klaidą.
+Funkcija `demonstrate` patikrina parašą naudodama viešąjį raktą ir
+patikrina sukonfigūruotus teiginius. Nepavykus patikrai, iškeliama išimtis.
 
 **TypeScript**
 
-Čia turime kviesti `jwt.verify`, kad gautume iššifruotą tokeno versiją, kurią galime toliau analizuoti. Jei šis kvietimas nepavyksta, tai reiškia, kad tokeno struktūra yra neteisinga arba jis nebegalioja.
+Čia turime iškviesti `jwt.verify` , kad gautume dekoduotą prieigos rakto versiją, kurią galėtume toliau analizuoti. Jei šis iškvietimas nepavyksta, prieigos rakto struktūra netinkama arba jis nebegalioja. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-PASTABA: kaip minėta anksčiau, turėtume atlikti papildomus patikrinimus, kad įsitikintume, jog šis tokenas nurodo vartotoją mūsų sistemoje ir kad vartotojas turi teises, kurias jis teigia turįs.
+PASTABA: kaip minėta anksčiau, turėtume atlikti papildomas patikras, kad įsitikintume, jog šis prieigos raktas nurodo mūsų sistemos naudotoją ir kad naudotojas turi teises, kurias teigia turintis.
 
-Toliau pažvelkime į vaidmenimis pagrįstą prieigos valdymą, dar vadinamą RBAC.
+Toliau panagrinėkime vaidmenimis pagrįstą prieigos kontrolę, dar vadinamą RBAC.
 
-## Įtraukiame vaidmenimis pagrįstą prieigos valdymą
+## Vaidmenimis pagrįstos prieigos kontrolės pridėjimas
 
-Idėja yra ta, kad norime išreikšti, jog skirtingi vaidmenys turi skirtingas teises. Pavyzdžiui, darome prielaidą, kad administratorius gali daryti viską, o įprastas vartotojas gali skaityti/rašyti, o svečias gali tik skaityti. Todėl yra keli galimi leidimų lygiai:
+Esmė ta, kad skirtingi vaidmenys turi skirtingus leidimus. Pavyzdžiui, darome prielaidą, kad administratorius gali viską, įprastas naudotojas gali skaityti/rašyti, o svečias gali tik skaityti. Taigi galimi tokie leidimų lygiai:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-Pažiūrėkime, kaip tokį valdymą galime įgyvendinti naudojant middleware. Middleware gali būti pridedami prie konkrečių maršrutų, taip pat ir visiems maršrutams.
+Vaidmenys ir OAuth aprėptys nėra tas pats: tapatybės sistema gali susieti vaidmenis su
+aprėptimis, tačiau toliau pateikti pavyzdžiai tikrina aprėptis, o ne įgyvendina tokį
+susiejimą. Visam galiniam taškui taikoma patikra galioja kiekvienai užklausai; detalesnis
+autorizavimas taip pat turi būti užtikrinamas atskiroms operacijoms.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Anksčiau pateiktoje [tikrintuvo konfigūracijoje](#-2--implement-a-middleware-for-the-server)
+naudojama `required_scopes=["Admin.Write"]` visam galiniam taškui. Pakeiskite šią
+nuostatą, kad būtų reikalaujama kitos aprėpties. Tai nėra atskirų įrankių leidimų patikra.
 
-# NEĮRAŠYKITE slaptumo tiesiogiai į kodą, tai skirta tik demonstraciniams tikslams. Skaitykite jį iš saugios vietos.
-SECRET_KEY = "your-secret-key" # įdėkite tai į aplinkos kintamąjį
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Yra keletas skirtingų būdų, kaip pridėti middleware, kaip parodyta žemiau:
+Paleiskite serverį vietinėje aplinkoje su Host ir Origin tikrinimu:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alt 1: pridėti tarpinį programinį sluoksnį kuriant starlette programėlę
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alt 2: pridėti tarpinį programinį sluoksnį, kai starlette programėlė jau sukurta
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alt 3: pridėti tarpinį programinį sluoksnį pagal maršrutą
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # tvarkytojas
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Galime naudoti `app.use` ir middleware, kuris bus paleidžiamas visiems užklausimams.
+Ši Node HTTP apdorojimo programa patikrina prieigos raktą prieš persiųsdama kiekvieną užklausą.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Patikrinkite, ar buvo išsiųstas autorizacijos antraštė
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Patikrinkite, ar žetonas yra galiojantis
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Patikrinkite, ar žetono vartotojas egzistuoja mūsų sistemoje
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Patikrinkite, ar žetonas turi tinkamas teises
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Yra keletas dalykų, kuriuos turime leisti middleware ir kuriuos middleware TURĖTŲ daryti, būtent:
+Apdorojimo funkcija naudoja `verifyToken`, tada tikrina nedidelį programiniame kode aprašytą mokomųjų naudotojų
+sąrašą ir `User.Read` apimtį. Tikrai programai reikia patikimų tapatybės
+duomenų ir kiekvienai operacijai tinkamų autorizavimo taisyklių.
 
-1. Patikrinti, ar yra autorizacijos antraštė
-2. Patikrinti, ar tokenas galioja, kviečiame `isValid`, kurį parašėme, kad patikrintume JWT tokeno vientisumą ir galiojimą.
-3. Patikrinti, ar vartotojas egzistuoja mūsų sistemoje, tai turėtume patikrinti.
-
-   ```typescript
-    // vartotojai duomenų bazėje
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // PADARYTI, patikrinti, ar vartotojas yra duomenų bazėje
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Aukščiau sukūrėme labai paprastą `users` sąrašą, kuris, aišku, turėtų būti duomenų bazėje.
-
-4. Be to, turėtume patikrinti, ar tokenas turi reikiamas teises.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Viršuje pateiktame middleware kode mes tikriname, ar tokenas turi User.Read teises, jei ne – siunčiame 403 klaidą. Žemiau pateiktas pagalbinis metodas `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Klientas siunčia sugeneruotą JWT vietinei apdorojimo funkcijai:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Dabar, kai matėte, kaip middleware gali būti naudojamas tiek autentifikacijai, tiek autorizacijai, o kaip MCP? Ar tai keičia mūsų autentifikacijos tvarką? Sužinokime kitoje dalyje.
+Toliau patikrinkite konkretaus MCP įrankio autorizavimą.
 
-### -3- Pridėti RBAC prie MCP
+### -3- Pridėkite RBAC prie MCP
 
-Iki šiol matėte, kaip galite pridėti RBAC per middleware, tačiau MCP nėra paprasto būdo pridėti RBAC kiekvienai MCP funkcijai, ką darome? Tiesiog pridedame tokį kodą, kuris tikrina, ar klientas turi teises kviesti konkrečią įrankio funkciją:
+Autorizavimas taip pat gali skirtis priklausomai nuo įrankio, ištekliaus ar raginimo. Šiame
+pavyzdyje tikrinama žetono apimtis, o ne tiesiogiai vaidmuo. Vaidmenimis pagrįstai sistemai
+taip pat reikėtų patikimo vaidmenų susiejimo su leidimais. „Python“ SDK leidžia
+pasiekti patvirtintą prieigos žetoną įrankio apdorojimo funkcijoje:
 
-Turite kelis skirtingus pasirinkimus, kaip įgyvendinti funkcijomis pagrįstą RBAC, štai keletas:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Pridėti patikrą kiekvienam įrankiui, ištekliui, užklausai, kur reikia patikrinti leidimų lygį.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # klientas nepavyko autorizuoti, mesti autorizacijos klaidą
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // padaryti, siųsti id į productService ir nuotolinį įrašą
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Naudoti pažangią serverio prieigą ir užklausų tvarkytojus, kad sumažintumėte vietų, kur reikia atlikti patikrinimus, skaičių.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # vartotojo_teises: vartotojo turimų teisių sąrašas
-      # reikalingos_teises: įrankiui reikalingų teisių sąrašas
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Tarkime, request.user.permissions yra vartotojo teisių sąrašas
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Mesti klaidą "Neturite leidimo naudoti įrankį {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # tęsti ir iškviesti įrankį
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Grąžina true, jei vartotojas turi bent vieną reikiamą leidimą
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // tęskite..
-   });
-   ```
-
-   Atkreipkite dėmesį, kad middleware turi priskirti iššifruotą tokeną request objekto user savybei, kad aukščiau pateiktas kodas būtų paprastas.
+Aukščiau pateikta „TypeScript“ apdorojimo funkcija tikrina `User.Read` visam galiniam taškui; ji
+neįgyvendina kiekvieno įrankio autorizavimo. Prieš atlikdami
+bet kurią privilegijuotą operaciją, pridėkite konkrečiai užklausai skirtą patikrą, o ne pasikliaukite vien
+šio galinio taško patikra.
 
 ### Apibendrinimas
 
-Dabar, kai aptarėme, kaip apskritai ir konkrečiai MCP įtraukti RBAC, pats metas pabandyti įgyvendinti saugumą savarankiškai, kad įsitikintumėte, jog supratote jums pristatytas koncepcijas.
+Pabandykite pritaikyti autentifikavimo ir apimties patikras toliau pateiktose užduotyse.
 
-## Užduotis 1: Sukurkite mcp serverį ir mcp klientą naudodami pagrindinę autentifikaciją
+## 1 užduotis: sukurkite MCP serverį ir klientą, naudodami „Bearer“ kredencialą
 
-Čia naudosite tai, ką išmokote apie kredencialų siuntimą per antraštes.
+Čia pritaikysite tai, ką išmokote apie kredencialų siuntimą antraštėse.
 
-## Sprendimas 1
+## 1 sprendimas
 
-[Sprendimas 1](./code/basic/README.md)
+[1 sprendimas](./code/README.md)
 
-## Užduotis 2: Patobulinkite sprendimą iš užduoties 1 naudodami JWT
+## 2 užduotis: atnaujinkite 1 užduoties sprendimą, kad jis naudotų JWT
 
-Paimkite pirmąjį sprendimą, bet šįkart jį pagerinkime.
+Paimkime pirmąjį sprendimą, bet šįkart jį patobulinkime. 
 
-Vietoje Basic Auth naudokime JWT.
+Vietoj fiksuoto vietinio „Bearer“ kredencialo naudokite JWT užduotį.
 
-## Sprendimas 2
+## 2 sprendimas
 
-[Sprendimas 2](./solution/jwt-solution/README.md)
+[2 sprendimas](./solution/README.md)
 
 ## Iššūkis
 
-Pridėkite RBAC prie kiekvieno įrankio, kaip aprašyta skyriuje "Pridėti RBAC prie MCP".
+Pridėkite kiekvienam įrankiui skirtas apimties patikras, kaip aprašyta skyriuje „RBAC pridėjimas prie MCP“. Vaidmenimis pagrįstai
+prieigos kontrolei taip pat apibrėžkite ir užtikrinkite patikimą vaidmenų susiejimą su leidimais.
 
 ## Santrauka
 
-Tikimės, kad šiame skyriuje sužinojote daug, pradedant nuo visiško saugumo nebuvimo, per pagrindinį saugumą, iki JWT ir kaip jį galima pridėti prie MCP.
+Šioje pamokoje pristatomi autentifikavimas, autorizavimas, JSON žiniatinklio žetonai (JWT),
+ir vaidmenimis pagrįsta prieigos kontrolė (RBAC). Vietiniai pavyzdžiai yra mokomoji priemonė,
+o ne gamybinės aplinkos tapatybės ir autorizavimo kontrolės priemonių pakaitalas.
 
-Mes sukūrėme tvirtą pagrindą su individualiais JWT, tačiau plečiantis judame link standartiniu pagrindu paremtos tapatybės modelio. Priėmimas IdP, pvz., Entra ar Keycloak, leidžia mums perkrauti tokenų išdavimo, tikrinimo ir gyvenimo ciklo valdymą patikimai platformai — taip galime sutelkti dėmesį į programos logiką ir vartotojo patirtį.
+Sukūrėme tvirtą pagrindą naudodami pasirinktinius JWT, tačiau didėjant mastui pereiname prie standartais pagrįsto tapatybės modelio. Pasirinkę tapatybės teikėją (IdP), pvz., „Entra“ ar „Keycloak“, galime patikimai platformai patikėti žetonų išdavimą, tikrinimą ir gyvavimo ciklo valdymą, o patys sutelkti dėmesį į programos logiką ir naudotojų patirtį.
 
-Tam turime pažangesnį [Entra skyrių](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Tam turime dar [pažangesnį skyrių apie „Entra“](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Pasitikrinkite, ką išmokote
+
+1. Kuo skiriasi autentifikavimas ir autorizavimas?
+2. Ar turėdamas žetoną skambinantysis gali iškviesti bet kurį įrankį?
+
+Autentifikavimas nustato, kas yra skambinantysis. Autorizavimas nustato, ką
+tas skambinantysis gali daryti. Tikrinkite kiekvieno įrankio autorizavimą; vien žetonas
+nesuteikia prieigos prie visų operacijų.
 
 ## Kas toliau
 
-- Toliau: [MCP šeimininkų nustatymas](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Toliau: [OAuth, skirtas MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  po to – [„Microsoft Entra“ sauga](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Pasirinktinai: [Nustatykite kitus MCP pagrindinius kompiuterius](../12-mcp-hosts/README.md).
 
 ---
 

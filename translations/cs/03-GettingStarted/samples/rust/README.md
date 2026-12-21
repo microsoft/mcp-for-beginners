@@ -1,8 +1,22 @@
-# Ukázka
+# Ukázková kalkulačka v Rustu
 
-Toto je ukázka Rustu pro MCP Server
+Tato lekce cílí na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Takto vypadá část kalkulačky:
+Tato volitelná ukázka doplňuje lekci [vašeho prvního serveru](../../01-first-server/README.md)
+a používá oficiální SDK pro Rust `rmcp` 3.12.1.
+
+Použijte Rust 1.100.1 (edici 2024).
+
+## Co se naučíte
+
+Spusťte místní kalkulačku a zjistěte, jak oznamuje neplatné dělení.
+
+## Předpoklady
+
+Projděte si výše uvedenou lekci o prvním serveru a použijte Rust 1.100.1. Inspector také
+vyžaduje Node.js.
+
+Zde je část s kalkulačkou z [`src/main.rs`](../../../../../03-GettingStarted/samples/rust/src/main.rs):
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -41,11 +55,11 @@ impl Calculator {
     async fn divide(
         &self,
         Parameters(CalculatorRequest { a, b }): Parameters<CalculatorRequest>,
-    ) -> String {
+    ) -> CallToolResult {
         if b == 0.0 {
-            "Error: Division by zero".to_string()
+            CallToolResult::error(vec![ContentBlock::text("Division by zero")])
         } else {
-            (a / b).to_string()
+            CallToolResult::success(vec![ContentBlock::text((a / b).to_string())])
         }
     }
 }
@@ -53,17 +67,72 @@ impl Calculator {
 
 ## Instalace
 
-Spusťte následující příkaz:
+V `03-GettingStarted/samples/rust`, spusťte:
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
 ## Spuštění
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-**Prohlášení**:  
-Tento dokument byl přeložen pomocí služby pro automatický překlad [Co-op Translator](https://github.com/Azure/co-op-translator). I když se snažíme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za závazný zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Neodpovídáme za žádná nedorozumění nebo nesprávné interpretace vyplývající z použití tohoto překladu.
+Server čeká na klienta na stdin a stdout používá pro zprávy protokolu.
+Stdio je připojení přes standardní vstup a standardní výstup, které používá klient.
+Klienti do každého požadavku zahrnují verzi protokolu a své schopnosti,
+takže není potřeba inicializační handshake. Klient může zavolat `server/discover`
+nejprve, aby zjistil, co server podporuje, nebo odeslat běžný požadavek, například
+`tools/list` nejprve; obojí je platné.
+
+## Testování
+
+```bash
+cargo test --locked
+```
+
+Testy pokrývají aritmetiku, dělení nulou a klienta používajícího oficiální SDK, který
+vyhledá server, vypíše nástroje v deterministickém pořadí a zavolá každý z nich.
+Dělení nulou je chyba nástroje (`isError: true`), nikoli úspěšný textový výsledek.
+
+Připravte CLI Inspector 2.18.0 sestavené ze zdrojových kódů podle pokynů pro
+[první server](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
+Chcete-li prozkoumat volání nástroje, spusťte jej v moderním režimu protokolu:
+
+```bash
+node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 \
+  --protocol-era modern -- cargo run --quiet --locked
+```
+
+V PowerShellu použijte `$env:INSPECTOR_CLI` místo `"$INSPECTOR_CLI"` a
+nahraďte závěrečné `\` zpětným apostrofem.
+Výsledek sčítání by měl obsahovat `5`.
+
+## Co jste se naučili
+
+Zpřístupněte přes stdio několik typovaných nástrojů a výslovně oznamujte chyby výpočtu.
+
+## Ověřte si, co jste se naučili
+
+Co se stane, když je dělitel nula? Nástroj vrátí chybový výsledek.
+
+## Řešení problémů
+
+Pokud se server nepodaří sestavit, zkontrolujte, zda jsou nainstalované Rust a Cargo a zda
+jste příkaz pro sestavení spustili v tomto adresáři.
+
+## Shrnutí
+
+Místní server zpřístupňuje aritmetické nástroje a odmítá dělení nulou.
+
+## Co dál
+
+Pokračujte [prvním klientem](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

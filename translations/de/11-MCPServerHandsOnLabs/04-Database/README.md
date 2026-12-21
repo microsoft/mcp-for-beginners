@@ -1,61 +1,61 @@
-# Datenbankdesign und Schema
+# Datenbankentwurf und Schema
 
-Diese Lektion bezieht sich auf die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Verwende CPython **3.13.17**, **mcp 2.3.0**, und optional Inspector **2.17.0**.
-SQL dient in dieser Lektion der Datenbankeinrichtung und ist kein eigenständiger MCP-Server.
-Plane 45–90 Minuten ein, ohne Installation und Bereitstellung. Schließe die
-[Einrichtung](../03-Setup/README.md)ab; für die praktische Übung werden zusätzlich eine
-separate PostgreSQL-Installation, pgvector, `psql`und eine Bereitstellungsrolle benötigt.
+Verwenden Sie CPython **3.13.17**, **mcp 2.3.0**, und optional Inspector **2.18.0**.
+SQL in dieser Lektion dient der Datenbankeinrichtung, nicht als eigenständiger MCP-Server.
+Planen Sie 45–90 Minuten ein, Installations- und Bereitstellungszeit nicht eingerechnet. Schließen Sie
+[die Einrichtung](../03-Setup/README.md)ab; für die Live-Übung ist außerdem eine
+wegwerfbare PostgreSQL-Installation mit pgvector `psql`und eine Bereitstellungsrolle erforderlich.
 
 ## Lernziele
 
 - Ein mandantenfähiges Einzelhandelsschema entwerfen.
 - PostgreSQL mit pgvector verwenden.
 - RLS zur Datenisolierung konfigurieren.
-- Synthetische Testdaten erzeugen.
-- Einzelhandelsabfragen anhand gemessener Ausführungspläne optimieren.
-- Sicherungs-/Wiederherstellungsverfahren implementieren und überprüfen.
+- Synthetische Testdaten generieren.
+- Einzelhandelsabfragen anhand gemessener Pläne optimieren.
+- Sicherungs- und Wiederherstellungsverfahren/implementieren und überprüfen.
 
-## Ein konsistentes Einzelhandelsmodell erstellen
+## Ein stimmiges Einzelhandelsmodell erstellen
 
-Lies [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) vor der Anwendung von oben bis unten durch.
-Die Datei erstellt sechs Tabellen mit Mandantenschlüsseln:
+Lesen Sie [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) vor der Anwendung von oben bis unten durch.
+Es erstellt sechs Tabellen mit Mandantenschlüsseln:
 
 | Tabelle | Zweck | Wichtige Beziehung |
 | --- | --- | --- |
 | `stores` | Mandantenverzeichnis | `store_id` Primärschlüssel |
-| `products` | Katalog, Preis und Bestand | `(store_id, product_id)` |
+| `products` | Katalog, Preise und Lagerbestand | `(store_id, product_id)` |
 | `customers` | Synthetische Kundendatensätze | `(store_id, customer_id)` |
-| `sales` | Datierte Kundenkäufe | Zusammengesetzter Kundenfremdschlüssel |
-| `sale_items` | Produktmenge und Preis zum Verkaufszeitpunkt | Zusammengesetzte Verkaufs- und Produktfremdschlüssel |
-| `product_embeddings` | Suchvektoren | Zusammengesetzter Produktfremdschlüssel |
+| `sales` | Datierte Kundenkäufe | Zusammengesetzter Fremdschlüssel zum Kunden |
+| `sale_items` | Produktmenge und Preis zum Verkaufszeitpunkt | Zusammengesetzte Fremdschlüssel zu Verkauf und Produkt |
+| `product_embeddings` | Suchvektoren | Zusammengesetzter Fremdschlüssel zum Produkt |
 
-Der Verkaufspreis gehört zur Verkaufsposition, damit spätere Änderungen des Katalogpreises nicht
-die historischen Umsätze verändern. Numerische Einschränkungen verhindern negative Preise und
-Bestände sowie Verkaufsmengen kleiner oder gleich null. Zusammengesetzte Schlüssel verhindern filialübergreifende
-Referenzen, selbst wenn Filialen dieselben numerischen Produkt-/Kunden-IDs verwenden.
+Der Preis zum Verkaufszeitpunkt gehört zur Position, damit spätere Änderungen des Katalogpreises nicht
+historische Umsätze neu schreiben. Numerische Einschränkungen verhindern negative Preise und
+Lagerbestände sowie nicht positive Verkaufsmengen. Zusammengesetzte Schlüssel verhindern mandantenübergreifende
+Referenzen, selbst wenn Filialen dieselben numerischen Produkt-/und Kunden-IDs verwenden.
 
-Alle sechs Tabellen aktivieren und erzwingen RLS. Die SELECT-Richtlinie vergleicht `store_id`
+Für alle sechs Tabellen ist RLS aktiviert und erzwungen. Die SELECT-Richtlinie vergleicht `store_id`
 mit einer transaktionslokalen Einstellung und gibt keine Zeilen zurück, wenn diese Einstellung
-fehlt/leer ist. Die Rolle `mcp_reader` erhält nur SELECT-Rechte.
+fehlt oder/leer ist. Die `mcp_reader` Rolle erhält ausschließlich SELECT-Rechte.
 
-## Eine separate Labordatenbank bereitstellen
+## Eine wegwerfbare Labordatenbank bereitstellen
 
-Verwende eine isolierte PostgreSQL-Installation mit verfügbarem pgvector und einem
-passwortgeschützten Loopback-Listener oder einem genehmigten privaten Dienst. Aktiviere weder
-Trust-Authentifizierung noch lege einen gemeinsam genutzten Host offen oder verwende eine Produktionsdatenbank erneut.
+Verwenden Sie eine isolierte PostgreSQL-Installation, in der pgvector verfügbar ist, und einen
+passwortgeschützten Loopback-Listener oder einen zugelassenen privaten Dienst. Aktivieren Sie weder
+die Trust-Authentifizierung noch legen Sie einen gemeinsam genutzten Host offen oder verwenden eine Produktionsdatenbank erneut.
 
-Erstelle als Betreiber eine **neue, leere, dedizierte Datenbank** mit deinen genehmigten
-Datenbankwerkzeugen. Wenn beispielsweise die PostgreSQL-Werkzeuge `createdb` und `psql` installiert sind,
-wähle zunächst den gewünschten Host und Bereitstellungsbenutzer über eine
-geschützte libpq-Konfiguration aus. Die Bereitstellungsidentität benötigt die Berechtigung,
-die Datenbank, Rollen und Erweiterung zu erstellen. Prüfe bei einem gemeinsam genutzten Cluster zuerst, ob
-die Rollennamen `mcp_reader` und `mcp_ingest` bereits verwendet werden: Rollen gelten
-clusterweit.
+Erstellen Sie als Betreiber eine **neue, leere, dedizierte Datenbank** mit Ihren genehmigten
+Datenbankwerkzeugen. Wenn beispielsweise die PostgreSQL- `createdb` und `psql` Werkzeuge
+installiert sind, wählen Sie zunächst über eine geschützte libpq-Konfiguration den vorgesehenen Host und Bereitstellungsbenutzer aus. Die Bereitstellungsidentität benötigt die Berechtigung,
+die Datenbank, Rollen und Erweiterungen zu erstellen. Prüfen Sie in einem gemeinsam genutzten Cluster zunächst, ob
+die Rollennamen
+und `mcp_reader` nicht bereits verwendet werden: Rollen gelten `mcp_ingest` clusterweit
+.
 
-Die folgenden Befehle werden aus `solution`ausgeführt. Verwende eine Passwortabfrage oder eine geschützte
-Datei mit Zugangsdaten, statt ein Passwort in einen Befehl einzubetten:
+Die folgenden Befehle werden ausgeführt von `solution`. Verwenden Sie eine Passwortabfrage oder eine geschützte
+Anmeldedatendatei, statt ein Passwort in einen Befehl einzubetten:
 
 ```powershell
 createdb --maintenance-db=postgres zava_lab
@@ -66,95 +66,94 @@ psql -X -v ON_ERROR_STOP=1 -d zava_lab -f seed.sql
 if ($LASTEXITCODE -ne 0) { throw "Seed setup failed" }
 ```
 
-`createdb` gibt bei Erfolg normalerweise nichts aus; jeder `psql` -Befehl endet mit
-`COMMIT`. Brich ab, wenn ein Befehl fehlschlägt. Die Dateien erstellen Objekte; sie löschen keine
-vorhandenen Datenbanken und überschreiben nicht stillschweigend ein früheres Labor. Das Befüllen erfordert einen
-Bereitstellungs-Superuser, da erzwungenes RLS für gewöhnliche Eigentümer gilt.
+`createdb` gibt bei Erfolg normalerweise nichts aus; jeder `psql` Befehl endet mit
+`COMMIT`. Brechen Sie ab, wenn ein Befehl fehlschlägt. Die Dateien erstellen Objekte; sie löschen keine
+vorhandenen Datenbanken und überschreiben nicht unbemerkt ein früheres Labor. Für das Seed-Skript ist ein
+Bereitstellungs-Superuser erforderlich, da RLS auch für gewöhnliche Eigentümer erzwungen wird.
 
-Richte in diesem dedizierten Cluster ein Login ohne Eigentümerstatus ein, das Folgendes erbt:
-`mcp_reader`. Verwende eine interaktive Passwortabfrage und kein in SQL eingechecktes Passwort:
+Stellen Sie in diesem dedizierten Cluster eine Anmeldung bereit, die kein Eigentümer ist und
+`mcp_reader`erbt. Verwenden Sie eine interaktive Passworteingabe, statt ein SQL-Passwort einzuchecken:
 
 ```sql
 CREATE ROLE zava_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
     IN ROLE mcp_reader;
 ```
 
-Führe in psql `\password zava_app`aus und gewähre anschließend CONNECT für die dedizierte Labor-
-datenbank, soweit es deine Richtlinie für den Datenbankzugriff erfordert. Halte die Bereitstellungsrolle
-und die Ingestionsrolle getrennt von `zava_app`. Prüfe, dass das Laufzeit-Login keine
-Objekte in `public` oder `retail`erstellen kann; entziehe die öffentlichen Schemaerstellungsrechte,
-falls die Standardeinstellungen deines Clusters sie noch gewähren.
+Führen Sie in psql `\password zava_app`aus und erteilen Sie dann bei Bedarf gemäß den Zugriffsrichtlinien Ihrer Datenbank CONNECT für die dedizierte Labor-
+datenbank. Halten Sie die Bereitstellungs- und Erfassungsrollen getrennt von
+. Überprüfen Sie, dass die Laufzeitanmeldung keine Objekte in `zava_app`oder
+erstellen kann; widerrufen Sie Berechtigungen zum Erstellen im Schema public, `public` falls die Standardeinstellungen Ihres Clusters diese weiterhin gewähren. `retail`Für die Einbettungsphase erstellen Sie eine
+andere
 
-Erstelle für die Embedding-Phase ein **anderes** Login, das Folgendes erbt: `mcp_ingest`
-und setze sein Passwort interaktiv:
+Anmeldung, die **erbt, und legen Sie ihr Passwort interaktiv fest:** Diese Gruppe erhält durch das Schema Lesezugriff sowie INSERT `mcp_ingest`
+und UPDATE ausschließlich für Einbettungen,
 
 ```sql
 CREATE ROLE zava_ingest LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
     IN ROLE mcp_ingest;
 ```
 
-Das Schema gewährt dieser Gruppe Lesezugriff sowie INSERT/UPDATE ausschließlich für Embeddings,
-mit filialgebundenen Schreibrichtlinien. Es gewährt weder Schreibzugriff auf Verkäufe/Kunden noch
-dem Laufzeit-Login eine Mitgliedschaft. Verwende dieses Login nur für `INGEST_DATABASE_URL`.
+mit schreibenden Richtlinien, die auf die jeweilige Filiale beschränkt sind. Sie erhält keine Schreibrechte für Verkäufe/oder
+Kunden, und die Laufzeitanmeldung erhält keine Mitgliedschaft. Verwenden Sie diese Anmeldung nur für/Die Seed-Datei enthält zwei Filialen, drei Produkte, synthetische Kunden und
+Verkäufe mit bekannten Summen. Sie enthält `INGEST_DATABASE_URL`.
 
-Die Seed-Datei enthält zwei Filialen, drei Produkte, synthetische Kunden und
-Verkäufe mit bekannten Gesamtsummen. Sie enthält **keine erfundenen Embeddings**. Führe sie als
-dedizierter Bereitstellungs-Superuser aus; erzwungenes RLS ist ausdrücklich kein Grund,
-der Laufzeitrolle Schreibberechtigungen zu gewähren.
+keine erfundenen Einbettungen
+Führen Sie sie als **dedizierter Bereitstellungs-Superuser aus; erzwungenes RLS ist bewusst kein Grund,**. der Laufzeitrolle Schreibberechtigungen zu erteilen.
+Echte Isolation überprüfen
+Konfigurieren Sie
 
-## Tatsächliche Isolation überprüfen
+## mit der eingeschränkten Laufzeitanmeldung und führen Sie den
 
-Konfiguriere `TEST_DATABASE_URL` mit dem eingeschränkten Laufzeit-Login und führe den
-[Live-RLS-Test aus](../solution/README.md#verify-real-postgresql-isolation).
-Er prüft fehlenden Kontext, beide Filialen in einem Pool mit einer Verbindung, gleichzeitige
-Anfragen, die Bereinigung nach Rollback und verweigerte Schreibvorgänge.
+Live-RLS-Test `TEST_DATABASE_URL` aus. Er prüft fehlenden Kontext, beide Filialen auf einem Verbindungspool mit nur einer Verbindung, gleichzeitige
+[Anfragen, die Bereinigung nach Rollback und verweigerte Schreibzugriffe.](../solution/README.md#verify-real-postgresql-isolation).
+Offline-Transaktions-Mocks belegen RLS nicht. Ein PostgreSQL-Parser belegt weder, dass die
+pgvector-Erweiterung vorhanden ist, noch dass Rollenberechtigungen und Richtlinien funktionieren. Führen Sie den
 
-Offline-Transaktionsmocks beweisen RLS nicht. Ein PostgreSQL-Parser beweist weder,
-dass die pgvector-Erweiterung vorhanden ist, noch dass Rollenzuweisungen und Richtlinien funktionieren. Führe den
-Live-Test gegen deine eigene Datenbank aus, um diese Eigenschaften zu prüfen.
+Live-Test mit Ihrer eigenen Datenbank aus, um diese Eigenschaften zu überprüfen.
+Vektorspeicherung und Indizes verstehen
+Das Beispiel verwendet
 
-## Vektorspeicherung und Indizes verstehen
+## , Kosinusdistanz und einen HNSW-Index. Dies ist eine
 
-Das Beispiel verwendet `vector(1536)`, Kosinusdistanz und einen HNSW-Index. Dies ist eine
-ausdrückliche Schemaentscheidung und keine Aussage über die Ausgabe jedes Modells. Ingestions- und
-Abfrage-Embeddings müssen dieselbe Deployment-/Modellkonfiguration und Dimension verwenden.
-Lies [semantische Suche](../07-Semantic-Search/README.md) durch, bevor du Vektoren erzeugst.
-Die Kosinusdistanz vergleicht Vektorrichtungen. Hierarchical Navigable Small World
-(HNSW) ist ein Index zum effizienten Finden benachbarter Vektoren.
+explizite Schemaentscheidung und keine Behauptung über die Ausgabe jedes Modells. Einbettungen bei der Erfassung und `vector(1536)`bei Abfragen müssen dieselbe Bereitstellungs-
+Modellkonfiguration und Dimension verwenden.
+Prüfen Sie/die semantische Suche
+bevor Sie Vektoren generieren. [Die Kosinusdistanz vergleicht Vektorrichtungen. Hierarchical Navigable Small World](../07-Semantic-Search/README.md) (HNSW)
+ist ein Index, mit dem sich nahegelegene Vektoren effizient finden lassen.
+(Die begrenzte Verkaufsabfrage verfügt über einen) Index. Produktbeschreibungen
 
-Die eingegrenzte Verkaufsabfrage hat einen `(store_id, sold_on)` -Index. Produktbeschreibungen
-haben einen Generalized Inverted Index (GIN) für die Volltextsuche. Die einfache
-kombinierte Abfrage für hybrides Ranking nutzt möglicherweise weder den Text-
-Vektorindex optimal; verwende für kleine Labore weiterhin exaktes Ranking,/Vektorindex optimal; verwende für kleine Labore weiterhin exaktes Ranking,
-und bewerte anschließend Kandidatenabruf-/Fusionsverfahren sowie mandantenselektive Pläne anhand echter Daten.
+haben einen Generalized Inverted Index `(store_id, sold_on)` (GIN)
+für die Volltextsuche. Die einfache (kombinierte Abfrage zur hybriden Rangfolge verwendet möglicherweise weder den Text- noch den) Vektorindex optimal; lassen Sie die exakte Rangfolge für kleine Labore unverändert,
+und werten Sie anschließend die Kandidatenabfrage,
+die Zusammenführung und mandantenselektive Ausführungspläne anhand realer Daten aus./Verwenden Sie
+für repräsentative schreibgeschützte Abfragen in einer Test-/datenbank. Vergleichen Sie Ausführungspläne und Ergebnisse vor und
 
-Verwende `EXPLAIN (ANALYZE, BUFFERS)` für repräsentative schreibgeschützte Abfragen in einer Test-
-datenbank. Vergleiche Pläne und Ergebnisse vor/nach der Indizierung. Erzwinge nicht
-`enable_seqscan=off`, setze keine privilegierten Servereinstellungen auf gewöhnlichen Pool-
-verbindungen und nenne keine Durchsatzzahlen ohne Messungen.
+nach der Indizierung. Erzwingen Sie nicht `EXPLAIN (ANALYZE, BUFFERS)` , setzen Sie keine privilegierten Servereinstellungen auf gewöhnlichen Pool-
+Verbindungen und geben Sie keine Durchsatzwerte ohne Messungen an./Übung zu Sicherung und Wiederherstellung
+`enable_seqscan=off`Sichern Sie mit genehmigten
+Werkzeugen
 
-## Sicherungs- und Wiederherstellungsübung
+## ausschließlich Ihre dedizierte Labordatenbank im Custom-Format. Stellen Sie sie mit
 
-Sichere mit genehmigten `pg_dump`nur deine dedizierte Labordatenbank im benutzerdefinierten
-Format. Stelle sie in einer **anderen leeren, separaten Datenbank** mit `pg_restore`
-wieder her und brich bei Fehlern ab. Rollen sind Objekte auf Clusterebene; stelle die eingeschränkte
-Rollenmitgliedschaft bewusst wieder her und überprüfe die Berechtigungen nach der Wiederherstellung.
+wieder her `pg_dump`in einer anderen leeren, wegwerfbaren Datenbank
+und brechen Sie bei Fehlern ab. Rollen sind Objekte auf Clusterebene; richten Sie die Mitgliedschaft der eingeschränkten **Rolle bewusst neu ein und überprüfen Sie die Berechtigungen nach der Wiederherstellung.** Überprüfen Sie Zeilenanzahlen, bekannte Umsatzsummen, Vektordimensionen, die RLS-Verweigerung ohne `pg_restore`
+Kontext und die Ergebnisse für autorisierte Filialen anhand der wiederhergestellten Datenbank. Eine Datei, die
+auf dem Datenträger vorhanden ist, bedeutet nicht, dass ein Wiederherstellungstest erfolgreich war. Schützen Sie Sicherungsdateien als
 
-Prüfe Zeilenanzahlen, bekannte Umsatzsummen, Vektordimensionen, RLS-Verweigerung ohne
-Kontext und Ergebnisse für autorisierte Filialen anhand der wiederhergestellten Datenbank. Eine Datei,
-die auf dem Datenträger existiert, ist kein erfolgreicher Wiederherstellungstest. Schütze Sicherungsdateien als
-sensible Daten und wende die Aufbewahrungsrichtlinie deiner Organisation an.
+sensible Daten und halten Sie die Aufbewahrungsrichtlinien Ihrer Organisation ein.
+Überprüfen Sie Ihr Verständnis: Die Laufzeitanmeldung darf weder Eigentümer der Tabellen sein noch
+RLS umgehen. Das Seed-Skript enthält Umsätze von 50 USD in Seattle
+für zwei Regenjacken;
 
-Verständnisprüfung: Das Laufzeit-Login darf weder Eigentümer der Tabellen sein noch
-RLS umgehen. Die Seed-Daten enthalten für Seattle einen Umsatz von `"160.00"` für zwei Regenjacken;
 der Live-Test überprüft dies anhand der echten Datenbank.
+Was Sie gelernt haben `"160.00"` Schemaintegrität, minimale Berechtigungen, RLS und Transaktionsumfang verstärken sich gegenseitig.
+Vorherige Lektion: Einrichtung
 
-## Das hast du gelernt
+## Nächste Lektion: Serverimplementierung
 
-Schemaintegrität, minimale Rechte, RLS und der Transaktionsumfang verstärken sich
-gegenseitig. [Zurück: Einrichtung](../03-Setup/README.md) |
-[Weiter: Serverimplementierung](../05-MCP-Server/README.md).
-
+Schema-Integrität, minimale Berechtigungen, RLS und Transaktionsumfang verstärken sich gegenseitig.
+Vorherige Lektion: Einrichtung [Vorherige Lektion: Einrichtung](../03-Setup/README.md) |
+[Nächste Lektion: Serverimplementierung](../05-MCP-Server/README.md).
 
 ---
 

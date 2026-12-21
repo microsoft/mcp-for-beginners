@@ -1,130 +1,88 @@
-# MCP stdio Server - Python Solution
+# Python stdio server wey dey work low-level
 
-> **⚠️ Important**: Dis solution don update to use **stdio transport** as MCP Specification 2025-06-18 recommend. Di old SSE transport don comot.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Overview
+Explore server wey dey handle MCP tool requests through standard input and output.
+Di host dey start di server as subprocess and exchange JSON-RPC messages
+(structured requests and responses) through dose streams.
 
-Dis Python solution dey show how you fit build MCP server wey dey use di current stdio transport. Di stdio transport simple pass, e secure well-well, and e dey perform better pass di old SSE method.
+## Wetin you go learn
 
-## Prerequisites
+Use low-level handlers to list tools and check say calls dey valid.
 
-- Python 3.8 or higher
-- E good make you install `uv` for package management, check [instructions](https://docs.astral.sh/uv/#highlights)
+## Wetin you need before you start
 
-## Setup Instructions
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
-### Step 1: Create virtual environment
+## Set am up and run am
 
-```bash
-python -m venv venv
-```
+From dis directory:
 
-### Step 2: Activate di virtual environment
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Step 3: Install di dependencies
-
-```bash
-pip install mcp
-```
-
-## Running di Server
-
-Di stdio server dey run different from di old SSE server. Instead of starting web server, e dey communicate through stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Important**: Di server go look like say e don hang - e normal! E dey wait for JSON-RPC messages from stdin.
+For macOS or Linux, activate am with `source .venv/bin/activate`.
+Di server dey wait for stdin. Connect modern MCP host using dis environment
+Python executable and di absolute path to `server.py`.
+Keep diagnostic output for stderr: na only JSON-RPC stdout dey carry.
+Di server dey log di names and numbers wey dem provide to stderr. Use examples wey no sensitive
+and check di logs before you share dem.
 
-## Testing di Server
+## Wetin you go learn
 
-### Method 1: Use MCP Inspector (Recommended)
+Di low-level `Server` dey receive `on_list_tools` and `on_call_tool` handlers,
+no be legacy decorators. E dey expose `add`, `multiply`, `get_greeting`, plus
+`get_server_info`. Unlike `MCPServer`, di low-level handler gatz validate
+arguments; dis example dey check every call against di JSON Schema wey dem advertise.
+Di schema dey describe di argument names and types wey dem expect.
+Wrong arguments and tools wey no dey known dey produce clear error results.
+For example, if you call `add` with `{"a": 5, "b": 3}` e dey return text `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Run di [shared Python tests](../../../tests/python/README.md) from di
+repository root. Dem go find di real subprocess, call every tool, and
+check modern result metadata and errors for versions wey e no support.
+
+Source pattern: [official low-level server guide](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Try di server
+
+After you install di shared test requirements, run dis from di repository
+root for di same Python environment:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Dis one go:
-1. Start your server as subprocess
-2. Open web interface for testing
-3. Allow you test all server tools interactively
+Di tests wey you select suppose pass. Dem go start dia own server subprocess, so
+stop di server for di first terminal when you don finish.
 
-### Method 2: Direct JSON-RPC testing
+## How to fix problems
 
-You fit test am by sending JSON-RPC messages directly:
+If imports fail, activate di environment wey get di sample and shared
+test requirements. If discovery dey time out for Windows, try to set
+`PYTHONUNBUFFERED=1` for di test terminal before you run di command again.
+For PowerShell, set am with `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Start di server: `python server.py`
-2. Send JSON-RPC message (example):
+## Check wetin you don understand
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Wetin dis low-level handler gatz do with tool arguments? E gatz validate dem against
+di schema dem advertise before e run di tool.
 
-3. Di server go reply with di tools wey dey available
+## Summary
 
-### Available Tools
+Di server dey check say tool inputs dey valid and exchange MCP messages through stdio.
 
-Di server get dis tools:
+## Wetin dey next
 
-- **add(a, b)**: Add two numbers together
-- **multiply(a, b)**: Multiply two numbers together  
-- **get_greeting(name)**: Create personalized greeting
-- **get_server_info()**: Get info about di server
-
-### Testing with Claude Desktop
-
-To use dis server with Claude Desktop, add dis configuration to your `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Key Differences from SSE
-
-**stdio transport (Current):**
-- ✅ Setup dey easy - no need web server
-- ✅ Better security - no HTTP endpoints
-- ✅ Subprocess-based communication
-- ✅ JSON-RPC dey use stdin/stdout
-- ✅ Better performance
-
-**SSE transport (Deprecated):**
-- ❌ E need HTTP server setup
-- ❌ E need web framework (Starlette/FastAPI)
-- ❌ Routing and session management dey more complex
-- ❌ E get extra security wahala
-- ❌ MCP 2025-06-18 don comot am
-
-## Debugging Tips
-
-- Use `stderr` for logging (no use `stdout`)
-- Test with Inspector for visual debugging
-- Make sure all JSON messages dey newline-delimited
-- Check say di server start without errors
-
-Dis solution dey follow di current MCP specification and e dey show best practices for stdio transport implementation.
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) do di translation. Even as we dey try make am accurate, abeg make you sabi say machine translation fit get mistake or no dey correct well. Di original dokyument wey dey for di native language na di main source wey you go trust. For important information, e better make professional human translation dey use. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

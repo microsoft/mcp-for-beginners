@@ -2,11 +2,11 @@
 
 Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y, opcionalmente, Inspector **2.17.0**.
-El [código fuente compartido](../../../../11-MCPServerHandsOnLabs/solution/server.py) usa la clase de alto nivel
-`MCPServer` del SDK oficial.
-Dedica entre 45 y 90 minutos, sin incluir la configuración. Completa [el laboratorio 04](../04-Database/README.md)
-y configura el inicio de sesión restringido de la base de datos para ejecutar el cliente real. Las
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
+El [código fuente compartido](../../../../11-MCPServerHandsOnLabs/solution/server.py) utiliza la implementación del SDK oficial de
+alto nivel `MCPServer` , una clase.
+Dedica entre 45 y 90 minutos, sin contar la configuración. Completa [laboratorio 04](../04-Database/README.md)
+y configura la cuenta restringida de la base de datos para ejecutar el cliente real. Las
 pruebas de protocolo sin conexión solo necesitan la [configuración local](../solution/README.md#run-without-external-services).
 
 ## Objetivos de aprendizaje

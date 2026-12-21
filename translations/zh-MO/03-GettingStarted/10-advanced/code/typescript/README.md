@@ -1,191 +1,88 @@
-# 執行範例
+# 低階工具處理函式
 
-## 安裝依賴項
+本課程以 [MCP 規格 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+為目標。
+
+## 你將學到
+
+列出工具，並在呼叫處理函式前驗證其參數。
+
+## 先決條件
+
+請使用 Node.js 26.14.0 LTS 和模組化 SDK 2.4.0。本範例會保留一個有型別的
+工具登錄表，並為 `tools/list`
+和 `tools/call` 至 `McpServer.server`安裝低階字串方法處理函式。Zod 會在
+回呼函式執行前驗證參數；SDK 則會加入新式的請求和回應封套。
+請先閱讀 [進階伺服器課程](../../README.md) 。
+
+## 安裝、建置及執行
+
+在此目錄中執行：
 
 ```sh
-npm install
-```
-
-## 建置
-
-```sh
+npm ci
 npm run build
-```
-
-## 執行
-
-```sh
 npm start
 ```
 
-你應該會看到以下文字：
+伺服器會將啟動診斷訊息寫入標準錯誤，並等待從標準輸入接收 JSON-RPC 請求。
+標準輸出沒有內容並不代表失敗。請按 **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-太棒了，這表示它已正確啟動。
-
-## 測試伺服器
-
-使用以下指令測試功能：
+## 測試
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-這應該會啟動檢查工具的網頁介面。
+測試會建置範例、檢查算術回呼函式和 JSON 結構描述，
+並透過固定使用官方 SDK 用戶端的版本呼叫這兩個工具，版本為 `2026-07-28`.
 
-### 在 CLI 模式下測試
+使用 Inspector 2.18.0：
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-你應該會看到以下輸出：
+清單包含 `add` 及 `subtract`，兩者均要求數值型的 `a` 及 `b`.
+。呼叫會傳回文字結果，其中包含回呼函式的答案 `3`.
+。工具結果亦會包含所提供的參數；試用範例時，請使用非敏感
+值。
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+使用 `--tool-name add2` 嘗試呼叫未知工具，或使用 `--tool-arg a=1 c=2`
+省略必填的 `b`。Inspector 可能會在分派前拒絕未知名稱；
+直接呼叫則會傳回伺服器的 `isError: true` 結果。無效的
+參數會傳回含有 Zod 診斷資訊的工具錯誤，而不會傳回成功的
+算術結果。
 
-執行工具：
+請參閱 [共用通訊協定測試套件](../../../tests/javascript/README.md) ，以進行
+原始線路檢查，以及在工具登錄表中
+找不到固定版本時使用官方來源 Inspector 作為後備方案。
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## 疑難排解
 
-你應該會看到類似以下的回應：
+如果指令找不到已建置的檔案或套件，請在重試前於此目錄執行 `npm ci` 及
+`npm run build` 。
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## 檢查你是否理解
 
-嘗試測試一個不存在的工具，例如 "add2"，使用以下指令：
+呼叫端省略必填參數時會怎樣？驗證器會回報
+工具錯誤，而不會傳回算術結果。
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## 摘要
 
-你現在應該會看到這個訊息，顯示你的驗證功能正常：
+登錄表會描述工具，並在分派前驗證其參數。
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## 接下來
 
-另外，嘗試傳送一個應該被架構拒絕的參數 `c`，像這樣：
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-你現在應該會看到 "無效參數" 的錯誤：
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+返回 [進階伺服器課程](../../README.md).
 
 ---
 
-**免責聲明**：  
-本文件已使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。儘管我們致力於提供準確的翻譯，請注意自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於關鍵資訊，建議使用專業人工翻譯。我們對因使用此翻譯而引起的任何誤解或誤釋不承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責聲明**：
+本文件使用 AI 翻譯服務 [Co-op Translator](https://github.com/Azure/co-op-translator) 進行翻譯。雖然我們力求準確，但請注意，自動翻譯可能包含錯誤或不準確之處。原始文件的母語版本應被視為權威來源。對於重要資訊，建議尋求專業人工翻譯。我們不對因使用本翻譯而引起的任何誤解或曲解承擔責任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

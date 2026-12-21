@@ -1,160 +1,82 @@
-# 🚀 MCP Sunucusu ile PostgreSQL - Tam Öğrenme Rehberi
+# MCP veritabanı ve bilgi erişimi laboratuvarları
 
-## 🧠 MCP Veritabanı Entegrasyonu Öğrenme Yolunun Genel Görünümü
+Bu ders [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Bu kapsamlı öğrenme rehberi, pratik bir perakende analitiği uygulaması aracılığıyla veritabanlarıyla entegre olan üretime hazır **Model Context Protocol (MCP) sunucuları** oluşturmayı öğretir. **Satır Düzeyinde Güvenlik (RLS)**, **anlamsal arama**, **Azure AI entegrasyonu** ve **çok kiracılı veri erişimi** gibi kurumsal düzeydeki desenleri öğreneceksiniz.
+Bu isteğe bağlı ileri düzey yol, 10. modülü izler ve önceki MCP kavramlarını uygular
+bir perakende senaryosuna. PostgreSQL ile salt okunur bir perakende analiz sunucusu oluşturun,
+satır düzeyinde güvenlik (RLS), ve Microsoft'ta Azure OpenAI kullanarak ürün bilgisi erişimi
+Foundry'de. Kullanın **CPython 3.13.17**, **mcp 2.3.0**, ve isteğe bağlı olarak,
+**MCP Inspector 2.18.0**.
+Bu [sabitlenmiş bağımlılıklar](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) ve
+[çalıştırılabilir çözüm](./solution/README.md) bu müfredata dahildir.
+Bilgi erişimiyle zenginleştirilmiş üretim (RAG) modelin yanıtını dayandırmak için erişilen verileri kullanır.
+Çok turlu istek (MRTR) sunucunun istemciden
+bir işlemi tamamlamadan önce eksik girdiyi istemesine olanak tanır.
 
-İster bir arka uç geliştiricisi, AI mühendisi ya da veri mimarı olun, bu rehber aşağıdaki MCP sunucusu https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail ile gerçek dünya örnekleri ve uygulamalı egzersizler içeren yapılandırılmış öğrenim sunar.
+## Sonraki laboratuvarınızı seçin
 
-## 🔗 Resmi MCP Kaynakları
+Bu 13 laboratuvar tek bir paylaşılan uygulamayı kullanır; ayrı sunucular değildir. Planlayın
+Kurulum, indirmeler ve bulut kaynaklarının sağlanması hariç, laboratuvar başına 45–90 dakika.
+İlk laboratuvarlar tasarımı açıklar; sonraki laboratuvarlar kurulum ve veritabanı
+çalışmalarını temel alır. Bulut ve ana makine alıştırmaları isteğe bağlıdır ve ek hizmetler gerektirir.
+Bu öğretim örneği, üretim ortamı sertifikası değildir.
 
-- 📘 [MCP Dokümantasyonu](https://modelcontextprotocol.io/) – Detaylı eğitimler ve kullanıcı kılavuzları
-- 📜 [MCP Spesifikasyonu (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokol mimarisi ve teknik referanslar
-- 🧑‍💻 [MCP GitHub Deposu](https://github.com/modelcontextprotocol) – Açık kaynak SDK'lar, araçlar ve kod örnekleri
-- 🌐 [MCP Topluluğu](https://github.com/orgs/modelcontextprotocol/discussions) – Tartışmalara katılın ve topluluğa katkıda bulunun
-- 🔒 [OWASP MCP İlk 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Güvenlik en iyi uygulamaları ve risk azaltmaları
+| Ders | Odak | Kaynak veya alıştırma |
+| --- | --- | --- |
+| [00 Giriş](./00-Introduction/README.md) | MCP'nin faydaları, perakende gereksinimleri, mimari, kurumsal kalıplar, teknolojiler | İş gerekçesi ve güven sınırları |
+| [01 Mimari](./01-Architecture/README.md) | Katmanlar, çok kiracılı kullanım, havuzlama, kaynak ömrü, hatalar ve ödünleşimler | `server.py`, `retail.py`, `schema.sql` |
+| [02 Güvenlik](./02-Security/README.md) | RLS, Azure kimliği, yetkilendirme, denetim, test ve tehditlere müdahale | Asıl kullanıcı denetimleri, işlem düzeyinde bağlam, güncel HTTP yetkilendirme tasarımı |
+| [03 Kurulum](./03-Setup/README.md) | Araçlar, Azure kaynaklarının sağlanması, kapsayıcılar, bağlantı, sorun giderme, iş akışı | Önce çevrimdışı kurulum; isteğe bağlı, operatör denetimli hizmetler |
+| [04 Veritabanı](./04-Database/README.md) | Perakende şeması, pgvector, RLS, sentetik veriler, performans, yedekleme ve kurtarma | `schema.sql`, `seed.sql`, gerçek veritabanı doğrulaması |
+| [05 Sunucu](./05-MCP-Server/README.md) | SDK sunucusu, havuzlama, iç gözlem, sorgu yürütme, bağlam, sistem durumu, yerel test | Resmî `MCPServer`, keşif, stdio bileşimi |
+| [06 Araçlar](./06-Tools/README.md) | Doğrulama, güvenli sorgular, iç gözlem, analiz, hatalar, optimizasyon | Beş yönlendirilmiş araç ve MRTR mağaza seçimi |
+| [07 Arama](./07-Semantic-Search/README.md) | Gömme vektörleri, pgvector, anlamsal/karma arama, optimizasyon, öneriler | Sağlayıcı bağdaştırıcısı, veri alımı, sıralama ve öneri araçları |
+| [08 Test](./08-Testing/README.md) | Birim/ve tümleştirme testleri, hata ayıklama, gerçeğe yakın yük, izleme, CI | Çevrimdışı SDK/protokol testleri ve isteğe bağlı canlı RLS testi |
+| [09 VS Code](./09-VS-Code/README.md) | Ana makine ayarları, sohbet, hata ayıklama, istemler, çalışma alanı ve birden çok sunucu | Güncel stdio yapılandırması ve açık istek bağımsız değişkenleri |
+| [10 Dağıtım](./10-Deployment/README.md) | Çok aşamalı kapsayıcı, Container Apps, ağ iletişimi, PostgreSQL HA, CI/CD, ölçeklendirme, izleme | Stdio kapsayıcısı ve koşula bağlı uzaktan dağıtım alıştırması; seçmeli [iki replikalı laboratuvar](./10-Deployment/two-replicas/README.md) |
+| [11 İzleme](./11-Monitoring/README.md) | Application Insights, günlükler, ölçümler, uyarılar, panolar, operasyon kılavuzları | Yerel telemetri ve isteğe bağlı bulut gözlemlenebilirliği alıştırmaları |
+| [12 En iyi uygulamalar](./12-Best-Practices/README.md) | Performans, sağlamlaştırma, ölçeklendirme, operasyonlar, maliyet, topluluk | Ölçülebilir bitirme projesi ve üretim kabul ölçütleri |
 
+## Buradan başlayın
 
-## 🧭 MCP Veritabanı Entegrasyonu Öğrenme Yolu
+**Önceki yolculuk:** [10. modül](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Bir MCP sunucusu ve istemcisi çalıştırma konusunda eşdeğer deneyiminiz varsa,
+bu isteğe bağlı aşamaya geçin. Python, bir terminal, temel
+SQL ve ortam değişkenlerine aşinalık faydalıdır.
+Okuyun [giriş bölümünü](./00-Introduction/README.md), ardından laboratuvarları izleyin
+sırayla. Şunlarla başlayın: [çevrimdışı testler](./solution/README.md#run-without-external-services)
+herhangi bir kaynağı sağlamadan önce. Python ve bağımlılık indirmeleri gerekir;
+çevrimdışı testler için Azure, PostgreSQL, Docker ve VS Code gerekmez.
 
-### 📚 https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail için Tam Öğrenme Yapısı
+Uygulama, sınırsız model tarafından yazılmış SQL yerine adlandırılmış, parametreli salt okunur
+işlemler sunar. Güvenli sorgulama dersi, bir SQL anahtar sözcüğü filtresinin güvenlik sınırı olduğunu öne sürmeden iç gözlem ve
+analizi de kapsar.
+Mağaza seçimi her çağrıda açıkça belirtilir; seçim yapılmazsa
+çok turlu istek (MRTR), bağlantı durumu değil, kullanılır.
 
-| Laboratuvar | Konu | Açıklama | Bağlantı |
-|--------|-------|-------------|------|
-| **Laboratuvar 1-3: Temeller** | | | |
-| 00 | [MCP Veritabanı Entegrasyonuna Giriş](./00-Introduction/README.md) | MCP'nin veritabanı entegrasyonu ve perakende analitiği kullanım durumu genel bakışı | [Buradan Başla](./00-Introduction/README.md) |
-| 01 | [Temel Mimari Kavramlar](./01-Architecture/README.md) | MCP sunucu mimarisi, veritabanı katmanları ve güvenlik desenlerini anlama | [Öğren](./01-Architecture/README.md) |
-| 02 | [Güvenlik ve Çok Kiracılık](./02-Security/README.md) | Satır Düzeyinde Güvenlik, kimlik doğrulama ve çok kiracılı veri erişimi | [Öğren](./02-Security/README.md) |
-| 03 | [Ortam Kurulumu](./03-Setup/README.md) | Geliştirme ortamı, Docker, Azure kaynaklarının kurulumu | [Kurulum](./03-Setup/README.md) |
-| **Laboratuvar 4-6: MCP Sunucusunu İnşa Etme** | | | |
-| 04 | [Veritabanı Tasarımı ve Şema](./04-Database/README.md) | PostgreSQL kurulumu, perakende şeması tasarımı ve örnek veri | [İnşa Et](./04-Database/README.md) |
-| 05 | [MCP Sunucu Uygulaması](./05-MCP-Server/README.md) | Veritabanı entegrasyonlu FastMCP sunucusunu oluşturma | [İnşa Et](./05-MCP-Server/README.md) |
-| 06 | [Araç Geliştirme](./06-Tools/README.md) | Veritabanı sorgu araçları ve şema introspeksiyonunu oluşturma | [İnşa Et](./06-Tools/README.md) |
-| **Laboratuvar 7-9: İleri Özellikler** | | | |
-| 07 | [Anlamsal Arama Entegrasyonu](./07-Semantic-Search/README.md) | Azure OpenAI ve pgvector ile vektör gömme uygulaması | [İlerle](./07-Semantic-Search/README.md) |
-| 08 | [Test ve Hata Ayıklama](./08-Testing/README.md) | Test stratejileri, hata ayıklama araçları ve doğrulama yöntemleri | [Test Et](./08-Testing/README.md) |
-| 09 | [VS Code Entegrasyonu](./09-VS-Code/README.md) | VS Code MCP entegrasyonu ve AI Sohbet kullanımı yapılandırması | [Entegre Et](./09-VS-Code/README.md) |
-| **Laboratuvar 10-12: Üretim ve En İyi Uygulamalar** | | | |
-| 10 | [Dağıtım Stratejileri](./10-Deployment/README.md) | Docker dağıtımı, Azure Container Apps ve ölçeklendirme hususları | [Dağıt](./10-Deployment/README.md) |
-| 11 | [İzleme ve Gözlemlenebilirlik](./11-Monitoring/README.md) | Application Insights, günlükleme, performans izleme | [İzle](./11-Monitoring/README.md) |
-| 12 | [En İyi Uygulamalar ve Optimizasyon](./12-Best-Practices/README.md) | Performans optimizasyonu, güvenlik güçlendirmeleri ve üretim ipuçları | [Optimize Et](./12-Best-Practices/README.md) |
+## Doğru kontrolleri seçin
 
-### 💻 Neler İnşa Edeceksiniz
+Çevrimdışı testler **gerçek resmî SDK'nın**, keşfini, JSON-RPC stdio'sunu,
+zorunlu `resultType`, sürüm reddini, beş aracın tümünü, MRTR'yi, bağımsız değişken
+doğrulamasını, stderr üzerinden operatör günlüğü kaydını ve eklenen veritabanı/sağlayıcı sınırlarını sınar.
+Bunlar **kanıtlamaz** PostgreSQL RLS'yi, pgvector sıralama kalitesini, Azure kimliğini,
+Foundry dağıtımının kullanılabilirliğini, VS Code birlikte çalışabilirliğini, kapsayıcı derlemelerini
+veya Azure altyapısını.
 
-Bu öğrenme yolunun sonunda, şu özelliklere sahip tam bir **Zava Perakende Analitiği MCP Sunucusu** oluşturmuş olacaksınız:
+Canlı veritabanı testi yalnızca `TEST_DATABASE_URL` önceden sağlanmış olduğunu belirtir
+ve verilerle doldurulmuş, geçici bir laboratuvar veritabanını. Bu ayar olmadan pytest canlı testi atlar; RLS'yi denetlemek için gerçek bir veritabanı kullanın.
+Varsayılan test komutu bulut kaynaklarını dağıtmaz, Docker'ı başlatmaz
+veya bulut ücreti oluşturmaz.
 
-- **Müşteri siparişleri, ürünler ve stokların bulunduğu çok tablolu perakende veritabanı**
-- **Mağaza bazında veri izolasyonu için Satır Düzeyinde Güvenlik**
-- **Azure OpenAI gömme kullanarak anlamsal ürün araması**
-- **Doğal dil sorguları için VS Code AI Chat entegrasyonu**
-- **Docker ve Azure ile üretime hazır dağıtım**
-- **Application Insights ile kapsamlı izleme**
+## Resmî kaynaklar
 
-## 🎯 Öğrenme İçin Ön Koşullar
+- [Sürüm değişiklik günlüğü](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Yetkilendirme](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Güvenlik için en iyi uygulamalar](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP topluluğu](https://modelcontextprotocol.io/community/communication)
 
-Bu öğrenme yolundan en iyi şekilde yararlanmak için şu özelliklere sahip olmalısınız:
-
-- **Programlama Deneyimi**: Tercihen Python veya benzeri diller hakkında bilgi
-- **Veritabanı Bilgisi**: Temel SQL ve ilişkisel veritabanları anlayışı
-- **API Kavramları**: REST API'leri ve HTTP kavramlarının anlaşılması
-- **Geliştirme Araçları**: Komut satırı, Git ve kod editörleri deneyimi
-- **Bulut Temelleri**: (İsteğe bağlı) Azure veya benzeri bulut platformları hakkında temel bilgi
-- **Docker Bilgisi**: (İsteğe bağlı) Konteynerleştirme kavramları hakkında anlayış
-
-### Gerekli Araçlar
-
-- **Docker Desktop** - PostgreSQL ve MCP sunucusunu çalıştırmak için
-- **Azure CLI** - Bulut kaynaklarının dağıtımı için
-- **VS Code** - Geliştirme ve MCP entegrasyonu için
-- **Git** - Versiyon kontrol için
-- **Python 3.8+** - MCP sunucu geliştirme için
-
-## 📚 Çalışma Rehberi ve Kaynaklar
-
-Bu öğrenme yolu, etkili ilerlemeniz için kapsamlı kaynaklar içerir:
-
-### Çalışma Rehberi
-
-Her laboratuvarda:
-- **Net öğrenme hedefleri** - Neler başaracağınız
-- **Adım adım talimatlar** - Detaylı uygulama rehberleri
-- **Kod örnekleri** - Açıklamalı çalışan örnekler
-- **Egzersizler** - Uygulamalı pratik fırsatları
-- **Sorun giderme rehberleri** - Yaygın sorunlar ve çözümleri
-- **Ek kaynaklar** - Daha fazla okuma ve keşif
-
-### Ön Koşul Kontrolü
-
-Her laboratuvara başlamadan önce:
-- **Gerekli bilgi** - Önceden bilmeniz gerekenler
-- **Ortam doğrulaması** - Ortamınızı nasıl doğrulayacağınız
-- **Zaman tahminleri** - Beklenen tamamlanma süresi
-- **Öğrenme çıktıları** - Tamamlandıktan sonra neler bileceğiniz
-
-### Önerilen Öğrenme Yolları
-
-Deneyim seviyenize göre yolunuzu seçin:
-
-#### 🟢 **Yeni Başlayanlar Yolu** (MCP’ye yeni)
-1. Öncelikle [MCP for Beginners](https://aka.ms/mcp-for-beginners) 0-10 numaralarını tamamladığınızdan emin olun
-2. Temellerinizi pekiştirmek için 00-03 laboratuvarlarını tamamlayın
-3. Uygulama için 04-06 laboratuvarlarını takip edin
-4. Pratik kullanım için 07-09 laboratuvarlarını deneyin
-
-#### 🟡 **Orta Seviye Yolu** (Biraz MCP deneyimi)
-1. Veritabanı kavramları için 00-01 laboratuvarlarını gözden geçirin
-2. Uygulama için 02-06 laboratuvarlarına odaklanın
-3. İleri özellikler için 07-12 laboratuvarlarını derinlemesine inceleyin
-
-#### 🔴 **İleri Seviye Yolu** (MCP deneyimli)
-1. Bağlam için 00-03 laboratuvarlarını hızlıca inceleyin
-2. Veritabanı entegrasyonu için 04-09 laboratuvarlarına odaklanın
-3. Üretime dağıtım için 10-12 laboratuvarlarını yoğunlaşın
-
-## 🛠️ Bu Öğrenme Yolunu Etkili Kullanma
-
-### Sıralı Öğrenme (Önerilen)
-
-Tam anlayış için laboratuvarları sırayla çalışın:
-
-1. **Genel bakışı okuyun** - Neler öğreneceğinizi anlayın
-2. **Ön koşulları kontrol edin** - Gereken bilgiye sahip olduğunuzdan emin olun
-3. **Adım adım rehberleri takip edin** - Öğrenirken uygulayın
-4. **Egzersizleri tamamlayın** - Bilginizi pekiştirin
-5. **Anahtar noktaları gözden geçirin** - Öğrenme çıktılarınızı sağlamlaştırın
-
-### Hedefe Yönelik Öğrenme
-
-Belirli becerilere ihtiyacınız varsa:
-
-- **Veritabanı Entegrasyonu**: 04-06 laboratuvarlarına odaklanın
-- **Güvenlik Uygulaması**: 02, 08, 12 laboratuvarlarına yoğunlaşın
-- **AI/Anlamsal Arama**: 07 laboratuvarını derinlemesine inceleyin
-- **Üretim Dağıtımı**: 10-12 laboratuvarlarını çalışın
-
-### Uygulamalı Pratik
-
-Her laboratuvarda:
-- **Çalışan kod örnekleri** - Kopyalayın, değiştirin ve deneyin
-- **Gerçek dünya senaryoları** - Pratik perakende analitiği kullanım durumları
-- **Kademeli karmaşıklık** - Basitten ileriye doğru inşa etme
-- **Doğrulama adımları** - Uygulamanızın çalıştığını doğrulayın
-
-## 🌟 Topluluk ve Destek
-
-### Yardım Alın
-
-- **Azure AI Discord**: [Uzman desteği için katılın](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub Deposu ve Uygulama Örneği**: [Dağıtım Örneği ve Kaynaklar](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP Topluluğu**: [Genel MCP tartışmalarına katılın](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Başlamaya Hazır mısınız?
-
-Yolculuğunuza **[Laboratuvar 00: MCP Veritabanı Entegrasyonuna Giriş](./00-Introduction/README.md)** ile başlayın
-
----
-
-*Bu kapsamlı, uygulamalı öğrenme deneyimiyle üretime hazır MCP sunucuları veritabanı entegrasyonu ile inşa etmeyi ustaca öğrenin.*
+Bitirme projesinden sonra şuraya geçin: [12. modül](../12-tooling/README.md).
 
 ---
 

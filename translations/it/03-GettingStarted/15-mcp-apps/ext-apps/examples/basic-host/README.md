@@ -1,34 +1,63 @@
-# Example: Basic Host
+# Esempio: host di base
 
-Una implementazione di riferimento che mostra come costruire un'applicazione host MCP che si connette ai server MCP e rende le interfacce utente degli strumenti in un sandbox sicuro.
+Questa lezione è conforme alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Questo host di base può anche essere usato per testare le App MCP durante lo sviluppo locale.
+Un host locale di riferimento che si connette ai server MCP attuali e visualizza
+le interfacce utente degli strumenti tramite una sandbox iframe con origine separata. Non è un
+confine di sicurezza per applicazioni arbitrarie non attendibili.
 
-## Key Files
+Questo host di base può essere usato anche per testare MCP Apps durante lo sviluppo locale.
 
-- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - Host UI React con selezione degli strumenti, input dei parametri e gestione degli iframe
-- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - Proxy dell'iframe esterno con validazione di sicurezza e rimbalzo dei messaggi bidirezionale
-- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Logica principale: connessione al server, chiamata degli strumenti e configurazione di AppBridge
+## Cosa imparerai
 
-## Getting Started
+Connettere l'host a un server app locale ed esaminare come visualizza l'interfaccia utente di uno strumento.
+
+## Prerequisiti
+
+Usa Node.js 26.14.0 LTS e un browser. Parti da una clonazione completa del repository e
+consulta la [lezione su MCP Apps](../../../README.md).
+
+## File chiave
+
+- [`index.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/index.html) / [`src/index.tsx`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/index.tsx) - host React
+  per la selezione degli strumenti, i parametri e la gestione degli iframe.
+- [`sandbox.html`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/sandbox.html) / [`src/sandbox.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/sandbox.ts) - esterno
+  proxy iframe con convalida e inoltro bidirezionale dei messaggi.
+- [`src/implementation.ts`](../../../../../../../03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/src/implementation.ts) - Connessione al server,
+  invocazione degli strumenti e configurazione di AppBridge.
+
+## Per iniziare
+
+Esegui `npm test` per il controllo di regressione del tema con Vitest 4 e
+`npm run build` per verificare i tipi e creare i bundle di entrambe le pagine host.
+Per prima cosa, crea e avvia il [server app](../../../code/typescript/README.md).
+Poi, da questa directory, avvia l'host:
 
 ```bash
-npm install
+npm ci
 npm run start
-# Apri http://localhost:8080
+# Open http://127.0.0.1:8080
 ```
 
-Per impostazione predefinita, l'applicazione host cercherà di connettersi a un server MCP su `http://localhost:3001/mcp`. Puoi configurare questo comportamento impostando la variabile d'ambiente `SERVERS` con un array JSON di URL di server:
+Per impostazione predefinita, l'host si connette a `http://127.0.0.1:3001/mcp` usando il rilevamento con versione fissata,
+`2026-07-28` senza SSE né fallback legacy. Entrambe le porte host
+8080 e 8081 devono essere libere. I server si associano solo a `127.0.0.1` e rifiutano
+Host e Origin non inclusi nell'elenco. Configura endpoint MCP diversi con un array
+JSON in `SERVERS`:
 
 ```bash
-SERVERS='["http://localhost:1234/mcp", "http://localhost:5678/mcp"]' npm run start
+SERVERS='["http://127.0.0.1:1234/mcp"]' npm run start
 ```
 
-## Architecture
+Nel browser, seleziona il server e lo `get-time` strumento, quindi seleziona **Invoca
+strumento**. Esamina il timestamp restituito e l'interfaccia visualizzata; il timestamp
+varia.
 
-Questo esempio utilizza un modello sandbox a doppio iframe per un'isolamento sicuro dell'interfaccia utente:
+## Architettura
 
-```
+Questo esempio usa un modello sandbox con due iframe per isolare l'interfaccia utente:
+
+```text
 Host (port 8080)
   └── Outer iframe (port 8081) - sandbox proxy
         └── Inner iframe (srcdoc) - untrusted tool UI
@@ -36,15 +65,39 @@ Host (port 8080)
 
 **Perché due iframe?**
 
-- L'iframe esterno gira su un'origine separata (porta 8081) impedendo l'accesso diretto all'host
-- L'iframe interno riceve HTML tramite `srcdoc` ed è limitato dagli attributi sandbox
-- I messaggi fluiscono attraverso l'iframe esterno che li valida e li trasmette bidirezionalmente
+- L'iframe esterno viene eseguito su un'origine separata (porta 8081), impedendo l'accesso diretto
+  all'host.
+- L'iframe interno riceve HTML tramite `srcdoc` ed è limitato dagli attributi
+  sandbox.
+- I messaggi passano attraverso l'iframe esterno, che li convalida e inoltra.
 
-Questa architettura garantisce che anche se il codice UI dello strumento fosse dannoso, non potrebbe accedere al DOM dell'applicazione host, ai cookie o al contesto JavaScript.
+La separazione delle origini e le restrizioni della sandbox riducono l'accesso al DOM dell'host.
+Esamina la convalida dei messaggi, la CSP, i domini delle risorse consentiti, l'autorizzazione
+e la configurazione di distribuzione prima di considerare attendibili i contenuti di app esterne.
+
+## Risoluzione dei problemi
+
+Se l'host non riesce a connettersi, verifica che il server app sia in esecuzione su
+`http://127.0.0.1:3001/mcp` e che le porte 8080 e 8081 siano libere.
+Se l'interfaccia non viene visualizzata, esamina il risultato dello strumento e ricrea l'interfaccia utente
+del server app.
+
+## Verifica la tua comprensione
+
+Le restrizioni degli iframe sostituiscono la revisione dei controlli di sicurezza di un'app? No.
+Esamina anche la convalida dei messaggi, le autorizzazioni e le impostazioni di distribuzione.
+
+## Riepilogo
+
+L'host si connette a un server MCP e visualizza la risorsa app collegata.
+
+## Prossimi passi
+
+Torna alla [lezione su MCP Apps](../../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Avvertenza**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Pur impegnandoci per l’accuratezza, si prega di notare che le traduzioni automatizzate possono contenere errori o inesattezze. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale umana. Non ci assumiamo alcuna responsabilità per fraintendimenti o interpretazioni errate derivanti dall’uso di questa traduzione.
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

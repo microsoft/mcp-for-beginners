@@ -2,13 +2,13 @@
 
 Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et, en option, Inspector **2.17.0**.
-Choisissez une version de VS Code/Copilot prenant en charge le protocole cible et MRTR.
-Vérifiez la compatibilité de la version installée avant de vous fier à l’intégration à l’hôte.
-Prévoyez 45 à 90 minutes, hors configuration. Terminez
-[les tests](../08-Testing/README.md) et exécutez le véritable client avec la
-base de données du TP 04. Cet exercice facultatif nécessite également une
-installation compatible de VS Code/Copilot.
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Choisissez une version de VS Code/Copilot qui prend en charge le protocole cible et MRTR.
+Vérifiez la compatibilité de la version installée avant de vous fier à l’intégration avec l’hôte.
+Prévoyez 45 à 90 minutes, hors configuration. Effectuez
+[les tests](../08-Testing/README.md) et exécutez le client réel avec la
+base de données du TP 04. Cet exercice facultatif nécessite également une installation compatible de
+VS Code/Copilot.
 
 ## Objectifs d’apprentissage
 
@@ -121,10 +121,10 @@ Vérifiez la sortie du serveur pour repérer un paramètre manquant, un rôle de
 une défaillance du fournisseur. Examinez les messages de découverte/d'appel d'outil sans copier de jetons porteurs,
 de mots de passe, de lignes de données client ou de chaînes de connexion privées dans un ticket.
 
-Inspector 2.17.0 est un hôte de dépannage facultatif, et non un substitut aux
-tests négatifs ni une réussite présumée. Utilisez une version approuvée et figée, ainsi qu’une
-interface limitée à la boucle locale, consultez ses instructions d’authentification et n’exposez pas
-publiquement son port proxy.
+Inspector 2.18.0 est un hôte de dépannage facultatif, et non un substitut aux
+tests négatifs ou à une réussite présumée. Utilisez une version fiable épinglée et une
+interface utilisateur accessible uniquement via la boucle locale, consultez ses instructions d’authentification et n’exposez pas
+son port de proxy au public.
 
 ## Configurez plusieurs serveurs délibérément
 

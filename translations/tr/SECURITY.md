@@ -1,32 +1,32 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Güvenlik
 
-Microsoft, yazılım ürünlerimizin ve hizmetlerimizin güvenliğini ciddiye almaktadır. Bu, [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) ve [Xamarin](https://github.com/xamarin) gibi GitHub organizasyonlarımız aracılığıyla yönetilen tüm kaynak kodu depolarını da kapsar.
+Microsoft, GitHub kuruluşlarımız aracılığıyla yönetilen tüm kaynak kodu depoları da dahil olmak üzere yazılım ürün ve hizmetlerinin güvenliğini ciddiye alır.
 
-Eğer Microsoft’a ait herhangi bir depoda [Microsoft’un güvenlik açığı tanımına](https://aka.ms/security.md/definition) uyan bir güvenlik açığı bulduğunuzu düşünüyorsanız, lütfen aşağıda açıklanan şekilde bize bildirin.
+Microsoft'a ait herhangi bir depoda bir güvenlik açığı bulduğunuzu düşünüyorsanız ve bu açık aşağıdaki koşulları karşılıyorsa [Microsoft'un güvenlik açığı tanımı](https://aka.ms/security.md/definition), lütfen aşağıda açıklandığı şekilde bize bildirin.
 
-## Güvenlik Sorunlarının Bildirilmesi
+## Güvenlik Sorunlarını Bildirme
 
-**Lütfen güvenlik açıklarını halka açık GitHub sorunları üzerinden bildirmeyin.**
+**Lütfen güvenlik açıklarını herkese açık GitHub sorunları aracılığıyla bildirmeyin.**
 
-Bunun yerine, lütfen Microsoft Güvenlik Yanıt Merkezi’ne (MSRC) [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report) adresinden bildirin.
+Bunun yerine, lütfen bunları Microsoft Güvenlik Yanıt Merkezi'ne (MSRC) şu adresten bildirin: [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Giriş yapmadan göndermeyi tercih ederseniz, e-postanızı [secure@microsoft.com](mailto:secure@microsoft.com) adresine gönderin. Mümkünse, mesajınızı PGP anahtarımızla şifreleyin; anahtarı [Microsoft Güvenlik Yanıt Merkezi PGP Anahtarı sayfasından](https://aka.ms/security.md/msrc/pgp) indirebilirsiniz.
+24 saat içinde yanıt almalısınız. Herhangi bir nedenle yanıt alamazsanız, güvenlik açığı raporunuzun Etkinlik sekmesinin alt kısmında bulunan mesajlaşma işlevini kullanarak [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) ya da şu bölümün altındaki talimatlarda açıklandığı şekilde e-posta yoluyla takip edin: [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Daha fazla bilgiye şu adresten ulaşabilirsiniz: [microsoft.com/msrc](https://www.microsoft.com/msrc) veya MSRC'nin [sorun bildirimine ilişkin SSS sayfasında](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-24 saat içinde yanıt almanız beklenir. Eğer herhangi bir nedenle yanıt alamazsanız, orijinal mesajımızı aldığımızdan emin olmak için lütfen e-posta ile takip edin. Ek bilgiler [microsoft.com/msrc](https://www.microsoft.com/msrc) adresinde bulunabilir.
+Lütfen aşağıda listelenen istenen bilgileri (sağlayabildiğiniz ölçüde) olası sorunun niteliğini ve kapsamını daha iyi anlamamıza yardımcı olması için ekleyin:
 
-Lütfen aşağıda istenen bilgileri (mümkün olduğunca eksiksiz) ekleyin, böylece sorunun doğası ve kapsamını daha iyi anlayabiliriz:
-
-  * Sorun türü (örneğin, bellek taşması, SQL enjeksiyonu, çapraz site betikleme vb.)
-  * Sorunun ortaya çıktığı kaynak dosya(lar)ın tam yolları
-  * Etkilenen kaynak kodun konumu (etiket/şube/commit veya doğrudan URL)
+  * Sorunun türü (ör. arabellek taşması, SQL enjeksiyonu, siteler arası komut dosyası çalıştırma vb.)
+  * Sorunun ortaya çıkışıyla ilgili kaynak dosya(larının) tam yolları
+  * Etkilenen kaynak kodunun konumu (etiket/dal/commit veya doğrudan URL)
   * Sorunu yeniden oluşturmak için gereken özel yapılandırmalar
   * Sorunu yeniden oluşturmak için adım adım talimatlar
-  * Kanıt niteliğinde konsept veya exploit kodu (mümkünse)
-  * Sorunun etkisi ve bir saldırganın bu sorunu nasıl kullanabileceği
+  * Kavram kanıtı veya istismar kodu (mümkünse)
+  * Bir saldırganın sorundan nasıl yararlanabileceği de dahil olmak üzere sorunun etkisi
 
 Bu bilgiler, raporunuzu daha hızlı değerlendirmemize yardımcı olacaktır.
 
-Eğer bir bug bounty kapsamında raporluyorsanız, daha eksiksiz raporlar daha yüksek ödüller kazanmanıza katkı sağlar. Aktif programlarımız hakkında daha fazla bilgi için lütfen [Microsoft Bug Bounty Programı](https://aka.ms/security.md/msrc/bounty) sayfamızı ziyaret edin.
+Bir hata ödülü programı kapsamında bildirimde bulunuyorsanız, daha kapsamlı raporlar daha yüksek ödül almanıza katkıda bulunabilir. Etkin programlarımız hakkında daha fazla bilgi için lütfen [Microsoft Hata Ödülü Programı](https://aka.ms/security.md/msrc/bounty) sayfamızı ziyaret edin.
 
 ## Tercih Edilen Diller
 
@@ -34,7 +34,13 @@ Tüm iletişimlerin İngilizce olmasını tercih ediyoruz.
 
 ## Politika
 
-Microsoft, [Koordine Edilmiş Güvenlik Açığı Bildirimi](https://aka.ms/security.md/cvd) ilkesini takip etmektedir.
+Microsoft şu ilkeyi benimser: [Koordineli Güvenlik Açığı Açıklaması](https://aka.ms/security.md/cvd).
 
-**Feragatname**:  
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

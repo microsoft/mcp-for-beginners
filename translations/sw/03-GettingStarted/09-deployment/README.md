@@ -1,113 +1,120 @@
-# Kuweka seva za MCP
+# Kusambaza seva za MCP
 
-> [!NOTE]
-> Mifano ya usanidi inayotumia kiungo cha `/sse` inalenga usafirishaji wa zamani wa HTTP+SSE. Seva za mbali za MCP `2026-07-28` hutumia Streamable HTTP, kawaida kwenye kiungo kilichobainishwa na seva kama `/mcp`.
-> 
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**Kiwango:** Kati. **Makadirio ya muda:** dakika 60–120, bila kujumuisha usanidi
+na utoaji wa rasilimali. **Sharti la awali:** [Majaribio](../08-testing/README.md) na hatua ya
+usalama iliyoelezwa katika [njia ya kujifunza](../README.md#your-learning-path).
 
-Kuweka seva yako ya MCP kunaruhusu wengine kufikia zana na rasilimali zake zaidi ya mazingira yako ya ndani. Kuna mikakati kadhaa ya uenezaji ya kuzingatia, kutegemea mahitaji yako ya upanuzi, kuaminika, na urahisi wa usimamizi. Hapa chini utapata mwongozo wa kuweka seva za MCP kwa ndani, kwenye kontena, na kwenye wingu.
+**Safari:** [Iliyotangulia: Majaribio](../08-testing/README.md) |
+[Inayofuata: Utekelezaji wa vitendo](../../04-PracticalImplementation/README.md).
+
+Funga seva ya sasa ya MCP kwenye kifurushi kabla ya kuchagua jukwaa la upangishaji. Sasisho la kifurushi
+pekee halitoshi: wateja waliowekwa lazima watumie ugunduzi wa kisasa na
+watume metadata ya ombi na vichwa vya uelekezaji vya HTTP katika kila simu.
+
+## Malengo ya kujifunza
+
+- Chagua kati ya mchakato mdogo wa ndani na huduma ya mtandao.
+- Fungasha seva ya sasa iliyowekwa kwenye hazina ndani ya kontena.
+- Tambua vidhibiti vya uidhinishaji na mtandao vinavyohitajika kabla ya kusambaza kwenye wingu.
+
+## Michakato midogo ya ndani
+
+Mwenyeji wa stdio huanzisha seva yenyewe. Jenga
+[seva inayotanguliza TypeScript](../01-first-server/solution/typescript/README.md)
+kwa kutumia Node.js 26.14.0 LTS:
+Tekeleza amri hizi ukiwa kwenye `03-GettingStarted/01-first-server/solution/typescript`:
+
+```sh
+npm ci
+npm run build
+```
+
+Sanidi seva pangishi izindue `node` kwa kutumia njia kamili ya `build/index.js`.
+Tumia seva pangishi inayotumia `2026-07-28`; wateja maalum lazima wabandike marekebisho hayo.
+Usiandike taarifa za uchunguzi wa uanzishaji kwenye stdout.
+
+## Kontena za HTTP za ndani
+
+Tumia toleo lililowekwa kwenye hazina la [kikokotoo cha Java](../samples/java/calculator/README.md),
+kinachotekeleza MCP ya kisasa badala ya seva ya hali ya hewa ya zamani isiyohusiana.
+Dockerfile yake hujenga juu ya Java 25 kwa kutumia Maven 3.9.16.
+
+Kutoka `03-GettingStarted/samples/java/calculator`, endesha:
+
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
+
+Ubatilishaji wa anwani huwezesha huduma kupokea trafiki **ndani ya kontena**.
+Porti ya mwenyeji hubaki ya loopback pekee. Usibadilishe mpangilio wa kufunga porti ya mwenyeji kuwa
+`0.0.0.0` au kuiweka wazi kwenye intaneti: kikokotoo hiki cha ndani si huduma ya mbali yenye
+uthibitishaji.
+
+Unganisha Inspector 2.18.0:
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
+
+HTTP ya Streamable ya kisasa hutumia maombi ya POST yanayojitosheleza, si `/sse`,
+`initialize`, vitambulisho vya kipindi, au mtiririko huru wa arifa wa GET. SDK
+huweka `MCP-Protocol-Version`, `Mcp-Method`, na, kwa shughuli zilizopewa majina,
+`Mcp-Name`, kwa kuzingatia mwili wa JSON-RPC.
+
+## Uwekaji kwenye wingu
+
+Huduma za kontena, Kubernetes, na majukwaa yanayofaa ya serverless zinaweza kupangisha
+itifaki hiyo hiyo. Kabla ya kuweka mfano huu wa ndani wazi, tekeleza na uthibitishe:
+
+1. HTTPS na uidhinishaji unaozingatia
+   [mahitaji ya sasa ya uidhinishaji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Sera mahususi za Host na Origin zinazoaminika kwa endpoint iliyowekwa.
+1. Uhifadhi wa siri, uthibitishaji wa hadhira ya tokeni, na uidhinishaji kwa kila operesheni.
+1. Vikomo vya maombi, kughairi, muda wa kuisha, ukaguzi wa afya, na uandishi wa kumbukumbu wa stderr au telemetry.
+1. Hifadhi ya pamoja inayodumu kwa vipini vya programu vilivyoainishwa wazi inapohitajika, ikiwa na
+   ufungamanisho na mpigaji, muda wa kuisha, na uidhinishaji kwa kila operesheni.
+
+Usitumie vipindi vya itifaki kama utambulisho au uidhinishaji. Sanidi
+mteja wa kilichowekwa kazini `/mcp` endpoint na uthibitishe ugunduzi, kila kilichowekwa wazi kati ya
+zana, kukataliwa kwa routing-header, na hitilafu ya toleo lisilotumika `-32022`.
+
+**Mipaka ya uthibitishaji:** Majaribio ya ndani ya itifaki ya Java yanaendeshwa bila rasilimali za wingu.
+Ujenzi wa picha za Docker, utoaji wa jukwaa, ufikiaji wa umma unaoingia, na uidhinishaji wa wingu la moja kwa moja
+bado vinahitaji kukaguliwa katika mazingira yako.
+Zoezi hili halihusishi uwekaji wa wingu au uundaji wa rasilimali zinazotozwa bili.
+
+## Utatuzi wa matatizo
+
+Ikiwa kontena la ndani haliwezi kuanza, angalia matokeo ya Docker na kama bandari
+8080 tayari inatumika. Ikiwa Inspector haiwezi kuunganisha, angalia kwamba kontena
+inaendesha na kwamba bandari ya mwenyeji imefungamanishwa na loopback.
+
+## Angalia uelewa wako
+
+1. Kwa nini mfano wa kontena hufunga bandari ya mashine mwenyeji kwa `127.0.0.1`?
+2. Je, kikao cha itifaki ya MCP ni utaratibu wa uthibitishaji?
+
+Ufungaji wa loopback huzuia ufikiaji kutoka kwa wapangishi wengine. Vipindi vya itifaki si
+utaratibu wa uthibitishaji; badala yake, tekeleza udhibiti wa ruhusa kwa kila operesheni.
 
 ## Muhtasari
 
-Somo hili linahusu jinsi ya kuweka programu yako ya Seva ya MCP.
+Endesha seva za ndani kwa kuzifichua kwa kiwango kidogo, na uthibitishe vidhibiti vya usafirishaji na uidhinishaji
+kabla ya kupeleka seva kwa ufikiaji wa mbali.
 
-## Malengo ya Kujifunza
+## Rasilimali za ziada
 
-Mwisho wa somo hili, utaweza:
+- [Muhtasari wa Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Mahitaji ya usafirishaji ya MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Mbinu bora za usalama za MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
-- Kutathmini mbinu tofauti za uenezaji.
-- Kuweka programu yako.
+## Nini kinachofuata
 
-## Maendeleo na uenezaji wa ndani
-
-Ikiwa seva yako inapaswa kutumiwa kwa kuendeshwa kwenye kompyuta ya mtumiaji, unaweza kufuata hatua zifuatazo:
-
-1. **Pakua seva**. Ikiwa hujaunda seva hiyo, basi ipakue kwanza kwenye kompyuta yako.
-1. **Anza mchakato wa seva**: Endesha programu yako ya seva ya MCP
-
-Kwa SSE (haina haja kwa seva ya aina ya stdio)
-
-1. **Sanidi mtandao**: Hakikisha seva inapatikana kwenye mlango uliootarajiwa
-1. **Unganisha wateja**: Tumia URL za uunganisho za ndani kama `http://localhost:3000`
-
-## Uenezaji Wingu
-
-Seva za MCP zinaweza kuwekwa katika majukwaa mbalimbali ya wingu:
-
-- **Serverless Functions**: Weka seva nyepesi za MCP kama huduma zisizo na seva
-- **Container Services**: Tumia huduma kama Azure Container Apps, AWS ECS, au Google Cloud Run
-- **Kubernetes**: Weka na simamia seva za MCP kwenye magenge ya Kubernetes kwa upatikanaji wa hali ya juu
-
-### Mfano: Azure Container Apps
-
-Azure Container Apps inaunga mkono uenezaji wa seva za MCP. Bado ni kazi inayoendelea na kwa sasa inaunga mkono seva za SSE.
-
-Hapa ni jinsi unavyoweza kuifanya:
-
-1. Nakili repozitori:
-
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
-
-1. Iendeshe kwa ndani kupima mambo:
-
-  ```sh
-  uv venv
-  uv sync
-
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
-
-  uv run fastapi dev main.py
-  ```
-
-1. Ili kuijaribu kwa ndani, tengeneza faili *mcp.json* katika saraka ya *.vscode* na ongeza maudhui yafuatayo:
-
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
-
-  Mara seva ya SSE itakapozinduliwa, unaweza kubofya ikoni ya kucheza kwenye faili ya JSON, sasa unapaswa kuona zana kwenye seva zikichukuliwa na GitHub Copilot, angalia ikoni ya Zana.
-
-1. Ili kueneza, endesha amri ifuatayo:
-
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
-
-Hiyo ndiyo, enezesha kwa ndani, enezesha kwa Azure kupitia hatua hizi.
-
-## Rasilimali Zaidi
-
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps article](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
-
-## Nini Kifuatayo
-
-- Kifuatayo: [Advanced Server Topics](../10-advanced/README.md)
+Endelea hadi [utekelezaji wa vitendo](../../04-PracticalImplementation/README.md).
+Kwa uchunguzi wa kina zaidi wa hiari, chunguza [mada za kina kuhusu seva](../10-advanced/README.md).
 
 ---
 

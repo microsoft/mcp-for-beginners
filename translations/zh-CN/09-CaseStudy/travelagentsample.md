@@ -1,92 +1,148 @@
-# 案例研究：Azure AI 旅行代理 – 参考实现
+# 案例研究：Azure AI Travel Agents
 
 ## 概述
 
-[Azure AI 旅行代理](https://github.com/Azure-Samples/azure-ai-travel-agents) 是微软开发的一个综合性参考解决方案，展示了如何使用模型上下文协议（MCP）、Azure OpenAI 和 Azure AI 搜索构建多智能体、AI 驱动的旅行规划应用。该项目展示了编排多个 AI 代理、集成企业数据以及为现实场景提供安全、可扩展平台的最佳实践。
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+是一个多智能体参考应用。其协调器会解析旅行
+请求，并通过 MCP 客户端调用专用工具。MCP 规范化这些
+工具交互；它本身不会协调智能体或存储对话。
 
-## 主要功能
-- **多智能体编排：** 利用 MCP 协调专门的代理（如航班、酒店和行程代理），协作完成复杂的旅行规划任务。
-- **企业数据集成：** 连接 Azure AI 搜索和其他企业数据源，提供最新、相关的旅行推荐信息。
-- **安全、可扩展架构：** 利用 Azure 服务实现身份验证、授权以及可扩展部署，遵循企业安全最佳实践。
-- **可扩展工具：** 实现可复用的 MCP 工具和提示模板，支持快速适应新领域或业务需求。
-- **用户体验：** 提供基于对话的界面，让用户与旅行代理交互，由 Azure OpenAI 和 MCP 提供支持。
+本课程面向 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**级别:** 中级。 **时长:** 20–40 分钟，不包括设置、下载
+和云资源配置。请先完成 [文档案例](./docs-mcp/README.md)
+。本次调查需要浏览器和链接的源代码；运行
+应用并非必需。
+
+一个 <em>协调器</em> 是用于协调各步骤的应用代码。MCP 客户端
+将该应用连接到服务器，服务器提供称为工具的操作。
+
+此说明依据上游
+[README at revision c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+，于 2026 年 12 月 3 日审阅。此处尚未验证外部应用与
+MCP 2026-07-28 的兼容性。架构说明并不能证明
+协议支持或已达到生产就绪状态。
+
+## 学习目标
+
+- 区分应用编排与 MCP 工具访问。
+- 跟踪用户请求经过专用服务并返回 UI 的过程。
+- 比较不同的编排框架，同时保持工具边界一致。
+- 识别部署、身份、模型推理和可观测性各自所属的位置。
 
 ## 架构
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### 架构图说明
+![旅行应用 UI、编排器和独立托管的 MCP 工具服务器](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Azure AI 旅行代理解决方案架构注重模块化、可扩展性以及多 AI 代理和企业数据源的安全集成。主要组件及数据流如下：
+上游应用文档介绍了三种可独立使用的编排方案：
+**LangChain.js**, **LlamaIndex.TS**, 以及 **Microsoft Agent Framework**. 每个
+编排器都会协调智能体和 MCP 客户端。MCP 服务器分别以
+Python、Node.js、Java 和 .NET 实现。
 
-- **用户界面：** 用户通过对话式 UI（如网页聊天或 Teams 机器人）与系统交互，发送查询并接收旅行推荐。
-- **MCP 服务器：** 作为中央协调器，接收用户输入，管理上下文，并通过模型上下文协议协调专门代理（如 FlightAgent、HotelAgent、ItineraryAgent）的操作。
-- **AI 代理：** 每个代理负责特定领域（航班、酒店、行程），实现为 MCP 工具。代理使用提示模板和逻辑处理请求并生成响应。
-- **Azure OpenAI 服务：** 提供先进的自然语言理解和生成，帮助代理理解用户意图并生成对话式响应。
-- **Azure AI 搜索及企业数据：** 代理查询 Azure AI 搜索和其他企业数据源，以获取最新的航班、酒店和旅行选项信息。
-- **身份验证与安全：** 集成 Microsoft Entra ID 以实现安全身份验证，并对所有资源应用最小权限访问控制。
-- **部署：** 设计为部署在 Azure 容器应用，确保可扩展性、监控与运营效率。
+文档所述的智能体职责如下：
 
-该架构实现了多 AI 代理的无缝编排、安全集成企业数据以及构建领域特定 AI 解决方案的稳健、可扩展平台。
+| 组件 | 职责 |
+|---|---|
+| 客户查询理解 | 从用户请求中提取旅行偏好。 |
+| 目的地推荐 | 根据这些偏好推荐目的地。 |
+| 行程规划 | 编排行程和旅行计划。 |
+| Echo Ping | 提供一个用于连接检查的小型 MCP 服务器示例。 |
 
-## 架构图分步说明
-想象你正在计划一次大型旅行，有一支专业助理团队帮你处理每个细节。Azure AI 旅行代理系统的工作方式类似，每个部分（就像团队成员）都有特定任务。下面介绍各部分如何协同工作：
+容器支持部署到 Azure Container Apps。上游 README
+还介绍了 OpenTelemetry 检测和 Aspire Dashboard。
+编排器、模型提供商和 MCP 服务器是彼此独立的部分：更改
+模型端点不一定需要更改工具的输入架构。
 
-### 用户界面（UI）：
-把它看作你的旅行代理前台。你（用户）在这里提问或提出请求，比如“帮我找一趟飞往巴黎的航班”。这可以是网站上的聊天窗口或消息应用。
+不要假定每种部署都包含 Azure AI Search，也不要认为 MCP
+服务器会管理对话，或仅仅因为应用运行在 Azure 中就启用了身份控制。
+请检查所选的上游变体
+及其部署配置，确认这些属性。
 
-### MCP 服务器（协调者）：
-MCP 服务器就像前台的经理，听你提出的请求，决定由哪个专家（代理）处理。它跟踪你的对话，确保一切顺利进行。
+## 跟踪旅行请求
 
-### AI 代理（专家助理）：
-每个代理都是某一领域的专家——某个专门负责航班，另一个专注酒店，还有专门安排行程。你提出旅行需求后，MCP 服务器会将请求转发给相应代理。代理利用它们的知识和工具，为你寻找最佳方案。
+考虑以下请求：“规划一次为期三天的巴黎之旅，游览博物馆并乘坐公共
+交通工具。”
 
-### Azure OpenAI 服务（语言专家）：
-它就像一位语言专家，不管你怎么表达，都能准确理解你的意思。帮助代理理解请求，并用自然流畅的对话语言回应你。
+1. UI 会将请求发送给所选的应用编排器。
+2. 查询理解组件会提取目的地、时长和
+   偏好。宿主会保留所需的任何对话状态。
+3. 编排器使用 MCP 客户端调用相应的目的地和
+   行程工具。每个服务器都会独立验证其工具参数。
+4. 编排器会将工具结果与模型输出结合，并向 UI
+   返回计划。
+5. 可观测性会记录各项调用，以便将故障
+   与不完整或不受支持的推荐区分开来。
 
-### Azure AI 搜索与企业数据（信息库）：
-想象一个庞大且最新的图书馆，里面有所有最新旅行信息——航班时刻、酒店空房等。代理从这里检索最准确的答案给你。
+这是对文档所述组件的概念性跟踪，并非实际捕获的
+执行过程。旅行推荐并非已确认的预订。任何用于预订
+或付款的扩展都需要明确批准和服务器端授权；
+工具注释只是提示，并非权限执行机制。
 
-### 身份验证与安全（保安）：
-就像保安检查谁能进入特定区域，这部分确保只有授权的用户和代理可以访问敏感信息，保护你的数据安全和隐私。
+## 动手调查
 
-### 在 Azure 容器应用上的部署（大楼）：
-这些助理和工具都协作在一个安全且可扩展的大楼（云端）里。这意味着系统能同时处理大量用户请求，并且随时可用。
+请按照所选版本的上游
+[设置和架构说明](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+操作，而不要照搬旧的部署脚本。
 
-## 系统如何协作工作：
+1. 在链接的 README 中找到架构图，并选择一种
+   编排器。在图中找出 UI、编排器和工具服务器。
+2. 记录巴黎请求从用户到行程服务再返回的路径。
+   将它与 [上面的概念性跟踪](#follow-a-travel-request).
+3. 进行比较。可选：检查所选实现，跟踪一个工具的架构和
+   实现。记录其输入、输出、数据源和故障情况。
+4. 如果在自己的环境中运行，请检查实际使用的协议版本。
+   对于 MCP 2026-07-28，发送一个请求，并在 `2026-07-28` 中包含版本
+   `_meta` (例如 `server/discover`，然后检查 `supportedVersions`),
+   接着列出并调用一个只读工具。成功的 `initialize` 握手只能证明
+   与旧版互操作，不能证明支持当前协议。
+5. 在另一种编排变体中比较相同的工具边界。区分
+   特定于框架的状态与协议消息和业务逻辑。
 
-你在前台（UI）提出问题。
-经理（MCP 服务器）确定由哪个专家（代理）帮助你。
-专家使用语言专家（OpenAI）理解你的请求，利用信息库（AI 搜索）寻找最佳答案。
-保安（身份验证）确保整个过程安全。
-这一切都在可靠且可扩展的大楼（Azure 容器应用）内进行，保证你的体验流畅且安全。
-这种团队合作使系统能快速、安全地帮你规划旅行，仿佛现代办公室中一群优秀旅行代理共同协作！
+上游本地预览使用 Docker Model Runner 和大型模型；它
+不属于本模块的离线 Python 测试套件。部署到 Azure 可能会创建
+会产生费用的资源。运行前请检查先决条件、费用估算、身份设置
+和清理说明。
 
-## 技术实现
-- **MCP 服务器：** 托管核心编排逻辑，暴露代理工具，管理多步骤旅行规划的上下文。
-- **代理：** 每个代理（如 FlightAgent、HotelAgent）实现为 MCP 工具，拥有自己的提示模板和逻辑。
-- **Azure 集成：** 使用 Azure OpenAI 实现自然语言理解，使用 Azure AI 搜索实现数据检索。
-- **安全：** 集成 Microsoft Entra ID 进行身份验证，并为所有资源应用最小权限访问控制。
-- **部署：** 支持部署到 Azure 容器应用，实现可扩展性和运营效率。
+如果源代码路径已更改，请使用上方固定版本的 README，不要假设
+最新分支与之完全相同。如果本地模型或容器无法启动，
+请检查上游先决条件和日志；完成架构图练习
+不需要部署。
 
-## 成果与影响
-- 演示了 MCP 如何在真实生产级场景中编排多个 AI 代理。
-- 提供可复用的代理协调、数据集成和安全部署模式，加速解决方案开发。
-- 作为利用 MCP 和 Azure 服务构建领域特定 AI 应用的蓝图。
+## 检查理解情况
+
+哪个组件负责协调智能体？由编排器负责；MCP 承载
+客户端与服务器之间的工具请求。推荐结果并非已确认的预订。
+对于预订工具，要求明确批准，并在服务器端
+执行授权，而不仅仅是在提示中要求。
+
+## 可迁移的模式
+
+将编排保留在应用中，公开范围明确的工具接口，并
+在服务器边界验证数据。对受保护的 HTTP 工具，使用逐请求的身份和授权，
+而不要依赖先前的连接或
+会话标识符。对于受保护的远程服务器，优先使用
+[当前 MCP 授权流程](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+；从环境中获取 stdio 凭据。
+
+这些是针对你自己的实现提出的设计建议，并非断言
+每个上游变体都已实现这些做法。
 
 ## 参考资料
-- [Azure AI 旅行代理 GitHub 仓库](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI 服务](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI 搜索](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [模型上下文协议（MCP）](https://modelcontextprotocol.io/)
 
-## 后续内容
+- [Azure AI Travel Agents 源代码](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [MCP 2026-07-28 版本管理](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [本地现代 MCP 文档客户端](./docs-mcp/solution/python/README.md)
 
-- 返回: [案例研究概览](./README.md)
-- 下一步: [从 YouTube 更新 ADO 条目](./UpdateADOItemsFromYT.md)
+## 接下来
+
+- 上一主题： [文档检索](./docs-mcp/README.md)
+- 可选的下一个案例： [从 YouTube 更新 Azure DevOps 工作项](./UpdateADOItemsFromYT.md)
+- 返回： [案例研究概览](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免责声明**：  
-本文件使用 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译。尽管我们力求准确，但请注意自动翻译可能包含错误或不准确之处。原始语言版本的文件应被视为权威来源。对于重要信息，建议使用专业人工翻译。对于因使用本翻译而产生的任何误解或曲解，我们不承担任何责任。
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

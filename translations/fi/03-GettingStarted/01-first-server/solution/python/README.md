@@ -1,113 +1,82 @@
-# Tämän esimerkin suorittaminen
+# Ensimmäinen MCP-palvelin Pythonilla
 
-Suosittelemme asentamaan `uv`, mutta se ei ole pakollista. Katso [ohjeet](https://docs.astral.sh/uv/#highlights)
+Tässä oppitunnissa käsitellään [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Luo virtuaalinen ympäristö
+Rakenna paikallinen palvelin, joka tarjoaa aritmeettisia työkaluja ja tervehdysresurssin.
+Palvelin käyttää vakiotulovirtaa ja -tulostetta (stdio) vaihtaakseen jäsenneltyjä
+JSON-RPC-viestejä asiakkaan kanssa.
 
-```bash
-python -m venv venv
+## Mitä opit
+
+Käynnistä stdio-palvelin ja yhdistä asiakas sen työkaluihin ja resurssiin.
+
+## Vaatimukset
+
+Käytä CPythonia **3.13.17** ja virallista Python SDK:ta **mcp==2.3.0**.
+
+## Määritä ja suorita
+
+Luo tässä hakemistossa virtuaaliympäristö ja aktivoi se:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivoi virtuaalinen ympäristö
+macOS- tai Linux-käyttöjärjestelmässä aktivoi se komennolla `source .venv/bin/activate` sen sijaan.
+Palvelin odottaa JSON-RPC-viestejä stdin-syötteessä; toimettomalta näyttävä pääte on odotettua.
+Lopeta painamalla Ctrl+C. Jos haluat kokeilla esimerkkiasiakasta, avaa toinen pääte,
+aktivoi sama virtuaaliympäristö ja suorita tästä hakemistosta:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Asenna riippuvuudet
+Asiakas käynnistää oman palvelimensa, etsii sen ja kutsuu `add` ja `subtract`,
+sekä lukee `greeting://World`. Sen tuloste sisältää tulokset `8` ja `6` sekä
+tervehdyksen `Hello, World!`. Se määrittää palvelimen polun riippumatta nykyisestä
+hakemistostasi. Kun olet valmis, pysäytä ensimmäinen palvelin erikseen.
 
-```bash
-pip install "mcp[cli]"
-```
+## Mitä opit
 
-## -3- Suorita esimerkki
+`MCPServer` johtaa tyyppivihjeistä työkalujen skeemat ja rekisteröi dynaamisen
+resurssimallin. Skeema kuvaa työkalun odotettuja syötteitä; resurssimalli
+sisältää muuttujan, kuten `{name}` osoitteessa `greeting://{name}`Tyyppi-
+vihje, kuten `a: int`määrittää odotetun Python-arvotyypin. SDK hoitaa
+etsinnän, pyyntömetatiedot (pyynnön mukana välitettävät tiedot), ja virheet.
+Mukautettua protokollavirran sovitinta tai alustusvaiheen kättelyä ei tarvita.
 
-```bash
-mcp run server.py
-```
+Seuraa repositorion juuresta käsin
+[yhteisiä Python-testiohjeita](../../../tests/python/README.md).
+Niissä testataan varsinaista stdio-palvelinta, molempia työkaluja, resurssimallia,
+virheellisiä argumentteja, deterministisiä listoja, välimuistivihjeitä ja tukemattomia versioita.
 
-## -4- Testaa esimerkkiä
+Lähde-esimerkki: [virallisen SDK:n ensiaskeleet](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Kun palvelin on käynnissä yhdessä terminaalissa, avaa toinen terminaali ja suorita seuraava komento:
+## Vianmääritys
 
-```bash
-mcp dev server.py
-```
+Jos asiakas ei pysty tuomaan moduulia `mcp`, aktivoi ympäristö, johon asensit
+vaatimukset. Jos palvelin vaikuttaa toimettomalta, se on odotettua, kunnes asiakas
+lähettää pyynnön stdio-yhteyden kautta.
 
-Tämän pitäisi käynnistää verkkopalvelin, jossa on visuaalinen käyttöliittymä, jonka avulla voit testata esimerkkiä.
+## Testaa ymmärrystäsi
 
-Kun palvelin on yhdistetty:
+Tarvitseeko esimerkkiasiakas palvelinta, jonka käynnistit ensimmäisessä päätteessä?
+Ei. Se käynnistää oman palvelinprosessinsa.
 
-- kokeile listata työkalut ja suorita `add` argumenteilla 2 ja 4. Tuloksena pitäisi näkyä 6.
+## Yhteenveto
 
-- siirry resurssit ja resurssimalli -osioon ja kutsu get_greeting. Kirjoita nimi, ja sinun pitäisi nähdä tervehdys antamallasi nimellä.
+Palvelin tarjoaa aritmeettisia työkaluja ja tervehdysresurssin stdio-yhteyden kautta.
 
-### Testaus CLI-tilassa
+## Seuraavaksi
 
-Käynnistämäsi tarkastaja on itse asiassa Node.js-sovellus, ja `mcp dev` on sen ympärille rakennettu käynnistysohjelma.
-
-Voit käynnistää sen suoraan CLI-tilassa suorittamalla seuraavan komennon:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Tämä listaa kaikki palvelimessa saatavilla olevat työkalut. Sinun pitäisi nähdä seuraava tuloste:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Työkalun kutsumiseksi kirjoita:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Sinun pitäisi nähdä seuraava tuloste:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Tarkastajan suorittaminen CLI-tilassa on yleensä paljon nopeampaa kuin selaimessa.
-> Lue lisää tarkastajasta [täältä](https://github.com/modelcontextprotocol/inspector).
+Jatka oppaaseen [ensimmäiseen asiakkaaseesi.](../../../02-client/README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

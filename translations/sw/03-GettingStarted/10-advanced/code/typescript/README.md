@@ -1,191 +1,88 @@
-# Endesha mfano
+# Vidhibiti vya zana vya kiwango cha chini
 
-## Sakinisha utegemezi
+Somo hili linalenga [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Endesha seva ya ndani yenye sajili ya zana zenye aina zilizobainishwa na vidhibiti vya maombi vya kiwango cha chini.
+
+## Utajifunza nini
+
+Orodhesha zana na uthibitishe hoja zake kabla ya kuita kidhibiti.
+
+## Mahitaji ya awali
+
+Tumia Node.js 26.14.0 LTS na SDK ya moduli 2.4.0. Mfano huu hutumia sajili ya zana yenye aina
+na husakinisha vidhibiti vya kiwango cha chini vya mbinu za mfuatano wa herufi kwa `tools/list`
+na `tools/call` hadi `McpServer.server`. Zod huthibitisha hoja kabla ya
+mialiko kuendeshwa; SDK huongeza bahasha ya kisasa ya ombi na jibu.
+Pitia [somo la seva ya kina](../../README.md) kwanza.
+
+## Sakinisha, jenga na endesha
+
+Kutoka kwenye saraka hii:
 
 ```sh
-npm install
-```
-
-## Jenga
-
-```sh
+npm ci
 npm run build
-```
-
-## Endesha
-
-```sh
 npm start
 ```
 
-Unapaswa kuona maandishi:
+Seva huandika taarifa za uanzishaji kwenye stderr na kusubiri JSON-RPC kwenye
+stdin. Kutokuwa na matokeo kwenye stdout haimaanishi kuwa kuna hitilafu. Izime kwa **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Nzuri, hiyo inamaanisha imeanza vizuri.
-
-## Jaribu seva
-
-Jaribu uwezo wake kwa amri ifuatayo:
+## Jaribu
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Hii inapaswa kuanzisha kiolesura cha wavuti cha zana ya ukaguzi.
+Jaribio hujenga mfano, hukagua miito ya hesabu na miundo ya JSON,
+na kuita zana zote mbili kupitia mteja rasmi wa SDK aliyofungwa kwenye `2026-07-28`.
 
-### Jaribu katika hali ya CLI
+Ukitumia Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Unapaswa kuona matokeo yafuatayo:
+Orodha ina `add` na `subtract`, kila moja likihitaji thamani za nambari za `a` na `b`.
+Wito hurejesha matokeo ya maandishi yenye jibu la kidhibiti `3`.
+Matokeo ya zana pia yanajumuisha hoja zilizotolewa; tumia thamani zisizo nyeti
+unapojaribu mfano huu.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Tumia `--tool-name add2` kujaribu zana isiyojulikana, au `--tool-arg a=1 c=2`
+kuacha nje hoja inayohitajika `b`. Inspector inaweza kukataa majina yasiyojulikana kabla ya kuyapeleka kwa vidhibiti;
+wito wa moja kwa moja hufikia matokeo ya `isError: true` . Hoja zisizo halali
+hurejesha hitilafu ya zana iliyo na uchunguzi wa Zod, badala ya matokeo ya
+hesabu yaliyofaulu.
 
-Endesha zana:
+Tazama [seti ya majaribio ya itifaki inayoshirikiwa](../../../tests/javascript/README.md) kwa
+ukaguzi wa mawasiliano ghafi na njia mbadala ya Inspector kutoka chanzo rasmi wakati sajili
+haina toleo lililobainishwa.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Utatuzi wa matatizo
 
-Unapaswa kuona majibu yanayofanana na:
+Ikiwa amri haiwezi kupata faili iliyojengwa au kifurushi, endesha `npm ci` na
+`npm run build` kwenye saraka hii kabla ya kujaribu tena.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Jipime uelewa wako
 
-Jaribu kujaribu zana ambayo haipo kama "add2" kwa amri hii:
+Nini hutokea mpigaji simu anapoacha hoja inayohitajika? Kithibitishaji huripoti
+hitilafu ya zana badala ya kurejesha matokeo ya hesabu.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Muhtasari
 
-Sasa unapaswa kuona ujumbe huu unaonyesha kwamba uthibitisho wako unafanya kazi:
+Sajili hufafanua zana na kuthibitisha hoja zake kabla ya kuzisambaza.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Kinachofuata
 
-Pia jaribu kutuma parameter `c` ambayo inapaswa kukataliwa na schema kama ifuatavyo:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Sasa unapaswa kuona kosa la "hoja batili":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Rudi kwenye [somo la seva ya kina](../../README.md).
 
 ---
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kuhakikisha usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatutawajibika kwa kutoelewana au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

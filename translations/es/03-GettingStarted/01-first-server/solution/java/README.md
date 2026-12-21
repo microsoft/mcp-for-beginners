@@ -100,20 +100,20 @@ MCP Inspector es una herramienta útil para interactuar con servicios MCP. Para 
 
 1. **Instala y ejecuta MCP Inspector** en una nueva ventana de terminal:
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
 2. **Accede a la interfaz web** haciendo clic en la URL que muestra la aplicación (normalmente http://localhost:6274)
 
 3. **Configura la conexión**:
-   - Establece el tipo de transporte en "Streamable HTTP"
-   - Establece la URL en el endpoint MCP del servidor en ejecución:
+   - Establece el tipo de transporte en «Streamable HTTP»
+   - Establece la URL en el endpoint MCP de tu servidor en ejecución:
      `http://127.0.0.1:8080/mcp`
-   - Haz clic en "Connect"
+   - Haz clic en «Conectar»
 
 4. **Usa las herramientas**:
-   - Haz clic en "List Tools" para ver las operaciones de calculadora disponibles
-   - Selecciona una herramienta y haz clic en "Run Tool" para ejecutar una operación
+   - Haz clic en «Listar herramientas» para ver las operaciones disponibles de la calculadora
+   - Selecciona una herramienta y haz clic en «Ejecutar herramienta» para ejecutar una operación
 
 Esta imagen histórica de Inspector 0.10.2 muestra una llamada a una herramienta. Muestra el
 transporte HTTP+SSE obsoleto, no la configuración de conexión actual indicada arriba.
@@ -125,7 +125,7 @@ transporte HTTP+SSE obsoleto, no la configuración de conexión actual indicada 
 Con el servidor en ejecución, también puedes probarlo desde la línea de comandos:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 El texto del resultado `add` es `5.00 + 3.00 = 8.00`. Otros campos de la

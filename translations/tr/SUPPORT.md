@@ -1,18 +1,18 @@
 # Destek
 
-## Sorunları nasıl bildirilir ve yardım alınır  
+## Sorun bildirme ve yardım alma  
 
-Bu proje, hataları ve özellik taleplerini takip etmek için GitHub Issues kullanmaktadır. Lütfen yeni bir sorun bildirmeden önce mevcut 
-sorunları arayarak yinelenen kayıtların önüne geçin. Yeni sorunlar için, hatanızı veya 
-özellik talebinizi yeni bir Issue olarak bildirin.
+Bu proje, hataları ve özellik isteklerini izlemek için GitHub Issues'ı kullanır. Yinelenen kayıtları önlemek için yeni sorun bildirmeden önce mevcut 
+sorunları arayın. Yeni sorunlar için hatanızı veya 
+özellik isteğinizi yeni bir Issue olarak bildirin.
 
-Bu projeyi kullanma hakkında yardım ve sorular için lütfen:
-- Uzmanların ve diğer geliştiricilerin toplandığı [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4)'u kontrol edin
-- Protokol ile ilgili sorular için [Model Context Protocol Community](https://modelcontextprotocol.io/community/) kaynaklarını kullanın
+Bu projeyi kullanmayla ilgili yardım ve sorular için lütfen:
+- Şurayı kontrol edin: [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) uzmanların ve diğer geliştiricilerin bir araya geldiği
+- Şu [Model Context Protocol Community](https://modelcontextprotocol.io/community/) protokolle ilgili sorularınız için kaynaklarını kullanın
 
 ## Microsoft Destek Politikası  
 
-Başlangıç düzeyindeki Model Context Protocol (MCP) projesi için destek, yukarıda listelenen kaynaklarla sınırlıdır.
+Yeni Başlayanlar için Model Context Protocol (MCP) projesine destek, yukarıda listelenen kaynaklarla sınırlıdır.
 
 ---
 

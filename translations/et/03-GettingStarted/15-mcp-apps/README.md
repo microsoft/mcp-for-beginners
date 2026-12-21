@@ -1,24 +1,46 @@
-# MCP rakendused
+# MCP Apps
 
-MCP rakendused on uus paradigma MCP-s. Idee on selles, et mitte ainult ei vasta tööriista kutsele andmetega, vaid pakutakse ka teavet selle kohta, kuidas nende andmetega tuleks suhelda. See tähendab, et tööriista tulemused võivad nüüd sisaldada ka kasutajaliidese infot. Miks me seda siiski tahaksime? Noh, mõtle, kuidas sa täna asju teed. Tõenäoliselt tarbid MCP serveri tulemusi, pannes selle ette mingi tüüpi esipaneeli, see on kood, mida pead kirjutama ja hooldama. Mõnikord on see see, mida soovid, kuid mõnikord oleks tore, kui saaksid tuua sisse info lõigu, mis on iseseisev ja sisaldab kõike alates andmetest kuni kasutajaliideseni.
+See õppetund käsitleb [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tase:** Edasijõudnutele; valikuline. **Planeeritud kestus:** 60–120 minutit, millele ei lisandu
+seadistamise aeg. **Eeldus:** Serveri loomine ja testimine
+[põhiõpperajal](../README.md#your-learning-path).
+
+**Valikuline õpperada:** Tutvuge
+[MRTR-i päringuga](../../05-AdvancedTopics/mcp-protocol-features/README.md) või
+naaske [õpperajale](../README.md#your-learning-path).
+
+MCP Apps võimaldab serveril pakkuda interaktiivset kasutajaliidest koos tööriista
+tulemusega. Ühilduv host saab kasutajaliidese kuvada, nii et õppija saab tulemusega
+töötada ilma eraldi kasutajaliidest loomata.
 
 ## Ülevaade
 
-See õppetund annab praktilist juhendit MCP rakenduste kohta, kuidas alustada ja kuidas integreerida neid oma olemasolevatesse veebi rakendustesse. MCP rakendused on MCP standardi väga uus täiendus.
+Selles õppetunnis tutvustatakse MCP Appsi laiendust ning näidatakse, kuidas luua ja
+proovida lihtsat rakendust ühilduvas hostis.
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks oskad sa:
+Täieliku TypeScripti näidise jaoks failis `code/typescript/my-app`, käivitage
+`npm ci` ja seejärel `npm test` sellest kataloogist. Test koostab kasutajaliidese
+ning kasutab ametlikku SDK klienti üle stdio, et kutsuda kõiki tööriistu ja lugeda kõiki
+ressursse. Näidistes kasutatakse modulaarset SDK versiooni 2.4.0, MCP Appsi laiendust 2.0.4
+ja protokolli `2026-07-28`.
 
-- Selgitada, mis on MCP rakendused.
-- Millal kasutada MCP rakendusi.
-- Ehita ja integreeri oma MCP rakendused.
+Selle õppetunni lõpuks oskate:
 
-## MCP rakendused - kuidas see töötab
+- Selgitada, mis on MCP Apps.
+- Öelda, millal MCP Appsi kasutada.
+- Luua ja integreerida oma MCP Apps-rakendusi.
 
-Idee MCP rakendustega on pakkuda vastust, mis põhimõtteliselt on komponent, mida renderdada. Sellisel komponendil võib olla nii visuaalid kui ka interaktiivsus, nagu nupu klikid, kasutaja sisend ja muud. Alustame serveripoolest ja meie MCP serverist. MCP rakenduse komponendi loomiseks pead looma tööriista ja ka rakenduse ressursi. Need kaks poolt on ühendatud resourceUri-ga.
+## MCP Apps – kuidas see töötab
 
-Siin on näide. Proovime visualiseerida, mis on kaasatud ja millised osad mida teevad:
+MCP Appsi mõte on anda vastus, mis on sisuliselt renderdatav komponent. Sellisel komponendil võib olla nii visuaalne külg kui ka interaktiivsus, näiteks nupuvajutused, kasutaja sisestatud andmed ja muu. Alustame serveripoolsest osast ja meie MCP serverist. MCP Appsi komponendi loomiseks tuleb luua nii tööriist kui ka rakenduse ressurss. Need kaks osa ühendatakse resourceUri abil. 
+Allolevad fragmendid näitavad vajalikke osi; kõigi importide, ressursside
+[registreerimise ja käivitusjuhiste jaoks kasutage](./code/typescript/README.md) täielikku näidist, mis sisaldab kõiki importimisi, ressursside
+registreerimisi ja käivitusjuhiseid.
+
+Siin on näide. Proovime kujutada, mida see hõlmab ja mis on eri osade ülesanne:
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -27,43 +49,44 @@ src/
 mcp-app.html -- the user interface
 ```
 
-See visuaal kirjeldab arhitektuuri komponendi ja selle loogika loomiseks.
+See joonis kirjeldab komponendi ja selle loogika loomise arhitektuuri.
 
 ```mermaid
 flowchart LR
-  subgraph Backend[Tagapool: MCP Server]
-    T["Registreeri tööriistad: registerAppTool()"]
-    C["Registreeri komponendi ressurss: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[Ülemveebileht]
-    H[Kõlalisrakendus]
-    IFRAME[IFrame konteiner]
-    H -->|Süsti MCP rakenduse kasutajaliides| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[Esipool: MCP rakendus sees IFrame]
-    UI["Kasutajaliides: mcp-app.html"]
-    EH["Sündmusekäsitlejad: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|Klõps käivitab serveri tööriista kutsumise| T
-  T -->|Tööriista tulemuse andmed| EH
-  EH -->|Saada sõnum ülemveebilehele| H
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
 ```
-Proovime nüüd kirjeldada vastutusalasid backend ja frontend pool.
 
-### Backend
+Kirjeldame nüüd taustaprogrammi ja kasutajaliidese vastutusalasid.
 
-Seal on kaks asja, mida peame saavutama:
+### Taustaprogramm
 
-- Registreerima tööriistad, millega soovime suhelda.
-- Määratlema komponendi.
+Siin tuleb teha kaks asja:
+
+- Registreerida tööriistad, millega soovime suhelda.
+- Määratleda komponent. 
 
 **Tööriista registreerimine**
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Seob selle tööriista selle kasutajaliidese ressursiga
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -85,16 +108,16 @@ registerAppTool(
 
 ```
 
-Ülaltoodu kood kirjeldab käitumist, kus ta avaldab tööriista nimega `get-time`. See ei võta sisendeid, kuid toodab lõpuks praeguse aja. Meil on võimalus määratleda `inputSchema` tööriistadele, kus peame suutma kasutaja sisendit vastu võtta.
+Eelnev kood kirjeldab käitumist ja avaldab tööriista nimega `get-time`. See ei võta sisendit, kuid tagastab praeguse kellaaja. Tööriistade jaoks, mis peavad saama kasutaja sisendit vastu võtta, saame määratleda ka `inputSchema` . 
 
 **Komponendi registreerimine**
 
-Samas failis peame ka komponendi registreerima:
+Samas failis tuleb registreerida ka komponent:
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// Registreeri ressurss, mis tagastab kasutajaliidese kogutud HTML/JavaScripti.
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -112,14 +135,14 @@ registerAppResource(
 );
 ```
 
-Pane tähele, kuidas mainime `resourceUri`, et ühendada komponent oma tööriistadega. Huvi pakub ka tagasikutsumine (callback), kus laadime kasutajaliidese faili ja tagastame komponendi.
+Pange tähele, et mainime `resourceUri` komponendi ja selle tööriistade ühendamiseks. Tähelepanu väärib ka tagasihelistusfunktsioon, mis laadib kasutajaliidese faili ja tagastab komponendi.
 
-### Komponendi frontend
+### Komponendi kasutajaliides
 
-Nii nagu backendil, on ka siin kaks osa:
+Nagu taustaprogrammi puhul, on ka siin kaks osa:
 
-- Puhas HTML-is kirjutatud frontend.
-- Kood, mis haldab sündmusi ja toiminguid, nt tööriistade kutsumine või sõnumite edastamine vanema aknale.
+- Puhas HTML-is kirjutatud kasutajaliides.
+- Kood, mis käsitleb sündmusi ja määrab, mida nendega teha, näiteks tööriistu kutsuda või ülemaknale sõnumeid saata.
 
 **Kasutajaliides**
 
@@ -145,49 +168,74 @@ Vaatame kasutajaliidest.
 
 **Sündmuste ühendamine**
 
-Viimane osa on sündmuse ühendamine. See tähendab, et määrame, millist osa meie kasutajaliideses on vaja sündmuse töötlejaid ja mida teha, kui sündmused käivituvad:
+Viimane osa on sündmuste ühendamine. See tähendab, et määrame, millised kasutajaliidese osad vajavad sündmusekäsitlejaid ja mida sündmuste korral teha:
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// Hangi elemendi viited
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// Loo rakenduse eksemplar
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// Töötle tööriista tulemusi serverist. Sea enne `app.connect()`, et vältida
-// esialgse tööriista tulemuse puudumist.
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// Ühenda nupu klõpsamine
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` võimaldab kasutajaliidesel serverist värskeid andmeid pärida
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// Ühendu hostiga
+// Connect to host
 app.connect();
 ```
 
-Nagu ülal näha, on see normaalne kood DOM-elementide ühendamiseks sündmustega. Tasub välja tuua kutse `callServerTool`-ile, mis kutsub lõpuks tööriista backendis.
+Nagu ülal näha, on see tavaline kood DOM-elementide sündmustega sidumiseks. Märkimist väärib kutse `callServerTool` , mis kutsub taustaprogrammis tööriista.
 
-## Kasutaja sisendiga tegelemine
+## MCP Appsi toega ja toeta hostid
 
-Nii kaugele oleme näinud komponenti, millel on nupp, mis klikkimisel kutsub tööriista. Vaatame, kas saame lisada rohkem UI elemente, näiteks sisendvälja, ja kas saame saata tööriistale argumente. Rakendame KKK funktsionaalsuse. Selle toimimise põhimõte on järgmine:
+MCP Apps on valikuline stabiilne laiendus nimega `io.modelcontextprotocol/ui`.
+Seda toetav host reklaamib laiendust igas
+`io.modelcontextprotocol/clientCapabilities` päringus. Ülevaade
+[laiendustest](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+ütleb, et väljajäetud laiendust tuleb käsitada toetamata laiendusena ning et kasutajaliidest täiustavaid
+tööriistu pakkuv server peaks siiski tagastama tähendusliku tekstisisu klientidele, kes
+kasutajaliidese laiendust ei toeta.
 
-- Peaks olema nupp ja sisend element, kuhu kasutaja kirjutab märksõna, näiteks "Shipping", et otsida. See peaks kutsuma backendis tööriista, mis otsib KKK andmetest.
-- Tool, mis toetab mainitud KKK otsingut.
+| Samm | Laiendust reklaamiv host `io.modelcontextprotocol/ui` | Ilma laienduseta host |
+| --- | --- | --- |
+| Tööriistade loetlemine | Loeb `_meta.ui.resourceUri` ja võib ressursi `ui://` eellaadida. | Näeb tavalist tööriista ega saa kasutajaliidese metaandmeid kasutada. |
+| Tööriista kutsumine | Renderdab kasutajaliidese ressursi, tavaliselt liivakastiga iframe'is, mis rakendab `_meta.ui.csp`ning edastab tulemuse sellele. | Kuvab ainult tööriista `content`tulemuse, näiteks ajastringi, mille tagastab `get-time`. |
+| Järeltegevused | Rakendus kutsub `callServerTool()` hosti kaudu. | Mudel või kasutaja kutsub tööriistu otse. |
+| Mida server võib eeldada | Ainult seda, et laiendust reklaamiti. Host võib siiski otsustada, et ei renderda seda. | Renderdamise kohta ei saa midagi eeldada. Tekstitulemus peab olema iseseisvalt arusaadav. |
 
-Lisame esmalt vajaliku toe backendis:
+Kõik selle õppetunni näidise tööriistad tagastavad tekstitulemuse, nii et need töötavad endiselt
+hostis, mis ei suuda kasutajaliidest renderdada. Näidise
+[serveritest](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) kasutab tavalist SDK klienti,
+mis ei reklaami kasutajaliidese laiendust, kutsub kõiki tööriistu ja kontrollib igas tulemuses olevat teksti.
+Hea tava on mitte panna teavet ainult kasutajaliidesesse ning
+mitte pidada protokolli toe olemasolu `2026-07-28` MCP Appsi toeks; kontrollige selle asemel reklaamitud
+laiendust.
+
+## Kasutaja sisendi käsitlemine
+
+Seni nägime nuppudega komponenti, mis kutsub nupuvajutuse korral tööriista. Vaatame, kas saame lisada rohkem kasutajaliidese elemente, näiteks sisestusvälja, ja saata tööriistale argumente. Rakendame KKK otsingu. See peaks töötama järgmiselt:
+
+- Seal peaks olema nupp ja sisestuselement, kuhu kasutaja kirjutab otsitava märksõna, näiteks „Shipping“. See peaks kutsuma taustaprogrammis tööriista, mis otsib KKK andmetest.
+- Tööriist, mis toetab kirjeldatud KKK otsingut.
+
+Lisame esmalt taustaprogrammi vajaliku toe:
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Seob selle tööriista selle kasutajaliidese ressursiga
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -214,7 +264,7 @@ registerAppTool(
   );
 ```
 
-Siin näeme, kuidas täidame `inputSchema` ja anname talle `zod` skeemi järgmiselt:
+Siin näeme, kuidas täidame `inputSchema` ja määrame sellele `zod` skeemi järgmiselt:
 
 ```typescript
 inputSchema: zod.object({
@@ -222,24 +272,27 @@ inputSchema: zod.object({
 })
 ```
 
-Ülaltoodud skeemis deklareerime, et meil on sisendparameeter nimega `query`, mis on valikuline ja millel on vaikeväärtus "shipping".
+Ülaltoodud skeemis määratleme sisendparameetri nimega `query` ning määrame, et see on valikuline ja selle vaikeväärtus on „shipping“. 
 
-Okei, liigume edasi *mcp-app.html*-i, et näha, millist kasutajaliidest peame looma:
+Olgu, liigume edasi faili *mcp-app.html* juurde, et vaadata, millise kasutajaliidese peame looma:
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Suurepärane, nüüd on meil sisendi element ja nupp. Liigume järgmise sammuna *mcp-app.ts*-i, et siduda need sündmused:
+Nähtav silt kirjeldab sisestusvälja. Järgmisena ühendame sündmused failis
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -249,49 +302,47 @@ getFaqBtn.addEventListener("click", async () => {
 });
 ```
 
-Ülaltoodud koodis:
+Ülaltoodud koodis teeme järgmist:
 
 - Loome viited interaktiivsetele kasutajaliidese elementidele.
-- Käitleme nupu klikki, et välja lugeda sisendi väärtus ja kutsume ka `app.callServerTool()` koos `name` ja `arguments`-ga, kus viimane edastab `query` väärtusena.
+- Käsitleme nupuvajutust, loeme sisestuselemendi väärtuse ja kutsume samuti `app.callServerTool()` koos parameetritega `name` ja `arguments` millest viimane edastab `query` väärtusena. 
 
-Tegelikult, kui kutsud välja `callServerTool`, saadab see sõnumi vanemaknale ja see aken kutsub lõpuks MCP serveri.
+Kui kutsute `callServerTool` siis saadetakse sõnum ülemaknale ja see omakorda kutsub MCP serveri.
 
-### Proovi järele
+### Proovige järele
 
-Proovides seda, peaksime nüüd nägema järgmist:
+Kui nüüd järele proovite, peaksite nägema järgmist:
+Need pildid illustreerivad näidet; hostide kasutajaliidesed võivad erineda.
 
-![](../../../../translated_images/et/faq.f78abe6b2cc68c83.webp)
+![KKK päringuväli laadimisteatega ja nupp „Get FAQ Response“](../../../../translated_images/et/faq.f78abe6b2cc68c83.webp)
 
-ja siin proovime sisendiga nagu "warranty"
+ja siin proovime seda sisendiga „warranty“
 
-![](../../../../translated_images/et/faq-input.3e276f1c3d7e061e.webp)
+![Garantiipäring, milles kuvatakse vastus üheaastase garantii ja serveri aja kohta](../../../../translated_images/et/faq-input.3e276f1c3d7e061e.webp)
 
-Selle koodi käivitamiseks suundu [Koodi jaotisse](./code/README.md)
+Selle koodi käivitamiseks minge jaotisse [Kood](./code/README.md)
 
 ## Testimine Visual Studio Code'is
 
-Visual Studio Code toetab suurepäraselt MCP rakendusi ja on tõenäoliselt üks lihtsamaid viise oma MCP rakenduste testimiseks. Visual Studio Code'i kasutamiseks lisa serveri kirje *mcp.json*-i nii:
+Kui näidisserver töötab, valige **Copilot** VS Code'i seansi
+sihtmärgiks. Käivitage **MCP: Add Server**, valige **HTTP**, ja sisestage
+`http://127.0.0.1:3001/mcp`. Andke serverile nimi ja seejärel valige **Global** >
+**Copilot Global**. Vaadake kõik usalduspäringud enne nõustumist üle. Teiste konfiguratsiooni sihtkohtade kohta lugege
+[konfiguratsiooni juhendist](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Paluge hostil kasutada `get-faq` ja uurige tööriistakutse üksikasju. Mudeli
+valik ja hosti kasutajaliides võivad erineda:
 
-Seejärel käivita server, sa peaksid suutma oma MCP rakendusega suhelda Chat akna kaudu, eeldades, et sul on installitud GitHub Copilot.
+![VS Code küsib luba tööriista Search FAQ käivitamiseks.](../../../../translated_images/et/vscode-run.16cbab9436499f32.webp)
 
-Seda saab käivitada ka prompti kaudu, näiteks "#get-faq":
+Näiteks võib host renderdada KKK kasutajaliidese:
 
-![Visual Studio run prompt](../../../../translated_images/et/vscode-run.16cbab9436499f32.webp)
-
-ja nagu veebibrauseri kaudu jooksutades, renderdab see sama moodi:
-
-![UI Visual Studio Code](../../../../translated_images/et/vscode-ui.f2771dcfce25ca0f.webp)
+![KKK kasutajaliides VS Code'is, kus kuvatakse garantiivastus.](../../../../translated_images/et/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Ülesanne
 
-Loo kivi-paber-käärid mäng. Sellel peaksid olema järgmised osad:
+Looge kivi-paber-käärid-mäng, mis koosneb järgmistest osadest:
 
 Kasutajaliides:
 
@@ -301,7 +352,7 @@ Kasutajaliides:
 
 Server:
 
-- peaks olema tööriist kivi-paber-käärid, mis võtab sisendiks "choice". See peaks ka renderdama arvuti valiku ja määrama võitja.
+- serveris peaks olema kivi-paber-käärid-tööriist, mis võtab sisendiks „choice“. Samuti peaks see valima arvuti käigu ja selgitama välja võitja
 
 ## Lahendus
 
@@ -309,25 +360,30 @@ Server:
 
 ## Kokkuvõte
 
-Õppisime selle uue paradigmasid, MCP rakendusi. See on uus paradigma, mis lubab MCP serveritel avaldada arvamust mitte ainult andmete kohta, vaid ka selle kohta, kuidas neid andmeid esitada.
+MCP Apps võimaldab serveril pakkuda kasutajaliidest koos andmetega. Host saab
+kuvada kasutajaliidese iframe'is ja edastada selle sõnumid serverile.
+JavaScripti ja Reacti teegid aitavad seda suhtlust hallata.
 
-Lisaks saime teada, et MCP rakendused majutatakse IFrame'is ning MCP serveritega suhtlemiseks peavad nad saatma sõnumeid vanemale veebirakendusele. Olemas on mitmeid raamistikke nii tavalise JavaScripti kui Reacti jaoks, mis muudavad selle suhtluse lihtsamaks.
+## Peamised järeldused
 
-## Olulised võtmed
+Õppisite järgmist:
 
-Siin on see, mida sa õppisid:
+- MCP Apps on uus standard, millest võib olla kasu, kui soovite pakkuda nii andmeid kui ka kasutajaliidese võimalusi.
+- Hostid saavad rakenduste kasutajaliideseid iframe'is isoleerida. Isoleerimine üksi ei
+  asenda rakenduse, selle õiguste ega hosti turvakontrollide ülevaatamist.
 
-- MCP rakendused on uus standard, mis võib olla kasulik, kui soovid saata nii andmeid kui ka kasutajaliidese funktsioone.
-- Need rakendused jooksevad turvalisuse huvides IFrame'is.
+## Kontrollige oma arusaamist
 
+Kas rakenduse paigutamine iframe'i muudab selle iseenesest usaldusväärseks? Ei. Vaadake üle
+ka rakendus, õigused, sõnumite käsitlemine ja hosti turvakontrollid.
 
-## Mis järgmine
+## Edasi
 
-- [4. peatükk](../../04-PracticalImplementation/README.md)
+Naaske [õpperajale.](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vastutühing**:
-See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüame täpsust, palun arvestage, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument selle emakeeles peaks olema autoriteetne allikas. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste ega valesti mõistmiste eest.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

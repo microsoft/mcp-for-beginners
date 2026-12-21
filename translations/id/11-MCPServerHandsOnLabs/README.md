@@ -1,160 +1,82 @@
-# 🚀 Server MCP dengan PostgreSQL - Panduan Pembelajaran Lengkap
+# Lab database dan retrieval MCP
 
-## 🧠 Gambaran Jalur Pembelajaran Integrasi Database MCP
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Panduan pembelajaran komprehensif ini mengajarkan Anda cara membangun **server Model Context Protocol (MCP)** siap produksi yang terintegrasi dengan database melalui implementasi praktis analitik ritel. Anda akan mempelajari pola kelas perusahaan termasuk **Row Level Security (RLS)**, **pencarian semantik**, **integrasi Azure AI**, dan **akses data multi-tenant**.
+Jalur opsional tingkat lanjut ini mengikuti modul 10 dan menerapkan konsep MCP sebelumnya
+dalam skenario ritel. Bangun server analitik ritel hanya-baca dengan PostgreSQL,
+keamanan tingkat baris (RLS), dan retrieval produk menggunakan Azure OpenAI di Microsoft
+Foundry. Gunakan **CPython 3.13.17**, **mcp 2.3.0**, dan, secara opsional,
+**MCP Inspector 2.18.0**.
+Dependensi [yang versinya telah ditetapkan](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) dan
+[solusi yang dapat dijalankan](./solution/README.md) merupakan bagian dari kurikulum ini.
+Generasi yang ditingkatkan dengan retrieval (RAG) menggunakan data hasil retrieval sebagai landasan bagi
+respons. Permintaan multi-putaran (MRTR) memungkinkan server meminta klien memberikan
+input yang belum ada sebelum menyelesaikan operasi.
 
-Baik Anda seorang pengembang backend, insinyur AI, atau arsitek data, panduan ini menyediakan pembelajaran terstruktur dengan contoh dunia nyata dan latihan langsung yang memandu Anda melalui server MCP berikut https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Pilih lab berikutnya
 
-## 🔗 Sumber Resmi MCP
+Ke-13 lab ini menggunakan satu aplikasi bersama; lab-lab ini bukan server terpisah. Alokasikan
+45–90 menit per lab, tidak termasuk penyiapan, unduhan, dan penyediaan layanan cloud.
+Lab-lab awal menjelaskan desain; lab berikutnya dibangun berdasarkan penyiapan dan pekerjaan
+database. Latihan cloud dan host bersifat opsional dan memerlukan layanan tambahan.
+Contoh pengajaran ini bukan sertifikasi produksi.
 
-- 📘 [Dokumentasi MCP](https://modelcontextprotocol.io/) – Tutorial rinci dan panduan pengguna
-- 📜 [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Arsitektur protokol dan referensi teknis
-- 🧑‍💻 [Repositori GitHub MCP](https://github.com/modelcontextprotocol) – SDK open-source, alat, dan contoh kode
-- 🌐 [Komunitas MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Bergabung dalam diskusi dan kontribusi komunitas
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Praktik keamanan terbaik dan mitigasi risiko
+| Pelajaran | Fokus | Sumber atau latihan |
+| --- | --- | --- |
+| [00 Pengantar](./00-Introduction/README.md) | Manfaat MCP, kebutuhan ritel, arsitektur, pola perusahaan, teknologi | Kasus bisnis dan batas kepercayaan |
+| [01 Arsitektur](./01-Architecture/README.md) | Lapisan, multitenansi, pooling, masa hidup resource, kesalahan, dan kompromi desain | `server.py`, `retail.py`, `schema.sql` |
+| [02 Keamanan](./02-Security/README.md) | RLS, identitas Azure, otorisasi, audit, pengujian, dan respons terhadap ancaman | Pemeriksaan principal, konteks lokal transaksi, desain otorisasi HTTP saat ini |
+| [03 Penyiapan](./03-Setup/README.md) | Alat, penyediaan Azure, kontainer, konektivitas, pemecahan masalah, alur kerja | Mulai dengan penyiapan luring; layanan yang dikendalikan operator bersifat opsional |
+| [04 Database](./04-Database/README.md) | Skema ritel, pgvector, RLS, data sintetis, performa, pencadangan, dan pemulihan | `schema.sql`, `seed.sql`, verifikasi database nyata |
+| [05 Server](./05-MCP-Server/README.md) | Server SDK, pooling, introspeksi, eksekusi kueri, konteks, pemeriksaan kesehatan, pengujian lokal | Resmi `MCPServer`, penemuan, komposisi stdio |
+| [06 Tool](./06-Tools/README.md) | Validasi, kueri aman, introspeksi, analitik, kesalahan, optimisasi | Lima tool yang dirutekan dan pemilihan toko MRTR |
+| [07 Pencarian](./07-Semantic-Search/README.md) | Embedding, pgvector, pencarian semantik/hibrida, optimisasi, rekomendasi | Adaptor penyedia, penyerapan data, pemeringkatan, dan tool rekomendasi |
+| [08 Pengujian](./08-Testing/README.md) | Unit/pengujian integrasi, debugging, beban realistis, pemantauan, CI | SDK luring/pengujian wire ditambah pengujian RLS langsung yang dapat dipilih |
+| [09 VS Code](./09-VS-Code/README.md) | Pengaturan host, chat, debugging, prompt, ruang kerja, dan beberapa server | Konfigurasi stdio terkini dan argumen permintaan eksplisit |
+| [10 Deployment](./10-Deployment/README.md) | Kontainer multi-tahap, Container Apps, jaringan, PostgreSQL HA, CI/CD, penskalaan, pemantauan | Kontainer stdio dan latihan deployment jarak jauh dengan gerbang; pilihan [lab dua replika](./10-Deployment/two-replicas/README.md) |
+| [11 Pemantauan](./11-Monitoring/README.md) | Application Insights, log, metrik, peringatan, dasbor, runbook | Telemetri lokal dan latihan observabilitas cloud opsional |
+| [12 Praktik terbaik](./12-Best-Practices/README.md) | Performa, penguatan keamanan, penskalaan, operasi, biaya, komunitas | Proyek akhir yang terukur dan gerbang persetujuan produksi |
 
+## Mulai di sini
 
-## 🧭 Jalur Pembelajaran Integrasi Database MCP
+**Perjalanan sebelumnya:** [modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Jika Anda sudah memiliki pengalaman setara dalam menjalankan server dan klien MCP,
+lanjutkan ke tahap opsional ini. Pengetahuan tentang Python, terminal, dasar-dasar
+SQL, dan variabel lingkungan akan berguna.
+Baca [pengantar](./00-Introduction/README.md), lalu ikuti lab
+secara berurutan. Mulailah dengan [pengujian luring](./solution/README.md#run-without-external-services)
+sebelum menyediakan apa pun. Python dan unduhan dependensi diperlukan;
+Azure, PostgreSQL, Docker, dan VS Code tidak diperlukan untuk pengujian luring.
 
-### 📚 Struktur Pembelajaran Lengkap untuk https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Aplikasi ini menyediakan operasi baca bernama dan berparameter, bukan SQL bebas
+yang ditulis model. Pelajaran tentang kueri aman tetap membahas introspeksi dan
+analitik tanpa menyiratkan bahwa filter kata kunci SQL merupakan batas keamanan.
+Pemilihan toko dilakukan secara eksplisit pada setiap pemanggilan; jika tidak ada pilihan, digunakan permintaan
+multi-putaran (MRTR), bukan status koneksi.
 
-| Lab | Topik | Deskripsi | Tautan |
-|--------|-------|-------------|------|
-| **Lab 1-3: Dasar-dasar** | | | |
-| 00 | [Pengenalan Integrasi Database MCP](./00-Introduction/README.md) | Gambaran MCP dengan integrasi database dan kasus penggunaan analitik ritel | [Mulai Di Sini](./00-Introduction/README.md) |
-| 01 | [Konsep Arsitektur Inti](./01-Architecture/README.md) | Memahami arsitektur server MCP, lapisan database, dan pola keamanan | [Pelajari](./01-Architecture/README.md) |
-| 02 | [Keamanan dan Multi-Tenancy](./02-Security/README.md) | Row Level Security, autentikasi, dan akses data multi-tenant | [Pelajari](./02-Security/README.md) |
-| 03 | [Penyiapan Lingkungan](./03-Setup/README.md) | Menyiapkan lingkungan pengembangan, Docker, sumber daya Azure | [Siapkan](./03-Setup/README.md) |
-| **Lab 4-6: Membangun Server MCP** | | | |
-| 04 | [Desain Database dan Skema](./04-Database/README.md) | Pengaturan PostgreSQL, desain skema ritel, dan data sampel | [Bangun](./04-Database/README.md) |
-| 05 | [Implementasi Server MCP](./05-MCP-Server/README.md) | Membangun server FastMCP dengan integrasi database | [Bangun](./05-MCP-Server/README.md) |
-| 06 | [Pengembangan Alat](./06-Tools/README.md) | Membuat alat kueri database dan introspeksi skema | [Bangun](./06-Tools/README.md) |
-| **Lab 7-9: Fitur Lanjutan** | | | |
-| 07 | [Integrasi Pencarian Semantik](./07-Semantic-Search/README.md) | Mengimplementasikan embedding vektor dengan Azure OpenAI dan pgvector | [Lanjutkan](./07-Semantic-Search/README.md) |
-| 08 | [Pengujian dan Debugging](./08-Testing/README.md) | Strategi pengujian, alat debugging, dan pendekatan validasi | [Uji](./08-Testing/README.md) |
-| 09 | [Integrasi VS Code](./09-VS-Code/README.md) | Mengonfigurasi integrasi VS Code MCP dan penggunaan AI Chat | [Integrasi](./09-VS-Code/README.md) |
-| **Lab 10-12: Produksi dan Praktik Terbaik** | | | |
-| 10 | [Strategi Penyebaran](./10-Deployment/README.md) | Penyebaran Docker, Azure Container Apps, dan pertimbangan skala | [Sebarkan](./10-Deployment/README.md) |
-| 11 | [Pemantauan dan Observabilitas](./11-Monitoring/README.md) | Application Insights, pencatatan, pemantauan kinerja | [Pantau](./11-Monitoring/README.md) |
-| 12 | [Praktik Terbaik dan Optimisasi](./12-Best-Practices/README.md) | Optimisasi kinerja, penguatan keamanan, dan tips produksi | [Optimalkan](./12-Best-Practices/README.md) |
+## Pilih pemeriksaan yang tepat
 
-### 💻 Apa yang Akan Anda Bangun
+Pengujian luring menjalankan **SDK resmi yang sebenarnya**, penemuan, stdio JSON-RPC,
+required `resultType`, penolakan versi, kelima tool, MRTR, validasi
+argumen, pencatatan operator stderr, serta batas penyedia database/yang diinjeksi.
+Pengujian tersebut **tidak** membuktikan RLS PostgreSQL, kualitas pemeringkatan pgvector, identitas Azure,
+ketersediaan deployment Foundry, interoperabilitas VS Code, build kontainer,
+atau infrastruktur Azure.
 
-Di akhir jalur pembelajaran ini, Anda akan membangun **Server MCP Analitik Ritel Zava** lengkap yang menampilkan:
+Pengujian database langsung hanya berjalan jika `TEST_DATABASE_URL` menunjukkan database lab yang sudah
+disediakan, diisi data awal, dan dapat dibuang. Tanpa pengaturan tersebut, pytest
+melewati pengujian langsung; gunakan database nyata untuk memeriksa RLS. Perintah pengujian default
+tidak men-deploy resource cloud, menjalankan Docker, atau menimbulkan biaya cloud.
 
-- **Database ritel multi-tabel** dengan order pelanggan, produk, dan inventaris
-- **Row Level Security** untuk isolasi data berbasis toko
-- **Pencarian produk semantik** menggunakan embedding Azure OpenAI
-- **Integrasi AI Chat VS Code** untuk kueri bahasa alami
-- **Penyebaran siap produksi** dengan Docker dan Azure
-- **Pemantauan menyeluruh** dengan Application Insights
+## Referensi resmi
 
-## 🎯 Prasyarat untuk Belajar
+- [Log perubahan revisi](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Otorisasi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Praktik terbaik keamanan](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Komunitas MCP](https://modelcontextprotocol.io/community/communication)
 
-Untuk mendapatkan hasil maksimal dari jalur pembelajaran ini, Anda harus memiliki:
-
-- **Pengalaman Pemrograman**: Familiar dengan Python (lebih disukai) atau bahasa serupa
-- **Pengetahuan Database**: Pemahaman dasar SQL dan database relasional
-- **Konsep API**: Memahami REST API dan konsep HTTP
-- **Alat Pengembangan**: Pengalaman menggunakan command line, Git, dan editor kode
-- **Dasar Cloud**: (Opsional) Pengetahuan dasar Azure atau platform cloud serupa
-- **Familiaritas Docker**: (Opsional) Memahami konsep containerisasi
-
-### Alat yang Dibutuhkan
-
-- **Docker Desktop** - Untuk menjalankan PostgreSQL dan server MCP
-- **Azure CLI** - Untuk penyebaran sumber daya cloud
-- **VS Code** - Untuk pengembangan dan integrasi MCP
-- **Git** - Untuk kontrol versi
-- **Python 3.8+** - Untuk pengembangan server MCP
-
-## 📚 Panduan Studi & Sumber Daya
-
-Jalur pembelajaran ini mencakup sumber daya lengkap untuk membantu Anda menavigasi secara efektif:
-
-### Panduan Studi
-
-Setiap lab mencakup:
-- **Tujuan pembelajaran jelas** - Apa yang akan Anda capai
-- **Instruksi langkah demi langkah** - Panduan implementasi rinci
-- **Contoh kode** - Contoh kerja dengan penjelasan
-- **Latihan** - Kesempatan praktik langsung
-- **Panduan pemecahan masalah** - Masalah umum dan solusinya
-- **Sumber tambahan** - Bacaan dan eksplorasi lebih lanjut
-
-### Pemeriksaan Prasyarat
-
-Sebelum memulai setiap lab, Anda akan menemukan:
-- **Pengetahuan yang diperlukan** - Apa yang harus Anda ketahui sebelumnya
-- **Validasi penyiapan** - Cara memverifikasi lingkungan Anda
-- **Estimasi waktu** - Perkiraan waktu penyelesaian
-- **Hasil pembelajaran** - Apa yang akan Anda ketahui setelah selesai
-
-### Jalur Pembelajaran yang Direkomendasikan
-
-Pilih jalur Anda berdasarkan tingkat pengalaman:
-
-#### 🟢 **Jalur Pemula** (Baru di MCP)
-1. Pastikan Anda telah menyelesaikan 0-10 dari [MCP untuk Pemula](https://aka.ms/mcp-for-beginners) terlebih dahulu
-2. Selesaikan lab 00-03 untuk memperkuat dasar-dasar Anda
-3. Ikuti lab 04-06 untuk praktik langsung membangun
-4. Cobalah lab 07-09 untuk penggunaan praktis
-
-#### 🟡 **Jalur Menengah** (Berpengalaman Sedikit MCP)
-1. Tinjau lab 00-01 untuk konsep khusus database
-2. Fokus pada lab 02-06 untuk implementasi
-3. Selami lab 07-12 untuk fitur lanjutan
-
-#### 🔴 **Jalur Lanjutan** (Berpengalaman dengan MCP)
-1. Baca sekilas lab 00-03 untuk konteks
-2. Fokus pada lab 04-09 untuk integrasi database
-3. Konsentrasikan pada lab 10-12 untuk penyebaran produksi
-
-## 🛠️ Cara Menggunakan Jalur Pembelajaran Ini Secara Efektif
-
-### Pembelajaran Berurutan (Direkomendasikan)
-
-Kerjakan lab secara berurutan untuk pemahaman menyeluruh:
-
-1. **Baca gambaran** - Pahami apa yang akan Anda pelajari
-2. **Periksa prasyarat** - Pastikan Anda memiliki pengetahuan yang diperlukan
-3. **Ikuti panduan langkah demi langkah** - Implementasi saat belajar
-4. **Selesaikan latihan** - Perkuat pemahaman Anda
-5. **Tinjau poin penting** - Kuatkan hasil pembelajaran
-
-### Pembelajaran Terfokus
-
-Jika Anda membutuhkan keterampilan khusus:
-
-- **Integrasi Database**: Fokus pada lab 04-06
-- **Implementasi Keamanan**: Konsentrasikan pada lab 02, 08, 12
-- **AI/Pencarian Semantik**: Selami lab 07
-- **Penyebaran Produksi**: Pelajari lab 10-12
-
-### Latihan Praktis
-
-Setiap lab mencakup:
-- **Contoh kode yang bekerja** - Salin, modifikasi, dan bereksperimen
-- **Skenario dunia nyata** - Kasus penggunaan analitik ritel praktis
-- **Kompleksitas bertahap** - Membangun dari sederhana ke lanjutan
-- **Langkah validasi** - Verifikasi implementasi Anda berhasil
-
-## 🌟 Komunitas dan Dukungan
-
-### Dapatkan Bantuan
-
-- **Azure AI Discord**: [Bergabung untuk dukungan ahli](https://discord.com/invite/ByRwuEEgH4)
-- **Repo GitHub dan Contoh Implementasi**: [Contoh Penyebaran dan Sumber Daya](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **Komunitas MCP**: [Bergabung dalam diskusi MCP yang lebih luas](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Siap Memulai?
-
-Mulailah perjalanan Anda dengan **[Lab 00: Pengenalan Integrasi Database MCP](./00-Introduction/README.md)**
-
----
-
-*Kuasi membangun server MCP siap produksi dengan integrasi database melalui pengalaman pembelajaran langsung dan komprehensif ini.*
+Setelah proyek akhir, lanjutkan ke [modul 12](../12-tooling/README.md).
 
 ---
 

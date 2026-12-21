@@ -1,224 +1,119 @@
-# Scalability at Mataas na Pagganap ng MCP
+# I-scale ang isang stateless na MCP application
 
-Para sa mga enterprise deployment, madalas kailangang hawakan ng mga implementasyon ng MCP ang mataas na dami ng mga kahilingan na may minimal na latency.
+Nilalayon ng araling ito ang [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gumagamit ang mga mapapatakbong halimbawa ng Python **3.13.17**, `mcp` **2.3.0**, at ng
+[mga naka-pin na dependency ng module](../../../../05-AdvancedTopics/requirements.txt).
 
-## Panimula
+**Yugto 5 · Advanced · Tinatayang 60–120 minuto**, hindi kasama ang pag-setup, mga download,
+at paglalaan ng cloud. Kumpletuhin ang [Module 09](../../09-CaseStudy/README.md)
+at ihanda ang [lokal na kapaligiran sa pagsubok](../README.md#run-and-validate).
+Pinapataas ng pag-scale ang kapasidad sa pamamagitan ng pagdaragdag ng mga resource o kopya ng serbisyo (mga replica).
+Halimbawa, ang p95 latency ay ang oras ng pagtugon kung kailan o bago nito natapos ang 95% ng mga
+sinukat na request.
+Oras ng bisa (TTL) ang tagal kung kailan maaaring gamitin muli ang naka-cache na resulta.
+Maaaring ulitin ang isang idempotent na operasyon nang hindi nagdudulot ng karagdagang epekto.
+Mga event na ipinadala ng server (SSE) nagdadala ng mga event ng server sa HTTP. Ang JSON-RPC ang
+format ng mensaheng ginagamit para sa mga request at tugon.
 
-Sa araling ito, tatalakayin natin ang mga estratehiya para sa pag-scale ng mga MCP server upang mahusay na maproseso ang malalaking workload. Sasaklawin natin ang horizontal at vertical scaling, pag-optimize ng mga resources, at distributed architectures.
+## Mga layunin sa pagkatuto
 
-## Mga Layunin sa Pagkatuto
+- I-scale ang mga replica nang hindi umaasa sa estado ng koneksyon ng MCP.
+- Limitahan ang CPU, I/O, concurrency, at gastos sa provider.
+- Gumamit ng mga pahiwatig sa cache nang hindi lumalampas sa mga hangganan ng awtorisasyon.
+- Magdisenyo ng pangangasiwa sa mga pagkabigo at sukatin ang throughput at tail latency.
 
-Sa pagtatapos ng araling ito, magagawa mong:
+## Magsimula sa aktuwal na protocol
 
-- Magpatupad ng horizontal scaling gamit ang load balancing at distributed caching.
-- I-optimize ang mga MCP server para sa vertical scaling at pamamahala ng resources.
-- Magdisenyo ng distributed MCP architectures para sa mataas na availability at fault tolerance.
-- Gamitin ang mga advanced na tools at teknik para sa performance monitoring at optimization.
-- I-apply ang mga pinakamahusay na kasanayan para sa pag-scale ng mga MCP server sa production environment.
+Gamitin ang [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)na file. Naglalantad ito ng arithmetic
+tool, gumagamit ng Streamable HTTP, at
+nagbibigkis lamang sa loopback at nagsasagawa ng mga pagsusuri sa Host at Origin.
 
-## Mga Estratehiya sa Scalability
+Mula sa `05-AdvancedTopics`:
 
-May ilang mga estratehiya upang epektibong ma-scale ang mga MCP server:
-
-- **Horizontal Scaling**: Mag-deploy ng maraming instance ng MCP server sa likod ng load balancer upang pantay-pantay na maipamahagi ang mga papasok na kahilingan.
-- **Vertical Scaling**: I-optimize ang isang MCP server instance upang makaproseso ng mas maraming kahilingan sa pamamagitan ng pagdagdag ng resources (CPU, memory) at pag-aayos ng mga configuration.
-- **Resource Optimization**: Gumamit ng mga epektibong algorithm, caching, at asynchronous processing upang mabawasan ang paggamit ng resources at mapabuti ang oras ng tugon.
-- **Distributed Architecture**: Magpatupad ng distributed system kung saan maraming MCP nodes ang nagtutulungan, naghahati ng load at nagbibigay ng redundancy.
-
-## Horizontal Scaling
-
-Ang horizontal scaling ay kinabibilangan ng pag-deploy ng maraming instance ng MCP server at paggamit ng load balancer upang ipamahagi ang mga papasok na kahilingan. Pinapayagan ka nitong hawakan ang mas maraming kahilingan nang sabay-sabay at nagbibigay ng fault tolerance.
-
-Tingnan natin ang isang halimbawa kung paano i-configure ang horizontal scaling at MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-Sa naunang code ay:
+Nakikinig ang server sa `http://127.0.0.1:8000` at patuloy na tumatakbo hanggang
+pindutin mo ang Ctrl+C. Hindi sapat na patunay ng pag-scale ang basta tumatakbo lang ang proseso. Kung ginagamit na ang
+port, ihinto ang ibang lokal na serbisyo o pumili ng bakanteng port sa
+kopya ng halimbawa bago subukang muli.
 
-- Nakapag-configure tayo ng distributed cache gamit ang Redis para i-store ang session state at tool data.
-- Na-enable ang distributed caching sa MCP server configuration.
-- Nairehistro ang isang high-performance tool na maaaring gamitin sa maraming MCP instance.
+Isa itong lokal na fixture para sa **pampublikong datos**, hindi isang deployment na may pagpapatotoo.
+Para sa mga protektadong workload, magsimula sa
+[halimbawa ng OAuth](../mcp-oauth2-demo/README.md) at
+[mga kinakailangan sa seguridad](../mcp-security/README.md) bago maglantad ng serbisyo.
 
----
+## Pahalang at patayong pag-scale
 
-## Vertical Scaling at Pag-optimize ng Resources
+Dala ng bawat kasalukuyang request ang bersyon ng protocol at mga kakayahan ng client;
+walang initialization handshake o `Mcp-Session-Id`. Maaaring maghatid ng magkakahiwalay na request ang mga stateless na
+replica. Hindi nangangahulugan ang discovery ng paglikha ng sticky session,
+at hindi nag-iiba ang mga listahan ng catalog batay sa koneksyon.
 
-Ang vertical scaling ay nakatuon sa pag-optimize ng isang MCP server instance upang mas mahusay na makaproseso ng mas maraming kahilingan. Maaari itong makamit sa pamamagitan ng pag-aayos ng mga configuration, paggamit ng epektibong algorithm, at mahusay na pamamahala ng resources. Halimbawa, maaari mong i-adjust ang thread pools, request timeouts, at memory limits upang mapabuti ang performance.
+Panatilihin ang estado ng application sa isang awtorisadong shared service, na tinutukoy gamit ang
+mga handle na tahasang nilikha ng server. Sadyang iniimbak ng
+[context fixture](../../../../05-AdvancedTopics/samples/advanced_server.py) ang maiikling-buhay nitong
+handle sa iisang proseso: ipinapakita nito ang pagmamay-ari at pag-expire,
+**hindi** isang distributed store. Kung ililipat ito sa likod ng load balancer nang
+hindi pinapalitan ang imbakan, hindi magiging available ang mga handle sa ibang replica.
 
-Tingnan natin ang isang halimbawa kung paano i-optimize ang isang MCP server para sa vertical scaling at resource management.
+Para sa vertical scaling, muling gamitin ang mga koneksyon ng provider, gawing cancellation-aware ang I/O,
+iwasang harangan ang event loop, at limitahan ang trabahong ginagawa sa bawat tawag. Muling ginagamit ng search server
+ang iisang HTTP client; `stream_observations` tumatanggap lamang ito ng 1–10 record.
+Gumamit ng limitadong worker pool para sa trabahong mabigat sa CPU sa halip na lumikha ng walang limitasyong
+mga task.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## Pag-cache
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+Kasama sa discovery, mga listahan, at pagbabasa ng resource ang `ttlMs` at `cacheScope`.
+Sundin ang zero TTL at ang pagkakaiba ng pampubliko at pribadong datos sa cache.
+Dapat isama ng mga cache key para sa protektadong content ang konteksto ng awtorisasyon at
+ang mga nauugnay na parameter; hindi sapat ang iisang shared URI.
+
+Ibalik ang mga tool sa pare-parehong pagkakasunod-sunod at sadyang pawalang-bisa ang naka-cache na datos.
+Huwag kailanman i-cache bilang walang laman na matagumpay na resulta ang timeout mula sa upstream o pagkabigo sa awtorisasyon.
+Sundin ang pagiging bago ng datos at mga limitasyon sa paglilisensya ng provider.
+
+## Pagiging maaasahan at observability
+
+Magtakda ng mga end-to-end na deadline at timeout para sa bawat provider. Limitahan ang mga retry, magdagdag ng jitter
+kung naaangkop, at hingin ang idempotency ng application para sa mga inuulit na side
+effect. Hindi patunay ang naputol na tugon na hindi naisagawa ang isang operasyon.
+Hindi bahagi ng kasalukuyang transport ang mga SSE event ID at `Last-Event-ID` muling paghahatid;
+muling ipadala ang angkop na request gamit ang bagong JSON-RPC ID.
+
+Sukatin ang rate ng request, rate ng error, lalim ng pila, paggamit ng resource, at p50/p95/p99
+latency. Huwag isama sa telemetry ang mga token at pribadong datos ng tool. Ihiwalay ang
+mga pagkabigo sa pagtanggap, pagkabigo ng provider, at mga error sa protocol.
+
+## Pagsubok at ebidensya
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-Sa naunang code ay:
+Mga pagsusuring pang-andar ang mga ito, hindi benchmark ng kapasidad. Magdisenyo ng load test
+na may nakapirming workload, limitasyon sa concurrency, target na latency, at badyet para sa mga pagkabigo.
+Patakbuhin ito sa dalawang protektadong replica at isang shared context store. Hindi naitatatag ng mga lokal na
+pagsusuri ang distributed load, autoscaling, o cloud failover; kailangan ng mga iyon ng
+na-provision na deployment at mga sukat.
 
-- Nakapag-configure tayo ng thread pool na may tamang bilang ng mga thread base sa bilang ng mga available na processor.
-- Naitakda ang mga resource constraints tulad ng maximum request size, maximum concurrent requests, at request timeout.
-- Gumamit ng backpressure strategy upang maayos na harapin ang mga sitwasyon ng overload.
+## Suriin at balikan
 
----
-
-## Distributed Architecture
-
-Ang distributed architectures ay kinabibilangan ng maraming MCP nodes na nagtutulungan upang hawakan ang mga kahilingan, magbahagi ng resources, at magbigay ng redundancy. Pinapalakas nito ang scalability at fault tolerance sa pamamagitan ng komunikasyon at koordinasyon ng mga nodes sa isang distributed system.
-
-Tingnan natin ang isang halimbawa kung paano magpatupad ng distributed MCP server architecture gamit ang Redis para sa koordinasyon.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-Sa naunang code ay:
-
-- Nakagawa tayo ng distributed MCP server na nagrerehistro sa isang Redis instance para sa koordinasyon.
-- Nagpatupad ng heartbeat mechanism upang i-update ang status at load ng node sa Redis.
-- Nirehistro ang mga tool na maaaring i-specialize base sa node ID, na nagpapahintulot sa load distribution sa mga nodes.
-- Nagbigay ng shutdown method para linisin ang mga resources at i-deregister ang node mula sa cluster.
-- Gumamit ng asynchronous programming upang mahusay na hawakan ang mga kahilingan at mapanatili ang responsiveness.
-- Ginamit ang Redis para sa koordinasyon at pamamahala ng estado sa mga distributed nodes.
-
----
+Ligtas bang magbahagi ang dalawang replica ng mga context handle ng fixture na ito ayon sa pagkakasulat? Hindi.
+Nasa iisang proseso ang mga handle. Kailangan ng deployment na may maraming replica ng isang
+awtorisadong shared store, mga pagsusuri sa bawat paggamit, at pagsukat ng kapasidad sa halip na
+ipagpalagay na naitatakda ng mga functional test ang target na throughput.
 
 ## Ano ang susunod
 
-- [5.8 Security](../mcp-security/README.md)
+**Nakaraan:** [direktang tumawag sa isang modelo](../mcp-sampling/README.md) ·
+**Susunod:** [seguridad](../mcp-security/README.md).
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

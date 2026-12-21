@@ -1,51 +1,100 @@
 # AGENTS.md
 
-## Proje Genel Bakış
+## Projeye Genel Bakış
 
-**Yeni Başlayanlar için MCP**, Model Context Protocol (MCP) - AI modelleri ile istemci uygulamalar arasındaki etkileşimler için standart bir çerçeve olan MCP'yi öğrenmek için açık kaynaklı bir eğitim müfredatıdır. Bu depo, birden çok programlama dilinde pratik kod örnekleriyle kapsamlı öğrenme malzemeleri sunar.
+**MCP for Beginners** Model Context Protocol'ü öğrenmeye yönelik açık kaynaklı bir eğitim müfredatıdır (MCP) - yapay zekâ modelleri ile istemci uygulamaları arasındaki etkileşimler için standartlaştırılmış bir çerçeve. Bu depo, birden fazla programlama dilinde uygulamalı kod örnekleri içeren kapsamlı öğrenme materyalleri sunar.
 
 ### Temel Teknolojiler
 
 - **Programlama Dilleri**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Çerçeveler ve SDK'lar**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Modüler MCP SDK'sı (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, eski adıyla FastMCP) Python için
   - LangChain4j (Java)
-- **Veritabanları**: pgvector eklentili PostgreSQL
-- **Bulut Platformları**: Azure (Container Apps, OpenAI, İçerik Güvenliği, Application Insights)
-- **Yapı Araçları**: npm, Maven, pip, Cargo
-- **Dokümantasyon**: Otomatik çok dilli çeviri ile Markdown (48+ dil)
+- **Veritabanları**: pgvector uzantılı PostgreSQL
+- **Bulut Platformları**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
+- **Derleme Araçları**: npm, Maven, pip, Cargo
+- **Belgelendirme**: Otomatik çok dilli çeviri içeren Markdown (48'den fazla dil)
 
 ### Mimari
 
-- **11 Temel Modül (00-11)**: Temel konulardan ileri seviyelere sıralı öğrenme yolu
-- **Uygulamalı Laboratuvarlar**: Birden çok dilde tam çözüm kodlu pratik egzersizler
-- **Örnek Projeler**: Çalışan MCP sunucu ve istemci uygulamaları
-- **Çeviri Sistemi**: Çok dil desteği için otomatik GitHub Actions iş akışı
-- **Görsel Varlıklar**: Çevrilmiş sürümleri ile merkezi resim dizini
+- **13 müfredat modülü (00-12)**: Temel bilgilerden ileri konulara uzanan sıralı öğrenme yolu
+- **Uygulamalı Laboratuvarlar**: Birden fazla dilde eksiksiz çözüm kodu içeren pratik alıştırmalar
+- **Örnek Projeler**: Çalışan MCP sunucusu ve istemcisi uygulamaları
+- **Çeviri Sistemi**: Çok dilli destek için otomatik GitHub Actions iş akışı
+- **Görsel Varlıklar**: Çevrilmiş sürümleri içeren merkezi görsel dizini
+
+## Mevcut MCP sürümleri
+
+Kontrol tarihi **2026-12-04 (UTC)** aşağıdaki resmî kaynaklara göre. Bunlar, her örneğin zaten taşındığı iddiası değil,
+geçiş hedefleridir.
+Şartname açılış sayfası ve yayımlanmış sürümlerin eksiksiz geçmişi
+her ikisi de **2026-07-28** en son kararlı sürüm olduğunu belirtiyor. Bir
+taslak sürümü veya sürüm adayını hedeflemeyin.
+
+| Bileşen | Hedef sürüm | Protokol desteği veya çalışma zamanı ilkesi | Resmî kaynak |
+|---|---|---|---|
+| MCP şartnamesi | `2026-07-28` | Mevcut kararlı revizyon | [Şartname](https://modelcontextprotocol.io/specification/2026-07-28), [sürümleri](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [değişiklik günlüğü](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK'sı (`mcp`) | `2.3.0` | Güncel `MCPServer` API'sini kullanın ve hedef protokolü doğrulayın | [Sürüm](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK'sı | `2.4.0` | Modüler istemci, sunucu ve çekirdek paketleri kullanın; yeni örneklerde eski bağdaştırıcıyı kullanmayın | [Sürüm](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node bağdaştırıcısı | `2.1.2` | Bağdaştırıcı sürümlerinin kendi sürüm dizileri vardır | [SDK paket sürümleri](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK'sı (`ModelContextProtocol`) | `2.4.1` | Yalnızca paket sürümünü değil, modern keşif ve istek başına anlaşmayı da doğrulayın; 2.4.1 (2026-12-04) açıklamalı içerik serileştirmesini düzeltir, kullanıcı tanımlı özellikleri null olarak yazar ve örneklemedeki çift base64 sorununu giderir; Tasks uzantısı ayrı bir `ModelContextProtocol.Extensions.Tasks` 2.4.1 paketidir (tam sürüm bağımlılığı) | [Sürüm](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK'sı | `2.2.0` | kullanın `io.modelcontextprotocol.modern`; eski API hedef değildir | [Sürüm](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Açıkça seçin `MODERN` ; eski bir varsayılan, uyumluluğu kanıtlamaz | [Sürüm](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK'sı (`rmcp`) | `3.12.1` | API'yi taşıdıktan sonra hedef protokol davranışını doğrulayın | [Sürüm](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go gerekirse Go SDK'sı | `1.9.0` | Hedef revizyonu destekler; derse özgü bir gerekçe olmadan başka bir dil eklemeyin | [Sürüm](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Daha eski bir paket yansısının varsayılanı yerine bu kararlı sürümü kullanın | [Sürüm](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Üst proje uyumluluk test paketi | `0.2.0-alpha.12` (işleme `c37eec888e1c6ff140af79987a40008548b7cc5f`) | sabitlenmiştir [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); beklenen başarısızlıklar temel çizgiye alınmıştır [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Ön sürüm etiketi: npm `latest` etiketi (`0.1.16`) öncesine aittir `2026-07-28` ve bu sürüm için gereksinim kümesi yoktur. Bunu kapsayan kararlı bir sürüm yayımlandığında yeniden sabitleyin `2026-07-28` | [Uyumluluk deposu](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Kontrol edilen en yeni LTS sürümü; örnek yönergelerinde ve CI'da aynı hedefi kullanın | [Sürüm dizini](https://nodejs.org/dist/index.json) |
+| .NET SDK'sı / çalışma zamanı | `10.0.404` / `10.0.15` | Geçerli etkin LTS kanalı; hedef `net10.0` | [Sürüm meta verileri](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | En yeni LTS Java ailesi 25'tir | [LTS aileleri](https://api.adoptium.net/v3/info/available_releases), [sürümü](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Örneklerin tekrarlanabilir doğrulaması için seçilen desteklenen CPython sürümü; 3.13'ün en yeni ikincil sürüm olduğu iddiası değildir | [Windows sürümleri](https://www.python.org/downloads/windows/), [sürümü](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Kontrol edilen güncel kararlı derleyici | [Kararlı kanal bildirimi](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Her güncel ders ve örnek README'si şunu belirtmelidir:
+
+> Bu dersin hedefi [MCP şartnamesi 2026-07-28'dir](https://modelcontextprotocol.io/specification/2026-07-28).
+
+kullanın [revizyon değişiklik günlüğünü](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+geçiş kontrol listesi olarak kullanın. Yalnızca SDK'yı yükseltmek yeterli değildir:
+`server/discover`, istek meta verilerini, `resultType`, sürüm hatalarını ve örneğin sunduğu her
+özelliği deneyin. Örnekleri yükseltin veya değiştirin;
+eski protokol davranışını güncelmiş gibi sunmayın. Kaçınılmaz engelleri görünür tutun ve
+yürütülmemiş kontrolleri **DOĞRULANMADI** olarak gerekçeleriyle işaretleyin.
+
+MCP Inspector'da başarılı bir çağrı, başarılı bir paket geri yükleme ve başarılı bir
+üst proje uyumluluk senaryosu üç farklı soruyu yanıtlar: "bu eş çağrıya yanıt
+veriyor mu?", "bu paketler çözümleniyor mu?" ve "bu
+uygulama bu senaryonun kontrollerini karşılıyor mu?". Birini diğerinin
+kanıtı olarak sunmayın.
+
+**Denetim geçmişi:** Önceki tarihli denetimler ve fark analizleri izlenebilirlik amacıyla geçmişte kalır. Daha yeni bir denetim veya bu tablo eski bir
+kayıtla çeliştiğinde, daha yeni tarihli kaynak eski kaynağın yerini alır. Eski bir denetime atıfta bulunan bir
+sayfayı güncellerken, önceki kaydı silmek yerine bunu açıkça belirtin.
+sayfa.
 
 ## Kurulum Komutları
 
-Bu, belge odaklı bir depodur. Çoğu kurulum bireysel örnek projeler ve laboratuvarlar içinde gerçekleşir.
+Bu, belgelendirme odaklı bir depodur. Kurulum işlemlerinin çoğu ayrı örnek projelerde ve laboratuvarlarda yapılır.
 
 ### Depo Kurulumu
 
 ```bash
-# Depoyu klonla
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
 ### Örnek Projelerle Çalışma
 
-Örnek projeler aşağıdaki konumlardadır:
-- `03-GettingStarted/samples/` - Dil spesifik örnekler
-- `03-GettingStarted/01-first-server/solution/` - İlk sunucu uygulamaları
-- `03-GettingStarted/02-client/solution/` - İstemci uygulamaları
-- `11-MCPServerHandsOnLabs/` - Kapsamlı veritabanı entegrasyon laboratuvarları
+Örnek projeler şu konumlarda bulunur:
+- `03-GettingStarted/samples/` Dile özgü örnekler
+- `03-GettingStarted/01-first-server/solution/` İlk sunucu uygulamaları
+- `03-GettingStarted/02-client/solution/` İstemci uygulamaları
+- `11-MCPServerHandsOnLabs/` Kapsamlı veritabanı entegrasyonu laboratuvarları
 
-Her örnek projenin kendi kurulum talimatları vardır:
+Her örnek projenin kendi kurulum yönergeleri vardır:
 
 #### TypeScript/JavaScript Projeleri
 ```bash
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# veya
+# or
 pip install -e .
 python main.py
 ```
@@ -72,40 +121,40 @@ mvn spring-boot:run
 
 ## Geliştirme İş Akışı
 
-### MCP 7-28 Hazırlığı
+### MCP 7-28 Hazırlık Durumu
 
 #### Depo hazırlık kontrol listesi
 
-- [x] **Yeni katılımcılar için netlik**: Bu dosya depo amacını,
+- [x] **Yeni katkıda bulunanlar için açıklık**: Bu dosya deponun amacını,
   yapısını, katkı kurallarını ve örnek kurulum yollarını tanımlar.
-- [x] **Tam bayraklar ile build/test/lint komutları**:
-  - Depo dokümantasyonu lint:
+- [x] **Derleme/test/komutlarını tam bayraklarıyla birlikte lint etme**:
+  - Depo belgeleri lint denetimi:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Depo doküman link kalıbı denetimi:
+  - Depo belgelerindeki bağlantı kalıbı denetimi:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - TypeScript örnek doğrulaması:
+  - TypeScript örneği doğrulaması:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Python örnek doğrulaması:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Java örnek doğrulaması:
+  - Python örneği doğrulaması:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Java örneği doğrulaması:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **MCP aracı olabilecek gerçekçi bir iş akışı**:
+- [x] **MCP aracına dönüştürülebilecek gerçekçi bir iş akışı**:
   `validate_curriculum_change`
-- [x] **Girdi/çıktılar açıkça belirtilmiş** (aşağıdaki spesifikasyona bakınız).
-- [x] **İzinler ve hata modları belgelenmiş** (aşağıdaki spesifikasyona bakınız).
-- [x] **CI test edilebilirliği açık** (deterministik komutlar, açık
-  çıkış kodları ve makine tarafından okunabilir çıktılar).
+- [x] **Girdiler/ve çıktılar açıkça belirtilmiş** (aşağıdaki şartnameye bakın).
+- [x] **İzinler ve hata durumları belgelenmiş** (aşağıdaki şartnameye bakın).
+- [x] **CI'da test edilebilirlik açıkça belirtilmiş** (belirleyici komutlar, açıkça belirtilen
+  çıkış kodları ve makinece okunabilir çıktılar).
 
-#### Aday MCP araç iş akışı: `validate_curriculum_change`
+#### Aday MCP aracı iş akışı: `validate_curriculum_change`
 
 ##### Amaç
 
-Müfredat dokümantasyonu değişikliklerinin ve temsilci örnek kodların
-birleşim öncesi sağlığını doğrulamak.
+Müfredat belgelerindeki değişiklikleri ve örnek kodların temsili
+birleşme öncesi sağlık durumunu doğrulamak.
 
 ##### Girdiler
 
-- `changed_paths: string[]` (zorunlu) - PR'de değişen göreli yollar.
+- `changed_paths: string[]` (gerekli) - PR'da değiştirilen göreli yollar.
 - `run_docs_lint: boolean` (varsayılan `true`)
 - `run_links_audit: boolean` (varsayılan `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
@@ -121,105 +170,105 @@ birleşim öncesi sağlığını doğrulamak.
 
 ##### İzinler
 
-- Sadece çalışma alanı dosyalarını okuyup araç tarafından oluşturulan çıktı dosyalarını yazmak (örneğin lint
-  raporları, test logları); `translations/` veya
-  `translated_images/` dizinlerine yazma yok.
-- Yerel shell komutlarını çalıştırmak.
-- Paket geri yükleme için isteğe bağlı ağ erişimi (`npm ci`,
-  `python -m pip install`, `mvn` bağımlılık çözme).
-- `translations/` veya
-  `translated_images/` dizinlerini itme, birleştirme veya değiştirme izni yok.
+- Çalışma alanındaki dosyaları okuma ve araç tarafından oluşturulan çıktıları yazma (ör. lint
+  raporları, test günlükleri) yalnızca; şuralara yazma yoktur: `translations/` veya
+  `translated_images/`.
+- Yerel kabuk komutlarını yürütme.
+- Yalnızca paket geri yükleme için isteğe bağlı ağ erişimi (`npm ci`,
+  `python -m pip install`, `mvn` bağımlılık çözümleme).
+- Şuraya gönderme, birleştirme veya değiştirme izni yoktur: `translations/` veya
+  `translated_images/`.
 
-##### Hata modları
+##### Hata durumları
 
 - `E_NO_INPUT_PATHS`: `changed_paths` boş.
-- `E_INVALID_PATH`: giriş yolu depo kökünün dışına çıkıyor.
-- `E_LINT_FAILED`: markdown lint sıfır olmayan çıkış verdi.
-- `E_LINK_AUDIT_FAILED`: link denetimi komutu sıfır olmayan çıkış verdi.
-- `E_SAMPLE_TEST_FAILED`: örnek test/derleme sıfır olmayan çıkış verdi.
-- `E_TIMEOUT`: komut ayarlanmış zaman aşımını aştı.
+- `E_INVALID_PATH`: girdi yolu depo kökünün dışına çıkar.
+- `E_LINT_FAILED`: Markdown lint komutu sıfır olmayan çıkış koduyla sonlanır.
+- `E_LINK_AUDIT_FAILED`: bağlantı denetimi komutu sıfır olmayan çıkış koduyla sonlanır.
+- `E_SAMPLE_TEST_FAILED`: örnek testi/derlemesi sıfır olmayan çıkış koduyla sonlanır.
+- `E_TIMEOUT`: komut, yapılandırılmış zaman aşımı süresini aştı.
 
 ##### Önerilen CI sözleşmesi
 
-Doğrulamayı otomatikleştirmek için, şu ayarlarda bir CI işi yapılandırın:
+Doğrulamayı otomatikleştirmek için şu işlemleri yapan bir CI işi yapılandırın:
 
-- `*.md`, örnek kod veya bu dosyayı etkileyen pull requestlerde tetiklenir.
+- Şunları etkileyen çekme isteklerinde tetiklenir: `*.md`, örnek kod veya bu dosya.
 - Yukarıda listelenen tam komutları çalıştırır.
-- Logları çıktı olarak saklar.
-- Herhangi bir sıfır olmayan çıkış kodunda işi başarısız kılar.
+- Günlükleri yapıt olarak saklar.
+- Sıfır olmayan her çıkış kodunda işi başarısız kılar.
 
-#### Bu repodan bir MCP sunucusu yayımlarsanız
+#### Bu depodan bir MCP sunucusu yayımlıyorsanız
 
-- [ ] MCP 7-28 taslak değişiklik günlüğünü okuyun:
-  <https://modelcontextprotocol.io/specification/draft/changelog>
-- [ ] Sunucunuzu SDK beta sürümlerine karşı çalıştırın:
-  <https://blog.modelcontextprotocol.io/posts/sdk-betas-2026-07-28/>
-- [ ] Oturum ve el sıkışma varsayımlarını kaldırın; her isteği
-  kendi başına bağımsız ele alın:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#a-stateless-protocol>
-- [ ] Ham HTTP istekleri için `Mcp-Method` ve `Mcp-Name` başlıklarını gönderin:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#routable-cacheable-traceable>
-- [ ] Sert kodlanmış hata kodlarını denetleyin (`missing resource` `-32002` 'den `-32602`'ye taşındı).
-- [ ] Kullanımdan kaldırılan kökler, örnekleme ve
-  kayıt için bayrak işaretleyin ve göç planlayın:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated>
-- [ ] Deneysel `2025-11-25` Görevler (Tasks) API'sinden geçiş yapın:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#tasks-graduates-to-an-extension>
-- [ ] OAuth ve OpenID Connect sertleştirmesi için yetkilendirmeyi gözden geçirin:
-  <https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#authorization-hardening>
+- [ ] En son MCP'yi okuyun `2026-07-28` değişiklik günlüğü:
+  <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
+- [ ] Seçilen SDK sürümünün MCP'yi desteklediğini doğrulayın `2026-07-28`:
+  <https://modelcontextprotocol.io/docs/sdk>
+- [ ] Oturum ve el sıkışma varsayımlarını kaldırın; her isteği kendi içinde
+  bağımsız kabul edin:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
+- [ ] Gönderin `Mcp-Method` ve `Mcp-Name` ham HTTP istekleri için üstbilgiler:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
+- [ ] Eksik bir kaynak için Invalid Params döndürün (`-32602`) .
+- [ ] Kullanımdan kaldırılan Roots, Sampling, Logging ve Dynamic Client Registration özelliklerini
+  taşıyın:
+  <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
+- [ ] Eski deneysel çekirdek API yerine Tasks uzantısını kullanın:
+  <https://modelcontextprotocol.io/extensions/tasks>
+- [ ] OAuth ve OpenID Connect sağlamlaştırması için yetkilendirmeyi gözden geçirin:
+  <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
-### Dokümantasyon Yapısı
+### Belgelendirme Yapısı
 
-- **Modüller 00-11**: Sıralı sırayla temel müfredat içeriği
-- **translations/**: Dil spesifik sürümler (otomatik oluşturuluyor, doğrudan düzenlemeyin)
-- **translated_images/**: Yerelleştirilmiş resim sürümleri (otomatik oluşturuluyor)
-- **images/**: Kaynak resimler ve diyagramlar
+- **00-12 modülleri**: Sıralı temel müfredat içeriği (12. modül `12-tooling`)
+- **çeviriler/**: Dile özgü sürümler (otomatik oluşturulur, doğrudan düzenlemeyin)
+- **translated_images/**: Yerelleştirilmiş görsel sürümleri (otomatik oluşturulur)
+- **görseller/**: Kaynak görseller ve diyagramlar
 
-### Dokümantasyon Değişiklikleri Yapma
+### Belgelendirme Değişiklikleri Yapma
 
-1. Sadece kök modül dizinlerindeki (00-11) İngilizce markdown dosyalarını düzenleyin
-2. Gerekirse `images/` dizinindeki resimleri güncelleyin
-3. co-op-translator GitHub Action otomatik olarak çeviriler oluşturacaktır
-4. Ana dala push edildiğinde çeviriler yeniden oluşturulur
+1. Yalnızca kök modül dizinlerindeki İngilizce Markdown dosyalarını düzenleyin (00-12)
+2. Gerekirse görselleri `images/` dizininde güncelleyin
+3. co-op-translator GitHub Action çevirileri otomatik olarak oluşturur
+4. Çeviriler main dalına gönderim yapıldığında yeniden oluşturulur
 
 ### Çevirilerle Çalışma
 
 - **Otomatik Çeviri**: GitHub Actions iş akışı tüm çevirileri yönetir
-- `translations/` dizinindeki dosyaları elle düzenlemeyin
-- Çeviri meta verileri her çevrilmiş dosyada gömülüdür
-- Desteklenen diller: Arapça, Çince, Fransızca, Almanca, Hintçe, Japonca, Korece, Portekizce, Rusça, İspanyolca ve daha fazlası dahil 48+ dil
+- **Şunları elle düzenlemeyin:** dizinindeki `translations/` dosyaları
+- Çeviri meta verileri, çevrilmiş her dosyaya eklenmiştir
+- Desteklenen diller: Arapça, Çince, Fransızca, Almanca, Hintçe, Japonca, Korece, Portekizce, Rusça, İspanyolca ve daha pek çok dil dâhil 48'den fazla dil
 
-## Test Talimatları
+## Test Yönergeleri
 
-### Dokümantasyon Doğrulaması
+### Belgelendirme Doğrulaması
 
-Bu öncelikle bir dokümantasyon deposu olduğundan, testler şunlara odaklanır:
+Bu depo öncelikle belgelendirme deposu olduğundan, testler şunlara odaklanır:
 
-1. **Link Desen Denetimi**: İnceleme için Markdown linklerini listele
+1. **Bağlantı Kalıbı Denetimi**: İnceleme için Markdown bağlantılarını listeleyin
 
    ```bash
-   # Markdown bağlantılarını listele (desen denetimi)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Kod Örneği Doğrulaması**: Kod örneklerinin derlenip çalıştığını test et
+2. **Kod Örneği Doğrulaması**: Kod örneklerinin derlendiğini test edin/çalıştırın
 
    ```bash
-   # Belirli örneğe gidin ve testlerini çalıştırın
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown Linting**: Format tutarlılığını kontrol et
+3. **Markdown Lint Denetimi**: Biçimlendirme tutarlılığını kontrol edin
 
    ```bash
-   # Gerekirse markdownlint kullanın
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Örnek Proje Testi
+### Örnek Proje Testleri
 
-Her dil spesifik örnek kendine özgü test yaklaşımına sahiptir:
+Dile özgü her örnek kendi test yaklaşımını içerir:
 
 #### TypeScript/JavaScript
 ```bash
@@ -239,39 +288,39 @@ mvn test
 mvn verify
 ```
 
-## Kod Stili Rehberi
+## Kod Stili İlkeleri
 
-### Dokümantasyon Stili
+### Belgelendirme Stili
 
-- Açık, yeni başlayan dostu dil kullanın
-- Uygun yerlerde çoklu dillerde kod örnekleri ekleyin
+- Açık ve yeni başlayanlara uygun bir dil kullanın
+- Uygun olduğunda birden fazla dilde kod örnekleri ekleyin
 - Markdown en iyi uygulamalarına uyun:
-  - ATX stil başlıklar (`#` sözdizimi) kullanın
-  - Dil tanımlayıcıları ile çitli kod blokları kullanın
-  - Görseller için açıklayıcı alt metin ekleyin
-  - Satır uzunluklarını makul tutun (sabit sınır yok, ama makul olun)
+  - ATX biçimli başlıklar kullanın (`#` sözdizimi)
+  - Dil tanımlayıcılarıyla çevrelenmiş kod blokları kullanın
+  - Görseller için açıklayıcı alternatif metin ekleyin
+  - Satır uzunluklarını makul tutun (Kesin bir sınır yok, ancak makul olun)
 
 ### Kod Örneği Stili
 
 #### TypeScript/JavaScript
-- ES modülleri (`import`/`export`) kullanın
-- TypeScript sıkı mod kurallarına uyun
+- ES modüllerini kullanın (`import`/`export`)
+- TypeScript katı mod kurallarına uyun
 - Tür açıklamaları ekleyin
-- Hedef ES2022
+- ES2022'yi hedefleyin
 
 #### Python
 - PEP 8 stil yönergelerine uyun
-- Uygun yerlerde tip ipuçları kullanın
-- Fonksiyon ve sınıflar için docstring ekleyin
-- Modern Python özellikleri kullanın (3.8+)
+- Uygun yerlerde tür ipuçları kullanın
+- İşlevler ve sınıflar için dokümantasyon dizeleri ekleyin
+- Modern Python özelliklerini kullanın (SDK tarafından desteklenen en düşük sürüm olan 3.10+ `mcp` SDK)
 
 #### Java
-- Spring Boot yönergelerine uyun
-- Java 21 özellikleri kullanın
+- Spring Boot kurallarına uyun
+- Java 21 özelliklerini kullanın
 - Standart Maven proje yapısına uyun
 - Javadoc yorumları ekleyin
 
-### Dosya Organizasyonu
+### Dosya Düzeni
 
 ```
 <module-number>-<ModuleName>/
@@ -287,112 +336,111 @@ mvn verify
 
 ## Derleme ve Dağıtım
 
-### Dokümantasyon Dağıtımı
+### Belgelendirme Dağıtımı
 
-Depo, dokümantasyon barındırmak için GitHub Pages veya benzer bir yapı kullanır (uygunsa). Ana dalda yapılan değişiklikler şunları tetikler:
+Depo, belgeleri barındırmak için GitHub Pages veya benzeri bir hizmet kullanır (uygunsa). Ana dalda yapılan değişiklikler şunları tetikler:
 
 1. Çeviri iş akışı (`.github/workflows/co-op-translator.yml`)
-2. Tüm İngilizce markdown dosyalarının otomatik çevirisi
-3. Gerekirse görsel yerelleştirmesi
+2. İngilizce Markdown dosyalarının tümünün otomatik çevirisi
+3. Gerektiğinde görsellerin yerelleştirilmesi
 
-### Derleme Süreci Gerekmez
+### Derleme İşlemi Gerekmez
 
-Bu depo öncelikle markdown dokümantasyonu içerir. Temel müfredat içeriği için derleme veya build adımı gerektirmez.
+Bu depo öncelikli olarak Markdown belgeleri içerir. Temel müfredat içeriği için derleme veya oluşturma adımı gerekmez.
 
-### Örnek Proje Dağıtımı
+### Örnek Projelerin Dağıtımı
 
-Bireysel örnek projelerin dağıtım talimatları olabilir:
-- MCP sunucu dağıtımı için `03-GettingStarted/09-deployment/` dizinine bakın
-- Azure Container Apps dağıtım örnekleri `11-MCPServerHandsOnLabs/` içinde
+Tek tek örnek projelerin dağıtım yönergeleri olabilir:
+- Bkz. `03-GettingStarted/09-deployment/` MCP sunucusu dağıtım yönergeleri için
+- Azure Container Apps dağıtım örnekleri için `11-MCPServerHandsOnLabs/`
 
-## Katkı Rehberi
+## Katkıda Bulunma Yönergeleri
 
-### Pull Request Süreci
+### Çekme İsteği Süreci
 
-1. **Fork ve Klonlama**: Depoyu çatallayın ve yerel olarak kopyalayın
-2. **Bir Dal Oluşturma**: Anlamlı dal adları kullanın (ör. `fix/typo-module-3`, `add/python-example`)
-3. **Değişiklik Yapma**: Sadece İngilizce markdown dosyalarını düzenleyin (çeviriler değil)
-4. **Yerel Test**: Markdown'ın doğru render edildiğini doğrulayın
-5. **PR Gönderme**: Net PR başlıkları ve açıklamaları kullanın
-6. **CLA**: İstendiğinde Microsoft Katılımcı Lisans Anlaşmasını imzalayın
+1. **Depoyu Çatallama ve Klonlama**: Depoyu çatallayın ve çatalladığınız kopyayı yerel olarak klonlayın
+2. **Dal Oluşturma**: Açıklayıcı dal adları kullanın (ör. `fix/typo-module-3`, `add/python-example`)
+3. **Değişiklik Yapma**: Yalnızca İngilizce Markdown dosyalarını düzenleyin (çevirileri değil)
+4. **Yerel Olarak Test Etme**: Markdown'ın doğru görüntülendiğini doğrulayın
+5. **Çekme İsteği Gönderme**: Açık ve açıklayıcı çekme isteği başlıkları ve açıklamaları kullanın
+6. **CLA**: İstendiğinde Microsoft Katkıda Bulunan Lisans Sözleşmesi'ni imzalayın
 
-### PR Başlık Formatı
+### Çekme İsteği Başlığı Biçimi
 
 Açık ve açıklayıcı başlıklar kullanın:
-- Modül spesifik değişiklikler için `[Module XX] Kısa açıklama`
-- Örnek kod değişiklikleri için `[Samples] Açıklama`
-- Genel dokümantasyon güncellemeleri için `[Docs] Açıklama`
+- `[Module XX] Brief description` modüle özgü değişiklikler için
+- `[Samples] Description` örnek kod değişiklikleri için
+- `[Docs] Description` genel belgelendirme güncellemeleri için
 
-### Ne Katkıda Bulunmalı
+### Neler Katkıda Bulunabilirsiniz
 
-- Dokümantasyon veya kod örneklerindeki hata düzeltmeleri
+- Belgelendirme veya kod örneklerindeki hataları düzeltme
 - Ek dillerde yeni kod örnekleri
-- Mevcut içeriği açıklama ve iyileştirmeler
-- Yeni vaka çalışmaları veya pratik örnekler
-- Belirsiz veya yanlış içerik için sorun bildirimleri
+- Mevcut içeriğe açıklık kazandırma ve içeriği iyileştirme
+- Yeni vaka çalışmaları veya uygulamalı örnekler
+- Açık olmayan veya hatalı içerikle ilgili sorun bildirimleri
 
-### Ne Yapmamalı
+### Yapılmaması Gerekenler
 
-- `translations/` dizinindeki dosyaları doğrudan düzenlemeyin
-- `translated_images/` dizinini düzenlemeyin
-- Büyük ikili dosyalar eklemeden önce tartışın
-- Çeviri iş akışı dosyalarını koordinasyon olmadan değiştirmeyin
+- Dosyaları doğrudan düzenlemeyin: `translations/` dizini
+- Düzenlemeyin: `translated_images/` dizini
+- Görüşmeden büyük ikili dosyalar eklemeyin
+- Koordinasyon sağlamadan çeviri iş akışı dosyalarını değiştirmeyin
 
 ## Ek Notlar
 
 ### Depo Bakımı
 
-- **Değişiklik Günlüğü**: Tüm önemli değişiklikler `changelog.md` içinde belgelenir
-- **Çalışma Rehberi**: Müfredat navigasyonu için `study_guide.md` kullanın
-- **Sorun Şablonları**: Hata raporları ve özellik talepleri için GitHub sorun şablonları kullanın
-- **Davranış Kuralları**: Tüm katkıda bulunanlar Microsoft Açık Kaynak Davranış Kuralları'nı takip etmelidir
+- **Değişiklik Günlüğü**: Önemli değişikliklerin tümü burada belgelenir: `changelog.md`
+- **Çalışma Kılavuzu**: Kullanın `study_guide.md` müfredatta gezinmeye genel bakış için
+- **Sorun Şablonları**: Hata bildirimleri ve özellik istekleri için GitHub sorun şablonlarını kullanın
+- **Davranış Kuralları**: Tüm katkıda bulunanlar Microsoft Açık Kaynak Davranış Kuralları'na uymalıdır
 
 ### Öğrenme Yolu
 
-Optimal öğrenme için modülleri sıralı takip edin (00-11):
-1. **00-02**: Temeller (Giriş, Temel Kavramlar, Güvenlik)
-2. **03**: Uygulamalı başlangıç
-3. **04-05**: Pratik uygulamalar ve ileri konular
+Modülleri sırasıyla takip edin (00-12) en verimli öğrenme için:
+1. **00-02**: Temel Bilgiler (Giriş, Temel Kavramlar, Güvenlik)
+2. **03**: Uygulamalı uygulamayla Başlarken
+3. **04-05**: Uygulamalı uygulama ve ileri düzey konular
 4. **06-10**: Topluluk, en iyi uygulamalar ve gerçek dünya uygulamaları
-5. **11**: Kapsamlı veritabanı entegrasyon laboratuvarları (13 sıralı laboratuvar)
+5. **11**: Kapsamlı veritabanı entegrasyonu laboratuvarları (Ardışık 13 laboratuvar)
+6. **12**: MCP geliştirme araçları
 
 ### Destek Kaynakları
 
-- **Dokümantasyon**: https://modelcontextprotocol.io/
-- **Spesifikasyon**: https://spec.modelcontextprotocol.io/
-- **Topluluk**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord sunucusu
-- **İlgili Kurslar**: Diğer Microsoft öğrenme yolları için README.md'ye bakın
+- **Belgelendirme**: https://modelcontextprotocol.io/
+- **Belirtim**: https://modelcontextprotocol.io/specification/2026-07-28/
+- **Topluluk ve tartışma**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **İlgili Kurslar**: Diğer Microsoft öğrenme yolları için README.md dosyasına bakın
 
-### Ortak Sorun Giderme
+### Yaygın Sorun Giderme
 
-**S: PR'im çeviri denetiminde hata veriyor**
-C: Sadece kök modül dizinlerindeki İngilizce markdown dosyalarını düzenlediğinizden emin olun, çevrilmiş sürümler değil.
+**S: Çekme isteğim çeviri denetiminde başarısız oluyor**
+C: Çevrilmiş sürümleri değil, yalnızca kök modül dizinlerindeki İngilizce Markdown dosyalarını düzenlediğinizden emin olun.
 
-**S: Yeni bir dil nasıl eklerim?**
-C: Dil desteği co-op-translator iş akışıyla yönetilir. Yeni dillerin eklenmesini tartışmak için bir sorun açın.
+**S: Yeni bir dili nasıl ekleyebilirim?**
+C: Dil desteği co-op-translator iş akışı aracılığıyla yönetilir. Yeni diller eklenmesini görüşmek için bir sorun açın.
 
 **S: Kod örnekleri çalışmıyor**
+C: Örneğe özgü README dosyasındaki kurulum yönergelerini izlediğinizden emin olun. Bağımlılıkların doğru sürümlerinin yüklü olduğunu kontrol edin.
 
-C: Belirli örneğin README dosyasındaki kurulum talimatlarını takip ettiğinizden emin olun. Doğru bağımlılık sürümlerinin yüklü olduğunu kontrol edin.
+**S: Görseller görüntülenmiyor**
+C: Görsel yollarının göreli olduğunu ve eğik çizgi kullandığını doğrulayın. Görseller şu dizinde olmalıdır: `images/` dizininde veya `translated_images/` yerelleştirilmiş sürümler için.
 
-**S: Resimler görüntülenmiyor**
-C: Resim yollarının göreli ve ileri eğik çizgi kullanılarak yazıldığını doğrulayın. Resimler `images/` dizininde veya yerelleştirilmiş sürümler için `translated_images/` dizininde olmalıdır.
+### Performansla İlgili Hususlar
 
-### Performans Dikkate Alınması Gerekenler
-
-- Çeviri iş akışı tamamlanması birkaç dakika sürebilir
-- Büyük resimler commit yapmadan önce optimize edilmelidir
-- Bireysel markdown dosyaları odaklı ve makul boyutta olmalıdır
-- Daha iyi taşınabilirlik için göreli bağlantılar kullanın
+- Çeviri iş akışının tamamlanması birkaç dakika sürebilir
+- Büyük görseller, gönderilmeden önce iyileştirilmelidir
+- Tek tek Markdown dosyalarını kapsamlı ve makul boyutta tutun
+- Taşınabilirliği artırmak için göreli bağlantılar kullanın
 
 ### Proje Yönetimi
 
-Bu proje Microsoft açık kaynak uygulamalarını takip eder:
-- Kod ve dokümantasyon için MIT Lisansı
+Bu proje, Microsoft'un açık kaynak uygulamalarını izler:
+- Kod ve belgelendirme için MIT Lisansı
 - Microsoft Açık Kaynak Davranış Kuralları
 - Katkılar için CLA gereklidir
-- Güvenlik sorunları: SECURITY.md yönergelerini takip edin
+- Güvenlik sorunları: SECURITY.md yönergelerini izleyin
 - Destek: Yardım kaynakları için SUPPORT.md dosyasına bakın
 
 ---

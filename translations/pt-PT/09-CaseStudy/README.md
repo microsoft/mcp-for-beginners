@@ -1,184 +1,161 @@
-# MCP em Ação: Estudos de Caso do Mundo Real
+# MCP em ação: estudos de casos reais
 
-[![MCP em Ação: Estudos de Caso do Mundo Real](../../../translated_images/pt-PT/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP em ação: estudos de casos reais](../../../translated_images/pt-PT/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
 _(Clique na imagem acima para ver o vídeo desta lição)_
 
-O Protocolo de Contexto do Modelo (MCP) está a transformar a forma como as aplicações de IA interagem com dados, ferramentas e serviços. Esta secção apresenta estudos de caso do mundo real que demonstram aplicações práticas do MCP em vários cenários empresariais.
+O Model Context Protocol (MCP) está a transformar a forma como as aplicações de IA interagem com dados, ferramentas e serviços. Esta secção apresenta estudos de casos reais que demonstram aplicações práticas do MCP em vários cenários empresariais.
 
-## Visão Geral
+## Visão geral
 
-Esta secção mostra exemplos concretos de implementações de MCP, destacando como as organizações estão a aproveitar este protocolo para resolver desafios empresariais complexos. Ao examinar estes estudos de caso, obterá insights sobre a versatilidade, escalabilidade e benefícios práticos do MCP em cenários do mundo real.
+Esta secção apresenta exemplos concretos de implementações do MCP, destacando a forma como as organizações estão a tirar partido deste protocolo para resolver desafios empresariais complexos. Ao analisar estes estudos de casos, ficará a conhecer a versatilidade, a escalabilidade e os benefícios práticos do MCP em cenários reais.
 
-## Objetivos de Aprendizagem Principais
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Os servidores externos podem suportar uma revisão diferente; verifique a respetiva compatibilidade
+antes de estabelecer ligação. O exemplo da documentação local suporta a revisão pretendida.
 
-Ao explorar estes estudos de caso, irá:
+## O seu percurso pelos casos
+
+Depois do [módulo 8](../08-BestPractices/README.md), comece pelo
+[caso da documentação](./docs-mcp/README.md): o exercício offline requer Python
+mas não uma conta na cloud. Em seguida, escolha um caso do seu interesse. Os outros casos
+são sobretudo análises de conceção; os respetivos fluxos de trabalho em tempo real opcionais requerem
+serviços externos e podem implicar custos.
+
+| Caso | O que vai praticar | Nível e duração |
+|---|---|---|
+| [Obtenção de documentação](./docs-mcp/README.md) | Execute um cliente local e compare os resultados offline com a documentação em tempo real. | Intermédio, 45–90 minutos |
+| [Agentes de viagens](./travelagentsample.md) | Siga um pedido através de uma aplicação e de ferramentas MCP. | Intermédio, 20–40 minutos |
+| [Azure DevOps e YouTube](./UpdateADOItemsFromYT.md) | Conceba uma atualização aprovada e com revisão verificada. | Intermédio, 20–40 minutos |
+| [API Management](./apimsample.md) | Disponibilize uma operação REST como ferramenta e pondere os controlos de acesso. | Intermédio, 20–40 minutos |
+| [Publicação nas redes sociais](./publora-social-publishing.md) | Conceba salvaguardas para uma ferramenta que altera dados externos. | Intermédio, 20–40 minutos |
+| [Diretório MCP do GitHub](#7-github-mcp-registry--accelerating-agentic-integration) | Avalie uma integração antes de confiar nela. | Intermédio, 20–40 minutos |
+
+As estimativas não incluem a instalação, as transferências, a configuração da conta nem o aprovisionamento da cloud. O índice serve para navegação, não corresponde a uma lição cronometrada adicional.
+As estimativas não incluem a instalação, as transferências, a configuração da conta nem o aprovisionamento da cloud. O índice serve para navegação, não corresponde a uma lição cronometrada adicional.
+Antes de começar, conclua os exercícios essenciais de servidor e cliente no
+[módulo 3](../03-GettingStarted/README.md) e reveja a
+[segurança](../02-Security/README.md). Um *anfitrião* MCP é a aplicação que
+utiliza um cliente MCP para comunicar com um servidor; uma *ferramenta* é uma operação que o
+servidor disponibiliza. Consulte os [conceitos essenciais](../01-CoreConcepts/README.md) para rever a matéria.
+
+## Principais objetivos de aprendizagem
+
+Ao explorar estes estudos de casos, irá:
 
 - Compreender como o MCP pode ser aplicado para resolver problemas empresariais específicos
-- Aprender sobre diferentes padrões de integração e abordagens arquitetónicas
+- Aprender sobre diferentes padrões de integração e abordagens arquiteturais
 - Reconhecer as melhores práticas para implementar o MCP em ambientes empresariais
-- Obter insights sobre os desafios e soluções encontrados em implementações do mundo real
+- Obter perspetivas sobre os desafios e as soluções encontrados em implementações reais
 - Identificar oportunidades para aplicar padrões semelhantes nos seus próprios projetos
 
-## Estudos de Caso em Destaque
+## Estudos de casos em destaque
 
-### 1. [Agentes de Viagens Azure AI – Implementação de Referência](./travelagentsample.md)
+### 1. [Agentes de viagens com Azure AI – implementação de referência](./travelagentsample.md)
 
-Este estudo de caso examina a solução de referência abrangente da Microsoft que demonstra como construir uma aplicação de planeamento de viagens com múltiplos agentes e AI, usando MCP, Azure OpenAI e Azure AI Search. O projeto mostra:
+Siga um pedido de viagem através de um orquestrador de aplicações e de ferramentas MCP
+alojadas de forma independente. O orquestrador coordena os agentes; o MCP fornece o limite
+entre cliente e servidor para as ferramentas.
 
-- Orquestração de múltiplos agentes através do MCP
-- Integração de dados empresariais com Azure AI Search
-- Arquitetura segura e escalável usando serviços Azure
-- Ferramentas extensíveis com componentes MCP reutilizáveis
-- Experiência de utilizador conversacional alimentada pelo Azure OpenAI
+### 2. [Atualização de itens do Azure DevOps com dados do YouTube](./UpdateADOItemsFromYT.md)
 
-A arquitetura e os detalhes de implementação fornecem insights valiosos para construir sistemas complexos com múltiplos agentes com o MCP como camada de coordenação.
+Planeie uma atualização aprovada de um item de trabalho do Azure DevOps usando o número de visualizações de um vídeo do YouTube
+Reveja a origem, o número, o carimbo temporal e a revisão do item antes de qualquer escrita.
 
-### 2. [Atualizar Itens do Azure DevOps a partir de Dados do YouTube](./UpdateADOItemsFromYT.md)
+### 3. [Obtenção de documentação em tempo real com MCP](./docs-mcp/README.md)
 
-Este estudo de caso demonstra uma aplicação prática do MCP para automatizar processos de fluxo de trabalho. Mostra como as ferramentas MCP podem ser usadas para:
+Execute um cliente Python num servidor de documentação local e selecionado. Opcionalmente,
+compare o resultado com uma pesquisa em tempo real no Microsoft Learn usando explicitamente
+a compatibilidade legada.
 
-- Extrair dados de plataformas online (YouTube)
-- Atualizar itens de trabalho em sistemas Azure DevOps
-- Criar fluxos de trabalho de automação repetíveis
-- Integrar dados através de sistemas dispares
+### 4. [Gerador interativo de planos de estudo com MCP](./docs-mcp/README.md)
 
-Este exemplo ilustra como mesmo implementações relativamente simples do MCP podem proporcionar ganhos significativos de eficiência ao automatizar tarefas rotineiras e melhorar a consistência dos dados entre sistemas.
+No mesmo caso da documentação, introduza um tema e uma duração para criar secções semanais a partir dos resultados da pesquisa.
+O resultado não é uma resposta gerada por um LLM nem um programa de certificação
+validado.
 
-### 3. [Recuperação de Documentação em Tempo Real com MCP](./docs-mcp/README.md)
+### 5. [Documentação no editor com um servidor MCP no VS Code](./docs-mcp/README.md)
 
-Este estudo de caso orienta-o a conectar um cliente de consola Python a um servidor do Protocolo de Contexto do Modelo (MCP) para recuperar e registar documentação Microsoft em tempo real e contextualizada. Aprenderá a:
+O mesmo caso da documentação inclui uma visita guiada opcional ao VS Code. Configure
+o servidor remoto, peça uma pesquisa só de leitura e verifique as respetivas fontes.
 
-- Ligar-se a um servidor MCP usando um cliente Python e o SDK oficial MCP
-- Usar clientes HTTP em streaming para uma recuperação eficiente e em tempo real dos dados
-- Chamar ferramentas de documentação no servidor e registar respostas diretamente na consola
-- Integrar documentação Microsoft atualizada no seu fluxo de trabalho sem sair do terminal
+### 6. [Criação de um servidor MCP no APIM](./apimsample.md)
 
-O capítulo inclui um exercício prático, um exemplo mínimo de código funcional e ligações para recursos adicionais para aprendizagem aprofundada. Veja o passo a passo completo e o código no capítulo vinculado para entender como o MCP pode transformar o acesso à documentação e a produtividade dos desenvolvedores em ambientes baseados em consola.
+Escolha uma operação da API para disponibilizar como ferramenta e pondere os controlos de acesso.
+Uma visita guiada opcional utiliza o Azure API Management (APIM), que pode implicar custos.
 
-### 4. [Aplicação Web Geradora de Plano de Estudo Interativo com MCP](./docs-mcp/README.md)
+### 7. [Registo MCP do GitHub — Acelerar a integração de agentes](https://github.com/mcp)
 
-Este estudo de caso demonstra como construir uma aplicação web interativa usando Chainlit e o Protocolo de Contexto do Modelo (MCP) para gerar planos de estudo personalizados para qualquer tópico. Os utilizadores podem especificar uma matéria (como "certificação AI-900") e a duração do estudo (por exemplo, 8 semanas), e a aplicação fornecerá uma decomposição semana a semana do conteúdo recomendado. O Chainlit permite uma interface de chat conversacional, tornando a experiência envolvente e adaptativa.
+O diretório MCP do GitHub ajuda a encontrar integrações de servidores.
 
-- Aplicação web conversacional alimentada pelo Chainlit
-- Pedidos feitos pelo utilizador para tópico e duração
-- Recomendações de conteúdo semana a semana usando MCP
-- Respostas adaptativas e em tempo real numa interface de chat
+#### Visão geral
+Os servidores ligam aplicações a ferramentas e dados externos. Um diretório pode ajudar
+a encontrar opções; não garante a sua segurança nem compatibilidade.
 
-O projeto ilustra como a IA conversacional e o MCP podem ser combinados para criar ferramentas educacionais dinâmicas e orientadas pelos utilizadores num ambiente web moderno.
+#### Descrição do problema
+Os servidores variam quanto ao publicador, às permissões, à qualidade e à versão do protocolo suportada.
+Uma integração desconhecida deve ser analisada antes de estabelecer ligação.
 
-### 5. [Documentação no Editor com Servidor MCP no VS Code](./docs-mcp/README.md)
+#### Arquitetura da solução
+Inspecione a listagem, a origem do publicador e as instruções de configuração. Verifique
+as permissões solicitadas e a compatibilidade com o seu cliente antes de estabelecer ligação.
 
-Este estudo de caso demonstra como pode trazer a documentação Microsoft Learn diretamente para o seu ambiente VS Code usando o servidor MCP—sem precisar alternar entre separadores do navegador! Verá como:
+#### Potenciais benefícios
+As listagens podem facilitar a localização dos detalhes de configuração. São pontos de partida
+para avaliação, não recomendações.
 
-- Pesquisar e ler documentação instantaneamente dentro do VS Code usando o painel MCP ou a paleta de comandos
-- Referenciar documentação e inserir links diretamente em ficheiros README ou documentos markdown de cursos
-- Usar GitHub Copilot e MCP juntos para fluxos de trabalho de documentação e código alimentados por IA de forma contínua
-- Validar e melhorar a sua documentação com feedback em tempo real e precisão fornecida pela Microsoft
-- Integrar o MCP com fluxos de trabalho GitHub para validação contínua da documentação
+#### Valor estratégico
+Registe a versão e as permissões que analisou para que outra pessoa possa
+repetir a avaliação.
 
-A implementação inclui:
+#### Experimente: avaliar uma listagem
 
-- Exemplo de configuração `.vscode/mcp.json` para fácil instalação
-- Guias passo a passo baseados em capturas de ecrã da experiência no editor
-- Sugestões para combinar o Copilot e o MCP para máxima produtividade
+Abra o [diretório MCP do GitHub](https://github.com/mcp), escolha uma listagem
+e registe o publicador, o repositório de origem, as permissões solicitadas e a
+versão do protocolo documentada. Não instale o servidor para este exercício. Se algum destes
+detalhes estiver em falta, assinale-o como desconhecido e consulte a documentação do publicador
+antes de estabelecer ligação. Uma listagem de diretório é um recurso para descobrir opções, não
+uma prova de que um servidor é seguro ou suporta uma revisão específica do protocolo.
 
-Este cenário é ideal para autores de cursos, escritores de documentação e desenvolvedores que querem manter o foco no editor enquanto trabalham com documentação, Copilot e ferramentas de validação—tudo alimentado pelo MCP.
+### 8. [Publicação em redes sociais a partir de um agente](./publora-social-publishing.md)
 
-### 6. [Criação de Servidor MCP no APIM](./apimsample.md)
+Este estudo de caso analisa um **servidor MCP remoto com capacidade de escrita** — ou seja, cujas ferramentas
+podem realizar ações externas — usando a publicação nas redes sociais como exemplo prático. Analisa
+um rascunho, a aprovação humana e o agendamento sem exigir uma publicação real.
 
-Este estudo de caso fornece um guia passo a passo sobre como criar um servidor MCP usando o Azure API Management (APIM). Cobre:
-
-- Configurar um servidor MCP no Azure API Management
-- Expor operações de API como ferramentas MCP
-- Configurar políticas para limitação de taxa e segurança
-- Testar o servidor MCP usando Visual Studio Code e GitHub Copilot
-
-Este exemplo ilustra como aproveitar as capacidades Azure para criar um servidor MCP robusto que pode ser usado em várias aplicações, melhorando a integração dos sistemas IA com APIs empresariais.
-
-### 7. [Registo MCP do GitHub — Acelerando a Integração Agentica](https://github.com/mcp)
-
-Este estudo de caso examina como o Registo MCP do GitHub, lançado em setembro de 2025, resolve um desafio crítico no ecossistema de IA: a descoberta e implementação fragmentada de servidores do Protocolo de Contexto do Modelo (MCP).
-
-#### Visão Geral
-O **Registo MCP** resolve a dor crescente de servidores MCP espalhados por repositórios e registos, tornando anteriormente a integração lenta e propensa a erros. Estes servidores permitem que agentes IA interajam com sistemas externos como APIs, bases de dados e fontes de documentação.
-
-#### Declaração do Problema
-Os desenvolvedores que constroem fluxos agenticos enfrentavam vários desafios:
-- **Má descoberta** de servidores MCP entre plataformas diferentes
-- **Questões redundantes de configuração** espalhadas por fóruns e documentação
-- **Riscos de segurança** provenientes de fontes não verificadas e não confiáveis
-- **Falta de padronização** na qualidade e compatibilidade dos servidores
-
-#### Arquitetura da Solução
-O Registo MCP do GitHub centraliza servidores MCP confiáveis com características principais:
-- **Instalação com um clique** via VS Code para configuração simplificada
-- **Ordenação sinal-ruído** por estrelas, atividade e validação comunitária
-- **Integração direta** com GitHub Copilot e outras ferramentas compatíveis MCP
-- **Modelo aberto de contribuição** permitindo participação tanto da comunidade como parceiros empresariais
-
-#### Impacto Empresarial
-O registo proporcionou melhorias mensuráveis:
-- **Integração mais rápida** para desenvolvedores ao usar ferramentas como o Servidor MCP Microsoft Learn, que transmite documentação oficial diretamente aos agentes
-- **Produtividade melhorada** via servidores especializados como o `github-mcp-server`, que permite automação GitHub em linguagem natural (criação de PR, reexecução de CI, escaneamento de código)
-- **Maior confiança no ecossistema** através de listagens curadas e padrões de configuração transparentes
-
-#### Valor Estratégico
-Para profissionais especializados em gestão do ciclo de vida de agentes e fluxos de trabalho reprodutíveis, o Registo MCP oferece:
-- **Capacidades modulares de implementação de agentes** com componentes padronizados
-- **Pipelines de avaliação suportados pelo registo** para testes e validação consistentes
-- **Interoperabilidade entre ferramentas** que permite integração fluida entre plataformas IA diferentes
-
-Este estudo de caso demonstra que o Registo MCP é mais do que um diretório—é uma plataforma fundamental para integração de modelos em escala e implementação de sistemas agenticos no mundo real.
-
-### 8. [Publicação em Redes Sociais a partir de um Agente](./publora-social-publishing.md)
-
-Este estudo de caso percorre um **servidor MCP remoto com capacidade de escrita** — cujas ferramentas fazem ações irreversíveis em nome do utilizador — usando publicação social como o exemplo prático. Um agente redige uma publicação, um humano aprova e o servidor agenda a publicação nas redes.
-
-A parte interessante são as restrições de design que a publicação impõe, aplicáveis a qualquer servidor que escreve em vez de ler:
-
-- **Descoberta aberta, execução autenticada** — `tools/list` responde sem credenciais para que registos e clientes possam introspectar, enquanto cada `tools/call` requer um token e caso contrário retorna `401` com um cabeçalho `WWW-Authenticate`
-- **Registo OAuth sem passo fora da banda** — registo dinâmico de cliente hoje, com Documentos de Metadados de ID de Cliente na direção da especificação `2026-07-28`
-- **Anotações de ferramentas** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) que clientes usam para decidir o que confirmar — pistas em vez de imposição, e algo que diretórios de conectores agora esperam na revisão
-- **Identificadores não inventáveis**, para que um valor alucinado falhe ruidosamente em vez de agir sobre um valor plausível
-- **Chaves de idempotência nas ferramentas que criam publicação**, para que uma nova tentativa de runtime do agente não resulte em publicação duplicada
-- **Um alvo no-op descrito no esquema da ferramenta** que percorre todo o caminho de escrita sem publicar nada, para revisores e CI
-
-O capítulo termina com uma pequena lista de verificação que pode aplicar a um servidor que está a construir.
+Pondere a autorização, a aprovação humana, as tentativas seguras e os testes isolados.
+As anotações das ferramentas são indicações, não mecanismos de aplicação de permissões.
 
 ## Conclusão
 
-Estes oito estudos de caso abrangentes demonstram a notável versatilidade e aplicações práticas do Protocolo de Contexto do Modelo em diversos cenários do mundo real. Desde sistemas complexos de planeamento de viagens com múltiplos agentes e gestão de API empresariais até fluxos de trabalho de documentação simplificados e o revolucionário Registo MCP do GitHub, estes exemplos mostram como o MCP fornece uma forma padronizada e escalável para conectar sistemas de IA com as ferramentas, dados e serviços necessários para entregar valor excecional.
+Estes casos mostram diferentes utilizações do MCP: leitura de documentação, ligação a
+APIs existentes e coordenação de tarefas que podem alterar dados externos. Use os
+padrões como pontos de partida, não como certificações de prontidão para produção.
+Verifique a revisão do protocolo selecionada, o SDK, o comportamento do fornecedor e a autorização
+no ambiente em que pretende executar cada integração.
 
-Os estudos de caso abrangem múltiplas dimensões da implementação MCP:
-- **Integração Empresarial**: Gestão de API Azure e automatização Azure DevOps
-- **Orquestração Multi-Agente**: Planeamento de viagens com agentes IA coordenados
-- **Produtividade do Desenvolvedor**: Integração VS Code e acesso à documentação em tempo real
-- **Desenvolvimento do Ecossistema**: Registo MCP do GitHub como plataforma fundamental
-- **Aplicações Educacionais**: Geradores de planos de estudo interativos e interfaces conversacionais
+## Recursos adicionais
 
-Ao estudar estas implementações, ganha insights cruciais sobre:
-- **Padrões arquitetónicos** para diferentes escalas e casos de uso
-- **Estratégias de implementação** que equilibram funcionalidade com manutenção
-- **Considerações de segurança e escalabilidade** para implementações de produção
-- **Melhores práticas** para desenvolvimento de servidores MCP e integração de clientes
-- **Pensamento de ecossistema** para construir soluções IA interligadas e potenciadas por IA
+- [Repositório GitHub dos agentes de viagens do Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Ferramenta MCP do Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
+- [Ferramenta MCP do Playwright](https://github.com/microsoft/playwright-mcp)
+- [Servidor MCP do Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
+- [Registo MCP do GitHub — Acelerar a integração de agentes](https://github.com/mcp)
+- [Exemplos da comunidade MCP](https://github.com/microsoft/mcp)
 
-Estes exemplos demonstram em conjunto que o MCP não é apenas um quadro teórico mas sim um protocolo maduro, pronto para produção, que possibilita soluções práticas para desafios empresariais complexos. Quer esteja a construir ferramentas de automação simples ou sistemas multi-agente sofisticados, os padrões e abordagens aqui ilustrados fornecem uma base sólida para os seus próprios projetos MCP.
+## Verifique a sua compreensão
 
-## Recursos Adicionais
+Escolha um caso e explique que aplicação coordena o trabalho, que
+operação é uma ferramenta MCP e de que permissão a ferramenta precisa. Por exemplo, no
+caso da documentação, o cliente Python chama uma ferramenta de pesquisa só de leitura; o
+servidor não coordena um plano de estudo.
 
-- [Repositório GitHub Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Ferramenta MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
-- [Ferramenta MCP Playwright](https://github.com/microsoft/playwright-mcp)
-- [Servidor MCP Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
-- [Registo MCP GitHub — Acelerando a Integração Agentica](https://github.com/mcp)
-- [Exemplos da Comunidade MCP](https://github.com/microsoft/mcp)
+## O que se segue
 
-## O Que Segue
-
-- Anterior: [Módulo 8: Melhores Práticas](../08-BestPractices/README.md)
-- Seguinte: [Módulo 10: Otimizando Fluxos de Trabalho de IA: Construindo um Servidor MCP com AI Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Anterior: [Módulo 8: Melhores práticas](../08-BestPractices/README.md)
+- Começar: [Obtenção de documentação](./docs-mcp/README.md)
+- Depois dos casos: [Módulo 5: Tópicos avançados](../05-AdvancedTopics/README.md)
+- Laboratório opcional posterior: [Módulo 10: Fluxos de trabalho de IA](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

@@ -1,47 +1,75 @@
-# Köra detta exempel
+# Python MCP-klient
 
-Det rekommenderas att du installerar `uv` men det är inte ett krav, se [instruktioner](https://docs.astral.sh/uv/#highlights)
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Skapa en virtuell miljö
+Kör en klient som startar och kommunicerar med en lokal MCP-server.
 
-```bash
-python -m venv venv
-```
+## Vad du lär dig
 
-## -1- Aktivera den virtuella miljön
+Upptäck serverns funktioner, läs en resurs och anropa ett verktyg.
 
-```bash
-venv\Scripts\activate
-```
+## Förkunskaper
 
-## -2- Installera beroenden
+Använd CPython **3.13.17** och **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Konfigurera och kör
 
-## -3- Kör exemplet
+Från den här katalogen:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Du bör se en utdata liknande:
+På macOS eller Linux aktiverar du med `source .venv/bin/activate`.
+Klienten startar `server.py` via stdio med `sys.executable`, upptäcker
+servern, listar verktyg och resurser, läser `greeting://World`, och anropar
+`add(1, 7)`. Verktygsresultatet är `{"result": 8}`.
+Stdio innebär att processerna utbyter meddelanden via standard in- och utmatning;
+`sys.executable` identifierar Python-tolken som kör klienten.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Vad du lär dig
+
+`Client(..., mode="2026-07-28")` förhindrar automatisk återgång till en äldre
+handskakning (ett inledande protokollförhandlingsutbyte). Låst läge cachelagrar ett
+syntetiskt upptäcktsresultat: ett värde som genereras
+lokalt i stället för att tas emot från servern. Därför
+`session.discover()` kan returnera utan att kontakta servern. Klienten
+använder uttryckligen `send_discover("2026-07-28")`, validerar `DiscoverResult`, och
+använder det returnerade resultatet för efterföljande förfrågningar.
+Typade resultatobjekt exponerar `.tools`, `.resources`, och `.resource_templates`;
+de är inte bara listor.
+
+Från projektroten kör du
+[de gemensamma Python-testerna](../../../tests/python/README.md).
+De kör också klienten från en annan arbetskatalog.
+
+Se
+[koduppslagning via stdio](./code-lookup/README.md). Den utforskar skillnaden
+mellan att välja en mapp, processbehörigheter och exponering av modelldata.
+
+Källmönster: [officiella SDK-klienttransporter](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Felsökning
+
+Om klienten inte kan importera `mcp`, aktiverar du miljön där du installerade
+kraven. Om upptäckten misslyckas kontrollerar du felutdata och verifierar att
+klient- och serverfilerna finns i den här lösningskatalogen.
+
+## Kontrollera vad du har lärt dig
+
+Varför skickar den här klienten en uttrycklig upptäcktsförfrågan? Enbart låst läge kan
+returnera ett cachelagrat syntetiskt resultat i stället för att kontakta servern.
+
+## Sammanfattning
+
+Klienten startar en server, upptäcker dess funktioner och anropar ett verktyg.
+
+## Nästa steg
+
+Fortsätt med [lektionen om LLM-klienten](../../../03-llm-client/README.md).
 
 ---
 

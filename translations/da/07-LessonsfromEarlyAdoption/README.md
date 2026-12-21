@@ -1,602 +1,383 @@
-# 🌟 Lektioner fra tidlige brugere
+# Erfaringer fra tidlig ibrugtagning
 
-[![Lessons from MCP Early Adopters](../../../translated_images/da/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video, der introducerer erfaringer fra de første MCP-brugere](../../../translated_images/da/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Klik på billedet ovenfor for at se videoen af denne lektion)_
+Brug den versionsbestemte kilde nedenfor, hvis videoen viser ældre SDK-syntaks.
 
-## 🎯 Hvad dette modul dækker
+MCP standardiserer adgangen til værktøjer, ressourcer og prompts. Det vælger ikke en
+model, håndhæver ikke branchespecifik compliance og gør ikke i sig selv handlinger med værktøjer sikre.
+Dette modul adskiller **illustrative læringsscenarier** fra **dokumenterede
+eksterne projekter**, og omsætter derefter scenarierne til en kørbar lokal applikation.
 
-Dette modul udforsker, hvordan rigtige organisationer og udviklere udnytter Model Context Protocol (MCP) til at løse faktiske udfordringer og drive innovation. Gennem detaljerede casestudier, praktiske projekter og konkrete eksempler vil du opdage, hvordan MCP muliggør sikker, skalerbar AI-integration, der forbinder sprogmodeller, værktøjer og virksomhedsdata.
+Denne lektion retter sig mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Se MCP i aktion
+**Niveau:** Mellemniveau med vejledning, der også er velegnet til begyndere. **Tid:** 20–40 minutter
+til kernedelen af lektionen og den lokale øvelse, eksklusive opsætning og downloads. De
+valgfrie projekter tager længere tid.
 
-Vil du se disse principper anvendt på produktionsklare værktøjer? Tjek vores [**10 Microsoft MCP-servere, der transformerer udviklerproduktiviteten**](microsoft-mcp-servers.md), som viser rigtige Microsoft MCP-servere, du kan bruge i dag.
+## Før du begynder
 
-## Oversigt
+Fortsæt fra [Modul 06: Fællesskab og bidrag](../06-CommunityContributions/README.md).
+Gennemgå begreberne, og sørg for at vide, hvordan en vært, klient, server, værktøj, ressource og
+prompt hænger sammen.
+Hvis begreberne er ukendte, kan du genbesøge [Grundlæggende begreber](../01-CoreConcepts/README.md).
+Den lokale øvelse kræver Python og en terminal; dens
+[installationsvejledning](samples/python/README.md) angiver versionerne. Du behøver ingen cloud-
+konto eller rigtige kundedata.
 
-Denne lektion udforsker, hvordan tidlige brugere har udnyttet Model Context Protocol (MCP) til at løse virkelige udfordringer og drive innovation på tværs af brancher. Gennem detaljerede casestudier og praktiske projekter vil du se, hvordan MCP muliggør standardiseret, sikker og skalerbar AI-integration — der forbinder store sprogmodeller, værktøjer og virksomhedsdata i en samlet ramme. Du vil opnå praktisk erfaring med at designe og bygge MCP-baserede løsninger, lære af gennemprøvede implementeringsmønstre og opdage bedste praksis til udrulning af MCP i produktionsmiljøer. Lektionen fremhæver også nye tendenser, fremtidige retninger og open source-ressourcer, som hjælper dig med at forblive i front på MCP-teknologi og dens udviklende økosystem.
+I denne lektion er en **testfixture** faste testdata, **modelrouting** betyder
+at vælge, hvilken modeludbyder der håndterer en anmodning, og **autorisation** betyder
+at kontrollere, om en identitet har tilladelse til at udføre en handling.
+Et **SDK** er et softwareudviklingskit, et **skema** beskriver strukturen af
+data, og en **transport** overfører meddelelser mellem en klient og en server.
+**JSON-RPC** er det meddelelsesformat, MCP bruger til anmodninger, svar og
+notifikationer; **metadata** er yderligere oplysninger, der er knyttet til en meddelelse.
+En **cache** gemmer resultater midlertidigt til genbrug; en **tenant** er en
+organisation eller en anden isoleret kunde.
+
+Følg denne rækkefølge: Kør den lokale klient, læs de tre scenarier, afprøv din
+forståelse, og vælg derefter, om du vil undersøge
+[Microsofts servervejledning](microsoft-mcp-servers.md). Vejledningen er en valgfri
+afstikker, før du fortsætter til [Modul 10: Byg MCP-arbejdsgange](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Læringsmål
 
-- Analysere virkelige MCP-implementeringer på tværs af forskellige brancher
-- Designe og bygge fuldstændige MCP-baserede applikationer
-- Udforske nye tendenser og fremtidige retninger inden for MCP-teknologi
-- Anvende bedste praksis i faktiske udviklingsscenarier
+Når du er færdig med dette modul, kan du:
 
-## Virkelige MCP-implementeringer
+- Analysere krav til integrationer for kundesupport, sundhedsvæsen og finans.
+- Bygge og afprøve en MCP-applikation med værktøjer, ressourcer og prompts.
+- Adskille protokollets funktioner fra værtens, udbyderens og autorisationspolitikkens ansvar.
+- Evaluere en ekstern implementering ved hjælp af kilder og eksekverbare beviser.
+- Udforme eksperimenter for routing, promptadministration og gennemgået generering.
 
-### Casestudie 1: Enterprise Kunde Support Automatisering
+## Kør læringsapplikationen
 
-En multinational virksomhed implementerede en MCP-baseret løsning for at standardisere AI-interaktioner på tværs af deres kundesupportsystemer. Dette gjorde dem i stand til at:
+Begynd med [Python-eksemplet](samples/python/README.md). Det bruger det officielle
+`mcp==2.3.0` SDK og udelukkende syntetiske data. Der kræves ingen konto, API-nøgle, modeldownload,
+patientjournal, database eller betalt ressource.
 
-- Oprette en samlet grænseflade for flere LLM-udbydere
-- Opretholde konsistent promptstyring på tværs af afdelinger
-- Implementere robuste sikkerheds- og overholdelseskontroller
-- Let skifte mellem forskellige AI-modeller baseret på specifikke behov
+Den [server](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) udstiller tre skrivebeskyttede værktøjer, en ressource
+og en prompt. Den [klient](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) starter serveren via
+standardinput og -output (stdio), finder dens funktioner og kalder hver
+funktion. Følg eksemplets README for at køre det én gang, og lad derefter JSON-outputtet
+stå åbent, mens du læser scenarierne nedenfor. Hvis funktionsopdagelsen får timeout, kan du se
+afsnittet om fejlfinding i eksemplet og bruge de angivne forventede værdier til at følge
+begreberne, mens du undersøger fejlen.
 
-**Teknisk implementering:**
+Ét kørbart sprog gør det lettere at sammenligne domænelektionerne. For andre sprog kan du
+undersøge de fungerende implementeringer i det versionsbestemte
+[C# eksempel](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+og [Java-eksempel](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Dette er separate artefakter fra modul 04, ikke C-#/og Java-implementeringer af
+scenarierne i modul 07.
 
-```python
-# Python MCP serverimplementering til kundesupport
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Hvad er ændret i protokollen
 
-# Konfigurer logning
-logging.basicConfig(level=logging.INFO)
+Den [ændringslog for 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+beskriver de ændringer, der er relevante for disse eksempler. SDK'et håndterer protokol-
+meddelelser, så applikationskoden kan fokusere på værktøjer og data.
 
-async def main():
-    # Opret serverkonfiguration
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Initialiser MCP-server
-    server = create_server(config)
-    
-    # Registrer vidensbaseressourcer
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Registrer promptskabeloner
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Registrer supportværktøjer
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Start server med HTTP-transporter
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- Moderne anmodninger er selvstændige; de kræver ikke et
+  `initialize`/`notifications/initialized` håndtryk eller en session på protokolniveau.
+- `server/discover` annoncerer understøttede versioner og funktioner.
+- Hver anmodning indeholder protokolversion og klientfunktioner i `_meta`.
+  Resultater indeholder `resultType` for at identificere deres type. For resultater, der kan caches,
+  `ttlMs` angiver friskhedstiden i millisekunder, og `cacheScope` angiver
+  om et svar er beregnet til at være offentligt eller privat.
+- Manglende ressourcer bruger JSON-RPC `-32602`; ikke-understøttede revisioner bruger `-32022`.
+- Streamable HTTP-anmodninger kræver `Mcp-Method` og, hvor det er relevant, `Mcp-Name`.
+  Dette eksempel bruger stdio og **tester ikke HTTP-headere eller fjernautorisation**.
+- Nye applikationer bør ikke tage forældede Roots, Sampling eller Logging i brug.
+  Behold modeludbyderkald i applikationen og stdio-diagnostik på stderr.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+SDK'et håndterer konvolutterne. Python `Client(mode="2026-07-28")` alene er ikke
+bevis på funktionsopdagelse: den tilstand indlæser et lokalt opdagelsesresultat. Eksemplet
+sender udtrykkeligt en opdagelsesanmodning til underprocessen og bruger det validerede svar.
+SDK'et kan også understøtte ældre klienter; dette er ikke et eksempel på afvisning af ældre versioner.
 
-**Resultater:** 30% reduktion i modelomkostninger, 45% forbedring i responssammenhæng og forbedret overholdelse på tværs af globale operationer.
+## Tre illustrative scenarier
 
-### Casestudie 2: Sundhedsdiagnostisk Assistent
+Disse er **opdigtede træningsscenarier**, ikke beretninger om navngivne eller anonyme
+kunder. Der ligger ingen målte omkostningsbesparelser, kliniske forbedringer,
+hurtigere implementering eller compliance-certificering bag dem.
 
-En sundhedsudbyder udviklede en MCP-infrastruktur for at integrere flere specialiserede medicinske AI-modeller, samtidig med at følsomme patientdata blev beskyttet:
+### Scenarie 1: Kundesupport i en virksomhed
 
-- Problemfri skiftning mellem generalist- og specialistmedicinske modeller
-- Strenge privatlivskontroller og revisionsspor
-- Integration med eksisterende elektroniske journaler (EHR-systemer)
-- Konsistent prompt engineering for medicinsk terminologi
+**Problem:** Forskellige supportteams ønsker ensartede svar, mens de eksperimenterer
+med forskellige modeludbydere. Fælles viden bør ikke afhænge af en models
+træningsdata eller give modellen tilladelse til at opdatere kundekonti.
 
-**Teknisk implementering:**
+**Applikationsdesign:** Læg godkendte supportartikler bag et skrivebeskyttet værktøj,
+gør deres revisioner synlige, og udstil en genanvendelig gennemgangsprompt. Værten
+vælger modellen og viser det foreslåede svar til en kontrollant. Et separat
+værktøj til at skrive sager kræver, hvis det tilføjes senere, sin egen autorisations- og bekræftelses-
+politik; en prompt, der beder om godkendelse, er ikke en håndhævelsesmekanisme.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Prøv det:** Find `support`i klientens output. Klienten kalder
+`lookup_support_article` med `topic="billing"`.
+Resultatet indeholder artiklen `KB-DEMO-001`, dens revision, faste retningslinjer og
+`requires_human_review=true`. `account_access` emnet advarer mod at bede om
+adgangskoder eller adgangstokener. Ukendte emner giver eksplicitte værktøjsfejl.
 
-public class DiagnosticAssistant
+Den `review_support_response` prompt indeholder den valgte artikel og revision.
+Hentning af en prompt kører ikke en model og sender ikke et kundesvar. Den
+`training://scenarios` ressource beskriver det faste datasæt og datagrænsen.
+
+**Lektion:** MCP standardiserer grænsefladen til godkendt kontekst. Modelrouting,
+opbevaring af legitimationsoplysninger, cacheisolering, håndhævelse af gennemgang og tilladelser til
+sagsstyringssystemet forbliver applikationens ansvar. Værktøjsannoteringer er tip,
+ikke adgangskontroller.
+
+**Designøvelse:** Foreslå en cache-nøgle, der indeholder tenant, artikelrevision,
+autorisationskontekst og modelkonfiguration. Forklar, hvordan tilbagekaldelse af adgang
+ugyldiggør cachelagrede svar. Undlad at cache kundetekst, blot fordi to
+anmodninger ligner hinanden.
+
+**Mål, før du hævder en forbedring:** Brug de samme syntetiske spørgsmål og
+vurderingsrubrik for hver udbyder. Registrer svarenes korrekthed, kildehenvisninger,
+latenstid, tokens og faktiske prisinput hver for sig. Eksemplet foretager ingen model-
+kald og giver derfor ingen dokumentation for modelomkostninger eller svarkvalitet.
+
+### Scenarie 2: Sundhedsfaglig reference og menneskelig gennemgang
+
+**Problem:** Et klinisk team vil øve gennemgang af AI-genererede resuméer
+uden at eksponere patientdata eller forveksle opslag af referencer med diagnosticering.
+
+**Applikationsdesign:** Begynd med en fast, fiktiv case og tydelig oprindelsesangivelse.
+En reel implementering ville kræve identitetsverificering, autorisation på journalniveau,
+adgang efter princippet om mindst nødvendige oplysninger, regler for opbevaring og passende beskyttede
+revisionshændelser. En sundhedsorganisation skal selvstændigt vurdere gældende juridiske,
+kliniske og kontraktmæssige krav; en SDK-indstilling kan ikke certificere HIPAA-
+compliance.
+
+**Prøv det:** Find `healthcare` i klientens output. Klienten kalder
+`get_training_case` med `case_id="DEMO-001"` og returnerer en
+fiktiv arbejdsgang og tre gennemgangstrin: Bekræft testfixturen, sammenlign med
+en godkendt kilde, og få en kvalificeret kliniker til at gennemgå fortolkningen.
+Den accepterer ingen symptomer, sygehistorik, patientidentifikator eller vilkårlig forespørgsel.
+Andre case-id'er og manglende påkrævede argumenter afvises.
+
+**Lektion:** Fastlæg datagrænsen, før du tilføjer en elektronisk patientjournal
+(EHR) connector. Dette eksempel henter en træningsreference; det
+diagnosticerer ikke, anbefaler ikke behandling, integrerer ikke med en EHR og påviser ikke klinisk
+effektivitet.
+
+**Designøvelse:** Tegn autorisationsgrænsen mellem værten, MCP-
+serveren og EHR-datalageret. Beslut, hvor den anmodende fagpersons
+adgang skal kontrolleres ved **hver anmodning**. Beskriv nyttige revisionshændelser uden at placere
+patienttekst i diagnostiske logfiler.
+
+**Mål, før du hævder en forbedring:** Brug klinikergodkendte syntetiske
+testfixtures til at evaluere kildetrofasthed og udeladt information. Eksemplet
+fastslår ikke klinisk sikkerhed, effekt i den virkelige verden eller juridisk compliance: Der blev ikke udført
+kliniske undersøgelser, reel implementering eller compliancevurdering.
+
+### Scenarie 3: Beregning af finansiel risiko
+
+**Problem:** Flere afdelinger har brug for en reproducerbar beregning med eksplicitte
+input og en sporbar formel frem for tal genereret af en model uden gennemgang.
+
+**Applikationsdesign:** Lad deterministiske beregninger blive i applikationskoden.
+Udstil afgrænsede input og strukturerede output via MCP. Versionsstyr formlen
+uafhængigt af protokollen, og bevar tilstrækkelig oprindelsesinformation til gennemgang.
+
+**Prøv det:** Find `finance` i klientens output. Klienten kalder
+`estimate_demo_expected_loss` med disse strengargumenter:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Resultater:** Forbedrede diagnostiske forslag til læger samtidig med fuld HIPAA-overholdelse og betydelig reduktion i kontekstskift mellem systemer.
+Demonstrationsformlen er eksponering ganget med misligholdelsessandsynlighed,
+ganget med én minus inddrivelsesraten. Det forventede tab er `"12.00"` USD.
+Outputtet indeholder inputstrengene, `formula_version="demo-el-v1"`,
+`synthetic=true`, og en begrænsning, der angiver, at dette ikke er en kalibreret risikomodel
+eller finansiel rådgivning.
 
-### Casestudie 3: Finansielle Tjenester Risikostyring
+Beløb er decimaltalstrenge fra nul til `999999999.99`, med højst to
+decimaler. Sandsynligheder og inddrivelsesrater går fra nul til én med
+højst fire decimaler. Videnskabelig notation, ikke-endelige værdier og
+værdier uden for intervallet afvises. `Decimal` aritmetik undgår afvigelser fra binære
+flydende kommatal; det endelige beløb afrundes til cent med afrunding af halve opad.
 
-En finansiel institution implementerede MCP for at standardisere deres risikostyringsprocesser på tværs af forskellige afdelinger:
+**Lektion:** En reproducerbar formel fastslår ikke modellens kalibrering,
+retfærdighed, myndighedsgodkendelse eller egnethed til långivning eller investering.
+Det kræver uafhængig dokumentation og styring.
 
-- Oprettede en samlet grænseflade for kreditrisiko, bedrageridetektion og investeringsrisikomodeller
-- Implementerede strenge adgangskontroller og modelversionering
-- Sikrede revisionsmulighed for alle AI-anbefalinger
-- Opretholdt konsistent dataformatering på tværs af forskellige systemer
+**Designøvelse:** Tilføj en anden formelversion med syntetiske testfixtures.
+Kræv eksplicit valg af version og regressionstesttilfælde ved afrundingsgrænser.
+Forklar, hvordan en revisor kan skelne mellem en ændret formel og ændrede input.
 
-**Teknisk implementering:**
+**Mål, før du hævder en forbedring:** Kontrollér kendte output, grænsetilfælde
+og afvisningsadfærd. Testene verificerer aritmetik og transportadfærd,
+ikke præcision af forudsigelser om risiko, afsløring af svindel eller regulatorisk compliance.
 
-```java
-// Java MCP-server til finansiel risikovurdering
-import org.mcp.server.*;
-import org.mcp.security.*;
+## Lær af dokumenterede eksterne projekter
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Opret MCP-server med finansielle overholdelsesfunktioner
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+Læs [Microsofts vejledning til MCP-servere](microsoft-mcp-servers.md) for kilder,
+afgrænsninger for opsætning og kompatibilitetsstatus for hver server. Et offentligt repository
+eller en tilgængelig webside beviser ikke `2026-07-28` kompatibilitet på protokolniveau.
 
-**Resultater:** Forbedret overholdelse, 40% hurtigere modeludrulningscyklusser og øget konsistens i risikovurderinger på tværs af afdelinger.
+### Browserautomatisering med Playwright MCP
 
-### Casestudie 4: Microsoft Playwright MCP Server til Browserautomatisering
+Kilden til [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+beskriver browserværktøjer, der bruger strukturerede tilgængelighedssnapshots.
+Et tilgængelighedssnapshot repræsenterer sidens tilgængelige elementer og
+deres relationer som strukturerede data.
+Brug udgiverens implementering i stedet for at rekonstruere den med et
+opfundet `createServer` API.
 
-Microsoft udviklede [Playwright MCP serveren](https://github.com/microsoft/playwright-mcp) for at muliggøre sikker, standardiseret browserautomatisering via Model Context Protocol. Denne produktionsklare server tillader AI-agenter og LLM'er at interagere med webbrowsere på en kontrolleret, reviderbar og udvidelsesbar måde — hvilket muliggør anvendelser som automatiseret webtest, dataudtræk og end-to-end workflows.
+Brug en isoleret browserprofil og en midlertidig lokal side til et læringseksperiment.
+Bed først om navigation og inspektion, og sammenlign derefter eventuelle genererede
+tests med eksplicitte påstande. Behandl sideindhold som upålidelige input.
+Browseradgang kan eksponere legitimationsoplysninger og udføre skrivninger; MCP isolerer ikke
+en browser i en sandkasse og gør ikke enhver interaktion reviderbar.
 
-> **🎯 Produktionsklart værktøj**
-> 
-> Dette casestudie viser en rigtig MCP-server, du kan bruge i dag! Lær mere om Playwright MCP Server og 9 andre produktionsklare Microsoft MCP-servere i vores [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
+Før du baserer dig på Playwright MCP, skal du kontrollere de understøttede protokolrevisioner og
+browseradfærden for den version, du bruger; mål produktivitetseffekter
+separat.
 
-**Nøglefunktioner:**
-- Eksponerer browserautomationsfunktioner (navigation, formularudfyldning, screenshot-tagning osv.) som MCP-værktøjer
-- Implementerer strenge adgangskontroller og sandkassemiljøer for at forhindre uautoriserede handlinger
-- Leverer detaljerede revisionslogfiler for alle browserinteraktioner
-- Understøtter integration med Azure OpenAI og andre LLM-udbydere til agentdreven automatisering
-- Driver GitHub Copilots Coding Agent med webbrowsingkapaciteter
+### Azure MCP og hosting er forskellige anliggender
 
-**Teknisk implementering:**
+Den [Azure MCP README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+beskriver værktøjer til Azure-tjenester og separate muligheder for fjernhosting.
+Azure MCP Server er ikke det samme som administreret hosting af vilkårlige MCP-
+applikationer. Brug dokumenterede implementeringsskabeloner, hvis du vælger at implementere;
+der findes ingen kørbar `mcp.microsoft.com/v1` brugerdefineret ressource i denne lektion.
 
-```typescript
-// TypeScript: Registrering af Playwright browser automatiseringsværktøjer i en MCP-server
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+Identificér én skrivebeskyttet handling og den mindst privilegerede
+rolle, den kræver, før du tilslutter en konto. Aktivér ikke skrivehandlinger
+blot for at udforske kataloget.
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+Kontrollér adgang til Azure-tjenester, implementering, identitetskonfiguration, cloud-
+tilladelsesgrænser og protokolrevisioner for dit eget miljø.
 
-// Registrer et værktøj til at navigere til en URL og tage et screenshot
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb og Foundry
 
-// Start MCP-serveren
-server.listen(8080);
-```
+Den [NLWeb README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+beskriver samtalebaserede webstedsgrænseflader, der bruger struktureret webindhold og
+en MCP-rettet `ask` funktion. Den præsenterer proof-of-concept-implementeringer,
+ikke en generel garanti for enhver implementering.
 
-**Resultater:**
+Det [gamle eksperimentelle Foundry-repository](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+henviser nu brugerne til en forhåndsvisning af en ekstern Foundry MCP Server. Følg ikke de
+gamle eksperimentelle instruktioner til lancering, som om de gjaldt den aktuelle tjeneste.
 
-- Muliggjorde sikker, programmatisk browserautomatisering for AI-agenter og LLM'er
-- Reducerede manuelt testarbejde og forbedrede testdækning for webapplikationer
-- Leverede en genanvendelig, udvidelsesbar ramme for browserbaseret værktøjsintegration i virksomheds miljøer
-- Driver GitHub Copilots webbrowsingkapaciteter
-
-**Referencer:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI and Automation Solutions](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Casestudie 5: Azure MCP – Enterprise-Grade Model Context Protocol som en Service
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) er Microsofts administrerede, enterprise-grade implementering af Model Context Protocol, designet til at tilbyde skalerbare, sikre og compliant MCP-serverfunktioner som en cloud-tjeneste. Azure MCP gør det muligt for organisationer hurtigt at udrulle, administrere og integrere MCP-servere med Azure AI, data og sikkerhedstjenester, hvilket reducerer operationel overhead og fremskynder AI-adoption.
-
-> **🎯 Produktionsklart værktøj**
-> 
-> Dette er en rigtig MCP-server, du kan bruge i dag! Lær mere om Microsoft Foundry MCP Server i vores [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Fuldt administreret MCP-serverhosting med indbygget skalering, overvågning og sikkerhed
-- Naturlig integration med Azure OpenAI, Azure AI Search og andre Azure-tjenester
-- Enterprise-godkendelse og autorisation via Microsoft Entra ID
-- Understøttelse af brugerdefinerede værktøjer, promptskabeloner og ressourcetilslutninger
-- Overholdelse af virksomhedens sikkerheds- og regulatoriske krav
-
-**Teknisk implementering:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Resultater:**  
-- Reduceret time-to-value for enterprise AI-projekter ved at tilbyde en klar-til-brug, compliant MCP-serverplatform
-- Forenklet integration af LLM'er, værktøjer og virksomhedens datakilder
-- Forbedret sikkerhed, observerbarhed og operationel effektivitet for MCP-arbejdsbelastninger
-- Forbedret kodekvalitet med Azure SDKs bedste praksis og aktuelle godkendelsesmønstre
-
-**Referencer:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure AI Services](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## Casestudie 6: NLWeb 
-MCP (Model Context Protocol) er en ny protokol for chatbots og AI-assistenter til at interagere med værktøjer. Hver NLWeb-instans er også en MCP-server, der understøtter én kerne metode, ask, som bruges til at stille et spørgsmål til et websted i almindeligt sprog. Det returnerede svar bruger schema.org, et bredt anvendt vokabularium til at beskrive webdata. Løst sagt er MCP NLWeb som Http er til HTML. NLWeb kombinerer protokoller, Schema.org-formater og eksempel kode til at hjælpe websteder med hurtigt at skabe disse endpoints, til gavn for både mennesker gennem konverserende grænseflader og maskiner via naturlig agent-til-agent interaction.
-
-Der er to forskellige komponenter i NLWeb.
-- En protokol, meget enkel at komme i gang med, til at grænseflade med et websted i almindeligt sprog og et format, der udnytter json og schema.org for det returnerede svar. Se dokumentationen om REST API for flere detaljer.
-- En ligetil implementering af (1), som udnytter eksisterende markup, for websteder der kan abstraheres som lister over elementer (produkter, opskrifter, attraktioner, anmeldelser osv.). Sammen med et sæt brugergrænseflade-widgets kan websteder nemt levere konverserende grænseflader til deres indhold. Se dokumentationen om Life of a chat query for flere detaljer om hvordan det fungerer.
- 
-**Referencer:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### Casestudie 7: Microsoft Foundry MCP Server – Enterprise AI Agent Integration
-
-Microsoft Foundry MCP-servere demonstrerer, hvordan MCP kan bruges til at orkestrere og styre AI-agenter og workflows i virksomheds miljøer. Ved at integrere MCP med Microsoft Foundry kan organisationer standardisere agentinteraktioner, udnytte Foundrys workflow management og sikre sikre, skalerbare udrulninger.
-
-> **🎯 Produktionsklart værktøj**
-> 
-> Dette er en rigtig MCP-server, du kan bruge i dag! Lær mere om Microsoft Foundry MCP Server i vores [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
-
-**Nøglefunktioner:**
-- Omfattende adgang til Azures AI-økosystem, inklusive modelkataloger og udrulningsstyring
-- Videnindeksering med Azure AI Search til RAG-applikationer
-- Evalueringsværktøjer for AI-modelpræstation og kvalitetskontrol
-- Integration med Microsoft Foundry Catalog og Labs for banebrydende forskningsmodeller
-- Agentstyring og evalueringsfunktioner til produktionsscenarier
-
-**Resultater:**
-- Hurtig prototyping og robust overvågning af AI-agent workflows
-- Problemfri integration med Azure AI-tjenester til avancerede scenarier
-- Samlet grænseflade til at bygge, udrulle og overvåge agent pipelines
-- Forbedret sikkerhed, overholdelse og operationel effektivitet for virksomheder
-- Accelereret AI-adoption samtidig med kontrol over komplekse agentdrevne processer
-
-**Referencer:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integrating Azure AI Agents with MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### Casestudie 8: Foundry MCP Playground – Eksperimentering og Prototyping
-
-Foundry MCP Playground tilbyder et klart-til-brug-miljø til eksperimenter med MCP-servere og Microsoft Foundry-integrationer. Udviklere kan hurtigt prototype, teste og evaluere AI-modeller og agent-workflows ved brug af ressourcer fra Microsoft Foundry Catalog og Labs. Playgrounden forenkler opsætningen, leverer prøveprojekter og understøtter samarbejdsudvikling, hvilket gør det nemt at udforske bedste praksis og nye scenarier med minimal indsats. Det er især nyttigt for teams, der ønsker at validere idéer, dele eksperimenter og fremskynde læring uden behov for kompleks infrastruktur. Ved at sænke adgangsbarrieren hjælper playgrounden med at fremme innovation og fællesskabsbidrag i MCP- og Microsoft Foundry-økosystemet.
-
-**Referencer:**
-
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### Casestudie 9: Microsoft Learn Docs MCP Server – AI-drevet dokumentationsadgang 
-
-Microsoft Learn Docs MCP Server er en cloud-hostet tjeneste, der giver AI-assistenter realtidsadgang til officiel Microsoft-dokumentation via Model Context Protocol. Denne produktionsklare server forbinder med det omfattende Microsoft Learn-økosystem og muliggør semantisk søgning på tværs af alle officielle Microsoft-kilder.
-
-> **🎯 Produktionsklart værktøj**
-> 
-> Dette er en rigtig MCP-server, du kan bruge i dag! Lær mere om Microsoft Learn Docs MCP Server i vores [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
-
-**Nøglefunktioner:**
-- Realtidsadgang til officiel Microsoft-dokumentation, Azure-dokumenter og Microsoft 365-dokumentation
-- Avancerede semantiske søgefunktioner, der forstår kontekst og intention
-- Altid opdaterede oplysninger efterhånden som Microsoft Learn-indhold offentliggøres
-- Omfattende dækning på tværs af Microsoft Learn, Azure-dokumentation og Microsoft 365-kilder
-- Returnerer op til 10 højkvalitets indholdsstykker med artikeltitler og URLs
-
-**Hvorfor det er kritisk:**
-- Løser problemet med "forældet AI-viden" for Microsoft-teknologier
-- Sikrer, at AI-assistenter har adgang til den nyeste .NET, C#, Azure og Microsoft 365 funktioner
-- Leverer autoritativ, førsteparts information for præcis kodegenerering
-- Vigtig for udviklere, der arbejder med hurtigt udviklende Microsoft-teknologier
-
-**Resultater:**
-- Markant forbedret nøjagtighed af AI-genereret kode for Microsoft-teknologier
-- Reduceret tid brugt på at søge efter opdateret dokumentation og bedste praksis
-- Forbedret udviklerproduktivitet med kontekstbevidst dokumentationshentning
-- Problemfri integration i udviklingsarbejdsgange uden at forlade IDE'en
-
-**Referencer:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Documentation](https://learn.microsoft.com/)
+Kontrollér protokolunderstøttelse og produktionsparathed for en konkret implementering;
+gå ikke ud fra, at nogen af projekterne har målte kunderesultater.
 
 ## Praktiske projekter
 
-### Projekt 1: Byg en Multi-Provider MCP Server
+Dette er udvidelsesopgaver, ikke yderligere færdige eller testede eksempler.
+Begynd lokalt med syntetiske testfixtures og simulerede udbydere.
 
-**Mål:** Opret en MCP-server, der kan rute anmodninger til flere AI-modeludbydere baseret på specifikke kriterier.
+### Projekt 1: Byg routing mellem flere udbydere
 
-**Krav:**
+**Målsætning:** Behold én MCP-grænseflade, mens du sammenligner tre modeladaptere.
 
-- Understøt mindst tre forskellige modeludbydere (f.eks. OpenAI, Anthropic, lokale modeller)
-- Implementer en routingmekanisme baseret på anmodningsmetadata
-- Opret et konfigurationssystem til håndtering af udbyderlegitimationsoplysninger
-- Tilføj caching for at optimere ydeevne og omkostninger
-- Byg et simpelt dashboard til overvågning af brug
+Implementér en routingspolitik på værtsiden med eksplicitte udbyder- og model-id'er.
+Begynd med tre deterministiske lokale stubs, og test derefter utilgængelige udbydere,
+timeouts og forskellige svarformater. Opbevar udbyderoplysninger uden for
+prompter og kildekontrol. Tilføj først en cache med tenant-hensyn, når dens
+ugyldiggørelsesregler er specificeret. Rapportér routingbeslutninger, latenstid og fejl uden at
+logge følsomme forespørgselsindhold.
 
-**Implementeringstrin:**
+**Dokumentation for godkendelse:** Kør det samme testsæt gennem hver adapter; vis
+hvilken udbyder der håndterede hver forespørgsel, test videreførsel af timeouts, og demonstrér
+at en cachepost ikke kan deles på tværs af tenants eller autorisationsgrænser. Et dashboard
+er kun nyttigt, hvis det afspejler disse målinger frem for opdigtede besparelser.
 
-1. Opsæt den grundlæggende MCP-serverinfrastruktur
-2. Implementer udbyderadaptere for hver AI-modelservice
-3. Opret routinglogik baseret på anmodningsegenskaber
-4. Tilføj cachingmekanismer til hyppige anmodninger
-5. Udvikl overvågningsdashboardet
-6. Test med forskellige anmodningsmønstre
+### Projekt 2: Administrér godkendte promptversioner
 
-**Teknologier:** Vælg mellem Python (.NET/Java/Python baseret på din præference), Redis til caching og et simpelt webrammeværk til dashboardet.
+**Målsætning:** Versionér, gennemgå og hent prompter via en ensartet API.
 
-### Projekt 2: Enterprise Prompt Management System
+Udvid supportsituationen med et promptlager med versionsstyring. Adskil kladde- og
+godkendte versioner, håndhæv godkendelse i applikationskode, og autorisér læsninger
+og ændringer uafhængigt af hinanden. Medtag promptversionen i evalueringsregistreringer.
+For moderne MCP skal værktøjskataloget ikke afhænge af en forbindelses tidligere
+forespørgsler; håndhæv adgang til beskyttede data på udførelsestidspunktet.
 
-**Mål:** Udvikl et MCP-baseret system til håndtering, versionering og udrulning af promptskabeloner på tværs af en organisation.
+**Dokumentation for godkendelse:** Vis, at en ikke-autoriseret ændring mislykkes, at en ikke-godkendt
+version ikke kan udleveres som godkendt, og at en evaluering kan genskabes
+ud fra en angivet version. Brug kun et lokalt testlager.
 
-**Krav:**
+### Projekt 3: Generér indhold med gennemgang
 
+**Målsætning:** Byg et genereringsworkflow med gennemgang, feedback og proveniens.
 
-- Opret et centraliseret repository for promptskabeloner
-- Implementer versionsstyring og godkendelsesarbejdsgange
-- Byg testmuligheder for skabeloner med eksempelinput
-- Udvikl rollebaserede adgangskontroller
-- Opret et API til skabelonindhentning og udrulning
+Brug supportværktøjet og prompten til at forberede kontekst til en lokal modelstub.
+Hold hentet indhold adskilt fra betroede instruktioner. Gem kilderevision,
+modelkonfiguration og reviewerens beslutning sammen med hver kladde.
+Gør publicering til en separat, eksplicit autoriseret handling; tilføj ikke reelle
+handlinger, der skriver til e-mail, supportsager eller sociale medier, i denne øvelse.
 
-**Implementeringstrin:**
+**Dokumentation for godkendelse:** Demonstrér generering af kladder, afviste og godkendte
+gennemgangsforløb samt et input med vildledende indlejrede instruktioner.
+Mål overensstemmelsen med de faste artikler, ikke kun tekstens flydende formulering.
 
-1. Design databaseskemaet til skabelonlagring
-2. Opret kerne-API’en til skabelon-CRUD-operationer
-3. Implementer versionsstyringssystemet
-4. Byg godkendelsesarbejdsgangen
-5. Udvikl testframeworket
-6. Opret en simpel webgrænseflade til administration
-7. Integrer med en MCP-server
+## Fremtidige retninger og forskning
 
-**Teknologier:** Dit valg af backend-framework, SQL- eller NoSQL-database og et frontend-framework til administrationsgrænsefladen.
+Betragt dette som spørgsmål, der skal undersøges, ikke som implementerede protokolgarantier:
 
-### Projekt 3: MCP-baseret platform til indholdsgenerering
+- Hvordan bør autorisation og cacheaktualitet fungere sammen på tværs af organisationer?
+- Hvilke multimodale workflows har gavn af MCP-ressourcer frem for værktøjsinput?
+- Hvordan kan en vært sammenligne ændringer i skemaer, tilladelser og versioner, før den aktiverer
+  en opgraderet server?
+- Hvilken dokumentation bør et register kræve ud over udgiverens beskrivelse?
+- Hvordan bør en edge-implementering afveje ressourcebegrænsninger mod svartid?
 
-**Mål:** Byg en platform til indholdsgenerering, der udnytter MCP til at levere konsistente resultater på tværs af forskellige indholdstyper.
+Sammenlign forslag med den
+[aktuelle specifikation](https://modelcontextprotocol.io/specification/2026-07-28/)
+og [udvidelser](https://modelcontextprotocol.io/extensions/overview).
+Beskriv ikke en foreslået overholdelsesudvidelse eller certificeringsproces som en
+funktion, der allerede findes.
 
-**Krav:**
+## Test din forståelse
 
-- Understøt flere indholdsformater (blogindlæg, sociale medier, marketingtekst)
-- Implementer skabelonbaseret generering med tilpasningsmuligheder
-- Opret et system til indholdsrevision og feedback
-- Spor indholdsperformance-målinger
-- Understøt versionsstyring og iteration af indhold
+1. Hvilket felt i klientens output viser, at sundhedsscenariet er
+   syntetisk? Hvorfor dokumenterer resultatet ikke klinisk effektivitet?
+2. Kontrollér, at `finance.expected_loss_usd` er `"12.00"`. Beregn
+   1,000 × 0.02 × (1 − 0.40) og sammenlign det med resultatet.
+3. Hvis en prompt anmoder om menneskelig godkendelse, hvad skal applikationen ellers gøre
+   før et svar publiceres?
 
-**Implementeringstrin:**
+**Kontrollér:** Sundhedsobjektets `synthetic` felt er `true`; et fiktivt
+testdatasæt er ikke et klinisk studie. Beregningen er 12 USD. Applikationen
+skal selv håndhæve gennemgang og autorisation: prompttekst alene
+forhindrer ikke en skrivehandling.
 
-1. Opsæt MCP-klientinfrastrukturen
-2. Opret skabeloner til forskellige indholdstyper
-3. Byg indholdsgenereringspipeline
-4. Implementer revisionssystemet
-5. Udvikl metrics-sporingssystemet
-6. Opret en brugergrænseflade til skabelonadministration og indholdsgenerering
+## Yderligere øvelser
 
-**Teknologier:** Dit foretrukne programmeringssprog, web-framework og databasesystem.
-
-## Fremtidige retninger for MCP-teknologi
-
-### Fremvoksende trends
-
-1. **Multi-modal MCP**
-   - Udvidelse af MCP til at standardisere interaktioner med billed-, lyd- og videomodeller
-   - Udvikling af tværmodal ræsonneringsevne
-   - Standardiserede promptformater til forskellige modaliteter
-
-2. **Federeret MCP-infrastruktur**
-   - Distribuerede MCP-netværk, der kan dele ressourcer på tværs af organisationer
-   - Standardiserede protokoller til sikker deling af modeller
-   - Privatlivsbevarende beregningsteknikker
-
-3. **MCP-markedspladser**
-   - Økosystemer til deling og monetarisering af MCP-skabeloner og plugins
-   - Kvalitetssikring og certificeringsprocesser
-   - Integration med modelmarkedspladser
-
-4. **MCP til edge computing**
-   - Tilpasning af MCP-standarder til ressourcebegrænsede edge-enheder
-   - Optimerede protokoller til lavbåndsbreddemiljøer
-   - Specialiserede MCP-implementeringer til IoT-økosystemer
-
-5. **Regulatoriske rammer**
-   - Udvikling af MCP-udvidelser til regulatorisk overholdelse
-   - Standardiserede revisionsspor og forklaringsgrænseflader
-   - Integration med fremvoksende AI-governance-rammer
-
-### MCP-løsninger fra Microsoft
-
-Microsoft og Azure har udviklet flere open source-repositorier for at hjælpe udviklere med at implementere MCP i forskellige scenarier:
-
-#### Microsoft-organisationen
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - En Playwright MCP-server til browserautomatisering og test
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - En OneDrive MCP-serverimplementering til lokal test og fællesskabsbidrag
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb er en samling af åbne protokoller og tilhørende open source-værktøjer. Hovedfokus er at etablere et fundamentalt lag for AI-webben
-
-#### Azure-Samples-organisationen
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Links til eksempler, værktøjer og ressourcer til at bygge og integrere MCP-servere på Azure med flere sprog
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Reference MCP-servere, der demonstrerer autentificering med den nuværende Model Context Protocol-specifikation
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Landingsside for Remote MCP-serverimplementeringer i Azure Functions med links til sprogspecifikke repositorier
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Hurtigstartsskabelon til at bygge og udrulle brugerdefinerede remote MCP-servere med Azure Functions i Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Hurtigstartsskabelon til at bygge og udrulle brugerdefinerede remote MCP-servere med Azure Functions i .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Hurtigstartsskabelon til at bygge og udrulle brugerdefinerede remote MCP-servere med Azure Functions i TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management som AI-gateway til Remote MCP-servere med Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI-eksperimenter inklusive MCP-funktioner, integration med Azure OpenAI og AI Foundry
-
-Disse repositorier tilbyder forskellige implementeringer, skabeloner og ressourcer til arbejde med Model Context Protocol på tværs af forskellige programmeringssprog og Azure-tjenester. De dækker en række anvendelsestilfælde fra grundlæggende serverimplementeringer til autentificering, cloud-udrulning og enterprise-integrationsscenarier.
-
-#### MCP Resource Directory
-
-[MCP Resource Directory](https://github.com/microsoft/mcp/tree/main/Resources) i den officielle Microsoft MCP-repository tilbyder en kurateret samling af eksempler på ressourcer, promptskabeloner og værktøjsdefinitioner til brug med Model Context Protocol-servere. Dette bibliotek er designet til at hjælpe udviklere med hurtigt at komme i gang med MCP ved at tilbyde genanvendelige byggesten og bedste praksiseksempler for:
-
-- **Promptskabeloner:** Klar-til-brug-skabeloner til almindelige AI-opgaver og scenarier, som kan tilpasses til dine egne MCP-serverimplementeringer.
-- **Værktøjsdefinitioner:** Eksempler på værktøjsskemaer og metadata for at standardisere værktøjsintegration og -kald på tværs af forskellige MCP-servere.
-- **Ressourceeksempler:** Eksempelressourcedefinitioner til tilslutning til datakilder, API’er og eksterne services inden for MCP-rammen.
-- **Referenceimplementeringer:** Praktiske eksempler, der demonstrerer, hvordan ressourcer, prompts og værktøjer struktureres og organiseres i virkelige MCP-projekter.
-
-Disse ressourcer fremskynder udviklingen, fremmer standardisering og hjælper med at sikre bedste praksis ved opbygning og udrulning af MCP-baserede løsninger.
-
-#### MCP Resource Directory
-
-- [MCP Resources (Sample Prompts, Tools, and Resource Definitions)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Forskningsmuligheder
-
-- Effektive promptoptimeringsteknikker inden for MCP-rammer
-- Sikkerhedsmodeller for multi-tenant MCP-udrulninger
-- Ydeevnemålinger på tværs af forskellige MCP-implementeringer
-- Formelle verifikationsmetoder for MCP-servere
-
-## Konklusion
-
-Model Context Protocol (MCP) former hurtigt fremtiden for standardiseret, sikker og interoperabel AI-integration på tværs af industrier. Gennem casestudierne og de praktiske projekter i denne lektion har du set, hvordan tidlige adoptanter—including Microsoft og Azure—udnytter MCP til at løse virkelige udfordringer, accelerere AI-adoption og sikre overholdelse, sikkerhed og skalerbarhed. MCP’s modulære tilgang gør det muligt for organisationer at forbinde store sprogmodeller, værktøjer og virksomheders data i en samlet, reviderbar ramme. Efterhånden som MCP fortsætter med at udvikle sig, vil det være vigtigt at engagere sig i fællesskabet, udforske open source-ressourcer og anvende bedste praksis for at bygge robuste fremtidssikrede AI-løsninger.
+1. Udskift applikationspolitikken i ét scenarie, mens dets MCP-grænseflade bevares.
+   Find ud af, hvilke tests der bør ændres, og hvilke der bør forblive uændrede.
+2. Skriv en teknisk specifikation for ét praktisk projekt, herunder datagrænser,
+   fejladfærd og eksekverbare godkendelseskriterier.
+3. Vælg en ekstern server fra den tilhørende guide. Notér dens præcise udgivelse,
+   værtsversion, transport, discovery-svar og resultatet af ét skrivebeskyttet værktøj.
+   Notér eventuelle trin, du ikke kan udføre, og forklar hvorfor.
+4. Foreslå et eksperiment i en anden branche. Adskil illustrative mål fra
+   målte resultater, og angiv, hvad der ville modbevise din hypotese.
 
 ## Yderligere ressourcer
 
-- [MCP Foundry GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integration af Azure AI-agenter med MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub Repository (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources Directory (Sample Prompts, Tools, and Resource Definitions)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP-fællesskab & dokumentation](https://modelcontextprotocol.io/introduction)
-- [MCP-specifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP-dokumentation](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Sikkerhedens bedste praksis
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI og automatiseringsløsninger](https://azure.microsoft.com/en-us/products/ai-services/)
+- [Officielt Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Livscyklus pr. 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Autorisation pr. 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsofts MCP-projektregister](https://github.com/microsoft/mcp)
 
-## Øvelser
+## Opsummering og næste trin
 
-1. Analyser et af casestudierne og foreslå en alternativ implementeringstilgang.
-2. Vælg et af projektideerne og lav en detaljeret teknisk specifikation.
-3. Undersøg en branche, der ikke er dækket i casestudierne, og skitser hvordan MCP kan tackle dens specifikke udfordringer.
-4. Udforsk en af fremtidige retninger og udvikl et koncept for en ny MCP-udvidelse til understøttelse af denne.
+Eksemplet bruger MCP til at eksponere syntetiske referencer og deterministisk
+aritmetik. Applikationen ejer stadig tilladelser, gennemgang og eventuelle modelkald.
+Kildebeskrivelser af eksterne servere dokumenterer ikke kompatibilitet
+eller sikkerhed.
 
-## Hvad nu?
-
-Udforsk mere: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Fortsæt til: [Modul 8: Bedste Praksis](../08-BestPractices/README.md)
+Udforsk eventuelt [Microsofts serverguide](microsoft-mcp-servers.md), eller
+fortsæt den guidede rejse til [Modul 10: Byg MCP-workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

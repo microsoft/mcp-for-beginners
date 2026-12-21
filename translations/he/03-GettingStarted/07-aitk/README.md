@@ -1,192 +1,246 @@
-# צריכת שרת מהתוסף AI Toolkit עבור Visual Studio Code
+# צריכת שרת באמצעות Microsoft Foundry Toolkit for Visual Studio Code
 
-כאשר אתם מפתחים סוכן בינה מלאכותית, זה לא רק על יצירת תגובות חכמות; זה גם על מתן היכולת לסוכן שלכם לפעול. כאן נכנס לפרוטוקול הקשר המודל (MCP). MCP מקל על סוכנים לגשת לכלים ושירותים חיצוניים בצורה עקבית. חשבו על זה כמו לחבר את הסוכן שלכם אל ארגז כלים שהוא יכול *באמת* להשתמש בו.
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-נגיד שאתם מחברים סוכן לשרת MCP למחשבון. פתאום, הסוכן שלכם יכול לבצע פעולות מתמטיות רק על ידי קבלת פקודה כמו "כמה זה 47 כפול 89?"—בלי צורך לכתוב לוגיקה קשה או לבנות APIs מותאמים.
+**רמה:** מתחילים; אפשרי. **זמן משוער לתכנון:** 45–90 דקות, לא כולל
+ההתקנה. **דרישות קדם:** [השרת הראשון שלך](../01-first-server/README.md).
+
+**מסלול אופציונלי:** התחל מ [השרת הראשון שלך](../01-first-server/README.md);
+ואז חזור אל [מסלול הלמידה](../README.md#your-learning-path).
+
+כשבונים סוכן AI, לא מדובר רק ביצירת תשובות חכמות; צריך גם לאפשר לסוכן לפעול. כאן נכנס לתמונה פרוטוקול הקשר המודל (MCP) מאפשר לסוכנים לגשת בקלות לכלים ולשירותים חיצוניים באופן עקבי. אפשר לחשוב עליו כמו על חיבור הסוכן לארגז כלים שהוא יכול *באמת* להשתמש בו.
+זו רק אנלוגיה, לא המוצר Microsoft Foundry Toolbox; ראו
+[Toolkit לעומת Toolbox לעומת גשר](#toolkit-vs-toolbox-vs-bridge).
+
+נניח שאתם מחברים סוכן לשרת MCP של מחשבון. לפתע, הסוכן יכול לבצע פעולות חשבון רק באמצעות קבלת הנחיה כמו „כמה זה 47 כפול 89?” — בלי צורך לקודד לוגיקה באופן קשיח או לבנות ממשקי API מותאמים אישית.
 
 ## סקירה כללית
 
-השיעור הזה מכסה כיצד לחבר שרת MCP למחשבון לסוכן באמצעות התוסף [AI Toolkit](https://aka.ms/AIToolkit) ב-Visual Studio Code, מה שמאפשר לסוכן לבצע פעולות מתמטיות כגון חיבור, חיסור, כפל וחילוק בשפה טבעית.
+בשיעור הזה נלמד כיצד לחבר שרת MCP של מחשבון לסוכן באמצעות
+[Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit),
+וכך לאפשר לסוכן לבצע פעולות חשבון באמצעות שפה טבעית.
 
-AI Toolkit הוא תוסף חזק עבור Visual Studio Code המייעל את פיתוח הסוכנים. מהנדסי AI יכולים בקלות לבנות יישומי בינה מלאכותית על ידי פיתוח ובדיקה של מודלים מבוססי יצירה—מקומית או בענן. התוסף תומך ברוב המודלים הגדולים הקיימים כיום.
+Microsoft Foundry Toolkit מייעל את הפיתוח והבדיקה של יישומי בינה מלאכותית גנרטיבית
+עם מודלים מקומיים ומודלים המתארחים בענן.
 
-*הערה*: AI Toolkit תומך כרגע בפייתון ו-TypeScript.
+*הערה*: בשלב זה, Toolkit תומך בתבניות MCP של Python ושל TypeScript.
 
-## מטרות למידה
+## Toolkit לעומת Toolbox לעומת גשר
 
-בסוף השיעור תהיה לכם היכולת:
+שלושה שמות דומים מציינים דברים שונים
+([מילון מונחים](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- לצרוך שרת MCP דרך AI Toolkit.
-- להגדיר תצורת סוכן כדי לאפשר לו לגלות ולנצל כלים המסופקים על ידי שרת MCP.
+| שם | מה זה | מתי משתמשים בו | מידע נוסף |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | הרחבה ל-VS Code, שבה נשתמש בשיעור הזה | מפתחים סוכנים ושרתי MCP בעורך שלכם | [סקירה של Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | נקודת קצה מנוהלת של MCP בפרויקט Foundry, שמרכזת כלים רבים: שרתי MCP, ‏OpenAPI, ‏A2A, חיפוש באינטרנט ועוד | כמה סוכנים זקוקים לנקודת קצה משותפת ומנוהלת; נדרש Azure (משאבים בתשלום) | [סקירה של Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **גשר MCP** | תבנית בקורס: קוד המארח שלכם מציע לסוכן Foundry כלי MCP בתור כלי פונקציה | אתם רוצים שהקוד שלכם יאשר ויבצע כל קריאה | [שיעור 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) וגם [קריאה לפונקציות](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit יכול ליצור שלד קוד התחלתי עבור toolbox. כלי Toolbox שמסומן כ
+`require_approval=always` אינו חוסם `tools/call`לכן קוד הסוכן שלכם חייב
+[לבקש תחילה את אישור המשתמש](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **הערה לגבי הפרוטוקול:** התאימות של Toolbox ל-MCP 2026-07-28 לא
+> נבדקה; הקורס הזה אינו טוען לתאימות. עקבו אחר הנושא ב
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+
+## יעדי למידה
+
+בסיום השיעור תוכלו:
+
+- להשתמש בשרת MCP באמצעות Microsoft Foundry Toolkit.
+- להגדיר תצורת סוכן כך שתאפשר לו לגלות ולהשתמש בכלים שמספק שרת MCP.
 - להשתמש בכלי MCP באמצעות שפה טבעית.
 
-## גישה
+## הגישה
 
-כך ניגש לזה ברמה גבוהה:
+כך ניגשים לתהליך ברמה כללית:
 
-- ליצור סוכן ולהגדיר את ההנחיה המערכתית שלו.
-- ליצור שרת MCP עם כלי מחשבון.
-- לחבר את Agent Builder לשרת MCP.
-- לבדוק את קריאת הכלים של הסוכן בשפה טבעית.
+- יוצרים סוכן ומגדירים את הנחיית המערכת שלו.
+- יוצרים שרת MCP עם כלי מחשבון.
+- מחברים את Agent Builder לשרת MCP.
+- בודקים את הפעלת הכלים של הסוכן באמצעות שפה טבעית.
 
-מצוין, עכשיו כשאנחנו מבינים את הזרימה, בואו נגדיר סוכן AI שישתמש בכלים חיצוניים דרך MCP, ויגדיל את היכולות שלו!
+מצוין, עכשיו כשאנחנו מבינים את התהליך, נגדיר סוכן AI שישתמש בכלים חיצוניים באמצעות MCP וכך נרחיב את יכולותיו!
 
-## דרישות מוקדמות
+## דרישות קדם
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit עבור Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 ופרויקט Microsoft Foundry עם פריסת מודל.
+  בקשות למודל עשויות לגרור חיובים.
 
 ## תרגיל: צריכת שרת
 
-> [!WARNING]
-> הערה למשתמשי macOS. אנחנו בודקים כרגע בעיה המשפיעה על התקנת תלויות ב-macOS. כתוצאה מכך, משתמשי macOS לא יוכלו להשלים את המדריך הזה כרגע. נעדכן את ההוראות ברגע שתיקון יהיה זמין. תודה על הסבלנות וההבנה!
+בתרגיל הזה תבנו, תפעילו ותשפרו סוכן AI עם כלים מתוך
+שרת MCP ב-Visual Studio Code באמצעות Microsoft Foundry Toolkit.
 
-בתרגיל הזה תבנו, תריצו, ותשפרו סוכן AI עם כלים משרת MCP בתוך Visual Studio Code באמצעות AI Toolkit.
+### -0- שלב מקדים: הוספת פריסת Microsoft Foundry של GPT-5.1
 
-### -0- שלב הכנה, הוספת דגם GPT-4o ל-My Models
+צרו משאב Microsoft Foundry, פרסו את **GPT-5.1**, והוסיפו את הפריסה
+אל **My Models**. עיינו ב
+[לוח הזמנים להוצאה משימוש של מודלים](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+בעת בחירת פריסה.
 
-התרגיל משתמש בדגם **GPT-4o**. יש להוסיף את הדגם ל-**My Models** לפני יצירת הסוכן.
-
-![צילום מסך של ממשק בחירת דגם בתוסף AI Toolkit של Visual Studio Code. הכותרת אומרת "מצאו את הדגם המתאים לפתרון הבינה המלאכותית שלכם" עם כותרת משנה המעודדת גילוי, בדיקה, ופריסה של דגמי AI. למטה, תחת "דגמים פופולריים," מוצגות שש כרטיסיות של דגמים: DeepSeek-R1 (מתארח ב-GitHub), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - קטן, מהיר), ו-DeepSeek-R1 (מתארח ב-Ollama). לכל כרטיס כפתורים להוספה או ניסיון בשדה Playground](../../../../translated_images/he/aitk-model-catalog.2acd38953bb9c119.webp)
-
-1. פתחו את התוסף **AI Toolkit** משורת הפעילות (Activity Bar).
-1. בסקשן **Catalog** בחרו **Models** כדי לפתוח את **קטלוג הדגמים**. בחירת **Models** תפתח את **קטלוג הדגמים** בכרטיס עורך חדש.
-1. בשורת החיפוש של **קטלוג הדגמים** הזינו **OpenAI GPT-4o**.
-1. לחצו על **+ הוסף** כדי להוסיף את הדגם לרשימת **My Models** שלכם. ודאו שבחרתם בדגם המתארח ב-GitHub.
-1. ב-**Activity Bar**, ודאו שהדגם **OpenAI GPT-4o** מופיע ברשימה.
+1. פתחו את **Microsoft Foundry Toolkit** מתוך **Activity Bar**.
+1. במקטע **Catalog** בחרו **Models** כדי לפתוח את **Model Catalog**. בחירה באפשרות **Models** פותחת את **Model Catalog** בלשונית עורך חדשה.
+1. התחברו לפרויקט Microsoft Foundry ובחרו את פריסת **GPT-5.1** שלכם.
+1. לחצו על **+ Add** כדי להוסיף את הפריסה לרשימת **My Models** .
+1. בסרגל **Activity Bar**, ודאו שהפריסה מופיעה ברשימה.
 
 ### -1- יצירת סוכן
 
-ה-**Agent (Prompt) Builder** מאפשר לכם ליצור ולערוך סוכני AI משלכם. בחלק זה, תיצרו סוכן חדש ותצמידו לו דגם שמפעיל את השיחה.
+ה **Agent (Prompt) Builder** מאפשר לכם ליצור ולהתאים אישית סוכנים משלכם המבוססים על בינה מלאכותית. במקטע הזה תיצרו סוכן חדש ותשייכו לו מודל שיניע את השיחה.
 
-![צילום מסך של ממשק "Calculator Agent" ב-AI Toolkit ל-Visual Studio Code. בפאנל השמאלי, הדגם שנבחר הוא "OpenAI GPT-4o (דרך GitHub)." ההנחיה המערכתית היא "אתה פרופסור באוניברסיטה שלמד מתמטיקה," וההנחיה למשתמש היא "הסבר לי את המשוואה של פורייה במונחים פשוטים." אפשרויות נוספות כוללות כפתורים להוספת כלים, הפעלת MCP Server, ובחירת פלט מובנה. כפתור "הרצה" כחול בחלק התחתון. בפאנל הימני, תחת "התחל עם דוגמאות," שלושה סוכנים לדוגמא: מפתח אתרים (עם MCP Server, מפשט כיתה ב', ומפרש חלומות, כל אחד עם תיאור קצר של תפקידו).](../../../../translated_images/he/aitk-agent-builder.901e3a2960c3e477.webp)
+1. פתחו את **Microsoft Foundry Toolkit** מתוך **Activity Bar**.
+1. במקטע **Tools** בחרו **Agent (Prompt) Builder**. בחירה באפשרות **Agent (Prompt) Builder** פותחת את **Agent (Prompt) Builder** בלשונית עורך חדשה.
+1. לחצו על הלחצן **+ New Agent** . התוסף יפעיל אשף הגדרה דרך **Command Palette**.
+1. הזינו את השם **Calculator Agent** ולחצו על **Enter**.
+1. ב **Agent (Prompt) Builder**, בחרו את פריסת Foundry של **GPT-5.1** שלכם.
 
-1. פתחו את התוסף **AI Toolkit** משורת הפעילות.
-1. בסקשן **Tools**, בחרו **Agent (Prompt) Builder**. בחירת **Agent (Prompt) Builder** תפתח את הפונקציה בכרטיס עורך חדש.
-1. לחצו על כפתור **+ סוכן חדש**. התוסף יפעיל אשף דרך **Command Palette**.
-1. הזינו את השם **Calculator Agent** ולחצו **Enter**.
-1. ב-**Agent (Prompt) Builder**, בשדה **Model**, בחרו את הדגם **OpenAI GPT-4o (דרך GitHub)**.
+### -2- יצירת הנחיית מערכת עבור הסוכן
 
-### -2- יצירת הנחיה מערכתית לסוכן
+לאחר יצירת שלד הסוכן, הגיע הזמן להגדיר את האישיות והמטרה שלו. במקטע הזה תשתמשו בתכונה **Generate system prompt** כדי לתאר את ההתנהגות הרצויה של הסוכן — במקרה הזה, סוכן מחשבון — ולבקש מהמודל לכתוב עבורכם את הנחיית המערכת.
 
-עם יצירת הסוכן, הגיע הזמן להגדיר את האישיות והמטרה שלו. בחלק זה, תשתמשו בתכונת **Generate system prompt** כדי לתאר את ההתנהגות המתוכננת של הסוכן—למשל, סוכן מחשבון—ותהיו שהדגם יכתוב עבורכם את ההנחיה המערכתית.
-
-![צילום מסך של ממשק "Calculator Agent" ב-AI Toolkit ל-Visual Studio Code עם חלון מודאלי פתוח שכותרתו "Generate a prompt." החלון מסביר שניתן ליצור תבנית הנחיה על ידי שיתוף פרטים בסיסיים וכולל תיבת טקסט עם דוגמת הנחיה מערכתית: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." מתחת לתיבת הטקסט יש כפתורים "Close" ו-"Generate." ברקע, חלק מהגדרת הסוכן נראה, כולל הדגם שנבחר "OpenAI GPT-4o (via GitHub)" ושדות להנחיות מערכת ומשתמש.](../../../../translated_images/he/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. בסקשן **Prompts**, לחצו על הכפתור **Generate system prompt**. כפתור זה פותח את הבונה הנחיות שמשתמש ב-AI כדי ליצור הנחיה מערכתית לסוכן.
-1. בחלון **Generate a prompt**, הזינו את הטקסט הבא: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. לחצו על כפתור **Generate**. יופיע התראה בפינה התחתונה-ימנית המאשרת שההנחיה המערכתית נוצרת. לאחר השלמת יצירת ההנחיה, היא תופיע בשדה **System prompt** ב-**Agent (Prompt) Builder**.
-1. עברו על ה-**System prompt** ושנו במידת הצורך.
+1. במקטע **Prompts** לחצו על הלחצן **Generate system prompt** . הלחצן פותח את בונה ההנחיות, שמשתמש בבינה מלאכותית כדי ליצור הנחיית מערכת עבור הסוכן.
+1. בחלון **Generate a prompt** הזינו את הטקסט הבא: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. לחצו על הלחצן **Generate** . בפינה הימנית התחתונה תופיע הודעה המאשרת שהנחיית המערכת נמצאת בתהליך יצירה. כשהיצירה תסתיים, ההנחיה תופיע בשדה **System prompt** של **Agent (Prompt) Builder**.
+1. בדקו את **System prompt** וערכו אותה במידת הצורך.
 
 ### -3- יצירת שרת MCP
 
-עכשיו כשקבעתם את ההנחיה המערכתית לסוכן—המנחה את התנהגותו ותגובותיו—הגיע הזמן לצייד את הסוכן ביכולות מעשיות. בחלק זה, תיצרו שרת MCP למחשבון עם כלים לביצוע פעולות חיבור, חיסור, כפל וחילוק. שרת זה יאפשר לסוכן לבצע חישובים בזמן אמת בתגובה להנחיות בשפה טבעית.
+כעת, לאחר שהגדרתם את הנחיית המערכת של הסוכן — המנחה את התנהגותו ואת תשובותיו — הגיע הזמן לצייד אותו ביכולות מעשיות. במקטע הזה תיצרו שרת MCP של מחשבון עם כלים לביצוע חיבור, חיסור, כפל וחילוק. השרת יאפשר לסוכן לבצע פעולות חשבון בזמן אמת בתגובה להנחיות בשפה טבעית.
 
-![צילום מסך של החלק התחתון בממשק Calculator Agent בתוסף AI Toolkit של Visual Studio Code. מוצגים תפריטים נפתחים לכלי עבודה ולפלט מובנה, כולל תפריט נפתח לסוג הפלט שנבחר להצגה כטקסט. מימין יש כפתור "+ MCP Server" להוספת שרת Model Context Protocol. מעל לסקשן הכלים יש אזור תמונה ריק.](../../../../translated_images/he/aitk-add-mcp-server.9742cfddfe808353.webp)
+![צילום מסך של החלק התחתון בממשק Calculator Agent ב-Microsoft Foundry Toolkit for Visual Studio Code.](../../../../translated_images/he/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit מצויד בתבניות להקלת יצירת שרת MCP משלכם. נשתמש בתבנית פייתון ליצירת שרת MCP למחשבון.
+Microsoft Foundry Toolkit כולל תבניות ליצירת שרתי MCP. נשתמש
+בתבנית Python עבור שרת MCP של מחשבון.
 
-*הערה*: AI Toolkit תומך כרגע בפייתון ו-TypeScript.
+בתרגיל המקומי הזה, השאירו את השרת קשור ל-loopback. אל תשלחו מידע רגיש
+בהנחיות ואל תשתפו פרטי כניסה; ספק המודל מקבל את ההנחיות.
 
-1. בסקשן **Tools** של **Agent (Prompt) Builder**, לחצו על כפתור **+ MCP Server**. התוסף יפעל אשף דרך **Command Palette**.
-1. בחרו **+ הוסף שרת**.
-1. בחרו **צור שרת MCP חדש**.
-1. בחרו בתבנית **python-weather**.
-1. בחרו **תיקיית ברירת מחדל** לשמירת תבנית שרת MCP.
-1. הזינו את השם הבא לשרת: **Calculator**
-1. חלון Visual Studio Code חדש ייפתח. בחרו **כן, אני סומך על המחברים**.
-1. באמצעות הטרמינל (**Terminal** > **טרמינל חדש**), צרו סביבה וירטואלית: `python -m venv .venv`
-1. באמצעות הטרמינל, הפעלו את הסביבה הווירטואלית:
-    1. Windows - `.venv\Scripts\activate`
+*הערה*: בשלב זה, Toolkit תומך בתבניות MCP של Python ושל TypeScript.
+
+1. במקטע **Tools** של **Agent (Prompt) Builder**, לחצו על הלחצן **+ MCP Server** . התוסף יפעיל אשף הגדרה דרך **Command Palette**.
+1. בחרו באפשרות **+ Add Server**.
+1. בחרו באפשרות **Create a New MCP Server**.
+1. בחרו באפשרות **python-weather** בתור התבנית.
+1. בחרו באפשרות **Default folder** כדי לשמור את תבנית שרת MCP.
+1. הזינו את השם הבא עבור השרת: **Calculator**
+1. ייפתח חלון חדש של Visual Studio Code. בחרו באפשרות **Yes, I trust the authors**.
+1. באמצעות הטרמינל (**Terminal** > **New Terminal**), צרו סביבה וירטואלית: `python -m venv .venv`
+1. באמצעות הטרמינל, הפעילו את הסביבה הווירטואלית:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
+1. פתחו את **pyproject.toml** וודאו שהתלות מוצמדת ל-SDK של Python בגרסה 2.x שבו משתמשים בשיעור הזה: `mcp` התלות `"mcp[cli]>=2.3.0,<3"`.
 1. באמצעות הטרמינל, התקינו את התלויות: `pip install -e .[dev]`
-1. בתצוגת **Explorer** בשורת הפעילות, הרחיבו את התיקיה **src** ובחרו ב-**server.py** לפתיחתו בעורך.
-1. החליפו את הקוד בקובץ **server.py** עם הקוד הבא ושמרו:
+1. בתצוגת **Explorer** של **Activity Bar**, הרחיבו את הספרייה **src** ובחרו בקובץ **server.py** כדי לפתוח אותו בעורך.
+1. החליפו את הקוד שבקובץ **server.py** בקוד הבא ושמרו:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- הרצת הסוכן עם שרת MCP למחשבון
+1. פתחו את **src/\_\_init\_\_.py**. ב-mcp 2.x, `host` ו `port` מועברים אל `server.run()` במקום להיות מוגדרים ב `server.settings`. אם התבנית מכילה את `server.settings.port = port` ו `server.settings.host = "127.0.0.1"`, הסירו את שתי השורות האלה ושנו את הקריאה אל `server.run(...)` באותו ענף, כדי שהשרת ישתמש בתעבורת Streamable HTTP (נקודת הקצה `/mcp`) במקום בתעבורת SSE שהוצאה משימוש:
 
-עכשיו כשלסוכן שלכם יש כלים, הגיע הזמן להשתמש בהם! בחלק זה תגישו הנחיות לסוכן כדי לבדוק ולוודא האם הסוכן משתמש בכלי המתאים משרת MCP למחשבון.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![צילום מסך של ממשק Calculator Agent בתוסף AI Toolkit ל-Visual Studio Code. בפאנל השמאלי, תחת "Tools," נוסף שרת MCP בשם local-server-calculator_server, המראה ארבעה כלים זמינים: חיבור, חיסור, כפל וחילוק. תווית מראה שארבעה כלים פעילים. מתחת יש סקשן "Structure output" מכווץ וכפתור הרצה כחול. בפאנל הימני, תחת "Model Response," הסוכן מפעיל את כלים הכפל והחיסור עם קלטים {"a": 3, "b": 25} ו-{"a": 75, "b": 20} בהתאמה. התגובה הסופית של הכלי מוצגת כ-75.0. כפתור "View Code" מופיע בתחתית.](../../../../translated_images/he/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. פתחו את **.aitk/mcp.json**. אם רשומת השרת משתמשת ב `"type": "sse"` עם כתובת URL שמסתיימת ב `/sse`, שנו אותה כך ש-Agent Builder יתחבר לנקודת הקצה של Streamable HTTP (השאירו את שם השרת ואת היציאה שנוצרו על ידי התבנית):
 
-תפעילו את שרת MCP למחשבון במכונת הפיתוח המקומית שלכם דרך **Agent Builder** כלקוח MCP.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. לחצו על `F5` כדי להתחיל לנפות את שרת MCP. **Agent (Prompt) Builder** יפתח בכרטיס עורך חדש. מצב השרת ייראה בטרמינל.
-1. בשדה **User prompt** של **Agent (Prompt) Builder**, הזינו את הפקודה הבאה: `קניתי 3 פריטים במחיר 25$ כל אחד, ואז השתמשתי בהנחה של 20$. כמה שילמתי?`
-1. לחצו על כפתור **Run** כדי לייצר את תגובת הסוכן.
-1. עברו על פלט הסוכן. המודל אמור להסיק ששילמתם **55$**.
-1. הנה פירוט מה אמור לקרות:
-    - הסוכן בוחר בכלי **כפל** ו**חיסור** כדי לסייע בחישוב.
-    - ערכי `a` ו-`b` מוקצים לכלי **כפל**.
-    - ערכי `a` ו-`b` מוקצים לכלי **חיסור**.
-    - התגובה מכל כלי מוצגת ב-**Tool Response** המתאים.
-    - הפלט הסופי מהמודל מופיע ב-**Model Response**.
-1. הגישו הנחיות נוספות כדי לבדוק את הסוכן לעומק. אפשר לשנות את ההנחיה הקיימת בשדה **User prompt** על ידי לחיצה ושינוי הטקסט.
-1. כשתסיימו לבדוק את הסוכן, תוכלו לעצור את השרת דרך **טרמינל** על ידי הקשת **CTRL/CMD+C** כדי לצאת.
+### -4- הפעלת הסוכן עם שרת MCP של מחשבון
 
-## מטלה
+עכשיו, לאחר שהוספתם כלים לסוכן, הגיע הזמן להשתמש בהם! במקטע הזה תשלחו לסוכן הנחיות כדי לבדוק ולאמת אם הוא משתמש בכלי המתאים משרת MCP של המחשבון.
 
-נסו להוסיף כלי נוסף לקובץ **server.py** שלכם (למשל: החזרת שורש ריבועי של מספר). הגישו הנחיות נוספות שידרשו מהסוכן להשתמש בכלי החדש שלכם (או בכלים קיימים). וודאו לאתחל את השרת לטעון את הכלים החדשים.
+![צילום מסך של Calculator Agent שמפעיל כלי מחשבון של MCP ב-Microsoft Foundry Toolkit.](../../../../translated_images/he/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+תפעילו את שרת MCP של המחשבון במחשב המקומי שלכם. ה **Agent
+Builder** מארח לקוח MCP שמתחבר אליו.
+
+1. לחצו על `F5` כדי להתחיל לנפות באגים בשרת MCP. ה **Agent (Prompt) Builder** ייפתח בלשונית עורך חדשה. מצב השרת מוצג בטרמינל.
+1. בשדה **User prompt** של **Agent (Prompt) Builder**, הזינו את ההנחיה הבאה: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. לחצו על הלחצן **Run** כדי ליצור את תשובת הסוכן.
+1. בדקו את פלט הסוכן. התוצאה החשבונית הנכונה היא **$55**.
+1. בדקו את פרטי הקריאה לכלים. המודל עשוי לבחור כלים אחרים או להשיב
+   בלי להשתמש בכלי. הרצה שמבוססת על כלים עשויה לפעול כך:
+    - הסוכן בוחר בכלים **multiply** ו **subtract** .
+    - הערכים המתאימים של `a` ו `b` מוקצים לכלי **multiply** .
+    - הערכים המתאימים של `a` ו `b` מוקצים לכלי **subtract** .
+    - התשובה מכל כלי מוצגת במקטע המתאים של **Tool Response**.
+    - הפלט הסופי של המודל מוצג במקטע הסופי של **Model Response**.
+1. שלחו הנחיות נוספות כדי לבדוק את הסוכן עוד. אפשר לשנות את ההנחיה הקיימת בשדה **User prompt** על ידי לחיצה בשדה והחלפת ההנחיה הקיימת.
+1. לאחר שתסיימו לבדוק את הסוכן, תוכלו לעצור את השרת דרך ה **טרמינל** על ידי הזנת **CTRL/CMD+C** כדי לצאת.
+
+## פתרון בעיות
+
+אם התקנת התלויות נכשלת, בדקו את גרסת Python ואת הפלט
+בטרמינל, ואז נסו שוב לאחר הפעלת הסביבה הווירטואלית. אם הסוכן
+לא מצליח להתחבר, בדקו את היציאה שנוצרה ואת הפלט בטרמינל של השרת.
+
+## משימה
+
+נסו להוסיף רשומת כלי נוספת לקובץ **server.py** שלכם (לדוגמה: החזרת השורש הריבועי של מספר). שלחו הנחיות נוספות שידרשו מהסוכן להשתמש בכלי החדש שלכם (או בכלים הקיימים). הקפידו להפעיל מחדש את השרת כדי לטעון כלים שנוספו.
 
 ## פתרון
 
 [פתרון](./solution/README.md)
 
-## נקודות מרכזיות
+## נקודות עיקריות
 
-הנקודות המרכזיות בפרק זה הן:
+אלה הנקודות העיקריות מהפרק:
 
-- תוסף AI Toolkit הוא לקוח מצוין המאפשר לכם לצרוך שרתי MCP וכלים שלהם.
-- תוכלו להוסיף כלים חדשים לשרתי MCP, ולהרחיב את יכולות הסוכן כדי לעמוד בדרישות בהתפתחות.
-- AI Toolkit כולל תבניות (למשל, תבניות שרת MCP בפייתון) להקל על יצירת כלים מותאמים.
+- Microsoft Foundry Toolkit יכול להשתמש בשרתי MCP ובכלים שלהם.
+- אפשר להוסיף כלים חדשים לשרתי MCP ולהרחיב את יכולות הסוכן כדי לענות על צרכים משתנים.
+- Microsoft Foundry Toolkit כולל תבניות של שרתי MCP ליצירת כלים מותאמים אישית.
+
+## בדקו את הבנתכם
+
+מה צריך לעשות לאחר הוספת כלי לשרת פועל? הפעילו מחדש את
+השרת, ואז בדקו שהמארח מגלה את הכלי החדש ומפעיל אותו.
 
 ## משאבים נוספים
 
-- [תיעוד AI Toolkit](https://aka.ms/AIToolkit/doc)
+- [תיעוד Microsoft Foundry Toolkit](https://aka.ms/AIToolkit/doc)
 
 ## מה הלאה
-- הבא: [בדיקה וניפוי שגיאות](../08-testing/README.md)
+
+חזרו אל [מסלול הלמידה](../README.md#your-learning-path) כדי להמשיך את
+לקחים מרכזיים ושלב האבטחה.
 
 ---
 

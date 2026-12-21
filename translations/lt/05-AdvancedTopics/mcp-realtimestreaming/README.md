@@ -1,638 +1,338 @@
-# Modelio konteksto protokolas realaus laiko duomenų transliavimui
+# Apdorokite realiojo laiko duomenis per MCP
 
-## Apžvalga
+> Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Realaus laiko duomenų transliavimas tapo esminis šiandienos duomenimis pagrįstame pasaulyje, kur verslai ir programos reikalauja skubaus prieigos prie informacijos, kad galėtų priimti laiku sprendimus. Modelio konteksto protokolas (MCP) žymi reikšmingą pažangą optimizuojant šiuos realaus laiko transliavimo procesus, gerinant duomenų apdorojimo efektyvumą, išlaikant kontekstinį integralumą ir gerinant bendrą sistemos veikimą.
+Vykdomuose pavyzdžiuose naudojama Python **3.13.17** ir `mcp` **2.3.0** iš
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Šis modulis nagrinėja, kaip MCP transformuoja realaus laiko duomenų transliavimą, suteikdamas standartizuotą požiūrį į konteksto valdymą tarp dirbtinio intelekto modelių, transliavimo platformų ir programų.
-
-## Įvadas į realaus laiko duomenų transliavimą
-
-Realaus laiko duomenų transliavimas yra technologinė paradigma, leidžianti nuolat perduoti, apdoroti ir analizuoti duomenis tuo metu, kai jie gaminami, leidžianti sistemoms iš karto reaguoti į naują informaciją. Skirtingai nei tradicinis partijinis apdorojimas, kuris veikia su statiniais duomenų rinkiniais, transliavimas apdoroja judančius duomenis, suteikdamas įžvalgas ir veiksmus su minimaliu delsimo laiku.
-
-### Pagrindinės realaus laiko duomenų transliavimo sąvokos:
-
-- **Nuolatinis duomenų srautas**: Duomenys apdorojami kaip nenutrūkstamas, niekada nesibaigiantis įvykių arba įrašų srautas.
-- **Mažas delsimo laikas apdorojant**: Sistemos sukurtos sumažinti laiką tarp duomenų generavimo ir apdorojimo.
-- **Mastelio keičiamumas**: Transliavimo architektūros turi sugebėti tvarkyti kintamą duomenų kiekį ir greitį.
-- **Gedimų tolerancija**: Sistemos turi būti atsparios gedimams, kad užtikrintų nepertraukiamą duomenų srautą.
-- **Valstybės laikymas**: Konteksto palaikymas tarp įvykių yra svarbus prasmingai analizei.
-
-### Modelio konteksto protokolas ir realaus laiko transliavimas
-
-Modelio konteksto protokolas (MCP) sprendžia kelias svarbias problemas realaus laiko transliavimo aplinkose:
-
-1. **Kontekstinė tęstinumas**: MCP standartizuoja, kaip kontekstas palaikomas tarp paskirstytų transliavimo komponentų, užtikrindamas, kad DI modeliai ir apdorojimo mazgai turėtų prieigą prie svarbios istorinės ir aplinkos konteksto.
-
-2. **Efektyvus būsenos valdymas**: Pateikdamas struktūruotus mechanizmus konteksto perdavimui, MCP sumažina būsenos valdymo naštą transliavimo vamzdynuose.
-
-3. **Sąveikumas**: MCP sukuria bendrą kalbą konteksto dalinimuisi tarp įvairių transliavimo technologijų ir DI modelių, leidžiant lankstesnes ir išplečiamos architektūras.
-
-4. **Transliavimui optimizuotas kontekstas**: MCP įgyvendinimai gali prioritetizuoti, kurie konteksto elementai yra svarbiausi realaus laiko sprendimų priėmimui, optimizuojant tiek našumą, tiek tikslumą.
-
-5. **Adaptuojamas apdorojimas**: Tinkamai valdant kontekstą per MCP, transliavimo sistemos gali dinamiškai reguliuoti apdorojimą pagal kintančias sąlygas ir modelius duomenyse.
-
-Šiuolaikinėse programose, pradedant nuo IoT jutiklių tinklų iki finansinių prekybos platformų, MCP integracija su transliavimo technologijomis leidžia atlikti intelektualesnį, kontekstualiai suvokiamą apdorojimą, galintį tinkamai reaguoti į sudėtingas, besikeičiančias situacijas realiuoju laiku.
+**5 etapas · Pažengusiesiems · Numatyta trukmė – 60–120 minučių**, neįskaitant sąrankos, atsisiuntimų
+ir debesijos išteklių parengimo. Užbaikite [09 modulį](../../09-CaseStudy/README.md)
+ir paruoškite [vietinę testavimo aplinką](../README.md#run-and-validate).
+Tarpininkas yra paslauga, kuri priima įvykius ir paskirsto juos programoms.
+Pulsar prenumerata apibrėžia, kaip vartotojai dalijasi pranešimais ir patvirtina jų gavimą.
+Serverio siunčiami įvykiai (SSE) yra būdas serveriui siųsti įvykius per HTTP.
 
 ## Mokymosi tikslai
 
-Pasibaigus pamokai, jūs galėsite:
+- Atskirkite tarpininko duomenų srautų perdavimą nuo MCP atsakymų srauto.
+- Apdorokite riboto dydžio įvykių paketą su konkrečiai užklausai skirta eigos informacija.
+- Taikykite srauto valdymo, atšaukimo, tvarkos ir pakartojimo strategijas.
+- Pasirinkite užduoties rankenėlę, prenumeratą ar užklausos eigos informaciją ir
+  atsigaukite po kiekvieno iš jų nesėkmės.
+- Sukurkite Kafka/Pulsar integraciją, veikiančią per sąveikų MCP galinį tašką.
 
-- Suprasti realaus laiko duomenų transliavimo pagrindus ir jo iššūkius
-- Paaiškinti, kaip Modelio konteksto protokolas (MCP) pagerina realaus laiko duomenų transliavimą
-- Įgyvendinti MCP pagrindu veikiančius transliavimo sprendimus naudojant populiarias sistemas, tokias kaip Kafka ir Pulsar
-- Projektuoti ir diegti gedimų tolerantiškas, didelio našumo transliavimo architektūras su MCP
-- Taikyti MCP koncepcijas IoT, finansinių sandorių ir DI pagrindu atliekamos analizės atvejuose
-- Vertinti naujus trendus ir būsimus MCP pagrindu sukuriamus transliavimo technologijų sprendimus
+## Paleiskite pavyzdį
 
+Pradėkite nuo `stream_observations` faile
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Jis apdoroja 1–10
+sintetinių stebėjimų, po kiekvieno pateikia eigos informaciją ir grąžina galutinį
+struktūrizuotą rezultatą. Sintetinės reikšmės yra aiškiai apibrėžti testiniai duomenys, o ne
+atsarginis variantas gamybinėje aplinkoje sugedus tarpininkui.
 
-### Apibrėžimas ir reikšmė
+Iš `05-AdvancedTopics`:
 
-Realaus laiko duomenų transliavimas apima nuolatinį duomenų generavimą, apdorojimą ir tiekimą su minimaliu vėlavimu. Skirtingai nuo partijinio apdorojimo, kai duomenys renkami ir apdorojami grupėmis, transliuojami duomenys apdorojami palaipsniui jiems atvykstant, leidžiant nedelsiant gauti įžvalgas ir atlikti veiksmus.
-
-Pagrindinės realaus laiko duomenų transliavimo savybės yra:
-
-- **Mažas vėlavimas**: Duomenų apdorojimas ir analizė per milisekundes ar sekundes
-- **Nuolatinis srautas**: Nenutrūkstami duomenų srautai iš įvairių šaltinių
-- **Nedelsiantis apdorojimas**: Duomenų analizė atkeliavus, o ne partijomis
-- **Įvykių varoma architektūra**: Reagavimas į įvykius juos įvykstant
-
-### Iššūkiai tradiciniame duomenų transliavime
-
-Tradiciniai duomenų transliavimo metodai susiduria su keliais apribojimais:
-
-1. **Konteksto praradimas**: Sunku palaikyti kontekstą paskirstytose sistemose
-2. **Mastelio keitimo problemos**: Iššūkiai tvarkant didelio tūrio ir spartaus duomenų srautus
-3. **Integracijos sudėtingumas**: Sąveikos problemos tarp skirtingų sistemų
-4. **Delsimo valdymas**: Balansavimo tarp pralaidumo ir apdorojimo laiko klausimai
-5. **Duomenų nuoseklumas**: Užtikrinti duomenų tikslumą ir pilnumą sraute
-
-## Modelio konteksto protokolo (MCP) supratimas
-
-### Kas yra MCP?
-
-Modelio konteksto protokolas (MCP) yra standartizuotas komunikacijos protokolas, sukurtas palengvinti efektyvų bendravimą tarp DI modelių ir programų. Realaus laiko duomenų transliavimo kontekste MCP suteikia pagrindą:
-
-- Konteksto išlaikymui per duomenų vamzdyną
-- Standartizuoti duomenų mainų formatus
-- Optimizuoti didelių duomenų rinkinių perdavimą
-- Pagerinti modelių tarpusavio bei modelių ir programų komunikaciją
-
-### Pagrindinės sudedamosios dalys ir architektūra
-
-MCP architektūra realaus laiko transliavimui susideda iš kelių svarbių komponentų:
-
-1. **Konteksto tvarkytojai**: Valdo ir palaiko kontekstinę informaciją per transliavimo vamzdyną
-2. **Srautų procesoriai**: Apdoroja įeinančius duomenų srautus naudojant kontekstualiai jautrias technikas
-3. **Protokolo adapteriai**: Konvertuoja tarp skirtingų transliavimo protokolų išlaikant kontekstą
-4. **Konteksto saugykla**: Efektyviai saugo ir atkūria kontekstinę informaciją
-5. **Transliavimo jungtys**: Susijungia su įvairiomis transliavimo platformomis (Kafka, Pulsar, Kinesis ir kt.)
-
-```mermaid
-graph TD
-    subgraph "Duomenų Šaltiniai"
-        IoT[IoT Įrenginiai]
-        APIs[API]
-        DB[Duomenų Bazės]
-        Apps[Programėlės]
-    end
-
-    subgraph "MCP Srautinio Perkėlimo Sluoksnis"
-        SC[Srautiniai Jungikliai]
-        PA[Protokolų Adapteriai]
-        CH[Konteksto Tvarkyklės]
-        SP[Srauto Apdorojimo Įrankiai]
-        CS[Konteksto Saugykla]
-    end
-
-    subgraph "Apdorojimas & Analitika"
-        RT[Realaus Laiko Analitika]
-        ML[ML Modeliai]
-        CEP[Sudėtingas Įvykių Apdorojimas]
-        Viz[Vizualizacija]
-    end
-
-    subgraph "Programėlės & Paslaugos"
-        DA[Sprendimų Automatizavimas]
-        Alerts[Įspėjimų Sistemos]
-        DL[Duomenų Ežeras/Sandėlis]
-        API[API Paslaugos]
-    end
-
-    IoT -->|Duomenys| SC
-    APIs -->|Duomenys| SC
-    DB -->|Pokyčiai| SC
-    Apps -->|Įvykiai| SC
-    
-    SC -->|Žali Srautai| PA
-    PA -->|Normalizuoti Srautai| CH
-    CH <-->|Konteksto Operacijos| CS
-    CH -->|Kontekstu Praturtinti Duomenys| SP
-    SP -->|Apdoroti Srautai| RT
-    SP -->|Funkcijos| ML
-    SP -->|Įvykiai| CEP
-    
-    RT -->|Įžvalgos| Viz
-    ML -->|Prognozės| DA
-    CEP -->|Sudėtingi Įvykiai| Alerts
-    Viz -->|Informaciniai Skydeliai| Users((Naudotojai))
-    
-    RT -.->|Istoriniai Duomenys| DL
-    ML -.->|Modelio Rezultatai| DL
-    CEP -.->|Įvykių Žurnalai| DL
-    
-    DA -->|Veiksmai| API
-    Alerts -->|Pranešimai| API
-    DL <-->|Duomenų Prieiga| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Kaip MCP pagerina realaus laiko duomenų apdorojimą
+Testas iškviečia funkciją per oficialųjį SDK, patikrina stebėjimų tvarką ir tris
+eigos atnaujinimus, taip pat patikrina galutinį `resultType: "complete"`.
+Kliento išvestyje ieškokite rezultato, kuriame yra trys stebėjimai su
+sekos reikšmėmis `0`, `1`ir `2`. Jei nepavyksta importuoti Python modulio, aktyvinkite
+aplinką iš [modulio sąrankos](../README.md#run-and-validate).
+Eilės [adapteris](../../../../05-AdvancedTopics/samples/queue_transport.py) iliustruoja riboto dydžio
+vieno pranešimo eiles ir deterministinį transporto išteklių išvalymą.
 
-MCP sprendžia tradicinius transliavimo iššūkius per:
+## Trys skirtingi srautai
 
-- **Kontekstinį integralumą**: Išlaikant ryšius tarp duomenų taškų per visą vamzdyną
-- **Optimizuotą perdavimą**: Sumažinant duomenų mainų perteklinumą per intelektualų konteksto valdymą
-- **Standartizuotas sąsajas**: Suteikiant nuoseklius API transliavimo komponentams
-- **Sumažintą delsimą**: Mažinant apdorojimo naštą per efektyvų konteksto tvarkymą
-- **Pagerintą mastelio keitimą**: Remiant horizontalaus mastelio keitimo galimybes išlaikant kontekstą
+| Srautas | Paskirtis | Trukmė |
+| --- | --- | --- |
+| Tarpininko tema | Patvarūs įvykiai ir kontroliniai taškai | Nepriklauso nuo MCP |
+| Įrankio atsakymo/eigos informacija | Pranešti apie vienos operacijos eigą | Ta užklausa |
+| `subscriptions/listen` | Pasirenkami pakeitimų pranešimai | Vienas POST srautas |
 
-## Integracija ir įgyvendinimas
+Nesiųskite savavališkos telemetrijos kaip MCP išteklių pakeitimų pranešimų ir nelaikykite
+įrankio užklausos atvertos amžinai kaip bendros tarpininko prenumeratos. Pateikite ribotas
+užklausas, momentines kopijas arba serverio sugeneruotas žymeklių rankenėles, tinkamas
+programai. Rankenėlės turi galioti ribotą laiką, būti atšaukiamos, o jų prieigos teisės turi būti tikrinamos kiekvieną kartą jas naudojant.
 
-Realaus laiko duomenų transliavimo sistemos reikalauja kruopštaus architektūrinio dizaino ir įgyvendinimo, siekiant išlaikyti tiek našumą, tiek kontekstinį integralumą. Modelio konteksto protokolas suteikia standartizuotą požiūrį integruojant DI modelius ir transliavimo technologijas, leidžiant sudėtingesnius ir kontekstualiai suvokiamus apdorojimo vamzdynus.
+MCP neturi visam ryšiui bendro inicijavimo ar protokolo seanso. Nutrūkus
+atsakymų srautui, prarandama tuo metu vykdoma užklausa; dabartinė Streamable HTTP neatkuria srauto pagal SSE įvykių ID ir
+arba `Last-Event-ID`. Programos žymeklis gali
+palaikyti sąmoningą pakartojimą, tačiau tai nėra transporto lygmens tęsiamumas.
 
-### MCP integracijos apžvalga transliavimo architektūrose
+## Paklausk vėliau, pasakyk, kai pasikeis, arba papasakok, kaip sekasi
 
-Įgyvendinant MCP realaus laiko transliavimo aplinkoje reikia atsižvelgti į keletą svarbių aspektų:
+Kai klientas negali tiesiog laukti atsakymo, jis užduoda vieną iš trijų
+klausimų. MCP 2026-07-28 į kiekvieną jų atsako skirtingu mechanizmu, ir kiekvienas
+iš jų sugenda skirtingai. Rinkitės pagal užduodamą klausimą, o ne pagal žodį
+„srautinis perdavimas“:
 
-1. **Konteksto serializacija ir perdavimas**: MCP suteikia efektyvius mechanizmus kontekstinei informacijai koduoti transliavimo duomenų paketuose, užtikrinant, kad esminis kontekstas keliauja kartu su duomenimis per apdorojimo vamzdyną. Tai apima standartizuotus serializacijos formatus, optimizuotus transliavimo perdavimui.
+| Šablonas | MCP mechanizmas | Naudojamas srautas | Kas jį pradeda | Kas nutinka nesėkmės atveju | Ką klientas daro toliau | Praktinis darbas |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Paklausti vėliau** | Užduočių plėtinys, `io.modelcontextprotocol/tasks`. Tai beta versijos plėtinys, kurį reikia pasirinkti, o ne pagrindinio protokolo dalis. Iškvietimas grąžina užduoties rankenėlę; tada naudojate `tasks/get`, `tasks/update`ir `tasks/cancel`. | Nėra palaikomo atviro srauto. Kiekviena apklausa yra trumpa užklausa su atskiru atsakymu. | Klientas nurodo plėtinį. Serveris kiekvienai užklausai atskirai nusprendžia, ar grąžinti rankenėlę. | Kito iškvietėjo `tasks/get` gauna `-32602`. `tasks/cancel` patvirtinamas, kol užduotis vis dar `working`. | Išsaugokite užduoties ID patvariojoje saugykloje ir apklauskite kas `pollIntervalMs` iki užduotis pasiekia galutinę būseną. | [Praktinis darbas su Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Pranešti, kai pasikeis katalogas** | Pagrindinės funkcijos `subscriptions/listen`, su filtrais, pavyzdžiui, `toolsListChanged` arba `resourceSubscriptions`, patvirtinimu ir prenumeratos ID pažymėtais pranešimais. | Ilgalaikis pačios klausymosi užklausos atsakymų srautas. | Klientas, nurodydamas norimų pranešimų tipus. | Srautas baigiasi be `subscriptions/listen` rezultato. Jam neveikiant atlikti pakeitimai neatkuriami. | Pradėkite klausytis iš naujo su nauju užklausos ID, palaukite naujo patvirtinimo, tada iš naujo perskaitykite tai, nuo ko priklausote. | [Praktinis darbas su prenumeratomis](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Pranešti, kaip vyksta ši užklausa** | Pagrindinės funkcijos `notifications/progress`, susiejamos su `progressToken` kurį užklausa išsiuntė naudodama `_meta`. | Vienos konkrečios užklausos atsakymų srautas. | Klientas, išsiųsdamas `progressToken`. Serveris nusprendžia, ar teikti pranešimus. | Atsakymas prarandamas, kai eigos informacija jau pasiekė 2 iš 2. Srautas neatnaujinamas ir atsakymas nepateikiamas iš naujo. | Iš naujo perskaitykite, kad sužinotumėte rezultatą, arba siųskite naują užklausą su nauju užklausos ID. Rašymo operacijai nurodykite operacijos raktą. | [Praktinis darbas su prenumeratomis, iškvietimų srautas](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Valstybės laikymas srautuose**: MCP leidžia protingesnį valstybės apdorojimą palaikant nuoseklų konteksto vaizdavimą per apdorojimo mazgus. Tai ypač vertinga paskirstytose transliavimo architektūrose, kur būsenos valdymas tradiciškai yra sudėtingas.
+Galite juos naudoti kartu. Praktiniame darbe su prenumeratomis klausymosi srautas paliekamas atviras,
+o tuo pat metu iškviečiamas įrankis, teikiantis eigos informaciją; klientas šiuos du dalykus atskiria
+pagal `subscriptionId` ir `progressToken`.
 
-3. **Įvykio laikas vs. apdorojimo laikas**: MCP įgyvendinimai transliavimo sistemose turi spręsti įprastą iššūkį atskirti, kada įvykiai įvyko ir kada jie apdoroti. Protokolas gali įtraukti laiko kontekstą, saugantį įvykių laiko semantiką.
+### Užfiksuokite ir patikrinkite pėdsakus
 
-4. **Atgalinio spaudimo valdymas**: Standartizuodamas konteksto tvarkymą, MCP padeda valdyti atgalinį spaudimą transliavimo sistemose, leidžiant komponentams perduoti savo apdorojimo galimybes ir pagal tai reguliuoti srautus.
+Kiekvienas toliau pateiktas nesėkmės pėdsakas gautas realiai paleidus pačių praktinių darbų serverio kodą,
+o ne parašytas ranka. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) paleidžia
+kiekvieną scenarijų atskirame Python procese, įrašo kiekvieną pranešimą ir sukelia
+vieną nesėkmę. Paleiskite `05-AdvancedTopics/mcp-realtimestreaming/traces`, kad:
 
-5. **Konteksto langų ir agregavimas**: MCP palengvina sudėtingesnes langų operacijas, pateikdamas struktūrizuotus temporalaus ir reliatyvaus konteksto vaizdavimus, leidžiančius prasmingesnes agregacijas per įvykių srautus.
-
-6. **Tikslus vienkartinis apdorojimas**: Transliavimo sistemose, kur reikalingas tikslus vienkartinis apdorojimas, MCP gali įtraukti apdorojimo metaduomenis, padedančius sekti ir patvirtinti apdorojimo būklę paskirstytuose komponentuose.
-
-Įgyvendinimas MCP daugybėje transliavimo technologijų sukuria vieningą konteksto valdymo būdą, mažindamas poreikį rašyti specialų integracijos kodą ir pagerindamas sistemos gebėjimą išlaikyti prasmingą kontekstą, kai duomenys teka vamzdynu.
-
-### MCP įvairiose duomenų transliavimo sistemose
-
-Šie pavyzdžiai atitinka dabartinę MCP specifikaciją, kuri remiasi JSON-RPC pagrindu sukurtu protokolu su atskiromis perdavimo mechanikomis. Kode parodyta, kaip galite įgyvendinti pasirinktinius perdavimus, integruojančius transliavimo platformas, tokias kaip Kafka ir Pulsar, išlaikant visišką suderinamumą su MCP protokolu.
-
-Pavyzdžiai skirti parodyti, kaip transliavimo platformos gali būti integruotos su MCP, kad suteiktų realaus laiko duomenų apdorojimą išlaikant esminį MCP kontekstualų suvokimą. Šis požiūris užtikrina, kad kodo pavyzdžiai tiksliai atspindi dabartinę MCP specifikacijos būklę 2025 metų birželio mėn.
-
-MCP gali būti integruotas su populiariomis transliavimo sistemomis, įskaitant:
-
-#### Apache Kafka integracija
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Tinkinta transporto klasė MCP ir Kafka tiltui
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Parsinti žinutės reikšmę kaip JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Sukelti atgalinius kvietimus
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Pavyzdinis Kafka MCP transporto naudojimas
-async def kafka_mcp_example():
-    # Sukurti MCP klientą su Kafka transportu
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Sukurti ir prijungti Kafka transportą
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Inicializuoti MCP sesiją
-        await client.initialize()
-        
-        # Pavyzdys, kaip vykdyti įrankį per MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Švarus išjungimas
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Paleisti pavyzdį
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar įgyvendinimas
+`--check` iš naujo paleistumėte abu praktinius darbus ir palygintumėte naują fiksuotą išklotinę su išsaugotais
+testiniais duomenimis. Jis išveda `Checked 3 fixtures: a fresh capture of each lab matches.`
+Paleiskite scenarijų be `--check` kad po praktinio darbo pakeitimų perrašytumėte testinius duomenis.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) nuskaito tik išsaugotus testinius duomenis, todėl
+jam nereikia tinklo. Pabaigoje pateikiami `Ran 19 tests` ir `OK`, o kiekvienas testas
+pavadintas pagal tikrinamą teiginį, pavyzdžiui,
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Kiekviena ištrauka sutrumpinta iki vienos eilutės kiekvienam pranešimui:
 
-# Sukurkite pasirinktą MCP transportą, kuris naudoja Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Neblokuojantis gavimas su laiko limitu
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Apdorokite pranešimą
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Patvirtinkite pranešimą
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Neigiamai patvirtinkite, jei įvyko klaida
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Tvarkykite laiko limitą arba kitas išimtis
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` reiškia iš kliento į serverį, `<-` reiškia iš serverio į klientą, o `XX` yra serverio
+  pranešimas, kurį bandomasis tarpinis serveris atmetė.
+- `#` eilutės rodo, ką matė kliento programa, arba kurį veiksmą atliko praktinis darbas.
+- Ištraukose nėra `jsonrpc`, t. y. kiekvienai užklausai skirtos `_meta` (protokolo versijos,
+  kliento informacijos ir galimybių), talpyklos užuominų, TTL, užduočių laiko žymų,
+  `isError: false`, turinio `type`, taip pat ištekliaus `uri` ir `mimeType` skaitymo rezultatų
+  . Jose taip pat nėra `server/discover` ir `tools/list`
+  apsikeitimo pranešimais. Jose palikti `progressToken` ir prenumeratos ID. Testiniuose duomenyse
+  yra visi pranešimai, o `test_readme_excerpts_come_from_the_fixtures`
+  pagal juos tikrinama kiekviena ištraukos eilutė.
 
-# Apibrėžkite pavyzdinį MCP įrankį, kuris apdoroja srautinį duomenį
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Pavyzdinis apdorojimas, naudojantis MCP kontekstą
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Pasiekite pokalbio kontekstą iš MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Grąžinkite rezultatus su patobulintu kontekstu
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Nesėkmės pėdsakas: paklausti vėliau
 
-# Pavyzdinė MCP serverio įgyvendinimas naudojant Pulsar transportą
-async def run_mcp_server_with_pulsar():
-    # Sukurkite MCP serverį
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Užregistruokite mūsų įrankį
-    server.register_tool(process_streaming_data)
-    
-    # Sukurkite ir prijunkite Pulsar transportą
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Paleiskite serverį su Pulsar transportu
-        await server.run(transport)
-    finally:
-        await transport.close()
+Šaltinis: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+užfiksuotas iš [Python praktinio darbo su Tasks](../mcp-tasks/solution/python/README.md)
+per Streamable HTTP atmintyje. Kiekviena `->` ir `<-` pora yra vienas POST ir jo
+HTTP atsakymas. Alice ir Bob yra atskiri klientai, turintys savus bearer
+žetonus, todėl kiekvienas jų pradeda nuo užklausos ID 1, o `server/discover`. `<taskId>`
+pakeičia atsitiktinį užduoties ID; testiniuose duomenyse niekada nefiksuojama `Authorization`
+antraštė.
 
-# Vykdykite serverį
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Diegimo gerosios praktikos
+**Ką tai rodo:** užduoties rankenėlė nėra prisijungimo duomuo, o atšaukimo
+patvirtinimas nereiškia, kad darbas baigtas. Bobui atsisakoma, o Alice užduotis
+lieka būsenoje `working` iki vėlesnė apklausa parodo `cancelled`.
 
-Diegiant MCP realaus laiko transliavimui:
+Atsakyme `tasks/get` , `resultType: "complete"` apibūdina patį atsakymą,
+o `status` apibūdina užduotį. Šios taisyklės pateiktos
+[Tasks specifikacijoje](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Kurkite gedimų tolerancijai**:
-   - Įgyvendinkite tinkamą klaidų tvarkymą
-   - Naudokite dead-letter queues nesėkmingoms žinutėms
-   - Projektuokite idempotentines apdorojimo funkcijas
+- [Užduoties atšaukimas](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  „Sėkmės atveju serveris **PRIVALO** patvirtinti užklausą tuščiu
+  rezultatu.“ Stebima užduoties būsena "**GALI** likti `working` (arba kita
+  negalutine būsena) po patvirtinimo.“ „Atšaukimas yra
+  **kooperacinis**: Užklausa signalizuoja ketinimą, o serveris nusprendžia, ar
+  ir kada į jį atsižvelgti.“
+- [Saugumo aspektai](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  „Serveriai **PRIVALO** atlikti autentifikavimo ir prieigos teisių patikras kiekvienoje su užduotimi
+  susijusioje užklausoje, kad įsitikintų, jog klientas turi teisę pasiekti
+  užduotį.“
+- [Užduoties apklausa](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  „Klientai **TURĖTŲ** išsaugoti užduočių ID patvariojoje saugykloje, kad apklausą būtų galima
+  tęsti po gedimo arba paleidimo iš naujo.“
 
-2. **Optimizuokite našumui**:
-   - Suplanuokite tinkamus buferių dydžius
-   - Naudokite grupavimą, kai tinka
-   - Įdiekite atgalinio spaudimo mechanizmus
+Jei nurodoma „Netinkamas arba neegzistuojantis `taskId`“, specifikacijoje pateikiamos
+[protokolo klaidos](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+teigiama: „Serveriai **PRIVALO** grąžinti šią klaidą, kai `tasks/get`“, t. y. `-32602`. Specifikacijoje
+neapibrėžta klaida, skirta kito iškvietėjo užduočiai. Grąžinti tą pačią
+`-32602` klaidą yra šio praktinio darbo
+[praktika](../mcp-tasks/README.md#practice-in-this-lab), todėl iškvietėjas negali
+sužinoti, ar egzistuoja kieno nors kito užduotis. Specifikacija taip pat leidžia klientui nustoti
+apklausti, kai jis iškviečia `tasks/cancel`. Jei jums svarbus rezultatas, toliau
+apklauskite: darbas vis tiek gali būti užbaigtas kaip `completed`.
 
-3. **Stebėkite ir analizuokite**:
-   - Sekite srauto apdorojimo metrikas
-   - Stebėkite konteksto plitimą
-   - Nustatykite perspėjimus anomalijoms
+### Nesėkmės pėdsakas: pranešti, kai pasikeis katalogas
 
-4. **Užtikrinkite srautų saugumą**:
-   - Įgyvendinkite šifravimą jautriems duomenims
-   - Naudokite autentifikaciją ir autorizaciją
-   - Taikykite teisingas prieigos kontrolės priemones
+Šaltinis:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+užfiksuotas iš [praktinio darbo su prenumeratomis](../../03-GettingStarted/19-subscriptions/README.md)
+naudojant oficialiojo SDK atminties srautus, kuriais perduodami tie patys pranešimai kaip ir
+stdio. `A`, `writer`, o `B` yra trys kliento ryšiai su vienu serveriu ir
+viena lenta. Užklausų ID yra paties SDK sugeneruoti ir niekas neužmaskuota.
 
-
-### MCP IoT ir krašto kompiuterijoje
-
-MCP pagerina IoT transliavimą per:
-
-- Įrenginių konteksto išlaikymą per apdorojimo vamzdyną
-- Efektyvų duomenų transliavimą iš krašto iki debesies
-- Realaus laiko analizę IoT duomenų srautuose
-- Įrenginių tiesioginę komunikaciją su kontekstu
-
-Pavyzdys: Išmaniųjų miestų jutiklių tinklai
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**Ką tai rodo:** naujas klausymosi srautas gauna naują ID ir naują
+patvirtinimą, tačiau ne praleistą pakeitimą. Klientas apie
+`Missed during disconnect` jį sužino tik iš naujo perskaitęs lentą, kurios versija pasikeitė iš
+0 į 1.
+
+Šios taisyklės pateiktos
+[Prenumeratų](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+puslapyje:
+
+- [Patvirtinimas](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  „Serveris **PRIVALO** siųsti `notifications/subscriptions/acknowledged` kaip
+  pirmąjį pranešimą, kuriame nurodytas prenumeratos ID, `_meta` pagal
+  `io.modelcontextprotocol/subscriptionId`".
+- [Grakštus uždarymas](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  Transporto uždarymas negavus užbaigimo rezultato „reiškia
+  netikėtą atsijungimą, kurį klientas **GALI** laikyti priežastimi
+  prisijungti iš naujo.“ Naudojant stdio, „klientas **PRIVALO** išsiųsti iš naujo `subscriptions/listen` kad
+  atkurtų prenumeratas – serveris neišsaugo prenumeratos būsenos
+  po pakartotinio prisijungimo.“
+
+Naujame sraute praleistas pakeitimas nepateikiamas iš naujo, todėl klientas pasiveja perskaitydamas duomenis po
+naujo patvirtinimo. Praktiniame darbe prenumeruojami vieno ištekliaus atnaujinimai. Ištekliaus
+ir `toolsListChanged`, `promptsListChanged`, o
+`resourcesListChanged` filtrai naudoja tą patį klausymosi srautą, patvirtinimą ir
+atkūrimą, tačiau šiame pėdsake jie netikrinami.
+
+### Nesėkmės pėdsakas: pranešti, kaip vyksta ši užklausa
+
+Šaltinis: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+užfiksuotas iš praktinio darbo su prenumeratomis `import_tasks` ir `add_task` įrankių per
+tuos pačius atminties srautus. Ryšys `C` jau turi atvirą klausymosi srautą
+`listen-1` . Tarpinis serveris atmeta du atsakymus: `import_tasks` rezultatą po
+abiejų eigos pranešimų ir atsakymą į raktu pažymėtą `add_task`. SDK
+vienos sekundės skirtasis laikas tada pateikia `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Vaidmuo finansiniuose sandoriuose ir didelio dažnio prekyboje
+**Ką tai rodo:** eigos informacija pasiekė 2 iš 2, tačiau atsakymas taip ir neatėjo, todėl
+eigos pranešimas klientui parodė, kad darbas vyksta, bet ne kaip jis baigėsi. Klientas
+sužino importavimo rezultatą jį perskaitęs, o rašymo užklausą pakartoja kaip naują užklausą
+(ID 4, o ne 3) su tuo pačiu operacijos raktu, kurio serveris neapdoroja
+du kartus.
 
-MCP suteikia reikšmingų privalumų finansinių duomenų transliavimui:
+Šios taisyklės pateiktos specifikacijoje:
 
-- Labai mažas vėlavimas prekybos sprendimams
-- Sandorių konteksto palaikymas per visą apdorojimą
-- Sudėtingas įvykių apdorojimas su kontekstiniu suvokimu
-- Duomenų nuoseklumo užtikrinimas paskirstytose prekybos sistemose
+- [Pakeitimų žurnalas, esminis pakeitimas 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „Užklausos apimties pranešimai, pavyzdžiui, `notifications/progress` ir
+  `notifications/message` toliau siunčiami
+  užklausos, su kuria jie susiję, atsako srautu, o ne `subscriptions/listen` srautu.“
+- [Pakeitimų žurnalas, esminis pakeitimas 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „Sugedus atsako srautui, prarandama vykdoma užklausa; klientai **PRIVALO**
+  pateikti ją iš naujo kaip naują užklausą su nauju užklausos ID.“
+- [Eiga](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  „Eigos pranešimai **PRIVALO** liautis siunčiami užklausai pasibaigus.“
+- [Atšaukimas](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  naudojant stdio, „Klientas **PRIVALO** siųsti `notifications/cancelled`
+  pranešimą, kuriame nurodomas užklausos ID.“ Naudojant Streamable HTTP, „uždarius
+  SSE atsako srautą, užklausa atšaukiama.“
 
-### DI pagrįstos duomenų analizės tobulinimas
+Šiuose atmintyje esančiuose srautuose, kaip ir naudojant stdio, klausymosi atnaujinimas ir eigos pranešimai
+naudoja tą patį kanalą; `subscriptionId` o `progressToken` juos reikia atskirti. Naudojant
+Streamable HTTP, eigos pranešimai būtų siunčiami `tools/call` paties POST SSE
+atsako srautu. `-32001` yra Python SDK skirtojo laiko kodas, o ne specifikacijos klaida:
+pakeitimų žurnale palikta `-32000` palikti `-32019` įgyvendinimo nuožiūrai. Pats
+`operation_key` argumentas yra laboratorinio darbo inžinerinė praktika, o ne protokolo
+funkcija; žr. [patikimumo papildomus modulius](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP kuria naujas galimybes transliavimo analitikai:
+## Prijunkite Kafka arba Pulsar prie įrankio
 
-- Realaus laiko modelių mokymas ir išvados
-- Nuolatinis mokymasis iš transliuojamų duomenų
-- Kontekstualiai informuota požymių išgavimas
-- Daugmodelių išvadų vamzdynai su išlaikytu kontekstu
+Palikite standartinį MCP serverį viešąja sąsaja, o viduje naudokite tarpininką
+vartotojams. Kafka atveju apibrėžkite temų/skaidinių autorizavimą,
+vartotojų grupių nuosavybę, poslinkių patvirtinimą ir dublikatų tvarkymą. Pulsar atveju
+apibrėžkite prenumeratos tipą, patvirtinimus, neigiamus patvirtinimus ir
+pakartotinio pristatymo politiką. Neleiskite modeliui pateikta tema ar prenumerata apeiti
+leidžiamų reikšmių sąrašo.
 
-## Ateities tendencijos ir naujovės
+Apribokite vidinių eilių dydį ir naudokite apkrovos valdymą, o ne neribotą atmintį.
+Perduokite terminus ir atšaukimą, o gyvavimo ciklo
+valymo metu uždarykite vartotojus. Atskirai žymėkite gavimo patvirtinimą ir sėkmingą apdorojimą.
+Saugų kontrolinį tašką užfiksuokite tik tada, kai įvykdyta jūsų programos invarianto sąlyga.
+Nei MCP, nei tarpininkas automatiškai negarantuoja, kad šalutinis poveikis bus įvykdytas lygiai vieną kartą.
 
-### MCP evoliucija realaus laiko aplinkose
+IoT sistemose naudokite įvykio laiką ir toleruokite vėluojančius rodmenis. Priimant finansinius ar operacinius
+sprendimus, nelaikykite mažos delsos teisingumo įrodymu; apibrėžkite pasenusių duomenų ir
+ne eilės tvarka gautų duomenų tvarkymo politiką. Analitikoje atskirkite pakartotinį apdorojimą/ir istorinių duomenų užpildymo užduotis nuo
+interaktyvių užklausų ir apsaugokite bendras kvotas.
 
-Žvelgiant į priekį, tikimasi, kad MCP vystysis spręsdamas:
+## Ribų tikrinimas ir įrodymai
 
-- **Kvantinį skaičiavimą**: Pasiruošimą kvantinius pagrindžiamoms transliavimo sistemoms
-- **Krašto gimtąjį apdorojimą**: Daugiau kontekstualiai svarbaus apdorojimo perkėlimą į krašto įrenginius
-- **Autonominį srautų valdymą**: Savioptimizuojančius transliavimo vamzdynus
-- **Federuotą transliavimą**: Paskirstytą apdorojimą išlaikant privatumo apsaugą
+Vietoj sintetinių stebėjimų duomenų generatoriaus naudokite savo valdomą tarpininką, išlaikydami
+apribotą įrankio sąsają. Išbandykite pasikartojančius ir ne eilės tvarka gautus įvykius, vartotojo
+gedimą, pasibaigusį žymeklį, atšaukimą ir pilną vidinę eilę. Matuokite
+ne tik užklausos delsą, bet ir įvykių amžių nuo pradžios iki pabaigos.
 
-### Potencialūs technologiniai patobulinimai
+Vietinis pavyzdys išbando MCP sąsają, bet neįrodo veikiančio
+Kafka/ar Pulsar ryšio, patvaraus pakartotinio apdorojimo, diegimo debesijoje, našumo ar
+visavertės įvykių apdorojimo platformos veikimo. Tai išbandykite naudodami paruoštus tarpininkus.
 
-Atsirandančios technologijos, formuosiančios MCP transliavimą ateityje:
+Gedimų pėdsakai sukurti naudojant atmintyje esančius transportus ir netikrą laikrodį. Jie neparodo
+tikro tinklo nutrūkimo, dalinio Streamable HTTP atsako srauto nutrūkimo
+eigos metu ar C# užduočių laboratorinio darbo.
 
-1. **AI optimizuoti transliavimo protokolai**: Specialiai DI užduotims sukurti protokolai
-2. **Neuromorfinis skaičiavimas**: Smegenų įkvėptas skaičiavimas srautų apdorojimui
-3. **Serverless transliavimas**: Įvykių valdomas, keičiantis mastą transliavimas be infrastruktūros valdymo
-4. **Paskirstytos konteksto saugyklos**: Pasaulinės paskirstytos, bet labai nuoseklios konteksto valdymo sistemos
+## Patikrinimas ir apibendrinimas
 
-## Praktiniai užsiėmimai
+Ar vieno įrankio iškvietimo eigos srautas yra patvari tarpininko prenumerata?
+Ne. Jis priklauso tai užklausai; patvarus pakartotinis apdorojimas ir kontroliniai taškai yra atskiri
+programos ir tarpininko klausimai. Vietinis pavyzdys apdoroja ribotą
+sintetinį paketą, o ne tiesioginius įvykius.
 
-### Užduotis 1: Pagrindinio MCP transliavimo vamzdyno nustatymas
-
-Šioje užduotyje sužinosite, kaip:
-- Suplanuoti pagrindinę MCP transliavimo aplinką
-- Įgyvendinti konteksto tvarkytojus srautų apdorojimui
-- Ištestuoti ir patvirtinti konteksto išsaugojimą
-
-### Užduotis 2: Realaus laiko analizės informacijos panelio kūrimas
-
-Sukurkite visą programą, kuri:
-- Priima duomenis naudojant MCP
-- Apdoroja srautą išlaikydama kontekstą
-- Vizualizuoja rezultatus realiu laiku
-
-### Užduotis 3: Sudėtingo įvykių apdorojimo įgyvendinimas su MCP
-
-Pažangi užduotis apimanti:
-- Modelių aptikimą srautuose
-- Kontekstinę koreliaciją tarp kelių srautų
-- Sudėtingų įvykių generavimą išlaikant kontekstą
-
-## Papildomi ištekliai
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Oficialioji MCP specifikacija ir dokumentacija
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Sužinokite apie Kafka srautų apdorojimą
-- [Apache Pulsar](https://pulsar.apache.org/) - Vieninga žinučių ir transliavimo platforma
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Išsamus knygos šaltinis apie transliavimo architektūras
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Valdomos įvykių transliavimo paslaugos
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Skirta ML modelių sekimui ir diegimui
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Realaus laiko skaičiavimo apdorojimo sistema
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Mašinų mokymosi biblioteka Apache Flink
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Programų kūrimas su LLMs
-
-
-## Mokymosi rezultatai
-
-Baigę šį modulį galėsite:
-
-- Suprasti realaus laiko duomenų transliavimo pagrindus ir jo iššūkius
-- Paaiškinti, kaip Modelio konteksto protokolas (MCP) pagerina realaus laiko duomenų transliavimą
-- Įgyvendinti MCP pagrindu veikiančius transliavimo sprendimus naudojant populiarias sistemas, tokias kaip Kafka ir Pulsar
-- Projektuoti ir diegti gedimų tolerantiškas, didelio našumo transliavimo architektūras su MCP
-- Taikyti MCP koncepcijas IoT, finansinių sandorių ir DI pagrindu atliekamos analizės atvejuose
-- Vertinti naujus trendus ir būsimus MCP pagrindu sukuriamus transliavimo technologijų sprendimus
+Serveris patvirtino jūsų `tasks/cancel`. Ar darbas sustojo? Nebūtinai.
+Atšaukimas yra bendradarbiavimo principu veikiantis procesas, todėl, jei svarbus rezultatas, toliau klauskite apie būseną.
+O jei jūsų klausymosi srautas nutrūktų, klausykitės iš naujo ir dar kartą perskaitykite: naujas
+srautas neatkurs to, ką praleidote.
 
 ## Kas toliau
 
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**Ankstesnis:** [paieška žiniatinklyje](../web-search-mcp/README.md) ·
+**Kitas:** [paieška žiniatinklyje realiuoju laiku](../mcp-realtimesearch/README.md).
 
 ---
 

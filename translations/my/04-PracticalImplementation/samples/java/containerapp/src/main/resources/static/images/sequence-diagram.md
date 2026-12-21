@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as ဝက်ဘ် အက်ပ်<br/>(ContentSafetyController)
-    participant SafetyService as အကြောင်းအချက် ဘေးကင်းမှု ဝန်ဆောင်မှု
-    participant AzureAPI as Azure အကြောင်းအချက် ဘေးကင်းမှု API
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
     participant McpClient as MCP Client
-    participant McpServer as MCP ကဏ္ဍတွက် Server<br/>(ပို့ 8080)
-    participant CalcService as ကဏ္ဍတွက် ဝန်ဆောင်မှု
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% အသုံးပြုသူ အပြန်အလှန်ဆက်သွယ်မှု
-    User->>WebApp: ကဏ္ဍတွက် ထောက်ခံချက် ရိုက်ထည့်ပါ
-    WebApp->>WebApp: PromptRequest ဖန်တီးပါ
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% အကြောင်းအချက် ဘေးကင်းမှု စစ်ဆေးခြင်း
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: အကြောင်းအချက် ဘေးကင်းမည့် အခြေအနေ စစ်ဆေးခြင်း<br/>(အမျိုးအစားအားလုံးအတွက် တင်းကြပ်မှု < 2)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% လုပ်ငန်းစဉ် စနစ် - ဘေးကင်းသော အကြောင်းအချက်
-    alt အကြောင်းအချက် များသည် ဘေးကင်းပါသည်
-        SafetyService->>LangChain: prompt ကို Bot.chat() သို့ ပေးပို့ပါ
-        LangChain->>McpClient: prompt ကိုလုပ်ဆောင်ပါ
-        McpClient->>McpServer: SSE ဖြင့် သင့်လျော်သော ကဏ္ဍတွက် စက်တစ်ခုကို ခေါ်ရန်
-        McpServer->>CalcService: ကဏ္ဍတွက် ကိုဆောင်ရွက်ပါ<br/>(ထည့်၊ ဖြုတ်၊ တိုး၊ စသည်များ)
-        CalcService-->>McpServer: ကဏ္ဍတွက် ရလဒ်
-        McpServer-->>McpClient: ကိရိယာ စဉ်ဆက်မှုရလဒ်
-        McpClient-->>LangChain: ကိရိယာ ရလဒ်
-        LangChain-->>SafetyService: Bot အဖြေ
-        SafetyService-->>WebApp: ရလဒ် မြေပုံ ပြန်ပို့ပါ<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: ကဏ္ဍတွက် ရလဒ်နှင့် ဘေးကင်းမှုပြုချက် ထောင့်ပြရန်
-    else အကြောင်းအချက် များသည် ဘေးအန္တရာယ်ရှိသည်
-        SafetyService-->>WebApp: ရလဒ် မြေပုံ ပြန်ပို့ပါ<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: ဘေးကင်းမှု သတိပေးချက် ပြသပါ<br/>(ကဏ္ဍတွက်မပါ)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

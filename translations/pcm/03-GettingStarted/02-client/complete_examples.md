@@ -1,166 +1,175 @@
-# Complete MCP Client Examples
+# Standalone MCP client examples
 
-Dis folder get complete, working example of MCP clients for different programming languages. Each client dey show all di functionality wey dey described for di main README.md tutorial.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Available Clients
+Dis standalone examples dey complement di [client tutorial](./README.md).
+Choose one language make you see how client dey discover server and call im tools.
+No be all di examples dey offer di same operations.
+
+## Wetín you go learn
+
+Identify di transport, start client, and check im tool results.
+
+## Wetin you need before you start
+
+Complete di [first server](../01-first-server/README.md) and
+[first client](./README.md) lessons. Install di language runtime and
+dependencies wey dem list for di example wey you choose. Java dey connect to server wey don already
+dey run; di other examples dey start dia server through standard input and
+output (stdio).
+
+## Clients wey dey available
 
 ### 1. Java Client (`client_example_java.java`)
 
-- **Transport**: SSE (Server-Sent Events) wey dey use HTTP
-- **Target Server**: `http://localhost:8080`
+- **Transport**: Streamable HTTP
+- **Target Server**: `http://127.0.0.1:8080/mcp`
 - **Features**:
-  - Connection setup and ping
+  - Modern discovery and server capabilities
   - Tool listing
   - Calculator operations (add, subtract, multiply, divide, help)
-  - Error handling and result extraction
+  - E dey print di tool results
 
-**How to run am:**
+**To run am:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Di file declare `SDKClient` and e dey use di official modern Java SDK 2.2.0.
+Start Java first server, den compile dis standalone copy with Java 25
+and Maven 3.9.16 from dis directory. Dis PowerShell example dey use temporary
+output directory wey e no go replace di solution source:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
+
+Remove dat specific temporary directory wen you don finish.
+Di output get di available tools and results for di calculator
+operations and help tool.
 
 ### 2. C# Client (`client_example_csharp.cs`)
 
 - **Transport**: Stdio (Standard Input/Output)
-- **Target Server**: Local .NET MCP server wey dey run via dotnet run
+- **Target Server**: Di compiled .NET first server, wey you start with `dotnet`
 - **Features**:
-  - Automatic server startup via stdio transport
-  - Tool and resource listing
-  - Calculator operations
-  - JSON result parsing
-  - Comprehensive error handling
+  - Automatic server startup through stdio transport
+  - Tool listing
+  - Di `add` tool (di C# SDK dey publish di method `Add` as `add`)
+  - Text result extraction from `CallToolResult`
 
-**How to run am:**
+**To run am:** use .NET SDK 10.0.404. Build di server from dis directory,
+den create console project next to di example:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
+
+Di tool list and `Add 5 + 3 = Sum 8` go show for di output.
+Choose new `csharp-example` directory make you no overwrite files wey don dey there.
 
 ### 3. TypeScript Client (`client_example_typescript.ts`)
 
 - **Transport**: Stdio (Standard Input/Output)
-- **Target Server**: Local Node.js MCP server
+- **Target Server**: Di TypeScript server from `01-first-server/solution/typescript`
 - **Features**:
-  - Full MCP protocol support
-  - Tool, resource, and prompt operations
-  - Calculator operations
-  - Resource reading and prompt execution
-  - Strong error handling
+  - Tool listing and di `add` tool
+  - Resource template listing and reading `greeting://World`
+  - Prompt listing and di `review-code` prompt
+  - E dey close di connection so di process go stop
 
-**How to run am:**
+**To run am:** with Node.js 26.14.0, di client dey start di server with
+`node build/index.js`, so run am from di first-server TypeScript project.
+Check say `src/client_example_typescript.ts` no dey exist before you copy:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Di output get `Add 5 + 3 = 8`, greeting resource and review prompt.
+Di copy go remain for di `src` directory of first-server project.
 
 ### 4. Python Client (`client_example_python.py`)
 
 - **Transport**: Stdio (Standard Input/Output)  
-- **Target Server**: Local Python MCP server
+- **Target Server**: Di Python server from `01-first-server/solution/python`
 - **Features**:
   - Async/await pattern for operations
-  - Tool and resource discovery
-  - Calculator operations testing
-  - Resource content reading
-  - Class-based organization
+  - Tool discovery and di `add` and `subtract` tools
+  - Resource template listing and reading `greeting://World`
 
-**How to run am:**
+**To run am:** from dis directory, use CPython 3.13.17 and virtual environment
+wey get MCP Python SDK installed. See di
+[Python first-server guide](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Common Features Across All Clients
+Di output dey list tools, results for addition and subtraction, and greeting.
+Di exact way wey SDK dey show structured results fit different.
 
-Each client implementation dey show:
+## Main Differences Between Implementations
 
-1. **Connection Management**
-   - How to connect MCP server
-   - How to handle connection errors
-   - Proper cleanup and resource management
+| Language | Transport | Server startup | Execution | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | External | Synchronous | Java MCP SDK |
+| C# | Stdio | Automatic | Async/await | .NET MCP SDK |
+| TypeScript | Stdio | Automatic | Async/await | Node MCP SDK |
+| Python | Stdio | Automatic | AsyncIO | Python MCP SDK |
 
-2. **Server Discovery**
-   - How to list available tools
-   - How to list available resources (if e dey supported)
-   - How to list available prompts (if e dey supported)
+## Check wetín you understand
 
-3. **Tool Invocation**
-   - Basic calculator operations (add, subtract, multiply, divide)
-   - Help command for server information
-   - Proper argument passing and result handling
+Which example need make you start server separately? Na Java client; di stdio
+clients dey start dia servers by demself.
 
-4. **Error Handling**
-   - Connection errors
-   - Tool execution errors
-   - Graceful failure and user feedback
+## Summary
 
-5. **Result Processing**
-   - How to extract text content from responses
-   - How to format output make e dey easy to read
-   - How to handle different response formats
+Dis clients dey show how to discover and call tools with HTTP or stdio.
 
-## Prerequisites
+## Wetin come next
 
-Before you go run these clients, make sure say you get:
-
-1. **Di MCP server wey dey run** (from `../01-first-server/`)
-2. **Di required dependencies wey don install** for di language wey you choose
-3. **Correct network connection** (for HTTP-based transports)
-
-## Key Differences Between Implementations
-
-| Language   | Transport | Server Startup | Async Model | Key Libraries       |
-|------------|-----------|----------------|-------------|---------------------|
-| Java       | SSE/HTTP  | External       | Sync        | WebFlux, MCP SDK    |
-| C#         | Stdio     | Automatic      | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Automatic      | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Automatic      | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Automatic      | Async/Await | Rust MCP SDK, Tokio |
-
-## Next Steps
-
-After you don check these client examples:
-
-1. **Change di clients** to add new features or operations
-2. **Create your own server** and test am with these clients
-3. **Try different transports** (SSE vs. Stdio)
-4. **Build more complex application** wey go use MCP functionality
+Continue go di [LLM client lesson](../03-llm-client/README.md).
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **Connection refused**: Make sure say di MCP server dey run for di correct port/path
-2. **Module not found**: Install di required MCP SDK for di language wey you dey use
+1. **Connection refused**: For Java, check di server and endpoint.
+2. **Module not found**: Install di MCP SDK wey your language need
 3. **Permission denied**: Check file permissions for stdio transport
-4. **Tool not found**: Confirm say di server get di tools wey you dey expect
+4. **Tool not found**: Make sure say di server dey implement di tools wey dem expect
 
 ### Debug Tips
 
-1. **Enable verbose logging** for your MCP SDK
+1. **Turn on verbose logging** inside your MCP SDK
 2. **Check server logs** for error messages
-3. **Confirm tool names and signatures** dey match between client and server
-4. **Test with MCP Inspector** first to make sure say di server dey work well
+3. **Make sure tool names and signatures** match for client and server
+4. **Test with MCP Inspector** first to check say server dey work well
 
 ## Related Documentation
 
 - [Main Client Tutorial](./README.md)
-- [MCP Server Examples](../../../../03-GettingStarted/01-first-server)
-- [MCP with LLM Integration](../../../../03-GettingStarted/03-llm-client)
+- [MCP Server Examples](../01-first-server/README.md)
+- [MCP with LLM Integration](../03-llm-client/README.md)
 - [Official MCP Documentation](https://modelcontextprotocol.io/)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transle-shon service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transle-shon. Even as we dey try make di transle-shon correct, abeg make you sabi say AI transle-shon fit get mistake or no dey accurate well. Di original dokyument wey dey for im native language na di one wey you go take as di correct source. For important mata, e good make you use professional human transle-shon. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis transle-shon.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

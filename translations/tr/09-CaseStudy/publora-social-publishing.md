@@ -1,39 +1,78 @@
-# Vaka İncelemesi: Uzak Bir MCP Sunucusuna Sahip Bir Ajan Üzerinden Sosyal Ağlara Yayınlama
+# Vaka Çalışması: Uzak MCP Sunucusuna Sahip Bir Aracı Kullanarak Sosyal Ağlarda Yayınlama
 
-> **Feragatname:** Birkaç hizmet ve açık kaynak projeleri sosyal ağlara yayın yapabilir ve bir ekip ayrıca her ağın API'sini doğrudan entegre edebilir. Aşağıdaki senaryo, **yazma yetenekli uzak bir MCP sunucusunun** nasıl tasarlanabileceğine ve kullanılabileceğine dair çalışılmış bir örnek olarak sunulmaktadır. Publora, ücretsiz bir katmanı olan ticari bir hizmettir; burada tarif edilen kalıplar, bir kullanıcının adına geri alınamaz işlemler yapan herhangi bir MCP sunucusuna uygulanır.
+> **Sorumluluk Reddi:** Sosyal ağlarda yayınlama yapabilen çeşitli hizmetler ve açık kaynaklı projeler vardır; ayrıca bir ekip her ağın API'sini doğrudan entegre edebilir. Aşağıdaki senaryo, **yazma yetkisine sahip bir uzak MCP sunucusunun** nasıl tasarlanıp kullanılabileceğine ilişkin adım adım bir örnek olarak sunulmuştur. Publora, ücretsiz bir katmanı olan ticari bir hizmettir; burada açıklanan örüntüler, bir kullanıcının adına geri alınamaz işlemler gerçekleştiren tüm MCP sunucuları için geçerlidir.
 
 ## Genel Bakış
 
-Ajanlar içerik taslağı hazırlamada iyidir, teslimatta kötüdür. Bir model bir duyuru duyurusunu saniyeler içinde yazabilir ve sonra iş durur: yayınlamak, her ağ için bir API, her ağ için bir OAuth uygulaması ve her biri için farklı medya kuralları gerektirir. Çoğu ekip bunu, metni el ile bir tarayıcıya kopyalayarak çözer.
+Bu ders [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Bu vaka incelemesi, bu son adımın tek bir uzak MCP sunucusu ile nasıl kapandığını ve — bunu kuran herkes için daha faydalı olacak şekilde — **yazma yetenekli** bir sunucunun doğru yapması gereken tasarım kararlarını inceliyor. Veri okumak bağışlayıcıdır. Yayınlama değildir: yanlış bir araç çağrısı bir izleyiciye görünür ve geri alınamaz.
+**Düzey:** Orta. **Süre:** Hesap kurulum süresi hariç 20–40 dakika.
+Tamamlayın: [belgelendirme vakası](./docs-mcp/README.md) ve gözden geçirin:
+[güvenlik](../02-Security/README.md). Bu, kâğıt üzerinde yapılan bir alıştırmadır;
+Publora hesabı veya bir sosyal ağa erişim gerektirmez.
+
+Bir *yazma yetkisine sahip* araç, verileri değiştirir veya harici bir işlem gerçekleştirir. Taslak,
+sunucu tarafından uygulanan bir onay kapısıyla *aynı şey değildir. İdempotentlik,* aynı isteğin yinelenmesinin, belgelenmiş bir sözleşme kapsamında
+istenen etkiyi yalnızca bir kez yaratması demektir.
+OAuth, kullanıcının parola
+paylaşmadan bir uygulamaya sınırlı erişim izni vermesinin bir yoludur. PKCE (Proof Key for Code Exchange (Kod Değişimi için Kanıt Anahtarı)) OAuth
+yetkilendirme kodunun ele geçirilmesine karşı koruma sağlamaya yardımcı olur.
+
+## Öğrenme Hedefleri
+
+- Taslak ile sunucu tarafından uygulanan onay sınırını birbirinden ayırt etmek.
+- Yayınlama isteğinin sonucu belirsiz olduğunda güvenli davranışı belirlemek.
+
+Aşağıdaki ürün özellikleri, sağlayıcının
+[baa17aa7 revizyonundaki README dosyasında](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+belirtilmiştir. Kaynak anlık görüntüsü ile barındırılan hizmet birbirinden farklıdır. Barındırılan hizmetin protokolü, yayınlama,
+yeniden deneme ve test davranışları burada doğrulanmamıştır; ayrıca bu sürümlerin hiçbiri
+burada MCP 2026-07-28 uygulaması olarak doğrulanmamıştır.
+
+Bir aracı, her birinin kendi API'si ve
+medya kuralları olan birkaç ağ için gönderi taslağı hazırlayabilir. Yayınlama aracı bir sonraki adımı gerçekleştirebilir, ancak yanlış bir çağrı
+içeriği herkese açık hâle getirebilir. Bu vaka, söz konusu yazma işlemi için alınacak önlemlere odaklanır.
 
 ## Senaryo
 
-Küçük bir geliştirici ilişkileri ekibi, ajan içinde yazılar taslağı hazırlar (Claude, VS Code, Cursor — istemci önemli değil). Ajanın şunları yapmasını isterler:
+Küçük bir geliştirici ilişkileri ekibi, gönderi taslaklarını bir aracının içinde hazırlar ((Claude, VS Code, Cursor — istemcinin önemi yoktur)). Ekip, aracının şunları yapmasını ister:
 
-- Ekibin hangi sosyal hesapları bağladığını görmek,
-- Bir gönderi taslağı oluşturmak ve onaylanmak üzere taslak olarak tutmak,
-- Bir resim eklemek,
-- Seçilen zamanda birkaç ağa yayınlamak için zamanlamak,
-- Ve sonra nasıl performans gösterdiğini raporlamak.
+- ekibin hangi sosyal hesapları bağladığını görmesini,
+- bir gönderi taslağı hazırlayıp insanın onaylaması için taslak olarak tutmasını,
+- bir görsel eklemesini,
+- seçilen bir zamanda gönderiyi birkaç ağa zamanlamasını
+- ve daha sonra performansını raporlamasını.
 
-En önemlisi, ajanın denemeler devam ederken *yanlışlıkla* yayınlama yapamamasını isterler.
+Önemlisi, ekip denemeler yaparken aracının yanlışlıkla *yayınlama* yapamamasını ister.
 
 ## Kullanılan Araçlar
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — yayınlama, zamanlama, medya ve LinkedIn analiz araçlarını sunan uzak bir MCP sunucusu (`streamable-http`). Resmi MCP kayıt defterinde `com.publora/mcp-server` olarak kayıtlıdır.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — sağlayıcı
+  yayınlama, zamanlama, medya ve hesap araçları sunan, barındırılan bir Streamable HTTP hizmetini
+  belgeliyor. Güncel README dosyasında, LinkedIn analizlerinin
+  barındırılan MCP üzerinden değil, REST API'si aracılığıyla **sunulduğu** belirtiliyor. Kayıt defteri listeleri ve
+  araç adları, protokol uyumluluğunun veya yetkilendirme güvenliğinin kanıtı değildir.
 
-## Adım Adım İş Akışı
+## Kavramsal İş Akışı
 
-1. **Sunucuya bağlanın.** OAuth konuşan istemciler sunucunun kendi izin ekranı ile PKCE destekli yetkilendirme kodu akışını tamamlar; bunu yapmayan, örneğin başsız CLI'lar ise bir başlıkta Publora API anahtarı kullanır. İki yol da desteklenir ve hangisini kullanacağınız istemciye bağlıdır, sunucuya değil.
-2. **Bağlantıları listeleyin.** Ajan `list_connections` çağrısı yapar ve bağlı hesapları kimlikleriyle birlikte alır.
-3. **Taslak oluşturun.** Ajan zamanlanmış bir zaman *olmaksızın* `create_post` çağrısı yapar. Gönderi taslak olarak kaydedilir — hiç yayınlanmaz.
-4. **Medya ekleyin.** Genel resim URL’leri aynı çağrıda iletilir; sunucu bunları indirir ve doğrular.
-5. **Zamanlama.** Bir insan onayladıktan sonra, `update_post` durumu ISO 8601 zamanıyla zamanlanmış olarak ayarlar.
-6. **Ölçüm.** LinkedIn için, gönderi canlı olduğunda `linkedin_post_stats` etkileşimi döner.
+Aşağıdaki sıra, doğrulanmış barındırılan bir yürütmeyi değil, amaçlanan bir iş akışını
+açıklar. Herhangi bir işleme güvenmeden önce geçerli araç şemalarını ve izinleri
+kontrol edin. Bu ders için hesap bağlamayın veya gönderi yayınlamayın.
 
-## Örnek İstek
+1. **Sunucuyu bağlayın.** Sağlayıcı, desteklenen OAuth istemcileri için tarayıcı üzerinden oturum açmayı,
+   diğer ortamlar içinse API anahtarlarını belgeliyor. Başsız yürütme, OAuth'un desteklenmediği
+   anlamına kendiliğinden gelmez. İstemcinin ve
+   sunucunun gerçek yeteneklerini doğrulayın; kimlik bilgilerini kaydedilen yapılandırmalardan uzak tutun.
+2. **Bağlantıları listeleyin.** Araç `list_connections` çağrısını yapar ve bağlı hesapları tanımlayıcılarıyla birlikte alır.
+3. **Taslak hazırlayın.** Araç `create_post` *zamanlanmış bir saat* belirtmeden çağrılır. Gönderi taslak olarak kaydedilir; hiçbir şey yayınlanmaz.
+4. **Medya ekleyin.** Herkese açık görsel URL'leri aynı çağrıda iletilir; sunucu bunları indirip doğrular.
+5. **Zamanlayın.** Bir insan onayladıktan sonra, `update_post` durumu ISO 8601 biçiminde bir saatle zamanlandı olarak ayarlar.
+6. **Ölçün.** Ağınız için kullanılabilir istatistik araçlarını keşfedin.
+   Sağlayıcı, `post_stats` desteklenen Mastodon ve Bluesky hesapları için
+   araçlarını belgeliyor; LinkedIn analizleri için eski
+   MCP aracının barındırılan hizmette hâlâ mevcut olduğunu varsaymak yerine `linkedin_post_stats` REST API belgelerini kullanın.
+
+## Örnek İstem
 
 ```text
 Which social accounts do I have connected?
@@ -42,99 +81,140 @@ https://example.com/changelog.png, and keep it as a draft — do not publish it.
 Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 ```
 
-## Mermaid Akış Diyagramı
+## Mermaid Akış Şeması
 
 ```mermaid
 flowchart TD
-    A[MCP istemcisinde kullanıcı istemi] --> B[İstemci sunucu ile OAuth gerçekleştirir]
-    B --> C[bağlantıları_listele]
-    C --> D{Hedef ağlara bağlanıldı mı?}
-    D -- No --> E[Ajan hangilerinin eksik olduğunu bildirir]
-    D -- Yes --> F[scheduledTime olmadan create_post -> taslak]
-    F --> G[İnsan taslağı gözden geçirir]
-    G -- Approved --> H[update_post: durum=planlandı]
-    G -- Rejected --> I[gönderiyi_sil]
-    H --> J[Sunucu planlanan zamanda yayınlar]
-    J --> K[linkedin_gönderi_istatistikleri etkileşim için]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Teknik Uygulama
 
-Aşağıdaki dersler bu vaka çalışmasının aktarılabilir kısmıdır.
+Aşağıdaki dersler, yazma yetkisine sahip bir
+entegrasyonda değerlendirilmesi gereken tasarım gereksinimleridir; yürütülmemiş sağlayıcı davranışının doğrulandığına dair iddialar değildir.
 
-### Açık keşif, kimlik doğrulanmış yürütme
+### Açık keşif, kimliği doğrulanmış yürütme
 
-`tools/list` kimlik bilgisi olmadan sunulur; her `tools/call` token gerektirir
-ve aksi takdirde `WWW-Authenticate` başlığı ile `401` döner,
-korumalı kaynak meta verisine işaret eder. Sunucunun eski uç noktası ayrıca
-`2026-07-28` öncesi protokol sürümleri için kimliksiz `initialize` yanıtlar;
-güncel istemciler bu el sıkışmasını kullanmaz.
+Bir uygulama, araç şemalarını herkese açık hâle getirirken yürütme için yetkilendirme
+isteyebilir veya her ikisini de korumaya alabilir. Publora'nın
+anonim `tools/list`erişime izin verdiğini varsaymayın: yayımlanan kaynak anlık görüntüsü,
+MCP isteklerini işlemeden önce bir API anahtarını kontrol ediyor
+([kaynak](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Bu sunucuya özgü ayrım, kayıt defterlerinin, katalogların ve istemcilerin gizli olmadan araç
-adlarını, şemalarını ve açıklamalarını incelemesine izin verirken, anonim yürütmeyi engeller.
-Açık keşif bir dağıtım tercihidir, bir MCP gerekliliği değildir; korumalı bir dağıtım `tools/list` için de yetkilendirme talep edebilir.
+Güncel protokolü temel alan bir uygulama için istek başına meta verileri kullanın ve
+`server/discover`, bir el sıkışması değil `initialize` . OAuth korumalı işlemlerde
+güncel belirtimin `401` meydan okuma, korumalı kaynak meta verileri
+ve yetkilendirme sunucusu keşfi gerekliliklerini izleyin. Açık keşif bir dağıtım
+tercihidir; araç çağırma izni değildir.
 
+### Kayıt: dinamik istemci kaydı ve onun yerini alan yöntem
 
+Sağlayıcı, tarayıcı üzerinden OAuth ile oturum açmayı belgeliyor; ancak barındırılan meta veriler, PKCE,
+yenileme belirteci davranışı ve kayıt mekanizmaları burada doğrulanmamıştır.
+Bir kayıt akışı seçmeden önce gerçek korumalı kaynak meta verilerini ve ilgili
+yetkilendirme sunucusunu inceleyin.
 
+Dinamik istemci kaydı ((DCR)) bir istemcinin bir yetkilendirme
+sunucusuna kaydolmasını sağlar. MCP 2026-07-28'de bunu kullanımdan kaldırılmış bir uyumluluk davranışı olarak değerlendirin.
+Önerilen alternatif, İstemci Kimliği Meta Veri Belgesi'dir ((CIMD)): istemci
+meta verilerini, kendi `client_id`adresini belirten HTTPS URL'sinde barındırır. Ön kayıt da desteklenir.
+İstemciler, yetkilendirme yanıtındaki veren bilgisini doğrular, PKCE kullanır
+ve hedeflenen kaynak için belirteç ister. CIMD desteği olduğunu varsaymadan önce
+gerçek sunucuyu kontrol edin.
 
+### Araç açıklamaları süs değildir
 
+Uygulamanızda araçlara anlamlı başlıklar ve uygun ipuçları verin:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`ve `openWorldHint`.
 
-her istemcinin satıcıdan önceden verilmiş bir `client_id`'ye ihtiyacı vardı.
+İstemciler, onay seçeneklerini sunarken bu ipuçlarından yararlanabilir. Bunlar
+yetkilendirme veya onay uygulaması değil, güvenilmeyen ipuçlarıdır; sunucu kendi kurallarını
+uygulamalıdır. Evrensel bir politika olduğunu varsaymak yerine her bağlayıcı dizininin güncel inceleme
+gerekliliklerini kontrol edin.
 
+### Tanımlayıcıların tahmin edilememesini sağlayın
 
-dinamik istemci kaydını, istemcinin kararlı bir HTTPS URL'sinde metadata dokümanı barındırdığı ve bu URL *client_id* olduğu Client ID Metadata Dokümanları lehine eski sayar. DCR şimdilik çalışmaya devam ediyor ama bugün inşa edilen bir sunucu CIMD'yi planlamalı ve DCR'yi sadece eski istemciler için tutmalı.
+Platform tanımlayıcılarını tahmin etmek yerine `list_connections` kopyalayın.
+Sunucunuzda, gönderiyi değiştirmeden
+veya yayınlamadan önce bu tanımlayıcıları ve sahipliklerini doğrulayın. Sağlayıcı tarafındaki ret davranışı burada doğrulanmamıştır.
 
-### Araç açıklamaları süsleme değildir
+Tahmin edilen bir değere göre işlem yapmak yerine bilinmeyen veya yetkisiz tanımlayıcıları reddedin.
 
-Her araç bir `title` ve uygulanabilir ipuçları taşır: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+### Yayınlamadan önce, uygulanabilir bir mesajla başarısız olun
 
-Yatırım yapmanız için iki neden. Birincisi, istemciler ipuçlarını kullanarak kullanıcıya neyi onaylatacağını belirler — bir istemci salt-okuma aramasını otomatik yapabilir ve silmeden önce onay için durabilir. Spesifikasyon açıklamaların güvenilmez ipuçları olduğunu açıkça belirtir, yetkilendirme mekanizması değildir: istemcinin ne yapmayı teklif edeceğini şekillendirir, sunucuda hiçbir şeyi durdurmaz ve sunucu hala kendi kurallarını uygulamalıdır. İkincisi, büyük bağlayıcı dizinler artık gözden geçirme için onları *zorunlu* kıldı; araçları başlıklar ve ipuçları içermeyen bir sunucu ne kadar iyi çalışırsa çalışsın geri gönderilir.
+Bazı ağlar medya gerektirir. Zamanlamadan önce platforma özgü gereklilikleri
+doğrulayın ve eksik gerekliliği belirten bir hata döndürün.
 
-### Tanımlayıcıları tahmin edilemez yap
+Örneğin, "Instagram medya gerektiriyor — bir görsel veya video ekleyin" ifadesi
+genel bir `400` hata mesajından daha açıklayıcıdır.
 
-Platform tanımlayıcıları, `list_connections` tarafından dönen şeffaf olmayan dizgilerdir ve şema açıklaması açıkça, onları birebir kopyalamak ve asla tahmin etmemek gerektiğini söyler. Sunucu başka her şeyi reddeder.
+### Yeniden denemeleri güvenli hâle getirin
 
-Modeller akıcı tahminciler. Her yazma yetenekli sunucu, bir tanımlayıcının eninde sonunda hayal edileceğini varsaymalı ve bu yolu yüksek sesle ve erken başarısız kılmalı, olası görünen bir değere göre hareket etmek yerine.
+Bunların `create_post` veya `update_post` bir idempotency anahtarını kabul ettiğini ya da uyguladığını
+varsaymayın: barındırılan hizmetteki davranışları doğrulanmamıştır. Güncel
+şemaları keşfedin ve sağlayıcının yeniden deneme sözleşmesini okuyun. Zaman aşımı, yayınlama
+sonucunu belirsiz bırakırsa, yeniden denemeden önce mevcut gönderiyi inceleyin;
+ikinci bir gönderi oluşturmayın.
 
-### Yayınlamadan önce, uygulanabilir bir mesajla başarısız ol
+Kontrol ettiğiniz bir sunucu için idempotency anahtarı kabul edin, anahtarı çağırana ve
+isteğe bağlayın, çakışan yeniden kullanımları reddedin ve aynı isteklerin
+yeniden denenmesinde kaydedilmiş sonucu döndürün. Bu güvenceye dayanmadan önce, eklenmiş bir yayınlama
+sağlayıcısıyla yinelenen ve eşzamanlı istekleri test edin.
 
-Bazı ağlar sadece metin gönderilerini reddeder ve resim ya da video ister. Bu, gönderi zamanlanırken doğrulanır ve hata platformu ve eksik gerekliliği adlandırır.
+### Hiçbir şey yayınlamadan test etmenin bir yolunu sağlayın
 
-Bir ajan "Instagram medya ister — bir resim ya da video ekleyin" uyarısından başka bir yolculuk yapmadan kurtulabilir. Genel bir `400` hatasından kurtulamaz.
+Yazma yollarını test ederken sağlayıcı tarafından belgelenmiş bir sanal ortam veya eklenmiş bir yayınlayıcı
+kullanın. Uydurma bir hedef dizesi güvenlik sınırı değildir; yayınlamayı
+önlediğini varsaymayın.
 
-### Yeniden denemeleri güvenli yap
+Kontrol ettiğiniz bir sunucuda test kimlik bilgilerini ve hedeflerini
+üretim ortamından ayırın, onay ve yinelenen istek işlemlerini test edin ve
+yayınlayıcının gerçek hesap için hiçbir istek almadığını doğrulayın. Belgelenmemiş bir etkisiz işlemin olup olmadığını
+keşfetmek için değişiklik yapan deneme çağrıları yapmayın.
 
-İçerik oluşturan iki araç, `create_post` ve `update_post`, bir idempotency anahtarı kabul eder: onu aynı istekle yeniden kullanmak orijinal yanıtı tekrarlar, ikinci bir gönderi oluşturmaz. Ajan çalışma zamanı zaman aşımında yeniden dener; idempotency olmazsa, yavaş yanıt tekrar yayına dönüşür. Diğer yazma araçları — silmeler, medya adımları, LinkedIn tepkileri ve yorumları — bu anahtarı almaz, bu yüzden oradaki bir yeniden deneme otomatik olarak güvenli değildir. Kendi mutasyonlarınızın hangilerinin korunduğunu bilmek iyidir, hangilerinin korunmadığını.
+## Alıştırma ve Kontrol
 
-### Hiçbir şey yayınlamayan bir test yolu sağla
+Yukarıdaki senaryoyu kullanarak üç adımlı bir öneri yazın: taslağı ve
+hedefi bir insana gösterin, onayı kaydedin, ardından onaylanan içeriği zamanlayın.
+Şimdi zamanlama çağrısının zaman aşımına uğradığını varsayın. İkinci bir yazma isteğini düşünmeden göndermeyin:
+önce mevcut gönderiyi ve sağlayıcının yeniden deneme sözleşmesini inceleyin. Bir istem
+tek başına onayı uygulamaz; bunu bir politika katmanı veya ayrı kimlik bilgileri
+uygulamalıdır.
 
+Salt okunur bir keşif isteği başarısız olursa sağlayıcının kimlik doğrulama ve
+protokol belgelerini kontrol edin. Gerçek bir hesapta yayınlama yaparak izinleri
+sınamayın. Belgelenmiş bir sanal ortam yoksa bu alıştırmayı kâğıt üzerinde yapın.
 
-Sunucu, gerçek bir hedef gibi doğrulanan ve kabul edilen, ancak ardından atılan `publora-playground` adlı ayrılmış bir hedefi kabul eder — canlı bir hesaba hiçbir şey ulaşmaz. Bu, herhangi bir istemcinin kimlik bilgisi olmadan okuyabileceği araç şemasında, `create_post`'un `platforms` alanında "gerçek bir bağlantı gerektirmeyen bir bağlantı testi hedefi — gönderi kabul edilir ve atılır, hiçbir şey yayımlanmaz" olarak tanımlanmıştır. Bunu tek giriş olarak geçirerek çağırın: `platforms: ["publora-playground"]`.
+## Özet
 
-Bu, tüm yüzeyin en faydalı detaylarından biri olduğu ortaya çıktı. Bağlayıcı dizin inceleyicileri, katılımcılar ve CI, gerçek bir izleyiciye zarar vermeden yazdırma yolunu uçtan uca test edebilir. Geri dönüşü olmayan işlemleri olan herhangi bir MCP sunucusu, belgelenmiş bir no-op hedefinden faydalanır.
-
-## Sonuçlar ve Etki
-
-- Yayınlama adımı içerik yazılan aynı sohbete taşındı ve taslak-öncelikli alışkanlık insanı süreçte tutar. Bunun ne olduğuna kesin olun: taslak bir sınır değil, bir konvansiyondur. Aynı kimlik bilgisi programlama yapabilir veya yayınlayabilir, bu yüzden gerçek bir onay kapısına ihtiyaç duyan herkes bunu araç yüzeyinin dışında — ayrı kimlik bilgileri veya sunucunun önünde bir politika katmanı — uygulamalıdır.
-- Ağ başına farklılıklar — medya gereksinimleri, konu takibi, yanıt kontrolleri — her bu sunucuda bir kez işlenir, her ajan tarafından ayrı ayrı değil.
-- Aynı sunucu, önceden verilmiş kimlik bilgisi olmadan birçok MCP istemcisini destekler.
-    Mevcut istemciler İstemci Kimliği Meta Verisi Belgelerini kullanabilir; DCR eskiler için bir yedektir
-    .
-- Yukarıdaki tasarım kısıtlamaları, kullanıcılar kadar bağlayıcı dizin incelemeleriyle de şekillendi: açıklamalar, OAuth ve güvenli test hedefi her biri en az bir inceleyici tarafından istendi.
+- Yayınlama adımı, tarayıcıdan içeriğin yazıldığı aynı konuşmaya taşındı ve önce taslak hazırlama alışkanlığı, bir insanın sürece dâhil olmasını sağlıyor. Bunun ne olduğunu doğru tanımlayın: taslak, bir sınır değil, bir uzlaşımdır. Aynı kimlik bilgisiyle zamanlama veya yayınlama yapılabilir; dolayısıyla gerçek bir onay kapısına ihtiyaç duyan herkes bunu araç arayüzünün dışında uygulamalıdır — ayrı kimlik bilgileriyle ya da sunucunun önündeki bir politika katmanıyla.
+- Medya gereklilikleri, konu dizileri ve yanıt kontrolleri gibi ağlar arasındaki farklılıklar, ağa bağlanan her araçta değil, sunucuda bir kez ele alınır.
+- Sağlayıcı birden fazla istemci entegrasyonunu belgeliyor. Belirli bir
+  entegrasyonun güncel protokolle keşfi veya CIMD'yi destekleyip desteklemediği
+  ayrıca kontrol edilmelidir; ikisi de burada doğrulanmamıştır.
 
 ## Kaynaklar
 
-- [Publora MCP Sunucusu (kaynak)](https://github.com/publora/mcp-server)
-- [Publora API ve MCP dokümantasyonu](https://docs.publora.com)
-- [MCP Kayıt girdisi: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP spesifikasyonu — Yetkilendirme](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP spesifikasyonu — Araç açıklamaları](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Publora MCP Server (kaynağı)](https://github.com/publora/mcp-server)
+- [Publora API ve MCP belgeleri](https://docs.publora.com)
+- [MCP Registry kaydı: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [MCP belirtimi — Yetkilendirme](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP belirtimi — Araçlar ve açıklamalar](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
-## Sonraki Adımlar
+## Sırada Ne Var?
 
-- Kendi inşa ettiğiniz bir MCP sunucusunu alın ve burada üç en ucuz kazanımı kontrol edin: her araçta açıklamalar, her yazmada bir idempotentlik anahtarı ve belgelenmiş bir no-op hedefi.
-- Açık-keşif ayrımını deneyin: kimlik bilgisi olmadan herkese açık uzak bir sunucuya `tools/list` çağrısı yapın, sonra bir aracı çağırarak `401` isteğini inceleyin.
-- Alanınız için “geri alma”nın ne anlama geldiğini düşünün. Yayınlamanın taslakları ve silinmesi vardır; eğer işlemlerinizin karşılığı yoksa, onay araç tasarımında, istemde değil olmalıdır.
+- Önceki isteğe bağlı vaka: [API Management](./apimsample.md)
+- Geri dön: [Vaka çalışmaları genel görünümü](./README.md)
+- Vakaların ardından: [İleri konular](../05-AdvancedTopics/README.md)
 
 ---
 

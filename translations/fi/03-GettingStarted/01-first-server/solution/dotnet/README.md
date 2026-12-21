@@ -1,4 +1,20 @@
-# Tämän esimerkin suorittaminen
+# .NET-palvelin, ensimmäinen osa
+
+Tämä oppitunti käyttää [MCP-määritystä 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) sekä virallista C# SDK:ta 2.4.1.
+
+Käynnistä paikallinen .NET-palvelin, joka tarjoaa yhteenlaskutyökalun.
+
+## Mitä opit
+
+Käynnistä palvelin stdio-yhteyden kautta ja tarkastele sen työkalua.
+
+## Edellytykset
+
+Käytä [.NET 10 SDK:ta 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime-versiota 10.0.15). Asenna Inspector 2.18.0:aa varten [Node.js 26.14.0 LTS](https://nodejs.org/).
+Suorita alla olevat komennot tästä hakemistosta.
+Tutustu [ensimmäisen palvelimen oppituntiin](../../README.md).
+
+SDK huolehtii `server/discover`, pyyntökohtaisista versio- ja ominaisuustiedoista sekä `resultType` kentistä. Automaattinen testi lukitsee protokollaversion, jotta se ei voi huomaamatta siirtyä käyttämään vanhempaa kättelyä.
 
 ## -1- Asenna riippuvuudet
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Suorita esimerkki
+## -2- Suorita esimerkki
 
 ```bash
 dotnet run
 ```
 
-## -4- Testaa esimerkkiä
+Palvelin käyttää stdio-siirtotapaa: se odottaa asiakasta stdin-syötteessä ja kirjoittaa lokiviestinsä stderr-virtaan. Lopeta se painamalla `Ctrl+C` sen pysäyttämiseksi.
 
-Kun palvelin on käynnissä yhdessä terminaalissa, avaa toinen terminaali ja suorita seuraava komento:
+## -3- Testaa esimerkki
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector käynnistää oman palvelinkopionsa, joten vaiheessa 2 käynnissä ollutta palvelinta ei tarvitse jättää päälle. Suorita seuraava komento:
+
+Luo ensin koontiversio ja käynnistä sitten käännetty palvelin, jotta pakettien palautus tai koontituloste ei häiritse protokollaa:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Tämän pitäisi käynnistää verkkopalvelin, jossa on visuaalinen käyttöliittymä, jonka avulla voit testata esimerkkiä.
+Tämän pitäisi käynnistää verkkopalvelin, jossa on visuaalinen käyttöliittymä esimerkin testaamiseen.
 
-Kun palvelin on yhdistetty:
+Kun palvelin on yhdistetty, kokeile työkalujen luettelointia ja suorita `add`, anna argumenteiksi 2 ja 4, niin tuloksessa pitäisi näkyä `Sum 6` tuloksessa.
 
-- kokeile listata työkalut ja suorita `add` argumenteilla 2 ja 4, tuloksena pitäisi näkyä 6.
-- siirry resursseihin ja resurssimalliin ja kutsu "greeting", kirjoita nimi ja sinun pitäisi nähdä tervehdys antamallasi nimellä.
-
-### Testaus CLI-tilassa
+### Testaaminen CLI-tilassa
 
 Voit käynnistää sen suoraan CLI-tilassa suorittamalla seuraavan komennon:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Tämä listaa kaikki palvelimessa saatavilla olevat työkalut. Sinun pitäisi nähdä seuraava tuloste:
+Luettelossa pitäisi olla `add` ja sen kokonaislukumuotoiset argumentit `a` sekä `b`. Täydelliset
+vastaukset sisältävät protokollakenttiä, kuten `resultType`, `ttlMs`ja
+`cacheScope`. Palvelimen lokit voivat näkyä myös stderr-virrassa.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> C# metodia kutsutaan `Add`, mutta MCP C# SDK julkaisee työkalujen nimet muodossa snake_case, joten työkalun nimi on `add`.
+
+Kutsu työkalua kirjoittamalla:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Työkalun kutsumiseksi kirjoita:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-Sinun pitäisi nähdä seuraava tuloste:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Työkalun tuloksen pitäisi sisältää `Sum 3`.
 
 > [!TIP]
-> Yleensä on paljon nopeampaa suorittaa tarkastaja CLI-tilassa kuin selaimessa.
-> Lue lisää tarkastajasta [täältä](https://github.com/modelcontextprotocol/inspector).
+> Lue lisää aiheesta [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Automaattinen protokollatesti
+
+Jos olet kloonannut koko repositorion, noudata ohjeita [.NET-testien ohjeet](../../../tests/dotnet/README.md). Niissä käännetään tämä palvelin ja tarkistetaan työkalujen löytyminen ja luettelointi, `add`sekä virheellisen protokollaversion hylkääminen.
+
+Jos npm-rekisterisi ei sisällä lukittua Inspector-julkaisua, linkitetyissä
+testausohjeissa kerrotaan, miten se käännetään lähdekoodista. Säilytä
+`--protocol-era modern` välttääksesi CLI:n vanhan oletusarvon käytön.
+
+## Vianmääritys
+
+Jos Inspector ei pysty käynnistämään palvelinta, tarkista, että `dotnet build` on suoritettu ja
+käännetty DLL-tiedosto on yllä ilmoitetussa polussa.
+
+## Testaa ymmärrystäsi
+
+Miksi koontiversio kannattaa tehdä ennen Inspectorin käynnistämistä? Käännetyn palvelimen käynnistäminen estää
+koontitulosteen päätymisen stdio-protokollavirtaan.
+
+## Yhteenveto
+
+Inspector käynnistää palvelimen ja kutsuu sen yhteenlaskutyökalua stdio-yhteyden kautta.
+
+## Mitä seuraavaksi
+
+Jatka oppimalla [ensimmäinen asiakasohjelmasi](../../../02-client/README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,142 +1,142 @@
-# Consumir um servidor a partir do modo Agente do GitHub Copilot
+# Consumir um servidor no modo Agent do GitHub Copilot
 
-O Visual Studio Code e o GitHub Copilot podem atuar como clientes e consumir um Servidor MCP. Porque é que quereríamos fazer isso, pode perguntar? Bem, isso significa que quaisquer funcionalidades que o Servidor MCP tenha podem agora ser usadas a partir do seu IDE. Imagine, por exemplo, adicionar o servidor MCP do GitHub, isso permitiria controlar o GitHub através de prompts em vez de digitar comandos específicos no terminal. Ou imagine qualquer outra coisa em geral que pudesse melhorar a sua experiência de programador, tudo controlado por linguagem natural. Agora começa a perceber a vantagem, certo?
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Visão Geral
+**Nível:** Iniciante. **Estimativa de duração:** 45–90 minutos, sem contar a configuração.
+**Pré-requisito:** [Criar um cliente](../02-client/README.md), um servidor MCP local
+e a extensão GitHub Copilot.
+O exercício utiliza Node.js 26.14.0 LTS e um clone completo do repositório.
 
-Esta lição explica como usar o Visual Studio Code e o modo Agente do GitHub Copilot como cliente para o seu Servidor MCP.
+**Percurso:** [Anterior: Cliente com um LLM](../03-llm-client/README.md) |
+[Próximo: transporte stdio](../05-stdio-server/README.md).
 
-## Objetivos de Aprendizagem
+O Visual Studio Code com o GitHub Copilot é um anfitrião MCP. O anfitrião cria um
+cliente MCP para cada servidor, disponibilizando as ferramentas desse servidor no seu
+editor. Por exemplo, um servidor MCP do GitHub pode permitir-lhe trabalhar com o GitHub através de
+pedidos, em vez de escrever todos os comandos num terminal.
+
+## Visão geral
+
+Esta lição aborda a ligação de um servidor MCP a uma sessão do Copilot no
+Visual Studio Code.
+
+## Objetivos de aprendizagem
 
 No final desta lição, será capaz de:
 
-- Consumir um Servidor MCP via Visual Studio Code.
-- Executar funcionalidades como ferramentas através do GitHub Copilot.
-- Configurar o Visual Studio Code para encontrar e gerir o seu Servidor MCP.
+- Utilizar um servidor MCP através do Visual Studio Code.
+- Executar capacidades, como ferramentas, através do GitHub Copilot.
+- Configurar o Visual Studio Code para localizar e gerir o seu servidor MCP.
 
 ## Utilização
 
-Pode controlar o seu servidor MCP de duas formas diferentes:
+Utilize a interface do VS Code para adicionar o servidor a uma sessão do Copilot. Reveja o
+comando e as permissões do servidor antes de o iniciar.
 
-- Interface de utilizador, verá como isso é feito mais à frente neste capítulo.
-- Terminal, é possível controlar coisas a partir do terminal usando o executável `code`:
+### Exemplos da interface anterior
 
-  Para adicionar um servidor MCP ao seu perfil de utilizador, use a opção de linha de comando --add-mcp, e forneça a configuração do servidor em formato JSON, como {\"name\":\"server-name\",\"command\":...}.
+Estas capturas de ecrã ilustram uma interface anterior. Siga os passos atuais
+abaixo para as sessões do Copilot.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Menu do modo de chat anterior, com Agent selecionado.](../../../../translated_images/pt-PT/chat-mode-agent.729a22473f822216.webp)
+![Seletor de ferramentas anterior, com as ferramentas dos servidores fetch e memory.](../../../../translated_images/pt-PT/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Lista de servidores anterior, mostrando os servidores fetch e memory parados.](../../../../translated_images/pt-PT/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Capturas de ecrã
-
-![Configuração guiada do servidor MCP no Visual Studio Code](../../../../translated_images/pt-PT/chat-mode-agent.729a22473f822216.webp)
-![Seleção de ferramentas por sessão do agente](../../../../translated_images/pt-PT/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Depurar erros facilmente durante o desenvolvimento do MCP](../../../../translated_images/pt-PT/mcp-list-servers.fce89eefe3f30032.webp)
-
-Vamos falar mais sobre como usar a interface visual nas próximas secções.
+Nas próximas secções, falaremos mais sobre a utilização da interface visual.
 
 ## Abordagem
 
-Eis como devemos abordar isto, em alto nível:
+Eis, em linhas gerais, a abordagem a seguir:
 
-- Configurar um ficheiro para encontrar o nosso Servidor MCP.
-- Iniciar/Conectar ao servidor para que liste as suas funcionalidades.
-- Usar essas funcionalidades através da interface do GitHub Copilot Chat.
+- Configurar um ficheiro para localizar o nosso servidor MCP.
+- Iniciar/ligar-se ao servidor em questão para que este apresente as suas capacidades.
+- Utilizar essas capacidades através da interface de chat do GitHub Copilot.
 
-Ótimo, agora que entendemos o fluxo, vamos tentar usar um Servidor MCP através do Visual Studio Code com um exercício.
+Ótimo, agora que compreendemos o fluxo, vamos experimentar utilizar um servidor MCP através do Visual Studio Code, num exercício.
 
-## Exercício: Consumir um servidor
+## Exercício: consumir um servidor
 
-Neste exercício vamos configurar o Visual Studio Code para encontrar o seu servidor MCP para que possa ser usado a partir da interface GitHub Copilot Chat.
+Neste exercício, vamos configurar o Visual Studio Code para localizar o seu servidor MCP, para que este possa ser utilizado através da interface de chat do GitHub Copilot.
 
-### -0- Passo prévio, ativar a descoberta do Servidor MCP
+### -1- Construir o servidor
 
-Pode ser necessário ativar a descoberta dos Servidores MCP.
+Este exemplo pressupõe que abriu este repositório no VS Code e começa pelo
+[primeiro servidor TypeScript](../01-first-server/solution/typescript/README.md).
+Comece por construir esse servidor, na pasta do respetivo projeto:
 
-1. Aceda a `Ficheiro -> Preferências -> Definições` no Visual Studio Code.
-
-1. Procure por "MCP" e ative `chat.mcp.discovery.enabled` no ficheiro settings.json.
-
-### -1- Criar ficheiro de configuração
-
-Comece por criar um ficheiro de configuração na raíz do seu projeto, vai precisar de um ficheiro chamado MCP.json e colocá-lo numa pasta chamada .vscode. Deve parecer-se com isto:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-De seguida, vejamos como adicionar uma entrada de servidor.
+### -2- Adicionar o servidor ao Copilot
 
-### -2- Configurar um servidor
+1. Numa sessão de chat do VS Code, selecione **Copilot** como destino da sessão.
+1. Abra a Paleta de Comandos, execute **MCP: Add Server**, e escolha **Command
+   (stdio)**.
+1. Introduza `node` seguido do caminho absoluto para o ficheiro compilado
+   `01-first-server/solution/typescript/build/index.js` na sua cópia do repositório.
+   Coloque o caminho entre aspas se contiver espaços.
+1. Dê um nome ao servidor `hello-mcp`e escolha **Global** > **Copilot Global**.
+   Reveja o pedido de confiança do servidor antes de o aceitar.
 
-Adicione o seguinte conteúdo ao *mcp.json*:
+A configuração guiada utiliza a configuração nativa do Copilot. O formato mais antigo
+`.vscode/mcp.json` `servers` é gerido pelo editor e pertence ao
+ambiente Local obsoleto; as entradas existentes elegíveis podem ser reencaminhadas, mas
+não devem ser utilizadas como predefinição numa nova configuração do Copilot. Consulte a
+[referência de configuração](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+para obter informações sobre a partilha no espaço de trabalho e a compatibilidade.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Executar uma ferramenta
 
-Aqui está um exemplo simples acima de como iniciar um servidor escrito em Node.js, para outras plataformas indique o comando correto para iniciar o servidor usando `command` e `args`.
+1. Peça ao Copilot para utilizar a `hello-mcp` ferramenta de adição para somar 22 e 1.
+1. Reveja e aprove a chamada da ferramenta, se tal lhe for pedido. Verifique os detalhes da chamada
+   para confirmar que utilizou a ferramenta `add` e devolveu 23.
 
-### -3- Iniciar o servidor
-
-Agora que adicionou uma entrada, vamos iniciar o servidor:
-
-1. Localize a sua entrada em *mcp.json* e certifique-se que encontra o ícone "play":
-
-  ![Iniciar servidor no Visual Studio Code](../../../../translated_images/pt-PT/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Clique no ícone "play", deverá ver o ícone das ferramentas no GitHub Copilot Chat aumentar o número de ferramentas disponíveis. Se clicar no ícone das ferramentas, verá uma lista das ferramentas registadas. Pode assinalar/desassinalar cada ferramenta dependendo se quer que o GitHub Copilot as use como contexto:
-
-  ![Iniciar servidor no Visual Studio Code](../../../../translated_images/pt-PT/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Para executar uma ferramenta, escreva um prompt que saiba que corresponde à descrição de uma das suas ferramentas, por exemplo um prompt assim "add 22 to 1":
-
-  ![Executar ferramenta a partir do GitHub Copilot](../../../../translated_images/pt-PT/vscode-agent.d5a0e0b897331060.webp)
-
-  Deverá ver uma resposta a dizer 23.
+Se o servidor não iniciar, verifique o caminho absoluto e confirme que `node` está no
+seu PATH; inspecione também a saída do servidor através de **MCP: List Servers**. Para
+obter mais ajuda, consulte [Resolução de problemas do MCP](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Tarefa
 
-Tente adicionar uma entrada de servidor no seu ficheiro *mcp.json* e assegure-se de que consegue iniciar/parar o servidor. Assegure-se também de que consegue comunicar com as ferramentas no seu servidor via interface GitHub Copilot Chat.
+Adicione o servidor ao Copilot, invoque a sua `add` ferramenta e inspecione o resultado.
+Em seguida, desative o servidor quando já não precisar dele.
 
 ## Solução
 
 [Solução](./solution/README.md)
 
-## Principais Aprendizagens
+## Principais conclusões
 
-Os principais ensinamentos deste capítulo são os seguintes:
+As principais conclusões deste capítulo são as seguintes:
 
-- O Visual Studio Code é um excelente cliente que lhe permite consumir vários Servidores MCP e as suas ferramentas.
-- A interface GitHub Copilot Chat é como interage com os servidores.
-- Pode solicitar ao utilizador entradas como chaves API que podem ser passadas ao Servidor MCP ao configurar a entrada do servidor no ficheiro *mcp.json*.
+- O Visual Studio Code com o GitHub Copilot é um anfitrião que cria um cliente para
+  cada servidor MCP a que se liga.
+- A interface de chat do GitHub Copilot é a forma de interagir com os servidores.
+- A configuração nativa do Copilot difere do formato mais antigo, gerido pelo editor.
+  Não coloque chaves de API em ficheiros de configuração partilhados.
+
+## Verifique a sua compreensão
+
+Por que motivo deve verificar a chamada da ferramenta, além da resposta do chat? Os detalhes da chamada
+mostram que ferramenta MCP foi invocada e o que devolveu.
 
 ## Exemplos
 
 - [Calculadora Java](../samples/java/calculator/README.md)
-- [Calculadora .Net](../../../../03-GettingStarted/samples/csharp)
+- [Calculadora .NET](../samples/csharp/README.md)
 - [Calculadora JavaScript](../samples/javascript/README.md)
 - [Calculadora TypeScript](../samples/typescript/README.md)
-- [Calculadora Python](../../../../03-GettingStarted/samples/python)
+- [Calculadora Python](../samples/python/README.md)
 
-## Recursos Adicionais
+## Recursos adicionais
 
 - [Documentação do Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## O que vem a seguir
+## O que se segue
 
-- A seguir: [Criar um servidor stdio](../05-stdio-server/README.md)
+- Próximo: [Criar um servidor stdio](../05-stdio-server/README.md)
 
 ---
 

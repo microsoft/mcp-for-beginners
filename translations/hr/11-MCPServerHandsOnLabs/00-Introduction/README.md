@@ -1,313 +1,123 @@
-# Uvod u integraciju baze podataka MCP
+# Uvod u integraciju MCP-a s bazom podataka
 
-> [!NOTE]
-> Dijagrami ili kod u ovom putu učenja koji koriste HTTP/SSE ili opcije inicijalizacije
-> odražavaju uzorke MCP `2025-11-25` ovisnosti. Za nove
-> implementacije koristite `2026-07-28` stateless zahtjeve i Streamable HTTP.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🎯 Što ovaj laboratorij pokriva
-
-Ovaj uvodni laboratorij pruža sveobuhvatni pregled izgradnje Model Context Protocol (MCP) servera s integracijom baza podataka. Razumjet ćete poslovni slučaj, tehničku arhitekturu i stvarne primjene kroz Zava Retail analitiku na https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
-
-## Pregled
-
-**Model Context Protocol (MCP)** omogućuje AI asistentima siguran pristup i interakciju s vanjskim izvorima podataka u stvarnom vremenu. Kada se kombinira s integracijom baza podataka, MCP otključava moćne mogućnosti za AI aplikacije vođene podacima.
-
-Ovaj put učenja vas uči kako izgraditi MCP servere spremne za proizvodnju koji povezuju AI asistente s podacima o maloprodajnoj prodaji putem PostgreSQL-a, implementirajući enterprise obrasce poput Row Level Security, semantičkog pretraživanja i višekorisničkog pristupa podacima.
+Upotrijebite CPython **3.13.17**, službeni Python SDK **mcp 2.3.0**, i neobavezni
+Inspector **2.18.0**. Započnite sa [zajedničkim rješenjem](../solution/README.md).
+Ovaj napredni praktični laboratorij traje 45–90 minuta, ne računajući postavljanje i preuzimanja. Prije
+početka dovršite [modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+ili steknite odgovarajuće iskustvo s MCP klijentom/i poslužiteljem. Osnovno poznavanje Pythona i SQL-a korisno je.
 
 ## Ciljevi učenja
 
-Do kraja ovog laboratorija moći ćete:
-
-- **Definirati** Model Context Protocol i njegove ključne prednosti za integraciju baza podataka
-- **Identificirati** ključne komponente MCP server arhitekture s bazama podataka
-- **Razumjeti** Zava Retail slučaj i njegove poslovne zahtjeve
-- **Prepoznati** enterprise obrasce za siguran, skalabilan pristup bazi podataka
-- **Navesti** alate i tehnologije korištene kroz ovaj put učenja
-
-## 🧭 Izazov: AI susreće stvarne podatke
-
-### Ograničenja tradicionalnog AI
-
-Moderni AI asistenti su nevjerojatno moćni, ali suočavaju se sa značajnim ograničenjima pri radu sa stvarnim poslovnim podacima:
-
-| **Izazov** | **Opis** | **Poslovni učinak** |
-|---------------|-----------------|-------------------|
-| **Statističko znanje** | AI modeli trenirani na fiksnim skupovima podataka ne mogu pristupiti aktualnim poslovnim podacima | Zastarjeli uvidi, propuštene prilike |
-| **Podatkovni silosi** | Informacije zaključane u bazama podataka, API-jima i sustavima do kojih AI ne može doći | Nepotpuna analiza, fragmentirani radni tokovi |
-| **Sigurnosna ograničenja** | Direktni pristup bazama podataka podiže sigurnosna i usklađenostna pitanja | Ograničena primjena, ručna priprema podataka |
-| **Složeni upiti** | Poslovni korisnici trebaju tehničko znanje za izvlačenje uvida iz podataka | Smanjena prihvaćenost, neefikasni procesi |
-
-### MCP rješenje
-
-Model Context Protocol rješava ove izazove pružajući:
-
-- **Pristup podacima u stvarnom vremenu**: AI asistenti upitaju žive baze podataka i API-je
-- **Sigurna integracija**: Kontrolirani pristup s autentifikacijom i dozvolama
-- **Sučelje prirodnog jezika**: Poslovni korisnici postavljaju pitanja običnim jezikom
-- **Standardizirani protokol**: Radi na različitim AI platformama i alatima
-
-## 🏪 Upoznajte Zava Retail: Naš studijski slučaj https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Tijekom ovog puta učenja izgradit ćemo MCP server za **Zava Retail**, fiktivni DIY maloprodajni lanac s više prodajnih mjesta. Ovaj realističan scenarij demonstrira enterprise implementaciju MCP-a.
-
-### Poslovni kontekst
-
-**Zava Retail** posluje s:
-- **8 fizičkih trgovina** diljem savezne države Washington (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 online trgovinom** za e-trgovinu
-- **Raznolikim katalogom proizvoda** koji uključuje alate, hardver, vrtne potrepštine i građevinski materijal
-- **Višerazinskim upravljanjem** s voditeljima trgovina, regionalnim menadžerima i izvršnim osobama
-
-### Poslovni zahtjevi
-
-Voditelji trgovina i izvršni menadžeri trebaju AI-pokretanu analitiku da:
-
-1. **Analiziraju prodajne rezultate** kroz trgovine i vremenske periode
-2. **Prate razine zaliha** i identificiraju potrebe za ponovnim naručivanjem
-3. **Razumiju ponašanje kupaca** i obrasce kupovine
-4. **Otkrivaju uvide o proizvodima** kroz semantičko pretraživanje
-5. **Generiraju izvještaje** koristeći pitanja prirodnim jezikom
-6. **Održavaju sigurnost podataka** s kontrolom pristupa temeljenu na ulogama
-
-### Tehnički zahtjevi
-
-MCP server mora pružiti:
-
-- **Višekorisnički pristup podacima** gdje voditelji trgovina vide samo podatke svoje trgovine
-- **Fleksibilno upitavanje** koje podržava složene SQL operacije
-- **Semantičko pretraživanje** za otkrivanje proizvoda i preporuke
-- **Podatke u stvarnom vremenu** koji odražavaju aktualno stanje poslovanja
-- **Sigurnu autentifikaciju** s row-level security
-- **Skalabilnu arhitekturu** koja podržava više istovremenih korisnika
-
-## 🏗️ Pregled arhitekture MCP servera
-
-Naš MCP server implementira slojevitu arhitekturu optimiziranu za integraciju baza podataka:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Ključne komponente
-
-#### **1. MCP Server sloj**
-- **FastMCP Framework**: Moderna Python implementacija MCP servera
-- **Registracija alata**: Deklarativne definicije alata s tipnom sigurnošću
-- **Kontekst zahtjeva**: Identitet korisnika i upravljanje sesijom
-- **Rukovanje pogreškama**: Robusno upravljanje i zapisivanje pogrešaka
-
-#### **2. Sloj integracije baze podataka**
-- **Povezivanje putem pool-a**: Efikasno upravljanje asinhronim pg vezama
-- **Pružatelj šeme**: Dinamičko otkrivanje šema tablica
-- **Izvršitelj upita**: Sigurno izvođenje SQL-a s RLS kontekstom
-- **Upravljanje transakcijama**: ACID usklađenost i obrada povrata
-
-#### **3. Sigurnosni sloj**
-- **Row Level Security**: PostgreSQL RLS za višekorisničku izolaciju podataka
-- **Identitet korisnika**: Autentifikacija i autorizacija voditelja trgovine
-- **Kontrola pristupa**: Detaljne dozvole i revizijski zapisi
-- **Validacija unosa**: Prevencija SQL injekcija i validacija upita
-
-#### **4. AI sloj za poboljšanja**
-- **Semantičko pretraživanje**: Vektorski ugrađeni prikazi za otkrivanje proizvoda
-- **Azure OpenAI integracija**: Generiranje tekstualnih ugrađivanja
-- **Algoritmi sličnosti**: pgvector cosinusno pretraživanje sličnosti
-- **Optimizacija pretraživanja**: Indeksiranje i podešavanje performansi
-
-## 🔧 Tehnološki paket
-
-### Osnovne tehnologije
-
-| **Komponenta** | **Tehnologija** | **Namjena** |
-|---------------|----------------|-------------|
-| **MCP Framework** | FastMCP (Python) | Moderna implementacija MCP servera |
-| **Baza podataka** | PostgreSQL 17 + pgvector | Relacijski podaci s vektorskim pretraživanjem |
-| **AI usluge** | Azure OpenAI | Tekstualna ugrađivanja i jezični modeli |
-| **Kontejnerizacija** | Docker + Docker Compose | Razvojno okruženje |
-| **Cloud platforma** | Microsoft Azure | Proizvodno okruženje |
-| **IDE integracija** | VS Code | AI chat i razvojni tijek rada |
-
-### Alati za razvoj
-
-| **Alat** | **Namjena** |
-|----------|-------------|
-| **asyncpg** | Visokoperformansni PostgreSQL driver |
-| **Pydantic** | Validacija i serijalizacija podataka |
-| **Azure SDK** | Integracija cloud usluga |
-| **pytest** | Okvir za testiranje |
-| **Docker** | Kontejnerizacija i implementacija |
-
-### Produkcijski paket
+- Definirati MCP i njegove prednosti za integraciju s bazom podataka.
+- Prepoznati komponente MCP poslužitelja koji koristi bazu podataka.
+- Razumjeti poslovne zahtjeve fiktivne tvrtke Zava Retail.
+- Prepoznati sigurne i skalabilne obrasce pristupa podacima.
+- Prepoznati alate i tehnologije koji se upotrebljavaju u ovom programu učenja.
+
+## Zašto povezati asistenta s bazom podataka?
+
+Podaci na kojima je model treniran ne sadrže današnju prodaju trgovina. MCP host može
+modelu ponuditi alate povezane sa sustavima koji sadrže aktualne podatke, zatražiti od korisnika da odobri njihovu upotrebu
+i prikazati rezultate. Host **sadrži** MCP **klijenta** koji otkriva
+i poziva **poslužitelj**. Odgovor na prirodnom jeziku rezultat je rada modela/domaćina;
+poslužitelj baze podataka vraća strukturirane činjenice, a ne agenta bez ograničenja.
+
+Zava Retail fiktivni je lanac s voditeljima trgovina, regionalnim voditeljima i
+internetskom trgovinom. Voditelju trgovine potrebni su podaci o vlastitoj prodaji i zalihama. Regionalnom
+voditelju može biti dopušten pristup većem broju trgovina. Nijedna od tih uloga ne smije dobiti pristup samo
+navođenjem druge trgovine u upitu.
+
+Tijekom laboratorijskih vježbi koristite ova pitanja:
+
+1. Koji su proizvodi ostvarili prihod u Seattleu tijekom ograničenog razdoblja?
+1. Koji odobreni proizvodi nalikuju na „vodootpornu odjeću za rad u vrtu”?
+1. Može li principal s pristupom samo Seattleu čitati podatke za Redmond, čak i nakon neuspjelog upita?
+
+## Pojmovi za laboratorijske vježbe
+
+Pouzdani **principal** identitet je ili konfiguracija čije se dozvole
+provjeravaju. Uloga **baze podataka** identitet je ili grupa u PostgreSQL-u s određenim
+privilegijama. Skup **veza** ponovno upotrebljava ograničen broj veza s bazom podataka; svaka operacija i dalje zahtijeva vlastitu autorizaciju.
+veza s bazom podataka; svaka operacija i dalje zahtijeva vlastitu autorizaciju.
+**Standardni ulaz/i izlaz (stdio)** povezuje procese putem ulaznih i izlaznih
+tokova. JSON-RPC je format poruka koji se upotrebljava za MCP zahtjeve i odgovore.
+
+Ugradnja **vektorski prikaz** popis je brojeva koji predstavlja sadržaj radi usporedbe
+sličnosti. **pgvector** dodaje PostgreSQL-u pohranu vektora i usporedbu vektora.
+Generiranje potpomognuto dohvatom (RAG) koristi dohvaćene podatke za utemeljenje odgovora
+modela. Microsoft Entra ID servis je za identitete koji se upotrebljava za dobivanje zasebne
+vjerodajnice za neobaveznog davatelja usluge Azure OpenAI.
+
+## Pratite jedan zahtjev
+
+**Sigurnost na razini redaka (RLS)** značajka je PostgreSQL-a koja filtrira retke pomoću
+pravila baze podataka. Klijent **zakupnik** je zasebno zaštićena skupina podataka; u
+ovom primjeru svaka je trgovina zakupnik. Zahtjev s više **povratnih putovanja (MRTR)** omogućuje
+poslužitelju da zatraži nedostajući unos, a klijentu da ponovi operaciju s njime.
+Ti se pojmovi obrađuju u kasnijim laboratorijskim vježbama.
+
+Klijent šalje `server/discover`, a zatim `tools/call` s aktualnim metapodacima za svaki zahtjev
+. `sales_summary` provjerava datume i uspoređuje zatraženu trgovinu s pouzdanim principalom. Repozitorij preuzima vezu iz skupa veza, otvara
+transakciju samo za čitanje i postavlja kontekst RLS-a za tu transakciju. PostgreSQL izvršava
+fiksni agregatni upit s parametrima i primjenjuje svoja pravila. Poslužitelj vraća
+rezultat
+s strukturiranim recima. `complete` s strukturiranim recima.
+
+Sljedeći zahtjev mora sadržavati vlastite argumente i autorizaciju. Otkrivanje
+nije prijava, a prethodni odabir trgovine ne daje trajna prava pristupa. Trenutačni
+protokol nema inicijalno rukovanje ni trajnu MCP sesiju koju bi se moglo koristiti kao
+spremište identiteta.
+
+Za pretraživanje proizvoda prilagodnik davatelja usluge dohvaća **zaseban** Microsoft Entra
+token i traži vektorski prikaz od operatorove implementacije Azure OpenAI.
+PostgreSQL uspoređuje taj vektor s pohranjenim vektorima proizvoda. Dohvaćeni opisi
+proizvoda nepouzdan su sadržaj, a ne upute asistentu.
+
+## Razumijevanje granica
+
+| Sloj | Odgovornost | Nije zamjena za |
+| --- | --- | --- |
+| MCP SDK | Usmjeravanje, sheme, metapodaci zahtjeva, rezultati | Autorizaciju poslovnih operacija |
+| Aplikacija | Popis dopuštenih trgovina i ograničene operacije | Dozvole baze podataka |
+| PostgreSQL | Uloga samo za čitanje, složeni ključevi, RLS, vremenska ograničenja | Provjeru vanjskog pristupnog tokena |
+| Prilagodnik davatelja usluge | Izričita krajnja točka/implementacija i zasebna vjerodajnica | Dozvolu za izlaganje korisnikovih podataka davatelju usluge |
+| Host | Privolu za alate i prikaz rezultata | Izolaciju zakupnika unutar poslužitelja |
+
+Aplikacija koju je moguće pokrenuti jest **lokalni proces stdio** koji konfigurira njegov operator.
+Njegova je `ALLOWED_STORES` varijabla okruženja pouzdana konfiguracija procesa,
+a ne shema HTTP autentifikacije. U [sigurnosnoj laboratorijskoj vježbi](../02-Security/README.md)
+objašnjava se dodatna granica potrebna za HTTP implementaciju za više korisnika.
+
+## Odabir tehnologije
+
+Za pristup PostgreSQL-u iz skupa veza upotrijebite asyncpg, a za kosinusnu sličnost pgvector.
+Za stvarne vektorske prikaze upotrijebite Azure OpenAI u okruženju Microsoft Foundry, uz naziv implementacije
+koji navodi operator. Na temelju naziva implementacije ne zaključuje se o dostupnosti modela, cijeni, latenciji ni dimenziji
+vektora.
+
+Minimalna shema sadrži trgovine, proizvode,/zalihe, kupce, prodaju,
+stavke retka i vektorske prikaze proizvoda. Početni zapisi sintetički su. Osjetljivi
+profili kupaca i podaci o plaćanju nisu potrebni za ovu lekciju.
+
+## Vježba
+
+Pročitajte [pregled lekcije](../README.md#choose-your-next-lab).
+Za svako poslovno pitanje odredite alat, provjeru autorizacije, SQL upit
+i dokaze koji bi potvrdili ispravnost. Objasnite zašto izvanmrežni lažni odgovori
+ne mogu dokazati da je PostgreSQL primijenio RLS.
+
+Provjerite svoj odgovor: `sales_summary` provjerava popis dopuštenih trgovina prije izvršavanja
+fiksnog upita o prodaji. Samo testiranje na PostgreSQL-u može utvrditi provode li njegova
+stvarna pravila RLS-a izolaciju.
 
-| **Usluga** | **Azure resurs** | **Namjena** |
-|-------------|-------------------|-------------|
-| **Baza podataka** | Azure Database for PostgreSQL | Upravljačka baza podataka |
-| **Kontejner** | Azure Container Apps | Bezbrižno hostiranje kontejnera |
-| **AI usluge** | Microsoft Foundry | OpenAI modeli i krajnje točke |
-| **Nadzor** | Application Insights | Praćenje i dijagnostika |
-| **Sigurnost** | Azure Key Vault | Upravljanje tajnama i konfiguracijom |
-
-## 🎬 Stvarni scenariji korištenja
-
-Pogledajmo kako različiti korisnici komuniciraju s našim MCP serverom:
+## Što ste naučili
 
-### Scenarij 1: Pregled performansi voditelja trgovine
-
-**Korisnik**: Sarah, voditeljica trgovine u Seattleu  
-**Cilj**: Analizirati prodajne rezultate zadnjeg kvartala
-
-**Upit prirodnim jezikom**:
-> "Pokaži mi top 10 proizvoda po prihodima za moju trgovinu u četvrtom kvartalu 2024."
-
-**Što se događa**:
-1. VS Code AI Chat šalje upit MCP serveru
-2. MCP server prepoznaje kontekst trgovine Sarah (Seattle)
-3. RLS pravila filtriraju podatke samo za trgovinu Seattle
-4. Generira se i izvršava SQL upit
-5. Rezultati se formatiraju i vraćaju AI Chatu
-6. AI pruža analizu i uvide
-
-### Scenarij 2: Otkrivanje proizvoda s semantičkim pretraživanjem
-
-**Korisnik**: Mike, voditelj zaliha  
-**Cilj**: Pronaći proizvode slične zahtjevu kupca
-
-**Upit prirodnim jezikom**:
-> "Koje proizvode prodajemo slične 'vodootpornim električnim konektorima za vanjsku upotrebu'?"
-
-**Što se događa**:
-1. Upit obrađuje alat za semantičko pretraživanje
-2. Azure OpenAI generira vektorski prikaz
-3. pgvector izvršava pretraživanje po sličnosti
-4. Povezani proizvodi rangiraju se po relevantnosti
-5. Rezultati uključuju detalje i dostupnost proizvoda
-6. AI predlaže alternative i mogućnosti pakiranja
-
-### Scenarij 3: Analitika preko više trgovina
-
-**Korisnik**: Jennifer, regionalna menadžerica  
-**Cilj**: Usporediti performanse svih trgovina
-
-**Upit prirodnim jezikom**:
-> "Usporedi prodaju po kategorijama za sve trgovine u zadnjih 6 mjeseci"
-
-**Što se događa**:
-1. RLS kontekst postavlja se za pristup regionalne menadžerice
-2. Generira se složeni upit za više trgovina
-3. Podaci se agregiraju preko lokacija trgovina
-4. Rezultati uključuju trendove i usporedbe
-5. AI identificira uvide i preporuke
-
-## 🔒 Detaljni pregled sigurnosti i višekorisničkog pristupa
-
-Naša implementacija stavlja naglasak na sigurnost razine enterprise:
-
-### Row Level Security (RLS)
-
-PostgreSQL RLS osigurava izolaciju podataka:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Upravljanje identitetom korisnika
-
-Svaka MCP veza uključuje:
-- **ID voditelja trgovine**: Jedinstveni identifikator za RLS kontekst
-- **Dodjela uloga**: Dozvole i razine pristupa
-- **Upravljanje sesijom**: Sigurnosni tokeni za autentifikaciju
-- **Audit zapisivanje**: Potpuna povijest pristupa
-
-### Zaštita podataka
-
-Višeslojna sigurnost:
-- **Šifriranje veza**: TLS za sve veze prema bazi podataka
-- **Prevencija SQL injekcija**: Isključivo parametarski upiti
-- **Validacija unosa**: Sveobuhvatna validacija zahtjeva
-- **Upravljanje pogreškama**: Bez osjetljivih podataka u porukama greške
-
-## 🎯 Ključni zaključci
-
-Nakon završetka ovog uvoda trebali biste razumjeti:
-
-✅ **Vrijednost MCP-a**: Kako MCP povezuje AI asistente i stvarne podatke  
-✅ **Poslovni kontekst**: Zahtjeve i izazove Zava Retaila  
-✅ **Pregled arhitekture**: Ključne komponente i njihove interakcije  
-✅ **Tehnološki paket**: Alate i okvire korištene kroz cijeli put  
-✅ **Sigurnosni model**: Višekorisnički pristup podacima i zaštita  
-✅ **Obrasci korištenja**: Stvarni scenariji upita i radnih tijekova  
-
-## 🚀 Što slijedi
-
-Spremni za dublje uranjanje? Nastavite s:
-
-**[Laboratorij 01: Osnovni pojmovi arhitekture](../01-Architecture/README.md)**
-
-Naučite o MCP arhitektonskim obrascima servera, principima dizajna baza podataka i detaljnoj tehničkoj implementaciji koja pokreće naše maloprodajne analitičke rješenje.
-
-## 📚 Dodatni resursi
-
-### MCP dokumentacija
-- [MCP specifikacija](https://modelcontextprotocol.io/docs/) - Službena dokumentacija protokola
-- [MCP za početnike](https://aka.ms/mcp-for-beginners) - Sveobuhvatan vodič za učenje MCP-a
-- [FastMCP dokumentacija](https://github.com/modelcontextprotocol/python-sdk) - Dokumentacija Python SDK-a
-
-### Integracija baze podataka
-- [PostgreSQL dokumentacija](https://www.postgresql.org/docs/) - Kompletna referenca PostgreSQL-a
-- [pgvector vodič](https://github.com/pgvector/pgvector) - Dokumentacija za vektorski dodatak
-- [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - Vodič za PostgreSQL RLS
-
-### Azure usluge
-- [Azure OpenAI dokumentacija](https://docs.microsoft.com/azure/cognitive-services/openai/) - Integracija AI usluga
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Upravljačka baza podataka
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Bezbrižni kontejneri
-
----
-
-**Odricanje od odgovornosti**: Ovo je vježba učenja koja koristi fiktivne maloprodajne podatke. Uvijek slijedite politike upravljanja podacima i sigurnosti vaše organizacije prilikom implementacije sličnih rješenja u produkcijskim okruženjima.
+MCP standardizira pristup alatima, a ne dozvolu za pristup svakom retku. Izričiti
+argumenti, autorizacija aplikacije i izolacija baze podataka djeluju zajedno.
+[Prethodno: modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Sljedeće: arhitektura](../01-Architecture/README.md).
 
 ---
 

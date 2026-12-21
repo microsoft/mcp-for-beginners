@@ -1,141 +1,189 @@
-# Paglikha ng isang kliyente
+# Paggawa ng client
 
-Ang mga kliyente ay mga custom na aplikasyon o script na direktang nakikipag-ugnayan sa isang MCP Server upang humiling ng mga resources, tools, at prompts. Hindi tulad ng paggamit ng inspector tool, na nagbibigay ng graphical na interface para makipag-ugnayan sa server, ang pagsulat ng sarili mong kliyente ay nagbibigay-daan sa programmatic at automated na mga interaksiyon. Ito ay nagpapahintulot sa mga developer na isama ang mga kakayahan ng MCP sa kanilang sariling workflows, i-automate ang mga gawain, at bumuo ng mga custom na solusyon na iniakma sa mga partikular na pangangailangan.
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Antas:** Baguhan. **Tinatayang tagal:** 45–90 minuto, hindi kasama ang paghahanda.
+**Kinakailangan:** [Ang una mong server](../01-first-server/README.md).
+
+**Paglalakbay:** [Nakaraan: Unang server](../01-first-server/README.md) |
+[Susunod: Client na may LLM](../03-llm-client/README.md).
+
+Mga custom na application o script ang mga client na direktang nakikipag-ugnayan sa MCP Server upang humiling ng mga resource, tool, at prompt. Hindi tulad ng paggamit sa inspector tool, na nagbibigay ng graphical interface para makipag-ugnayan sa server, kapag sarili mong client ang isinulat mo, nagiging posible ang mga programatiko at awtomatikong pakikipag-ugnayan. Nagbibigay-daan ito sa mga developer na isama ang mga kakayahan ng MCP sa sarili nilang mga workflow, i-automate ang mga gawain, at bumuo ng mga custom na solusyong iniakma sa mga partikular na pangangailangan.
 
 ## Pangkalahatang-ideya
 
-Ipinapakilala ng araling ito ang konsepto ng mga kliyente sa loob ng ekosistema ng Model Context Protocol (MCP). Matututuhan mo kung paano sumulat ng sarili mong kliyente at kung paano ito kumonekta sa isang MCP Server.
+Ipinapakilala sa araling ito ang konsepto ng mga client sa loob ng ecosystem ng Model Context Protocol (MCP) . Matututuhan mong magsulat ng sarili mong client at ikonekta ito sa isang MCP Server.
 
 ## Mga Layunin sa Pagkatuto
 
 Sa pagtatapos ng araling ito, magagawa mong:
 
-- Maunawaan kung ano ang magagawa ng isang kliyente.
-- Sumulat ng sarili mong kliyente.
-- Kumonekta at subukan ang kliyente sa isang MCP server upang matiyak na ito ay gumagana gaya ng inaasahan.
+- Maunawaan kung ano ang magagawa ng isang client.
+- Magsulat ng sarili mong client.
+- Ikonekta at subukan ang client sa isang MCP server upang matiyak na gumagana ito ayon sa inaasahan.
 
-## Ano ang mga kinakailangan sa pagsulat ng isang kliyente?
+## Ano ang kailangan sa pagsulat ng client?
 
-Upang sumulat ng isang kliyente, kailangang gawin ang mga sumusunod:
+Para magsulat ng client, kailangan mong gawin ang sumusunod:
 
-- **Import ang tamang mga library**. Gagamitin mo ang parehong library tulad ng dati, ngunit iba't ibang mga konstrukto.
-- **Gumawa ng isang kliyente**. Kabilang dito ang paglikha ng isang instance ng kliyente at pagkonekta nito sa napiling paraan ng transport.
-- **Pumili kung anong mga resources ang ililista**. Ang iyong MCP server ay may kasamang mga resources, tools, at prompts, kailangan mong pumili kung alin ang ililista.
-- **Isama ang kliyente sa isang host application**. Kapag nasa alam mo na ang mga kakayahan ng server, kailangan mong isama ito sa iyong host application upang kapag ang isang user ay nag-type ng prompt o ibang utos ay ma-trigger ang katugmang tampok ng server.
+- **I-import ang mga tamang library**. Gagamitin mo ang parehong library gaya ng dati, pero ibang mga construct.
+- **Gumawa ng instance ng client**. Kabilang dito ang paggawa ng instance ng client at pagkonekta nito sa napiling paraan ng transportasyon.
+- **Magpasya kung aling mga resource ang ililista**. May mga resource, tool, at prompt ang MCP server mo; kailangan mong magpasya kung alin sa mga ito ang ililista.
+- **Isama ang client sa isang host application**. Kapag alam mo na ang mga kakayahan ng server, kailangan mo itong isama sa host application mo upang matawag ang kaukulang feature ng server kapag nag-type ang user ng prompt o ibang utos.
 
-Ngayon na naiintindihan natin sa mataas na antas kung ano ang gagawin natin, tingnan natin ang isang halimbawa.
+Ngayong nauunawaan na natin sa pangkalahatan ang gagawin natin, tingnan naman natin ang isang halimbawa.
 
-### Isang halimbawa ng kliyente
+### Aling request ang unang ipinapadala?
 
-Tingnan natin ang halimbawa ng kliyenteng ito:
+Sa `2026-07-28` walang `initialize` handshake at walang kinakailangang unang tawag.
+Nakalakip sa bawat request ang bersyon ng protocol nito at mga kakayahan ng client sa `_meta`,
+kaya parehong wastong unang request ang mga ito:
+
+| Unang request | Kapag pinili ito ng client | Ibinabalik ng server |
+| --- | --- | --- |
+| `server/discover` | Gusto muna nitong malaman ang mga sinusuportahang bersyon at kakayahan ng server bago gumawa ng anupaman. | `supportedVersions`, mga kakayahan at impormasyon ng server. |
+| `tools/list` (o anumang iba pang karaniwang request) | Alam na nito ang bersyong gusto nito. | Ang karaniwang resulta, o `-32022` na may mga sinusuportahang bersyon kung mali ang bersyon. |
+
+DAPAT ipatupad ng mga server ang `server/discover`; MAAARI itong tawagin ng mga client. Nagsasagawa muna ng discovery ang ilan sa mga
+halimbawa sa ibaba; pagpili ito ng mga client na iyon, hindi isang
+tuntunin ng protocol. Pinatutunayan ng hakbang na `first-request-without-discovery` sa
+[3.17 wire transcript](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) na gumagana ang
+ibang pagkakasunod-sunod sa isang totoong server.
+
+Para sa opsyonal na pagsasanay gamit ang lokal na code at mga pahintulot sa proseso, subukan ang
+[Python stdio code-lookup exercise](./solution/python/code-lookup/README.md).
+Gumagamit ito ng pansamantalang repository at hindi nangangailangan ng model o cloud account.
+
+### Halimbawang client
+
+Tingnan natin ang halimbawang client na ito:
 
 ### TypeScript
 
+Tumatakbo ang kumpletong client na ito mula sa `solution/typescript` pagkatapos ng `npm ci` at `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Ilan sa mga prompt
+// List prompts
 const prompts = await client.listPrompts();
 
-// Kunin ang isang prompt
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Ilan sa mga resources
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Basahin ang isang resource
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Tawagan ang isang tool
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-Sa naunang code ay:
+Ang `for...in` loop ng client na kasama sa repository ay nagpi-print ng mga index ng resource, hindi ng mga pangalan ng resource
+Hindi ito nagpi-print ng mga index ng resource kapag walang aktuwal na resource sa listahan ng server; hiwalay na nakalista ang mga template.
+; hiwalay na nakalista ang mga template.
 
-- Inimport ang mga library
-- Gumawa ng isang instance ng kliyente at ikinonekta ito gamit ang stdio para sa transport.
-- Nilista ang mga prompts, resources, at tools at tinawag silang lahat.
+## Ehersisyo: Pagsulat ng client
 
-Ayan, isang kliyente na kayang makipag-usap sa isang MCP Server.
+Gaya ng nabanggit sa itaas, maglalaan tayo ng oras para ipaliwanag ang code. Maaari ka ring sabay na mag-code kung gusto mo.
+Pumili ng isang wika. Magkakaugnay ang mga sumusunod na snippet; para sa Python,
+ilagay ang mga snippet para sa paglilista at pagtawag sa loob ng nakakonektang `async with`
+block, bago ito matapos. May kumpletong file sa mga naka-link na solusyon.
 
-Maglalaan tayo ng oras sa susunod na bahagi ng ehersisyo upang himayin ang bawat snippet ng code at ipaliwanag ang nangyayari.
+### -1- I-import ang mga library
 
-## Ehersisyo: Pagsusulat ng isang kliyente
-
-Tulad ng nabanggit, maglalaan tayo ng oras sa pagpapaliwanag ng code, at malaya mong sundan ito habang nagko-code.
-
-### -1- Pag-import ng mga library
-
-I-import natin ang mga library na kailangan, kakailanganin natin ng mga reference sa isang kliyente at sa napili nating transport protocol, stdio. Ang stdio ay isang protocol para sa mga bagay na tatakbo sa iyong lokal na makina. Ang SSE ay isa pang transport protocol na ipapakita natin sa mga susunod na kabanata bilang ibang opsyon. Sa ngayon, itutuloy muna natin gamit ang stdio.
+I-import ang mga library para sa client at transportasyon. Sa **stdio**, naglulunsad ang client ng
+lokal na server at nagpapalitan ng mga mensahe gamit ang standard input at output nito.
+Para sa server na naka-host nang hiwalay, tingnan ang
+[Streamable HTTP](../06-http-streaming/README.md). Hindi na ginagamit ang mas lumang HTTP+SSE
+transport; huwag itong gamitin sa mga bagong implementasyon.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Para sa Java, gagawa ka ng kliyente na kumokonekta sa MCP server mula sa naunang ehersisyo. Gamit ang parehong Java Spring Boot project structure mula sa [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), gumawa ng bagong Java class na tinatawag na `SDKClient` sa folder na `src/main/java/com/microsoft/mcp/sample/client/` at idagdag ang mga sumusunod na imports:
+Para sa Java, gagawa ka ng client na kumokonekta sa MCP server mula sa naunang ehersisyo. Gamit ang parehong istruktura ng Java Spring Boot project mula sa [Pagsisimula sa MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), gumawa ng bagong Java class na tinatawag na `SDKClient` sa `src/main/java/com/microsoft/mcp/sample/client/` folder at idagdag ang mga sumusunod na import:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Kailangan mong idagdag ang mga sumusunod na dependencies sa iyong `Cargo.toml` file.
+Kailangan mong idagdag ang mga sumusunod na dependency sa iyong `Cargo.toml` file.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Mula doon, maaari mong i-import ang mga kinakailangang library sa iyong client code.
+Mula roon, maaari mong i-import ang mga kinakailangang library sa code ng client mo.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Tayo na sa paggawa ng instantiation.
+Magpatuloy naman tayo sa paggawa ng instance.
 
-### -2- Paggawa ng instance ng client at transport
+### -2- Paggawa ng instance ng client at transportasyon
 
-Kailangan nating gumawa ng instance ng transport at ng ating kliyente:
+Kailangan nating gumawa ng instance ng transportasyon at ng client:
 
 #### TypeScript
+
+Tukuyin nang hayagan ang rebisyon. `connect()` Nagsasagawa ang `server/discover`; kung hindi iniaalok ng server ang bersyong ito, mabibigo ito sa halip na tahimik na bumalik sa mas lumang bersyon.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Sa naunang code ay:
-
-- Gumawa ng stdio transport instance. Mapapansin dito ang pag-specify ng command at args kung paano maghanap at magsimulang patakbuhin ang server na kailangan nating gawin habang ginagawa ang kliyente.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Nag-instantiate ng kliyente sa pamamagitan ng pagbibigay ng pangalan at bersyon.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Ikinonekta ang kliyente sa napiling transport.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Lumikha ng mga parameter ng server para sa stdio na koneksyon
-server_params = StdioServerParameters(
-    command="mcp",  # Natawag na programa
-    args=["run", "server.py"],  # Opsyonal na mga argumento ng linya ng utos
-    env=None,  # Opsyonal na mga variable ng kapaligiran
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # I-initialize ang koneksyon
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Sa naunang code ay:
-
-- Inimport ang mga kinakailangang library
-- Nag-instantiate ng server parameters na gagamitin para patakbuhin ang server para makakonekta tayo dito gamit ang kliyente.
-- Nagdeklara ng method na `run` na tumatawag sa `stdio_client` upang magsimula ng session ng kliyente.
-- Nilikha ang entry point kung saan ibinibigay natin ang `run` method sa `asyncio.run`.
+Sa halimbawang ito, `StdioServerParameters` tumutukoy sa proseso ng server.
+`main` kinokonekta ang client, nagpapadala ng discovery request, sinusuri ang tugon,
+at ginagamit ang mga kakayahang inanunsyo ng server. Pinapatakbo ng entry point ang `main`
+gamit ang `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Sa naunang code ay:
+Sa naunang code, ginawa natin ang sumusunod:
 
-- Inimport ang mga kinakailangang library.
-- Gumawa ng stdio transport at gumawa ng kliyente na tinawag na `mcpClient`. Ito ang gagamitin natin para maglista at tumawag ng mga feature sa MCP Server.
+- Nag-import ng mga kinakailangang library.
+- Gumawa ng stdio transport at client `mcpClient`. Gagamitin natin ang huli para maglista at tumawag ng mga feature sa MCP Server.
 
-Tandaan, sa "Arguments", maaari kang tumukoy sa *.csproj* o sa executable.
+Tumuturo ang argumento sa isang na-compile na server DLL. Buuin ang katabing
+[server project](./solution/server/README.md) bago patakbuhin ang client na ito.
 
 #### Java
 
@@ -287,7 +308,7 @@ Tandaan, sa "Arguments", maaari kang tumukoy sa *.csproj* o sa executable.
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Dito ilalagay ang iyong lohika ng kliyente
+        // Your client logic goes here
     }
 }
 ```
 
-Sa naunang code ay:
+Sa naunang code, ginawa natin ang sumusunod:
 
-- Gumawa ng main method na nag-set up ng SSE transport na tumuturo sa `http://localhost:8080` kung saan tatakbo ang MCP server.
-- Gumawa ng client class na tumatanggap ng transport bilang constructor parameter.
-- Sa `run` method, gumawa tayo ng synchronous MCP client gamit ang transport at inisyalisa ang koneksyon.
-- Ginamit ang SSE (Server-Sent Events) transport na angkop para sa HTTP-based na komunikasyon sa Java Spring Boot MCP servers.
+- Gumawa ng main method na nagse-set up ng Streamable HTTP transport na nakaturo sa `http://localhost:8080`; nakikipag-ugnayan ito sa default na MCP endpoint ng server, `/mcp`.
+- Gumawa ng client class na tumatanggap sa transportasyon bilang parameter ng constructor.
+- Gumawa ng synchronous client mula sa `io.modelcontextprotocol.modern` package ng opisyal na SDK at magsagawa ng discovery `2026-07-28`.
+- Gamitin ang `HttpClientMcpTransport` para sa Streamable HTTP sa bawat request, nang walang legacy initialization o mga protocol session.
 
 #### Rust
 
-Tandaan na ang Rust client na ito ay inaasahang ang server ay isang sibling project na pinangalanang "calculator-server" sa parehong direktoryo. Ang code sa ibaba ay sisimulan ang server at kokonekta rito.
+Sinisimulan ng Rust client na kasama sa repository ang server mula sa `03-GettingStarted/01-first-server/solution/rust`. Gumagamit ito ng discovery na ang `2026-07-28` lamang ang pinipiling bersyon.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Ipinalalagay na ang server ay isang kapatid na proyekto na pinangalanang "calculator-server" sa parehong direktoryo
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // GAGAWIN: I-initialize
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // GAGAWIN: Ilahad ang mga kagamitan
+    // TODO: List tools
 
-    // GAGAWIN: Tawagin ang add tool gamit ang mga argumento = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Paglilista ng mga tampok ng server
+### -3- Paglilista ng mga feature ng server
 
-Ngayon, mayroon na tayong kliyente na maaaring kumonekta kapag pinatakbo ang programa. Ngunit hindi nito aktwal na nililista ang mga tampok nito kaya't gawin natin iyon:
+Mayroon na tayong client na makakakonekta kapag pinatakbo ang program. Gayunman, hindi pa nito aktuwal na naililista ang mga feature nito, kaya iyon naman ang gagawin natin:
 
 #### TypeScript
 
+Suriin ang mga inanunsyong feature ng server:
+
 ```typescript
-// Listahan ng mga prompt
-const prompts = await client.listPrompts();
-
-// Listahan ng mga pinagkukunan
-const resources = await client.listResources();
-
-// listahan ng mga kasangkapan
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Ilahad ang mga magagamit na mapagkukunan
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Ilahad ang mga magagamit na kasangkapan
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Dito ay nililista natin ang mga available na resources, `list_resources()` at tools, `list_tools` at ipiniprint ang mga ito.
+Dito, inililista natin ang mga available na resource, `list_resources()` at tool, `list_tools` at ipinapakita ang mga ito.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Nasa itaas ang halimbawa kung paano tayo makakapaglista ng mga tools sa server. Para sa bawat tool, pini-print natin ang pangalan nito.
+Ipinapakita sa itaas kung paano natin maililista ang mga tool sa server. Pagkatapos, ipinapakita natin ang pangalan ng bawat tool.
 
 #### Java
 
 ```java
-// Ilahad at ipakita ang mga kasangkapan
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Maaari mo ring i-ping ang server upang tiyakin ang koneksyon
-client.ping();
 ```
 
-Sa naunang code ay:
+Sa naunang code, ginawa natin ang sumusunod:
 
-- Tinawag ang `listTools()` upang makuha ang lahat ng available na tools mula sa MCP server.
-- Ginamit ang `ping()` upang tiyakin na gumagana ang koneksyon sa server.
-- Ang `ListToolsResult` ay naglalaman ng impormasyon tungkol sa lahat ng mga tool kabilang ang kanilang mga pangalan, paglalarawan, at input schemas.
+- Tinawag ang `client.tools().list()` para makuha ang mga tool ng server.
+- Nakatanggap ng `ListToolsResult` na naglalaman ng impormasyon tungkol sa lahat ng tool, kabilang ang mga pangalan, paglalarawan, at input schema ng mga ito.
 
-Mahusay, ngayon ay nakuha na natin ang lahat ng mga tampok. Ngayon ang tanong ay kailan natin gagamitin ang mga ito? Ang kliyenteng ito ay medyo simple, ibig sabihin kailangan nating tawagin ang mga tampok nang hayagan kapag gusto natin ito. Sa susunod na kabanata, gagawa tayo ng isang mas advance na kliyente na may access sa sarili nitong malaking language model, LLM. Sa ngayon, tingnan muna natin kung paano tawagin ang mga tampok sa server:
+Hindi na tinutukoy ng protocol ang `ping`. Kapag kailangan mong tingnan ang suporta sa bersyon o mga kakayahan, tawagin ang `server/discover`.
+
+Mahusay, nakuha na natin ang lahat ng feature. Ang tanong naman ay kailan natin gagamitin ang mga ito? Simple lang ang client na ito; ibig sabihin, kailangan nating tahasang tawagin ang mga feature kapag gusto natin ang mga ito. Sa susunod na kabanata, gagawa tayo ng mas advanced na client na may sarili nitong large language model o LLM. Sa ngayon, tingnan natin kung paano natin matatawag ang mga feature sa server:
 
 #### Rust
 
-Sa main function, pagkatapos i-initialize ang kliyente, maaari nating i-initialize ang server at ilista ang ilan sa mga tampok nito.
+Sa `main` function, pagkatapos mong ikonekta ang client, basahin ang impormasyon ng server at ilista ang ilan sa mga feature nito. Walang `initialize` handshake; dala ng bawat request ang sarili nitong metadata ng protocol.
 
 ```rust
-// Simulan
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Ilahad ang mga kasangkapan
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Pagtawag sa mga tampok
+### -4- Pagtawag sa mga feature
 
-Upang tawagin ang mga tampok, kailangan nating tiyakin na tama ang mga argumento at sa ilang kaso ang pangalan ng tinatawagan.
+Para matawag ang mga feature, kailangan nating tiyaking tinutukoy natin ang mga tamang argumento at, sa ilang pagkakataon, ang pangalan ng feature na gusto nating tawagin.
 
 #### TypeScript
 
+Basahin ang pagbati, kunin ang review prompt, at tawagin ang addition:
+
 ```typescript
-
-// Basahin ang isang yaman
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Tawagan ang isang kasangkapan
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// tawagan ang prompt
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Sa naunang code ay:
-
-- Nagbasa ng resource, tinawag ang resource gamit ang `readResource()` na naglalaman ng `uri`. Ganito ito kadalas tignan sa server side:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Ang `uri` na value na `file://example.txt` ay tumutugma sa `file://{name}` sa server. Ang `example.txt` ay ipa-map sa `name`.
-
-- Tumawag ng tool, tinawag ito sa pamamagitan ng pagtukoy ng `name` at `arguments` tulad nito:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Kumuha ng prompt, para makuha ang prompt, tinatawag mo ang `getPrompt()` gamit ang `name` at `arguments`. Ganito ang hitsura ng server code:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    kaya ang resulta ng iyong client code ay ganito upang tumugma sa declare sa server:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Basahin ang isang mapagkukunan
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Tawagan ang isang kasangkapan
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-Sa naunang code ay:
+Sa naunang code, ginawa natin ang sumusunod:
 
-- Tinawag ang resource na `greeting` gamit ang `read_resource`.
-- Tinawag ang tool na `add` gamit ang `call_tool`.
+- Tumawag ng resource na tinatawag na `greeting` gamit ang `read_resource`.
+- Tumawag ng tool na tinatawag na `add` gamit ang `call_tool`.
 
 #### .NET
 
-1. Magdagdag tayo ng code upang tumawag sa isang tool:
+1. Magdagdag tayo ng code para tumawag ng tool:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Para iprint ang resulta, ito ang code para gawin iyon:
+1. Narito ang code para pangasiwaan at ipakita ang resulta:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Tawagin ang iba't ibang mga tool sa calculator
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Sa naunang code ay:
+Sa naunang code, ginawa natin ang sumusunod:
 
-- Tinawag ang maraming calculator tool gamit ang `callTool()` method na may `CallToolRequest` objects.
-- Bawat tawag sa tool ay nagsasaad ng pangalan ng tool at isang `Map` ng mga argument na kailangan ng tool.
-- Ang mga tool sa server ay inaasahan ang mga tiyak na pangalan ng parameter (tulad ng "a", "b" para sa mga mathematical operation).
-- Ang resulta ay ibinalik bilang mga `CallToolResult` object na naglalaman ng tugon mula sa server.
+- Tumawag ng mga calculator tool gamit ang `client.tool(...).arguments(...).call()` builder ng modernong SDK.
+- Tinutukoy ng bawat pagtawag sa tool ang pangalan ng tool at isang `Map` ng mga argumentong kailangan ng tool na iyon.
+- Inaasahan ng mga tool ng server ang mga partikular na pangalan ng parameter (gaya ng "a", "b" para sa mga operasyong pangmatematika).
+- Ibinabalik ang mga resulta bilang `CallToolResult` mga object na naglalaman ng tugon mula sa server.
 
 #### Rust
 
 ```rust
-// Tawagan ang add tool na may mga argumento = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- Patakbuhin ang kliyente
+### -5- Patakbuhin ang client
 
-Upang patakbuhin ang kliyente, i-type ang sumusunod na command sa terminal:
+Para patakbuhin ang client, i-type ang sumusunod na command sa terminal:
 
 #### TypeScript
 
-Idagdag ang sumusunod na entry sa seksyong "scripts" sa *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Mula sa `solution/typescript`, patakbuhin:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Sinisimulan ng client ang katabing `build/index.js` server; hindi na kailangan ng hiwalay na terminal para sa server.
+
 #### Python
 
-Tawagin ang kliyente gamit ang sumusunod na command:
+Mula sa `solution/python`, sundin ang mga
+[tagubilin sa pag-setup](./solution/python/README.md), pagkatapos ay patakbuhin:
 
 ```sh
 python client.py
@@ -617,71 +567,80 @@ python client.py
 
 #### .NET
 
+Buuin ang katabing [server project](./solution/server/README.md), pagkatapos ay patakbuhin ang
+client mula sa `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Siguraduhing ang MCP server ay tumatakbo sa `http://localhost:8080`. Pagkatapos patakbuhin ang kliyente:
+Tiyaking tumatakbo muna ang MCP server mo sa `http://localhost:8080`. Pagkatapos, patakbuhin ang client:
 
 ```bash
-# Itayo ang iyong proyekto
+# Build you project
 ./mvnw clean compile
 
-# Patakbuhin ang kliyente
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Bilang alternatibo, maaari mong patakbuhin ang kumpletong proyekto ng kliyente na nasa solusyon folder `03-GettingStarted\02-client\solution\java`:
+Bilang alternatibo, maaari mong patakbuhin ang kumpletong client project na nasa folder ng solusyon `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Mag-navigate sa direktoryo ng solusyon
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# I-build at patakbuhin ang JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
 
+Mula sa `solution/rust`, sundin ang
+[gabay sa pag-setup ng Rust](./solution/rust/README.md), pagkatapos ay patakbuhin:
+
 ```bash
 cargo fmt
 cargo run
 ```
 
-## Takdang Aralin
+## Takdang-aralin
 
-Sa takdang araling ito, gagamitin mo ang mga natutunan mo sa paglikha ng isang kliyente ngunit gagawa ka ng sarili mong kliyente.
+Sa takdang-araling ito, gagamitin mo ang mga natutuhan mo sa paggawa ng client para gumawa ng sarili mong client.
 
-Narito ang isang server na maaari mong gamitin na kailangang tawagin sa pamamagitan ng iyong client code, tingnan kung makakapagdagdag ka ng mas maraming feature sa server upang maging mas kawili-wili.
+Narito ang isang server na maaari mong gamitin at tawagin sa pamamagitan ng code ng client mo. Tingnan kung makapagdaragdag ka ng mga feature sa server para maging mas kawili-wili ito.
 
 ### TypeScript
 
+Gamitin ang kasalukuyang server na ito para sa takdang-aralin. Magdagdag ng isa pang tool, pagkatapos ay palawakin ang naka-pin na client para matawag ito:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Lumikha ng isang MCP server
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Magdagdag ng isang karagdagang tool
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Magdagdag ng isang dynamic na greeting resource
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Simulang tumanggap ng mga mensahe sa stdin at magpadala ng mga mensahe sa stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Gumawa ng MCP server
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Magdagdag ng karagdagang tool
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Magdagdag ng dynamic na pagbati na resource
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,143 +727,106 @@ public static class CalculatorTool
 }
 ```
 
-Tingnan ang proyekto na ito para makita kung paano ka makakapagdagdag ng [prompts at resources](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+Tingnan ang mga opisyal na halimbawa kung paano magdagdag ng [mga prompt](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) at [mga resource](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Tingnan din ang link na ito para sa kung paano tumawag ng [prompts at resources](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Tingnan din ang link na ito kung paano tumawag ng [mga prompt at resource](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-Sa [nakaraang seksyon](../../../../03-GettingStarted/01-first-server), natutunan mo kung paano gumawa ng isang simpleng MCP server gamit ang Rust. Maaari kang magpatuloy na bumuo dito o tingnan ang link na ito para sa iba pang mga Rust-based MCP server examples: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+Sa [nakaraang seksyon](../../../../03-GettingStarted/01-first-server), natutuhan mo kung paano gumawa ng simpleng MCP server gamit ang Rust. Maaari mo itong dagdagan pa o tingnan ang link na ito para sa iba pang halimbawa ng MCP server na nakabatay sa Rust: [Mga Halimbawa ng MCP Server](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Solusyon
 
-Ang **solution folder** ay naglalaman ng kumpleto, handa nang patakbuhin na mga implementasyon ng kliyente na nagpapakita ng lahat ng mga konseptong tinalakay sa tutorial na ito. Bawat solusyon ay may kliyente at server code na inayos sa magkahiwalay, self-contained na mga proyekto.
+Naglalaman ang **folder ng solusyon** ng mga client para sa iba't ibang wika. Ang ilan ay naglulunsad ng
+lokal na server, samantalang kumokonekta ang Java client sa hiwalay na tumatakbong server.
+Magkakaiba ang mga kakayahan at paraan ng pag-setup; sundin ang README para sa wika mo.
 
-### 📁 Estruktura ng Solusyon
+### 📁 Istruktura ng Solusyon
 
-Ang direktoryo ng solusyon ay inayos ayon sa programming language:
+Pumili ng wika sa [indeks ng solusyon](./solution/README.md). May sarili itong
+mga project file at gabay sa pag-setup. Naglalaman ang `solution/server` directory
+ng karagdagang .NET server.
+
+### 🚀 Kasama sa Bawat Solusyon
+
+May kasamang project o script at README ang solusyon para sa bawat wika
+na naglalaman ng mga tagubilin sa pag-setup at pagpapatakbo.
+
+### 📖 Paggamit sa mga Solusyon
+
+Sundin ang README ng napiling wika para mag-install ng mga dependency, buuin at patakbuhin
+ang client. **Halimbawang output ng TypeScript** may kasamang prompt object at pagbati
+template, teksto ng resource at resulta ng tool. Halimbawa:
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 Ano ang Nilalaman ng Bawat Solusyon
+Para sa kumpletong dokumentasyon at sunod-sunod na tagubilin, tingnan ang: **[📖 Dokumentasyon ng Solusyon](./solution/README.md)**
 
-Ang bawat solusyon ayon sa wika ay nagbibigay ng:
+## 🎯 Mga Kumpletong Halimbawa
 
-- **Kumpletong implementasyon ng kliyente** na may lahat ng tampok mula sa tutorial
-- **Gumaganang istruktura ng proyekto** na may tamang dependencies at configuration
-- **Mga build at run script** para sa madaling setup at pagpapatupad
-- **Detalyadong README** na may mga tagubilin ayon sa wika
-- **Halimbawa ng paghawak ng error** at pagproseso ng resulta
-
-### 📖 Paggamit ng mga Solusyon
-
-1. **Pumunta sa folder ng nais mong wika**:
-
-   ```bash
-   cd solution/typescript/    # Para sa TypeScript
-   cd solution/java/          # Para sa Java
-   cd solution/python/        # Para sa Python
-   cd solution/dotnet/        # Para sa .NET
-   ```
-
-2. **Sundin ang mga tagubilin sa README** sa bawat folder para sa:
-   - Pag-install ng dependencies
-   - Pag-build ng proyekto
-   - Pagpapatakbo ng kliyente
-
-3. **Halimbawa ng output** na makikita mo:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Para sa kumpletong dokumentasyon at sunud-sunod na mga tagubilin, tingnan: **[📖 Solusyon Dokumentasyon](./solution/README.md)**
-
-## 🎯 Kumpletong Mga Halimbawa
-
-Nagbigay kami ng kumpleto, gumaganang mga implementasyon ng kliyente para sa lahat ng mga programming language na tinalakay sa tutorial na ito. Ipinapakita ng mga halimbawang ito ang buong functionality na inilarawan sa itaas at maaaring gamitin bilang mga reference implementation o panimulang punto para sa iyong sariling mga proyekto.
+Ipinapakita ng mga standalone na halimbawang ito ang iba’t ibang operasyon ng client. Hindi
+pare-pareho ang mga feature na ipinapatupad ng mga ito o ang transport na ginagamit.
 
 ### Mga Available na Kumpletong Halimbawa
 
 | Wika | File | Paglalarawan |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Kumpletong Java kliyente gamit ang SSE transport na may komprehensibong paghawak ng error |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Kumpletong C# kliyente gamit ang stdio transport na may awtomatikong pagsisimula ng server |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Kumpletong TypeScript kliyente na may buong suporta sa MCP protocol |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Kumpletong Python kliyente gamit ang async/await nga pattern |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Kumpletong Rust kliyente gamit ang Tokio para sa async na operasyon |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Java client na gumagamit ng Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Kumpletong C# client na gumagamit ng stdio transport at awtomatikong pagsisimula ng server |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | TypeScript client na nagpapakita ng tools, isang resource at isang prompt |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Async Python client na sumusunod sa mga pagination cursor upang mailista ang lahat ng available na tool |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Kasalukuyang Rust client na gumagamit ng Tokio para sa mga async na operasyon |
 
-Bawat kumpletong halimbawa ay nagsasama ng:
+**Ano ang pumalit dito:** Inalis ang dobleng Rust listing dahil ginamit nito
+ang legacy lifecycle at isang path ng kapatid na server na wala naman. Gamitin ang runnable na
+[Rust solution](./solution/rust/README.md), na pumipili ng modernong discovery.
+Tingnan ang [changelog ng 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+para sa inalis na handshake.
 
-- ✅ **Pag-establish ng koneksyon** at paghawak ng error
-- ✅ **Pag-diskubre ng server** (tools, resources, prompts kung saan naaangkop)
-- ✅ **Mga operasyon ng calculator** (add, subtract, multiply, divide, help)
-- ✅ **Pagproseso ng resulta** at naka-format na output
-- ✅ **Komprehensibong paghawak ng error**
+### Pagsisimula sa mga Kumpletong Halimbawa
 
-- ✅ **Malinis, dokumentadong code** na may hakbang-hakbang na mga komento
+1. **Piliin ang gusto mong wika** mula sa talahanayan sa itaas
+2. **Suriin ang kumpletong example file** upang maunawaan ang buong implementasyon
+3. **Patakbuhin ang halimbawa** gamit ang [`complete_examples.md`](./complete_examples.md)
+   o ang gabay sa Rust solution
+4. **Baguhin at palawakin** ang halimbawa para sa partikular mong gamit
 
-### Pagsisimula Gamit ang Kumpletong Mga Halimbawa
+Para sa detalyadong dokumentasyon tungkol sa pagpapatakbo at pag-customize ng mga halimbawang ito, tingnan ang: **[📖 Dokumentasyon ng mga Kumpletong Halimbawa](./complete_examples.md)**
 
-1. **Piliin ang iyong nais na wika** mula sa talahanayan sa itaas
-2. **Suriin ang kumpletong halimbawa ng file** upang maunawaan ang buong implementasyon
-3. **Patakbuhin ang halimbawa** sundin ang mga tagubilin sa [`complete_examples.md`](./complete_examples.md)
-4. **Baguhin at palawakin** ang halimbawa para sa iyong partikular na gamit
+### 💡 Solution kumpara sa mga Kumpletong Halimbawa
 
-Para sa detalyadong dokumentasyon tungkol sa pagpapatakbo at pag-customize ng mga halimbawang ito, tingnan: **[📖 Kumpletong Dokumentasyon ng Mga Halimbawa](./complete_examples.md)**
-
-### 💡 Solusyon vs. Kumpletong Mga Halimbawa
-
-| **Folder ng Solusyon** | **Kumpletong Mga Halimbawa** |
+| **Folder ng Solution** | **Mga Kumpletong Halimbawa** |
 |--------------------|--------------------- |
-| Buong estruktura ng proyekto na may mga build file | Mga implementasyon sa isang file |
-| Handang patakbuhin kasama ang mga dependencies | Nakatuon na mga halimbawa ng code |
-| Setup na parang production | Pang-edukasyon na sanggunian |
-| Tooling na partikular sa wika | Paghahambing ng iba't ibang wika |
+| Buong istruktura ng proyekto na may mga build file | Mga implementasyong nasa iisang file |
+| Handa nang patakbuhin kasama ang mga dependency | Mga halimbawang code na nakatuon sa partikular na paksa |
+| Proyektong partikular sa wika | Sanggunian para sa pag-aaral |
+| Mga tool na partikular sa wika | Paghahambing sa iba’t ibang wika |
 
-Mahalaga ang parehong mga pamamaraan - gamitin ang **folder ng solusyon** para sa kumpletong mga proyekto at ang **kumpletong mga halimbawa** para sa pag-aaral at sanggunian.
+Kapaki-pakinabang ang dalawang paraang ito — gamitin ang **folder ng solution** para sa mga kumpletong proyekto at ang **mga kumpletong halimbawa** para sa pag-aaral at sanggunian.
 
-## Pangunahing Mga Punto
+## Mahahalagang Punto
 
-Ang mga pangunahing punto para sa kabanatang ito tungkol sa mga kliyente ay ang mga sumusunod:
+Narito ang mahahalagang puntong dapat tandaan tungkol sa mga client sa kabanatang ito:
 
-- Maaaring gamitin upang tuklasin at tawagan ang mga tampok sa server.
-- Maaaring magsimula ng server habang nagsisimula rin ito mismo (tulad sa kabanatang ito) ngunit maaaring kumonekta ang mga kliyente sa mga tumatakbong server.
-- Isang mahusay na paraan upang subukan ang kakayahan ng server kasabay ng mga alternatibo tulad ng Inspector na inilarawan sa nakaraang kabanata.
+- Maaaring gamitin upang tuklasin at tawagin ang mga feature sa server.
+- Maaaring magsimula ng server kasabay ng pagsisimula nito (gaya ng sa kabanatang ito) ngunit maaari ring kumonekta ang mga client sa mga tumatakbo nang server.
+- Mahusay itong paraan upang subukan ang mga kakayahan ng server kasabay ng mga alternatibo tulad ng Inspector na inilarawan sa nakaraang kabanata.
 
-## Karagdagang Mga Sanggunian
+## Suriin ang iyong pagkaunawa
 
-- [Pagbuo ng mga kliyente sa MCP](https://modelcontextprotocol.io/quickstart/client)
+Bakit ilista muna ang mga tool bago tumawag ng isa? Ipinapaalam ng listahan sa client kung aling mga tool ang
+available at kung anong input ang inaasahan ng bawat tool.
 
-## Mga Halimbawa
+## Mga Karagdagang Sanggunian
+
+- [Pagbuo ng mga client sa MCP](https://modelcontextprotocol.io/quickstart/client)
+
+## Mga Sample
 
 - [Java Calculator](../samples/java/calculator/README.md)
 - [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
@@ -904,9 +835,9 @@ Ang mga pangunahing punto para sa kabanatang ito tungkol sa mga kliyente ay ang 
 - [Python Calculator](../../../../03-GettingStarted/samples/python)
 - [Rust Calculator](../../../../03-GettingStarted/samples/rust)
 
-## Ano ang Sunod
+## Ano ang Susunod
 
-- Sunod: [Paglikha ng isang kliyente gamit ang LLM](../03-llm-client/README.md)
+- Susunod: [Paglikha ng client gamit ang LLM](../03-llm-client/README.md)
 
 ---
 

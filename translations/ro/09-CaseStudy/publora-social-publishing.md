@@ -4,9 +4,34 @@
 
 ## Prezentare generală
 
-Agenții sunt buni la redactarea conținutului și slabi la livrarea acestuia. Un model poate scrie un anunț de lansare în câteva secunde, apoi munca se oprește: publicarea înseamnă un API per rețea, o aplicație OAuth per rețea și un set diferit de reguli media pentru fiecare. Majoritatea echipelor rezolvă asta copind textul manual într-un browser.
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Acest studiu de caz analizează cum ultimul pas este închis cu un singur server MCP remote și — mai util pentru oricine construiește unul — deciziile de proiectare pe care un server **capabil să scrie** trebuie să le ia corect. Citirea datelor e permisivă. Publicarea nu: un apel greșit de instrument este vizibil publicului și nu poate fi anulat.
+**Nivel:** Intermediar. **Timp:** 20–40 de minute, fără configurarea contului.
+Completați [studiul de caz privind documentația](./docs-mcp/README.md) și analizați
+[securitatea](../02-Security/README.md). Este un exercițiu pe hârtie; acesta
+nu necesită un cont Publora sau acces la o rețea socială.
+
+Un *cu capacitate de scriere* instrument modifică datele sau efectuează o acțiune externă. O schiță nu este
+echivalentă cu o etapă de aprobare impusă. *Idempotența* înseamnă că repetarea
+aceleiași solicitări produce efectul dorit o singură dată, conform unui contract documentat.
+OAuth este o modalitate prin care un utilizator poate acorda unei aplicații acces limitat fără
+a partaja o parolă. PKCE (Proof Key for Code Exchange) ajută la protejarea unui cod de autorizare OAuth
+împotriva interceptării.
+
+## Obiective de învățare
+
+- Distingeți o ciornă de o limită de aprobare impusă de server.
+- Identificați comportamentul sigur atunci când rezultatul unei solicitări de publicare este incert.
+
+Capacitățile produsului de mai jos sunt atribuite
+[README-ului furnizorului la revizia baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Instantaneul sursă și serviciul găzduit diferă. Protocolul serviciului găzduit, publicarea,
+reîncercările și testarea nu au fost verificate aici; nici
+una dintre versiuni nu este confirmată aici ca implementare MCP 2026-07-28.
+
+Un agent ar putea redacta o postare pentru mai multe rețele, fiecare cu propriul API și
+reguli privind conținutul media. Un instrument de publicare poate efectua pasul următor, dar un apel greșit
+poate face conținutul public. Acest caz se concentrează pe măsurile de protecție pentru această operațiune de scriere.
 
 ## Scenariu
 
@@ -22,16 +47,30 @@ Esențial, ei doresc ca agentul să *nu poată* publica accidental în timp ce �
 
 ## Unelte Folosite
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — un server MCP remote (`streamable-http`) care expune unelte pentru publicare, programare, media și analiză LinkedIn. Înregistrat în registrul oficial MCP ca `com.publora/mcp-server`.
+- [Serverul MCP Publora](https://github.com/publora/mcp-server) — furnizorul
+  documentează un serviciu HTTP Streamable găzduit, cu instrumente pentru publicare, programare,
+  media și cont. README-ul său actual afirmă că analizele LinkedIn
+  sunt disponibile prin API-ul său REST, **nu** prin MCP-ul găzduit. Listările din registre și numele
+  instrumentelor nu constituie dovezi ale conformității cu protocolul sau ale siguranței autorizării.
 
-## Flux de Lucru Pas cu Pas
+## Flux de lucru conceptual
 
-1. **Conectează serverul.** Clienții care folosesc OAuth finalizează fluxul de autorizare cu cod și PKCE pe ecranul de autorizare al serverului; clienții care nu folosesc OAuth, cum sunt CLI-urile fără interfață, folosesc o cheie API Publora în antet. Ambele căi sunt suportate; metoda depinde de client, nu de server.
-2. **Listează conexiunile.** Agentul apelează `list_connections` și primește conturile conectate cu identificatorii lor.
-3. **Redactează.** Agentul apelează `create_post` *fără* un timp programat. Postarea este salvată ca schiță — nimic nu este publicat.
-4. **Atașează media.** URL-urile publice de imagini sunt transmise în același apel; serverul le descarcă și validează.
-5. **Programează.** După aprobarea umană, `update_post` setează statusul la programat cu un timp în format ISO 8601.
-6. **Măsoară.** Pentru LinkedIn, `linkedin_post_stats` returnează implicarea după ce postarea este live.
+Secvența de mai jos descrie un flux de lucru intenționat, nu o execuție găzduită verificată
+Verificați schemele actuale ale instrumentelor și permisiunile înainte de a vă baza pe
+vreo operațiune. Pentru această lecție, nu conectați un cont și nu publicați o postare.
+
+1. **Conectează serverul.** Furnizorul documentează autentificarea prin browser pentru clienții OAuth acceptați
+   și cheile API pentru alte medii. Executarea fără interfață nu
+   implică în sine că OAuth nu este acceptat. Verificați clientul și
+   capabilitățile reale ale serverului; păstrați acreditările în afara configurației versionate.
+2. **Listează conexiunile.** Agentul apelează `list_connections` și primește conturile conectate împreună cu identificatorii acestora.
+3. **Ciornă.** Agentul apelează `create_post` *fără* o oră programată. Postarea este salvată ca ciornă — nu se publică nimic.
+4. **Atașează fișiere media.** URL-urile publice ale imaginilor sunt transmise în același apel; serverul le descarcă și le validează.
+5. **Programează.** După ce o persoană aprobă, `update_post` setează starea la programată, cu o oră în format ISO 8601.
+6. **Măsoară.** Descoperă instrumentele statistice disponibile pentru rețeaua ta.
+   Furnizorul documentează `post_stats` pentru conturile Mastodon și Bluesky acceptate;
+   folosiți documentația REST API pentru analizele LinkedIn în loc să presupuneți
+   că vechiul `linkedin_post_stats` instrument MCP încă există în serviciul găzduit.
 
 ## Exemplu de Prompt
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Solicitare utilizator într-un client MCP] --> B[Clientul efectuează OAuth cu serverul]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Rețele țintă conectate?}
-    D -- No --> E[Agentul raportează care lipsesc]
-    D -- Yes --> F[create_post fără scheduledTime -> schiță]
-    F --> G[Omul revizuiește schița]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Serverul publică la timpul programat]
-    J --> K[linkedin_post_stats pentru angajament]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Implementare Tehnică
 
-Lecțiile de mai jos sunt partea transferabilă a acestui studiu de caz.
+Lecțiile de mai jos sunt cerințe de proiectare de evaluat într-o integrare capabilă să scrie
+nu afirmații că a fost verificat un comportament al furnizorului care nu a fost executat.
 
 ### Descoperire deschisă, execuție autentificată
 
-`tools/list` este oferit fără acreditări; fiecare `tools/call` necesită un token
-și altfel returnează `401` cu un antet `WWW-Authenticate` care indică
-metadata resursei protejate. Endpoint-ul legacy al serverului răspunde și la un `initialize` neautentificat
-pentru clienții pe versiuni de protocol înainte de
-`2026-07-28`; clienții actuali nu folosesc acel handshake.
+O implementare poate face publice schemele instrumentelor, solicitând totuși autorizare
+pentru execuție sau le poate proteja pe ambele. Nu presupuneți că Publora permite
+accesul anonim `tools/list`: instantaneul publicat al codului sursă verifică o cheie API înainte de a procesa
+solicitările MCP
+([sursă](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Această separare specifică unui server permite registrelor, cataloagelor și clienților să inspecteze
-numele uneltelor, schemele și adnotările fără un secret, prevenind execuția anonimă.
-Descoperirea deschisă este o alegere de implementare, nu o cerință MCP; o
-implementare protejată poate totodată cere autorizare pentru `tools/list`.
+Pentru o implementare a protocolului actual, utilizați metadate per solicitare și
+`server/discover`, nu o `initialize` negociere inițială. Pentru operațiunile protejate prin OAuth,
+respectați cerințele specificației actuale privind `401` provocarea, metadatele resursei protejate,
+și cerințele de descoperire a serverului de autorizare. Descoperirea deschisă este o decizie de
+implementare, nu o permisiune de a invoca un instrument.
 
 ### Înregistrare: înregistrare dinamică de client și ce o înlocuiește
 
-Serverul publică `/.well-known/oauth-protected-resource` și `/.well-known/oauth-authorization-server`, și suportă fluxul de autorizare cu cod și PKCE (`S256`), tokenuri de refresh și **înregistrare dinamică de client**.
+Furnizorul documentează autentificarea OAuth în browser, însă metadatele găzduite, PKCE,
+comportamentul tokenurilor de reîmprospătare și mecanismele de înregistrare nu au fost verificate aici.
+Inspectați metadatele reale ale resursei protejate și serverul de autorizare asociat
+înainte de a selecta un flux de înregistrare.
 
-Înregistrarea dinamică a eliminat pasul manual pentru clienții legacy: fără ea,
-fiecare client avea nevoie de un `client_id` emis în prealabil de către vendor.
-
-Tratați aceasta ca un comportament de compatibilitate, nu ca design de copiat. Revizia specificației din `2026-07-28` depreciază înregistrarea dinamică în favoarea Documentelor Metadata pentru Client ID, unde clientul găzduiește un document metadata la un URL HTTPS stabil și acel URL *este* `client_id`-ul. DCR funcționează momentan, dar un server construit astăzi ar trebui să planifice pentru CIMD și să păstreze DCR doar pentru clienții mai vechi.
+Înregistrarea dinamică a clientului (DCR) permite unui client să se înregistreze la un server de autorizare
+În MCP 2026-07-28, considerați-o un comportament de compatibilitate depreciat.
+Alternativa recomandată este un document de metadate al clientului (CIMD): clientul
+își găzduiește metadatele la un URL HTTPS utilizat drept `client_id`identificator de client
+Înregistrarea prealabilă este
+de asemenea acceptată. Clienții validează emitentul răspunsului de autorizare, folosesc PKCE,
+și solicită tokenuri pentru resursa vizată. Verificați serverul propriu-zis înainte de a presupune că acceptă CIMD.
 
 ### Adnotările uneltelor nu sunt o decorare
 
-Fiecare unealtă conține un `title` și sugestiile aplicabile: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Pentru implementarea dvs., atribuiți instrumentelor titluri utile și indicii relevante:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, și `openWorldHint`.
 
-Două motive să investiți în ele. În primul rând, clienții folosesc sugestiile pentru a decide ce să confirme cu utilizatorul — un client poate rula automat un lookup doar pentru citire și opri pentru aprobare înainte de un ștergere. Specificația este explicită că adnotările sunt sugestii neîncrezătoare, nu un mecanism de autorizare: modelează ce oferă clientul a face, nu opresc nimic pe server, iar serverul trebuie să aplice propriile reguli. În al doilea rând, directoarele majore de conectori le *cer* acum pentru revizuire; un server ale cărui unelte nu au titluri și sugestii va fi respins indiferent cât de bine funcționează.
+Clienții pot folosi aceste indicii când prezintă opțiunile de confirmare. Acestea sunt
+indicii care nu trebuie considerate de încredere, nu mecanisme de autorizare sau de aplicare a aprobărilor; un server trebuie să aplice
+propriile reguli. Verificați cerințele actuale de revizuire din fiecare director al conectorului
+în loc să presupuneți existența unei politici universale.
 
 ### Faceți identificatorii neinventabili
 
-Identificatorii platformei sunt șiruri opace returnate de `list_connections`, iar descrierea schemei spune explicit că trebuie copiate integral și niciodată ghicite. Serverul respinge orice altceva.
+Copiați identificatorii platformei din `list_connections` în loc să îi ghiciți.
+Pe serverul dvs., validați acești identificatori și faptul că vă aparțin înainte de a modifica
+sau de a publica o postare. Comportamentul de respingere din partea furnizorului nu a fost verificat aici.
 
-Modelele sunt ghicitori fluente. Orice server capabil să scrie ar trebui să considere că un identificator va fi în cele din urmă halucinat și să facă ca acea cale să eșueze sonor și devreme, în loc să acționeze pe o valoare plauzibilă.
+Respinge identificatorii necunoscuți sau neautorizați în loc să acționezi pe baza unei valori presupuse.
 
 ### Eșuați înainte de publicare, cu un mesaj acționabil
 
-Unele rețele refuză postări doar cu text și cer o imagine sau video. Aceasta este validată când postarea este programată, iar eroarea numește platforma și cerința lipsă.
+Unele rețele necesită materiale media. Verificați cerințele specifice platformei înainte de
+programare și returnați o eroare care identifică cerința lipsă.
 
-Un agent poate recupera de la "Instagram necesită media — atașați o imagine sau video" fără un nou schimb de mesaje. Nu poate recupera de la un generic `400`.
+De exemplu, „Instagram necesită conținut media — atașați o imagine sau un videoclip” este mai
+utilă decât un mesaj generic de `400` eroare.
 
 ### Faceți reîncercările sigure
 
-Cele două unelte care creează conținut, `create_post` și `update_post`, acceptă o cheie de idempotenta: reutilizarea ei cu aceeași cerere reproduce răspunsul original în loc să creeze o a doua postare. Runtime-urile agentului reîncearcă la timeout-uri; fără idempotenta, un răspuns lent devine publicare dublă. Celelalte unelte care scriu — ștergeri, pași media, reacții și comentarii LinkedIn — nu o acceptă, deci o reîncercare acolo nu este automat sigură. Este bine să știți care dintre mutațiile proprii sunt protejate și care nu.
+Nu presupuneți că `create_post` sau `update_post` acceptă sau impune o
+cheie de idempotență: comportamentul lor în mediul găzduit nu a fost verificat. Descoperiți actualele
+scheme și citiți contractul furnizorului privind reîncercările. Dacă o expirare a timpului lasă o publicare cu
+rezultat incert, verificați postarea existentă înainte de a reîncerca, în loc să creați
+alta.
+
+Pentru un server pe care îl controlați, acceptați o cheie de idempotentă, asociați-o apelantului și
+cererii, respingeți reutilizarea conflictuală și reproduceți rezultatul înregistrat pentru solicitările identice
+reîncercate. Testați solicitările duplicate și concurente cu un furnizor de publicare injectat
+înainte de a vă baza pe această garanție.
 
 ### Oferiți o metodă de test care nu publică nimic
 
-Serverul acceptă o destinație rezervată, `publora-playground`, care este validată și recunoscută ca o destinație reală, apoi aruncată — nimic nu ajunge la un cont real. Este descrisă chiar în schema uneltei, pe care orice client o poate citi fără acreditări: câmpul `platforms` din `create_post` o documentează drept "o țintă de test de conexiune care nu cere o conexiune reală — postarea este recunoscută și aruncată, nu se publică nimic". Invocă-o trecând-o ca singura intrare: `platforms: ["publora-playground"]`.
+Folosiți un sandbox documentat de furnizor sau un publisher injectat atunci când testați fluxurile de
+scriere. Un șir-țintă inventat nu este o limită de siguranță; nu presupuneți că acesta
+împiedică publicarea.
 
-Aceasta s-a dovedit a fi unul dintre cele mai utile detalii de pe întreaga suprafață. Recenzenții directoarelor de conectori, contributorii și CI pot testa întreg fluxul de scriere de la un capăt la altul fără niciun risc pentru o audiență reală. Orice server MCP cu acțiuni ireversibile beneficiază de o țintă documentată no-op.
+Pentru un server pe care îl controlați, izolați acreditările și destinațiile de test de
+producție, testați aprobarea și gestionarea solicitărilor duplicate și verificați că
+componenta de publicare nu a primit nicio solicitare pentru un cont real. Nu rulați teste de mutație doar
+pentru a descoperi dacă există un no-op nedocumentat.
 
-## Rezultate și Impact
+## Exersează și verifică
 
-- Pasul de publicare a trecut de la browser la aceeași conversație unde se scrie conținutul, iar un obicei de scriere întâi în schiță menține un om în buclă. Fiți preciși ce înseamnă asta: o schiță e o convenție, nu o limită. Aceeași acreditare poate programa sau publica, deci oricine are nevoie de poarta reală de aprobare trebuie să o aplice în afara interfeței uneltei — acreditări separate sau un strat de politică în fața serverului.
-- Diferențele pe rețea — cerințe media, fire de discuție, controale de răspuns — sunt gestionate odată în server, nu în fiecare agent care vorbește cu el.
-- Același server susține mai mulți clienți MCP fără acreditări pre-emise.
-    Clienții actuali pot folosi Documente Metadata Client ID; DCR rămâne o rezervă
-    pentru clienți mai vechi.
-- Constrângerile de design de mai sus au fost modelate atât de recenziile directoarelor de conectori, cât și de utilizatori: adnotările, OAuth și o țintă de test sigură au fost cerute de cel puțin unul dintre ei.
+Folosind scenariul de mai sus, redactați o propunere în trei pași: afișați ciorna și
+destinația unei persoane, înregistrați aprobarea, apoi programați conținutul aprobat.
+Acum presupuneți că apelul de programare expiră. Nu efectuați orbește o a doua operație de scriere:
+mai întâi inspectați postarea existentă și contractul furnizorului privind reîncercările. Un prompt
+singur nu impune aprobarea; un strat de politici sau acreditări separate trebuie să
+o impună.
+
+Dacă o solicitare de descoperire cu acces doar în citire eșuează, verificați autentificarea furnizorului și
+documentația protocolului. Nu testați permisiunile publicând într-un
+cont real. În lipsa unui mediu sandbox documentat, limitați acest exercițiu la teorie.
+
+## Rezumat
+
+- Etapa de publicare s-a mutat din browser în aceeași conversație în care este scris conținutul, iar obiceiul de a începe cu o ciornă menține un om implicat. Precizați exact ce înseamnă asta: ciorna este o convenție, nu o limită. Aceleași date de autentificare pot programa sau publica, așa că oricine are nevoie de o etapă reală de aprobare trebuie să o impună în afara interfeței instrumentului — prin date de autentificare separate sau printr-un nivel de politici în fața serverului.
+- Diferențele dintre rețele — cerințele pentru media, firele de discuție, controalele pentru răspunsuri — sunt gestionate o singură dată pe server, în loc să fie gestionate de fiecare agent care comunică cu acesta.
+- Furnizorul documentează mai multe integrări pentru clienți. Dacă o anumită
+  integrare acceptă descoperirea protocolului curent sau CIMD trebuie verificat
+  independent; niciuna dintre acestea nu a fost verificată aici.
 
 ## Referințe
 
-- [Publora MCP Server (sursă)](https://github.com/publora/mcp-server)
+- [Serverul MCP Publora (sursă)](https://github.com/publora/mcp-server)
 - [Documentația API și MCP Publora](https://docs.publora.com)
-- [Înregistrare MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Înregistrarea în registrul MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [Specificația MCP — Autorizare](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Specificația MCP — Adnotări unelte](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Specificația MCP — Instrumente și adnotări](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Ce Urmează
 
-- Luați un server MCP pe care îl construiți și verificați cele trei câștiguri cele mai ieftine aici: adnotări pe fiecare unealtă, o cheie de idempotenta pe fiecare scriere și o țintă no-op documentată.
-- Încercați separarea descoperirii deschise: apelați `tools/list` către un server public remote fără acreditări, apoi apelați o unealtă și inspectați provocarea `401`.
-- Luați în considerare ce înseamnă "undo" pentru domeniul vostru. Publicarea are schițe și ștergere; dacă acțiunile voastre nu au echivalent, confirmarea aparține design-ului uneltei, nu promptului.
+- Caz opțional anterior: [Managementul API-urilor](./apimsample.md)
+- Înapoi la: [Prezentare generală a studiilor de caz](./README.md)
+- După cazuri: [Subiecte avansate](../05-AdvancedTopics/README.md)
 
 ---
 

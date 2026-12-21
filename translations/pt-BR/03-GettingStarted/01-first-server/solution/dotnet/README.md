@@ -1,4 +1,20 @@
-# Executando este exemplo
+# Primeiro servidor .NET
+
+Esta lição tem como alvo a [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) com o C oficial# SDK 2.4.1.
+
+Execute um servidor .NET local que disponibiliza uma ferramenta de adição.
+
+## O que você vai aprender
+
+Iniciar o servidor usando stdio e inspecionar sua ferramenta.
+
+## Pré-requisitos
+
+Use o [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Para o Inspector 2.18.0, instale o [Node.js 26.14.0 LTS](https://nodejs.org/).
+Execute os comandos abaixo neste diretório.
+Consulte a [lição do primeiro servidor](../../README.md).
+
+O SDK cuida de `server/discover`, dos metadados de versão e de recursos por solicitação, e dos campos `resultType` . O teste automatizado fixa a versão do protocolo para impedir que ela volte silenciosamente para um handshake mais antigo.
 
 ## -1- Instale as dependências
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Execute o exemplo
+## -2- Execute o exemplo
 
 ```bash
 dotnet run
 ```
 
-## -4- Teste o exemplo
+O servidor usa o transporte stdio: aguarda um cliente em stdin e escreve as mensagens de log em stderr. Pressione `Ctrl+C` para pará-lo.
 
-Com o servidor rodando em um terminal, abra outro terminal e execute o seguinte comando:
+## -3- Teste o exemplo
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+O Inspector inicia sua própria cópia do servidor, então não é necessário manter em execução aquele iniciado na etapa 2. Execute o seguinte comando:
+
+Primeiro compile e, em seguida, inicie o servidor compilado para que a restauração dos pacotes ou a saída da compilação não interfira no protocolo:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Isso deve iniciar um servidor web com uma interface visual que permite testar o exemplo.
+Isso deve iniciar um servidor Web com uma interface visual que permite testar o exemplo.
 
-Uma vez que o servidor esteja conectado:
+Depois que o servidor estiver conectado, tente listar as ferramentas e executar `add`, com os argumentos 2 e 4, você deverá ver `Sum 6` no resultado.
 
-- Experimente listar as ferramentas e executar `add`, com os argumentos 2 e 4. Você deve ver 6 como resultado.
-- Vá para recursos e modelo de recurso e chame "greeting". Digite um nome e você deve ver uma saudação com o nome que forneceu.
-
-### Testando no modo CLI
+### Testes no modo CLI
 
 Você pode iniciá-lo diretamente no modo CLI executando o seguinte comando:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Isso listará todas as ferramentas disponíveis no servidor. Você deve ver a seguinte saída:
+A lista deve incluir `add` e seus argumentos inteiros `a` e `b`. As
+respostas completas incluem campos do protocolo, como `resultType`, `ttlMs`e
+`cacheScope`. Os logs do servidor também podem aparecer em stderr.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+> [!NOTE]
+> O método C# é chamado `Add`, mas o MCP C# SDK publica os nomes das ferramentas em snake_case, então a ferramenta é chamada `add`.
 
 Para invocar uma ferramenta, digite:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Você deve ver a seguinte saída:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+O resultado da ferramenta deve conter `Sum 3`.
 
 > [!TIP]
-> Geralmente é muito mais rápido executar o inspetor no modo CLI do que no navegador.
-> Leia mais sobre o inspetor [aqui](https://github.com/modelcontextprotocol/inspector).
+> Saiba mais sobre o [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Teste automatizado do protocolo
+
+Em um clone completo do repositório, siga [as instruções de teste do .NET](../../../tests/dotnet/README.md). Elas compilam este servidor e verificam a descoberta, a listagem de ferramentas, `add`e a rejeição de uma versão de protocolo sem suporte.
+
+Se o registro npm não tiver a versão fixada do Inspector, as instruções de
+teste vinculadas explicam como compilá-lo a partir do código-fonte. Mantenha
+`--protocol-era modern` para evitar o padrão legado da CLI.
+
+## Solução de problemas
+
+Se o Inspector não conseguir iniciar o servidor, verifique se `dotnet build` foi concluído e se
+a DLL compilada existe no caminho indicado acima.
+
+## Verifique sua compreensão
+
+Por que compilar antes de iniciar o Inspector? Iniciar o servidor compilado evita
+inserir a saída da compilação no fluxo do protocolo stdio.
+
+## Resumo
+
+O Inspector inicia o servidor e chama sua ferramenta de adição por stdio.
+
+## Próximos passos
+
+Continue com [seu primeiro cliente](../../../02-client/README.md).
 
 ---
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autoritativa. Para informações críticas, recomenda-se a tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações equivocadas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

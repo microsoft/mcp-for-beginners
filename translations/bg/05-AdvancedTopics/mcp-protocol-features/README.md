@@ -1,723 +1,183 @@
-# Задълбочен анализ на функциите на MCP протокола
+# Функции на протокола в приложение MCP без състояние
 
-Това ръководство изследва усъвършенствани функции на MCP протокола, които надхвърлят базовото управление на инструменти и ресурси. Разбирането на тези функции ви помага да изградите по-стабилни, удобни за потребителя и готови за производство MCP сървъри.
+Този урок е насочен към [спецификацията на MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Всички изпълними примери на Python използват **3.13.17** и официалния `mcp` SDK
+**2.3.0**. Инсталирайте [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) за
+`pytest` **9.2.0** и фиксирания набор от зависимости.
 
-> **Поглед напред:** релийз кандидатът от `2026-07-28` премахва примитива за логване (като дава предпочитание на `stderr` за stdio и OpenTelemetry за структурирана наблюдаемост), премахва модела `initialize`/сесия, описан по-долу в Събитията от жизнения цикъл на сървъра, и премества експерименталната функция Задачи в отделно разширение за Задачи с нов жизнен цикъл `tasks/get`/`tasks/update`/`tasks/cancel`. Вижте [Какво се променя в MCP: Релийз кандидат 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Етап 5 · Напреднало ниво · Прогнозно време: 60–120 минути**, без времето за настройка, изтеглянията
+и предоставянето на облачни ресурси. Завършете [Модул 09](../../09-CaseStudy/README.md),
+след което подгответе [локалната тестова среда](../README.md#run-and-validate).
+Време на живот (TTL) показва колко дълго може да се използва повторно кеширан резултат.
+JSON-RPC е форматът на съобщенията, използван за заявки, отговори и грешки.
+Събития, изпратени от сървъра (SSE) пренасят събития от сървъра по HTTP.
 
-## Покрити функции
+## Цели на обучението
 
-1. **Уведомления за напредък** - Отчитане на прогреса при длъжки операции
-2. **Отказване на заявки** - Позволяване на клиентите да отменят текущи заявки
-3. **Шаблони за ресурси** - Динамични URI на ресурси с параметри
-4. **Събития от жизнения цикъл на сървъра** - Правилно инициализиране и спиране
-5. **Контрол на логването** - Конфигурация на логване от страна на сървъра
-6. **Шаблони за обработка на грешки** - Последователни отговори при грешки
+- Откривайте възможностите на сървъра без ръкостискане за инициализация.
+- Изпробвайте инструменти, ресурси, шаблони на ресурси и подкани.
+- Отчитайте напредъка в контекста на заявката и почиствайте след отменена работа.
+- Завършете заявка с множество обмени (MRTR).
+- Разграничавайте грешките на протокола от неуспехите при изпълнение на инструменти.
+- Прилагайте актуалните указания за кеширане, правила за регистриране и граници на разширенията.
 
----
+## Изпълнение на реалните примери
 
-## 1. Уведомления за напредък
+От `05-AdvancedTopics`:
 
-За операции, които отнемат време (обработка на данни, изтегляне на файлове, API повиквания), уведомленията за напредък държат потребителите информирани.
-
-### Как работи
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: инструменти/извикване (дълга операция)
-    Server-->>Client: известие: напредък 10%
-    Server-->>Client: известие: напредък 50%
-    Server-->>Client: известие: напредък 90%
-    Server->>Client: резултат (завършено)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Имплементация на Python
+сървърът [сървър](../../../../05-AdvancedTopics/samples/advanced_server.py) и
+[клиентът](../../../../05-AdvancedTopics/samples/advanced_client.py) клиент
+урок. Клиентът стартира реален подчинен процес през stdio с `sys.executable`,
+използва `Client(..., mode="2026-07-28")`, и извиква методите за откриване, изброяване на инструменти,
+четене на ресурси, получаване на подкани и инструмент, който изисква допълнителна информация. Той не извиква
+`initialize()` нито обявява Roots, Sampling или Logging.
+
+Клиентът отпечатва `Protocol: 2026-07-28 complete`, списък с инструменти, ресурса
+и резултатите от инструментите за кратко описание и наблюдение. Командата за тестване показва обобщение с
+успех/неуспех. Ако `mcp` импортирането се провали, активирайте средата от
+настройките на [модула](../README.md#run-and-validate) и изпълнете командите отново.
+
+## Откриване и метаданни на заявките
+
+`server/discover` обявява поддържаните версии, възможности и самоличността на
+сървъра. Всяка заявка носи независимо своята версия и възможностите на
+клиента в `_meta`; препоръчително е да се посочи самоличността на клиента. SDK
+попълва автоматично тези полета. Откриването не е удостоверена сесия или предоставяне на разрешение.
+Не приемайте метаданните за самоличността на клиента като доказателство за това кой е подателят.
+
+Клиентът изрично извиква `client.session.send_discover("2026-07-28")`,
+проверява върнатата `DiscoverResult`стойност и я приема. В SDK 2.3.0 принудителното задаване на
+съвременен режим може предварително да запълни синтетични данни за откриването; самото извикване на
+`session.discover()` след това не доказва, че е извършена проверка по мрежата.
+Приемането на реалния резултат актуализира локалните метаданни, без да създава протоколна
+сесия.
+
+Успешните обикновени резултати съдържат `resultType: "complete"`. Откриването,
+изброяванията, четенето на ресурси и изброяванията на шаблони на ресурси съдържат също `ttlMs`
+и `cacheScope`. Нулев TTL означава, че данните не могат да се използват повторно, без проверка за актуалност. Кешираните лични данни
+трябва да останат ограничени до упълномощения им потребител, дори ако URI на ресурса съвпада.
+Връщайте детерминистичен ред на инструментите; не е необходимо той да е азбучен.
+
+## MRTR
+
+Инструментът `prepare_brief` инструмент
+
+1. Клиентът извиква инструмента с тема.
+2. Сървърът проверява възможностите на клиента за допълнително запитване и връща
+   `InputRequiredResult` със заявка `elicitation/create` и схема на обекта.
+3. Клиентът събира информация за аудиторията и извиква отново същия инструмент с
+   `inputResponses`, като използва нов идентификатор на заявката JSON-RPC.
+4. Сървърът чете `ctx.input_responses`, проверява отговора и връща
+   завършеното кратко описание.
+
+Високо нивовият `Client` обработва повторните опити чрез обратното си извикване. Тестът също
+използва `client.session.call_tool(..., allow_input_required=True)` за преглед на
+междинния резултат и изрично подаване на отговора. Помощната функция за остарелия
+`ctx.elicit()` обратен канал в SDK 2.3.0 умишлено **не** се използва от съвременния
+сървър. Не се извършва работа със странични ефекти, преди отговорът да бъде проверен.
+
+Непрозрачен `requestState`, ако е налице, трябва да бъде отразен без промяна. Защитете
+състоянието на сървъра, което влияе на достъпа или бизнес логиката, чрез обвързване с целостта, принципала,
+параметрите на заявката и срока на валидност. Еднократните действия изискват и защита от повторно изпълнение от страна на сървъра. Този пример само за четене с аудитория не изисква
+състояние за продължаване и не приема допълнителното запитване за удостоверяване или одобрение на действие.
+състояние и не приема допълнителното запитване за удостоверяване или одобрение на действие.
+
+## Напредък и отмяна
+
+`stream_observations` обработва ограничен синтетичен пакет. За всеки завършен
+запис се генерира `ctx.report_progress(...)`; резултатът се връща едва след
+завършването на пакета. Клиентът предоставя функция за обратно извикване за напредъка, за да получава тези
+известия в контекста на заявката.
+
+Използвайте операции с изчакване, които отчитат отмяната, ограничени пакети, крайни срокове и `finally`
+почистване. Не улавяйте `BaseException` и не потискайте отмяната. Отмяната на
+заявка MCP не отменя запис в последваща система. Преди да опитате отново неуспешна
+заявка, преценете дали приложението се нуждае от ключ за идемпотентност.
+
+Дълготрайните известия за промени принадлежат на `subscriptions/listen`, поток след отговор на POST, за който изрично е заявено съгласие,
+а не на самостоятелна GET заявка или SSE канал за цялата сесия.
+Напредъкът на една операция остава в потока отговор за тази операция.
+
+## Ресурси, подкани и грешки
+
+Сървърът предоставя `lesson://catalog`, шаблона
+`lesson://documents/{document}`и `review_evidence`. Параметърът на документа
+е в списъка с разрешени стойности, а не се тълкува като път до файлова система. Подканата
+създава предложен вход за модела; тя не е изпълнима политика за оторизация.
+
+| Неуспех | Текуща обработка |
+| --- | --- |
+| Неподдържана версия | JSON-RPC `-32022`, със списък на поддържаните версии |
+| HTTP маршрутизиране/несъответствие на заглавката | JSON-RPC `-32020` |
+| Липсва задължителна възможност | JSON-RPC `-32021` |
+| Липсващ ресурс или невалидни параметри | JSON-RPC `-32602` |
+| Непознат метод | JSON-RPC `-32601` |
+| Проверка на инструмента/неуспешна работа на доставчика | Резултат от инструмента с `isError: true` |
+
+При Streamable HTTP кодът на състоянието носи част от отговора:
+
+- Неподдържан метод, например премахнатият `ping`, връща HTTP `404` със
+  `-32601`. Това се различава от обикновен `404` от крайна точка, която изобщо не поддържа
+  MCP.
+- Приета POST заявка с известие връща `202 Accepted` без тяло. Основната спецификация от юли
+  не определя известие от клиента, което HTTP клиентът трябва да изпрати; за да отмените
+  HTTP заявка, затворете нейния отговор.
+- Когато извикване изпрати известие за напредък, преди да завърши, сървърът изпраща
+  `text/event-stream` отговор. Сървърите ТРЯБВА да изпращат `X-Accel-Buffering: no` за да не буферират прокситата отговора; периодичните SSE коментари го поддържат активен. Извикване, което
+  не изпраща нищо, връща обикновен JSON.
+  не изпраща нищо, връща обикновен JSON.
 
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
+`test_http_request_contract_and_boundary` и
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+в [тестовете/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) проверяват всеки случай.
 
-app = Server("progress-server")
+Повдигайте изключението на SDK `ToolError` за очаквани неуспехи на инструмента; не връщайте низ, който изглежда успешен, но започва с „Error“. Не разкривайте
+URL адреси на доставчици, съдържащи ключове, токени или необработени данни за изключения.
+URL адреси на доставчици, съдържащи ключове, токени или необработени данни за изключения.
 
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Вземете размера на файла за изчисляване на напредъка
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Обработете част
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Изпратете известие за напредъка
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
+## Регистриране и разширения
 
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Докладвайте напредъка след всеки елемент
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
+Записвайте оперативните журнали в stderr при stdio, никога в stdout. За внедрена телеметрия предпочитайте
+OpenTelemetry. Протоколното регистриране е оттеглено; ако
+го поддържате, задавайте `io.modelcontextprotocol/logLevel` за **всяко** заявяващо го
+извикване и не изпращайте протоколно съобщение за извиквания, които не го заявяват. `logging/setLevel`
+и `ping` са премахнати.
 
-### Имплементация на TypeScript
+Дълготрайните задачи са преместени извън основната спецификация в разширението
+[Tasks](https://modelcontextprotocol.io/extensions/tasks).
+Заявявайте изрично поддръжката на разширения. Не копирайте бившите експериментални
+`tasks/result` или `tasks/list` примери в актуална реализация. Този
+ограничен пример на основната спецификация не обявява поддръжка на Tasks.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+## Упражнение
 
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Изпрати уведомление за напредъка
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
+Проверете необработения резултат MRTR в теста. Откажете допълнителното запитване и потвърдете, че не се връща
+кратко описание. Добавете тест за отмяна около операция на доставчик, която контролирате, включително почистването на нейните ресурси, вместо да приемате, че отмяната
+анулира външно действие.
+анулира външно действие.
 
-### Обработка на клиента (Python)
+## Проверка и обобщение
 
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
+Оторизира ли един `input_required` резултат страничен ефект? Не. Той изисква
+допълнителен вход; оторизацията и всяко необходимо одобрение остават отделни.
+Откриването описва възможностите, а всяка актуална заявка носи собствените си
+метаданни, вместо да разчита на протоколна сесия.
 
-# Регистриране на обработчик
-session.on_notification("notifications/progress", handle_progress)
+## Източници
 
-# Извикване на инструмент (актуализации за напредъка ще пристигат чрез обработчика)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Отказване на заявки
-
-Позволете на клиентите да отменят заявки, които вече не са им необходими или отнемат твърде много време.
-
-### Имплементация на Python
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Търсене през много страници
-            # Проверете дали е поискано отказване
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Симулира търсене на страница
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Малка пауза позволява проверки за отказване
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Връщане на частични резултати
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Имплементиране на контекст за отказване
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Нормално изтичане на време, продължи
-```
-
-### Отказване от страна на клиента
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Заявка за отмяна
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Шаблони за ресурси
-
-Шаблоните за ресурси позволяват динамично изграждане на URI с параметри, полезни за API-та и бази данни.
-
-### Дефиниране на шаблони
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Разгърнете URI, за да извлечете параметрите
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### Имплементация на TypeScript
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Анализирайте URI на GitHub заявка
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Събития от жизнения цикъл на сървъра
-
-Правилното инициализиране и спиране гарантират чисто управление на ресурсите.
-
-### Управление на жизнения цикъл на Python
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Споделено състояние
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Стартиране
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Сървърът работи тук
-    
-    # Изключване
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### Жизнен цикъл на TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Инициализиране на ресурси
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Стартиране на сървъра
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Освобождаване на ресурси
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Използвайте this.dbConnection безопасно
-      // ...
-    });
-  }
-}
-
-// Използване с плавно спиране
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Контрол на логването
-
-MCP поддържа нива за логване от страна на сървъра, които клиентите могат да управляват.
-
-### Имплементиране на нива за логване
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Картографиране на MCP нивата към нивата на логване в Python
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Изпращане на съобщения за лог към клиента
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Изпратете известие за журнал към клиента
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Извършете работа...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Шаблони за обработка на грешки
-
-Последователната обработка на грешки подобрява отстраняването на проблеми и потребителското преживяване.
-
-### MCP кодове за грешки
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Структурирани отговори при грешки
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Валидация на входа
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Проверка на разрешенията
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Извършване на операцията
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Записване на неочаквани грешки в лог
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Обработка на грешки в TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Повече валидиране...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Вече е грешка на MCP
-    }
-    
-    // Конвертиране на други грешки
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Неизвестна грешка
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Експериментални функции (MCP 2025-11-25)
-
-Тези функции са маркирани като експериментални в спецификацията:
-
-### Задачи (длъжки операции)
-
-```python
-# Задачите позволяват проследяване на дългосрочни операции със състояние
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Докладване за стартиране на задачата
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Обучителен цикъл
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Анотации на инструментите
-
-```python
-# Анотациите предоставят метаданни за поведението на инструмента
-@app.tool(
-    annotations={
-        "destructive": False,      # Не променя данните
-        "idempotent": True,        # Безопасно за повторен опит
-        "timeout_seconds": 30,     # Очаквана максимална продължителност
-        "requires_approval": False # Не се изисква одобрение от потребителя
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
+- [Регистър на промените по ревизиите](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Изходен код на Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## Какво следва
 
-- [Модул 8 - Най-добри практики](../../08-BestPractices/README.md)
-- [5.14 - Инженеринг на контекста](../mcp-contextengineering/README.md)
-- [Промените в MCP Спецификацията](https://spec.modelcontextprotocol.io/)
-
----
-
-## Допълнителни ресурси
-
-- [MCP Спецификация 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 кодове за грешки](https://www.jsonrpc.org/specification#error_object)
-- [Примери с Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [Примери с TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+**Предишна тема:** [персонализиран транспорт](../mcp-transport/README.md) ·
+**Следваща тема:** [състезателно разсъждение с множество агенти](../mcp-adversarial-agents/README.md).
 
 ---
 

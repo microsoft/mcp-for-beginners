@@ -1,142 +1,81 @@
-# Bu örneği çalıştırma
+# HTTP Üzerinden Stream MCP İlerlemesi
 
-Klasik HTTP akış sunucusu ve istemcisini, ayrıca MCP akış sunucusu ve istemcisini Python kullanarak nasıl çalıştıracağınızı öğrenin.
+Bu ders şu hedefi amaçlar: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Genel Bakış
+Bir araç çağrısı sırasında ilerleme bildiren yerel bir HTTP sunucusu ve istemcisi çalıştırın.
 
-- İşlem sırasında öğeleri işlerken istemciye ilerleme bildirimleri gönderen bir MCP sunucusu kuracaksınız.
-- İstemci, her bildirimi gerçek zamanlı olarak gösterecek.
-- Bu kılavuz, ön koşullar, kurulum, çalıştırma ve sorun giderme konularını kapsar.
+## Öğrenecekleriniz
 
-### Ön Koşullar
+Streamable HTTP üzerinden istek kapsamlı ilerleme bildirimlerini alın.
+Bu bildirimler, onları tetikleyen araç isteğine aittir.
 
-- Python 3.9 veya daha yeni bir sürüm
-- `mcp` Python paketi (şu komutla yükleyin: `pip install mcp`)
+## Ön koşullar
 
-### Kurulum ve Ayarlar
+CPython kullanın **3.13.17** ve **mcp==2.3.0**.
 
-1. Depoyu klonlayın veya çözüm dosyalarını indirin.
+## Kurulum ve çalıştırma
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Bu dizinden:
 
-1. **Bir sanal ortam oluşturun ve etkinleştirin (önerilir):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+macOS veya Linux'ta şununla etkinleştirin: `source .venv/bin/activate`.
+Aynı ortamı kullanan ikinci bir terminalde şunu çalıştırın: `python client.py`.
+Uç nokta: `http://127.0.0.1:8000/mcp`.
+Giderek artan ilerleme bildirimleri bekleyin `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, ardından
+işlenen dosya adları ve ileti gelir `hello`.
 
-1. **Gerekli bağımlılıkları yükleyin:**
+## Öğrendikleriniz
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` işi taklit eder; diskten dosya okumaz.
+`ctx.report_progress` Server-Sent Events olarak bildirimler gönderir (SSE) içinde
+HTTP POST yanıtı. Sıradan bir FastAPI `/stream` rotası bir MCP
+uygulaması değildir ve burada kullanılmaz. Eski `welcome.html` şu tarafından sunulmaz
+bu örnek.
 
-### Dosyalar
+Sunucu durumsuzdur: her istek kendi protokol bağlamını taşır. Sunucu
+yalnızca loopback'e bağlanır (yerel makinede) ve kabul ettiği adresleri ve tarayıcı kaynaklarını sınırlamak için Host ve Origin
+başlıklarını doğrular.
+İstemci, modern keşif yöntemlerini ve istek başına meta verileri kullanır. Şunları göndermez:
+`initialize`, oturum başlığı kullanmaz veya bağımsız bir GET akışı açmaz.
+İlerleme akışına ihtiyacınız varsa `json_response=True` etkinleştirmeyin.
+Kimlik doğrulaması olmayan bu yerel ders, internete açık bir dağıtım değildir; uç noktayı başka kullanıcılara açmadan önce
+yetkilendirme dersine geçin.
 
-- **Sunucu:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **İstemci:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Şuradan [paylaşılan Python testlerini](../../../tests/python/README.md) çalıştırın:
+depo kökü. Bu testler gerçek HTTP ilerleme bildirimlerini, yönlendirme başlıklarını, sürüm
+hatalarını ve reddedilen Host/Origin değerlerini doğrular.
 
-### Klasik HTTP Akış Sunucusunu Çalıştırma
+Kaynak kalıpları: [SDK ilerlemesi](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+ve [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Çözüm dizinine gidin:
+## Sorun giderme
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+İstemci bağlanamıyorsa sunucunun ilk terminalde hâlâ çalıştığını ve
+8000 numaralı bağlantı noktasının kullanımda olmadığını kontrol edin. İçe aktarma işlemleri başarısız olursa
+gereksinimleri yüklediğiniz ortamı etkinleştirin.
 
-2. Klasik HTTP akış sunucusunu başlatın:
+## Anladıklarınızı kontrol edin
 
-   ```pwsh
-   python server.py
-   ```
+diskten dosya `process_files` okur mu? Hayır. İşi taklit eder ve verilen adlar için
+ilerleme bildirir.
 
-3. Sunucu başlayacak ve şu çıktıyı gösterecek:
+## Özet
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+İstemci, yerel HTTP sunucusu çalışırken istek kapsamlı ilerleme bildirimlerini alır.
 
-### Klasik HTTP Akış İstemcisini Çalıştırma
+## Sırada ne var?
 
-1. Yeni bir terminal açın (aynı sanal ortamı ve dizini etkinleştirin):
+Şununla devam edin: [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Akış mesajlarının sırasıyla yazdırıldığını göreceksiniz:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### MCP Akış Sunucusunu Çalıştırma
-
-1. Çözüm dizinine gidin:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. MCP sunucusunu streamable-http taşıma yöntemiyle başlatın:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Sunucu başlayacak ve şu çıktıyı gösterecek:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### MCP Akış İstemcisini Çalıştırma
-
-1. Yeni bir terminal açın (aynı sanal ortamı ve dizini etkinleştirin):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Sunucu her öğeyi işlerken bildirimlerin gerçek zamanlı olarak yazdırıldığını göreceksiniz:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Temel Uygulama Adımları
-
-1. **FastMCP kullanarak MCP sunucusunu oluşturun.**
-2. **Bir listeyi işleyen ve `ctx.info()` veya `ctx.log()` kullanarak bildirim gönderen bir araç tanımlayın.**
-3. **Sunucuyu `transport="streamable-http"` ile çalıştırın.**
-4. **Bildirimleri geldikçe göstermek için bir mesaj işleyici içeren bir istemci uygulayın.**
-
-### Kod İncelemesi
-- Sunucu, ilerleme güncellemeleri göndermek için async fonksiyonlar ve MCP bağlamını kullanır.
-- İstemci, bildirimleri ve nihai sonucu yazdırmak için bir async mesaj işleyici uygular.
-
-### İpuçları ve Sorun Giderme
-
-- Bloklamayan işlemler için `async/await` kullanın.
-- Hem sunucuda hem de istemcide istisnaları ele alarak dayanıklılığı artırın.
-- Gerçek zamanlı güncellemeleri gözlemlemek için birden fazla istemciyle test yapın.
-- Hata alırsanız, Python sürümünüzü kontrol edin ve tüm bağımlılıkların yüklü olduğundan emin olun.
-
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belgenin kendi dilindeki hali yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan herhangi bir yanlış anlama veya yanlış yorumlama durumunda sorumluluk kabul etmiyoruz.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

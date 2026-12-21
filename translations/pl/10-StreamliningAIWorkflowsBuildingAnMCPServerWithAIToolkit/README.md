@@ -1,229 +1,167 @@
-# Usprawnianie przepływów pracy AI: Budowanie serwera MCP za pomocą Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/pl/logo.ec93918ec338dadd.webp)
-
-## 🎯 Przegląd
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/pl/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Kliknij powyższy obraz, aby obejrzeć wideo z tej lekcji)_
-
-Witamy na warsztatach **Model Context Protocol (MCP)**! Ten kompleksowy warsztat praktyczny łączy dwie najnowocześniejsze technologie, aby zrewolucjonizować rozwój aplikacji AI:
-
-> **Uwaga dotycząca zgodności:** kod warsztatowy został zbudowany i przetestowany z MCP
-> `2025-11-25`, co pokazuje powyższa plakietka. Użyj
-> [aktualnej specyfikacji `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/)
-> do nowych implementacji protokołu i przejrzyj notatki do wydania SDK przed
-> migracją laboratoriów.
-
-- **🔗 Model Context Protocol (MCP)**: otwarty standard umożliwiający płynną integrację narzędzi AI
-- **🛠️ Microsoft Foundry Toolkit Extension for VS Code**: potężne rozszerzenie Microsoft do rozwoju AI
-
-### 🎓 Czego się nauczysz
-
-Po zakończeniu tego warsztatu opanujesz sztukę budowania inteligentnych aplikacji łączących modele AI z rzeczywistymi narzędziami i usługami. Od automatyzacji testów po niestandardowe integracje API, zdobędziesz praktyczne umiejętności rozwiązywania złożonych wyzwań biznesowych.
-
-## 🏗️ Stos technologiczny
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP to **„USB-C dla AI”** – uniwersalny standard łączący modele AI z zewnętrznymi narzędziami i źródłami danych.
-
-**✨ Kluczowe cechy:**
-
-- 🔄 **Standaryzowana integracja**: uniwersalny interfejs do połączeń narzędzi AI
-- 🏛️ **Elastyczna architektura**: lokalne i zdalne serwery przez transport stdio/SSE
-- 🧰 **Bogaty ekosystem**: narzędzia, podpowiedzi i zasoby w jednym protokole
-- 🔒 **Gotowość korporacyjna**: wbudowane zabezpieczenia i niezawodność
-
-**🎯 Dlaczego MCP jest ważny:**
-Podobnie jak USB-C wyeliminowało bałagan z kablami, MCP eliminuje złożoność integracji AI. Jeden protokół, nieskończone możliwości.
-
-### 🤖 Microsoft Foundry Toolkit Extension for VS Code
-
-Flagowe rozszerzenie Microsoft do rozwoju AI, które zamienia VS Code w potęgę AI.
-
-**🚀 Główne możliwości:**
-
-- 📦 **Katalog modeli**: dostęp do modeli z Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Lokalne wnioskowanie**: wykonanie zoptymalizowane dla ONNX na CPU/GPU/NPU
-- 🏗️ **Agent Builder**: wizualne tworzenie agentów AI z integracją MCP
-- 🎭 **Multi-modalność**: wsparcie dla tekstu, wizji i wyjścia strukturalnego
-
-**💡 Korzyści z rozwoju:**
-
-- Wdrożenie modeli bez konfiguracji
-- Wizualne inżynieria podpowiedzi
-- Plac zabaw do testów w czasie rzeczywistym
-- Płynna integracja serwera MCP
-
-## 📚 Ścieżka nauki
-
-### [🚀 Moduł 1: Podstawy Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Czas trwania**: 15 minut
-
-- 🛠️ Instalacja i konfiguracja Microsoft Foundry Toolkit dla VS Code
-- 🗂️ Eksploracja Katalogu Modeli (100+ modeli z GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Opanowanie interaktywnego placu zabaw do testowania modeli w czasie rzeczywistym
-- 🤖 Budowa pierwszego agenta AI za pomocą Agent Builder
-- 📊 Ocena wydajności modeli przy użyciu wbudowanych metryk (F1, relewantność, podobieństwo, spójność)
-- ⚡ Nauka przetwarzania wsadowego i wsparcia multi-modalnego
-
-**🎯 Efekt nauki**: Stwórz funkcjonalnego agenta AI z pełnym zrozumieniem możliwości Microsoft Foundry Toolkit
-
-### [🌐 Moduł 2: MCP z podstawami Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Czas trwania**: 20 minut
-
-- 🧠 Opanuj architekturę i koncepcje Model Context Protocol (MCP)
-- 🌐 Poznaj ekosystem serwerów MCP Microsoft
-- 🤖 Zbuduj agenta automatyzacji przeglądarki z użyciem serwera MCP Playwright
-- 🔧 Zintegruj serwery MCP z Microsoft Foundry Toolkit Agent Builder
-- 📊 Skonfiguruj i przetestuj narzędzia MCP w swoich agentach
-- 🚀 Eksportuj i wdrażaj agentów zasilanych MCP do użytku produkcyjnego
-
-**🎯 Efekt nauki**: Wdróż agenta AI wspartego zewnętrznymi narzędziami przez MCP
-
-### [🔧 Moduł 3: Zaawansowany rozwój MCP z Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Czas trwania**: 20 minut
-
-- 💻 Twórz niestandardowe serwery MCP za pomocą Microsoft Foundry Toolkit
-- 🐍 Konfiguruj i korzystaj z najnowszego MCP Python SDK (v1.9.3)
-- 🔍 Skonfiguruj i używaj MCP Inspector do debugowania
-- 🛠️ Buduj serwer pogodowy MCP z profesjonalnymi przepływami debugowania
-- 🧪 Debuguj serwery MCP zarówno w środowisku Agent Builder, jak i Inspector
-
-**🎯 Efekt nauki**: Twórz i debuguj niestandardowe serwery MCP z nowoczesnymi narzędziami
-
-### [🐙 Moduł 4: Praktyczny rozwój MCP - niestandardowy serwer GitHub Clone](./lab4/README.md)
-
-**Czas trwania**: 30 minut
-
-- 🏗️ Zbuduj rzeczywisty serwer GitHub Clone MCP do przepływów pracy developerskich
-- 🔄 Wdroż inteligentne klonowanie repozytoriów z walidacją i obsługą błędów
-- 📁 Twórz inteligentne zarządzanie katalogami i integrację z VS Code
-- 🤖 Korzystaj z trybu agenta GitHub Copilot z niestandardowymi narzędziami MCP
-- 🛡️ Zapewnij niezawodność produkcyjną i kompatybilność wieloplatformową
-
-**🎯 Efekt nauki**: Wdróż produkcyjny serwer MCP, który usprawnia rzeczywiste przepływy pracy
-
-## 💡 Zastosowania i wpływ w rzeczywistym świecie
-
-### 🏢 Zastosowania korporacyjne
-
-#### 🔄 Automatyzacja DevOps
-
-Zmień swój przepływ pracy developerskiej dzięki inteligentnej automatyzacji:
-
-- **Inteligentne zarządzanie repozytoriami**: przeglądy kodu i decyzje scalania oparte na AI
-- **Inteligentne CI/CD**: automatyczna optymalizacja pipeline na podstawie zmian w kodzie
-- **Triage zagadnień**: automatyczna klasyfikacja i przydział błędów
-
-#### 🧪 Rewolucja w zapewnianiu jakości
-
-Podnieś testowanie dzięki automatyzacji AI:
-
-- **Inteligentne generowanie testów**: automatyczne tworzenie kompleksowych zestawów testów
-- **Testy regresji wizualnej**: wykrywanie zmian UI wspierane przez AI
-- **Monitorowanie wydajności**: proaktywne wykrywanie i rozwiązywanie problemów
-
-#### 📊 Inteligencja w przepływach danych
-
-Buduj mądrzejsze przepływy przetwarzania danych:
-
-- **Adaptacyjne procesy ETL**: samodostosowujące się przekształcenia danych
-- **Wykrywanie anomalii**: monitorowanie jakości danych w czasie rzeczywistym
-- **Inteligentne kierowanie**: zarządzanie przepływem danych
-
-#### 🎧 Ulepszenie doświadczenia klienta
-
-Twórz wyjątkowe interakcje z klientami:
-
-- **Wsparcie kontekstowe**: agenci AI z dostępem do historii klienta
-- **Proaktywne rozwiązywanie problemów**: predykcyjna obsługa klienta
-- **Integracja wielokanałowa**: zunifikowane doświadczenie AI na różnych platformach
-
-## 🛠️ Wymagania wstępne i konfiguracja
-
-### 💻 Wymagania systemowe
-
-| Komponent | Wymaganie | Uwagi |
-|-----------|-------------|-------|
-| **System operacyjny** | Windows 10+, macOS 10.15+, Linux | Dowolny nowoczesny system |
-| **Visual Studio Code** | Najnowsza stabilna wersja | Wymagane do Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ i npm | Do rozwoju serwera MCP |
-| **Python** | 3.10+ | Opcjonalne dla serwerów Python MCP |
-| **Pamięć** | minimum 8GB RAM | Zalecane 16GB dla modeli lokalnych |
-
-### 🔧 Środowisko deweloperskie
-
-#### Zalecane rozszerzenia VS Code
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - opcjonalne, ale pomocne
-
-#### Narzędzia opcjonalne
-
-- **uv**: nowoczesny menedżer pakietów Python
-- **MCP Inspector**: wizualne narzędzie do debugowania serwerów MCP
-- **Playwright**: do przykładów automatyzacji webowej
-
-## 🎖️ Efekty nauki i ścieżka certyfikacji
-
-### 🏆 Lista umiejętności do opanowania
-
-Ukończenie tego warsztatu pozwoli Ci osiągnąć biegłość w:
-
-#### 🎯 Kluczowe kompetencje
-
-- [ ] **Mistrzostwo protokołu MCP**: dogłębne zrozumienie architektury i wzorców implementacji
-- [ ] **Biegłość w Microsoft Foundry Toolkit**: eksperckie korzystanie z Microsoft Foundry Toolkit dla szybkiego rozwoju
-- [ ] **Rozwój niestandardowych serwerów**: budowa, wdrażanie i utrzymanie produkcyjnych serwerów MCP
-- [ ] **Doskonałość integracji narzędzi**: płynne łączenie AI z istniejącymi przepływami pracy dev
-- [ ] **Zastosowanie w rozwiązywaniu problemów**: wykorzystanie nauczonych umiejętności w realnych wyzwaniach biznesowych
-
-#### 🔧 Umiejętności techniczne
-
-- [ ] Ustawienie i konfiguracja Microsoft Foundry Toolkit w VS Code
-- [ ] Projektowanie i implementacja niestandardowych serwerów MCP
-- [ ] Integracja modeli GitHub z architekturą MCP
-- [ ] Budowa zautomatyzowanych przepływów testów z Playwright
-- [ ] Wdrażanie agentów AI do produkcji
-- [ ] Debugowanie i optymalizacja wydajności serwerów MCP
-
-#### 🚀 Zaawansowane możliwości
-
-- [ ] Architektura integracji AI na skalę przedsiębiorstwa
-- [ ] Wdrażanie najlepszych praktyk bezpieczeństwa dla aplikacji AI
-- [ ] Projektowanie skalowalnych architektur serwerów MCP
-- [ ] Tworzenie niestandardowych łańcuchów narzędzi dla konkretnych dziedzin
-- [ ] Mentorowanie w rozwoju natywnym AI
-
-## 📖 Dodatkowe zasoby
-
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
-- [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
-- [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - najlepsze praktyki bezpieczeństwa
-
----
-
-**🚀 Gotowy zrewolucjonizować swój przepływ pracy rozwoju AI?**
-
-Zbudujmy razem przyszłość inteligentnych aplikacji z MCP i Microsoft Foundry Toolkit!
-
-## Co dalej
-
-Kontynuuj do: [Moduł 11: MCP Server Hands-On Labs](../11-MCPServerHandsOnLabs/README.md)
+# Tworzenie przepływów pracy MCP za pomocą Microsoft Foundry Toolkit
+
+Poprzednia lekcja ścieżki: [Moduł 07: Wnioski z wczesnego wdrażania](../07-LessonsfromEarlyAdoption/README.md).
+Zastosuj koncepcje MCP w agencie przeglądarkowym, serwerze pogodowym i przepływie pracy z
+autoryzowanym Git/i edytorem.
+Ta lekcja jest zgodna ze specyfikacją [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+To **średniozaawansowane** rozszerzenie ścieżki dla początkujących. Najpierw ukończ
+wcześniejsze lekcje o klientach, serwerach i narzędziach MCP. Każde laboratorium zajmuje
+**45–90 minut**, bez uwzględnienia instalacji oprogramowania, pobierania plików i
+przygotowywania zasobów w chmurze. Laboratoria bazują na sobie nawzajem; strona Inspector jest
+opcjonalnym materiałem referencyjnym wykorzystywanym w laboratoriach 2–4.
+
+Agent **agent** to aplikacja wykorzystująca model i narzędzia do realizacji
+zadania. Host **host** uruchamia agenta, klient MCP **klient** łączy go z
+**serwerem**, a serwer udostępnia możliwości, takie jak narzędzia. Narzędzie wykonuje
+operację; zasób dostarcza dane; prompt udostępnia wielokrotnego użytku szablon wiadomości.
+Wdrożenie **wdrożenie** to nazwana instancja modelu u dostawcy.
+Na przykład agent w laboratorium przeglądarkowym jest hostem, `mcp.Client` jest
+klientem, a adapter przeglądarki — serwerem.
+**stdio** łączy lokalnego klienta i serwer za pośrednictwem standardowego wejścia i wyjścia.
+Streamable HTTP zamiast tego używa żądań HTTP; `127.0.0.1` to adres lokalny
+bieżącego komputera, a nie publiczny adres sieciowy.
+
+## Ścieżka nauki
+
+| Laboratorium | Czego się nauczysz | Przykład do uruchomienia |
+| --- | --- | --- |
+| [1: Poznaj modele i agentów](lab1/README.md) | Porównaj wdrożenia, projektuj prompty i rozpoznawaj granicę między hostem/klientem/a serwerem | W tym ćwiczeniu, które korzysta wyłącznie z interfejsu użytkownika, nie ma serwera MCP |
+| [2: Połącz agenta przeglądarkowego](lab2/README.md) | Odkrywaj narzędzia, automatyzuj Chromium i tłumacz wywołania narzędzi na potrzeby dostawcy modelu | [Adapter przeglądarki i agent](lab2/code/README.md) |
+| [3: Zbuduj serwer pogodowy](lab3/README.md) | Udostępniaj typowane narzędzia, zasoby i prompty; debuguj stdio i HTTP | [Przykład serwera pogodowego](lab3/code/weather_mcp/README.md) |
+| [4: Zautomatyzuj przepływ pracy programistycznej](lab4/README.md) | Autoryzuj klonowanie z GitHub i uruchamianie edytora; testuj bez zewnętrznych zapisów | [Przykład z/edytorem](lab4/code/github_mcp_server/README.md) |
+
+Oryginalny [film warsztatowy](https://youtu.be/r34Csn3rkeQ) i zrzuty ekranu
+pochodzą sprzed tej migracji. Korzystaj z kodu i poleceń znajdujących się w repozytorium zamiast
+odtwarzać stare pliki szablonów Toolkit.
+
+## Wersje i wymagania wstępne
+
+Odtwarzalna konfiguracja bazowa to CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, oraz opcjonalny Inspector **2.18.0** z Node.js **26.14.0 LTS**.
+Przypięte wersje dostawcy modelu i biblioteki przeglądarkowej to przetestowane, dostępne wersje,
+a nie twierdzenie, że są to najnowsze opublikowane pakiety.
+
+Najpierw zainstaluj Python i Git. Do ćwiczeń wizualnych zainstaluj VS Code,
+rozszerzenia Python i Python Debugger oraz
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot jest opcjonalny. Do domyślnych przepływów pracy z przeglądarką i
+pogodą/ani do testów automatycznych nie jest potrzebny zasób ani poświadczenie platformy Azure.
+
+**Microsoft Foundry** to obecna nazwa produktu. Etykiety interfejsu Toolkit i
+dostępność dostawców zależą od wersji rozszerzenia i konta. Nazwa wdrożenia modelu
+jest przypisana do Twojego zasobu; nie zastępuj jej nazwą modelu ze
+starego zrzutu ekranu. Opcjonalny agent korzysta z
+[interfejsu API v1 usługi Azure OpenAI w Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+pod adresem `/openai/v1/`, a nie z wycofanego punktu końcowego GitHub Models ani przestarzałego interfejsu API w wersji zapoznawczej.
+
+## Zainstaluj i przetestuj cały moduł
+
+Uruchom te polecenia PowerShell w tym katalogu. Krótka ścieżka środowiska wirtualnego
+pozwala uniknąć starszego, maksymalnego limitu długości ścieżki w systemie Windows w przypadku `pywin32` zależności.
+Użyj nowego środowiska zamiast ponownie wykorzystywać interpreter z innego projektu.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Oczekuj niezerowej liczby testów i braku błędów. Domyślne uruchomienie agenta otwiera
+Chromium, przechodzi do dołączonej strony i wyświetla `resultType: "complete"` z wartością
+`structuredContent.title` równą `MCP browser lesson`. Nie wywołuje modelu.
+W systemach macOS/i Linux użyj `python3`, krótkiej ścieżki, takiej jak `/tmp/mcp10-env`, oraz tego
+środowiska `bin/python`; wymagania systemowe Playwright dla systemu Linux mogą wymagać
+`python -m playwright install --with-deps chromium`.
+
+Zatwierdzone pliki blokad zapisują dokładne wersje zależności i ich skróty. Zamiast pip możesz
+zainstalować uv **0.13.10** i uruchomić:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+To lekcje uruchamiane bezpośrednio z kodu źródłowego, a nie zainstalowane dystrybucje Pythona. Jeśli
+host pakietów jest niedostępny, użyj zatwierdzonego mirrora lub rozwiąż problem z TLS;
+nie wyłączaj weryfikacji certyfikatów. Zobacz
+[konfigurację Inspector](inspector/README.md) i opcjonalną ścieżkę kompilacji ze źródeł.
+
+### Zmiana zależności
+
+Utrzymuj `pyproject.toml`, `uv.lock`oraz `requirements.lock` w synchronizacji. Po
+celowej zmianie zależności użyj udokumentowanej wersji uv, aby ponownie wygenerować
+oba pliki blokad z tego katalogu:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+W razie potrzeby zaktualizuj powyższą bazę wersji. Przepływ pracy Sample validation
+sprawdza zgodność manifestu z `uv.lock` oraz zgodność wymagań z kontrolą skrótów z zamrożonym eksportem. Następnie
+testuje obie udokumentowane ścieżki instalacji w osobnych, czystych środowiskach, w tym testy
+lokalnego klienta HTTP/i serwera
+oraz domyślny przepływ pracy agenta przeglądarkowego z lokalną stroną. Te kontrole nie
+weryfikują opcjonalnego dostępu do działającego modelu, logowania do Azure ani zewnętrznych zapisów w GitHub.
+
+## Zrozum połączenie
+
+W tych przykładach odkrywanie pozwala klientowi poznać tożsamość serwera,
+obsługiwane wersje i możliwości. Klient używa
+`Client(..., mode="2026-07-28")` a następnie
+`client.session.send_discover("2026-07-28")`, weryfikuje typowaną odpowiedź
+i ją przyjmuje. Omija to syntetyczną pamięć podręczną odkrywania, zapełnianą w
+trybie jawnego określenia wersji. Sprawdza reklamowaną wersję i nigdy nie
+wraca do `initialize`. MCP SDK 2.3.0 obsługuje wersję dla każdego żądania, możliwości klienta,
+metadane tożsamości, nagłówki HTTP `Mcp-Method`/`Mcp-Name` , tożsamość serwera, wskazówki dotyczące pamięci podręcznej
+oraz `resultType`. Każde żądanie HTTP jest samodzielne;
+przykłady nie używają `Mcp-Session-Id`, wznawialnego SSE ani niejawnego stanu połączenia.
+
+Testy obejmują trasy SDK dla narzędzi, zasobów i promptów. Wykorzystują
+syntetyczną pogodę, tymczasowe lokalne repozytorium Git, przechwycone
+wywołanie edytora i symulowane odpowiedzi dostawcy. Nie tworzą repozytoriów GitHub,
+nie otwierają edytora, nie wdrażają niczego na platformie Azure ani nie generują kosztów modeli.
+
+## Bezpieczne łączenie i wdrażanie
+
+W przypadku narzędzi desktopowych preferuj stdio. HTTP nasłuchuje wyłącznie na `127.0.0.1`; jego lista dozwolonych nagłówków Host/i Origin
+jest włączona. Agent hostowany w chmurze nie może uzyskać dostępu do lokalnego adresu
+loopback. Laboratoria HTTP nie mają uwierzytelniania i nie są usługami produkcyjnymi.
+Nie udostępniaj ich przez publiczne tunele ani nie zmieniaj adresu wiązania
+na `0.0.0.0` na skróty.
+
+W środowisku produkcyjnym zaimplementuj TLS, autoryzację MCP z tokenami powiązanymi z odbiorcą,
+uprawnienia narzędzi dla każdego użytkownika, jawną listę dozwolonych originów, limity, limity czasu
+i izolowanych workerów. Nie przekazuj poświadczeń dostawcy serwerom MCP ani nie
+traktuj tekstu strony serwera/jako upoważnienia do wykonywania modyfikacji. Przed wdrożeniem zapoznaj się z
+[najlepszymi praktykami bezpieczeństwa MCP](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+.
+
+## Rozwiązywanie problemów
+
+- Jeśli `python --version` nie jest równe 3.13.17, zainstaluj tę wersję i odtwórz
+  środowisko przed instalacją pliku blokad.
+- Jeśli Chromium nie jest zainstalowane, ponownie uruchom polecenie `playwright install chromium` polecenie
+  przy użyciu tego samego `$python` interpretera, którego używasz do uruchomienia agenta.
+- Jeśli port 3001 jest już używany, zatrzymaj drugi serwer przed uruchomieniem
+  następnego albo ustaw `PORT` i zaktualizuj adres URL klienta.
+- Jeśli `server/discover` przekroczy limit czasu, sprawdź wersję Pythona, środowisko i
+  błędy serwera. Uruchomienie nie zakończyło się powodzeniem, dopóki odkrywanie nie zostanie ukończone.
+- Test korzystający z elementu zastępczego nie potwierdza działania aktywnego dostawcy, klonowania z GitHub
+  ani hosta desktopowego. Wykonaj osobno opcjonalne kroki na żywo dla każdego laboratorium.
+
+## Następne kroki
+
+Zacznij od [Laboratorium 1](lab1/README.md). Po laboratorium 4 przejdź do
+[Modułu 11: Praktyczne laboratoria z serwerem MCP](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

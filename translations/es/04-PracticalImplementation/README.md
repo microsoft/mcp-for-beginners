@@ -100,7 +100,6 @@ o devoluciones de llamada del servidor al cliente. Los ejemplos de Node usan el 
 y el punto de entrada moderno `serveStdio`. El cliente de Python fija
 la revisión y envía explícitamente la detección, evitando la caché sintética de detección fijada de su SDK.
 
-
 ## Prueba el comportamiento del protocolo
 
 El protocolo moderno no usa `initialize`,
@@ -128,23 +127,12 @@ grandes, sigue el [ejercicio de paginación](pagination/README.md).
 
 ## Configuración de Inspector CLI
 
-Inspector es una herramienta opcional para enviar solicitudes a un servidor MCP. Estos
-comandos compilan su interfaz de línea de comandos (CLI) a partir del código fuente oficial de `2.17.0`;
-las pruebas de los ejemplos no la requieren.
-
-En un directorio independiente para herramientas, con Node.js `26.14.0`:
+Inspector es una herramienta opcional para enviar solicitudes a un servidor MCP; las
+pruebas de ejemplo no la requieren. Sigue las [instrucciones para compilar desde el código fuente](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+para compilar Inspector `2.18.0`, luego establece la ruta de la CLI en PowerShell:
 
 ```powershell
-git clone https://github.com/modelcontextprotocol/inspector.git inspector-source
-Set-Location inspector-source
-git checkout --detach 2069a1a4d8c777360621f4c90c04017012bd5fae
-npm ci --ignore-scripts --no-audit --no-fund
-Push-Location clients\cli
-npm ci --ignore-scripts --no-audit --no-fund
-npm run build
-$env:INSPECTOR_CLI = (Resolve-Path .\build\index.js).Path
-node $env:INSPECTOR_CLI --version
-Pop-Location
+$env:INSPECTOR_CLI = $inspector
 ```
 
 Vuelve al directorio del ejemplo elegido y ejecuta los comandos de CLI documentados.

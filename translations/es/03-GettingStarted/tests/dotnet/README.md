@@ -114,8 +114,8 @@ No se requieren credenciales ni servicios de pago.
 
 ## Comprobaciones de Inspector CLI
 
-Para inspeccionar tú mismo un resultado individual, usa Node.js 26.14.0 LTS y
-[Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0).
+Para inspeccionar por tu cuenta un resultado individual, usa Node.js 26.14.0 LTS y
+[Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0).
 Este paso opcional es independiente de las pruebas del SDK.
 
 Pasa `--protocol-era modern` para probar el protocolo de esta lección. Inicia una

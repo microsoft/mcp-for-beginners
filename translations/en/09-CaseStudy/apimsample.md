@@ -62,7 +62,7 @@ If your API Management instance doesn't contain an API, follow
 
 ## Optional: Expose an API as an MCP server
 
-To expose the API endpoints, follow these steps:
+To expose the API endpoints, let's follow these steps:
 
 1. Navigate to Azure Portal and the following address <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
 Navigate to your API Management instance.
@@ -78,18 +78,18 @@ Navigate to your API Management instance.
 
 1. Select **Create**.
 
-1. Navigate to the menu options **APIs** and **MCP Servers**. You should see the following:
+1. Navigate to the menu option **APIs** and **MCP Servers**, you should see the following:
 
     ![See the MCP Server in the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    The MCP server is created, and the API operations are exposed as tools. The MCP server is listed in the MCP Servers pane. The URL column shows the endpoint of the MCP server, which you can call for testing or from within a client application.
+    The MCP server is created and the API operations are exposed as tools. The MCP server is listed in the MCP Servers pane. The URL column shows the endpoint of the MCP server that you can call for testing or within a client application.
 
 ## Optional: Configure policies
 
 Policies are XML rules applied to requests. The following example limits calls
 by client IP address. A rate limit doesn't replace authentication or authorization.
 
-Here's how you can set up a policy to rate-limit your MCP server:
+Here's how you can set up a policy to rate limit your MCP Server:
 
 1. In the portal, under APIs, select **MCP Servers**.
 
@@ -97,7 +97,7 @@ Here's how you can set up a policy to rate-limit your MCP server:
 
 1. In the left menu, under MCP, select **Policies**.
 
-1. In the policy editor, add or edit the policies you want to apply to the MCP server's tools. The policies are defined in XML format. For example, you can add a policy to limit calls to the MCP server's tools (in this example, 5 calls per 30 seconds per client IP address). Here's XML that will rate-limit calls:
+1. In the policy editor, add or edit the policies you want to apply to the MCP server's tools. The policies are defined in XML format. For example, you can add a policy to limit calls to the MCP server's tools (in this example, 5 calls per 30 second per client IP address). Here's XML that will cause it to rate limit:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -113,7 +113,7 @@ Here's how you can set up a policy to rate-limit your MCP server:
  
 ## Try it out
 
-Let's make sure our MCP server is working as intended.
+Let's ensure our MCP Server is working as intended.
 
 > [!NOTE]
 > Azure API Management currently exposes this server through the Streamable
@@ -177,11 +177,11 @@ After adding the server through a native Copilot destination, open Agent mode
 and check whether its tools are listed. The current UI may differ from the
 linked screenshots, which show an earlier setup flow.
 
-There should be a Tools icon like this, where the tools exposed by your server are listed:
+There should be a Tools icon like so, where the exposed tools from your server are listed:
 
 ![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Click the tools icon to see a list of tools like this:
+1. Click the tools icon and you should see a list of tools like so:
 
     ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
@@ -191,11 +191,11 @@ There should be a Tools icon like this, where the tools exposed by your server a
     get information from order 2
     ```
 
-    You will now see a tools icon asking you to proceed with calling a tool. Select it to continue running the tool; you should then see output like this:
+    You will now be presented with a tools icon asking you to proceed calling a tool. Select to continue running the tool, you should now see an output like so:
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **What you see above depends on which tools you've set up, but the idea is that you get a textual response like the one above.**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
 
 ## Check and troubleshoot
 
@@ -237,10 +237,3 @@ Here's how you can learn more:
 - Previous optional case: [Azure DevOps and YouTube](./UpdateADOItemsFromYT.md)
 - Next optional case: [Social publishing](./publora-social-publishing.md)
 - Back to: [Case studies overview](./README.md)
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

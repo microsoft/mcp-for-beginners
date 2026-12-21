@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Orų MCP serveris
 
-Tai yra pavyzdinis MCP serveris Python, įgyvendinantis oro sąlygų įrankius su modeliuotais atsakymais. Jis gali būti naudojamas kaip karkasas jūsų pačių MCP serveriui. Jame yra šios funkcijos:
+Susipažinkite su tipizuotais įrankiais, ištekliais ir raginimais.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Naudokite CPython **3.13.17**, MCP SDK **2.3.0**, pasirinktinį debugpy **1.8.22**,
+ir pasirinktinį Inspector **2.18.0**. Orų duomenys yra deterministinis bandomasis rinkinys,
+o ne tiesioginė prognozė; išorinės orų paskyros nereikia.
 
-- **Oro sąlygų įrankis**: įrankis, teikiantis modeliuotą oro sąlygų informaciją pagal nurodytą vietą.
-- **Prisijungti prie Agent Builder**: funkcija, leidžianti prijungti MCP serverį prie Agent Builder testavimui ir derinimui.
-- **Derinti [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: funkcija, leidžianti derinti MCP serverį naudojant MCP Inspector.
+Tai vykdomas papildomas pavyzdys, skirtas [3 laboratoriniam darbui](../../README.md). Įrankis vykdo
+orų paiešką, išteklius paaiškina bandomąjį rinkinį, o raginimas pateikia
+modeliui skirtą pakartotinai naudojamą užklausą.
 
-## Pradėkite naudoti Weather MCP Server šabloną
+## Įdiegimas ir paleidimas
 
-> **Reikalavimai**
->
-> Norint paleisti MCP serverį vietiniame kūrimo kompiuteryje, reikės:
->
-> - [Python](https://www.python.org/)
-> - (*Pasirenkama - jei pageidaujate uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python derintuvo plėtinys](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Šiame kataloge, naudodami PowerShell:
 
-## Paruoškite aplinką
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Yra du būdai šio projekto aplinkai paruošti. Galite pasirinkti bet kurį pagal savo pageidavimą.
+Palikite serverį veikiantį. Jo galinis taškas yra `http://127.0.0.1:3001/mcp`.
+Jei norite naudoti stdio, paleiskite `& $python .\src\__init__.py stdio` per MCP
+klientą; stdout skirtas tik protokolo pranešimams. Baigę sustabdykite HTTP serverį paspausdami
+Baigę paspauskite Ctrl+C.
 
-> Pastaba: perkraukite VSCode arba terminalą, kad po virtualios aplinkos sukūrimo būtų naudojamas virtualios aplinkos Python.
+Jei naudojate uv, nustatykite `UV_PROJECT_ENVIRONMENT` trumpą specialiai tam skirtą kelią, pavyzdžiui,
+`$env:TEMP\mcp10-weather-uv`. Norėdami naudoti įrašytą tranzityviųjų priklausomybių sprendinį, vykdykite
+`uv sync --frozen --extra dev
+--python 3.13.17`, tada `uv run --frozen python src/__init__.py http`.
+Žr. [modulio diegimo ir platformos pastabas](../../../README.md#install-and-test-the-complete-module).
 
-| Būdas    | Veiksmai |
-| -------- | -------- |
-| Naudojant `uv` | 1. Sukurkite virtualią aplinką: `uv venv` <br>2. Paleiskite VSCode komandą "***Python: Select Interpreter***" ir pasirinkite virtualios aplinkos Python<br>3. Įdiekite priklausomybes (įskaitant kūrimo priklausomybes): `uv pip install -r pyproject.toml --extra dev` |
-| Naudojant `pip` | 1. Sukurkite virtualią aplinką: `python -m venv .venv` <br>2. Paleiskite VSCode komandą "***Python: Select Interpreter***" ir pasirinkite virtualios aplinkos Python<br>3. Įdiekite priklausomybes (įskaitant kūrimo priklausomybes): `pip install -e .[dev]` |
+## Išbandykite visas galimybes
 
-Paruošę aplinką, galite paleisti serverį vietiniame kūrimo kompiuteryje per Agent Builder kaip MCP klientą, kad pradėtumėte:
-1. Atidarykite VS Code Derinimo (Debug) skydelį. Pasirinkite `Debug in Agent Builder` arba paspauskite `F5`, kad pradėtumėte MCP serverio derinimą.
-2. Naudokite Microsoft Foundry Toolkit Agent Builder, kad išbandytumėte serverį su [šiuo klausinimu](../../../../../../../../../../../open_prompt_builder). Serveris automatiškai prisijungs prie Agent Builder.
-3. Spustelėkite `Run`, kad išbandytumėte serverį su klausimu.
+Vadovaukitės [bendra Inspector sąrankos instrukcija](../../../inspector/README.md) užuot
+įdiegę senąjį Inspector 2.0 priklausomybių rinkinį. Jis neprivalomas ir nėra
+serverio vykdymo priklausomybių dalis.
 
-**Sveikiname**! Jūs sėkmingai paleidote Weather MCP Server vietiniame kūrimo kompiuteryje per Agent Builder kaip MCP klientą.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operacija | Įvestis | Tikėtinas rezultatas |
+| --- | --- | --- |
+| `server/discover` | Argumentų nėra | Įtraukiama `2026-07-28` ir serverio tapatybė |
+| `tools/list` | Argumentų nėra | `get_weather` su įvesties ir išvesties schemomis |
+| `tools/call` | `get_weather`, Sietlas | `temperature_c: 21`, `condition: Sunny`ir sintetinių duomenų šaltinis |
+| `resources/read` | `weather://guide` | Paaiškinami bandomieji duomenys |
+| `prompts/get` | `weather_report`, Sietlas | Pastaba apie sintetinius duomenis |
 
-## Ką šablone rasite
+Prieš skaitydami išteklius ir raginimus, juos išvardykite. Tuščios vietovės pateikia
+įrankio rezultatą su `isError: true`; jei išteklių nėra, pateikiama JSON-RPC klaida
+`-32602`. SDK pateikia privalomą `resultType`, tapatybės metaduomenis ir
+podėlio užuominas, nenaudojant pasirinktinio protokolo serializavimo.
 
-| Aplankas / Failas | Turinys                                     |
-| ----------------- | ------------------------------------------- |
-| `.vscode`         | VSCode failai derinimui                      |
-| `.aitk`           | Konfigūracijos Microsoft Foundry Toolkit   |
-| `src`             | Weather MCP serverio šaltinio kodas          |
+Jei naudojate Agent Builder, rankiniu būdu pridėkite vietinį Streamable HTTP galinį tašką ir
+pasirinkite vieną iš jums prieinamų diegimo aplinkų. Jokia `.aitk` konfigūracija ar automatinis
+prisijungimas nepateikiamas. Debesyje priglobtas agentas negali pasiekti jūsų ciklinės sąsajos serverio.
 
-## Kaip derinti Weather MCP Server
+## Derinimas ir testavimas
 
-> Pastabos:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) yra vizualus kūrėjo įrankis MCP serverių testavimui ir derinimui.
-> - Visi derinimo režimai palaiko pertraukos taškus (breakpoints), tad galite pridėti pertraukos taškus į įrankio įgyvendinimo kodą.
+Sustabdykite esamą klausyklę, VS Code pasirinkite šią aplinką ir paleiskite:
 
-| Derinimo režimas | Aprašymas | Derinimo žingsniai |
-| ---------------- | --------- | ------------------ |
-| Agent Builder    | Derinkite MCP serverį Agent Builder aplinkoje per Microsoft Foundry Toolkit. | 1. Atidarykite VS Code Derinimo skydelį. Pasirinkite `Debug in Agent Builder` ir paspauskite `F5`, kad pradėtumėte MCP serverio derinimą.<br>2. Naudokite Microsoft Foundry Toolkit Agent Builder, kad išbandytumėte serverį su [šiuo klausinimu](../../../../../../../../../../../open_prompt_builder). Serveris automatiškai prisijungs prie Agent Builder.<br>3. Spustelėkite `Run`, kad išbandytumėte serverį su klausimu. |
-| MCP Inspector   | Derinkite MCP serverį naudodami MCP Inspector. | 1. Įdiekite [Node.js](https://nodejs.org/)<br> 2. Paruoškite Inspector: `cd inspector` && `npm install` <br> 3. Atidarykite VS Code Derinimo skydelį. Pasirinkite `Debug SSE in Inspector (Edge)` arba `Debug SSE in Inspector (Chrome)`. Paspauskite F5, kad pradėtumėte derinimą.<br> 4. Kai MCP Inspector atsidarys naršyklėje, spustelėkite mygtuką `Connect`, kad prijungtumėte šį MCP serverį.<br> 5. Tada galite `List Tools`, pasirinkti įrankį, įvesti parametrus ir `Run Tool`, kad derintumėte savo serverio kodą.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Numatyti prievadai ir pritaikymai
+Prijunkite Python Debugger prie `127.0.0.1:5678`, nustatykite lūžio tašką faile `get_weather`,
+ir atskirai prijunkite Inspector. Iš anksto sukonfigūruoto sudėtinio paleidimo profilio nėra. Automatiniam patikrinimui įdiekite
+modulio šakninės direktorijos testavimo aplinką
+[modulio šakninės direktorijos testavimo aplinką](../../../README.md#install-and-test-the-complete-module),
+tada paleiskite iš modulio katalogo:
 
-| Derinimo režimas | Prievadai | Aprašymai | Pritaikymai | Pastaba |
-| ---------------- | --------- | --------- | ----------- | ------- |
-| Agent Builder    | 3001      | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Redaguokite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json), kad pakeistumėte aukščiau nurodytus prievadus. | N/A |
-| MCP Inspector    | 3001 (Server); 5173 ir 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Redaguokite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json), kad pakeistumėte aukščiau nurodytus prievadus. | N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Atsiliepimai
+Testai tikrina orų įrankį, išteklių ir raginimą naudodami tikrąjį SDK.
+Vaizdiniam derinimui ir Agent Builder jungtims reikia interaktyvaus patikrinimo.
 
-Jei turite kokių nors atsiliepimų ar pasiūlymų dėl šio šablono, prašome atidaryti problemą [Microsoft Foundry Toolkit GitHub saugykloje](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Saugiai sukonfigūruokite HTTP
+
+Nustatykite `PORT` prieš paleisdami, kad pasirinktumėte kitą prievadą, ir atnaujinkite kliento URL.
+Serveris priima tik atitinkamą ciklinės sąsajos Host/ir Origin. Jame nėra
+autentifikavimo: neskelbkite serverio per tunelį ir nesusiekite jo su viešu adresu.
+Apie gamybinės aplinkos autorizavimą, TLS, izoliavimą ir kiekvieno naudotojo teises skaitykite
+apie [diegimo ribas](../../../README.md#connect-and-deploy-safely).
+
+## Trikčių šalinimas
+
+- Jei klausyklė negali pasileisti, nes prievadą 3001 naudoja kitas procesas, sustabdykite kitą
+  serverį arba nustatykite `PORT` ir atnaujinkite kliento URL.
+- Jei Inspector neprisijungia, patikrinkite, ar serveris veikia ir ar pasirinkote
+  HTTP ciklinės sąsajos URL atveju arba stdio Python komandai.
+- Jei įrankis praneša apie netinkamą vietovę, pateikite netuščią, ne ilgesnę kaip
+  120 simbolių eilutę. Trūkstamas išteklius yra protokolo klaida, o ne orų duomenys.
+
+Grįžti į [3 laboratorinį darbą](../../README.md).
 
 ---
 

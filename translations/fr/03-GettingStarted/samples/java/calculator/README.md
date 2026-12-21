@@ -213,20 +213,20 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 MCP Inspector est un outil pratique pour interagir avec les services MCP. Pour l’utiliser avec ce service de calculatrice :
 
-1. **Installez et lancez MCP Inspector** dans une nouvelle fenêtre de terminal :
+1. **Installer et exécuter MCP Inspector** dans une nouvelle fenêtre de terminal :
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Accédez à l’interface Web** en cliquant sur l’URL affichée par l’application (généralement http://localhost:6274)
+2. **Accéder à l’interface web** en cliquant sur l’URL affichée par l’application (généralement http://localhost:6274)
 
-3. **Configurez la connexion** :
+3. **Configurer la connexion**:
    - Définissez le type de transport sur « Streamable HTTP »
    - Définissez l’URL sur le point de terminaison MCP de votre serveur en cours d’exécution : `http://127.0.0.1:8080/mcp`
    - Cliquez sur « Connect »
 
-4. **Utilisez les outils** :
-   - Cliquez sur « List Tools » pour afficher les opérations de calculatrice disponibles
+4. **Utiliser les outils**:
+   - Cliquez sur « List Tools » pour afficher les opérations de calcul disponibles
    - Sélectionnez un outil et cliquez sur « Run Tool » pour exécuter une opération
 
 La capture d’écran historique suivante d’Inspector v0.10.2 illustre uniquement un résultat `divide`.
@@ -237,7 +237,7 @@ Son transport SSE et son URL `/sse` ne correspondent pas à la configuration act
 Pour effectuer une vérification déterministe de la CLI avec le protocole actuel, indiquez explicitement l’époque du protocole :
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 L’outil renvoie `5.00 + 3.00 = 8.00`. Sinon, les cibles Inspector ad hoc

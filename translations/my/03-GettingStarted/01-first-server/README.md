@@ -1,248 +1,236 @@
 # MCP ဖြင့် စတင်လေ့လာခြင်း
 
-> [!NOTE]
-> ဤသင်ခန်းစာရှိ Java HTTP ဥပမာသည် နောက်ခံ HTTP+SSE ပို့ဆောင်မှုကို အသုံးပြုပြီး MCP `2025-11-25` နှင့် ကိုက်ညီသော SDK ကို ရည်ရွယ်သည်။ နယူး ပြင်ပ ဆာဗာများအတွက် `2026-07-28` Streamable HTTP ပို့ဆောင်မှုကို အသုံးပြု၍ သင့် SDK တွင် ထောက်ခံမှုရှိမှုကို အတည်ပြုပါ။
-> 
-> 
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
+**အဆင့်:** စတင်လေ့လာသူ။ **ကြာချိန်ခန့်မှန်းချက်:** ပြင်ဆင်ချိန်မပါဘဲ ၄၅–၉၀ မိနစ်။
+**ကြိုတင်လိုအပ်ချက်:** [အခြေခံသဘောတရားများ](../../01-CoreConcepts/README.md) နှင့် အခြေခံ
+သင်ရွေးချယ်ထားသော ပရိုဂရမ်ဘာသာစကားဖြင့် ရေးသားနိုင်ခြင်း။
 
+**လေ့လာမှုအစီအစဉ်:** [ယခင်: အခြေခံသဘောတရားများ](../../01-CoreConcepts/README.md) |
+[နောက်တစ်ခု: client တစ်ခု ဖန်တီးခြင်း](../02-client/README.md).
 
+Model Context Protocol ကို ပထမဆုံး စတင်လေ့လာရာမှ ကြိုဆိုပါသည် (MCP)! MCP ကို ယခုမှ စတင်လေ့လာသူဖြစ်စေ၊ ပိုမိုနက်ရှိုင်းစွာ နားလည်လိုသူဖြစ်စေ၊ ဤလမ်းညွှန်တွင် မရှိမဖြစ်လိုအပ်သော ပြင်ဆင်မှုနှင့် တည်ဆောက်မှုလုပ်ငန်းစဉ်ကို လမ်းညွှန်ပေးပါမည်။ MCP သည် AI မော်ဒယ်များနှင့် အက်ပ်များအကြား ချောမွေ့စွာ ပေါင်းစည်းနိုင်စေပုံကို သိရှိပြီး MCP အခြေပြု ဖြေရှင်းချက်များကို တည်ဆောက်စမ်းသပ်ရန် သင့်ပတ်ဝန်းကျင်ကို အမြန်ပြင်ဆင်နည်းကို လေ့လာနိုင်ပါမည်။
 
+> အကျဉ်းချုပ်; AI အက်ပ်များ တည်ဆောက်သူဖြစ်ပါက LLM တွင် ကိရိယာများနှင့် အခြားရင်းမြစ်များ ထည့်သွင်းနိုင်ကြောင်း သိထားပြီးဖြစ်သည် (ကြီးမားသော ဘာသာစကားမော်ဒယ်)ဖြင့် LLM ကို ပိုမိုဗဟုသုတပြည့်စုံစေနိုင်သည်။ သို့သော် ထိုကိရိယာများနှင့် ရင်းမြစ်များကို ဆာဗာတစ်ခုတွင် ထားရှိပါက အက်ပ်နှင့် ဆာဗာ၏ လုပ်ဆောင်နိုင်စွမ်းများကို မည်သည့် client ကမဆို အသုံးပြုနိုင်သည်/LLM မပါဝင်ဘဲ။
 
-## အနှစ်ချုပ်
+## ခြုံငုံသုံးသပ်ချက်
 
-ဤသင်ခန်းစာသည် MCP ပတ်ဝန်းကျင်များ တပ်ဆင်ခြင်းနှင့် သင်၏ ပထမဆုံး MCP အပ်ပလီကေးရှင်းများ တည်ဆောက်ခြင်းအတွက် လက်တွေ့ လမ်းညွှန်မှုများ ပေးပါသည်။ လိုအပ်သော ကိရိယာများနှင့် ဖရိမ်ဝဝပ်များ ကို ဘယ်လို တပ်ဆင်ရမည်၊ အခြေခံ MCP ဆာဗာ များ တည်ဆောက်ရမည်၊ ဟောစ့် အပ်ပလီကေးရှင်းများ ဖန်တီးရမည်၊ နှင့် သင်၏ အကောင်အထည်ဖော်မှုများကို စစ်ဆေးရမည် ဆိုတာတွေကို သင်လေ့လာမည်ဖြစ်သည်။
+ဤသင်ခန်းစာတွင် အခြေခံ MCP ဆာဗာတစ်ခု တည်ဆောက်ခြင်းနှင့် စမ်းသပ်ခြင်းကို လမ်းညွှန်ပေးပါမည်။
+နောက်သင်ခန်းစာတွင် ၎င်းနှင့် ချိတ်ဆက်မည့် client တစ်ခုကို မိတ်ဆက်ပါမည်။
 
-Model Context Protocol (MCP) သည် LLMs များသို့ အက်ပလီကေးရှင်းများမှ context ပံ့ပိုးပေးပုံကို စံပြုထားသည့် ဖွင့်လှစ်သော ပရိုတိုကောဖြစ်သည်။ MCP ကို AI အက်ပလီကေးရှင်းများအတွက် USB-C ဆိပ်ကမ်းတစ်ခုလို ထင်ရှားနိုင်သည် - AI မော်ဒယ်များကို အမျိုးမျိုးသော ဒေတာအရင်းအမြစ်များနှင့် ကိရိယာများ ဆက်သွယ်ရန် စံပြု နည်းလမ်းကို ပံ့ပိုးပေးသည်။
+Model Context Protocol (MCP) သည် အက်ပ်များက LLM များထံ အကြောင်းအရာများ ပေးပို့ပုံကို စံသတ်မှတ်ပေးသော ပွင့်လင်းပရိုတိုကောတစ်ခုဖြစ်သည်။ MCP ကို AI အက်ပ်များအတွက် USB-C ပေါက်တစ်ခုကဲ့သို့ စဉ်းစားနိုင်သည်။ ၎င်းသည် AI မော်ဒယ်များကို မတူညီသော ဒေတာရင်းမြစ်များနှင့် ကိရိယာများသို့ ချိတ်ဆက်ရန် စံပြုနည်းလမ်းတစ်ခု ပေးသည်။
 
-## သင်ယူရန် ရည်ရွယ်ချက်များ
+## သင်ယူမှုရည်မှန်းချက်များ
 
-ဤသင်ခန်းစာ၏အဆုံးတွင် သင်သည် အောက်ပါအချက်များ ပြုလုပ်နိုင်မည်ဖြစ်သည် -
+ဤသင်ခန်းစာပြီးဆုံးချိန်တွင် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်ပါမည်-
 
-- C#၊ Java၊ Python၊ TypeScript၊ နှင့် Rust အတွက် MCP ဖွံ့ဖြိုးမှု ပတ်ဝန်းကျင်များ တပ်ဆင်ခြင်း
-- စိတ်ကြိုက် အင်္ဂါရပ်များ (အရင်းအမြစ်များ၊ မေးမြန်းချက်များ၊ နှင့် ကိရိယာများ) ပါသော အခြေခံ MCP ဆာဗာများ တည်ဆောက်ပြီး ထုတ်လုပ်ခြင်း
-- MCP ဆာဗာများနှင့် ချိတ်ဆက်သော ဟော့ပ် အပ်ပလီကေးရှင်းများ ဖန်တီးခြင်း
-- MCP အကောင်အထည်ဖော်မှုများကို စစ်ဆေးပြီး ပြသာနာရှာဖွေရန်
+- C တွင် MCP အတွက် ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်များ ပြင်ဆင်ခြင်း#, Java, Python, TypeScript နှင့် Rust
+- ဘာသာစကားအလိုက် ကိရိယာများနှင့် ရင်းမြစ်များပါဝင်သည့် ဒေသတွင်း MCP ဆာဗာတစ်ခု တည်ဆောက်ခြင်း
+- ဆာဗာကို စမ်းသပ်ပြီး ပုံမှန်ပြင်ဆင်မှုဆိုင်ရာ ပြဿနာများကို ဖြေရှင်းခြင်း
 
-## သင့် MCP ပတ်ဝန်းကျင်ကို တပ်ဆင်ခြင်း
+## သင်၏ MCP ပတ်ဝန်းကျင်ကို ပြင်ဆင်ခြင်း
 
-MCP နှင့်လုပ်ကိုင်မတိုင်မီ သင့်ဖွံ့ဖြိုးမှု ပတ်ဝန်းကျင်ကို ပြင်ဆင်ခြင်းနှင့် အခြေခံ လုပ်ငန်းစဉ်ကို နားလည်ထားခြင်းမှာ အရေးကြီးသည်။ ဤ အပိုင်းသည် MCP နှင့် အဆင်ပြေစွာ စတင်နိုင်ရန် မူလတပ်ဆင်ခြင်း အဆင့်များကို လမ်းညွှန်ပေးမည်။
+MCP ကို စတင်အသုံးမပြုမီ သင်၏ ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို ပြင်ဆင်ပြီး အခြေခံလုပ်ငန်းစဉ်ကို နားလည်ထားရန် အရေးကြီးပါသည်။ ဤအပိုင်းတွင် MCP ကို အဆင်ပြေချောမွေ့စွာ စတင်နိုင်ရန် ကနဦးပြင်ဆင်မှုအဆင့်များကို လမ်းညွှန်ပေးပါမည်။
 
-### မတိုင်မှီလိုအပ်ချက်များ
+### ကြိုတင်လိုအပ်ချက်များ
 
-MCP ဖွံ့ဖြိုးမှု စတင်ရန်မတိုင်မီ အောက်ပါအချက်များကို အာမခံပါ -
+MCP ဖွံ့ဖြိုးရေးကို မစတင်မီ အောက်ပါတို့ ရှိထားကြောင်း သေချာပါစေ-
 
-- **ဖွံ့ဖြိုးမှု ပတ်ဝန်းကျင်**: သင်ရွေးချယ်ထားသော ဘာသာစကား (C#၊ Java၊ Python၊ TypeScript၊ သို့မဟုတ် Rust)
-- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, သို့မဟုတ် ခေတ်မီ ကုဒ်ပြင်ဆင်မည့် အင်္ဂါရပ်တစ်ခုခု
-- **ပက်ကေ့ချ် မန်နေဂျာများ**: NuGet, Maven/Gradle, pip, npm/yarn, သို့မဟုတ် Cargo
-- **API ခလုတ်များ**: သင့်ဟော့ပ် အပ်ပလီကေးရှင်းများတွင် အသုံးပြုရန် ရည်ရွယ်သော AI ဝန်ဆောင်မှုများအတွက်
+- **ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်**: သင်ရွေးချယ်ထားသော ဘာသာစကားအတွက် (C#, Java, Python, TypeScript သို့မဟုတ် Rust)
+- **IDE/ကုဒ်ရေးသားသည့် တည်းဖြတ်ကိရိယာ**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm သို့မဟုတ် ခေတ်မီကုဒ်တည်းဖြတ်ကိရိယာတစ်ခုခု
+- **Package စီမံခန့်ခွဲကိရိယာများ**: NuGet, Maven/Gradle, pip, npm/yarn သို့မဟုတ် Cargo
+- **API သော့များ**: ဒေသတွင်းဆာဗာအတွက် မလိုအပ်ပါ။ AI
+  ဝန်ဆောင်မှုကို ခေါ်ယူသည့် ဥပမာများတွင် သော့လိုအပ်နိုင်သည်။ ၎င်းကို source control ထဲသို့ ဘယ်တော့မှ မတင်ပါနှင့်။
 
-## အခြေခံ MCP ဆာဗာ ဖွဲ့စည်းပုံ
+## အခြေခံ MCP ဆာဗာဖွဲ့စည်းပုံ
 
-MCP ဆာဗာတွင် အမြဲပါဝင်သည့် အရာများမှာ
+MCP ဆာဗာတစ်ခုတွင် ပုံမှန်အားဖြင့် အောက်ပါတို့ ပါဝင်သည်-
 
-- **ဆာဗာ ပြင်ဆင်မှု**: ပို့စ်၊ အတည်ပြုမှု၊ နှင့် အခြား ဆက်တင်များ
-- **အရင်းအမြစ်များ**: LLMs များသို့ ချိတ်ဆက်ပေးရန် ဒေတာနှင့် context များ
-- **ကိရိယာများ**: မော်ဒယ်များက ခေါ်ယူနိုင်သော လုပ်ဆောင်ချက်များ
-- **မေးမြန်းချက်များ**: စာသားများအား ဖန်တီးရန် သို့မဟုတ် တည်ဆောက်ရန် ကြံဆ
+- **ဆာဗာဖွဲ့စည်းမှု**: ပေါ့တ်၊ အထောက်အထားစိစစ်မှုနှင့် အခြားဆက်တင်များကို သတ်မှတ်ခြင်း
+- **ရင်းမြစ်များ**: LLM များအတွက် ရရှိနိုင်သော ဒေတာနှင့် အကြောင်းအရာများ
+- **ကိရိယာများ**: မော်ဒယ်များက ခေါ်ယူအသုံးပြုနိုင်သော လုပ်ဆောင်ချက်များ
+- **Prompt များ**: စာသားဖန်တီးရန် သို့မဟုတ် ဖွဲ့စည်းရန် ပုံစံများ
 
-ဤနေရာတွင် TypeScript တွင် ရိုးရှင်းစွာ ဆွဲဆောင်ထားသော ဥပမာက အောက်ပါအတိုင်းဖြစ်သည် -
+လေ့ကျင့်ခန်းတွင် ဆာဗာတစ်ခု ဖန်တီးပြီး ကိရိယာတစ်ခု မှတ်ပုံတင်ကာ ၎င်းကို စတင်၍
+တောင်းဆိုချက်များကို ကိုင်တွယ်ပါမည်။ TypeScript ဥပမာတွင် နှုတ်ဆက်ခြင်းရင်းမြစ်တစ်ခုကိုလည်း မှတ်ပုံတင်ပြီး
+ကုဒ်သုံးသပ်ရေး prompt တစ်ခုကို ထည့်သွင်းထားသည်။
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### တောင်းဆိုချက်နှင့် တုံ့ပြန်ချက်တစ်ခု၏ ပုံစံ
 
-// MCP ဆာဗာတစ်ခု ဖန်တီးပါ
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK က JSON-RPC စာအိတ်ပုံစံကို သင့်အတွက် တည်ဆောက်ပေးသော်လည်း မှတ်တမ်းများ သို့မဟုတ် Inspector ခြေရာခံမှတ်တမ်းများကို ဖတ်သည့်အခါ ၎င်းကို
+မြင်နိုင်ဖို့ အထောက်အကူဖြစ်သည်။ ဤသည်မှာ သင်တည်ဆောက်မည့် ကိရိယာအတွက် `tools/call` တောင်းဆိုချက်ဖြစ်ပြီး၊ နောက်တွင် ၎င်း၏ရလဒ်ကို ဖော်ပြထားသည်။ ပုံစံသည် သင်တန်း၏
+`add` ရလဒ်ဖြင့် လိုက်ဖက်သည်။
+သင်တန်း၏ [မျှဝေထားသော wire transcript](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// ပေါင်းထည့်နိုင်သည့် ကိရိယာတစ်ခု ထည့်ပါ
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// တုန့်ပြန် မင်္ဂလာပါ ပေးသော အရင်းအမြစ်တစ်ခု ထည့်ပါ
-server.resource(
-  "file",
-  // 'list' ပါရာမီတာသည် အရင်းအမြစ်မှ ရနိုင်သော ဖိုင်များကို စာရင်းပြသပုံကို ထိန်းချုပ်သည်။ ဤအရင်းအမြစ်အတွက် undefined ပြုလုပ်ထားလျှင် စာရင်းပြမတတ်ပါ။
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// ဖိုင်ထဲပါ အချက်အလက်များကို ဖတ်ရှုနိုင်သော ဖိုင်အရင်းအမြစ်တစ်ခု ထည့်ပါ
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// stdin တွင် သတင်းစကားများ လက်ခံစတင်ပြီး stdout မှာ သတင်းစကားများ ပို့ရန် စတင်ပါ။
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-အဆိုပါကုဒ်တွင် -
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- MCP TypeScript SDK မှ လိုအပ်သော class များ Import ပြုလုပ်ထားသည်။
-- MCP ဆာဗာ instance အသစ် တစ်ခု ဖန်တီး၍ ပြင်ဆင်ထားသည်။
-- စိတ်ကြိုက် tool တစ်ခု (`calculator`) ကို handler function နဲ့ စာရင်းသွင်းထားသည်။
-- MCP ဆာဗာကို စတင်ပြီး အသုံးပြုသူမှ အဆိုပြု MCP request များနားထောင်သည်။
+| အကွက် | အဓိပ္ပာယ် |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 ဘောင်သတ်မှတ်မှု။ တုံ့ပြန်ချက်တွင် တောင်းဆိုချက်၏ `id` ကို ပြန်လည်ပါဝင်စေသဖြင့် client က ၎င်းတို့ကို ကိုက်ညီစေနိုင်သည်။ ထပ်မံကြိုးစားသည့်အခါ အသစ်တစ်ခုကို အသုံးပြုသည် `id`. |
+| `method`, `params.name`, `params.arguments` | လုပ်ဆောင်ရမည့်အရာ: `add` ကိရိယာကို ဤအငြင်းအခုံများဖြင့် ခေါ်ပါ။ |
+| `_meta` › `protocolVersion` | တောင်းဆိုချက်တိုင်းတွင် မဖြစ်မနေလိုအပ်သည်။ ဗားရှင်းကို မပံ့ပိုးပါက ဆာဗာက `-32022` ဖြင့် ပြန်ဖြေသည်။ |
+| `_meta` › `clientCapabilities` | ဗလာဖြစ်နေသည့်အခါတွင်ပင် တောင်းဆိုချက်တိုင်းတွင် မဖြစ်မနေလိုအပ်သည်။ ယခင်တောင်းဆိုချက်များမှ လုပ်ဆောင်နိုင်စွမ်းများကို ဆာဗာများက ခန့်မှန်းယူခြင်း မပြုရ။ |
+| `_meta` › `clientInfo` | ရွေးချယ်နိုင်သည်။ Client များက ပေးပို့သင့်သည်။ ၎င်းသည် ကိုယ်တိုင်ဖော်ပြထားပြီး အတည်မပြုရသေးသောကြောင့် ဆာဗာများသည် လုံခြုံရေးဆုံးဖြတ်ချက်များအတွက် ၎င်းကို အသုံးမပြုသင့်ပါ။ အထောက်အထားအချက်အလက်များကို ဤနေရာတွင်မဟုတ်ဘဲ HTTP ကဲ့သို့ သယ်ယူပို့ဆောင်ရေးယန္တရားရှိ `Authorization` ခေါင်းစီးတွင် ထည့်သွင်းပေးပို့ရသည်။ |
+| `result.resultType` | 2026-07-28 ရလဒ်များတွင် မဖြစ်မနေလိုအပ်သည်။ `complete` သည် ဤအရာက နောက်ဆုံးအဖြေဖြစ်ကြောင်း ဖော်ပြသည်။ |
+| `result.content` | ကိရိယာထွက်ရလဒ်။ ကိရိယာခေါ်ဆိုမှု မအောင်မြင်သော်လည်း `isError: true`. |
+| `result._meta` › `serverInfo` | ပါဝင်သည့် ရလဒ်တစ်ခုအဖြစ် ရှိနေဆဲဖြစ်သည်။ ရွေးချယ်နိုင်သည်။ ဆာဗာများက ပေးပို့သင့်သည်။ ၎င်းသည် `clientInfo`. |
 
-## စစ်ဆေးခြင်းနှင့် ပြဿနာရှာဖွေရန်
+ကဲ့သို့ ကိုယ်တိုင်ဖော်ပြထားသော အချက်အလက်ဖြစ်သည်။ `initialize` ဤတောင်းဆိုချက်မတိုင်မီ handshake မရှိသလို session ID လည်းမရှိပါ။ တစ်ခုချင်းစီသော
+တောင်းဆိုချက်တွင် ၎င်း၏ကိုယ်ပိုင် ဗားရှင်းနှင့် လုပ်ဆောင်နိုင်စွမ်းများ ပါဝင်သည်။ HTTP အသုံးပြုသည့်အခါ တူညီသောတန်ဖိုးများကို
+တွင်လည်း ထင်ဟပ်ဖော်ပြထားသည် `Mcp-Method`, `Mcp-Name`နှင့် `MCP-Protocol-Version`
+ခေါင်းစီးများအကြောင်းကို [HTTP streaming](../06-http-streaming/README.md).
+တောင်းဆိုချက်တစ်ခုချင်းစီအတွက် အကွက်များစာရင်းအပြည့်အစုံကို ကြည့်ရန်
+[အထွေထွေအကွက်များ: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-MCP server ကို စမ်းသပ်မတိုင်မီ သင်မှာ စက်ကိရိယာများ အသုံးပြုနည်းနှင့် ပြဿနာရှာဖွေရန် လုပ်နည်းများကို နားလည်ထားခြင်း အရေးကြီးသည်။ ထိရောက်သော စစ်ဆေးမှုသည် သင့်ဆာဗာအား မျှော်မှန်းသည့်အတိုင်း လုပ်ဆောင်ရာတွင် အကူအညီဖြစ်ပြီး ပြဿနာများကို မြန်မြန် ဆင်ခြင်ဖြေရှင်းနိုင်စေသည်။ အောက်တွင် MCP အကောင်အထည်ဖော်မှု စစ်ဆေးရန် အကြံပြုမှုများ ဖော်ပြထားသည်။
+## စမ်းသပ်ခြင်းနှင့် အမှားရှာဖွေခြင်း
 
-MCP သည် သင်၏ ဆာဗာများကို စမ်းသပ်၍ ပြဿနာရှာဖွေရန် ကိရိယာများကို ပံ့ပိုးပေးသည် -
+MCP ဆာဗာကို စမ်းသပ်ခြင်းမစတင်မီ ရရှိနိုင်သော ကိရိယာများနှင့် အမှားရှာဖွေရာတွင် လိုက်နာသင့်သော အကောင်းဆုံးနည်းလမ်းများကို နားလည်ထားရန် အရေးကြီးပါသည်။ ထိရောက်သောစမ်းသပ်မှုက ဆာဗာသည် မျှော်မှန်းထားသည့်အတိုင်း အလုပ်လုပ်ကြောင်း သေချာစေပြီး ပြဿနာများကို အမြန်ဖော်ထုတ်ဖြေရှင်းနိုင်စေသည်။ အောက်ပါအပိုင်းတွင် သင်၏ MCP အကောင်အထည်ဖော်မှုကို အတည်ပြုရန် အကြံပြုထားသော နည်းလမ်းများကို ဖော်ပြထားသည်။
 
-- **Inspector tool**: ဤ ဂရပ်ဖစ်ဒ် user interface မှ ဆာဗာနှင့် ချိတ်ဆက်ပြီး tool များ၊ မေးမြန်းချက်များနှင့် အရင်းအမြစ်များ စစ်ဆေးနိုင်ပါသည်။
-- **curl**: curl သို့မဟုတ် အခြား HTTP command များ ဖန်တီးနိုင်သည့် client များဖြင့် ဆာဗာနှင့် ချိတ်ဆက်နိုင်သည်။
+MCP တွင် ဆာဗာများကို စမ်းသပ်ပြီး အမှားရှာဖွေရန် ကူညီပေးသည့် ကိရိယာများ ပါရှိသည်-
 
-### MCP Inspector အသုံးပြုခြင်း
+- **Inspector ကိရိယာ**, ဤဂရပ်ဖစ်မျက်နှာပြင်မှတစ်ဆင့် ဆာဗာသို့ ချိတ်ဆက်ကာ ကိရိယာများ၊ prompt များနှင့် ရင်းမြစ်များကို စမ်းသပ်နိုင်သည်။
+- **curl**, curl သို့မဟုတ် HTTP command များ ဖန်တီးလုပ်ဆောင်နိုင်သည့် အခြား client များကဲ့သို့ command-line ကိရိယာများကို အသုံးပြုပြီးလည်း ဆာဗာသို့ ချိတ်ဆက်နိုင်သည်။
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) သည် ဂရပ်ဖစ်စမ်းသပ်မှု ကိရိယာ ဖြစ်ပြီး အောက်ပါအချက်များ အတွက် အထောက်အကူပြုသည် -
+### MCP Inspector ကို အသုံးပြုခြင်း
 
-1. **ဆာဗာ စွမ်းဆောင်ရည် ရှာဖွေခြင်း**: ရရှိနိုင်သည့် အရင်းအမြစ်များ၊ ကိရိယာများနှင့် မေးမြန်းချက်များကို အလိုအလျောက် ရှာဖွေခြင်း
-2. **ကိရိယာ လုပ်ဆောင်မှု စမ်းသပ်ခြင်း**: အမျိုးမျိုးသော ပါရာမီတာများကို စမ်းသပ်ပြီး တုံ့ပြန်ချက်များကို တိုက်ရိုက် ကြည့်ရှုနိုင်သည်
-3. **ဆာဗာ Metadata ကြည့်ရှုခြင်း**: ဆာဗာနှင့် ပတ်သက်သော အချက်အလက်များ၊ schema များနှင့် ပြင်ဆင်ချက်များ ဝေဖန်နိုင်သည်
+အဆိုပါ [MCP Inspector](https://github.com/modelcontextprotocol/inspector) သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်စေသည့် မြင်ကွင်းဖြင့် စမ်းသပ်ကိရိယာတစ်ခုဖြစ်သည်-
+
+1. **ဆာဗာလုပ်ဆောင်နိုင်စွမ်းများကို ရှာဖွေခြင်း**: ရရှိနိုင်သော ရင်းမြစ်များ၊ ကိရိယာများနှင့် prompt များကို အလိုအလျောက် ရှာဖွေသိရှိခြင်း
+2. **ကိရိယာလုပ်ဆောင်မှုကို စမ်းသပ်ခြင်း**: မတူညီသော ပါရာမီတာများကို စမ်းသုံးပြီး တုံ့ပြန်ချက်များကို အချိန်နှင့်တပြေးညီ ကြည့်ရှုခြင်း
+3. **ဆာဗာမီတာဒေတာကို ကြည့်ရှုခြင်း**: ဆာဗာအချက်အလက်၊ schema များနှင့် ဖွဲ့စည်းပုံများကို စစ်ဆေးခြင်း
 
 ```bash
-# ဥပမာ TypeScript, MCP Inspector ကို 설치နှင့်ပြေးဆွဲခြင်း
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-အထက်ဖော်ပြပါ command များကို 실행မှ MCP Inspector သည် ဘရောက်ဇာတွင် ဒေသိယ ဝက်ဘ်အင်တာဖေ့စ် တစ်ခု ဖွင့်ပေးမည်။ သင်ရဲ့ MCP ဆာဗာများ၊ ၎င်းတို့၏ tool များ၊ အရင်းအမြစ်များ နှင့် မေးမြန်းချက်များကို ပြသသည့် dashboard ကို ကြည့်ရှုနိုင်ပါသည်။ ဒီ interface ကို အသုံးပြုပြီး tool လုပ်ဆောင်မှု စမ်းသပ်ခြင်း၊ ဆာဗာ metadata အကျဉ်းချုပ် စစ်ဆေးခြင်း နှင့် တုံ့ပြန်မှုများကို တိုက်ရိုက် ကြည့်ရှုနိုင်ပြီး MCP ဆာဗာ အကောင်အထည်ဖော်မှုများကို လွယ်လင့်တကူ စစ်ဆေး ပြီး ပြဿနာရှာဖွေသည်။
+တည်ဆောက်ပြီးသား [TypeScript ဖြေရှင်းချက်မှ ဤအမိန့်ကို လုပ်ဆောင်ပါ](./solution/typescript/README.md).
+Inspector တွင် ခေတ်မီပရိုတိုကောကာလကို ရွေးပြီး ဆာဗာသို့ ချိတ်ဆက်ကာ
+၎င်း၏ကိရိယာများကို စာရင်းပြုစုပါ။ npm registry မှ ဗားရှင်း 2.18.0 ကို မရရှိနိုင်ပါက
+ကို ကြည့်ပါ [Inspector သင်ခန်းစာ](../13-mcp-inspector/README.md#installation) တွင် ဖော်ပြထားသော
+တရားဝင်ထုတ်ဝေမှုဆိုင်ရာ အခြားနည်းလမ်းကို အသုံးပြုပါ။
 
-ဤသည်မှာ ၎င်း၏ မျက်နှာပြင် ရုပ်ပုံဥပမာဖြစ်ပါသည် -
+ဤ Inspector 0.8.0 ဗားရှင်းအဟောင်း၏ ဖန်သားပြင်ဓာတ်ပုံတွင် ချိတ်ဆက်ထားသော stdio ဆာဗာကို ပြထားသည်-
+အစိမ်းရောင် **ချိတ်ဆက်ထားသည်** ညွှန်ပြချက်ကို မြင်နိုင်သည်။ ၎င်း၏ အပြင်အဆင်နှင့် တက်ဘ်များကို Inspector 2.18.0 အတွက်
+ကိုးကားစရာအဖြစ် မယူသင့်ပါ။
 
-![MCP Inspector server connection](../../../../translated_images/my/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 တွင် ချိတ်ဆက်ထားသော stdio ဆာဗာနှင့် အစိမ်းရောင် ချိတ်ဆက်ထားသည် ညွှန်ပြချက်ကို ပြထားသည်။](../../../../translated_images/my/connected.73d1e042c24075d3.webp)
 
-## တစ်ချို့ ပုံမှန် တပ်ဆင်မှု ပြဿနာများ နှင့် ဖြေရှင်းချက်များ
+## ပုံမှန်တပ်ဆင်မှု ပြဿနာများနှင့် ဖြေရှင်းနည်းများ
 
-| ပြဿနာ | ဖြစ်နိုင်သော ဖြေရှင်းချက် |
+| ပြဿနာ | ဖြစ်နိုင်သော ဖြေရှင်းနည်း |
 |-------|-------------------|
-| ချိတ်ဆက်မှု ငြင်းပယ်ခြင်း | ဆာဗာ လည်ပတ်နေမှုနှင့် ပို့၏ မှန်ကန်မှု စစ်ဆေးခြင်း |
-| ကိရိယာ လုပ်ဆောင်မှု အမှားများ | ပါရာမီတာ စစ်ဆေးမှု နှင့် အမှားကိုင်တွယ်မှုကို ပြန်လည် သုံးသပ်ခြင်း |
-| အတည်ပြုမှု မအောင်မြင်ခြင်း | API key များနှင့် ခွင့်ပြုချက်များ စစ်ဆေးခြင်း |
-| ဆီမား (schema) စစ်ဆေးမှု အမှားများ | သတ်မှတ်ထားသော schema နှင့် ကိုက်ညီမှု ရှိ/မရှိ စစ်ဆေးခြင်း |
-| ဆာဗာ မစတင်နိုင်ခြင်း | ပို့စ္ဆက်စပ်မှု လိုက်လျောမှု သို့မဟုတ် မရှိသော ပါဝင်ဆောင်ရွက်ချက်များ စစ်ဆေးခြင်း |
-| CORS အမှားများ | cross-origin request များအတွက် CORS header များ မှန်ကန်စွာ ပြင်ဆင်ခြင်း |
-| အတည်ပြုမှု အခက်အခဲများ | token တရားဝင်မှုနှင့် ခွင့်ပြုချက်များ ခုခံစစ်ဆေးခြင်း |
+| ချိတ်ဆက်မှုကို ငြင်းပယ်ခံရသည် | ဆာဗာလည်ပတ်နေခြင်းနှင့် ပေါ့တ်မှန်ကန်ခြင်း ရှိ၊မရှိ စစ်ဆေးပါ |
+| ကိရိယာလုပ်ဆောင်ရာတွင် အမှားများ | ပါရာမီတာစစ်ဆေးခြင်းနှင့် အမှားကိုင်တွယ်မှုကို ပြန်လည်သုံးသပ်ပါ |
+| အထောက်အထားစိစစ်မှု မအောင်မြင်ခြင်း | API သော့များနှင့် ခွင့်ပြုချက်များကို စစ်ဆေးပါ |
+| Schema အတည်ပြုခြင်းဆိုင်ရာ အမှားများ | ပါရာမီတာများသည် သတ်မှတ်ထားသော schema နှင့် ကိုက်ညီကြောင်း သေချာပါစေ |
+| ဆာဗာ စတင်မရခြင်း | ပေါ့တ်ချင်းတိုက်ဆိုင်မှု သို့မဟုတ် လိုအပ်သော dependency များ မရှိခြင်းကို စစ်ဆေးပါ |
+| CORS အမှားများ | မူလရင်းမြစ်ကွဲပြားသည့် တောင်းဆိုမှုများအတွက် သင့်လျော်သော CORS ခေါင်းစီးများကို ပြင်ဆင်ပါ |
+| အထောက်အထားစိစစ်မှု ပြဿနာများ | token မှန်ကန်မှုနှင့် ခွင့်ပြုချက်များကို စစ်ဆေးပါ |
 
-## ဒေသန္တရ ဖွံ့ဖြိုးမှု
+## ဒေသတွင်းဖွံ့ဖြိုးရေး
 
-ဒေသန္တရ ဖွံ့ဖြိုးမှု နှင့် စမ်းသပ်မှုအတွက် MCP ဆာဗာများကို သင့်ကွန်ပျူတာပေါ်တွင် တိုက်ရိုက် ဖြေရှင်းနိုင်သည်။
+ဒေသတွင်းဖွံ့ဖြိုးရေးအတွက် client တစ်ခုသည် ဆာဗာကို subprocess အဖြစ် စတင်ပြီး
+စံထည့်သွင်းမှုနှင့် စံထုတ်ပေးမှုမှတစ်ဆင့် မက်ဆေ့ချ်များ ဖလှယ်နိုင်သည် (stdio)။
+[TypeScript ဖြေရှင်းချက်](./solution/typescript/README.md) တွင် ၎င်းကို တည်ဆောက်ပုံကို ရှင်းပြထားသည်
+နှင့် လည်ပတ်ပုံကို ဖော်ပြထားသည်။ ၎င်းသည် stdin တွင် MCP မက်ဆေ့ချ်များကို စောင့်ဆိုင်းပြီး HTTP ပေါ့တ်ကို ဖွင့်မည်မဟုတ်ပါ။
+browser URL ဖြင့် ၎င်းထံ ချိတ်ဆက်ရန် မကြိုးစားပါနှင့်။
 
-1. **ဆာဗာ လုပ်ငန်းစဉ် စတင်ခြင်း**: သင့် MCP ဆာဗာ အပ်ပလီကေးရှင်းကို ပြေးပါ
-2. **ကွန်ရက်ပြင်ဆင်ခြင်း**: ဆာဗာကို မျှော်မှန်းထားသော ပို့တွင် ဝင်ရောက်ဆန်းစစ်နိုင်မှုရှိရန် အာမခံပါ
-3. **ကလိုင်းအသုံးပြုခြင်း**: `http://localhost:3000` ကဲ့သို့ ဒေသန္တရ ချိတ်ဆက်မှု URL များ အသုံးပြုပါ
+## သင်၏ ပထမဆုံး MCP ဆာဗာကို တည်ဆောက်ခြင်း
 
-```bash
-# ဥပမာ - TypeScript MCP ဆာဗာကို ဒေသန္တရအားဖြင့် စတင်မောင်းနှင်ခြင်း
-npm run start
-# ဆာဗာ http://localhost:3000 တွင် သက်ဆိုင်မှုရှိသည်။
-```
+ယခင်သင်ခန်းစာတွင် [အခြေခံသဘောတရားများကို](../../01-CoreConcepts/README.md) လေ့လာခဲ့ပြီးဖြစ်သည်။ ယခုအခါ ထိုအသိပညာကို လက်တွေ့အသုံးချရမည့်အချိန်ဖြစ်သည်။
 
-## သင့် ပထမဆုံး MCP ဆာဗာ တည်ဆောက်ခြင်း
+### ဆာဗာတစ်ခု လုပ်ဆောင်နိုင်သည့်အရာများ
 
-ပြီးခဲ့သည့် သင်ခန်းစာတွင် [ပင်မ အကြောင်းအရာများ](../../01-CoreConcepts/README.md) ကို ဖော်ပြခဲ့ပြီး ယခု သင်၏ သိမှုများကို လက်တွေ့အသုံးပြုခွင့် ရပါပြီ။
+ကုဒ်မရေးမီ ဆာဗာတစ်ခု လုပ်ဆောင်နိုင်သည့်အရာများကို ပြန်လည်သတိရကြပါစို့-
 
-### ဆာဗာ တစ်ခု လုပ်နိုင်သည့်အရာများ
+ဥပမာအားဖြင့် MCP ဆာဗာတစ်ခုသည်-
 
-ကုဒ်ရေးသားခြင်းစတင်မီ ဆာဗာ တစ်ခု ဘာတွေလုပ်နိုင်သလဲဆိုတာ ရှင်းလင်းစေချင်ပါတယ် -
+- ဒေသတွင်းဖိုင်များနှင့် ဒေတာဘေ့စ်များကို ဝင်ရောက်အသုံးပြုနိုင်သည်
+- အဝေးရှိ API များသို့ ချိတ်ဆက်နိုင်သည်
+- တွက်ချက်မှုများ ပြုလုပ်နိုင်သည်
+- အခြားကိရိယာများနှင့် ဝန်ဆောင်မှုများနှင့် ပေါင်းစည်းနိုင်သည်
+- အပြန်အလှန်အသုံးပြုရန် user interface တစ်ခု ပေးနိုင်သည်
 
-MCP ဆာဗာတစ်ခုသည် ဥပမာအားဖြင့် -
+ကောင်းပါပြီ၊ ဆာဗာကို ဘာလုပ်စေနိုင်သည်ကို သိပြီဖြစ်၍ ကုဒ်စရေးကြပါစို့။
 
-- ဒေသန္တရ ဖိုင်များနှင့် ဒေတာဘေ့စ်များကို လှမ်းနိုင်သည်
-- ပြင်ပ API များနှင့် ချိတ်ဆက်နိုင်သည်
-- ကွက်ချက်တွက်ချက်မှုများ ဆောင်ရွက်နိုင်သည်
-- အခြား ကိရိယာများနှင့် ဝန်ဆောင်မှုများနှင့် ပေါင်းစပ်နိုင်သည်
-- အသုံးပြုသူ စကားဝိုင်း အင်တာဖေ့စ် ပံ့ပိုးနိုင်သည်
+## လေ့ကျင့်ခန်း: ဆာဗာတစ်ခု ဖန်တီးခြင်း
 
-ကောင်းပါပြီ၊ ယခု ဆာဗာကို ဘာလုပ်ခြင်လဲဆိုတာ သိပြီးနောက် ကုဒ်ရေးမှုကို စတင်လိုက်ကြစို့။
+ဘာသာစကားတစ်ခုကို ရွေးချယ်ပြီး အဆင့်တစ်ခုစီရှိ ၎င်း၏အပိုင်းကို လိုက်နာပါ။ ဆာဗာဖန်တီးရန်-
 
-## လေ့ကျင့်ခန်း: ဆာဗာ ဖန်တီးခြင်း
-
-ဆာဗာ ဖန်တီးလိုပါက အောက်ပါ လုပ်ဆောင်ချက်များကို လိုက်နာရမည် -
-
-- MCP SDK ကို တပ်ဆင်ပါ။
-- project တစ်ခု ဖန်တီးပြီး project ဖွဲ့စည်းပုံကို စီစဉ်ပါ။
-- ဆာဗာ ကုဒ်ကို ရေးသားပါ။
+- MCP SDK ကို ထည့်သွင်းပါ။
+- ပရောဂျက်တစ်ခု ဖန်တီးပြီး ၎င်း၏ဖွဲ့စည်းပုံကို ပြင်ဆင်ပါ။
+- ဆာဗာကုဒ်ကို ရေးသားပါ။
 - ဆာဗာကို စမ်းသပ်ပါ။
 
-### -1- project ဖန်တီးခြင်း
+### -၁- ပရောဂျက်ဖန်တီးခြင်း
 
 #### TypeScript
 
+ထည့်သွင်းထားပြီးသား [TypeScript ဖြေရှင်းချက်ကို](solution/typescript/README.md)အသုံးပြုပါ၊ သို့မဟုတ် ES module ပရောဂျက်အသစ်တစ်ခု ဖန်တီးပါ-
+
 ```sh
-# ပရောဂျက်ဖိုဒါဖန်တီး၍ npm ပရောဂျက်အား စတင်ဆောင်ရွက်ပါ
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# ပရောဂျက် ဖိုလ်ဒါ ဖန်တီးမယ်
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Visual Studio Code မှာ ဖိုလ်ဒါကို ဖွင့်ပါ - မတူညီတဲ့ IDE ကို သုံးနေပါက ဒီအဆင့်ကို ကျော်ပါ
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java အတွက် Spring Boot project ဖန်တီးပါ -
+Java အတွက် Spring Boot ပရောဂျက်တစ်ခု ဖန်တီးပါ-
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-zip ဖိုင်ကို ဖြုတ်ပါ -
+zip ဖိုင်ကို ဖြည်ပါ-
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# ရွေးချယ်ဖို့ မသုံးတော့တဲ့ စမ်းသပ်မှုကို ဖယ်ရှားပါ
-rm -rf src/test/java
 ```
 
-*pom.xml* ဖိုင်တွင် အောက်ပါ ပြည့်စုံသော ဖော်ပြချက်ကို ထည့်ပါ -
+အောက်ပါ ပြည့်စုံသောဖွဲ့စည်းမှုကို သင့် *pom.xml* ဖိုင်ထဲသို့ ထည့်ပါ-
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+ထည့်သွင်းထားပြီးသား နမူနာတွင် Spring Boot 4.1.2၊ Spring AI 2.1.0၊ MCP Java SDK
+2.2.0 နှင့် Java 25 ကို အသုံးပြုထားသည်။ snapshot သို့မဟုတ် milestone repository များ မလိုအပ်ပါ။
+
+ကိုယ်တိုင်ပါဝင်သော ခေတ်မီပရိုတိုကောကို ရွေးချယ်ပြီး ဤနေရာတွင် ဝန်ဆောင်မှုပေးပါ `/mcp`ကို
+*src/main/resources/application.properties*. သယ်ယူပို့ဆောင်ရေး၏
+မူလဆက်တင်ကို အားမကိုးပါနှင့်၊ အဟောင်း session အခြေပြု Streamable HTTP ပုံစံကိုလည်း အစားထိုးအသုံးမပြုပါနှင့်-
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+ဒေသတွင်း HTTP ဆာဗာအတွက် ထည့်သွင်းထားပြီးသား
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+ကို သင့်ပရောဂျက်ရှိ တူညီသော package လမ်းကြောင်းသို့ ကူးယူပါ။ ၎င်းသည် loopback ဝင်ရောက်မှုအတွက် Host နှင့် Origin ခေါင်းစီးများကို အတည်ပြုသည်။
+ဤဆာဗာသည် ဒေသတွင်းနမူနာတစ်ခုသာဖြစ်ပြီး လုံခြုံရေးကာကွယ်ထားသော အဝေးဖြန့်ချိမှု
+မဟုတ်ပါ။
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- မူလက်ဆောင်များ ထည့်သွင်းခြင်း
+### -၂- မှီခိုမှုများ ထည့်သွင်းခြင်း
 
-project ဖန်တီးပြီးနောက် မူလက်ဆောင်များ ထည့်ခြင်းဆီသို့ ရောက်ရှိပါပြီ -
+ပရောဂျက်ကို ဖန်တီးပြီးပြီဖြစ်သဖြင့် ယခု မှီခိုမှုများ ထည့်သွင်းကြပါစို့-
 
 #### TypeScript
 
-```sh
-# မတင်ထားသေးပါက TypeScript ကို ကမ္ဘာတစ်လွှား တပ်ဆင်ပါ
-npm install typescript -g
+Node.js 26.14.0 LTS ကို အသုံးပြုပါ။ အပိုင်းခွဲ SDK ကို ထည့်သွင်းပါ၊ အဟောင်း monolithic package ကို မသုံးပါနှင့်-
 
-# MCP SDK နှင့် schema စစ်ဆေးမှုအတွက် Zod ကို တပ်ဆင်ပါ
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# ဗာချွပ်ထည်ပတ်ဝန်းကျင်တစ်ခုထုတ်ပြီး လိုအပ်သောပစ္စည်းများကို 설치 ပြုလုပ်ပါ။
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS သို့မဟုတ် Linux တွင် ပတ်ဝန်းကျင်ကို ဖွင့်ရန် `source venv/bin/activate`
+အစား ထိုအမိန့်ကို အသုံးပြုပါ။
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- project ဖိုင်များ ဖန်တီးခြင်း
+### -၃- ပရောဂျက်ဖိုင်များ ဖန်တီးခြင်း
 
 #### TypeScript
 
-*package.json* ဖိုင်ကို ဖွင့်ပြီး အောက်ပါ အရာများဖြင့် အစားထိုးပါ၊ ဆာဗာကို ဖန်တီးခြင်းနှင့် ပြေးဆွဲခြင်းအတွက် လိုအပ်မှု ရှိရန် -
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-*tsconfig.json* ဖိုင်ကို အောက်ပါ အကြောင်းအရာနှင့် ဖန်တီးပါ -
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-ကိုးကားကုဒ်များ အတွက် ဖိုလ်ဒါ တစ်ခုဖန်တီးပါ -
-
-```sh
-mkdir src
-touch src/index.ts
-```
+အဆိုပါ [ဖြေရှင်းချက်ပက်ကေ့ချ်တွင်](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) ပြန်လည်ထုတ်လုပ်နိုင်သော lockfile နှင့် build script များ ပါဝင်သည်။ ၎င်း၏ `tsconfig.json`ကို အသုံးပြုပြီး `src/index.ts`ဖြင့် တည်ဆောက်ပါ `npm run build`.
 
 #### Python
 
-*server.py* ဖိုင်တစ်ခု ဖန်တီးပါ
-
-```sh
-touch server.py
-```
+အမည်ရှိသော ဖိုင်တစ်ခုကို ဖန်တီးပါ *server.py* သင်၏ တည်းဖြတ်ကိရိယာတွင်။
 
 #### .NET
 
-လိုအပ်သည့် NuGet package များကို တပ်ဆင်ပါ -
+လိုအပ်သော NuGet ပက်ကေ့ချ်များကို ထည့်သွင်းပါ (ဤသင်ခန်းစာတွင် .NET 10 SDK ကို အသုံးပြုသည်):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot project များအတွက် project ဖွဲ့စည်းပုံကို အလိုအလျောက် ဖန်တီးပေးသည်။
+Java Spring Boot ပရောဂျက်များအတွက် ပရောဂျက်ဖွဲ့စည်းပုံကို အလိုအလျောက် ဖန်တီးပေးသည်။
 
 #### Rust
 
-Rust မှာ `cargo init` ကုဒ်ကို run လုပ်တိုင်း အလိုအလျောက် *src/main.rs* ဖိုင် တစ်ခု ဖန်တီးပေးသည်။ ဖိုင်ကိုဖွင့်၍ ပုံမှန်ကုဒ်ကို ဖျက်ပါ။
+Rust တွင် *src/main.rs* ဖိုင်ကို သင်အမိန့်ကို လုပ်ဆောင်သည့်အခါ မူလအတိုင်း ဖန်တီးပေးသည် `cargo init`။ ဖိုင်ကိုဖွင့်ပြီး မူလကုဒ်ကို ဖျက်ပါ။
 
-### -4- ဆာဗာ ကုဒ်ရေးသားခြင်း
+### -၄- ဆာဗာကုဒ် ဖန်တီးခြင်း
 
 #### TypeScript
 
-*index.ts* ဖိုင် တစ်ခု ဖန်တီးပြီး အောက်ပါ ကုဒ်ရေးထည့်ပါ -
+ခေတ်မီဆာဗာနှင့် ဝန်ဆောင်မှုပေးသည့် entry ကို import လုပ်ပါ။ မှတ်ပုံတင်မှုများကို factory တစ်ခုတွင် ထည့်ပါ။ ဝန်ဆောင်မှုပေးသည့် entry က ရှာဖွေမှု၊ တောင်းဆိုချက်တစ်ခုချင်းစီဆိုင်ရာ မီတာဒေတာနှင့် wire ရလဒ်အကွက်များကို ထည့်ပေးသည်။
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// MCP ဆာဗာတစ်ခုတည်ဆောက်ပါ
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-ယခု သင်တွင် ဆာဗာ ရှိပြီး သို့သော် သိသမျှ မလုပ်ဆောင်သေးပါ၊ ကြစေလိုက်ပါ။
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# MCP ဆာဗာတစ်ခု ဖန်တီးပါ
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Java သို့မဟုတ် core ဆာဗာ စိတ်ကြိုက်အပိုင်း များ ဖန်တီးပါ။ ပထမဦးဆုံး main application class ကို ပြင်ဆင်ပါ -
+Java အတွက် အဓိကဆာဗာအစိတ်အပိုင်းများကို ဖန်တီးပါ။ ပထမဦးစွာ main application class ကို ပြင်ဆင်ပါ-
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-calculator service ဖိုင်ကို ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java* မှာ -
+calculator ဝန်ဆောင်မှုကို ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**ထုတ်လုပ်မှုအဆင်သင့် ဝန်ဆောင်မှုအတွက် ရွေးချယ်ဖွဲ့စည်းချက်များ -**
+<details>
+<summary>ရွေးချယ်နိုင်သော Java ရောဂါရှာဖွေရေးအစိတ်အပိုင်းများ</summary>
 
-startup configuration ကို ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java* မှာ -
+ဤထပ်တိုးမှုများသည် ထုတ်လုပ်မှုပတ်ဝန်းကျင်အတွက် ဆာဗာကို လုံခြုံစေမည်
+မဟုတ်ပါ။ အဝေးတွင် ဖြန့်ချိရန် ထပ်မံထိန်းချုပ်မှုများ လိုအပ်သည်။
+
+စတင်ချိန်ဖွဲ့စည်းမှုတစ်ခု ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-health controller ကို ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java* မှာ -
+ကျန်းမာရေးစစ်ဆေးရေး controller တစ်ခု ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-exception handler ကို ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java* မှာ -
+exception handler တစ်ခု ဖန်တီးပါ *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // ရယူသူများ
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-စိတ်ကြိုက် banner ဖိုင် *src/main/resources/banner.txt* သို့ ထည့်ပါ -
+စိတ်ကြိုက် banner တစ်ခု ဖန်တီးပါ *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-*src/main.rs* ဖိုင် အထိပ်တွင် အောက်ပါ ကုဒ်များ ထည့်ပါ။ ဤသည်သည် MCP ဆာဗာအတွက် လိုအပ်သော စာကြည့်တိုက်များနှင့် မော်ဂျူးများကို သွင်းယူသည်။
+အောက်ပါကုဒ်ကို *src/main.rs* ဖိုင်၏ အပေါ်ဆုံးတွင် ထည့်ပါ။ ၎င်းသည် သင့် MCP server အတွက် လိုအပ်သော စာကြည့်တိုက်များနှင့် မော်ဂျူးများကို တင်သွင်းပေးသည်။
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-calculator server သည် နံပါတ်နှစ်ခုကို ပေါင်းတင်နိုင်သော ရိုးရှင်းစနစ်ဖြစ်သည်။ calculator request ကို ကိုယ်စားပြုရန် struct တစ်ခု ဖန်တီးပါ။
+ဂဏန်းနှစ်လုံးကို ပေါင်းနိုင်သော ရိုးရှင်းသည့် calculator server တစ်ခုကို ဖန်တီးပါမည်။ Calculator request ကို ကိုယ်စားပြုရန် struct တစ်ခု ဖန်တီးကြပါစို့။
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-နောက်တစ်ခုမှာ calculator server ကို ကိုယ်စားပြု struct တစ်ခု ဖန်တီးပါ။ ဤ struct တွင် tool router ပါပြီး tool များ စာရင်းသွင်းရာတွင် အသုံးပြုသည်။
+ထို့နောက် calculator server ကို ကိုယ်စားပြုရန် struct တစ်ခု ဖန်တီးပါ။ ဤ struct တွင် tool များကို မှတ်ပုံတင်ရန် အသုံးပြုသည့် tool router ပါဝင်မည်ဖြစ်သည်။
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-ယခု `Calculator` struct ကို အသစ် ဖြစ်အောင်ဖန်တီး၍ ဆာဗာ handler ကို လုပ်ဆောင်မှုများ ပေးရန် အကောင်အထည်ဖော်နိုင်သည်။
+ယခု ကျွန်ုပ်တို့သည် `Calculator` struct ကို အကောင်အထည်ဖော်၍ server instance အသစ်တစ်ခု ဖန်တီးနိုင်ပြီး၊ server အချက်အလက်များ ပေးရန် server handler ကိုလည်း အကောင်အထည်ဖော်နိုင်သည်။
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-နောက်ဆုံးတွင် ဆာဗာ စတင်ပေးနိုင်ရန် main function ကို အကောင်အထည်ဖော်ရမည်။ ဤ function သည် `Calculator` struct instance ဖန်တီး၍ standard input/output ဖြင့် ပေးပို့ပါမည်။
+နောက်ဆုံးတွင် server ကို စတင်ရန် main function ကို အကောင်အထည်ဖော်ရမည်။ ဤ function သည် `Calculator` struct ၏ instance တစ်ခုကို ဖန်တီးပြီး standard input/output မှတစ်ဆင့် ၎င်းကို ဆောင်ရွက်ပေးမည်။
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-ယခု ဆာဗာသည် ယင်းအကြောင်းအရာ အခြေခံ ပြသနိုင်ပြီး နောက်တစ်ဆင့်တွင် ပေါင်းခြင်း လုပ်ငန်းကို ဆောင်ရွက်ရန် tool တစ်ခု ထည့်မည်။
+ယခု server သည် မိမိအကြောင်း အခြေခံအချက်အလက်များ ပေးရန် အသင့်ဖြစ်နေပါပြီ။ ထို့နောက် ပေါင်းခြင်းလုပ်ဆောင်ရန် tool တစ်ခု ထည့်ပါမည်။
 
-### -5- tool နှင့် resource ထည့်ခြင်း
+### -၅- Tool နှင့် resource တစ်ခု ထည့်ခြင်း
 
-အောက်ပါ ကုဒ်များ ထည့်၍ tool နှင့် resource တို့ကို ထည့်ပါ။
+အောက်ပါကုဒ်ကို ထည့်၍ tool နှင့် resource တစ်ခု ထည့်ပါ။
 
 #### TypeScript
 
+Factory အတွင်း schema အပြည့်အစုံပါသော tool တစ်ခုနှင့် resource template တစ်ခုကို မှတ်ပုံတင်ပါ။
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-သင့် tool သည် `a` နှင့် `b` ပါရာမီတာများ ယူပြီး အောက်ပါ ပုံစံဖြင့် တုံ့ပြန်ချက် ထုတ်ပေးသည် -
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-သင်၏ resource သည် "greeting" string မှတစ်ဆင့် ဝင်ရောက်နိုင်ပြီး `name` ပါရာမီတာယူသည့် tool နှင့် ဆင်တူ တုံ့ပြန်ချက်ဖြစ်သည် -
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Tool ရလဒ်များတွင် `content`ပါဝင်ပြီး၊ resource ရလဒ်များတွင် `contents`ပါဝင်သည်။ SDK သည် `resultType: "complete"` ကို wire boundary တွင် ထည့်ပေးသည်။
 
 #### Python
 
 ```python
-# ပေါင်းထည့်ရန်ကိရိယာတစ်ခု ထည့်ပါ
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# အလုပ်လုပ်နေသော မင်္ဂလာဆောင်မှု အရင်းအမြစ်ကို ထည့်ပါ
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-အထက်ဖော်ပြပါကုဒ်တွင် -
+အထက်ပါကုဒ်တွင် ကျွန်ုပ်တို့သည်-
 
-- `add` tool ကို ဖေါ်ပြထားပြီး `a` နှင့် `b` တန်ဖိုး INTEGER အဖြစ် သတ်မှတ်ထားသည်။
-- `greeting` resource ကို `name` ပါရာမီတာနဲ့ ဖန်တီးထားသည်။
+- ပါရာမီတာများကို လက်ခံသည့် `add` tool တစ်ခုကို သတ်မှတ်ခဲ့ပြီး `a` နှင့် `b`နှစ်ခုစလုံးသည် ကိန်းပြည့်များဖြစ်သည်။
+- ပါရာမီတာတစ်ခုကို လက်ခံသည့် `greeting` အမည်ရှိ resource တစ်ခုကို ဖန်တီးခဲ့ပြီး `name`.
 
 #### .NET
 
-Program.cs ဖိုင်ထဲတွင် ဤပိုင်းကို ထည့်ပါ -
+ဤကုဒ်ကို သင့် Program.cs ဖိုင်တွင် ထည့်ပါ။
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-ယခင် အဆင့်တွင် အဆိုပါ tool များကို ဖန်တီးပြီးပြီ။
+ယခင်အဆင့်တွင် tool များကို ဖန်တီးပြီးဖြစ်သည်။
 
 #### Rust
 
-`impl Calculator` block အတွင်း ထပ်မံ tool တစ်ခု ထည့်ပါ -
+အတွင်း tool အသစ်တစ်ခု ထည့်ပါ `impl Calculator` block:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- နောက်ဆုံးကုဒ်
+### -၆- နောက်ဆုံးကုဒ်
 
-ဆာဗာကို စတင်နိုင်ရန် ပြီးဆုံးကုဒ် အောက်ပါအတိုင်း ထည့်ပါ -
+Server စတင်နိုင်ရန် လိုအပ်သည့် နောက်ဆုံးကုဒ်ကို ထည့်ကြပါစို့။
 
 #### TypeScript
 
-```typescript
-// stdin တွင်မက်ဆေ့ခ်ျများကိုလက်ခံပြီး stdout တွင်မက်ဆေ့ခ်ျများပို့ခြင်းကိုစတင်ပါ။
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-ပြည့်စုံသော ကုဒ်မှာ -
+Legacy connection ကို လက်ဖြင့် ချိတ်ဆက်မည့်အစား factory ကို ဆောင်ရွက်ပေးပါ။ ပြီးပြည့်စုံသော `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// MCP ဆာဗာတစ်ခု ဖန်တီးပါ
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// အပိုဆော့ဖ်တစ် ခု ထည့်ပါ
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// အပြောင်းအလဲရှိသော မင်္ဂလာပါ စနစ် အရင်းအမြစ် ထည့်ပါ
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// stdin မှ စာမက်ဆေ့များ လက်ခံ၍ stdout မှ စာမက်ဆေ့များ ပို့ဆောင်မှုကို စတင်ပါ
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# MCP ဆာဗာ တစ်ခု ဖန်တီးပါ
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# ပေါင်းထည့်ရန် ကိရိယာ တစ်ခု ထည့်ပါ
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# ကွဲပြားသော ကြိုဆိုမှု အရင်းအမြစ် တစ်ခု ထည့်ပါ
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# အဓိက လုပ်ဆောင်မှု အပိုင်း - ဆာဗာကို လည်ပတ်ရန် လိုအပ်ပါသည်
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-အောက်ပါအကြောင်းအရာဖြင့် Program.cs ဖိုင်ကို ဖန်တီးပါ -
+အောက်ပါအကြောင်းအရာပါသော Program.cs ဖိုင်တစ်ခု ဖန်တီးပါ။
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-သင့် main application class ပြည့်စုံသည် အောက်ပါအတိုင်း ဖြစ်ရမည် -
+သင့်အပလီကေးရှင်း၏ main class အပြည့်အစုံသည် အောက်ပါအတိုင်း ဖြစ်သင့်သည်။
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust ဆာဗာအတွက် နောက်ဆုံးကုဒ်မှာ အောက်ပါအတိုင်း ဖြစ်ရမည် -
+Rust server အတွက် နောက်ဆုံးကုဒ်သည် အောက်ပါအတိုင်း ဖြစ်သင့်သည်။
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- ဆာဗာ စမ်းသပ်ခြင်း
+### -၇- Server ကို စမ်းသပ်ခြင်း
 
-အောက်ပါ command ဖြင့် ဆာဗာကို စတင်ပါ -
+အောက်ပါ command ဖြင့် server ကို စတင်ပါ။
 
 #### TypeScript
+
+Client နှင့် မချိတ်ဆက်မီ build လုပ်ပါ။
 
 ```sh
 npm run build
 ```
+
+`npm start` သည် stdin မှ JSON-RPC ကို စောင့်ဆိုင်းသည်။ ပုံမှန်အားဖြင့် client သို့မဟုတ် Inspector က ဤ process ကို ကိုယ်တိုင် စတင်ပေးသည်။
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> MCP Inspector ကို အသုံးပြုရန် `mcp dev server.py` ကို အသုံးပြုပါ။ ၎င်းသည် Inspector ကို အလိုအလျောက် စတင်ကာ လိုအပ်သော proxy session token ကို ပေးမှတ်ပေးသည်။ `mcp run server.py` ကို အသုံးပြုသောအခါတွင် သင်သည် လက်ဖြင့် Inspector ကို စတင်၍ ချိတ်ဆက်မှု တပ်ဆင်ရမည် ဖြစ်သည်။
+Server သည် stdio မှတစ်ဆင့် client ကို စောင့်ဆိုင်းသည်။
+ကို မစတင်မီ Ctrl+C ဖြင့် ၎င်းကို ရပ်ပါ။ Inspector သည် ၎င်း၏ကိုယ်ပိုင် server process ကို စတင်ပေးသည်။
 
 #### .NET
 
-သင်၏ project directory တွင် ရှိကြောင်း အတည်ပြုပါ -
+Project လမ်းညွှန်မှ-
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,119 +1183,120 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-ဆာဗာကို ဖော်မက်လုပ်ရန်နှင့် ပြေးရန် အောက်ပါ command များကို run ပါ -
+Server ကို format လုပ်ပြီး run ရန် အောက်ပါ command များကို အသုံးပြုပါ။
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- inspector ဖြင့် ပြေးပါ
+### -၈- Inspector ကို အသုံးပြု၍ လုပ်ဆောင်ခြင်း
 
-Inspector သည် သင့်ဆာဗာကို စတင်ရန် နှင့် အလုပ်လုပ်မှုကို စမ်းသပ်ရန် အထောက်အကူ ပေးသော ကိရိယာကောင်းဖြစ်သည်။ စတင်လော့စဉ်းစားကြပါစို့ -
+Inspector သည် သင့် server ကို စတင်ပေးနိုင်ပြီး အလုပ်လုပ်ပုံကို စမ်းသပ်ရန် ၎င်းနှင့် အပြန်အလှန် လုပ်ဆောင်နိုင်စေသည့် အသုံးဝင်သော tool တစ်ခုဖြစ်သည်။ စတင်ကြပါစို့။
 
 > [!NOTE]
-> "command" ဘာသာရပ်အတွင်း၌ သင့်ရဲ့ runtime ဖြင့် ဆာဗာကို ပြေးစေသည့် ကွန်မန်ကို ထည့်သွင်းထားသည့်အတွက် ဖွဲ့စည်းမှု အနည်းငယ်ကွဲပြားနိုင်ပါသည်။
+> သင့် runtime အတွက် server ကို run ရန် command ပါဝင်သောကြောင့် "command" အကွက်တွင် ပြထားသည့်အရာသည် ကွဲပြားနိုင်သည်/
 
 #### TypeScript
 
+ခေတ်မီ discovery ဖွင့်ထားသော Inspector 2.18.0 ကို run ပါ။
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-သို့မဟုတ် *package.json* ထဲတွင် `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ဆိုပြီး ထည့်သွင်း၍ နောက်တစ်ချက် `npm run inspector` ကို 실행ပါ။
+Protocol ခေတ်ကို **modern** ကိုလည်း Inspector UI တွင် ရွေးပါ။ Client တစ်ခုသည် `2026-07-28`ကို သတ်မှတ်ထားရမည်။ SDK client ၏ မူလတန်ဖိုးမှာ legacy ဖြစ်သည်။
 
 #### Python
 
-Python သည် Node.js ကိရိယာဖြစ်သည့် inspector ကို wrapping လုပ်ထားသည်။ အောက်ပါအတိုင်း သုံးနိုင်ပါသည် -
+ပါဝင်သည့် လမ်းညွှန်မှ `server.py`၊ သတ်မှတ်ထားသော Inspector ကို စတင်ပါ။
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-သို့သော်၊ ၎င်းသည် tool ပေါ်တွင်ရရှိနိုင်သည့် method များအားလုံးကို အကောင်အထည်မပြုသဖြစ်၍ သင်သည် အောက်ပါအတိုင်း Node.js tool ကို တိုက်ရိုက် run ပြုလုပ်ရန် အကြံပြုပါသည်။
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-သင်သည် script များကို ရေးထိုးရန် command များနှင့် argument များကို ပြင်ဆင်ခွင့်ပြုသော tool သို့မဟုတ် IDE ကို အသုံးပြုလျှင်၊
-`Command` field တွင် `python` ကို နှင့် `Arguments` တွင် `server.py` ကို သတ်မှတ်ရန်သေချာစေရန် လိုအပ်သည်။ ၎င်းသည် script ကို မှန်ကန်စွာ run ပြုလုပ်ရန် အာမခံသည်။
+Script များကို run ရန် command နှင့် argument များ သတ်မှတ်နိုင်သည့် tool သို့မဟုတ် IDE ကို အသုံးပြုပါက၊ 
+သတ်မှတ်ရန် `python` အကွက်တွင် `Command` နှင့် `server.py` အဖြစ် `Arguments`သတ်မှတ်ပါ။ ၎င်းက script ကို မှန်ကန်စွာ run စေသည်။
 
 #### .NET
 
-သင်၏ project directory ထဲတွင် ရှိနေကြောင်း သေချာပါစေ။
+Project လမ်းညွှန်မှ-
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-သင်၏ calculator server သည် chạy နေကြောင်း သေချာပါစေ
-Inspector ကို run ပြုလုပ်ပါ။
+သင့် calculator server အလုပ်လုပ်နေကြောင်း သေချာစေပြီးနောက် Inspector ကို စတင်ပါ။
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Inspector web interface တွင်
+Inspector ဝဘ်အင်တာဖေ့စ်တွင်-
 
-1. "SSE" ကို transport type အဖြစ် ရွေးချယ်ပါ
-2. URL ကို `http://localhost:8080/sse` ဟု သတ်မှတ်ပါ
+1. သယ်ယူပို့ဆောင်မှုအမျိုးအစားအဖြစ် "Streamable HTTP" ကို ရွေးပါ
+2. URL ကို အောက်ပါအတိုင်း သတ်မှတ်ပါ- `http://127.0.0.1:8080/mcp`
 3. "Connect" ကို နှိပ်ပါ
 
-![Connect](../../../../translated_images/my/tool.163d33e3ee307e20.webp)
+အောက်ပါ Inspector 0.10.2 အဟောင်း၏ screenshot တွင် tool ရလဒ်တစ်ခုကို ပြထားသည်။ ၎င်း
+သည် ယခုအသုံးပြုနေသော Java စနစ်ထည့်သွင်းမှု မဟုတ်ဘဲ ဖယ်ရှားသတ်မှတ်ထားသော HTTP+SSE သယ်ယူပို့ဆောင်မှုကို ပြထားသည်။
 
-**သင်သည် ယခု server နှင့် ချိတ်ဆက်ပြီးဖြစ်သည်**
-**Java server စမ်းသပ်ခြင်း အပိုင်း ပြီးစီးပါပြီ**
+![Legacy HTTP+SSE မှတစ်ဆင့် divide ရလဒ်ကို ပြသထားသော Inspector 0.10.2။](../../../../translated_images/my/tool.163d33e3ee307e20.webp)
 
-နောက်ကွေးအပိုင်းသည် server နှင့် ဆက်ဆံခြင်းအကြောင်းဖြစ်သည်။
+ထို့နောက် server နှင့် အပြန်အလှန် လုပ်ဆောင်ပါ။
 
-သင်သည် အောက်ပါ user interface ကို မြင်ရမည်။
+နောက် screenshot နှစ်ခုတွင် မတူညီသော stdio server ဖြင့် Inspector 0.8.0 ကို ပြထားသည်။
+၎င်းတို့သည် ချိတ်ဆက်မှုအခြေအနေကိုသာ ဖော်ပြပြီး Java စနစ်ထည့်သွင်းမှု သို့မဟုတ်
+လက်ရှိ Inspector အပြင်အဆင်ကို မဖော်ပြပါ။
 
-![Connect](../../../../translated_images/my/connect.141db0b2bd05f096.webp)
+![ချိတ်ဆက်မှုဖြတ်ထားသော stdio server နှင့် Connect ခလုတ်ကို ပြထားသော Inspector 0.8.0။](../../../../translated_images/my/connect.141db0b2bd05f096.webp)
 
-1. Connect ခလုတ်ကို ရွေးပြီး server နှင့် ချိတ်ဆက်ပါ
-  သင်သည် server နှင့် ချိတ်ဆက်ပြီးသောအခါ အောက်ပါအတိုင်း မြင်ရပါမည်။
+1. Server သို့ ချိတ်ဆက်ပါ။ အောက်ပါ screenshot အဟောင်းတွင် အစိမ်းရောင်
+   **ချိတ်ဆက်ထားသည်** အညွှန်းကို ပြထားသည်။
 
-  ![Connected](../../../../translated_images/my/connected.73d1e042c24075d3.webp)
+   ![ချိတ်ဆက်ထားသော stdio server နှင့် အစိမ်းရောင် Connected အညွှန်းကို ပြထားသော Inspector 0.8.0။](../../../../translated_images/my/connected.73d1e042c24075d3.webp)
 
-1. "Tools" နှင့် "listTools" ကို ရွေးပါ၊ "Add" စကားလုံးကို မြင်ရမည်၊ "Add" ကို ရွေးပြီး parameter တန်ဖိုးများကို ဖြည့်ပါ။
+1. ကို ရွေးပြီး **Tools**, ကို ရွေးချယ်ရန် tool စာရင်းကို ပြသကာ `add`ပါရာမီတာတန်ဖိုးများကို ဖြည့်ပါ။
 
-  တုံ့ပြန်ချက်ကို အောက်ပါအတိုင်း မြင်ရမည်၊ ၎င်းမှာ "add" tool ၏ ရလဒ် ဖြစ်ပါသည်။
+   အောက်ပါ stdio screenshot အဟောင်းတွင် `add` ရလဒ်ကို ပြထားသည်-
 
-  ![Result of running add](../../../../translated_images/my/ran-tool.a5a6ee878c1369ec.webp)
+   ![ပေါင်းရန် ထည့်သွင်းတန်ဖိုး 7 နှင့် 9၊ ရလဒ် 16 ကို ပြထားသော Inspector 0.8.0။](../../../../translated_images/my/ran-tool.a5a6ee878c1369ec.webp)
 
-ပါးတိုး၊ သင်သည် သင်၏ ပထမဆုံး server ကို တည်ဆောက်ပြီး run ပြုလုပ်နိုင်ပြီဖြစ်သည်!
+ဂုဏ်ယူပါတယ်၊ သင်၏ ပထမဆုံး server ကို ဖန်တီးပြီး run နိုင်ခဲ့ပါပြီ!
 
 #### Rust
 
 MCP Inspector CLI ဖြင့် Rust server ကို run ရန် အောက်ပါ command ကို အသုံးပြုပါ။
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### တရားဝင် SDK များ
 
-MCP သည် ဘာသာစကား အမျိုးအစားစုံအတွက် တရားဝင် SDK များကို ပံ့ပိုးပေးသည်။
+MCP တွင် ဘာသာစကားအမျိုးမျိုးအတွက် တရားဝင် SDK များ ရှိသည်-
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft နှင့် ပူးပေါင်းထိန်းသိမ်း
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI နှင့် ပူးပေါင်းထိန်းသိမ်း
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft နှင့် ပူးပေါင်း၍ ထိန်းသိမ်းထားသည်
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI နှင့် ပူးပေါင်း၍ ထိန်းသိမ်းထားသည်
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - တရားဝင် TypeScript အကောင်အထည်ဖော်မှု
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - တရားဝင် Python အကောင်အထည်ဖော်မှု
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - တရားဝင် Kotlin အကောင်အထည်ဖော်မှု
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI နှင့် ပူးပေါင်းထိန်းသိမ်း
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI နှင့် ပူးပေါင်း၍ ထိန်းသိမ်းထားသည်
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - တရားဝင် Rust အကောင်အထည်ဖော်မှု
 
-## အထွေထွေ သတိပြုစရာများ
+## အဓိက မှတ်သားရန်အချက်များ
 
-- MCP ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင် တည်ဆောက်ခြင်းသည် ဘာသာစကားပေါ်မူတည်သော SDK များဖြင့် မလွယ်ကူတော့ပါ။
-- MCP servers တည်ဆောက်ခြင်းသည် ရှင်းလင်းသေချာသော schemas များဖြင့် tools များ တည်ဆောက်၍ မှတ်ပုံတင်ခြင်း ဖြစ်သည်။
-- စမ်းသပ်ခြင်းနှင့် debugging သည် MCP အကောင်အထည်ဖော်မှုများအတွက် ယုံကြည်စိတ်ချရမှုရှိစေရန် အရေးကြီးသည်။
+- ဘာသာစကားအလိုက် SDK များဖြင့် MCP ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို အလွယ်တကူ စနစ်ထည့်သွင်းနိုင်သည်
+- MCP server များ တည်ဆောက်ရာတွင် ရှင်းလင်းသော schema များဖြင့် tool များကို ဖန်တီး၍ မှတ်ပုံတင်ရသည်
+- ယုံကြည်စိတ်ချရသော MCP အကောင်အထည်ဖော်မှုများအတွက် စမ်းသပ်ခြင်းနှင့် အမှားရှာခြင်းသည် မရှိမဖြစ်လိုအပ်သည်
+
+## နားလည်မှုကို စစ်ဆေးပါ
+
+Client တစ်ခုက server tool ကို ခေါ်သည့်အခါ ဘာဖြစ်သနည်း။ Server သည် tool
+handler ကို လုပ်ဆောင်ပြီး ရလဒ်ကို client သို့ ပြန်ပေးသည်။ ဘေးကင်းသော handler တစ်ခုသည်
+၎င်း၏ ထည့်သွင်းတန်ဖိုးများကို စစ်ဆေးအတည်ပြုရမည်။
 
 ## နမူနာများ
 
@@ -1358,28 +1307,26 @@ MCP သည် ဘာသာစကား အမျိုးအစားစုံ�
 - [Python Calculator](../../../../03-GettingStarted/samples/python)
 - [Rust Calculator](../../../../03-GettingStarted/samples/rust)
 
-## အလုပ်အပ်
+## လေ့ကျင့်ခန်း
 
-သင်ကြိုက်နှစ်သက်သည့် tool ဖြင့် ရိုးရိုး MCP server တစ်ခု ဖန်တီးပါ။
+သင်နှစ်သက်ရာ tool ပါဝင်သည့် ရိုးရှင်းသော MCP server တစ်ခု ဖန်တီးပါ-
 
-1. သင်၏ ရွေးချယ်ထားသော ဘာသာစကား (.NET, Java, Python, TypeScript, သို့မဟုတ် Rust) ဖြင့် tool ကို အကောင်အထည်ဖော်ပါ။
-2. ထည့်သွင်းမည့် parameter များနှင့် ပြန်လည်ထုတ်ပေးမည့် တန်ဖိုးများကို သတ်မှတ်ပါ။
-3. Server ပြေးနေသည်ဟု အာမခံရန် inspector tool ကို run ပြုလုပ်ပါ။
-4. ကွဲပြားသော input များဖြင့် အကောင်အထည်ဖော်မှုကို စမ်းသပ်ပါ။
+1. သင်နှစ်သက်ရာ ဘာသာစကားဖြင့် tool ကို အကောင်အထည်ဖော်ပါ (.NET၊ Java၊ Python၊ TypeScript သို့မဟုတ် Rust).
+2. ထည့်သွင်းပါရာမီတာများနှင့် ပြန်ပေးမည့်တန်ဖိုးများကို သတ်မှတ်ပါ။
+3. Server သည် ရည်ရွယ်ထားသည့်အတိုင်း အလုပ်လုပ်ကြောင်း သေချာစေရန် inspector tool ကို run ပါ။
+4. အမျိုးမျိုးသော ထည့်သွင်းတန်ဖိုးများဖြင့် အကောင်အထည်ဖော်မှုကို စမ်းသပ်ပါ။
 
-## ဖြေရှင်းချက်
+## အဖြေ
 
-[Solution](./solution/README.md)
+[အဖြေ](./solution/README.md)
 
-## ထပ်ဆင့္ အရင်းအမြစ်များ
+## ထပ်ဆောင်းရင်းမြစ်များ
 
-- [Azure တွင် Model Context Protocol ကို အသုံးပြု၍ Agents ပြုလုပ်ခြင်း](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Azure Container Apps (Node.js/TypeScript/JavaScript) ဖြင့် Remote MCP ](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Azure တွင် Model Context Protocol ကို အသုံးပြု၍ Agent များ တည်ဆောက်ခြင်း](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## နောက်တစ်ဆင့်
 
-နောက်တစ်ခု - [MCP Clients ဖြင့် စတင်အသုံးပြုခြင်း](../02-client/README.md)
+နောက်တစ်ခု- [MCP Client များနှင့် စတင်အသုံးပြုခြင်း](../02-client/README.md)
 
 ---
 

@@ -1,716 +1,861 @@
-# Konsep Teras MCP: Menguasai Protokol Konteks Model untuk Integrasi AI
+# Konsep teras MCP: hos, klien dan pelayan
+
+**Sebelumnya:** [Pengenalan kepada MCP](../00-Introduction/README.md) ·
+**Seterusnya:** [Semakan 2026-07-28](./mcp-2026-07-28.md)
+
+Pelajaran ini berdasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![Konsep Teras MCP](../../../translated_images/ms/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-_(Klik imej di atas untuk menonton video pelajaran ini)_
+Pilih imej di atas untuk menonton video pelajaran pilihan. Video itu mungkin memaparkan
+semakan protokol yang lebih awal; gunakan pelajaran ini untuk model permintaan semasa.
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) adalah rangka kerja berstandard yang berkuasa yang mengoptimumkan komunikasi antara Large Language Models (LLM) dan alat luaran, aplikasi, serta sumber data. 
-Panduan ini akan membawa anda meneroka konsep teras MCP. Anda akan mempelajari mengenai seni bina klien-pelayan, komponen penting, mekanisme komunikasi, dan amalan terbaik pelaksanaan.
+Protokol [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+menyediakan cara standard untuk aplikasi menyambung kepada alat luaran dan
+data. Model bahasa besar (LLM) mungkin mencadangkan penggunaan alat, tetapi
+aplikasi yang menentukan sama ada permintaan dihantar dan perkara yang dikongsi.
 
-- **Persetujuan Pengguna Secara Eksplisit**: Semua akses data dan operasi memerlukan kelulusan eksplisit pengguna sebelum dijalankan. Pengguna mesti memahami dengan jelas data apa yang akan diakses dan tindakan apa yang akan dilakukan, dengan kawalan terperinci ke atas kebenaran dan kuasa.
+**Prasyarat:** Baca [pengenalan](../00-Introduction/README.md). Tiada
+persekitaran pengaturcaraan, akaun atau pengalaman MCP terdahulu diperlukan untuk
+latihan konseptual ini.
 
-- **Perlindungan Privasi Data**: Data pengguna hanya didedahkan dengan persetujuan eksplisit dan mesti dilindungi oleh kawalan akses yang kukuh sepanjang kitaran interaksi. Pelaksanaan mesti menghalang penghantaran data yang tidak sah dan mengekalkan sempadan privasi yang ketat.
+**Anggaran masa:** 20–40 minit, tidak termasuk persediaan dan muat turun. Baca
+seni bina, primitif pelayan, aliran maklumat dan perkara penting, kemudian
+lengkapkan latihan. Butiran protokol dan kod khusus bahasa ialah
+bahan rujukan pilihan; kembali kepadanya selepas pelajaran pelayan pertama.
 
-- **Keselamatan Pelaksanaan Alat**: Setiap panggilan alat memerlukan persetujuan pengguna yang jelas dengan pemahaman fungsi alat, parameter, dan impak berpotensi. Sempadan keselamatan yang kukuh mesti menghalang pelaksanaan alat yang tidak diingini, tidak selamat, atau berniat jahat.
+## Istilah yang perlu diketahui
 
-- **Keselamatan Lapisan Penghantaran**: Semua saluran komunikasi harus menggunakan penyulitan dan mekanisme pengesahan yang sesuai. Sambungan jauh harus melaksanakan protokol penghantaran yang selamat dan pengurusan kelayakan yang betul.
+- **Protokol:** peraturan yang dipersetujui untuk bertukar-tukar mesej.
+- **Hos:** aplikasi yang anda gunakan. Kliennya **klien** menghantar mesej MCP kepada
+  **pelayan**, program yang menyediakan keupayaan.
+- **Pengangkutan:** cara mesej dihantar. Input/output standard (stdio) menyambungkan
+  proses setempat; Streamable HTTP menghantar mesej melalui HTTP.
+- **JSON-RPC:** format untuk permintaan dan respons yang ditulis dalam JSON. Skema
+  **skema** menerangkan bentuk dan kekangan data seperti input alat.
+- **Keupayaan:** ciri yang disokong. **Penemuan** membolehkan klien mengetahui perkara yang disokong oleh
+  pelayan; URI **URI** ialah pengecam bagi sumber.
+- **Permintaan berbilang perjalanan pergi balik (MRTR):** permintaan yang pelayannya memulangkan hasil yang
+  memerlukan input dan klien boleh mencuba semula dengan input yang diminta.
 
-#### Garis Panduan Pelaksanaan:
+## Objektif pembelajaran utama
 
-- **Pengurusan Kebenaran**: Laksanakan sistem kebenaran terperinci yang membenarkan pengguna mengawal pelayan, alat, dan sumber mana yang boleh diakses
-- **Pengesahan & Kebenaran**: Gunakan kaedah pengesahan yang selamat (OAuth, kunci API) dengan pengurusan token dan tamat tempoh yang betul  
-- **Pengesahan Input**: Sahkan semua parameter dan input data mengikut skema yang ditetapkan untuk mengelakkan serangan suntikan
-- **Log Audit**: Simpan log komprehensif semua operasi untuk pemantauan keselamatan dan pematuhan
-
-## Gambaran Keseluruhan
-
-Pelajaran ini meneroka seni bina dan komponen asas yang membentuk ekosistem Model Context Protocol (MCP). Anda akan mempelajari seni bina klien-pelayan, komponen utama, dan mekanisme komunikasi yang menggerakkan interaksi MCP.
-
-## Objektif Pembelajaran Utama
-
-Pada akhir pelajaran ini, anda akan:
+Pada akhir pelajaran ini, anda akan dapat:
 
 - Memahami seni bina klien-pelayan MCP.
-- Mengenal pasti peranan dan tanggungjawab Hos, Klien, dan Pelayan.
-- Menganalisis ciri utama yang menjadikan MCP lapisan integrasi yang fleksibel.
-- Mempelajari bagaimana aliran maklumat dalam ekosistem MCP.
-- Mendapatkan pandangan praktikal melalui contoh kod dalam .NET, Java, Python, dan JavaScript.
+- Mengenal pasti peranan dan tanggungjawab Hos, Klien dan Pelayan.
+- Menganalisis ciri teras yang menjadikan MCP lapisan penyepaduan yang fleksibel.
+- Mempelajari aliran maklumat dalam ekosistem MCP.
+- Menerangkan permintaan alat yang selamat dan menguji pemahaman anda dengan contoh.
 
-## Seni Bina MCP: Tinjauan Mendalam
+## Seni bina MCP: tinjauan lebih mendalam
 
-Ekosistem MCP dibina pada model klien-pelayan. Struktur modular ini membolehkan aplikasi AI berinteraksi dengan alat, pangkalan data, API, dan sumber kontekstual dengan cekap. Mari kita pecahkan seni bina ini kepada komponen terasnya.
+Ekosistem MCP dibina berasaskan model klien-pelayan. Struktur modular ini membolehkan aplikasi AI berinteraksi dengan alat, pangkalan data, API dan sumber kontekstual dengan cekap. Mari kita huraikan seni bina ini kepada komponen terasnya.
 
-Pada terasnya, MCP mengikuti seni bina klien-pelayan di mana aplikasi hos boleh menyambung ke beberapa pelayan:
+Pada asasnya, MCP mengikuti seni bina klien-pelayan yang membolehkan aplikasi hos bersambung kepada berbilang pelayan:
 
 ```mermaid
 flowchart LR
-    subgraph "Komputer Anda"
-        Host["Hos dengan MCP (Visual Studio, VS Code, IDE, Alat)"]
-        S1["Pelayan MCP A"]
-        S2["Pelayan MCP B"]
-        S3["Pelayan MCP C"]
-        Host <-->|"Protokol MCP"| S1
-        Host <-->|"Protokol MCP"| S2
-        Host <-->|"Protokol MCP"| S3
-        S1 <--> D1[("Lokal\Sumber Data A")]
-        S2 <--> D2[("Lokal\Sumber Data B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"API Web"| D3[("Jauh\Perkhidmatan")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **Hos MCP**: Program seperti VSCode, Claude Desktop, IDE, atau alat AI yang ingin mengakses data melalui MCP
-- **Klien MCP**: Klien protokol yang mengekalkan sambungan 1:1 dengan pelayan
-- **Pelayan MCP**: Program ringan yang masing-masing mendedahkan kebolehan tertentu melalui Model Context Protocol yang distandardkan
-- **Sumber Data Tempatan**: Fail komputer, pangkalan data, dan perkhidmatan yang boleh diakses dengan selamat oleh pelayan MCP
-- **Perkhidmatan Jauh**: Sistem luaran yang tersedia melalui internet yang boleh disambungkan oleh pelayan MCP melalui API.
+- **Hos MCP**: Program seperti VSCode, Claude Desktop, IDE atau alat AI yang ingin mengakses data melalui MCP
+- **Klien MCP**: Komponen protokol yang mengekalkan satu hubungan logik
+  dengan pelayan; permintaan MCP `2026-07-28` tidak bergantung pada satu sambungan atau sesi
+  berterusan
+- **Pelayan MCP**: Program ringan yang setiap satunya mendedahkan keupayaan tertentu melalui Model Context Protocol yang distandardkan
+- **Sumber Data Setempat**: Fail, pangkalan data dan perkhidmatan komputer anda yang boleh diakses dengan selamat oleh pelayan MCP
+- **Perkhidmatan Jauh**: Sistem luaran yang tersedia melalui internet dan boleh disambungkan oleh pelayan MCP melalui API.
 
-Protokol MCP adalah standard yang berkembang menggunakan versi berasaskan tarikh (format YYYY-MM-DD). Versi protokol semasa ialah **2025-11-25**. Anda boleh melihat kemas kini terkini pada [spesifikasi protokol](https://modelcontextprotocol.io/specification/2025-11-25/)
+Spesifikasi MCP ialah piawaian yang terus berkembang dan menggunakan penentuan versi berasaskan tarikh
+(format YYYY-MM-DD). Versi protokol stabil semasa ialah **2026-07-28**
+(disemak pada 3 Disember 2026). Lihat
+[spesifikasi protokol 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Melihat ke hadapan:** calon pelepasan untuk versi spesifikasi seterusnya, **2026-07-28**, telah diumumkan pada Mei 2026 dan dijadualkan dilancarkan pada 28 Julai 2026. Ia menjadikan protokol tanpa status pada lapisan pengangkutan (menghapuskan jabat tangan `initialize` dan ID sesi), memformalkan rangka kerja Sambungan, dan menghentikan Roots, Sampling, dan Logging demi corak yang lebih baru. Lihat [Apa Yang Berubah dalam MCP: Calon Pelepasan 2026-07-28](./mcp-2026-07-28-release-candidate.md) untuk pecahan penuh.
+> **Keluaran semasa:** MCP `2026-07-28` menjadikan protokol tanpa keadaan pada
+> lapisan pengangkutan dengan membuang `initialize` jabat tangan dan
+> ID sesi peringkat protokol. Ia juga memformalkan rangka kerja Extensions dan menamatkan penggunaan
+> Roots, Sampling dan Logging demi corak yang lebih baharu. Lihat
+> [Perubahan dalam MCP: Spesifikasi 2026-07-28](./mcp-2026-07-28.md)
+> untuk penjelasan dan panduan migrasi. Contoh kod pilihan di bawah
+> menyasarkan `2026-07-28`; pelajaran keluaran itu melabelkan perbandingan sejarahnya.
 
 ### 1. Hos
 
-Dalam Model Context Protocol (MCP), **Hos** adalah aplikasi AI yang berfungsi sebagai antara muka utama di mana pengguna berinteraksi dengan protokol. Hos menyelaras dan mengurus sambungan kepada beberapa pelayan MCP dengan mencipta klien MCP khusus untuk setiap sambungan pelayan. Contoh Hos termasuk:
+Dalam Model Context Protocol (MCP), **Hos** ialah aplikasi AI yang menjadi antara muka utama pengguna untuk berinteraksi dengan protokol. Hos menyelaraskan berbilang pelayan MCP melalui klien khusus, dengan satu hubungan klien logik bagi setiap pelayan. Contoh Hos termasuk:
 
 - **Aplikasi AI**: Claude Desktop, Visual Studio Code, Claude Code
-- **Persekitaran Pembangunan**: IDE dan penyunting kod dengan integrasi MCP  
-- **Aplikasi Khusus**: Ejen dan alat AI yang dibina khas
+- **Persekitaran Pembangunan**: IDE dan penyunting kod dengan penyepaduan MCP  
+- **Aplikasi Tersuai**: Ejen dan alat AI yang dibina khusus
 
-**Hos** adalah aplikasi yang menyelaras interaksi model AI. Mereka:
+**Hos** ialah aplikasi yang menyelaraskan interaksi model AI. Hos:
 
-- **Mengorkestrakan Model AI**: Melaksanakan atau berinteraksi dengan LLM untuk menjana respons dan menyelaras aliran kerja AI
-- **Mengurus Sambungan Klien**: Mencipta dan mengekalkan satu klien MCP bagi setiap sambungan pelayan MCP
-- **Mengawal Antara Muka Pengguna**: Mengendalikan aliran perbualan, interaksi pengguna, dan penyampaian respons  
-- **Menguatkuasakan Keselamatan**: Mengawal kebenaran, kekangan keselamatan, dan pengesahan
+- **Menyelaraskan Model AI**: Melaksanakan atau berinteraksi dengan LLM untuk menjana respons dan menyelaraskan aliran kerja AI
+- **Mengurus Hubungan Klien**: Mewujudkan dan mengurus satu klien MCP bagi setiap
+  pelayan yang digunakan oleh hos
+- **Mengawal Antara Muka Pengguna**: Mengendalikan aliran perbualan, interaksi pengguna dan persembahan respons  
+- **Menguatkuasakan Keselamatan**: Mengawal kebenaran, kekangan keselamatan dan pengesahan
 - **Mengendalikan Persetujuan Pengguna**: Mengurus kelulusan pengguna untuk perkongsian data dan pelaksanaan alat
-
 
 ### 2. Klien
 
-**Klien** adalah komponen penting yang mengekalkan sambungan khusus satu-ke-satu antara Hos dan pelayan MCP. Setiap klien MCP dihasilkan oleh Hos untuk menyambung ke pelayan MCP tertentu, memastikan saluran komunikasi yang teratur dan selamat. Beberapa klien membolehkan Hos menyambung ke beberapa pelayan secara serentak.
+**Klien** ialah komponen protokol yang dicipta oleh hos untuk
+pelayan MCP tertentu. Ini ialah hubungan logik satu dengan satu, bukannya keperluan untuk
+sambungan rangkaian yang berterusan. Dalam MCP `2026-07-28`, setiap permintaan
+berdiri sendiri dan boleh dikendalikan oleh mana-mana tika pelayan.
 
-**Klien** adalah komponen penyambung dalam aplikasi hos. Mereka:
+**Klien** ialah komponen penyambung dalam aplikasi hos. Klien:
 
-- **Komunikasi Protokol**: Menghantar permintaan JSON-RPC 2.0 kepada pelayan dengan arahan dan stimuli
-- **Perundingan Kebolehan**: Rundingan ciri yang disokong dan versi protokol dengan pelayan semasa inisialisasi
-- **Pelaksanaan Alat**: Mengurus permintaan pelaksanaan alat daripada model dan memproses respons
-- **Kemas Kini Masa Nyata**: Mengendalikan notifikasi dan kemas kini masa nyata daripada pelayan
-- **Pemprosesan Respons**: Memproses dan memformat respons pelayan untuk dipaparkan kepada pengguna
+- **Komunikasi Protokol**: Menghantar permintaan JSON-RPC 2.0 seperti `tools/call`, `resources/read`, dan `prompts/get`; mesej sembang pengguna bukanlah permintaan MCP
+- **Penemuan Keupayaan**: Menggunakan `server/discover` untuk mengetahui versi
+  protokol, keupayaan dan sambungan yang disokong oleh pelayan
+- **Pelaksanaan Alat**: Menghantar panggilan alat yang dibenarkan oleh hos dan memulangkan hasilnya kepada hos
+- **Kemas Kini Masa Nyata**: Memilih untuk menerima pemberitahuan perubahan yang disokong menggunakan `subscriptions/listen`
+- **Pemprosesan Respons**: Menyahkod hasil protokol; hos menentukan perkara yang sampai kepada model dan antara muka pengguna
 
 ### 3. Pelayan
 
-**Pelayan** adalah program yang menyediakan konteks, alat, dan kebolehan kepada klien MCP. Mereka boleh dijalankan secara tempatan (di mesin yang sama dengan Hos) atau jauh (di platform luaran), dan bertanggungjawab mengendalikan permintaan klien serta menyediakan respons berstruktur. Pelayan mendedahkan fungsi tertentu melalui Model Context Protocol yang distandardkan.
+**Pelayan** ialah program yang menyediakan konteks, alat dan keupayaan kepada klien MCP. Pelayan boleh berjalan secara setempat (pada mesin yang sama dengan Hos) atau dari jauh (pada platform luaran), dan bertanggungjawab mengendalikan permintaan klien serta memberikan respons berstruktur. Pelayan mendedahkan fungsi tertentu melalui Model Context Protocol yang distandardkan.
 
-**Pelayan** adalah perkhidmatan yang menyediakan konteks dan kebolehan. Mereka:
+**Pelayan** ialah perkhidmatan yang menyediakan konteks dan keupayaan. Pelayan:
 
-- **Pendaftaran Ciri**: Mendaftar dan mendedahkan primitif yang tersedia (sumber, isyarat, alat) kepada klien
-- **Pemprosesan Permintaan**: Menerima dan melaksanakan panggilan alat, permintaan sumber, dan permintaan isyarat daripada klien
+- **Pendaftaran Ciri**: Mendaftarkan dan mendedahkan primitif yang tersedia (sumber, prompt, alat) kepada klien
+- **Pemprosesan Permintaan**: Menerima dan melaksanakan panggilan alat, permintaan sumber dan permintaan prompt daripada klien
 - **Penyediaan Konteks**: Menyediakan maklumat dan data kontekstual untuk meningkatkan respons model
-- **Pengurusan Keadaan**: Mengekalkan keadaan sesi dan mengendalikan interaksi berkeadaan bila perlu
-- **Notifikasi Masa Nyata**: Menghantar notifikasi tentang perubahan kebolehan dan kemas kini kepada klien yang disambungkan
+- **Pengurusan Keadaan**: Mengekalkan keadaan aplikasi dengan pemegang nyata yang dihantar
+  dalam permintaan apabila perlu; MCP `2026-07-28` tidak mempunyai sesi peringkat protokol
+- **Pemberitahuan Masa Nyata**: Menghantar pemberitahuan perubahan hanya kepada klien yang memilih untuk menerimanya melalui `subscriptions/listen`; kemajuan berkaitan permintaan kekal dalam strim respons permintaan asal
 
-Pelayan boleh dibangunkan oleh sesiapa untuk meluaskan kebolehan model dengan fungsi khusus, dan menyokong kedua-dua senario pelaksanaan lokal dan jauh.
+Sesiapa sahaja boleh membangunkan pelayan untuk memperluas keupayaan model dengan fungsi khusus, dan pelayan menyokong penggunaan setempat serta jauh.
 
-### 4. Primitif Pelayan
+### 4. Primitif pelayan
 
-Pelayan dalam Model Context Protocol (MCP) menyediakan tiga **primitif** teras yang mentakrifkan blok bangunan asas untuk interaksi kaya antara klien, hos, dan model bahasa. Primitif ini menentukan jenis maklumat kontekstual dan tindakan yang tersedia melalui protokol.
+Pelayan dalam Model Context Protocol (MCP) menyediakan tiga **primitif teras** yang mentakrifkan blok binaan asas bagi interaksi yang kaya antara klien, hos dan model bahasa. Primitif ini menentukan jenis maklumat kontekstual dan tindakan yang tersedia melalui protokol.
 
-Pelayan MCP boleh mendedahkan mana-mana gabungan daripada tiga primitif teras berikut:
+Pelayan MCP boleh mendedahkan sebarang gabungan daripada tiga primitif teras berikut:
 
-#### Sumber 
+#### Sumber
 
-**Sumber** adalah sumber data yang menyediakan maklumat kontekstual kepada aplikasi AI. Mereka mewakili kandungan statik atau dinamik yang boleh meningkatkan pemahaman dan pembuatan keputusan model:
+**Sumber** ialah sumber data yang menyediakan maklumat kontekstual kepada aplikasi AI. Sumber mewakili kandungan statik atau dinamik yang dapat meningkatkan pemahaman dan pembuatan keputusan model:
 
-- **Data Kontekstual**: Maklumat berstruktur dan konteks untuk penggunaan model AI
-- **Pangkalan Pengetahuan**: Repositori dokumen, artikel, manual, dan kertas penyelidikan
-- **Sumber Data Tempatan**: Fail, pangkalan data, dan maklumat sistem tempatan  
-- **Data Luaran**: Respons API, perkhidmatan web, dan data sistem jauh
+- **Data Kontekstual**: Maklumat dan konteks berstruktur untuk digunakan oleh model AI
+- **Pangkalan Pengetahuan**: Repositori dokumen, artikel, manual dan kertas penyelidikan
+- **Sumber Data Setempat**: Fail, pangkalan data dan maklumat sistem setempat  
+- **Data Luaran**: Respons API, perkhidmatan web dan data sistem jauh
 - **Kandungan Dinamik**: Data masa nyata yang dikemas kini berdasarkan keadaan luaran
 
-Sumber dikenal pasti oleh URI dan menyokong penemuan melalui metode `resources/list` dan pengambilan melalui metode `resources/read`:
+Sumber dikenal pasti melalui URI dan menyokong penemuan melalui `resources/list` serta pengambilan melalui kaedah `resources/read` :
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Isyarat
+URI ini ialah pengecam ilustrasi, bukannya permintaan untuk mengakses sistem tersebut.
+Sumber berparameter diiklankan melalui `resources/templates/list`.
+Hos memilih kandungan sumber yang hendak disertakan dalam konteks model.
 
-**Isyarat** adalah templat semula yang membantu menyusun interaksi dengan model bahasa. Mereka menyediakan corak interaksi berstandard dan aliran kerja berformat:
+#### Prompt
 
-- **Interaksi Berasaskan Templat**: Mesej praterstruktur dan permulaan perbualan
-- **Templat Aliran Kerja**: Urutan standard untuk tugas dan interaksi biasa
+**Prompt** ialah templat boleh guna semula yang membantu menyusun interaksi dengan model bahasa. Prompt menyediakan corak interaksi piawai dan aliran kerja bertemplat:
+
+- **Interaksi Berasaskan Templat**: Mesej dan pembuka perbualan yang telah distrukturkan
+- **Templat Aliran Kerja**: Jujukan piawai untuk tugasan dan interaksi lazim
 - **Contoh Few-shot**: Templat berasaskan contoh untuk arahan model
-- **Isyarat Sistem**: Isyarat asas yang mentakrifkan tingkah laku dan konteks model
-- **Templat Dinamik**: Isyarat berparameter yang menyesuaikan dengan konteks tertentu
+- **Arahan Dipilih Hos**: Templat yang boleh disertakan oleh hos dalam konteks model, bukannya cara untuk pelayan mengatasi arahan sistem hos
+- **Templat Dinamik**: Prompt berparameter yang disesuaikan dengan konteks tertentu
 
-Isyarat menyokong penggantian pemboleh ubah dan boleh ditemui melalui `prompts/list` dan diambil dengan `prompts/get`:
+Prompt menyokong penggantian pemboleh ubah dan boleh ditemui melalui `prompts/list` serta diambil menggunakan `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Ini ialah teks templat ilustrasi, bukannya mesej MCP pada talian atau sintaks
+interpolasi yang diwajibkan. Pelayan melaksanakan penggantian argumen; pengguna
+biasanya memilih prompt melalui hos.
+
 #### Alat
 
-**Alat** adalah fungsi yang boleh dilaksanakan yang boleh dipanggil oleh model AI untuk melaksanakan tindakan tertentu. Mereka mewakili "kata kerja" ekosistem MCP, membolehkan model berinteraksi dengan sistem luaran:
+**Alat** ialah fungsi boleh laksana yang boleh dicadangkan penggunaannya oleh model. Hos menerapkan semakan dasar dan persetujuan, kemudian klien MCP hos menghantar seruan itu kepada pelayan. Alat mewakili “kata kerja” dalam ekosistem MCP:
 
-- **Fungsi Boleh Dilaksanakan**: Operasi diskret yang boleh dipanggil model dengan parameter tertentu
-- **Integrasi Sistem Luaran**: Panggilan API, pertanyaan pangkalan data, operasi fail, pengiraan
-- **Identiti Unik**: Setiap alat mempunyai nama, penerangan, dan skema parameter tersendiri
-- **I/O Berstruktur**: Alat menerima parameter yang disahkan dan mengembalikan respons yang berstruktur dan bertipe
-- **Kebolehan Tindakan**: Membolehkan model melaksanakan tindakan dunia sebenar dan mengambil data langsung
+- **Fungsi Boleh Laksana**: Operasi diskret yang boleh dipanggil oleh model dengan parameter tertentu
+- **Penyepaduan Sistem Luaran**: Panggilan API, pertanyaan pangkalan data, operasi fail dan pengiraan
+- **Identiti Unik**: Setiap alat mempunyai nama, perihalan dan skema parameter yang berbeza
+- **Input Berstruktur/Output**: Alat menerima parameter yang disahkan dan memulangkan respons berstruktur serta bertip
+- **Keupayaan Tindakan**: Membolehkan model melaksanakan tindakan dunia sebenar dan mendapatkan data langsung
 
-Alat ditakrifkan dengan JSON Schema untuk pengesahan parameter dan ditemui melalui `tools/list` serta dilaksanakan melalui `tools/call`. Alat juga boleh termasuk **ikon** sebagai metadata tambahan untuk penyampaian UI yang lebih baik.
+Alat ditakrifkan dengan JSON Schema untuk pengesahan parameter dan ditemui melalui `tools/list` serta dilaksanakan melalui `tools/call`. Alat juga boleh menyertakan **ikon** sebagai metadata tambahan untuk persembahan UI yang lebih baik.
 
-**Anotasi Alat**: Alat menyokong anotasi tingkah laku (contohnya, `readOnlyHint`, `destructiveHint`) yang menerangkan sama ada alat itu hanya baca atau destruktif, membantu klien membuat keputusan termaklum tentang pelaksanaan alat.
+**Anotasi Alat**: Alat menyokong anotasi tingkah laku (cth., `readOnlyHint`, `destructiveHint`) yang menerangkan tingkah laku yang dimaksudkan. Anotasi ini ialah petunjuk yang tidak dipercayai, bukannya pemberian kebenaran atau bukti keselamatan.
 
-Contoh definisi alat:
+Takrifan alat konseptual ini ialah data protokol, bukannya panggilan pendaftaran SDK:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Laksanakan carian dan pulangkan hasil terstruktur
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Primitif Klien
+Pelayan mengesahkan argumen dan menggunakan nilai lalai bagi argumen yang tidak dinyatakan dalam
+pelaksanaannya; anotasi JSON Schema `default` tidak mengisi nilai.
+Apabila menyesuaikan alat MCP untuk penyedia model, kekalkan keseluruhan
+`inputSchema`, termasuk `$defs`, rujukan dan kata kunci gubahan. Jangan
+membina semulanya hanya daripada `properties` dan `required`. Jika penyedia tidak
+menyokong ciri skema tertentu, laporkan batasan itu dan bukannya menggugurkan
+kekangan secara senyap. Kekalkan pengesahan di pihak pelayan walaupun hos turut mengesahkan.
+Lihat [peraturan skema alat](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-Dalam Model Context Protocol (MCP), **klien** boleh mendedahkan primitif yang membolehkan pelayan memohon kebolehan tambahan daripada aplikasi hos. Primitif sisi klien ini membolehkan pelaksanaan pelayan yang lebih kaya dan interaktif yang boleh mengakses kebolehan model AI dan interaksi pengguna.
+## Primitif klien
+
+Dalam Model Context Protocol (MCP), **klien** boleh mendedahkan primitif yang membolehkan pelayan meminta keupayaan tambahan daripada aplikasi hos. Primitif di pihak klien ini membolehkan pelaksanaan pelayan yang lebih kaya dan interaktif, yang boleh mengakses keupayaan model AI dan interaksi pengguna.
 
 ### Sampling
 
-> **Notis penghapusan:** calon pelepasan `2026-07-28` menandakan Sampling sebagai dihentikan demi integrasi terus dengan API pembekal LLM. Ia terus berfungsi pada `2025-11-25` dan sekurang-kurangnya setahun selepas apa-apa penghapusan, tetapi reka bentuk baru harus mengutamakan corak penggantian. Lihat [Apa Yang Berubah dalam MCP: Calon Pelepasan 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Dimansuhkan dalam MCP `2026-07-28`:** Sampling masih tersedia untuk
+> keserasian, tetapi pelaksanaan baharu patut disepadukan terus dengan API penyedia
+> LLM. Ciri ini layak untuk dibuang dalam semakan spesifikasi pertama yang
+> dikeluarkan pada atau selepas 28 Julai 2027. Lihat
+> [Perubahan dalam MCP: Spesifikasi 2026-07-28](./mcp-2026-07-28.md).
 
-**Sampling** membolehkan pelayan memohon penyelesaian model bahasa daripada aplikasi AI klien. Primitif ini membolehkan pelayan mengakses kebolehan LLM tanpa menyematkan pergantungan model sendiri:
+**Sampling** membolehkan pelayan meminta pelengkapan model bahasa daripada aplikasi AI klien. Primitif ini membolehkan pelayan mengakses keupayaan LLM tanpa memasukkan kebergantungan model mereka sendiri:
 
-- **Akses Bebas Model**: Pelayan boleh memohon penyelesaian tanpa memasukkan SDK LLM atau mengurus akses model
-- **AI Inisiatif Pelayan**: Membolehkan pelayan menjana kandungan secara autonomi menggunakan model AI klien
-- **Interaksi LLM Bersiri**: Menyokong senario kompleks di mana pelayan memerlukan bantuan AI untuk pemprosesan
-- **Penjanaan Kandungan Dinamik**: Membolehkan pelayan membuat respons kontekstual menggunakan model hos
-- **Sokongan Panggilan Alat**: Pelayan boleh memasukkan parameter `tools` dan `toolChoice` untuk membolehkan model klien memanggil alat semasa sampling
+- **Akses Bebas Model**: Pelayan boleh meminta pelengkapan tanpa menyertakan SDK LLM atau mengurus akses model
+- **AI Terikat pada Permintaan**: Pelayan boleh meminta pelengkapan semasa mengendalikan permintaan klien yang disokong, tertakluk pada dasar hos
+- **Interaksi LLM Rekursif**: Menyokong senario kompleks apabila pelayan memerlukan bantuan AI untuk pemprosesan
+- **Penjanaan Kandungan Dinamik**: Membolehkan pelayan mencipta respons kontekstual menggunakan model hos
+- **Sokongan Panggilan Alat**: Pelayan boleh menyertakan `tools` dan `toolChoice` parameter untuk membolehkan model klien memanggil alat semasa sampling
 
-Sampling dimulakan melalui metode `sampling/complete`, di mana pelayan menghantar permintaan penyelesaian ke klien.
+Dalam semakan ini, sampling keserasian membenamkan `sampling/createMessage` dalam
+mesej `InputRequiredResult`; ia bukan RPC kendiri daripada pelayan kepada klien.
 
 ### Roots
 
-> **Notis penghapusan:** calon pelepasan `2026-07-28` menandakan Roots sebagai dihentikan demi parameter alat, URI sumber, atau konfigurasi pelayan. Ia terus berfungsi pada `2025-11-25` dan sekurang-kurangnya setahun selepas apa-apa penghapusan. Lihat [Apa Yang Berubah dalam MCP: Calon Pelepasan 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Dimansuhkan dalam MCP `2026-07-28`:** Roots masih tersedia untuk
+> keserasian, tetapi pelaksanaan baharu patut menghantar direktori atau fail melalui
+> parameter alat, URI sumber atau konfigurasi pelayan. Roots layak
+> untuk dialih keluar dalam semakan spesifikasi pertama yang dikeluarkan pada atau selepas 28 Julai
+> 2027. Lihat
+> [Perkara Baharu dalam MCP: Spesifikasi 2026-07-28](./mcp-2026-07-28.md).
 
-**Roots** menyediakan cara standard untuk klien mendedahkan sempadan sistem fail kepada pelayan, membantu pelayan faham direktori dan fail mana yang boleh diakses:
+**Roots** menyediakan cara piawai untuk klien mengenal pasti lokasi sistem fail
+yang berkaitan dengan pelayan:
 
-- **Sempadan Sistem Fail**: Mentakrifkan sempadan di mana pelayan boleh beroperasi dalam sistem fail
-- **Kawalan Akses**: Membantu pelayan faham direktori dan fail mana yang mereka ada kebenaran untuk akses
-- **Kemas Kini Dinamik**: Klien boleh memberitahu pelayan apabila senarai roots berubah
-- **Pengenalpastian Berasaskan URI**: Roots menggunakan URI `file://` untuk mengenal pasti direktori dan fail yang boleh diakses
+- **Petunjuk Sistem Fail**: Mengenal pasti direktori dan fail yang berkaitan dengan permintaan
+- **Pengesahan Berasingan**: Jangan berikan akses atau kuatkuasakan sempadan keselamatan
+- **Keupayaan Mengikut Permintaan**: Klien mengiklankan sokongan Roots dalam metadata permintaan
+- **Pengenalpastian Berasaskan URI**: Roots menggunakan `file://` URI untuk mengenal pasti direktori dan fail yang boleh diakses
 
-Roots ditemui melalui metode `roots/list`, dengan klien menghantar `notifications/roots/list_changed` apabila roots berubah.
+Dalam MCP `2026-07-28`, pelayan meminta `roots/list` melalui
+`InputRequiredResult` semasa memproses permintaan klien yang disokong. Klien
+memulangkan Roots apabila ia mencuba semula permintaan asal tersebut.
 
-### Elicitation  
+### Elicitation
 
-**Elicitation** membolehkan pelayan memohon maklumat tambahan atau pengesahan daripada pengguna melalui antara muka klien:
+**Elicitation** membolehkan pelayan meminta maklumat tambahan atau pengesahan daripada pengguna melalui antara muka klien:
 
 - **Permintaan Input Pengguna**: Pelayan boleh meminta maklumat tambahan apabila diperlukan untuk pelaksanaan alat
-- **Dialog Pengesahan**: Memohon kelulusan pengguna untuk operasi sensitif atau berimpak
-- **Aliran Kerja Interaktif**: Membolehkan pelayan mencipta interaksi pengguna secara langkah demi langkah
-- **Pengumpulan Parameter Dinamik**: Mengumpul parameter yang hilang atau pilihan semasa pelaksanaan alat
+- **Dialog Pengesahan**: Meminta kelulusan pengguna untuk operasi yang sensitif atau memberi kesan besar
+- **Aliran Kerja Interaktif**: Membolehkan pelayan mewujudkan interaksi pengguna langkah demi langkah
+- **Pengumpulan Parameter Dinamik**: Mengumpulkan parameter yang tiada atau pilihan semasa pelaksanaan alat
 
-Permintaan elicitation dibuat menggunakan metode `elicitation/request` untuk mengumpulkan input pengguna melalui antara muka klien.
+Elicitation menggunakan kaedah `elicitation/create` di dalam
+`InputRequiredResult` untuk mengumpulkan input pengguna melalui antara muka klien.
+Hos mesti mengiklankan keupayaan elicitation yang berkaitan. Ia boleh menolak
+atau membatalkannya, dan pelayan tidak boleh menganggap cubaan semula akan berlaku. Elicitation borang
+tidak boleh mengumpulkan kata laluan, token atau kelayakan sensitif yang lain.
 
-**Mod Elicitation URL**: Pelayan juga boleh memohon interaksi pengguna berasaskan URL, membolehkan pelayan mengarahkan pengguna ke halaman web luaran untuk pengesahan, pengesahan identiti, atau masukan data.
+**Elicitation Mod URL**: Pelayan boleh meminta interaksi web di luar jalur.
+Hos memaparkan destinasi untuk semakan pengguna; melengkapkan interaksi itu
+tidak dengan sendirinya menjadi kebenaran untuk melakukan tindakan alat yang tidak berkaitan. Dalam
+semakan ini, klien mengetahui hasilnya dengan mencuba semula permintaan asal, bukan
+melalui `notifications/elicitation/complete`.
 
-### Logging
+### Pengelogan
 
+> **Tidak lagi digunakan dalam MCP `2026-07-28`:** Pengelogan kekal tersedia untuk
+> keserasian, tetapi pelaksanaan baharu patut menggunakan `stderr` dengan stdio dan
+> OpenTelemetry untuk kebolehcerapan berstruktur. Pengelogan layak dialih keluar
+> dalam semakan spesifikasi pertama yang dikeluarkan pada atau selepas 28 Julai 2027. Lihat
+> [Perkara Baharu dalam MCP: Spesifikasi 2026-07-28](./mcp-2026-07-28.md).
 
-> **Notis pemansuhan:** calon keluaran `2026-07-28` menandakan Pencatatan sebagai sudah lapuk demi `stderr` untuk pengangkutan stdio dan OpenTelemetry untuk pemerhatian berstruktur. Ia terus berfungsi dalam `2025-11-25` dan sekurang-kurangnya setahun selepas sebarang pemansuhan. Lihat [Apa yang Berubah dalam MCP: Calon Keluaran 2026-07-28](./mcp-2026-07-28-release-candidate.md).
-
-**Pencatatan** membolehkan pelayan menghantar mesej log berstruktur kepada klien untuk penyahpepijatan, pemantauan dan keterlihatan operasi:
+**Pengelogan** membolehkan pelayan menghantar mesej log berstruktur kepada klien untuk penyahpepijatan, pemantauan dan keterlihatan operasi:
 
 - **Sokongan Penyahpepijatan**: Membolehkan pelayan menyediakan log pelaksanaan terperinci untuk penyelesaian masalah
-- **Pemantauan Operasi**: Menghantar kemaskini status dan metrik prestasi kepada klien
-- **Pelaporan Ralat**: Menyediakan konteks ralat terperinci dan maklumat diagnostik
-- **Jejak Audit**: Membuat log komprehensif bagi operasi dan keputusan pelayan
+- **Pemantauan Operasi**: Menghantar kemas kini status dan metrik prestasi kepada klien
+- **Pelaporan Ralat**: Menyediakan konteks ralat dan maklumat diagnostik terperinci
+- **Jejak Audit**: Mewujudkan log menyeluruh bagi operasi dan keputusan pelayan
 
-Mesej pencatatan dihantar kepada klien untuk menyediakan ketelusan dalam operasi pelayan dan memudahkan penyahpepijatan.
+Pengelogan keserasian memerlukan `io.modelcontextprotocol/logLevel` dalam
+permintaan asal `_meta`; tanpanya, pelayan tidak boleh mengeluarkan
+`notifications/message`. `logging/setLevel` telah dialih keluar. Jangan sekali-kali menulis log diagnostik
+ke stdout pelayan stdio, yang dikhaskan untuk mesej protokol.
 
-## Aliran Maklumat dalam MCP
+## Aliran maklumat dalam MCP
 
-Protokol Konteks Model (MCP) mentakrifkan aliran maklumat berstruktur antara hos, klien, pelayan, dan model. Memahami aliran ini membantu menjelaskan bagaimana permintaan pengguna diproses dan bagaimana alat serta data luar diintegrasikan ke dalam respons model.
+Model Context Protocol (MCP) mentakrifkan aliran maklumat berstruktur antara hos, klien, pelayan dan model. Memahami aliran ini membantu menjelaskan cara permintaan pengguna diproses dan cara alat serta data luaran disepadukan ke dalam respons model.
 
-- **Hos Memulakan Sambungan**  
-  Aplikasi hos (seperti IDE atau antara muka sembang) mewujudkan sambungan ke pelayan MCP, biasanya melalui STDIO, WebSocket, atau pengangkutan lain yang disokong.
+- **Hos Mencipta Klien**
+  Hos mencipta klien protokol untuk pelayan menggunakan stdio atau Streamable HTTP, iaitu dua pengangkutan piawai. Pengangkutan tersuai memerlukan persetujuan yang jelas; WebSocket bukan pengangkutan MCP piawai.
 
-- **Perundingan Keupayaan**  
-  Klien (terbenam dalam hos) dan pelayan bertukar maklumat tentang ciri, alat, sumber, dan versi protokol yang disokong. Ini memastikan kedua-dua pihak memahami keupayaan yang tersedia untuk sesi.
+- **Penemuan Versi dan Keupayaan**
+  Klien boleh memanggil `server/discover` untuk mengetahui versi dan keupayaan pelayan yang disokong. Setiap permintaan membawa versi dan keupayaan kliennya dalam `_meta`; tiada jabat tangan pemulaan mewujudkan sesi.
 
 - **Permintaan Pengguna**  
-  Pengguna berinteraksi dengan hos (contoh: memasukkan prompt atau arahan). Hos mengumpul input ini dan menghantarnya kepada klien untuk pemprosesan.
+  Pengguna berinteraksi dengan hos (contohnya, memasukkan gesaan atau perintah). Hos menyelaraskan perbualan model; klien MCP tidak menggantikan hos atau memanggil model bagi pihaknya.
 
 - **Penggunaan Sumber atau Alat**  
-  - Klien mungkin meminta konteks tambahan atau sumber daripada pelayan (seperti fail, entri pangkalan data, atau artikel pangkalan pengetahuan) untuk memerkaya pemahaman model.
-  - Jika model menentukan bahawa alat diperlukan (contohnya, untuk mendapatkan data, melakukan pengiraan, atau memanggil API), klien menghantar permintaan panggilan alat kepada pelayan, menyatakan nama alat dan parameter.
+  - Klien boleh meminta konteks atau sumber tambahan daripada pelayan (seperti fail, entri pangkalan data atau artikel pangkalan pengetahuan) untuk memperkaya pemahaman model.
+  - Jika model mencadangkan alat (contohnya, untuk mengambil data atau melakukan pengiraan), hos menyemak kebenaran dan sebarang kelulusan yang diperlukan sebelum kliennya menghantar nama dan argumen kepada pelayan.
 
 - **Pelaksanaan Pelayan**  
-  Pelayan menerima permintaan sumber atau alat, menjalankan operasi yang diperlukan (seperti menjalankan fungsi, membuat pertanyaan pangkalan data, atau mendapatkan fail), dan mengembalikan hasil ke klien dalam format berstruktur.
+  Pelayan menerima permintaan sumber atau alat, melaksanakan operasi yang diperlukan (seperti menjalankan fungsi, membuat pertanyaan pangkalan data atau mendapatkan fail), lalu memulangkan hasil kepada klien dalam format berstruktur.
 
 - **Penjanaan Respons**  
-  Klien mengintegrasikan respons pelayan (data sumber, output alat, dll.) ke dalam interaksi model yang sedang berjalan. Model menggunakan maklumat ini untuk menjana respons yang menyeluruh dan relevan secara kontekstual.
+  Klien memulangkan hasil protokol kepada hos. Hos menganggap kandungan pelayan sebagai data tidak dipercayai dan menentukan perkara yang hendak disertakan dalam interaksi model.
 
-- **Pembentangan Keputusan**  
-  Hos menerima output akhir dari klien dan membentangkannya kepada pengguna, biasanya termasuk teks yang dijana model serta sebarang hasil daripada pelaksanaan alat atau pencarian sumber.
+- **Penyampaian Hasil**  
+  Hos menyampaikan respons model serta hasil alat atau sumber yang berkaitan kepada pengguna. MCP tidak menyeragamkan API penyedia model atau antara muka pengguna hos.
 
-Aliran ini membolehkan MCP menyokong aplikasi AI yang maju, interaktif, dan peka konteks dengan menghubungkan model secara lancar dengan alat dan sumber data luar.
+Aliran ini membolehkan MCP menyokong aplikasi AI yang canggih, interaktif dan peka konteks dengan menghubungkan model secara lancar kepada alat dan sumber data luaran.
 
-## Seni Bina & Lapisan Protokol
+## Seni bina dan lapisan protokol
 
-MCP terdiri daripada dua lapisan seni bina berbeza yang bekerjasama untuk menyediakan rangka kerja komunikasi lengkap:
+MCP terdiri daripada dua lapisan seni bina berbeza yang bekerjasama untuk menyediakan rangka kerja komunikasi yang lengkap:
 
-### Lapisan Data
+### Lapisan data
 
-**Lapisan Data** melaksanakan protokol MCP teras menggunakan **JSON-RPC 2.0** sebagai asasnya. Lapisan ini mentakrifkan struktur mesej, semantik, dan corak interaksi:
+Lapisan **Data** melaksanakan protokol teras MCP menggunakan **JSON-RPC 2.0** sebagai asasnya. Lapisan ini mentakrifkan struktur mesej, semantik dan corak interaksi:
 
-#### Komponen Teras:
+#### Komponen teras
 
-- **Protokol JSON-RPC 2.0**: Semua komunikasi menggunakan format mesej JSON-RPC 2.0 yang standard untuk panggilan kaedah, respons, dan notifikasi
-- **Pengurusan Kitaran Hayat**: Mengendalikan inisialisasi sambungan, perundingan keupayaan, dan penamatan sesi antara klien dan pelayan
-- **Primitif Pelayan**: Membolehkan pelayan menyediakan fungsi teras melalui alat, sumber, dan prompt
-- **Primitif Klien**: Membolehkan pelayan meminta pensampeyan dari LLM, mendapatkan input pengguna, dan menghantar mesej log
-- **Notifikasi Masa Nyata**: Menyokong notifikasi tak segerak untuk kemaskini dinamik tanpa pengundian
+- **Protokol JSON-RPC 2.0**: Semua komunikasi menggunakan format mesej JSON-RPC 2.0 piawai untuk panggilan kaedah, respons dan pemberitahuan
+- **Pewajaran Versi dan Penemuan**: Mengisytiharkan versi protokol dan keupayaan klien bagi setiap permintaan; `server/discover` mendedahkan sokongan pelayan
+- **Primitif Pelayan**: Membolehkan pelayan menyediakan fungsi teras melalui alat, sumber dan gesaan
+- **Input Klien**: Menggunakan MRTR untuk elicitation pengguna (meminta input tambahan); Sampling dan Roots kekal sebagai ciri keserasian yang tidak lagi digunakan
+- **Pemberitahuan**: Memisahkan langganan perubahan pilihan daripada kemajuan berkaitan permintaan
 
-#### Ciri Utama:
+#### Ciri utama
 
-- **Perundingan Versi Protokol**: Menggunakan versi berasaskan tarikh (YYYY-MM-DD) untuk memastikan keserasian
-- **Penemuan Keupayaan**: Klien dan pelayan bertukar maklumat ciri yang disokong semasa inisialisasi
-- **Sesi Berstatus**: Mengekalkan keadaan sambungan merentas pelbagai interaksi untuk kesinambungan konteks
+- **Rundingan Versi Protokol**: Menggunakan pewajaran berasaskan tarikh (YYYY-MM-DD) untuk memastikan keserasian
+- **Penemuan Keupayaan**: Klien boleh menemui keupayaan pelayan dan mengisytiharkan keupayaan mereka sendiri dalam setiap permintaan
+- **Keadaan Aplikasi yang Jelas**: Keadaan diwakilkan melalui argumen biasa seperti pemegang bakul yang dikeluarkan oleh pelayan, bukannya sesi protokol tersembunyi; pemegang tidak pernah menggantikan kebenaran
 
-### Lapisan Pengangkutan
+### Lapisan pengangkutan
 
-**Lapisan Pengangkutan** menguruskan saluran komunikasi, pembingkaian mesej, dan pengesahan antara peserta MCP:
+Lapisan **Pengangkutan** mengurus saluran komunikasi, pembingkaian mesej dan pengesahan antara peserta MCP:
 
-#### Mekanisme Pengangkutan yang Disokong:
+#### Mekanisme pengangkutan yang disokong
 
 1. **Pengangkutan STDIO**:
-   - Menggunakan aliran input/output standard untuk komunikasi proses langsung
-   - Optimum untuk proses tempatan pada mesin yang sama tanpa overhead rangkaian
-   - Sering digunakan untuk pelaksanaan pelayan MCP tempatan
+   - Menggunakan JSON yang dipisahkan baris baharu pada input standard/dan output untuk komunikasi proses langsung
+   - Sesuai untuk proses setempat pada mesin yang sama tanpa pendengar HTTP
+   - Lazim digunakan untuk pelaksanaan pelayan MCP setempat
 
-2. **Pengangkutan HTTP Boleh Alir**:
-   - Menggunakan HTTP POST untuk mesej klien-ke-pelayan  
-   - Pilihan Server-Sent Events (SSE) untuk aliran pelayan-ke-klien
+2. **Pengangkutan Streamable HTTP**:
+   - Menggunakan HTTP POST untuk mesej daripada klien kepada pelayan  
+   - Memulangkan sama ada JSON atau Server-Sent Events yang khusus untuk permintaan (SSE) sebagai respons, iaitu aliran peristiwa melalui HTTP; klien HTTP mesti menyokong kedua-duanya
    - Membolehkan komunikasi pelayan jauh merentas rangkaian
-   - Menyokong pengesahan HTTP standard (token pembawa, kunci API, header tersuai)
-   - MCP mengesyorkan OAuth untuk pengesahan berasaskan token yang selamat
+   - Menggunakan spesifikasi kebenaran OAuth MCP untuk pelayan jauh yang dilindungi
+   - Tiada aliran peristiwa GET kendiri; perubahan yang dipilih untuk diterima menggunakan aliran respons `subscriptions/listen` POST
 
-#### Abstraksi Pengangkutan:
+#### Abstraksi pengangkutan
 
-Lapisan pengangkutan mengabstrakkan butiran komunikasi daripada lapisan data, membolehkan format mesej JSON-RPC 2.0 yang sama merentas semua mekanisme pengangkutan. Abstraksi ini membolehkan aplikasi bertukar antara pelayan tempatan dan jauh dengan lancar.
+Lapisan pengangkutan mengabstrakkan butiran komunikasi daripada lapisan data, membolehkan format mesej JSON-RPC 2.0 yang sama digunakan merentas semua mekanisme pengangkutan. Abstraksi ini membolehkan aplikasi bertukar antara pelayan setempat dan jauh dengan lancar.
 
-### Pertimbangan Keselamatan
+### Pertimbangan keselamatan
 
-Pelaksanaan MCP mesti mematuhi beberapa prinsip keselamatan kritikal untuk memastikan interaksi yang selamat, boleh dipercayai, dan terjamin di seluruh operasi protokol:
+Pelaksanaan MCP mesti mematuhi beberapa prinsip keselamatan kritikal untuk memastikan interaksi yang selamat, boleh dipercayai dan terjamin merentas semua operasi protokol:
 
-- **Persetujuan dan Kawalan Pengguna**: Pengguna mesti memberikan persetujuan jelas sebelum sebarang data diakses atau operasi dilakukan. Mereka harus mempunyai kawalan jelas terhadap data yang dikongsi dan tindakan yang dibenarkan, disokong oleh antara muka pengguna intuitif untuk menyemak dan meluluskan aktiviti.
+- **Persetujuan dan Kawalan Pengguna**: Pengguna mesti memberikan persetujuan yang jelas sebelum sebarang data diakses atau operasi dilakukan. Mereka patut mempunyai kawalan yang nyata terhadap data yang dikongsi dan tindakan yang dibenarkan, dengan sokongan antara muka pengguna intuitif untuk menyemak dan meluluskan aktiviti.
 
-- **Privasi Data**: Data pengguna hanya boleh didedahkan dengan persetujuan jelas dan mesti dilindungi oleh kawalan akses yang sesuai. Pelaksanaan MCP mesti melindungi daripada penghantaran data tanpa kebenaran dan memastikan privasi dikekalkan sepanjang interaksi.
+- **Privasi Data**: Data pengguna hanya patut didedahkan dengan persetujuan yang jelas dan mesti dilindungi oleh kawalan akses yang sesuai. Pelaksanaan MCP mesti melindungi daripada penghantaran data tanpa kebenaran dan memastikan privasi dikekalkan sepanjang semua interaksi.
 
-- **Keselamatan Alat**: Sebelum memanggil mana-mana alat, persetujuan pengguna yang jelas diperlukan. Pengguna mesti memahami dengan jelas fungsi setiap alat, dan sempadan keselamatan kukuh mesti dikuatkuasakan untuk mengelakkan pelaksanaan alat yang tidak sengaja atau tidak selamat.
+- **Keselamatan Alat**: Jadikan alat yang tersedia dan penggunaannya kelihatan, pastikan pengguna boleh menolaknya, dan sahkan operasi yang sensitif atau berakibat besar. MCP tidak mewajibkan dialog pengesahan berasingan untuk setiap panggilan. Kebenaran pada bahagian pelayan tetap diperlukan walaupun hos telah meluluskan panggilan.
 
-Dengan mengikuti prinsip keselamatan ini, MCP memastikan kepercayaan pengguna, privasi, dan keselamatan dikekalkan di seluruh interaksi protokol sambil membolehkan integrasi AI yang berkuasa.
+Ini ialah tanggungjawab pelaksanaan, bukannya jaminan yang diberikan hanya dengan
+menggunakan MCP. Untuk HTTP, sahkan `Origin`, ikat pendengar pembangunan setempat pada
+loopback dan sahkan permintaan yang dilindungi. Lihat
+[keperluan keselamatan pengangkutan](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Contoh Kod: Komponen Utama
+## Contoh kod: komponen utama
 
-Di bawah adalah contoh kod dalam beberapa bahasa pengaturcaraan popular yang menggambarkan cara melaksanakan komponen pelayan MCP utama dan alat.
+Pelayan stdio lengkap ini mendedahkan `add` alat. Aritmetik memastikan contoh
+bersifat deterministik: tiada API cuaca, kelayakan atau akaun penyedia model diperlukan.
+Setiap SDK mengendalikan pembingkaian, penemuan, metadata bagi setiap permintaan dan sampul hasil.
+Gunakan klien yang dikonfigurasikan untuk MCP `2026-07-28`, bukan klien yang hanya `initialize`-sahaja.
+Ini ialah pelaksanaan rujukan, bukannya prasyarat untuk
+latihan konsep. Untuk persediaan berpandu, jalankan
+[pelajaran pelayan pertama](../03-GettingStarted/01-first-server/README.md) sebaliknya;
+ia menyediakan persekitaran dan aliran kerja pengujian.
 
-### Contoh .NET: Mewujudkan Pelayan MCP Ringkas dengan Alat
+### .NET: atribut dan suntikan kebergantungan
 
-Berikut adalah contoh kod .NET praktikal yang menunjukkan bagaimana melaksanakan pelayan MCP ringkas dengan alat tersuai. Contoh ini memaparkan cara mentakrif dan mendaftar alat, mengendalikan permintaan, dan menyambung pelayan menggunakan Protokol Konteks Model.
+Dengan .NET SDK 10, cipta projek konsol dan tambah pakej yang dipinkan:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Gantikan `Program.cs` dengan:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Contoh Java: Komponen Pelayan MCP
+Bina dengan `dotnet build`. Konfigurasikan klien MCP anda untuk melancarkan `dotnet` dengan
+laluan `ConceptsServer.dll` yang telah dikompil. Gunakan DLL yang dikompil
+dan bukannya `dotnet run` supaya output binaan tidak mencemarkan stdout.
+Atribut menerangkan alat; hos generik .NET mendaftarkannya dan mengurus
+penutupan proses pelayan. Abstraksi pengehosan .NET ini bukan hos AI
+yang diterangkan lebih awal dalam pelajaran.
+Versi protokol yang dinyatakan secara jelas menolak pemulaan legasi.
 
-Contoh ini menunjukkan pelayan MCP yang sama dan pendaftaran alat seperti contoh .NET di atas, tetapi dilaksanakan dalam Java.
+Sumber: [Panduan mula pantas SDK C# v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+dan [pilihan versi protokol](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: ciri pelayan moden
+
+SDK Java memisahkan protokol moden kepada
+`io.modelcontextprotocol.modern`. Ciri alat menyediakan kedua-dua operasi penyenaraian
+dan carian mengikut nama; pengangkutan menyediakan protokol tanpa jabat tangan
+pemulaan.
+
+Dengan JDK 25 dan Maven, cipta direktori projek kosong dan letakkan fail ini
+`pom.xml` di dalamnya:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Cipta direktori `src/main/java` di dalam projek, kemudian simpan fail ini sebagai
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Cipta pelayan MCP
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Daftar alat cuaca
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Dapatkan data cuaca (dipermudahkan)
-                WeatherData data = getWeatherData(location);
-                
-                // Pulangkan respons yang diformat
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Sambungkan pelayan menggunakan pengangkutan stdio
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Kekalkan pelayan berjalan sehingga proses ditamatkan
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Pelaksanaan akan memanggil API cuaca
-        // Dipermudahkan untuk tujuan contoh
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Contoh Python: Membina Pelayan MCP
+Bina kelas dan salin kebergantungan masa jalannya:
 
-Contoh ini menggunakan fastmcp, jadi pastikan anda memasangnya terlebih dahulu:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Contoh Kod:
+
+Konfigurasikan klien anda untuk melancarkan `java` dengan argumen `-cp`,
+`target/classes;target/dependency/*`dan `AddServer`, menggunakan direktori projek
+sebagai direktori kerjanya. Pada Linux dan macOS, gunakan `:` dan bukannya
+`;` sebagai pemisah classpath. Ciri ini mengesahkan argumen sebelum
+pengendali dijalankan. Pastikan proses terus hidup dengan `start().block()` sehingga stdin ditutup.
+
+Untuk projek Java berasaskan rangka kerja dan arahan binaan, gunakan
+[penyelesaian Java pelayan pertama](../03-GettingStarted/01-first-server/solution/java/README.md).
+Sumber: [lekapan pelayan stdio moden](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+dan [ciri alat yang disahkan](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: petunjuk jenis dan penghias
+
+Gunakan Python 3.13.17 dan pakej rasmi `mcp` , bukan pakej
+pihak ketiga `fastmcp` :
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Jalankan perintah pemasangan dengan pip terkini yang menyokong `--python`, atau
+aktifkan `.venv` dan jalankan `python -m pip install "mcp==2.3.0"`.
+Simpan ini sebagai `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Cipta pelayan FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Pendekatan alternatif menggunakan kelas
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Daftarkan alat kelas
-weather_tools = WeatherTools()
-
-# Mula pelayan
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Contoh JavaScript: Mewujudkan Pelayan MCP
+Konfigurasikan klien anda untuk melancarkan penterjemah Python persekitaran maya
+dengan laluan mutlak `server.py` . Petunjuk jenis menghasilkan skema argumen;
+penghias mendaftarkan fungsi tersebut. Pelayan ini menyokong permintaan moden;
+SDK ini juga menyokong klien legasi, jadi konfigurasikan klien anda secara jelas untuk
+`2026-07-28` semasa mengikuti pelajaran ini.
 
-Contoh ini menunjukkan penciptaan pelayan MCP dalam JavaScript dan cara mendaftarkan dua alat berkaitan cuaca.
+Sumber: [pelayan minimum Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+dan [pelaksanaan pelayan](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: skema dan kilang pelayan
+
+Gunakan Node.js 26.14.0. Dalam direktori kosong, pasang pakej pelayan modular
+dan Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Simpan ini sebagai `server.mjs` (sambungan `.mjs` membolehkan modul ES):
 
 ```javascript
-// Menggunakan SDK Protokol Konteks Model rasmi
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Untuk pengesahan parameter
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Cipta pelayan MCP
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Tentukan alat cuaca
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Ini biasanya akan memanggil API cuaca
-    // Dipermudahkan untuk demonstrasi
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Tentukan alat ramalan
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Ini biasanya akan memanggil API cuaca
-    // Dipermudahkan untuk demonstrasi
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Fungsi pembantu
-async function getWeatherData(location) {
-  // Menyimulasikan panggilan API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Menyimulasikan panggilan API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Sambungkan pelayan menggunakan pengangkutan stdio
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Contoh JavaScript ini menunjukkan cara mewujudkan pelayan MCP menggunakan SDK Protokol Konteks Model. Ia menunjukkan cara mendaftarkan dua alat bernama `weatherTool` dan `forecastTool` dan menjadikan ia tersedia kepada klien MCP melalui `StdioServerTransport`.
+Konfigurasikan klien anda untuk melancarkan `node` dengan laluan mutlak `server.mjs` .
+`registerTool` mengaitkan skema yang disahkan dengan pelaksanaannya.
+`serveStdio` memilih tingkah laku penyajian moden; menyambungkan pelayan terus kepada
+`StdioServerTransport` ialah laluan legasi dalam SDK ini, walaupun versi
+telah dikonfigurasikan. `legacy: "reject"` menghalang sandaran yang tidak disengajakan.
 
-## Keselamatan dan Kebenaran
+Sumber: [Contoh pendaftaran TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+dan [titik masuk stdio moden](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Cuba operasi yang sama merentas bahasa
+
+Jika anda telah mengkonfigurasi klien moden, hantar `server/discover`, kemudian `tools/list`, dan panggil `add`
+dengan `{"a": 2, "b": 3}`. Hasilnya sepatutnya mewakili `5`. SDK mungkin membungkus hasil primitif secara berbeza, jadi periksa
+dan, jika ada, `content` serta
+`structuredContent` bukannya menganggap setiap SDK mengembalikan teks yang sama.
+Hantar juga argumen bukan angka dan pastikan ia gagal, bukannya menghasilkan jumlah yang
+berjaya. Periksa versi yang disokong oleh penemuan serta metadata permintaan sebenar:
+proses yang sedang berjalan sahaja tidak membuktikan protokol yang disediakannya.
+
+Keempat-empat pelayan sebaris menggunakan stdio dan menunggu input klien; menjalankannya dalam
+terminal biasa tidak akan memaparkan respons sembang. Kekalkan stdout khusus
+untuk mesej MCP dan gunakan stderr untuk diagnostik. Jika klien tidak dapat memulakan
+pelayan, periksa boleh laku serta laluan skrip atau DLL mutlak, direktori kerjanya,
+dan versi SDK yang dipasang. Jika penemuan gagal, pastikan klien menggunakan
+bukan `2026-07-28` jabat tangan pemulaan yang lebih lama.
+Periksa stderr pelayan dan bukannya menganggap proses yang sedang berjalan itu
+memberikan respons. Untuk klien berpandu, lihat
+[pelajaran klien](../03-GettingStarted/02-client/README.md).
+
+## Keselamatan dan kebenaran
 
 MCP merangkumi beberapa konsep dan mekanisme terbina dalam untuk mengurus keselamatan dan kebenaran sepanjang protokol:
 
 1. **Kawalan Kebenaran Alat**:  
-  Klien boleh menentukan alat mana yang dibenarkan untuk digunakan oleh model semasa sesi. Ini memastikan hanya alat yang diluluskan secara jelas dapat diakses, mengurangkan risiko operasi tidak sengaja atau tidak selamat. Kebenaran boleh dikonfigurasi secara dinamik berdasarkan keutamaan pengguna, dasar organisasi, atau konteks interaksi.
+  Klien boleh menentukan alat yang boleh digunakan oleh model bagi setiap permintaan atau aliran kerja.
+  Ini mengurangkan pendedahan tidak sengaja kepada model, tetapi bukan kawalan
+  akses pada bahagian pelayan. Pelayan mesti membenarkan pemanggil secara bebas bagi setiap permintaan.
 
 2. **Pengesahan**:  
-  Pelayan boleh memerlukan pengesahan sebelum memberikan akses kepada alat, sumber, atau operasi sensitif. Ini mungkin melibatkan kunci API, token OAuth, atau skim pengesahan lain. Pengesahan yang betul memastikan hanya klien dan pengguna dipercayai dapat memanggil keupayaan pelayan.
+  Pelayan jauh yang dilindungi mematuhi spesifikasi kebenaran OAuth MCP.
+  Sahkan token pembawa untuk sumber yang dimaksudkan, dan bezakan
+  pengesahan (siapa yang membuat panggilan) daripada kebenaran (perkara yang boleh mereka lakukan).
 
-3. **Pengesahan Parameter**:  
-  Pengesahan parameter dikuatkuasakan untuk semua panggilan alat. Setiap alat mentakrifkan jenis, format, dan sekatan yang dijangka untuk parameternya, dan pelayan mengesahkan permintaan masuk dengan sewajarnya. Ini menghalang input yang rosak atau berniat jahat daripada mencapai pelaksanaan alat dan membantu mengekalkan integriti operasi.
+3. **Pengesahan input**:  
+  Setiap alat mentakrifkan jenis dan kekangan yang dijangkakan, dan pelayan mesti mengesahkan
+  argumen sebelum pelaksanaan. Pengesahan skema sahaja tidak mencegah suntikan:
+  gunakan pertanyaan pangkalan data berparameter, API subprocess yang selamat dan sempadan
+  laluan yang jelas dalam pelaksanaan.
 
-4. **Pengehadkan Kadar**:  
-  Untuk mengelakkan penyalahgunaan dan memastikan penggunaan sumber pelayan yang adil, pelayan MCP boleh melaksanakan pengehadkan kadar untuk panggilan alat dan akses sumber. Had kadar boleh dikenakan per pengguna, per sesi, atau secara global, dan membantu melindungi daripada serangan penafian perkhidmatan atau penggunaan sumber berlebihan.
+4. **Pengehadan Kadar**:  
+  Untuk mencegah penyalahgunaan dan memastikan penggunaan sumber pelayan yang adil, pelayan MCP boleh
+  melaksanakan pengehadan kadar bagi panggilan alat dan akses sumber. Had kadar boleh
+  dikenakan mengikut pengguna, kelayakan, operasi atau secara global.
 
-Dengan menggabungkan mekanisme ini, MCP menyediakan asas selamat untuk mengintegrasi model bahasa dengan alat dan sumber data luar, sambil memberikan kawalan terperinci kepada pengguna dan pembangun terhadap akses dan penggunaan.
+Dengan menggabungkan mekanisme ini, MCP menyediakan asas yang selamat untuk menyepadukan model bahasa dengan alat dan sumber data luaran, sambil memberikan pengguna dan pembangun kawalan terperinci terhadap akses dan penggunaan.
 
-## Mesej Protokol & Aliran Komunikasi
+## Mesej protokol dan aliran komunikasi
 
-Komunikasi MCP menggunakan mesej berstruktur **JSON-RPC 2.0** untuk memudahkan interaksi yang jelas dan boleh dipercayai antara hos, klien, dan pelayan. Protokol mentakrifkan corak mesej khusus untuk pelbagai jenis operasi:
+Komunikasi MCP menggunakan mesej **JSON-RPC 2.0** berstruktur untuk memudahkan interaksi yang jelas dan boleh dipercayai antara hos, klien dan pelayan. Protokol ini mentakrifkan corak mesej tertentu untuk pelbagai jenis operasi:
 
-### Jenis Mesej Teras:
+### Jenis mesej teras
 
-#### **Mesej Inisialisasi**
-- **Permintaan `initialize`**: Membina sambungan dan merunding versi protokol dan keupayaan
-- **Respons `initialize`**: Mengesahkan ciri dan maklumat pelayan yang disokong  
-- **`notifications/initialized`**: Menandakan bahawa inisialisasi selesai dan sesi sedia
+#### Metadata permintaan dan penemuan
 
-#### **Mesej Penemuan**
-- **Permintaan `tools/list`**: Meneroka alat yang tersedia dari pelayan
-- **Permintaan `resources/list`**: Senaraikan sumber yang tersedia (sumber data)
-- **Permintaan `prompts/list`**: Mendapatkan templat prompt yang tersedia
+- **Metadata bagi setiap permintaan**: Setiap `2026-07-28` permintaan adalah lengkap dengan sendirinya.
+  Versi protokol dan keupayaan klien dalam `_meta` adalah wajib. Identiti klien
+  klien (`clientInfo`) ialah SHOULD: contoh dalam kursus ini menghantarnya sebagai
+  konvensyen dan menerima permintaan tanpanya. Ketiga-tiganya ialah pernyataan klien yang diisytiharkan sendiri,
+  bukannya pengesahan; jangan sekali-kali membenarkan permintaan berdasarkan
+  pernyataan itu. Langkah `identity-is-optional` dalam transkrip wayar
+  [3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  menguji perkara ini.
+- **`server/discover` Permintaan**: Mendapatkan versi protokol yang disokong, identiti pelayan,
+  keupayaan dan sambungan apabila klien memerlukannya.
+- **Pengepala Streamable HTTP**: Permintaan HTTP merangkumi `MCP-Protocol-Version` dan
+  `Mcp-Method`; `tools/call`, `resources/read`, serta `prompts/get` turut merangkumi
+  `Mcp-Name`, sepadan dengan `name` atau sumber dalam isi mesej. Pengepala protokol `uri`sumber
+  mesti sepadan dengan metadata versi dalam isi mesej.
 
-#### **Mesej Pelaksanaan**  
-- **Permintaan `tools/call`**: Melaksanakan alat tertentu dengan parameter yang diberikan
-- **Permintaan `resources/read`**: Mendapatkan kandungan dari sumber tertentu
-- **Permintaan `prompts/get`**: Mendapatkan templat prompt dengan parameter pilihan
+Pengecam sesi `initialize`/`notifications/initialized` jabat tangan dan peringkat protokol tergolong dalam
+semakan protokol terdahulu dan bukan sebahagian daripada MCP `2026-07-28`.
 
-#### **Mesej Pihak Klien**
-- **Permintaan `sampling/complete`**: Pelayan meminta lengkap LLM dari klien
-- **Permintaan `elicitation/request`**: Pelayan meminta input pengguna melalui antara muka klien
-- **Mesej Pencatatan**: Pelayan menghantar mesej log berstruktur kepada klien
+#### Mesej penemuan
 
-#### **Mesej Notifikasi**
-- **`notifications/tools/list_changed`**: Pelayan memberitahu klien perubahan alat
-- **`notifications/resources/list_changed`**: Pelayan memberitahu klien perubahan sumber  
-- **`notifications/prompts/list_changed`**: Pelayan memberitahu klien perubahan prompt
+- **`tools/list` Permintaan**: Menemui alat yang tersedia daripada pelayan
+- **`resources/list` Permintaan**: Menyenaraikan sumber yang tersedia (sumber data)
+- **`prompts/list` Permintaan**: Mendapatkan templat gesaan yang tersedia
 
-### Struktur Mesej:
+#### Mesej pelaksanaan
 
-Semua mesej MCP mengikuti format JSON-RPC 2.0 dengan:
-- **Mesej Permintaan**: Termasuk `id`, `method`, dan `params` pilihan
-- **Mesej Respons**: Termasuk `id` dan sama ada `result` atau `error`  
-- **Mesej Notifikasi**: Termasuk `method` dan `params` pilihan (tiada `id` atau respons dijangka)
+- **`tools/call` Permintaan**: Melaksanakan alat tertentu dengan parameter yang diberikan
+- **`resources/read` Permintaan**: Mendapatkan kandungan daripada sumber tertentu
+- **`prompts/get` Permintaan**: Mendapatkan templat gesaan dengan parameter pilihan
 
-Komunikasi berstruktur ini memastikan interaksi yang boleh dipercayai, dapat dijejak, dan boleh dikembangkan yang menyokong senario maju seperti kemaskini masa nyata, rantai alat, dan pengendalian ralat yang mantap.
+#### Permintaan input pada pihak klien
 
-### Tugasan (Eksperimen)
+- **`elicitation/create`**: Pelayan meminta input pengguna melalui klien
+  semasa memproses permintaan klien.
+- **`sampling/createMessage`**: Permintaan pelayan yang sudah lapuk untuk pelengkapan LLM.
+- **`roots/list`**: Permintaan pelayan yang sudah lapuk untuk punca sistem fail klien.
 
-> **Melihat ke hadapan:** calon keluaran `2026-07-28` mengalihkan Tugasan dari spesifikasi teras eksperimen ke sambungan Tugasan khusus dengan kitaran hayat reka semula (`tasks/get`, `tasks/update`, `tasks/cancel`; `tasks/list` dipadam). Jika anda membina menggunakan API eksperimen yang diterangkan di bawah, rancang untuk migrasi. Lihat [Apa yang Berubah dalam MCP: Calon Keluaran 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Di bawah `2026-07-28`, permintaan input pelayan-ke-klien menggunakan corak
+`InputRequiredResult` berbilang perjalanan pergi balik dan bukannya bergantung pada sesi berterusan.
 
-**Tugasan** adalah ciri eksperimen yang menyediakan pembungkus pelaksanaan tahan lama membolehkan pengambilan keputusan tertunda dan penjejakan status untuk permintaan MCP:
+#### Mesej pemberitahuan
 
-- **Operasi Berlaku Lama**: Menjejaki pengiraan mahal, automasi aliran kerja, dan pemprosesan kelompok
-- **Keputusan Tertunda**: Menyemak status tugasan dan mendapatkan keputusan apabila operasi selesai
-- **Penjejakan Status**: Memantau kemajuan tugasan melalui keadaan kitaran hayat yang ditakrifkan
-- **Operasi Berbilang Langkah**: Menyokong aliran kerja kompleks yang merangkumi pelbagai interaksi
+Pemberitahuan perubahan memerlukan `subscriptions/listen` permintaan yang disokong dengan
+penapis ikut serta yang sepadan serta pengakuan. Pemberitahuan ini tidak disiarkan
+kepada setiap klien yang disambungkan:
 
-Tugasan membungkus permintaan MCP standard untuk membolehkan corak pelaksanaan tak segerak bagi operasi yang tidak boleh diselesaikan segera.
+- **`notifications/tools/list_changed`**: Pelayan memberitahu klien tentang perubahan alat
+- **`notifications/resources/list_changed`**: Pelayan memberitahu klien tentang perubahan sumber  
+- **`notifications/prompts/list_changed`**: Pelayan memberitahu klien tentang perubahan gesaan
 
-## Pokok-Pokok Penting
+Kemajuan berskop permintaan `notifications/progress` memerlukan token kemajuan daripada
+klien dan kekal dikaitkan dengan permintaan asalnya, bukannya aliran
+langganan perubahan. Hasil penemuan, senarai dan bacaan sumber yang boleh dicache dan telah selesai memerlukan
+serta `ttlMs` dan `cacheScope`; gunakan tempoh kesegaran yang diiklankan
+dan asingkan cache peribadi mengikut konteks kebenaran, bukan sekadar mengikut
+pengguna. Jangan cache hasil sementara MRTR atau hasil percubaan semula yang membawa
+`inputResponses` atau `requestState`. Lihat
+[langganan](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+dan [caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- **Seni Bina**: MCP menggunakan seni bina klien-pelayan di mana hos menguruskan pelbagai sambungan klien ke pelayan
-- **Peserta**: Ekosistem merangkumi hos (aplikasi AI), klien (penyambung protokol), dan pelayan (penyedia keupayaan)
-- **Mekanisme Pengangkutan**: Komunikasi menyokong STDIO (tempatan) dan HTTP Boleh Alir dengan SSE pilihan (jauh)
-- **Primitif Teras**: Pelayan mendedahkan alat (fungsi boleh laksana), sumber (sumber data), dan prompt (templat)
-- **Primitif Klien**: Pelayan boleh meminta pensampeyan (lengkap LLM dengan sokongan panggilan alat), pemintaan (input pengguna termasuk mod URL), root (sempadan sistem fail), dan pencatatan dari klien
-- **Ciri Eksperimen**: Tugasan menyediakan pembungkus pelaksanaan tahan lama untuk operasi berlalu lama
-- **Asas Protokol**: Dibina atas JSON-RPC 2.0 dengan versi berasaskan tarikh (semasa: 2025-11-25)
-- **Keupayaan Masa Nyata**: Menyokong notifikasi untuk kemaskini dinamik dan penyegerakan masa nyata
-- **Keutamaan Keselamatan**: Persetujuan jelas pengguna, perlindungan privasi data, dan pengangkutan selamat adalah keperluan teras
+### Struktur mesej
+
+Semua mesej MCP mengikut format JSON-RPC 2.0 yang mengandungi:
+
+- **Mesej Permintaan**: Mengandungi `id` dan `method`; permintaan MCP moden juga memerlukan `params._meta`, walaupun JSON-RPC asas menjadikan `params` pilihan
+- **Mesej Respons**: Mengandungi `id` dan sama ada `result` atau `error`  
+- **Mesej Pemberitahuan**: Mengandungi `method` dan `params` (tiada `id` atau respons dijangkakan)
+
+Objek hasil yang berjaya juga memerlukan `resultType`: `"complete"` untuk hasil akhir, atau
+untuk hasil sementara MRTR. Anggap `"input_required"` yang tiada
+`resultType` sebagai `"complete"` hanya daripada pelayan pada semakan protokol terdahulu;
+pelayan 2026-07-28 MESTI menghantarnya. Klien MESTI menganggap
+`resultType` nilai yang tidak dikenalinya sebagai tidak sah. Ralat protokol
+menggunakan ralat JSON-RPC `error`; kegagalan pelaksanaan alat boleh juga berupa hasil alat yang telah selesai dengan
+medan `isError: true`. Jangan anggap kedua-duanya sebagai output yang berjaya.
+
+Komunikasi berstruktur ini memastikan interaksi yang boleh dipercayai, dijejaki dan boleh diperluas, serta menyokong senario lanjutan seperti kemas kini masa nyata, rantaian alat dan pengendalian ralat yang mantap.
+
+### Sambungan Tasks
+
+Dalam MCP `2026-07-28`, Tasks ialah sambungan rasmi dan bukannya ciri
+teras yang bersifat eksperimen. Ia menggunakan reka bentuk semula `tasks/get`, `tasks/update`, serta
+`tasks/cancel` kitar hayat; `tasks/list` telah dialih keluar. API Tasks eksperimen
+`2025-11-25` tidak serasi ke belakang dengan sambungan ini. Lihat
+[Perkara yang Berubah dalam MCP: Spesifikasi 2026-07-28](./mcp-2026-07-28.md).
+
+**Tasks** menyediakan pembungkus pelaksanaan berterusan untuk mendapatkan hasil tertangguh dan menjejak
+status:
+
+- **Operasi Berjalan Lama**: Menjejak pengiraan yang mahal, automasi aliran kerja dan pemprosesan kelompok
+- **Hasil Tertangguh**: Menyemak status tugas dan mendapatkan hasil apabila operasi selesai
+- **Penjejakan Status**: Memantau kemajuan tugas melalui keadaan kitar hayat yang ditakrifkan
+- **Operasi Berbilang Langkah**: Menyokong aliran kerja rumit yang merangkumi pelbagai interaksi
+
+Tasks membungkus permintaan MCP standard untuk membolehkan corak pelaksanaan tak segerak bagi operasi yang tidak dapat diselesaikan serta-merta.
+
+## Perkara utama
+
+- **Seni bina**: MCP menggunakan seni bina klien-pelayan yang hosnya mengurus berbilang sambungan klien kepada pelayan
+- **Peserta**: Ekosistem ini merangkumi hos (aplikasi AI), klien (penyambung protokol)dan pelayan (penyedia keupayaan)
+- **Mekanisme Pengangkutan**: Komunikasi menyokong stdio (setempat) dan Streamable
+  HTTP (jauh); `2026-07-28` menghapuskan aliran peristiwa GET kendiri
+- **Primitif Teras**: Pelayan mendedahkan alat (fungsi boleh laksana), sumber (sumber data)dan gesaan (templat)
+- **Primitif Klien**: Elicitation menyokong input pengguna, manakala Sampling dan
+  Roots dikekalkan hanya sebagai ciri keserasian yang sudah lapuk
+- **Sambungan**: Sambungan Tasks rasmi menyediakan pembungkus pelaksanaan berterusan
+  untuk operasi yang berjalan lama
+- **Asas Protokol**: Dibina pada JSON-RPC 2.0 dengan penentuan versi berasaskan tarikh
+  (semasa: `2026-07-28`)
+- **Keupayaan Masa Nyata**: Menyokong langganan perubahan ikut serta dan pemberitahuan kemajuan berskop permintaan
+- **Keselamatan Diutamakan**: Persetujuan pengguna yang jelas, perlindungan privasi data dan pengangkutan selamat ialah keperluan teras
 
 ## Latihan
 
-Reka bentuk alat MCP ringkas yang berguna dalam domain anda. Takrifkan:
-1. Apakah nama alat tersebut
-2. Parameter apa yang akan diterima
-3. Apakah output yang akan diberikan
-4. Bagaimana model boleh menggunakan alat ini untuk menyelesaikan masalah pengguna
+Berlatih tanpa memasang apa-apa:
 
+1. Seorang pengguna meminta pembantu menjumlahkan 2 dan 3. Kenal pasti hos, klien, pelayan,
+   alat, input dan hasil dalam senario ini.
+2. Namakan satu tindakan yang patut diambil oleh hos sebelum panggilan alat yang penting.
+3. Reka alat yang berguna dalam bidang anda. Tulis namanya, parameter input,
+   output yang dijangkakan dan situasi yang mungkin menyebabkan model mencadangkannya.
+
+**Semak jawapan anda:** Aplikasi pembantu ialah hos, komponen MCPnya
+ialah klien, dan program kalkulator ialah pelayan. Alatnya `add` alat
+menerima `2` serta `3` dan mengembalikan `5`. Hos patut memaparkan tindakan itu dan meminta
+pengesahan apabila tindakan itu sensitif atau penting; pelayan tetap mesti
+membenarkan permintaan tersebut. Jawapan bagi alat anda sendiri mungkin berbeza.
 
 ---
 
-## Apa seterusnya
+## Langkah seterusnya
 
-Seterusnya: [Bab 2: Keselamatan](../02-Security/README.md)
-
-
-Ingin tahu apa yang akan datang selepas `2025-11-25`? Baca [Apa Yang Berubah dalam MCP: Calon Keluaran 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Teruskan ke [semakan 2026-07-28](./mcp-2026-07-28.md) untuk memahami
+model permintaan semasa dan mengenali contoh yang lebih lama. Kemudian bina
+[pelayan pertama](../03-GettingStarted/01-first-server/README.md).
+[Pelajaran keselamatan](../02-Security/README.md) menyusuli urutan pengenalan
+yang berasaskan latihan amali.
 
 ---
 

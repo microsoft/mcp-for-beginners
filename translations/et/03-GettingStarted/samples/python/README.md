@@ -1,57 +1,77 @@
-# MCP kalkulaatori server (Python)
+# Pythoni kalkulaatori MCP-näidis
 
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Kasuta CPythonit **3.13.17** ja **mcp==2.3.0**.
 
+See valikuline näidis täiendab [teie esimest serverit](../../01-first-server/README.md).
+See pakub kohaliku stdio-ühenduse kaudu nelja aritmeetikatööriista ega
+nõua AI-teenust ega API-võtit.
 
-Lihtne Model Context Protocol (MCP) serveri rakendus Pythonis, mis pakub põhilist kalkulaatori funktsionaalsust.
+## Mida õpid
 
+Käivita kohalik kalkulaator ja vaata, kuidas see vigasest jagamistehtest teatab.
 
-## Paigaldamine
+## Eeldused
 
-Paigalda vajalikke sõltuvusi:
+Vaadake üle eespool olev esimese serveri õppetund ning kasutage CPython 3.13.17 koos MCP
+Python SDK-ga.
 
-```bash
-pip install -r requirements.txt
-```
+## Seadistamine ja käivitamine
 
-Või paigalda MCP Python SDK otse:
+Sellest kataloogist:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Kasutusjuhend
-
-### Serveri käivitamine
-
-Server on loodud MCP klientide (näiteks Claude Desktop) jaoks. Serveri käivitamiseks:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Märkus**: Kui käivitad otse terminalis, näed JSON-RPC valideerimisvigu. See on normaalne käitumine – server ootab korralikult vormistatud MCP kliendipäringuid.
+macOS-is või Linuxis aktiveerige keskkond käsuga `source .venv/bin/activate`.
+Server ootab standard sisendist JSON-RPC-päringuid. Seadistage tänapäevane MCP-host kasutama
+selle keskkonna Pythoni käivitatavat faili ja skripti absoluutset asukohta.
+On täiesti tavaline, et protsess ootab kliendi ühendust ega kuva veebilehte.
+Serveri peatamiseks vajutage Ctrl+C.
 
-### Funktsioonide testimine
+## Mida õpid ja kontrollid
 
-Selleks, et testida kalkulaatori funktsioonide õigsust:
+SDK loob skeemid tööriistadele `add`, `subtract`, `multiply`, ja `divide`.
+Iga skeem kirjeldab tööriista oodatavaid sisendeid. Stdio tähendab, et klient ja
+server suhtlevad standardse sisendi ja väljundi kaudu.
+Nulliga jagamine tagastab `isError: true`; see pole õnnestumisena näiv string.
+Näidis kasutab SDK loomupärast avastamist ja metaandmeid, mitte kohandatud voo
+ümbriseid, mis lisavad versiooniteavet või kirjutavad veavastuseid ümber.
 
-```bash
-python test_calculator.py
+Hoidla juurkataloogist:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Vaadake [ühist testmaatriksit](../../tests/python/README.md) protokollikatvuse
+ja piirangute kohta. `test_calculator.py` käivitub iseseisvalt ka pytestiga.
 
 ## Tõrkeotsing
 
-### Impordivead
+Kui Python ei saa importida `mcp`, aktiveerige virtuaalkeskkond ja installige
+`requirements.txt` sellest näidiskataloogist. Kui `pytest` puudub, installige
+eespool loetletud testimiseks vajalikud paketid. Host peaks käivitama serveri stdio-alamprotsessina, mitte ühenduma HTTP-pordiga.
+Lähtekoodi muster:
 
-Kui saad vea `ModuleNotFoundError: No module named 'mcp'`, paigalda MCP Python SDK:
+ametlikud SDK tööriistad [Kontrolli oma arusaamist](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Mis juhtub, kui jagaja on null? Tööriist tagastab veatulemuse.
 
-### JSON-RPC vead otsekäivitamisel
+Kokkuvõte
 
-Vead nagu "Invalid JSON: EOF while parsing a value" otsekäivitamisel on ootuspärased. Server vajab MCP kliendi sõnumeid, mitte otse terminali sisendit.
+## Kohalik server pakub nelja aritmeetikatööriista ja keeldub nulliga jagamisest.
+
+Järgmiseks
+
+## Jätka teemaga
+
+teie esimene klient [.](../../02-client/README.md).
 
 ---
 

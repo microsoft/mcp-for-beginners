@@ -1,307 +1,120 @@
-# நிறுவன ஒருங்கிணைப்பு
+# MCP-ஐ நிறுவன AI சேவைகளுடன் ஒருங்கிணைத்தல்
 
-ஒரு நிறுவன சூழலில் MCP சேவையகங்களை உருவாக்கும் போது, நீங்கள் பெரும்பாலும் ஏற்கனவே உள்ள AI தளங்கள் மற்றும் சேவைகளுடன் ஒருங்கிணைக்க வேண்டியாகும். இந்த பகுதியில் MCP-ஐ Azure OpenAI மற்றும் Microsoft AI Foundry போன்ற நிறுவன அமைப்புகளுடன் ஒருங்கிணைப்பது எப்படி என்பதை பேசுகிறது, இது முன்னோடியான AI திறன்கள் மற்றும் கருவி ஒருங்கிணைப்பை செயல்படுத்த உதவுகிறது.
+இந்தப் பாடம் [MCP விவரக்குறிப்பு 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python-ஐப் பயன்படுத்தவும் **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, மற்றும்
+`azure-ai-ml` **1.35.2**, இதில் நிலைப்படுத்தப்பட்ட [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## அறிமுகம்
+**நிலை 5 · மேம்பட்டது · மதிப்பிடப்பட்ட நேரம் 60–120 நிமிடங்கள்**, அமைப்பு, பதிவிறக்கங்கள்,
+மற்றும் கிளவுட் வழங்கலைத் தவிர்த்து. இந்தப் பாடத்திற்குத் திரும்புவதற்கு முன் [Module 09](../../09-CaseStudy/README.md)
+ஐ முடிக்கவும். உள்ளூர் சோதனைச் சூழலுக்கு,
+[தொகுதி அமைப்பு வழிமுறைகளைப்](../README.md#run-and-validate).
+பங்கு அடிப்படையிலான அணுகல் கட்டுப்பாடு (RBAC) ஒதுக்கப்பட்ட பங்குகள் மூலம் அனுமதிகளை வழங்குகிறது.
+Microsoft Foundry, AI பயன்பாடுகளை உருவாக்குவதற்கான சேவைகளை வழங்குகிறது. Azure
+Machine Learning (Azure ML) ML பணிகள் மற்றும் மாதிரிகளை நிர்வகிப்பதற்கான சேவைகளை வழங்குகிறது.
 
-இந்த பாடத்தில், நீங்கள் கட்டுமான Context Protocol (MCP)-ஐ நிறுவன AI அமைப்புகளுடன் எப்படி ஒருங்கிணைக்கணுமென கற்கப்போகிறீர்கள், குறிப்பாக Azure OpenAI மற்றும் Microsoft AI Foundry மீது கவனம் செலுத்துகின்றோம். இந்த ஒருங்கிணைப்புகள் சக்திவாய்ந்த AI மாதிரிகள் மற்றும் கருவிகளை பயன்படுத்துவதற்கும் MCP-ன் தானியங்கி மற்றும் விரிவாக்கத் தன்மையை நிலைநிறுத்துவதற்குமான வாய்ப்புகளை வழங்குகின்றன.
+## கற்றல் நோக்கங்கள்
 
-## கற்றல் முன் நோக்கங்கள்
+- கட்டமைக்கப்பட்ட Azure OpenAI/Foundry மாதிரியை MCP கருவியிலிருந்து அழைக்கவும்.
+- அதிகாரப்பூர்வ MCP கிளையண்ட் மூலம் Microsoft Foundry முகவரியை கருவிகளுடன் இணைக்கவும்.
+- இயக்குநர் கட்டமைத்த Azure ML பைப்லைனைச் சமர்ப்பித்து, மாதிரி மெட்டாடேட்டாவை வெளிப்படுத்தவும்.
+- கிளவுட் சான்றுகளையும் வளத் தேர்வையும் மாதிரி கட்டுப்படுத்தும் உள்ளீட்டிலிருந்து விலக்கி வைக்கவும்.
 
-இந்த பாடத்தின் கடைசியில், நீங்கள்:
+## ஓர் எடுத்துக்காட்டைத் தேர்ந்தெடுக்கவும்
 
-- Azure OpenAI உடன் MCP-ஐ ஒருங்கிணைத்து அதன் AI திறன்களை பயன்படுத்த இயலும்.
-- Azure OpenAI உடன் MCP கருவி ஒருங்கிணைப்பை செயல்படுத்த இயலும்.
-- Microsoft AI Foundry உடன் MCP-ஐ இணைத்து முன்னோடியான AI ஏஜென்ட் திறன்களை பெற இயலும்.
-- Azure Machine Learning (ML)ஐ பயன்படுத்தி ML பயன்பாடுகளை இயக்கவும் மற்றும் மாதிரிகளை MCP கருவிகளாக பதிவு செய்யவும் இயலும்.
+இந்த மூலக் கோப்புகள் தற்போதைய SDK-களைப் பயன்படுத்துகின்றன. அவற்றின் சோதனைகள் போலி வழங்குநர்களையும்
+அதிகாரப்பூர்வ MCP கிளையண்டுகளையும் பயன்படுத்துகின்றன:
 
-## Azure OpenAI ஒருங்கிணைப்பு
+| ஒருங்கிணைப்பு | மூலம் | வரம்பு |
+| --- | --- | --- |
+| நேரடி மாதிரி உருவாக்கம் | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP கருவி, கட்டமைக்கப்பட்ட Responses API வரிசைப்படுத்தலை அழைக்கிறது |
+| Foundry முகவர் ஒருங்கிணைப்பு | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | ஹோஸ்ட், அங்கீகரிக்கப்பட்ட செயல்பாட்டு அழைப்புகளை நவீன MCP-க்கு மாற்றுகிறது |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | உள்ளூர் சேவையகம், மதிப்பாய்வு செய்யப்பட்ட பணியையும் குறிப்பிட்ட பதிவுசெய்யப்பட்ட மாதிரிப் பதிப்பையும் வெளிப்படுத்துகிறது |
 
-Azure OpenAI GPT-4 மற்றும் பிற சக்திவாய்ந்த AI மாதிரிகளுக்கு அணுகலை வழங்குகிறது. MCP-ஐ Azure OpenAI உடன் ஒருங்கிணைப்பதால், நீங்கள் இந்த மாதிரிகளை பயன்படுத்தி MCP-ன் கருவி ஒருங்கிணைப்பின் தானியங்கி தன்மையை பாதுகாப்பதில் உதவி செய்கிறது.
+MCP, கோரிக்கைகள், திட்டவடிவங்கள் மற்றும் முடிவுகளை எடுத்துச் செல்கிறது. மாதிரி அனுமானம், முகவர்
+உரையாடல் நிலை மற்றும் ML கணக்கீடு ஆகியவை நெறிமுறைக்கு வெளியே உள்ள சேவைகளாகவே இருக்கும்.
+அவற்றைப் பயன்படுத்துவதற்கான அனுமதியை கண்டறிதலோ கருவி சிறுகுறிப்போ வழங்காது.
 
-### C# செயலாக்கம்
+## நேரடி மாதிரி மற்றும் முகவர் அமைப்பு
 
-இந்த குறியீட்டில், Azure OpenAI SDK-ஐ பயன்படுத்தி MCP உடன் Azure OpenAI-ஐ எப்படி ஒருங்கிணைக்கலாம் என்பதைக் காட்டுகிறோம்.
+இதற்கான வழிமுறைகளைப் பின்பற்றவும்: [நேரடி-வழங்குநர் உருவாக்கம்](../mcp-sampling/README.md) மற்றும்
+OpenAI-இணக்கமான முனைப்புள்ளி மற்றும் [Foundry ஒருங்கிணைப்பு](../mcp-foundry-agent-integration/README.md)
+ஆகியவற்றைத் திட்ட முனைப்புள்ளிக்குப் பயன்படுத்தவும். உங்கள் வளத்திலுள்ள உண்மையான வரிசைப்படுத்தல் பெயரைப் பயன்படுத்தவும்;
+பயிற்சிக் குறிப்பிலிருந்து நகலெடுத்த மாதிரிப் பெயரைப் பயன்படுத்த வேண்டாம். முனைப்புள்ளி வகைகள் ஒன்றுக்கொன்று மாற்றிப் பயன்படுத்தக்கூடியவை அல்ல.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` உங்கள் அங்கீகரிக்கப்பட்ட மேம்பாட்டு அடையாளத்தையோ அல்லது
+வரிசைப்படுத்தலின் நிர்வகிக்கப்படும் அடையாளத்தையோ பயன்படுத்துகிறது. ஒவ்வொரு சேவைக்கும் தேவையான பங்குகளை மட்டுமே வழங்கவும்.
+மாதிரி சேவையின் பேரர் டோக்கன் MCP அணுகல் டோக்கன் அல்ல; அதை
+வேறொரு வளத்திற்குக் கடத்த வேண்டாம்.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Azure ML கட்டமைப்பு
+
+ML எடுத்துக்காட்டு, தன்னிச்சையான சந்தா, மாதிரி, கோப்பு முறைமைப் பாதை,
+அல்லது இயக்கக்கூடிய பணியை அதன் கருவி வாதங்களில் ஏற்காது. இயக்குநர் பின்வருவனவற்றை அமைக்கிறார்:
+
+| மாறி | மதிப்பு |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | பணியிடத்தைக் கொண்டுள்ள சந்தா |
+| `AZURE_RESOURCE_GROUP` | பணியிடத்தின் வளக் குழு |
+| `AZURE_ML_WORKSPACE` | ஏற்கெனவே உள்ள பணியிடம் |
+| `AZURE_ML_JOB_FILE` | மதிப்பாய்வு செய்யப்பட்ட பணிக்கான முழுமையான பாதை/பைப்லைன் YAML |
+| `AZURE_ML_MODEL_NAME` | ஏற்கெனவே பதிவுசெய்யப்பட்ட மாதிரியின் பெயர் |
+| `AZURE_ML_MODEL_VERSION` | பதிவுசெய்யப்பட்ட மாதிரியின் குறிப்பிட்ட பதிப்பு |
+
+இதிலிருந்து `05-AdvancedTopics`; நிலைப்படுத்தப்பட்ட requirements நிறுவப்பட்டும்
+அங்கீகரிக்கப்பட்ட அடையாளத்துடனும்:
+
+```powershell
+python samples\ml_server.py
 ```
 
-மேலே உள்ள குறியீட்டில் நாம்:
+அந்த stdio கட்டளையைத் தொடங்கும்படி உங்கள் MCP ஹோஸ்டை அமைக்கவும். `model_metadata` கட்டமைக்கப்பட்ட மாதிரியின் அடையாளத்தையும் பதிப்பையும் வாசிக்கிறது.
+அழைக்கிறது `submit_pipeline` பணியைச் சமர்ப்பிக்கிறது
+`MLClient.jobs.create_or_update` இலிருந்து ஏற்றப்பட்ட பணியுடன் `load_job`; கருவி
+பணி முடிந்துவிட்டதாகக் கூறாமல், சமர்ப்பிப்பின் பெயர், ID மற்றும் நிலையை வழங்குகிறது.
+மதிப்பாய்வு செய்யப்பட்ட YAML, அங்கீகரிக்கப்பட்ட கணக்கீட்டு வளங்கள், சூழல்கள் மற்றும் உள்ளீடுகளைக் குறிப்பிட வேண்டும்.
 
-- Azure OpenAI கிளையண்டை endpoint, deployment name மற்றும் API key உடன் கட்டமைத்துள்ளோம்.
-- `GetCompletionWithToolsAsync` என்ற முறையை உருவாக்கி கருவி ஆதரவுடன் முடித்தல் பெறுவது எப்படி என்பதை காட்டியுள்ளோம்.
-- கருவி அழைப்புகளை பதிலில் கையாளியுள்ளோம்.
+**பைப்லைனைச் சமர்ப்பிப்பது ஒரு பக்கவிளைவை ஏற்படுத்தும்; அதற்குச் செலவும் ஏற்படலாம்.** செயலாக்கத்திற்கு முன் ஹோஸ்ட்
+ஒப்புதலையும் Azure RBAC-ஐயும் கோரவும். அழிவை ஏற்படுத்தக்கூடிய/மீண்டும் செயல்படுத்தினாலும் ஒரே முடிவைத் தராத
+சிறுகுறிப்புகள் குறிப்புகள் மட்டுமே; அவை அமலாக்கக் கருவிகள் அல்ல. இந்த உள்ளூர்
+செயல்முறையை அங்கீகாரமற்ற தொலைநிலைச் சேவையாக வெளிப்படுத்தவோ, உறுதியற்ற சமர்ப்பிப்பை
+தானாக மீண்டும் முயற்சிக்கவோ வேண்டாம். புதிய ஆன்லைன் மாதிரி முனைப்புள்ளியைப் பயன்படுத்துவது திட்டமிட்டு
+இயக்குநரின் பணியாக வைக்கப்பட்டுள்ளது; மாதிரி கண்டறிதலுக்குள் மறைக்கப்பட்ட பக்கவிளைவு அல்ல.
 
-உங்கள் தனிப்பட்ட MCP சேவையக அமைப்பை கருத்தில் கொண்டு கருவி கையாளுதல் தர்க்கத்தை நீங்கள் செயல்படுத்த encouraged ஆக உள்ளீர்கள்.
+## சரிபார்ப்பும் பயிற்சியும்
 
-## Microsoft Foundry ஒருங்கிணைப்பு
-
-Microsoft Foundry AI ஏஜென்ட்களை உருவாக்குவதற்கும் நடைமுறையில் வைக்கத்தக்க தளத்தைக் கொடுக்கிறது. MCP-ஐ Microsoft Foundry உடன் ஒருங்கிணைப்பது அதன் திறன்களை பயன்படுத்தும் போது MCP-ன் தானியக்க தன்மையை கடைப்பிடிக்க உதவும்.
-
-கீழே உள்ள குறியீட்டில், MCP-ஐ பயன்படுத்தி கோரிக்கைகளை செயல்படுத்தும் மற்றும் கருவி அழைப்புகளை கையாளும் ஏஜென்ட் ஒருங்கிணைப்பை உருவாக்கியுள்ளோம்.
-
-### ஜாவா செயலாக்கம்
-
-```java
-// ஜாவா AI ஃபவுண்ட்ரி ஏஜெண்ட் ஒருங்கிணைப்பு
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // AI ஃபவுண்ட்ரி ஏஜெண்ட் கோரிக்கையை செயலாக்கு
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // ஏஜெண்ட் கருவிகளை பயன்படுத்த கோரியுள்ளதா என்பதைக் சோதி
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // ஒவ்வொரு கருவி அழைப்பிற்கும், அதனை பொருத்தமான MCP கருவிக்கு வழிமொழி செய்
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // MCP பயன்படுத்தி கருவியை செயல்படுத்து
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // AI ஃபவுண்ட்ரிக்கான கருவி பதிலை உருவாக்கு
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // கருவி பதிலை மீண்டும் ஏஜெண்டுக்கு சமர்ப்பி
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-மேலே உள்ள குறியீட்டில் நாம்:
+சோதனைகள், தற்போதைய SDK மாதிரி வகைகளையும் கட்டணம் விதிக்கப்படும்/கிளவுட் செயல்பாடுகளுக்கான போலிகளையும் பயன்படுத்துகின்றன.
+அவை நேரடி Foundry உருவாக்கம், முகவர் உருவாக்கம், Azure ML
+சமர்ப்பிப்பு, மாதிரி அணுகல் அல்லது வரிசைப்படுத்தலைச் சோதிப்பதில்லை. சான்றுகளுடனும்
+வழங்கப்பட்ட வளங்களுடனும் அவற்றைச் சோதிக்கவும்; போலி நடத்தைகள் நேரடி அனுமதிகளுக்கோ மாதிரி
+கிடைப்புத்தன்மைக்கோ சான்றாகாது.
 
-- AI Foundry மற்றும் MCP-இன் இரண்டையும் இணைக்கும் `AIFoundryMcpBridge` வகுப்பை உருவாக்கியுள்ளோம்.
-- AI Foundry ஏஜென்ட் கோரிக்கையை செயலாக்கும் `processAgentRequest` என்ற முறையை உருவாக்கியுள்ளோம்.
-- MCP கிளையண்ட் மூலம் கருவி அழைப்புகளை இயக்கி முடிவுகளை AI Foundry ஏஜென்ட்டுக்கு ஒப்படைத்துள்ளோம்.
+ஒரு ஒருங்கிணைப்பைத் தேர்ந்தெடுத்து, அதன் அடையாளம், ஒப்புதல், தரவுத் தக்கவைப்பு மற்றும்
+செலவு வரம்புகளை வரைபடமாக்கவும். நேரடி பயிற்சியை இயக்குவதற்கு முன், வழங்குநர் தோல்வியையும் மறுக்கப்பட்ட செயல்பாட்டையும் சோதிக்கவும்.
+திருப்பி அளிக்கப்பட்ட பணி ID-களைப் பாதுகாத்து வைக்கவும்; இதனால் ஒரு இயக்குநர் பணியை மீண்டும்
+சமர்ப்பிக்காமல் ஆய்வு செய்யவோ ரத்து செய்யவோ முடியும்.
 
-## MCP-ஐ Azure ML உடன் ஒருங்கிணைத்தல்
+## சரிபார்த்து மீள்பார்க்கவும்
 
-MCP-ஐ Azure Machine Learning (ML) உடன் ஒருங்கிணைப்பதால் Azure-ன் சக்திவாய்ந்த ML திறன்களை பயன்படுத்தி MCP-ன் தானியக்கிய தன்மையையும் பாதுகாக்க முடியும். இந்த ஒருங்கிணைப்பு ML பைப்பிளைன்களை இயக்கவோ, மாதிரிகளை கருவிகளாக பதிவு செய்யவோ மற்றும் கணனி வளங்களை நிர்வகிக்கவோ பயன்படுகிறது.
+என்றால் `submit_pipeline` ஒரு பணி ID-ஐத் திருப்பி அளித்தால், பயிற்சி முடிந்துவிட்டதா? இல்லை. அந்த ID
+சமர்ப்பிப்பை உறுதிப்படுத்துகிறது; முடிவை அல்ல. பணியின் நிலையைத் தனியாகச் சரிபார்க்கவும். பக்கவிளைவுக்கு
+ஹோஸ்ட் ஒப்புதல் அளிக்க வேண்டும்; கிளவுட் சான்றுகள்
+MCP அங்கீகாரத்திலிருந்து தனியாகவே இருக்க வேண்டும்.
 
-### பைதான் செயலாக்கம்
+## குறிப்புகள்
 
-```python
-# Python Azure AI இணைபKevVisualStyleBackColor
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry செயல்பாட்டு அழைப்பு](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK ஆதரவு](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # MCP கிளையண்டை அமைக்கவும்
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Azure ML கிளையண்டை அமைக்கவும்
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # முதலில் MCP கருவிகளைப் பயன்படுத்தி உள்ளீட்டு தரவை செயலாக்கவும்
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # பைப்லைனைக் Azure ML க்கு சமர்ப்பிக்கவும்
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # வேலை தகவலை திருப்பி கொடு
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # மாடல் விவரங்களைப் பெறுக
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # பணி நடத்திய சூழலை உருவாக்கவும்
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # கணினியை அமைக்கவும்
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # மாடலை ஆன்லைன் எண்ட்பாயிண்டாக வெளியிடவும்
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # மாடல் திட்டத்தின் அடிப்படையில் MCP கருவி திட்டத்தை உருவாக்கவும்
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # மாடல் திட்டத்தின் அடிப்படையில் உள்ளீட்டு பண்புகளைச் சேர்க்கவும்
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # MCP கருவியாக பதிவு செய்யவும்
-        # உண்மையான செயல்திறனில், நீங்கள் அந்த எண்ட்பாயிண்டை அழைக்கும் ஒரு கருவியை உருவாக்குவீர்கள்
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## அடுத்து என்ன
 
-மேலே உள்ள குறியீட்டில் நாம்:
-
-- MCP மற்றும் Azure ML-ஐ ஒருங்கிணைக்கும் `EnterpriseAiIntegration` வகுப்பை உருவாக்கியுள்ளோம்.
-- MCP கருவிகளை பயன்படுத்தி உள்ளீட்டு தரவை செயலாக்கி Azure ML-க்கு ML பைப்பிளைனை சமர்ப்பிக்கும் `execute_ml_pipeline` முறையை உருவாக்கியுள்ளோம்.
-- தேவையான deployment சுற்றுச்சூழல் மற்றும் கணனி வளங்களை உருவாக்கி Azure ML மாதிரியை MCP கருவியாக பதிவு செய்யும் `register_ml_model_as_tool` முறையை உருவாக்கியுள்ளோம்.
-- கருவி பதிவு செய்ய Azure ML தரவுத் தகுதிகளை JSON ஸ்கீமா வகைகளுக்கு மாற்றியுள்ளோம்.
-- ML பைப்பிளைன் இயக்கம் மற்றும் மாதிரி பதிவு போன்ற நீண்ட நேரம் எடுக்கும் செயல்கள் கூட்டு நிரலாக்கத்தை பயன்படுத்தியுள்ளோம்.
-
-## அடுத்தது என்ன
-
-- [5.2 பன்முக வடிவமைப்பு](../mcp-multi-modality/README.md)
+**முந்தையது:** [Module 09 வழக்குக் கள ஆய்வு](../../09-CaseStudy/README.md) ·
+**அடுத்து:** [பல்முக உள்ளடக்கம்](../mcp-multi-modality/README.md).
 
 ---
 

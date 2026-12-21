@@ -1,107 +1,89 @@
-# Haladó szerverhasználat
+# Speciális szerverhasználat
 
-Az MCP SDK-ban kétféle szerver érhető el, a normál szerver és az alacsony szintű szerver. Általában a normál szervert használjuk, hogy funkciókat adjunk hozzá. Bizonyos esetekben viszont inkább az alacsony szintű szerverre szeretnénk támaszkodni, például:
+Ez a lecke a következőt célozza meg: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Jobb architektúra. Lehetséges tiszta architektúrát létrehozni mind a normál, mind az alacsony szintű szerverrel, de vitatható, hogy az alacsony szintű szerverrel ez kicsit egyszerűbb.
-- Funkcióelérhetőség. Néhány fejlett funkció csak alacsony szintű szerverrel használható,
-    például a későbbi fejezetekben tárgyalt Elicitation és a régi Sampling
-    funkció, amely az MCP `2026-07-28` verzióban elavult.
+**Szint:** Haladó; opcionális. **Becsült idő:** 60–120 perc,
+a beállítás nélkül. **Előfeltétel:** Szerver létrehozása és tesztelése a
+[alapvető tanulási útvonalon](../README.md#your-learning-path).
 
-## Normál szerver vs alacsony szintű szerver
+**Opcionális útvonal:** A [tanulási útvonalról](../README.md#your-learning-path);
+majd térjen vissza hozzá, vagy ismerkedjen meg a következővel:
+[MRTR-elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Íme, így néz ki egy MCP Szerver létrehozása a normál szerverrel
+## Amit megtanul
+
+A magas szintű regisztráció és az alacsony szintű kezelők összehasonlítása, valamint az eszköz
+argumentumainak érvényesítése Pydantic vagy Zod segítségével.
+
+Az alábbi kódrészletek a megvalósítás egyes részeit szemléltetik.
+A teljes beállításért és a futtatható példákért válassza a következőt:
+[Python- vagy TypeScript-útmutató](./code/README.md).
+
+Az MCP SDK-ban kétféle szerver található: a hagyományos szerver és az alacsony szintű szerver. Általában a hagyományos szervert használja, hogy funkciókkal bővítse. Bizonyos esetekben azonban érdemes az alacsony szintű szerverre támaszkodnia, például a következő okokból:
+
+- Jobb architektúra. A hagyományos és az alacsony szintű szerverrel is kialakítható tiszta architektúra, de érvelhetünk amellett, hogy ez az alacsony szintű szerverrel valamivel könnyebb.
+- Protokollvezérlés. Az alacsony szintű szerver közvetlenül teszi elérhetővé a típusos kéréskezelőket
+  . Az ügyfél által kezdeményezett modellhívásokhoz használja a
+  [közvetlen szolgáltatói LLM-klienseket](../03-llm-client/README.md), ne az elavult
+  mintavételezés helyett. Nem érzékeny felhasználói bemenethez használja a következőt:
+  [MRTR-elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Hagyományos szerver vagy alacsony szintű szerver
+
+Így néz ki egy MCP-szerver létrehozása a hagyományos szerverrel
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Adj hozzá egy összeadási eszközt
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Adj hozzá egy összeadási eszközt
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-A lényeg az, hogy kifejezetten hozzáadod az összes eszközt, erőforrást vagy promptot, amit a szervernek tudnia kell. Ebben nincs semmi rossz.  
+A lényeg, hogy kifejezetten hozzáadja az egyes eszközöket, erőforrásokat vagy promptokat, amelyeket elérhetővé szeretne tenni a szerveren. Ezzel nincs semmi baj.  
 
-### Alacsony szintű szerver megközelítés
+### Alacsony szintű szervermegközelítés
 
-Azonban, amikor az alacsony szintű szerver megközelítést használod, másként kell rá gondolni. Ahelyett, hogy minden eszközt regisztrálnánk, inkább két kezelőt hozunk létre funkciótípusonként (eszközök, erőforrások vagy promptok). Például az eszközök esetén akkor csak két függvény van:
+Az alacsony szintű megközelítésnél közvetlenül Ön kezeli a protokollmetódusokat. Az ebben a példában szereplő
+eszközökhöz két kezelőt kell definiálni:
 
-- Az összes eszköz felsorolása. Egy függvény felel minden eszközök listázási próbálkozásért.
-- Az eszközök meghívásának kezelése. Itt is csak egy függvény kezeli az eszköz meghívásokat.
+- Az összes eszköz felsorolása. Egyetlen függvény felelne az eszközök felsorolására irányuló összes kérés kezeléséért.
+- Az összes eszközhívás kezelése. Itt is egyetlen függvény kezeli az eszközre irányuló hívásokat.
 
-Ez potenciálisan kevesebb munkának tűnik, igaz? Szóval eszköz regisztrálás helyett csak biztosítanunk kell, hogy az eszköz szerepeljen az eszközök listájában és hogy hívás esetén meghívásra kerüljön.
+Ez kevesebb munkának hangzik, igaz? Tehát eszköz regisztrálása helyett csak arról kell gondoskodnom, hogy az eszköz szerepeljen az összes eszköz felsorolásakor, és hogy meghívódjon, amikor beérkezik egy eszközhívásra irányuló kérés. 
 
-Nézzük akkor, hogyan néz ki most a kód:
+Nézzük meg, hogyan néz ki most a kód:
 
-**Python**
+**Python:** Az SDK 2.x verziójában (`mcp>=2.3.0,<3`)az aszinkron kezelőket a
+`Server` konstruktorba kell átadni. Mindegyik kérési kontextust és típusos paramétereket kap,
+és teljes eredményobjektumot ad vissza. A gyakorlatban látható
+[a felsorolást kezelő függvény](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+A [TypeScriptben megadott felsorolást kezelő függvény](#-3--handle-tool-listing) ugyanabban a
+gyakorlatban található.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Visszaadja a regisztrált eszközök listáját
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Itt most van egy függvényünk, ami visszaad egy funkciók listáját. Az eszközök listájának minden bejegyzése most olyan mezőkkel rendelkezik, mint `name`, `description` és `inputSchema`, hogy megfeleljen a visszatérési típusnak. Ez lehetővé teszi, hogy az eszközöket és funkciódefiníciókat máshol tartsuk. Most már létrehozhatjuk az összes eszközünket egy tools mappában, és ugyanez érvényes az összes funkcióra is, így a projekted hirtelen így nézhet ki:
+Ezek a kezelők az eszközök definícióit adják vissza. Minden eszköznek van neve és bemeneti
+sémája; a Python-gyakorlat leírást is tartalmaz. A definíciók külön mappában is
+lehetnek, például:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Ez nagyszerű, az architektúránk elég tisztának nézhet ki.
+Nagyszerű, így egészen letisztult architektúrát alakíthatunk ki.
 
-Mi van az eszközök meghívásával, ugyanaz az elv, egy kezelő az összes eszköz meghívására? Igen, pontosan, itt van a hozzá tartozó kód:
+És mi a helyzet az eszközhívásokkal? Ugyanez az elképzelés: egy kezelő hívja meg a kívánt eszközt? Igen, pontosan, íme a hozzá tartozó kód:
 
-**Python**
+**Python:** Lásd [a híváskezelőt](#-4--handle-calling-a-tool) a gyakorlatban.
+Kiválasztja a megadott nevű eszközt, érvényesíti az argumentumait, és eszközeredményt ad vissza.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # a tools egy szótár, amelyben az eszköznevek a kulcsok
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+A [TypeScript-példa](#-3--handle-tool-listing) mindkét kezelőt tartalmazza:
+megkeresi a megadott nevű eszközt, érvényesíti az argumentumokat, majd meghívja az eszköz visszahívási függvényét.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## A megközelítés továbbfejlesztése érvényesítéssel
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Az eszközkezelőknek a kapott argumentumokat is érvényesíteniük kell. A Python ebben a példában a
+Pydanticet, a TypeScript pedig a Zodot használja. A cél a következő:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // argumentumok: request.params.arguments
-    // FELADAT: hívja meg az eszközt,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Ahogy a fenti kódból látható, ki kell értékelnünk, melyik eszközt kell meghívni, milyen argumentumokkal, majd meg kell hívnunk az adott eszközt.
-
-## A megközelítés javítása validálással
-
-Eddig láttad, hogyan helyettesíthetők az összes eszköz, erőforrás és prompt regisztrációi ezekkel a két kezelővel funkciótípusonként. Mit kell még tennünk? Nos, valamilyen validálást kell hozzáadnunk, hogy biztosítsuk, hogy az eszközök helyesen legyenek meghívva helyes argumentumokkal. Minden futtatókörnyezetnek megvan a maga megoldása erre, például a Python Pydantic-et, a TypeScript pedig Zod-ot használ. A koncepció a következő:
-
-- Áthelyezzük a funkció (eszköz, erőforrás vagy prompt) létrehozásának logikáját az adott dedikált mappájába.
-- Hozzáadunk egy módot az bejövő kérés validálására, például eszköz meghívásra.
+- A funkció létrehozásának logikáját ((eszköz, erőforrás vagy prompt)) áthelyezni a saját mappájába.
+- Olyan megoldást hozzáadni, amely érvényesíti a beérkező kéréseket, például egy eszköz meghívására irányuló kérést.
 
 ### Funkció létrehozása
 
-Funkció létrehozásához létre kell hoznunk egy fájlt az adott funkcióhoz, és biztosítani kell, hogy az tartalmazza a kötelező mezőket. Ezek a mezők kicsit eltérnek eszközök, erőforrások és promptok esetén.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Érvényesítse a bemenetet Pydantic modell segítségével
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: adjuk hozzá a Pydantic-et, hogy létrehozhassunk egy AddInputModelt és érvényesíthessük az argumentumokat
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-Itt látható, hogy a következőket csináljuk:
-
-- Létrehozunk egy sémát Pydantic `AddInputModel` néven, mezőkkel `a` és `b` a *schema.py* fájlban.
-- Megpróbáljuk kiértékelni a bejövő kérést `AddInputModel` típusúra, ha nem egyeznek az argumentumok, a program hibát dob:
-
-   ```python
-   # add.py
-    try:
-        # A bemenet ellenőrzése Pydantic modell használatával
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Döntheted el, hogy ezt az kiértékelési logikát az eszköz hívásánál vagy a kezelő függvényben helyezed el.
+A funkciókhoz különböző kötelező mezők tartoznak. Az [eszközökkel foglalkozó gyakorlat](#-2--creating-a-tool)
+egy `add` eszközt és annak bemeneti sémáját definiálja. A Python-kezelő a
+Pydantic segítségével érvényesíti az argumentumokat; az érvényesítési hibát a
+híváskezelő jelzi az ügyfélnek.
 
 **TypeScript**
 
 ```typescript
-// szerver.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// séma.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// hozzáad.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Az összes eszköz hívását kezelő handlerben most megpróbáljuk kiértékelni a bejövő kérést az eszköz által definiált séma szerint:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    ha ez sikerül, folytatjuk az adott eszköz meghívásával:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Ahogy látható, ez a megközelítés nagyszerű architektúrát eredményez, mivel mindennek megvan a helye; a *server.ts* egy nagyon kis méretű fájl, amely csak az összekötő kéréskezelőket tartalmazza, és minden funkció a saját mappájában van, azaz tools/, resources/ vagy prompts/.
-
-Nagyszerű, nézzük meg, hogyan építhetjük ezt fel.
+A [TypeScript-híváskezelő](#-3--handle-tool-listing) az eszköz Zod-sémájával elemzi a beérkező
+argumentumokat, mielőtt meghívná az eszköz visszahívási függvényét. Ez
+elválasztja az érvényesítést és az eszközlogikát a szerver kéréskezelőitől.
 
 ## Gyakorlat: Alacsony szintű szerver létrehozása
 
-Ebben a gyakorlatban a következőket fogjuk tenni:
+Ebben a gyakorlatban a következőket fogjuk elvégezni:
 
-1. Létrehozunk egy alacsony szintű szervert, amely kezeli az eszközök listázását és meghívását.
-1. Megvalósítunk egy architektúrát, amelyre építkezhetünk.
-1. Validálást adunk hozzá, hogy biztos legyen, hogy eszköz hívásaink megfelelően vannak ellenőrizve.
+1. Alacsony szintű szerver létrehozása, amely kezeli az eszközök felsorolását és hívását.
+1. Továbbfejleszthető architektúra megvalósítása.
+1. Érvényesítés hozzáadása annak biztosítására, hogy az eszközhívások megfelelően legyenek ellenőrizve.
 
-### -1- Architektúra létrehozása
+### -1- Architektúra kialakítása
 
-Az első dolog, amit meg kell oldanunk, egy olyan architektúra, amely segít skálázódni, ahogy több funkciót adunk hozzá, így néz ki:
+Elsőként olyan architektúrára van szükségünk, amely lehetővé teszi a bővítést, ahogy egyre több funkciót adunk hozzá. Így néz ki:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Most létrehoztunk egy architektúrát, amely biztosítja, hogy könnyen hozzáadhatunk új eszközöket a tools mappába. Nyugodtan kövesd ezt az erőforrások és promptok mappáinak al-mappákkal való bővítéséhez is.
+Most már kialakítottunk egy olyan architektúrát, amelyben könnyen adhatunk hozzá új eszközöket az eszközök mappájához. Kövesse ezt a mintát, ha almapparancsokat szeretne létrehozni az erőforrások és promptok számára.
 
 ### -2- Eszköz létrehozása
 
-Nézzük meg, hogyan néz ki egy eszköz létrehozása. Először ki kell hoznunk a *tool* alkönyvtárban így:
+Nézzük meg, hogyan hozunk létre egy eszközt. Először a saját *eszköz* almappájában kell létrehozni, például így:
 
 **Python**
 
@@ -354,60 +187,55 @@ Nézzük meg, hogyan néz ki egy eszköz létrehozása. Először ki kell hoznun
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Érvényesítse a bemenetet Pydantic model segítségével
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: adjuk hozzá a Pydantic-et, hogy létrehozhassunk egy AddInputModel-t és érvényesíthessük az argumentumokat
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Itt látható, hogyan definiáljuk a nevet, a leírást és a bemeneti sémát Pydantic segítségével, valamint egy kezelőt, amely meghíváskor fut le. Végül kitetjük a `tool_add`-ot, amely egy szótár, ami ezeket a tulajdonságokat tartalmazza.
+A `add` szótár tartalmazza a nevet, a leírást, a bemeneti sémát és a kezelőt.
 
-Van még egy *schema.py* is, amely a toolunk bemeneti sémáját definiálja:
+Emellett van egy *schema.py* fájl is, amelyben meghatározzuk az eszköz által használt bemeneti sémát:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Ki kell töltenünk az *__init__.py* fájlt is, hogy biztosítsuk, hogy a tools könyvtár modulnak számítson. Emellett ezen belül kitenni is kell a modulokat így:
+Az *__init__.py* fájlt is ki kell töltenünk, hogy az eszközök mappáját modulként kezelje a rendszer. Emellett az alábbiak szerint elérhetővé kell tennünk a benne lévő modulokat:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Ebben a fájlban folyamatosan bővíthetjük az eszközök számával.
+További eszközök hozzáadásakor ezt a fájlt is bővíthetjük.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Itt egy szótárat hozunk létre, amely tartalmazza a tulajdonságokat:
+Itt egy tulajdonságokból álló szótárat hozunk létre:
 
-- name, ez az eszköz neve.
-- rawSchema, ez a Zod séma, amelyet a bejövő eszköz hívások ellenőrzésére használunk.
-- inputSchema, ezt a sémát használja a kezelő.
-- callback, ezzel hívjuk meg az eszközt.
+- name – az eszköz neve.
+- rawSchema – a Zod-séma, amelyet az eszköz meghívására irányuló beérkező kérések érvényesítésére használunk.
+- inputSchema – az eszközök felsorolásakor az ügyfeleknek közzétett JSON-séma.
+- callback – az eszköz meghívására szolgál.
 
-Van egy `Tool` típus is, amivel ezt a szótárat olyan típussá konvertáljuk, amit az mcp szerver kezelője elfogad, így néz ki:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Van egy *schema.ts* fájlunk, ahol az egyes eszközök bemeneti sémáit tároljuk, így néz ki egy séma egyelőre csak egy eszközhöz, de ahogy több eszközt adunk hozzá, bővíthetjük:
+A `schema.ts` fájl definiálja a bemeneti sémát:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Nagyszerű, folytassuk az eszközlista kezelésével.
+A `index.ts` fájl összegyűjti a szerver eszközeit:
 
-### -3- Eszközök listázásának kezelése
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Az eszközök listájának kezeléséhez be kell állítanunk egy kéréskezelőt. Ezt kell hozzáadnunk a szerver fájlhoz:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Nagyszerű, folytassuk az eszközök felsorolásának kezelésével.
+
+### -3- Eszközök felsorolásának kezelése
+
+Ezután az eszközeink felsorolásának kezeléséhez be kell állítanunk egy kéréskezelőt. A következőket kell hozzáadnunk a szerverfájlhoz:
 
 **Python**
 
 ```python
-# a kód a terjedelem miatt el lett hagyva
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Itt hozzáadjuk a `@server.list_tools` dekorátort és az implementáló függvényt `handle_list_tools` néven. Ebben egy eszközlista létrehozása szükséges. Figyeld meg, hogy minden eszköznek legyen neve, leírása és inputSchema-ja.   
+Itt megvalósítjuk a `handle_list_tools` függvényt, majd a szervernek adjuk át `on_list_tools=handle_list_tools`értékként. Ennek a függvénynek kell előállítania az eszközök listáját. Figyeljük meg, hogy minden eszköznek névvel, leírással és bemeneti sémával kell rendelkeznie (`input_schema` Pythonban, `inputSchema` a továbbított adatok között). `convert_to_json` a Pydantic-modellt JSON-sémává alakítja; a megvalósításért lásd a [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) fájlt.   
 
 **TypeScript**
 
-Az eszközök listázásához a szerveren be kell állítanunk a `setRequestHandler`-t egy olyan sémával, ami illeszkedik a tevékenységhez, jelen esetben `ListToolsRequestSchema`.
+Használja a `setRequestHandler` metódust a következő szöveggel: `"tools/list"` a felsoroláskezelő telepítéséhez:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// a kód rövidítve
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Visszaadja a regisztrált eszközök listáját
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Nagyszerű, megoldottuk az eszközök listázását, nézzük meg, hogy hogyan hívhatjuk meg őket.
+Nagyszerű, az eszközök felsorolását már megoldottuk; nézzük meg, hogyan hívhatjuk meg őket.
 
-### -4- Eszköz meghívásának kezelése
+### -4- Eszközhívás kezelése
 
-Egy másik kéréskezelőt kell beállítanunk az eszköz meghívásához, amely kezeli a kérés azon paramétereit, hogy melyik funkciót hívjuk meg, és milyen argumentumokkal.
+Egy eszköz meghívásához egy másik kéréskezelőt kell beállítanunk, ezúttal olyat, amely a meghívandó funkciót és az argumentumokat megadó kérést kezeli.
 
 **Python**
 
-Használjuk a `@server.call_tool` dekorátort és implementáljuk egy `handle_call_tool` nevű függvénnyel. Ebben a függvényben ki kell olvasnunk az eszköz nevét és annak argumentumait, és ellenőriznünk kell, hogy az argumentumok érvényesek-e az adott eszközhöz. Az argumentumokat itt vagy az eszközben magában lehet validálni.
+Valósítsunk meg egy ehhez hasonló függvényt: `handle_call_tool` és adjuk át a szervernek `on_call_tool=handle_call_tool`értékként. A függvényen belül ki kell nyernünk az eszköz nevét és argumentumát, majd ellenőriznünk kell, hogy az argumentumok érvényesek-e az adott eszközhöz. Az argumentumokat ebben a függvényben vagy lejjebb, magában az eszközben is érvényesíthetjük.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # a tools egy szótár, amiben az eszközök nevei a kulcsok
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # az eszköz meghívása
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Ez történik itt:
+Így működik:
 
-- Az eszköz neve már megvan az input paraméterként `name`-ként, és az argumentumok szintén a `arguments` szótárban vannak.
+- Az eszköz neve és argumentumai a kérés paramétereiből származnak, `params.name` és `params.arguments`.
 
-- Az eszköz meghívása `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` módon történik. Az argumentumok validálása a `handler` tulajdonságban lévő függvényben történik, ha sikertelen, kivételt dob.
+- az eszköz meghívása a `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`tulajdonságon keresztül történik. Az argumentumok érvényesítését az a függvény végzi, amelyre ez a tulajdonság hivatkozik; hiba esetén kivételt vált ki. `handler` Így már teljes képet kaptunk arról, hogyan lehet alacsony szintű szerverrel felsorolni és meghívni az eszközöket. 
 
-Így most teljesen értjük, hogyan működik az eszközök listázása és meghívása alacsony szintű szerverrel.
+Tekintse meg a
 
-Lásd a [teljes példát](./code/README.md) itt
+teljes példát [itt](./code/README.md) Feladat
 
-## Feladat
+## Adjon hozzá egy eszközt az eszközök mappájához és annak indexéhez. Erőforrások vagy promptok esetén
 
-Bővítsd a megadott kódot több eszközzel, erőforrással és prompttal, és gondolkodj el rajta, hogyan kell csak fájlokat hozzáadnod a tools könyvtárban, máshol nem.
+adja hozzá a megfelelő kezelőket és regisztrációkat is.
+Használja kiindulási alapként a
 
-*Megoldás nincs megadva*
+teljes példákat [.](./code/README.md) Összefoglalás
 
-## Összefoglalás
+## Ebben a fejezetben áttekintettük az alacsony szintű szervermegközelítést, és azt, hogyan segíthet egy jól felépített, továbbfejleszthető architektúra kialakításában. Az érvényesítésről is szó esett, és bemutattuk, hogyan használhatók érvényesítési könyvtárak a bemenetek ellenőrzésére szolgáló sémák létrehozásához.
 
-Ebben a fejezetben megismertük az alacsony szintű szerver megközelítését, és hogy ez hogyan segít egy jól szervezett architektúra létrehozásában, amelyre tovább építhetünk. Megbeszéltük a validálást, és bemutattuk, hogyan dolgozhatsz validáló könyvtárakkal input sémák létrehozásához.
+Ellenőrizze tudását
 
-## Mi következik
+## Miért kell az argumentumokat érvényesíteni egy alacsony szintű kezelőben? A hívó fél érvénytelen bemenetet küldhet;
 
-- Következő: [Egyszerű hitelesítés](../11-simple-auth/README.md)
+a kezelőnek ezt el kell utasítania, nem pedig abból kiindulnia, hogy megfelel a közzétett sémának.
+Mi következik?
+
+## Térjen vissza ide:
+
+a tanulási útvonal [vagy ismerkedjen meg a következővel:](../README.md#your-learning-path) MRTR-elicitation
+[.](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

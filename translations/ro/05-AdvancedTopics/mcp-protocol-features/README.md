@@ -1,723 +1,183 @@
-# Explorare Detaliată a Funcționalităților Protocolului MCP
+# Funcționalități de protocol într-o aplicație MCP fără stare
 
-Acest ghid explorează caracteristici avansate ale protocolului MCP care depășesc manipularea de bază a instrumentelor și resurselor. Înțelegerea acestor caracteristici vă ajută să construiți servere MCP mai robuste, prietenoase cu utilizatorul și pregătite pentru producție.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Toate exemplele Python executabile folosesc **3.13.17** și SDK-ul oficial `mcp` SDK
+**2.3.0**. Instalați [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) pentru
+`pytest` **9.2.0** și setul de dependențe fixat.
 
-> **Privind înainte:** candidatul la lansarea `2026-07-28` depreciază primitiva Logging (favorizând `stderr` pentru stdio și OpenTelemetry pentru observabilitatea structurată), elimină modelul `initialize`/session menționat mai jos în Evenimentele din Ciclu de Viață al Serverului și mută funcția experimentală Tasks într-o extensie dedicată Tasks cu un nou ciclu de viață `tasks/get`/`tasks/update`/`tasks/cancel`. Vezi [Ce se schimbă în MCP: candidatul la lansarea 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Etapa 5 · Avansat · Durată estimată: 60–120 de minute**, fără a include configurarea, descărcările
+și configurarea serviciilor cloud. Parcurgeți mai întâi [Modulul 09](../../09-CaseStudy/README.md),
+apoi pregătiți [mediul local de testare](../README.md#run-and-validate).
+Timpul de viață (TTL) indică durata în care un rezultat din cache poate fi reutilizat.
+JSON-RPC este formatul de mesaje folosit pentru cereri, răspunsuri și erori.
+Evenimentele trimise de server (SSE) transmit evenimentele serverului prin HTTP.
 
-## Funcționalități Acoperite
+## Obiective de învățare
 
-1. **Notificări de Progres** - Raportați progresul pentru operațiuni de lungă durată
-2. **Anularea Cererilor** - Permiteți clienților să anuleze cererile în curs
-3. **Șabloane de Resurse** - URI-uri de resurse dinamice cu parametri
-4. **Evenimente din Ciclu de Viață al Serverului** - Inițializare și oprire corectă
-5. **Controlul Jurnalizării (Logging)** - Configurare a jurnalizării pe partea serverului
-6. **Modele de Gestionare a Erorilor** - Răspunsuri consistente la erori
+- Descoperiți capabilitățile serverului fără o negociere inițială de inițializare.
+- Testați instrumente, resurse, șabloane de resurse și prompturi.
+- Raportați progresul asociat cererii și curățați lucrările anulate.
+- Finalizați o cerere cu mai multe schimburi (MRTR).
+- Deosebiți erorile de protocol de eșecurile executării instrumentelor.
+- Aplicați indicațiile actuale pentru cache, regulile de jurnalizare și limitele extensiilor.
 
----
+## Rulați exemplele reale
 
-## 1. Notificări de Progres
+Din `05-AdvancedTopics`:
 
-Pentru operațiuni ce necesită timp (procesare date, descărcări de fișiere, apeluri API), notificările de progres mențin utilizatorii informați.
-
-### Cum Funcționează
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (operație lungă)
-    Server-->>Client: notificare: progres 10%
-    Server-->>Client: notificare: progres 50%
-    Server-->>Client: notificare: progres 90%
-    Server->>Client: rezultat (complet)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Implementare în Python
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Obține dimensiunea fișierului pentru calculul progresului
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Procesează segmentul
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Trimite notificarea de progres
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Raportează progresul după fiecare element
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### Implementare în TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Trimite notificare de progres
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### Gestionarea Clientului (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Înregistrează handlerul
-session.on_notification("notifications/progress", handle_progress)
-
-# Apelează unealta (actualizările de progres vor ajunge prin handler)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Anularea Cererilor
-
-Permiteți clienților să anuleze cererile care nu mai sunt necesare sau care durează prea mult.
-
-### Implementare în Python
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Caută prin multe pagini
-            # Verifică dacă s-a cerut anularea
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Simulează căutarea pe pagină
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # O mică întârziere permite verificările de anulare
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Returnează rezultatele parțiale
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Implementarea Contextului de Anulare
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Timeout normal, continuă
-```
-
-### Anularea pe Partea Clientului
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Cerere de anulare
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Șabloane de Resurse
-
-Șabloanele de resurse permit construirea dinamică a URI-urilor cu parametri, utile pentru API-uri și baze de date.
-
-### Definirea Șabloanelor
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Analizează URI-ul pentru a extrage parametrii
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### Implementare în TypeScript
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Analizează URI-ul problemei GitHub
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Evenimente din Ciclu de Viață al Serverului
-
-Gestionarea corectă a inițializării și opririi asigură o administrare curată a resurselor.
-
-### Managementul Ciclu de Viață în Python
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Stare partajată
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Pornire
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Serverul rulează aici
-    
-    # Oprire
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### Ciclu de Viață în TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Inițializează resursele
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Pornește serverul
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Curăță resursele
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Utilizează this.dbConnection în siguranță
-      // ...
-    });
-  }
-}
-
-// Utilizare cu oprire grațioasă
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Controlul Jurnalizării (Logging)
-
-MCP suportă niveluri de jurnalizare de partea serverului pe care clienții le pot controla.
-
-### Implementarea Nivelurilor de Jurnalizare
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Mapează nivelurile MCP la nivelurile de logging Python
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Trimiterea Mesajelor de Jurnal către Client
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Trimite notificare jurnal către client
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Efectuează lucru...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Modele de Gestionare a Erorilor
-
-Gestionarea consistentă a erorilor îmbunătățește depanarea și experiența utilizatorului.
-
-### Coduri de Erori MCP
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Răspunsuri Structurate la Erori
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Validează intrarea
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Verifică permisiunile
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Efectuează operațiunea
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Înregistrează erorile neașteptate
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Gestionarea Erorilor în TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Mai multe validări...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Eroare MCP deja existentă
-    }
-    
-    // Convertiți alte erori
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Eroare necunoscută
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Funcționalități Experimentale (MCP 2025-11-25)
-
-Aceste funcționalități sunt marcate ca experimentale în specificație:
-
-### Tasks (Operațiuni de Lungă Durată)
-
-```python
-# Sarcinile permit urmărirea operațiunilor de lungă durată cu stare
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Raportați că sarcina a început
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Bucla de antrenament
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Anotări pentru Instrumente
-
-```python
-# Anotările oferă metadate despre comportamentul instrumentului
-@app.tool(
-    annotations={
-        "destructive": False,      # Nu modifică datele
-        "idempotent": True,        # Sigur de reîncercat
-        "timeout_seconds": 30,     # Durata maximă așteptată
-        "requires_approval": False # Nu este necesară aprobarea utilizatorului
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## Ce Urmează
-
-- [Modul 8 - Cele Mai Bune Practici](../../08-BestPractices/README.md)
-- [5.14 - Inginerie Contextuală](../mcp-contextengineering/README.md)
-- [Jurnalul Modificărilor Specificației MCP](https://spec.modelcontextprotocol.io/)
-
----
-
-## Resurse Suplimentare
-
-- [Specificația MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [Coduri de Erori JSON-RPC 2.0](https://www.jsonrpc.org/specification#error_object)
-- [Exemple Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [Exemple TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+Serverul [server](../../../../05-AdvancedTopics/samples/advanced_server.py) iar
+[clientul](../../../../05-AdvancedTopics/samples/advanced_client.py) sunt codul sursă executabil pentru această
+lecție. Clientul pornește un subproces stdio real folosind `sys.executable`,
+folosește `Client(..., mode="2026-07-28")`, și apelează descoperirea, listarea instrumentelor,
+citirea resurselor, preluarea prompturilor și un instrument care solicită informații. Nu apelează
+`initialize()` și nu anunță Roots, Sampling sau Logging.
+
+Clientul afișează `Protocol: 2026-07-28 complete`, o listă de instrumente, resursa
+și rezultatele instrumentelor brief și observation. Comanda de testare afișează un rezumat al
+reușitelor/și eșecurilor. Dacă `mcp` importul eșuează, activați mediul folosind
+configurarea [modulului](../README.md#run-and-validate) și rulați din nou comenzile.
+
+## Descoperirea și metadatele cererilor
+
+`server/discover` anunță versiunile acceptate, capabilitățile și identitatea
+serverului. Fiecare cerere include în mod independent versiunea și capabilitățile
+clientului în `_meta`; identificarea clientului este recomandată. SDK-ul
+completează aceste câmpuri. Descoperirea nu este o sesiune autentificată și nu acordă
+permisiuni. Nu considerați metadatele despre identitatea clientului drept dovada identității apelantului.
+
+Clientul apelează explicit `client.session.send_discover("2026-07-28")`,
+validează rezultatul primit `DiscoverResult`, și îl adoptă. În SDK 2.3.0, forțarea unui
+mod modern poate precompleta date sintetice de descoperire; simpla apelare a
+`session.discover()` ulterior nu dovedește că a avut loc o verificare prin protocol.
+Adoptarea rezultatului real actualizează metadatele locale fără a crea o
+sesiune de protocol.
+
+Rezultatele obișnuite reușite includ `resultType: "complete"`. Descoperirea,
+listările, citirile resurselor și listările șabloanelor de resurse includ și `ttlMs`
+și `cacheScope`. Un TTL zero înseamnă că datele nu pot fi reutilizate ca fiind încă actuale. Datele private din cache
+trebuie să rămână limitate la apelantul autorizat, chiar dacă URI-ul unei resurse corespunde.
+Returnați instrumentele într-o ordine deterministă; aceasta nu trebuie să fie alfabetică.
+
+## MRTR
+
+Instrumentul `prepare_brief` necesită o alegere a publicului care să nu fie sensibilă:
+
+1. Clientul apelează instrumentul cu un subiect.
+2. Serverul verifică dacă clientul acceptă solicitarea de informații și returnează un
+   `InputRequiredResult` cu o `elicitation/create` cerere și o schemă de obiect.
+3. Clientul colectează publicul și reapelează același instrument cu
+   `inputResponses`, folosind un nou ID de cerere JSON-RPC.
+4. Serverul citește `ctx.input_responses`, validează răspunsul și returnează
+   rezumatul complet.
+
+Apelul `Client` de nivel înalt gestionează reîncercările prin callbackul său. Testul folosește și
+folosește `client.session.call_tool(..., allow_input_required=True)` pentru a inspecta
+rezultatul intermediar și a furniza explicit răspunsul. Metoda auxiliară legacy
+`ctx.elicit()` din SDK 2.3.0 pentru canalul invers nu este folosită în mod deliberat în această implementare modernă. **nu** modern
+al serverului. Nu se efectuează nicio lucrare cu efecte secundare înainte de validarea răspunsului.
+
+Un element opac `requestState`, dacă este prezent, trebuie retransmis fără modificări. Protejați
+starea serverului care afectează accesul sau logica de afaceri prin asocierea ei cu integritatea, principalul,
+parametrii cererii și expirarea. Acțiunile care pot fi executate o singură dată necesită și
+protecție împotriva reluării pe partea serverului. Acest exemplu, care doar citește publicul, nu necesită o stare
+de continuare și nu tratează solicitarea de informații drept autentificare sau aprobare a unei acțiuni.
+
+## Progresul și anularea
+
+`stream_observations` procesează un lot sintetic de dimensiune limitată. Fiecare
+înregistrare finalizată generează `ctx.report_progress(...)`; rezultatul este returnat doar după finalizarea
+întregului lot. Clientul furnizează un callback de progres pentru a primi aceste
+notificări asociate cererii.
+
+Folosiți operații await care țin cont de anulare, loturi cu dimensiune limitată, termene-limită și `finally`
+curățare. Nu capturați `BaseException` și nu suprimați anularea. Anularea unei
+cereri MCP nu anulează o scriere efectuată într-un sistem din aval. Înainte de a reîncerca o
+cerere eșuată, stabiliți dacă aplicația are nevoie de o cheie de idempotență.
+
+Notificările de modificare de lungă durată aparțin `subscriptions/listen`, unui flux POST
+activat explicit după răspuns, nu unei cereri GET autonome sau unui canal SSE la nivel de sesiune.
+Progresul unei operații rămâne pe fluxul de răspuns al operației respective.
+
+## Resurse, prompturi și erori
+
+Serverul furnizează `lesson://catalog`, șablonul
+`lesson://documents/{document}`și `review_evidence`. Parametrul documentului
+este limitat la o listă de valori permise, nu este interpretat ca o cale de sistem de fișiere. Un prompt
+creează o intrare sugerată pentru model; nu este o politică de autorizare executabilă.
+
+| Eșec | Gestionarea actuală |
+| --- | --- |
+| Versiune neacceptată | răspuns JSON-RPC `-32022`, cu versiunile acceptate |
+| Rutare HTTP/neconcordanță în antet | răspuns JSON-RPC `-32020` |
+| Lipsește o capabilitate obligatorie | răspuns JSON-RPC `-32021` |
+| Resursă inexistentă sau parametri nevalizi | răspuns JSON-RPC `-32602` |
+| Metodă necunoscută | răspuns JSON-RPC `-32601` |
+| Eroare de validare a instrumentului/eșec al furnizorului | Rezultat al instrumentului cu `isError: true` |
+
+În cazul HTTP Streamable, codul de stare transmite o parte din răspuns:
+
+- O metodă neacceptată, cum ar fi `ping`eliminată, returnează HTTP `404` cu
+  `-32601`. Acest lucru diferă de un `404` simplu, primit de la un endpoint care nu implementează deloc
+  MCP.
+- Un POST de notificare acceptat returnează `202 Accepted` fără corp. Specificația de bază din iulie
+  nu definește nicio notificare pe care un client HTTP ar trebui să o trimită; pentru a anula o cerere HTTP,
+  închideți răspunsul acesteia.
+- Când un apel emite progres înainte de a se încheia, serverul transmite un răspuns
+  `text/event-stream` în flux. Serverele AR TREBUI să trimită `X-Accel-Buffering: no` astfel încât
+  proxy-urile să nu îl memoreze în buffer, iar comentariile SSE periodice să mențină conexiunea activă. Un apel care
+  nu emite nimic returnează JSON simplu.
+
+`test_http_request_contract_and_boundary` și
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+din [testele/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) verifică fiecare caz.
+
+Ridicați excepția `ToolError` din SDK pentru eșecurile așteptate ale instrumentelor; nu returnați un șir care pare
+a indica un succes și începe cu „Error”. Nu expuneți adrese URL ale furnizorilor
+care conțin chei, tokenuri sau date brute ale excepțiilor.
+
+## Jurnalizare și extensii
+
+Scrieți jurnalele operaționale în stderr pentru stdio, niciodată în stdout. Pentru telemetria în mediile de producție, preferați
+OpenTelemetry. Protocol Logging este depreciat; dacă îl
+mențineți, setați `io.modelcontextprotocol/logLevel` pentru **fiecare** cerere care îl solicită
+și nu emiteți niciun mesaj de protocol pentru apelurile care nu îl solicită. `logging/setLevel`
+și `ping` au fost eliminate.
+
+Tasks de lungă durată au fost mutate din nucleu în
+[extensia Tasks](https://modelcontextprotocol.io/extensions/tasks).
+Negociați explicit acceptarea extensiilor. Nu copiați exemple experimentale
+`tasks/result` anterioare sau `tasks/list` într-o implementare actuală. Acest exemplu de bază, cu limite bine definite,
+nu anunță suport pentru Tasks.
+
+## Exercițiu
+
+Inspectați rezultatul brut MRTR în test. Refuzați solicitarea de informații și confirmați
+că nu este returnat niciun rezumat. Adăugați un test de anulare pentru o operație a furnizorului
+pe care o controlați, inclusiv curățarea resurselor aferente, în loc să presupuneți că anularea
+anulează o acțiune externă.
+
+## Verificare și recapitulare
+
+Un rezultat `input_required` autorizează un efect secundar? Nu. El solicită
+informații suplimentare; autorizarea și orice aprobare necesară rămân procese separate.
+Descoperirea descrie capabilitățile, iar fiecare cerere actuală include propriile
+metadate, în loc să se bazeze pe o sesiune de protocol.
+
+## Referințe
+
+- [Jurnalul reviziilor](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Codul sursă Python SDK la v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Ce urmează
+
+**Anterior:** [transport personalizat](../mcp-transport/README.md) ·
+**Următorul:** [raționament adversarial multi-agent](../mcp-adversarial-agents/README.md).
 
 ---
 

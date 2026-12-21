@@ -1,469 +1,99 @@
-# Δρομολόγηση στο Πρωτόκολλο Πλαισίου Μοντέλου
+# Δρομολόγηση αιτημάτων εργαλείων MCP
 
-Η δρομολόγηση είναι απαραίτητη για την κατεύθυνση των αιτημάτων προς τα κατάλληλα μοντέλα, εργαλεία ή υπηρεσίες μέσα σε ένα οικοσύστημα MCP.
+Αυτό το μάθημα χρησιμοποιεί [Προδιαγραφή MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Χρησιμοποιήστε Python **3.13.17** και `mcp` **2.3.0** από τις
+[απαιτήσεις](../../../../05-AdvancedTopics/requirements.txt).
 
-## Εισαγωγή
+**Στάδιο 5 · Προχωρημένο · Εκτιμώμενη διάρκεια 60–120 λεπτά**, χωρίς να υπολογίζονται η ρύθμιση, οι λήψεις,
+και η παροχή πόρων στο cloud. Ολοκληρώστε [την ενότητα 09](../../09-CaseStudy/README.md)
+και προετοιμάστε το [τοπικό περιβάλλον δοκιμών](../README.md#run-and-validate).
+Η δρομολόγηση επιλέγει τον προορισμό που χειρίζεται ένα αίτημα.
+Ο έλεγχος ροής επιβραδύνει ή απορρίπτει νέα εργασία όταν μια υπηρεσία φτάσει στη χωρητικότητά της.
+Μια ιδιοδύναμη λειτουργία μπορεί να επαναληφθεί χωρίς να προκαλέσει πρόσθετη επίδραση.
 
-Η δρομολόγηση στο Πρωτόκολλο Πλαισίου Μοντέλου (MCP) περιλαμβάνει την κατεύθυνση των αιτημάτων προς τα πιο κατάλληλα μοντέλα ή υπηρεσίες με βάση διάφορα κριτήρια όπως τύπος περιεχομένου, πλαίσιο χρήστη και φόρτος συστήματος. Αυτό εξασφαλίζει αποτελεσματική επεξεργασία και βέλτιστη αξιοποίηση πόρων.
+## Μαθησιακοί στόχοι
 
-## Μαθησιακοί Στόχοι
+- Υλοποιήστε δρομολόγηση βάσει περιεχομένου προς γνωστές υπηρεσίες.
+- Διακρίνετε τη δρομολόγηση σε επίπεδο εφαρμογής από τη δρομολόγηση βάσει μεθόδου HTTP/βάσει ονόματος.
+- Σχεδιάστε εξισορρόπηση φορτίου με προθεσμίες, ελέγχους εύρυθμης λειτουργίας και έλεγχο ροής.
+- Εφαρμόστε εξουσιοδότηση πριν από την επιλογή ενός συστήματος υποστήριξης.
 
-Στο τέλος αυτού του μαθήματος, θα μπορείτε να:
+## Εκτελέστε το παράδειγμα
 
-- Κατανοείτε τις αρχές της δρομολόγησης στο MCP.
-- Υλοποιείτε δρομολόγηση βασισμένη στο περιεχόμενο για να κατευθύνετε αιτήματα σε εξειδικευμένες υπηρεσίες.
-- Εφαρμόζετε έξυπνες στρατηγικές ισορροπίας φορτίου για βελτιστοποίηση της χρήσης πόρων.
-- Υλοποιείτε δυναμική δρομολόγηση εργαλείων βάσει του πλαισίου του αιτήματος.
+Ο [προηγμένος διακομιστής](../../../../05-AdvancedTopics/samples/advanced_server.py) εκθέτει το
+`route_query` εργαλείο μέσω του επίσημου SDK MCP. Η απαρίθμηση θεμάτων του επιλέγει
+ένα από δύο γνωστά συστήματα υποστήριξης, `weather` ή `security`, και επιστρέφει τόσο κείμενο όσο και
+ένα αναγνωριστικό πηγής. Οι μη υποστηριζόμενοι προορισμοί αποτυγχάνουν στην επικύρωση σχήματος.
 
-## Δρομολόγηση Βασισμένη στο Περιεχόμενο
+Από το `05-AdvancedTopics`:
 
-Η δρομολόγηση βασισμένη στο περιεχόμενο κατευθύνει αιτήματα σε εξειδικευμένες υπηρεσίες βάσει του περιεχομένου του αιτήματος. Για παράδειγμα, αιτήματα σχετικά με τη δημιουργία κώδικα μπορούν να δρομολογηθούν σε ένα εξειδικευμένο μοντέλο κώδικα, ενώ αιτήματα δημιουργικής γραφής μπορούν να αποσταλούν σε ένα μοντέλο δημιουργικής γραφής.
-
-Ας δούμε ένα παράδειγμα υλοποίησης σε διάφορες γλώσσες προγραμματισμού.
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Στον προηγούμενο κώδικα, έχουμε:
+Ο πελάτης εκτυπώνει την ανακάλυψη πρωτοκόλλου και τα έγγραφα δεδομένων δοκιμής· δεν
+καλεί `route_query`. Η δοκιμή καλεί αυτό το εργαλείο με `security` και ελέγχει ότι
+του αποτελέσματος `source` είναι `security`· ελέγχει επίσης ότι μια αυθαίρετη διεύθυνση URL είναι
+απορριπτέα. Αναμένετε τη σύνοψη επιτυχιών/αποτυχιών του pytest. Αν `mcp` δεν είναι δυνατή η εισαγωγή,
+ενεργοποιήστε το περιβάλλον από τη [ρύθμιση της ενότητας](../README.md#run-and-validate).
 
-- Δημιουργήσει μια τάξη `ContentBasedRouter` που δρομολογεί αιτήματα βάσει του περιεχομένου της προτροπής.
-- Αρχικοποιήσει εξειδικευμένους πελάτες για διάφορους τομείς (κώδικας, δημιουργική γραφή, επιστημονικός, γενικός).
-- Υλοποιήσει έναν απλό ταξινομητή που καθορίζει την κατηγορία της προτροπής και την δρομολογεί στην κατάλληλη εξειδικευμένη υπηρεσία.
-- Χρησιμοποιήσει μηχανισμό εναλλακτικής λύσης για να δρομολογεί αιτήματα σε γενική υπηρεσία αν δεν υπάρχει εξειδικευμένη.
-- Υλοποιήσει ασύγχρονη επεξεργασία για αποτελεσματική διαχείριση των αιτημάτων.
-- Χρησιμοποιήσει λεξικό για την αντιστοίχιση των κατηγοριών περιεχομένου σε εξειδικευμένους πελάτες MCP.
-- Υλοποιήσει έναν απλό ταξινομητή που αναλύει την προτροπή και επιστρέφει την κατάλληλη κατηγορία.
-- Χρησιμοποιήσει τον εξειδικευμένο πελάτη για να στείλει το αίτημα και να λάβει απάντηση.
-- Διαχειριστεί περιπτώσεις όπου η προτροπή δεν ταιριάζει σε καμία εξειδικευμένη κατηγορία δρομολογώντας σε γενική υπηρεσία.
+Η [γέφυρα Foundry](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+δείχνει ένα μοντέλο να επιλέγει αυτό το εργαλείο, με ρητή λίστα επιτρεπόμενων και έγκριση
+πριν ο κεντρικός υπολογιστής εκτελέσει την κλήση. Το μοντέλο δεν μπορεί να δώσει αυθαίρετη
+διεύθυνση URL προορισμού ούτε να αλλάξει ποια εργαλεία επιτρέπονται.
 
-</details>
+## Επίπεδα δρομολόγησης
 
-## Έξυπνη Ισορροπία Φορτίου
+| Επίπεδο | Αρμοδιότητα |
+| --- | --- |
+| Μεταφορά HTTP MCP | Αντιστοίχιση `Mcp-Method`/`Mcp-Name` με τη λειτουργία |
+| Πολιτική εφαρμογής | Έλεγχος ταυτότητας, δικαιωμάτων, εισόδων και προορισμών |
+| Δρομολογητής περιεχομένου | Επιλογή επιλέξιμου συστήματος υποστήριξης για το ζητούμενο θέμα |
+| Εξισορροπητής φορτίου | Επιλογή εύρυθμου αντιγράφου εντός του εξουσιοδοτημένου συστήματος υποστήριξης |
+| Πελάτης παρόχου | Περιορισμός αιτημάτων· χρήση διαπιστευτηρίων ειδικών για κάθε υπηρεσία |
 
-Η ισορροπία φορτίου βελτιστοποιεί την αξιοποίηση πόρων και εξασφαλίζει υψηλή διαθεσιμότητα για τις υπηρεσίες MCP. Υπάρχουν διάφοροι τρόποι υλοποίησης ισορροπίας φορτίου, όπως η μέθοδος round-robin, χρονικός βαρύς μέσος όρος απόκρισης ή στρατηγικές ευαίσθητες στο περιεχόμενο.
+Οι κεφαλίδες δρομολόγησης δεν αποτελούν ισχυρισμούς ταυτότητας. Μη χρησιμοποιείτε κεφαλίδες που δημιουργούνται από μοντέλο
+για να παρακάμψετε την πολιτική. Ένα θέμα ή όνομα εγγράφου επιλέγει περιεχόμενο, όχι προνόμια.
 
-Ας δούμε το παρακάτω παράδειγμα υλοποίησης που χρησιμοποιεί τις εξής στρατηγικές:
+## Κλιμακώστε με ασφάλεια τη λήψη αποφάσεων
 
-- **Round Robin**: Κατανέμει ομοιόμορφα τα αιτήματα ανάμεσα στους διαθέσιμους διακομιστές.
-- **Weighted Response Time**: Δρομολογεί αιτήματα σε διακομιστές ανάλογα με το μέσο χρόνο απόκρισης τους.
-- **Content-Aware**: Δρομολογεί αιτήματα σε εξειδικευμένους διακομιστές βάσει του περιεχομένου του αιτήματος.
+Χρησιμοποιήστε ρητούς κανόνες δρομολόγησης προτού εισαγάγετε ταξινομητή βασισμένο σε μοντέλο.
+Μετρήστε το σφάλμα, την καθυστέρηση και το κόστος του ταξινομητή σε σχέση με επισημασμένα ερωτήματα. Αν ένας
+ταξινομητής δεν μπορεί να επιλέξει με σιγουριά, επιστρέψτε ρητά ότι το αίτημα δεν υποστηρίζεται
+ή ζητήστε διευκρινίσεις μέσω ενός
+[αιτήματος πολλαπλών γύρων (MRTR)](../mcp-protocol-features/README.md). Σε ένα
+MRTR, ο διακομιστής ζητά πληροφορίες και ο πελάτης επαναλαμβάνει το αίτημα με την απάντηση.
+Μη στέλνετε σιωπηρά ευαίσθητα δεδομένα σε διαφορετικό πάροχο.
 
-<details>
-<summary>Java</summary>
+Εντός ενός εξουσιοδοτημένου συστήματος υποστήριξης, χρησιμοποιήστε το μετρημένο βάθος ουράς, την καθυστέρηση και την εύρυθμη λειτουργία
+για την εξισορρόπηση. Περιορίστε τον ταυτόχρονο αριθμό αιτημάτων και τις επαναλήψεις· μια κλήση εργαλείου με εξωτερικές
+παρενέργειες χρειάζεται ιδιοδυναμία πριν από τη μετάπτωση. Οι διακόπτες κυκλώματος πρέπει να αναφέρουν
+την μη διαθέσιμη υπηρεσία και όχι να επιστρέφουν επινοημένα αποτελέσματα.
 
-```java
-// Παράδειγμα Java: Έξυπνος καταμερισμός φορτίου για διακομιστές MCP
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // Επιλέξτε τον καλύτερο διακομιστή βάσει στρατηγικής
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // Δρομολογήστε το αίτημα προς τον επιλεγμένο κόμβο
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // Διαχειριστείτε την αποτυχία - υλοποιήστε λογική επανάληψης ή εφεδρείας
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // Σημειώστε τον κόμβο ως πιθανώς μη υγιή
-            selectedNode.recordFailure();
-            
-            // Δοκιμάστε τον επόμενο καλύτερο κόμβο ως εφεδρεία
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // Εργασία ελέγχου υγείας κόμβου
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // Διεπαφή για στρατηγικές καταμερισμού φορτίου
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // Στρατηγική κυκλικής εναλλαγής
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // Στρατηγική σταθμισμένου χρόνου απόκρισης
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // Στρατηγική επίγνωσης περιεχομένου
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // Προσδιορίστε τα χαρακτηριστικά του αιτήματος
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // Βρείτε εξειδικευμένους κόμβους
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // Επιστρέψτε εξειδικευμένο κόμβο ή λιγότερο φορτωμένο κόμβο
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+Το MCP δεν παρέχει πλέον συνεδρία πρωτοκόλλου για τη διατήρηση συνάφειας. Αποθηκεύστε την απαιτούμενη
+κατάσταση μεταξύ κλήσεων σε εξουσιοδοτημένο κοινόχρηστο σύστημα υποστήριξης και περάστε έναν
+[χειρισμό που εκδίδει ο διακομιστής](../mcp-root-contexts/README.md). Η ανακάλυψη και οι
+κατάλογοι εργαλείων δεν πρέπει να διαφέρουν ανάλογα με τη σύνδεση.
 
-Στον προηγούμενο κώδικα, έχουμε:
+## Άσκηση
 
-- Δημιουργήσει μια τάξη `McpLoadBalancer` που διαχειρίζεται μια λίστα κόμβων διακομιστών MCP και δρομολογεί αιτήματα βάσει της επιλεγμένης στρατηγικής ισορροπίας φορτίου.
-- Υλοποιήσει διαφορετικές στρατηγικές ισορροπίας φορτίου: `RoundRobinStrategy`, `ResponseTimeStrategy` και `ContentAwareStrategy`.
-- Χρησιμοποιήσει `ScheduledExecutorService` για περιοδικό έλεγχο της υγείας των κόμβων διακομιστών.
-- Υλοποιήσει μηχανισμό ελέγχου υγείας που χαρακτηρίζει κόμβους ως υγιείς ή μη υγιείς βάσει της απόκρισης στους ελέγχους.
-- Διαχειριστεί επεξεργασία αιτημάτων με χειρισμό σφαλμάτων και λογική εναλλακτικής λύσης για εξασφάλιση υψηλής διαθεσιμότητας.
-- Χρησιμοποιήσει τάξη `McpServerNode` για να αναπαραστήσει μεμονωμένους κόμβους διακομιστών MCP, συμπεριλαμβανομένης της κατάστασης υγείας, του μέσου χρόνου απόκρισης και του τρέχοντος φορτίου τους.
-- Υλοποιήσει τάξη `McpRequest` που συσκευάζει λεπτομέρειες αιτήματος, όπως την προτροπή και τα επιτρεπόμενα εργαλεία.
-- Χρησιμοποιήσει Java Streams για φιλτράρισμα και επιλογή κόμβων βάσει κατάστασης υγείας και εξειδίκευσης.
+Προσθέστε ένα τρίτο θέμα στη λίστα επιτρεπόμενων και, στη συνέχεια, δοκιμάστε τη διαδρομή του και την απόρριψη μιας
+αυθαίρετης διεύθυνσης URL. Σχεδιάστε ένα σύστημα υποστήριξης με δύο αντίγραφα και καθορίστε την προθεσμία του,
+το όριο ταυτόχρονων αιτημάτων, την πολιτική εύρυθμης λειτουργίας και τους κανόνες επανάληψης. Το τοπικό παράδειγμα δεν
+μετρά το φορτίο ούτε δοκιμάζει κατανεμημένη μετάπτωση· δοκιμάστε τα στην
+ανάπτυξή σας προτού βασιστείτε σε αυτά.
 
-</details>
+## Έλεγχος και ανακεφαλαίωση
 
-## Δυναμική Δρομολόγηση Εργαλείων
+Μπορεί ένα μοντέλο να επιλέξει αυθαίρετη διεύθυνση URL συστήματος υποστήριξης σε αυτό το παράδειγμα; Όχι. Το εργαλείο
+δέχεται μόνο τα θέματα `weather` και `security` . Η δρομολόγηση επιλέγει έναν
+προορισμό μετά τους ελέγχους πολιτικής· η επιλογή δρομολόγησης από μόνη της δεν αποτελεί εξουσιοδότηση.
 
-Η δρομολόγηση εργαλείων εξασφαλίζει ότι οι κλήσεις εργαλείων κατευθύνονται στην πιο κατάλληλη υπηρεσία βάσει πλαισίου. Για παράδειγμα, μια κλήση εργαλείου καιρού μπορεί να πρέπει να δρομολογηθεί σε περιφερειακό σημείο βάσει της τοποθεσίας του χρήστη, ή ένα εργαλείο αριθμομηχανής μπορεί να πρέπει να χρησιμοποιεί συγκεκριμένη έκδοση API.
+## Επόμενα βήματα
 
-Ας δούμε ένα παράδειγμα υλοποίησης που απεικονίζει τη δυναμική δρομολόγηση εργαλείων βάσει ανάλυσης αιτήματος, περιφερειακών σημείων και υποστήριξης εκδόσεων.
-
-<details>
-<summary>Python</summary>
-
-```python
-# Παράδειγμα Python: Δυναμικός δρομολόγηση εργαλείου βάσει ανάλυσης αιτήματος
-class McpToolRouter:
-    def __init__(self):
-        # Καταχώριση διαθέσιμων σημείων πρόσβασης εργαλείων
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # Περιφερειακά σημεία πρόσβασης για παγκόσμια διανομή
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # Υποστήριξη έκδοσης εργαλείου
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # Εκτέλεση του πραγματικού αιτήματος στο επιλεγμένο σημείο πρόσβασης
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # Βασικό σημείο πρόσβασης από το μητρώο
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # Έλεγχος αν χρειάζεται να χρησιμοποιηθεί συγκεκριμένη έκδοση εργαλείου
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # Χρήση καθορισμένης έκδοσης ή προεπιλεγμένης
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # Έλεγχος δρομολόγησης βάσει περιοχής αν είναι γνωστή η περιοχή χρήστη
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # Χρήση συγκεκριμένου για την περιοχή σημείου πρόσβασης
-                    return regional_tools[tool_name]
-        
-        # Έλεγχος απαιτήσεων διαμονής δεδομένων
-        if user_context and "data_residency" in user_context:
-            # Αυτό θα υλοποιούσε λογική για να διασφαλίσει ότι τα δεδομένα παραμένουν στη συγκεκριμένη δικαιοδοσία
-            pass
-        
-        # Έλεγχος δρομολόγησης βάσει καθυστέρησης
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # Αυτό θα υλοποιούσε λογική για την επιλογή του σημείου πρόσβασης με τη χαμηλότερη καθυστέρηση
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # Υλοποίηση λογικής επανάληψης ή στρατηγικής εφεδρείας
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-Στον προηγούμενο κώδικα, έχουμε:
-
-- Δημιουργήσει μια τάξη `McpToolRouter` που διαχειρίζεται τη δρομολόγηση εργαλείων βάσει ανάλυσης αιτήματος, περιφερειακών σημείων και υποστήριξης εκδόσεων.
-- Καταγράψει διαθέσιμα σημεία λήξης εργαλείων και περιφερειακά σημεία για παγκόσμια διανομή.
-- Υλοποιήσει δυναμική λογική δρομολόγησης που επιλέγει το κατάλληλο σημείο λήξης βάσει πλαισίου χρήστη, όπως περιοχή και απαιτήσεις κατοικίας δεδομένων.
-- Υλοποιήσει υποστήριξη εκδόσεων για εργαλεία, επιτρέποντας στους χρήστες να καθορίσουν ποια έκδοση εργαλείου θέλουν να χρησιμοποιήσουν.
-- Χρησιμοποιήσει ασύγχρονα αιτήματα HTTP για εκτέλεση κλήσεων εργαλείων και διαχείριση απαντήσεων.
-
-</details>
-
-## Αρχιτεκτονική Δειγματοληψίας και Δρομολόγησης στο MCP
-
-Η δειγματοληψία είναι ένα κρίσιμο συστατικό του Πρωτοκόλλου Πλαισίου Μοντέλου (MCP) που επιτρέπει αποτελεσματική επεξεργασία και δρομολόγηση αιτημάτων. Περιλαμβάνει ανάλυση των εισερχόμενων αιτημάτων για να καθοριστεί το πιο κατάλληλο μοντέλο ή υπηρεσία που θα τα διαχειριστεί, βάσει διαφόρων κριτηρίων όπως τύπος περιεχομένου, πλαίσιο χρήστη και φόρτος συστήματος.
-
-Η δειγματοληψία και η δρομολόγηση μπορούν να συνδυαστούν για να δημιουργήσουν μια στιβαρή αρχιτεκτονική που βελτιστοποιεί την αξιοποίηση πόρων και εξασφαλίζει υψηλή διαθεσιμότητα. Η διαδικασία δειγματοληψίας μπορεί να χρησιμοποιηθεί για την ταξινόμηση των αιτημάτων, ενώ η δρομολόγηση τα κατευθύνει στα κατάλληλα μοντέλα ή υπηρεσίες.
-
-Το παρακάτω διάγραμμα απεικονίζει πώς η δειγματοληψία και η δρομολόγηση συνεργάζονται σε μια ολοκληρωμένη αρχιτεκτονική MCP:
-
-```mermaid
-flowchart TB
-    Client([Πελάτης MCP])
-    
-    subgraph "Επεξεργασία Αιτήματος"
-        Router{Δρομολογητής Αιτημάτων}
-        Analyzer[Αναλυτής Περιεχομένου]
-        Sampler[Παραμετροποιητής Δειγματοληψίας]
-    end
-    
-    subgraph "Επιλογή Διακομιστή"
-        LoadBalancer{Ισορροπιστής Φορτίου}
-        ModelSelector[Επιλογέας Μοντέλου]
-        ServerPool[(Πισίνα Διακομιστών)]
-    end
-    
-    subgraph "Επεξεργασία Μοντέλου"
-        ModelA[Εξειδικευμένο Μοντέλο Α]
-        ModelB[Εξειδικευμένο Μοντέλο Β]
-        ModelC[Γενικό Μοντέλο]
-    end
-    
-    subgraph "Εκτέλεση Εργαλείου"
-        ToolRouter{Δρομολογητής Εργαλείων}
-        ToolRegistryA[(Κύρια Εργαλεία)]
-        ToolRegistryB[(Περιφερειακά Εργαλεία)]
-    end
-    
-    Client -->|Αίτημα| Router
-    Router -->|Ανάλυση| Analyzer
-    Analyzer -->|Ρύθμιση| Sampler
-    Router -->|Δρομολόγηση Αιτήματος| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|Κλήσεις Εργαλείων| ToolRouter
-    ModelB -->|Κλήσεις Εργαλείων| ToolRouter
-    ModelC -->|Κλήσεις Εργαλείων| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|Αποτελέσματα| ModelA
-    ToolRegistryA -->|Αποτελέσματα| ModelB
-    ToolRegistryA -->|Αποτελέσματα| ModelC
-    ToolRegistryB -->|Αποτελέσματα| ModelA
-    ToolRegistryB -->|Αποτελέσματα| ModelB
-    ToolRegistryB -->|Αποτελέσματα| ModelC
-    
-    ModelA -->|Απόκριση| Client
-    ModelB -->|Απόκριση| Client
-    ModelC -->|Απόκριση| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-
-## Τι επόμενο
-
-- [5.6 Sampling](../mcp-sampling/README.md)
+**Προηγούμενο:** [ρητό περιεχόμενο](../mcp-root-contexts/README.md) ·
+**Επόμενο:** [άμεση κλήση μοντέλου](../mcp-sampling/README.md).
 
 ---
 

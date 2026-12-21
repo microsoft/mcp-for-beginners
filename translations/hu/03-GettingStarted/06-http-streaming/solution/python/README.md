@@ -1,142 +1,81 @@
-# A példa futtatása
+# MCP-folyamatjelentések streamelése HTTP-n keresztül
 
-Így futtathatod a klasszikus HTTP streaming szervert és klienst, valamint az MCP streaming szervert és klienst Python használatával.
+Ez a lecke a következő specifikációhoz igazodik: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Áttekintés
+Futtass egy helyi HTTP-szervert és klienst, amelyek egy eszközhívás során folyamatjelentéseket küldenek.
 
-- Be fogsz állítani egy MCP szervert, amely feldolgozás közben értesítéseket küld a kliensnek.
-- A kliens valós időben jeleníti meg az értesítéseket.
-- Ez az útmutató lefedi az előfeltételeket, a beállítást, a futtatást és a hibaelhárítást.
+## Amit megtanulsz
 
-### Előfeltételek
+Kérésspecifikus folyamatértesítések fogadása Streamable HTTP-n keresztül.
+Ezek az értesítések ahhoz az eszközkéréshez tartoznak, amely kiváltotta őket.
 
-- Python 3.9 vagy újabb
-- Az `mcp` Python csomag (telepíthető a `pip install mcp` paranccsal)
+## Előfeltételek
 
-### Telepítés és beállítás
+Használd a CPython **3.13.17** és **mcp==2.3.0**.
 
-1. Klónozd a repót vagy töltsd le a megoldás fájljait.
+## Beállítás és futtatás
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Ebből a könyvtárból:
 
-1. **Hozz létre és aktiválj egy virtuális környezetet (ajánlott):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+macOS vagy Linux rendszeren ezzel aktiváld a környezetet: `source .venv/bin/activate`.
+Egy második terminálban, ugyanazt a környezetet használva futtasd ezt: `python client.py`.
+A végpont: `http://127.0.0.1:8000/mcp`.
+Növekvő folyamatjelentésekre számíts `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, amelyeket a
+feldolgozott fájlnevek és az üzenet követ `hello`.
 
-1. **Telepítsd a szükséges függőségeket:**
+## Amit megtanulsz
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` munkát szimulál; nem olvas fájlokat a lemezről.
+`ctx.report_progress` értesítéseket küld Server-Sent Events formájában (SSE) a
+HTTP POST-válaszban. Egy hagyományos FastAPI `/stream` útvonal nem MCP-
+megvalósítás, és itt nem használjuk. A régi `welcome.html` nem kerül kiszolgálásra
+ebben a példában.
 
-### Fájlok
+A szerver állapotmentes: minden kérés saját protokollkontextust hordoz. A
+kizárólag a loopback interfészhez kapcsolódik ((a helyi gépen)) és ellenőrzi a Host és Origin
+fejléceket, hogy korlátozza az általa elfogadott címeket és böngésző-eredeteket.
+A kliens modern felderítést és kérésenkénti metaadatokat használ. Nem küld
+`initialize`, nem használ munkamenetfejlécet, és nem nyit önálló GET-adatfolyamot.
+Ne engedélyezd `json_response=True` ha streamelt folyamatjelentésekre van szükséged.
+Ez a hitelesítés nélküli helyi lecke nem internetes telepítésre való; folytasd a
+hitelesítési leckével, mielőtt a végpontot más felhasználók számára elérhetővé tennéd.
 
-- **Szerver:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Kliens:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Futtasd a [közös Python-teszteket](../../../tests/python/README.md) az
+adattár gyökeréből. Ezek valódi HTTP-folyamatjelentéseket, útválasztási fejléceket és verzióval kapcsolatos
+hibákat, valamint az elutasított Host/és Origin értékeket ellenőriznek.
 
-### A klasszikus HTTP streaming szerver futtatása
+Forrásminták: [SDK-folyamatjelentések](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+és [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Navigálj a megoldás könyvtárába:
+## Hibaelhárítás
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Ha a kliens nem tud csatlakozni, ellenőrizd, hogy a szerver még fut-e az
+első terminálban, és hogy a 8000-es port nincs-e már használatban. Ha az importok hibát jeleznek,
+aktiváld azt a környezetet, ahová telepítetted a követelményeket.
 
-2. Indítsd el a klasszikus HTTP streaming szervert:
+## Ellenőrizd, hogy megértetted-e
 
-   ```pwsh
-   python server.py
-   ```
+Olvas `process_files` fájlokat a lemezről? Nem. Munkát szimulál, és a megadott nevekről ad
+folyamatjelentéseket.
 
-3. A szerver elindul, és megjeleníti:
+## Összefoglalás
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+A kliens kérésspecifikus folyamatjelentéseket kap, miközben a helyi HTTP-szerver fut.
 
-### A klasszikus HTTP streaming kliens futtatása
+## Mi következik
 
-1. Nyiss egy új terminált (aktiváld ugyanazt a virtuális környezetet és könyvtárat):
+Folytasd ezzel: [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Látni fogod, hogy az üzenetek sorban jelennek meg:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Az MCP streaming szerver futtatása
-
-1. Navigálj a megoldás könyvtárába:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Indítsd el az MCP szervert a streamable-http transzporttal:
-   ```pwsh
-   python server.py mcp
-   ```
-3. A szerver elindul, és megjeleníti:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Az MCP streaming kliens futtatása
-
-1. Nyiss egy új terminált (aktiváld ugyanazt a virtuális környezetet és könyvtárat):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Látni fogod, hogy az értesítések valós időben jelennek meg, ahogy a szerver feldolgozza az elemeket:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Kulcsfontosságú megvalósítási lépések
-
-1. **Hozd létre az MCP szervert a FastMCP használatával.**
-2. **Definiálj egy eszközt, amely egy listát dolgoz fel, és értesítéseket küld a `ctx.info()` vagy `ctx.log()` segítségével.**
-3. **Futtasd a szervert a `transport="streamable-http"` beállítással.**
-4. **Valósíts meg egy klienst egy üzenetkezelővel, amely megjeleníti az értesítéseket, amint megérkeznek.**
-
-### Kódbemutató
-- A szerver aszinkron függvényeket és az MCP kontextust használja a folyamatfrissítések küldésére.
-- A kliens egy aszinkron üzenetkezelőt valósít meg az értesítések és a végső eredmény kiírására.
-
-### Tippek és hibaelhárítás
-
-- Használj `async/await`-et a nem blokkoló műveletekhez.
-- Mindig kezeld a kivételeket mind a szerveren, mind a kliensen a robusztusság érdekében.
-- Teszteld több klienssel, hogy megfigyeld a valós idejű frissítéseket.
-- Ha hibákba ütközöl, ellenőrizd a Python verziódat, és győződj meg róla, hogy minden függőség telepítve van.
-
-**Felelősségkizárás**:  
-Ez a dokumentum az [Co-op Translator](https://github.com/Azure/co-op-translator) AI fordítási szolgáltatás segítségével készült. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Kritikus információk esetén javasolt a professzionális, emberi fordítás igénybevétele. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

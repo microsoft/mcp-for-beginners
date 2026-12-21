@@ -1,142 +1,81 @@
-# Kør dette eksempel
+# Stream MCP-fremdrift over HTTP
 
-Her er hvordan du kører den klassiske HTTP-streamingserver og -klient samt MCP-streamingserveren og -klienten ved hjælp af Python.
+Denne lektion er rettet mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Oversigt
+Kør en lokal HTTP-server og -klient, der rapporterer fremdrift under et værktøjskald.
 
-- Du vil opsætte en MCP-server, der streamer statusnotifikationer til klienten, mens den behandler elementer.
-- Klienten vil vise hver notifikation i realtid.
-- Denne guide dækker forudsætninger, opsætning, kørsel og fejlfinding.
+## Det lærer du
 
-### Forudsætninger
+Modtag anmodningsafgrænsede meddelelser om fremdrift over Streamable HTTP.
+Disse meddelelser hører til den værktøjsanmodning, der udløste dem.
 
-- Python 3.9 eller nyere
-- Python-pakken `mcp` (installer med `pip install mcp`)
+## Forudsætninger
 
-### Installation & Opsætning
+Brug CPython **3.13.17** og **mcp==2.3.0**.
 
-1. Klon repositoryet eller download løsningsfilerne.
+## Opsætning og kørsel
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Fra denne mappe:
 
-1. **Opret og aktiver et virtuelt miljø (anbefales):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+På macOS eller Linux aktiveres miljøet med `source .venv/bin/activate`.
+Kør i en anden terminal med det samme miljø `python client.py`.
+Endpointet er `http://127.0.0.1:8000/mcp`.
+Forvent stigende fremdriftsrapporter `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, efterfulgt
+af de behandlede filnavne og meddelelsen `hello`.
 
-1. **Installer nødvendige afhængigheder:**
+## Det lærer du
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` simulerer arbejde; den læser ikke filer fra disken.
+`ctx.report_progress` sender meddelelser som Server-Sent Events (SSE) i
+HTTP POST-svaret. En almindelig FastAPI `/stream` rute er ikke en MCP-implementering
+og bruges ikke her. Den gamle `welcome.html` serveres ikke af
+dette eksempel.
 
-### Filer
+Serveren er tilstandsløs: Hver anmodning indeholder sin egen protokol-kontekst. Den
+binder kun til loopback (den lokale maskine) og validerer Host- og Origin-
+headere for at begrænse, hvilke adresser og browseroprindelser den accepterer.
+Klienten bruger moderne discovery og metadata pr. anmodning. Den sender ikke
+`initialize`, bruger en sessionsheader eller åbner en selvstændig GET-strøm.
+Aktivér ikke `json_response=True` når du har brug for strømmet fremdrift.
+Denne uautentificerede lokale lektion er ikke en internetinstallation; fortsæt til
+lektionen om autorisation, før du gør et endpoint tilgængeligt for andre brugere.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Klient:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Kør de [fælles Python-tests](../../../tests/python/README.md) fra
+repository-roden. De kontrollerer reel HTTP-fremdrift, routingheadere, versions-
+fejl samt afviste Host-/og Origin-værdier.
 
-### Kørsel af den klassiske HTTP-streamingserver
+Kildemønstre: [SDK-fremdrift](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+og [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Naviger til løsningsmappen:
+## Fejlfinding
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Hvis klienten ikke kan oprette forbindelse, skal du kontrollere, at serveren stadig kører i den
+første terminal, og at port 8000 ikke allerede er i brug. Hvis import fejler, skal du
+aktivere det miljø, hvor du installerede afhængighederne.
 
-2. Start den klassiske HTTP-streamingserver:
+## Tjek din forståelse
 
-   ```pwsh
-   python server.py
-   ```
+Læser `process_files` filer fra disken? Nej. Den simulerer arbejde og rapporterer
+fremdrift for de angivne navne.
 
-3. Serveren vil starte og vise:
+## Opsummering
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Klienten modtager anmodningsafgrænset fremdrift, mens den lokale HTTP-server kører.
 
-### Kørsel af den klassiske HTTP-streamingklient
+## Hvad er det næste?
 
-1. Åbn en ny terminal (aktiver det samme virtuelle miljø og mappe):
+Fortsæt med [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Du bør se streamede beskeder printet sekventielt:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Kørsel af MCP-streamingserveren
-
-1. Naviger til løsningsmappen:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Start MCP-serveren med transporttypen streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Serveren vil starte og vise:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Kørsel af MCP-streamingklienten
-
-1. Åbn en ny terminal (aktiver det samme virtuelle miljø og mappe):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Du bør se notifikationer printet i realtid, mens serveren behandler hvert element:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Vigtige Implementeringstrin
-
-1. **Opret MCP-serveren ved hjælp af FastMCP.**
-2. **Definér et værktøj, der behandler en liste og sender notifikationer ved hjælp af `ctx.info()` eller `ctx.log()`.**
-3. **Kør serveren med `transport="streamable-http"`.**
-4. **Implementér en klient med en beskedhåndtering, der viser notifikationer, når de ankommer.**
-
-### Gennemgang af Koden
-- Serveren bruger asynkrone funktioner og MCP-konteksten til at sende statusopdateringer.
-- Klienten implementerer en asynkron beskedhåndtering til at printe notifikationer og det endelige resultat.
-
-### Tips & Fejlfinding
-
-- Brug `async/await` til ikke-blokerende operationer.
-- Håndtér altid undtagelser i både server og klient for at sikre robusthed.
-- Test med flere klienter for at observere opdateringer i realtid.
-- Hvis du støder på fejl, så tjek din Python-version og sørg for, at alle afhængigheder er installeret.
-
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi er ikke ansvarlige for eventuelle misforståelser eller fejltolkninger, der måtte opstå som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

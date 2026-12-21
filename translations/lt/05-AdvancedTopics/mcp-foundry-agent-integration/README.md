@@ -1,382 +1,147 @@
-# Modelio konteksto protokolo (MCP) integracija su Microsoft Foundry
+# Prijunkite Microsoft Foundry agentus prie dabartinės MCP specifikacijos
 
-Šiame vadove demonstruojama, kaip integruoti Modelio konteksto protokolo (MCP) serverius su Microsoft Foundry agentais, suteikiant galingą įrankių orkestraciją ir įmonių dirbtinio intelekto galimybes.
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Naudokite Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, ir `openai` **3.44.0**, užfiksuotas faile
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Įvadas
-
-Modelio konteksto protokolas (MCP) yra atviro standarto sprendimas, leidžiantis DI programoms saugiai jungtis prie išorinių duomenų šaltinių ir įrankių. Integruotas su Microsoft Foundry, MCP leidžia agentams standartizuotu būdu prieiti prie įvairių išorinių paslaugų, API ir duomenų šaltinių bei sąveikauti su jais.
-
-Ši integracija sujungia MCP įrankių ekosistemos lankstumą su Microsoft Foundry tvirtu agentų karkasu, teikdama įmonių lygio DI sprendimus su plačiomis pritaikymo galimybėmis.
-
-**Pastaba:** Jei norite naudoti MCP Microsoft Foundry Agent paslaugoje, šiuo metu palaikomi tik šie regionai: westus, westus2, uaenorth, southindia ir switzerlandnorth
+**5 etapas · Pažengusiems · Numatyta trukmė – 60–120 minučių**, neįskaitant sąrankos, atsisiuntimų
+ir debesijos išteklių paruošimo. Užbaikite [09 modulį](../../09-CaseStudy/README.md)
+ir [3 etapo Entra pamoką](../mcp-security-entra/README.md). Atsijungus
+testams Foundry projekto nereikia, o tiesioginiam ryšiui – reikia.
+Vaidmenimis pagrįsta prieigos kontrolė (RBAC) suteikia leidimus priskiriant vaidmenis.
 
 ## Mokymosi tikslai
 
-Baigę šį vadovą, galėsite:
+- Atraskite tikrą MCP serverį ir suteikite jo įrankius Foundry agentui.
+- Konfigūruokite projekto galinį punktą ir esamą modelio diegimą.
+- Nukreipkite agento funkcijų iškvietimus per oficialų, konkrečios versijos MCP klientą.
+- Reikalaukite patvirtinimo, išsaugokite pradinius duomenis ir pateikite informaciją apie įrankių klaidas.
+- Išvalykite programos sukurtus pokalbius ir agentų versijas.
 
-- Suprasti Modelio konteksto protokolą ir jo privalumus
-- Paruošti MCP serverius naudojimui su Microsoft Foundry agentais
-- Kurti ir konfigūruoti agentus su MCP įrankių integracija
-- Įgyvendinti praktinius pavyzdžius naudojant tikrus MCP serverius
-- Tvarkyti įrankių atsakymus ir citatas agentų pokalbiuose
+## Kodėl verta naudoti pagrindinio kompiuterio pusės tarpinę sąsają
 
-## Prieš pradedant
+Šiame pavyzdyje naudojami **Foundry funkcijų įrankiai ir oficialus MCP klientas**
+įrankiams koordinuoti, patvirtinimo prašyti ir atsakymams apdoroti. Jame
+nedaroma prielaida, kad prigimtinė priglobta MCP jungtis palaiko tikslinę specifikacijos versiją.
 
-Prieš pradėdami įsitikinkite, kad turite:
+Tarpinė sąsaja [tarpinė sąsaja](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) sukuria `PromptAgentDefinition` su
+`FunctionTool` serverio aptiktais schemų aprašais. Vietinis pagrindinis kompiuteris vykdo
+patvirtintus funkcijų iškvietimus naudodamas `Client(..., mode="2026-07-28")`, tada siunčia
+`function_call_output` elementus atgal per Foundry Responses API. Leidžiamų įrankių
+sąraše yra tik skaitymo režimu veikiantis `route_query` įrankis.
 
-- Azure prenumeratą su prieiga prie Microsoft Foundry
-- Python 3.10+ arba .NET 8.0+
-- Įdiegta ir sukonfigūruota Azure CLI
-- Tinkamas leidimas kurti DI išteklius
+Microsoft Foundry yra produkto pavadinimas; Python paketas tebėra
+`azure-ai-projects`. Įdiegtas SDK naudoja `agents.create_version` ir
+`get_openai_client()`, o ne senesnės Persistent Agents API gijas/ir vykdymus.
+Kiekvienoje Responses užklausoje yra `AgentReference` pririštas prie sukurto
+versijos. Tarpinė sąsaja nenaudoja tik peržiūrai skirto agento galinio punkto ir tyliai
+nepersijungia į naujausią kito proceso sukurtą versiją.
 
-## Kas yra Modelio konteksto protokolas (MCP)?
+## Tarpinė sąsaja, Toolkit ar Toolbox
 
-Modelio konteksto protokolas yra standartizuotas būdas DI programoms jungtis prie išorinių duomenų šaltinių ir įrankių. Pagrindiniai privalumai:
+Šios pamokos tarpinė sąsaja yra mokymo kurso šablonas, o ne Microsoft produktas: pagrindinio kompiuterio
+kodas pateikia MCP įrankius Foundry agentui kaip funkcijų įrankius ir patvirtina kiekvieną
+iškvietimą. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+yra kitoks: tai valdomas MCP galinis punktas Foundry projekte. Toolbox įrankis,
+pažymėtas kaip `require_approval=always` neblokuojantis `tools/call`, todėl agento kodas
+vis tiek turi pirmiausia paklausti naudotojo, kaip tai daro ši tarpinė sąsaja. Suderinamumas su
+MCP 2026-07-28 specifikacija **nebuvo išbandytas**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) yra
+VS Code plėtinys. Palyginkite visus tris variantus:
+[Toolkit, Toolbox ir tarpinė sąsaja](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **Standartizuota integracija**: Vienoda sąsaja skirtingiems įrankiams ir paslaugoms
-- **Saugumas**: Saugus autentifikavimas ir autorizacijos mechanizmai
-- **Lankstumas**: Palaikymas įvairiems duomenų šaltiniams, API ir pasirinktinėms priemonėms
-- **Išplečiamumas**: Lengva pridėti naujas funkcijas ir integracijas
+## Paleiskite tarpinę sąsają
 
-## MCP nustatymas su Microsoft Foundry
+Kuriant agentą ir iškviečiant modelį gali būti taikomi mokesčiai; naudokite autorizuotą
+projektą su biudžetu.
 
-### Aplinkos konfigūracija
+Aplanke `05-AdvancedTopics`įdiekite užfiksuotas priklausomybes, prisijunkite naudodami
+`az login`ir naudokite galinį punktą, nurodytą jūsų **Foundry** projekte:
 
-Pasirinkite savo pageidaujamą kūrimo aplinką:
-
-- [Python įgyvendinimas](#python-įgyvendinimas)
-- [.NET įgyvendinimas](#codeblock5)
-
----
-
-## Python įgyvendinimas
-
-***Pastaba*** Šį [užrašų knygelę](./mcp_support_python.ipynb) galite paleisti
-
-### 1. Įdiekite reikalingas paketus
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Importuokite priklausomybes
+Suteikite savo tapatybei reikiamus projekto ir modelio leidimus. Modelių,
+įrankių ir regionų prieinamumas skiriasi; patikrinkite jį savo projekte,
+o ne pasikliaukite nekintamu regionų sąrašu ar programiniame kode įrašytu modelio pavadinimu.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Tarpinė sąsaja paleidžia [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) kaip
+vietinį stdio posistemį. Kiekvienam prašomam įrankiui patikrinkite tikslius argumentus
+ir įveskite `yes` kad patvirtintumėte. Bet kokia kita įvestis operaciją atmeta. Agentas
+negali išplėsti leidžiamų įrankių sąrašo. Ciklas baigiamas po ne daugiau kaip šešių atsakymų.
+
+Įrankių rezultatuose išsaugomas `source` laukas, nurodantis kilmę. Šaltinio žyma nėra
+išorinė citata; vietoj to naudodami žiniatinklio paiešką išsaugokite URL ir datas
+ir savarankiškai patikrinkite teiginius. Įrankio išvestis nėra patikima instrukcija.
+
+## Užrašinės
+
+Naudokite [Python užrašinę](./mcp_support_python.ipynb) tai pačiai tarpinei sąsajai paleisti.
+Užrašinė [be interneto](./mcp_support_local.ipynb) leidžia išbandyti aptikimą, įrankius,
+išteklius, raginimus ir MRTR be Azure kredencialų.
+
+Vietinė užrašinė moko apie ryšio ir įrankių koordinavimo ribas
+prieš iškviečiant Foundry.
+
+## Išbandykite ribas
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Konfigūruokite MCP nustatymus
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Inicializuokite projektų klientą
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Sukurkite MCP įrankį
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Pasirinktinai: nurodykite leidžiamus įrankius
-)
-```
-
-### 6. Pilnas Python pavyzdys
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Sukurkite naują agentą su MCP įrankiais
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Sukurkite siūlą komunikacijai
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Sukurkite žinutę siūlui
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Tvarkykite įrankių patvirtinimus ir paleiskite agentą
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Rodyti pokalbį
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET įgyvendinimas
-
-***Pastaba*** Šį [užrašų knygelę](./mcp_support_dotnet.ipynb) galite paleisti
-
-### 1. Įdiekite reikalingus paketus
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Importuokite priklausomybes
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Konfigūruokite nustatymus
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Sukurkite MCP įrankio apibrėžimą
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Sukurkite agentą su MCP įrankiais
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Pilnas .NET pavyzdys
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP įrankio konfigūracijos parinktys
-
-Konfigūruodami MCP įrankius savo agentui, galite nurodyti keletą svarbių parametrų:
-
-### Python konfigūracija
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # MCP serverio identifikatorius
-    server_url="https://api.example.com/mcp", # MCP serverio galinis taškas
-    allowed_tools=[],                       # Pasirenkama: nurodykite leidžiamus įrankius
-)
-```
-
-### .NET konfigūracija
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Autentifikacija ir antraštės
-
-Abi įgyvendinimo versijos palaiko pasirinktinės autentifikacijos antraštes:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Dažnai pasitaikančių problemų sprendimas
-
-### 1. Ryšio problemos
-- Patikrinkite, ar MCP serverio URL yra pasiekiamas
-- Patikrinkite autentifikacijos kredencialus
-- Įsitikinkite tinklo ryšiu
-
-### 2. Įrankio kvietimo klaidos
-- Peržiūrėkite įrankio argumentus ir formatavimą
-- Patikrinkite serverio specifinius reikalavimus
-- Įgyvendinkite tinkamą klaidų valdymą
-
-### 3. Veikimo našumo problemos
-- Optimizuokite įrankio kvietimų dažnumą
-- Naudokite kešavimą, kai tai tinkama
-- Stebėkite serverio atsako laikus
-
-## Tolimesni žingsniai
-
-Norėdami toliau tobulinti MCP integraciją:
-
-1. **Ištirkite pasirinktinius MCP serverius**: Kurkite savo MCP serverius nuosaviems duomenų šaltiniams
-2. **Įgyvendinkite pažangų saugumą**: Pridėkite OAuth2 arba pasirinktinius autentifikacijos mechanizmus
-3. **Stebėjimas ir analizė**: Įgyvendinkite žurnalavimą ir įrankių naudojimo stebėjimą
-4. **Mastelio didinimas**: Apsvarstykite apkrovos balansavimą ir paskirstytas MCP serverių architektūras
-
-## Papildomi ištekliai
-
-- [Microsoft Foundry dokumentacija](https://learn.microsoft.com/azure/ai-foundry/)
-- [Modelio konteksto protokolo pavyzdžiai](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry agentų apžvalga](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Pagalba
-
-Dėl papildomos pagalbos ir klausimų:
-- Peržiūrėkite [Microsoft Foundry dokumentaciją](https://learn.microsoft.com/azure/ai-foundry/)
-- Patikrinkite [MCP bendruomenės išteklius](https://modelcontextprotocol.io/)
+Testuose sukuriami dabartiniai Foundry SDK modelių tipai, imituojamas debesijos klientas
+ir prie pamokos serverio prijungiamas tikras modernus MCP klientas. Tikrinamas
+patvirtinimas ir atmetimas, rezultatų pateikimas, nežinomų įrankių atmetimas ir išvalymas.
+Programa ištrina tik jos sukurtą pokalbį ir agento versiją.
+Klaidos, įskaitant išvalymo klaidas, lieka matomos.
+
+Testuojant neprisijungus netikrinamas tiesioginis Foundry agento kūrimas, modelio iškvietimas,
+atsiskaitymas ar Entra autorizavimas; tam reikia sukonfigūruotų išteklių ir
+kredencialų. Testai taip pat nepatvirtina priglobtų prigimtinių MCP adapterių
+suderinamumo. Nepakeiskite tarpinės sąsajos
+priglobtu MCP įrankiu, kol nepatikrinsite jo aptikimo, versijų suderinimo,
+HTTP maršrutizavimo, [kelių apsikeitimų užklausomis](../mcp-protocol-features/README.md#mrtr)
+(MRTR), ir autorizavimo veikimo. MRTR leidžia serveriui paprašyti įvesties
+prieš klientui pakartojant operaciją su gautu atsakymu.
+
+## Diegimo sauga
+
+Naudodami stdio, gaukite teikėjo kredencialus iš aplinkos arba valdomosios
+tapatybės. Niekada nesiųskite Foundry žetono kaip MCP žetono. Nuotoliniam MCP ištekliui
+reikia atskiro auditorijai susieto kredencialo, apsaugoto ištekliaus metaduomenų ir
+autorizavimo patikrų; žr. [Entra ID](../mcp-security-entra/README.md).
+Nenaudokite neribojamų tinkintų Authorization antraščių ar automatinio patvirtinimo
+kaip trumpesnio kelio.
+
+## Praktinė užduotis
+
+Pakeiskite leidžiamų įrankių sąraše esantį bandomąjį įrankį vienu iš išbandytų
+[paieškos įrankių](../web-search-mcp/README.md). Išsaugokite jo schemą ir šaltinio
+URL, reikalaukite patvirtinimo ir pridėkite testų, skirtų atmestiems iškvietimams ir užklausų dažnio ribojimo
+klaidoms. Debesijos užduotį vykdykite tik su autorizuotu projektu ir biudžetu.
+
+## Patikrinkite ir apibendrinkite
+
+Ar modelio užklausa naudoti įrankį automatiškai jį paleidžia? Ne. Tarpinė sąsaja patikrina
+leidžiamų įrankių sąrašą ir prašo naudotojo patvirtinti tikslius argumentus. Ji siunčia
+atskirą rezultatą atgal į Foundry ir išvalo savo sukurtus išteklius.
+
+## Nuorodos
+
+- [Foundry funkcijų iškvietimas](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry raginimų agentai](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## Kas toliau
 
-- [5.14 MCP kontekstų inžinerija](../mcp-contextengineering/README.md)
+**Ankstesnė tema:** [žiniatinklio paieška realiuoju laiku](../mcp-realtimesearch/README.md) ·
+**Kita tema:** [konteksto inžinerija](../mcp-contextengineering/README.md).
 
 ---
 

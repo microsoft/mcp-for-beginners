@@ -1,55 +1,71 @@
-# Hesap Makinesi LLM İstemcisi
+# Hesap Makinesi LLM istemcisi
 
 > [!NOTE]
-> Bu çözüm, kursun eski HTTP+SSE hesap makinesi servisine bağlanır ve
-> MCP `2025-11-25` SDK API'lerini hedefler. Bu bir `2026-07-28` Streamable HTTP
-> örneği değildir.
+> Bu ders şu hedefe yöneliktir: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> LangChain4j 1.24.1 ve Spring Boot 4.1.2 kullanır. İstemci açıkça şunu seçer:
+> `2026-07-28`, bu nedenle eski bir el sıkışma yöntemine sessizce geri dönmez.
+> Bölüm 1 sunucusunu Spring AI 2.1.0'ın `MODERN` aktarımıyla başlatın.
 
-LangChain4j kullanarak MiniMax OpenAI uyumlu API üzerinden bir MCP (Model Context Protocol) hesap makinesi servisine nasıl bağlanılacağını gösteren bir Java uygulaması.
+LangChain4j kullanarak bir MCP'ye nasıl bağlanılacağını gösteren bir Java uygulaması (Model Context Protocol) hizmetine MiniMax OpenAI uyumlu API'si üzerinden bağlanır.
+LLM, büyük bir dil modelidir. Araç tanımı, modele hangi
+işlemlerin kullanılabildiğini ve hangi argümanları kabul ettiklerini söyler.
 
-## Gereksinimler
+## Öğrenecekleriniz
 
-- Java 21 veya daha yüksek sürüm
-- Maven 3.6+ (veya dahil edilen Maven wrapper'ı kullanın)
-- Bir MiniMax API anahtarı
-- `http://localhost:8080` adresinde çalışan bir MCP hesap makinesi servisi
+Bir modeli hesap makinesi sunucusuna bağlayın ve yanıtlarını inceleyin.
 
-## API Anahtarını Alma
+## Ön koşullar
 
-Bu uygulama MiniMax OpenAI uyumlu API'yi kullanır. Anahtarınızı ve uç noktayı almak için şu adımları izleyin:
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (veya projeyle birlikte verilen Maven sarmalayıcısını kullanın)
+- MiniMax API anahtarı
+- şu [hesap makinesi sunucusu](../../../01-first-server/solution/java/README.md)
+  şurada çalışıyor: `http://127.0.0.1:8080/mcp`
+
+Komutları bu dizinden çalıştırın. Sağlayıcıya yapılan istekler ücretlendirmeye neden olabilir.
+Örnek istemler ve araç tanımları MiniMax'e gönderilir; bunları değiştirirseniz
+hassas olmayan örnekler kullanın.
+
+Modelin önerdiği her araç çağrısında, görüntülenen adı ve argümanları inceleyin.
+Onaylamak için `y` tuşuna basın; başka bir yanıt verirseniz veya etkileşimli bir konsol olmadan çalıştırırsanız çağrı reddedilir. Onay vermek, aracın güvenli olduğunu kanıtlamaz.
+konsol, çağrıyı reddeder. Onay vermek, aracın güvenli olduğunu kanıtlamaz.
+
+## API anahtarı alın
+
+Bu uygulama MiniMax OpenAI uyumlu API'sini kullanır. Anahtarınızı ve uç noktanızı almak için şu adımları izleyin:
 
 ### 1. Bir uç nokta seçin
-1. Küresel uç nokta için `https://api.minimax.io/v1` kullanın
-2. Çin uç noktası için `https://api.minimaxi.com/v1` kullanın
+1. Şunu kullanın: `https://api.minimax.io/v1` genel uç nokta için
+2. Şunu kullanın: `https://api.minimaxi.com/v1` Çin uç noktası için
 
-### 2. Bir API anahtarı oluşturun
-1. MiniMax hesabınızdan MiniMax API anahtarı oluşturun
-2. Anahtarı güvende bir yerde saklayın
+### 2. API anahtarı oluşturun
+1. MiniMax hesabınızdan bir MiniMax API anahtarı oluşturun
+2. Anahtarı güvenli bir yerde saklayın
 
-### 3. Ortam Değişkenlerini Ayarlayın
+### 3. Ortam değişkenlerini ayarlayın
 
 #### Windows'ta (Komut İstemi):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### Windows'ta (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
-#### macOS/Linux'ta:
+#### macOS'ta/Linux'ta:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Kurulum ve Yükleme
+## Kurulum ve yükleme
 
 1. **Projeyi klonlayın veya proje dizinine gidin**
 
@@ -57,87 +73,129 @@ export MINIMAX_MODEL_ID=MiniMax-M3
    ```cmd
    mvnw clean install
    ```
-   Veya Maven global olarak yüklüyse:
+   macOS'ta/Linux'ta:
+   ```bash
+   ./mvnw clean install
+   ```
+   Veya Maven sistem genelinde yüklüyse:
    ```cmd
    mvn clean install
    ```
 
-3. **Ortam değişkenlerini ayarlayın** (yukarıdaki "API Anahtarını Alma" bölümüne bakınız)
+3. **Ortam değişkenlerini ayarlayın** (yukarıdaki "API Anahtarını Alma" bölümüne bakın)
 
-4. **MCP Hesap Makinesi Servisini Başlatın**:
-   Bölüm 1'in MCP hesap makinesi servisinin `http://localhost:8080/sse` adresinde çalıştığından emin olun. Bu, istemciyi başlatmadan önce çalışıyor olmalıdır.
+4. **MCP Hesap Makinesi Hizmetini Başlatın**:
+   İstemciden önce bağlantılı hesap makinesi sunucusunu başlatın. Streamable HTTP
+   uç noktası şudur: `http://127.0.0.1:8080/mcp`.
 
-## Uygulamayı Çalıştırma
+## Uygulamayı çalıştırın
+
+Windows'ta:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Uygulamanın Yaptıkları
+macOS'ta/Linux'ta:
 
-Uygulama, hesap makinesi servisi ile üç temel etkileşimi gösterir:
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## Uygulamanın yaptığı işler
+
+Uygulama, hesap makinesi hizmetiyle gerçekleştirilen üç temel etkileşimi gösterir:
 
 1. **Toplama**: 24.5 ile 17.3'ün toplamını hesaplar
 2. **Karekök**: 144'ün karekökünü hesaplar
-3. **Yardım**: Mevcut hesap makinesi fonksiyonlarını gösterir
+3. **Yardım**: Kullanılabilir hesap makinesi işlevlerini gösterir
 
-## Beklenen Çıktı
+## Beklenen çıktı
 
-Başarıyla çalıştığında, aşağıdakine benzer çıktı görmelisiniz:
+Başarıyla çalıştığında aşağıdakine benzer bir çıktı görürsünüz:
+Modelin kullandığı ifade ve araç seçimleri değişiklik gösterebilir.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
 ```
 
-## Sorun Giderme
+## Sorun giderme
 
-### Yaygın Sorunlar
+### Yaygın sorunlar
 
-1. **"OPENAI_API_KEY ortam değişkeni ayarlanmadı"**
-   - `OPENAI_API_KEY` ortam değişkenini ayarladığınızdan emin olun
-   - Değişkeni ayarladıktan sonra terminal/komut istemcisini yeniden başlatın
+1. **"OPENAI_API_KEY ortam değişkeni ayarlanmamış"**
+   - Uygulamayı çalıştırdığınız terminalde `OPENAI_API_KEY` değerini ayarlayın.
+   - Yeni bir terminal açarsanız uygulamayı çalıştırmadan önce değişkeni yeniden ayarlayın.
 
-2. **"localhost:8080 bağlantısı reddedildi"**
-   - MCP hesap makinesi servisinin 8080 portunda çalıştığından emin olun
-   - Başka bir servisin 8080 portunu kullanıp kullanmadığını kontrol edin
+2. **Şu adrese bağlantı reddedildi: `127.0.0.1:8080`**
+   - MCP hesap makinesi hizmetinin 8080 numaralı bağlantı noktasında çalıştığından emin olun
+   - 8080 numaralı bağlantı noktasını başka bir hizmetin kullanıp kullanmadığını kontrol edin
 
-3. **"Kimlik doğrulama başarısız"**
+3. **"Kimlik doğrulama başarısız oldu"**
    - API anahtarınızın geçerli olduğunu doğrulayın
-   - `OPENAI_BASE_URL` değerinin kullanmak istediğiniz uç noktayla eşleştiğinden emin olun
+   - Şunun `OPENAI_BASE_URL` kullanmak istediğiniz uç noktayla eşleştiğini kontrol edin
 
 4. **Maven derleme hataları**
-   - Java 21 veya daha yüksek sürüm kullandığınızdan emin olun: `java -version`
+   - Java 25 LTS kullandığınızdan emin olun: `java -version`
    - Derlemeyi temizlemeyi deneyin: `mvnw clean`
 
-### Hata Ayıklama
+### Hata ayıklama
 
-Hata ayıklama kaydını etkinleştirmek için aşağıdaki JVM argümanını çalıştırırken ekleyin:
+Hata ayıklama günlüklerini etkinleştirmek için çalıştırırken aşağıdaki JVM bağımsız değişkenini ekleyin:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Konfigürasyon
+Günlükler istek verilerini içerebilir; hassas olmayan örnekler kullanın ve paylaşmadan
+önce günlükleri inceleyin.
+
+## Yapılandırma
 
 Uygulama şu şekilde yapılandırılmıştır:
-- Varsayılan olarak MiniMax-M3 kullanır; `MINIMAX_MODEL_ID` ayarlanarak `MiniMax-M3` veya `MiniMax-M2.7` seçilebilir
-- `OPENAI_BASE_URL` ayarlanmışsa ona bağlanır; aksi takdirde `MINIMAX_REGION=cn_zh` ise `https://api.minimaxi.com/v1`, yoksa varsayılan olarak `https://api.minimax.io/v1` kullanılır
-- MCP servisine `http://localhost:8080/sse` adresinden bağlanır
-- İstekler için 60 saniyelik zaman aşımı kullanır
+
+- Varsayılan olarak `MiniMax-M3.1-Flash` kullanın; `MINIMAX_MODEL_ID=MiniMax-M3` ayarlayarak
+  diğer güncel modeli seçin
+- Açıkça yapılandırılmış eski veya özel `MINIMAX_MODEL_ID` değerleri koruyun;
+  kullanılabilirlik uç noktanıza bağlıdır
+- Ayarlanmışsa `OPENAI_BASE_URL` adresine bağlanın; aksi takdirde `https://api.minimaxi.com/v1` olduğunda `MINIMAX_REGION=cn_zh`, aksi halde `https://api.minimax.io/v1` varsayılan olarak kullanın
+- MCP hizmetine şu adresten bağlanın: `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- İstekler için 60 saniyelik zaman aşımı kullanın
 
 ## Bağımlılıklar
 
-Bu projede kullanılan ana bağımlılıklar:
-- **LangChain4j**: Yapay zeka entegrasyonu ve araç yönetimi için
+Bu projede kullanılan temel bağımlılıklar:
+- **LangChain4j**: Yapay zekâ entegrasyonu ve araç yönetimi için
 - **LangChain4j MCP**: Model Context Protocol desteği için
-- **LangChain4j OpenAI resmi**: MiniMax OpenAI uyumlu API entegrasyonu için
-- **Spring Boot**: Uygulama çerçevesi ve bağımlılık enjeksiyonu için
+- **LangChain4j OpenAI official**: MiniMax OpenAI uyumlu API entegrasyonu için
+- **Spring Boot**: Uygulama çatısı ve bağımlılık enjeksiyonu için
+
+## Bulut kimlik bilgileri olmadan test etme
+
+Model istek testlerini yerel taklitler kullanarak çalıştırmak için `mvn clean verify` komutunu çalıştırın;
+buna ek olarak üretim istemcisi fabrikasını kullanan, güncel protokole yönelik bir MCP fikstür testi de çalışır.
+MiniMax'e veya Azure'a istek gönderilmez. Canlı model çağrıları için kendi kimlik bilgileriniz gerekir ve çevrimdışı test paketi bunları doğrulamaz.
+kendi kimlik bilgileriniz gerekir ve çevrimdışı test paketi bunları doğrulamaz.
 
 ## Lisans
 
-Bu proje Apache Lisansı 2.0 altında lisanslanmıştır - detaylar için [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) dosyasına bakınız.
+Ayrıntılar için depodaki [lisansa](../../../../../../LICENSE) bakın.
+
+## Anladıklarınızı kontrol edin
+
+Çevrimdışı test, sağlayıcı kimlik bilgilerinizin çalıştığını kanıtlar mı? Hayır. Canlı çağrılar
+kendi kimlik bilgilerinizi ve kullanılabilir bir dağıtımı gerektirir.
+
+## Özet
+
+İstemci, modeli MCP sunucusunun sunduğu hesap makinesi araçlarına bağlar.
+
+## Sırada ne var?
+
+Şu konuya devam edin: [VS Code'da bir sunucu kullanma](../../../04-vscode/README.md).
 
 ---
 

@@ -109,14 +109,14 @@ test/
 ## Requisitos previos
 
 - Node.js **26.14.0 LTS** o posterior. Los scripts usan `--env-file` y `--import`.
-- Un servidor de autorización OAuth 2.1/OpenID Connect que soporte:
+- Un servidor de autorización OAuth 2.1/OpenID Connect que admite:
   - Flujo de código de autorización con PKCE S256.
-  - Metadatos de recurso protegido de OAuth y Resource Indicators.
+  - Metadatos de recursos protegidos de OAuth e indicadores de recursos.
   - Tokens de acceso JWT y un endpoint JWKS.
-  - CIMD, además de DCR si desea comparar el retroceso legado.
-- MCP Inspector **2.17.0** u otro cliente MCP `2026-07-28` explícitamente moderno.
+  - CIMD, además de DCR si quieres comparar la alternativa heredada.
+- MCP Inspector **2.18.0** o cualquier otro cliente MCP explícitamente moderno `2026-07-28` .
 - Una URL HTTPS pública para el documento CIMD. Un túnel de desarrollo es adecuado
-  para el laboratorio; use un dominio estable en producción.
+  para el laboratorio; usa un dominio estable en producción.
 
 ## Instalar y probar
 
@@ -161,8 +161,8 @@ verificación manual.
 
 ### Integración con Inspector
 
-Establezca `INSPECTOR_CLI` en la ruta absoluta del punto de entrada CLI de Inspector
-2.17.0 instalado o compilado desde la fuente, luego ejecute:
+Establezca `INSPECTOR_CLI` a la ruta absoluta de un Inspector instalado o compilado desde el código fuente
+punto de entrada de la CLI de Inspector 2.18.0 y, a continuación, ejecute:
 
 ```powershell
 $env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
@@ -280,14 +280,14 @@ su URI de redirección antes de emitir un token.
 Inicie MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Use Streamable HTTP y conéctese a `http://127.0.0.1:3001/mcp`.
-Use Inspector 2.17.0 en modo de protocolo **moderno**; no seleccione el retroceso automático
-a legado. Si el registro no ha publicado 2.17.0, use la
-[fuente de la versión oficial](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-en lugar de sustituir un Inspector más antiguo.
+Usa Streamable HTTP y conéctate a `http://127.0.0.1:3001/mcp`.
+Usa Inspector 2.18.0 en **el modo moderno** de protocolo; no selecciones el modo automático de
+respaldo heredado. Si el registro aún no ha publicado la versión 2.18.0, usa la
+[fuente oficial de lanzamientos](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+en lugar de sustituirlo por una versión anterior de Inspector.
 
 ### CIMD (Preferido)
 

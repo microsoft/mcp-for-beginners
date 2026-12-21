@@ -1,50 +1,73 @@
 # MCP Inspector ile Hata Ayıklama
 
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Seviye:** Başlangıç. **Tahmini süre:** Kurulum hariç 30–45 dakika.
+**Ön koşul:** [İlk sunucunuz](../01-first-server/README.md) ve
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**İzlenecek yol:** [Önceki: Streamable HTTP](../06-http-streaming/README.md) |
+[Sonraki: MCP güvenliği](../../02-Security/README.md).
+
 > [!NOTE]
-> `--sse` kullanan komutlar ve `/sse` ile biten URL'ler eski HTTP+SSE
-> taşıma protokolünü test eder. Yeni bir MCP `2026-07-28` sunucusu için,
-> Streamable HTTP'yi destekleyen bir Inspector sürümü kullanın ve o taşıma protokolünü seçin.
+> Bu kılavuzdaki ağ örnekleri **Streamable HTTP** aktarımını
+> (`--transport http`) ve sunucunun `/mcp` uç noktasını kullanır. Eski HTTP+SSE
+> aktarımı (`/sse` uç noktası) MCP spesifikasyonunda kullanımdan kaldırılmıştır `2025-03-26`; bunu
+> `--transport sse` yalnızca henüz geçiş yapmamış eski sunucuları test etmek için kullanın.
 
-**MCP Inspector**, tam bir AI host uygulamasına ihtiyaç duymadan MCP sunucularınızı etkileşimli olarak test edip sorunlarını gidermenizi sağlayan temel bir hata ayıklama aracıdır. Bunu "MCP için Postman" olarak düşünebilirsiniz - istek göndermek, yanıtları görüntülemek ve sunucunuzun nasıl davrandığını anlamak için görsel bir arayüz sağlar.
+MCP Inspector **MCP Inspector** MCP sunucularınızı tam kapsamlı bir yapay zekâ ana makine uygulamasına ihtiyaç duymadan etkileşimli olarak test edip sorunlarını gidermenizi sağlayan vazgeçilmez bir hata ayıklama aracıdır. Onu "MCP için Postman" gibi düşünebilirsiniz: İstek göndermek, yanıtları görüntülemek ve sunucunuzun davranışını anlamak için görsel bir arayüz sunar.
 
-## Neden MCP Inspector Kullanmalısınız?
+## Öğrenecekleriniz
 
-MCP sunucuları oluştururken genellikle şu zorluklarla karşılaşırsınız:
+Inspector'ı bir sunucuya bağlamayı, araçlarını ve yanıtlarını incelemeyi, istek sorunlarını gidermek için hata
+ayrıntılarını kullanmayı.
 
-- **"Sunucum çalışıyor mu?"** - Inspector bağlantı durumunu gösterir
-- **"Araçlarım doğru kayıtlı mı?"** - Inspector tüm kullanılabilir araçları listeler
-- **"Yanıt formatı nedir?"** - Inspector tam JSON yanıtlarını gösterir
-- **"Bu araç neden çalışmıyor?"** - Inspector ayrıntılı hata mesajları gösterir
+## MCP Inspector'ı neden kullanmalı?
 
-## Önkoşullar
+MCP sunucuları oluştururken sık sık şu zorluklarla karşılaşabilirsiniz:
 
-- Node.js 18+ yüklü olmalıdır
+- **"Sunucum çalışıyor mu ki?"** - Inspector bağlantı durumunu gösterir
+- **"Araçlarım doğru kaydedildi mi?"** - Inspector kullanılabilir tüm araçları listeler
+- **"Yanıt biçimi ne?"** - Inspector tüm JSON yanıtlarını görüntüler
+- **"Bu araç neden çalışmıyor?"** - Inspector ayrıntılı hata iletilerini gösterir
+
+## Ön koşullar
+
+- Node.js 26.14.0 LTS (komut satırı denetimleri için kullanılır)
 - npm (Node.js ile birlikte gelir)
-- Test etmek için bir MCP sunucusu (bkz. [Modül 3.1 - İlk Sunucu](../01-first-server/README.md))
+- Test edilecek bir MCP sunucusu (bkz. [Modül 3.1 - İlk Sunucu](../01-first-server/README.md))
 
 ## Kurulum
 
-### Seçenek 1: npx ile Çalıştırma (Hızlı Test için Önerilir)
+Inspector 2.17.0, bir [yukarı akış güvenlik duyurusundan](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+etkilenmiştir. Bunun yerine yamalı 2.18.0 sürümünü kullanın.
+
+Bu komutların çalışması için Inspector 2.18.0 sürümünün npm kayıt defterinizde bulunması gerekir.
+Kayıt defteri bu sürümü bulamazsa, eski bir sürüm kullanmak yerine
+[kaynak koddan derleme yönergelerini](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+yalnızca CLI alternatifi olarak kullanın.
+
+### Seçenek 1: npx ile çalıştırma (Hızlı test için önerilir)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### Seçenek 2: Global Olarak Yükleme
+### Seçenek 2: Genel olarak yükleme
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### Seçenek 3: Projenize Ekleme
+### Seçenek 3: Projenize ekleme
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-`package.json` dosyanıza ekleyin:
+Şuraya ekleyin: `package.json`:
 ```json
 {
   "scripts": {
@@ -55,42 +78,65 @@ npm install --save-dev @modelcontextprotocol/inspector
 
 ---
 
-## Sunucunuza Bağlanma
+## Sunucunuza bağlanma
 
-### stdio Sunucuları (Yerel İşlem)
+Protokol dönemini seçin **modern** kullanıcı arayüzünde. CLI komutlarına
+`--protocol-era modern`eklenmelidir; geçici bir hedef için varsayılan eski olabilir.
+Yukarıdaki kaynak koddan derleme alternatifi CLI içindir, web kullanıcı arayüzü için değil.
 
-Standart girdi/çıktı ile iletişim kuran sunucular için:
+Eksiksiz bir yerel örnek için
+[TypeScript ile ilk sunucu kılavuzunu](../01-first-server/solution/typescript/README.md):
+izleyip derleyin, ardından araçları listelemek için Inspector CLI komutunu kullanın: `add`
+Aşağıdaki komutlarda yer tutucu sunucu yolları kullanılmıştır; bunları kendi sunucunuzun
+yollarıyla değiştirin.
+
+### stdio sunucuları (Yerel işlem)
+
+Standart girdi ve/çıktı üzerinden iletişim kuran sunucular için:
+
+Inspector sunucuyu asgari bir ortamla başlatır; bu nedenle kabuk değişkenleri
+otomatik olarak aktarılmaz. Yalnızca hassas olmayan değerler için `-e` kullanın.
+Kimlik bilgileri gerektiren sunucular için, sırları bağımsız değişkenlere koymak yerine
+ortamınıza uygun güvenli bir kimlik bilgisi mekanizması kullanın.
 
 ```bash
-# Python sunucusu
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js sunucusu
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# Ortam değişkenleri ile
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP Sunucuları (Ağ)
+Komut bağımsız değişkenleri işlem listelerinde ve kabuk geçmişinde görünebilir. Gerçek
+kimlik bilgilerini komut satırına koymayın.
 
-HTTP servisi olarak çalışan sunucular için:
+### Streamable HTTP sunucuları (Ağ)
+
+HTTP hizmetleri olarak çalışan sunucular için:
 
 1. Önce sunucunuzu başlatın:
    ```bash
-   python server.py  # Sunucu http://localhost:8080 adresinde çalışıyor
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. Inspector'u başlatıp bağlanın:
+2. Inspector'ı başlatıp bağlanın:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
-## Inspector Arayüzü Genel Bakış
+## Inspector arayüzüne genel bakış
 
-Inspector açıldığında, genellikle `http://localhost:5173` adresinde bir web arayüzü görürsünüz:
+Aşağıdaki kavramsal diyagram bir Inspector oturumunu gösterir; mevcut kullanıcı arayüzünün
+birebir ekran görüntüsü değildir:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Inspector açıldığında, genellikle `http://localhost:5173` adresinde bir web
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -116,25 +162,29 @@ Inspector açıldığında, genellikle `http://localhost:5173` adresinde bir web
 
 ---
 
-## Araçları Test Etme
+## Araçları test etme
 
-### Kullanılabilir Araçları Listeleme
+### Kullanılabilir araçları listeleme
 
-1. **Tools** sekmesine tıklayın
-2. Inspector otomatik olarak `tools/list` çağrısı yapar
-3. Kayıtlı tüm araçları görürsünüz:
-   - Araç ismi
+Girdi şeması, bir aracın kabul ettiği parametreleri tanımlar.
+
+1. sekmesine **Araçlar** tıklayın
+2. Inspector otomatik olarak çağırır: `tools/list`
+3. Kayıtlı tüm araçları şu bilgilerle birlikte görürsünüz:
+   - Araç adı
    - Açıklama
    - Girdi şeması (parametreler)
 
-### Bir Araç Çağırma
+### Bir aracı çağırma
 
 1. Listeden bir araç seçin
-2. Formdaki gerekli parametreleri doldurun
-3. **Run Tool** butonuna tıklayın
-4. Sonuçlar panelinde yanıtı görün
+2. Formda gerekli parametreleri doldurun
+3. Şuna **Aracı çalıştır**
+4. tıklayın
 
-**Örnek: Bir hesap makinesi aracını test etmek**
+**Sonuçlar panelinde yanıtı görüntüleyin**
+
+Örnek: Hesap makinesi aracını test etme
 
 ```
 Tool: add
@@ -153,9 +203,12 @@ Response:
 }
 ```
 
-### Araç Hatalarını Ayıklama
+### Bu örnek niteliğinde bir sonuçtur; tam metin sunucuya bağlıdır.
 
-Bir araç başarısız olduğunda, Inspector şunları gösterir:
+Araç hatalarını ayıklama
+
+Bir araç başarısız olduğunda Inspector şunları gösterir:
+Aşağıdaki örnek, örnek niteliğinde bir protokol hatasıdır. Bazı araç hataları bunun yerine `isError: true`.
 
 ```
 Error Response:
@@ -167,35 +220,38 @@ Error Response:
 }
 ```
 
-Yaygın hata kodları:
-| Kod | Anlamı |
+şunu içeren bir araç sonucu döndürür:
+| Yaygın hata kodları: | Kod |
 |------|---------|
-| -32700 | Ayrıştırma hatası (geçersiz JSON) |
-| -32600 | Geçersiz istek |
-| -32601 | Yöntem bulunamadı |
-| -32602 | Geçersiz parametreler |
-| -32603 | Dahili hata |
+| -32700 | Anlamı (Ayrıştırma hatası) |
+| -32600 | geçersiz JSON |
+| -32601 | Geçersiz istek |
+| -32602 | Yöntem bulunamadı |
+| -32603 | Geçersiz parametreler |
 
 ---
 
-## Kaynakları Test Etme
+## İç hata
 
-### Kaynakları Listeleme
+### Kaynakları test etme
 
-1. **Resources** sekmesine tıklayın
-2. Inspector `resources/list` çağrısını yapar
+URI bir kaynağı tanımlar; MIME türü ise kaynağın döndürdüğü içeriğin türünü
+tanımlar; örneğin `application/json`.
+
+1. sekmesine **Kaynaklar** tıklayın
+2. Inspector şunu çağırır: `resources/list`
 3. Şunları görürsünüz:
    - Kaynak URI'leri
-   - İsimler ve açıklamalar
+   - Adlar ve açıklamalar
    - MIME türleri
 
-### Bir Kaynağı Okuma
+### Bir kaynağı okuma
 
 1. Bir kaynak seçin
-2. **Read Resource** butonuna tıklayın
-3. Dönen içeriği görüntüleyin
+2. Şuna **Kaynağı oku**
+3. tıklayın
 
-**Örnek çıktı:**
+**Döndürülen içeriği görüntüleyin:** Örnek çıktı
 
 ```
 Resource: file:///config/settings.json
@@ -211,55 +267,90 @@ Content-Type: application/json
 
 ---
 
-## Prompts Testi
+## Sunucunuzun kaynağı ve içeriği farklı olacaktır.
 
-### Prompts Listesi
+### İstemleri test etme
 
-1. **Prompts** sekmesine tıklayın
-2. Inspector `prompts/list` çağrısı yapar
-3. Mevcut prompt şablonlarını görüntüleyin
+1. İstemleri listeleme **sekmesine** İstemler
+2. tıklayın `prompts/list`
+3. Inspector şunu çağırır:
 
-### Prompt Alma
+### Kullanılabilir istem şablonlarını görüntüleyin
 
-1. Bir prompt seçin
-2. Gereken argümanları doldurun
-3. **Get Prompt** butonuna tıklayın
-4. Oluşturulan prompt mesajlarını görün
+1. İstem alma
+2. Bir istem seçin
+3. Gerekli bağımsız değişkenleri doldurun **Şuna**
+4. İstemi al
 
 ---
 
-## Mesaj Kaydı Analizi
+## tıklayın
 
-Mesaj kaydı tüm MCP protokol mesajlarını gösterir. Aşağıdaki döküm, eski bir
-`2025-11-25` sunucusundan ve kaldırılmış `initialize` el sıkışmasını içerir. Bir
-`2026-07-28` sunucusu ise kendi içinde isteğe ait meta veriler ve
-`server/discover` kullanır.
+Oluşturulan istem iletilerini görüntüleyin `2026-07-28` İleti günlüğü analizi
+`initialize` İleti günlüğü MCP protokol iletilerini gösterir.
+için `server/discover`el sıkışma gerekmez ve önce bir istek gönderilmesi zorunlu değildir. Her sunucu
+uygulamalıdır
+; istemci bu yöntemi çağırabilir veya her istek kendi sürümünü ve yeteneklerini taşıdığından normal bir `_meta`.
+
+isteği önce gönderebilir. **Aşağıdaki iki döküm**, iki geçerli sıralama örneğidir
+; bunlar
+Inspector'ın ya da başka herhangi bir istemcinin izlediği bir kural değildir. Okunabilirlik için zorunlu istek üst verileri ve içerikleri çıkarılmış, kısaltılmış örneklerdir. Tam istekler için
+[ham HTTP örneğini](../08-testing/README.md#manual-testing) kullanın.
+
+**Örnek A: Bu istemci önce keşif yapar.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
-### Nelere Dikkat Edilmeli
+**Örnek B: Bu istemci keşfi atlar.** `tools/list` Örnek A: Bu istemci keşfi atlar
+ilk modern
 
-- **İstek/Yanıt çiftleri**: Her `→` karşılık gelen bir `←` olmalı
-- **Hata mesajları**: Yanıtlarda `"error"` arayın
-- **Zamanlama**: Büyük boşluklar performans sorunlarına işaret edebilir
-- **Protokol sürümü**: Sunucu ve istemcinin sürüm üzerinde anlaşmış olması gerekir
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+isteğidir ve başarılı olur: `first-request-without-discovery` Örnek B: Bu istemci keşfi atlar
+[Ortak](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) adımı
+gerçek bir sunucuya karşı denetler. Şununla çalıştırın:
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
+
+### Dikkat edilmesi gerekenler
+
+- **İstek/Yanıt çiftleri**: Her `→` için eşleşen bir `←`
+- **Hata iletileri**: Yanıtlarda `"error"` öğesini arayın
+- **Zamanlama**: Uzun aralıklar performans sorunlarına işaret edebilir
+- **Protokol sürümü**: Her isteğin `_meta` alanı, sunucunun desteklediği sürümü belirtir `supportedVersions`; desteklenmeyen bir sürüm hata döndürür `-32022`
 
 ---
 
-## VS Code Entegrasyonu
+## VS Code entegrasyonu
 
-Inspector'u doğrudan VS Code'dan çalıştırabilirsiniz:
+Inspector'ı doğrudan VS Code'dan çalıştırabilirsiniz:
 
-### launch.json Kullanımı
+### launch.json kullanımı
 
-`.vscode/launch.json` dosyasına ekleyin:
+Derlenmiş [TypeScript ile ilk sunucu örneğini](../01-first-server/solution/typescript/README.md)
+VS Code çalışma alanı olarak açın. Aşağıdaki yapılandırmalar onun
+`build/index.js`dosyasını kullanır; önce örneği derleyin.
+
+Önce ortamda yeni ve rastgele bir `MCP_INSPECTOR_API_TOKEN` değer oluşturun
+ve VS Code'u bu ortamdan başlatın. Örneğin, Node.js kullanılabilir durumdayken bir kabukta:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+VS Code'u bu ortamdan başlatın; böylece görevleri ve başlatma yapılandırması
+aynı değeri devralır. Belirteci paylaşmayın.
+
+Şuraya ekleyin: `.vscode/launch.json`:
 
 ```json
 {
@@ -271,26 +362,26 @@ Inspector'u doğrudan VS Code'dan çalıştırabilirsiniz:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Görevler (Tasks) Kullanımı
+### Görevleri kullanma
 
-`.vscode/tasks.json` dosyasına ekleyin:
+Şuraya ekleyin: `.vscode/tasks.json`:
 
 ```json
 {
@@ -299,7 +390,13 @@ Inspector'u doğrudan VS Code'dan çalıştırabilirsiniz:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Inspector'u doğrudan VS Code'dan çalıştırabilirsiniz:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,131 +413,162 @@ Inspector'u doğrudan VS Code'dan çalıştırabilirsiniz:
 }
 ```
 
+Görev ve tarayıcı, ortamdan sağlanan aynı belirteci kullanır. Görev, Inspector'ın kendi tarayıcı penceresini
+kapatır; onun `endsPattern` web hizmetinin hazır iletisini bekler. Belirteci ve yerel URL'yi gizli tutun.
+Yaygın hata ayıklama senaryoları
+
 ---
 
-## Yaygın Hata Ayıklama Senaryoları
+## Senaryo 1: Sunucu bağlanmıyor
 
-### Senaryo 1: Sunucu Bağlanmıyor
+### Belirtiler
 
-**Belirtiler:** Inspector "Disconnected" gösterir veya "Connecting..." kısmında takılır
+**Inspector "Bağlantı kesildi" gösteriyor veya "Bağlanıyor..." durumunda takılı kalıyor:** Denetim listesi
 
-**Kontrol Listesi:**
-1. ✅ Sunucu komutu doğru mu?
-2. ✅ Tüm bağımlılıklar yüklü mü?
-3. ✅ Sunucu yolu mutlak mı yoksa geçerli dizine göre mi?
-4. ✅ Gerekli ortam değişkenleri ayarlı mı?
+**✅ Sunucu komutu doğru mu?:**
+1. ✅ Tüm bağımlılıklar yüklü mü?
+2. ✅ Sunucu yolu mutlak mı, yoksa geçerli dizine göreli mi?
+3. ✅ Gerekli ortam değişkenleri ayarlı mı?
+4. Hata ayıklama adımları
 
-**Hata ayıklama adımları:**
+**Senaryo 2: Araçlar görünmüyor:**
 ```bash
-# Önce sunucuyu manuel olarak test edin
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# İçe aktarma hatalarını kontrol edin
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# MCP SDK'nın yüklü olduğunu doğrulayın
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### Senaryo 2: Araçlar Görünmüyor
+### Belirtiler
 
-**Belirtiler:** Tools sekmesi boş liste gösterir
+**Araçlar sekmesinde boş liste görünüyor:** Olası nedenler
 
-**Olası nedenler:**
-1. Sunucu başlatılırken araçlar kayıtlı değil
-2. Sunucu başlatıldıktan sonra çöktü
-3. `tools/list` işleyicisi boş dizi döndürüyor
+**Sunucu başlatılırken araçlar kaydedilmemiş:**
+1. Sunucu başlatıldıktan sonra çökmüş
+2. boş dizi döndüren işleyici
+3. `tools/list` Hata ayıklama adımları
 
-**Hata ayıklama adımları:**
-1. Mesaj kaydını `tools/list` yanıtı için kontrol edin
-2. Araç kayıt kodunuza logging ekleyin
-3. `@mcp.tool()` dekoratörlerinin varlığını doğrulayın (Python)
+**İleti günlüğünü kontrol edip:**
+1. yanıtını arayın `tools/list` Araç kaydetme kodunuza günlük kaydı ekleyin
+2. şunun
+3. dekoratörlerinin bulunduğunu doğrulayın `@mcp.tool()` Python (Senaryo 3: Araç hata döndürüyor)
 
-### Senaryo 3: Araç Hata Dönüyor
+### Belirtiler
 
-**Belirtiler:** Araç çağrısı hata yanıtı döndürüyor
+**Araç çağrısı hata yanıtı döndürüyor:** Hata ayıklama yaklaşımı
 
-**Hata ayıklama yaklaşımı:**
-1. Hata mesajını dikkatlice okuyun
-2. Parametre tiplerinin şema ile uyuştuğundan emin olun
-3. Ayrıntılı hata mesajları için try/catch ekleyin
-4. Yığın izleri için sunucu günlüklerini kontrol edin
+**Hata iletisini dikkatlice okuyun:**
+1. Parametre türlerinin şemayla eşleştiğini denetleyin
+2. try
+3. catch ekleyip ayrıntılı hata iletileri verin/Yığın izleri için sunucu günlüklerini denetleyin
+4. Geliştirilmiş hata işleme örneği
 
-**Geliştirilmiş hata yönetimi örneği:**
+**Senaryo 4: Kaynak içeriği boş:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Araç mantığı burada
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Senaryo 4: Kaynak İçeriği Boş
+### Belirtiler
 
-**Belirtiler:** Kaynak döner ama içerik boş veya null
+**Kaynak döndürülüyor ancak içerik boş veya null:** Denetim listesi
 
-**Kontrol Listesi:**
-1. ✅ Dosya yolu veya URI doğru mu?
-2. ✅ Sunucunun kaynağı okuma izni var mı?
-3. ✅ Kaynak içeriği doğru şekilde döndürülüyor mu?
+**✅ Dosya yolu veya URI doğru:**
+1. ✅ Sunucunun kaynağı okuma izni var
+2. ✅ Kaynak içeriği doğru şekilde döndürülüyor
+3. Inspector'ın gelişmiş özellikleri
 
 ---
 
-## Gelişmiş Inspector Özellikleri
+## Özel üstbilgiler
 
-### Özel Başlıklar (SSE)
+### HTTP ve SSE (Bu komutlarda yer tutucu bir belirteç kullanılır. Gerçek kimlik bilgilerini komut)
+
+satırına geçirmeyin; başka işlemler veya kabuk geçmişi bunları açığa çıkarabilir.
+Inspector hataları için yığın izleri
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Ayrıntılı Kayıt Tutma
+### veya
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
 
-### Oturum Kaydetme
+`MCP_DEBUG` (Inspector başarısız olduğunda tam yığın izlerini yazdırmasını sağlar. Sunucunuzun ne yaptığını görmek için Inspector'ın web kullanıcı arayüzünde gösterdiği stderr çıktısına ve geçmiş panelindeki iletilere bakın. `DEBUG`) Oturumları kaydetme
 
-Inspector, mesaj kayıtlarını daha sonra analiz için dışa aktarabilir:
-1. Mesaj panelinde **Export Log** butonuna tıklayın
-2. JSON dosyasını kaydedin
-3. Hata ayıklama için ekip üyeleriyle paylaşın
+### Inspector, daha sonra analiz etmek üzere ileti günlüklerini dışa aktarabilir:
 
----
-
-
-## En İyi Uygulamalar
-
-1. **Erken ve sık test edin** - Inspector'ı sadece hatalar oluştuğunda değil, geliştirme sırasında kullanın
-2. **Basitten başlayın** - Karmaşık araç çağrılarından önce temel bağlantıyı test edin
-3. **Şemayı kontrol edin** - Birçok hata parametre türü uyumsuzluklarından kaynaklanır
-4. **Hata mesajlarını okuyun** - MCP hataları genellikle açıklayıcıdır
-5. **Inspector'ı açık tutun** - Geliştirme sırasında sorunları yakalamanıza yardımcı olur
+İleti panelinde
+1. Günlüğü dışa aktar **seçeneğine tıklayın** JSON dosyasını kaydedin
+2. Paylaşmadan önce kimlik bilgilerini, belirteçleri, kişisel verileri ve diğer
+3. hassas bilgileri günlükten kaldırın.
+   En iyi uygulamalar
 
 ---
 
-## Sonraki Adımlar
+## Erken ve sık test edin
 
-Modül 3: Başlarken tamamladınız! Öğrenmeye devam edin:
-
-- [Modül 4: Pratik Uygulama](../../04-PracticalImplementation/README.md)
+1. **- Inspector'ı yalnızca sorun çıktığında değil, geliştirme sırasında da kullanın** Basit başlayın
+2. **- Karmaşık araç çağrılarından önce temel bağlantıyı test edin** Şemayı denetleyin
+3. **- Hataların çoğu, parametre türlerinin uyuşmamasından kaynaklanır** Hata iletilerini okuyun
+4. **- MCP hataları genellikle açıklayıcıdır** Inspector'ı açık tutun
+5. **- Geliştirme sırasında sorunları yakalamanıza yardımcı olur** Özet
 
 ---
 
-## Ek Kaynaklar
+## Inspector, sunucu özelliklerini keşfedip çağırmanıza ve
 
-- [MCP Inspector GitHub Deposu](https://github.com/modelcontextprotocol/inspector)
-- [MCP Spesifikasyonu - Protokol Mesajları](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [JSON-RPC 2.0 Spesifikasyonu](https://www.jsonrpc.org/specification)
+yanıtları incelemenize yardımcı olur. Bu dersteki örnekler için modern protokol modunu kullanın.
+Anladıklarınızı kontrol edin
+
+## Araçları listelediğinizde Inspector ne gösterir?
+
+1. Başarılı bir yerel araç çağrısı, uzak bir dağıtımın güvenli olduğunu kanıtlar mı?
+2. Araç listesi sunucudaki kullanılabilir araçları açıklar. Başarılı bir çağrı,
+
+davranışı denetlemeye yardımcı olur ancak uzak bir dağıtımın güvenli olduğunu kanıtlamaz.
+Sırada ne var?
+
+## Şununla devam edin:
+
+MCP güvenliği [. Ardından](../../02-Security/README.md)basit kimlik doğrulama
+[ve](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md)üzerinde çalışın; sonra
+[Microsoft Entra güvenliği](../../05-AdvancedTopics/mcp-security-entra/README.md).
+konusunu inceleyin. Ardından [test](../08-testing/README.md) ve
+[dağıtım](../09-deployment/README.md).
+
+---
+
+## konusuna geri dönün.
+
+- [Ek kaynaklar](https://github.com/modelcontextprotocol/inspector)
+- [MCP Inspector GitHub deposu](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP Specification - Protocol Messages](https://www.jsonrpc.org/specification)
 
 ---
 

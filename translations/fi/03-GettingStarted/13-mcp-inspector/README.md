@@ -1,39 +1,62 @@
 # Virheenkorjaus MCP Inspectorilla
 
-> [!NOTE]
-> Komennot, jotka käyttävät `--sse` ja URL-osoitteet, jotka päättyvät `/sse`, testaavat perinteistä HTTP+SSE
-> -siirtoa. Uudelle MCP `2026-07-28` -palvelimelle käytä Inspectorin versiota, joka
-> tukee suoritettavaa HTTP:ta ja valitse se siirtotapa sen sijaan.
+Tässä oppitunnissa käytetään versiota [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**MCP Inspector** on olennainen virheenkorjaustyökalu, joka antaa sinun testata ja korjata MCP-palvelimiasi vuorovaikutteisesti ilman täyttä tekoälysovellusta. Ajattele sitä kuin "Postman MCP:lle" - se tarjoaa visuaalisen käyttöliittymän pyyntöjen lähettämiseen, vastausten katseluun ja palvelimesi käyttäytymisen ymmärtämiseen.
+**Taso:** Aloittelija. **Arvioitu kesto:** 30–45 minuuttia, käyttöönottoaika pois lukien.
+**Edellytys:** [Ensimmäinen palvelimesi](../01-first-server/README.md) ja
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**Oppimispolku:** [Edellinen: Streamable HTTP](../06-http-streaming/README.md) |
+[Seuraava: MCP:n tietoturva](../../02-Security/README.md).
+
+> [!NOTE]
+> Tämän oppaan verkkoyhteysesimerkeissä käytetään **Streamable HTTP** siirtotapaa
+> (`--transport http`) ja palvelimen `/mcp` päätepistettä. Vanhempi HTTP+SSE
+> siirtotavan (`/sse` päätepiste) poistettiin käytöstä MCP-määrityksen versiossa `2025-03-26`; käytä
+> `--transport sse` vain sellaisten vanhojen palvelimien testaamiseen, joita ei ole vielä siirretty uuteen versioon.
+
+Työkalu **MCP Inspector** on olennainen virheenkorjaustyökalu, jonka avulla voit testata MCP-palvelimiasi vuorovaikutteisesti ja selvittää niiden ongelmia ilman täysimittaista tekoälyisäntäsovellusta. Ajattele sitä MCP:n Postmanina: se tarjoaa visuaalisen käyttöliittymän pyyntöjen lähettämiseen, vastausten tarkasteluun ja palvelimen toiminnan ymmärtämiseen.
+
+## Mitä opit
+
+Yhdistämään Inspectorin palvelimeen, tarkastelemaan sen työkaluja ja vastauksia sekä käyttämään virheiden
+tietoja pyyntöjen ongelmien selvittämiseen.
 
 ## Miksi käyttää MCP Inspectoria?
 
-MCP-palvelimia rakentaessasi kohtaat usein seuraavat haasteet:
+MCP-palvelimia rakentaessasi kohtaat usein seuraavanlaisia haasteita:
 
-- **"Onko palvelimeni edes käynnissä?"** - Inspector näyttää yhteyden tilan
-- **"Ovatko työkaluni rekisteröity oikein?"** - Inspector listaa kaikki saatavilla olevat työkalut
-- **"Millainen vastausmuoto on?"** - Inspector näyttää täydet JSON-vastaukset
-- **"Miksi tämä työkalu ei toimi?"** - Inspector näyttää yksityiskohtaiset virheilmoitukset
+- **"Onko palvelimeni ylipäätään käynnissä?"** – Inspector näyttää yhteyden tilan
+- **"Onko työkaluni rekisteröity oikein?"** – Inspector luettelee kaikki käytettävissä olevat työkalut
+- **"Millainen vastausmuoto on?"** – Inspector näyttää täydet JSON-vastaukset
+- **"Miksi tämä työkalu ei toimi?"** – Inspector näyttää yksityiskohtaiset virheilmoitukset
 
-## Esivaatimukset
+## Edellytykset
 
-- Node.js 18+ asennettuna
+- Node.js 26.14.0 LTS (käytetään komentorivitarkistuksiin)
 - npm (sisältyy Node.js:ään)
-- MCP-palvelin testattavaksi (katso [Module 3.1 - Ensimmäinen palvelin](../01-first-server/README.md))
+- Testattava MCP-palvelin (katso [Moduuli 3.1 – Ensimmäinen palvelin](../01-first-server/README.md))
 
 ## Asennus
 
-### Vaihtoehto 1: Aja npx:llä (suositeltu nopeaan testaukseen)
+Inspector 2.17.0:aan vaikuttaa [ylätason tietoturvatiedote](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Käytä sen sijaan korjattua versiota 2.18.0.
+
+Nämä komennot edellyttävät, että Inspector 2.18.0 on saatavilla npm-rekisteristäsi.
+Jos rekisteri ei löydä tätä versiota, käytä
+[lähdekoodista kääntämisen ohjeita](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+pelkän CLI:n vaihtoehtona sen sijaan, että käyttäisit vanhempaa versiota.
+
+### Vaihtoehto 1: Suorita npx:llä (Suositeltu nopeaan testaukseen)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### Vaihtoehto 2: Asenna globaalisti
+### Vaihtoehto 2: Asenna yleisesti
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
@@ -41,10 +64,10 @@ mcp-inspector
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-Lisää `package.json`-tiedostoon:
+Lisää kohteeseen `package.json`:
 ```json
 {
   "scripts": {
@@ -55,42 +78,65 @@ Lisää `package.json`-tiedostoon:
 
 ---
 
-## Yhteyden muodostaminen palvelimeesi
+## Yhdistäminen palvelimeen
 
-### stdio-palvelimet (paikallinen prosessi)
+Valitse protokollan aikakausi **moderni** käyttöliittymässä. CLI-komentojen on sisällettävä
+`--protocol-era modern`; tilapäisen kohteen oletus voi olla vanha protokolla.
+Yllä oleva lähdekoodista kääntämisen vaihtoehto koskee CLI:tä, ei verkkokäyttöliittymää.
 
-Palvelimille, jotka kommunikoivat standard input/output -kanavien kautta:
+Kattavan paikallisen esimerkin saat seuraamalla opasta
+[TypeScriptin ensimmäisestä palvelimesta](../01-first-server/solution/typescript/README.md):
+asenna ja käännä se ja käytä sitten Inspectorin CLI-komentoa `add`
+työkalun luettelemiseen. Alla olevissa komennoissa käytetään palvelimen paikkamerkkipolkuja; korvaa ne
+oman palvelimesi poluilla.
+
+### stdio-palvelimet (Paikallinen prosessi)
+
+Palvelimille, jotka viestivät vakiosyötteen ja/-tulosteen kautta:
+
+Inspector käynnistää palvelimen minimaalisessa ympäristössä, joten komentotulkin muuttujia
+ei välitetä automaattisesti. Käytä `-e` vain ei-arkaluonteisille arvoille.
+Jos palvelin tarvitsee tunnistetietoja, käytä ympäristöösi
+sopivaa suojattua tunnistetietojen hallintamekanismia sen sijaan, että lisäisit salaisuuksia argumentteihin.
 
 ```bash
-# Python-palvelin
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js-palvelin
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# Ympäristömuuttujien kanssa
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP-palvelimet (verkko)
+Komentoargumentit voivat näkyä prosessiluetteloissa ja komentotulkin historiassa. Älä
+lisää komentoriville oikeita tunnistetietoja.
 
-Palvelimille, jotka toimivat HTTP-palveluina:
+### Streamable HTTP -palvelimet (Verkko)
 
-1. Käynnistä ensin palvelimesi:
+HTTP-palveluina toimiville palvelimille:
+
+1. Käynnistä palvelin ensin:
    ```bash
-   python server.py  # Palvelin käynnissä osoitteessa http://localhost:8080
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
 2. Käynnistä Inspector ja muodosta yhteys:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
 ## Inspectorin käyttöliittymän yleiskatsaus
 
-Kun Inspector käynnistyy, näet web-käyttöliittymän (tyypillisesti osoitteessa `http://localhost:5173`):
+Seuraava käsitteellinen kaavio havainnollistaa Inspector-istuntoa; se ei ole
+tarkka kuvakaappaus nykyisestä käyttöliittymästä:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Kun Inspector käynnistyy, näet web-käyttöliittymän (tyypillisesti osoittees
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -118,23 +164,27 @@ Kun Inspector käynnistyy, näet web-käyttöliittymän (tyypillisesti osoittees
 
 ## Työkalujen testaaminen
 
-### Saatavilla olevien työkalujen listaaminen
+### Käytettävissä olevien työkalujen luetteleminen
 
-1. Klikkaa **Tools**-välilehteä
+Syöteskeema kuvaa työkalun hyväksymiä parametreja.
+
+1. Napsauta välilehteä **Työkalut** -välilehteä
 2. Inspector kutsuu automaattisesti `tools/list`
-3. Näet kaikki rekisteröidyt työkalut:
-   - Työkalun nimi
-   - Kuvaus
-   - Syötteen skeema (parametrit)
+3. Näet kaikki rekisteröidyt työkalut sekä niiden:
+   - työkalun nimen
+   - kuvauksen
+   - syöteskeeman (parametrit)
 
 ### Työkalun kutsuminen
 
-1. Valitse työkalu listasta
+1. Valitse työkalu luettelosta
 2. Täytä lomakkeeseen vaaditut parametrit
-3. Klikkaa **Run Tool**
-4. Katso vastaus tulosruudussa
+3. Napsauta **Suorita työkalu**
+4. Tarkastele vastausta tulospaneelissa
 
-**Esimerkki: laskutyökalun testaus**
+**Esimerkki: laskurityökalun testaaminen**
+
+Tämä on havainnollistava tulos; tarkka teksti riippuu palvelimesta.
 
 ```
 Tool: add
@@ -153,9 +203,12 @@ Response:
 }
 ```
 
-### Työkalun virheiden vianmääritys
+### Työkalujen virheiden selvittäminen
 
 Kun työkalu epäonnistuu, Inspector näyttää:
+
+Seuraava on havainnollistava protokollavirhe. Jotkin työkalujen virheet palauttavat sen sijaan
+työkalutuloksen, jossa on `isError: true`.
 
 ```
 Error Response:
@@ -167,12 +220,12 @@ Error Response:
 }
 ```
 
-Yleisiä virhekoodistoja:
+Yleisiä virhekoodeja:
 | Koodi | Merkitys |
-|------|----------|
-| -32700 | Jäsentämisvirhe (virheellinen JSON) |
+|------|---------|
+| -32700 | Jäsennysvirhe (virheellinen JSON) |
 | -32600 | Virheellinen pyyntö |
-| -32601 | Metodia ei löydy |
+| -32601 | Menetelmää ei löydy |
 | -32602 | Virheelliset parametrit |
 | -32603 | Sisäinen virhe |
 
@@ -180,22 +233,25 @@ Yleisiä virhekoodistoja:
 
 ## Resurssien testaaminen
 
-### Resurssien listaaminen
+### Resurssien luetteleminen
 
-1. Klikkaa **Resources**-välilehteä
+URI yksilöi resurssin; sen MIME-tyyppi kuvaa sisällön lajia, jota se
+palauttaa, kuten `application/json`.
+
+1. Napsauta välilehteä **Resurssit** -välilehteä
 2. Inspector kutsuu `resources/list`
 3. Näet:
-   - Resurssien URI:t
-   - Nimet ja kuvaukset
+   - resurssien URI:t
+   - nimet ja kuvaukset
    - MIME-tyypit
 
 ### Resurssin lukeminen
 
 1. Valitse resurssi
-2. Klikkaa **Read Resource**
-3. Katso palautettu sisältö
+2. Napsauta **Lue resurssi**
+3. Tarkastele palautettua sisältöä
 
-**Esimerkkivastaus:**
+**Havainnollistava tulos:** Palvelimesi resurssi ja sisältö ovat erilaisia.
 
 ```
 Resource: file:///config/settings.json
@@ -211,55 +267,90 @@ Content-Type: application/json
 
 ---
 
-## Kehoteiden testaaminen
+## Kehotteiden testaaminen
 
-### Kehoteiden listaaminen
+### Kehotteiden luetteleminen
 
-1. Klikkaa **Prompts**-välilehteä
+1. Napsauta välilehteä **Kehotteet** -välilehteä
 2. Inspector kutsuu `prompts/list`
-3. Näytä saatavilla olevat kehotepohjat
+3. Tarkastele käytettävissä olevia kehotepohjia
 
 ### Kehotteen hakeminen
 
-1. Valitse kehotepohja
-2. Täytä vaadittavat argumentit
-3. Klikkaa **Get Prompt**
-4. Näytä tuotetut kehotteet
+1. Valitse kehote
+2. Täytä tarvittavat argumentit
+3. Napsauta **Hae kehote**
+4. Tarkastele muodostettuja kehoteviestejä
 
 ---
 
 ## Viestilokin analysointi
 
-Viestiloki näyttää kaikki MCP-protokollaviestit. Alla oleva keskustelu on peräisin
-perinteiseltä `2025-11-25` -palvelimelta, ja sisältää poistetun `initialize`-kättelyn. 
-`2026-07-28` -palvelin käyttää itsenäistä pyyntömeta-dataa ja kutsua `server/discover`
-sen sijaan.
+Viestiloki näyttää MCP-protokollan viestit. `2026-07-28` ei vaadi
+`initialize` kättelyä, eikä mitään pyyntöä tarvitse lähettää ensin. Jokaisen palvelimen TÄYTYY
+toteuttaa `server/discover`; asiakas VOI kutsua sitä tai VOI lähettää ensin tavallisen
+pyynnön, sillä jokainen pyyntö sisältää oman versionsa ja ominaisuutensa
+-kentässä `_meta`.
+
+Alla olevat kaksi viestijälkeä ovat **esimerkkejä kahdesta kelvollisesta järjestyksestä**, eivät sääntö
+jota Inspector tai mikään muukaan asiakas noudattaa. Ne on lyhennetty: niistä on luettavuuden vuoksi jätetty pois
+pakolliset pyyntömetatiedot ja sisältö. Käytä täydellistä
+[manuaalista HTTP-esimerkkiä](../08-testing/README.md#manual-testing) raakoihin pyyntöihin.
+
+**Esimerkki A: tämä asiakas tekee ensin löydön.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
-### Mitä tarkastella
+**Esimerkki B: tämä asiakas ohittaa löydön.** `tools/list` on ensimmäinen moderni
+pyyntö, ja se onnistuu:
 
-- **Pyyntö/vastaus-parit**: Jokaisella `→`-merkillä pitäisi olla vastaava `←`
-- **Virheilmoitukset**: Tarkista vastausten `"error"`-osat
-- **Ajastus**: Suuret aukot voivat viitata suorituskykyongelmiin
-- **Protokollan versio**: Varmista, että palvelin ja asiakas ovat samassa versiossa
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+Jaettu `first-request-without-discovery` vaihe yhteisessä
+[3.17:n viestijäljessä](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) tarkistaa
+esimerkin B oikealla palvelimella. Suorita se komennolla
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
+
+### Mitä kannattaa tarkkailla
+
+- **Pyyntö/Vastaus-parit**: Jokaisella `→` pitäisi olla vastaava `←`
+- **Virheilmoitukset**: Etsi `"error"` vastauksista
+- **Ajoitus**: Suuret viiveet voivat viitata suorituskykyongelmiin
+- **Protokollaversio**: Jokaisen pyynnön `_meta` ilmoittaa palvelimen tukeman version `supportedVersions`; tukematon versio palauttaa virheen `-32022`
 
 ---
 
-## VS Code -integraatio
+## VS Code -integrointi
 
-Voit käyttää Inspectoria suoraan VS Codesta:
+Voit suorittaa Inspectorin suoraan VS Codesta:
 
-### Käyttäen launch.json-tiedostoa
+### launch.json-tiedoston käyttäminen
 
-Lisää `.vscode/launch.json`-tiedostoon:
+Avaa käännetty [TypeScriptin ensimmäisen palvelimen esimerkki](../01-first-server/solution/typescript/README.md)
+VS Code -työtilaksi. Seuraavat määritykset käyttävät sen
+`build/index.js`; käännä esimerkki ensin.
+
+Luo ensin uusi satunnainen `MCP_INSPECTOR_API_TOKEN` ympäristömuuttujaan
+jota käytetään VS Coden käynnistämiseen. Esimerkiksi komentotulkissa, jossa Node.js on käytettävissä:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Käynnistä VS Code tästä ympäristöstä, jotta sen tehtävät ja käynnistysmääritys
+perivät saman arvon. Älä jaa tunnusta.
+
+Lisää kohteeseen `.vscode/launch.json`:
 
 ```json
 {
@@ -271,26 +362,26 @@ Lisää `.vscode/launch.json`-tiedostoon:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Käyttäen tehtäviä (Tasks)
+### Tehtävien käyttäminen
 
-Lisää `.vscode/tasks.json`-tiedostoon:
+Lisää kohteeseen `.vscode/tasks.json`:
 
 ```json
 {
@@ -299,7 +390,13 @@ Lisää `.vscode/tasks.json`-tiedostoon:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Lisää `.vscode/tasks.json`-tiedostoon:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,130 +413,162 @@ Lisää `.vscode/tasks.json`-tiedostoon:
 }
 ```
 
+Tehtävä ja selain käyttävät samaa ympäristöstä saatavaa tunnusta. Tehtävä poistaa
+Inspectorin oman selainikkunan käytöstä; sen `endsPattern` odottaa verkkopalvelun
+valmiusviestiä. Pidä tunnus ja paikallinen URL-osoite yksityisinä.
+
 ---
 
 ## Yleisiä virheenkorjaustilanteita
 
-### Tilanne 1: Palvelin ei yhdistä
+### Tilanne 1: palvelin ei muodosta yhteyttä
 
-**Oireet:** Inspector näyttää "Disconnected" tai jumittuu "Connecting..."-tilaan
+**Oireet:** Inspector näyttää tilan ”Yhteys katkaistu” tai jää jumiin tilaan ”Yhdistetään...”.
 
 **Tarkistuslista:**
 1. ✅ Onko palvelimen komento oikein?
 2. ✅ Onko kaikki riippuvuudet asennettu?
-3. ✅ Onko palvelimen polku absoluuttinen tai suhteessa nykyiseen hakemistoon?
+3. ✅ Onko palvelimen polku absoluuttinen vai suhteessa nykyiseen hakemistoon?
 4. ✅ Onko tarvittavat ympäristömuuttujat asetettu?
 
-**Virheen selvitys:**
+**Virheenkorjauksen vaiheet:**
 ```bash
-# Testaa palvelin manuaalisesti ensin
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Tarkista tuontivirheet
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Varmista, että MCP SDK on asennettu
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### Tilanne 2: Työkalut eivät näy
+### Tilanne 2: työkaluja ei näy
 
-**Oireet:** Tools-välilehti näyttää tyhjän listan
+**Oireet:** Työkalut-välilehden luettelo on tyhjä
 
-**Mahdolliset syyt:**
-1. Työkaluja ei rekisteröity palvelimen käynnistyessä
-2. Palvelin kaatui käynnistyksen jälkeen
-3. `tools/list`-käsittelijä palauttaa tyhjän taulukon
+**Mahdollisia syitä:**
+1. Työkaluja ei rekisteröity palvelimen alustuksen yhteydessä
+2. Palvelin kaatui käynnistymisen jälkeen
+3. `tools/list` -käsittelijä palauttaa tyhjän taulukon
 
-**Virheen selvitys:**
-1. Tarkista viestiloki `tools/list`-vastauksesta
-2. Lisää lokitus työkalujen rekisteröintikoodiin
-3. Varmista, että `@mcp.tool()`-koristeet ovat paikallaan (Python)
+**Virheenkorjauksen vaiheet:**
+1. Tarkista viestilokista `tools/list` vastaus
+2. Lisää lokitusta työkalujen rekisteröintikoodiin
+3. Varmista, että `@mcp.tool()` dekoraattorit ovat mukana (Pythonissa)
 
-### Tilanne 3: Työkalu palauttaa virheen
+### Tilanne 3: työkalu palauttaa virheen
 
-**Oireet:** Työkalun kutsu palauttaa virhevastauksen
+**Oireet:** Työkalukutsu palauttaa virhevastauksen
 
-**Virheen selvitystapa:**
+**Virheen selvittäminen:**
 1. Lue virheilmoitus huolellisesti
-2. Tarkista, että parametrityypit vastaavat skeemaa
-3. Lisää try/catch-yksityiskohdilla virheilmoituksista
-4. Tarkista palvelimen lokit jäljityksiä varten
+2. Tarkista, että parametrien tyypit vastaavat skeemaa
+3. Lisää try/-lohkoon catch, joka näyttää yksityiskohtaiset virheilmoitukset
+4. Tarkista pinon jäljet palvelimen lokeista
 
-**Parannettu virheenkäsittelyn esimerkki:**
+**Esimerkki parannetusta virheenkäsittelystä:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Työkalun logiikka tässä
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Tilanne 4: Resurssin sisältö tyhjä
+### Tilanne 4: resurssin sisältö on tyhjä
 
-**Oireet:** Resurssi palautuu, mutta sisältö on tyhjä tai null
+**Oireet:** Resurssi palautetaan, mutta sen sisältö on tyhjä tai null
 
 **Tarkistuslista:**
-1. ✅ Tiedostopolku tai URI on oikea
-2. ✅ Palvelimella on lupa lukea resurssi
-3. ✅ Resurssin sisältö palautuu oikein
+1. ✅ Tiedostopolku tai URI on oikein
+2. ✅ Palvelimella on oikeus lukea resurssia
+3. ✅ Resurssin sisältö palautetaan oikein
 
 ---
 
-## Kehittyneet Inspector-ominaisuudet
+## Inspectorin lisäominaisuudet
 
-### Mukautetut otsikot (SSE)
+### Mukautetut otsakkeet (HTTP ja SSE)
+
+Näissä komennoissa käytetään tunnuksen paikkamerkkiä. Älä välitä oikeita tunnistetietoja
+komentorivillä, missä muut prosessit tai komentotulkin historia voivat paljastaa ne.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Yksityiskohtainen lokitus
+### Inspectorin virheiden pinon jäljet
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
+
+`MCP_DEBUG` (tai `DEBUG`) saa Inspectorin tulostamaan täydet pinon jäljet virheen yhteydessä. Voit tarkistaa palvelimen toiminnan katsomalla sen stderr-tulostetta, jonka Inspector näyttää verkkokäyttöliittymässä, sekä historiapaneelin viestejä.
 
 ### Istuntojen tallentaminen
 
-Inspector voi viedä viestilokit myöhempää analyysia varten:
-1. Klikkaa **Export Log** viestipaneelissa
+Inspector voi viedä viestilokeja myöhempää analysointia varten:
+1. Napsauta **Vie loki** viestipaneelissa
 2. Tallenna JSON-tiedosto
-3. Jaa tiimin jäsenten kanssa virheenkorjausta varten
+3. Poista lokista ennen sen jakamista tunnistetiedot, tunnukset, henkilötiedot ja muut
+   arkaluonteiset tiedot.
 
 ---
 
 ## Parhaat käytännöt
 
-1. **Testaa ajoissa ja usein** - Käytä Inspectoria kehityksen aikana, ei vain virhetilanteissa
-2. **Aloita yksinkertaisesti** - Testaa yhteydet ennen monimutkaisia työkalukutsuja
-3. **Tarkista skeema** - Monet virheet johtuvat parametrityyppien ristiriidoista
-4. **Lue virheilmoitukset** - MCP-virheet ovat yleensä kuvaavia
-5. **Pidä Inspector auki** - Se auttaa havaitsemaan ongelmat kehityksen aikana
+1. **Testaa varhain ja usein** – Käytä Inspectoria kehityksen aikana, älä vasta ongelmien ilmetessä
+2. **Aloita yksinkertaisesti** – Testaa perusyhteys ennen monimutkaisia työkalukutsuja
+3. **Tarkista skeema** – Monet virheet johtuvat parametrien tyyppien yhteensopimattomuudesta
+4. **Lue virheilmoitukset** – MCP-virheet ovat yleensä kuvaavia
+5. **Pidä Inspector auki** – Se auttaa havaitsemaan ongelmat kehityksen aikana
 
 ---
 
-## Seuraavat askeleet
+## Yhteenveto
 
-Olet suorittanut Moduulin 3: Aloittelijan opas! Jatka oppimista:
+Inspector auttaa löytämään palvelimen ominaisuuksia ja kutsumaan niitä sekä tutkimaan
+vastauksia. Käytä tämän oppitunnin esimerkeissä modernia protokollatilaa.
 
-- [Moduuli 4: Käytännön toteutus](../../04-PracticalImplementation/README.md)
+## Testaa ymmärrystäsi
+
+1. Mitä Inspector näyttää, kun luettelet työkalut?
+2. Todistaako onnistunut paikallinen työkalukutsu, että etäkäyttöönotto on turvallinen?
+
+Työkaluluettelo kuvaa palvelimen käytettävissä olevia työkaluja. Onnistunut kutsu auttaa
+tarkistamaan toimintaa, mutta se ei osoita etäkäyttöönottoa turvalliseksi.
+
+## Mitä seuraavaksi
+
+Jatka aiheeseen [MCP:n tietoturva](../../02-Security/README.md). Käy sitten läpi
+[yksinkertainen todennus](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), ja
+[Microsoft Entra -tietoturva](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Palaa sen jälkeen aiheisiin [testaus](../08-testing/README.md) ja
+[käyttöönotto](../09-deployment/README.md).
 
 ---
 
 ## Lisäresurssit
 
-- [MCP Inspector GitHub -varasto](https://github.com/modelcontextprotocol/inspector)
-- [MCP Spesifikaatio - Protokollaviestit](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [JSON-RPC 2.0 Spesifikaatio](https://www.jsonrpc.org/specification)
+- [MCP Inspectorin GitHub-arkisto](https://github.com/modelcontextprotocol/inspector)
+- [MCP-määritys – Protokollaviestit](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [JSON-RPC 2.0 -määritys](https://www.jsonrpc.org/specification)
 
 ---
 

@@ -1,121 +1,125 @@
-# Implementação Python do Model Context Protocol (MCP)
+# Servidor e cliente práticos em Python
 
-Este repositório contém uma implementação em Python do Model Context Protocol (MCP), demonstrando como criar uma aplicação servidor e cliente que se comunicam usando o padrão MCP.
+Esta lição tem como alvo [a especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Visão Geral
+Use CPython `3.13.17`, o SDK oficial `mcp` SDK `2.3.0`, e pytest `9.2.0`.
+Esta é uma opção na [lição prática de implementação](../../README.md):
+reserve de 60 a 120 minutos para a lição, sem contar a configuração e os downloads. Você
+deve saber executar Python e entender ferramentas e recursos.
+Você executará o cliente, acompanhará uma chamada de ferramenta e distinguirá um prompt de uma
+resposta do modelo.
+Um SDK é uma biblioteca para criar um aplicativo MCP. Um modelo de recurso
+descreve uma família de endereços de recursos, como `greeting://{name}`.
 
-A implementação do MCP consiste em dois componentes principais:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) expõe estes recursos:
 
-1. **Servidor MCP (`server.py`)** - Um servidor que expõe:
-   - **Ferramentas**: Funções que podem ser chamadas remotamente
-   - **Recursos**: Dados que podem ser recuperados
-   - **Prompts**: Modelos para gerar prompts para modelos de linguagem
+| Tipo | Nome ou URI | Finalidade |
+| --- | --- | --- |
+| Ferramenta | `completion` | Retornar uma resposta simulada de `demo-model` |
+| Ferramenta | `add` | Somar dois inteiros |
+| Recurso | `models://` | Descrever o modelo de demonstração local |
+| Modelo de recurso | `greeting://{name}` | Retornar uma saudação personalizada |
+| Prompt | `review_code` | Criar um prompt para revisão de código |
 
-2. **Cliente MCP (`client.py`)** - Uma aplicação cliente que se conecta ao servidor e utiliza seus recursos
+Nenhum provedor de modelo é contatado. Os parâmetros de temperatura e de tokens são
+valores ilustrativos, não evidências de geração ou uso real do modelo.
+Tokens são partes de texto usadas por um modelo; a temperatura normalmente influencia
+o quanto as respostas de um modelo variam. Nenhuma dessas configurações altera esta simulação.
 
-## Funcionalidades
+## Instalar e executar
 
-Esta implementação demonstra várias funcionalidades principais do MCP:
-
-### Ferramentas
-- `completion` - Gera textos completados a partir de modelos de IA (simulado)
-- `add` - Calculadora simples que soma dois números
-
-### Recursos
-- `models://` - Retorna informações sobre os modelos de IA disponíveis
-- `greeting://{name}` - Retorna uma saudação personalizada para um nome fornecido
-
-### Prompts
-- `review_code` - Gera um prompt para revisão de código
-
-## Instalação
-
-Para usar esta implementação do MCP, instale os pacotes necessários:
+Neste diretório, usando o interpretador Python desejado:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Executando o Servidor e o Cliente
-
-### Iniciando o Servidor
-
-Execute o servidor em uma janela de terminal:
-
-```powershell
-python server.py
-```
-
-O servidor também pode ser executado em modo de desenvolvimento usando o MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Ou instalado no Claude Desktop (se disponível):
-
-```powershell
-mcp install server.py
-```
-
-### Executando o Cliente
-
-Execute o cliente em outra janela de terminal:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Isso irá conectar ao servidor e demonstrar todas as funcionalidades disponíveis.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) inicia e encerra seu próprio subprocesso do servidor usando o
+mesmo interpretador Python. Não inicie outro servidor em um terminal separado.
+Ele imprime um JSON contendo a versão descoberta, os nomes das ferramentas, a soma, a `12`,
+conclusão simulada, a descrição do modelo, a saudação e o prompt de revisão.
+Por exemplo, localize `"sum": "12"` e `"greeting": "Hello, MCP Explorer!"`.
 
-### Uso do Cliente
+Se a ativação estiver bloqueada, execute
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+e então `.\.venv\Scripts\python.exe client.py` sem ativar o ambiente. Use esse
+mesmo interpretador para os testes abaixo. Se uma importação falhar, verifique se a
+instalação foi concluída com sucesso para o interpretador que executa o cliente.
 
-O cliente (`client.py`) demonstra todas as capacidades do MCP:
+**Limitação do Windows:** A descoberta excedeu o tempo limite durante os testes com Python
+`3.13.14` e `mcp` `2.3.0`. A configuração acima remove o buffer do cliente, mas o
+SDK não encaminha `PYTHONUNBUFFERED` para o subprocesso do servidor. Para remover o buffer desse
+processo, configure explicitamente `env={"PYTHONUNBUFFERED": "1"}` em
+`StdioServerParameters` ou adicione `-u` antes do script do servidor nos argumentos do Python
+. Nenhuma das alterações é uma solução comprovada para os tempos limite de paginação.
+
+Para permitir que outro cliente stdio inicie o servidor, configure `python server.py`.
+Executar esse comando diretamente faz com que ele aguarde mensagens MCP pela interface padrão de
+entrada/saída (stdio). Os logs do servidor são enviados para a saída de erro padrão (stderr), nunca para
+a saída padrão (stdout), que transporta mensagens do protocolo. Não há um
+ouvinte remoto nem OAuth neste exemplo. OAuth é uma estrutura para conceder acesso a
+serviços.
+
+## Entender a descoberta do protocolo atual
+
+A descoberta permite que um cliente saiba o que o servidor oferece. O cliente seleciona
+`mode="2026-07-28"` para que não possa usar silenciosamente uma versão mais antiga
+versão. No SDK `2.3.0`, selecionar uma versão também preenche previamente um resultado de descoberta local
+Chamar `session.discover()` sozinho pode retornar esse resultado salvo
+sem consultar o servidor. Para verificar o servidor real, o cliente envia
+`session.send_discover`, valida a resposta, verifica a versão oferecida,
+e então usa essa resposta.
+
+As solicitações subsequentes incluem a versão do protocolo e os metadados do cliente,
+informações que identificam o cliente. Não há `initialize` /
+`notifications/initialized` troca neste fluxo moderno.
+
+## Executar os testes
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Isso irá conectar ao servidor e utilizar todas as funcionalidades, incluindo ferramentas, recursos e prompts. A saída mostrará:
+As cinco verificações iniciam servidores reais do SDK, exercitam todos os recursos, rejeitam
+modelos não compatíveis e argumentos malformados, executam os dois clientes documentados
+e verificam os metadados brutos dos resultados stdio e os erros de versão não compatível.
+O conjunto de testes também abrange o
+[servidor e o cliente de paginação](../../pagination/README.md), incluindo todas as
+páginas, cursores expirados e inválidos e recursos ausentes.
 
-1. Resultado da ferramenta calculadora (5 + 7 = 12)
-2. Resposta da ferramenta completion para "Qual é o sentido da vida?"
-3. Lista dos modelos de IA disponíveis
-4. Saudação personalizada para "MCP Explorer"
-5. Modelo de prompt para revisão de código
+## Inspecionar o servidor
 
-## Detalhes da Implementação
+Siga a [configuração do Inspector CLI](../../README.md#inspector-cli-setup):
 
-O servidor é implementado usando a API `FastMCP`, que fornece abstrações de alto nível para definir serviços MCP. Aqui está um exemplo simplificado de como as ferramentas são definidas:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-O cliente usa a biblioteca cliente MCP para se conectar e chamar o servidor:
+Mantenha o ambiente virtual ativo para que o Inspector inicie o mesmo interpretador
+e o SDK instalado.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Verificar e continuar
 
-## Saiba Mais
+Encontre `add` em [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) e sua chamada em [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Por que `review_code` não é, por si só, uma revisão de código? Ele retorna um prompt; não
+chama um modelo.
 
-Para mais informações sobre o MCP, visite: https://modelcontextprotocol.io/
+O cliente descobre o servidor e usa suas ferramentas, recursos e prompt.
+A resposta de conclusão é simulada, não gerada por um modelo. Volte para
+o [exercício da lição](../../README.md#exercise) ou experimente
+[a paginação](../../pagination/README.md).
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor, esteja ciente de que traduções automatizadas podem conter erros ou imprecisões. O documento original em seu idioma nativo deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

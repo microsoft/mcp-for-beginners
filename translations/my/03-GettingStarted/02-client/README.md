@@ -1,141 +1,189 @@
-# client တစ်ခု ဖန်တီးခြင်း
+# Client တစ်ခု ဖန်တီးခြင်း
 
-Clients ဆိုတာ MCP Server နဲ့ တိုက်ရိုက် ဆက်သွယ်ပြီး ရင်းမြစ်များ၊ ကိရိယာများ၊ နှင့် ဆွဲဆောင်ချက်များကို တောင်းယူသော စိတ်ကြိုက်လျှောက်လွှာများ သို့မဟုတ် စကရစ်တွေပါ။ သင့်ကိုယ်ပိုင် client ကိုရေးသားခြင်းသည် เซာဗာနှင့် တွဲဖက်ဆက်သွယ်ရန် ဂရပ်ဖစ်နည်းလမ်းများပေးသော inspector ကိရိယာအသုံးပြုခြင်းနှင့် မတူပဲ၊ အစီအစဉ်ဖန်တီးနိုင်သော၊ အလိုအလျောက်လုပ်ဆောင်နိုင်သော ဆက်သွယ်မှုများကို ခွင့်ပြုသည်။ ၎င်းက ဖွံ့ဖြိုးရေးသူများအား MCP ၏ စွမ်းဆောင်ရည်များကို သူတို့ရဲ့ လုပ်ငန်းစဉ်များထဲ ထည့်သွင်းနိုင်စေပြီး တာဝန်များကို အလိုအလျောက်လုပ်ဆောင်ခြင်းနှင့် သီးသန့်လိုအပ်ချက်များကို ကိုက်ညီသည့် စိတ်ကြိုက် ဖြေရှင်းချက်များ တည်ဆောက်နိုင်စေပါသည်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## အကျဥ်းချုပ်
+**အဆင့်:** အစပြုသူ။ **ခန့်မှန်းကြာချိန်:** တပ်ဆင်ချိန်မပါဘဲ ၄၅–၉၀ မိနစ်။
+**လိုအပ်ချက်:** [သင်၏ ပထမဆုံး server](../01-first-server/README.md).
 
-ဒီသင်ခန်းစာမှာ Model Context Protocol (MCP) နယ်ပယ်ထဲရှိ clients စိတ်ကူးကို မိတ်ဆက်ပေးပါမည်။ သင့်ကိုယ်ပိုင် client ကို ဘယ်လိုရေးရမလဲ၊ MCP Server မှာ ဘယ်လိုဆက်သွယ်ရမလဲ ဆိုတာ သင်လေ့လာသွားပါလိမ့်မယ်။
+**လေ့လာမှုအစီအစဉ်:** [ယခင်သင်ခန်းစာ: ပထမဆုံး server](../01-first-server/README.md) |
+[နောက်သင်ခန်းစာ: LLM ပါသော Client](../03-llm-client/README.md).
 
-## သင်ယူရမည့် ရည်ရွယ်ချက်များ
+Client များသည် MCP Server နှင့် တိုက်ရိုက်ဆက်သွယ်ကာ resources၊ tools နှင့် prompts များကို တောင်းဆိုသည့် စိတ်ကြိုက် application များ သို့မဟုတ် script များဖြစ်သည်။ Server နှင့် အပြန်အလှန်လုပ်ဆောင်ရန် ဂရပ်ဖစ်မျက်နှာပြင်ပေးသည့် inspector tool ကို အသုံးပြုခြင်းနှင့် မတူဘဲ၊ ကိုယ်ပိုင် client ကို ရေးသားခြင်းဖြင့် ပရိုဂရမ်ဖြင့် ထိန်းချုပ်နိုင်ပြီး အလိုအလျောက်လုပ်ဆောင်နိုင်သည့် အပြန်အလှန်ဆက်သွယ်မှုများကို ပြုလုပ်နိုင်သည်။ ထို့ကြောင့် developer များသည် MCP ၏ စွမ်းဆောင်ရည်များကို ကိုယ်ပိုင်လုပ်ငန်းစဉ်များတွင် ပေါင်းစည်းခြင်း၊ လုပ်ငန်းများကို အလိုအလျောက်လုပ်ဆောင်ခြင်းနှင့် သီးခြားလိုအပ်ချက်များနှင့် ကိုက်ညီသည့် စိတ်ကြိုက်ဖြေရှင်းနည်းများကို တည်ဆောက်ခြင်းတို့ ပြုလုပ်နိုင်သည်။
 
-ဒီသင်ခန်းစာ အဆုံးသတ်မှ ကွာလတီရှိသော client ကို သိရှိနားလည်နိုင်မှာဖြစ်ပါတယ်:
+## ခြုံငုံသုံးသပ်ချက်
 
-- Client တစ်ခု ဘာလုပ်နိုင်သည်ကို နားလည်ပါ။
-- ကိုယ်ပိုင် client ကို ရေးသားပါ။
-- MCP server နှင့် client ဆက်သွယ်စမ်းသပ်၍ server ဖြစ်နိုင်သောအတိုင်း အလုပ်လုပ်မှုကို သေချာစေပါ။
+ဤသင်ခန်းစာတွင် Model Context Protocol (MCP) ဂေဟစနစ်အတွင်းရှိ client များ၏ သဘောတရားကို မိတ်ဆက်ပေးမည်။ ကိုယ်ပိုင် client ရေးသားပုံနှင့် ၎င်းကို MCP Server တစ်ခုနှင့် ချိတ်ဆက်ပုံကို သင်ယူရမည်။
 
-## Client ရေးသားခြင်းတွင် ဘာတွေ ပါဝင်သင့်လဲ?
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-Client ကိုရေးသားရန်အတွက် ကျွန်ုပ်တို့ လိုအပ်တယ်သော အချက်များမှာ:
+ဤသင်ခန်းစာပြီးဆုံးသည့်အခါ သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်-
 
-- **မှန်ကန်သော ဖြည့်စွက်ချက်များကို သွင်းယူပါ။** ယခင်ကအသုံးပြုခဲ့သည့် စာကြည့်တိုက် နှင့် အတူသုံးသည်မှာ တူညီသော်လည်း ကွဲပြားသော ဖော်ပြချက်များဖြစ်ပါသည်။
-- **Client တစ်ခု အထွက်ဦးတည်ပါ။** ၎င်းသည် client instance တစ်ခုဖန်တီးပြီး ရွေးချယ်ထားသည့် သယ်ယူပို့ဆောင်မှုနည်းလမ်းနှင့် ဆက်သွယ်ရန်ပါဝင်ပါသည်။
-- **ရင်းမြစ်များ ဘာအများကြီး ပြသမလဲ ဆုံးဖြတ်ပါ။** သင့် MCP server အတွက် ရင်းမြစ်များ၊ ကိရိယာများနှင့် ဆွဲဆောင်ချက်များ ပါရှိပြီး မည်သည့်အရာကို ပြသမည်ကို ဆုံးဖြတ်ပေးပါ။
-- **Client ကို အိမ်ရှင်လျှောက်လွှာနှင့် ပေါင်းစည်းပါ။** Server ၏ စွမ်းဆောင်မှုများကို သိရှိပြီးနောက်၊ အသုံးပြုသူတစ်ဦးသည် prompt သို့မဟုတ် အမိန့်တစ်ခု ရိုက်ထည့်ပါက အဆိုပါ server တွင်သက်ဆိုင်ရာ အင်္ဂါရပ်ကို ခေါ်ယူစေရန် အိမ်ရှင်လျှောက်လွှာနှင့် ပေါင်းစည်းထားရပါမည်။
+- Client တစ်ခုက ဘာလုပ်နိုင်သည်ကို နားလည်ခြင်း။
+- ကိုယ်ပိုင် client ရေးသားခြင်း။
+- Client ကို MCP server တစ်ခုနှင့် ချိတ်ဆက်ပြီး စမ်းသပ်ကာ server သည် မျှော်လင့်ထားသည့်အတိုင်း အလုပ်လုပ်ကြောင်း သေချာစေခြင်း။
 
-အထက်ပါ အဆင့်ကြီးတွေကို နားလည်ပြီးနောက်၊ နမူနာတစ်ခုကို ကြည့်ကြပါစို့။
+## Client တစ်ခုရေးသားရန် ဘာတွေလိုအပ်သလဲ။
 
-### နမူနာ Client တစ်ခု
+Client တစ်ခုရေးသားရန် အောက်ပါတို့ကို လုပ်ဆောင်ရန်လိုသည်-
 
-ဒီနမူနာ client ကို ကြည့်ကြပါစို့။
+- **သင့်လျော်သော library များကို ထည့်သွင်းပါ**. ယခင်က အသုံးပြုခဲ့သည့် library ကိုပင် အသုံးပြုမည်ဖြစ်ပြီး၊ တည်ဆောက်ပုံများသာ ကွဲပြားမည်။
+- **Client တစ်ခုကို စတင်တည်ဆောက်ပါ**. Client instance တစ်ခုဖန်တီးပြီး ရွေးချယ်ထားသော transport method နှင့် ချိတ်ဆက်ရမည်။
+- **စာရင်းပြုစုမည့် resource များကို ဆုံးဖြတ်ပါ**. သင့် MCP server တွင် resources၊ tools နှင့် prompts များပါရှိသည်။ မည်သည့်အရာများကို စာရင်းပြုစုမည်ကို သင်ဆုံးဖြတ်ရန်လိုသည်။
+- **Client ကို host application နှင့် ပေါင်းစည်းပါ**. Server ၏ စွမ်းဆောင်ရည်များကို သိရှိပြီးသည်နှင့် သင့် host application နှင့် ပေါင်းစည်းရမည်။ သို့မှသာ အသုံးပြုသူက prompt သို့မဟုတ် အခြား command တစ်ခုကို ရိုက်ထည့်သည့်အခါ သက်ဆိုင်ရာ server လုပ်ဆောင်ချက်ကို ခေါ်ယူနိုင်မည်ဖြစ်သည်။
+
+ယခု ကျွန်ုပ်တို့လုပ်ဆောင်တော့မည့်အရာကို အကြမ်းဖျင်းနားလည်ပြီးပြီဖြစ်သောကြောင့် နောက်တစ်ဆင့်တွင် ဥပမာတစ်ခုကို ကြည့်ကြပါစို့။
+
+### ဘယ်တောင်းဆိုချက်ကို အရင်ပို့သလဲ။
+
+တွင် `2026-07-28` မရှိပါ `initialize` handshake မရှိသကဲ့သို့ အရင်ဆုံး မဖြစ်မနေပို့ရမည့် call လည်း မရှိပါ။
+တောင်းဆိုချက်တိုင်းတွင် ၎င်း၏ protocol version နှင့် client စွမ်းဆောင်ရည်များ ပါဝင်ပြီး `_meta`,
+ထို့ကြောင့် အောက်ပါနှစ်မျိုးစလုံးသည် ပထမဆုံးတောင်းဆိုချက်အဖြစ် မှန်ကန်သည်-
+
+| ပထမဆုံးတောင်းဆိုချက် | Client က ၎င်းကို ရွေးချယ်သည့်အခါ | Server က ပြန်ပေးသည့်အရာ |
+| --- | --- | --- |
+| `server/discover` | အခြားအရာတစ်ခုခု မလုပ်မီ ပံ့ပိုးထားသည့် version များနှင့် server စွမ်းဆောင်ရည်များကို သိလိုသည်။ | `supportedVersions`, စွမ်းဆောင်ရည်များနှင့် server အချက်အလက်များ။ |
+| `tools/list` (သို့မဟုတ် အခြားပုံမှန်တောင်းဆိုချက်တစ်ခုခု) | လိုချင်သည့် version ကို သိထားပြီးဖြစ်သည်။ | ပုံမှန်ရလဒ် သို့မဟုတ် `-32022` version မှားနေပါက ပံ့ပိုးထားသည့် version များနှင့်အတူ ရလဒ်။ |
+
+Server များသည် `server/discover`ကို မဖြစ်မနေ အကောင်အထည်ဖော်ရမည်၊ client များက ခေါ်ယူနိုင်သည်။ အောက်ပါ
+ဥပမာများတွင် အချို့က အရင်ဆုံး ရှာဖွေကြသည်။ ၎င်းသည် ထို client များ၏ ရွေးချယ်မှုသာဖြစ်ပြီး
+protocol စည်းမျဉ်းမဟုတ်ပါ။ `first-request-without-discovery` ရှိသည့်
+[3.17 wire မှတ်တမ်း](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) က
+အခြားအစီအစဉ်ကိုလည်း အမှန်တကယ် server တစ်ခုနှင့် အလုပ်လုပ်ကြောင်း သက်သေပြသည်။
+
+စက်တွင်း code နှင့် process ခွင့်ပြုချက်များကို လက်တွေ့လေ့ကျင့်လိုပါက
+[Python stdio code-lookup လေ့ကျင့်ခန်း](./solution/python/code-lookup/README.md).
+ကို စမ်းကြည့်ပါ။ ၎င်းသည် ယာယီအသုံးပြုနိုင်သော repository တစ်ခုကို အသုံးပြုပြီး model သို့မဟုတ် cloud account မလိုအပ်ပါ။
+
+### Client ဥပမာ
+
+ဤဥပမာ client ကို ကြည့်ကြပါစို့-
 
 ### TypeScript
 
+ဤ client အပြည့်အစုံသည် `solution/typescript` ပြီးနောက် `npm ci` မှ စတင်အလုပ်လုပ်သည်။ `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// ပရိုမ့်များ စာရင်းပြုစုခြင်း
+// List prompts
 const prompts = await client.listPrompts();
 
-// ပရိုမ့်တစ်ခု ရယူရန်
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// အရင်းအမြစ်များ စာရင်းပြုစုခြင်း
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// အရင်းအမြစ်တစ်ခု ဖတ်ရှုခြင်း
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// ကိရိယာတစ်ခု ခေါ်ယူခြင်း
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်ုပ်တို့လုပ်သော အရာများမှာ-
+သိမ်းဆည်းထားသော client ၏ `for...in` loop သည် resource အညွှန်းများကိုသာ ထုတ်ပြပြီး resource
+အမည်များကို မထုတ်ပြပါ။ Server က သီးခြား resource များကို မဖော်ပြထားပါက resource အညွှန်းများကို မထုတ်ပြပါ။
+Templates များကို သီးခြားစာရင်းပြုစုထားသည်။
 
-- စာကြည့်တိုက်များကို သွင်းယူခြင်း
-- Client instance တစ်ခု ဖန်တီးပြီး stdio သယ်ယူပို့ဆောင်မှုထားနဲ့ ဆက်သွယ်ထားခြင်း။
-- prompts, resources, tools များကို စာရင်းပြုစု၍ လုပ်ဆောင်ခြင်း။
+## လေ့ကျင့်ခန်း: Client တစ်ခုရေးသားခြင်း
 
-ဒီလိုနဲ့ MCP Server နဲ့ စကားပြောနိုင်တဲ့ client တစ်ခု ရှိပါတယ်။
+အထက်တွင် ပြောခဲ့သည့်အတိုင်း code ကို အချိန်ယူရှင်းပြပါမည်။ လိုချင်ပါက ကျွန်ုပ်တို့နှင့်အတူ code ကိုလည်း ရေးသားနိုင်သည်။
+ဘာသာစကားတစ်ခုကို ရွေးပါ။ အောက်ပါ code အပိုင်းများသည် တစ်ခုနှင့်တစ်ခု ဆက်စပ်တည်ဆောက်ထားသည်။ Python အတွက်
+listing နှင့် invocation code အပိုင်းများကို ချိတ်ဆက်ထားသော `async with`
+block အတွင်း၊ ၎င်းမပြီးဆုံးမီ ထည့်ပါ။ ချိတ်ဆက်ထားသော ဖြေရှင်းချက်များတွင် ဖိုင်အပြည့်အစုံ ပါဝင်သည်။
 
-နောက်တစ်ခု လေ့ကျင့်ခန်းတွင် ကိုးဒ်ပုံစံ တစ်ခုစီကို အသေးစိတ်ဖေါ်ပြ သဘောပေါက်စေကြမယ်။
+### -1- Library များကို ထည့်သွင်းပါ
 
-## လေ့ကျင့်ခန်း - Client ရေးခြင်း
-
-အထက်ဖော်ပြခဲ့သလို ကိုးဒ်ကို ရှင်းပြပြီး စိတ်တိုင်းကျ ရေးသားကြပါစို့။
-
-### -1- စာကြည့်တိုက်များ သွင်းယူခြင်း
-
-လိုအပ်တဲ့ စာကြည့်တိုက်များကို သွင်းယူကြပါစို့။ client နှင့် ရွေးချယ်ထားသော သယ်ယူပို့ဆောင်မှု protocol stdio ကို ကြည့်ညွှန်းပါ။ stdio သည် သင့်ကွန်ပျူတာတွင် လည်ပတ်မည့် protocol အမျိုးအစားဖြစ်သည်။ SSE သည် နောက်ပိုင်းအခန်းတွင် ပြသပေးမည့် သယ်ယူပို့ဆောင်မှု protocol အမျိုးအစားတစ်ခုဖြစ်သည်။ ဒီအချိန်တွင်တော့ stdio နဲ့သာ ဆက်လုပ်ကြပါစို့။
+Client နှင့် transport library များကို ထည့်သွင်းပါ။ **stdio**, အသုံးပြုပါက client သည်
+local server တစ်ခုကို စတင်ပြီး ၎င်း၏ standard input နှင့် output များမှတစ်ဆင့် မက်ဆေ့ချ်များ ဖလှယ်သည်။
+သီးခြား host လုပ်ထားသော server အတွက်
+[Streamable HTTP](../06-http-streaming/README.md)ကို ကြည့်ပါ။ ယခင် HTTP+SSE
+transport ကို အသုံးမပြုရန် သတ်မှတ်ထားပြီးဖြစ်သည်။ အသစ်တည်ဆောက်မှုများတွင် ၎င်းကို မသုံးပါနှင့်။
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Java အတွက် MCP server မှာ ဆက်သွယ်နိုင်တဲ့ client ကို [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) မှာ အသုံးပြုထားသော Java Spring Boot စီမံကိန်း ဖွဲ့စည်းမှုဖြင့် `src/main/java/com/microsoft/mcp/sample/client/` ဖိုလ်ဒါအတွင်း `SDKClient` ဆိုတဲ့ class အသစ်ကို ဖန်တီးပြီး အောက်ပါ imports တွေ မျော်သမျှထည့်သွင်းပါ။
+Java အတွက်၊ ယခင်လေ့ကျင့်ခန်းမှ MCP server နှင့် ချိတ်ဆက်မည့် client တစ်ခုကို ဖန်တီးရမည်။ [MCP Server ကို စတင်လေ့လာခြင်း](../../../../03-GettingStarted/01-first-server/solution/java)တွင် အသုံးပြုခဲ့သည့် Java Spring Boot project ဖွဲ့စည်းပုံအတိုင်း `SDKClient` အမည်ရှိ Java class အသစ်တစ်ခု ဖန်တီးပြီး `src/main/java/com/microsoft/mcp/sample/client/` folder ထဲတွင် အောက်ပါ imports များကို ထည့်ပါ-
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-`Cargo.toml` ဖိုင်အတွက် အောက်ပါ dependencies များ ထည့်သွင်းရန် လိုပါသည်။
+သင့် `Cargo.toml` ဖိုင်တွင် အောက်ပါ dependencies များကို ထည့်ရန်လိုသည်။
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-ထိုနေရာက client ကိုးဒ်တွင်လိုအပ်သည့် စာကြည့်တိုက်များကို သွင်းယူနိုင်သည်။
+ထို့နောက် client code ထဲတွင် လိုအပ်သည့် library များကို import လုပ်နိုင်သည်။
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-ဒီမှာ client ထုတ်လုပ်ခြင်းကို ဆက်လက်လုပ်ဆောင်ကြပါစို့။
+ယခု instance တည်ဆောက်ခြင်းသို့ ဆက်သွားကြပါစို့။
 
-### -2- Client နှင့် သယ်ယူပို့ဆောင်မှု အထွက်ဦးတည်မှုဖန်တီးခြင်း
+### -2- Client နှင့် transport ကို instance တည်ဆောက်ခြင်း
 
-သယ်ယူပို့ဆောင်မှုနှင့် client instance များဖန်တီးရန် လိုအပ်ပါသည်။
+Transport တစ်ခုနှင့် client တစ်ခုစီ၏ instance ကို ဖန်တီးရန်လိုသည်-
 
 #### TypeScript
+
+Revision ကို တိတိကျကျ သတ်မှတ်ပါ။ `connect()` သည် `server/discover`ကို လုပ်ဆောင်သည်။ ဤ version ကို မပေးထားသော server သည် version ကို တိတ်တဆိတ် အောက်သို့လျှော့သုံးမည့်အစား မအောင်မြင်ပါ။
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်တော်တို့-
-
-- stdio transport instance တစ်ခုဖန်တီးထားသည်။ Command နှင့် args ကို server ကိုရှာဖွေနေစဉ်လှုပ်ရှားမှုအတွက် သတ်မှတ်ထားသည်၊ ၎င်းကို client ဖန်တီးရာတွင် လိုအပ်သည်။
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Client ကို name နှင့် version ဖြင့် အသစ်ဖန်တီးထားသည်။
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Client ကို သတ်မှတ်ထားသည့် သယ်ယူပို့ဆောင်မှုနှင့် ဆက်သွယ်ထားသည်။
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# stdio ချိတ်ဆက်မှုအတွက်ဆာဗာပါရာမီတာများဖန်တီးပါ
-server_params = StdioServerParameters(
-    command="mcp",  # အထ 실행နိုင်သော
-    args=["run", "server.py"],  # ရွေးချယ်စရာ command line argument များ
-    env=None,  # ရွေးချယ်စရာပတ်ဝန်းကျင်အသားအရစ်များ
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # ချိတ်ဆက်မှုကိုစတင်ပြင်ဆင်ပါ
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်ုပ်တို့-
-
-- လိုအပ်သော စာကြည့်တိုက်များကို သွင်းယူထားသည်။
-- server parameters object တစ်ခုဖန်တီးထားသည်။ ဤ server ကို run ဖို့သုံးပြီး client နဲ့ ဆက်သွယ်ရန် ဖြစ်သည်။
-- `run` ဆိုသော method တစ်ခု သတ်မှတ်ထားပြီး အဲဒါက `stdio_client` ကို ခေါ်ပြီး client session စတင်သည်။
-- `asyncio.run` ထဲမှ `run` method ကိုစာရင်းဝင်နေရာအဖြစ် ဖော်ပြထားသည်။
+ဤဥပမာတွင် `StdioServerParameters` သည် server process ကို သတ်မှတ်ပေးသည်။
+`main` သည် client ကို ချိတ်ဆက်ကာ ရှာဖွေမှုတောင်းဆိုချက် ပို့ပြီး တုံ့ပြန်ချက်ကို အတည်ပြုကာ
+server က ကြေညာထားသည့် စွမ်းဆောင်ရည်များကို အသုံးပြုသည်။ Entry point သည် `main`
+ဖြင့် လုပ်ဆောင်သည် `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်ုပ်တို့-
+အထက်ပါ code တွင် ကျွန်ုပ်တို့သည်-
 
-- လိုအပ်သော စာကြည့်တိုက်များ သွင်းယူထားသည်။
-- stdio transport ဖန်တီးပြီး client `mcpClient` ကိုဖန်တီးထားသည်။ ၎င်းကို MCP Server မှာ function များ စာရင်းပြုစု၍ ခေါ်ယူဖို့ အသုံးပြုမည်။
+- လိုအပ်သော library များကို import လုပ်ခဲ့သည်။
+- stdio transport တစ်ခုဖန်တီးပြီး client တစ်ခုကို ဖန်တီးခဲ့သည် `mcpClient`. MCP Server ပေါ်ရှိ လုပ်ဆောင်ချက်များကို စာရင်းပြုစုရန်နှင့် ခေါ်ယူရန် ၎င်းကို အသုံးပြုမည်ဖြစ်သည်။
 
-မှတ်ချက်- "Arguments" တွင် *.csproj* သို့မဟုတ် executable ကို ရည်ညွှန်းနိုင်သည်။
+ဤ argument သည် compile လုပ်ထားသော server DLL ကို ညွှန်ပြသည်။ ဤ client ကို မလုပ်ဆောင်မီ အနီးရှိ
+[server project](./solution/server/README.md) ကို build လုပ်ပါ။
 
 #### Java
 
@@ -287,7 +308,7 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport);
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // သင့်ဖောက်သည်လိုဂစ်ကို ဒီမှာရေးပါ
+        // Your client logic goes here
     }
 }
 ```
 
-ယခင်ကုဒ်တွင်ကျွန်ုပ်တို့-
+အထက်ပါ code တွင် ကျွန်ုပ်တို့သည်-
 
-- Main method ဖန်တီးပြီး MCP server လည်ပတ်နေမည့် `http://localhost:8080` ကို SSE transport ဖြင့် ပြုလုပ်ထားသည်။
-- Transport ကို constructor parameter အနေနဲ့ ရယူသော client class ဖန်တီးထားသည်။
-- `run` method တွင် transport သုံးပြီး synchronous MCP client တစ်ခု ဖန်တီးပြီး အဆက်အသွယ် စတင်ထားသည်။
-- SSE (Server-Sent Events) transport ကို အသုံးပြုပြီး Java Spring Boot MCP servers နှင့် HTTP-based ဆက်သွယ်မှုအတွက် သင့်လျော်သည်။
+- သည် `http://localhost:8080`ကို ညွှန်ပြသော Streamable HTTP transport ကို သတ်မှတ်ပေးသည့် main method တစ်ခု ဖန်တီးခဲ့သည်။ ၎င်းသည် server ၏ မူရင်း MCP endpoint နှင့် ဆက်သွယ်သည်။ `/mcp`.
+- Transport ကို constructor parameter အဖြစ် လက်ခံသည့် client class တစ်ခု ဖန်တီးခဲ့သည်။
+- တရားဝင် SDK ၏ `io.modelcontextprotocol.modern` package မှ synchronous client တစ်ခုဖန်တီးပြီး ရှာဖွေခဲ့သည် `2026-07-28`.
+- အသုံးပြုပါ `HttpClientMcpTransport` legacy initialization သို့မဟုတ် protocol session များမပါဘဲ request တစ်ခုချင်းစီအတွက် Streamable HTTP ကို အသုံးပြုရန်။
 
 #### Rust
 
-ယခု Rust client သည် "calculator-server" နှင့် အတူ directory တည်နေရာတွင် ရှိသော sibling project အဖြစ် server ကို ယူဆမည်ဖြစ်သည်။ အောက်ပါကုဒ်သည် server ကိုစတင်ပြီး၊ ဆက်သွယ်ပေးလိမ့်မည်။
+သိမ်းဆည်းထားသော Rust client သည် `03-GettingStarted/01-first-server/solution/rust`မှ server ကို စတင်သည်။ ၎င်းသည် `2026-07-28` ကို တစ်ခုတည်းသော ဦးစားပေး version အဖြစ် သတ်မှတ်ကာ ရှာဖွေမှုကို အသုံးပြုသည်။
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // ဆာဗာကို မိသားစုစီမံကိန်းတစ်ခုဖြစ်တဲ့ "calculator-server" ဟုအမည်ပေးထားသော အတူတူဖိုင်ထဲရှိစီမံကိန်းဟုယူဆပါ
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: စတင်တည်ဆောက်ရန်
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: ကိရိယာများ စာရင်းပြုစုရန်
+    // TODO: List tools
 
-    // TODO: add tool ကို အချက်အလက်များ {"a": 3, "b": 2} ဖြင့် ခေါ်ရန်
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Server features များစာရင်းပြုစုခြင်း
+### -3- Server ၏ လုပ်ဆောင်ချက်များကို စာရင်းပြုစုခြင်း
 
-အခု client တစ်ခု ရှိနေပြီး ဖွင့်လှစ်နိုင်သော်လည်း server feature များ စာရင်း မပြသသေးပါ၊ အခုဆက်လုပ်ကြပါစို့။
+ယခု ပရိုဂရမ်ကို လုပ်ဆောင်သည့်အခါ ချိတ်ဆက်နိုင်မည့် client တစ်ခု ရရှိပြီဖြစ်သည်။ သို့သော် ၎င်းသည် လုပ်ဆောင်ချက်များကို အမှန်တကယ် စာရင်းမပြုစုရသေးပါ။ ထို့ကြောင့် နောက်တစ်ဆင့်တွင် ထိုသို့လုပ်ကြပါစို့-
 
 #### TypeScript
 
+Server က ကြေညာထားသော လုပ်ဆောင်ချက်များကို စစ်ဆေးပါ-
+
 ```typescript
-// ဖော်ပြချက်များစာရင်း
-const prompts = await client.listPrompts();
-
-// အရင်းအမြစ်များစာရင်း
-const resources = await client.listResources();
-
-// စက်ပစ္စည်းများစာရင်း
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# အသုံးပြုနိုင်သော အရင်းအမြစ်များ စာရင်းပြပါ
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# အသုံးပြုနိုင်သော ကိရိယာများ စာရင်းပြပါ
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-ဒီမှာ ရနိုင်သော resources `list_resources()` နှင့် tools `list_tools` ကို စာရင်းပြုစုပြီး ပုံနှိပ်ထုတ်ပြပါသည်။
+ဤနေရာတွင် ရရှိနိုင်သော resources များကို စာရင်းပြုစုကာ `list_resources()` tools များကိုလည်း `list_tools` ထုတ်ပြမည်။
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-အထက်မှာ server အတွက် tools များကို စာရင်းပြုစုနည်း ဥပမာဖြစ်သည်။ tool များစီအတွက် အမည်ကို ဖော်ပြပါသည်။
+အထက်ပါ ဥပမာတွင် server ပေါ်ရှိ tools များကို စာရင်းပြုစုပုံကို ပြထားသည်။ ထို့နောက် tool တစ်ခုစီ၏ အမည်ကို ထုတ်ပြသည်။
 
 #### Java
 
 ```java
-// ကိရိယာများကို စာရင်းပြုစု၍ ပြသပါ
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// ချိတ်ဆက်မှုကို စစ်ဆေးရန် ဆာဗာကို ဗွီပ်လုပ်နိုင်ပါသည်
-client.ping();
 ```
 
-ယခင်ကုဒ်တွင်ကျွန်ုပ်တို့-
+အထက်ပါ code တွင် ကျွန်ုပ်တို့သည်-
 
-- MCP server မှရရှိနိုင်သည့် 모든 tools များကို `listTools()` ဖြင့် ခေါ်ယူခဲ့သည်။
-- server နှင့် ဆက်သွယ်မှု အခြေအနေနှင့် စစ်ဆေးရန် `ping()` ကိုအသုံးပြုသည်။
-- `ListToolsResult` တွင် tools များအမည်၊ ဖော်ပြချက်နှင့် input schema စသည့် အချက်အလက်များ ထည့်သွင်းထားသည်။
+- ကို ခေါ်ယူခဲ့သည် `client.tools().list()` server ၏ tools များကို ရယူရန်။
+- တစ်ခုကို လက်ခံရရှိခဲ့သည် `ListToolsResult` tool အားလုံး၏ အချက်အလက်များ၊ အမည်များ၊ ဖော်ပြချက်များနှင့် input schema များပါဝင်သည့်။
 
-အလွန်ကောင်းမွန်ပါပြီ၊ features တွေ စုဆောင်းထားပါပြီ။ ဝင်စားမည့် အချိန်မှာ မည်နှစ်သည့်အခါအသုံးပြုမလဲ? ဒီ client သည် features များကို စိတ်ကြိုက်ခေါ်ခိုင်းရမည့် ရိုးရှင်းသော client ဖြစ်သည်။ နောက်တစ်အခန်းတွင် ၎င်း၏ကိုယ်ပိုင် LLM (large language model) ကို အသုံးပြုသော အဆင့်မြင့် client တစ်ခု ဖန်တီးမည်။ ယခုအချိန်မှာ server features များကို ဘယ်လိုခေါ်မလဲဆိုတာကြည့်ပါစို့။
+Protocol တွင် `ping`ကို မသတ်မှတ်တော့ပါ။ Version ပံ့ပိုးမှု သို့မဟုတ် စွမ်းဆောင်ရည်များကို စစ်ဆေးရန်လိုပါက `server/discover`.
+
+ကောင်းပါပြီ၊ ယခု လုပ်ဆောင်ချက်အားလုံးကို ရယူထားပြီးပြီ။ နောက်မေးခွန်းကတော့ ဘယ်အချိန်မှာ အသုံးပြုမလဲဆိုတာပါ။ ဤ client သည် ရိုးရှင်းပြီး၊ လုပ်ဆောင်ချက်များကို လိုအပ်သည့်အခါ ကိုယ်တိုင်ခေါ်ယူရမည်ဆိုသည့် အဓိပ္ပာယ်ဖြစ်သည်။ နောက်အခန်းတွင် ကိုယ်ပိုင် large language model (LLM) ကို အသုံးပြုနိုင်သော ပိုမိုအဆင့်မြင့်သည့် client တစ်ခုကို ဖန်တီးမည်။ ယခုအချိန်တွင် server ပေါ်ရှိ လုပ်ဆောင်ချက်များကို မည်သို့ခေါ်ယူရမည်ကို ကြည့်ကြပါစို့-
 
 #### Rust
 
-Main function တွင် client ကို initialize ပြုလုပ်ပြီးနောက် server ကို စတင်၍ အချို့ feature များ စာရင်းပြုစုနိုင်သည်။
+ရှိ `main` function တွင် client ကို ချိတ်ဆက်ပြီးနောက် server အချက်အလက်များကို ဖတ်ကာ ၎င်း၏ လုပ်ဆောင်ချက်အချို့ကို စာရင်းပြုစုပါ။ `initialize` handshake မရှိပါ။ တောင်းဆိုချက်တိုင်းတွင် ကိုယ်ပိုင် protocol metadata ပါဝင်သည်။
 
 ```rust
-// စတင်ပြုလုပ်ခြင်း
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// စက်ပစ္စည်းများစာရင်း
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Features များ ခေါ်ယူခြင်း
+### -4- လုပ်ဆောင်ချက်များကို ခေါ်ယူခြင်း
 
-မလိုအပ်သော arguments များ နှင့် အမည်များကို တိကျစွာ ဖော်ပြသေချာရန် လိုအပ်ပါသည်။
+လုပ်ဆောင်ချက်များကို ခေါ်ယူရန် မှန်ကန်သော argument များနှင့် အချို့ကိစ္စများတွင် ခေါ်ယူလိုသည့်အရာ၏ အမည်ကို သတ်မှတ်ထားကြောင်း သေချာစေရမည်။
 
 #### TypeScript
 
+နှုတ်ဆက်စာကို ဖတ်ပါ၊ review prompt ကို ရယူပါ၊ ပေါင်းခြင်းကို ခေါ်ယူပါ-
+
 ```typescript
-
-// အရင်းအမြစ်တစ်ခုကို ဖတ်ပါ
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// ကိရိယာတစ်ခုအား ခေါ်ဆိုပါ
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// prompt ကို ခေါ်ဆိုပါ
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-ယခင်ကုဒ်တွင် ကျွန်တော်တို့-
-
-- resource တစ်ခုဖတ်ခြင်း၊ `readResource()` ကို `uri` ဖြင့် ခေါ်ယူသည်။ server ဘက်မှာ အောက်ပါအတိုင်း ဖြစ်နိုင်သည်။
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    ကျွန်ုပ်တို့၏ `uri` တန်ဖိုး `file://example.txt` သည် server မှာရှိသည့် `file://{name}` နှင့် ကိုက်ညီသည်။ `example.txt` ကို `name` ဟု mapping လုပ်သည်။
-
-- tool ကို ခေါ်ကြောင်း, tool ၏ `name` နှင့် `arguments` ကို အောက်ပါအတိုင်းဖော်ပြသည်။
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- prompt ကို ရယူရန် `getPrompt()` ကို `name` နှင့် `arguments` ဖြင့် ခေါ်သည်။ Server ကုဒ်မှာ အောက်ပါအတိုင်းဖြစ်သည်။
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    ထို့ကြောင့် client ကုဒ်ကို server ပေါ်တွင် ကြေညာထားသည့် အတိုင်း အောက်ပါအတိုင်း ရေးသားရမည်ဖြစ်သည်။
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# ရင်းမြစ်ကိုဖတ်ရန်
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# ကိရိယာတစ်ခုကိုခေါ်ရန်
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်ုပ်တို့-
+အထက်ပါ code တွင် ကျွန်ုပ်တို့သည်-
 
-- `greeting` ဆိုတဲ့ resource ကို `read_resource` ဖြင့် ခေါ်ယူခဲ့သည်။
-- `add` ဆိုသော tool ကို `call_tool` ဖြင့် ခေါ်ယူခဲ့သည်။
+- အမည်ရှိ resource တစ်ခုကို ခေါ်ယူခဲ့သည် `greeting` ကို အသုံးပြု၍ `read_resource`.
+- အမည်ရှိ tool တစ်ခုကို ခေါ်ယူခဲ့သည် `add` ကို အသုံးပြု၍ `call_tool`.
 
 #### .NET
 
-1. tool ခေါ်ရန်အတွက် ကုဒ်ထည့်ပါ။
+1. Tool တစ်ခုကို ခေါ်ယူရန် code အချို့ ထည့်ကြပါစို့-
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. ရလဒ်ကို ပုံနှိပ်ရန် ကုဒ်ကို ခဲထုတ်ပါ။
+1. ရလဒ်ကို ထုတ်ပြရန် ၎င်းကို ကိုင်တွယ်သည့် code ကို အောက်တွင် ဖော်ပြထားသည်-
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// ကေယ်လ်ကူရေးတာကိရိယာအမျိုးမျိုးကို ခေါ်ယူပါ
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-ယခင်ကုဒ်တွင် ကျွန်ုပ်တို့-
+အထက်ပါ code တွင် ကျွန်ုပ်တို့သည်-
 
-- `callTool()` method နှင့် `CallToolRequest` objects များ အသုံးပြု၍ အနည်းငယ် calculator tools များ ခေါ်ယူခဲ့သည်။
-- tool အမည်နှင့် tool လိုအပ်သော arguments များ `Map` အဖြစ် ပေးထားသည်။
-- Server tools အတွက် သတ်မှတ် parameter များ (ဥပမာ- "a", "b" စသည့် သင်္ကေတများ) လိုအပ်သည်။
-- ရလဒ်များကို server မှ ပြန်ပေးသော `CallToolResult` objects အဖြစ် လက်ခံရရှိသည်။
+- ခေတ်မီ SDK ၏ `client.tool(...).arguments(...).call()` builder ကို အသုံးပြုပြီး calculator tools များကို ခေါ်ယူခဲ့သည်။
+- Tool ခေါ်ဆိုမှုတစ်ခုစီတွင် tool အမည်နှင့် ထို tool က လိုအပ်သည့် argument များ၏ `Map` ကို သတ်မှတ်သည်
+- Server tools များသည် သီးခြား parameter အမည်များကို မျှော်လင့်သည် (သင်္ချာတွက်ချက်မှုများအတွက် "a"၊ "b" ကဲ့သို့သော။).
+- ရလဒ်များကို `CallToolResult` server မှ တုံ့ပြန်ချက်ပါဝင်သည့် object များအဖြစ် ပြန်ပေးသည်။
 
 #### Rust
 
 ```rust
-// arguments = {"a": 3, "b": 2} နဲ့ add tool ကို ခေါ်ပါ။
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- Client ကို run ရန်
+### -5- Client ကို လုပ်ဆောင်ခြင်း
 
-Client ကို run ဖို့ terminal တွင် အောက်ပါ command များထည့်ပါ။
+Client ကို လုပ်ဆောင်ရန် terminal တွင် အောက်ပါ command ကို ရိုက်ထည့်ပါ-
 
 #### TypeScript
 
-*package.json* ဖိုင်က "scripts" အပိုင်းမှာ အောက်တွင်ပြထားသည့် ကိုးဒ် ထည့်ပါ။
-
-```json
-"client": "tsc && node build/client.js"
-```
+မှ `solution/typescript`အောက်ပါအတိုင်း လုပ်ဆောင်ပါ-
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Client သည် အနီးရှိ `build/index.js` server ကို စတင်သည်။ သီးခြား server terminal တစ်ခု မလိုအပ်ပါ။
+
 #### Python
 
-Client ကို အောက်ပါ command ဖြင့် ခေါ်ပါ။
+မှ `solution/python`၎င်း၏
+[တပ်ဆင်မှု လမ်းညွှန်ချက်များ](./solution/python/README.md)ကို လိုက်နာပြီးနောက် အောက်ပါအတိုင်း လုပ်ဆောင်ပါ-
 
 ```sh
 python client.py
@@ -617,71 +567,80 @@ python client.py
 
 #### .NET
 
+အနီးရှိ [server project](./solution/server/README.md)ကို build လုပ်ပြီးနောက်
+မှ client ကို လုပ်ဆောင်ပါ `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-MCP server ကို `http://localhost:8080` ပေါ်တွင် စတင်ထားသည်ဟုတ်မဟုတ် စစ်ဆေးပြီး client ကိုသုံးပါ။
+ပထမဦးစွာ သင့် MCP server သည် `http://localhost:8080`ပေါ်တွင် လုပ်ဆောင်နေကြောင်း သေချာပါစေ။ ထို့နောက် client ကို လုပ်ဆောင်ပါ-
 
 ```bash
-# သင်၏ပရောဂျက်ကို တည်ဆောက်ပါ
+# Build you project
 ./mvnw clean compile
 
-# ဖောက်သည်ကို လည်ပတ်ပါ
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-သို့မဟုတ် solution folder `03-GettingStarted\02-client\solution\java` မှ client စီမံကိန်း ပြည့်စုံကို run လုပ်နိုင်ပါသည်။
+တနည်းအားဖြင့် solution folder တွင် ပေးထားသော client project အပြည့်အစုံကို လုပ်ဆောင်နိုင်သည်။ `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# ဖြေရှင်းမှု directory သို့ သွားပါ
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# JAR ကို တည်ဆောက်ပြီး အလှည့်အပြောင်းပြေးပါ
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
 
+မှ `solution/rust`၏
+[Rust တပ်ဆင်မှုလမ်းညွှန်](./solution/rust/README.md)ကို လိုက်နာပြီးနောက် အောက်ပါအတိုင်း လုပ်ဆောင်ပါ-
+
 ```bash
 cargo fmt
 cargo run
 ```
 
-## လုပ်ငန်းတာဝန်
+## တာဝန်ပေးချက်
 
-ဒီလုပ်ငန်းတာဝန်ကြောင့် သင် client စတင်ဖန်တီးခြင်းတွင် သင်ယူခဲ့သည့် အရာများကို အသုံးပြုသည့် ကိုယ်ပိုင် client တစ်ခု ဖန်တီးပါ။
+ဤတာဝန်ပေးချက်တွင် client ဖန်တီးရာ၌ သင်သင်ယူခဲ့သည့်အရာများကို အသုံးပြုပြီး ကိုယ်ပိုင် client တစ်ခုကို ဖန်တီးရမည်။
 
-သင့်ကို client ကနေ ခေါ်ရမည့် server တစ်ခု ရှိပါတယ်၊ သင့် client ကုဒ်မှပစ်သွားပြီး server ကို ပိုစိတ်ဝင်စားဖို့ အပြောင်းအလဲ feature များ ထပ်ထည့်နိုင်ပါစေ။
+သင့် client code မှတစ်ဆင့် ခေါ်ယူအသုံးပြုနိုင်သည့် server တစ်ခုကို အောက်တွင် ပေးထားသည်။ ၎င်းကို ပိုမိုစိတ်ဝင်စားဖွယ်ဖြစ်စေရန် server တွင် လုပ်ဆောင်ချက်များ ထပ်ထည့်နိုင်မလား ကြည့်ပါ။
 
 ### TypeScript
 
+တာဝန်ပေးချက်အတွက် ဤလက်ရှိ server ကို အသုံးပြုပါ။ အခြား tool တစ်ခု ထည့်ပြီး သတ်မှတ်ထားသော client ကို ထပ်တိုးကာ ၎င်းကို ခေါ်ယူပါ-
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// MCP ဆာဗာတစ်ခု ဖန်တီးပါ
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// ပေါင်းစပ်မှုကိရိယာတစ်ခု ထည့်သွင်းပါ
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// ဒိုင်နမစ်ကြိုဆိုမှု အရင်းအမြစ်တစ်ခု ထည့်ပါ
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// stdin တွင် စာတိုများ လက်ခံရယူခြင်းနှင့် stdout တွင် စာတိုများ ပို့ခြင်း စတင်ပါ
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# MCP ဆာဗာ တစ်ခု ဖန်တီးပါ
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# တွက်ချက်မှု ကိရိယာ တစ်ခုပေါင်းထည့်ပါ
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# ပိတ်သတ်နိုင်သော ကြိုဆိုမှု အရင်းအမြစ် တစ်ခု ပေါင်းထည့်ပါ
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-ဒီ project ကို ကြည့်ခြင်းဖြင့် [prompts နှင့် resources ထည့်သွင်းနည်း](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs) ကို သိရှိနိုင်ပါသည်။
+ထည့်သွင်းနည်းကို တရားဝင်ဥပမာများတွင် ကြည့်ပါ [prompts](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) နှင့် [resources](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-ဒီလင့်ခ်ကိုလည်း ကြည့်ကာ [prompts နှင့် resources ခေါ်ယူနည်း](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/) ကို လေ့လာပါ။
+ထို့အပြင် ခေါ်ယူအသုံးပြုပုံကို သိရှိရန် ဤလင့်ခ်ကို ကြည့်ပါ [prompts နှင့် resources](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-[ယခင်အခန်း](../../../../03-GettingStarted/01-first-server) တွင် Rust သုံးပြီး MCP server ရိုးရှင်းဖန်တီးနည်း သင်ယူခဲ့သည်။ ဆက်လက်တည်ဆောက်ခြင်း သို့မဟုတ် Rust-based MCP server ဥပမာများဟာ ဒီလင့်ခ်မှာ ရှိပါတယ်-[MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+ရှိ [ယခင်အပိုင်း](../../../../03-GettingStarted/01-first-server)တွင် Rust ဖြင့် ရိုးရှင်းသော MCP server တစ်ခု ဖန်တီးပုံကို သင်လေ့လာခဲ့သည်။ ၎င်းကို ဆက်လက်တည်ဆောက်နိုင်သကဲ့သို့ Rust အခြေပြု MCP server ဥပမာများအတွက် ဤလင့်ခ်ကိုလည်း ကြည့်နိုင်သည်- [MCP Server ဥပမာများ](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## ဖြေရှင်းချက်
 
-**solution folder** တွင် ထည့်သွင်းထားသော client အကောင်အထည်ဖော်မှုများသည် ဤသင်ခန်းစာအတွင်းပါရှိသည့် မူကြမ်းများအားလုံးကို ပြသရန် အသင့်ဖြစ်ပြီး run လုပ်နိုင်သော ပရောဂျက်များဖြစ်ကြသည်။ Solution တစ်ခုစီတွင် client နှင့် server ကို ကိုယ်ပိုင် project များအဖြစ် စနစ်တကျ စုစည်းထားသည်။
+ဖြေရှင်းချက်များပါဝင်သော **ဖိုလ်ဒါ** တွင် ဘာသာစကားအလိုက် client များ ပါဝင်သည်။ အချို့က
+local server ကို စတင်လုပ်ဆောင်ပြီး Java client က သီးခြားလုပ်ဆောင်နေသော server နှင့် ချိတ်ဆက်သည်။
+စွမ်းဆောင်ရည်များနှင့် တပ်ဆင်ပုံတို့ ကွဲပြားသည်။ သင့်ဘာသာစကားအတွက် README ကို လိုက်နာပါ။
 
-### 📁 ဖြေရှင်းချက်ဖွဲ့စည်းပုံ
+### 📁 Solution ဖွဲ့စည်းပုံ
 
-Solution directory ကို programming language မျိုးအလိုက် ဖွဲ့စည်းထားသည်။
+ရှိ [solution အညွှန်း](./solution/README.md)မှ ဘာသာစကားတစ်ခုကို ရွေးပါ။ Solution တစ်ခုစီတွင်
+ကိုယ်ပိုင် project ဖိုင်များနှင့် တပ်ဆင်မှုလမ်းညွှန် ပါဝင်သည်။ `solution/server` directory
+တွင် အပို .NET server တစ်ခု ပါဝင်သည်။
+
+### 🚀 Solution တစ်ခုစီတွင် ပါဝင်သည့်အရာများ
+
+ဘာသာစကားအလိုက် solution တစ်ခုစီတွင် project သို့မဟုတ် script တစ်ခုနှင့် README တစ်ခု ပါဝင်ပြီး
+၎င်းတွင် တပ်ဆင်ပုံနှင့် လုပ်ဆောင်ပုံ လမ်းညွှန်ချက်များ ပါရှိသည်။
+
+### 📖 Solution များကို အသုံးပြုခြင်း
+
+မှီခိုရာများကို တပ်ဆင်ရန်၊ build လုပ်ရန်နှင့် လုပ်ဆောင်ရန် ရွေးချယ်ထားသော ဘာသာစကား၏ README ကို လိုက်နာပါ
+client ကို။ **TypeScript ဥပမာ၏ ထွက်လာသည့်ရလဒ်** တွင် prompt object တစ်ခုနှင့် နှုတ်ဆက်စာတစ်ခု ပါဝင်သည်
+template၊ resource စာသားနှင့် tool ရလဒ်။ ဥပမာ -
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 ဖြေရှင်းချက်တစ်ခုစီတွင် ပါဝင်သော အရာများ
+စာရွက်စာတမ်းအပြည့်အစုံနှင့် အဆင့်ဆင့်ညွှန်ကြားချက်များအတွက် ဤနေရာတွင် ကြည့်ပါ - **[📖 Solution စာရွက်စာတမ်း](./solution/README.md)**
 
-သင်ဘာသာစကားအလိုက် solution တစ်ခုစီသည် အောက်ပါအကြောင်းအရာများ ပါဝင်သည် -
+## 🎯 ဥပမာအပြည့်အစုံ
 
-- **သင်ခန်းစာလမ်းညွှန်မှ လက်တွေ့ client တည်ဆောက်မှုအပြည့်အစုံ**
-- **တည်ဆောက်မှုစံနှုန်းရှိပြီး အသေးစိတ် ရေးဆွဲထားသော project structure**
-- **ရိုးရှင်းသော build နှင့် run scripts များ**
-- **ဘာသာစကားအလိုက် အသုံးပြုနည်းများ ပါဝင်သည့် README အသေးစိတ်**
-- **အမှားကိုင်တွယ်ခြင်းနှင့် ရလဒ် လက်ခံ နမူနာများ**
+သီးခြားအသုံးပြုနိုင်သော ဤဥပမာများသည် client လုပ်ဆောင်မှုအမျိုးမျိုးကို ပြသထားသည်။ ၎င်းတို့သည်
+အားလုံးတွင် တူညီသော feature များကို မဖော်ဆောင်သလို တူညီသော transport ကိုလည်း အသုံးမပြုပါ။
 
-### 📖 ဖြေရှင်းချက်များကို အသုံးပြုခြင်း
+### အသုံးပြုနိုင်သော ဥပမာအပြည့်အစုံများ
 
-1. **သင်နှစ်သက်သော ဘာသာစကား folder ကို သွားပါ**။
-
-   ```bash
-   cd solution/typescript/    # TypeScript အတွက်
-   cd solution/java/          # Java အတွက်
-   cd solution/python/        # Python အတွက်
-   cd solution/dotnet/        # .NET အတွက်
-   ```
-
-2. **အစီအစဉ်အား စတင်ခြင်းနှင့် အသုံးပြုပုံ အချက်အလက်များအတွက် README အတိုင်းလိုက်နာပါ**။
-   - အတွက်လို အခိုင်အမာထည့်သွင်းခြင်း
-   - စီမံကိန်း တည်ဆောက်ခြင်း
-   - client ကို run လုပ်ခြင်း
-
-3. **သင်မြင်ရမည့် ဥပမာ output**:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-ဤ tutorial အတွက် ပြည့်စုံသော အရာများနှင့် အဆင့်လိုက် လမ်းညွှန်များကို ကြည့်ရန်- **[📖 Solution Documentation](./solution/README.md)**
-
-## 🎯 ပြည့်စုံသော နမူနာများ
-
-သေချာသော မူကြမ်းများနှင့် ပြည့်စုံသော client အကောင်အထည်ဖော်မှုများကို ဘာသာစကားအားလုံးအတွက် ပေးထားပြီး ဤနမူနာများမှာ ဖေါ်ပြထားသော အလုပ်လုပ်နိုင်မှုအတိုင်း လုပ်ဆောင်သက်သေပြသည်။ သင့်ကိုယ်ပိုင် ပြန်လည်ဖန်တီးမှုအတွက် နှင့် စတင်ရေးဆွဲရန် အရင်းအမြစ်များအဖြစ် အသုံးပြုနိုင်သည်။
-
-### ရနိုင်သော ပြည့်စုံနိုင်သော ဥပမာများ
-
-| ဘာသာစကား | ဖိုင်အမည် | ဖော်ပြချက် |
+| ဘာသာစကား | ဖိုင် | ဖော်ပြချက် |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | SSE transport ဖြင့် အပြည့်အစုံပါဝင်သည့် Java client နှင့် error handling ပြည့်စုံခြင်း |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | stdio transport အသုံးပြုသော C# client ပေါ်တွင် server ကို အလိုအလျောက် စတင်ခြင်းပါဝင်သည် |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | MCP protocol အပြည့်အစုံ ထောက်ပံ့သည့် TypeScript client ဖြစ်သည် |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | async/await ပုံစံများ သုံးသော Python client |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | async လုပ်ငန်းဆောင်တာများအတွက် Tokio သုံးသော Rust client |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Streamable HTTP ကို အသုံးပြုသည့် Java client |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | stdio transport ကို အသုံးပြုပြီး server ကို အလိုအလျောက် စတင်သည့် C# client |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | tools၊ resource နှင့် prompt တို့ကို ပြသထားသော TypeScript client |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | အသုံးပြုနိုင်သော tool အားလုံးကို စာရင်းပြုစုရန် pagination cursor များကို လိုက်နာသည့် Async Python client |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | အခုလက်ရှိ Tokio ကို async လုပ်ဆောင်မှုများအတွက် အသုံးပြုသော Rust client |
 
-ပြည့်စုံသော နမူနာတစ်ခုစီတွင် ပါဝင်သည့် အရာများ-
+**၎င်းကို ဘာဖြင့် အစားထိုးခဲ့သလဲ:** ထပ်နေသော Rust စာရင်းသည်
+legacy lifecycle နှင့် မရှိသော sibling server path ကို အသုံးပြုထားသောကြောင့် ဖယ်ရှားခဲ့သည်။ လုပ်ဆောင်နိုင်သော
+[Rust solution](./solution/rust/README.md)ကို အသုံးပြုပါ၊ ၎င်းသည် modern discovery ကို ရွေးချယ်ထားသည်။
+ဖယ်ရှားထားသော handshake အကြောင်းကို [2026-07-28 ပြောင်းလဲမှုမှတ်တမ်း](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+တွင် ကြည့်ပါ။
 
-- ✅ **ဆက်သွယ်မှု တည်ဆောက်ခြင်းနှင့် အမှားကိုင်တွယ်ခြင်း**
-- ✅ **Server တွင် ရရှိနိုင်သည့်အရာများ ရှာဖွေရေး (tools, resources, prompts)**
-- ✅ **Calculator လုပ်ဆောင်ချက်များ (ပေါင်း, ခွဲ, မြှောက်, မျှ, ကူညီ)**
-- ✅ **ရလဒ် ထုတ်ယူခြင်းနှင့် ဖော်ပြချက် ပုံဖော်ခြင်း**
-- ✅ **အပြည့်အစုံ error handling လုပ်ဆောင်ချက်များ**
+### ဥပမာအပြည့်အစုံများဖြင့် စတင်ခြင်း
 
-- ✅ **သန့်ရှင်းပြီး မှတ်တမ်းတင်ထားသော ကုတ်** ကို အဆင့်ဆင့် မှတ်ချက်များနှင့်အတူ  
+1. **သင်နှစ်သက်သော ဘာသာစကားကို** အပေါ်ပါဇယားမှ ရွေးချယ်ပါ
+2. **ဥပမာဖိုင်အပြည့်အစုံကို** အကောင်အထည်ဖော်ပုံတစ်ခုလုံးကို နားလည်ရန် လေ့လာပါ
+3. **ဥပမာကို** အသုံးပြု၍ လုပ်ဆောင်ပါ [`complete_examples.md`](./complete_examples.md)
+   သို့မဟုတ် Rust solution လမ်းညွှန်ကို အသုံးပြုပါ
+4. **ဥပမာကို ပြင်ဆင်ပြီး တိုးချဲ့ပါ** သင့်သီးခြားအသုံးပြုမှုအခြေအနေအတွက်
 
-### နမူနာများဖြင့် စတင်အသုံးပြုခြင်း  
+ဤဥပမာများကို လုပ်ဆောင်ခြင်းနှင့် စိတ်ကြိုက်ပြင်ဆင်ခြင်းဆိုင်ရာ အသေးစိတ်စာရွက်စာတမ်းများအတွက် ဤနေရာတွင် ကြည့်ပါ - **[📖 ဥပမာအပြည့်အစုံများဆိုင်ရာ စာရွက်စာတမ်း](./complete_examples.md)**
 
-1. အထက်ပါ စာရင်းမှ **သင်ဆုံးဖြတ်ထားသော ဘာသာစကားကို ရွေးချယ်ပါ**  
-2. **ပြည့်စုံသော နမူနာဖိုင်ကို သုံးသပ်လိုက်ပါ** ၊ အကောင်အထည်ဖော်မှုကို သိရှိရန်  
-3. [`complete_examples.md`](./complete_examples.md) သို့ပါတဲ့ လမ်းညွှန်ချက်များအတိုင်း **နမူနာကို ပြေးကြည့်ပါ**  
-4. သင်၏ အထူးရည်ရွယ်ချက်များအတွက် နမူနာကို **ပြင်ဆင်ပြီး တိုးချဲ့ပါ**  
+### 💡 Solution နှင့် ဥပမာအပြည့်အစုံများ
 
-အကြောင်းအရာအသေးစိတ်များအတွက် ဤနမူနာများကို လည်ပတ်ခြင်းနှင့် ပြင်ဆင်ခြင်းစာရွက်ကို ကြည့်ပါ - **[📖 ပြည့်စုံသော နမူနာစာရွက်](./complete_examples.md)**  
-
-### 💡 Solution နှင့် ပြည့်စုံသော နမူနာများ  
-
-| **Solution ဖိုလ်ဒါ** | **ပြည့်စုံသော နမူနာများ** |
+| **Solution ဖိုလ်ဒါ** | **ဥပမာအပြည့်အစုံများ** |
 |--------------------|--------------------- |
-| ပြည့်စုံသော စီမံကိန်း လုပ်ငန်းစဉ်များနှင့် ဘီလ်ဖိုင်များ | တစ်ဖိုင်သာဖြစ်သော အကောင်အထည်ဖော်ချက်များ |
-| အခြားပစ္စည်းများလိုအပ်ချက်နှင့် ပြေးနိုင်သည့် | အာရုံစိုက်သော ကုတ်နမူနာများ |
-| ထုတ်လုပ်မှုဆန်သော စီမံချက် | ပညာသင်ယူရေး ကျမ်း reference |
-| ဘာသာစကားအလိုက် မိမိထိန်းချုပ်နိုင်ရေးကိရိယာများ | ဘာသာစကားများအလိုက် နှိုင်းယှဉ်ခြင်း |
+| build ဖိုင်များပါဝင်သော ပရောဂျက်ဖွဲ့စည်းပုံအပြည့်အစုံ | ဖိုင်တစ်ဖိုင်တည်းဖြင့် အကောင်အထည်ဖော်ထားမှုများ |
+| မှီခိုမှုများပါဝင်ပြီး အသင့်လုပ်ဆောင်နိုင်သည် | အာရုံစိုက်ထားသော code ဥပမာများ |
+| ဘာသာစကားအလိုက် ပရောဂျက် | လေ့လာရေးရည်ညွှန်းချက် |
+| ဘာသာစကားအလိုက် ကိရိယာများ | ဘာသာစကားအမျိုးမျိုးကို နှိုင်းယှဉ်ခြင်း |
 
-နည်းလမ်းနှစ်ခုလုံးမှာ အဖိုးတန်ပါတယ် - ပြည့်စုံသော စီမံကိန်းများအတွက် **solution ဖိုလ်ဒါကို** အသုံးပြုပါ၊ ပညာသင်ယူခြင်းနှင့် ညီလာခံများအတွက် **ပြည့်စုံသော နမူနာများ** ကို အသုံးပြုပါ။  
+နည်းလမ်းနှစ်မျိုးစလုံးသည် အသုံးဝင်သည် - **solution ဖိုလ်ဒါကို** ပရောဂျက်အပြည့်အစုံများအတွက် အသုံးပြုပြီး **ဥပမာအပြည့်အစုံများကို** လေ့လာရေးနှင့် ကိုးကားအသုံးပြုရန် အသုံးပြုပါ။
 
-## အဓိက သင်ခန်းစာများ  
+## အဓိကမှတ်သားရမည့်အချက်များ
 
-ဤသင်ခန်းစာတွင် client များအကြောင်း အဓိကသင်ခန်းစာများမှာ အောက်ပါအတိုင်းဖြစ်သည် -  
+ဤအခန်းတွင် client များနှင့်ပတ်သက်၍ အဓိကမှတ်သားရမည့်အချက်များမှာ အောက်ပါအတိုင်းဖြစ်သည် -
 
-- server ပေါ်ရှိ လုပ်ဆောင်ချက်များကို ရှာဖွေခြင်းနှင့် ခေါ်ယူနိုင်သည်။  
-- မိမိကိုယ်ကို စတင်ကာ server တစ်ခုကို စတင်နိုင်သလို (ဤသင်ခန်းစာအတိုင်း) client များသည် လည်ပတ်နေသော server များကို ချိတ်ဆက်နိုင်သည်။  
-- Inspector ကဲ့သို့သော အခြားနည်းလမ်းများနှင့် နှိုင်းယှဉ်၍ server အား စမ်းသပ်ရန် အကောင်းဆုံးနည်းလမ်းတစ်ခုဖြစ်သည်။  
+- server ပေါ်ရှိ feature များကို ရှာဖွေဖော်ထုတ်ရန်နှင့် ခေါ်ယူအသုံးပြုရန် နှစ်မျိုးလုံး အသုံးပြုနိုင်သည်။
+- client ကိုယ်တိုင် စတင်နေစဉ် server ကိုလည်း စတင်နိုင်သည် (ဤအခန်းတွင် ပြထားသကဲ့သို့) သို့သော် client များသည် လုပ်ဆောင်နေပြီးသား server များနှင့်လည်း ချိတ်ဆက်နိုင်သည်။
+- ယခင်အခန်းတွင် ဖော်ပြခဲ့သည့် Inspector ကဲ့သို့သော အခြားရွေးချယ်စရာများနှင့်အတူ server ၏ စွမ်းဆောင်ရည်များကို စမ်းသပ်ကြည့်ရန် အလွန်ကောင်းသော နည်းလမ်းဖြစ်သည်။
 
-## အပို ရင်းမြစ်များ  
+## နားလည်မှုကို စစ်ဆေးပါ
 
-- [MCP တွင် client များတည်ဆောက်ခြင်း](https://modelcontextprotocol.io/quickstart/client)  
+tool တစ်ခုကို မခေါ်မီ tool များကို ဘာကြောင့် စာရင်းပြုစုသင့်သနည်း။ စာရင်းက client ကို မည်သည့် tool များ
+အသုံးပြုနိုင်ကြောင်းနှင့် tool တစ်ခုစီက မည်သည့် input ကို မျှော်လင့်ကြောင်း ပြောပြသည်။
 
-## နမူနာများ  
+## အပိုအရင်းအမြစ်များ
 
-- [Java ကိန်းဂဏန်းတွက်စက်](../samples/java/calculator/README.md)  
-- [.NET ကိန်းဂဏန်းတွက်စက်](../../../../03-GettingStarted/samples/csharp)  
-- [JavaScript ကိန်းဂဏန်းတွက်စက်](../samples/javascript/README.md)  
-- [TypeScript ကိန်းဂဏန်းတွက်စက်](../samples/typescript/README.md)  
-- [Python ကိန်းဂဏန်းတွက်စက်](../../../../03-GettingStarted/samples/python)  
-- [Rust ကိန်းဂဏန်းတွက်စက်](../../../../03-GettingStarted/samples/rust)  
+- [MCP တွင် client များတည်ဆောက်ခြင်း](https://modelcontextprotocol.io/quickstart/client)
 
-## နောက်ထပ် ဘာဖြစ်မလဲ  
+## နမူနာများ
 
-- နောက်တစ်ခု - [LLM တွင် client တည်ဆောက်ခြင်း](../03-llm-client/README.md)  
+- [Java Calculator](../samples/java/calculator/README.md)
+- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript Calculator](../samples/javascript/README.md)
+- [TypeScript Calculator](../samples/typescript/README.md)
+- [Python Calculator](../../../../03-GettingStarted/samples/python)
+- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+
+## နောက်တစ်ဆင့်
+
+- နောက်တစ်ခု - [LLM ဖြင့် client တစ်ခုဖန်တီးခြင်း](../03-llm-client/README.md)
 
 ---
 

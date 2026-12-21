@@ -1,191 +1,88 @@
-# Mintapéldák futtatása
+# Alacsony szintű eszközkezelők
 
-## Függőségek telepítése
+Ez a lecke a következőre épül: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Futtass egy helyi szervert típusos eszközregiszterrel és alacsony szintű kéréskezelőkkel.
+
+## Amit megtanulsz
+
+Eszközök felsorolása és argumentumaik ellenőrzése a kezelő meghívása előtt.
+
+## Előfeltételek
+
+Használd a Node.js 26.14.0 LTS-t és a moduláris SDK 2.4.0-s verzióját. Ez a példa egy típusos
+eszközregisztert tart fenn, és alacsony szintű, karakterlánc-műveleteket végző kezelőket rendel a következőkhöz: `tools/list`
+és `tools/call` között `McpServer.server`. A Zod ellenőrzi az argumentumokat a
+visszahívások futtatása előtt; az SDK biztosítja a korszerű kérés- és válaszburkot.
+Először tekintsd át a [haladó szerverekről szóló leckét](../../README.md) .
+
+## Telepítés, buildelés és futtatás
+
+Ebből a könyvtárból futtasd:
 
 ```sh
-npm install
-```
-
-## Fordítás
-
-```sh
+npm ci
 npm run build
-```
-
-## Futtatás
-
-```sh
 npm start
 ```
 
-A következő szöveget kell látnod:
+A szerver az indítási diagnosztikát a stderrre írja, és a JSON-RPC-re vár a
+stdin bemenetén. Ha az stdout üres, az nem jelent hibát. Állítsd le a **Ctrl+C billentyűkombinációval**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Nagyszerű, ez azt jelenti, hogy helyesen indult el.
-
-## A szerver tesztelése
-
-Próbáld ki a funkciókat az alábbi parancs segítségével:
+## Tesztelés
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Ez elindítja az ellenőrző eszköz webes felületét.
+A teszt buildeli a mintát, ellenőrzi a számtani visszahívásokat és a JSON-sémákat,
+és mindkét eszközt meghívja a hivatalos SDK-ügyfélen keresztül, amelynek verziója rögzítve van: `2026-07-28`.
 
-### Tesztelés CLI módban
+Az Inspector 2.18.0-val:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-A következő kimenetet kell látnod:
+A lista tartalmazza a következőket: `add` és `subtract`, amelyek mindegyikéhez numerikus `a` és `b`.
+A hívás szöveges eredményt ad vissza, amely tartalmazza a visszahívás válaszát. `3`.
+Az eszköz eredménye a megadott argumentumokat is tartalmazza; a példa kipróbálásakor
+ne használj érzékeny adatokat.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Használd a `--tool-name add2` kódot egy ismeretlen eszköz kipróbálásához, vagy `--tool-arg a=1 c=2`
+hagyd ki a kötelező `b`argumentumot. Az Inspector még az elosztás előtt elutasíthatja az ismeretlen neveket;
+a közvetlen hívás eljut a szerver `isError: true` eredményéig. Érvénytelen
+argumentumok esetén az eszköz hibát ad vissza a Zod diagnosztikai üzenetével, nem pedig sikeres
+számtani eredményt.
 
-Egy eszköz futtatása:
+A [megosztott protokollteszt-csomagban](../../../tests/javascript/README.md) találsz
+nyers protokollüzeneteket ellenőrző teszteket, valamint hivatalos forrásból származó Inspector-alternatívát arra az esetre, ha a regiszter
+nem tartalmazza a rögzített verziójú kiadást.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Hibaelhárítás
 
-Egy ehhez hasonló válasznak kell megjelennie:
+Ha egy parancs nem talál egy buildelt fájlt vagy csomagot, futtasd a következőt: `npm ci` majd ezt:
+`npm run build` ebben a könyvtárban, mielőtt újra próbálkoznál.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Ellenőrizd, mit értettél meg
 
-Próbálj ki egy nem létező eszközt, például "add2"-t az alábbi parancs segítségével:
+Mi történik, ha a hívó kihagy egy kötelező argumentumot? Az ellenőrző
+eszközhibát jelez számtani eredmény visszaadása helyett.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Összefoglalás
 
-Most ezt az üzenetet kell látnod, amely azt mutatja, hogy a validáció működik:
+A regiszter leírja az eszközöket, és ellenőrzi az argumentumaikat az elosztás előtt.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Mi következik?
 
-Próbálj meg egy `c` paramétert küldeni, amelyet az adatstruktúra elutasít, például így:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Most "érvénytelen argumentumok" hibát kell látnod:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Térj vissza a [haladó szerverekről szóló leckéhez](../../README.md).
 
 ---
 
-**Felelősség kizárása**:  
-Ez a dokumentum az [Co-op Translator](https://github.com/Azure/co-op-translator) AI fordítási szolgáltatás segítségével lett lefordítva. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Fontos információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely a fordítás használatából eredhet.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

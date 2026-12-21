@@ -1,465 +1,234 @@
-# Leheküljendus ja suured tulemuste hulgad MCP-s
+# Lehekülgede kaupa päringud ja suured tulemikogumid
 
-Kui teie MCP server töötleb suuri andmekogumeid - olgu see siis tuhandete failide, andmebaasi kirjetega või otsingutulemustega - vajate mäluefektiivseks haldamiseks ja reageerimisvõimelise kasutajakogemuse tagamiseks leheküljendust. See juhend hõlmab kuidas MCP-s leheküljendust rakendada ja kasutada.
+See õppetund lähtub [MCP spetsifikatsioonist 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Miks leheküljendus on oluline
+**Tase:** Kesktase. **Hinnanguline kestus:** 45–90 minutit, seadistamise aega arvestamata
+ja allalaadimisi. Kasutage CPythonit `3.13.17` ja ametlikku `mcp` SDK-d `2.3.0`.
 
-Ilma leheküljenduseta võivad suured vastused põhjustada:
+Enne alustamist läbige [praktilise teostuse](../README.md) või osake
+mugavalt käivitada Pythoni klienti ja serverit standardse sisendi/ja väljundi kaudu
+(`stdio`). Kursor on serveri antud järjehoidja järgmise lehe jaoks;
+läbipaistmatut kursorit käsitleb klient väärtusena, mille sisu ta ei tõlgenda.
 
-- **Mälu ammendumine** - miljonite kirjete ühekordne laadimine 
-- **Aeglane vastus** - kasutajad ootavad kogu andmete laadimist
-- **Ajalõpu vead** - päringud ületavad ajalõpu piirid
-- **Halb tehisintellekti jõudlus** - LLM-idel on raske massiivse kontekstiga toime tulla
+Õppige tagastama piiratud suurusega lehti, edastama läbipaistmatut kursorit, säilitama stabiilset järjestust
+ja lükkama tagasi vigased kursorid. Käivitatav
+[server](../../../../04-PracticalImplementation/pagination/server.py) ja [klient](../../../../04-PracticalImplementation/pagination/client.py) kasutavad ametlikku SDK-d.
 
-MCP kasutab tulemuste komplektide usaldusväärseks ja järjepidevaks leheküljendamiseks **kursoripõhist leheküljendust**.
+## Miks kasutada lehekülgede kaupa päringuid?
 
----
+Kogu andmebaasi või kataloogi tagastamine võib mälu ammendada, esimese
+kasuliku vastuse saabumist edasi lükata ning ületada kliendi konteksti- või päringueelarve. Hankige ja
+töödelge korraga üks piiratud suurusega leht.
 
-## Kuidas MCP leheküljendus töötab
-
-### Kursori mõiste
-
-**Kursor** on läbipaistev string, mis märgib teie positsiooni tulemuste komplektis. Mõelge sellele nagu järjehoidjale pikast raamatust.
+MCP toetab kursoriga lehekülgede kaupa päringuid järgmistel meetoditel: `tools/list`, `resources/list`,
+`prompts/list`ja `resources/templates/list`. Leht sisaldab kirjeid ja,
+kui on veel üks leht, `nextCursor`. Klient saadab selle täpse väärtuse
+`cursor` järgmises päringus. Puuduv või nullväärtusega `nextCursor` lõpetab läbimise.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tööriistad/nimekiri (ilma kursorita)
-    Server-->>Client: tööriistad [1-10], järgmineKursor: "abc123"
-    
-    Client->>Server: tööriistad/nimekiri (kursor: "abc123")
-    Server-->>Client: tööriistad [11-20], järgmineKursor: "def456"
-    
-    Client->>Server: tööriistad/nimekiri (kursor: "def456")
-    Server-->>Client: tööriistad [21-25], järgmineKursor: null (lõpp)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Leheküljendus MCP meetodites
+## Käivitage terviklik näide
 
-Järgnevad MCP meetodid toetavad leheküljendust:
+Kasutage selles kataloogis Pythoni `3.13.17`:
 
-| Meetod | Tagastab | Kursori tugi |
-|--------|---------|----------------|
-| `tools/list` | Tööriistade definitsioonid | ✅ |
-| `resources/list` | Ressursside definitsioonid | ✅ |
-| `prompts/list` | Käsureate definitsioonid | ✅ |
-| `resources/templates/list` | Ressursside mallid | ✅ |
-
----
-
-## Serveri teostus
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simuleeritud suur andmekogu
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Dekodeeri kursor algindeksi saamiseks
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Hangi tulemuste lehekülg
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Arvuta järgmine kursor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Klient käivitab oma alamprotsessi ja väljastab kõigi kaheteistkümne üksuse nimed JSON-vormingus.
+Testikomplekt katab selle kataloogi, tühja kursori testjuhtumi, vahemällu salvestamise labori
+ja praktilise Pythoni näite.
+Otsige `"items": ["Item 001", ... "Item 012"]` ja
+`"supported_versions"` mis sisaldab `2026-07-28`. Täpne JSON väljastatakse
+ühele reale. Ennetähtaegseks lõpetamiseks vajutage Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Kui PowerShell blokeerib aktiveerimise, kasutage selle asemel otse interpretaatorit:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+seejärel `.\.venv\Scripts\python.exe client.py` ja
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` pärast
+paigaldamist. Kui importimine ebaõnnestub, kontrollige, kas paigalduskäsk õnnestus
+aktiivses keskkonnas.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windowsi tõrkeotsing:** Avastamise päring võib aeguda isegi siis, kui
+`PYTHONUNBUFFERED=1`. Kui klient või testid jäävad ootama ja aeguvad
+`server/discover`, kontrollige Pythoni ja `mcp` versioone ning salvestage veateade,
+ja ärge eeldage, et kogu kataloog läbiti.
 
-// Simuleeritud suur andmekogum
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Kataloog on avalik, muutumatu ja sihilikult väike: kaksteist ressurssi
+nelja kaupa lehtedel. See ei näita andmebaasi jõudlust ega
+autoriseerimist. Mõlemad otspunktid on kohalikud stdio-protsessid, mitte kaugteenused.
 
-const PAGE_SIZE = 10;
+## Teostuse mõistmine
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Dekodeeri kursori
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Hangi tulemuste leht
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Arvuta järgmine kursor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Serveri tagasihelistusfunktsioonid
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) kasutab madala taseme SDK `on_list_resources` tagasihelistusfunktsiooni
+kuna peab lehekülgede kaupa päringute tegemist selgesõnaliselt juhtima. Tagasihelistusfunktsioon on funktsioon, mida
+SDK päringu saabumisel kutsub. See tagasihelistusfunktsioon saab lehekülgede kaupa päringu
+parameetrid ja tagastab `ListResourcesResult`. SDK lisab serveri
+üksikasjad ja vahemäluvihjed: privaatne tähendab, et tulemus pole mõeldud ühiskasutatava vahemälu jaoks,
+ning null kestus tähendab, et seda ei tohiks uue tulemusena uuesti kasutada.
+
+Server tunneb ära ainult täpsed järjehoidjad, mida saab väljastada kataloogi
+versiooni `v1`jaoks. See ei teisenda suvalist sisendit kontrollimata loendi nihkeks.
+Tühi, vigane, lubatud vahemikust väljas või aegunud kursor tagastab `-32602`
+(`Invalid Params`), selle asemel et esimest lehte vaikimisi uuesti alustada. See
+server ei väljasta kunagi `""`, seega on tühi kursor siin lihtsalt selline, mida server ei
+väljastanud. Teine server võib väljastada `""` päris kursorina; vt
+[Erista tühja kursorit puuduva kursori asemel](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` lahendab ainult URI-d, mis on samas kataloogis; tundmatu
+üksus tagastab samuti `-32602`.
+
+Nende järjehoidjate tekstiline esitus ei ole kliendi API. Kliendid
+ei tohi seda parsida, suurendada ega ise järjehoidjaid luua.
+
+### Kliendi tehtav läbimine
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) valib praeguse protokolli ja saadab
+`server/discover` päringu, et teada saada, mida server toetab. Valitud versiooni korral kasutab SDK ka
+eeltäidetud avastamistulemust. Ainuüksi see kohalik tulemus
+ei tõenda, et server päringu sai, seega klient kontrollib ja
+kasutab tegelikku vastust.
+
+Seejärel toimub läbimine nii:
+
+1. Esimest lehte küsitakse ilma kursorita.
+2. Tagastatud kirjeid töödeldakse ja nende ressursse loetakse.
+3. Edastab `next_cursor` muutmatult tagasi.
+4. Lõpetab ainult siis, kui järgmist kursorit pole. Kontroll on `cursor is None`, nii et
+   tühja stringi väärtusega kursoriga läbimine jätkub.
+5. Lükkab korduva kursori lõputu tsükli vältimiseks tagasi.
+
+Funktsioon `iter_pages(client)` abil [client.py](../../../../04-PracticalImplementation/pagination/client.py) teostab sammud 1,
+3, 4 ja 5 ning väljastab ühe lehe korraga.
+
+See väike näide kogub hõlpsamini loetava väljundi jaoks kokku kaheteistkümne üksuse nimed.
+Suurte andmekogumite korral töödelge või väljastage iga leht tsükli sees, selle asemel et
+kõiki kirjeid alles hoida. Piirake ka lehtede koguarvu, kulunud aega ja allavoolu
+ressursside lugemist vastavalt oma rakenduse eelarvele.
+
+## Erista tühja kursorit puuduvast kursorist
+
+Päring ilma `cursor` küsib esimest lehte. Päring koos
+`cursor: ""` küsib lehte, mille server määras tühja stringiga.
+Need on erinevad päringud, seega käsitlege neid erinevalt.
+
+Lehekülgede kaupa päringute [spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ütleb järgmist:
+
+- Kliendid **PEAVAD** käsitlema kursoreid läbipaistmatute tunnustena.
+- Tühi string on kehtiv kursor ja seetõttu **EI TOHI** seda käsitleda tulemite
+  lõpuna.
+- Kliendid **PEAKSID** käsitlema puuduvaid `nextCursor` tulemuste lõpuna.
+- Vigased kursorid **PEAKSID** andma veakoodiga vea `-32602`.
+- Kliendid **EI TOHI** eeldada kindlat lehe suurust.
+
+Vahemällu salvestamise [spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+lisab, et serverid **PEAVAD** rakendama sama `cacheScope` kõigile sama loendipäringu vastuse lehtedele
+.
+
+Harjutus: võrrelge Pythonis kursorit väärtusega `None`. `if not cursor` ja
+`if cursor:` käsitlevad mõlemad väärtust `""` nii, nagu see tähendaks „rohkem lehti pole”, mistõttu läbimine peatub liiga vara
+ja ülejäänud loend jääb vaikselt kõrvale. TypeScriptis võrrelge väärtusega
+`undefined` selle asemel, et kontrollida tõesust.
+
+Lehekülgede kaupa päringute [testides](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) kasutatakse väikest
+testserverit, mille esimese lehe `nextCursor` on `""`. Iga juhtumit kontrollitakse
+eraldi:
+
+| Test | Päring | Mida see tõendab |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Kursor puudub | Server tagastab esimese lehe ja selle `nextCursor` on `""`, mis tähendab, et tulemas on veel tulemusi. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Server tagastab teise lehe, mitte esimest. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Läbimine ei saada algul kursorit, seejärel saadab `""`, siis `page-3`, tagastab kõik viis üksust ja igal lehel on sama `ttlMs` ning `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Vahemällu salvestatud esimene leht, seejärel `cursor: ""` | SDK klient salvestas vahemällu ainult kursorita lehe. Järgnev `""` päring jõudis siiski serverini. |
+
+Testide ise kontrollimiseks muutke `if cursor is None` failis `iter_pages` väärtuseks
+`if not cursor` ja käivitage testid. Läbimistest ebaõnnestub, sest päritakse ainult esimene
+leht. Pärast seda võtke muudatus tagasi.
+
+## Valige kursori strateegia
+
+| Andmed | Sobiv lähenemisviis | Oluline piirang |
+| --- | --- | --- |
+| Muutumatu kataloog | Täpsed, versiooniga järjehoidjad | Aegunud versioonide tagasilükkamine |
+| Muutuv tabel | Stabiilne võti koos viigimurdjaga | Määratlege lisamise/ja kustutamise käitumine |
+| Aruande hetktõmmis, kindlal ajahetkel | Hetktõmmise ID ja viimane võti | Säilitatud hetktõmmiste aegumine |
+| Privaatne päring | Kaitstud olek, mis on seotud päringu tegijaga | Autoriseerige iga lehe puhul uuesti |
+
+Kui ridadel on sama sortimisväärtus, on viigimurdja täiendav kordumatu väärtus,
+näiteks üksuse ID, mis tagab ühtlase järjestuse.
+
+Läbipaistmatus ei tähenda krüptimist ega äraarvamatust. Kursor ei ole autentimine
+ega anna õigust üksust lugeda. Base64 kodeerib andmed tekstiks ja seda on lihtne
+dekodeerida; see ei ole krüptimine. Ainuüksi Base64 ei taga terviklust ega
+konfidentsiaalsust. Tundlike andmete korral siduge kursori olek kontrollitud
+päringu tegija, päringu, sortimisjärjestuse, andmekogumi versiooni ja aegumisajaga. Lükake võltsitud või
+aegunud olek tagasi ning vältige saladuste lisamist kursoritesse.
+
+Andmebaaside puhul rakendage järjestamist, filtreerimist ja lehepiiranguid andmeallikas.
+Kõigi ridade laadimine ja seejärel osadeks jagamine ei lahenda mälukoormuse probleemi.
+Ärge eeldage, et kataloogi läbimisjärjestus püsib lehepäringute vahel samana.
+
+## Käitumise valideerimine
+
+Protokolli [testides](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) kasutatakse tegelikke SDK
+kliente ja alamprotsesse. Nendega kontrollitakse järgmist:
+
+- Kõik kolm lehte on piiratud suurusega, järjestatud, täielikud ega kattu.
+- Viimasel lehel puudub jätkukursor.
+- Esimese lehe korduspäring annab deterministliku tulemuse.
+- Vigaste ja aegunud kursorite korral tekib tõrge, mitte eduna näiv leht.
+- Loetletud ressursse saab lugeda; tundmatute ressursside korral tekib tõrge.
+- Kasutusel on praegused tulemitüübid ja vahemäluväljad.
+
+Lehekülgede kaupa päringute [testides](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) kontrollitakse
+puuduvat ja tühja stringi väärtusega kursorit eraldi, nagu kirjeldatud jaotises
+[Erista tühja kursorit puuduva kursori asemel](#tell-an-empty-cursor-from-an-omitted-one).
+Käivitage selles kataloogis mõlemad failid:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Kasutades [Inspectori CLI seadistust](../README.md#inspector-cli-setup), käivitage:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Initsialiseeri suur andmekogu
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Dekodeeri kursor
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Hangi tulemuste lehekülg
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Arvuta järgmine kursor
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspectori loendikäsk oskab kursoreid automaatselt järgida ja kuvada kõik
+kaksteist kirjet. Kasutage SDK teste, et uurida üksikuid nelja kirjega lehti.
 
-## Kliendi teostus
+## Jätkake õppimist
 
-### Python klient
+**Mõelge:** Miks peab klient `nextCursor` muutmatult tagasi saatma? Järjehoidja tähenduse
+määrab server; selle loomine või muutmine võib valida
+vale lehe või põhjustada vigase kursori vea.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Kasutus
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript klient
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Kasutus
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Udune laadimisstrateegia
-
-Väga suurte andmekogumite puhul laadige lehed vajadusel:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Tagasta vahemälust, kui see on saadaval
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Kontrolli, kas oleme kõik lehed läbi käinud
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Hangi järgmine leht
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Kasutus - mälusäästlik suurte andmekogumite puhul
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Leheküljendus ressursside jaoks
-
-Ressurssid vajavad sageli leheküljendust kataloogide või suurte andmekogumite puhul:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Dekodeeri kursor (faili indeks)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Loo selle lehe jaoks ressursinimekiri
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Arvuta järgmine kursor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Kursori disaini strateegiad
-
-### Strateegia 1: Indeksipõhine (lihtne)
-
-```python
-# Kursor on lihtsalt indeks
-cursor = "50"  # Alusta elemendist 50
-```
-
-**Eelised:** Lihtne, olekuta
-**Puudused:** Tulemused võivad nihkuda, kui esemeid lisatakse või eemaldatakse
-
-### Strateegia 2: ID-põhine (stabiilne)
-
-```python
-# Kursor on viimane nähtud ID
-cursor = "item_abc123"  # Alusta pärast seda elementi
-```
-
-**Eelised:** Stabiilne ka muutuvate elementide korral
-**Puudused:** Nõuab järjestatud ID-sid
-
-### Strateegia 3: Kodeeritud olek (keeruline)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Kursor sisaldab mitut olekuvälja
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Eelised:** Võimaldab kodeerida keerulisi olekuid
-**Puudused:** Keerulisem, suuremad kursorite stringid
-
----
-
-## Parimad tavad
-
-### 1. Valige sobivad lehekülje suurused
-
-```python
-# Arvesta andmete suurusega
-PAGE_SIZE_SMALL_ITEMS = 100   # Lihtne metaandmed
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Rikkalikud objektid
-PAGE_SIZE_LARGE_ITEMS = 5     # Keeruline sisu
-```
-
-### 2. Käidelge vigased kursoreid sujuvalt
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Lähtesta algusesse
-    except (ValueError, TypeError):
-        start_index = 0  # Sobimatu kursor, alusta värskelt
-    # ...
-```
-
-### 3. Lisage koguarv (valikuline)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Mõned rakendused sisaldavad UI edenemise kogusummat
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Testige äärmusjuhtumeid
-
-```python
-async def test_pagination():
-    # Tühi tulemuste hulk
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Üks lehekülg
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Vigane kursor
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Tuleks tagastada esimene lehekülg
-```
-
----
-
-## Levinud lõkse
-
-### ❌ Kõigi tulemuste tagastamine ja seejärel kliendipoolne leheküljendus
-
-```python
-# HALB: Laadib kõik mällu
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 miljon tööriista!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Leheküljendamine andmeallikal
-
-```python
-# HEA: Laadib ainult vajaliku
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Järgmised sammud
-
-- [Moodul 5.14 - Konteksti inseneriteadus](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Moodul 8 - Parimad tavad](../../08-BestPractices/README.md)
-- [3.8 - Testi oma MCP serverit](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Täiendavad ressursid
-
-- [MCP spetsifikatsioon - Leheküljendus](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Kursoripõhine leheküljendus selgitatud](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK leheküljenduse testid](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Olete läbinud kolm piiratud suurusega lehte ja õppinud, et kursor ei anna
+autoriseerimisõigust. Naaske jaotise [praktiline teostus](../README.md)juurde või
+jätkake jaotisega [head tavad](../../08-BestPractices/README.md) ja
+[juhtumiuuringud](../../09-CaseStudy/README.md). Sügavama kontekstihalduse kohta
+lugege valikulist [konteksti kujundamise](../../05-AdvancedTopics/mcp-contextengineering/README.md) õppetundi.
 
 ---
 

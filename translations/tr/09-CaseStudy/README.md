@@ -1,184 +1,161 @@
-# MCP Uygulamada: Gerçek Dünya Vaka Çalışmaları
+# MCP İş Başında: Gerçek Dünyadan Vaka İncelemeleri
 
-[![MCP Uygulamada: Gerçek Dünya Vaka Çalışmaları](../../../translated_images/tr/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP İş Başında: Gerçek Dünyadan Vaka İncelemeleri](../../../translated_images/tr/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
 _(Bu dersin videosunu izlemek için yukarıdaki görsele tıklayın)_
 
-Model Context Protocol (MCP), yapay zeka uygulamalarının veri, araçlar ve hizmetlerle etkileşim biçimini dönüştürüyor. Bu bölüm, MCP'nin çeşitli kurumsal senaryolardaki pratik uygulamalarını gösteren gerçek dünya vaka çalışmalarını sunmaktadır.
+Model Context Protocol (MCP) yapay zekâ uygulamalarının veriler, araçlar ve hizmetlerle etkileşim kurma biçimini dönüştürüyor. Bu bölüm, MCP'nin çeşitli kurumsal senaryolardaki pratik uygulamalarını gösteren gerçek dünyadan vaka incelemeleri sunar.
 
 ## Genel Bakış
 
-Bu bölüm, MCP uygulamalarına dair somut örnekleri göstererek, kuruluşların bu protokolü karmaşık iş zorluklarını çözmek için nasıl kullandığını vurgular. Bu vaka çalışmalarını inceleyerek, gerçek dünya senaryolarında MCP'nin çok yönlülüğü, ölçeklenebilirliği ve pratik faydaları hakkında fikir edineceksiniz.
+Bu bölüm, kuruluşların karmaşık iş sorunlarını çözmek için bu protokolden nasıl yararlandığını vurgulayan somut MCP uygulaması örnekleri sunar. Bu vakaları inceleyerek MCP'nin gerçek dünyadaki çok yönlülüğü, ölçeklenebilirliği ve pratik faydaları hakkında bilgi edineceksiniz.
+
+Bu dersin hedeflediği sürüm: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Harici sunucular farklı bir revizyonu destekleyebilir; bağlanmadan önce
+uyumluluklarını kontrol edin. Yerel dokümantasyon örneği hedef revizyonu destekler.
+
+## Vakalarda izleyeceğiniz yol
+
+Önce [modül 8'i](../08-BestPractices/README.md)tamamlayın, ardından şu vakayla başlayın:
+[dokümantasyon vakası](./docs-mcp/README.md): çevrimdışı alıştırması Python gerektirir
+ancak bulut hesabı gerektirmez. Ardından ilginizi çeken bir vaka seçin. Diğer vakalar
+öncelikle tasarım incelemeleridir; isteğe bağlı canlı iş akışları
+harici hizmetler gerektirir ve maliyete yol açabilir.
+
+| Vaka | Ne üzerinde pratik yapacaksınız | Seviye ve süre |
+|---|---|---|
+| [Dokümantasyon arama](./docs-mcp/README.md) | Yerel bir istemci çalıştırın ve çevrimdışı sonuçları canlı dokümantasyonla karşılaştırın. | Orta seviye, 45–90 dakika |
+| [Seyahat ajanları](./travelagentsample.md) | Bir isteği uygulama ve MCP araçları boyunca takip edin. | Orta seviye, 20–40 dakika |
+| [Azure DevOps ve YouTube](./UpdateADOItemsFromYT.md) | Onaylı ve revizyonu kontrol edilmiş bir güncelleme tasarlayın. | Orta seviye, 20–40 dakika |
+| [API Management](./apimsample.md) | Bir REST işlemini araç olarak sunun ve erişim kontrollerini değerlendirin. | Orta seviye, 20–40 dakika |
+| [Sosyal medyada yayınlama](./publora-social-publishing.md) | Harici verileri değiştiren bir araç için koruma önlemleri tasarlayın. | Orta seviye, 20–40 dakika |
+| [GitHub MCP dizini](#7-github-mcp-registry--accelerating-agentic-integration) | Bir entegrasyona güvenmeden önce onu değerlendirin. | Orta seviye, 20–40 dakika |
+
+Tahminlere kurulum, indirmeler, hesap oluşturma ve bulut
+kaynaklarının hazırlanması dahil değildir. Bu dizin, gezinme içindir; ayrıca süre ayrılmış bir ders değildir.
+Başlamadan önce, temel sunucu ve istemci alıştırmalarını şu modülde tamamlayın:
+[modül 3](../03-GettingStarted/README.md) ve şu konuyu gözden geçirin:
+[güvenlik](../02-Security/README.md). Bir MCP *ana bilgisayarı* şu uygulamadır:
+bir sunucuyla iletişim kurmak için MCP istemcisi kullanır; *araç* ise şu işlemdir:
+sunucu tarafından sunulur. Bilgilerinizi tazelemek için bkz. [temel kavramlar](../01-CoreConcepts/README.md) bölümü.
 
 ## Temel Öğrenme Hedefleri
 
-Bu vaka çalışmalarını keşfederek:
+Bu vakaları inceleyerek şunları yapacaksınız:
 
-- MCP'nin belirli iş sorunlarını çözmede nasıl uygulanabileceğini anlayacaksınız
-- Farklı entegrasyon desenleri ve mimari yaklaşımlar hakkında bilgi sahibi olacaksınız
-- Kurumsal ortamlarda MCP uygulamak için en iyi uygulamaları tanıyacaksınız
-- Gerçek dünya uygulamalarında karşılaşılan zorluklar ve çözümler hakkında fikir edineceksiniz
-- Kendi projelerinizde benzer desenleri uygulama fırsatlarını belirleyeceksiniz
+- MCP'nin belirli iş sorunlarını çözmek için nasıl uygulanabileceğini anlamak
+- Farklı entegrasyon kalıpları ve mimari yaklaşımlar hakkında bilgi edinmek
+- MCP'yi kurumsal ortamlarda uygulamaya yönelik en iyi uygulamaları tanımak
+- Gerçek dünyadaki uygulamalarda karşılaşılan zorluklar ve çözümler hakkında bilgi edinmek
+- Benzer kalıpları kendi projelerinizde uygulama fırsatlarını belirlemek
 
-## Öne Çıkan Vaka Çalışmaları
+## Öne Çıkan Vaka İncelemeleri
 
-### 1. [Azure AI Seyahat Acenteleri – Referans Uygulaması](./travelagentsample.md)
+### 1. [Azure AI Travel Agents – Referans Uygulama](./travelagentsample.md)
 
-Bu vaka çalışması, Microsoft'un MCP, Azure OpenAI ve Azure AI Search kullanarak çoklu ajanlı, yapay zeka destekli seyahat planlama uygulaması inşa etmeyi gösteren kapsamlı referans çözümünü incelemektedir. Proje şu özellikleri sunar:
+Bir seyahat isteğini uygulama düzenleyicisi ve bağımsız olarak
+barındırılan MCP araçları boyunca takip edin. Düzenleyici ajanları koordine eder; MCP ise
+istemci-sunucu araç sınırını sağlar.
 
-- MCP üzerinden çoklu ajan orkestrasyonu
-- Azure AI Search ile kurumsal veri entegrasyonu
-- Azure servislerini kullanarak güvenli, ölçeklenebilir mimari
-- Yeniden kullanılabilir MCP bileşenleriyle genişletilebilir araçlar
-- Azure OpenAI destekli konuşma bazlı kullanıcı deneyimi
+### 2. [YouTube Verileriyle Azure DevOps Öğelerini Güncelleme](./UpdateADOItemsFromYT.md)
 
-Mimari ve gerçekleştirim detayları, MCP'yi koordinasyon katmanı olarak kullanarak karmaşık, çoklu ajan sistemleri kurmaya dair değerli bilgiler sunmaktadır.
+Bir YouTube görüntülenme sayısını kullanarak Azure DevOps iş öğesine onaylı bir
+güncelleme planlayın. Herhangi bir yazma işleminden önce kaynağı, sayıyı, zaman damgasını ve öğe revizyonunu inceleyin.
 
-### 2. [YouTube Verilerinden Azure DevOps Öğelerini Güncelleme](./UpdateADOItemsFromYT.md)
+### 3. [MCP ile Gerçek Zamanlı Dokümantasyon Arama](./docs-mcp/README.md)
 
-Bu vaka çalışması, iş akışı süreçlerini otomatikleştirmek için MCP'nin pratik bir uygulamasını göstermektedir. MCP araçlarının nasıl kullanılabileceğini açıklar:
+Yerel, özenle derlenmiş bir dokümantasyon sunucusuna karşı bir Python istemcisi çalıştırın. İsteğe bağlı olarak
+sonucu, açıkça belirtilmiş eski sürüm
+uyumluluğunu kullanarak canlı bir Microsoft Learn aramasıyla karşılaştırın.
 
-- Çevrimiçi platformlardan veri çekmek (YouTube)
-- Azure DevOps sistemlerindeki iş öğelerini güncellemek
-- Tekrarlanabilir otomasyon iş akışları oluşturmak
-- Farklı sistemler arasında veri entegrasyonu sağlamak
+### 4. [MCP ile etkileşimli çalışma planı oluşturucu](./docs-mcp/README.md)
 
-Bu örnek, nispeten basit MCP uygulamalarının rutin görevleri otomatikleştirerek ve sistemler arasında veri tutarlılığını artırarak önemli verimlilik kazançları sağlayabileceğini göstermektedir.
+Aynı dokümantasyon vakasında, arama sonuçlarından haftalık bölümler
+oluşturmak için bir konu ve süre girin. Çıktı, LLM tarafından oluşturulmuş bir yanıt veya
+doğrulanmış bir sertifikasyon müfredatı değildir.
 
-### 3. [MCP ile Gerçek Zamanlı Dokümantasyon Erişimi](./docs-mcp/README.md)
+### 5. [VS Code'da MCP Server ile Düzenleyici İçi Dokümantasyon](./docs-mcp/README.md)
 
-Bu vaka çalışması, Python konsol istemcisini Model Context Protocol (MCP) sunucusuna bağlayarak gerçek zamanlı ve bağlam farkındalıklı Microsoft dokümantasyonunu alma ve kaydetme sürecini anlatır. Öğreneceksiniz ki:
+Aynı dokümantasyon vakasında isteğe bağlı bir VS Code rehberi bulunur.
+Uzak sunucuyu yapılandırın, salt okunur bir arama isteyin ve kaynaklarını kontrol edin.
 
-- Resmi MCP SDK kullanarak Python istemcisi ile MCP sunucusuna bağlanmak
-- Verimli, gerçek zamanlı veri erişimi için akış tabanlı HTTP istemcileri kullanmak
-- Sunucudaki dokümantasyon araçlarını çağırmak ve yanıtları doğrudan konsola kaydetmek
-- Güncel Microsoft dokümantasyonunu terminali terk etmeden iş akışınıza entegre etmek
+### 6. [APIM MCP Server Oluşturma](./apimsample.md)
 
-Bölüm, uygulamalı bir görev, minimal çalışan örnek kod ve daha derin öğrenme için ek kaynak bağlantıları sunmaktadır. MCP'nin konsol tabanlı ortamlarda dokümantasyon erişimi ve geliştirici verimliliğini nasıl dönüştürebileceğini anlamak için bağlı bölümü ve kodu inceleyin.
+Araç olarak sunulacak bir API işlemi seçin ve erişim kontrollerini değerlendirin.
+İsteğe bağlı bir rehberde Azure API Management (APIM)kullanılır; bu hizmet maliyete yol açabilir.
 
-### 4. [MCP ile Etkileşimli Çalışma Planı Üreteci Web Uygulaması](./docs-mcp/README.md)
+### 7. [GitHub MCP Registry — Ajan Tabanlı Entegrasyonu Hızlandırma](https://github.com/mcp)
 
-Bu vaka çalışması, Chainlit ve Model Context Protocol'ü (MCP) kullanarak herhangi bir konu için kişiselleştirilmiş çalışma planları oluşturmak amacıyla etkileşimli bir web uygulamasının nasıl inşa edileceğini gösterir. Kullanıcı bir konu (örneğin "AI-900 sertifikası") ve çalışma süresi (örneğin 8 hafta) belirtebilir ve uygulama haftalık içerik önerileri sunar. Chainlit, deneyimi ilgi çekici ve uyarlanabilir kılan bir konuşma tabanlı sohbet arayüzü sağlar.
-
-- Chainlit destekli konuşma tabanlı web uygulaması
-- Konu ve süre için kullanıcı odaklı komutlar
-- MCP kullanarak hafta hafta içerik önerileri
-- Sohbet arayüzünde gerçek zamanlı, uyarlanabilir yanıtlar
-
-Proje, konuşma tabanlı yapay zeka ve MCP'nin modern web ortamında dinamik, kullanıcı odaklı eğitim araçları oluşturmak için nasıl birleştirilebileceğini gösterir.
-
-### 5. [VS Code'da MCP Sunucusu ile Editör İçi Dokümantasyon](./docs-mcp/README.md)
-
-Bu vaka çalışması, MCP sunucusunu kullanarak Microsoft Learn Dokümanlarını doğrudan VS Code ortamınıza nasıl getirebileceğinizi gösterir—tarayıcı sekmeleri arasında geçiş yapmaya son! Nasıl yapacağınızı göreceksiniz:
-
-- MCP paneli veya komut paleti kullanarak VS Code içinde anında doküman arama ve okuma
-- Referans dokümanlara başvurma ve bağlantıları README veya ders markdown dosyalarınıza doğrudan ekleme
-- GitHub Copilot ve MCP'yi birleşik, yapay zeka destekli dokümantasyon ve kod iş akışları için kullanma
-- Gerçek zamanlı geri bildirim ve Microsoft kaynaklı doğruluk ile dokümantasyonunuzu doğrulama ve geliştirme
-- Sürekli dokümantasyon doğrulaması için MCP'yi GitHub iş akışlarıyla entegre etme
-
-Uygulama şunları içerir:
-
-- Kolay kurulum için örnek `.vscode/mcp.json` yapılandırması
-- Editör içi deneyimin ekran görüntüsü tabanlı açıklamaları
-- Maksimum verimlilik için Copilot ve MCP birleşimi ipuçları
-
-Bu senaryo, dokümanlar, Copilot ve doğrulama araçlarıyla çalışırken editörün içinde kalmak isteyen kurs yazarları, dokümantasyon yazarları ve geliştiriciler için idealdir.
-
-### 6. [APIM MCP Sunucusu Oluşturma](./apimsample.md)
-
-Bu vaka çalışması, Azure API Yönetimi (APIM) kullanarak bir MCP sunucusunun nasıl oluşturulacağına dair adım adım rehber sunar. İçerikleri:
-
-- Azure API Yönetimi'nde MCP sunucusu kurulumu
-- API işlemlerinin MCP araçları olarak açığa çıkarılması
-- Oran sınırlama ve güvenlik için politikaların yapılandırılması
-- MCP sunucusunun Visual Studio Code ve GitHub Copilot kullanılarak test edilmesi
-
-Bu örnek, Azure'un yeteneklerinden faydalanarak çeşitli uygulamalarda kullanılabilecek sağlam bir MCP sunucusu oluşturmanın yolunu gösterir ve yapay zeka sistemlerinin kurumsal API'lerle entegrasyonunu güçlendirir.
-
-### 7. [GitHub MCP Kaydı — Ajan Entegrasyonunu Hızlandırma](https://github.com/mcp)
-
-Bu vaka çalışması, Eylül 2025'te başlatılan GitHub'ın MCP Kaydı'nın, AI ekosistemindeki önemli bir sorunu nasıl çözdüğünü inceler: Model Context Protocol (MCP) sunucularının dağınık keşfi ve dağıtımı.
+GitHub MCP dizini, sunucu entegrasyonlarını bulmanıza yardımcı olur.
 
 #### Genel Bakış
-**MCP Kaydı**, önceki entegrasyonun yavaş ve hataya açık hale gelmesine yol açan MCP sunucularının depolar ve kayıtlar arasına dağılma sorununu çözer. Bu sunucular, yapay zeka ajanlarının API'lar, veri tabanları ve dokümantasyon kaynakları gibi dış sistemlerle etkileşim kurmasını sağlar.
+Sunucular, uygulamaları harici araçlara ve verilere bağlar. Bir dizin,
+adayları bulmanıza yardımcı olabilir; bunların güvenli veya uyumlu olduğunu garanti etmez.
 
-#### Problem Tanımı
-Ajan tabanlı iş akışları geliştirenler çeşitli zorluklarla karşılaştı:
-- Farklı platformlarda MCP sunucularının **zayıf keşfedilebilirliği**
-- Forumlar ve dokümantasyonda dağınık halde bulunan **tekrar eden kurulum soruları**
-- Doğrulanmamış ve güvenilmez kaynaklardan kaynaklanan **güvenlik riskleri**
-- Sunucu kalitesi ve uyumluluğunda **standart eksikliği**
+#### Sorun Tanımı
+Sunucular yayıncı, izinler, kalite ve desteklenen protokol sürümü bakımından farklılık gösterir.
+Tanımadığınız bir entegrasyonu bağlamadan önce incelemeniz gerekir.
 
 #### Çözüm Mimarisi
-GitHub MCP Kaydı, güvenilir MCP sunucularını ana merkezde toplar ve şu önemli özellikleri sağlar:
-- Kolay kurulum için VS Code üzerinden **tek tıklamayla yükleme** entegrasyonu
-- Yıldız, etkinlik ve topluluk doğrulaması ile **sinyal-gürültü sıralaması**
-- GitHub Copilot ve diğer MCP uyumlu araçlarla **doğrudan entegrasyon**
-- Hem topluluk hem de kurumsal ortakların katkıda bulunmasını sağlayan **açık katkı modeli**
+Dizin kaydını ve yayıncının kaynak ve kurulum talimatlarını inceleyin.
+Bağlanmadan önce istenen izinleri ve istemcinizle uyumluluğunu kontrol edin.
 
-#### İş Etkisi
-Kayıt defteri ölçülebilir iyileşmeler sağladı:
-- Resmi dokümantasyonu doğrudan ajanlara aktaran Microsoft Learn MCP Sunucusu gibi araçlar kullanarak **geliştiriciler için daha hızlı adapte olma**
-- `github-mcp-server` gibi özel sunucular sayesinde **doğal dil ile GitHub otomasyonunda (PR oluşturma, sürekli entegrasyon tekrarları, kod taraması) verimlilik artışı**
-- Denetlenmiş listeler ve şeffaf yapılandırma standartları ile **güçlü ekosistem güveni**
+#### Olası faydalar
+Dizin kayıtları yapılandırma ayrıntılarını bulmayı kolaylaştırabilir. Bunlar
+değerlendirme için başlangıç noktalarıdır; onay anlamına gelmez.
 
 #### Stratejik Değer
-Ajan yaşam döngüsü yönetimi ve tekrarlanabilir iş akışları geliştiren uygulayıcılar için MCP Kaydı şunları sağlar:
-- Standart bileşenlerle **modüler ajan dağıtımı** kabiliyetleri
-- Tutarlı test ve doğrulama için **kayıt destekli değerlendirme hatları**
-- Farklı AI platformları arasında sorunsuz entegrasyon sağlayan **araçlar arası birlikte çalışabilirlik**
+İncelediğiniz sürümü ve izinleri kaydedin; böylece başka biri
+değerlendirmeyi tekrarlayabilir.
 
-Bu vaka çalışması, MCP Kaydı'nın sadece bir dizin olmadığını, aynı zamanda ölçeklenebilir, gerçek dünya model entegrasyonu ve ajan sistemleri dağıtımı için temel bir platform olduğunu göstermektedir.
+#### Deneyin: Bir kaydı değerlendirin
 
-### 8. [Bir Ajan ile Sosyal Ağlara Yayınlama](./publora-social-publishing.md)
+Şu dizini açın: [GitHub MCP dizini](https://github.com/mcp), bir kayıt seçin
+ve yayıncısını, kaynak deposunu, istenen izinleri ve
+belgelenmiş protokol sürümünü kaydedin. Bu alıştırma için kurulum yapmayın. Bu
+ayrıntılardan herhangi biri eksikse bilinmiyor olarak işaretleyin ve bağlanmadan önce yayıncının
+dokümantasyonunu inceleyin. Bir dizin kaydı keşif aracıdır;
+sunucunun güvenli olduğunun veya belirli bir protokol revizyonunu desteklediğinin kanıtı değildir.
 
-Bu vaka çalışması, kullanıcının adına geri döndürülemez işlemler yapan araçları olan **yazma yeteneğine sahip uzak MCP sunucusu**nu — sosyal yayınlama üzerinden örnekleyerek — anlatır. Bir ajan bir gönderi taslağı oluşturur, insan onaylar ve sunucu bunu ağlarda planlar.
+### 8. [Bir Ajan Üzerinden Sosyal Ağlarda Yayınlama](./publora-social-publishing.md)
 
-Yayınlamanın dayattığı tasarım kısıtlamaları ilginçtir ve yalnızca okuyan değil yazan her sunucuya uygulanır:
+Bu vaka incelemesi, **yazma yeteneğine sahip uzak bir MCP sunucusunu** — araçları
+harici eylemler gerçekleştirebilen bir sunucuyu — sosyal medyada yayınlamayı örnek alarak inceler.
+Gerçek bir gönderi gerektirmeden taslak, insan onayı ve zamanlama konularını ele alır.
 
-- **Açık keşif, kimlik doğrulamalı yürütme** — `tools/list` yetkisiz erişimde yanıt verir, böylece kayıtlar ve istemciler içeriği inceleyebilir; buna karşın her `tools/call` belirteç ister ve aksi halde `401` ve `WWW-Authenticate` başlığı döner
-- **Harici bir adım olmadan OAuth kaydı** — bugünün dinamik istemci kaydı, `2026-07-28` spesifikasyonunun yönlendirdiği İstemci ID Meta Veri Dokümanları ile
-- İstemcilerin onaylama kararlarını vermesi için kullanılan **araç açıklamaları** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) — zorlayıcı değil, ipucu niteliğinde ve artık bağlayıcı dizinlerde beklenen
-- **İcat edilemez tanımlayıcılar**, böylece hayal ürünü değer yüksek sesle hata verir, mantıklı gözüken bir değerde işlem yapmaz
-- Gönderi oluşturan araçlarda **tekrarlanabilirlik anahtarları**, böylece ajan çalışma zamanı yinelemeleri çoğaltma oluşturmaz
-- İnceleyenler ve sürekli entegrasyon için tam yazma yolunun tamamını çalıştıran ve hiçbir şey yayınlamayan, **araç şemasında tanımlanan boş hedef**
-
-Bölüm, inşa ettiğiniz bir sunucuya uygulayabileceğiniz kısa bir kontrol listesini içerir.
+Yetkilendirmeyi, insan onayını, güvenli yeniden denemeleri ve yalıtılmış testleri değerlendirin.
+Araç açıklamaları ipucu niteliğindedir; izinleri zorunlu kılmaz.
 
 ## Sonuç
 
-Bu sekiz kapsamlı vaka çalışması, Model Context Protocol'un çeşitli gerçek dünya senaryolarındaki olağanüstü çok yönlülüğünü ve pratik uygulamalarını göstermektedir. Karmaşık çoklu ajan seyahat planlama sistemlerinden kurumsal API yönetimine, düzenli dokümantasyon iş akışlarından devrimci GitHub MCP Kaydı'na kadar bu örnekler, MCP'nin AI sistemlerini araçlar, veri ve hizmetlerle bağlamak için nasıl standartlaştırılmış ve ölçeklenebilir bir yol sunduğunu ortaya koymaktadır.
-
-Vaka çalışmaları MCP uygulamasının birçok boyutunu kapsar:
-- **Kurumsal Entegrasyon**: Azure API Yönetimi ve Azure DevOps otomasyonu
-- **Çoklu Ajan Orkestrasyonu**: Koordine edilmiş yapay zeka ajanları ile seyahat planlaması
-- **Geliştirici Verimliliği**: VS Code entegrasyonu ve gerçek zamanlı dokümantasyon erişimi
-- **Ekosistem Gelişimi**: Temel bir platform olarak GitHub MCP Kaydı
-- **Eğitim Uygulamaları**: Etkileşimli çalışma planı oluşturucular ve konuşma arayüzleri
-
-Bu uygulamaları inceleyerek kritik içgörüler kazanırsınız:
-- Farklı ölçek ve kullanım durumları için **mimari desenler**
-- İşlevsellik ve sürdürülebilirliği dengeleyen **uygulama stratejileri**
-- Üretim dağıtımları için **güvenlik ve ölçeklenebilirlik** değerlendirmeleri
-- MCP sunucu geliştirme ve istemci entegrasyonu için **en iyi uygulamalar**
-- Birbirine bağlı AI destekli çözümler inşa etmek için **ekosistem odaklı düşünce**
-
-Bu örnekler topluca gösteriyor ki MCP sadece teorik bir çerçeve değil, karmaşık iş zorluklarına pratik çözümler sunan, olgun ve üretime hazır bir protokoldür. Basit otomasyon araçları veya gelişmiş çoklu ajan sistemleri inşa ediyor olun, burada gösterilen desenler ve yaklaşımlar kendi MCP projeleriniz için sağlam bir temel sağlar.
+Bu vakalar MCP'nin farklı kullanımlarını gösterir: dokümantasyon okuma,
+mevcut API'leri bağlama ve harici verileri değiştirebilecek çalışmaları koordine etme.
+Bu kalıpları üretime hazır olunduğunun sertifikası olarak değil, başlangıç noktası olarak kullanın.
+Seçilen protokol revizyonunu, SDK'yı, sağlayıcı davranışını ve yetkilendirmeyi
+her entegrasyonu çalıştırmayı planladığınız ortamda doğrulayın.
 
 ## Ek Kaynaklar
 
-- [Azure AI Seyahat Acenteleri GitHub Deposu](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Azure AI Travel Agents GitHub Deposu](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Azure DevOps MCP Aracı](https://github.com/microsoft/azure-devops-mcp)
 - [Playwright MCP Aracı](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP Sunucusu](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Kaydı — Ajan Entegrasyonunu Hızlandırma](https://github.com/mcp)
+- [Microsoft Docs MCP Server](https://github.com/MicrosoftDocs/mcp)
+- [GitHub MCP Registry — Ajan Tabanlı Entegrasyonu Hızlandırma](https://github.com/mcp)
 - [MCP Topluluk Örnekleri](https://github.com/microsoft/mcp)
 
-## Sonraki Adımlar
+## Anladıklarınızı kontrol edin
 
-- Önceki: [Modül 8: En İyi Uygulamalar](../08-BestPractices/README.md)
-- Sonraki: [Modül 10: AI İş Akışlarını Kolaylaştırma: AI Araç Seti ile MCP Sunucu Oluşturma](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Bir vaka seçin ve hangi uygulamanın çalışmayı koordine ettiğini, hangi
+işlemin MCP aracı olduğunu ve aracın hangi izne ihtiyaç duyduğunu açıklayın. Örneğin,
+dokümantasyon vakasında Python istemcisi salt okunur bir arama aracı çağırır;
+sunucu bir çalışma planını koordine etmez.
+
+## Sırada ne var
+
+- Önceki: [Modül 8: En iyi uygulamalar](../08-BestPractices/README.md)
+- Başlangıç: [Dokümantasyon arama](./docs-mcp/README.md)
+- Vakalardan sonra: [Modül 5: İleri konular](../05-AdvancedTopics/README.md)
+- Daha sonra yapılabilecek isteğe bağlı laboratuvar: [Modül 10: Yapay zekâ iş akışları](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

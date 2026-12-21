@@ -1,141 +1,189 @@
 # کلائنٹ بنانا
 
-کلائنٹ حسب ضرورت ایپلیکیشنز یا اسکرپٹس ہوتے ہیں جو MCP سرور سے براہ راست رابطہ کرتے ہیں تاکہ وسائل، ٹولز، اور پرامپٹس کی درخواست کی جا سکے۔ انسپکٹر ٹول کے ذریعہ جو سرور کے ساتھ گرافیکل انٹرفیس فراہم کرتا ہے کے برعکس، اپنا کلائنٹ لکھنے سے پروگراماتی اور خودکار تعاملات ممکن ہوتے ہیں۔ اس سے ڈیولپرز کو MCP کی صلاحیتوں کو اپنے کام کے بہاؤ میں شامل کرنے، کام کو خودکار بنانے، اور مخصوص ضروریات کے مطابق حسب ضرورت حل تیار کرنے کی اجازت ملتی ہے۔
+یہ سبق [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**سطح:** ابتدائی۔ **تخمینی وقت:** سیٹ اپ کے علاوہ 45–90 منٹ۔
+**پیشگی ضرورت:** [آپ کا پہلا سرور](../01-first-server/README.md).
+
+**سفر:** [پچھلا: پہلا سرور](../01-first-server/README.md) |
+[اگلا: LLM کے ساتھ کلائنٹ](../03-llm-client/README.md).
+
+کلائنٹس حسبِ ضرورت بنائی گئی ایپلی کیشنز یا اسکرپٹس ہوتے ہیں جو وسائل، ٹولز اور پرامپٹس کی درخواست کرنے کے لیے براہِ راست کسی MCP سرور سے رابطہ کرتے ہیں۔ انسپکٹر ٹول کے برعکس، جو سرور کے ساتھ تعامل کے لیے گرافیکل انٹرفیس فراہم کرتا ہے، اپنا کلائنٹ لکھنے سے آپ پروگرام کے ذریعے اور خودکار طور پر تعامل کر سکتے ہیں۔ اس سے ڈویلپرز MCP کی صلاحیتوں کو اپنے ورک فلو میں ضم کر سکتے ہیں، کام خودکار بنا سکتے ہیں، اور مخصوص ضروریات کے مطابق حسبِ ضرورت حل تیار کر سکتے ہیں۔
 
 ## جائزہ
 
-یہ سبق ماڈل کانٹیکسٹ پروٹوکول (MCP) ماحولیاتی نظام میں کلائنٹس کے تصور کا تعارف کراتا ہے۔ آپ سیکھیں گے کہ اپنا کلائنٹ کیسے لکھیں اور اسے MCP سرور سے کیسے جوڑیں۔
+یہ سبق ماڈل کانٹیکسٹ پروٹوکول میں کلائنٹس کے تصور کا تعارف کراتا ہے (MCP) ایکو سسٹم۔ آپ سیکھیں گے کہ اپنا کلائنٹ کیسے لکھیں اور اسے MCP سرور سے کیسے جوڑیں۔
 
 ## سیکھنے کے مقاصد
 
-اس سبق کے اختتام تک، آپ درج ذیل کر سکیں گے:
+اس سبق کے اختتام تک، آپ یہ کر سکیں گے:
 
-- سمجھنا کہ کلائنٹ کیا کر سکتا ہے۔
-- اپنا کلائنٹ لکھنا۔
-- کلائنٹ کو MCP سرور سے جوڑنا اور ٹیسٹ کرنا تاکہ اس بات کو یقینی بنایا جا سکے کہ وہ توقع کے مطابق کام کر رہا ہے۔
+- سمجھیں کہ کلائنٹ کیا کر سکتا ہے۔
+- اپنا کلائنٹ لکھیں۔
+- کلائنٹ کو MCP سرور سے جوڑیں اور جانچیں تاکہ یہ یقینی بنایا جا سکے کہ سرور حسبِ توقع کام کرتا ہے۔
 
-## کلائنٹ لکھنے میں کیا آتا ہے؟
+## کلائنٹ لکھنے کے لیے کیا درکار ہے؟
 
-کلائنٹ لکھنے کے لیے، آپ کو درج ذیل کرنے کی ضرورت ہوگی:
+کلائنٹ لکھنے کے لیے آپ کو یہ کام کرنے ہوں گے:
 
-- **درست لائبریریاں امپورٹ کریں**۔ آپ وہی لائبریری استعمال کریں گے جو پہلے استعمال کی تھی، بس مختلف کنسٹرکٹس کے ساتھ۔
-- **کلائنٹ کا ایک مثال بنائیں**۔ اس میں ایک کلائنٹ کی مثال بنانا اور منتخب کردہ ٹرانسپورٹ میتھڈ سے اسے جوڑنا شامل ہوگا۔
-- **یہ فیصلہ کریں کہ کون سے وسائل کی فہرست بنانی ہے**۔ آپ کے MCP سرور میں وسائل، ٹولز اور پرامپٹس شامل ہیں، آپ کو فیصلہ کرنا ہوگا کہ کونسی فہرست بنانی ہے۔
-- **کلائنٹ کو ہوسٹ ایپلیکیشن کے ساتھ ضم کریں**۔ جب آپ کو سرور کی صلاحیتوں کا پتہ چل جائے تو آپ کو اسے اپنی ہوسٹ ایپلیکیشن میں شامل کرنا ہوگا تاکہ اگر کوئی صارف کوئی پرامپٹ یا دوسرا کمانڈ ٹائپ کرے تو متعلقہ سرور کی خصوصیت چلائی جائے۔
+- **درست لائبریریاں درآمد کریں**. آپ پہلے جیسی ہی لائبریری استعمال کریں گے، بس مختلف کنسٹرکٹس کے ساتھ۔
+- **کلائنٹ کی ایک مثال بنائیں**. اس میں کلائنٹ کی ایک مثال بنانا اور اسے منتخب کردہ ٹرانسپورٹ طریقے سے جوڑنا شامل ہوگا۔
+- **فیصلہ کریں کہ کون سے وسائل کی فہرست بنانی ہے**. آپ کے MCP سرور میں وسائل، ٹولز اور پرامپٹس موجود ہیں؛ آپ کو طے کرنا ہوگا کہ ان میں سے کن کی فہرست بنانی ہے۔
+- **کلائنٹ کو میزبان ایپلیکیشن میں ضم کریں**. سرور کی صلاحیتیں جان لینے کے بعد، آپ کو اسے اپنی میزبان ایپلیکیشن میں ضم کرنا ہوگا تاکہ صارف کے پرامپٹ یا کوئی اور کمانڈ درج کرنے پر سرور کی متعلقہ خصوصیت چلائی جائے۔
 
-اب جب کہ ہم نے اعلی سطح پر سمجھ لیا ہے کہ ہمیں کیا کرنا ہے، آئیں اگلے حصے میں ایک مثال دیکھتے ہیں۔
+اب جب کہ ہم مجموعی طور پر سمجھ گئے ہیں کہ ہم کیا کرنے جا رہے ہیں، آئیے اگلی مثال دیکھتے ہیں۔
+
+### سب سے پہلے کون سی درخواست آتی ہے؟
+
+میں `2026-07-28` کوئی نہیں ہے `initialize` ہینڈشیک اور نہ ہی کوئی لازمی پہلی کال۔
+ہر درخواست میں اس کا پروٹوکول ورژن اور کلائنٹ کی صلاحیتیں شامل ہوتی ہیں `_meta`,
+لہٰذا یہ دونوں پہلی درخواستیں درست ہیں:
+
+| پہلی درخواست | کلائنٹ اسے کب منتخب کرتا ہے | سرور کیا لوٹاتا ہے |
+| --- | --- | --- |
+| `server/discover` | وہ کوئی اور کام کرنے سے پہلے معاون ورژنز اور سرور کی صلاحیتیں معلوم کرنا چاہتا ہے۔ | `supportedVersions`، صلاحیتیں اور سرور کی معلومات۔ |
+| `tools/list` (یا کوئی دوسری عام درخواست) | اسے پہلے ہی معلوم ہے کہ اسے کون سا ورژن چاہیے۔ | عام نتیجہ، یا `-32022` اگر ورژن غلط ہو تو معاون ورژنز کے ساتھ |
+
+سرورز کے لیے لازمی ہے کہ وہ نافذ کریں `server/discover`؛ کلائنٹس اسے کال کر سکتے ہیں۔ ذیل کی کئی
+مثالوں میں پہلے دریافت کیا جاتا ہے؛ یہ ان کلائنٹس کا انتخاب ہے،
+پروٹوکول کا اصول نہیں۔ `first-request-without-discovery` مرحلہ
+[3.17 وائر ٹرانسکرپٹ میں](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) یہ ثابت کرتا ہے کہ
+دوسری ترتیب ایک حقیقی سرور کے ساتھ بھی کام کرتی ہے۔
+
+مقامی کوڈ اور پراسیس کی اجازتوں کے ساتھ اختیاری مشق کے لیے، یہ آزمائیں:
+[Python stdio کوڈ تلاش کرنے کی مشق](./solution/python/code-lookup/README.md).
+یہ ایک عارضی ریپوزٹری استعمال کرتی ہے اور اس کے لیے ماڈل یا کلاؤڈ اکاؤنٹ درکار نہیں۔
 
 ### ایک مثال کلائنٹ
 
 آئیے اس مثال کلائنٹ کو دیکھتے ہیں:
 
-### ٹائپ اسکرپٹ
+### TypeScript
+
+یہ مکمل کلائنٹ یہاں سے چلتا ہے `solution/typescript` کے بعد `npm ci` اور `npm run build`:
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// پرامپٹس کی فہرست بنائیں
+// List prompts
 const prompts = await client.listPrompts();
 
-// ایک پرامپٹ حاصل کریں
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// وسائل کی فہرست بنائیں
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// ایک وسیلہ پڑھیں
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// ایک ٹول کال کریں
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-پچھلے کوڈ میں ہم نے:
-
-- لائبریریاں امپورٹ کیں
-- کلائنٹ کی ایک مثال بنائی اور stdio کو ٹرانسپورٹ کے طور پر استعمال کرتے ہوئے اسے جوڑا۔
-- پرامپٹس، وسائل اور ٹولز کی فہرست بنائی اور ان سب کو چلایا۔
-
-تو یہ رہا، ایک کلائنٹ جو MCP سرور سے بات کر سکتا ہے۔
-
-آئیں اگلے مشق حصے میں وقت لے کر ہر کوڈ کے ٹکڑے کو توڑ کر سمجھتے ہیں کہ کیا ہو رہا ہے۔
+چیک اِن کیے گئے کلائنٹ کا `for...in` لوپ وسائل کے ناموں کے بجائے وسائل کے اشاریے پرنٹ کرتا ہے۔
+اگر سرور کوئی ٹھوس وسائل فہرست نہ کرے تو یہ وسائل کے اشاریے پرنٹ نہیں کرتا؛
+ٹیمپلیٹس الگ فہرست کیے جاتے ہیں۔
 
 ## مشق: کلائنٹ لکھنا
 
-جیسا کہ اوپر کہا گیا، آئیے وقت لے کر کوڈ کی وضاحت کرتے ہیں، اور اگر چاہیں تو ساتھ ساتھ کوڈ بھی کریں۔
+جیسا کہ اوپر کہا گیا، آئیے کوڈ کی وضاحت تفصیل سے کرتے ہیں؛ چاہیں تو ساتھ ساتھ کوڈ بھی لکھیں۔
+ایک زبان منتخب کریں۔ درج ذیل کوڈ کے ٹکڑے ایک دوسرے پر مبنی ہیں؛ Python کے لیے،
+لسٹنگ اور انووکیشن کے کوڈ ٹکڑوں کو منسلک `async with`
+بلاک کے اندر، اس کے ختم ہونے سے پہلے رکھیں۔ منسلک حل میں مکمل فائلیں موجود ہیں۔
 
-### -1- لائبریریاں امپورٹ کرنا
+### -1- لائبریریاں درآمد کریں
 
-آئیے وہ لائبریریاں امپورٹ کریں جو ہمیں چاہیے، ہمیں کلائنٹ اور ہمارے منتخب کردہ ٹرانسپورٹ پروٹوکول stdio کا حوالہ درکار ہوگا۔ stdio ایک پروٹوکول ہے جو آپ کے لوکل مشین پر چلنے والی چیزوں کے لیے ہے۔ SSE ایک اور ٹرانسپورٹ پروٹوکول ہے جسے ہم آئندہ ابواب میں دکھائیں گے لیکن یہ آپ کا دوسرا آپشن ہے۔ ابھی کے لیے، ہم stdio کے ساتھ جاری رکھتے ہیں۔
+کلائنٹ اور ٹرانسپورٹ لائبریریاں درآمد کریں۔ **stdio**, کے ساتھ کلائنٹ ایک
+مقامی سرور چلاتا ہے اور اپنے معیاری ان پٹ اور آؤٹ پٹ کے ذریعے پیغامات کا تبادلہ کرتا ہے۔
+الگ میزبانی والے سرور کے لیے، دیکھیے
+[Streamable HTTP](../06-http-streaming/README.md)۔ پرانا HTTP+SSE
+ٹرانسپورٹ متروک ہے؛ نئی امپلیمینٹیشنز میں اسے استعمال نہ کریں۔
 
-#### ٹائپ اسکرپٹ
+#### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
-#### پائتھون
+#### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
-#### جاوا
+#### Java
 
-جاوا کے لیے، آپ ایک ایسا کلائنٹ بنائیں گے جو پچھلی مشق کے MCP سرور سے جُڑتا ہے۔ اسی Java Spring Boot پروجیکٹ کی ساخت استعمال کرتے ہوئے جیسا کہ [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) میں ہے، `src/main/java/com/microsoft/mcp/sample/client/` فولڈر میں ایک نئی Java کلاس `SDKClient` بنائیں اور درج ذیل امپورٹس شامل کریں:
+Java میں، آپ ایک ایسا کلائنٹ بنائیں گے جو پچھلی مشق کے MCP سرور سے جڑے۔ اسی Java Spring Boot پروجیکٹ کی ساخت استعمال کرتے ہوئے جو [MCP سرور کے ساتھ آغاز](../../../../03-GettingStarted/01-first-server/solution/java)میں ہے، ایک نئی Java کلاس بنائیں جس کا نام `SDKClient` ہو، `src/main/java/com/microsoft/mcp/sample/client/` فولڈر میں، اور درج ذیل امپورٹس شامل کریں:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
-#### رسٹ
+#### Rust
 
-آپ کو اپنی `Cargo.toml` فائل میں درج ذیل ڈیپنڈنسیز شامل کرنی ہوں گی۔
+آپ کو اپنے `Cargo.toml` فائل میں درج ذیل انحصارات شامل کرنے ہوں گے۔
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-اس کے بعد، آپ اپنی کلائنٹ کوڈ میں ضروری لائبریریاں امپورٹ کر سکتے ہیں۔
+اس کے بعد، آپ اپنے کلائنٹ کوڈ میں ضروری لائبریریاں درآمد کر سکتے ہیں۔
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-اب انسٹینشی ایشن کی طرف چلتے ہیں۔
+آئیے اب مثال بنانے کی طرف بڑھتے ہیں۔
 
-### -2- کلائنٹ اور ٹرانسپورٹ کو انسٹینشی ایٹ کرنا
+### -2- کلائنٹ اور ٹرانسپورٹ کی مثال بنانا
 
-ہمیں ٹرانسپورٹ کی ایک مثال اور اپنے کلائنٹ کی ایک مثال بنانی ہوگی:
+ہمیں ٹرانسپورٹ اور کلائنٹ کی مثالیں بنانی ہوں گی:
 
-#### ٹائپ اسکرپٹ
+#### TypeScript
+
+ریویژن کو واضح طور پر مقرر کریں۔ `connect()` یہ انجام دیتا ہے `server/discover`؛ جو سرور یہ ورژن فراہم نہیں کرتا وہ خاموشی سے پرانے ورژن پر جانے کے بجائے ناکام ہو جاتا ہے۔
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-پچھلے کوڈ میں ہم نے:
-
-- stdio ٹرانسپورٹ کی ایک مثال بنائی۔ نوٹ کریں کہ یہ کمانڈ اور دلیلیں مخصوص کرتا ہے تاکہ سرور کو تلاش کیا جا سکے اور شروع کیا جا سکے کیونکہ ہمیں کلائنٹ بناتے وقت یہ کرنا ہوگا۔
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- کلائنٹ کا ایک مثال بنایا گیا، جسے نام اور ورژن دیا گیا۔
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- کلائنٹ کو منتخب کردہ ٹرانسپورٹ سے جوڑا گیا۔
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
-#### پائتھون
+#### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# سٹیڈیو کنکشن کے لیے سرور کے پیرامیٹرز بنائیں
-server_params = StdioServerParameters(
-    command="mcp",  # قابلِ اجرا
-    args=["run", "server.py"],  # اختیاری کمانڈ لائن دلائل
-    env=None,  # اختیاری ماحول کے متغیرات
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # کنکشن کو ابتدائیہ بنائیں
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-پچھلے کوڈ میں ہم نے:
-
-- مطلوبہ لائبریریاں امپورٹ کیں
-- ایک سرور پیرامیٹرز آبجیکٹ بنایا کیونکہ ہم اسے سرور چلانے کے لیے استعمال کریں گے تاکہ ہم کلائنٹ کے ساتھ جڑ سکیں۔
-- ایک `run` میتھڈ ڈیفائن کی جو `stdio_client` کو کال کرتا ہے جو کلائنٹ سیشن شروع کرتا ہے۔
-- ایک انٹری پوائنٹ بنایا جہاں ہم `run` میتھڈ کو `asyncio.run` میں فراہم کرتے ہیں۔
+اس مثال میں، `StdioServerParameters` سرور پراسیس کی شناخت کرتا ہے۔
+`main` کلائنٹ کو جوڑتا ہے، دریافت کی درخواست بھیجتا ہے، جواب کی توثیق کرتا ہے،
+اور سرور کی بتائی ہوئی صلاحیتیں اختیار کرتا ہے۔ انٹری پوائنٹ چلتا ہے `main`
+کے ساتھ `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,32 +277,38 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 پچھلے کوڈ میں ہم نے:
 
-- مطلوبہ لائبریریاں امپورٹ کیں۔
-- stdio ٹرانسپورٹ بنایا اور `mcpClient` نامی کلائنٹ بنایا۔ اس کا استعمال MCP سرور پر فیچرز کی فہرست اور کال کے لیے ہوگا۔
+- ضروری لائبریریاں درآمد کیں۔
+- stdio ٹرانسپورٹ بنایا اور کلائنٹ بنایا `mcpClient`۔ بعد والے کو ہم MCP سرور کی خصوصیات فہرست کرنے اور چلانے کے لیے استعمال کریں گے۔
 
-نوٹ کریں، "Arguments" میں آپ *.csproj* فائل یا executable کو پوائنٹ کر سکتے ہیں۔
+یہ آرگیومنٹ ایک کمپائل شدہ سرور DLL کی طرف اشارہ کرتا ہے۔ کلائنٹ چلانے سے پہلے ساتھ والے
+[سرور پروجیکٹ](./solution/server/README.md) کو بلڈ کریں۔
 
-#### جاوا
+#### Java
 
 ```java
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,46 +320,48 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // آپ کا کلائنٹ منطقی یہاں جاتا ہے
+        // Your client logic goes here
     }
 }
 ```
 
 پچھلے کوڈ میں ہم نے:
 
-- ایک مین میتھڈ بنایا جو SSE ٹرانسپورٹ سیٹ اپ کرتا ہے جو `http://localhost:8080` کی طرف اشارہ کرتا ہے جہاں ہمارا MCP سرور چل رہا ہوگا۔
-- ایک کلائنٹ کلاس بنایا جو ٹرانسپورٹ کو کنسٹرکٹر پیرامیٹر کے طور پر لیتا ہے۔
-- `run` میتھڈ میں، ہم synchronous MCP کلائنٹ بناتے ہیں جو ٹرانسپورٹ استعمال کرتا ہے اور کنکشن کو انیشیلائز کرتا ہے۔
-- SSE (سرور بھیجے گئے ایونٹس) ٹرانسپورٹ استعمال کیا جو Java Spring Boot MCP سرورز کے ساتھ HTTP بیسڈ مواصلات کے لیے موزوں ہے۔
+- ایک مین میتھڈ بنایا جو Streamable HTTP ٹرانسپورٹ ترتیب دیتا ہے اور اس کا پتا `http://localhost:8080`ہے؛ یہ سرور کے ڈیفالٹ MCP اینڈپوائنٹ سے بات کرتا ہے، `/mcp`.
+- ایک کلائنٹ کلاس بنائی جو ٹرانسپورٹ کو کنسٹرکٹر پیرامیٹر کے طور پر لیتی ہے۔
+- آفیشل SDK کے `io.modelcontextprotocol.modern` پیکیج سے ہم وقتی کلائنٹ بنائیں اور دریافت کریں `2026-07-28`.
+- استعمال کریں `HttpClientMcpTransport` ہر درخواست کے لیے Streamable HTTP کے لیے، پرانی شروعات یا پروٹوکول سیشنز کے بغیر۔
 
-#### رسٹ
+#### Rust
 
-نوٹ کریں یہ رسٹ کلائنٹ فرض کرتا ہے کہ سرور اسی ڈائریکٹری میں ایک sibling پروجیکٹ ہے جس کا نام "calculator-server" ہے۔ نیچے دیا گیا کوڈ سرور کو شروع کرے گا اور اس سے جڑ جائے گا۔
+چیک اِن کیا گیا Rust کلائنٹ سرور کو یہاں سے شروع کرتا ہے `03-GettingStarted/01-first-server/solution/rust`۔ یہ دریافت کے لیے استعمال کرتا ہے `2026-07-28` کو، جو اس کا واحد ترجیحی ورژن ہے۔
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // فرض کریں کہ سرور ایک بہن پروجیکٹ ہے جس کا نام "calculator-server" ہے اور وہ اسی ڈائریکٹری میں ہے
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // کرنا ہے: ابتدائیہ کاری
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // کرنا ہے: آلات کی فہرست بنائیں
+    // TODO: List tools
 
-    // کرنا ہے: add ٹول کو دلائل کے ساتھ کال کریں = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
@@ -347,269 +370,196 @@ async fn main() -> Result<(), RmcpError> {
 
 ### -3- سرور کی خصوصیات کی فہرست بنانا
 
-اب ہمارے پاس ایک کلائنٹ ہے جو پروگرام چلنے پر جڑ سکتا ہے۔ تاہم، یہ اپنی خصوصیات کی فہرست نہیں بناتا، تو آئیں یہ کرتے ہیں:
+اب ہمارے پاس ایسا کلائنٹ ہے جو پروگرام چلانے پر جڑ سکتا ہے۔ تاہم، یہ حقیقتاً اپنی خصوصیات کی فہرست نہیں بناتا، تو آئیے اب ایسا کرتے ہیں:
 
-#### ٹائپ اسکرپٹ
+#### TypeScript
+
+سرور کی مشتہر کردہ خصوصیات کا معائنہ کریں:
 
 ```typescript
-// پرامپٹس کی فہرست
-const prompts = await client.listPrompts();
-
-// وسائل کی فہرست
-const resources = await client.listResources();
-
-// اوزاروں کی فہرست
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
-#### پائتھون
+#### Python
 
 ```python
-# دستیاب وسائل کی فہرست بنائیں
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# دستیاب آلات کی فہرست بنائیں
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-یہاں ہم دستیاب وسائل، `list_resources()` اور ٹولز، `list_tools` کی فہرست بناتے ہیں اور انھیں پرنٹ کرتے ہیں۔
+یہاں ہم دستیاب وسائل کی فہرست بناتے ہیں، `list_resources()` اور ٹولز کی، `list_tools` اور انہیں پرنٹ کرتے ہیں۔
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-اوپر ایک مثال ہے کہ ہم سرور پر موجود ٹولز کی فہرست کیسے بنا سکتے ہیں۔ ہر ٹول کا نام پرنٹ کرتے ہیں۔
+اوپر اس کی مثال ہے کہ ہم سرور پر ٹولز کی فہرست کیسے بنا سکتے ہیں۔ پھر ہم ہر ٹول کا نام پرنٹ کرتے ہیں۔
 
-#### جاوا
+#### Java
 
 ```java
-// آلات کی فہرست بنائیں اور نمائش کریں
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// آپ کنکشن کی تصدیق کے لیے سرور کو بھی پنگ کر سکتے ہیں
-client.ping();
 ```
 
 پچھلے کوڈ میں ہم نے:
 
-- `listTools()` کو کال کیا تاکہ MCP سرور سے تمام دستیاب ٹولز حاصل کیے جا سکیں۔
-- `ping()` استعمال کیا تاکہ سرور سے کنکشن کام کر رہا ہے یہ تصدیق کی جا سکے۔
-- `ListToolsResult` میں تمام ٹولز کی معلومات شامل ہوتی ہے جس میں ان کے نام، وضاحتیں، اور ان پٹ اسکیمے شامل ہیں۔
+- کال کیا `client.tools().list()` تاکہ سرور کے ٹولز حاصل کیے جا سکیں۔
+- موصول کیا `ListToolsResult` جس میں تمام ٹولز کی معلومات شامل ہیں، بشمول ان کے نام، وضاحتیں اور ان پٹ اسکیمے۔
 
-بہت خوب، اب ہم نے تمام خصوصیات کو حاصل کر لیا ہے۔ اب سوال یہ ہے کہ ہم انہیں کب استعمال کریں؟ یہ کلائنٹ بالکل سادہ ہے، یعنی ہمیں فیچرز کو واضح طور پر کال کرنا ہوگا جب ہم انہیں چاہتے ہیں۔ اگلے باب میں، ہم ایک زیادہ ترقی یافتہ کلائنٹ بنائیں گے جس کے پاس اپنا بڑا زبان ماڈل، LLM، ہوگا۔ ابھی کے لیے، دیکھتے ہیں کہ ہم سرور پر خصوصیات کو کیسے چلائیں:
+پروٹوکول اب اس کی وضاحت نہیں کرتا `ping`۔ جب آپ کو ورژن کی معاونت یا صلاحیتیں جانچنی ہوں تو کال کریں `server/discover`.
 
-#### رسٹ
+بہت خوب، اب ہم نے تمام خصوصیات حاصل کر لی ہیں۔ اب سوال یہ ہے کہ ہم انہیں کب استعمال کرتے ہیں؟ یہ کلائنٹ کافی سادہ ہے؛ سادگی سے مراد یہ ہے کہ جب ہمیں کوئی خصوصیت چاہیے ہو تو ہمیں اسے واضح طور پر کال کرنا ہوگا۔ اگلے باب میں ہم ایک زیادہ جدید کلائنٹ بنائیں گے جسے اپنے بڑے زبان کے ماڈل، یعنی LLM، تک رسائی حاصل ہوگی۔ فی الحال، آئیے دیکھتے ہیں کہ سرور کی خصوصیات کو کیسے استعمال کیا جا سکتا ہے:
 
-مین فنکشن میں، کلائنٹ کی انیشیلائزیشن کے بعد، ہم سرور کو انیشیلائز کر سکتے ہیں اور اس کی کچھ خصوصیات کی فہرست بنا سکتے ہیں۔
+#### Rust
+
+فنکشن میں، `main` کلائنٹ کو جوڑنے کے بعد، سرور کی معلومات پڑھیں اور اس کی کچھ خصوصیات کی فہرست بنائیں۔ کوئی `initialize` ہینڈشیک نہیں ہوتا؛ ہر درخواست میں اس کا اپنا پروٹوکول میٹاڈیٹا شامل ہوتا ہے۔
 
 ```rust
-// ابتدائیہ کریں
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// آلات کی فہرست بنائیں
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- خصوصیات کو چلانا
+### -4- خصوصیات چلانا
 
-خصوصیات کو چلانے کے لیے ہمیں یقینی بنانا ہوگا کہ ہم درست دلائل فراہم کریں اور کچھ معاملات میں جس چیز کو کال کر رہے ہیں اس کا نام بھی بتائیں۔
+خصوصیات چلانے کے لیے ہمیں یہ یقینی بنانا ہوگا کہ درست آرگیومنٹس فراہم کیے جائیں، اور بعض صورتوں میں اس خصوصیت کا نام بھی جسے ہم چلانا چاہتے ہیں۔
 
-#### ٹائپ اسکرپٹ
+#### TypeScript
+
+سلام پڑھیں، ریویو پرامپٹ حاصل کریں، اور جمع کرنے کا عمل چلائیں:
 
 ```typescript
-
-// ایک ذریعہ پڑھیں
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// ایک آلہ کو کال کریں
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// پرامپٹ کو کال کریں
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
 
-پچھلے کوڈ میں ہم نے:
-
-- ایک وسیلہ پڑھا، ہم `readResource()` کال کرتے ہیں اور `uri` مہیا کرتے ہیں۔ یہاں سرور کی طرف سے یہ ممکنہ طور پر کیسا لگتا ہے:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    ہمارا `uri` ویلیو `file://example.txt` سرور پر `file://{name}` سے میل کھاتا ہے۔ `example.txt` کو `name` کے ساتھ میپ کیا جائے گا۔
-
-- ایک ٹول کال کیا، ہم اسے اس کے `name` اور `arguments` کے ساتھ کال کرتے ہیں مثلاً:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- پرامپٹ حاصل کیا، `getPrompt()` کو `name` اور `arguments` کے ساتھ کال کیا۔ سرور کوڈ یوں دکھتا ہے:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    اور نتیجتاً آپ کا کلائنٹ کوڈ سرور کے اعلان کے مطابق یوں دکھتا ہے:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
-
-#### پائتھون
+#### Python
 
 ```python
-# ایک وسیلہ پڑھیں
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# ایک آلہ کال کریں
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
 پچھلے کوڈ میں ہم نے:
 
-- `greeting` نامی وسائل کو `read_resource` کے ذریعے کال کیا۔
-- `add` نامی ٹول کو `call_tool` کے ذریعے چلایا۔
+- ایک وسیلہ کال کیا جس کا نام ہے `greeting` استعمال کرتے ہوئے `read_resource`.
+- ایک ٹول چلایا جس کا نام ہے `add` استعمال کرتے ہوئے `call_tool`.
 
 #### .NET
 
-1. آئیے کچھ کوڈ شامل کریں جو ایک ٹول کال کرے:
+1. آئیے ٹول کال کرنے کے لیے کچھ کوڈ شامل کریں:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. نتیجہ پرنٹ کرنے کے لیے، یہ کوڈ استعمال کریں:
+1. نتیجہ پرنٹ کرنے کے لیے، اسے سنبھالنے والا کوڈ یہ ہے:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
-#### جاوا
+#### Java
 
 ```java
-// مختلف کیلکولیٹر ٹولز کو کال کریں
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
 پچھلے کوڈ میں ہم نے:
 
-- مختلف کیلکولیٹر ٹولز کو `callTool()` میتھڈ کے ذریعے `CallToolRequest` آبجیکٹس کے ساتھ کال کیا۔
-- ہر ٹول کال میں ٹول کا نام اور اس کے لیے درکار دلائل کا `Map` شامل ہے۔
-- سرور کے ٹولز مخصوص پیرامیٹر ناموں کی توقع کرتے ہیں (جیسے "a"، "b" ریاضیاتی عملیات کے لیے)۔
-- نتائج کو `CallToolResult` آبجیکٹس کی صورت میں واپس کیا جاتا ہے جن میں سرور کی طرف سے جواب ہوتا ہے۔
+- جدید SDK کے `client.tool(...).arguments(...).call()` بلڈر کا استعمال کرتے ہوئے کیلکولیٹر ٹولز کال کیے۔
+- ہر ٹول کال میں ٹول کا نام اور ایک `Map` آرگیومنٹس کا مجموعہ ہوتا ہے جو اس ٹول کے لیے درکار ہے۔
+- سرور ٹولز مخصوص پیرامیٹر ناموں کی توقع کرتے ہیں (مثلاً ریاضی کے عمل کے لیے "a"، "b").
+- نتائج `CallToolResult` آبجیکٹس کی صورت میں واپس کیے جاتے ہیں جن میں سرور کا جواب ہوتا ہے۔
 
-#### رسٹ
+#### Rust
 
 ```rust
-// آرجومنٹس = {"a": 3, "b": 2} کے ساتھ ایڈ ٹول کال کریں
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- کلائنٹ چلانا
+### -5- کلائنٹ چلائیں
 
-کلائنٹ چلانے کے لیے، ٹرمینل میں درج ذیل کمانڈ ٹائپ کریں:
+کلائنٹ چلانے کے لیے ٹرمینل میں درج ذیل کمانڈ ٹائپ کریں:
 
-#### ٹائپ اسکرپٹ
+#### TypeScript
 
-*package.json* میں "scripts" سیکشن میں درج ذیل انٹری شامل کریں:
-
-```json
-"client": "tsc && node build/client.js"
-```
+سے `solution/typescript`چلائیں:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
-#### پائتھون
+کلائنٹ اپنے ساتھ والے `build/index.js` سرور کو شروع کرتا ہے؛ سرور کے لیے الگ ٹرمینل کی ضرورت نہیں۔
 
-کلائنٹ کو درج ذیل کمانڈ سے کال کریں:
+#### Python
+
+سے `solution/python`اس کی
+[سیٹ اپ کی ہدایات](./solution/python/README.md)پر عمل کریں، پھر چلائیں:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+ساتھ والے [سرور پروجیکٹ](./solution/server/README.md)کو بلڈ کریں، پھر چلائیں
+سے کلائنٹ `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
-#### جاوا
+#### Java
 
-سب سے پہلے، یقینی بنائیں کہ آپ کا MCP سرور `http://localhost:8080` پر چل رہا ہے۔ پھر کلائنٹ چلائیں:
+پہلے یقینی بنائیں کہ آپ کا MCP سرور اس پتے پر چل رہا ہے `http://localhost:8080`۔ پھر کلائنٹ چلائیں:
 
 ```bash
-# اپنا منصوبہ بنائیں
+# Build you project
 ./mvnw clean compile
 
-# کلائنٹ چلائیں
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-آپ مکمل کلائنٹ پروجیکٹ بھی چلا سکتے ہیں جو حل فولڈر `03-GettingStarted\02-client\solution\java` میں موجود ہے:
+متبادل طور پر، آپ حل والے فولڈر میں فراہم کردہ مکمل کلائنٹ پروجیکٹ چلا سکتے ہیں `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# حل کی ڈائریکٹری پر جائیں
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# JAR بنائیں اور چلائیں
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-#### رسٹ
+#### Rust
+
+سے `solution/rust`اس
+[Rust سیٹ اپ گائیڈ](./solution/rust/README.md)پر عمل کریں، پھر چلائیں:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## اسائنمنٹ
 
-اس اسائنمنٹ میں، آپ نے جو کچھ کلائنٹ بنانے میں سیکھا ہے اسے استعمال کریں گے لیکن اپنا کلائنٹ بنائیں گے۔
+اس اسائنمنٹ میں، آپ کلائنٹ بنانے میں سیکھی ہوئی باتیں استعمال کرتے ہوئے اپنا کلائنٹ بنائیں گے۔
 
-یہاں ایک سرور ہے جسے آپ استعمال کر سکتے ہیں جو آپ کو اپنے کلائنٹ کوڈ کے ذریعے کال کرنا ہوگا، دیکھیں کہ کیا آپ سرور میں مزید خصوصیات شامل کر سکتے ہیں تاکہ یہ مزید دلچسپ ہو جائے۔
+یہاں ایک سرور ہے جسے آپ کو اپنے کلائنٹ کوڈ کے ذریعے کال کرنا ہے۔ دیکھیں کہ کیا آپ اسے مزید دلچسپ بنانے کے لیے سرور میں مزید خصوصیات شامل کر سکتے ہیں۔
 
-### ٹائپ اسکرپٹ
+### TypeScript
+
+اسائنمنٹ کے لیے اس موجودہ سرور کو استعمال کریں۔ ایک اور ٹول شامل کریں، پھر مقررہ ورژن والے کلائنٹ میں اسے کال کرنے کی صلاحیت شامل کریں:
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// ایک MCP سرور بنائیں
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// ایک اضافی آلہ شامل کریں
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// ایک متحرک خیرمقدم وسیلہ شامل کریں
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// stdin پر پیغامات وصول کرنا شروع کریں اور stdout پر پیغامات بھیجیں
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-### پائتھون
+### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# ایک MCP سرور بنائیں
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# ایک اضافتی آلہ شامل کریں
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# ایک متحرک خوش آمدیدی وسیلہ شامل کریں
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,137 +727,100 @@ public static class CalculatorTool
 }
 ```
 
-اس پروجیکٹ کو دیکھیں تاکہ یہ معلوم ہو کہ آپ [پرامپٹس اور وسائل](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs) کیسے شامل کر سکتے ہیں۔
+پرامپٹس شامل کرنے کی ہدایات کے لیے آفیشل مثالیں دیکھیں [پرامپٹس](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) اور [وسائل](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-اس لنک کو بھی چیک کریں کہ آپ [پرامپٹس اور وسائل کو کیسے کال کر سکتے ہیں](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/)۔
+یہ بھی دیکھیں کہ اسے چلانے کا طریقہ [پرامپٹس اور وسائل](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
-### رسٹ
+### Rust
 
-[پچھلے حصے](../../../../03-GettingStarted/01-first-server) میں، آپ نے سیکھا کہ رسٹ کے ساتھ ایک سادہ MCP سرور کیسے بنایا جاتا ہے۔ آپ اس پر مزید تعمیر کر سکتے ہیں یا اس لنک پر مزید رسٹ بیسڈ MCP سرور مثالیں دیکھ سکتے ہیں: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+میں [پچھلے حصے](../../../../03-GettingStarted/01-first-server)میں، آپ نے Rust کے ساتھ ایک سادہ MCP سرور بنانا سیکھا۔ آپ اسی پر کام جاری رکھ سکتے ہیں یا Rust پر مبنی MCP سرور کی مزید مثالوں کے لیے یہ لنک دیکھ سکتے ہیں: [MCP سرور کی مثالیں](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## حل
 
-**حل فولڈر** مکمل، چلانے کے لیے تیار کلائنٹ امپلیمینٹیشنز پر مشتمل ہے جو اس ٹیوٹوریل میں شامل تمام تصورات کو ظاہر کرتی ہیں۔ ہر حل میں کلائنٹ اور سرور دونوں کے کوڈ الگ، خود مختار پروجیکٹس میں منظم ہیں۔
+یہ **حل والا فولڈر** زبان کے لحاظ سے کلائنٹس رکھتا ہے۔ کچھ مقامی
+سرور چلاتے ہیں، جبکہ Java کلائنٹ الگ سے چلنے والے سرور سے جڑتا ہے۔
+صلاحیتیں اور سیٹ اپ مختلف ہیں؛ اپنی زبان کے لیے README پر عمل کریں۔
 
 ### 📁 حل کی ساخت
 
-حل کی ڈائریکٹری پروگرامنگ زبان کی بنیاد پر منظم ہے:
-
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+زبان منتخب کرنے کے لیے [حلوں کی فہرست](./solution/README.md)ملاحظہ کریں۔ ہر حل
+کی اپنی پروجیکٹ فائلیں اور سیٹ اپ گائیڈ ہیں۔ `solution/server` ڈائریکٹری
+میں ایک اضافی .NET سرور موجود ہے۔
 
 ### 🚀 ہر حل میں کیا شامل ہے
 
-ہر زبان کے مخصوص حل میں شامل ہے:
-
-- **مکمل کلائنٹ امپلیمینٹیشن** جس میں ٹیوٹوریل کی تمام خصوصیات شامل ہیں
-- **کام کرنے والا پروجیکٹ سٹرکچر** مناسب ڈیپنڈنسیز اور ترتیبات کے ساتھ
-- **بلڈ اور رن اسکرپٹس** آسان سیٹ اپ اور عمل درآمد کے لیے
-- **تفصیلی README** مخصوص زبان کی ہدایات کے ساتھ
-- **ایرر ہینڈلنگ** اور نتائج کی پروسیسنگ کی مثالیں
+ہر زبان کے مخصوص حل میں ایک پروجیکٹ یا اسکرپٹ اور ایک README شامل ہے
+جس میں سیٹ اپ اور چلانے کی ہدایات ہیں۔
 
 ### 📖 حل استعمال کرنا
 
-1. **اپنی پسندیدہ زبان کے فولڈر میں جائیں**:
+انحصارات انسٹال کرنے، بلڈ کرنے اور چلانے کے لیے منتخب زبان کی README پر عمل کریں
+— کلائنٹ۔ **TypeScript کی مثال کا آؤٹ پٹ** میں ایک پرامپٹ آبجیکٹ اور سلام شامل ہے
+ٹیمپلیٹ، وسائل کا متن اور ٹول کا نتیجہ۔ مثال کے طور پر:
 
-   ```bash
-   cd solution/typescript/    # ٹائپ اسکرپٹ کے لیے
-   cd solution/java/          # جاوا کے لیے
-   cd solution/python/        # پائتھن کے لیے
-   cd solution/dotnet/        # .NET کے لیے
-   ```
-
-2. **ہر فولڈر میں README کی ہدایات پر عمل کریں**:
-   - ڈیپنڈنسیز انسٹال کرنا
-   - پروجیکٹ بنانا
-   - کلائنٹ چلانا
-
-3. **نمونہ آؤٹ پٹ** جو آپ کو دیکھنی چاہیے:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
 مکمل دستاویزات اور مرحلہ وار ہدایات کے لیے دیکھیں: **[📖 حل کی دستاویزات](./solution/README.md)**
 
 ## 🎯 مکمل مثالیں
 
-ہم نے اس ٹیوٹوریل میں شامل تمام پروگرامنگ زبانوں کے لیے مکمل، کام کرنے والے کلائنٹ امپلیمینٹیشن مہیا کیے ہیں۔ یہ مثالیں اوپر بیان کردہ مکمل فنکشنالٹی دکھاتی ہیں اور آپ کے اپنے پروجیکٹس کے حوالے یا نقطہ آغاز کے طور پر استعمال کی جا سکتی ہیں۔
+یہ خودمختار مثالیں کلائنٹ کے مختلف آپریشنز دکھاتی ہیں۔ یہ
+سب ایک جیسی خصوصیات نافذ نہیں کرتیں اور نہ ہی ایک جیسا ٹرانسپورٹ استعمال کرتی ہیں۔
 
 ### دستیاب مکمل مثالیں
 
-| زبان | فائل | وضاحت |
+| زبان | فائل | تفصیل |
 |----------|------|-------------|
-| **جاوا** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | SSE ٹرانسپورٹ کے ساتھ مکمل جاوا کلائنٹ، مکمل ایرر ہینڈلنگ کے ساتھ |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | stdio ٹرانسپورٹ کا استعمال کرنے والا مکمل C# کلائنٹ، خودکار سرور اسٹارٹ اپ کے ساتھ |
-| **ٹائپ اسکرپٹ** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | مکمل ٹائپ اسکرپٹ کلائنٹ، MCP پروٹوکول کی مکمل حمایت کے ساتھ |
-| **پائتھون** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | async/await پیٹرنز کے ساتھ مکمل پائتھون کلائنٹ |
-| **رسٹ** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Tokio کا استعمال کرتے ہوئے async آپریشنز کا مکمل رسٹ کلائنٹ |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Streamable HTTP استعمال کرنے والا Java کلائنٹ |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | مکمل C# stdio ٹرانسپورٹ استعمال کرنے والا کلائنٹ، جس میں سرور خودکار طور پر شروع ہوتا ہے |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | ٹولز، ایک وسیلے اور ایک پرامپٹ دکھانے والا TypeScript کلائنٹ |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | ایسنک Python کلائنٹ، جو دستیاب ہر ٹول کی فہرست بنانے کے لیے صفحہ بندی کے کرسرز کی پیروی کرتا ہے |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | ایسنک آپریشنز کے لیے Tokio استعمال کرنے والا موجودہ Rust کلائنٹ |
 
-ہر مکمل مثال میں شامل ہے:
+**اس کی جگہ کیا آیا:** دہرا Rust اندراج ہٹا دیا گیا کیونکہ اس میں
+پرانا لائف سائیکل اور ایک غیر موجود ہمسایہ سرور پاتھ استعمال ہوا تھا۔ قابلِ اجرا
+[Rust حل](./solution/rust/README.md)استعمال کریں، جو جدید دریافت کا انتخاب کرتا ہے۔
+ہٹائے گئے ہینڈشیک کے لیے [2026-07-28 کی تبدیلیوں کی فہرست](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+دیکھیں۔
 
-- ✅ **کنکشن کی اسٹیبلشمنٹ** اور ایرر ہینڈلنگ
-- ✅ **سرور دریافت** (جہاں قابل اطلاق ہو، ٹولز، وسائل، پرامپٹس)
-- ✅ **کیلکولیٹر آپریشنز** (جمع، تفریق، ضرب، تقسیم، مدد)
-- ✅ **نتائج کی پروسیسنگ** اور منظم آؤٹ پٹ
-- ✅ **مکمل ایرر ہینڈلنگ**
+### مکمل مثالوں کے ساتھ آغاز
 
-- ✅ **صاف، دستاویزی کوڈ** مرحلہ وار تبصروں کے ساتھ
+1. **اپنی پسندیدہ زبان منتخب کریں** اوپر دی گئی جدول سے
+2. **مکمل مثال کی فائل کا جائزہ لیں** تاکہ مکمل نفاذ سمجھ سکیں
+3. **مثال چلائیں** استعمال کرتے ہوئے [`complete_examples.md`](./complete_examples.md)
+   یا Rust حل کی رہنما دستاویز کے مطابق
+4. **ترمیم کریں اور وسعت دیں** اپنے مخصوص استعمال کے لیے مثال کو
 
-### مکمل مثالوں کے ساتھ شروع کرنا
-
-1. اوپر دی گئی جدول سے **اپنی پسندیدہ زبان منتخب کریں**
-2. **مکمل مثال فائل کا جائزہ لیں** تاکہ پوری عمل درآمد کو سمجھ سکیں
-3. [`complete_examples.md`](./complete_examples.md) میں دی گئی ہدایات کے مطابق **مثال چلائیں**
-4. اپنی مخصوص استعمال کے لیے **مثال میں ترمیم کریں اور اسے بڑھائیں**
-
-ان مثالوں کو چلانے اور حسب ضرورت بنانے کے بارے میں تفصیلی دستاویز کے لیے دیکھیں: **[📖 مکمل مثالوں کی دستاویزات](./complete_examples.md)**
+ان مثالوں کو چلانے اور حسبِ ضرورت ڈھالنے کی تفصیلی دستاویزات کے لیے دیکھیں: **[📖 مکمل مثالوں کی دستاویزات](./complete_examples.md)**
 
 ### 💡 حل بمقابلہ مکمل مثالیں
 
-| **حل فولڈر** | **مکمل مثالیں** |
+| **حل کا فولڈر** | **مکمل مثالیں** |
 |--------------------|--------------------- |
-| مکمل پروجیکٹ کا ڈھانچہ بلڈ فائلوں کے ساتھ | ایک فائل میں عمل درآمد |
-| انحصار کے ساتھ چلانے کے لیے تیار | مرکزی کوڈ مثالیں |
-| پیداوار جیسا سیٹ اپ | تعلیمی حوالہ |
-| زبان مخصوص ٹولنگ | زبانوں کے مابین موازنہ |
+| بلڈ فائلوں سمیت پورے پروجیکٹ کا ڈھانچہ | ایک فائل پر مشتمل نفاذ |
+| انحصارات کے ساتھ چلانے کے لیے تیار | مخصوص کوڈ مثالیں |
+| زبان کے مطابق پروجیکٹ | تعلیمی حوالہ |
+| زبان کے مطابق ٹولنگ | مختلف زبانوں کا تقابل |
 
-دونوں طریقے قیمتی ہیں - مکمل پروجیکٹس کے لیے **حل فولڈر** استعمال کریں اور سیکھنے اور حوالہ کے لیے **مکمل مثالیں** استعمال کریں۔
+دونوں طریقے مفید ہیں—استعمال کریں **حل کا فولڈر** مکمل پروجیکٹس کے لیے اور **مکمل مثالیں** سیکھنے اور حوالے کے لیے۔
 
 ## اہم نکات
 
-اس باب کے کلیدی نکات کلائنٹس کے بارے میں درج ذیل ہیں:
+اس باب میں کلائنٹس کے بارے میں اہم نکات یہ ہیں:
 
-- سرور پر خصوصیات دریافت کرنے اور ان کو چلانے دونوں کے لیے استعمال ہو سکتے ہیں۔
-- خود کو شروع کرتے ہوئے سرور شروع کر سکتے ہیں (جیسے اس باب میں) لیکن کلائنٹس چلتے ہوئے سرورز سے بھی جڑ سکتے ہیں۔
-- سرور کی صلاحیتوں کو جانچنے کا بہترین طریقہ ہیں، جیسے پچھلے باب میں Inspector کے متبادل کے طور پر بیان کیا گیا تھا۔
+- سرور کی خصوصیات دریافت کرنے اور انہیں استعمال کرنے، دونوں کے لیے استعمال کیے جا سکتے ہیں۔
+- اپنے شروع ہونے کے ساتھ سرور بھی شروع کر سکتے ہیں (جیسا کہ اس باب میں ہے) لیکن کلائنٹس پہلے سے چل رہے سرورز سے بھی جڑ سکتے ہیں۔
+- سرور کی صلاحیتوں کو جانچنے کا یہ ایک بہترین طریقہ ہے، اور اس کے ساتھ Inspector جیسے متبادل بھی موجود ہیں، جیسا کہ پچھلے باب میں بیان کیا گیا تھا۔
+
+## اپنی سمجھ کو جانچیں
+
+کسی ٹول کو کال کرنے سے پہلے ٹولز کی فہرست کیوں دیکھیں؟ فہرست کلائنٹ کو بتاتی ہے کہ کون سے ٹولز
+دستیاب ہیں اور ہر ٹول کو کس قسم کی اِن پٹ درکار ہے۔
 
 ## اضافی وسائل
 
@@ -897,16 +828,16 @@ solution/
 
 ## نمونے
 
-- [جاوا کیلکولیٹر](../samples/java/calculator/README.md)
+- [Java کیلکولیٹر](../samples/java/calculator/README.md)
 - [.NET کیلکولیٹر](../../../../03-GettingStarted/samples/csharp)
-- [جاوا اسکرپٹ کیلکولیٹر](../samples/javascript/README.md)
-- [ٹائپ اسکرپٹ کیلکولیٹر](../samples/typescript/README.md)
-- [پائتھون کیلکولیٹر](../../../../03-GettingStarted/samples/python)
-- [رسٹ کیلکولیٹر](../../../../03-GettingStarted/samples/rust)
+- [JavaScript کیلکولیٹر](../samples/javascript/README.md)
+- [TypeScript کیلکولیٹر](../samples/typescript/README.md)
+- [Python کیلکولیٹر](../../../../03-GettingStarted/samples/python)
+- [Rust کیلکولیٹر](../../../../03-GettingStarted/samples/rust)
 
 ## آگے کیا ہے
 
-- اگلا: [ایک LLM کے ساتھ کلائنٹ بنانا](../03-llm-client/README.md)
+- اگلا: [LLM کے ساتھ کلائنٹ بنانا](../03-llm-client/README.md)
 
 ---
 

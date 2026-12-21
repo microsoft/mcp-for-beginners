@@ -1,174 +1,204 @@
-# Kuweka Programu ya Spring AI MCP kwenye Azure Container Apps
+# Panga uwekaji wa MCP unaolindwa na OAuth ukitumia Azure
 
-> [!WARNING]
-> Huu mchanganyiko wa seva ya idhini/rasilimali umetengenezwa kwa ajili ya kujifunza na
-> matumizi ya maendeleo/mtihani. Mifumo ya uzalishaji inapaswa kutumia mtoa utambulisho wa kipekee,
-> funguo za kusaini zinazodumu, na nyaraka zilizohifadhiwa katika duka la siri lililotawala.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps huendesha kontena; Azure API Management (APIM) ndiyo
+lango lililo mbele ya endpoint yake ya MCP.
 
- ([Kuhifadhi seva za Spring AI MCP kwa OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Mchoro: Seva ya Spring AI MCP iliyohifadhiwa na Spring Authorization Server. Seva hutuma tokeni za kupata kwa wateja na kuzikagua kwenye maombi yanayoingia (chanzo: Spring blog) ([Kuhifadhi seva za Spring AI MCP kwa OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Ili kuweka seva ya Spring MCP, jenga kama kontena na tumia Azure Container Apps na ingizo la nje. Kwa mfano, ukitumia Azure CLI unaweza kuendesha:
+**Hatua ya 5 · Mahiri · Inakadiriwa dakika 60–120**, bila kujumuisha usanidi, upakuaji,
+na utoaji wa rasilimali za wingu. Kamilisha kwanza [usalama wa Moduli 02](../../02-Security/README.md),
+somo la [OAuth ya ndani](README.md), na [Moduli 09](../../09-CaseStudy/README.md).
+APIM ni lango linaloweza kuthibitisha utambulisho na kuelekeza maombi kabla hayajafika
+kwenye mfumo wako wa nyuma; haichukui nafasi ya ukaguzi wa uidhinishaji wa mfumo huo.
+Ushirikishaji wa rasilimali kati ya asili tofauti (CORS) hudhibiti asili za kivinjari ambazo zinaweza kusoma
+majibu; si mbadala wa uidhinishaji.
+OpenID Connect (OIDC) ni safu ya utambulisho iliyojengwa juu ya OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Kiambatisho hiki ni orodha hakiki ya usanifu wa uwekaji, si Azure
+> utaratibu wa uwekaji uliojaribiwa. Onyesho la ndani lisilobadilishwa haliko
+> tayari kwa ufikiaji wa umma. Hakuna Container App, sera ya APIM, utambulisho wa nje
+> wa mtoa huduma au vitambulisho vya wingu vilivyojaribiwa katika majaribio ya ndani.
 
-Hii hutengeneza Container App inayopatikana kwa umma na HTTPS imewezeshwa (Azure hutuma cheti cha bure cha TLS kwa kikoa cha chaguo `*.azurecontainerapps.io` ([Majina ya kikoa maalum na vyeti vinavyosimamiwa vya bure katika Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Matokeo ya amri yanajumuisha FQDN ya programu (kwa mfano `my-mcp-app.eastus.azurecontainerapps.io`), ambayo huwa msingi wa **URL ya mtumaji**. Hakikisha ingizo la HTTP limewezeshwa (kama ilivyo hapo juu) ili APIM iweze kufikia programu. Katika mpangilio wa majaribio/maendeleo, tumia chaguo `--ingress external` (au uambatane na kikoa maalum chenye TLS kulingana na [nyaraka za Microsoft](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Majina ya kikoa maalum na vyeti vinavyosimamiwa vya bure katika Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Hifadhi mali yoyote nyeti (kama siri za mteja za OAuth) katika vifaa vya siri vya Container Apps au Azure Key Vault, na ziweke kwenye kontena kama vigezo vya mazingira.
+## Mambo utakayojifunza
 
-## Kusanidi Spring Authorization Server
+- Tambua rasilimali ya MCP inayopatikana kwa umma na mtoaji wa seva ya uidhinishaji.
+- Eleza ukaguzi unaohitajika kwenye lango na mfumo wa nyuma.
+- Panga majaribio ya kukubalika kabla ya kusema kuwa usambazaji uko tayari kwa uzalishaji.
 
-Katika msimbo wa programu yako ya Spring Boot, jumuisha watangulizi wa Spring Authorization Server na Resource Server. Sanidi `RegisteredClient` (kwa ajili ya ruzuku ya `client_credentials` katika maendeleo/mtihani) na chanzo cha funguo za JWT. Kwa mfano, katika `application.properties` unaweza kuweka:
+## Matoleo lengwa na chanzo kilichojaribiwa
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Kipengele | Lengo |
+|---|---|
+| Vipimo vya MCP | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Tazama [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js ya Inspector | 26.14.0 |
 
-Wezesha Authorization Server na Resource Server kwa kufafanua mnyororo wa filteri za usalama. Kwa mfano:
+Anza na [usanidi wa ndani na maagizo ya Inspector](README.md). Kwa kweli,
+utekelezaji, badala ya mfano wa pili wa usanidi, ndio rejeleo:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) husajili
+  zana ya salamu na orodha za kuruhusu za Host ya loopback/orodha za kuruhusu za Origin.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  hutenganisha vichujio vya seva ya uidhinishaji na seva ya rasilimali, huchapisha
+  metadata ya rasilimali iliyolindwa, na huthibitisha mtoaji, hadhira ya rasilimali na upeo.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) hufafanua
+  mtoaji wa ndani, rasilimali na mlango.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  hujaribu utoaji wa tokeni za ndani, metadata, simu za MCP zilizothibitishwa na
+  hali za kukataa usafirishaji.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  hukagua usanidi wa mteja na hukataa watoaji na hadhira zisizo sahihi za JWT.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Wezesha sehemu za seva ya Uidhinishaji
-            .apply(authzServer.and())
-            // Wezesha seva ya Rasilimali (hakiki JWT kwenye maombi yanayoingia)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Zima CSRF (seva ya MCP si ya kivinjari)
-            .csrf(csrf -> csrf.disable())
-            // Ruhusu CORS kwa zana za majaribio za wateja
-            .cors(withDefaults());
-        return http.build();
-    }
+Majaribio hayo hayathibitishi kwamba lango huhifadhi tabia ileile.
+Zoezi hili halitoi sera ya APIM inayoweza kutumwa.
 
-    // Eleza mteja wa kumbukumbu ya ndani (RegisteredClient) na chanzo cha JWK:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Chagua rasilimali ya umma na mtoaji
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Tengeneza funguo za RSA (kwa maendelezo/majibu, tengeneza upya wakati wa kuanzisha)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Mtoa **tokeni** hubainisha seva ya uidhinishaji inayosaini tokeni.
+Hadhira **ya rasilimali** hubainisha API ambayo tokeni inaweza kufikia. Kitambulisho cha mteja
+hubainisha programu inayoita; si hadhira ya rasilimali ya MCP.
 
-Mpangilio huu utaonyesha vituo vya msingi vya OAuth2: `/oauth2/token` kwa tokeni na `/oauth2/jwks` kwa Seti ya Funguo za Wavulana wa JSON. (Kwa kawaida, Spring `AuthorizationServerSettings` huoanisha `/oauth2/token` na `/oauth2/jwks` ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Seva itatuma tokeni za upatikanaji za JWT zilizosainiwa na funguo za RSA zilizo hapo juu, na kuchapisha funguo zake za umma katika `https://<your-app>:/oauth2/jwks`.
+Kwa mfano, zifuatazo ni vishikilia nafasi vya usanifu, si endpoint zilizowekwa:
 
-**Wezesha kugundua OpenID Connect:** Ili APIM ipate mtumaji na JWKS moja kwa moja, wezesha kiungo cha usanidi cha mtoa huduma wa OIDC kwa kuongeza `.oidc(Customizer.withDefaults())` katika usanidi wako wa usalama ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Kwa mfano:
+| Mpangilio | Mfano | Makubaliano yanayohitajika |
+|---|---|---|
+| Rasilimali ya MCP ya umma | `https://mcp.example.com/mcp` | ya mteja `resource` kigezo, hadhira ya JWT, ukaguzi wa hadhira ya APIM na ukaguzi wa hadhira wa mfumo wa nyuma |
+| Mtoaji wa seva ya uidhinishaji | `https://login.example.com/tenant` | Metadata ya mtoa huduma, mtoaji wa JWT, uaminifu wa APIM na uaminifu wa mfumo wa nyuma |
+| Ruhusa inayohitajika | `mcp.access` | Ruhusa za tokeni na sheria za uidhinishaji za lango zote mbili na/mfumo wa nyuma |
+| Metadata ya rasilimali iliyolindwa | URL ya HTTPS ya umma inayotangazwa na changamoto ya MCP | Sehemu ya metadata `resource` ndiyo rasilimali ya MCP ya umma; `authorization_servers` hutaja mtoaji anayeaminika |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– inaruhusu /.well-known/openid-configuration
-```
+Tumia URI ya rasilimali ya MCP ya umma kama audience hata APIM inapofikia jina tofauti la mpangishaji wa backend ya faragha.
+Hakikisha thamani hizi zinafanana badala ya
+kudhoofisha uthibitishaji ili kukubali kitambulisho cha mteja au tokeni ya API nyingine isiyohusiana.
 
-Hii itaonyesha `/.well-known/openid-configuration`, ambayo APIM inaweza kutumia kwa metadata. Mwishowe, unaweza kutaka kubinafsisha dai la hadhira ya JWT ili ukaguzi wa APIM wa `<audiences>` upite. Kwa mfano, ongeza mabadiliko ya tokeni:
+Sampuli hutumia grant ya client-credentials ya ndani, sajili ya wateja iliyo kwenye kumbukumbu
+na funguo za kusaini zinazozalishwa wakati wa kuanzisha programu. Kubadilisha `DEMO_OAUTH_ISSUER` au
+`DEMO_OAUTH_RESOURCE` hubadilisha anwani za onyesho; haiunganishi na mtoa huduma wa nje wa
+utambulisho, haihifadhi funguo au kusanidi uaminifu wa mazingira ya uzalishaji.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Weka hadhira maalum (km. kitambulisho cha mteja au kitambulisho cha API)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Kwa matumizi ya uzalishaji, tekeleza na uthibitishe ujumuishaji mahususi wa seva ya uidhinishaji
+wenye mzunguko endelevu wa funguo na usimamizi wa vitambulisho kabla ya
+kuiweka kwenye matumizi. Wateja wasilianifu wanahitaji mtiririko wa msimbo wa uidhinishaji wa OAuth 2.1 wenye
+PKCE, uthibitishaji wa mtoaji wa jibu la uidhinishaji, na masharti ya sasa ya usajili wa mteja,
+ukipendelea CIMD badala ya DCR iliyoacha kutumika. Onyesho la ndani la mashine-kwa-mashine
+halitekelezi mitiririko hiyo wasilianifu. Fuata
+[masharti ya sasa ya uidhinishaji wa MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Hii inahakikisha tokeni zinapeleka `"aud": ["mcp-client"]`, inayolingana na ID ya mteja au upeo unaotarajiwa na APIM.
+## Andaa mpaka wa programu ya kontena
 
-## Kutoa Vituo vya Tokeni na JWKS
+Tumia programu ya kontena inayojitegemea kwa seva hii maalum ya Java. Kuhosti kontena
+hakuongezi wala kuboresha uidhinishaji wa MCP kiotomatiki.
 
-Baada ya kuweka, **URL ya mtumaji** wa programu yako itakuwa `https://<app-fqdn>`, kwa mfano, `https://my-mcp-app.eastus.azurecontainerapps.io`. Vituo vyake vya OAuth2 ni:
+1. Jenga na uthibitishe mradi ndani ya kifaa kwa kutumia [README](README.md), kisha
+   jenga [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) katika mazingira yenye Docker. Uendeshaji wa kontena
+   haujashughulikiwa na majaribio ya Maven ya ndani.
+2. Panga mlango lengwa wa ingress kuwa **8081**, unaolingana na sampuli hii. Chaguo-msingi lake
+   `SERVER_ADDRESS=127.0.0.1` haliwezi kufikiwa kupitia usambazaji wa milango ya kontena.
+   Kufunga ndani ya kontena kwa kutumia `SERVER_ADDRESS=0.0.0.0` ni muhimu kwa
+   ingress lakini hakufanyi programu iwe tayari kutumiwa na umma.
+3. Hifadhi kithibitishaji cha kichwa cha SDK. Badilisha orodha zake za kuruhusu za matumizi ya ndani pekee kwa
+   thamani za backend zilizokaguliwa na zilizoainishwa wazi/za Host za gateway na Origins za kivinjari zilizoidhinishwa
+   kwa topolojia iliyochaguliwa. Usiondoe uthibitishaji au kutumia
+   wildcards zisizo na vizuizi ili kufanya uelekezaji ufanye kazi. Amini vichwa vilivyopitishwa pekee kutoka kwa
+   gateway unayoidhibiti.
+4. Pendelea backend ya faragha inayoweza kufikiwa na APIM, au zuia ingress ya backend kwenye
+   mtandao wa gateway uliokusudiwa. Usifanye Container App iweze kufikiwa hadharani
+   kwa sababu tu ya kurahisisha usanidi wa gateway.
+5. Hitaji HTTPS kwenye mpaka wa umma na uthibitishe vyeti vya TLS vya backend.
+   Hifadhi vitambulisho katika siri zinazosimamiwa au Key Vault, si kwenye tabaka za picha,
+   amri au faili za msimbo wa chanzo.
+6. Tatua masuala ya uhifadhi wa funguo na ujumuishaji wa mtoa huduma kabla ya kuongeza nakala.
+   Funguo za kutia saini za kila mchakato katika onyesho ambalo halijabadilishwa si huduma ya utambulisho inayoshirikiwa
+   na hubadilika linapoanzishwa upya.
 
-- **Kituo cha Tokeni:** `https://<app-fqdn>/oauth2/token` – wateja hupata tokeni hapa (mtiririko wa client_credentials).
-- **Kituo cha JWKS:** `https://<app-fqdn>/oauth2/jwks` – hurudisha seti ya JWK (inayotumika na APIM kupata funguo za kusaini).
-- **Usanidi wa OpenID:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC kugundua JSON (ina `issuer`, `token_endpoint`, `jwks_uri`, nk).
+Kwa chaguo zinazotumika za upangishaji na ingress, angalia
+[MCP kwenye Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+na [ingress ya Container Apps](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM itakuwa ikielekeza kwenye **URL ya usanidi wa OpenID**, ambacho hutambua `jwks_uri`. Kwa mfano, ikiwa FQDN ya Container App yako ni `my-mcp-app.eastus.azurecontainerapps.io`, basi `<openid-config url="...">` ya APIM inapaswa kutumia `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Kwa kawaida Spring itaweka `issuer` katika metadata hiyo kwa URL ile ile ya msingi ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Sanidi mpaka wa APIM
 
-## Kusanidi Azure API Management (`validate-jwt`)
+Tumia APIM kulinda na kuelekeza endpoint iliyopo ya MCP HTTP. Usidhani
+kwamba kuwezesha kipengele cha MCP kinachosimamiwa huboresha itifaki ya backend.
 
-Katika Azure APIM, ongeza sera ya kuingiza ambayo inatumia sera ya `<validate-jwt>` kuangalia JWT zinazokuja dhidi ya Spring Authorization Server yako. Kwa mpangilio rahisi, unaweza kutumia URL ya metadata ya OpenID Connect. Mfano wa kipande cha sera:
+**Thibitisha katika mipaka yote miwili.** Sanidi sera inayofaa ya uthibitishaji wa tokeni
+ili kukagua sahihi inayoaminika, mtoaji, muda wa kuisha, audience ya MCP ya umma
+na ruhusa inayohitajika kabla ya kuelekeza maombi ya zana. Linganisha muundo halisi wa madai ya scope au ruhusa ya programu wa mtoa huduma.
+halisi. Washa uthibitishaji wa JWT ya mfumo wa nyuma na
+uthibitishaji wa ruhusa hata APIM inapothibitisha ombi hilohilo.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+ya APIM `validate-jwt` sera inaweza kutumia ugunduzi wa OpenID Connect wa mtoa huduma
+hati ya kutafuta funguo za kusaini. Tumia metadata halisi zinazoungwa mkono na mtoa huduma
+na usanidi wa mzunguko wa funguo. Onyesho hili haliwashi ugunduzi wa OIDC:
+usidhani `/.well-known/openid-configuration` ipo, wala usichanganye
+ugunduzi wa seva ya uidhinishaji na metadata za rasilimali zilizolindwa za MCP.
 
-Sera hii inamwambia APIM kupata usanidi wa OpenID kutoka kwa Spring Auth Server, kupakua JWKS yake, na kuthibitisha kuwa kila tokeni imesainiwa na funguo inayotegemewa na ina hadhira sahihi. (Ikiwa utaacha `<issuers>`, APIM itatumia dai la `issuer` kutoka metadata moja kwa moja.) `<audience>` inapaswa kulingana na ID yako ya mteja au kitambulisho cha rasilimali ya API katika tokeni (kama ilivyo mfano hapo juu, tumeiweka kuwa `"mcp-client"`). Hii ni sawa na nyaraka za Microsoft kuhusu kutumia `validate-jwt` na `<openid-config>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Hakikisha ugunduzi unapatikana.** Elekeza metadata ya rasilimali iliyolindwa bila
+kuhitaji tokeni ya ufikiaji ambayo wateja wanajaribu kupata. Hifadhi changamoto ya 401
+`WWW-Authenticate` na `resource_metadata` URL yake. Changamoto
+na metadata lazima ziwe na URL za HTTPS za umma zinazoweza kufikiwa, si anwani za loopback au
+anwani za kontena za faragha. Ikiwa APIM itakataa ombi kabla halijafika
+kwenye backend, 401 yenyewe ya APIM lazima itoe changamoto ya metadata inayofaa.
+Weka ugunduzi wa seva ya uidhinishaji na endpoint za tokeni nje ya
+sharti la tokeni ya ufikiaji la njia ya zana ya MCP; endpoint ya tokeni bado inahitaji
+uthibitishaji wa mteja wa mtoa huduma wake.
 
-Baada ya uthibitishaji, APIM itapeleka ombi (ikiwa ni pamoja na kichwa cha asili cha `Authorization`) kwa backend. Kwa kuwa programu ya Spring pia ni seva ya rasilimali, itahakikisha tena tokeni, lakini APIM tayari imehakikisha halali yake. (Kwa maendeleo, unaweza kutegemea ukaguzi wa APIM na kuzima ukaguzi zaidi katika programu ikiwa unataka, lakini ni salama zaidi kuweka zote mbili.)
+Onyesho la ndani lililounganishwa hutengeneza changamoto yake ya metadata kutoka kwa mtoaji wake wa ndani
+kwa sababu majukumu yote mawili yanatumia asili moja. Kutenganisha seva ya uidhinishaji
+na rasilimali ya MCP kunahitaji kurekebisha mantiki hiyo na kuijaribu kupitia
+lango; kubadilisha sifa za anwani pekee hakutoshi.
 
-## Mipangilio ya Mfano
+**Hifadhi itifaki.** Pitisha POST `/mcp`, mwili wa JSON ukiwemo
+kwa kila ombi `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, na
+vichwa vinavyohitajika vya mazungumzo ya maudhui. Hifadhi hitilafu za JSON-RPC na utiririshaji wa
+majibu ya POST bila kubadilisha HTML ya kuingia, kuweka maendeleo kwenye akiba hadi
+kukamilika, au kuweka muda wa kuisha usiofaa. Usiongeze makubaliano ya kuanzisha,
+kichwa cha kipindi au usafirishaji wa GET unaoweza kuendelezwa tena. Usihifadhi kwenye akiba ya pamoja matokeo ya MCP yaliyothibitishwa kwa utambulisho
+kati ya wateja.
 
-| Mpangilio         | Thamani ya Mfano                                                 | Maelezo                                  |
-|--------------------|------------------------------------------------------------------|------------------------------------------|
-| **Mtumaji**       | `https://my-mcp-app.eastus.azurecontainerapps.io`               | URL ya Container App yako (URI ya msingi) |
-| **Kituo cha Tokeni** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`  | Kituo cha tokeni chaguo-msingi cha Spring ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) |
-| **Kituo cha JWKS**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`    | Kituo chaguo-msingi cha Seti ya JWK ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))   |
-| **Usanidi wa OpenID** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | Hati ya kugundua OIDC (inayotengenezwa moja kwa moja) |
-| **Hadhira ya APIM** | `mcp-client`                                                     | ID ya mteja wa OAuth au jina la rasilimali ya API |
-| **Sera ya APIM**   | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` inatumia URL hii ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Usipitishie tokeni zisizohusiana.** Tokeni ileile ya bearer iliyofungamanishwa na rasilimali ya MCP
+inaweza kupita kupitia APIM hadi kwenye backend yake ya MCP, ambako inathibitishwa tena.
+Huo ni uelekezaji wa kupitisha kupitia lango kwa rasilimali moja ya kimantiki, si ruhusa ya kukubali
+tokeni iliyotolewa kwa API nyingine au kuipitisha kwa huduma ya chini. Pata
+sifa za uthibitishaji zilizoidhinishwa kando na kuelekezwa ipasavyo kwa miito ya huduma za chini.
+Usiwahi kuzima uthibitishaji wa backend au kubadilisha ukaguzi wa hadhira ili kufanya tokeni
+ikubalike.
 
-## Makosa Yanayojirudia Mara kwa Mara
+Angalia [kulinda ufikiaji wa MCP katika APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+na [marejeleo ya sera ya validate-jwt](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** Mlango wa APIM unahitaji kuwa kituo cha OpenID/JWKS kuwa HTTPS na cheti halali. Kwa kawaida, Azure Container Apps hutoa cheti cha TLS kinachotegemewa kwa kikoa kinachosimamiwa na Azure ([Majina ya kikoa maalum na vyeti vinavyosimamiwa vya bure katika Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Ikiwa unatumia kikoa maalum, hakikisha kuambatisha cheti (unaweza kutumia huduma ya vyeti inayoendeshwa bure na Azure) ([Majina ya kikoa maalum na vyeti vinavyosimamiwa vya bure katika Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Ikiwa APIM haiwezi kuamini cheti cha kituo, `<validate-jwt>` itashindwa kupakua metadata.
+## Orodha ya ukaguzi wa kukubali usambazaji
 
-- **Upatikana wa Kituo:** Hakikisha vituo vya programu ya Spring vinaweza kufikiwa kutoka APIM. Kutumia `--ingress external` (au kuamilisha ingizo kwenye lango) ni rahisi zaidi. Ikiwa umechagua mazingira ya ndani au yanayolengwa na vNet, APIM (kawaida ya umma) inaweza isifike kwenda hapo isipokuwa ikawekwa katika vNet ile ile. Katika mipango ya majaribio, upendeleo ingizo la umma ili APIM iweze kuita URL za `.well-known` na `/jwks`.
+Endesha ukaguzi huu dhidi ya lango la umma na urekodi amri halisi
+na matokeo kabla ya kueleza kuwa upelekaji unafanya kazi:
 
-- **Kugundua OpenID Kumewezeshwa:** Kwa kawaida, Spring Authorization Server **hainaonyesha** `/.well-known/openid-configuration` isipokuwa OIDC iwe imewezeshwa. Hakikisha umejumuisha `.oidc(Customizer.withDefaults())` katika usanidi wako wa usalama (angalia hapo juu) ili kiungo cha usanidi wa mtoa huduma kiwe hai ([Mfano wa Usanidi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Vinginevyo, mwito wa `<openid-config>` wa APIM utarudisha kosa 404.
+- Kutokuwepo kwa tokeni husababisha jibu la 401 lenye metadata ya rasilimali iliyolindwa inayoweza kufikiwa
+  ya changamoto; metadata hutambua rasilimali ya umma na mtoaji anayeaminika.
+- Mtoaji asiye sahihi, hadhira isiyo sahihi, ruhusa zisizofaa, tokeni zilizoisha muda wake na saini zisizo sahihi
+  hukatalwa na APIM na backend. Hakuna njia mbadala inayoruka ukaguzi.
+- Mteja aliyeidhinishwa wa itifaki ya sasa hutambua seva, huorodhesha na kuita
+  `hello`, na hupokea salamu inayotarajiwa kupitia APIM.
+- Majibu ghafi huhifadhi `resultType`; matoleo yasiyotumika hukataliwa;
+  Origin/Ulinzi wa Host na tabia ya POST pekee hubaki kufanya kazi.
+- Utiririshaji, pale unapotumika, huhifadhi maendeleo na kukamilika. Uhifadhi wa akiba wa lango,
+  CORS, sera za hitilafu na muda wa kuisha havibadilishi mkataba wa MCP.
+- Majaribio ya kuwasha upya, kuzungusha funguo za kusaini na nakala za replica huhifadhi tabia inayokusudiwa ya
+  uidhinishaji bila kufichua tokeni kwenye kumbukumbu za logi.
 
-- **Dai la Hadhira:** Tabia ya kawaida ya Spring ni kuweka dai la `aud` kuwa ID ya mteja. Ikiwa ukaguzi wa `<audience>` wa APIM utashindwa, huenda ukahitaji kubinafsisha tokeni (kama ilivyoonyeshwa hapo juu) au kurekebisha sera ya APIM. Hakikisha hadhira katika JWT yako inalingana na unavyoisanidi kwenye `<audience>`.
+Matokeo ya Java ya ndani na Inspector yanatumika kwa sampuli ya ndani pekee; hayatoi
+uthibitisho wa tabia ya uwekaji wa Azure. Thibitisha rasilimali za Azure, uelekezaji, sera,
+uaminifu wa mtoa huduma na gharama za uwekaji kwa kulinganisha na uwekaji wako uliosanidiwa.
 
-- **Uchambuzi wa Metadata ya JSON:** Metadata ya usanidi wa OpenID lazima iwe halali. Usanidi wa kawaida wa Spring utaonyesha hati ya kawaida ya metadata ya OIDC. Thibitisha kuwa ina `issuer` sahihi na `jwks_uri`. Ikiwa unaendesha Spring nyuma ya wakala au njia za msingi kwa njia, hakikisha URL katika metadata hii ni sahihi. APIM itatumia maadili haya kama yalivyo.
+## Ukaguzi na hatua inayofuata
 
-- **Mpangilio wa Sera:** Katika sera ya APIM, weka `<validate-jwt>` **kabla** ya mtu yeyote kupeleka kwenye backend. Vinginevyo, simu zinaweza kufikia programu yako bila tokeni halali. Pia hakikisha `<validate-jwt>` inaonekana mara moja chini ya `<inbound>` (si ndani ya hali nyingine) ili APIM itumie sera hii.
-
-Kwa kufuata hatua zilizo hapo juu, unaweza kuendesha seva yako ya Spring AI MCP kwenye Azure Container Apps na kuweka Azure API Management ithibitishe JWT za OAuth2 zinazoingia kwa sera ndogo. Mambo muhimu ni: toa vituo vya Spring Auth hadharani na TLS, wezesha kugundua OIDC, na elekeza `validate-jwt` ya APIM kwenye URL ya usanidi wa OpenID (ili ipate JWKS moja kwa moja). Mpangilio huu unafaa kwa mazingira ya majaribio/maendeleo; kwa uzalishaji, fikiria usimamizi sahihi wa siri, muda wa tokeni, na mizunguko ya funguo katika JWKS kama inavyohitajika.
-
-
-**Marejeleo:** Angalia nyaraka za Spring Authorization Server kwa vituo vya chaguo-msingi ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) na usanidi wa OIDC ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); angalia nyaraka za Microsoft APIM kwa mifano ya `validate-jwt` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); na nyaraka za Azure Container Apps kwa uenezaji na vyeti ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Ikiwa lango linathibitisha tokeni, je, mfumo wa nyuma unaweza kuruka ukaguzi wake wa hadhira na
+ukaguzi wa ruhusa? Hapana. Tekeleza na uthibitishe uidhinishaji katika mipaka yote miwili.
+Kiambatisho hiki ni zoezi la usanifu, si mwongozo wa utekelezaji. Rudi kwenye
+[orodha ya mada za kina](../README.md) ili kuchagua mada nyingine ya Hatua ya 5.
 
 ---
 

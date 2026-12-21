@@ -1,193 +1,120 @@
-# Demo Streaming HTTP Máy Tính
+# Phát trực tuyến tiến độ tính toán MCP qua HTTP
 
-Dự án này minh họa streaming HTTP sử dụng Server-Sent Events (SSE) với Spring Boot WebFlux. Nó bao gồm hai ứng dụng:
+Bài học này hướng đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Dịch vụ web phản ứng thực hiện các phép tính và truyền kết quả qua SSE
-- **Calculator Client**: Ứng dụng client tiêu thụ endpoint streaming
+Chạy máy chủ và máy khách Java truyền trực tuyến tiến độ tính toán qua HTTP.
 
-## Yêu cầu
+## Điều kiện tiên quyết
 
-- Java 17 trở lên
-- Maven 3.6 trở lên
+Sử dụng Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 và MCP Java SDK 2.2.0.
+Trước tiên hãy xem [bài học về Streamable HTTP](../../README.md) .
 
-## Cấu trúc Dự án
+## Bạn sẽ học được gì
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Cung cấp phép tính số học dưới dạng công cụ MCP thực sự qua Streamable HTTP.
+- Gửi thông báo tiến độ trước khi phép tính hoàn tất.
+- Tiếp nhận tiến độ được truyền trực tuyến và kết quả cuối cùng bằng SDK chính thức.
+- Trả về lỗi công cụ rõ ràng cho các thao tác không hợp lệ.
 
-## Cách Hoạt Động
+**Ghi chú về phiên bản cũ:** Bản trình diễn `GET /calculate` SSE tùy biến trước đây đã
+được thay thế bằng `POST /mcp`. SSE vẫn đóng khung phản hồi POST truyền trực tuyến; nó
+không phải là một giao thức truyền tải cũ riêng biệt hay kết nối GET có thể tiếp tục.
 
-1. **Calculator Server** cung cấp endpoint `/calculate`:
-   - Nhận các tham số truy vấn: `a` (số), `b` (số), `op` (phép toán)
-   - Các phép toán hỗ trợ: `add`, `sub`, `mul`, `div`
-   - Trả về Server-Sent Events với tiến trình và kết quả tính toán
+## Thiết lập
 
-2. **Calculator Client** kết nối tới server và:
-   - Gửi yêu cầu tính `7 * 5`
-   - Tiêu thụ phản hồi streaming
-   - In từng sự kiện ra console
+Trong `calculator-server` thư mục:
 
-## Chạy Ứng Dụng
-
-### Lựa chọn 1: Dùng Maven (Khuyến nghị)
-
-#### 1. Khởi động Calculator Server
-
-Mở terminal và chuyển đến thư mục server:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Server sẽ chạy tại `http://localhost:8080`
+Máy chủ liên kết với `127.0.0.1:8080` và chỉ cho phép các tiêu đề Host và Origin từ loopback
+. Máy chủ không yêu cầu phiên hay bước bắt tay khởi tạo.
+Ví dụ cục bộ này không có xác thực; đừng công khai nó.
 
-Bạn sẽ thấy đầu ra như sau:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Trong một cửa sổ dòng lệnh khác, từ `calculator-client`:
 
-#### 2. Chạy Calculator Client
-
-Mở **terminal mới** và chuyển đến thư mục client:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Client sẽ kết nối tới server, thực hiện phép tính và hiển thị kết quả streaming.
+Trên macOS và Linux, hãy dùng `/` trong đường dẫn JAR.
 
-### Lựa chọn 2: Chạy trực tiếp bằng Java
+## Cách hoạt động của truyền trực tuyến
 
-#### 1. Biên dịch và chạy server:
+`CalculatorController.calculate` là một `@McpTool` phương thức. Tham số
+`McpSyncNotifier` của nó cho Spring AI biết cần truyền trực tuyến phản hồi.
+`notifier.progress` phát các thông báo tiến độ trước khi công cụ trả về một
+kết quả MCP cuối cùng. SDK xử lý khung HTTP và siêu dữ liệu yêu cầu.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Máy khách khám phá máy chủ và gọi:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Biên dịch và chạy client:
+Bạn sẽ thấy `Calculating: 7.0 mul 5.0`, `Calculation complete`, và một
+kết quả công cụ chứa `35.0`. Mỗi kết quả đều có `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Các thao tác và lỗi
+
+Công cụ `calculate` yêu cầu một giá trị số `a`, một giá trị số `b`, và một chuỗi `op` :
+`add`, `sub`, `mul`, hoặc `div`. Phép chia cho số không và các thao tác không xác định sẽ tạo ra
+lỗi công cụ thay vì một kết quả `NaN`.
+
+## Thử nghiệm
+
+`mvn clean verify` trong máy chủ sẽ mở một cổng cục bộ ngẫu nhiên và chạy một máy khách
+SDK chính thức. Máy khách kiểm tra khả năng khám phá, danh sách công cụ, cả bốn thao tác,
+các sự kiện tiến độ theo đúng thứ tự, các trường hợp lỗi và danh sách tài nguyên/và lời nhắc trống.
+Không cần thông tin xác thực hay dịch vụ bên ngoài.
+
+Khi máy chủ đang chạy, hãy kiểm tra công cụ từ dòng lệnh:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Kiểm Tra Server Thủ Công
+Việc chỉ định rõ thời đại giao thức tránh dùng mặc định cũ hơn của Inspector cho các mục tiêu
+tùy biến. Nội dung công cụ cuối cùng là `35.0`.
 
-Bạn cũng có thể kiểm tra server bằng trình duyệt hoặc curl:
+Máy khách sử dụng `127.0.0.1:8080` làm điểm cuối cố định. Nếu cổng 8080 đang
+được sử dụng, hãy dừng dịch vụ kia nếu bạn sở hữu nó, sau đó khởi động máy chủ. Dừng
+các ứng dụng bằng Ctrl+C trong cửa sổ dòng lệnh đã khởi chạy chúng.
 
-### Dùng trình duyệt:
-Truy cập: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Khắc phục sự cố
 
-### Dùng curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Nếu máy khách không thể kết nối, hãy kiểm tra xem máy chủ có đang chạy trên
+`127.0.0.1:8080`hay không. Nếu không tìm thấy lệnh Maven, hãy cài đặt Maven 3.9.16 và
+kiểm tra xem nó đã có trong PATH chưa.
 
-## Kết Quả Mong Đợi
+## Kiểm tra mức độ hiểu bài
 
-Khi chạy client, bạn sẽ thấy kết quả streaming tương tự:
+Khi nào máy khách nhận được thông báo tiến độ? Trong lúc yêu cầu đang được xử lý,
+trước kết quả công cụ cuối cùng.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Tóm tắt
 
-event:result
-data:35.0
-```
+Máy chủ truyền trực tuyến thông báo tiến độ trước khi trả về kết quả công cụ.
 
-## Các Phép Toán Hỗ Trợ
+## Tiếp theo
 
-- `add` - Cộng (a + b)
-- `sub` - Trừ (a - b)
-- `mul` - Nhân (a * b)
-- `div` - Chia (a / b, trả về NaN nếu b = 0)
+Tiếp tục với [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## Tham Khảo API
+---
 
-### GET /calculate
-
-**Tham số:**
-- `a` (bắt buộc): Số thứ nhất (double)
-- `b` (bắt buộc): Số thứ hai (double)
-- `op` (bắt buộc): Phép toán (`add`, `sub`, `mul`, `div`)
-
-**Phản hồi:**
-- Content-Type: `text/event-stream`
-- Trả về Server-Sent Events với tiến trình và kết quả tính toán
-
-**Ví dụ Yêu cầu:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Ví dụ Phản hồi:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Khắc Phục Sự Cố
-
-### Các Vấn Đề Thường Gặp
-
-1. **Cổng 8080 đã được sử dụng**
-   - Dừng các ứng dụng khác đang dùng cổng 8080
-   - Hoặc thay đổi cổng server trong `calculator-server/src/main/resources/application.yml`
-
-2. **Kết nối bị từ chối**
-   - Đảm bảo server đang chạy trước khi khởi động client
-   - Kiểm tra server đã khởi động thành công trên cổng 8080
-
-3. **Lỗi tên tham số**
-   - Dự án có cấu hình Maven compiler với flag `-parameters`
-   - Nếu gặp lỗi binding tham số, hãy chắc chắn dự án được build với cấu hình này
-
-### Dừng Ứng Dụng
-
-- Nhấn `Ctrl+C` trong terminal nơi ứng dụng đang chạy
-- Hoặc dùng `mvn spring-boot:stop` nếu chạy dưới dạng background process
-
-## Công Nghệ Sử Dụng
-
-- **Spring Boot 3.3.1** - Framework ứng dụng
-- **Spring WebFlux** - Framework web phản ứng
-- **Project Reactor** - Thư viện reactive streams
-- **Netty** - Server I/O không chặn
-- **Maven** - Công cụ build
-- **Java 17+** - Ngôn ngữ lập trình
-
-## Bước Tiếp Theo
-
-Thử chỉnh sửa code để:
-- Thêm nhiều phép toán hơn
-- Bao gồm xử lý lỗi cho các phép toán không hợp lệ
-- Thêm ghi log request/response
-- Triển khai xác thực
-- Thêm unit test
-
-**Tuyên bố từ chối trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ gốc của nó nên được coi là nguồn chính xác và đáng tin cậy. Đối với các thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp do con người thực hiện. Chúng tôi không chịu trách nhiệm về bất kỳ sự hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

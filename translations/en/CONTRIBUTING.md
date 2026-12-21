@@ -23,10 +23,3 @@ This curriculum focuses on Microsoft technologies and vendor-neutral open standa
 Open-source software and third-party dependencies may be referenced when they are necessary to explain an open standard or interoperability scenario, are presented neutrally, and are not centered on a vendor's product or hosted endpoint. If your proposed contribution includes a vendor-specific product or service, open an issue and obtain maintainer approval before submitting a pull request.
 
 Contributors must disclose any relevant employment, ownership, sponsorship, or other affiliation with a product or service referenced in their contribution. Do not include unsupported pricing, performance, security, privacy, or comparative claims. Runnable examples must not transmit learner data or perform public actions through an external third-party service by default.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

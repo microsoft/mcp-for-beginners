@@ -1,191 +1,88 @@
-# اجرای نمونه
+# گرداننده‌های ابزار سطح‌پایین
 
-## نصب وابستگی‌ها
+این درس با هدف انطباق با [مشخصات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+یک سرور محلی را با یک فهرست ابزار نوع‌دار و گرداننده‌های درخواست سطح‌پایین اجرا کنید.
+
+## آنچه خواهید آموخت
+
+ابزارها را فهرست کنید و پیش از فراخوانی گرداننده، آرگومان‌هایشان را اعتبارسنجی کنید.
+
+## پیش‌نیازها
+
+از Node.js 26.14.0 LTS و SDK ماژولار نسخهٔ 2.4.0 استفاده کنید. این نمونه یک
+فهرست ابزار نوع‌دار را نگه می‌دارد و گرداننده‌های سطح‌پایینِ متدهای رشته‌ای را برای `tools/list`
+و `tools/call` از طریق `McpServer.server`. Zod آرگومان‌ها را پیش از آنکه
+فراخوانی‌های برگشتی اجرا شوند اعتبارسنجی می‌کند؛ SDK نیز پوشش مدرن درخواست و پاسخ را اضافه می‌کند.
+ابتدا [درس پیشرفتهٔ سرور](../../README.md) را مرور کنید.
+
+## نصب، ساخت و اجرا
+
+از این پوشه:
 
 ```sh
-npm install
-```
-
-## ساختن آن
-
-```sh
+npm ci
 npm run build
-```
-
-## اجرای آن
-
-```sh
 npm start
 ```
 
-باید متن زیر را مشاهده کنید:
+سرور پیام‌های تشخیصی راه‌اندازی را در stderr می‌نویسد و منتظر JSON-RPC روی
+stdin می‌ماند. سکوت در stdout به معنی شکست نیست. با **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-عالی، این نشان می‌دهد که برنامه به درستی راه‌اندازی شده است.
-
-## آزمایش سرور
-
-قابلیت‌ها را با فرمان زیر آزمایش کنید:
+## آزمایش
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-این باید رابط وب ابزار بازرس را راه‌اندازی کند.
+آزمایش نمونه را می‌سازد، فراخوانی‌های برگشتی حسابی و طرح‌واره‌های JSON را بررسی می‌کند،
+و هر دو ابزار را از طریق کلاینت رسمی SDK که نسخه‌اش روی `2026-07-28`.
 
-### آزمایش در حالت CLI
+با Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-باید خروجی زیر را مشاهده کنید:
+فهرست شامل `add` و `subtract`است که هرکدام به مقادیر عددیِ `a` و `b`.
+فراخوانی نتیجه‌ای متنی برمی‌گرداند که پاسخ فراخوانی برگشتی را دربر دارد `3`.
+نتیجهٔ ابزار همچنین آرگومان‌های ارائه‌شده را دربر می‌گیرد؛ هنگام آزمایش نمونه از مقادیر
+حساس استفاده نکنید.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+از `--tool-name add2` برای آزمایش ابزاری ناشناخته، یا از `--tool-arg a=1 c=2`
+برای حذف آرگومان الزامیِ `b`استفاده کنید. Inspector ممکن است نام‌های ناشناخته را پیش از ارسال رد کند؛
+فراخوانی مستقیم به نتیجهٔ `isError: true` در سرور می‌رسد. آرگومان‌های نامعتبرِ
+یک خطای ابزار به‌همراه پیام تشخیصی Zod برمی‌گردانند، نه یک نتیجهٔ موفق
+حسابی.
 
-اجرای یک ابزار:
+برای [مجموعه‌آزمایش پروتکل مشترک](../../../tests/javascript/README.md) مراجعه کنید تا
+بررسی‌های خامِ ارتباط و روش جایگزین Inspector با منبع رسمی را ببینید؛ این روش زمانی به کار می‌آید که فهرست، نسخهٔ تثبیت‌شده را
+نداشته باشد.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## عیب‌یابی
 
-باید پاسخی مشابه زیر را مشاهده کنید:
+اگر دستوری نتوانست فایل ساخته‌شده یا بسته‌ای را پیدا کند، اجرا کنید `npm ci` و
+`npm run build` در این پوشه، سپس دوباره تلاش کنید.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## میزان درکتان را بسنجید
 
-ابزاری که وجود ندارد، مانند "add2"، را با این فرمان آزمایش کنید:
+اگر فراخواننده آرگومانی الزامی را جا بیندازد، چه اتفاقی می‌افتد؟ اعتبارسنج،
+به‌جای برگرداندن نتیجهٔ حسابی، خطای ابزار گزارش می‌کند.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## خلاصه
 
-اکنون باید این پیام را مشاهده کنید که نشان می‌دهد اعتبارسنجی شما کار می‌کند:
+فهرست، ابزارها را توصیف می‌کند و پیش از ارسال، آرگومان‌هایشان را اعتبارسنجی می‌کند.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## گام بعدی
 
-همچنین سعی کنید یک پارامتر `c` ارسال کنید که باید توسط طرح رد شود، مانند زیر:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-اکنون باید خطای "آرگومان‌های نامعتبر" را مشاهده کنید:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+به [درس پیشرفتهٔ سرور](../../README.md).
 
 ---
 
-**سلب مسئولیت**:  
-این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما تلاش می‌کنیم دقت را حفظ کنیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است شامل خطاها یا نادرستی‌ها باشند. سند اصلی به زبان اصلی آن باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حساس، توصیه می‌شود از ترجمه حرفه‌ای انسانی استفاده کنید. ما هیچ مسئولیتی در قبال سوء تفاهم‌ها یا تفسیرهای نادرست ناشی از استفاده از این ترجمه نداریم.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**سلب مسئولیت**:
+این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است شامل خطاها یا نادرستی‌هایی باشند. سند اصلی به زبان مادری خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما در قبال هرگونه سوء تفاهم یا برداشت نادرست ناشی از استفاده از این ترجمه مسئولیتی نداریم.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

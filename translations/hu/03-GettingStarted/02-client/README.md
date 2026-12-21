@@ -1,141 +1,189 @@
-# Egy kliens létrehozása
+# Kliens létrehozása
 
-A kliensek egyedi alkalmazások vagy szkriptek, amelyek közvetlenül kommunikálnak egy MCP szerverrel források, eszközök és promptok lekérése érdekében. Az inspector eszköz használatával ellentétben, amely grafikus felületet biztosít a szerverrel való interakcióhoz, a saját kliens megírása programozott és automatizált interakciókat tesz lehetővé. Ez lehetővé teszi a fejlesztők számára, hogy integrálják az MCP képességeit saját munkafolyamataikba, automatizálják a feladatokat, és egyedi megoldásokat építsenek konkrét igényekre szabva.
+Ez a lecke a következőre épül: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Szint:** Kezdő. **Becsült idő:** 45–90 perc, a beállítás nélkül.
+**Előfeltétel:** [Az első szervered](../01-first-server/README.md).
+
+**Tanulási útvonal:** [Előző: Első szerver](../01-first-server/README.md) |
+[Következő: Kliens LLM-mel](../03-llm-client/README.md).
+
+A kliensek olyan egyéni alkalmazások vagy szkriptek, amelyek közvetlenül kommunikálnak egy MCP-kiszolgálóval erőforrások, eszközök és promptok lekéréséhez. Az inspector eszközzel ellentétben, amely grafikus felületet biztosít a kiszolgálóval való interakcióhoz, saját kliens írásával programozott és automatizált módon kommunikálhatunk. Ez lehetővé teszi a fejlesztők számára, hogy az MCP képességeit saját munkafolyamataikba integrálják, automatizálják a feladatokat, és az igényeikre szabott megoldásokat készítsenek.
 
 ## Áttekintés
 
-Ez a lecke bemutatja a kliensek fogalmát a Model Context Protocol (MCP) ökoszisztémában. Megtanulod, hogyan írhatod meg saját klienseidet, és hogyan csatlakoztathatod őket egy MCP szerverhez.
+Ez a lecke bemutatja a kliensek fogalmát a Model Context Protocol (MCP) ökoszisztémájában. Megtanulod, hogyan írj saját klienst, és hogyan csatlakoztasd egy MCP-kiszolgálóhoz.
 
 ## Tanulási célok
 
 A lecke végére képes leszel:
 
-- Megérteni, hogy mire képes egy kliens.
-- Megírni a saját klienst.
-- Csatlakoztatni és tesztelni a klienst egy MCP szerverrel, hogy megbizonyosodj róla, hogy az megfelelően működik.
+- Megérteni, mire képes egy kliens.
+- Saját klienst írni.
+- Csatlakoztatni és tesztelni a klienst egy MCP-kiszolgálóval, hogy megbizonyosodj arról, hogy az utóbbi az elvárásoknak megfelelően működik.
 
-## Mi szükséges egy kliens megírásához?
+## Mi kell egy kliens megírásához?
 
-Egy kliens megírásához a következőkre lesz szükséged:
+A kliens megírásához a következőkre lesz szükséged:
 
-- **A megfelelő könyvtárak importálása.** Ugyanazt a könyvtárat fogod használni, mint korábban, csak más konstrukciókkal.
-- **Kliens példányosítása.** Ez magában foglalja egy kliens példány létrehozását és a kiválasztott átvitelhez való csatlakoztatását.
-- **Dönteni arról, hogy milyen erőforrásokat sorolj fel.** Az MCP szervered rendelkezik forrásokkal, eszközökkel és promptokkal, döntened kell, melyiket listázod.
-- **Integrálni a klienst egy hoszt alkalmazásba.** Miután ismered a szerver képességeit, integrálnod kell ezt a hoszt alkalmazásodba, hogy ha egy felhasználó promptot vagy más parancsot ír be, a megfelelő szerver funkció meghívásra kerüljön.
+- **A megfelelő könyvtárak importálása**. Ugyanazt a könyvtárat fogod használni, mint korábban, csak más konstrukciókat.
+- **Kliens létrehozása**. Ehhez létre kell hozni a kliens egy példányát, és csatlakoztatni kell a kiválasztott átviteli módhoz.
+- **A felsorolandó erőforrások kiválasztása**. Az MCP-kiszolgálód erőforrásokat, eszközöket és promptokat tartalmaz; el kell döntened, melyeket listázza.
+- **A kliens integrálása egy gazdaalkalmazásba**. Miután megismerted a kiszolgáló képességeit, integrálnod kell azokat a gazdaalkalmazásodba, hogy amikor a felhasználó promptot vagy más parancsot ír be, a megfelelő kiszolgálófunkció meghívódjon.
 
-Most, hogy nagy vonalakban értjük, mit fogunk csinálni, nézzünk egy példát.
+Most, hogy nagy vonalakban értjük, mit fogunk csinálni, nézzünk meg egy példát.
 
-### Egy példa kliens
+### Melyik kérés érkezik először?
 
-Nézzük meg ezt a példát:
+A(z) `2026-07-28` nincs `initialize` kézfogás, és nincs kötelező első hívás.
+Minden kérés tartalmazza a protokoll verzióját és az ügyfél képességeit a(z) `_meta`,
+mezőben, ezért mindkettő érvényes első kérés:
+
+| Első kérés | Amikor a kliens ezt választja | A kiszolgáló válasza |
+| --- | --- | --- |
+| `server/discover` | Mielőtt bármi mást tenne, le szeretné kérni a támogatott verziókat és a kiszolgáló képességeit. | `supportedVersions`, képességeket és kiszolgálóinformációkat. |
+| `tools/list` (vagy bármely más szokásos kérés) | Már tudja, melyik verziót szeretné használni. | A szokásos eredmény, vagy `-32022` a támogatott verziókkal, ha a verzió nem megfelelő. |
+
+A kiszolgálóknak KÖTELEZŐ megvalósítaniuk a(z) `server/discover`módszert; a kliensek MEGHÍVHATJÁK. Az alábbi példák közül több először felderítést végez; ez az adott kliensek választása, nem
+protokollszabály. A(z)
+protokollszabály. A(z) `first-request-without-discovery` lépés a(z)
+[3.17-es protokoll-átiratban](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) bizonyítja, hogy a(z)
+másik sorrend is működik egy valódi kiszolgálóval.
+
+Ha helyi kóddal és folyamatengedélyekkel szeretnél gyakorolni, próbáld ki a(z)
+[Python stdio kódkereső gyakorlatot](./solution/python/code-lookup/README.md).
+Egy eldobható adattárat használ, és nincs szükség hozzá modellre vagy felhőfiókra.
+
+### Példakliens
+
+Nézzük meg ezt a példaklienst:
 
 ### TypeScript
 
+Ez a teljes kliens innen fut: `solution/typescript` után `npm ci` és `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Listázza a kéréseket
+// List prompts
 const prompts = await client.listPrompts();
 
-// Kérjen egy promptot
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Listázza az erőforrásokat
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Olvasson el egy erőforrást
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Hívjon meg egy eszközt
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-A fenti kódban:
+A tárolt kliens `for...in` ciklusa erőforrás-indexeket ír ki, nem erőforrásneveket. Ha a kiszolgáló nem sorol fel konkrét
+erőforrásokat, nem jelenít meg erőforrás-indexeket; a sablonokat külön sorolja fel.
+A sablonokat külön sorolja fel.
 
-- Importáltuk a könyvtárakat
-- Létrehoztunk egy kliens példányt és csatlakoztattuk stdio átvitel használatával.
-- Listáztuk a promptokat, forrásokat és eszközöket és mindegyiket meghívtuk.
+## Gyakorlat: Kliens írása
 
-Így tehát van egy kliensünk, mely képes kommunikálni egy MCP szerverrel.
-
-A következő feladatban szánjunk időt arra, hogy bontsuk le minden kódrészletet és magyarázzuk el, mi történik.
-
-## Gyakorlat: kliens írása
-
-Ahogy fentebb említettük, szánjunk időt a kód magyarázatára, és természetesen kódoljunk együtt, ha szeretnéd.
+Ahogy fentebb is említettük, szánjunk időt a kód magyarázatára, és nyugodtan kódolj velünk, ha szeretnél.
+Válassz egy nyelvet. Az alábbi kódrészletek egymásra épülnek; Python esetén
+illeszd be a listázó és meghívó kódrészleteket a csatlakoztatott `async with`
+blokkba, mielőtt az kilép. A hivatkozott megoldások teljes fájlokat tartalmaznak.
 
 ### -1- Könyvtárak importálása
 
-Importáljuk a szükséges könyvtárakat, szükségünk lesz hivatkozásokra a kliensre és a kiválasztott átvitel protokollra, a stdio-ra. A stdio egy helyi gépen futtatandó dolgokhoz való protokoll. Az SSE egy másik átvitel protokoll, amit a későbbi fejezetekben mutatunk be, az is egy lehetőség. Egyelőre folytassuk a stdio-val.
+Importáld a kliens- és átviteli könyvtárakat. A(z) **stdio**, esetén a kliens elindít egy
+helyi kiszolgálót, és a standard bemeneten, illetve kimeneten keresztül vált üzeneteket vele.
+Külön üzemeltetett kiszolgáló esetén lásd a(z)
+[Streamable HTTP-t](../06-http-streaming/README.md). A régebbi HTTP+SSE
+átviteli mód elavult; ne használd új megvalósításokhoz.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Java esetén olyan klienst kell létrehoznod, amely az előző feladatban lévő MCP szerverhez csatlakozik. A [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) fejezetben használt Java Spring Boot projekt struktúrát használva hozz létre egy új Java osztályt `SDKClient` néven a `src/main/java/com/microsoft/mcp/sample/client/` mappában, és add hozzá a következő importokat:
+Java esetén olyan klienst hozunk létre, amely csatlakozik az előző gyakorlat MCP-kiszolgálójához. Használd ugyanazt a Java Spring Boot projektstruktúrát, amelyet a(z) [Ismerkedés az MCP-kiszolgálóval](../../../../03-GettingStarted/01-first-server/solution/java)útmutatóban, hozz létre egy új Java-osztályt, amelynek neve `SDKClient` a(z) `src/main/java/com/microsoft/mcp/sample/client/` mappában legyen, majd add hozzá a következő importokat:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-A `Cargo.toml` fájlodhoz hozzá kell adnod a következő függőségeket.
+A következő függőségeket kell hozzáadnod a(z) `Cargo.toml` fájlhoz.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Ezután importálhatod a szükséges könyvtárakat a kliens kódodba.
+Ezután importálhatod a szükséges könyvtárakat a klienskódba.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Térjünk át a példányosításra.
+Lépjünk tovább a példányosításra.
 
-### -2- Kliens és átvitel példányosítása
+### -2- A kliens és az átviteli mód példányosítása
 
-Létre kell hoznunk az átvitel és a kliens példányát:
+Létre kell hoznunk egy példányt az átviteli módból és a kliensből:
 
 #### TypeScript
+
+Rögzítsd kifejezetten a verziót. `connect()` végrehajtja a(z) `server/discover`műveletet; ha a kiszolgáló nem támogatja ezt a verziót, a folyamat csendes visszaminősítés helyett hibával leáll.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Az előző kódban:
-
-- Létrehoztunk egy stdio átvitel példányt. Vegyük észre, hogy megadja a command és args paramétereket a szerver megtalálásához és elindításához, mivel ezt meg kell tennünk a kliens létrehozásakor.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Létrehoztunk egy klienst a nevével és verziójával.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Csatlakoztattuk a klienst a kiválasztott átvitelhez.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Szerver paraméterek létrehozása stdio kapcsolathoz
-server_params = StdioServerParameters(
-    command="mcp",  # Futtatható állomány
-    args=["run", "server.py"],  # Opcionális parancssori argumentumok
-    env=None,  # Opcionális környezeti változók
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Kapcsolat inicializálása
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Az előző kódban:
-
-- Importáltuk a szükséges könyvtárakat.
-- Létrehoztunk egy szerver paraméter objektumot, amelyet a szerver futtatásához fogunk használni, hogy a kliens csatlakozni tudjon hozzá.
-- Meghatároztunk egy `run` metódust, amely meghívja a `stdio_client`-et, amely elindítja a kliens munkamenetet.
-- Létrehoztunk egy belépési pontot, ahol az `asyncio.run`-nak adjuk át a `run` metódust.
+Ebben a példában a(z) `StdioServerParameters` azonosítja a kiszolgálófolyamatot.
+`main` csatlakoztatja a klienst, felderítési kérést küld, ellenőrzi a választ,
+majd átveszi a kiszolgáló által közzétett képességeket. A belépési pont a(z) `main`
+segítségével fut `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Az előző kódban:
+A fenti kódban a következőket végeztük el:
 
 - Importáltuk a szükséges könyvtárakat.
-- Létrehoztunk egy stdio átvitel példányt és egy `mcpClient` nevezetű klienst. Ezt majd a szerver funkcióinak listázására és meghívására használjuk.
+- Létrehoztunk egy stdio átviteli módot és egy klienst `mcpClient`. Ez utóbbit fogjuk használni az MCP-kiszolgáló funkcióinak listázására és meghívására.
 
-Megjegyzés: az "Arguments" mezőben vagy a *.csproj* fájlra, vagy a futtatható állományra mutathatsz.
+Az argumentum egy lefordított kiszolgáló-DLL-re mutat. Építsd le a testvér
+[kiszolgálóprojektet](./solution/server/README.md) a kliens futtatása előtt.
 
 #### Java
 
@@ -287,7 +308,7 @@ Megjegyzés: az "Arguments" mezőben vagy a *.csproj* fájlra, vagy a futtathat�
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,294 +320,222 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Ide kerül az ügyfél logikád
+        // Your client logic goes here
     }
 }
 ```
 
-Az előző kódban:
+A fenti kódban a következőket végeztük el:
 
-- Létrehoztunk egy fő metódust, amely egy SSE átvitel példányt állít be, amely a `http://localhost:8080` címet célozza meg, ahol a MCP szerver futni fog.
-- Létrehoztunk egy kliens osztályt, amely konstruktor paraméterként megkapja az átvitel példányt.
-- A `run` metódusban egy szinkron MCP klienst hozunk létre az átvitel használatával és inicializáljuk a kapcsolatot.
-- SSE (Server-Sent Events) átvitel protokollt használtunk, amely HTTP-alapú kommunikációhoz alkalmas Java Spring Boot MCP szerverekkel.
+- Létrehoztunk egy main metódust, amely Streamable HTTP átviteli módot állít be, és a következőre mutat: `http://localhost:8080`. Ez a kiszolgáló alapértelmezett MCP-végpontjával kommunikál, `/mcp`.
+- Létrehoztunk egy kliensosztályt, amely konstruktorparaméterként kapja meg az átviteli módot.
+- Létrehoztunk egy szinkron klienst a hivatalos SDK `io.modelcontextprotocol.modern` csomagjából, és felderítettük a(z) `2026-07-28`.
+- Használd a(z) `HttpClientMcpTransport` csomagot kérésenkénti Streamable HTTP-hez, régi inicializálás vagy protokollmunkamenetek nélkül.
 
 #### Rust
 
-Ez a Rust kliens feltételezi, hogy a szerver egy "calculator-server" nevű testvérprojekt ugyanabban a könyvtárban. Az alábbi kód elindítja a szervert és csatlakozik hozzá.
+A tárolt Rust-kliens a(z) `03-GettingStarted/01-first-server/solution/rust`helyről indítja a kiszolgálót. Felderítést végez a(z) `2026-07-28` használatával, amely az egyetlen előnyben részesített verziója.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Tegyük fel, hogy a szerver egy testvérprojekt, amely "calculator-server" néven található ugyanabban a könyvtárban
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Inicializálás
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Eszközök listázása
+    // TODO: List tools
 
-    // TODO: Hívja meg az add eszközt az argumentumokkal = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- A szerver funkcióinak listázása
+### -3- A kiszolgáló funkcióinak listázása
 
-Most már van egy kliensünk, amely csatlakozni tud, ha a program fut. Azonban nem listázza a funkcióit, ezért ezt most pótoljuk:
+Most már van egy kliensünk, amely csatlakozni tud a program futtatásakor. A funkcióit azonban még nem listázza, ezért ezt fogjuk most megtenni:
 
 #### TypeScript
 
+Vizsgáld meg a kiszolgáló által közzétett funkciókat:
+
 ```typescript
-// Lista a promptokról
-const prompts = await client.listPrompts();
-
-// Listázza az erőforrásokat
-const resources = await client.listResources();
-
-// Lista az eszközökről
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Elérhető erőforrások listázása
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Elérhető eszközök listázása
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Itt listázzuk az elérhető forrásokat, `list_resources()` és az eszközöket, `list_tools`, majd kiírjuk őket.
+Itt listázzuk az elérhető erőforrásokat, `list_resources()` valamint az eszközöket, `list_tools` és kiírjuk őket.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Fent egy példa arra, hogyan listázhatjuk az eszközöket a szerveren. Minden eszköz nevét ki is írjuk.
+A fenti példa megmutatja, hogyan listázhatjuk a kiszolgáló eszközeit. Ezután kiírjuk mindegyik eszköz nevét.
 
 #### Java
 
 ```java
-// Eszközök listázása és bemutatása
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// A kapcsolat ellenőrzéséhez pingelheti is a szervert
-client.ping();
 ```
 
-Az előző kódban:
+A fenti kódban a következőket végeztük el:
 
-- Meghívtuk a `listTools()` metódust az összes elérhető eszköz lekéréséhez az MCP szervertől.
-- A `ping()` használatával ellenőriztük a szerverhez való kapcsolat működését.
-- A `ListToolsResult` tartalmazza az eszközök információit, köztük nevüket, leírásukat és bemeneti sémáikat.
+- Meghívtuk a(z) `client.tools().list()` függvényt a kiszolgáló eszközeinek lekéréséhez.
+- Kaptunk egy `ListToolsResult` objektumot, amely az összes eszköz adatait tartalmazza, beleértve a nevüket, leírásukat és bemeneti sémáikat.
 
-Kiváló, most már megvannak az összes funkció adatai. De mikor használjuk őket? Ez a kliens elég egyszerű, abban az értelemben, hogy explicit módon kell meghívni a funkciókat, amikor szükség van rájuk. A következő fejezetben egy fejlettebb klienst hozunk létre, amely saját nagy nyelvi modellel (LLM) rendelkezik. Egyelőre nézzük meg, hogyan hívhatjuk meg a szerver funkcióit:
+A protokoll már nem határozza meg a(z) `ping`módszert. Ha a verziótámogatást vagy a képességeket kell ellenőrizned, hívd meg a(z) `server/discover`.
+
+Nagyszerű, most már összegyűjtöttük az összes funkciót. De mikor használjuk őket? Ez a kliens meglehetősen egyszerű: kifejezetten meg kell hívnunk a funkciókat, amikor használni akarjuk őket. A következő fejezetben egy fejlettebb klienst készítünk, amely saját nagy nyelvi modellhez, azaz LLM-hez fér hozzá. Egyelőre nézzük meg, hogyan hívhatjuk meg a kiszolgáló funkcióit:
 
 #### Rust
 
-A main függvényben, a kliens inicializálása után inicializálhatjuk a szervert és listázhatjuk néhány funkcióját.
+A(z) `main` függvényben, miután csatlakoztattad a klienst, olvasd be a kiszolgáló adatait, és listázz néhány funkciót. Nincs `initialize` kézfogás; minden kérés saját protokoll-metaadatokat tartalmaz.
 
 ```rust
-// Inicializálás
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Eszközök listázása
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- Funkciók meghívása
 
-A funkciók meghívásához meg kell adnunk a megfelelő argumentumokat, és néhány esetben annak a nevét, amit meg akarunk hívni.
+A funkciók meghívásához meg kell adnunk a megfelelő argumentumokat, és bizonyos esetekben a meghívni kívánt funkció nevét is.
 
 #### TypeScript
 
+Olvasd be az üdvözlést, kérd le az értékelési promptot, és hívd meg az összeadást:
+
 ```typescript
-
-// Erőforrás beolvasása
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Eszköz meghívása
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// Parancs hívása
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Az előző kódban:
-
-- Elolvastunk egy forrást, a `readResource()` metódust meghívva, megadva a `uri`-t. Íme, hogyan néz ki ez valószínűleg a szerver oldalon:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Az `uri` értékünk `file://example.txt`, amely illeszkedik a szerveren található `file://{name}`-hez. Így az `example.txt` a `name`-hez lesz társítva.
-
-- Meghívtunk egy eszközt, megadva a nevét (`name`) és a paramétereit (`arguments`) így:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Lekértünk egy promptot a `getPrompt()` meghívásával, megadva a `name`-t és az `arguments`-ot. A szerver kód így néz ki:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    Ezért a kliensed kódja, hogy igazodjon a szerveren deklarálthoz, így fog kinézni:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Erőforrás beolvasása
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Eszköz meghívása
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-Az előző kódban:
+A fenti kódban a következőket végeztük el:
 
-- Meghívtunk egy `greeting` nevű forrást a `read_resource` segítségével.
-- Meghívtunk egy `add` nevű eszközt a `call_tool` használatával.
+- Meghívtunk egy nevű erőforrást: `greeting` a(z) `read_resource`.
+- Meghívtunk egy nevű eszközt: `add` a(z) `call_tool`.
 
 #### .NET
 
-1. Adjunk hozzá kódot egy eszköz meghívásához:
+1. Adjunk hozzá néhány kódsort egy eszköz meghívásához:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Eredmény kiíratásához a következő kódot használhatjuk:
+1. Az eredmény kiírásához a következő kód kezeli azt:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Különféle számológép eszközök hívása
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Az előző kódban:
+A fenti kódban a következőket végeztük el:
 
-- Többször hívott kalkulátor eszközöket a `callTool()` metódussal, `CallToolRequest` objektumok segítségével.
-- Minden eszköz hívás megadja az eszköz nevét és egy argumentumok `Map`-jét, amelyet az eszköz igényel.
-- A szerver eszközök specifikus paraméterneveket várnak (például "a", "b" matematikai műveletekhez).
-- Az eredmények `CallToolResult` objektumokban érkeznek vissza, amelyek tartalmazzák a szerver válaszát.
+- Számológépes eszközöket hívtunk meg a modern SDK `client.tool(...).arguments(...).call()` építőjével.
+- Minden eszközhívás tartalmazza az eszköz nevét és a szükséges `Map` argumentumok
+- térképét. (A kiszolgáló eszközei meghatározott paraméterneveket várnak,).
+- például matematikai műveleteknél az „a” és „b” nevet. `CallToolResult` Az eredményeket a kiszolgáló válaszát tartalmazó
 
-#### Rust
+#### objektumok adják vissza.
 
 ```rust
-// Hívja az add eszközt az argumentumokkal = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
@@ -597,19 +546,20 @@ A kliens futtatásához írd be a következő parancsot a terminálba:
 
 #### TypeScript
 
-Add hozzá a következő bejegyzést a *package.json* "scripts" szekciójához:
-
-```json
-"client": "tsc && node build/client.js"
-```
+A(z) `solution/typescript`könyvtárból futtasd:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+A kliens elindítja a testvér `build/index.js` kiszolgálót; nincs szükség külön kiszolgálóterminálra.
+
 #### Python
 
-Futtasd a klienst a következő paranccsal:
+A(z) `solution/python`könyvtárból kövesd a(z)
+[beállítási útmutatót](./solution/python/README.md), majd futtasd:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Építsd le a testvér [kiszolgálóprojektet](./solution/server/README.md), majd futtasd
+a klienst innen: `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Először győződj meg róla, hogy az MCP szerver fut a `http://localhost:8080` címen. Ezután futtasd a klienst:
+Először győződj meg arról, hogy az MCP-kiszolgáló fut a következő címen: `http://localhost:8080`. Ezután futtasd a klienst:
 
 ```bash
-# Építsd meg a projektedet
+# Build you project
 ./mvnw clean compile
 
-# Futtasd az ügyfelet
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Alternatívaként futtathatod a teljes kliens projektet, amely megtalálható a `03-GettingStarted\02-client\solution\java` megoldás mappában:
+Másik lehetőségként futtathatod a megoldás mappájában található teljes kliensprojektet is. `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Navigáljon a megoldás könyvtárába
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Fordítsa le és futtassa a JAR-t
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+A(z) `solution/rust`könyvtárból kövesd a(z)
+[Rust beállítási útmutatót](./solution/rust/README.md), majd futtasd:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Feladat
 
-Ebben a feladatban az eddig tanultakat alkalmazva egy saját klienst írsz.
+Ebben a feladatban a kliens készítése során tanultakat alkalmazva saját klienst fogsz létrehozni.
 
-Íme egy szerver, amelyet használhatsz, amelyet a kliensedből kell meghívni, nézd meg, tudsz-e több funkciót hozzáadni a szerverhez, hogy érdekesebb legyen.
+Használhatod ezt a kiszolgálót, amelyet a klienskódon keresztül kell meghívnod. Próbálj meg további funkciókat hozzáadni, hogy érdekesebbé tedd.
 
 ### TypeScript
 
+A feladathoz használd ezt a meglévő kiszolgálót. Adj hozzá egy újabb eszközt, majd bővítsd a rögzített klienst, hogy meghívja azt:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Hozzon létre egy MCP szervert
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Adjon hozzá egy összeadási eszközt
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Adjon hozzá egy dinamikus üdvözlő erőforrást
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Kezdje meg az üzenetek fogadását a stdin-en és az üzenetek küldését a stdout-on
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Hozzon létre egy MCP szervert
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Adjon hozzá egy összeadási eszközt
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Adjon hozzá egy dinamikus üdvözlő erőforrást
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-Nézd meg ezt a projektet, hogy megtudd, hogyan adhatsz hozzá [promptokat és forrásokat](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+A hivatalos példákban megtalálod, hogyan adhatsz hozzá [promptokat](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) és [erőforrásokat](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Továbbá, nézd meg ezt a linket, hogy hogyan hívhatsz meg [promptokat és forrásokat](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Nézd meg ezt a hivatkozást is, amely bemutatja, hogyan hívhatók meg a(z) [promptok és erőforrások](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-A [korábbi szakaszban](../../../../03-GettingStarted/01-first-server) megtanultad, hogyan készíts egyszerű MCP szervert Rust nyelven. Folytathatod ennek fejlesztését, vagy nézd meg ezt a linket további Rust alapú MCP szerver példákért: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+Az [előző szakaszban](../../../../03-GettingStarted/01-first-server)megtanultad, hogyan hozhatsz létre egyszerű MCP-kiszolgálót Rust nyelven. Folytathatod annak fejlesztését, vagy további Rust-alapú MCP-kiszolgálópéldákért megnézheted ezt a hivatkozást: [MCP-kiszolgálópéldák](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Megoldás
 
-A **megoldás mappa** komplett, azonnal futtatható kliens implementációkat tartalmaz, amelyek bemutatják a tutorialban tárgyalt összes koncepciót. Minden megoldás külön kliens és szerver kódot tartalmaz, elkülönített, önálló projektekként.
+A **megoldás mappája** nyelvenkénti klienseket tartalmaz. Néhány kliens elindít egy
+helyi kiszolgálót, míg a Java-kliens egy külön futó kiszolgálóhoz csatlakozik.
+A képességek és a beállítások nyelvenként eltérnek; kövesd a nyelvedhez tartozó README útmutatását.
 
-### 📁 Megoldás struktúrája
+### 📁 A megoldások felépítése
 
-A megoldás könyvtár nyelvenként szervezett:
+Válassz nyelvet a(z) [megoldások jegyzékében](./solution/README.md). Minden megoldás
+saját projektfájlokkal és beállítási útmutatóval rendelkezik. A(z) `solution/server` könyvtár
+egy további .NET-kiszolgálót tartalmaz.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 Mit tartalmaznak a megoldások?
 
-### 🚀 Mit tartalmaz minden megoldás
-
-Minden nyelvspecifikus megoldás:
-
-- **Teljes kliens megvalósítás** az összes tutorialban tárgyalt funkcióval
-- **Működő projektstruktúra** a megfelelő függőségekkel és konfigurációval
-- **Build és futtató skriptek** a könnyű beállításhoz és futtatáshoz
-- **Részletes README** nyelvspecifikus útmutatókkal
-- **Hibakezelési és eredményfeldolgozási példák**
+Minden nyelvspecifikus megoldás tartalmaz egy projektet vagy szkriptet, valamint egy README-fájlt
+a beállítási és futtatási útmutatóval.
 
 ### 📖 A megoldások használata
 
-1. **Navigálj a választott programozási nyelv mappájába**:
+A függőségek telepítéséhez, a projekt lefordításához és futtatásához kövesd
+a kiválasztott nyelv README-fájlját. **Példa a TypeScript kimenetére** egy promptobjektumot és egy üdvözlést tartalmaz
+sablon, az erőforrás szövege és egy eszköz eredménye. Például:
 
-   ```bash
-   cd solution/typescript/    # TypeScripthez
-   cd solution/java/          # Javához
-   cd solution/python/        # Pythonhoz
-   cd solution/dotnet/        # .NET-hez
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **Kövessd a README utasításait** minden mappában a következőkért:
-   - Függőségek telepítése
-   - Projekt buildelése
-   - A kliens futtatása
+A teljes dokumentációért és a lépésről lépésre szóló útmutatóért lásd: **[📖 Megoldásdokumentáció](./solution/README.md)**
 
-3. **Egy példa kimenet**, amit látnod kell:
+## 🎯 Teljes példák
 
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+Ezek az önálló példák különböző kliensműveleteket mutatnak be. Nem
+mindegyik valósítja meg ugyanazokat a funkciókat, vagy használja ugyanazt az átviteli módot.
 
-Teljes dokumentációért és lépésről-lépésre útmutatókért lásd: **[📖 Megoldás dokumentáció](./solution/README.md)**
-
-## 🎯 Komplett példák
-
-Komplett, működő kliens implementációkat biztosítottunk az összes tutorialban tárgyalt programozási nyelvhez. Ezek a példák bemutatják a teljes fent leírt funkcionalitást, és referencia implementációként vagy kiindulópontként használhatók saját projektjeidhez.
-
-### Elérhető komplett példák
+### Elérhető teljes példák
 
 | Nyelv | Fájl | Leírás |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Teljes Java kliens SSE átvitel használatával, átfogó hibakezeléssel |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Teljes C# kliens stdio átvitel használatával, automatikus szerverindítással |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Teljes TypeScript kliens az MCP protokoll teljes támogatásával |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Teljes Python kliens async/await mintákkal |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Teljes Rust kliens Tokio aszinkron műveletekhez |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Java-kliens Streamable HTTP használatával |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Teljes C# kliens, amely stdio átviteli módot használ automatikus szerverindítással |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | TypeScript-kliens, amely eszközöket, erőforrást és promptot mutat be |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Aszinkron Python-kliens, amely lapozási kurzorok használatával listázza az összes elérhető eszközt |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Aktuális Rust-kliens, amely a Tokio-t használja aszinkron műveletekhez |
 
-Minden komplett példa tartalmazza:
+**Mi váltotta fel:** A duplikált Rust-bejegyzést eltávolítottuk, mert a régi életciklust használta,
+és egy nem létező testvérszerver-útvonalra hivatkozott. Használd a futtatható
+[Rust-megoldást](./solution/rust/README.md), amely a modern felderítést választja.
+Lásd a [2026. 07. 28-i változásnaplót](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+az eltávolított kézfogásról.
 
-- ✅ **Kapcsolódás és hibakezelés**
-- ✅ **Szerver felfedezés** (eszközök, források, promptok ahol alkalmazható)
-- ✅ **Számológép műveletek** (összeadás, kivonás, szorzás, osztás, segédlet)
-- ✅ **Eredmény feldolgozás** és formázott kimenet
-- ✅ **Átfogó hibakezelés**
+### Első lépések a teljes példákkal
 
-- ✅ **Tiszta, dokumentált kód** lépésről lépésre szóló megjegyzésekkel
+1. **Válaszd ki a kívánt programozási nyelvet** a fenti táblázatból
+2. **Tekintsd át a teljes példafájlt** a teljes megvalósítás megértéséhez
+3. **Futtasd a példát** a következővel: [`complete_examples.md`](./complete_examples.md)
+   vagy a Rust-megoldás útmutatóját
+4. **Módosítsd és bővítsd** a példát az adott felhasználási esetedhez
 
-### Kezdés teljes példákkal
+Az alábbiakban részletes dokumentációt találsz a példák futtatásáról és testreszabásáról: **[📖 A teljes példák dokumentációja](./complete_examples.md)**
 
-1. **Válaszd ki a preferált nyelvedet** a fenti táblázatból
-2. **Nézd át a teljes példafájlt** a teljes megvalósítás megértéséhez
-3. **Futtasd a példát** az utasítások szerint a [`complete_examples.md`](./complete_examples.md) fájlban
-4. **Módosítsd és bővítsd** a példát a saját felhasználási esethez
+### 💡 Megoldás vagy teljes példa
 
-A példák futtatásáról és testreszabásáról részletes dokumentáció található: **[📖 Teljes példák dokumentációja](./complete_examples.md)**
-
-### 💡 Megoldás vs. Teljes példák
-
-| **Megoldás mappa** | **Teljes példák** |
+| **Megoldásmappa** | **Teljes példák** |
 |--------------------|--------------------- |
-| Teljes projekt struktúra build fájlokkal | Egyfájlos megvalósítások |
-| Kész a futtatásra függőségekkel | Fókuszált kódpéldák |
-| Produkciószerű beállítás | Oktatási referencia |
-| Nyelv specifikus eszközök | Nyelvek közötti összehasonlítás |
+| Teljes projektstruktúra buildfájlokkal | Egyfájlos megvalósítások |
+| Függőségekkel együtt azonnal futtatható | A lényegre összpontosító kódpéldák |
+| Programozási nyelvspecifikus projekt | Oktatási célú referencia |
+| Programozási nyelvspecifikus eszközök | Nyelvek közötti összehasonlítás |
 
-Mindkét megközelítés értékes – használjuk a **megoldás mappát** teljes projektekhez, és a **teljes példákat** tanulásra és referenciaként.
+Mindkét megközelítés hasznos – használd a **megoldásmappát** teljes projektekhez, a **teljes példákat** pedig tanuláshoz és referenciaként.
 
-## Fő tanulságok
+## Legfontosabb tudnivalók
 
-Ennek a fejezetnek a fő tanulságai az ügyfelekről a következők:
+A fejezet legfontosabb, kliensekkel kapcsolatos tanulságai:
 
-- Használhatók a kiszolgáló funkcióinak felfedezésére és meghívására egyaránt.
-- Elindíthatnak egy szervert miközben maguk is elindulnak (ahogy ebben a fejezetben), de az ügyfelek csatlakozhatnak már futó szerverekhez is.
-- Nagyszerű módja a szerver képességek kipróbálásának más lehetőségek mellett, mint például az Inspector, amint azt az előző fejezet ismertette.
+- A szerver funkcióinak felderítésére és meghívására egyaránt használhatók.
+- Elindíthatnak egy szervert, miközben ők maguk is elindulnak (ahogy ebben a fejezetben) de a kliensek futó szerverekhez is csatlakozhatnak.
+- Remek lehetőséget nyújt a szerver képességeinek kipróbálására, az előző fejezetben bemutatott Inspectorhoz hasonló alternatívák mellett.
+
+## Ellenőrizd a tudásodat
+
+Miért kell listázni az eszközöket, mielőtt meghívnánk egyet? A lista megmutatja a kliensnek, mely eszközök
+érhetők el, és milyen bemenetet vár mindegyik.
 
 ## További források
 
-- [Ügyfelek építése MCP-ben](https://modelcontextprotocol.io/quickstart/client)
+- [Kliensek készítése MCP-ben](https://modelcontextprotocol.io/quickstart/client)
 
 ## Minták
 
-- [Java Számológép](../samples/java/calculator/README.md)
-- [.NET Számológép](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Számológép](../samples/javascript/README.md)
-- [TypeScript Számológép](../samples/typescript/README.md)
-- [Python Számológép](../../../../03-GettingStarted/samples/python)
-- [Rust Számológép](../../../../03-GettingStarted/samples/rust)
+- [Java-számológép](../samples/java/calculator/README.md)
+- [.NET-számológép](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript-számológép](../samples/javascript/README.md)
+- [TypeScript-számológép](../samples/typescript/README.md)
+- [Python-számológép](../../../../03-GettingStarted/samples/python)
+- [Rust-számológép](../../../../03-GettingStarted/samples/rust)
 
 ## Mi következik
 
-- Következő: [Ügyfél létrehozása LLM-mel](../03-llm-client/README.md)
+- Következő: [Kliens létrehozása LLM-mel](../03-llm-client/README.md)
 
 ---
 

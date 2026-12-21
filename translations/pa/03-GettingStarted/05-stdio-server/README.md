@@ -1,107 +1,66 @@
-# MCP ਸਰਵਰ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਨਾਲ
+# stdio ਟ੍ਰਾਂਸਪੋਰਟ ਵਾਲਾ MCP ਸਰਵਰ
 
-> **⚠️ ਮਹੱਤਵਪੂਰਨ ਅੱਪਡੇਟ**: MCP ਨਿਰਧਾਰਨ 2025-06-18 ਅਨੁਸਾਰ, ਸ੍ਵਤੰਤਰ SSE (ਸਰਵਰ-ਭੇਜੇ ਗਏ ਇਵੈਂਟਸ) ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ **ਅਪ੍ਰਚੀਨਤ** ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੈ ਅਤੇ ਇਸ ਦੀ ਜਗ੍ਹਾ "Streamable HTTP" ਟ੍ਰਾਂਸਪੋਰਟ ਲੈ ਲਈ ਹੈ। ਮੌਜੂਦਾ MCP ਨਿਰਧਾਰਨ ਵਿੱਚ ਦੋ ਮੁੱਖ ਟ੍ਰਾਂਸਪੋਰਟ ਮਕੈਨਿਜਮ ਹਨ:
-> 1. **stdio** - ਸਟੈਂਡਰਡ ਇੰਪੁੱਟ/ਆਉਟਪੁੱਟ (ਸਥਾਨਕ ਸਰਵਰਾਂ ਲਈ ਸਿਫਾਰਸ਼ੀ)
-> 2. **Streamable HTTP** - ਦੂਰੇ ਸਰਵਰਾਂ ਲਈ ਜੋ ਅੰਦਰੂਨੀ ਤੌਰ ਤੇ SSE ਵਰਤ ਸਕਦੇ ਹਨ
->
-> ਇਹ ਪਾਠ stdio ਟ੍ਰਾਂਸਪੋਰਟ 'ਤੇ ਧਿਆਨ ਕੇਂਦਰਿਤ ਕਰਨ ਲਈ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ ਹੈ, ਜੋ ਕਿ ਬਹੁਤ ਸਾਰੀਆਂ MCP ਸਰਵਰ ਕਾਰਜਕਾਰੀਕਰਨਾਂ ਲਈ ਸਿਫਾਰਸ਼ੀ ਯੁਕਤੀ ਹੈ।
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP ਨਿਰਧਾਰਨ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-stdio ਟ੍ਰਾਂਸਪੋਰਟ MCP ਸਰਵਰਾਂ ਨੂੰ ਮਰੀਜ਼ਾਂ ਨਾਲ ਸਟੈਂਡਰਡ ਇੰਪੁੱਟ ਅਤੇ ਆਉਟਪੁੱਟ ਸਟ੍ਰੀਮਾਂ ਰਾਹੀਂ ਗੱਲਬਾਤ ਕਰਨ ਦੇ ਯੋਗ ਬਣਾਉਂਦਾ ਹੈ। ਇਹ ਮੌਜੂਦਾ MCP ਨਿਰਧਾਰਨ ਵਿੱਚ ਸਭ ਤੋਂ ਆਮ ਅਤੇ ਸਿਫਾਰਸ਼ੀ ਟ੍ਰਾਂਸਪੋਰਟ ਮਕੈਨਿਜ਼ਮ ਹੈ, ਜੋ ਸਧਾਰਨ ਅਤੇ ਪ੍ਰਭਾਵਸ਼ালী ਢੰਗ ਨਾਲ MCP ਸਰਵਰ ਬਣਾਉਣ ਦੇ ਲਈ ਹੈ ਜੋ ਵੱਖ-ਵੱਖ ਕਲਾਇੰਟ ਐਪਲੀਕੇਸ਼ਨਾਂ ਨਾਲ ਆਸਾਨੀ ਨਾਲ ਇੰਟੀਗ੍ਰੇਟ ਹੋ ਸਕਦਾ ਹੈ।
+**ਪੱਧਰ:** ਸ਼ੁਰੂਆਤੀ। **ਯੋਜਨਾ ਅਨੁਮਾਨ:** 45–90 ਮਿੰਟ, ਸੈੱਟਅੱਪ ਦਾ ਸਮਾਂ ਛੱਡ ਕੇ।
+**ਪੂਰਵ-ਲੋੜ:** [ਤੁਹਾਡਾ ਪਹਿਲਾ ਸਰਵਰ](../01-first-server/README.md).
+
+**ਸਿੱਖਣ ਦਾ ਕ੍ਰਮ:** [ਪਿਛਲਾ: VS Code](../04-vscode/README.md) |
+[ਅਗਲਾ: Streamable HTTP](../06-http-streaming/README.md).
+
+ਵਰਤੋ **stdio** ਜਦੋਂ ਕੋਈ ਕਲਾਇੰਟ ਸਥਾਨਕ ਸਰਵਰ ਪ੍ਰਕਿਰਿਆ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। ਵਰਤੋ
+**Streamable HTTP** ਪ੍ਰਮਾਣੀਕਰਨ ਵਾਲੇ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਹੋਸਟ ਕੀਤੇ ਸਰਵਰ ਲਈ
+ਅਤੇ HTTP ਸੁਰੱਖਿਆ ਨਿਯੰਤਰਣ। ਕੋਈ ਵੀ ਟ੍ਰਾਂਸਪੋਰਟ ਹਰ ਹਾਲਤ ਵਿੱਚ ਵਧੇਰੇ ਸੁਰੱਖਿਅਤ
+ਜਾਂ ਤੇਜ਼ ਨਹੀਂ ਹੁੰਦਾ; ਆਪਣੀ ਡਿਪਲੌਇਮੈਂਟ ਸੀਮਾ ਮੁਤਾਬਕ ਚੁਣੋ।
+
+stdio ਟ੍ਰਾਂਸਪੋਰਟ MCP ਸੁਨੇਹਿਆਂ ਨੂੰ ਚਾਈਲਡ ਪ੍ਰਕਿਰਿਆ ਦੇ ਮਿਆਰੀ
+ਇਨਪੁੱਟ ਅਤੇ ਆਉਟਪੁੱਟ ਰਾਹੀਂ ਲਿਜਾਂਦਾ ਹੈ। ਪੁਰਾਣਾ HTTP+SSE ਟ੍ਰਾਂਸਪੋਰਟ ਅਪ੍ਰਚਲਿਤ ਹੈ; ਇਸ ਨਾਲ ਮੌਜੂਦਾ Streamable HTTP ਵਿੱਚ
+SSE ਜਵਾਬ ਅਪ੍ਰਚਲਿਤ ਨਹੀਂ ਹੁੰਦੇ।
 
 ## ਸੰਖੇਪ ਜਾਣਕਾਰੀ
 
-ਇਸ ਪਾਠ ਵਿੱਚ ਅਸੀਂ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਵਰਤੀ MCP ਸਰਵਰ ਬਣਾਉਣ ਅਤੇ ਉਪਭੋਗ ਕਰਨ ਦੇ ਢੰਗ ਨੂੰ ਕਵਰ ਕਰਾਂਗੇ।
+ਇਸ ਪਾਠ ਵਿੱਚ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਬਣਾਉਣ ਅਤੇ ਵਰਤਣ ਦਾ ਤਰੀਕਾ ਦੱਸਿਆ ਗਿਆ ਹੈ।
 
-## ਲਰਨਿੰਗ ਉਦੇਸ਼
+## ਸਿੱਖਣ ਦੇ ਉਦੇਸ਼
 
-ਇਸ ਪਾਠ ਦੇ ਅੰਤ ਵਿੱਚ, ਤੁਸੀਂ ਸਮਰੱਥ ਹੋਵੋਗੇ:
+ਇਸ ਪਾਠ ਦੇ ਅੰਤ ਤੱਕ, ਤੁਸੀਂ ਇਹ ਕਰ ਸਕੋਗੇ:
 
 - stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਬਣਾਉਣਾ।
-- MCP ਇੰਸਪੈਕਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਨੂੰ ਡਿਬੱਗ ਕਰਨਾ।
-- Visual Studio Code ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਨੂੰ ਉਪਭੋਗ ਕਰਨਾ।
-- ਮੌਜੂਦਾ MCP ਟ੍ਰਾਂਸਪੋਰਟ ਮਕੈਨਿਜ਼ਮ ਨੂੰ ਸਮਝਣਾ ਅਤੇ ਕਿਉਂ stdio ਸਿਫਾਰਸ਼ੀ ਹੈ।
+- Inspector ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਡੀਬੱਗ ਕਰਨਾ।
+- Visual Studio Code ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਵਰਤਣਾ।
+- ਕਲਾਇੰਟ ਵੱਲੋਂ ਪ੍ਰਬੰਧਿਤ ਸਥਾਨਕ ਪ੍ਰਕਿਰਿਆ ਲਈ stdio ਅਤੇ ਹੋਸਟ ਕੀਤੇ ਸਰਵਰ ਲਈ HTTP ਚੁਣਨਾ।
+
 
 ## stdio ਟ੍ਰਾਂਸਪੋਰਟ - ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ
 
-stdio ਟ੍ਰਾਂਸਪੋਰਟ ਮੌਜੂਦਾ MCP ਨਿਰਧਾਰਨ (2025-11-25) ਵਿੱਚ ਦੋ ਸਮਰਥਿਤ ਟ੍ਰਾਂਸਪੋਰਟ ਕਿਸਮਾਂ ਵਿੱਚੋਂ ਇੱਕ ਹੈ। ਇਹ ਦੇਖੋ ਕਿ ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ:
+stdio ਟ੍ਰਾਂਸਪੋਰਟ MCP ਨਿਰਧਾਰਨ ਵਿੱਚ ਦੋ ਮਿਆਰੀ ਟ੍ਰਾਂਸਪੋਰਟਾਂ ਵਿੱਚੋਂ ਇੱਕ ਹੈ
+`2026-07-28`। ਇਹ ਇਸ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ:
 
-- **ਸਧਾਰਨ ਸੰਚਾਰ**: ਸਰਵਰ ਸਟੈਂਡਰਡ ਇੰਪੁੱਟ (`stdin`) ਤੋਂ JSON-RPC ਸੁਨੇਹੇ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਸਟੈਂਡਰਡ ਆਉਟਪੁੱਟ (`stdout`) ਨੂੰ ਸੁਨੇਹੇ ਭੇਜਦਾ ਹੈ।
-- **ਪ੍ਰੋਸੈਸ-ਆਧਾਰਿਤ**: ਕਲਾਇੰਟ MCP ਸਰਵਰ ਨੂੰ ਇੱਕ ਸਬ-ਪ੍ਰੋਸੈਸ ਵਜੋਂ ਚਲਾਉਂਦਾ ਹੈ।
-- **ਸੁਨੇਹਾ ਫਾਰਮੈਟ**: ਸੁਨੇਹੇ ਵਿਅਕਤਿਗਤ JSON-RPC ਬੇਨਤੀ, ਸੂਚਨਾ ਜਾਂ ਜਵਾਬ ਹੁੰਦੇ ਹਨ, ਜੋ ਨਵੀਂ ਲਾਈਨਾਂ ਨਾਲ ਵੱਖਰੇ ਹੁੰਦੇ ਹਨ।
-- **ਲੌਗਿੰਗ**: ਸਰਵਰ ਲੌਗਿੰਗ ਲਈ ਸਟੈਡਰਰ (`stderr`) 'ਤੇ UTF-8 ਸਤਰਾਂ ਲਿਖ ਸਕਦਾ ਹੈ।
+- **ਸਧਾਰਨ ਸੰਚਾਰ**: ਸਰਵਰ ਮਿਆਰੀ ਇਨਪੁੱਟ ਤੋਂ JSON-RPC ਸੁਨੇਹੇ ਪੜ੍ਹਦਾ ਹੈ (`stdin`) ਅਤੇ ਮਿਆਰੀ ਆਉਟਪੁੱਟ ਵੱਲ ਸੁਨੇਹੇ ਭੇਜਦਾ ਹੈ (`stdout`).
+- **ਪ੍ਰਕਿਰਿਆ-ਆਧਾਰਿਤ**: ਕਲਾਇੰਟ MCP ਸਰਵਰ ਨੂੰ ਸਬਪ੍ਰਕਿਰਿਆ ਵਜੋਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ।
+- **ਸੁਨੇਹੇ ਦਾ ਫਾਰਮੈਟ**: ਸੁਨੇਹੇ ਵੱਖ-ਵੱਖ JSON-RPC ਬੇਨਤੀਆਂ, ਸੂਚਨਾਵਾਂ ਜਾਂ ਜਵਾਬ ਹੁੰਦੇ ਹਨ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਨਵੀਂ ਲਾਈਨ ਨਾਲ ਵੱਖ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+- **ਲੌਗਿੰਗ**: ਸਰਵਰ ਮਿਆਰੀ ਗਲਤੀ ਸਟ੍ਰੀਮ 'ਤੇ UTF-8 ਸਤਰਾਂ ਲਿਖ ਸਕਦਾ ਹੈ (`stderr`) ਲੌਗਿੰਗ ਦੇ ਉਦੇਸ਼ਾਂ ਲਈ।
 
 ### ਮੁੱਖ ਲੋੜਾਂ:
-- ਸੁਨੇਹੇ ਨਵੀਂ ਲਾਈਨਾਂ ਨਾਲ ਵੱਖਰੇ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ ਅਤੇ ਵਿੱਚਲੀ ਨਵੀਂ ਲਾਈਨਾਂ ਨਹੀਂ ਹੋਣੀਆਂ ਚਾਹੀਦੀਆਂ
-- ਸਰਵਰ ਨੂੰ `stdout` ਤੇ ਕੋਈ ਐਸਾ ਡਾਟਾ ਨਹੀਂ ਲਿਖਣਾ ਚਾਹੀਦਾ ਜੋ ਵੈਧ MCP ਸੁਨੇਹਾ ਨਾ ਹੋਵੇ
-- ਕਲਾਇੰਟ ਸਰਵਰ ਦੇ `stdin` 'ਤੇ ਕੋਈ ਐਸਾ ਡਾਟਾ ਨਹੀਂ ਲਿਖਣਾ ਚਾਹੀਦਾ ਜੋ ਵੈਧ MCP ਸੁਨੇਹਾ ਨਾ ਹੋਵੇ
+- ਸੁਨੇਹੇ ਨਵੀਂਆਂ ਲਾਈਨਾਂ ਨਾਲ ਵੱਖ ਕੀਤੇ ਹੋਣੇ ਲਾਜ਼ਮੀ ਹਨ ਅਤੇ ਉਨ੍ਹਾਂ ਵਿੱਚ ਨਵੀਂਆਂ ਲਾਈਨਾਂ ਸ਼ਾਮਲ ਨਹੀਂ ਹੋਣੀਆਂ ਚਾਹੀਦੀਆਂ
+- ਸਰਵਰ ਨੂੰ ਇਸ 'ਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਲਿਖਣਾ ਚਾਹੀਦਾ `stdout` ਜੋ ਵੈਧ MCP ਸੁਨੇਹਾ ਨਾ ਹੋਵੇ
+- ਕਲਾਇੰਟ ਨੂੰ ਸਰਵਰ ਦੇ `stdin` 'ਤੇ ਅਜਿਹਾ ਕੁਝ ਨਹੀਂ ਲਿਖਣਾ ਚਾਹੀਦਾ ਜੋ ਵੈਧ MCP ਸੁਨੇਹਾ ਨਾ ਹੋਵੇ
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-ਉਪਰੋਕਤ ਕੋਡ ਵਿੱਚ:
-
-- ਅਸੀਂ MCP SDK ਤੋਂ `Server` ਕਲਾਸ ਅਤੇ `StdioServerTransport` ਨੂੰ ਇੰਪੋਰਟ ਕਰਦੇ ਹਾਂ
-- ਸਧਾਰਨ ਵਿਵਰਣ ਅਤੇ ਸਮਰੱਥਾਵਾਂ ਨਾਲ ਇੱਕ ਸਰਵਰ ਇੰਸਟੈਂਸ ਬਣਾਉਂਦੇ ਹਾਂ
-- `StdioServerTransport` ਇੰਸਟੈਂਸ ਬਣਾਦੇ ਹਾਂ ਅਤੇ ਸਰਵਰ ਨੂੰ ਇਸ ਨਾਲ ਜੁੜਦੇ ਹਾਂ, ਜੋ stdin/stdout ਰਾਹੀਂ ਸੰਚਾਰ ਨੂੰ ਯਕੀਨੀ ਬਣਾਉਂਦਾ ਹੈ
+ਇਹ [TypeScript ਉਦਾਹਰਨ](#typescript-stdio-server-example) ਆਧੁਨਿਕ
+ਵਿਰਾਸਤੀ ਹੈਂਡਸ਼ੇਕ ਕਨੈਕਸ਼ਨ ਦੀ ਬਜਾਏ ਸਰਵਿੰਗ ਐਂਟਰੀ ਵਰਤਦੀ ਹੈ।
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# ਸਰਵਰ ਇੰਸਟੈਂਸ ਬਣਾਓ
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-ਉਪਰੋਕਤ ਕੋਡ ਵਿੱਚ ਅਸੀਂ:
-
-- MCP SDK ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਏ ਇੱਕ ਸਰਵਰ ਇੰਸਟੈਂਸ ਬਣਾਉਂਦੇ ਹਾਂ
-- డెకੋਰੇਟਰਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਟੂਲਜ਼ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦੇ ਹਾਂ
-- stdio_server context ਮੈਨੇਜਰ ਦੀ ਸਹਾਇਤਾ ਨਾਲ ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ ਸੰਭਾਲਦੇ ਹਾਂ
+ਇਹ [Python ਅਭਿਆਸ](#step-1-create-a-basic-stdio-server) ਇੱਕ `MCPServer`
+(ਬਣਾਉਂਦਾ ਹੈ, ਜਿਸਨੂੰ ਕਿਹਾ ਜਾਂਦਾ ਹੈ `FastMCP` SDK 1.x ਵਿੱਚ)ਡੈਕੋਰੇਟਰਾਂ ਨਾਲ ਟੂਲ ਰਜਿਸਟਰ ਕਰਦਾ ਹੈ ਅਤੇ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ
+stdio ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ `server.run(transport="stdio")`.
 
 ### .NET
+
+ਇਹ ਟੁਕੜਾ ਟ੍ਰਾਂਸਪੋਰਟ ਕੌਂਫਿਗਰ ਕਰਦਾ ਹੈ; ਹੇਠਾਂ ਦਿੱਤੀ ਪੂਰੀ ਉਦਾਹਰਨ
+ਕਲਾਸ ਨੂੰ ਵੀ `Tools` ਪਰਿਭਾਸ਼ਿਤ ਕਰਦੀ ਹੈ।
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -116,134 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-SSE ਤੋਂ ਮੁੱਖ ਅੰਤਰ ਇਹ ਹੈ ਕਿ stdio ਸਰਵਰ:
+ਵਿਰਾਸਤੀ HTTP+SSE ਟ੍ਰਾਂਸਪੋਰਟ ਵਰਤਣ ਵਾਲੇ ਸਰਵਰਾਂ ਤੋਂ ਉਲਟ, stdio ਸਰਵਰ:
 
-- ਵੈੱਬ ਸਰਵਰ ਸੈਟਅਪ ਜਾਂ HTTP ਅੰਤਬਿੰਦੂਆਂ ਦੀ ਲੋੜ ਨਹੀਂ ਰੱਖਦੇ
-- ਕਲਾਇੰਟ ਵੱਲੋਂ ਸਬ-ਪ੍ਰੋਸੈਸ ਵਜੋਂ ਚਲਾਏ ਜਾਂਦੇ ਹਨ
-- stdin/stdout ਸਟ੍ਰੀਮਾਂ ਰਾਹੀਂ ਗੱਲਬਾਤ ਕਰਦੇ ਹਨ
-- ਇਕ ਸਰਲ ਅਤੇ ਡਿਬੱਗ ਕਰਨ ਵਿੱਚ ਆਸਾਨ ਹੁੰਦੇ ਹਨ
+- ਵੈੱਬ ਸਰਵਰ ਸੈੱਟਅੱਪ ਜਾਂ HTTP ਐਂਡਪੌਇੰਟਾਂ ਦੀ ਲੋੜ ਨਹੀਂ ਰੱਖਦੇ
+- ਕਲਾਇੰਟ ਵੱਲੋਂ ਸਬਪ੍ਰਕਿਰਿਆਵਾਂ ਵਜੋਂ ਸ਼ੁਰੂ ਕੀਤੇ ਜਾਂਦੇ ਹਨ
+- stdin/stdout ਸਟ੍ਰੀਮਾਂ ਰਾਹੀਂ ਸੰਚਾਰ ਕਰਦੇ ਹਨ
+- ਲਾਗੂ ਕਰਨ ਅਤੇ ਡੀਬੱਗ ਕਰਨ ਵਿੱਚ ਸੌਖੇ ਹੁੰਦੇ ਹਨ
 
 ## ਅਭਿਆਸ: stdio ਸਰਵਰ ਬਣਾਉਣਾ
 
-ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਸਾਨੂੰ ਦੋ ਚੀਜ਼ਾਂ ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਰੱਖਣਾ ਹੈ:
+ਆਪਣਾ ਸਰਵਰ ਬਣਾਉਣ ਲਈ, ਸਾਨੂੰ ਦੋ ਗੱਲਾਂ ਧਿਆਨ ਵਿੱਚ ਰੱਖਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ:
 
-- ਸਾਡੇ ਕੋਲ ਕਨੈਕਸ਼ਨ ਅਤੇ ਸੁਨੇਹਿਆਂ ਲਈ ਅੰਤਬਿੰਦੂਆਂ ਨੂੰ ਖੁਲ੍ਹਾ ਰੱਖਣ ਲਈ ਵੈੱਬ ਸਰਵਰ ਦੀ ਲੋੜ ਹੈ।
+- ਕਲਾਇੰਟ ਸਰਵਰ ਨੂੰ ਸਬਪ੍ਰਕਿਰਿਆ ਵਜੋਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਅਤੇ stdin/stdout ਰਾਹੀਂ ਇਸ ਨਾਲ ਗੱਲ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਵੈੱਬ ਸਰਵਰ ਜਾਂ HTTP ਐਂਡਪੌਇੰਟਾਂ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
+- stdout ਸਿਰਫ਼ JSON-RPC ਸੁਨੇਹਿਆਂ ਲਈ ਹੈ, ਇਸ ਲਈ ਸਾਰੀ ਲੌਗਿੰਗ stderr 'ਤੇ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।
 
-## ਲੈਬ: ਇੱਕ ਸਧਾਰਣ MCP stdio ਸਰਵਰ ਬਣਾਉਣਾ
+## ਪ੍ਰਯੋਗਸ਼ਾਲਾ: ਸਧਾਰਨ MCP stdio ਸਰਵਰ ਬਣਾਉਣਾ
 
-ਇਸ ਲੈਬ ਵਿੱਚ ਅਸੀਂ ਸਿਫਾਰਸ਼ੀ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਇੱਕ ਸਧਾਰਣ MCP ਸਰਵਰ ਬਣਾਵਾਂਗੇ। ਇਹ ਸਰਵਰ ਉਹ ਟੂਲਜ਼ ਉਪਲਬਧ ਕਰਵਾਏਗਾ ਜੋ ਮਰੀਜ਼ ਮਾਡਲ ਕੰਟੈਕਸਟ ਪ੍ਰੋਟੋਕੋਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕਾਲ ਕਰ ਸਕਦੇ ਹਨ।
+ਇਸ ਪ੍ਰਯੋਗਸ਼ਾਲਾ ਵਿੱਚ, ਟੂਲਾਂ ਵਾਲਾ ਸਥਾਨਕ stdio ਸਰਵਰ ਬਣਾਓ, ਜਿਨ੍ਹਾਂ ਨੂੰ MCP ਕਲਾਇੰਟ ਕਾਲ ਕਰ ਸਕਦਾ ਹੈ।
 
-### ਜ਼ਰੂਰੀ ਚੀਜ਼ਾਂ
+### ਪੂਰਵ-ਲੋੜਾਂ
 
-- Python 3.8 ਜਾਂ ਰਿਪਲੇਟ
-- MCP Python SDK: `pip install mcp`
-- ਐਸਿੰਕ ਪ੍ਰੋਗ੍ਰਾਮਿੰਗ ਦੀ ਬੁਨਿਆਦੀ ਸਮਝ
+- Python 3.10 ਜਾਂ ਇਸ ਤੋਂ ਬਾਅਦ ਦਾ ਸੰਸਕਰਣ
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- ਅਸਿੰਕ੍ਰੋਨਸ ਪ੍ਰੋਗਰਾਮਿੰਗ ਦੀ ਮੁੱਢਲੀ ਸਮਝ
 
-ਆਓ ਆਪਣਾ ਪਹਿਲਾ MCP stdio ਸਰਵਰ ਬਣਾਉਣੀ ਸ਼ੁਰੂ ਕਰੀਏ:
+## ਅਪ੍ਰਚਲਿਤ SSE ਤਰੀਕੇ ਨਾਲ ਮੁੱਖ ਅੰਤਰ
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+ਇੱਥੇ, ਅਪ੍ਰਚਲਿਤ ਤਰੀਕੇ ਦਾ ਮਤਲਬ ਵਿਰਾਸਤੀ HTTP+SSE ਟ੍ਰਾਂਸਪੋਰਟ ਹੈ, ਨਾ ਕਿ
+Streamable HTTP ਵੱਲੋਂ ਵਰਤਿਆ ਜਾਣ ਵਾਲਾ SSE ਜਵਾਬ ਫਾਰਮੈਟ।
 
-# ਲੌਗਿੰਗ ਸੰਰਚਿਤ ਕਰੋ
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+**stdio ਟ੍ਰਾਂਸਪੋਰਟ (ਮੌਜੂਦਾ ਮਿਆਰ):**
 
-# ਸਰਵਰ ਬਣਾਓ
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਵਰਤੋਂ ਕਰੋ
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## ਅਪ੍ਰਚੀਨਤ SSE ਤਰੀਕੇ ਨਾਲ ਮੁੱਖ ਅੰਤਰ
-
-**Stdio ਟ੍ਰਾਂਸਪੋਰਟ (ਮੌਜੂਦਾ ਮਿਆਰ):**
-- ਸਧਾਰਨ ਸਬ-ਪ੍ਰੋਸੈਸ ਮਾਡਲ - ਕਲਾਇੰਟ ਸਰਵਰ ਨੂੰ ਚਾਈਲਡ ਪ੍ਰੋਸੈਸ ਵਜੋਂ ਚਲਾਉਂਦਾ ਹੈ
+- ਸਧਾਰਨ ਸਬਪ੍ਰਕਿਰਿਆ ਮਾਡਲ - ਕਲਾਇੰਟ ਸਰਵਰ ਨੂੰ ਚਾਈਲਡ ਪ੍ਰਕਿਰਿਆ ਵਜੋਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ
 - stdin/stdout ਰਾਹੀਂ JSON-RPC ਸੁਨੇਹਿਆਂ ਨਾਲ ਸੰਚਾਰ
-- HTTP ਸਰਵਰ ਸੈਟਅਪ ਦੀ ਲੋੜ ਨਹੀਂ
-- ਬਿਹਤਰ ਪ੍ਰਦਰਸ਼ਨ ਅਤੇ ਸੁਰੱਖਿਆ
-- ਆਸਾਨ ਡਿਬੱਗਿੰਗ ਅਤੇ ਵਿਕਾਸ
+- HTTP ਸਰਵਰ ਸੈੱਟਅੱਪ ਦੀ ਲੋੜ ਨਹੀਂ
+- ਸਥਾਨਕ ਸਰਵਰ ਪ੍ਰਕਿਰਿਆ ਲਈ ਨੈੱਟਵਰਕ ਲਿਸਨਰ ਦੀ ਲੋੜ ਨਹੀਂ
+- ਡੀਬੱਗਿੰਗ ਅਤੇ ਵਿਕਾਸ ਆਸਾਨ
 
-**SSE ਟ੍ਰਾਂਸਪੋਰਟ (MCP 2025-06-18 ਤੋਂ ਅਪ੍ਰਚੀਨਤ):**
-- SSE ਅੰਤਬਿੰਦੂਆਂ ਵਾਲਾ HTTP ਸਰਵਰ ਲੋੜੀਂਦਾ
-- ਵੈੱਬ ਸਰਵਰ ਇੰਫਰਾਸਟਰੱਕਚਰ ਨਾਲ ਜਟਿਲ ਸੈਟਅਪ
-- HTTP ਅੰਤਬਿੰਦੂਆਂ ਲਈ ਵਾਧੂ ਸੁਰੱਖਿਆ ਗੱਲ-ਬਾਤ
-- ਹੁਣ ਵੈੱਬ-ਆਧਾਰਿਤ ਘਟਨਾਵਾਂ ਲਈ Streamable HTTP ਨਾਲ ਬਦਲਿਆ ਗਿਆ
+**HTTP+SSE ਟ੍ਰਾਂਸਪੋਰਟ** (ਤੋਂ ਅਪ੍ਰਚਲਿਤ
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
+- SSE ਐਂਡਪੌਇੰਟਾਂ ਵਾਲਾ HTTP ਸਰਵਰ ਲਾਜ਼ਮੀ
+- ਵੈੱਬ ਸਰਵਰ ਢਾਂਚੇ ਨਾਲ ਵਧੇਰੇ ਗੁੰਝਲਦਾਰ ਸੈੱਟਅੱਪ
+- HTTP ਐਂਡਪੌਇੰਟਾਂ ਲਈ ਵਾਧੂ ਸੁਰੱਖਿਆ ਵਿਚਾਰ
+- ਹੁਣ ਵੈੱਬ-ਆਧਾਰਿਤ ਹਾਲਤਾਂ ਲਈ Streamable HTTP ਨੇ ਇਸਦੀ ਥਾਂ ਲੈ ਲਈ ਹੈ
 
 ### stdio ਟ੍ਰਾਂਸਪੋਰਟ ਨਾਲ ਸਰਵਰ ਬਣਾਉਣਾ
 
-ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਸਾਨੂੰ:
+ਆਪਣਾ stdio ਸਰਵਰ ਬਣਾਉਣ ਲਈ, ਸਾਨੂੰ ਇਹ ਕਰਨਾ ਹੋਵੇਗਾ:
 
-1. **ਲੋੜੀਂਦੇ ਲਾਇਬ੍ਰੇਰੀਜ਼ ਇੰਪੋਰਟ ਕਰਨੀ** - MCP ਸਰਵਰ ਕਾਂਪੋਨੈਂਟ ਅਤੇ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਲੋੜ ਹੈ
-2. **ਸਰਵਰ ਇੰਸਟੈਂਸ ਤਿਆਰ ਕਰਨਾ** - ਸਮਰੱਥਾਵਾਂ ਨਾਲ ਸਰਵਰ ਨੂੰ ਪਰਿਭਾਸ਼ਿਤ ਕਰਨਾ
-3. **ਟੂਲਜ਼ ਪਰਿਭਾਸ਼ਿਤ ਕਰਨਾ** - ਉਨ੍ਹਾਂ ਫੰਕਸ਼ਨਜ਼ ਨੂੰ ਜੋੜਨਾ ਜਿਹੜੇ ਅਸੀਂ ਖੁਲ੍ਹਾ ਕਰਵਾਉਣਾ ਚਾਹੁੰਦੇ ਹਾਂ
-4. **ਟ੍ਰਾਂਸਪੋਰਟ ਸੈਟਅਪ ਕਰਨਾ** - stdio ਸੰਚਾਰ ਨੂੰ ਸੰਰਚਿਤ ਕਰਨਾ
-5. **ਸਰਵਰ ਚਲਾਉਣਾ** - ਸਰਵਰ ਸ਼ੁਰੂ ਕਰਨਾ ਅਤੇ ਸੁਨੇਹੇ ਸੰਭਾਲਣਾ
+1. **ਲੋੜੀਂਦੀਆਂ ਲਾਇਬ੍ਰੇਰੀਆਂ ਇੰਪੋਰਟ ਕਰੋ** - ਸਾਨੂੰ MCP ਸਰਵਰ ਦੇ ਹਿੱਸਿਆਂ ਅਤੇ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਲੋੜ ਹੈ
+2. **ਸਰਵਰ ਦੀ ਇੱਕ ਇੰਸਟੈਂਸ ਬਣਾਓ** - ਸਰਵਰ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ
+3. **ਟੂਲ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ** - ਉਹ ਕਾਰਜਸ਼ੀਲਤਾ ਸ਼ਾਮਲ ਕਰੋ ਜਿਸਨੂੰ ਅਸੀਂ ਉਪਲਬਧ ਕਰਵਾਉਣਾ ਚਾਹੁੰਦੇ ਹਾਂ
+4. **ਟ੍ਰਾਂਸਪੋਰਟ ਸੈੱਟ ਅੱਪ ਕਰੋ** - stdio ਸੰਚਾਰ ਕੌਂਫਿਗਰ ਕਰੋ
+5. **ਸਰਵਰ ਚਲਾਓ** - ਸਰਵਰ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਸੁਨੇਹਿਆਂ ਨੂੰ ਸੰਭਾਲੋ
 
-ਆਓ ਇਹ ਕਦਮ-ਦਰ-কਦਮ ਕਰੀਏ:
+ਆਓ ਇਸਨੂੰ ਕਦਮ-ਦਰ-ਕਦਮ ਬਣਾਈਏ:
 
-### ਕਦਮ 1: ਬੇਸਿਕ stdio ਸਰਵਰ ਬਣਾਓ
+### ਕਦਮ 1: ਮੁੱਢਲਾ stdio ਸਰਵਰ ਬਣਾਓ
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# ਲੌਗਿੰਗ ਨੂੰ ਸੰਰਚਿਤ ਕਰੋ
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ਸਰਵਰ ਬਣਾਓ
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### ਕਦਮ 2: ਹੋਰ ਟੂਲਜ਼ ਜੋੜੋ
+### ਕਦਮ 2: ਹੋਰ ਟੂਲ ਸ਼ਾਮਲ ਕਰੋ
+
+ਇਹ ਫੰਕਸ਼ਨ ਇਸ ਵਿੱਚ `server.py` ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਸ਼ਾਮਲ ਕਰੋ `if __name__ == "__main__"`
+ਬਲਾਕ। ਨਹੀਂ ਤਾਂ ਸਰਵਰ ਉਨ੍ਹਾਂ ਦੇ ਰਜਿਸਟਰ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਸ਼ੁਰੂ ਹੋ ਜਾਂਦਾ ਹੈ।
 
 ```python
 @server.tool()
@@ -269,90 +193,72 @@ def get_server_info() -> dict:
 
 ### ਕਦਮ 3: ਸਰਵਰ ਚਲਾਉਣਾ
 
-ਕੋਡ ਨੂੰ `server.py` ਵਜੋਂ ਸੇਵ ਕਰੋ ਅਤੇ ਕਮਾਂਡ ਲਾਈਨ ਤੋਂ ਚਲਾਓ:
+ਕੋਡ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਸੇਵ ਕਰੋ `server.py` ਅਤੇ ਇਸਨੂੰ ਕਮਾਂਡ ਲਾਈਨ ਤੋਂ ਚਲਾਓ:
 
 ```bash
 python server.py
 ```
 
-ਸਰਵਰ ਸ਼ੁਰੂ ਹੋ ਜਾਏਗਾ ਅਤੇ stdin ਤੋਂ ਇਨਪੁੱਟ ਦੀ ਉਡੀਕ ਕਰੇਗਾ। ਇਹ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਰਾਹੀਂ JSON-RPC ਸੁਨੇਹਿਆਂ ਨਾਲ ਸੰਚਾਰ ਕਰਦਾ ਹੈ।
+ਸਰਵਰ ਸ਼ੁਰੂ ਹੋਵੇਗਾ ਅਤੇ stdin ਤੋਂ ਇਨਪੁੱਟ ਦੀ ਉਡੀਕ ਕਰੇਗਾ। ਇਹ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਰਾਹੀਂ JSON-RPC ਸੁਨੇਹਿਆਂ ਨਾਲ ਸੰਚਾਰ ਕਰਦਾ ਹੈ।
 
-### ਕਦਮ 4: ਇੰਸਪੈਕਟਰ ਨਾਲ ਟੈਸਟ ਕਰਨਾ
+### ਕਦਮ 4: Inspector ਨਾਲ ਜਾਂਚ
 
-ਤੁਸੀਂ MCP ਇੰਸਪੈਕਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣੇ ਸਰਵਰ ਦਾ ਟੈਸਟ ਕਰ ਸਕਦੇ ਹੋ:
+ਤੁਸੀਂ MCP Inspector ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣੇ ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰ ਸਕਦੇ ਹੋ:
 
-1. ਇੰਸਪੈਕਟਰ ਇੰਸਟਾਲ ਕਰੋ: `npx @modelcontextprotocol/inspector`
-2. ਇੰਸਪੈਕਟਰ ਚਲਾਓ ਅਤੇ ਆਪਣੇ ਸਰਵਰ ਨੂੰ ਦਰਸਾਓ
-3. ਬਣਾਏ ਗਏ ਟੂਲਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ
+1. Inspector ਸ਼ੁਰੂ ਕਰੋ: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. ਚੁਣੋ **ਆਧੁਨਿਕ** ਪ੍ਰੋਟੋਕੋਲ ਯੁੱਗ ਅਤੇ ਆਪਣੇ ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਕਰੋ
+3. ਤੁਹਾਡੇ ਬਣਾਏ ਟੂਲਾਂ ਦੀ ਜਾਂਚ ਕਰੋ
 
-### .NET
+## ਆਪਣੇ stdio ਸਰਵਰ ਦੀ ਡੀਬੱਗਿੰਗ
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
+### MCP Inspector ਦੀ ਵਰਤੋਂ ਕਰਨਾ
 
+MCP Inspector, MCP ਸਰਵਰਾਂ ਦੀ ਡੀਬੱਗਿੰਗ ਅਤੇ ਜਾਂਚ ਲਈ ਇੱਕ ਲਾਭਦਾਇਕ ਟੂਲ ਹੈ। ਆਪਣੇ stdio ਸਰਵਰ ਨਾਲ ਇਸਨੂੰ ਵਰਤਣ ਦਾ ਤਰੀਕਾ ਇਹ ਹੈ:
 
-## ਆਪਣੇ stdio ਸਰਵਰ ਨੂੰ ਡਿਬੱਗ ਕਰਨਾ
-
-### MCP ਇੰਸਪੈਕਟਰ ਦੀ ਵਰਤੋਂ
-
-MCP ਇੰਸਪੈਕਟਰ MCP ਸਰਵਰਾਂ ਲਈ ਡਿਬੱਗ ਅਤੇ ਟੈਸਟਿੰਗ ਦਾ ਇੱਕ ਕਦਰਯੋਗ ਸਾਧਨ ਹੈ। ਇਨ੍ਹਾਂ ਕਦਮਾਂ ਨਾਲ ਇਸਦਾ stdio ਸਰਵਰ ਨਾਲ ਸਹੀ ਉਪਯੋਗ ਕਰੋ:
-
-1. **ਇੰਸਪੈਕਟਰ ਇੰਸਟਾਲ ਕਰੋ**:
+1. **Inspector ਚਲਾਓ**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **ਇੰਸਪੈਕਟਰ ਚਲਾਓ**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **ਆਧੁਨਿਕ ਪ੍ਰੋਟੋਕੋਲ ਮੋਡ ਚੁਣੋ ਅਤੇ ਕਨੈਕਟ ਕਰੋ**, ਫਿਰ ਆਪਣੇ ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰੋ:
+   - ਸਰਵਰ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਵੇਖੋ
+   - ਵੱਖ-ਵੱਖ ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ ਟੂਲਾਂ ਦੀ ਜਾਂਚ ਕਰੋ
+   - JSON-RPC ਸੁਨੇਹਿਆਂ ਦੀ ਨਿਗਰਾਨੀ ਕਰੋ
+   - ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਡੀਬੱਗ ਕਰੋ
 
-3. **ਆਪਣੇ ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰੋ**: ਇੰਸਪੈਕਟਰ ਇੱਕ ਵੈੱਬ ਇੰਟਰਫੇਸ ਦਿੰਦਾ ਹੈ ਜਿੱਥੇ ਤੁਸੀਂ:
-   - ਸਰਵਰ ਸਮਰੱਥਾਵਾਂ ਵੇਖ ਸਕਦੇ ਹੋ
-   - ਵੱਖਰੇ ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ ਟੂਲਜ਼ ਦਾ ਟੈਸਟ ਕਰ ਸਕਦੇ ਹੋ
-   - JSON-RPC ਸੁਨੇਹਿਆਂ ਦੀ ਨਿਗਰਾਨੀ ਕਰ ਸਕਦੇ ਹੋ
-   - ਕਨੈਕਸ਼ਨ ਸਮੱਸਿਆਵਾਂ ਨੂੰ ਡਿਬੱਗ ਕਰ ਸਕਦੇ ਹੋ
+ਜੇ ਤੁਹਾਡੀ npm ਰਜਿਸਟਰੀ ਵਿੱਚ Inspector 2.18.0 ਉਪਲਬਧ ਨਹੀਂ ਹੈ, ਤਾਂ ਵੇਖੋ
+[CLI ਸਰੋਤ-ਬਿਲਡ ਵਿਕਲਪ](../13-mcp-inspector/README.md#installation).
 
-### VS Code ਦੀ ਵਰਤੋਂ
+### VS Code ਦੀ ਵਰਤੋਂ ਕਰਨਾ
 
-ਤੁਸੀਂ ਆਪਣੇ MCP ਸਰਵਰ ਨੂੰ ਸੀਧਾ VS Code ਵਿਚ ਵੀ ਡਿਬੱਗ ਕਰ ਸਕਦੇ ਹੋ:
+Inspector ਆਪਣੀ ਸਰਵਰ ਪ੍ਰਕਿਰਿਆ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। VS Code ਦੀ ਵੱਖਰੀ ਡੀਬੱਗ ਲਾਂਚ
+ਇੱਕ ਹੋਰ ਪ੍ਰਕਿਰਿਆ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ, ਇਸ ਲਈ ਉਸਦੇ ਬ੍ਰੇਕਪੌਇੰਟ Inspector ਦੇ
+ਸਰਵਰ ਨੂੰ ਨਹੀਂ ਦੇਖ ਸਕਣਗੇ। stderr ਲੌਗ ਵਰਤੋ ਜਾਂ ਕਲਾਇੰਟ ਵੱਲੋਂ ਸ਼ੁਰੂ ਕੀਤੀ
+ਪ੍ਰਕਿਰਿਆ ਨਾਲ ਡੀਬੱਗਰ ਜੋੜੋ।
 
-1. `.vscode/launch.json` ਵਿੱਚ ਲਾਂਚ ਸੰਰਚਨਾ ਬਣਾਓ:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### ਡੀਬੱਗਿੰਗ ਲਈ ਆਮ ਸੁਝਾਅ
 
-2. ਸਰਵਰ ਕੋਡ ਵਿੱਚ ਬ੍ਰੇਕਪੌਇੰਟ ਸੈੱਟ ਕਰੋ
-3. ਡਿਬੱਗਰ ਚਲਾਓ ਅਤੇ ਇੰਸਪੈਕਟਰ ਨਾਲ ਟੈਸਟ ਕਰੋ
+- ਵਰਤੋ `stderr` ਲੌਗਿੰਗ ਲਈ - ਕਦੇ ਵੀ `stdout` 'ਤੇ ਨਾ ਲਿਖੋ, ਕਿਉਂਕਿ ਇਹ MCP ਸੁਨੇਹਿਆਂ ਲਈ ਰਾਖਵਾਂ ਹੈ
+- ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸਾਰੇ JSON-RPC ਸੁਨੇਹੇ ਨਵੀਂ ਲਾਈਨ ਨਾਲ ਵੱਖ ਕੀਤੇ ਹੋਣ
+- ਗੁੰਝਲਦਾਰ ਕਾਰਜਸ਼ੀਲਤਾ ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ ਸਧਾਰਨ ਟੂਲਾਂ ਨਾਲ ਜਾਂਚ ਕਰੋ
+- ਸੁਨੇਹਿਆਂ ਦੇ ਫਾਰਮੈਟ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ Inspector ਵਰਤੋ
 
-### ਆਮ ਡਿਬੱਗਿੰਗ ਸੁਝਾਅ
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- ਲੌਗਿੰਗ ਲਈ `stderr` ਦੀ ਵਰਤੋਂ ਕਰੋ - ਕਦੇ ਵੀ `stdout` ਤੇ ਨਾ ਲਿਖੋ ਕਿਉਂਕਿ ਇਹ MCP ਸੁਨੇਹਿਆਂ ਲਈ ਰਿਜ਼ਰਵ ਹੈ
-- ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸਾਰੇ JSON-RPC ਸੁਨੇਹੇ ਨਵੀਂ ਲਾਈਨਾਂ ਨਾਲ ਵੱਖਰੇ ਹੋਣ
-- ਪਹਿਲਾਂ ਸਧਾਰਨ ਟੂਲਜ਼ ਨਾਲ ਟੈਸਟ ਕਰੋ, ਫਿਰ ਜਟਿਲ ਫੰਕਸ਼ਨਾਲਿਟੀ ਸ਼ਾਮਲ ਕਰੋ
-- ਸੁਨੇਹਾ ਫਾਰਮੈਟ ਤਸਦੀਕ ਕਰਨ ਲਈ ਇੰਸਪੈਕਟਰ ਦੀ ਵਰਤੋਂ ਕਰੋ
+## ਆਪਣੇ stdio ਸਰਵਰ ਨੂੰ Claude Desktop ਨਾਲ ਜੋੜੋ
 
-## ਆਪਣੇ stdio ਸਰਵਰ ਨੂੰ VS Code ਵਿੱਚ ਉਪਭੋਗ ਕਰਨਾ
+ਜਦੋਂ ਤੁਸੀਂ ਆਪਣਾ MCP stdio ਸਰਵਰ ਬਣਾ ਲਓ, ਤਾਂ ਤੁਸੀਂ ਇਸਨੂੰ Claude Desktop ਨਾਲ
+ਵੱਖਰੇ ਹੋਸਟ ਵਜੋਂ ਜੋੜ ਸਕਦੇ ਹੋ, ਜੇ ਇਸਦਾ MCP ਕਲਾਇੰਟ ਸਰਵਰ ਦੇ ਪ੍ਰੋਟੋਕੋਲ ਸੰਸਕਰਣ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੋਵੇ।
+Copilot ਵਾਲੇ VS Code ਲਈ, ਇਹ ਪਾਠ ਵੇਖੋ
+[VS Code ਪਾਠ](../04-vscode/README.md) ਇਸ ਦੀ ਬਜਾਏ।
 
-ਜਦੋਂ ਤੁਸੀਂ MCP stdio ਸਰਵਰ ਬਣਾ ਲੈਂਦੇ ਹੋ, ਤਾਂ ਤੁਸੀਂ ਇਸ ਨੂੰ VS Code ਨਾਲ ਇੰਟੀਗ੍ਰੇਟ ਕਰ ਸਕਦੇ ਹੋ ਤਾਂ ਜੋ Claude ਜਾਂ ਹੋਰ MCP-ਅਨੁਕੂਲ ਕਲਾਇੰਟਾਂ ਨਾਲ ਵਰਤੋਂ ਕਰ ਸਕੋ।
+### ਕੌਂਫਿਗਰੇਸ਼ਨ
 
-### ਸੰਰਚਨਾ
-
-1. ਇੱਕ MCP ਸੰਰਚਨਾ ਫਾਈਲ ਬਣਾਓ `%APPDATA%\Claude\claude_desktop_config.json` (ਵਿੰਡੋਜ਼) ਜਾਂ `~/Library/Application Support/Claude/claude_desktop_config.json` (ਮੈਕ):
+1. **ਇੱਕ MCP ਸਰਵਰ ਐਂਟਰੀ ਸ਼ਾਮਲ ਕਰੋ** ਵਿੱਚ `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) ਜਾਂ `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). ਜੇ ਫ਼ਾਈਲ ਮੌਜੂਦ ਨਹੀਂ ਹੈ ਤਾਂ ਇਸਨੂੰ ਬਣਾਓ, ਅਤੇ ਮੌਜੂਦਾ ਐਂਟਰੀਆਂ ਨੂੰ ਜਿਉਂ ਦਾ ਤਿਉਂ ਰੱਖੋ।
+   ਉਦਾਹਰਨ ਵਾਲੇ ਪਾਥ ਦੀ ਥਾਂ ਆਪਣੇ ਸਰਵਰ ਦਾ ਪੂਰਾ ਪਾਥ ਦਿਓ:
 
    ```json
    {
@@ -365,81 +271,59 @@ MCP ਇੰਸਪੈਕਟਰ MCP ਸਰਵਰਾਂ ਲਈ ਡਿਬੱਗ ਅ�
    }
    ```
 
-2. **Claude ਨੂੰ ਰੀਸਟਾਰਟ ਕਰੋ**: ਨਵੀਂ ਸਰਵਰ ਸੰਰਚਨਾ ਲੋਡ ਕਰਨ ਲਈ Claude ਬੰਦ ਅਤੇ ਫੇਰ ਖੋਲ੍ਹੋ।
+   ਸੈੱਟ ਕਰੋ `command` ਉਸ ਵਾਤਾਵਰਣ ਦੇ Python ਐਗਜ਼ਿਕਿਊਟੇਬਲ ਵੱਲ, ਜਿੱਥੇ ਤੁਸੀਂ
+   ਸਰਵਰ ਦੀਆਂ ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕੀਤੀਆਂ ਹਨ। Windows ਪਾਥਾਂ ਵਿੱਚ ਬੈਕਸਲੈਸ਼ਾਂ ਨੂੰ
+   ਵਜੋਂ `\\` JSON ਵਿੱਚ ਐਸਕੇਪ ਕਰੋ।
 
-3. **ਕਨੈਕਸ਼ਨ ਦੀ ਜਾਂਚ ਕਰੋ**: Claude ਨਾਲ ਗੱਲਬਾਤ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਆਪਣੇ ਸਰਵਰ ਦੇ ਟੂਲਜ਼ ਦੀ ਵਰਤੋਂ ਕਰ ਦੇਖੋ:
-   - "ਕੀ ਤੁਸੀਂ ਮੁਝੇ ਗ੍ਰੀਟਿੰਗ ਟੂਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਮਿਲਾ ਸਕਦੇ ਹੋ?"
-   - "15 ਅਤੇ 27 ਦਾ ਜੋੜ ਕਿਵੇਂ ਕੱਢਣਾ ਹੈ?"
-   - "ਸਰਵਰ ਜਾਣਕਾਰੀ ਕੀ ਹੈ?"
+2. **Claude ਮੁੜ ਚਾਲੂ ਕਰੋ**: ਨਵੀਂ ਸਰਵਰ ਕੌਂਫਿਗਰੇਸ਼ਨ ਲੋਡ ਕਰਨ ਲਈ Claude ਨੂੰ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।
 
-### TypeScript stdio ਸਰਵਰ ਉਦਾਹਰਨ
+3. **ਕਨੈਕਸ਼ਨ ਦੀ ਜਾਂਚ ਕਰੋ**: Claude ਨਾਲ ਗੱਲਬਾਤ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਆਪਣੇ ਸਰਵਰ ਦੇ ਟੂਲ ਵਰਤ ਕੇ ਵੇਖੋ:
+   - "ਕੀ ਤੁਸੀਂ greeting ਟੂਲ ਨਾਲ ਮੇਰਾ ਸਵਾਗਤ ਕਰ ਸਕਦੇ ਹੋ?"
+   - "15 ਅਤੇ 27 ਦਾ ਜੋੜ ਕੱਢੋ"
+   - "ਸਰਵਰ ਦੀ ਜਾਣਕਾਰੀ ਕੀ ਹੈ?"
 
-ਇੱਥੇ ਇੱਕ ਪੂਰਾ TypeScript ਉਦਾਹਰਨ ਦਿੱਤਾ ਗਿਆ ਹੈ:
+### TypeScript stdio ਸਰਵਰ ਦੀ ਉਦਾਹਰਨ
+
+ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਸ਼ਾਮਲ [TypeScript ਹੱਲ](solution/typescript/README.md) ਇਹ ਚਾਰ ਟੂਲ ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇਸਦਾ ਪੂਰਾ ਐਂਟਰੀ ਪੁਆਇੰਟ ਇਹ ਹੈ:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// ਟੂਲਜ਼ ਸ਼ਾਮਲ ਕਰੋ
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio ਸਰਵਰ ਉਦਾਹਰਨ
+### .NET stdio ਸਰਵਰ ਦੀ ਉਦਾਹਰਨ
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -449,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -475,124 +361,114 @@ public class Tools
 }
 ```
 
-## ਸੰਖੇਪ
+## ਸਾਰ
 
-ਇਸ ਅੱਪਡੇਟ ਕੀਤੇ ਪਾਠ ਵਿੱਚ, ਤੁਸੀਂ ਸਿੱਖਿਆ ਕਿ:
+ਇਸ ਅੱਪਡੇਟ ਕੀਤੇ ਪਾਠ ਵਿੱਚ, ਤੁਸੀਂ ਇਹ ਸਿੱਖਿਆ:
 
-- ਮੌਜੂਦਾ **stdio ਟ੍ਰਾਂਸਪੋਰਟ** ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਬਣਾਉਣਾ (ਸਿਫਾਰਸ਼ੀ ਢੰਗ)
-- ਕਿਉਂ SSE ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ stdio ਅਤੇ Streamable HTTP ਲਈ ਅਪ੍ਰਚੀਨਤ ਕਰ ਦਿੱਤਾ ਗਿਆ
-- ਉਹ ਟੂਲ ਬਣਾਉਣਾ ਜੋ MCP ਕਲਾਇੰਟ ਕਾਲ ਕਰ ਸਕਦੇ ਹਨ
-- MCP ਇੰਸਪੈਕਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣੇ ਸਰਵਰ ਨੂੰ ਡਿਬੱਗ ਕਰਨਾ
-- VS Code ਅਤੇ Claude ਨਾਲ ਆਪਣੇ stdio ਸਰਵਰ ਦਾ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਕਰਨਾ
+- ਮੌਜੂਦਾ **stdio ਟ੍ਰਾਂਸਪੋਰਟ**
+- ਅਪ੍ਰਚਲਿਤ HTTP+SSE ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ stdio ਅਤੇ Streamable HTTP ਤੋਂ ਵੱਖ ਪਛਾਣਨਾ
+- MCP ਕਲਾਇੰਟਾਂ ਵੱਲੋਂ ਕਾਲ ਕੀਤੇ ਜਾ ਸਕਣ ਵਾਲੇ ਟੂਲ ਬਣਾਉਣਾ
+- MCP Inspector ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣੇ ਸਰਵਰ ਦੀ ਡੀਬੱਗਿੰਗ ਕਰਨਾ
+- ਆਪਣੇ stdio ਸਰਵਰ ਨੂੰ VS Code ਅਤੇ Claude ਨਾਲ ਜੋੜਨਾ
 
-stdio ਟ੍ਰਾਂਸਪੋਰਟ ਥੋੜਾ ਜਿਆਦਾ ਸਰਲ, ਜ਼ਿਆਦਾ ਸੁਰੱਖਿਅਤ ਅਤੇ ਬਿਹਤਰ ਪਰਫਾਰਮੈਂਸ ਦੇ ਨਾਲ MCP ਸਰਵਰ ਬਣਾਉਣ ਦਾ ਢੰਗ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ, ਤੁਲਨਾਤਮਕ ਤੌਰ 'ਤੇ ਅਪ੍ਰਚੀਨਤ SSE ਢੰਗ ਨਾਲ। ਇਹ ਜ਼ਿਆਦਾਤਰ MCP ਸਰਵਰ ਕਾਰਜਕਾਰੀਕਰਨਾਂ ਲਈ 2025-06-18 ਨਿਰਧਾਰਨ ਅਨੁਸਾਰ ਸਿਫਾਰਸ਼ੀ ਟ੍ਰਾਂਸਪੋਰਟ ਹੈ।
+stdio ਸਥਾਨਕ ਚਾਈਲਡ ਪ੍ਰਕਿਰਿਆ ਲਈ HTTP ਲਿਸਨਰ ਖੋਲ੍ਹਣ ਤੋਂ ਬਚਾਉਂਦਾ ਹੈ। ਇਹ
+ਅਧਿਕਾਰ-ਨਿਯੰਤਰਣ, ਸੁਰੱਖਿਅਤ ਟੂਲ ਡਿਜ਼ਾਈਨ ਜਾਂ ਰਿਮੋਟ ਡਿਪਲੌਇਮੈਂਟਾਂ ਲਈ ਆਧੁਨਿਕ HTTP ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ
+ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।
 
-### .NET
 
-1. ਆਓ ਪਹਿਲਾਂ ਕੁਝ ਟੂਲ ਬਣਾਈਏ, ਇਸ ਲਈ ਅਸੀਂ ਇੱਕ ਫਾਈਲ *Tools.cs* ਬਣਾਵਾਂਗੇ ਜਿਸ ਵਿੱਚ ਹੇਠਾਂ ਦਿੱਤੀ ਸਮੱਗਰੀ ਹੋਵੇਗੀ:
+## ਅਭਿਆਸ: ਆਪਣੇ stdio ਸਰਵਰ ਦੀ ਜਾਂਚ
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣਾ stdio ਸਰਵਰ ਬਣਾ ਲਿਆ ਹੈ, ਆਓ ਜਾਂਚੀਏ ਕਿ ਇਹ ਠੀਕ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ।
 
-## ਅਭਿਆਸ: ਆਪਣੇ stdio ਸਰਵਰ ਦਾ ਟੈਸਟ ਕਰਨਾ
+### ਪੂਰਵ-ਲੋੜਾਂ
 
-ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੇ stdio ਸਰਵਰ ਨੂੰ ਬਣਾ ਲਿਆ ਹੈ, ਆਓ ਟੈਸਟ ਕਰੀਏ ਇਹ ਯਕੀਨੀ ਬਣਾਉਣ ਲਈ ਕਿ ਇਹ ਸਹੀ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ।
+1. Inspector 2.18.0 ਲਈ Node.js ਅਤੇ npm ਉਪਲਬਧ ਹੋਣ।
+2. ਆਪਣੇ ਸਰਵਰ ਕੋਡ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਸੇਵ ਕਰੋ `server.py`.
 
-### ਜ਼ਰੂਰੀ ਚੀਜ਼ਾਂ
+### Inspector ਨਾਲ ਜਾਂਚ
 
-1. ਯਕੀਨੀ ਬਣਾਓ ਕਿ MCP ਇੰਸਪੈਕਟਰ ਇੰਸਟਾਲ ਹੈ:
+1. **ਆਪਣੇ ਸਰਵਰ ਨਾਲ Inspector ਸ਼ੁਰੂ ਕਰੋ**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. ਆਪਣਾ ਸਰਵਰ ਕੋਡ ਸੰਭਾਲ ਕੇ ਰੱਖੋ (ਉਦਾਹਰਨ ਵਜੋਂ `server.py` ਵਜੋਂ)
+2. **ਵੈੱਬ ਇੰਟਰਫੇਸ ਖੋਲ੍ਹੋ**, ਆਧੁਨਿਕ ਪ੍ਰੋਟੋਕੋਲ ਮੋਡ ਚੁਣੋ ਅਤੇ ਕਨੈਕਟ ਕਰੋ।
 
-### ਇੰਸਪੈਕਟਰ ਨਾਲ ਟੈਸਟ ਕਰਨਾ
+3. **ਟੂਲਾਂ ਦੀ ਜਾਂਚ ਕਰੋ**: 
+   - ਇਹ ਅਜ਼ਮਾਓ `get_greeting` ਵੱਖ-ਵੱਖ ਨਾਵਾਂ ਵਾਲਾ ਟੂਲ
+   - ਇਸ ਦੀ ਜਾਂਚ ਕਰੋ `calculate_sum` ਵੱਖ-ਵੱਖ ਅੰਕਾਂ ਵਾਲਾ ਟੂਲ
+   - ਕਾਲ ਕਰੋ `get_server_info` ਸਰਵਰ ਦਾ ਮੈਟਾਡਾਟਾ ਵੇਖਣ ਲਈ ਟੂਲ
 
-1. **ਆਪਣੇ ਸਰਵਰ ਨਾਲ ਇੰਸਪੈਕਟਰ ਸ਼ੁਰੂ ਕਰੋ**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+4. **ਸੰਚਾਰ ਦੀ ਨਿਗਰਾਨੀ ਕਰੋ**: Inspector ਕਲਾਇੰਟ ਅਤੇ ਸਰਵਰ ਵਿਚਕਾਰ ਅਦਾਨ-ਪ੍ਰਦਾਨ ਹੋਣ ਵਾਲੇ JSON-RPC ਸੁਨੇਹੇ ਦਿਖਾਉਂਦਾ ਹੈ।
 
-2. **ਵੈੱਬ ਇੰਟਰਫੇਸ ਖੋਲ੍ਹੋ**: ਇੰਸਪੈਕਟਰ ਬਰਾਊਜ਼ਰ ਵਿੱਚ ਇੱਕ ਵਿੰਡੋ ਖੋਲ੍ਹੇਗਾ ਜੋ ਤੁਹਾਡੇ ਸਰਵਰ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਦਿਖਾਏਗਾ।
+### ਤੁਹਾਨੂੰ ਕੀ ਦਿਖਣਾ ਚਾਹੀਦਾ ਹੈ
 
-3. **ਟੂਲਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ**:
-   - ਵੱਖਰੇ ਨਾਮਾਂ ਨਾਲ `get_greeting` ਟੂਲ ਕੋ ਲਓ
-   - ਵੱਖਰੇ ਅੰਕਾਂ ਨਾਲ `calculate_sum` ਟੈਸਟ ਕਰੋ
-   - `get_server_info` ਟੂਲ ਨੂੰ ਕਾਲ ਕਰੋ ਅਤੇ ਸਰਵਰ ਦੀ ਮੈਟਾਡੇਟਾ ਦੇਖੋ
-
-4. **ਸੰਚਾਰ ਦੀ ਨਿਗਰਾਨੀ ਕਰੋ**: ਇੰਸਪੈਕਟਰ ਕਲਾਇੰਟ ਅਤੇ ਸਰਵਰ ਵਿਚਕਾਰ ਬਦਲੇ ਜਾ ਰਹੇ JSON-RPC ਸੁਨੇਹਿਆਂ ਨੂੰ ਦਿਖਾਉਂਦਾ ਹੈ।
-
-### ਜੋ ਤੁਸੀਂ ਵੇਖਨਾ ਚਾਹੀਦਾ ਹੈ
-
-ਜਦੋਂ ਤੁਹਾਡਾ ਸਰਵਰ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਤੁਸੀਂ ਦੇਖੋਗੇ:
-- ਇੰਸਪੈਕਟਰ ਵਿੱਚ ਸਰਵਰ ਸਮਰੱਥਾਵਾਂ ਦੀ ਸੂਚੀ
-- ਟੈਸਟਿੰਗ ਲਈ ਮਨਜੂਰਸ਼ੁਦਾ ਟੂਲਜ਼
-- ਸਫਲ JSON-RPC ਸੁਨੇਹਾ ਲੇਂਦਾਂਦੈਂ
-- ਇੰਟਰਫੇਸ ਵਿੱਚ ਟੂਲਾਂ ਦੇ ਜਵਾਬ
+ਜਦੋਂ ਤੁਹਾਡਾ ਸਰਵਰ ਠੀਕ ਤਰ੍ਹਾਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਤੁਹਾਨੂੰ ਇਹ ਦਿਖਣਾ ਚਾਹੀਦਾ ਹੈ:
+- Inspector ਵਿੱਚ ਸਰਵਰ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਦੀ ਸੂਚੀ
+- ਜਾਂਚ ਲਈ ਉਪਲਬਧ ਟੂਲ
+- ਸਫਲ JSON-RPC ਸੁਨੇਹਾ ਅਦਾਨ-ਪ੍ਰਦਾਨ
+- ਇੰਟਰਫੇਸ ਵਿੱਚ ਦਿਖਾਏ ਟੂਲ ਜਵਾਬ
 
 ### ਆਮ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਹੱਲ
 
-**ਸਰਵਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਰਿਹਾ:**
-- ਯਕੀਨੀ ਬਣਾਓ ਸਾਰੀਆਂ ਡਿਪੈਂਡੈਂਸੀਆਂ ਇੰਸਟਾਲ ਹਨ: `pip install mcp`
-- Python ਵਾਕਰਚਨਾ ਅਤੇ ਇੰਡੈਂਟੇਸ਼ਨ ਚੈੱਕ ਕਰੋ
-- ਕਨਸੋਲ ਵਿੱਚ ਕੋਈ ਗ਼ਲਤੀ ਸੁਨੇਹੇ ਖੋਜੋ
+**ਸਰਵਰ ਸ਼ੁਰੂ ਨਹੀਂ ਹੁੰਦਾ:**
+- ਜਾਂਚੋ ਕਿ ਸਾਰੀਆਂ ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਹਨ: `pip install "mcp[cli]>=2.3.0,<3"`
+- Python ਸਿੰਟੈਕਸ ਅਤੇ ਇੰਡੈਂਟੇਸ਼ਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ
+- ਕਨਸੋਲ ਵਿੱਚ ਗਲਤੀ ਸੁਨੇਹੇ ਵੇਖੋ
 
-**ਟੂਲਜ਼ ਦਿਖਾਈ ਨਹੀਂ ਦੇ ਰਹੇ:**
-- ਯਕੀਨੀ ਬਣਾਓ ਕਿ `@server.tool()` ਡੇਕੋਰੇਟਰ ਮੌਜੂਦ ਹਨ
-- ਟੂਲ ਫੰਕਸ਼ਨਾਂ ਨੂੰ `main()` ਤੋਂ ਪਹਿਲਾਂ ਪਰਿਭਾਸ਼ਿਤ ਕੀਤਾ ਗਿਆ ਹੈ
-- ਸਰਵਰ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਸੰਰਚਿਤ ਹੈ
+**ਟੂਲ ਦਿਖਾਈ ਨਹੀਂ ਦੇ ਰਹੇ:**
+- ਯਕੀਨੀ ਬਣਾਓ ਕਿ `@server.tool()` ਡੈਕੋਰੇਟਰ ਮੌਜੂਦ ਹਨ
+- ਜਾਂਚੋ ਕਿ ਟੂਲ ਫੰਕਸ਼ਨ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਪਰਿਭਾਸ਼ਿਤ ਹਨ `main()`
+- ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ ਸਰਵਰ ਠੀਕ ਤਰ੍ਹਾਂ ਕੌਂਫਿਗਰ ਕੀਤਾ ਗਿਆ ਹੈ
 
 **ਕਨੈਕਸ਼ਨ ਸਮੱਸਿਆਵਾਂ:**
-- ਸਰਵਰ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਵਰਤ ਰਿਹਾ ਹੈ ਇਹ ਚੈੱਕ ਕਰੋ
-- ਹੋਰ ਕੋਈ ਪ੍ਰੋਸੈਸ ਹਸਤਖੇਪ ਨਹੀਂ ਕਰ ਰਹੇ
-- ਇੰਸਪੈਕਟਰ ਕਮਾਂਡ ਵਾਕਰਚਨਾ ਜਾਂਚ ਕਰੋ
+- ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਸਰਵਰ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਠੀਕ ਤਰ੍ਹਾਂ ਵਰਤ ਰਿਹਾ ਹੈ
+- ਜਾਂਚੋ ਕਿ ਕੋਈ ਹੋਰ ਪ੍ਰਕਿਰਿਆ ਦਖ਼ਲ ਨਹੀਂ ਦੇ ਰਹੀ
+- Inspector ਕਮਾਂਡ ਦੇ ਸਿੰਟੈਕਸ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ
 
 ## ਅਸਾਈਨਮੈਂਟ
 
-ਆਪਣੇ ਸਰਵਰ ਵਿੱਚ ਹੋਰ ਸਮਰੱਥਾਵਾਂ ਜੋੜਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਉਦਾਹਰਨ ਲਈ, [ਇਸ ਸਫ਼ੇ](https://api.chucknorris.io/) ਤੇ ਜਾਂ ਕੇ ਕੋਈ ਐਸਾ ਟੂਲ ਜੋ ਏਪੀਅਈ ਕਾਲ ਕਰਦਾ ਹੈ, ਬਣਾਓ। ਤੁਸੀਂ ਨਿਰਧਾਰਤ ਕਰੋ ਕਿ ਸਰਵਰ ਕਿਵੇਂ ਦਿਖਣਾ ਚਾਹੀਦਾ ਹੈ। ਮਜ਼ੇ ਕਰੋ :)
-
+ਆਪਣੇ ਸਰਵਰ ਵਿੱਚ ਇੱਕ ਸਥਾਨਕ ਟੂਲ ਸ਼ਾਮਲ ਕਰੋ ਅਤੇ ਕਈ ਇਨਪੁੱਟਾਂ ਨਾਲ ਇਸਦੀ ਜਾਂਚ ਕਰੋ। ਜੇ ਤੁਸੀਂ
+ਕਿਸੇ ਬਾਹਰੀ API ਨੂੰ ਕਾਲ ਕਰਨਾ ਚੁਣਦੇ ਹੋ, ਤਾਂ ਸੰਵੇਦਨਸ਼ੀਲ ਡਾਟਾ ਭੇਜਣ ਤੋਂ ਬਚੋ ਅਤੇ ਉਸਦੇ
+ਜਵਾਬ ਨੂੰ ਅਭਰੋਸੇਯੋਗ ਮੰਨੋ।
 ## ਹੱਲ
 
-[ਹੱਲ](./solution/README.md) - ਇੱਥੇ ਇੱਕ ਸੰਭਾਵਿਤ ਹੱਲ ਹੈ ਜਿਸ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਕੋਡ ਦਿੱਤਾ ਗਿਆ ਹੈ।
+[ਹੱਲ](./solution/README.md) ਇੱਥੇ ਚੱਲਦੇ ਕੋਡ ਵਾਲਾ ਇੱਕ ਸੰਭਾਵੀ ਹੱਲ ਦਿੱਤਾ ਗਿਆ ਹੈ।
 
-## ਮੁੱਖ ਸਿੱਖਣ ਵਾਲੀਆਂ ਗੱਲਾਂ
+## ਮੁੱਖ ਸਿੱਖਿਆਵਾਂ
 
-ਇਸ ਅਧਿਆਇ ਤੋਂ ਮੁੱਖ ਸਿੱਖਣ ਵਾਲੀਆਂ ਗੱਲਾਂ ਇਹ ਹਨ:
+ਇਸ ਅਧਿਆਇ ਦੀਆਂ ਮੁੱਖ ਸਿੱਖਿਆਵਾਂ ਇਹ ਹਨ:
 
-- stdio ਟ੍ਰਾਂਸਪੋਰਟ ਸਥਾਨਕ MCP ਸਰਵਰਾਂ ਲਈ ਸਿਫਾਰਸ਼ੀ ਮਕੈਨਿਜ਼ਮ ਹੈ।
-- stdio ਟ੍ਰਾਂਸਪੋਰਟ MCP ਸਰਵਰਾਂ ਅਤੇ ਕਲਾਇੰਟਾਂ ਵਿਚਕਾਰ ਸਟੈਂਡਰਡ ਇੰਪੁੱਟ ਅਤੇ ਆਉਟਪੁੱਟ ਸਟ੍ਰੀਮਾਂ ਰਾਹੀਂ ਨਿਰੰਤਰ ਸੰਚਾਰ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
-- ਤੁਸੀਂ ਇੰਸਪੈਕਟਰ ਅਤੇ Visual Studio Code ਦੋਹਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੀਧਾ stdio ਸਰਵਰਾਂ ਨੂੰ ਉਪਭੋਗ ਕਰ ਸਕਦੇ ਹੋ, ਜਿਸ ਨਾਲ ਡਿਬੱਗ ਅਤੇ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਆਸਾਨ ਹੁੰਦਾ ਹੈ।
+- ਸਥਾਨਕ MCP ਸਰਵਰਾਂ ਲਈ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਸਿਫ਼ਾਰਸ਼ ਕੀਤਾ ਤਰੀਕਾ ਹੈ।
+- stdio ਟ੍ਰਾਂਸਪੋਰਟ ਮਿਆਰੀ ਇਨਪੁੱਟ ਅਤੇ ਆਉਟਪੁੱਟ ਸਟ੍ਰੀਮਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰਾਂ ਅਤੇ ਕਲਾਇੰਟਾਂ ਵਿਚਕਾਰ ਨਿਰਵਿਘਨ ਸੰਚਾਰ ਯਕੀਨੀ ਬਣਾਉਂਦਾ ਹੈ।
+- ਤੁਸੀਂ stdio ਸਰਵਰਾਂ ਨੂੰ ਸਿੱਧੇ ਵਰਤਣ ਲਈ Inspector ਅਤੇ Visual Studio Code ਦੋਵੇਂ ਵਰਤ ਸਕਦੇ ਹੋ, ਜਿਸ ਨਾਲ ਡੀਬੱਗਿੰਗ ਅਤੇ ਏਕੀਕਰਨ ਆਸਾਨ ਹੁੰਦਾ ਹੈ।
 
-## ਨਮੂਨੇ
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
+
+stdio ਸਰਵਰ ਨੂੰ ਜਾਂਚ-ਸਬੰਧੀ ਲੌਗ ਕਿੱਥੇ ਲਿਖਣੇ ਚਾਹੀਦੇ ਹਨ? stderr ਵਰਤੋ; stdout ਵਿੱਚ
+ਕਲਾਇੰਟ ਲਈ MCP ਸੁਨੇਹੇ ਹੁੰਦੇ ਹਨ।
+
+## ਨਮੂਨੇ 
 
 - [Java ਕੈਲਕੁਲੇਟਰ](../samples/java/calculator/README.md)
-- [.Net ਕੈਲਕੁਲੇਟਰ](../../../../03-GettingStarted/samples/csharp)
+- [.NET ਕੈਲਕੁਲੇਟਰ](../../../../03-GettingStarted/samples/csharp)
 - [JavaScript ਕੈਲਕੁਲੇਟਰ](../samples/javascript/README.md)
 - [TypeScript ਕੈਲਕੁਲੇਟਰ](../samples/typescript/README.md)
-- [Python ਕੈਲਕੁਲੇਟਰ](../../../../03-GettingStarted/samples/python)
+- [Python ਕੈਲਕੁਲੇਟਰ](../../../../03-GettingStarted/samples/python) 
+
+## ਅੱਗੇ ਕੀ
+
+ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਨਾਲ MCP ਸਰਵਰ ਬਣਾਉਣਾ ਸਿੱਖ ਲਿਆ ਹੈ, ਤਾਂ ਤੁਸੀਂ ਹੋਰ ਉੱਨਤ ਵਿਸ਼ਿਆਂ ਦੀ ਪੜਚੋਲ ਕਰ ਸਕਦੇ ਹੋ:
+
+- **ਅਗਲਾ**: [MCP ਨਾਲ HTTP ਸਟ੍ਰੀਮਿੰਗ (Streamable HTTP)](../06-http-streaming/README.md) - ਰਿਮੋਟ ਸਰਵਰਾਂ ਲਈ ਸਮਰਥਿਤ ਹੋਰ ਟ੍ਰਾਂਸਪੋਰਟ ਤਰੀਕੇ ਬਾਰੇ ਜਾਣੋ
+- **ਉੱਨਤ**: [MCP ਸੁਰੱਖਿਆ ਦੇ ਸਰਵੋਤਮ ਅਮਲ](../../02-Security/README.md) - ਆਪਣੇ MCP ਸਰਵਰਾਂ ਵਿੱਚ ਸੁਰੱਖਿਆ ਲਾਗੂ ਕਰੋ
+- **ਉਤਪਾਦਨ**: [ਡਿਪਲੌਇਮੈਂਟ ਰਣਨੀਤੀਆਂ](../09-deployment/README.md) - ਆਪਣੇ ਸਰਵਰਾਂ ਨੂੰ ਉਤਪਾਦਨ ਵਰਤੋਂ ਲਈ ਡਿਪਲੌਇ ਕਰੋ
 
 ## ਵਾਧੂ ਸਰੋਤ
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## ਅਗਲਾ ਕੀ ਹੈ
-
-## ਅਗਲੇ ਕਦਮ
-
-ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ stdio ਟ੍ਰਾਂਸਪੋਰਟ ਨਾਲ MCP ਸਰਵਰ ਬਣਾਉਣਾ ਸਿੱਖ ਲਿਆ ਹੈ, ਤੁਸੀਂ ਵਧੀਆ ਵਿਸ਼ਿਆਂ ਦੀ ਖੋਜ ਕਰ ਸਕਦੇ ਹੋ:
-
-- **ਅਗਲਾ**: [MCP ਨਾਲ HTTP ਸਟ੍ਰੀਮਿੰਗ (Streamable HTTP)](../06-http-streaming/README.md) - ਦੂਰੇ ਸਰਵਰਾਂ ਲਈ ਹੋਰ ਸਮਰਥਿਤ ਟ੍ਰਾਂਸਪੋਰਟ ਮਕੈਨਿਜ਼ਮ ਬਾਰੇ ਸਿੱਖੋ
-- **ਅਗਾਂਹ ਵਧਦਿਆਂ**: [MCP ਸੁਰੱਖਿਆ ਦੀਆਂ ਚੰਗੀਆਂ ਅਭਿਆਸਾਂ](../../02-Security/README.md) - MCP ਸਰਵਰਾਂ ਵਿੱਚ ਸੁਰੱਖਿਆ ਲਾਗੂ ਕਰੋ
-- **ਉਤਪਾਦਨ**: [ਡਿਪਲੋਇਮੈਂਟ ਸਟ੍ਰੈਟਜੀਆਂ](../09-deployment/README.md) - ਉਤਪਾਦਨ ਲਈ ਆਪਣੇ ਸਰਵਰਾਂ ਨੂੰ ਤਿਆਰ ਕਰੋ
-
-## ਵਾਧੂ ਸਰੋਤ
-
-- [MCP ਨਿਰਧਾਰਨ 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/) - ਅਧਿਕਾਰਤ ਨਿਰਧਾਰਨ
-- [MCP SDK ਡੌਕਯੂਮੈਂਟੇਸ਼ਨ](https://github.com/modelcontextprotocol/sdk) - ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਲਈ SDK ਰੈਫਰੈਂਸ
+- [MCP ਨਿਰਧਾਰਨ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - ਮੌਜੂਦਾ ਨਿਰਧਾਰਨ
+- [MCP SDK ਦਸਤਾਵੇਜ਼](https://github.com/modelcontextprotocol) - ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਲਈ SDK ਹਵਾਲੇ
 - [ਕਮਿਊਨਿਟੀ ਉਦਾਹਰਨਾਂ](../../06-CommunityContributions/README.md) - ਕਮਿਊਨਿਟੀ ਵੱਲੋਂ ਹੋਰ ਸਰਵਰ ਉਦਾਹਰਨਾਂ
 
 ---

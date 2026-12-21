@@ -1,57 +1,77 @@
-# MCP Hesaplayıcı Sunucusu (Python)
+# Python hesap makinesi MCP örneği
 
+Bu dersin hedeflediği sürüm: [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython kullanın **3.13.17** ve **mcp==2.3.0**.
 
+Bu isteğe bağlı örnek, şu derse eşlik eder: [ilk sunucunuz](../../01-first-server/README.md).
+Yerel bir stdio bağlantısı üzerinden dört aritmetik araç sunar; bir AI hizmeti veya API anahtarı
+gerektirmez.
 
-Basit bir Python Model Context Protocol (MCP) sunucu uygulaması, temel hesap makinesi işlevselliği sağlar.
+## Neler öğreneceksiniz
 
+Yerel bir hesap makinesini çalıştırın ve geçersiz bir bölme işlemini nasıl bildirdiğini öğrenin.
 
-## Kurulum
+## Ön koşullar
 
-Gerekli bağımlılıkları yükleyin:
+Yukarıdaki ilk sunucu dersini gözden geçirin ve MCP
+Python SDK'sı ile CPython 3.13.17 kullanın.
 
-```bash
-pip install -r requirements.txt
-```
+## Kurulum ve çalıştırma
 
-Veya MCP Python SDK'yı doğrudan yükleyin:
+Bu dizinden:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Kullanım
-
-### Sunucuyu Çalıştırma
-
-Sunucu MCP istemcileri (Claude Desktop gibi) tarafından kullanmak üzere tasarlanmıştır. Sunucuyu başlatmak için:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Not**: Terminalde doğrudan çalıştırıldığında JSON-RPC doğrulama hataları göreceksiniz. Bu normal davranıştır - sunucu, düzgün biçimlendirilmiş MCP istemci mesajlarını beklemektedir.
+macOS veya Linux'ta şu komutla etkinleştirin `source .venv/bin/activate`.
+Sunucu, stdin üzerinde JSON-RPC isteği bekler. Modern bir MCP ana makinesini
+bu ortamın Python yürütülebilir dosyasını ve betiğin mutlak yolunu kullanacak şekilde yapılandırın.
+Sürecin bir web sayfası göstermek yerine istemci beklemesi normaldir.
+Durdurmak için Ctrl+C tuşlarına basın.
 
-### Fonksiyonları Test Etme
+## Öğrenecekleriniz ve doğrulayacaklarınız
 
-Hesaplayıcı fonksiyonlarının doğru çalıştığını test etmek için:
+SDK şu öğeler için şemalar oluşturur: `add`, `subtract`, `multiply`, ve `divide`.
+Her şema, aracın beklediği girdileri açıklar. Stdio, istemcinin ve
+sunucunun standart girdi ve çıktı üzerinden iletişim kurması demektir.
+Sıfıra bölme işlemi `isError: true`üretir; bu, başarı yanıtı gibi görünen bir dize değildir.
+Örnek, sürümleri ekleyen veya hata yanıtlarını yeniden yazan özel akış sarmalayıcıları yerine
+SDK'nin yerel keşif ve meta veri özelliklerini kullanır.
 
-```bash
-python test_calculator.py
+Depo kök dizininden:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Sorun Giderme
+Protokol iletişimi kapsamı için [ortak test matrisine](../../tests/python/README.md) bakın
+ve sınırlamalarına. `test_calculator.py` da pytest ile bağımsız olarak çalışır.
 
-### İçe Aktarma Hataları
+## Sorun giderme
 
-`ModuleNotFoundError: No module named 'mcp'` hatası alırsanız, MCP Python SDK'yı yükleyin:
+Python `mcp`, sanal ortamı etkinleştirin ve yükleyin
+`requirements.txt` öğesini bu örnek dizininden. Eğer `pytest` eksikse, yükleyin
+yukarıda belirtilen test gereksinimlerini. Bir ana makine, sunucuyu HTTP bağlantı noktası yerine stdio alt süreci olarak başlatmalıdır.
+HTTP bağlantı noktasına bağlanmak yerine.
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+Kaynak örüntüsü: [resmî SDK araçları](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### Doğrudan Çalıştırıldığında JSON-RPC Hataları
+## Anladığınızı kontrol edin
 
-Sunucuyu doğrudan çalıştırırken "Invalid JSON: EOF while parsing a value" gibi hatalar beklenir. Sunucu, doğrudan terminal girişi değil MCP istemci mesajları gerektirir.
+Bölen sıfır olduğunda ne olur? Araç bir hata sonucu döndürür.
+
+## Özet
+
+Yerel sunucu dört aritmetik araç sunar ve sıfıra bölme işlemini reddeder.
+
+## Sırada ne var
+
+Şununla devam edin: [ilk istemciniz](../../02-client/README.md).
 
 ---
 

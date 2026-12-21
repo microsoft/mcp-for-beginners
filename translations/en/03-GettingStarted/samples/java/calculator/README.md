@@ -215,7 +215,7 @@ The MCP Inspector is a helpful tool for interacting with MCP services. To use it
 
 1. **Install and run MCP Inspector** in a new terminal window:
    ```bash
-   npx @modelcontextprotocol/inspector@2.17.0
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
 2. **Access the web UI** by clicking the URL displayed by the app (typically http://localhost:6274)
@@ -237,7 +237,7 @@ result only. Its SSE transport and `/sse` URL are not the current setup above.
 For a deterministic current-protocol CLI check, pass the protocol era explicitly:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
 ```
 
 The tool returns `5.00 + 3.00 = 8.00`. Ad-hoc Inspector targets otherwise
@@ -307,10 +307,3 @@ tests exercise the MCP service separately from the optional model client.
 ## What's next
 
 Continue with [your first client](../../../02-client/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

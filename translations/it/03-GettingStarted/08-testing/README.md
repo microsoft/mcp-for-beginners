@@ -1,151 +1,224 @@
-## Test e Debug
+# Test e debug
 
-Prima di iniziare a testare il tuo server MCP, è importante comprendere gli strumenti disponibili e le migliori pratiche per il debug. Un test efficace garantisce che il tuo server si comporti come previsto e ti aiuta a identificare e risolvere rapidamente i problemi. La sezione seguente illustra gli approcci consigliati per convalidare la tua implementazione MCP.
+Questa lezione è incentrata sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Livello:** Intermedio. **Stima della pianificazione:** 45–90 minuti, esclusa la configurazione.
+**Prerequisito:** [Inspector](../13-mcp-inspector/README.md) e la fase di sicurezza
+descritta in [il percorso di apprendimento](../README.md#your-learning-path).
+
+**Percorso:**
+[Precedente: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Successivo: Deployment](../09-deployment/README.md).
+
+Prima di iniziare a testare il server MCP, è importante conoscere gli strumenti disponibili e le procedure consigliate per il debug. Test efficaci garantiscono che il server si comporti come previsto e aiutano a identificare e risolvere rapidamente i problemi. La sezione seguente illustra gli approcci consigliati per convalidare l'implementazione MCP.
 
 ## Panoramica
 
-Questa lezione copre come selezionare l'approccio di test giusto e lo strumento di test più efficace.
+Questa lezione spiega come scegliere l'approccio di test giusto e lo strumento di test più efficace.
+
+Il [gate upstream fissato](../../.github/conformance/README.md) esercita ora
+entrambi i ruoli: 37 scenari server obbligatori e 32 scenari client obbligatori dell'SDK Python
+con controlli negativi e prove wire conservate. Un
+job server con baseline che termina con esito positivo continua a segnalare i problemi noti; non è un superamento pulito dei
+test di conformità. Il gate client non ha una baseline di errori e la sua eccezione documentata per il legacy mock non costituisce una prova wire di luglio.
+La sua eccezione documentata per il legacy mock non costituisce una prova wire di luglio.
 
 ## Obiettivi di apprendimento
 
 Al termine di questa lezione, sarai in grado di:
 
-- Descrivere diversi approcci per il testing.
-- Usare diversi strumenti per testare efficacemente il tuo codice.
+- Descrivere i vari approcci di test.
+- Usare strumenti diversi per testare efficacemente il codice.
 
 
-## Testing dei Server MCP
+## Test dei server MCP
 
-MCP fornisce strumenti per aiutarti a testare e fare il debug dei tuoi server:
+MCP offre strumenti per testare ed eseguire il debug dei server:
 
-- **MCP Inspector**: Uno strumento da linea di comando che può essere eseguito sia come strumento CLI sia come strumento visuale.
-- **Testing manuale**: Puoi usare uno strumento come curl per eseguire richieste web, ma qualsiasi strumento in grado di eseguire HTTP andrà bene.
-- **Unit testing**: È possibile utilizzare il tuo framework di testing preferito per testare le funzionalità sia del server che del client.
+- **MCP Inspector**: Uno strumento da riga di comando utilizzabile sia come CLI sia in modalità visuale.
+- **Test manuali**: Puoi usare uno strumento come curl per inviare richieste web, ma va bene qualsiasi strumento in grado di effettuare richieste HTTP.
+- **Test unitari**: Puoi usare il framework di test che preferisci per verificare le funzionalità sia del server sia del client.
 
-### Uso di MCP Inspector
+### Usare MCP Inspector
 
-Abbiamo descritto l'uso di questo strumento nelle lezioni precedenti ma parliamone brevemente a grandi linee. È uno strumento costruito in Node.js e puoi usarlo chiamando l'eseguibile `npx` che scaricherà e installerà temporaneamente lo strumento stesso e poi si pulirà una volta terminata l'esecuzione della tua richiesta.
+Inspector è realizzato con Node.js. Il `npx` comando può scaricare un pacchetto
+se non è già disponibile localmente; npm potrebbe memorizzare nella cache il pacchetto scaricato.
 
-Il [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ti aiuta a:
+MCP Inspector [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ti aiuta a:
 
-- **Scoprire capacità del server**: Rileva automaticamente risorse, strumenti e prompt disponibili
-- **Testare l'esecuzione degli strumenti**: Prova parametri diversi e vedi le risposte in tempo reale
-- **Visualizzare i metadata del server**: Esamina info, schemi e configurazioni del server
+- **Individuare le funzionalità del server**: Rilevare automaticamente le risorse, gli strumenti e i prompt disponibili
+- **Testare l'esecuzione degli strumenti**: Provare parametri diversi e visualizzare le risposte in tempo reale
+- **Visualizzare i metadati del server**: Esaminare le informazioni, gli schemi e le configurazioni del server
 
-Un'esecuzione tipica dello strumento appare così:
+Crea il [primo server TypeScript](../01-first-server/solution/typescript/README.md)
+ed esegui il comando seguente dalla relativa directory:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Il comando sopra avvia un MCP e la sua interfaccia visuale e lancia un'interfaccia web locale nel tuo browser. Puoi aspettarti di vedere una dashboard che mostra i tuoi server MCP registrati, i loro strumenti, risorse e prompt disponibili. L'interfaccia ti permette di testare interattivamente l'esecuzione degli strumenti, ispezionare i metadata del server e visualizzare risposte in tempo reale, facilitando la convalida e il debug delle tue implementazioni server MCP.
+Il comando avvia Inspector e il server locale selezionato. Segui il
+collegamento visualizzato per aprire l'interfaccia web, seleziona l'era del protocollo moderna e
+connettiti per esaminare gli strumenti, le risorse e i prompt del server.
 
-Ecco come può apparire: ![Inspector](../../../../translated_images/it/connect.141db0b2bd05f096.webp)
+L'immagine seguente mostra Inspector 0.10.2 prima della connessione a un server locale;
+l'interfaccia attuale potrebbe essere diversa.
 
-Puoi anche eseguire questo strumento in modalità CLI nel qual caso aggiungi l'attributo `--cli`. Ecco un esempio di utilizzo dello strumento in modalità "CLI" che elenca tutti gli strumenti presenti sul server:
+![Versione precedente di Inspector con un server Node stdio disconnesso.](../../../../translated_images/it/connect.141db0b2bd05f096.webp)
+
+Puoi anche eseguire questo strumento in modalità CLI; in tal caso aggiungi l' `--cli` attributo. Ecco un esempio di esecuzione dello strumento in modalità "CLI", che elenca tutti gli strumenti del server:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Test manuale
+Se il tuo registro npm non trova Inspector 2.18.0, segui le
+[istruzioni per la compilazione dai sorgenti](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+per un'alternativa basata solo sulla CLI.
 
-Oltre a eseguire lo strumento inspector per testare le capacità del server, un altro approccio simile è quello di eseguire un client capace di usare HTTP come per esempio curl.
+### Test manuali
 
-Con curl, puoi testare i server MCP direttamente usando richieste HTTP:
+Oltre a eseguire Inspector per testare le funzionalità del server, un approccio simile consiste nell'usare un client in grado di effettuare richieste HTTP, come curl.
+
+Le richieste HTTP moderne sono indipendenti. Non esistono né un handshake di inizializzazione né un
+ID di sessione del protocollo. Avvia il server [TypeScript di base con autenticazione](../11-simple-auth/code/basic/typescript/README.md)
+all' `http://127.0.0.1:8000/mcp`, impostando `MCP_TOKEN` un segreto generato localmente
+in entrambe le shell. L'esempio Bash seguente usa curl; in PowerShell,
+usa `curl.exe` e la sintassi corrispondente per le variabili d'ambiente.
 
 ```bash
-# Esempio: Metadati del server di test
-curl http://localhost:3000/v1/metadata
-
-# Esempio: Eseguire uno strumento
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Come puoi vedere dall'uso di curl sopra, usi una richiesta POST per invocare uno strumento usando un payload che consiste nel nome dello strumento e nei suoi parametri. Usa l'approccio che preferisci. Gli strumenti CLI in generale tendono a essere più veloci da usare e si prestano ad essere scriptati, cosa che può essere utile in un ambiente CI/CD.
+I risultati wire corretti contengono `resultType: "complete"`. Anche le operazioni di individuazione e gli elenchi
+includono metadati della cache come `ttlMs` e `cacheScope`. Inspector e i metodi di utilità dell'SDK
+possono normalizzare questi campi rimuovendoli: esamina le risposte raw
+quando convalidi il contratto wire. Le revisioni non supportate restituiscono l'errore
+`-32022`. Le credenziali mancanti restituiscono HTTP 401; gli header Host e Origin rifiutati
+restituiscono 403. L'esempio non espone un endpoint GET stream indipendente.
 
-### Unit Testing
+Usa la [suite di protocollo/JS/TS automatizzata](../tests/javascript/README.md) per
+verificare questi contratti in modo riproducibile senza credenziali cloud.
 
-Crea test unitari per i tuoi strumenti e risorse per assicurarti che funzionino come previsto. Ecco del codice di esempio per il testing.
+### Test unitari
+
+Crea test unitari per gli strumenti e le risorse, così da verificare che funzionino come previsto. Ecco un esempio di codice di test.
+Installa i [requisiti di test Python condivisi](../tests/python/README.md),
+salva questo esempio come `test_example.py`ed eseguilo nello stesso ambiente:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Un'esecuzione riuscita riporta un test.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Contrassegna l'intero modulo per i test asincroni
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Crea un paio di strumenti per il test
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Test senza parametro cursore (omesso)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Test con cursore=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Test con cursore come stringa
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Test con cursore stringa vuota
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-Il codice precedente fa quanto segue:
+Il codice precedente esegue le seguenti operazioni:
 
-- Sfrutta il framework pytest che ti permette di creare test come funzioni e usare asserzioni.
-- Crea un server MCP con due strumenti diversi.
-- Usa l'istruzione `assert` per verificare che certe condizioni siano soddisfatte.
+- Sfrutta il framework pytest, che consente di creare test come funzioni e di usare istruzioni assert.
+- Crea un server MCP con uno `add` strumento.
+- Usa un' `assert` istruzione per verificare che determinate condizioni siano soddisfatte.
 
-Dai un'occhiata al [file completo qui](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Per altri esempi, consulta i [test dei metodi list dell'SDK Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Dato il file sopra, puoi testare il tuo server per assicurarti che le capacità vengano create come dovrebbero.
+Con il file qui sopra, puoi testare il tuo server per assicurarti che le funzionalità vengano create come previsto.
 
-Tutti i principali SDK hanno sezioni di test simili così puoi adattarti al runtime scelto.
+Tutti gli SDK principali includono sezioni di test simili, che puoi adattare al runtime scelto.
+
+### Tre strumenti, tre domande
+
+Un risultato positivo con uno strumento non risponde alla domanda posta da un altro:
+
+| Prova | Domanda a cui risponde | Cosa non dimostra |
+| --- | --- | --- |
+| Una chiamata riuscita in Inspector 2.18.0 | Questo client riesce a raggiungere questo server e a ottenere un risultato almeno una volta? | Quale revisione del protocollo è stata usata o come gestisce il server input non validi |
+| Il ripristino di un pacchetto | La versione dell'SDK fissata è stata installata? | Che il codice usi l'API moderna o negozi `2026-07-28` |
+| Uno scenario di conformità upstream superato | Il server soddisfa uno specifico requisito della specifica? | Che gli strumenti siano corretti o che vengano superati gli scenari non eseguiti |
+
+Questo repository esegue in CI un gate di conformità upstream fissato. La
+[guida al gate di conformità](../../.github/conformance/README.md) indica la versione esatta del
+pacchetto, il commit e gli scenari, e include un server deliberatamente difettoso che deve far fallire il job. Usalo come modello per la tua CI: fissa la
+suite, registra quali scenari sono stati eseguiti e mantieni un fixture negativo.
+suite, registra quali scenari sono stati eseguiti e mantieni un fixture negativo.
+
+## Verifica la comprensione
+
+Perché testare un argomento non valido per uno strumento? Serve a verificare che un input non valido produca un
+errore, anziché essere scambiato per un risultato corretto.
+
+## Riepilogo
+
+Usa Inspector per l'esplorazione interattiva, HTTP raw per i dettagli wire e
+test automatizzati per verifiche ripetibili.
 
 ## Esempi 
 
 - [Calcolatrice Java](../samples/java/calculator/README.md)
-- [Calcolatrice .Net](../../../../03-GettingStarted/samples/csharp)
+- [Calcolatrice .NET](../samples/csharp/README.md)
 - [Calcolatrice JavaScript](../samples/javascript/README.md)
 - [Calcolatrice TypeScript](../samples/typescript/README.md)
-- [Calcolatrice Python](../../../../03-GettingStarted/samples/python) 
+- [Calcolatrice Python](../samples/python/README.md)
 
 ## Risorse aggiuntive
 
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
 
-## Cosa c'è dopo
+## Prossimi passi
 
 - Successivo: [Deployment](../09-deployment/README.md)
 

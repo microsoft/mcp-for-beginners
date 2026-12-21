@@ -1,110 +1,127 @@
-# Weather MCP Server
+# Server MCP alur kerja GitHub
 
-Ini adalah contoh MCP Server dalam Python yang mengimplementasikan alat cuaca dengan respons palsu. Ini dapat digunakan sebagai kerangka untuk MCP Server Anda sendiri. Ini mencakup fitur-fitur berikut: 
+Pelajari otorisasi eksplisit untuk kloning Git dan peluncuran editor.
+Pelajaran ini ditujukan untuk [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan CPython **3.13.17**, MCP SDK **2.3.0**, debugpy opsional **1.8.22**,
+dan Inspector opsional **2.18.0**. Alat bantu pengajaran lokal ini bukan
+layanan produksi terautentikasi.
 
-- **Weather Tool**: Alat yang menyediakan informasi cuaca palsu berdasarkan lokasi yang diberikan.
-- **Git Clone Tool**: Alat yang mengkloning repositori git ke folder yang ditentukan.
-- **VS Code Open Tool**: Alat yang membuka folder di VS Code atau VS Code Insiders.
-- **Connect to Agent Builder**: Fitur yang memungkinkan Anda menghubungkan server MCP ke Agent Builder untuk pengujian dan debugging.
-- **Debug in [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Fitur yang memungkinkan Anda melakukan debug MCP Server menggunakan MCP Inspector.
+Ini adalah pendamping yang dapat dijalankan untuk [Lab 4](../../README.md). Server menyediakan
+dua alat, tetapi operator harus secara eksplisit mengotorisasi efek sampingnya.
+Daftar izin adalah kumpulan URL repositori yang diizinkan operator.
 
-## Memulai dengan template Weather MCP Server
+## Instal dan jalankan
 
-> **Persyaratan Awal**
->
-> Untuk menjalankan MCP Server di mesin dev lokal Anda, Anda memerlukan:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Diperlukan untuk alat git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) atau [VS Code Insiders](https://code.visualstudio.com/insiders/) (Diperlukan untuk alat open_in_vscode)
-> - (*Opsional - jika Anda lebih suka uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Dari direktori ini di PowerShell:
 
-## Persiapkan lingkungan
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Ada dua cara untuk mengatur lingkungan untuk proyek ini. Anda dapat memilih salah satu sesuai preferensi Anda.
+Endpoint-nya adalah `http://127.0.0.1:3001/mcp`. Untuk klien stdio, gunakan
+interpreter yang sama dengan `src\__init__.py stdio`. Kedua alat langsung tercantum,
+tetapi efek samping ditolak sampai operator mengonfigurasi izin.
+Hentikan server HTTP dengan Ctrl+C setelah selesai.
 
-> Catatan: Muat ulang VSCode atau terminal untuk memastikan python lingkungan virtual digunakan setelah membuat lingkungan virtual.
+Untuk uv, tetapkan `UV_PROJECT_ENVIRONMENT` ke jalur khusus yang singkat seperti
+`$env:TEMP\mcp10-github-uv`. Untuk resolusi transitif yang sudah dikomit, jalankan
+`uv sync --frozen --extra dev
+--python 3.13.17`, lalu `uv run --frozen python src/__init__.py http`.
+Lihat catatan penyiapan dan platform untuk [modul](../../../README.md#install-and-test-the-complete-module).
 
-| Cara     | Langkah-langkah                                                                                   |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| Menggunakan `uv` | 1. Buat lingkungan virtual: `uv venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari lingkungan virtual yang dibuat <br>3. Instal dependensi (termasuk dev dependencies): `uv pip install -r pyproject.toml --extra dev` |
-| Menggunakan `pip` | 1. Buat lingkungan virtual: `python -m venv .venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari lingkungan virtual yang dibuat<br>3. Instal dependensi (termasuk dev dependencies): `pip install -e .[dev]` |
+## Otorisasi alur kerja tertentu
 
-Setelah mengatur lingkungan, Anda dapat menjalankan server di mesin dev lokal Anda melalui Agent Builder sebagai MCP Client untuk memulai:
-1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` atau tekan `F5` untuk mulai melakukan debugging server MCP.
-2. Gunakan AI Toolkit Agent Builder untuk menguji server dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Server akan terkoneksi otomatis ke Agent Builder.
-3. Klik `Run` untuk menguji server dengan prompt tersebut.
+Hentikan listener sebelum mengubah lingkungannya. Di terminal Anda sendiri,
+pilih ruang kerja khusus yang sudah ada dan bukan checkout kurikulum.
+Gunakan repositori GitHub HTTPS yang Anda berwenang baca:
 
-**Selamat!** Anda telah berhasil menjalankan Weather MCP Server di mesin dev lokal Anda melalui Agent Builder sebagai MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Apa yang termasuk dalam template
+Buat `C:\mcp-workshop` sendiri terlebih dahulu; server tidak akan memilih ruang kerja
+untuk Anda. Di macOS//Linux, gunakan jalur absolut executable VS Code asli, bukan
+pembungkus shell. Insiders menggunakan `MCP_VSCODE_INSIDERS_EXE` dan argumen
+`use_insiders: true` alat.
 
-| Folder / File| Isi                                             |
-| ------------ | ------------------------------------------------ |
-| `.vscode`    | File VSCode untuk debugging                     |
-| `.aitk`      | Konfigurasi untuk AI Toolkit                     |
-| `src`        | Kode sumber untuk weather mcp server             |
+| Alat | Argumen | Hasil terstruktur yang berhasil |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Folder dan URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Folder dan editor |
 
-## Cara melakukan debug Weather MCP Server
+Gunakan URL yang persis tercantum dalam daftar izin dan folder target relatif baru untuk kloning.
+Peluncuran editor menerima folder relatif yang sudah ada dan opsional `use_insiders`.
+Beberapa URL repositori yang disetujui dapat dipisahkan dengan koma. Wildcard,
+kredensial dalam URL, URL Git lokal, atau host sembarang tidak diterima.
+Submodul tidak dikloning secara rekursif. Argumen folder harus mengarah sepenuhnya
+di dalam ruang kerja. Jangan berikan akses tulis kepada pengguna lokal yang tidak tepercaya ke
+ruang kerja tersebut: pemeriksaan jalur bukan sandbox terhadap perubahan sistem file secara bersamaan.
 
-> Catatan:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) adalah alat pengembang visual untuk pengujian dan debugging server MCP.
-> - Semua mode debugging mendukung breakpoint, sehingga Anda dapat menambahkan breakpoint ke kode implementasi alat.
+Uji penemuan dan perilaku penolakan terlebih dahulu dengan
+[petunjuk Inspector bersama](../../../inspector/README.md). Kloning nyata
+memerlukan persetujuan operator dan akses jaringan. Hasil alat yang mengonfirmasi peluncuran editor
+tidak membuktikan bahwa GUI-nya dirender atau proyek tersebut tepercaya.
+Tinjau kode yang dikloning dan gunakan Kepercayaan Ruang Kerja VS Code sebelum mengaktifkan ekstensi,
+tugas, atau skrip proyek.
 
-## Tools yang tersedia
+## Debug dan uji
 
-### Weather Tool
-Alat `get_weather` menyediakan informasi cuaca palsu untuk lokasi tertentu.
+Hentikan listener lalu jalankan di bawah debugpy:
 
-| Parameter | Tipe | Deskripsi |
-| --------- | ---- | --------- |
-| `location` | string | Lokasi untuk mendapatkan cuaca (misalnya nama kota, negara bagian, atau koordinat) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-Alat `git_clone_repo` mengkloning sebuah repositori git ke folder yang ditentukan.
+Di VS Code, pilih lingkungan lalu sambungkan Python Debugger ke port 5678.
+Hubungkan klien MCP secara terpisah; tidak ada profil peluncuran Toolkit otomatis.
 
-| Parameter | Tipe | Deskripsi |
-| --------- | ---- | --------- |
-| `repo_url` | string | URL repositori git yang akan dikloning |
-| `target_folder` | string | Jalur ke folder tempat repositori akan dikloning |
+Untuk menguji alat tanpa tindakan GitHub eksternal atau desktop, gunakan
+[lingkungan validasi akar modul](../../../README.md#install-and-test-the-complete-module).
+Dari direktori modul:
 
-Alat mengembalikan objek JSON dengan:
-- `success`: Boolean yang menunjukkan apakah operasi berhasil
-- `target_folder` atau `error`: Jalur repositori yang dikloning atau pesan kesalahan
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Alat `open_in_vscode` membuka folder di aplikasi VS Code atau VS Code Insiders.
+Pengujian menggunakan repositori Git sementara, proses editor yang ditangkap, dan dispatch alat MCP
+yang nyata. Pengujian tidak mengklon dari GitHub, mengubah checkout kurikulum,
+atau meluncurkan editor sungguhan.
 
-| Parameter | Tipe | Deskripsi |
-| --------- | ---- | --------- |
-| `folder_path` | string | Jalur ke folder yang akan dibuka |
-| `use_insiders` | boolean (opsional) | Apakah menggunakan VS Code Insiders sebagai pengganti VS Code biasa |
+## Batas penerapan
 
-Alat mengembalikan objek JSON dengan:
-- `success`: Boolean yang menunjukkan apakah operasi berhasil
-- `message` atau `error`: Pesan konfirmasi atau pesan kesalahan
+HTTP mengikat ke loopback dengan Host yang persis/dan daftar izin Origin. Tetapkan `PORT` untuk mengubah
+ini dan perbarui semua URL klien. Jangan publikasikan listener tanpa autentikasi.
+Utamakan stdio untuk aplikasi desktop. Penggunaan produksi memerlukan kontrol
+[otorisasi dan isolasi](../../../README.md#connect-and-deploy-safely)
+yang dijelaskan dalam ikhtisar modul.
 
-| Mode Debug | Deskripsi | Langkah untuk debug |
-| ---------- | --------- | ------------------- |
-| Agent Builder | Debug server MCP dalam Agent Builder melalui AI Toolkit. | 1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` dan tekan `F5` untuk mulai debug server MCP.<br>2. Gunakan AI Toolkit Agent Builder untuk menguji server dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Server akan terkoneksi otomatis ke Agent Builder.<br>3. Klik `Run` untuk menguji server dengan prompt. |
-| MCP Inspector | Debug server MCP menggunakan MCP Inspector. | 1. Instal [Node.js](https://nodejs.org/)<br>2. Siapkan Inspector: `cd inspector` && `npm install` <br>3. Buka panel Debug VS Code. Pilih `Debug SSE in Inspector (Edge)` atau `Debug SSE in Inspector (Chrome)`. Tekan F5 untuk mulai debug.<br>4. Saat MCP Inspector diluncurkan di browser, klik tombol `Connect` untuk menghubungkan server MCP ini.<br>5. Kemudian Anda dapat `List Tools`, memilih alat, memasukkan parameter, dan `Run Tool` untuk debug kode server Anda.<br> |
+## Pemecahan masalah
 
-## Port Default dan kustomisasi
+- Jika kloning ditolak, periksa apakah URL persis cocok dengan entri di
+  `MCP_ALLOWED_REPOSITORIES`, dan apakah `MCP_WORKSPACE` tersedia. Mulai ulang
+  server setelah mengubah variabel lingkungan.
+- Jika target sudah ada, pilih folder relatif lain. Setelah
+  waktu habis, periksa target parsial sebelum mencoba lagi.
+- Jika peluncuran editor ditolak, pastikan persetujuan Anda, `MCP_ALLOW_EDITOR`,
+  jalur executable asli, dan folder yang sudah ada. Percobaan peluncuran
+  bukan bukti bahwa jendela editor terbuka.
+- Jika port 3001 sedang digunakan, hentikan listener lain atau tetapkan `PORT` dan perbarui
+  URL klien.
 
-| Mode Debug | Port | Definisi | Kustomisasi | Catatan |
-| ---------- | ----- | -------- | ------------ | -------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) untuk mengubah port di atas. | N/A |
-| MCP Inspector | 3001 (Server); 5173 dan 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) untuk mengubah port di atas. | N/A |
-
-## Umpan balik
-
-Jika Anda memiliki umpan balik atau saran untuk template ini, silakan buka issue di [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Kembali ke [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk memberikan terjemahan yang akurat, harap diingat bahwa terjemahan otomatis dapat mengandung kesalahan atau ketidaktepatan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sahih. Untuk informasi penting, disarankan menggunakan layanan terjemahan profesional manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau interpretasi yang salah yang timbul dari penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

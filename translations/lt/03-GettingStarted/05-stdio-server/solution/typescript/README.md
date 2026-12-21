@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript sprendimas
+# TypeScript stdio serveris
 
-> **⚠️ Svarbu**: Šis sprendimas buvo atnaujintas, kad naudotų **stdio transportą**, kaip rekomenduojama MCP specifikacijoje 2025-06-18. Originalus SSE transportas yra nebenaudojamas.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Apžvalga
+Paleiskite vietinį MCP serverį, kuris palaiko ryšį per standartinę įvestį ir išvestį.
+Pagrindinis procesas paleidžia serverį kaip antrinį procesą ir šiais srautais perduoda struktūrizuotas JSON-RPC
+užklausas ir atsakymus.
 
-Šis TypeScript sprendimas parodo, kaip sukurti MCP serverį naudojant dabartinį stdio transportą. Stdio transportas yra paprastesnis, saugesnis ir užtikrina geresnį našumą nei nebenaudojamas SSE metodas.
+## Ko išmoksite
 
-## Reikalavimai
+Atrasti įrankius ir juos iškviesti naudojant stdio transportą.
 
-- Node.js 18+ arba naujesnė versija
-- npm arba yarn paketų tvarkyklė
+## Būtinosios sąlygos
 
-## Nustatymo instrukcijos
+Naudokite Node.js 26.14.0 LTS ir modulinį SDK 2.4.0.
+Šis pavyzdys papildo [stdio pamoką](../../README.md).
 
-### 1 žingsnis: Įdiekite priklausomybes
+## Paruošimas ir paleidimas
 
-```bash
-npm install
-```
+Šiame kataloge:
 
-### 2 žingsnis: Sukurkite projektą
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Serverio paleidimas
-
-Stdio serveris veikia kitaip nei senasis SSE serveris. Vietoj internetinio serverio paleidimo jis komunikuoja per stdin/stdout:
-
-```bash
-npm start
-```
-
-**Svarbu**: Serveris gali atrodyti, kad „užstrigo“ – tai normalu! Jis laukia JSON-RPC pranešimų iš stdin.
-
-## Serverio testavimas
-
-### 1 metodas: Naudojant MCP Inspector (Rekomenduojama)
-
-```bash
 npm run inspector
 ```
 
-Tai atliks:
-1. Paleis jūsų serverį kaip subprocesą
-2. Atidarys internetinę sąsają testavimui
-3. Leis interaktyviai testuoti visus serverio įrankius
+Inspector pasirinkite šiuolaikinę protokolo epochą. Jei norite patikrinti tik per CLI:
 
-### 2 metodas: Tiesioginis testavimas komandinėje eilutėje
-
-Taip pat galite testuoti paleisdami Inspector tiesiogiai:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Galimi įrankiai
+Įrankių sąraše yra `add`, `multiply`, `get_greeting`, ir `get_server_info`.
+Pavyzdžiui, `add` kai `a` nustatyta į `2` ir `b` nustatyta į `3` grąžina
+`2 + 3 = 5`.
 
-Serveris siūlo šiuos įrankius:
+Jei jūsų paketų registras neranda Inspector 2.18.0, vadovaukitės
+[instrukcijomis, kaip sukurti iš pradinio kodo](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kaip alternatyva, kai naudojamas tik CLI.
 
-- **add(a, b)**: Sudėti du skaičius
-- **multiply(a, b)**: Padauginti du skaičius  
-- **get_greeting(name)**: Sukurti asmeninį pasveikinimą
-- **get_server_info()**: Gauti informaciją apie serverį
+Iškvieskite `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, o `get_server_info()`.
+`serveStdio(createServer)` tvarko aptikimą ir šiuolaikinius užklausų apvalkalus
+(su kiekviena užklausa pateikiamą informaciją). SDK prideda perdavimo `resultType`
+ir talpyklos laukus, apibūdinančius atsakymo išsamumą ir pakartotinį naudojimą; iškvietėjams nereikia
+inicijuoti MCP seanso. Paleidimo diagnostika rašoma į stderr, niekada – į stdout.
 
-### Testavimas su Claude Desktop
+`npm start` laukia JSON-RPC įvesties ir neatidaro HTTP prievado. Pagrindinis procesas
+paprastai pats paleidžia šį procesą. Naudokite pagrindinį procesą, palaikantį `2026-07-28`
+aptikimą, ir nurodykite konkrečią jo versiją, užuot pasikliovę numatytąja SDK versija.
 
-Norėdami naudoti šį serverį su Claude Desktop, pridėkite šią konfigūraciją į savo `claude_desktop_config.json`:
+## Trikčių šalinimas
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Jei Inspector nepavyksta paleisti serverio, prieš bandydami dar kartą patikrinkite, ar `npm ci` ir `npm run build`
+šiame kataloge užbaigti.
 
-## Projekto struktūra
+## Pasitikrinkite, ką išmokote
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Ar `npm start` atidaro HTTP prievadą? Ne. Serveris laukia pranešimų per stdio.
 
-## Pagrindiniai skirtumai nuo SSE
+## Santrauka
 
-**stdio transportas (Dabartinis):**
-- ✅ Paprastesnis nustatymas – nereikia HTTP serverio
-- ✅ Geresnis saugumas – nėra HTTP galinių taškų
-- ✅ Komunikacija per subprocesus
-- ✅ JSON-RPC per stdin/stdout
-- ✅ Geresnis našumas
+MCP pagrindinis procesas paleidžia serverį kaip antrinį procesą ir perduoda pranešimus per stdio.
 
-**SSE transportas (Nebenaudojamas):**
-- ❌ Reikėjo Express serverio nustatymo
-- ❌ Reikėjo sudėtingo maršrutų ir sesijų valdymo
-- ❌ Daugiau priklausomybių (Express, HTTP tvarkymas)
-- ❌ Papildomi saugumo aspektai
-- ❌ Nebenaudojamas MCP 2025-06-18 specifikacijoje
+## Kas toliau
 
-## Patarimai kūrimui
-
-- Naudokite `console.error()` žurnalavimui (niekada `console.log()`, nes jis rašo į stdout)
-- Prieš testavimą sukurkite projektą naudodami `npm run build`
-- Testuokite su Inspector vizualiam derinimui
-- Įsitikinkite, kad visi JSON pranešimai yra tinkamai suformatuoti
-- Serveris automatiškai tvarko sklandų uždarymą gavus SIGINT/SIGTERM signalus
-
-Šis sprendimas atitinka dabartinę MCP specifikaciją ir demonstruoja geriausią praktiką stdio transporto įgyvendinimui naudojant TypeScript.
+Tęskite nuo temos [Srautinio perdavimo HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama profesionali žmogaus vertimo paslauga. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius naudojant šį vertimą.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

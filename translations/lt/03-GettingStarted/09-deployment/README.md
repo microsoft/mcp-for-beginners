@@ -1,113 +1,120 @@
 # MCP serverių diegimas
 
-> [!NOTE]
-> Konfigūracijos pavyzdžiai, naudojantys `/sse` pabaigos tašką, taikomi tradiciniam HTTP+SSE
-> perdavimui. MCP `2026-07-28` nuotoliniai serveriai naudoja Streamable HTTP, paprastai serveryje
-> apibrėžtą pabaigos tašką, pvz., `/mcp`.
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Jūsų MCP serverio diegimas leidžia kitiems prieiti prie jo įrankių ir išteklių už jūsų vietinio aplinkos ribų. Yra keletas diegimo strategijų, kurias reikėtų apsvarstyti, atsižvelgiant į jūsų mastelio didinimo, patikimumo ir valdymo paprastumo reikalavimus. Žemiau rasite gaires, kaip diegti MCP serverius vietoje, konteineriuose ir debesyje.
+**Lygis:** Vidutinis. **Numatoma trukmė:** 60–120 minučių, neįskaitant sąrankos
+ir parengimo. **Būtina sąlyga:** [Testavimas](../08-testing/README.md) ir
+mokymosi plane aprašyto [saugumo etapo](../README.md#your-learning-path).
 
-## Apžvalga
+**Mokymosi kelias:** [Ankstesnė: testavimas](../08-testing/README.md) |
+[Kita: praktinis įgyvendinimas](../../04-PracticalImplementation/README.md).
 
-Ši pamoka apima, kaip įdiegti savo MCP Server programą.
+Supakuokite naujausią MCP serverį prieš pasirinkdami prieglobos platformą. Paketo
+atnaujinimo vien nepakanka: įdiegti klientai turi naudoti šiuolaikinį serverio aptikimą ir
+kiekvieno iškvietimo metu siųsti užklausos metaduomenis ir HTTP maršrutizavimo antraštes.
 
 ## Mokymosi tikslai
 
-Pamokos pabaigoje galėsite:
+- Pasirinkti vietinį antrinį procesą arba tinklo tarnybą.
+- Supakuoti į konteinerį saugykloje esantį naujausią serverį.
+- Nustatyti autorizavimo ir tinklo valdiklius, kurių reikia prieš diegiant debesyje.
 
-- Įvertinti skirtingus diegimo būdus.
-- Įdiegti savo programą.
+## Vietiniai antriniai procesai
 
-## Vietinis vystymas ir diegimas
+stdio pagrindinė programa pati paleidžia serverį. Pirmiausia sukurkite
+[pirmąjį TypeScript serverį](../01-first-server/solution/typescript/README.md)
+naudodami Node.js 26.14.0 LTS:
+Vykdykite šias komandas iš `03-GettingStarted/01-first-server/solution/typescript`:
 
-Jei jūsų serveris skirtas naudoti vartotojo kompiuteryje, galite vadovautis šiais žingsniais:
+```sh
+npm ci
+npm run build
+```
 
-1. **Atsisiųskite serverį**. Jei pats nesukūrėte serverio, pirmiausia atsisiųskite jį į savo kompiuterį.
-1. **Paleiskite serverio procesą**: paleiskite MCP serverio programą
+Sukonfigūruokite pagrindinę programą, kad ji paleistų serverį `node` naudodama absoliutų kelią iki `build/index.js`.
+Naudokite pagrindinę programą, palaikančią `2026-07-28`; pasirinktiniai klientai turi prisegti tą reviziją.
+Nerašykite paleidimo diagnostikos pranešimų į stdout.
 
-SSE atveju (nereikalinga stdio tipo serveriui)
+## Vietiniai HTTP konteineriai
 
-1. **Konfigūruokite tinklą**: įsitikinkite, kad serveris pasiekiamas per numatytą prievadą
-1. **Prisijunkite klientus**: naudokite vietinius prisijungimo URL, pvz., `http://localhost:3000`
+Naudokite saugykloje esantį [Java skaičiuotuvą](../samples/java/calculator/README.md),
+kuris įgyvendina šiuolaikinį MCP, o ne su juo nesusijusį seną orų serverį.
+Jo Dockerfile pagrįstas Java 25 ir Maven 3.9.16.
 
-## Debesų diegimas
+Iš `03-GettingStarted/samples/java/calculator`, vykdykite:
 
-MCP serverius galima diegti įvairiose debesų platformose:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverless funkcijos**: diegti lengvus MCP serverius kaip serverless funkcijas
-- **Konteinerių paslaugos**: naudoti paslaugas, tokias kaip Azure Container Apps, AWS ECS arba Google Cloud Run
-- **Kubernetes**: diegti ir valdyti MCP serverius Kubernetes klasteriuose dėl didelio prieinamumo
+Adreso perrašymas leidžia tarnybai priimti srautą **konteinerio viduje**.
+Pagrindinio kompiuterio prievadas lieka pasiekiamas tik per loopback sąsają. Nekeiskite pagrindinio kompiuterio prievado susiejimo į
+`0.0.0.0` ir neskelbkite jo internete: šis vietinis skaičiuotuvas nėra
+autentifikuota nuotolinė tarnyba.
 
-### Pavyzdys: Azure Container Apps
+Prisijunkite prie Inspector 2.18.0:
 
-Azure Container Apps palaiko MCP serverių diegimą. Tai vis dar kuriama, ir šiuo metu palaikomi SSE serveriai.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Štai kaip galite tai atlikti:
+Šiuolaikinis Streamable HTTP naudoja savarankiškas POST užklausas, o ne `/sse`,
+`initialize`, seanso ID ar atskirą GET pranešimų srautą. SDK
+nustato `MCP-Protocol-Version`, `Mcp-Method`ir, atliekant pavadintas operacijas,
+`Mcp-Name`, nuosekliai su JSON-RPC turiniu.
 
-1. Klonuokite repozitoriją:
+## Diegimas debesyje
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Konteinerių tarnybose, Kubernetes ir tinkamose serverless platformose galima talpinti
+tą patį protokolą. Prieš paskelbdami šį vietinį pavyzdį, įdiekite ir patikrinkite:
 
-1. Paleiskite vietoje, kad išbandytumėte:
+1. HTTPS ir autorizavimą pagal
+   [dabartinius autorizavimo reikalavimus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Tikslias patikimų Host ir Origin reikšmių strategijas įdiegtam galiniam taškui.
+1. Paslapčių saugyklą, prieigos raktų auditorijos tikrinimą ir kiekvienos operacijos autorizavimą.
+1. Užklausų apribojimus, atšaukimą, skirtuosius laikus, būsenos patikras ir stderr arba telemetrijos žurnalus.
+1. Bendrą patvarią saugyklą aiškiai nurodytiems programos identifikatoriams, kai jos reikia, su
+   iškvietėjo susiejimu, galiojimo pabaiga ir kiekvienos operacijos autorizavimu.
 
-  ```sh
-  uv venv
-  uv sync
+Nenaudokite protokolo seansų kaip tapatybės ar autorizavimo priemonės. Sukonfigūruokite
+klientą pagal įdiegtą `/mcp` galinį tašką ir patikrinkite aptikimą, kiekvieną pateiktą
+įrankį, maršrutizavimo antraščių atmetimą ir nepalaikomos versijos klaidą `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # langai
-  set API_KEYS=<AN_API_KEY>
+**Patvirtinimo ribos:** Vietiniai Java protokolo testai vykdomi be debesijos išteklių.
+Docker atvaizdo kūrimą, platformos parengimą, viešą įėjimo srautą ir tiesioginę debesijos
+autorizaciją vis tiek reikia patikrinti jūsų aplinkoje.
+Šis pratimas neapima diegimo debesyje ar mokamų išteklių kūrimo.
 
-  uv run fastapi dev main.py
-  ```
+## Trikčių šalinimas
 
-1. Norėdami išbandyti vietoje, sukurkite *mcp.json* failą *.vscode* kataloge ir pridėkite šį turinį:
+Jei vietinis konteineris nepasileidžia, patikrinkite Docker išvestį ir ar prievadas
+8080 jau nenaudojamas. Jei Inspector negali prisijungti, patikrinkite, ar konteineris
+veikia ir ar pagrindinio kompiuterio prievadas susietas tik su loopback sąsaja.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Pasitikrinkite, ką išmokote
 
-  Kai SSE serveris bus paleistas, galėsite spustelėti grojimo piktogramą JSON faile, dabar turėtumėte matyti įrankius serveryje, kuriuos aptinka GitHub Copilot, žr. įrankio piktogramą.
+1. Kodėl konteinerio pavyzdyje pagrindinio kompiuterio prievadas susiejamas su `127.0.0.1`?
+2. Ar MCP protokolo seansas yra autentifikavimo priemonė?
 
-1. Norėdami įdiegti, vykdykite šią komandą:
+Susiejimas su loopback sąsaja apriboja prieigą iš kitų kompiuterių. Protokolo seansai nėra
+autentifikavimo priemonė; vietoj to taikykite autorizavimą kiekvienai operacijai.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Santrauka
 
-Štai ir viskas, įdiekite vietoje arba Azure pagal šiuos žingsnius.
+Paleiskite vietinius serverius su ribota prieiga ir prieš diegdami serverį nuotolinei prieigai patikrinkite transporto bei autorizavimo
+valdiklius.
 
 ## Papildomi ištekliai
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps straipsnis](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repozitorija](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Azure Container Apps apžvalga](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP transporto reikalavimai](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP saugumo geriausios praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Kas toliau
 
-- Toliau: [Pažangūs serverio klausimai](../10-advanced/README.md)
+Tęskite prie [praktinio įgyvendinimo](../../04-PracticalImplementation/README.md).
+Jei norite gilintis papildomai, peržiūrėkite [išplėstines serverio temas](../10-advanced/README.md).
 
 ---
 

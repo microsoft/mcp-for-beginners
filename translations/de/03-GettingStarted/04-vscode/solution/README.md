@@ -1,43 +1,43 @@
-# Beispiel für die VS-Code-Konfiguration
+# VS Code-Konfigurationsbeispiel
 
-Diese Lektion bezieht sich auf die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Diese Lektion orientiert sich an der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Konfigurieren Sie einen lokalen Server für Copilot in VS Code und vergleichen Sie anschließend
-das Legacy-Konfigurationsformat, das vom Editor verwaltet wird.
+Konfiguriere einen lokalen Server für Copilot in VS Code und vergleiche anschließend das ältere
+vom Editor verwaltete Konfigurationsformat.
 
-## Das lernen Sie
+## Was du lernst
 
-Fügen Sie einen stdio-Server hinzu und überprüfen Sie das Ergebnis eines Tool-Aufrufs.
+Füge einen stdio-Server hinzu und überprüfe das Ergebnis eines Tool-Aufrufs.
 
 ## Voraussetzungen
 
-Verwenden Sie VS Code mit Copilot und den [TypeScript-first-Server](../../01-first-server/solution/typescript/README.md),
-der in einem vollständigen Klon des Repositorys erstellt wurde.
+Verwende VS Code mit Copilot und dem [TypeScript-first-Server](../../01-first-server/solution/typescript/README.md)
+der in einem vollständigen Repository-Klon erstellt wurde.
 
 ## Aktuelle Copilot-Einrichtung
 
-Erstellen Sie den [TypeScript-first-Server](../../01-first-server/solution/typescript/README.md).
-Führen Sie in einer Copilot-Sitzung **MCP: Add Server** aus, wählen Sie **Command (stdio)**
-und geben Sie `node` gefolgt vom absoluten Pfad zur erstellten Datei `build/index.js` ein.
-Geben Sie ihm den Namen `hello-mcp` und wählen Sie **Global** > **Copilot Global**. Bitten Sie Copilot,
-sein Tool `add` zu verwenden, und überprüfen Sie das Tool-Ergebnis. Die vollständigen Schritte finden Sie in der [Lektion](../README.md)
-.
+Erstelle den [TypeScript-first-Server](../../01-first-server/solution/typescript/README.md).
+Führe in einer Copilot-Sitzung **MCP: Add Server**, wähle **Command (stdio)**,
+und gib `node` gefolgt vom absoluten Pfad zum erstellten `build/index.js`.
+Nenne ihn `hello-mcp` und wähle **Global** > **Copilot Global**. Bitte Copilot,
+sein `add` Tool zu verwenden und überprüfe das Tool-Ergebnis. Siehe die [Lektion](../README.md)
+für die vollständigen Schritte.
 
-## Beispiel für eine Legacy-Konfiguration
+## Veraltetes Konfigurationsbeispiel
 
 Die folgende Konfiguration ist ein älteres, vom Editor verwaltetes Beispiel für den veralteten
-Local-Harness. Geeignete Einträge können an Copilot weitergeleitet werden, der
-Local-spezifische Eingabe-Prompt im .NET-Beispiel jedoch nicht. Lesen Sie die
-[Konfigurationsreferenz](https://code.visualstudio.com/docs/agents/reference/mcp-configuration),
-bevor Sie sie wiederverwenden.
+Local-Harness. Geeignete Einträge können an Copilot weitergeleitet werden, aber die
+nur für Local spezifische Eingabeaufforderung im .NET-Beispiel kann nicht weitergeleitet werden. Siehe die
+[Konfigurationsreferenz](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+bevor du sie wiederverwendest.
 
-### Vom Editor verwaltete Legacy-mcp.json
+### Alte, vom Editor verwaltete mcp.json
 
-Hier ist eine Datei als Referenz, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Kopieren Sie sie in einen `.vscode`-Ordner im Workspace, den Sie in VS Code öffnen.
+Hier ist eine Datei, die du als Referenz verwenden kannst, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Kopiere sie in einen `.vscode` Ordner im in VS Code geöffneten Arbeitsbereich.
 
-Ändern Sie den Servereintrag nach Bedarf, damit er auf Ihren Server verweist, einschließlich des vollständigen Befehls zum Ausführen. Verwenden Sie einen absoluten Pfad oder `${workspaceFolder}`: Ein relativer Pfad wie `build/index.js` funktioniert nur, wenn der geöffnete Workspace der eigene Ordner des Servers ist.
+Ändere den Servereintrag bei Bedarf so, dass er auf deinen Server verweist, einschließlich des vollständigen Befehls zu dessen Ausführung. Verwende einen absoluten Pfad oder `${workspaceFolder}`: einen relativen Pfad wie `build/index.js` funktioniert nur, wenn der geöffnete Arbeitsbereich der eigene Ordner des Servers ist.
 
-In der oben genannten Beispieldatei sieht der Servereintrag folgendermaßen aus. Er setzt voraus, dass Sie dieses Repository als Workspace geöffnet haben, und startet den TypeScript-Server aus [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript). Erstellen Sie diesen Server daher zuerst:
+In der oben genannten Beispieldatei sieht der Servereintrag so aus. Es wird davon ausgegangen, dass du dieses Repository als Arbeitsbereich geöffnet hast, und der TypeScript-Server wird gestartet aus [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), also erstelle diesen Server zuerst:
 
 ```bash
 cd 03-GettingStarted/01-first-server/solution/typescript
@@ -46,7 +46,7 @@ npm run build
 ```
 
 <details>
-<summary>node.js</summary>
+<summary>Node.js</summary>
 
 ```json
 {
@@ -67,7 +67,7 @@ npm run build
 <details>
 <summary>.NET</summary>
 
-Möglicherweise müssen Sie das Stammverzeichnis des GitHub-Repositorys eingeben. Dieses lässt sich mit dem Befehl `git rev-parse --show-toplevel` abrufen.
+Möglicherweise musst du das Stammverzeichnis des GitHub-Repositorys eingeben, das mit dem Befehl abgerufen werden kann, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -94,46 +94,45 @@ Möglicherweise müssen Sie das Stammverzeichnis des GitHub-Repositorys eingeben
 
 </details>
 
-Der node.js-Eintrag entspricht der Ausführung von `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Der .NET-Eintrag funktioniert auch mit `${workspaceFolder}` anstelle von `${input:repository-root}`, wenn Sie das Repository als Workspace geöffnet haben.
+Der Node.js-Eintrag entspricht dem Ausführen von `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Der .NET-Eintrag funktioniert auch mit `${workspaceFolder}` anstelle von `${input:repository-root}` wenn du das Repository als Arbeitsbereich geöffnet hast.
 
-- Ändern Sie diesen Servereintrag passend zum Speicherort Ihrer Serverdatei oder den Anforderungen zum Starten Ihres Servers, abhängig von der gewählten Laufzeitumgebung und dem Speicherort des Servers.
+- Ändere diesen Servereintrag entsprechend dem Speicherort deiner Serverdatei oder den Anforderungen zum Starten deines Servers, abhängig von der gewählten Laufzeitumgebung und dem Speicherort des Servers.
 
-## Features im Legacy-Server verwenden
+## Die Funktionen des veralteten Servers verwenden
 
-- Klicken Sie auf das Symbol `play`, nachdem Sie *mcp.json* zum Ordner *.vscode* hinzugefügt haben,
+- Klicke auf das `play` Symbol, nachdem du *mcp.json* zum *.vscode* Ordner hinzugefügt hast,
 
-    Beachten Sie, dass sich das Tooling-Symbol ändert und die Anzahl der verfügbaren Tools steigt. Das Tooling-Symbol befindet sich direkt über dem Chat-Eingabefeld in GitHub Copilot.
+    Beobachte, wie sich das Tooling-Symbol ändert und die Anzahl der verfügbaren Tools erhöht. Das Tooling-Symbol befindet sich direkt über dem Chatfeld in GitHub Copilot.
 
-## Ein Tool in der Legacy-Oberfläche ausführen
+## Ein Tool in der veralteten Schnittstelle ausführen
 
-- Geben Sie in Ihrem Chatfenster einen Prompt ein, der zur Beschreibung Ihres Tools passt. Um beispielsweise das Tool `add` auszulösen, geben Sie etwas wie „add 3 to 20“ ein.
+- Gib in deinem Chatfenster eine Eingabeaufforderung ein, die zur Beschreibung deines Tools passt. Um beispielsweise das Tool `add` auszulösen, gib etwas wie „add 3 to 20“ ein.
 
-    Über dem Chat-Textfeld sollte ein Tool angezeigt werden, das Sie auswählen können, um es wie in dieser Abbildung auszuführen:
+    Über dem Chattexteingabefeld sollte ein Tool angezeigt werden, das du auswählen kannst, um es auszuführen, wie hier zu sehen:
 
-    ![Frühere Chat-Oberfläche mit der Aufforderung, die Ausführung des Add-Tools zu genehmigen.](../../../../../translated_images/de/vscode-agent.d5a0e0b897331060.webp)
+    ![Frühere Chatoberfläche, die um Genehmigung zum Ausführen des add-Tools bittet.](../../../../../translated_images/de/vscode-agent.d5a0e0b897331060.webp)
 
-    Bei Auswahl des Tools sollte ein numerisches Ergebnis „23“ ausgegeben werden, wenn Ihr Prompt dem zuvor genannten Beispiel entsprach.
+    Wenn du das Tool auswählst, sollte ein numerisches Ergebnis „23“ lauten, sofern deine Eingabeaufforderung wie oben beschrieben war.
 
 ## Fehlerbehebung
 
-Wenn Copilot den Server nicht starten kann, überprüfen Sie, ob der Server erstellt wurde und ob der
-konfigurierte absolute Pfad auf `build/index.js` verweist.
+Wenn Copilot den Server nicht starten kann, prüfe, ob der Server erstellt wurde und ob der
+konfigurierte absolute Pfad auf `build/index.js`.
 
-## Überprüfen Sie Ihr Verständnis
+## Teste dein Verständnis
 
 Worauf bezieht sich `${workspaceFolder}` im vom Editor verwalteten Beispiel? Es ist der
-Ordner, den Sie in VS Code geöffnet haben. Daher muss der Serverpfad relativ zu diesem
+Ordner, den du in VS Code geöffnet hast, daher muss der Serverpfad relativ zu diesem
 Ordner sein. Die native Copilot-Konfiguration verwendet ein anderes Format.
 
 ## Zusammenfassung
 
-Die aktuelle Copilot-Einrichtung und die vom Editor verwaltete Legacy-Konfiguration verwenden unterschiedliche
+Die aktuelle Copilot-Einrichtung und die ältere, vom Editor verwaltete Konfiguration verwenden unterschiedliche
 Formate zum Registrieren eines Servers.
 
 ## Wie geht es weiter?
 
-Fahren Sie mit dem [stdio-Transport](../../05-stdio-server/README.md) fort.
-
+Fahre mit dem [stdio-Transport fort](../../05-stdio-server/README.md).
 
 ---
 

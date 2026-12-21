@@ -327,7 +327,7 @@ The captures don't change the course's July target. The normal lab stays offline
   extension support: the [SDK tiers page](https://modelcontextprotocol.io/community/sdk-tiers)
   says extensions such as Tasks "are not required for any tier."
 - **Three checks, three questions.** A package restore answers "Do the pinned
-  versions resolve?" An [Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+  versions resolve?" An [Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
   success answers "Did this server answer this one client?" A passing
   [upstream conformance](https://github.com/modelcontextprotocol/conformance)
   scenario answers "Does the server behave as that scenario expects?"
@@ -414,10 +414,3 @@ tests to what they prove.
   their wire bytes, so an SDK upgrade can't change what they send.
 
 Return to the [module learning path](../README.md#your-learning-path).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

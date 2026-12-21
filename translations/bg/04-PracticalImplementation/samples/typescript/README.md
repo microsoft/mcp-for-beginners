@@ -1,83 +1,93 @@
-# Пример
+# Практически сървър с TypeScript
 
-Това е пример на Typescript за MCP сървър
+Този урок е насочен към [спецификацията на MCP от 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ето пример за създаване на инструмент:
+Използвайте Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, както и Zod
+`4.6.7`. Това е един от вариантите в
+[урока за практическа реализация](../../README.md), с продължителност около 60–120
+минути, без да се включват настройката и изтеглянията. Познавайте основите на TypeScript и инструментите на MCP.
+Ще създадете и стартирате сървъра, ще изпробвате типизирания му инструмент и ресурс и ще
+установите кои отговори са симулирани.
+SDK е библиотеката, използвана за създаване на сървъра. Шаблонът за ресурс дефинира
+адреси с променлива част, а валидирането проверява типовете на аргументите на инструментите.
+Събитията за наблюдение са съобщения, които програмата изпраща, за да записва какво се е случило.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) показва типизирана регистрация на инструмент, валидиране,
+събития за наблюдение и `test://{query}` шаблон за ресурс. Неговите `demo-model`
+резултати от допълване и търсене са симулирани; не са необходими идентификационни данни на доставчик.
+Опциите за допълване не представляват реална реализация на поточно предаване или генериране от модел.
+Функциите за допълване не представляват реална реализация на поточно предаване или генериране от модел.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Инсталиране, компилиране и стартиране
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+От тази директория:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Инсталиране
-
-Изпълнете следната команда:
-
-```bash
-npm install
-```
-
-## Стартиране
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Отказ от отговорност**:  
-Този документ е преведен с помощта на AI преводаческа услуга [Co-op Translator](https://github.com/Azure/co-op-translator). Въпреки че се стремим към точност, моля, имайте предвид, че автоматизираните преводи могат да съдържат грешки или неточности. Оригиналният документ на неговия роден език трябва да се счита за авторитетен източник. За критична информация се препоръчва професионален човешки превод. Ние не носим отговорност за каквито и да е недоразумения или неправилни тълкувания, произтичащи от използването на този превод.
+Сървърът изчаква клиент през стандартния вход/изход (stdio). Той използва
+`serveStdio` за стартиране на текущия протокол и отхвърляне на опити за свързване с по-стари версии
+Дневниците се записват в стандартния поток за грешки (stderr), а не в стандартния поток за изход (stdout),
+, който пренася съобщенията на протокола.
+Натиснете Ctrl+C, за да го спрете. За да го изпробвате без Inspector, спрете го и изпълнете
+споделените тестове по-долу; те стартират собствен сървър.
+
+## Тествайте и двете реализации за Node
+
+Общият набор от тестове се намира в
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Инсталирайте и клиентската му зависимост:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Откриването позволява на клиента да разбере какво поддържа сървърът. Четирите проверки стартират
+и двата сървъра и обхващат откриването, операциите с инструменти и ресурси, невалидните модели
+и неподдържаните версии. Те проверяват също
+резултата и метаданните на кеша: метаданните на кеша описват дали даден резултат може да бъде
+съхранен и използван повторно.
+Очаквайте четири успешно преминали теста и нито един неуспешен. Ако липсва зависимост, проверете дали
+че `npm ci` е успешно и в двете директории. Ако липсва компилацията, изпълнете отново
+`npm run build` в тази директория.
+
+## Разгледайте компилирания сървър
+
+Първо следвайте инструкциите за [настройка на Inspector CLI](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Примерът няма HTTP слушател или реализация на OAuth. OAuth е
+рамка за предоставяне на достъп до услуги. Не излагайте този транспорт на подпроцес
+като отдалечена услуга без удостоверяване.
+
+## Проверка и продължение
+
+Намерете типизираната `completion` регистрация в [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Какво връща той, без да се свързва с модел?
+
+Сървърът използва типизирана регистрация на инструменти и валидира входните данни. Резултатите от допълването
+и ресурса са симулирани; не се свързва с доставчик. Върнете се към
+[упражнението от урока](../../README.md#exercise) или изпробвайте
+[странирането.](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Отказ от отговорност**:
+Този документ е преведен с помощта на AI преводачески услуга [Co-op Translator](https://github.com/Azure/co-op-translator). Въпреки че се стремим към точност, моля имайте предвид, че автоматизираните преводи могат да съдържат грешки или неточности. Оригиналният документ на неговия роден език трябва да се счита за авторитетен източник. За критична информация се препоръчва професионален човешки превод. Ние не носим отговорност за каквито и да е недоразумения или неправилни тълкувания, произтичащи от използването на този превод.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

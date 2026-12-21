@@ -1,128 +1,88 @@
-# MCP stdio Server - Giải pháp Python
+# Máy chủ stdio Python cấp thấp
 
-> **⚠️ Quan trọng**: Giải pháp này đã được cập nhật để sử dụng **giao thức stdio** theo khuyến nghị của MCP Specification 2025-06-18. Giao thức SSE ban đầu đã bị ngừng sử dụng.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Tổng quan
+Khám phá một máy chủ xử lý các yêu cầu công cụ MCP qua đầu vào và đầu ra tiêu chuẩn.
+Máy chủ chủ sẽ khởi chạy máy chủ dưới dạng tiến trình con và trao đổi thông điệp JSON-RPC
+(các yêu cầu và phản hồi có cấu trúc) qua những luồng đó.
 
-Giải pháp Python này minh họa cách xây dựng một máy chủ MCP sử dụng giao thức stdio hiện tại. Giao thức stdio đơn giản hơn, an toàn hơn và cung cấp hiệu suất tốt hơn so với phương pháp SSE đã bị ngừng sử dụng.
+## Bạn sẽ học được gì
 
-## Yêu cầu
+Sử dụng các trình xử lý cấp thấp để liệt kê công cụ và xác thực lệnh gọi.
 
-- Python 3.8 hoặc mới hơn
-- Khuyến nghị cài đặt `uv` để quản lý gói, xem [hướng dẫn](https://docs.astral.sh/uv/#highlights)
+## Điều kiện tiên quyết
 
-## Hướng dẫn thiết lập
+Sử dụng CPython **3.13.17** và **mcp==2.3.0**.
 
-### Bước 1: Tạo môi trường ảo
+## Thiết lập và chạy
 
-```bash
-python -m venv venv
-```
+Từ thư mục này:
 
-### Bước 2: Kích hoạt môi trường ảo
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Bước 3: Cài đặt các phụ thuộc
-
-```bash
-pip install mcp
-```
-
-## Chạy máy chủ
-
-Máy chủ stdio hoạt động khác so với máy chủ SSE cũ. Thay vì khởi động một máy chủ web, nó giao tiếp thông qua stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Quan trọng**: Máy chủ sẽ có vẻ như bị treo - điều này là bình thường! Nó đang chờ các thông điệp JSON-RPC từ stdin.
+Trên macOS hoặc Linux, kích hoạt bằng `source .venv/bin/activate`.
+Máy chủ chờ trên stdin. Kết nối một máy chủ MCP hiện đại bằng
+trình thông dịch Python của môi trường này và đường dẫn tuyệt đối đến `server.py`.
+Giữ đầu ra chẩn đoán trên stderr: stdout chỉ chứa JSON-RPC.
+Máy chủ ghi lại các tên và số được cung cấp vào stderr. Hãy dùng các
+giá trị ví dụ không nhạy cảm và xem lại nhật ký trước khi chia sẻ.
 
-## Kiểm tra máy chủ
+## Bạn sẽ học được gì
 
-### Phương pháp 1: Sử dụng MCP Inspector (Khuyến nghị)
+Cấp thấp `Server` nhận `on_list_tools` và `on_call_tool` các trình xử lý,
+chứ không phải các decorator kiểu cũ. Nó cung cấp `add`, `multiply`, `get_greeting`, và
+`get_server_info`. Không giống `MCPServer`, trình xử lý cấp thấp phải xác thực
+các đối số; ví dụ này xác thực từng lệnh gọi theo JSON Schema được công bố.
+Lược đồ mô tả tên và kiểu đối số được mong đợi.
+Đối số không hợp lệ và công cụ không xác định sẽ tạo ra kết quả lỗi rõ ràng.
+Ví dụ: gọi `add` với `{"a": 5, "b": 3}` sẽ trả về văn bản `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Chạy [các bài kiểm thử Python dùng chung](../../../tests/python/README.md) từ
+thư mục gốc của kho lưu trữ. Các bài kiểm thử tìm tiến trình con thực tế, gọi mọi công cụ và
+kiểm tra siêu dữ liệu kết quả hiện đại cùng lỗi phiên bản không được hỗ trợ.
+
+Mẫu mã nguồn: [hướng dẫn chính thức về máy chủ cấp thấp](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Thử máy chủ
+
+Sau khi cài đặt các yêu cầu kiểm thử dùng chung, hãy chạy lệnh này từ thư mục
+gốc trong cùng môi trường Python:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Điều này sẽ:
-1. Khởi chạy máy chủ của bạn dưới dạng một subprocess
-2. Mở giao diện web để kiểm tra
-3. Cho phép bạn kiểm tra tất cả các công cụ của máy chủ một cách tương tác
+Các bài kiểm thử đã chọn sẽ chạy thành công. Chúng tự khởi chạy tiến trình con của máy chủ, vì vậy
+hãy dừng máy chủ trong thiết bị đầu cuối đầu tiên khi hoàn tất.
 
-### Phương pháp 2: Kiểm tra trực tiếp JSON-RPC
+## Khắc phục sự cố
 
-Bạn cũng có thể kiểm tra bằng cách gửi các thông điệp JSON-RPC trực tiếp:
+Nếu không thể nhập mô-đun, hãy kích hoạt môi trường chứa mẫu và các
+yêu cầu kiểm thử dùng chung. Nếu quá trình khám phá bị hết thời gian chờ trên Windows, hãy thử thiết lập
+`PYTHONUNBUFFERED=1` trong thiết bị đầu cuối kiểm thử trước khi chạy lại lệnh.
+Trong PowerShell, thiết lập bằng `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Khởi động máy chủ: `python server.py`
-2. Gửi một thông điệp JSON-RPC (ví dụ):
+## Kiểm tra mức độ hiểu bài
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Trình xử lý cấp thấp này phải làm gì với các đối số của công cụ? Xác thực chúng theo
+lược đồ được công bố trước khi chạy công cụ.
 
-3. Máy chủ sẽ phản hồi với các công cụ có sẵn
+## Tóm tắt
 
-### Các công cụ có sẵn
+Máy chủ xác thực dữ liệu đầu vào của công cụ và trao đổi thông điệp MCP qua stdio.
 
-Máy chủ cung cấp các công cụ sau:
+## Tiếp theo
 
-- **add(a, b)**: Cộng hai số
-- **multiply(a, b)**: Nhân hai số  
-- **get_greeting(name)**: Tạo lời chào cá nhân hóa
-- **get_server_info()**: Lấy thông tin về máy chủ
-
-### Kiểm tra với Claude Desktop
-
-Để sử dụng máy chủ này với Claude Desktop, thêm cấu hình sau vào `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Sự khác biệt chính so với SSE
-
-**Giao thức stdio (Hiện tại):**
-- ✅ Thiết lập đơn giản hơn - không cần máy chủ web
-- ✅ Bảo mật tốt hơn - không có điểm cuối HTTP
-- ✅ Giao tiếp dựa trên subprocess
-- ✅ JSON-RPC qua stdin/stdout
-- ✅ Hiệu suất tốt hơn
-
-**Giao thức SSE (Đã ngừng sử dụng):**
-- ❌ Yêu cầu thiết lập máy chủ HTTP
-- ❌ Cần framework web (Starlette/FastAPI)
-- ❌ Quản lý định tuyến và phiên phức tạp hơn
-- ❌ Các vấn đề bảo mật bổ sung
-- ❌ Đã ngừng sử dụng trong MCP 2025-06-18
-
-## Mẹo gỡ lỗi
-
-- Sử dụng `stderr` để ghi log (không bao giờ dùng `stdout`)
-- Kiểm tra với Inspector để gỡ lỗi trực quan
-- Đảm bảo tất cả các thông điệp JSON được phân cách bằng dòng mới
-- Kiểm tra rằng máy chủ khởi động mà không có lỗi
-
-Giải pháp này tuân theo đặc tả MCP hiện tại và minh họa các thực hành tốt nhất cho việc triển khai giao thức stdio.
+Tiếp tục với [HTTP truyền tải luồng](../../../06-http-streaming/README.md).
 
 ---
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn thông tin chính thức. Đối với các thông tin quan trọng, khuyến nghị sử dụng dịch vụ dịch thuật chuyên nghiệp từ con người. Chúng tôi không chịu trách nhiệm cho bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

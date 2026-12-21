@@ -1,10 +1,25 @@
-# 📘 Rješenje zadatka: Proširenje vašeg Calculator MCP servera s alatom za izračunavanje kvadratnog korijena
+# 📘 Rješenje zadatka: Proširivanje MCP poslužitelja kalkulatora alatom za kvadratni korijen
+
+Ova je lekcija usklađena sa specifikacijom [specifikacije MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Najprije dovršite [vježbu Foundry Toolkita](../README.md) najprije. Sljedeći Pythonov
+fragment u nastavku proširuje poslužitelj kalkulatora; to nije potpuna aplikacija
+dok ne dodate blok za pokretanje.
+
+## Što ćete naučiti
+
+Registrirati alat za izračun kvadratnog korijena i obraditi negativne ulazne vrijednosti.
+
+## Preduvjeti
+
+Upotrijebite Python 3.13.17 i okruženje opisano u dokumentu
+[Postavljanje Pythonova kalkulatora](../../samples/python/README.md).
 
 ## Pregled
-U ovom zadatku ste proširili svoj Calculator MCP server dodavanjem novog alata koji izračunava kvadratni korijen broja. Ova nadogradnja omogućuje vašem AI agentu da rješava složenije matematičke upite, poput "Koliki je kvadratni korijen od 16?" ili "Izračunaj √49," koristeći prirodni jezik.
+U ovom ste zadatku poboljšali MCP poslužitelj kalkulatora dodavanjem novog alata za izračun kvadratnog korijena broja. To omogućuje vašem agentu umjetne inteligencije da obrađuje naprednije matematičke upite, kao što su „Koliki je kvadratni korijen od 16?” ili „Izračunaj √49”, koristeći upite na prirodnom jeziku.
 
 ## 🛠️ Implementacija alata za kvadratni korijen
-Da biste dodali ovu funkcionalnost, definirali ste novu funkciju alata u datoteci server.py. Evo implementacije:
+Da biste dodali tu funkcionalnost, definirali ste novu funkciju alata u datoteci server.py. Evo implementacije:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
-## 🔍 Kako to radi
+Da biste ovaj primjer pokrenuli kao stdio poslužitelj, spremite kod pod nazivom `server.py` i dodajte:
 
-- **Uvoz modula `math`**: Za izvođenje matematičkih operacija izvan osnovne aritmetike, Python nudi ugrađeni modul `math`. Ovaj modul sadrži razne matematičke funkcije i konstante. Uvođenjem `import math` dobivate pristup funkcijama poput `math.sqrt()`, koja računa kvadratni korijen broja.
-- **Definicija funkcije**: Dekorator `@server.tool()` registrira funkciju `sqrt` kao alat dostupan vašem AI agentu.
-- **Ulazni parametar**: Funkcija prima jedan argument `a` tipa `float`.
-- **Rukovanje pogreškama**: Ako je `a` negativan, funkcija baca `ValueError` kako bi spriječila izračun kvadratnog korijena negativnog broja, što nije podržano funkcijom `math.sqrt()`.
-- **Povratna vrijednost**: Za nenegativne ulaze, funkcija vraća kvadratni korijen broja `a` koristeći ugrađenu Pythonovu metodu `math.sqrt()`.
+```python
+if __name__ == "__main__":
+    server.run()
+```
 
-## 🔄 Ponovno pokretanje servera
-Nakon dodavanja novog alata `sqrt`, važno je ponovno pokrenuti MCP server kako bi agent prepoznao i mogao koristiti novu funkcionalnost.
+Upotrijebite upute za [Postavljanje Pythonova kalkulatora](../../samples/python/README.md) da biste izradili
+virtualno okruženje i instalirali fiksiranu verziju SDK-a. Pokrenite `python server.py` iz
+direktorija koji sadrži vašu datoteku. Čeka MCP klijenta na standardnom
+ulazu; ne otvara web-stranicu.
+
+## 🔍 Kako funkcionira
+
+- **Uvezite `math` modul**: Za izvođenje matematičkih operacija koje nadilaze osnovne aritmetičke operacije, Python nudi ugrađeni `math` modul. Taj modul sadrži razne matematičke funkcije i konstante. Uvozom modula pomoću `import math`dobivate pristup funkcijama kao što je `math.sqrt()`koja izračunava kvadratni korijen broja.
+- **Definicija funkcije**: Dekorator `@server.tool()` registrira funkciju `sqrt` kao alat dostupan vašem agentu umjetne inteligencije.
+- **Ulazni parametar**: Funkcija prihvaća jedan argument `a` vrste `float`.
+- **Obrada pogrešaka**: Ako je `a` negativan, funkcija izaziva iznimku `ToolError`
+  umjesto da pozove `math.sqrt()` s nepodržanom vrijednošću. Pregledajte rezultat alata
+  u klijentu da biste vidjeli kako prikazuje pogrešku.
+- **Povratna vrijednost**: Za nenegativne ulazne vrijednosti funkcija vraća kvadratni korijen vrijednosti `a` pomoću ugrađene Pythonove metode `math.sqrt()` .
+
+## 🔄 Ponovno pokretanje poslužitelja
+Nakon dodavanja novog alata `sqrt` važno je ponovno pokrenuti MCP poslužitelj kako bi agent prepoznao novu funkcionalnost i mogao je upotrebljavati.
 
 ## 💬 Primjeri upita za testiranje novog alata
-Evo nekoliko primjera upita na prirodnom jeziku koje možete koristiti za testiranje funkcionalnosti kvadratnog korijena:
+Evo nekoliko upita na prirodnom jeziku kojima možete testirati funkcionalnost izračuna kvadratnog korijena:
 
-- "Koliki je kvadratni korijen od 25?"
-- "Izračunaj kvadratni korijen od 81."
-- "Pronađi kvadratni korijen od 0."
-- "Koliki je kvadratni korijen od 2.25?"
+- „Koliki je kvadratni korijen od 25?”
+- „Izračunaj kvadratni korijen od 81.”
+- „Pronađi kvadratni korijen od 0.”
+- „Koliki je kvadratni korijen od 2,25?”
 
-Ovi upiti trebali bi potaknuti agenta da pozove alat `sqrt` i vrati točne rezultate.
+Agent može odlučiti pozvati `sqrt`; pregledajte pojedinosti poziva alata da biste provjerili.
+Na primjer, `sqrt(25)` vraća `5.0`; negativna ulazna vrijednost izaziva iznimku `ToolError`.
+
+## Otklanjanje poteškoća
+
+Ako klijent ne vidi `sqrt`, nakon spremanja promjena ponovno pokrenite poslužitelj
+i provjerite pokreće li klijent ažuriranu verziju `server.py`.
+
+## Provjerite svoje razumijevanje
+
+Što se događa ako funkcija `sqrt` primi negativan broj? Izaziva iznimku `ToolError`
+umjesto da vrati brojčani rezultat.
 
 ## ✅ Sažetak
-Završetkom ovog zadatka ste:
+Dovršetkom ovog zadatka:
 
-- Proširili svoj Calculator MCP server novim alatom `sqrt`.
-- Omogućili svom AI agentu da obrađuje izračune kvadratnog korijena putem upita na prirodnom jeziku.
-- Vježbali dodavanje novih alata i ponovno pokretanje servera radi integracije dodatnih funkcionalnosti.
+- Proširili ste MCP poslužitelj kalkulatora novim alatom za `sqrt` izračun.
+- Omogućili ste agentu umjetne inteligencije da obrađuje izračune kvadratnog korijena putem upita na prirodnom jeziku.
+- Vježbali ste dodavanje novih alata i ponovno pokretanje poslužitelja radi uključivanja dodatnih funkcionalnosti.
 
-Slobodno nastavite s eksperimentiranjem dodavanjem još matematičkih alata, poput potenciranja ili logaritamskih funkcija, kako biste dodatno unaprijedili mogućnosti svog agenta!
+Slobodno nastavite eksperimentirati dodavanjem drugih matematičkih alata, primjerice za potenciranje ili logaritamske funkcije, kako biste dodatno unaprijedili mogućnosti svojeg agenta!
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden korištenjem AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati službenim i autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni ljudski prijevod. Ne snosimo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+## Što slijedi
+
+Vratite se na lekciju [Foundry Toolkita](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

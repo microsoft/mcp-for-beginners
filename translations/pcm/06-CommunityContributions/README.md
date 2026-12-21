@@ -1,850 +1,314 @@
-# Community and Contributions
+# Komyuniti and contributions
 
-[![How to Contribute to MCP: Tools, Docs, Code and More](../../../translated_images/pcm/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Click the image above to view video of this lesson)_
+**Level:** Intermediate. **Estimated time:** 20–40 minutes, no count setup.
+Di optional [CSV hands-on exercise](samples/python/README.md) go take
+estimated 45–90 minutes, no count setup.
+
+**Before you start:** Complete [Module 05 advanced topics](../05-AdvancedTopics/README.md),
+or check di lessons as e need. You suppose sabi how MCP client dey call
+server tool and dey comfortable to read Python functions and JSON. For di
+optional exercise, you go also need terminal and Python; di sample README
+get setup instructions.
+
+[![How to contribute to MCP: tools, docs, code, and more](../../../translated_images/pcm/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+
+Select di image to watch di lesson. Use di versioned source wey dey below when
+di video show old SDK syntax or contribution procedures.
 
 ## Overview
 
-Dis lekshọn de tok about how you fit take join hand wit MCP community, how you fit put hand for MCP ecosystem, an how you go follow correct paraan dem for to develop togéda. To sabi how you go participate for open-source MCP projek dem na correct tin for pesin wey wan shape the future of dis technology.
+Contribute to di Model Context Protocol (MCP) through documentation, issue
+reports, software development kit (SDK) fixes, and servers wey people dey maintain independently
+This lesson join community guidance with tool wey you fit run for
+comma-separated values (CSV), na text format for tabular data.
 
-## Learning Objectives
+SDK na library wey dey help you implement di protocol. Di sample dey use
+Python SDK `mcp==2.3.0` and CPython `3.13.17`. E package version and di
+protocol revision na different identifiers.
 
-By di time you finish dis lekshọn, you go fit:
+## Learning objectives
 
-- Understand the structure of the MCP community and ecosystem
-- Participate effectively in MCP community forums and discussions
-- Contribute to MCP open-source repositories
-- Create and share custom MCP tools and servers
-- Follow best practices for MCP development and collaboration
-- Discover community resources and frameworks for MCP development
+By di time you finish dis lesson, you go fit:
 
-## The MCP Community Ecosystem
+- Find di correct MCP community and contribution channel.
+- Know di difference between specification changes and SDK or server contributions.
+- Run and explore custom MCP tool.
+- Prepare focused contribution wey get evidence wey person fit reproduce.
+- Explain how to share server without inventing package API for protocol level.
 
-The MCP ecosystem get plenti parts and people wey dey work together to make protocol beta.
+## Di MCP community ecosystem
 
-### Key Community Components
+Protocol maintainers, SDK maintainers, server authors, integration providers,
+and users dey contribute for different repositories. Start with di project
+contribution guide instead of assuming say one process dey apply everywhere.
+An **issue** dey describe problem or proposal; a **pull request (PR)** dey propose
+one specific change make others review am. Server dey expose operations wey dem call
+**tools**, and client dey request those operations for e host.
 
-1. **Core Protocol Maintainers**: The official [Model Context Protocol GitHub organization](https://github.com/modelcontextprotocol) dey maintain di core MCP specifications an reference implementations
-2. **Tool Developers**: People and teams wey dey create MCP tools an servers
-3. **Integration Providers**: Companies wey dey put MCP inside their products an services
-4. **End Users**: Developers an organizations wey dey use MCP inside their applications
-5. **Contributors**: Community people wey dey contribute code, documentation, or oda resources
+### Official channels and resources
 
-### Community Resources
+- [MCP GitHub organization](https://github.com/modelcontextprotocol)
+- [MCP documentation](https://modelcontextprotocol.io/)
+- [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP communication channels](https://modelcontextprotocol.io/community/communication)
+- [Working and interest groups](https://modelcontextprotocol.io/community/working-interest-groups)
+- [Reference servers](https://github.com/modelcontextprotocol/servers)
+- [Official SDK overview](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
 
-#### Official Channels
+### Community resources
 
-- [MCP GitHub Organization](https://github.com/modelcontextprotocol)
-- [MCP Documentation](https://modelcontextprotocol.io/)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub Discussions](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP Examples & Servers Repository](https://github.com/modelcontextprotocol/servers)
-
-#### Community-Driven Resources
-
-- [MCP Clients](https://modelcontextprotocol.io/clients) - List of clients wey support MCP integrations
-- [Community MCP Servers](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - Growing list of community-developed MCP servers
-- [Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) - Curated list of MCP servers
-- [PulseMCP](https://www.pulsemcp.com/) - Community hub & newsletter for discovering MCP resources
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - Free searchable directory of MCP servers, agent skills, and plugins
-- [Discord Server](https://discord.gg/jHEGxQu2a5) - Connect wit MCP developers
-- Language-specific SDK implementations
-- Blog posts and tutorials
+Directories wey community dey maintain, like
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) and
+[PulseMCP](https://www.pulsemcp.com/) dey help you discover projects. Dem no be
+proof say server dey safe, dem dey maintain am, or e dey compatible with your host.
+Check e source, release history, permissions e dey request, and test evidence.
+Use official communication page to find current discussion channels
+instead of depending on invitation or tag wey nobody verify.
 
 ## Contributing to MCP
 
-### Types of Contributions
-
-Di MCP ecosystem dey welcome different kain contributions:
-
-1. **Code Contributions**:
-   - Core protocol enhancements
-   - Bug fixes
-   - Tool an server implementations
-   - Client/server libraries for different languages
-
-2. **Documentation**:
-   - Improve di existing documentation
-   - Create tutorials an guides
-   - Translate documentation
-   - Create examples an sample applications
-
-3. **Community Support**:
-   - Answer questions on forums an discussions
-   - Test an report issues
-   - Organize community events
-   - Mentor new contributors
-
-### Contribution Process: Core Protocol
-
-To contribute to di core MCP protocol or official implementations, follow dis principles from di [official contributing guidelines](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md):
-
-1. **Simplicity and Minimalism**: The MCP specification get high standard to add new concepts. E easier to add tins to specification pass to remove dem.
-
-2. **Concrete Approach**: Specification changes suppose dey based on real implementation challenges, no be speculation.
-
-3. **Stages of a Proposal**:
-   - Define: Explore di problem area, check say oda MCP users get di same problem
-   - Prototype: Build example solution an show how e dey work well
-   - Write: Based on prototype, write specification proposal
-
-### Development Environment Setup
-
-```bash
-# Make fork for di repo
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# Install the tins wey e need
-npm install
-
-# If you dey change schema, check am well and create schema.json:
-npm run check:schema:ts
-npm run generate:schema
-
-# If na for documentation you dey change
-npm run check:docs
-npm run format
-
-# Make you fit see documentation for your machine (if you want):
-npm run serve:docs
-```
-
-### Example: Contributing a Bug Fix
-
-```javascript
-// Original code wey get bug for the typescript-sdk
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Bug: Property validation no dey
-  // How e dey work now:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// How dem fix am for contribution
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Validation improve pass before
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### Example: Contributing a New Tool to the Standard Library
-
-```python
-# Example contribution: Wan tool wey dey process CSV data for MCP standard library
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Comot parameters
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # Collect CSV data from either direct data or URL
-            df = await self._get_dataframe(request)
-            
-            # Process am based on di operation wey dem request
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # Di implementation go include different kain transformations
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### Contribution Guidelines
-
-To make successful contribution to MCP projects:
-
-1. **Start Small**: Begin with documentation, bug fixes, or small improvements
-2. **Follow the Style Guide**: Follow di coding style an conventions of di project
-3. **Write Tests**: Include unit tests for your code contributions
-4. **Document Your Work**: Add clear documentation for new features or changes
-5. **Submit Targeted PRs**: Keep pull requests focused on one issue or feature
-6. **Engage with Feedback**: Reply well to feedback on your contributions
-
-### Example Contribution Workflow
-
-```bash
-# Copy di repository
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# Make new branch for your work
-git checkout -b feature/my-contribution
-
-# Do your changes
-# ...
-
-# Run test to make sure sey your changes no spoil how e dey work before
-npm test
-
-# Commit your changes wit clear message
-git commit -am "Fix validation in resource handler"
-
-# Push your branch go your fork
-git push origin feature/my-contribution
-
-# Create pull request from your branch go di main repository
-# Den reason wit feedback and change your PR as e need be
-```
-
-## Creating and Sharing MCP Servers
-
-One of di most valuable ways to contribute to di MCP ecosystem na by creating and sharing custom MCP servers. Di community don already develop plenty servers for plenti services and use cases.
-
-### MCP Server Development Frameworks
-
-Several frameworks dey available to make MCP server development easier:
-
-1. **Official SDKs** (check di
-    [SDK documentation](https://modelcontextprotocol.io/docs/sdk) for each
-    SDK's supported protocol revisions):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **Community Frameworks**:
-   - [MCP-Framework](https://mcp-framework.com/) - Build MCP servers quick an fine wit TypeScript
-   - [MCP Declarative Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - Annotation-driven MCP servers wit Java
-   - [Quarkus MCP Server SDK](https://github.com/quarkiverse/quarkus-mcp-server) - Java framework for MCP servers
-   - [Next.js MCP Server Template](https://github.com/vercel-labs/mcp-for-next.js) - Starter Next.js project for MCP servers
-
-### Developing Shareable Tools
-
-#### .NET Example: Creating a Shareable Tool Package
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### Java Example: Creating a Maven Package for Tools
-
-```java
-// pom.xml configuration for a shareable MCP tool package
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // Schema definition...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // Call weather API
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // Build response
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // Implementation would call weather API
-        // Simplified example
-        Map<String, Object> result = new HashMap<>();
-        // Add forecast data...
-        return result;
-    }
-}
-
-// Build and publish using Maven
-// mvn clean package
-// mvn deploy
-```
-
-#### Python Example: Publishing a PyPI Package
-
-```python
-# Directory structure for PyPI package:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# Example setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# Example NLP tool implementation (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # Load di sentiment analysis model
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Extract di parameters
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # Analyze di sentiment
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # Format di result
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # Return di result
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# To publish:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### Sharing Best Practices
-
-When you dey share MCP tools wit di community:
-
-1. **Complete Documentation**:
-   - Document di purpose, how to use am, an examples
-   - Explain parameters an wetin e return
-   - Document any external dependencies
-
-2. **Error Handling**:
-   - Put better error handling
-   - Provide useful error messages
-   - Handle difficult cases well
-
-3. **Performance Considerations**:
-   - Optimize for speed an resource use
-   - Use caching when e make sense
-   - Think about scalability
-
-4. **Security**:
-   - Use secure API keys an authentication
-   - Check an clean input data
-   - Add rate limiting for external API calls
-
-5. **Testing**:
-   - Include full test coverage
-   - Test wit different input types an edge cases
-   - Document test procedures
-
-## Community Collaboration and Best Practices
-
-Good collaboration na key to a strong MCP ecosystem.
-
-### Communication Channels
-
-- GitHub Issues and Discussions
-- Microsoft Tech Community
-- Discord and Slack channels
-- Stack Overflow (tag: `model-context-protocol` or `mcp`)
-
-### Code Reviews
-
-When you dey review MCP contributions:
-
-1. **Clarity**: Di code clear an well documented?
-2. **Correctness**: E dey work as e suppose?
-3. **Consistency**: E follow project conventions?
-4. **Completeness**: Di tests and documentation dey included?
-5. **Security**: Any security wahala dey?
-
-### Version Compatibility
-
-When you dey develop for MCP:
-
-1. **Protocol Versioning**: Follow di MCP protocol version wey your tool support
-2. **Client Compatibility**: Consider backward compatibility
-3. **Server Compatibility**: Follow server implementation guidelines
-4. **Breaking Changes**: Document any breaking changes well well
-
-## Example Community Project: MCP Tool Registry
-
-One important community contribution fit be to develop public registry for MCP tools.
-
-```python
-# Example schema for community tool registry API
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# Models dem for the tool registry
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# FastAPI app for the registry
-app = FastAPI(title="MCP Tool Registry")
-
-# In-memory database for dis example
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## Key Takeaways
-
-- The MCP community dey diverse an dey welcome different types of contributions
-- Contributing to MCP fit range from core protocol improvements to custom tools
-- Following contribution guidelines go improve your chance say dem go accept your PR
-- Creating and sharing MCP tools na important way to help beta di ecosystem
-- Community collaboration na key for di growth an improvement of MCP
-
-## Exercise
-
-1. Identify area for di MCP ecosystem wey you fit fit contribute based on your skills an interest dem
-2. Fork di MCP repository an set up local development environment
-3. Create small enhancement, bug fix, or tool wey go benefit di community
-4. Document your contribution wit correct tests an documentation
-5. Submit pull request to di right repository
-
-## Additional Resources
-
-- [MCP Community Projects](https://github.com/topics/model-context-protocol)
-
----
-
-## What's Next
-
-Next: [Lessons from Early Adoption](../07-LessonsfromEarlyAdoption/README.md)
+### Choose di correct contribution
+
+A **schema** dey describe how data structure be. A **regression test** dey catch
+problem wey don happen before if e come back.
+
+| Contribution | Evidence wey you suppose include |
+| --- | --- |
+| Specification or schema | Problem, revision, group discussion, prototype |
+| SDK bug fix | Exact release, reproduction, failing regression test |
+| Documentation | Correction wey source back am, links, examples wey fit run |
+| New tool or server | Versions, schemas, limits, tests, installation |
+| Community support | Details to reproduce without private data |
+
+Use specification contribution guide for protocol changes, di affected
+SDK issue tracker for SDK bugs, and di documentation repository guide
+for documentation fixes. New servers fit dey for their own repositories.
+
+Documentation, issue triage, testing, mentoring, and accessibility improvements
+na valuable contributions too. Follow each repository code of conduct,
+license, contribution requirements, and policy for disclosing AI assistance.
+
+### Specification contribution process
+
+Di [official contribution guide](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+need concrete implementation evidence and dey direct proposals through di
+[Specification Enhancement Proposal (SEP) process](https://modelcontextprotocol.io/community/sep-guidelines).
+Discuss proposal with di relevant working group before you draft am, and
+get sponsorship before you mark SEP pull request ready for review.
+
+For di date wey we check am, na members of di `modelcontextprotocol` GitHub
+organization fit open pull requests to specification repository.
+People wey no be members suppose use e issue templates or working groups make dem consider
+change. Dis restriction no be general rule for SDKs or independent
+server repositories; read their own guides.
+
+### Set up di target repository
+
+For specification work, follow di current
+[setup instructions](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+Use e `.nvmrc` (Node version) and lockfile (dependency versions), no be di
+runtime requirements of SDK wey no relate. Dem check di script names wey dey below against
+[`package.json` at `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| Task | Upstream script |
+| --- | --- |
+| Validate TypeScript schema source | `npm run check:schema:ts` |
+| Regenerate schema artifacts | `npm run generate:schema` |
+| Check documentation | `npm run check:docs` |
+| Format source and documentation | `npm run format` |
+| Preview documentation | `npm run serve:docs` |
+
+Di local CSV exercise no dey run these upstream commands. Some need
+POSIX-compatible shell, like Bash; check upstream guide for your
+environment. No edit generated schema artifacts by hand.
+
+## Contribution exercise: local CSV server
+
+MCP tool na operation wey server dey expose, e no be subclass from
+protocol-defined "standard library." Dis sample wey curriculum create dey use
+official Python SDK e `MCPServer` and `@mcp.tool()` APIs.
+
+Open [runnable sample and setup instructions](samples/python/README.md).
+Di exercise na optional: you fit read contribution guidance and continue
+go Module 07 without installing anything. E dey communicate through standard
+input and output (stdio), local channel between processes.
+Di complete sources na:
+
+- [Server](../../../06-CommunityContributions/samples/python/csv_server.py): summarize CSV, filter rows with
+  literal substring, or turn rows to JSON-compatible records.
+- [Client](../../../06-CommunityContributions/samples/python/client.py): launch server over stdio, send
+  discovery, list e tool, and try each operation.
+- [Tests](../../../06-CommunityContributions/samples/python/test_csv_server.py): check CSV behavior, bounded
+  inputs, errors wey show, and real protocol requests.
+
+Di exercise dey accept CSV text only. E no dey fetch URLs, read local files,
+load models, or need pandas. Input limit na 16,384 bytes of UTF-8
+(a character encoding), 100 data rows, and 32 columns. E dey reject
+headers wey repeat or blank and rows wey no get same number of columns. CSV values remain
+strings: conversion no dey guess
+numeric types, run formulas, or change files.
+
+### Contribute bug fix
+
+Imagine say CSV filter dey treat user search value wrongly as regular
+expression. A literal `.` go match almost every row instead of just one
+period. Di sample
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) dey show di intended
+behavior with real tool call. Dis na curriculum exercise; e no mean
+say official SDK get dat bug.
+
+For contribution to project wey dey already exist:
+
+1. Reproduce di reported behavior with exact release.
+2. Add focused regression test wey dey fail before di fix.
+3. Make di smallest correction and run di checks wey project prescribe.
+4. Explain di cause, expected behavior, and wetin you observe inside your PR.
+
+### Extend di tool
+
+Choose one improvement, like selecting some columns. Define di
+input/output contract, keep di current limits, reject columns wey no dey known,
+and add real client test before you change di implementation. No return
+success message for operation wey nobody don implement.
+
+Di server don already implement summary, filtering, and conversion. E no dey advertise
+transform operation on purpose; adding am na extension task,
+no be unfinished path wey dey hide behind successful response.
+
+### Understand current protocol behavior
+
+MCP `2026-07-28` dey carry version, identity, and capabilities for each request;
+e no dey use initialization handshake or MCP session ID. See
+[versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+Di sample client dey request `server/discover` to ask server which protocol
+versions and capabilities e support. E dey check di reply and choose di
+target revision. Di pinned Python client fit otherwise use discovery result wey
+dem create locally, so di clear request dey check di real server. E then
+dey list di tool and make real stdio calls.
+
+SDK dey generate and check tool input schema (description of
+arguments wey e accept) from function signature wey get annotations. Application
+validation still dey enforce UTF-8 byte and row limits.
+Invalid CSV dey return error tool result, no be fake data or successful
+empty reply. Tests dey also check say unsupported protocol revision get rejected.
+
+## Creating and sharing MCP servers
+
+### Use official SDK
+
+Di [SDK overview](https://modelcontextprotocol.io/docs/sdk) dey link language
+implementations and their support levels. For another language, start with
+e current examples and package manifests instead of translating Python
+class names to API guesses.
+
+Dis module runnable example na Python. For another language, follow e
+SDK contribution guide and verify di release wey you choose before publishing.
+
+### Share code and installation instructions
+
+Share server repository wey get license, pinned dependencies, executable
+source, tests, and README. Document e transport, protocol revisions wey e support
+input/output schemas, error cases, permissions, and resource limits.
+Make clear di difference between local stdio process and remote service.
+
+If you dey distribute Python package, follow di
+[Python Packaging User Guide](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+Use e current `pyproject.toml` workflow and test installation of di built
+artifact for clean environment. No assume say importing fictional
+`mcp_tools` or `mcp_server` package dey implement MCP SDK. Di official SDK
+dependency wey dem use here na `mcp`.
+
+Dis exercise no dey publish package, submit registry listing, or deploy
+remote service. Publishing need your own package identity, credentials,
+and release review. No ever put credentials for source or logs.
+
+### Use di MCP Registry wey already dey
+
+Di [official MCP Registry](https://modelcontextprotocol.io/registry/about)
+don already provide server metadata discovery. E dey point to packages or remote
+servers; e no be package host or registry for individual tool calls.
+Dem dey document am now as preview, so check di current schema and
+[publishing guide](https://modelcontextprotocol.io/registry/quickstart)
+before you submit metadata.
+
+For community project, think about improving documentation or building
+read-only directory with e documented API. No mistake in-memory
+CRUD demo for production registry. Publishing and deletion need identity
+verification, authorization, durable storage, abuse controls, and
+person wey go run am. Registry listing no replace server review.
+
+### Lab: discovery no be the same thing as trust
+
+[Discovery no be the same thing as trust](discover-vs-trust/README.md) (45-60 min,
+plus optional elective wey go take 15 minutes) dey compare Registry listing, Server
+Card, `server/discover`, and `tools/list`. You go validate local `server.json`
+against schema wey dem pin and e package metadata, pin tool definitions so any
+change for description need fresh approval, and keep discovery separate from
+permission. Di [extensions comparison](discover-vs-trust/extensions-comparison.md)
+dey label Skills, Server Cards, and Events with their published lifecycle stage.
+Dem no dey publish anything to real registry.
+
+## Collaboration and sharing best practices
+
+Make pull requests focused and respond well to review. Good
+review dey check:
+
+- **Clarity:** another contributor fit install and understand di sample?
+- **Correctness:** tests dey cover real protocol behavior and failure paths?
+- **Compatibility:** SDK, runtime, and protocol revision clear?
+- **Permissions:** data access, external calls, and side effects clear?
+- **Completeness:** dependencies, limits, and commands documented?
+
+Report security matter privately through di target project security
+policy. No put details wey nobody disclose, tokens, private CSV data, or sensitive
+reproduction logs for public issue or PR.
+
+## Main lessons
+
+- Choose di correct repository and follow e current contribution process.
+- Use official SDK APIs and clearly identify examples wey curriculum create.
+- Test successful operations and failures through real transport.
+- Share evidence wey person fit reproduce, no be claim say examples wey nobody run dey work.
+- Keep package distribution, server discovery, and tool invocation separate.
+
+## Check wetin you don understand
+
+1. One server dey return wrong rows for literal filter. Where you go report
+   di problem, and wetin evidence go help maintainer reproduce am?
+2. Why listing for registry no be proof say server safe to run?
+3. Why sample dey specifically request `server/discover`?
+
+<details>
+<summary>Answers wey dem suggest</summary>
+
+1. Use issue tracker for dat server and include im version, one small, non-sensitive
+   input, wetin you expect, wetin happen for real, and steps to reproduce am.
+2. Listing describe one server; e no independently check im code,
+   permissions, maintenance, or compatibility.
+3. Di request check di versions and capabilities wey di actual server advertise,
+   instead of depending on discovery result wey di client create locally.
+
+</details>
+
+For practice, run di [optional CSV exercise](samples/python/README.md), den
+try di enhancement for [Extend the tool](#extend-the-tool). If you share one
+change, follow di contribution policy of di project wey you dey contribute to.
+
+## Extra resources
+
+- [Python SDK `v2.3.0` source](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Python SDK guide for contributing](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
+- [MCP community projects](https://github.com/topics/model-context-protocol)
+
+## Wetin come next
+
+Previous: [Advanced topics](../05-AdvancedTopics/README.md) |
+Optional practice: [Local CSV example](samples/python/README.md) |
+Next: [Lessons from early adoption](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

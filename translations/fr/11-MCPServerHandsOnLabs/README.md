@@ -2,16 +2,16 @@
 
 Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ce parcours avancé facultatif fait suite au module 10 et applique les concepts MCP précédents
-à un scénario de vente au détail. Créez un serveur d’analytique de vente au détail en lecture seule avec PostgreSQL,
-la sécurité au niveau des lignes (RLS) et la récupération de produits à l’aide d’Azure OpenAI dans Microsoft
-Foundry. Utilisez **CPython 3.13.17**, **mcp 2.3.0** et, facultativement,
-**MCP Inspector 2.17.0**.
-Les [dépendances épinglées](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) et la
+Ce parcours facultatif et avancé suit le module 10 et applique les concepts MCP précédents
+à un scénario de vente au détail. Créez un serveur d’analytique du commerce de détail en lecture seule avec PostgreSQL,
+sécurité au niveau des lignes (RLS), et la récupération de produits à l’aide d’Azure OpenAI dans Microsoft
+Foundry. Utilisez **CPython 3.13.17**, **mcp 2.3.0**, et, facultativement,
+**MCP Inspector 2.18.0**.
+Les [dépendances verrouillées](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) et la
 [solution exécutable](./solution/README.md) font partie de ce programme.
-La génération augmentée par récupération (RAG) s’appuie sur les données récupérées pour ancrer la
-réponse d’un modèle. Une requête à plusieurs échanges (MRTR) permet à un serveur de demander au client
-les données manquantes avant de terminer une opération.
+La génération augmentée par récupération (RAG) utilise les données récupérées pour ancrer la réponse d’un modèle.
+Une requête à plusieurs allers-retours (MRTR) permet à un serveur de demander au client des
+données manquantes avant de terminer une opération.
 
 ## Choisissez votre prochain atelier
 

@@ -44,7 +44,7 @@ draft or release candidate.
 | Spring AI | `2.1.0` | Select `MODERN` explicitly; a legacy default does not establish conformance | [Release](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
 | Rust SDK (`rmcp`) | `3.12.1` | Verify target-protocol behavior after migrating the API | [Release](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
 | Go SDK, if a replacement needs Go | `1.9.0` | Supports the target revision; do not add another language without a lesson-specific reason | [Release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
-| MCP Inspector | `2.17.0` | Use this stable release, not an older package-mirror default | [Release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0) |
+| MCP Inspector | `2.18.0` | Use this stable release, not an older package-mirror default | [Release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
 | Upstream conformance suite | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Pinned in [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); expected failures are baselined in [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). A pre-release pin: the npm `latest` tag (`0.1.16`) predates `2026-07-28` and has no requirement set for it. Re-pin to a stable release when one covers `2026-07-28` | [Conformance repository](https://github.com/modelcontextprotocol/conformance) |
 | Node.js | `26.14.0` | Latest LTS release checked; use the same target in sample instructions and CI | [Release index](https://nodejs.org/dist/index.json) |
 | .NET SDK / runtime | `10.0.404` / `10.0.15` | Current active LTS channel; target `net10.0` | [Release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
@@ -410,8 +410,7 @@ Follow modules in sequential order (00-12) for optimal learning:
 
 - **Documentation**: https://modelcontextprotocol.io/
 - **Specification**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Community**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord server
+- **Community and discussion**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
 - **Related Courses**: See README.md for other Microsoft learning paths
 
 ### Common Troubleshooting
@@ -443,10 +442,3 @@ This project follows Microsoft open source practices:
 - CLA required for contributions
 - Security issues: Follow SECURITY.md guidelines
 - Support: See SUPPORT.md for help resources
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

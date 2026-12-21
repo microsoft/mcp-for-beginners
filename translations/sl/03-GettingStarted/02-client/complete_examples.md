@@ -1,162 +1,175 @@
-# Popolni primeri MCP odjemalcev
+# Samostojni primeri odjemalcev MCP
 
-Ta mapa vsebuje popolne, delujoče primere MCP odjemalcev v različnih programskih jezikih. Vsak odjemalec prikazuje celotno funkcionalnost, opisano v glavnem vodiču README.md.
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Razpoložljivi odjemalci
+Ti samostojni primeri dopolnjujejo [vadnico za odjemalce](./README.md).
+Izberite jezik in si oglejte, kako odjemalec odkrije strežnik ter pokliče njegova orodja.
+Vsi primeri ne ponujajo enakih operacij.
 
-### 1. Java odjemalec (`client_example_java.java`)
+## Kaj se boste naučili
 
-- **Transport**: SSE (Server-Sent Events) prek HTTP
-- **Ciljni strežnik**: `http://localhost:8080`
-- **Funkcionalnosti**:
-  - Vzpostavitev povezave in ping
-  - Seznam orodij
-  - Operacije kalkulatorja (seštevanje, odštevanje, množenje, deljenje, pomoč)
-  - Obdelava napak in pridobivanje rezultatov
-
-**Za zagon:**
-
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
-```
-
-### 2. C# odjemalec (`client_example_csharp.cs`)
-
-- **Transport**: Stdio (Standardni vhod/izhod)
-- **Ciljni strežnik**: Lokalni .NET MCP strežnik prek ukaza `dotnet run`
-- **Funkcionalnosti**:
-  - Samodejni zagon strežnika prek stdio transporta
-  - Seznam orodij in virov
-  - Operacije kalkulatorja
-  - Parsiranje rezultatov v JSON formatu
-  - Celovita obdelava napak
-
-**Za zagon:**
-
-```bash
-dotnet run
-```
-
-### 3. TypeScript odjemalec (`client_example_typescript.ts`)
-
-- **Transport**: Stdio (Standardni vhod/izhod)
-- **Ciljni strežnik**: Lokalni Node.js MCP strežnik
-- **Funkcionalnosti**:
-  - Popolna podpora MCP protokolu
-  - Operacije z orodji, viri in pozivi
-  - Operacije kalkulatorja
-  - Branje virov in izvajanje pozivov
-  - Zanesljiva obdelava napak
-
-**Za zagon:**
-
-```bash
-# First compile TypeScript (if needed)
-npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
-```
-
-### 4. Python odjemalec (`client_example_python.py`)
-
-- **Transport**: Stdio (Standardni vhod/izhod)  
-- **Ciljni strežnik**: Lokalni Python MCP strežnik
-- **Funkcionalnosti**:
-  - Vzorec async/await za operacije
-  - Odkritje orodij in virov
-  - Testiranje operacij kalkulatorja
-  - Branje vsebine virov
-  - Organizacija na osnovi razredov
-
-**Za zagon:**
-
-```bash
-python client_example_python.py
-```
-
-## Skupne funkcionalnosti vseh odjemalcev
-
-Vsaka implementacija odjemalca prikazuje:
-
-1. **Upravljanje povezave**
-   - Vzpostavitev povezave z MCP strežnikom
-   - Obdelava napak pri povezavi
-   - Pravilno čiščenje in upravljanje virov
-
-2. **Odkritje strežnika**
-   - Seznam razpoložljivih orodij
-   - Seznam razpoložljivih virov (kjer je podprto)
-   - Seznam razpoložljivih pozivov (kjer je podprto)
-
-3. **Izvajanje orodij**
-   - Osnovne operacije kalkulatorja (seštevanje, odštevanje, množenje, deljenje)
-   - Ukaz za pomoč za informacije o strežniku
-   - Pravilno posredovanje argumentov in obdelava rezultatov
-
-4. **Obdelava napak**
-   - Napake pri povezavi
-   - Napake pri izvajanju orodij
-   - Prijazno obveščanje uporabnika ob napakah
-
-5. **Obdelava rezultatov**
-   - Pridobivanje besedilne vsebine iz odgovorov
-   - Oblikovanje izhodnih podatkov za boljšo berljivost
-   - Obdelava različnih formatov odgovorov
+Prepoznati prenos, zagnati odjemalca in pregledati rezultate njegovih orodij.
 
 ## Predpogoji
 
-Pred zagonom teh odjemalcev poskrbite za:
+Dokončajte lekciji [prvi strežnik](../01-first-server/README.md) in
+[prvi odjemalec](./README.md) Namestite izvajalno okolje za jezik in
+odvisnosti, navedene za izbrani primer. Java se poveže z že
+delujočim strežnikom; drugi primeri zaženejo strežnik prek standardnega vhoda in
+izhoda (stdio).
 
-1. **Zagon ustreznega MCP strežnika** (iz `../01-first-server/`)
-2. **Namestitev potrebnih odvisnosti** za izbrani programski jezik
-3. **Ustrezno omrežno povezljivost** (za transporte na osnovi HTTP)
+## Odjemalci, ki so na voljo
+
+### 1. Odjemalec Java (`client_example_java.java`)
+
+- **Prenos**: Streamable HTTP
+- **Ciljni strežnik**: `http://127.0.0.1:8080/mcp`
+- **Funkcije**:
+  - Sodobno odkrivanje in zmogljivosti strežnika
+  - Prikaz seznama orodij
+  - Operacije kalkulatorja (seštevanje, odštevanje, množenje, deljenje, pomoč)
+  - Izpiše rezultate orodij
+
+**Zagon:**
+
+Datoteka deklarira `SDKClient` in uporablja uradni sodobni Java SDK 2.2.0.
+Zaženite prvi strežnik Java, nato pa iz tega imenika prevedite to samostojno kopijo z Java 25
+in Maven 3.9.16. Ta primer za PowerShell uporablja začasni
+izhodni imenik, ne da bi zamenjal izvorno rešitev:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
+```
+
+Ko končate, odstranite ta določen začasni imenik.
+Izhod vsebuje razpoložljiva orodja in rezultate za operacije
+kalkulatorja ter orodje za pomoč.
+
+### 2. C# odjemalec (`client_example_csharp.cs`)
+
+- **Prenos**: Stdio (Standardni vhod/Izhod)
+- **Ciljni strežnik**: Prevedeni prvi strežnik .NET, zagnan z `dotnet`
+- **Funkcije**:
+  - Samodejni zagon strežnika prek prenosa stdio
+  - Prikaz seznama orodij
+  - Orodje `add` orodje (C# SDK objavi metodo `Add` kot `add`)
+  - Pridobivanje besedilnega rezultata iz `CallToolResult`
+
+**Zagon:** uporabite .NET SDK 10.0.404. V tem imeniku zgradite strežnik,
+nato pa poleg primera ustvarite konzolni projekt:
+
+```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
+dotnet run
+```
+
+Seznam orodij in `Add 5 + 3 = Sum 8` sta prikazana v izhodu.
+Izberite nov `csharp-example` imenik, da ne prepišete obstoječih datotek.
+
+### 3. Odjemalec TypeScript (`client_example_typescript.ts`)
+
+- **Prenos**: Stdio (Standardni vhod/Izhod)
+- **Ciljni strežnik**: Strežnik TypeScript iz projekta `01-first-server/solution/typescript`
+- **Funkcije**:
+  - Prikaz seznama orodij in orodje `add` orodje
+  - Prikaz seznama predlog virov in njihovo branje `greeting://World`
+  - Prikaz seznama pozivov in poziv `review-code` poziv
+  - Zapre povezavo, da se proces zaključi
+
+**Zagon:** Z Node.js 26.14.0 odjemalec zažene strežnik z
+`node build/index.js`, zato ga zaženite iz projekta TypeScript prvega strežnika.
+Preverite, ali `src/client_example_typescript.ts` ne obstaja, preden kopirate:
+
+```bash
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
+npm run build
+node build/client_example_typescript.js
+```
+
+Izhod vsebuje `Add 5 + 3 = 8`, pozdravni vir in poziv za pregled.
+Kopija ostane v imeniku `src` projekta prvega strežnika.
+
+### 4. Odjemalec Python (`client_example_python.py`)
+
+- **Prenos**: Stdio (Standardni vhod/Izhod)  
+- **Ciljni strežnik**: Strežnik Python iz projekta `01-first-server/solution/python`
+- **Funkcije**:
+  - Vzorec Async/await za operacije
+  - Odkrivanje orodij ter orodji `add` in `subtract` orodji
+  - Prikaz seznama predlog virov in njihovo branje `greeting://World`
+
+**Zagon:** V tem imeniku uporabite CPython 3.13.17 in navidezno okolje
+z nameščenim Python SDK za MCP. Oglejte si
+[vodnik za prvi strežnik Python](../01-first-server/solution/python/README.md).
+
+```bash
+python -m pip install "mcp==2.3.0"
+python client_example_python.py
+```
+
+Izhod izpiše orodja, rezultate seštevanja in odštevanja ter pozdrav.
+Natančna predstavitev strukturiranih rezultatov je odvisna od SDK-ja.
 
 ## Ključne razlike med implementacijami
 
-| Jezik      | Transport | Zagon strežnika | Async model | Ključne knjižnice   |
-|------------|-----------|-----------------|-------------|---------------------|
-| Java       | SSE/HTTP  | Zunanji         | Sinhrono    | WebFlux, MCP SDK    |
-| C#         | Stdio     | Samodejno       | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Samodejno       | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Samodejno       | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Samodejno       | Async/Await | Rust MCP SDK, Tokio |
+| Jezik | Prenos | Zagon strežnika | Izvajanje | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | Zunanji | Sinhrono | Java MCP SDK |
+| C# | Stdio | Samodejno | Async/await | .NET MCP SDK |
+| TypeScript | Stdio | Samodejno | Async/await | Node MCP SDK |
+| Python | Stdio | Samodejno | AsyncIO | Python MCP SDK |
 
-## Naslednji koraki
+## Preverite razumevanje
 
-Po raziskovanju teh primerov odjemalcev:
+Pri katerem primeru je treba strežnik zagnati ločeno? Pri odjemalcu Java; odjemalci stdio
+zaženejo svoje strežnike.
 
-1. **Prilagodite odjemalce**, da dodate nove funkcionalnosti ali operacije
-2. **Ustvarite svoj strežnik** in ga preizkusite s temi odjemalci
-3. **Eksperimentirajte z različnimi transporti** (SSE proti Stdio)
-4. **Zgradite bolj zapleteno aplikacijo**, ki vključuje MCP funkcionalnosti
+## Povzetek
+
+Ti odjemalci prikazujejo odkrivanje in klice orodij prek HTTP ali stdio.
+
+## Kaj sledi
+
+Nadaljujte na [lekcijo o odjemalcih LLM](../03-llm-client/README.md).
 
 ## Odpravljanje težav
 
 ### Pogoste težave
 
-1. **Povezava zavrnjena**: Prepričajte se, da MCP strežnik deluje na pričakovanem portu/poti
-2. **Modul ni najden**: Namestite zahtevani MCP SDK za vaš jezik
-3. **Dostop zavrnjen**: Preverite dovoljenja za datoteke pri stdio transportu
-4. **Orodje ni najdeno**: Preverite, ali strežnik podpira pričakovana orodja
+1. **Povezava je zavrnjena**: Pri Javi preverite strežnik in končno točko.
+2. **Modula ni mogoče najti**: Namestite zahtevani MCP SDK za svoj jezik
+3. **Dostop zavrnjen**: Preverite dovoljenja za datoteke pri prenosu stdio
+4. **Orodja ni mogoče najti**: Preverite, ali strežnik implementira pričakovana orodja
 
 ### Nasveti za odpravljanje napak
 
-1. **Omogočite podrobno beleženje** v vašem MCP SDK
+1. **Omogočite podrobno beleženje** v svojem MCP SDK-ju
 2. **Preverite dnevnike strežnika** za sporočila o napakah
-3. **Preverite imena in podpise orodij**, da se ujemajo med odjemalcem in strežnikom
-4. **Najprej preizkusite z MCP Inspectorjem**, da preverite funkcionalnost strežnika
+3. **Preverite, ali se imena in podpisi orodij** ujemajo med odjemalcem in strežnikom
+4. **Najprej preizkusite z MCP Inspectorjem** in preverite delovanje strežnika
 
 ## Povezana dokumentacija
 
-- [Glavni vodič za odjemalce](./README.md)
-- [Primeri MCP strežnikov](../../../../03-GettingStarted/01-first-server)
-- [MCP z integracijo LLM](../../../../03-GettingStarted/03-llm-client)
+- [Glavna vadnica za odjemalce](./README.md)
+- [Primeri strežnikov MCP](../01-first-server/README.md)
+- [MCP z integracijo LLM](../03-llm-client/README.md)
 - [Uradna dokumentacija MCP](https://modelcontextprotocol.io/)
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve AI za prevajanje [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem maternem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne prevzemamo odgovornosti za morebitna nesporazumevanja ali napačne razlage, ki bi nastale zaradi uporabe tega prevoda.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

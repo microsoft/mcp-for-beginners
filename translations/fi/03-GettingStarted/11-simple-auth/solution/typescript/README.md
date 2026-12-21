@@ -1,85 +1,94 @@
-# Suorita esimerkki
+# Paikallinen JWT-valtuutus
 
-## Asenna riippuvuudet
+Tässä oppitunnissa käsitellään määritystä [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Käynnistä paikallinen palvelin, joka tarkistaa allekirjoitetun opetustunnisteen ja sen käyttöoikeusalueen.
+
+## Mitä opit
+
+Luo tunniste, kutsu suojattua työkalua ja tutki hylättyä käyttöoikeusaluetta.
+
+## Edellytykset
+
+Käytä Node.js 26.14.0 LTS:ää. Tämä paikallinen HS256-harjoitus opettaa tunnisteiden tarkistamista ja
+käyttöoikeusalueiden tarkistuksia, ei tuotantokäyttöön tarkoitettua OAuthia. Älä aseta sitä julkisesti saataville tai käytä sen
+opetustunnisteita uudelleen.
+Tutustu ensin [todennusta käsittelevään oppituntiin](../../README.md) .
+
+## Määritä ja käynnistä
+
+Asenna riippuvuudet ja käännä ohjelma tästä hakemistosta käsin:
 
 ```sh
-npm install
-```
-
-## Käännä
-
-```sh
+npm ci
 npm run build
 ```
 
-## Luo tokenit
+Luo allekirjoitussalaisuus PowerShellissä ja sen jälkeen lyhytikäinen tunniste:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Tämä luo tokenin tiedostoon *.env*. Asiakas lukee tämän tiedoston.
-
-## Suorita koodi
-
-Käynnistä palvelin komennolla:
-
-```sh
 npm start
 ```
 
-Suorita asiakas erillisessä terminaalissa komennolla:
+Generaattori tallentaa tunnisteen ohitettuun `.env.token` tiedostoon tulostamatta sitä tai muuttamatta
+tulostamatta sitä tai muuttamatta `.env`. Toisen tunnisteen luominen korvaa `.env.token`.
+Älä jaa tunnistetta tai lisää tiedostoa versionhallintaan. Rajoita tiedoston käyttöoikeuksia
+käyttöjärjestelmäsi asetuksilla. Tunniste vanhenee tunnin kuluttua.
+POSIX-järjestelmissä generaattori asettaa ennen kirjoittamista käyttöoikeudet vain omistajalle,
+myös silloin, kun olemassa oleva tiedosto korvataan. Määritä Windowsissa tiedoston ACL
+itse; POSIX-käyttöoikeusbitit eivät suojaa Windowsin ACL-oikeuksia.
+Suorita toisessa tämän hakemiston päätteessä `npm run client`. Asiakas lukee
+tämän tunnisteen ja kiinnittää palvelimen `2026-07-28`;
+tarkistaa jokaisessa pyynnössä HS256:n, vanhenemisajan, myöntäjän, kohdeyleisön, käyttäjän ja `User.Read` käyttöoikeusalueen
+jokaisessa pyynnössä. Aseta sama `JWT_SECRET` käynnistäessäsi palvelimen uudelleen.
 
-```sh
-npm run client
-```
+Palvelin kuuntelee osoitteessa `127.0.0.1:8000/mcp`ja hylkää epäluotetut Host- ja/Origin-arvot,
+eikä ylläpidä istunnon siirtokanavia. `process-files` saa tiedostoluettelonsa
+erikseen sen sijaan, että tallentaisi piilotettua istuntokohtaista tilaa. Asiakas
+ilmoittaa `Files processed: 3`: esimerkki laskee annettujen nimien määrän; se ei
+lue kyseisiä tiedostoja. Muuta tiedostossa `src/server.ts`vaadittu käyttöoikeusalue arvosta `User.Read`
+arvoon `User.Write`, käännä ohjelma ja käynnistä se uudelleen, niin näet `403`. Palauta alkuperäinen
+käyttöoikeusalue ja käännä ohjelma uudelleen, kun olet valmis.
 
-Palvelimen terminaalissa pitäisi näkyä jotain tämän kaltaista:
+## Käsitteet
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+JSON-verkkotunniste (JWT) sisältää väitteitä, kuten myöntäjän ja kohdeyleisön.
+HS256 allekirjoittaa tunnisteen jaetulla salaisuudella; käyttöoikeusalue määrittää käyttöoikeuden.
+Tämä paikallinen harjoitus ei ole OAuth-valtuutuspalvelin.
 
-ja asiakasterminaalissa pitäisi näkyä jotain tämän kaltaista:
+## Vianmääritys
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Jos asiakas tai tunnisteen tarkistuskomentosarja ilmoittaa `Run npm run generate first`,
+suorita `npm run generate` tästä hakemistosta luodaksesi `.env.token`, ja yritä sitten uudelleen.
 
-### Muutosten tekeminen
+Jos asiakas saa vastaukseksi `401`, luo uusi tunniste käyttäen samaa `JWT_SECRET`
+kuin käynnissä oleva palvelin. Jos yhteys hylätään, tarkista, että palvelin on käynnissä.
+hylätään.
 
-Varmistetaan, että ymmärrämme käyttöoikeudet. Etsi tiedosto *server.ts* ja tämä koodi:
+## Suorita regressiotestit
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Suorita `npm test` tästä hakemistosta tunnisteen luontiin ja tunnistetiedostoon liittyvien
+regressioiden testaamiseksi. Myös yhteinen JavaScript-validointitestauspaketti suorittaa nämä testit.
+POSIX-käyttöoikeustesti ohitetaan Windowsissa, eikä se tarkista Windowsin ACL-oikeuksia.
 
-Tämä tarkoittaa, että välitetyn tokenin täytyy sisältää "User.Read". Muutetaan tämä "User.Write"-muotoon. Suorita nyt `npm run build` ja käynnistä palvelin uudelleen komennolla `npm start`. Nyt pitäisi näkyä, että autentikointi epäonnistuu, koska meillä ei ole tätä käyttöoikeutta (meillä on User.Read ja Admin.Write):
+## Testaa ymmärrystäsi
 
-Asiakas näyttää nyt
+Riittääkö kelvollinen allekirjoitus yksinään käyttöoikeuden saamiseen? Ei. Tämä palvelin tarkistaa myös
+tunnisteen väitteet ja vaaditun käyttöoikeusalueen.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Yhteenveto
 
-ja palvelimen terminaalissa näkyy:
+Palvelin tarkistaa tunnisteen allekirjoituksen, väitteet ja vaaditun käyttöoikeusalueen.
 
-```text
-User exists
-```
+## Seuraavaksi
 
-eikä se etene tästä pisteestä.
-
-Lisää joko tämä käyttöoikeus "User.Write" ja suorita `npm run generate` ja käynnistä asiakas uudelleen TAI muuta palvelimen koodi takaisin.
+Jatka aiheeseen [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

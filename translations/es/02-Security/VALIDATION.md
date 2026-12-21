@@ -93,7 +93,6 @@ para cada fixture.
 Este ejemplo no anuncia recursos, prompts, suscripciones, identificadores de estado de aplicación ni interacciones
 con MRTR. Sus requisitos de seguridad se explican en las lecciones, pero no se presentan como cobertura de pruebas implementada.
 
-
 ## Documentación y límites de cobertura
 
 Las seis lecciones de seguridad en inglés y el README del ejemplo identifican la revisión objetivo

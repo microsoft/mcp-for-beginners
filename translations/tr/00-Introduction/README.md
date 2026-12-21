@@ -1,333 +1,417 @@
-# Model Context Protocol (MCP) Tanıtımı: Ölçeklenebilir AI Uygulamaları İçin Neden Önemlidir?
+# Model Context Protocol'e Giriş (MCP)
 
-[![Model Context Protocol Tanıtımı](../../../translated_images/tr/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![İsteğe bağlı video: Model Context Protocol'e giriş](../../../translated_images/tr/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Bu dersin videosunu izlemek için yukarıdaki resme tıklayın)_
+Video isteğe bağlıdır; bu yazılı ders ihtiyacınız olan bilgileri içerir.
+Videoda İngilizce otomatik altyazılar bulunur, ancak bunların doğruluğu
+doğrulanmamıştır. Video, protokolün daha eski bir sürümünü anlatıyor olabilir.
 
-Üretken AI uygulamaları, kullanıcıların doğal dil komutlarıyla uygulama ile etkileşime girmesine sıklıkla olanak sağladığından büyük bir ilerlemedir. Ancak bu tür uygulamalara daha fazla zaman ve kaynak yatırıldıkça, işlevsellikleri ve kaynakları kolayca entegre edebildiğinizden, birden fazla modelin kullanılmasına hizmet edebildiğinizden ve çeşitli model inceliklerini yönetebildiğinizden emin olmak istersiniz. Kısacası, Üretken AI uygulamaları oluşturmak başlangıçta kolaydır ancak büyüdükçe ve daha karmaşık hale geldikçe bir mimari tanımlamaya başlamanız gerekir ve uygulamalarınızın tutarlı şekilde inşa edilmesini sağlamak için muhtemelen bir standarda dayanmanız gerekecektir. İşte MCP burada devreye girerek işleri düzenler ve bir standart sağlar.
+Bu dersin hedeflediği sürüm: [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Bir yapay zekâ asistanının yanıt vermeden önce bir belgeye bakması veya
+bir sonuç hesaplaması gerekebilir. Uygulaması, bunların her biri için ayrı bir
+entegrasyon geliştirmeden bu özelliklere nasıl bağlanabilir? MCP, uygulamanın
+bunları sunan yazılımlarla iletişim kurması için ortak bir yol sağlar.
 
-## **🔍 Model Context Protocol (MCP) Nedir?**
+**Tahmini süre:** Kurulum hariç, kavramlar için 20–40 dakika. Dersi okumak veya düşünme
+alıştırmasını tamamlamak için kurulum, hesap, API anahtarı ya da programlama
+deneyimi gerekmez. Bir yapay zekâ asistanını tanımak faydalıdır, ancak şart
+değildir. Son bölümdeki isteğe bağlı yerel uygulama, paket indirme süresi hariç
+45–90 dakika daha sürer.
 
-**Model Context Protocol (MCP)**, Büyük Dil Modellerinin (LLM'ler) dış araçlar, API'ler ve veri kaynakları ile sorunsuz şekilde etkileşim kurmasını sağlayan **açık, standartlaştırılmış bir arayüzdür**. AI model işlevselliğini eğitim verilerinin ötesinde artırmak için tutarlı bir mimari sağlar ve daha akıllı, ölçeklenebilir ve daha tepki veren AI sistemleri oluşturulmasına imkan tanır.
+## Öğrenme hedefleri
 
----
+Bu dersin sonunda şunları yapabileceksiniz:
 
-## **🎯 AI’da Standardizasyon Neden Önemlidir**
+- MCP'nin neleri birbirine bağladığını ve ortak bir protokolün neden yararlı olduğunu açıklamak.
+- Basit bir etkileşimde ana bilgisayarı, istemciyi, sunucuyu ve modeli tanımlamak.
+- Araçları, kaynakları ve istemleri birbirinden ayırmak.
+- Bir araç isteğinde izinlerin ve kullanıcı onayının nerede devreye girdiğini açıklamak.
 
-Üretken AI uygulamaları daha karmaşık hale geldikçe, **ölçeklenebilirlik, genişletilebilirlik, sürdürülebilirlik** ve **satıcı bağımlılığından kaçınma** sağlayan standartların benimsenmesi esastır. MCP bu ihtiyaçları şu yollarla karşılar:
+## Model Context Protocol nedir?
 
-- Model-aracı entegrasyonlarını birleştirir
-- Kırılgan, tek seferlik özel çözümleri azaltır
-- Bir ekosistem içinde birden fazla farklı satıcıdan modelin birlikte var olmasına izin verir
-
-**Not:** MCP kendisini açık standart olarak tanımlasa da, IEEE, IETF, W3C, ISO veya başka bir standart kuruluşu tarafından standartlaştırılması için bir plan yoktur.
-
----
-
-## **📚 Öğrenme Hedefleri**
-
-Bu makalenin sonunda şunları öğrenmiş olacaksınız:
-
-- **Model Context Protocol (MCP)**’yi ve kullanım durumlarını tanımlamak
-- MCP’nin modelden araca iletişimi nasıl standartlaştırdığını anlamak
-- MCP mimarisinin temel bileşenlerini belirlemek
-- MCP’nin kurumsal ve geliştirme bağlamlarında gerçek dünya uygulamalarını keşfetmek
-
----
-
-## **💡 Model Context Protocol (MCP) Neden Oyun Değiştiricidir?**
-
-### **🔗 MCP AI Etkileşimlerindeki Parçalanmayı Çözüyor**
-
-MCP öncesinde, modelleri araçlarla entegre etmek için:
-
-- Araç-model çiftleri için özel kod yazmak
-- Her satıcı için standart dışı API’ler kullanmak
-- Güncellemeler nedeniyle sık kesintiler yaşamak
-- Daha fazla araçla kötü ölçeklenebilirlik
-
-### **✅ MCP Standardizasyonunun Faydaları**
-
-| **Fayda**                   | **Açıklama**                                                                 |
-|-----------------------------|-------------------------------------------------------------------------------|
-| Birlikte Çalışabilirlik     | LLM'ler farklı satıcıların araçlarıyla sorunsuz çalışır                      |
-| Tutarlılık                  | Platformlar ve araçlar arasında tek tip davranış                            |
-| Yeniden Kullanılabilirlik   | Bir kez oluşturulan araçlar projeler ve sistemler arasında kullanılabilir    |
-| Hızlandırılmış Geliştirme   | Standart, tak-çalıştır arayüzler sayesinde geliştirme süresini azaltır      |
+Model Context Protocol **Model Context Protocol (MCP)** bir **açık protokoldür** ve yapay zekâ uygulamalarının
+verilere ve işlemlere bağlanmasını sağlar. Bir **protokol** mesaj alışverişine ilişkin kurallar bütünüdür
+Bir **büyük dil modeli (LLM)** dili anlamak ve üretmek üzere eğitilmiş bir modeldir
+Dili anlamak ve üretmek üzere eğitilmiş bir modeldir. Bir **araç** uygulamanın isteyebileceği bir işlemdir
+örneğin arama veya hesaplama. MCP **sunucusu** araçlar ya da veriler sunan bir programdır
+MCP **istemcisi** sunucuya istek gönderen uygulamanın bir parçasıdır
+Bir uygulama programlama arayüzü (API) yazılımın başka bir bileşenin işlevselliğini istemesini sağlayan bir
+yoldur. Bir LLM bir eylem önerebilir, ancak eylemin yapılıp yapılmayacağına ve
+hangi sonuçların modelle paylaşılacağına uygulama karar verir.
+MCP nedir?
 
 ---
 
-## **🧱 Yüksek Seviyeli MCP Mimari Genel Bakışı**
+## Ortak bir protokolün önemi
 
-MCP, **istemci-sunucu modeli** izler, burada:
+Yapay zekâ uygulamaları geliştikçe ortak bir protokol, entegrasyonların
+geliştirilmesini, değiştirilmesini ve yeniden kullanılmasını kolaylaştırabilir. MCP şunları sağlar:
 
-- **MCP Host’ları** AI modellerini çalıştırır
-- **MCP İstemcileri** istekleri başlatır
-- **MCP Sunucuları** bağlam, araçlar ve yetenekler sağlar
+- Uygulama istemcileri ve sunucuları arasında ortak bir arayüz sunmak
+- Kırılgan, tek seferlik özel çözümleri azaltmak
+- Uyumlu sunucuların farklı ana uygulamalarda yeniden kullanılmasını sağlamak
 
-### **Temel Bileşenler:**
+Protokol değişikliklerini ve yönetişimi takip etmek için
+[resmî MCP deposunu](https://github.com/modelcontextprotocol/modelcontextprotocol)
+izleyin. Açık bir protokol olması, her uygulamanın aynı sürümü veya isteğe bağlı özellikleri destekleyeceği anlamına gelmez.
+Protokol değişikliklerini ve yönetişimi takip etmek için resmî MCP deposunu izleyin. Açık bir protokol olması, her uygulamanın aynı sürümü veya isteğe bağlı özellikleri destekleyeceği anlamına gelmez.
 
-- **Kaynaklar** – Model için statik veya dinamik veriler  
-- **Komutlar** – Yönlendirilmiş üretim için önceden tanımlanmış iş akışları  
-- **Araçlar** – Arama, hesaplama gibi çalıştırılabilir fonksiyonlar  
-- **Örneklem** – Yinelemeli etkileşimlerle ajan davranışı (MCP `2026-07-28`'de kullanımdan kaldırıldı; yeni uygulamalar doğrudan bir LLM sağlayıcı ile entegre olmalıdır)
+## MCP tekrarlanan entegrasyon işlerini nasıl azaltır?
 
+Ortak bir protokol olmasaydı bir uygulamanın her araç veya veri kaynağı için
+ayrı bir entegrasyona ihtiyacı olabilirdi. MCP, tekrarlanan işlerin bir kısmını
+ortak mesajlarla değiştirir. Her sunucunun sunduğu hizmetle kendi entegrasyonuna
+yine de ihtiyacı vardır; uyumluluk ve bakım da önemini korur.
 
-- **Dışavurum** – Kullanıcı girdisi için sunucu tarafından başlatılan isteklere olanak tanır
-- **Kökler** – Sunucu ile ilgili bilgilendirici dosya sistem yerleri (MCP `2026-07-28`'de kullanımdan kaldırıldı; araç parametreleri, kaynak URI’leri veya sunucu yapılandırması tercih edilir)
+### Ortak bir protokolün faydaları
 
-
-
-### **Protokol Mimarisi:**
-
-MCP, iki katmanlı bir mimari kullanır:
-- **Veri Katmanı**: JSON-RPC 2.0 mesajları, istek başına meta veriler, keşif ve protokol değişkenleri
-
-- **Taşıma Katmanı**: Yerel alt süreçler için stdio ve uzak sunucular için Streamable HTTP. Streamable HTTP, akışlı cevaplar için SSE çerçevesini kullanabilir, ancak önceki HTTP+SSE taşıması kullanımdan kaldırılmıştır.
-
-
+| Fayda | Açıklama |
+| --- | --- |
+| Uyumluluk | Farklı uygulamaların iletişim kurması için ortak bir yol |
+| Tutarlılık | Ortak mesaj biçimleri |
+| Yeniden kullanım | Sunucular, bunları kullanma izni olan ana uygulamalarla paylaşılabilir |
+| Geliştirme hızı | Paylaşılan kütüphaneler, yinelenen entegrasyon işlerini azaltır |
 
 ---
 
-## MCP Sunucuları Nasıl Çalışır
+## MCP mimarisi
 
-MCP sunucuları şu şekilde çalışır:
+MCP bir **istemci-sunucu modelini**, izler. Bu modelde:
 
-- **İstek Akışı**:
-    1. Bir istek, son kullanıcı veya onların adına hareket eden yazılım tarafından başlatılır.
-    2. **MCP İstemcisi** isteği, AI Model çalışma zamanı yöneten bir **MCP Host**'a gönderir.
-    3. **AI Modeli**, kullanıcı komutunu alır ve bir veya daha fazla araç çağrısıyla dış araçlara veya verilere erişim isteyebilir.
-    4. **MCP Host**, model doğrudan değil, standartlaştırılmış protokolü kullanarak ilgili **MCP Sunucularıyla** iletişim kurar.
-- **MCP Host İşlevleri**:
-    - **Araç Kaydı**: Mevcut araçların ve yeteneklerinin kataloğunu tutar.
-    - **Doğrulama**: Araç erişim izinlerini doğrular.
-    - **İstek Yöneticisi**: Modelden gelen araç isteklerini işler.
-    - **Yanıt Formatlayıcı**: Araç çıktılarını modelin anlayabileceği biçime dönüştürür.
-- **MCP Sunucu Yürütmesi**:
-    - **MCP Host**, araç çağrılarını bir veya daha fazla özel işlevler sunan **MCP Sunucularına** yönlendirir (örneğin, arama, hesaplamalar, veri tabanı sorguları).
-    - **MCP Sunucuları**, ilgili işlemleri yapar ve sonuçları tutarlı bir formatta **MCP Host**'a geri döner.
-    - **MCP Host**, bu sonuçları biçimlendirir ve **AI Modeline** iletir.
-- **Yanıtın Tamamlanması**:
-    - **AI Modeli**, araç çıkışlarını son yanıta dahil eder.
-    - **MCP Host**, bu yanıtı **MCP İstemcisine** gönderir; istemci de bunu son kullanıcıya veya çağrı yapan yazılıma iletir.
-    
+- **MCP ana uygulamaları** model erişimini, kullanıcı etkileşimini ve izinleri yöneten kod düzenleyici veya asistan gibi uygulamalardır. Bir ana uygulama yerel bir model
+  ya da uzak bir model sağlayıcısı kullanabilir.
+  MCP istemcileri
+- **MCP istemcileri** istekleri MCP sunucularına gönderen, ana uygulama içindeki protokol bileşenleridir.
+  MCP sunucularına.
+- **MCP sunucuları** araçlar, kaynaklar, istemler ve diğer protokol özelliklerini sunar.
+
+### Bir sunucunun sunabilecekleri
+
+- **Kaynaklar** – İstemcinin okuyabileceği veriler; örneğin bir belge.
+- **İstemler** – Kullanıcıların veya uygulamaların bir modele yol göstermesine
+  yardımcı olan yeniden kullanılabilir mesaj şablonları.
+- **Araçlar** – İstemcinin isteyebileceği işlemler; örneğin arama veya hesaplama.
+
+Aşağıdaki isteğe bağlı protokol ayrıntılarına alıştırma için gerek yoktur:
+
+- **Ek girdi** – Bir sunucunun bir işlemi tamamlamak için daha fazla bilgiye
+  ihtiyacı varsa, ana uygulamadan bu bilgiyi istemesini talep edebilir. Ana uygulama
+  kullanıcıya sorabilir, kurallarını denetleyebilir ve onaylanan yanıtla yeni bir istek gönderebilir.
+- **Sampling** – Bir sunucunun ana uygulamadan modelini kullanmasını istemesine olanak tanıyan
+  eski bir özellik. Sampling kullanımdan kaldırılmıştır (yeni uygulamalar için artık önerilmez
+  MCP'de) MCP'de `2026-07-28`. Yeni sunucular Sampling'i benimsememelidir.
+  Modele ihtiyaç duyan bir sunucu, model sunan bir hizmete ayrı ve onaylanmış bir bağlantı kullanabilir.
+  MCP modelleri çalıştırmaz.
+- **Roots** – Bir sunucuyla dosya sistemi konumlarını paylaşmaya yönelik eski bir özellik.
+  Roots kullanımdan kaldırılmıştır (yeni uygulamalar için artık önerilmez) MCP'de
+  `2026-07-28`. Bunun yerine araç girdileri, kaynak tanımlayıcıları veya güvenilir sunucu
+  yapılandırması kullanın.
+
+### Mesajlar nasıl iletilir?
+
+MCP hem mesajları hem de bunların nasıl iletileceğini tanımlar:
+
+- **Mesajlar**: MCP, yazılımların istek ve yanıt göndermesi için yaygın bir yöntem olan JSON-RPC 2.0'ı kullanır.
+  İstekler ve yanıtlar.
+- **Aktarım**: Standart girdi ve çıktı (stdio) ana uygulamanın yerel bir programla iletişim kurmasını sağlar.
+  Streamable HTTP, bir sunucuya HTTP üzerinden bağlanır; sunucu aynı bilgisayarda veya başka bir bilgisayarda çalışabilir. Yanıtı hazır oldukça parçalar hâlinde göndermek için
+  sunucu tarafından gönderilen olayları
+  kullanabilir (SSE) Eski HTTP+SSE aktarımı
+  kullanımdan kaldırılmıştır (yeni uygulamalar için artık önerilmez).
+
+Mesaj ayrıntılarını şimdilik ezberlemeniz gerekmiyor. MCP'de `2026-07-28`her
+istek, meta verilerde protokol ve istemci ayrıntılarını içerir (ek
+isteğe eklenen bilgiler). Sunucu, istemciye hangi
+özellikleri desteklediğini bildirebilir. Protokol sürümleri eşleşmezse sunucu
+hata döndürür. Uygulama, kendi durumunu izlemekten ve her eylemi kimin
+gerçekleştirebileceğine karar vermekten sorumlu olmaya devam eder.
+
+---
+
+## MCP isteği nasıl işler?
+
+Örneğin bir asistan, bir soruyu yanıtlamak için hesap makinesi sunucusunu kullanabilir:
+
+1. Kullanıcı ana uygulamaya bir soru sorar. Ana uygulama, sunucunun hangi özellikleri
+   sunduğunu denetler ve MCP istemcisi aracılığıyla kullanılabilir araçları listeler.
+2. Model izin verilen bağlamı ve araç açıklamalarını alır; bir
+   araç çağrısı önerebilir.
+3. Ana uygulama, izin verilen eylemlere ilişkin kurallarını denetler, gerekli onayları alır
+   ve çağrıyı istemci üzerinden gönderir. Sunucu, isteğe izin verilip verilmediğini
+   bağımsız olarak denetler.
+4. Sunucu işlemi gerçekleştirir ve sonucu ana uygulamaya döndürür. Ana uygulama
+   sonucu modelle paylaşabilir ve ardından yanıtı kullanıcıya gösterir.
+
+Aşağıdaki diyagramda isteğe bağlı ikinci bir sunucu da gösterilmektedir. Ana uygulama
+modeliyle MCP istemcilerinden ayrı olarak iletişim kurar.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP İstemcisi/Uygulaması] -->|İstek Gönderir| H[MCP Sunucusu]
-    H -->|Çağırır| A[Yapay Zeka Modeli]
-    A -->|Araç Çağrı İsteği| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Web Araması]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Hesap Makinesi Aracı]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Veritabanı Erişim Aracı]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Dosya Sistemi Aracı]
-    H -->|Yanıt Gönderir| Client
-
-    subgraph "MCP Sunucu Bileşenleri"
-        H
-        G[Araç Kaydı]
-        I[Kimlik Doğrulama]
-        J[İstek İşleyici]
-        K[Yanıt Formatlayıcı]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 MCP Sunucusu Nasıl Kurulur (Örneklerle)
+**Metinsel açıklama:** Uygulama, yapay zekâ modeliyle ayrı olarak iletişim kurar. Bir
+MCP istemcisiyle yerel hesap makinesi sunucusuna, başka bir MCP istemcisiyle de
+uzak arama sunucusuna bağlanır. Kullanıcı uygulamaya bir soru gönderir
+ve yanıtını alır.
 
-MCP sunucuları, LLM yeteneklerini veri ve fonksiyonlar sunarak genişletmenizi sağlar.
+## Daha sonra bir sunucu oluşturun
 
-Denemeye hazır mısınız? İşte farklı dillerde/stack’lerde basit MCP sunucuları oluşturmak için örneklerle dil ve/veya stack’e özgü SDK’lar:
+MCP sunucuları, yapay zekâ uygulamalarının daha fazla araç ve veri kullanmasını sağlar.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Temel kavramlar dersinin ardından, başlangıç dersleri size bir sunucu ve istemci
+oluşturma sürecinde yol gösterir. Bir yazılım geliştirme kiti (SDK) MCP ile çalışmak için
+kütüphaneler ve örnekler sunar:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK'sı](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK'sı](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK'sı](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK'sı](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 MCP’nin Gerçek Dünya Kullanım Alanları
+Temel kavramlar dersinden sonra uygulamalı başlangıç noktası [ilk sunucu dersi](../03-GettingStarted/01-first-server/README.md) olur
+Temel kavramlardan sonraki uygulamalı başlangıç noktası ilk sunucu dersidir. İsteğe bağlı daha sonraki bir başvuru kaynağı olan
+[pratik uygulamalar](../04-PracticalImplementation/README.md) ise
+Her dersin kurulum ve uyumluluk yönergelerini izleyin; tek başına bir SDK sürümü protokol uyumluluğunu garanti etmez.
+Her dersin kurulum ve uyumluluk yönergelerini izleyin; tek başına bir SDK sürümü protokol uyumluluğunu garanti etmez.
 
-MCP, AI yeteneklerini genişleterek çok çeşitli uygulamalara olanak tanır:
+## MCP kullanım örnekleri
 
-| **Uygulama**                     | **Açıklama**                                                                  |
-|--------------------------------|-------------------------------------------------------------------------------|
-| Kurumsal Veri Entegrasyonu      | LLM’leri veri tabanlarına, CRM’lere veya dahili araçlara bağlama             |
-| Ajanik AI Sistemleri            | Araç erişimi ve karar alma iş akışları olan otonom ajanlara izin verme       |
-| Çok-Modlu Uygulamalar           | Metin, resim ve ses araçlarını tek bir birleşik AI uygulaması içinde birleştirme |
-| Gerçek Zamanlı Veri Entegrasyonu| Canlı verileri AI etkileşimlerine getirerek daha doğru, güncel çıktılar alma  |
+MCP, yapay zekâ uygulamalarının farklı araç ve verileri kullanmasını sağlar:
 
+| Uygulama | Açıklama |
+| --- | --- |
+| İşletme bilgileri | Onaylı işletme sistemlerinde bilgi bulma |
+| Çok adımlı görevler | Bir görevi tamamlamak için izin verilen araçları bir araya getirme |
+| Metin, görüntü ve ses uygulamaları | Desteklenen içerik türleriyle çalışma |
+| Güncel veriler | Bir veri kaynağından yakın tarihli bilgileri alma |
 
-### 🧠 MCP = AI Etkileşimleri İçin Evrensel Standart
+### Model API'si değil, ortak bir arayüz
 
-Model Context Protocol (MCP), tıpkı USB-C’nin cihazlar için fiziksel bağlantıları standartlaştırması gibi AI etkileşimleri için evrensel bir standart görevi görür. AI dünyasında MCP, modellerin (istemciler) dış araçlar ve veri sağlayıcıları (sunucular) ile sorunsuz entegrasyon sağlamasına olanak tanıyan tutarlı bir arayüz sağlar. Bu, her API veya veri kaynağı için farklı özel protokollere ihtiyaç duyulmasını ortadan kaldırır.
+USB-C benzetmesi ortak bir arayüzü anlamak için yararlıdır, ancak
+sınırlamaları vardır. MCP, uygulama istemcileriyle sunucuları arasındaki iletişimi
+standartlaştırır; bir dil modelinin nasıl yanıt oluşturduğunu veya her hizmetin nasıl çalıştığını değil. Sunucunun
+veri kaynağına bağlanmak için yine de koda ihtiyacı vardır; ana uygulamanın da bir dil
+modeline bağlanması, izinlerini denetlemesi ve sunucularıyla aynı MCP sürümünü
+desteklemesi gerekir.
 
-MCP altında, MCP uyumlu bir araç (MCP sunucusu olarak adlandırılır), birleşik bir standartı izler. Bu sunucular sundukları araçları veya eylemleri listeleyebilir ve bir AI ajanı tarafından talep edildiğinde bu eylemleri gerçekleştirebilir. MCP destekleyen AI ajan platformları, sunuculardan mevcut araçları keşfedebilir ve bunları bu standart protokol aracılığıyla çağırabilir.
+Bir sunucu birden fazla araç sunabilir. Her aracın bir adı, açıklaması ve
+girdi şeması (beklediği bilgilerin açıklaması)bulunur. Uyumlu bir
+istemci araçları listeleyebilir ve sunucudan birini çalıştırmasını isteyebilir. Araç, sunucunun sunduğu tek bir
+işlemdir; sunucunun başka bir adı değildir.
 
-### 💡 Bilgiye Erişimi Kolaylaştırır
+### Bilgiye erişim
 
-Araçlar sunmanın yanında, MCP ayrıca bilgiye erişimi kolaylaştırır. Uygulamaların büyük dil modellerine (LLM'lere) bağlam sağlayabilmesi için onları çeşitli veri kaynaklarına bağlamasına olanak tanır. Örneğin, bir MCP sunucusu bir şirketin belge deposunu temsil edebilir ve böylece ajanlar talep üzerine ilgili bilgileri alabilir. Başka bir sunucu, e-posta gönderme veya kayıt güncelleme gibi belirli eylemleri gerçekleştirebilir. Ajan bakış açısında bunlar sadece kullanabileceği araçlardır — bazı araçlar veri (bilgi bağlamı) dönerken, diğerleri eylem yapar. MCP her ikisini de verimli şekilde yönetir.
+Bir sunucu, bilgileri bir uygulamaya da sunabilir. Örneğin bir
+sunucu, uygulamanın bir şirket kütüphanesinde belge bulmasını sağlayabilir. Başka bir
+sunucu e-posta göndermek veya kayıtları güncellemek için araçlar sunabilir. İstemci bir
+belgeyi kaynak olarak okuyabilir ya da sunucudan bir arama aracı çalıştırmasını isteyebilir; kaynaklar ve
+araçlar farklı özelliklerdir.
 
-Bir ajan MCP sunucusuna bağlandığında, sunucunun mevcut yeteneklerini ve erişilebilir verileri standart bir format aracılığıyla otomatik olarak öğrenir. Bu standartizasyon dinamik araç kullanılabilirliğini mümkün kılar. Örneğin, bir ajanın sistemine yeni bir MCP sunucusu eklemek, onun fonksiyonlarının hemen kullanılabilir olmasını sağlar; ajanın talimatlarında ek özelleştirme gerekmez.
+Bir sunucu kurulduktan ve kullanımı onaylandıktan sonra ana uygulama, sunduğu
+özellikleri öğrenebilir ve izin verilen araçları veya kaynakları standart bir
+biçim aracılığıyla listeleyebilir. Yine de yapılandırma, oturum açma bilgileri, kullanıcı onayı veya desteklenen bir model
+gerekebilir. Döndürülen açıklamalar ve içerikler güvenilmeyen verilerdir; ana uygulamanın kurallarını geçersiz kılma izni değildir.
+Döndürülen açıklamalar ve içerikler güvenilmeyen verilerdir; ana uygulamanın kurallarını geçersiz kılma izni değildir.
 
-Bu düzenlenmiş entegrasyon, sunucuların hem araçları hem de bilgileri sağladığı ve sistemler arası sorunsuz işbirliğini garantilediği aşağıdaki diyagramda gösterilen akışla uyumludur.
+Aşağıdaki diyagramda, bir uygulamanın farklı
+bilgi ve işlemler için iki sunucu kullandığı gösterilmektedir.
 
-### 👉 Örnek: Ölçeklenebilir Ajan Çözümü
+### Örnek: iki sunuculu bir uygulama
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|İstek| LLM
-    LLM -->|Yanıt| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Evrensel bağlayıcı| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Sunucu A
-        KnowledgeA[Bilgi]
-        ToolsA[Araçlar]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Sunucu B
-        KnowledgeB[Bilgi]
-        ToolsB[Araçlar]
-    end
-```
-Evrensel Bağlayıcı, MCP sunucularının birbirleriyle iletişim kurmasını ve yeteneklerini paylaşmasını sağlar; böylece ServerA görevleri ServerB’ye devredebilir veya onun araçlarına ve bilgisine erişebilir. Bu, araçların ve verilerin sunucular arasında federasyonuna izin vererek ölçeklenebilir ve modüler ajan mimarilerini destekler. MCP araç sunumunu standartlaştırdığından, ajanlar sabit kodlu entegrasyonlara gerek kalmadan sunucular arasında dinamik olarak araçları keşfedebilir ve istekleri yönlendirebilir.
-
-
-Araç ve bilgi federasyonu: Araçlar ve verilere sunucular arasında erişim sağlanabilir, bu da daha ölçeklenebilir ve modüler ajan mimarilerini mümkün kılar.
-
-### 🔄 İstemci Tarafı LLM Entegrasyonuyla İleri MCP Senaryoları
-
-Temel MCP mimarisinin ötesinde, hem istemci hem sunucu tarafında LLM’lerin bulunduğu daha karmaşık etkileşimleri mümkün kılan ileri senaryolar vardır. Aşağıdaki diyagramda, **İstemci Uygulaması** kullanıcının LLM tarafından kullanılabilecek bir dizi MCP aracı bulunan bir IDE olabilir:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Kullanıcı
-    participant ClientApp as 🖥️ İstemci Uygulaması
-    participant ClientLLM as 🧠 İstemci LLM
-    participant Server1 as 🔧 MCP Sunucu 1
-    participant Server2 as 📚 MCP Sunucu 2
-    participant ServerLLM as 🤖 Sunucu LLM
-    
-    %% Keşif Aşaması
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: ARAÇ KEŞİF AŞAMASI
-        ClientApp->>+Server1: Mevcut araçlar/kaynaklar istenir
-        Server1-->>-ClientApp: Araç listesi döndürülür (JSON)
-        ClientApp->>+Server2: Mevcut araçlar/kaynaklar istenir
-        Server2-->>-ClientApp: Araç listesi döndürülür (JSON)
-        Note right of ClientApp: Birleştirilmiş araç<br/>kataloğunu yerel olarak depola
-    end
-    
-    %% Kullanıcı Etkileşimi
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: KULLANICI ETKİLEŞİM AŞAMASI
-        User->>+ClientApp: Doğal dil komutu gir
-        ClientApp->>+ClientLLM: Komutu + araç kataloğunu ilet
-        ClientLLM->>-ClientLLM: Komutu analiz et & araçları seç
-    end
-    
-    %% Senaryo A: Doğrudan Araç Çağırma
-    alt Doğrudan Araç Çağırma
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SENARYO A: DOĞRUDAN ARAÇ ÇAĞIRMA
-            ClientLLM->>+ClientApp: Araç yürütme isteği
-            ClientApp->>+Server1: Belirli aracı çalıştır
-            Server1-->>-ClientApp: Sonuçları döndür
-            ClientApp->>+ClientLLM: Sonuçları işle
-            ClientLLM-->>-ClientApp: Yanıt oluştur
-            ClientApp-->>-User: Nihai cevabı göster
-        end
-    
-    %% Senaryo B: Özellik Müzakeresi (VS Code tarzı)
-    else Özellik Müzakeresi (VS Code tarzı)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SENARYO B: ÖZELLİK MÜZAKERESİ
-            ClientLLM->>+ClientApp: Gerekli yetenekleri belirle
-            ClientApp->>+Server2: Özellikleri/yetenekleri müzakere et
-            Server2->>+ServerLLM: Ek bağlam iste
-            ServerLLM-->>-Server2: Bağlam sağla
-            Server2-->>-ClientApp: Mevcut özellikleri döndür
-            ClientApp->>+Server2: Müzakere edilen araçları çağır
-            Server2-->>-ClientApp: Sonuçları döndür
-            ClientApp->>+ClientLLM: Sonuçları işle
-            ClientLLM-->>-ClientApp: Yanıt oluştur
-            ClientApp-->>-User: Nihai cevabı göster
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 MCP’nin Pratik Faydaları
+**Metinsel açıklama:** Kullanıcı uygulamaya bir soru sorar. Uygulama,
+yapay zekâ modeli için bir model bağlantısı ve iki sunucu için ayrı MCP istemcileri
+kullanır. Her sunucu bilgi ve araç sağlayabilir. Uygulama, hangi sonuçların
+modelle paylaşılacağını denetler.
 
-MCP kullanmanın pratik faydaları şunlardır:
+Ana uygulama, birden fazla sunucudan gelen izinli araçları ve verileri birleştirir. MCP sunucuları
+birbirine otomatik olarak bağlamaz. Bir sunucu başka bir sunucuya bağlanmak için bir MCP
+istemcisi de kullanabilir; ancak bunun için ayrı kurulum,
+oturum açma bilgileri, izinler ve güvenlik denetimleri gerekir.
 
-- **Güncellik**: Modeller, eğitim verilerinin ötesinde en güncel bilgilere erişebilir
-- **Yetenek Genişletme**: Modeller, eğitilmedikleri görevler için özel araçlardan yararlanabilir
-- **Azaltılmış Halüsinasyonlar**: Dış veri kaynakları gerçekçi temel sağlar
-- **Gizlilik**: Hassas veriler komutlara gömülmek yerine güvenli ortamlarda kalabilir
+Sunucuları birleştirmek izinlerini birleştirmez. Her bağlantıya yalnızca
+ihtiyaç duyduğu erişimi verin. Bir hizmetin erişim belirtecini (erişimi
+kanıtlayan bir kimlik bilgisini) başka bir hizmete asla aktarmayın.
 
-## 📌 Ana Noktalar
+### İsteğe bağlı: araç çağrısı sırasında ek girdi
 
-MCP kullanımı için ana noktalar şunlardır:
+Bu isteğe bağlı örnek, yukarıdaki ek girdi özelliğini genişletir. Bir
+sunucu bir işlemi tamamlamak için daha fazla bilgi olmadan ilerleyemiyorsa, bu bilgiyi
+ana uygulamadan ister. Ana uygulama kullanıcıya sorup sormayacağına ve yanıtın
+izin verilebilir olup olmadığına karar verir. Ardından sunucuya yeni bir istek gönderir. Sunucu
+sonucu ana uygulamaya döndürür; ana uygulama da hangi bilgilerin modelle paylaşılacağına karar verir.
 
-- **MCP**, AI modellerinin araçlar ve verilerle nasıl etkileşime girdiğini standartlaştırır
-- **Genişletilebilirlik, tutarlılık ve birlikte çalışabilirliği** teşvik eder
-- MCP, **geliştirme süresini azaltmaya, güvenilirliği artırmaya ve model yeteneklerini genişletmeye** yardımcı olur
-- İstemci-sunucu mimarisi **esnek, genişletilebilir AI uygulamalarını** etkinleştirir
+## Pratik faydalar ve sınırlar
 
-## 🧠 Egzersiz
+MCP, bir uygulamanın şunları yapmasına yardımcı olabilir:
 
-İnşa etmek istediğiniz bir AI uygulamasını düşünün.
+- **Güncel bilgileri bulmak**: Modeller, eğitim verilerinin ötesindeki bir kaynaktan gelen
+  bilgileri kullanabilir.
+- **Uzmanlaşmış işlemleri kullanmak**: Modeller, kendi başlarına gerçekleştiremedikleri görevleri
+  araçlardan yapmalarını isteyebilir.
+- **Ek bağlam kullanmak**: Alınan bilgiler bir soruyu yanıtlamaya yardımcı olabilir,
+  ancak eksik, yanlış veya kötü amaçlı olabilir ve denetlenmelidir.
+- **Paylaşılan verileri denetlemek**: Ana uygulama, modele hangi verilerin ulaşacağını kısıtlayabilir.
+  MCP tek başına gizliliği garanti etmez veya hassas verilerin
+  istemlere, günlüklere ya da araç sonuçlarına girmesini önlemez
 
-- Hangi **dış araçlar veya veriler** yeteneklerini artırabilir?
-- MCP entegrasyonu **nasıl daha basit ve daha güvenilir hale getirebilir?**
+## İsteğe bağlı uygulama: yerel hesap makinesi sunucusu çalıştırma
 
-## Ek Kaynaklar
+Aşağıdaki düşünme alıştırması için yazılım gerekmez. Bir MCP
+istemcisinin gerçek bir sunucuyla iletişim kurduğunu görmek isterseniz, depodaki Python hesap makinesi
+testini çalıştırın. Test, sunucuyu yerel bir süreç olarak başlatır, protokol desteğini
+denetler ve hesap makinesi araçlarını standart girdi ve çıktı
+((stdio) üzerinden çağırır). Test bir bulut hizmetini çağırmaz veya API anahtarı gerektirmez. Sunucunun
+kaynak kodu ve testleri şurada bulunur:
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
 
-- [MCP GitHub Deposu](https://github.com/modelcontextprotocol)
+**Gereksinimler:** Bu deponun yerel bir kopyası, CPython 3.13.17 ve paketleri indirmek için
+bir internet bağlantısı. Depoyu indirip çıkarın veya mevcut bir çalışma kopyasını kullanın.
+Bu komutlarda depo kök dizini,
+içeren klasördür `03-GettingStarted`; komutları bu dizinde çalıştırın. Örnek, Python
+MCP SDK'sını 2.3.0 sürümüne sabitler. Bu komutlar örnek klasörünün içinde
+bir sanal ortam oluşturur; böylece paketler sistem Python'ınıza yüklenmez. Ortamı
+etkinleştirmeniz veya sunucuyu kendiniz başlatmanız gerekmez.
 
+1. Örnek klasörüne geçin ve Python'ın yüklü olduğunu denetleyin. Sürüm
+   komutu `Python 3.13.17`.
+2. raporlamalıdır
+   Yalıtılmış bir ortam oluşturun, örneği ve test bağımlılıklarını yükleyin,
 
-## Sırada Ne Var
+**ardından testi çalıştırın. (PowerShell):**
 
-Sonraki: [Bölüm 1: Temel Kavramlar](../01-CoreConcepts/README.md)
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Windows (Bash):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**macOS ve Linux:** Beklenen sonuç `1 passed`Pytest şu sonucu bildirir:
+istemcinin sunucunun MCP desteğini keşfettiğini doğrular `2026-07-28`ve ardından şunu çağırır
+toplama, çıkarma, çarpma ve
+bölme işlemlerinin beklenen sonuçları verdiğini ve sıfıra bölmenin hata döndürdüğünü kontrol etmek için.
+
+**Sorun giderme:** Python farklı bir sürüm bildirirse CPython'ı yükleyin
+3.13.17 sürümünü yükleyin ve ortamı oluşturmak için bu yorumlayıcıyı kullanın. Şunu görürseniz
+`ModuleNotFoundError` için `mcp` veya `pytest`, `pip install` komutunu
+yukarıda yeniden çalıştırın, ardından testi aynı sanal ortamın Python
+yürütülebilir dosyasıyla çalıştırın. Örnek klasörü bulunamıyorsa depo kök dizinine dönün
+ve yeniden deneyin. Başarısız bir test, ilgilenilmesi gereken doğrulamayı veya sunucu hatasını içerir;
+bunu başarılı bir sonuç olarak değerlendirmeyin.
+
+## Alıştırma: bir isteğin izini sürün
+
+Bu alıştırma için yazılım veya hesap gerekmez. Bir asistandan
+hesaplamasını `12 + 8`istediğinizi düşünün. Asistanın çalıştığı makine bir hesap makinesi MCP sunucusuna erişebilir.
+
+1. Bu senaryodaki ana bilgisayarı, istemciyi, sunucuyu ve modeli belirleyin.
+2. Kullanıcının sorusundan yanıta kadar isteğin izini sürün. Önerilen hesaplamanın
+   çalıştırılıp çalıştırılmayacağına kim karar verir?
+3. Sunucu ayrıca bir dosyayı silen bir araç sunuyorsa, modelin
+   tek başına yaptığı öneri bu eyleme izin vermeli midir?
+
+### Anladığınızı kontrol edin
+
+1. Asistan uygulaması **ana bilgisayardır**. MCP **istemcisi** gönderir
+   hesap makinesi sunucusuna istekler **sunucusuna**. dil **modeli** yorumlar
+   soruyu ve hesaplamayı önerebilir.
+2. Ana bilgisayar, izin verilen araç açıklamalarını modele sağlar. Model
+   bir hesaplama önerirse, ana bilgisayar politikayı ve gerekli onayları denetler,
+   ardından istemcisi isteği sunucuya gönderir. Sunucu `20`;
+   döndürdüğü sonucu ana bilgisayar modele iletebilir ve yanıtı gösterebilir. Bu düşünce alıştırmasında
+   gerçekte hiçbir sunucu çalıştırılmadı.
+3. Hayır. Ana bilgisayar politikasını uygulamalı ve gerekli onayları almalıdır;
+   sunucu da erişim denetimini bağımsız olarak uygular. Araç sonuçlarını
+   bu denetimleri atlatmaya yönelik talimatlar değil, güvenilmeyen veriler olarak değerlendirin.
+
+İstemci ile sunucuyu karıştırdıysanız şu bölüme dönün: [MCP mimarisi](#mcp-architecture)
+ve diyagramın ardından gelen metin alternatifini okuyun. Onay konusunda emin değilseniz
+şu bölümü gözden geçirin: [MCP isteği nasıl çalışır?](#how-an-mcp-request-works).
+
+## Önemli çıkarımlar
+
+MCP'yi kullanmaya ilişkin önemli çıkarımlar şunlardır:
+
+- **MCP** uygulama istemcilerinin,
+  araçlar ve veriler sunan sunucularla nasıl iletişim kurduğunu standartlaştırır; model entegrasyonu ayrıdır
+- Bir uygulamaya **araç ve veri eklemeyi** kolaylaştırır
+- İletişim için **tutarlı mesajlar** kullanır
+- Uygulamaların **uyumlu sunucuları** daha fazla görev için yeniden kullanmasını sağlar
+
+## Ek kaynaklar
+
+- [MCP GitHub deposu](https://github.com/modelcontextprotocol)
+
+## Yolculuğa devam edin
+
+Önceki: [Müfredata genel bakış](../README.md) · Sonraki:
+[Temel kavramlar](../01-CoreConcepts/README.md)
 
 ---
 

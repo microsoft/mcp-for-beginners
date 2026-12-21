@@ -2,10 +2,10 @@
 
 Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et, en option, Inspector **2.17.0**.
-Tous les outils se trouvent dans [le serveur canonique](../../../../11-MCPServerHandsOnLabs/solution/server.py) ; ne créez pas
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Tous les outils se trouvent dans [le serveur canonique](../../../../11-MCPServerHandsOnLabs/solution/server.py); ne construisez pas
 une deuxième application à partir d’extraits partiels.
-Prévoyez 45 à 90 minutes, sans compter la configuration. Terminez
+Prévoyez 45 à 90 minutes, hors configuration. Terminez
 [l’implémentation du serveur](../05-MCP-Server/README.md) et installez les
 [dépendances de test](../solution/README.md#run-without-external-services).
 

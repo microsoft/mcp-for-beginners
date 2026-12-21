@@ -1,85 +1,94 @@
-# Rulează exemplul
+# Autorizare JWT locală
 
-## Instalează dependențele
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Rulați un server local care verifică un token de instruire semnat și domeniul său de autorizare.
+
+## Ce veți învăța
+
+Generați un token, apelați un instrument protejat și explorați un domeniu de autorizare respins.
+
+## Cerințe preliminare
+
+Folosiți Node.js 26.14.0 LTS. Acest exercițiu local HS256 vă învață validarea tokenurilor și
+verificarea domeniilor de autorizare, nu OAuth pentru producție. Nu îl expuneți public și nu reutilizați
+tokenurile de instruire.
+Parcurgeți mai întâi [lecția despre autentificare](../../README.md) .
+
+## Configurare și rulare
+
+Din acest director, instalați dependențele și compilați:
 
 ```sh
-npm install
-```
-
-## Construiește
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generează token-uri
+Generați un secret de semnare în PowerShell, apoi un token cu durată scurtă:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Aceasta creează un token într-un fișier *.env*. Clientul va citi din acest fișier.
-
-## Rulează codul
-
-Pornește serverul cu:
-
-```sh
 npm start
 ```
 
-Rulează clientul, într-un terminal separat, cu:
+Generatorul stochează tokenul în fișierul `.env.token` ignorat, fără
+să îl afișeze sau să modifice `.env`. Generarea unui alt token înlocuiește `.env.token`.
+Nu partajați tokenul și nu adăugați fișierul în sistemul de control al versiunilor. Restricționați accesul la fișier folosind
+permisiunile sistemului dvs. de operare. Tokenul expiră după o oră.
+Pe sistemele POSIX, generatorul setează permisiuni doar pentru proprietar înainte de a scrie,
+inclusiv atunci când înlocuiește un fișier existent. Pe Windows, configurați singuri ACL-ul fișierului;
+biții de mod POSIX nu asigură protecția ACL pe Windows.
+Într-un al doilea terminal din acest director, rulați `npm run client`. Clientul citește
+acest token și fixează `2026-07-28`;
+serverul verifică HS256, expirarea, emitentul, publicul, utilizatorul și `User.Read` domeniul de autorizare
+la fiecare solicitare. Setați aceeași valoare pentru `JWT_SECRET` la repornirea serverului.
 
-```sh
-npm run client
-```
+Serverul ascultă pe `127.0.0.1:8000/mcp`, respinge valorile neautorizate din antetele Host/Origin,
+și nu menține transporturi de sesiune. `process-files` primește lista de fișiere
+în mod explicit, în loc să persisteze o stare ascunsă per sesiune. Clientul
+raportează `Files processed: 3`: exemplul numără numele furnizate; nu
+citește acele fișiere. În `src/server.ts`, modificați domeniul de autorizare necesar din `User.Read`
+în `User.Write`, recompilați și reporniți pentru a observa un `403`. Restabiliți domeniul de autorizare inițial
+și recompilați când ați terminat.
 
-În terminalul serverului, ar trebui să vezi un output similar cu:
+## Concepte
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Un JSON Web Token (JWT) conține declarații precum emitentul și publicul său.
+HS256 semnează tokenul folosind un secret partajat; un domeniu de autorizare identifică o permisiune.
+Acest exercițiu local nu este un server de autorizare OAuth.
 
-iar în terminalul clientului, ar trebui să vezi un output similar cu:
+## Depanare
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Dacă clientul sau scriptul de verificare a tokenului raportează `Run npm run generate first`,
+rulați `npm run generate` din acest director pentru a crea `.env.token`, apoi încercați din nou.
 
-### Modificarea lucrurilor
+Dacă clientul primește `401`, generați un token nou folosind același `JWT_SECRET`
+folosit de serverul care rulează. Dacă conexiunea
+este refuzată, verificați dacă serverul rulează.
 
-Să ne asigurăm că înțelegem scopurile. Găsește fișierul *server.ts* și acest cod:
+## Rulați testele de regresie
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Rulați `npm test` din acest director pentru testele de regresie privind generarea tokenurilor și fișierele cu tokenuri.
+Suita comună de validare JavaScript rulează și aceste teste.
+Testul permisiunilor POSIX este omis pe Windows și nu validează ACL-urile Windows.
 
-Acesta indică faptul că token-ul transmis trebuie să aibă "User.Read". Să schimbăm asta în "User.Write". Acum rulează `npm run build` și repornește serverul cu `npm start`. Ar trebui să vezi acum că autentificarea eșuează, deoarece nu avem acest scop (avem User.Read și Admin.Write):
+## Verificați-vă înțelegerea
 
-Clientul spune acum
+Este suficientă o semnătură validă pentru a acorda acces? Nu. Acest server verifică și
+declarațiile tokenului și domeniul de autorizare necesar.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Rezumat
 
-și poți vedea în terminalul serverului că spune:
+Serverul verifică semnătura tokenului, declarațiile și domeniul de autorizare necesar.
 
-```text
-User exists
-```
+## Ce urmează
 
-și că nu trece mai departe de acest punct.
-
-Fie adaugă acest scop "User.Write" și rulează `npm run generate` și rulează din nou clientul, fie schimbă codul serverului înapoi.
+Continuați cu [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa maternă ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

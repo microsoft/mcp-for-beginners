@@ -1,209 +1,112 @@
-# 🐙 Module 4: Praktikal na Pagbuo ng MCP - Custom GitHub Clone Server
+# Lab 4: I-automate ang workflow sa pagitan ng GitHub at VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Bumuo ng mga MCP tool na nagko-clone ng isang tahasang pinahintulutang GitHub repository at nagbubukas
+ng nagresultang folder sa VS Code gamit ang MCP SDK **2.3.0**.
+Ang araling ito ay para sa [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Antas:** Katamtaman. **Tagal:** 45–90 minuto, hindi kasama ang setup, mga download,
+at paglalaan ng cloud resources.
 
-> **⚡ Mabilisang Simula:** Gumawa ng production-ready MCP server na awtomatikong nagki-clone ng GitHub repository at may VS Code integration sa loob lamang ng 30 minuto!
+## Mga layunin sa pagkatuto
 
-## 🎯 Mga Layunin sa Pag-aaral
+- Ihiwalay ang intensiyon ng modelo sa pahintulot ng operator.
+- Limitahan ang access sa filesystem at proseso bago magdagdag ng mga tool sa isang agent.
+- Magbalik ng mga naka-type na resulta at tahasang mga error sa pagpapatupad.
+- Subukan ang mga tool na nagdudulot ng side effect sa pamamagitan ng mga aktuwal na ruta ng MCP gamit ang mga nakahiwalay na fixture.
+- Ihiwalay ang lokal na code para sa pagtuturo sa isang production service na nangangailangan ng authentication.
 
-Sa pagtatapos ng lab na ito, magagawa mong:
+## Mga paunang kailangan
 
-- ✅ Lumikha ng custom MCP server para sa totoong workflow ng pag-develop
-- ✅ Ipatupad ang GitHub repository cloning gamit ang MCP
-- ✅ Isanib ang custom MCP servers sa VS Code at Agent Builder
-- ✅ Gamitin ang GitHub Copilot Agent Mode kasama ang custom MCP tools
-- ✅ Subukan at i-deploy ang custom MCP servers sa production environment
+Kumpletuhin ang [Labs 1–3](../README.md#learning-path). I-install ang CPython **3.13.17**
+at Git. Para aktuwal na mabuksan ang editor, kailangan din ang VS Code o VS Code
+Insiders at tahasang pag-apruba ng operator. Opsyonal ang debugpy para sa pag-debug
+**1.8.22** at [Inspector **2.18.0**](../inspector/README.md).
+Hindi kailangan ng subscription sa modelo para sa mga pagsubok.
 
-## 📋 Mga Kinakailangan
+## Idisenyo ang mga tool
 
-- Natapos ang Labs 1-3 (mga pundasyon at advanced na pagbuo sa MCP)
-- Subscription sa GitHub Copilot ([may libreng signup](https://github.com/github-copilot/signup))
-- VS Code na may Microsoft Foundry Toolkit at GitHub Copilot extensions
-- Naka-install at naka-configure ang Git CLI
+Basahin ang [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Nagbibigay ito ng
+`git_clone_repo` at `open_in_vscode`; inalis na ang kinopyang weather tool.
+Nagbabalik ang mga tool ng mga Pydantic model para makatanggap ang mga client ng output na nababasa ng makina.
 
-## 🏗️ Pangkalahatang-ideya ng Proyekto
+Ang operator (ang taong nagpapatakbo sa server) ay nagtatakda ng nakalaang umiiral na
+`MCP_WORKSPACE`Ang allowlist ay tahasang hanay ng mga pinahihintulutang value.
+Dapat matukoy na nasa loob nito ang bawat hinihinging folder. Nangangailangan din ang pag-clone
+ng eksaktong HTTPS GitHub URL sa `MCP_ALLOWED_REPOSITORIES`.
+Tinatanggihan ang mga target na umiiral na. Hindi nagre-recurse ang proseso ng Git sa mga submodule
+at may nakatakdang maximum na timeout. Walang shell na ginagamit.
 
-### **Tunay na Hamon sa Pag-develop**
-Bilang mga developer, madalas nating ginagamit ang GitHub para mag-clone ng repositories at buksan ito sa VS Code o VS Code Insiders. Ang manwal na prosesong ito ay kinabibilangan ng:
-1. Pagbukas ng terminal/command prompt
-2. Pagpunta sa nais na direktoryo
-3. Pag-running ng `git clone` na utos
-4. Pagbukas ng VS Code sa cloned na direktoryo
+Hiwalay na side effect ang pagbubukas ng proyekto. Atasan ang `MCP_ALLOW_EDITOR=1`
+at isang pinagkakatiwalaang native executable sa `MCP_VSCODE_EXE` o
+`MCP_VSCODE_INSIDERS_EXE`. Hindi ginagawang shell command ng mga tool ang path na ibinigay ng modelo, at hindi rin sila umaasa sa mga file association ng Windows.
+o umaasa sa mga file association ng Windows.
 
-**Pinapadali ng aming solusyon sa MCP ang prosesong ito sa isang matalinong utos lang!**
+Ang anotasyong gaya ng `destructiveHint: false` ay metadata na naglalarawan lamang, hindi
+pagbibigay ng pahintulot. Nangangailangan pa rin ang isang deployment na may authentication ng mga pahintulot para sa bawat user
+at proseso ng pagkumpirma bago mag-clone o magbukas ng editor.
 
-### **Ano ang Iyong Bubuuin**
-Isang **GitHub Clone MCP Server** (`git_mcp_server`) na nagbibigay:
+## Patakbuhin ang halimbawa
 
-| Tampok | Paglalarawan | Benepisyo |
-|---------|-------------|---------|
-| 🔄 **Matalinong Pag-clone ng Repository** | Mag-clone ng GitHub repos na may pagpapatunay | Awtomatikong pagche-check ng error |
-| 📁 **Matalinong Pamamahala ng Direktoryo** | Suriin at likhain ang mga direktoryo nang ligtas | Pinipigilan ang pagkakapalit |
-| 🚀 **Cross-Platform VS Code Integration** | Buksan ang mga proyekto sa VS Code/Insiders | Walang sagabal na paglipat ng workflow |
-| 🛡️ **Matibay na Paghawak ng Error** | Harapin ang network, permiso, at mga isyu sa path | Production-ready na pagiging maaasahan |
+Sundin ang [eksaktong setup at mga command ng halimbawa](code/github_mcp_server/README.md).
+Bilang default, gumagana ang pagtuklas pero tinatanggihan ng dalawang tool ang mga side effect. Panatilihin ang ganitong
+default habang sinusuri ang mga schema at resulta ng error sa Inspector.
+Subukan ang `git_clone_repo` gamit ang HTTPS GitHub URL at bagong relatibong folder
+nang hindi nagko-configure ng allowlist. Asahan ang error na nagsasabing wala ang repositoryo
+sa `MCP_ALLOWED_REPOSITORIES`; hindi dapat magsimula ang pag-clone.
 
----
+Para sa desktop Agent Builder o Copilot agent mode, manu-manong idagdag ang lokal na
+Streamable HTTP endpoint, o i-configure ang prosesong stdio. Gumamit lamang ng bersiyon ng host
+na sumusuporta sa target na protocol at aprubahan lamang ang mga nilalayong tool.
+Pumili ng modelong available sa account mo; huwag umasa sa pangalan ng modelo mula sa
+lumang workshop.
 
-## 📖 Hakbang-hakbang na Implementasyon
+Matapos i-configure ng operator ang workspace, allowlist ng repositoryo, at editor,
+maaaring ganito ang isang halimbawa ng prompt:
 
-### Hakbang 1: Gumawa ng GitHub Agent sa Agent Builder
-
-1. **Buksan ang Agent Builder** gamit ang Microsoft Foundry Toolkit extension
-2. **Lumikha ng bagong agent** gamit ang sumusunod na configuration:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Simulan ang custom MCP server:**
-   - Pumunta sa **Tools** → **Add Tool** → **MCP Server**
-   - Piliin ang **"Create A new MCP Server"**
-   - Piliin ang **Python template** para sa pinakamaraming fleksibilidad
-   - **Pangalan ng Server:** `git_mcp_server`
-
-### Hakbang 2: I-configure ang GitHub Copilot Agent Mode
-
-1. **Buksan ang GitHub Copilot** sa VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Piliin ang Agent Model** sa Copilot interface
-3. **Piliin ang Claude 3.7 model** para sa pinalawak na kakayahan sa pangangatwiran
-4. **Enable ang MCP integration** para ma-access ang tool
-
-> **💡 Tip:** Nagbibigay ang Claude 3.7 ng mas mahusay na pag-unawa sa mga workflow ng pag-develop at mga pattern ng paghawak ng error.
-
-### Hakbang 3: Ipatupad ang Pangunahing Funktionalidad ng MCP Server
-
-**Gamitin ang sumusunod na detalyadong prompt sa GitHub Copilot Agent Mode:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Hakbang 4: Subukan ang Iyong MCP Server
+Hindi kapalit ng kumpirmasyong ipinapatupad ng host ang mga prompt para sa tool. Huwag magbigay ng
+mga kredensyal o isagawa ang prompt na ito laban sa isang aktuwal na repositoryo habang may awtomatikong
+validation.
 
-#### 4a. Subukan sa Agent Builder
+## Subukan nang hindi nagdudulot ng mga panlabas na pagbabago
 
-1. **Simulan ang debug configuration** para sa Agent Builder
-2. **I-configure ang iyong agent gamit ang sistemang prompt na ito:**
+Mula sa [kapaligiran ng validation sa ugat ng module](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Subukan gamit ang makatotohanang mga senaryo ng user:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/tl/DebugAgent.81d152370c503241.webp)
+Lumilikha at nagko-clone ng pansamantalang lokal na repositoryo ang pagsubok sa Git. Pinapalitan lamang nito
+ang pinagmulan sa remote na GitHub, kaya tumatakbo ang aktuwal na gawi ng Git at filesystem sa loob
+ng fixture. Kinukuha ng pagsubok sa editor ang eksaktong tawag sa native na proseso
+nang hindi nagbubukas ng application. Nagbabalik ng mga tahasang error sa pamamagitan ng MCP ang mga kaso para sa paulit-ulit na target, di-wastong URL, paglabas sa path,
+pahintulot, at timeout.
 
-**Inaasahang Resulta:**
-- ✅ Matagumpay na pag-clone na may kumpirmasyon sa path
-- ✅ Awtomatikong paglulunsad ng VS Code
-- ✅ Malinaw na mga error message para sa maling mga scenario
-- ✅ Wastong paghawak ng mga edge cases
+Hindi patunay ang mga pagsubok na ito ng aktuwal na pag-clone mula sa GitHub o ng desktop GUI. Isagawa lamang ang mga ganitong
+pagsusuri nang may hiwalay na pahintulot sa isang nakalaang direktoryo. Tingnan ang
+[hangganan para sa production](../README.md#connect-and-deploy-safely) bago mag-deploy ng
+anumang serbisyong naglulunsad ng proseso.
 
-#### 4b. Subukan sa MCP Inspector
+## Suriin at lutasin ang mga problema
 
+Bakit hindi sapat na pahintulot ang halimbawang prompt? Maaaring humiling ng
+tool ang modelo, pero ipinapatupad ng server ang workspace, allowlist ng URL, at
+paglipat ng editor; kailangan din ng production host ng kumpirmasyong partikular sa user. Kung tinanggihan ang isang tawag
+matapos itong aprubahan, tingnan ang eksaktong URL, umiiral na workspace, at
+relatibong folder gamit ang [mga tagubilin sa halimbawa](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/tl/DebugInspector.eb5c95f94c69a8ba.webp)
+## Mga kinalabasan ng workshop
 
----
-
-
-
-**🎉 Binabati kita!** Matagumpay mong nagawa ang isang praktikal, production-ready MCP server na sumusolusyon sa totoong hamon ng workflow sa pag-develop. Ang iyong custom GitHub clone server ay nagpapakita ng kapangyarihan ng MCP para sa awtomatiko at pagpapahusay ng produktibidad ng developer.
-
-### 🏆 Mga Nakamit:
-- ✅ **MCP Developer** - Lumikha ng custom MCP server
-- ✅ **Workflow Automator** - Pinadali ang mga proseso ng pag-develop  
-- ✅ **Integration Expert** - Nakakawing ng maraming development tools
-- ✅ **Production Ready** - Gumawa ng mga solusyong handa nang i-deploy
-
----
-
-## 🎓 Pagtatapos ng Workshop: Ang Iyong Paglalakbay sa Model Context Protocol
-
-**Mahal na Kalahok sa Workshop,**
-
-Binabati kita sa pagtatapos ng apat na modules ng Model Context Protocol workshop! Malaki ang iyong nalakbay mula sa pag-unawa sa mga pundasyon ng Microsoft Foundry Toolkit hanggang sa pagbuo ng production-ready MCP servers na sumusolusyon sa totoong hamon ng pag-develop.
-
-### 🚀 Balik-aral ng Iyong Natutunan:
-
-**[Module 1](../lab1/README.md)**: Nagsimula ka sa pag-aaral ng mga pundasyon ng Microsoft Foundry Toolkit, pagsubok ng mga modelo, at paggawa ng iyong unang AI agent.
-
-**[Module 2](../lab2/README.md)**: Natutunan mo ang arkitektura ng MCP, isinangkot ang Playwright MCP, at bumuo ng iyong unang agent para sa browser automation.
-
-**[Module 3](../lab3/README.md)**: Umusad ka sa custom MCP server development gamit ang Weather MCP server at pinahusay ang iyong kakayahan sa debugging tools.
-
-**[Module 4](../lab4/README.md)**: Ngayon ay naipamalas mo na ang lahat upang gumawa ng praktikal na tool na awtomatiko para sa workflow ng GitHub repository.
-
-### 🌟 Mga Nakamtan Mo:
-
-- ✅ **Microsoft Foundry Toolkit Ecosystem**: Mga modelo, agent, at mga pattern ng integrasyon
-- ✅ **MCP Architecture**: Client-server na disenyo, mga protocol sa transport, at seguridad
-- ✅ **Developer Tools**: Mula Playground hanggang Inspector at production deployment
-- ✅ **Custom Development**: Paggawa, pagsubok, at pag-deploy ng sarili mong MCP servers
-- ✅ **Praktikal na Aplikasyon**: Pagsusolusyon sa totoong workflow gamit ang AI
-
-### 🔮 Mga Susunod Mong Hakbang:
-
-1. **Gumawa ng Sariling MCP Server**: I-apply ang mga kasanayang ito para i-automate ang iyong mga natatanging workflow
-2. **Sumali sa MCP Community**: Ibahagi ang iyong mga gawa at matuto mula sa iba
-3. **Siyasatin ang Advanced Integration**: Ikonekta ang MCP servers sa mga enterprise system
-4. **Mag-ambag sa Open Source**: Tumulong sa pagpapabuti ng MCP tooling at dokumentasyon
-
-Tandaan, ang workshop na ito ay simula pa lamang. Ang Model Context Protocol ecosystem ay mabilis na umuunlad, at ngayon ay handa ka nang maging nangunguna sa mga AI-powered na development tools.
-
-**Salamat sa iyong partisipasyon at dedikasyon sa pag-aaral!**
-
-Inaasahan naming ang workshop na ito ay nakapagbigay sa iyo ng mga ideya na magbabago kung paano ka gagawa at makikipag-ugnayan sa mga AI tool sa iyong paglalakbay sa pag-develop.
-
-**Maligayang pag-cocode!**
-
----
-
-## Ano ang Susunod
-
-Binabati kita sa pagtatapos ng lahat ng labs sa Module 10!
-
-- Bumalik sa: [Module 10 Overview](../README.md)
-- Magpatuloy sa: [Module 11: MCP Server Hands-On Labs](../../11-MCPServerHandsOnLabs/README.md)
+Nakapagsanay ka sa pagpili ng modelo, pagtuklas ng mga makabagong tool, pag-automate ng browser,
+mga naka-type na kakayahan sa lagay ng panahon, at mga tool ng workflow na isinasaalang-alang ang pahintulot.
+Nakaraan: [Lab 3: Bumuo at mag-debug ng weather server](../lab3/README.md).
+Magpatuloy sa
+[Module 11](../../11-MCPServerHandsOnLabs/README.md), o balikan ang
+[pangkalahatang-ideya ng Module 10](../README.md).
 
 ---
 

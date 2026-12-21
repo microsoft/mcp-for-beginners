@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 This is an architecture lesson for the [shared app](../solution/README.md),
 not a second standalone server.
 Allow 45–90 minutes, excluding setup and downloads. Read the
@@ -109,10 +109,3 @@ a different isolation boundary but adds provisioning and migration work.
 Share infrastructure, not implicit user authority.
 [Previous: introduction](../00-Introduction/README.md) |
 [Next: security and multi-tenancy](../02-Security/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,100 +1,211 @@
-# Chainlit & Microsoft Learn Docs MCP ile Çalışma Planı Oluşturucu
+# MCP ile dokümantasyon arama ve çalışma planları
 
-## Ön Koşullar
+Dokümantasyonda arama yapmak ve
+haftalık bir çalışma planı oluşturmak için resmi MCP Python SDK'sını kullanın. Her iki komut satırı senaryosu da varsayılan olarak gerçek bir yerel
+MCP sunucusunda çalışır ve kurulumdan sonra kimlik bilgisi veya ağ erişimi gerektirmez.
+Aynı istemciler uzak Streamable HTTP uç noktalarını da destekler.
 
-- Python 3.8 veya daha üstü
-- pip (Python paket yöneticisi)
-- Microsoft Learn Docs MCP sunucusuna bağlantı için internet erişimi
+Bu dersin hedeflediği sürüm [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Kurulum
+Bu çözüm, [dokümantasyon senaryosunu](../../README.md)destekler; bu,
+kurulum hariç 45–90 dakika sürmesi beklenen orta düzey bir alıştırmadır. Önce
+şu bölümü tamamlayın: [istemciye giriş](../../../../03-GettingStarted/02-client/README.md)
+İstemci bir arama ister; yerel sunucu ise özenle seçilmiş küçük bir
+kaynak kümesi sunar. Aşağıdaki adımlar yerel sunucuya
+Streamable HTTP üzerinden şu seçenekle bağlanır: `--server`. Bu seçenek kullanılmazsa `--server` (veya şu seçenek kullanılırsa:
+`--server demo`), istemci yerel sunucuyu başlatır ve bunun yerine
+standart giriş ve çıkış (stdio) üzerinden iletişim kurar.
 
-1. Bu depoyu klonlayın ya da proje dosyalarını indirin.
-2. Gerekli bağımlılıkları yükleyin:
+## Ön koşullar ve kurulum
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Python 3.10 veya sonraki bir sürümünü kullanın. Bu örnek Python 3.13.17 ve
+`mcp==2.3.0`ile denenmiştir. Bu dizinden:
 
-## Kullanım
-
-### Senaryo 1: Docs MCP için Basit Sorgu
-Docs MCP sunucusuna bağlanan, bir sorgu gönderen ve sonucu yazdıran komut satırı istemcisi.
-
-1. Betiği çalıştırın:
-   ```bash
-   python scenario1.py
-   ```
-2. İstekte beliren komut satırına belgeleme sorunuzu girin.
-
-### Senaryo 2: Çalışma Planı Oluşturucu (Chainlit Web Uygulaması)
-Kullanıcıların herhangi bir teknik konu için kişiselleştirilmiş, hafta hafta çalışma planı oluşturmasına olanak tanıyan web tabanlı arayüz (Chainlit kullanılarak).
-
-1. Chainlit uygulamasını başlatın:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Terminalde sağlanan yerel URL’yi (örneğin http://localhost:8000) tarayıcınızda açın.
-3. Sohbet penceresine çalışma konunuzu ve çalışmak istediğiniz hafta sayısını girin (örneğin, "AI-900 sertifikası, 8 hafta").
-4. Uygulama, ilgili Microsoft Learn dokümantasyonuna bağlantılarla birlikte hafta hafta çalışma planı ile yanıt verecektir.
-
-**Gerekli Ortam Değişkenleri:**
-
-Senaryo 2’yi (Azure OpenAI ile Chainlit web uygulaması) kullanmak için, `python` dizininde bir `.env` dosyasına aşağıdaki ortam değişkenlerini tanımlamalısınız:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Uygulamayı çalıştırmadan önce bu değerleri Azure OpenAI kaynak bilgilerinizle doldurun.
+Ortamı etkinleştirin:
 
-> [!TIP]
-> Kendi modellerinizi kolayca [Microsoft Foundry](https://ai.azure.com/) ile dağıtabilirsiniz.
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Senaryo 3: VS Code’da MCP Sunucusu ile Düzenleyici İçi Dokümantasyon
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Tarayıcı sekmeleri arasında geçiş yapmadan dokümantasyonda arama yapmak yerine, Microsoft Learn Docs’u doğrudan MCP sunucusunu kullanarak VS Code’a getirebilirsiniz. Bu size şunları sağlar:
-- Kodlama ortamınızı terk etmeden VS Code içinde dokümanları arama ve okuma.
-- Dokümantasyonu referans gösterme ve bağlantıları doğrudan README veya kurs dosyalarınıza ekleme.
-- GitHub Copilot ve MCP’yi bir arada kullanarak kesintisiz, yapay zekâ destekli dokümantasyon iş akışı.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Örnek Kullanım Senaryoları:**
-- Bir kurs veya proje dokümantasyonu yazarken README’ye hızlıca referans bağlantıları eklemek.
-- Copilot ile kod üretirken MCP ile ilgili dokümanları hemen bulup referans vermek.
-- Düzenleyicinizde odaklanmak ve verimliliği artırmak.
+Azure OpenAI modeli, Azure kimlik bilgileri veya ücretli bir dağıtım gerekmez.
 
-> [!IMPORTANT]
-> Çalışma alanınızda geçerli bir [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) yapılandırması olduğundan emin olun (konum `.vscode/mcp.json`).
+## Çevrimdışı sunucuyu başlatın
 
-## Neden Senaryo 2 İçin Chainlit?
+Bu dizinden, etkinleştirilmiş bir terminalde demoyu geri döngü arayüzünde başlatın:
 
-Chainlit, sohbet tabanlı web uygulamaları oluşturmak için modern ve açık kaynaklı bir çerçevedir. Microsoft Learn Docs MCP sunucusu gibi arka uç hizmetlere bağlanan sohbet tabanlı kullanıcı arayüzlerini kolayca oluşturmanızı sağlar. Bu proje, kişiselleştirilmiş çalışma planlarını gerçek zamanlı olarak oluşturmak için basit, etkileşimli bir yol sunmak üzere Chainlit kullanır. Chainlit’i kullanarak üretkenliği ve öğrenmeyi artıran sohbet tabanlı araçlar hızlıca geliştirilip dağıtılabilir.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Bu Uygulama Ne Yapar?
+Alıştırmalar boyunca sunucuyu çalışır durumda bırakın ve aşağıdaki istemci komutlarını
+aynı dizindeki ikinci bir etkinleştirilmiş terminalde çalıştırın. İşiniz bitince sunucuyu Ctrl+C
+ile durdurun. Geri döngü arayüzü yalnızca kendi makinenizden gelen bağlantıları kabul eder; bu demo
+kimlik doğrulama içermez ve üretim dağıtımı değildir.
 
-Bu uygulama, kullanıcıların sadece bir konu ve süre girerek kişiselleştirilmiş bir çalışma planı oluşturmasına olanak tanır. Uygulama girdinizi analiz eder, Microsoft Learn Docs MCP sunucusundan ilgili içeriği sorgular ve sonuçları yapılandırılmış, hafta hafta bir plan halinde düzenler. Her haftanın önerileri sohbette gösterilir, böylece ilerlemenizi takip etmek kolaylaşır. Entegrasyon, her zaman en güncel ve ilgili öğrenme kaynaklarını almanızı sağlar.
+## Senaryo 1: Dokümantasyonda arama
 
-## Örnek Sorgular
+Etkileşimli bir arama çalıştırın:
 
-Uygulamanın nasıl yanıt verdiğini görmek için sohbet penceresine aşağıdaki sorguları deneyin:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 sertifikası, 8 hafta`
-- `Azure Functions öğren, 4 hafta`
-- `Azure DevOps, 6 hafta`
-- `Azure’da veri mühendisliği, 10 hafta`
-- `Microsoft güvenlik temelleri, 5 hafta`
-- `Power Platform, 7 hafta`
-- `Azure AI servisleri, 12 hafta`
-- `Bulut mimarisi, 9 hafta`
+Şunlardan birini girin: `Azure Functions`, `Key Vault`veya `MCP`; durdurmak için `exit` ya da `quit` girin.
+Yeniden üretilebilir tek bir sorgu için:
 
-Bu örnekler uygulamanın farklı öğrenme amaçları ve süreleri için esnekliğini göstermektedir.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
+
+Şu sunucu: `demo_server.py` , şu aracı `microsoft_docs_search` şunu kullanarak sunar:
+`MCPServer`. Özenle seçilmiş küçük bir kaynak kümesinde arama yapar ve
+her yanıtı şu şekilde etiketler: `OFFLINE DEMO`; canlı Learn içeriği getiriyormuş gibi davranmaz.
+Eşleşmeyen bir konu, açık bir "No local references match" mesajı üretir.
+Tek sorgulu komut için şu ifadeyi `MCP 2026-07-28: server discovery verified.`
+ve Azure Functions'a genel bakış URL'sini içeren bir `OFFLINE DEMO` sonucu bekleyin.
+
+## Senaryo 2: Çalışma planı oluşturma
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Konuyu ve süreyi etkileşimli olarak girmek için argümanları kullanmayın. Uzak isteklere sınır koymak için süre
+1–12 hafta ile sınırlıdır. İstemci 1. haftada
+temel bilgileri, ara haftalarda öğreticileri ve son haftada proje/gözden geçirmesini
+arar. Bir haftalık plan temel bilgilerle başlar.
+
+Çıktı, her hafta için bir bölüm ve aracın dokümantasyon içeriğini,
+varsa kaynak URL'leriyle birlikte içerir. Bu, aramaya dayalı deterministik bir plandır; **değildir**
+bir LLM tarafından üretilmiş yanıt veya doğrulanmış bir sertifika müfredatı. Sonuçlar
+haftalar arasında örtüşebilir; çevrimdışı demoda bilerek yalnızca birkaç kaynak bulunur.
+Kaynakları inceleyin ve alıştırmaları öğrenme hedeflerinize uyarlayın.
+Yukarıdaki komut için şunu `# Study plan: Azure Functions` ve şu bölümden
+`## Week 1` şu bölüme kadar olan bölümleri kontrol edin: `## Week 4`. Sıfır haftalık değer, bağlantı kurulmadan önce reddedilir.
+
+## Sorun giderme
+
+- **`No module named mcp`:** Sanal ortamı etkinleştirin ve yukarıdaki
+  kurulum komutlarını aynı `python` çalıştırılabilir dosyasını kullanarak yeniden çalıştırın.
+- **PowerShell'de etkinleştirme engelleniyor:** Sanal ortamın
+  yorumlayıcısını, kurulum ve yukarıdaki sunucu `-m pip` ve istemci komutları için doğrudan şu şekilde çalıştırın:
+  Bu komutlarda şunu: `python` şununla değiştirin: `.\.venv\Scripts\python.exe`.
+- **No local references match:** Şunları deneyin: `Azure Functions`, `Key Vault`veya `MCP`.
+  Çevrimdışı demo rastgele konularda arama yapmaz.
+- **Uzak keşif başarısız oluyor:** URL'yi ve sağlayıcının desteklediği revizyonu kontrol edin.
+  Şunu yalnızca `--legacy-server` eski bir uç nokta için bilinçli olarak kullanın; bu,
+  güncel protokolün desteklendiğini kanıtlamaz.
+- **Arama aracı eksik:** Seçilen sunucunun şu aracı sunduğunu doğrulayın:
+  `microsoft_docs_search`; her MCP sunucusu bu aracı sağlamaz.
+- **Yerel stdio keşfi zaman aşımına uğruyor:** Windows'ta Python 3.13.14 ve
+  `mcp==2.3.0`ile varsayılan demo, bir `server/discover` ortamda şu işlem sırasında
+  zaman aşımına uğradı: PowerShell'de şu ayarın yapılması: `$env:PYTHONUNBUFFERED = "1"` , o ortamda
+  bazı stdio çağrılarının başarılı olmasını sağladı ancak tüm
+  zaman aşımlarını ortadan kaldırmadı. Bir çağrı hâlâ başarısız oluyorsa bunun yerine [geri döngü HTTP sunucusunu](#start-the-offline-server) kullanın.
+  Sonuçlar diğer yapılandırmalarda farklılık gösterebilir.
+
+## Modern uzak sunucular
+
+Kendi modern uç noktanızı şu seçenekle belirleyin: `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Yukarıdaki [çevrimdışı sunucu](#start-the-offline-server) bir örnektir. Kimlik doğrulaması olmadığından
+yalnızca geri döngü arayüzüne bağlı tutun.
+
+İstemci açıkça **MCP 2026-07-28** kullanır. Şunu iletir: `server/discover`,
+sunucunun şu yanıtını doğrular: `supportedVersions`, bu sonucu benimser, araçları listeler ve
+ardından şunu çağırır: `microsoft_docs_search`. SDK'nın tarih modu tek başına keşfi
+yerel olarak başlatabilir; bu nedenle açıkça belirtilen şu değer `send_discover` bir sunucuyu kontrol ederken önemlidir.
+Modern bir `initialize` el sıkışması yoktur. SDK, istek başına meta verileri
+ve araç çağrıları için `Mcp-Method` ve `Mcp-Name` dahil HTTP yönlendirme üst bilgilerini sağlar.
+
+Reddedilen bir keşif, işlemin sıfır olmayan bir kodla sonlanmasına yol açar. İstemci
+hiçbir zaman otomatik olarak eski sürüme geçmez. Metin içeriğinin JSON olduğu varsayılmaz; yalnızca yapılandırılmış
+sonuçlar serileştirilir ve araç hataları, boş sonuçlar ve desteklenmeyen metin dışı
+içerikler başarılı bir çalışma planına dönüştürülmek yerine açıkça başarısız olur.
+
+## Microsoft Learn: Açık eski sürüm birlikte çalışabilirliği
+
+Şu tarihte: **3 Aralık 2026**, şu adrese yapılan gerçek bir SDK isteği:
+`https://learn.microsoft.com/api/mcp` şu sonucu döndürdü:
+`Method 'server/discover' is not available.` Canlı arama ve iki haftalık plan
+yalnızca açık eski sürüm birlikte çalışabilirliği ile başarılı oldu ve şu sürüm üzerinde anlaşıldı: **2025-06-18**.
+Bu, harici hizmetin MCP 2026-07-28'i desteklediğine dair kanıt değildir.
+
+Şu belge: [5 Aralık ağ trafiği gözlemleri](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+modern keşif hatasını ve ayrı bir eski sürüm el sıkışması/katalog
+listesini korur. Herhangi bir araç çağırmadan yine 2025-06-18 sürümünü gözlemlediler. Tarihli bu
+kayıtlar, 3 Aralık gözleminin yerini almak yerine onu tamamlar.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Bunlar salt okunur ağ çağrılarıdır. `--legacy-server` Gerçekte üzerinde anlaşılan
+revizyonu stderr'e yazdırır ve açıkça seçilmiş bir uç nokta gerektirir. Bunu modern desteği doğrulamak için değil,
+yalnızca eski bir harici sunucuyu denemek istediğinizde kullanın.
+Sağlayıcı yükseltme yaptığında bayrağı kaldırın ve katı keşif kontrolünü yeniden çalıştırın.
+Bu Learn sorguları için API anahtarı veya Azure hesabı gerekmez.
+
+## Yeniden üretilebilir çevrimdışı doğrulama
+
+Bu örneğin gereksinimlerini yükledikten sonra depo kökünden:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Testler gerçek `MCPServer` örneklerini başlatır, yüklü olan `Client`bileşenini kullanır ve
+yalnızca dokümantasyon sağlayıcısı çıktısını enjekte eder. HTTP testleri, geri döngü üzerinden gerçekten
+gönderilen istekleri inceler: keşif, araç listeleme/çağırma, sürüm meta verileri,
+`Mcp-Method`, `Mcp-Name`ve başlatma el sıkışmasının ya da oturum
+üst bilgisinin bulunmaması. Ayrıca CLI alt süreçlerini, varsayılan stdio kullanımını, haftalık
+içeriği, girdi sınırlarını ve hata yayılımını da sınarlar. Bulut hizmetlerine bağlanmazlar.
+
+Çevrimdışı testler, VS Code'un, kimlik doğrulamalı sağlayıcıların veya
+üçüncü taraf bulut dağıtımlarının hedef revizyonu desteklediğini kanıtlamaz.
+
+## Senaryo 3: Editör içi dokümantasyon
+
+Yerel Copilot kurulumu için şu örneğe bakın: `mcpServers` ilgili rehberdeki
+[editör içi uygulama rehberi](../scenario3/README.md). Beraberindeki
+[yapılandırma dosyası](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) editör tarafından yönetilen şu biçimi kullanır: `servers`
+Bu yalnızca mevcut Local harness uyumluluğu içindir; yerel bir çalışma alanı kök
+dosyası olarak kullanmayın: `.mcp.json`. VS Code kendi protokol uyumluluğunu yönetir; dolayısıyla
+yapılandırma tek başına hedef revizyonun desteklendiğini doğrulamaz.
 
 ## Kaynaklar
 
-- [Chainlit Dokümantasyonu](https://docs.chainlit.io/)
-- [MCP Dokümantasyonu](https://github.com/MicrosoftDocs/mcp)
+- [v2.3.0 sürümündeki resmi Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [İstemci uygulaması](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Oturum keşfi uygulaması](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [MCP 2026-07-28 sürümlendirmesi](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Microsoft Learn MCP sunucusu](https://github.com/MicrosoftDocs/mcp)
+
+## Sonraki adımlar
+
+Yerel ve uzak aramaları karşılaştırmak için [vaka çalışmasına](../../README.md#check-your-understanding) dönün
+veya isteğe bağlı şu bölümü deneyin: [VS Code dalı](../scenario3/README.md).
 
 ---
 

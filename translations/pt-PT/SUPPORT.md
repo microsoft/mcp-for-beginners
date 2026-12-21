@@ -1,16 +1,18 @@
 # Suporte
 
-## Como reportar problemas e obter ajuda  
+## Como comunicar problemas e obter ajuda  
 
-Este projeto usa o GitHub Issues para acompanhar bugs e pedidos de funcionalidades. Por favor, pesquise os problemas existentes antes de reportar novos para evitar duplicados. Para novos problemas, reporte o seu bug ou pedido de funcionalidade como um novo Issue.
+Este projeto utiliza o GitHub Issues para acompanhar erros e pedidos de funcionalidades. Pesquise os 
+problemas existentes antes de criar novos, para evitar duplicados. Para comunicar um erro ou 
+pedido de funcionalidade, crie uma nova Issue.
 
-Para ajuda e dúvidas sobre como usar este projeto, por favor:
-- Verifique o [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) onde especialistas e outros desenvolvedores se reúnem
-- Utilize os recursos da [Model Context Protocol Community](https://modelcontextprotocol.io/community/) para questões relacionadas com o protocolo
+Para obter ajuda e esclarecer dúvidas sobre a utilização deste projeto:
+- Consulte o [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) onde especialistas e outros programadores se reúnem
+- Utilize os [recursos da Comunidade Model Context Protocol](https://modelcontextprotocol.io/community/) para dúvidas relacionadas com o protocolo
 
 ## Política de Suporte da Microsoft  
 
-O suporte para o projeto Model Context Protocol (MCP) for Beginners está limitado aos recursos listados acima.
+O suporte ao projeto Model Context Protocol (MCP) for Beginners está limitado aos recursos indicados acima.
 
 ---
 

@@ -2,38 +2,45 @@
 sequenceDiagram
     actor User
     participant WebApp as Web App<br/>(ContentSafetyController)
-    participant SafetyService as Υπηρεσία Ασφάλειας Περιεχομένου
+    participant SafetyService as Content Safety Service
     participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
     participant McpClient as MCP Client
     participant McpServer as MCP Calculator Server<br/>(Port 8080)
-    participant CalcService as Υπηρεσία Υπολογισμών
+    participant CalcService as Calculator Service
 
-    %% Αλληλεπίδραση Χρήστη
-    User->>WebApp: Εισαγωγή εντολής υπολογισμού
-    WebApp->>WebApp: Δημιουργία PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Έλεγχος Ασφάλειας Περιεχομένου
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: Έλεγχος αν το περιεχόμενο είναι ασφαλές<br/>(βαθμός σοβαρότητας < 2 για όλες τις κατηγορίες)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Ροή Επεξεργασίας - Ασφαλές Περιεχόμενο
-    alt Το περιεχόμενο είναι ασφαλές
-        SafetyService->>LangChain: Δώσε την εντολή στο Bot.chat()
-        LangChain->>McpClient: Επεξεργασία εντολής
-        McpClient->>McpServer: Κλήση κατάλληλου εργαλείου υπολογισμού μέσω SSE
-        McpServer->>CalcService: Εκτέλεση υπολογισμού<br/>(πρόσθεση, αφαίρεση, πολλαπλασιασμός, κλπ.)
-        CalcService-->>McpServer: Αποτέλεσμα υπολογισμού
-        McpServer-->>McpClient: Αποτέλεσμα εκτέλεσης εργαλείου
-        McpClient-->>LangChain: Αποτέλεσμα εργαλείου
-        LangChain-->>SafetyService: Απάντηση Bot
-        SafetyService-->>WebApp: Επιστροφή χάρτη αποτελεσμάτων<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Εμφάνιση αποτελέσματος υπολογισμού και πληροφοριών ασφαλείας
-    else Το περιεχόμενο δεν είναι ασφαλές
-        SafetyService-->>WebApp: Επιστροφή χάρτη αποτελεσμάτων<br/>{isSafe: "false", safetyResult: details}
-        WebApp-->>User: Εμφάνιση προειδοποίησης ασφαλείας<br/>(χωρίς υπολογισμό)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

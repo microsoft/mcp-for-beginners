@@ -1,33 +1,66 @@
-# 🚀 MCP Įrankiai
+# MCP įrankiai
 
-## 🧠 MCP Duomenų Bazės Integracijos Mokymosi Kelio Apžvalga
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Čia išmoksite naudoti įrankius, kurie naudoja MCP. Jūsų patirtis naudojant šiuos įrankius gerės, kai prijungsite MCP serverius prie jų.
+## Paskutinis etapas: eikite toliau
 
-## 🔗 Oficialūs MCP Šaltiniai
+**Ankstesnė pamoka:** [MCP duomenų bazės ir RAG laboratoriniai darbai](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Dokumentacija](https://modelcontextprotocol.io/) – Išsamūs vadovai ir naudotojo instrukcijos
-- 📜 [MCP Specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokolo architektūra ir techninės nuorodos
-- 🧑‍💻 [MCP GitHub Saugykla](https://github.com/modelcontextprotocol) – Atviro kodo SDK, įrankiai ir kodo pavyzdžiai
-- 🌐 [MCP Bendruomenė](https://github.com/orgs/modelcontextprotocol/discussions) – Prisijunkite prie diskusijų ir prisidėkite prie bendruomenės
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Saugumo geriausios praktikos ir rizikos mažinimo būdai
+**Lygis:** Vidutinis. **Trukmė:** 20–40 minučių šiai apžvalgai ir
+jos ištekliams peržiūrėti, neįskaitant diegimo, atsisiuntimų ir debesijos išteklių parengimo.
 
+Pasirinktinai atlikite šį baigiamąjį etapą po duomenų bazės ir RAG laboratorinių darbų, kad prijungtumėte MCP
+serverius prie pagrindinės programos:
+programos, kuri pateikia serverio įrankius AI agentui. Šiems pratimams nereikia
+Azure diegimo ar veikiančios duomenų bazės.
 
+Iš pagrindinių sąvokų ir saugaus įrankių naudojimo modulių jau turėtumėte žinoti, kas yra klientai, serveriai ir įrankiai:
+[pagrindinės sąvokos](../01-CoreConcepts/README.md) ir
+[sauga](../02-Security/README.md). Jei kuri nors iš šių sąvokų jums nepažįstama,
+pirmiausia peržiūrėkite tuos modulius.
 
-## 🌟 Bendruomenė ir Palaikymas
+## Pasirinkite kitą žingsnį
 
-### Gaukite Pagalbą
+1. Atlikite [MCP serverių naudojimas „GitHub Copilot“ programoje](./01-copilot-app/README.md)
+   ir prijunkite viešą dokumentacijos serverį bei vietinę skaičiuoklę, tada peržiūrėkite
+   tikrą įrankio rezultatą. Peržiūra trunka 45–90 minučių, neskaičiuojant parengimo.
+2. Palyginkite pagrindinės programos ir serverio veikimą su dabartine specifikacija. Vien
+   sėkmingas įrankio iškvietimas neįrodo, kuri protokolo versija buvo naudojama.
+3. Pasinaudokite toliau pateiktais ištekliais ir susipažinkite su jūsų darbui aktualiu serveriu. Prieš jį prijungdami, peržiūrėkite
+   jo leidėjo informaciją, teises ir saugumo rekomendacijas.
 
-- **Azure AI Discord**: [Prisijunkite ekspertų palaikymui](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Bendruomenė**: [Prisijunkite prie platesnių MCP diskusijų](https://github.com/orgs/modelcontextprotocol/discussions)
+## Pasitikrinkite, ką išmokote
 
-## 🚀 Pasiruošę pradėti?
+Prieš tęsdami paaiškinkite, kuo skiriasi AI atsakymas ir įrankio
+rezultatas. Atsakymas gali būti sugeneruotas neiškvietus serverio; įrankio rezultatas
+rodo serverio iškvietimą ir jo grąžintus duomenis.
 
-Pradėkite savo kelionę su **[GitHub Copilot programa](./01-copilot-app/README.md)**
+## Oficialūs MCP ištekliai
 
----
+- 📘 [MCP dokumentacija](https://modelcontextprotocol.io/) –
+  Išsamios mokomosios instrukcijos ir naudotojo vadovai
+- 📜 [MCP specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protokolo architektūra ir techninė informacija
+- 🧑‍💻 [MCP „GitHub“ organizacija](https://github.com/modelcontextprotocol) –
+  Atvirojo kodo SDK, įrankiai ir kodo pavyzdžiai
+- 🌐 [MCP bendruomenė](https://modelcontextprotocol.io/community/communication) –
+  Dalyvaukite diskusijose ir prisidėkite prie bendruomenės veiklos
+- 🔒 [MCP saugumo „Azure“ aplinkoje vadovas](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Geriausia saugumo užtikrinimo praktika ir rizikos mažinimo priemonės
 
-*Išmokite naudoti MCP kartu su šiais įrankiais, kad padidintumėte efektyvumą ir užtikrintumėte sklandžią integraciją.*
+## Bendruomenė ir pagalba
+
+### Gaukite pagalbos
+
+- **„Azure AI“ „Discord“ serveris**: [Prisijunkite ir gaukite ekspertų pagalbą](https://discord.com/invite/ByRwuEEgH4)
+- **MCP bendruomenė**: [Prisijunkite prie platesnių diskusijų apie MCP](https://modelcontextprotocol.io/community/communication)
+
+## Užbaikite kelionę
+
+Peržiūrėję mokomąją instrukciją, pasirinkite užduotį, kurią norėtumėte patobulinti naudodami MCP, ir nustatykite, kokių
+mažiausiai įrankių ir duomenų jai reikia. Prieš prijungdami serverį, peržiūrėkite jų teises.
+Grįžkite į [mokymo programos pradžios puslapį](../README.md) ir pakartokite temą arba
+pasidalykite tuo, ką sužinojote, su anksčiau nurodyta bendruomene.
 
 ---
 

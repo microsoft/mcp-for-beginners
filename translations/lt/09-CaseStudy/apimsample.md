@@ -1,68 +1,103 @@
-# Atvejo analizė: REST API atskleidimas API valdyme kaip MCP serveris
+# Atvejo analizė: REST API pateikimas API Management kaip MCP serverio
 
-Azure API Management yra paslauga, kuri teikia vartus virš jūsų API galinių taškų. Ji veikia taip: Azure API Management veikia kaip tarpinis serveris priešais jūsų API ir gali nuspręsti, ką daryti su gaunamais užklausomis.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Naudodami ją pridėsite daugybę funkcijų, tokių kaip:
+**Lygis:** Vidutinis. **Trukmė:** 20–40 minučių, neįskaitant paskyros konfigūravimo ir
+debesijos išteklių parengimo. Pirmiausia užbaikite [dokumentacijos atvejo analizę](./docs-mcp/README.md)
+ir peržiūrėkite [saugumo informaciją](../02-Security/README.md) Šiai nemokamai praktinei užduočiai
+užtenka toliau pateikto pavyzdinio scenarijaus; pasirenkamai darbo eigai portale
+reikia Azure prenumeratos, API Management egzemplioriaus, importuotos REST
+API, VS Code ir prieigos prie Copilot. Už Azure išteklius gali būti taikomi mokesčiai.
 
-- **Sauga**, galite naudoti viską nuo API raktų, JWT iki valdomos tapatybės.
-- **Ribojimas pagal dažnį**, puiki funkcija yra galimybė nuspręsti, kiek skambučių leidžiama per tam tikrą laiko vienetą. Tai padeda užtikrinti puikią patirtį visiems vartotojams ir, kad jūsų paslauga nebūtų perkrauta užklausų.
-- **Mastelio keitimas ir apkrovos balansavimas**. Galite nustatyti kelis galinius taškus apkrovai balansuoti ir taip pat pasirinkti, kaip „apkrovos balansuoti“.
-- **DI funkcijos kaip semantinis kešavimas**, žetonų limitas ir žetonų stebėjimas ir daugiau. Tai puikios funkcijos, kurios pagerina reagavimą ir padeda sekti savo žetonų išlaidas. [Skaitykite daugiau čia](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+API galinis punktas yra operacijos adresas. Šliuzas yra priešais
+API ir taiko užklausoms sukonfigūruotas taisykles. JSON žiniatinklio žetonas (JWT) gali pernešti
+autorizacijai naudojamas pretenzijas; dažnio ribojimas apriboja užklausų skaičių per tam tikrą laikotarpį.
 
-## Kodėl MCP + Azure API Management?
+## Mokymosi tikslai
 
-Model Context Protocol greitai tampa standartu agentinėms DI programėlėms ir būdu nuosekliai atskleisti įrankius ir duomenis. Azure API Management yra natūralus pasirinkimas, kai reikia „valdyti“ API. MCP serveriai dažnai integruojami su kitais API, kad, pavyzdžiui, išspręstų užklausas į įrankį. Todėl Azure API Management ir MCP derinys yra labai prasmingas.
+- Paaiškinti, kaip API operacija per šliuzą tampa MCP įrankiu.
+- Pasirinkti tik skaitymo operaciją ir nustatyti jai reikalingą prieigos lygį bei dažnio ribojimą.
+
+Azure API Management priešais API įdiegia šliuzą. Atsižvelgiant į jūsų
+konfigūraciją, jis gali tikrinti kredencialus, riboti užklausų dažnį ir nukreipti
+užklausas į galinius komponentus. Jis taip pat siūlo
+[DI šliuzo galimybes](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+
+## Kodėl MCP ir Azure API Management?
+
+MCP įrankis gali naudoti esamą API operaciją. API Management pateikia pasirinktas
+operacijas per MCP serverį ir taiko jūsų sukonfigūruotas šliuzo strategijas.
 
 ## Apžvalga
 
-Šiame konkrečiame pavyzdyje mokysimės atskleisti API galinius taškus kaip MCP serverį. Tai leis lengvai paversti šiuos galinius taškus agentinės programos dalimi, tuo pačiu pasinaudojant Azure API Management funkcijomis.
+Šiame atvejo tyrime nagrinėjama, kaip pasirinktas API operacijas pateikti kaip MCP įrankius.
+
+Pasirenkama darbo eiga portale atliekama pagal
+[API Management instrukcijas](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Jūsų diegimo palaikymą numatytai versijai reikia patikrinti atskirai.
+Norėdami patikrinti, ar Streamable HTTP galinis punktas palaiko MCP 2026-07-28,
+naudokite griežtą, šiuolaikinę SDK kliento programą
+duomenims perduoti `server/discover`, patikrinkite `supportedVersions`ir išbandykite
+`tools/list` bei tik skaitymo `tools/call`.
+[dokumentacijos klientas](./docs-mcp/solution/python/README.md) parodo
+aptikimo ribas; APIM diegimui taip pat reikia atskirai sukonfigūruoti autentifikavimą.
 
 ## Pagrindinės funkcijos
 
-- Jūs pasirenkate galinių taškų metodus, kuriuos norite atskleisti kaip įrankius.
-- Papildomos funkcijos priklauso nuo to, ką nustatote politikos skyriuje jūsų API. Čia parodyta, kaip pridėti ribojimą pagal dažnį.
+- Pasirinkti, kurios operacijos bus pateikiamos kaip įrankiai.
+- Sukonfigūruoti šių operacijų strategijas, pavyzdžiui, dažnio ribojimą.
 
-## Parengiamasis žingsnis: importuoti API
+## Praktikuokitės nieko neįdiegę
 
-Jei jau turite API Azure API Management, puiku, galite praleisti šį žingsnį. Jei ne, peržiūrėkite šią nuorodą, [API importavimas į Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Įsivaizduokite API su `GET /orders/{id}` ir `DELETE /orders/{id}`. Pirmajam įrankiui pasirinkite
+tik skaitymo `GET` operaciją. Užsirašykite, kokio užsakymo ID reikia,
+kokio leidimo reikia skambinančiajam ir kas turėtų nutikti, jei užsakymo
+nerandama. Dažnio ribojimas apsaugo pajėgumus, bet nesuteikia prieigos teisių;
+nepateikite naikinimo operacijos, jei nėra aiškaus verslo poreikio ir patvirtinimo.
 
-## API atskleidimas kaip MCP serveris
+## Pasirenkama: API importavimas
 
-Norėdami atskleisti API galinius taškus, atlikite šiuos veiksmus:
+Jei jūsų API Management egzemplioriuje nėra API, vadovaukitės instrukcijomis
+[Importuoti ir publikuoti galinę API](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Eikite į Azure portalą adresu <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Eikite į savo API valdymo egzempliorių.
+## Pasirenkama: API pateikimas kaip MCP serverio
+
+Norėdami pateikti API galinius punktus, atlikite šiuos veiksmus:
+
+1. Eikite į Azure Portal ir nurodytą adresą <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Eikite į savo API Management egzempliorių.
 
 1. Kairiajame meniu pasirinkite APIs > MCP Servers > + Create new MCP Server.
 
-1. Skiltyje API pasirinkite REST API, kurį atskleisite kaip MCP serverį.
+1. Lauke API pasirinkite REST API, kurią norite pateikti kaip MCP serverį.
 
-1. Pasirinkite vieną ar daugiau API operacijų, kurias norite atskleisti kaip įrankius. Galite pasirinkti visas operacijas arba tik konkrečias.
+1. Pasirinkite vieną ar daugiau API operacijų, kurias norite pateikti kaip įrankius. Galite pasirinkti visas operacijas arba tik konkrečias.
 
-    ![Select methods to expose](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+    ![Pasirinkite pateiktinus metodus](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Pasirinkite **Create**.
 
-1. Eikite į meniu opciją **APIs** ir **MCP Servers**, turėtumėte pamatyti štai ką:
+1. Eikite į meniu punktą **APIs** ir **MCP Servers**, turėtumėte matyti tai, kas parodyta toliau:
 
-    ![See the MCP Server in the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Pagrindinėje srityje peržiūrėkite MCP serverį](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP serveris sukurtas, API operacijos atskleistos kaip įrankiai. MCP serveris matomas MCP Servers skiltyje. URL stulpelis rodo MCP serverio galinį tašką, kurį galite iškviesti testavimui arba kliento programoje.
+    MCP serveris sukurtas, o API operacijos pateiktos kaip įrankiai. MCP serveris rodomas MCP Servers srityje. Stulpelyje URL pateikiamas MCP serverio galinis punktas, kurį galite iškviesti bandymams arba naudoti kliento programoje.
 
-## Pasirinktina: Politikos konfigūravimas
+## Pasirenkama: strategijų konfigūravimas
 
-Azure API Management pagrindinė sąvoka yra politikos, kur nustatote skirtingas taisykles savo galiniams taškams, pavyzdžiui ribojimą pagal dažnį ar semantinį kešavimą. Šios politikos rašomos XML formatu.
+Strategijos – tai XML taisyklės, taikomos užklausoms. Toliau pateiktame pavyzdyje skambučiai ribojami
+pagal kliento IP adresą. Dažnio ribojimas nepakeičia autentifikavimo ar autorizavimo.
 
-Štai kaip galite nustatyti politiką MCP serverio skambučių ribojimui pagal dažnį:
+Štai kaip galite nustatyti MCP serverio dažnio ribojimo strategiją:
 
-1. Portale, skiltyje APIs, pasirinkite **MCP Servers**.
+1. Portale, dalyje APIs, pasirinkite **MCP Servers**.
 
 1. Pasirinkite sukurtą MCP serverį.
 
-1. Kairiajame meniu MCP skiltyje pasirinkite **Policies**.
+1. Kairiajame meniu, dalyje MCP, pasirinkite **Policies**.
 
-1. Politikos redaktoriuje pridėkite arba redaguokite politiką, kurią norite taikyti MCP serverio įrankiams. Politikos apibrėžiamos XML formatu. Pavyzdžiui, galite pridėti politiką, ribojančią skambučius į MCP serverio įrankius (šiuo atveju 5 skambučiai per 30 sekundžių vienam kliento IP adresui). Štai XML, kuris nustatys ribojimą pagal dažnį:
+1. Strategijų rengyklėje pridėkite arba redaguokite strategijas, kurias norite taikyti MCP serverio įrankiams. Strategijos apibrėžiamos XML formatu. Pavyzdžiui, galite pridėti strategiją, kuri riboja skambučius į MCP serverio įrankius (šiame pavyzdyje – iki 5 skambučių per 30 sekundžių vienam kliento IP adresui). Toliau pateiktas XML kodas nustatys dažnio ribojimą:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Azure API Management pagrindinė sąvoka yra politikos, kur nustatote skirtingas
     />
     ```
 
-    Štai kaip atrodo politiko redaktoriaus vaizdas:
+    Toliau pateiktame paveikslėlyje parodyta strategijų rengyklė:
 
     ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Išbandykime
+## Išbandykite
 
-Įsitikinkime, kad mūsų MCP serveris veikia kaip planuota.
+Patikrinkime, ar mūsų MCP serveris veikia taip, kaip numatyta.
 
 > [!NOTE]
-> Azure API Management šiuo metu šį serverį atskleidžia per Streamable
-> HTTP `/mcp` galinį tašką. Senesnis HTTP+SSE `/sse` transportas yra nebevykdomas ir
-> turėtų būti naudojamas tik su senoviniais klientais.
+> Šiuo metu Azure API Management pateikia šį serverį per Streamable
+> HTTP `/mcp` galinį punktą. Senesnis HTTP+SSE `/sse` transportas yra nebenaudojamas ir
+> turėtų būti naudojamas tik su senais klientais.
 
-Tam naudosime Visual Studio Code ir GitHub Copilot bei jo Agent režimą. Pridėsime MCP serverį į *mcp.json*. Tai leis Visual Studio Code veikti kaip agentinis klientas, o galutiniai vartotojai galės įvesti užklausą ir bendrauti su šiuo serveriu.
+VS Code su GitHub Copilot yra pagrindinė programa; ji sukuria MCP klientą
+kiekvienam sukonfigūruotam serveriui. Norėdami nustatyti jį naudojant integruotą sąsają, naudokite **MCP: Add Server** ir įrašykite
+serverį į **Copilot Global** arba, jei siūloma, į darbo srities šakninį aplanką `.mcp.json`.
+Šiose integruotos sąsajos vietose naudojama `mcpServers` schema:
 
-Pažiūrėkime, kaip pridėti MCP serverį Visual Studio Code:
-
-1. Naudokite komandų paletę MCP: **Add Server command**.
-
-1. Kai bus paprašyta, pasirinkite serverio tipą: **HTTP (HTTP arba Server Sent Events)**.
-
-1. Įveskite Streamable HTTP URL, rodytą MCP serverio Azure API Management.
-    Pavyzdžiui:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Įveskite serverio ID pagal savo pasirinkimą. Tai nėra svarbi reikšmė, bet padės atsiminti, kas yra šis serverio egzempliorius.
-
-1. Pasirinkite, ar konfigūraciją išsaugoti jūsų darbo aplinkos nustatymuose, ar naudotojo nustatymuose.
-
-  - **Darbo aplinkos nustatymai** – serverio konfigūracija išsaugoma .vscode/mcp.json faile, kuris prieinamas tik dabartinėje darbo aplinkoje.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Vartotojo nustatymai** – serverio konfigūracija pridedama į globalų *settings.json* failą ir yra prieinama visose darbo aplinkose. Konfigūracija atrodo panašiai į žemiau pateiktą:
+Nenaudokite `.vscode/mcp.json` naujai Copilot konfigūracijai. Ši redaktoriaus valdoma rinkmena
+naudoja `servers` nebenaudojamo Local rinkinio schemą. Žr.
+[VS Code MCP konfigūravimo vadovą](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+dabartinėms vietoms ir suderinamumo informacijai.
 
-    ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Jei jūsų APIM produktui reikalingas prenumeratos raktas, sukonfigūruokite
+**Ocp-Apim-Subscription-Key**. Šis konkrečiai APIM skirtas prieigos mechanizmas nėra
+OAuth nešiklio žetonas. Pateikite raktą be `Bearer` prefikso ir nesaugokite jo bendrinamoje konfigūracijos rinkmenoje. Integruotoje konfigūracijoje galima nurodyti
+aplinkos kintamąjį:
+Aplinkos kintamasis:
 
-1. Taip pat turite pridėti konfigūraciją – antraštę, kad autentifikacija vyktų tinkamai su Azure API Management. Naudojama antraštė vadinama **Ocp-Apim-Subscription-Key**.
-
-    - Štai kaip ją pridėti nustatymuose:
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), tai sukels užklausimą įvesti API rakto vertę, kurią galite rasti Azure portale savo Azure API Management egzemplioriui.
-
-   - Norėdami vietoj to pridėti į *mcp.json*, galite pridėti taip:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Nustatykite `APIM_KEY` Copilot pagrindiniam procesui prieinamoje aplinkoje. Jei MCP diegimas apsaugotas
+OAuth, vadovaukitės
+[APIM MCP saugumo rekomendacijomis](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+ir [dabartine MCP autorizavimo specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+; prenumeratos raktas nepakeičia naudotojo autorizavimo.
+
+Susietuose APIM ekrano vaizduose rodoma ankstesnė redaktoriaus valdoma konfigūracija, todėl jie gali
+neatitikti dabartinės Copilot sąsajos. Šios pamokos metu VS Code sąsajos veiksmai ir nuotolinis galinis punktas
+nebuvo išbandyti.
 
 ### Naudokite Agent režimą
 
-Dabar mes esame pasiruošę – tiek nustatymuose, tiek *.vscode/mcp.json*. Išbandykime.
+Pridėję serverį per integruotą Copilot vietą, atidarykite Agent režimą
+ir patikrinkite, ar rodomi jo įrankiai. Dabartinė sąsaja gali skirtis nuo
+susietuose ekrano vaizduose rodomos ankstesnės konfigūravimo eigos.
 
-Turėtų būti Įrankių piktograma, kur išvardyti jūsų serverio atskleisti įrankiai:
+Turėtų būti įrankių piktograma, panaši į parodytą toliau; joje pateikiami jūsų serverio įrankiai:
 
-![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+![Serverio įrankiai](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Spustelėkite įrankių piktogramą ir turėtumėte matyti įrankių sąrašą:
+1. Spustelėkite įrankių piktogramą – turėtumėte pamatyti įrankių sąrašą, panašų į parodytą toliau:
 
-    ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+    ![Įrankiai](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Įveskite užklausą pokalbyje, kad iškviestumėte įrankį. Pavyzdžiui, jei pasirinkote įrankį užsakymo informacijai gauti, galite paklausti agento apie užsakymą. Štai pavyzdinė užklausa:
+1. Pokalbyje įveskite raginimą, kad iškviestumėte įrankį. Pavyzdžiui, jei pasirinkote įrankį, kuris pateikia informaciją apie užsakymą, galite paklausti agento apie užsakymą. Štai raginimo pavyzdys:
 
     ```text
     get information from order 2
     ```
 
-    Dabar gausite įrankių piktogramą, klausančią, ar tęsti įrankio kvietimą. Pasirinkite tęsti, ir turėtumėte pamatyti rezultatą:
+    Dabar pamatysite įrankių piktogramą su prašymu patvirtinti įrankio iškvietimą. Pasirinkite tęsti įrankio vykdymą – turėtumėte matyti tokį rezultatą:
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **ką matote aukščiau priklauso nuo to, kokius įrankius nustatėte, tačiau idėja tokia, kad gaunate tekstinį atsakymą kaip aukščiau**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Tikrinti ir šalinti triktis
+
+Tik skaitymo užsakymo įrankis turėtų pateikti atsakymą apie užsakymą, kurį skambinantysis
+turi teisę peržiūrėti, arba aiškų pranešimą apie klaidą, jei užsakymo nėra. Tikslus atsakymas
+priklauso nuo galinės sistemos; negarantuojama, kad pavyzdyje nurodytas užsakymo ID egzistuoja.
+Jei serveris nerodomas VS Code, patikrinkite URL ir konfigūraciją pagal
+[VS Code MCP konfigūravimo vadovą](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Jei užklausa atmetama, patikrinkite APIM prenumeratą ir autorizavimo strategiją;
+niekada neįklijuokite raktų į versijų valdymo sistemoje saugomas rinkmenas. Jei aptikimas nepavyksta, patikrinkite
+diegto šliuzo palaikomos protokolo versijos numerį, o ne manykite, kad HTTP
+galinis punktas yra naujausias.
+
+## Santrauka
+
+Šliuzas pateikia pasirinktas API operacijas kaip įrankius ir taiko sukonfigūruotas
+strategijas. Pasirinkimas, autorizavimas ir dažnio ribojimas yra atskiri sprendimai.
+Nebereikalingus šios praktinės užduoties išteklius pašalinkite laikydamiesi
+savo organizacijos valymo ir saugojimo strategijų.
 
 
 ## Nuorodos
 
-Štai kaip galite sužinoti daugiau:
+Daugiau informacijos rasite čia:
 
-- [Pamoka apie Azure API Management ir MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python pavyzdys: Saugaus nuotolinio MCP serverių naudojimas su Azure API Management (eksperimentinis)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Azure API Management ir MCP mokymo vadovas](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Python pavyzdys: nuotolinių MCP serverių apsauga naudojant Azure API Management (eksperimentinis)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [MCP kliento autorizacijos laboratorija](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [MCP kliento autorizavimo praktinis darbas](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Naudokite Azure API Management plėtinį VS Code API importavimui ir valdymui](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [API importavimas ir tvarkymas naudojant Azure API Management plėtinį, skirtą VS Code](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Registruokite ir raskite nuotolinius MCP serverius Azure API Centre](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Puikus repo, demonstruojantis daug DI galimybių su Azure API Management
-- [AI Gateway dirbtuvės](https://azure-samples.github.io/AI-Gateway/) Apima dirbtuves su Azure portalu, kas yra puikus būdas pradėti vertinti DI galimybes.
+- [Nuotolinių MCP serverių registravimas ir aptikimas Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [DI šliuzas](https://github.com/Azure-Samples/AI-Gateway) Puikus saugyklos projektas, kuriame parodyta daug Azure API Management DI galimybių
+- [DI šliuzo praktiniai užsiėmimai](https://azure-samples.github.io/AI-Gateway/)  Juose pateikiami praktiniai užsiėmimai naudojant Azure Portal – puikus būdas pradėti vertinti DI galimybes.
 
 ## Kas toliau
 
-- Atgal į: [Atvejų tyrimų apžvalga](./README.md)
-- Toliau: [Azure DI kelionių agentai](./travelagentsample.md)
+- Ankstesnis pasirenkamas atvejo tyrimas: [Azure DevOps ir YouTube](./UpdateADOItemsFromYT.md)
+- Kitas pasirenkamas atvejo tyrimas: [Socialinių tinklų publikavimas](./publora-social-publishing.md)
+- Grįžti į: [Atvejų analizių apžvalgą](./README.md)
 
 ---
 

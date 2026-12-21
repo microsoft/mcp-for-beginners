@@ -2,12 +2,12 @@
 
 Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et Inspector **2.17.0** en option.
-Le [répertoire de tests](../../../../11-MCPServerHandsOnLabs/solution/tests) est du code source exécutable, pas du pseudocode.
-Prévoyez 45 à 90 minutes, sans compter la configuration. Terminez
-le [développement de l’outil](../06-Tools/README.md) et la
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et Inspector en option **2.18.0**.
+Le [répertoire de test](../../../../11-MCPServerHandsOnLabs/solution/tests) est du code source exécutable, et non du pseudocode.
+Prévoyez 45 à 90 minutes, hors configuration. Terminez
+[le développement d’outils](../06-Tools/README.md) et la
 [configuration hors ligne](../solution/README.md#run-without-external-services).
-Les vérifications de la base de données et du fournisseur en direct nécessitent les services optionnels des ateliers 04
+Les vérifications de la base de données en direct et du fournisseur nécessitent les services facultatifs des laboratoires 04
 et 07 ; vous pouvez tout de même suivre le parcours hors ligne sans eux.
 
 ## Objectifs d’apprentissage
@@ -84,7 +84,6 @@ restreint avant de lancer un hôte MCP. Vérifiez indépendamment la configurati
 Utilisez des points d’arrêt dans `operation`, la transaction du dépôt et l’adaptateur du fournisseur.
 Journalisez le nom de l’outil, le résultat et la durée, pas les valeurs d’entrée ni les jetons d’accès.
 Gardez stderr visible pour l’opérateur ; n’ajoutez jamais d’appels de diagnostic `print` à la sortie stdout du serveur stdio.
-
 
 Le serveur journalise via le module `logging` de Python vers stderr. La journalisation du protocole MCP
 est obsolète depuis 2026-07-28, le programme d’exemple n’appelle donc pas l’assistant de notification de journalisation du SDK.

@@ -1,153 +1,226 @@
-## စမ်းသပ်ခြင်းနှင့် အမှားရှင်းခြင်း
+# စမ်းသပ်ခြင်းနှင့် အမှားရှာဖွေခြင်း
 
-သင်၏ MCP ဆာဗာကို စမ်းသပ်မတိုင်မှီ၊ အသုံးပြုနိုင်သောကိရိယာများနှင့် အမှားရှင်းခြင်းအတွက် အကောင်းဆုံးလေ့ကျင့်မှုများကို နားလည်ရခြင်းမှာ အရေးကြီးသည်။ ထိရောက်စွာ စမ်းသပ်ခြင်းသည် သင့်ဆာဗာသည် မျှော်မှန်းထားသလို ဆောင်ရွက်နေကြောင်း သေချာစေပြီး ပြဿနာများကို အမြန်ဆုံး ရှာဖွေကာ ဖြေရှင်းနိုင်ရန် ကူညီပေးသည်။ အောက်ပါအပိုင်းတွင် သင့် MCP လုပ်ဆောင်ချက်အား မှန်ကန်စွာ စစ်ဆေးရန် အကြံပြုထားသော နည်းလမ်းများကို ဖော်ပြထားသည်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**အဆင့်:** အလယ်အလတ်။ **စီစဉ်ချိန်ခန့်မှန်းချက်:** မတပ်ဆင်ချိန်ကို မပါဝင်ဘဲ ၄၅–၉၀ မိနစ်။
+**ကြိုတင်လိုအပ်ချက်:** [Inspector](../13-mcp-inspector/README.md) နှင့် လုံခြုံရေး
+တွင်ဖော်ပြထားသော အဆင့်ကို [သင်ယူမှုလမ်းကြောင်း](../README.md#your-learning-path).
+
+**လမ်းကြောင်း:**
+[ယခင်: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[နောက်တစ်ခု: Deployment](../09-deployment/README.md).
+
+သင်၏ MCP server ကို မစမ်းသပ်မီ၊ အမှားရှာဖွေရာတွင် အသုံးပြုနိုင်သည့် ကိရိယာများနှင့် အကောင်းဆုံးလုပ်ထုံးလုပ်နည်းများကို နားလည်ထားရန် အရေးကြီးသည်။ ထိရောက်သော စမ်းသပ်မှုသည် သင့် server ကို မျှော်မှန်းထားသည့်အတိုင်း လုပ်ဆောင်ကြောင်း သေချာစေပြီး ပြဿနာများကို လျင်မြန်စွာ ရှာဖွေဖြေရှင်းနိုင်ရန် ကူညီပေးသည်။ အောက်ပါအပိုင်းတွင် သင်၏ MCP အကောင်အထည်ဖော်မှုကို အတည်ပြုရန် အကြံပြုထားသော နည်းလမ်းများကို ဖော်ပြထားသည်။
+
+## ခြုံငုံသုံးသပ်ချက်
+
+ဤသင်ခန်းစာတွင် သင့်လျော်သော စမ်းသပ်နည်းလမ်းနှင့် ထိရောက်မှုအရှိဆုံး စမ်းသပ်ကိရိယာကို ရွေးချယ်ပုံကို ဖော်ပြထားသည်။
+
+အဆိုပါ [ပင်ထိုးထားသော upstream စစ်ဆေးမှု](../../.github/conformance/README.md) ယခုအခါ
+အခန်းကဏ္ဍနှစ်မျိုးစလုံးကို စမ်းသပ်သည်- မဖြစ်မနေလိုအပ်သော server အခြေအနေ ၃၇ ခုနှင့် Python SDK client
+အခြေအနေ ၃၂ ခု၊ အနုတ်လက္ခဏာထိန်းချုပ်မှုများနှင့် သိမ်းဆည်းထားသော wire အထောက်အထားများ ပါဝင်သည်။ အောင်မြင်သည့်
+အခြေခံအချက်အလက်ကို ထည့်သွင်းစဉ်းစားသော server အလုပ်သည် သိရှိထားသော ချို့ယွင်းချက်များကို ဆက်လက်ဖော်ပြသည်။ ၎င်းသည် သန့်ရှင်းသော
+ကိုက်ညီမှုစမ်းသပ်ချက် မဟုတ်ပါ။ client စစ်ဆေးမှုတွင် ချို့ယွင်းချက်အခြေခံအချက်အလက် မရှိဘဲ၊ မှတ်တမ်းတင်ထားသော
+ယခင် mock ခြွင်းချက်သည် ဇူလိုင်လ wire အထောက်အထား မဟုတ်ပါ။
+
+## သင်ယူမှုရည်မှန်းချက်များ
+
+ဤသင်ခန်းစာအပြီးတွင် သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်-
+
+- စမ်းသပ်ရန် နည်းလမ်းအမျိုးမျိုးကို ဖော်ပြနိုင်ခြင်း။
+- သင့်ကုဒ်ကို ထိရောက်စွာ စမ်းသပ်ရန် မတူညီသော ကိရိယာများကို အသုံးပြုနိုင်ခြင်း။
+
+
+## MCP Server များကို စမ်းသပ်ခြင်း
+
+MCP တွင် သင့် server များကို စမ်းသပ်ရန်နှင့် အမှားရှာဖွေရန် ကူညီသည့် ကိရိယာများ ပါဝင်သည်-
+
+- **MCP Inspector**: CLI ကိရိယာအဖြစ်လည်းကောင်း၊ ရုပ်ပုံမြင်ကွင်းပါ ကိရိယာအဖြစ်လည်းကောင်း လုပ်ဆောင်နိုင်သော command line ကိရိယာတစ်ခု။
+- **လက်ဖြင့် စမ်းသပ်ခြင်း**: ဝဘ်တောင်းဆိုမှုများ ပေးပို့ရန် curl ကဲ့သို့သော ကိရိယာကို အသုံးပြုနိုင်သော်လည်း HTTP ကို လုပ်ဆောင်နိုင်သည့် မည်သည့်ကိရိယာမဆို အဆင်ပြေသည်။
+- **ယူနစ်စမ်းသပ်ခြင်း**: server နှင့် client နှစ်ခုစလုံး၏ လုပ်ဆောင်ချက်များကို စမ်းသပ်ရန် မိမိနှစ်သက်သော စမ်းသပ်မှု framework ကို အသုံးပြုနိုင်သည်။
+
+### MCP Inspector ကို အသုံးပြုခြင်း
+
+Inspector ကို Node.js ဖြင့် တည်ဆောက်ထားသည်။ `npx` command သည်
+စက်တွင်းတွင် မရရှိသေးပါက package တစ်ခုကို ဒေါင်းလုဒ်လုပ်နိုင်ပြီး၊ npm သည် ဒေါင်းလုဒ်လုပ်ထားသော package ကို cache လုပ်ထားနိုင်သည်။
+
+အဆိုပါ [MCP Inspector](https://github.com/modelcontextprotocol/inspector) သည် အောက်ပါတို့ကို ကူညီပေးသည်-
+
+- **Server စွမ်းဆောင်ရည်များကို ရှာဖွေခြင်း**: ရရှိနိုင်သော resources၊ tools နှင့် prompts များကို အလိုအလျောက် ရှာဖွေသတ်မှတ်ခြင်း
+- **Tool လုပ်ဆောင်မှုကို စမ်းသပ်ခြင်း**: မတူညီသော ပါရာမီတာများကို စမ်းကြည့်ပြီး တုံ့ပြန်ချက်များကို အချိန်နှင့်တစ်ပြေးညီ ကြည့်ရှုခြင်း
+- **Server မက်တာဒေတာကို ကြည့်ရှုခြင်း**: server အချက်အလက်၊ schemas နှင့် configurations များကို စစ်ဆေးခြင်း
+
+တည်ဆောက်ပြီးသား [TypeScript first server](../01-first-server/solution/typescript/README.md)
+၎င်း၏ လမ်းညွှန်မှ အောက်ပါ command ကို လုပ်ဆောင်ပါ-
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
+```
+
+ဤ command သည် Inspector နှင့် ရွေးချယ်ထားသော စက်တွင်း server ကို စတင်ပေးသည်။ ဖော်ပြထားသော
+လင့်ခ်ကို လိုက်၍ ဝဘ်မျက်နှာပြင်သို့ သွားပါ၊ ခေတ်မီ protocol era ကို ရွေးပါ၊ ထို့နောက်
+server ၏ tools၊ resources နှင့် prompts များကို စစ်ဆေးရန် ချိတ်ဆက်ပါ။
+
+အောက်ပါပုံတွင် စက်တွင်း server ကို မချိတ်ဆက်မီ Inspector 0.10.2 ကို ပြထားသည်။
+လက်ရှိမျက်နှာပြင်နှင့် ကွဲပြားနိုင်သည်။
+
+![ချိတ်ဆက်မထားသော Node stdio server ကို ပြသထားသည့် Inspector ဗားရှင်းဟောင်း။](../../../../translated_images/my/connect.141db0b2bd05f096.webp)
+
+ဤကိရိယာကို CLI မုဒ်ဖြင့်လည်း လုပ်ဆောင်နိုင်ပြီး၊ ထိုအခါ `--cli` attribute ကို ထည့်ပေးရသည်။ အောက်တွင် server ပေါ်ရှိ tool အားလုံးကို စာရင်းပြုစုသည့် ကိရိယာကို "CLI" မုဒ်ဖြင့် လုပ်ဆောင်ပုံ ဥပမာကို ပြထားသည်-
+
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
+```
+
+သင့် npm registry က Inspector 2.18.0 ကို ရှာမတွေ့ပါက
+[source-build လုပ်ရန် ညွှန်ကြားချက်များ](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ကို အသုံးပြု၍ CLI သာပါဝင်သည့် အခြားနည်းလမ်းကို ရွေးချယ်ပါ။
+
+### လက်ဖြင့် စမ်းသပ်ခြင်း
+
+server စွမ်းဆောင်ရည်များကို စမ်းသပ်ရန် inspector ကိရိယာကို လုပ်ဆောင်ခြင်းအပြင်၊ curl ကဲ့သို့ HTTP ကို အသုံးပြုနိုင်သော client တစ်ခုကို လုပ်ဆောင်သည့် အလားတူနည်းလမ်းလည်း ရှိသည်။
+
+ခေတ်မီ HTTP တောင်းဆိုမှုများသည် တစ်ခုနှင့်တစ်ခု သီးခြားဖြစ်သည်။ စတင်ရန် handshake မရှိသလို
+protocol session ID လည်း မရှိပါ။ [အခြေခံစစ်မှန်ကြောင်းအတည်ပြုထားသော TypeScript server ကို](../11-simple-auth/code/basic/typescript/README.md)
+တွင် `http://127.0.0.1:8000/mcp`သတ်မှတ်ပြီး `MCP_TOKEN` shell နှစ်ခုစလုံးတွင် စက်တွင်းဖန်တီးထားသော
+လျှို့ဝှက်တန်ဖိုးကို အသုံးပြုပါ။ အောက်ပါ Bash ဥပမာတွင် curl ကို အသုံးပြုထားသည်။ PowerShell တွင်
+ကို အသုံးပြုပြီး `curl.exe` သက်ဆိုင်ရာ environment variable ရေးသားပုံကို အသုံးပြုပါ။
+
+```bash
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+```
+
+အောင်မြင်သော wire ရလဒ်များတွင် `resultType: "complete"`ပါဝင်သည်။ ရှာဖွေမှုနှင့် စာရင်းများတွင်လည်း
+ကဲ့သို့သော cache မက်တာဒေတာများ ပါဝင်ပြီး `ttlMs` နှင့် `cacheScope`လည်း ပါဝင်သည်။ Inspector နှင့် SDK
+အဆင်ပြေစေရန် အသုံးပြုသည့် နည်းလမ်းများသည် ဤအကွက်များကို ပုံမှန်အားဖြင့် ဖယ်ရှားပေးနိုင်သည်။
+wire contract ကို အတည်ပြုရာတွင် မူရင်းတုံ့ပြန်ချက်များကို စစ်ဆေးပါ။ မပံ့ပိုးသော revision များက error
+`-32022`ကို ပြန်ပေးသည်။ အထောက်အထားအချက်အလက် မပါလျှင် HTTP 401 ပြန်ပေးပြီး၊ လက်မခံသော Hosts နှင့် Origins များက
+403 ပြန်ပေးသည်။ ဥပမာတွင် သီးခြား GET stream မပါဝင်ပါ။
+
+အသုံးပြုပါ [အလိုအလျောက်လုပ်ဆောင်သော JS/TS protocol suite](../tests/javascript/README.md) ဤ contract များကို
+cloud အထောက်အထားအချက်အလက် မလိုဘဲ အကြိမ်ကြိမ် တူညီစွာ စစ်ဆေးရန်။
+
+### ယူနစ်စမ်းသပ်ခြင်း
+
+သင့် tools နှင့် resources များ မျှော်မှန်းထားသည့်အတိုင်း အလုပ်လုပ်ကြောင်း သေချာစေရန် ယူနစ်စမ်းသပ်မှုများ ဖန်တီးပါ။ အောက်တွင် စမ်းသပ်ကုဒ် ဥပမာအချို့ကို ဖော်ပြထားသည်။
+ထည့်သွင်းပါ [မျှဝေသုံးစွဲသော Python စမ်းသပ်မှုလိုအပ်ချက်များ](../tests/python/README.md),
+ဤဥပမာကို `test_example.py`အမည်ဖြင့် သိမ်းဆည်းပြီး တူညီသော ပတ်ဝန်းကျင်တွင် လုပ်ဆောင်ပါ-
+
+```sh
+python -m pytest -q test_example.py
+```
+
+အောင်မြင်သော လုပ်ဆောင်မှုတစ်ခုတွင် စမ်းသပ်မှုတစ်ခု အောင်မြင်ကြောင်း ဖော်ပြသည်။
+
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
+
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
+
+အထက်ပါကုဒ်သည် အောက်ပါတို့ကို လုပ်ဆောင်သည်-
+
+- လုပ်ဆောင်ချက်များအဖြစ် စမ်းသပ်မှုများ ဖန်တီးနိုင်ပြီး assert ထုတ်ပြန်ချက်များကို အသုံးပြုနိုင်စေသော pytest framework ကို အသုံးပြုသည်။
+- အောက်ပါ `add` tool ပါဝင်သော MCP server တစ်ခုကို ဖန်တီးသည်။
+- အသုံးပြုသည် `assert` အချို့သော အခြေအနေများ ပြည့်မီကြောင်း စစ်ဆေးရန် ထုတ်ပြန်ချက်။
+
+နောက်ထပ် ဥပမာများအတွက် [Python SDK ၏ list-method စမ်းသပ်မှုများ](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
+
+အထက်ပါဖိုင်ကို အသုံးပြု၍ စွမ်းဆောင်ရည်များကို မျှော်မှန်းထားသည့်အတိုင်း ဖန်တီးထားကြောင်း သေချာစေရန် ကိုယ်ပိုင် server ကို စမ်းသပ်နိုင်သည်။
+
+SDK အဓိကအားလုံးတွင် အလားတူ စမ်းသပ်မှုအပိုင်းများရှိသဖြင့် သင်ရွေးချယ်ထားသော runtime နှင့် ကိုက်ညီအောင် ပြင်ဆင်နိုင်သည်။
+
+### ကိရိယာသုံးခု၊ မေးခွန်းသုံးခု
+
+ကိရိယာတစ်ခုတွင် အောင်မြင်သည့်ရလဒ်ရခြင်းက အခြားကိရိယာ၏ မေးခွန်းကို ဖြေကြားပေးသည်ဟု မဆိုလိုပါ-
+
+| အထောက်အထား | ဖြေဆိုပေးသည့် မေးခွန်း | သက်သေမပြနိုင်သည့်အရာ |
+| --- | --- | --- |
+| Inspector 2.18.0 တွင် အောင်မြင်သော ခေါ်ဆိုမှုတစ်ခု | ဤ client သည် ဤ server ထံ ရောက်ရှိ၍ တစ်ကြိမ် ရလဒ်ရယူနိုင်သလား။ | မည်သည့် protocol revision ကို လုပ်ဆောင်ခဲ့သည်၊ သို့မဟုတ် server က မှားယွင်းသော ထည့်သွင်းချက်များကို မည်သို့ ကိုင်တွယ်သည် |
+| package ကို ပြန်လည်ရယူခြင်း | ပင်ထိုးထားသော SDK ဗားရှင်းကို တပ်ဆင်နိုင်ခဲ့သလား။ | ကုဒ်က ခေတ်မီ API ကို အသုံးပြုသည် သို့မဟုတ် ညှိနှိုင်းရယူသည်ဆိုသည်ကို `2026-07-28` |
+| upstream ကိုက်ညီမှုစမ်းသပ်မှု အခြေအနေတစ်ခု အောင်မြင်ခြင်း | server သည် အမည်သတ်မှတ်ထားသော spec လိုအပ်ချက်တစ်ခုကို ဖြည့်ဆည်းသလား။ | သင့် tools များ မှန်ကန်ကြောင်း သို့မဟုတ် သင်မလုပ်ဆောင်ခဲ့သည့် အခြေအနေများ အောင်မြင်ကြောင်း |
+
+ဤ repository သည် CI တွင် ပင်ထိုးထားသော upstream ကိုက်ညီမှုစစ်ဆေးမှုကို လုပ်ဆောင်သည်။
+[ကိုက်ညီမှုစစ်ဆေးမှု လမ်းညွှန်](../../.github/conformance/README.md) တွင် အတိအကျအသုံးပြုထားသော
+package ဗားရှင်း၊ commit နှင့် စမ်းသပ်မှုအခြေအနေများကို အမည်ဖော်ပြထားပြီး၊ အလုပ်မအောင်မြင်စေရန် ရည်ရွယ်ချက်ရှိရှိ ချို့ယွင်းအောင်ပြုလုပ်ထားသော
+server တစ်ခုလည်း ပါဝင်သည်။ ၎င်းကို သင့်ကိုယ်ပိုင် CI အတွက် နမူနာအဖြစ် အသုံးပြုပါ- suite ကို ပင်ထိုးထားပါ၊
+မည်သည့်အခြေအနေများကို လုပ်ဆောင်ခဲ့ကြောင်း မှတ်တမ်းတင်ပါ၊ အနုတ်လက္ခဏာ fixture တစ်ခုကိုလည်း ထည့်ထားပါ။
+
+## နားလည်မှုကို စစ်ဆေးပါ
+
+မမှန်ကန်သော tool argument တစ်ခုကို အဘယ်ကြောင့် စမ်းသပ်သနည်း။ မမှန်ကန်သော ထည့်သွင်းချက်က
+အောင်မြင်သည့်ရလဒ်ဟု မှားယွင်းမသတ်မှတ်ဘဲ error တစ်ခု ထုတ်ပေးကြောင်း စစ်ဆေးရန်ဖြစ်သည်။
 
 ## အနှစ်ချုပ်
 
-ဒီသင်ခန်းစာက မှန်ကန်သော စမ်းသပ်မှု နည်းလမ်းနှင့် ထိရောက်ဆုံး testing ကိရိယာကို မည်သို့ ရွေးချယ်ရမည်ကို ဖော်ပြပေးသည်။
+အပြန်အလှန် စူးစမ်းလေ့လာရန် Inspector၊ wire အသေးစိတ်များအတွက် raw HTTP နှင့်
+ထပ်ခါတလဲလဲ စစ်ဆေးရန် အလိုအလျောက်စမ်းသပ်မှုများကို အသုံးပြုပါ။
 
-## သင်ယူရမည့်ရည်မှန်းချက်များ
-
-ဒီသင်ခန်းစာ အဆုံးတွင် သင်ကြားနိုင်သောအရာများမှာ –
-
-- စမ်းသပ်ရေးအတွက် မမျိုးစုံသော နည်းလမ်းများကို ဖော်ပြနိုင်ခြင်း။
-- ကိုဒ်ကို ထိရောက်စွာ စမ်းသပ်ရန် ကိရိယာမျိုးစုံ အသုံးပြုနိုင်ခြင်း။
-
-
-## MCP ဆာဗာများကို စမ်းသပ်ခြင်း
-
-MCP သည် သင်၏ ဆာဗာများကို စမ်းသပ်ခြင်းနှင့် အမှားရှင်းခြင်းအတွက် ကိရိယာများကို ပံ့ပိုးပေးသည်။
-
-- **MCP Inspector**: CLI ကိရိယာအဖြစ်လည်းဖြစ်၊ မြင်သာသောကိရိယာအဖြစ်လည်းဖြစ် အသုံးပြုနိုင်သော command line ကိရိယာတစ်ခု။
-- **Manual testing**: curl ကဲ့သို့သော HTTP တောင်းဆိုမှု တတ်နိုင်သည့် ကိရိယာ တစ်ခုကို အသုံးပြုနိုင်သည်။
-- **Unit testing**: မိမိနှစ်သက်ရာ စမ်းသပ်ရေး framework တစ်ခုကို အသုံးပြု၍ ဆာဗာနှင့် client နှစ်ဖက်လုံး၏ လုပ်ဆောင်ချက်များကို စမ်းသပ်နိုင်သည်။
-
-### MCP Inspector အသုံးပြုခြင်း
-
-ဒီကိရိယာကို ယခင်သင်ခန်းစာများတွင် ရှင်းပြထားပါသည်၊ သို့သော် အထွေထွေအဆင့်မှာ ပြောကြမည့်အတွက် Node.js သုံးပြီး တည်ဆောက်ထားသောကိရိယာဖြစ်ပြီး `npx` executable ကို ခေါ်ပြီး သုံးနိုင်သည်။ ၎င်းသည် ကိရိယာကို ယာယီ ဒေါင်းလုတ် ဆွဲယူထည့်သွင်းကာ လိုအပ်မှု ပြီးဆုံးသည်နှင့် ရုပ်သိမ်းပါသည်။
-
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) သည် သင်ကို ကူညီပေးသည်။
-
-- **ဆာဗာ၏ စွမ်းဆောင်ရည်များ ရှာဖွေခြင်း**: ရနိုင်သော အရင်းအမြစ်များ၊ ကိရိယာများနှင့် prompts များကို အလိုအလျောက် တွေ့ရှိစေသည်။
-- **ကိရိယာ စစ်ဆေးခြင်း**: ပိုမိုကွဲပြားသော ပါရာမီတာများကို စမ်းသပ်ကြည့်နိုင်ပြီး အဖြေများကို တိုက်ရိုက် ကြည့်ရှုနိုင်သည်။
-- **ဆာဗာ Metadata ကြည့်ရှုခြင်း**: ဆာဗာအချက်အလက်၊ schemas နှင့် သတ်မှတ်ချက်များကို စုံစမ်းစစ်ဆေးနိုင်သည်။
-
-ကိရိယာရဲ့ သာမာန်အသုံးပြုမှုက ဒီလို ဖြစ်တယ်။
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
-```
-
-အထက်ပါ command သည် MCP နှင့် ၎င်း၏ မြင်သာသော အင်တာဖေ့စ်ကို စတင်ပြီး သင့် browser တွင် ဒေသခံ web interface ကို ဖွင့်ပေးသည်။ သင်သည် သက်မှတ်ထားသော MCP ဆာဗာများ၊ ၎င်းတို့ဆက်ခဲ့သည့် ကိရိယာများ၊ အရင်းအမြစ်များနှင့် prompts များကို ပြသသည့် dashboard ကို တွေ့နိုင်မည်ဖြစ်သည်။ ထိုအင်တာဖေ့စ်မှ ကိရိယာ စစ်ဆေးမှု၊ ဆာဗာ metadata စစ်ဆေးမှုနှင့် တိုက်ရိုက်မေးခွန်းဖြေပေးခြင်းတို့ကို အပြန်အလှန် ဆက်သွယ်ပြီး စမ်းသပ်နိုင်စေရန် ကူညီပေးသည်။
-
-ဒီလို ပြသနိုင်ပါတယ်။ ![Inspector](../../../../translated_images/my/connect.141db0b2bd05f096.webp)
-
-CLI မုဒ်ဖြင့်လည်း ကိရိယာကို လည်ပတ်နိုင်ပြီး `--cli` attribute ကို ထည့်ရသည်။ ဆာဗာမှ တို့ကိရိယာအားလုံး ပေါင်းထည့် ပြထားသည့် "CLI" မုဒ်အတွက် ဥပမာ အောက်ပါအတိုင်း ဖြစ်ပါသည်။
-
-```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
-```
-
-### စိတ်ကြိုက် စမ်းသပ်ခြင်း
-
-ဆာဗာစွမ်းဆောင်ရည်ကို စမ်းသပ်ရန် inspector ကိရိယာ ထည့်သုံးခြင်းမှ ပြင်ပတွင်၊ HTTP အသုံးပြုနိုင်သည့် client တစ်ခုဖြစ်သော curl ကိုလည်း အသုံးပြုနိုင်သည်။
-
-curl နှင့်တကွ MCP ဆာဗာများကို တိုက်ရိုက် HTTP တောင်းဆိုမှုဖြင့် စမ်းသပ်နိုင်သည်။
-
-```bash
-# ဥပမာ: စမ်းသပ် ဆာဗာ မီတာဒေတာ
-curl http://localhost:3000/v1/metadata
-
-# ဥပမာ: ကိရိယာ တစ်ခုကို တိုးဆွဲခြင်း
-curl -X POST http://localhost:3000/v1/tools/execute \
-  -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
-```
-
-အထက်ပါ curl အသုံးပြုမှုမှ တွေ့ရသလို၊ ကိုယ်တိုင် HTTP POST တောင်းဆိုမှုဖြင့် ကိရိယာအသုံးပြုမှုကို ကိရိယာအမည်နှင့် ပါရာမီတာတို့ ပါဝင်သော payload ဖြင့် ခေါ်နိုင်သည်။ သင့်ကိုသင့်တော်သည်ဖြစ်သော နည်းလမ်းကို အသုံးပြုပါ။ CLI ကိရိယာများမှာ တတ်မြောက်စွာအသုံးပြုရလွယ်ကူပြီး script များတွင် အသုံးပြုခြင်းလည်း CI/CD လောကတွင် အထောက်အကူပြုသည်။
-
-### Unit Testing
-
-သင့်ကိရိယာများနှင့် အရင်းအမြစ်များအတွက် unit test များ ဖန်တီးပါ၊ ၎င်းတို့သည် မျှော်မှန်းသလို လုပ်ဆောင်ကြောင်း သေချာစေသည်။ ဤမှာ စမ်းသပ်ရေး ကုဒ် ဥပမာများ ရှိသည်။
-
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# အားလုံးအတွက် async စမ်းသပ်မှုများအတွက် module ကို အမှတ်ပြုပါ
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # စမ်းသပ်မှုကိရိယာ နှစ်ခု ဖန်တီးပါ
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # cursor ပါရာမီတာမပါဘဲ စမ်းသပ်မှု (မျက်နှာမစာရ)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # cursor=None ဖြင့် စမ်းသပ်မှု
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # string အဖြစ် cursor ဖြင့် စမ်းသပ်မှု
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # ဖောင်မှန်ကန်သည့် string cursor ဖြင့် စမ်းသပ်မှု
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
-```
-
-အထက်ပါကုဒ်သည် အောက်ပါအရာများကို လုပ်ဆောင်ပါသည် –
-
-- pytest framework ကိုအသုံးပြု၍ function များအဖြစ် စမ်းသပ်မှုများ ဖန်တီးပြီး assert statement များကို သုံးသည်။
-- ကိရိယာနှစ်ခုပါသည့် MCP ဆာဗာတစ်ခုကို ဖန်တီးသည်။
-- အခြေအနေတချို့ ပြည့်မီမှုကို စစ်ဆေးရန် `assert` statement ကို အသုံးပြုသည်။
-
-[အပြည့်အစုံဖိုင်ကို ဒီမှာကြည့်ပါ](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
-
-အထက်ဖော်ပြသည့်ဖိုင်အရ သင့်အား ကိုယ်ပိုင်ဆာဗာကိုစမ်းသပ်ကာ စွမ်းဆောင်ရည်များ စိတ်တိုင်းမကျ များကို ဖန်တီးထားကြောင်း သေချာစေရန် အထောက်အကူပြုပါသည်။
-
-လူကြီးမင်းရွေးချယ်သော runtime နှင့်ကိုက်ညီအောင် အဓိက SDK များတွင် သွယ်ဝိုက်စစ်ဆေးရေး အပိုင်းများ ရှိသည်။
-
-## နမူနာများ
+## နမူနာများ 
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python) 
+- [Python Calculator](../samples/python/README.md)
 
-## အပိုဆောင်း အရင်းအမြစ်များ
+## အခြားရင်းမြစ်များ
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## နောက်ထပ်ဘာလဲ
+## နောက်တစ်ဆင့်
 
-- နောက်ထပ်: [Deployment](../09-deployment/README.md)
+- နောက်တစ်ခု: [Deployment](../09-deployment/README.md)
 
 ---
 

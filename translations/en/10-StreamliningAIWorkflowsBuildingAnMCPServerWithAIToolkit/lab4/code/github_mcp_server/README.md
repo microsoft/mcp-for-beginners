@@ -3,7 +3,7 @@
 Learn explicit authorization for Git cloning and editor launches.
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
-and optional Inspector **2.17.0**. These local teaching tools aren't an
+and optional Inspector **2.18.0**. These local teaching tools aren't an
 authenticated production service.
 
 This is the runnable companion to [Lab 4](../../README.md). The server exposes
@@ -118,10 +118,3 @@ described in the module overview.
   client URL.
 
 Return to [Lab 4](../../README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,602 +1,383 @@
-# 🌟 Lessons from Early Adopters
+# Lessons wey people learn from early adoption
 
-[![Lessons from MCP Early Adopters](../../../translated_images/pcm/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video wey dey introduce lessons from early MCP adopters](../../../translated_images/pcm/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Click di picture for top to watch video of dis lesson)_
+Use the versioned source wey dey below when the video show older SDK syntax.
 
-## 🎯 Wetin Dis Module Go Cover
+MCP dey standardize access to tools, resources, and prompts. E no dey choose
+model, enforce industry compliance, or make a tool actions safe by itself.
+This module separate **learning scenarios wey dey show examples** from **external projects wey dem don document
+external projects**, then turn the scenarios to local application wey you fit run.
 
-Dis module dey explore how real organizations and developers dey use di Model Context Protocol (MCP) to solve real issues and push innovation. Through detailed case studies, hands-on projects, and practical examples, you go see how MCP dey enable secure, scalable AI integration wey connect language models, tools, and enterprise data.
+This lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 See MCP for Work
+**Level:** Intermediate, with guidance wey beginners fit follow. **Time:** 20–40 minutes
+for the main lesson and local exercise, no include setup and downloads. The
+optional projects go take more time.
 
-You want see how dem apply these principles for production-ready tools? Check our [**10 Microsoft MCP Servers We Dey Change Developer Productivity**](microsoft-mcp-servers.md), wey show real Microsoft MCP servers wey you fit use today.
+## Before you start
 
-## Overview
+Continue from [Module 06: Community and contributions](../06-CommunityContributions/README.md).
+Review the ideas there, and sabi how host, client, server, tool, resource, and
+prompt dey work together.
+If these things no familiar to you, go back check [Core concepts](../01-CoreConcepts/README.md).
+The local exercise need Python and terminal; the
+[setup instructions](samples/python/README.md) list the versions. You no need cloud
+account or real customer data.
 
-Dis lesson dey explore how early adopters don use Model Context Protocol (MCP) take solve real-world problems and push innovation for different industries. Through detailed case studies and hands-on projects, you go see how MCP dey enable standardized, secure, and scalable AI integration—wey connect big language models, tools, and enterprise data inside one framework. You go gain practical experience design and build MCP-based solutions, learn from proven implementation patterns, and discover best practices to deploy MCP inside production environments. Di lesson also dey highlight emerging trends, future directions, and open-source resources to help you stay for forefront of MCP technology and di way e dey evolve.
+For this lesson, **fixture** na fixed test data, **model routing** mean
+choosing which model provider go handle request, and **authorization** mean
+checking whether dem allow one identity to perform action.
+An **SDK** na software development kit, while **schema** dey describe the shape of
+data, and **transport** dey carry messages between client and server.
+**JSON-RPC** na the message format wey MCP dey use for requests, responses, and
+notifications; **metadata** na extra information wey dem attach to message.
+A **cache** dey store results for short time make dem fit use am again; **tenant** na an
+organization or another separate customer.
 
-## Learning Objectives
+Follow this route: run the local client, read the three scenarios, check wetin you
+understand, then choose whether you wan explore the
+[Microsoft server guide](microsoft-mcp-servers.md). The guide na optional
+branch before you continue to [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Analyze real-world MCP implementations across different industries
-- Design and build complete MCP-based applications
-- Explore emerging trends and future directions in MCP technology
-- Apply best practices in actual development scenarios
+## Learning objectives
 
-## Real-world MCP Implementations
+By the end of this module, you go fit:
 
-### Case Study 1: Enterprise Customer Support Automation
+- Analyze requirements for customer support, healthcare, and financial integration.
+- Build and test MCP application wey get tools, resources, and prompts.
+- Separate protocol capabilities from host, provider, and authorization policy.
+- Evaluate external implementation with sources and evidence wey you fit run.
+- Design experiments for routing, prompt management, and generation wey person review.
 
-One multinational company put MCP-based solution to standardize AI interactions across their customer support systems. This one allow dem to:
+## Run the learning application
 
-- Create one united interface for plenty LLM providers
-- Manage prompt well well for all departments
-- Put strong security and compliance controls
-- Fit easily change between different AI models based on wetin dem need
+Start with the [Python sample](samples/python/README.md). E dey use the official
+`mcp==2.3.0` SDK and synthetic data only. You no need account, API key, model download,
+patient record, database, or paid resource.
 
-**Technical Implementation:**
+The [server](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) dey expose three tools wey na read-only, one resource,
+and one prompt. The [client](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) dey start that server through
+standard input and output (stdio), discover the things wey e fit do, then call each
+feature. Follow the sample README run am once, then keep the JSON output
+open as you read the scenarios below. If discovery time out, check the
+troubleshooting section for the sample and use the expected values wey dem list to follow
+the ideas as you dey investigate the error.
 
-```python
-# Python MCP server implementashen for customer support
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+One language wey you fit run dey make the subject lessons easy to compare. For other languages,
+study the working implementations inside the versioned
+[C# sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+and [Java sample](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Those na separate Module 04 artifacts, no be C#/Java implementations of
+these Module 07 scenarios.
 
-# Set up logging
-logging.basicConfig(level=logging.INFO)
+### Wetin change for the protocol
 
-async def main():
-    # Make server configuration
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Start MCP server
-    server = create_server(config)
-    
-    # Register knowledge base resources
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Register prompt templates
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Register support tools
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Run server wit HTTP transport
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+The [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+dey explain the changes wey matter for these examples. The SDK dey handle protocol
+messages so application code fit focus on the tools and data.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Modern requests dey stand by themselves; dem no need
+  `initialize`/`notifications/initialized` handshake or session for protocol level.
+- `server/discover` dey advertise supported versions and capabilities.
+- Each request dey carry protocol version and client capabilities inside `_meta`.
+  Results dey carry `resultType` to show the kind of result. For results wey fit cache,
+  `ttlMs` dey give freshness time for milliseconds and `cacheScope` dey show
+  whether dem intend the response to be public or private.
+- Resources wey no dey use JSON-RPC `-32602`; revisions wey dem no support dey use `-32022`.
+- Streamable HTTP requests need `Mcp-Method` and, where e apply, `Mcp-Name`.
+  This sample dey use stdio and **e no test HTTP headers or remote authorization**.
+- New applications no suppose adopt Roots, Sampling, or Logging wey dem don deprecate.
+  Keep calls to model providers inside the application and stdio diagnostics for stderr.
 
-**Results:** 30% reduction for model costs, 45% better response consistency, and better compliance across global operations.
+The SDK dey handle the envelopes. Python `Client(mode="2026-07-28")` by itself no be
+proof say discovery happen: that mode dey seed local discovery result. The sample
+dey send discovery to the subprocess directly and use the reply wey e validate.
+The SDK fit also support older clients; this no be example of rejecting old versions.
 
-### Case Study 2: Healthcare Diagnostic Assistant
+## Three scenarios to show how e fit work
 
-One healthcare provider build MCP infrastructure to join multiple special medical AI models together while dem make sure say sensitive patient data dey safe:
+These na **made-up training scenarios**, no be reports about named or unnamed
+customers. No measured cost reduction, clinical improvement,
+faster deployment, or compliance certification dey behind them.
 
-- Easily change between general and specialist medical models
-- Strong privacy controls and audit trails
-- Integration with existing Electronic Health Record (EHR) systems
-- Consistent prompt engineering for medical words
+### Scenario 1: Enterprise customer support
 
-**Technical Implementation:**
+**Problem:** Different support teams want answers wey dey consistent as dem dey test
+different model providers. Shared knowledge no suppose depend on model training
+data or give the model permission to update customer accounts.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Application design:** Put approved support articles behind read-only tool,
+make their revisions clear, and provide reusable review prompt. The host
+chooses the model and show the proposed response to reviewer. If dem add
+separate ticket-writing tool later, e need its own authorization and confirmation
+policy; prompt wey dey ask for approval no be enforcement method.
 
-public class DiagnosticAssistant
+**Try am:** For the client output, find `support`. The client dey call
+`lookup_support_article` with `topic="billing"`.
+The result get article `KB-DEMO-001`, its revision, fixed guidance, and
+`requires_human_review=true`. The `account_access` topic warn say make nobody ask for
+passwords or access tokens. Unknown topics dey produce clear tool errors.
+
+The `review_support_response` prompt dey include the selected article and revision.
+To retrieve prompt no mean say model don run or customer response don send. The
+`training://scenarios` resource dey describe the fixed dataset and data boundary.
+
+**Lesson:** MCP dey standardize the interface to approved context. Model routing,
+credential storage, cache separation, review enforcement, and ticket-system
+permissions remain application responsibilities. Tool annotations na hints,
+no be access controls.
+
+**Design exercise:** Suggest cache key wey get tenant, article revision,
+authorization context, and model configuration. Explain how access removal
+go make cached answers invalid. No cache customer text just because two
+requests look alike.
+
+**Measure before you claim say e improve:** Use the same synthetic questions and
+review rubric for each provider. Record answer correctness, source attribution,
+latency, tokens, and actual price inputs separately. The sample no dey make model
+calls, so e no provide evidence about model cost or response quality.
+
+### Scenario 2: Healthcare reference and human review
+
+**Problem:** Clinical team want practice how to review AI-generated summaries
+without showing patient data or mixing up reference retrieval with diagnosis.
+
+**Application design:** Start with one fixed fictional case and clear information about where e come from.
+Real deployment go need identity verification, authorization for each record,
+access to only the information wey dem need, retention rules, and audit
+events wey get proper protection. Healthcare organization must check the legal,
+clinical, and contract requirements wey apply by itself; SDK setting no fit certify
+HIPAA compliance.
+
+**Try am:** Find `healthcare` inside the client output. The client dey call
+`get_training_case` with `case_id="DEMO-001"` and e return
+fictional workflow and three review steps: confirm the fixture, compare am with
+approved source, and ask qualified clinical expert to review the interpretation.
+E no accept symptoms, history, patient ID, or any query wey person choose.
+Other case IDs and missing required arguments go fail.
+
+**Lesson:** Set the data boundary before you add electronic health record
+(EHR) connector. This example dey retrieve training reference; e no
+diagnose, recommend treatment, connect to EHR, or show say e work clinically.
+effectiveness.
+
+**Design exercise:** Draw the authorization boundary between the host, MCP
+server, and EHR store. Decide where dem go verify the requesting professional
+get access for **every request**. Describe useful audit events without putting
+patient text inside diagnostic logs.
+
+**Measure before you claim say e improve:** Use synthetic
+fixtures wey clinician approve, then check source accuracy and missing information. The example no
+prove clinical safety, real-world effectiveness, or legal compliance: dem no do
+clinical study, real deployment, or compliance assessment.
+
+### Scenario 3: Financial risk arithmetic
+
+**Problem:** Different departments need calculation wey dem fit reproduce, with clear
+inputs and formula wey person fit trace, instead of numbers from model wey nobody review.
+
+**Application design:** Keep calculations wey always give the same result inside application code.
+Expose limited inputs and structured outputs through MCP. Version the formula
+separately from the protocol and keep enough information about its source for review.
+
+**Try am:** Find `finance` inside the client output. The client dey call
+`estimate_demo_expected_loss` with these string arguments:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Results:** Better diagnostic suggestions for doctors while dem still follow all HIPAA rules and reduce context-switching between systems well.
-
-### Case Study 3: Financial Services Risk Analysis
-
-One financial company use MCP to standardize their risk analysis work for different departments:
-
-- Create one united interface for credit risk, fraud detection, and investment risk models
-- Put strong access controls and model versioning
-- Make sure say all AI recommendations dey audit-able
-- Keep data formatting consistent across different systems
-
-**Technical Implementation:**
-
-```java
-// Java MCP server wey dey do financial risk check
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Make MCP server wey get financial compliance features
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Results:** Better regulatory compliance, 40% faster model deployment cycles, and improved risk assessment consistency for departments.
-
-### Case Study 4: Microsoft Playwright MCP Server for Browser Automation
-
-Microsoft develop [Playwright MCP server](https://github.com/microsoft/playwright-mcp) to make secure, standardized browser automation through Model Context Protocol possible. Dis production-ready server allow AI agents and LLMs to interact with web browsers in controlled, auditable, and extensible way—making things like automated web testing, data extraction, and complete workflows possible.
-
-> **🎯 Production Ready Tool**
-> 
-> Dis case study show real MCP server wey you fit use today! Learn more about Playwright MCP Server and 9 other production-ready Microsoft MCP servers for our [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Key Features:**
-- Expose browser automation skills (navigation, form filling, screenshot capture, etc.) as MCP tools
-- Put strong access controls and sandboxing to stop unauthorized actions
-- Provide detailed audit logs for all browser actions
-- Support integration with Azure OpenAI and other LLM providers for agent-driven automation
-- Power GitHub Copilot's Coding Agent with web browsing skills
-
-**Technical Implementation:**
-
-```typescript
-// TypeScript: Dem dey register Playwright browser automation tools for MCP server
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Register one tool wey go fit waka go URL and carry screenshot
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Make MCP server start
-server.listen(8080);
-```
-
-**Results:**
-
-- Enable secure, programmatic browser automation for AI agents and LLMs
-- Reduce manual testing work and improve test coverage for web apps
-- Provide reusable, extensible framework for browser tool integration inside enterprise
-- Power GitHub Copilot's web browsing functions
-
-**References:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI and Automation Solutions](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Case Study 5: Azure MCP – Enterprise-Grade Model Context Protocol as a Service
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) na Microsoft managed, enterprise-grade implementation of Model Context Protocol, wey e design to provide scalable, secure, and compliant MCP server capabilities as cloud service. Azure MCP enable organizations to quickly deploy, manage, and join MCP servers with Azure AI, data, and security services, reduce operational wahala and quicken AI adoption.
-
-> **🎯 Production Ready Tool**
-> 
-> Dis na real MCP server wey you fit use today! Learn more about Microsoft Foundry MCP Server for our [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Fully managed MCP server hosting with built-in scaling, monitoring, and security
-- Native integration with Azure OpenAI, Azure AI Search, and other Azure services
-- Enterprise authentication and authorization via Microsoft Entra ID
-- Support for custom tools, prompt templates, and resource connectors
-- Comply with enterprise security and regulatory requirements
-
-**Technical Implementation:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Results:**  
-- Reduce time-to-value for enterprise AI projects by giving ready-to-use, compliant MCP server platform
-- Make integration of LLMs, tools, and enterprise data sources easy
-- Improve security, observability, and operational efficiency for MCP workloads
-- Better code quality with Azure SDK best practices and current authentication patterns
-
-**References:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure AI Services](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## Case Study 6: NLWeb 
-MCP (Model Context Protocol) na one protocol wey dey come up for Chatbots and AI assistants to interact with tools. Every NLWeb instance also na MCP server, wey support one core method, ask, wey people use to ask website question for natural language. The answer wey dem give make use of schema.org, one widely-used vocabulary for describe web data. To talk am short, MCP na NLWeb be dat same way Http be to HTML. NLWeb join protocols, Schema.org formats, and sample code to help sites quickly create these endpoints, helping both people through conversational interfaces and machines through natural agent-to-agent interaction.
-
-Two different parts dey NLWeb.
-- One protocol, wey simple well well to start with, to link up with site using natural language and one format, wey use json and schema.org for returned answer. See documentation for REST API for more details.
-- One straightforward implementation of (1) wey take use existing markup, for sites wey fit be abstracted as lists of items (products, recipes, attractions, reviews, and so on). Together with user interface widgets, sites fit easily provide conversational interfaces to their content. See documentation for Life of a chat query for how e dey work.
- 
-**References:**  
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+The demo formula na exposure multiply default probability,
+then multiply by one minus the recovery rate. The expected loss na `"12.00"` USD.
+The output dey include the input strings, `formula_version="demo-el-v1"`,
+`synthetic=true`, and limitation wey talk say this no be calibrated risk
+model or financial advice.
 
-### Case Study 7: Microsoft Foundry MCP Server – Enterprise AI Agent Integration
-
-Microsoft Foundry MCP servers show how MCP fit organize and manage AI agents and workflows inside enterprise environment. By joining MCP with Microsoft Foundry, organizations fit standardize agent interactions, use Foundry workflow management, and make sure deployments secure and scalable.
+Amounts na decimal strings from zero to `999999999.99`, with no more than two
+decimal places. Probabilities and recovery rates dey between zero and one, with
+no more than four decimal places. E go reject scientific notation, non-finite values, and
+values wey pass the allowed range. `Decimal` arithmetic dey avoid binary
+floating-point drift; the final amount dey use round-half-up to cents.
 
-> **🎯 Production Ready Tool**
-> 
-> Dis na real MCP server you fit use today! Learn more about Microsoft Foundry MCP Server for our [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Lesson:** Formula wey person fit reproduce no prove say model calibration
+fair, get regulatory approval, or fit lending or investment.
+Those things need separate evidence and proper governance.
 
-**Key Features:**
-- Full access to Azure AI ecosystem, including model catalogs and deployment management
-- Knowledge indexing with Azure AI Search for RAG applications
-- Tools for AI model evaluation and quality assurance
-- Integration with Microsoft Foundry Catalog and Labs for top research models
-- Agent management and evaluation features for production use
-
-**Results:**
-- Quick prototyping and solid monitoring of AI agent workflows
-- Smooth integration with Azure AI services for advanced use cases
-- One interface to build, deploy, and monitor agent pipelines
-- Better security, compliance, and operational efficiency for enterprises
-- Fast track AI adoption while still controlling complex agent-driven processes
+**Design exercise:** Add second formula version wey use synthetic fixtures.
+Require clear version selection and regression test cases for rounding boundaries.
+Explain how auditor fit tell formula change apart from input change.
 
-**References:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integrating Azure AI Agents with MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Measure before you claim say e improve:** Check known outputs, boundary cases,
+and how e dey reject bad inputs. The tests dey verify arithmetic and transport behavior,
+no be predictive risk accuracy, fraud detection, or regulatory compliance.
 
-### Case Study 8: Foundry MCP Playground – Experimentation and Prototyping
+## Learn from external projects wey dem don document
 
-Foundry MCP Playground na ready-to-use space for experiment with MCP servers and Microsoft Foundry integrations. Developers fit quickly prototype, test, and evaluate AI models and workflows using Microsoft Foundry Catalog and Labs resources. Dis playground reduce setup wahala, provide sample projects, and support group development, making am easy to find best practices and new scenarios with small wahala. E good for teams wey want validate ideas, share experiments, and quicken learning without complex infra. By lowering barrier, playground dey promote innovation and community contributions inside MCP and Microsoft Foundry ecosystem.
+Read the [Microsoft MCP servers guide](microsoft-mcp-servers.md) for sources,
+setup limits, and compatibility status for each server. Public repository
+or web page wey person fit open no prove `2026-07-28` wire compatibility.
 
-**References:**
+### Browser automation with Playwright MCP
 
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+The [Playwright MCP source](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+dey describe browser tools wey use structured accessibility snapshots.
+Accessibility snapshot dey represent the accessible parts of the page and
+how dem relate to each other as structured data.
+Use the publisher implementation instead of recreating am with
+made-up `createServer` API.
 
-### Case Study 9: Microsoft Learn Docs MCP Server – AI-Powered Documentation Access
+For learning experiment, use browser profile wey you separate and local page wey
+you fit throw away. First ask am to navigate and inspect, then compare any generated
+test with clear assertions. Treat page content as untrusted input.
+Browser access fit expose credentials and perform writes; MCP itself no dey
+sandbox browser or make every interaction auditable.
 
-Microsoft Learn Docs MCP Server na cloud-hosted service wey give AI assistants real-time access to official Microsoft documentation through Model Context Protocol. This production-ready server connect to comprehensive Microsoft Learn ecosystem and enable semantic search across all official Microsoft sources.
+Before you depend on Playwright MCP, check the protocol versions and
+browser behavior wey e support for the version you dey use; measure productivity effects
+separately.
 
-> **🎯 Production Ready Tool**
-> 
-> Dis na real MCP server you fit use today! Learn more about Microsoft Learn Docs MCP Server for our [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP and hosting na different matters
 
-**Key Features:**
-- Real-time access to official Microsoft documentation, Azure docs, and Microsoft 365 documentation
-- Advanced semantic search skills wey sabi context and intent
-- Always up-to-date information as Microsoft Learn content dey publish
-- Wide coverage across Microsoft Learn, Azure docs, and Microsoft 365 sources
-- Return up to 10 high-quality content chunks with article titles and URLs
+The [Azure MCP README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+dey describe tools for Azure services and separate options for remote hosting.
+Azure MCP Server no mean the same thing as managed hosting for any MCP
+applications. Use deployment templates wey dem don document if you choose to deploy;
+no runnable `mcp.microsoft.com/v1` custom resource dey inside this lesson.
 
-**Why E Important:**
-- Solve the "outdated AI knowledge" problem for Microsoft technologies
-- Make sure AI assistants get latest .NET, C#, Azure, and Microsoft 365 features
-- Provide correct, official information for accurate code generation
-- Important for developers wey dey work on fast-changing Microsoft tech
+For experiment, identify one read-only operation and the least-privilege
+role wey e need before you connect account. No enable write operations
+just to explore the catalog.
 
-**Results:**
-- Greatly improved accuracy of AI-generated code for Microsoft technologies
-- Reduce time for searching current documentation and best practices
-- Better developer productivity with context-aware document retrieval
-- Smooth fit into development workflows without leaving IDE
+Check Azure service access, deployment, identity setup, cloud
+permission boundaries, and protocol versions for your environment.
 
-**References:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Documentation](https://learn.microsoft.com/)
+### NLWeb and Foundry
+
+The [NLWeb README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+dey describe conversational website interfaces wey use structured web content and
+one MCP-facing `ask` capability. E dey present proof-of-concept implementations,
+no be general guarantee for every deployment.
+
+The [old experimental Foundry repository](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+now dey direct users go remote Foundry MCP Server preview. No follow the
+old experimental launch instructions as if na the current service.
+
+Check protocol support and readiness for production for the deployment wey you choose;
+no assume say either project don measure customer outcomes.
+
+## Hands-on projects
 
-## Hands-on Projects
+These na assignments to extend the work, no be extra samples wey dem don finish or test.
+Start locally with synthetic fixtures and mocked providers.
+
+### Project 1: Build multi-provider routing
 
-### Project 1: Build Multi-Provider MCP Server
-
-**Objective:** Build MCP server wey fit route requests to many AI model providers based on specific criteria.
-
-**Requirements:**
-
-- Support at least three different model providers (e.g., OpenAI, Anthropic, local models)
-- Put routing mechanism based on request metadata
-- Build configuration system to manage provider credentials
-- Add caching to optimize performance and reduce cost
-- Build simple dashboard to monitor usage
-
-**Implementation Steps:**
-
-1. Set up basic MCP server infrastructure
-2. Build provider adapters for each AI model service
-3. Build routing logic based on request attributes
-4. Add caching mechanisms for frequent requests
-5. Develop monitoring dashboard
-6. Test am with different request patterns
-
-**Technologies:** Choose Python (.NET/Java/Python based on your choice), Redis for caching, and simple web framework for dashboard.
-
-### Project 2: Enterprise Prompt Management System
-
-**Objective:** Build MCP-based system to manage, version, and deploy prompt templates across organization.
-
-**Requirements:**
-
-
-- Create wan centralized repository for prompt templates
-- Implement versioning and approval workflows
-- Build template testing capabilities wit sample inputs
-- Develop role-based access controls
-- Create wan API for template retrieval and deployment
-
-**Implementation Steps:**
-
-1. Design di database schema for template storage
-2. Create di core API for template CRUD operations
-3. Implement di versioning system
-4. Build di approval workflow
-5. Develop di testing framework
-6. Create wan simple web interface for management
-7. Integrate wit wan MCP server
-
-**Technologies:** Your choice of backend framework, SQL or NoSQL database, and wan frontend framework for di management interface.
-
-### Project 3: MCP-Based Content Generation Platform
-
-**Objective:** Build wan content generation platform wey leverage MCP to provide consistent results across different content types.
-
-**Requirements:**
-
-- Support multiple content formats (blog posts, social media, marketing copy)
-- Implement template-based generation wit customization options
-- Create wan content review and feedback system
-- Track content performance metrics
-- Support content versioning and iteration
-
-**Implementation Steps:**
-
-1. Set up di MCP client infrastructure
-2. Create templates for different content types
-3. Build di content generation pipeline
-4. Implement di review system
-5. Develop di metrics tracking system
-6. Create wan user interface for template management and content generation
-
-**Technologies:** Your preferred programming language, web framework, and database system.
-
-## Future Directions for MCP Technology
-
-### Emerging Trends
-
-1. **Multi-Modal MCP**
-   - Expansion of MCP to standardize interactions wit image, audio, and video models
-   - Development of cross-modal reasoning capabilities
-   - Standardized prompt formats for different modalities
-
-2. **Federated MCP Infrastructure**
-   - Distributed MCP networks wey fit share resources across organizations
-   - Standardized protocols for secure model sharing
-   - Privacy-preserving computation techniques
-
-3. **MCP Marketplaces**
-   - Ecosystems for sharing and monetizing MCP templates and plugins
-   - Quality assurance and certification processes
-   - Integration wit model marketplaces
-
-4. **MCP for Edge Computing**
-   - Adaptation of MCP standards for resource-constrained edge devices
-   - Optimized protocols for low-bandwidth environments
-   - Specialized MCP implementations for IoT ecosystems
-
-5. **Regulatory Frameworks**
-   - Development of MCP extensions for regulatory compliance
-   - Standardized audit trails and explainability interfaces
-   - Integration wit emerging AI governance frameworks
-
-### MCP Solutions from Microsoft
-
-Microsoft and Azure don develop several open-source repositories to help developers implement MCP in various scenarios:
-
-#### Microsoft Organization
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Wan Playwright MCP server for browser automation and testing
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Wan OneDrive MCP server implementation for local testing and community contribution
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb na collection of open protocols and associated open source tools. E main focus na to establish foundation layer for AI Web
-
-#### Azure-Samples Organization
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Links to samples, tools, and resources for building and integrating MCP servers on Azure using multiple languages
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Reference MCP servers wey dey demonstrate authentication with current Model Context Protocol specification
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Landing page for Remote MCP Server implementations in Azure Functions wit links to language-specific repos
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Quickstart template for building and deploying custom remote MCP servers using Azure Functions with Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Quickstart template for building and deploying custom remote MCP servers using Azure Functions with .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Quickstart template for building and deploying custom remote MCP servers using Azure Functions with TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management as AI Gateway to Remote MCP servers using Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI experiments including MCP capabilities, integrating wit Azure OpenAI and AI Foundry
-
-These repositories provide various implementations, templates, and resources for working wit Model Context Protocol across different programming languages and Azure services. Dem cover range of use cases from basic server implementations to authentication, cloud deployment, and enterprise integration scenarios.
-
-#### MCP Resources Directory
-
-Di [MCP Resources directory](https://github.com/microsoft/mcp/tree/main/Resources) wey dey di official Microsoft MCP repository dey provide curated collection of sample resources, prompt templates, and tool definitions for use wit Model Context Protocol servers. Dis directory dey designed to help developers quickly start with MCP by offering reusable building blocks and best-practice examples for:
-
-- **Prompt Templates:** Ready-to-use prompt templates for common AI tasks and scenarios, wey fit adapt for your own MCP server implementations.
-- **Tool Definitions:** Example tool schemas and metadata to standardize tool integration and invocation across different MCP servers.
-- **Resource Samples:** Example resource definitions for connecting to data sources, APIs, and external services within di MCP framework.
-- **Reference Implementations:** Practical samples wey show how to structure and organize resources, prompts, and tools in real-world MCP projects.
-
-These resources dey accelerate development, promote standardization, and help ensure best practices when building and deploying MCP-based solutions.
-
-#### MCP Resources Directory
-
-- [MCP Resources (Sample Prompts, Tools, and Resource Definitions)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Research Opportunities
-
-- Efficient prompt optimization techniques within MCP frameworks
-- Security models for multi-tenant MCP deployments
-- Performance benchmarking across different MCP implementations
-- Formal verification methods for MCP servers
-
-## Conclusion
-
-Di Model Context Protocol (MCP) dey rapidly shape di future of standardized, secure, and interoperable AI integration across industries. Through di case studies and hands-on projects for dis lesson, you don see how early adopters—including Microsoft and Azure—dey leverage MCP to solve real-world challenges, accelerate AI adoption, and ensure compliance, security, and scalability. MCP modular approach dey enable organisations to connect large language models, tools, and enterprise data in wan unified, auditable framework. As MCP dey continue to evolve, to dey stay involved wit di community, explore open-source resources, and apply best practices go be key to build robust, future-ready AI solutions.
-
-## Additional Resources
-
-- [MCP Foundry GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integrating Azure AI Agents wit MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub Repository (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources Directory (Sample Prompts, Tools, and Resource Definitions)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP Community & Documentation](https://modelcontextprotocol.io/introduction)
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP Documentation](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Security best practices
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI and Automation Solutions](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Exercises
-
-1. Analyze one of di case studies and propose alternative implementation approach.
-2. Choose one of di project ideas and create detailed technical specification.
-3. Research wan industry wey dem no cover for di case studies and outline how MCP fit address e specific challenges.
-4. Explore one of di future directions and create wan concept for new MCP extension to support am.
-
-## What's Next
-
-Explore more: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Continue to: [Module 8: Best Practices](../08-BestPractices/README.md)
+**Wetin we wan achieve:** Make one MCP interface dey, as we dey compare three model adapters.
+
+Make host-side routing policy wey get clear provider and model IDs.
+Start wit three local stubs wey dey give same result every time, then test providers wey no dey available,
+timeouts, and different response formats. No put provider credentials for
+prompts or source control. Add cache wey sabi tenant only after you don define the
+rules wey go clear am. Report routing decisions, latency, and errors without
+logging sensitive request bodies.
+
+**Evidence wey go show say e pass:** Run the same fixture set through every adapter; show
+which provider handle each request, test how timeout dey pass through, and show
+say cache entry no fit cross tenant or authorization boundaries. Dashboard
+go useful only if e show these measurements, no be savings wey person make up.
+
+### Project 2: Manage prompt versions wey dem approve
+
+**Wetin we wan achieve:** Make prompts get versions, review am, and retrieve am through one consistent API.
+
+Extend the support scenario wit prompt store wey get versions. Keep draft and
+approved versions separate, make application code enforce approval, and authorize reads
+and changes separately. Put the prompt version for evaluation records.
+For modern MCP, no make tool catalog depend on requests wey connection don make before;
+enforce access to protected data when dem dey execute am.
+
+**Evidence wey go show say e pass:** Show say change wey unauthorized no go work, and say unapproved
+version no fit serve as approved, and say person fit repeat evaluation
+against one version wey dem specify. Use local test store only.
+
+### Project 3: Generate content wit review
+
+**Wetin we wan achieve:** Build generation workflow wey get review, feedback, and provenance.
+
+Use support tool and prompt to prepare context for local model stub.
+Keep retrieved content separate from trusted instructions. Store source
+revision, model configuration, and reviewer decision alongside every draft.
+Make publishing a separate operation wey dem authorize clearly; no add real
+email, ticket, or social-media writes for this exercise.
+
+**Evidence wey go show say e pass:** Show how draft generation work, rejected and approved
+review paths, and input wey get misleading instructions wey dem hide inside.
+Measure how factual e agree wit the fixed articles, no be output fluency only.
+
+## Wetin fit come next and research
+
+Treat these as questions wey you need investigate, no be protocol guarantees wey dem don implement:
+
+- How authorization and cache freshness suppose work together across organizations?
+- Which multimodal workflows go gain from MCP resources instead of tool input?
+- How host fit compare changes to schema, permission, and version before turning on
+  upgraded server?
+- Wetin evidence suppose registry ask for besides publisher description?
+- How edge deployment suppose balance resource limits against response latency?
+
+Compare proposals wit the
+[current specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+and [extensions](https://modelcontextprotocol.io/extensions/overview).
+No describe proposed compliance extension or certification process as
+feature wey don already dey.
+
+## Check wetin you don understand
+
+1. For client output, which field show say the healthcare case na
+   fictional? Why that result no prove say e effective for clinical use?
+2. Check say `finance.expected_loss_usd` na `"12.00"`. Calculate
+   1,000 × 0.02 × (1 − 0.40) and compare am wit the result.
+3. If prompt ask for human approval, wetin else application need do
+   before e publish response?
+
+**Check:** The field wey dey inside healthcare object `synthetic` field na `true`; fixture wey dem make up
+no be clinical study. The calculation na 12 USD. Application
+must enforce review and authorization by itself: prompt text alone no
+go stop a write.
+
+## More exercises
+
+1. Change application policy for one scenario, but keep the MCP interface the same.
+   Identify which tests suppose change and which ones suppose remain the same.
+2. Write technical specification for one hands-on project, including data
+   boundaries, failure behavior, and acceptance criteria wey person fit run.
+3. Choose external server from the companion guide. Record the exact release,
+   host version, transport, discovery response, and one result from a read-only tool.
+   Record any step wey you no fit run and explain why.
+4. Propose experiment for another industry. Separate goals wey na examples from
+   measured results, and talk wetin go show say your hypothesis no correct.
+
+## Extra resources
+
+- [Official Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 lifecycle](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsoft MCP project directory](https://github.com/microsoft/mcp)
+
+## Summary and wetin to do next
+
+The sample use MCP to show synthetic references and arithmetic wey dey give the same result
+every time. Application still dey handle permissions, review, and any model
+calls. Source descriptions of external servers no prove say dem compatible
+or safe.
+
+If you like, explore the [Microsoft server guide](microsoft-mcp-servers.md), or
+continue the guided journey go [Module 10: Build MCP workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

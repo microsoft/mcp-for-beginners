@@ -1,786 +1,861 @@
-# MCP Kernbegreber: Mestring af Model Context Protocol for AI-integration
+# MCP's grundbegreber: hosts, klienter og servere
 
-[![MCP Core Concepts](../../../translated_images/da/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Forrige:** [Introduktion til MCP](../00-Introduction/README.md) ·
+**Næste:** [Revisionen fra 2026-07-28](./mcp-2026-07-28.md)
 
-_(Klik på billedet ovenfor for at se videoen til denne lektion)_
+Denne lektion tager udgangspunkt i [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) er en kraftfuld, standardiseret ramme, som optimerer kommunikationen mellem store sprogmodeller (LLM’er) og eksterne værktøjer, applikationer og datakilder. 
-Denne guide vil føre dig igennem MCP's kernbegreber. Du vil lære om dens klient-server-arkitektur, væsentlige komponenter, kommunikationsmekanismer og bedste praksis for implementering.
+[![MCP's grundbegreber](../../../translated_images/da/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Brugerkontrol og samtykke**: Værter bør tydeligt vise, hvilke data og værktøjer en
-  server eksponerer, lade brugere afvise handlinger, og opnå eksplicit bekræftelse
-  for følsomme eller betydningsfulde handlinger. MCP kræver ikke en bekræftelsesdialog
-  før hvert værktøjskald.
+Vælg billedet ovenfor for at se den valgfrie video til lektionen. Den kan vise en
+ældre protokolrevision; brug denne lektion som grundlag for den aktuelle anmodningsmodel.
 
-- **Databeskyttelse**: Brugerdata må kun deles med eksplicit samtykke og skal beskyttes med robuste adgangskontroller gennem hele interaktionsforløbet. Implementeringer skal forhindre uautoriseret dataoverførsel og opretholde strenge privatlivsgrænser.
+Model [Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+giver en standardiseret måde, hvorpå programmer kan oprette forbindelse til eksterne værktøjer og
+data. En stor sprogmodel (LLM) kan foreslå brugen af et værktøj, men
+programmet bestemmer, om anmodningen skal sendes, og hvad der skal deles.
 
-- **Sikker udførelse af værktøjer**: Værter bør gøre værktøjskald synlige og lade
-  en person kunne afvise dem. Følsomme operationer bør vise værktøjets input
-  og effekt før udførelse med sikkerhedsgrænser, der forhindrer utilsigtede
-  eller ondsindede handlinger.
+**Forudsætning:** Læs [introduktionen](../00-Introduction/README.md). Intet
+programmeringsmiljø, ingen konto eller tidligere erfaring med MCP er nødvendig for den
+begrebsmæssige øvelse.
 
-- **Transport­sikkerhed**: Fjernforbindelser bør bruge HTTPS og MCP's autorisationsmodel.
-  Lokale stdio-servere er afhængige af procesisolation, betroet konfiguration
-  og sikker håndtering af arvede legitimationsoplysninger.
+**Anslået tid:** 20–40 minutter, eksklusive opsætning og downloads. Læs
+arkitekturen, serverprimitiverne, informationsflowet og de vigtigste pointer, og
+gennemfør derefter øvelsen. Protokoldetaljer og sprogspecifik kode er
+valgfrit referencemateriale; vend tilbage til dem efter den første serverlektion.
 
-#### Implementeringsretningslinjer:
+## Begreber, du bør kende
 
-- **Adgangs­styring**: Implementer detaljerede rettighedssystemer, der tillader brugere at kontrollere, hvilke servere, værktøjer og ressourcer der er tilgængelige
-- **Autentifikation og autorisation**: Brug sikre autentifikationsmetoder (OAuth, API-nøgler) med korrekt token­håndtering og udløb  
-- **Inputvalidering**: Valider alle parametre og data input i henhold til definerede skemaer for at forhindre injektionsangreb
-- **Revisionslogning**: Vedligehold omfattende logs over alle operationer til sikkerhedsovervågning og overholdelse
+- **Protokol:** aftalte regler for udveksling af meddelelser.
+- **Host:** det program, du bruger. Dets **klient** sender MCP-meddelelser til en
+  **server**, et program, der stiller funktioner til rådighed.
+- **Transport:** hvordan meddelelser sendes. Standard input/output (stdio) forbinder
+  lokale processer; Streamable HTTP sender meddelelser via HTTP.
+- **JSON-RPC:** et format til anmodninger og svar skrevet i JSON. Et
+  **skema** beskriver dataenes struktur og begrænsninger, f.eks. for værktøjsinput.
+- **Funktion:** en understøttet funktionalitet. **Opdagelse** lader en klient finde ud af, hvad en
+  server understøtter; en **URI** er en identifikator for en ressource.
+- **Anmodning med flere rundrejser (MRTR):** en anmodning, hvor serveren returnerer et
+  resultat, der kræver input, hvorefter klienten kan prøve igen med det ønskede input.
 
-## Oversigt
+## Vigtige læringsmål
 
-Denne lektion undersøger den grundlæggende arkitektur og de komponenter, som udgør Model Context Protocol (MCP) økosystemet. Du vil lære om klient-server-arkitekturen, nøglekomponenterne og kommunikationsmekanismerne, der driver MCP-interaktionerne.
+Når du er færdig med denne lektion, kan du:
 
-## Centrale læringsmål
+- Forstå MCP's klient-server-arkitektur.
+- Identificere roller og ansvar for Hosts, Clients og Servers.
+- Analysere de centrale funktioner, der gør MCP til et fleksibelt integrationslag.
+- Forstå informationsflowet i MCP-økosystemet.
+- Beskrive en sikker værktøjsanmodning og teste din forståelse med et eksempel.
 
-Når du har gennemført denne lektion, vil du:
+## MCP-arkitektur: et nærmere kig
 
-- Forstå MCP’s klient-server-arkitektur.
-- Identificere roller og ansvar for værter, klienter og servere.
-- Analysere kernefunktioner, der gør MCP til et fleksibelt integrationslag.
-- Lære hvordan information flyder inden for MCP-økosystemet.
-- Få praktisk indsigt gennem kodeeksempler i .NET, Java, Python og JavaScript.
+MCP-økosystemet bygger på en klient-server-model. Denne modulære struktur gør det muligt for AI-programmer effektivt at interagere med værktøjer, databaser, API'er og kontekstuelle ressourcer. Lad os gennemgå arkitekturens centrale komponenter.
 
-## MCP Arkitektur: Et dybere kig
-
-MCP-økosystemet er bygget på en klient-server-model. Denne modulære struktur muliggør effektiv interaktion mellem AI-applikationer og værktøjer, databaser, API’er og kontekstuelle ressourcer. Lad os bryde denne arkitektur ned i dens kernekomponenter.
-
-I sin kerne følger MCP en klient-server-arkitektur, hvor en vært kan forbinde til flere servere:
+Grundlæggende følger MCP en klient-server-arkitektur, hvor et host-program kan oprette forbindelse til flere servere:
 
 ```mermaid
 flowchart LR
-    subgraph "Din computer"
-        Host["Vært med MCP (Visual Studio, VS Code, IDE'er, Værktøjer)"]
-        S1["MCP Server A"]
-        S2["MCP Server B"]
-        S3["MCP Server C"]
-        Host <-->|"MCP Protokol"| S1
-        Host <-->|"MCP Protokol"| S2
-        Host <-->|"MCP Protokol"| S3
-        S1 <--> D1[("Lokal\Data Kilde A")]
-        S2 <--> D2[("Lokal\Data Kilde B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Web API'er"| D3[("Fjern\Services")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP Værter**: Programmer som VSCode, Claude Desktop, IDE’er eller AI-værktøjer, der ønsker at tilgå data gennem MCP
-- **MCP Klienter**: Protokolkomponenter, som opretholder et logisk forhold
-  med en server; MCP `2026-07-28` forespørgsler afhænger ikke af én vedvarende
+- **MCP-hosts**: Programmer som VSCode, Claude Desktop, IDE'er eller AI-værktøjer, der vil have adgang til data via MCP
+- **MCP-klienter**: Protokolkomponenter, der opretholder én logisk relation
+  til en server; MCP `2026-07-28` anmodninger er ikke afhængige af én vedvarende
   forbindelse eller session
-- **MCP Servere**: Letvægtsprogrammer, der hver især eksponerer specifikke funktionaliteter gennem den standardiserede Model Context Protocol
-- **Lokale datakilder**: Din computers filer, databaser og tjenester, som MCP-servere kan få sikker adgang til
-- **Fjern­tjenester**: Eksterne systemer tilgængelige over internettet, som MCP-servere kan forbinde til via API’er.
+- **MCP-servere**: Lette programmer, der hver især stiller bestemte funktioner til rådighed via den standardiserede Model Context Protocol
+- **Lokale datakilder**: Filer, databaser og tjenester på din computer, som MCP-servere kan få sikker adgang til
+- **Eksterne tjenester**: Eksterne systemer på internettet, som MCP-servere kan oprette forbindelse til via API'er.
 
-MCP-protokollen er en standard i udvikling, der bruger datobaseret versionsnummerering
-(YYYY-MM-DD format). Den nuværende protokolversion er **2026-07-28**. Se
-[2026-07-28 protokolspecifikation](https://modelcontextprotocol.io/specification/2026-07-28/).
+MCP-specifikationen er en standard under udvikling, der bruger datobaseret versionsnummerering i
+(formatet ÅÅÅÅ-MM-DD). Den aktuelle stabile protokolversion er **2026-07-28**
+(kontrolleret den 3. december 2026). Se
+[protokolspecifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Nuværende udgivelse:** MCP `2026-07-28` gør protokollen stateless på
-> transportlaget ved at fjerne `initialize` håndtrykket og protokolniveau-
-> sessions-ID’er. Den formaliserer også en Extensions-ramme og afvikler
+> **Aktuel udgave:** MCP `2026-07-28` gør protokollen tilstandsløs på
+> transportlaget ved at fjerne `initialize` håndtrykket og sessions-id'er på protokolniveau. Den formaliserer også en udvidelsesramme og udfaser
 > Roots, Sampling og Logging til fordel for nyere mønstre. Se
-> [Hvad er ændret i MCP: 2026-07-28 specifikationen](./mcp-2026-07-28.md)
-> for en fuldstændig gennemgang og migrationsvejledning. Eksempler, som eksplicit
-> sigter mod `2025-11-25`, bevares som ældre kompatibilitetslektioner.
+> for
+> [Hvad er ændret i MCP: Specifikationen 2026-07-28](./mcp-2026-07-28.md)
+> en forklaring og vejledning til migrering. De valgfrie kodeeksempler nedenfor
+> målretter `2026-07-28`; lektionen om udgivelsen angiver sammenligningen med den historiske version.
 
-### 1. Værter
+### 1. Hosts
 
-I Model Context Protocol (MCP) er **værter** AI-applikationer, som fungerer som den primære grænseflade, hvorigennem brugere interagerer med protokollen. Værter koordinerer og administrerer forbindelser til flere MCP-servere ved at oprette dedikerede MCP-klienter til hver serverforbindelse. Eksempler på værter inkluderer:
+I Model Context Protocol (MCP), **er Hosts** AI-programmer, der fungerer som den primære grænseflade, hvorigennem brugerne interagerer med protokollen. Hosts koordinerer flere MCP-servere via dedikerede klienter, med én logisk klientrelation pr. server. Eksempler på Hosts omfatter:
 
-- **AI-applikationer**: Claude Desktop, Visual Studio Code, Claude Code
-- **Udviklingsmiljøer**: IDE’er og kodeeditorer med MCP-integration  
-- **Specialbyggede applikationer**: Formålsbyggede AI-agenter og -værktøjer
+- **AI-programmer**: Claude Desktop, Visual Studio Code, Claude Code
+- **Udviklingsmiljøer**: IDE'er og kodeeditorer med MCP-integration  
+- **Brugerdefinerede programmer**: Formålsbyggede AI-agenter og værktøjer
 
-**Værter** er applikationer, der koordinerer AI-modelinteraktioner. De:
+**Hosts** er programmer, der koordinerer interaktioner med AI-modeller. De:
 
-- **Orkestrerer AI-modeller**: Udfører eller interagerer med LLM’er for at generere svar og koordinere AI-arbejdsgange
-- **Administrerer klientforhold**: Opretter og administrerer én MCP-klient for hver MCP-
-  server, som værten bruger
-- **Styrer brugergrænsefladen**: Håndterer samtaleforløb, brugerinteraktioner og præsentation af svar  
-- **Håndhæver sikkerhed**: Kontrollerer tilladelser, sikkerhedsbegrænsninger og autentifikation
-- **Håndterer brugersamtykke**: Administrerer brugerens godkendelse til datadeling og udførelse af værktøjer
-
+- **Orkestrerer AI-modeller**: Kører LLM'er eller interagerer med dem for at generere svar og koordinere AI-arbejdsforløb
+- **Administrerer klientrelationer**: Opretter og administrerer én MCP-klient for hver MCP
+  server, som hosten bruger
+- **Styrer brugergrænsefladen**: Håndterer samtaleflow, brugerinteraktioner og præsentation af svar  
+- **Håndhæver sikkerhed**: Styrer tilladelser, sikkerhedsbegrænsninger og godkendelse
+- **Håndterer brugersamtykke**: Administrerer brugerens godkendelse af datadeling og værktøjskørsel
 
 ### 2. Klienter
 
-**Klienter** er protokolkomponenter, der oprettes af en vært til særlige MCP-
-servere. Dette er et logisk ét-til-ét-forhold, ikke et krav om en
-vedvarende netværksforbindelse. I MCP `2026-07-28` er hver forespørgsel
+**Klienter** er protokolkomponenter, som en host opretter til bestemte MCP
+servere. Dette er en logisk en-til-en-relation, ikke et krav om en
+vedvarende netværksforbindelse. I MCP `2026-07-28`er hver anmodning
 selvstændig og kan håndteres af enhver serverinstans.
 
-**Klienter** er forbindelseskomponenter inden for værtens applikation. De:
+**Klienter** er forbindelseskomponenter i host-programmet. De:
 
-- **Protokolkommunikation**: Sender JSON-RPC 2.0-forespørgsler til servere med prompts og instruktioner
-- **Kapabilitetsopdagelse**: Bruger `server/discover` til at lære en servers understøttede
-  protokolversioner, kapabiliteter og udvidelser at kende
-- **Værktøjsudførelse**: Administrerer udførelsesanmodninger af værktøjer fra modeller og behandler svar
-- **Opdateringer i realtid**: Håndterer meddelelser og opdateringer i realtid fra servere
-- **Svarbehandling**: Behandler og formaterer serversvar til visning for brugere
+- **Protokolkommunikation**: Sender JSON-RPC 2.0-anmodninger, f.eks. `tools/call`, `resources/read`og `prompts/get`; en brugers chatbesked er ikke i sig selv en MCP-anmodning
+- **Opdagelse af funktioner**: Bruger `server/discover` til at finde ud af, hvilke
+  protokolversioner, funktioner og udvidelser serveren understøtter
+- **Værktøjskørsel**: Sender værktøjskald, som hosten har godkendt, og returnerer resultaterne til hosten
+- **Opdateringer i realtid**: Tilvælger understøttede ændringsnotifikationer med `subscriptions/listen`
+- **Behandling af svar**: Afkoder protokolresultater; hosten bestemmer, hvad der når frem til modellen og brugergrænsefladen
 
 ### 3. Servere
 
-**Servere** er programmer, der leverer kontekst, værktøjer og funktionaliteter til MCP-klienter. De kan køre lokalt (samme maskine som værten) eller fjernstyret (på eksterne platforme) og er ansvarlige for at håndtere klientforespørgsler og give strukturerede svar. Servere eksponerer specifikke funktionaliteter gennem den standardiserede Model Context Protocol.
+**Servere** er programmer, der leverer kontekst, værktøjer og funktioner til MCP-klienter. De kan køre lokalt (på samme maskine som hosten) eller eksternt (på eksterne platforme), og de har ansvaret for at håndtere klientanmodninger og levere strukturerede svar. Servere stiller bestemte funktioner til rådighed via den standardiserede Model Context Protocol.
 
-**Servere** er tjenester, som leverer kontekst og funktionaliteter. De:
+**Servere** er tjenester, der leverer kontekst og funktioner. De:
 
+- **Registrering af funktioner**: Registrerer og stiller tilgængelige primitiver til rådighed (ressourcer, prompts, værktøjer) for klienter
+- **Behandling af anmodninger**: Modtager og udfører værktøjskald samt ressource- og promptanmodninger fra klienter
+- **Levering af kontekst**: Leverer kontekstuelle oplysninger og data, der forbedrer modellens svar
+- **Tilstandsstyring**: Vedligeholder programtilstand med eksplicitte handles, der sendes
+  i anmodninger, når det er nødvendigt; MCP `2026-07-28` har ingen sessioner på protokolniveau
+- **Notifikationer i realtid**: Sender kun ændringsnotifikationer til klienter, der har tilvalgt dem via `subscriptions/listen`; anmodningsrelateret fremdrift forbliver i svarstrømmen for den oprindelige anmodning
 
-- **Funktionsregistrering**: Registrer og eksponer tilgængelige primitiveteter (ressourcer, promptskabeloner, værktøjer) til klienter
-- **Anmodningsbehandling**: Modtag og udfør værktøjsopkald, ressourceanmodninger og promptanmodninger fra klienter
-- **Konteksttilvejebringelse**: Giv kontekstuel information og data til at forbedre modelresponser
-- **Tilstandsstyring**: Oprethold applikationstilstand med eksplicitte håndtag videregivet
-  i anmodninger efter behov; MCP `2026-07-28` har ingen sessions på protokolniveau
-- **Realtidsnotifikationer**: Send notifikationer om kapabilitetsændringer og opdateringer til tilsluttede klienter
-
-Servere kan udvikles af alle for at udvide modelkapabiliteter med specialiseret funktionalitet, og de understøtter både lokale og fjern-implementeringsscenarier.
+Alle kan udvikle servere for at udvide modellernes funktioner med specialiseret funktionalitet, og serverne understøtter både lokal og ekstern implementering.
 
 ### 4. Serverprimitiver
 
-Servere i Model Context Protocol (MCP) leverer tre kerne-**primitiver**, som definerer de grundlæggende byggesten for rige interaktioner mellem klienter, værter og sprogmodeller. Disse primitiveteter specificerer typerne af kontekstuel information og handlinger, der er tilgængelige gennem protokollen.
+Servere i Model Context Protocol (MCP) stiller tre centrale **primitiver** til rådighed, som definerer de grundlæggende byggesten for avancerede interaktioner mellem klienter, hosts og sprogmodeller. Disse primitiver angiver, hvilke typer kontekstuelle oplysninger og handlinger der er tilgængelige via protokollen.
 
-MCP-servere kan eksponere enhver kombination af følgende tre kerneprimitiver:
+MCP-servere kan stille en vilkårlig kombination af følgende tre centrale primitiver til rådighed:
 
 #### Ressourcer
 
-**Ressourcer** er datakilder, som leverer kontekstuel information til AI-applikationer. De repræsenterer statisk eller dynamisk indhold, der kan forbedre modellens forståelse og beslutningstagning:
+**Ressourcer** er datakilder, der leverer kontekstuelle oplysninger til AI-programmer. De repræsenterer statisk eller dynamisk indhold, som kan forbedre modellens forståelse og beslutningstagning:
 
-- **Kontekstuelle Data**: Struktureret information og kontekst til AI-modellens forbrug
-- **Vidensbaser**: Dokumentarkiver, artikler, manualer og forskningspapirer
-- **Lokale Datakilder**: Filer, databaser og lokal systeminformation  
-- **Eksterne Data**: API-svar, webtjenester og fjernsystemdata
-- **Dynamisk Indhold**: Realtidsdata, der opdateres baseret på eksterne forhold
+- **Kontekstuelle data**: Strukturerede oplysninger og kontekst til brug for AI-modeller
+- **Vidensbaser**: Dokumentarkiver, artikler, manualer og forskningsartikler
+- **Lokale datakilder**: Filer, databaser og oplysninger om det lokale system  
+- **Eksterne data**: API-svar, webtjenester og data fra fjernsystemer
+- **Dynamisk indhold**: Data i realtid, der opdateres på baggrund af eksterne forhold
 
-Ressourcer identificeres ved URI'er og understøtter opdagelse via `resources/list` og hentning via `resources/read` metoder:
+Ressourcer identificeres med URI'er og understøtter opdagelse via `resources/list` og hentning via `resources/read` metoder:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Prompter
+Disse URI'er er illustrative identifikatorer, ikke anmodninger om adgang til de pågældende systemer.
+Parameteriserede ressourcer annonceres via `resources/templates/list`.
+Hosten vælger, hvilket ressourceindhold der skal medtages i modellens kontekst.
 
-**Prompter** er genanvendelige skabeloner, der hjælper med at strukturere interaktioner med sprogmodeller. De giver standardiserede interaktionsmønstre og skabelonbaserede arbejdsflows:
+#### Prompts
 
-- **Skabelonbaserede Interaktioner**: Forudstrukturerede beskeder og samtalestartere
-- **Arbejdsflowskabeloner**: Standardiserede sekvenser til almindelige opgaver og interaktioner
-- **Few-shot Eksempler**: Eksempelbaserede skabeloner til modelinstruktion
-- **Systemprompter**: Grundlæggende prompter, der definerer modeladfærd og kontekst
-- **Dynamiske Skabeloner**: Parameteriserede prompter, som tilpasses specifikke kontekster
+**Prompts** er genbrugelige skabeloner, der hjælper med at strukturere interaktioner med sprogmodeller. De leverer standardiserede interaktionsmønstre og skabelonbaserede arbejdsgange:
 
-Prompter understøtter variabelsubstitution og kan opdages via `prompts/list` og hentes med `prompts/get`:
+- **Skabelonbaserede interaktioner**: Forhåndsstrukturerede beskeder og samtalestartere
+- **Arbejdsgangsskabeloner**: Standardiserede sekvenser til almindelige opgaver og interaktioner
+- **Eksempler med få eksempler**: Eksempelbaserede skabeloner til instruktion af modeller
+- **Instruktioner valgt af hosten**: Skabeloner, som hosten kan medtage i modellens kontekst; de giver ikke serveren mulighed for at tilsidesætte hostens systeminstruktioner
+- **Dynamiske skabeloner**: Parameteriserede prompts, der tilpasses bestemte kontekster
+
+Prompts understøtter substitution af variabler og kan findes via `prompts/list` og hentes med `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Dette er illustrativ skabelontekst, ikke en MCP-meddelelse på ledningen eller en påkrævet
+interpolationssyntaks. Serveren implementerer argumentudskiftning; brugeren
+vælger typisk en prompt via hosten.
+
 #### Værktøjer
 
-**Værktøjer** er eksekverbare funktioner, som AI-modeller kan kalde for at udføre specifikke handlinger. De repræsenterer "udsagnsordene" i MCP-økosystemet, hvilket gør det muligt for modeller at interagere med eksterne systemer:
+**Værktøjer** er funktioner, som kan køres, og som en model kan foreslå at bruge. Hosten anvender politik- og samtykketjek, hvorefter dens MCP-klient sender kaldet til serveren. Værktøjer udgør MCP-økosystemets "udsagnsord":
 
-- **Eksekverbare Funktioner**: Diskrete operationer, som modeller kan kalde med specifikke parametre
-- **Integration med Eksterne Systemer**: API-kald, databaseforespørgsler, filoperationer, beregninger
-- **Unik Identitet**: Hvert værktøj har et særskilt navn, beskrivelse og parameterskema
-- **Struktureret I/O**: Værktøjer accepterer validerede parametre og returnerer strukturerede, typede responser
-- **Handlingskapabiliteter**: Gør det muligt for modeller at udføre handlinger i den virkelige verden og hente live data
+- **Funktioner, der kan køres**: Afgrænsede handlinger, som modeller kan kalde med bestemte parametre
+- **Integration med eksterne systemer**: API-kald, databaseforespørgsler, filhandlinger og beregninger
+- **Unik identitet**: Hvert værktøj har et særskilt navn, en beskrivelse og et parameterskema
+- **Struktureret I/O**: Værktøjer modtager validerede parametre og returnerer strukturerede svar med typer
+- **Handlingsfunktioner**: Gør det muligt for modeller at udføre handlinger i den virkelige verden og hente aktuelle data
 
-Værktøjer defineres med JSON Schema til parameter-validering og opdages gennem `tools/list` og eksekveres via `tools/call`. Værktøjer kan også inkludere **ikoner** som yderligere metadata for bedre UI-præsentation.
+Værktøjer defineres med JSON Schema til parametervalidering og findes via `tools/list` og udføres via `tools/call`. Værktøjer kan også indeholde **ikoner** som yderligere metadata, der giver en bedre præsentation i brugergrænsefladen.
 
-**Værktøjansmærkninger**: Værktøjer understøtter adfærds-annoteringer (f.eks. `readOnlyHint`, `destructiveHint`), som beskriver, om et værktøj er skrivebeskyttet eller destruktivt, hvilket hjælper klienter med at træffe informerede beslutninger om værktøjsudførelse.
+**Værktøjsannoteringer**: Værktøjer understøtter adfærdsannoteringer (f.eks. `readOnlyHint`, `destructiveHint`) der beskriver den tilsigtede adfærd. Disse er upålidelige tip, ikke tilladelser eller bevis på sikkerhed.
 
-Eksempel på værktøjsdefinition:
+Denne begrebsmæssige værktøjsdefinition er protokoldata, ikke et SDK-registreringskald:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Udfør søgning og returner strukturerede resultater
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
+
+Serveren validerer argumenter og anvender standardværdier for udeladte argumenter i sin
+implementering; en JSON Schema- `default` annotering udfylder ikke værdier.
+Når du tilpasser MCP-værktøjer til en modeludbyder, skal du bevare hele
+`inputSchema`, inklusive `$defs`, referencer og kompositionsnøgleord. Du må ikke
+rekonstruere det ud fra kun `properties` og `required`. Hvis udbyderen ikke
+understøtter en skemafunktion, skal du oplyse om begrænsningen i stedet for lydløst at fjerne
+begrænsninger. Bevar validering på serversiden, også når hosten validerer.
+Se de endelige [regler for værktøjsskemaer](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
 ## Klientprimitiver
 
-I Model Context Protocol (MCP) kan **klienter** eksponere primitiveteter, som tillader servere at anmode om yderligere kapabiliteter fra værtens applikation. Disse klient-side primitiveteter muliggør rigere, mere interaktive server-implementeringer, der kan få adgang til AI-modelkapabiliteter og brugerinteraktioner.
+I Model Context Protocol (MCP), **kan klienter** stille primitiver til rådighed, som gør det muligt for servere at anmode om yderligere funktioner fra host-programmet. Disse klientprimitiver giver mulighed for mere avancerede og interaktive serverimplementeringer, der kan tilgå AI-modellers funktioner og brugerinteraktioner.
 
 ### Sampling
 
-> **Udfaset i MCP `2026-07-28`:** Sampling forbliver tilgængelig af
-> kompatibilitetsårsager, men nye implementeringer bør integrere direkte med en LLM-
-> udbyder-API. Det er berettiget til fjernelse i den første specifikationsrevision,
-> der udgives den 28. juli 2027 eller senere. Se
+> **Udfaset i MCP `2026-07-28`:** Sampling er fortsat tilgængelig af hensyn til
+> kompatibilitet, men nye implementeringer bør integrere direkte med et API fra en LLM-
+> udbyder. Funktionen kan blive fjernet i den første specifikationsrevision, der
+> udgives den 28. juli 2027 eller senere. Se
 > [Hvad er ændret i MCP: Specifikationen 2026-07-28](./mcp-2026-07-28.md).
 
-**Sampling** gør det muligt for servere at anmode om sprogmodel-kompletteringer fra klientens AI-applikation. Denne primitiv tillader servere at få adgang til LLM-kapabiliteter uden at indlejre deres egne model-afhængigheder:
+**Sampling** giver servere mulighed for at anmode om fuldførelser fra sprogmodeller i klientens AI-program. Dette primitiv giver servere adgang til LLM-funktioner uden at indbygge deres egne modelafhængigheder:
 
-- **Modeluafhængig Adgang**: Servere kan anmode om kompletteringer uden at inkludere LLM SDK'er eller styre modeladgang
-- **Server-Initiativ AI**: Gør det muligt for servere selvstændigt at generere indhold ved hjælp af klientens AI-model
-- **Rekursive LLM-Interaktioner**: Understøtter komplekse scenarier, hvor servere behøver AI-assistance til behandling
-- **Dynamisk Indholdsgenerering**: Tillader servere at skabe kontekstuelle responser ved hjælp af værtens model
-- **Værktøjskaldsunderstøttelse**: Servere kan inkludere `tools` og `toolChoice` parametre for at gøre det muligt for klientens model at kalde værktøjer under sampling
+- **Modeluafhængig adgang**: Servere kan anmode om fuldførelser uden at inkludere LLM-SDK'er eller administrere modeladgang
+- **AI knyttet til en anmodning**: En server kan anmode om en fuldførelse, mens den håndterer en understøttet klientanmodning, underlagt hostens politik
+- **Rekursive LLM-interaktioner**: Understøtter komplekse scenarier, hvor servere har brug for AI-hjælp til behandling
+- **Dynamisk indholdsgenerering**: Gør det muligt for servere at oprette kontekstuelle svar ved hjælp af hostens model
+- **Understøttelse af værktøjskald**: Servere kan inkludere `tools` og `toolChoice` parametre, så klientens model kan kalde værktøjer under sampling
 
-Sampling bruger metoden `sampling/createMessage`, hvor servere anmoder om en
-komplettering fra klienter.
+I denne revision indlejrer sampling af hensyn til kompatibilitet `sampling/createMessage` i
+en `InputRequiredResult`; det er ikke et selvstændigt RPC-kald fra server til klient.
 
 ### Roots
 
-> **Udfaset i MCP `2026-07-28`:** Roots forbliver tilgængelige af
-> kompatibilitetsårsager, men nye implementeringer bør videregive kataloger eller filer
-> via værktøjsparametre, ressource-URI'er, eller serverkonfiguration. Roots er berettiget
-> til fjernelse i den første specifikationsrevision udgivet den 28.
-> juli 2027 eller senere. Se
-> [Hvad er ændret i MCP: Specifikationen 2026-07-28](./mcp-2026-07-28.md).
+> **Udfaset i MCP `2026-07-28`:** Roots er fortsat tilgængelige af hensyn til
+> kompatibilitet, men nye implementeringer bør videregive mapper eller filer via
+> værktøjsparametre, ressource-URI'er eller serverkonfiguration. Roots er berettiget
+> til fjernelse i den første specifikationsrevision, der udgives den 28. juli
+> 2027 eller senere. Se
+> [Hvad er ændret i MCP: Specifikationen fra 2026-07-28](./mcp-2026-07-28.md).
 
-**Roots** giver en standardiseret måde for klienter at identificere filsystem-
-placeringer, som er relevante for servere:
+**Roots** giver klienter en standardiseret måde at identificere filsystemets
+placeringer, der er relevante for servere:
 
-- **Filsystemhints**: Identificer kataloger og filer, der er relevante for anmodningen
-- **Separate Godkendelser**: Giver ikke adgang eller håndhæver en sikkerhedsgrænse
-- **Per-anmodnings Kapabilitet**: Klienter annoncerer Roots-understøttelse i anmodningsmetadata
-- **URI-baseret Identifikation**: Roots bruger `file://` URI'er til at identificere tilgængelige kataloger og filer
+- **Filsystemhint**: Identificerer mapper og filer, der er relevante for anmodningen
+- **Adskilt autorisation**: Giver ikke adgang eller håndhæver en sikkerhedsgrænse
+- **Mulighed pr. anmodning**: Klienter annoncerer understøttelse af Roots i metadata for anmodningen
+- **URI-baseret identifikation**: Roots bruger `file://` URI'er til at identificere tilgængelige mapper og filer
 
-I MCP `2026-07-28` anmoder en server om `roots/list` gennem en
-`InputRequiredResult` mens den behandler en understøttet klientanmodning. Klienten
-returnerer roots, når den prøver den oprindelige anmodning igen.
+I MCP `2026-07-28`, anmoder en server om `roots/list` via en
+`InputRequiredResult` under behandling af en understøttet klientanmodning. Klienten
+returnerer roots, når den forsøger den oprindelige anmodning igen.
 
-### Elicitation  
+### Elicitering
 
-**Elicitation** gør det muligt for servere at anmode om yderligere information eller bekræftelse fra brugere gennem klientgrænsefladen:
+**Elicitering** giver servere mulighed for at anmode om yderligere oplysninger eller bekræftelse fra brugere via klientgrænsefladen:
 
-- **Brugerinputanmodninger**: Servere kan bede om yderligere information, når det er nødvendigt for værktøjsudførelse
-- **Bekræftelsesdialoger**: Anmod om brugerens godkendelse til følsomme eller indflydelsesrige operationer
-- **Interaktive Arbejdsflows**: Gør det muligt for servere at skabe trin-for-trin brugerinteraktioner
-- **Dynamisk Parameterindsamling**: Indsaml manglende eller valgfrie parametre under værktøjsudførelse
+- **Anmodninger om brugerinput**: Servere kan anmode om yderligere oplysninger, når det er nødvendigt for udførelsen af et værktøj
+- **Bekræftelsesdialoger**: Anmoder om brugerens godkendelse af følsomme handlinger eller handlinger med stor indvirkning
+- **Interaktive arbejdsgange**: Giver servere mulighed for at oprette trinvise brugerinteraktioner
+- **Dynamisk indsamling af parametre**: Indsamler manglende eller valgfrie parametre under udførelsen af et værktøj
 
-Elicitation bruger metoden `elicitation/create` inde i en
-`InputRequiredResult` til at indsamle brugerinput gennem klientgrænsefladen.
+Elicitering bruger metoden `elicitation/create` i en
+`InputRequiredResult` til at indsamle brugerinput via klientens grænseflade.
+Værten skal annoncere den relevante eliciteringsfunktion. Den kan afvise
+eller annullere, og serveren må ikke gå ud fra, at der foretages et nyt forsøg. Elicitering via formularer
+må ikke indsamle adgangskoder, tokens eller andre følsomme legitimationsoplysninger.
 
+**Elicitering i URL-tilstand**: Servere kan anmode om en webinteraktion uden for systemet.
+Værten viser destinationen, så brugeren kan gennemgå den; gennemførelse af interaktionen
+er ikke i sig selv en tilladelse til at udføre en urelateret værktøjshandling. I denne
+revision får klienten kendskab til resultatet ved at forsøge den oprindelige anmodning igen, ikke
+via `notifications/elicitation/complete`.
 
-**URL-tilstandsudløsning**: Servere kan også anmode om URL-baserede brugerinteraktioner, hvilket gør det muligt for servere at dirigere brugere til eksterne websider til godkendelse, bekræftelse eller dataindtastning.
+### Logføring
 
-### Logning
-
-> **Forældet i MCP `2026-07-28`:** Logning forbliver tilgængelig for
+> **Forældet i MCP `2026-07-28`:** Logføring er fortsat tilgængelig af hensyn til
 > kompatibilitet, men nye implementeringer bør bruge `stderr` med stdio og
-> OpenTelemetry til struktureret observerbarhed. Logning er egnet til fjernelse
-> i den første specifikationsrevision, der udgives på eller efter den 28. juli 2027. Se
-> [Hvad er ændret i MCP: Specifikationen 2026-07-28](./mcp-2026-07-28.md).
+> OpenTelemetry til struktureret observerbarhed. Logføring er berettiget til fjernelse
+> i den første specifikationsrevision, der udgives den 28. juli 2027 eller senere. Se
+> [Hvad er ændret i MCP: Specifikationen fra 2026-07-28](./mcp-2026-07-28.md).
 
-**Logning** tillader servere at sende strukturerede logmeddelelser til klienter til fejlfinding, overvågning og operationel synlighed:
+**Logføring** giver servere mulighed for at sende strukturerede logmeddelelser til klienter med henblik på fejlfinding, overvågning og driftsmæssigt overblik:
 
-- **Fejlfindingsstøtte**: Muliggør, at servere kan levere detaljerede kørelogs til fejlsøgning
-- **Operationel overvågning**: Sender statusopdateringer og ydeevnemålinger til klienter
-- **Fejlrapportering**: Giver detaljeret fejlsammenhæng og diagnostisk information
-- **Revisionsspor**: Opretter omfattende logs over serveroperationer og beslutninger
+- **Fejlfindingsunderstøttelse**: Giver servere mulighed for at levere detaljerede udførelseslogge til fejlfinding
+- **Driftsovervågning**: Sender statusopdateringer og ydeevnemålinger til klienter
+- **Fejlrapportering**: Leverer detaljeret fejlkontekst og diagnostiske oplysninger
+- **Revisionsspor**: Opretter omfattende logge over serverhandlinger og beslutninger
 
-Logningsmeddelelser sendes til klienter for at give gennemsigtighed i serveroperationer og lette fejlfinding.
+Kompatibilitetslogføring kræver `io.modelcontextprotocol/logLevel` i
+den oprindelige anmodnings `_meta`; uden dette må serveren ikke udsende
+`notifications/message`. `logging/setLevel` blev fjernet. Skriv aldrig diagnostiske
+logge til en stdio-servers stdout, som er forbeholdt protokolmeddelelser.
 
 ## Informationsflow i MCP
 
-Model Context Protocol (MCP) definerer en struktureret informationsstrøm mellem værter, klienter, servere og modeller. Forståelse af denne strøm hjælper med at afklare, hvordan brugerforespørgsler behandles, og hvordan eksterne værktøjer og data integreres i modelrespons.
+Model Context Protocol (MCP) definerer et struktureret informationsflow mellem værter, klienter, servere og modeller. En forståelse af dette flow bidrager til at tydeliggøre, hvordan brugeranmodninger behandles, og hvordan eksterne værktøjer og data integreres i modellens svar.
 
-- **Værten initierer forbindelse**  
-  Værtsprogrammet (såsom et IDE eller chat-interface) etablerer en forbindelse til en MCP-server, typisk via STDIO, WebSocket eller en anden understøttet transport.
+- **Værten opretter en klient**
+  Værten opretter en protokolklient til en server ved hjælp af stdio eller Streamable HTTP, de to standardtransportmekanismer. Brugerdefinerede transportmekanismer kræver en udtrykkelig aftale; WebSocket er ikke en standardtransportmekanisme i MCP.
 
-- **Forhandling af muligheder**  
-  Klienten (indlejret i værten) og serveren udveksler information om deres understøttede funktioner, værktøjer, ressourcer og protokolversioner. Dette sikrer, at begge sider forstår, hvilke kapaciteter der er tilgængelige under sessionen.
+- **Versions- og funktionsopdagelse**
+  Klienten kan kalde `server/discover` for at finde ud af, hvilke versioner og funktioner serveren understøtter. Hver anmodning indeholder sin version og klientens funktioner i `_meta`; ingen initialiseringshåndtrykning opretter en session.
 
-- **Brugerforespørgsel**  
-  Brugeren interagerer med værten (fx indtaster en prompt eller kommando). Værten indsamler denne input og sender den videre til klienten til behandling.
+- **Brugeranmodning**  
+  Brugeren interagerer med værten (f.eks. ved at indtaste en prompt eller kommando). Værten koordinerer modelsamtalen; MCP-klienten erstatter ikke værten og kalder ikke modellen på dens vegne.
 
-- **Brug af ressourcer eller værktøjer**  
-  - Klienten kan anmode om yderligere kontekst eller ressourcer fra serveren (såsom filer, databaseposter eller vidensbaseartikler) for at berige modellens forståelse.
-  - Hvis modellen afgør, at et værktøj er nødvendigt (f.eks. til at hente data, udføre en beregning eller kalde en API), sender klienten en værktøjskaldsanmodning til serveren, hvor værktøjets navn og parametre specificeres.
+- **Brug af ressource eller værktøj**  
+  - Klienten kan anmode serveren om yderligere kontekst eller ressourcer (såsom filer, databaseposter eller artikler fra en vidensbase) for at udvide modellens forståelse.
+  - Hvis modellen foreslår et værktøj (f.eks. til at hente data eller udføre en beregning), kontrollerer værten tilladelser og eventuel påkrævet godkendelse, før dens klient sender navnet og argumenterne til serveren.
 
 - **Serverudførelse**  
-  Serveren modtager ressource- eller værktøjsanmodningen, udfører de nødvendige operationer (såsom at køre en funktion, forespørge en database eller hente en fil) og returnerer resultaterne til klienten i et struktureret format.
+  Serveren modtager ressource- eller værktøjsanmodningen, udfører de nødvendige handlinger (såsom at køre en funktion, forespørge en database eller hente en fil), og returnerer resultaterne til klienten i et struktureret format.
 
-- **Responsgenerering**  
-  Klienten integrerer serverens svar (ressourcedata, værktøjsoutput osv.) i den igangværende modelinteraktion. Modellen bruger denne information til at generere et omfattende og kontekstuelt relevant svar.
+- **Generering af svar**  
+  Klienten returnerer protokolresultatet til værten. Værten behandler serverindhold som ikke-betroede data og beslutter, hvad der skal medtages i modelinteraktionen.
 
-- **Resultatpræsentation**  
-  Værten modtager den endelige output fra klienten og præsenterer den for brugeren, ofte inklusive både modellens genererede tekst og eventuelle resultater fra værktøjsudførelser eller ressourcelookups.
+- **Præsentation af resultat**  
+  Værten præsenterer modellens svar og relevante værktøjs- eller ressourceresultater for brugeren. MCP standardiserer ikke API'et til modeludbyderen eller værtens brugergrænseflade.
 
-Denne strøm gør det muligt for MCP at understøtte avancerede, interaktive og kontekstbevidste AI-applikationer ved problemfrit at forbinde modeller med eksterne værktøjer og datakilder.
+Dette flow gør det muligt for MCP at understøtte avancerede, interaktive og kontekstbevidste AI-applikationer ved problemfrit at forbinde modeller med eksterne værktøjer og datakilder.
 
-## Protokolarkitektur & Lag
+## Protokolarkitektur og lag
 
 MCP består af to adskilte arkitekturlag, der arbejder sammen om at levere en komplet kommunikationsramme:
 
 ### Datalag
 
-**Datalaget** implementerer den centrale MCP-protokol ved brug af **JSON-RPC 2.0** som fundament. Dette lag definerer beskedstruktur, semantik og interaktionsmønstre:
+Det **datalag** implementerer den centrale MCP-protokol ved hjælp af **JSON-RPC 2.0** som grundlag. Dette lag definerer meddelelsesstrukturen, semantikken og interaktionsmønstrene:
 
-#### Kernekomponenter:
+#### Centrale komponenter
 
-- **JSON-RPC 2.0 Protokol**: Al kommunikation bruger standardiseret JSON-RPC 2.0 beskedformat til metodekald, svar og notifikationer
-- **Livscyklusstyring**: Håndterer forbindelsesinitiering, forhandling af kapaciteter og sessionsafslutning mellem klienter og servere
-- **Serverprimitiver**: Muliggør for servere at tilbyde kernefunktionalitet gennem værktøjer, ressourcer og prompts
-- **Klientprimitiver**: Muliggør for servere at anmode om prøvetagning fra LLM’er, udløse brugerinput og sende logmeddelelser
-- **Realtime Notifikationer**: Understøtter asynkrone notifikationer for dynamiske opdateringer uden polling
+- **JSON-RPC 2.0-protokol**: Al kommunikation bruger et standardiseret JSON-RPC 2.0-meddelelsesformat til metodekald, svar og notifikationer
+- **Versionering og opdagelse**: Angiver protokolversion og klientfunktioner pr. anmodning; `server/discover` eksponerer serverunderstøttelse
+- **Serverprimitiver**: Gør det muligt for servere at levere kernefunktionalitet via værktøjer, ressourcer og prompts
+- **Klientinput**: Bruger MRTR til brugerelicitering (anmodning om yderligere input); Sampling og Roots er fortsat forældede kompatibilitetsfunktioner
+- **Notifikationer**: Adskiller tilmeldinger til ændringsabonnementer fra anmodningsrelateret fremdrift
 
-#### Nøglefunktioner:
+#### Nøglefunktioner
 
-- **Forhandling af protokolversion**: Bruger datobaseret versionering (ÅÅÅÅ-MM-DD) for at sikre kompatibilitet
-- **Kapacitetsopdagelse**: Klienter og servere udveksler understøttede funktionsoplysninger under initialisering
-- **Stateful Sessions**: Vedligeholder forbindelsesstatus på tværs af flere interaktioner for kontekstkontinuitet
+- **Forhandling af protokolversion**: Bruger datobaseret versionering (YYYY-MM-DD) for at sikre kompatibilitet
+- **Funktionsopdagelse**: Klienter kan finde serverfunktioner og angive deres egne i hver anmodning
+- **Eksplicit applikationstilstand**: Tilstand adresseres via almindelige argumenter, såsom et serveroprettet kurvhåndtag, ikke via skjulte protokolsessioner; et håndtag erstatter aldrig autorisation
 
 ### Transportlag
 
-Transportlaget styrer kommunikationskanaler, beskedindpakning og autentificering mellem MCP-deltagere:
+Det **transportlaget** håndterer kommunikationskanaler, meddelelsesindramning og autentificering mellem MCP-deltagere:
 
-#### Understøttede transportmekanismer:
+#### Understøttede transportmekanismer
 
 1. **STDIO-transport**:
-   - Bruger standard input/output strømme til direkte proceskommunikation
-   - Optimal til lokale processer på samme maskine uden netværksoverhead
-   - Almindeligt anvendt til lokale MCP-serverimplementeringer
+   - Bruger linjeskiftadskilt JSON-RPC på standardinput/og -output til direkte kommunikation mellem processer
+   - Velegnet til lokale processer på samme maskine uden en HTTP-lytter
+   - Bruges almindeligvis til lokale MCP-serverimplementeringer
 
-2. **Streambar HTTP-transport**:
-   - Bruger HTTP POST til klient-til-server-meddelelser  
-   - Valgfri Server-Sent Events (SSE) til server-til-klient streaming
-   - Muliggør fjernserverkommunikation på tværs af netværk
-   - Understøtter standard HTTP-autentificering (bærer-token, API-nøgler, brugerdefinerede headers)
-   - MCP anbefaler OAuth til sikker token-baseret autentificering
+2. **Streamable HTTP-transport**:
+   - Bruger HTTP POST til meddelelser fra klient til server  
+   - Returnerer enten JSON eller forespørgselsspecifikke Server-Sent Events (SSE) svar, en strøm af hændelser over HTTP; HTTP-klienter skal understøtte begge dele
+   - Muliggør kommunikation med fjernservere på tværs af netværk
+   - Bruger MCP's OAuth-autoriseringsspecifikation til beskyttede fjernservere
+   - Har ingen selvstændig GET-hændelsesstrøm; ændringer, man har tilmeldt sig, bruger en `subscriptions/listen` POST-svarstrøm
 
-#### Transportabstraktion:
+#### Transportabstraktion
 
-Transportlaget abstraherer kommunikationsdetaljer fra datalaget, hvilket muliggør samme JSON-RPC 2.0 beskedformat på tværs af alle transportmekanismer. Denne abstraktion tillader applikationer at skifte mellem lokale og fjernservere problemfrit.
+Transportlaget abstraherer kommunikationsdetaljerne fra datalaget, så det samme JSON-RPC 2.0-meddelelsesformat kan bruges på tværs af alle transportmekanismer. Denne abstraktion gør det muligt for applikationer problemfrit at skifte mellem lokale og eksterne servere.
 
-### Sikkerhedsovervejelser
+### Sikkerhedshensyn
 
-MCP-implementeringer skal overholde flere kritiske sikkerhedsprincipper for at sikre sikre, pålidelige og trygge interaktioner på tværs af alle protokoloperationer:
+MCP-implementeringer skal overholde flere kritiske sikkerhedsprincipper for at sikre trygge, pålidelige og sikre interaktioner på tværs af alle protokolhandlinger:
 
-- **Brugeraccept og kontrol**: Brugere skal give eksplicit samtykke, før data tilgås eller operationer udføres. De bør have klar kontrol over, hvilke data der deles, og hvilke handlinger der autoriseres, understøttet af intuitive brugerflader til gennemgang og godkendelse af aktiviteter.
+- **Brugersamtykke og -kontrol**: Brugere skal give udtrykkeligt samtykke, før der tilgås data eller udføres handlinger. De bør have tydelig kontrol over, hvilke data der deles, og hvilke handlinger der godkendes, understøttet af intuitive brugergrænseflader til gennemgang og godkendelse af aktiviteter.
 
-- **Databeskyttelse**: Brugerdata bør kun deles med eksplicit samtykke og skal beskyttes med passende adgangskontroller. MCP-implementeringer skal beskytte mod uautoriseret datapassage og sikre, at privatliv overholdes i alle interaktioner.
+- **Databeskyttelse**: Brugerdata bør kun eksponeres med udtrykkeligt samtykke og skal beskyttes med passende adgangskontroller. MCP-implementeringer skal beskytte mod uautoriseret dataoverførsel og sikre, at privatlivets fred bevares gennem alle interaktioner.
 
-- **Værktøjssikkerhed**: Før ethvert værktøj påkaldes, kræves eksplicit brugeraccept. Brugere bør have en klar forståelse af hvert værktøjs funktionalitet, og robuste sikkerhedsgrænser skal håndhæves for at forhindre utilsigtet eller usikker eksekvering af værktøjer.
+- **Værktøjssikkerhed**: Gør tilgængelige værktøjer og deres kald synlige, lad brugerne afvise dem, og bekræft følsomme handlinger eller handlinger med store konsekvenser. MCP kræver ikke en separat bekræftelsesdialog for hvert kald. Autorisation på serversiden er stadig påkrævet, selv hvis en vært har godkendt kaldet.
 
-Ved at følge disse sikkerhedsprincipper sikrer MCP, at brugerens tillid, privatliv og sikkerhed opretholdes på tværs af alle protokolinteraktioner, samtidig med at kraftfulde AI-integrationer muliggøres.
+Dette er implementeringsansvar, ikke garantier, der alene følger af
+brugen af MCP. For HTTP skal `Origin`valideres, lokale udviklingslyttere bindes til
+loopback, og beskyttede anmodninger autentificeres. Se
+[kravene til transportsikkerhed](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Kodeeksempler: Centrale komponenter
+## Kodeeksempler: nøglekomponenter
 
-Nedenfor findes kodeeksempler i flere populære programmeringssprog, der illustrerer, hvordan man implementerer centrale MCP-serverkomponenter og værktøjer.
+Disse komplette stdio-servere eksponerer et `add` værktøj. Aritmetik gør eksemplet
+deterministisk: Der kræves ingen vejr-API, legitimationsoplysninger eller konto hos en modeludbyder.
+Hvert SDK håndterer indramning, opdagelse, metadata pr. anmodning og resultatomslag.
+Brug en klient konfigureret til MCP `2026-07-28`, ikke en klient, der kun understøtter `initialize`.
+Dette er referenceimplementeringer, ikke forudsætninger for den konceptuelle
+øvelse. Kør
+[lektionen om den første server](../03-GettingStarted/01-first-server/README.md) i stedet for at få en vejledt opsætning;
+den indeholder miljøet og testarbejdsgangen.
 
-### .NET-eksempel: Oprettelse af en enkel MCP-server med værktøjer
+### .NET: attributter og afhængighedsinjektion
 
-Her er et praktisk .NET-kodeeksempel, der demonstrerer, hvordan man implementerer en enkel MCP-server med brugerdefinerede værktøjer. Dette eksempel viser, hvordan man definerer og registrerer værktøjer, håndterer anmodninger og forbinder serveren ved hjælp af Model Context Protocol.
+Opret et konsolprojekt med .NET SDK 10, og tilføj de fastlåste pakker:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Erstat `Program.cs` med:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Java-eksempel: MCP-serverkomponenter
+Byg med `dotnet build`. Konfigurer din MCP-klient til at starte `dotnet` med
+den kompilerede `ConceptsServer.dll` sti som argument. Brug den kompilerede DLL
+i stedet for `dotnet run` så byggeoutput ikke kan forstyrre stdout.
+Attributter beskriver værktøjet; .NET's generiske vært registrerer det og styrer
+lukning af serverprocessen. Denne .NET-hostingabstraktion er ikke AI-værten,
+der blev beskrevet tidligere i lektionen.
+Den eksplicitte protokolversion afviser ældre initialisering.
 
-Dette eksempel demonstrerer samme MCP-server og værktøjsregistrering som .NET-eksemplet ovenfor, men implementeret i Java.
+Kilder: [C# SDK v2.4.0-lynstart](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+og [protokolversionsindstilling](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: moderne serverfunktioner
+
+Java-SDK'et opdeler den moderne protokol i
+`io.modelcontextprotocol.modern`. En værktøjsfunktion indeholder både en listehandling
+og et navneopslag; transporten betjener protokollen uden et initialiserings
+håndtryk.
+
+Opret en tom projektmappe med JDK 25 og Maven, og placer denne
+`pom.xml` i den:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Opret `src/main/java` mapperne i projektet, og gem derefter dette som
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Opret en MCP-server
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Registrer et vejrværktøj
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Hent vejrdata (forenklet)
-                WeatherData data = getWeatherData(location);
-                
-                // Returner formateret svar
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Forbind serveren ved at bruge stdio-transport
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Hold serveren kørende indtil processen afsluttes
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Implementeringen ville kalde en vejr-API
-        // Forenklet til eksemplificeringsformål
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Python-eksempel: Opbygning af en MCP-server
+Byg klassen, og kopiér dens runtime-afhængigheder:
 
-Dette eksempel bruger fastmcp, så sørg for at installere det først:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Kodeeksempel:
+
+Konfigurer klienten til at starte `java` med argumenterne `-cp`,
+`target/classes;target/dependency/*`og `AddServer`, med projektets
+mappe som arbejdsmappe. På Linux og macOS skal du bruge `:` i stedet for
+`;` som klassestiseparator. Funktionen validerer argumenter, før
+handleren køres. Hold processen i gang med `start().block()` indtil stdin lukkes.
+
+Brug
+[Java-løsningen med den første server](../03-GettingStarted/01-first-server/solution/java/README.md).
+Kilder: [moderne stdio-serverfixture](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+og [valideret værktøjsfunktion](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: typeannoteringer og dekoratorer
+
+Brug Python 3.13.17 og den officielle `mcp` pakke, ikke den separate
+tredjeparts `fastmcp` pakke:
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Kør installationskommandoen med en nyere pip-version, der understøtter `--python`, eller
+aktivér `.venv` og kør `python -m pip install "mcp==2.3.0"`.
+Gem dette som `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Opret en FastMCP-server
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Alternativ tilgang ved hjælp af en klasse
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Registrer klasseværktøjer
-weather_tools = WeatherTools()
-
-# Start serveren
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### JavaScript-eksempel: Oprettelse af en MCP-server
+Konfigurer klienten til at starte den virtuelle omgivelses Python-fortolker
+med den absolutte `server.py` sti. Typeannoteringer genererer argumentskemaet;
+dekoratoren registrerer funktionen. Denne server understøtter moderne anmodninger;
+SDK'et understøtter også ældre klienter, så konfigurer klienten eksplicit til
+`2026-07-28` når du gennemgår denne lektion.
 
-Dette eksempel viser MCP-serveroprettelse i JavaScript og hvordan man registrerer to vejrudsigtsrelaterede værktøjer.
+Kilde: [minimal server i Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+og [serverimplementering](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: skemaer og en serverfabrik
+
+Brug Node.js 26.14.0. Installer den modulære server
+pakke og Zod i en tom mappe:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Gem dette som `server.mjs` (filtypen `.mjs` muliggør ES-moduler):
 
 ```javascript
-// Brug af den officielle Model Context Protocol SDK
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Til parameter validering
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Opret en MCP-server
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Definer et vejrværktøj
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Dette ville normalt kalde en vejr-API
-    // Forenklet til demonstration
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Definer et prognoseværktøj
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Dette ville normalt kalde en vejr-API
-    // Forenklet til demonstration
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Hjælpefunktioner
-async function getWeatherData(location) {
-  // Simuler API-opkald
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simuler API-opkald
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Forbind serveren ved hjælp af stdio-transport
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Dette JavaScript-eksempel demonstrerer, hvordan man opretter en MCP-server ved hjælp af Model Context Protocol SDK. Det viser, hvordan man registrerer to værktøjer navngivet `weatherTool` og `forecastTool` og gør dem tilgængelige for MCP-klienter via `StdioServerTransport`.
+Konfigurer klienten til at starte `node` med den absolutte `server.mjs` sti.
+`registerTool` knytter et valideret skema til dets implementering.
+`serveStdio` vælger moderne serveradfærd; direkte tilslutning af en server til
+`StdioServerTransport` er den ældre metode i dette SDK, selv hvis en version er
+konfigureret. `legacy: "reject"` forhindrer utilsigtet tilbagefald.
+
+Kilder: [registreringseksempler for TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+og [moderne stdio-indgangspunkt](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Prøv den samme handling på tværs af sprog
+
+Hvis du allerede har konfigureret en moderne klient, skal du sende `server/discover`, derefter `tools/list`, og kalde `add`
+med `{"a": 2, "b": 3}`. Resultatet bør repræsentere `5`. SDK'erne kan indpakke et
+primitivt resultat anderledes, så undersøg `content` og, hvis det findes,
+`structuredContent` i stedet for at antage, at alle SDK'er returnerer identisk tekst.
+Send også et ikke-numerisk argument, og bekræft, at det mislykkes i stedet for at give en
+vellykket sum. Undersøg discoveryens understøttede versioner og de faktiske anmodnings
+metadata: En kørende proces alene beviser ikke, hvilken protokol den betjener.
+
+Alle fire inline-servere bruger stdio og afventer input fra klienten; hvis du kører en af dem i
+en almindelig terminal, udskriver den ikke et chatsvar. Brug udelukkende stdout
+til MCP-meddelelser, og brug stderr til diagnosticering. Hvis klienten ikke kan starte
+serveren, skal du kontrollere den eksekverbare fil og den absolutte sti til scriptet eller DLL-filen, dens arbejds
+mappe og den installerede SDK-version. Hvis discovery mislykkes, skal du kontrollere, at
+klienten bruger `2026-07-28` i stedet for det ældre initialiseringshåndtryk.
+Undersøg serverens stderr i stedet for at antage, at en kørende proces
+svarer. Se
+[klientlektionen](../03-GettingStarted/02-client/README.md).
 
 ## Sikkerhed og autorisation
 
-MCP indeholder flere indbyggede begreber og mekanismer til håndtering af sikkerhed og autorisation gennem hele protokollen:
+MCP omfatter flere indbyggede begreber og mekanismer til håndtering af sikkerhed og autorisation i hele protokollen:
 
-1. **Værktøjstilladelseskontrol**:  
-  Klienter kan specificere, hvilke værktøjer en model må bruge til hver anmodning eller arbejdsflow.
-  Dette sikrer, at kun eksplicit autoriserede værktøjer er tilgængelige, hvilket reducerer
-  risikoen for utilsigtede eller usikre operationer.
+1. **Kontrol af værktøjstilladelser**:  
+  Klienter kan angive, hvilke værktøjer en model må bruge til hver anmodning eller arbejdsgang.
+  Dette reducerer utilsigtet eksponering for modellen, men er ikke adgangs
+  kontrol på serversiden. Serveren skal selvstændigt autorisere den, der foretager anmodningen, ved hver anmodning.
 
-2. **Autentificering**:  
-  Servere kan kræve autentificering før adgang til værktøjer, ressourcer eller følsomme operationer. Dette kan involvere API-nøgler, OAuth-tokens eller andre autentificeringsskemaer. Korrekt autentificering sikrer, at kun betroede klienter og brugere kan påkalde serverfunktioner.
+2. **Autentifikation**:  
+  Beskyttede fjernservere følger MCP's OAuth-specifikation for autorisation.
+  Validér bearer-tokens til den tilsigtede ressource, og skeln mellem
+  autentifikation (hvem der foretager anmodningen) og autorisation (hvad de må gøre).
 
 3. **Validering**:  
-  Parametervalidering håndhæves for alle værktøjspåkalder. Hvert værktøj definerer forventede typer, formater og restriktioner for sine parametre, og serveren validerer indkommende anmodninger derefter. Dette forhindrer fejlagtige eller skadelig input i at nå værktøjsimplementeringerne og hjælper med at bevare operationernes integritet.
+  Hvert værktøj definerer forventede typer og begrænsninger, og serveren skal validere
+  argumenterne før udførelse. Skemavalidering alene forhindrer ikke injektion:
+  brug parametriserede databaseforespørgsler, sikre API'er til underprocesser og eksplicitte stigrænser
+  i implementeringen.
 
-4. **Ratebegrænsning**:  
+4. **Begrænsning af anmodningsfrekvens**:  
   For at forhindre misbrug og sikre fair brug af serverressourcer kan MCP-servere
-  implementere ratebegrænsning for værktøjskald og ressourcesøgning. Ratebegrænsninger kan
-  anvendes per bruger, legitimationsoplysning, operation eller globalt.
+  implementere begrænsning af anmodningsfrekvens for værktøjskald og ressourceadgang. Begrænsninger kan
+  anvendes pr. bruger, legitimationsoplysning, handling eller globalt.
 
-Ved at kombinere disse mekanismer giver MCP et sikkert fundament for integration af sprogmodeller med eksterne værktøjer og datakilder, samtidig med at brugere og udviklere får detaljeret kontrol over adgang og brug.
+Ved at kombinere disse mekanismer giver MCP et sikkert grundlag for at integrere sprogmodeller med eksterne værktøjer og datakilder, samtidig med at brugere og udviklere får detaljeret kontrol over adgang og brug.
 
-## Protokolmeddelelser & Kommunikationsflow
+## Protokolmeddelelser og kommunikationsforløb
 
-MCP-kommunikation bruger strukturerede **JSON-RPC 2.0**-meddelelser for at muliggøre klare og pålidelige interaktioner mellem værter, klienter og servere. Protokollen definerer specifikke meddelelsesmønstre for forskellige typer operationer:
+MCP-kommunikation bruger strukturerede **JSON-RPC 2.0** meddelelser til at muliggøre klare og pålidelige interaktioner mellem værter, klienter og servere. Protokollen definerer specifikke meddelelsesmønstre for forskellige typer handlinger:
 
-### Kernebeskedtyper
+### Centrale meddelelsestyper
 
-#### **Metadata og opdagelse for anmodninger**
+#### Anmodningsmetadata og discovery
 
-- **Metadata per anmodning**: Hver `2026-07-28`-anmodning er selvstændig og
-  bærer protokolversion, klientidentitet og klientkapaciteter i `_meta`.
-- **`server/discover`-anmodning**: Henter understøttede protokolversioner, serveridentitet,
-  kapaciteter og udvidelser når klienten har brug for dem.
-- **Strømbare HTTP-headere**: HTTP-anmodninger inkluderer `MCP-Protocol-Version` og
-  `Mcp-Method`; metoder, der adresserer et navn-givet værktøj eller ressource, inkluderer også
-  `Mcp-Name`.
+- **Metadata pr. anmodning**: Hver `2026-07-28` anmodning er selvstændig.
+  Protokolversion og klientfunktioner i `_meta` er påkrævet. Klientens
+  identitet (`clientInfo`) er en SHOULD: eksemplerne i dette kursus sender den som en
+  konvention og accepterer anmodninger uden den. Alle tre er selvangivne
+  klientpåstande, ikke autentifikation; autorisér aldrig en anmodning på grundlag af
+  dem. Trinnet `identity-is-optional` i
+  [ledningstransskriptionen 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  tester dette.
+- **`server/discover` Anmodning**: Henter understøttede protokolversioner, serverens
+  identitet, funktioner og udvidelser, når klienten har brug for dem.
+- **Streamable HTTP-headere**: HTTP-anmodninger omfatter `MCP-Protocol-Version` og
+  `Mcp-Method`; `tools/call`, `resources/read`, og `prompts/get` omfatter også
+  `Mcp-Name`, som svarer til meddelelsens `name` eller ressource `uri`. Protokolheaderen
+  skal stemme overens med meddelelsens versionsmetadata.
 
-`initialize`/`initialized`-håndtrykket og protokolniveau sessions-ID’er tilhører
-tidligere protokolrevisioner og er ikke en del af MCP `2026-07-28`.
+Det `initialize`/`notifications/initialized` håndtryk og protokolniveauets sessions-id'er hører
+til tidligere protokolrevisioner og er ikke en del af MCP `2026-07-28`.
 
-#### **Opdagelsesmeddelelser**
-- **`tools/list`-anmodning**: Opdager tilgængelige værktøjer fra serveren
-- **`resources/list`-anmodning**: Oplistning af tilgængelige ressourcer (datakilder)
-- **`prompts/list`-anmodning**: Henter tilgængelige promptskabeloner
+#### Discovery-meddelelser
 
-#### **Eksekveringsmeddelelser**  
-- **`tools/call`-anmodning**: Eksekverer et specifikt værktøj med angivne parametre
-- **`resources/read`-anmodning**: Henter indhold fra en specifik ressource
-- **`prompts/get`-anmodning**: Henter en promptskabelon med valgfrie parametre
+- **`tools/list` Anmodning**: Finder tilgængelige værktøjer på serveren
+- **`resources/list` Anmodning**: Viser tilgængelige ressourcer (datakilder)
+- **`prompts/list` Anmodning**: Henter tilgængelige promptskabeloner
 
-#### **Klientside inputanmodninger**
+#### Udførelsesmeddelelser
 
-- **`elicitation/create`**: Server anmoder om brugerinput gennem klient-
-  grænsefladen under behandling af en klientanmodning.
-- **`sampling/createMessage`**: Forældet serveranmodning om LLM-udførelse.
-- **`roots/list`**: Forældet serveranmodning for klients filsystemrødder.
+- **`tools/call` Anmodning**: Udfører et bestemt værktøj med de angivne parametre
+- **`resources/read` Anmodning**: Henter indhold fra en bestemt ressource
+- **`prompts/get` Anmodning**: Henter en promptskabelon med valgfrie parametre
 
-Under `2026-07-28` bruger server-til-klient inputanmodninger det multi-round-trip
-`InputRequiredResult`-mønster i stedet for at stole på en persistent session.
+#### Anmodninger om input på klientsiden
 
-#### **Notifikationsmeddelelser**
-- **`notifications/tools/list_changed`**: Server underretter klient om ændringer i værktøjer
-- **`notifications/resources/list_changed`**: Server underretter klient om ændringer i ressourcer  
-- **`notifications/prompts/list_changed`**: Server underretter klient om ændringer i prompts
+- **`elicitation/create`**: Serveren anmoder om brugerinput via klientens
+  grænseflade, mens en klientanmodning behandles.
+- **`sampling/createMessage`**: Forældet serveranmodning om en LLM-fuldførelse.
+- **`roots/list`**: Forældet serveranmodning om klientens filsystemrødder.
 
-### Beskedstruktur:
+Under `2026-07-28`, bruger inputanmodninger fra server til klient mønsteret med flere rundrejser
+`InputRequiredResult` i stedet for at være afhængige af en vedvarende session.
 
-Alle MCP-meddelelser følger JSON-RPC 2.0 format med:
-- **Anmodningsmeddelelser**: Indeholder `id`, `method` og valgfrie `params`
-- **Svarmeddelelser**: Indeholder `id` og enten `result` eller `error`  
-- **Notifikationsmeddelelser**: Indeholder `method` og valgfrie `params` (ingen `id` eller forventet svar)
+#### Notifikationsmeddelelser
 
-Denne strukturerede kommunikation sikrer pålidelige, sporbare og udvidelige interaktioner, der understøtter avancerede scenarier såsom realtidsopdateringer, kædning af værktøjer og robust fejlhåndtering.
+Ændringsnotifikationer kræver en understøttet `subscriptions/listen` anmodning med
+det tilsvarende tilvalgsfilter og en bekræftelse. De udsendes ikke
+til alle tilsluttede klienter:
 
-### Tasks-udvidelse
+- **`notifications/tools/list_changed`**: Serveren underretter klienten om ændringer i værktøjer
+- **`notifications/resources/list_changed`**: Serveren underretter klienten om ændringer i ressourcer  
+- **`notifications/prompts/list_changed`**: Serveren underretter klienten om ændringer i prompts
 
-I MCP `2026-07-28` er Tasks en officiel udvidelse frem for en eksperimentel
-kernefunktion. Den bruger en redesignet `tasks/get`, `tasks/update` og
+Anmodningsafgrænset `notifications/progress` kræver et fremskridtstoken fra
+klienten og forbliver knyttet til den oprindelige anmodning, ikke til
+strømmen for ændringsabonnementer. Fuldførte cachebare resultater af discovery, lister og
+ressourcelæsninger kræver `ttlMs` og `cacheScope`; brug den annoncerede
+forældelse, og adskil private cacher efter autorisationskontekst, ikke blot efter
+bruger. Cache ikke mellemliggende MRTR-resultater eller resultater af genforsøg med
+`inputResponses` eller `requestState`. Se
+[abonnementer](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+og [caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Meddelelsesstruktur
+
+Alle MCP-meddelelser følger JSON-RPC 2.0-formatet med:
+
+- **Anmodningsmeddelelser**: Omfatter `id` og `method`; moderne MCP-anmodninger kræver også `params._meta`, selvom JSON-RPC-grundformatet gør `params` valgfrit
+- **Svarmeddelelser**: Omfatter `id` og enten `result` eller `error`  
+- **Notifikationsmeddelelser**: Omfatter `method` og valgfrit `params` (intet `id` eller svar forventes)
+
+Vellykkede resultatobjekter kræver også `resultType`: `"complete"` for et endeligt
+resultat eller `"input_required"` for et mellemliggende MRTR-resultat. Betragt en manglende
+`resultType` som `"complete"` kun fra en server med en tidligere protokol
+revision; en server fra 2026-07-28 SKAL sende den. En klient SKAL betragte en
+`resultType` ukendt værdi som ugyldig. Protokolfejl
+bruger en JSON-RPC `error`; en værktøjsfejl under udførelse kan i stedet være et fuldført
+værktøjsresultat med `isError: true`. Betragt ingen af delene som vellykket output.
+
+Denne strukturerede kommunikation sikrer pålidelige, sporbare og udvidelige interaktioner, der understøtter avancerede scenarier som opdateringer i realtid, kædning af værktøjer og robust fejlhåndtering.
+
+### Tasks-udvidelsen
+
+I MCP `2026-07-28`er Tasks en officiel udvidelse snarere end en eksperimentel
+kernefunktion. Den bruger en redesignet `tasks/get`, `tasks/update`, og
 `tasks/cancel` livscyklus; `tasks/list` blev fjernet. Den eksperimentelle
-`2025-11-25` Tasks API er ikke bagudkompatibel med denne udvidelse. Se
-[Hvad er ændret i MCP: Specifikationen 2026-07-28](./mcp-2026-07-28.md).
+`2025-11-25` Tasks-API er ikke bagudkompatibel med denne udvidelse. Se
+[Hvad er ændret i MCP: Specifikationen af 2026-07-28](./mcp-2026-07-28.md).
 
-**Tasks** leverer holdbare eksekveringswrappere til udskudt resultathentning og
+**Tasks** giver vedvarende udførelsesindpakninger til udsat hentning af resultater og
 statussporing:
 
-- **Langvarige operationer**: Spor dyre beregninger, arbejdsflow-automatisering og batchbehandling
-- **Udskudte resultater**: Poll for opgavestatus og hent resultater ved operationers færdiggørelse
-- **Statussporing**: Overvåg opgavefremskridt gennem definerede livscyklusstadier
-- **Flertrinsoperationer**: Understøtter komplekse arbejdsflow, der spænder over flere interaktioner
+- **Langvarige handlinger**: Spor beregningstunge opgaver, automatisering af arbejdsgange og batchbehandling
+- **Udsatte resultater**: Kontrollér opgavestatus, og hent resultater, når handlingerne er fuldført
+- **Statussporing**: Overvåg opgaveforløb gennem definerede livscyklustilstande
+- **Handlinger i flere trin**: Understøt komplekse arbejdsgange, der strækker sig over flere interaktioner
 
-Tasks indrammer standard MCP-anmodninger for at muliggøre asynkrone eksekveringsmønstre for operationer, der ikke kan fuldføres med det samme.
+Tasks indpakker standard-MCP-anmodninger for at muliggøre asynkron udførelse af handlinger, der ikke kan fuldføres med det samme.
 
-## Vigtige punkter
+## Vigtigste pointer
 
-- **Arkitektur**: MCP bruger en klient-server arkitektur, hvor værter håndterer flere klientforbindelser til servere
-- **Deltagere**: Økosystemet inkluderer værter (AI-applikationer), klienter (protokolforbindelser) og servere (kapacitetsudbydere)
-- **Transportmekanismer**: Kommunikation understøtter stdio (lokal) og streambar
-  HTTP (fjern); `2026-07-28` fjerner den selvstændige GET events-strøm
-- **Kerneprimitiver**: Servere eksponerer værktøjer (eksekverbare funktioner), ressourcer (datakilder) og prompts (skabeloner)
-- **Klientprimitiver**: Udløsning understøtter brugerinput, mens Sampling og
-  Roots kun opretholdes som forældede kompatibilitetsfunktioner
-- **Udvidelser**: Den officielle Tasks-udvidelse leverer holdbare eksekveringswrappere
-  til langvarige operationer
-- **Protokolgrundlag**: Bygget på JSON-RPC 2.0 med datobaseret versionering
-  (nuværende: `2026-07-28`)
-
-- **Realtime funktioner**: Understøtter notifikationer for dynamiske opdateringer og realtidssynkronisering
-- **Sikkerhed først**: Ekspllicit brugeraccept, databeskyttelse og sikker overførsel er kernekrav
+- **Arkitektur**: MCP bruger en klient-server-arkitektur, hvor værter administrerer flere klientforbindelser til servere
+- **Deltagere**: Økosystemet omfatter værter (AI-applikationer), klienter (protokolforbindelser)og servere (funktionsudbydere)
+- **Transportmekanismer**: Kommunikationen understøtter stdio (lokalt) og Streamable
+  HTTP (eksternt); `2026-07-28` fjerner den selvstændige GET-hændelsesstrøm
+- **Grundlæggende elementer**: Servere eksponerer værktøjer (eksekverbare funktioner), ressourcer (datakilder)og prompts (skabeloner)
+- **Klientelementer**: Elicitation understøtter brugerinput, mens Sampling og
+  Roots kun bevares som forældede kompatibilitetsfunktioner
+- **Udvidelser**: Den officielle Tasks-udvidelse giver vedvarende udførelse
+  indpakninger til langvarige handlinger
+- **Protokolgrundlag**: Bygger på JSON-RPC 2.0 med datobaseret versionsstyring
+  (aktuel: `2026-07-28`)
+- **Realtidsfunktioner**: Understøtter tilvalgte ændringsabonnementer og anmodningsafgrænsede fremskridtsnotifikationer
+- **Sikkerhed først**: Udtrykkeligt brugersamtykke, beskyttelse af databeskyttelse og sikker transport er grundlæggende krav
 
 ## Øvelse
 
-Design et simpelt MCP-værktøj, der ville være nyttigt inden for dit område. Definér:
-1. Hvad værktøjet skulle hedde
-2. Hvilke parametre det skulle acceptere
-3. Hvilket output det skulle returnere
-4. Hvordan en model kunne bruge dette værktøj til at løse brugerproblemer
+Øv dig uden at installere noget:
 
+1. En bruger beder en assistent om at lægge 2 og 3 sammen. Identificér værten, klienten, serveren,
+   værktøjet, inputtet og resultatet i dette scenarie.
+2. Nævn én handling, værten bør udføre før et betydningsfuldt værktøjskald.
+3. Design et værktøj, der er nyttigt inden for dit fagområde. Skriv dets navn, inputparametre,
+   forventede output og en situation, hvor en model måske vil foreslå det.
+
+**Kontrollér dit arbejde:** Assistentapplikationen er værten, dens MCP-komponent
+er klienten, og lommeregnerprogrammet er serveren. Dets `add` værktøj
+modtager `2` og `3` og returnerer `5`. Værten bør vise handlingen og bede
+om bekræftelse, når den er følsom eller betydningsfuld; serveren skal
+stadig autorisere anmodningen. Svaret for dit eget værktøj vil variere.
 
 ---
 
-## Hvad er det næste
+## Hvad er det næste?
 
-Næste: [Kapitel 2: Sikkerhed](../02-Security/README.md)
-
-Læs [Hvad er ændret i MCP: Specifikationen fra 2026-07-28](./mcp-2026-07-28.md)
-for vejledning om migrering fra `2025-11-25`.
+Fortsæt til [revisionen fra 2026-07-28](./mcp-2026-07-28.md) for at forstå
+den aktuelle anmodningsmodel og genkende ældre eksempler. Byg derefter en
+[første server](../03-GettingStarted/01-first-server/README.md).
+[Sikkerhedslektionen](../02-Security/README.md) følger den indledende praktiske
+rækkefølge.
 
 ---
 

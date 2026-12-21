@@ -1,4 +1,35 @@
-# MCP Bezpečnostní nejlepší postupy – aktualizace září 2026
+# Rychlý přehled zabezpečení MCP
+
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Úroveň:** Referenční materiál pro středně pokročilé. **Odhadovaný čas:** 30 minut, bez započítání doby na
+nastavení.
+
+**Předpoklady:** Absolvujte [lekci zabezpečení](./README.md) nejprve. Publikum
+tokenu **identifikuje službu** určuje, pro kterou je určen; jeho **rozsah**
+Viz [pokročilé pojmy](./README.md#terms-for-the-advanced-references)
+týkající se terminologie OAuth a požadavků.
+
+## Cíle výuky
+
+Po přečtení této referenční příručky budete schopni:
+
+- Určete kontroly autentizace, autorizace a zpracování vstupu pro nástroj.
+- Vysvětlete, proč identifikátor stavu ani filtr obsahu neuděluje oprávnění.
+
+## Jak používat tuto příručku
+
+Při prvním posouzení se zaměřte na povinné kontroly, ověřování vstupů,
+ověřování identity a stav aplikace. Zbývající části jsou volitelné
+nápady pro složitější nasazení, nikoli seznam produktů, které musíte nainstalovat.
+Například pokud nástroj čte soubor, ověřte, že volající má oprávnění tento soubor číst
+a že výsledná cesta zůstává uvnitř povoleného adresáře.
+
+**Kontrola:** Stačí k autorizaci čtení nepředvídatelný deskriptor souboru?
+Ne. Při každém požadavku ověřte volajícího i jeho přístup ke konkrétnímu souboru.
+Použijte [referenci bezpečnostních kontrol](./mcp-security-controls.md) pro podrobnější přezkoumání.
 
 Tento komplexní průvodce shrnuje základní bezpečnostní nejlepší postupy pro
 implementaci systémů Model Context Protocol (MCP) založené na
@@ -6,31 +37,61 @@ implementaci systémů Model Context Protocol (MCP) založené na
 postupy řeší jak tradiční bezpečnostní otázky, tak i specifické hrozby
 umělé inteligence unikátní pro nasazení MCP.
 
+Používejte [MCP `2026-07-28` specifikaci](https://modelcontextprotocol.io/specification/2026-07-28/),
+[požadavky na autorizaci](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+a [oficiální bezpečnostní pokyny](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+jako zdroj požadavků protokolu.
+
+## Model aktuálního požadavku
+
+Odešlete vyhrazenou verzi protokolu, identitu klienta a jeho schopnosti v
+`_meta` při každém požadavku. HTTP také vyžaduje `MCP-Protocol-Version`,
+`Mcp-Method`, a `Mcp-Name` pro pojmenované operace. Použijte `server/discover`;
+neexistuje žádné navázání spojení ani relace protokolu. Před
+odesláním požadavku. Použijte `resultType` a soukromé direktivy mezipaměti pro data závislá na volajícím.
+
+Používejte MRTR pro další vstup, při každém opakování znovu autorizujte a svažte chráněný
+`requestState` s identitou principalu, operací a dobou platnosti. Výstup nástrojů a text zdrojů považujte za nedůvěryhodná data. Používejte explicitní argumenty a reference svázané s identitou principalu, nikoli připojení, pro stav aplikace. Viz
+text zdrojů považujte za nedůvěryhodná data. Používejte explicitní argumenty a reference svázané s identitou principalu, nikoli připojení, pro stav aplikace. Viz
+text zdrojů považujte za nedůvěryhodná data. Používejte explicitní argumenty a reference svázané s identitou principalu, nikoli připojení, pro stav aplikace. Viz
+[úplný kontrolní seznam modelu požadavků](./README.md#secure-the-current-request-model)
+a [ukázka autorizace](./samples/cimd-dcr-auth/README.md).
+
 ## Kritické bezpečnostní požadavky
 
 ### Povinná bezpečnostní opatření (POŽADAVKY MUSÍ BÝT SPLNĚNY)
 
-1. **Ověření tokenů**: MCP servery **NESMÍ** přijímat žádné tokeny, které nebyly výslovně vydány pro samotný MCP server
-2. **Ověření autorizace**: MCP servery implementující autorizaci **MUSÍ** ověřit VŠECHNY příchozí požadavky a **NESMÍ** používat relace pro autentizaci  
-3. **Souhlas uživatele**: MCP proxy servery využívající statická ID klientů třetích stran **MUSÍ** získat výslovný souhlas pro každého MCP klienta před přeposláním autorizace
-4. **Bezpečnost stavového handle**: MCP servery **NESMÍ** považovat držení stavového handle aplikace za autentizaci a **MUSÍ** autorizovat každý
-	požadavek, který ho používá
-
+1. **Ověřování tokenů**: serverů MCP **NESMÍ** přijímat žádné tokeny, které nebyly výslovně vydány pro samotný server MCP
+2. **Ověřování autorizace**: servery MCP implementující autorizaci **MUSÍ** ověřovat VŠECHNY příchozí požadavky
+3. **Souhlas uživatele**: proxy servery MCP používající statická ID klientů třetích stran **MUSÍ** získat výslovný souhlas pro každého klienta MCP před předáním autorizačního toku
+4. **Zabezpečení stavového handle**: servery MCP **NESMÍ** považovat držení
+	handle stavu aplikace za autentizaci a **MUSÍ** autorizovat každý
+	požadavek, který jej používá
 
 ## Základní bezpečnostní postupy
 
 ### 1. Validace a sanitace vstupů
-- **Komplexní validace vstupů**: Validujte a sanitujte všechny vstupy, aby se zabránilo injekčním útokům, problémům zmatku zprostředkovatele a zranitelnostem promptů
-- **Vynucení schématu parametrů**: Implementujte přísnou validaci JSON schématu pro všechny parametry nástrojů a API vstupy
-- **Filtrace obsahu**: Používejte Microsoft Prompt Shields a Azure Content Safety k filtrování škodlivého obsahu v promptech a odpovědích
-- **Sanitace výstupů**: Validujte a sanitujte všechny výstupy modelu před jejich předložením uživatelům nebo dalším systémům
+- **Ověřování vstupů**: Ověřujte argumenty nástrojů podle schémat a obchodních pravidel. S načteným obsahem zacházejte jako s nedůvěryhodným; samotné ověřování nedokáže zabránit každému prompt injection.
+- **Vynucování schémat parametrů**: Implementujte striktní ověřování schémat JSON pro všechny parametry nástrojů a vstupy API
+- **Filtrování obsahu**: V případě potřeby používejte detekční nástroje, jako jsou Microsoft Prompt Shields a Azure Content Safety; úspěšný výsledek nezaručuje, že je obsah bezpečný
+- **Sanitizace výstupů**: Před zobrazením uživatelům nebo předáním navazujícím systémům ověřte a sanitizujte všechny výstupy modelu
 
 ### 2. Perfektní autentizace a autorizace  
-- **Externí poskytovatelé identity**: Delegujte autentizaci na zavedené poskytovatele identity (Microsoft Entra ID, OAuth 2.1 poskytovatelé) místo implementace vlastní autentizace
-- **Registrace klientů**: Preferujte dokumenty metadat Client ID nebo předregistraci; použijte zastaralou dynamickou registraci klienta pouze pro kompatibilitu
-- **Detailní oprávnění**: Implementujte granulární, na nástroj specifická oprávnění podle principu nejmenšího oprávnění
-- **Správa životního cyklu tokenů**: Používejte krátkodobé přístupové tokeny se zabezpečenou rotací a správným ověřením publika
-- **Vícefaktorová autentizace**: Vyžadujte MFA pro veškerý administrativní přístup a citlivé operace
+- **Externí poskytovatelé identity**: Přenechte ověřování zavedeným poskytovatelům identity (poskytovatelé Microsoft Entra ID a OAuth 2.1) místo implementace vlastního ověřování
+- **Registrace klientů**: Upřednostňujte dokumenty metadat klienta (Client ID Metadata Documents) nebo předběžnou registraci; zastaralou dynamickou registraci klientů používejte pouze kvůli kompatibilitě
+- **Zjišťování OAuth**: Zveřejněte metadata zdroje podle RFC 9728 a
+  `resource_metadata` výzvu. Zahrňte RFC 8707 `resource` do obou
+  požadavků na autorizaci a token
+- **PKCE a ověřování odpovědí**: Použijte S256. Ověřte přítomné pole RFC 9207 `iss`
+  přesnou shodou před výměnou tokenu, i když nebylo oznámeno;
+  odmítněte chybějící `iss` pokud byla podpora oznámena
+- **Přihlašovací údaje vázané na vydavatele**: Registrace a tokeny přiřazujte k vydavateli;
+  při změně autorizačního serveru proveďte novou registraci
+- **Načítání metadat**: Použijte ověřování identity CIMD/ověřování přesměrování a ochranu před SSRF
+  kontrolami vyřešených adres, přesměrování, změn DNS, velikostí a časových limitů
+- **Podrobná oprávnění**: Zaveďte podrobná oprávnění specifická pro jednotlivé nástroje podle zásady nejmenších oprávnění
+- **Správa životního cyklu tokenů**: Používejte přístupové tokeny s krátkou platností, bezpečnou rotací a správným ověřováním cílové audience
+- **Vícefaktorové ověřování**: Vyžadujte MFA pro lidský administrativní přístup; pro služby používejte vhodné neinteraktivní přihlašovací údaje
 
 ### 3. Zabezpečené komunikační protokoly
 - **Transport Layer Security**: Používejte HTTPS s řádnou validací certifikátu
@@ -77,7 +138,6 @@ umělé inteligence unikátní pro nasazení MCP.
 	obnovují zastaralý stav
 - **Autorizace na požadavek**: Při každém použití handle znovu ověřte autorizaci; handle je jméno, ne pověření
 
-
 ### 9. Bezpečnostní kontroly specifické pro AI
 - **Obrana proti prompt injection**: Nasazujte Microsoft Prompt Shields s technikami zvýraznění, oddělovačů a datového označení
 - **Prevence otravy nástrojů**: Validujte metadata nástrojů, monitorujte dynamické změny a ověřujte integritu nástrojů
@@ -85,10 +145,12 @@ umělé inteligence unikátní pro nasazení MCP.
 - **Ochrana kontextového okna**: Implementujte kontroly, které zabraňují otravení a manipulaci s kontextovým oknem
 
 ### 10. Bezpečnost spuštění nástrojů
-- **Sandboxing spuštění**: Spouštějte nástroje v kontejnerizovaných a izolovaných prostředích s omezením zdrojů
-- **Oddělení oprávnění**: Spouštějte nástroje s minimálními nezbytnými oprávněními a oddělenými servisními účty
-- **Síťová izolace**: Implementujte segmentaci sítí pro prostředí spuštění nástrojů
-- **Monitorování spuštění**: Sledujte spuštění nástrojů na anomální chování, využití zdrojů a bezpečnostní porušení
+- **Sandboxování spouštění**: Spouštějte nástroje v kontejnerizovaných, izolovaných prostředích s omezenými prostředky
+- **Izolace souborového systému**: Kanonizujte cesty a vyřešte symbolické odkazy před vynucením
+  povoleného adresáře; parametr cesty ani URI prostředku nepředstavují oprávnění
+- **Oddělení oprávnění**: Spouštějte nástroje s minimálními potřebnými oprávněními a pomocí oddělených servisních účtů
+- **Izolace sítě**: Zaveďte segmentaci sítě pro prostředí, ve kterých se spouštějí nástroje
+- **Monitorování spouštění**: Sledujte spouštění nástrojů kvůli neobvyklému chování, využití prostředků a porušení zabezpečení
 
 ### 11. Neustálé ověřování bezpečnosti
 - **Automatizované bezpečnostní testy**: Integrujte bezpečnostní testování do CI/CD pipeline s nástroji jako GitHub Advanced Security
@@ -103,6 +165,13 @@ umělé inteligence unikátní pro nasazení MCP.
 - **Monitorování dodavatelského řetězce**: Průběžně monitorujte kompromisy poskytovatelů AI služeb a repozitářů modelů
 
 ## Pokročilé bezpečnostní vzory
+
+### Starší poznámky
+
+[Kořeny, vzorkování, protokolování a DCR jsou zastaralé, nikoli odstraněné](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Upřednostňujte explicitní argumenty, přímá API poskytovatelů LLM, stderr/OpenTelemetry,
+a CIMD nebo předregistrace. Zachované logování protokolu používá pro každý požadavek
+`_meta["io.modelcontextprotocol/logLevel"]`, nikoli `logging/setLevel`.
 
 ### Architektura Zero Trust pro MCP
 - **Nikdy nevěř, vždy ověřuj**: Implementujte kontinuální ověřování pro všechny účastníky MCP
@@ -149,35 +218,34 @@ umělé inteligence unikátní pro nasazení MCP.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) – Systémy řízení informační bezpečnosti
 
 ### Implementační průvodce a tutoriály
-- [Azure API Management as MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) – Vzory autentizace podnikové úrovně
-- [Microsoft Entra ID with MCP Servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) – Integrace poskytovatele identity
-- [Secure Token Storage Implementation](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) – Nejlepší postupy správy tokenů
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) – Pokročilé šifrovací vzory
+- [Azure API Management jako autorizační brána MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Vzory podnikového ověřování
+- [Microsoft Entra ID se servery MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrace poskytovatele identity
+- [Implementace bezpečného ukládání tokenů](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Osvědčené postupy správy tokenů
+- [Důvěrná AI](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Ochrana dat a modelů během používání pomocí důvěrných výpočtů
 
 ### Pokročilé bezpečnostní zdroje
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) – Bezpečné vývojové postupy
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) – Testování bezpečnosti specifické pro AI
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) – Metodologie modelování hrozeb AI
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) – Techniky ochrany soukromí v AI
+- [Životní cyklus vývoje zabezpečení společnosti Microsoft](https://www.microsoft.com/sdl) - Zabezpečené postupy vývoje
+- [Pokyny pro red teaming AI](https://learn.microsoft.com/security/ai-red-team/) - Bezpečnostní testování zaměřené na AI
+- [Modelování hrozeb pro systémy AI](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Metodika modelování hrozeb AI
+- [Inženýrství ochrany soukromí pro AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Techniky AI chránící soukromí
 
 ### Soulad a správa
-- [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) – Soulad s ochranou soukromí v AI systémech
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) – Rámec odpovědného AI
-- [SOC 2 for AI Services](https://learn.microsoft.com/compliance/regulatory/offering-soc) – Bezpečnostní kontroly pro poskytovatele AI služeb
-- [HIPAA Compliance for AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) – Požadavky na dodržování HIPAA v AI pro zdravotnictví
+- [Soulad AI s GDPR](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Soulad systémů AI s požadavky na ochranu soukromí
+- [Rámec správy AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Odpovědné zavádění AI
+- [SOC 2 pro služby AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Bezpečnostní kontroly pro poskytovatele služeb AI
+- [Soulad AI s HIPAA](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Požadavky na soulad AI ve zdravotnictví
 
 ### DevSecOps a automatizace
-- [DevSecOps Pipeline for AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) – Bezpečné vývojové pipeline AI
-- [Automated Security Testing](https://learn.microsoft.com/security/engineering/devsecops) – Nepřetržité ověřování bezpečnosti
-- [Infrastructure as Code Security](https://learn.microsoft.com/security/engineering/infrastructure-security) – Bezpečné nasazení infrastruktury
-- [Container Security for AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) – Bezpečnost kontejnerizace AI zátěže
+- [DevSecOps pipeline pro AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Zabezpečené vývojové pipeline pro AI
+- [Automatizované bezpečnostní testování](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Průběžné ověřování zabezpečení
+- [Zabezpečení infrastruktury jako kódu](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Zabezpečené nasazování infrastruktury
+- [Zabezpečení kontejnerů pro AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Zabezpečení kontejnerizace úloh AI
 
 ### Monitorování a reakce na incidenty  
-- [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) – Komplexní řešení monitorování
-- [AI Security Incident Response](https://learn.microsoft.com/security/compass/incident-response-playbooks) – Postupy reakce na incidenty specifické pro AI
-- [SIEM for AI Systems](https://learn.microsoft.com/azure/sentinel/overview) – Řízení bezpečnostních informací a událostí
-
-- [Threat Intelligence for AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - Zdroje hrozeb inteligence AI
+- [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Komplexní řešení monitorování
+- [Reakce na bezpečnostní incidenty v oblasti AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Postupy pro řešení incidentů specifické pro AI
+- [SIEM pro systémy AI](https://learn.microsoft.com/azure/sentinel/overview) - Správa bezpečnostních informací a událostí
+- [Zpravodajství o hrozbách v Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integrace zdrojů zpravodajství o hrozbách do bezpečnostního monitorování
 
 ## 🔄 Neustálé zlepšování
 
@@ -199,11 +267,17 @@ umělé inteligence unikátní pro nasazení MCP.
 na základě specifikace MCP `2026-07-28`. Bezpečnostní postupy by měly být pravidelně
 přezkoumávány s vývojem protokolu a hrozeb.*
 
+## Shrnutí
+
+Autorizujte každou operaci samostatně, externí obsah považujte za nedůvěryhodný,
+a chraňte stav, aniž byste se spoléhali na držení identifikátoru.
+
 ## Co dál
 
-- Přečtěte si: [MCP Security Best Practices](./mcp-security-best-practices.md)
-- Vraťte se na: [Security Module Overview](./README.md)
-- Pokračujte na: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Předchozí: [Lekce o zabezpečení](./README.md)
+- Volitelné pokračování: [Osvědčené postupy zabezpečení MCP](./mcp-security-best-practices.md)
+- Zpět na: [Přehled modulu zabezpečení](./README.md)
+- Pokračujte v hlavní cestě: [Jednoduché ověřování](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

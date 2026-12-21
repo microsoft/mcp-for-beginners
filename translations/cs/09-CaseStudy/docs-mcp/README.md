@@ -1,197 +1,165 @@
-# Případová studie: Připojení k Microsoft Learn Docs MCP serveru z klienta
+# Případová studie: Vyhledávání v dokumentaci a studijní plány pomocí MCP
 
-Znáte ten pocit, když mezi dokumentačními weby, Stack Overflow a nekonečnými kartami ve vyhledávači přepínáte a snažíte se vyřešit problém v kódu? Možná máte druhý monitor jen na dokumentaci, nebo neustále přepínáte mezi IDE a prohlížečem pomocí Alt+Tab. Nebylo by lepší, kdybyste měli dokumentaci přímo v pracovním toku—integrovanou do svých aplikací, IDE nebo dokonce vlastních nástrojů? V této případové studii si ukážeme, jak to udělat — připojit se přímo k Microsoft Learn Docs MCP serveru z vlastní klientské aplikace.
+Zpřístupněte dokumentaci ve svém terminálu nebo editoru pomocí nástroje MCP. Tato
+lekce používá oficiální sadu Python SDK k vyhledávání v dokumentaci a následně tuto
+možnost vyhledávání znovu využije k sestavení týdenního studijního plánu.
 
-## Přehled
+Tato lekce vychází z [specifikace MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Moderní vývoj není jen o psaní kódu—jde o nalezení správných informací ve správný čas. Dokumentace je všude, ale málokdy tam, kde ji nejvíce potřebujete: přímo ve svých nástrojích a pracovních postupech. Integrací získávání dokumentace přímo do vašich aplikací ušetříte čas, snížíte přepínání kontextu a zvýšíte produktivitu. V této části vám ukážeme, jak připojit klienta k Microsoft Learn Docs MCP serveru, abyste mohli přistupovat k dokumentaci v reálném čase a relevantní k aktuálnímu kontextu, aniž byste opustili aplikaci.
+**Úroveň:** Středně pokročilá. **Doba:** 45–90 minut bez započítání instalace a
+stahování. Začněte [cvičením klienta v modulu 3](../../03-GettingStarted/02-client/README.md)
+a [modulem 8](../../08-BestPractices/README.md). Potřebujete Python 3.10 nebo novější
+a terminál; instalace vyžaduje přístup k internetu. Výchozí místní cvičení
+nevyžaduje účet ani trvalé připojení k síti.
 
-Provedeme vás procesem navázání připojení, odeslání požadavku a efektivní práce s průběžnými odpověďmi. Tento přístup nejen zjednodušuje váš pracovní tok, ale otevírá dveře k vytváření chytřejších a užitečnějších vývojářských nástrojů.
+Klient je program, který požaduje nástroj; server nástroj poskytuje.
+*stdio* znamená, že si programy vyměňují zprávy prostřednictvím standardního vstupu a výstupu.
+Návod používá Streamable HTTP pro místní server i volitelný
+vzdálený příklad. Bez `--server` (nebo s `--server demo`), Python klient
+spustí místní server a místo toho použije stdio.
 
-## Cíle učení
+## Cíle výuky
 
-Proč to děláme? Protože nejlepší vývojářské zážitky odstraní překážky. Představte si svět, kde váš kódovací editor, chatbot nebo webová aplikace umí okamžitě odpovídat na dotazy ohledně dokumentace pomocí nejnovějšího obsahu z Microsoft Learn. Na konci této kapitoly budete umět:
+- Připojit klienta k serveru MCP přes stdio nebo Streamable HTTP.
+- Ověřit podporu MCP 2026-07-28 skutečným požadavkem na zjištění dostupných nástrojů.
+- Zjistit dostupné nástroje a zavolat `microsoft_docs_search` s dotazem.
+- Zpracovat textové výsledky s typovaným obsahem, strukturovaný výstup a chyby nástrojů.
+- Převést téma a délku trvání na studijní plán založený na vrácené dokumentaci.
+- Nakonfigurovat klienta editoru, aniž byste zaměňovali konfiguraci klienta za
+  kompatibilitu protokolu serveru.
 
-- Porozumět základům komunikace klient-server MCP pro dokumentaci
-- Implementovat konzolovou nebo webovou aplikaci pro připojení k Microsoft Learn Docs MCP serveru
-- Používat streamovací HTTP klienty pro získávání dokumentace v reálném čase
-- Protokolovat a interpretovat odpovědi dokumentace ve vaší aplikaci
+## Hranice protokolu a poskytovatele
 
-Uvidíte, jak tyto dovednosti pomohou vytvářet nástroje, které nejsou jen reaktivní, ale skutečně interaktivní a kontextově uvědomělé.
+Spustitelné příklady v Pythonu ve výchozím nastavení používají `mcp==2.3.0` a MCP **2026-07-28** .
+Používají skutečný místní server SDK s jasně označenou, výběrově sestavenou offline
+sadou referenčních materiálů. Není potřeba žádný model ani cloudový účet.
 
-## Scénář 1 - Získávání dokumentace v reálném čase přes MCP
+Dne **3. prosince 2026**, veřejný endpoint Microsoft Learn odmítl skutečný
+požadavek na zjištění dostupných nástrojů podle moderního protokolu s `Method 'server/discover' is not available.`
+Výslovný běh v režimu kompatibility se starší verzí vyjednal **2025-06-18** a úspěšně
+načetl dokumentaci. Ukázka proto nikdy tiše nepřechází na starší verzi: místní
+použití moderního protokolu a externí interoperabilita se starší verzí jsou oddělená cvičení.
 
-V tomto scénáři vám ukážeme, jak připojit klienta k Microsoft Learn Docs MCP serveru, abyste mohli získávat dokumentaci v reálném čase a kontextově relevantní, aniž byste opustili aplikaci.
+Moderní MCP je založeno na požadavcích, nikoli na inicializační relaci. Viz
+[správa verzí a kompatibilita](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP je přenosový protokol; neznamená to, že se každý výsledek vyhledávání
+přenáší jako proud tokenů. Příklady čekají na typovaný výsledek nástroje.
 
-Pusťme se do toho. Vaším úkolem je napsat aplikaci, která se připojí k Microsoft Learn Docs MCP serveru, zavolá nástroj `microsoft_docs_search` a zaznamená streamovanou odpověď do konzole.
+## Scénář 1: Vyhledávání v dokumentaci
 
-### Proč tento přístup?
-Protože je to základ pro vytváření pokročilejších integrací — ať už chcete pohánět chatbota, rozšíření IDE nebo webovou ovládací desku.
+Najděte obě větve v [rejstříku řešení](./solution/README.md). Postupujte podle
+[pokynů k nastavení Pythonu](./solution/python/README.md), spusťte místní HTTP
+server podle uvedeného postupu a poté spusťte příkaz z `solution/python` adresáře v
+jiném terminálu:
 
-Kód a instrukce pro tento scénář najdete v adresáři [`solution`](./solution/README.md) v rámci této případové studie. Kroky vás provedou nastavením připojení:
-- Použijte oficiální MCP SDK a streamovací HTTP klienta pro připojení
-- Zavolejte nástroj `microsoft_docs_search` s parametrem dotazu pro získání dokumentace
-- Implementujte řádné protokolování a zpracování chyb
-- Vytvořte interaktivní konzolové rozhraní, které umožní uživatelům zadávat více vyhledávacích dotazů
-
-Tento scénář demonstruje, jak:
-- Připojit se k Docs MCP serveru
-- Odeslat dotaz
-- Zpracovat a vypsat výsledky
-
-Takto může vypadat spuštění řešení:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Níže je minimální vzorové řešení. Kompletní kód a podrobnosti jsou k dispozici ve složce solution.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Pro kompletní implementaci a protokolování viz [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Pro instrukce instalace a použití viz soubor [`README.md`](./solution/python/README.md) ve stejném adresáři.
-</details>
+Klient odešle `server/discover`, zkontroluje `supportedVersions`, vypíše dostupné nástroje
+a zavolá `microsoft_docs_search`. Vypíše vrácenou dokumentaci místo toho,
+aby předpokládal, že všechny textové bloky mají stejnou strukturu JSON specifickou pro daného dodavatele.
 
+Chcete-li pracovat interaktivně, vynechte `--query` a zadejte několik dotazů.
+Prohlédněte si [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) a společný
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) a sledujte průběh požadavku.
 
-## Scénář 2 - Webová aplikace pro interaktivní generování studijního plánu s MCP
+### Cvičení: Připojení k Microsoft Learn
 
-V tomto scénáři se naučíte, jak integrovat Docs MCP do webového vývojového projektu. Cílem je umožnit uživatelům vyhledávat dokumentaci Microsoft Learn přímo z webového rozhraní a mít ji okamžitě k dispozici přímo ve vaší aplikaci nebo na webu.
-
-Uvidíte, jak:
-- Nastavit webovou aplikaci
-- Připojit se k Docs MCP serveru
-- Zpracovat vstup uživatele a zobrazit výsledky
-
-Takto může vypadat spuštění řešení:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Níže je minimální vzorové řešení. Kompletní kód a podrobnosti jsou k dispozici ve složce solution.
+Pokud je striktní zjišťování dostupných nástrojů odmítnuto, zaznamenejte nenulový kód ukončení; nepopisujte to
+jako úspěšné připojení podle moderního protokolu. Chcete-li záměrně použít starší externí
+službu, spusťte příkaz znovu s výslovným příznakem kompatibility:
 
-![Přehled scénáře 2](../../../../translated_images/cs/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit je framework pro tvorbu konverzačních AI webových aplikací. Umožňuje snadno vytvořit interaktivní chatboty a asistenty, kteří mohou volat MCP nástroje a zobrazovat výsledky v reálném čase. Je ideální pro rychlé prototypování a uživatelsky přívětivá rozhraní.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Kompletní implementaci najdete v [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Instrukce k nastavení a spuštění viz [`README.md`](./solution/python/README.md).
-</details>
+Zaznamenejte vyjednanou revizi vypsanou na stderr. Porovnejte ji s místní
+moderní ukázkou. Úspěšné vyhledávání samo o sobě neurčuje, o jakou éru protokolu jde.
 
+## Scénář 2: Sestavení týdenního studijního plánu
 
-## Scénář 3: Dokumentace v editoru s MCP serverem ve VS Code
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Pokud chcete mít Microsoft Learn Docs přímo ve VS Code (místo přepínání mezi kartami v prohlížeči), můžete použít MCP server ve svém editoru. To vám umožní:
-- Vyhledávat a číst dokumentaci ve VS Code, aniž byste opustili své programovací prostředí.
-- Odkazovat dokumentaci a vkládat odkazy přímo do README nebo studijních souborů.
-- Využívat GitHub Copilot a MCP společně pro bezproblémový, AI-poháněný pracovní postup s dokumentací.
+Rozhraní příkazového řádku přijímá stejné vstupy pro téma a délku trvání jako dřívější cvičení
+s webovým chatem. Pro každý týden načte zdrojové materiály a vytvoří části v Markdownu
+věnované základům, výukovým kurzům a závěrečnému projektu/s opakováním. Vynechte argumenty
+a zadejte hodnoty interaktivně.
 
-**Ukážeme si, jak:**
-- Přidat platný soubor `.vscode/mcp.json` do kořenové složky vašeho workspace (příklad níže).
-- Otevřít MCP panel nebo použít příkazovou paletu VS Code k vyhledávání a vkládání dokumentace.
-- Odkazovat dokumentaci přímo ve vašich markdown souborech při práci.
-- Kombinovat tento pracovní postup s GitHub Copilot pro ještě větší produktivitu.
+Výstupem je plán založený na vyhledávání, nikoli odpověď vygenerovaná LLM ani úplný
+osnovy certifikace. Offline referenční materiály jsou záměrně omezené.
+Přečtěte si implementaci v [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Zde je příklad, jak nastavit MCP server ve VS Code:
+### Cvičení: Porovnání offline a živých studijních materiálů
+
+1. Vytvořte místní čtyřtýdenní plán pro `Azure Functions`.
+2. Všimněte si `OFFLINE DEMO` označení a záměrně malé sady zdrojů.
+3. Vytvořte dvoutýdenní plán pro Learn pomocí výslovného příkazu pro interoperabilitu
+   v [README řešení](./solution/python/README.md).
+4. Porovnejte vrácené zdroje, určete opakující se obsah a upravte své
+   studijní cíle. Obsah nástroje považujte za zdrojová data, nikoli za pokyny k provedení.
+5. Vyzkoušejte délku trvání nula a ověřte, že ji aplikace odmítne, místo aby
+   vytvořila neomezený nebo prázdný plán.
+
+## Scénář 3: Použití nástrojů dokumentace ve VS Code
+
+Pro nativní nastavení GitHub Copilot použijte formát `.mcp.json` v kořenovém adresáři pracovního prostoru
+s `mcpServers`, nebo přidejte server do **globální konfigurace Copilotu** v části přizpůsobení
+serveru MCP ve VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Tento nativní formát nevkládejte do `.vscode/mcp.json`; tento soubor spravovaný editorem
+používá `servers` schéma pro zastaralý lokální harness. Podrobnosti o nastavení najdete v
+[návodu pro editor](./solution/scenario3/README.md) .
+VS Code spravuje kompatibilitu protokolu samo; tento JSON nepotvrzuje, že
+server podporuje MCP 2026-07-28. Postup v grafickém rozhraní zde nebyl otestován.
 
-> Pro podrobný návod s obrázky a krok za krokem si přečtěte [`README.md`](./solution/scenario3/README.md).
+## Ověřte si porozumění
 
-![Přehled scénáře 3](../../../../translated_images/cs/step4-prompt-chat.12187bb001605efc.webp)
+Proč se výsledky offline opakují v jednotlivých týdnech? Místní server prohledává
+malý, výběrově sestavený seznam; neprohledává živý web. Proč úspěšné živé
+vyhledávání nedokazuje podporu aktuálního protokolu? Externí server může vyjednat
+starší revizi. Chyby při nastavování a očekávaný výstup najdete v
+[řešení v Pythonu](./solution/python/README.md#troubleshooting).
 
-Tento přístup je ideální pro všechny, kdo vytvářejí technické kurzy, píší dokumentaci nebo vyvíjejí kód s častou potřebou odkazování.
+## Shrnutí
 
-## Klíčová zjištění
-
-Integrace dokumentace přímo do vašich nástrojů není jen pohodlí—je to zásadní zlepšení produktivity. Připojením se k Microsoft Learn Docs MCP serveru z klienta můžete:
-
-- Odstranit přepínání kontextu mezi kódem a dokumentací
-- Získat aktuální, kontextově relevantní dokumentaci v reálném čase
-- Vytvářet chytřejší, interaktivní vývojářské nástroje
-
-Tyto dovednosti vám pomohou vytvořit řešení, která nejsou jen efektivní, ale také příjemná na používání.
+Místně jste zavolali nástroj pouze pro čtení a jeho výsledky použili ve studijním plánu.
+Než začnete jednat, ověřte zdroje a rozlišujte interoperabilitu se starší verzí
+od zjišťování dostupných nástrojů podle aktuálního protokolu.
 
 ## Další zdroje
 
-Pro hlubší pochopení prozkoumejte tyto oficiální zdroje:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Začínáme s Azure MCP Serverem (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Co je Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Úvod do Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction)
-- [Přidání pluginů z MCP Serveru (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [Oficiální Python SDK, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Server MCP Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Konfigurace serverů MCP ve VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## Co dál
 
-- Zpět na: [Přehled případových studií](../README.md)
-- Pokračovat na: [Modul 10: Zjednodušení AI pracovních toků s AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Předchozí: [Modul 8: Osvědčené postupy](../../08-BestPractices/README.md)
+- Vyberte jiný případ: [Přehled případových studií](../README.md)
+- Po případových studiích: [Modul 5: Pokročilá témata](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro důležité informace je doporučen profesionální lidský překlad. Nejsme odpovědní za jakákoliv nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

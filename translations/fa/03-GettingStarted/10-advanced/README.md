@@ -1,107 +1,89 @@
-# استفاده پیشرفته از سرور
+# استفادهٔ پیشرفته از سرور
 
-در SDK MCP دو نوع مختلف سرور در دسترس است، سرور معمولی و سرور سطح پایین. معمولاً شما از سرور معمولی برای افزودن ویژگی‌ها استفاده می‌کنید. اما در برخی موارد، می‌خواهید به سرور سطح پایین متکی باشید، مانند:
+این درس با هدف [مشخصات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- معماری بهتر. امکان ایجاد معماری تمیز با هر دو سرور معمولی و سرور سطح پایین وجود دارد، اما می‌توان گفت با سرور سطح پایین کمی راحت‌تر است.
-- در دسترس بودن ویژگی. برخی ویژگی‌های پیشرفته فقط با
-    سرور سطح پایین قابل استفاده هستند. فصل‌های بعدی به ویژگی اِلِسیِشن و نمونه‌برداری قدیمی
-    می‌پردازند که در MCP `2026-07-28` منسوخ شده است.
+**سطح:** پیشرفته؛ اختیاری. **برآورد زمان:** ۶۰ تا ۱۲۰ دقیقه، بدون احتساب
+راه‌اندازی. **پیش‌نیاز:** ساخت و آزمایش یک سرور در
+[مسیر یادگیری اصلی](../README.md#your-learning-path).
 
-## مقایسه سرور معمولی و سرور سطح پایین
+**مسیر اختیاری:** از [مسیر یادگیری](../README.md#your-learning-path);
+سپس به آن برگردید یا
+[دریافت اطلاعات از کاربر در MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-در اینجا نحوه ایجاد یک سرور MCP با سرور معمولی را می‌بینید
+## آنچه خواهید آموخت
+
+ثبت سطح‌بالا را با مدیریت‌کننده‌های سطح‌پایین مقایسه کنید و آرگومان‌های ابزار را با استفاده از Pydantic یا Zod
+اعتبارسنجی کنید.
+
+قطعه‌کدهای زیر بخش‌های جداگانه‌ای از پیاده‌سازی را نشان می‌دهند.
+برای راه‌اندازی کامل و نمونه‌های قابل اجرا، راهنمای
+[پایتون یا TypeScript](./code/README.md).
+
+در SDK مربوط به MCP، دو نوع سرور ارائه می‌شود: سرور معمولی و سرور سطح‌پایین. معمولاً برای افزودن قابلیت‌ها از سرور معمولی استفاده می‌کنید. بااین‌حال، در بعضی موارد می‌خواهید از سرور سطح‌پایین استفاده کنید، مثلاً در این شرایط:
+
+- معماری بهتر. می‌توان با سرور معمولی و سرور سطح‌پایین معماری تمیزی ایجاد کرد، اما می‌توان گفت انجام این کار با سرور سطح‌پایین کمی آسان‌تر است.
+- کنترل پروتکل. سرور سطح‌پایین، مدیریت‌کننده‌های درخواستِ نوع‌دار را
+  مستقیماً در اختیار می‌گذارد. برای فراخوانی مدل به‌دستِ کلاینت، از
+  [کلاینت‌های LLM مستقیمِ ارائه‌دهنده](../03-llm-client/README.md)استفاده کنید، نه از گزینه‌های منسوخ‌شدهٔ
+  نمونه‌برداری. برای ورودی غیرحساس کاربر، از
+  [دریافت اطلاعات از کاربر در MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## سرور معمولی در برابر سرور سطح‌پایین
+
+در ادامه می‌بینید که ایجاد یک سرور MCP با سرور معمولی چگونه است
 
 **پایتون**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# افزودن ابزار جمع کردن
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
-**تایپ‌اسکریپت**
+**TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// افزودن یک ابزار افزودنی
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-نکته این است که شما به طور صریح هر ابزار، منبع یا پرسش را که می‌خواهید سرور داشته باشد اضافه می‌کنید. مشکلی در این نیست.  
+نکته این است که هر ابزار، منبع یا فرمانی را که می‌خواهید سرور داشته باشد، صریحاً اضافه می‌کنید. این روش هیچ ایرادی ندارد.  
 
-### روش سرور سطح پایین
+### رویکرد سرور سطح‌پایین
 
-با این حال، وقتی از روش سرور سطح پایین استفاده می‌کنید باید به شکل متفاوتی به آن فکر کنید. به جای ثبت هر ابزار، در هر نوع ویژگی (ابزار، منابع یا پرسش‌ها) دو هندلر ایجاد می‌کنید. برای مثال، ابزارها فقط دو تابع دارند به این صورت:
+در رویکرد سطح‌پایین، روش‌های پروتکل را مستقیماً مدیریت می‌کنید. برای
+ابزارهای این مثال، دو مدیریت‌کننده تعریف کنید:
 
-- فهرست کردن همه ابزارها. یک تابع مسئول همه تلاش‌ها برای فهرست کردن ابزارهاست.
-- هندل کردن فراخوانی همه ابزارها. همچنین فقط یک تابع مسئول اداره فراخوانی به ابزار است
+- فهرست‌کردن همهٔ ابزارها. یک تابع مسئول همهٔ درخواست‌های فهرست‌کردن ابزارها خواهد بود.
+- مدیریت فراخوانی همهٔ ابزارها. در اینجا نیز فقط یک تابع فراخوانی ابزارها را مدیریت می‌کند
 
-این به نظر می‌رسد کار کمتری باشد، درست است؟ بنابراین به جای ثبت یک ابزار، فقط کافی است مطمئن شوم که وقتی همه ابزارها را فهرست می‌کنم آن ابزار هم باشد و هنگام رسیدن درخواست برای فراخوانی ابزار، آن ابزار فراخوانی شود.
+به نظر می‌رسد این کار بالقوه زحمت کمتری دارد، درست است؟ پس به‌جای ثبت یک ابزار، کافی است مطمئن شوم هنگام فهرست‌کردن همهٔ ابزارها، آن ابزار هم فهرست می‌شود و وقتی درخواستی برای فراخوانی آن می‌رسد، فراخوانی می‌شود. 
 
-بیایید ببینیم کد چگونه حالا به نظر می‌رسد:
+بیایید ببینیم کد حالا چه شکلی است:
 
-**پایتون**
+**پایتون:** در SDK 2.x (`mcp>=2.3.0,<3`)مدیریت‌کننده‌های ناهمگام را به
+`Server` سازنده بدهید. هرکدام یک زمینهٔ درخواست و پارامترهای نوع‌دار دریافت می‌کنند
+و یک شیء نتیجهٔ کامل برمی‌گردانند. این تمرین،
+[مدیریت‌کنندهٔ فهرست‌کردن](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+را نشان می‌دهد. [مدیریت‌کنندهٔ فهرست‌کردن در TypeScript](#-3--handle-tool-listing) نیز در همان
+تمرین آمده است.
 
-**تایپ‌اسکریپت**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // بازگرداندن فهرست ابزارهای ثبت‌شده
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-اینجا ما تابعی داریم که لیست ویژگی‌ها را برمی‌گرداند. هر ورودی در لیست ابزارها اکنون فیلدهایی مانند `name`، `description` و `inputSchema` دارد تا به نوع بازگشتی تطابق داشته باشد. این به ما اجازه می‌دهد ابزارها و تعریف ویژگی‌های‌مان را جای دیگری قرار دهیم. اکنون می‌توانیم همه ابزارهای‌مان را در پوشه tools ایجاد کنیم و همین‌طور برای همه ویژگی‌ها، بنابراین پروژه شما ناگهان می‌تواند مانند این سازماندهی شود:
+این مدیریت‌کننده‌ها تعریف‌های ابزار را برمی‌گردانند. هر ابزار نام و شِمای ورودی دارد؛
+تمرین پایتون همچنین توضیحی هم دارد. تعریف‌ها می‌توانند
+در پوشه‌ای جداگانه قرار بگیرند، برای مثال:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-این عالی است، معماری ما می‌تواند خیلی تمیز به نظر برسد.
+عالی است؛ معماری ما می‌تواند بسیار تمیز باشد.
 
-چه طور ابزارها فراخوانی می‌شوند، آیا ایده مشابه است، یک هندلر برای فراخوانی هر ابزار؟ بله دقیقاً، این هم کد آن:
+فراخوانی ابزارها چطور؟ آیا ایده همان است و یک مدیریت‌کننده هر ابزاری را فراخوانی می‌کند؟ بله، دقیقاً؛ کدش این است:
 
-**پایتون**
+**پایتون:** ببینید [مدیریت‌کنندهٔ فراخوانی](#-4--handle-calling-a-tool) در تمرین.
+این مدیریت‌کننده ابزارِ نام‌برده‌شده را انتخاب می‌کند، آرگومان‌های آن را اعتبارسنجی می‌کند و نتیجهٔ ابزار را برمی‌گرداند.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools یک دیکشنری است که نام ابزارها به عنوان کلیدها هستند
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
-
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
-
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
-
-**تایپ‌اسکریپت**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // آرگ‌ها: request.params.arguments
-    // انجام شود فراخوانی ابزار،
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-همانطور که در کد بالا می‌بینید، باید ابزاری که باید فراخوانی شود و با چه آرگومان‌هایی را تجزیه کنیم و سپس باید به فراخوانی ابزار برویم.
+نمونهٔ [TypeScript](#-3--handle-tool-listing) هر دو مدیریت‌کننده را در بر می‌گیرد: این نمونه
+ابزارِ نام‌برده‌شده را پیدا می‌کند، آرگومان‌ها را اعتبارسنجی می‌کند و تابع بازگشتی آن را فراخوانی می‌کند.
 
 ## بهبود رویکرد با اعتبارسنجی
 
-تاکنون دیده‌اید که چگونه تمام ثبت‌هایتان برای افزودن ابزارها، منابع و پرسش‌ها می‌تواند با این دو هندلر در هر نوع ویژگی جایگزین شود. حالا باید چه کار کنیم؟ باید نوعی اعتبارسنجی اضافه کنیم تا اطمینان حاصل شود ابزار با آرگومان‌های درست فراخوانی می‌شود. هر محیط اجرایی راه‌حل خود را برای این دارد، مثلاً پایتون از Pydantic و تایپ‌اسکریپت از Zod استفاده می‌کند. ایده این است که کارهای زیر را انجام دهیم:
+مدیریت‌کننده‌های ابزار باید آرگومان‌هایی را هم که دریافت می‌کنند اعتبارسنجی کنند. در این مثال، پایتون از
+Pydantic و TypeScript از Zod استفاده می‌کند. ایده این است که:
 
-- منطق ایجاد یک ویژگی (ابزار، منبع یا پرسش) را به پوشه اختصاصی آن منتقل کنیم.
-- راهی برای اعتبارسنجی درخواست‌های ورودی برای مثال هنگام درخواست فراخوانی یک ابزار اضافه کنیم.
+- منطق ایجاد یک قابلیت را (ابزار، منبع یا فرمان) به پوشهٔ اختصاصی خودش منتقل کنید.
+- روشی برای اعتبارسنجی درخواست ورودی اضافه کنید؛ مثلاً درخواستی برای فراخوانی یک ابزار.
 
-### ایجاد یک ویژگی
+### ایجاد یک قابلیت
 
-برای ایجاد یک ویژگی، باید فایلی برای آن ویژگی ایجاد کنیم و مطمئن شویم که فیلدهای اجباری مورد نیاز آن ویژگی را دارد. فیلدها کمی بین ابزارها، منابع و پرسش‌ها متفاوت است.
+قابلیت‌ها فیلدهای الزامی متفاوتی دارند. تمرین [ابزار](#-2--creating-a-tool)
+یک `add` ابزار و شِمای ورودی آن را تعریف می‌کند. مدیریت‌کنندهٔ پایتون
+آرگومان‌های آن را با Pydantic اعتبارسنجی می‌کند؛ خطای اعتبارسنجی از طریق
+مدیریت‌کنندهٔ فراخوانی به کلاینت گزارش می‌شود.
 
-**پایتون**
+**TypeScript**
 
-```python
-# schema.py
-from pydantic import BaseModel
+```typescript
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # ورودی را با استفاده از مدل Pydantic اعتبارسنجی می‌کند
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # انجام شد: Pydantic را اضافه کنید تا بتوانیم یک AddInputModel ایجاد کنیم و آرگومان‌ها را اعتبارسنجی کنیم
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-اینجا می‌بینید که چگونه انجام می‌دهیم:
+مدیریت‌کنندهٔ فراخوانی [در TypeScript](#-3--handle-tool-listing) آرگومان‌های ورودی را با شِمای Zod ابزار
+پیش از فراخوانی تابع بازگشتی آن تجزیه می‌کند. این کار
+اعتبارسنجی و منطق ابزار را از مدیریت‌کننده‌های درخواست سرور جدا می‌کند.
 
-- ایجاد یک اسکیمای با استفاده از Pydantic به نام `AddInputModel` با فیلدهای `a` و `b` در فایل *schema.py*.
-- تلاش برای تجزیه درخواست ورودی به نوع `AddInputModel`، اگر پارامترها ناسازگار باشند این منجر به خطا خواهد شد:
-
-   ```python
-   # add.py
-    try:
-        # ورودی را با استفاده از مدل Pydantic اعتبارسنجی کنید
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-می‌توانید انتخاب کنید این منطق تجزیه را در خود فراخوانی ابزار قرار دهید یا در تابع هندلر.
-
-**تایپ‌اسکریپت**
-
-```typescript
-// سرور.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// طرح.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// اضافه کن.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- در هندلری که با همه فراخوانی‌های ابزار سروکار دارد، اکنون سعی می‌کنیم درخواست ورودی را به اسکیمای تعریف‌شده ابزار تجزیه کنیم:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    اگر این موفق بود، سپس به فراخوانی ابزار واقعی ادامه می‌دهیم:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-همانطور که می‌بینید این رویکرد معماری عالی ایجاد می‌کند چون هر چیزی جای خود را دارد، *server.ts* فایلی بسیار کوچک است که فقط هندلرهای درخواست را متصل می‌کند و هر ویژگی در پوشه مربوط خودش است مثل tools/، resources/ یا /prompts.
-
-عالی، بیایید حالا تلاش کنیم این را بسازیم.
-
-## تمرین: ساخت سرور سطح پایین
+## تمرین: ایجاد یک سرور سطح‌پایین
 
 در این تمرین، کارهای زیر را انجام می‌دهیم:
 
-1. ساخت یک سرور سطح پایین برای رسیدگی به فهرست ابزارها و فراخوانی ابزارها.
-1. پیاده‌سازی معماری که بتوانید روی آن بسازید.
-1. افزودن اعتبارسنجی برای اطمینان از اینکه فراخوانی‌های ابزار به درستی اعتبارسنجی می‌شوند.
+1. یک سرور سطح‌پایین ایجاد می‌کنیم که فهرست‌کردن و فراخوانی ابزارها را مدیریت کند.
+1. معماری‌ای پیاده‌سازی می‌کنیم که بتوانید آن را گسترش دهید.
+1. اعتبارسنجی اضافه می‌کنیم تا مطمئن شویم فراخوانی‌های ابزار به‌درستی اعتبارسنجی می‌شوند.
 
-### -1- ایجاد یک معماری
+### -۱- ایجاد یک معماری
 
-اولین موضوعی که باید به آن بپردازیم معماری است که کمک کند وقتی ویژگی‌های بیشتری اضافه می‌کنیم مقیاس‌پذیر باشد، این به این صورت است:
+نخستین کاری که باید انجام دهیم، طراحی معماری‌ای است که با افزودن قابلیت‌های بیشتر بتواند گسترش یابد. شکل آن چنین است:
 
 **پایتون**
 
@@ -332,7 +165,7 @@ server.py
 client.py
 ```
 
-**تایپ‌اسکریپت**
+**TypeScript**
 
 ```text
 server.ts
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-حالا معماری تنظیم شده‌ایم که تضمین می‌کند به راحتی می‌توانیم ابزارهای جدید را در پوشه tools اضافه کنیم. حس راحتی داشته باشید که برای منابع و پرسش‌ها هم زیرپوشه اضافه کنید.
+اکنون معماری‌ای راه‌اندازی کرده‌ایم که افزودن ابزارهای جدید به پوشهٔ tools را آسان می‌کند. برای منابع و فرمان‌ها هم می‌توانید از همین الگو استفاده کنید و زیرپوشه‌هایی ایجاد کنید.
 
-### -2- ایجاد یک ابزار
+### -۲- ایجاد یک ابزار
 
-ببینیم ایجاد یک ابزار بعداً چگونه است. اول باید در زیرپوشه *tool* خودش ایجاد شود به این صورت:
+حالا ببینیم ایجاد یک ابزار چگونه است. ابتدا باید آن را در زیرپوشهٔ *ابزار* ایجاد کنید، به این صورت:
 
 **پایتون**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # اعتبارسنجی ورودی با استفاده از مدل پایدانتیک
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: افزودن پایدانتیک تا بتوانیم یک AddInputModel ایجاد کنیم و آرگومان‌ها را اعتبارسنجی کنیم
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-آنچه اینجا می‌بینیم نحوه تعریف نام، توضیح و اسکیمای ورودی با استفاده از Pydantic و یک هندلری است که هنگام فراخوانی این ابزار اجرا می‌شود. در نهایت `tool_add` را به عنوان دیکشنری با این خصوصیات منتشر می‌کنیم.
+دیکشنری `add` شامل نام، توضیح، شِمای ورودی و مدیریت‌کننده است.
 
-همچنین *schema.py* وجود دارد که برای تعریف اسکیمای ورودی مورد استفاده ابزار ماست:
+همچنین فایلی به نام *schema.py* وجود دارد که برای تعریف شِمای ورودی ابزارمان استفاده می‌شود:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-همچنین باید *__init__.py* را پر کنیم تا اطمینان حاصل شود پوشه tools به عنوان یک ماژول در نظر گرفته شود. افزون بر این، باید ماژول‌های درون آن را اینگونه منتشر کنیم:
+همچنین باید فایل *__init__.py* را تکمیل کنیم تا مطمئن شویم پوشهٔ ابزارها به‌عنوان یک ماژول در نظر گرفته می‌شود. علاوه‌براین، باید ماژول‌های داخل آن را به این شکل در دسترس قرار دهیم:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-می‌توانیم به این فایل ادامه دهیم همانطور که ابزارهای بیشتری اضافه می‌کنیم.
+با افزودن ابزارهای بیشتر، می‌توانیم این فایل را هم گسترش دهیم.
 
-**تایپ‌اسکریپت**
+**TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-در اینجا دیکشنری‌ای ایجاد می‌کنیم متشکل از ویژگی‌ها:
+در اینجا دیکشنری‌ای با ویژگی‌های زیر ایجاد می‌کنیم:
 
 - name، نام ابزار است.
-- rawSchema، اسکیمای Zod است که برای اعتبارسنجی درخواست‌های ورودی برای فراخوانی این ابزار استفاده می‌شود.
-- inputSchema، این اسکیمایی است که توسط هندلر استفاده می‌شود.
-- callback، این برای اجرای ابزار استفاده می‌شود.
+- rawSchema، شِمای Zod است که برای اعتبارسنجی درخواست‌های ورودیِ فراخوانی این ابزار استفاده می‌شود.
+- inputSchema، شِمای JSON است که هنگام فهرست‌کردن ابزارها به کلاینت‌ها اعلام می‌شود.
+- callback، برای فراخوانی ابزار استفاده می‌شود.
 
-همچنین `Tool` وجود دارد که برای تبدیل این دیکشنری به نوعی است که هندلر سرور MCP می‌تواند آن را قبول کند و به این صورت است:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-و همچنین *schema.ts* جایی که اسکیمای ورودی هر ابزار را ذخیره می‌کنیم که به شکل زیر است فقط با یک اسکیمای فعلی اما هرچه ابزار اضافه کنیم می‌توانیم موارد بیشتری اضافه کنیم:
+فایل `schema.ts` شِمای ورودی را تعریف می‌کند:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-عالی، حالا ادامه می‌دهیم به هندل کردن فهرست ابزارها.
+فایل `index.ts` ابزارهای سرور را گردآوری می‌کند:
 
-### -3- مدیریت فهرست ابزار
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-برای مدیریت فهرست ابزارها، باید یک هندلر درخواست برای این تنظیم کنیم. این چیزی است که باید به فایل سرور اضافه کنیم:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+عالی است، حالا بیایید فهرست‌کردن ابزارهایمان را مدیریت کنیم.
+
+### -۳- مدیریت فهرست‌کردن ابزارها
+
+برای مدیریت فهرست‌کردن ابزارها، باید یک مدیریت‌کنندهٔ درخواست راه‌اندازی کنیم. مواردی که باید به فایل سرور اضافه کنیم، این‌ها هستند:
 
 **پایتون**
 
 ```python
-# کد برای اختصار حذف شد
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-اینجا دکوراتور `@server.list_tools` را اضافه می‌کنیم و تابع پیاده‌سازی `handle_list_tools`. در دومی، باید لیستی از ابزارها تولید کنیم. دقت کنید هر ابزار باید نام، توضیح و inputSchema داشته باشد.   
+در اینجا تابع `handle_list_tools` را پیاده‌سازی می‌کنیم و بعد آن را به‌عنوان `on_list_tools=handle_list_tools`به سرور می‌دهیم. در این تابع باید فهرستی از ابزارها تولید کنیم. توجه کنید که هر ابزار باید نام، توضیح و شِمای ورودی داشته باشد (`input_schema` در پایتون، `inputSchema` هنگام انتقال). `convert_to_json` مدل Pydantic را به شِمای JSON تبدیل می‌کند؛ برای دیدن پیاده‌سازی، به [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) مراجعه کنید.   
 
-**تایپ‌اسکریپت**
+**TypeScript**
 
-برای تنظیم هندلر درخواست فهرست ابزارها، باید `setRequestHandler` را روی سرور با اسکیمایی متناسب با کاری که می‌خواهیم انجام دهیم فراخوانی کنیم، در این مورد `ListToolsRequestSchema`.
+از `setRequestHandler` با رشتهٔ متد `"tools/list"` برای نصب مدیریت‌کنندهٔ فهرست‌کردن استفاده کنید:
 
 ```typescript
-// ایندکس.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// سرور.ts
-// کد برای اختصار حذف شد
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // بازگرداندن لیست ابزارهای ثبت شده
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-عالی، حالا که بخش فهرست کردن ابزارها را حل کردیم، بیایید ببینیم چگونه می‌توانیم ابزارها را فراخوانی کنیم.
+عالی است؛ حالا بخش فهرست‌کردن ابزارها را حل کردیم. بیایید ببینیم بعداً چگونه می‌توانیم ابزارها را فراخوانی کنیم.
 
-### -4- مدیریت فراخوانی ابزار
+### -۴- مدیریت فراخوانی یک ابزار
 
-برای فراخوانی ابزار، باید هندلر درخواست دیگری تنظیم کنیم که این بار روی درخواست‌هایی تمرکز دارد که مشخص می‌کنند کدام ویژگی باید فراخوانی شود و با چه آرگومان‌هایی.
+برای فراخوانی یک ابزار، باید مدیریت‌کنندهٔ درخواست دیگری راه‌اندازی کنیم؛ این‌بار برای رسیدگی به درخواستی که مشخص می‌کند کدام قابلیت و با چه آرگومان‌هایی فراخوانی شود.
 
 **پایتون**
 
-از دکوراتور `@server.call_tool` استفاده کنیم و آن را با تابعی مانند `handle_call_tool` پیاده‌سازی کنیم. در این تابع باید نام ابزار، آرگومان‌های آن را استخراج کنیم و اطمینان حاصل کنیم آرگومان‌ها برای آن ابزار معتبر هستند. می‌توانیم اعتبارسنجی را در این تابع یا در خود ابزار انجام دهیم.
+تابعی مانند `handle_call_tool` را پیاده‌سازی کنیم و آن را به‌عنوان `on_call_tool=handle_call_tool`به سرور بدهیم. درون این تابع باید نام ابزار و آرگومان‌های آن را استخراج کنیم و مطمئن شویم آرگومان‌ها برای ابزار موردنظر معتبرند. می‌توانیم آرگومان‌ها را در همین تابع یا در ادامه، داخل خود ابزار، اعتبارسنجی کنیم.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools یک دیکشنری با نام ابزارها به‌عنوان کلید است
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # ابزار را فراخوانی کن
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-اینجا چه اتفاقی می‌افتد:
+روند کار به این صورت است:
 
-- نام ابزار به عنوان پارامتر ورودی `name` موجود است که برای آرگومان‌ها به شکل دیکشنری `arguments` درست است.
+- نام ابزار و آرگومان‌هایش از پارامترهای درخواست می‌آیند، `params.name` و `params.arguments`.
 
-- ابزار با `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` فراخوانی می‌شود. اعتبارسنجی آرگومان‌ها در خاصیت `handler` که به یک تابع اشاره می‌کند انجام می‌شود، اگر این ناموفق باشد استثنایی ایجاد خواهد شد.
+- ابزار با استفاده از `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`فراخوانی می‌شود. اعتبارسنجی آرگومان‌ها در ویژگی `handler` انجام می‌شود که به یک تابع اشاره می‌کند؛ اگر اعتبارسنجی ناموفق باشد، استثنا ایجاد می‌شود. 
 
-حالا ما درک کامل از فهرست کردن و فراخوانی ابزارها با استفاده از سرور سطح پایین داریم.
+خب، حالا درک کاملی از فهرست‌کردن و فراخوانی ابزارها با استفاده از سرور سطح‌پایین داریم.
 
-نمونه کامل را در این [لینک](./code/README.md) ببینید
+نمونهٔ [کامل](./code/README.md) را اینجا ببینید
 
-## تمرین
+## تکلیف
 
-کدی که داده‌شده را با تعداد بیشتری ابزار، منابع و پرسش گسترش دهید و بررسی کنید که چگونه تنها کافی است فایل‌ها را در دایرکتوری tools اضافه کنید و جای دیگر نیازی به تغییر نیست.
+ابزاری به پوشهٔ tools و فهرست آن اضافه کنید. برای منابع یا فرمان‌ها،
+مدیریت‌کننده‌ها و ثبت‌های متناظر را هم اضافه کنید.
 
-*هیچ راه‌حلی داده نشده است*
+از [نمونه‌های کامل](./code/README.md) به‌عنوان نقطهٔ شروع استفاده کنید.
 
 ## خلاصه
 
-در این فصل دیدیم که روش سرور سطح پایین چگونه کار می‌کند و چگونه می‌تواند به ما کمک کند تا معماری خوبی بسازیم که بتوانیم روی آن ادامه دهیم. همچنین درباره اعتبارسنجی بحث کردیم و چگونگی کار با کتابخانه‌های اعتبارسنجی برای ایجاد اسکیمای ورودی نشان داده شد.
+در این فصل دیدیم که رویکرد سرور سطح‌پایین چگونه کار می‌کند و چطور به ما کمک می‌کند معماری مناسبی بسازیم که بتوانیم آن را گسترش دهیم. همچنین دربارهٔ اعتبارسنجی گفت‌وگو کردیم و نشان دادیم چگونه از کتابخانه‌های اعتبارسنجی برای ایجاد شِماهای اعتبارسنجی ورودی استفاده کنید.
 
-## مرحله بعد
+## درک خود را بیازمایید
 
-- مرحله بعد: [تصدیق ساده](../11-simple-auth/README.md)
+چرا باید آرگومان‌ها را در مدیریت‌کنندهٔ سطح‌پایین اعتبارسنجی کرد؟ فراخواننده ممکن است ورودی نامعتبر بفرستد؛
+مدیریت‌کننده باید آن را رد کند، نه اینکه فرض کند با شِمای اعلام‌شده مطابقت دارد.
+
+## گام بعدی
+
+به [مسیر یادگیری](../README.md#your-learning-path) برگردید یا
+[دریافت اطلاعات از کاربر در MRTR را بررسی کنید](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

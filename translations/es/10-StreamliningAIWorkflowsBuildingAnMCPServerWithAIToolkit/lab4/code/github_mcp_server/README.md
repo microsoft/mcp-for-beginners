@@ -1,9 +1,9 @@
 # Servidor MCP de flujo de trabajo de GitHub
 
-Aprende autorización explícita para clonar repositorios Git e iniciar editores.
-Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Usa CPython **3.13.17**, el SDK de MCP **2.3.0**, debugpy **1.8.22** opcional,
-e Inspector **2.17.0** opcional. Estas herramientas didácticas locales no son un
+Aprende la autorización explícita para la clonación de Git y el inicio de editores.
+Esta lección está dirigida a [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Usa CPython **3.13.17**, MCP SDK **2.3.0**, debugpy opcional **1.8.22**,
+e Inspector opcional **2.18.0**. Estas herramientas didácticas locales no son un
 servicio de producción autenticado.
 
 Este es el complemento ejecutable del [Laboratorio 4](../../README.md). El servidor expone

@@ -13,7 +13,7 @@ Start a stdio server and inspect its four tools.
 ## Prerequisites
 
 - [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
-- [Node.js 26.14.0 LTS](https://nodejs.org/) for Inspector 2.17.0
+- [Node.js 26.14.0 LTS](https://nodejs.org/) for Inspector 2.18.0
 - Basic understanding of .NET dependency injection
 - Review the [stdio lesson](../../README.md).
 
@@ -52,7 +52,7 @@ For automated checks, follow [the .NET test instructions](../../../tests/dotnet/
 ### Method 1: Using the MCP Inspector (Recommended)
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 This will:
@@ -65,7 +65,7 @@ This will:
 List the tools without opening the interactive UI:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
 If your npm registry doesn't contain the pinned Inspector release, the
@@ -155,10 +155,3 @@ The server handles tool calls over stdio without opening an HTTP port.
 ## What's next
 
 Continue with [Streamable HTTP](../../../06-http-streaming/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

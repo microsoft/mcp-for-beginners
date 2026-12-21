@@ -1,113 +1,82 @@
-# ဒီနမူနာကို အလုပ်လုပ်စေခြင်း
+# Python ဖြင့် ပထမဆုံး MCP ဆာဗာ
 
-`uv` ကို install လုပ်ဖို့ အကြံပေးထားပေမယ့် မဖြစ်မဖြစ်လိုအပ်တာမဟုတ်ပါဘူး၊ [လမ်းညွှန်ချက်များ](https://docs.astral.sh/uv/#highlights) ကိုကြည့်ပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Virtual Environment တစ်ခုဖန်တီးပါ
+ဂဏန်းသင်္ချာ tools များနှင့် နှုတ်ဆက်စကား resource တစ်ခုကို ပေးဆောင်သည့် local ဆာဗာတစ်ခု တည်ဆောက်ပါ။
+ဆာဗာသည် စံထည့်သွင်းမှုနှင့် ထုတ်ပေးမှု (stdio) ကို အသုံးပြုပြီး ဖွဲ့စည်းပုံကျသော
+JSON-RPC မက်ဆေ့ချ်များကို client နှင့် အပြန်အလှန်ပို့ဆောင်သည်။
 
-```bash
-python -m venv venv
+## သင်လေ့လာရမည့်အရာများ
+
+stdio ဆာဗာတစ်ခုကို စတင်ပြီး ၎င်း၏ tools များနှင့် resource သို့ client တစ်ခုကို ချိတ်ဆက်ပါ။
+
+## ကြိုတင်လိုအပ်ချက်များ
+
+CPython ကို **3.13.17** နှင့် တရားဝင် Python SDK **mcp==2.3.0**.
+
+## ပြင်ဆင်သတ်မှတ်ပြီး လုပ်ဆောင်ခြင်း
+
+ဤလမ်းညွှန်ထဲမှ virtual environment တစ်ခု ဖန်တီးပြီး အသက်သွင်းပါ။
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Virtual Environment ကို အလုပ်လုပ်စေပါ
+macOS သို့မဟုတ် Linux တွင် အသက်သွင်းရန် `source .venv/bin/activate` အစား။
+ဆာဗာသည် stdin တွင် JSON-RPC ကို စောင့်ဆိုင်းနေမည်ဖြစ်ပြီး terminal တွင် ဘာမျှမပေါ်ဘဲ ရပ်နေခြင်းသည် မျှော်လင့်ထားသည့်အတိုင်း ဖြစ်သည်။
+၎င်းကို ရပ်ရန် Ctrl+C ကိုနှိပ်ပါ။ ဥပမာ client ကို စမ်းသပ်ရန် ဒုတိယ terminal တစ်ခုဖွင့်ပြီး၊
+တူညီသော virtual environment ကို အသက်သွင်းကာ ဤလမ်းညွှန်ထဲမှ အောက်ပါအတိုင်း လုပ်ဆောင်ပါ။
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- လိုအပ်သော Dependencies များကို Install လုပ်ပါ
+client သည် ကိုယ်ပိုင်ဆာဗာတစ်ခုကို စတင်ပြီး၊ ၎င်းကို ရှာဖွေကာ၊ ခေါ်ဆိုသည် `add` နှင့် `subtract`,
+ထို့ပြင် ဖတ်ရှုသည် `greeting://World`။ ၎င်း၏ output တွင် ရလဒ်များ ပါဝင်ပြီး `8` နှင့် `6` ထို့အပြင်
+နှုတ်ဆက်စကား `Hello, World!`။ ဆာဗာလမ်းကြောင်းကို သင်၏
+လက်ရှိလမ်းညွှန်နှင့် သီးခြားစီ သတ်မှတ်သည်။ ပြီးသွားလျှင် ပထမဆာဗာကို သီးခြားရပ်ပါ။
 
-```bash
-pip install "mcp[cli]"
-```
+## သင်လေ့လာရမည့်အရာ
 
-## -3- နမူနာကို အလုပ်လုပ်စေပါ
+`MCPServer` type hints များမှ tool schema များကို ဖန်တီးပြီး dynamic
+resource template တစ်ခုကို မှတ်ပုံတင်ပေးသည်။ schema တစ်ခုသည် tool တစ်ခုအတွက် မျှော်မှန်းထားသော input များကို ဖော်ပြပြီး resource
+template တွင် ဥပမာအားဖြင့် `{name}` in `greeting://{name}`တွင်ကဲ့သို့ variable တစ်ခု ပါဝင်သည်။ type
+hint ဥပမာ `a: int`သည် မျှော်မှန်းထားသော Python value အမျိုးအစားကို ကြေညာသည်။ SDK သည်
+ရှာဖွေမှု၊ request metadata (request တစ်ခုနှင့်အတူ ပါလာသော အချက်အလက်)နှင့် အမှားများကို ကိုင်တွယ်ပေးသည်။
+စိတ်ကြိုက် protocol stream adapter သို့မဟုတ် initialization handshake မလိုအပ်ပါ။
 
-```bash
-mcp run server.py
-```
+repository root မှ
+[မျှဝေထားသော Python စမ်းသပ်မှု လမ်းညွှန်ချက်များကို လိုက်နာပါ](../../../tests/python/README.md).
+၎င်းတို့သည် အမှန်တကယ် stdio ဆာဗာ၊ tools နှစ်ခု၊ resource template၊
+မမှန်ကန်သော arguments များ၊ အစဉ်တကျတည်ငြိမ်သော lists များ၊ cache hints များနှင့် မထောက်ပံ့သော versions များကို စမ်းသပ်သည်။
 
-## -4- နမူနာကို စမ်းသပ်ပါ
+Source pattern: [တရားဝင် SDK ၏ ပထမအဆင့်များ](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Server ကို terminal တစ်ခုမှာ အလုပ်လုပ်နေစဉ်၊ အခြား terminal တစ်ခုဖွင့်ပြီး အောက်ပါ command ကို run လုပ်ပါ:
+## ပြဿနာဖြေရှင်းခြင်း
 
-```bash
-mcp dev server.py
-```
+client က `mcp`ကို import မလုပ်နိုင်ပါက၊ requirements များကို ထည့်သွင်းထားသည့် environment ကို အသက်သွင်းပါ။
+ဆာဗာသည် ဘာမျှမလုပ်ဘဲ ရပ်နေသလို ထင်ရပါက client တစ်ခုက
+stdio မှတစ်ဆင့် request မပို့မချင်း ထိုသို့ဖြစ်နေခြင်းသည် မျှော်လင့်ထားသည့်အတိုင်း ဖြစ်သည်။
 
-ဒီဟာက visual interface ပါတဲ့ web server တစ်ခုကို စတင်စေပြီး နမူနာကို စမ်းသပ်နိုင်ပါမယ်။
+## နားလည်မှုကို စစ်ဆေးပါ
 
-Server ကို ချိတ်ဆက်ပြီးနောက်:
+ဥပမာ client သည် ပထမ terminal တွင် သင်စတင်ထားသော ဆာဗာကို လိုအပ်ပါသလား။
+မလိုအပ်ပါ။ ၎င်းသည် ကိုယ်ပိုင်ဆာဗာ process တစ်ခုကို စတင်သည်။
 
-- tools များကို list လုပ်ပြီး `add` ကို run လုပ်ပါ၊ arguments 2 နှင့် 4 ကိုထည့်ပါ၊ ရလဒ်မှာ 6 ဖြစ်သင့်ပါတယ်။
+## အကျဉ်းချုပ်
 
-- resources နှင့် resource template ကိုသွားပြီး `get_greeting` ကိုခေါ်ပါ၊ နာမည်တစ်ခုရိုက်ထည့်ပြီး သင့်ရိုက်ထည့်ထားတဲ့နာမည်နဲ့ greeting ကိုမြင်ရပါမယ်။
+ဆာဗာသည် stdio မှတစ်ဆင့် ဂဏန်းသင်္ချာ tools များနှင့် နှုတ်ဆက်စကား resource တစ်ခုကို ပေးဆောင်သည်။
 
-### CLI mode မှာ စမ်းသပ်ခြင်း
+## နောက်တစ်ဆင့်
 
-သင့်ရဲ့ inspector က အမှန်တကယ် Node.js app ဖြစ်ပြီး `mcp dev` က wrapper တစ်ခုဖြစ်ပါတယ်။
-
-CLI mode မှာ တိုက်ရိုက် launch လုပ်နိုင်ဖို့ အောက်ပါ command ကို run လုပ်ပါ:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-ဒီဟာက Server မှာ ရရှိနိုင်တဲ့ tools အားလုံးကို list လုပ်ပါမယ်။ သင့်ရဲ့ output မှာ အောက်ပါအတိုင်းမြင်ရပါမယ်:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Tool တစ်ခုကို invoke လုပ်ဖို့:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-သင့်ရဲ့ output မှာ အောက်ပါအတိုင်းမြင်ရပါမယ်:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Browser မှာ inspector ကို run လုပ်တာထက် CLI mode မှာ run လုပ်တာ ပုံမှန်အားဖြင့် အလွန်လျင်မြန်ပါတယ်။
-> Inspector အကြောင်းပိုမိုဖတ်ရှုရန် [ဒီမှာ](https://github.com/modelcontextprotocol/inspector) ကြည့်ပါ။
+ဆက်လက်လေ့လာရန် [သင်၏ ပထမဆုံး client](../../../02-client/README.md).
 
 ---
 
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်မှုများတွင် အမှားများ သို့မဟုတ် မတိကျမှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းစာရွက်စာတမ်းကို ၎င်း၏ မူရင်းဘာသာစကားဖြင့် အာဏာတရားရှိသော အရင်းအမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ပရော်ဖက်ရှင်နယ် ဘာသာပြန်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်မှုကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအလွတ်များ သို့မဟုတ် အနားလွဲမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

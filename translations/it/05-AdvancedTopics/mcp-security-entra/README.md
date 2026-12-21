@@ -1,429 +1,161 @@
-# Mettere in Sicurezza i Flussi di Lavoro AI: Autenticazione Entra ID per i Server del Protocollo Model Context
-
-> [!NOTE]
-> Il codice del server remoto in questa lezione protegge gli endpoint legacy `/sse` e `/message`
-> e ha come target MCP `2025-11-25`. Mantieni le sue pratiche di verifica dell’identità e del token,
-> ma utilizza un trasporto Streamable HTTP compatibile con `2026-07-28` per nuove
-> implementazioni.
-
-## Introduzione
-Mettere in sicurezza il tuo server Model Context Protocol (MCP) è importante quanto chiudere a chiave la porta di casa tua. Lasciare aperto il server MCP espone i tuoi strumenti e dati ad accessi non autorizzati, che possono portare a violazioni della sicurezza. Microsoft Entra ID offre una robusta soluzione cloud di gestione dell’identità e degli accessi, aiutando a garantire che solo utenti e applicazioni autorizzati possano interagire con il tuo server MCP. In questa sezione imparerai come proteggere i tuoi flussi di lavoro AI utilizzando l’autenticazione Entra ID.
-
-## Obiettivi di Apprendimento
-Alla fine di questa sezione sarai in grado di:
-
-- Comprendere l’importanza di mettere in sicurezza i server MCP.
-- Spiegare le basi di Microsoft Entra ID e dell’autenticazione OAuth 2.0.
-- Riconoscere la differenza tra client pubblici e client riservati.
-- Implementare l’autenticazione Entra ID sia in scenari di server MCP locale (client pubblico) sia remoto (client riservato).
-- Applicare le migliori pratiche di sicurezza quando si sviluppano flussi di lavoro AI.
-
-## Sicurezza e MCP
-
-Proprio come non lasceresti la porta di casa tua sbloccata, non dovresti lasciare aperto il tuo server MCP per l’accesso di chiunque. Mettere in sicurezza i tuoi flussi di lavoro AI è essenziale per costruire applicazioni robuste, affidabili e sicure. Questo capitolo ti introdurrà all’uso di Microsoft Entra ID per mettere in sicurezza i tuoi server MCP, assicurando che solo utenti e applicazioni autorizzati possano interagire con i tuoi strumenti e dati.
-
-## Perché la Sicurezza è Importante per i Server MCP
-
-Immagina che il tuo server MCP abbia uno strumento che può inviare email o accedere a un database clienti. Un server non sicuro significherebbe che chiunque potrebbe potenzialmente usare quello strumento, causando accessi non autorizzati ai dati, spam o altre attività malevole.
-
-Implementando l’autenticazione, ti assicuri che ogni richiesta al server sia verificata, confermando l’identità dell’utente o dell’applicazione che effettua la richiesta. Questo è il primo e più critico passo per mettere in sicurezza i tuoi flussi di lavoro AI.
-
-## Introduzione a Microsoft Entra ID
-
-[**Microsoft Entra ID**](https://adoption.microsoft.com/microsoft-security/entra/) è un servizio cloud di gestione dell’identità e degli accessi. Pensalo come una guardia di sicurezza universale per le tue applicazioni. Gestisce il processo complesso di verifica delle identità degli utenti (autenticazione) e di determinazione di cosa sono autorizzati a fare (autorizzazione).
-
-Utilizzando Entra ID, puoi:
-
-- Abilitare un accesso sicuro per gli utenti.
-- Proteggere API e servizi.
-- Gestire le politiche di accesso da un luogo centrale.
-
-Per i server MCP, Entra ID offre una soluzione robusta e ampiamente affidabile per gestire chi può accedere alle capacità del tuo server.
-
----
-
-## Capire la Magia: Come Funziona l’Autenticazione Entra ID
-
-Entra ID utilizza standard aperti come **OAuth 2.0** per gestire l’autenticazione. Sebbene i dettagli possano essere complessi, il concetto base è semplice e può essere compreso con un’analogia.
-
-### Una Introduzione Gentile a OAuth 2.0: La Chiave del Valletto
-
-Pensa a OAuth 2.0 come a un servizio di valletto per la tua auto. Quando arrivi a un ristorante, non dai al valletto la chiave master. Invece, fornisci una **chiave del valletto** che ha permessi limitati—può avviare l’auto e chiudere le porte, ma non può aprire il bagagliaio o il vano portaoggetti.
-
-In questa analogia:
-
-- **Tu** sei l’**Utente**.
-- **La tua auto** è il **Server MCP** con i suoi strumenti e dati preziosi.
-- Il **Valletto** è **Microsoft Entra ID**.
-- L’**Addetto al Parcheggio** è il **Client MCP** (l’applicazione che tenta di accedere al server).
-- La **Chiave del Valletto** è il **Token di Accesso**.
-
-Il token di accesso è una stringa di testo sicura che il client MCP riceve da Entra ID dopo che ti sei autenticato. Il client quindi presenta questo token al server MCP ad ogni richiesta. Il server può verificare il token per assicurarsi che la richiesta sia legittima e che il client abbia i permessi necessari, tutto senza dover mai gestire le tue reali credenziali (come la password).
-
-### Il Flusso di Autenticazione
-
-Ecco come funziona il processo nella pratica:
-
-```mermaid
-sequenceDiagram
-    actor User as 👤 Utente
-    participant Client as 🖥️ Cliente MCP
-    participant Entra as 🔐 Microsoft Entra ID
-    participant Server as 🔧 Server MCP
-
-    Client->>+User: Per favore accedi per continuare.
-    User->>+Entra: Inserisce le credenziali (nome utente/password).
-    Entra-->>Client: Ecco il tuo token di accesso.
-    User-->>-Client: (Ritorna all'applicazione)
-
-    Client->>+Server: Ho bisogno di usare uno strumento. Ecco il mio token di accesso.
-    Server->>+Entra: Questo token di accesso è valido?
-    Entra-->>-Server: Sì, lo è.
-    Server-->>-Client: Il token è valido. Ecco il risultato dello strumento.
-```
-
-### Presentazione della Microsoft Authentication Library (MSAL)
-
-Prima di entrare nel codice, è importante presentare un componente chiave che vedrai negli esempi: la **Microsoft Authentication Library (MSAL)**.
-
-MSAL è una libreria sviluppata da Microsoft che rende molto più semplice per gli sviluppatori gestire l’autenticazione. Invece di dover scrivere tutto il codice complesso per gestire i token di sicurezza, gestire l’accesso e rinnovare le sessioni, MSAL si occupa del lavoro pesante.
-
-Usare una libreria come MSAL è altamente raccomandato perché:
-
-- **È Sicura:** implementa protocolli standard del settore e le migliori pratiche di sicurezza, riducendo il rischio di vulnerabilità nel tuo codice.
-- **Semplifica lo Sviluppo:** astrae la complessità dei protocolli OAuth 2.0 e OpenID Connect, permettendoti di aggiungere un’autenticazione robusta alla tua applicazione con poche righe di codice.
-- **È Mantenuta:** Microsoft mantiene e aggiorna attivamente MSAL per affrontare nuove minacce di sicurezza e cambiamenti di piattaforma.
-
-MSAL supporta numerosi linguaggi e framework applicativi, inclusi .NET, JavaScript/TypeScript, Python, Java, Go e piattaforme mobili come iOS e Android. Questo significa che puoi usare gli stessi schemi di autenticazione coerenti su tutto il tuo stack tecnologico.
-
-Per saperne di più su MSAL, puoi consultare la documentazione ufficiale [Panoramica MSAL](https://learn.microsoft.com/entra/identity-platform/msal-overview).
-
----
-
-## Mettere in Sicurezza il Tuo Server MCP con Entra ID: Guida Passo-Passo
-
-Ora, vediamo come mettere in sicurezza un server MCP locale (che comunica via `stdio`) usando Entra ID. Questo esempio usa un **client pubblico**, adatto per applicazioni in esecuzione sulla macchina dell’utente, come un’app desktop o un server di sviluppo locale.
-
-### Scenario 1: Mettere in Sicurezza un Server MCP Locale (con un Client Pubblico)
-
-In questo scenario, esamineremo un server MCP che gira localmente, comunica tramite `stdio` e usa Entra ID per autenticare l’utente prima di permettere l’uso dei suoi strumenti. Il server avrà uno strumento che recupera le informazioni del profilo utente dall’API Microsoft Graph.
-
-#### 1. Configurare l’Applicazione in Entra ID
-
-Prima di scrivere codice, devi registrare la tua applicazione in Microsoft Entra ID. Questo informa Entra ID sulla tua applicazione e le concede il permesso di usare il servizio di autenticazione.
-
-1. Naviga al **[portale Microsoft Entra](https://entra.microsoft.com/)**.
-2. Vai a **App registrations** e clicca su **New registration**.
-3. Dai un nome alla tua applicazione (ad esempio, "Il Mio Server MCP Locale").
-4. Per **Supported account types**, seleziona **Accounts in this organizational directory only**.
-5. Puoi lasciare vuoto il campo **Redirect URI** per questo esempio.
-6. Clicca su **Register**.
-
-Una volta registrata, annota l’**Application (client) ID** e il **Directory (tenant) ID**. Ti serviranno nel tuo codice.
-
-#### 2. Il Codice: Una Spiegazione
-
-Vediamo le parti chiave del codice che gestiscono l’autenticazione. Il codice completo di questo esempio è disponibile nella cartella [Entra ID - Local - WAM](https://github.com/Azure-Samples/mcp-auth-servers/tree/main/src/entra-id-local-wam) del [repository GitHub mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers).
-
-**`AuthenticationService.cs`**
-
-Questa classe si occupa di gestire l’interazione con Entra ID.
-
-- **`CreateAsync`**: Questo metodo inizializza la `PublicClientApplication` dalla MSAL (Microsoft Authentication Library). È configurata con il `clientId` e `tenantId` della tua applicazione.
-- **`WithBroker`**: Abilita l’uso di un broker (come il Windows Web Account Manager), che fornisce un’esperienza di single sign-on più sicura e senza interruzioni.
-- **`AcquireTokenAsync`**: Questo è il metodo principale. Prova prima ad ottenere un token silenziosamente (cioè senza richiedere all’utente di effettuare il login se ha già una sessione valida). Se non si può acquisire un token silenzioso, verrà richiesto all’utente di autenticarsi interattivamente.
-
-```csharp
-// Simplified for clarity
-public static async Task<AuthenticationService> CreateAsync(ILogger<AuthenticationService> logger)
-{
-    var msalClient = PublicClientApplicationBuilder
-        .Create(_clientId) // Your Application (client) ID
-        .WithAuthority(AadAuthorityAudience.AzureAdMyOrg)
-        .WithTenantId(_tenantId) // Your Directory (tenant) ID
-        .WithBroker(new BrokerOptions(BrokerOptions.OperatingSystems.Windows))
-        .Build();
-
-    // ... cache registration ...
-
-    return new AuthenticationService(logger, msalClient);
-}
-
-public async Task<string> AcquireTokenAsync()
-{
-    try
-    {
-        // Try silent authentication first
-        var accounts = await _msalClient.GetAccountsAsync();
-        var account = accounts.FirstOrDefault();
-
-        AuthenticationResult? result = null;
-
-        if (account != null)
-        {
-            result = await _msalClient.AcquireTokenSilent(_scopes, account).ExecuteAsync();
-        }
-        else
-        {
-            // If no account, or silent fails, go interactive
-            result = await _msalClient.AcquireTokenInteractive(_scopes).ExecuteAsync();
-        }
-
-        return result.AccessToken;
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "An error occurred while acquiring the token.");
-        throw; // Optionally rethrow the exception for higher-level handling
-    }
-}
-```
-
-**`Program.cs`**
-
-Qui viene configurato il server MCP e integrato il servizio di autenticazione.
-
-- **`AddSingleton<AuthenticationService>`**: Registra il `AuthenticationService` nel contenitore di dependency injection, così può essere usato da altre parti dell’applicazione (come il nostro strumento).
-- **Strumento `GetUserDetailsFromGraph`**: Questo strumento necessita di un’istanza di `AuthenticationService`. Prima di fare qualsiasi cosa, chiama `authService.AcquireTokenAsync()` per ottenere un token di accesso valido. Se l’autenticazione ha successo, usa il token per chiamare l’API Microsoft Graph e recuperare i dettagli dell’utente.
-
-```csharp
-// Simplified for clarity
-[McpServerTool(Name = "GetUserDetailsFromGraph")]
-public static async Task<string> GetUserDetailsFromGraph(
-    AuthenticationService authService)
-{
-    try
-    {
-        // This will trigger the authentication flow
-        var accessToken = await authService.AcquireTokenAsync();
-
-        // Use the token to create a GraphServiceClient
-        var graphClient = new GraphServiceClient(
-            new BaseBearerTokenAuthenticationProvider(new TokenProvider(authService)));
-
-        var user = await graphClient.Me.GetAsync();
-
-        return System.Text.Json.JsonSerializer.Serialize(user);
-    }
-    catch (Exception ex)
-    {
-        return $"Error: {ex.Message}";
-    }
-}
-```
-
-#### 3. Come Funziona Tutto Insieme
-
-1. Quando il client MCP cerca di usare lo strumento `GetUserDetailsFromGraph`, lo strumento chiama prima `AcquireTokenAsync`.
-2. `AcquireTokenAsync` attiva la libreria MSAL per cercare un token valido.
-3. Se non si trova un token, MSAL, tramite il broker, richiede all’utente di effettuare il login con il proprio account Entra ID.
-4. Una volta che l’utente si autentica, Entra ID emette un token di accesso.
-5. Lo strumento riceve il token e lo usa per fare una chiamata sicura all’API Microsoft Graph.
-6. I dettagli dell’utente vengono restituiti al client MCP.
-
-Questo processo assicura che solo utenti autenticati possano usare lo strumento, mettendo efficacemente in sicurezza il tuo server MCP locale.
-
-### Scenario 2: Mettere in Sicurezza un Server MCP Remoto (con Client Riservato)
-
-Quando il tuo server MCP gira su una macchina remota (come un server cloud) e comunica su un protocollo come HTTP Streaming, i requisiti di sicurezza sono diversi. In questo caso, dovresti usare un **client riservato** e il **Flusso con Codice di Autorizzazione**. Questo è un metodo più sicuro perché i segreti dell’applicazione non sono mai esposti al browser.
-
-Questo esempio usa un server MCP basato su TypeScript che utilizza Express.js per gestire le richieste HTTP.
-
-#### 1. Configurare l’Applicazione in Entra ID
-
-La configurazione in Entra ID è simile a quella del client pubblico, ma con una differenza chiave: devi creare un **client secret**.
-
-1. Naviga al **[portale Microsoft Entra](https://entra.microsoft.com/)**.
-2. Nel tuo app registration, vai alla scheda **Certificates & secrets**.
-3. Clicca su **New client secret**, forniscigli una descrizione e clicca su **Add**.
-4. **Importante:** Copia immediatamente il valore del secret. Non potrai vederlo di nuovo.
-5. Devi anche configurare un **Redirect URI**. Vai alla scheda **Authentication**, clicca su **Add a platform**, seleziona **Web** ed inserisci il redirect URI della tua applicazione (es. `http://localhost:3001/auth/callback`).
-
-> **⚠️ Nota Importante sulla Sicurezza:** Per applicazioni di produzione, Microsoft raccomanda fortemente di usare metodi di autenticazione senza segreti come **Managed Identity** o **Workload Identity Federation** invece dei client secret. I client secret comportano rischi di sicurezza poiché possono essere esposti o compromessi. Le identità gestite offrono un approccio più sicuro eliminando la necessità di memorizzare credenziali nel codice o nella configurazione.
->
-> Per ulteriori informazioni sulle identità gestite e come implementarle, vedi la [Panoramica sulle identità gestite per risorse Azure](https://learn.microsoft.com/entra/identity/managed-identities-azure-resources/overview).
-
-#### 2. Il Codice: Una Spiegazione
-
-Questo esempio usa un approccio basato su sessione. Quando l’utente si autentica, il server memorizza il token di accesso e il token di refresh in una sessione e dà all’utente un token di sessione. Questo token di sessione è poi usato per le richieste successive. Il codice completo di questo esempio è disponibile nella cartella [Entra ID - Confidential client](https://github.com/Azure-Samples/mcp-auth-servers/tree/main/src/entra-id-cca-session) del [repository GitHub mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers).
-
-**`Server.ts`**
-
-Questo file configura il server Express e il livello di trasporto MCP.
-
-- **`requireBearerAuth`**: Questo è un middleware che protegge gli endpoint `/sse` e `/message`. Controlla la presenza di un token bearer valido nell’intestazione `Authorization` della richiesta.
-- **`EntraIdServerAuthProvider`**: Questa è una classe personalizzata che implementa l’interfaccia `McpServerAuthorizationProvider`. Si occupa di gestire il flusso OAuth 2.0.
-- **`/auth/callback`**: Questo endpoint gestisce il redirect da Entra ID dopo che l’utente si è autenticato. Scambia il codice di autorizzazione con un token di accesso e un token di refresh.
-
-```typescript
-// Semplificato per chiarezza
-const app = express();
-const { server } = createServer();
-const provider = new EntraIdServerAuthProvider();
-
-// Proteggi il endpoint SSE
-app.get("/sse", requireBearerAuth({
-  provider,
-  requiredScopes: ["User.Read"]
-}), async (req, res) => {
-  // ... connetti al trasporto ...
-});
-
-// Proteggi il endpoint messaggi
-app.post("/message", requireBearerAuth({
-  provider,
-  requiredScopes: ["User.Read"]
-}), async (req, res) => {
-  // ... gestisci il messaggio ...
-});
-
-// Gestisci il callback OAuth 2.0
-app.get("/auth/callback", (req, res) => {
-  provider.handleCallback(req.query.code, req.query.state)
-    .then(result => {
-      // ... gestisci successo o fallimento ...
-    });
-});
-```
-
-**`Tools.ts`**
-
-Questo file definisce gli strumenti che il server MCP fornisce. Lo strumento `getUserDetails` è simile a quello dell’esempio precedente, ma prende il token di accesso dalla sessione.
-
-```typescript
-// Semplificato per chiarezza
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  const { name } = request.params;
-  const context = request.params?.context as { token?: string } | undefined;
-  const sessionToken = context?.token;
-
-  if (name === ToolName.GET_USER_DETAILS) {
-    if (!sessionToken) {
-      throw new AuthenticationError("Authentication token is missing or invalid. Ensure the token is provided in the request context.");
-    }
-
-    // Ottieni il token Entra ID dal datastore di sessione
-    const tokenData = tokenStore.getToken(sessionToken);
-    const entraIdToken = tokenData.accessToken;
-
-    const graphClient = Client.init({
-      authProvider: (done) => {
-        done(null, entraIdToken);
-      }
-    });
-
-    const user = await graphClient.api('/me').get();
-
-    // ... restituisci i dettagli dell'utente ...
-  }
-});
-```
-
-**`auth/EntraIdServerAuthProvider.ts`**
-
-Questa classe gestisce la logica per:
-
-- Reindirizzare l’utente alla pagina di accesso di Entra ID.
-- Scambiare il codice di autorizzazione per un token di accesso.
-- Memorizzare i token nel `tokenStore`.
-- Rinnovare il token di accesso quando scade.
-
-
-#### 3. Come Funziona Tutto Insieme
-
-1. Quando un utente tenta per la prima volta di connettersi al server MCP, il middleware `requireBearerAuth` verificherà che non abbia una sessione valida e lo reindirizzerà alla pagina di accesso di Entra ID.
-2. L'utente effettua l'accesso con il proprio account Entra ID.
-3. Entra ID reindirizza l'utente di nuovo all'endpoint `/auth/callback` con un codice di autorizzazione.
-4. Il server scambia il codice con un token di accesso e un token di aggiornamento, li memorizza e crea un token di sessione che viene inviato al client.
-5. Il client può ora utilizzare questo token di sessione nell'intestazione `Authorization` per tutte le richieste future al server MCP.
-6. Quando viene chiamato lo strumento `getUserDetails`, esso usa il token di sessione per cercare il token di accesso di Entra ID e quindi lo usa per chiamare l'API Microsoft Graph.
-
-Questo flusso è più complesso rispetto al flusso del client pubblico, ma è necessario per endpoint accessibili da internet. Poiché i server MCP remoti sono accessibili tramite internet pubblico, necessitano di misure di sicurezza più forti per proteggersi da accessi non autorizzati e potenziali attacchi.
-
-
-## Best Practice di Sicurezza
-
-- **Usa sempre HTTPS**: Cripta le comunicazioni tra client e server per proteggere i token da intercettazioni.
-- **Implementa il Controllo degli Accessi Basato sui Ruoli (RBAC)**: Non limitarti a verificare *se* un utente è autenticato; verifica *cosa* è autorizzato a fare. Puoi definire ruoli in Entra ID e verificarli nel tuo server MCP.
-- **Monitora e verifica**: Registra tutti gli eventi di autenticazione per poter rilevare e rispondere ad attività sospette.
-- **Gestisci il rate limiting e throttling**: Microsoft Graph e altre API implementano limiti di frequenza per prevenire abusi. Implementa una logica di backoff esponenziale e di retry nel tuo server MCP per gestire elegantemente le risposte HTTP 429 (Too Many Requests). Considera la memorizzazione cache dei dati frequentemente richiesti per ridurre le chiamate API.
-- **Conservazione sicura dei token**: Conserva i token di accesso e di aggiornamento in modo sicuro. Per le applicazioni locali utilizza i meccanismi di archiviazione sicura del sistema. Per applicazioni server, considera l'uso di archiviazione crittografata o servizi di gestione delle chiavi sicuri come Azure Key Vault.
-- **Gestione della scadenza dei token**: I token di accesso hanno una durata limitata. Implementa un aggiornamento automatico dei token usando i token di aggiornamento per mantenere un'esperienza utente fluida senza richiedere la riautenticazione.
-- **Considera l'uso di Azure API Management**: Pur implementando la sicurezza direttamente nel tuo server MCP che ti dà un controllo granulare, i gateway API come Azure API Management possono gestire molte di queste problematiche di sicurezza automaticamente, incluse autenticazione, autorizzazione, rate limiting e monitoraggio. Forniscono uno strato di sicurezza centralizzato tra i tuoi client e i tuoi server MCP. Per maggiori dettagli sull'uso dei gateway API con MCP, consulta il nostro [Azure API Management Your Auth Gateway For MCP Servers](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690).
-
-
-## Principali Punti Chiave
-
-- Mettere in sicurezza il tuo server MCP è fondamentale per proteggere i tuoi dati e strumenti.
-- Microsoft Entra ID offre una soluzione robusta e scalabile per autenticazione e autorizzazione.
-- Usa un **client pubblico** per applicazioni locali e un **client riservato** per server remoti.
-- Il **flusso con codice di autorizzazione** è l'opzione più sicura per applicazioni web.
-
+# Autorizzazione Microsoft Entra ID e MCP
+
+Questa lezione si basa sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gli esercizi Python locali usano Python **3.13.17**, `mcp` **2.3.0**, e
+`azure-identity` **1.27.0**. L'esempio protetto
+[esempio Java](../mcp-oauth2-demo/README.md) usa Java **25.0.5.1+2**,
+Spring AI **2.1.0**, e MCP Java SDK. **2.2.0**.
+
+**Fase 3 · Intermedio · Durata stimata 60–120 minuti**, senza includere la configurazione,
+i download e il provisioning cloud. Completa prima [Sicurezza del modulo 02](../../02-Security/README.md),
+[autenticazione semplice](../../03-GettingStarted/11-simple-auth/README.md),
+e la [lezione OAuth locale](../mcp-oauth2-demo/README.md).
+
+Microsoft Entra ID è un provider di identità. Emette token che un server MCP configurato separatamente
+può convalidare; la sola registrazione di un'applicazione non
+protegge un endpoint.
+
+Il flusso seguente usa questi termini:
+
+| Termine | Significato |
+| --- | --- |
+| Issuer | Il server di autorizzazione che ha emesso un token |
+| Audience | La risorsa a cui è destinato il token |
+| Scope o ruolo | Un'autorizzazione richiesta o concessa per un'operazione |
+| JWT | Un JSON Web Token contenente claim firmati, come issuer e audience |
+| OIDC | OpenID Connect, un livello di identità basato su OAuth |
+| SSRF | Falsificazione di richieste lato server, in cui si induce un server a recuperare una destinazione non prevista |
+| PKCE | Proof Key for Code Exchange, che associa un codice di autorizzazione al client che lo ha richiesto |
+| CIMD | Client ID Metadata Documents, un modo per pubblicare informazioni di registrazione del client |
+| DCR | Dynamic Client Registration, un meccanismo di registrazione deprecato nella specifica MCP attuale |
+
+## Obiettivi di apprendimento
+
+- Distinguere i client OAuth pubblici e riservati dai server MCP.
+- Pianificare le registrazioni Entra per una risorsa MCP remota.
+- Convalidare audience, issuer, scope e ruoli dell'applicazione per ogni operazione.
+- Separare l'autorizzazione MCP dalle credenziali Foundry downstream.
+- Testare i confini dell'autorizzazione locale prima di un deployment che richiede credenziali.
+
+## Ruoli e flusso
+
+Il server MCP è una risorsa protetta. Il client MCP ottiene un token di accesso
+per quella risorsa. Entra ID è il provider esterno di identità e autorizzazione;
+il modello non è nessuno di questi componenti.
+
+Un'applicazione desktop o browser è in genere un client **pubblico**, indipendentemente dal fatto che il suo
+server MCP sia locale o remoto. Non può archiviare in sicurezza un segreto client.
+Un daemon con credenziali protette è un client **riservato**. La posizione del server
+da sola non determina il tipo di client.
+
+Per un client HTTP interattivo:
+
+1. Leggi la challenge 401 del server e i metadati della risorsa protetta RFC 9728.
+2. Individua il server di autorizzazione selezionato tramite metadati OAuth/OIDC convalidati.
+3. Usa un client preregistrato o CIMD, se il provider lo supporta.
+4. Richiedi il flusso authorization code con PKCE S256, protezione dello state e l'indicatore
+   RFC 8707 `resource` per questa risorsa MCP.
+5. Prima di riscattare il codice, confronta qualsiasi issuer presente nella risposta di autorizzazione
+   `iss` esattamente con l'issuer registrato. Se i metadati dichiarano il supporto dell'issuer, rifiuta un
+   supporto, rifiuta l'assenza di `iss` anche.
+6. Includi lo stesso indicatore di risorsa nella richiesta del token.
+7. Invia il token di accesso vincolato all'audience in ogni richiesta HTTP MCP.
+
+Non normalizzare l'issuer di una risposta di autorizzazione prima del confronto.
+Archivia le credenziali associate al server di autorizzazione che le ha emesse, non solo al
+nome visualizzato del server. DCR è deprecato; se lo mantieni per compatibilità,
+usa quello corretto `application_type` e una registrazione vincolata all'issuer.
+
+Le registrazioni di app Entra e i parametri dei token supportati dipendono dal
+tenant e dal flusso selezionato. Convalida l'integrazione in base alle linee guida
+attuali di Entra e MCP; non dichiarare la conformità al protocollo solo perché funziona un
+token bearer OAuth generico.
+
+## Configura con attenzione una risorsa remota
+
+Registra un'applicazione risorsa ed esponi autorizzazioni delegate con ambito ristretto
+e/o ruoli dell'applicazione. Registra separatamente il client con il tipo
+pubblico/o riservato appropriato e URI di reindirizzamento esatti. Usa un issuer attendibile specifico del
+tenant, a meno che tu non abbia implementato e
+testato esplicitamente una policy di attendibilità multi-tenant.
+
+Il server della risorsa deve convalidare la firma JWT usando le chiavi attendibili dell'issuer,
+l'issuer, l'audience prevista, i claim temporali e gli scope o ruoli
+richiesti da ogni strumento. Accettare qualsiasi token proveniente da un tenant noto è
+insufficiente. Memorizza le chiavi nella cache in modo sicuro e supporta la rotazione; non disattivare la convalida della firma
+o della scadenza quando il recupero dei metadati non riesce.
+
+Pubblica metadati corretti della risorsa protetta e una challenge utile tramite
+l'applicazione MCP o il gateway. La sola registrazione di un'app Entra
+non pubblica metadati RFC 9728 per l'endpoint MCP.
+
+## Controlli di trasporto e dell'applicazione
+
+Espone gli endpoint remoti tramite HTTPS. Per HTTP locale, esegui il binding su `127.0.0.1` e
+convalida Host e Origin usando allowlist esplicite per mitigare il DNS
+rebinding. Considera il recupero dei metadati OAuth/CIMD come un confine SSRF, includendo i controlli su
+reindirizzamenti e nuova risoluzione DNS.
+
+Non inoltrare a MCP un token Foundry o Graph in ingresso, né inviare invariato un token MCP
+a una risorsa downstream. Ottieni credenziali downstream autorizzate separate.
+Se agisci da proxy OAuth, applica il consenso dell'utente per ogni client
+prima del flusso upstream; un cookie di consenso upstream esistente non è sufficiente.
+
+MCP è stateless: i metadati del client non costituiscono un'identità. Quando un'applicazione memorizza
+stato tra le richieste, associa l'accesso al chiamante convalidato e verifica nuovamente
+l'autorizzazione a ogni utilizzo. La [checklist di sicurezza](../mcp-security/README.md)
+della Fase 5 approfondisce handle e richieste con più round trip.
+
+## Metti in pratica il confine di autorizzazione
+
+Usa [l'esempio di saluto MCP protetto da OAuth](../mcp-oauth2-demo/README.md) per imparare a gestire metadati,
+token vincolati alla risorsa, issuer/e applicazione dell'audience, oltre alle chiamate moderne agli strumenti.
+Il suo server di autorizzazione in-process è un fixture locale machine-to-machine,
+**non Entra ID**, e non implementa PKCE per browser o CIMD.
+
+Il [bridge Foundry](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+usa `DefaultAzureCredential` per la connessione cloud separata e un
+client MCP moderno ufficiale per un processo secondario locale. I suoi test simulano Foundry
+e verificano i confini di approvazione e pulizia senza credenziali.
+
+L'esercizio locale non copre l'accesso live a Entra, il consenso del tenant, l'individuazione di
+server di autorizzazione esterni o il deployment Azure. Per questi aspetti servono un
+tenant e risorse configurati. Completa questi test prima di descrivere un
+deployment come protetto da Entra ID.
 
 ## Esercizio
 
-1. Pensa a un server MCP che potresti costruire. Sarebbe un server locale o remoto?
-2. In base alla tua risposta, useresti un client pubblico o riservato?
-3. Quale permesso richiederebbe il tuo server MCP per eseguire azioni contro Microsoft Graph?
+Documenta l'issuer previsto, l'URI della risorsa MCP/e l'audience, gli scope delegati o i
+ruoli dell'applicazione, l'URI di reindirizzamento e il tipo di client. Verifica issuer errato, audience errata, token scaduto, scope mancante, metadati modificati e consenso negato.
+Non incollare mai token reali nel codice sorgente, nei notebook, nei fixture di test o nel testo delle segnalazioni.
+Per un controllo locale, consulta di nuovo il
 
+comando `mvn clean verify` dell'esempio OAuth.
+I suoi test dovrebbero terminare con `BUILD SUCCESS` e dimostrare un'autorizzazione vincolata alla risorsa
+senza un tenant Entra. Se un controllo locale non riesce, consulta l'errore Maven
+e le istruzioni di risoluzione dei problemi della lezione OAuth prima di proseguire.
 
-## Esercizi Pratici
+## Verifica la comprensione
 
-### Esercizio 1: Registra un'Applicazione in Entra ID
-Naviga al portale Microsoft Entra.
-Registra una nuova applicazione per il tuo server MCP.
-Annota l'ID dell'Applicazione (client) e l'ID della Directory (tenant).
+Un token valido del tuo tenant autorizza automaticamente ogni strumento MCP?
+No. Il server deve anche convalidare l'audience prevista e verificare gli scope
+o i ruoli richiesti per ogni operazione. L'esercizio locale non verifica un
+deployment Entra live.
 
-### Esercizio 2: Metti in Sicurezza un Server MCP Locale (Client Pubblico)
-- Segui l'esempio di codice per integrare MSAL (Microsoft Authentication Library) per l'autenticazione utente.
-- Testa il flusso di autenticazione chiamando lo strumento MCP che recupera i dettagli utente da Microsoft Graph.
+## Riferimenti
 
-### Esercizio 3: Metti in Sicurezza un Server MCP Remoto (Client Riservato)
-- Registra un client riservato in Entra ID e crea un segreto client.
-- Configura il tuo server MCP Express.js per usare il flusso con codice di autorizzazione.
-- Testa gli endpoint protetti e conferma l'accesso basato su token.
+- [Autorizzazione MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Procedure consigliate per la sicurezza MCP](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Piattaforma Microsoft Identity](https://learn.microsoft.com/entra/identity-platform/)
+- [Autenticazione Entra di Foundry](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-entra-id)
 
-### Esercizio 4: Applica le Best Practice di Sicurezza
-- Abilita HTTPS per il tuo server locale o remoto.
-- Implementa il controllo degli accessi basato sui ruoli (RBAC) nella logica del server.
-- Aggiungi la gestione della scadenza dei token e la conservazione sicura dei token.
+## Prossimi passi
 
-## Risorse
-
-1. **Documentazione Panoramica MSAL**  
-   Scopri come la Microsoft Authentication Library (MSAL) abilita l'acquisizione sicura di token su diverse piattaforme:  
-   [MSAL Overview on Microsoft Learn](https://learn.microsoft.com/en-gb/entra/msal/overview)
-
-2. **Repository GitHub Azure-Samples/mcp-auth-servers**  
-   Implementazioni di riferimento di server MCP che mostrano flussi di autenticazione:  
-   [Azure-Samples/mcp-auth-servers on GitHub](https://github.com/Azure-Samples/mcp-auth-servers)
-
-3. **Panoramica sulle identità gestite per risorse Azure**  
-   Comprendi come eliminare le credenziali segrete usando identità gestite assegnate al sistema o all'utente:  
-   [Managed Identities Overview on Microsoft Learn](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/)
-
-4. **Azure API Management: Il tuo Gateway di Autenticazione per Server MCP**  
-   Un approfondimento sull'uso di APIM come gateway OAuth2 sicuro per server MCP:  
-   [Azure API Management Your Auth Gateway For MCP Servers](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690)
-
-5. **Riferimento Permessi Microsoft Graph**  
-   Elenco completo di permessi delegati e per applicazioni di Microsoft Graph:  
-   [Microsoft Graph Permissions Reference](https://learn.microsoft.com/zh-tw/graph/permissions-reference)
-
-
-
-## Risultati di Apprendimento
-Dopo aver completato questa sezione, sarai in grado di:
-
-- Spiegare perché l'autenticazione è fondamentale per i server MCP e i flussi di lavoro AI.
-- Configurare e impostare l'autenticazione Entra ID sia per scenari locali che remoti di server MCP.
-- Scegliere il tipo di client appropriato (pubblico o riservato) in base alla distribuzione del server.
-- Implementare pratiche di codifica sicura, inclusa la conservazione dei token e l'autorizzazione basata sui ruoli.
-- Proteggere con sicurezza il tuo server MCP e i suoi strumenti da accessi non autorizzati.
-
-## Cosa Fare Dopo 
-
-- [5.13 Integrazione Model Context Protocol (MCP) con Microsoft Foundry](../mcp-foundry-agent-integration/README.md)
+**Precedente:** [OAuth](../mcp-oauth2-demo/README.md) ·
+**Successivo:** [test delle implementazioni MCP](../../03-GettingStarted/08-testing/README.md),
+e poi il deployment.
+Rivedi [integrazione con gli agenti Foundry](../mcp-foundry-agent-integration/README.md)
+nella Fase 5.
 
 ---
 

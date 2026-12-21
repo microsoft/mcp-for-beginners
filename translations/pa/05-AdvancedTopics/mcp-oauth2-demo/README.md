@@ -1,147 +1,186 @@
-# MCP OAuth2 ਡੈਮੋ
+# OAuth-ਸੁਰੱਖਿਅਤ MCP ਗ੍ਰੀਟਿੰਗ
 
-## ਪਰਿਚయ
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Java 25 LTS ਵਰਤੋ (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+ਅਤੇ MCP Java SDK 2.2.0। Spring Boot ਦਾ ਵਰਜਨ [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
 
-OAuth2 ਅਧਿਕਾਰਣ ਲਈ ਉਦਯੋਗ-ਮਿਆਰੀ ਪ੍ਰੋਟੋਕੋਲ ਹੈ, ਜੋ ਕਿ ਕ੍ਰਿਡੇਂਸ਼ਲ ਸਾਂਝੇ ਬਿਨਾਂ ਸਰੋਤਾਂ ਤੱਕ ਸੁਰੱਖਿਅਤ ਪਹੁੰਚ ਦੀ ਆਗਿਆ ਦਿੰਦਾ ਹੈ। MCP (ਮਾਡਲ ਸੰਦੇਸ਼ ਪਰੋਟੋਕੋਲ) ਅਮਲਾਂ ਵਿੱਚ, OAuth2 ਇੱਕ ਮਜ਼ਬੂਤ ਤਰੀਕਾ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ ਗ੍ਰਾਹਕਾਂ (ਜਿਵੇਂ AI ਏਜੰਟ) ਨੂੰ MCP ਸਰਵਰਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਟੂਲਾਂ ਤੱਕ ਪਹੁੰਚ ਦੇਣ ਲਈ ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਅਧਿਕਾਰਣ ਕਰਨ ਲਈ।
+**ਪੜਾਅ 3 · ਦਰਮਿਆਨਾ · ਅੰਦਾਜ਼ਨ 60–120 ਮਿੰਟ**, ਸੈੱਟਅੱਪ ਤੋਂ ਇਲਾਵਾ,
+ਡਾਊਨਲੋਡਾਂ ਅਤੇ ਕਲਾਉਡ ਪ੍ਰੋਵਿਜ਼ਨਿੰਗ ਲਈ। ਪਹਿਲਾਂ ਪੂਰਾ ਕਰੋ [ਮੋਡੀਊਲ 02 ਸੁਰੱਖਿਆ](../../02-Security/README.md)
+ਅਤੇ [ਸਧਾਰਨ ਪ੍ਰਮਾਣੀਕਰਨ](../../03-GettingStarted/11-simple-auth/README.md).
 
-ਇਹ ਪਾਠ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਕਿਵੇਂ MCP ਸਰਵਰਾਂ ਲਈ Spring Boot ਦੀ ਵਰਤੋਂ ਕਰਕੇ OAuth2 ਪ੍ਰਮਾਣਿਕਤਾ ਨੂੰ ਲਾਗੂ ਕਰਨਾ ਹੈ, ਜੋ ਕਿ ਉਦਯੋਗਿਕ ਅਰਜੀਆਂ ਅਤੇ ਉਤਪਾਦਨ ਤैनਾਤੀਆਂ ਲਈ ਇੱਕ ਆਮ ਰੁਪ ਰੇਖਾ ਹੈ।
+OAuth, ਕਲਾਇੰਟ ਨੂੰ ਸੁਰੱਖਿਅਤ ਸਰੋਤ ਲਈ ਐਕਸੈੱਸ ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰਨ ਦਿੰਦਾ ਹੈ। ਇੱਥੇ
+ਸਰੋਤ MCP ਐਂਡਪੌਇੰਟ ਹੈ, ਅਤੇ ਟੋਕਨ ਦਾ audience ਉਸ
+ਐਂਡਪੌਇੰਟ ਦੀ ਪਛਾਣ ਕਰਦਾ ਹੈ। ਇਸ ਉਦਾਹਰਨ ਵਿੱਚ ਆਪਣੇ ਵੱਲੋਂ ਕੰਮ ਕਰਨ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਲਈ
+client-credentials grant ਵਰਤਿਆ ਗਿਆ ਹੈ; ਇਹ ਵਰਤੋਂਕਾਰ ਵੱਲੋਂ ਸਾਈਨ ਇਨ ਕਰਨ ਦੀ ਪ੍ਰਕਿਰਿਆ ਨਹੀਂ ਦਿਖਾਉਂਦੀ।
+ਐਕਸੈੱਸ ਟੋਕਨ ਇੱਕ JSON Web Token (JWT)ਹੈ: claims ਦਾ ਦਸਤਖ਼ਤ ਕੀਤਾ ਸਮੂਹ, ਜਿਸ ਵਿੱਚ
+ਇਸਦਾ ਜਾਰੀਕਰਤਾ, ਮਨਚਾਹਿਆ audience ਅਤੇ ਅਨੁਮਤੀਆਂ ਸ਼ਾਮਲ ਹਨ। ਇੱਕ scope ਉਸ ਅਨੁਮਤੀ ਦਾ ਨਾਮ ਹੈ
+ਜਿਸਦੀ ਕਲਾਇੰਟ ਬੇਨਤੀ ਕਰਦਾ ਹੈ।
 
-## ਸਿੱਖਣ ਦੇ ਉਦੇਸ਼
+ਇੱਥੇ **ਜਾਰੀਕਰਤਾ** ਉਹ authorization server ਹੈ ਜੋ ਟੋਕਨ ਜਾਰੀ ਕਰਦਾ ਹੈ। ਇੱਕ
+**ਬੇਅਰਰ ਟੋਕਨ** ਕਲਾਇੰਟ ਵੱਲੋਂ ਮਨਚਾਹੇ ਸਰੋਤ ਤੱਕ ਪਹੁੰਚ ਕਰਨ ਲਈ ਪੇਸ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ,
+ਇਸ ਲਈ ਇਸਨੂੰ ਗੁਪਤ ਰੱਖੋ। ਸੁਰੱਖਿਅਤ-ਸਰੋਤ ਮੈਟਾਡਾਟਾ ਕਲਾਇੰਟ ਨੂੰ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ
+ਸਰੋਤ ਸੁਰੱਖਿਅਤ ਹੈ ਅਤੇ ਇਸਦੇ authorization server ਨੂੰ ਕਿੱਥੇ ਲੱਭਣਾ ਹੈ।
 
-ਇਸ ਪਾਠ ਦੇ ਅੰਤ ਤੱਕ, ਤੁਸੀਂ:
-- ਸਿੱਖੋਗੇ ਕਿ OAuth2 MCP ਸਰਵਰਾਂ ਨਾਲ ਕਿਵੇਂ ਇੰਟਿਗਰੇਟ ਹੁੰਦਾ ਹੈ
-- Spring Authorization Server ਨੂੰ ਟੋਕਨ ਜਾਰੀ ਕਰਨ ਲਈ ਲਾਗੂ ਕਰੋਗੇ
-- JWT-ਆਧਾਰਿਤ ਪ੍ਰਮਾਣਿਕਤਾ ਨਾਲ MCP ਐਂਡਪੌਇੰਟਜ਼ ਦੀ ਸੁਰੱਖਿਆ ਕਰੋਗੇ
-- ਮਸ਼ੀਨ-ਤੋਂ-ਮਸ਼ੀਨ ਸੰਚਾਰ ਲਈ ਕਲਾਇੰਟ ਕ੍ਰਿਡੇਂਸ਼ਲ ਫਲੋ ਨੂੰ ਸੰਰਚਿਤ ਕਰੋਗੇ
+> [!WARNING]
+> ਇਹ ਸਥਾਨਕ ਮਸ਼ੀਨ-ਤੋਂ-ਮਸ਼ੀਨ ਸਿੱਖਣ ਲਈ ਨਮੂਨਾ ਹੈ, ਉਤਪਾਦਨ-ਵਰਤੋਂ ਵਾਲਾ ਪਛਾਣ
+> ਪ੍ਰਦਾਤਾ ਨਹੀਂ। ਕਲਾਇੰਟ ਅਤੇ ਟੋਕਨ ਮੈਮੋਰੀ ਵਿੱਚ ਰੱਖੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਦਸਤਖ਼ਤ ਕਰਨ ਵਾਲੀਆਂ ਕੁੰਜੀਆਂ
+> ਸ਼ੁਰੂਆਤ ਵੇਲੇ ਬਦਲ ਜਾਂਦੀਆਂ ਹਨ। ਸਾਂਝਾ ਜਾਂ ਸਰੋਤ-ਨਿਯੰਤਰਣ ਵਿੱਚ ਰੱਖਿਆ ਕਲਾਇੰਟ ਸੀਕ੍ਰੇਟ ਕਦੇ ਵੀ ਡਿਪਲੌਇ ਨਾ ਕਰੋ।
 
-## ਪ੍ਰਾਰੰਭਿਕ ਜ਼ਰੂਰਤਾਂ
+## ਤੁਸੀਂ ਕੀ ਸਿੱਖੋਗੇ
 
-- ਜਾਵਾ ਅਤੇ ਸਪ੍ਰਿੰਗ ਬੂਟ ਦੀ ਮੂਲ ਸਮਝ
-- ਪਹਿਲਾਂ ਦੇ ਮਾਡਿਊਲਾਂ ਤੋਂ MCP ਸੰਕਲਪਾਂ ਨਾਲ ਜਾਣੂ
-- Maven ਜਾਂ Gradle ਇੰਸਟਾਲ ਕੀਤਾ ਹੋਇਆ
+- OAuth client credentials grant ਨਾਲ ਐਕਸੈੱਸ ਟੋਕਨ ਜਾਰੀ ਕਰਨਾ।
+- RFC 9728 ਵਰਤ ਕੇ ਸੁਰੱਖਿਅਤ-ਸਰੋਤ ਮੈਟਾਡਾਟਾ ਖੋਜਣਾ।
+- RFC 8707 ਦੇ `resource` ਪੈਰਾਮੀਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰੋਤ ਲਈ ਟੋਕਨ ਦੀ ਬੇਨਤੀ ਕਰਨਾ।
+- MCP ਬੇਨਤੀਆਂ ਉੱਤੇ JWT ਜਾਰੀਕਰਤਾ, audience ਅਤੇ `mcp.access` scope ਦੀ ਜਾਂਚ ਕਰਨੀ।
+- ਅਧਿਕਾਰਤ SDK ਅਤੇ ਬੇਅਰਰ ਪ੍ਰਮਾਣੀਕਰਨ ਵਰਤ ਕੇ ਅਸਲ MCP ਟੂਲ ਚਲਾਉਣਾ।
 
----
+ਇਹ `hello` MCP ਟੂਲ ਇੱਥੇ ਉਪਲਬਧ ਹੈ `/mcp`। ਕੋਈ session ਜਾਂ ਸ਼ੁਰੂਆਤੀ
+handshake ਨਹੀਂ ਹੈ। SDK ਹਰ ਬੇਨਤੀ ਲਈ ਮੈਟਾਡਾਟਾ ਅਤੇ HTTP ਹੈਡਰ ਦਿੰਦਾ ਹੈ।
 
-## ਪ੍ਰੋਜੈਕਟ ਦਾ ਵੇਰਵਾ
+## ਸੈੱਟਅੱਪ
 
-ਇਹ ਪ੍ਰੋਜੈਕਟ ਇੱਕ **ਘੱਟ ਤੋਂ ਘੱਟ ਸਪ੍ਰਿੰਗ ਬੂਟ ਐਪਲੀਕੇਸ਼ਨ** ਹੈ ਜੋ ਦੋਹਾਂ ਦੇ ਤੌਰ 'ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ:
+ਵਿੱਚ PowerShell ਖੋਲ੍ਹੋ `05-AdvancedTopics\mcp-oauth2-demo`।
+`OAUTH_CLIENT_SECRET` ਨੂੰ ਇੱਕ ਵਿਲੱਖਣ ਸਥਾਨਕ ਮੁੱਲ ਦਿਓ ਅਤੇ ਇਸਨੂੰ ਸਰੋਤ
+ਫਾਈਲਾਂ ਅਤੇ shell history ਵਿੱਚ ਨਾ ਰੱਖੋ। ਪ੍ਰੌੰਪਟ ਉੱਤੇ ਮੁੱਲ ਦਾਖ਼ਲ ਕਰੋ:
 
-* ਇੱਕ **Spring Authorization Server** (ਜੋ `client_credentials` ਫਲੋ ਰਾਹੀਂ JWT ਐਕਸੈਸ ਟੋਕਨ ਜਾਰੀ ਕਰਦਾ ਹੈ), ਅਤੇ  
-* ਇੱਕ **Resource Server** (ਜੋ ਆਪਣਾ `/hello` ਐਂਡਪੌਇੰਟ ਸੁਰੱਖਿਅਤ ਕਰਦਾ ਹੈ)।
-
-ਇਹ [Spring ਬਲੌਗ ਪੋਸਟ (2 ਅਪ੍ਰੈਲ 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2) ਵਿੱਚ ਦਰਸਾਈ ਗਈ ਵਿਆਵਸਥਾ ਦੀ ਨਕਲ ਕਰਦਾ ਹੈ।
-
----
-
-## ਫੁੱਟੀ ਸਟਾਰਟ (ਲੋਕਲ)
-
-```bash
-# ਬਣਾਓ ਅਤੇ ਚਲਾਓ
-./mvnw spring-boot:run
-
-# ਇੱਕ ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰੋ
-curl -u mcp-client:secret -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# ਸੁਰੱਖਿਅਤ ਐਂਡਪੋਇੰਟ ਨੂੰ ਕਾਲ ਕਰੋ
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
+```powershell
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
 ```
 
----
+`.env.example` ਸੈਟਿੰਗਾਂ ਦੀ ਸੂਚੀ ਦਿੰਦਾ ਹੈ;
+Spring Boot ਆਪਣੇ ਆਪ `.env` ਫਾਈਲਾਂ ਲੋਡ ਨਹੀਂ ਕਰਦਾ।
 
-## OAuth2 ਸੰਰਚਨਾ ਦੀ ਜਾਂਚ ਕਰਨਾ
-
-ਤੁਸੀਂ ਹੇਠ ਲਿਖੀਆਂ ਕਦਮਾਂ ਨਾਲ OAuth2 ਸੁਰੱਖਿਆ ਸੰਰਚਨਾ ਦੀ ਜਾਂਚ ਕਰ ਸਕਦੇ ਹੋ:
-
-### 1. ਪੱਕਾ ਕਰੋ ਕਿ ਸਰਵਰ ਚਾਲੂ ਅਤੇ ਸੁਰੱਖਿਅਤ ਹੈ
-
-```bash
-# ਇਸ ਨੂੰ 401 ਅਣਅਧਿਕ੍ਰਿਤ ਵਾਪਸ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਕਿ OAuth2 ਸੁਰੱਖਿਆ ਸક્રਿਯ ਹੈ
-curl -v http://localhost:8081/
+```powershell
+mvn clean verify
 ```
 
-### 2. ਕਲਾਇੰਟ ਕ੍ਰਿਡੇਂਸ਼ਲ ਨਾਲ ਐਕਸੈਸ ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰੋ
+ਟੈਸਟ ਇੱਕ ਅਸਥਾਈ ਸਥਾਨਕ ਸੀਕ੍ਰੇਟ ਦਿੰਦੇ ਹਨ, ਬੇਤਰਤੀਬ ਸਥਾਨਕ ਪੋਰਟ ਸ਼ੁਰੂ ਕਰਦੇ ਹਨ, ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰਦੇ ਹਨ,
+ਅਤੇ ਗ੍ਰੀਟਿੰਗ ਟੂਲ ਖੋਜਣ ਤੇ ਚਲਾਉਣ ਲਈ ਅਧਿਕਾਰਤ SDK ਵਰਤਦੇ ਹਨ।
+ਕੋਈ Azure credentials ਜਾਂ ਬਾਹਰੀ authorization provider ਨਹੀਂ ਵਰਤੇ ਜਾਂਦੇ।
+ਬਿਲਡ ਦੇ ਅੰਤ ਵਿੱਚ ਇਹ ਦਿਖਣਾ ਚਾਹੀਦਾ ਹੈ `BUILD SUCCESS`। ਜੇ Maven ਜਾਂ Java ਨਹੀਂ ਮਿਲਦਾ, ਤਾਂ
+ਉੱਪਰ ਦਿੱਤੇ ਵਰਜਨ ਇੰਸਟਾਲ ਕਰੋ ਅਤੇ ਟਰਮੀਨਲ ਮੁੜ ਖੋਲ੍ਹੋ; ਜੇ ਬਿਲਡ ਅਸਫਲ ਹੋਵੇ, ਤਾਂ
+ਸਰਵਰ ਕਮਾਂਡ ਚਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ Maven ਦੀ ਪਹਿਲੀ ਗਲਤੀ ਪੜ੍ਹੋ।
 
-```bash
-# ਪੂਰਾ ਟੋਕਨ ਜਵਾਬ ਪ੍ਰਾਪਤ ਕਰੋ ਅਤੇ ਕਢੋ
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Authorization: Basic bWNwLWNsaWVudDpzZWNyZXQ=" \
-  -d "grant_type=client_credentials&scope=mcp.access"
+## ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਚਲਾਓ
 
-# ਜਾਂ ਸਿਰਫ ਟੋਕਨ ਕਢਣ ਲਈ (jq ਦੀ ਲੋੜ ਹੈ)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Authorization: Basic bWNwLWNsaWVudDpzZWNyZXQ=" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
+ਇਸ ਡਾਇਰੈਕਟਰੀ ਵਿੱਚੋਂ, `OAUTH_CLIENT_SECRET` ਸੈੱਟ ਕਰਕੇ:
+
+```powershell
+mvn spring-boot:run
 ```
 
-ਨੋਟ: ਬੇਸਿਕ ਔਥੈਂਟੀਕੇਸ਼ਨ ਹੈਡਰ (`bWNwLWNsaWVudDpzZWNyZXQ=`) `mcp-client:secret` ਦਾ Base64 ਕੋਡ ਹੈ।
+ਸੇਵਾ ਇਸ ਪਤੇ ਨਾਲ ਜੁੜਦੀ ਹੈ `127.0.0.1:8081`। MCP ਟ੍ਰਾਂਸਪੋਰਟ ਸਿਰਫ਼ loopback
+Host ਅਤੇ Origin ਹੈਡਰਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦਾ ਹੈ। ਬੇਅਰਰ ਟੋਕਨ ਨਾ ਹੋਣ 'ਤੇ 401 ਮਿਲਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ
+`WWW-Authenticate` ਸੁਰੱਖਿਅਤ-ਸਰੋਤ ਮੈਟਾਡਾਟਾ ਵੱਲ ਲਿੰਕ ਕਰਨ ਵਾਲੀ ਚੁਣੌਤੀ ਹੁੰਦੀ ਹੈ:
 
-### 3. ਟੋਕਨ ਨਾਲ ਸੁਰੱਖਿਅਤ ਐਂਡਪੌਇੰਟ ਤੱਕ ਪਹੁੰਚ ਕਰੋ
-
-```bash
-# ਸੇਵ ਕੀਤਾ ਟੋਕਨ ਵਰਤਣਾ
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# ਜਾਂ ਸਿੱਧਾ ਟੋਕਨ ਮੁੱਲ ਨਾਲ
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-"Hello from MCP OAuth2 Demo!" ਨਾਲ ਸਫਲ ਜਵਾਬ ਇਸ ਗੱਲ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਕਿ OAuth2 ਸੰਰਚਨਾ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਕੰਮ ਕਰ ਰਹੀ ਹੈ।
+ਕਿਸੇ ਹੋਰ PowerShell ਟਰਮੀਨਲ ਵਿੱਚ ਉਹੀ ਸਥਾਨਕ `OAUTH_CLIENT_SECRET`,
+ਸੈੱਟ ਕਰੋ, ਫਿਰ ਟੋਕਨ ਨੂੰ ਫਾਈਲ ਵਿੱਚ ਲਿਖੇ ਬਿਨਾਂ ਬੇਨਤੀ ਕਰੋ:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## ਕੰਟੇਨਰ ਬਣਾਉਣਾ
+authorization server ਗੁੰਮ ਜਾਂ ਵੱਖਰੇ resource indicators ਨੂੰ ਰੱਦ ਕਰਦਾ ਹੈ।
+resource server ਸਿਰਫ਼ ਇਸ ਡੈਮੋ ਦੀ ਕੁੰਜੀ ਨਾਲ ਦਸਤਖ਼ਤ ਕੀਤੇ JWT ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ
+ਸੰਰਚਿਤ ਜਾਰੀਕਰਤਾ, MCP ਸਰੋਤ audience ਵਜੋਂ ਅਤੇ ਲੋੜੀਂਦਾ scope ਹੋਵੇ।
 
-```bash
+`OAuthMcpProtocolTest.java` ਹਰ ਅਧਿਕਾਰਤ SDK
+ਬੇਨਤੀ ਨਾਲ ਟੋਕਨ ਜੋੜਨ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਂਦਾ ਹੈ:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+ਚਲਾਓ `client.discover()`, `client.tools().list()`, ਫਿਰ
+`client.tool("hello").arguments(Map.of()).call()`। ਗ੍ਰੀਟਿੰਗ
+`Hello from MCP OAuth2 Demo!`ਹੈ; ਟੂਲ ਨਤੀਜੇ ਵਿੱਚ `resultType: "complete"`.
+ਸਰੋਤ ਅਤੇ prompts ਖਾਲੀ ਹਨ।
+
+ਉਸੇ ਮੈਮੋਰੀ ਵਿੱਚ ਮੌਜੂਦ `$token`ਨਾਲ Inspector ਰਾਹੀਂ ਗ੍ਰੀਟਿੰਗ ਦੀ ਜਾਂਚ ਕਰੋ:
+ਇਸ ਵਿਕਲਪਿਕ ਕਦਮ ਲਈ Node.js **26.14.0** ਅਤੇ ਨਿਰਧਾਰਤ Inspector ਪੈਕੇਜ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ
+ਨੈੱਟਵਰਕ ਪਹੁੰਚ ਲੋੜੀਂਦੀ ਹੈ।
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+ਪ੍ਰੋਟੋਕੋਲ ਯੁੱਗ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਦਿਓ ਅਤੇ ਟੋਕਨ ਨੂੰ ਫਾਈਲਾਂ ਅਤੇ ਸਰੋਤ
+ਨਿਯੰਤਰਣ ਤੋਂ ਬਾਹਰ ਰੱਖੋ। `--stored-auth-only` ਅਣਚਾਹੇ ਇੰਟਰਐਕਟਿਵ ਸਾਈਨ-ਇਨ ਨੂੰ ਰੋਕਦਾ ਹੈ; ਇਹ
+ਕਮਾਂਡ ਬ੍ਰਾਊਜ਼ਰ OAuth ਵਰਤਣ ਦੀ ਬਜਾਏ ਬੇਅਰਰ ਟੋਕਨ ਸਿੱਧਾ ਦਿੰਦੀ ਹੈ।
+ਉਮੀਦ ਕਰੋ ਕਿ `Hello from MCP OAuth2 Demo!` ਪੂਰੇ ਹੋਏ ਟੂਲ ਨਤੀਜੇ ਵਿੱਚ ਦਿਖੇ। ਜੇ ਤੁਹਾਨੂੰ
+401 ਮਿਲੇ, ਤਾਂ ਜਾਂਚੋ ਕਿ ਸਰਵਰ ਚੱਲ ਰਿਹਾ ਹੈ, ਦੋਵੇਂ ਟਰਮੀਨਲਾਂ ਵਿੱਚ ਇੱਕੋ ਸੀਕ੍ਰੇਟ ਹੈ,
+ਅਤੇ ਟੋਕਨ ਦੀ ਬੇਨਤੀ `http://127.0.0.1:8081/mcp`ਲਈ ਕੀਤੀ ਗਈ ਸੀ। ਕੰਮ ਮੁਕਣ 'ਤੇ ਸਰਵਰ ਨੂੰ
+Ctrl+C ਨਾਲ ਰੋਕੋ।
+
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਇੱਥੇ ਕਿਸੇ ਹੋਰ API ਲਈ ਐਕਸੈੱਸ ਟੋਕਨ ਕਾਫ਼ੀ ਕਿਉਂ ਨਹੀਂ ਹੈ? ਸਰਵਰ
+ਟੋਕਨ ਦੇ audience ਦੀ ਤੁਲਨਾ ਆਪਣੇ MCP ਸਰੋਤ ਨਾਲ ਕਰਦਾ ਹੈ। ਸਥਾਨਕ ਨਮੂਨਾ
+ਇਸ ਹੱਦ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ; ਇਹ ਉਤਪਾਦਨ-ਵਰਤੋਂ ਵਾਲੀ ਪਛਾਣ ਸੇਵਾ ਨਹੀਂ ਬਣਾਉਂਦਾ।
+
+## ਕੰਟੇਨਰ
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run -p 8081:8081 mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
----
+ਕੰਟੇਨਰ Java 25 ਵਰਤਦਾ ਹੈ। ਪ੍ਰਕਾਸ਼ਿਤ ਹੋਸਟ ਪੋਰਟ ਸਿਰਫ਼ loopback ਤੱਕ ਸੀਮਿਤ ਰਹਿੰਦਾ ਹੈ।
+ਕੰਟੇਨਰ ਵਿੱਚ ਚਲਾਉਣਾ Maven ਟੈਸਟਾਂ ਤੋਂ ਵੱਖਰਾ ਹੈ। ਇਸਨੂੰ ਉਸ ਟਰਮੀਨਲ ਵਿੱਚ ਚਲਾਓ
+ਜਿੱਥੇ `OAUTH_CLIENT_SECRET` ਹਾਲੇ ਵੀ ਸੈੱਟ ਹੈ, ਅਤੇ Ctrl+C ਨਾਲ ਰੋਕੋ।
 
-## **Azure Container Apps** ‘ਤੇ ਤੈਨਾਤ ਕਰੋ
+ਸਥਾਨਕ ਜਾਂ ਵਿਕਲਪਿਕ ਕੰਟੇਨਰ ਅਭਿਆਸ ਤੋਂ ਬਾਅਦ, ਹਰ PowerShell ਟਰਮੀਨਲ ਵਿੱਚ
+ਵੇਰੀਏਬਲ ਅਤੇ ਵਾਤਾਵਰਣ ਸੈਟਿੰਗ ਸਾਫ਼ ਕਰੋ:
 
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-ਇੰਗ੍ਰੈੱਸ FQDN ਤੁਹਾਡਾ **issuer** ਬਣ ਜਾਂਦਾ ਹੈ (`https://<fqdn>`)।  
-Azure `*.azurecontainerapps.io` ਲਈ ਭਰੋਸੇਮੰਦ TLS ਸਰਟੀਫਿਕੇਟ ਆਪਮੈਟਿਕ ਤੌਰ ਤੇ ਪ੍ਰਦਾਨ ਕਰਦਾ ਹੈ।
+## ਉਤਪਾਦਨ ਅਤੇ ਇੰਟਰਐਕਟਿਵ ਸਾਈਨ-ਇਨ
 
----
+ਇੰਟਰਐਕਟਿਵ ਕਲਾਇੰਟਾਂ ਲਈ ਬਾਹਰੀ OAuth 2.1 authorization server ਵਰਤੋ, ਜਿਸ ਵਿੱਚ
+PKCE ਨਾਲ authorization code, ਜਾਰੀਕਰਤਾ ਦੀ ਜਾਂਚ, ਸਥਾਈ ਕੁੰਜੀਆਂ, ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ
+ਸਰੋਤ-ਬੱਝੇ ਟੋਕਨ ਅਤੇ ਪ੍ਰਬੰਧਿਤ credentials ਹੋਣ। ਇਸ ਨਮੂਨੇ ਦਾ client
+credentials grant ਬ੍ਰਾਊਜ਼ਰ ਸਾਈਨ-ਇਨ, PKCE, CIMD ਜਾਂ DCR ਲਾਗੂ ਨਹੀਂ ਕਰਦਾ।
+ਡਾਇਨਾਮਿਕ ਕਲਾਇੰਟ ਰਜਿਸਟ੍ਰੇਸ਼ਨ (DCR) ਇੱਕ ਕਲਾਇੰਟ ਨੂੰ authorization
+server ਨਾਲ ਰਜਿਸਟਰ ਕਰਦਾ ਹੈ। ਇਹ ਡੈਮੋ ਮਾਡਲ-ਪ੍ਰਦਾਤਾ ਦੇ ਟੋਕਨ MCP ਸਰਵਰ ਤੱਕ ਅੱਗੇ ਨਹੀਂ ਭੇਜਦਾ।
+PKCE authorization code ਨੂੰ ਉਸ ਕਲਾਇੰਟ ਨਾਲ ਜੋੜਦਾ ਹੈ ਜਿਸਨੇ ਇਸਦੀ ਬੇਨਤੀ ਕੀਤੀ ਸੀ; ਇਸਦਾ S256
+ਤਰੀਕਾ SHA-256 ਹੈਸ਼ ਫੰਕਸ਼ਨ ਨਾਲ ਇੱਕ challenge ਬਣਾਉਂਦਾ ਹੈ। CIMD ਦਾ ਅਰਥ ਹੈ
+(ਕਲਾਇੰਟ ID ਮੈਟਾਡਾਟਾ ਦਸਤਾਵੇਜ਼) ਜੋ ਪ੍ਰਕਾਸ਼ਿਤ ਮੈਟਾਡਾਟਾ ਰਾਹੀਂ ਕਲਾਇੰਟ ਦਾ ਵੇਰਵਾ ਦਿੰਦੇ ਹਨ।
+ਇਹ [Entra ਪਾਠ](../mcp-security-entra/README.md) ਇੰਟਰਐਕਟਿਵ
+ਪ੍ਰਵਾਹ ਨੂੰ ਹੋਰ ਵਿਸਥਾਰ ਨਾਲ ਸਮਝਾਉਂਦਾ ਹੈ।
 
-## **Azure API Management** ‘ਚ ਜੋੜੋ
+ਜੇ ਸਥਾਨਕ ਪਤਾ ਬਦਲਣਾ ਹੋਵੇ, ਤਾਂ ਸੰਰਚਿਤ ਕਰੋ `DEMO_OAUTH_ISSUER` ਅਤੇ
+`DEMO_OAUTH_RESOURCE` ਨੂੰ ਟੋਕਨ ਬੇਨਤੀ ਅਤੇ ਮੈਟਾਡਾਟਾ ਨਾਲ ਇਕਸਾਰ ਰੱਖੋ, ਅਤੇ
+HTTP allowlists ਦੀ ਸਮੀਖਿਆ ਕਰੋ। ਇਸ ਪ੍ਰਕਿਰਿਆ ਦੇ ਅੰਦਰਲੇ authorization server ਨੂੰ
+ਉਤਪਾਦਨ ਸੇਵਾ ਵਜੋਂ ਉਪਲਬਧ ਨਾ ਕਰੋ। ਲਾਈਵ Entra ID, ਬਾਹਰੀ-ਪ੍ਰਦਾਤਾ, Azure ਡਿਪਲੌਇਮੈਂਟ
+ਅਤੇ ਕੰਟੇਨਰ ਪ੍ਰਵਾਹ credentials ਉੱਤੇ ਨਿਰਭਰ ਵੱਖਰੀ ਜਾਂਚ ਵਜੋਂ ਰਹਿੰਦੇ ਹਨ।
 
-ਆਪਣੇ API ਵਿੱਚ ਇਹ ਇਨਬਾਊਂਡ ਨੀਤੀ ਸ਼ਾਮਲ ਕਰੋ:
+ਵੇਖੋ [ਮੌਜੂਦਾ authorization ਲੋੜਾਂ](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
+## ਅੱਗੇ ਕੀ ਹੈ
 
-APIM JWKS ਲਏਗਾ ਅਤੇ ਹਰ ਬੇਨਤੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰੇਗਾ।
-
----
-
-## ਅਗਲਾ ਕੀ ਹੈ
-
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+**ਪਿਛਲਾ:** [ਸਧਾਰਨ ਪ੍ਰਮਾਣੀਕਰਨ](../../03-GettingStarted/11-simple-auth/README.md) ·
+**ਅਗਲਾ:** [Microsoft Entra ID ਅਤੇ MCP authorization](../mcp-security-entra/README.md).
+ਇਹ [Azure ਡਿਪਲੌਇਮੈਂਟ ਡਿਜ਼ਾਈਨ](./apimoauth.md) ਇੱਕ ਵਿਕਲਪਿਕ ਉੱਨਤ ਦੁਹਰਾਈ ਹੈ।
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**ਅਸਵੀਕਾਰੋਕਤਿ**:  
-ਇਹ ਦਸਤਾਵੇਜ਼ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਅਨੁਵਾਦਿਤ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸ਼ੁੱਧਤਾ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਵਿੱਚ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਥਿਰਤਾਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ ਦੇ ਤੌਰ ਤੇ ਗਿਣਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਸੰਵੇਦਨਸ਼ੀਲ ਜਾਣਕਾਰੀ ਲਈ ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਿਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫ਼ਹਮੀਆਂ ਜਾਂ ਅਸਮਝਦਾਰੀਆਂ ਲਈ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ।
+**ਅਸਵੀਕਾਰੋਪਣ**:
+ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾਵਾਂ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮੱਤਿਆਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੇ ਉਪਯੋਗ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਜਵਾਬਦੇਹ ਨਹੀਂ ਹਾਂ।
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

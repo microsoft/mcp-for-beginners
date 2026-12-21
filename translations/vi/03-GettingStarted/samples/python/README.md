@@ -1,57 +1,77 @@
-# Máy Chủ Máy Tính MCP (Python)
+# Ví dụ MCP máy tính bằng Python
 
+Bài học này nhắm đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sử dụng CPython **3.13.17** và **mcp==2.3.0**.
 
+Ví dụ tùy chọn này đi kèm với [máy chủ đầu tiên của bạn](../../01-first-server/README.md).
+Ví dụ cung cấp bốn công cụ số học thông qua kết nối stdio cục bộ; ví dụ không
+yêu cầu dịch vụ AI hoặc khóa API.
 
-Một triển khai máy chủ Giao thức Ngữ cảnh Mô hình (MCP) đơn giản bằng Python cung cấp chức năng máy tính cơ bản.
+## Bạn sẽ học được gì
 
+Chạy máy tính cục bộ và xác định cách máy tính báo lỗi khi phép chia không hợp lệ.
 
-## Cài Đặt
+## Điều kiện tiên quyết
 
-Cài đặt các phụ thuộc cần thiết:
+Xem lại bài học về máy chủ đầu tiên ở trên và sử dụng CPython 3.13.17 cùng với
+Python SDK của MCP.
 
-```bash
-pip install -r requirements.txt
-```
+## Thiết lập và chạy
 
-Hoặc cài đặt trực tiếp MCP Python SDK:
+Từ thư mục này:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Cách Sử Dụng
-
-### Chạy Máy Chủ
-
-Máy chủ được thiết kế để sử dụng bởi các khách hàng MCP (như Claude Desktop). Để khởi động máy chủ:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Lưu ý**: Khi chạy trực tiếp trong terminal, bạn sẽ thấy các lỗi xác thực JSON-RPC. Đây là hành vi bình thường - máy chủ đang chờ các thông điệp khách hàng MCP được định dạng đúng.
+Trên macOS hoặc Linux, kích hoạt bằng `source .venv/bin/activate`.
+Máy chủ chờ JSON-RPC trên stdin. Cấu hình một máy chủ MCP hiện đại bằng
+tệp thực thi Python của môi trường này và đường dẫn tuyệt đối đến tập lệnh.
+Quá trình chờ máy khách thay vì hiển thị trang web là điều bình thường.
+Nhấn Ctrl+C để dừng.
 
-### Kiểm Tra Các Hàm
+## Bạn sẽ học và xác minh được gì
 
-Để kiểm tra các hàm máy tính hoạt động chính xác:
+SDK tạo lược đồ cho `add`, `subtract`, `multiply`, và `divide`.
+Mỗi lược đồ mô tả đầu vào mà công cụ mong đợi. Stdio nghĩa là máy khách và
+máy chủ giao tiếp thông qua đầu vào và đầu ra tiêu chuẩn.
+Phép chia cho không tạo ra `isError: true`; đây không phải là một chuỗi trông như thành công.
+Ví dụ sử dụng cơ chế khám phá và siêu dữ liệu tích hợp của SDK, chứ không dùng các trình bao bọc luồng tùy chỉnh
+để chèn phiên bản hoặc viết lại phản hồi lỗi.
 
-```bash
-python test_calculator.py
+Từ thư mục gốc của kho mã:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Khắc Phục Sự Cố
+Xem [ma trận kiểm thử dùng chung](../../tests/python/README.md) để kiểm tra phạm vi truyền tải
+và các giới hạn. `test_calculator.py` cũng chạy độc lập bằng pytest.
 
-### Lỗi Import
+## Khắc phục sự cố
 
-Nếu bạn thấy `ModuleNotFoundError: No module named 'mcp'`, hãy cài đặt MCP Python SDK:
+Nếu Python không thể nhập `mcp`, hãy kích hoạt môi trường ảo và cài đặt
+`requirements.txt` từ thư mục mẫu này. Nếu `pytest` bị thiếu, hãy cài đặt
+các yêu cầu kiểm thử được nêu ở trên. Máy chủ cần được máy chủ MCP khởi chạy dưới dạng tiến trình con stdio
+thay vì kết nối đến một cổng HTTP.
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+Mẫu mã nguồn: [các công cụ SDK chính thức](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### Lỗi JSON-RPC Khi Chạy Trực Tiếp
+## Kiểm tra mức độ hiểu bài
 
-Các lỗi như "Invalid JSON: EOF while parsing a value" khi chạy máy chủ trực tiếp là điều được mong đợi. Máy chủ cần các thông điệp khách hàng MCP, không phải nhập trực tiếp từ terminal.
+Điều gì xảy ra khi số chia bằng không? Công cụ trả về kết quả lỗi.
+
+## Tóm tắt
+
+Máy chủ cục bộ cung cấp bốn công cụ số học và từ chối phép chia cho không.
+
+## Tiếp theo
+
+Tiếp tục với [máy khách đầu tiên của bạn](../../02-client/README.md).
 
 ---
 

@@ -1,850 +1,314 @@
-# Közösség és Hozzájárulások
+# Közösség és hozzájárulások
 
-[![Hogyan járulj hozzá az MCP-hez: Eszközök, Dokumentáció, Kód és még sok más](../../../translated_images/hu/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+Ez a lecke az alábbi dokumentumra összpontosít [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Kattints a fenti képre a lecke videójának megtekintéséhez)_
+**Szint:** Középhaladó. **Becsült idő:** 20–40 perc, a beállítási időt nem számítva.
+Az opcionális [CSV-gyakorlati feladat](samples/python/README.md) becslések szerint
+45–90 percet vesz igénybe, a beállítási időt nem számítva.
+
+**Mielőtt elkezdenéd:** Végezd el a [05. modul haladó témakörei](../05-AdvancedTopics/README.md),
+vagy szükség szerint tekintsd át a leckéit. Tudnod kell, hogyan hív meg egy MCP-kliens egy
+szervereszközt, és magabiztosan kell olvasnod a Python-függvényeket és a JSON-t. Az
+opcionális gyakorlathoz terminálra és Pythonra is szükséged lesz; a példában található README
+útmutatást ad a beállításhoz.
+
+[![Hogyan járulhatsz hozzá az MCP-hez: eszközökkel, dokumentációval, kóddal és egyebekkel](../../../translated_images/hu/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+
+Válaszd ki a képet a lecke megtekintéséhez. Használd az alábbi verziózott forrást, ha
+a videó régebbi SDK-szintaxist vagy közreműködési eljárásokat mutat be.
 
 ## Áttekintés
 
-Ez a lecke arra fókuszál, hogyan lehet bekapcsolódni az MCP közösségébe, hozzájárulni az MCP ökoszisztémához, és követni a legjobb gyakorlatokat az együttműködő fejlesztésben. Az MCP nyílt forráskódú projektjeiben való részvétel megértése alapvető azok számára, akik alakítani szeretnék ennek a technológiának a jövőjét.
+Közreműködés a Model Context Protocol (MCP) terén dokumentációval, hibajelentésekkel,
+szoftverfejlesztői készlet (SDK) javításaival és önállóan karbantartott
+kiszolgálókkal. Ez a lecke közösségi útmutatást párosít egy futtatható eszközzel a
+vesszővel elválasztott értékek (CSV), a táblázatos adatok szöveges formátuma.
 
-## Tanulási Célok
+Az SDK egy olyan könyvtár, amely segít a protokoll megvalósításában. A példa a következőt használja
+Python SDK `mcp==2.3.0` és a CPython `3.13.17`. A csomagverziója és a
+protokollrevízió különböző azonosítók.
+
+## Tanulási célok
 
 A lecke végére képes leszel:
 
-- Megérteni az MCP közösség és ökoszisztéma felépítését
-- Hatékonyan részt venni az MCP közösségi fórumokon és vitákban
-- Hozzájárulni az MCP nyílt forráskódú adattáraihoz
-- Egyedi MCP eszközök és szerverek létrehozása és megosztása
-- Követni az MCP fejlesztésére és együttműködésére vonatkozó legjobb gyakorlatokat
-- Felfedezni közösségi forrásokat és keretrendszereket az MCP fejlesztéshez
+- Találd meg a megfelelő MCP-közösséget és közreműködési csatornát.
+- Különítsd el a specifikáció módosításait az SDK- és szerver-hozzájárulásoktól.
+- Futtass és fedezz fel egy egyéni MCP-eszközt.
+- Készíts elő egy célzott hozzájárulást reprodukálható bizonyítékokkal.
+- Magyarázd el, hogyan lehet megosztani egy szervert anélkül, hogy protokollszintű csomag-API-t találnál ki.
 
-## Az MCP Közösségi Ökoszisztéma
+## Az MCP közösségi ökoszisztémája
 
-Az MCP ökoszisztéma különböző összetevőkből és résztvevőkből áll, akik együtt dolgoznak a protokoll előmozdításán.
+A protokoll karbantartói, az SDK-k karbantartói, a szerverkészítők, az integrációs szolgáltatók,
+és a felhasználók különböző adattárakban járulnak hozzá. A projekt
+közreműködési útmutatójával kezdd, és ne feltételezd, hogy mindenhol ugyanaz az eljárás érvényes.
+Egy **hibajegy** egy problémát vagy javaslatot ír le; egy **módosítási kérelem (PR)** egy konkrét változtatást javasol
+A szerver olyan műveleteket tesz elérhetővé, amelyeket
+**eszközöknek neveznek**, az ügyfél pedig a gazdagépe nevében kéri ezeket a műveleteket.
 
-### Fő Közösségi Összetevők
+### Hivatalos csatornák és források
 
-1. **Alapprotokoll Karbantartók**: Az hivatalos [Model Context Protocol GitHub szervezet](https://github.com/modelcontextprotocol) tartja karban az MCP alapvető specifikációit és referenciamegvalósításait
-2. **Eszközfejlesztők**: Egyének és csapatok, akik MCP eszközöket és szervereket hoznak létre
-3. **Integrációs Szolgáltatók**: Cégek, amelyek az MCP-t integrálják termékeikbe és szolgáltatásaikba
-4. **Végfelhasználók**: Fejlesztők és szervezetek, akik MCP-t használnak alkalmazásaikban
-5. **Hozzájárulók**: Közösségi tagok, akik kódot, dokumentációt vagy egyéb erőforrásokat biztosítanak
+- [MCP GitHub-szervezet](https://github.com/modelcontextprotocol)
+- [MCP-dokumentáció](https://modelcontextprotocol.io/)
+- [MCP-specifikáció](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP-kommunikációs csatornák](https://modelcontextprotocol.io/community/communication)
+- [Munkacsoportok és érdeklődési csoportok](https://modelcontextprotocol.io/community/working-interest-groups)
+- [Referenciakiszolgálók](https://github.com/modelcontextprotocol/servers)
+- [A hivatalos SDK áttekintése](https://modelcontextprotocol.io/docs/sdk)
+- [MCP-nyilvántartás](https://modelcontextprotocol.io/registry/about)
 
-### Közösségi Források
+### Közösségi erőforrások
 
-#### Hivatalos Csatornák
-
-- [MCP GitHub szervezet](https://github.com/modelcontextprotocol)
-- [MCP Dokumentáció](https://modelcontextprotocol.io/)
-- [MCP Specifikáció](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub Fórumok](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP Példák és Szerverek adattár](https://github.com/modelcontextprotocol/servers)
-
-#### Közösségi Kezdeményezések
-
-- [MCP Kliensek](https://modelcontextprotocol.io/clients) - MCP integrációkat támogató kliensek listája
-- [Közösségi MCP szerverek](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - Növekvő lista közösség által fejlesztett MCP szerverekről
-- [Awesome MCP szerverek](https://github.com/wong2/awesome-mcp-servers) - Kurátori MCP szerverlista
-- [PulseMCP](https://www.pulsemcp.com/) - Közösségi központ és hírlevél MCP források felfedezéséhez
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - Ingyenes kereshető MCP szerverek, ügynöki képességek és pluginok könyvtára
-- [Discord szerver](https://discord.gg/jHEGxQu2a5) - Kapcsolódj MCP fejlesztőkkel
-- Nyelvspecifikus SDK implementációk
-- Blogbejegyzések és oktatóanyagok
+A közösség által karbantartott címtárak, például
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) és
+[PulseMCP](https://www.pulsemcp.com/) segítenek projektek felfedezésében. Ezek nem
+bizonyítékai annak, hogy egy szerver biztonságos, karbantartott vagy kompatibilis a gazdagépeddel.
+Ellenőrizd a forráskódját, a kiadási előzményeit, a kért engedélyeket és a tesztelési bizonyítékokat.
+Az aktuális beszélgetési csatornák megkereséséhez használd a hivatalos kommunikációs oldalt
+ahelyett, hogy ellenőrizetlen meghívóra vagy címkére hagyatkoznál.
 
 ## Hozzájárulás az MCP-hez
 
-### Hozzájárulás Típusai
-
-Az MCP ökoszisztéma különféle hozzájárulásokat fogad:
-
-1. **Kódhozzájárulások**:
-   - Alapprotokoll fejlesztések
-   - Hibajavítások
-   - Eszköz- és szerverimplementációk
-   - Kliens/szerver könyvtárak különféle nyelveken
-
-2. **Dokumentáció**:
-   - Meglévő dokumentáció javítása
-   - Oktatóanyagok és útmutatók készítése
-   - Dokumentációk fordítása
-   - Példák és mintapéldák készítése
-
-3. **Közösségi Támogatás**:
-   - Kérdések megválaszolása fórumokon és vitákban
-   - Tesztelés és hibajelentés
-   - Közösségi események szervezése
-   - Új hozzájárulók mentorálása
-
-### Hozzájárulási Folyamat: Alapprotokoll
-
-Az MCP alapprotokoll vagy hivatalos megvalósításokhoz való hozzájáruláshoz kövesd a [hivatalos hozzájárulási irányelveket](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md):
-
-1. **Egyszerűség és Minimalizmus**: Az MCP specifikáció magas szintű követelményeket támaszt az új fogalmak hozzáadásakor. Könnyebb dolgokat hozzáadni egy specifikációhoz, mint eltávolítani őket.
-
-2. **Konkretizált Megközelítés**: A specifikáció változtatásai konkrét megvalósítási kihívásokon kell alapuljanak, nem spekulatív elképzeléseken.
-
-3. **Egy Javaslat Szakaszai**:
-   - Meghatározás: Vizsgáld meg a problématerületet, ellenőrizd, hogy más MCP felhasználók hasonló problémával küzdenek
-   - Prototípus: Készíts egy példamegoldást és mutasd be gyakorlati alkalmazását
-   - Írás: A prototípus alapján írj specifikációs javaslatot
-
-### Fejlesztői Környezet Beállítása
-
-```bash
-# Használd fel a tárhelyet
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# Telepítsd a függőségeket
-npm install
-
-# Sémaváltozások esetén ellenőrizd és generáld a schema.json fájlt:
-npm run check:schema:ts
-npm run generate:schema
-
-# Dokumentációváltozások esetén
-npm run check:docs
-npm run format
-
-# Dokumentáció helyi előnézete (opcionális):
-npm run serve:docs
-```
-
-### Példa: Hibajavítás Hozzájárulása
-
-```javascript
-// Eredeti kód hibával a typescript-sdk-ben
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Hiba: Hiányzó tulajdonság ellenőrzés
-  // Jelenlegi megvalósítás:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// Javított megvalósítás egy hozzájárulásban
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Javított érvényesítés
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### Példa: Új Eszköz Hozzájárulása az Alapkönyvtárhoz
-
-```python
-# Példa hozzájárulás: Egy CSV adatfeldolgozó eszköz az MCP szabványkönyvtárhoz
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Paraméterek kinyerése
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # CSV adat lekérése közvetlen adatból vagy URL-ből
-            df = await self._get_dataframe(request)
-            
-            # Feldolgozás a kért művelet alapján
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # A megvalósítás különféle átalakításokat tartalmazna
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### Hozzájárulási Irányelvek
-
-Sikert hozó hozzájárulás az MCP projektekhez:
-
-1. **Kis lépésekben**: Kezdd dokumentációval, hibajavításokkal vagy kisebb fejlesztésekkel
-2. **Stílus útmutató követése**: Tartsd be a projekt kódolási stílusát és konvencióit
-3. **Tesztírás**: Mellékelj egységteszteket a kódhozzájárulásaidhoz
-4. **Munkád dokumentálása**: Adj világos dokumentációt az új funkciókról vagy változásokról
-5. **Célzott PR-ek benyújtása**: Tartózkodj attól, hogy a pull request-ek több problémát vagy funkciót fedjenek le egyszerre
-6. **Visszajelzésre reagálás**: Légy nyitott és válaszolj a hozzájárulásodra érkező visszajelzésekre
-
-### Példa Hozzájárulási Munkafolyamat
-
-```bash
-# Klónozd a tárat
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# Hozz létre egy új ágat a hozzájárulásodhoz
-git checkout -b feature/my-contribution
-
-# Végezze el a módosításaidat
-# ...
-
-# Futtasd a teszteket, hogy biztosítsd, módosításaid nem törik meg a meglévő funkcionalitást
-npm test
-
-# Kövesd el a módosításaidat egy leíró üzenettel
-git commit -am "Fix validation in resource handler"
-
-# Toldd fel az ágadat a saját forkodra
-git push origin feature/my-contribution
-
-# Hozz létre egy pull requestet az ágadból a fő tárba
-# Ezután foglalkozz a visszajelzésekkel és szükség szerint ismételd meg a PR-t
-```
-
-## MCP Szerverek Létrehozása és Megosztása
-
-Az egyik legértékesebb módja az MCP ökoszisztémához való hozzájárulásnak az egyedi MCP szerverek létrehozása és megosztása. A közösség már több száz szervert fejlesztett különböző szolgáltatások és felhasználási esetek számára.
-
-### MCP Szerver Fejlesztői Keretrendszerek
-
-Több keretrendszer is elérhető az MCP szerver fejlesztés egyszerűsítésére:
-
-1. **Hivatalos SDK-k** (ellenőrizd a
-    [SDK dokumentációt](https://modelcontextprotocol.io/docs/sdk) az egyes
-    SDK-k támogatott protokoll verzióiról):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **Közösségi Keretrendszerek**:
-   - [MCP-Framework](https://mcp-framework.com/) - MCP szerverek fejlesztése elegánsan és gyorsan TypeScript-ben
-   - [MCP Deklaratív Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - Annotáció-alapú MCP szerverek Java nyelven
-   - [Quarkus MCP Szerver SDK](https://github.com/quarkiverse/quarkus-mcp-server) - Java keretrendszer MCP szerverekhez
-   - [Next.js MCP Szerver sablon](https://github.com/vercel-labs/mcp-for-next.js) - Kezdő Next.js projekt MCP szerverekhez
-
-### Megosztható Eszközök Fejlesztése
-
-#### .NET példa: megosztható eszközcsomag készítése
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### Java példa: Maven csomag létrehozása eszközökhez
-
-```java
-// pom.xml konfiguráció egy megosztható MCP eszközcsomaghoz
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/felhasználónév/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // Sémadefiníció...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // Időjárás API meghívása
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // Válasz összeállítása
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // A megvalósítás meghívná az időjárás API-t
-        // Egyszerűsített példa
-        Map<String, Object> result = new HashMap<>();
-        // Előrejelzési adat hozzáadása...
-        return result;
-    }
-}
-
-// Fordítás és publikálás Maven használatával
-// mvn clean package
-// mvn deploy
-```
-
-#### Python példa: PyPI csomag közzététele
-
-```python
-# PyPI csomag könyvtárszerkezete:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# Példa setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# Példa NLP eszköz implementáció (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # Töltse be az érzelemelemző modellt
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Paraméterek kinyerése
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # Érzelmek elemzése
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # Eredmény formázása
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # Eredmény visszaadása
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# Kiadáshoz:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### Legjobb Gyakorlatok Megosztása
-
-Amikor MCP eszközöket osztasz meg a közösséggel:
-
-1. **Teljes Dokumentáció**:
-   - Dokumentáld a célt, használatot és példákat
-   - Magyarázd el a paramétereket és visszatérési értékeket
-   - Dokumentáld az esetleges külső függőségeket
-
-2. **Hibakezelés**:
-   - Valósíts meg robosztus hibakezelést
-   - Adj hasznos hibaüzeneteket
-   - Kezeld szépen a szélsőséges eseteket
-
-3. **Teljesítmény szempontok**:
-   - Optimalizáld a sebességet és az erőforrás használatot
-   - Valósíts meg gyorsítótárazást, ahol megfelelő
-   - Gondolj a skálázhatóságra
-
-4. **Biztonság**:
-   - Használj biztonságos API kulcsokat és hitelesítést
-   - Érvényesítsd és tisztítsd az inputokat
-   - Valósíts meg sebességkorlátozást külső API hívásokhoz
-
-5. **Tesztelés**:
-   - Tartalmazzon átfogó tesztlefedettséget
-   - Tesztelj különböző bemenetekkel és szélsőséges esetekkel
-   - Dokumentáld a tesztelési eljárásokat
-
-## Közösségi Együttműködés és Legjobb Gyakorlatok
-
-A hatékony együttműködés kulcsfontosságú egy virágzó MCP ökoszisztéma számára.
-
-### Kommunikációs Csatornák
-
-- GitHub Issues és Fórumok
-- Microsoft Tech Community
-- Discord és Slack csatornák
-- Stack Overflow (címke: `model-context-protocol` vagy `mcp`)
-
-### Kódellenőrzések
-
-MCP hozzájárulások ellenőrzésekor:
-
-1. **Világosság**: Világos és jól dokumentált a kód?
-2. **Helyesség**: A működése megfelel az elvártnak?
-3. **Konzisztencia**: Követi a projekt konvencióit?
-4. **Teljesség**: Tartalmaz teszteket és dokumentációt?
-5. **Biztonság**: Vannak biztonsági aggályok?
-
-### Verzió Kompatibilitás
-
-MCP fejlesztés során:
-
-1. **Protokoll verziózás**: Tartsd be az MCP protokoll verzióját, amit az eszközöd támogat
-2. **Kliens kompatibilitás**: Fontold meg a visszafelé kompatibilitást
-3. **Szerver kompatibilitás**: Kövesd a szerver implementációs irányelveket
-4. **Törő változások**: Egyértelműen dokumentáld az esetleges visszavonó változtatásokat
-
-## Példa Közösségi Projekt: MCP Eszközregiszter
-
-Egy fontos közösségi hozzájárulás lehet egy nyilvános regiszter fejlesztése az MCP eszközökhöz.
-
-```python
-# Példa séma egy közösségi eszközregiszter API-hoz
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# Modellek az eszközregiszterhez
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# FastAPI alkalmazás a regiszterhez
-app = FastAPI(title="MCP Tool Registry")
-
-# Memóriában tárolt adatbázis ehhez a példához
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## Főbb Tanulságok
-
-- Az MCP közösség sokszínű és számos hozzájárulás típust fogad el
-- Az MCP-hez való hozzájárulás az alapprotokoll fejlesztéseitől az egyedi eszközökig terjedhet
-- A hozzájárulási irányelvek követése növeli a PR elfogadásának esélyét
-- MCP eszközök létrehozása és megosztása értékes módja az ökoszisztéma fejlesztésének
-- A közösségi együttműködés elengedhetetlen az MCP növekedéséhez és fejlődéséhez
-
-## Gyakorlat
-
-1. Azonosíts egy területet az MCP ökoszisztémában, ahol a képességeid és érdeklődésed alapján hozzájárulhatsz
-2. Forkold az MCP adattárat, és állíts be egy helyi fejlesztői környezetet
-3. Készíts egy kisebb fejlesztést, hibajavítást vagy eszközt, ami hasznos a közösség számára
-4. Dokumentáld a hozzájárulásodat megfelelő tesztekkel és dokumentációval
-5. Nyújts be pull request-et a megfelelő adattárba
-
-## További Források
-
-- [MCP Közösségi Projektek](https://github.com/topics/model-context-protocol)
-
----
+### Válaszd ki a megfelelő hozzájárulást
+
+A **séma** az adatok szerkezetét írja le. A **regressziós teszt** észleli a
+korábban tapasztalt problémát, ha az visszatér.
+
+| Hozzájárulás | Mellékelendő bizonyítékok |
+| --- | --- |
+| Specifikáció vagy séma | Probléma, átdolgozás, csoportos megbeszélés, prototípus |
+| SDK-hibajavítás | Pontos kiadás, reprodukció, sikertelen regressziós teszt |
+| Dokumentáció | Forrásokkal alátámasztott javítás, hivatkozások, futtatható példák |
+| Új eszköz vagy szerver | Verziók, sémák, korlátok, tesztek, telepítés |
+| Közösségi támogatás | A reprodukció részletei személyes adatok nélkül |
+
+Protokollmódosításokhoz használd a specifikációhoz való hozzájárulási útmutatót, az érintett
+SDK hibáihoz az SDK hibakövetőjét, dokumentációs javításokhoz pedig a dokumentációs tárház útmutatóját
+Az új szerverek saját tárházukban is lehetnek.
+
+A dokumentáció, a hibajegyek priorizálása, a tesztelés, a mentorálás és az akadálymentesítés javítása
+szintén értékes hozzájárulásnak számítanak. Tartsd be minden adattár magatartási kódexét,
+licencét, közreműködési követelményeit és a mesterséges intelligencia által nyújtott segítség feltüntetésére vonatkozó szabályzatát.
+
+### Specifikációs közreműködési folyamat
+
+A [hivatalos hozzájárulási útmutató](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+konkrét megvalósítási bizonyítékot követel meg, és a javaslatokat a
+[Specifikációfejlesztési javaslat (SEP) folyamatán keresztül](https://modelcontextprotocol.io/community/sep-guidelines).
+A javaslat megfogalmazása előtt beszéld meg azt az illetékes munkacsoporttal, és
+szerezz támogatást, mielőtt a SEP pull requestet felülvizsgálatra késznek jelölnéd.
+
+Az ellenőrzés időpontjában csak a `modelcontextprotocol` GitHub
+szervezet tagjai küldhetnek be pull requesteket a specifikációs tárolóba.
+A nem tagok a hozzá tartozó hibajegy-sablonokat vagy munkacsoportokat használják, hogy egy módosítást
+elbíráljanak. Ez a korlátozás nem általános érvényű az SDK-kra vagy a független
+szerver-repozitóriumokra; olvassák el azok saját útmutatóit.
+
+### A cél repository beállítása
+
+Specifikációs munkához kövesd az aktuális
+[beállítási utasításokat](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+Használd annak `.nvmrc` (Node-verzióját) és zárolófájlját (függőségi verzióit), ne pedig a
+egy nem kapcsolódó SDK futtatókörnyezeti követelményeit. Az alábbi szkriptneveket összevetettük
+[`package.json` a `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| Feladat | Upstream szkript |
+| --- | --- |
+| TypeScript-sémaforrás ellenőrzése | `npm run check:schema:ts` |
+| Sémaartefaktumok újragenerálása | `npm run generate:schema` |
+| Dokumentáció ellenőrzése | `npm run check:docs` |
+| Forráskód és dokumentáció formázása | `npm run format` |
+| Dokumentáció előnézete | `npm run serve:docs` |
+
+A helyi CSV-gyakorlat nem futtatja ezeket a upstream parancsokat. Néhányhoz egy
+POSIX-kompatibilis shellre, például Bashre van szükség; tekintsd meg az upstream útmutatót a
+környezetedhez. Ne szerkeszd kézzel a generált sémaartefaktumokat.
+
+## Hozzájárulási feladat: helyi CSV-szerver
+
+Az MCP-eszköz egy szerver által biztosított művelet, nem pedig egy
+protokoll által meghatározott „standard könyvtár” alosztálya. Ez a tananyaghoz készített példa a hivatalos Python SDK
+a hivatalos Python SDK `MCPServer` és `@mcp.tool()` API-jait használja.
+
+Nyisd meg a [futtatható mintát és a beállítási útmutatót](samples/python/README.md).
+A gyakorlat opcionális: elolvashatod a közreműködési útmutatót, és folytathatod
+a 07. modulra bármi telepítése nélkül. A program szabványos
+bemenetet és kimenetet (stdio)használ, amely helyi folyamatok közötti csatorna.
+A teljes forráskód:
+
+- [Szerver](../../../06-CommunityContributions/samples/python/csv_server.py): CSV összegzése, sorok szűrése egy
+  szó szerinti részkarakterlánc alapján, vagy a sorok JSON-kompatibilis rekordokká alakítása.
+- [Kliens](../../../06-CommunityContributions/samples/python/client.py): indítsa el a szervert stdio-n keresztül, küldjön
+  felderítési kérést, listázza az eszközét, és próbálja ki az egyes műveleteket.
+- [Tesztek](../../../06-CommunityContributions/samples/python/test_csv_server.py): a CSV-viselkedés, a korlátozott
+  bemenetek, a látható hibák és a tényleges protokollkérések ellenőrzése.
+
+A feladat csak CSV-szöveget fogad el. Nem tölt le URL-eket, nem olvas be helyi fájlokat,
+nem tölt be modelleket, és nem igényel pandas használatát. A bemenet legfeljebb 16 384 bájt UTF-8
+(karakterkódolás), 100 adatsor és 32 oszlop lehet. Elutasítja
+az ismétlődő vagy üres fejléceket, valamint az inkonzisztens sorhosszakat. A CSV-értékek karakterláncok maradnak:
+az átalakítás nem következtet
+numerikus típusokra, nem hajt végre képleteket, és nem módosít fájlokat.
+
+### Javíts ki egy hibát
+
+Tegyük fel, hogy egy CSV-szűrő helytelenül reguláris kifejezésként kezeli a felhasználó keresési értékét.
+Egy szó szerinti `.` ezután szinte minden sort illesztene, nem pedig egy
+pontot. A minta
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) rögzíti a kívánt
+viselkedést egy valódi eszközhívással. Ez tananyaggyakorlat, nem pedig annak állítása,
+hogy egy hivatalos SDK tartalmazza ezt a hibát.
+
+Közreműködés egy meglévő projektben:
+
+1. Reprodukálja a jelentett viselkedést az adott pontos verzióban.
+2. Adjon hozzá egy célzott regressziós tesztet, amely a javítás előtt megbukik.
+3. Végezze el a lehető legkisebb módosítást, és futtassa a projekt által előírt ellenőrzéseket.
+4. A PR-ben ismertesse az okot, az elvárt viselkedést és a tapasztalt eredményeket.
+
+### Az eszköz kibővítése
+
+Válasszon ki egy fejlesztést, például egy oszloprészhalmaz kiválasztását. Határozza meg a
+bemeneti/és kimeneti szerződést, őrizze meg a meglévő korlátokat, utasítsa el az ismeretlen oszlopokat,
+és adjon hozzá egy valódi kliensoldali tesztet a megvalósítás módosítása előtt. Ne adjon vissza
+sikerüzenetet egy még meg nem valósított művelethez.
+
+A szerver már megvalósítja az összegzést, a szűrést és az átalakítást. Egy transzformációs
+műveletet szándékosan nem hirdetünk meg; annak hozzáadása bővítési feladat,
+nem pedig egy sikeres válasz mögé rejtett, befejezetlen útvonal.
+
+### A jelenlegi protokoll működésének megértése
+
+MCP `2026-07-28` minden kérésben továbbítja a verziót, az identitást és a képességeket;
+nem használ inicializálási kézfogást vagy MCP-munkamenet-azonosítót. Lásd
+[verziókezelés és kompatibilitás](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+A mintakliens az `server/discover` kérést küldi el, hogy megkérdezze a szervert, melyik protokoll
+verzióit és képességeit támogatja. Ellenőrzi a választ, és kiválasztja a
+célrevíziót. A rögzített Python-kliens egyébként használhat helyben létrehozott
+felderítési eredményt, ezért a kifejezett kérés a tényleges szervert ellenőrzi. Ezután
+felsorolja az eszközt, és valódi stdio-hívásokat hajt végre.
+
+Az SDK állítja elő és ellenőrzi az eszköz bemeneti sémáját (az
+elfogadott argumentumok leírása) az annotációkkal ellátott függvényaláírásából. Az alkalmazás
+ellenőrzése továbbra is érvényesíti az UTF-8-bájtszám- és sorkorlátokat.
+Az érvénytelen CSV esetén az eszköz hibaeredményt ad vissza, nem kitalált adatokat vagy sikeres
+üres választ. A tesztek a nem támogatott protokollverzió elutasítását is ellenőrzik.
+
+## MCP-szerverek létrehozása és megosztása
+
+### Használjon hivatalos SDK-t
+
+Az [SDK áttekintése](https://modelcontextprotocol.io/docs/sdk) hivatkozásokat tartalmaz a nyelvi
+implementációkra és azok támogatási szintjeire. Másik nyelv esetén kezdd az
+adott nyelv aktuális példáival és csomagjegyzékeivel, ne pedig a Python
+osztályneveit találgatott API-kra fordítsd le.
+
+Ennek a modulnak a futtatható példája Pythonban készült. Másik nyelv esetén kövesse annak
+SDK-hozzájárulási útmutatóját, és közzététel előtt ellenőrizze a kiválasztott kiadást.
+
+### Oszd meg a kódot és a telepítési útmutatót
+
+Ossz meg egy szervertárat licenccel, rögzített függőségekkel, futtatható
+forráskóddal, tesztekkel és README-fájllal. Dokumentáld a kommunikációját, a támogatott protokoll
+verzióit, a bemeneti/és kimeneti sémákat, a hibás eseteket, az engedélyeket és az erőforrás-korlátokat.
+Különböztesd meg a helyi stdio-folyamatot a távoli szolgáltatástól.
+
+Python-csomag terjesztése esetén kövesse a
+[Python-csomagolási felhasználói útmutatót](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+Használja annak aktuális `pyproject.toml` munkafolyamatát, és tesztelje a létrehozott
+csomag telepítését tiszta környezetben. Ne feltételezze, hogy egy kitalált
+`mcp_tools` vagy `mcp_server` csomag valósítja meg az MCP SDK-t. A hivatalos SDK
+itt használt függősége a `mcp`.
+
+Ez a gyakorlat nem tesz közzé csomagot, nem küld be bejegyzést a csomagregiszterbe, és nem telepít
+távoli szolgáltatást. A közzétételhez saját csomagazonosító, hitelesítő adatok,
+és kiadás előtti ellenőrzés szükséges. Soha ne tegyél hitelesítő adatokat a forráskódba vagy a naplókba.
+
+### Használd a meglévő MCP Registryt
+
+A [hivatalos MCP Registry](https://modelcontextprotocol.io/registry/about)
+már biztosítja a szerverek metaadatainak felderítését. Csomagokra vagy távoli
+szerverekre mutat; nem csomaghoszt vagy egyedi eszközhívások nyilvántartása.
+Jelenleg előzetesként van dokumentálva, ezért ellenőrizd az aktuális sémát és
+[közzétételi útmutatót](https://modelcontextprotocol.io/registry/quickstart)
+a metaadatok beküldése előtt.
+
+Egy közösségi projekthez fontold meg a dokumentáció fejlesztését vagy egy
+csak olvasható címtár létrehozását a dokumentált API alapján. Ne téveszd össze a memóriában futó
+CRUD-demót egy éles nyilvántartással. A közzétételhez és törléshez személyazonosság-
+ellenőrzésre, engedélyezésre, tartós tárolásra, visszaélések elleni védelemre, valamint egy
+üzemeltetésért felelős személyre van szükség. A nyilvántartás listája nem helyettesíti a szerver felülvizsgálatát.
+
+### Labor: a felfedezés nem ugyanaz, mint a bizalom
+
+[A felfedezés nem ugyanaz, mint a bizalom](discover-vs-trust/README.md) (45–60 perc,
+plusz egy 15 perces, opcionálisan választható modullal) összevet egy Registry-bejegyzést, egy Server
+Cardot, `server/discover`, valamint `tools/list`. Ellenőrzöd egy helyi `server.json`
+érvényességét rögzített séma és annak csomagmetaadatai alapján, rögzíted az eszközdefiníciókat, hogy egy
+megváltozott leírás friss jóváhagyást igényeljen, és a felfedezést különválaszd a
+jogosultságoktól. A [bővítmények összehasonlítása](discover-vs-trust/extensions-comparison.md)
+a Skills, Server Cards és Events elemeket a közzétett életciklus-állapotukkal jelöli.
+Semmi sem kerül közzétételre egy valódi Registryben.
+
+## Együttműködési és megosztási bevált gyakorlatok
+
+Tartsd a pull requesteket fókuszban, és reagálj konstruktívan a véleményezésre. Egy hasznos
+kódellenőrzés ellenőrzi:
+
+- **Egyértelműség:** képes egy másik közreműködő telepíteni és megérteni a példát?
+- **Helyesség:** a tesztek a protokoll tényleges működését és a hibautakat fedik le?
+- **Kompatibilitás:** egyértelműen meg van adva az SDK, a futtatókörnyezet és a protokollverzió?
+- **Engedélyek:** egyértelmű az adatokhoz való hozzáférés, a külső hívások és a mellékhatások?
+- **Teljesség:** dokumentálva vannak a függőségek, a korlátozások és a parancsok?
+
+Jelentsd bizalmasan a biztonsági aggályokat a célprojekt biztonsági
+szabályzatán keresztül. Ne tegyél közzé nem nyilvános részleteket, tokeneket, privát CSV-adatokat vagy érzékeny
+reprodukciós naplókat nyilvános issue-ban vagy PR-ban.
+
+## A legfontosabb tudnivalók
+
+- Válaszd ki a megfelelő repositoryt, és kövesd annak aktuális közreműködési folyamatát.
+- Használd a hivatalos SDK-k API-jait, és őszintén jelöld meg a tananyagpéldákat.
+- Teszteld a sikeres műveleteket és a hibákat a valódi adatátviteli csatornán keresztül.
+- Ossz meg reprodukálható bizonyítékokat, ne állítsd azt, hogy a le nem futtatott példák működnek.
+- Különítsd el a csomag terjesztését, a szerverek felderítését és az eszközök meghívását.
+
+## Ellenőrizd a tudásodat
+
+1. A kiszolgáló hibás sorokat ad vissza egy szó szerinti szűrőre. Hol jelentené
+   a problémát, és milyen bizonyíték segítene a karbantartónak reprodukálni?
+2. Miért nem bizonyítja a registry listája, hogy biztonságos a kiszolgáló futtatása?
+3. Miért kéri a példa kifejezetten a `server/discover`?
+
+<details>
+<summary>Javasolt válaszok</summary>
+
+1. Használd az adott szerver hibakövetőjét, és add meg annak verzióját, valamint egy kis méretű, nem érzékeny
+   bemenetet, a várt eredményt, a tényleges eredményt és a reprodukálás lépéseit.
+2. Egy adatlap leír egy szervert; önmagában nem ellenőrzi annak kódját,
+   jogosultságait, karbantartását vagy kompatibilitását.
+3. A kérés a tényleges szerver által meghirdetett verziókat és képességeket ellenőrzi,
+   ahelyett, hogy az ügyfél által helyben létrehozott felderítési eredményre támaszkodna.
+
+</details>
+
+Gyakorlásképpen végezd el az [opcionális CSV-gyakorlatot](samples/python/README.md), majd
+próbáld ki [az eszköz továbbfejlesztését](#extend-the-tool). Ha megosztasz egy
+módosítást, kövesd a célprojekt közreműködési szabályzatát.
+
+## További források
+
+- [Python SDK `v2.3.0` forrás](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Python SDK hozzájárulási útmutató](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
+- [MCP közösségi projektek](https://github.com/topics/model-context-protocol)
 
 ## Mi következik
 
-Következő: [Tanulságok a korai elfogadásból](../07-LessonsfromEarlyAdoption/README.md)
+Előző: [Haladó témák](../05-AdvancedTopics/README.md) |
+Opcionális gyakorlat: [Helyi CSV-példa](samples/python/README.md) |
+Következő: [Tanulságok a korai bevezetésből](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

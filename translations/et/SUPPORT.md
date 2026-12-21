@@ -1,16 +1,18 @@
 # Tugi
 
-## Kuidas esitada probleeme ja saada abi  
+## Kuidas teatada probleemidest ja saada abi  
 
-See projekt kasutab GitHub Issues võimalusi vigade ja funktsioonisoovituste jälgimiseks. Palun otsige olemasolevaid probleeme enne uute esitamise ajal, et vältida kordusi. Uute probleemide korral esitage oma viga või funktsioonisoovitus uue probleemina.
+See projekt kasutab vigade ja funktsioonitaotluste jälgimiseks GitHub Issuesit. Palun otsige olemasolevatest 
+probleemidest enne uute probleemide esitamist, et vältida duplikaate. Uue probleemi esitamisel kirjeldage oma viga või 
+funktsioonitaotlust uues Issue'is.
 
-Abi ja küsimuste korral selle projekti kasutamise kohta:
-- Kontrollige [Microsoft Foundry Discordi](https://discord.com/invite/ByRwuEEgH4), kus kogunevad eksperdid ja arendajad
-- Kasutage [Model Context Protocol Community](https://modelcontextprotocol.io/community/) ressursse protokolli seotud küsimuste jaoks
+Abi ja küsimuste korral selle projekti kasutamise kohta palun:
+- Abi ja nõu leiate siit: [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) – seal kogunevad eksperdid ja teised arendajad
+- Kasutage [Model Context Protocol Community](https://modelcontextprotocol.io/community/) pakutavaid ressursse protokolliga seotud küsimuste korral
 
-## Microsofti tugipoliitika  
+## Microsofti tugiteenuste poliitika  
 
-Toetus Model Context Protocol (MCP) for Beginners projektile on piiratud eespool loetletud ressurssidega.
+Model Context Protocoli (MCP) algajatele mõeldud projekti tugi piirdub eespool loetletud ressurssidega.
 
 ---
 

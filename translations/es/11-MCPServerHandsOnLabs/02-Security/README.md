@@ -2,12 +2,12 @@
 
 Esta lección se basa en [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y, de forma opcional, Inspector **2.17.0**.
-Lee los [requisitos de autorización actuales](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-y las [prácticas recomendadas de seguridad](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
+Lee los requisitos actuales [de autorización](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+y [las prácticas recomendadas de seguridad](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 junto con la [aplicación ejecutable](../solution/README.md).
-Dedica entre 45 y 90 minutos, sin contar la configuración ni las descargas. Lee primero el
-[laboratorio de arquitectura](../01-Architecture/README.md); la comprobación de aislamiento en vivo
+Dedica entre 45 y 90 minutos, sin contar la configuración y las descargas. Lee primero el
+[laboratorio de arquitectura](../01-Architecture/README.md) primero; la comprobación de aislamiento en vivo
 también requiere la base de datos dedicada del [laboratorio 04](../04-Database/README.md).
 
 ## Objetivos de aprendizaje

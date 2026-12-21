@@ -1,87 +1,152 @@
-# Udhibiti wa Usalama wa MCP - Sasisho la Septemba 2026
+# Vidhibiti vya usalama vya MCP
+
+Somo hili linahusu [Vipimo vya MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Kiwango:** Marejeleo ya kina. **Muda unaokadiriwa:** Dakika 40, bila kujumuisha usanidi.
+
+**Masharti ya awali:** Kamilisha [somo la usalama](./README.md) na
+[marejeleo ya mbinu bora za usalama](./mcp-security-best-practices.md) kwanza.
+Ya tokeni **hadhira** hubainisha huduma iliyokusudiwa; **wigo** hutaja
+operesheni inayoruhusiwa. Maneno ya kina [ya kina](./README.md#terms-for-the-advanced-references)
+hufafanua istilahi za OAuth na modeli ya ombi zinazotumika hapa chini. Vizuizi vya YAML ni
+sera za mfano, si usanidi unaoweza kutekelezwa.
+
+## Malengo ya kujifunza
+
+Baada ya kusoma marejeleo haya, utaweza:
+
+- Kuhusisha operesheni iliyoombwa na vidhibiti vya uidhinishaji, hali na ushughulikiaji wa maudhui.
+- Kutambua kazi ya kidhibiti na yale ambayo bado yanahitaji uthibitishaji huru.
+
+## Tumia vidhibiti
+
+Kwa ukaguzi wa kwanza, soma sehemu ya 1–4: uidhinishaji wa ombi, tokeni, hali,
+na maudhui yasiyoaminika. Chagua operesheni halisi na urekodi mpigaji,
+rasilimali, ruhusa inayohitajika na kinachotokea uthibitishaji unaposhindwa.
+Sehemu ya 5–9 inashughulikia vidhibiti vya ziada vya proksi, utenganishaji, mnyororo wa ugavi na shughuli
+kwa mifumo changamano zaidi.
+
+**Jaribu uelewa:** Mpigaji ana tokeni halali na kitambulisho kinachomilikiwa na mtumiaji mwingine.
+Je, seva inaweza kurejesha data ya mtumiaji huyo? Hapana. Lazima ihakikishe kuwa mpigaji
+aliyethibitishwa ameidhinishwa kutumia kitambulisho hicho; kitambulisho kisichoweza kukisiwa si uthibitisho wa
+umiliki. Usinakili YAML ya mfano katika usanidi wa uzalishaji.
 
 > **Kiwango cha sasa:** Hati hii inaakisi
 > [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > na rasmi
-> [MCP Mazoezi Bora ya Usalama](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+> [Mbinu Bora za Usalama za MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Itifaki ya Muktadha wa Mfano (MCP) imekua kwa kiasi kikubwa na udhibiti ulioboreshwa wa usalama unaoshughulikia usalama wa kawaida wa programu pamoja na vitisho mahususi vya AI. Hati hii inatoa udhibiti kamili wa usalama kwa utekelezaji salama wa MCP unaoendana na mfumo wa OWASP MCP Top 10.
+Tumia [mahitaji ya sasa ya uidhinishaji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+na [orodha hakiki ya modeli ya ombi na OAuth](./README.md#secure-the-current-request-model)
+pamoja na vidhibiti hivi. Mfano unaotekelezeka wa [uidhinishaji](./samples/cimd-dcr-auth/README.md)
+unatumia SDK 2.4.0 na huduma ya HTTP ya kisasa pekee.
 
-## 🏔️ Mafunzo ya Vitendo ya Usalama
+## Mipaka ya maombi
 
-Kwa uzoefu wa utekelezaji wa usalama wa vitendo, tunapendekeza **[Warsha ya Mkutano wa Usalama wa MCP (Sherpa)](https://azure-samples.github.io/sherpa/)** - safari ya kina yenye mwongozo wa kuhakikisha usalama wa seva za MCP katika Azure kwa kutumia mbinu ya "dhaifu → tumiwa → rekebisha → hakiki".
+Idhinisha kila POST kivyake. Hitaji sehemu zilizohifadhiwa za kila ombi `_meta`
+zinazohusiana na `MCP-Protocol-Version`, `Mcp-Method`na vichwa vinavyotumika vya
+`Mcp-Name` Thibitisha `Host` na `Origin`iliyopo, ikiwemo nyuma ya
+proksi; amini vichwa vilivyotumwa tu kutoka kwa proksi inayoaminika waziwazi.
+Hakuna mabadilishano ya kuanzisha, kitambulisho cha kipindi, sehemu ya mwisho ya matukio ya GET, wala
+ruhusa ya kipindi kizima katika MCP `2026-07-28`.
 
-Udhibiti wote wa usalama katika hati hii unalingana na **[Mwongozo wa Usalama wa MCP Azure wa OWASP](https://microsoft.github.io/mcp-azure-security-guide/)**, ambao unatoa usanifu wa rejea na miongozo ya utekelezaji maalum ya Azure kwa hatari za OWASP MCP Top 10.
+Tumia `server/discover` kwa uwezo. Hifadhi matokeo yaliyoakibishwa yanayotegemea mpigaji yakiwa
+binafsi (`cacheScope: "private"`); `ttlMs` ni kidokezo cha ubichi wa data, si ruhusa
+ya kupita uidhinishaji. Matokeo hutumia `resultType`; majaribio mapya ya MRTR hubeba
+`inputResponses` na thamani isiyo wazi `requestState` na yanahitaji ukaguzi sawa wa uidhinishaji
+na ule wa ombi la awali. Linda hali nyeti dhidi ya kuchezewa,
+kutumiwa tena na watumiaji tofauti, kuisha muda na kurudiwa.
 
-## **Mahitaji ya Usalama YA LAZIMU**
+Itifaki ya Muktadha wa Modeli (MCP) imekomaa kwa kiasi kikubwa ikiwa na vidhibiti vilivyoimarishwa vya usalama vinavyoshughulikia usalama wa kawaida wa programu na vitisho mahususi vya AI. Hati hii inatoa vidhibiti kamili vya usalama kwa utekelezaji salama wa MCP, vinavyolingana na mfumo wa OWASP MCP Top 10.
 
-### **Marufuku Muhimu Kutoka kwa Vipimo vya MCP:**
+## 🏔️ Mafunzo ya Usalama kwa Vitendo
 
-> **MARUFUKU**: Seva za MCP **HAZIWEZI KUPokea** tokeni zozote ambazo hazikutolewa wazi kwa seva ya MCP
+Kwa uzoefu wa vitendo wa kutekeleza usalama, tunapendekeza **[Warsha ya MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - safari elekezi ya kina ya kulinda seva za MCP katika Azure kwa kutumia mbinu ya “dhaifu → tumia udhaifu → rekebisha → thibitisha”.
+
+Vidhibiti vyote vya usalama katika hati hii vinaendana na **[Mwongozo wa Usalama wa OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/)**, unaotoa usanifu wa marejeleo na mwongozo wa utekelezaji mahususi wa Azure kwa hatari za OWASP MCP Top 10.
+
+## **Mahitaji ya Lazima ya Usalama**
+
+### **Makatazo Muhimu katika Vipimo vya MCP:**
+
+> **IMEKATAZWA**: Seva za MCP **HAZIRUHUSIWI** kukubali tokeni zozote ambazo hazikutolewa waziwazi kwa seva ya MCP
 >
-> **MARUFUKU**: Seva za MCP **HAZITUMII** vikao kwa uthibitishaji  
+> **IMEZUILIWA**: Seva za MCP **HAZIRUHUSIWI** kuchukulia kuwa na kishikio cha hali ni uthibitishaji
 >
-> **YANAHITAJIKA**: Seva za MCP zinazoendesha idhini **ZITAHITAJIKA** kuthibitisha ombi zote zinazoingia
+> **INAHITAJIKA**: Seva za MCP zinazotekeleza uidhinishaji **LAZIMA** zithibitishe maombi YOTE yanayoingia
 >
-> **YA LAZIMU**: Seva za uwakilishi za MCP zinazotumia kitambulisho cha mteja wa mtu wa tatu kisichobadilika
-> **ZITAHITAJI** kupata ridhaa kwa kila mteja wa MCP kabla ya kupeleka idhini
+> **NI LAZIMA**: seva za proksi za MCP zinazotumia kitambulisho tuli cha mteja wa mtu mwingine
+> **LAZIMA** zipate idhini kwa kila mteja wa MCP kabla ya kusambaza uidhinishaji
 
 ---
 
-## 1. **Udhibiti wa Uthibitishaji & Uidhinishaji**
+## 1. **Vidhibiti vya Uthibitishaji na Uidhinishaji**
 
-### **Uunganisho wa Mtoaji wa Utambulisho wa Nje**
+### **Ujumuishaji wa Mtoa Huduma wa Utambulisho wa Nje**
 
-**Vipimo vya MCP `2026-07-28`** vinaruhusu seva za MCP kuruhusu
-uthibitishaji kwa watoa huduma za utambulisho wa nje. Uidhinishaji kwa
-usafirishaji wa HTTP unatathminiwa kwa kila ombi; seva za stdio za ndani hupata vyeti
-kutoka kwa mazingira yao badala yake.
+**Vipimo vya MCP `2026-07-28`** huruhusu seva za MCP kukasimu
+uthibitishaji kwa watoa huduma wa utambulisho wa nje. Uidhinishaji wa usafirishaji wa
+HTTP hutathminiwa kwa kila ombi; seva za stdio za ndani hupata hati tambulishi
+kutoka kwenye mazingira yao badala yake.
 
-**Hatari ya OWASP MCP Inayoshughulikiwa**: [MCP07 - Uthibitishaji & Uidhinishaji Usiofaa](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**Hatari ya OWASP MCP Inayoshughulikiwa**: [MCP07 - Uthibitishaji na Uidhinishaji Usiofaa](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
-**Manufaa ya Usalama:**
-1. **Kuondoa Hatari za Uthibitishaji Maalum**: Kupunguza uso wa udhaifu kwa kuepuka utekelezaji wa uthibitishaji maalum
-2. **Usalama wa Kiwango cha Shirika**: Kutumia watoa huduma za utambulisho waliothibitishwa kama Microsoft Entra ID wenye vipengele vya usalama vya hali ya juu
-3. **Usimamizi wa Utambulisho wa Kitu Kimoja**: Kurahisisha usimamizi wa mzunguko wa mtumiaji, udhibiti wa upatikanaji, na ukaguzi wa uzingatiaji
-4. **Uthibitishaji wa Vipengele Mbalimbali**: Kupata uwezo wa MFA kutoka kwa watoa huduma za utambulisho wa shirika
-5. **Sera za Upatikanaji Zingine**: Faida kutokana na udhibiti wa upatikanaji unaotegemea hatari na uthibitishaji unaobadilika
+**Faida za Usalama:**
+1. **Hupunguza Hatari za Uthibitishaji Maalum**: Huepusha kujenga mtoa huduma wa utambulisho mwenyewe; seva yako bado lazima ithibitishe tokeni na kutekeleza ruhusa
+2. **Usalama wa Kiwango cha Biashara**: Hutumia watoa huduma wa utambulisho waliothibitishwa kama Microsoft Entra ID wenye vipengele vya kina vya usalama
+3. **Usimamizi wa Utambulisho wa Kati**: Hurahisisha usimamizi wa mzunguko wa maisha ya mtumiaji, udhibiti wa ufikiaji na ukaguzi wa uzingatiaji
+4. **Uthibitishaji wa Vipengele Vingi**: Hufaidika na uwezo wa MFA wa watoa huduma wa utambulisho wa biashara
+5. **Sera za Ufikiaji wa Masharti**: Hufaidika na vidhibiti vya ufikiaji vinavyotegemea hatari na uthibitishaji unaobadilika
 
 **Mahitaji ya Utekelezaji:**
-- **Usajili wa Mteja**: Pendekeza Hati za Metadata za Kitambulisho cha Mteja au
-  usajili wa awali; tumia Usajili wa Mteja Mzito unaotumika tu kwa
-  ulinganifu
-- **Uhakikisho wa Malenga wa Tokeni**: Thibitisha tokeni zote zimetolewa wazi kwa seva ya MCP
-- **Uthibitishaji wa Mtoaji**: Hakiki kwamba mtoaji wa tokeni anaendana na mtoa utambulisho anayetarajiwa
-- **Uthibitishaji wa Saini**: Uhakiki wa siri wa uadilifu wa tokeni
-- **Utekelezaji wa Kumalizika kwa Muda**: Utekelezaji mkali wa mipaka ya muda wa tokeni
-- **Uhakikisho wa Upana wa Huduma**: Hakikisha tokeni zina ruhusa zinazofaa kwa shughuli zinazohitajika
+- **Usajili wa Mteja**: Pendelea Hati za Metadata za Kitambulisho cha Mteja au
+  usajili wa awali; tumia Usajili Inayobadilika ya Mteja iliyopitwa na wakati kwa
+  uendani pekee
+- **Uthibitishaji wa Hadhira ya Tokeni**: Thibitisha kuwa tokeni zote zilitolewa waziwazi kwa seva ya MCP
+- **Uthibitishaji wa Mtoaji**: Thibitisha kuwa mtoaji wa tokeni analingana na mtoa huduma wa utambulisho anayetarajiwa
+- **Uthibitishaji wa Sahihi**: Uthibitishaji wa kriptografia wa uadilifu wa tokeni
+- **Utekelezaji wa Muda wa Kuisha**: Utekelezaji mkali wa vikomo vya muda wa tokeni
+- **Uthibitishaji wa Wigo**: Hakikisha tokeni zina ruhusa zinazofaa kwa operesheni zilizoombwa
+- **Ugunduzi**: Chapisha Metadata ya Rasilimali Iliyolindwa ya RFC 9728 na tangaza
+  URL yake katika `WWW-Authenticate`; gundua metadata ya seva ya uidhinishaji kutoka kwa
+  rasilimali, wala si kutoka kwa tokeni isiyothibitishwa
+- **Mtiririko wa msimbo wa uidhinishaji**: Hitaji PKCE **S256**, URI sahihi za kuelekeza upya, na
+  RFC 8707 `resource` katika maombi ya uidhinishaji na tokeni
+- **Mtoaji katika jibu**: Linganisha thamani ya RFC 9207 `iss` sawasawa na mtoaji
+  aliyerekodiwa kabla ya kuelekeza upya, hata bila kutangazwa; kataa kutokuwepo kwake
+  ikiwa seva ilitangaza usaidizi, kabla ya kubadilisha msimbo
+- **Ufungamanishaji wa Hati Tambulishi**: Hifadhi usajili na tokeni zikiwa zimefungamanishwa na mtoaji;
+  pata usajili mpya unapobadilisha seva za uidhinishaji
+- **Upakuaji wa metadata**: Tekeleza CIMD/orodha za ruhusa za OAuth za trafiki inayotoka, anwani zilizotatuliwa
+  uthibitishaji, uthibitishaji upya wa uelekezaji upya na vikomo vya ukubwa/na muda ili kuzuia SSRF
 
 ### **Usalama wa Mantiki ya Uidhinishaji**
 
+**Vidhibiti Muhimu:**
+- **Ukaguzi Kamili wa Uidhinishaji**: Ukaguzi wa mara kwa mara wa usalama katika sehemu zote za kufanya maamuzi ya uidhinishaji
+- **Chaguomsingi Salama**: Kataa ufikiaji wakati mantiki ya uidhinishaji haiwezi kufanya uamuzi wa uhakika
+- **Mipaka ya Ruhusa**: Utenganishaji wazi kati ya viwango tofauti vya haki na ufikiaji wa rasilimali
+- **Kumbukumbu za Ukaguzi**: Kurekodi kikamilifu maamuzi yote ya uidhinishaji kwa ajili ya ufuatiliaji wa usalama
+- **Ukaguzi wa Mara kwa Mara wa Ufikiaji**: Uthibitishaji wa mara kwa mara wa ruhusa za watumiaji na ugawaji wa haki
 
-**Udhibiti Muhimu:**
-- **Ukaguzi Kamili wa Idhini**: Mapitio ya usalama mara kwa mara ya pointi zote za maamuzi ya idhini
-- **Chaguo za Usalama za Kuaminika**: Katai ufikiaji wakati mantiki ya idhini haiwezi kufanya uamuzi wa uhakika
-- **Mipaka ya Ruhusa**: Tofauti wazi kati ya viwango tofauti vya ruhusa na ufikiaji wa rasilimali
-- **Kufuatilia Ukaguzi**: Kurekodi kamili kwa maamuzi yote ya idhini kwa ufuatiliaji wa usalama
-- **Mapitio ya Mara kwa Mara ya Ufikiaji**: Uhakiki wa mara kwa mara wa ruhusa za watumiaji na utoaji wa viwango vya ruhusa
+## 2. **Usalama wa Tokeni na Vidhibiti Dhidi ya Upitishaji**
 
-## 2. **Usalama wa Tokeni na Udhibiti wa Kuzuia Kupitishwa Kupitia**
+**Hatari ya OWASP MCP Inayoshughulikiwa**: [MCP01 - Usimamizi Mbaya wa Tokeni na Kufichuliwa kwa Siri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-**Hatari za OWASP MCP Zilizoshughulikiwa**: [MCP01 - Usimamizi Mbaya wa Tokeni & Kufichuliwa Siri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+### **Kuzuia Upitishaji wa Tokeni**
 
-### **Kuzuia Kupitishwa Kwa Tokeni**
+**Upitishaji wa tokeni umepigwa marufuku waziwazi** katika Vipimo vya Uidhinishaji vya MCP kutokana na hatari muhimu za usalama:
 
-**Kupitishwa kwa tokeni kwa uwazi ni marufuku** katika Maelezo ya Idhini ya MCP kutokana na hatari kubwa za usalama:
+**Hatari za Usalama Zinazoshughulikiwa:**
+- **Kukwepa Vidhibiti**: Hukwepa vidhibiti muhimu vya usalama kama vile udhibiti wa kasi, uthibitishaji wa ombi na ufuatiliaji wa trafiki
+- **Hatari ya Uwajibikaji**: Inaweza kuficha ni mteja na mpatanishi gani aliyefanya kitendo, na kufanya ukaguzi na uchunguzi wa tukio kuwa mgumu zaidi
+- **Uchujaji Kupitia Proksi**: Huwawezesha watendaji hasidi kutumia seva kama proksi kupata data bila idhini
+- **Ukiukaji wa Mipaka ya Uaminifu**: Huvunja dhana za uaminifu za huduma za chini kuhusu asili ya tokeni
+- **Usogezaji wa Kando**: Tokeni zilizohujumiwa katika huduma nyingi huwezesha kupanuka kwa mashambulizi
 
-**Hatari za Usalama Zilizoshughulikiwa:**
-- **Kuepuka Udhibiti**: Hupitia udhibiti muhimu wa usalama kama vile ukomo wa kiwango, uhakiki wa maombi, na ufuatiliaji wa trafiki
-- **Kuvunjika kwa Uwajibikaji**: Hufanya kutambua mteja kuwa haiwezekani, kuharibu rekodi za ukaguzi na uchunguzi wa matukio
-- **Utoaji wa Data Kupitia Wakala**: Huwezesha wahalifu kutumia seva kama wakala wa ufikiaji usioidhinishwa wa data
-- **Uvunjaji wa Mipaka ya Uaminifu**: Huvunja dhana za huduma za chini kuhusu asili ya tokeni
-- **Kueneza Haraka**: Tokeni zilizoharibika katika huduma nyingi huwezesha kuenea kwa mashambulizi
-
-**Udhibiti wa Utekelezaji:**
+**Vidhibiti vya Utekelezaji:**
 ```yaml
 Token Validation Requirements:
   audience_validation: MANDATORY
@@ -97,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Mifumo Salama ya Usimamizi wa Tokeni**
+### **Miundo Salama ya Usimamizi wa Tokeni**
 
-**Mambo Bora:**
-- **Tokeni Zenye Muda Mfupi**: Punguza muda wa kufichuliwa kwa mzunguko wa mara kwa mara wa tokeni
-- **Kutoa Tokeni Wakati Wa Haja**: Toa tokeni tu wakati zinahitajika kwa shughuli maalum
-- **Uhifadhi Salama**: Tumia moduli za usalama wa vifaa (HSMs) au makabati salama ya funguo
-- **Kifunga Tokeni**: Thibitisha hadhira ya tokeni na mtengenezaji kwa MCP inayokusudiwa
-  rasilimali, mteja, na shughuli
-- **Ufuatiliaji na Alerti**: Ugundaji wa wakati halisi wa matumizi mabaya ya tokeni au mifumo ya ufikiaji usioidhinishwa
+**Mbinu Bora:**
+- **Tokeni za Muda Mfupi**: Punguza muda wa hatari kwa kuzungusha tokeni mara kwa mara
+- **Utoaji kwa Wakati Unaohitajika**: Toa tokeni pale tu zinapohitajika kwa operesheni mahususi
+- **Hifadhi Salama**: Tumia moduli za usalama za maunzi (HSM) au hifadhi salama za funguo
+- **Ufungamanishaji wa Tokeni**: Thibitisha hadhira na mtoaji wa tokeni kwa MCP iliyokusudiwa
+  rasilimali, mteja na operesheni
+- **Ufuatiliaji na Arifa**: Ugunduzi wa wakati halisi wa matumizi mabaya ya tokeni au mifumo ya ufikiaji usioidhinishwa
 
-## 3. **Udhibiti wa Usalama wa Hali ya Programu**
+## 3. **Vidhibiti vya Usalama wa Hali ya Programu**
 
-### **Kuzuia Kunyakuliwa kwa Hali ya Programu**
+### **Kuzuia Utekaji wa Kishikio cha Hali**
 
-**Njia za Mashambulizi Zilizoshughulikiwa:**
-- **Kubahatisha Hali**: Vitambulisho vinavyoweza kutabirika huonesha hali ya mwito mwingine
-- **Matumizi Tena ya Watumiaji Wengine**: Hali iliyodukuliwa hutumika na utambulisho tofauti
-- **Idhini Isiyoelezwa**: Kumiliki hali hutendewa vibaya kama
+**Njia za Mashambulizi Zinazoshughulikiwa:**
+- **Kukisia Kishikio**: Vitambulisho vinavyotabirika hufichua hali ya mpigaji mwingine
+- **Matumizi Tena Kati ya Watumiaji**: Kishikio kilichoibwa kinatumika pamoja na utambulisho tofauti
+- **Uidhinishaji Usio Dhahiri**: Kuwa na kishikio kunachukuliwa kimakosa kuwa
   uthibitisho wa ufikiaji
 
-**Udhibiti wa Hali za Programu:**
+**Vidhibiti vya Kishikio cha Hali:**
 
 ```yaml
 State Handle Generation:
@@ -139,33 +204,32 @@ State Lifecycle:
 ```
 
 **Usalama wa Usafirishaji:**
-- **Utekelezaji wa HTTPS**: Lazimisha HTTPS kwa usafirishaji wa HTTP wa mbali
-- **Kushughulikia Cheti**: Tuma na thibitisha idhini kwenye kila ombi la HTTP
-- **Kutenganishwa kwa stdio**: Linda seva za stdio za eneo kupitia utengano wa mchakato na
-  udhibiti wa cheti wa mazingira
+- **Utekelezaji wa HTTPS**: Hitaji HTTPS kwa usafirishaji wa HTTP wa mbali
+- **Ushughulikiaji wa Hati Tambulishi**: Tuma na uthibitishe uidhinishaji katika kila ombi la HTTP
+- **Utenganishaji wa stdio**: Linda seva za stdio za ndani kwa kutenganisha michakato na
+  vidhibiti vya hati tambulishi za mazingira
 
-### **Mazingira ya Stateful dhidi ya Stateless**
+### **Mazingatio ya Hali na Bila Hali**
 
-MCP `2026-07-28` ni isiyo na hali ngazi ya itifaki. Programu bado zinaweza
-kuhifadhi hali kwa kurudisha hali wazi kutoka kwa mwito mmoja wa zana na kukubali
+MCP `2026-07-28` haina hali katika tabaka la itifaki. Hata hivyo, programu zinaweza
+kuhifadhi hali kwa kurejesha kishikio dhahiri kutoka kwa mwito mmoja wa zana na kukipokea
 kama hoja ya kawaida katika miito inayofuata.
 
-- Hifadhi hali huru kwa mawasiliano yoyote ya usafirishaji.
-- Funga hali kwa seva halali iliyo thibitishwa upande wa seva.
-- Tendea hali kama jina, si kama cheti cha kubeba.
-- Eleza tabia ya kumalizika na urejeshaji kwa hali zilizochakaa.
+- Hifadhi hali bila kuitegemeza kwenye muunganisho mmoja wa usafirishaji.
+- Fungamanisha vishikio vya hali na mkuu aliyethibitishwa upande wa seva.
+- Chukulia kishikio kama jina, si kama hati tambulishi ya mtoaji.
+- Bainisha muda wa kuisha na tabia ya urejeshaji kwa vishikio vilivyopitwa na wakati.
 
-## 4. **Udhibiti wa Usalama Maalum kwa AI**
+## 4. **Vidhibiti vya Usalama Mahususi kwa AI**
 
-**Hatari za OWASP MCP Zilizoshughulikiwa**:
+**Hatari za OWASP MCP Zinazoshughulikiwa**:
+- [MCP06 - Upotoshaji wa Mtiririko wa Dhamira](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP03 - Uwekaji Sumu wa Zana](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [MCP05 - Uingizaji na Utekelezaji wa Amri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-- [MCP06 - Mtiririko wa Makusudio Kupotoshwa](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Uchafuzi wa Vifaa](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Mdinganano wa Amri & Utekelezaji](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+### **Ulinzi Dhidi ya Uingizaji wa Maagizo**
 
-### **Ulinzi wa Kuingiza Maagizo**
-
-**Muungano wa Microsoft Prompt Shields:**
+**Ujumuishaji wa Microsoft Prompt Shields:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -184,14 +248,17 @@ Integration Points:
 ```
 
 **Vidhibiti vya Utekelezaji:**
-- **Usafishaji wa Ingizo**: Uhakiki na kuchuja kwa kina kwa viingizo vyote vya mtumiaji
-- **Ufafanuzi wa Mipaka ya Yaliyomo**: Tofauti wazi kati ya maagizo ya mfumo na yaliyomo ya mtumiaji
-- **Hierakisi ya Maagizo**: Kanuni sahihi za kipaumbele kwa maelekezo yanayokinzana
-- **Ufuatiliaji wa Matokeo**: Ugunduzi wa matokeo yenye madhara au yaliyobebwa
 
-### **Kuzuia Uchafuzi wa Vifaa**
+- **Uthibitishaji wa Ingizo**: Tekeleza michoro ya data na masharti ya biashara kwenye hoja;
+  chukulia matokeo ya zana, maudhui yaliyorejeshwa na metadata kama data isiyoaminika, kamwe
+  si kama maagizo au mamlaka
+- **Ufafanuzi wa Mipaka ya Maudhui**: Utenganishaji wazi kati ya maagizo ya mfumo na maudhui ya mtumiaji
+- **Uongozi wa Maagizo**: Sheria sahihi za kipaumbele kwa maagizo yanayokinzana
+- **Ufuatiliaji wa Matokeo**: Ugunduzi wa matokeo yanayoweza kuwa na madhara au yaliyochezewa
 
-**Mfumo wa Usalama wa Vifaa:**
+### **Kuzuia Uwekaji Sumu wa Zana**
+
+**Mfumo wa Usalama wa Zana:**
 ```yaml
 Tool Definition Protection:
   validation:
@@ -213,17 +280,17 @@ Tool Definition Protection:
     - "Automated alerting for suspicious modifications"
 ```
 
-**Usimamizi wa Vifaa wa Mabadiliko:**
-- **Mchakato wa Idhini**: Ruhusa wazi ya mtumiaji kwa mabadiliko ya kifaa
-- **Uwezo wa Rudia Mambo**: Uwezo wa kurudisha toleo la kifaa la awali
-- **Ukaguzi wa Mabadiliko**: Historia kamili ya mabadiliko ya ufafanuzi wa kifaa
-- **Tathmini ya Hatari**: Tathmini ya moja kwa moja ya hali ya usalama ya kifaa
+**Usimamizi Unaobadilika wa Zana:**
+- **Mtiririko wa Uidhinishaji**: Idhini ya wazi ya mtumiaji kwa marekebisho ya zana
+- **Uwezo wa Kurejesha**: Uwezo wa kurejea kwenye matoleo ya awali ya zana
+- **Ukaguzi wa Mabadiliko**: Historia kamili ya marekebisho ya ufafanuzi wa zana
+- **Tathmini ya Hatari**: Tathmini ya kiotomatiki ya hali ya usalama wa zana
 
-## 5. **Kuzuia Shambulizi la Msimamizi Mchafu**
+## 5. **Kuzuia Mashambulizi ya Naibu Aliyechanganyikiwa**
 
-### **Usalama wa Wakala wa OAuth**
+### **Usalama wa Proksi ya OAuth**
 
-**Vidhibiti vya Kuzuia Shambulizi:**
+**Vidhibiti vya Kuzuia Mashambulizi:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -243,19 +310,19 @@ Client Registration:
 ```
 
 **Mahitaji ya Utekelezaji:**
-- **Usajili wa Mteja**: Inapendekezwa usajili wa awali au Hati za Metadata za Kitambulisho cha Mteja
-  Nyaraka; chukulia Usajili wa Mteja Anayetumia Mfumo kama mbadala wa muafaka
-- **Uthibitishaji wa Ridhaa ya Mtumiaji**: Wakala wa MCP kutumia Kitambulisho cha Mteja cha mtu wa tatu cha kudumu
-  Lazima upate ridhaa kwa kila mteja kabla ya kupeleka ruhusa
-- **Uhakiki wa URI ya Kupeleka Mwelekeo**: Uhakiki mkali unaotegemea orodha ya rufaa za kuruhusiwa
-- **Ulinzi wa Msimbo wa Ruhusa**: Misimbo yenye muda mfupi na matumizi mara moja
-- **Uthibitishaji wa Utambulisho wa Mteja**: Uhakiki thabiti wa vyeti na metadata za mteja
+- **Usajili wa Mteja**: Pendelea usajili wa awali au Metadata ya Kitambulisho cha Mteja
+  Nyaraka; chukulia Usajili Inayobadilika ya Mteja kama njia mbadala ya uendani
+- **Uthibitishaji wa Idhini ya Mtumiaji**: Proksi za MCP zinazotumia mteja tuli wa mtu mwingine
+  wa Kitambulisho lazima zipate idhini ya kila mteja kabla ya kusambaza uidhinishaji
+- **Uthibitishaji wa URI ya Kuelekeza Upya**: Uthibitishaji mkali wa maeneo ya kuelekeza upya kwa kutumia orodha nyeupe
+- **Ulinzi wa Msimbo wa Uidhinishaji**: Misimbo ya muda mfupi inayotumika mara moja pekee
+- **Uthibitishaji wa Utambulisho wa Mteja**: Uthibitishaji thabiti wa hati tambulishi na metadata za mteja
 
-## 6. **Usalama wa Utekelezaji wa Vifaa**
+## 6. **Usalama wa Utekelezaji wa Zana**
 
-### **Kuweka katika Sanduku na Kutenganisha**
+### **Uwekaji katika Mazingira Tenga na Utenganishaji**
 
-**Kutenganisha Kwenye Kontena:**
+**Utenganishaji Unaotegemea Kontena:**
 ```yaml
 Execution Environment:
   containerization: "Docker/Podman with security profiles"
@@ -272,19 +339,20 @@ Execution Environment:
     filesystem: "Read-only root with minimal writable areas"
 ```
 
-**Kutenganisha Mchakato:**
-- **Muktadha wa Mchakato Tofauti**: Kila utekelezaji wa kifaa katika nafasi ya mchakato iliyotenganishwa
-- **Mawasiliano ya Mchakato kwa Mchakato**: Mbinu za IPC salama zenye uhakiki
-- **Ufuatiliaji wa Mchakato**: Uchambuzi wa tabia wakati wa kukimbia na ugunduzi wa kasoro
-- **Utekelezaji wa Rasilimali**: Mipaka madhubuti ya CPU, kumbukumbu, na shughuli za I/O
+**Utenganishaji wa Mchakato:**
+- **Mazingira Tenga ya Michakato**: Kila utekelezaji wa zana katika nafasi ya mchakato iliyotengwa
+- **Mawasiliano Kati ya Michakato**: Mbinu salama za IPC zenye uthibitishaji
+- **Ufuatiliaji wa Mchakato**: Uchambuzi wa tabia wakati wa utekelezaji na ugunduzi wa hitilafu
+- **Utekelezaji wa Vikomo vya Rasilimali**: Vikomo vikali kwa CPU, kumbukumbu na/operesheni za I/O
 
-### **Utekelezaji wa Haki za Chini**
+### **Utekelezaji wa Haki za Kiwango cha Chini**
 
-**Usimamizi wa Idhini:**
+**Usimamizi wa Ruhusa:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -301,11 +369,11 @@ Access Control:
     - "Restricted environment variable access"
 ```
 
-## 7. **Vidhibiti vya Usalama wa Ugavi wa Mnyororo**
+## 7. **Vidhibiti vya Usalama wa Mnyororo wa Ugavi**
 
-**Hatari ya OWASP MCP Iliyoshughulikiwa**: [MCP04 - Mashambulizi ya Ugavi wa Mnyororo wa Programu & Udanganyifu wa Tegemezi](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**Hatari ya OWASP MCP Inayoshughulikiwa**: [MCP04 - Mashambulizi ya Mnyororo wa Ugavi wa Programu na Uchezewaji wa Vitegemezi](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
-### **Uhakiki wa Tegemezi**
+### **Uthibitishaji wa Vitegemezi**
 
 **Usalama Kamili wa Vipengele:**
 ```yaml
@@ -338,56 +406,56 @@ AI Components:
 
 ### **Ufuatiliaji Endelevu**
 
-**Ugunduzi wa Vitisho vya Ugavi wa Mnyororo:**
-- **Ufuatiliaji wa Afya ya Tegemezi**: Tathmini endelevu ya tegemezi zote kwa masuala ya usalama
-- **Muungano wa Akili za Vitisho**: Sasisho la wakati halisi juu ya vitisho vinavyoibuka vya mnyororo wa ugavi
+**Ugunduzi wa Vitisho vya Mnyororo wa Ugavi:**
+- **Ufuatiliaji wa Hali ya Vitegemezi**: Tathmini endelevu ya vitegemezi vyote ili kubaini masuala ya usalama
+- **Ujumuishaji wa Taarifa za Vitisho**: Masasisho ya wakati halisi kuhusu vitisho vipya vya mnyororo wa ugavi
 - **Uchambuzi wa Tabia**: Ugunduzi wa tabia isiyo ya kawaida katika vipengele vya nje
-- **Majibu ya Moja kwa Moja**: Kuhifadhi haraka vipengele vilivyoharibika
+- **Jibu la Kiotomatiki**: Kutenga mara moja vipengele vilivyohujumiwa
 
-## 8. **Vidhibiti vya Ufuatiliaji & Ugunduzi**
+## 8. **Vidhibiti vya Ufuatiliaji na Ugunduzi**
 
-**Hatari ya OWASP MCP Iliyoshughulikiwa**: [MCP08 - Ukosefu wa Ukaguzi na Telemetri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**Hatari ya OWASP MCP Inayoshughulikiwa**: [MCP08 - Ukosefu wa Ukaguzi na Telemetria](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
 ### **Usimamizi wa Taarifa za Usalama na Matukio (SIEM)**
 
-**Mikakati Kamili ya Kurekodi:**
+**Mkakati Kamili wa Kuweka Kumbukumbu:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
-### **Ugunduzi wa Vitisho kwa Wakati Halisi**
+### **Utambuzi wa Vitisho kwa Wakati Halisi**
 
 **Uchanganuzi wa Tabia:**
-- **Uchanganuzi wa Tabia za Mtumiaji (UBA)**: Ugunduzi wa mifumo isiyo ya kawaida ya ufikiaji wa mtumiaji
-- **Uchanganuzi wa Tabia za Kiasili (EBA)**: Ufuatiliaji wa tabia ya seva ya MCP na kifaa
-- **Ugunduzi wa Kasoro za Mashine ya Kujifunza**: Utambuzi wa vitisho vya usalama kwa msaada wa AI
-- **Muungano wa Akili za Vitisho**: Kulinganisha shughuli zilizobainishwa na mifumo ya mashambulizi yanayojulikana
+- **Uchanganuzi wa Tabia za Mtumiaji (UBA)**: Utambuzi wa mifumo isiyo ya kawaida ya ufikiaji wa watumiaji
+- **Uchanganuzi wa Tabia za Huluki (EBA)**: Ufuatiliaji wa tabia ya seva na zana za MCP
+- **Utambuzi wa Hitilafu kwa Kujifunza kwa Mashine**: Utambuzi wa vitisho vya usalama unaoendeshwa na AI
+- **Ulinganishaji na Taarifa za Ujasusi wa Vitisho**: Kulinganisha shughuli zilizozingatiwa na mifumo inayojulikana ya mashambulizi
 
-## 9. **Majibu ya Tukio & Urejeshwaji**
+## 9. **Mwitikio kwa Matukio na Urejeshaji**
 
-### **Uwezo wa Majibu ya Moja kwa Moja**
+### **Uwezo wa Mwitikio wa Kiotomatiki**
 
-**Hatua za Majibu ya Haraka:**
+**Hatua za Mwitikio wa Haraka:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -408,69 +476,73 @@ Recovery Procedures:
     - "Service restart procedures"
 ```
 
-### **Uwezo wa Forensic**
+### **Uwezo wa Uchunguzi wa Kiforensiki**
 
-**Msaada wa Uchunguzi:**
-- **Uhifadhi wa Njia ya Ukaguzi**: Kurekodi isiyobadilika yenye uadilifu wa kimfumo cha usimbaji
-- **Ukusanyaji wa Ushahidi**: Ukusanyaji wa moja kwa moja wa vitu muhimu vya usalama
-- **Urekebishaji wa Mstari wa Wakati**: Mfululizo wa kina wa matukio yaliyopelekea matukio ya usalama
-- **Tathmini ya Athari**: Tathmini ya kiwango cha uharibifu na kufichuliwa kwa data
+**Usaidizi wa Uchunguzi:**
+- **Uhifadhi wa Rekodi ya Ukaguzi**: Uwekaji kumbukumbu usioweza kubadilishwa wenye uadilifu wa kriptografia
+- **Ukusanyaji wa Ushahidi**: Ukusanyaji wa kiotomatiki wa vizalia husika vya usalama
+- **Uundaji Upya wa Mfuatano wa Matukio**: Mfuatano wa kina wa matukio yaliyosababisha visa vya usalama
+- **Tathmini ya Athari**: Tathmini ya kiwango cha uvunjaji wa usalama na kufichuliwa kwa data
 
 ## **Kanuni Muhimu za Usanifu wa Usalama**
 
-### **Ulinzi wa Kina**
-- **Tabaka Nyingi za Usalama**: Hakuna sehemu moja pekee inayoweza kuanguka katika usanifu wa usalama
-- **Vidhibiti Vinavyojirudia**: Hatua za usalama zinazojirudia kwa kazi muhimu
-- **Mifumo ya Usalama Isiyoshindwa**: Mipangilio salama wakati mifumo inakumbana na makosa au mashambulizi
+### **Ulinzi wa Tabaka Nyingi**
+- **Tabaka Nyingi za Usalama**: Hakuna sehemu moja inayoweza kusababisha usanifu wa usalama kushindwa
+- **Vidhibiti Vinavyorudiwa**: Hatua za usalama zinazopishana kwa ajili ya utendaji muhimu
+- **Mbinu za Kushindwa kwa Usalama**: Mipangilio chaguomsingi salama mifumo inapokumbana na hitilafu au mashambulizi
 
 ### **Utekelezaji wa Zero Trust**
-- **Kamwe Usiamini, Daima Thibitisha**: Uhakiki endelevu wa vyombo vyote na maombi
-- **Kanuni ya Haki Ndogo Zaidi**: Haki ndogo kabisa za upatikanaji kwa vipengele vyote
-- **Upangaji Mdogo-wa-Micro**: Udhibiti wa mtandao na upatikanaji kwa undani
+- **Usimwamini Kamwe Yeyote, Thibitisha Kila Wakati**: Uthibitishaji endelevu wa huluki na maombi yote
+- **Kanuni ya Haki za Chini Zaidi**: Haki za chini kabisa za ufikiaji kwa vipengele vyote
+- **Mgawanyo Mdogo wa Mtandao**: Vidhibiti vya kina vya mtandao na ufikiaji
 
 ### **Mabadiliko Endelevu ya Usalama**
-- **Urekebishaji wa Mazingira ya Vitisho**: Sasisho za mara kwa mara kukabiliana na vitisho vinavyoibuka
-- **Ufanisi wa Udhibiti wa Usalama**: Tathmini na kuboresha vidhibiti kwa kuendelea
-- **Uzingatiaji wa Maelezo**: Ulinganifu na viwango vinavyoendelea vya usalama MCP
+- **Kuzoea Mabadiliko ya Mazingira ya Vitisho**: Masasisho ya mara kwa mara ili kukabiliana na vitisho vinavyoibuka
+- **Ufanisi wa Vidhibiti vya Usalama**: Tathmini na uboreshaji endelevu wa vidhibiti
+- **Uzingatiaji wa Vipimo**: Kulingana na viwango vya usalama vya MCP vinavyoendelea kubadilika
 
 ---
 
 ## **Rasilimali za Utekelezaji**
 
 ### **Nyaraka Rasmi za MCP**
-- [Maelezo ya MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Mazingira Bora ya Usalama ya MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [Maelezo ya Idhini ya MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Vipimo vya MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Mbinu Bora za Usalama za MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [Vipimo vya Uidhinishaji vya MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
 ### **Rasilimali za Usalama za OWASP MCP**
-- [Mwongozo wa Usalama wa OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/) - Orodha kamili ya OWASP MCP ya Juu 10 na utekelezaji wa Azure
-- [OWASP MCP Juu 10](https://owasp.org/www-project-mcp-top-10/) - Hatari rasmi za usalama za OWASP MCP
-- [Warsha ya Mkutano wa Usalama wa MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Mafunzo ya vitendo ya usalama kwa MCP kwenye Azure
+- [Mwongozo wa Usalama wa OWASP MCP kwenye Azure](https://microsoft.github.io/mcp-azure-security-guide/) - Orodha 10 Bora ya OWASP MCP ya kina pamoja na utekelezaji wa Azure
+- [Orodha 10 Bora ya OWASP MCP](https://owasp.org/www-project-mcp-top-10/) - Hatari rasmi za usalama za OWASP MCP
+- [Warsha ya Mkutano wa Usalama wa MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Mafunzo ya vitendo ya usalama wa MCP kwenye Azure
 
 ### **Suluhisho za Usalama za Microsoft**
-- [Kodi za Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Usalama wa Yaliyomo wa Azure](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [Prompt Shields za Microsoft](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Usalama wa Maudhui wa Azure](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [Usalama wa Juu wa GitHub](https://github.com/security/advanced-security)
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Viwango vya Usalama**
-- [Mazingira Bora ya Usalama wa OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
-- [OWASP Top 10 kwa Modeli Kubwa za Lugha](https://genai.owasp.org/)
-
-- [Msingi wa Usalama wa Mtandao wa NIST](https://www.nist.gov/cyberframework)
+- [Mbinu Bora za Usalama za OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
+- [Orodha 10 Bora ya OWASP kwa Miundo Mikubwa ya Lugha](https://genai.owasp.org/)
+- [Mfumo wa Usalama wa Mtandao wa NIST](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Muhimu:** Udhibiti huu wa usalama unaendana na MCP Specification
-> `2026-07-28`. Daima hakikisha kupima na
-> [nakala rasmi ya sasa](https://modelcontextprotocol.io/specification/2026-07-28/)
-> kwani viwango vinaendelea kubadilika.
+> **Muhimu:** Vidhibiti hivi vya usalama vinaakisi Vipimo vya MCP
+> `2026-07-28`. Thibitisha kila wakati kwa kurejelea
+> [nyaraka rasmi za sasa](https://modelcontextprotocol.io/specification/2026-07-28/)
+> kwa kuwa viwango vinaendelea kubadilika.
 
-## Nini Kifuatacho
+## Jambo la Kuzingatia
 
-- Rudi kwa: [Muhtasari wa Kifaa cha Usalama](./README.md)
-- Endelea kwa: [Kifaa 3: Kuanzia](../03-GettingStarted/README.md)
+Chagua vidhibiti kwa kila mpaka wa uaminifu, kisha thibitisha utekelezaji;
+orodha za sera za mfano si mbadala wa utekelezaji wa vidhibiti.
+
+## Kinachofuata
+
+- Iliyotangulia: [mbinu bora za usalama za MCP](./mcp-security-best-practices.md)
+- Rudi kwenye: [somo la usalama](./README.md)
+- Endelea na mfululizo mkuu: [uthibitishaji rahisi](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

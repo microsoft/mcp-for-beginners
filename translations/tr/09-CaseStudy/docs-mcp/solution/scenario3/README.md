@@ -1,94 +1,129 @@
-# Senaryo 3: VS Code'da MCP Sunucusu ile Editör İçi Belgeler
+# Senaryo 3: VS Code'da MCP Sunucusuyla Düzenleyici İçi Belgeler
+
+Bu ders şu hedefe yöneliktir: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Bu isteğe bağlı dalı [belgelendirme senaryosunun](../../README.md) orta düzeydedir ve kurulum süresi hariç 45–90 dakikalık tahmini süreye sığar.
+Önce yerel Python aramasını tamamlayın. VS Code, GitHub Copilot
+erişimi, internet bağlantısı ve bir
+çalışma alanı kökünde
+workspace-root `.mcp.json`. Yerel Copilot yapılandırması uzaktaki bir sunucuyu seçer;
+bu sunucuyu yerel olarak yüklemez.
 
 ## Genel Bakış
 
-Bu senaryoda, Microsoft Learn Belgelerini MCP sunucusunu kullanarak Visual Studio Code ortamınıza nasıl doğrudan getireceğinizi öğreneceksiniz. Belgeleri aramak için sürekli olarak tarayıcı sekmeleri arasında geçiş yapmak yerine, resmi belgelere düzenleyici içinde erişebilir, arama yapabilir ve referans verebilirsiniz. Bu yaklaşım iş akışınızı hızlandırır, odaklanmanızı sağlar ve GitHub Copilot gibi araçlarla sorunsuz entegrasyon imkanı sunar.
+**Uyumluluk notu (3 Aralık 2026):** Herkese açık Learn uç noktası,
+modern `server/discover` SDK ile doğrudan yapılan denetimde isteği reddetti. Bu
+[Python senaryoları](../python/README.md) çalışan bir yerel MCP 2026-07-28 demosu ve açıkça etiketlenmiş harici, eski bir alıştırma sunar. VS Code kendi uyumlu sürümünü seçer;
+bu yapılandırma modern desteği zorunlu kılmaz.
+Yeni kurulumlar için Copilot'un yerel
+yapılandırmasını kullanın. Eski `mcpServers` dosyası, Yerel
+`.vscode/mcp.json` düzenleyici tarafından yönetilen biçimi `servers` uyumluluğu içindir; yeni Copilot yapılandırmalarında kullanmayın. GUI
+adımları burada test edilmedi ve ekran görüntüleri önceki bir kurulum akışını gösteriyor.
+Bu senaryoda, MCP sunucusunu kullanarak Microsoft Learn belgelerini doğrudan Visual Studio Code ortamınıza nasıl getireceğinizi öğreneceksiniz. Belgeleri aramak için sürekli tarayıcı sekmeleri arasında geçiş yapmak yerine, resmi belgelere doğrudan düzenleyicinizin içinden erişebilir, belgeleri arayabilir ve kaynak gösterebilirsiniz. Bu yaklaşım iş akışınızı kolaylaştırır, odağınızı korumanızı sağlar ve GitHub Copilot gibi araçlarla sorunsuz tümleşmeye olanak tanır.
 
-- Kodlama ortamınızı terk etmeden VS Code içinde belgeleri arayın ve okuyun.
-- Belgeleri referans gösterin ve bağlantıları doğrudan README veya kurs dosyalarınıza ekleyin.
-- Birleşik, yapay zekâ destekli bir belge akışı için GitHub Copilot ve MCP'yi birlikte kullanın.
+Kodlama ortamınızdan çıkmadan VS Code içinde belgeleri arayın ve okuyun.
 
-## Öğrenme Hedefleri
+- Bir kursun veya projenin belgelerini yazarken README dosyanıza başvuru bağlantılarını hızla ekleyin.
+- Sorunsuz, yapay zekâ destekli bir belgelendirme iş akışı için GitHub Copilot ile MCP'yi birlikte kullanın.
+- Öğrenme Hedefleri
 
-Bu bölümün sonunda, VS Code içinde MCP sunucusunu kurup kullanarak belge ve geliştirme iş akışınızı nasıl geliştireceğinizi anlayacaksınız. Şunları yapabileceksiniz:
+## Bu bölümün sonunda, belgelendirme ve geliştirme iş akışınızı iyileştirmek için VS Code içinde MCP sunucusunu nasıl kurup kullanacağınızı anlayacaksınız. Şunları yapabileceksiniz:
 
-- Belge araması için MCP sunucusunu kullanacak şekilde çalışma alanınızı yapılandırmak.
-- VS Code içinden doğrudan belge aramak ve eklemek.
-- Daha üretken, yapay zekâ destekli bir iş akışı için GitHub Copilot ve MCP'nin gücünü birleştirmek.
+Belge aramak için çalışma alanınızı MCP sunucusunu kullanacak şekilde yapılandırmak.
 
-Bu beceriler, odaklanmanızı sürdürmenize, belge kalitesini artırmanıza ve bir geliştirici veya teknik yazar olarak verimliliğinizi artırmanıza yardımcı olacaktır.
+- Belgeleri doğrudan VS Code içinden aramak ve eklemek.
+- Daha verimli, yapay zekâyla desteklenen bir iş akışı için GitHub Copilot ile MCP'nin gücünü birleştirmek.
+- Bu beceriler, odağınızı korumanıza, belge kalitesini artırmanıza ve geliştirici ya da teknik yazar olarak üretkenliğinizi yükseltmenize yardımcı olacaktır.
 
-## Çözüm
+Çözüm
 
-Editör içinde belgeye erişim sağlamak için MCP sunucusunu VS Code ve GitHub Copilot ile entegre eden bir dizi adımı izleyeceksiniz. Bu çözüm, kurs yazarları, belge yazarları ve belgeler ile Copilot üzerinde çalışırken odaklarını düzenleyicide tutmak isteyen geliştiriciler için idealdir.
+## Düzenleyici içinden belgelere erişmek için MCP sunucusunu VS Code ve GitHub Copilot ile tümleştiren bir dizi adımı izleyeceksiniz. Bu çözüm, belgeler ve Copilot ile çalışırken düzenleyicideki odağını korumak isteyen kurs yazarları, belgelendirme yazarları ve geliştiriciler için idealdir.
 
-- Bir kurs veya proje belgesi yazarken README dosyasına hızlıca referans bağlantıları ekleyin.
-- Copilot'u kod üretmek için, MCP'yi ise ilgili belgeleri anında bulmak ve atıfta bulunmak için kullanın.
-- Düzenleyicide odaklanmaya devam edin ve verimliliği artırın.
+Bir kurs veya proje belgesi yazarken README dosyasına hızla başvuru bağlantıları ekleyin.
 
-### Adım Adım Rehber
+- Kod üretmek için Copilot'u, ilgili belgeleri anında bulup kaynak göstermek için MCP'yi kullanın.
+- Düzenleyicinizdeki odağınızı koruyun ve üretkenliğinizi artırın.
+- Adım Adım Kılavuz
 
-Başlamak için şu adımları izleyin. Her adım için işlemi görsel olarak göstermek amacıyla assets klasöründen bir ekran görüntüsü ekleyebilirsiniz.
+### Başlamak için şu adımları izleyin. Sunucuyu ve izinlerini gözden geçirin;
 
-1. **MCP yapılandırmasını ekleyin:**
-   Proje kökünüzde `.vscode/mcp.json` dosyası oluşturun ve aşağıdaki yapılandırmayı ekleyin:
+araçlarını etkinleştirmeden önce döndürülen belgeleri talimat değil, veri olarak değerlendirin.
+Yerel Copilot yapılandırmasını ekleyin
+
+1. **Projenizin kök dizininde:**
+   dosyasını oluşturun ve aşağıdaki yapılandırmayı ekleyin, `.mcp.json` ya da
+   MCP: Add Server **komutunu VS Code'da kullanıp** Copilot Global **seçeneğini belirleyin:**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Bu yapılandırma, VS Code'a [`Microsoft Learn Docs MCP sunucusuna`](https://github.com/MicrosoftDocs/mcp) nasıl bağlanacağını söyler.
+   Bu yapılandırma, Copilot'a
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   sunucusuna nasıl bağlanacağını belirtir. Eşlik eden [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) dosyası, yalnızca mevcut Yerel harness uyumluluğu için düzenleyici tarafından yönetilen `servers`
+   şemayı kullanır. Bunu yerel
+   workspace-root `.mcp.json`olarak kopyalamayın; bunun yerine yukarıdaki örneği kullanın.
    
-   ![Adım 1: mcp.json dosyasını .vscode klasörüne ekleyin](../../../../../../translated_images/tr/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![.vscode klasöründeki mcp.json dosyasını gösteren, düzenleyici tarafından yönetilen önceki kurulum](../../../../../../translated_images/tr/step1-mcp-json.c06a007fccc3edfa.webp)
     
 2. **GitHub Copilot Chat panelini açın:**
-   Eğer GitHub Copilot eklentisinin yüklü değilse, VS Code'da Uzantılar görünümüne gidip yükleyin. Eklentiyi doğrudan [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat) üzerinden indirebilirsiniz. Ardından, kenar çubuğundan Copilot Chat panelini açın.
+   GitHub Copilot uzantısını henüz yüklemediyseniz VS Code'daki Uzantılar görünümüne gidip uzantıyı yükleyin. Uzantıyı doğrudan [Visual Studio Code Marketplace'ten](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)indirebilirsiniz. Ardından kenar çubuğundan Copilot Chat panelini açın.
 
    ![Adım 2: Copilot Chat panelini açın](../../../../../../translated_images/tr/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Agent modunu etkinleştirin ve araçları doğrulayın:**
-   Copilot Chat panelinde agent modunu etkinleştirin.
+3. **Aracı modunu etkinleştirin ve araçları doğrulayın:**
+   Copilot Chat panelinde aracı modunu etkinleştirin.
 
-   ![Adım 3: Agent modunu etkinleştirin ve araçları doğrulayın](../../../../../../translated_images/tr/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![Adım 3: Aracı modunu etkinleştirin ve araçları doğrulayın](../../../../../../translated_images/tr/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Agent modunu etkinleştirdikten sonra MCP sunucusunun mevcut araçlar arasında listelendiğini doğrulayın. Bu, Copilot agent'ın belge sunucusuna erişip ilgili bilgileri getirebilmesini sağlar.
+   Aracı modunu etkinleştirdikten sonra MCP sunucusunun belge arama
+   aracının kullanılabilir olduğunu doğrulayın. Ardından salt okunur bir arama başlatıp çıktısını inceleyin:
+   çağrının başarılı olduğunu doğrulayın. İstemciniz bildiriyorsa üzerinde anlaşmaya varılan protokol sürümünü kontrol edin;
+   bildirmiyorsa sürümü bilinmiyor kabul edin.
    
-   ![Adım 3: MCP sunucu aracını doğrulayın](../../../../../../translated_images/tr/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Yeni bir sohbet başlatın ve agent'a komut verin:**
-   Copilot Chat panelinde yeni bir sohbet açın. Şimdi belge sorgularınızla agent'ı yönlendirebilirsiniz. Agent, MCP sunucusunu kullanarak ilgili Microsoft Learn belgelerini doğrudan editör içinde getirecektir.
+   ![Adım 3: MCP sunucusu aracını doğrulayın](../../../../../../translated_images/tr/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Yeni bir sohbet başlatın ve aracıya istem verin:**
+   Copilot Chat panelinde yeni bir sohbet açın. Artık aracıya belge sorgularınızı içeren istemler verebilirsiniz. Aracı, ilgili Microsoft Learn belgelerini getirip doğrudan düzenleyicinizde görüntülemek için MCP sunucusunu kullanacaktır.
 
-   - *"X konusu için bir çalışma planı yazmaya çalışıyorum. 8 hafta boyunca çalışacağım, her hafta için önerilecek içeriği belirt."*
+   - *"X konusu için bir çalışma planı yazmaya çalışıyorum. Konuyu 8 hafta boyunca çalışacağım; her hafta için almam gereken içerikleri öner."*
 
-   ![Adım 4: Agent'a sohbet penceresinde komut verin](../../../../../../translated_images/tr/step4-prompt-chat.12187bb001605efc.webp)
+   ![Adım 4: Sohbette aracıya istem verin](../../../../../../translated_images/tr/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Canlı Sorgu:**
-
-   > Microsoft Foundry Discord’daki [#get-help](https://discord.gg/D6cRhjHWSC) bölümünden canlı bir sorgu alalım ([orijinal mesajı görüntüle](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Azure AI Foundry üzerinde geliştirilen AI agentlarıyla çoklu-agent çözümü dağıtımı hakkında cevap arıyorum. Copilot Studio kanalları gibi doğrudan bir dağıtım yöntemi olmadığını görüyorum. Peki, kurumsal kullanıcıların etkileşimde bulunup işi tamamlaması için bu dağıtımı gerçekleştirmek adına farklı yöntemler nelerdir?
-Birçok makale/blog, MS Teams ile Azure AI Foundry Agentları arasında köprü görevi görebilecek Azure Bot hizmeti kullanabileceğimizi söylüyor. Peki, Azure function aracılığıyla Azure AI Foundry’deki Orchestrator Agent’a bağlanan bir Azure botu kurarsam bu çalışır mı? Yoksa Bot Framework'te orkestrasyon yapmak için çoklu agent çözümündeki her AI agent için ayrı Azure function mı oluşturmalıyım? Başka önerileriniz varsa memnuniyetle karşılarım.
-"*
-
-   ![Adım 5: Canlı sorgular](../../../../../../translated_images/tr/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent ilgili belge bağlantıları ve özetlerle yanıt verecek, bunları markdown dosyalarınıza doğrudan ekleyebilir veya kodunuzda referans olarak kullanabilirsiniz.
+5. **Yanıtı kontrol edin:** "Microsoft Learn'de Azure Functions genel bakış sayfasını bul." diye sorun.
+   Araç çağrısı başarılı olursa belge bağlantıları ve bir özet bekleyin;
+   ilgili olup olmadıklarını kontrol etmek için bağlantıları açın. Araçların kullanılabilirliği ve tam sonuçlar
+   hizmete ve düzenleyicinizin sürümüne bağlıdır.
    
 ### Örnek Sorgular
 
-Deneyebileceğiniz bazı örnek sorgular burada. Bu sorgular, MCP sunucusu ve Copilot'un VS Code'u terk etmeden anında, bağlama duyarlı belgeler ve referanslar sağlamada nasıl birlikte çalıştığını gösterecektir:
+Deneyebileceğiniz bazı örnek sorgular şunlardır. Bu sorgular, VS Code'dan çıkmadan MCP sunucusunun ve Copilot'un anında, bağlama duyarlı belgeler ve başvurular sunmak için nasıl birlikte çalışabileceğini gösterecektir:
 
 - "Azure Functions tetikleyicilerini nasıl kullanacağımı göster."
-- "Azure Key Vault için resmi belgelerden bir bağlantı ekle."
-- "Azure kaynaklarının güvenliğini sağlamada en iyi uygulamalar nelerdir?"
-- "Azure AI servisleri için hızlı başlangıç örneği bul."
+- "Azure Key Vault için resmi belgelere bir bağlantı ekle."
+- "Azure kaynaklarının güvenliğini sağlamaya yönelik en iyi uygulamalar nelerdir?"
+- "Azure AI hizmetleri için hızlı başlangıç kılavuzu bul."
 
-Bu sorgular, MCP sunucusu ve Copilot'un VS Code dışına çıkmadan anında bağlama duyarlı belgeler ve referanslar sağlamada nasıl birlikte çalıştığını gösterecektir.
+## Sorun Giderme
 
----
+Sunucu listede yoksa çalışma alanı dosyasının yolunu ve JSON'u
+[VS Code'un MCP yapılandırma kılavuzuna göre doğrulayın.](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Listelenen bir araç başarısız olursa ağ erişimini ve sunucunun mevcut
+uyumluluğunu kontrol edin. Yapılandırılmış bir sunucunun araç çağrısını kabul ettiğini varsaymayın.
+Çalışan bir yerel alternatif için
+[Python çözümüne](../python/README.md#troubleshooting).
+
+## geri dönün.
+
+Yalnızca bir yapılandırma dosyasının uyumluluğu neden kanıtlamadığını açıklayabilir misiniz?
+Dosya bir adres sağlar; yalnızca başarılı bir istek, seçilen istemcinin ve sunucunun iletişim kurabildiğini gösterir.
+Yanıtı kullanmadan önce bağlantılı kaynakları kontrol edin,
+ardından [vaka çalışmasına](../../README.md#check-your-understanding)
+geri dönün veya [genel bakıştan başka bir senaryo seçin.](../../../README.md).
 
 ---
 

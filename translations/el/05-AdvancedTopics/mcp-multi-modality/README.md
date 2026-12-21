@@ -1,469 +1,101 @@
-# Πολυμορφική Ενσωμάτωση
+# Επιστροφή πολυτροπικού περιεχομένου MCP
 
-Οι πολυμορφικές εφαρμογές γίνονται όλο και πιο σημαντικές στην Τεχνητή Νοημοσύνη, επιτρέποντας πλουσιότερες αλληλεπιδράσεις και πιο σύνθετες εργασίες. Το Πρωτόκολλο Πλαισίου Μοντέλου (MCP) παρέχει ένα πλαίσιο για την κατασκευή πολυμορφικών εφαρμογών που μπορούν να διαχειριστούν διάφορους τύπους δεδομένων, όπως κείμενο, εικόνες και ήχο.
+Αυτό το μάθημα στοχεύει στην [προδιαγραφή MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Χρησιμοποιήστε Python **3.13.17** και `mcp` **2.3.0**, καρφιτσωμένο στο
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Το MCP υποστηρίζει όχι μόνο αλληλεπιδράσεις βασισμένες σε κείμενο αλλά και πολυμορφικές δυνατότητες, επιτρέποντας στα μοντέλα να δουλεύουν με εικόνες, ήχο και άλλους τύπους δεδομένων.
+**Στάδιο 5 · Προχωρημένο · Εκτιμώμενη διάρκεια 60–120 λεπτά**, χωρίς τον χρόνο ρύθμισης, λήψεων,
+και παροχής υπηρεσιών cloud. Ολοκληρώστε [Ενότητα 09](../../09-CaseStudy/README.md),
+και στη συνέχεια προετοιμάστε το [τοπικό περιβάλλον δοκιμών](../README.md#run-and-validate).
+Το πολυτροπικό περιεχόμενο συνδυάζει μορφές όπως κείμενο, εικόνες και ήχο.
+Ένας τύπος MIME προσδιορίζει μια μορφή περιεχομένου, όπως `image/png`.
+Πλαστογράφηση αιτημάτων από την πλευρά του διακομιστή (SSRF) προκαλεί την ανάκτηση από έναν διακομιστή ενός μη επιδιωκόμενου
+προορισμού δικτύου.
+Διαμόρφωση παλμοκωδίκων (PCM) αναπαριστά τον ήχο ως σειρά ψηφιακών δειγμάτων.
 
-## Εισαγωγή
+## Μαθησιακοί στόχοι
 
-Σε αυτό το μάθημα, θα μάθετε πώς να δημιουργήσετε μια πολυμορφική εφαρμογή.
+- Διακρίνετε τη μεταφορά εικόνας/και ήχου από την ανάλυση ή τη δημιουργία από μοντέλο.
+- Επιστρέψτε πολλά μπλοκ περιεχομένου με καθορισμένους τύπους από ένα εργαλείο.
+- Διατηρήστε τους τύπους MIME και επικυρώστε το μέγεθος και την προέλευση των ωφέλιμων φορτίων.
+- Σχεδιάστε μια προσβάσιμη εναλλακτική περιγραφή κειμένου για μη κειμενικό περιεχόμενο.
 
-## Στόχοι Μάθησης
+## Εκτέλεση του παραδείγματος
 
-Στο τέλος αυτού του μαθήματος, θα μπορείτε να:
+Το `media_preview` εργαλείο στο [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)
+επιστρέφει ένα πραγματικό `CallToolResult` που περιέχει κείμενο, ένα PNG κωδικοποιημένο σε base64 και
+ένα σύντομο αρχείο WAV PCM. Το SDK σειριοποιεί `mimeType` και το απαιτούμενο
+`resultType: "complete"` πεδίο.
 
-- Κατανοείτε τις επιλογές πολυμορφίας
-- Υλοποιείτε μια πολυμορφική εφαρμογή.
+Το πολυμέσο είναι ρητά **συνθετικό**: μια εικόνα ενός εικονοστοιχείου και 0,1 δευτερόλεπτα
+σιωπής. Δεν ισχυρίζεται ότι παρέχεται κατανόηση εικόνας, αναγνώριση ομιλίας ή ζωντανή
+δημιουργία από πάροχο. Το συνοδευτικό κείμενο περιγράφει ακριβώς τι επιστράφηκε.
 
-## Αρχιτεκτονική για Υποστήριξη Πολυμορφίας
+Από το `05-AdvancedTopics`, εκτελέστε:
 
-Οι υλοποιήσεις MCP για πολυμορφία συνήθως περιλαμβάνουν:
-
-- **Ειδικούς Αναλυτές για κάθε Μορφή**: Συστατικά που μετατρέπουν διαφορετικούς τύπους μέσων σε μορφές που μπορεί να επεξεργαστεί το μοντέλο.
-- **Ειδικά Εργαλεία για κάθε Μορφή**: Ειδικά εργαλεία σχεδιασμένα να χειρίζονται συγκεκριμένες μορφές (ανάλυση εικόνας, επεξεργασία ήχου)
-- **Ενοποιημένη Διαχείριση Πλαισίου**: Σύστημα για τη διατήρηση του πλαισίου σε διαφορετικές μορφές
-- **Δημιουργία Απαντήσεων**: Ικανότητα παραγωγής απαντήσεων που μπορεί να περιλαμβάνουν πολλαπλές μορφές.
-
-## Παράδειγμα Πολυμορφίας: Ανάλυση Εικόνας
-
-Στο παρακάτω παράδειγμα, θα αναλύσουμε μια εικόνα και θα εξάγουμε πληροφορίες.
-
-### Υλοποίηση σε C#
-
-```csharp
-using ModelContextProtocol.SDK.Server;
-using ModelContextProtocol.SDK.Server.Tools;
-using ModelContextProtocol.SDK.Server.Content;
-using System.Text.Json;
-using System.IO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-
-namespace MultiModalMcpExample
-{
-    // Tool for image analysis
-    public class ImageAnalysisTool : ITool
-    {
-        private readonly IImageAnalysisService _imageService;
-        
-        public ImageAnalysisTool(IImageAnalysisService imageService)
-        {
-            _imageService = imageService;
-        }
-        
-        public string Name => "imageAnalysis";
-        public string Description => "Analyzes image content and extracts information";
-          public ToolDefinition GetDefinition()
-        {
-            return new ToolDefinition
-            {
-                Name = Name,
-                Description = Description,
-                Parameters = new Dictionary<string, ParameterDefinition>
-                {
-                    ["imageUrl"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "URL to the image to analyze" 
-                    },
-                    ["analysisType"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "Type of analysis to perform",
-                        Enum = new[] { "general", "objects", "text", "faces" },
-                        Default = "general"
-                    }
-                },
-                Required = new[] { "imageUrl" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-        {
-            // Extract parameters
-            string imageUrl = parameters["imageUrl"].ToString();
-            string analysisType = parameters.ContainsKey("analysisType") 
-                ? parameters["analysisType"].ToString() 
-                : "general";
-              // Download or access the image
-            byte[] imageData = await DownloadImageAsync(imageUrl);
-            
-            // Analyze based on the requested analysis type
-            var analysisResult = analysisType switch
-            {
-                "objects" => await _imageService.DetectObjectsAsync(imageData),                "text" => await _imageService.RecognizeTextAsync(imageData),
-                "faces" => await _imageService.DetectFacesAsync(imageData),
-                _ => await _imageService.AnalyzeGeneralAsync(imageData) // Default general analysis
-            };
-            
-            // Return structured result as a ToolResponse
-            // Format follows the MCP specification for content structure
-            var content = new List<ContentItem>
-            {
-                new ContentItem
-                {
-                    Type = ContentType.Text,
-                    Text = JsonSerializer.Serialize(analysisResult)
-                }
-            };
-            
-            return new ToolResponse
-            {
-                Content = content,
-                IsError = false
-            };
-        }
-        
-        private async Task<byte[]> DownloadImageAsync(string url)
-        {
-            using var httpClient = new HttpClient();
-            return await httpClient.GetByteArrayAsync(url);
-        }
-    }
-    
-    // Multi-modal MCP server with image and text processing
-    public class MultiModalMcpServer
-    {
-        public static async Task Main(string[] args)
-        {
-            // Create an MCP server
-            var server = new McpServer(
-                name: "Multi-Modal MCP Server",
-                version: "1.0.0"
-            );
-            
-            // Configure server for multi-modal support
-            var serverOptions = new McpServerOptions
-            {
-                MaxRequestSize = 10 * 1024 * 1024, // 10MB for larger payloads like images
-                SupportedContentTypes = new[]
-                {
-                    "image/jpeg",
-                    "image/png",
-                    "text/plain",
-                    "application/json"
-                }
-            };
-            
-            // Create image analysis service
-            var imageService = new ComputerVisionService();
-            
-            // Register image analysis tools
-            server.AddTool(new ImageAnalysisTool(imageService));
-            
-            // Register a text-to-image tool
-            services.AddMcpTool<TextAnalysisTool>();
-            services.AddMcpTool<ImageAnalysisTool>();
-            services.AddMcpTool<DocumentGenerationTool>(); // Tool that can generate documents with text and images
-        }
-    }
-}
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Στο προηγούμενο παράδειγμα, έχουμε:
+Ο επίσημος πελάτης SDK καλεί το εργαλείο· η δοκιμή αποκωδικοποιεί την εικόνα που επιστράφηκε
+και το αρχείο WAV, ελέγχει την υπογραφή PNG και διαβάζει τον αριθμό των καρέ ήχου. Για να εξερευνήσετε
+τον διακομιστή διαδραστικά, ρυθμίστε τον κεντρικό υπολογιστή MCP ώστε να εκκινεί το
+`samples\advanced_server.py` με το ίδιο περιβάλλον Python.
+Αναμένετε τη σύνοψη επιτυχιών του pytest/αποτυχιών· μια επιτυχής δοκιμή επιβεβαιώνει τα
+ωφέλιμα φορτία, όχι ότι ένα μοντέλο τα κατανοεί. Αν `mcp` δεν είναι δυνατή η εισαγωγή του,
+ενεργοποιήστε το περιβάλλον από τη [ρύθμιση ενότητας](../README.md#run-and-validate).
 
-- Δημιουργήσει ένα `ImageAnalysisTool` που μπορεί να αναλύει εικόνες χρησιμοποιώντας μια υποθετική υπηρεσία `IImageAnalysisService`.
-- Ρυθμίσει τον MCP server να διαχειρίζεται μεγαλύτερα αιτήματα και να υποστηρίζει τύπους περιεχομένου εικόνας.
-- Καταχωρήσει το εργαλείο ανάλυσης εικόνας στον server.
-- Υλοποιήσει μια μέθοδο για λήψη εικόνων από URL και ανάλυσή τους ανάλογα με τον ζητούμενο τύπο (αντικείμενα, κείμενο, πρόσωπα κ.ά.).
-- Επέστρεψε δομημένα αποτελέσματα σε μορφή συμβατή με τις προδιαγραφές MCP.
+## Όρια ανάλυσης και δημιουργίας
 
-## Παράδειγμα Πολυμορφίας: Επεξεργασία Ήχου
+Τα μπλοκ περιεχομένου MCP μεταφέρουν δεδομένα με καθορισμένους τύπους. Ένας πάροχος πρέπει και πάλι να εκτελέσει ανάλυση εικόνας
+μεταγραφή ή σύνθεση. Χρησιμοποιήστε μια ρυθμισμένη ανάπτυξη που
+υποστηρίζει τον συγκεκριμένο τρόπο λειτουργίας και το τεκμηριωμένο API του. Μην υποθέτετε ότι οποιοδήποτε μοντέλο Chat ή
+Responses υποστηρίζει δημιουργία ήχου ή εικόνων.
 
-Η επεξεργασία ήχου είναι μια ακόμα κοινή μορφή σε πολυμορφικές εφαρμογές. Παρακάτω υπάρχει ένα παράδειγμα υλοποίησης εργαλείου μεταγραφής ήχου που μπορεί να διαχειριστεί αρχεία ήχου και να επιστρέψει μεταγραφές.
+Το [μάθημα άμεσης χρήσης παρόχου](../mcp-sampling/README.md) επιδεικνύει την απομόνωση διαπιστευτηρίων
+και την εισαγωγή παρόχου με ένα δοκιμασμένο εργαλείο δημιουργίας κειμένου. Εφαρμόστε
+αυτά τα όρια όταν προσθέτετε πάροχο πολυμέσων: δοκιμάστε την ακριβή μορφή του αιτήματος,
+τη δυνατότητα/της ανάπτυξης του μοντέλου, τη μετατροπή της απόκρισης και τη διαδρομή σφάλματος. Το τοπικό
+παράδειγμα δεν δοκιμάζει ζωντανή ανάλυση και δημιουργία εικόνας ή ήχου· αυτά
+απαιτούν ρυθμισμένο πάροχο.
 
-### Υλοποίηση σε Java
+## Ασφάλεια και ευχρηστία
 
-```java
-package com.example.mcp.multimodal;
+Να επιτρέπετε μόνο υποστηριζόμενους τύπους MIME και να αποκωδικοποιείτε/και να επικυρώνετε τα ωφέλιμα φορτία πριν από την επεξεργασία.
+Ορίστε όρια για το κωδικοποιημένο μέγεθος, τις αποκωδικοποιημένες διαστάσεις, τη διάρκεια ήχου και το κόστος του παρόχου.
+Μη φορτώνετε αυθαίρετες διαδρομές ούτε να ακολουθείτε διευθύνσεις URL πολυμέσων που παρέχονται από μοντέλα χωρίς
+εξουσιοδότηση και μέτρα ελέγχου SSRF. Σαρώστε ή απομονώστε μη έμπιστους αποκωδικοποιητές, όπως απαιτείται
+από την ανάπτυξή σας.
 
-import com.mcp.server.McpServer;
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-import com.example.audio.AudioProcessor;
+Αντιμετωπίζετε το ενσωματωμένο κείμενο και την απομαγνητοφωνημένη ομιλία ως μη έμπιστη είσοδο. Μπορεί να περιέχουν
+οδηγίες, αλλά αυτές οι οδηγίες δεν υπερισχύουν της πολιτικής της εφαρμογής.
+Μην καταγράφετε ευαίσθητα πολυμέσα στα αρχεία καταγραφής και λάβετε συγκατάθεση προτού τα στείλετε σε
+εξωτερικό πάροχο. Επιστρέψτε μια χρήσιμη εναλλακτική περιγραφή κειμένου και διατηρήστε την απόδοση
+πηγής και τις χρονικές σημάνσεις, όπου εφαρμόζεται.
 
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+## Άσκηση
 
-// Audio transcription tool
-public class AudioTranscriptionTool implements Tool {
-    private final AudioProcessor audioProcessor;
-    
-    public AudioTranscriptionTool(AudioProcessor audioProcessor) {
-        this.audioProcessor = audioProcessor;
-    }
-    
-    @Override
-    public String getName() {
-        return "audioTranscription";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Transcribes speech from audio files to text";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        schema.put("type", "object");
-        
-        Map<String, Object> properties = new HashMap<>();
-        
-        Map<String, Object> audioUrl = new HashMap<>();
-        audioUrl.put("type", "string");
-        audioUrl.put("description", "URL to the audio file to transcribe");
-        
-        Map<String, Object> audioData = new HashMap<>();
-        audioData.put("type", "string");
-        audioData.put("description", "Base64-encoded audio data (alternative to URL)");
-        
-        Map<String, Object> language = new HashMap<>();
-        language.put("type", "string");
-        language.put("description", "Language code (e.g., 'en-US', 'es-ES')");
-        language.put("default", "en-US");
-        
-        properties.put("audioUrl", audioUrl);
-        properties.put("audioData", audioData);
-        properties.put("language", language);
-        
-        schema.put("properties", properties);
-        schema.put("required", Arrays.asList("audioUrl"));
-        
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            byte[] audioData;
-            String language = request.getParameters().has("language") ? 
-                request.getParameters().get("language").asText() : "en-US";
-                
-            // Get audio either from URL or direct data
-            if (request.getParameters().has("audioUrl")) {
-                String audioUrl = request.getParameters().get("audioUrl").asText();
-                audioData = downloadAudio(audioUrl);
-            } else if (request.getParameters().has("audioData")) {
-                String base64Audio = request.getParameters().get("audioData").asText();
-                audioData = Base64.getDecoder().decode(base64Audio);
-            } else {
-                throw new ToolExecutionException("Either audioUrl or audioData must be provided");
-            }
-            
-            // Process audio and transcribe
-            Map<String, Object> transcriptionResult = audioProcessor.transcribe(audioData, language);
-            
-            // Return transcription result
-            return new ToolResponse.Builder()
-                .setResult(transcriptionResult)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Audio transcription failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private byte[] downloadAudio(String url) {
-        // Implementation for downloading audio from URL
-        // ...
-        return new byte[0]; // Placeholder
-    }
-}
+Αντικαταστήστε τη συνθετική εικόνα με ένα τοπικό αρχείο δοκιμής από λίστα επιτρεπόμενων. Προσθέστε όριο μεγέθους
+και δοκιμές για μη έγκυρο ωφέλιμο φορτίο και τύπο MIME. Στη συνέχεια, σχεδιάστε ένα εργαλείο απομαγνητοφώνησης
+που βασίζεται σε πάροχο, με ρητές απαιτήσεις διατήρησης δεδομένων και έγκρισης·
+μην το χαρακτηρίσετε επαληθευμένο προτού δοκιμάσετε το ζωντανό API.
 
-// Main application with audio and other modalities
-public class MultiModalApplication {
-    public static void main(String[] args) {
-        // Configure services
-        AudioProcessor audioProcessor = new AudioProcessor();
-        ImageProcessor imageProcessor = new ImageProcessor();
-        
-        // Create and configure server
-        McpServer server = new McpServer.Builder()
-            .setName("Multi-Modal MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setMaxRequestSize(20 * 1024 * 1024) // 20MB for audio/video content
-            .build();
-            
-        // Register multi-modal tools
-        server.registerTool(new AudioTranscriptionTool(audioProcessor));
-        server.registerTool(new ImageAnalysisTool(imageProcessor));
-        server.registerTool(new VideoProcessingTool());
-        
-        // Start server
-        server.start();
-        System.out.println("Multi-Modal MCP Server started on port 5000");
-    }
-}
-```
+## Έλεγχος και ανακεφαλαίωση
 
-Στο προηγούμενο παράδειγμα, έχουμε:
+Σημαίνει η λήψη ενός μπλοκ περιεχομένου PNG ότι ένα μοντέλο ερμήνευσε την εικόνα; Όχι.
+Το MCP μεταφέρει περιεχόμενο με καθορισμένο τύπο· ξεχωριστό μοντέλο ή πάροχος εκτελεί
+την ανάλυση. Το αρχείο δοκιμής περιέχει ένα συνθετικό εικονοστοιχείο, σιωπή και μια
+εναλλακτική περιγραφή κειμένου που τα περιγράφει.
 
-- Δημιουργήσει ένα `AudioTranscriptionTool` που μπορεί να μεταγράφει αρχεία ήχου.
-- Ορίσει το σχήμα του εργαλείου ώστε να δέχεται είτε URL είτε δεδομένα ήχου κωδικοποιημένα σε base64.
-- Υλοποιήσει τη μέθοδο `execute` για την επεξεργασία ήχου και τη μεταγραφή.
-- Ρυθμίσει τον MCP server να διαχειρίζεται πολυμορφικά αιτήματα, συμπεριλαμβανομένης της επεξεργασίας ήχου και εικόνας.
-- Καταχωρήσει το εργαλείο μεταγραφής ήχου στον server.
-- Υλοποιήσει μέθοδο για λήψη αρχείων ήχου από URL ή αποκωδικοποίηση δεδομένων ήχου σε base64.
-- Χρησιμοποιήσει την υπηρεσία `AudioProcessor` για την πραγματική λογική μεταγραφής.
-- Ξεκίνησε τον MCP server για να ακούει αιτήματα.
+## Επόμενα βήματα
 
-### Παράδειγμα Πολυμορφίας: Δημιουργία Πολυμορφικών Απαντήσεων
+**Προηγούμενο:** [ενσωμάτωση](../mcp-integration/README.md) ·
+**Επόμενο:** [ρητό περιβάλλον](../mcp-root-contexts/README.md).
+Για μια επανάληψη σχετικά με την εξουσιοδότηση, ανατρέξτε ξανά στο [μάθημα OAuth του Σταδίου 3](../mcp-oauth2-demo/README.md).
 
-### Υλοποίηση σε Python
+---
 
-```python
-from mcp_server import McpServer
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import base64
-from PIL import Image
-import io
-import requests
-import json
-from typing import Dict, Any, List, Optional
-
-# Image generation tool
-class ImageGenerationTool(Tool):
-    def get_name(self):
-        return "imageGeneration"
-        
-    def get_description(self):
-        return "Generates images based on text descriptions"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string", 
-                    "description": "Text description of the image to generate"
-                },
-                "style": {
-                    "type": "string",
-                    "enum": ["realistic", "artistic", "cartoon", "sketch"],
-                    "default": "realistic"
-                },
-                "width": {
-                    "type": "integer",
-                    "default": 512
-                },
-                "height": {
-                    "type": "integer",
-                    "default": 512
-                }
-            },
-            "required": ["prompt"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Extract parameters
-            prompt = request.parameters.get("prompt")
-            style = request.parameters.get("style", "realistic")
-            width = request.parameters.get("width", 512)
-            height = request.parameters.get("height", 512)
-            
-            # Generate image using external service (example implementation)
-            image_data = await self._generate_image(prompt, style, width, height)
-            
-            # Convert image to base64 for response
-            buffered = io.BytesIO()
-            image_data.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode()
-            
-            # Return result with both the image and metadata
-            return ToolResponse(
-                result={
-                    "imageBase64": img_str,
-                    "format": "image/png",
-                    "width": width,
-                    "height": height,
-                    "generationPrompt": prompt,
-                    "style": style
-                }
-            )
-        except Exception as e:
-            raise ToolExecutionException(f"Image generation failed: {str(e)}")
-    
-    async def _generate_image(self, prompt: str, style: str, width: int, height: int) -> Image.Image:
-        """
-        This would call an actual image generation API
-        Simplified placeholder implementation
-        """
-        # Return a placeholder image or call actual image generation API
-        # For this example, we'll create a simple colored image
-        image = Image.new('RGB', (width, height), color=(73, 109, 137))
-        return image
-
-# Multi-modal response handler
-class MultiModalResponseHandler:
-    """Handler for creating responses that combine text, images, and other modalities"""
-    
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def create_multi_modal_response(self, 
-                                         text_content: str, 
-                                         generate_images: bool = False,
-                                         image_prompts: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Creates a response that may include generated images alongside text
-        """
-        response = {
-            "text": text_content,
-            "images": []
-        }
-        
-        # Generate images if requested
-        if generate_images and image_prompts:
-            for prompt in image_prompts:
-                image_result = await self.client.execute_tool(
-                    "imageGeneration",
-                    {
-                        "prompt": prompt,
-                        "style": "realistic",
-                        "width": 512,
-                        "height": 512
-                    }
-                )
-                
-                response["images"].append({
-                    "imageData": image_result.result["imageBase64"],
-                    "format": image_result.result["format"],
-                    "prompt": prompt
-                })
-        
-        return response
-
-# Main application
-async def main():
-    # Create server
-    server = McpServer(
-        name="Multi-Modal MCP Server",
-        version="1.0.0",
-        port=5000
-    )
-    
-    # Register multi-modal tools
-    server.register_tool(ImageGenerationTool())
-    server.register_tool(AudioAnalysisTool())
-    server.register_tool(VideoFrameExtractionTool())
-    
-    # Start server
-    await server.start()
-    print("Multi-Modal MCP Server running on port 5000")
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
-```
-
-## Τι ακολουθεί
-
-- [5.3 Oauth 2](../mcp-oauth2-demo/README.md)
-
-**Αποποίηση ευθυνών**:  
-Αυτό το έγγραφο έχει μεταφραστεί χρησιμοποιώντας την υπηρεσία αυτόματης μετάφρασης AI [Co-op Translator](https://github.com/Azure/co-op-translator). Παρόλο που επιδιώκουμε την ακρίβεια, παρακαλούμε να έχετε υπόψη ότι οι αυτόματες μεταφράσεις ενδέχεται να περιέχουν λάθη ή ανακρίβειες. Το πρωτότυπο έγγραφο στη γλώσσα του θεωρείται η αυθεντική πηγή. Για κρίσιμες πληροφορίες, συνιστάται επαγγελματική ανθρώπινη μετάφραση. Δεν φέρουμε ευθύνη για τυχόν παρεξηγήσεις ή λανθασμένες ερμηνείες που προκύπτουν από τη χρήση αυτής της μετάφρασης.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Αποποίηση ευθυνών**:
+Αυτό το έγγραφο έχει μεταφραστεί χρησιμοποιώντας την υπηρεσία μετάφρασης με τεχνητή νοημοσύνη [Co-op Translator](https://github.com/Azure/co-op-translator). Ενώ επιδιώκουμε την ακρίβεια, παρακαλούμε να έχετε υπόψη ότι οι αυτοματοποιημένες μεταφράσεις ενδέχεται να περιέχουν λάθη ή ανακρίβειες. Το πρωτότυπο έγγραφο στη μητρική του γλώσσα πρέπει να θεωρείται η αυθεντική πηγή. Για κρίσιμες πληροφορίες, συνιστάται επαγγελματική ανθρώπινη μετάφραση. Δεν φέρουμε ευθύνη για τυχόν παρεξηγήσεις ή λανθασμένες ερμηνείες που προκύπτουν από τη χρήση αυτής της μετάφρασης.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

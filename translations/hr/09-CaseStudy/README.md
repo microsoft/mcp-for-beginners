@@ -1,184 +1,161 @@
-# MCP u praksi: Studije slučaja iz stvarnog svijeta
+# MCP u praksi: primjeri iz stvarnog svijeta
 
-[![MCP u praksi: Studije slučaja iz stvarnog svijeta](../../../translated_images/hr/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP u praksi: primjeri iz stvarnog svijeta](../../../translated_images/hr/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Kliknite na gornju sliku za pregled videa ove lekcije)_
+_(Kliknite gornju sliku da biste pogledali video ove lekcije)_
 
-Protokol modelnog konteksta (MCP) mijenja način na koji AI aplikacije komuniciraju s podacima, alatima i uslugama. Ovaj dio donosi studije slučaja iz stvarnog svijeta koje prikazuju praktične primjene MCP-a u različitim poslovnim scenarijima.
+Protokol konteksta modela (MCP) mijenja način na koji AI aplikacije komuniciraju s podacima, alatima i uslugama. U ovom su odjeljku prikazani primjeri iz stvarnog svijeta koji pokazuju praktičnu primjenu MCP-a u različitim poslovnim scenarijima.
 
 ## Pregled
 
-Ovaj dio prikazuje konkretne primjere implementacija MCP-a, ističući kako organizacije koriste ovaj protokol za rješavanje složenih poslovnih izazova. Pregledom ovih studija slučaja dobit ćete uvid u svestranost, skalabilnost i praktične prednosti MCP-a u stvarnim situacijama.
+U ovom su odjeljku prikazani konkretni primjeri implementacija MCP-a i načini na koje organizacije koriste ovaj protokol za rješavanje složenih poslovnih izazova. Proučavanjem ovih primjera steći ćete uvid u svestranost, skalabilnost i praktične prednosti MCP-a u stvarnim scenarijima.
+
+Ova je lekcija usklađena sa specifikacijom [MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Vanjski poslužitelji možda podržavaju drugu reviziju; prije povezivanja provjerite njihovu kompatibilnost
+Lokalni primjer u dokumentaciji podržava ciljnu reviziju.
+
+## Vaš put kroz primjere
+
+Nakon [modula 8](../08-BestPractices/README.md), počnite s
+[primjerom dokumentacije](./docs-mcp/README.md): za njegovu izvanmrežnu vježbu potreban je Python
+ali ne i račun u oblaku. Zatim odaberite primjer koji vas zanima. Ostali su primjeri
+prvenstveno analize dizajna; njihovi neobavezni tijekovi rada uživo zahtijevaju
+vanjske usluge i mogu uzrokovati troškove.
+
+| Primjer | Što ćete uvježbati | Razina i trajanje |
+|---|---|---|
+| [Dohvaćanje dokumentacije](./docs-mcp/README.md) | Pokrenite lokalni klijent i usporedite izvanmrežne rezultate s dokumentacijom uživo. | Srednja razina, 45–90 minuta |
+| [Putnički agenti](./travelagentsample.md) | Pratite zahtjev kroz aplikaciju i MCP alate. | Srednja razina, 20–40 minuta |
+| [Azure DevOps i YouTube](./UpdateADOItemsFromYT.md) | Osmislite odobreno ažuriranje uz provjeru revizije. | Srednja razina, 20–40 minuta |
+| [API Management](./apimsample.md) | Izložite REST operaciju kao alat i razmotrite kontrole pristupa. | Srednja razina, 20–40 minuta |
+| [Objavljivanje na društvenim mrežama](./publora-social-publishing.md) | Osmislite zaštitne mjere za alat koji mijenja vanjske podatke. | Srednja razina, 20–40 minuta |
+| [GitHub MCP imenik](#7-github-mcp-registry--accelerating-agentic-integration) | Procijenite integraciju prije nego što joj ukažete povjerenje. | Srednja razina, 20–40 minuta |
+
+Procjene ne uključuju instalaciju, preuzimanja, postavljanje računa ni dodjelu resursa u oblaku.
+Indeks služi za navigaciju, a ne predstavlja dodatnu vremenski ograničenu lekciju.
+Prije početka dovršite osnovne vježbe za poslužitelj i klijent u
+[modulu 3](../03-GettingStarted/README.md) i ponovite
+[sigurnost](../02-Security/README.md). MCP *domaćin* je aplikacija koja
+koristi MCP klijent za komunikaciju s poslužiteljem; *alat* je operacija koju
+poslužitelj izlaže. Za ponavljanje pogledajte [osnovne koncepte](../01-CoreConcepts/README.md) .
 
 ## Ključni ciljevi učenja
 
-Istražujući ove studije slučaja, naučit ćete:
+Proučavanjem ovih primjera moći ćete:
 
-- Razumjeti kako se MCP može primijeniti za rješavanje specifičnih poslovnih problema
-- Upoznati se s različitim obrascima integracije i arhitektonskim pristupima
+- Razumjeti kako se MCP može primijeniti za rješavanje konkretnih poslovnih problema
+- Upoznati različite obrasce integracije i arhitekturne pristupe
 - Prepoznati najbolje prakse za implementaciju MCP-a u poslovnim okruženjima
-- Steći uvid u izazove i rješenja na koja se nailazi u stvarnim implementacijama
-- Identificirati prilike za primjenu sličnih obrazaca u vlastitim projektima
+- Steći uvid u izazove i rješenja iz stvarnih implementacija
+- Prepoznati mogućnosti za primjenu sličnih obrazaca u vlastitim projektima
 
-## Istaknute studije slučaja
+## Istaknuti primjeri
 
-### 1. [Azure AI agents za putovanja – Referentna implementacija](./travelagentsample.md)
+### 1. [Azure AI putnički agenti – referentna implementacija](./travelagentsample.md)
 
-Ova studija slučaja proučava Microsoftovo sveobuhvatno referentno rješenje koje pokazuje kako izgraditi aplikaciju za planiranje putovanja s više agenata, pokretanih AI-jem, koristeći MCP, Azure OpenAI i Azure AI Search. Projekt prikazuje:
+Pratite zahtjev za putovanje kroz aplikacijski orkestrator i MCP alate
+koji se hostaju neovisno. Orkestrator koordinira agente; MCP omogućuje
+granicu između klijenta i poslužitelja za alate.
 
-- Orkestraciju više agenata putem MCP-a
-- Integraciju podataka tvrtke s Azure AI Search
-- Sigurnu i skalabilnu arhitekturu koristeći Azure usluge
-- Proširive alate s višekratno upotrebljivim MCP komponentama
-- Konverzacijsko korisničko iskustvo pokretano Azure OpenAI-jem
+### 2. [Ažuriranje stavki u Azure DevOpsu na temelju podataka s YouTubea](./UpdateADOItemsFromYT.md)
 
-Arhitektura i detalji implementacije pružaju vrijedne uvide u izgradnju složenih sustava s više agenata s MCP-om kao slojem koordinacije.
+Planirajte odobreno ažuriranje radne stavke u Azure DevOpsu na temelju broja pregleda
+na YouTubeu. Prije bilo kakvog zapisivanja provjerite izvor, broj, vremensku oznaku i reviziju stavke.
 
-### 2. [Ažuriranje Azure DevOps stavki s podacima s YouTubea](./UpdateADOItemsFromYT.md)
+### 3. [Dohvaćanje dokumentacije u stvarnom vremenu uz MCP](./docs-mcp/README.md)
 
-Ova studija slučaja prikazuje praktičnu primjenu MCP-a za automatizaciju radnih procesa. Pokazuje kako se alati MCP-a mogu koristiti za:
+Pokrenite Python klijent s lokalnim, odabranim poslužiteljem dokumentacije. Po želji
+usporedite rezultat s pretraživanjem na Microsoft Learnu uživo uz izričitu
+kompatibilnost sa starijom verzijom.
 
-- Ekstrakciju podataka s online platformi (YouTube)
-- Ažuriranje radnih stavki u sustavima Azure DevOps
-- Izgradnju ponovljivih tijekova automatizacije
-- Integraciju podataka preko različitih sustava
+### 4. [Interaktivni generator plana učenja uz MCP](./docs-mcp/README.md)
 
-Ovaj primjer ilustrira kako čak i relativno jednostavne implementacije MCP-a mogu donijeti značajne povećanja učinkovitosti automatizirajući rutinske zadatke i poboljšavajući konzistentnost podataka među sustavima.
+U istom primjeru s dokumentacijom unesite temu i trajanje da biste iz rezultata pretraživanja sastavili tjedne
+cjeline. Rezultat nije odgovor koji je generirao LLM niti
+provjeren nastavni plan za certifikaciju.
 
-### 3. [Dobivanje dokumentacije u stvarnom vremenu s MCP-om](./docs-mcp/README.md)
+### 5. [Dokumentacija u uređivaču uz MCP poslužitelj u VS Codeu](./docs-mcp/README.md)
 
-Ova studija slučaja vodi vas kroz povezivanje Python konzolnog klijenta s MCP serverom da biste dohvatili i zapisali Microsoftovu dokumentaciju u stvarnom vremenu, svjesnu konteksta. Naučit ćete kako:
+Isti primjer s dokumentacijom uključuje i neobavezni vodič za VS Code. Konfigurirajte
+udaljeni poslužitelj, zatražite pretraživanje samo za čitanje i provjerite izvore.
 
-- Povezati se na MCP server koristeći Python klijent i službeni MCP SDK
-- Koristiti streaming HTTP klijente za učinkovito dohvaćanje podataka u stvarnom vremenu
-- Pozivati alate za dokumentaciju na serveru i zapisivati odgovore izravno u konzolu
-- Integrirati ažuriranu Microsoftovu dokumentaciju u svoj radni proces bez napuštanja terminala
+### 6. [Stvaranje APIM MCP poslužitelja](./apimsample.md)
 
-Poglavlje uključuje praktični zadatak, minimalan radni primjer koda i poveznice na dodatne resurse za detaljnije učenje. Pogledajte cjeloviti vodič i kod u povezanom poglavlju kako biste razumjeli kako MCP može transformirati pristup dokumentaciji i produktivnost programera u konzolnim okruženjima.
+Odaberite API operaciju koju želite izložiti kao alat i razmotrite kontrole pristupa.
+Neobavezni vodič koristi Azure API Management (APIM), što može uzrokovati troškove.
 
-### 4. [Interaktivna web aplikacija za generiranje plana učenja s MCP-om](./docs-mcp/README.md)
+### 7. [GitHub MCP registar — ubrzavanje agentnih integracija](https://github.com/mcp)
 
-Ova studija slučaja pokazuje kako izgraditi interaktivnu web aplikaciju koristeći Chainlit i Model Context Protocol (MCP) za generiranje personaliziranih planova učenja za bilo koju temu. Korisnici mogu odabrati predmet (npr. "AI-900 certifikacija") i trajanje učenja (npr. 8 tjedana), a aplikacija pruža detaljan tjedni pregled preporučenog sadržaja. Chainlit omogućuje konverzacijski chat sučelje, čineći iskustvo zanimljivim i prilagodljivim.
-
-- Konverzacijska web aplikacija pokretana Chainlit-om
-- Korisnički definirani upiti za temu i trajanje
-- Preporuke sadržaja po tjednima koristeći MCP
-- Odgovori u stvarnom vremenu, prilagodljivi u chat sučelju
-
-Projekt ilustrira kako se konverzacijski AI i MCP mogu kombinirati za stvaranje dinamičnih, korisnički vođenih edukativnih alata u modernom web okruženju.
-
-### 5. [Dokumentacija u uređivaču s MCP serverom u VS Codeu](./docs-mcp/README.md)
-
-Ova studija slučaja pokazuje kako možete donijeti Microsoft Learn dokumentaciju izravno u VS Code okruženje koristeći MCP server—više nema potrebe za mijenjanjem tabova preglednika! Vidjet ćete kako:
-
-- Odmah pretraživati i čitati dokumentaciju unutar VS Codea koristeći MCP panel ili paletu naredbi
-- Referencirati dokumentaciju i umetati poveznice izravno u README ili markdown datoteke tečaja
-- Koristiti GitHub Copilot i MCP zajedno za besprijekorne, AI-pokretane tijekove rada s dokumentacijom i kodom
-- Provjeravati i unapređivati dokumentaciju s povratnim informacijama u stvarnom vremenu i točnošću osiguranoj od Microsofta
-- Integrirati MCP s GitHub tijekovima rada za kontinuirano provjeravanje dokumentacije
-
-Implementacija uključuje:
-
-- Primjer konfiguracije `.vscode/mcp.json` za jednostavno postavljanje
-- Prikaze kroz snimke ekrana kako bi se pokazalo iskustvo u uređivaču
-- Savjete za kombiniranje Copilota i MCP-a za maksimalnu produktivnost
-
-Ovaj scenarij je idealan za autore tečajeva, pisce dokumentacije i programere koji žele ostati fokusirani u svom uređivaču tijekom rada s dokumentacijom, Copilotom i alatima za validaciju—sve pokretano MCP-om.
-
-### 6. [Izrada APIM MCP servera](./apimsample.md)
-
-Ova studija slučaja pruža korak-po-korak vodič kako izraditi MCP server koristeći Azure API Management (APIM). Pokriva:
-
-- Postavljanje MCP servera u Azure API Management
-- Izlaganje API operacija kao MCP alata
-- Konfiguriranje politika za ograničenje brzine i sigurnost
-- Testiranje MCP servera koristeći Visual Studio Code i GitHub Copilot
-
-Ovaj primjer ilustrira kako iskoristiti Azureove mogućnosti za izgradnju robusnog MCP servera koji se može koristiti u raznim aplikacijama, poboljšavajući integraciju AI sustava s poslovnim API-jima.
-
-### 7. [GitHub MCP Registry — ubrzavanje agentne integracije](https://github.com/mcp)
-
-Ova studija slučaja analizira kako GitHub MCP Registry, lansiran u rujnu 2025., rješava kritični izazov u AI ekosustavu: fragmentirano pronalaženje i implementaciju Model Context Protocol (MCP) servera.
+GitHub MCP imenik pomaže vam pronaći integracije poslužitelja.
 
 #### Pregled
-**MCP Registry** rješava rastuću poteškoću raspršenih MCP servera po spremištima i registarima, što je prije usporavalo i činilo integraciju podložnom greškama. Ti serveri omogućuju AI agentima interakciju s vanjskim sustavima poput API-ja, baza podataka i izvora dokumentacije.
+Poslužitelji povezuju aplikacije s vanjskim alatima i podacima. Imenik vam može pomoći
+pronaći moguće opcije; ne jamči njihovu sigurnost ni kompatibilnost.
 
-#### Izazovi
-Programeri koji grade agentne tijekove rada suočavali su se s nekoliko izazova:
-- **Loša otkrivanje** MCP servera na različitim platformama
-- **Redundantna pitanja oko postavljanja** raspršena po forumima i dokumentaciji
-- **Sigurnosni rizici** od neprovjerenih i nepouzdanih izvora
-- **Nedostatak standardizacije** u kvaliteti i kompatibilnosti servera
+#### Opis problema
+Poslužitelji se razlikuju po izdavaču, dozvolama, kvaliteti i podržanoj verziji protokola.
+Nepoznatu integraciju potrebno je pregledati prije povezivanja.
 
 #### Arhitektura rješenja
-GitHub MCP Registry centralizira pouzdane MCP servere s ključnim značajkama:
-- **Jednokratna instalacija** integrirana preko VS Codea za brz setup
-- **Sortiranje signala preko buke** prema zvjezdicama, aktivnosti i validaciji zajednice
-- **Izravna integracija** s GitHub Copilotom i drugim MCP kompatibilnim alatima
-- **Otvoreni model doprinosa** koji omogućuje doprinos i zajednici i poslovnim partnerima
+Pregledajte popis te izvor i upute za postavljanje izdavača. Prije povezivanja provjerite
+zatražene dozvole i kompatibilnost s klijentom.
 
-#### Poslovni utjecaj
-Registar je doveo do mjerljivih poboljšanja:
-- **Brže uključivanje** programera koristeći alate poput Microsoft Learn MCP Servera, koji struji službenu dokumentaciju izravno u agente
-- **Povećanje produktivnosti** putem specijaliziranih servera poput `github-mcp-server`, omogućavajući automatizaciju GitHuba na prirodnom jeziku (kreiranje PR, ponovno pokretanje CI, skeniranje koda)
-- **Jače povjerenje u ekosustav** kroz kurirane liste i transparentne standarde konfiguracije
+#### Moguće prednosti
+Popisi mogu olakšati pronalaženje pojedinosti o konfiguraciji. Oni su polazišne
+točke za procjenu, a ne preporuke.
 
 #### Strateška vrijednost
-Za praktičare koji se specijaliziraju za upravljanje životnim ciklusom agenata i reproducibilne tijekove rada, MCP Registry pruža:
-- **Modularne mogućnosti implementacije agenata** sa standardiziranim komponentama
-- **Pipeline-e evaluacije podržane registrima** za dosljedno testiranje i validaciju
-- **Međualati interoperabilnost** koja omogućuje besprijekornu integraciju različitih AI platformi
+Zabilježite verziju i dozvole koje ste pregledali kako bi druga osoba mogla
+ponoviti procjenu.
 
-Ova studija slučaja pokazuje da MCP Registry nije samo direktorij—već temeljna platforma za skalabilnu, stvarnu integraciju modela i implementaciju agentnih sustava.
+#### Isprobajte: procijenite stavku na popisu
 
-### 8. [Objavljivanje na društvenim mrežama preko agenta](./publora-social-publishing.md)
+Otvorite [GitHub MCP imenik](https://github.com/mcp), odaberite jednu stavku
+i zabilježite njezina izdavača, izvorni repozitorij, zatražene dozvole i
+dokumentiranu verziju protokola. Za ovu vježbu nemojte je instalirati. Ako neki od
+tih podataka nedostaje, označite ga kao nepoznat i prije povezivanja pregledajte
+dokumentaciju izdavača. Stavka u imeniku služi za pronalaženje, a ne
+dokazuje da je poslužitelj siguran ili da podržava određenu reviziju protokola.
 
-Ova studija služi kao vodič kroz **remote MCP server sposoban za pisanje** — čiji alati preuzimaju nepovratne radnje u ime korisnika — koristeći društveno objavljivanje kao primjer. Agent sastavlja objavu, čovjek joj daje odobrenje, a server je planira po mrežama.
+### 8. [Objavljivanje na društvenim mrežama putem agenta](./publora-social-publishing.md)
 
-Zanimljiv dio su dizajnerska ograničenja koja objavljivanje nameće, a koja se odnose na bilo koji server koji piše, a ne samo čita:
+Ovaj primjer istražuje **udaljeni MCP poslužitelj s mogućnošću pisanja** — onaj čiji alati
+mogu poduzimati vanjske radnje — koristeći objavljivanje na društvenim mrežama kao primjer. Razmatra
+skicu, ljudsko odobrenje i zakazivanje bez potrebe za stvarnom objavom.
 
-- **Otkrivanjem usmjereno na otvoren pristup, a izvršenje autentificirano** — `tools/list` vraća odgovor bez vjerodajnica kako bi registri i klijenti mogli introspektirati, dok svaki `tools/call` zahtijeva token te inače vraća `401` s `WWW-Authenticate` headerom
-- **OAuth registracija bez koraka izvan pojasa** — dinamična registracija klijenta danas, s dokumentima metapodataka klijenta kao smjerom na koji cilja specifikacija `2026-07-28`
-- **Oznake alata** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) koje klijenti koriste za odlučivanje što potvrditi — naznake, ne prisila, i nešto što spojna mjesta (connector directories) sada očekuju pri pregledu
-- **Neizmišljivi identifikatori**, tako da halucinirana vrijednost glasno zakaže umjesto da djeluje na osnovu izgledajuće vjerodostojne
-- **Idempotencijski ključevi na alatima za kreiranje objava**, tako da ponovni pokušaj izvršavanja od strane runtime okruženja agenta ne rezultira duplikatom objave
-- **Nema-operativni cilj opisan u shemi alata** koji vježba cijeli put pisanja, ali ne objavljuje ništa, namijenjen recenzentima i CI-u
-
-Poglavlje završava kratkim kontrolnim popisom koji možete primijeniti na server koji gradite.
+Razmotrite autorizaciju, ljudsko odobrenje, sigurna ponavljanja pokušaja i izolirano testiranje.
+Napomene o alatima samo su smjernice, a ne mehanizam provedbe dozvola.
 
 ## Zaključak
 
-Ove osam sveobuhvatnih studija slučaja pokazuju izvanrednu svestranost i praktične primjene Model Context Protocola u različitim stvarnim scenarijima. Od složenih sustava za planiranje putovanja s više agenata i upravljanja poslovnim API-jima do optimiziranih tijekova rada s dokumentacijom i revolucionarnog GitHub MCP Registry-a, ovi primjeri demonstriraju kako MCP pruža standardiziran, skalabilan način povezivanja AI sustava s alatima, podacima i uslugama potrebnim za pružanje izvanredne vrijednosti.
-
-Studije slučaja obuhvaćaju više dimenzija implementacije MCP-a:
-- **Integracija u korporacijama**: Azure API Management i automatizacija Azure DevOps
-- **Orkestracija više agenata**: planiranje putovanja s koordiniranim AI agentima
-- **Produktivnost programera**: integracija s VS Codeom i pristup dokumentaciji u stvarnom vremenu
-- **Razvoj ekosustava**: GitHub MCP Registry kao temeljna platforma
-- **Edukativne primjene**: generatori interaktivnih planova učenja i konverzacijska sučelja
-
-Istraživanjem ovih implementacija dobit ćete ključne uvide u:
-- **Arhitektonske obrasce** za različite razine i slučajeve uporabe
-- **Strategije implementacije** koje balansiraju funkcionalnost i održivost
-- **Sigurnosne i skalabilne** aspekte za proizvodne implementacije
-- **Najbolje prakse** za razvoj MCP servera i integraciju klijenata
-- **Razmišljanje o ekosustavu** za izgradnju međusobno povezanih AI-rješenja
-
-Ovi primjeri kolektivno dokazuju da MCP nije samo teoretski okvir nego zreo, spreman za proizvodnju protokol koji omogućuje praktična rješenja za složene poslovne izazove. Bilo da gradite jednostavne alate za automatizaciju ili sofisticirane sustave s više agenata, obrasci i pristupi ilustrirani ovdje pružaju čvrsti temelj za vaše vlastite MCP projekte.
+Ovi primjeri prikazuju različite načine upotrebe MCP-a: čitanje dokumentacije, povezivanje
+postojećih API-ja i koordiniranje rada koji može promijeniti vanjske podatke. Koristite ove
+obrasce kao polazišne točke, a ne kao potvrdu spremnosti za produkciju.
+Provjerite odabranu reviziju protokola, SDK, ponašanje pružatelja usluge i autorizaciju
+u okruženju u kojem namjeravate pokrenuti svaku integraciju.
 
 ## Dodatni resursi
 
-- [Azure AI Travel Agents GitHub spremište](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [GitHub repozitorij Azure AI putničkih agenata](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Azure DevOps MCP alat](https://github.com/microsoft/azure-devops-mcp)
 - [Playwright MCP alat](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP Server](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry — ubrzanje agentne integracije](https://github.com/mcp)
-- [MCP Community Examples](https://github.com/microsoft/mcp)
+- [Microsoft Docs MCP poslužitelj](https://github.com/MicrosoftDocs/mcp)
+- [GitHub MCP registar — ubrzavanje agentnih integracija](https://github.com/mcp)
+- [Primjeri zajednice MCP-a](https://github.com/microsoft/mcp)
+
+## Provjerite svoje razumijevanje
+
+Odaberite jedan primjer i objasnite koja aplikacija koordinira rad, koja je
+operacija MCP alat i koja su dopuštenja potrebna alatu. Primjerice, u
+primjeru s dokumentacijom Python klijent poziva alat za pretraživanje samo za čitanje;
+poslužitelj ne koordinira plan učenja.
 
 ## Što slijedi
 
 - Prethodno: [Modul 8: Najbolje prakse](../08-BestPractices/README.md)
-- Sljedeće: [Modul 10: Optimizacija AI tijekova rada: Izgradnja MCP servera s AI Toolkitom](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Započnite: [Dohvaćanje dokumentacije](./docs-mcp/README.md)
+- Nakon primjera: [Modul 5: Napredne teme](../05-AdvancedTopics/README.md)
+- Neobavezna kasnija vježba: [Modul 10: Tijekovi rada s AI-jem](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

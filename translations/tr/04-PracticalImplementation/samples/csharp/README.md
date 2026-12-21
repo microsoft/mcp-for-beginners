@@ -1,98 +1,183 @@
-# Örnek
+# C# HTTP üzerinden hesap makinesi
 
-Önceki örnek, `stdio` türü ile yerel bir .NET projesinin nasıl kullanılacağını ve sunucunun yerel bir konteynerde nasıl çalıştırılacağını gösteriyor. Bu birçok durumda iyi bir çözümdür. Ancak, sunucunun bulut ortamı gibi uzaktan çalışıyor olması yararlı olabilir. İşte bu noktada `http` türü devreye girer.
+Bu ders şunları hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) resmî C# SDK 2.4.1.
 
-`04-PracticalImplementation` klasöründeki çözüme baktığınızda, önceki çözümden çok daha karmaşık görünebilir. Ama aslında öyle değil. Eğer `src/Calculator` projesine dikkatle bakarsanız, bunun çoğunlukla önceki örnekle aynı kod olduğunu göreceksiniz. Tek fark, HTTP isteklerini işlemek için farklı bir kütüphane olan `ModelContextProtocol.AspNetCore` kullanmamızdır. Ayrıca `IsPrime` metodunu özel yapmak için değiştirdik, böylece kodunuzda özel metotlar olabileceğini göstermek için. Kodun geri kalanı öncekilerle aynı.
+Şunu kullanın: [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(runtime 10.0.15) ve deponun tam bir klonunu. SDK, yazılım geliştirmek için kullanılan araç ve
+kitaplıklardan oluşur. Otomatik test,
+Modül 03 ile bir yardımcı işlevi paylaştığından yalnızca bu dizini kopyalamak yeterli değildir.
 
-Diğer projeler [Aspire](https://aspire.dev/get-started/what-is-aspire/) kaynaklıdır. Çözümde Aspire bulunması, geliştirici deneyimini geliştirecek, geliştirme ve test sırasında yardımcı olacak ve gözlemlenebilirliği artıracaktır. Sunucuyu çalıştırmak için zorunlu değildir ama çözümde bulunması iyi bir pratiktir.
+Bu, [uygulamalı uygulama dersindeki](../../README.md),
+kurulum ve indirmeler hariç tahmini 60–120 dakikalık seçeneklerden biridir. Önce
+[ilk sunucu](../../../03-GettingStarted/01-first-server/README.md) dersini
+tamamlayın ve bir .NET projesini nasıl çalıştıracağınızı öğrenin.
+Hesap makinesini HTTP üzerinden çalıştıracak, araçlarını çağıracak ve uzaktan erişim için gereken
+ek denetimleri belirleyeceksiniz.
 
-## Sunucuyu yerel olarak başlat
+Standart giriş//çıkış üzerinden (`stdio`)başlatılan bir sunucudan farklı olarak bu örnek
+yerel olarak HTTP üzerinden dinleme yapar. Bir ağ aktarımının kullanılması, sunucuyu uzaktan erişime
+güvenli hâle getirmez.
 
-1. VS Code'dan (C# DevKit eklentisi ile) `04-PracticalImplementation/samples/csharp` dizinine gidin.
-1. Sunucuyu başlatmak için aşağıdaki komutu çalıştırın:
+Bu `src/Calculator` proje, önceki örneğin aritmetik araçlarını yeniden kullanır
+ve şunları ekler `next_five_prime_numbers`. HTTP isteklerini işlemek için `ModelContextProtocol.AspNetCore`
+kullanır. Asal sayı denetimi yardımcısı, araç olarak kullanıma
+sunulmak yerine özeldir. Asal sayı aracı 1.000.000'a kadar başlangıç değerlerini kabul eder;
+daha büyük değerler araç hatası döndürür. Negatif girdilerde aramaya 2'den başlanır.
+Her istek en fazla 1.000 adayı denetler ve iptali destekler; böylece
+aşırı büyük girdiler sınırsız bir aramaya yol açamaz.
+
+Bu [Aspire](https://aspire.dev/get-started/what-is-aspire/) projeleri
+yerel sunucuyu düzenler ve bir pano sağlar. Hesap makinesini doğrudan çalıştırmak için Aspire
+gerekli değildir.
+
+Keşif, istemcinin sunucunun hangi özellikleri desteklediğini öğrenmesini sağlar. SDK,
+keşfi ve birbirinden bağımsız istekleri yönetir: her istek protokol ayrıntılarını ve gerekli HTTP
+üstbilgilerini `Mcp-Method`/`Mcp-Name` taşır. Üstbilgi, bir HTTP isteğine
+eklenen bilgidir. Geçerli protokol, bağlantı düzeyinde bir
+oturum oluşturmaz.
+
+## Azure olmadan derleyin ve test edin
+
+Depo kök dizininden:
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+Testler aritmetiği denetler ve makinenizde kalan döngüsel HTTP üzerinden resmî bir SDK istemcisi
+kullanır. Sunucuyu keşfeder, tüm araçları listeler ve çağırır, hataları ve HTTP üstbilgilerini
+denetler. Ayrıca istemcinin bir sonucu yeniden kullanıp kullanamayacağını açıklayan önbellek alanlarını
+da denetler. Sunucu, kaynakları veya istemleri kullanıma
+sunmaz.
+
+Test paketi doğrudan `Calculator` başlatır, ardından Aspire AppHost'u başlatır ve
+denetimleri ona atanmış HTTP adresi üzerinden tekrarlar.
+
+Taşınabilir bir SDK kullanıyorsanız, `DOTNET_HOST_PATH` değerini yürütülebilir dosyasına, `DOTNET_ROOT` değerini kurulum dizinine ayarlayın ve bu dizini geçerli işlemin `PATH`değişkeninin başına ekleyin. Aspire'ın alt işlemleri `dotnet`; `DOTNET_ROOT` tek başına SDK yürütülebilir dosyasını seçmez. Makine genelindeki ayarı değiştirmeyin. `PATH`.
+
+Beklenen özet:
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Hesap makinesini Aspire olmadan çalıştırmak için bu dizinden şu komutu kullanın:
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+Varsayılan adres `http://127.0.0.1:5058/mcp`. Sunucu yalnızca
+yapılandırılmış yerel Host adlarını ve adreslerini kabul eder. Bir `Origin` üstbilgisi, tarayıcı isteğini başlatan sayfanın
+şemasını, ana bilgisayarını ve bağlantı noktasını tanımlar. Bir istek
+üstbilgisini içermeyebilir; `Origin`içeriyorsa isteğin şeması ve
+adresiyle eşleşmelidir. Bu, kimlik doğrulaması olmayan yerel bir demodur. Uzaktan dağıtımdan önce
+yetkilendirme ve
+uygun bir kaynak ilkesi ekleyin. Şunu `AllowedHosts` dağıtım ana bilgisayar adınıza
+ayarlayın; `*`.
+
+sunucuyu durdurmak için test sırasında terminali açık tutun ve Ctrl+C tuşlarına basın. Bağlantı noktası
+kullanımdaysa diğer işlemi durdurun veya farklı bir döngüsel bağlantı noktası yapılandırın; ardından
+istemcinizde de aynı bağlantı noktasını kullanın. Derleme bir SDK hatası verirse
+gerekli SDK'yı `dotnet --list-sdks` kontrol edin.
+
+## Sunucuyu yerel olarak başlatın
+
+1. Bir terminalde `04-PracticalImplementation/samples/csharp` dizinine gidin.
+1. Sunucuyu başlatmak için şu komutu çalıştırın:
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. Bir web tarayıcı Aspire panosunu açtığında, `http` URL'sine dikkat edin. Yaklaşık olarak `http://localhost:5058/` gibi olmalıdır.
+   Bu `http` profili HTTPS sertifikası gerektirmez. Bunun yerine varsayılan `https` profili kullanmak için önce .NET geliştirme sertifikasına şu komutla güvenin: `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/tr/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. Terminalde yazdırılan oturum açma bağlantısını kullanarak Aspire panosunu açın.
+   « **Kaynaklar** » listesinde, `calc-mcp`öğesinin uç nokta URL'sini not edin. Bağlantı noktası
+   tek başına çalışan sunucunun bağlantı noktasından farklı olabilir.
 
-## MCP Inspector ile Streamable HTTP’yi Test Etme
+   ![Çalışan hesap makinesini ve uç noktasını gösteren Aspire panosunun ekran görüntüsü.](../../../../../translated_images/tr/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
-Node.js 22.7.5 ve daha üstü varsa, MCP Inspector'u sunucunuzu test etmek için kullanabilirsiniz.
+## MCP Inspector ile Streamable HTTP'yi test edin
 
-Sunucuyu başlatın ve terminalde aşağıdaki komutu çalıştırın:
+Şunu kullanın: [Node.js 26.14.0](https://nodejs.org/) ve
+[kaynak kodundan derlenmiş Inspector CLI'ı](../../README.md#inspector-cli-setup).
+Tek başına çalışan hesap makinesi çalışırken ikinci bir PowerShell terminali açın,
+`INSPECTOR_CLI` kurulumda açıklandığı şekilde ayarlayın ve şu komutu çalıştırın:
 
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/tr/mcp-inspector.c223422b9b494fb4.webp)
+Listelemede beş araç bulunur; asal sayı çağrısı şu sonucu döndürür: `[11,13,17,19,23]`.
+Gerçek pano uç noktasını kullanın ve sonuna `/mcp` Aspire'ı test ediyorsanız
+ekleyin. Bağlantı başarısız olursa sunucunun çalıştığını ve
+bağlantı noktasının eşleştiğini doğrulayın.
 
-- Transport türü olarak `Streamable HTTP` seçin.
-- Url alanına daha önce not ettiğiniz sunucu URL'sini girin ve sonuna `/mcp` ekleyin. `http` olmalıdır (`https` değil), örneğin `http://localhost:5058/mcp`.
-- Bağlan butonuna tıklayın.
+## VS Code'da GitHub Copilot Chat ile test edin
 
-Inspector'un güzel tarafı, neler olup bittiğini iyi bir şekilde görünür kılmasıdır.
+Tek başına çalışan sunucu açıkken VS Code'da Copilot çalışma ortamını seçin.
+Şunu çalıştırın: **Sohbet: Özelleştirmeleri Aç**, seçeneğini seçin, **MCP Sunucuları'nı**, ve ardından **Sunucu Ekle'yi**.
+seçin. Bir HTTP sunucusu seçip şu adresi girin: `http://127.0.0.1:5058/mcp`. Sunulduğunda
+çalışma alanı kökü `.mcp.json` hedefini veya **Genel** >
+**Copilot Genel** hedefini kişisel yapılandırmanız için seçin.
 
-- Mevcut araçları listelemeyi deneyin
-- Bazılarını deneyin, önceki gibi çalışmalıdır.
+Alternatif olarak bu girdiyi çalışma alanı kökündeki `mcpServers` nesneye
+`.mcp.json` veya Copilot kullanıcı yapılandırmanıza ekleyin. Mevcut girdileri koruyun;
+dosya konumları ve kurulum için [yapılandırma başvuru belgesine](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+bakın:
 
-## GitHub Copilot Chat ile MCP Sunucusunu VS Code’da Test Etme
-
-Streamable HTTP taşımasını GitHub Copilot Chat ile kullanmak için, önceden oluşturulmuş `calc-mcp` sunucusunun yapılandırmasını aşağıdaki gibi değiştirin:
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Bazı testler yapın:
+Daha eski `.vscode/mcp.json` düzenleyici tarafından yönetilen `servers` biçimini
+yerel uyumluluk için kullanır; uygun tanımlar Copilot'a iletilebilir, ancak
+Copilot çalışma ortamı bu dosyayı doğrudan okumaz.
 
-- "6780'den sonraki 3 asal sayı" isteyin. Copilot'un yeni araçlar `NextFivePrimeNumbers`'ı kullandığını ve sadece ilk 3 asal sayıyı döndürdüğünü gözlemleyin.
-- "111'den sonraki 7 asal sayı" isteyin, ne olduğunu görün.
-- "John 24 şekerlemeye sahip ve hepsini 3 çocuğuna dağıtmak istiyor. Her çocuk kaç şekerlemeye sahip olur?" isteyin, ne olduğunu görün.
+Sohbette "6780'den sonraki 3 asal sayı" diye sorun ve istenirse araç çağrısını
+onaylayın. Döndürülen değerleri kontrol edin: araç beş asal sayı döndürür, bu nedenle
+asistan ilk üçünü seçmelidir. Araç kullanılamıyorsa sunucunun çalıştığını doğrulayın ve
+sunucunun durumunu **MCP Sunucuları'nda**.
+inceleyin. Yalnızca bir yapılandırma eklemek, araç çağrısının çalıştığını doğrulamaz.
+Ayrıca 111'den sonraki yedi asal sayıyı sorabilir veya 24 şekerin üç çocuk arasında
+eşit olarak nasıl paylaştırılacağını sorup asistanın hangi araçları kullandığını inceleyebilirsiniz.
 
-## Sunucuyu Azure’a Dağıtma
+## Azure'a dağıtımı değerlendirin
 
-Sunucuyu Azure’a dağıtalım ki daha fazla kişi kullanabilsin.
+Yerel testler Azure'a dağıtım yapmaz veya canlı bulut çağrılarını denemez. Dağıtım
+ücretlere neden olabilir. Bu demoyu herkese açık hâle getirmeden önce yetkilendirmeyi yapılandırın
+ve bulut davranışını ayrıca doğrulayın.
 
-Terminalden `04-PracticalImplementation/samples/csharp` klasörüne gidin ve aşağıdaki komutu çalıştırın:
-
-```bash
-azd up
-```
-
-Dağıtım tamamlandıktan sonra aşağıdaki gibi bir mesaj görmelisiniz:
-
-![Azd deployment success](../../../../../translated_images/tr/azd-deployment-success.bd42940493f1b834.webp)
-
-URL'yi alın ve MCP Inspector ile GitHub Copilot Chat'te kullanın.
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
+Dahil edilen `azure.yaml` dosya, Azure Container Apps dağıtımını açıklar; ancak
+yerel örnek uzaktan kimlik doğrulama veya yetkilendirme sağlamaz.
+Örneği olduğu gibi yayımlamayın veya örnek bir dağıtım URL'sini kendinizinkiymiş gibi kullanmayın. Şu yönergeleri izleyin:
+uzak dağıtım [kontrol listesi;](../../README.md#secure-a-remote-deployment),
+erişim denetimlerini yapılandırıp doğrulayın ve kaynakları sağlamadan önce
+temizleme işlemlerini planlayın.
 
 ## Sırada ne var?
 
-Farklı taşıma türleri ve test araçları denedik. Ayrıca MCP sunucunuzu Azure’a dağıttık. Peki ya sunucumuzun özel kaynaklara erişmesi gerekirse? Örneğin bir veritabanı veya özel bir API? Sonraki bölümde, sunucumuzun güvenliğini nasıl geliştirebileceğimizi göreceğiz.
+**Kontrol edin::** Bir HTTP adresi, bir arayanın bu araçları kullanmasına izin verir mi? Hayır.
+HTTP istekleri taşır; uzaktan erişilebilen bir sunucunun ayrıca arayanların kimliğini doğrulaması ve
+işlemlerine yetki vermesi gerekir.
+
+HTTP sunucusu aritmetik araçlarını yerel olarak kullanıma sunar; HTTP tek başına bunları uzaktaki kullanıcılar için güvenli hâle getirmez.
+Şuraya dönün: [ders alıştırması](../../README.md#exercise)
+veya şu bölüme geçin: [en iyi uygulamalar](../../../08-BestPractices/README.md).
 
 ---
 

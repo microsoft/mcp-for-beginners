@@ -1,109 +1,66 @@
-# Seva ya MCP na usafirishaji wa stdio
+# Seva ya MCP yenye Usafirishaji wa stdio
 
-> **⚠️ Sasisho Muhimu**: Kuanzia Tafsiri ya MCP 2025-06-18, usafirishaji wa SSE (Server-Sent Events) wa pekee umeachwa rasmi na kubadilishwa na usafirishaji wa "Streamable HTTP". Tafsiri ya sasa ya MCP inaeleza njia kuu mbili za usafirishaji:
-> 1. **stdio** - Ingizo/Matokeo ya kawaida (inapendekezwa kwa seva za ndani)
-> 2. **Streamable HTTP** - Kwa seva za mbali ambazo zinaweza kutumia SSE kwa ndani
->
-> Somo hili limebadilishwa ili kuzingatia **usafirishaji wa stdio**, ambao ni njia inayopendekezwa kwa utekelezaji wa seva nyingi za MCP.
+Somo hili linahusu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usafirishaji wa stdio unaruhusu seva za MCP kuwasiliana na wateja kupitia mito ya ingizo na matokeo ya kawaida. Hii ni njia inayotumika zaidi na inayopendekezwa kwa sasa katika tafsiri ya MCP, ikitoa njia rahisi na yenye ufanisi ya kujenga seva za MCP zinazoweza kuunganishwa kwa urahisi na programu mbalimbali za wateja.
+**Kiwango:** Mwanzo. **Makadirio ya muda:** Dakika 45–90, bila kujumuisha usanidi.
+**Sharti la awali:** [Seva yako ya kwanza](../01-first-server/README.md).
+
+**Mfululizo:** [Iliyotangulia: VS Code](../04-vscode/README.md) |
+[Inayofuata: Streamable HTTP](../06-http-streaming/README.md).
+
+Tumia **stdio** mteja anapozindua mchakato wa seva ya ndani. Tumia
+**Streamable HTTP** kwa seva inayopangishwa kando, yenye uthibitishaji
+na vidhibiti vya usalama vya HTTP. Hakuna usafirishaji wowote ulio salama zaidi
+au wa haraka zaidi kila mahali; chagua kulingana na mpaka wa upelekaji wako.
+
+Usafirishaji wa stdio hubeba ujumbe wa MCP kupitia ingizo na matokeo ya kawaida
+ya mchakato tanzu. Usafirishaji wa zamani wa HTTP+SSE umepitwa na wakati; hilo halimaanishi kuwa
+majibu ya SSE ndani ya Streamable HTTP ya sasa yamepitwa na wakati.
 
 ## Muhtasari
 
-Somo hili linahusu jinsi ya kujenga na kutumia seva za MCP kwa kutumia usafirishaji wa stdio.
+Somo hili linaeleza jinsi ya kuunda na kutumia Seva za MCP kwa usafirishaji wa stdio.
 
 ## Malengo ya Kujifunza
 
-Mwishoni mwa somo hili, utaweza:
+Mwisho wa somo hili, utaweza:
 
-- Kujenga seva ya MCP kwa kutumia usafirishaji wa stdio.
-- Kutatua matatizo ya seva ya MCP kwa kutumia Inspector.
-- Kutumia seva ya MCP kwa kutumia Visual Studio Code.
-- Kuelewa njia za usafirishaji za MCP za sasa na kwanini stdio inapendekezwa.
+- Kuunda Seva ya MCP kwa kutumia usafirishaji wa stdio.
+- Kutafuta hitilafu katika Seva ya MCP kwa kutumia Inspector.
+- Kutumia Seva ya MCP kupitia Visual Studio Code.
+- Kuchagua stdio kwa mchakato wa ndani unaosimamiwa na mteja, na HTTP kwa seva inayopangishwa.
 
 
-## Usafirishaji wa stdio - Jinsi Inavyofanya Kazi
+## Usafirishaji wa stdio - Jinsi Unavyofanya Kazi
 
-Usafirishaji wa stdio ni mojawapo ya njia mbili za kawaida za usafirishaji katika Tafsiri ya MCP
-`2026-07-28`. Hivi ndivyo inavyofanya kazi:
+Usafirishaji wa stdio ni mojawapo ya usafirishaji miwili ya kawaida katika MCP Specification
+`2026-07-28`. Hivi ndivyo unavyofanya kazi:
 
-- **Mawasiliano Rahisi**: seva husoma ujumbe wa JSON-RPC kutoka kwenye ingizo la kawaida (`stdin`) na kutuma ujumbe kwa matokeo ya kawaida (`stdout`).
-- **Inayotegemea Mchakato**: mteja anazindua seva ya MCP kama mchakato mdogo.
-- **Muundo wa Ujumbe**: Ujumbe ni maombi, taarifa, au majibu ya JSON-RPC binafsi, yamegawanywa kwa mistari mipya.
-- **Kuingiza Habari**: seva INAWEZA kuandika mistari ya UTF-8 kwenye makosa ya kawaida (`stderr`) kwa madhumuni ya kuingiza habari.
+- **Mawasiliano Rahisi**: Seva husoma ujumbe wa JSON-RPC kutoka kwa ingizo la kawaida (`stdin`) na hutuma ujumbe kupitia matokeo ya kawaida (`stdout`).
+- **Unaotegemea Mchakato**: Mteja huzindua seva ya MCP kama mchakato tanzu.
+- **Muundo wa Ujumbe**: Ujumbe ni maombi, arifa au majibu mahususi ya JSON-RPC, yaliyotenganishwa kwa mistari mipya.
+- **Uwekaji wa kumbukumbu**: Seva INAWEZA kuandika mifuatano ya UTF-8 kwenye kosa la kawaida (`stderr`) kwa madhumuni ya uwekaji wa kumbukumbu.
 
 ### Mahitaji Muhimu:
-- Ujumbe LAHITAJI kugawanywa kwa mistari mipya na HAURUHUSIWI kuwa na mistari mipya ndani yao
-- Seva HAIBARIKI chochote kwenye `stdout` ambacho si ujumbe halali wa MCP
-- Mteja HAANDIKI chochote kwenye `stdin` ya seva ambacho si ujumbe halali wa MCP
+- Ujumbe LAZIMA utenganishwe kwa mistari mipya na LAZIMA USIWE na mistari mipya iliyopachikwa
+- Seva HAIRUHUSIWI kuandika chochote kwenye `stdout` ambacho si ujumbe halali wa MCP
+- Mteja HAIRUHUSIWI kuandika chochote kwenye `stdin` ya seva ambacho si ujumbe halali wa MCP
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Katika msimbo ulio hapo juu:
-
-- Tunaleta darasa `Server` na `StdioServerTransport` kutoka MCP SDK
-- Tunaunda mfano wa seva na usanidi na uwezo wa msingi
-- Tunaunda mfano wa `StdioServerTransport` na kuunganisha seva nayo, kuwezesha mawasiliano kupitia stdin/stdout
+Mfano wa [TypeScript](#typescript-stdio-server-example) unatumia njia ya kisasa ya
+kuhudumia badala ya muunganisho wa zamani wa kupeana salamu.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Tengeneza mfano wa seva
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Katika msimbo ulio hapo juu tulifanya:
-
-- Kuunda mfano wa seva kwa kutumia MCP SDK
-- Kutoa zana kwa kutumia decorators
-- Kutumia meneja wa muktadha stdio_server kushughulikia usafirishaji
+Maabara ya [Python](#step-1-create-a-basic-stdio-server) huunda `MCPServer`
+(inayoitwa `FastMCP` katika SDK 1.x), husajili zana kwa kutumia mapambo ya msimbo na kuanzisha
+usafirishaji wa stdio kwa kutumia `server.run(transport="stdio")`.
 
 ### .NET
+
+Kipande hiki husanidi usafirishaji; mfano kamili ulio hapa chini pia
+hufafanua darasa la `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Tofauti kuu na SSE ni kuwa seva za stdio:
+Tofauti na seva zinazotumia usafirishaji wa zamani wa HTTP+SSE, seva za stdio:
 
-- Hazihitaji usanidi wa seva ya wavuti au maeneo ya HTTP
-- Zinazinduliwa kama michakato midogo na mteja
-- Huwasiliana kupitia mito ya stdin/stdout
-- Ni rahisi kutekeleza na kutatua matatizo
+- Hazihitaji usanidi wa seva ya wavuti wala vituo vya mwisho vya HTTP
+- Huzinduliwa kama michakato tanzu na mteja
+- Huwasiliana kupitia mitiririko ya stdin/na stdout
+- Ni rahisi zaidi kutekeleza na kutafuta hitilafu zake
 
-## Zoho: Kuunda Server ya stdio
+## Zoezi: Kuunda Seva ya stdio
 
-Ili kuunda seva yetu, tunahitaji kuweka mambo mawili akilini:
+Ili kuunda seva yetu, tunahitaji kuzingatia mambo mawili:
 
-- Tunahitaji kutumia seva ya wavuti kufunua maeneo ya muunganisho na ujumbe.
-## Maabara: Kuunda seva rahisi ya MCP stdio
+- Mteja huzindua seva kama mchakato tanzu na huwasiliana nayo kupitia stdin/na stdout, kwa hiyo seva ya wavuti au vituo vya mwisho vya HTTP havihitajiki.
+- stdout imetengwa kwa ajili ya ujumbe wa JSON-RPC, kwa hiyo kumbukumbu zote lazima ziandikwe kwenye stderr.
 
-Katika maabara hii, tutaunda seva rahisi ya MCP kwa kutumia usafirishaji wa stdio unaopendekezwa. Seva hii itaonyesha zana ambazo wateja wanaweza kuitumia kwa kutumia Model Context Protocol ya kawaida.
+## Maabara: Kuunda seva rahisi ya MCP ya stdio
 
-### Mahitaji ya awali
+Katika maabara hii, unda seva ya ndani ya stdio yenye zana ambazo mteja wa MCP anaweza kuita.
 
-- Python 3.8 au baadaye
-- MCP Python SDK: `pip install mcp`
-- Uelewa wa msingi wa programu zisizo za kawaida (async)
+### Masharti ya Awali
 
-Tuanze kwa kuunda seva yetu ya kwanza ya MCP stdio:
+- Python 3.10 au toleo jipya zaidi
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- Uelewa wa msingi wa upangaji programu wa async
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+## Tofauti Muhimu na Mbinu ya SSE Iliyopitwa na Wakati
 
-# Sanidi uandikishaji wa kumbukumbu
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+Hapa, mbinu iliyopitwa na wakati inamaanisha usafirishaji wa zamani wa HTTP+SSE, wala si
+muundo wa majibu ya SSE unaotumiwa na Streamable HTTP.
 
-# Unda seva
-server = Server("example-stdio-server")
+**Usafirishaji wa stdio (Kiwango cha Sasa):**
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+- Muundo rahisi wa mchakato tanzu - mteja huzindua seva kama mchakato tanzu
+- Mawasiliano kupitia stdin/na stdout kwa kutumia ujumbe wa JSON-RPC
+- Hakuna haja ya kusanidi seva ya HTTP
+- Hakuna kisikilizaji cha mtandao kwa mchakato wa seva ya ndani
+- Utatuzi na uundaji rahisi zaidi
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
+**Usafirishaji wa HTTP+SSE** (umepitwa na wakati tangu
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-async def main():
-    # Tumia usafirishaji wa stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
+- Ulilazimisha seva ya HTTP yenye vituo vya mwisho vya SSE
+- Usanidi changamano zaidi wenye miundombinu ya seva ya wavuti
+- Mazingatio ya ziada ya usalama kwa vituo vya mwisho vya HTTP
+- Sasa umebadilishwa na Streamable HTTP kwa hali za matumizi ya wavuti
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Tofauti kuu na mbinu iliyobadilishwa ya SSE
-
-**Usafirishaji wa Stdio (Kiwango cha sasa):**
-- Mfano rahisi wa mchakato mdogo - mteja anazindua seva kama mchakato wa mtoto
-- Mawasiliano kupitia stdin/stdout kwa ujumbe wa JSON-RPC
-- Hakuna usanidi wa seva ya HTTP unaohitajika
-- Utendaji bora na usalama
-- Rahisi kutatua matatizo na kuendeleza
-
-**Usafirishaji wa SSE (Umeachwa rasmi kuanzia MCP 2025-06-18):**
-- Seva ya HTTP inayohitajika na maeneo ya SSE
-- Usanidi mgumu zaidi na miundombinu ya seva ya wavuti
-- Mambo ya ziada ya usalama kwa maeneo ya HTTP
-- Sasa imebadilishwa na Streamable HTTP kwa matukio yanayotegemea wavuti
-
-### Kuunda seva na usafirishaji wa stdio
+### Kuunda seva yenye usafirishaji wa stdio
 
 Ili kuunda seva yetu ya stdio, tunahitaji:
 
-1. **Leta maktaba zinazohitajika** - Tunahitaji vipengele vya seva ya MCP na usafirishaji wa stdio
-2. **Unda mfano wa seva** - Tambua seva na uwezo wake
-3. **Tambua zana** - Ongeza uwezo tunayotaka kufungua
-4. **Weka usafirishaji** - Sanidi mawasiliano ya stdio
-5. **Anzisha seva** - Anzisha seva na shughulikia ujumbe
+1. **Kuingiza maktaba zinazohitajika** - Tunahitaji vipengele vya seva ya MCP na usafirishaji wa stdio
+2. **Kuunda mfano wa seva** - Kufafanua seva pamoja na uwezo wake
+3. **Kufafanua zana** - Kuongeza utendakazi tunaotaka kufichua
+4. **Kusanidi usafirishaji** - Kusanidi mawasiliano ya stdio
+5. **Kuendesha seva** - Kuanzisha seva na kushughulikia ujumbe
 
-Tujenge hatua kwa hatua:
+Hebu tujenge hatua kwa hatua:
 
-### Hatua 1: Unda seva ya stdio ya msingi
+### Hatua ya 1: Kuunda seva ya msingi ya stdio
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Sanidi ufuatiliaji
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Tengeneza seva
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### Hatua 2: Ongeza zana zaidi
+### Hatua ya 2: Kuongeza zana zaidi
+
+Ongeza vitendaji hivi kwenye `server.py` kabla ya kizuizi cha `if __name__ == "__main__"`
+. Vinginevyo seva itaanza kabla havijasajiliwa.
 
 ```python
 @server.tool()
@@ -268,91 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### Hatua 3: Kuendesha seva
+### Hatua ya 3: Kuendesha seva
 
-Hifadhi msimbo kama `server.py` na uendeshe kutoka mstari wa amri:
+Hifadhi msimbo kama `server.py` na uiendeshe kutoka kwenye mstari wa amri:
 
 ```bash
 python server.py
 ```
 
-Seva itaanza na kusubiri ingizo kutoka stdin. Inawasiliana kwa kutumia ujumbe wa JSON-RPC kupitia usafirishaji wa stdio.
+Seva itaanza na kusubiri ingizo kutoka kwa stdin. Huwasiliana kwa kutumia ujumbe wa JSON-RPC kupitia usafirishaji wa stdio.
 
-### Hatua 4: Kupima na Inspector
+### Hatua ya 4: Kujaribu kwa kutumia Inspector
 
-Unaweza kupima seva yako kwa kutumia MCP Inspector:
+Unaweza kujaribu seva yako kwa kutumia MCP Inspector:
 
-1. Weka Inspector: `npx @modelcontextprotocol/inspector`
-2. Endesha Inspector na uelekeze katika seva yako
-3. Pima zana ulizozitengeneza
+1. Anzisha Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Chagua enzi ya itifaki ya **kisasa** na uunganishe kwenye seva yako
+3. Jaribu zana ulizounda
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Kutatua matatizo ya seva yako ya stdio
+## Kutafuta hitilafu katika seva yako ya stdio
 
 ### Kutumia MCP Inspector
 
-MCP Inspector ni zana muhimu kwa kutatua matatizo na kupima seva za MCP. Hivi ndivyo ya kutumia na seva yako ya stdio:
+MCP Inspector ni zana muhimu ya kutafuta hitilafu na kujaribu seva za MCP. Hivi ndivyo ya kuitumia na seva yako ya stdio:
 
-1. **Sakinisha Inspector**:
+1. **Endesha Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Endesha Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Chagua hali ya itifaki ya kisasa na uunganishe**, kisha ujaribu seva yako:
+   - Tazama uwezo wa seva
+   - Jaribu zana kwa kutumia vigezo tofauti
+   - Fuatilia ujumbe wa JSON-RPC
+   - Tafuta matatizo ya muunganisho
 
-3. **Pima seva yako**: Inspector hutoa kiolesura cha wavuti ambapo unaweza:
-   - Kuona uwezo wa seva
-   - Kupima zana kwa vigezo tofauti
-   - Kufuatilia ujumbe za JSON-RPC
-   - Kutatua matatizo ya muunganisho
+Ikiwa sajili yako ya npm haitoi Inspector 2.18.0, angalia
+[mbadala wa kuunda kutoka chanzo kwa CLI](../13-mcp-inspector/README.md#installation).
 
 ### Kutumia VS Code
 
-Pia unaweza kutatua matatizo ya seva yako ya MCP moja kwa moja katika VS Code:
+Inspector huzindua mchakato wake wa seva. Uzinduzi tofauti wa utatuzi wa VS Code
+huanzisha mchakato mwingine, kwa hiyo sehemu za kusimamisha utekelezaji hazitaona seva ya
+Inspector. Tumia kumbukumbu za stderr au ambatisha kitatuzi kwenye mchakato ulioanzishwa na
+mteja.
 
-1. Unda usanidi wa kuanzisha katika `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Vidokezo vya kawaida vya kutafuta hitilafu
 
-2. Weka pointi za kukomesha (breakpoints) kwenye msimbo wako wa seva
-3. Endesha debug na upime kwa Inspector
-
-### Vidokezo vya kawaida vya kutatua matatizo
-
-- Tumia `stderr` kwa kuingiza habari - usiandike `stdout` kama ni kwa ujumbe wa MCP pekee
-- Hakikisha ujumbe wote wa JSON-RPC umegawanywa kwa mistari mipya
-- Pima na zana rahisi kwanza kabla ya kuongeza uwezo mgumu
+- Tumia `stderr` kwa uwekaji wa kumbukumbu - usiandike kamwe kwenye `stdout` kwa kuwa imetengwa kwa ajili ya ujumbe wa MCP
+- Hakikisha ujumbe wote wa JSON-RPC umetenganishwa kwa mistari mipya
+- Jaribu kwanza kwa zana rahisi kabla ya kuongeza utendakazi changamano
 - Tumia Inspector kuthibitisha miundo ya ujumbe
 
-## Kutumia seva yako ya stdio katika VS Code
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
+## Unganisha seva yako ya stdio na Claude Desktop
 
-Mara tu baada ya kujenga seva yako ya stdio ya MCP, unaweza kuisanifisha na VS Code kuitumia na Claude au wateja wengine wanaounga mkono MCP.
+Baada ya kuunda seva yako ya MCP ya stdio, unaweza kuiunganisha na Claude Desktop
+kama seva pangishi tofauti ikiwa mteja wake wa MCP unaunga mkono toleo la itifaki la seva.
+Kwa VS Code yenye Copilot, fuata
+[somo la VS Code](../04-vscode/README.md) badala yake.
 
 ### Usanidi
 
-1. **Tengeneza faili la usanidi la MCP** kwenye `%APPDATA%\Claude\claude_desktop_config.json` (Windows) au `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Ongeza ingizo la seva ya MCP** kwenye `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) au `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Unda faili ikiwa haipo, na uhifadhi ingizo zilizopo.
+   Badilisha njia ya mfano iwe njia kamili ya seva yako:
 
    ```json
    {
@@ -365,81 +271,59 @@ Mara tu baada ya kujenga seva yako ya stdio ya MCP, unaweza kuisanifisha na VS C
    }
    ```
 
-2. **Anzisha upya Claude**: Funga na ufungue tena Claude ili kupakia usanidi mpya wa seva.
+   Weka `command` iwe kitekelezi cha Python katika mazingira ambamo
+   ulisakinisha vitegemezi vya seva. Tumia alama za kurudi nyuma zilizoepushwa katika njia za Windows
+   kama `\\` katika JSON.
 
-3. **Jaribu muunganisho**: Anza mazungumzo na Claude na jaribu kutumia zana za seva yako:
-   - "Je, unaweza kunikabidhi kwa kutumia chombo cha salamu?"
+2. **Washa upya Claude**: Funga na ufungue tena Claude ili kupakia usanidi mpya wa seva.
+
+3. **Jaribu muunganisho**: Anzisha mazungumzo na Claude na ujaribu kutumia zana za seva yako:
+   - "Je, unaweza kunisalimu kwa kutumia zana ya salamu?"
    - "Hesabu jumla ya 15 na 27"
-   - "Nini taarifa za seva?"
+   - "Taarifa za seva ni zipi?"
 
-### Mfano wa seva ya stdio kwa TypeScript
+### Mfano wa seva ya TypeScript ya stdio
 
-Hapa kuna mfano kamili wa TypeScript kwa rejeleo:
+Suluhisho la [TypeScript](solution/typescript/README.md) lililowekwa kwenye hifadhi hutekeleza zana hizi nne. Sehemu yake kamili ya kuanzia ni:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Ongeza zana
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### Mfano wa seva ya stdio ya .NET
+### Mfano wa seva ya .NET ya stdio
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -449,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -477,123 +363,113 @@ public class Tools
 
 ## Muhtasari
 
-Katika somo hili lililosasishwa, ulijifunza jinsi ya:
+Katika somo hili lililosasishwa, umejifunza jinsi ya:
 
-- Kujenga seva za MCP ukitumia **usafirishaji wa stdio** wa sasa (njia inayopendekezwa)
-- Kuelewa kwa nini usafirishaji wa SSE ulisitishwa kwa faida ya stdio na Streamable HTTP
-- Kutengeneza zana zinazoweza kuitwa na wateja wa MCP
-- Kuchanganua seva yako kwa kutumia MCP Inspector
+- Kuunda seva za ndani za MCP kwa kutumia usafirishaji wa sasa wa **stdio**
+- Kutofautisha usafirishaji wa HTTP+SSE uliopitwa na wakati na stdio na Streamable HTTP
+- Kuunda zana zinazoweza kuitwa na wateja wa MCP
+- Kutafuta hitilafu kwenye seva yako kwa kutumia MCP Inspector
 - Kuunganisha seva yako ya stdio na VS Code na Claude
 
-Usafirishaji wa stdio hutoa njia rahisi zaidi, salama zaidi, na yenye utendaji bora ya kujenga seva za MCP ikilinganishwa na njia ya SSE iliyokataliwa. Ni usafirishaji unaopendekezwa kwa utekelezaji mwingi wa seva za MCP kutoka kwa vipimo vya 2025-06-18.
+stdio huepusha kufungua kisikilizaji cha HTTP kwa mchakato tanzu wa ndani. Hii
+haibadilishi uidhinishaji, usanifu salama wa zana, au usafirishaji wa kisasa wa HTTP kwa
+upelekaji wa mbali.
 
 
-### .NET
+## Zoezi: Kujaribu seva yako ya stdio
 
-1. Hebu kwanza tutengeneze baadhi ya zana, kwa hili tutaunda faili *Tools.cs* yenye maudhui ifuatayo:
+Kwa kuwa sasa umeunda seva yako ya stdio, hebu tuijaribu ili kuhakikisha inafanya kazi ipasavyo.
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### Masharti ya Awali
 
-## Mazoezi: Kupima seva yako ya stdio
+1. Hakikisha Node.js na npm zinapatikana kwa Inspector 2.18.0.
+2. Hifadhi msimbo wa seva yako kama `server.py`.
 
-Sasa umejenga seva yako ya stdio, hebu tuipime kuhakikisha inafanya kazi kwa usahihi.
+### Kujaribu kwa kutumia Inspector
 
-### Mambo ya Kuandaa
-
-1. Hakikisha umeweka MCP Inspector:
+1. **Anzisha Inspector pamoja na seva yako**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. Msimbo wa seva yako unapaswa kuhifadhiwa (kwa mfano, kama `server.py`)
-
-### Kupima kwa Inspector
-
-1. **Anzisha Inspector na seva yako**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
-
-2. **Fungua kiolesura cha wavuti**: Inspector itafungua dirisha la kivinjari linaloonyesha uwezo wa seva yako.
+2. **Fungua kiolesura cha wavuti**, chagua hali ya itifaki ya kisasa, kisha uunganishe.
 
 3. **Jaribu zana**: 
-   - Jaribu chombo cha `get_greeting` na majina tofauti
-   - Jaribu chombo cha `calculate_sum` na nambari mbalimbali
-   - Piga chombo cha `get_server_info` kuona metadata ya seva
+   - Jaribu zana ya `get_greeting` kwa majina tofauti
+   - Jaribu zana ya `calculate_sum` kwa nambari mbalimbali
+   - Ite zana ya `get_server_info` ili kuona metadata ya seva
 
-4. **Fuatilia mawasiliano**: Inspector inaonyesha ujumbe za JSON-RPC zinazoambukizana kati ya mteja na seva.
+4. **Fuatilia mawasiliano**: Inspector huonyesha ujumbe wa JSON-RPC unaobadilishana kati ya mteja na seva.
 
-### Kile unachopaswa kuona
+### Unachopaswa kuona
 
-Unapoanzisha seva yako kwa usahihi, unapaswa kuona:
-- Uwezo wa seva ulioorodheshwa katika Inspector
-- Zana zinazopatikana kwa majaribio
-- Kubadilishana ujumbe wa JSON-RPC kufanikiwa
-- Majibu ya zana yanaonyeshwa kwenye kiolesura
+Seva yako inapoanza ipasavyo, unapaswa kuona:
+- Uwezo wa seva umeorodheshwa katika Inspector
+- Zana zinazopatikana za kujaribu
+- Mabadilishano ya ujumbe wa JSON-RPC yaliyofaulu
+- Majibu ya zana yakionyeshwa kwenye kiolesura
 
-### Matatizo ya kawaida na suluhisho
+### Matatizo ya Kawaida na Suluhisho
 
 **Seva haianzi:**
-- Hakikisha utegemezi wote umewekwa: `pip install mcp`
-- Hakiki syntax na usanidi wa Python
-- Tafuta ujumbe za makosa kwenye konsole
+- Hakikisha vitegemezi vyote vimesakinishwa: `pip install "mcp[cli]>=2.3.0,<3"`
+- Thibitisha sintaksia na ujongezaji wa Python
+- Tafuta ujumbe wa hitilafu kwenye koni
 
 **Zana hazionekani:**
-- Hakikisha decorators `@server.tool()` zipo
-- Hakiki kuwa kazi za zana zimetangazwa kabla ya `main()`
-- Hakikisha seva imesanifiwa vizuri
+- Hakikisha mapambo ya msimbo ya `@server.tool()` yapo
+- Hakikisha vitendaji vya zana vimefafanuliwa kabla ya `main()`
+- Thibitisha kuwa seva imesanidiwa ipasavyo
 
 **Matatizo ya muunganisho:**
-- Hakikisha seva inatumia usafirishaji wa stdio kwa usahihi
-- Hakiki kuwa hakuna michakato mingine inayoingilia
-- Hakiki sintaksia ya amri ya Inspector
+- Hakikisha seva inatumia usafirishaji wa stdio ipasavyo
+- Hakikisha hakuna michakato mingine inayoingilia
+- Thibitisha sintaksia ya amri ya Inspector
 
-## Kazi ya Nyumbani
+## Kazi
 
-Jaribu kujenga seva yako yenye uwezo zaidi. Angalia [ukurasa huu](https://api.chucknorris.io/) kwa mfano, kuongeza chombo kinachopiga API. Uamuzi ni wako juu ya jinsi seva inavyotakiwa kuonekana. Furahia :)
+Ongeza zana ya ndani kwenye seva yako na uijaribu kwa ingizo kadhaa. Ukiamua
+kuita API ya nje, epuka kutuma data nyeti na ichukulie
+majibu yake kuwa yasiyoaminika.
 ## Suluhisho
 
-[Suluhisho](./solution/README.md) Hapa kuna suluhisho linalowezekana na msimbo unaofanya kazi.
+[Suluhisho](./solution/README.md) Hili hapa suluhisho linalowezekana lenye msimbo unaofanya kazi.
 
-## Mambo Muhimu Kujifunza
+## Mambo Muhimu ya Kukumbuka
 
-Mambo muhimu ya kujifunza kutoka sura hii ni yafuatayo:
+Mambo muhimu ya kukumbuka kutoka kwenye sura hii ni haya:
 
-- Usafirishaji wa stdio ni mbinu inayopendekezwa kwa seva za MCP za ndani.
-- Usafirishaji wa stdio unaruhusu mawasiliano bora baina ya seva za MCP na wateja kwa kutumia mito ya kawaida ya kuingiza na kutoa taarifa.
-- Unaweza kutumia Inspector na Visual Studio Code moja kwa moja kwa seva za stdio, kufanya uchunguzi na kuunganisha kuwa rahisi.
+- Usafirishaji wa stdio ndiyo njia inayopendekezwa kwa seva za ndani za MCP.
+- Usafirishaji wa stdio huwezesha mawasiliano rahisi kati ya seva na wateja wa MCP kwa kutumia mitiririko ya kawaida ya ingizo na matokeo.
+- Unaweza kutumia Inspector na Visual Studio Code kutumia seva za stdio moja kwa moja, hivyo kurahisisha utatuzi na ujumuishaji.
 
-## Sampuli 
+## Kagua uelewa wako
 
-- [Kalkuleta ya Java](../samples/java/calculator/README.md)
-- [Kalkuleta ya .Net](../../../../03-GettingStarted/samples/csharp)
-- [Kalkuleta ya JavaScript](../samples/javascript/README.md)
-- [Kalkuleta ya TypeScript](../samples/typescript/README.md)
-- [Kalkuleta ya Python](../../../../03-GettingStarted/samples/python) 
+Seva ya stdio inapaswa kuandika kumbukumbu za uchunguzi wapi? Tumia stderr; stdout hubeba
+ujumbe wa MCP kwenda kwa mteja.
 
-## Rasilimali Zaidi
+## Mifano 
 
-- [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [Kikokotoo cha Java](../samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kikokotoo cha JavaScript](../samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](../samples/typescript/README.md)
+- [Kikokotoo cha Python](../../../../03-GettingStarted/samples/python) 
 
 ## Kinachofuata
 
-## Hatua Zifuatazo
+Kwa kuwa sasa umejifunza jinsi ya kuunda seva za MCP kwa usafirishaji wa stdio, unaweza kuchunguza mada za kina zaidi:
 
-Sasa unajua jinsi ya kujenga seva za MCP kwa usafirishaji wa stdio, unaweza kuchunguza mada za hali ya juu zaidi:
+- **Inayofuata**: [Utiririshaji wa HTTP kwa MCP (Streamable HTTP)](../06-http-streaming/README.md) - Jifunze kuhusu utaratibu mwingine wa usafirishaji unaoungwa mkono kwa seva za mbali
+- **Ya Kina**: [Mbinu Bora za Usalama wa MCP](../../02-Security/README.md) - Tekeleza usalama katika seva zako za MCP
+- **Uzalishaji**: [Mikakati ya Upelekaji](../09-deployment/README.md) - Peleka seva zako kwa matumizi ya uzalishaji
 
-- **Ifuatayo**: [Utoaji wa HTTP na MCP (Streamable HTTP)](../06-http-streaming/README.md) - Jifunze kuhusu njia nyingine ya usafirishaji inayounga mkono seva za mbali
-- **Ya Juu zaidi**: [Mbinu Bora za Usalama wa MCP](../../02-Security/README.md) - Tekeleza usalama katika seva zako za MCP
-- **Uzalishaji**: [Mikakati ya Usambazaji](../09-deployment/README.md) - Sambaza seva zako kwa matumizi ya uzalishaji
+## Nyenzo za Ziada
 
-## Rasilimali Zaidi
-
-- [Maelezo ya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Maelezo ya sasa
-- [Nyaraka za SDK ya MCP](https://github.com/modelcontextprotocol/sdk) - Marejeleo ya SDK kwa lugha zote
-- [Mifano ya Jamii](../../06-CommunityContributions/README.md) - Mifano zaidi ya seva kutoka kwa jamii
+- [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Specification ya sasa
+- [Nyaraka za MCP SDK](https://github.com/modelcontextprotocol) - Marejeo ya SDK kwa lugha zote
+- [Mifano ya Jumuiya](../../06-CommunityContributions/README.md) - Mifano zaidi ya seva kutoka kwa jumuiya
 
 ---
 

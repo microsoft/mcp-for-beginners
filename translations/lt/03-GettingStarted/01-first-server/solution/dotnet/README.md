@@ -1,4 +1,20 @@
-# Paleisti šį pavyzdį
+# Pirmasis .NET serveris
+
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) su oficialiu C# SDK 2.4.1.
+
+Paleiskite vietinį .NET serverį, kuriame pateikiamas sudėties įrankis.
+
+## Ko išmoksite
+
+Paleisti serverį per stdio ir patikrinti jo įrankį.
+
+## Būtinosios sąlygos
+
+Naudokite [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (vykdymo aplinką 10.0.15). Jei norite naudoti Inspector 2.18.0, įdiekite [Node.js 26.14.0 LTS](https://nodejs.org/).
+Toliau pateiktas komandas vykdykite iš šio katalogo.
+Peržiūrėkite [pirmosios serverio pamoką](../../README.md).
+
+SDK pasirūpina `server/discover`kiekvienos užklausos versijos ir galimybių metaduomenimis bei `resultType` laukais. Automatiniame teste nustatyta protokolo versija, kad nebūtų tyliai grįžtama prie senesnio susitarimo.
 
 ## -1- Įdiekite priklausomybes
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Paleiskite pavyzdį
+## -2- Paleiskite pavyzdį
 
 ```bash
 dotnet run
 ```
 
-## -4- Išbandykite pavyzdį
+Serveris naudoja stdio transportą: jis laukia kliento stdin įvestyje, o žurnalo pranešimus siunčia į stderr. Paspauskite `Ctrl+C` norėdami jį sustabdyti.
 
-Kai serveris veikia viename terminale, atidarykite kitą terminalą ir paleiskite šią komandą:
+## -3- Išbandykite pavyzdį
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector paleidžia atskirą serverio kopiją, todėl nereikia palikti veikiančio serverio, kurį paleidote atlikdami 2 veiksmą. Vykdykite šią komandą:
+
+Pirmiausia sukurkite vykdomąjį failą, o tada paleiskite sukompiliuotą serverį, kad paketų atkūrimo ar kompiliavimo išvestis netrukdytų protokolui:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Tai turėtų paleisti interneto serverį su vizualine sąsaja, leidžiančia išbandyti pavyzdį.
+Turėtų pasileisti žiniatinklio serveris su vaizdine sąsaja, leidžiančia išbandyti pavyzdį.
 
-Kai serveris prisijungia:
-
-- pabandykite išvardyti įrankius ir paleisti `add`, su argumentais 2 ir 4, turėtumėte matyti rezultatą 6.
-- eikite į resursus ir resursų šabloną, iškvieskite "greeting", įveskite vardą ir turėtumėte matyti pasisveikinimą su jūsų pateiktu vardu.
+Prisijungus serveriui, pabandykite išvardyti įrankius ir paleiskite `add`su argumentais 2 ir 4 – rezultate turėtumėte matyti `Sum 6` .
 
 ### Testavimas CLI režimu
 
-Galite paleisti tiesiogiai CLI režimu, vykdydami šią komandą:
+Galite jį paleisti tiesiogiai CLI režimu, vykdydami šią komandą:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Tai išvardins visus įrankius, prieinamus serveryje. Turėtumėte matyti šį rezultatą:
+Sąraše turėtų būti `add` ir jo sveikųjų skaičių argumentai `a` bei `b`. Išsamiuose
+atsakymuose yra protokolo laukų, tokių kaip `resultType`, `ttlMs`ir
+`cacheScope`. Serverio žurnalai taip pat gali būti rodomi stderr sraute.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+> [!NOTE]
+> C# metodas iškviečiamas `Add`, tačiau MCP C# SDK įrankių pavadinimus pateikia snake_case, todėl įrankis vadinamas `add`.
 
 Norėdami iškviesti įrankį, įveskite:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Turėtumėte matyti šį rezultatą:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Įrankio rezultate turėtų būti `Sum 3`.
 
 > [!TIP]
-> Paprastai daug greičiau paleisti inspektorių CLI režimu nei naršyklėje.
-> Daugiau apie inspektorių skaitykite [čia](https://github.com/modelcontextprotocol/inspector).
+> Daugiau informacijos apie [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Automatinis protokolo testas
+
+Turėdami visą saugyklos kloną, vadovaukitės [.NET testavimo instrukcijomis](../../../tests/dotnet/README.md). Jomis sukuriamas šis serveris ir patikrinamas jo aptikimas, įrankių sąrašas, `add`ir nepalaikomos protokolo versijos atmetimas.
+
+Jei jūsų npm registre nėra nurodytos Inspector laidos, susietose
+testavimo instrukcijose paaiškinama, kaip ją sukurti iš pradinio kodo. Palikite
+`--protocol-era modern` kad nebūtų naudojama senoji numatytoji CLI reikšmė.
+
+## Trikčių šalinimas
+
+Jei Inspector nepavyksta paleisti serverio, patikrinkite, ar `dotnet build` buvo atliktas ir
+sukompiliuotas DLL failas yra anksčiau nurodytame kelyje.
+
+## Pasitikrinkite, ar supratote
+
+Kodėl prieš paleidžiant Inspector reikia sukurti vykdomąjį failą? Paleidus sukompiliuotą serverį, išvengiama
+kompiliavimo išvesties įrašymo į stdio protokolo srautą.
+
+## Santrauka
+
+Inspector paleidžia serverį ir per stdio iškviečia jo sudėties įrankį.
+
+## Kas toliau
+
+Tęskite nuo temos [pirmojo kliento](../../../02-client/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

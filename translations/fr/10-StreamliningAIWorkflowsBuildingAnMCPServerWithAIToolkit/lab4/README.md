@@ -16,11 +16,11 @@ et provisionnement cloud.
 
 ## Prérequis
 
-Terminez les [Labs 1 à 3](../README.md#learning-path). Installez CPython **3.13.17**
-et Git. Le lancement réel de l'éditeur nécessite également VS Code ou VS Code
-Insiders et l'approbation explicite de l'opérateur. Le débogage utilise debugpy
-**1.8.22** et [Inspector **2.17.0**](../inspector/README.md), en option.
-Aucun abonnement à un modèle n'est requis pour les tests.
+Terminez [TP 1 à 3](../README.md#learning-path). Installez CPython **3.13.17**
+et Git. Le lancement effectif de l’éditeur nécessite également VS Code ou VS Code
+Insiders et l’approbation explicite de l’opérateur. Le débogage utilise debugpy en option
+**1.8.22** et [Inspector **2.18.0**](../inspector/README.md).
+Aucun abonnement à un modèle n’est nécessaire pour les tests.
 
 ## Concevoir les outils
 

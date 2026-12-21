@@ -1,192 +1,246 @@
-# Egy szerver használata az AI Toolkit kiterjesztésből a Visual Studio Code-ban  
+# Szerver használata a Microsoft Foundry Toolkit for Visual Studio Code-dal
 
-Amikor AI ügynököt építesz, nem csak az okos válaszok generálásáról van szó; az is fontos, hogy az ügynök képes legyen cselekedni. Erre szolgál a Model Context Protocol (MCP). Az MCP megkönnyíti, hogy az ügynökök következetes módon férjenek hozzá külső eszközökhöz és szolgáltatásokhoz. Olyan, mintha az ügynöködet egy valóban használható szerszámosláda csatlakoztatnád.  
+Ez a lecke a következőre épül: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tegyük fel, hogy egy ügynököt csatlakoztatsz a kalkulátor MCP szerveredhez. Hirtelen az ügynököd képes matematikai műveleteket végrehajtani egyszerűen azáltal, hogy kap egy promptot, például „Mennyi 47 szor 89?” — nem kell logikát beépíteni vagy egyedi API-kat készíteni.  
+**Szint:** Kezdő; opcionális. **Becsült idő:** 45–90 perc, a
+beállítás nélkül. **Előfeltétel:** [Az első szervered](../01-first-server/README.md).
 
-## Áttekintés  
+**Opcionális útvonal:** Kezdd azzal, hogy [létrehozod az első szerveredet](../01-first-server/README.md);
+majd térj vissza [a tanulási útvonalhoz](../README.md#your-learning-path).
 
-Ez a lecke bemutatja, hogyan lehet egy kalkulátor MCP szervert csatlakoztatni egy ügynökhöz az [AI Toolkit](https://aka.ms/AIToolkit) kiterjesztéssel a Visual Studio Code-ban, lehetővé téve az ügynök számára matematikai műveletek, például összeadás, kivonás, szorzás és osztás elvégzését természetes nyelven keresztül.  
+Amikor AI-ügynököt építesz, nem csak az intelligens válaszok generálásáról van szó; arról is gondoskodnod kell, hogy az ügynök cselekedni is tudjon. Ebben segít a Model Context Protocol ((MCP),) amely egyszerűvé teszi az ügynökök számára a külső eszközök és szolgáltatások egységes módon történő elérését. Képzeld el úgy, mintha az ügynöködet egy olyan eszköztárhoz csatlakoztatnád, amelyet *valóban* használhat.
+Ez csak egy hasonlat, nem a Microsoft Foundry Toolbox terméke; lásd:
+[Toolkit, Toolbox és bridge összehasonlítása](#toolkit-vs-toolbox-vs-bridge).
 
-Az AI Toolkit egy hatékony Visual Studio Code kiterjesztés, amely egyszerűsíti az ügynökfejlesztést. AI mérnökök könnyedén építhetnek AI alkalmazásokat generatív AI modellek fejlesztésével és tesztelésével — helyileg vagy felhőben. A kiterjesztés a legtöbb ma elérhető jelentős generatív modellt támogatja.  
+Tegyük fel, hogy az ügynöködet csatlakoztatod a számológép MCP-szerveredhez. Ekkor az ügynököd már matematikai műveleteket is végezhet, ha például azt a kérést kapja: „Mennyi 47-szer 89?” — nincs szükség a logika beégetésére vagy egyedi API-k létrehozására.
 
-*Megjegyzés*: Az AI Toolkit jelenleg a Python-t és a TypeScript-et támogatja.  
+## Áttekintés
 
-## Tanulási célok  
+Ez a lecke bemutatja, hogyan csatlakoztathatsz egy számológép MCP-szervert egy ügynökhöz a következővel:
+[Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit),
+így az ügynök természetes nyelven megadott kérések alapján matematikai műveleteket végezhet.
 
-E lecke végére képes leszel:  
+A Microsoft Foundry Toolkit egyszerűbbé teszi a generatív
+AI-alkalmazások fejlesztését és tesztelését helyben futó és felhőben üzemeltetett modellekkel.
 
-- MCP szerver fogyasztása az AI Toolkit-en keresztül.  
-- Ügynök konfiguráció létrehozása az MCP szerver által biztosított eszközök felfedezéséhez és használatához.  
-- MCP eszközök használata természetes nyelven keresztül.  
+*Megjegyzés*: A Toolkit jelenleg Python- és TypeScript MCP-sablonokat támogat.
 
-## Megközelítés  
+## Toolkit, Toolbox és bridge összehasonlítása
 
-Itt van, hogyan kell ezt nagy vonalakban megközelíteni:  
+A három hasonló név három különböző dolgot jelent
+([a fogalomtárban](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- Ügynök létrehozása és a rendszer promptjának definiálása.  
-- MCP szerver létrehozása kalkulátor eszközökkel.  
-- Az Agent Builder csatlakoztatása az MCP szerverhez.  
-- Az ügynök eszközfelhívásának tesztelése természetes nyelv használatával.  
+| Név | Mi ez? | Mikor használd? | További információ |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | A Visual Studio Code bővítménye, amelyet ebben a leckében használunk | Ügynököket és MCP-szervereket fejlesztesz a szerkesztődben | [A Toolkit áttekintése](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Felügyelt MCP-végpont egy Foundry-projektben, amely számos eszközt támogat: MCP-szervereket, OpenAPI-t, A2A-t, webes keresést és egyebeket | Több ügynöknek van szüksége egy közös, szabályozott végpontra; Azure szükséges hozzá (fizetős erőforrások) | [A Toolbox áttekintése](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | A kurzus egyik mintája: a gazdakódod függvényeszközökként kínál MCP-eszközöket egy Foundry-ügynöknek | Azt szeretnéd, hogy a kódod hagyja jóvá és futtassa az egyes hívásokat | [5.13. lecke](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) és [függvényhívás](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
 
-Nagyszerű, most hogy értjük a folyamatot, konfiguráljuk az AI ügynököt, hogy MCP-n keresztül külső eszközöket használhasson, ezáltal kibővítve képességeit!  
+A Toolkit képes kezdőkódot létrehozni egy toolboxhoz. A Toolbox olyan eszköze, amelynél a
+`require_approval=always` nem blokkol `tools/call`beállítás van megadva, ezért az ügynök kódjának
+[előbb meg kell kérdeznie a felhasználót](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
 
-## Előfeltételek  
+> **Protokollal kapcsolatos megjegyzés:** A Toolbox MCP 2026-07-28-kompatibilitását nem
+> teszteltük; ez a kurzus nem állítja, hogy kompatibilis. Kövesd nyomon itt:
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
-- [Visual Studio Code](https://code.visualstudio.com/)  
-- [AI Toolkit a Visual Studio Code-hoz](https://aka.ms/AIToolkit)  
+## Tanulási célok
 
-## Gyakorlat: Egy szerver használata  
+A lecke végére képes leszel:
 
-> [!WARNING]  
-> Megjegyzés macOS felhasználóknak. Jelenleg egy olyan probléma vizsgálata folyik, amely érinti a függőség telepítést macOS-en. Emiatt macOS felhasználók jelenleg nem tudják befejezni ezt az oktatóanyagot. Amint elérhető javítás, frissítjük az útmutatót. Köszönjük türelmüket és megértésüket!  
+- MCP-szerver használatára a Microsoft Foundry Toolkit segítségével.
+- Ügynökkonfiguráció beállítására, hogy az felderítse és használja az MCP-szerver által biztosított eszközöket.
+- MCP-eszközök természetes nyelven történő használatára.
 
-Ebben a gyakorlatban egy AI ügynököt építesz, futtatsz és fejlesztesz MCP szerver eszközeivel a Visual Studio Code-ban az AI Toolkit segítségével.  
+## Megközelítés
 
-### -0- Előkészület, add hozzá az OpenAI GPT-4o modellt a Saját Modellekhez  
+Nagy vonalakban a következőképpen járunk el:
 
-A gyakorlat a **GPT-4o** modellt használja. A modellt hozzá kell adni a **Saját Modellek** listához az ügynök létrehozása előtt.  
+- Létrehozunk egy ügynököt, és megadjuk a rendszerpromptját.
+- Létrehozunk egy számológépeszközöket kínáló MCP-szervert.
+- Összekapcsoljuk az Agent Buildert az MCP-szerverrel.
+- Természetes nyelven teszteljük az ügynök eszközhívásait.
 
-![Képernyőkép egy modellválasztó felületről a Visual Studio Code AI Toolkit kiterjesztésében. A címsorban „Find the right model for your AI Solution” szerepel, alatta egy alcím, amely arra ösztönzi a felhasználókat, hogy fedezzenek fel, teszteljenek és telepítsenek AI modelleket. Alatta, a “Popular Models” (népszerű modellek) alatt hat modell kártya látható: DeepSeek-R1 (GitHub-hostolt), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Kicsi, Gyors), és DeepSeek-R1 (Ollama-hostolt). Minden kártyán van lehetőség „Add” (Hozzáadás) vagy „Try in Playground” (Próbáld ki a játéktéren) kiválasztására](../../../../translated_images/hu/aitk-model-catalog.2acd38953bb9c119.webp)  
+Most, hogy áttekintettük a folyamatot, állítsunk be egy AI-ügynököt, amely az MCP-n keresztül külső eszközöket használva bővíti a képességeit!!
 
-1. Nyisd meg az **AI Toolkit** kiterjesztést az **Activity Bar**-ról.  
-1. A **Katalógus** szekcióban válaszd ki a **Modelleket**, hogy megnyisd a **Modell katalógust**. A modellek kiválasztása új szerkesztőfülön nyitja meg a katalógust.  
-1. Írd be a **OpenAI GPT-4o**-t a keresősávba a **Modell katalógusban**.  
-1. Kattints a **+ Hozzáadás** gombra, hogy a modellt a **Saját Modellek** listához add. Győződj meg arról, hogy a GitHub által hostolt modellt választottad.  
-1. Az **Activity Bar**-on ellenőrizd, hogy az **OpenAI GPT-4o** modell megjelenik a listában.  
+## Előfeltételek
 
-### -1- Ügynök létrehozása  
+- [Visual Studio Code](https://code.visualstudio.com/)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 és egy Microsoft Foundry-projekt modelltelepítéssel.
+  A modellkérések díjkötelesek lehetnek.
 
-Az **Agent (Prompt) Builder** lehetővé teszi, hogy saját AI alapú ügynököket hozz létre és testre szabj. Ebben a részben létrehozol egy új ügynököt és hozzárendelsz egy modellt a beszélgetéshez.  
+## Gyakorlat: Szerver használata
 
-![Képernyőkép a „Calculator Agent” felépítő felületéről az AI Toolkit kiterjesztésben Visual Studio Code-hoz. Bal oldali panelen az „OpenAI GPT-4o (via GitHub)” modell van kiválasztva. A rendszer prompt így szól: „Ön egy egyetemi matematikaprofesszor,” a felhasználói prompt: „Magyarázza el nekem a Fourier-egyenletet egyszerű szavakkal.” További opciók: gombok eszközök hozzáadásához, MCP szerver engedélyezése, strukturált kimenet választása. Alul kék „Futtatás” gomb látható. Jobb oldali panelen az „Indulás mintákkal” alatt három példa agent látható: Webfejlesztő (MCP szerverrel, másodikos egyszerűsítővel, álomfejtővel, rövid leírásokkal a funkcióikról).](../../../../translated_images/hu/aitk-agent-builder.901e3a2960c3e477.webp)  
+Ebben a gyakorlatban egy ügynököt építesz, futtatsz és bővítesz az alábbi eszközökkel:
+egy MCP-szerver a Visual Studio Code-ban, a Microsoft Foundry Toolkit segítségével.
 
-1. Nyisd meg az **AI Toolkit** kiterjesztést az **Activity Bar**-ról.  
-1. A **Tools** (eszközök) részben válaszd az **Agent (Prompt) Builder** opciót. Ez új szerkesztőfülön nyitja meg az ügynök felépítőt.  
-1. Kattints a **+ Új Ügynök** gombra. A kiterjesztés elindít egy telepítő varázslót a **Command Palette**-en keresztül.  
-1. Írd be a nevet: **Calculator Agent** és nyomj Entert.  
-1. Az **Agent (Prompt) Builder**-ben a **Modell** mezőnél válaszd az **OpenAI GPT-4o (via GitHub)** modellt.  
+### -0. lépés: Microsoft Foundry GPT-5.1-telepítés hozzáadása
 
-### -2- Rendszer prompt létrehozása az ügynöknek  
+Hozz létre egy Microsoft Foundry-erőforrást, telepítsd a **GPT-5.1**, modellt, majd add hozzá a telepítést
+a **My Models**. listához. A telepítés kiválasztásakor tekintsd át a
+[modellek kivezetési ütemtervét](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+.
 
-Az ügynök vázlat elkészítése után itt az ideje meghatározni a személyiségét és célját. Ebben a részben a **Generate system prompt** funkciót használod annak leírására, hogy az ügynök mit várjunk el — jelen esetben egy kalkulátor ügynököt — és a modell automatikusan megírja a rendszer promptot.  
+1. Nyisd meg a **Microsoft Foundry Toolkitet** a **tevékenységsávból**.
+1. A **Katalógus** részben válaszd ki a **Modellek** elemet a **modellkatalógus**. megnyitásához. A **Modellek** kiválasztásával megnyílik a **modellkatalógus** egy új szerkesztőlapfülön.
+1. Csatlakoztasd a Microsoft Foundry-projektedet, és válaszd ki a **GPT-5.1** telepítést.
+1. Kattints a **+ Hozzáadás** gombra a telepítés hozzáadásához a **My Models** listához.
+1. A **tevékenységsávon**, ellenőrizd, hogy a telepítés megjelenik-e a listában.
 
-![Képernyőkép a „Calculator Agent” felületről a Visual Studio Code AI Toolkitjében egy modális ablak nyitva „Prompt generálása” címmel. Az ablak arról tájékoztat, hogy egy prompt sablon generálható alapadatok megadásával, valamint egy szövegdoboz látható a mintaszöveggel: „Ön egy segítőkész és hatékony matematikai asszisztens. Amikor egyszerű aritmetikai problémát kap, helyes eredménnyel válaszol.” Az ablak alatt „Bezárás” és „Generálás” gombok láthatók. Háttérben részben látható az ügynök konfigurációja, beleértve a kiválasztott modellt: „OpenAI GPT-4o (via GitHub)” és mezők a rendszer- és felhasználói promptokhoz.](../../../../translated_images/hu/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)  
+### -1. lépés: Ügynök létrehozása
 
-1. A **Prompts** részben kattints a **Generate system prompt** gombra. Ez a gomb megnyit egy prompt építőt, amely AI segítséggel generálja az ügynök rendszer promptját.  
-1. A **Generate a prompt** ablakban írd be a következőt: `Ön egy segítőkész és hatékony matematikai asszisztens. Amikor egyszerű aritmetikai problémát kap, helyes eredménnyel válaszol.`  
-1. Kattints a **Generate** gombra. A képernyő jobb alsó sarkában értesítés jelenik meg, amely jelzi, hogy a rendszer prompt generálása folyamatban van. Amint befejeződik, a prompt megjelenik az **Agent (Prompt) Builder** **Rendszer prompt** mezőjében.  
-1. Ellenőrizd a **Rendszer promptot**, és szükség esetén módosítsd.  
+Az **Agent (Prompt) Builder** segítségével saját AI-alapú ügynököket hozhatsz létre és szabhatod testre őket. Ebben a szakaszban létrehozol egy új ügynököt, és hozzárendelsz egy modellt, amely a beszélgetést működteti.
 
-### -3- MCP szerver létrehozása  
+1. Nyisd meg a **Microsoft Foundry Toolkitet** a **tevékenységsávból**.
+1. Az **Eszközök** részben válaszd ki az **Agent (Prompt) Builder**. elemet. Az **Agent (Prompt) Builder** egy új szerkesztőlapfülön nyílik meg. **Agent (Prompt) Builder** egy új szerkesztőlapfülön nyílik meg.
+1. Kattints az **+ New Agent** gombra. A bővítmény egy telepítővarázslót indít a **Parancskatalóguson**.
+1. keresztül. Add meg az ügynök nevét: **Calculator Agent** majd nyomd meg az **Enter**.
+1. billentyűt. Az **Agent (Prompt) Builder**, részben válaszd ki a **GPT-5.1** Foundry-telepítésedet.
 
-Miután meghatároztad az ügynök rendszer promptját — amely irányítja a viselkedését és válaszait — ideje gyakorlati képességekkel felszerelni. Ebben a részben létrehozol egy kalkulátor MCP szervert eszközökkel az összeadás, kivonás, szorzás és osztás műveletek végrehajtásához. Ez a szerver lehetővé teszi az ügynök számára, hogy valós időben hajtson végre matematikai műveleteket természetes nyelvű promptokra válaszul.  
+### -2. lépés: Rendszerprompt létrehozása az ügynökhöz
 
-![Képernyőkép a Calculator Agent felület alsó részéről a Visual Studio Code AI Toolkit kiterjesztésében. Kihajtható menük láthatók "Tools" és "Structure output" címmel, egy legördülő menüvel „Choose output format” felirattal, ami „text”-re van állítva. Jobb oldalon egy gomb „+ MCP Server” a Model Context Protocol szerver hozzáadásához. Az eszközök része felett egy kép ikon helyőrzője látható.](../../../../translated_images/hu/aitk-add-mcp-server.9742cfddfe808353.webp)  
+Miután létrejött az ügynök váza, meg kell határoznod a személyiségét és célját. Ebben a szakaszban a **Rendszerprompt létrehozása** funkcióval leírod az ügynök kívánt viselkedését — ebben az esetben egy számológép-ügynökét —, majd megkéred a modellt, hogy készítse el helyetted a rendszerpromptot.
 
-Az AI Toolkit sablonokat kínál, hogy megkönnyítse a saját MCP szerver létrehozását. A kalkulátor MCP szerver készítéséhez a Python sablont fogjuk használni.  
+1. A **Promptok** részben kattints a **Rendszerprompt létrehozása** gombra. Ez a gomb megnyitja a promptkészítőt, amely AI segítségével rendszerpromptot hoz létre az ügynökhöz.
+1. A **Prompt létrehozása** ablakban add meg a következőt: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Kattints a **Létrehozás** gombra. A jobb alsó sarokban értesítés jelzi, hogy a rendszerprompt létrehozása folyamatban van. Ha a prompt elkészült, megjelenik a **Rendszerprompt** mezőben, az **Agent (Prompt) Builder**.
+1. Ellenőrizd a **rendszerpromptot** és szükség esetén módosítsd.
 
-*Megjegyzés*: Az AI Toolkit jelenleg Python-t és TypeScript-et támogat.  
+### -3. lépés: MCP-szerver létrehozása
 
-1. Az **Agent (Prompt) Builder** **Tools** részében kattints a **+ MCP Server** gombra. A kiterjesztés elindít egy telepítő varázslót a **Command Palette**-n keresztül.  
-1. Válaszd a **+ Szerver hozzáadása** opciót.  
-1. Válaszd a **Új MCP szerver létrehozása** lehetőséget.  
-1. Válaszd a **python-weather** sablont.  
-1. Válaszd az **Alapértelmezett mappa** opciót az MCP szerver sablon mentéséhez.  
-1. Írd be a szerver nevét: **Calculator**  
-1. Egy új Visual Studio Code ablak nyílik meg. Válaszd az **Igen, megbízok a szerzőkben** lehetőséget.  
-1. A terminálban (Terminal > New Terminal) hozz létre egy virtuális környezetet: `python -m venv .venv`  
-1. A terminálban aktiváld a virtuális környezetet:  
-    1. Windows - `.venv\Scripts\activate`  
-    1. macOS/Linux - `source .venv/bin/activate`  
-1. A terminálban telepítsd a függőségeket: `pip install -e .[dev]`  
-1. Az **Explorer** nézetben az **Activity Bar**-on bontsd ki a **src** mappát, és nyisd meg a **server.py** fájlt szerkesztésre.  
-1. Cseréld le a **server.py** fájl tartalmát a következőre, majd mentsd el:  
+Most, hogy meghatároztad az ügynök rendszerpromptját — amely irányítja a viselkedését és a válaszait —, ideje gyakorlati képességekkel felvértezni. Ebben a szakaszban létrehozol egy számológép MCP-szervert, amely összeadást, kivonást, szorzást és osztást végző eszközöket kínál. A szerver lehetővé teszi, hogy az ügynök természetes nyelvű kérésekre valós időben matematikai műveleteket hajtson végre.
+
+![A Calculator Agent felület alsó részének képernyőképe a Microsoft Foundry Toolkit for Visual Studio Code-ban.](../../../../translated_images/hu/aitk-add-mcp-server.9742cfddfe808353.webp)
+
+A Microsoft Foundry Toolkit sablonokat tartalmaz MCP-szerverek létrehozásához. A számológép MCP-szerveréhez
+a Python-sablont fogjuk használni.
+
+Ebben a helyi gyakorlatban a szervert csak a loopback interfészhez kösd. Ne küldj bizalmas
+adatokat promptokban, és ne ossz meg hitelesítő adatokat; a modell szolgáltatója megkapja a promptokat.
+
+*Megjegyzés*: A Toolkit jelenleg Python- és TypeScript MCP-sablonokat támogat.
+
+1. Az **Eszközök** részben, az **Agent (Prompt) Builder**, felületén kattints az **+ MCP Server** gombra. A bővítmény egy telepítővarázslót indít a **Parancskatalóguson**.
+1. keresztül. Válaszd ki az **+ Add Server**.
+1. lehetőséget, majd a **Create a New MCP Server**.
+1. lehetőséget. **Válaszd a** python-weather
+1. sablont. Válaszd ki a **Default folder** lehetőséget az MCP-szerver sablonjának mentéséhez.
+1. Add meg a szerver következő nevét: **Calculator**
+1. Megnyílik egy új Visual Studio Code-ablak. Válaszd a **Yes, I trust the authors**.
+1. lehetőséget. A terminálban (**a Terminal** > **menü New Terminal**)parancsával hozz létre virtuális környezetet: `python -m venv .venv`
+1. A virtuális környezet aktiválásához használd a terminált:
+    1. Windows PowerShell – `.\.venv\Scripts\Activate.ps1`
+    1. macOS/Linux – `source .venv/bin/activate`
+1. Nyisd meg a **pyproject.toml** fájlt, és ellenőrizd, hogy a `mcp` függőség a leckében használt 2.x Python SDK-verzióra van-e rögzítve: `"mcp[cli]>=2.3.0,<3"`.
+1. A függőségek telepítéséhez használd a terminált: `pip install -e .[dev]`
+1. Az **Intéző** nézetben, a **tevékenységsávon**, bontsd ki a **src** könyvtárat, majd válaszd ki a **server.py** fájlt a szerkesztőben való megnyitáshoz.
+1. Cseréld le a **server.py** fájl kódját a következőre, majd mentsd a fájlt:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
-  
-### -4- Az ügynök futtatása a kalkulátor MCP szerverrel  
 
-Most, hogy az ügynöknek eszközei vannak, ideje használni őket! Ebben a részben promptokat küldesz az ügynöknek, hogy teszteld és érvényesítsd, vajon az ügynök megfelelően használja-e a kalkulátor MCP szerver által biztosított eszközöket.  
+1. Nyisd meg a **src/\_\_init\_\_.py**. fájlt. Az mcp 2.x verziójában a `host` és a `port` paramétereket a rendszer a `server.run()` függvénynek adja át, nem pedig a `server.settings`objektumon állítja be. Ha a sablon tartalmazza a `server.settings.port = port` és a `server.settings.host = "127.0.0.1"`sorokat, távolítsd el ezt a kettőt, és módosítsd az ugyanabban az ágban lévő `server.run(...)` hívást úgy, hogy a szerver a Streamable HTTP-átvitelt használja a (végpontnál, `/mcp`) az elavult SSE-átvitel helyett:
 
-![Képernyőkép a Calculator Agent felületről az AI Toolkit Visual Studio Code kiterjesztésében. Bal oldalt, az „Eszközök” alatt egy MCP szerver: local-server-calculator_server van hozzáadva, négy elérhető eszközzel: add, subtract, multiply és divide. Egy jelvény mutatja, hogy négy eszköz aktív. Lent egy összehajtható „Structure output” rész és egy kék „Futtatás” gomb látható. Jobb oldalt, a „Model Response” alatt az ügynök használja a multiply és subtract eszközöket bemenetekkel {"a": 3, "b": 25} és {"a": 75, "b": 20}. A végső „Eszköz válasz” 75.0. Alul egy „View Code” gomb található.](../../../../translated_images/hu/aitk-agent-response-with-tools.e7c781869dc8041a.webp)  
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-A kalkulátor MCP szervert a helyi fejlesztői gépeden futtatod a **Agent Builder**-en keresztül, mint MCP kliens.  
+1. Nyisd meg a **.aitk/mcp.json**. fájlt. Ha a szerverbejegyzés a `"type": "sse"` értéket használja, és a URL végződése `/sse`, módosítsd úgy, hogy az Agent Builder a Streamable HTTP-végponthoz csatlakozzon ((hagyd meg a sablon által létrehozott szervernevet és portot)):
 
-1. Nyomd meg az `F5` billentyűt az MCP szerver hibakereső indításához. Az **Agent (Prompt) Builder** új szerkesztőfülön nyílik meg. A szerver státusza látható a terminálban.  
-1. Az **Agent (Prompt) Builder** **User prompt** mezőjébe írd be a következő promptot: `Vettem 3 terméket egyenként 25 dollárért, majd használtam egy 20 dolláros kedvezményt. Mennyi pénzt fizettem?`  
-1. Kattints a **Futtatás** gombra az ügynök válaszának generálásához.  
-1. Ellenőrizd az ügynök kimenetét. A modellnek arra kell következtetnie, hogy **55 dollárt** fizettél.  
-1. Íme, hogy mi kell történjen:  
-    - Az ügynök kiválasztja a **multiply** és **subtract** eszközöket, hogy segítsenek a számításban.  
-    - A megfelelő `a` és `b` értékek kiadódnak a **multiply** eszköznek.  
-    - A megfelelő `a` és `b` értékek kiadódnak a **subtract** eszköznek.  
-    - Az eszközök válaszai megjelennek a megfelelő **Eszköz válasz** mezőkben.  
-    - A modell végső kimenete megjelenik a **Végső válasz** mezőben.  
-1. Küldj be további promptokat az ügynök teszteléséhez. A meglévő promptot módosíthatod a **User prompt** mezőben azzal, hogy belekattintasz és átírod a szöveget.  
-1. Miután befejezted az ügynök tesztelését, a szervert leállíthatod a **terminálban** a **CTRL/CMD+C** megnyomásával.  
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-## Feladat  
+### -4. lépés: Az ügynök futtatása a számológép MCP-szerverével
 
-Próbálj meg egy további eszközt hozzáadni a **server.py** fájlodhoz (például számítsd ki egy szám négyzetgyökét). Küldj be új promptokat, amelyekhez az ügynök a te új eszközödet (vagy a meglévő eszközöket) használná. Ne felejtsd el újraindítani a szervert, hogy betöltse az új eszközöket.  
+Most, hogy az ügynököd eszközökkel rendelkezik, ideje használatba venni őket!! Ebben a szakaszban promptokat küldesz az ügynöknek annak tesztelésére és ellenőrzésére, hogy az ügynök a megfelelő eszközt használja-e a számológép MCP-szerveréről.
 
-## Megoldás  
+![A Calculator Agent MCP-számológépeszközöket hív meg a Microsoft Foundry Toolkitben.](../../../../translated_images/hu/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
 
-[Megoldás](./solution/README.md)  
+A számológép MCP-szervert a helyi gépeden futtatod. Az **Agent
+Builder** MCP-klienst biztosít, amely csatlakozik hozzá.
 
-## Legfontosabb tanulságok  
+1. Nyomd meg a `F5` gombot az MCP-szerver hibakeresésének elindításához. Az **Agent (Prompt) Builder** egy új szerkesztőlapfülön nyílik meg. A szerver állapota a terminálban látható.
+1. Az **Felhasználói prompt** mezőben, az **Agent (Prompt) Builder**, felületén add meg a következő promptot: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Kattints a **Futtatás** gombra az ügynök válaszának létrehozásához.
+1. Ellenőrizd az ügynök kimenetét. A helyes számtani eredmény: **$55**.
+1. Ellenőrizd az eszközhívás részleteit. A modell más eszközöket is választhat, vagy
+   eszköz használata nélkül is válaszolhat. Egy eszközöket használó futtatás például a következő lépésekből állhat:
+    - Az ügynök kiválasztja a **multiply** és a **subtract** eszközt.
+    - A megfelelő `a` és `b` értékek a **multiply** eszközhöz vannak rendelve.
+    - A megfelelő `a` és `b` értékek a **subtract** eszközhöz vannak rendelve.
+    - Az egyes eszközök válasza a megfelelő **Eszköz válasza**.
+    - A modell végső kimenete a végső **Modellválasz**.
+1. Küldj további promptokat az ügynök további teszteléséhez. A meglévő promptot a **Felhasználói prompt** mezőbe kattintva módosíthatod: jelöld ki, és cseréld le a meglévő promptot.
+1. Ha befejezted az ügynök tesztelését, leállíthatod a szervert a **terminálban** a következő beírásával: **CTRL/CMD+C** a kilépéshez.
 
-A fejezet tanulságai a következők:  
+## Hibaelhárítás
 
-- Az AI Toolkit kiterjesztés nagyszerű kliens, amely lehetővé teszi MCP szerverek és eszközeik használatát.  
-- Új eszközöket adhatsz hozzá az MCP szerverekhez, így bővítve az ügynök képességeit az igények változásával.  
-- Az AI Toolkit sablonokat is tartalmaz (pl. Python MCP szerver sablonokat), hogy megkönnyítse az egyedi eszközök létrehozását.  
+Ha a függőségek telepítése nem sikerül, ellenőrizd a Python-verziót és a terminál
+kimenetét, majd aktiváld a virtuális környezetet, és próbáld újra. Ha az ügynök
+nem tud csatlakozni, ellenőrizd a létrehozott portot és a szerver terminálkimenetét.
 
-## További erőforrások  
+## Feladat
 
-- [AI Toolkit dokumentáció](https://aka.ms/AIToolkit/doc)  
+Próbálj meg egy újabb eszközbejegyzést hozzáadni a **server.py** fájlhoz ((például egy szám négyzetgyökének visszaadásához)). Küldj olyan további promptokat, amelyek arra késztetik az ügynököt, hogy használja az új eszközödet (vagy a meglévő eszközeit). Az újonnan hozzáadott eszközök betöltéséhez indítsd újra a szervert.
 
-## Mi következik  
-- Következő: [Tesztelés & Hibakeresés](../08-testing/README.md)  
+## Megoldás
+
+[Megoldás](./solution/README.md)
+
+## Legfontosabb tudnivalók
+
+A fejezet legfontosabb tanulságai:
+
+- A Microsoft Foundry Toolkit képes MCP-szerverek és azok eszközeinek használatára.
+- Új eszközöket adhatsz az MCP-szerverekhez, így az ügynök képességei az igények változásával bővíthetők.
+- A Microsoft Foundry Toolkit MCP-szerver-sablonokat is tartalmaz egyéni eszközök létrehozásához.
+
+## Ellenőrizd, mennyit tanultál
+
+Mit kell tenned, miután új eszközt adtál egy futó szerverhez? Indítsd újra a
+szervert, majd ellenőrizd, hogy a gazdagép felderíti és meghívja-e az új eszközt.
+
+## További források
+
+- [A Microsoft Foundry Toolkit dokumentációja](https://aka.ms/AIToolkit/doc)
+
+## Mi következik?
+
+Térj vissza [a tanulási útvonalhoz](../README.md#your-learning-path) a folytatáshoz
+fő tanulságok és biztonsági szakasz.
 
 ---
 

@@ -1,57 +1,77 @@
-# MCP-laskinpalvelin (Python)
+# Python-laskimen MCP-esimerkki
 
+Tämä oppitunti perustuu määritykseen [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Käytä CPythonia **3.13.17** ja **mcp==2.3.0**.
 
+Tämä valinnainen esimerkki täydentää oppituntia [ensimmäisestä palvelimestasi](../../01-first-server/README.md).
+Se tarjoaa neljä aritmeettista työkalua paikallisen stdio-yhteyden kautta; se ei
+vaadi tekoälypalvelua tai API-avainta.
 
-Yksinkertainen Model Context Protocol (MCP) -palvelimen toteutus Pythonilla, joka tarjoaa peruslaskin-toiminnallisuuden.
+## Mitä opit
 
+Suorita paikallinen laskin ja selvitä, miten se ilmoittaa virheellisestä jakolaskusta.
 
-## Asennus
+## Edellytykset
 
-Asenna tarvittavat riippuvuudet:
+Kertaa yllä oleva ensimmäisen palvelimen oppitunti ja käytä CPython 3.13.17:ää MCP:n
+Python SDK:n kanssa.
 
-```bash
-pip install -r requirements.txt
-```
+## Määritys ja suoritus
 
-Tai asenna MCP Python SDK suoraan:
+Tästä hakemistosta:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Käyttö
-
-### Palvelimen käynnistäminen
-
-Palvelin on suunniteltu käytettäväksi MCP-asiakkaiden (kuten Claude Desktop) toimesta. Käynnistääksesi palvelimen:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Huom:** Kun suoritat suoraan komentorivillä, näet JSON-RPC-validointivirheitä. Tämä on normaalia käytöstä – palvelin odottaa MCP-asiakasviestejä, jotka on muotoiltu oikein.
+macOS:ssä tai Linuxissa aktivoi komennolla `source .venv/bin/activate`.
+Palvelin odottaa JSON-RPC-pyyntöjä stdin-syötteessä. Määritä nykyaikainen MCP-isäntä käyttämään
+tämän ympäristön Python-suoritettavaa tiedostoa ja komentosarjan absoluuttista polkua.
+On normaalia, että prosessi odottaa asiakasta verkkosivun näyttämisen sijaan.
+Pysäytä se painamalla Ctrl+C.
 
-### Funktioiden testaaminen
+## Mitä opit ja voit varmistaa
 
-Testataksesi, että laskinfunktiot toimivat oikein:
+SDK luo skeemat työkaluille `add`, `subtract`, `multiply`ja `divide`.
+Kukin skeema kuvaa työkalun odotettuja syötteitä. Stdio tarkoittaa, että asiakas ja
+palvelin viestivät vakiosyötteen ja vakiotulosteen kautta.
+Nollalla jakaminen tuottaa `isError: true`; se ei ole onnistumisen näköinen merkkijono.
+Esimerkissä käytetään SDK:n omia työkalujen etsintä- ja metatietotoimintoja, ei mukautettuja tietovirran
+kääreitä, jotka lisäävät versiotietoja tai muokkaavat virhevastauksia.
 
-```bash
-python test_calculator.py
+Tietovaraston juurihakemistosta:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Katso [jaettu testimatriisi](../../tests/python/README.md) protokollakattavuuden
+ja rajoitusten osalta. `test_calculator.py` toimii myös itsenäisesti pytestillä.
 
 ## Vianmääritys
 
-### Tuontivirheet
+Jos Python ei pysty tuomaan moduulia `mcp`, aktivoi virtuaaliympäristö ja asenna
+`requirements.txt` tästä esimerkkihakemistosta. Jos `pytest` puuttuu, asenna
+yllä mainitut testivaatimukset. Isännän tulee käynnistää palvelin stdio-
+aliprosessina HTTP-porttiin yhdistämisen sijaan.
 
-Jos näet `ModuleNotFoundError: No module named 'mcp'`, asenna MCP Python SDK:
+Lähdemalli: [viralliset SDK-työkalut](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Testaa ymmärryksesi
 
-### JSON-RPC-virheet suoritettaessa suoraan
+Mitä tapahtuu, kun jakaja on nolla? Työkalu palauttaa virhetuloksen.
 
-Virheet kuten "Invalid JSON: EOF while parsing a value" suoritettaessa palvelin suoraan ovat odotettavissa. Palvelin tarvitsee MCP-asiakasviestejä, ei suoraa komentorivisyöttöä.
+## Yhteenveto
+
+Paikallinen palvelin tarjoaa neljä aritmeettista työkalua ja hylkää nollalla jakamisen.
+
+## Seuraavaksi
+
+Jatka tutustumalla [ensimmäiseen asiakkaaseesi](../../02-client/README.md).
 
 ---
 

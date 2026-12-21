@@ -1,121 +1,139 @@
-## Começando  
+# Primeiros passos
 
-[![Construa Seu Primeiro Servidor MCP](../../../translated_images/pt-BR/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Clique na imagem acima para assistir ao vídeo desta aula)_
+[![Crie seu primeiro servidor MCP](../../../translated_images/pt-BR/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Esta seção consiste em várias aulas:
+_(Clique na imagem acima para assistir ao vídeo desta lição)_
 
-- **1 Seu primeiro servidor**, nesta primeira aula, você aprenderá como criar seu primeiro servidor e inspecioná-lo com a ferramenta de inspeção, uma forma valiosa de testar e depurar seu servidor, [para a aula](01-first-server/README.md)
+## Seu percurso de aprendizagem
 
-- **2 Cliente**, nesta aula, você aprenderá como escrever um cliente que pode se conectar ao seu servidor, [para a aula](02-client/README.md)
+Primeiro, conclua os [conceitos básicos](../01-CoreConcepts/README.md). Em seguida, siga estas
+lições em ordem. Um **servidor** expõe ferramentas ou dados; um **cliente** se conecta
+a ele. Um modelo de linguagem grande (LLM) é opcional nas duas primeiras lições.
+Stdio significa entrada e saída padrão: os fluxos que um host usa para trocar
+mensagens com um processo de servidor local.
 
-- **3 Cliente com LLM**, uma forma ainda melhor de escrever um cliente é adicionando um LLM para que ele possa "negociar" com seu servidor sobre o que fazer, [para a aula](03-llm-client/README.md)
+1. [Crie seu primeiro servidor](01-first-server/README.md).
+2. [Crie um cliente](02-client/README.md).
+3. [Adicione um LLM ao seu cliente](03-llm-client/README.md).
+4. [Use um servidor no Visual Studio Code](04-vscode/README.md).
+5. [Use o transporte stdio local](05-stdio-server/README.md).
+6. [Use o Streamable HTTP](06-http-streaming/README.md).
+7. [Inspecione e depure um servidor](13-mcp-inspector/README.md).
 
-- **4 Consumindo um servidor no modo Agente GitHub Copilot no Visual Studio Code**. Aqui, analisamos como rodar nosso Servidor MCP dentro do Visual Studio Code, [para a aula](04-vscode/README.md)
+Em seguida, estude [a segurança do MCP](../02-Security/README.md), depois
+[autenticação simples](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)e
+[segurança do Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+Volte aqui para [testes](08-testing/README.md) e
+[implantação](09-deployment/README.md), depois continue com a
+[implementação prática](../04-PracticalImplementation/README.md).
 
-- **5 Servidor com Transporte stdio** transporte stdio é o padrão recomendado para comunicação local servidor-cliente MCP, proporcionando comunicação segura baseada em subprocessos com isolamento de processos integrado [para a aula](05-stdio-server/README.md)
+### Percursos opcionais
 
-- **6 Streaming HTTP com MCP (HTTP Streamable)**. Aprenda sobre o padrão
-	transporte remoto na [Especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	além da implementação legado baseada em sessão mantida na aula.
-	[para a aula](06-http-streaming/README.md)
+Explore o [Microsoft Foundry Toolkit](07-aitk/README.md) ou
+[outros hosts MCP](12-mcp-hosts/README.md) depois que conseguir executar um servidor local.
+Depois do percurso básico, experimente [o uso avançado do servidor](10-advanced/README.md),
+[solicitações sem estado e identificadores explícitos](17-stateless-core/README.md),
+[entrada do usuário em várias interações](18-multi-round-trip/README.md) (incluindo
+o modo URL: faça perguntas no navegador sem expor credenciais),
+[inscrições e eventos de alteração](19-subscriptions/README.md),
+[migre um peer de novembro e comprove qual protocolo foi executado](20-migrate-legacy-peer/README.md), ou
+[MCP Apps](15-mcp-apps/README.md). Esses tópicos vão além do percurso para iniciantes.
 
-- **7 Utilizando o AI Toolkit para VSCode** para consumir e testar seus Clientes e Servidores MCP [para a aula](07-aitk/README.md)
+As demonstrações independentes de Sampling foram removidas. Veja
+[para onde foi a lição 3.14](14-sampling/README.md): peça informações a um usuário na 3.18 ou chame
+um modelo diretamente na 5.6.
 
-- **8 Testes**. Aqui focaremos especialmente em como podemos testar nosso servidor e cliente de diferentes maneiras, [para a aula](08-testing/README.md)
+**Opcional – requer nuvem:** [O que é o Foundry Toolbox?](16-foundry-toolbox/README.md)
+lista as ferramentas de um toolbox do Microsoft Foundry. Ele requer recursos pagos do Azure (com custo)
+e fica fora do percurso gratuito para iniciantes.
 
-- **9 Implantação**. Este capítulo analisará diferentes formas de implantar suas soluções MCP, [para a aula](09-deployment/README.md)
+O Model Context Protocol (MCP) é um protocolo aberto que padroniza como os aplicativos fornecem contexto aos LLMs. Pense no MCP como uma porta USB-C para aplicativos de IA: ele oferece uma maneira padronizada de conectar modelos de IA a diferentes fontes de dados e ferramentas.
 
-- **10 Uso avançado do servidor**. Este capítulo cobre o uso avançado do servidor, [para a aula](./10-advanced/README.md)
+## Objetivos de aprendizagem
 
-- **11 Autenticação**. Este capítulo cobre como adicionar autenticação simples, do Basic Auth ao uso de JWT e RBAC. Você é incentivado a começar aqui e depois olhar os Tópicos Avançados no Capítulo 5 e realizar reforço adicional de segurança pelas recomendações no Capítulo 2, [para a aula](./11-simple-auth/README.md)
-
-- **12 Hosts MCP**. Configure e use clientes populares de host MCP incluindo Claude Desktop, Cursor, Cline e Windsurf. Aprenda tipos de transporte e resolução de problemas, [para a aula](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 Inspetor MCP**. Depure e teste seus servidores MCP interativamente usando a ferramenta MCP Inspector. Aprenda a resolver problemas com ferramentas, recursos e mensagens de protocolo, [para a aula](./13-mcp-inspector/README.md)
-
-- **14 Amostragem**. Aprenda o primitivo legado de Amostragem para `2025-11-25` e
-	como migrar novos designs para integração direta com provedores LLM. Amostragem está
-	depreciada no MCP `2026-07-28`. [para a aula](./14-sampling/README.md)
-
-- **15 Aplicações MCP**. Construa Servidores MCP que também respondem com instruções de UI, [para a aula](./15-mcp-apps/README.md)
-
-O Protocolo de Contexto de Modelo (MCP) é um protocolo aberto que padroniza como as aplicações fornecem contexto para LLMs. Pense no MCP como uma porta USB-C para aplicações de IA — ele fornece uma maneira padronizada de conectar modelos de IA a diferentes fontes de dados e ferramentas.
-
-## Objetivos de Aprendizagem
-
-Ao final desta aula, você será capaz de:
+Ao final desta lição, você será capaz de:
 
 - Configurar ambientes de desenvolvimento para MCP em C#, Java, Python, TypeScript e JavaScript
-- Construir e implantar servidores MCP básicos com recursos personalizados (recursos, prompts e ferramentas)
-- Criar aplicações host que conectem a servidores MCP
-- Testar e depurar implementações MCP
-- Compreender desafios comuns de configuração e suas soluções
-- Conectar suas implementações MCP a serviços LLM populares
+- Criar e implantar servidores MCP básicos com recursos personalizados (recursos, prompts e ferramentas)
+- Criar aplicativos host que se conectem a servidores MCP
+- Testar e depurar implementações do MCP
+- Compreender os desafios comuns de configuração e suas soluções
+- Conectar suas implementações do MCP a serviços populares de LLM
 
-## Configurando Seu Ambiente MCP
+## Configurando seu ambiente MCP
 
-Antes de começar a trabalhar com MCP, é importante preparar seu ambiente de desenvolvimento e entender o fluxo de trabalho básico. Esta seção irá guiá-lo pelos passos iniciais para garantir um começo suave com MCP.
+Antes de começar a trabalhar com MCP, é importante preparar seu ambiente de desenvolvimento e compreender o fluxo de trabalho básico. Esta seção vai orientar você pelas etapas iniciais de configuração para garantir um bom começo com MCP.
 
 ### Pré-requisitos
 
-Antes de mergulhar no desenvolvimento MCP, assegure-se de que você tem:
+Antes de começar a desenvolver com MCP, verifique se você tem:
 
-- **Ambiente de Desenvolvimento**: Para a linguagem escolhida (C#, Java, Python, TypeScript ou JavaScript)
+- **Ambiente de desenvolvimento**: Para a linguagem escolhida (C#, Java, Python, TypeScript ou JavaScript)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ou qualquer editor de código moderno
-- **Gerenciadores de Pacotes**: NuGet, Maven/Gradle, pip ou npm/yarn
-- **Chaves de API**: Para quaisquer serviços de IA que planeja usar em suas aplicações host
+- **Gerenciadores de pacotes**: NuGet, Maven/Gradle, pip ou npm/yarn
+- **Chaves de API**: Somente para exemplos que chamam um serviço externo de IA; o primeiro
+  servidor e cliente locais não precisam de uma. Não inclua chaves no controle de versão.
 
 
-### SDKs Oficiais
+### SDKs oficiais
 
-Nos próximos capítulos você verá soluções construídas usando Python, TypeScript,
+Nos próximos capítulos, você verá soluções criadas com Python, TypeScript,
 Java e .NET. Aqui estão os SDKs oficiais.
 
-O suporte a SDK para MCP `2026-07-28` está sendo lançado independentemente por linguagem.
-Antes de executar um exemplo, verifique a versão do pacote e as notas de lançamento do SDK
-para revisões do protocolo suportadas. Veja a
+O suporte a SDKs para MCP `2026-07-28` está sendo disponibilizado de forma independente para cada linguagem.
+Antes de executar um exemplo, confira a versão do pacote e as notas de versão do SDK
+para verificar quais revisões do protocolo são compatíveis. Consulte a
 [lista oficial de SDKs](https://modelcontextprotocol.io/docs/sdk):
-- [SDK C#](https://github.com/modelcontextprotocol/csharp-sdk) - Mantido em colaboração com Microsoft
-- [SDK Java](https://github.com/modelcontextprotocol/java-sdk) - Mantido em colaboração com Spring AI
-- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - A implementação oficial em TypeScript
-- [SDK Python](https://github.com/modelcontextprotocol/python-sdk) - A implementação oficial em Python (FastMCP)
-- [SDK Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - A implementação oficial em Kotlin
-- [SDK Swift](https://github.com/modelcontextprotocol/swift-sdk) - Mantido em colaboração com Loopwork AI
-- [SDK Rust](https://github.com/modelcontextprotocol/rust-sdk) - A implementação oficial em Rust
-- [SDK Go](https://github.com/modelcontextprotocol/go-sdk) - A implementação oficial em Go
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Mantido em colaboração com a Microsoft
+- [SDK do Java](https://github.com/modelcontextprotocol/java-sdk) - Mantido em colaboração com o Spring AI
+- [SDK do TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - A implementação oficial do TypeScript
+- [SDK do Python](https://github.com/modelcontextprotocol/python-sdk) - A implementação oficial do Python (`MCPServer`, chamado `FastMCP` antes do SDK 2.x)
+- [SDK do Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - A implementação oficial do Kotlin
+- [SDK do Swift](https://github.com/modelcontextprotocol/swift-sdk) - Mantido em colaboração com a Loopwork AI
+- [SDK do Rust](https://github.com/modelcontextprotocol/rust-sdk) - A implementação oficial do Rust
+- [SDK do Go](https://github.com/modelcontextprotocol/go-sdk) - A implementação oficial do Go
 
-## Principais Lições
+## Verifique sua compreensão
+
+1. Qual é a diferença entre um cliente MCP e um servidor MCP?
+2. Qual transporte inicia um servidor local como subprocesso?
+3. O que você deve estudar antes de disponibilizar um servidor para outros usuários?
+
+Um cliente MCP se conecta a um servidor, que expõe recursos como ferramentas.
+O transporte stdio usa um subprocesso local. Estude a etapa de segurança antes de
+disponibilizar um servidor para outras pessoas.
+
+## Principais conclusões
 
 - Configurar um ambiente de desenvolvimento MCP é simples com SDKs específicos para cada linguagem
-- Construir servidores MCP envolve criar e registrar ferramentas com esquemas claros
-- Clientes MCP conectam-se a servidores e modelos para aproveitar capacidades estendidas
+- A criação de servidores MCP envolve criar e registrar ferramentas com esquemas claros
+- Os clientes MCP se conectam a servidores e modelos para aproveitar recursos ampliados
 - Testes e depuração são essenciais para implementações MCP confiáveis
-- As opções de implantação vão desde desenvolvimento local até soluções baseadas em nuvem
+- As opções de implantação vão do desenvolvimento local a soluções baseadas na nuvem
 
-## Praticando
+## Prática
 
+Temos um conjunto de exemplos que complementa os exercícios apresentados em todos os capítulos desta seção. Além disso, cada capítulo também tem seus próprios exercícios e tarefas
 
-Temos um conjunto de exemplos que complementa os exercícios que você verá em todos os capítulos desta seção. Além disso, cada capítulo também tem seus próprios exercícios e tarefas
+- [Calculadora em Java](./samples/java/calculator/README.md)
+- [Calculadora em .NET](./samples/csharp/README.md)
+- [Calculadora em JavaScript](./samples/javascript/README.md)
+- [Calculadora em TypeScript](./samples/typescript/README.md)
+- [Calculadora em Python](./samples/python/README.md)
 
-- [Calculadora Java](./samples/java/calculator/README.md)
-- [Calculadora .NET](../../../03-GettingStarted/samples/csharp)
-- [Calculadora JavaScript](./samples/javascript/README.md)
-- [Calculadora TypeScript](./samples/typescript/README.md)
-- [Calculadora Python](../../../03-GettingStarted/samples/python)
+## Recursos adicionais
 
-## Recursos Adicionais
-
-- [Construa Agentes usando o Protocolo de Contexto de Modelo no Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP Remoto com Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [Agente MCP OpenAI .NET](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Crie agentes usando o Model Context Protocol no Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## O que vem a seguir
 
-Comece com a primeira lição: [Criando seu primeiro Servidor MCP](01-first-server/README.md)
+Comece pela primeira lição: [Criando seu primeiro servidor MCP](01-first-server/README.md)
 
-Depois de concluir este módulo, continue para: [Módulo 4: Implementação Prática](../04-PracticalImplementation/README.md)
+Depois do Inspector, siga as etapas de segurança e testes em
+[seu percurso de aprendizagem](#your-learning-path) antes de continuar para o Módulo 4.
 
 ---
 

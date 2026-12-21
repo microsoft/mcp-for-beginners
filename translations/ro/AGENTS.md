@@ -1,38 +1,87 @@
 # AGENTS.md
 
-## Prezentare generală a proiectului
+## Prezentarea proiectului
 
-**MCP pentru Începători** este un curriculum educațional open-source pentru învățarea Model Context Protocol (MCP) - un cadru standardizat pentru interacțiunile între modele AI și aplicațiile client. Acest depozit oferă materiale de învățare cuprinzătoare cu exemple practice de cod în mai multe limbaje de programare.
+**MCP pentru începători** este un curriculum educațional open-source pentru învățarea Model Context Protocol (MCP) - un cadru standardizat pentru interacțiunile dintre modelele AI și aplicațiile client. Acest depozit oferă materiale de învățare cuprinzătoare, cu exemple practice de cod în mai multe limbaje de programare.
 
 ### Tehnologii cheie
 
 - **Limbaje de programare**: C#, Java, JavaScript, TypeScript, Python, Rust
-- **Framework-uri și SDK-uri**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- **Cadre și SDK-uri**: 
+  - SDK-ul MCP modular (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, denumit anterior FastMCP) pentru Python
   - LangChain4j (Java)
 - **Baze de date**: PostgreSQL cu extensia pgvector
 - **Platforme cloud**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Instrumente de construcție**: npm, Maven, pip, Cargo
-- **Documentație**: Markdown cu traducere automată multilingvă (peste 48 de limbi)
+- **Instrumente de compilare**: npm, Maven, pip, Cargo
+- **Documentație**: Markdown cu traducere automată în mai multe limbi (peste 48 de limbi)
 
 ### Arhitectură
 
-- **11 Module de bază (00-11)**: Parcurs de învățare secvențial de la elementele fundamentale la subiecte avansate
+- **13 module de curriculum (00-12)**: Parcurs de învățare secvențial, de la noțiuni fundamentale la subiecte avansate
 - **Laboratoare practice**: Exerciții practice cu cod complet de soluție în mai multe limbaje
-- **Proiecte demonstrative**: Implementări funcționale server și client MCP
-- **Sistem de traducere**: Flux de lucru automatizat GitHub Actions pentru suport multilingv
-- **Resurse imagine**: Director centralizat cu imagini cu versiuni traduse
+- **Proiecte demonstrative**: Implementări funcționale de servere și clienți MCP
+- **Sistem de traducere**: Flux de lucru GitHub Actions automatizat pentru suport multilingv
+- **Resurse de imagine**: Director centralizat de imagini cu versiuni traduse
+
+## Versiunile MCP curente
+
+Verificat la **2026-12-04 (UTC)** în raport cu sursele oficiale de mai jos. Acestea sunt
+ținte de migrare, nu o afirmație că toate exemplele au fost deja migrate.
+Pagina principală a specificației și istoricul complet al versiunilor publicate
+identifică ambele **2026-07-28** drept cea mai recentă revizie stabilă. Nu vizați o
+versiune draft sau o versiune candidat.
+
+| Componentă | Versiune țintă | Suportul protocolului sau politica de execuție | Sursă oficială |
+|---|---|---|---|
+| Specificația MCP | `2026-07-28` | Revizia stabilă curentă | [Specificație](https://modelcontextprotocol.io/specification/2026-07-28), [versiuni](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [jurnalul modificărilor](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| SDK Python (`mcp`) | `2.3.0` | Folosiți API-ul `MCPServer` curent și verificați protocolul țintă | [Versiune](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/SDK JavaScript | `2.4.0` | Folosiți pachetele modulare client, server și core; nu utilizați adaptorul vechi pentru exemple noi | [Versiune](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/Adaptor Node JavaScript | `2.1.2` | Versiunile adaptorului au propria secvență de versiuni | [Versiuni ale pachetelor SDK](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| SDK-ul# C (`ModelContextProtocol`) | `2.4.1` | Verificați descoperirea modernă și negocierea pentru fiecare solicitare, nu doar versiunea pachetului; versiunea 2.4.1 (2026-12-04) remediază serializarea conținutului adnotat, scrie proprietățile definite de utilizator cu valoarea null și remediază codificarea base64 dublă la eșantionare; extensia Tasks este un pachet separat `ModelContextProtocol.Extensions.Tasks` 2.4.1 (dependență cu versiunea exactă) | [Versiune](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| SDK Java | `2.2.0` | Folosiți `io.modelcontextprotocol.modern`; API-ul vechi nu este ținta | [Versiune](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Selectați `MODERN` în mod explicit; o valoare implicită veche nu demonstrează conformitatea | [Versiune](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| SDK Rust (`rmcp`) | `3.12.1` | Verificați comportamentul pentru protocolul țintă după migrarea API-ului | [Versiune](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| SDK Go, dacă este nevoie de un înlocuitor în Go | `1.9.0` | Suportă revizia țintă; nu adăugați alt limbaj fără un motiv specific lecției | [Versiune](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Folosiți această versiune stabilă, nu o valoare implicită mai veche dintr-o oglindă de pachete | [Versiune](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Suita de conformitate din amonte | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Fixat în [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); eșecurile așteptate sunt consemnate ca bază de referință în [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). O versiune pre-lansare fixată: eticheta npm `latest` tag (`0.1.16`) este anterioară versiunii `2026-07-28` și nu are un set de cerințe pentru aceasta. Fixați din nou la o versiune stabilă când una va acoperi `2026-07-28` | [Depozitul de conformitate](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Cea mai recentă versiune LTS verificată; folosiți aceeași țintă în instrucțiunile exemplelor și în CI | [Indexul versiunilor](https://nodejs.org/dist/index.json) |
+| SDK .NET / runtime | `10.0.404` / `10.0.15` | Canalul LTS activ curent; vizați `net10.0` | [Metadatele versiunii](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Cea mai recentă generație Java LTS este 25 | [Generații LTS](https://api.adoptium.net/v3/info/available_releases), [versiune](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Versiune CPython acceptată, selectată pentru validarea reproductibilă a exemplelor; nu înseamnă că 3.13 este cea mai nouă versiune minoră | [Versiuni Windows](https://www.python.org/downloads/windows/), [versiune](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Compilatorul stabil curent verificat | [Manifestul canalului stabil](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Fiecare lecție curentă și fișier README al exemplului trebuie să precizeze:
+
+> Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Folosiți [jurnalul modificărilor reviziei](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+ca listă de verificare pentru migrare. Actualizarea unui SDK nu este suficientă: testați
+`server/discover`, metadatele solicitării, `resultType`, erorile de versiune și fiecare
+caracteristică expusă de exemplu. Actualizați sau înlocuiți exemplele în loc să prezentați
+comportamentul vechi al protocolului drept actual. Faceți vizibile blocajele inevitabile și
+marcați verificările neexecutate cu **NEVERIFICAT** și precizați motivul.
+
+Un apel reușit în MCP Inspector, o restaurare reușită a pachetelor și un scenariu de
+conformitate din amonte trecut cu succes răspund la trei întrebări diferite: „răspunde
+acest partener la acest apel?”, „se rezolvă aceste pachete?” și „îndeplinește această
+implementare verificările acestui scenariu?”. Nu prezentați unul drept dovadă
+pentru altul.
+
+**Istoricul auditurilor:** Auditurile anterioare datate și analizele lacunelor rămân în istoric
+pentru trasabilitate. Când un audit mai nou sau acest tabel nu este de acord cu unul
+mai vechi, sursa datată mai recentă o înlocuiește pe cea anterioară. Menționați explicit acest lucru când actualizați o
+pagină care citează un audit mai vechi, în loc să ștergeți înregistrarea anterioară.
 
 ## Comenzi de configurare
 
-Acesta este un depozit focalizat pe documentație. Cele mai multe configurări se fac în proiectele și laboratoarele demonstrative individuale.
+Acesta este un depozit axat pe documentație. Cea mai mare parte a configurării se desfășoară în cadrul proiectelor demonstrative și al laboratoarelor individuale.
 
 ### Configurarea depozitului
 
 ```bash
-# Clonează depozitul
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
@@ -40,14 +89,14 @@ cd mcp-for-beginners
 ### Lucrul cu proiectele demonstrative
 
 Proiectele demonstrative se găsesc în:
-- `03-GettingStarted/samples/` - Exemple specifice limbajului
+- `03-GettingStarted/samples/` - Exemple specifice fiecărui limbaj
 - `03-GettingStarted/01-first-server/solution/` - Primele implementări de server
-- `03-GettingStarted/02-client/solution/` - Implementări client
-- `11-MCPServerHandsOnLabs/` - Laboratoare cu integrare completă a bazei de date
+- `03-GettingStarted/02-client/solution/` - Implementări de client
+- `11-MCPServerHandsOnLabs/` - Laboratoare cuprinzătoare de integrare a bazelor de date
 
 Fiecare proiect demonstrativ conține propriile instrucțiuni de configurare:
 
-#### Proiecte TypeScript/JavaScript
+#### Proiecte/TypeScript/JavaScript
 ```bash
 cd <project-directory>
 npm install
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# sau
+# or
 pip install -e .
 python main.py
 ```
@@ -70,38 +119,38 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-## Flux de lucru în dezvoltare
+## Flux de lucru pentru dezvoltare
 
-### Pregătirea MCP 7-28
+### Pregătire pentru MCP 7-28
 
-#### Lista de verificare pentru pregătirea depozitului
+#### Listă de verificare a pregătirii depozitului
 
-- [x] **Claritate pentru contribuitori noi**: Acest fișier definește scopul depozitului,
-  structura, regulile de contribuție și căile de configurare pentru exemple.
-- [x] **Comenzi build/test/lint cu flag-uri exacte**:
-  - Lint pentru documentația din depozit:
+- [x] **Claritate pentru noii colaboratori**: Acest fișier definește scopul depozitului,
+  structura, regulile de contribuție și căile de configurare a exemplelor.
+- [x] **Comenzi de compilare,/testare și/lint, cu opțiunile exacte**:
+  - Lint pentru documentația depozitului:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Audit model link-uri documentare:
+  - Auditul tiparelor de linkuri din documentația depozitului:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - Validare exemplu TypeScript:
+  - Validarea exemplelor TypeScript:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Validare exemplu Python:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Validare exemplu Java:
+  - Validarea exemplelor Python:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Validarea exemplelor Java:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
 - [x] **Un flux de lucru realist care poate deveni un instrument MCP**:
   `validate_curriculum_change`
-- [x] **Intrările/ieșirile sunt explicite** (vezi specificația mai jos).
-- [x] **Permisiunile și modurile de eșec sunt documentate** (vezi specificația mai jos).
-- [x] **Testabilitatea în CI este explicită** (comenzi deterministe, coduri de ieșire explicite,
-  și ieșiri lizibile de mașină).
+- [x] **Intrările și/ieșirile sunt explicite** (consultați specificația de mai jos).
+- [x] **Permisiunile și modurile de eșec sunt documentate** (consultați specificația de mai jos).
+- [x] **Testabilitatea CI este explicită** (comenzi deterministe,
+  coduri de ieșire explicite și ieșiri care pot fi citite automat).
 
-#### Flux de lucru candidat pentru instrument MCP: `validate_curriculum_change`
+#### Flux de lucru candidat pentru un instrument MCP: `validate_curriculum_change`
 
-##### Scop
+##### Obiectiv
 
-Validarea modificărilor documentației curriculumului și sănătatea codului demonstrativ reprezentativ
-înainte de fuziune.
+Validarea modificărilor documentației curriculumului și a stării de sănătate a codului reprezentativ din exemple
+înainte de integrare.
 
 ##### Intrări
 
@@ -109,7 +158,7 @@ Validarea modificărilor documentației curriculumului și sănătatea codului d
 - `run_docs_lint: boolean` (implicit `true`)
 - `run_links_audit: boolean` (implicit `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (implicit toate `false`)
+  (toate implicit `false`)
 
 ##### Ieșiri
 
@@ -121,105 +170,105 @@ Validarea modificărilor documentației curriculumului și sănătatea codului d
 
 ##### Permisiuni
 
-- Citire fișiere din workspace și scriere artefacte generate de instrument (ex. rapoarte lint,
-  jurnale de test), fără scrieri în `translations/` sau
+- Citirea fișierelor din spațiul de lucru și scrierea artefactelor generate de instrument (de exemplu, rapoarte de lint
+  și jurnale de testare) numai; fără scrieri în `translations/` sau în
   `translated_images/`.
-- Execuție comenzi shell locale.
+- Executarea comenzilor shell locale.
 - Acces opțional la rețea doar pentru restaurarea pachetelor (`npm ci`,
-  `python -m pip install`, rezolvarea dependențelor `mvn`).
-- Fără permisiune de push, merge, sau modificare în `translations/` sau
+  `python -m pip install`, `mvn` și rezolvarea dependențelor).
+- Fără permisiunea de a publica, integra sau modifica `translations/` sau
   `translated_images/`.
 
 ##### Moduri de eșec
 
-- `E_NO_INPUT_PATHS`: `changed_paths` este gol.
+- `E_NO_INPUT_PATHS`: `changed_paths` gol.
 - `E_INVALID_PATH`: calea de intrare iese din rădăcina depozitului.
-- `E_LINT_FAILED`: comanda markdown lint se termină cu cod diferit de zero.
-- `E_LINK_AUDIT_FAILED`: comanda audit link-uri se termină cu cod diferit de zero.
-- `E_SAMPLE_TEST_FAILED`: test/build exemplu se termină cu cod diferit de zero.
-- `E_TIMEOUT`: comanda a depășit timpul maxim configurat.
+- `E_LINT_FAILED`: lint-ul Markdown se încheie cu un cod diferit de zero.
+- `E_LINK_AUDIT_FAILED`: comanda de audit al linkurilor se încheie cu un cod diferit de zero.
+- `E_SAMPLE_TEST_FAILED`: testul sau compilarea exemplului/se încheie cu un cod diferit de zero.
+- `E_TIMEOUT`: comanda a depășit limita de timp configurată.
 
-##### Contract recomandat CI
+##### Contract CI recomandat
 
-Pentru automatizarea validării, configurați un job CI care:
+Pentru a automatiza validarea, configurați o sarcină CI care:
 
-- Se declanșează la pull request-uri ce modifică `*.md`, cod demonstrativ sau acest fișier.
-- Rulează comenzile exacte enumerate mai sus.
+- Se declanșează la solicitările de integrare care modifică `*.md`, codul exemplelor sau acest fișier.
+- Execută comenzile exacte enumerate mai sus.
 - Păstrează jurnalele ca artefacte.
-- Eșuează job-ul la orice cod de ieșire diferit de zero.
+- Eșuează sarcina la orice cod de ieșire diferit de zero.
 
-#### Dacă lansați un server MCP din acest depozit
+#### Dacă distribuiți un server MCP din acest depozit
 
-- [ ] Citiți changelog-ul final MCP `2026-07-28`:
+- [ ] Citiți jurnalul final al modificărilor MCP `2026-07-28` al versiunii:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Verificați dacă versiunea SDK aleasă suportă MCP `2026-07-28`:
+- [ ] Verificați dacă versiunea SDK selectată acceptă MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Elimină presupunerile despre sesiune și handshake; tratează fiecare cerere ca
-  pe cont propriu:
+- [ ] Eliminați presupunerile privind sesiunile și handshake-ul; tratați fiecare solicitare ca fiind
+  autonomă:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Trimite anteturile `Mcp-Method` și `Mcp-Name` pentru cereri HTTP brute:
+- [ ] Trimiteți anteturile `Mcp-Method` și `Mcp-Name` pentru solicitările HTTP brute:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Auditați codurile de eroare hardcodate (`missing resource` mutat de la `-32002` la `-32602`).
-- [ ] Migrați din Roots, Sampling, Logging și Dynamic Client
-  Registration învechite:
+- [ ] Returnați Invalid Params (`-32602`) pentru o resursă lipsă.
+- [ ] Migrați Roots, Sampling, Logging și Dynamic Client Registration, care sunt depreciate:
+  Migrate:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migrați de pe API-ul experimental al sarcinilor `2025-11-25`:
+- [ ] Folosiți extensia Tasks în locul fostului API experimental din nucleu:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Revizuiți autorizarea pentru întărirea OAuth și OpenID Connect:
+- [ ] Revizuiți autorizarea pentru consolidarea OAuth și OpenID Connect:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Structura documentației
 
-- **Modulele 00-11**: Conținutul de bază al curriculumului în ordine secvențială
-- **translations/**: Versiuni specifice limbajelor (generate automat, să nu se editeze direct)
+- **Modulele 00-12**: Conținutul curriculumului de bază, în ordine secvențială (modulul 12 este `12-tooling`)
+- **traduceri/**: Versiuni specifice fiecărei limbi (generate automat; nu le editați direct)
 - **translated_images/**: Versiuni localizate ale imaginilor (generate automat)
-- **images/**: Imagini sursă și diagrame
+- **imagini/**: Imagini și diagrame sursă
 
-### Modificarea documentației
+### Efectuarea modificărilor în documentație
 
-1. Editați doar fișierele markdown în limba engleză din directoarele modulelor rădăcină (00-11)
+1. Editați numai fișierele Markdown în limba engleză din directoarele modulelor din rădăcină (00-12)
 2. Actualizați imaginile din directorul `images/` dacă este necesar
-3. Workflow-ul GitHub Action co-op-translator va genera automat traducerile
-4. Traducerile sunt regenerate la push pe ramura principală
+3. Acțiunea GitHub co-op-translator va genera automat traducerile
+4. Traducerile sunt regenerate la publicarea pe ramura main
 
 ### Lucrul cu traducerile
 
-- **Traducere automată**: Workflow-ul GitHub Actions gestionează toate traducerile
-- **Nu editați manual** fișierele din directorul `translations/`
+- **Traducere automată**: Fluxul de lucru GitHub Actions gestionează toate traducerile
+- **NU editați manual fișierele** din directorul `translations/` files
 - Metadatele traducerii sunt încorporate în fiecare fișier tradus
-- Limbaje suportate: peste 48, inclusiv arabă, chineză, franceză, germană, hindi, japoneză, coreeană, portugheză, rusă, spaniolă și multe altele
+- Limbi acceptate: peste 48 de limbi, inclusiv arabă, chineză, franceză, germană, hindi, japoneză, coreeană, portugheză, rusă, spaniolă și multe altele
 
 ## Instrucțiuni de testare
 
 ### Validarea documentației
 
-Deoarece este în principal un depozit de documentație, testarea se concentrează pe:
+Deoarece acesta este în principal un depozit de documentație, testarea se concentrează pe:
 
-1. **Audit model link-uri**: Listează link-urile Markdown pentru revizuire
+1. **Auditul tiparelor de linkuri**: Listarea linkurilor Markdown pentru revizuire
 
    ```bash
-   # Listează link-urile Markdown (audit șablon)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Validare exemple de cod**: Testează dacă exemplele de cod compilează/funcționează
+2. **Validarea exemplelor de cod**: Testarea compilării exemplelor de cod și rularea/testelor
 
    ```bash
-   # Navigați la un eșantion specific și rulați testele acestuia
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown linting**: Verifică consistența formatării
+3. **Lint Markdown**: Verificarea consecvenței formatării
 
    ```bash
-   # Folosește markdownlint dacă este necesar
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
 ### Testarea proiectelor demonstrative
 
-Fiecare exemplu specific limbajului include propria strategie de testare:
+Fiecare exemplu specific unui limbaj include propria abordare de testare:
 
 #### TypeScript/JavaScript
 ```bash
@@ -239,36 +288,36 @@ mvn test
 mvn verify
 ```
 
-## Ghid de stil pentru cod
+## Recomandări privind stilul codului
 
-### Stil documentație
+### Stilul documentației
 
-- Folosiți un limbaj clar, prietenos cu începătorii
-- Includeți exemple de cod în mai multe limbaje unde este cazul
-- Urmați cele mai bune practici Markdown:
-  - Folosiți antete stil ATX (`#` sintaxă)
+- Folosiți un limbaj clar, accesibil începătorilor
+- Includeți exemple de cod în mai multe limbaje, dacă este cazul
+- Respectați bunele practici Markdown:
+  - Folosiți antete în stil ATX (`#` sintaxă)
   - Folosiți blocuri de cod delimitate cu identificatori de limbaj
-  - Includeți texte alternative descriptive pentru imagini
-  - Mențineți lungimile liniilor rezonabile (fără limită strictă, dar fiți rezonabili)
+  - Includeți text alternativ descriptiv pentru imagini
+  - Păstrați lungimea liniilor la un nivel rezonabil (nu există o limită strictă, dar folosiți-vă discernământul)
 
-### Stil pentru exemple de cod
+### Stilul exemplelor de cod
 
 #### TypeScript/JavaScript
 - Folosiți module ES (`import`/`export`)
-- Urmați convențiile modului strict TypeScript
+- Respectați convențiile modului strict TypeScript
 - Includeți adnotări de tip
-- Țintiți ES2022
+- Vizați ES2022
 
 #### Python
-- Urmați ghidul de stil PEP 8
-- Folosiți sugestii de tip unde este cazul
+- Respectați recomandările de stil PEP 8
+- Folosiți indicații de tip acolo unde este cazul
 - Includeți docstring-uri pentru funcții și clase
-- Folosiți caracteristici moderne Python (3.8+)
+- Folosiți funcționalitățile moderne Python (3.10+, versiunea minimă acceptată de `mcp` SDK)
 
 #### Java
-- Urmați convențiile Spring Boot
-- Folosiți facilități Java 21
-- Urmați structura standard de proiect Maven
+- Respectați convențiile Spring Boot
+- Folosiți funcționalitățile Java 21
+- Respectați structura standard a proiectelor Maven
 - Includeți comentarii Javadoc
 
 ### Organizarea fișierelor
@@ -285,115 +334,114 @@ mvn verify
     └── <language>/
 ```
 
-## Build și implementare
+## Compilare și implementare
 
 ### Implementarea documentației
 
-Depozitul folosește GitHub Pages sau similar pentru găzduirea documentației (dacă este cazul). Modificările pe ramura principală declanșează:
+Depozitul folosește GitHub Pages sau un serviciu similar pentru găzduirea documentației (dacă este cazul). Modificările aduse ramurii principale declanșează:
 
-1. Fluxul de traducere (`.github/workflows/co-op-translator.yml`)
-2. Traducerea automată a tuturor fișierelor markdown în limba engleză
-3. Localizarea imaginilor după necesitate
+1. Fluxul de lucru pentru traducere (`.github/workflows/co-op-translator.yml`)
+2. Traducerea automată a tuturor fișierelor Markdown în limba engleză
+3. Localizarea imaginilor, după caz
 
-### Nu este necesar proces de build
+### Nu este necesar niciun proces de compilare
 
-Acest depozit conține în principal documentație markdown. Nu este necesar niciun pas de compilare sau build pentru conținutul de bază al curriculumului.
+Acest depozit conține în principal documentație Markdown. Pentru conținutul de bază al programei nu este necesară nicio etapă de compilare sau construire.
 
-### Implementarea proiectelor demonstrative
+### Implementarea proiectelor-exemplu
 
-Proiectele demonstrative individuale pot conține instrucțiuni de implementare:
-- Vezi `03-GettingStarted/09-deployment/` pentru ghid de implementare server MCP
-- Exemple de implementare Azure Container Apps în `11-MCPServerHandsOnLabs/`
+Proiectele-exemplu individuale pot include instrucțiuni de implementare:
+- Consultați `03-GettingStarted/09-deployment/` pentru recomandări privind implementarea serverelor MCP
+- Exemple de implementare în Azure Container Apps în `11-MCPServerHandsOnLabs/`
 
-## Ghid de contribuție
+## Recomandări privind contribuțiile
 
-### Procesul pentru Pull Request
+### Procesul de creare a cererilor de extragere
 
-1. **Fork și clonare**: Fă fork la depozit și clonează-l local
-2. **Creează o ramură**: Folosește nume descriptive ale ramurilor (ex. `fix/typo-module-3`, `add/python-example`)
-3. **Fă modificări**: Editează doar fișierele markdown în limba engleză (nu traducerile)
-4. **Testează local**: Verifică dacă markdown-ul se redă corect
-5. **Trimite PR**: Folosește titluri și descrieri clare pentru PR
-6. **CLA**: Semnează Acordul de Contribuitor Microsoft când ți se cere
+1. **Creați un fork și clonați depozitul**: Creați un fork al depozitului și clonați local fork-ul
+2. **Creați o ramură**: Folosiți nume descriptive pentru ramuri (de ex., `fix/typo-module-3`, `add/python-example`)
+3. **Efectuați modificările**: Editați numai fișierele Markdown în limba engleză (nu traducerile)
+4. **Testați local**: Verificați dacă Markdown-ul este redat corect
+5. **Trimiteți o cerere de extragere**: Folosiți titluri și descrieri clare pentru cererile de extragere
+6. **CLA**: Semnați Acordul de licență pentru contribuitorii Microsoft când vi se solicită
 
-### Formatul titlurilor PR
+### Formatul titlului cererii de extragere
 
-Folosește titluri clare și descriptive:
-- `[Module XX] Descriere scurtă` pentru modificări specifice modulului
-- `[Samples] Descriere` pentru modificări la codul demonstrativ
-- `[Docs] Descriere` pentru actualizări generale ale documentației
+Folosiți titluri clare și descriptive:
+- `[Module XX] Brief description` pentru modificări specifice unui modul
+- `[Samples] Description` pentru modificări ale codului-exemplu
+- `[Docs] Description` pentru actualizări generale ale documentației
 
-### Ce să contribui
+### Ce puteți contribui
 
-- Corecturi de erori în documentație sau cod demonstrativ
-- Exemple noi de cod în alte limbaje
+- Corecturi ale erorilor din documentație sau din exemplele de cod
+- Exemple de cod noi în limbaje suplimentare
 - Clarificări și îmbunătățiri ale conținutului existent
-- Studii de caz noi sau exemple practice
-- Raportări de probleme pentru conținut neclar sau incorect
+- Studii de caz sau exemple practice noi
+- Rapoarte privind probleme legate de conținut neclar sau incorect
 
-### Ce să NU faci
+### Ce să NU faceți
 
-- Nu edita direct fișierele din directorul `translations/`
-- Nu edita directorul `translated_images/`
-- Nu adăuga fișiere binare mari fără discuție prealabilă
-- Nu modifica fișierele workflow-ului de traducere fără coordonare
+- Nu editați direct fișierele din `translations/` director
+- Nu editați directorul `translated_images/` director
+- Nu adăugați fișiere binare mari fără o discuție prealabilă
+- Nu modificați fișierele fluxului de lucru pentru traducere fără coordonare
 
 ## Note suplimentare
 
-### Mentenanța depozitului
+### Întreținerea depozitului
 
-- **Changelog**: Toate schimbările importante sunt documentate în `changelog.md`
-- **Ghid de studiu**: Folosește `study_guide.md` pentru o privire generală asupra navigării curriculumului
-- **Șabloane pentru issue-uri**: Folosește șabloane GitHub pentru rapoarte de bug-uri și cereri de funcționalități
-- **Cod de conduită**: Toți contribuitorii trebuie să respecte Codul de Conduită Open Source Microsoft
+- **Jurnalul modificărilor**: Toate modificările semnificative sunt documentate în `changelog.md`
+- **Ghid de studiu**: Folosiți `study_guide.md` pentru o prezentare generală a navigării în programa de studiu
+- **Șabloane pentru probleme**: Folosiți șabloanele GitHub pentru probleme pentru a raporta erori și a solicita funcționalități
+- **Codul de conduită**: Toți contribuitorii trebuie să respecte Codul de conduită Microsoft Open Source
 
-### Parcurs de învățare
+### Parcursul de învățare
 
-Urmează modulele în ordine secvențială (00-11) pentru un învățământ optim:
-1. **00-02**: Fundamente (Introducere, Concepte de bază, Securitate)
-2. **03**: Introducere practică cu implementare directă
+Parcurgeți modulele în ordine (00-12) pentru o învățare optimă:
+1. **00-02**: Noțiuni fundamentale (Introducere, concepte de bază, securitate)
+2. **03**: Noțiuni introductive cu implementare practică
 3. **04-05**: Implementare practică și subiecte avansate
-4. **06-10**: Comunitate, bune practici și aplicații reale
-5. **11**: Laboratoare complexe de integrare a bazei de date (13 laboratoare secvențiale)
+4. **06-10**: Comunitate, bune practici și aplicații din lumea reală
+5. **11**: Laboratoare complete de integrare a bazelor de date (13 laboratoare consecutive)
+6. **12**: Instrumente pentru dezvoltarea MCP
 
-### Resurse de suport
+### Resurse de asistență
 
 - **Documentație**: https://modelcontextprotocol.io/
 - **Specificație**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Comunitate**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: serverul Microsoft Foundry Discord
-- **Cursuri conexe**: Vezi README.md pentru alte parcursuri de învățare Microsoft
+- **Comunitate și discuții**: [Discord Microsoft Foundry](https://aka.ms/foundry/discord)
+- **Cursuri conexe**: Consultați README.md pentru alte parcursuri de învățare Microsoft
 
-### Probleme frecvente
+### Depanare frecventă
 
-**Î: PR-ul meu eșuează la verificarea traducerii**
-R: Asigură-te că ai editat doar fișierele markdown în limba engleză din directoarele modulelor rădăcină, nu versiunile traduse.
+**Î: Cererea mea de extragere nu trece verificarea traducerii**
+R: Asigurați-vă că ați editat doar fișierele Markdown în limba engleză din directoarele modulelor rădăcină, nu versiunile traduse.
 
 **Î: Cum adaug o limbă nouă?**
-R: Suportul pentru limbaje este gestionat prin workflow-ul co-op-translator. Deschide un issue pentru a discuta adăugarea de limbi noi.
+R: Asistența lingvistică este gestionată prin fluxul de lucru co-op-translator. Deschideți o problemă pentru a discuta adăugarea de limbi noi.
 
 **Î: Exemplele de cod nu funcționează**
-R: Asigură-te că ai urmat instrucțiunile de configurare din README-ul exemplului specific. Verifică dacă ai versiunile corecte ale dependențelor instalate.
+R: Asigurați-vă că ați urmat instrucțiunile de configurare din fișierul README al exemplului respectiv. Verificați dacă aveți instalate versiunile corecte ale dependențelor.
 
 **Î: Imaginile nu se afișează**
-
-A: Verificați dacă căile imaginilor sunt relative și folosesc slash-uri înainte. Imaginile ar trebui să fie în directorul `images/` sau `translated_images/` pentru versiunile localizate.
+R: Verificați dacă sunt folosite căi relative pentru imagini și bare oblice. Imaginile trebuie să se afle în directorul `images/` sau `translated_images/` pentru versiunile localizate.
 
 ### Considerații privind performanța
 
-- Fluxul de lucru pentru traduceri poate dura câteva minute pentru a se finaliza
-- Imaginile mari ar trebui optimizate înainte de a fi comise
-- Păstrați fișierele markdown individuale concentrate și de dimensiuni rezonabile
-- Folosiți legături relative pentru o portabilitate mai bună
+- Fluxul de lucru pentru traducere poate dura câteva minute
+- Imaginile mari trebuie optimizate înainte de a fi trimise
+- Păstrați fișierele Markdown individuale bine delimitate și de dimensiuni rezonabile
+- Folosiți linkuri relative pentru o portabilitate mai bună
 
 ### Guvernanța proiectului
 
-Acest proiect urmează practicile Microsoft pentru sursă deschisă:
-- Licență MIT pentru cod și documentație
+Acest proiect respectă practicile Microsoft privind proiectele open source:
+- Licența MIT pentru cod și documentație
 - Codul de conduită Microsoft Open Source
-- CLA necesar pentru contribuții
-- Probleme de securitate: Urmați îndrumările din SECURITY.md
-- Suport: Consultați SUPPORT.md pentru resurse de ajutor
+- Este necesar CLA pentru contribuții
+- Probleme de securitate: urmați recomandările din SECURITY.md
+- Asistență: consultați SUPPORT.md pentru resurse de ajutor
 
 ---
 

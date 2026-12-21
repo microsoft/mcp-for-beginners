@@ -1,107 +1,89 @@
-# Advanced server usage
+# How to use server for advanced work
 
-Dem get two kain servers wey dem dey show for MCP SDK, your normal server and the low-level server. Normally, you go dey use the regular server to add features. But for some cases, you go wan rely on the low-level server like:
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Better architecture. E fit possible to create clean architecture with both regular server and low-level server but e fit talk say e easy small for low-level server.
-- Feature availability. Some advanced features fit only work with
-    low-level server. Later chapters go talk about Elicitation and the legacy Sampling
-    feature, wey MCP don stop use for `2026-07-28`.
+**Level:** Advanced; no be must. **Estimated time to plan:** 60–120 minutes, no include
+setup. **Wetin you need know first:** Build and test server for di
+[main learning path](../README.md#your-learning-path).
+
+**Optional path:** From [di learning path](../README.md#your-learning-path);
+den come back to am or explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Wetin you go learn
+
+Compare high-level registration wit low-level handlers, and validate tool
+arguments wit Pydantic or Zod.
+
+Di code fragments wey dey below show different parts of di implementation.
+For complete setup and examples wey you fit run, choose di
+[Python or TypeScript guide](./code/README.md).
+
+MCP SDK get two different kinds of server: your normal server and di low-level server. Normally, you go use di regular server to add features. But for some cases, you fit want to use di low-level server, for example:
+
+- Better architecture. You fit create clean architecture wit both regular server and low-level server, but person fit argue say e small easier wit low-level server.
+- Protocol control. Low-level server dey show typed request handlers
+  directly. For model calls wey client dey own, use
+  [direct-provider LLM clients](../03-llm-client/README.md), no use di deprecated
+  Sampling. For user input wey no sensitive, use
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ## Regular server vs low-level server
 
-Dis na how dem dey create MCP Server with the regular server
+Na so MCP Server creation dey look wit regular server
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Add one addition tool
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Add one addition tool
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-The gist be say you dey add each tool, resource or prompt wey you want the server get by yourself. Nothing wrong there.
+Di main point be say you dey add each tool, resource or prompt wey you want make di server get. No be say anything dey wrong wit dat.  
 
 ### Low-level server approach
 
-But if you dey use the low-level server approach, you need to think am different. Instead of registering each tool, you go create two handlers for each feature type (tools, resources or prompts). So for example, tools go only get two functions like dis:
+Wit low-level approach, na you dey handle protocol methods directly. For di
+tools for dis example, define two handlers:
 
-- Listing all tools. One function dey responsible for all attempts wey dey list tools.
-- handle calling all tools. Also, only one function dey handle calls to tool
+- List all tools. One function go handle every attempt to list tools.
+- Handle calls to all tools. Here too, na one function dey handle calls to any tool
 
-E come be like say na less work be dis right? Instead of registering tool, I just need make sure say tool dey listed when I list all tools and say e go get called when request come to call tool.
+E sound like say e fit reduce work, abi? So instead of registering tool, I just need make sure say di tool dey listed when I list all tools, and say dem call am when request to call tool enter. 
 
-Make we look how the code dey now:
+Make we check how di code dey look now:
 
-**Python**
+**Python:** For SDK 2.x (`mcp>=2.3.0,<3`), pass async handlers to di
+`Server` constructor. Each one go receive request context and typed parameters
+and return complete result object. Di exercise dey show
+[di listing handler](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Di [TypeScript listing handler](#-3--handle-tool-listing) dey inside di same
+exercise.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Return di list of tools wey don register
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Now we get function wey dey return list of features. Each entry for tools list get fields like `name`, `description` and `inputSchema` wey dey follow the return type. Dis one make we fit put our tools and feature definition for other place. Now, we fit create all tools for tools folder and everything go dey organized like dis:
+Dis handlers dey return tool definitions. Each tool get name and input
+schema; di Python exercise get description too. You fit put definitions
+for separate folder, for example:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-E sweet, our architecture fit dey clean well well.
+Na better thing be dat; we fit arrange our architecture make e look clean well well.
 
-How about to call tools, na the same thing, one handler to call any tool? Yes, na so e be, see the code:
+Wetin about calling tools? E follow di same idea, one handler to call any tool? Yes, na so. See di code for dat:
 
-**Python**
+**Python:** See [di call handler](#-4--handle-calling-a-tool) for di exercise.
+E go choose di tool wey dem name, validate its arguments, and return tool result.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools na dictionary wey get tool names as keys
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Di [TypeScript example](#-3--handle-tool-listing) get both handlers: e
+go find di tool wey dem name, validate di arguments, and call its callback.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Make di approach better wit validation
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Di tool handlers must also validate di arguments wey dem receive. Python dey use
+Pydantic for dis example, and TypeScript dey use Zod. Di idea na to:
+
+- Move di logic wey dey create feature (tool, resource or prompt) go inside its own folder.
+- Add way to validate request wey enter, for example, request to call tool.
+
+### Create feature
+
+Different features get different fields wey dem need. Di [tool exercise](#-2--creating-a-tool)
+dey define `add` tool and its input schema. Di Python handler dey validate its
+arguments wit Pydantic; e go report validation error to client through di
+call handler.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO call di tool,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-As you fit see for di code, we need to parse the tool to call, with which arguments, then we go call the tool.
-
-## Improving the approach with validation
-
-So far, you don see how all your registrations to add tools, resources and prompts fit change to these two handlers per feature type. Wetin else we need do? We go add validation to make sure say tool dey call with correct arguments. Each runtime get dia own way for dis, for example Python dey use Pydantic and TypeScript dey use Zod. The plan be say we go do dis:
-
-- Move the logic wey dey create feature (tool, resource or prompt) to im own folder.
-- Add way to validate incoming request wey wan for example call tool.
-
-### Create a feature
-
-To create feature, we go create file for the feature and make sure it get mandatory fields wey the feature need. The fields fit dey different small between tools, resources and prompts.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Check if input correct wit Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: add Pydantic, mek we fit create AddInputModel and check args well well
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-Here you fit see how we do dis:
+Di [TypeScript call handler](#-3--handle-tool-listing) dey parse incoming
+arguments wit di tool Zod schema before e call its callback. Dis one
+separate validation and tool logic from di server request handlers.
 
-- Create schema using Pydantic `AddInputModel` with fields `a` and `b` inside file *schema.py*.
-- Try parse the incoming request as type `AddInputModel`, if parameters no match e go crash:
+## Exercise: Create low-level server
 
-   ```python
-   # add.py
-    try:
-        # Chek di input wit Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+For dis exercise, we go do dis things:
 
-You fit choose put dis parsing logic inside the tool call or inside handler function.
-
-**TypeScript**
-
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- Inside handler wey dey handle all tool calls, now we try parse the incoming request with tool schema:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    if e work, then we go call the tool:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-As you fit see, dis approach fit build nice architecture since everything get im place, the *server.ts* na small file wey just wire up request handlers and every feature dey im own folder like tools/, resources/ or /prompts.
-
-Correct, make we try build dis next.
-
-## Exercise: Creating a low-level server
-
-For this exercise, we go do dis things:
-
-1. Create low-level server wey handle listing tools and calling tools.
-1. Build architecture wey you fit add more on top.
-1. Add validation to make sure tool calls dey properly validated.
+1. Create low-level server wey go handle listing tools and calling tools.
+1. Build architecture wey you fit continue to build on.
+1. Add validation to make sure say dem validate your tool calls well.
 
 ### -1- Create architecture
 
-The first thing we need na architecture wey go help us scale as we add features, e look like dis:
+Di first thing we need handle na architecture wey go help us scale as we dey add more features. See how e go look:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Now we don set architecture wey make am easy to add new tools for tools folder. Feel free to add subdirectories for resources and prompts.
+Now we don set up architecture wey go make am easy to add new tools inside tools folder. You fit follow dis pattern to add subdirectories for resources and prompts.
 
-### -2- Creating tool
+### -2- Create tool
 
-Make we see how to create tool. First, e go dey inside *tool* subdirectory like dis:
+Make we see how to create tool next. First, dem need create am inside its *tool* subdirectory, like dis:
 
 **Python**
 
@@ -354,60 +187,55 @@ Make we see how to create tool. First, e go dey inside *tool* subdirectory like 
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Check the input with Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: add Pydantic, make we fit create AddInputModel and check args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-What we see here be how we define name, description, and input schema using Pydantic and handler wey go run when tool get call. Last last, we expose `tool_add` wey be dictionary wey hold all these properties.
+Di `add` dictionary get di name, description, input schema, and handler.
 
-We get *schema.py* too wey dey define input schema for our tool:
+We get *schema.py* too; dem dey use am to define input schema for our tool:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-We need also make *__init__.py* make tools directory fit dey treated as module. Plus, we expose the modules inside like dis:
+We need fill *__init__.py* too, to make sure say dem dey treat di tools directory as module. We also need show di modules wey dey inside am, like dis:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-We fit still add to this file as we add more tools.
+We fit continue to add things to dis file as we dey add more tools.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Here we create dictionary with properties:
+Here we dey create dictionary wey get dis properties:
 
-- name, na di name of the tool.
-- rawSchema, na the Zod schema, e go validate incoming requests wey wan call tool.
-- inputSchema, this schema go dey used by the handler.
-- callback, this one na to invoke the tool.
+- name, na di name of di tool.
+- rawSchema, na di Zod schema; dem go use am to validate requests wey enter to call dis tool.
+- inputSchema, na di JSON schema wey clients go see when dem list tools.
+- callback, na dis dem dey use to call di tool.
 
-We get `Tool` wey convert dictionary to type wey mcp server handler fit accept, e look like dis:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-And schema.ts na where we dey put input schemas for each tool, now e get only one schema but as we add tools, we fit add more:
+Di `schema.ts` file dey define di input schema:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Correct, make we move to handle tool listing.
+Di `index.ts` file dey gather di tools for di server:
+
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
+
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Good, make we continue to handle how to list our tools.
 
 ### -3- Handle tool listing
 
-Next to handle tool listing, we go setup request handler for am. Na wetin we go add for server file:
+Next, to handle listing our tools, we need set up request handler for am. Na dis we need add to our server file:
 
 **Python**
 
 ```python
-# code no too long, e chop shorten
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-We add decorator `@server.list_tools` and the function `handle_list_tools`. For the function, we need make list of tools. Every tool must get name, description and inputSchema.
+Here, we dey implement di function `handle_list_tools` and later pass am to di server as `on_list_tools=handle_list_tools`. Inside dis function, we need make list of tools. Notice say each tool need get name, description and input schema (`input_schema` for Python, `inputSchema` for di wire). `convert_to_json` dey turn di Pydantic model into JSON schema. Check [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) to see how dem implement am.   
 
 **TypeScript**
 
-To setup request handler for tool listing, we call `setRequestHandler` on server with schema wey go fit `ListToolsRequestSchema`.
+Use `setRequestHandler` wit method string `"tools/list"` to set up di listing handler:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// code comot make e short
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Make e return di list of registered tools
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Correct now, we don solve tool listing, make we see how to call tools.
+Good, now we don handle di part wey list tools. Make we see how we fit call tools next.
 
-### -4- Handle call tool
+### -4- Handle calling tool
 
-To call tool, we setup new request handler wey go handle which feature to call and arguments.
+To call tool, we need set up another request handler. Dis time, e go handle request wey specify which feature to call and di arguments wey to use.
 
 **Python**
 
-We use decorator `@server.call_tool` and function `handle_call_tool`. Inside the function, we parse tool name, arguments, and check say arguments valid. We fit validate in this function or inside the tool itself.
+Make we implement function like `handle_call_tool` and pass am to di server as `on_call_tool=handle_call_tool`. Inside di function, we need get di tool name and its arguments, and make sure say di arguments valid for di tool. We fit validate di arguments for dis function or later, inside di tool itself.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools na dictionary wey get tool names as keys
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # make you use the tool
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Here be wetin dey happen:
+Na wetin dey happen be dis:
 
-- Tool name dey as input parameter `name`. Arguments dey as `arguments` dictionary.
+- Di request parameters get di tool name and its arguments, `params.name` and `params.arguments`.
 
-- Tool dey called with `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Validation dey happen for `handler`, if validation fail e go raise exception.
+- Dem dey call di tool wit `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Di validation of di arguments dey happen inside di `handler` property wey point to function. If e fail, e go raise exception. 
 
-Now, we get full idea of how to list and call tools with low-level server.
+Now, we don fully understand how to list and call tools wit low-level server.
 
-Check [full example](./code/README.md)
+See di [complete example](./code/README.md) here
 
 ## Assignment
 
-Add tools, resources and prompts for the code wey dem give you and notice say you go only add files for tools directory and nowhere else.
+Add tool to di tools directory and its index. For resources or prompts,
+add their matching handlers and registrations too.
 
-*No solution given*
+Use di [complete examples](./code/README.md) as starting point.
 
 ## Summary
 
-For this chapter, we see how low-level server approach work and how e fit help create better architecture wey we fit build on top. We also talk validation and you see how to use validation libraries to create schemas for input validation.
+For dis chapter, we see how low-level server approach dey work and how e fit help us create fine architecture wey we fit continue to build on. We also talk about validation, and dem show you how to use validation libraries to create schemas for input validation.
 
-## What’s Next
+## Check wetin you understand
 
-- Next: [Simple Authentication](../11-simple-auth/README.md)
+Why you need validate arguments for low-level handler? Caller fit send input wey no valid;
+di handler must reject am instead of assuming say e match di schema wey dem advertise.
+
+## Wetin Next
+
+Go back to [di learning path](../README.md#your-learning-path) or explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

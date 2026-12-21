@@ -1,224 +1,119 @@
-# יכולת התרחבות וביצועים גבוהים ב-MCP
+# הגדלת קנה המידה של יישום MCP חסר־מצב
 
-בפריסות ארגוניות, יישומי MCP נדרשים לעיתים לטפל בנפחי בקשות גבוהים עם השהייה מינימלית.
+השיעור הזה מיועד ל־ [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+דוגמאות שניתן להריץ משתמשות ב-Python **3.13.17**, `mcp` **2.3.0**, ובתלויות של המודול
+[המקובעות](../../../../05-AdvancedTopics/requirements.txt).
 
-## מבוא
+**שלב 5 · מתקדם · זמן משוער: 60–120 דקות**, לא כולל התקנה, הורדות,
+ואספקת משאבי ענן. השלימו את [מודול 09](../../09-CaseStudy/README.md)
+והכינו את [סביבת הבדיקה המקומית](../README.md#run-and-validate).
+הגדלת קנה מידה מגדילה את הקיבולת באמצעות הוספת משאבים או עותקים של השירות (עותקים).
+לדוגמה, השהיית p95 היא זמן התגובה שבו או לפניו הושלמו 95% מהבקשות
+שנמדדו.
+זמן חיים (TTL) הוא פרק הזמן שבו ניתן לעשות שימוש חוזר בתוצאה שנשמרה במטמון.
+ניתן לחזור על פעולה אידמפוטנטית בלי לגרום להשפעה נוספת.
+אירועים שנשלחים מהשרת (SSE) מעבירים אירועי שרת באמצעות HTTP. JSON-RPC הוא פורמט ה
+ההודעות המשמש לבקשות ולתגובות.
 
-בשיעור זה נחקור אסטרטגיות להרחבת שרתי MCP לטיפול בעומסים גדולים בצורה יעילה. נסקור הרחבה אופקית ואנכית, אופטימיזציית משאבים וארכיטקטורות מבוזרות.
+## יעדי למידה
 
-## מטרות הלמידה
+- הגדילו את מספר העותקים בלי להסתמך על מצב חיבור MCP.
+- תחמו את השימוש ב-CPU וב-I/O, במקביליות ובעלות הספק.
+- השתמשו ברמזים למטמון בלי לחצות גבולות הרשאה.
+- תכננו טיפול בתקלות ומדדו תפוקה והשהיית זנב.
 
-בסיום השיעור תוכל/י:
+## התחילו מהפרוטוקול בפועל
 
-- ליישם הרחבה אופקית באמצעות איזון עומסים ו-cache מבוזר.
-- לאופטם שרתי MCP להרחבה אנכית וניהול משאבים.
-- לתכנן ארכיטקטורות MCP מבוזרות לזמינות גבוהה ועמידות לתקלות.
-- להשתמש בכלים וטכניקות מתקדמות למעקב ואופטימיזציית ביצועים.
-- ליישם שיטות עבודה מומלצות להרחבת שרתי MCP בסביבות ייצור.
+השתמשו ב־ [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). הוא חושף כלי חשבון, משתמש ב-Streamable HTTP, ו
+נקשר רק לממשק loopback עם בדיקות Host ו-Origin.
+הוא נקשר רק לממשק loopback עם בדיקות Host ו-Origin.
 
-## אסטרטגיות להרחבה
+הריצו מתוך `05-AdvancedTopics`:
 
-קיימות מספר אסטרטגיות להרחבת שרתי MCP בצורה יעילה:
-
-- **הרחבה אופקית**: פריסת מופעים מרובים של שרתי MCP מאחורי מאזן עומסים כדי לפזר את הבקשות הנכנסות באופן שווה.
-- **הרחבה אנכית**: אופטימיזציה של מופע יחיד של שרת MCP לטיפול בכמות גדולה יותר של בקשות על ידי הגדלת משאבים (CPU, זיכרון) וכיוונון הגדרות.
-- **אופטימיזציית משאבים**: שימוש באלגוריתמים יעילים, caching ועיבוד אסינכרוני להפחתת צריכת משאבים ושיפור זמני תגובה.
-- **ארכיטקטורה מבוזרת**: יישום מערכת מבוזרת שבה מספר צמתים של MCP עובדים יחד, משתפים עומס ומספקים רדונדנציה.
-
-## הרחבה אופקית
-
-הרחבה אופקית כוללת פריסת מופעים מרובים של שרתי MCP ושימוש במאזן עומסים לפיזור הבקשות הנכנסות. גישה זו מאפשרת טיפול בכמות גדולה יותר של בקשות במקביל ומספקת עמידות לתקלות.
-
-נבחן דוגמה להגדרת הרחבה אופקית ב-MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-בקוד שלמעלה:
+השרת מאזין ביציאה `http://127.0.0.1:8000` ונשאר פועל עד שתלחצו על
+Ctrl+C. עצם פעולתו של תהליך אינה מוכיחה יכולת הרחבה. אם ה
+יציאה כבר בשימוש, עצרו את השירות המקומי האחר או בחרו יציאה פנויה ב
+עותק של הדוגמה לפני ניסיון חוזר.
 
-- הגדרנו cache מבוזר באמצעות Redis לאחסון מצב סשן ונתוני כלים.
-- אפשרנו caching מבוזר בהגדרות שרת ה-MCP.
-- רשמנו כלי ביצועים גבוהים שניתן להשתמש בו במופעים מרובים של MCP.
+זהו מתקן בדיקה לנתונים ציבוריים, **מקומי**, ולא פריסה מאומתת.
+לעומסי עבודה מוגנים, התחילו מ־
+[דוגמת OAuth](../mcp-oauth2-demo/README.md) ומ־
+[דרישות האבטחה](../mcp-security/README.md) לפני חשיפת שירות.
 
----
+## הרחבה אופקית ואנכית
 
-## הרחבה אנכית ואופטימיזציית משאבים
+כל בקשה נוכחית נושאת את גרסת הפרוטוקול ואת יכולות הלקוח;
+אין לחיצת יד לאתחול או `Mcp-Session-Id`. חסרי מצב,
+עותקים יכולים לטפל בבקשות עצמאיות. גילוי אינו יוצר הפעלה דביקה,
+ורשימות קטלוג אינן משתנות לפי החיבור.
 
-הרחבה אנכית מתמקדת באופטימיזציה של מופע יחיד של שרת MCP לטיפול יעיל בכמות גדולה יותר של בקשות. ניתן להשיג זאת על ידי כיוונון הגדרות, שימוש באלגוריתמים יעילים וניהול משאבים נכון. לדוגמה, ניתן להתאים מאגרי תהליכים, זמני המתנה לבקשות ומגבלות זיכרון לשיפור הביצועים.
+שמרו את מצב היישום בשירות משותף ומורשה, והפנו אליו באמצעות
+מזהים מפורשים שהשרת הנפיק.
+[מתקן ההקשר](../../../../05-AdvancedTopics/samples/advanced_server.py) שומר במכוון את המזהים שלו
+קצרי־החיים בתהליך יחיד: הוא מדגים בעלות ותפוגה,
+**ולא** מאגר מבוזר. העברתו אל מאחורי מאזן עומסים בלי
+להחליף את האחסון הזה תהפוך את המזהים לבלתי זמינים בעותקים אחרים.
 
-נבחן דוגמה לאופטימיזציה של שרת MCP להרחבה אנכית וניהול משאבים.
+להרחבה אנכית, השתמשו מחדש בחיבורי הספק והפכו את ה-I/O למודע לביטול,
+הימנעו מחסימת לולאת האירועים והגבילו את העבודה בכל קריאה. שרת החיפוש
+משתמש מחדש בלקוח HTTP אחד; `stream_observations` ומקבל רק 1–10 רשומות.
+השתמשו במאגר עובדים מוגבל לעבודה עתירת מעבד, במקום ליצור
+משימות ללא הגבלה.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## שמירה במטמון
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+גילוי, רשימות וקריאות משאבים כוללים `ttlMs` ו־ `cacheScope`.
+כבדו TTL אפס ואת ההבחנה בין נתונים ציבוריים לנתונים פרטיים במטמון.
+מפתחות מטמון לתוכן מוגן חייבים לכלול את הקשר ההרשאה ואת הפרמטרים
+הרלוונטיים; URI משותף לבדו אינו מספיק.
+
+החזירו כלים בסדר קבוע ובטלו נתונים שמורים במטמון באופן מכוון.
+לעולם אל תשמרו במטמון פקיעת זמן של ספק במעלה הזרם או כשל הרשאה כתוצאה ריקה אך
+מוצלחת. כבדו את עדכניות הנתונים ואת מגבלות הרישוי של הספק.
+
+## אמינות ויכולת תצפית
+
+הגדירו מועדי יעד מקצה לקצה ומועדי יעד לכל ספק. הגבילו ניסיונות חוזרים והוסיפו השהיה אקראית
+במקרים המתאימים, ודרשו אידמפוטנטיות ברמת היישום עבור תופעות לוואי
+שמתבצעות שוב. ניתוק תגובה אינו הוכחה שפעולה לא התבצעה.
+מזהי אירועי SSE ו `Last-Event-ID` שליחה חוזרת אינם חלק מהתעבורה הנוכחית;
+שלחו מחדש בקשה מתאימה עם מזהה JSON-RPC חדש.
+
+מדדו את קצב הבקשות, שיעור השגיאות, עומק התור, השימוש במשאבים והשהיית p50/p95/p99
+השהיה. אל תכללו אסימונים ונתוני כלים פרטיים בטלמטריה. הפרידו בין
+כשלים בקבלה, כשלים אצל ספק ושגיאות פרוטוקול.
+
+## תרגול והוכחות
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-בקוד שלמעלה:
+אלה בדיקות פונקציונליות, לא מבחן ביצועים לקיבולת. תכננו בדיקת עומס
+עם עומס עבודה קבוע, הגבלת מקביליות, יעד השהיה ותקציב תקלות.
+הריצו אותה מול שני עותקים מוגנים ומאגר הקשר משותף. הבדיקות המקומיות
+אינן מוכיחות עומס מבוזר, שינוי גודל אוטומטי או מעבר לגיבוי בענן; אלה
+מחייבים פריסה שהוקצו לה משאבים ומדידות.
 
-- הגדרנו מאגר תהליכים עם מספר אופטימלי של תהליכים בהתבסס על מספר המעבדים הזמינים.
-- קבענו מגבלות משאבים כגון גודל מקסימלי לבקשה, מספר מקסימלי של בקשות במקביל וזמן המתנה לבקשה.
-- השתמשנו באסטרטגיית backpressure לטיפול במצבי עומס יתר בצורה חלקה.
+## בדיקה וסיכום
 
----
-
-## ארכיטקטורה מבוזרת
-
-ארכיטקטורות מבוזרות כוללות מספר צמתים של MCP העובדים יחד לטיפול בבקשות, שיתוף משאבים ומתן רדונדנציה. גישה זו משפרת את היכולת להתרחב ואת העמידות לתקלות על ידי תקשורת ותיאום בין הצמתים במערכת מבוזרת.
-
-נבחן דוגמה ליישום ארכיטקטורת שרת MCP מבוזרת באמצעות Redis לתיאום.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-בקוד שלמעלה:
-
-- יצרנו שרת MCP מבוזר שנרשם ב-Redis לצורך תיאום.
-- יישמנו מנגנון heartbeat לעדכון סטטוס ועומס הצומת ב-Redis.
-- רשמנו כלים שיכולים להיות מותאמים לפי מזהה הצומת, מה שמאפשר פיזור עומס בין הצמתים.
-- סיפקנו שיטת shutdown לניקוי משאבים והסרת רישום הצומת מהאשכול.
-- השתמשנו בתכנות אסינכרוני לטיפול יעיל בבקשות ולשמירה על תגובתיות.
-- ניצלנו את Redis לתיאום וניהול מצב בין הצמתים המבוזרים.
-
----
+האם שני עותקים יכולים לשתף בבטחה את מזהי ההקשר של מתקן הבדיקה כפי שהם? לא.
+המזהים נמצאים בתהליך יחיד. פריסה מרובת עותקים זקוקה למאגר משותף
+ומורשה, לבדיקות בכל שימוש ולקיבולת שנמדדה, ולא להנחה שבדיקות
+פונקציונליות מוכיחות יעד תפוקה.
 
 ## מה הלאה
 
-- [5.8 Security](../mcp-security/README.md)
+**הקודם:** [קריאה ישירה למודל](../mcp-sampling/README.md) ·
+**הבא:** [אבטחה](../mcp-security/README.md).
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

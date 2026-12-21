@@ -1,120 +1,139 @@
-## Alustamine  
+# Alustamine
 
-[![Ehita oma esimene MCP server](../../../translated_images/et/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Vajuta ülalolevale pildile, et vaadata selle õppetunni videot)_
+[![Koosta oma esimene MCP-server](../../../translated_images/et/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-See jaotis koosneb mitmest õppetunnist:
+_(Selle õppetunni video vaatamiseks klõpsake ülaloleval pildil)_
 
-- **1 Sinu esimene server**, selles esimeses õppetunnis õpid, kuidas luua oma esimene server ja seda inspektoriga uurida, mis on väärtuslik viis oma serveri testimiseks ja silumiseks, [õppetundi](01-first-server/README.md)
+## Sinu õpitee
 
-- **2 Klient**, selles õppetunnis õpid, kuidas kirjutada klient, kes saab sinu serveriga ühenduda, [õppetundi](02-client/README.md)
+Läbi kõigepealt [põhimõisted](../01-CoreConcepts/README.md). Seejärel järgi neid
+õppetunde järjest. A **server** pakub tööriistu või andmeid; **klient** ühendub
+sellega. Suur keelemudel (LLM) on kahe esimese õppetunni puhul valikuline.
+Stdio tähendab standardset sisendit ja väljundit: vooge, mille kaudu host vahetab
+sõnumeid kohaliku serveriprotsessiga.
 
-- **3 Klient koos LLM-iga**, veel parem viis kliendi kirjutamiseks on lisada juurde LLM, et see saaks oma serveriga "läbirääkimisi pidada", mida teha, [õppetundi](03-llm-client/README.md)
+1. [Loo oma esimene server](01-first-server/README.md).
+2. [Loo klient](02-client/README.md).
+3. [Lisa kliendile LLM](03-llm-client/README.md).
+4. [Kasuta serverit Visual Studio Code'is](04-vscode/README.md).
+5. [Kasuta kohalikku stdio-transporti](05-stdio-server/README.md).
+6. [Kasuta Streamable HTTP-d](06-http-streaming/README.md).
+7. [Kontrolli ja silu serverit](13-mcp-inspector/README.md).
 
-- **4 GitHub Copiloti agendi režiimi kasutamine MCP serveris Visual Studio Code'is**. Siin vaatame meie MCP serveri käivitamist Visual Studio Code'i sees, [õppetundi](04-vscode/README.md)
+Järgmisena tutvu teemadega [MCP turvalisus](../02-Security/README.md), seejärel
+[lihtne autentimine](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)ja
+[Microsoft Entra turvalisus](../05-AdvancedTopics/mcp-security-entra/README.md).
+Naaske siia, et [testida](08-testing/README.md) ja
+[juurutada](09-deployment/README.md), seejärel jätkake teemaga
+[praktiline rakendamine](../04-PracticalImplementation/README.md).
 
-- **5 stdio transpordiserver** stdio transport on soovitatud standard kohalikuks MCP serveri ja kliendi vaheliseks suhtluseks, pakkudes turvalist alamprotsessipõhist kommunikatsiooni sisseehitatud protsessi isoleerimisega [õppetundi](05-stdio-server/README.md)
+### Valikulised õpiteed
 
-- **6 HTTP voogedastus MCP-ga (voogedastatav HTTP)**. Õpi standardist
-	aadressi kaugtransporti [MCP spetsifikatsioonis 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	ja vana istungipõhist teostust, mis on säilinud õppetunnis.
-	[õppetundi](06-http-streaming/README.md)
+Tutvu [Microsoft Foundry Toolkitiga](07-aitk/README.md) või
+[teiste MCP-hostidega](12-mcp-hosts/README.md) pärast kohaliku serveri käivitamist.
+Pärast põhiteekonna läbimist proovi [serveri täpsemaid kasutusviise](10-advanced/README.md),
+[olekuta päringuid ja selgesõnalisi käepidemeid](17-stateless-core/README.md),
+[mitme edasi-tagasi vooruga kasutajasisendit](18-multi-round-trip/README.md) (sealhulgas
+URL-režiimi: küsi brauseris ilma mandaate avaldamata),
+[tellimusi ja muudatuste sündmusi](19-subscriptions/README.md),
+[migreeri novembrikuu partner ja tõesta, milline protokoll käivitus](20-migrate-legacy-peer/README.md)või
+[MCP Appsi](15-mcp-apps/README.md). Need jäävad algajatele mõeldud õpiteest kaugemale.
 
-- **7 Tehisintellekti tööriistakomplekti kasutamine VSCode jaoks** MCP klientide ja serverite tarbimiseks ja testimiseks [õppetundi](07-aitk/README.md)
+Eraldiseisvad Samplingu demod eemaldati. Vaata
+[kuhu 3.14. õppetund liikus](14-sampling/README.md): küsi kasutajalt 3.18. õppetunnis või kutsu
+mudel otse välja 5.6. õppetunnis.
 
-- **8 Testimine**. Siin keskendume peamiselt sellele, kuidas saame oma serverit ja klienti erinevalt testida, [õppetundi](08-testing/README.md)
+**Valikuline – nõuab pilve:** [Mis on Foundry Toolbox?](16-foundry-toolbox/README.md)
+loetleb Microsoft Foundry tööriistakastis olevad tööriistad. See vajab Azure'i (tasulisi ressursse)
+ega kuulu tasuta algajate õpperaja juurde.
 
-- **9 Juurutamine**. See peatükk vaatleb erinevaid võimalusi oma MCP lahenduste juurutamiseks, [õppetundi](09-deployment/README.md)
-
-- **10 Täiustatud serveri kasutamine**. See peatükk käsitleb täiustatud serveri kasutust, [õppetundi](./10-advanced/README.md)
-
-- **11 Autentimine**. See peatükk käsitleb lihtsa autentimise lisamist, alates Basic Auth-st kuni JWT ja RBAC kasutamiseni. Sind julgustatakse alustama siit ja seejärel vaatama Täiustatud teemasid 5. peatükis ning täiendavalt tugevdama turvalisust soovituste järgi 2. peatükis, [õppetundi](./11-simple-auth/README.md)
-
-- **12 MCP hostid**. Konfigureeri ja kasuta populaarseid MCP hostikliente nagu Claude Desktop, Cursor, Cline ja Windsurf. Õpi transporditüüpe ja tõrkeotsingut, [õppetundi](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspector**. Silu ja testi oma MCP servereid interaktiivselt, kasutades MCP inspektori tööriista. Õpi tõrkeotsingu tööriistu, ressursse ja protokollisõnumeid, [õppetundi](./13-mcp-inspector/README.md)
-
-- **14 Proovivõtt**. Õpi vana proovivõtu primitiivi `2025-11-25` ja
-	kuidas uus disain üle viia otsepöördumiseks LLM pakkuja integratsiooni. Proovivõtt
-	on MCP `2026-07-28`-s aegunud. [õppetundi](./14-sampling/README.md)
-
-- **15 MCP rakendused**. Ehita MCP servereid, mis vastavad UI juhistega, [õppetundi](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) on avatud protokoll, mis standardiseerib, kuidas rakendused annavad konteksti LLM-idele. Mõtle MCP-le nagu USB-C pordile tehisintellekti rakendustele - see annab standardse viisi, kuidas ühendada tehisintellekti mudeleid erinevate andmeallikate ja tööriistadega.
+Model Context Protocol (MCP) on avatud protokoll, mis standardib seda, kuidas rakendused LLM-idele konteksti pakuvad. Mõtle MCP-st kui tehisintellekti rakenduste USB-C-pesast – see pakub standardset viisi AI-mudelite ühendamiseks erinevate andmeallikate ja tööriistadega.
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks saad:
+Selle õppetunni lõpuks oskad:
 
-- Seadistada MCP arenduskeskkonnad C#, Java, Python, TypeScript ja JavaScript jaoks
-- Ehita ja juuruta lihtsaid MCP servereid kohandatud funktsioonidega (ressursid, juhised ja tööriistad)
-- Loo hostrakendusi, mis ühenduvad MCP serveritega
-- Testi ja silu MCP rakendusi
-- Mõista tavalisi seadistusprobleeme ja nende lahendusi
-- Ühenda oma MCP rakendused populaarsete LLM teenustega
+- seadistada MCP arenduskeskkondi keeles C#, Java, Python, TypeScript ja JavaScript
+- luua ja juurutada kohandatud funktsioonidega MCP-servereid (ressursid, viibad ja tööriistad)
+- luua hostrakendusi, mis ühenduvad MCP-serveritega
+- testida ja siluda MCP teostusi
+- mõista levinud seadistamisprobleeme ja nende lahendusi
+- ühendada MCP teostusi populaarsete LLM-teenustega
 
-## Oma MCP keskkonna seadistamine
+## MCP keskkonna seadistamine
 
-Enne MCP-ga töötama asumist on oluline ette valmistada oma arenduskeskkond ja mõista põhilist töövoogu. See jaotis juhendab sind algseadistuse sammude kaudu, et alustada MCP-ga sujuvalt.
+Enne MCP-ga töötamist on oluline arenduskeskkond ette valmistada ja põhilisest töövoost aru saada. Selles jaotises juhendame sind esmase seadistuse etappides, et MCP-ga alustamine sujuks tõrgeteta.
 
-### Eelteadmised
+### Eeltingimused
 
-Enne MCP arendusse süvenemist veendu, et sul on:
+Enne MCP arendusega alustamist veendu, et sul on olemas:
 
-- **Arenduskeskkond**: Sinu valitud keel (C#, Java, Python, TypeScript või JavaScript)
-- **IDE/Tekstiredaktor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm või mõni kaasaegne koodiredaktor
+- **Arenduskeskkond**: Valitud keele jaoks (C#, Java, Python, TypeScript või JavaScript)
+- **IDE/redaktor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm või mõni muu tänapäevane koodiredaktor
 - **Paketihaldurid**: NuGet, Maven/Gradle, pip või npm/yarn
-- **API võtmed**: Mis tahes tehisintellekti teenustele, mida plaanid oma hostrakendustes kasutada
+- **API-võtmed**: Ainult näidete puhul, mis kutsuvad välist AI-teenust; esimene
+  kohalik server ja klient ei vaja võtit. Hoia võtmed lähtekoodihoidlast eemal.
 
 
 ### Ametlikud SDK-d
 
-Järgmistes peatükkides näed lahendusi, mis on tehtud Pythonis, TypeScript'is,
-Javas ja .NET-is. Siin on ametlikud SDK-d.
+Järgmistes peatükkides näed Pythoni, TypeScripti,
+Java ja .NET-i abil loodud lahendusi. Siin on ametlikud SDK-d.
 
-SDK tugi MCP `2026-07-28` jaoks ilmub keelepõhiselt iseseisvalt.
-Enne näite käivitamist kontrolli selle paketiversiooni ja SDK väljaandmismärkmikke,
-et näha, millised protokolli muudatused on toetatud. Vaata
-[ametlikku SDK nimekirja](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Hooldatud koostöös Microsoftiga
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Hooldatud koostöös Spring AI-ga
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Ametlik TypeScript'i teostus
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Ametlik Python'i teostus (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Ametlik Kotlin'i teostus
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Hooldatud koostöös Loopwork AI-ga
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Ametlik Rust'i teostus
+MCP SDK-de tugi `2026-07-28` lisandub keeliti järk-järgult ja iseseisvalt.
+Enne näite käivitamist kontrolli selle paketiversiooni ja SDK väljalaskemärkmeid,
+et näha toetatud protokolliversioone. Vaata
+[ametlikku SDK-de loendit](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Hooldatakse koostöös Microsoftiga
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Hooldatakse koostöös Spring AI-ga
+- [TypeScripti SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Ametlik TypeScripti teostus
+- [Pythoni SDK](https://github.com/modelcontextprotocol/python-sdk) - Ametlik Pythoni teostus (`MCPServer`, mida nimetati `FastMCP` enne SDK 2.x-i)
+- [Kotlini SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Ametlik Kotlini teostus
+- [Swifti SDK](https://github.com/modelcontextprotocol/swift-sdk) - Hooldatakse koostöös Loopwork AI-ga
+- [Rusti SDK](https://github.com/modelcontextprotocol/rust-sdk) - Ametlik Rusti teostus
 - [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Ametlik Go teostus
 
-## Peamised järeldused
+## Kontrolli oma teadmisi
 
-- MCP arenduskeskkonna seadistamine on lihtne keelespetsiifiliste SDK-dega
-- MCP serverite ehitamine hõlmab tööriistade loomist ja registreerimist selgete skeemidega
-- MCP kliendid ühenduvad serverite ja mudelitega, et kasutada pikendatud võimalusi
-- Testimine ja silumine on usaldusväärsete MCP teostuste jaoks olulised
-- Juurutusvõimalused ulatuvad kohalikust arengust pilvepõhiste lahendusteni
+1. Mis vahe on MCP-kliendil ja MCP-serveril?
+2. Milline transport käivitab kohaliku serveri alamprotsessina?
+3. Mida peaksid õppima enne serveri teistele kasutajatele kättesaadavaks tegemist?
+
+MCP-klient ühendub serveriga, mis pakub selliseid võimalusi nagu tööriistad.
+stdio-transport kasutab kohalikku alamprotsessi. Enne serveri
+teistele kättesaadavaks tegemist tutvu turvalisuse etapiga.
+
+## Põhipunktid
+
+- MCP arenduskeskkonna seadistamine on keelepõhiste SDK-de abil lihtne
+- MCP-serverite loomine hõlmab selgete skeemidega tööriistade loomist ja registreerimist
+- MCP-kliendid ühenduvad serverite ja mudelitega, et kasutada laiendatud võimalusi
+- Testimine ja silumine on töökindlate MCP teostuste jaoks hädavajalikud
+- Juurutusvõimalused ulatuvad kohalikust arendusest pilvepõhiste lahendusteni
 
 ## Harjutamine
 
-Meil on komplekt näidiseid, mis täiendab harjutusi, mida näed selles jaotises kõigis peatükkides. Lisaks on igal peatükil ka oma harjutused ja ülesanded.
+Oleme koostanud näidete komplekti, mis täiendab harjutusi, mida näed selle jaotise kõigis peatükkides. Lisaks on igal peatükil oma harjutused ja ülesanded.
 
-- [Java Kalkulaator](./samples/java/calculator/README.md)
-- [.NET Kalkulaator](../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulaator](./samples/javascript/README.md)
-- [TypeScript Kalkulaator](./samples/typescript/README.md)
-- [Python Kalkulaator](../../../03-GettingStarted/samples/python)
+- [Java kalkulaator](./samples/java/calculator/README.md)
+- [.NET-i kalkulaator](./samples/csharp/README.md)
+- [JavaScripti kalkulaator](./samples/javascript/README.md)
+- [TypeScripti kalkulaator](./samples/typescript/README.md)
+- [Pythoni kalkulaator](./samples/python/README.md)
 
-## Täiendavad ressursid
+## Lisamaterjalid
 
-- [Automaatide ehitamine Model Context Protocol'i abil Azure'is](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP kaugjuhtimine Azure Container Appsiga (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Loo agente Azure'is Model Context Protocoli abil](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Järgmised sammud
+## Mis järgmiseks
 
-Alusta esimesest õppetunnist: [Sinu esimese MCP serveri loomine](01-first-server/README.md)
+Alusta esimesest õppetunnist: [Esimese MCP-serveri loomine](01-first-server/README.md)
 
-Kui oled selle mooduli lõpetanud, jätka: [Moodul 4: Praktiline rakendamine](../04-PracticalImplementation/README.md)
+Pärast Inspectori kasutamist järgi jaotises
+[oma õpiteel](#your-learning-path) turvalisuse ja testimise etappe, enne kui jätkad 4. mooduliga.
 
 ---
 

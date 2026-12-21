@@ -1,113 +1,120 @@
-# Deploying MCP Servers
+# Deploy MCP servers
 
-> [!NOTE]
-> Configuration examples wey dey use `/sse` endpoint dey target di old HTTP+SSE
-> transport. MCP `2026-07-28` remote servers dey use Streamable HTTP, normally na
-> server-set endpoint like `/mcp`.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-To deploy your MCP server mean say oda people fit use e tools and resources beyond your local environment. E get different ways to deploy depending on how you want am for scalability, reliability, and easier management. Below you go find how to deploy MCP servers for your local machine, for containers, and for cloud.
+**Level:** Intermediate. **Estimated time to plan:** 60–120 minutes, setup no dey inside
+and provisioning. **Wetin you need sabi before:** [Testing](../08-testing/README.md) and di
+security stage wey dem describe for [di learning path](../README.md#your-learning-path).
 
-## Overview
+**Journey:** [Previous: Testing](../08-testing/README.md) |
+[Next: Practical implementation](../../04-PracticalImplementation/README.md).
 
-Dis lesson dey teach how to deploy your MCP Server app.
+Package one current MCP server before you choose hosting platform. To package am
+and upgrade no dey enough: clients wey you deploy must use modern discovery and
+send request metadata and HTTP routing headers for every call.
 
-## Learning Objectives
+## Wetin you go learn
 
-By the time you finish dis lesson, you go fit:
+- Choose between local subprocess and network service.
+- Package one current server wey dey checked in inside container.
+- Identify authorization and network controls wey you need before cloud deployment.
 
-- Check different ways to deploy.
-- Deploy your app.
+## Local subprocesses
 
-## Local development and deployment
+One stdio host dey start di server by itself. Build di
+[TypeScript first server](../01-first-server/solution/typescript/README.md)
+with Node.js 26.14.0 LTS:
+Run dese commands from `03-GettingStarted/01-first-server/solution/typescript`:
 
-If your server na for run for user machine, follow these steps:
+```sh
+npm ci
+npm run build
+```
 
-1. **Download the server**. If you no be di one wey write di server, download am first to your machine. 
-1. **Start the server process**: Run your MCP server application 
+Set di host make e launch `node` with di absolute path to `build/index.js`.
+Use host wey dey support `2026-07-28`; custom clients must pin dat revision.
+No put startup diagnostics for stdout.
 
-For SSE (no need for stdio type server)
+## Local HTTP containers
 
-1. **Configure networking**: Make sure say di server dey accessible for di port wey you expect 
-1. **Connect clients**: Use local connection URLs like `http://localhost:3000`
+Use di checked-in [Java calculator](../samples/java/calculator/README.md),
+wey dey implement modern MCP instead of one unrelated old weather server.
+E Dockerfile dey build on Java 25 with Maven 3.9.16.
 
-## Cloud Deployment
+From `03-GettingStarted/samples/java/calculator`, run:
 
-MCP servers fit deploy for different cloud platforms:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverless Functions**: Deploy small MCP servers as serverless functions
-- **Container Services**: Use services like Azure Container Apps, AWS ECS, or Google Cloud Run
-- **Kubernetes**: Deploy and manage MCP servers inside Kubernetes clusters for beta available
+Di address override dey allow di service to receive traffic **inside di container**.
+Di host port go remain loopback-only. No change di host port binding to
+`0.0.0.0` or publish am to internet: dis local calculator no be
+authenticated remote service.
 
-### Example: Azure Container Apps
+Connect Inspector 2.18.0:
 
-Azure Container Apps go support deployment of MCP Servers. E still dey work and e dey support SSE servers now.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-How you fit run am:
+Modern Streamable HTTP dey use self-contained POST requests, no be `/sse`,
+`initialize`, session IDs, or one standalone GET notification stream. Di SDK
+dey set `MCP-Protocol-Version`, `Mcp-Method`, and, for named operations,
+`Mcp-Name`, to match di JSON-RPC body.
 
-1. Clone the repo:
+## Cloud deployment
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Container services, Kubernetes, and suitable serverless platforms fit host
+di same protocol. Before you expose dis local example, implement and verify:
 
-1. Run am locally to test:
+1. HTTPS and authorization wey follow di
+   [current authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Exact trusted Host and Origin policies for di endpoint wey you deploy.
+1. Secret storage, token audience validation, and authorization for every operation.
+1. Request limits, cancellation, timeouts, health probes, and stderr or telemetry logging.
+1. Shared durable storage for explicit application handles when you need am, with
+   caller binding, expiry, and authorization for each operation.
 
-  ```sh
-  uv venv
-  uv sync
+No use protocol sessions as identity or authorization. Set di
+client for di deployed `/mcp` endpoint and verify discovery, every exposed
+tool, rejection of routing headers, and unsupported-version error `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Wetin validation cover:** local Java protocol tests wey no need cloud resources.
+Docker image building, platform provisioning, public ingress, and live cloud
+authorization still need make you check am for your environment.
+Dis exercise no include cloud deployment or creation of resources wey cost money.
 
-  uv run fastapi dev main.py
-  ```
+## How to troubleshoot
 
-1. To try am locally, create one *mcp.json* file inside *.vscode* folder and put this content:
+If di local container no fit start, check Docker output and whether port
+8080 don already dey use. If Inspector no fit connect, check say di container
+dey run and say di host port dey bind to loopback.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Check wetin you don understand
 
-  Once SSE server don start, you fit click di play icon inside di JSON file, you go see tools wey server dey pick for GitHub Copilot, look di Tool icon. 
+1. Why di container example dey bind di host port to `127.0.0.1`?
+2. MCP protocol session na authentication method?
 
-1. To deploy, run dis command:
+Di loopback binding dey limit access from other hosts. Protocol sessions no be
+authentication method; apply authorization to every operation instead.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Summary
 
-That one be am, deploy am locally, deploy am to Azure through these steps.
+Run local servers with limited exposure, and verify transport and authorization
+controls before you deploy server for remote access.
 
-## Additional Resources
+## Extra resources
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps article](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Azure Container Apps overview](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP transport requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Wetin next
 
-## What's Next
-
-- Next: [Advanced Server Topics](../10-advanced/README.md)
+Continue go [practical implementation](../../04-PracticalImplementation/README.md).
+If you want learn more, explore [advanced server topics](../10-advanced/README.md).
 
 ---
 

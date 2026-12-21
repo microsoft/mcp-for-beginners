@@ -1,151 +1,224 @@
-## Test Etme ve Hata Ayıklama
+# Test etme ve hata ayıklama
 
-MCP sunucunuzu test etmeye başlamadan önce, mevcut araçları ve hata ayıklama için en iyi uygulamaları anlamanız önemlidir. Etkili test, sunucunuzun beklenildiği gibi davrandığını garanti eder ve sorunları hızlıca tanımlayıp çözmenize yardımcı olur. Aşağıdaki bölüm, MCP uygulamanızı doğrulamak için önerilen yaklaşımları özetlemektedir.
+Bu ders şu hedefi ele alır: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Seviye:** Orta. **Tahmini süre:** Kurulum hariç 45–90 dakika.
+**Ön koşul:** [Inspector](../13-mcp-inspector/README.md) ve güvenlik
+öğrenme yolunda açıklanan [aşamasını](../README.md#your-learning-path).
+
+**Yolculuk:**
+[Önceki: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Sonraki: Dağıtım](../09-deployment/README.md).
+
+MCP sunucunuzu test etmeye başlamadan önce, hata ayıklama için kullanılabilen araçları ve en iyi uygulamaları anlamak önemlidir. Etkili testler, sunucunuzun beklendiği gibi davranmasını sağlar ve sorunları hızla belirleyip çözmenize yardımcı olur. Aşağıdaki bölümde MCP uygulamanızı doğrulamak için önerilen yaklaşımlar açıklanmaktadır.
 
 ## Genel Bakış
 
-Bu derste doğru test yaklaşımının nasıl seçileceği ve en etkili test aracının hangisi olduğu anlatılmaktadır.
+Bu derste doğru test yaklaşımını ve en etkili test aracını nasıl seçeceğiniz ele alınmaktadır.
+
+Sabitlenmiş [upstream kapısı](../../.github/conformance/README.md) artık
+her iki rolü de kapsıyor: 37 zorunlu sunucu senaryosu ve 32 zorunlu Python SDK istemci
+senaryosu; olumsuz kontroller ve saklanan kablo kanıtları da buna dâhil. Başarılı bir
+temel çizgiyi dikkate alan sunucu işi, bilinen hatalarını yine de bildirir; bu, temiz bir
+uyumluluk geçişi değildir. İstemci kapısının hata temel çizgisi yoktur ve belgelenmiş
+eski mock istisnası, temmuz ayına ait kablo kanıtı değildir.
 
 ## Öğrenme Hedefleri
 
-Bu dersi tamamladıktan sonra:
+Bu dersin sonunda şunları yapabileceksiniz:
 
-- Farklı test yaklaşımlarını tanımlayabileceksiniz.
-- Kodunuzu etkili bir şekilde test etmek için farklı araçlar kullanabileceksiniz.
+- Test için çeşitli yaklaşımları açıklamak.
+- Kodunuzu etkili bir şekilde test etmek için farklı araçları kullanmak.
 
 
 ## MCP Sunucularını Test Etme
 
-MCP, sunucularınızı test edip hata ayıklamanıza yardımcı olacak araçlar sağlar:
+MCP, sunucularınızı test etmenize ve hatalarını ayıklamanıza yardımcı olacak araçlar sağlar:
 
-- **MCP Inspector**: Hem komut satırı aracı hem de görsel araç olarak çalıştırılabilen bir komut satırı aracıdır.
-- **Manuel test**: curl gibi web istekleri yapabilen bir araç kullanabilirsiniz, ancak HTTP çalıştırabilen herhangi bir araç iş görür.
-- **Birim testi**: Hem sunucu hem istemcinin özelliklerini test etmek için tercih ettiğiniz test çerçevesini kullanabilirsiniz.
+- **MCP Inspector**: Hem CLI aracı hem de görsel araç olarak çalıştırılabilen bir komut satırı aracı.
+- **Elle test etme**: Web istekleri göndermek için curl gibi bir araç kullanabilirsiniz; ancak HTTP çalıştırabilen herhangi bir araç iş görür.
+- **Birim testleri**: Hem sunucu hem de istemci özelliklerini test etmek için tercih ettiğiniz test çerçevesini kullanabilirsiniz.
 
-### MCP Inspector Kullanımı
+### MCP Inspector'ı Kullanma
 
-Bu aracın kullanımı önceki derslerde anlatıldı ama yüksek seviyede biraz daha bahsedelim. Node.js ile geliştirilmiş bir araçtır ve `npx` yürütülebilir dosyasıyla çağırarak kullanabilirsiniz; bu, aracı geçici olarak indirip kurar ve isteğiniz tamamlandıktan sonra kendini temizler.
+Inspector, Node.js ile oluşturulmuştur. Bu `npx` komut bir paketi indirebilir
+paket yerel olarak zaten mevcut değilse; npm indirilen paketi önbelleğe alabilir.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) size şu konularda yardımcı olur:
+MCP [Inspector](https://github.com/modelcontextprotocol/inspector) şunları yapmanıza yardımcı olur:
 
-- **Sunucu Yeteneklerini Keşfetme**: Kullanılabilir kaynakları, araçları ve istemleri otomatik olarak tespit eder
-- **Araç Çalıştırmayı Test Etme**: Farklı parametreler deneyip gerçek zamanlı yanıtları görme
-- **Sunucu Meta Verilerini Görüntüleme**: Sunucu bilgilerini, şemalarını ve yapılandırmalarını inceleme
+- **Sunucu Özelliklerini Keşfetme**: Kullanılabilir kaynakları, araçları ve istemleri otomatik olarak algılama
+- **Araç Yürütmesini Test Etme**: Farklı parametreleri deneyip yanıtları gerçek zamanlı olarak görme
+- **Sunucu Meta Verilerini Görüntüleme**: Sunucu bilgilerini, şemaları ve yapılandırmaları inceleme
 
-Aracın tipik çalıştırılması şöyle görünür:
+TypeScript ilk sunucusunu [oluşturun](../01-first-server/solution/typescript/README.md)
+ve dizininden şu komutu çalıştırın:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Yukarıdaki komut, bir MCP ve görsel arayüzünü başlatır ve tarayıcınızda yerel bir web arayüzü açar. Kayıtlı MCP sunucularınızı, mevcut araçlarını, kaynaklarını ve istemlerini gösteren bir kontrol paneli görürsünüz. Arayüz, araç çalıştırmasını etkileşimli test etmenize, sunucu meta verilerini incelemenize ve gerçek zamanlı yanıtları görüntülemenize izin verir; bu da MCP sunucu uygulamalarınızı doğrulamanızı ve hata ayıklamanızı kolaylaştırır.
+Komut, Inspector'ı ve seçilen yerel sunucuyu başlatır. Görüntülenen
+bağlantıyı kullanarak web arayüzünü açın, modern protokol dönemini seçin ve
+sunucunun araçlarını, kaynaklarını ve istemlerini incelemek için bağlanın.
 
-İşte böyle görünebilir: ![Inspector](../../../../translated_images/tr/connect.141db0b2bd05f096.webp)
+Aşağıdaki görselde yerel bir sunucuya bağlanmadan önce Inspector 0.10.2
+gösterilmektedir; mevcut arayüz farklı olabilir.
 
-Bu aracı CLI modunda da çalıştırabilirsiniz, bu durumda `--cli` özniteliğini eklersiniz. İşte araçları sunucuda listeleyen "CLI" modunda çalıştırmaya bir örnek:
+![Bağlantısı kesilmiş bir Node stdio sunucusunu gösteren eski Inspector görünümü.](../../../../translated_images/tr/connect.141db0b2bd05f096.webp)
+
+Bu aracı, `--cli` özniteliğini ekleyerek CLI modunda da çalıştırabilirsiniz. Sunucudaki tüm araçları listeleyen bir araç örneği:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Manuel Test
+npm kayıt defterinizde Inspector 2.18.0 bulunmuyorsa
+[kaynak koddan derleme yönergelerini](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI ile sınırlı bir alternatif olarak kullanın.
 
-Sunucu yeteneklerini test etmek için inspector aracını çalıştırmanın yanı sıra, HTTP kullanabilen bir istemciyi de çalıştırabilirsiniz; örneğin curl gibi.
+### Elle Test Etme
 
-Curl ile MCP sunucularını doğrudan HTTP istekleriyle test edebilirsiniz:
+Sunucu özelliklerini test etmek için Inspector aracını çalıştırmanın yanı sıra, örneğin curl gibi HTTP kullanabilen bir istemci çalıştırmak da benzer bir yaklaşımdır.
+
+Modern HTTP istekleri birbirinden bağımsızdır. Bir başlatma el sıkışması ya da
+protokol oturum kimliği yoktur. Şu sunucuyu başlatın: [temel kimlik doğrulamalı TypeScript sunucusunu](../11-simple-auth/code/basic/typescript/README.md)
+şurada `http://127.0.0.1:8000/mcp`ayarlayarak `MCP_TOKEN` her iki kabukta da yerel olarak oluşturulmuş bir
+gizli değer kullanın. Aşağıdaki Bash örneğinde curl kullanılır; PowerShell'de
+şunu `curl.exe` ve ilgili ortam değişkeni söz dizimini kullanın.
 
 ```bash
-# Örnek: Test sunucu meta verisi
-curl http://localhost:3000/v1/metadata
-
-# Örnek: Bir araç çalıştır
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Yukarıdaki curl kullanımından da görebileceğiniz gibi, bir aracı çağırmak için araç adı ve parametrelerini içeren bir yükle POST isteği yaparsınız. Size en uygun yaklaşımı kullanın. CLI araçları genel olarak daha hızlıdır ve script yazmaya uygundur, bu da CI/CD ortamlarında faydalı olabilir.
+Başarılı kablo yanıtları şunları içerir: `resultType: "complete"`. Keşif ve liste yanıtları
+ayrıca şu gibi önbellek meta verileri de içerir: `ttlMs` ve `cacheScope`. Inspector ve SDK'nın
+kolaylık yöntemleri bu alanları normalleştirerek kaldırabilir: kablo sözleşmesini
+doğrularken ham yanıtları inceleyin. Desteklenmeyen revizyonlar hata
+`-32022`döndürür. Eksik kimlik bilgileri HTTP 401; reddedilen Host ve Origin başlıkları
+ise 403 döndürür. Örnek, bağımsız bir GET akışı sunmaz.
 
-### Birim Testi
+Şu [otomatik JS/TS protokol paketini](../tests/javascript/README.md) kullanarak
+bu sözleşmeleri bulut kimlik bilgileri olmadan tekrarlanabilir biçimde denetleyin.
 
-Araçlarınız ve kaynaklarınız için beklediğiniz gibi çalıştığını garanti etmek üzere birim testleri oluşturun. İşte bazı örnek test kodları.
+### Birim Testleri
+
+Beklendiği gibi çalıştıklarından emin olmak için araçlarınız ve kaynaklarınız için birim testleri oluşturun. İşte örnek bir test kodu.
+Paylaşılan Python test gereksinimlerini [yükleyin,](../tests/python/README.md),
+bu örneği şu adla kaydedin: `test_example.py`ve aynı ortamda çalıştırın:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Başarılı bir çalıştırma tek test bildirir.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Modülün tamamını asenkron testler için işaretle
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Birkaç test aracı oluştur
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # İmleç parametresi olmadan test et (atlandı)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # İmleç=None ile test et
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # İmleci string olarak kullanarak test et
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Boş string imleç ile test et
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-Yukarıdaki kod şunları yapar:
+Önceki kod şunları yapar:
 
-- pytest çerçevesini kullanır; böylece testlerinizi fonksiyonlar şeklinde oluşturabilir ve assert ifadeleri kullanabilirsiniz.
-- İki farklı araç ile bir MCP Sunucusu oluşturur.
-- Bazı koşulların sağlanıp sağlanmadığını kontrol etmek için `assert` ifadesini kullanır.
+- Testleri işlevler olarak oluşturmanıza ve assert ifadeleri kullanmanıza olanak tanıyan pytest çerçevesinden yararlanır.
+- Bir `add` aracı olan MCP sunucusu oluşturur.
+- Koşulların karşılandığını denetlemek için `assert` ifadesini kullanır.
 
-[Tam dosyaya buradan göz atabilirsiniz](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Daha fazla örnek için [Python SDK liste yöntemi testlerine](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Yukarıdaki dosyaya bakarak, kendi sunucunuzu test edip yeteneklerin doğru oluşturulduğundan emin olabilirsiniz.
+bakın. Yukarıdaki dosyayla, özelliklerin beklendiği gibi oluşturulduğundan emin olmak için kendi sunucunuzu test edebilirsiniz.
 
-Tüm önemli SDK'lar benzer test bölümlerine sahiptir; böylece seçtiğiniz çalışma ortamına göre uyarlama yapabilirsiniz.
+Tüm büyük SDK'larda benzer test bölümleri bulunur; bu nedenle seçtiğiniz çalışma ortamına uyarlama yapabilirsiniz.
+
+### Üç araç, üç soru
+
+Bir araçtan alınan başarılı sonuç, başka bir aracın sorusunu yanıtlamaz:
+
+| Kanıt | Yanıtladığı soru | Kanıtlamadığı şey |
+| --- | --- | --- |
+| Inspector 2.18.0'da başarılı bir çağrı | Bu istemci bu sunucuya erişip bir kez sonuç alabiliyor mu? | Hangi protokol revizyonunun çalıştığını veya sunucunun geçersiz girdileri nasıl ele aldığını |
+| Bir paketin geri yüklenmesi | Sabitlenmiş SDK sürümü yüklendi mi? | Kodun modern API'yi kullandığını veya uzlaşma sağladığını `2026-07-28` |
+| Başarılı bir upstream uyumluluk senaryosu | Sunucu, adı belirtilen bir spec gereksinimini karşılıyor mu? | Araçlarınızın doğru olduğunu veya çalıştırmadığınız senaryoların başarılı olduğunu |
+
+Bu depo, CI'da sabitlenmiş bir upstream uyumluluk kapısı çalıştırır.
+[Uyumluluk kapısı kılavuzu](../../.github/conformance/README.md) tam olarak kullanılan
+paket sürümünü, commit'i ve senaryoları belirtir; ayrıca işin başarısız olmasını gerektiren, bilerek bozulmuş bir
+sunucu içerir. Bunu kendi CI'ınız için örnek alın: paketi sabitleyin, hangi
+senaryoların çalıştırıldığını kaydedin ve bir olumsuz test fikstürü bulundurun.
+
+## Anladıklarınızı kontrol edin
+
+Geçersiz bir araç bağımsız değişkeni neden test edilir? Geçersiz girdinin, başarılı bir sonuç sanılmak yerine
+hatayla sonuçlanıp sonuçlanmadığını denetler.
+
+## Özet
+
+Etkileşimli keşif için Inspector'ı, kablo ayrıntıları için ham HTTP'yi ve
+tekrarlanabilir denetimler için otomatik testleri kullanın.
 
 ## Örnekler 
 
 - [Java Hesap Makinesi](../samples/java/calculator/README.md)
-- [.Net Hesap Makinesi](../../../../03-GettingStarted/samples/csharp)
+- [.NET Hesap Makinesi](../samples/csharp/README.md)
 - [JavaScript Hesap Makinesi](../samples/javascript/README.md)
 - [TypeScript Hesap Makinesi](../samples/typescript/README.md)
-- [Python Hesap Makinesi](../../../../03-GettingStarted/samples/python) 
+- [Python Hesap Makinesi](../samples/python/README.md)
 
 ## Ek Kaynaklar
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Sırada Ne Var
+## Sırada Ne Var?
 
 - Sonraki: [Dağıtım](../09-deployment/README.md)
 

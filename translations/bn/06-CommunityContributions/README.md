@@ -1,851 +1,314 @@
-# কমিউনিটি এবং অবদান
+# সম্প্রদায় ও অবদান
 
-[![MCP-তে কীভাবে অবদান রাখা যায়: টুলস, ডকস, কোড এবং আরও অনেক কিছু](../../../translated_images/bn/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(এই পাঠের ভিডিও দেখার জন্য উপরের ছবিতে ক্লিক করুন)_
+**স্তর:** মধ্যবর্তী। **আনুমানিক সময়:** সেটআপের সময় বাদে ২০–৪০ মিনিট।
+ঐচ্ছিক [CSV হাতে-কলমে অনুশীলন](samples/python/README.md) সময় লাগবে আনুমানিক
+সেটআপের সময় বাদে ৪৫–৯০ মিনিট।
 
-## সারাংশ
+**শুরু করার আগে:** সম্পন্ন করুন [মডিউল ০৫-এর উন্নত বিষয়গুলো](../05-AdvancedTopics/README.md),
+অথবা প্রয়োজনমতো এর পাঠগুলো পর্যালোচনা করুন। MCP ক্লায়েন্ট কীভাবে কোনো
+সার্ভারের টুল কল করে তা আপনার জানা থাকা উচিত, এবং Python ফাংশন ও JSON পড়তে স্বচ্ছন্দ হওয়া উচিত।
+ঐচ্ছিক অনুশীলনের জন্য আপনার একটি টার্মিনাল ও Python-ও দরকার; নমুনার README-তে
+সেটআপের নির্দেশনা রয়েছে।
 
-এই পাঠটি MCP কমিউনিটির সাথে কীভাবে জড়িত হওয়া যায়, MCP পরিবেশে কিভাবে অবদান রাখা যায়, এবং সহযোগী উন্নয়নের জন্য শ্রেষ্ঠ অনুশীলনগুলি অনুসরণ করার উপর ফোকাস করে। ওপেন-সোর্স MCP প্রকল্পগুলোতে অংশগ্রহণ করার পদ্ধতি বোঝা তাদের জন্য অপরিহার্য যারা এই প্রযুক্তির ভবিষ্যত গঠনে আগ্রহী।
+[![MCP-তে অবদান রাখার উপায়: টুল, ডকুমেন্টেশন, কোড এবং আরও অনেক কিছু](../../../translated_images/bn/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
 
-## শেখার উদ্দেশ্য
+পাঠটি দেখতে ছবিটি নির্বাচন করুন। ভিডিওতে SDK-এর পুরোনো সিনট্যাক্স বা অবদানের পদ্ধতি দেখানো হলে
+নিচের সংস্করণ-নির্দিষ্ট সোর্স ব্যবহার করুন।
 
-এই পাঠ শেষে, আপনি সক্ষম হবেন:
+## সংক্ষিপ্ত বিবরণ
 
-- MCP কমিউনিটি এবং পরিবেশের কাঠামো বুঝতে
-- MCP কমিউনিটি ফোরাম এবং আলোচনা গুলোতে কার্যকরভাবে অংশগ্রহণ করতে
-- MCP ওপেন-সোর্স রেপোজিটরিগুলোতে অবদান রাখতে
-- কাস্টম MCP টুলস এবং সার্ভার তৈরি ও শেয়ার করতে
-- MCP উন্নয়ন এবং সহযোগিতার জন্য শ্রেষ্ঠ অনুশীলন অনুসরণ করতে
-- MCP উন্নয়নের জন্য কমিউনিটি রিসোর্স এবং ফ্রেমওয়ার্ক আবিষ্কার করতে
+Model Context Protocol-এ অবদান রাখুন (MCP) ডকুমেন্টেশন, সমস্যা
+রিপোর্ট, সফটওয়্যার ডেভেলপমেন্ট কিটের (SDK) সংশোধন এবং স্বাধীনভাবে রক্ষণাবেক্ষণ করা
+সার্ভারের মাধ্যমে। এই পাঠে কমিউনিটির নির্দেশনার সঙ্গে চালানো যায় এমন একটি টুল যুক্ত করা হয়েছে
+কমা-বিভাজিত মানের (CSV)জন্য, যা সারণি-ধাঁচের ডেটার একটি টেক্সট ফরম্যাট।
+
+SDK হলো এমন একটি লাইব্রেরি, যা আপনাকে প্রোটোকলটি বাস্তবায়নে সহায়তা করে। নমুনাটিতে ব্যবহার করা হয়েছে
+Python SDK `mcp==2.3.0` এবং CPython `3.13.17`। এর প্যাকেজ সংস্করণ এবং
+প্রোটোকল সংশোধনের পরিচয়কারী আলাদা।
+
+## শেখার লক্ষ্য
+
+এই পাঠের শেষে আপনি পারবেন:
+
+- উপযুক্ত MCP কমিউনিটি ও অবদানের চ্যানেল খুঁজে বের করতে।
+- স্পেসিফিকেশনের পরিবর্তনকে SDK ও সার্ভারে অবদান থেকে আলাদা করতে।
+- নিজস্ব MCP টুল চালাতে ও অন্বেষণ করতে।
+- পুনরুৎপাদনযোগ্য প্রমাণসহ সুনির্দিষ্ট অবদান প্রস্তুত করতে।
+- প্রোটোকল-স্তরের প্যাকেজ API উদ্ভাবন না করে কীভাবে সার্ভার ভাগ করে নিতে হয় তা ব্যাখ্যা করতে।
 
 ## MCP কমিউনিটি ইকোসিস্টেম
 
-MCP ইকোসিস্টেম বিভিন্ন উপাদান এবং অংশগ্রহণকারীদের নিয়ে গঠিত যারা একসাথে প্রোটোকল উন্নত করে।
+প্রোটোকল রক্ষণাবেক্ষণকারী, SDK রক্ষণাবেক্ষণকারী, সার্ভার লেখক, ইন্টিগ্রেশন প্রদানকারী
+এবং ব্যবহারকারীরা বিভিন্ন রিপোজিটরিতে অবদান রাখেন। সব জায়গায় একই প্রক্রিয়া প্রযোজ্য—এমনটা
+ধরে না নিয়ে প্রকল্পের অবদানের নির্দেশিকা দিয়ে শুরু করুন।
+একটি **ইস্যু** কোনো সমস্যা বা প্রস্তাব **পুল রিকোয়েস্ট (PR)** বর্ণনা করে; একটি
+নির্দিষ্ট পরিবর্তন প্রস্তাব করে, যা অন্যরা পর্যালোচনা করতে পারেন। সার্ভার এমন অপারেশন প্রকাশ করে, যেগুলোকে
+**টুল**, বলা হয়, আর ক্লায়েন্ট তার হোস্টের হয়ে ওই অপারেশনগুলো অনুরোধ করে।
 
-### প্রধান কমিউনিটি উপাদানসমূহ
+### আনুষ্ঠানিক চ্যানেল ও রিসোর্স
 
-1. **মূল প্রোটোকল রক্ষণাবেক্ষকগণ**: অফিসিয়াল [Model Context Protocol GitHub অর্গানাইজেশন](https://github.com/modelcontextprotocol) MCP স্পেসিফিকেশন এবং রেফারেন্স ইমপ্লিমেন্টেশন রক্ষণাবেক্ষণ করে
-2. **টুল ডেভেলপাররা**: ব্যক্তিগত এবং দল যারা MCP টুলস এবং সার্ভার তৈরি করে
-3. **ইন্টিগ্রেশন প্রদানকারী**: কোম্পানিগুলো যারা তাদের পণ্য এবং সেবায় MCP একীকরণ করে
-4. **এন্ড ইউজাররা**: ডেভেলপার ও প্রতিষ্ঠান যারা MCP তাদের অ্যাপ্লিকেশনে ব্যবহার করে
-5. **অবদানকারী**: কমিউনিটির সদস্য যারা কোড, ডকুমেন্টেশন বা অন্যান্য রিসোর্সে অবদান রাখে
-
-### কমিউনিটি রিসোর্সসমূহ
-
-#### অফিসিয়াল চ্যানেলসমূহ
-
-- [MCP GitHub অর্গানাইজেশন](https://github.com/modelcontextprotocol)
+- [MCP GitHub সংস্থা](https://github.com/modelcontextprotocol)
 - [MCP ডকুমেন্টেশন](https://modelcontextprotocol.io/)
 - [MCP স্পেসিফিকেশন](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub আলোচনা](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP উদাহরণ ও সার্ভার রেপোজিটরি](https://github.com/modelcontextprotocol/servers)
+- [MCP যোগাযোগের চ্যানেল](https://modelcontextprotocol.io/community/communication)
+- [ওয়ার্কিং ও ইন্টারেস্ট গ্রুপ](https://modelcontextprotocol.io/community/working-interest-groups)
+- [রেফারেন্স সার্ভার](https://github.com/modelcontextprotocol/servers)
+- [আনুষ্ঠানিক SDK-এর সংক্ষিপ্ত বিবরণ](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
 
-#### কমিউনিটি-চালিত রিসোর্সসমূহ
+### কমিউনিটির রিসোর্স
 
-- [MCP ক্লায়েন্টস](https://modelcontextprotocol.io/clients) - MCP একীকরণে সমর্থ ক্লায়েন্টের তালিকা
-- [কমিউনিটি MCP সার্ভারস](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - সম্প্রসারিত কমিউনিটি-উন্নত MCP সার্ভার তালিকা
-- [Awesome MCP সার্ভারস](https://github.com/wong2/awesome-mcp-servers) - নির্বাচিত MCP সার্ভার লিস্ট
-- [PulseMCP](https://www.pulsemcp.com/) - MCP রিসোর্স আবিষ্কারের জন্য কমিউনিটি হাব ও নিউজলেটার
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - MCP সার্ভার, এজেন্ট স্কিল এবং প্লাগইনের ফ্রি সার্চযোগ্য ডিরেক্টরি
-- [ডিসকর্ড সার্ভার](https://discord.gg/jHEGxQu2a5) - MCP ডেভেলপারদের সাথে যোগাযোগের সুযোগ
-- ভাষা-নির্দিষ্ট SDK ইমপ্লিমেন্টেশনসমূহ
-- ব্লগ পোস্ট ও টিউটোরিয়াল
+কমিউনিটি-রক্ষণাবেক্ষণ করা ডিরেক্টরি, যেমন
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) এবং
+[PulseMCP](https://www.pulsemcp.com/) প্রকল্প খুঁজে পেতে সাহায্য করে। এগুলো
+কোনো সার্ভার নিরাপদ, রক্ষণাবেক্ষণাধীন বা আপনার হোস্টের সঙ্গে সামঞ্জস্যপূর্ণ—তার প্রমাণ নয়।
+এর সোর্স, রিলিজের ইতিহাস, চাওয়া অনুমতি এবং পরীক্ষার প্রমাণ পর্যালোচনা করুন।
+যাচাই না-করা আমন্ত্রণ বা ট্যাগের ওপর নির্ভর না করে বর্তমান আলোচনা-চ্যানেল খুঁজতে
+আনুষ্ঠানিক যোগাযোগের পৃষ্ঠাটি ব্যবহার করুন।
 
 ## MCP-তে অবদান রাখা
 
-### অবদানের ধরনসমূহ
-
-MCP ইকোসিস্টেম বিভিন্ন ধরনের অবদানকে গ্রহণ করে:
-
-1. **কোড অবদান**:
-   - মূল প্রোটোকল উন্নতি
-   - বাগ ফিক্স
-   - টুল এবং সার্ভার ইমপ্লিমেন্টেশন
-   - বিভিন্ন ভাষায় ক্লায়েন্ট/সার্ভার লাইব্রেরি
-
-2. **ডকুমেন্টেশন**:
-   - বিদ্যমান ডকুমেন্টেশন উন্নত করা
-   - টিউটোরিয়াল ও গাইড তৈরি করা
-   - ডকুমেন্টেশন অনুবাদ করা
-   - উদাহরণ এবং নমুনা অ্যাপ্লিকেশন তৈরি করা
-
-3. **কমিউনিটি সাপোর্ট**:
-   - ফোরাম ও আলোচনা গুলোতে প্রশ্নের উত্তর দেওয়া
-   - টেস্ট ও সমস্যা রিপোর্ট করা
-   - কমিউনিটি ইভেন্ট সংস্থাপন করা
-   - নতুন অবদানকারীদের উপদেশ প্রদান
-
-### অবদান প্রক্রিয়া: মূল প্রোটোকল
-
-মূল MCP প্রোটোকল বা অফিসিয়াল ইমপ্লিমেন্টেশনে অবদান রাখতে, [অফিসিয়াল অবদান নির্দেশিকা](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md) থেকে এই নীতিগুলো অনুসরণ করুন:
-
-1. **সরলতা এবং ন্যূনতমতা**: MCP স্পেসিফিকেশন নতুন ধারণা যোগ করার জন্য উচ্চ মান বজায় রাখে। স্পেসিফিকেশনে কিছু যোগ করা তুলনায় তা বাদ দেওয়া সহজ।
-
-2. **ব্যবহারিক পদ্ধতি**: স্পেসিফিকেশন পরিবর্তন নির্দিষ্ট বাস্তবায়ন চ্যালেঞ্জের ওপর ভিত্তি করে হওয়া উচিত, অনুমানমুলক ধারণার ওপর নয়।
-
-3. **প্রস্তাবের ধাপসমূহ**:
-   - সংজ্ঞায়িত করা: সমস্যার ক্ষেত্র অনুসন্ধান করুন, যাচাই করুন যে MCP এর অন্যান্য ব্যবহারকারীরাও একই সমস্যা সম্মুখীন হয়
-   - প্রোটোটাইপ তৈরি করা: একটি উদাহরণ সমাধান তৈরি করুন এবং এর ব্যবহারিক প্রয়োগ প্রমাণ করুন
-   - লেখা: প্রোটোটাইপের উপর ভিত্তি করে স্পেসিফিকেশন প্রস্তাব লিখুন
-
-### উন্নয়ন পরিবেশ স্থাপন
-
-```bash
-# রিপোজিটরিটি ফর্ক করুন
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# নির্ভরশীলতাগুলি ইনস্টল করুন
-npm install
-
-# স্কিমা পরিবর্তনের জন্য, যাচাই করুন এবং schema.json তৈরি করুন:
-npm run check:schema:ts
-npm run generate:schema
-
-# ডকুমেন্টেশন পরিবর্তনের জন্য
-npm run check:docs
-npm run format
-
-# ডকুমেন্টেশন লোকালি প্রিভিউ করুন (ঐচ্ছিক):
-npm run serve:docs
-```
-
-### উদাহরণ: বাগ ফিক্সে অবদান রাখা
-
-```javascript
-// টাইপস্ক্রিপ্ট-এসডিকে তে বাগ সহ মূল কোড
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // বাগ: প্রোপার্টি যাচাইকরণের অভাব
-  // বর্তমান বাস্তবায়ন:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// একটি অবদানে সংশোধিত বাস্তবায়ন
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // উন্নত যাচাইকরণ
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### উদাহরণ: স্ট্যান্ডার্ড লাইব্রেরিতে নতুন টুল অবদান রাখা
-
-```python
-# উদাহরণ অবদান: MCP স্ট্যান্ডার্ড লাইব্রেরির জন্য একটি CSV ডেটা প্রক্রিয়াকরণ টুল
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # প্যারামিটারগুলি নিষ্কাশন করুন
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # সরাসরি ডেটা বা URL থেকে CSV ডেটা পান
-            df = await self._get_dataframe(request)
-            
-            # অনুরোধকৃত অপারেশনের ভিত্তিতে প্রক্রিয়াকরণ করুন
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # বাস্তবায়নে বিভিন্ন রূপান্তর অন্তর্ভুক্ত থাকবে
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### অবদান বিধি
-
-MCP প্রকল্পে সফল অবদান রাখতে:
-
-1. **ছোট থেকে শুরু করুন**: ডকুমেন্টেশন, বাগ ফিক্স বা ছোট উন্নতির মাধ্যমে শুরু করুন
-2. **স্টাইল গাইড অনুসরণ করুন**: প্রকল্পের কোডিং স্টাইল এবং রীতি অনুসরণ করুন
-3. **পরীক্ষা লিখুন**: আপনার কোড অবদানে ইউনিট টেস্ট অন্তর্ভুক্ত করুন
-4. **আপনার কাজ ডকুমেন্ট করুন**: নতুন বৈশিষ্ট্য বা পরিবর্তনের জন্য সুস্পষ্ট ডকুমেন্টেশন যোগ করুন
-5. **লক্ষ্যভিত্তিক PR জমা দিন**: পুল রিকোয়েস্ট একক সমস্যা বা বৈশিষ্ট্যের ওপর কেন্দ্রীভূত রাখুন
-6. **প্রতিক্রিয়ার সাথে সম্পৃক্ত থাকুন**: আপনার অবদানের উপর প্রতিক্রিয়া পেলে সাড়া দিন
-
-### উদাহরণ অবদান কর্মপ্রবাহ
-
-```bash
-# রিপোজিটরি ক্লোন করুন
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# আপনার অবদানের জন্য একটি নতুন শাখা তৈরি করুন
-git checkout -b feature/my-contribution
-
-# আপনার পরিবর্তনগুলি করুন
-# ...
-
-# পরীক্ষা চালান যাতে আপনার পরিবর্তনগুলি বিদ্যমান কার্যকারিতা ভাঙে না
-npm test
-
-# একটি বর্ণনামূলক বার্তা সহ আপনার পরিবর্তনগুলি কমিট করুন
-git commit -am "Fix validation in resource handler"
-
-# আপনার শাখাটি আপনার ফর্কে পুশ করুন
-git push origin feature/my-contribution
-
-# আপনার শাখা থেকে মূল রিপোজিটরিতে একটি পুল রিকোয়েস্ট তৈরি করুন
-# তারপর প্রতিক্রিয়ার সাথে যুক্ত হন এবং আপনার পিআর প্রয়োজন অনুযায়ী পুনরাবৃত্তি করুন
-```
-
-## MCP সার্ভার তৈরি এবং শেয়ার করা
-
-MCP ইকোসিস্টেমে অবদান রাখার সবচেয়ে মূল্যবান উপায়গুলোর মধ্যে একটি হল কাস্টম MCP সার্ভার তৈরি এবং শেয়ার করা। কমিউনিটি ইতিমধ্যে বিভিন্ন সেবা ও ব্যবহারের ক্ষেত্রে শত শত সার্ভার তৈরি করেছে।
-
-### MCP সার্ভার উন্নয়ন ফ্রেমওয়ার্ক
-
-MCP সার্ভার উন্নয়ন সহজ করার জন্য কয়েকটি ফ্রেমওয়ার্ক উপলব্ধ:
-
-1. **অফিসিয়াল SDK** (প্রতিটি SDK-র সমর্থিত প্রোটোকল সংস্করণ জন্য [SDK ডকুমেন্টেশন](https://modelcontextprotocol.io/docs/sdk) দেখুন):
-    [SDK ডকুমেন্টেশন](https://modelcontextprotocol.io/docs/sdk) জন্য প্রতিটি
-    SDK-র সমর্থিত প্রোটোকল সংস্করণ):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **কমিউনিটি ফ্রেমওয়ার্ক**:
-   - [MCP-Framework](https://mcp-framework.com/) - TypeScript-এ MCP সার্ভারগুলি সুগন্ধ এবং দ্রুতগতিতে নির্মাণ করুন
-   - [MCP Declarative Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - জাভায় অ্যানোটেশন-চালিত MCP সার্ভার
-   - [Quarkus MCP Server SDK](https://github.com/quarkiverse/quarkus-mcp-server) - MCP সার্ভারের জন্য জাভা ফ্রেমওয়ার্ক
-
-   - [Next.js MCP Server Template](https://github.com/vercel-labs/mcp-for-next.js) - MCP সার্ভারের জন্য স্টার্টার Next.js প্রকল্প
-
-### শেয়ারযোগ্য টুলস ডেভেলপ করা
-
-#### .NET উদাহরণ: শেয়ারযোগ্য টুল প্যাকেজ তৈরি করা
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### জাভা উদাহরণ: টুলসের জন্য মাভেন প্যাকেজ তৈরি করা
-
-```java
-// একটি শেয়ারযোগ্য MCP টুল প্যাকেজের জন্য pom.xml কনফিগারেশন
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // স্কিমা সংজ্ঞা...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // আবহাওয়া API কল করুন
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // প্রতিক্রিয়া তৈরি করুন
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // বাস্তবায়ন আবহাওয়া API কল করবে
-        // সরলীকৃত উদাহরণ
-        Map<String, Object> result = new HashMap<>();
-        // পূর্বাভাস ডেটা যোগ করুন...
-        return result;
-    }
-}
-
-// Maven ব্যবহার করে বিল্ড এবং প্রকাশ করুন
-// mvn clean package
-// mvn deploy
-```
-
-#### পাইথন উদাহরণ: PyPI প্যাকেজ প্রকাশ করা
-
-```python
-# PyPI প্যাকেজের জন্য ডিরেক্টরি কাঠামো:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# উদাহরণ setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# উদাহরণ NLP টুল ইমপ্লিমেন্টেশন (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # সেন্টিমেন্ট বিশ্লেষণ মডেল লোড করুন
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # প্যারামিটারগুলি বের করুন
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # সেন্টিমেন্ট বিশ্লেষণ করুন
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # ফলাফল ফর্ম্যাট করুন
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # ফলাফল ফেরত দিন
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# প্রকাশ করার জন্য:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### সেরা অনুশীলন শেয়ার করা
-
-MCP টুলস কমিউনিটির সাথে শেয়ার করার সময়:
-
-1. **সম্পূর্ণ ডকুমেন্টেশন**:
-   - উদ্দেশ্য, ব্যবহার এবং উদাহরণ ডকুমেন্ট করুন
-   - প্যারামিটার এবং রিটার্ন মান ব্যাখ্যা করুন
-   - যেকোনো বাহ্যিক ডিপেন্ডেন্সি ডকুমেন্ট করুন
-
-2. **এরর হ্যান্ডলিং**:
-   - শক্তিশালী এরর হ্যান্ডলিং বাস্তবায়ন করুন
-   - দরকারী এরর মেসেজ দিন
-   - এজ কেসগুলি ভালোভাবে হ্যান্ডল করুন
-
-3. **পারফরম্যান্স বিবেচনা**:
-   - গতি এবং রিসোর্স ব্যবহারের জন্য অপ্টিমাইজ করুন
-   - যেখানে প্রয়োজন ক্যাশিং ব্যবহার করুন
-   - স্কেলেবিলিটি বিবেচনা করুন
-
-4. **সিকিউরিটি**:
-   - নিরাপদ API কী এবং অথেন্টিকেশন ব্যবহার করুন
-   - ইনপুটগুলি ভ্যালিডেট ও স্যানিটাইজ করুন
-   - বাহ্যিক API কলের জন্য রেট লিমিটিং বাস্তবায়ন করুন
-
-5. **টেস্টিং**:
-   - ব্যাপক টেস্ট কাভারেজ অন্তর্ভুক্ত করুন
-   - বিভিন্ন ইনপুট টাইপ এবং এজ কেস নিয়ে টেস্ট করুন
-   - টেস্ট পদ্ধতি ডকুমেন্ট করুন
-
-## কমিউনিটি সহযোগিতা এবং সেরা অনুশীলন
-
-কার্যকর সহযোগিতা MCP ইকোসিস্টেমের উন্নতির চাবিকাঠি।
-
-### যোগাযোগ চ্যানেলসমূহ
-
-- গিটহাব ইস্যু এবং আলোচনা
-- মাইক্রোসফট টেক কমিউনিটি
-- ডিজকর্ড এবং স্ল্যাক চ্যানেলসমূহ
-- স্ট্যাক ওভারফ্লো (ট্যাগ: `model-context-protocol` বা `mcp`)
-
-### কোড রিভিউ
-
-MCP অবদানের রিভিউ করার সময়:
-
-1. **স্পষ্টতা**: কোড কি স্পষ্ট এবং ভালোভাবে ডকুমেন্ট করা হয়েছে?
-2. **সঠিকতা**: এটি প্রত্যাশিতভাবে কাজ করছে কি?
-3. **সঙ্গতি**: এটি প্রকল্পের নিয়ম অনুসরণ করছে কি?
-4. **সম্পূর্ণতা**: টেস্ট এবং ডকুমেন্টেশন অন্তর্ভুক্ত আছে কি?
-5. **সিকিউরিটি**: কোনো নিরাপত্তা সমস্যা আছে কি?
-
-### সংস্করণ সামঞ্জস্যতা
-
-MCP এর জন্য ডেভেলপ করার সময়:
-
-1. **প্রটোকল সংস্করণিং**: আপনার টুল যে MCP প্রটোকল ভার্সন সমর্থন করে তা মেনে চলুন
-2. **ক্লায়েন্ট সামঞ্জস্যতা**: পিছনে সামঞ্জস্য বিবেচনা করুন
-3. **সার্ভার সামঞ্জস্যতা**: সার্ভার বাস্তবায়ন নির্দেশিকা অনুসরণ করুন
-4. **ব্রেকিং পরিবর্তন**: যেকোনো ব্রেকিং পরিবর্তন পরিষ্কারভাবে ডকুমেন্ট করুন
-
-## উদাহরণ কমিউনিটি প্রকল্প: MCP টুল রেজিস্ট্রি
-
-একটি গুরুত্বপূর্ণ কমিউনিটি অবদান হতে পারে MCP টুলগুলোর জন্য একটি পাবলিক রেজিস্ট্রি তৈরি করা।
-
-```python
-# একটি কমিউনিটি টুল রেজিস্ট্রি API এর উদাহরণ স্কিমা
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# টুল রেজিস্ট্রির জন্য মডেলসমূহ
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# রেজিস্ট্রির জন্য FastAPI অ্যাপ্লিকেশন
-app = FastAPI(title="MCP Tool Registry")
-
-# এই উদাহরণের জন্য ইন-মেমরি ডাটাবেস
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## মূল বিষয়াবলি
-
-- MCP কমিউনিটি বৈচিত্র্যময় এবং বিভিন্ন ধরনের অবদানের স্বাগত জানায়
-- MCP তে অবদান CORE প্রোটোকল উন্নতি থেকে শুরু করে কাস্টম টুল পর্যন্ত হতে পারে
-- অবদান নির্দেশিকা অনুসরণ করলে আপনার PR গৃহীত হওয়ার সম্ভাবনা বাড়ে
-- MCP টুলস তৈরি ও শেয়ার করা ইকোসিস্টেম উন্নত করার একটি মূল্যবান উপায়
-- কমিউনিটি সহযোগিতা MCP এর বৃদ্ধি ও উন্নতির জন্য অপরিহার্য
-
-## অনুশীলন
-
-1. MCP ইকোসিস্টেমের এমন একটি ক্ষেত্র চিহ্নিত করুন যেখানে আপনার দক্ষতা ও আগ্রহের ভিত্তিতে অবদান রাখতে পারেন
-2. MCP রিপোজিটরিটি ফর্ক করুন এবং একটি স্থানীয় ডেভেলপমেন্ট পরিবেশ সেটআপ করুন
-3. একটি ছোট উন্নতি, বাগ ফিক্স, বা টুল তৈরি করুন যা কমিউনিটির জন্য উপকারী হবে
-4. যথাযথ টেস্ট এবং ডকুমেন্টেশন দিয়ে আপনার অবদান ডকুমেন্ট করুন
-5. সংশ্লিষ্ট রিপোজিটরিতে একটি пул রিকোয়েস্ট সাবমিট করুন
-
-## অতিরিক্ত সম্পদ
-
-- [MCP Community Projects](https://github.com/topics/model-context-protocol)
-
----
-
-## পরবর্তী কি
-
-পরবর্তী: [Lessons from Early Adoption](../07-LessonsfromEarlyAdoption/README.md)
+### উপযুক্ত অবদানের ধরন বেছে নিন
+
+একটি **স্কিমা** ডেটার গঠন বর্ণনা করে। একটি **রিগ্রেশন টেস্ট** আগে দেখা কোনো সমস্যা আবার দেখা দিলে তা শনাক্ত করে।
+এটি ফিরে এলে পূর্বে দেখা সমস্যাটি ধরতে পারে।
+
+| অবদানের ধরন | যে প্রমাণ অন্তর্ভুক্ত করবেন |
+| --- | --- |
+| স্পেসিফিকেশন বা স্কিমা | সমস্যা, সংশোধন, গ্রুপে আলোচনা, প্রোটোটাইপ |
+| SDK-এর বাগ সংশোধন | নির্দিষ্ট রিলিজ, পুনরুৎপাদন, ব্যর্থ রিগ্রেশন টেস্ট |
+| ডকুমেন্টেশন | সোর্স-সমর্থিত সংশোধন, লিংক, চালানো যায় এমন উদাহরণ |
+| নতুন টুল বা সার্ভার | সংস্করণ, স্কিমা, সীমা, টেস্ট, ইনস্টলেশন |
+| কমিউনিটি সহায়তা | ব্যক্তিগত তথ্য ছাড়া পুনরুৎপাদনের বিবরণ |
+
+প্রোটোকল পরিবর্তনের জন্য স্পেসিফিকেশনের অবদান নির্দেশিকা, SDK-এর বাগের জন্য সংশ্লিষ্ট
+SDK-এর ইস্যু ট্র্যাকার, এবং ডকুমেন্টেশনের সংশোধনের জন্য ডকুমেন্টেশন রিপোজিটরির নির্দেশিকা
+ব্যবহার করুন। নতুন সার্ভার নিজস্ব রিপোজিটরিতে থাকতে পারে।
+
+ডকুমেন্টেশন, ইস্যু বাছাই, পরীক্ষা, পরামর্শদান এবং অ্যাক্সেসিবিলিটির উন্নতিও
+মূল্যবান অবদান। প্রতিটি রিপোজিটরির আচরণবিধি,
+লাইসেন্স, অবদানের শর্তাবলি এবং AI সহায়তা প্রকাশের নীতি অনুসরণ করুন।
+
+### স্পেসিফিকেশনে অবদানের প্রক্রিয়া
+
+আনুষ্ঠানিক [অবদানের নির্দেশিকা](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+নির্দিষ্ট বাস্তবায়নের প্রমাণ চায় এবং প্রস্তাবগুলোকে
+[স্পেসিফিকেশন এনহ্যান্সমেন্ট প্রপোজাল (SEP) প্রক্রিয়ার মধ্য দিয়ে এগিয়ে নিতে বলে](https://modelcontextprotocol.io/community/sep-guidelines).
+খসড়া তৈরির আগে প্রাসঙ্গিক ওয়ার্কিং গ্রুপের সঙ্গে প্রস্তাবটি আলোচনা করুন এবং
+SEP পুল রিকোয়েস্টকে পর্যালোচনার জন্য প্রস্তুত চিহ্নিত করার আগে একজন স্পনসর নিন।
+
+যাচাইয়ের তারিখে, কেবল `modelcontextprotocol` GitHub
+সংস্থার সদস্যরাই স্পেসিফিকেশন রিপোজিটরিতে পুল রিকোয়েস্ট খুলতে পারেন।
+সদস্য নন এমন ব্যক্তিদের পরিবর্তন বিবেচনার জন্য ইস্যু টেমপ্লেট বা ওয়ার্কিং গ্রুপ ব্যবহার করা উচিত।
+এই সীমাবদ্ধতা SDK বা স্বাধীন
+সার্ভার রিপোজিটরির জন্য সর্বজনীন নিয়ম নয়; সেগুলোর নিজস্ব নির্দেশিকা পড়ুন।
+
+### লক্ষ্য রিপোজিটরি সেট আপ করুন
+
+স্পেসিফিকেশন-সংক্রান্ত কাজের জন্য বর্তমান
+[সেটআপ নির্দেশনা](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+অনুসরণ করুন। এর `.nvmrc` (Node সংস্করণ) এবং লকফাইলে নির্দিষ্ট (নির্ভরতার সংস্করণ)ব্যবহার করুন; অন্য কোনো SDK-এর
+রানটাইমের শর্ত নয়। নিচের স্ক্রিপ্টের নামগুলো যাচাই করা হয়েছে
+[`package.json` এখানে `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| কাজ | আপস্ট্রিম স্ক্রিপ্ট |
+| --- | --- |
+| TypeScript স্কিমা সোর্স যাচাই করুন | `npm run check:schema:ts` |
+| স্কিমার আর্টিফ্যাক্ট পুনরায় তৈরি করুন | `npm run generate:schema` |
+| ডকুমেন্টেশন পরীক্ষা করুন | `npm run check:docs` |
+| সোর্স ও ডকুমেন্টেশনের ফরম্যাট ঠিক করুন | `npm run format` |
+| ডকুমেন্টেশনের প্রিভিউ দেখুন | `npm run serve:docs` |
+
+স্থানীয় CSV অনুশীলনে এই আপস্ট্রিম কমান্ডগুলো চালানো হয় না। কিছু কমান্ডের জন্য
+POSIX-সামঞ্জস্যপূর্ণ শেল, যেমন Bash, দরকার; আপনার পরিবেশের জন্য আপস্ট্রিম নির্দেশিকা দেখুন।
+তৈরি করা স্কিমা আর্টিফ্যাক্ট হাতে সম্পাদনা করবেন না।
+
+## অবদানের অনুশীলন: একটি স্থানীয় CSV সার্ভার
+
+MCP টুল হলো সার্ভার প্রকাশিত একটি অপারেশন, প্রোটোকলে সংজ্ঞায়িত কোনো
+"স্ট্যান্ডার্ড লাইব্রেরি" থেকে নেওয়া সাবক্লাস নয়। পাঠ্যক্রমের জন্য তৈরি এই নমুনায় ব্যবহার করা হয়েছে
+আনুষ্ঠানিক Python SDK-এর `MCPServer` এবং `@mcp.tool()` API।
+
+খুলুন [চালানো যায় এমন নমুনা ও সেটআপ নির্দেশনা](samples/python/README.md).
+অনুশীলনটি ঐচ্ছিক: কোনো কিছু ইনস্টল না করেও অবদানের নির্দেশনা পড়ে
+মডিউল ০৭-এ এগিয়ে যেতে পারেন। এটি স্ট্যান্ডার্ড
+ইনপুট ও আউটপুটের (stdio)মাধ্যমে যোগাযোগ করে, যা স্থানীয় প্রসেসের মধ্যে যোগাযোগের একটি চ্যানেল।
+সম্পূর্ণ সোর্সগুলো হলো:
+
+- [সার্ভার](../../../06-CommunityContributions/samples/python/csv_server.py): CSV-এর সারাংশ তৈরি করা, আক্ষরিক সাবস্ট্রিং দিয়ে সারি ফিল্টার করা, অথবা
+  সারিগুলোকে JSON-সামঞ্জস্যপূর্ণ রেকর্ডে রূপান্তর করা।
+- [ক্লায়েন্ট](../../../06-CommunityContributions/samples/python/client.py): stdio-র মাধ্যমে সার্ভার চালু করা,
+  সার্ভিস আবিষ্কারের অনুরোধ পাঠানো, টুলের তালিকা নেওয়া এবং প্রতিটি অপারেশন ব্যবহার করে দেখা।
+- [টেস্ট](../../../06-CommunityContributions/samples/python/test_csv_server.py): CSV-এর আচরণ, নির্ধারিত সীমার
+  মধ্যে থাকা ইনপুট, দৃশ্যমান ব্যর্থতা এবং প্রকৃত প্রোটোকল অনুরোধ যাচাই করা।
+
+অনুশীলনটি শুধু CSV টেক্সট গ্রহণ করে। এটি URL থেকে কিছু আনে না, স্থানীয় ফাইল পড়ে না,
+মডেল লোড করে না, বা pandas-এর প্রয়োজন হয় না। ইনপুটের সীমা ১৬,৩৮৪ বাইট UTF-8
+(অক্ষর এনকোডিং)সহ, সর্বোচ্চ ১০০টি ডেটা সারি এবং ৩২টি কলাম। এটি প্রত্যাখ্যান করে
+একই নামের বা ফাঁকা হেডার এবং অসামঞ্জস্যপূর্ণ সারির প্রস্থ। CSV-এর মান
+স্ট্রিং হিসেবেই থাকে: রূপান্তর সংখ্যার
+ধরন অনুমান করে না, সূত্র চালায় না বা ফাইল পরিবর্তন করে না।
+
+### বাগ সংশোধনে অবদান রাখুন
+
+ধরা যাক, কোনো CSV ফিল্টার ভুল করে ব্যবহারকারীর অনুসন্ধান মানকে রেগুলার
+এক্সপ্রেশন হিসেবে ধরে। তখন আক্ষরিক `.` প্রায় প্রতিটি সারির সঙ্গেই মিলবে, শুধু একটি
+পিরিয়ডের বদলে। নমুনার
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) প্রত্যাশিত
+আচরণটি বাস্তব টুল কলের মাধ্যমে নিশ্চিত করে। এটি পাঠ্যক্রমের অনুশীলন;
+কোনো আনুষ্ঠানিক SDK-তে ওই বাগ আছে—এমন দাবি নয়।
+
+বিদ্যমান প্রকল্পে অবদানের ক্ষেত্রে:
+
+1. নির্দিষ্ট কোনো রিলিজে রিপোর্ট করা আচরণটি পুনরুৎপাদন করুন।
+2. এমন একটি সুনির্দিষ্ট রিগ্রেশন টেস্ট যোগ করুন, যা সংশোধনের আগে ব্যর্থ হয়।
+3. সবচেয়ে ছোট প্রয়োজনীয় সংশোধনটি করুন এবং প্রকল্পের নির্ধারিত যাচাই চালান।
+4. আপনার PR-এ কারণ, প্রত্যাশিত আচরণ এবং পর্যবেক্ষিত ফলাফল বর্ণনা করুন।
+
+### টুলটি সম্প্রসারণ করুন
+
+একটি উন্নয়ন বেছে নিন, যেমন কিছু নির্দিষ্ট কলাম নির্বাচন করা।
+ইনপুট/আউটপুটের চুক্তি নির্ধারণ করুন, বিদ্যমান সীমা বজায় রাখুন, অজানা কলাম প্রত্যাখ্যান করুন,
+এবং বাস্তবায়ন পরিবর্তনের আগে একটি প্রকৃত ক্লায়েন্ট টেস্ট যোগ করুন।
+বাস্তবায়িত হয়নি এমন অপারেশনের জন্য সফলতার বার্তা দেবেন না।
+
+সার্ভারটিতে ইতিমধ্যেই সারাংশ তৈরি, ফিল্টার এবং রূপান্তরের ব্যবস্থা আছে। একটি রূপান্তর
+অপারেশন ইচ্ছাকৃতভাবে তালিকাভুক্ত করা হয়নি; এটি সম্প্রসারণের কাজ,
+সফল প্রতিক্রিয়ার আড়ালে লুকানো অসমাপ্ত ধাপ নয়।
+
+### প্রোটোকলের বর্তমান আচরণ বুঝুন
+
+MCP `2026-07-28` প্রতিটি অনুরোধে সংস্করণ, পরিচয় এবং সক্ষমতার তথ্য বহন করে;
+এতে প্রাথমিক হ্যান্ডশেক বা MCP সেশন ID ব্যবহার করা হয় না। দেখুন
+[সংস্করণ নির্ধারণ ও সামঞ্জস্য](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+নমুনা ক্লায়েন্ট অনুরোধ করে `server/discover` সার্ভার কোন প্রোটোকল
+সংস্করণ ও সক্ষমতা সমর্থন করে তা জানতে। এটি উত্তর যাচাই করে এবং
+লক্ষ্য সংশোধনটি নির্বাচন করে। পিন করা Python ক্লায়েন্ট অন্যথায় স্থানীয়ভাবে তৈরি
+সার্ভিস-আবিষ্কারের ফল ব্যবহার করতে পারে, তাই স্পষ্ট অনুরোধটি প্রকৃত সার্ভার যাচাই করে। এরপর এটি
+টুলের তালিকা নেয় এবং stdio-তে প্রকৃত কল করে।
+
+SDK টুলের ইনপুট স্কিমা তৈরি ও যাচাই করে (একটি বর্ণনা
+গ্রহণযোগ্য আর্গুমেন্টের) ব্যাখ্যা, যা ফাংশনের অ্যানোটেট করা স্বাক্ষর থেকে নেওয়া হয়। অ্যাপ্লিকেশনের
+যাচাইয়ে এখনও UTF-8 বাইট ও সারির সীমা কার্যকর করা হয়।
+অবৈধ CSV-এর ক্ষেত্রে ত্রুটিযুক্ত টুল ফলাফল ফেরত আসে; বানানো ডেটা বা সফল
+খালি উত্তর নয়। টেস্টে অসমর্থিত প্রোটোকল সংশোধন প্রত্যাখ্যান করাও যাচাই করা হয়।
+
+## MCP সার্ভার তৈরি ও ভাগ করে নেওয়া
+
+### আনুষ্ঠানিক SDK ব্যবহার করুন
+
+SDK-এর [সংক্ষিপ্ত বিবরণ](https://modelcontextprotocol.io/docs/sdk) ভাষাভিত্তিক
+বাস্তবায়ন এবং সেগুলোর সমর্থনের মাত্রার লিংক দেয়। অন্য ভাষার ক্ষেত্রে Python-এর
+ক্লাসের নাম অনুমান করে অনুবাদ না করে, সেই ভাষার বর্তমান উদাহরণ ও প্যাকেজ ম্যানিফেস্ট
+দিয়ে শুরু করুন।
+
+এই মডিউলের চালানো যায় এমন উদাহরণটি Python-এ। অন্য ভাষার ক্ষেত্রে সেই ভাষার
+SDK অবদানের নির্দেশিকা অনুসরণ করুন এবং প্রকাশের আগে নির্বাচিত রিলিজ যাচাই করুন।
+
+### কোড ও ইনস্টলেশনের নির্দেশনা ভাগ করে নিন
+
+লাইসেন্স, পিন করা নির্ভরতা, চালানো যায় এমন
+সোর্স, টেস্ট এবং README-সহ একটি সার্ভার রিপোজিটরি ভাগ করুন। এর ট্রান্সপোর্ট, সমর্থিত প্রোটোকল
+সংশোধন, ইনপুট/আউটপুট স্কিমা, ত্রুটির ধরন, অনুমতি ও রিসোর্সের সীমা নথিভুক্ত করুন।
+স্থানীয় stdio প্রসেস ও দূরবর্তী পরিষেবার পার্থক্য স্পষ্ট করুন।
+
+Python প্যাকেজ বিতরণ করলে অনুসরণ করুন
+[Python Packaging User Guide](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+এর বর্তমান `pyproject.toml` ওয়ার্কফ্লো ব্যবহার করুন এবং তৈরি করা
+আর্টিফ্যাক্টটি পরিচ্ছন্ন পরিবেশে ইনস্টল করে পরীক্ষা করুন। কাল্পনিক
+`mcp_tools` বা `mcp_server` প্যাকেজ ইমপোর্ট করলেই MCP SDK বাস্তবায়িত হয়—এমনটা ধরে নেবেন না। এখানে ব্যবহৃত আনুষ্ঠানিক SDK
+নির্ভরতা হলো `mcp`.
+
+এই অনুশীলনে কোনো প্যাকেজ প্রকাশ, Registry-তে তালিকা জমা বা
+দূরবর্তী পরিষেবা স্থাপন করা হয় না। প্রকাশের জন্য আপনার নিজস্ব প্যাকেজ পরিচয়, পরিচয়পত্র
+এবং রিলিজ পর্যালোচনা দরকার। সোর্স বা লগে কখনও পরিচয়পত্র রাখবেন না।
+
+### বিদ্যমান MCP Registry ব্যবহার করুন
+
+আনুষ্ঠানিক [MCP Registry](https://modelcontextprotocol.io/registry/about)
+ইতিমধ্যেই সার্ভারের মেটাডেটা আবিষ্কারের ব্যবস্থা দেয়। এটি প্যাকেজ বা দূরবর্তী
+সার্ভারের নির্দেশ করে; এটি প্যাকেজ হোস্ট বা পৃথক টুল কলের Registry নয়।
+এটি বর্তমানে প্রিভিউ হিসেবে নথিভুক্ত, তাই বর্তমান স্কিমা ও
+[প্রকাশের নির্দেশিকা](https://modelcontextprotocol.io/registry/quickstart)
+দেখে তারপর মেটাডেটা জমা দিন।
+
+কমিউনিটি প্রকল্পের জন্য ডকুমেন্টেশন উন্নত করা বা
+নথিভুক্ত API ব্যবহার করে কেবল-পাঠযোগ্য ডিরেক্টরি তৈরি করার কথা ভাবুন। ইন-মেমরি
+CRUD ডেমোকে উৎপাদন-উপযোগী Registry ভেবে ভুল করবেন না। প্রকাশ ও মুছে ফেলার জন্য পরিচয়
+যাচাই, অনুমোদন, স্থায়ী স্টোরেজ, অপব্যবহার নিয়ন্ত্রণ এবং একজন
+পরিচালনাকারী প্রয়োজন। Registry-তে তালিকাভুক্তি সার্ভার পর্যালোচনার বিকল্প নয়।
+
+### ল্যাব: আবিষ্কার মানেই আস্থা নয়
+
+[আবিষ্কার মানেই আস্থা নয়](discover-vs-trust/README.md) (৪৫–৬০ মিনিট,
+সঙ্গে ঐচ্ছিক নির্বাচনী অংশের জন্য আরও ১৫ মিনিট) Registry-র তালিকা, একটি Server
+Card, `server/discover`এবং `tools/list`স্থানীয় `server.json`
+একটি পিন করা স্কিমা ও এর প্যাকেজ মেটাডেটার সঙ্গে যাচাই করে, টুলের সংজ্ঞা পিন করে যাতে
+বদলে যাওয়া বিবরণের জন্য নতুন অনুমোদন লাগে, এবং আবিষ্কারকে
+অনুমতি থেকে আলাদা রাখে। [এক্সটেনশনগুলোর তুলনা](discover-vs-trust/extensions-comparison.md)
+Skills, Server Cards ও Events-কে তাদের প্রকাশিত জীবনচক্রের ধাপ অনুযায়ী চিহ্নিত করে।
+প্রকৃত Registry-তে কিছুই প্রকাশ করা হয় না।
+
+## সহযোগিতা ও ভাগ করে নেওয়ার উত্তম পদ্ধতি
+
+পুল রিকোয়েস্টের পরিধি সীমিত রাখুন এবং পর্যালোচনায় গঠনমূলকভাবে সাড়া দিন। ভালো
+পর্যালোচনায় যাচাই করা হয়:
+
+- **স্পষ্টতা:** অন্য কোনো অবদানকারী কি নমুনাটি ইনস্টল করে বুঝতে পারবেন?
+- **সঠিকতা:** টেস্ট কি প্রকৃত প্রোটোকল আচরণ ও ব্যর্থতার পরিস্থিতি যাচাই করে?
+- **সামঞ্জস্য:** SDK, রানটাইম ও প্রোটোকল সংশোধন কি স্পষ্টভাবে উল্লেখ করা হয়েছে?
+- **অনুমতি:** ডেটা অ্যাক্সেস, বাহ্যিক কল ও পার্শ্বপ্রতিক্রিয়া কি স্পষ্ট?
+- **পূর্ণতা:** নির্ভরতা, সীমাবদ্ধতা ও কমান্ড কি নথিভুক্ত?
+
+নির্দিষ্ট প্রকল্পের নিরাপত্তা
+নীতি অনুসারে নিরাপত্তা-সংক্রান্ত উদ্বেগ ব্যক্তিগতভাবে জানান। অপ্রকাশিত বিবরণ, টোকেন, ব্যক্তিগত CSV ডেটা বা সংবেদনশীল
+পুনরুৎপাদন লগ প্রকাশ্য ইস্যু বা PR-এ রাখবেন না।
+
+## মূল বক্তব্য
+
+- সঠিক রিপোজিটরি বেছে নিন এবং তার বর্তমান অবদানের প্রক্রিয়া অনুসরণ করুন।
+- আনুষ্ঠানিক SDK API ব্যবহার করুন এবং পাঠ্যক্রমের উদাহরণগুলোকে সঠিকভাবে চিহ্নিত করুন।
+- প্রকৃত ট্রান্সপোর্টে সফল অপারেশন ও ব্যর্থতা পরীক্ষা করুন।
+- চালানো হয়নি এমন উদাহরণ কাজ করে—এমন দাবি নয়, পুনরুৎপাদনযোগ্য প্রমাণ ভাগ করে নিন।
+- প্যাকেজ বিতরণ, সার্ভার আবিষ্কার এবং টুল আহ্বানকে আলাদা রাখুন।
+
+## আপনার বোঝাপড়া যাচাই করুন
+
+1. একটি সার্ভার আক্ষরিক ফিল্টারের জন্য ভুল সারি ফেরত দেয়। কোথায় আপনি রিপোর্ট করবেন
+   সমস্যাটি, এবং রক্ষণাবেক্ষণকারীকে এটি পুনরায় তৈরি করতে সাহায্য করবে এমন কী প্রমাণ দেবেন?
+2. রেজিস্ট্রিতে তালিকাভুক্ত থাকাই কেন প্রমাণ করে না যে সার্ভারটি চালানো নিরাপদ?
+3. নমুনাটিতে স্পষ্টভাবে অনুরোধ করা হয়েছে কেন `server/discover`?
+
+<details>
+<summary>প্রস্তাবিত উত্তর</summary>
+
+1. সেই সার্ভারের ইস্যু ট্র্যাকার ব্যবহার করুন এবং এর সংস্করণ, সংবেদনশীলতাহীন একটি ছোট
+   ইনপুট, প্রত্যাশিত ফলাফল, প্রকৃত ফলাফল এবং পুনরুৎপাদনের ধাপগুলো দিন।
+2. একটি তালিকা সার্ভারটির বর্ণনা দেয়; এটি স্বাধীনভাবে এর কোড,
+   অনুমতি, রক্ষণাবেক্ষণ বা সামঞ্জস্য যাচাই করে না।
+3. অনুরোধটি ক্লায়েন্টের স্থানীয়ভাবে তৈরি করা আবিষ্কারের ফলাফলের ওপর নির্ভর না করে,
+   প্রকৃত সার্ভারটির ঘোষিত সংস্করণ ও সক্ষমতা যাচাই করে।
+
+</details>
+
+অনুশীলনের জন্য চালান [ঐচ্ছিক CSV অনুশীলনটি](samples/python/README.md), তারপর
+এর উন্নতিটি চেষ্টা করে দেখুন [টুলটি সম্প্রসারণ করুন](#extend-the-tool). আপনি যদি কোনো
+পরিবর্তন শেয়ার করেন, তাহলে লক্ষ্য প্রকল্পটির অবদান রাখার নীতি অনুসরণ করুন।
+
+## অতিরিক্ত উপকরণ
+
+- [Python SDK `v2.3.0` সোর্স](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Python SDK-তে অবদান রাখার নির্দেশিকা](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
+- [MCP কমিউনিটি প্রকল্পসমূহ](https://github.com/topics/model-context-protocol)
+
+## এরপর কী
+
+আগের: [উন্নত বিষয়সমূহ](../05-AdvancedTopics/README.md) |
+ঐচ্ছিক অনুশীলন: [স্থানীয় CSV উদাহরণ](samples/python/README.md) |
+পরের: [প্রাথমিক গ্রহণ থেকে পাওয়া শিক্ষা](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

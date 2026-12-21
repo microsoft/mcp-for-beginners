@@ -95,10 +95,3 @@ snapshots; don't promote an observation into a protocol guarantee.
 2. Record the date and the SDK pins you checked.
 3. If an SDK adds a feature that was **Expected unsupported**, change the cell
    only after a test passes.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

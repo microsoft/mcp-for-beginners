@@ -16,9 +16,9 @@ y el aprovisionamiento en la nube.
 
 ## Requisitos previos
 
-Completa el [Laboratorio 2](../lab2/README.md). Usa CPython **3.13.17**, opcionalmente
-debugpy **1.8.22** e Inspector **2.17.0** con Node.js **26.14.0 LTS**.
-Todos los comandos de instalación y ejecución están en el [README de la muestra meteorológica](code/weather_mcp/README.md).
+Completa [Laboratorio 2](../lab2/README.md). Utiliza CPython **3.13.17**, opcional
+debugpy **1.8.22**, y el Inspector opcional **2.18.0** con Node.js **26.14.0 LTS**.
+Todos los comandos de instalación//ejecución están en el [README del ejemplo meteorológico](code/weather_mcp/README.md).
 
 ## Examina el servidor
 

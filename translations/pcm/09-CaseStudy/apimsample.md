@@ -1,68 +1,103 @@
-# Case Study: Show REST API for API Management as MCP server
+# Case study: Show REST API for inside API Management as MCP server
 
-Azure API Management, na service wey dey provide Gateway ontop your API Endpoints. How e dey work be say Azure API Management dey act like proxy for front of your APIs and fit decide wetin to do with incoming requests.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-By using am, you come add plenty features like:
+**Level:** Middle level. **Time:** 20–40 minutes, no include account setup and
+cloud provisioning. Complete the [documentation case](./docs-mcp/README.md)
+and check [security](../02-Security/README.md) first. The free exercise
+wey dey below need only the example scenario; the optional portal walkthrough
+need Azure subscription, API Management instance, imported REST
+API, VS Code, and Copilot access. Azure resources fit cost money.
 
-- **Security**, you fit use anything from API keys, JWT go reach managed identity.
-- **Rate limiting**, one beta feature na say you fit decide how many calls go fit pass per one time unit. Dis one dey help make sure say all users get beta experience and your service no go overload with requests.
-- **Scaling & Load balancing**. You fit set up plenti endpoints to balance load and you fit also choose how to "load balance". 
-- **AI features like semantic caching**, token limit and token monitoring and more. Dem beta features wey go improve responsiveness and also dey help you dey control your token use. [Read more here](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities). 
+API endpoint na address for one operation. Gateway dey front of
+API and e dey apply rules wey dem configure to requests. JSON Web Token (JWT) fit carry
+claims wey dem use for authorization; rate limit dey cap requests inside one time window.
+
+## Wetin you go learn
+
+- Explain how gateway dey turn API operation to MCP tool.
+- Choose one read-only operation and identify wetin e need for access and rate limit.
+
+Azure API Management dey put gateway for front of APIs. Depending on your
+configuration, e fit check credentials, limit how often requests fit come, and route
+requests go backend endpoints. E still get
+[AI gateway capabilities](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Why MCP + Azure API Management?
 
-Model Context Protocol dey quickly become standard for agentic AI apps and how to show tools and data consistent. Azure API Management na natural choice when you need to "manage" your APIs. MCP Servers dey often integrate with other APIs to fit solve requests to tool for example. So combine Azure API Management and MCP make sense well well.
+MCP tool fit use API operation wey don already dey. API Management dey expose selected
+operations through MCP server while e apply gateway policies wey you configure.
 
 ## Overview
 
-For this use case we go learn how to show API endpoints as MCP Server. If we do am like this, the endpoints fit easily become part of an agentic app plus we fit still use beta features from Azure API Management.
+Dis case dey explore how to expose selected API operations as MCP tools.
 
-## Key Features
+The optional portal workflow dey follow the
+[API Management instructions](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+You must test your deployment support for the target revision separately.
+To confirm say e support MCP 2026-07-28 for Streamable HTTP endpoint,
+use strict modern SDK client
+to send `server/discover`, inspect `supportedVersions`, and test
+`tools/list` and one read-only `tools/call`. The
+[documentation client](./docs-mcp/solution/python/README.md) dey show
+discovery boundary; APIM deployment still need its own authentication setup.
 
-- You go select which endpoint methods you want make dem show as tools.
-- Di other beta features wey you go get depend on wetin you configure for policy section for your API. But here we go show you how to fit add rate limiting.
+## Main features
 
-## Pre-step: import API
+- Choose which operations to expose as tools.
+- Configure policies, like rate limit, for those operations.
 
-If you get API already for Azure API Management, good, you fit skip dis step. If no, check dis link, [importing an API to Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+## Practice without deploying
 
-## Show API as MCP Server
+Imagine say one API get `GET /orders/{id}` and `DELETE /orders/{id}`. Choose the
+read-only `GET` operation for your first tool. Write down the order ID wey e need,
+the permission wey the caller need, and wetin suppose happen if the order
+no dey. Rate limit dey protect capacity but e no authorize access; no
+expose the delete operation unless business need and approval dey clear.
 
-To show the API endpoints, make we follow these steps:
+## Optional: Import API
+
+If your API Management instance no get API, follow
+[Import and publish a backend API](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+
+## Optional: Expose API as MCP server
+
+To expose the API endpoints, make we follow these steps:
 
 1. Go Azure Portal and open dis address <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
 Go your API Management instance.
 
-1. For the left menu, select APIs > MCP Servers > + Create new MCP Server.
+1. For the left menu, choose APIs > MCP Servers > + Create new MCP Server.
 
-1. For API, select one REST API to show as MCP server.
+1. For API, choose REST API to expose as MCP server.
 
-1. Choose one or more API Operations to show as tools. You fit choose all operations or just some specific.
+1. Choose one or more API Operations to expose as tools. You fit choose all operations or only some specific operations.
 
-    ![Select methods to expose](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+    ![Choose methods to expose](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. Select **Create**.
+1. Choose **Create**.
 
-1. Go menu choice **APIs** and **MCP Servers**, you go see wetin follow:
+1. Go the menu option **APIs** and **MCP Servers**, you suppose see dis:
 
-    ![See the MCP Server in the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![See the MCP Server for the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP server don create and API operations don show as tools. MCP server dey for MCP Servers pane. URL column show endpoint for MCP server wey you fit call for testing or inside client application.
+    Dem don create the MCP server and expose the API operations as tools. The MCP server dey listed for MCP Servers pane. The URL column dey show the MCP server endpoint wey you fit call for testing or inside client application.
 
-## Optional: Set policies
+## Optional: Configure policies
 
-Azure API Management get main concept called policies where you fit set different rules for your endpoints like rate limiting or semantic caching. These policies na XML for write.
+Policies na XML rules wey dem dey apply to requests. The example below dey limit calls
+by client IP address. Rate limit no replace authentication or authorization.
 
-See how you fit set policy to rate limit your MCP Server:
+Na so you fit set policy to rate limit your MCP Server:
 
-1. For portal, under APIs, select **MCP Servers**.
+1. For the portal, under APIs, choose **MCP Servers**.
 
-1. Select MCP server wey you create.
+1. Choose the MCP server wey you create.
 
-1. For left menu, under MCP, select **Policies**.
+1. For the left menu, under MCP, choose **Policies**.
 
-1. For policy editor, add or edit policies wey you want apply to MCP server tools. Policies na XML format. For example, you fit add policy to limit calls to MCP server tools (example be say, 5 calls per 30 seconds per client IP address). Dis na XML wey fit rate limit am:
+1. For the policy editor, add or edit the policies wey you want to apply to the MCP server tools. Dem dey define the policies in XML format. For example, you fit add policy to limit calls to the MCP server tools (for dis example, 5 calls every 30 seconds for each client IP address). Na XML be dis wey go make am rate limit:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ See how you fit set policy to rate limit your MCP Server:
     />
     ```
 
-    This na image of policy editor:
+    Na so the policy editor look for picture:
 
     ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## Try am
 
-Make sure our MCP Server dey work as e suppose.
+Make we confirm say our MCP Server dey work as e suppose.
 
 > [!NOTE]
-> Azure API Management dey expose dis server now through Streamable
-> HTTP `/mcp` endpoint. Old HTTP+SSE `/sse` transport don old and
-> suppose use only with old legacy clients.
+> Azure API Management dey currently expose dis server through the Streamable
+> HTTP `/mcp` endpoint. The old HTTP+SSE `/sse` transport don become deprecated and
+> na only legacy clients suppose use am.
 
-For dis, we go use Visual Studio Code and GitHub Copilot plus im Agent mode. We go add MCP server to *mcp.json* file. If we do so, Visual Studio Code go act like client wey get agentic powers and users fit type prompt and interact with the server.
+VS Code with GitHub Copilot na the host application; e dey create MCP client
+for each server wey you configure. For native setup, use **MCP: Add Server** and save
+the server to **Copilot Global** or, if e show, one workspace-root `.mcp.json`.
+These native destinations dey use the `mcpServers` schema:
 
-Make we see how to add MCP server for Visual Studio Code:
-
-1. Use MCP: **Add Server command from the Command Palette**.
-
-1. When e ask you, select server type: **HTTP (HTTP or Server Sent Events)**.
-
-1. Put the Streamable HTTP URL wey show for MCP server for API Management.
-    For example:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Enter server ID wey you like. E no too important but e go help you remember the server instance.
-
-1. Choose whether to save config to your workspace settings or user settings.
-
-  - **Workspace settings** - The server config go save to .vscode/mcp.json file wey only dey this workspace.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **User settings** - The server config go add to your global *settings.json* file and e go dey for all workspaces. The config look like dis:
+No use `.vscode/mcp.json` for new Copilot setup. That editor-managed file
+dey use the `servers` schema for the deprecated Local harness. See
+[VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for current destinations and compatibility details.
 
-    ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+If your APIM product need subscription key, configure
+**Ocp-Apim-Subscription-Key**. Dis APIM-specific access method no be
+OAuth bearer token. Supply the key without `Bearer` prefix, and no store
+am inside shared configuration file. The native configuration fit reference one
+environment variable:
 
-1. You still need add config, one header to make sure e authenticate well towards Azure API Management. E dey use header wey dem call **Ocp-Apim-Subscription-Key*. 
-
-    - See how to add am to settings:
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), this one go make prompt show ask you for API key value wey you fit find for Azure Portal for your Azure API Management instance.
-
-   - To add am to *mcp.json* instead, you fit add am like dis:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Set `APIM_KEY` for the environment wey Copilot host fit access. For
+OAuth-protected MCP deployment, follow
+[APIM's MCP security guidance](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+and the [current MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+subscription key no replace user authorization.
+
+The linked APIM screenshots dey show older editor-managed setup and e fit no
+match current Copilot UI. Dem never test the VS Code UI steps and remote endpoint
+for dis lesson.
 
 ### Use Agent mode
 
-Now everything don set for either settings or for *.vscode/mcp.json*. Make we try am.
+After you add the server through native Copilot destination, open Agent mode
+and check whether e list the tools. The current UI fit differ from the
+linked screenshots, wey dey show older setup flow.
 
-You go see Tools icon like dis, where the tools wey your server dey show so they list:
+Tools icon suppose dey like dis, and e go list the exposed tools from your server:
 
 ![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Click tools icon and you go see list of tools like dis:
+1. Click the tools icon and you suppose see list of tools like dis:
 
     ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Put prompt for chat to run tool. For example, if you choose tool to get info about order, you fit ask agent about order. Example prompt be this:
+1. Enter prompt for the chat to call the tool. For example, if you choose tool to get information about order, you fit ask the agent about an order. Na example prompt be dis:
 
     ```text
     get information from order 2
     ```
 
-    You go now dey show tools icon ask you to continue call tool. Choose to continue run tool, you go see result like this:
+    You go see tools icon wey dey ask you to continue make e call one tool. Choose to continue running the tool; you suppose see output like dis:
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **wetin you see for top na depend the tools wey you setup, but idea be say you go get text response like dis**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Check and fix problem
+
+For read-only order tool, expect response for order wey the caller get permission to
+read, or clear error if e no dey. The exact response
+depend on the backend; no guarantee say the example order ID dey.
+If the server no dey listed for VS Code, check the URL and configuration against
+[VS Code's MCP configuration guide](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+If request get rejected, check the APIM subscription and authorization policy;
+no ever paste keys inside files wey source control dey track. If discovery fail, verify the
+deployed gateway supported protocol version instead of just assuming say HTTP
+endpoint dey current.
+
+## Summary
+
+The gateway dey expose selected API operations as tools and apply the policies wey dem configure.
+Choosing, authorization, and rate limiting na separate decisions.
+Remove any resources wey you create for dis exercise when you no need dem again, as
+your organization cleanup and retention policies talk.
 
 
 ## References
 
-See how you fit learn more:
+Na so you fit learn more:
 
 - [Tutorial on Azure API Management and MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
 - [Python sample: Secure remote MCP servers using Azure API Management (experimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
 - [MCP client authorization lab](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Use the Azure API Management extension for VS Code to import and manage APIs](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Use Azure API Management extension for VS Code to import and manage APIs](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
 - [Register and discover remote MCP servers in Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Great repo wey show many AI capabilities with Azure API Management
-- [AI Gateway workshops](https://azure-samples.github.io/AI-Gateway/)  Get workshops wey use Azure Portal, beta way to start test AI capabilities.
+- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Better repo wey dey show plenty AI capabilities with Azure API Management
+- [AI Gateway workshops](https://azure-samples.github.io/AI-Gateway/)  E get workshops wey use Azure Portal, wey na fine way to start evaluating AI capabilities.
 
-## Wetin Next
+## Wetin go next
 
-- Back to: [Case Studies Overview](./README.md)
-- Next: [Azure AI Travel Agents](./travelagentsample.md)
+- Previous optional case: [Azure DevOps and YouTube](./UpdateADOItemsFromYT.md)
+- Next optional case: [Social publishing](./publora-social-publishing.md)
+- Go back to: [Case studies overview](./README.md)
 
 ---
 

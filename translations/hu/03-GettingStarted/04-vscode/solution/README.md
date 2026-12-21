@@ -1,31 +1,73 @@
-# A minta futtatása
+# VS Code-konfigurációs példa
 
-Itt azt feltételezzük, hogy már van egy működő szerverkódod. Kérjük, keress egy szervert az előző fejezetek egyikéből.
+Ez a lecke a következőt célozza: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Az mcp.json beállítása
+Állíts be egy helyi kiszolgálót a Copilothoz a VS Code-ban, majd hasonlítsd össze az örökölt
+szerkesztő által kezelt konfigurációs formátummal.
 
-Itt van egy hivatkozási fájl, a [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Amit megtanulsz
 
-Módosítsd a server bejegyzést szükség szerint, hogy mutasson a szervered abszolút elérési útjára, beleértve a futtatáshoz szükséges teljes parancsot is.
+Adj hozzá egy stdio-kiszolgálót, és ellenőrizd egy eszközhívás eredményét.
 
-A fent említett példafájlban a server bejegyzés így néz ki:
+## Előfeltételek
+
+Használd a Copilotot tartalmazó VS Code-ot és a [TypeScript első kiszolgálót](../../01-first-server/solution/typescript/README.md)
+amelyet egy teljes tárolóklónban hoztál létre.
+
+## A Copilot jelenlegi beállítása
+
+Hozd létre a [TypeScript első kiszolgálót](../../01-first-server/solution/typescript/README.md).
+Egy Copilot-munkamenetben futtasd a **MCP: Add Server**, parancsot, majd válaszd a **Command (stdio)**,
+lehetőséget, és add meg a `node` értéket, amelyet a lefordított fájl abszolút elérési útja követ `build/index.js`.
+Nevezd el `hello-mcp` néven, majd válaszd a **Global** > **Copilot Global**. Kérd meg a Copilotot,
+hogy használja a `add` eszközét, majd ellenőrizd az eredményt. A teljes folyamatot lásd a [leckében](../README.md)
+.
+
+## Örökölt konfigurációs példa
+
+Az alábbi konfiguráció egy régebbi, szerkesztő által kezelt példa az elavult
+Local harnesshez. A megfelelő bejegyzések továbbíthatók a Copilotnak, de a
+helyi specifikus beviteli prompt a .NET-példában nem továbbítható. Lásd a
+[konfigurációs referenciát](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+mielőtt újra felhasználnád.
+
+### Örökölt, szerkesztő által kezelt mcp.json
+
+Íme egy referenciaként használható fájl, a [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Másold be egy olyan `.vscode` munkaterületi mappába, amelyet megnyitsz a VS Code-ban.
+
+Szükség szerint módosítsd a kiszolgáló bejegyzését úgy, hogy a saját kiszolgálódra mutasson, beleértve a futtatásához szükséges teljes parancsot is. Használj abszolút elérési utat, vagy `${workspaceFolder}`: például a relatív elérési út `build/index.js` csak akkor működik, ha a megnyitott munkaterület maga a kiszolgáló mappája.
+
+A fent hivatkozott példafájlban a kiszolgáló bejegyzése így néz ki. Feltételezi, hogy ezt a tárolót nyitottad meg munkaterületként, és a TypeScript-kiszolgálót innen indítja el: [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), ezért először fordítsd le ezt a kiszolgálót:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Előfordulhat, hogy a GitHub-tároló gyökérkönyvtárát kell megadnod, amely lekérdezhető a `git rev-parse --show-toplevel` parancsból.
+Előfordulhat, hogy meg kell adnod a GitHub-tároló gyökérmappáját, amely a paranccsal kérhető le: `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Előfordulhat, hogy a GitHub-tároló gyökérkönyvtárát kell megadnod, amely
 
 </details>
 
-Ez megfelel egy olyan parancs futtatásának, mint: `node build/index.js`.
+A node.js-bejegyzés a következő futtatásának felel meg: `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. A .NET-bejegyzés ezzel is működik: `${workspaceFolder}` helyett `${input:repository-root}` ha a tárolót nyitottad meg munkaterületként.
 
-- Módosítsd ezt a server bejegyzést, hogy illeszkedjen a szerverfájlod helyéhez vagy ahhoz, amire szükséged van a szerver indításához a választott futtatókörnyezettől és szerverhelytől függően.
+- Módosítsd ezt a kiszolgálóbejegyzést a kiszolgálófájl helyének megfelelően, vagy úgy, hogy a választott futtatókörnyezettől és a kiszolgáló helyétől függően szükséges legyen a kiszolgáló elindításához.
 
-## A funkciók használata a szerveren
+## Az örökölt kiszolgáló funkcióinak használata
 
-- Kattints a `play` ikonra, miután hozzáadtad az *mcp.json*-t a *./vscode* mappához,
+- Kattints a `play` ikonra, miután hozzáadtad a *mcp.json* fájlt a *.vscode* mappához.
 
-    Figyeld meg, hogy az eszköz ikon változik, jelezve, hogy növekedett a rendelkezésre álló eszközök száma. Az eszköz ikon a chat mező fölött található a GitHub Copilotban.
+    Figyeld meg, hogy az eszköztár ikonja megváltozik, és több eszköz válik elérhetővé. Az eszköztár ikonja a GitHub Copilot csevegőmezője fölött található.
 
-## Egy eszköz futtatása
+## Eszköz futtatása az örökölt felületen
 
-- Írj be egy parancsot a csevegőablakba, amely illeszkedik az eszközöd leírásához. Például az `add` eszköz aktiválásához írj valami ilyesmit: "add 3 to 20".
+- Írj a csevegőablakba egy olyan promptot, amely megfelel az eszköz leírásának. Például az eszköz aktiválásához `add` írj valami ilyesmit: „adj hozzá 3-at a 20-hoz”.
 
-    Látni fogsz egy eszközt a chat szövegdoboz fölött, amely arra utal, hogy válaszd ki az eszközt a futtatáshoz, mint az alábbi vizuális példán:
+    Ekkor egy, az eszköz futtatására szolgáló elemnek kell megjelennie a csevegőmező fölött, amelyet az alábbi ábrán láthatsz:
 
-    ![VS Code jelezve, hogy futtatni akar egy eszközt](../../../../../translated_images/hu/vscode-agent.d5a0e0b897331060.webp)
+    ![A korábbi csevegőfelület jóváhagyást kér az összeadás eszköz futtatásához.](../../../../../translated_images/hu/vscode-agent.d5a0e0b897331060.webp)
 
-    Az eszköz kiválasztása egy numerikus eredményt fog adni, például "23", ha a parancsod úgy nézett ki, ahogy korábban említettük.
+    Az eszköz kiválasztásakor egy számnak, a „23”-nak kell megjelennie eredményként, ha a korábban említett promptot használtad.
+
+## Hibaelhárítás
+
+Ha a Copilot nem tudja elindítani a kiszolgálót, ellenőrizd, hogy lefordítottad-e a kiszolgálót, és hogy a
+beállított abszolút elérési út erre mutat-e: `build/index.js`.
+
+## Ellenőrizd, hogy megértetted-e
+
+Mire utal a `${workspaceFolder}` az örökölt, szerkesztő által kezelt példában? Ez az a
+mappa, amelyet megnyitottál a VS Code-ban, ezért a kiszolgáló elérési útjának ehhez a
+mappához képest relatívnak kell lennie. A natív Copilot-konfiguráció más formátumot használ.
+
+## Összefoglalás
+
+A Copilot jelenlegi beállítása és az örökölt, szerkesztő által kezelt konfiguráció különböző
+formátumot használ a kiszolgáló regisztrálásához.
+
+## Következő lépés
+
+Folytasd a [stdio-átvitellel](../../05-stdio-server/README.md).
 
 ---
 

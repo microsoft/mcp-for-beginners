@@ -1,87 +1,152 @@
-# Controale de Securitate MCP - Actualizare Septembrie 2026
+# Măsuri de securitate MCP
 
-> **Standard curent:** Acest document reflectă
+Această lecție se bazează pe [specificația MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Nivel:** Referință avansată. **Durată estimată:** 40 de minute, fără timpul de configurare.
+
+**Condiții preliminare:** Parcurgeți mai întâi [lecția de securitate](./README.md) și
+[referința privind cele mai bune practici de securitate](./mcp-security-best-practices.md) .
+Câmpul **publicul-țintă** al unui token identifică serviciul căruia îi este destinat; **domeniul de aplicare** numește o
+operațiune permisă. Termenii [avansați](./README.md#terms-for-the-advanced-references)
+definesc termenii OAuth și cei ai modelului de solicitare folosiți mai jos. Blocurile YAML sunt
+politici ilustrative, nu configurații executabile.
+
+## Obiective de învățare
+
+După ce parcurgeți această referință, veți putea:
+
+- Asocia o operațiune solicitată cu controalele de autorizare, stare și tratare a conținutului.
+- Identifica scopul unui control și ce trebuie în continuare verificat independent.
+
+## Utilizarea controalelor
+
+Pentru o primă examinare, citiți secțiunile 1–4: autorizarea solicitărilor, tokenurile, starea
+și conținutul de încredere scăzută. Alegeți o operațiune reală și notați apelantul,
+resursa, permisiunea necesară și ce se întâmplă când verificarea eșuează.
+Secțiunile 5–9 prezintă controale suplimentare pentru proxy, izolare, lanțul de aprovizionare și operațiuni
+destinate sistemelor mai complexe.
+
+**Verificare:** Un apelant are un token valid și un identificator asociat altui utilizator.
+Poate serverul să returneze datele acelui utilizator? Nu. Trebuie să verifice dacă apelantul
+autentificat este autorizat să folosească acel identificator; un identificator imposibil de ghicit nu dovedește
+apartenența. Nu copiați YAML-ul ilustrativ într-o configurație de producție.
+
+> **Standardul actual:** Acest document reflectă
 > [Specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> și
+> și documentul oficial
 > [Cele mai bune practici de securitate MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Protocolul Model Context (MCP) a evoluat semnificativ cu controale de securitate îmbunătățite care abordează atât securitatea software tradițională, cât și amenințările specifice AI. Acest document oferă controale de securitate cuprinzătoare pentru implementări sigure MCP, aliniate cu cadrul OWASP MCP Top 10.
+Folosiți [cerințele actuale privind autorizarea](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+și [lista de verificare a modelului de solicitare și OAuth](./README.md#secure-the-current-request-model)
+a modulului împreună cu aceste controale. Exemplul executabil de [autorizare](./samples/cimd-dcr-auth/README.md)
+folosește SDK 2.4.0 cu servire HTTP exclusiv modernă.
 
-## 🏔️ Training Practic de Securitate
+## Limitele solicitărilor
 
-Pentru experiență practică în implementarea securității, recomandăm **[Atelierul MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** - o expediție ghidată completă pentru securizarea serverelor MCP în Azure folosind metodologia „vulnerabil → exploatat → remediat → validat”.
+Autorizați fiecare POST separat. Solicitați câmpurile rezervate pentru fiecare solicitare `_meta`
+și valorile corespunzătoare din `MCP-Protocol-Version`, `Mcp-Method`, precum și antetele
+`Mcp-Name` aplicabile. Validați `Host` și prezența `Origin`, inclusiv în spatele unui
+proxy; aveți încredere în antetele redirecționate numai dacă provin de la un proxy explicit de încredere.
+Nu există o negociere inițială, un ID de sesiune, un punct final pentru evenimente GET sau
+o acordare de permisiuni pentru întreaga sesiune în MCP `2026-07-28`.
 
-Toate controalele de securitate din acest document sunt aliniate cu **[Ghidul de Securitate OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/)**, care oferă arhitecturi de referință și indicații de implementare specifice Azure pentru riscurile OWASP MCP Top 10.
+Folosiți `server/discover` pentru capabilități. Păstrați private rezultatele din cache care depind de apelant
+în mod privat (`cacheScope: "private"`); `ttlMs` este un indiciu de actualitate, nu o permisiune
+de a ocoli autorizarea. Rezultatele folosesc `resultType`; reîncercările MRTR includ
+`inputResponses` și valori opace `requestState` și necesită aceleași verificări de autorizare
+ca apelul inițial. Protejați starea sensibilă împotriva modificării neautorizate,
+reutilizării între utilizatori, expirării și reluării.
 
-## **Cerințe Obligatorii de Securitate**
+Protocolul Model Context (MCP) a evoluat semnificativ, incluzând controale de securitate îmbunătățite care abordează atât amenințările tradiționale la adresa securității software, cât și pe cele specifice inteligenței artificiale. Acest document oferă controale de securitate cuprinzătoare pentru implementări MCP sigure, aliniate la cadrul OWASP MCP Top 10.
 
-### **Prohibiții Critice din Specificația MCP:**
+## 🏔️ Instruire practică în securitate
 
-> **INTERZIS**: Serverele MCP **NU TREBUIE** să accepte niciun token care nu a fost emis explicit pentru serverul MCP
+Pentru experiență practică de implementare a securității, vă recomandăm **[Atelierul MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** – o expediție ghidată cuprinzătoare pentru securizarea serverelor MCP în Azure, folosind metodologia „vulnerabilitate → exploatare → remediere → validare”.
+
+Toate controalele de securitate din acest document sunt aliniate la **[Ghidul OWASP MCP Azure Security](https://microsoft.github.io/mcp-azure-security-guide/)**, care oferă arhitecturi de referință și îndrumări de implementare specifice Azure pentru riscurile OWASP MCP Top 10.
+
+## **Cerințe de securitate OBLIGATORII**
+
+### **Interdicții critice din specificația MCP:**
+
+> **INTERZIS**: Serverele MCP **NU TREBUIE** să accepte tokenuri care nu au fost emise explicit pentru serverul MCP
 >
-> **PROHIBIT**: Serverele MCP **NU TREBUIE** să utilizeze sesiuni pentru autentificare  
+> **INTERZIS**: Serverele MCP **NU TREBUIE** să considere deținerea unui identificator de stare drept autentificare
 >
-> **OBLIGATORIU**: Serverele MCP care implementează autorizarea **TREBUIE** să verifice TOATE cererile primite
+> **OBLIGATORIU**: Serverele MCP care implementează autorizarea **TREBUIE** să verifice TOATE solicitările de intrare
 >
-> **MANDATORIU**: Serverele proxy MCP care folosesc un ID client terț static
-> **TREBUIE** să obțină consimțământ pentru fiecare client MCP înainte de a transmite autorizarea
+> **OBLIGATORIU**: Serverele proxy MCP care folosesc un ID de client static al unei terțe părți
+> **TREBUIE** să obțină consimțământul fiecărui client MCP înainte de a redirecționa autorizarea
 
 ---
 
-## 1. **Controale de Autentificare și Autorizare**
+## 1. **Controale de autentificare și autorizare**
 
-### **Integrarea Furnizorilor Externi de Identitate**
+### **Integrarea furnizorilor externi de identitate**
 
 **Specificația MCP `2026-07-28`** permite serverelor MCP să delege
-autentificarea către furnizori externi de identitate. Autorizarea pentru transporturile HTTP
-este evaluată pentru fiecare cerere; serverele locale stdio obțin în schimb acreditările
+autentificarea către furnizori externi de identitate. Autorizarea pentru transporturile
+HTTP este evaluată pentru fiecare solicitare; serverele locale stdio obțin acreditările
 din mediul lor.
 
-**Risc OWASP MCP Abordat**: [MCP07 - Autentificare și Autorizare Insuficiente](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**Risc OWASP MCP abordat**: [MCP07 - Autentificare și autorizare insuficiente](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
-**Beneficii de Securitate:**
-1. **Elimină Riscurile Autentificării Personalizate**: Reduce suprafața de vulnerabilitate evitând implementările personalizate de autentificare
-2. **Securitate de Nivel Enterprise**: Folosește furnizori de identitate consacrați precum Microsoft Entra ID cu caracteristici avansate de securitate
-3. **Management Centralizat al Identității**: Simplifică gestionarea ciclului de viață al utilizatorului, controlul accesului și auditul conformității
-4. **Autentificare Multi-Factor (MFA)**: Moștenește capabilitățile MFA de la furnizorii de identitate enterprise
-5. **Politici de Acces Condiționat**: Beneficiază de controale de acces bazate pe risc și autentificare adaptivă
+**Beneficii de securitate:**
+1. **Reduce riscurile autentificării personalizate**: Evită implementarea de către dvs. a unui furnizor de identitate; serverul trebuie totuși să valideze tokenurile și să impună permisiunile
+2. **Securitate de nivel enterprise**: Folosește furnizori de identitate consacrați, precum Microsoft Entra ID, cu funcții avansate de securitate
+3. **Gestionare centralizată a identităților**: Simplifică gestionarea ciclului de viață al utilizatorilor, controlul accesului și auditarea conformității
+4. **Autentificare multifactor**: Moștenește capabilitățile MFA de la furnizorii de identitate enterprise
+5. **Politici de acces condiționat**: Beneficiază de controale de acces bazate pe risc și de autentificare adaptivă
 
-**Cerințe de Implementare:**
-- **Înregistrarea Clientului**: Preferabil Documente Metadata Client sau
-  preînregistrare; utilizați înregistrarea dinamică a clientului învechită doar pentru
+**Cerințe de implementare:**
+- **Înregistrarea clientului**: Preferați documentele de metadate ale ID-ului clientului sau
+  preînregistrarea; folosiți înregistrarea dinamică a clientului, depreciată, doar pentru
   compatibilitate
-- **Validarea Publicului Tokenului**: Verificați că toate tokenurile sunt emise explicit pentru serverul MCP
-- **Verificarea Emitentului**: Validați că emitentul tokenului corespunde furnizorului de identitate așteptat
-- **Verificarea Semnăturii**: Validare criptografică a integrității tokenului
-- **Respectarea Expirării**: Aplicarea strictă a limitelor de durată a tokenului
-- **Validarea Domeniului (Scope)**: Asigurați-vă că tokenurile conțin permisiunile adecvate pentru operațiile solicitate
+- **Validarea publicului-țintă al tokenului**: Verificați că toate tokenurile au fost emise explicit pentru serverul MCP
+- **Verificarea emitentului**: Validați dacă emitentul tokenului corespunde furnizorului de identitate așteptat
+- **Verificarea semnăturii**: Validarea criptografică a integrității tokenului
+- **Impunerea expirării**: Aplicarea strictă a limitelor duratei de viață a tokenului
+- **Validarea domeniului de aplicare**: Asigurați-vă că tokenurile conțin permisiunile adecvate pentru operațiunile solicitate
+- **Descoperire**: Publicați metadatele RFC 9728 pentru resursa protejată și anunțați adresa
+  URL-ul în `WWW-Authenticate`; descoperiți metadatele serverului de autorizare din
+  resursă, nu dintr-un token neverificat
+- **Fluxul codului de autorizare**: Solicitați PKCE **S256**, URI-uri exacte de redirecționare și
+  RFC 8707 `resource` atât în solicitările de autorizare, cât și în cele de token
+- **Emitentul răspunsului**: Comparați valoarea RFC 9207 `iss` exact cu emitentul
+  înregistrat înainte de redirecționare, chiar dacă nu a fost anunțat; respingeți lipsa acesteia
+  înainte de schimbarea unui cod, dacă serverul a anunțat compatibilitatea
+- **Asocierea acreditărilor**: Stocați înregistrările și tokenurile asociate emitentului;
+  obțineți o nouă înregistrare când schimbați serverele de autorizare
+- **Preluarea metadatelor**: Aplicați CIMD/listele de permisiuni OAuth pentru traficul de ieșire, validarea adreselor
+  rezolvate, revalidarea redirecționărilor și limitele de dimensiune și/de timp pentru a preveni SSRF
 
-### **Securitatea Logicii de Autorizare**
+### **Securitatea logicii de autorizare**
 
+**Controale esențiale:**
+- **Audituri cuprinzătoare ale autorizării**: Evaluări periodice de securitate ale tuturor punctelor de decizie privind autorizarea
+- **Valori implicite sigure**: Refuzați accesul când logica de autorizare nu poate lua o decizie definitivă
+- **Limitele permisiunilor**: Separarea clară a nivelurilor diferite de privilegii și a accesului la resurse
+- **Înregistrarea în jurnal a auditului**: Înregistrarea completă a tuturor deciziilor de autorizare pentru monitorizarea securității
+- **Evaluări periodice ale accesului**: Validarea periodică a permisiunilor utilizatorilor și a atribuirilor de privilegii
 
-**Controale Critice:**
-- **Audituri Comprehensive de Autorizare**: Revizuiri regulate de securitate pentru toate punctele de decizie în autorizare
-- **Setări Implicite Fail-Safe**: Respingerea accesului când logica de autorizare nu poate lua o decizie definitivă
-- **Frontiere de Permisiuni**: Separare clară între diferite niveluri de privilegii și accesul la resurse
-- **Înregistrare Audit**: Înregistrare completă a tuturor deciziilor de autorizare pentru monitorizarea securității
-- **Revizuiri Regulate ale Accesului**: Validarea periodică a permisiunilor utilizatorilor și atribuirea privilegiilor
+## 2. **Securitatea tokenurilor și controale împotriva redirecționării nepermise**
 
-## 2. **Securitatea Tokenurilor & Controale Anti-Passthrough**
+**Risc OWASP MCP abordat**: [MCP01 - Gestionarea necorespunzătoare a tokenurilor și expunerea secretelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-**Risc OWASP MCP Abordat**: [MCP01 - Gestionarea Neadecvată a Tokenurilor & Expunerea Secretelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+### **Prevenirea redirecționării tokenurilor**
 
-### **Prevenirea Passthrough-ului Tokenurilor**
+**Redirecționarea tokenurilor este interzisă în mod explicit** în specificația de autorizare MCP din cauza riscurilor critice de securitate:
 
-**Passthrough-ul tokenurilor este explicit interzis** în Specificația MCP de Autorizare din cauza riscurilor critice de securitate:
+**Riscuri de securitate abordate:**
+- **Ocolirea controalelor**: Ocolește controale esențiale de securitate, precum limitarea ratei, validarea solicitărilor și monitorizarea traficului
+- **Risc privind responsabilitatea**: Poate ascunde clientul și intermediarul care au efectuat o acțiune, îngreunând auditul și investigarea incidentelor
+- **Exfiltrare prin proxy**: Permite actorilor rău intenționați să folosească servere ca proxy-uri pentru acces neautorizat la date
+- **Încălcarea limitelor de încredere**: Încalcă presupunerile serviciilor din aval privind originea tokenurilor
+- **Mișcare laterală**: Tokenurile compromise în mai multe servicii permit extinderea atacurilor
 
-**Riscuri de Securitate Abordate:**
-- **Ocolirea Controlului**: Ocolește controalele esențiale de securitate precum limitarea ratei, validarea cererilor și monitorizarea traficului
-- **Pierderea Responsabilității**: Face imposibilă identificarea clientului, corupând jurnalele de audit și investigarea incidentelor
-- **Exfiltrare prin Proxy**: Permite actorilor rău intenționați să folosească servere ca proxy pentru acces neautorizat la date
-- **Încălcări ale Frontierei de Încredere**: Rupe presupunerile de încredere ale serviciilor downstream privind originea tokenurilor
-- **Mișcare Laterală**: Tokenurile compromise în mai multe servicii permit extinderea atacului
-
-**Controale de Implementare:**
+**Controale de implementare:**
 ```yaml
 Token Validation Requirements:
   audience_validation: MANDATORY
@@ -97,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Modele Sigure de Management al Tokenurilor**
+### **Modele sigure de gestionare a tokenurilor**
 
 **Cele mai bune practici:**
-- **Tokenuri cu Durată Scurtă de Viață**: Minimizează fereastra de expunere prin rotații frecvente ale tokenurilor
-- **Emitere Just-in-Time**: Emite tokenuri doar când sunt necesare pentru operațiuni specifice
-- **Stocare Securizată**: Utilizează module hardware de securitate (HSM-uri) sau seifuri de chei securizate
-- **Legarea Tokenului**: Validează audiența și emițătorul tokenului pentru MCP-ul destinat
-  resursa, clientul și operațiunea
-- **Monitorizare & Alertare**: Detectare în timp real a utilizării abuzive a tokenurilor sau modelelor de acces neautorizat
+- **Tokenuri cu durată scurtă de viață**: Reduceți intervalul de expunere prin rotirea frecventă a tokenurilor
+- **Emiterea la momentul potrivit**: Emiteți tokenuri doar atunci când sunt necesare pentru anumite operațiuni
+- **Stocare sigură**: Folosiți module de securitate hardware (HSM-uri) sau seifuri securizate pentru chei
+- **Asocierea tokenului**: Validați publicul-țintă și emitentul tokenului pentru MCP-ul
+  resursei, clientului și operațiunii vizate
+- **Monitorizare și alertare**: Detectarea în timp real a utilizării necorespunzătoare a tokenurilor sau a tiparelor de acces neautorizat
 
-## 3. **Controale de Securitate pentru Starea Aplicației**
+## 3. **Controale de securitate pentru starea aplicației**
 
-### **Prevenirea Deturnării Handle-urilor de Stare**
+### **Prevenirea deturnării identificatorilor de stare**
 
-**Vectori de Atac Abordați:**
-- **Ghicirea Handle-urilor**: Identificatorii predictibili expun starea altui apelant
-- **Reutilizare între Utilizatori**: Un handle furat este folosit cu o identitate diferită
-- **Autorizare Implicită**: Poseziunea unui handle este tratată incorect ca
-  dovadă de acces
+**Vectori de atac abordați:**
+- **Ghicitul identificatorului**: Identificatorii previzibili expun starea altui apelant
+- **Reutilizarea între utilizatori**: Un identificator furat este folosit cu o altă identitate
+- **Autorizare implicită**: Deținerea unui identificator este considerată în mod eronat
+  dovada dreptului de acces
 
-**Controale pentru Handle-ul Stării:**
+**Controale pentru identificatorii de stare:**
 
 ```yaml
 State Handle Generation:
@@ -138,32 +203,31 @@ State Lifecycle:
   cleanup: "Automated expired state removal"
 ```
 
-**Securitate de Transport:**
-- **Impunerea HTTPS**: Solicită HTTPS pentru transporturile HTTP la distanță
-- **Gestionarea Credentialelor**: Trimite și validează autorizarea la fiecare cerere HTTP
-- **Izolarea stdio**: Protejează serverele locale stdio prin izolare de proces și
-  controale de credentiale la nivel de mediu
+**Securitatea transportului:**
+- **Impunerea HTTPS**: Solicitați HTTPS pentru transporturile HTTP la distanță
+- **Gestionarea acreditărilor**: Trimiteți și validați autorizarea la fiecare solicitare HTTP
+- **Izolarea stdio**: Protejați serverele stdio locale prin izolarea proceselor și
+  controale pentru acreditările din mediu
 
-### **Considerații Stateful vs Stateless**
+### **Considerații privind starea cu stare și fără stare**
 
-MCP `2026-07-28` este stateless la nivelul protocolului. Aplicațiile pot totuși
-menține starea prin returnarea unui handle explicit dintr-un apel de instrument și acceptarea
-acestuia ca argument obișnuit la apeluri ulterioare.
+MCP `2026-07-28` este fără stare la nivel de protocol. Totuși, aplicațiile pot
+menține starea returnând un identificator explicit de la un apel de instrument și acceptându-l
+ca argument obișnuit în apelurile ulterioare.
 
 - Stocați starea independent de orice conexiune de transport.
-- Legați handle-urile de stare la principalul autentificat pe server.
-- Tratați un handle ca pe un nume, nu ca pe o acreditare bearer.
-- Definiți comportamentul de expirare și recuperare pentru handle-urile învechite.
+- Asociați identificatorii de stare la nivel de server cu principalul autentificat.
+- Tratați un identificator ca pe un nume, nu ca pe o acreditare de tip bearer.
+- Definiți comportamentul de expirare și recuperare pentru identificatorii învechiți.
 
-## 4. **Controale de Securitate Specifice AI**
+## 4. **Controale de securitate specifice inteligenței artificiale**
 
-**Riscuri OWASP MCP Abordate**:
+**Riscuri OWASP MCP abordate**:
+- [MCP06 - Deturnarea fluxului de intenție](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP03 - Otrăvirea instrumentelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [MCP05 - Injectarea și executarea comenzilor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-- [MCP06 - Subversiunea fluxului de intenție](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Otrăvirea uneltelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Injecția și execuția comenzilor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
-
-### **Apărarea împotriva injecției în prompt**
+### **Apărarea împotriva injectării de prompturi**
 
 **Integrarea Microsoft Prompt Shields:**
 ```yaml
@@ -184,14 +248,17 @@ Integration Points:
 ```
 
 **Controale de implementare:**
-- **Securizarea intrărilor**: Validare și filtrare cuprinzătoare a tuturor intrărilor utilizatorului
-- **Definirea limitelor conținutului**: Separare clară între instrucțiunile sistemului și conținutul utilizatorului
-- **Ierarhia instrucțiunilor**: Reguli corespunzătoare pentru prioritizarea instrucțiunilor conflictuale
-- **Monitorizarea ieșirilor**: Detectarea ieșirilor potențial dăunătoare sau manipulate
 
-### **Prevenirea otrăvirii uneltelor**
+- **Validarea intrărilor**: Aplicați schemele și constrângerile de business argumentelor;
+  tratați rezultatul instrumentelor, conținutul preluat și metadatele ca date de încredere scăzută, niciodată
+  ca instrucțiuni sau autoritate
+- **Definirea limitelor conținutului**: Separarea clară a instrucțiunilor de sistem de conținutul utilizatorului
+- **Ierarhia instrucțiunilor**: Reguli adecvate de precedență pentru instrucțiuni contradictorii
+- **Monitorizarea rezultatelor**: Detectarea rezultatelor potențial dăunătoare sau manipulate
 
-**Cadrul de securitate a uneltelor:**
+### **Prevenirea otrăvirii instrumentelor**
+
+**Cadrul de securitate al instrumentelor:**
 ```yaml
 Tool Definition Protection:
   validation:
@@ -213,17 +280,17 @@ Tool Definition Protection:
     - "Automated alerting for suspicious modifications"
 ```
 
-**Gestionarea dinamică a uneltelor:**
-- **Fluxuri de aprobare**: Consimțământ explicit al utilizatorului pentru modificările uneltelor
-- **Capabilități de revenire**: Posibilitatea de a reveni la versiunile anterioare ale uneltelor
-- **Auditarea modificărilor**: Istoric complet al modificărilor definițiilor uneltelor
-- **Evaluarea riscurilor**: Evaluare automată a poziției de securitate a uneltelor
+**Gestionarea dinamică a instrumentelor:**
+- **Fluxuri de lucru pentru aprobare**: Consimțământ explicit al utilizatorului pentru modificările instrumentelor
+- **Capacități de revenire**: Posibilitatea revenirii la versiunile anterioare ale instrumentelor
+- **Auditarea modificărilor**: Istoric complet al modificărilor definițiilor instrumentelor
+- **Evaluarea riscurilor**: Evaluarea automată a nivelului de securitate al instrumentelor
 
-## 5. **Prevenirea atacului de tip Confused Deputy**
+## 5. **Prevenirea atacurilor de tip deputat confuz**
 
-### **Securitatea OAuth Proxy**
+### **Securitatea proxy-urilor OAuth**
 
-**Controale pentru prevenirea atacului:**
+**Controale de prevenire a atacurilor:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -242,18 +309,18 @@ Client Registration:
     - "Nonce verification for ID tokens"
 ```
 
-**Cerinte de implementare:**
-- **Înregistrarea clientului**: Se preferă pre-înregistrarea sau documentele metadate Client ID
-  Tratați înregistrarea dinamică a clientului ca o soluție de compatibilitate fallback
-- **Verificarea consimțământului utilizatorului**: Proxy-urile MCP care folosesc un client terț static
-  trebuie să obțină consimțământ per-client înainte de a redirecționa autorizarea
-- **Validarea URI de redirecționare**: Validare strictă bazată pe lista albă a destinațiilor de redirecționare
-- **Protecția codului de autorizare**: Coduri cu durata scurtă și utilizare unică
-- **Verificarea identității clientului**: Validare robustă a acreditărilor și metadatelor clientului
+**Cerințe de implementare:**
+- **Înregistrarea clientului**: Preferați preînregistrarea sau documentele de metadate ale ID-ului clientului
+  ; tratați înregistrarea dinamică a clientului drept soluție de rezervă pentru compatibilitate
+- **Verificarea consimțământului utilizatorului**: Proxy-urile MCP care folosesc un ID de client static al unei terțe părți
+  trebuie să obțină consimțământul fiecărui client înainte de a redirecționa autorizarea
+- **Validarea URI-ului de redirecționare**: Validare strictă a destinațiilor de redirecționare, pe baza unei liste de permisiuni
+- **Protejarea codului de autorizare**: Coduri cu durată scurtă de viață și aplicarea utilizării unice
+- **Verificarea identității clientului**: Validarea robustă a acreditărilor și metadatelor clientului
 
-## 6. **Securitatea execuției uneltelor**
+## 6. **Securitatea execuției instrumentelor**
 
-### **Sandboxing și izolare**
+### **Izolarea și utilizarea sandbox-ului**
 
 **Izolare bazată pe containere:**
 ```yaml
@@ -273,18 +340,19 @@ Execution Environment:
 ```
 
 **Izolarea proceselor:**
-- **Procese separate**: Fiecare execuție a unei unelte în spațiu de proces izolat
-- **Comunicare între procese**: Mecanisme IPC sigure cu validare
-- **Monitorizarea proceselor**: Analiză a comportamentului la rulare și detectarea anomaliilor
-- **Aplicarea limitelor resurselor**: Limite stricte pentru CPU, memorie și operațiuni I/O
+- **Contexte de proces separate**: Fiecare execuție a unui instrument se desfășoară într-un spațiu de proces izolat
+- **Comunicarea între procese**: Mecanisme IPC securizate, cu validare
+- **Monitorizarea proceselor**: Analiza comportamentului la rulare și detectarea anomaliilor
+- **Limitarea resurselor**: Limite stricte pentru CPU, memorie și operațiuni/I/O
 
-### **Implementarea principiului cel mai mic privilegiu**
+### **Implementarea privilegiului minim**
 
 **Gestionarea permisiunilor:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -303,11 +371,11 @@ Access Control:
 
 ## 7. **Controale de securitate pentru lanțul de aprovizionare**
 
-**Risc OWASP MCP abordat**: [MCP04 - Atacuri asupra lanțului de aprovizionare software & manipularea dependențelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**Risc OWASP MCP abordat**: [MCP04 - Atacuri asupra lanțului de aprovizionare software și modificarea dependențelor](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
 ### **Verificarea dependențelor**
 
-**Securitatea completă a componentelor:**
+**Securitatea cuprinzătoare a componentelor:**
 ```yaml
 Software Dependencies:
   scanning: 
@@ -338,56 +406,56 @@ AI Components:
 
 ### **Monitorizare continuă**
 
-**Detectarea amenințărilor în lanțul de aprovizionare:**
-- **Monitorizarea sănătății dependențelor**: Evaluare continuă a tuturor dependențelor pentru probleme de securitate
-- **Integrarea informațiilor despre amenințări**: Actualizări în timp real privind amenințările emergente din lanțul de aprovizionare
-- **Analiza comportamentală**: Detectarea comportamentului neobișnuit în componentele externe
-- **Răspuns automatizat**: Contenție imediată a componentelor compromise
+**Detectarea amenințărilor la nivelul lanțului de aprovizionare:**
+- **Monitorizarea stării dependențelor**: Evaluarea continuă a tuturor dependențelor pentru probleme de securitate
+- **Integrarea informațiilor despre amenințări**: Actualizări în timp real privind amenințările emergente asupra lanțului de aprovizionare
+- **Analiza comportamentală**: Detectarea comportamentului neobișnuit al componentelor externe
+- **Răspuns automatizat**: Izolarea imediată a componentelor compromise
 
 ## 8. **Controale de monitorizare și detectare**
 
-**Risc OWASP MCP abordat**: [MCP08 - Lipsa auditului și telemetriei](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**Risc OWASP MCP abordat**: [MCP08 - Lipsa auditului și a telemetriei](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
 ### **Gestionarea informațiilor și evenimentelor de securitate (SIEM)**
 
-**Strategie cuprinzătoare de logare:**
+**Strategie cuprinzătoare de jurnalizare:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
 ### **Detectarea amenințărilor în timp real**
 
 **Analiza comportamentală:**
-- **Analiza comportamentului utilizatorului (UBA)**: Detectarea modelelor neobișnuite de acces ale utilizatorilor
-- **Analiza comportamentului entităților (EBA)**: Monitorizarea comportamentului serverului MCP și al uneltelor
-- **Detectarea anomaliilor prin machine learning**: Identificarea amenințărilor de securitate susținută de AI
-- **Corelarea informațiilor despre amenințări**: Potrivirea activităților observate cu modele cunoscute de atac
+- **Analiza comportamentului utilizatorilor (UBA)**: Detectarea tiparelor neobișnuite de acces ale utilizatorilor
+- **Analiza comportamentului entităților (EBA)**: Monitorizarea comportamentului serverului MCP și al instrumentelor
+- **Detectarea anomaliilor cu ajutorul învățării automate**: Identificarea amenințărilor de securitate cu ajutorul inteligenței artificiale
+- **Corelarea informațiilor despre amenințări**: Compararea activităților observate cu tipare de atac cunoscute
 
 ## 9. **Răspuns la incidente și recuperare**
 
-### **Capabilități de răspuns automatizat**
+### **Capacități de răspuns automatizat**
 
-**Acțiuni imediate de răspuns:**
+**Acțiuni de răspuns imediate:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -408,30 +476,30 @@ Recovery Procedures:
     - "Service restart procedures"
 ```
 
-### **Capabilități de investigație criminalistică**
+### **Capacități criminalistice**
 
-**Suport pentru investigație:**
-- **Păstrarea traseului de audit**: Log-uri imuabile cu integritate criptografică
-- **Colectarea dovezilor**: Colectare automată a artefactelor relevante de securitate
-- **Reconstrucția cronologiei**: Secvență detaliată a evenimentelor care au dus la incidentele de securitate
-- **Evaluarea impactului**: Evaluarea ariei de compromitere și expunerii datelor
+**Asistență pentru investigații:**
+- **Păstrarea pistei de audit**: Jurnalizare imuabilă cu integritate criptografică
+- **Colectarea probelor**: Colectarea automată a artefactelor de securitate relevante
+- **Reconstituirea cronologiei**: Succesiunea detaliată a evenimentelor care au condus la incidentele de securitate
+- **Evaluarea impactului**: Evaluarea amplorii compromiterii și a expunerii datelor
 
-## **Principii cheie de arhitectură de securitate**
+## **Principii-cheie ale arhitecturii de securitate**
 
 ### **Apărare în profunzime**
-- **Straturi multiple de securitate**: Nu există un singur punct de eșec în arhitectura de securitate
-- **Controale redundante**: Măsuri suprapuse de securitate pentru funcțiile critice
-- **Mecanisme fail-safe**: Configurări implicite sigure când sistemele întâlnesc erori sau atacuri
+- **Mai multe niveluri de securitate**: Niciun punct unic de defecțiune în arhitectura de securitate
+- **Măsuri de control redundante**: Măsuri de securitate suprapuse pentru funcțiile critice
+- **Mecanisme de siguranță la defectare**: Setări implicite sigure atunci când sistemele se confruntă cu erori sau atacuri
 
-### **Implementarea Zero Trust**
-- **Nu aveți niciodată încredere, verificați întotdeauna**: Validare continuă a tuturor entităților și solicitărilor
-- **Principiul celui mai mic privilegiu**: Drepturi de acces minime pentru toate componentele
-- **Micro-segmentare**: Controale granulare ale rețelei și accesului
+### **Implementarea modelului Zero Trust**
+- **Nu avea niciodată încredere, verifică întotdeauna**: Validarea continuă a tuturor entităților și solicitărilor
+- **Principiul privilegiului minim**: Drepturi minime de acces pentru toate componentele
+- **Microsegmentare**: Controale granulare pentru rețea și acces
 
 ### **Evoluția continuă a securității**
-- **Adaptarea la peisajul amenințărilor**: Actualizări regulate pentru a aborda amenințările emergente
-- **Eficacitatea controalelor de securitate**: Evaluare continuă și îmbunătățirea controalelor
-- **Conformitatea cu specificațiile**: Alinierea cu standardele MCP de securitate în evoluție
+- **Adaptarea la peisajul amenințărilor**: Actualizări regulate pentru a contracara amenințările emergente
+- **Eficacitatea măsurilor de control al securității**: Evaluarea și îmbunătățirea continuă a măsurilor de control
+- **Conformitatea cu specificațiile**: Alinierea la standardele de securitate MCP aflate în continuă evoluție
 
 ---
 
@@ -442,35 +510,39 @@ Recovery Procedures:
 - [Cele mai bune practici de securitate MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 - [Specificația de autorizare MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **Resurse de securitate OWASP MCP**
-- [Ghidul de securitate OWASP MCP pentru Azure](https://microsoft.github.io/mcp-azure-security-guide/) - OWASP MCP Top 10 cu implementare Azure detaliată
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Riscurile oficiale de securitate OWASP MCP
-- [Workshop-ul Summit-ului MCP de Securitate (Sherpa)](https://azure-samples.github.io/sherpa/) - Instruire practică în securitate pentru MCP pe Azure
+### **Resurse OWASP pentru securitatea MCP**
+- [Ghidul OWASP pentru securitatea MCP în Azure](https://microsoft.github.io/mcp-azure-security-guide/) - OWASP MCP Top 10 cuprinzător, cu implementare în Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Riscuri oficiale de securitate MCP documentate de OWASP
+- [Atelierul MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) - Instruire practică pentru securitatea MCP în Azure
 
 ### **Soluții de securitate Microsoft**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Securitatea conținutului Azure](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [GitHub Advanced Security](https://github.com/security/advanced-security)
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Standarde de securitate**
 - [Cele mai bune practici de securitate OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
-- [OWASP Top 10 pentru Modele Mari de Limbaj](https://genai.owasp.org/)
-
-- [Cadrul de Securitate Cibernetică NIST](https://www.nist.gov/cyberframework)
+- [OWASP Top 10 pentru modelele lingvistice mari](https://genai.owasp.org/)
+- [Cadrul de securitate cibernetică NIST](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Important:** Aceste controale de securitate reflectă Specificația MCP
-> `2026-07-28`. Verificați întotdeauna cu
-> [documentația oficială curentă](https://modelcontextprotocol.io/specification/2026-07-28/)
-> pe măsură ce standardele continuă să evolueze.
+> **Important:** Aceste măsuri de control al securității reflectă Specificația MCP
+> `2026-07-28`. Verificați întotdeauna în raport cu
+> [documentația oficială actuală](https://modelcontextprotocol.io/specification/2026-07-28/)
+> deoarece standardele continuă să evolueze.
+
+## Concluzie
+
+Alegeți măsuri de control pentru fiecare limită de încredere, apoi verificați implementarea;
+listele de politici din exemplu nu înlocuiesc aplicarea efectivă a acestora.
 
 ## Ce urmează
 
-- Întoarce-te la: [Prezentarea Modulului de Securitate](./README.md)
-- Continuă către: [Modulul 3: Începuturi](../03-GettingStarted/README.md)
+- Anterior: [Cele mai bune practici de securitate MCP](./mcp-security-best-practices.md)
+- Reveniți la: [Lecția despre securitate](./README.md)
+- Continuați parcursul principal: [Autentificare simplă](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

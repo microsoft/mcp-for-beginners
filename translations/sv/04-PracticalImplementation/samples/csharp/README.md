@@ -1,98 +1,183 @@
-# Exempel
+# C# kalkylator över HTTP
 
-Föregående exempel visar hur man använder ett lokalt .NET-projekt med typen `stdio`. Och hur man kör servern lokalt i en container. Detta är en bra lösning i många situationer. Men det kan vara användbart att ha servern igång på distans, till exempel i en molnmiljö. Här kommer typen `http` in i bilden.
+Den här lektionen följer [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) med det officiella C# SDK 2.4.1.
 
-Tittar man på lösningen i mappen `04-PracticalImplementation` kan den se mycket mer komplex ut än den föregående. Men i verkligheten är det inte så. Om du tittar noga på projektet `src/Calculator` kommer du att se att det är mest samma kod som i det tidigare exemplet. Den enda skillnaden är att vi använder ett annat bibliotek `ModelContextProtocol.AspNetCore` för att hantera HTTP-förfrågningar. Och vi ändrar metoden `IsPrime` till att vara privat, bara för att visa att du kan ha privata metoder i din kod. Resten av koden är densamma som innan.
+Använd [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(körtidsversion 10.0.15) och en fullständig klon av kodarkivet. Ett SDK är en uppsättning verktyg och
+bibliotek för att skapa programvara. Det automatiserade testet använder en hjälpfunktion tillsammans med
+modul 03, så det räcker inte att bara kopiera den här katalogen.
 
-De andra projekten är från [Aspire](https://aspire.dev/get-started/what-is-aspire/). Att ha Aspire i lösningen förbättrar utvecklarens upplevelse under utveckling och testning och hjälper med observabilitet. Det är inte obligatoriskt för att köra servern, men det är god praxis att ha det i din lösning.
+Det här är ett alternativ i den [praktiska implementeringslektionen](../../README.md),
+som beräknas ta 60–120 minuter, exklusive installation och nedladdningar. Börja med att slutföra
+[den första serverlektionen](../../../03-GettingStarted/01-first-server/README.md) lektionen
+och lär dig hur du kör ett .NET-projekt.
+Du kör kalkylatorn över HTTP, anropar dess verktyg och identifierar vilka
+ytterligare skyddsåtgärder som behövs för fjärråtkomst.
+
+Till skillnad från en server som startas via standard in/utdata (`stdio`), lyssnar det här exemplet
+lokalt via HTTP. En nätverkstransport gör inte i sig en server
+säker att exponera på distans.
+
+Projektet `src/Calculator` återanvänder den tidigare exempelappens aritmetikverktyg
+och lägger till `next_five_prime_numbers`. Den använder `ModelContextProtocol.AspNetCore`
+för att hantera HTTP-förfrågningar. Hjälpfunktionen för primtal är privat i stället för
+att exponeras som ett verktyg. Primtalsverktyget godtar starttal upp till 1 000 000;
+större värden ger ett verktygsfel. Negativa indata startar sökningen vid 2.
+Varje förfrågan kontrollerar högst 1 000 kandidater och stöder avbrytning, så
+extrema indata inte kan orsaka en obegränsad sökning.
+
+Aspire [Aspire](https://aspire.dev/get-started/what-is-aspire/) projekten
+samordnar den lokala servern och tillhandahåller en instrumentpanel. Aspire krävs inte
+för att köra kalkylatorn direkt.
+
+Med hjälp av upptäckt kan en klient ta reda på vilka funktioner servern stöder. SDK:t hanterar
+upptäckt och oberoende förfrågningar: varje förfrågan innehåller protokolldetaljer och
+de HTTP `Mcp-Method`/`Mcp-Name` -huvuden som krävs. Ett huvud är information
+som bifogas en HTTP-förfrågan. Det aktuella protokollet upprättar ingen
+session på anslutningsnivå.
+
+## Bygg och testa utan Azure
+
+Från kodarkivets rotkatalog:
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+Testerna kontrollerar aritmetiken och använder en officiell SDK-klient via HTTP på loopback-adressen,
+så kommunikationen stannar på din dator. De upptäcker servern, listar och anropar alla
+verktyg samt kontrollerar fel och HTTP-huvuden. De kontrollerar även cachefält, som
+anger om en klient får återanvända ett resultat. Servern exponerar inte
+resurser eller promptar.
+
+Testsviten startar `Calculator` direkt och startar sedan Aspire AppHost och
+upprepar kontrollerna via den tilldelade HTTP-adressen.
+
+Om du använder ett portabelt SDK anger du `DOTNET_HOST_PATH` dess körbara fil som `DOTNET_ROOT` installationskatalogen och lägger till den katalogen i början av den aktuella processens `PATH`. Aspires underordnade processer anropar `dotnet`; `DOTNET_ROOT` ensamt väljer inte SDK:ts körbara fil. Ändra inte inställningen för hela `PATH`.
+
+Förväntad sammanfattning:
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Om du vill köra enbart kalkylatorn utan Aspire använder du det här kommandot från den här katalogen:
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+Standardadressen är `http://127.0.0.1:5058/mcp`. Servern godtar endast
+konfigurerade lokala värdnamn och adresser. Ett `Origin` huvud identifierar
+schemat, värden och porten för sidan som startade en webbläsarförfrågan. En förfrågan
+kan utelämna `Origin`; om den skickar ett sådant måste det stämma överens med förfrågans schema och
+adress. Det här är en lokal demo utan autentisering. Lägg till
+auktorisering och
+en lämplig policy för ursprung. Ange `AllowedHosts` till värdnamnet för din driftsättning
+i stället för `*`.
+
+Låt terminalen vara öppen medan du testar och tryck på Ctrl+C för att stoppa servern. Om
+porten används stoppar du den andra processen eller konfigurerar en annan
+loopback-port och använder sedan samma port i klienten. Om bygget rapporterar
+ett SDK-fel kontrollerar du `dotnet --list-sdks` att rätt SDK finns.
 
 ## Starta servern lokalt
 
-1. I VS Code (med C# DevKit-tillägget) navigera till katalogen `04-PracticalImplementation/samples/csharp`.
+1. Gå till katalogen `04-PracticalImplementation/samples/csharp` i en terminal.
 1. Kör följande kommando för att starta servern:
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. När en webbläsare öppnar Aspire dashboard, notera `http`-URL:en. Den bör vara något som `http://localhost:5058/`.
+   Profilen `http` kräver inget HTTPS-certifikat. Om du i stället vill använda standardprofilen `https` måste du först lita på .NET-utvecklingscertifikatet med `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/sv/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. Öppna Aspire-instrumentpanelen med inloggningslänken som skrivs ut i terminalen.
+   I listan **Resources** noterar du slutpunktsadressen för `calc-mcp`. Porten
+   kan skilja sig från den fristående serverns port.
+
+   ![Skärmbild av Aspire-instrumentpanelen som visar den körande kalkylatorn och dess slutpunkt.](../../../../../translated_images/sv/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
 ## Testa Streamable HTTP med MCP Inspector
 
-Om du har Node.js 22.7.5 eller senare kan du använda MCP Inspector för att testa din server.
+Använd [Node.js 26.14.0](https://nodejs.org/) och den
+[källbyggda Inspector CLI](../../README.md#inspector-cli-setup). När den
+fristående kalkylatorn körs öppnar du en andra PowerShell-terminal, anger
+`INSPECTOR_CLI` enligt beskrivningen i den konfigurationen och kör:
 
-Starta servern och kör följande kommando i en terminal:
-
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/sv/mcp-inspector.c223422b9b494fb4.webp)
+Listan innehåller fem verktyg; anropet av primtalsverktyget returnerar `[11,13,17,19,23]`.
+Använd instrumentpanelens faktiska slutpunkt och lägg till `/mcp` om du testar Aspire
+i stället. Om anslutningen misslyckas kontrollerar du att servern körs och att
+porten stämmer.
 
-- Välj `Streamable HTTP` som Transporttyp.
-- I Url-fältet, ange URL:en till servern som noterades tidigare, och lägg till `/mcp`. Den bör vara `http` (inte `https`) och se ut ungefär som `http://localhost:5058/mcp`.
-- tryck på Connect-knappen.
+## Testa med GitHub Copilot Chat i VS Code
 
-En trevlig sak med Inspector är att den ger bra insyn i vad som händer.
+När den fristående servern körs väljer du Copilot-hanteraren i VS Code.
+Kör **Chat: Open Customizations**, välj **MCP Servers**, och sedan **Add Server**.
+Välj en HTTP-server och ange `http://127.0.0.1:5058/mcp`. Välj
+arbetsytsroten `.mcp.json` som mål när alternativet visas, eller **Global** >
+**Copilot Global** för din personliga konfiguration.
 
-- Prova att lista de tillgängliga verktygen
-- Testa några av dem, det ska fungera precis som tidigare.
+Du kan också lägga till följande post i objektet `mcpServers` i arbetsytans rotkatalog
+`.mcp.json` eller i Copilot-användarkonfigurationen. Behåll eventuella befintliga poster;
+se [konfigurationsreferensen](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+för information om filplatser och konfiguration:
 
-## Testa MCP Server med GitHub Copilot Chat i VS Code
-
-För att använda Streamable HTTP transport med GitHub Copilot Chat, ändra konfigurationen av `calc-mcp` servern som skapades tidigare till följande:
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Gör några tester:
+Det äldre `.vscode/mcp.json` använder det editorhanterade `servers` formatet för
+lokal kompatibilitet; definitioner som uppfyller kraven kan vidarebefordras till Copilot, men
+Copilot-hanteraren läser inte den filen direkt.
 
-- Be om "3 primtal efter 6780". Notera hur Copilot använder verktygen `NextFivePrimeNumbers` och returnerar endast de första 3 primtalen.
-- Be om "7 primtal efter 111", för att se vad som händer.
-- Be om "John har 24 klubbor och vill fördela dem till sina 3 barn. Hur många klubbor får varje barn?", för att se vad som händer.
+Be i chatten om ”3 primtal efter 6780” och godkänn verktygsanropet om du
+ombeds göra det. Kontrollera de returnerade värdena: verktyget returnerar fem primtal, så
+assistenten måste välja de tre första. Om verktyget inte är tillgängligt kontrollerar du att
+servern körs och granskar serverns status under **MCP Servers**.
+Att bara lägga till en konfiguration bekräftar inte att ett verktygsanrop fungerar.
+Du kan också be om sju primtal efter 111 eller fråga hur 24 godisbitar kan
+fördelas lika mellan tre barn och kontrollera vilka verktyg assistenten använder.
 
-## Distribuera servern till Azure
+## Överväg driftsättning i Azure
 
-Låt oss distribuera servern till Azure så att fler kan använda den.
+De lokala testerna driftsätter inte till Azure och testar inte anrop till aktiva molntjänster. Driftsättning
+kan medföra kostnader. Konfigurera auktorisering innan du gör den här demon offentligt
+tillgänglig och verifiera molnbeteendet separat.
 
-Från en terminal, navigera till mappen `04-PracticalImplementation/samples/csharp` och kör följande kommando:
-
-```bash
-azd up
-```
-
-När distributionen är klar ska du se ett meddelande som detta:
-
-![Azd deployment success](../../../../../translated_images/sv/azd-deployment-success.bd42940493f1b834.webp)
-
-Ta URL:en och använd den i MCP Inspector och i GitHub Copilot Chat.
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
+Den medföljande `azure.yaml` beskriver en driftsättning till Azure Container Apps, men
+det lokala exemplet tillhandahåller inte fjärrautentisering eller auktorisering.
+Publicera det inte som det är och använd inte en exempeladress för driftsättning som din egen. Följ
+den [checklista för fjärrdriftsättning](../../README.md#secure-a-remote-deployment),
+för att konfigurera och verifiera åtkomstkontroller samt ordna resursrensning innan
+du etablerar resurser.
 
 ## Vad händer härnäst?
 
-Vi har testat olika transporttyper och testverktyg. Vi har också distribuerat din MCP-server till Azure. Men vad händer om vår server behöver åtkomst till privata resurser? Till exempel en databas eller ett privat API? I nästa kapitel ska vi se hur vi kan förbättra säkerheten för vår server.
+**Kontrollera:** Ger en HTTP-adress en anropare behörighet att använda dessa verktyg? Nej.
+HTTP överför förfrågningarna; en server som är tillgänglig på distans måste också
+autentisera anropare och auktorisera deras åtgärder.
+
+HTTP-servern exponerar aritmetikverktyg lokalt; HTTP i sig skyddar dem inte
+för fjärranvändare. Gå tillbaka till [lektionsövningen](../../README.md#exercise)
+eller fortsätt till [bästa praxis](../../../08-BestPractices/README.md).
 
 ---
 

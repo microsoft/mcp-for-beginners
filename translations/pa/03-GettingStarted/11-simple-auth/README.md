@@ -1,25 +1,44 @@
 # ਸਧਾਰਣ ਪ੍ਰਮਾਣੀਕਰਨ
 
-MCP SDKs OAuth 2.1 ਦੀ ਵਰਤੋਂ ਦਾ ਸਮਰਥਨ ਕਰਦੇ ਹਨ ਜੋ ਕਿ ਇਕ ਕਾਫੀ ਸੰਦਰਭ ਵਾਲਾ ਪ੍ਰਕਿਰਿਆ ਹੈ ਜਿਸ ਵਿੱਚ auth ਸਰਵਰ, resource ਸਰਵਰ, ਪ੍ਰਮਾਣ ਪੱਤਰ ਭੇਜਣਾ, ਕੋਡ ਪ੍ਰਾਪਤ ਕਰਨਾ, ਕੋਡ ਨੂੰ bearer token ਨਾਲ ਅਦਲਾ-ਬਦਲ ਕਰਨਾ ਜਦ ਤੱਕ ਕਿ ਤੁਸੀਂ ਅਖੀਰਕਾਰ ਆਪਣੇ resource ਡਾਟਾ ਤੱਕ ਪਹੁੰਚ ਸੱਕੋ। ਜੇਕਰ ਤੁਸੀਂ OAuth ਲਈ ਅਣਜਾਣ ਹੋ ਜੋ ਕਿ ਲਾਗੂ ਕਰਨ ਲਈ ਬਹੁਤ ਵਧੀਆ ਚੀਜ਼ ਹੈ, ਤਾਂ ਸ਼ੁਰੂਆਤ ਵਿੱਚ ਕੁਝ ਆਧਾਰਭੂਤ ਪ੍ਰਮਾਣੀਕਰਨ ਨਾਲ ਸ਼ੁਰੂ ਕਰਨਾ ਅਤੇ ਬਿਹਤਰ ਅਤੇ ਬਿਹਤਰ ਸੁਰੱਖਿਆ ਵੱਲ ਵਧਣਾ ਚੰਗੀ ਸੋਚ ਹੈ। ਇਹੀ ਕਾਰਨ ਹੈ ਕਿ ਇਹ ਅਧਿਆਇ ਮੌਜੂਦ ਹੈ, ਤਾਂ ਜੋ ਤੁਹਾਨੂੰ ਅਗੇ ਵੱਧ ਕੇ ਅਗੇ ਪprofessionāl auth ‘ਤੇ ਲਿਆ ਜਾ ਸਕੇ।
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP ਨਿਰਧਾਰਨ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ਪ੍ਰਮਾਣੀਕਰਨ, ਅਸੀਂ ਕੀ ਮਤਲਬ ਰੱਖਦੇ ਹਾਂ?
+**ਪੱਧਰ:** ਦਰਮਿਆਨਾ। **ਯੋਜਨਾਬੱਧ ਸਮਾਂ:** 60–120 ਮਿੰਟ, ਸੈੱਟਅੱਪ ਤੋਂ ਬਿਨਾਂ।
+**ਪੂਰਵ-ਸ਼ਰਤ:** [MCP ਸੁਰੱਖਿਆ](../../02-Security/README.md) ਅਤੇ ਚੱਲਦਾ ਹੋਇਆ
+ਸਥਾਨਕ MCP ਸਰਵਰ।
 
-ਪ੍ਰਮਾਣੀਕਰਨ ਤੋਂ ਇਸ਼ਾਰਾ ਹੈ authentication ਅਤੇ authorization। ਵਿਚਾਰ ਇਹ ਹੈ ਕਿ ਸਾਨੂੰ ਦੋ ਕੰਮ ਕਰਨੇ ਹਨ:
+**ਸਿੱਖਣ ਦਾ ਸਫ਼ਰ:** [ਪਿਛਲਾ: MCP ਸੁਰੱਖਿਆ](../../02-Security/README.md) |
+[ਅਗਲਾ: MCP ਲਈ OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Authentication**, ਜੋ ਇਹ ਪ੍ਰਕਿਰਿਆ ਹੈ ਕਿ ਅਸੀਂ ਕਿਸੇ ਨੂੰ ਆਪਣਾ ਘਰ ਵਿੱਚ ਦਾਖਲ ਹੋਣ ਦੀ ਆਗਿਆ ਦਿੰਦੇ ਹਾਂ, ਉਹ "ਇਥੇ" ਹੋਣ ਦਾ ਹੱਕ ਰੱਖਦਾ ਹੈ ਜੋ ਕਿ ਸਾਡੇ resource ਸਰਵਰ ਜਿੱਥੇ ਸਾਡੇ MCP ਸਰਵਰ ਦੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਹਨ ਉਥੇ ਪਹੁੰਚ ਹਨ।
-- **Authorization**, ਇਹ ਪ੍ਰਕਿਰਿਆ ਹੈ ਕਿ ਯੂਜ਼ਰ ਨੂੰ ਇਹ ਖ਼ਾਸ resources ਜਿਨ੍ਹਾਂ ਦੀ ਉਹ ਮੰਗ ਕਰ ਰਹੇ ਹਨ ਦੀ ਪਹੁੰਚ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ ਜਾਂ ਨਹੀਂ, ਉਦਾਹਰਨ ਵਜੋਂ ਇਹ ਆਦੇਸ਼ ਜਾਂ ਇਹ ਉਤਪਾਦ ਜਾਂ ਉਹ ਸਮੱਗਰੀ ਨੂੰ ਪੜ੍ਹ ਸਕਦੇ ਹਨ ਪਰ ਮਿਟਾ ਨਹੀਂ ਸਕਦੇ, ਇੱਕ ਹੋਰ ਉਦਾਹਰਨ ਵਜੋਂ।
+ਇਹ ਪਾਠ OAuth ਪਾਠ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਅਤੇ ਟੋਕਨ ਦੀ ਜਾਂਚ ਦੀ ਜਾਣ-ਪਛਾਣ ਕਰਵਾਉਂਦਾ ਹੈ।
+ਇੱਕ ਅਧਿਕਾਰ ਸਰਵਰ ਐਕਸੈੱਸ ਟੋਕਨ ਜਾਰੀ ਕਰਦਾ ਹੈ; MCP ਸਰਵਰ ਇੱਕ
+ਸਰੋਤ ਸਰਵਰ ਹੈ ਜੋ ਐਕਸੈੱਸ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਉਹਨਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। Python ਉਦਾਹਰਨ
+ਲਈ ਬਾਹਰੀ ਜਾਰੀਕਰਤਾ ਦੀ ਲੋੜ ਹੈ। TypeScript ਉਦਾਹਰਨਾਂ ਸਥਾਨਕ ਸਿੱਖਿਆਤਮਕ
+ਪ੍ਰਮਾਣ-ਪੱਤਰ ਵਰਤਦੀਆਂ ਹਨ ਅਤੇ ਪੂਰਾ OAuth ਲਾਗੂਕਰਨ ਨਹੀਂ ਹਨ।
 
-## ਪ੍ਰਮਾਣ ਪੱਤਰ: ਅਸੀਂ ਸਿਸਟਮ ਨੂੰ ਕਿਵੇਂ ਦੱਸਦੇ ਹਾਂ ਕਿ ਅਸੀਂ ਕੌਣ ਹਾਂ
+## ਪ੍ਰਮਾਣੀਕਰਨ ਤੋਂ ਸਾਡਾ ਕੀ ਮਤਲਬ ਹੈ?
 
-ਖੈਰ, ਜ਼ਿਆਦਾਤਰ ਵੈੱਬ ਵਿਕਾਸਕ ਸੇਰਵਰ ਨੂੰ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੇਣ ਦੇ ਬਾਰੇ ਸੋਚਦੇ ਹਨ, ਆਮ ਤੌਰ ਤੇ ਇਕ ਰਾਜ਼ ਜੋ ਦੱਸਦਾ ਹੈ ਕੀ ਉਹ "ਪ੍ਰਮਾਣੀਕਰਨ" ਲਈ ਇੱਥੇ ਹੋਣ ਦੀ ਆਗਿਆ ਰੱਖਦੇ ਹਨ। ਇਹ ਪ੍ਰਮਾਣ ਪੱਤਰ ਆਮ ਤੌਰ ਤੇ ਯੂਜ਼ਰਨੇਮ ਅਤੇ ਪਾਸਵਰਡ ਦਾ base64 ਇਨਕੋਡ ਕੀਤਾ ਹੋਇਆ ਸੰਸਕਰਨ ਜਾਂ ਇਕ API ਕੁੰਜੀ ਹੁੰਦਾ ਹੈ ਜੋ ਇਕ ਖ਼ਾਸ ਯੂਜ਼ਰ ਨੂੰ ਯੂਨੀਕ ਤੌਰ ਤੇ ਪਛਾਣਦਾ ਹੈ।
+Auth, authentication ਅਤੇ authorization ਦਾ ਸੰਖੇਪ ਹੈ। ਵਿਚਾਰ ਇਹ ਹੈ ਕਿ ਸਾਨੂੰ ਦੋ ਕੰਮ ਕਰਨੇ ਹਨ:
 
-ਇਹ ਨੂੰ "Authorization" ਨਾਮ ਦੇ ਹੈਡਰ ਰਾਹੀਂ ਭੇਜਣਾ ਸ਼ਾਮਿਲ ਹੈ ਇੰਜ:
+- **ਪਛਾਣ ਦੀ ਪੁਸ਼ਟੀ** ਕਾਲ ਕਰਨ ਵਾਲੇ ਦੀ ਪਛਾਣ ਸਥਾਪਤ ਕਰਦੀ ਹੈ।
+- **ਅਧਿਕਾਰ ਨਿਰਧਾਰਨ**, ਇਹ ਪਤਾ ਲਗਾਉਣ ਦੀ ਪ੍ਰਕਿਰਿਆ ਹੈ ਕਿ ਕਿਸੇ ਵਰਤੋਂਕਾਰ ਨੂੰ ਉਹਨਾਂ ਖ਼ਾਸ ਸਰੋਤਾਂ ਤੱਕ ਪਹੁੰਚ ਮਿਲਣੀ ਚਾਹੀਦੀ ਹੈ ਜਾਂ ਨਹੀਂ ਜਿਨ੍ਹਾਂ ਦੀ ਉਹ ਮੰਗ ਕਰ ਰਿਹਾ ਹੈ—ਮਿਸਾਲ ਵਜੋਂ ਇਹਨਾਂ ਆਰਡਰਾਂ ਜਾਂ ਉਤਪਾਦਾਂ ਤੱਕ, ਜਾਂ ਕੀ ਉਸਨੂੰ ਸਮੱਗਰੀ ਪੜ੍ਹਨ ਦੀ ਇਜਾਜ਼ਤ ਹੈ ਪਰ ਮਿਟਾਉਣ ਦੀ ਨਹੀਂ।
 
-```json
-{ "Authorization": "secret123" }
+## ਪ੍ਰਮਾਣ-ਪੱਤਰ: ਅਸੀਂ ਸਿਸਟਮ ਨੂੰ ਕਿਵੇਂ ਦੱਸਦੇ ਹਾਂ ਕਿ ਅਸੀਂ ਕੌਣ ਹਾਂ
+
+ਇੱਕ ਕਲਾਇੰਟ ਸਰਵਰ ਨੂੰ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦਿੰਦਾ ਹੈ। ਉਦਾਹਰਨਾਂ ਵਿੱਚ ਪਾਸਵਰਡ, API
+ਕੁੰਜੀ ਜਾਂ ਐਕਸੈੱਸ ਟੋਕਨ ਸ਼ਾਮਲ ਹਨ। API ਕੁੰਜੀ ਜਾਂ ਬੇਅਰਰ ਟੋਕਨ ਲਾਜ਼ਮੀ ਤੌਰ 'ਤੇ
+ਕਿਸੇ ਖ਼ਾਸ ਵਿਅਕਤੀ ਦੀ ਪਛਾਣ ਨਹੀਂ ਦੱਸਦਾ।
+
+ਇਸ ਵਿੱਚ ਇਸਨੂੰ "Authorization" ਨਾਮਕ ਹੈਡਰ ਰਾਹੀਂ ਇਸ ਤਰ੍ਹਾਂ ਭੇਜਣਾ ਸ਼ਾਮਲ ਹੈ:
+
+```http
+Authorization: Bearer secret123
 ```
 
-ਇਸਨੂੰ ਆਮ ਤੌਰ ਤੇ basic authentication ਕਿਹਾ ਜਾਂਦਾ ਹੈ। ਪੂਰੇ ਪ੍ਰਵਾਹ ਨੂੰ ਸਮਝਣ ਨਾਲ ਇਹ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ:
+ਇਹ ਇੱਕ ਸਧਾਰਣ ਉਦਾਹਰਨ ਵਿੱਚ ਬੇਅਰਰ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦਿਖਾਉਂਦਾ ਹੈ, HTTP Basic ਪ੍ਰਮਾਣੀਕਰਨ ਨਹੀਂ। Basic ਵਿੱਚ ਹੈਡਰ ਦਾ ਰੂਪ ਵੱਖਰਾ ਹੁੰਦਾ ਹੈ, `Authorization: Basic <base64(username:password)>`। ਅਸਲ ਐਪਲੀਕੇਸ਼ਨ ਵਿੱਚ ਕਿਸੇ ਵੀ ਕਿਸਮ ਦੇ ਗੁਪਤ ਮੁੱਲ ਨੂੰ ਕੋਡ ਵਿੱਚ ਕਦੇ ਵੀ ਸਿੱਧਾ ਨਾ ਲਿਖੋ। ਫਿਰ ਸਮੁੱਚਾ ਪ੍ਰਵਾਹ ਇਸ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ:
+
+ਵਰਤੋਂਕਾਰ ਕਲਾਇੰਟ ਤੋਂ ਡਾਟਾ ਮੰਗਦਾ ਹੈ। ਕਲਾਇੰਟ ਆਪਣੀ ਬੇਨਤੀ ਅਤੇ
+ਪ੍ਰਮਾਣ-ਪੱਤਰ ਸਰਵਰ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਸਰਵਰ ਜਾਂ ਤਾਂ ਡਾਟਾ ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਾਂ
+ਜਦੋਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਵੈਧ ਨਹੀਂ ਹੁੰਦਾ ਤਾਂ 401 ਨਾਲ ਜਵਾਬ ਦਿੰਦਾ ਹੈ।
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: ਮੈਨੂੰ ਡਾਟਾ ਦਿਖਾਓ
-   Client->>Server: ਮੈਨੂੰ ਡਾਟਾ ਦਿਖਾਓ, ਇਹ ਮੇਰੇ ਪ੍ਰਮਾਣ ਪੱਤਰ ਹਨ
-   Server-->>Client: 1a, ਮੈਂ ਤੁਹਾਨੂੰ ਜਾਣਦਾ ਹਾਂ, ਇਹ ਤੁਹਾਡਾ ਡਾਟਾ ਹੈ
-   Server-->>Client: 1b, ਮੈਂ ਤੁਹਾਨੂੰ ਨਹੀਂ ਜਾਣਦਾ, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-ਹੁਣ ਜਿਵੇਂ ਅਸੀਂ ਪ੍ਰਵਾਹ ਦੇ ਨਜ਼ਰੀਏ ਤੋਂ ਸਮਝ ਗਏ ਹਾਂ, ਇਹ ਕਿਵੇਂ ਲਾਗੂ ਕਰੀਏ? ਜ਼ਿਆਦਾਤਰ ਵੈੱਬ ਸਰਵਰ middleware ਦੀ ਧਾਰਣਾ ਰੱਖਦੇ ਹਨ, ਇਕ ਕੋਡ ਦਾ ਹਿੱਸਾ ਜੋ ਰਿਕਵੈਸਟ ਦਾ ਹਿੱਸਾ ਵਜੋਂ ਚਲਦਾ ਹੈ ਜੋ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰ ਸਕਦਾ ਹੈ, ਅਤੇ ਜੇ ਪ੍ਰਮਾਣ ਪੱਤਰ ਸਹੀ ਹੈ ਤਾਂ ਰਿਕਵੈਸਟ ਨੂੰ ਆਗੇ ਆਉਣ ਦੇ ਸਕਦਾ ਹੈ। ਜੇ ਰਿਕਵੈਸਟ ਦੇ ਕੋਲ ਵੈਧ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਹੀਂ ਹੈ ਤਾਂ ਤੁਹਾਨੂੰ auth error ਮਿਲੇਗੀ। ਆਓ ਵੇਖੀਏ ਇਹ ਕਿਵੇਂ ਲਾਗੂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ:
+MCP ਹੈਂਡਲਰ ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਮਾਣੀਕਰਨ ਪਰਤ ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ।
+ਇਹ [Python ਅਭਿਆਸ](#-2--implement-a-middleware-for-the-server) ਸੈੱਟ ਕਰਦਾ ਹੈ
+SDK ਨੂੰ ਜਾਰੀਕਰਤਾ ਵੱਲੋਂ ਦਿੱਤੇ ਟੋਕਨਾਂ ਦੀ ਜਾਂਚ ਕਰਨ ਅਤੇ ਲਾਜ਼ਮੀ `Admin.Write` ਸਕੋਪ ਦੀ ਮੰਗ ਕਰਨ ਲਈ।
+ਇਹ ਵੀ ਜਾਂਚਦਾ ਹੈ ਕਿ ਬਿਨਾਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਵਾਲੀ ਬੇਨਤੀ ਨੂੰ 401 ਚੈਲੈਂਜ ਮਿਲਦਾ ਹੈ।
+ਇਹ [TypeScript ਕਲਾਇੰਟ ਅਭਿਆਸ](#-3--send-web-request-with-credential-via-header)
+ਸਥਾਨਕ ਸਿੱਖਿਆਤਮਕ ਸਰਵਰ ਨੂੰ ਬੇਅਰਰ ਟੋਕਨ ਭੇਜਦਾ ਹੈ।
 
-**Python**
+Python ਦਾ Basic ਨਮੂਨਾ ਇਸ ਦੀ ਬਜਾਏ `mcp:read` ਦੀ ਮੰਗ ਕਰਦਾ ਹੈ; ਚੱਲ ਰਹੇ ਸਰਵਰ ਲਈ ਲੋੜੀਂਦੇ
+ਸਕੋਪ ਵਾਲਾ ਟੋਕਨ ਮੰਗੋ।
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # ਕਿਸੇ ਵੀ ਗਾਹਕ ਦੇ ਹੈੱਡਰ ਸ਼ਾਮਲ ਕਰੋ ਜਾਂ ਜਵਾਬ ਵਿੱਚ ਕਿਸੇ ਤਰੀਕੇ ਨਾਲ ਤਬਦੀਲੀ ਕਰੋ
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-ਇੱਥੇ ਸਾਡਾ:
-
-- `AuthMiddleware` ਨਾਮ ਦਾ middleware ਬਣਾਇਆ ਗਿਆ ਹੈ ਜਿੱਥੇ ਇਸ ਦੀ `dispatch` ਮੀਥਡ ਵੈੱਬ ਸਰਵਰ ਦੁਆਰਾ ਕਾਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।
-- middleware ਨੂੰ ਵੈੱਬ ਸਰਵਰ ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- ਪ੍ਰਮਾਣਿਕਤਾ ਦੀ ਤੱਥ ਪਰਖਣ ਲਈ ਲਾਜਿਕ ਲਿਖੀ ਗਈ ਜੋ ਜਾਂਚਦੀ ਹੈ ਕਿ Authorization ਹੇਡਰ ਮੌਜੂਦ ਹੈ ਅਤੇ ਭੇਜਿਆ ਗਿਆ ਰਾਜ਼ ਸਹੀ ਹੈ:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    ਜੇ ਰਾਜ਼ ਮੌਜੂਦ ਅਤੇ ਸਹੀ ਹੈ ਤਾਂ ਅਸੀਂ `call_next` ਕਾਲ ਕਰ ਕੇ ਰਿਕਵੈਸਟ ਨੂੰ ਆਗੇ ਜਾਣ ਦਿੰਦੇ ਹਾਂ ਅਤੇ ਪ੍ਰਤੀਕ੍ਰਿਆ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।
-
-    ```python
-    response = await call_next(request)
-    # ਕਿਸੇ ਵੀ ਗਾਹਕ ਦੇ ਹੈਡਰ ਜੋੜੋ ਜਾਂ ਜਵਾਬ ਵਿੱਚ ਕਿਸੇ ਤਰ੍ਹਾਂ ਬਦਲਾਅ ਕਰੋ
-    return response
-    ```
-
-ਇਹ ਇਸ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ ਕਿ ਜੇ ਵੈੱਬ ਰਿਕਵੈਸਟ ਸਰਵਰ ਵੱਲੋਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਤਾਂ middleware ਚਲਾਇਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਇਸ ਦੀ ਅਮਲਦਾਰੀ ਦੇ ਅਧਾਰ ਤੇ ਇਹ ਜਾਂ ਤਾਂ ਰਿਕਵੈਸਟ ਆਗੇ ਜਾਣ ਦਿੰਦਾ ਹੈ ਜਾਂ ਗਾਹਕ ਨੂੰ ਇੱਕ ਐਰਰ ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਿਸ ਨਾਲ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ ਕਿ ਗਾਹਕ ਨੂੰ ਅੱਗੇ ਵਧਣ ਦੀ ਆਗਿਆ ਨਹੀਂ ਹੈ।
-
-**TypeScript**
-
-ਇੱਥੇ ਅਸੀਂ ਮਸ਼ਹੂਰ ਫ੍ਰੇਮਵਰਕ Express ਨਾਲ ਇੱਕ middleware ਬਣਾਉਂਦੇ ਹਾਂ ਜੋ MCP ਸਰਵਰ ਨੂੰ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ ਰਿਕਵੈਸਟ ਨੂੰ ਰੋਕਦਾ ਹੈ। ਇਹ ਕੋਡ ਇਸ ਤਰ੍ਹਾਂ ਹੈ:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. ਅਧਿਕਾਰ ਹੇਡਰ ਮੌਜੂਦ ਹੈ?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. ਵੈਧਤਾ ਦੀ ਜਾਂਚ ਕਰੋ।
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. ਅਗਲੇ ਕਦਮ ਨੂੰ ਰਿਕਵੇਸਟ ਪਾਈਪਲਾਈਨ ਵਿੱਚ ਬੇਝੋ।
-    next();
-});
-```
-
-ਇਸ ਕੋਡ ਵਿੱਚ ਅਸੀਂ:
-
-1. ਜਾਂਚਦੇ ਹਾਂ ਕਿ Authorization ਹੇਡਰ ਪਹਿਲਾਂ ਮੌਜੂਦ ਹੈ, ਨਹੀਂ ਤਾਂ 401 ਐਰਰ ਭੇਜਦੇ ਹਾਂ।
-2. ਯਕੀਨੀ ਬਣਾਉਂਦੇ ਹਾਂ ਕਿ ਪ੍ਰਮਾਣ ਪੱਤਰ/ਟੋਕਨ ਵੈਧ ਹੈ, ਨਹੀਂ ਤਾਂ 403 ਐਰਰ ਭੇਜਦੇ ਹਾਂ।
-3. ਆਖ਼ਰਕਾਰ ਰਿਕਵੈਸਟ ਨੂੰ ਅੱਗੇ ਲਾਂਦਾ ਹੈ ਅਤੇ ਮੰਗੇ ਗਏ ਸੰਸਾਧਨ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ।
+ਸਰਵਰ ਗੁੰਮ ਜਾਂ ਅਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਨੂੰ 401 ਨਾਲ ਰੱਦ ਕਰਦਾ ਹੈ। ਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰ
+ਜਿਸ ਕੋਲ ਇਜਾਜ਼ਤ ਨਹੀਂ, ਉਸਨੂੰ 403 ਮਿਲ ਸਕਦਾ ਹੈ।
 
 ## ਅਭਿਆਸ: ਪ੍ਰਮਾਣੀਕਰਨ ਲਾਗੂ ਕਰੋ
 
-ਆਉ ਆਪਣੀ ਜਾਣਕਾਰੀ ਲੈ ਕੇ ਇਸ ਨੂੰ ਲਾਗੂ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੀਏ। ਯੋਜਨਾ ਇਹ ਹੈ:
+ਆਓ ਆਪਣੇ ਗਿਆਨ ਨੂੰ ਅਮਲ ਵਿੱਚ ਲਿਆਉਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੀਏ। ਇਹ ਯੋਜਨਾ ਹੈ:
 
 ਸਰਵਰ
 
-- ਇਕ ਵੈੱਬ ਸਰਵਰ ਅਤੇ MCP ਉਦਾਹਰਨ ਬਣਾਓ।
-- ਸਰਵਰ ਲਈ ਇੰਟਰਮੀਡੀਏਰੀ (middleware) ਲਾਗੂ ਕਰੋ।
+- ਇੱਕ ਵੈੱਬ ਸਰਵਰ ਅਤੇ MCP ਇੰਸਟੈਂਸ ਬਣਾਓ।
+- ਸਰਵਰ ਲਈ ਮਿਡਲਵੇਅਰ ਲਾਗੂ ਕਰੋ।
 
-ਕਲਾਇੰਟ
+ਕਲਾਇੰਟ 
 
-- ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੇ ਨਾਲ ਵੈੱਬ ਰਿਕਵੈਸਟ ਭੇਜੋ, ਹੈਡਰ ਰਾਹੀਂ।
+- ਹੈਡਰ ਰਾਹੀਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਸਮੇਤ ਵੈੱਬ ਬੇਨਤੀ ਭੇਜੋ।
 
-### -1- ਵੈੱਬ ਸਰਵਰ ਅਤੇ MCP ਉਦਾਹਰਨ ਬਣਾਓ
+### -1- ਵੈੱਬ ਸਰਵਰ ਅਤੇ MCP ਇੰਸਟੈਂਸ ਬਣਾਓ
 
-> [!WARNING]
-> ਹੇਠਾਂ ਦਿੱਤਾ ਗਇਆ TypeScript ਉਦਾਹਰਨ MCP `2025-11-25` ਨੂੰ ਗੋਲੀ ਦਾ ਟੀਚਾ ਦਿੰਦਾ ਹੈ। ਇਹ `mcp-session-id`
-> ਦੁਆਰਾ ਟਰਾਂਸਪੋਰਟ ਨੂੰ ਟ੍ਰੈਕ ਕਰਦਾ ਹੈ ਅਤੇ ਮੌਜੂਦਾ `2026-07-28` ਟਰਾਂਸਪੋਰਟ ਉਦਾਹਰਨ ਨਹੀਂ ਹੈ। MCP
-> `2026-07-28` 'initialize' ਹੈਂਡਸ਼ੇਕ ਅਤੇ ਪ੍ਰੋਟੋਕੋਲ ਸੈਸ਼ਨ ID ਹਟਾ ਦਿੰਦਾ ਹੈ; ਨਵੀਆਂ
-> ਲਾਗੂ ਵਿੱਚ ਸਵੈ-ਨਿਰਭਰ ਰਿਕਵੈਸਟ ਵਰਤੇ ਜਾਂਦੇ ਹਨ। ਵੇਖੋ
-> [MCP ਵਿੱਚ ਕੀ ਬਦਲਿਆ ਹੈ: 2026-07-28 ਵਿਸ਼ੇਸ਼ਤਾ](../../01-CoreConcepts/mcp-2026-07-28.md)।
+> [!NOTE]
+> TypeScript ਉਦਾਹਰਨਾਂ authenticated,
+> ਸਵੈ-ਨਿਰਭਰ `2026-07-28` ਬੇਨਤੀਆਂ ਵਾਲਾ modular SDK 2.4.0 ਵਰਤਦੀਆਂ ਹਨ। ਇੱਥੇ ਕੋਈ initialization handshake
+> ਜਾਂ protocol session ID ਨਹੀਂ ਹੈ। ਵੇਖੋ
+> [MCP ਵਿੱਚ ਕੀ ਬਦਲਿਆ: 2026-07-28 ਨਿਰਧਾਰਨ](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-ਸਾਡੇ ਪਹਿਲੇ ਕਦਮ ਵਿੱਚ, ਸਾਨੂੰ ਵੈੱਬ ਸਰਵਰ ਉਦਾਹਰਨ ਅਤੇ MCP ਸਰਵਰ ਬਣਾਉਣਾ ਹੈ।
+ਪਹਿਲੇ ਕਦਮ ਵਿੱਚ ਸਾਨੂੰ ਵੈੱਬ ਸਰਵਰ ਇੰਸਟੈਂਸ ਅਤੇ MCP ਸਰਵਰ ਬਣਾਉਣੇ ਹਨ।
 
 **Python**
 
-ਇੱਥੇ ਅਸੀਂ ਇੱਕ MCP ਸਰਵਰ ਉਦਾਹਰਨ ਬਣਾਉਂਦੇ ਹਾਂ, ਇੱਕ starlette ਵੈੱਬ ਐਪ ਬਣਾਉਂਦੇ ਹਾਂ ਅਤੇ ਉਸ ਨੂੰ uvicorn ਨਾਲ ਹੋਸਟ ਕਰਦੇ ਹਾਂ।
+Python SDK 2.3.0 ਦੇ authentication interfaces ਨਾਲ MCP ਸਰਵਰ ਬਣਾਓ
+ਅਤੇ ਇਸਦੀ stateless HTTP ਐਪ ਚਲਾਓ।
+[ਮੁੱਢਲੇ ਨਮੂਨੇ ਵਾਲਾ ਸੈੱਟਅੱਪ](./code/basic/python/README.md) ਜਾਂ
+[ਹੱਲ ਵਾਲਾ ਸੈੱਟਅੱਪ](./solution/python/README.md) ਇੱਕ ਵੱਖਰੇ ਵਾਤਾਵਰਣ ਵਿੱਚ ਅਪਣਾਓ।
 
 ```python
-# MCP ਸਰਵਰ ਬਣਾਉਣਾ
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# ਸਟਾਰਲੈੱਟ ਵੈੱਬ ਐਪ ਬਣਾਉਣਾ
-starlette_app = app.streamable_http_app()
 
-# uvicorn ਰਾਹੀਂ ਐਪ ਸਰਵ ਕਰਨਾ
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 ਇਸ ਕੋਡ ਵਿੱਚ ਅਸੀਂ:
 
-- MCP ਸਰਵਰ ਬਣਾਇਆ ਹੈ।
-- MCP ਸਰਵਰ ਤੋਂ starlette ਵੈੱਬ ਐਪ ਬਣਾਈ, `app.streamable_http_app()`।
-- uvicorn ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਵੈੱਬ ਐਪ ਹੋਸਟ ਅਤੇ ਸਰਵ ਕਰ ਰਹੇ ਹਾਂ `server.serve()`।
+- verifier, ਲੋੜੀਂਦਾ scope ਅਤੇ protected resource metadata ਸੈੱਟ ਕਰਦੇ ਹਾਂ।
+- ਇੱਕ clock tool ਰਜਿਸਟਰ ਕਰਦੇ ਹਾਂ ਅਤੇ Host ਤੇ Origin ਦੀ ਜਾਂਚ ਨਾਲ ਸਰਵਰ ਨੂੰ loopback 'ਤੇ ਚਲਾਉਂਦੇ ਹਾਂ।
 
 **TypeScript**
 
-ਇੱਥੇ ਇੱਕ MCP ਸਰਵਰ ਉਦਾਹਰਨ ਬਣਾਈ ਗਈ ਹੈ।
+ਇੱਥੇ ਅਸੀਂ ਇੱਕ MCP Server ਇੰਸਟੈਂਸ ਬਣਾਉਂਦੇ ਹਾਂ।
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... ਸਰਵਰ ਸਰੋਤ, ਟੂਲ ਅਤੇ ਪ੍ਰਾਰੰਭਕ ਸੈਟ ਕਰੋ ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-ਇਹ MCP ਸਰਵਰ ਬਣਾਉਣਾ ਸਾਡੇ POST /mcp ਰੂਟ ਡਿਫਿਨੀਸ਼ਨ ਦੇ ਅੰਦਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਇਸ ਲਈ ਆਓ ਉਪਰੋਕਤ ਕੋਡ ਲੈ ਕੇ ਇਸ ਤਰ੍ਹਾਂ ਸੋਚੀਏ:
+ਵਰਤੋ `createMcpHandler` ਹਰ ਬੇਨਤੀ ਲਈ ਨਵਾਂ ਸਰਵਰ ਬਣਾਉਣ ਵਾਸਤੇ। ਅੱਗੇ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਮਾਣਿਤ ਕਰੋ `toNodeHandler`ਨੂੰ; session transports ਸੰਭਾਲ ਕੇ ਨਾ ਰੱਖੋ:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// ਸੈਸ਼ਨ ID ਦੁਆਰਾ ਟ੍ਰਾਂਸਪੋਰਟਾਂ ਨੂੰ ਸਟੋਰ ਕਰਨ ਲਈ ਮੈਪ
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// ਕਲਾਇੰਟ-ਤੋਂ-ਸਰਵਰ ਸੰਚਾਰ ਲਈ POST ਬਿਨੈਆਂ ਨੂੰ ਹੇਠਾਂ ਲਿਆਉਂਦਾ ਹੈ
-app.post('/mcp', async (req, res) => {
-  // ਮੌਜੂਦਾ ਸੈਸ਼ਨ ID ਦੀ ਜਾਂਚ ਕਰੋ
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // ਮੌਜੂਦਾ ਟ੍ਰਾਂਸਪੋਰਟ ਦਾ ਫਿਰ ਤੋਂ ਉਪਯੋਗ ਕਰੋ
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // ਨਵਾਂ ਸ਼ੁਰੂਆਤੀ ਬਿਨੈ
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // ਸੈਸ਼ਨ ID ਦੁਆਰਾ ਟ੍ਰਾਂਸਪੋਰਟ ਸਟੋਰ ਕਰੋ
-        transports[sessionId] = transport;
-      },
-      // DNS ਰੀਬਾਈਂਡਿੰਗ ਸੁਰੱਖਿਆ ਪਿੱਛੇ ਰਹਿਣ ਵਾਲੀ ਸੰਗਤ ਲਈ ਡੀਫਾਲਟ ਤੌਰ 'ਤੇ ਅਯੋਗ ਹੈ। ਜੇ ਤੁਸੀਂ ਇਸ ਸਰਵਰ ਨੂੰ
-      // ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਚਲਾ ਰਹੇ ਹੋ, ਤਾਂ ਇਹ ਨਿਸ਼ਚਿਤ ਕਰੋ ਕਿ ਤੁਸੀਂ ਸੈਟ ਕਰੋ:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // ਬੰਦ ਹੋਣ ਸਮੇਂ ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ ਸਾਫ਼ ਕਰੋ
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... ਸਰਵਰ ਸਰੋਤਾਂ, ਉਪਕਰਨਾਂ ਅਤੇ ਪ੍ਰੌਂਪਟਾਂ ਸੈਟ ਕਰੋ ...
-
-    // MCP ਸਰਵਰ ਨਾਲ ਜੁੜੋ
-    await server.connect(transport);
-  } else {
-    // ਅਵੈਧ ਬਿਨੈ
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // ਬਿਨੈ ਦਾ ਸੰਭਾਲ ਕਰੋ
-  await transport.handleRequest(req, res, req.body);
-});
-
-// GET ਅਤੇ DELETE ਬਿਨੈਆਂ ਲਈ ਦੁਬਾਰਾ ਵਰਤੋਂ ਯੋਗ ਹੈਂਡਲਰ
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// SSE ਰਾਹੀਂ ਸਰਵਰ-ਤੋਂ-ਕਲਾਇੰਟ ਸੂਚਨਾਵਾਂ ਲਈ GET ਬਿਨੈਆਂ ਦਾ ਸੰਭਾਲ ਕਰੋ
-app.get('/mcp', handleSessionRequest);
-
-// ਸੈਸ਼ਨ ਸਮਾਪਤੀ ਲਈ DELETE ਬਿਨੈਆਂ ਦਾ ਸੰਭਾਲ ਕਰੋ
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-ਹੁਣ ਤੁਸੀਂ ਵੇਖ ਸਕਦੇ ਹੋ ਕਿ MCP ਸਰਵਰ ਬਣਾਉਣਾ `app.post("/mcp")` ਦੇ ਅੰਦਰ ਲਿਆ ਗਿਆ ਹੈ।
+ਹੈਂਡਲਰ ਆਧੁਨਿਕ, ਹਰ-ਬੇਨਤੀ HTTP ਸੇਵਾ ਦਿੰਦਾ ਹੈ। ਇਹ sessions ਸ਼ੁਰੂ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਵੱਖਰੀਆਂ GET streams ਨਹੀਂ ਖੋਲ੍ਹਦਾ।
 
-ਆਓ middleware ਬਣਾਉਣ ਦੇ ਅੱਗੇ ਕਦਮ ਵੱਲ ਵਧੀਏ ਤਾਂ ਕਿ ਅਸੀਂ ਆਉਣ ਵਾਲੇ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰ ਸਕੀਏ।
+ਅੱਗੇ, MCP ਬੇਨਤੀਆਂ ਸੰਭਾਲਣ ਤੋਂ ਪਹਿਲਾਂ ਆਉਣ ਵਾਲੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਜਾਂਚ ਕਰੋ।
 
-### -2- ਸਰਵਰ ਲਈ middleware ਲਾਗੂ ਕਰੋ
+### -2- ਸਰਵਰ ਲਈ ਮਿਡਲਵੇਅਰ ਲਾਗੂ ਕਰੋ
 
-ਆਓ ਅਗਲੇ middleware ਹਿੱਸੇ ਵੱਲ ਵਧੀਏ। ਇੱਥੇ ਅਸੀਂ ਇੱਕ middleware ਬਣਾਊਂਗੇ ਜੋ `Authorization` ਹੇਡਰ ਵਿੱਚ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੀ ਖੋਜ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ। ਜੇ ਇਹ ਮੰਨਜ਼ੂਰਯੋਗ ਹੈ ਤਾਂ ਰਿਕਵੈਸਟ ਨੂੰ ਆਪਣਾ ਕੰਮ (ਜਿਵੇਂ ਸੰਦਾਂ ਦੀ ਸੂਚੀ ਪ੍ਰਦਾਨ ਕਰਨਾ, ਸੰਸਾਧਨ ਪੜ੍ਹਨਾ ਜਾਂ MCP ਦੀ ਕੋਈ ਫੁੰਕਸ਼ਨਾਲਿਟੀ ਜੋ ਗਾਹਕ ਮੰਗ ਰਿਹਾ ਸੀ) ਕਰਨ ਦਿੰਦਾ ਹੈ।
+ਪ੍ਰਮਾਣੀਕਰਨ ਪਰਤ `Authorization` ਹੈਡਰ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ, ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਕੋਈ ਬੇਨਤੀ
+tools ਦੀ ਸੂਚੀ ਬਣਾ ਸਕੇ, ਸਰੋਤ ਪੜ੍ਹ ਸਕੇ ਜਾਂ MCP ਦੀ ਕੋਈ ਹੋਰ ਵਿਸ਼ੇਸ਼ਤਾ ਵਰਤ ਸਕੇ। Python SDK
+ਇਹ ਪਰਤ ਦਿੰਦਾ ਹੈ; TypeScript ਉਦਾਹਰਨ ਆਪਣੀ ਸਥਾਨਕ ਟੋਕਨ ਜਾਂਚ ਕਰਦੀ ਹੈ।
 
 **Python**
 
-middleware ਬਣਾਉਣ ਲਈ, ਸਾਨੂੰ `BaseHTTPMiddleware` ਤੋਂ ਵਿਰਾਸਤ ਵਿੱਚ ਇੱਕ ਕਲਾਸ ਬਣਾਉਣੀ ਪੈਂਦੀ ਹੈ। ਦੋ ਦਿਲਚਸਪ ਹਿੱਸੇ ਹਨ:
-
-- ਅਦਾਲਤ `request`, ਜਿਸ ਤੋਂ ਅਸੀਂ ਹੈਡਰ ਜਾਣਕਾਰੀ ਪੜ੍ਹਦੇ ਹਾਂ।
-- `call_next` ਕਾਲਬੈਕ ਜੋ ਸਾਨੂੰ ਕਾਲ ਕਰਨੀ ਹੈ ਜੇ ਗਾਹਕ ਨੇ ਜਿਹੜਾ ਪ੍ਰਮਾਣ ਪੱਤਰ ਲਿਆ ਹੈ ਅਸੀਂ ਉਸਨੂੰ ਮਨਜ਼ੂਰ ਕਰੀਏ।
-
-ਸਭ ਤੋਂ ਪਹਿਲਾਂ, ਸਾਨੂੰ ਉਸ ਸਥਿਤੀ ਨੂੰ ਸੰਭਾਲਣਾ ਹੈ ਜੇ `Authorization` ਹੇਡਰ ਗਾਇਬ ਹੋਵੇ:
+SDK ਪ੍ਰਮਾਣੀਕਰਨ ਪਰਤ ਦਿੰਦਾ ਹੈ। ਸਰਵਰ ਚੱਲਣ 'ਤੇ, ਅਜਿਹੀ
+ਬੇਨਤੀ ਜਾਂਚੋ ਜਿਸ ਵਿੱਚ `Authorization` ਹੈਡਰ ਨਾ ਹੋਵੇ:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# ਸਿਰਲੇਖ ਮੌਜੂਦ ਨਹੀਂ, 401 ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਓ, ਨਹੀਂ ਤਾਂ ਅਗੇ ਵਧੋ।
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-ਇੱਥੇ ਅਸੀਂ 401 ਅਣਧਾਰਤ ਸੁਨੇਹਾ ਭੇਜਦੇ ਹਾਂ ਕਿਉਂਕਿ ਗਾਹਕ ਪ੍ਰਮਾਣੀਕਰਨ ਵਿਚ ਅਸਫਲ ਰਹਿ ਗਿਆ ਹੈ।
+ਇੱਥੇ ਅਸੀਂ 401 unauthorized ਸੁਨੇਹਾ ਭੇਜਦੇ ਹਾਂ ਕਿਉਂਕਿ ਕਲਾਇੰਟ ਪ੍ਰਮਾਣੀਕਰਨ ਵਿੱਚ ਅਸਫਲ ਹੋ ਰਿਹਾ ਹੈ।
 
-ਅਗਲੇ, ਜੇ ਇਕ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦਿੱਤਾ ਗਿਆ ਸੀ, ਤਾਂ ਸਾਨੂੰ ਇਸ ਦੀ ਸਹੀਤਾ ਜਾਂਚਣੀ ਪੈਂਦੀ ਹੈ ਇਸ ਤਰ੍ਹਾਂ:
+ਅਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਲਈ ਵੀ 401 Unauthorized ਵਾਪਸ ਆਉਣਾ ਚਾਹੀਦਾ ਹੈ। ਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰ
+ਜਿਸ ਕੋਲ ਇਜਾਜ਼ਤ ਨਾ ਹੋਵੇ, ਉਸਨੂੰ 403 Forbidden ਮਿਲ ਸਕਦਾ ਹੈ। SDK verifier ਸੈੱਟ ਕਰੋ:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-ਉੱਪਰ ਦਿੱਤੇ ਗਏ ਕੋਡ ਵਿੱਚ ਸਾਨੂੰ 403 ਮਨਾਈ ਸੁਨੇਹਾ ਭੇਜਣਾ ਹੈ। ਦ੍ਰਿਸ਼ਟਾਨਤ ਦੇ ਤੌਰ ਤੇ ਸਾਰਾ middleware ਹੇਠਾਂ ਦਿੱਤਾ ਗਿਆ ਹੈ ਜੋ ਸਾਰੀਆਂ ਗੱਲਾਂ ਲਾਗੂ ਕਰਦਾ ਹੈ:
+ਹੱਲ ਵਿੱਚ ਦਿੱਤਾ `JWTVerifier` implementation ਜਾਰੀਕਰਤਾ,
+audience, signature, ਮਿਆਦ ਅਤੇ ਲੋੜੀਂਦੇ ਦਾਅਵਿਆਂ ਦੀ ਜਾਂਚ ਜਾਰੀਕਰਤਾ ਦੇ JWKS
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
-
-```
-
-ਸ਼ਾਨਦਾਰ, ਪਰ `valid_token` ਫੰਕਸ਼ਨ ਕਿੱਥੇ ਹੈ? ਇਹ ਹੈ ਹੇਠਾਂ:
-
-```python
-# ਪ੍ਰੋਡਕਸ਼ਨ ਲਈ ਨਾ ਵਰਤੋ - ਇਸਨੂੰ ਵਧੀਆ ਬਣਾਓ !!
-def valid_token(token: str) -> bool:
-    # "Bearer " ਪ੍ਰੀਫਿਕਸ ਨੂੰ ਹਟਾਓ
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-ਇਹ ਬੇਸ਼ੱਕ ਸੁਧਾਰਯੋਗ ਹੈ।
-
-ਮਹੱਤਵਪੂਰਨ: ਤੁਹਾਨੂੰ ਕਦੇ ਵੀ ਇੰਝ ਦੇ ਗੁਪਤੋਲੀ ਕોડ ਵਿੱਚ ਨਹੀਂ ਰੱਖਣੇ ਚਾਹੀਦੇ। ਆਪ ਜੀ ਇਸ ਦੀ ਤੁਲਨਾ ਕਰਨ ਲਈ ਮੁੱਲ ਕਿਤੇ ਡੇਟਾ ਸਰੋਤ ਜਾਂ IDP (ਪਛਾਣ ਸੇਵਾ ਪ੍ਰਦਾਤਾ) ਤੋਂ ਲੈਣੀ ਚਾਹੀਦੀ ਹੈ ਜਾਂ ਬਿਹਤਰ ਇਹ ਕਿ IDP ਹੀ ਪੁਸ਼ਟੀ ਕਰੇ।
-
-**TypeScript**
-
-ਇਸ ਨੂੰ Express ਨਾਲ ਲਾਗੂ ਕਰਨ ਲਈ, ਸਾਨੂੰ `use` ਮੀਥਡ ਨੂੰ ਕਾਲ ਕਰਨਾ ਪੈਂਦਾ ਹੈ ਜੋ middleware ਫੰਕਸ਼ਨਾਂ ਨੂੰ ਲੈਂਦਾ ਹੈ।
-
-ਸਾਨੂੰ:
-
-- ਰਿਕੁਏਸਟ ਵੈਰੀਏਬਲ ਨਾਲ ਸੰਪਰਕ ਕਰਕੇ `Authorization` ਗੁਣ ਵਿੱਚ ਦਿੱਤਾ ਗਿਆ ਪ੍ਰਮਾਣ ਪੱਤਰ ਜਾਂਚਣਾ ਹੈ।
-- ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨੀ ਹੈ, ਅਤੇ ਜੇ ਠੀਕ ਹੈ ਤਾਂ ਰਿਕੁਏਸਟ ਅੱਗੇ ਭੇਜ ਕੇ ਗਾਹਕ ਦੀ MCP ਦੀ ਮੰਗ ਨੂੰ ਜੋ ਵੀ ਬਣਾਉਂਦੀ ਹੈ (ਜਿਵੇਂ ਸੰਦਾਂ ਦੀ ਸੂਚੀ, ਸੰਸਾਧਨ ਪੜ੍ਹਨਾ ਜਾਂ ਕੋਈ ਹੋਰ MCP ਸੰਬੰਧੀ ਕਾਰਜ) ਕਰਨ ਦਿੰਦੇ ਹਾਂ।
-
-ਇੱਥੇ ਅਸੀਂ ਜਾਂਚ ਕਰ ਰਹੇ ਹਾਂ ਕਿ `Authorization` ਹੈਡਰ ਮੌਜੂਦ ਹੈ, ਜੇ ਨਹੀਂ, ਤਾਂ ਅਸੀਂ ਰਿਕਵੈਸਟ ਨੂੰ ਰੋਕ ਦਿੰਦੇ ਹਾਂ:
-
-```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
-}
-```
-
-ਜੇ ਹੇਡਰ ਪਹਿਲਾਂ ਭੇਜਿਆ ਹੀ ਨਾ ਗਿਆ ਹੋਵੇ, ਤਾਂ ਤੁਹਾਨੂੰ 401 ਮਿਲਦਾ ਹੈ।
-
-ਅਗਲੇ, ਅਸੀਂ ਜਾਂਚ ਕਰਦੇ ਹਾਂ ਕਿ ਪ੍ਰਮਾਣ ਪੱਤਰ ਵੈਧ ਹੈ, ਨਹੀਂ ਤਾਂ ਅਸੀਂ ਫਿਰ ਤੋਂ ਰਿਕੁਏਸਟ ਰੋਕ ਦਿੰਦੇ ਹਾਂ ਪਰ ਥੋੜ੍ਹਾ ਵੱਖਰਾ ਸੁਨੇਹਾ ਦਿੰਦਿਆਂ:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-ਹੁਣ 403 ਐਰਰ ਮਿਲਦਾ ਹੈ।
-
-ਇਹ ਰਹੀ ਪੂਰੀ ਕੋਡ:
-
-```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
-```
-
-ਅਸੀਂ ਵੈੱਬ ਸਰਵਰ ਨੂੰ ਸੈੱਟ ਕੀਤਾ ਹੈ ਕਿ ਇਹ middleware ਵਰਤੀ ਜਾਵੇ ਜੀਹੜਾ ਉਸ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੀ ਜਾਂਚ ਕਰੇ ਜੋ ਗਾਹਕ ਉਮੀਦ ਕਰਦਾ ਹੈ ਭੇਜੇ। ਗਾਹਕ ਖੁਦ ਕਿਵੇਂ ਕਰਦਾ ਹੈ?
-
-### -3- ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਾਲ ਹੈਡਰ ਰਾਹੀਂ ਵੈੱਬ ਰਿਕਵੈਸਟ ਭੇਜੋ
-
-ਸਾਨੂੰ ਇਹ ਯਕੀਨੀ ਬਣਾਉਣਾ ਹੈ ਕਿ ਗਾਹਕ ਪ੍ਰਮਾਣ ਪੱਤਰ ਹੈਡਰ ਰਾਹੀਂ ਭੇਜ ਰਿਹਾ ਹੈ। ਜਿਵੇਂ ਕਿ ਅਸੀਂ MCP ਗਾਹਕ ਵਰਤ ਰਹੇ ਹਾਂ, ਇਸ ਨੂੰ ਕਿਵੇਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਇਹ ਜਾਣਨਾ ਜਰੂਰੀ ਹੈ।
-
-**Python**
-
-ਗਾਹਕ ਲਈ, ਅਸੀਂ ਆਪਣਾ ਪ੍ਰਮਾਣ ਪੱਤਰ ਹੈਡਰ ਰਾਹੀਂ ਇੱਜਹੁ ਕਰਦੇ ਹਾਂ:
-
-```python
-# ਮੁੱਲ ਨੂੰ ਹਾਰਡਕੋਡ ਨਾ ਕਰੋ, ਇਸਨੂੰ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਐਨਵਾਇਰਨਮੈਂਟ ਵੈਰੀਏਬਲ ਜਾਂ ਹੋਰ ਜ਼ਿਆਦਾ ਸੁਰੱਖਿਅਤ ਸਟੋਰੇਜ ਵਿੱਚ ਰੱਖੋ
-token = "secret-token"
-
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, ਕਲਾਇੰਟ ਵਿੱਚ ਕੀ ਕਰਵਾਉਣਾ ਹੈ, ਉਦਾਹਰਨ ਵਜੋਂ ਸੰਦਾਂ ਦੀ ਸੂਚੀ ਬਣਾਉਣਾ, ਸੰਦਾਂ ਨੂੰ ਕਾਲ ਕਰਨਾ ਆਦਿ।
-```
-
-ਦੇਖੋ ਕਿ ਅਸੀਂ `headers` ਗੁਣ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਭਰਦੇ ਹਾਂ ` headers = {"Authorization": f"Bearer {token}"}`.
-
-**TypeScript**
-
-ਅਸੀਂ ਇਹ ਦੋ ਕਦਮਾਂ ਵਿੱਚ ਕਰ ਸਕਦੇ ਹਾਂ:
-
-1. ਆਪਣੇ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਾਲ ਇੱਕ ਕੌੰਫਿਗਰੇਸ਼ਨ ਵਿਚਾਰ ਬਣਾਓ।
-2. ਇਸ ਕੌੰਫਿਗਰੇਸ਼ਨ ਨੂੰ ਟਰਾਂਸਪੋਰਟ ਨੂੰ ਦਿਓ।
-
-```typescript
-
-// ਇੱਥੇ ਦਿਖਾਏ ਮੁਤਾਬਕ ਮੁੱਲ ਨੂੰ ਸਖਤੀ ਨਾਲ ਕੋਡ ਵਿੱਚ ਨਾ ਲਿਖੋ। ਕਮ ਤੋਂ ਕਮ ਇਸਨੂੰ ਇੱਕ env ਵੈਰੀਅਬਲ ਵਜੋਂ ਰੱਖੋ ਅਤੇ development ਮੋਡ ਵਿੱਚ ਕੁਝ ਇਸ ਤਰ੍ਹਾਂ ਦੇ dotenv ਵਰਗਾ ਟੂਲ ਵਰਤੋਂ।
-let token = "secret123"
-
-// ਇੱਕ client transport ਵਿਕਲਪ ਅਬਜੈਕਟ ਨੂੰ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// ਵਿਕਲਪ ਅਬਜੈਕਟ ਨੂੰ transport ਨੂੰ ਪਾਸ ਕਰੋ
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-```
-
-ਇੱਥੇ ਤੁਸੀਂ ਵੇਖੋਗੇ ਕਿ ਸਾਡਾ `options` ਵਸਤੂ ਬਣਾਇਆ ਗਿਆ ਅਤੇ ਸਾਡੇ ਹੈਡਰ `requestInit` ਗੁਣ ਅਧੀਨ ਰੱਖੇ ਗਏ।
-
-ਮਹੱਤਵਪੂਰਨ: ਆਉਂ ਹਾਂ ਇਸ ਨੂੰ ਇੱਥੋਂ ਸੁਧਾਰਿਆ ਕਿਵੇਂ ਜਾਵੇ? ਚੰਗਾ, ਮੌਜੂਦਾ ਲਾਗੂ ਕੁਝ ਸਮੱਸਿਆਵਾਂ ਨਾਲ ਹੈ। ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਐਸਾ ਪ੍ਰਮਾਣ ਪੱਤਰ ਦੇਣਾ ਕਾਫੀ ਜੋਖਮ ਵਾਲਾ ਹੈ ਜੇ ਤੁਹਾਡੇ ਕੋਲ ਘੱਟੋ-ਘੱਟ HTTPS ਨਾ ਹੋਵੇ। ਫਿਰ ਵੀ, ਪ੍ਰਮਾਣ ਪੱਤਰ ਚੋਰੀ ਹੋ ਸਕਦਾ ਹੈ ਇਸ ਲਈ ਤੁਹਾਨੂੰ ਇਕ ਐਸਾ ਸਿਸਟਮ ਚਾਹੀਦਾ ਹੈ ਜਿਥੇ ਤੁਸੀਂ ਆਸਾਨੀ ਨਾਲ ਟੋਕਨ ਨੂੰ ਰੱਦ ਕਰ ਸਕੋ ਅਤੇ ਹੋਰ ਜਾਂਚਾਂ ਵੀ ਕਰ ਸਕੋ ਜਿਵੇਂ ਟੋਕਨ ਕਿੱਥੋਂ ਆ ਰਿਹਾ ਹੈ, ਕਿੰਨੀ ਵਾਰੀ ਬਿਨਾਂ ਰੁਕਾਅਟ ਰਿਕਵੈਸਟ ਆ ਰਹੀਆਂ ਹਨ (ਬੋਟ ਵਰਗਾ ਵਰਤਾਵ), ਖੁਲਾਸਾ ਇਸ ਵਿੱਚ ਕਈ ਸੁਰੱਖਿਆ ਸੰਬੰਧੀ ਚਿੰਤਾਵਾਂ ਹਨ।
-
-ਫਿਰ ਵੀ ਆਹ ਕਹਿਣਾ ਚਾਹੀਦਾ ਹੈ ਕਿ ਬਹੁਤ ਹੀ ਸਧਾਰਣ APIs ਲਈ ਜਿੱਥੇ ਤੁਸੀਂ ਨਹੀਂ ਚਾਹੁੰਦੇ ਕਿ ਬਿਨਾਂ ਪ੍ਰਮਾਣੀਕਰਨ ਦੇ ਕੋਈ ਵੀ ਤੁਹਾਡੇ API ਨੂੰ ਕਾਲ ਕਰੇ, ਸਾਡੇ ਕੋਲ ਇਕ ਚੰਗਾ ਸ਼ੁਰੂਆਤੀ ਨਿਧਾਨ ਹੈ।
-
-ਇਹਦੇ ਨਾਲ, ਆਓ ਕੁਝ ਹੋਰ ਸੁਰੱਖਿਆ ਬਢ਼ਾਈਏ JSON Web Token ਵਰਗਾ ਸਟੈਂਡਰਡ ਫਾਰਮੈਟ ਵਰਤ ਕੇ, ਜਿਸਨੂੰ JWT ਜਾਂ "JOT" ਟੋਕਨ ਵੀ ਕਹਿੰਦੇ ਹਨ।
-
-## JSON ਵੈੱਬ ਟੋਕਨ, JWT
-
-ਤਾਂ, ਅਸੀਂ ਬਹੁਤ ਸਧਾਰਣ ਪ੍ਰਮਾਣ ਪੱਤਰ ਭੇਜਣ ਤੋਂ ਕੁਝ ਬਿਹਤਰ ਬਦਲਾਅ ਲਿਆਉਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰ ਰਹੇ ਹਾਂ। JWT ਗ੍ਰਹਿਣ ਕਰਨ ਨਾਲ ਸਾਨੂੰ ਤੁਰੰਤ ਕਿਹੜੇ ਸੁਧਾਰ ਮਿਲਦੇ ਹਨ?
-
-- **ਸੁਰੱਖਿਆ ਵਿੱਚ ਸੁਧਾਰ**। ਬੇਸਿਕ auth ਵਿੱਚ ਤੁਸੀਂ ਯੂਜ਼ਰਨੇਮ ਅਤੇ ਪਾਸਵਰਡ ਨੂੰ base64 ਇਨਕੋਡ ਕੀਤੇ ਟੋਕਨ ਵਜੋਂ ਅਤੇ API ਕੁੰਜੀ ਵਜੋਂ ਵਾਰ-ਵਾਰ ਭੇਜਦੇ ਹੋ ਜੋ ਖਤਰੇ ਨੂੰ ਵਧਾ ਦਿੰਦਾ ਹੈ। JWT ਨਾਲ, ਤੁਸੀਂ ਆਪਣਾ ਯੂਜ਼ਰਨੇਮ ਅਤੇ ਪਾਸਵਰਡ ਭੇਜਦੇ ਹੋ ਅਤੇ ਟੋਕਨ ਪ੍ਰਾਪਤ ਕਰਦੇ ਹੋ ਜੋ ਸਮੇਂ-ਸੰਬੰਧੀ ਹੁੰਦਾ ਹੈ ਅਤੇ ਸਮਾਪਤ ਹੋ ਜਾਂਦਾ ਹੈ। JWT ਤੁਹਾਨੂੰ ਸੁਚੱਜੀ ਪਹੁੰਚ ਕੰਟਰੋਲ ਦੀ ਆਸਾਨੀ ਦਿੰਦਾ ਹੈ ਜਿਵੇਂ ਕਿ ਭੂਮਿਕਾਵਾਂ, ਸਕੋਪ ਅਤੇ ਅਧਿਕਾਰ।
-- **ਬਿਨਾ ਸੂਚਨਾ ਅਤੇ ਵਧਾਈਯੋਗਤਾ**। JWT ਖੁਦ-ਨਿਰਭਰ ਹੁੰਦੇ ਹਨ, ਉਹ ਸਾਰੇ ਯੂਜ਼ਰ ਜਾਣਕਾਰੀ ਲੰਦੇ ਹਨ ਅਤੇ ਸਰਵਰ-ਸਾਈਡ ਸੈਸ਼ਨ ਸਟੋਰੇਜ ਦੀ ਲੋੜ ਨੂੰ ਖਤਮ ਕਰ ਦਿੰਦੇ ਹਨ। ਟੋਕਨ ਨੂੰ ਸਥਾਨਕ ਤੌਰ ਤੇ ਵੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।
-- **ਅੰਤਰ ਮੁਲ ਕੀਤੀ ਅਤੇ ਫੈਡਰੇਸ਼ਨ**। JWT Open ID Connect ਦਾ ਕੇਂਦਰ ਹੈ ਅਤੇ ਪ੍ਰਸਿੱਧ ਪਛਾਣ ਪ੍ਰਦਾਤਾ ਜਿਵੇਂ Entra ID, Google Identity ਅਤੇ Auth0 ਨਾਲ ਵਰਤੇ ਜਾਂਦੇ ਹਨ। ਉਹ ਸਿੰਗਲ ਸਾਈਨ-ਓਨ ਅਤੇ ਹੋਰ ਬਹੁਤ ਕੁਝ ਸੰਭਵ ਕਰਦੇ ਹਨ ਜੋ ਇੰਟਰਨਪ੍ਰਾਈਜ਼-ਸਤ ਹੈ।
-- **ਮੋਡੀਲਰਤਾ ਅਤੇ ਲਚਕੀਲਾਪਣ**। JWT API ਗੇਟਵੇਜ਼ ਜਿਵੇਂ Azure API Management, NGINX ਆਦਿ ਨਾਲ ਵੀ ਵਰਤੇ ਜਾ ਸਕਦੇ ਹਨ। ਇਹ ਪ੍ਰਮਾਣੀਕਰਨ ਸਥਿਤੀਆਂ ਅਤੇ ਸਰਵਰ-ਸੇਵਾ ਸੰਚਾਰ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਅਣੁਕੂਲਨ ਅਤੇ ਪ੍ਰਤਿਨਿਧਿਤਾ ਲਾਗੂ ਹਨ।
-- **ਪ੍ਰਦਰਸ਼ਨ ਅਤੇ ਕੈਸ਼ਿੰਗ**। JWT ਨੂੰ ਡਿਕੋਡ ਕਰਨ ਤੋਂ ਬਾਅਦ ਕੈਸ਼ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ ਜੋ ਪਾਰਸਿੰਗ ਦੀ ਲੋੜ ਨੂੰ ਘਟਾਉਂਦਾ ਹੈ। ਇਸ ਨਾਲ ਖਾਸ ਕਰਕੇ ਵੱਡੇ ਟ੍ਰੈਫਿਕ ਵਾਲੀਆਂ ਐਪਲੀਕੇਸ਼ਨਜ਼ ਵਿੱਚ ਗਤੀ ਵਿੱਚ ਸੁਧਾਰ ਹੁੰਦਾ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਚੁਣੇ ਹੋਏ ਇੰਫ੍ਰਾਸਟਰੱਕਚਰ ਉੱਤੇ ਲੋਡ ਘਟਦਾ ਹੈ।
-- **ਅੱਗੇ ਦੀਆਂ ਖੂਬੀਆਂ**। ਇਹ ਇੰਟਰਸਪੈਕਸ਼ਨ (ਸਰਵਰ 'ਤੇ ਵੈਧਤਾ ਦੀ ਜਾਂਚ) ਅਤੇ ਰੱਦਗੀ (ਟੋਕਨ ਨੂੰ ਅਵੈਧ ਬਨਾਉਣਾ) ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
-
-ਇਹ ਸਾਰੀਆਂ ਫਾਇਦਿਆਂ ਨਾਲ, ਆਓ ਵੇਖੀਏ ਕਿ ਅਸੀਂ ਆਪਣੀ ਲਾਗੂਕੀ ਨੂੰ ਅਗਲੇ ਮੰਚ ਤੇ ਕਿਵੇਂ ਲੈ ਜਾ ਸਕਦੇ ਹਾਂ।
-
-## ਬੇਸਿਕ auth ਨੂੰ JWT ਵਿਚ ਬਦਲਣਾ
-
-ਤਾਂ, ਸਾਡੇ ਮੁੱਖ ਬਦਲਾਅ ਹਨ:
-
-- **JWT ਟੋਕਨ ਬਣਾਉਣਾ** ਅਤੇ ਇਸ ਨੂੰ ਗਾਹਕ ਤੋਂ ਸਰਵਰ ਭੇਜਣ ਲਈ ਤਿਆਰ ਕਰਨਾ।
-- **JWT ਟੋਕਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ**, ਅਤੇ ਜੇ ਠੀਕ ਹੈ, ਤਾਂ ਗਾਹਕ ਨੂੰ ਸਾਡੇ ਸੰਸਾਧਨਾਂ ਦੀ ਪਹੁੰਚ ਦੇਣਾ।
-- **ਟੋਕਨ ਸੁਰੱਖਿਆ ਸਟੋਰੇਜ**। ਇਹ ਟੋਕਨ ਕਿਵੇਂ ਸਟੋਰ ਕਰੀਏ।
-- **ਰੂਟਾਂ ਦੀ ਸੁਰੱਖਿਆ**। ਸਾਨੂੰ ਰੂਟਾਂ ਅਤੇ ਖ਼ਾਸ MCP ਫੀਚਰਾਂ ਦੀ ਸੁਰੱਖਿਆ ਕਰਨੀ ਹੈ।
-- **ਰਿਫਰੇਸ਼ ਟੋਕਨ ਸ਼ਾਮਿਲ ਕਰੋ**। ਇਹ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਅਸੀਂ ਛੋਟੇ ਸਮੇਂ ਵਾਲੇ ਟੋਕਨ ਬਣਾਉਂਦੇ ਹਾਂ ਪਰ ਲੰਮੇ ਜੀਵਨ ਵਾਲੇ ਰਿਫਰੇਸ਼ ਟੋਕਨ ਵੀ ਜੋ ਟੋਕਨ ਮਿਆਦ ਖਤਮ ਹੋਣ 'ਤੇ ਨਵੇਂ ਟੋਕਨ ਲੈਣ ਲਈ ਵਰਤੇ ਜਾ ਸਕਦੇ ਹਨ। ਇਹ ਵੀ ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਰਿਫਰੇਸ਼ ਐਂਡਪੁਆਇੰਟ ਅਤੇ ਘੁੰਮਣੀ ਯੋਜਨਾ ਹੋ।
-
-### -1- JWT ਟੋਕਨ ਬਣਾਉਣਾ
-
-ਸਭ ਤੋਂ ਪਹਿਲਾਂ JWT ਟੋਕਨ ਦੇ ਹਿੱਸੇ ਹੁੰਦੇ ਹਨ:
-
-- **ਹੈਡਰ**, ਇਸ ਵਿੱਚ ਵਰਤੀ ਗਈ ਐਲਗੋਰਿਦਮ ਅਤੇ ਟੋਕਨ ਦੀ ਕਿਸਮ ਹੁੰਦੀ ਹੈ।
-- **ਪੇਲੋਡ**, ਦਾਅਵੇ, ਜਿਵੇਂ ਕਿ sub (ਜੋ ਯੂਜ਼ਰ ਜਾਂ ਇਕਾਈ ਟੋਕਨ ਨੂੰ ਪ੍ਰਤੀਨਿਧਿਤਾ ਹੈ। ਪ੍ਰਮਾਣੀਕਰਨ ਸਥਿਤੀ ਵਿੱਚ ਇਹ ਆਮ ਤੌਰ ਤੇ ਯੂਜ਼ਰ ਆਈਡੀ ਹੁੰਦਾ ਹੈ), exp (ਜੇਦੋਂ ਇਹ ਮਿਆਦ ਖਤਮ ਹੁੰਦੀ ਹੈ) ਭੂਮਿਕਾ (role)।
-- **ਦਸਤਖ਼ਤ**, ਇੱਕ ਗੁਪਤ ਜਾਂ ਨਿੱਜੀ ਕੁੰਜੀ ਨਾਲ ਸਾਈਨ ਕੀਤਾ ਗਿਆ।
-
-ਇਸ ਲਈ, ਸਾਨੂੰ ਹੈਡਰ, ਪੇਲੋਡ ਅਤੇ ਐਨਕੋਡਡ ਟੋਕਨ ਬਣਾਉਣਾ ਪਏਗਾ।
-
-**Python**
-
-```python
+import asyncio
+import logging
+from urllib.parse import urlparse
 
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-# ਜੇਡਬਲਯੂਟੀ ਸਾਈਨ ਕਰਨ ਲਈ ਗੁਪਤ ਕੁੰਜੀ
-secret_key = 'your-secret-key'
+logger = logging.getLogger(__name__)
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# ਉਪਭੋਗੀ ਜਾਣਕਾਰੀ ਅਤੇ ਇਸ ਦੇ ਦਾਅਵੇ ਅਤੇ ਸਮਾਪਤੀ ਸਮਾਂ
-payload = {
-    "sub": "1234567890",               # ਵਿਸ਼ਾ (ਉਪਭੋਗੀ ID)
-    "name": "User Userson",                # ਕਸਟਮ ਦਾਅਵਾ
-    "admin": True,                     # ਕਸਟਮ ਦਾਅਵਾ
-    "iat": datetime.datetime.utcnow(),# ਜਾਰੀ ਕੀਤਾ ਗਿਆ
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # ਸਮਾਪਤੀ
-}
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
 
-# ਇਸਨੂੰ ਐਨਕੋਡ ਕਰੋ
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-ਉੱਪਰ ਦਿੱਤੇ ਕੋਡ ਵਿੱਚ ਅਸੀਂ:
-
-- HS256 ਐਲਗੋਰਿਦਮ ਅਤੇ ਟਾਈਪ ਨੂੰ JWT ਵਜੋਂ ਹੈਡਰ ਵਿੱਚ ਪਰਿਭਾਸ਼ਿਤ ਕੀਤਾ।
-- ਐਸਾ payload ਬਣਾਇਆ ਜੋ ਇਕ ਵਿਸ਼ਾ ਜਾਂ ਯੂਜ਼ਰ ਆਈਡੀ, ਯੂਜ਼ਰ ਨਾਮ, ਭੂਮਿਕਾ, ਜਾਰੀ ਕਰਨ ਦਾ ਸਮਾਂ ਅਤੇ ਮਿਆਦ ਖਤਮ ਕਰਨ ਦਾ ਸਮਾਂ ਨੂੰ ਸ਼ਾਮਿਲ ਕਰਦਾ ਹੈ, ਇਸ ਤਰ੍ਹਾਂ ਅਸੀਂ ਪਹਿਲਾਂ ਬਤਾਈ ਗਈ ਸਮੇਂ ਦੀ ਸੀਮਾ ਲਾਗੂ ਕੀਤੀ ਹੈ।
+ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਨੂੰ ਸਰੋਤ ਕੋਡ ਤੋਂ ਬਾਹਰ ਰੱਖੋ ਅਤੇ ਭਰੋਸੇਯੋਗ ਜਾਰੀਕਰਤਾ ਤੇ
+ਇਸ ਦੀਆਂ ਕੁੰਜੀਆਂ ਭਰੋਸੇਯੋਗ deployment configuration ਰਾਹੀਂ ਸੈੱਟ ਕਰੋ।
 
 **TypeScript**
 
-ਇੱਥੇ ਸਾਨੂੰ ਕੁਝ ਨਿਰਭਰਤਾਵਾਂ ਦੀ ਜਰੂਰਤ ਹੋਵੇਗੀ ਜੋ JWT ਟੋਕਨ ਬਣਾਉਣ ਵਿੱਚ ਸਹਾਇਤਾ ਕਰਨਗੀਆਂ।
+ਉੱਪਰ ਦਿੱਤਾ Node HTTP ਸਰਵਰ ਬੇਨਤੀਆਂ ਅੱਗੇ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ।
+
+ਸਾਨੂੰ ਇਹ ਕਰਨਾ ਹੈ:
+
+- ਬੇਨਤੀ ਵਾਲੇ variable ਨਾਲ ਦਿੱਤੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਜਾਂਚ ਕਰੋ, ਜੋ `Authorization` property ਵਿੱਚ ਹੈ।
+- ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਜਾਂਚ ਕਰੋ; ਜੇ ਵੈਧ ਹੋਵੇ, ਤਾਂ ਬੇਨਤੀ ਨੂੰ ਅੱਗੇ ਜਾਣ ਦਿਓ ਅਤੇ ਕਲਾਇੰਟ ਦੀ MCP ਬੇਨਤੀ ਨੂੰ ਆਪਣਾ ਕੰਮ ਕਰਨ ਦਿਓ (ਜਿਵੇਂ tools ਦੀ ਸੂਚੀ ਬਣਾਉਣਾ, ਸਰੋਤ ਪੜ੍ਹਨਾ ਜਾਂ MCP ਨਾਲ ਸਬੰਧਤ ਕੋਈ ਹੋਰ ਕੰਮ).
+
+ਪਹਿਲਾਂ, ਸ਼ੁਰੂਆਤ ਵੇਲੇ ਸਰਵਰ-ਪਾਸੇ ਵਾਲਾ ਸਿੱਖਿਆਤਮਕ ਟੋਕਨ ਲਾਜ਼ਮੀ ਕਰੋ:
+
+```typescript
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+ਅੱਗੇ, ਬੇਨਤੀ ਦੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਤੁਲਨਾ ਕਰੋ ਅਤੇ ਗੁੰਮ ਜਾਂ ਅਵੈਧ ਹੋਣ 'ਤੇ ਰੱਦ ਕਰੋ:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
+}
+```
+
+ਅਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰ 401 ਦਿੰਦਾ ਹੈ। ਕਿਸੇ ਕਾਰਵਾਈ ਲਈ ਨਾਕਾਫ਼ੀ ਇਜਾਜ਼ਤ ਵਾਲਾ ਵੈਧ ਪ੍ਰਮਾਣ-ਪੱਤਰ 403 ਦਿੰਦਾ ਹੈ।
+
+ਮਨਜ਼ੂਰ ਕੀਤੀ ਬੇਨਤੀ MCP ਹੈਂਡਲਰ ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ:
+
+```typescript
+// Only authenticated requests reach this adapter.
+await handler(req, res);
+```
+
+ਅਸੀਂ ਵੈੱਬ ਸਰਵਰ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਸੈੱਟ ਕੀਤਾ ਹੈ ਕਿ ਉਹ ਮਿਡਲਵੇਅਰ ਰਾਹੀਂ ਜਾਂਚ ਸਕੇ ਕਿ ਕਲਾਇੰਟ ਸਾਨੂੰ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਭੇਜ ਰਿਹਾ ਹੈ ਜਾਂ ਨਹੀਂ। ਕਲਾਇੰਟ ਦਾ ਕੀ?
+
+### -3- ਹੈਡਰ ਰਾਹੀਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਸਮੇਤ ਵੈੱਬ ਬੇਨਤੀ ਭੇਜੋ
+
+ਸਾਨੂੰ ਯਕੀਨੀ ਬਣਾਉਣਾ ਹੈ ਕਿ ਕਲਾਇੰਟ ਹੈਡਰ ਰਾਹੀਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਭੇਜਦਾ ਹੈ। ਇਹ ਕੰਮ ਕਰਨ ਲਈ ਅਸੀਂ MCP ਕਲਾਇੰਟ ਵਰਤਾਂਗੇ, ਇਸ ਲਈ ਸਾਨੂੰ ਪਤਾ ਕਰਨਾ ਪਵੇਗਾ ਕਿ ਇਹ ਕਿਵੇਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+
+**Python**
+
+ਕਲਾਇੰਟ ਲਈ, ਸਾਨੂੰ ਆਪਣੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਵਾਲਾ ਹੈਡਰ ਇਸ ਤਰ੍ਹਾਂ ਭੇਜਣਾ ਪਵੇਗਾ:
+
+```python
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
+
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+ਧਿਆਨ ਦਿਓ ਕਿ ਅਸੀਂ ਕਿਵੇਂ ਭਰਦੇ ਹਾਂ `headers` HTTP ਕਲਾਇੰਟ ਦੀ property ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ `headers={"Authorization": f"Bearer {token}"}`। Python SDK 2.x ਵਿੱਚ headers, timeouts ਅਤੇ auth ਉਸ `httpx2.AsyncClient` 'ਤੇ ਸੈੱਟ ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਜਿਸਨੂੰ ਤੁਸੀਂ `streamable_http_client`.
+
+**TypeScript**
+
+ਅਸੀਂ ਇਸਨੂੰ ਦੋ ਕਦਮਾਂ ਵਿੱਚ ਹੱਲ ਕਰ ਸਕਦੇ ਹਾਂ:
+
+1. ਆਪਣੇ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਨਾਲ configuration object ਭਰੋ।
+2. configuration object ਨੂੰ transport ਨੂੰ ਦਿਓ।
+
+```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
+```
+
+ਉੱਪਰ ਤੁਸੀਂ ਵੇਖਿਆ ਕਿ ਸਾਨੂੰ ਇੱਕ `options` object ਬਣਾਉਣਾ ਅਤੇ ਆਪਣੇ headers ਨੂੰ ਇਸਦੀ `requestInit` property ਹੇਠ ਰੱਖਣਾ ਪਿਆ।
+
+ਮਹੱਤਵਪੂਰਨ: ਪਰ ਅਸੀਂ ਇਸ ਤੋਂ ਅੱਗੇ ਇਸਨੂੰ ਕਿਵੇਂ ਸੁਧਾਰੀਏ? ਮੌਜੂਦਾ implementation ਵਿੱਚ ਕੁਝ ਸਮੱਸਿਆਵਾਂ ਹਨ। ਸਭ ਤੋਂ ਪਹਿਲਾਂ, ਇਸ ਤਰ੍ਹਾਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਭੇਜਣਾ ਕਾਫ਼ੀ ਖ਼ਤਰਨਾਕ ਹੈ, ਜਦ ਤੱਕ ਘੱਟੋ-ਘੱਟ ਤੁਹਾਡੇ ਕੋਲ HTTPS ਨਾ ਹੋਵੇ। ਫਿਰ ਵੀ, ਪ੍ਰਮਾਣ-ਪੱਤਰ ਚੋਰੀ ਹੋ ਸਕਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਨੂੰ ਅਜਿਹਾ ਸਿਸਟਮ ਚਾਹੀਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਸੀਂ ਟੋਕਨ ਆਸਾਨੀ ਨਾਲ ਰੱਦ ਕਰ ਸਕੋ ਅਤੇ ਹੋਰ ਜਾਂਚਾਂ ਜੋੜ ਸਕੋ—ਜਿਵੇਂ ਕਿ ਇਹ ਦੁਨੀਆ ਦੇ ਕਿਹੜੇ ਹਿੱਸੇ ਤੋਂ ਆ ਰਿਹਾ ਹੈ, ਕੀ ਬੇਨਤੀ ਬਹੁਤ ਵਾਰ ਤਾਂ ਨਹੀਂ ਹੋ ਰਹੀ (ਬੋਟ ਵਰਗਾ ਵਿਹਾਰ)—ਸੰਖੇਪ ਵਿੱਚ, ਇਸ ਨਾਲ ਜੁੜੀਆਂ ਚਿੰਤਾਵਾਂ ਦੀ ਪੂਰੀ ਲੜੀ ਹੈ। 
+
+ਇਹ ਸਥਾਨਕ ਉਦਾਹਰਨ ਸਿੱਖਣ ਲਈ ਸ਼ੁਰੂਆਤੀ ਬਿੰਦੂ ਹੈ, ਉਤਪਾਦਨ-ਪੱਧਰੀ
+ਪ੍ਰਮਾਣੀਕਰਨ ਡਿਜ਼ਾਈਨ ਨਹੀਂ। ਅੱਗੇ JSON Web Token (JWT) ਫਾਰਮੈਟ ਅਤੇ
+ਟੋਕਨ-ਆਧਾਰਿਤ ਡਿਜ਼ਾਈਨ ਲਈ ਲੋੜੀਂਦੀਆਂ ਵਾਧੂ ਜਾਂਚਾਂ ਦੀ ਪੜਚੋਲ ਕਰੋ।
+
+## JSON Web Tokens, JWT
+
+JWT ਵਿੱਚ ਦਾਅਵੇ ਹੁੰਦੇ ਹਨ ਅਤੇ ਅਕਸਰ ਇਸ 'ਤੇ ਦਸਤਖ਼ਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਤਾਂ ਜੋ ਪ੍ਰਾਪਤਕਰਤਾ ਇਸਦੀ
+ਅਖੰਡਤਾ ਜਾਂਚ ਸਕੇ। ਸਿਰਫ਼ JWT ਕਿਸੇ ਕਾਲ ਕਰਨ ਵਾਲੇ ਦੀ ਪ੍ਰਮਾਣਿਤ ਪਛਾਣ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਨਾ ਹੀ ਸੁਰੱਖਿਅਤ
+ਅਧਿਕਾਰ ਦੀ ਗਾਰੰਟੀ ਦਿੰਦਾ ਹੈ:
+
+- **ਵਰਤੋਂ ਤੋਂ ਪਹਿਲਾਂ ਜਾਂਚੋ.** ਦਸਤਖ਼ਤ, ਮਨਜ਼ੂਰਸ਼ੁਦਾ algorithm, ਜਾਰੀਕਰਤਾ,
+  audience, ਮਿਆਦ ਅਤੇ ਆਪਣੀ ਨੀਤੀ ਵੱਲੋਂ ਲੋੜੀਂਦੇ ਹੋਰ ਦਾਅਵਿਆਂ ਦੀ ਜਾਂਚ ਕਰੋ। ਟੋਕਨ ਨੂੰ ਡੀਕੋਡ ਕਰਨਾ
+  ਜਾਂਚ ਕਰਨ ਦੇ ਬਰਾਬਰ ਨਹੀਂ ਹੈ।
+- **ਪਹੁੰਚ ਸੀਮਿਤ ਕਰੋ.** ਹਰ ਕਾਰਵਾਈ ਲਈ scopes ਜਾਂ roles ਦੀ ਜਾਂਚ ਕਰੋ। ਦਾਅਵੇ
+  ਆਪਣੇ ਆਪ ਇਜਾਜ਼ਤਾਂ ਲਾਗੂ ਨਹੀਂ ਕਰਦੇ ਅਤੇ ਦਸਤਖ਼ਤ ਕੀਤਾ payload ਲਾਜ਼ਮੀ ਤੌਰ 'ਤੇ
+  ਇਨਕ੍ਰਿਪਟ ਕੀਤਾ ਹੋਇਆ ਨਹੀਂ ਹੁੰਦਾ।
+- **ਪ੍ਰਮਾਣ-ਪੱਤਰਾਂ ਦੀ ਰੱਖਿਆ ਕਰੋ.** ਸਥਾਨਕ loopback ਤੋਂ ਬਾਹਰ HTTPS ਵਰਤੋ, ਟੋਕਨ ਸਾਂਝੇ ਕਰਨ ਤੋਂ ਬਚੋ,
+  ਅਤੇ ਐਪਲੀਕੇਸ਼ਨ ਮੁਤਾਬਕ ਢੁਕਵੀਂ ਛੋਟੀ ਮਿਆਦ ਰੱਖੋ।
+- **ਰੱਦ ਕਰਨ ਦੀ ਯੋਜਨਾ ਬਣਾਓ.** ਸਵੈ-ਨਿਰਭਰ ਟੋਕਨ ਆਪਣੇ ਆਪ
+  ਰੱਦ ਕਰਨ ਜਾਂ introspection ਦੀ ਸਹੂਲਤ ਨਹੀਂ ਦਿੰਦਾ। ਇਸ ਲਈ ਪਛਾਣ ਸਿਸਟਮ
+  ਅਤੇ ਸਰੋਤ ਸਰਵਰ ਵੱਲੋਂ ਸਹਿਯੋਗ ਲੋੜੀਂਦਾ ਹੈ।
+
+ਪਛਾਣ ਪ੍ਰਦਾਤਾ OAuth ਅਤੇ OpenID Connect
+ਪ੍ਰਵਾਹਾਂ ਦੇ ਹਿੱਸੇ ਵਜੋਂ ਟੋਕਨ ਜਾਰੀ ਕਰ ਸਕਦੇ ਹਨ। ਇਹ ਸਥਾਨਕ ਅਭਿਆਸ ਟੋਕਨ ਦੀ ਕਾਰਗੁਜ਼ਾਰੀ ਦਿਖਾਉਂਦਾ ਹੈ, ਪੂਰਾ OAuth ਪ੍ਰਵਾਹ ਨਹੀਂ।
+
+## JWT ਦੀ ਜਾਂਚ ਦੀ ਪੜਚੋਲ
+
+ਇਸ ਲਈ, ਉੱਚ ਪੱਧਰ 'ਤੇ ਸਾਨੂੰ ਇਹ ਬਦਲਾਅ ਕਰਨੇ ਹਨ:
+
+- **JWT ਟੋਕਨ ਬਣਾਉਣਾ ਸਿੱਖੋ** ਅਤੇ ਇਸਨੂੰ ਕਲਾਇੰਟ ਤੋਂ ਸਰਵਰ ਤੱਕ ਭੇਜਣ ਲਈ ਤਿਆਰ ਕਰੋ।
+- **JWT ਟੋਕਨ ਦੀ ਜਾਂਚ ਕਰੋ**, ਅਤੇ ਵੈਧ ਹੋਣ 'ਤੇ ਕਲਾਇੰਟ ਨੂੰ ਸਾਡੇ ਸਰੋਤਾਂ ਤੱਕ ਪਹੁੰਚ ਦਿਓ।
+- **ਟੋਕਨ ਦੀ ਸੁਰੱਖਿਅਤ ਸੰਭਾਲ**. ਇਹ ਟੋਕਨ ਅਸੀਂ ਕਿਵੇਂ ਸੰਭਾਲਦੇ ਹਾਂ।
+- **ਰੂਟਾਂ ਦੀ ਰੱਖਿਆ ਕਰੋ**. ਸਾਨੂੰ ਰੂਟਾਂ ਦੀ ਰੱਖਿਆ ਕਰਨੀ ਹੈ; ਸਾਡੇ ਮਾਮਲੇ ਵਿੱਚ ਖ਼ਾਸ MCP ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵੀ ਰੱਖਿਆ ਕਰਨੀ ਹੈ।
+- **ਟੋਕਨ ਨਵੀਨੀਕਰਨ ਬਾਰੇ ਸੋਚੋ**. ਉਤਪਾਦਨ ਪਛਾਣ ਸਿਸਟਮ refresh
+  ਟੋਕਨ ਜਾਰੀ ਅਤੇ ਬਦਲ ਸਕਦਾ ਹੈ; ਇਹ ਸਥਾਨਕ ਅਭਿਆਸ ਉਸ ਪ੍ਰਵਾਹ ਨੂੰ ਲਾਗੂ ਨਹੀਂ ਕਰਦਾ।
+
+### -1- JWT ਟੋਕਨ ਬਣਾਓ
+
+ਸਭ ਤੋਂ ਪਹਿਲਾਂ, JWT ਟੋਕਨ ਦੇ ਹੇਠ ਲਿਖੇ ਹਿੱਸੇ ਹੁੰਦੇ ਹਨ:
+
+- **ਹੈਡਰ**, ਵਰਤਿਆ ਗਿਆ algorithm ਅਤੇ ਟੋਕਨ ਦੀ ਕਿਸਮ।
+- **payload**, ਦਾਅਵੇ, ਜਿਵੇਂ sub (ਉਹ ਵਰਤੋਂਕਾਰ ਜਾਂ ਇਕਾਈ ਜਿਸਨੂੰ ਟੋਕਨ ਦਰਸਾਉਂਦਾ ਹੈ। ਪ੍ਰਮਾਣੀਕਰਨ ਦੇ ਸੰਦਰਭ ਵਿੱਚ ਇਹ ਆਮ ਤੌਰ 'ਤੇ ਵਰਤੋਂਕਾਰ ਦੀ ID ਹੁੰਦੀ ਹੈ), exp (ਇਸਦੀ ਮਿਆਦ ਕਦੋਂ ਮੁੱਕਦੀ ਹੈ) role (ਭੂਮਿਕਾ)
+- **ਦਸਤਖ਼ਤ**, ਕਿਸੇ ਗੁਪਤ ਜਾਂ ਨਿੱਜੀ ਕੁੰਜੀ ਨਾਲ ਦਸਤਖ਼ਤ ਕੀਤਾ ਹੋਇਆ।
+
+ਇਸ ਲਈ ਸਾਨੂੰ ਹੈਡਰ ਅਤੇ payload ਬਣਾਉਣੇ ਹੋਣਗੇ ਅਤੇ ਉਹਨਾਂ ਰਾਹੀਂ ਇਨਕੋਡ ਕੀਤਾ ਟੋਕਨ ਤਿਆਰ ਕਰਨਾ ਹੋਵੇਗਾ।
+
+**Python**
+
+```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
+
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
+import jwt
+
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
+
+
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
+
+
+if __name__ == "__main__":
+    print(demonstrate())
+```
+
+ਉੱਪਰਲੇ ਕੋਡ ਵਿੱਚ ਅਸੀਂ:
+
+- ਤਿਆਰ ਕੀਤੀ RSA ਨਿੱਜੀ ਕੁੰਜੀ ਨਾਲ RS256 ਵਰਤ ਕੇ ਟੋਕਨ 'ਤੇ ਦਸਤਖ਼ਤ ਕੀਤੇ।
+- ਜਾਰੀਕਰਤਾ, audience, subject, client ID, scope, ਜਾਰੀ ਕਰਨ ਦਾ ਸਮਾਂ ਅਤੇ ਮਿਆਦ ਮੁੱਕਣ ਦੇ
+  ਦਾਅਵੇ ਜੋੜੇ, ਫਿਰ ਸੰਬੰਧਿਤ ਜਨਤਕ ਕੁੰਜੀ ਨਾਲ ਟੋਕਨ ਦੀ ਜਾਂਚ ਕੀਤੀ।
+
+**TypeScript**
+
+ਇੱਥੇ ਸਾਨੂੰ ਕੁਝ dependencies ਚਾਹੀਦੀਆਂ ਹਨ ਜੋ JWT ਟੋਕਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਨਗੀਆਂ।
+ਇਹਨਾਂ ਦੀ ਪਾਲਣਾ ਕਰੋ: [TypeScript ਹੱਲ ਗਾਈਡ](./solution/typescript/README.md) ਸੈੱਟਅੱਪ ਲਈ। ਇਸਦਾ generator
+ਨੂੰ ਟੋਕਨ ਛਾਪੇ ਬਿਨਾਂ ਬਦਲਦਾ ਹੈ ਜਾਂ `.env.token` ਨੂੰ ਬਦਲਦਾ ਹੈ
+। ਟੋਕਨ ਸਾਂਝਾ ਨਾ ਕਰੋ ਅਤੇ ਫ਼ਾਈਲ commit ਨਾ ਕਰੋ। `.env`। ਟੋਕਨ ਸਾਂਝਾ ਨਾ ਕਰੋ ਅਤੇ ਫ਼ਾਈਲ commit ਨਾ ਕਰੋ।
+POSIX ਸਿਸਟਮਾਂ 'ਤੇ generator ਲਿਖਣ ਤੋਂ ਪਹਿਲਾਂ ਨਵੀਆਂ ਅਤੇ ਮੌਜੂਦਾ ਟੋਕਨ ਫ਼ਾਈਲਾਂ ਦੀ ਪਹੁੰਚ
+ਸਿਰਫ਼ ਮਾਲਕ ਤੱਕ ਸੀਮਿਤ ਕਰਦਾ ਹੈ। Windows 'ਤੇ, ਫ਼ਾਈਲ ਦੀ ACL ਖ਼ੁਦ ਸੀਮਿਤ ਕਰੋ;
+POSIX mode bits Windows ACL ਸੁਰੱਖਿਆ ਨਹੀਂ ਦਿੰਦੇ।
 
 Dependencies
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-ਹੁਣ ਜਦੋਂ ਇਹ ਸੈੱਟ ਹੈ, ਆਓ ਹੈਡਰ, ਪੇਲੋਡ ਬਣਾਈਏ ਅਤੇ ਇਸ ਰਾਹੀਂ ਐਨਕੋਡ ਟੋਕਨ ਬਣਾਈਏ।
+ਹੁਣ ਜਦੋਂ ਇਹ ਸਭ ਤਿਆਰ ਹੈ, ਆਓ ਹੈਡਰ ਅਤੇ payload ਬਣਾਈਏ ਅਤੇ ਉਹਨਾਂ ਰਾਹੀਂ ਇਨਕੋਡ ਕੀਤਾ ਟੋਕਨ ਤਿਆਰ ਕਰੀਏ।
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // ਪ੍ਰੋਡਕਸ਼ਨ ਵਿੱਚ env ਵੈਰੀਏਬਲ ਵਰਤੋਂ
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// ਪੇਲੋਡ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // ਜਾਰੀ ਕੀਤਾ ਗਿਆ
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // 1 ਘੰਟੇ ਵਿੱਚ ਮਿਆਦ ਖਤਮ
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// ਹੈਡਰ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ (ਵਿਕਲਪਿਕ, jsonwebtoken ਡਿਫ਼ੌਲਟ ਸੈੱਟ ਕਰਦਾ ਹੈ)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// ਟੋਕਨ ਬਣਾਓ
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
 ਇਹ ਟੋਕਨ:
 
-HS256 ਨਾਲ ਸਾਈਨ ਕੀਤਾ ਗਿਆ ਹੈ
-1 ਘੰਟਾ ਲਈ ਵੈਧ ਹੈ
-ਇਸ ਵਿੱਚ claims ਹਨ ਜਿਵੇਂ sub, name, admin, iat, ਅਤੇ exp.
+HS256 ਨਾਲ ਦਸਤਖ਼ਤ ਕੀਤਾ ਹੋਇਆ ਹੈ
+1 ਘੰਟੇ ਲਈ ਵੈਧ ਹੈ
+ਇਸ ਵਿੱਚ sub, name, admin, iat ਅਤੇ exp ਵਰਗੇ ਦਾਅਵੇ ਹਨ।
 
-### -2- ਟੋਕਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ
+### -2- ਟੋਕਨ ਦੀ ਜਾਂਚ ਕਰੋ
 
-ਸਾਨੂੰ ਟੋਕਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨੀ ਵੀ ਹੈ, ਇਹ ਉਹ ਕੰਮ ਹੈ ਜੋ ਸਾਨੂੰ ਸਰਵਰ ਤੇ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ ਤਾਂ ਜੋ ਇਹ ਯਕੀਨ ਹੋ ਸਕੇ ਕਿ ਗਾਹਕ ਜੋ ਭੇਜ ਰਹੇ ਹਨ ਉਹ ਵਾਕਈ ਵੈਧ ਹਨ। ਸਾਨੂੰ ਇੱਥੇ ਕਈ ਜਾਂਚਾਂ ਕਰਨੀਆਂ ਪੈਣਗੀਆਂ ਜਿਵੇਂ ਉਸ ਦੀ ਬਣਤਰ ਅਤੇ ਵੈਧਤਾ ਦੀ ਜਾਂਚ। ਤੁਹਾਨੂੰ ਇਸ ਨਾਲ ਨਾਲ ਹੋਰ ਜਾਂਚਾਂ ਵੀ ਸ਼ਾਮਿਲ ਕਰਨ ਦੀ ਸਿਫਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਿਵੇਂ ਕਿ ਯੂਜ਼ਰ ਤੁਹਾਡੇ ਸਿਸਟਮ ਵਿੱਚ ਹੈ ਜਾਂ ਨਹੀਂ ਆਦਿ।
+ਸਾਨੂੰ ਟੋਕਨ ਦੀ ਜਾਂਚ ਵੀ ਕਰਨੀ ਪਵੇਗੀ। ਇਹ ਕੰਮ ਸਰਵਰ 'ਤੇ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ ਤਾਂ ਜੋ ਯਕੀਨੀ ਹੋਵੇ ਕਿ ਕਲਾਇੰਟ ਵੱਲੋਂ ਭੇਜਿਆ ਟੋਕਨ ਅਸਲ ਵਿੱਚ ਵੈਧ ਹੈ। ਇੱਥੇ ਸਾਨੂੰ ਇਸਦੀ ਬਣਤਰ ਤੋਂ ਲੈ ਕੇ ਵੈਧਤਾ ਤੱਕ ਕਈ ਜਾਂਚਾਂ ਕਰਨੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ। ਤੁਹਾਨੂੰ ਹੋਰ ਜਾਂਚਾਂ ਵੀ ਜੋੜਨ ਲਈ ਉਤਸ਼ਾਹਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ ਇਹ ਦੇਖਣਾ ਕਿ ਵਰਤੋਂਕਾਰ ਤੁਹਾਡੇ ਸਿਸਟਮ ਵਿੱਚ ਮੌਜੂਦ ਹੈ ਜਾਂ ਨਹੀਂ।
 
-ਟੋਕਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ, ਸਾਨੂੰ ਇਸਨੂੰ ਡਿਕੋਡ ਕਰਨਾ ਪਵੇਗਾ ਤਾਂ ਜੋ ਅਸੀਂ ਇਸਨੂੰ ਪੜ੍ਹ ਸਕੀਏ ਅਤੇ ਫਿਰ ਇਸ ਦੀ ਵੈਧਤਾ ਦੀ ਜਾਂਚ ਕਰੀਏ:
+ਟੋਕਨ ਦੀ ਜਾਂਚ ਕਰਨ ਲਈ, ਸਾਨੂੰ ਇਸਨੂੰ ਡੀਕੋਡ ਕਰਨਾ ਪਵੇਗਾ ਤਾਂ ਜੋ ਇਸਨੂੰ ਪੜ੍ਹ ਸਕੀਏ ਅਤੇ ਫਿਰ ਇਸਦੀ ਵੈਧਤਾ ਦੀ ਜਾਂਚ ਸ਼ੁਰੂ ਕਰੀਏ:
 
 **Python**
 
 ```python
-
-# JWT ਨੂੰ ਡੀਕੋਡ ਅਤੇ ਸਾਬਤ ਕਰੋ
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-ਇਸ ਕੋਡ ਵਿੱਚ, ਅਸੀਂ `jwt.decode` ਨੂੰ ਟੋਕਨ, ਸਿੱਕੇ ਦੀ ਕੁੰਜੀ ਅਤੇ ਚੁਣੇ ਗਏ ਐਲਗੋਰਿਦਮ ਨੂੰ ਇਨਪੁਟ ਵਜੋਂ ਇਸਤੇਮਾਲ ਕਰਕੇ ਕਾਲ ਕਰਦੇ ਹਾਂ। ਧਿਆਨ ਦਿਓ ਕਿ ਅਸੀਂ ਇੱਕ try-catch ਬਣਤਰ ਕਿਵੇਂ ਵਰਤਦੇ ਹਾਂ ਕਿਉਂਕਿ ਇੱਕ ਅਸਫਲ ਵੈਧਤਾ ਨਾਲ ਤਰੁੱਟੀ ਉਠਦੀ ਹੈ।
+ਇਹ `demonstrate` ਫੰਕਸ਼ਨ ਜਨਤਕ ਕੁੰਜੀ ਨਾਲ ਦਸਤਖ਼ਤ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਅਤੇ
+ਸੈੱਟ ਕੀਤੇ ਦਾਅਵਿਆਂ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਜਾਂਚ ਅਸਫਲ ਹੋਣ 'ਤੇ exception ਆਉਂਦੀ ਹੈ।
 
 **TypeScript**
 
-ਇਹੱਥੇ ਸਾਨੂੰ `jwt.verify` ਕਾਲ ਕਰਨ ਦੀ ਲੋੜ ਹੈ ਤਾਂ ਜੋ ਟੋਕਨ ਦਾ ਇੱਕ ਡੀਕੋਡ ਕੀਤਾ ਗਿਆ ਵਰਜ਼ਨ ਮਿਲ ਸਕੇ ਜਿਸਨੂੰ ਅਸੀਂ ਹੋਰ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰ ਸਕੀਏ। ਜੇ ਇਹ ਕਾਲ ਫੇਲ੍ਹ ਹੁੰਦੀ ਹੈ, ਤਾਂ ਇਸਦਾ ਮਤਲਬ ਹੈ ਕਿ ਟੋਕਨ ਦੀ ਸੰਰਚਨਾ ਗਲਤ ਹੈ ਜਾਂ ਇਹ ਹੁਣ ਵੈਧ ਨਹੀਂ ਹੈ।
+ਇੱਥੇ ਸਾਨੂੰ `jwt.verify` ਨੂੰ ਕਾਲ ਕਰਨਾ ਹੈ ਤਾਂ ਜੋ ਟੋਕਨ ਦਾ ਡੀਕੋਡ ਕੀਤਾ ਰੂਪ ਮਿਲੇ, ਜਿਸਦਾ ਅਸੀਂ ਅੱਗੇ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰ ਸਕੀਏ। ਜੇ ਇਹ ਕਾਲ ਅਸਫਲ ਹੋਵੇ, ਤਾਂ ਇਸਦਾ ਮਤਲਬ ਹੈ ਕਿ ਟੋਕਨ ਦੀ ਬਣਤਰ ਗ਼ਲਤ ਹੈ ਜਾਂ ਇਹ ਹੁਣ ਵੈਧ ਨਹੀਂ ਰਿਹਾ। 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-ਸੁਚੇਤਾਵਨੀ: ਜਿਵੇਂ ਪਹਿਲਾਂ ਦੱਸਿਆ ਗਿਆ ਸੀ, ਸਾਨੂੰ ਵਾਧੂ ਜਾਂਚਾਂ ਕਰਨੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ ਤਾਂ ਜੋ ਇਹ ਨਿਸ਼ਚਿਤ ਕਰ ਸਕੀਏ ਕਿ ਇਹ ਟੋਕਨ ਸਾਡੇ ਪ੍ਰਣਾਲੀ ਵਿੱਚ ਕਿਸੇ ਯੂਜ਼ਰ ਨੂੰ ਦਰਸਾਉਂਦਾ ਹੈ ਅਤੇ ਯੂਜ਼ਰ ਕੋਲ ਉਹ ਅਧਿਕਾਰ ਹਨ ਜੋ ਉਹ ਦਾਅਵਾ ਕਰਦਾ ਹੈ।
+ਨੋਟ: ਜਿਵੇਂ ਪਹਿਲਾਂ ਦੱਸਿਆ ਗਿਆ ਹੈ, ਸਾਨੂੰ ਇਹ ਯਕੀਨੀ ਬਣਾਉਣ ਲਈ ਵਾਧੂ ਜਾਂਚਾਂ ਕਰਨੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ ਕਿ ਇਹ ਟੋਕਨ ਸਾਡੇ ਸਿਸਟਮ ਦੇ ਕਿਸੇ ਵਰਤੋਂਕਾਰ ਨੂੰ ਦਰਸਾਉਂਦਾ ਹੈ ਅਤੇ ਉਸ ਵਰਤੋਂਕਾਰ ਕੋਲ ਦਾਅਵੇ ਅਨੁਸਾਰ ਅਧਿਕਾਰ ਹਨ।
 
-ਅਗਲਾ, ਆਓ ਰੋਲ ਆਧਾਰਿਤ ਪਹੁੰਚ ਨਿਯੰਤਰਣ 'ਤੇ ਨਜ਼ਰ ਮਾਰੀਏ, ਜਿਸਨੂੰ RBAC ਵੀ ਕਿਹਾ ਜਾਂਦਾ ਹੈ।
+ਅੱਗੇ, ਆਓ role-based access control, ਜਿਸਨੂੰ RBAC ਵੀ ਕਿਹਾ ਜਾਂਦਾ ਹੈ, ਬਾਰੇ ਜਾਣੀਏ।
 
-## ਰੋਲ ਆਧਾਰਿਤ ਪਹੁੰਚ ਨਿਯੰਤਰਣ ਜੋੜਨਾ
+## role-based access control ਜੋੜਨਾ
 
-ਵਿਚਾਰ ਇਹ ਹੈ ਕਿ ਅਸੀਂ ਵੱਖ-ਵੱਖ ਰੋਲਾਂ ਕੋਲ ਵੱਖ-ਵੱਖ ਅਧਿਕਾਰ ਹਨ ਇਹ ਦਰਸਾਉਣਾ ਚਾਹੁੰਦੇ ਹਾਂ। ਉਦਾਹਰਨ ਲਈ, ਅਸੀਂ ਮੰਨਦੇ ਹਾਂ ਕਿ ਇੱਕ ਐਡਮਿਨ ਸਭ ਕੁਝ ਕਰ ਸਕਦਾ ਹੈ, ਇੱਕ ਆਮ ਯੂਜ਼ਰ ਪੜ੍ਹ ਅਤੇ ਲਿਖ ਸਕਦਾ ਹੈ ਅਤੇ ਇੱਕ ਗੈਸਟ ਸਿਰਫ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਇਸ ਲਈ, ਇੱਥੇ ਕੁਝ ਸੰਭਾਵਿਤ ਅਧਿਕਾਰ ਪੱਧਰ ਹਨ:
+ਵਿਚਾਰ ਇਹ ਹੈ ਕਿ ਵੱਖ-ਵੱਖ ਭੂਮਿਕਾਵਾਂ ਲਈ ਵੱਖ-ਵੱਖ ਇਜਾਜ਼ਤਾਂ ਨਿਰਧਾਰਤ ਕੀਤੀਆਂ ਜਾਣ। ਮਿਸਾਲ ਵਜੋਂ, ਅਸੀਂ ਮੰਨਦੇ ਹਾਂ ਕਿ admin ਸਭ ਕੁਝ ਕਰ ਸਕਦਾ ਹੈ ਅਤੇ ਆਮ ਵਰਤੋਂਕਾਰ ਪੜ੍ਹ ਤੇ/ਲਿਖ ਸਕਦਾ ਹੈ, ਜਦਕਿ ਮਹਿਮਾਨ ਸਿਰਫ਼ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਇਸ ਲਈ, ਇਜਾਜ਼ਤ ਦੇ ਕੁਝ ਸੰਭਾਵੀ ਪੱਧਰ ਇਹ ਹਨ:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-ਆਓ ਵੇਖੀਏ ਕਿ ਅਸੀਂ middleware ਦੇ ਨਾਲ ਇਸ ਤਰ੍ਹਾਂ ਦੇ ਨਿਯੰਤਰਣ ਨੂੰ ਕਿਵੇਂ ਲਾਗੂ ਕਰ ਸਕਦੇ ਹਾਂ। middleware ਨੁੰ ਰੂਟ ਮੁਤਾਬਕ ਅਤੇ ਸਾਰੇ ਰੂਟਾਂ ਲਈ ਜੋੜਿਆ ਜਾ ਸਕਦਾ ਹੈ।
+Roles ਅਤੇ OAuth scopes ਇੱਕੋ ਜਿਹੇ ਨਹੀਂ ਹਨ: ਪਛਾਣ ਸਿਸਟਮ roles ਨੂੰ
+scopes ਨਾਲ ਜੋੜ ਸਕਦਾ ਹੈ, ਪਰ ਹੇਠਾਂ ਦਿੱਤੀਆਂ ਉਦਾਹਰਨਾਂ ਉਸ ਜੋੜ ਨੂੰ ਲਾਗੂ ਕਰਨ ਦੀ ਬਜਾਏ
+scopes ਦੀ ਜਾਂਚ ਕਰਦੀਆਂ ਹਨ। ਹਰ endpoint 'ਤੇ ਲਾਗੂ ਜਾਂਚ ਸਾਰੀਆਂ ਬੇਨਤੀਆਂ 'ਤੇ ਅਸਰ ਕਰਦੀ ਹੈ; ਹੋਰ ਬਾਰੀਕ
+ਅਧਿਕਾਰ ਜਾਂਚ ਹਰ ਵਿਅਕਤੀਗਤ ਕਾਰਵਾਈ ਲਈ ਵੀ ਲਾਗੂ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+ਇਹ [ਪਹਿਲਾਂ ਵਾਲੀ verifier configuration](#-2--implement-a-middleware-for-the-server)
+ਵਰਤਦੀ ਹੈ `required_scopes=["Admin.Write"]` ਪੂਰੇ endpoint ਲਈ। ਇਸ
+setting ਨੂੰ ਵੱਖਰਾ scope ਲਾਜ਼ਮੀ ਕਰਨ ਲਈ ਬਦਲੋ। ਇਹ ਹਰ tool ਲਈ ਵੱਖਰੀ ਇਜਾਜ਼ਤ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੈ।
 
-# ਕੋਡ ਵਿੱਚ ਗੁਪਤ ਜਾਣਕਾਰੀ ਨਾ ਰੱਖੋ, ਇਹ ਸਿਰਫ ਪ੍ਰਦਰਸ਼ਨ ਲਈ ਹੈ। ਇਸਨੂੰ ਕਿਸੇ ਸੁਰੱਖਿਅਤ ਥਾਂ ਤੋਂ ਪੜ੍ਹੋ।
-SECRET_KEY = "your-secret-key" # ਇਸਨੂੰ env ਵੈਰੀਏਬਲ ਵਿੱਚ ਰੱਖੋ।
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Middleware ਜੋੜਨ ਦੇ ਕੁਝ ਵੱਖ-ਵੱਖ ਤਰੀਕੇ ਹਨ, ਜਿਵੇਂ ਹੇਠਾਂ ਦਿਖਾਇਆ ਹੈ:
+Host ਅਤੇ Origin ਦੀ ਜਾਂਚ ਨਾਲ ਸਰਵਰ ਨੂੰ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਚਲਾਓ:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# ਵਿਕਲਪ 1: ਸਟਾਰਲੈੱਟ ਐਪ ਬਣਾਉਂਦੇ ਸਮੇਂ ਮਿਡਲਵੇਅਰ ਸ਼ਾਮਿਲ ਕਰੋ
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# ਵਿਕਲਪ 2: ਸਟਾਰਲੈੱਟ ਐਪ ਬਣਾਉਣ ਤੋਂ ਬਾਅਦ ਮਿਡਲਵੇਅਰ ਸ਼ਾਮਿਲ ਕਰੋ
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# ਵਿਕਲਪ 3: ਹਰ ਰੂਟ ਲਈ ਮਿਡਲਵੇਅਰ ਸ਼ਾਮਿਲ ਕਰੋ
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # ਹੈਂਡਲਰ
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-ਅਸੀਂ `app.use` ਅਤੇ ਇਕ middleware ਵਰਤ ਸਕਦੇ ਹਾਂ ਜੋ ਸਾਰੀਆਂ ਬੇਨਤੀਆਂ ਲਈ ਚਲੇਗਾ।
+ਇਹ Node HTTP handler ਹਰ ਬੇਨਤੀ ਅੱਗੇ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਟੋਕਨ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ।
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. ਚੈੱਕ ਕਰੋ ਕਿ ਕੀ ਅਥਾਰਟੀਜੇਸ਼ਨ ਹੈਡਰ ਭੇਜਿਆ ਗਿਆ ਹੈ
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. ਚੈੱਕ ਕਰੋ ਕਿ ਟੋਕਨ ਵੈਧ ਹੈ ਜਾਂ ਨਹੀਂ
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. ਚੈੱਕ ਕਰੋ ਕਿ ਟੋਕਨ ਵਰਤੋਂਕਾਰ ਸਾਡੇ ਸਿਸਟਮ ਵਿੱਚ ਮੌਜੂਦ ਹੈ
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ ਟੋਕਨ ਕੋਲ ਸਹੀ ਅਧਿਕਾਰ ਹਨ
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-ਕੁਝ ਚੀਜ਼ਾਂ ਹਨ ਜੋ ਅਸੀਂ ਆਪਣੇ middleware ਨੂੰ ਕਰਨ ਦੇ ਸਕਦੇ ਹਾਂ ਅਤੇ ਕਿਵੇਂ middleware ਨੂੰ ਇਹ ਕਾਰਜ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਜੋ ਕਿ ਹਨ:
+ਹੈਂਡਲਰ ਵਰਤਦਾ ਹੈ `verifyToken`, ਫਿਰ ਇੱਕ ਛੋਟੀ ਹਾਰਡਕੋਡ ਕੀਤੀ ਸਿਖਲਾਈ-ਵਰਤੋਂਕਾਰ
+ਸੂਚੀ ਅਤੇ `User.Read` ਸਕੋਪ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ। ਇੱਕ ਅਸਲ ਐਪਲੀਕੇਸ਼ਨ ਨੂੰ ਭਰੋਸੇਯੋਗ ਪਛਾਣ
+ਡਾਟਾ ਅਤੇ ਹਰ ਕਾਰਵਾਈ ਲਈ ਢੁਕਵੇਂ ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ ਨਿਯਮਾਂ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
 
-1. ਜਾਂਚੋ ਕਿ ਅਥਾਰਾਈਜੇਸ਼ਨ ਹੈਡਰ ਮੌਜੂਦ ਹੈ
-2. ਜਾਂਚੋ ਕਿ ਟੋਕਨ ਵੈਧ ਹੈ, ਅਸੀਂ `isValid` ਕਾਲ ਕਰਦੇ ਹਾਂ ਜੋ ਇਕ ਮੇਥਡ ਹੈ ਜੋ ਅਸੀਂ ਲਿਖਿਆ ਹੈ ਜੋ JWT ਟੋਕਨ ਦੀ ਇੰਟੀਗ੍ਰਿਟੀ ਅਤੇ ਵੈਧਤਾ ਜਾਂਚਦਾ ਹੈ।
-3. ਜਾਂਚੋ ਕਿ ਯੂਜ਼ਰ ਸਾਡੇ ਪ੍ਰਣਾਲੀ ਵਿੱਚ ਮੌਜੂਦ ਹੈ, ਇਸਨੂੰ ਸਾਨੂੰ ਜਾਂਚਣਾ ਚਾਹੀਦਾ ਹੈ।
-
-   ```typescript
-    // ਡੀਬੀ ਵਿੱਚ ਯੂਜ਼ਰ
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // ਟੂਡੂ, ਜਾਂਚ ਕਰੋ ਕਿ ਯੂਜ਼ਰ ਡੀਬੀ ਵਿੱਚ ਮੌਜੂਦ ਹੈ ਕਿ ਨਹੀਂ
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-ਉਪਰ, ਅਸੀਂ ਇਕ ਬਹੁਤ ਸਾਦਾ `users` ਸੂਚੀ ਬਣਾਈ ਹੈ, ਜੋ ਕਿ ਜ਼ਾਹਿਰ ਹੈ ਬੇਸ ਡੇਟਾਬੇਸ ਵਿੱਚ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।
-
-4. ਇਤਨਾ ਹੀ ਨਹੀਂ, ਸਾਨੂੰ ਇਹ ਵੀ ਜਾਂਚਣਾ ਚਾਹੀਦਾ ਹੈ ਕਿ ਟੋਕਨ ਕੋਲ ਸਹੀ ਅਧਿਕਾਰ ਹਨ।
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-ਇਸ middleware ਦੇ ਕੋਡ ਵਿੱਚ, ਅਸੀਂ ਜਾਂਚਦੇ ਹਾਂ ਕਿ ਟੋਕਨ ਵਿੱਚ User.Read ਅਧਿਕਾਰ ਹੈ, ਨਹੀਂ ਤਾਂ ਅਸੀਂ 403 ਤਰੁੱਟੀ ਭੇਜਦੇ ਹਾਂ। ਹੇਠਾਂ `hasScopes` ਸਹਾਇਕ ਮੇਥਡ ਹੈ।
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+ਕਲਾਇੰਟ ਆਪਣਾ ਬਣਾਇਆ ਹੋਇਆ JWT ਸਥਾਨਕ ਹੈਂਡਲਰ ਨੂੰ ਭੇਜਦਾ ਹੈ:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-ਹੁਣ ਤੁਸੀਂ ਵੇਖ ਚੁੱਕੇ ਹੋ ਕਿ middleware ਕਿਵੇਂ ਪ੍ਰਮਾਣੀਕਰਨ ਅਤੇ ਅਥਾਰਾਈਜੇਸ਼ਨ ਲਈ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ, ਪਰ MCP ਬਾਰੇ ਕੀ? ਕੀ ਇਹ ਸਾਡੇ ਅਥਾਰਟੀਕਰਨ ਦੇ ਤਰੀਕੇ ਨੂੰ ਬਦਲਦਾ ਹੈ? ਆਓ ਅਗਲੇ ਹਿੱਸੇ ਵਿੱਚ ਜਾਣਦੇ ਹਾਂ।
+ਅੱਗੇ, ਕਿਸੇ ਖ਼ਾਸ MCP ਟੂਲ ਲਈ ਅਧਿਕਾਰ ਦੀ ਜਾਂਚ ਕਰੋ।
 
-### -3- MCP ਵਿੱਚ RBAC ਜੋੜਨਾ
+### -3- MCP ਵਿੱਚ RBAC ਜੋੜੋ
 
-ਤੁਸੀਂ ਹੁਣ ਤੱਕ ਦੇਖਿਆ ਕਿ ਤੁਸੀਂ middleware ਰਾਹੀਂ RBAC ਜੋੜ ਸਕਦੇ ਹੋ, ਪਰ MCP ਲਈ ਕੋਈ ਆਸਾਨ ਤਰੀਕਾ ਨਹੀਂ ਹੈ ਕਿ MCP ਦੀ ਹਰ ਖਾਸ ਸਹੂਲਤ ਲਈ RBAC ਜੋੜੀਏ, ਤਾਂ ਫਿਰ ਅਸੀਂ ਕੀ ਕਰਦੇ ਹਾਂ? ਅਸੀਂ ਸਿਰਫ ਐਸਾ ਕੋਡ ਜੋੜਦੇ ਹਾਂ ਜੋ ਇਸ ਮਾਮਲੇ ਵਿੱਚ ਜਾਂਚਦਾ ਹੈ ਕਿ ਕਲਾਇੰਟ ਕੋਲ ਕਿਸੇ ਖਾਸ ਟੂਲ ਨੂੰ ਕਾਲ ਕਰਨ ਦੇ ਅਧਿਕਾਰ ਹਨ ਜਾਂ ਨਹੀਂ:
+ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ ਟੂਲ, ਸਰੋਤ ਜਾਂ ਪ੍ਰੌਂਪਟ ਮੁਤਾਬਕ ਵੀ ਵੱਖਰਾ ਹੋ ਸਕਦਾ ਹੈ। ਇਹ
+ਉਦਾਹਰਨ ਸਿੱਧੇ ਭੂਮਿਕਾ ਦੀ ਜਾਂਚ ਕਰਨ ਦੀ ਬਜਾਏ ਟੋਕਨ ਦੇ ਸਕੋਪ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ। ਭੂਮਿਕਾ-ਅਧਾਰਿਤ
+ਸਿਸਟਮ ਲਈ ਭੂਮਿਕਾਵਾਂ ਤੋਂ ਅਨੁਮਤੀਆਂ ਤੱਕ ਭਰੋਸੇਯੋਗ ਮੈਪਿੰਗ ਦੀ ਵੀ ਲੋੜ ਹੋਵੇਗੀ। Python SDK
+ਇੱਕ ਟੂਲ ਹੈਂਡਲਰ ਵਿੱਚ ਪ੍ਰਮਾਣਿਤ ਐਕਸੈਸ ਟੋਕਨ ਉਪਲਬਧ ਕਰਵਾਉਂਦਾ ਹੈ:
 
-per feature RBAC ਹਾਸਲ ਕਰਨ ਦੇ ਕੁਝ ਚੋਣਾਂ ਹਨ, ਇੱਥੇ ਕੁਝ ਹਨ:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- ਹਰੇਕ ਟੂਲ, ਸਰੋਤ, ਪ੍ਰੌਮਪਟ ਲਈ ਜਾਂਚ ਸ਼ਾਮਿਲ ਕਰੋ ਜਿੱਥੇ ਤੁਹਾਨੂੰ ਅਧਿਕਾਰ ਪੱਧਰ ਦੀ ਜਾਂਚ ਕਰਨ ਦੀ ਲੋੜ ਹੈ।
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # ਗ੍ਰਾਹਕ ਅਧਿਕਾਰ ਪ੍ਰਮਾਣੀਕਰਨ ਵਿਚ ਅਸਫਲ, ਅਧਿਕਾਰ ਤ્રੁੱਟੀ ਉਠਾਓ
-   ```
+ਉੱਪਰ ਦਿੱਤਾ TypeScript ਹੈਂਡਲਰ ਜਾਂਚਦਾ ਹੈ `User.Read` ਪੂਰੇ ਐਂਡਪੌਇੰਟ ਲਈ; ਇਹ
+ਹਰ ਟੂਲ ਲਈ ਵੱਖਰਾ ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ ਲਾਗੂ ਨਹੀਂ ਕਰਦਾ। ਕੋਈ ਵੀ ਵਿਸ਼ੇਸ਼ ਅਧਿਕਾਰ ਵਾਲੀ ਕਾਰਵਾਈ
+ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ, ਸਿਰਫ਼ ਉਸ ਐਂਡਪੌਇੰਟ ਦੀ
+ਜਾਂਚ 'ਤੇ ਨਿਰਭਰ ਕਰਨ ਦੀ ਬਜਾਏ, ਬੇਨਤੀ-ਵਿਸ਼ੇਸ਼ ਜਾਂਚ ਸ਼ਾਮਲ ਕਰੋ।
 
-   **typescript**
+### ਸੰਖੇਪ ਵਿੱਚ
 
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // ਕਰਨਾ ਹੈ, productService ਅਤੇ remote entry ਨੂੰ id ਭੇਜੋ
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
+ਹੇਠਾਂ ਦਿੱਤੇ ਅਭਿਆਸਾਂ ਵਿੱਚ ਪ੍ਰਮਾਣੀਕਰਨ ਅਤੇ ਸਕੋਪ ਜਾਂਚਾਂ ਲਾਗੂ ਕਰਕੇ ਦੇਖੋ।
 
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
+## ਅਭਿਆਸ 1: ਬੇਅਰਰ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ MCP ਸਰਵਰ ਅਤੇ ਕਲਾਇੰਟ ਬਣਾਓ
 
+ਇੱਥੇ ਤੁਸੀਂ ਹੈਡਰਾਂ ਰਾਹੀਂ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਭੇਜਣ ਬਾਰੇ ਸਿੱਖੀ ਗੱਲ ਨੂੰ ਅਮਲ ਵਿੱਚ ਲਿਆਓਗੇ।
 
-- ਅਗੇਚੜ੍ਹ ਕੇ ਸਰਵਰ ਦੇ ਤਰੀਕੇ ਅਤੇ ਬੇਨਤੀ ਹੈਂਡਲਰਾਂ ਦੀ ਵਰਤੋਂ ਕਰੋ ਤਾਂ ਜੋ ਤੁਸੀਂ ਜਿੱਥੇ ਜਾਂਚ ਕਰਨੀ ਹੈ ਘੱਟ ਤੋਂ ਘੱਟ ਕਰੋ।
+## ਹੱਲ 1
 
-   **Python**
+[ਹੱਲ 1](./code/README.md)
 
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
+## ਅਭਿਆਸ 2: JWT ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਅਭਿਆਸ 1 ਦੇ ਹੱਲ ਨੂੰ ਅੱਪਗ੍ਰੇਡ ਕਰੋ
 
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: ਉਪਭੋਗਤਾ ਕੋਲ ਮੌਜੂਦ ਅਧਿਕਾਰਾਂ ਦੀ ਸੂਚੀ
-      # required_permissions: ਸੰਦ ਲਈ ਲੋੜੀਂਦੇ ਅਧਿਕਾਰਾਂ ਦੀ ਸੂਚੀ
-      return any(perm in user_permissions for perm in required_permissions)
+ਪਹਿਲਾ ਹੱਲ ਲਓ, ਪਰ ਇਸ ਵਾਰ ਆਓ ਇਸਨੂੰ ਹੋਰ ਬਿਹਤਰ ਬਣਾਈਏ। 
 
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # ਧਾਰਲਾ ਹੈ ਕਿ request.user.permissions ਉਪਭੋਗਤਾ ਲਈ ਅਧਿਕਾਰਾਂ ਦੀ ਸੂਚੀ ਹੈ
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # ਗਲਤੀ ਉਠਾਓ "ਤੁਹਾਡੇ ਕੋਲ ਸੰਦ {name} ਨੂੰ ਕਾਲ ਕਰਨ ਦਾ ਅਧਿਕਾਰ ਨਹੀਂ ਹੈ"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # ਚਲਦੇ ਰਹੋ ਅਤੇ ਸੰਦ ਨੂੰ ਕਾਲ ਕਰੋ
-     # ...
-   ```   
-   
+ਸਥਾਨਕ, ਨਿਸ਼ਚਿਤ ਬੇਅਰਰ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਦੀ ਥਾਂ JWT ਅਭਿਆਸ ਵਰਤੋ।
 
-   **TypeScript**
+## ਹੱਲ 2
 
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // ਜੇ ਯੂਜ਼ਰ ਕੋਲ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਲੋੜੀਂਦਾ ਅਨੁਮਤੀ ਹੈ ਤਾਂ ਸੱਚੇ ਨੂੰ ਵਾਪਸ ਕਰੋ
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // ਜਾਰੀ ਰੱਖੋ..
-   });
-   ```
+[ਹੱਲ 2](./solution/README.md)
 
-   ਧਿਆਨ ਦਿਓ, ਤੁਹਾਨੂੰ ਯਕੀਨੀ ਬਣਾਉਣਾ ਚਾਹੀਦਾ ਹੈ ਕਿ ਤੁਹਾਡਾ middleware ਡੀਕੋਡ ਕੀਤਾ ਟੋਕਨ ਬੇਨਤੀ ਦੇ user ਪ੍ਰਾਪਰਟੀ ਵਿੱਚ ਸੌਂਪਦਾ ਹੈ ਤਾਂ ਜੋ ਉਪਰੋਕਤ ਕੋਡ ਸਧਾਰਨ ਬਣਿਆ ਜਾ ਸਕੇ।
+## ਚੁਣੌਤੀ
 
-### ਸਮਾਪਤੀ
+“MCP ਵਿੱਚ RBAC ਜੋੜੋ” ਵਿੱਚ ਦਿੱਤੀਆਂ ਜਾਂਚਾਂ ਵਾਂਗ ਹਰ ਟੂਲ ਲਈ ਸਕੋਪ ਜਾਂਚਾਂ ਸ਼ਾਮਲ ਕਰੋ। ਭੂਮਿਕਾ-ਅਧਾਰਿਤ
+ਪਹੁੰਚ ਨਿਯੰਤਰਣ ਲਈ, ਭੂਮਿਕਾ ਤੋਂ ਅਨੁਮਤੀ ਤੱਕ ਭਰੋਸੇਯੋਗ ਮੈਪਿੰਗ ਵੀ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ ਅਤੇ ਲਾਗੂ ਕਰੋ।
 
-ਹੁਣ ਜਦੋਂ ਕਿ ਅਸੀਂ ਆਮ ਤੌਰ 'ਤੇ ਅਤੇ ਖਾਸ MCP ਲਈ RBAC ਵਧਾਉਣ ਬਾਰੇ ਗੱਲ ਕੀਤੀ ਹੈ, ਹੁਣ ਸਮਾਂ ਹੈ ਕਿ ਤੁਹਾਡੇ ਆਪਣੇ ਆਪ ਸੁਰੱਖਿਆ ਲਾਗੂ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਤਾਂ ਜੋ ਤੁਸੀਂ ਤੁਹਾਨੂੰ ਦਿੱਤੇ ਗਏ ਸੰਕਲਪਾਂ ਨੂੰ ਸਮਝ ਚੁੱਕੇ ਹੋਵੋ।
+## ਸਾਰ
 
-## ਅਸਾਈਨਮੈਂਟ 1: ਬੁਨਿਆਦੀ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਵਰਤੋਂ ਕਰਕੇ mcp ਸਰਵਰ ਅਤੇ mcp ਕਲਾਇੰਟ ਬਣਾਓ
+ਇਹ ਪਾਠ ਪ੍ਰਮਾਣੀਕਰਨ, ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ, JSON Web Tokens (JWTs),
+ਅਤੇ ਭੂਮਿਕਾ-ਅਧਾਰਿਤ ਪਹੁੰਚ ਨਿਯੰਤਰਣ (RBAC)ਦੀ ਜਾਣ-ਪਛਾਣ ਕਰਵਾਉਂਦਾ ਹੈ। ਸਥਾਨਕ ਉਦਾਹਰਨਾਂ ਸਿਖਲਾਈ ਦੇ ਸਾਧਨ ਹਨ,
+ਉਤਪਾਦਨ-ਪੱਧਰ ਦੇ ਪਛਾਣ ਅਤੇ ਅਧਿਕਾਰ-ਨਿਯੰਤਰਣਾਂ ਦਾ ਬਦਲ ਨਹੀਂ।
 
-ਇੱਥੇ ਤੁਸੀਂ ਸਿੱਖਿਆ ਹੈ ਕਿ ਕਿਵੇਂ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲਸ ਨੂੰ ਹੈਡਰਾਂ ਰਾਹੀਂ ਭੇਜਣਾ ਹੈ।
+ਅਸੀਂ ਕਸਟਮ JWTs ਨਾਲ ਇੱਕ ਮਜ਼ਬੂਤ ਬੁਨਿਆਦ ਬਣਾਈ ਹੈ, ਪਰ ਜਿਵੇਂ-ਜਿਵੇਂ ਸਾਡਾ ਪੈਮਾਨਾ ਵਧਦਾ ਹੈ, ਅਸੀਂ ਮਿਆਰ-ਅਧਾਰਿਤ ਪਛਾਣ ਮਾਡਲ ਵੱਲ ਵਧ ਰਹੇ ਹਾਂ। Entra ਜਾਂ Keycloak ਵਰਗਾ IdP ਅਪਣਾਉਣ ਨਾਲ ਅਸੀਂ ਟੋਕਨ ਜਾਰੀ ਕਰਨ, ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਅਤੇ ਜੀਵਨ-ਚੱਕਰ ਦੇ ਪ੍ਰਬੰਧਨ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ ਇੱਕ ਭਰੋਸੇਯੋਗ ਪਲੇਟਫਾਰਮ ਨੂੰ ਸੌਂਪ ਸਕਦੇ ਹਾਂ—ਜਿਸ ਨਾਲ ਅਸੀਂ ਐਪ ਦੇ ਤਰਕ ਅਤੇ ਵਰਤੋਂਕਾਰ ਅਨੁਭਵ 'ਤੇ ਧਿਆਨ ਦੇ ਸਕਦੇ ਹਾਂ।
 
-## ਸਲੂਸ਼ਨ 1
+ਇਸ ਲਈ, ਸਾਡੇ ਕੋਲ ਇੱਕ ਹੋਰ [Entra ਬਾਰੇ ਉੱਨਤ ਅਧਿਆਇ ਹੈ](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-[Solution 1](./code/basic/README.md)
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
 
-## ਅਸਾਈਨਮੈਂਟ 2: ਅਸਾਈਨਮੈਂਟ 1 ਤੋਂ ਸਲੂਸ਼ਨ ਨੂੰ JWT ਦੀ ਵਰਤੋਂ ਨਾਲ ਅੱਪਗਰੇਡ ਕਰੋ
+1. ਪ੍ਰਮਾਣੀਕਰਨ ਅਤੇ ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ ਵਿੱਚ ਕੀ ਫ਼ਰਕ ਹੈ?
+2. ਕੀ ਟੋਕਨ ਹੋਣ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਕਾਲਰ ਹਰ ਟੂਲ ਵਰਤ ਸਕਦਾ ਹੈ?
 
-ਪਹਿਲਾ ਸਲੂਸ਼ਨ ਲਓ ਪਰ ਇਸ ਵਾਰ, ਆਓ ਇਸਨੂੰ ਸੁਧਾਰ ਕਰੀਏ।
+ਪ੍ਰਮਾਣੀਕਰਨ ਇਹ ਸਥਾਪਿਤ ਕਰਦਾ ਹੈ ਕਿ ਕਾਲਰ ਕੌਣ ਹੈ। ਅਧਿਕਾਰ-ਨਿਰਧਾਰਣ ਫ਼ੈਸਲਾ ਕਰਦਾ ਹੈ ਕਿ
+ਉਹ ਕਾਲਰ ਕੀ ਕਰ ਸਕਦਾ ਹੈ। ਹਰ ਟੂਲ ਲਈ ਅਧਿਕਾਰ ਦੀ ਜਾਂਚ ਕਰੋ; ਸਿਰਫ਼ ਟੋਕਨ ਹੋਣ ਨਾਲ
+ਹਰ ਕਾਰਵਾਈ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਮਿਲਦੀ।
 
-ਬੇਸਿਕ ਆਥ ਦੀ ਬਜਾਏ, ਆਓ JWT ਦੀ ਵਰਤੋਂ ਕਰੀਏ।
+## ਅੱਗੇ ਕੀ ਹੈ
 
-## ਸਲੂਸ਼ਨ 2
-
-[Solution 2](./solution/jwt-solution/README.md)
-
-## ਚੈਲੈਂਜ
-
-ਸੈਕਸ਼ਨ "Add RBAC to MCP" ਵਿੱਚ ਦਿੱਤੀ ਗਈ per tool RBAC ਜੋੜੋ।
-
-## ਸਮਾਰੀ
-
-ਉਮੀਦ ਹੈ ਕਿ ਤੁਸੀਂ ਇਸ ਅਧਿਆਇ ਵਿੱਚ ਬਹੁਤ ਕੁਝ ਸਿੱਖਿਆ, ਕੋਈ ਸੁਰੱਖਿਆ ਨਾ ਹੋਣ ਤੋਂ ਲੈ ਕੇ ਬੇਸਿਕ ਸੁਰੱਖਿਆ ਤੱਕ, JWT ਤੱਕ ਅਤੇ ਇਸਨੂੰ MCP ਵਿੱਚ ਕਿਵੇਂ ਜੋੜਿਆ ਜਾ ਸਕਦਾ ਹੈ।
-
-ਅਸੀਂ ਕਸਟਮ JWTs ਨਾਲ ਇੱਕ ਮਜ਼ਬੂਤ ਬੁਨਿਆਦ ਤਿਆਰ ਕੀਤੀ ਹੈ, ਪਰ ਜਿਵੇਂ-ਜਿਵੇਂ ਅਸੀਂ ਵਧ ਰਹੇ ਹਾਂ, ਅਸੀਂ ਇੱਕ ਮਾਨਕੀਕਰਨ ਅਧਾਰਿਤ ਪਹਿਚਾਨ ਮਾਡਲ ਵੱਲ ਵਧ ਰਹੇ ਹਾਂ। ਐਨਟਰਾ ਜਾਂ ਕੀਕਲੋਕ ਵਰਗਾ IdP ਅਪਣਾਉਣ ਨਾਲ ਅਸੀਂ ਟੋਕਨ ਜਾਰੀ ਕਰਨ, ਜਾਂਚ ਕਰਨ, ਅਤੇ ਲਾਈਫਸਾਈਕਲ ਪ੍ਰਬੰਧਨ ਨੂੰ ਇੱਕ ਭਰੋਸੇਯੋਗ ਪਲੇਟਫਾਰਮ ਨੂੰ ਸੰਪੂਰਨ ਕਰ ਸਕਦੇ ਹਾਂ — ਜਿਸ ਨਾਲ ਅਸੀਂ ਐਪ ਲਾਜਿਕ ਅਤੇ ਯੂਜ਼ਰ ਅਨੁਭਵ 'ਤੇ ਧਿਆਨ ਕੇਂਦਰਿਤ ਕਰ ਸਕਦੇ ਹਾਂ।
-
-ਇਸ ਲਈ, ਸਾਡੇ ਕੋਲ ਐਨਟਰਾ 'ਤੇ ਇੱਕ ਹੋਰ [ਅਗਵਾ ਅਧਿਆਇ ਹੈ](../../05-AdvancedTopics/mcp-security-entra/README.md)
-
-## ਅਗਾਂਹ ਕੀ ਹੈ
-
-- ਅਗਲਾ: [MCP ਹੋਸਟ ਸੈਟਅੱਪ ਕਰਨਾ](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- ਅਗਲਾ: [MCP ਲਈ OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  ਇਸ ਤੋਂ ਬਾਅਦ [Microsoft Entra ਸੁਰੱਖਿਆ](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- ਵਿਕਲਪਿਕ: [ਹੋਰ MCP ਹੋਸਟ ਸੈਟ ਅੱਪ ਕਰੋ](../12-mcp-hosts/README.md).
 
 ---
 

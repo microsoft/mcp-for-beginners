@@ -1,178 +1,216 @@
 # Vytvoření klienta s LLM
 
-> [!NOTE]
-> Příklady klientů v Javě se připojují prostřednictvím staršího transportu HTTP+SSE a
-> cílí na API SDK MCP `2025-11-25`. Pro nové vzdálené klienty použijte SDK kompatibilní s `2026-07-28` a
-> Streamable HTTP.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dosud jste viděli, jak vytvořit server a klienta. Klient mohl explicitně volat server pro zobrazení jeho nástrojů, zdrojů a promptů. To však není příliš praktický přístup. Vaši uživatelé žijí v agentní éře a očekávají, že budou používat prompty a komunikovat s LLM. Nezajímá je, jestli používáte MCP k ukládání vašich schopností; jednoduše očekávají interakci pomocí přirozeného jazyka. Jak to tedy vyřešíme? Řešením je přidat LLM ke klientovi.
+**Úroveň:** Začátečník. **Odhadovaná doba:** 45–90 minut bez započtení nastavení
+a zřízení služeb. **Předpoklad:** [Vytvoření klienta](../02-client/README.md).
+Některé příklady vyžadují externí modelovou službu a přihlašovací údaje.
+
+**Postup:** [Předchozí: Vytvoření klienta](../02-client/README.md) |
+[Další: VS Code](../04-vscode/README.md).
+
+> [!NOTE]
+> Příklady klienta v Javě se připojují pomocí Streamable HTTP na adrese
+> `http://127.0.0.1:8080/mcp`. Kalkulačkový server v Javě vyjednává MCP
+> `2026-07-28` pomocí moderního zjišťování bez záložního použití staršího mechanismu.
+
+Dosud jste vytvořili server a klienta, který jej přímo volá. V této
+lekci přidáte do klienta velký jazykový model (LLM) . Model dokáže
+interpretovat požadavek v přirozeném jazyce a navrhnout nástroj MCP; klient
+poté odešle volání tohoto nástroje serveru. Před povolením operací
+s vedlejšími účinky volání nástrojů zkontrolujte. Řešení v jazycích Python, TypeScript, .NET, Java a Rust
+žádají o schválení. Pro toto cvičení používejte pouze důvěryhodné, nedestruktivní nástroje.
+Níže uvedené výukové ukázky tyto kontroly schválení neobsahují všechny; použijte
+odkazovaná úplná řešení, místo abyste kopírovali nechráněnou ukázku.
+Prompty, definice nástrojů a v některých příkladech i výsledky nástrojů se odesílají
+poskytovateli modelu. Nepoužívejte citlivá data a ověřte si jeho podmínky a ceny.
 
 ## Přehled
 
-V této lekci se zaměříme na přidání LLM do vašeho klienta a ukážeme, jak to poskytuje mnohem lepší uživatelský zážitek.
+Naučíte se, jak klient nabízí modelu nástroje serveru a zpracovává navržené
+volání nástroje.
 
-## Cíle učení
+## Cíle výuky
 
-Na konci této lekce budete schopni:
+Na konci této lekce budete umět:
 
 - Vytvořit klienta s LLM.
-- Bezproblémově komunikovat se serverem MCP pomocí LLM.
-- Poskytnout lepší uživatelský zážitek na straně klienta.
+- Plynule komunikovat se serverem MCP pomocí LLM.
+- Zajistit lepší uživatelský zážitek na straně klienta.
 
-## Přístup
+## Postup
 
-Pojďme zkusit pochopit přístup, který musíme zvolit. Přidání LLM zní jednoduše, ale opravdu to tak uděláme?
+Klient bude se serverem komunikovat takto:
 
-Zde je, jak bude klient komunikovat se serverem:
-
-1. Navázat spojení se serverem.
-
-1. Vypsat schopnosti, prompty, zdroje a nástroje a uložit jejich schéma.
-
-1. Přidat LLM a předat uložené schopnosti a jejich schéma ve formátu, kterému LLM rozumí.
-
-1. Zpracovat uživatelský prompt tím, že ho předáme LLM spolu s nástroji, které klient uvedl.
-
-Skvěle, nyní chápeme, jak to můžeme udělat na vysoké úrovni, pojďme to vyzkoušet v níže uvedeném cvičení.
+1. Připojí se k serveru a vypíše jeho nástroje a jejich vstupní schémata.
+1. Odešle modelu požadavek uživatele a definice nástrojů.
+1. Pokud model navrhne volání nástroje, odešle toto volání serveru.
+1. Prozkoumá výsledek vrácený serverem.
 
 ## Cvičení: Vytvoření klienta s LLM
 
-V tomto cvičení se naučíme přidat LLM do našeho klienta.
+V tomto cvičení se naučíme přidat do klienta LLM.
+Vyberte si jeden jazyk a postupujte podle odkazovaného průvodce řešením, který popisuje závislosti,
+příkazy, očekávané chování a řešení problémů. Ukázky ilustrují
+jednotlivé kroky; ne všechny jsou samostatnými programy.
 
-### Autentizace pomocí GitHub osobního přístupového tokenu
+### Nastavení poskytovatele modelu
 
-Vytvoření GitHub tokenu je jednoduchý proces. Zde je, jak to můžete udělat:
+Příklady v TypeScriptu, .NET a Rustu používají Microsoft Foundry.
+[Příklad v Pythonu](./solution/python/README.md) používá poskytovatele kompatibilního s OpenAI
+a níže uvedený příklad v Javě používá MiniMax. Nastavte pouze
+poskytovatele potřebného pro vámi zvolený jazyk.
 
-- Přejděte do GitHub Nastavení – Klikněte na svůj profilový obrázek v pravém horním rohu a vyberte Nastavení.
-- Přejděte do Nastavení vývojáře – Přejděte dolů a klikněte na Nastavení vývojáře.
-- Vyberte Osobní přístupové tokeny – Klikněte na Detailní tokeny a poté Generovat nový token.
-- Nastavte svůj token – Přidejte poznámku pro referenci, nastavte datum vypršení platnosti a vyberte potřebná oprávnění (scope). V tomto případě nezapomeňte přidat oprávnění Models.
-- Vygenerujte a zkopírujte token – Klikněte na Generovat token a ujistěte se, že jej hned zkopírujete, protože jej již znovu neuvidíte.
+Pro TypeScript, .NET nebo Rust vytvořte prostředek Microsoft Foundry,
+nasaďte aktivní model, například `gpt-5.1`, a nastavte tyto proměnné prostředí:
+
+```bash
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
+```
+
+Ve voláních API použijte název nasazení. Ten se může lišit od názvu
+samotného modelu. Před výběrem modelu si prostudujte
+[harmonogram vyřazování modelů Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+.
+
+GitHub Models byl vyřazen 30. července 2026.
 
 ### -1- Připojení k serveru
 
-Nejprve vytvoříme našeho klienta:
+Nejprve vytvořme klienta:
 
 #### TypeScript
 
+Použijte [spustitelné řešení v TypeScriptu](solution/typescript/README.md) s Node.js 26.14.0. Používá `@modelcontextprotocol/client@2.4.0` a má pevně nastavené moderní zjišťování:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import OpenAI from "openai";
-import { z } from "zod"; // Importujte zod pro validaci schématu
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-class MCPClient {
-    private openai: OpenAI;
-    private client: Client;
-    constructor(){
-        this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", 
-            apiKey: process.env.GITHUB_TOKEN,
-        });
-
-        this.client = new Client(
-            {
-                name: "example-client",
-                version: "1.0.0"
-            },
-            {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
-            }
-            );    
-    }
-}
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+await client.connect(new StdioClientTransport({ command: process.execPath, args: ["build/index.js"] }));
 ```
-
-V předchozím kódu jsme:
-
-- Naimportovali potřebné knihovny
-- Vytvořili třídu se dvěma členy, `client` a `openai`, které nám pomohou spravovat klienta a komunikovat s LLM.
-- Nakonfigurovali naši instanci LLM tak, aby používala GitHub Models nastavením `baseUrl` na inference API.
 
 #### Python
 
+Použijte [průvodce řešením v Pythonu](./solution/python/README.md) k instalaci
+závislostí, nastavení poskytovatele a spuštění úplného klienta.
+
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Vytvořit parametry serveru pro stdio připojení
-server_params = StdioServerParameters(
-    command="mcp",  # Spustitelný soubor
-    args=["run", "server.py"],  # Volitelné argumenty příkazového řádku
-    env=None,  # Volitelné proměnné prostředí
-)
-
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inicializovat připojení
-            await session.initialize()
-
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
-
+    asyncio.run(main())
 ```
 
 V předchozím kódu jsme:
 
-- Naimportovali potřebné knihovny pro MCP
+- Importovali potřebné knihovny pro MCP
 - Vytvořili klienta
 
 #### .NET
 
+Podle [průvodce řešením v .NET](./solution/dotnet/README.md) sestavte
+server a klienta před spuštěním příkladu.
+
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
 using System.Text.Json;
+
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
+{
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 #### Java
 
-Nejprve budete muset přidat závislosti LangChain4j do svého souboru `pom.xml`. Přidejte tyto závislosti pro povolení integrace MCP a OpenAI-kompatibilního MiniMax API:
+Spusťte kalkulačkový server podle pokynů v
+[průvodci řešením v Javě](./solution/java/README.md).
+
+Nejprve je třeba přidat závislosti LangChain4j do souboru `pom.xml` . Přidejte tyto závislosti, abyste umožnili integraci MCP a použití API MiniMax kompatibilního s OpenAI:
 
 ```xml
 <properties>
-    <langchain4j.version>1.0.0-beta3</langchain4j.version>
+    <java.version>25</java.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 </properties>
 
+<!-- The LangChain4j BOM pins every LangChain4j module to the matching release -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <dependencies>
-    <!-- LangChain4j MCP Integration -->
+    <!-- LangChain4j MCP Integration (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-mcp</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
-    <!-- OpenAI Official API Client -->
+
+    <!-- OpenAI Official API Client (the BOM selects the matching version) -->
     <dependency>
         <groupId>dev.langchain4j</groupId>
         <artifactId>langchain4j-open-ai-official</artifactId>
-        <version>${langchain4j.version}</version>
     </dependency>
-    
+
     <!-- Spring Boot Starter (optional, for production apps) -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -181,32 +219,34 @@ Nejprve budete muset přidat závislosti LangChain4j do svého souboru `pom.xml`
 </dependencies>
 ```
 
-Nastavte svůj MiniMax API klíč a případně i endpoint a model.
-`MINIMAX_MODEL_ID` podporuje `MiniMax-M3` a `MiniMax-M2.7`. Pokud
-`OPENAI_BASE_URL` není nastaven, `MINIMAX_REGION` podporuje `global_en` a `cn_zh`.
+Nastavte svůj API klíč MiniMax a volitelně také koncový bod a model.
+Výchozím modelem je `MiniMax-M3.1-Flash`; pro druhý `MiniMax-M3` aktuální model použijte
+. Explicitně zadané starší nebo vlastní hodnoty `MINIMAX_MODEL_ID` se předávají
+beze změny; dostupnost závisí na vašem koncovém bodu. Pokud `OPENAI_BASE_URL`
+není nastaveno, `MINIMAX_REGION` podporuje `global_en` a `cn_zh`.
 
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-Pro výběr endpointu podle regionu místo toho vynechte `OPENAI_BASE_URL`:
+Chcete-li místo toho vybrat koncový bod podle regionu, vynechte `OPENAI_BASE_URL`:
 
 ```bash
 unset OPENAI_BASE_URL
 export MINIMAX_REGION=cn_zh
 ```
 
-Pak vytvořte svou Java klientskou třídu:
+Poté vytvořte třídu klienta v Javě:
 
 ```java
 import dev.langchain4j.mcp.McpToolProvider;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolProvider;
@@ -214,36 +254,34 @@ import dev.langchain4j.service.tool.ToolProvider;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 
 public class LangChain4jClient {
 
     private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
+    private static final String DEFAULT_MODEL_ID = "MiniMax-M3.1-Flash";
     private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
             "global_en", "https://api.minimax.io/v1",
             "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
 
     public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
+        ChatModel model = OpenAiOfficialChatModel.builder()
                 .baseUrl(resolveBaseUrl())
                 .apiKey(requireEnv("OPENAI_API_KEY"))
                 .timeout(Duration.ofSeconds(60))
                 .modelName(resolveModelName())
                 .build();
 
-        // Vytvořit MCP transport pro připojení k serveru
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
+        // Create MCP transport for connecting to server
+        McpTransport transport = StreamableHttpMcpTransport.builder()
+                .url("http://127.0.0.1:8080/mcp")
                 .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
                 .build();
 
-        // Vytvořit MCP klienta
+        // Create MCP client
         McpClient mcpClient = new DefaultMcpClient.Builder()
+                .protocolVersion("2026-07-28")
+                .subscribeToToolListChanges(false)
                 .transport(transport)
                 .build();
     }
@@ -272,10 +310,7 @@ public class LangChain4jClient {
         if (modelId == null || modelId.isBlank()) {
             return DEFAULT_MODEL_ID;
         }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
+        // Preserve explicit legacy and custom model IDs.
         return modelId;
     }
 
@@ -291,37 +326,29 @@ public class LangChain4jClient {
 
 V předchozím kódu jsme:
 
-- **Přidali závislosti LangChain4j**: Požadované pro integraci MCP a OpenAI-kompatibilní MiniMax API
-- **Naimportovali knihovny LangChain4j**: Pro integraci MCP a funkčnost chatovacích modelů OpenAI
-- **Vytvořili `ChatLanguageModel`**: Nakonfigurovaný k použití MiniMax s vaším MiniMax API klíčem, endpointem a podporovaným ID modelu
-- **Nastavili HTTP transport**: Používající Server-Sent Events (SSE) pro připojení k MCP serveru
-- **Vytvořili MCP klienta**: Který bude spravovat komunikaci se serverem
-- **Použili vestavěnou podporu MCP LangChain4j**: Která zjednodušuje integraci mezi LLM a servery MCP
+- **Přidali závislosti LangChain4j**: Jsou potřebné pro integraci MCP a API MiniMax kompatibilní s OpenAI
+- **Importovali knihovny LangChain4j**: Pro integraci MCP a funkce chatovacího modelu OpenAI
+- **Vytvořili `ChatModel`**: Nakonfigurováno pro použití MiniMax s vaším API klíčem MiniMax, koncovým bodem a podporovaným ID modelu
+- **Nastavili přenos přes HTTP**: Připojení k serveru MCP na adrese `http://127.0.0.1:8080/mcp` pomocí Streamable HTTP.
+- **Vytvořili klienta MCP**: Který bude zajišťovat komunikaci se serverem
+- **Použili vestavěnou podporu MCP v LangChain4j**: Která zjednodušuje integraci mezi LLM a servery MCP
 
 #### Rust
 
-Tento příklad předpokládá, že máte běžící MCP server založený na Rustu. Pokud jej nemáte, vraťte se k lekci [01-first-server](../01-first-server/README.md) pro vytvoření serveru.
-
-Jakmile máte svůj Rust MCP server, otevřete terminál a přejděte do stejného adresáře jako server. Poté spusťte následující příkaz pro vytvoření nového LLM klientského projektu:
-
-```bash
-mkdir calculator-llmclient
-cd calculator-llmclient
-cargo init
-```
-
-Přidejte následující závislosti do svého souboru `Cargo.toml`:
+Řešení [v Rustu uložené v repozitáři](./solution/rust/README.md) spouští
+[ukázku first-server v Rustu](../01-first-server/solution/rust/README.md) jako
+podřízený proces. Jeho projekt již obsahuje tyto závislosti:
 
 ```toml
 [dependencies]
 async-openai = { version = "0.29.0", features = ["byot"] }
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
 > [!NOTE]
-> Pro Rust neexistuje oficiální knihovna pro OpenAI, nicméně `async-openai` crate je [knihovna spravovaná komunitou](https://platform.openai.com/docs/libraries/rust#rust), která se běžně používá.
+> Pro OpenAI neexistuje oficiální knihovna v Rustu, ale balíček `async-openai` je [komunitou udržovaná knihovna](https://docs.rs/async-openai/latest/async_openai/) , která se běžně používá.
 
 Otevřete soubor `src/main.rs` a nahraďte jeho obsah následujícím kódem:
 
@@ -329,8 +356,8 @@ Otevřete soubor `src/main.rs` a nahraďte jeho obsah následujícím kódem:
 use async_openai::{Client, config::OpenAIConfig};
 use rmcp::{
     RmcpError,
-    model::{CallToolRequestParam, ListToolsResult},
-    service::{RoleClient, RunningService, ServiceExt},
+    model::{CallToolRequestParams, ClientConfig, ListToolsResult, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt, RoleClient, RunningService},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use serde_json::{Value, json};
@@ -339,105 +366,96 @@ use tokio::process::Command;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // Počáteční zpráva
+    // Initial message
     let mut messages = vec![json!({"role": "user", "content": "What is the sum of 3 and 2?"})];
 
-    // Nastavit klienta OpenAI
-    let api_key = std::env::var("OPENAI_API_KEY")?;
+    // Setup OpenAI client
+    let endpoint = std::env::var("AZURE_OPENAI_ENDPOINT")?;
+    let api_key = std::env::var("AZURE_OPENAI_API_KEY")?;
     let openai_client = Client::with_config(
         OpenAIConfig::new()
-            .with_api_base("https://models.github.ai/inference/chat")
+            .with_api_base(format!("{}/openai/v1", endpoint.trim_end_matches('/')))
             .with_api_key(api_key),
     );
 
-    // Nastavit klienta MCP
+    // Setup MCP client (point to 01-first-server/solution/rust)
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("calculator-server");
+        .parent() // solution
+        .and_then(|p| p.parent()) // 03-llm-client
+        .and_then(|p| p.parent()) // 03-GettingStarted
+        .map(|p| p.join("01-first-server/solution/rust"))
+        .expect("Failed to resolve server directory path");
 
-    let mcp_client = ()
-        .serve(
+    let mcp_client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Získat seznam nástrojů MCP
+    // TODO: Get MCP tool listing 
 
-    // TODO: Konverzace LLM s voláním nástrojů
+    // TODO: LLM conversation with tool calls
 
     Ok(())
 }
 ```
 
-Tento kód nastavuje základní Rust aplikaci, která se připojí k MCP serveru a GitHub Models pro interakce s LLM.
+Tento kód nastavuje aplikaci v Rustu, která se připojuje k serveru MCP a
+nasazení modelu Microsoft Foundry pro interakci s LLM.
 
 > [!IMPORTANT]
-> Nezapomeňte nastavit proměnnou prostředí `OPENAI_API_KEY` se svým GitHub tokenem před spuštěním aplikace.
+> Před spuštěním aplikace nastavte `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`a
+> `AZURE_OPENAI_DEPLOYMENT` .
 
-Skvěle, v dalším kroku si vylistujeme možnosti na serveru.
+Skvělé, v dalším kroku vypíšeme možnosti serveru.
 
-### -2- Výpis schopností serveru
+### -2- Výpis možností serveru
 
-Nyní se připojíme k serveru a požádáme o jeho schopnosti:
+Nyní se připojíme k serveru a požádáme o jeho možnosti:
 
-#### Typescript
+#### TypeScript
 
-Do téže třídy přidejte následující metody:
+Získejte úplná schémata nástrojů. Neposílejte modelu pouze jejich `properties` :
 
 ```typescript
-async connectToServer(transport: Transport) {
-     await this.client.connect(transport);
-     this.run();
-     console.error("MCPClient started on stdin/stdout");
-}
-
-async run() {
-    console.log("Asking server for available tools");
-
-    // výpis nástrojů
-    const toolsResult = await this.client.listTools();
-}
+const toolsResult = await client.listTools();
+const tools = toolsResult.tools.map(tool => ({
+  type: "function" as const,
+  function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+}));
 ```
-
-V předchozím kódu jsme:
-
-- Přidali kód pro připojení k serveru, `connectToServer`.
-- Vytvořili metodu `run`, která je zodpovědná za řízení toku naší aplikace. Zatím pouze vypisuje nástroje, ale brzy k ní přidáme více funkcí.
 
 #### Python
 
 ```python
-# Vypsat dostupné zdroje
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Vypsat dostupné nástroje
-tools = await session.list_tools()
-print("LISTING TOOLS")
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
 for tool in tools.tools:
-    print("Tool: ", tool.name)
-    print("Tool", tool.inputSchema["properties"])
+    print(tool.name, tool.input_schema)
 ```
 
-Přidali jsme:
+Přidali jsme následující:
 
-- Výpis zdrojů a nástrojů a jejich vypsání. Pro nástroje také vypisujeme `inputSchema`, který později využijeme.
+- Vypsali jsme prostředky a nástroje. U nástrojů vypisujeme také `input_schema` (nástroje `inputSchema` v protokolu MCP) , které později použijeme.
 
 #### .NET
 
 ```csharp
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -452,169 +470,117 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
 }
 ```
 
-
 V předchozím kódu jsme:
 
-- Vyjmenovali nástroje dostupné na MCP serveru
-- Pro každý nástroj jsme vypsali jméno, popis a jeho schéma. To poslední použijeme brzy k volání nástrojů.
+- Vypsali nástroje dostupné na serveru MCP
+- U každého nástroje vypsali název, popis a schéma. Schéma za chvíli použijeme k volání nástrojů.
 
 #### Java
 
+Tato výuková ukázka nežádá o schválení.
+[Řešení v Javě](./solution/java/README.md) obaluje poskytovatele tak, aby vyžadoval
+schválení před spuštěním nástroje navrženého modelem.
+
 ```java
-// Vytvořte poskytovatele nástrojů, který automaticky objeví nástroje MCP
+// Create a tool provider that automatically discovers MCP tools
 ToolProvider toolProvider = McpToolProvider.builder()
         .mcpClients(List.of(mcpClient))
         .build();
 
-// Poskytovatel nástrojů MCP automaticky zpracovává:
-// - Výpis dostupných nástrojů ze serveru MCP
-// - Převod schémat nástrojů MCP do formátu LangChain4j
-// - Správu vykonávání nástrojů a odpovědí
+// The MCP tool provider automatically handles:
+// - Listing available tools from the MCP server
+// - Converting MCP tool schemas to LangChain4j format
+// - Managing tool execution and responses
 ```
 
 V předchozím kódu jsme:
 
-- Vytvořili `McpToolProvider`, který automaticky objeví a zaregistruje všechny nástroje z MCP serveru
-- Poskytovatel nástrojů interně zpracovává převod mezi schématy nástrojů MCP a formátem nástrojů LangChain4j
-- Tento přístup abstrahuje manuální výpis a převod nástrojů
+- Vytvořili `McpToolProvider` , který automaticky objeví a zaregistruje všechny nástroje ze serveru MCP
+- Poskytovatel nástrojů interně zajišťuje převod mezi schématy nástrojů MCP a formátem nástrojů LangChain4j
+- Tento přístup odstíní ruční výpis a převod nástrojů
 
 #### Rust
 
-Získání nástrojů z MCP serveru se provádí metodou `list_tools`. Ve vaší funkci `main`, po nastavení MCP klienta, přidejte následující kód:
+Nástroje ze serveru MCP se získávají pomocí metody `list_tools` . Ve své funkci `main` přidejte po nastavení klienta MCP následující kód:
 
 ```rust
-// Získejte seznam nástrojů MCP
+// Get MCP tool listing 
 let tools = mcp_client.list_tools(Default::default()).await?;
 ```
 
-### -3- Převod schopností serveru na LLM nástroje
+### -3- Převod možností serveru na nástroje pro LLM
 
-Dalším krokem po výpisu schopností serveru je jejich převod do formátu, kterému LLM rozumí. Jakmile to uděláme, můžeme tyto schopnosti poskytnout jako nástroje našemu LLM.
+Dalším krokem po vypsání možností serveru je jejich převod do formátu, kterému LLM rozumí. Poté můžeme tyto možnosti poskytnout našemu LLM jako nástroje.
 
 #### TypeScript
 
-1. Přidejte následující kód pro převod odpovědi z MCP serveru do formátu nástroje, který LLM může použít:
+Předejte úplné MCP `inputSchema` jako `parameters`funkce modelu. Zachovejte `type`, `properties`, `required`a všechna vnořená omezení beze změny:
 
-    ```typescript
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-        }) {
-        // Vytvořte zod schéma založené na input_schema
-        const schema = z.object(tool.input_schema);
-    
-        return {
-            type: "function" as const, // Výslovně nastavte typ na "function"
-            function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: {
-            type: "object",
-            properties: tool.input_schema.properties,
-            required: tool.input_schema.required,
-            },
-            },
-        };
-    }
+```typescript
+import type { Tool } from "@modelcontextprotocol/client";
 
-    ```
-
-    Výše uvedený kód bere odpověď z MCP serveru a převádí ji do formátu definice nástroje, kterému LLM rozumí.
-
-2. Nyní aktualizujme metodu `run` tak, aby vypsala schopnosti serveru:
-
-    ```typescript
-    async run() {
-        console.log("Asking server for available tools");
-        const toolsResult = await this.client.listTools();
-        const tools = toolsResult.tools.map((tool) => {
-            return this.openAiToolAdapter({
-            name: tool.name,
-            description: tool.description,
-            input_schema: tool.inputSchema,
-            });
-        });
-    }
-    ```
-
-    V předchozím kódu jsme aktualizovali metodu `run` tak, že prochází výsledky a pro každý záznam volá `openAiToolAdapter`.
+function openAiToolAdapter(tool: Tool) {
+  return {
+    type: "function" as const,
+    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+  };
+}
+```
 
 #### Python
 
-1. Nejprve vytvořme následující konvertorovou funkci
+1. Nejprve vytvořme následující převodní funkci
 
     ```python
     def convert_to_llm_tool(tool):
-        tool_schema = {
+        return {
             "type": "function",
             "function": {
                 "name": tool.name,
-                "description": tool.description,
-                "type": "function",
-                "parameters": {
-                    "type": "object",
-                    "properties": tool.inputSchema["properties"]
-                }
-            }
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            },
         }
-
-        return tool_schema
     ```
 
-    Ve funkci výše `convert_to_llm_tools` vezmeme odpověď MCP nástroje a převedeme ji do formátu, kterému LLM rozumí.
+    Ve výše uvedené funkci `convert_to_llm_tools` přijmeme odpověď nástroje MCP a převedeme ji do formátu, kterému LLM rozumí.
 
-2. Následně aktualizujme náš klientský kód, aby využíval tuto funkci takto:
+2. Dále upravme kód klienta tak, aby tuto funkci využíval:
 
     ```python
-    functions = []
-    for tool in tools.tools:
-        print("Tool: ", tool.name)
-        print("Tool", tool.inputSchema["properties"])
-        functions.append(convert_to_llm_tool(tool))
+    functions = [convert_to_llm_tool(tool) for tool in tools.tools]
     ```
 
-    Zde přidáváme volání `convert_to_llm_tool`, abychom převzali odpověď MCP nástroje na něco, co můžeme později předat LLM.
+    Zde přidáváme volání `convert_to_llm_tool` pro převod odpovědi nástroje MCP do podoby, kterou můžeme později předat LLM.
 
 #### .NET
 
-1. Přidejme kód pro převod odpovědi MCP nástroje na něco, čemu LLM rozumí
+1. Přidejme kód, který převede odpověď nástroje MCP do podoby srozumitelné pro LLM
 
 ```csharp
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 { 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
 }
 ```
 
 V předchozím kódu jsme:
 
-- Vytvořili funkci `ConvertFrom`, která přijímá název, popis a vstupní schéma.
-- Definovali funkčnost, která vytváří FunctionDefinition, která je předána do ChatCompletionsDefinition. To poslední LLM rozumí.
+- Vytvořili funkci `ConvertFrom` , která přijímá název, popis a vstupní schéma.
+- Vytvořili OpenAI `ChatTool` ze schématu JSON nástroje MCP.
 
-2. Podívejme se, jak můžeme aktualizovat existující kód pro využití výše uvedené funkce:
+2. Podívejme se, jak můžeme upravit stávající kód tak, aby využíval výše uvedenou funkci:
 
     ```csharp
-    async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+    async Task<List<ChatTool>> GetMcpTools()
     {
         Console.WriteLine("Listing tools");
         var tools = await mcpClient.ListToolsAsync();
 
-        List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+        List<ChatTool> toolDefinitions = [];
 
         foreach (var tool in tools)
         {
@@ -622,85 +588,71 @@ V předchozím kódu jsme:
             Console.WriteLine($"Tool description: {tool.Description}");
             Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-            JsonElement propertiesElement;
-            tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-            var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+            var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
             Console.WriteLine($"Tool definition: {def}");
             toolDefinitions.Add(def);
-
-            Console.WriteLine($"Properties: {propertiesElement}");        
         }
 
         return toolDefinitions;
     }
-    ```    In the preceding code, we've:
+    ```
 
-    - Update the function to convert the MCP tool response to an LLm tool. Let's highlight the code we added:
+V předchozím kódu jsme:
 
-        ```csharp
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
+- Upravili funkci tak, aby převedla odpověď nástroje MCP na nástroj pro LLM. Zvýrazněme přidaný kód:
 
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
-        Console.WriteLine($"Tool definition: {def}");
-        toolDefinitions.Add(def);
-        ```
+   ```csharp
+   var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
+   Console.WriteLine($"Tool definition: {def}");
+   toolDefinitions.Add(def);
+   ```
 
-        The input schema is part of the tool response but on the "properties" attribute, so we need to extract. Furthermore, we now call `ConvertFrom` with the tool details. Now we've done the heavy lifting, let's see how it call comes together as we handle a user prompt next.
+Předejte úplné `Tool.JsonSchema` do `ConvertFrom`, včetně `type`, `properties`a `required`. Při předání pouze `properties` se ztratí validační omezení. Lokální testovací model ověřuje toto úplné schéma.
 
 #### Java
 
 ```java
-// Vytvořte rozhraní Bota pro komunikaci v přirozeném jazyce
+// Create a Bot interface for natural language interaction
 public interface Bot {
     String chat(String prompt);
 }
 
-// Nakonfigurujte AI službu s nástroji LLM a MCP
+// Configure the AI service with LLM and MCP tools
 Bot bot = AiServices.builder(Bot.class)
-        .chatLanguageModel(model)
+        .chatModel(model)
         .toolProvider(toolProvider)
         .build();
 ```
 
 V předchozím kódu jsme:
 
-- Definovali jednoduché rozhraní `Bot` pro interakce v přirozeném jazyce
-- Použili LangChain4j `AiServices` k automatickému napojení LLM s poskytovatelem nástrojů MCP
-- Framework automaticky za scénou zajišťuje převod schémat nástrojů a volání funkcí
-- Tento přístup eliminuje manuální převod nástrojů – LangChain4j zvládá celou složitost převodu nástrojů MCP do formátu kompatibilního s LLM
+- Definovali jednoduché rozhraní `Bot` pro interakci v přirozeném jazyce
+- Použili `AiServices` z LangChain4j k automatickému propojení LLM s poskytovatelem nástrojů MCP
+- Framework na pozadí automaticky zajišťuje převod schémat nástrojů a volání funkcí
+- Tento přístup odstraňuje nutnost ručního převodu nástrojů – LangChain4j zajišťuje veškerou složitost převodu nástrojů MCP do formátu kompatibilního s LLM
 
 #### Rust
 
-Pro převod odpovědi MCP nástroje do formátu, kterému LLM rozumí, přidáme pomocnou funkci, která formátuje výpis nástrojů. Přidejte následující kód do souboru `main.rs` pod funkci `main`. Toto bude voláno při požadavcích na LLM:
+Pro převod odpovědi nástroje MCP do formátu, kterému LLM rozumí, přidáme pomocnou funkci, která formátuje seznam nástrojů. Přidejte následující kód do souboru `main.rs` pod funkci `main` . Bude se volat při vytváření požadavků na LLM:
 
 ```rust
-async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
+fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
     let tools_json = serde_json::to_value(tools)?;
-    let Some(tools_array) = tools_json.get("tools").and_then(|t| t.as_array()) else {
-        return Ok(vec![]);
-    };
+    let tools_array = tools_json["tools"]
+        .as_array()
+        .ok_or("Missing MCP tools list")?;
 
     let formatted_tools = tools_array
         .iter()
-        .filter_map(|tool| {
-            let name = tool.get("name")?.as_str()?;
-            let description = tool.get("description")?.as_str()?;
-            let schema = tool.get("inputSchema")?;
-
-            Some(json!({
+        .map(|tool| {
+            json!({
                 "type": "function",
                 "function": {
-                    "name": name,
-                    "description": description,
-                    "parameters": {
-                        "type": "object",
-                        "properties": schema.get("properties").unwrap_or(&json!({})),
-                        "required": schema.get("required").unwrap_or(&json!([]))
-                    }
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": tool["inputSchema"]
                 }
-            }))
+            })
         })
         .collect();
 
@@ -708,127 +660,43 @@ async fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Err
 }
 ```
 
-Skvělé, nyní jsme připraveni zpracovat uživatelské požadavky, takže se na to nyní zaměříme.
+Skvělé, zatím nemáme nastavené zpracování uživatelských požadavků, takže se mu budeme věnovat dále.
 
-### -4- Zpracování uživatelských požadavků
+### -4- Zpracování požadavku uživatele
 
-V této části kódu budeme zpracovávat uživatelské požadavky.
+V této části kódu budeme zpracovávat požadavky uživatelů.
 
 #### TypeScript
 
-1. Přidejte metodu, která bude sloužit k volání našeho LLM:
-
-    ```typescript
-    async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
-    ) {
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-
-        // 2. Zavolejte nástroj serveru
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Něco udělejte s výsledkem
-        // TODO
-
-        }
-    }
-    ```
-
-    V předchozím kódu jsme:
-
-    - Přidali metodu `callTools`.
-    - Metoda bere odpověď LLM a kontroluje, jaké nástroje byly volány, pokud nějaké:
-
-        ```typescript
-        for (const tool_call of tool_calls) {
-        const toolName = tool_call.function.name;
-        const args = tool_call.function.arguments;
-
-        console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-
-        // zavolejte nástroj
-        }
-        ```
-
-    - Volá nástroj, pokud LLM naznačí, že by měl být zavolán:
-
-        ```typescript
-        // 2. Zavolejte nástroj serveru
-        const toolResult = await this.client.callTool({
-            name: toolName,
-            arguments: JSON.parse(args),
-        });
-
-        console.log("Tool result: ", toolResult);
-
-        // 3. Proveďte s výsledkem něco
-        // TODO
-        ```
-
-2. Aktualizujte metodu `run`, aby zahrnovala volání LLM a volání `callTools`:
-
-    ```typescript
-
-    // 1. Vytvořte zprávy, které jsou vstupem pro LLM
-    const prompt = "What is the sum of 2 and 3?"
-
-    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ];
-
-    console.log("Querying LLM: ", messages[0].content);
-
-    // 2. Volání LLM
-    let response = this.openai.chat.completions.create({
-        model: "gpt-4.1-mini",
-        max_tokens: 1000,
-        messages,
-        tools: tools,
-    });    
-
-    let results: any[] = [];
-
-    // 3. Projděte odpověď LLM, pro každou volbu zkontrolujte, zda obsahuje volání nástrojů
-    (await response).choices.map(async (choice: { message: any; }) => {
-        const message = choice.message;
-        if (message.tool_calls) {
-            console.log("Making tool call")
-            await this.callTools(message.tool_calls, results);
-        }
-    });
-    ```
-
-Skvělé, pojďme si ukázat celý kód:
+Řešení [v TypeScriptu](./solution/typescript/README.md) ověřuje argumenty dodané modelem a žádá
+o jejich schválení. Následující výuková ukázka
+volá nástroje automaticky; nepoužívejte ji s nástroji, které mají vedlejší účinky. Spusťte
+`npm test` pro lokální testovací model; skutečná volání Azure OpenAI vyžadují
+přihlašovací údaje a tento test je nepokrývá.
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import { Client, type Tool } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import type { Transport } from "@modelcontextprotocol/client";
 import OpenAI from "openai";
-import { z } from "zod"; // Importujte zod pro validaci schématu
+import { z } from "zod"; // Import zod for schema validation
 
 class MyClient {
     private openai: OpenAI;
     private client: Client;
     constructor(){
+      const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+      const apiKey = process.env.AZURE_OPENAI_API_KEY;
+      if (!endpoint || !apiKey) {
+        throw new Error("AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY are required");
+      }
+
         this.openai = new OpenAI({
-            baseURL: "https://models.inference.ai.azure.com", // možná bude potřeba v budoucnu změnit na tuto URL: https://models.github.ai/inference
-            apiKey: process.env.GITHUB_TOKEN,
+        baseURL: `${endpoint.replace(/\/$/, "")}/openai/v1/`,
+        apiKey,
         });
+
+
 
         this.client = new Client(
             {
@@ -836,65 +704,58 @@ class MyClient {
                 version: "1.0.0"
             },
             {
-                capabilities: {
-                prompts: {},
-                resources: {},
-                tools: {}
-                }
+              capabilities: {},
+              versionNegotiation: { mode: { pin: "2026-07-28" } }
             }
             );    
     }
 
     async connectToServer(transport: Transport) {
         await this.client.connect(transport);
-        this.run();
         console.error("MCPClient started on stdin/stdout");
+        try {
+          await this.run();
+        } finally {
+          // Close the connection so the process can exit
+          await this.client.close();
+        }
     }
 
-    openAiToolAdapter(tool: {
-        name: string;
-        description?: string;
-        input_schema: any;
-          }) {
-          // Vytvořte zod schéma na základě input_schema
-          const schema = z.object(tool.input_schema);
-      
+    openAiToolAdapter(tool: Tool) {
           return {
-            type: "function" as const, // Explicitně nastavte typ na "function"
+            type: "function" as const, // Explicitly set type to "function"
             function: {
               name: tool.name,
               description: tool.description,
-              parameters: {
-              type: "object",
-              properties: tool.input_schema.properties,
-              required: tool.input_schema.required,
-              },
+              parameters: tool.inputSchema,
             },
           };
     }
-    
+
     async callTools(
-        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[],
-        toolResults: any[]
+        tool_calls: OpenAI.Chat.Completions.ChatCompletionMessageToolCall[]
       ) {
         for (const tool_call of tool_calls) {
+          if (tool_call.type !== "function") {
+            throw new Error(`Unsupported tool call type: ${tool_call.type}`);
+          }
           const toolName = tool_call.function.name;
           const args = tool_call.function.arguments;
-    
+
           console.log(`Calling tool ${toolName} with args ${JSON.stringify(args)}`);
-    
-    
-          // 2. Zavolejte nástroj serveru
+
+
+          // 2. Call the server's tool 
           const toolResult = await this.client.callTool({
             name: toolName,
-            arguments: JSON.parse(args),
+            arguments: z.record(z.string(), z.unknown()).parse(JSON.parse(args)),
           });
-    
+
           console.log("Tool result: ", toolResult);
-    
-          // 3. Něco udělejte s výsledkem
-          // TODO
-    
+
+          // 3. Do something with the result
+          // TODO  
+
          }
     }
 
@@ -905,39 +766,35 @@ class MyClient {
             return this.openAiToolAdapter({
               name: tool.name,
               description: tool.description,
-              input_schema: tool.inputSchema,
+              inputSchema: tool.inputSchema,
             });
         });
 
-        const prompt = "What is the sum of 2 and 3?";
-    
         const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
             {
                 role: "user",
-                content: prompt,
+                content: "What is the sum of 2 and 3?",
             },
         ];
 
         console.log("Querying LLM: ", messages[0].content);
         let response = this.openai.chat.completions.create({
-            model: "gpt-4.1-mini",
-            max_tokens: 1000,
+          model: process.env.AZURE_OPENAI_DEPLOYMENT ?? "gpt-5.1",
+          max_completion_tokens: 1000,
             messages,
             tools: tools,
         });    
 
-        let results: any[] = [];
-    
-        // 3. Projděte odpověď LLM, pro každou volbu zkontrolujte, zda obsahuje volání nástrojů
-        (await response).choices.map(async (choice: { message: any; }) => {
+        // 1. Go through the LLM response, for each choice, check if it has tool calls
+        for (const choice of (await response).choices) {
           const message = choice.message;
           if (message.tool_calls) {
               console.log("Making tool call")
-              await this.callTools(message.tool_calls, results);
+              await this.callTools(message.tool_calls);
           }
-        });
+        }
     }
-    
+
 }
 
 let client = new MyClient();
@@ -946,101 +803,93 @@ let client = new MyClient();
             args: ["./build/index.js"]
         });
 
-client.connectToServer(transport);
+await client.connectToServer(transport);
 ```
 
 #### Python
 
-1. Přidejme nějaké importy potřebné pro volání LLM
+1. Přidejme několik importů potřebných k volání LLM
 
     ```python
-    # llm
-    import os
-    from azure.ai.inference import ChatCompletionsClient
-    from azure.ai.inference.models import SystemMessage, UserMessage
-    from azure.core.credentials import AzureKeyCredential
     import json
+    import os
+    from openai import AsyncOpenAI
     ```
 
-2. Nyní přidejme funkci, která bude volat LLM:
+2. Dále přidejme funkci, která bude volat LLM. Tato výuková ukázka
+    provádí volání automaticky;
+    [řešení v Pythonu](./solution/python/README.md) místo toho vyžaduje schválení.
+    Tento příklad používá
+    aktivní `gpt-5.1` model. Při výběru modelu pro svou aplikaci si prostudujte
+    [harmonogram vyřazování modelů Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+    .
 
     ```python
-    # llm
-
-    def call_llm(prompt, functions):
-        token = os.environ["GITHUB_TOKEN"]
-        endpoint = "https://models.inference.ai.azure.com"
-
-        model_name = "gpt-4o"
-
-        client = ChatCompletionsClient(
-            endpoint=endpoint,
-            credential=AzureKeyCredential(token),
-        )
-
-        print("CALLING LLM")
-        response = client.complete(
-            messages=[
-                {
-                "role": "system",
-                "content": "You are a helpful assistant.",
-                },
-                {
-                "role": "user",
-                "content": prompt,
-                },
-            ],
-            model=model_name,
-            tools = functions,
-            # Nepovinné parametry
-            temperature=1.,
-            max_tokens=1000,
-            top_p=1.    
-        )
-
-        response_message = response.choices[0].message
-        
-        functions_to_call = []
-
-        if response_message.tool_calls:
-            for tool_call in response_message.tool_calls:
-                print("TOOL: ", tool_call)
-                name = tool_call.function.name
-                args = json.loads(tool_call.function.arguments)
-                functions_to_call.append({ "name": name, "args": args })
-
-        return functions_to_call
+    async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str) -> str:
+        """Return tool results to the model before requesting its final answer."""
+        tools = (await client.list_tools()).tools
+        definitions = [
+            {"type": "function", "function": {
+                "name": tool.name,
+                "description": tool.description or tool.name,
+                "parameters": tool.input_schema,
+            }}
+            for tool in tools
+        ]
+        allowed = {tool.name for tool in tools}
+        messages = [{"role": "user", "content": prompt}]
+        response = await provider.chat.completions.create(model=model, messages=messages, tools=definitions)
+        message = response.choices[0].message
+        messages.append(message.model_dump(exclude_none=True))
+        for call in message.tool_calls or []:
+            if call.type != "function" or call.function.name not in allowed:
+                raise ValueError("Provider requested an unadvertised tool")
+            arguments = json.loads(call.function.arguments)
+            if not isinstance(arguments, dict):
+                raise ValueError("Tool arguments must be a JSON object")
+            result = await client.call_tool(call.function.name, arguments)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": result.model_dump_json(by_alias=True, exclude_none=True),
+            })
+        if message.tool_calls:
+            response = await provider.chat.completions.create(model=model, messages=messages)
+            message = response.choices[0].message
+        if not message.content:
+            raise RuntimeError("The provider returned no final answer")
+        return message.content
     ```
 
     V předchozím kódu jsme:
 
-    - Předali naše funkce, které jsme našli na MCP serveru a převedli, LLM.
-    - Následně jsme zavolali LLM s danými funkcemi.
-    - Pak kontrolujeme výsledek, abychom zjistili, které funkce máme zavolat, pokud nějaké.
-    - Nakonec předáváme pole funkcí k zavolání.
+    - Passed our functions, that we found on the MCP server and converted, to the LLM.
+    - Then we called the LLM with said functions.
+    - Then, we're inspecting the result to see what functions we should call, if any.
+    - Finally, we pass an array of functions to call.
 
-3. Poslední krok, aktualizujme náš hlavní kód:
+3. Finální krok, aktualizujme hlavní kód:
 
     ```python
-    prompt = "Add 2 to 20"
-
-    # zeptejte se LLM, jaké nástroje použít, pokud nějaké
-    functions_to_call = call_llm(prompt, functions)
-
-    # zavolejte navržené funkce
-    for f in functions_to_call:
-        result = await session.call_tool(f["name"], arguments=f["args"])
-        print("TOOLS result: ", result.content)
+    # Inside the connected Client block; configure these values in .env.
+    async with AsyncOpenAI(
+        base_url=os.environ["OPENAI_BASE_URL"], api_key=os.environ["OPENAI_API_KEY"],
+    ) as provider:
+        print(await answer(client, provider, os.environ["OPENAI_MODEL"], "Add 2 to 20"))
     ```
 
-    To bylo poslední, v předchozím kódu jsme:
+    Tím je poslední krok hotový; v kódu výše:
 
-    - Volali MCP nástroj přes `call_tool` pomocí funkce, kterou LLM na základě naší výzvy rozhodl, že bychom měli zavolat.
-    - Vytiskli výsledek volání nástroje na MCP server.
+    - Calling an MCP tool via `call_tool` using a function that the LLM thought we should call based on our prompt.
+    - Printing the result of the tool call to the MCP Server.
 
 #### .NET
 
-1. Ukážeme kód pro provedení požadavku na LLM prompt:
+Následující výukové fragmenty spouštějí navržené nástroje bez schválení.
+Použijte [řešení pro .NET](./solution/dotnet/README.md) ke kontrole a schválení
+názvu nástroje a argumentů před spuštěním.
+
+1. Ukážeme si kód pro odeslání požadavku s výzvou pro LLM:
 
     ```csharp
     var tools = await GetMcpTools();
@@ -1054,117 +903,123 @@ client.connectToServer(transport);
     // 0. Define the chat history and the user message
     var userMessage = "add 2 and 4";
 
-    chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
-    // 1. Define tools
-    ChatCompletionsToolDefinition def = CreateToolDefinition();
+    chatHistory.Add(new UserChatMessage(userMessage));
 
 
     // 2. Define options, including the tools
-    var options = new ChatCompletionsOptions(chatHistory)
+    var options = new ChatCompletionOptions
     {
-        Model = "gpt-4.1-mini",
         Tools = { tools[0] }
     };
 
     // 3. Call the model  
 
-    ChatCompletions? response = await client.CompleteAsync(options);
-    var content = response.Content;
+    ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+    var content = response.Content.FirstOrDefault()?.Text;
 
     ```
 
     V předchozím kódu jsme:
 
-    - Získali nástroje z MCP serveru, `var tools = await GetMcpTools()`.
-    - Definovali uživatelskou výzvu `userMessage`.
-    - Vytvořili objekt možností specifikující model a nástroje.
-    - Poslali požadavek na LLM.
+    - Fetched tools from the MCP server, `var tools = await GetMcpTools()`.
+    - Defined a user prompt `userMessage`.
+    - Constructor an options object specifying model and tools.
+    - Made a request towards the LLM.
 
-2. Ještě jeden krok, zjistíme, zda si LLM myslí, že bychom měli zavolat funkci:
+2. Ještě poslední krok: podívejme se, zda si LLM myslí, že bychom měli zavolat funkci:
 
     ```csharp
     // 4. Check if the response contains a function call
-    ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
     for (int i = 0; i < response.ToolCalls.Count; i++)
     {
         var call = response.ToolCalls[i];
-        Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+        Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
         //Tool call 0: add with arguments {"a":2,"b":4}
 
-        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
         var result = await mcpClient.CallToolAsync(
-            call.Name,
+            call.FunctionName,
             dict!,
             cancellationToken: CancellationToken.None
         );
 
-        Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
+        var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+        if (textBlock != null)
+        {
+            Console.WriteLine(textBlock.Text);
+        }
 
     }
     ```
 
     V předchozím kódu jsme:
 
-    - Procházeli seznam volání funkcí.
-    - Pro každé volání nástroje rozparsovali jméno a argumenty a zavolali nástroj na MCP serveru pomocí MCP klienta. Nakonec tiskneme výsledky.
+    - Looped through a list of function calls.
+    - For each tool call, parse out name and arguments and call the tool on the MCP server using the MCP client. Finally we print the results.
 
-Zde je kód v plném rozsahu:
+Zde je celý kód:
 
 ```csharp
-using Azure;
-using Azure.AI.Inference;
-using Azure.Identity;
-using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OpenAI;
+using OpenAI.Chat;
+using System.ClientModel;
+using System.Text.Json;
 
-var endpoint = "https://models.inference.ai.azure.com";
-var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN"); // Your GitHub Access Token
-var client = new ChatCompletionsClient(new Uri(endpoint), new AzureKeyCredential(token));
-var chatHistory = new List<ChatRequestMessage>
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT");
+var apiKey = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY");
+var deployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-5.1";
+if (string.IsNullOrWhiteSpace(endpoint) || string.IsNullOrWhiteSpace(apiKey))
 {
-    new ChatRequestSystemMessage("You are a helpful assistant that knows about AI")
+    Console.WriteLine("Please set AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY.");
+    return;
+}
+
+var client = new ChatClient(
+    model: deployment,
+    credential: new ApiKeyCredential(apiKey),
+    options: new OpenAIClientOptions
+    {
+        Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/")
+    });
+var chatHistory = new List<ChatMessage>
+{
+    new SystemChatMessage("You are a helpful assistant that knows about AI")
 };
 
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "/workspaces/mcp-for-beginners/03-GettingStarted/02-client/solution/server/bin/Debug/net8.0/server",
-    Arguments = [],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../../02-client/solution/server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
 Console.WriteLine("Setting up stdio transport");
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-ChatCompletionsToolDefinition ConvertFrom(string name, string description, JsonElement jsonElement)
+ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 { 
-    // convert the tool to a function definition
-    FunctionDefinition functionDefinition = new FunctionDefinition(name)
-    {
-        Description = description,
-        Parameters = BinaryData.FromObjectAsJson(new
-        {
-            Type = "object",
-            Properties = jsonElement
-        },
-        new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })
-    };
-
-    // create a tool definition
-    ChatCompletionsToolDefinition toolDefinition = new ChatCompletionsToolDefinition(functionDefinition);
-    return toolDefinition;
+    return ChatTool.CreateFunctionTool(
+        functionName: name,
+        functionDescription: description,
+        functionParameters: BinaryData.FromString(jsonElement.GetRawText()));
 }
 
-
-
-async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
+async Task<List<ChatTool>> GetMcpTools()
 {
     Console.WriteLine("Listing tools");
     var tools = await mcpClient.ListToolsAsync();
 
-    List<ChatCompletionsToolDefinition> toolDefinitions = new List<ChatCompletionsToolDefinition>();
+    List<ChatTool> toolDefinitions = [];
 
     foreach (var tool in tools)
     {
@@ -1172,14 +1027,9 @@ async Task<List<ChatCompletionsToolDefinition>> GetMcpTools()
         Console.WriteLine($"Tool description: {tool.Description}");
         Console.WriteLine($"Tool parameters: {tool.JsonSchema}");
 
-        JsonElement propertiesElement;
-        tool.JsonSchema.TryGetProperty("properties", out propertiesElement);
-
-        var def = ConvertFrom(tool.Name, tool.Description, propertiesElement);
+        var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
         Console.WriteLine($"Tool definition: {def}");
         toolDefinitions.Add(def);
-
-        Console.WriteLine($"Properties: {propertiesElement}");        
     }
 
     return toolDefinitions;
@@ -1197,37 +1047,38 @@ for (int i = 0; i < tools.Count; i++)
 // 2. Define the chat history and the user message
 var userMessage = "add 2 and 4";
 
-chatHistory.Add(new ChatRequestUserMessage(userMessage));
-
+chatHistory.Add(new UserChatMessage(userMessage));
 
 // 3. Define options, including the tools
-var options = new ChatCompletionsOptions(chatHistory)
+var options = new ChatCompletionOptions
 {
-    Model = "gpt-4.1-mini",
     Tools = { tools[0] }
 };
 
 // 4. Call the model  
 
-ChatCompletions? response = await client.CompleteAsync(options);
-var content = response.Content;
+ChatCompletion response = await client.CompleteChatAsync(chatHistory, options);
+var content = response.Content.FirstOrDefault()?.Text;
 
 // 5. Check if the response contains a function call
-ChatCompletionsToolCall? calls = response.ToolCalls.FirstOrDefault();
 for (int i = 0; i < response.ToolCalls.Count; i++)
 {
     var call = response.ToolCalls[i];
-    Console.WriteLine($"Tool call {i}: {call.Name} with arguments {call.Arguments}");
+    Console.WriteLine($"Tool call {i}: {call.FunctionName} with arguments {call.FunctionArguments}");
     //Tool call 0: add with arguments {"a":2,"b":4}
 
-    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.Arguments);
+    var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(call.FunctionArguments);
     var result = await mcpClient.CallToolAsync(
-        call.Name,
+        call.FunctionName,
         dict!,
         cancellationToken: CancellationToken.None
     );
 
-    Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
+    var textBlock = result.Content.OfType<TextContentBlock>().FirstOrDefault();
+    if (textBlock != null)
+    {
+        Console.WriteLine(textBlock.Text);
+    }
 
 }
 
@@ -1239,7 +1090,7 @@ Console.WriteLine($"Assistant response: {content}");
 
 ```java
 try {
-    // Proveďte požadavky v přirozeném jazyce, které automaticky využívají nástroje MCP
+    // Execute natural language requests that automatically use MCP tools
     String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
     System.out.println(response);
 
@@ -1255,131 +1106,26 @@ try {
 
 V předchozím kódu jsme:
 
-- Použili jednoduché výzvy v přirozeném jazyce k interakci s nástroji MCP serveru
-- Framework LangChain4j automaticky za scénou:
-  - Převádí uživatelské výzvy na volání nástrojů, když je to potřeba
-  - Volá odpovídající MCP nástroje na základě rozhodnutí LLM
-  - Řídí tok konverzace mezi LLM a MCP serverem
-- Metoda `bot.chat()` vrací odpovědi v přirozeném jazyce, které mohou obsahovat výsledky vykonání nástrojů MCP
-- Tento přístup poskytuje hladký uživatelský zážitek, kde uživatelé nemusí znát implementaci MCP na pozadí
+- Použili jednoduché výzvy v přirozeném jazyce k interakci s nástroji serveru MCP
+- Framework LangChain4j automaticky zajišťuje:
+  - Převod uživatelských výzev na volání nástrojů, když je to potřeba
+  - Volání příslušných nástrojů MCP na základě rozhodnutí LLM
+  - Správu toku konverzace mezi LLM a serverem MCP
+- Metoda `bot.chat()` vrací odpovědi v přirozeném jazyce, které mohou zahrnovat výsledky volání nástrojů MCP
+- Tento přístup poskytuje plynulé uživatelské prostředí, v němž uživatelé nemusejí znát podkladovou implementaci MCP
 
-Kompletní příklad kódu:
-
-```java
-import dev.langchain4j.mcp.McpToolProvider;
-import dev.langchain4j.mcp.client.DefaultMcpClient;
-import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.McpTransport;
-import dev.langchain4j.mcp.client.transport.http.HttpMcpTransport;
-import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.openaiofficial.OpenAiOfficialChatModel;
-import dev.langchain4j.service.AiServices;
-import dev.langchain4j.service.tool.ToolProvider;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-
-public class LangChain4jClient {
-
-    private static final String DEFAULT_BASE_URL = "https://api.minimax.io/v1";
-    private static final String DEFAULT_MODEL_ID = "MiniMax-M3";
-    private static final Map<String, String> REGIONAL_BASE_URLS = Map.of(
-            "global_en", "https://api.minimax.io/v1",
-            "cn_zh", "https://api.minimaxi.com/v1");
-    private static final Set<String> SUPPORTED_MODEL_IDS = Set.of("MiniMax-M3", "MiniMax-M2.7");
-
-    public static void main(String[] args) throws Exception {
-        ChatLanguageModel model = OpenAiOfficialChatModel.builder()
-                .baseUrl(resolveBaseUrl())
-                .apiKey(requireEnv("OPENAI_API_KEY"))
-                .timeout(Duration.ofSeconds(60))
-                .modelName(resolveModelName())
-                .build();
-
-        McpTransport transport = new HttpMcpTransport.Builder()
-                .sseUrl("http://localhost:8080/sse")
-                .timeout(Duration.ofSeconds(60))
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-        McpClient mcpClient = new DefaultMcpClient.Builder()
-                .transport(transport)
-                .build();
-
-        ToolProvider toolProvider = McpToolProvider.builder()
-                .mcpClients(List.of(mcpClient))
-                .build();
-
-        Bot bot = AiServices.builder(Bot.class)
-                .chatLanguageModel(model)
-                .toolProvider(toolProvider)
-                .build();
-
-        try {
-            String response = bot.chat("Calculate the sum of 24.5 and 17.3 using the calculator service");
-            System.out.println(response);
-
-            response = bot.chat("What's the square root of 144?");
-            System.out.println(response);
-
-            response = bot.chat("Show me the help for the calculator service");
-            System.out.println(response);
-        } finally {
-            mcpClient.close();
-        }
-    }
-
-    private static String resolveBaseUrl() {
-        String baseUrl = System.getenv("OPENAI_BASE_URL");
-        if (baseUrl != null && !baseUrl.isBlank()) {
-            return baseUrl;
-        }
-
-        String region = System.getenv("MINIMAX_REGION");
-        if (region == null || region.isBlank()) {
-            return DEFAULT_BASE_URL;
-        }
-
-        String regionalBaseUrl = REGIONAL_BASE_URLS.get(region);
-        if (regionalBaseUrl == null) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_REGION value: " + region
-                    + ". Supported values: " + new TreeSet<>(REGIONAL_BASE_URLS.keySet()));
-        }
-        return regionalBaseUrl;
-    }
-
-    private static String resolveModelName() {
-        String modelId = System.getenv("MINIMAX_MODEL_ID");
-        if (modelId == null || modelId.isBlank()) {
-            return DEFAULT_MODEL_ID;
-        }
-        if (!SUPPORTED_MODEL_IDS.contains(modelId)) {
-            throw new IllegalArgumentException("Unsupported MINIMAX_MODEL_ID value: " + modelId
-                    + ". Supported values: " + new TreeSet<>(SUPPORTED_MODEL_IDS));
-        }
-        return modelId;
-    }
-
-    private static String requireEnv(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " environment variable is not set");
-        }
-        return value;
-    }
-}
-```
+Úplného klienta včetně `Bot` rozhraní najdete v
+[příručce k řešení v Javě](./solution/java/README.md).
 
 #### Rust
 
+Zde se odehrává většina práce. Zavoláme LLM s počáteční výzvou uživatele a poté zpracujeme odpověď, abychom zjistili, zda je třeba zavolat nějaké nástroje. Pokud ano, zavoláme tyto nástroje a budeme pokračovat v konverzaci s LLM, dokud nebudou potřeba další volání nástrojů a nezískáme konečnou odpověď.
 
-Zde probíhá většina práce. Zavoláme LLM s počátečním uživatelským promptem, poté zpracujeme odpověď, abychom zjistili, zda je potřeba zavolat nějaké nástroje. Pokud ano, zavoláme tyto nástroje a budeme pokračovat v konverzaci s LLM, dokud nebudou potřeba další volání nástrojů a my nebudeme mít finální odpověď.
+Následující výukový fragment spouští navržené nástroje bez schválení.
+Použijte [řešení v Rustu](./solution/rust/README.md) ke kontrole a schválení
+názvu nástroje a argumentů před spuštěním.
 
-Budeme volat LLM vícekrát, proto si nadefinujeme funkci, která bude volání LLM zpracovávat. Přidejte následující funkci do vašeho souboru `main.rs`:
+Budeme LLM volat několikrát, proto definujme funkci, která toto volání LLM obslouží. Přidejte do svého `main.rs` souboru:
 
 ```rust
 async fn call_llm(
@@ -1387,26 +1133,27 @@ async fn call_llm(
     messages: &[Value],
     tools: &ListToolsResult,
 ) -> Result<Value, Box<dyn Error>> {
+    let model = std::env::var("AZURE_OPENAI_DEPLOYMENT").unwrap_or_else(|_| "gpt-5.1".to_string());
     let response = client
-        .completions()
+        .chat()
         .create_byot(json!({
             "messages": messages,
-            "model": "openai/gpt-4.1",
-            "tools": format_tools(tools).await?,
+            "model": model,
+            "tools": format_tools(tools)?,
         }))
         .await?;
     Ok(response)
 }
 ```
 
-Tato funkce přijímá LLM klienta, seznam zpráv (včetně uživatelského promptu), nástroje z MCP serveru, odešle požadavek na LLM a vrátí odpověď.
+Tato funkce přijímá klienta LLM, seznam zpráv (včetně uživatelské výzvy), nástroje ze serveru MCP a odešle požadavek LLM, přičemž vrátí odpověď.
 
-Odpověď od LLM bude obsahovat pole `choices`. Je třeba výsledek zpracovat a zjistit, zda jsou přítomna nějaká `tool_calls`. Tímto nám LLM sděluje, že požaduje zavolání daného nástroje s argumenty. Přidejte následující kód na konec vašeho souboru `main.rs` pro definici funkce, která bude zpracovávat odpověď LLM:
+Odpověď LLM bude obsahovat pole `choices`. Výsledek bude třeba zpracovat, abychom zjistili, zda jsou přítomna nějaká `tool_calls` . Díky tomu poznáme, že LLM požaduje zavolání konkrétního nástroje s argumenty. Přidejte následující kód na konec svého `main.rs` souboru a definujte funkci pro zpracování odpovědi LLM:
 
 ```rust
 async fn process_llm_response(
     llm_response: &Value,
-    mcp_client: &RunningService<RoleClient, ()>,
+    mcp_client: &RunningService<RoleClient, ClientConfig>,
     openai_client: &Client<OpenAIConfig>,
     mcp_tools: &ListToolsResult,
     messages: &mut Vec<Value>,
@@ -1417,31 +1164,31 @@ async fn process_llm_response(
         .and_then(|choices| choices.first())
         .and_then(|choice| choice.get("message"))
     else {
-        return Ok(());
+        return Err("Model response is missing choices[0].message".into());
     };
 
-    // Vytisknout obsah, pokud je k dispozici
+    // Print content if available
     if let Some(content) = message.get("content").and_then(|c| c.as_str()) {
         println!("🤖 {}", content);
     }
 
-    // Zpracovat volání nástrojů
+    // Handle tool calls
     if let Some(tool_calls) = message.get("tool_calls").and_then(|tc| tc.as_array()) {
-        messages.push(message.clone()); // Přidat zprávu asistenta
+        messages.push(message.clone()); // Add assistant message
 
-        // Proveďte každé volání nástroje
+        // Execute each tool call
         for tool_call in tool_calls {
             let (tool_id, name, args) = extract_tool_call_info(tool_call)?;
             println!("⚡ Calling tool: {}", name);
 
-            let result = mcp_client
-                .call_tool(CallToolRequestParam {
-                    name: name.into(),
-                    arguments: serde_json::from_str::<Value>(&args)?.as_object().cloned(),
-                })
-                .await?;
+            let result =
+                mcp_client
+                    .call_tool(CallToolRequestParams::new(name).with_arguments(
+                        serde_json::from_str::<serde_json::Map<String, Value>>(&args)?,
+                    ))
+                    .await?;
 
-            // Přidat výsledek nástroje do zpráv
+            // Add tool result to messages
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": tool_id,
@@ -1449,7 +1196,7 @@ async fn process_llm_response(
             }));
         }
 
-        // Pokračovat v konverzaci s výsledky nástroje
+        // Continue conversation with tool results
         let response = call_llm(openai_client, messages, mcp_tools).await?;
         Box::pin(process_llm_response(
             &response,
@@ -1464,36 +1211,38 @@ async fn process_llm_response(
 }
 ```
 
-Pokud jsou přítomna `tool_calls`, extrahuje informace o nástroji, zavolá MCP server s požadavkem na nástroj a přidá výsledky do zpráv konverzace. Poté pokračuje v konverzaci s LLM a zprávy jsou aktualizovány o odpověď asistenta a výsledky volání nástroje.
+Pokud `tool_calls` jsou přítomna, extrahuje informace o nástroji, zavolá server MCP s požadavkem na nástroj a přidá výsledky do zpráv konverzace. Poté pokračuje v konverzaci s LLM a zprávy se aktualizují o odpověď asistenta a výsledky volání nástrojů.
 
-Pro extrakci informací o volání nástroje, které LLM vrací pro volání MCP, přidáme další pomocnou funkci, která získá vše potřebné pro volání. Přidejte následující kód na konec vašeho souboru `main.rs`:
+Abychom extrahovali informace o volání nástroje, které LLM vrací pro volání MCP, přidáme další pomocnou funkci, která získá vše potřebné k provedení volání. Přidejte následující kód na konec svého `main.rs` souboru:
 
 ```rust
 fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String), Box<dyn Error>> {
     let tool_id = tool_call
         .get("id")
         .and_then(|id| id.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool call id")?
         .to_string();
     let function = tool_call.get("function").ok_or("Missing function")?;
     let name = function
         .get("name")
         .and_then(|n| n.as_str())
-        .unwrap_or("")
+        .filter(|value| !value.is_empty())
+        .ok_or("Missing tool name")?
         .to_string();
     let args = function
         .get("arguments")
         .and_then(|a| a.as_str())
-        .unwrap_or("{}")
+        .ok_or("Missing tool arguments")?
         .to_string();
     Ok((tool_id, name, args))
 }
 ```
 
-Se všemi těmito částmi můžeme nyní zpracovat počáteční uživatelský prompt a zavolat LLM. Aktualizujte vaši `main` funkci tak, aby obsahovala následující kód:
+Když máme všechny části připravené, můžeme nyní zpracovat počáteční výzvu uživatele a zavolat LLM. Aktualizujte svou `main` funkci a doplňte následující kód:
 
 ```rust
-// Konverzace LLM s voláním nástrojů
+// LLM conversation with tool calls
 let response = call_llm(&openai_client, &messages, &tools).await?;
 process_llm_response(
     &response,
@@ -1503,39 +1252,46 @@ process_llm_response(
     &mut messages,
 )
 .await?;
+mcp_client.cancel().await?;
 ```
 
-Tento kód dotáže LLM s počátečním uživatelským promptem, žádajícím o součet dvou čísel, a zpracuje odpověď tak, aby dynamicky zpracoval volání nástrojů.
+Tím se LLM odešle dotaz s počáteční výzvou uživatele, která žádá o součet dvou čísel, a odpověď se zpracuje tak, aby bylo možné dynamicky zpracovat volání nástrojů.
 
-Skvěle, podařilo se vám to!
+Skvělé, zvládli jste to!!
 
 ## Zadání
 
-Vezměte kód z cvičení a rozšiřte server o další nástroje. Poté vytvořte klienta s LLM, jako v cvičení, a otestujte ho s různými prompty, abyste se ujistili, že se všechny vaše serverové nástroje volají dynamicky. Tento způsob stavby klienta znamená, že koncový uživatel bude mít skvělý uživatelský zážitek, protože může používat prompty místo přesných klientských příkazů a nebude si uvědomovat žádné volání MCP serveru.
+Vezměte kód z cvičení a rozšiřte server o další nástroje. Poté vytvořte klienta s LLM, jako ve cvičení, a otestujte jej pomocí různých výzev, abyste se ujistili, že se všechny nástroje serveru volají dynamicky. Tento způsob vytváření klienta přináší koncovým uživatelům skvělé uživatelské prostředí, protože mohou používat výzvy místo přesných příkazů klienta a nemusejí vědět, že se volá server MCP.
 
 ## Řešení
 
 [Řešení](./solution/README.md)
 
-## Hlavní poznatky
+## Klíčová shrnutí
 
-- Přidáním LLM do vašeho klienta zajistíte uživatelům lepší způsob interakce s MCP servery.
-- Musíte převést odpověď MCP serveru do formátu, kterému LLM rozumí.
+- Přidání LLM do klienta poskytuje uživatelům lepší způsob interakce se servery MCP.
+- Odpověď serveru MCP je třeba převést do podoby, které LLM rozumí.
+
+## Ověřte své porozumění
+
+Spouští model nástroj MCP přímo? Ne. Klient obdrží
+volbu nástroje od modelu a zavolá server. Někteří klienti vracejí výsledek
+modelu; příklady v TypeScriptu a .NET jej místo toho vypisují.
 
 ## Ukázky
 
-- [Java Kalkulačka](../samples/java/calculator/README.md)
-- [.Net Kalkulačka](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulačka](../samples/javascript/README.md)
-- [TypeScript Kalkulačka](../samples/typescript/README.md)
-- [Python Kalkulačka](../../../../03-GettingStarted/samples/python)
-- [Rust Kalkulačka](../../../../03-GettingStarted/samples/rust)
+- [Kalkulačka v Javě](../samples/java/calculator/README.md)
+- [Kalkulačka pro .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulačka v JavaScriptu](../samples/javascript/README.md)
+- [Kalkulačka v TypeScriptu](../samples/typescript/README.md)
+- [Kalkulačka v Pythonu](../../../../03-GettingStarted/samples/python)
+- [Kalkulačka v Rustu](../../../../03-GettingStarted/samples/rust)
 
 ## Další zdroje
 
 ## Co dál
 
-- Dále: [Použití serveru ve Visual Studio Code](../04-vscode/README.md)
+- Další: [Použití serveru pomocí Visual Studio Code](../04-vscode/README.md)
 
 ---
 

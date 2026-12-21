@@ -1,127 +1,267 @@
-# Korištenje MCP servera u GitHub Copilot aplikaciji
+# Korištenje MCP poslužitelja u aplikaciji GitHub Copilot
 
-Do sada znate kako MCP funkcionira. Izgradili ste servere, definirali alate i resurse te povezali klijente. Ono što još nismo napravili jest promijeniti perspektivu: umjesto da ste vi taj koji gradi server, kako izgleda biti na *potrošačkoj* strani—kao korisnik AI-pokretane aplikacije koja podržava MCP?
+Ova je lekcija usmjerena na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) je desktop aplikacija koja može koristiti MCP servere. Povezujući MCP servere s njom, otključavate novu razinu: Copilot sada može pristupati vašoj dokumentaciji, pozivati vaše interne API-je, ispitivati vašu bazu podataka ili razgovarati s bilo kojom uslugom koju ste umotali u server. Aplikacija postaje domaćin; vaši MCP serveri postaju njezini alati.
+**Prethodno:** [Pregled modula 12](../README.md)
 
-Ova lekcija vodi vas kroz to iskustvo od početka do kraja—od pronalaska MCP postavki do povezivanja stvarnog dokumentacijskog servera pa zatim spajanja vlastitog prilagođenog servera.
+**Razina:** Srednja. **Vrijeme:** 45–90 minuta, ne uključujući instalaciju,
+preuzimanje ovisnosti i dodjelu resursa u oblaku.
+
+Povežite poslužitelj dokumentacije i lokalni kalkulator s
+[aplikacijom GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Aplikacija je **domaćin**: njezin MCP klijent povezuje se sa svakim poslužiteljem i odabrane
+alate čini dostupnima agentu. Jedan **alat** je operacija koju poslužitelj nudi, primjerice
+zbrajanje dvaju brojeva. Sam upit ne dokazuje da je alat pokrenut; provjerite
+poziv alata i njegov rezultat.
+
+Vježbe koriste dva načina komunikacije, koja se nazivaju **transporti**. HTTP se povezuje
+s mrežnom krajnjom točkom ili URL-om. Uz **stdio**, aplikacija pokreće lokalni poslužiteljski
+proces i razmjenjuje poruke putem svojeg standardnog ulaza i izlaza.
 
 ## Ciljevi učenja
 
-Do kraja ove lekcije moći ćete:
+- Pronađite MCP poslužitelje u aplikaciji i upravljajte njima.
+- Povežite hostani poslužitelj dokumentacije i provjerite rezultate njegovih alata.
+- Registrirajte lokalni poslužitelj stdio s izvršnom datotekom i argumentima.
+- Razlikujte postavke prijenosa, autentifikaciju i kompatibilnost protokola.
 
-- Pronaći i navigirati MCP Servers ploču u postavkama Copilot aplikacije.
-- Povezati hostani dokumentacijski server i koristiti ga u sesiji.
-- Registrirati prilagođeni server i potvrditi da Copilot može pozivati njegove alate.
-- Konfigurirati način pozivanja servera pružajući varijable okoline ili prilagođene zaglavlja (ako je HTTP)
+## Prije nego što počnete
 
-## Copilot aplikacija kao MCP domaćin
+Potrebni su vam [aplikacija GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+prijavljeni račun s dopuštenjem za njezino korištenje i dopuštenjem za dodavanje MCP poslužitelja.
+Za vježbu Microsoft Learn potreban je pristup internetu. Vježba s kalkulatorom
+zahtijeva lokalnu sesiju, klon ovog repozitorija i CPython 3.13.17.
+Resursi u oblaku i API ključevi nisu potrebni.
 
-Evo osnovne ideje: **Copilotovi agenti su pametni, ali znaju samo ono što im kažete.** Po defaultu agent može čitati datoteke u vašem radnom prostoru i izvršavati naredbe u terminalu, no ne može ispitivati vašu bazu podataka, zavirivati u vaš kalendar ili pozivati prilagođeni API bez pomoći. Tu dolaze MCP serveri. Oni služe kao mostovi između Copilota i vaših sustava—baza podataka, verzioniranja, API-ja, alata za dizajn—dajući agentima pristup informacijama i radnjama koje trebaju za dovršavanje zadataka.
+Za lokalnu vježbu stvorite virtualno okruženje i instalirajte
+[ovisnosti primjera kalkulatora](../../03-GettingStarted/samples/python/README.md).
+Aplikacija možda neće naslijediti aktivirano okruženje terminala ili radni
+direktorij, stoga zabilježite apsolutne putanje do izvršne datoteke Python i do
+`mcp_calculator_server.py`.
 
-Počnimo pronalaskom tih postavki za upravljanje MCP serverima vaše aplikacije.
+Koraci slijede [upute za prilagodbu aplikacije](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Snimke zaslona prikazuju stariji izgled. Trenutačno sučelje aplikacije i njezina povezanost
+s tim poslužiteljima ovdje nisu testirani, pa se nazivi i upiti mogu razlikovati.
+Ako vas blokira organizacijska pravila, obratite se administratoru.
 
-## Korak 1: Pronalazak MCP postavki
+## Korak 1: Pronađite MCP kontrole
 
-Otvorite Copilot aplikaciju i pronađite ikonu zupčanika na donjem lijevom kutu i kliknite ju.
+1. U bočnoj traci aplikacije odaberite **Prilagodi**, zatim **MCP**.
+2. Pregledajte dostupne poslužitelje ili odaberite mogućnost dodavanja prilagođenog poslužitelja.
+3. Za upravljanje već instaliranim poslužiteljem otvorite **Instalirano**.
 
-![Open MCP Settings](../../../../translated_images/hr/cog.a524c8846b1eaf3a.webp)
+MCP poslužitelji konfigurirani na razini repozitorija i putem CLI-ja također su dostupni aplikaciji,
+prema službenim uputama. Prije nego što je promijenite, provjerite opseg konfiguracije:
+osobna instalacija i poslužitelj definiran u repozitoriju nisu ista
+postavka. Nemojte kopirati postavke VS Codea u aplikaciju niti pretpostavljati da svaki klijent
+upotrebljava istu shemu konfiguracije.
 
-Provjerite je li odabrano "MCP Servers" i sada biste trebali vidjeti već konfigurirane servere pri vrhu, tržište popularnih servera na dnu, i gumb "Add Server" na vrhu ovako:
+Provjerite izdavača poslužitelja, izvor, zatraženi pristup i naredbu za pokretanje
+prije instalacije. Lokalni poslužitelj izvršava kod na računalu na kojem je pokrenut.
+Omogućite samo alate potrebne za vježbu i pregledajte dopuštenja alata prije
+nego što dopustite izvršavanje. Nemojte pretpostavljati da dodavanje poslužitelja omogućuje neograničen pristup
+niti da svaka verzija aplikacije zahtijeva ponovno pokretanje; provjerite njezin status i kako je ponovno učitati prema
+uputama.
 
-![Setup window](../../../../translated_images/hr/install.51b2d7538537a5d2.webp)
+## 2. korak: Povežite se s platformom Microsoft Learn
 
-Ovo je vaš kontrolni centar. Ovdje dodajete, uklanjate, omogućujete i onemogućujete servere. Promjene se odnose na nove sesije; ako imate otvorenu sesiju, trebate započeti novu nakon što promijenite ovu listu.
+Taj [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+pretražuje službenu dokumentaciju i dohvaća članke i primjere koda. Njegova
+objavljena krajnja točka koristi Streamable HTTP i ne zahtijeva provjeru autentičnosti.
+Streamable HTTP može vratiti odgovor kao tok događaja. Događaji koje šalje poslužitelj
+(SSE) je format koji se koristi za takav tok; stariji SSE prijenos zasebna je
+mogućnost.
 
-## Korak 2: Povezivanje dokumentacijskog servera
+1. U **Prilagodi** > **MCP**, potražite Microsoft Learn. Ako je na popisu, odaberite
+   ga i pregledajte upite za instalaciju. Ako nije na popisu, dodajte prilagođeni
+   poslužitelj koristeći ove vrijednosti:
 
-Učinićemo nešto odmah korisno. Microsoft Docs MCP server daje Copilotu pristup službenoj Microsoft dokumentaciji. To uključuje Azure, .NET, TypeScript i još više. Umjesto da se agent oslanja na svoje trenirane podatke (koji imaju datum prekida), sada može dohvatiti aktualnu dokumentaciju u vrijeme upita.
+   | Postavka | Vrijednost |
+   | --- | --- |
+   | Naziv | `Microsoft Learn` |
+   | Prijenos | HTTP (Streamable HTTP), a ne zastarjeli SSE prijenos |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Provjera autentičnosti | Nema; nemojte dodavati vjerodajnice |
 
-Kako ga dodati:
-
-1. U mreži popularnih servera napišite **learn** i odaberite server pod nazivom "Microsoft Learn".
-
-   ![Install docs server](../../../../translated_images/hr/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Nakon klika, pojavit će se obrazac gdje su ime, tip transporta i URL unaprijed popunjeni, a vi samo kliknite "Add Server".
-
-2. Kliknite "Add Server", povezivanje sa serverom bi trebalo potrajati nekoliko sekundi.
-
-   ![Add server](../../../../translated_images/hr/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Nakon dodavanja, server bi se trebao prikazati gore kao konfigurirani server. Pokušajmo ga sljedeće koristiti.
-
-3. Zatvorite dijalog i odaberite Quick chat.
-
-4. Unesite dolje navedeni upit da pokrenete alat na Microsoft Learn serveru.
+2. Potvrdite krajnju točku i dovršite instalaciju. U odjeljku **Instalirano**, pregledajte
+   status veze i sve prijavljene pogreške.
+3. U razgovoru u kojem je poslužitelj dostupan pošaljite:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/hr/demo.7924f7f30109eab9.webp)
+4. Pregledajte poziv alata, njegove argumente i vraćenu dokumentaciju
+   poveznice. Odgovor modela bez rezultata alata nije dokaz da
+   je veza funkcionirala. Ako alat nije dostupan, provjerite status poslužitelja,
+   ograničenja pravila i pogreške umjesto da odgovor smatrate uspjehom.
 
-Trebali biste vidjeti kako se poziva MCP Server koji smo upravo dodali.
+Krajnja točka vratila je rezultate koristeći naslijeđenu `2025-03-26` reviziju.
+Podrška za `2026-07-28` nije utvrđena; uspješna pretraga
+ne utvrđuje koju je reviziju koristila vaša aplikacija.
 
-## Korak 3: Povezivanje prilagođenog stdio servera
+Otvaranje krajnje točke u pregledniku nije MCP test. Dokumentacija Learn
+napominje da pristup putem preglednika može vratiti HTTP 405. Neuspjela veza također nije
+razlog za onemogućavanje provjere TLS-a ili dodavanje vjerodajnica ovoj javnoj krajnjoj točki.
 
-Predlošci su praktični, ali prava snaga je u povezivanju vlastitih servera. Recimo da ste izgradili server (ili vam je dan) koji otkriva vaš interni API ili bazu znanja tvrtke. U ovom primjeru koristit ćemo MCP Server koji smo sami napravili za upravljanje inventarom naše tvrtke.
+## Korak 3: Povežite vlastiti stdio poslužitelj
 
-1. Kliknite zupčanik i opet odaberite "MCP servers".
+Upotrijebite [Python kalkulator](../../03-GettingStarted/samples/python/README.md).
+Izlaže `add`, `subtract`, `multiply`, kao i `divide`, a ne zahtijeva API ključ
+ni bazu podataka.
 
-2. Odaberite gumb "Add Server" pa "+ Add Custom server" i unesite sljedeće vrijednosti:
+1. U terminalu promijenite direktorij u `03-GettingStarted/samples/python` u svojoj kopiji,
+   aktivirajte virtualno okruženje opisano u oglednom README-u i pokrenite:
 
-   - Name: `Inventory Server`
-   - Odaberite transport (desno), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Odaberite "Add Server" i server bi se trebao pojaviti na vašoj listi konfiguriranih servera.
+   Iste naredbe rade na sustavima macOS i Linux nakon aktivacije okruženja.
+   Očekujte `1 passed`. Test pokreće kalkulator s Pythonovom opcijom `-u` za nebaferirani izlaz. Provjerava kalkulator putem stdio sučelja, a ne njegovu vezu
+   s aplikacijom. Prije nastavka riješite sve probleme s ovisnostima ili testovima.
+   s aplikacijom. Prije nastavka riješite sve probleme s ovisnostima ili testovima.
+2. U odjeljku **Prilagodi** > **MCP**, dodajte prilagođeni poslužitelj sa sljedećim postavkama.
+   Točni nazivi polja ovise o verziji aplikacije; na starijoj snimci zaslona u nastavku
+   naziva se stdio transport **Lokalno**.
 
-   ![Custom install values](../../../../translated_images/hr/custom-install-values.f39398b2de8b981e.webp)
+   | Postavka | Vrijednost |
+   | --- | --- |
+   | Naziv | `Calculator` |
+   | Transport | stdio (Lokalno), a ne HTTP ili zastarjeli SSE |
+   | Naredba | Apsolutna putanja do izvršne datoteke Pythona u vašem virtualnom okruženju |
+   | Argumenti | `-u`, a zatim apsolutna putanja do `mcp_calculator_server.py`, kao dva argumenta |
+   | Varijable okruženja | Ovaj ogledni primjer ne zahtijeva nijednu |
 
-4. Za testiranje pokrenite upit ovako:
+   Na primjer, u sustavu Windows naredba bi mogla biti
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   a argument skripte mogao bi biti
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Obje zamijenite stvarnim putanjama. Ako putanja sadrži razmake, zadržite
+   izvršnu datoteku odvojeno od njezinih argumenata. Unesite `-u` prije putanje skripte,
+   i zadržite putanju skripte kao jedan argument, u skladu s pravilima obrasca za unos
+   argumenata. Time zasebno konfigurirate proces poslužitelja aplikacije, a ne test.
 
-    ```
-    list inventory
-    ```
+   ![Snimka zaslona starijeg obrasca za prilagođeni poslužitelj s prikazom lokalnog transporta, naredbe, argumenata i varijabli okruženja.](../../../../translated_images/hr/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/hr/demo-custom-server.01e9c145372df687.webp)
+   Zamjenske vrijednosti za datotečni poslužitelj na snimci zaslona nisu vrijednosti za ovu vježbu s kalkulatorom.
+   Host pokreće stdio proces; nemojte pokretati zaseban HTTP poslužitelj niti unositi URL.
+   Izvan sustava Windows odaberite izvršnu datoteku Pythona iz virtualnog okruženja za taj operacijski sustav.
+   Izvršnu datoteku Pythona iz virtualnog okruženja za taj operacijski sustav.
 
-   Sada biste trebali vidjeti popis inventarnih stavki koje vraća vaš prilagođeni server.
+3. Spremite konfiguraciju i provjerite status poslužitelja i izložene alate.
+4. U razgovoru u kojem je poslužitelj dostupan pošaljite:
 
-Odlično, sada biste trebali imati dobar pregled kako dodati vanjske kao i vlastite MCP servere u Copilot aplikaciju. Sljedeće ćemo govoriti o rukovanju tajnama i varijablama okoline.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Korak 4: Napredne postavke
+5. Potvrdite da je `add` poziv doista pokrenut s tim argumentima i
+   vratio `8`Po želji ponovite s `divide`, koristeći `a=10` i `b=0`, kako biste
+   provjerili pogrešku alata, umjesto da je protumačite kao valjan rezultat.
 
-Do sada ste vidjeli kako dodati MCP servere gdje samo navedete ime i URL. Ali što ako vaš server treba API ključ ili neku drugu vrijednost? Pa, ovisno o tipu transporta, možemo mu dati što treba.
+Za stdio, stdout prenosi MCP poruke. Dijagnostičke poruke poslužitelja trebaju ići na stderr
+umjesto toga. Proces koji čeka MCP ulaz u terminalu ne dokazuje ni neuspjeh ni
+uspjeh; upotrijebite MCP klijent za provjeru otkrivanja, popisivanja i pozivanja.
 
-- **http ili SSE transport**: Ovdje možemo postaviti zaglavlja po potrebi.
+Veza aplikacije s kalkulatorom i način prikaza pogrešaka ovdje nisu bili
+testirani. Samostalni test ne utvrđuje koju će verziju vaša
+instalirana aplikacija koristiti.
 
-   Za autentifikaciju možete naznačiti zaglavlje Authorization, na primjer. Vrijednost može biti statički niz. Ako koristite OAuth, možete umjesto toga dati OAuth client ID.
+## Korak 4: Konfigurirajte autentifikaciju i varijable okruženja
 
-   ![Config http](../../../../translated_images/hr/config-http.b30537274d2c549a.webp)
+Za HTTP poslužitelj koji zahtijeva autentifikaciju slijedite upute njegova
+pružatelja. Dajte prednost podržanom OAuth postupku prijave na hostu kada pružatelj
+zahtijeva OAuth, protokol za dodjelu ograničenog pristupa usluzi. OAuth
+ID klijenta identificira klijenta; to nije pristupni
+token i samo njegovo unošenje ne dovršava autorizaciju.
 
-- **stdio transport**: Varijable okoline se mogu postaviti.
+Ako pružatelj izričito zahtijeva zaglavlje API ključa, unesite ga samo u
+predviđenu konfiguraciju poslužitelja i provjerite kako ga računalo domaćin pohranjuje. Nemojte lijepiti
+tokene u upite, snimke zaslona, izvorni kod ili dijeljenu konfiguraciju. Upotrebljavajte
+HTTPS za udaljene krajnje točke; svaki razvojni HTTP preslušivač neka bude vezan uz
+adresu povratne petlje na računalu na kojem je pokrenut klijent.
 
-   Ovdje možete navesti koliko god trebate varijabli okoline koje će se poslati serveru pri pokretanju.
+![Snimka zaslona starijeg obrasca HTTP poslužitelja koji prikazuje URL, zaglavlja i neobavezno polje za ID OAuth klijenta.](../../../../translated_images/hr/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/hr/config-stdio.7f605ca4d41a23a1.webp)
+Ovaj stariji obrazac prikazuje polja specifična za transport, a ne potvrđenu podršku
+za OAuth tijek svakog pružatelja usluge. Pohrana vjerodajnica, registracija za OAuth,
+osvježavanje tokena i autentificirane veze ovdje nisu testirani.
+
+Za stdio proslijedite potrebne varijable okruženja podređenom procesu, umjesto
+da tajne stavljate u njegove argumente naredbe. Nemojte pretpostavljati da se proizvoljne varijable
+iz interaktivne ljuske nasljeđuju. Kalkulatoru nisu potrebne tajne.
+Pregledajte dopuštenja poslužitelja čak i kada nisu potrebne vjerodajnice.
+
+## Zasebno provjerite kompatibilnost protokola
+
+Ta [specifikacija MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+je polazište, a ne opća tvrdnja o svakom hostu i vanjskoj usluzi.
+
+- [Upravljanje verzijama](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  svaki moderni zahtjev sadrži metapodatke protokola; nema `initialize`
+  Poslužitelji implementiraju `server/discover`, što klijenti mogu upotrijebiti za
+  saznavanje podržanih verzija i mogućnosti.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  zahtjevi upotrebljavaju POST, zaglavlja verzije i metode te odgovarajuće metapodatke zahtjeva.
+  `tools/call` također zahtijeva `Mcp-Name`. Protokolarne sesije i stari GET SSE
+  tok uklanjaju se. Odgovor na zahtjev i dalje može biti SSE tok.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  lokalni podređeni proces komunicira putem stdin i stdout. Odabir stdio
+  sam po sebi ne odabire moderni protokol.
+
+Naslijeđena **SSE** opcija prijenosa nije isto što i SSE odgovor na
+zahtjev Streamable HTTP-a. Upotrijebite je samo kada se namjerno povezujete s naslijeđenom
+uslugom pomoću kompatibilnog klijenta. Svaku naslijeđenu vezu zabilježite kao naslijeđenu,
+a ne kao dokaz suvremene kompatibilnosti.
+
+Samostalni test kalkulatora provjerava suvremeno otkrivanje i pozive; ne
+dokazuje koju je reviziju aplikacija odabrala. Za vlastitu vezu zabilježite verziju hosta
+sustava, verziju poslužitelja, prijenos, uočenu reviziju protokola, argumente alata,
+i rezultat ili pogrešku. Verzije SDK-a i zeleni indikator veze nisu dokaz žične
+komunikacije.
+
+## Otklanjanje poteškoća
+
+| Simptom | Što provjeriti |
+| --- | --- |
+| Microsoft Learn nije na popisu | Dodajte ga kao prilagođeni HTTP poslužitelj pomoću gornjeg URL-a; provjerite pravila svoje tvrtke ili ustanove i mrežni pristup. |
+| Kalkulator se ne pokreće | Provjerite apsolutne putanje do Pythona i skripte, odabrani stdio prijenos te jesu li ovisnosti instalirane u tom Pythonovu okruženju. Ponovno pokrenite naredbu pytest. |
+| Test kalkulatora istječe nakon `server/discover` | Provjerite verzije Pythona i SDK-a te ponovite test. Test pokreće poslužitelj pomoću `-u`; ako i dalje ne uspije, zabilježite pogrešku umjesto da pretpostavite da veza funkcionira. |
+| Veza aplikacije s kalkulatorom istječe | Provjerite da `-u` prethodi putanji skripte u argumentima poslužitelja aplikacije. Ako veza i dalje ne funkcionira, provjerite status poslužitelja i pogrešku. |
+| Alat nije dostupan u chatu | Provjerite status poslužitelja i omogućene alate u odjeljku **Instalirano**, pa pregledajte eventualni zahtjev za dopuštenje ili pogrešku. Provjerite koristi li chat okruženje u kojem je poslužitelj dostupan. |
+| Odgovor ne sadrži poziv alata | Izričito zatražite navedeni alat i provjerite njegovo pozivanje. Nemojte smatrati odgovor bez upotrebe alata uspješnom vezom. |
+| Dijeljenje nulom vraća pogrešku | To je očekivano: primjer odbija djelitelj jednak nuli. Za uspješan rezultat pokušajte s djeliteljem različitim od nule. |
+
+Nemojte onemogućavati provjeru TLS-a niti dijeliti vjerodajnice kako biste zaobišli pogrešku.
 
 ## Sažetak
 
-Copilot aplikacija tretira MCP servere kao ravnopravna proširenja mogućnosti agenta. Vidjeli ste cijeli put u ovoj lekciji od dodavanja MCP servera do korištenja u sesiji. Sada se možete povezivati s javnim serverima, internim API-jima i prilagođenim alatima, dajući svojim agentima mogućnost pristupa informacijama i radnjama potrebnima za samostalno izvršavanje zadataka.
+Naučili ste kako konfigurirati hostani HTTP poslužitelj i lokalni stdio poslužitelj,
+zatim razlikovati stvarni poziv alata od neprovjerenog odgovora. Zadržite
+autentifikaciju, dopuštenja za alate i kompatibilnost protokola kao zasebne provjere
+pri povezivanju vlastitih usluga.
 
-## 📚 Dodatni resursi
+Kao završnu provjeru objasnite zašto uspješan `add` rezultat ne dokazuje da je aplikacija
+upotrijebila `2026-07-28`: kompatibilna naslijeđena veza mogla bi dati isti rezultat.
+Kada završite, onemogućite ili uklonite poslužitelj kalkulatora u **Prilagodi** >
+**Instalirano** ako vam više nije potreban.
 
-### Službena dokumentacija
+Vratite se na [pregled modula](../README.md#finish-the-journey) kako biste odabrali sljedeći
+projekt ili podijelili ono što ste naučili.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Specifikacija Model Context Protocola
+## Dodatni resursi
 
-### Zajednica
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Žive rasprave
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Pitanja i odgovori, dijeljenje
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Tehnička pitanja
+- [Prilagodite aplikaciju GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Referenca za konfiguraciju repozitorija aplikacije](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Upotrebljava `.github/github-app.yml` za postavke repozitorija aplikacije; nemojte pretpostaviti da je
+  shema konfiguracije MCP poslužitelja.
+- [MCP poslužitelj Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Komunikacijski kanali MCP zajednice](https://modelcontextprotocol.io/community/communication)
 
 ---
 

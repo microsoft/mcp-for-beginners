@@ -1,85 +1,94 @@
-# Kør eksempel
+# Lokal JWT-godkendelse
 
-## Installer afhængigheder
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kør en lokal server, der kontrollerer et signeret undervisningstoken og dets scope.
+
+## Det lærer du
+
+Generér et token, kald et beskyttet værktøj, og undersøg et afvist scope.
+
+## Forudsætninger
+
+Brug Node.js 26.14.0 LTS. Denne lokale HS256-øvelse lærer dig validering af tokens og
+kontrol af scopes, ikke produktions-OAuth. Eksponér den ikke offentligt, og genbrug ikke dens
+undervisningstokens.
+Gennemgå [lektionen om godkendelse](../../README.md) først.
+
+## Opsætning og kørsel
+
+Installér afhængighederne, og byg projektet fra denne mappe:
 
 ```sh
-npm install
-```
-
-## Byg
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generer tokens
+Generér en signeringshemmelighed i PowerShell og derefter et kortlivet token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Dette opretter en token i en fil *.env*. Klienten vil læse fra denne fil.
-
-## Kør kode
-
-Start serveren med:
-
-```sh
 npm start
 ```
 
-Kør klienten i en separat terminal med:
+Generatoren gemmer tokenet i den ignorerede `.env.token` fil uden
+at udskrive det eller ændre `.env`. Generering af et nyt token erstatter `.env.token`.
+Del ikke tokenet, og commit ikke filen. Begræns adgangen til filen ved hjælp af
+operativsystemets tilladelser. Tokenet udløber efter en time.
+På POSIX-systemer indstiller generatoren tilladelserne, så kun ejeren har adgang, før den skriver,
+også når en eksisterende fil erstattes. På Windows skal du selv konfigurere filens ACL;
+POSIX-tilladelsesbit giver ikke beskyttelse via Windows-ACL.
+Kør i en anden terminal i denne mappe `npm run client`. Klienten læser
+dette token og fastlåser `2026-07-28`;
+serveren kontrollerer HS256, udløbstid, udsteder, målgruppe, bruger og `User.Read` scope
+ved hver anmodning. Indstil det samme `JWT_SECRET` når du genstarter serveren.
 
-```sh
-npm run client
-```
+Serveren lytter på `127.0.0.1:8000/mcp`, afviser ikke-betroede Host-/og Origin-værdier,
+og vedligeholder ikke sessionstransporter. `process-files` modtager sin filliste
+eksplicit i stedet for at gemme skjult tilstand pr. session. Klienten
+rapporterer `Files processed: 3`: eksemplet tæller de angivne navne; det
+læser ikke disse filer. I `src/server.ts`skal du ændre det krævede scope fra `User.Read`
+til `User.Write`, bygge igen og genstarte for at se en `403`. Gendan det oprindelige
+scope, og byg igen, når du er færdig.
 
-I serverens terminal bør du se en output, der ligner:
+## Begreber
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Et JSON Web-token (JWT) indeholder claims som f.eks. udsteder og målgruppe.
+HS256 signerer tokenet med en delt hemmelighed; et scope identificerer en tilladelse.
+Denne lokale øvelse er ikke en OAuth-godkendelsesserver.
 
-og fra klientens terminal bør du se en output, der ligner:
+## Fejlfinding
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Hvis klienten eller tokenkontrolscriptet rapporterer `Run npm run generate first`,
+skal du køre `npm run generate` fra denne mappe for at oprette `.env.token`, og prøve igen.
 
-### Ændringer
+Hvis klienten modtager `401`, skal du generere et nyt token med det samme `JWT_SECRET`
+som den kørende server bruger. Kontrollér, at serveren kører, hvis forbindelsen
+afvises.
 
-Lad os sikre, at vi forstår scopes. Find filen *server.ts* og denne kode:
+## Kør regressionstestene
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Kør `npm test` fra denne mappe for regressionstestene af token-generering og tokenfilen
+. Den fælles JavaScript-valideringspakke kører også disse test.
+POSIX-tilladelsestesten springes over på Windows og validerer ikke Windows-ACL.
 
-Dette angiver, at den overførte token skal have "User.Read". Lad os ændre det til "User.Write". Kør nu `npm run build` og genstart serveren med `npm start`. Du bør nu se, at godkendelsen fejler, da vi ikke har dette scope (vi har User.Read og Admin.Write):
+## Test din forståelse
 
-Klienten siger nu
+Giver en gyldig signatur alene adgang? Nej. Denne server kontrollerer også
+tokenets claims og det krævede scope.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Opsummering
 
-og du kan se i serverens terminal, at den siger:
+Serveren kontrollerer tokenets signatur, claims og krævede scope.
 
-```text
-User exists
-```
+## Næste trin
 
-og at den ikke går videre herfra.
-
-Enten tilføj dette scope "User.Write" og kør `npm run generate` og kør klienten igen, ELLER ændr serverkoden tilbage.
+Fortsæt til [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal det bemærkes, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os ikke ansvar for misforståelser eller fejltolkninger, der måtte opstå som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

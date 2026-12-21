@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python ইমপ্লিমেন্টেশন
+# Python-এর ব্যবহারিক সার্ভার ও ক্লায়েন্ট
 
-এই রিপোজিটরিটি Model Context Protocol (MCP)-এর একটি Python ইমপ্লিমেন্টেশন ধারণ করে, যা দেখায় কিভাবে MCP স্ট্যান্ডার্ড ব্যবহার করে একটি সার্ভার এবং ক্লায়েন্ট অ্যাপ্লিকেশন তৈরি করা যায় যা একে অপরের সাথে যোগাযোগ করে।
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ওভারভিউ
+CPython ব্যবহার করুন `3.13.17`, অফিসিয়াল `mcp` SDK `2.3.0`এবং pytest `9.2.0`.
+এটি এর একটি বিকল্প [ব্যবহারিক বাস্তবায়ন পাঠ](../../README.md):
+পাঠটি শেষ করতে ৬০–১২০ মিনিট সময় রাখুন; সেটআপ ও ডাউনলোডের সময় এতে অন্তর্ভুক্ত নয়। আপনার
+Python চালানোর অভিজ্ঞতা থাকা উচিত এবং tools ও resources সম্পর্কে ধারণা থাকা উচিত।
+আপনি ক্লায়েন্ট চালাবেন, একটি tool call অনুসরণ করবেন এবং একটি prompt-কে
+model response থেকে আলাদা করে চিনবেন।
+SDK হলো MCP অ্যাপ্লিকেশন তৈরির একটি লাইব্রেরি। একটি resource template
+কয়েক ধরনের resource address বর্ণনা করে, যেমন `greeting://{name}`.
 
-MCP ইমপ্লিমেন্টেশনটি দুটি প্রধান উপাদান নিয়ে গঠিত:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) এই বৈশিষ্ট্যগুলো প্রকাশ করে:
 
-1. **MCP সার্ভার (`server.py`)** - একটি সার্ভার যা প্রদান করে:
-   - **Tools**: এমন ফাংশন যা রিমোটলি কল করা যায়
-   - **Resources**: এমন ডেটা যা রিট্রিভ করা যায়
-   - **Prompts**: ভাষা মডেলের জন্য প্রম্পট তৈরির টেমপ্লেট
+| ধরন | নাম বা URI | উদ্দেশ্য |
+| --- | --- | --- |
+| Tool | `completion` | এর একটি অনুকরণ করা প্রতিক্রিয়া ফেরত দিন `demo-model` |
+| Tool | `add` | দুটি পূর্ণসংখ্যা যোগ করুন |
+| Resource | `models://` | স্থানীয় প্রদর্শনী মডেলটির বর্ণনা দিন |
+| Resource template | `greeting://{name}` | ব্যক্তিগতকৃত শুভেচ্ছা ফেরত দিন |
+| Prompt | `review_code` | কোড পর্যালোচনার prompt তৈরি করুন |
 
-2. **MCP ক্লায়েন্ট (`client.py`)** - একটি ক্লায়েন্ট অ্যাপ্লিকেশন যা সার্ভারের সাথে সংযুক্ত হয়ে তার ফিচারগুলো ব্যবহার করে
+কোনো model provider-এর সঙ্গে যোগাযোগ করা হয় না। Temperature ও token-এর মানগুলো
+দৃষ্টান্তমূলক ইনপুট, প্রকৃত model generation বা ব্যবহার হওয়ার প্রমাণ নয়।
+Tokens হলো model-এর ব্যবহৃত পাঠ্যের অংশ; temperature সাধারণত প্রভাবিত করে
+model-এর প্রতিক্রিয়ায় কতটা বৈচিত্র্য থাকবে। এই সিমুলেশনে কোনো সেটিংই পরিবর্তন আনে না।
 
-## ফিচারসমূহ
+## ইনস্টল ও চালানো
 
-এই ইমপ্লিমেন্টেশনটি MCP-এর কয়েকটি মূল ফিচার প্রদর্শন করে:
-
-### Tools
-- `completion` - AI মডেল থেকে টেক্সট কমপ্লিশন তৈরি করে (সিমুলেটেড)
-- `add` - একটি সহজ ক্যালকুলেটর যা দুইটি সংখ্যা যোগ করে
-
-### Resources
-- `models://` - উপলব্ধ AI মডেলগুলোর তথ্য প্রদান করে
-- `greeting://{name}` - নির্দিষ্ট নামের জন্য ব্যক্তিগতকৃত শুভেচ্ছা প্রদান করে
-
-### Prompts
-- `review_code` - কোড রিভিউ করার জন্য একটি প্রম্পট তৈরি করে
-
-## ইনস্টলেশন
-
-এই MCP ইমপ্লিমেন্টেশন ব্যবহার করতে, প্রয়োজনীয় প্যাকেজগুলো ইনস্টল করুন:
+এই ডিরেক্টরি থেকে, লক্ষ্য Python interpreter ব্যবহার করে:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## সার্ভার এবং ক্লায়েন্ট চালানো
-
-### সার্ভার শুরু করা
-
-একটি টার্মিনাল উইন্ডোতে সার্ভার চালান:
-
-```powershell
-python server.py
-```
-
-সার্ভার MCP CLI ব্যবহার করে ডেভেলপমেন্ট মোডেও চালানো যেতে পারে:
-
-```powershell
-mcp dev server.py
-```
-
-অথবা Claude Desktop-এ ইনস্টল করা যেতে পারে (যদি উপলব্ধ থাকে):
-
-```powershell
-mcp install server.py
-```
-
-### ক্লায়েন্ট চালানো
-
-অন্য একটি টার্মিনাল উইন্ডোতে ক্লায়েন্ট চালান:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-এটি সার্ভারের সাথে সংযুক্ত হবে এবং সব উপলব্ধ ফিচার প্রদর্শন করবে।
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) নিজস্ব server subprocess চালু করে এবং বন্ধ করে
+একই Python interpreter ব্যবহার করে। আলাদা terminal-এ আরেকটি server চালু করবেন না।
+এটি আবিষ্কৃত সংস্করণ, tool-এর নাম ও যোগফলসহ JSON প্রিন্ট করে `12`,
+অনুকরণ করা completion, model-এর বর্ণনা, শুভেচ্ছা এবং পর্যালোচনার prompt।
+উদাহরণস্বরূপ, খুঁজুন `"sum": "12"` এবং `"greeting": "Hello, MCP Explorer!"`.
 
-### ক্লায়েন্ট ব্যবহার
+সক্রিয়করণে বাধা এলে, চালান
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+তারপর `.\.venv\Scripts\python.exe client.py` সক্রিয় না করেই। নিচের পরীক্ষাগুলোর জন্য
+একই interpreter ব্যবহার করুন। কোনো import ব্যর্থ হলে, client চালানো interpreter-এ
+ইনস্টল সফল হয়েছে কি না পরীক্ষা করুন।
 
-ক্লায়েন্ট (`client.py`) MCP-এর সব ক্ষমতা প্রদর্শন করে:
+**Windows-এর সীমাবদ্ধতা:** Python দিয়ে পরীক্ষার সময় discovery শেষ হওয়ার আগেই সময়সীমা পেরিয়ে গিয়েছিল
+`3.13.14` এবং `mcp` `2.3.0`। উপরের সেটিংটি client-এর buffering বন্ধ করে, কিন্তু
+SDK ফরোয়ার্ড করে না `PYTHONUNBUFFERED` server subprocess-এ। সেই প্রক্রিয়ায় buffering বন্ধ করতে, স্পষ্টভাবে কনফিগার করুন
+সেই প্রক্রিয়ার জন্য `env={"PYTHONUNBUFFERED": "1"}` এ
+`StdioServerParameters` অথবা যোগ করুন `-u` Python-এর server script-এর আগে
+arguments-এ। pagination-এর সময়সীমা অতিক্রমের সমস্যার নিশ্চিত সমাধান হিসেবে কোনোটিই যাচাই করা হয়নি।
+
+অন্য একটি stdio client-কে server চালু করতে দিতে, কনফিগার করুন `python server.py`.
+সরাসরি ওই command চালালে standard
+ইনপুট/আউটপুট (stdio)-তে MCP বার্তার জন্য অপেক্ষা করে। Server-এর log যায় standard error-এ (stderr)-এ, কখনোই
+standard output (stdout)-এ নয়; সেখানে protocol-এর বার্তা যায়। এই নমুনায় কোনো remote
+listener বা OAuth নেই। OAuth হলো অ্যাক্সেস দেওয়ার একটি কাঠামো, যা
+service-গুলোতে প্রবেশাধিকার দেয়।
+
+## বর্তমান protocol-এ discovery বুঝুন
+
+Discovery-এর মাধ্যমে client জানতে পারে server কী কী সমর্থন করে। client বেছে নেয়
+`mode="2026-07-28"` যাতে নীরবে পুরোনো কোনো সংস্করণ ব্যবহার করতে না পারে। SDK
+-তে `2.3.0`সংস্করণ বেছে নিলে স্থানীয় discovery
+ফলাফলও আগে থেকে পূরণ হয়। শুধু `session.discover()` কল করলে server-কে না জিজ্ঞেস করেই সেই সংরক্ষিত ফলাফল ফেরত আসতে পারে। প্রকৃত server যাচাই করতে, client পাঠায়
+এর পরে, প্রতিক্রিয়াটি যাচাই করে, প্রস্তাবিত সংস্করণ পরীক্ষা করে,
+`session.send_discover`এবং তারপর সেই প্রতিক্রিয়া ব্যবহার করে।
+এরপরের request-গুলোতে protocol-এর সংস্করণ ও client-এর metadata থাকে
+
+পরবর্তী request-গুলোতে protocol-এর সংস্করণ ও client metadata থাকে,
+যা client-কে শনাক্ত করে। এই আধুনিক প্রক্রিয়ায় কোনো `initialize` /
+`notifications/initialized` বিনিময় নেই।
+
+## পরীক্ষাগুলো চালান
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-এটি সার্ভারের সাথে সংযুক্ত হয়ে টুলস, রিসোর্সেস এবং প্রম্পটসহ সব ফিচার ব্যবহার করবে। আউটপুটে দেখা যাবে:
+পাঁচটি পরীক্ষা প্রকৃত SDK server চালু করে, প্রতিটি বৈশিষ্ট্য ব্যবহার করে, অসমর্থিত
+model ও ত্রুটিপূর্ণ argument প্রত্যাখ্যান করে, নথিভুক্ত দুই client চালায়,
+এবং raw stdio ফলাফলের metadata ও অসমর্থিত সংস্করণের ত্রুটি যাচাই করে।
+পরীক্ষাসমষ্টিতে আরও রয়েছে
+[pagination server ও client](../../pagination/README.md)—সব
+পৃষ্ঠা, মেয়াদোত্তীর্ণ ও অবৈধ cursor এবং অনুপস্থিত resource-সহ।
 
-1. ক্যালকুলেটর টুলের ফলাফল (5 + 7 = 12)
-2. "What is the meaning of life?" প্রশ্নের জন্য completion টুলের উত্তর
-3. উপলব্ধ AI মডেলগুলোর তালিকা
-4. "MCP Explorer" এর জন্য ব্যক্তিগতকৃত শুভেচ্ছা
-5. কোড রিভিউ প্রম্পট টেমপ্লেট
+## server পরীক্ষা করুন
 
-## ইমপ্লিমেন্টেশন বিস্তারিত
+অনুসরণ করুন [Inspector CLI সেটআপ](../../README.md#inspector-cli-setup):
 
-সার্ভারটি `FastMCP` API ব্যবহার করে ইমপ্লিমেন্ট করা হয়েছে, যা MCP সার্ভিস ডিফাইন করার জন্য উচ্চস্তরের অ্যাবস্ট্রাকশন প্রদান করে। নিচে টুলস কিভাবে ডিফাইন করা হয় তার একটি সরল উদাহরণ:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-ক্লায়েন্ট MCP ক্লায়েন্ট লাইব্রেরি ব্যবহার করে সার্ভারের সাথে সংযুক্ত হয় এবং কল করে:
+virtual environment সক্রিয় রাখুন, যাতে Inspector একই interpreter
+ও ইনস্টল করা SDK চালু করে।
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## যাচাই করে চালিয়ে যান
 
-## আরও জানুন
+খুঁজুন `add` এ [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) এবং এর call [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+কেন `review_code` নিজেই কোড পর্যালোচনা নয়? এটি একটি prompt ফেরত দেয়; এটি
+কোনো model-কে call করে না।
 
-MCP সম্পর্কে আরও তথ্যের জন্য দেখুন: https://modelcontextprotocol.io/
+client server আবিষ্কার করে এবং এর tools, resources ও prompt ব্যবহার করে।
+completion-এর প্রতিক্রিয়াটি অনুকরণ করা, কোনো model দিয়ে তৈরি নয়। ফিরে যান
+এই [পাঠের অনুশীলনে](../../README.md#exercise) অথবা চেষ্টা করুন
+[pagination](../../pagination/README.md).
 
-**অস্বীকৃতি**:  
-এই নথিটি AI অনুবাদ সেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। আমরা যথাসাধ্য সঠিকতার চেষ্টা করি, তবে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার নিজস্ব ভাষায়ই কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ গ্রহণ করার পরামর্শ দেওয়া হয়। এই অনুবাদের ব্যবহারে সৃষ্ট কোনো ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়ী নই।
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**অস্বীকৃতি**:
+এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। যদিও আমরা শুদ্ধতার জন্য চেষ্টা করি, অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার স্বভাষায় কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদের ব্যবহারে প্রয়োজনীয় ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়বদ্ধ নই।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

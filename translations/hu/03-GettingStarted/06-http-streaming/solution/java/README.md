@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Számítási folyamatjelzés streamelése MCP-n keresztül HTTP-n
 
-Ez a projekt a HTTP streaminget mutatja be Server-Sent Events (SSE) használatával Spring Boot WebFlux keretrendszerrel. Két alkalmazásból áll:
+Ez a lecke a következő specifikációra épül: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Egy reaktív webszolgáltatás, amely számításokat végez és SSE segítségével továbbítja az eredményeket
-- **Calculator Client**: Egy kliens alkalmazás, amely fogyasztja a streaming végpontot
+Futtass olyan Java-kiszolgálót és -klienst, amelyek HTTP-n keresztül streamelik a számítás folyamatjelzését.
 
 ## Előfeltételek
 
-- Java 17 vagy újabb
-- Maven 3.6 vagy újabb
+Használj Java 25 LTS-t (Temurin 25.0.5.1+2), Maven 3.9.16-ot és Spring Boot 4.1.2-t,
+Spring AI 2.1.0-t és MCP Java SDK 2.2.0-t.
+Először tekintsd át a [Streamable HTTP-leckét](../../README.md) .
 
-## Projekt felépítése
+## Amit megtanulsz
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Tedd elérhetővé a számtani műveleteket valódi MCP-eszközként Streamable HTTP-n keresztül.
+- Küldj folyamatjelzési értesítéseket a számítás befejezése előtt.
+- Fogyaszd el a streamelt folyamatjelzéseket és a végső eredményt a hivatalos SDK-val.
+- Adj vissza kifejezett eszközhibákat érvénytelen műveletek esetén.
 
-## Hogyan működik
+**Megjegyzés a korábbi megoldásról:** A korábbi, ad hoc `GET /calculate` SSE-bemutatót
+felváltotta `POST /mcp`. Az SSE továbbra is egy streamelt POST-választ keretez; ez
+nem különálló, korábbi átviteli mód, és nem is újracsatlakoztatható GET-kapcsolat.
 
-1. A **Calculator Server** egy `/calculate` végpontot biztosít, amely:
-   - Elfogadja a lekérdezési paramétereket: `a` (szám), `b` (szám), `op` (művelet)
-   - Támogatott műveletek: `add`, `sub`, `mul`, `div`
-   - Server-Sent Events formájában küldi a számítás előrehaladását és az eredményt
+## Beállítás
 
-2. A **Calculator Client** kapcsolódik a szerverhez és:
-   - Lekér egy számítást: `7 * 5`
-   - Fogyasztja a streaming választ
-   - Kiírja az eseményeket a konzolra
+A `calculator-server` könyvtárban:
 
-## Az alkalmazások futtatása
-
-### 1. lehetőség: Maven használata (ajánlott)
-
-#### 1. Indítsd el a Calculator Server-t
-
-Nyiss egy terminált és lépj be a szerver könyvtárába:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-A szerver elindul a `http://localhost:8080` címen
+A kiszolgáló a következő címen figyel: `127.0.0.1:8080` és csak loopback Host és Origin fejléceket engedélyez.
+Nem igényel munkamenetet vagy inicializálási kézfogást.
+Ez a helyi példa nem használ hitelesítést; ne tedd nyilvánosan elérhetővé.
 
-Ilyen kimenetet kell látnod:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Egy másik terminálban, innen: `calculator-client`:
 
-#### 2. Futtasd a Calculator Client-et
-
-Nyiss egy **új terminált** és lépj be a kliens könyvtárába:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-A kliens kapcsolódik a szerverhez, elvégzi a számítást, és megjeleníti a streaming eredményeket.
+macOS-en és Linuxon használd ezt: `/` a JAR-fájl elérési útjaiban.
 
-### 2. lehetőség: Java közvetlen használata
+## Hogyan működik a streamelés
 
-#### 1. Fordítsd és futtasd a szervert:
+`CalculatorController.calculate` egy `@McpTool` metódus. A
+`McpSyncNotifier` paraméter arra utasítja a Spring AI-t, hogy streamelje a választ.
+`notifier.progress` folyamatjelzési értesítéseket küld, mielőtt az eszköz visszaadna egy
+végső MCP-eredményt. Az SDK kezeli a HTTP-keretezést és a kérés metaadatait.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+A kliens felderíti a kiszolgálót, majd meghívja:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Fordítsd és futtasd a klienst:
+A következőt fogod látni: `Calculating: 7.0 mul 5.0`, `Calculation complete`, majd végül egy
+eszközeredményt, amely a következőt tartalmazza: `35.0`Minden eredmény tartalmazza a(z) `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Műveletek és hibák
+
+Az `calculate` eszközhöz számértékű `a`, számértékű `b`és egy `op` szöveges érték szükséges:
+`add`, `sub`, `mul`, vagy `div`. A nullával való osztás és az ismeretlen műveletek
+eszközhibát eredményeznek a sikeres `NaN`.
+
+## Tesztek
+
+`mvn clean verify` A kiszolgálóban lévő teszt véletlenszerű helyi portot indít, és futtat egy
+hivatalos SDK-klienst. Ellenőrzi a felderítést, az eszközlistát, mind a négy műveletet,
+a sorrendbe rendezett folyamatjelzési eseményeket, a hibás eseteket, valamint az üres erőforrás- és/promptlistákat.
+Nincs szükség hitelesítő adatokra vagy külső szolgáltatásokra.
+
+A kiszolgáló futása közben vizsgáld meg az eszközt a parancssorból:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## A szerver kézi tesztelése
+A protokollverzió explicit megadása elkerüli az Inspector ad hoc
+célpontokhoz használt régebbi alapértelmezését. Az eszköz végső tartalma: `35.0`.
 
-A szervert böngészőből vagy curl segítségével is tesztelheted:
+A kliens ezt használja `127.0.0.1:8080` rögzített végpontként. Ha a 8080-as port
+foglalt, állítsd le a másik szolgáltatást, ha a tiéd, majd indítsd el a kiszolgálót. Állítsd le az
+alkalmazásokat a Ctrl+C billentyűkombinációval az azokat futtató terminálokban.
 
-### Böngésző használata:
-Látogass el ide: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Hibaelhárítás
 
-### curl használata:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Ha a kliens nem tud csatlakozni, ellenőrizd, hogy a kiszolgáló ezen fut-e:
+`127.0.0.1:8080`. Ha nem találhatók a Maven-parancsok, telepítsd a Maven 3.9.16-ot, és
+ellenőrizd, hogy szerepel-e az elérési útvonalon.
 
-## Várt kimenet
+## Ellenőrizd a megértésedet
 
-A kliens futtatásakor hasonló streaming kimenetet kell látnod:
+Mikor kapja meg a kliens a folyamatjelzési értesítéseket? A kérés során,
+a végső eszközeredmény előtt.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Összefoglalás
 
-event:result
-data:35.0
-```
+A kiszolgáló folyamatjelzési értesítéseket streamel, mielőtt visszaadja az eszköz eredményét.
 
-## Támogatott műveletek
+## Mi következik?
 
-- `add` - Összeadás (a + b)
-- `sub` - Kivonás (a - b)
-- `mul` - Szorzás (a * b)
-- `div` - Osztás (a / b, NaN-t ad vissza, ha b = 0)
+Folytasd a következővel: [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## API referencia
+---
 
-### GET /calculate
-
-**Paraméterek:**
-- `a` (kötelező): Első szám (double)
-- `b` (kötelező): Második szám (double)
-- `op` (kötelező): Művelet (`add`, `sub`, `mul`, `div`)
-
-**Válasz:**
-- Content-Type: `text/event-stream`
-- Server-Sent Events formájában küldi a számítás előrehaladását és az eredményt
-
-**Példa kérés:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Példa válasz:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Hibakeresés
-
-### Gyakori problémák
-
-1. **A 8080-as port már foglalt**
-   - Állítsd le azokat az alkalmazásokat, amelyek használják a 8080-as portot
-   - Vagy módosítsd a szerver portját a `calculator-server/src/main/resources/application.yml` fájlban
-
-2. **Kapcsolat elutasítva**
-   - Győződj meg róla, hogy a szerver fut, mielőtt elindítod a klienst
-   - Ellenőrizd, hogy a szerver sikeresen elindult a 8080-as porton
-
-3. **Paraméternév problémák**
-   - A projekt tartalmazza a Maven fordító konfigurációját a `-parameters` kapcsolóval
-   - Ha paraméter kötési problémákba ütközöl, győződj meg róla, hogy a projekt ezzel a beállítással lett fordítva
-
-### Az alkalmazások leállítása
-
-- Nyomd meg a `Ctrl+C` billentyűkombinációt abban a terminálban, ahol az alkalmazás fut
-- Vagy használd a `mvn spring-boot:stop` parancsot, ha háttérben futtatod
-
-## Technológiai stack
-
-- **Spring Boot 3.3.1** - Alkalmazás keretrendszer
-- **Spring WebFlux** - Reaktív web keretrendszer
-- **Project Reactor** - Reaktív stream könyvtár
-- **Netty** - Nem blokkoló I/O szerver
-- **Maven** - Build eszköz
-- **Java 17+** - Programozási nyelv
-
-## Következő lépések
-
-Próbáld meg módosítani a kódot, hogy:
-- Több matematikai műveletet adj hozzá
-- Hibakezelést valósíts meg érvénytelen műveletek esetén
-- Kérés/válasz naplózást adj hozzá
-- Hitelesítést valósíts meg
-- Egységteszteket írj
-
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén szakmai, emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

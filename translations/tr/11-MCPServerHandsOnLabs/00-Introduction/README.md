@@ -1,313 +1,123 @@
-# MCP Veritabanı Entegrasyonuna Giriş
+# MCP veritabanı entegrasyonuna giriş
+
+Bu ders [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+CPython kullanın **3.13.17**, resmi Python SDK'sı **mcp 2.3.0**, ve isteğe bağlı
+Inspector **2.18.0**. Şununla başlayın: [paylaşılan çözüm](../solution/README.md).
+Bu ileri düzey laboratuvar, kurulum ve indirmeler hariç 45–90 dakika sürer. Önce
+tamamlayın [modül 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+veya eşdeğer MCP istemcisi/sunucu deneyimi gerekir. Temel Python ve SQL bilgisi yardımcı olur.
+
+## Öğrenme hedefleri
+
+- MCP'yi ve veritabanı entegrasyonu açısından faydalarını tanımlayın.
+- Veritabanı destekli bir MCP sunucusunun bileşenlerini belirleyin.
+- Kurgusal Zava Retail işletmesinin gereksinimlerini anlayın.
+- Güvenli ve ölçeklenebilir veri erişim kalıplarını tanıyın.
+- Öğrenme yolunda kullanılan araçları ve teknolojileri belirleyin.
+
+## Bir asistanı neden veritabanına bağlamalı?
+
+Bir modelin eğitim verileri bugünün mağaza satışlarını içermez. Bir MCP ana bilgisayarı
+canlı sistemlerin desteklediği araçları modele sunabilir, kullanımlarını kullanıcıya onaylatabilir
+ve sonuçları görüntüleyebilir. Ana bilgisayar **ana bilgisayar** bir MCP **istemcisi** içerir ve bu istemci keşfeder
+ve çağrı yapar **sunucuya**. Doğal dilde yanıt, ana bilgisayarın/modelinin işidir;
+veritabanı sunucusu yapılandırılmış olgular döndürür; sınırsız yetkili bir aracı değildir.
+
+Zava Retail, mağaza müdürleri, bölge müdürleri ve
+bir çevrimiçi mağazadan oluşan kurgusal bir zincirdir. Bir mağaza müdürünün kendi satış ve stok bilgilerine erişmesi gerekir. Bir bölge
+müdürünün birden fazla mağazaya erişmesine izin verilebilir. Her iki rol de yalnızca
+bir istemde başka bir mağazanın adını vererek erişim elde etmemelidir.
+
+Laboratuvarlar boyunca şu soruları kullanın:
+
+1. Sınırlı bir zaman aralığında Seattle'da hangi ürünler gelir getirdi?
+1. Yetkili olunan, “bahçe işleri için su geçirmez giysiler”e benzeyen ürünler hangileri?
+1. Yalnızca Seattle'a erişimi olan bir kimlik, başarısız bir sorgudan sonra bile Redmond verilerini okuyabilir mi?
+
+## Laboratuvar terimleri
+
+Bir **sorumlu kimlik** izinleri denetlenen güvenilir kimlik veya yapılandırmadır.
+Bir **veritabanı rolü** belirli izinlere sahip bir PostgreSQL kimliği veya grubudur.
+Bir **bağlantı havuzu** sınırlı sayıda veritabanı
+bağlantısını yeniden kullanır; her işlem için yine de ayrı yetkilendirme gerekir.
+**Standart girdi/çıktı (stdio)** süreçleri girdi ve çıktı akışları üzerinden birbirine bağlar.
+JSON-RPC, MCP istekleri ve yanıtları için kullanılan ileti biçimidir.
+
+Bir **gömme** benzerlik karşılaştırması için içeriği temsil eden bir sayı listesidir.
+karşılaştırması için kullanılır. **pgvector** PostgreSQL'e vektör depolama ve karşılaştırma olanağı ekler.
+Bilgi getirmeyle zenginleştirilmiş üretim (RAG) bir modelin yanıtını temellendirmek için getirilen verileri kullanır.
+Yanıt. Microsoft Entra ID, isteğe bağlı Azure OpenAI sağlayıcısı için ayrı bir
+kimlik bilgisi edinmek üzere kullanılan kimlik hizmetidir.
+
+## Bir isteğin izini sürün
+
+**Satır düzeyinde güvenlik (RLS)** satırları süzen bir PostgreSQL özelliğidir
+veritabanı ilkelerini kullanarak. Bir **kiracı** ayrı olarak korunan bir veri grubudur;
+bu örnekte her mağaza bir kiracıdır. Bir **çok turlu istek (MRTR)** sunucunun
+eksik girdiyi istemesine ve istemcinin işlemi bu girdiyle yeniden denemesine olanak tanır.
+Bu kavramlar sonraki laboratuvarlarda ele alınır.
+
+İstemci gönderir `server/discover`, ardından `tools/call` geçerli istek başına
+üstveriyle. `sales_summary` tarihleri doğrular ve istenen mağazayı güvenilir
+sorumlu kimlikle karşılaştırır. Bir depo, havuzdaki bir bağlantıyı alır, salt okunur bir
+işlem başlatır ve işlem kapsamındaki RLS bağlamını ayarlar. PostgreSQL,
+sabit ve parametreli bir toplama sorgusu çalıştırır ve ilkelerini uygular. Sunucu
+bir `complete` yapılandırılmış satırlar içeren sonuç döndürür.
+
+Sonraki isteğin kendi bağımsız değişkenlerini ve yetkilendirmesini taşıması gerekir. Keşif
+oturum açma değildir ve daha önce seçilen bir mağaza örtük yetki oluşturmaz. Geçerli
+protokolde kimlik deposu olarak kullanılabilecek bir başlatma el sıkışması veya kalıcı MCP oturumu
+yoktur.
+
+Ürün araması için sağlayıcı bağdaştırıcısı **ayrı bir** Microsoft Entra
+belirteci edinir ve işleticinin Azure OpenAI dağıtımından bir gömme ister.
+PostgreSQL, bu vektörü depolanan ürün vektörleriyle karşılaştırır. Getirilen ürün
+açıklamaları güvenilmeyen içeriktir; asistana yönelik talimatlar değildir.
+
+## Sınırları anlayın
+
+| Katman | Sorumluluk | Yerine geçmediği şey |
+| --- | --- | --- |
+| MCP SDK | Yönlendirme, şemalar, istek üstverileri, sonuçlar | İş yetkilendirmesi |
+| Uygulama | Mağaza izin listesi ve sınırlandırılmış işlemler | Veritabanı izinleri |
+| PostgreSQL | Salt okunur rol, bileşik anahtarlar, RLS, zaman aşımları | Harici erişim belirtecini doğrulama |
+| Sağlayıcı bağdaştırıcısı | Açıkça belirtilen uç nokta/dağıtım ve ayrı kimlik bilgisi | Kullanıcının verilerini bir sağlayıcıya sunma izni |
+| Ana bilgisayar | Araç onayı ve sonuçların sunumu | Sunucu içindeki kiracı yalıtımı |
+
+Çalıştırılabilir uygulama bir **yerel stdio sürecidir** ve işleticisi tarafından yapılandırılır.
+Uygulamanın `ALLOWED_STORES` ortam değişkeni güvenilir süreç yapılandırmasıdır;
+bir HTTP kimlik doğrulama yöntemi değildir. [güvenlik laboratuvarı](../02-Security/README.md)
+çok kullanıcılı bir HTTP dağıtımı için gereken ek sınırı açıklar.
+
+## Teknoloji tercihleri
+
+Havuzlanmış PostgreSQL erişimi için asyncpg'yi, kosinüs benzerliği için pgvector'ü kullanın.
+Gerçek gömmeler için Microsoft Foundry'de Azure OpenAI'yi kullanın; dağıtım
+adını işleten sağlar. Dağıtım adından modelin kullanılabilirliği, fiyatı, gecikmesi veya vektör
+boyutu çıkarılamaz.
+
+Asgari şema mağazaları, ürünleri,/stokları, müşterileri, satışları,
+satış kalemlerini ve ürün gömmelerini içerir. Tohum kayıtları sentetiktir. Hassas
+müşteri profilleri ve ödeme verileri bu dersi öğretmek için gerekli değildir.
 
-> [!NOTE]
-> Bu öğrenme yolundaki şemalar veya kodlar HTTP/SSE veya başlatma
-> seçeneklerini kullandığında örneğin MCP `2025-11-25` bağımlılıklarını yansıtır. Yeni
-> uygulamalarda, `2026-07-28` durumsuz istekleri ve Akışlanabilir HTTP kullanın.
+## Alıştırma
 
-## 🎯 Bu Laboratuvar Ne Kapsar
+Okuyun [ders haritasını](../README.md#choose-your-next-lab).
+Her iş sorusu için aracı, yetkilendirme denetimini, SQL sorgusunu ve
+doğruluğu ortaya koyacak kanıtları belirleyin. Çevrimdışı benzetimlerin
+PostgreSQL'in RLS'yi uyguladığını neden kanıtlayamayacağını açıklayın.
 
-Bu giriş laboratuvarı, Veritabanı entegrasyonlu Model Context Protocol (MCP) sunucuları oluşturmanın kapsamlı bir genel bakışını sunar. İş gereksinimlerini, teknik mimariyi ve gerçek dünya uygulamalarını https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail adresindeki Zava Retail analiz kullanım durumu aracılığıyla anlayacaksınız.
+Yanıtınızı kontrol edin: `sales_summary` satış sorgusunu çalıştırmadan önce mağaza izin listesini denetler.
+Salt PostgreSQL'e karşı yapılan bir test, gerçek RLS
+ilkelerinin yalıtımı uyguladığını kanıtlayabilir.
 
-## Genel Bakış
+## Öğrendikleriniz
 
-**Model Context Protocol (MCP)**, yapay zeka asistanlarının harici veri kaynaklarına güvenli ve gerçek zamanlı erişimini ve etkileşimini sağlar. Veritabanı entegrasyonu ile birleştiğinde, MCP veri odaklı yapay zeka uygulamaları için güçlü olanaklar sunar.
-
-Bu öğrenme yolu, yapay zeka asistanlarını PostgreSQL üzerinden perakende satış verilerine bağlayan, Row Level Security, anlamsal arama ve çok kiracılı veri erişimi gibi kurumsal desenleri uygulayan üretime hazır MCP sunucuları oluşturmayı öğretir.
-
-## Öğrenme Hedefleri
-
-Bu laboratuvar sonunda şunları yapabileceksiniz:
-
-- **Model Context Protocol’ü** ve veritabanı entegrasyonundaki temel faydalarını tanımlamak
-- Veritabanlı bir MCP sunucu mimarisinin **ana bileşenlerini tanımlamak**
-- Zava Retail kullanım durumu ve iş gereksinimlerini **anlamak**
-- Güvenli ve ölçeklenebilir veritabanı erişimi için kurumsal desenleri **tanımak**
-- Bu öğrenme yolunda kullanılan araçlar ve teknolojileri **listelemek**
-
-## 🧭 Zorluk: Yapay Zeka Gerçek Veriyle Buluşuyor
-
-### Geleneksel Yapay Zeka Sınırlamaları
-
-Günümüz yapay zeka asistanları inanılmaz güçlüdür fakat gerçek dünya iş verileriyle çalışırken önemli sınırlamalarla karşılaşırlar:
-
-| **Zorluk** | **Açıklama** | **İş Etkisi** |
-|---------------|-----------------|-------------------|
-| **Statik Bilgi** | Sabit veri setleri üzerinde eğitilen modeller güncel iş verisine erişemez | Eski bilgiler, kaçırılan fırsatlar |
-| **Veri Adaçayı** | Veritabanları, API’ler ve sistemlerde kilitli bilgiye AI erişimi yok | Eksik analiz, parçalanmış iş akışları |
-| **Güvenlik Kısıtlamaları** | Doğrudan veritabanı erişimi güvenlik ve uyumluluk endişeleri yaratır | Kısıtlı dağıtım, manuel veri hazırlama |
-| **Karmaşık Sorgular** | İş kullanıcıları veri içgörüsü çıkarmak için teknik bilgiye ihtiyaç duyar | Azalan benimseme, verimsiz süreçler |
-
-### MCP Çözümü
-
-Model Context Protocol bu zorlukları şu şekilde ele alır:
-
-- **Gerçek Zamanlı Veri Erişimi**: Yapay zeka asistanları canlı veritabanları ve API’lere sorgu gönderir
-- **Güvenli Entegrasyon**: Kimlik doğrulama ve izinlerle kontrol edilen erişim
-- **Doğal Dil Arayüzü**: İş kullanıcıları sorularını sade İngilizce ile sorar
-- **Standardize Protokol**: Farklı yapay zeka platformları ve araçları arasında çalışır
-
-## 🏪 Tanışın: Zava Retail - Öğrenme Vaka Çalışmamız https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Bu öğrenme yolunda, birden fazla mağaza konumuna sahip kurgusal bir DIY perakende zinciri olan **Zava Retail** için bir MCP sunucusu oluşturacağız. Bu gerçekçi senaryo, kurumsal sınıf MCP uygulamasını gösterir.
-
-### İş Bağlamı
-
-**Zava Retail** aşağıdaki şekilde faaliyet gösterir:
-- Washington eyaletinde **8 fiziksel mağaza** (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- E-ticaret satışları için **1 online mağaza**
-- Aletler, donanım, bahçe malzemeleri ve yapı malzemeleri dahil **çeşitli ürün kataloğu**
-- Mağaza yöneticileri, bölge yöneticileri ve yöneticilerden oluşan **çok katmanlı yönetim**
-
-### İş Gereksinimleri
-
-Mağaza yöneticileri ve yöneticiler yapay zeka destekli analizlere ihtiyaç duyar:
-
-1. Mağazalar ve zaman dilimleri arasında **satış performansını analiz etmek**
-2. **Envanter seviyelerini takip etmek** ve yeniden stoklama ihtiyaçlarını belirlemek
-3. **Müşteri davranışı ve satın alma kalıplarını anlamak**
-4. Anlamsal arama yoluyla **ürün içgörüleri keşfetmek**
-5. Doğal dil sorgularıyla **raporlar oluşturmak**
-6. Rol tabanlı erişim kontrolü ile **veri güvenliğini sağlamak**
-
-### Teknik Gereksinimler
-
-MCP sunucusu şunları sağlamalıdır:
-
-- Mağaza yöneticilerinin yalnızca kendi mağazalarının verilerini görebildiği **çok kiracılı veri erişimi**
-- Karmaşık SQL işlemlerini destekleyen **esnek sorgulama**
-- Ürün keşfi ve önerileri için **anlamsal arama**
-- Güncel iş durumunu yansıtan **gerçek zamanlı veri**
-- Satır düzeyi güvenlik ile **güvenli kimlik doğrulama**
-- Çoklu eş zamanlı kullanıcıları destekleyen **ölçeklenebilir mimari**
-
-## 🏗️ MCP Sunucu Mimarisi Genel Bakış
-
-MCP sunucumuz, veritabanı entegrasyonu için optimize edilmiş katmanlı bir mimari uygular:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Ana Bileşenler
-
-#### **1. MCP Sunucu Katmanı**
-- **FastMCP Framework**: Modern Python MCP sunucu uygulaması
-- **Araç Kaydı**: Tip güvenliği ile tanımlayıcı araç tanımları
-- **İstek Bağlamı**: Kullanıcı kimliği ve oturum yönetimi
-- **Hata Yönetimi**: Sağlam hata yönetimi ve kayıt tutma
-
-#### **2. Veritabanı Entegrasyon Katmanı**
-- **Bağlantı Havuzu**: Verimli asyncpg bağlantı yönetimi
-- **Şema Sağlayıcı**: Dinamik tablo şeması keşfi
-- **Sorgu Yürütücü**: RLS bağlamıyla güvenli SQL yürütme
-- **İşlem Yönetimi**: ACID uyumluluğu ve geri alma işlemleri
-
-#### **3. Güvenlik Katmanı**
-- **Satır Düzeyi Güvenlik**: Çok kiracılı veri izolasyonu için PostgreSQL RLS
-- **Kullanıcı Kimliği**: Mağaza yöneticisi kimlik doğrulama ve yetkilendirme
-- **Erişim Kontrolü**: Ayrıntılı izinler ve denetim kayıtları
-- **Girdi Doğrulama**: SQL enjeksiyonu önleme ve sorgu doğrulama
-
-#### **4. Yapay Zeka Geliştirme Katmanı**
-- **Anlamsal Arama**: Ürün keşfi için vektör gömme
-- **Azure OpenAI Entegrasyonu**: Metin gömme oluşturma
-- **Benzerlik Algoritmaları**: pgvector kosinüs benzerlik araması
-- **Arama Optimizasyonu**: İndeksleme ve performans ayarı
-
-## 🔧 Teknoloji Yığını
-
-### Temel Teknolojiler
-
-| **Bileşen** | **Teknoloji** | **Amaç** |
-|---------------|----------------|-------------|
-| **MCP Framework** | FastMCP (Python) | Modern MCP sunucu uygulaması |
-| **Veritabanı** | PostgreSQL 17 + pgvector | Vektör aramalı ilişkisel veri |
-| **Yapay Zeka Servisleri** | Azure OpenAI | Metin gömmeleri ve dil modelleri |
-| **Konteynerleştirme** | Docker + Docker Compose | Geliştirme ortamı |
-| **Bulut Platformu** | Microsoft Azure | Üretim dağıtımı |
-| **IDE Entegrasyonu** | VS Code | Yapay zeka sohbeti ve geliştirme iş akışı |
-
-### Geliştirme Araçları
-
-| **Araç** | **Amaç** |
-|----------|-------------|
-| **asyncpg** | Yüksek performanslı PostgreSQL sürücüsü |
-| **Pydantic** | Veri doğrulama ve serileştirme |
-| **Azure SDK** | Bulut servisi entegrasyonu |
-| **pytest** | Test çerçevesi |
-| **Docker** | Konteynerleştirme ve dağıtım |
-
-### Üretim Yığını
-
-| **Hizmet** | **Azure Kaynağı** | **Amaç** |
-|-------------|-------------------|-------------|
-| **Veritabanı** | Azure Database for PostgreSQL | Yönetilen veritabanı servisi |
-| **Konteyner** | Azure Container Apps | Sunucusuz konteyner barındırma |
-| **Yapay Zeka Servisleri** | Microsoft Foundry | OpenAI modelleri ve uç noktalar |
-| **İzleme** | Application Insights | Gözlemlenebilirlik ve teşhis |
-| **Güvenlik** | Azure Key Vault | Gizli bilgiler ve yapılandırma yönetimi |
-
-## 🎬 Gerçek Dünya Kullanım Senaryoları
-
-Farklı kullanıcıların MCP sunucumuzla nasıl etkileştiğini keşfedelim:
-
-### Senaryo 1: Mağaza Müdürü Performans İncelemesi
-
-**Kullanıcı**: Sarah, Seattle Mağaza Müdürü  
-**Amaç**: Son çeyrek satış performansını analiz etmek
-
-**Doğal Dil Sorgusu**:
-> "2024 4. çeyreğinde mağazamın gelirine göre ilk 10 ürünü göster"
-
-**Ne Olur**:
-1. VS Code AI Sohbet MCP sunucusuna sorguyu gönderir
-2. MCP sunucu Sarah'nın mağaza bağlamını (Seattle) tanımlar
-3. RLS politikaları yalnızca Seattle mağazasına ait verileri filtreler
-4. SQL sorgusu oluşturulur ve yürütülür
-5. Sonuçlar biçimlendirilip AI sohbetine gönderilir
-6. Yapay zeka analiz ve içgörüler sunar
-
-### Senaryo 2: Anlamsal Arama ile Ürün Keşfi
-
-**Kullanıcı**: Mike, Envanter Müdürü  
-**Amaç**: Bir müşteri talebine benzer ürünleri bulmak
-
-**Doğal Dil Sorgusu**:
-> "Dış mekanda kullanılan su geçirmez elektrik bağlantı parçaları gibi ürünlerimiz nelerdir?"
-
-**Ne Olur**:
-1. Sorgu anlamsal arama aracı tarafından işlenir
-2. Azure OpenAI gömme vektörü oluşturur
-3. pgvector benzerlik araması yapar
-4. Alakalı ürünler önem sırasına göre sıralanır
-5. Sonuçlar ürün detayları ve bulunabilirlik içerir
-6. AI alternatifler ve paketleme fırsatları önerir
-
-### Senaryo 3: Mağazalar Arası Analiz
-
-**Kullanıcı**: Jennifer, Bölge Müdürü  
-**Amaç**: Tüm mağazalar arasında performans karşılaştırması
-
-**Doğal Dil Sorgusu**:
-> "Son 6 ayda tüm mağazalar için kategori bazlı satışları karşılaştır"
-
-**Ne Olur**:
-1. RLS bağlamı bölge müdürü erişimi için ayarlanır
-2. Karmaşık çok mağaza sorgusu oluşturulur
-3. Veriler mağaza konumları arasında toplanır
-4. Sonuçlar trendler ve karşılaştırmalar içerir
-5. Yapay zeka içgörüler ve öneriler sunar
-
-## 🔒 Güvenlik ve Çok Kiracılık Derinlemesine
-
-Uygulamamız kurumsal sınıf güvenliği önceliklendirir:
-
-### Satır Düzeyi Güvenlik (RLS)
-
-PostgreSQL RLS veri izolasyonunu garantiler:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Kullanıcı Kimliği Yönetimi
-
-Her MCP bağlantısı şunları içerir:
-- **Mağaza Müdürü ID’si**: RLS bağlamında benzersiz tanımlayıcı
-- **Rol Ataması**: İzinler ve erişim seviyeleri
-- **Oturum Yönetimi**: Güvenli kimlik doğrulama belirteçleri
-- **Denetim Kaydı**: Tam erişim geçmişi
-
-### Veri Koruma
-
-Birden çok güvenlik katmanı:
-- **Bağlantı Şifreleme**: Tüm veritabanı bağlantılarında TLS
-- **SQL Enjeksiyon Önleme**: Yalnızca parametreli sorgular
-- **Girdi Doğrulama**: Kapsamlı istek doğrulama
-- **Hata Yönetimi**: Hata mesajlarında hassas veri yok
-
-## 🎯 Temel Çıkarımlar
-
-Bu giriş tamamlandıktan sonra şunları anlamış olmalısınız:
-
-✅ **MCP Değer Önerisi**: MCP’nin yapay zeka asistanları ile gerçek veri arasındaki köprüsü  
-✅ **İş Bağlamı**: Zava Retail’in gereksinimleri ve zorlukları  
-✅ **Mimari Genel Bakış**: Ana bileşenler ve etkileşimleri  
-✅ **Teknoloji Yığını**: Bu öğrenme yolunda kullanılan araç ve çerçeveler  
-✅ **Güvenlik Modeli**: Çok kiracılı veri erişimi ve koruma  
-✅ **Kullanım Desenleri**: Gerçek dünya sorgu senaryoları ve iş akışları  
-
-## 🚀 Sonraki Adım
-
-Daha derine inmeye hazır mısınız? Şununla devam edin:
-
-**[Laboratuvar 01: Temel Mimari Kavramlar](../01-Architecture/README.md)**
-
-MCP sunucu mimarisi desenlerini, veritabanı tasarım ilkelerini ve perakende analiz çözümümüzü güçlendiren ayrıntılı teknik uygulamayı öğrenin.
-
-## 📚 Ek Kaynaklar
-
-### MCP Dokümantasyonu
-- [MCP Spesifikasyonu](https://modelcontextprotocol.io/docs/) - Resmi protokol dokümantasyonu
-- [Yeni Başlayanlar için MCP](https://aka.ms/mcp-for-beginners) - Kapsamlı MCP öğrenme rehberi
-- [FastMCP Dokümantasyonu](https://github.com/modelcontextprotocol/python-sdk) - Python SDK dokümanları
-
-### Veritabanı Entegrasyonu
-- [PostgreSQL Dokümantasyonu](https://www.postgresql.org/docs/) - Tam PostgreSQL referansı
-- [pgvector Kılavuzu](https://github.com/pgvector/pgvector) - Vektör eklentisi dokümantasyonu
-- [Satır Düzeyi Güvenlik](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS kılavuzu
-
-### Azure Servisleri
-- [Azure OpenAI Dokümantasyonu](https://docs.microsoft.com/azure/cognitive-services/openai/) - Yapay zeka servis entegrasyonu
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Yönetilen veritabanı servisi
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Sunucusuz konteynerler
-
----
-
-**Feragatname**: Bu öğrenme egzersizi kurgusal perakende verileri kullanmaktadır. Benzer çözümleri üretim ortamlarında uygularken daima kuruluşunuzun veri yönetimi ve güvenlik politikalarına uyun.
+MCP, araçlara erişimi standartlaştırır; her satıra erişim iznini değil. Açık
+bağımsız değişkenler, uygulama yetkilendirmesi ve veritabanı yalıtımı birlikte çalışır.
+[Önceki: modül 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Sonraki: mimari](../01-Architecture/README.md).
 
 ---
 

@@ -1,184 +1,161 @@
-# Az MCP a gyakorlatban: Valós esettanulmányok
+# Az MCP működés közben: valós esettanulmányok
 
-[![Az MCP a gyakorlatban: Valós esettanulmányok](../../../translated_images/hu/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![Az MCP működés közben: valós esettanulmányok](../../../translated_images/hu/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Kattintson a fenti képre a lecke videójának megtekintéséhez)_
+_(A lecke videójának megtekintéséhez kattintson a fenti képre)_
 
-A Model Context Protocol (MCP) átalakítja, hogy az MI-alkalmazások hogyan lépnek kapcsolatba adatokkal, eszközökkel és szolgáltatásokkal. Ez a rész valós esettanulmányokat mutat be, amelyek bemutatják az MCP gyakorlati alkalmazásait különböző vállalati forgatókönyvekben.
+A modellkontextus-protokoll (MCP) átalakítja, hogyan lépnek kapcsolatba az MI-alkalmazások az adatokkal, eszközökkel és szolgáltatásokkal. Ez a rész valós esettanulmányokat mutat be, amelyek az MCP gyakorlati alkalmazásait szemléltetik különböző vállalati helyzetekben.
 
 ## Áttekintés
 
-Ez a rész konkrét példákat mutat be az MCP implementációira, kiemelve, hogyan használják a szervezetek ezt a protokollt összetett üzleti kihívások megoldására. Ezeknek az esettanulmányoknak a vizsgálatával betekintést nyerhet az MCP sokoldalúságába, skálázhatóságába és gyakorlati előnyeibe valódi helyzetekben.
+Ez a rész konkrét példákat mutat be az MCP megvalósításaira, kiemelve, hogyan használják a szervezetek ezt a protokollt összetett üzleti kihívások megoldására. Az esettanulmányok áttekintésével betekintést nyerhetsz az MCP sokoldalúságába, skálázhatóságába és valós helyzetekben nyújtott gyakorlati előnyeibe.
+
+Ez a lecke a következőre épül: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+A külső kiszolgálók más verziót is támogathatnak; csatlakozás előtt ellenőrizd a kompatibilitást
+a helyi dokumentációs példa a megadott verziót támogatja.
+
+## Útvonalad az esettanulmányok között
+
+A(z) [8. modul](../08-BestPractices/README.md)után kezdd a
+[dokumentációs esettanulmánnyal](./docs-mcp/README.md): az offline gyakorlathoz Pythonra van szükség,
+de felhőfiókra nincs. Ezután válassz egy számodra érdekes esetet. A többi eset
+elsősorban tervezési vizsgálat; az opcionális, éles szolgáltatásokat használó munkafolyamataikhoz
+külső szolgáltatásokra van szükség, és költségekkel járhatnak.
+
+| Eset | Mire fogsz gyakorlatot szerezni | Szint és időtartam |
+|---|---|---|
+| [Dokumentáció lekérése](./docs-mcp/README.md) | Futtass egy helyi klienst, és hasonlítsd össze az offline eredményeket az éles dokumentációval. | Középhaladó, 45–90 perc |
+| [Utazási ügynökök](./travelagentsample.md) | Kövess végig egy kérést egy alkalmazáson és az MCP-eszközökön keresztül. | Középhaladó, 20–40 perc |
+| [Azure DevOps és YouTube](./UpdateADOItemsFromYT.md) | Tervezz meg egy jóváhagyott, verzióellenőrzött frissítést. | Középhaladó, 20–40 perc |
+| [API Management](./apimsample.md) | Tegyél elérhetővé eszközként egy REST-műveletet, és mérlegeld a hozzáférés-vezérlési lehetőségeket. | Középhaladó, 20–40 perc |
+| [Közösségi tartalmak közzététele](./publora-social-publishing.md) | Tervezz védőintézkedéseket egy olyan eszközhöz, amely külső adatokat módosít. | Középhaladó, 20–40 perc |
+| [GitHub MCP-katalógus](#7-github-mcp-registry--accelerating-agentic-integration) | Értékelj egy integrációt, mielőtt megbízol benne. | Középhaladó, 20–40 perc |
+
+A becslések nem tartalmazzák a telepítést, a letöltéseket, a fiókbeállítást és a felhő-erőforrások
+üzembe helyezését. A jegyzék a navigációt segíti, nem egy további, időzített lecke.
+Kezdés előtt végezd el a kiszolgálóval és klienssel kapcsolatos alapgyakorlatokat a
+[3. modulban](../03-GettingStarted/README.md) és tekintsd át a
+[biztonságot](../02-Security/README.md). Az MCP- *gazda* az az alkalmazás, amely
+MCP-klienst használ a kiszolgálóval való kommunikációhoz; egy *eszköz* olyan művelet, amelyet a
+kiszolgáló tesz elérhetővé. Ismételd át az [alapfogalmakat](../01-CoreConcepts/README.md) .
 
 ## Fő tanulási célok
 
-Ezeknek az esettanulmányoknak a felfedezésével Ön:
+Az esettanulmányok áttekintésével a következőkre leszel képes:
 
-- Megérti, hogyan alkalmazható az MCP konkrét üzleti problémák megoldására
-- Megismeri a különféle integrációs mintákat és architekturális megközelítéseket
-- Felismeri a legjobb gyakorlatokat az MCP vállalati környezetben történő bevezetéséhez
-- Megismeri a valós implementációk során felmerülő kihívásokat és megoldásokat
-- Azonosítja a lehetőségeket hasonló minták alkalmazására saját projektjeiben
+- Megérteni, hogyan alkalmazható az MCP konkrét üzleti problémák megoldására
+- Megismerni a különböző integrációs mintákat és architekturális megközelítéseket
+- Felismerni a vállalati környezetben történő MCP-megvalósítás bevált gyakorlatait
+- Betekintést nyerni a valós megvalósítások során felmerülő kihívásokba és megoldásokba
+- Lehetőségeket azonosítani hasonló minták saját projektekben való alkalmazására
 
 ## Kiemelt esettanulmányok
 
-### 1. [Azure AI utazási ügynökök – Referencia implementáció](./travelagentsample.md)
+### 1. [Azure AI-utazási ügynökök – referencia-megvalósítás](./travelagentsample.md)
 
-Ez az esettanulmány bemutatja a Microsoft átfogó referencia megoldását, amely bemutatja, hogyan építhető fel egy többügynökös, MI-vezérelt utazástervező alkalmazás az MCP, az Azure OpenAI és az Azure AI Search használatával. A projekt bemutatja:
+Kövesd végig egy utazással kapcsolatos kérést az alkalmazás vezérlőjén és a külön
+üzemeltetett MCP-eszközökön keresztül. A vezérlő összehangolja az ügynököket; az MCP biztosítja az
+ügyfél és a kiszolgáló közötti eszközkapcsolatot.
 
-- Többügynökös összehangolás MCP-n keresztül
-- Vállalati adatintegráció Azure AI Search segítségével
-- Biztonságos, skálázható architektúra Azure szolgáltatásokkal
-- Bővíthető eszközök újrahasználható MCP komponensekkel
-- Beszélgető felhasználói élmény Azure OpenAI segítségével
+### 2. [Azure DevOps-elemek frissítése YouTube-adatok alapján](./UpdateADOItemsFromYT.md)
 
-Az architektúra és a megvalósítási részletek értékes betekintést nyújtanak összetett, többügynökös rendszerek építéséhez az MCP koordinációs rétegként való alkalmazásával.
+Tervezz meg egy Azure DevOps-munkaelem jóváhagyott frissítését egy YouTube-megtekintési
+szám alapján. Írás előtt ellenőrizd a forrást, a darabszámot, az időbélyeget és az elem verzióját.
 
-### 2. [Azure DevOps elemek frissítése YouTube adatokból](./UpdateADOItemsFromYT.md)
+### 3. [Dokumentáció lekérése valós időben MCP-vel](./docs-mcp/README.md)
 
-Ez az esettanulmány bemutat egy MCP gyakorlati alkalmazását a munkafolyamatok automatizálásához. Bemutatja, hogyan használhatók MCP eszközök a következőkre:
+Futtass Python-klienst egy helyi, válogatott dokumentációs kiszolgálóval. Opcionálisan
+hasonlítsd össze az eredményt egy éles Microsoft Learn-kereséssel, kifejezetten megadott örökölt
+kompatibilitással.
 
-- Adatok kinyerése online platformokról (YouTube)
-- Munkafolyamat elemek frissítése Azure DevOps rendszerekben
-- Ismételhető automatizációs munkafolyamatok létrehozása
-- Adatok integrálása eltérő rendszerek között
+### 4. [Interaktív tanulási terv generálása MCP-vel](./docs-mcp/README.md)
 
-Ez a példa bemutatja, hogyan nyújthatnak még viszonylag egyszerű MCP implementációk is jelentős hatékonyságnövekedést az ismétlődő feladatok automatizálásával és az adatok konzisztenciájának javításával a rendszerek között.
+Ugyanabban a dokumentációs esetben adj meg egy témát és időtartamot, hogy a keresési eredményekből heti
+részeket állíts össze. A kimenet nem LLM által generált válasz, és nem
+ellenőrzött tanúsítási tematika.
 
-### 3. [Valós idejű dokumentáció-lekérés MCP-vel](./docs-mcp/README.md)
+### 5. [Dokumentáció a szerkesztőben, MCP-kiszolgálóval a VS Code-ban](./docs-mcp/README.md)
 
-Ez az esettanulmány végigvezeti Önt egy Python konzol kliens MCP szerverhez való csatlakoztatásán, hogy valós idejű, kontextusérzékeny Microsoft dokumentációt kérjen le és naplózzon. Megtanulja, hogyan:
+Ugyanahhoz a dokumentációs esethez opcionális VS Code-bemutató is tartozik. Állítsd be
+a távoli kiszolgálót, kérj csak olvasható keresést, és ellenőrizd a forrásokat.
 
-- Csatlakozzon MCP szerverhez Python kliens és hivatalos MCP SDK segítségével
-- Felhasználjon streaming HTTP kliensségeket a hatékony, valós idejű adatkéréshez
-- Hívjon dokumentációs eszközöket a szerveren, és naplózza a válaszokat közvetlenül a konzolra
-- Integrálja az aktuális Microsoft dokumentációt a munkafolyamatába anélkül, hogy elhagyná a terminált
+### 6. [APIM MCP-kiszolgáló létrehozása](./apimsample.md)
 
-A fejezet tartalmaz egy gyakorlati feladatot, egy minimális működő kódpéldát és linkeket további mélyebb tanuláshoz. Teljes ismertető és kód a kapcsolt fejezetben található, hogy megértse, hogyan változtathatja meg az MCP a dokumentáció-hozzáférést és a fejlesztői termelékenységet konzolos környezetben.
+Válassz ki egy API-műveletet, amelyet eszközként teszel elérhetővé, és mérlegeld a hozzáférés-vezérlési lehetőségeket.
+Egy opcionális bemutató az Azure API Managementet használja ((APIM),)amely költségekkel járhat.
 
-### 4. [Interaktív tanulási terv generátor webalkalmazás MCP-vel](./docs-mcp/README.md)
+### 7. [GitHub MCP Registry — az ügynökalapú integráció felgyorsítása](https://github.com/mcp)
 
-Ez az esettanulmány bemutatja, hogyan lehet interaktív webalkalmazást építeni a Chainlit és a Model Context Protocol (MCP) használatával személyre szabott tanulási tervek generálására bármilyen témához. A felhasználók megadhatnak egy tantárgyat (például „AI-900 tanúsítvány”) és tanulási időtartamot (például 8 hét), és az app heti bontásban ajánlja a tartalmat. A Chainlit beszélgetős chat felületet biztosít, amely élménnyé és igazodóvá teszi a használatot.
-
-- Beszélgetős webalkalmazás Chainlit-tel
-- Felhasználó vezérelte promptok téma és időtartam szerint
-- Heti bontású tartalom ajánlások MCP segítségével
-- Valós idejű, adaptív válaszok chat felületen
-
-A projekt illusztrálja, hogyan kombinálható a beszélgető MI és az MCP dinamikus, felhasználó-központú oktatási eszközök létrehozásához modern webkörnyezetben.
-
-### 5. [Szerkesztőben lévő dokumentációk MCP szerverrel VS Code-ban](./docs-mcp/README.md)
-
-Ez az esettanulmány megmutatja, hogyan hozhatja be a Microsoft Learn Docs dokumentációt közvetlenül a VS Code környezetbe MCP szerver használatával – nincs több böngészőfül váltás! Bemutatja, hogyan:
-
-- Azonnal keressen és olvasson dokumentációkat a VS Code-on belül az MCP panel vagy parancskereső segítségével
-- Hivatkozzon dokumentációkra és illesszen be linkeket közvetlenül README vagy kurzus markdown fájlokba
-- Használja együtt a GitHub Copilot-ot és az MCP-t zökkenőmentes, MI-vezérelt dokumentációs és kód munkafolyamatokhoz
-- Érvényesítse és javítsa dokumentációit valós idejű visszajelzésekkel és Microsoft által hitelesített pontossággal
-- Integrálja az MCP-t GitHub munkafolyamatokkal folyamatos dokumentációellenőrzéshez
-
-A megvalósítás tartalmazza:
-
-- Példa `.vscode/mcp.json` konfiguráció könnyű beállításhoz
-- Képernyőképes útmutatók az in-editor élményről
-- Tippek a Copilot és MCP kombinálásához a maximális termelékenység érdekében
-
-Ez a forgatókönyv ideális tananyag szerzők, dokumentáció írók és fejlesztők számára, akik a szerkesztőjükben akarják tartani a fókuszt, miközben dokumentációval, Copilot-tal és érvényesítő eszközökkel dolgoznak – mindezt az MCP hajtja.
-
-### 6. [APIM MCP szerver létrehozása](./apimsample.md)
-
-Ez az esettanulmány lépésről lépésre bemutatja, hogyan hozhat létre MCP szervert az Azure API Management (APIM) segítségével. Témák:
-
-- MCP szerver beállítása az Azure API Management-ben
-- API műveletek MCP eszközökként történő közzététele
-- Szabályok konfigurálása a forgalomkorlátozásra és biztonságra
-- MCP szerver tesztelése Visual Studio Code és GitHub Copilot segítségével
-
-Ez a példa bemutatja, hogyan használja ki az Azure képességeit egy robusztus MCP szerver létrehozásához, amely különféle alkalmazásokban használható az MI rendszerek és vállalati API-k integrációjának erősítésére.
-
-### 7. [GitHub MCP Registry – Az ügynöki integráció gyorsítása](https://github.com/mcp)
-
-Ez az esettanulmány azt elemzi, hogy a GitHub 2025 szeptemberében indított MCP Registry-je hogyan oldja meg az MI ökoszisztéma egyik kritikus kihívását: a Model Context Protocol (MCP) szerverek darabos felfedezését és telepítését.
+A GitHub MCP-katalógus segít kiszolgálóintegrációkat találni.
 
 #### Áttekintés
-A **MCP Registry** megszünteti a szétszórt MCP szerverek növekvő problémáját a repozitóriumokban és regisztrációkban, amelyek korábban lassúvá és hibára hajlamossá tették az integrációt. Ezek a szerverek lehetővé teszik, hogy az MI ügynökök API-kkal, adatbázisokkal és dokumentációs forrásokkal lépjenek kapcsolatba.
+A kiszolgálók külső eszközökhöz és adatokhoz kapcsolják az alkalmazásokat. Egy katalógus segíthet
+lehetséges jelölteket találni, de nem igazolja a biztonságosságukat vagy kompatibilitásukat.
 
-#### Problémafelvetés
-Az ügynöki munkafolyamatokat építő fejlesztők több kihívással szembesültek:
-- **Gyenge felfedezhetőség** az MCP szerverek esetében különböző platformokon
-- **Ismétlődő beállítási kérdések** szétaprózva fórumokon és dokumentációkban
-- **Biztonsági kockázatok** nem ellenőrzött és nem megbízható forrásokból
-- **Standardizáció hiánya** a szerverek minősége és kompatibilitása tekintetében
+#### A probléma leírása
+A kiszolgálók közzétevőjükben, engedélyeikben, minőségükben és a támogatott protokollverzióban is eltérnek.
+Egy ismeretlen integrációt csatlakoztatás előtt felül kell vizsgálni.
 
-#### Megoldás architektúrája
-A GitHub MCP Registry központosítja a megbízható MCP szervereket kulcsfunkciókkal:
-- **Egykattintásos telepítés** integráció VS Code-on keresztül az egyszerű beállításhoz
-- **Zajszűrés jel alapján** csillagok, aktivitás és közösségi érvényesítés szerint
-- **Közvetlen integráció** a GitHub Copilot-tal és más MCP-kompatibilis eszközökkel
-- **Nyitott hozzájárulási modell**, amely lehetővé teszi a közösség és vállalati partnerek részvételét
+#### Megoldásarchitektúra
+Vizsgáld meg a bejegyzést, a közzétevő forrását és a beállítási utasításokat. Csatlakoztatás előtt ellenőrizd
+a kért engedélyeket és a klienseddel való kompatibilitást.
 
-#### Üzleti hatás
-A regisztráció mérhető javulásokat hozott:
-- **Gyorsabb belépés** fejlesztők számára olyan eszközök használatával, mint a Microsoft Learn MCP Server, amely hivatalos dokumentációt streamel közvetlenül az ügynökökbe
-- **Javított termelékenység** speciális szerverekkel, például a `github-mcp-server`-rel, mely természetes nyelvű GitHub automatizációt tesz lehetővé (PR létrehozás, CI újrafuttatás, kódvizsgálat)
-- **Erősebb ökoszisztéma bizalom** kurált listák és átlátható konfigurációs szabványok révén
+#### Lehetséges előnyök
+A bejegyzések megkönnyíthetik a konfigurációs részletek megtalálását. Kiindulópontként
+szolgálnak az értékeléshez, nem pedig ajánlásként.
 
 #### Stratégiai érték
-Az ügynöki életciklus kezeléssel és reprodukálható munkafolyamatokkal foglalkozó szakemberek számára az MCP Registry a következőket kínálja:
-- **Moduláris ügynök telepítési képességek** szabványosított komponensekkel
-- **Regisztráció-alapú értékelési csővezetékek** az egységes teszteléshez és validáláshoz
-- **Kereszt-eszköz interoperabilitás** zökkenőmentes integráció különböző MI platformok között
+Rögzítsd az ellenőrzött verziót és engedélyeket, hogy valaki más is
+megismételhesse az értékelést.
 
-Ez az esettanulmány rámutat, hogy az MCP Registry nem csupán egy könyvtár – hanem egy alapvető platform a skálázható, valós modelintegráció és ügynöki rendszertelepítés számára.
+#### Próbáld ki: egy bejegyzés értékelése
 
-### 8. [Közösségi hálózatokra való publikálás ügynökből](./publora-social-publishing.md)
+Nyisd meg a [GitHub MCP-katalógust](https://github.com/mcp), válassz ki egy bejegyzést,
+és jegyezd fel a közzétevőt, a forráskódtárat, a kért engedélyeket és a
+dokumentált protokollverziót. Ehhez a gyakorlathoz ne telepítsd. Ha ezek közül bármelyik
+adat hiányzik, jelöld ismeretlenként, és csatlakoztatás előtt tekintsd át a közzétevő
+dokumentációját. A katalógusbejegyzés a keresést segíti, de nem
+bizonyítja, hogy a kiszolgáló biztonságos vagy egy adott protokollverziót támogat.
 
-Ez az esettanulmány bemutat egy **írásra képes távoli MCP szervert** — olyat, amelynek eszközei visszafordíthatatlan műveleteket hajtanak végre a felhasználó nevében — a közösségi publikálás példáján keresztül. Egy ügynök megír egy posztot, egy ember jóváhagyja, és a szerver ütemezi azt hálózatokon keresztül.
+### 8. [Közzététel közösségi hálózatokon ügynökkel](./publora-social-publishing.md)
 
-Az érdekes rész a tervezési korlátokban rejlik, amelyeket a publikálás szab meg, és amelyek bármely író szerverre érvényesek az olvasó helyett:
+Ez az esettanulmány egy **írásra képes, távoli MCP-kiszolgálót** vizsgál meg – olyat, amelynek eszközei
+külső műveleteket hajthatnak végre –, a közösségi tartalmak közzétételét használva kidolgozott példaként. A
+valós bejegyzés közzététele nélkül vizsgálja meg a piszkozatot, az emberi jóváhagyást és az ütemezést.
 
-- **Nyílt felfedezés, hitelesített végrehajtás** — `tools/list` hitelesítő adatok nélkül válaszol, így a regisztrációk és kliensek tudják introspektálni, míg minden `tools/call` tokenhez kötött és különben `401` válasszal és `WWW-Authenticate` fejlécet ad vissza
-- **OAuth regisztráció out-of-band lépés nélkül** — dinamikus kliens regisztráció ma, a Client ID Metaadat dokumentumokkal, ahogy a `2026-07-28` specifikáció irányt mutat
-- **Eszköz annotációk** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), amelyeket a kliensek arra használnak, hogy eldöntsék, mit erősítsenek meg — inkább utalások, mint kötelező érvényűek, és amit a csatlakozó könyvtárak mostanában várnak el áttekintéskor
-- **Nem kitalálható azonosítók**, így egy kitalált érték hangos hibát okoz ahelyett, hogy egy látszólag valószerű értéken járna el
-- **Idempotencia kulcsok a poszt létrehozó eszközökön**, hogy az ügynök futtatásának újrapróbálása ne legyen duplikált közzététel
-- **Nullművelet célpont eszköz sémában** amely végigjárja a teljes írási utat és semmit sem tesz közzé, a felülvizsgálók és CI számára
+Vedd figyelembe a jogosultságkezelést, az emberi jóváhagyást, a biztonságos újrapróbálkozást és az elkülönített tesztelést.
+Az eszköz megjegyzései útmutatást adnak, de nem érvényesítik az engedélyeket.
 
-A fejezet egy rövid ellenőrzőlistával zárul, amelyet alkalmazhat egy saját építésű szerverre.
+## Összegzés
 
-## Összefoglalás
-
-Ezek a nyolc átfogó esettanulmány bizonyítják a Model Context Protocol figyelemre méltó sokoldalúságát és gyakorlati alkalmazásait különféle valós forgatókönyvekben. Az összetett többügynökös utazástervező rendszerektől és vállalati API menedzsmenttől a egyszerűsített dokumentációs munkafolyamatokig és a forradalmi GitHub MCP Registry-ig ezek a példák megmutatják, hogy az MCP szabványosított, skálázható módot biztosít az MI rendszerek összekapcsolására azokkal az eszközökkel, adatokkal és szolgáltatásokkal, amelyek kivételes értéket nyújtanak.
-
-Az esettanulmányok számos MCP implementációs dimenziót lefednek:
-- **Vállalati integráció**: Azure API Management és Azure DevOps automatizáció
-- **Többügynökös összehangolás**: Utazástervezés összehangolt MI ügynökökkel
-- **Fejlesztői termelékenység**: VS Code integráció és valós idejű dokumentáció-hozzáférés
-- **Ökoszisztéma fejlődés**: GitHub MCP Registry mint alapvető platform
-- **Oktatási alkalmazások**: Interaktív tanulási terv generátorok és beszélgetős felületek
-
-Ezeknek az implementációknak a tanulmányozásával kulcsfontosságú betekintést nyer:
-- **Architekturális minták** különböző méretekhez és használati esetekhez
-- **Megvalósítási stratégiák**, amelyek egyensúlyozzák a funkcionalitást és fenntarthatóságot
-- **Biztonsági és skálázhatósági** szempontok a termelési környezetekhez
-- **Legjobb gyakorlatok** az MCP szerver fejlesztésében és kliens integrációban
-- **Ökoszisztéma szemlélet** összekapcsolt MI-megoldások építéséhez
-
-Ezek a példák együttesen bizonyítják, hogy az MCP nem pusztán elméleti keretrendszer, hanem érett, termelésre kész protokoll, amely gyakorlati megoldásokat tesz lehetővé összetett üzleti kihívásokra. Akár egyszerű automatizációs eszközöket, akár kifinomult többügynökös rendszereket épít, az itt bemutatott minták és megközelítések szilárd alapot biztosítanak saját MCP projektjeihez.
+Ezek az esetek az MCP különböző felhasználási módjait mutatják be: dokumentáció olvasását,
+meglévő API-k összekapcsolását és olyan munka összehangolását, amely külső adatokat módosíthat. A
+mintákat kiindulópontként használd, ne a gyártási érettség tanúsítványaként.
+Ellenőrizd a kiválasztott protokollverziót, SDK-t, szolgáltatói viselkedést és jogosultságkezelést
+abban a környezetben, amelyben az egyes integrációkat futtatni kívánod.
 
 ## További források
 
-- [Azure AI Travel Agents GitHub tárhely](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure DevOps MCP eszköz](https://github.com/microsoft/azure-devops-mcp)
-- [Playwright MCP eszköz](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP szerver](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry – Az ügynöki integráció gyorsítása](https://github.com/mcp)
-- [MCP Közösségi példák](https://github.com/microsoft/mcp)
+- [Azure AI-utazási ügynökök GitHub-adattára](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Azure DevOps MCP-eszköz](https://github.com/microsoft/azure-devops-mcp)
+- [Playwright MCP-eszköz](https://github.com/microsoft/playwright-mcp)
+- [Microsoft Docs MCP-kiszolgáló](https://github.com/MicrosoftDocs/mcp)
+- [GitHub MCP Registry — az ügynökalapú integráció felgyorsítása](https://github.com/mcp)
+- [MCP-közösségi példák](https://github.com/microsoft/mcp)
 
-## Mi következik
+## Ellenőrizd a tudásodat
 
-- Előző: [8. modul: Legjobb gyakorlatok](../08-BestPractices/README.md)
-- Következő: [10. modul: AI munkafolyamatok egyszerűsítése: MCP szerver építése AI eszközkészlettel](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Válassz ki egy esetet, és magyarázd el, melyik alkalmazás hangolja össze a munkát, melyik
+művelet MCP-eszköz, és milyen engedélyre van szüksége az eszköznek. Például a
+dokumentációs esetben a Python-kliens egy csak olvasható keresőeszközt hív meg; a
+kiszolgáló nem hangolja össze a tanulási tervet.
+
+## Mi következik?
+
+- Előző: [8. modul: Bevált gyakorlatok](../08-BestPractices/README.md)
+- Kezdés: [Dokumentáció lekérése](./docs-mcp/README.md)
+- Az esettanulmányok után: [5. modul: Haladó témakörök](../05-AdvancedTopics/README.md)
+- Opcionális későbbi labor: [10. modul: MI-munkafolyamatok](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

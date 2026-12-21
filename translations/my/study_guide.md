@@ -1,355 +1,342 @@
-# စတင်သင်ယူသူများအတွက် Model Context Protocol (MCP) - သင်ယူလမ်းညွှန်
+# စတင်လေ့လာသူများအတွက် MCP လေ့လာမှုလမ်းညွှန်
 
-"စတင်သင်ယူသူများအတွက် Model Context Protocol (MCP)" သင်ရိုးညွှန်းတမ်းအတွက် repository သည် တည်ဆောက်မှုနှင့် အကြောင်းအရာ ကြည့်ရှုသုံးသပ်ချက်ကို ပေးသည်။ ဤလမ်းညွှန်ကို အသုံးပြု၍ repository ကို ထိရောက်စွာ ရှာဖွေကာ လူမှုရင်းမြစ်များကို အများဆုံးအသုံးချနိုင်ပါစေ။
+MCP ကိုနားလည်ခြင်းမှ စတင်ကာ တည်ဆောက်ခြင်း၊ လုံခြုံအောင်ပြုလုပ်ခြင်းနှင့် အသုံးချခြင်းအထိ အဆင့်ငါးဆင့်ကို လိုက်နာပါ
+ကိုယ်ပိုင်ပေါင်းစည်းမှုကို တည်ဆောက်ပါ။ [ပင်မ README](./README.md)ကို အသုံးပြုပါ၊ အောက်ပါသင်ခန်းစာ
+အစီအစဉ်ကို သုံးပြီး လေ့လာမှုကို စီစဉ်ပါ၊ မရင်းနှီးသောဝေါဟာရများအတွက်
+[ဝေါဟာရစာရင်း](./00-Introduction/glossary.md) ကို အနီးတွင်ထားပါ။
 
-## Repository အကျဉ်းချုပ်
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ကို ရည်ညွှန်းထားသည်။ သတ်မှတ်ချက်နှင့် ချိတ်ဆက်ထားသော သင်ရိုးလမ်းကြောင်းများကို
+2026 ခုနှစ် ဒီဇင်ဘာ 3 ရက်တွင် စစ်ဆေးခဲ့သည်။ သင်ခန်းစာတစ်ခု၏ ရည်ညွှန်းမူသည် ပြင်ပ
+host သို့မဟုတ် ဝန်ဆောင်မှုတိုင်းက ထောက်ပံ့သည်ဟု အာမခံခြင်းမဟုတ်ပါ။ ထိုသင်ခန်းစာ၏ လိုက်ဖက်ညီမှုမှတ်ချက်များကို လိုက်နာပါ။
 
-Model Context Protocol (MCP) သည် AI မော်ဒယ်များနှင့် client application များအကြား ဆက်သွယ်ဆောင်ရွက်မှုအတွက် စံပြစနစ်တစ်ခုဖြစ်သည်။ အစပိုင်းတွင် Anthropic မှ ဖန်တီးခဲ့ပြီး ယခုတွင် MCP ရဲ့ ပိုမိုထွန်းကားသော ကွန်ယူနစ်တီမှ တရားဝင် GitHub အဖွဲ့အစည်းမှ ထိန်းသိမ်းထုတ်ပြန်နေသည်။ ဤ repository သည် AI တီထွင်သူများ၊ စနစ်ပိုင်ဆိုင်သူများနှင့် ဆော့ဖ်ဝဲအင်ဂျင်နီယာများအတွက် C#, Java, JavaScript, Python နှင့် TypeScript တို့ဖြင့် လက်တွေ့ ကိုးဒ်နမူနာများပါ ရှိသော ပြည့်စုံသော သင်ရိုးညွှန်းတမ်း တစ်ခုပါဝင်သည်။
+## သင့်လမ်းကြောင်းကို ရွေးချယ်ပါ
 
-## Visual Curriculum Map
+- **MCP ကို အသစ်စတင်လေ့လာသူ:** ဤနေရာမှ စတင်ပါ [နားလည်ခြင်း](#stage-1-understand)ကို ပြီးဆုံးစေပြီးနောက်
+  [တည်ဆောက်ခြင်း](#stage-2-build), [လုံခြုံအောင်ပြုလုပ်ခြင်း](#stage-3-secure)နှင့်
+  [အသုံးချခြင်း](#stage-4-apply) ကို ပြီးစီးစေပြီးမှ [ထပ်မံလေ့လာရန်](#stage-5-go-further) ခေါင်းစဉ်ကို ရွေးချယ်ပါ။
+- **ရွေးချယ်နိုင်သော အမြန်လမ်းကြောင်း:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **ခန့်မှန်းခြေ 180-345 မိနစ် (၃-၆ နာရီခန့်)ဖြစ်ပြီး စတင်ပြင်ဆင်ချိန် မပါဝင်ပါ.** ဤလမ်းကြောင်းသည်
+  တည်ဆောက်ခြင်း သင်ခန်းစာများကို ကျော်သွားသည်။ ၎င်းတို့ကို [အဆင့် 2](#stage-2-build) မှ ပြန်လည်ကြည့်ရှုပါ
+  LLM client များ၊ host ပေါင်းစည်းမှုများ သို့မဟုတ် အဝေးမှ သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများကို အားကိုးမသုံးစွဲမီ။
+- **ဒေသတွင်း server တစ်ခုကို တည်ဆောက်ပြီးသူ:** နားလည်ခြင်းနှင့် တည်ဆောက်ခြင်းဆိုင်ရာ မှတ်တိုင်များကို စစ်ဆေးပြီးနောက်၊
+  လုံခြုံအောင်ပြုလုပ်ခြင်းမှ စတင်ပါ။ အကောင်အထည်ဖော်မှုအားလုံးမဟုတ်ဘဲ ဘာသာစကားတစ်ခုကို ရွေးပါ။
+- **Cloud အသုံးပြုခွင့်မရှိဘဲ စူးစမ်းလေ့လာလိုသူ:** နားလည်ခြင်းကို လိုက်နာပြီး တည်ဆောက်ခြင်းရှိ ဒေသတွင်း
+  server/နှင့် client လေ့ကျင့်ခန်းများကို လုပ်ဆောင်ပါ။ Model provider၊ identity provider နှင့်
+  ဖြန့်ချိရေး လေ့ကျင့်ခန်းများတွင် သီးခြားလိုအပ်ချက်များရှိသည်။ သင်ရိုးကိုဖတ်ရုံအတွက်
+  ဝန်ဆောင်မှုများကို မလိုအပ်ဘဲ စတင်ပြင်ဆင်မထားပါနှင့်။
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## မစတင်မီ
 
-## Repository တည်ဆောက်မှု
+နားလည်ခြင်းအတွက် MCP အတွေ့အကြုံ သို့မဟုတ် cloud အကောင့် မလိုအပ်ပါ။ တည်ဆောက်ခြင်းအတွက်
+ထောက်ပံ့ထားသော ဘာသာစကားတစ်ခုဖြင့် ဖိုင်တစ်ခုကို တည်းဖြတ်ပြီး terminal command တစ်ခုကို လုပ်ဆောင်နိုင်ရပါမည်။
+ဘာသာစကားကို [စတင်အသုံးပြုခြင်း](./03-GettingStarted/README.md) ကို အသုံးပြု၍ ထိုဘာသာစကား၏
+runtime၊ package manager နှင့် editor ကို ပြင်ဆင်ပါ။ နမူနာ README တစ်ခုချင်းစီတွင် ၎င်း၏
+လိုအပ်သည့်အရာများနှင့် command များကို ဖော်ပြထားသည်။
 
-Repository တွင် MCP ၏ မတူကွဲပြားသော အချက်များအား လူမူဆိုင်ရာ/ပိုင်းခြား  တဆင့်ခွဲကာ ၁၂ ခုသော အဓိက အပိုင်းများ ပါရှိသည်။
+host [တစ်ခုသည်](./00-Introduction/glossary.md#host) မော်ဒယ်အသုံးပြုခွင့်နှင့် ခွင့်ပြုချက်များကို စီမံခန့်ခွဲပြီး၊
+၎င်း၏ [client များ](./00-Introduction/glossary.md#client) သည်
+[server များ](./00-Introduction/glossary.md#server)နှင့် ဆက်သွယ်သည်။ မော်ဒယ်က
+[tool](./00-Introduction/glossary.md#tool) ခေါ်ဆိုမှုတစ်ခုကို အကြံပြုနိုင်သော်လည်း MCP client မဟုတ်ပါ။
+တကယ့်ဒေတာ သို့မဟုတ် ရေးသားနိုင်သော tool များနှင့် မချိတ်ဆက်မီ ဒေသတွင်း calculator တစ်ခုဖြင့် စတင်ပါ။
 
-1. **နိဒါန်း (00-Introduction/)**
-   - Model Context Protocol ၏ အကျဉ်းချုပ်
-   - AI pipeline များတွင် စံကျသောအရေးကြီးမှု
-   - လက်တွေ့သုံးပြီးမှုနှင့် အကျိုးကျေးဇူးများ
+**အဆင့်များသည် စတင်ရန်လိုအပ်သော ကျွမ်းကျင်မှုကို ဖော်ပြသည်:** Beginner ဆိုသည်မှာ ယခင်က MCP နှင့် အလုပ်မလုပ်ဖူးသူဖြစ်သည်။
+Intermediate ဆိုသည်မှာ ဒေသတွင်း tool တစ်ခုကို တည်ဆောက်ပြီး စစ်ဆေးနိုင်သူဖြစ်သည်။ Advanced ဆိုသည်မှာ
+၎င်းအပြင် စမ်းသပ်နိုင်ပြီး ခွင့်ပြုချက်၏ နယ်နိမိတ်များကို ရှင်းပြနိုင်သူဖြစ်သည်။
 
-2. **အခြေခံအယူအဆများ (01-CoreConcepts/)**
-   - Client-server ဖွဲ့စည်းမှု
-   - အဓိက protocol အစိတ်အပိုင်းများ
-   - MCP တွင် စနစ်ရောနှောသည့် ပုံစံများ
-   - ရှေ့ဆက်ကြည့်ခြင်းနှင့် အရောက်လမ်းညွန် - [MCP တွင် ပြောင်းလဲနေသည့်အချက်များ: ၂၀၂၆-၀၇-၂၈ ရုပ်သံ Candidate](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) — Stateless protocol core, Extensions framework နှင့် Roots/Sampling/Logging များ အနာဂတ် spesification မှာ ရှောင်ထွက်ရန် မျှော်လင့်ချက်များ
+**အချိန်အားလုံးသည် အစီအစဉ်ချရန် ခန့်မှန်းချက်များသာဖြစ်ပြီး အမှန်တကယ်ပြီးစီးချိန်များကို တိုင်းတာထားခြင်းမဟုတ်ပါ.** ခွင့်ပြုပါ
+အယူအဆ သို့မဟုတ် ဖြစ်ရပ်လေ့လာမှု ဖတ်ရန် 20-40 မိနစ်၊ ပုံမှန်လက်တွေ့သင်ခန်းစာအတွက် 45-90 မိနစ်၊
+အဆင့်မြင့်ပေါင်းစည်းမှုအတွက် 60-120 မိနစ်။ ခြွင်းချက်များကို အောက်တွင် ဖော်ပြထားသည်။ အချိန်တွင်
+runtime ထည့်သွင်းခြင်း၊ ဒေါင်းလုဒ်လုပ်ခြင်း၊ cloud ပြင်ဆင်ခြင်းနှင့် ပြဿနာဖြေရှင်းခြင်းတို့ မပါဝင်ပါ။
+လမ်းညွှန်အညွှန်းများနှင့် အခြားဘာသာစကားဖြင့် ရေးသားထားသော ဖြေရှင်းချက်များသည်
+အချိန်သတ်မှတ်ထားသော အပိုသင်ခန်းစာများ မဟုတ်ပါ။
 
-3. **လုံခြုံရေး (02-Security/)**
-   - MCP အခြေပြု စနစ်များတွင် လုံခြုံရေး အန္တရာယ်များ
-   - လုံခြုံရေး အသုံးချမှုများအတွက် အကောင်းဆုံးနည်းလမ်းများ
-   - အတည်ပြုခြင်းနှင့် အာဏာပေးမှု နည်းဗေဒများ
-   - **လုံခြုံရေး လက်တွေ့စာတမ်း အသီးသီး**:
-     - MCP Security Best Practices 2025
-     - Azure Content Safety Implementation Guide
-     - MCP Security Controls and Techniques
-     - MCP Best Practices Quick Reference
-   - **အဓိက လုံခြုံရေး ခေါင်းစဉ်များ**:
-     - Prompt injection နှင့် tool poisoning တိုက်ခိုက်မှုများ
-     - Session hijacking နှင့် confused deputy ပြဿနာများ
-     - Token passthrough အားနည်းချက်များ
-     - ဘယ်လိုရာဇဝတ်မှုများ နှင့် လက်ဝါးကွာခြင်းများ
-     - AI အစိတ်အပိုင်းများအတွက် Supply chain security
-     - Microsoft Prompt Shields ပေါင်းစပ်မှု
+## အဆင့်ငါးဆင့် လေ့လာရေးလမ်းကြောင်း
 
-4. **စတင်လေ့လာခြင်း (03-GettingStarted/)**
-   - ပတ်ဝန်းကျင် တပ်ဆင်မှုနှင့် အတည်ပြုခြင်း
-   - အခြေခံ MCP စာServer နှင့် Client စတင်ဖန်တီးခြင်း
-   - ရှိပြီးသား application များနှင့် ပေါင်းစပ်ခြင်း
-   - အပိုင်းများမှာ ပါဝင်သည်:
-     - ပထမဆုံး server ဖန်တီးခြင်း
-     - Client တီထွင်ခြင်း
-     - LLM client ပေါင်းစည်းခြင်း
-     - VS Code ပေါင်းစည်းခြင်း
-     - Server-Sent Events (SSE) server
-     - အဆင့်မြင့် server အသုံးပြုမှု
-     - HTTP streaming
-     - AI Toolkit ပေါင်းစည်းခြင်း
-     - စမ်းသပ်မှုနည်းလမ်းများ
-     - မိတ်ဆက်ရာတွင် အသုံးပြုမှုလမ်းညွှန်ချက်များ
+| အဆင့် | ရည်မှန်းချက် | ဆက်တက်ရန် အောက်ပါတို့ကို လုပ်နိုင်ရမည်... |
+| --- | --- | --- |
+| [1. နားလည်ခြင်း](#stage-1-understand) | ပရိုတိုကောနှင့် ၎င်း၏ နယ်နိမိတ်များကို ရှင်းပြပါ | host၊ client၊ server၊ tool၊ resource နှင့် prompt တို့ကို ခွဲခြားသိပါ။ |
+| [2. တည်ဆောက်ခြင်း](#stage-2-build) | ဒေသတွင်း server နှင့် client ကို လုပ်ဆောင်စစ်ဆေးပါ | tool တစ်ခုကို ခေါ်သုံးပါ၊ ၎င်း၏ argument များနှင့် ရလဒ်ကို စစ်ဆေးပါ၊ သယ်ယူပို့ဆောင်ရေးနည်းလမ်းကို ရှင်းပြပါ။ |
+| [3. လုံခြုံအောင်ပြုလုပ်ခြင်း](#stage-3-secure) | ပေါင်းစည်းမှုတစ်ခုကို မျှဝေမီ ဝင်ရောက်ခွင့်ကို ကာကွယ်ပါ | အထောက်အထားစိစစ်ခြင်းနှင့် ခွင့်ပြုချက်ပေးခြင်းကို ခွဲခြားပြီး ခွင့်မပြုထားသော လုပ်ဆောင်မှုကို ပယ်ချပါ။ |
+| [4. အသုံးချခြင်း](#stage-4-apply) | တကယ့်အခြေအနေတစ်ခုတွင် ပေါင်းစည်းမှုကို စမ်းသပ်အသုံးပြုပါ | အောင်မြင်သောစမ်းသပ်မှုကို ပြသပါ၊ မအောင်မြင်မှုကို ရှင်းပြပါ၊ ဖြန့်ချိရေးထိန်းချုပ်မှုများကို အကြောင်းပြပါ။ |
+| [5. ထပ်မံလေ့လာခြင်း](#stage-5-go-further) | အထူးပြုနယ်ပယ်တစ်ခုကို ရွေးချယ်ပါ သို့မဟုတ် ပါဝင်ကူညီပါ | ရွေးချယ်ထားသော လမ်းခွဲတစ်ခုကို ပြီးစီးစေပြီး ၎င်း၏ ယူဆချက်များနှင့် ကန့်သတ်ချက်များကို မှတ်တမ်းတင်ပါ။ |
 
-5. **လက်တွေ့ အကောင်အထည်ဖော်ခြင်း (04-PracticalImplementation/)**
-   - မတူညီသော programming language များဖြင့် SDK အသုံးပြုပုံ
-   - အမှားရှာဖွေရေး၊ စမ်းသပ်ခြင်း၊ အတည်ပြုခြင်းနည်းပညာများ
-   - ပြန်အသုံးပြုနိုင်သော prompt template များနှင့် workflow များဖန်တီးခြင်း
-   - လုပ်ငန်းခွင်နမူနာများနှင့် အကောင်အထည်ဖော်မှု ဥပမာများ
+သင်ခန်းစာတစ်ခုစီတွင် **ပင်မအဆင့်တစ်ခု** အောက်တွင်ရှိသည်။ ဖိုင်တွဲနံပါတ်များသည် မပြောင်းလဲပါ။
+လေ့လာရမည့်အစီအစဉ်သည် ဖိုင်တွဲအစီအစဉ်အတိုင်းသာ မဟုတ်ပါ။ နမူနာနှင့် ဖြေရှင်းချက်ဆိုင်ရာ
+README များသည် မိခင်သင်ခန်းစာနှင့် အဆင့်တူဖြစ်သည်။ ကိုးကားချက်များနှင့်
+ဝေါဟာရစာရင်းကို မည်သည့်အဆင့်တွင်မဆို ပြန်လည်ကြည့်ရှုနိုင်သည်။
 
-6. **အဆင့်မြင့် ခေါင်းစဉ်များ (05-AdvancedTopics/)**
-   - Context engineering နည်းပညာများ
-   - Foundry agent ပေါင်းစပ်ခြင်း
-   - Multi-modal AI workflow များ
-   - OAuth2 အတည်ပြုမှု စမ်းသပ်ရန်
-   - တိုက်ရိုက်ရှာဖွေရေး
-   - တိုက်ရိုက် စတီးရီမင်း
-   - Root context များ အကောင်အထည်ဖော်ခြင်း
-   - Routing နည်းဗေဒများ
-   - Sampling နည်းလမ်းများ
-   - Scale ပုံစံများ
-   - လုံခြုံရေးစဉ်းစားချက်များ
-   - Entra ID လုံခြုံရေး ပေါင်းစပ်ခြင်း
-   - web search ပေါင်းစည်းခြင်း
-   - အန္တရာယ်ရှိသော multi-agent reasoning (debate pattern များ)
+## အဆင့် 1: နားလည်ခြင်း
 
-7. **Community ဆန်လျောက်မှုများ (06-CommunityContributions/)**
-   - ကိုးဒ်နှင့် စာတမ်း ထည့်သွင်းပုံ
-   - GitHub မှတဆင့် ပူးပေါင်းဆောင်ရွက်ခြင်း
-   - လူမှုဒေသကျိန်းပိုင်း ဆန်းသစ်တိုးတက်မှုများနှင့် တုံ့ပြန်မှုများ
-   - အမျိုးမျိုးသော MCP client များ အသုံးပြုခြင်း (Claude Desktop, Cline, VSCode)
-   - အထင်ကရ MCP server များနှင့် အမြုပ်ပုံစံ ပေါင်းစပ်ဆောင်ရွက်ခြင်း
+**စတင်ရန်လိုအပ်ချက်:** MCP အတွေ့အကြုံ မလိုအပ်ပါ။ **အဆင့်:** Beginner။
+ဤအစီအစဉ်အတိုင်းဖတ်ပါ။ ဝေါဟာရစာရင်းကို အလွတ်ကျက်ရန်မဟုတ်ဘဲ ကိုးကားရန် အသုံးပြုပါ။
 
-8. **အစောပိုင်း အသုံးချမှုမှ သင်ခန်းစာများ (07-LessonsfromEarlyAdoption/)**
-   - အမှန်တန်း လုပ်ငန်းနယ်ပယ်တွင် အကောင်အထည်ဖော်မှုများ နှင့် အောင်မြင်မှုများ
-   - MCP အခြေပြုဖြေရှင်းနည်းများ ဖန်တီးခြင်းနှင့် တပ်ဆင်ခြင်း
-   - မြင်သာမှုနှင့် အနာဂတ်လမ်းပြ
-   - **Microsoft MCP Server များ လမ်းညွှန်ချက်**: ထုတ်လုပ်မှုအဆင့် အသင့်ရှိသော Microsoft MCP server ၁၀ မျိုး၏ အပြည့်အစုံ လမ်းညွှန်မှု - 
-     - Microsoft Learn Docs MCP Server
-     - Azure MCP Server (ဆာဗာတပ်ဆင်မှု အတွက် အထူးပြု ချိတ်ဆက်သူ ၁၅+)
-     - GitHub MCP Server
-     - Azure DevOps MCP Server
-     - MarkItDown MCP Server
-     - SQL Server MCP Server
-     - Playwright MCP Server
-     - Dev Box MCP Server
-     - Microsoft Foundry MCP Server
-     - Microsoft 365 Agents Toolkit MCP Server
+| အစီအစဉ် | သင်ခန်းစာ | ခန့်မှန်းချိန် |
+| --- | --- | --- |
+| 1 | [00 နိဒါန်း](./00-Introduction/README.md) | 20-40 မိနစ် |
+| 2 | [01 အဓိကသဘောတရားများ](./01-CoreConcepts/README.md) | 20-40 မိနစ် |
+| 3 | [2026-07-28 သတ်မှတ်ချက်](./01-CoreConcepts/mcp-2026-07-28.md) | 20-40 မိနစ် |
 
-9. **အကောင်းဆုံးသော လုပ်သုံးနည်းများ (08-BestPractices/)**
-   - စွမ်းဆောင်ရည် မြှင့်တင်ခြင်းနှင့် တိုးတက်မှု လုပ်ဆောင်မှုများ
-   - အမှားတားဆီးနိုင်သော MCP စနစ်များ ဒီဇိုင်းဆွဲခြင်း
-   - စမ်းသပ်ခြင်းနှင့် သဲလွန်ခြင်း များအတွက် နည်းဗေဒများ
+**စစ်ဆေးမှတ်တိုင်:** host တစ်ခုက client ကို အသုံးပြုပြီး server ကို မည်သို့ခေါ်သုံးကြောင်း ဖော်ပြပါ။ ထို့ပြင်
+အောက်ပါတို့အနက် တစ်ခုစီအတွက် ဥပမာတစ်ခုစီပေးပါ- [resource](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt)နှင့် tool။ tool
+ဖော်ပြချက်တစ်ခုသည် ၎င်းကို လုပ်ဆောင်ရန် ခွင့်ပြုချက်မပေးကြောင်း ရှင်းပြပါ။ ထို့နောက် တည်ဆောက်ခြင်းသို့ ဆက်သွားပါ။
 
-10. **ဖြစ်ရပ်လေ့လာမှုများ (09-CaseStudy/)**
-    - MCP ၏ အမျိုးမျိုးသော စကားဝိုင်းများတွင် အသုံးပြုနိုင်မှု ကို အသေးစိတ် ချပြထားသော စုံလင်သော ဖြစ်ရပ်လေ့လာမှု ခုနှစ်ခု
-    - **Azure AI Travel Agents**: Azure OpenAI နှင့် AI Search နှစ်ခုလုံး အများပြည်သူ multi-agent စီမံခန့်ခွဲခြင်း
-    - **Azure DevOps ပေါင်းစပ်မှု**: YouTube ဒေတာ နောက်ဆုံးတည်းဖြတ်မှုများနှင့် workflow လုပ်ငန်းများကို အလိုအလျောက် ဆောင်ရွက်ခြင်း
-    - **တိုက်ရိုက် စာရွက်စု စုံလင်စွာ ရယူခြင်း**: Python console client နှင့် HTTP streaming
-    - **ဆက်သွယ် နောက်ခံ စာအုပ်ဂျင်နီယာ**: Chainlit web app နှင့် အပြောအဆို AI
-    - **Edit မှာ စာရွက်စု**: VS Code ပေါင်းစည်းပြီး GitHub Copilot workflow များနှင့်
-    - **Azure API မန်နေဂျ်မင့်**: MCP server ဖန်တီးခြင်းဖြင့် အဖွဲ့အစည်း API ပေါင်းစပ်မှု
-    - **GitHub MCP မှတ်တမ်းစာမျက်နှာ**: Ecosystem တိုးတက်မှုနှင့် agent ပေါင်းစပ်မှု ဖလက်ဖောင်း
-    - အဖွဲ့အစည်း ပေါင်းစပ်မှု၊ တီထွင်သူ ထိရောက်မှုနှင့် ecosystem တိုးတက်မှုဆိုင်ရာ ဥပမာများ ပါရှိသည်
+## အဆင့် 2: တည်ဆောက်ခြင်း
 
-11. **လက်တွေ့ အလုပ်ရုံပွဲ (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - MCP နှင့် AI Toolkit ပေါင်းစပ်ထားသော လက်တွေ့အလုပ်ရုံပွဲ စုံလင်စွာ ပြုလုပ်ခြင်း
-    - AI မော်ဒယ်များနှင့် လောကီကိရိယာများ ချိတ်ဆက်ထားသည့် ပညာရှင် အပလီကေးရှင်းများ တည်ဆောက်ခြင်း
-    - အခြေခံ၊ မိတ်ဆက် စာServer ဖန်တီးခြင်းနှင့် ထုတ်လုပ်မှုအဆင့် deployment နည်းဗေဒများ ပါဝင်သည့် လက်တွေ့မော်ဂျူးများ
-    - **Lab ဖွဲ့စည်းမှု**:
-      - Lab 1: MCP Server အခြေခံဆိုင်ရာ
-      - Lab 2: အဆင့်မြင့် MCP Server ဖန်တီးခြင်း
-      - Lab 3: AI Toolkit ပေါင်းစည်းခြင်း
-      - Lab 4: ထုတ်လုပ်မှု deployment နှင့် စိမ့်ရှင်ခြင်း
-    - Lab အခြေပြု သင်ယူမှု၊ အဆင့်ဆင့် ညွှန်ကြားမှုများနှင့်
+**စတင်ရန်လိုအပ်ချက်:** နားလည်ခြင်းအဆင့် စစ်ဆေးမှတ်တိုင်နှင့် ပြင်ဆင်ပြီးသား ပရိုဂရမ်းမင်းပတ်ဝန်းကျင်တစ်ခု။
+**အဆင့်:** Beginner။
+[ပတ်ဝန်းကျင်တပ်ဆင်မှု](./03-GettingStarted/README.md)မှ စတင်ပြီး အဓိကအစီအစဉ်အတိုင်း လိုက်နာပါ။
+LLM client အတွက် ထိုသင်ခန်းစာတွင် ဖော်ပြထားသော provider configuration လိုအပ်သည်။
+အထောက်အထားများကို source file များတွင် မထည့်ပါနှင့်။
 
-12. **MCP Server အချက်အလက် စုပေါင်းဘေ့စ်နှင့် ပတ်သက်သော လေ့ကျင့်ရေး (11-MCPServerHandsOnLabs/)**
-    - PostgreSQL ပေါင်းစည်းမှုဖြင့် ထုတ်လုပ်မှုအဆင့် MCP servers တည်ဆောက်ခြင်းအတွက် **လက်တွေ့ ၁၃-ခုလေ့ကျင့်ရေး လမ်းကြောင်း**
-    - **အမှန်တကယ် လက်တွေ့ ကုန်သွယ်ရေး ဆိုင်ရာ analytics သုံးရုံ။** Zava Retail အသုံးပြုမှုအကြောင်း
-    - **လုပ်ငန်းအဆင့် Patterns များ** - Row Level Security (RLS), semantic search နဲ့ multi-tenant data access ထည့်သွင်းထားသည့်
-    - **Lab ဖွဲ့စည်းမှု အပြည့်အစုံ**:
-      - **Lab များ ၀၀-၀၃: အခြေခံများ** - နိဒါန်း, ဖွဲ့စည်းမှု, လုံခြုံရေး, ပတ်ဝန်းကျင် တပ်ဆင်ခြင်း
-      - **Lab များ ၀၄-၀၆: MCP Server တည်ဆောက်ခြင်း** - Database ဒီဇိုင်း, MCP Server မှာ ယူ့တာ, ကိရိယာဖန်တီးရေး
-      - **Lab များ ၀၇-၀၉: အဆင့်မြင့် အင်္ဂါရပ်များ** - Semantic Search, စမ်းသပ်မှု & အမှားရှာဖွေခြင်း, VS Code ပေါင်းစည်းခြင်း
+| အစီအစဉ် | သင်ခန်းစာ | ခန့်မှန်းချိန် |
+| --- | --- | --- |
+| 1 | [03.01 သင့်ပထမဆုံး server](./03-GettingStarted/01-first-server/README.md) | 45-90 မိနစ် |
+| 2 | [03.02 Client](./03-GettingStarted/02-client/README.md) | 45-90 မိနစ် |
+| 3 | [03.03 LLM ပါသော Client](./03-GettingStarted/03-llm-client/README.md) | 45-90 မိနစ် |
+| 4 | [03.04 VS Code ပေါင်းစည်းမှု](./03-GettingStarted/04-vscode/README.md) | 45-90 မိနစ် |
+| 5 | [03.05 stdio သယ်ယူပို့ဆောင်ရေး](./03-GettingStarted/05-stdio-server/README.md) | 45-90 မိနစ် |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45-90 မိနစ် |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30-45 မိနစ် |
+| ရွေးချယ်နိုင်သည် | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45-90 မိနစ် |
+| ရွေးချယ်နိုင်သည် | [03.12 MCP host များ ပြင်ဆင်သတ်မှတ်ခြင်း](./03-GettingStarted/12-mcp-hosts/README.md) | 45-90 မိနစ် |
+| ရွေးချယ်နိုင်သည် – cloud လိုအပ်သည် | [03.16 Foundry Toolbox ဆိုတာဘာလဲ။](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure၊ အခကြေးငွေပေးရသော အရင်းအမြစ်များ) | 30-45 မိနစ် |
 
-      - **Labs 10-12: ထုတ်လုပ်မှုနှင့်အကောင်းဆုံးလေ့လာမှုများ** - တပ်ဆင်ခြင်း၊ မျှဝေခြင်း၊ အောင်မြင်မှုဆန်းစစ်ခြင်း
-    - **ဖုံးလွှမ်းထားသော နည်းပညာများ**: FastMCP ဖရိမ်ဝတ်၊ PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **လေ့လာပြီးရရှိမည့် အကျိုးအမြတ်များ**: ထုတ်လုပ်နိုင်သည့် MCP စက်များ၊ ဒေတာဘေ့စ်ပေါင်းစည်းမှု ပုံစံများ၊ AI ကိုအသုံးပြုသည့် विश्लेषणများ၊ စီးပွားရေးလုံခြုံရေး
+03.02 အတွက် [client နမူနာအပြည့်အစုံ](./03-GettingStarted/02-client/complete_examples.md)
+များသည် အချိန်သတ်မှတ်ထားသော အဓိကအဆင့်တစ်ခု မဟုတ်ဘဲ ရွေးချယ်နိုင်သော အထောက်အကူပစ္စည်းများဖြစ်သည်။
 
-13. **ကိရိယာအသုံးပြုခြင်း (12-tooling/)**
-    - MCP ကို Copilot အက်ပ်နှင့် ဘယ်သူ့ ကိရိယာများတွင် တတ်မြောက်သုံးစွဲနည်း လေ့လာပါ
+ရွေးချယ်နိုင်သော သင်ခန်းစာများသည် အခြား host/ကိရိယာများကို လေ့ကျင့်ရန်ဖြစ်ပြီး ကြိုတင်လိုအပ်ချက်များ မဟုတ်ပါ
+နောက်ပိုင်းသင်ခန်းစာတိုင်းအတွက်။ ဖော်ပြထားသော editor နှင့် အကောင့်လိုအပ်ချက်များကို စစ်ဆေးပါ။
+model-provider အကောင့်မရှိပါက ဒေသတွင်း server/နှင့် client
+ဆိုင်ရာ လေ့ကျင့်ခန်းများနှင့် သယ်ယူပို့ဆောင်ရေးလုပ်ငန်းများကို ဦးစွာပြီးစီးစေပြီး LLM လေ့ကျင့်ခန်းကို နောက်မှ ပြန်လုပ်ပါ။
 
-## အပိုဆောင်း စာကြောင်းများ
+Inspector အတွက် patch ပြုလုပ်ထားသော 2.18.0 ထုတ်ဝေမှုကို အသုံးပြုပြီး ခေတ်မီပရိုတိုကောကို ရွေးပါ။
+သင့် registry တွင် ထိုဗားရှင်းမရှိပါက
+[Inspector လမ်းညွှန်](./03-GettingStarted/13-mcp-inspector/README.md) တွင်
+source မှ တည်ဆောက်ထားသော CLI အစားထိုးရွေးချယ်စရာကို ချိတ်ဆက်ထားသည်။ ပြဿနာရှိသော 2.17.0 ထုတ်ဝေမှုကို အစားထိုးမသုံးပါနှင့်။
 
-များသောအားဖြင့် ဖိုင်သိုလှောင်ရာတွင် ပါဝင်သောအရင်းအမြစ်များမှာ -
+**စစ်ဆေးမှတ်တိုင်:** သင့် client မှတစ်ဆင့် calculator ခေါ်ဆိုမှုတစ်ခုလုပ်ပါ၊ ရလဒ်ကိုစစ်ဆေးပါ၊
+ပြီးလျှင် [stdio](./00-Introduction/glossary.md#stdio) နှင့်
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+တို့၏ ကွာခြားချက်ကို ရှင်းပြပါ။ အထောက်အကူဖြစ်ပါက [03.08 စမ်းသပ်ခြင်း](./03-GettingStarted/08-testing/README.md)
+မှ ဒေသတွင်းစစ်ဆေးမှုများကို ယခုလေ့ကျင့်ပါ။ ၎င်း၏ ပင်မအဆင့်မှာ အသုံးချခြင်းဖြစ်သည်။ အထောက်အထားမစိစစ်သော နမူနာများကို ဒေသတွင်းတွင်သာထားပြီး၊
+အရေးကြီးဒေတာအသုံးပြုခြင်း သို့မဟုတ် server မျှဝေခြင်းမပြုမီ လုံခြုံအောင်ပြုလုပ်ခြင်းသို့ ဆက်သွားပါ။
 
-- **ပုံများ ဖိုလ်ဒါ**: သင်ခန်းစာလမ်းညွှန်အတွင်း သုံးသော ပုံနှင့် အခြား တိုက်ဆိုင်ဖော်ပြထားချက်များ ပါဝင်သည်
-- **ဘာသာပြန်ခြင်းများ**: အများပြည်သူဘာသာများအတွက် အလိုအလျောက် ဘာသာပြန်ထားမှုများပါ
-- **တရားဝင် MCP အရင်းအမြစ်များ**:
-  - [MCP စာတမ်းများ](https://modelcontextprotocol.io/)
-  - [MCP ဖြတ်တောက်ချက်](https://spec.modelcontextprotocol.io/)
-  - [MCP GitHub မှ ရှာဖွေမှု](https://github.com/modelcontextprotocol)
+## အဆင့် 3: လုံခြုံအောင်ပြုလုပ်ခြင်း
 
-## ဒီ သိမ်းဆည်းမှုကို မည်သို့ အသုံးပြုရမည်နည်း
+**စတင်ရန်လိုအပ်ချက်:** တည်ဆောက်ခြင်းအဆင့် စစ်ဆေးမှတ်တိုင်။ **အဆင့်:** လက်တွေ့လုပ်ဆောင်မှုအတွက် Intermediate။
+လုံခြုံရေးခြုံငုံသုံးသပ်ချက်ကို Beginner များလည်း လေ့လာနိုင်သည်။ အထောက်အကူပြုစာဖတ်စရာများတွင်
+အောက်တွင် သီးခြားအဆင့်များ ဖော်ပြထားသည်။
+သင့်အက်ပ်တွင် အထောက်အထားများ မထည့်မီ ခြုံငုံသုံးသပ်ချက်ကို ဖတ်ပါ။
 
-1. **တစ်ဆင့်ချင်း လေ့လာမှု**: အခန်းများ (00 မှ 11 အထိ) ကို အဆုံးစီလိုက်ပြီး လေ့လာပါ။
-2. **ဘာသာစကားအလိုက် အာရုံစိုက်မှု**: သင်စိတ်ဝင်စားသော programming language ရှိလျှင် အဲဒီဘာသာစကားနဲ့ အလုပ်လုပ်ထားသော ရိုးရာ example folder များကို ရှာဖွေပါ။
-3. **လက်တွေ့ အကောင်အထည်ဖော်ခြင်း**: "Getting Started" ဌာနက တစ်ကိုယ်ရေ môi trường ထားပြီး ပထမဆုံး MCP server နဲ့ client ဖန်တီးမှု များ စတင်လေ့လာပါ။
-4. **မြင့်မားသော အဓိပ္ပာယ်ဖွင့်ခြင်း**: အခြေခံအကြောင်းများကို လေ့လာပြီးနောက် ကြှနျုပ်တို့၏ သဘောတူနားလည်မှုကို မြှင့်တင်ရန် ရှုထောင့်ရှာဖွေပါ။
-5. **အသိုင်းအဝိုင်း ပါဝင်ဆောင်ရွက်ခြင်း**: GitHub ဆွေးနွေးပွဲများ၊ Discord ချန်နယ်များမှတဆင့် MCP အသိုင်းအဝိုင်းနှင့် ဆက်သွယ်ပါ။
+| အစီအစဉ် | သင်ခန်းစာ | ခန့်မှန်းချိန် |
+| --- | --- | --- |
+| 1 | [02 လုံခြုံရေးခြုံငုံသုံးသပ်ချက်](./02-Security/README.md) | 20-40 မိနစ် |
+| 2 | [03.11 ရိုးရှင်းသော အထောက်အထားစိစစ်မှု](./03-GettingStarted/11-simple-auth/README.md) | 60-120 မိနစ် |
+| 3 | [05 OAuth ခွင့်ပြုချက်ပေးခြင်း](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60-120 မိနစ် |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60-120 မိနစ် |
 
-## MCP Clients နှင့် ကိရိယာများ
+Entra လေ့ကျင့်ခန်းအတွက် tenant/application configuration လိုအပ်ပြီး ၎င်းကို
+README တွင် ဖော်ပြထားသည်။ ထိုအသုံးပြုခွင့်မရှိပါက အရင်းအမြစ်များ မပြင်ဆင်ဘဲ ဒီဇိုင်းကိုသာ ဖတ်ပါ။
+အခြေခံအထောက်အထားစိစစ်မှု သို့မဟုတ် သီးခြား
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) သရုပ်ပြမှုသည် MCP HTTP ခွင့်ပြုချက်ပေးမှုစီးဆင်းမှုကို
+အစားထိုးနိုင်ခြင်းမရှိပါ။
 
-သင်ခန်းစာအတွင်း MCP clients နှင့် tools အမျိုးမျိုးပါဝင်သည်။
+လိုအပ်သလို ဤအထောက်အကူပြုစာဖတ်စရာများကို အသုံးပြုပါ။ အားလုံးသည် လုံခြုံရေးအဆင့်တွင် ပါဝင်သည်။ Enterprise
+စစ်ဆေးစာရင်းများသည် ရွေးချယ်နိုင်သော ကိုးကားချက်များသာဖြစ်ပြီး ပထမဆုံး ဒေသတွင်း server အတွက် ကြိုတင်လိုအပ်ချက်များ မဟုတ်ပါ။
 
-1. **တရားဝင် Clients**:
-   - Visual Studio Code 
-   - Visual Studio Code ထဲမှ MCP
-   - Claude Desktop
-   - VSCode ထဲမှ Claude
-   - Claude API
+| စာဖတ်ခြင်း သို့မဟုတ် လေ့ကျင့်ခန်း | အဆင့် | ခန့်မှန်းချိန် |
+| --- | --- | --- |
+| [လုံခြုံရေးဆိုင်ရာ အကောင်းဆုံးကျင့်ထုံးများ](./02-Security/mcp-security-best-practices.md) | Intermediate မှ Advanced အထိ | 30 မိနစ် |
+| [လုံခြုံရေးထိန်းချုပ်မှုများ](./02-Security/mcp-security-controls.md) | Advanced | 40 မိနစ် |
+| [အကောင်းဆုံးကျင့်ထုံးများ အမြန်ကိုးကားချက်](./02-Security/mcp-best-practices.md) | Intermediate | 30 မိနစ် |
+| [Azure Content Safety သဘောတရားများ](./02-Security/azure-content-safety.md) | Beginner မှ Intermediate အထိ | 20 မိနစ် |
+| [Azure Content Safety အကောင်အထည်ဖော်မှု](./02-Security/azure-content-safety-implementation.md) (ဒီဇိုင်းကိုးကားချက်) | Intermediate | 20 မိနစ် |
+| [CIMD နှင့် ယခင် DCR တို့ကို နှိုင်းယှဉ်ခြင်း](./02-Security/samples/cimd-dcr-auth/README.md) | Advanced | 60-120 မိနစ် |
 
-2. **အသိုင်းအဝိုင်း Clients**:
-   - Cline (terminal အခြေပြု)
-   - Cursor (code တည်းဖြတ်ကိရိယာ)
-   - ChatMCP
-   - Windsurf
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) သည်
+client metadata ကို ဖော်ပြပြီး၊ [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+သည် အသုံးပြုမှုရပ်ဆိုင်းထားသော မှတ်ပုံတင်နည်း အစားထိုးတစ်ခုဖြစ်သည်။
 
-3. **MCP စီမံခန့်ခွဲမှု ကိရိယာများ**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+**စစ်ဆေးမှတ်တိုင်:** အောက်ပါတို့ကို ရှင်းပြပါ- [အထောက်အထားစိစစ်ခြင်း](./00-Introduction/glossary.md#authentication)
+နှင့် [ခွင့်ပြုချက်ပေးခြင်း](./00-Introduction/glossary.md#authorization)တို့၏ ကွာခြားချက်။ ထို့ပြင်
+ဝင်ရောက်ခွင့်တိုကင်တစ်ခုသည် မည်သည့်ဝန်ဆောင်မှုအတွက် ရည်ရွယ်ထားသည်ကို ဖော်ထုတ်ပြီး သင့်
+ဒေသတွင်းလေ့ကျင့်ခန်းတွင် ခွင့်မပြုထားသော တောင်းဆိုချက်တစ်ခုကို ပယ်ချကြောင်း ပြသပါ။ OAuth နှင့် Entra သင်ခန်းစာများကို
+module 05 တွင် သိမ်းဆည်းထားသော်လည်း ဤအဆင့်တွင် ပါဝင်သည်။
+ဖြန့်ချိရေးသင်ခန်းစာနှင့် identity ပေါ်မူတည်သည့် ထပ်မံလေ့လာမှု ပေါင်းစည်းမှုများမပြုမီ ၎င်းတို့ကို ပြန်လည်ကြည့်ရှုပါ။
 
-## လူကြိုက်များသော MCP Servers
+## အဆင့် 4: အသုံးချခြင်း
 
-တည်နေရာတွင် အမျိုးမျိုးသော MCP servers များဖော်ပြပါသည် -
+**စတင်ရန်လိုအပ်ချက်:** လုံခြုံရေးအဆင့် စစ်ဆေးမှတ်တိုင်။ **အဆင့်:** Intermediate။
+စမ်းသပ်ခြင်းနှင့် ဖြန့်ချိခြင်းအတွက် module 03 သို့ပြန်သွားပါ၊ ထို့နောက် module
+04 တွင် ထိုကျွမ်းကျင်မှုများကို အသုံးချပါ၊ 08 တွင် ယုံကြည်စိတ်ချရမှုကို ပြန်လည်သုံးသပ်ပါ၊ 09 မှ ဖြစ်ရပ်လေ့လာမှုတစ်ခုကို ရွေးပါ။
+ဖြန့်ချိခြင်းအတွက် သင်ခန်းစာတွင် ဖော်ပြထားသော platform သီးသန့်လိုအပ်ချက်များရှိပြီး
+ကုန်ကျစရိတ်ကျနိုင်သည်။ ဖြန့်ချိရေးဒီဇိုင်းရှိခြင်းသည် ပတ်ဝန်းကျင်အဆင်သင့်ဖြစ်ကြောင်း သက်သေမဟုတ်ပါ။
 
-1. **တရားဝင် Microsoft MCP Servers**:
-   - Microsoft Learn Docs MCP Server
-   - Azure MCP Server (ဆူးစိတ်စွဲထားသော ချိတ်ဆက်ကိရိယာ ၁၅ ကျော်)
-   - GitHub MCP Server
-   - Azure DevOps MCP Server
-   - MarkItDown MCP Server
-   - SQL Server MCP Server
-   - Playwright MCP Server
-   - Dev Box MCP Server
-   - Microsoft Foundry MCP Server
-   - Microsoft 365 Agents Toolkit MCP Server
+| အစီအစဉ် | သင်ခန်းစာ | ခန့်မှန်းချိန် |
+| --- | --- | --- |
+| 1 | [03.08 စမ်းသပ်ခြင်း](./03-GettingStarted/08-testing/README.md) | 45-90 မိနစ် |
+| 2 | [03.09 ဖြန့်ချိခြင်း](./03-GettingStarted/09-deployment/README.md) | 60-120 မိနစ် |
+| 3 | [04 လက်တွေ့အကောင်အထည်ဖော်ခြင်း](./04-PracticalImplementation/README.md) | 60-120 မိနစ် |
+| 4 | [04 စာမျက်နှာခွဲပြခြင်း](./04-PracticalImplementation/pagination/README.md) | 45-90 မိနစ် |
+| ရွေးချယ်နိုင်သော လေ့ကျင့်မှု | [04 Caching](./04-PracticalImplementation/caching/README.md) | 30-45 မိနစ် |
+| 5 | [08 အကောင်းဆုံးကျင့်ထုံးများ](./08-BestPractices/README.md) | 20-40 မိနစ် |
+| ရွေးချယ်နိုင်သော လေ့ကျင့်မှု | [08 Reliability sidecar များ](./08-BestPractices/reliability-sidecars/README.md) | 60-120 မိနစ် |
+| ရွေးချယ်နိုင်သော လေ့ကျင့်မှု | [08 Tool ဒီဇိုင်း](./08-BestPractices/tool-design/README.md) | 60-90 မိနစ် |
+| 6 | [09 ဖြစ်ရပ်လေ့လာမှု ခြုံငုံသုံးသပ်ချက်](./09-CaseStudy/README.md) | 20-40 မိနစ် |
 
-2. **တရားဝင် အတွင်းခံ Servers**:
-   - Filesystem
-   - Fetch
-   - Memory
-   - Sequential Thinking
+အဓိကလေ့ကျင့်မှုများပြီးနောက် ဖြစ်ရပ်လေ့လာမှုတစ်ခုကို ရွေးပါ။ ၎င်းတို့သည် အခြားရွေးချယ်စရာများသာဖြစ်ပြီး၊
+ကိုးကားထားသော ဝန်ဆောင်မှုအားလုံးကို ဖြန့်ချိရန် လိုအပ်ချက်မဟုတ်ပါ။
 
-3. **ပုံရိပ် ဖန်တီးမှု**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+| ဖြစ်ရပ်လေ့လာမှု | ခန့်မှန်းချိန် |
+| --- | --- |
+| [ခရီးသွားအေဂျင်စီများ](./09-CaseStudy/travelagentsample.md) | 20-40 မိနစ် |
+| [Azure DevOps နှင့် YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20-40 မိနစ် |
+| [စာရွက်စာတမ်းရှာဖွေထုတ်ယူခြင်း၊ လေ့လာမှုအစီအစဉ်များနှင့် editor ပေါင်းစည်းမှု](./09-CaseStudy/docs-mcp/README.md) | 45-90 မိနစ် |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | ၂၀-၄၀ မိနစ် |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | ၂၀-၄၀ မိနစ် |
+| [လူမှုကွန်ရက်တွင် ထုတ်ဝေခြင်း](./09-CaseStudy/publora-social-publishing.md) | ၂၀-၄၀ မိနစ် |
 
-4. **ဖွံ့ဖြိုးတိုးတက်ရေး ကိရိယာများ**:
-   - Git MCP
-   - Terminal Control
-   - Code Assistant
+**စစ်ဆေးမှတ်တိုင်:** သင်ရွေးချယ်ထားသော နမူနာအတွက် စစ်ဆေးမှုများကို လုပ်ဆောင်ပြီး မျှော်မှန်းထားသည့်
+မအောင်မြင်မှုတစ်ခုကို ရှင်းပြကာ ၎င်း၏ ပြင်ပဝန်ဆောင်မှုနှင့် ခွင့်ပြုချက်လိုအပ်ချက်များကို ဖော်ထုတ်ပါ။
+မျှဝေမပြုမီ Secure သို့ ပြန်သွားပြီး ဖွဲ့စည်းပုံပြင်ဆင်မှု
+များ ပြောင်းလဲပြီးနောက် Testing ကို ထပ်လုပ်ပါ။ Go further လမ်းကြောင်းတစ်ခုကို ဆက်လက်လုပ်ဆောင်ပါ။ လမ်းကြောင်းအားလုံးကို ပြီးမြောက်ရန် မလိုအပ်ပါ။
 
-5. **အထူးပြု Servers**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+## အဆင့် ၅: ပိုမိုနက်ရှိုင်းစွာ လေ့လာရန်
 
-## အလှူအတန်းပေးခြင်း
+**စတင်ရန် လိုအပ်ချက်:** စစ်ဆေးမှတ်တိုင်အပြင် အောက်ပါလမ်းကြောင်း၏ ကြိုတင်လိုအပ်ချက်များကို လိုက်နာပါ။
+အဆင့်မြင့်သင်ခန်းစာအားလုံးကို လမ်းညွှန်စာရင်းအတိုင်း ဖတ်ရှုမည့်အစား သင့်ရည်မှန်းချက်ကို အထောက်အကူပြုမည့် ခေါင်းစဉ်များကို ရွေးချယ်ပါ။
+လမ်းညွှန်စာရင်းနှင့် [အဆင့်မြင့်ခေါင်းစဉ် အညွှန်း](./05-AdvancedTopics/README.md)
+နှင့် [နမူနာ အညွှန်း](./05-AdvancedTopics/samples/README.md) တို့က ဖတ်ရှုရန်အကြောင်းအရာများကို
+၎င်းတို့၏ အကောင်အထည်ဖော်မှုများနှင့် ချိတ်ဆက်ပေးသည်။ OAuth နှင့် Entra ကို Secure အပိုင်းတွင် ဆက်လက်သတ်မှတ်ထားသည်။
 
-ဒီ သိမ်းဆည်းမှုတွင် အသိုင်းအဝိုင်းမှ ပါဝင်ဆောင်ရွက်မှုများကို လှမ်းကြိုဆိုပါသည်။ MCP စနစ်တွင် ထိရောက်စွာ ပံ့ပိုးရန်အတွက် အသိုင်းအဝိုင်း အလှူအတန်း များကို ကြည့်ရှုပါ။
+### သင့်အကောင်အထည်ဖော်မှုကို တိုးချဲ့ပါ
 
-----
+**အဆင့်:** အဆင့်မြင့်။ စမ်းသပ်ပြီးသော ဒေသတွင်းဆာဗာကို အစပြုရာအဖြစ် အသုံးပြုပါ။
+ပံ့ပိုးသူကို အခြေခံသော ခေါင်းစဉ်များအတွက် သင်ခန်းစာတစ်ခုစီတွင် ဖော်ပြထားသော
+အထောက်အထားများနှင့် ရင်းမြစ်များ လိုအပ်သည်။ ပံ့ပိုးသူကို တိုက်ရိုက်အသုံးပြု၍ ထုတ်လုပ်ခြင်းသည် ဖျက်သိမ်းထားသော MCP Sampling လုပ်ဆောင်ချက် မဟုတ်ပါ။
+တိုက်ရိုက်ထုတ်လုပ်ခြင်း လေ့ကျင့်ခန်းအတွက် Responses API နှင့် reasoning-effort ဆက်တင်များနှင့်
+ကိုက်ညီသည့် ပံ့ပိုးထားသော deployment တစ်ခုကို ရွေးချယ်ပါ။ သင်ခန်းစာ၏
+ကြိုတင်လိုအပ်ချက်များနှင့် ကုန်ကျစရိတ်များကို စစ်ဆေးပါ။ ဒေသတွင်းစမ်းသပ်မှုများအတွက် cloud အကောင့် မလိုအပ်ပါ။
 
-*ဒီသင်ခန်းစာ ဉာဏ်ကောင်းမြင့်ဆုံးပြောင်းလဲကို 2026 ခုနှစ် ဖေဖော်ဝါရီလ ၅ ရက်နေ့တွင် MCP Specification 2025-11-25 အခြေခံ၍ ပြောင်းလဲထားပြီး၊ ထိုနေ့အချိန်အထိ သိမ်းဆည်းမှု အကျဉ်းချုပ် ကို ပေးထားသည်။ သိမ်းဆည်းမှု အကြောင်းအရာများမှ ပြောင်းလဲမှု ရှိနိုင်ပါသည်။*
+| သင်ခန်းစာ | ထပ်ဆောင်း ကြိုတင်လိုအပ်ချက် သို့မဟုတ် အာရုံစိုက်ရာ | ခန့်မှန်းကြာချိန် |
+| --- | --- | --- |
+| [03.10 အဆင့်မြင့်ဆာဗာ အသုံးပြုမှု](./03-GettingStarted/10-advanced/README.md) | Tools၊ resources နှင့် prompts | ၆၀-၁၂၀ မိနစ် |
+| [03.14 အသုံးပြုသူ သို့မဟုတ် မော်ဒယ်ကို မေးမြန်းခြင်း (ရွှေ့ပြောင်းထားသည်)](./03-GettingStarted/14-sampling/README.md) | အဟောင်းစာညှပ်များအတွက် ထားရှိထားပြီး 3.18 သို့ ညွှန်ပြသည် (အသုံးပြုသူကို မေးမြန်းခြင်း) နှင့် 5.6 သို့မဟုတ် 3.3 မှ (မော်ဒယ်ကို မေးမြန်းခြင်း) | ၅ မိနစ် |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Apps ပံ့ပိုးမှုပါသော ကိုက်ညီသည့် host | ၆၀-၁၂၀ မိနစ် |
+| [03.16 Foundry Toolbox ဆိုတာ ဘာလဲ။](./03-GettingStarted/16-foundry-toolbox/README.md) (ရွေးချယ်နိုင်သည် – cloud လိုအပ်သည်) | Azure subscription နှင့် toolbox ပါသော Foundry project (အခကြေးငွေပေးရသော ရင်းမြစ်များ) | ၃၀-၄၅ မိနစ် |
+| [03.17 Stateless တောင်းဆိုမှုများနှင့် တိကျစွာသတ်မှတ်ထားသော handles](./03-GettingStarted/17-stateless-core/README.md) | ပထမဆာဗာ/client သင်ခန်းစာများ; Python၊ TypeScript သို့မဟုတ် C# (Java နှင့် Rust ပို့တ်များတွင် အဓိကဖလှယ်မှုကိုသာ လွှမ်းခြုံထားသည်); cloud မှီခိုမှု မရှိပါ | ၄၅-၆၀ မိနစ် |
+| [03.18 အသုံးပြုသူထံမှ အကြိမ်များစွာ အချက်အလက်ရယူခြင်း](./03-GettingStarted/18-multi-round-trip/README.md) | Stateless တောင်းဆိုမှုများ; Python၊ TypeScript သို့မဟုတ် C#; အရေးမကြီးသော ဒေသတွင်းထည့်သွင်းချက်; Python ရှိ URL မုဒ်၊ Java တွင်လည်း ကိုက်ညီသော URL မုဒ် client ပါဝင်သည် | ၄၅-၆၀ မိနစ် |
+| [03.19 စာရင်းသွင်းမှုများနှင့် ပြောင်းလဲမှုဖြစ်ရပ်များ](./03-GettingStarted/19-subscriptions/README.md) | Stateless တောင်းဆိုမှုများနှင့် caching လက်တွေ့ခန်း; Python သာ; cloud မှီခိုမှု မရှိပါ | ၃၀-၄၅ မိနစ် |
+| [03.20 နိုဝင်ဘာလ peer တစ်ခုကို ရွှေ့ပြောင်းပြီး မည်သည့် protocol လုပ်ဆောင်ခဲ့ကြောင်း သက်သေပြခြင်း](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Stateless တောင်းဆိုမှုများ; Python လက်တွေ့ခန်း၊ Python၊ TypeScript၊ C#၊ Java နှင့် Rust အတွက် migration cards ပါဝင်သည်; cloud မှီခိုမှု မရှိပါ | ၆၀-၇၅ မိနစ် |
+| [05 Azure ပေါင်းစည်းမှု](./05-AdvancedTopics/mcp-integration/README.md) | တိုက်ရိုက်အသုံးပြုမှုအတွက် Azure ဖွဲ့စည်းပုံ | ၆၀-၁၂၀ မိနစ် |
+| [05 မီဒီယာမျိုးစုံ ကိုင်တွယ်မှု](./05-AdvancedTopics/mcp-multi-modality/README.md) | မော်ဒယ်/ရွေးချယ်ထားသော မီဒီယာအတွက် ပံ့ပိုးသူ၏ ပံ့ပိုးမှု | ၆၀-၁၂၀ မိနစ် |
+| [05 OAuth deployment ဒီဇိုင်း နောက်ဆက်တွဲ](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (ရွေးချယ်နိုင်သည်) | [ဒေသတွင်း OAuth သင်ခန်းစာ](./05-AdvancedTopics/mcp-oauth2-demo/README.md) နှင့် [ဖြစ်ရပ်လေ့လာမှုများ](./09-CaseStudy/README.md) | ၆၀-၁၂၀ မိနစ် |
+| [05 တိကျသော context](./05-AdvancedTopics/mcp-root-contexts/README.md) | Resource URI များနှင့် ခွင့်ပြုချက် | ၆၀-၁၂၀ မိနစ် |
+| [05 လမ်းကြောင်းသတ်မှတ်ခြင်း](./05-AdvancedTopics/mcp-routing/README.md) | တောင်းဆိုမှု ကိုင်တွယ်ခြင်းနှင့် tool schemas | ၆၀-၁၂၀ မိနစ် |
+| [05 မော်ဒယ်ကို တိုက်ရိုက်ခေါ်ဆိုခြင်း](./05-AdvancedTopics/mcp-sampling/README.md) | မော်ဒယ်ပံ့ပိုးသူကို တိကျစွာပြင်ဆင်သတ်မှတ်ခြင်း၊ ကုန်ကျစရိတ် ကန့်သတ်ချက်များနှင့် သဘောတူညီချက် | ၆၀-၁၂၀ မိနစ် |
+| [05 အတိုင်းအတာချဲ့ထွင်ခြင်း](./05-AdvancedTopics/mcp-scaling/README.md) | ယုံကြည်စိတ်ချရမှုနှင့် deployment သင်ခန်းစာများကို အသုံးချပါ | ၆၀-၁၂၀ မိနစ် |
+| [05 လုံခြုံရေး ပိုမိုခိုင်မာစေခြင်း](./05-AdvancedTopics/mcp-security/README.md) | ဦးစွာ Secure အပိုင်းကို ပြန်လည်လေ့လာပါ | ၆၀-၁၂၀ မိနစ် |
+| [05 ဝဘ်ရှာဖွေရေး tool နမူနာ](./05-AdvancedTopics/web-search-mcp/README.md) | တိုက်ရိုက်ရှာဖွေရန် SerpAPI အထောက်အထားများ | ၆၀-၁၂၀ မိနစ် |
+| [05 အချိန်နှင့်တစ်ပြေးညီ streaming](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Streamable HTTP နှင့် ပယ်ဖျက်ခြင်း | ၆၀-၁၂၀ မိနစ် |
+| [05 အချိန်နှင့်တစ်ပြေးညီ ရှာဖွေခြင်း](./05-AdvancedTopics/mcp-realtimesearch/README.md) | ရှာဖွေရေး လုပ်ငန်းစဉ်နှင့် ရလဒ်ကိုင်တွယ်မှု | ၆၀-၁၂၀ မိနစ် |
+| [05 Foundry agent ပေါင်းစည်းမှု](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | တိုက်ရိုက်ပေါင်းစည်းမှုအတွက် Foundry ဖွဲ့စည်းပုံ | ၆၀-၁၂၀ မိနစ် |
+| [05 Context အင်ဂျင်နီယာပညာ](./05-AdvancedTopics/mcp-contextengineering/README.md) | တိကျသော context နှင့် tool ရလဒ်များ | ၆၀-၁၂၀ မိနစ် |
+| [05 စိတ်ကြိုက် transports](./05-AdvancedTopics/mcp-transport/README.md) | စံ transports နှင့် JSON-RPC | ၆၀-၁၂၀ မိနစ် |
+| [05 Protocol လုပ်ဆောင်ချက်များ](./05-AdvancedTopics/mcp-protocol-features/README.md) | ရှာဖွေတွေ့ရှိမှု၊ metadata နှင့် အမှားများ | ၆၀-၁၂၀ မိနစ် |
+| [05 ဆန့်ကျင်ဘက် multi-agent အကြောင်းပြချက်ချမှု](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agent စီစဉ်ညှိနှိုင်းမှုနှင့် ကန့်သတ်ထားသော tool အသုံးပြုခွင့် | ၆၀-၁၂၀ မိနစ် |
+| [05.18 Foundry Toolbox ပါသော hosted agent](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (ရွေးချယ်နိုင်သည် – cloud လိုအပ်သည်) | သင်ခန်းစာ 03.16; Azure subscription၊ toolbox ပါသော Foundry project နှင့် deployed model (အခကြေးငွေပေးရသော ရင်းမြစ်များ); Python သို့မဟုတ် .NET သာ | ၆၀-၉၀ မိနစ် |
+| [05.19 Beta extensions: Skills၊ Server Cards နှင့် Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (ရွေးချယ်ဘာသာရပ်) | Protocol လုပ်ဆောင်ချက်များ; Python သာ; ဒေသတွင်း poll-mode Events fixture | ၄၅-၆၀ မိနစ် |
+| [05.20 Tasks extension: ကတိတစ်ခုမဟုတ်ဘဲ task တစ်ခု ပြန်ပေးခြင်း](./05-AdvancedTopics/mcp-tasks/README.md) | Protocol လုပ်ဆောင်ချက်များ; Python သို့မဟုတ် C#; ဒေသတွင်း task store | ၆၀-၇၅ မိနစ် |
+| [05.21 Gateway policy: gateway က အမှန်တကယ် ပေးပို့သည့် တောင်းဆိုမှုကို ခွင့်ပြုစစ်ဆေးခြင်း](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Stateless တောင်းဆိုမှုများနှင့် OAuth အခြေခံများ; Python သို့မဟုတ် TypeScript; ဒေသတွင်း issuer; ရွေးချယ်နိုင်သော APIM policy ကို အသုံးမပြုထားပါ | ၇၅-၉၀ မိနစ် |
+| [05.22 လုပ်ငန်းသုံး auth: ဤ token ကို မည်သူထုတ်ပေးခဲ့သနည်း၊ မည်သူ့အတွက်လဲ။](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuth အခြေခံများနှင့် [လုံခြုံရေးသင်ခန်းစာ](./02-Security/README.md); Python သို့မဟုတ် TypeScript; ဒေသတွင်း issuer များသာ၊ Entra သို့မဟုတ် Okta tenant မပါ | ၆၀-၉၀ မိနစ် |
 
-*ထပ်ထည့်ချက် (2026 ခုနှစ် ဇူလိုင်လ ၂ ရက်): `2026-07-28` MCP Specification Release Candidate အတွက် သင်ခန်းစာတစ်ခုကို [01-CoreConcepts](./01-CoreConcepts/mcp-2026-07-28-release-candidate.md) အောက်တွင် ထပ်မံ ထည့်သွင်းခဲ့ပြီး၊ သင်ခန်းစာ အခြေခံနိယာမများကို 2025-11-25 သော Specification အရ ဆက်လက် အသုံးပြုနေဆဲ ဖြစ်သည်။*
+### အသိုင်းအဝိုင်းထံမှ လေ့လာပါ
+
+**အဆင့်:** အလယ်အလတ်။ ဆွေးနွေးရန် တိကျသောမေးခွန်း သို့မဟုတ် အပြောင်းအလဲအသေးတစ်ခု ယူလာပါ။
+ဦးစွာ 06 ကိုဖတ်ပြီးနောက် 07 ကိုဖတ်ပါ။ ဆာဗာလမ်းညွှန်ကို ထောက်ခံချက်အဖြစ်မဟုတ်ဘဲ ကိုးကားရန်အဖြစ် အသုံးပြုပါ။
+စာရင်းသွင်းထားသော ပေါင်းစည်းမှုအားလုံးကို ထောက်ခံသည်ဟု မယူဆပါနှင့်။
+
+| သင်ခန်းစာ | ခန့်မှန်းကြာချိန် |
+| --- | --- |
+| [06 အသိုင်းအဝိုင်း၏ ပံ့ပိုးမှုများ](./06-CommunityContributions/README.md) | ၂၀-၄၀ မိနစ် |
+| [06 ရှာဖွေတွေ့ရှိခြင်းသည် ယုံကြည်စိတ်ချခြင်းနှင့် မတူပါ](./06-CommunityContributions/discover-vs-trust/README.md) | ၄၅-၆၀ မိနစ် |
+| [07 အစောပိုင်း လက်ခံအသုံးပြုမှုမှ သင်ခန်းစာများ](./07-LessonsfromEarlyAdoption/README.md) | ၂၀-၄၀ မိနစ် |
+| [07 Microsoft MCP ဆာဗာလမ်းညွှန်](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | ၂၀-၄၀ မိနစ် |
+
+### လုပ်ငန်းစဉ်တစ်ခုလုံး တည်ဆောက်ပါ
+
+**အဆင့်:** အလယ်အလတ်။
+[module 10 ၏ ကြိုတင်လိုအပ်ချက်များ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+အတိုင်း Python၊ Git၊ editor နှင့် ရွေးချယ်ထားသော browser/မော်ဒယ်လေ့ကျင့်ခန်းများအတွက် လိုအပ်ချက်များကို လိုက်နာပါ။
+ဤလက်တွေ့ခန်းများကို အစဉ်လိုက် ပြီးမြောက်ပါ။
+
+| လက်တွေ့ခန်း | ခန့်မှန်းကြာချိန် |
+| --- | --- |
+| [10.1 မော်ဒယ်များနှင့် agents များကို လေ့လာစူးစမ်းခြင်း](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | ၄၅-၉၀ မိနစ် |
+| [10.2 Browser agent ချိတ်ဆက်ခြင်း](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | ၄၅-၉၀ မိနစ် |
+| [10.3 ရာသီဥတုဆာဗာ တည်ဆောက်ခြင်း](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | ၄၅-၉၀ မိနစ် |
+| [10.4 ဖွံ့ဖြိုးရေးလုပ်ငန်းစဉ် အလိုအလျောက်လုပ်ဆောင်ခြင်း](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | ၄၅-၉၀ မိနစ် |
+
+### ဒေတာဘေ့စ်မှ အချက်အလက်များ ထုတ်ယူအသုံးပြုပါ
+
+**အဆင့်:** အဆင့်မြင့်။
+[ဒေတာဘေ့စ်နှင့် RAG လက်တွေ့ခန်း အကျဉ်းချုပ်](./11-MCPServerHandsOnLabs/README.md)
+ကို အသုံးပြု၍ offline လေ့ကျင့်ခန်းများ သို့မဟုတ် ဖွဲ့စည်းပြင်ဆင်ထားသော PostgreSQL/Azure လုပ်ငန်းများကို ရွေးချယ်ပါ။
+လေ့လာပါ [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+နှင့် [embeddings](./00-Introduction/glossary.md#embedding) ကို အပလီကေးရှင်းဆိုင်ရာ အယူအဆများအဖြစ်၊
+MCP ၏ ထပ်ဆောင်း primitive များအဖြစ် မဟုတ်ဘဲ လေ့လာပါ။ လက်တွေ့ခန်းများကို အစဉ်လိုက် လိုက်နာပါ။ ၎င်းတို့သည် အပလီကေးရှင်းတစ်ခုတည်းကို တည်ဆောက်သွားမည်ဖြစ်သည်။
+
+| လက်တွေ့ခန်း | ခန့်မှန်းကြာချိန် |
+| --- | --- |
+| [11.00 မိတ်ဆက်](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.01 ဗိသုကာပုံစံ](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.02 လုံခြုံရေး](./11-MCPServerHandsOnLabs/02-Security/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.03 စတင်ပြင်ဆင်ခြင်း](./11-MCPServerHandsOnLabs/03-Setup/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.04 ဒေတာဘေ့စ်](./11-MCPServerHandsOnLabs/04-Database/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.05 MCP ဆာဗာ](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.06 Tools](./11-MCPServerHandsOnLabs/06-Tools/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.07 Semantic ရှာဖွေမှု](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.08 စမ်းသပ်ခြင်း](./11-MCPServerHandsOnLabs/08-Testing/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.10 Deployment](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.10 ရွေးချယ်ဘာသာရပ်: လက်တွေ့အသုံးပြုနိုင်သော replica နှစ်ခု](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | ၄၅-၆၀ မိနစ် |
+| [11.11 စောင့်ကြည့်ခြင်း](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | ၄၅-၉၀ မိနစ် |
+| [11.12 အကောင်းဆုံး လက်တွေ့နည်းလမ်းများ](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | ၄၅-၉၀ မိနစ် |
+
+### အခြား host တစ်ခုကို လေ့လာပါ
+
+**အဆင့်:** အလယ်အလတ်။
+[tooling အကျဉ်းချုပ်](./12-tooling/README.md) ကို အသုံးပြုပြီး ချိတ်ဆက်မီ host က ပံ့ပိုးထားသော
+protocol revision နှင့် ခွင့်ပြုချက်ပုံစံကို စစ်ဆေးပါ။
+
+| သင်ခန်းစာ | ခန့်မှန်းကြာချိန် |
+| --- | --- |
+| [12.01 GitHub Copilot အက်ပ်တွင် MCP](./12-tooling/01-copilot-app/README.md) | ၄၅-၉၀ မိနစ် |
+
+**စစ်ဆေးမှတ်တိုင်:** သင်ရွေးချယ်ထားသော လမ်းကြောင်းက ဘာကို ထပ်ဖြည့်ပေးသည်ကို ရှင်းပြပြီး ရနိုင်သည့်နေရာတွင် ဒေသတွင်း
+လေ့ကျင့်ခန်းကို ပြန်လည်လုပ်ဆောင်ကာ ဒေသတွင်း fixture များနှင့် တိုက်ရိုက်ပံ့ပိုးသူ၏
+အပြုအမူကို ခွဲခြားဖော်ပြပါ။ transport၊ အထောက်အထား၊ ဒေတာဝင်ရောက်ခွင့်
+သို့မဟုတ် ဘေးထွက်သက်ရောက်မှုများကို ပြောင်းလဲသည့်အခါတိုင်း Testing နှင့် Secure သို့ ပြန်သွားပါ။
+
+## ဆက်လက်လေ့လာပါ
+
+အသုံးပြုပါ [ဝေါဟာရစာရင်း](./00-Introduction/glossary.md) အဓိပ္ပာယ်ဖွင့်ဆိုချက်များအတွက်၊
+[တရားဝင် MCP စာရွက်စာတမ်းများ](https://modelcontextprotocol.io/) protocol ဆိုင်ရာ
+လမ်းညွှန်ချက်များအတွက်၊ နှင့် [MCP GitHub အဖွဲ့အစည်း](https://github.com/modelcontextprotocol)
+SDK နှင့် သတ်မှတ်ချက်များ ဖွံ့ဖြိုးတိုးတက်ရေးအတွက် အသုံးပြုပါ။
+
+တိုးတက်မှုအသေးတစ်ခုကို ပံ့ပိုးလိုပါက
+[အသိုင်းအဝိုင်း၏ ပံ့ပိုးမှုများ](./06-CommunityContributions/README.md).
+သင်ရိုးညွှန်းတမ်းတွင် ဘာသာစကားအလိုက် နမူနာများ၊ source သရုပ်ဖော်ပုံများနှင့်
+အလိုအလျောက်ထုတ်လုပ်ထားသော ဘာသာပြန်ချက်များ ပါဝင်သည်။ source ကို ပြောင်းလဲရန်အတွက် အင်္ဂလိပ်သင်ခန်းစာနှင့် ၎င်း၏ နမူနာ
+README ကို အစပြုရာအဖြစ် အသုံးပြုပါ။
 
 ---
 

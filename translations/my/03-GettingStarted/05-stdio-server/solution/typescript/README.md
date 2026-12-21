@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript Solution
+# TypeScript stdio ဆာဗာ
 
-> **⚠️ အရေးကြီး**: ဒီဖြေရှင်းနည်းကို MCP Specification 2025-06-18 မှအကြံပြုထားတဲ့ **stdio transport** ကိုအသုံးပြုဖို့အတွက် အပ်ဒိတ်လုပ်ထားပါတယ်။ အရင် SSE transport ကို အသုံးမပြုတော့ပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## အကျဉ်းချုပ်
+standard input နှင့် output ကို အသုံးပြု၍ ဆက်သွယ်သော ဒေသတွင်း MCP ဆာဗာတစ်ခုကို လုပ်ဆောင်ပါ။
+Host သည် ဆာဗာကို subprocess အဖြစ် စတင်ပြီး ဖွဲ့စည်းပုံရှိသော JSON-RPC
+တောင်းဆိုချက်များနှင့် တုံ့ပြန်ချက်များကို ထို stream များမှတစ်ဆင့် ဖလှယ်သည်။
 
-ဒီ TypeScript ဖြေရှင်းနည်းက stdio transport ကိုအသုံးပြုပြီး MCP server တစ်ခုကို ဘယ်လိုတည်ဆောက်ရမယ်ဆိုတာကို ပြသထားပါတယ်။ stdio transport က ပိုရိုးရှင်းပြီး ပိုလုံခြုံသလို SSE နည်းလမ်းထက် ပိုမိုကောင်းမွန်တဲ့ စွမ်းဆောင်ရည်ကိုပေးစွမ်းနိုင်ပါတယ်။
+## သင်ယူရမည့်အရာများ
+
+stdio transport ကို အသုံးပြု၍ ကိရိယာများကို ရှာဖွေပြီး ခေါ်ယူပါ။
 
 ## လိုအပ်ချက်များ
 
-- Node.js 18+ သို့မဟုတ် နောက်ဆုံးဗားရှင်း
-- npm သို့မဟုတ် yarn package manager
+Node.js 26.14.0 LTS နှင့် modular SDK 2.4.0 ကို အသုံးပြုပါ။
+ဤနမူနာသည် [stdio သင်ခန်းစာ](../../README.md).
 
-## Setup လုပ်နည်း
+## ပြင်ဆင်သတ်မှတ်ပြီး လုပ်ဆောင်ရန်
 
-### အဆင့် ၁: Dependencies တွေကို Install လုပ်ပါ
+ဤလမ်းညွှန်ထဲမှ៖
 
-```bash
-npm install
-```
-
-### အဆင့် ၂: Project ကို Build လုပ်ပါ
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Server ကို Run လုပ်ခြင်း
-
-stdio server က အရင် SSE server နဲ့ မတူဘဲ stdin/stdout မှတဆင့် ဆက်သွယ်ပါတယ်။ Web server တစ်ခုကို စတင်မလုပ်ပါဘူး။
-
-```bash
-npm start
-```
-
-**အရေးကြီး**: Server က ရပ်နေသလိုပဲ မြင်ရပါမယ် - ဒါက သာမန်ပါ! JSON-RPC messages ကို stdin မှစောင့်နေပါတယ်။
-
-## Server ကို စမ်းသပ်ခြင်း
-
-### နည်းလမ်း ၁: MCP Inspector ကို အသုံးပြုခြင်း (အကြံပြုထားသည်)
-
-```bash
 npm run inspector
 ```
 
-ဒီနည်းလမ်းက:
-1. သင့် server ကို subprocess အနေနဲ့ စတင်မည်
-2. စမ်းသပ်ဖို့ web interface ကို ဖွင့်မည်
-3. Server tools အားလုံးကို interactive အနေနဲ့ စမ်းသပ်နိုင်မည်
+Inspector တွင် ခေတ်သစ် ပရိုတိုကောခေတ်ကို ရွေးပါ။ CLI သာအသုံးပြု၍ စစ်ဆေးရန်-
 
-### နည်းလမ်း ၂: Command Line မှတဆင့် တိုက်ရိုက်စမ်းသပ်ခြင်း
-
-Inspector ကို တိုက်ရိုက်စတင်ပြီး စမ်းသပ်နိုင်ပါတယ်။
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### ရရှိနိုင်သော Tools များ
+ကိရိယာစာရင်းတွင် `add`, `multiply`, `get_greeting`၊ နှင့် `get_server_info`.
+ဥပမာအားဖြင့်၊ `add` ကို `a` ဟု သတ်မှတ်ထားပြီး `2` နှင့် `b` ဟု သတ်မှတ်ထားလျှင် `3` သည် ပြန်ပေးသည်
+`2 + 3 = 5`.
 
-Server က အောက်ပါ tools များကို ပေးစွမ်းပါသည်:
+သင့် package registry တွင် Inspector 2.18.0 ကို ရှာမတွေ့ပါက၊
+[source-build လမ်းညွှန်ချက်များ](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ကို CLI သာအသုံးပြုသည့် အခြားနည်းလမ်းအဖြစ် အသုံးပြုပါ။
 
-- **add(a, b)**: နံပါတ်နှစ်ခုကို ပေါင်းခြင်း
-- **multiply(a, b)**: နံပါတ်နှစ်ခုကို မျိုးခြင်း  
-- **get_greeting(name)**: ကိုယ်ပိုင်အမည်နှင့် greeting message တစ်ခုကို ဖန်တီးခြင်း
-- **get_server_info()**: Server အကြောင်းအရာကို ရယူခြင်း
+ခေါ်ယူပါ `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`၊ နှင့် `get_server_info()`.
+`serveStdio(createServer)` ရှာဖွေတွေ့ရှိမှုနှင့် ခေတ်သစ်တောင်းဆိုချက် envelope များကို ကိုင်တွယ်သည်
+(တောင်းဆိုချက်တစ်ခုစီနှင့်အတူ ပါလာသော အချက်အလက်)။ SDK သည် wire `resultType`
+နှင့် cache အကွက်များကို ထည့်သွင်းကာ တုံ့ပြန်ချက်၏ ပြည့်စုံမှုနှင့် ပြန်လည်အသုံးပြုနိုင်မှုကို ဖော်ပြသည်။ ခေါ်ယူသူများသည်
+MCP session တစ်ခုကို စတင်ဖွင့်လှစ်ရန် မလိုအပ်ပါ။ စတင်လုပ်ဆောင်မှုဆိုင်ရာ ရောဂါရှာဖွေရေးစာများကို stdout တွင်မဟုတ်ဘဲ stderr သို့ ပို့သည်။
 
-### Claude Desktop ဖြင့် စမ်းသပ်ခြင်း
+`npm start` သည် JSON-RPC input ကို စောင့်ဆိုင်းပြီး HTTP port ကို ဖွင့်မထားပါ။ Host တစ်ခုသည်
+ပုံမှန်အားဖြင့် ဤ process ကို ကိုယ်တိုင် စတင်သည်။ `2026-07-28`
+ရှာဖွေတွေ့ရှိမှုကို ပံ့ပိုးသော host တစ်ခုကို အသုံးပြုပြီး SDK ၏ မူလသတ်မှတ်ချက်ကို ယူဆမထားဘဲ ထိုဗားရှင်းကို သတ်မှတ်အသုံးပြုပါ။
 
-Claude Desktop ကို အသုံးပြုရန် `claude_desktop_config.json` ထဲမှာ ဒီ configuration ကို ထည့်ပါ:
+## ပြဿနာဖြေရှင်းခြင်း
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Inspector သည် ဆာဗာကို စတင်မရပါက၊ `npm ci` နှင့် `npm run build`
+ပြန်လည်ကြိုးစားမီ ဤလမ်းညွှန်ထဲတွင် ပြီးစီးကြောင်း စစ်ဆေးပါ။
 
-## Project ဖွဲ့စည်းပုံ
+## သင်နားလည်မှုကို စစ်ဆေးပါ
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+သည် `npm start` HTTP port တစ်ခုကို ဖွင့်ပါသလား။ မဖွင့်ပါ။ ဆာဗာသည် stdio မက်ဆေ့ချ်များကို စောင့်ဆိုင်းနေသည်။
 
-## SSE နှင့် stdio transport အကြား အဓိကကွာခြားချက်များ
+## အနှစ်ချုပ်
 
-**stdio transport (လက်ရှိ):**
-- ✅ Setup လုပ်ရတာ ပိုရိုးရှင်း - HTTP server မလိုအပ်
-- ✅ ပိုလုံခြုံ - HTTP endpoints မရှိ
-- ✅ Subprocess-based communication
-- ✅ JSON-RPC ကို stdin/stdout မှတဆင့်
-- ✅ ပိုမိုကောင်းမွန်တဲ့ စွမ်းဆောင်ရည်
+MCP host တစ်ခုသည် ဆာဗာကို subprocess အဖြစ် စတင်ပြီး stdio မှတစ်ဆင့် မက်ဆေ့ချ်များကို ဖလှယ်သည်။
 
-**SSE transport (မသုံးတော့):**
-- ❌ Express server setup လိုအပ်
-- ❌ Routing နဲ့ session management ရှုပ်ထွေးမှုများ
-- ❌ Dependencies ပိုများ (Express, HTTP handling)
-- ❌ လုံခြုံရေးအတွက် ထပ်မံစဉ်းစားရမည်
-- ❌ MCP 2025-06-18 မှာ မသုံးတော့ဘူး
+## နောက်တစ်ဆင့်
 
-## ဖွံ့ဖြိုးရေးအကြံပြုချက်များ
-
-- Logging အတွက် `console.error()` ကို အသုံးပြုပါ (`console.log()` ကို အသုံးမပြုပါနဲ့၊ stdout ကို ရေးသားမည်)
-- စမ်းသပ်မည့်အခါ `npm run build` ဖြင့် build လုပ်ပါ
-- Visual debugging အတွက် Inspector ကို အသုံးပြုပါ
-- JSON messages အားလုံးကို မှန်ကန်စွာ format လုပ်ပါ
-- Server က SIGINT/SIGTERM ရရှိတဲ့အခါ အလိုအလျောက် graceful shutdown ကို handle လုပ်ပါ
-
-ဒီဖြေရှင်းနည်းက လက်ရှိ MCP specification ကို လိုက်နာပြီး TypeScript ဖြင့် stdio transport ကို အကောင်းဆုံးအသုံးပြုဖို့ နည်းလမ်းများကို ပြသထားပါတယ်။
+ဆက်လက်လေ့လာရန် [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်မှုများတွင် အမှားများ သို့မဟုတ် မတိကျမှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းဘာသာစကားဖြင့် ရေးသားထားသော စာရွက်စာတမ်းကို အာဏာတရ အရင်းအမြစ်အဖြစ် ရှုလေ့ရှိသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ဘာသာပြန်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်မှုကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအလွဲအချော်များ သို့မဟုတ် အနားလွဲမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

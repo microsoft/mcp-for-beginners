@@ -1,27 +1,42 @@
-Huu ni mfano unaoonyesha MCP App
+# Endesha mfano wa MCP App
+
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Endesha seva ya MCP ya ndani inayotoa violia vya programu wasilianifu kwa
+host inayooana.
+
+## Utajifunza
+
+Anzisha seva, unganisha host, na ukague matokeo ya zana na kiolesura chake.
+
+## Mahitaji ya awali
+
+Kamilisha [somo la MCP Apps](../../README.md), tumia Node.js 26.14.0 LTS, na
+anza kwa nakala kamili ya hazina. Utahitaji VS Code yenye Copilot au
+host ya msingi iliyojumuishwa na kivinjari.
 
 ## Sakinisha
 
-1. Elekeza kwenye folda ya *mcp-app*
-1. Endesha `npm install`, hii inapaswa kusakinisha utegemezi wa frontend na backend
+1. Nenda kwenye *my-app* folda
+1. Endesha `npm ci` ili kusakinisha vitegemezi vilivyofungwa vya frontend na backend.
 
-Thibitisha backend inakusanya kwa kuendesha:
+Jenga matamko ya backend na UI ya frontend kabla ya kuanzisha seva:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Hakuna kitu kinapaswa kuonekana kama kila kitu kiko sawa.
+Ujenzi hukagua aina za backend na kuandika kifurushi cha UI kwenye `dist/mcp-app.html`.
+Matokeo yaliyotengenezwa hayajumuishwi kwenye commit. Endesha `npm test` ili kujenga upya na kujaribu
+seva bila host inayoweza kuonyesha UI.
 
 ## Endesha backend
 
-> Hii inahitaji kazi kidogo zaidi ikiwa uko kwenye mashine ya Windows kwani suluhisho la MCP Apps linatumia maktaba ya `concurrently` kwa ajili ya kuendesha ambayo unahitaji kupata mbadala yake. Hapa ni mstari wenye tatizo katika *package.json* kwenye MCP App:
+`npm start` huendesha michakato miwili: Vite hujenga upya UI ya programu (`mcp-app.html`)
+kunapotokea mabadiliko, na `tsx` huendesha seva (`main.ts`). Hati hii hufanya kazi pia kwenye
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
-
-App hii ina sehemu mbili, sehemu ya backend na sehemu ya mwenyeji.
+Programu hii ina sehemu mbili, sehemu ya backend na sehemu ya host.
 
 Anzisha backend kwa kuita:
 
@@ -29,84 +44,97 @@ Anzisha backend kwa kuita:
 npm start
 ```
 
-Hii inapaswa kuanzisha backend kwenye `http://localhost:3001/mcp`.
+Hii huanzisha backend kwenye `http://127.0.0.1:3001/mcp`. Inaweka wazi `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, na programu
+zana inayoitwa `ping` (si mbinu ya ping ya itifaki iliyoondolewa). Zote isipokuwa `ping`
+huunganisha kwenye rasilimali ya UI (`ui://...`) ambayo host huonyesha.
 
-> Kumbuka, ikiwa uko katika Codespace, huenda ukahitaji kuweka uonekano wa lango kuwa wa umma. Hakikisha unaweza kufikia mwisho wa huduma kupitia kivinjari kupitia https://<jina la Codespace>.app.github.dev/mcp
+Mfano huu hutumia loopback pekee na huruhusu asili za kivinjari `http://127.0.0.1:8080`
+na `http://localhost:8080`. Usifanye port iliyoforwardiwa iwe ya umma. Utekelezaji wa mbali
+unahitaji mipangilio dhahiri ya Host inayoaminika/na Origin, HTTPS, pamoja na
+uthibitishaji; utekelezaji haujajumuishwa katika zoezi hili la ndani.
 
-## Chaguo -1 Jaribu app katika Visual Studio Code
+## Chaguo la 1: Jaribu programu katika Visual Studio Code
 
-Ili kujaribu suluhisho katika Visual Studio Code, fanya yafuatayo:
+Backend ikiwa inaendelea, chagua **Copilot** kama lengwa la kipindi cha VS Code.
+Endesha **MCP: Add Server**, chagua **HTTP**, na uweke
+`http://127.0.0.1:3001/mcp`. Ipe seva jina, chagua **Global** >
+**Copilot Global**, na ukague maombi yoyote ya kuthibitisha uaminifu.
 
-- Ongeza kifungu cha server kwenye `mcp.json` kama ifuatavyo:
+Mwambie Copilot itumie zana ya `get-faq` seva na ukague matokeo ya zana.
+Host inayoweza kutumia MCP Apps inaweza kuonyesha kiolesura husika, kama katika
+mfano huu wa awali wa VS Code:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![Kiolesura cha Maswali Yanayoulizwa Mara kwa Mara kinachoonyesha jibu kuhusu dhamana na sehemu ya kuuliza swali.](../../../../../../translated_images/sw/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Chaguo la 2: Jaribu programu kwa kutumia host
+
+Somo hili linajumuisha nakala ya host ya msingi kutoka
+<https://github.com/modelcontextprotocol/ext-apps> katika
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Inasakinishwa na kujengwa kivyake, kwa hivyo huhitaji kuiga hazina ya upstream
+Hazina hiyo ina host zaidi ikiwa ungependa kujaribu mingine.
+
+Acha backend kutoka hatua iliyotangulia ikiendelea kufanya kazi, kisha kwenye terminal tofauti:
+
+1. Nenda kwenye *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Sakinisha vitegemezi:
+
+    ```sh
+    npm ci
     ```
 
-1. Bonyeza kitufe cha "start" katika *mcp.json*
-1. Hakikisha dirisha la mazungumzo limefunguka na andika `get-faq`, utapata matokeo kama haya:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/sw/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Chaguo -2- Jaribu app na mwenyeji
-
-Repo <https://github.com/modelcontextprotocol/ext-apps> ina mwenyeji kadhaa tofauti ambazo unaweza kutumia kujaribu MVP Apps zako.
-
-Tutakupa chaguzi mbili hapa:
-
-### Mashine ya ndani
-
-- Elekeza kwenye *ext-apps* baada ya kunakili repo.
-
-- Sakinisha utegemezi
-
-   ```sh
-   npm install
-   ```
-
-- Katika dirisha tofauti la terminal, elekea *ext-apps/examples/basic-host*
-
-    > ikiwa uko Codespace, unahitaji kwenda serve.ts na mstari 27 na kubadilisha http://localhost:3001/mcp na URL yako ya Codespace kwa backend, kwa mfano https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Endesha mwenyeji:
+1. Jenga na uanzishe host:
 
     ```sh
     npm start
     ```
 
-    Hii inapaswa kuunganisha mwenyeji na backend na utaona app ikikimbia kama ifuatavyo:
+    Hii huhudumia host kwenye `http://localhost:8080` (na sandbox yake kwenye port
+    8081). Ifungue kwenye kivinjari chako; inaunganisha kwenye backend kwenye
+    `http://127.0.0.1:3001/mcp`. Host huonyesha kiteuzi cha seva na zana:
 
-    ![App running](../../../../../../translated_images/sw/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/sw/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+Host iliyojumuishwa imeweka `2026-07-28` na haijaribu tena kwa kutumia usafiri wa SSE wa zamani
+Tumia Node.js 26.14.0 LTS na host ya MCP Apps inayotumia toleo hili la
+itifaki.
 
-Inachukua kazi kidogo ziada kuifanya mazingira ya Codespace ifanye kazi. Ili kutumia mwenyeji kupitia Codespace:
+## Jaribu programu
 
-- Tazama saraka ya *ext-apps* na elekea *examples/basic-host*.
-- Endesha `npm install` kusakinisha utegemezi
-- Endesha `npm start` kuanzisha mwenyeji.
+Jaribu programu kwa njia ifuatayo:
 
-## Jaribu app
+- Chagua **kitufe cha Call Tool** ikiwa imechaguliwa. Alama ya muda iliyorudishwa `get-time` hutofautiana:
+  huonyesha alama ya muda na kiashirio cha kupakia kwa kiolesura.
 
-Jaribu app kwa njia ifuatayo:
+    ![Kagua matokeo ya zana na kiolesura kilichoonyeshwa kabla ya kuendelea.](../../../../../../translated_images/sw/tool-result.cfec4814ce8e0146.webp)
 
-- Chagua kitufe cha "Call Tool" na utaona matokeo kama haya:
+Utatuzi wa matatizo
 
-    ![Tool result](../../../../../../translated_images/sw/tool-result.cfec4814ce8e0146.webp)
+## Ikiwa host haiwezi kuunganisha, hakikisha backend bado inaendelea kwenye
 
-Nzuri, yote yanafanya kazi.
+. Ikiwa kiolesura hakionekani, thibitisha kwamba
+`http://127.0.0.1:3001/mcp`host yako inatumia MCP Apps na ukague matokeo ya zana.
+Jipime uelewa
+
+## Je, mfano wa programu ya ndani unatoa uthibitishaji wa uzalishaji? Hapana. Inafungamana na
+
+loopback na inahitaji vidhibiti vya ziada kabla ya utekelezaji wa mbali.
+Muhtasari
+
+## Host ya MCP Apps inaweza kuonyesha rasilimali ya UI inayohusishwa na zana.
+
+Nini kinafuata
+
+## Kagua
+
+host ya msingi [ili ujifunze](../../ext-apps/examples/basic-host/README.md) jinsi inavyoonyesha violia vya programu.
+Endelea na hatua inayofuata.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Tangazo la Hukumu**:
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kufanikisha usahihi, tafadhali fahamu kwamba tafsiri zinazotolewa kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake ya mama inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatuna dhamana kwa kutoelewana au tafsiri mbaya zitokanazo na matumizi ya tafsiri hii.
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

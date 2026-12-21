@@ -1,124 +1,74 @@
-# MCP stdio Server - Solusi TypeScript
+# Server stdio TypeScript
 
-> **⚠️ Penting**: Solusi ini telah diperbarui untuk menggunakan **transport stdio** sesuai rekomendasi Spesifikasi MCP 2025-06-18. Transport SSE yang lama telah dihentikan.
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Ikhtisar
+Jalankan server MCP lokal yang berkomunikasi melalui input dan output standar.
+Host memulai server sebagai subprocess dan bertukar pesan JSON-RPC terstruktur
+permintaan dan respons melalui aliran tersebut.
 
-Solusi TypeScript ini menunjukkan cara membangun server MCP menggunakan transport stdio terkini. Transport stdio lebih sederhana, lebih aman, dan memberikan kinerja yang lebih baik dibandingkan pendekatan SSE yang sudah usang.
+## Yang akan Anda pelajari
+
+Temukan dan panggil alat menggunakan transportasi stdio.
 
 ## Prasyarat
 
-- Node.js 18+ atau versi lebih baru
-- Pengelola paket npm atau yarn
+Gunakan Node.js 26.14.0 LTS dan SDK modular 2.4.0.
+Sampel ini menyertai [pelajaran stdio](../../README.md).
 
-## Instruksi Pengaturan
+## Penyiapan dan menjalankan
 
-### Langkah 1: Instal dependensi
+Dari direktori ini:
 
-```bash
-npm install
-```
-
-### Langkah 2: Bangun proyek
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Menjalankan Server
-
-Server stdio berjalan berbeda dari server SSE lama. Alih-alih memulai server web, server ini berkomunikasi melalui stdin/stdout:
-
-```bash
-npm start
-```
-
-**Penting**: Server akan tampak seperti berhenti - ini normal! Server sedang menunggu pesan JSON-RPC dari stdin.
-
-## Menguji Server
-
-### Metode 1: Menggunakan MCP Inspector (Direkomendasikan)
-
-```bash
 npm run inspector
 ```
 
-Ini akan:
-1. Meluncurkan server Anda sebagai subprocess
-2. Membuka antarmuka web untuk pengujian
-3. Memungkinkan Anda menguji semua alat server secara interaktif
+Pilih era protokol modern di Inspector. Untuk pemeriksaan khusus CLI:
 
-### Metode 2: Pengujian langsung melalui command line
-
-Anda juga dapat menguji dengan meluncurkan Inspector secara langsung:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Alat yang Tersedia
+Daftar alat mencakup `add`, `multiply`, `get_greeting`, dan `get_server_info`.
+Misalnya, `add` dengan `a` diatur ke `2` dan `b` diatur ke `3` menghasilkan
+`2 + 3 = 5`.
 
-Server menyediakan alat-alat berikut:
+Jika registri paket Anda tidak dapat menemukan Inspector 2.18.0, gunakan
+[petunjuk membangun dari sumber](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+sebagai alternatif khusus CLI.
 
-- **add(a, b)**: Menjumlahkan dua angka
-- **multiply(a, b)**: Mengalikan dua angka  
-- **get_greeting(name)**: Membuat salam yang dipersonalisasi
-- **get_server_info()**: Mendapatkan informasi tentang server
+Panggil `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, dan `get_server_info()`.
+`serveStdio(createServer)` menangani penemuan serta envelope permintaan modern
+(informasi yang menyertai setiap permintaan). SDK menambahkan wire `resultType`
+dan kolom cache untuk menjelaskan kelengkapan dan penggunaan ulang respons; pemanggil tidak
+menginisialisasi sesi MCP. Diagnostik saat startup dikirim ke stderr, bukan stdout.
 
-### Pengujian dengan Claude Desktop
+`npm start` menunggu input JSON-RPC dan tidak membuka port HTTP. Host
+biasanya memulai proses ini sendiri. Gunakan host yang mendukung `2026-07-28`
+penemuan dan tetapkan versinya, alih-alih mengasumsikan nilai default SDK.
 
-Untuk menggunakan server ini dengan Claude Desktop, tambahkan konfigurasi berikut ke `claude_desktop_config.json` Anda:
+## Pemecahan masalah
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Jika Inspector tidak dapat memulai server, pastikan `npm ci` dan `npm run build`
+telah selesai di direktori ini sebelum mencoba lagi.
 
-## Struktur Proyek
+## Uji pemahaman Anda
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Apakah `npm start` membuka port HTTP? Tidak. Server menunggu pesan stdio.
 
-## Perbedaan Utama dari SSE
+## Ringkasan
 
-**Transport stdio (Saat Ini):**
-- ✅ Pengaturan lebih sederhana - tidak memerlukan server HTTP
-- ✅ Keamanan lebih baik - tidak ada endpoint HTTP
-- ✅ Komunikasi berbasis subprocess
-- ✅ JSON-RPC melalui stdin/stdout
-- ✅ Kinerja lebih baik
+Host MCP memulai server sebagai subprocess dan bertukar pesan melalui stdio.
 
-**Transport SSE (Dihentikan):**
-- ❌ Memerlukan pengaturan server Express
-- ❌ Membutuhkan routing dan manajemen sesi yang kompleks
-- ❌ Lebih banyak dependensi (Express, penanganan HTTP)
-- ❌ Pertimbangan keamanan tambahan
-- ❌ Sekarang dihentikan dalam MCP 2025-06-18
+## Langkah selanjutnya
 
-## Tips Pengembangan
-
-- Gunakan `console.error()` untuk logging (jangan pernah menggunakan `console.log()` karena menulis ke stdout)
-- Bangun dengan `npm run build` sebelum pengujian
-- Uji dengan Inspector untuk debugging visual
-- Pastikan semua pesan JSON diformat dengan benar
-- Server secara otomatis menangani shutdown yang baik pada SIGINT/SIGTERM
-
-Solusi ini mengikuti spesifikasi MCP terkini dan menunjukkan praktik terbaik untuk implementasi transport stdio menggunakan TypeScript.
+Lanjutkan dengan [HTTP yang Dapat Dialirkan](../../../06-http-streaming/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berusaha untuk memberikan hasil yang akurat, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa penerjemahan manusia profesional. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

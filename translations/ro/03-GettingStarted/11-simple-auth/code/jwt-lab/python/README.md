@@ -1,38 +1,80 @@
-# Rulează exemplul
+# Aflați despre revendicările JWT semnate
 
-## Configurare mediu
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv
-source ./venv/bin/activate
-```
+Semnați și verificați un token didactic local fără a porni un server MCP.
 
-## Instalare dependențe
+## Ce veți învăța
 
-```sh
-pip install PyJWT
-```
+Identificați revendicările JWT obișnuite și explicați ce verifică o semnătură.
 
-## Rulează codul
+## Cerințe preliminare
 
-```sh
+Folosiți CPython **3.13.17** și **PyJWT[crypto]==2.15.1**.
+Exemplele MCP din jur folosesc **mcp==2.3.0**; acest laborator introductiv nu
+furnizează un endpoint MCP.
+
+## Configurare și rulare
+
+Din acest director:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python lab.py
 ```
 
-Ar trebui să vezi un output similar cu:
+Pe macOS sau Linux, activați mediul cu `source .venv/bin/activate`.
+Programul generează o cheie RSA efemeră, semnează un JWT RS256 valabil cinci minute
+și verifică semnătura, emitentul, publicul și expirarea înainte de a afișa revendicările.
+Cheia și tokenul nu sunt scrise pe disc.
 
-```text
-Encoded JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgVXNlcnNvbiIsImFkbWluIjp0cnVlLCJpYXQiOjE3NTkxNjgzMDEsImV4cCI6MTc1OTE3MTkwMX0.tz0UYNNtGVC61DWjVDF8xlhpNkp5XBtxmQH3m_RNwe8
-✅ Token is valid.
-Decoded claims:
-  sub: 1234567890
-  name: User Userson
-  admin: True
-  iat: 1759168301
-  exp: 1759171901
-```
+Rezultatul este un dicționar Python care conține `iss` (emitent), `aud` (destinat
+public), `sub` (subiect), `client_id`, `scope`, `iat` (momentul emiterii), și
+`exp` (expirarea). Orele se schimbă la fiecare rulare.
+
+## Ce veți învăța
+
+Tokenurile web JSON (JWT-urile) conțin revendicări: afirmații precum cine a emis un token și
+cui îi este destinat. RS256 este un algoritm de semnătură care folosește o cheie privată
+pentru semnare și una publică pentru verificare. JWKS este un set publicat de chei publice pe care
+un verificator îl poate folosi pentru a verifica semnăturile.
+
+Semnarea JWT demonstrează integritatea, nu autentificarea OAuth sau un server de autorizare.
+Cheia generată în exemplu este doar pentru învățare; nu folosiți acest laborator
+pentru a genera tokenuri pentru serverul protejat.
+Serverul [MCP de bază](../../basic/python/README.md) are în schimb încredere în
+JWKS-ul unui emitent extern și necesită un token de acces legat de o resursă.
+
+Rulați [testele Python comune](../../../../tests/python/README.md) din rădăcina
+depozitului pentru laborator și pentru cazurile de eșec ale verificatorului HTTP real.
+Autentificarea interactivă și PKCE nu sunt implementate în acest laborator.
+
+Referință: [Utilizarea PyJWT](https://pyjwt.readthedocs.io/en/stable/usage.html).
+
+## Depanare
+
+Dacă Python nu poate importa `jwt` sau `cryptography`, activați mediul virtual
+și rulați din nou `python -m pip install -r requirements.txt` din acest director.
+
+## Verificați-vă înțelegerea
+
+Semnarea unui JWT implementează autentificarea OAuth? Nu. Semnarea demonstrează integritatea;
+autentificarea și autorizarea necesită mecanisme suplimentare.
+
+## Rezumat
+
+Semnătura unui JWT protejează revendicările împotriva modificărilor nedetectate; nu
+implementează autentificarea.
+
+## Ce urmează
+
+Continuați cu [serverul MCP de bază](../../basic/python/README.md).
 
 ---
 
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim să asigurăm acuratețea, vă rugăm să fiți conștienți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa natală ar trebui considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care pot apărea din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

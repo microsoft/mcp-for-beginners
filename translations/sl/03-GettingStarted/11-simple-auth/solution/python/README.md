@@ -1,77 +1,98 @@
-# Zagon vzorca
+# Preverjanje žetonov OAuth z omejenim obsegom
 
-## Ustvarite okolje
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Zaženite lokalni strežnik MCP, ki sprejema žetone z omejenim obsegom zaupanja vrednega izdajatelja.
+
+## Kaj se boste naučili
+
+Preveriti podpis in zahtevke žetona ter zahtevati določen obseg.
+
+## Predpogoji
+
+Uporabite CPython **3.13.17**, **mcp==2.3.0**, in **PyJWT==2.15.1**.
+Potrebujete zaupanja vrednega izdajatelja, ki lahko izda žeton za dostop do tega lokalnega vira.
+Za izraze JWT, RS256 in JWKS glejte
+[delavnico o JWT](../../code/jwt-lab/python/README.md).
+
+## Nastavitev in zagon
+
+V tem imeniku zaženite:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Namestite odvisnosti
+V sistemih macOS ali Linux uporabite `source .venv/bin/activate` in
+`[ -e .env ] || cp .env.example .env`. Korak kopiranja ohrani obstoječo
+`.env` datoteko.
+Nastavite `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, in `MCP_RESOURCE` za svoj zaupanja vreden
+avtorizacijski strežnik in lokalno končno točko. Vir mora biti
+`http://127.0.0.1:8000/mcp` za ta ukaz za zagon.
+Pridobite žeton za dostop s tem virom/občinstvo in točen obseg
+`Admin.Write`; nastavite `MCP_ACCESS_TOKEN`. Preverjevalnik zahteva `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, in z razmiki ločen `scope` niz.
+Konfiguracijo izdajatelja uskladite s točnim URL-jem izdajatelja v žetonu.
+Zunaj lokalnega razvoja za izdajatelja in JWKS uporabite HTTPS.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Ustvarite žeton
-
-Potrebno bo ustvariti žeton, ki ga bo odjemalec uporabil za komunikacijo s strežnikom.
-
-Pokličite:
-
-```sh
-python util.py
-```
-
-## Zaženite kodo
-
-Zaženite kodo z:
-
-```sh
+```powershell
 python server.py
 ```
 
-V ločenem terminalu vnesite:
+V drugem terminalu z istim okoljem zaženite `python client.py`.
+Rezultat vsebuje trenutni čas z `+00:00` odmikom UTC.
+Nikoli ne dodajte v repozitorij `.env`. `util.py` preverja žetone; ne ustvarja več
+žetonov ali zapisuje poverilnic v `.env`.
 
-```sh
-python client.py
-```
+## Kaj se boste naučili in preverili
 
-V terminalu strežnika bi morali videti nekaj podobnega:
+Strežnik preverja podpise RS256 prek nastavljenega URL-ja JWKS,
+izdajatelja, občinstvo, potek veljavnosti, identifikacijske zahtevke in natančno ujemanje obsega.
+SDK `AuthSettings(validate_token_resource=True)` doda vezavo na vir.
+SDK zagotavlja metapodatke zaščitenega vira po RFC 9728 in izzive 401;
+RFC 8707 veže izdane žetone na ta vir.
+Strežnik žetonov za dostop ne posreduje drugi storitvi.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+Ta [osnovna stopnja](../../code/basic/python/README.md) uporablja isti preverjevalnik, vendar
+zahteva `mcp:read`; ta stopnja prikazuje drugačno avtorizacijsko politiko.
+Ta [delavnica o JWT](../../code/jwt-lab/python/README.md) pojasnjuje podpise, ne pa
+izdajanja žetonov OAuth. Nobena stopnja ne nadomesti pravega avtorizacijskega strežnika.
 
-V oknu odjemalca bi morali videti besedilo, podobno:
+Zaženite [skupne teste Python](../../../tests/python/README.md) iz
+korena repozitorija. Preizkusijo pravi poslušalnik HTTP in JWKS
+izdajatelja, namenjenega samo testiranju, nepravilno oblikovane glave Bearer, neveljavne podpise, izdajatelja/občinstvo/potek veljavnosti
+napake, preverjanje točnega obsega, metapodatke, časovne žige UTC ter preverjanje glave Host/in glave Origin.
+Ti testi brez povezave ne preverjajo integracije z zunanjim izdajateljem ali interaktivne
+prijave/in PKCE; za to je potreben ločeno konfiguriran avtorizacijski strežnik.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Vzorec izvorne kode: [uradna avtorizacija SDK-ja](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-To pomeni, da vse deluje.
+## Preverite svoje razumevanje
 
-### Spremenite podatke, da vidite, kako ne uspe
+Ali ta strežnik izdaja žetone? Ne. Preverja žetone za dostop, ki jih izda konfiguriran
+avtorizacijski strežnik.
 
-Poiščite to kodo v *server.py*:
+## Odpravljanje težav
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Če se odjemalec ne more povezati, preverite, ali strežnik deluje na vratih 8000.
+Pri napaki 401 ali 403 preverite izdajatelja žetona, občinstvo, potek veljavnosti in
+`Admin.Write` ali se obseg ujema z nastavitvami. Ne delite žetona ali dnevnikov, ki vsebujejo
+ga.
 
-Spremenite jo tako, da bo pisalo "User.Write". Vaš trenutni žeton nima te ravni dovoljenja, zato bi morali ob ponovnem zagonu strežnika in poskusu ponovnega zagona odjemalca videti napako, podobno naslednji v terminalu strežnika:
+## Povzetek
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Strežnik preverja žetone, ki jih je izdal izdajatelj, in uveljavlja zahtevani obseg.
 
-Lahko bodisi spremenite nazaj kodo strežnika ali ustvarite nov žeton, ki vsebuje to dodatno področje, izbira je vaša.
+## Kaj sledi
+
+Nadaljujte na [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve za prevajanje z umetno inteligenco [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem maternem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne prevzemamo odgovornosti za morebitna napačna razumevanja ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

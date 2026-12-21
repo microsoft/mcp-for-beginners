@@ -1,636 +1,338 @@
-# Протокол Контексту Моделі для Потокової Обробки Даних у Реальному Часі
+# Обробляйте дані в реальному часі через MCP
 
-## Огляд
+> Цей урок відповідає [специфікації MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Потокова обробка даних у реальному часі стала надзвичайно важливою у сучасному світі, керованому даними, де бізнеси та додатки потребують миттєвого доступу до інформації для прийняття своєчасних рішень. Протокол Контексту Моделі (MCP) являє собою значний прорив у оптимізації цих процесів потокової обробки, підвищуючи ефективність обробки даних, підтримуючи цілісність контексту та покращуючи загальну продуктивність систем.
+Приклади для запуску використовують Python **3.13.17** і `mcp` **2.3.0** з
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Цей модуль досліджує, як MCP трансформує потокову обробку даних у реальному часі, забезпечуючи стандартизований підхід до управління контекстом між AI-моделями, потоковими платформами та додатками.
+**Етап 5 · Просунутий рівень · Орієнтовно 60–120 хвилин**, без урахування налаштування, завантажень
+і налаштування хмарного середовища. Пройдіть [Модуль 09](../../09-CaseStudy/README.md)
+і підготуйте [локальне тестове середовище](../README.md#run-and-validate).
+Брокер — це служба, яка отримує події та розподіляє їх між застосунками.
+Підписка Pulsar визначає, як споживачі спільно отримують і підтверджують повідомлення.
+Події, надіслані сервером (SSE) — це спосіб надсилання сервером подій через HTTP.
 
-## Вступ до Потокової Обробки Даних у Реальному Часі
+## Цілі навчання
 
-Потокова обробка даних у реальному часі — це технологічна парадигма, що дозволяє безперервну передачу, обробку та аналіз даних у міру їх генерації, даючи змогу системам негайно реагувати на нову інформацію. На відміну від традиційної пакетної обробки, що працює з фіксованими наборами даних, потокова обробка працює з даними «на льоту», доставляючи інсайти та дії з мінімальною затримкою.
+- Розрізняти потокову передачу даних через брокер і потокову передачу відповідей MCP.
+- Обробляти обмежену партію подій із прогресом у межах запиту.
+- Застосовувати політики зворотного тиску, скасування, впорядкування та повторного відтворення.
+- Вибирати між дескриптором завдання, підпискою та прогресом запиту й
+  відновлювати роботу після збою кожного з них.
+- Спроєктувати інтеграцію Kafka//Pulsar за інтероперабельною кінцевою точкою MCP.
 
-### Основні концепції потокової обробки даних у реальному часі:
+## Запустіть приклад
 
-- **Безперервний потік даних**: Дані обробляються як безперервний, нескінченний потік подій або записів.
-- **Обробка з низькою затримкою**: Системи створені для мінімізації часу між генерацією та обробкою даних.
-- **Масштабованість**: Архітектура потоків повинна справлятися з варіативними обсягами та швидкостями даних.
-- **Відмовостійкість**: Системи повинні бути стійкими до збоїв, щоб забезпечити безперервний потік даних.
-- **Станова обробка**: Збереження контексту між подіями є критично важливим для змістовного аналізу.
+Почніть із `stream_observations` у
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Він обробляє 1–10
+синтетичних спостережень, повідомляє про прогрес після кожного з них і повертає остаточний
+структурований результат. Синтетичні значення є явними тестовими даними, а не
+резервним варіантом для виробничого середовища в разі збою брокера.
 
-### Протокол Контексту Моделі та Потокова Обробка у Реальному Часі
+З `05-AdvancedTopics`:
 
-Протокол Контексту Моделі (MCP) вирішує кілька ключових проблем в середовищах потокової обробки у реальному часі:
-
-1. **Контекстуальна безперервність**: MCP стандартизує підтримку контексту між розподіленими компонентами потоків, забезпечуючи AI-моделі та вузли обробки доступом до релевантного історичного та навколишнього контексту.
-
-2. **Ефективне управління станом**: Завдяки структурованим механізмам передачі контексту, MCP зменшує накладні витрати на управління станом у потокових конвеєрах.
-
-3. **Інтероперабельність**: MCP створює спільну мову для обміну контекстом між різноманітними потоковими технологіями та AI-моделями, що дозволяє більш гнучкі та розширювані архітектури.
-
-4. **Оптимізований для потоків контекст**: Реалізації MCP можуть пріоритезувати найбільш релевантні елементи контексту для прийняття рішень у реальному часі, оптимізуючи як продуктивність, так і точність.
-
-5. **Адаптивна обробка**: Завдяки правильному управлінню контекстом через MCP, потокові системи можуть динамічно налаштовувати обробку залежно від змінних умов і закономірностей у даних.
-
-У сучасних застосунках — від IoT-мереж сенсорів до фінансових торгових платформ — інтеграція MCP зі стрімінговими технологіями забезпечує більш інтелектуальну, контекстно-залежну обробку, здатну адекватно реагувати на складні, що розвиваються ситуації у реальному часі.
-
-## Навчальні Цілі
-
-Після завершення цього уроку ви зможете:
-
-- Розуміти основи потокової обробки даних у реальному часі та її виклики
-- Пояснити, як Протокол Контексту Моделі (MCP) покращує потокову обробку даних у реальному часі
-- Впроваджувати рішення потокової обробки на базі MCP із використанням популярних фреймворків, таких як Kafka та Pulsar
-- Проєктувати та розгортати відмовостійкі, високопродуктивні потокові архітектури з MCP
-- Застосовувати концепції MCP до IoT, фінансової торгівлі та аналітики, керованої AI
-- Оцінювати нові тенденції та майбутні інновації в технологіях потокової обробки на базі MCP
-
-### Визначення та Значення
-
-Потокова обробка даних у реальному часі передбачає безперервну генерацію, обробку та доставку даних з мінімальною затримкою. На відміну від пакетної обробки, де дані збираються та обробляються групами, потокові дані обробляються поступово у міру надходження, забезпечуючи негайні інсайти та дії.
-
-Ключові характеристики потокової обробки даних у реальному часі включають:
-
-- **Низька затримка**: Обробка та аналіз даних у межах мілісекунд або секунд
-- **Безперервний потік**: Неперервні потоки даних з різних джерел
-- **Миттєва обробка**: Аналіз даних у міру їх надходження, а не пакетами
-- **Архітектура, орієнтована на події**: Реагування на події у момент їх виникнення
-
-### Виклики в Традиційній Потоковій Обробці
-
-Традиційні підходи до потокової обробки мають кілька обмежень:
-
-1. **Втрата контексту**: Важко підтримувати контекст у розподілених системах
-2. **Проблеми масштабованості**: Виклики з масштабуванням для обробки великих обсягів та швидкостей даних
-3. **Складність інтеграції**: Проблеми з інтероперабельністю між різними системами
-4. **Управління затримками**: Балансування пропускної здатності та часу обробки
-5. **Консистентність даних**: Забезпечення точності та повноти даних в потоці
-
-## Розуміння Протоколу Контексту Моделі (MCP)
-
-### Що таке MCP?
-
-Протокол Контексту Моделі (MCP) — це стандартизований протокол комунікації, створений для полегшення ефективної взаємодії між AI-моделями та додатками. У контексті потокової обробки даних у реальному часі MCP надає фреймворк для:
-
-- Збереження контексту на всьому протязі конвеєра даних
-- Стандартизації форматів обміну даними
-- Оптимізації передачі великих наборів даних
-- Покращення комунікації між моделями та між моделями й додатками
-
-### Основні компоненти та архітектура
-
-Архітектура MCP для потокової обробки в реальному часі складається з кількох ключових компонентів:
-
-1. **Обробники контексту**: Керують та підтримують контекстну інформацію у конвеєрі потоків
-2. **Обробники потоків**: Обробляють вхідні потоки даних із використанням методів, що враховують контекст
-3. **Протокольні адаптери**: Перетворюють різні стрімінгові протоколи, зберігаючи контекст
-4. **Сховище контексту**: Ефективно зберігає та отримує контекстну інформацію
-5. **Потокові конектори**: Підключення до різних потокових платформ (Kafka, Pulsar, Kinesis тощо)
-
-```mermaid
-graph TD
-    subgraph "Джерела Даних"
-        IoT[Пристрої IoT]
-        APIs[API]
-        DB[Бази Даних]
-        Apps[Застосунки]
-    end
-
-    subgraph "Потоковий Рівень MCP"
-        SC[Потокові Підключення]
-        PA[Адаптери Протоколів]
-        CH[Обробники Контексту]
-        SP[Потокові Процесори]
-        CS[Сховище Контексту]
-    end
-
-    subgraph "Обробка та Аналітика"
-        RT[Аналітика в Реальному Часі]
-        ML[Моделі ML]
-        CEP[Обробка Складних Подій]
-        Viz[Візуалізація]
-    end
-
-    subgraph "Застосунки та Сервіси"
-        DA[Автоматизація Рішень]
-        Alerts[Системи Оповіщень]
-        DL[Озерo/Сховище Даних]
-        API[API Сервіси]
-    end
-
-    IoT -->|Дані| SC
-    APIs -->|Дані| SC
-    DB -->|Зміни| SC
-    Apps -->|Події| SC
-    
-    SC -->|Сирі Потоки| PA
-    PA -->|Нормалізовані Потоки| CH
-    CH <-->|Операції з Контекстом| CS
-    CH -->|Дані з Контекстом| SP
-    SP -->|Оброблені Потоки| RT
-    SP -->|Особливості| ML
-    SP -->|Події| CEP
-    
-    RT -->|Аналітика| Viz
-    ML -->|Прогнози| DA
-    CEP -->|Складні Події| Alerts
-    Viz -->|Панелі Управління| Users((Користувачі))
-    
-    RT -.->|Історичні Дані| DL
-    ML -.->|Результати Моделі| DL
-    CEP -.->|Журнали Подій| DL
-    
-    DA -->|Дії| API
-    Alerts -->|Повідомлення| API
-    DL <-->|Доступ до Даних| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Як MCP покращує обробку даних у реальному часі
+Тест викликає сервер через офіційний SDK, перевіряє порядок спостережень і
+три оновлення прогресу, а також перевіряє остаточний `resultType: "complete"`.
+У виводі клієнта знайдіть результат із трьома спостереженнями зі значеннями
+послідовності `0`, `1`і `2`. Якщо імпорт Python не вдається, активуйте
+середовище з [налаштування модуля](../README.md#run-and-validate).
+Адаптер [черги](../../../../05-AdvancedTopics/samples/queue_transport.py) демонструє обмежені
+черги на одне повідомлення та детерміноване очищення транспорту.
 
-MCP вирішує традиційні виклики потокової обробки шляхом:
+## Три різні потоки
 
-- **Цілісності контексту**: Підтримка зв’язків між точками даних через увесь конвеєр
-- **Оптимізованої передачі**: Зменшення надмірності в обміні даними через інтелектуальне управління контекстом
-- **Стандартизованих інтерфейсів**: Забезпечення послідовних API для компонентів стрімінгу
-- **Зниження затримок**: Мінімізація накладних витрат обробки через ефективне керування контекстом
-- **Покращеної масштабованості**: Підтримка горизонтального масштабування при збереженні контексту
+| Потік | Призначення | Тривалість |
+| --- | --- | --- |
+| Тема брокера | Довговічні події та контрольні точки | Незалежний від MCP |
+| Відповідь інструмента/Прогрес | Звіт про роботу однієї операції | Цей запит |
+| `subscriptions/listen` | Сповіщення про зміни за підпискою | Один потік POST |
 
-## Інтеграція та Впровадження
+Не надсилайте довільну телеметрію як сповіщення MCP про зміну ресурсу й не тримайте
+запит інструмента відкритим безстроково як загальну підписку на брокер. Надавайте обмежені
+запити, знімки стану або дескриптори курсорів, створені сервером і придатні для
+застосунку. Дескриптори мають мати строк дії, можливість відкликання та перевірку авторизації під час кожного використання.
 
-Системи потокової обробки даних у реальному часі потребують ретельного архітектурного проєктування та впровадження, щоб забезпечити і продуктивність, і цілісність контексту. Протокол Контексту Моделі пропонує стандартизований підхід до інтеграції AI-моделей і потокових технологій, дозволяючи створювати більш складні, контекстно-залежні конвеєри обробки.
+У MCP немає спільної для всього з’єднання ініціалізації чи сеансу протоколу. Якщо
+потік відповіді переривається, поточний запит втрачається; Streamable HTTP наразі не
+відновлює його через ідентифікатори подій SSE або `Last-Event-ID`. Курсор застосунку може
+підтримувати навмисне повторне відтворення, але це не відновлення транспорту.
 
-### Огляд інтеграції MCP у потокову архітектуру
+## Запитай пізніше, повідом мені про зміни або розкажи, як просувається робота
 
-Впровадження MCP у середовищах потокової обробки у реальному часі вимагає врахування кількох ключових аспектів:
+Коли клієнт не може просто дочекатися відповіді, він ставить одне з трьох
+запитань. MCP 2026-07-28 відповідає на кожне окремим механізмом, і кожен із них
+має власні режими відмови. Вибирайте механізм відповідно до запитання, а не до слова
+«потокова передача»:
 
-1. **Серіалізація контексту та транспорт**: MCP забезпечує ефективні механізми кодування контекстної інформації у поточні пакети даних, гарантуючи, що необхідний контекст супроводжує дані на всьому шляху обробки. Сюди входять стандартизовані формати серіалізації, оптимізовані для транспортування потоку.
+| Шаблон | Механізм MCP | Потік, який використовується | Хто ініціює | Що стається в разі збою | Що клієнт робить далі | Практична робота |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Запитай пізніше** | Розширення Tasks, `io.modelcontextprotocol/tasks`. Це бета-розширення, яке потрібно окремо ввімкнути; воно не є частиною основного протоколу. Виклик повертає дескриптор завдання; далі ви використовуєте `tasks/get`, `tasks/update`, а також `tasks/cancel`. | Немає відкритого потоку. Кожне опитування — це короткий запит із власною відповіддю. | Клієнт оголошує про підтримку розширення. Сервер для кожного запиту вирішує, чи повертати дескриптор. | Виклик іншого клієнта `tasks/get` отримує `-32602`. `tasks/cancel` підтверджується, поки завдання ще `working`. | Зберігайте ID завдання в постійному сховищі та опитуйте `pollIntervalMs` доти, доки завдання не досягне кінцевого стану. | [Практична робота з Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Повідом мені, коли каталог зміниться** | Основний протокол `subscriptions/listen`, із фільтрами, як-от `toolsListChanged` або `resourceSubscriptions`, підтвердженням і сповіщеннями з ідентифікатором підписки. | Власний довготривалий потік відповіді запиту прослуховування. | Клієнт, указуючи потрібні типи сповіщень. | Потік завершується без `subscriptions/listen` результату. Зміни, що відбулися під час його переривання, не відтворюються. | Знову почніть прослуховування з новим ID запиту, дочекайтеся нового підтвердження, а потім перечитайте потрібні вам дані. | [Практична робота з підписками](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Розкажи, як просувається цей запит** | Основний протокол `notifications/progress`, зіставлений із `progressToken` , який запит надіслав у `_meta`. | Потік відповіді саме цього запиту. | Клієнт, надсилаючи `progressToken`. Сервер вирішує, чи повідомляти про прогрес. | Відповідь губиться після того, як прогрес досяг 2 із 2. Потік не відновлюється, а відповідь не надсилається повторно. | Перечитайте дані, щоб дізнатися результат, або надішліть новий запит із новим ID запиту. Для запису передайте ключ операції. | [Практична робота з підписками, потоковий виклик](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Станова обробка потоків**: MCP дозволяє здійснювати більш інтелектуальну обробку зі станом, підтримуючи послідовне представлення контексту на вузлах обробки. Це особливо цінно у розподілених потокових архітектурах, де управління станом зазвичай є складним.
+Їх можна використовувати разом. У практичній роботі з підписками потік прослуховування залишається відкритим
+під час виклику інструмента, який повідомляє про прогрес, а клієнт розрізняє ці два потоки
+за допомогою `subscriptionId` і `progressToken`.
 
-3. **Час події проти часу обробки**: Реалізації MCP у потокових системах повинні враховувати поширену проблему розмежування часу виникнення подій та часу їх обробки. Протокол може включати часовий контекст, що зберігає семантику часу події.
+### Збирання та перевірка трасувань
 
-4. **Управління обмеженням потоку (backpressure)**: Завдяки стандартизації обробки контексту MCP допомагає управляти обмеженням потоку у системах, дозволяючи компонентам повідомляти про свій процесинговий потенціал та відповідно регулювати потік даних.
+Кожне наведене нижче трасування збою отримано під час реального запуску коду сервера з практичних робіт,
+а не взято з прикладу, написаного вручну. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) запускає
+кожен сценарій в окремому процесі Python, записує кожне повідомлення та імітує
+один збій. З `05-AdvancedTopics/mcp-realtimestreaming/traces`виконайте:
 
-5. **Віконні операції та агрегація контексту**: MCP сприяє більш складним операціям з вікнами, надаючи структуроване представлення часових і відносних контекстів, що дозволяє здійснювати змістовні агрегації через потоки подій.
-
-6. **Обробка саме один раз (exactly-once)**: У потокових системах, які вимагають семантики обробки «саме один раз», MCP може включати метадані обробки для відстежування та перевірки статусу обробки у розподілених компонентах.
-
-Впровадження MCP у різних потокових технологіях створює уніфікований підхід до управління контекстом, знижуючи необхідність у кастомному інтеграційному коді та підвищуючи здатність системи підтримувати релевантний контекст у процесі проходження даних конвеєром.
-
-### MCP у різних Фреймворках Потокової Обробки Даних
-
-Ці приклади відповідають нинішній специфікації MCP, яка базується на протоколі JSON-RPC з окремими транспортними механізмами. Код демонструє, як можна реалізувати користувацькі транспорти, що інтегрують стрімінгові платформи, як Kafka та Pulsar, з повною сумісністю з протоколом MCP.
-
-Приклади призначені для показу, як стрімінгові платформи можуть бути інтегровані з MCP для забезпечення обробки даних у реальному часі зі збереженням контекстної обізнаності, що є центральною у MCP. Такий підхід гарантує, що кодові зразки точно відображають поточний стан специфікації MCP станом на червень 2025 року.
-
-MCP можна інтегрувати з популярними стрімінговими фреймворками, зокрема:
-
-#### Інтеграція Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Користувацький клас транспорту для з’єднання MCP з Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Аналізувати значення повідомлення як JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Викликати зворотні виклики
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Приклад використання транспорту Kafka MCP
-async def kafka_mcp_example():
-    # Створити клієнта MCP з транспортом Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Створити та підключити транспорт Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Ініціалізувати сесію MCP
-        await client.initialize()
-        
-        # Приклад виконання інструменту через MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Чисте завершення роботи
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Запустити приклад
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Реалізація Apache Pulsar
+`--check` повторно запускає обидві практичні роботи й порівнює нове захоплення зі збереженими
+тестовими даними. Скрипт виводить `Checked 3 fixtures: a fresh capture of each lab matches.`
+Запустіть скрипт без `--check` , щоб перезаписати тестові дані після змін у практичній роботі.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) читає лише збережені тестові дані, тому
+не потребує мережі. Скрипт завершується повідомленням `Ran 19 tests` і `OK`, а кожен тест
+має назву відповідно до твердження, яке він перевіряє, наприклад
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Кожен фрагмент скорочено до одного рядка на повідомлення:
 
-# Створити власний MCP транспорт, який використовує Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Неблокуюче отримання з таймаутом
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Обробити повідомлення
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Підтвердити отримання повідомлення
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Відхилити підтвердження у разі помилки
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Обробити таймаут або інші виключення
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` — від клієнта до сервера, `<-` — від сервера до клієнта, а `XX` — це серверне
+  повідомлення, яке тестовий ретранслятор відкинув.
+- `#` Рядки показують, що побачив застосунок-клієнт, або крок, виконаний у практичній роботі.
+- У фрагментах пропущено `jsonrpc`, версію протоколу для кожного запиту, `_meta` (відомості про клієнта
+  та його можливості), підказки кешування, строки дії, часові мітки завдань,
+  `isError: false`, вміст `type`і `uri` та `mimeType` у результатах читання. Також пропущено обміни
+  і `server/discover` . У фрагментах залишено `tools/list`
+  та ідентифікатор підписки. У тестових даних `progressToken` є кожне повідомлення, а
+  перевіряє кожен рядок фрагмента за ними. `test_readme_excerpts_come_from_the_fixtures`
+  Трасування збою: запитай пізніше
 
-# Визначити приклад MCP інструменту для обробки потокових даних
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Приклад обробки з використанням контексту MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Отримати доступ до контексту розмови з MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Повернути результати з розширеним контекстом
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Джерело:
 
-# Приклад реалізації MCP сервера з використанням Pulsar транспорту
-async def run_mcp_server_with_pulsar():
-    # Створити MCP сервер
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Зареєструвати наш інструмент
-    server.register_tool(process_streaming_data)
-    
-    # Створити та підключити Pulsar транспорт
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Запустити сервер з Pulsar транспортом
-        await server.run(transport)
-    finally:
-        await transport.close()
+tasks-ask-again-later.json [захоплено з](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+практичної роботи з Python Tasks [через Streamable HTTP у пам’яті. Кожна пара](../mcp-tasks/solution/python/README.md)
+і `->` — це один POST-запит і його `<-` HTTP-відповідь. Аліса й Боб — окремі клієнти з власними токенами
+носія, тому кожен починає з ID запиту 1, а
+замінює випадковий ID завдання; у тестовому наборі ніколи не записується `server/discover`. `<taskId>`
+заголовок. `Authorization`
+Що це демонструє
 
-# Запустити сервер
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Кращі Практики Розгортання
+**дескриптор завдання не є обліковими даними, а підтвердження скасування:** не означає завершення роботи. Запит Боба відхилено, а завдання Аліси залишається
+у стані
+аж поки пізніше опитування не покаже `working` У відповіді `cancelled`.
 
-При впровадженні MCP для потокової обробки:
+описує саму відповідь, `tasks/get` а `resultType: "complete"` описує завдання. Ці правила взято зі
+специфікації `status` Tasks
+[Скасування завдання](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Проєктуйте відмовостійкість**:
-   - Впроваджуйте належну обробку помилок
-   - Використовуйте черги «dead-letter» для невдалих повідомлень
-   - Проєктуйте процесори з ідемпотентністю
+- [«У разі успіху сервер](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  ЗОБОВ’ЯЗАНИЙ **підтвердити запит порожнім** результатом». Спостережуваний стан завдання
+  МОЖЕ "**залишатися** або мати інший `working` (проміжний стан
+  після підтвердження». «Скасування є) кооперативним
+  **Сигналізується намір, а сервер вирішує, чи**: і коли його виконати».
+  Міркування щодо безпеки
+- [«Сервери](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  ЗОБОВ’ЯЗАНІ **перевіряти автентифікацію та авторизацію для кожного** запиту, пов’язаного із завданням, щоб переконатися, що клієнт має дозвіл на доступ до
+  завдання».
+  Опитування завдання
+- [«Клієнтам](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  СЛІД **зберігати ID завдань у постійному сховищі, щоб опитування могло** відновитися після аварії або перезапуску».
+  Для помилки «Недійсне або неіснуюче
 
-2. **Оптимізуйте продуктивність**:
-   - Налаштовуйте відповідні розміри буферів
-   - Використовуйте пакетну обробку, де доцільно
-   - Впроваджуйте механізми backpressure
+» у специфікації в розділі `taskId`помилок протоколу
+[сказано: «Сервери](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+ЗОБОВ’ЯЗАНІ **повертати цю помилку для** », тобто `tasks/get`. У `-32602`специфікації не визначено помилку для завдання іншого клієнта. Повернення тієї самої
+помилки — це підхід, прийнятий у практичній роботі,
+`-32602` тож клієнт не може
+[дізнатися, чи існує чуже завдання. Специфікація також дозволяє клієнту припинити](../mcp-tasks/README.md#practice-in-this-lab)опитування після виклику
+. Якщо результат важливий, продовжуйте
+опитування: робота все ще може завершитися зі станом `tasks/cancel`Трасування збою: повідом мені, коли каталог зміниться
+Джерело: `completed`.
 
-3. **Моніторинг і спостереження**:
-   - Відстежуйте метрики обробки потоків
-   - Моніторте розповсюдження контексту
-   - Налаштуйте сповіщення про аномалії
+### subscriptions-catalog-changes.json
 
-4. **Забезпечте безпеку потоків**:
-   - Впровадьте шифрування для конфіденційних даних
-   - Використовуйте автентифікацію та авторизацію
-   - Застосовуйте належний контроль доступу
+захоплено з
+[практичної роботи з підписками](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+через потоки SDK у пам’яті, які передають ті самі повідомлення, що й [stdio.](../../03-GettingStarted/19-subscriptions/README.md)
+, а також
+— це три клієнтські підключення до одного сервера та `A`, `writer`однієї дошки. ID запитів надано самим SDK, нічого не замасковано. `B` Що це демонструє
+новий потік прослуховування отримує новий ID і нове
 
-
-### MCP у IoT та Обчисленнях на Крайових Пристроях
-
-MCP покращує потокову обробку IoT даних шляхом:
-
-- Збереження контексту пристроїв у конвеєрі обробки
-- Забезпечення ефективної потокової передачі від краю до хмари
-- Підтримки аналітики в реальному часі за IoT-потоками
-- Сприяння комунікації пристрій-пристрій з урахуванням контексту
-
-Приклад: Мережі сенсорів у розумних містах  
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**підтвердження, але не пропущену зміну. Клієнт дізнається про неї:** лише перечитавши дошку, версія якої змінилася з
+0 на 1.
+`Missed during disconnect` Ці правила взято зі сторінки
+«Підписки»
+
+:
+[Підтвердження](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+«Сервер
+
+- [ЗОБОВ’ЯЗАНИЙ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  надіслати **як перше повідомлення з ідентифікатором підписки в** у розділі `notifications/subscriptions/acknowledged` Коректне завершення
+  транспорт, який закривається без результату завершення, «свідчить про `_meta` неочікуване відключення, яке клієнт
+  `io.modelcontextprotocol/subscriptionId`".
+- [МОЖЕ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  розцінити як сигнал для
+  повторного підключення». У разі використання stdio «клієнт **ЗОБОВ’ЯЗАНИЙ** повторно надіслати
+  для **відновлення підписок — сервер не зберігає стан підписок** після повторного підключення». `subscriptions/listen` У новому потоці не надсилається повторно пропущена зміна, тому перечитування після
+  нового підтвердження дає клієнту змогу надолужити пропущене. У практичній роботі оформлено підписку на оновлення одного
+  ресурсу. Фільтри
+
+і
+використовують той самий потік прослуховування, підтвердження та
+відновлення, але в цьому трасуванні вони не перевіряються. `toolsListChanged`, `promptsListChanged`Трасування збою: розкажи, як просувається цей запит
+`resourcesListChanged` Джерело:
+progress-request-status.json
+
+### захоплено з інструментів практичної роботи з підписками
+
+і [через ті самі потоки в пам’яті. Підключення](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+вже має відкритий потік прослуховування `import_tasks` . Ретранслятор відкидає дві відповіді: `add_task` результат після
+обох сповіщень про прогрес і відповідь на запит із ключем `C` . Після цього
+`listen-1` односекундний тайм-аут SDK повідомляє `import_tasks` Що це демонструє
+прогрес досяг 2 із 2, але відповідь так і не надійшла, отже `add_task`відповідь не отримано,
+і роботу не завершено. `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Роль у Фінансових Транзакціях та Високочастотній Торгівлі
+**x:** y
+повідомляв клієнту, що робота триває, але не чим вона завершилася. Клієнт
+дізнається про результат імпорту, прочитавши повідомлення, і повторює запис як новий запит
+(з ID 4, а не 3) з тим самим ключем операції, який сервер не застосовує
+двічі.
 
-MCP забезпечує значні переваги для фінансової потокової обробки:
+Ці правила взято зі специфікації:
 
-- Обробка з ультранизькою затримкою для торгових рішень
-- Підтримка контексту транзакцій усього процесингу
-- Підтримка складної обробки подій з контекстною обізнаністю
-- Забезпечення консистентності даних у розподілених торгових системах
+- [Журнал змін, критична зміна 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «Сповіщення, прив’язані до запиту, як-от `notifications/progress` і
+  `notifications/message` продовжують надходити в потоці відповіді
+  запиту, якого вони стосуються, а не в `subscriptions/listen` потоці».
+- [Журнал змін, критична зміна 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «Якщо потік відповіді переривається, незавершений запит втрачається; клієнти **ПОВИННІ**
+  повторно надіслати його як новий запит із новим ID запиту».
+- [Прогрес](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  «Сповіщення про прогрес **ПОВИННІ** припинятися після завершення».
+- [Скасування](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  для stdio: «Клієнт **ПОВИНЕН** надіслати `notifications/cancelled`
+  сповіщення з ID запиту». Для Streamable HTTP: «Закриття
+  потоку відповіді SSE є сигналом скасування».
 
-### Покращення Аналітики на Основі AI
+У цих потоках у пам’яті, як і в stdio, оновлення прослуховування та повідомлення про прогрес
+використовують один канал; `subscriptionId` і `progressToken` розділяють їх. У
+Streamable HTTP повідомлення про прогрес передавалося б у власному потоці SSE `tools/call` відповіді POST-запиту
+. `-32001` — це код тайм-ауту в Python SDK, а не помилка специфікації:
+у журналі змін залишено `-32000` на розсуд `-32019` реалізації. Аргумент
+`operation_key` — це інженерна практика лабораторної роботи, а не властивість протоколу; див.
+допоміжні компоненти для надійності [допоміжні компоненти для надійності](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP відкриває нові можливості для аналітики потоків:
+## Підключення Kafka або Pulsar за інструментом
 
-- Навчання та інференс моделей у реальному часі
-- Безперервне навчання з потокових даних
-- Контекстно-залежне вилучення ознак
-- Конвеєри інференсу з кількома моделями збереженим контекстом
+Залиште стандартний сервер MCP публічним інтерфейсом, а брокер використовуйте
+внутрішньо як споживач. Для Kafka визначте топік/авторизацію розділів,
+керування групами споживачів, фіксацію зсувів і обробку дублікатів. Для Pulsar
+визначте тип підписки, підтвердження, негативні підтвердження та
+політику повторної доставки. Не дозволяйте моделі вказувати топік або підписку, щоб обійти
+список дозволених значень.
 
-## Майбутні Тенденції та Інновації
+Обмежуйте внутрішні черги та застосовуйте зворотний тиск замість використання необмеженої пам’яті.
+Передавайте дедлайни й скасування та закривайте споживачів під час
+очищення ресурсів. Відокремлюйте підтвердження отримання від успішної обробки.
+Фіксуйте безпечну контрольну точку лише після виконання інваріанта вашого застосунку.
+Ні MCP, ні брокер автоматично не гарантують виконання побічної дії рівно один раз.
 
-### Еволюція MCP у Реальному Часі
+Для IoT використовуйте час події та враховуйте запізнілі показання. Для фінансових чи операційних
+рішень не ототожнюйте низьку затримку з правильністю; визначте правила для застарілих даних і
+подій, що надходять не за порядком. Для аналітики відокремте повторне відтворення/та завантаження історичних даних від
+інтерактивних запитів і захистіть спільні квоти.
 
-У майбутньому ми очікуємо розвиток MCP у напрямках:
+## Перевірка обмежень і докази
 
-- **Інтеграція квантових обчислень**: Підготовка до квантово-базованих стрімінгових систем
-- **Обробка, орієнтована на край**: Переміщення більшої частини контекстно-чутливої обробки на крайові пристрої
-- **Автономне управління потоками**: Самооптимізовані потокові конвеєри
-- **Федеративний стрімінг**: Розподілена обробка з гарантією приватності
+Замініть генератор синтетичних спостережень на брокер, який контролюєте ви, зберігши
+обмежений інтерфейс інструмента. Перевірте дублікати й події, що надходять не за порядком, відмову споживача,
+прострочений курсор, скасування та переповнення внутрішньої черги. Вимірюйте
+як наскільки давно виникла подія, так і затримку запиту.
 
-### Потенційні Технологічні Досягнення
+Локальний приклад демонструє межу MCP, але не підтверджує наявність робочого
+Kafka/чи підключення до Pulsar, надійного повторного відтворення, розгортання в хмарі, пропускної здатності або
+повноцінної платформи обробки подій. Перевіряйте це на підготовлених брокерах.
 
-Нові технології, що формуватимуть майбутнє MCP-потоків:
+У трасуваннях збоїв використовуються транспорти в пам’яті та фіктивний годинник. Вони не демонструють
+реального обриву мережі, часткового переривання потоку відповіді Streamable HTTP
+під час передавання прогресу або лабораторну роботу C# Tasks.
 
-1. **AI-оптимізовані потокові протоколи**: Користувацькі протоколи спеціально для AI-навантажень
-2. **Інтеграція нейроморфних обчислень**: Комп’ютинг, натхненний мозком, для обробки потоків
-3. **Безсерверний стрімінг**: Подієво-орієнтований, масштабований стрімінг без управління інфраструктурою
-4. **Розподілені сховища контексту**: Глобально розподілене, але високозконсистентне управління контекстом
+## Перевірка та підсумок
 
-## Практичні Вправи
+Чи є потік прогресу одного виклику інструмента довговічною підпискою на брокер?
+Ні. Він належить цьому запиту; довговічне повторне відтворення та контрольні точки — це окремі
+питання застосунку й брокера. Локальний приклад обробляє обмежений
+синтетичний пакет, а не потік реальних подій.
 
-### Вправа 1: Налаштування Базового MCP Потокового Конвеєра
-
-У цій вправі ви навчитеся:
-- Конфігурувати базове MCP потокове середовище
-- Впроваджувати обробники контексту для обробки потоків
-- Тестувати та перевіряти збереження контексту
-
-### Вправа 2: Побудова Панелі Оперативної Аналітики
-
-Створіть повний додаток, що:
-- Приймає потокові дані з MCP
-- Обробляє потік із збереженням контексту
-- Візуалізує результати у реальному часі
-
-### Вправа 3: Впровадження Складної Обробки Подій з MCP
-
-Просунута вправа, що охоплює:
-- Виявлення шаблонів у потоках
-- Контекстну кореляцію між кількома потоками
-- Генерацію складних подій із збереженим контекстом
-
-## Додаткові Ресурси
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Офіційна специфікація та документація MCP
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Дізнайтеся про Kafka для потокової обробки
-- [Apache Pulsar](https://pulsar.apache.org/) - Уніфікована платформа меседжингу та стрімінгу
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Комплексна книга про архітектури потоків
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Керована служба потокової обробки подій
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Для відстеження та розгортання ML-моделей
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Фреймворк для потокового обчислення у реальному часі
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Бібліотека машинного навчання для Apache Flink
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Створення додатків з LLM
-
-## Результати Навчання
-
-Пройшовши цей модуль, ви зможете:
-
-- Розуміти основи потокової обробки даних у реальному часі та її виклики
-- Пояснити, як Протокол Контексту Моделі (MCP) покращує потокову обробку даних у реальному часі
-- Впроваджувати MCP-базовані стрімінгові рішення з популярними фреймворками, такими як Kafka та Pulsar
-- Проєктувати та розгортати відмовостійкі, високопродуктивні архітектури потоків з MCP
-- Застосовувати концепції MCP до IoT, фінансової торгівлі та аналітики на основі AI
-- Оцінювати нові тенденції та майбутні інновації у технологіях MCP-базованої потокової обробки
+Сервер підтвердив отримання вашого `tasks/cancel`. Чи припинилася робота? Не
+обов’язково. Скасування відбувається за співпраці, тож продовжуйте опитування, якщо результат
+важливий. А якщо потік прослуховування перерветься, підпишіться знову й перечитайте дані: новий
+потік не відтворить пропущене.
 
 ## Що далі
 
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**Назад:** [пошук в інтернеті](../web-search-mcp/README.md) ·
+**Далі:** [пошук в інтернеті в реальному часі](../mcp-realtimesearch/README.md).
 
 ---
 

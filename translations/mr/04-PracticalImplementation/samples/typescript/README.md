@@ -1,83 +1,93 @@
-# नमुना
+# TypeScript मधील व्यावहारिक सर्व्हर
 
-हा MCP सर्व्हरसाठी Typescript नमुना आहे
+या धड्याचे लक्ष्य आहे [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-इथे एक टूल तयार करण्याचे उदाहरण आहे:
+Node.js वापरा `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, आणि Zod
+`4.6.7`. हा यामधील एक पर्याय आहे
+[व्यावहारिक अंमलबजावणीचा धडा](../../README.md), ज्यासाठी अंदाजे 60–120
+मिनिटे लागतात; सेटअप आणि डाउनलोडचा वेळ वगळून. TypeScript आणि MCP टूल्सचे मूलभूत ज्ञान असू द्या.
+तुम्ही सर्व्हर तयार करून चालवाल, त्याच्या टाइप केलेल्या टूल आणि रिसोर्सची चाचणी कराल आणि
+कोणते प्रतिसाद सिम्युलेट केलेले आहेत हे ओळखाल.
+सर्व्हर तयार करण्यासाठी वापरली जाणारी लायब्ररी म्हणजे SDK. रिसोर्स टेम्पलेटमध्ये व्हेरिएबल भाग असलेले पत्ते परिभाषित केलेले असतात, आणि व्हॅलिडेशन टूलच्या आर्ग्युमेंटचे प्रकार तपासते.
+मॉनिटरिंग इव्हेंट्स म्हणजे काय घडले याची नोंद करण्यासाठी प्रोग्रामने पाठवलेले संदेश.
+मॉनिटरिंग इव्हेंट्स म्हणजे काय घडले याची नोंद करण्यासाठी प्रोग्रामने पाठवलेले संदेश.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) टाइप केलेल्या टूलची नोंदणी, व्हॅलिडेशन,
+मॉनिटरिंग इव्हेंट्स आणि `test://{query}` रिसोर्स टेम्पलेट दाखवते. त्याचे `demo-model`
+कम्प्लिशन आणि शोधाचे परिणाम सिम्युलेट केलेले आहेत; कोणत्याही प्रोव्हायडरची क्रेडेन्शियल्स
+आवश्यक नाहीत. कम्प्लिशनचे पर्याय म्हणजे प्रत्यक्ष स्ट्रीमिंग किंवा मॉडेल
+निर्मितीची अंमलबजावणी नव्हे.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## इन्स्टॉल करा, बिल्ड करा आणि चालवा
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+या डिरेक्टरीतून:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## इन्स्टॉल करा
-
-खालील कमांड चालवा:
-
-```bash
-npm install
-```
-
-## चालवा
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**अस्वीकरण**:  
-हा दस्तऐवज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) वापरून अनुवादित केला आहे. आम्ही अचूकतेसाठी प्रयत्नशील असलो तरी, कृपया लक्षात घ्या की स्वयंचलित अनुवादांमध्ये चुका किंवा अचूकतेची कमतरता असू शकते. मूळ दस्तऐवज त्याच्या स्थानिक भाषेत अधिकृत स्रोत मानला जावा. महत्त्वाच्या माहितीसाठी व्यावसायिक मानवी अनुवाद करण्याची शिफारस केली जाते. या अनुवादाच्या वापरामुळे उद्भवलेल्या कोणत्याही गैरसमजुती किंवा चुकीच्या अर्थलागी आम्ही जबाबदार नाही.
+सर्व्हर मानक इनपुट/आउटपुटवर क्लायंटची वाट पाहतो (stdio). सध्याचा प्रोटोकॉल सुरू करण्यासाठी आणि जुन्या कनेक्शन
+`serveStdio` सध्याचा प्रोटोकॉल सुरू करण्यासाठी आणि जुन्या कनेक्शनच्या आवृत्त्या नाकारण्यासाठी
+उघडण्यांना नाकारण्यासाठी. लॉग मानक त्रुटी प्रवाहाकडे जातात (stderr), मानक आउटपुटकडे नाही (stdout),
+ज्यातून प्रोटोकॉल संदेश वाहून नेले जातात.
+थांबवण्यासाठी Ctrl+C दाबा. Inspector शिवाय त्याची चाचणी करण्यासाठी, सर्व्हर थांबवा आणि खालील सामायिक चाचण्या चालवा; त्या स्वतःचा सर्व्हर सुरू करतात.
+थांबवून खालील सामायिक चाचण्या चालवा; त्या स्वतःचा सर्व्हर सुरू करतात.
+
+## दोन्ही Node अंमलबजावण्यांची चाचणी करा
+
+सामायिक चाचणी संच येथे आहे
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+त्याची क्लायंट डिपेंडन्सीही इन्स्टॉल करा:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+डिस्कव्हरीमुळे क्लायंटला सर्व्हर कोणत्या गोष्टी समर्थित करतो हे समजू शकते. या चार तपासण्या
+दोन्ही सर्व्हर सुरू करतात आणि डिस्कव्हरी, टूल व रिसोर्स ऑपरेशन्स, अवैध मॉडेल्स,
+आणि असमर्थित आवृत्त्यांची तपासणी करतात. त्या
+निकाल आणि कॅशे मेटाडेटाही तपासतात: कॅशे मेटाडेटा निकाल
+साठवता आणि पुन्हा वापरता येईल का हे सांगते.
+चार चाचण्या उत्तीर्ण होतील आणि कोणतीही अपयशी होणार नाही, अशी अपेक्षा ठेवा. डिपेंडन्सी नसल्यास तपासा की
+दोन्ही डिरेक्टरीमध्ये यशस्वी झाले. `npm ci` बिल्ड नसल्यास, या डिरेक्टरीमध्ये पुन्हा चालवा
+`npm run build` या डिरेक्टरीमध्ये.
+
+## कंपाइल केलेल्या सर्व्हरची तपासणी करा
+
+प्रथम [Inspector CLI सेटअप](../../README.md#inspector-cli-setup) पूर्ण करा:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+या नमुन्यात HTTP लिसनर किंवा OAuth अंमलबजावणी नाही. OAuth हे सेवांना प्रवेश देण्यासाठीची
+फ्रेमवर्क आहे. या सबप्रोसेस ट्रान्सपोर्टला प्रमाणीकरण नसलेली रिमोट सेवा म्हणून
+उघड करू नका.
+
+## तपासा आणि पुढे जा
+
+टाइप केलेली `completion` नोंदणी येथे शोधा [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+मॉडेलशी संपर्क न साधता ते काय परत करते?
+
+सर्व्हर टाइप केलेल्या टूलची नोंदणी वापरतो आणि इनपुटचे व्हॅलिडेशन करतो. त्याचे कम्प्लिशन
+आणि रिसोर्सचे परिणाम सिम्युलेट केलेले आहेत; कोणत्याही प्रोव्हायडरशी संपर्क साधला जात नाही. परत जा
+[धड्याच्या सरावाकडे](../../README.md#exercise) किंवा वापरून पाहा
+[पृष्ठांकन](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+हा दस्तऐवज AI भाषांतर सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) चा वापर करून अनुवादित केला आहे. जरी आम्ही अचूकतेसाठी प्रयत्न करतो, तरी कृपया लक्षात घ्या की स्वयंचलित भाषांतरांमध्ये त्रुटी किंवा अचूकतेची कमतरता असू शकते. मूळ दस्तऐवज त्याच्या मूळ भाषेत अधिकृत स्रोत मानला पाहिजे. महत्त्वाची माहिती असल्यास, व्यावसायिक मानवी भाषांतराची शिफारस केली जाते. या भाषांतराच्या वापरामुळे उद्भवणाऱ्या कोणत्याही गैरसमज किंवा चुकीच्या अर्थलावणीसाठी आम्ही जबाबदार नाही.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

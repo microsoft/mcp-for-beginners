@@ -1,50 +1,73 @@
-# Otklanjanje pogrešaka s MCP Inspektorom
+# Otklanjanje pogrešaka pomoću MCP Inspectora
+
+Ova je lekcija usklađena sa specifikacijom [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Razina:** Početna. **Procijenjeno trajanje:** 30–45 minuta, ne uključujući postavljanje.
+**Preduvjet:** [Vaš prvi poslužitelj](../01-first-server/README.md) i
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**Putovanje:** [Prethodno: Streamable HTTP](../06-http-streaming/README.md) |
+[Sljedeće: MCP sigurnost](../../02-Security/README.md).
 
 > [!NOTE]
-> Naredbe koje koriste `--sse` i URL-ovi koji završavaju na `/sse` testiraju naslijeđeni HTTP+SSE
-> transport. Za novi MCP `2026-07-28` poslužitelj, koristite verziju Inspektora koja
-> podržava Streamable HTTP i odaberite taj transport umjesto toga.
+> Mrežni primjeri u ovom vodiču koriste **Streamable HTTP** prijenos
+> (`--transport http`) i poslužiteljevu `/mcp` krajnju točku. Stariji HTTP+SSE
+> prijenos (`/sse` krajnja točka) zastarjela je u specifikaciji MCP-a `2025-03-26`; upotrebljavajte
+> `--transport sse` samo za testiranje naslijeđenih poslužitelja koji još nisu migrirani.
 
-**MCP Inspektor** je nezaobilazan alat za otklanjanje pogrešaka koji vam omogućuje interaktivno testiranje i rješavanje problema vaših MCP poslužitelja bez potrebe za punom AI aplikacijom hosta. Zamislite ga kao "Postman za MCP" - pruža vizualno sučelje za slanje zahtjeva, pregled odgovora i razumijevanje ponašanja vašeg poslužitelja.
+MCP **Inspector** osnovni je alat za otklanjanje pogrešaka koji vam omogućuje interaktivno testiranje i rješavanje problema s MCP poslužiteljima bez potrebe za potpunom aplikacijom AI hosta. Zamislite ga kao „Postman za MCP” – nudi vizualno sučelje za slanje zahtjeva, pregled odgovora i razumijevanje ponašanja poslužitelja.
 
-## Zašto koristiti MCP Inspektor?
+## Što ćete naučiti
 
-Kada gradite MCP poslužitelje, često ćete naići na ove izazove:
+Povezati Inspector s poslužiteljem, pregledati njegove alate i odgovore te upotrijebiti pojedinosti o pogrešci
+za otklanjanje problema sa zahtjevom.
 
-- **"Radi li uopće moj poslužitelj?"** - Inspektor prikazuje status veze
-- **"Jesu li moji alati pravilno registrirani?"** - Inspektor prikazuje sve dostupne alate
-- **"Koji je format odgovora?"** - Inspektor prikazuje cijele JSON odgovore
-- **"Zašto ovaj alat ne radi?"** - Inspektor prikazuje detaljne poruke o pogreškama
+## Zašto upotrebljavati MCP Inspector?
+
+Pri izradi MCP poslužitelja često ćete naići na sljedeće izazove:
+
+- **"Je li moj poslužitelj uopće pokrenut?"** – Inspector prikazuje stanje veze
+- **"Jesu li moji alati ispravno registrirani?"** – Inspector prikazuje sve dostupne alate
+- **"U kojem je obliku odgovor?"** – Inspector prikazuje cijele JSON odgovore
+- **"Zašto ovaj alat ne radi?"** – Inspector prikazuje detaljne poruke o pogreškama
 
 ## Preduvjeti
 
-- Node.js 18+ instaliran
-- npm (dolazi s Node.js-om)
-- MCP poslužitelj za testiranje (vidi [Modul 3.1 - Prvi poslužitelj](../01-first-server/README.md))
+- Node.js 26.14.0 LTS (za provjere naredbenog retka)
+- npm (dolazi uz Node.js)
+- MCP poslužitelj za testiranje (pogledajte [Modul 3.1 – Prvi poslužitelj](../01-first-server/README.md))
 
 ## Instalacija
 
-### Opcija 1: Pokreni s npx (Preporučeno za brzo testiranje)
+Inspector 2.17.0 zahvaćen je [sigurnosnim upozorenjem u upstreamu](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Umjesto njega upotrijebite zakrpano izdanje 2.18.0.
+
+Za ove naredbe Inspector 2.18.0 mora biti dostupan u vašem npm registru.
+Ako registar ne može pronaći tu verziju, upotrijebite
+[upute za izgradnju iz izvornog koda](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+za CLI alternativu; nemojte umjesto nje upotrebljavati stariju verziju.
+
+### 1. mogućnost: Pokretanje pomoću npx (Preporučeno za brzo testiranje)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### Opcija 2: Instaliraj globalno
+### 2. mogućnost: Globalna instalacija
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### Opcija 3: Dodaj u svoj projekt
+### 3. mogućnost: Dodavanje u projekt
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-Dodaj u `package.json`:
+Dodajte u `package.json`:
 ```json
 {
   "scripts": {
@@ -55,42 +78,65 @@ Dodaj u `package.json`:
 
 ---
 
-## Povezivanje s vašim poslužiteljem
+## Povezivanje s poslužiteljem
 
-### stdio Poslužitelji (lokalni proces)
+Odaberite modernu eru **modernu** u sučelju. CLI naredbe moraju sadržavati
+`--protocol-era modern`; zadana vrijednost za ad hoc cilj može biti naslijeđena.
+Gornja alternativa iz izvornog koda odnosi se na CLI, a ne na web-sučelje.
 
-Za poslužitelje koji komuniciraju putem standardnog ulaza/izlaza:
+Za cjelovit lokalni primjer slijedite
+[vodič za prvi poslužitelj u TypeScriptu](../01-first-server/solution/typescript/README.md):
+instalirajte ga i izgradite, a zatim upotrijebite naredbu Inspector CLI-ja da biste prikazali `add`
+alat. Naredbe u nastavku koriste rezervirana mjesta za putanje poslužitelja; zamijenite ih putanjama
+vlastitog poslužitelja.
+
+### stdio poslužitelji (Lokalni proces)
+
+Za poslužitelje koji komuniciraju putem standardnog ulaza/i izlaza:
+
+Inspector pokreće poslužitelj s minimalnim okruženjem, pa se varijable ljuske
+ne prosljeđuju automatski. Upotrebljavajte `-e` samo za vrijednosti koje nisu osjetljive.
+Za poslužitelje kojima su potrebne vjerodajnice upotrijebite siguran mehanizam za vjerodajnice
+primjeren vašem okruženju, umjesto da tajne navodite kao argumente.
 
 ```bash
-# Python poslužitelj
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js poslužitelj
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# S varijablama okoline
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP poslužitelji (mrežni)
+Argumenti naredbe mogu se pojaviti u popisima procesa i povijesti ljuske. Nemojte
+navoditi stvarne vjerodajnice u naredbenom retku.
 
-Za poslužitelje koji rade kao HTTP servisi:
+### Streamable HTTP poslužitelji (Mreža)
 
-1. Prvo pokrenite svoj poslužitelj:
+Za poslužitelje koji rade kao HTTP usluge:
+
+1. Najprije pokrenite poslužitelj:
    ```bash
-   python server.py  # Poslužitelj radi na http://localhost:8080
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. Pokrenite Inspektor i povežite se:
+2. Pokrenite Inspector i povežite se:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
-## Pregled sučelja Inspektora
+## Pregled sučelja Inspectora
 
-Kada se Inspektor pokrene, vidjet ćete web sučelje (obično na `http://localhost:5173`):
+Sljedeći konceptualni dijagram prikazuje sesiju Inspectora; nije
+točna snimka zaslona trenutačnog sučelja:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Kada se Inspektor pokrene, vidjet ćete web sučelje (obično na `http://localho
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -118,11 +164,13 @@ Kada se Inspektor pokrene, vidjet ćete web sučelje (obično na `http://localho
 
 ## Testiranje alata
 
-### Popis dostupnih alata
+### Prikaz dostupnih alata
 
-1. Kliknite karticu **Tools** (Alati)
-2. Inspektor automatski poziva `tools/list`
-3. Vidjet ćete sve registrirane alate s:
+Ulazna shema opisuje parametre koje alat prihvaća.
+
+1. Kliknite karticu **Alati** karticu
+2. Inspector automatski poziva `tools/list`
+3. Prikazat će se svi registrirani alati s ovim podacima:
    - Naziv alata
    - Opis
    - Ulazna shema (parametri)
@@ -130,11 +178,13 @@ Kada se Inspektor pokrene, vidjet ćete web sučelje (obično na `http://localho
 ### Pozivanje alata
 
 1. Odaberite alat s popisa
-2. Ispunite potrebne parametre u obrascu
-3. Kliknite **Run Tool** (Pokreni alat)
-4. Pogledajte odgovor u panelu rezultata
+2. Ispunite obavezne parametre u obrascu
+3. Kliknite **Pokreni alat**
+4. Pregledajte odgovor na ploči s rezultatima
 
-**Primjer: Testiranje kalkulatora**
+**Primjer: testiranje alata kalkulatora**
+
+Ovo je ilustrativni rezultat; točan tekst ovisi o poslužitelju.
 
 ```
 Tool: add
@@ -155,7 +205,10 @@ Response:
 
 ### Otklanjanje pogrešaka alata
 
-Kad alat ne uspije, Inspektor prikazuje:
+Ako alat ne uspije, Inspector prikazuje:
+
+Sljedeće je ilustrativna pogreška protokola. Neki neuspjesi alata umjesto toga
+vraćaju rezultat alata s `isError: true`.
 
 ```
 Error Response:
@@ -170,32 +223,35 @@ Error Response:
 Uobičajeni kodovi pogrešaka:
 | Kod | Značenje |
 |------|---------|
-| -32700 | Pogreška parsimiranja (neispravan JSON) |
-| -32600 | Nevažeći zahtjev |
+| -32700 | Pogreška raščlambe (nevaljan JSON) |
+| -32600 | Nevaljan zahtjev |
 | -32601 | Metoda nije pronađena |
-| -32602 | Nevažeći parametri |
+| -32602 | Nevaljani parametri |
 | -32603 | Interna pogreška |
 
 ---
 
 ## Testiranje resursa
 
-### Popis resursa
+### Prikaz resursa
 
-1. Kliknite karticu **Resources** (Resursi)
-2. Inspektor poziva `resources/list`
-3. Vidjet ćete:
-   - URI-jeve resursa
-   - Nazive i opise
-   - MIME tipove
+URI identificira resurs; njegova vrsta MIME opisuje vrstu sadržaja koji
+vraća, primjerice `application/json`.
+
+1. Kliknite karticu **Resursi** karticu
+2. Inspector poziva `resources/list`
+3. Prikazat će se:
+   - URI-jevi resursa
+   - Nazivi i opisi
+   - Vrste MIME
 
 ### Čitanje resursa
 
 1. Odaberite resurs
-2. Kliknite **Read Resource** (Pročitaj resurs)
-3. Pogledajte vraćeni sadržaj
+2. Kliknite **Pročitaj resurs**
+3. Pregledajte vraćeni sadržaj
 
-**Primjer izlaza:**
+**Ilustrativni izlaz:** Resurs i sadržaj na vašem poslužitelju razlikovat će se.
 
 ```
 Resource: file:///config/settings.json
@@ -211,53 +267,88 @@ Content-Type: application/json
 
 ---
 
-## Testiranje promptova
+## Testiranje upita
 
-### Popis promptova
+### Prikaz upita
 
-1. Kliknite karticu **Prompts** (Promptovi)
-2. Inspektor poziva `prompts/list`
-3. Pregledajte dostupne predloške promptova
+1. Kliknite karticu **Upiti** karticu
+2. Inspector poziva `prompts/list`
+3. Pregledajte dostupne predloške upita
 
-### Dohvaćanje prompta
+### Dohvaćanje upita
 
-1. Odaberite prompt
-2. Ispunite potrebne argumente
-3. Kliknite **Get Prompt** (Dohvati prompt)
-4. Pogledajte prikazane poruke prompta
+1. Odaberite upit
+2. Ispunite sve obavezne argumente
+3. Kliknite **Dohvati upit**
+4. Pogledajte generirane poruke upita
 
 ---
 
-## Analiza dnevnika poruka
+## Analiza zapisnika poruka
 
-Dnevnik poruka prikazuje sve MCP protokol poruke. Donji transkript je s
-naslijeđenog `2025-11-25` poslužitelja i uključuje uklonjeni `initialize` handshake. 
-`2026-07-28` poslužitelj koristi samostalne metapodatke zahtjeva i `server/discover`
-umjesto toga.
+Zapisnik poruka prikazuje poruke protokola MCP-a. `2026-07-28` nema
+`initialize` rukovanje uspostavom veze, a nijedan zahtjev ne mora prethoditi. Svaki poslužitelj MORA
+implementirati `server/discover`; klijent ga MOŽE pozvati ili MOŽE najprije poslati običan
+zahtjev jer svaki zahtjev sadrži vlastitu verziju i mogućnosti
+u `_meta`.
+
+Dva transkripta u nastavku **primjeri su dvaju valjanih redoslijeda**, a ne pravilo
+kojeg se Inspector ili bilo koji drugi klijent pridržava. Skraćeni su: izostavljaju
+obavezne metapodatke zahtjeva i sadržaj radi čitljivosti. Za sirove zahtjeve upotrijebite cjeloviti
+[ručni HTTP primjer](../08-testing/README.md#manual-testing) za neobrađene zahtjeve.
+
+**Primjer A: ovaj klijent najprije otkriva mogućnosti.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
 
-### Na što obratiti pažnju
+**Primjer B: ovaj klijent preskače otkrivanje.** `tools/list` je prvi moderni
+zahtjev i uspijeva:
 
-- **Parovi zahtjev/odgovor**: Svaki `→` treba imati odgovarajući `←`
-- **Poruke o pogrešci**: Potražite `"error"` u odgovorima
-- **Vrijeme**: Veliki razmaci mogu ukazivati na probleme s izvedbom
-- **Verzija protokola**: Provjerite slažu li se verzije poslužitelja i klijenta
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+Korak `first-request-without-discovery` u zajedničkom
+[transkriptu protokola 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) provjerava
+primjer B u stvarnom poslužitelju. Pokrenite ga pomoću
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
+
+### Na što treba obratiti pozornost
+
+- **Zahtjev/Parovi odgovora**: Svaki `→` trebao bi imati odgovarajući par `←`
+- **Poruke o pogreškama**: Potražite `"error"` u odgovorima
+- **Vremenska usklađenost**: Veliki razmaci mogu upućivati na probleme s performansama
+- **Verzija protokola**: Polje `_meta` svakog zahtjeva navodi verziju iz poslužiteljeva `supportedVersions`; nepodržana verzija vraća pogrešku `-32022`
 
 ---
 
-## Integracija s VS Code-om
+## Integracija s VS Codeom
 
-Inspektor možete pokrenuti izravno iz VS Code-a:
+Inspector možete pokrenuti izravno iz VS Codea:
 
-### Korištenje launch.json
+### Upotreba datoteke launch.json
+
+Otvorite izgrađeni [primjer prvog poslužitelja u TypeScriptu](../01-first-server/solution/typescript/README.md)
+kao radni prostor u VS Codeu. Sljedeće konfiguracije upotrebljavaju njegovu
+`build/index.js`; najprije izgradite primjer.
+
+Najprije generirajte novi nasumični `MCP_INSPECTOR_API_TOKEN` u okruženju
+u kojem se pokreće VS Code. Primjerice, u ljusci s dostupnim Node.jsom:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Pokrenite VS Code iz tog okruženja kako bi njegove zadaće i konfiguracija pokretanja
+naslijedile istu vrijednost. Nemojte dijeliti token.
 
 Dodajte u `.vscode/launch.json`:
 
@@ -271,24 +362,24 @@ Dodajte u `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Korištenje zadataka (Tasks)
+### Upotreba zadaća
 
 Dodajte u `.vscode/tasks.json`:
 
@@ -299,7 +390,13 @@ Dodajte u `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Dodajte u `.vscode/tasks.json`:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,29 +413,33 @@ Dodajte u `.vscode/tasks.json`:
 }
 ```
 
+Zadaća i preglednik upotrebljavaju isti token dobiven iz okruženja. Zadaća isključuje
+vlastiti prozor preglednika Inspectora; njezin `endsPattern` čeka poruku o spremnosti web
+usluge. Token i lokalni URL držite u tajnosti.
+
 ---
 
 ## Uobičajeni scenariji otklanjanja pogrešaka
 
 ### Scenarij 1: Poslužitelj se ne povezuje
 
-**Simptomi:** Inspektor pokazuje "Disconnected" ili se zaglavi na "Connecting..."
+**Simptomi:** Inspector prikazuje „Disconnected” ili se zaglavi na „Connecting...”
 
-**Popis za provjeru:**
-1. ✅ Je li naredba za poslužitelj ispravna?
-2. ✅ Jesu li sve ovisnosti instalirane?
-3. ✅ Je li put do poslužitelja apsolutan ili relativan u odnosu na trenutni direktorij?
-4. ✅ Jesu li potrebne varijable okoline postavljene?
+**Kontrolni popis:**
+1. ✅ Je li naredba poslužitelja točna?
+2. ✅ Jesu li instalirane sve ovisnosti?
+3. ✅ Je li putanja poslužitelja apsolutna ili relativna u odnosu na trenutačni direktorij?
+4. ✅ Jesu li postavljene potrebne varijable okruženja?
 
 **Koraci za otklanjanje pogrešaka:**
 ```bash
-# Prvo ručno testirajte poslužitelj
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Provjerite ima li pogrešaka pri uvozu
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Provjerite je li MCP SDK instaliran
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
@@ -349,97 +450,125 @@ pip show mcp
 **Mogući uzroci:**
 1. Alati nisu registrirani tijekom inicijalizacije poslužitelja
 2. Poslužitelj se srušio nakon pokretanja
-3. `tools/list` handler vraća prazni niz
+3. `tools/list` rukovatelj vraća prazan niz
 
 **Koraci za otklanjanje pogrešaka:**
-1. Provjerite dnevnik poruka za odgovor `tools/list`
-2. Dodajte zapisivanje u kod registracije alata
-3. Provjerite jesu li prisutni `@mcp.tool()` dekoratori (Python)
+1. Provjerite zapisnik poruka tražeći odgovor `tools/list` odgovor
+2. Dodajte zapisivanje u kod za registraciju alata
+3. Provjerite postoje li `@mcp.tool()` dekoratori (Python)
 
 ### Scenarij 3: Alat vraća pogrešku
 
 **Simptomi:** Poziv alata vraća odgovor s pogreškom
 
-**Pristup otklanjanju:**
+**Pristup otklanjanju pogrešaka:**
 1. Pažljivo pročitajte poruku o pogrešci
-2. Provjerite slažu li se tipovi parametara s shemom
-3. Dodajte try/catch s detaljnim porukama o pogrešci
-4. Provjerite zapisnike poslužitelja za stack trace
+2. Provjerite odgovaraju li vrste parametara shemi
+3. Dodajte try/catch s detaljnim porukama o pogreškama
+4. U zapisnicima poslužitelja potražite tragove stoga poziva
 
 **Primjer poboljšanog rukovanja pogreškama:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Logika alata ovdje
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
 ### Scenarij 4: Sadržaj resursa je prazan
 
-**Simptomi:** Resurs se vraća, ali sadržaj je prazan ili null
+**Simptomi:** Resurs se vraća, ali njegov je sadržaj prazan ili null
 
-**Popis za provjeru:**
-1. ✅ Put do datoteke ili URI je točan
+**Kontrolni popis:**
+1. ✅ Putanja datoteke ili URI točni su
 2. ✅ Poslužitelj ima dozvolu za čitanje resursa
-3. ✅ Sadržaj resursa se pravilno vraća
+3. ✅ Sadržaj resursa ispravno se vraća
 
 ---
 
-## Napredne značajke Inspektora
+## Napredne značajke Inspectora
 
-### Prilagođeni zaglavlja (SSE)
+### Prilagođena zaglavlja (HTTP i SSE)
+
+Ove naredbe upotrebljavaju rezervirani token. Nemojte navoditi stvarne vjerodajnice u
+naredbenom retku jer bi ih drugi procesi ili povijest ljuske mogli izložiti.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Detaljno zapisivanje (verbose logging)
+### Tragovi stoga poziva za pogreške Inspectora
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
+
+`MCP_DEBUG` (ili `DEBUG`) uzrokuje da Inspector prikaže cijele tragove stoga poziva u slučaju pogreške. Da biste vidjeli što radi vaš poslužitelj, pogledajte njegov izlaz stderr, koji Inspector prikazuje u web-sučelju, kao i poruke na ploči povijesti.
 
 ### Snimanje sesija
 
-Inspektor može izvesti dnevnike poruka za kasniju analizu:
-1. Kliknite **Export Log** u panelu poruka
+Inspector može izvesti zapisnike poruka za naknadnu analizu:
+1. Kliknite **Izvezi zapisnik** na ploči s porukama
 2. Spremite JSON datoteku
-3. Podijelite s članovima tima za otklanjanje pogrešaka
+3. Prije dijeljenja iz zapisnika uklonite vjerodajnice, tokene, osobne podatke i druge
+   osjetljive informacije.
 
 ---
 
-## Najbolje prakse
+## Najbolji postupci
 
-1. **Testirajte rano i često** - Koristite Inspektor tijekom razvoja, ne samo kad stvari zakažu
-2. **Počnite jednostavno** - Testirajte osnovnu povezanost prije složenih poziva alata
-3. **Provjerite shemu** - Mnoge pogreške dolaze od neslaganja tipova parametara
-4. **Čitajte poruke o pogrešci** - MCP pogreške su obično opisne
-5. **Držite Inspektor otvorenim** - Pomaže uhvatiti probleme tijekom razvoja
+1. **Testirajte rano i često** – Upotrebljavajte Inspector tijekom razvoja, a ne samo kad nešto pođe po zlu
+2. **Počnite jednostavno** – Provjerite osnovnu povezivost prije složenih poziva alata
+3. **Provjerite shemu** – Mnoge pogreške uzrokuje nepodudaranje vrsta parametara
+4. **Pročitajte poruke o pogreškama** – Pogreške MCP-a obično su jasne i opisne
+5. **Ostavite Inspector otvoren** – Pomaže uočiti probleme tijekom razvoja
 
 ---
 
-## Što je sljedeće
+## Sažetak
 
-Završili ste Modul 3: Početak! Nastavite s učenjem:
+Inspector vam pomaže otkriti i pozivati značajke poslužitelja te istražiti
+odgovore. Za primjere u ovoj lekciji upotrijebite moderni način rada protokola.
 
-- [Modul 4: Praktična implementacija](../../04-PracticalImplementation/README.md)
+## Provjerite svoje razumijevanje
+
+1. Što Inspector prikazuje pri izlistavanju alata?
+2. Dokazuje li uspješan lokalni poziv alata da je udaljena implementacija sigurna?
+
+Popis alata opisuje alate dostupne na poslužitelju. Uspješan poziv pomaže
+provjeriti ponašanje, ali ne potvrđuje sigurnost udaljene implementacije.
+
+## Što slijedi
+
+Nastavite na temu [MCP sigurnost](../../02-Security/README.md). Zatim proučite
+[jednostavnu autentifikaciju](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), i
+[sigurnost Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Nakon toga vratite se na [testiranje](../08-testing/README.md) i
+[implementaciju](../09-deployment/README.md).
 
 ---
 
 ## Dodatni resursi
 
-- [MCP Inspector GitHub repozitorij](https://github.com/modelcontextprotocol/inspector)
-- [MCP specifikacija - protokol poruke](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [JSON-RPC 2.0 specifikacija](https://www.jsonrpc.org/specification)
+- [MCP Inspector – GitHub repozitorij](https://github.com/modelcontextprotocol/inspector)
+- [Specifikacija MCP-a – poruke protokola](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Specifikacija JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 ---
 

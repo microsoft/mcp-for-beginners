@@ -1,107 +1,89 @@
 # שימוש מתקדם בשרת
 
-ישנם שני סוגים שונים של שרתים ב-MCP SDK, השרת הרגיל שלך והשרת ברמת נמוכה. בדרך כלל, תשתמש בשרת הרגיל כדי להוסיף לו תכונות. עם זאת, במקרים מסוימים תרצה להסתמך על השרת ברמת נמוכה, כמו למשל:
+השיעור הזה מיועד ל [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- ארכיטקטורה טובה יותר. אפשר ליצור ארכיטקטורה נקייה עם שני השרתים הרגיל והנמוך, אבל ניתן לטעון שזה קל יותר עם שרת ברמת נמוכה.
-- זמינות תכונות. כמה תכונות מתקדמות ניתן להשתמש רק עם
-    שרת ברמת נמוכה. בפרקים מאוחרים יותר נדון ב-Elicitation ובתכונת Sampling המיושנת,
-    שנפסלה ב-MCP `2026-07-28`.
+**רמה:** מתקדם; לא חובה. **הערכת זמן:** 60–120 דקות, לא כולל
+ההתקנה. **דרישת קדם:** לבנות ולבדוק שרת ב
+[מסלול הלמידה המרכזי](../README.md#your-learning-path).
 
-## שרת רגיל נגד שרת ברמת נמוכה
+**מסלול אופציונלי:** מתוך [מסלול הלמידה](../README.md#your-learning-path);
+ואז לחזור אליו או לעיין ב
+[איסוף מידע של MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-כך נראה יצירת שרת MCP עם השרת הרגיל
+## מה תלמדו
+
+השוו בין רישום ברמה גבוהה למטפלים ברמה נמוכה ואמתו את
+הארגומנטים של הכלים באמצעות Pydantic או Zod.
+
+מקטעי הקוד שלהלן מדגימים חלקים נפרדים של המימוש.
+לקבלת הוראות התקנה מלאות ודוגמאות שניתן להריץ, בחרו במדריך
+[Python או TypeScript](./code/README.md).
+
+יש שני סוגים שונים של שרתים שנחשפים ב-MCP SDK: שרת רגיל ושרת ברמה נמוכה. בדרך כלל משתמשים בשרת הרגיל כדי להוסיף לו תכונות. עם זאת, במקרים מסוימים כדאי להסתמך על השרת ברמה נמוכה, למשל:
+
+- ארכיטקטורה טובה יותר. אפשר ליצור ארכיטקטורה נקייה גם עם השרת הרגיל וגם עם שרת ברמה נמוכה, אך אפשר לטעון שקצת קל יותר לעשות זאת עם שרת ברמה נמוכה.
+- שליטה בפרוטוקול. שרת ברמה נמוכה חושף מטפלי בקשות מטיפוסים מוגדרים
+  ישירות. עבור קריאות מודל שבבעלות הלקוח, השתמשו ב
+  [לקוחות LLM ישירים מול ספקים](../03-llm-client/README.md), ולא ב
+  דגימה. עבור קלט משתמש לא רגיש, השתמשו ב
+  [איסוף מידע של MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## שרת רגיל לעומת שרת ברמה נמוכה
+
+כך נראית יצירת שרת MCP באמצעות השרת הרגיל
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# הוסף כלי חיבור
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// הוסף כלי חיבור
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-העיקרון הוא שאתה מוסיף באופן מפורש כל כלי, משאב או פרומפט שברצונך שיהיה לשרת. אין בכך בעיה.  
+הרעיון הוא שמוסיפים במפורש כל כלי, משאב או הנחיה שרוצים שיהיו בשרת. אין בכך שום פסול.  
 
-### גישת שרת ברמת נמוכה
+### גישת השרת ברמה נמוכה
 
-לעומת זאת, כשאתה משתמש בגישת שרת ברמת נמוכה אתה צריך לחשוב על זה אחרת. במקום לרשום כל כלי, אתה יוצר שני מטפלים עבור כל סוג תכונה (כלים, משאבים או פרומפטים). לדוגמה, לכלים יש שתי פונקציות בלבד כך:
+בגישה ברמה נמוכה, מטפלים ישירות בשיטות הפרוטוקול. עבור
+הכלים בדוגמה הזו, מגדירים שני מטפלים:
 
-- הצגת כל הכלים. פונקציה אחת אחראית על כל הניסיונות לרשום כלים.
-- טיפול בקריאות לכלים. גם כאן, יש רק פונקציה אחת שטיפלה בקריאות לכלי.
+- רישום כל הכלים. פונקציה אחת תהיה אחראית לכל הניסיונות לרשום כלים.
+- טיפול בקריאות לכל הכלים. גם כאן, יש רק פונקציה אחת שמטפלת בקריאות לכלי
 
-זה נשמע כמו פחות עבודה, לא? במקום לרשום כלי, אני רק צריך לוודא שהכלי מופיע כאשר אני מציג את כל הכלים ושהוא נקרא כשיש בקשה לקרוא לכלי. 
+זה נשמע כאילו אולי מדובר בפחות עבודה, נכון? כלומר, במקום לרשום כלי, אני רק צריך לוודא שהכלי מופיע כשאני מפרט את כל הכלים, ושהוא נקרא כשמגיעה בקשה לקרוא לכלי. 
 
-בוא נסתכל איך הקוד נראה עכשיו:
+בואו נראה איך הקוד נראה עכשיו:
 
-**Python**
+**Python:** ב-SDK 2.x (`mcp>=2.3.0,<3`), העבירו מטפלים אסינכרוניים ל
+`Server` בנאי. כל אחד מהם מקבל הקשר בקשה ופרמטרים מטיפוסים מוגדרים
+ומחזיר אובייקט תוצאה מלא. התרגיל מציג את
+[מטפל הרישום](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+ה [מטפל הרישום ב-TypeScript](#-3--handle-tool-listing) מופיע באותו
+תרגיל.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // החזר את רשימת הכלים הרשומים
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-כאן יש לנו פונקציה שמחזירה רשימה של תכונות. כל רשומה ברשימת הכלים כוללת שדות כמו `name`, `description` ו-`inputSchema` כדי לעמוד בסוג ההחזרה. זה מאפשר לנו למקם את הכלים והגדרת התכונות במקום אחר. אנחנו יכולים עכשיו ליצור את כל הכלים שלנו בתיקיה tools והדבר נכון גם לכל התכונות כך שהפרויקט שלך יכול להיות מאורגן כך:
+המטפלים האלה מחזירים הגדרות של כלים. לכל כלי יש שם וסכמת קלט
+; התרגיל ב-Python כולל גם תיאור. אפשר
+לשמור את ההגדרות בתיקייה נפרדת, למשל:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-זה נהדר, הארכיטקטורה שלנו יכולה להראות נקייה למדי.
+מצוין, אפשר לבנות ארכיטקטורה נקייה למדי.
 
-מה לגבי קריאות לכלים, האם זה אותו רעיון, מטפל אחד שקורא לכל כלי, איזה כלי שזה יהיה? כן, בדיוק, הנה הקוד לכך:
+ומה לגבי קריאה לכלים, האם הרעיון זהה, כלומר מטפל אחד שקורא לכלי כלשהו? כן, בדיוק, הנה הקוד לכך:
 
-**Python**
+**Python:** ראו את [מטפל הקריאה](#-4--handle-calling-a-tool) בתרגיל.
+הוא בוחר את הכלי לפי שמו, מאמת את הארגומנטים שלו ומחזיר תוצאת כלי.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools הוא מילון עם שמות של כלים כמפתחות
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+דוגמת ה [TypeScript](#-3--handle-tool-listing) כוללת את שני המטפלים: היא
+מוצאת את הכלי לפי שמו, מאמתת את הארגומנטים וקוראת לפונקציית ה-callback שלו.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## שיפור הגישה באמצעות אימות
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+על מטפלי הכלים לאמת גם את הארגומנטים שהם מקבלים. בדוגמה זו, Python משתמשת ב
+Pydantic, ו-TypeScript משתמשת ב-Zod. הרעיון הוא:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // ארגומנטים: request.params.arguments
-    // TODO לקרוא לכלי,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-כפי שניתן לראות מהקוד למעלה, אנחנו צריכים לנתח איזה כלי לקרוא, עם אילו פרמטרים, ואז להמשיך לקרוא לכלי.
-
-## שיפור הגישה עם אימות
-
-עד כה ראית איך כל ההרשמות להוספת כלים, משאבים ופרומפטים יכולים להיות מוחלפים בשני מטפלים אלה עבור כל סוג תכונה. מה עוד צריך לעשות? אנחנו צריכים להוסיף איזושהי אימות כדי לוודא שהכלי נקרא עם הפרמטרים הנכונים. לכל runtime יש פתרון משלו לכך, לדוגמה Python משתמש ב-Pydantic ו-TypeScript משתמש ב-Zod. הרעיון הוא שנעשה את הדברים הבאים:
-
-- להעביר את הלוגיקה של יצירת תכונה (כלי, משאב או פרומפט) לתיקיה ייעודית.
-- להוסיף דרך לאמת בקשה נכנסת שכאשר מנסים לקרוא לכלי לדוגמה.
+- להעביר את הלוגיקה ליצירת תכונה (כלי, משאב או הנחיה) לתיקייה הייעודית שלה.
+- להוסיף דרך לאמת בקשה נכנסת, למשל בקשה לקרוא לכלי.
 
 ### יצירת תכונה
 
-כדי ליצור תכונה, נצטרך ליצור קובץ לתכונה זו ולוודא שיש בו את השדות החובה הדרושים לתכונה. אילו שדות יש משתנים בין כלים, משאבים ופרומפטים.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # אמת קלט באמצעות מודל Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: הוסף Pydantic, כדי שנוכל ליצור AddInputModel ולאמת ארגומנטים
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-כאן ניתן לראות איך אנחנו עושים את הדברים הבאים:
-
-- יוצרים סכימה באמצעות Pydantic `AddInputModel` עם שדות `a` ו-`b` בקובץ *schema.py*.
-- מנסים לנתח את הבקשה הנכנסת להיות מסוג `AddInputModel`, אם יש חוסר התאמה בפרמטרים זה יתפרק:
-
-   ```python
-   # add.py
-    try:
-        # אמת קלט באמצעות מודל Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-אפשר לבחור אם לשים את לוגיקת הפירוק בתוך קריאת הכלי עצמו או בתוך פונקציית המטפל.
+לתכונות יש שדות נדרשים שונים. ה [תרגיל הכלי](#-2--creating-a-tool)
+מגדיר `add` כלי ואת סכמת הקלט שלו. המטפל ב-Python מאמת את
+הארגומנטים שלו באמצעות Pydantic; שגיאת אימות מדווחת ללקוח על ידי
+מטפל הקריאה.
 
 **TypeScript**
 
 ```typescript
-// שרת.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-התעלם
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// סכימה.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// הוסף.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- במטפל שעוסק בכל הקריאות לכלים, אנחנו עכשיו מנסים לנתח את הבקשה הנכנסת לסכימת הכלי שהוגדרה:
+ה [מטפל הקריאה ב-TypeScript](#-3--handle-tool-listing) מנתח את הארגומנטים הנכנסים
+באמצעות סכמת Zod של הכלי לפני הפעלת פונקציית ה-callback שלו. כך
+האימות ולוגיקת הכלי מופרדים ממטפלי הבקשות של השרת.
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## תרגיל: יצירת שרת ברמה נמוכה
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+בתרגיל הזה נעשה את הפעולות הבאות:
 
-    אם זה עובד אז ממשיכים לקרוא לכלי בפועל:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-כפי שאתה רואה, הגישה הזו יוצרת ארכיטקטורה טובה כי לכל דבר יש את מקומו, הקובץ *server.ts* הוא קטן מאוד ורק מחבר את מטפלי הבקשות וכל תכונה ממוקמת בתיקיה המתאימה לה לדוגמה tools/, resources/ או /prompts.
-
-מצוין, בוא ננסה לבנות זאת בהמשך. 
-
-## תרגיל: יצירת שרת ברמת נמוכה
-
-בתרגיל זה נבצע את הדברים הבאים:
-
-1. ליצור שרת ברמת נמוכה שמטפל ברשימת כלים ובקריאות לכלים.
-1. ליישם ארכיטקטורה שניתן להמשיך לבנות עליה.
-1. להוסיף אימות כדי לוודא שקריאות הכלי שלך מאומתות כראוי.
+1. ניצור שרת ברמה נמוכה שמטפל ברישום כלים ובקריאה לכלים.
+1. נממש ארכיטקטורה שאפשר לבנות עליה.
+1. נוסיף אימות כדי לוודא שקריאות הכלים שלכם מאומתות כראוי.
 
 ### -1- יצירת ארכיטקטורה
 
-הדבר הראשון שצריך לטפל בו הוא ארכיטקטורה שעוזרת לנו להגדיל ולהוסיף תכונות בקלות, כך זה נראה:
+הדבר הראשון שעלינו לטפל בו הוא ארכיטקטורה שתאפשר לנו להתרחב ככל שנוסיף תכונות. כך היא נראית:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-עכשיו הקמנו ארכיטקטורה שמבטיחה שנוכל להוסיף בקלות כלים חדשים בתיקייה tools. אפשר להוסיף תיקיות משנה למשאבים ופרומפטים על פי הצורך.
+כעת הקמנו ארכיטקטורה שמאפשרת להוסיף בקלות כלים חדשים לתיקיית tools. אפשר להמשיך לפי הדוגמה ולהוסיף תיקיות משנה עבור משאבים והנחיות.
 
 ### -2- יצירת כלי
 
-נראה איך ליצור כלי. קודם כל צריך ליצור אותו בתיקיית *tool* ככה:
+עכשיו נראה איך יוצרים כלי. תחילה צריך ליצור אותו בתיקיית המשנה *tool* שלו, כך:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # אמת קלט באמצעות מודל Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: הוסף Pydantic, כדי שנוכל ליצור AddInputModel ולאמת ארגומנטים
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-מה שנראה כאן זה איך מגדירים שם, תיאור וסכימת קלט באמצעות Pydantic ומטפל שיופעל כאשר קוראים לכלי. לבסוף, אנחנו חושפים את `tool_add` שהוא מילון המכיל את כל התכונות האלה.
+ה `add` מילון מכיל את השם, התיאור, סכמת הקלט והמטפל.
 
-יש גם את *schema.py* המשמש להגדרת סכימת הקלט שמשמשת את הכלי:
+יש גם את *schema.py* שמשמשת להגדרת סכמת הקלט שבה הכלי שלנו משתמש:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-בנוסף, צריכים למלא את *__init__.py* כדי לוודא שתיקיית tools מטופלת כמודול. בנוסף, צריך לחשוף את המודולים שבתוכה כך:
+צריך גם לאכלס את *__init__.py* כדי לוודא שתיקיית tools מטופלת כמודול. בנוסף, צריך לחשוף את המודולים שבתוכה, כך:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-אפשר להמשיך להוסיף לקובץ הזה ככל שמוסיפים כלים נוספים.
+אפשר להמשיך להוסיף לקובץ הזה ככל שנוסיף כלים.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-כאן אנו יוצרים מילון שמכיל תכונות:
+כאן אנחנו יוצרים מילון שמורכב מהמאפיינים הבאים:
 
 - name, זהו שם הכלי.
-- rawSchema, זוהי סכימת Zod, שתשמש לאימות בקשות נכנסות לקריאת הכלי.
-- inputSchema, סכימה זו תשמש על ידי המטפל.
-- callback, זה משמש לקריאת הכלי.
+- rawSchema, זוהי סכמת Zod שתשמש לאימות בקשות נכנסות לקריאה לכלי הזה.
+- inputSchema, סכמת JSON שמוצגת ללקוחות כשהם מבקשים לרשום את הכלים.
+- callback, משמשת להפעלת הכלי.
 
-יש גם את `Tool` שמשמש להמרת המילון הזה לסוג שמטפל שרת MCP יכול לקבל והוא נראה כך:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-ויש את *schema.ts* שבו מאחסנים את סכימות הקלט לכל כלי, נראה כך עם סכימה אחת בהווה אבל ככל שנוסיף כלים נוסיף עוד רשומות:
+ה `schema.ts` הקובץ מגדיר את סכמת הקלט:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-מצוין, נמשיך לטפל ברשימת הכלים שלנו בהמשך.
+ה `index.ts` הקובץ מאגד את הכלים עבור השרת:
 
-### -3- טיפול ברשימת כלים
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-הבא לטפל ברשימת הכלים שלנו, צריך להגדיר מטפל בקשות לכך. הנה מה שצריך להוסיף לקובץ השרת:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+מצוין, עכשיו נמשיך לטפל ברישום הכלים.
+
+### -3- טיפול ברישום כלים
+
+כעת, כדי לטפל ברישום הכלים, עלינו להגדיר מטפל בקשות לכך. זה מה שעלינו להוסיף לקובץ השרת:
 
 **Python**
 
 ```python
-# הקוד הושמט כדי לקצר
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-כאן אנחנו מוסיפים את הדקורטור `@server.list_tools` ואת הפונקציה המממשת `handle_list_tools`. בפונקציה זו צריך להחזיר רשימת כלים. שים לב שכל כלי צריך להכיל שם, תיאור ו-inputSchema.   
+כאן אנחנו מממשים את הפונקציה `handle_list_tools` ובהמשך מעבירים אותה לשרת בתור `on_list_tools=handle_list_tools`. בפונקציה הזו עלינו להפיק רשימה של כלים. שימו לב שלכל כלי צריכים להיות שם, תיאור וסכמת קלט (`input_schema` ב-Python, `inputSchema` בתעבורה). `convert_to_json` ממירה את מודל Pydantic לסכמת JSON, ראו את [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) למימוש שלה.   
 
 **TypeScript**
 
-כדי להגדיר את מטפל הבקשות לרישום הכלים, צריך לקרוא ל-`setRequestHandler` על השרת עם סכימה שמתאימה למה שאנחנו מנסים לעשות, במקרה זה `ListToolsRequestSchema`. 
+השתמשו ב `setRequestHandler` עם מחרוזת השיטה `"tools/list"` כדי להתקין את מטפל הרישום:
 
 ```typescript
-// אינדקס.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// שרת.ts
-// הקוד הושמט לקיצור
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // החזר את רשימת הכלים הרשומים
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-מצוין, פתרנו את החלק של רישום הכלים, נבחן כיצד ניתן לקרוא לכלים בהמשך.
+מצוין, עכשיו פתרנו את עניין רישום הכלים. בואו נראה איך נוכל לקרוא לכלים.
 
-### -4- טיפול בקריאת כלי
+### -4- טיפול בקריאה לכלי
 
-כדי לקרוא לכלי, צריך להגדיר מטפל בקשת נוסף, הפעם ממוקד בטיפול בבקשה שמציינת איזו תכונה לקרוא ואיזה פרמטרים.
+כדי לקרוא לכלי, עלינו להגדיר מטפל בקשות נוסף, הפעם כזה שמטפל בבקשה המציינת לאיזו תכונה לקרוא ועם אילו ארגומנטים.
 
 **Python**
 
-נשתמש בדקורטור `@server.call_tool` ונממש פונקציה בשם `handle_call_tool`. בתוך פונקציה זו צריך לנתח את שם הכלי, הפרמטרים ולהבטיח שהפרמטרים תקינים לכלי הנזקק. אפשר לאמת את הפרמטרים כאן או בפונקציה עצמה של הכלי.
+בואו נממש פונקציה כגון `handle_call_tool` ונעביר אותה לשרת בתור `on_call_tool=handle_call_tool`. בתוך הפונקציה הזו, עלינו לחלץ את שם הכלי ואת הארגומנט שלו ולוודא שהארגומנטים תקפים עבור הכלי הרלוונטי. אפשר לאמת את הארגומנטים בפונקציה הזו או בהמשך, בתוך הכלי עצמו.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # כלים הוא מילון שבו שמות הכלים הם המפתחות
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # הפעל את הכלי
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-הנה מה שקורה:
+כך זה עובד:
 
-- שם הכלי כבר קיים כפרמטר קלט `name` וזה נכון גם לפרמטרים במילון `arguments`.
+- שם הכלי והארגומנטים שלו מגיעים מפרמטרי הבקשה, `params.name` ו `params.arguments`.
 
-- הכלי נקרא עם `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. האימות של הפרמטרים מתבצע במאפיין `handler` שמצביע לפונקציה, אם זה נכשל ייזרק חריג.
+- הכלי נקרא באמצעות `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. אימות הארגומנטים מתבצע במאפיין `handler` שמצביע על פונקציה; אם האימות נכשל, תיזרק חריגה. 
 
-לכן, עכשיו יש לנו הבנה מלאה של רשימה וקריאת כלים באמצעות שרת ברמת נמוכה.
+וזהו, כעת יש לנו הבנה מלאה של רישום כלים וקריאה אליהם באמצעות שרת ברמה נמוכה.
 
-לראות את [הדוגמה המלאה](./code/README.md) כאן
+ראו את [הדוגמה המלאה](./code/README.md) כאן
 
-## משימה
+## מטלה
 
-הרחב את הקוד שקיבלת עם מספר כלים, משאבים ופרומפטים והרהר כיצד אתה מבחין שאתה רק צריך להוסיף קבצים בתיקיית tools ולא בשום מקום אחר. 
+הוסיפו כלי לתיקיית tools ולאינדקס שלה. עבור משאבים או הנחיות,
+הוסיפו גם את המטפלים והרישומים המתאימים.
 
-*לא ניתנה פתרון*
+השתמשו ב [הדוגמאות המלאות](./code/README.md) כנקודת התחלה.
 
 ## סיכום
 
-בפרק זה ראינו איך גישת שרת ברמת נמוכה עובדת ואיך זה יכול לעזור לנו ליצור ארכיטקטורה יפה שאפשר להמשיך לבנות עליה. דנו גם באימות והודגם לך איך לעבוד עם ספריות אימות ליצירת סכימות לאימות קלט.
+בפרק הזה ראינו כיצד פועלת גישת השרת ברמה נמוכה וכיצד היא יכולה לעזור לנו ליצור ארכיטקטורה נוחה שאפשר להמשיך לבנות עליה. דנו גם באימות, והוצגו בפניכם דרכים לעבוד עם ספריות אימות כדי ליצור סכמות לאימות קלט.
+
+## בדקו את הבנתכם
+
+מדוע יש לאמת ארגומנטים במטפל ברמה נמוכה? מתקשר יכול לשלוח קלט לא תקף;
+על המטפל לדחות אותו במקום להניח שהוא תואם לסכמה שפורסמה.
 
 ## מה הלאה
 
-- הלאה: [אימות פשוט](../11-simple-auth/README.md)
+חזרו אל [מסלול הלמידה](../README.md#your-learning-path) או עיינו ב
+[איסוף מידע של MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

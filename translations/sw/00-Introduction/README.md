@@ -1,333 +1,417 @@
-# Utangulizi wa Itifaki ya Muktadha wa Mfano (MCP): Kwa Nini Inajali kwa Maombi Yanayoweza Kupanuka ya AI
+# Utangulizi wa Itifaki ya Muktadha wa Modeli (MCP)
 
-[![Utangulizi wa Itifaki ya Muktadha wa Mfano](../../../translated_images/sw/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Video ya hiari: utangulizi wa Itifaki ya Muktadha wa Modeli](../../../translated_images/sw/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Bofya picha iliyo juu kutazama video ya somo hili)_
+Video ni ya hiari; somo hili lililoandikwa lina taarifa unazohitaji.
+Video ina manukuu ya kiotomatiki ya Kiingereza, lakini usahihi wake
+haujathibitishwa. Huenda ikaeleza marekebisho ya awali ya itifaki.
 
-Maombi ya AI yanayozalisha ni hatua kubwa mbele kwani mara nyingi huruhusu mtumiaji kuingiliana na programu kwa kutumia maagizo ya lugha ya asili. Hata hivyo, kadiri muda na rasilimali zinavyowekezewa katika programu hizo, unataka kuhakikisha unaweza kuunganisha kwa urahisi functionalities na rasilimali kwa njia ambayo ni rahisi kupanua, kwamba programu yako inaweza kushughulikia zaidi ya mfano mmoja unaotumika, na kushughulikia ugumu mbalimbali wa mfano. Kwa kifupi, kujenga programu za AI za Gen ni rahisi kuanza nazo, lakini zinapokua na kuwa ngumu zaidi, unahitaji kuanza kuainisha usanifu na huenda ukahitaji kutegemea kiwango cha kuhakikisha programu zako zinajengwa kwa njia thabiti. Hapa ndipo MCP inapoingia kupanga mambo na kutoa kiwango.
+Somo hili linahusu [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Huenda msaidizi wa AI akahitaji kutafuta hati au kukokotoa matokeo kabla ya
+kujibu. Programu yake inaunganishaje na vipengele hivi bila
+kujenga muunganisho tofauti kwa kila kimoja? MCP hutoa njia ya pamoja kwa
+programu kuwasiliana na programu zinazotoa vipengele hivyo.
 
-## **🔍 Itifaki ya Muktadha wa Mfano (MCP) ni Nini?**
+**Muda unaokadiriwa:** dakika 20–40 za dhana, bila kujumuisha usanidi. Hakuna
+usakinishaji, akaunti, ufunguo wa API, au uzoefu wa upangaji programu unaohitajika ili kusoma
+somo hili au kukamilisha zoezi lake la kufikiri. Kuwa na ufahamu wa msaidizi wa AI
+kunasaidia lakini si lazima. Mazoezi ya hiari ya ndani mwishoni huchukua
+dakika 45–90 za ziada, bila kujumuisha upakuaji wa vifurushi.
 
-**Itifaki ya Muktadha wa Mfano (MCP)** ni **mwangala wa wazi, uliopangwa** unaoruhusu Mifano Mikubwa ya Lugha (LLMs) kuingiliana kwa urahisi na zana za nje, API, na vyanzo vya data. Inatoa usanifu thabiti wa kuboresha utendaji wa mfano wa AI zaidi ya data zao za mafunzo, kuruhusu mifumo ya AI kuwa smart, inayoweza kupanuka, na yenye majibu ya haraka.
+## Malengo ya kujifunza
 
----
+Baada ya somo hili, utaweza:
 
-## **🎯 Kwa Nini Kuwepo kwa Viwango Katika AI ni Muhimu**
+- Kueleza MCP inaunganisha nini na kwa nini itifaki ya pamoja husaidia.
+- Kutambua mwenyeji, mteja, seva na modeli katika mwingiliano rahisi.
+- Kutofautisha zana, rasilimali na vidokezo.
+- Kueleza mahali ruhusa na idhini ya mtumiaji vinapohusika katika ombi la zana.
 
-Kadiri maombi ya AI yanazalisha yanavyokuwa magumu zaidi, ni muhimu kuzingatia viwango vinavyohakikisha **upanuku, upanuzi, uendelezaji kwa urahisi,** na **kuepuka kutoeleweka na muuzaji mmoja.** MCP inashughulikia mahitaji haya kwa:
+## Itifaki ya Muktadha wa Modeli ni nini?
 
-- Kuunganisha ushirikiano kati ya mfano na zana
-- Kupunguza suluhisho dhaifu za kipekee
-- Kuruhusu mifano mingi kutoka kwa wauzaji tofauti kuishi pamoja ndani ya mfumo mmoja
-
-**Kumbuka:** Ingawa MCP inajitangaza kama kiwango wazi, hakuna mipango ya kuifanya MCP kuwa kiwango rasmi kupitia taasisi zozote za viwango zilizopo kama IEEE, IETF, W3C, ISO, au taasisi nyingine yoyote ya viwango.
-
----
-
-## **📚 Malengo ya Kujifunza**
-
-Mwishoni mwa makala hii, utaweza:
-
-- Eleza **Itifaki ya Muktadha wa Mfano (MCP)** na matumizi yake
-- Elewa jinsi MCP inavyopanga mawasiliano kati ya mfano na zana
-- Tambua vipengele vikuu vya usanifu wa MCP
-- Chunguza matumizi halisi ya MCP katika muktadha wa biashara na maendeleo
-
----
-
-## **💡 Kwa Nini Itifaki ya Muktadha wa Mfano (MCP) ni Mabadiliko Makubwa**
-
-### **🔗 MCP Inatatua Tatizo la Ugawanyiko katika Mwingiliano wa AI**
-
-Kabla ya MCP, kuunganisha mifano na zana ilihitaji:
-
-- Msimbo wa kipekee kwa kila zana-mfano
-- API zisizo za viwango kwa kila muuzaji
-- Kuharibika mara kwa mara kwa sababu ya masasisho
-- Ugumu wa kupanuka na zana zaidi
-
-### **✅ Faida za Kuweka Viwango vya MCP**
-
-| **Faida**               | **Maelezo**                                                                  |
-|------------------------|------------------------------------------------------------------------------|
-| Usalishaji             | LLMs hufanya kazi kwa urahisi na zana kutoka kwa wauzaji tofauti              |
-| Uhalisia               | Tabia sawa katika majukwaa na zana                                            |
-| Tumia Tena             | Zana zilizojengwa mara moja zinaweza kutumika katika miradi na mifumo         |
-| Harakisha Maendeleo    | Punguza muda wa maendeleo kwa kutumia kiolesura cha viwango vya plug-and-play  |
+Itifaki ya **Muktadha wa Modeli (MCP)** ni **itifaki huria** ambayo kupitia hiyo programu za AI
+huunganisha programu na data na shughuli. A **itifaki** ni seti ya kanuni
+za kubadilishana ujumbe. A **modeli kubwa ya lugha (LLM)** ni modeli iliyofunzwa
+kuelewa na kuzalisha lugha. A **zana** ni shughuli ambayo programu
+inaweza kuomba, kama utafutaji au hesabu. MCP **seva** ni programu
+inayotoa zana au data. MCP **mteja** ni sehemu ya programu ambayo
+hutuma maombi kwa seva. Kiolesura cha programu tumizi (API) ni
+njia ya programu kuomba utendaji wa kipengele kingine. LLM inaweza
+kupendekeza hatua, lakini programu huamua kama itaichukua na matokeo gani
+ya kushiriki na modeli.
 
 ---
 
-## **🧱 Muhtasari wa Usanifu wa Juu wa MCP**
+## Kwa nini itifaki ya pamoja ni muhimu
 
-MCP inafuata **mfano wa mteja-mtoaji**, ambapo:
+Kadiri programu za AI zinavyokua, itifaki ya pamoja inaweza kurahisisha
+kujenga, kubadilisha na kutumia tena miunganisho. MCP husaidia kwa:
 
-- **MCP Hosts** huendesha mifano ya AI
-- **MCP Clients** huanzisha maombi
-- **MCP Servers** hutoa muktadha, zana, na uwezo
+- Kutoa kiolesura cha pamoja kati ya wateja na seva za programu
+- Kupunguza suluhisho dhaifu za kipekee zilizoundwa kwa matumizi moja
+- Kuwezesha seva zinazooana kutumiwa tena katika programu tofauti za mwenyeji
 
-### **Vipengele Muhimu:**
+Fuata
+[hazina rasmi ya MCP](https://github.com/modelcontextprotocol/modelcontextprotocol)
+kwa mabadiliko ya itifaki na usimamizi. Kuwa itifaki huria hakuhakikishi
+kwamba kila utekelezaji unaunga mkono marekebisho au vipengele vya hiari vilevile.
 
-- **Rasilimali** – Data ya kawaida au ya mabadiliko kwa mifano  
-- **Maagizo** – Mifumbo ya awali ya michakato ya uzalishaji uliyoongozwa  
-- **Zana** – Kazi zinazotekelezwa kama utafutaji, hesabu  
-- **Kuchagua Sampuli** – Tabia ya wakala kupitia mwingiliano mfululizo (haitatumiki tena katika
-    MCP `2026-07-28`; utekelezaji mpya unapaswa kuunganishwa moja kwa moja na mtoa huduma wa LLM)
+## Jinsi MCP inavyopunguza kazi za kurudia za kuunganisha
 
-- **Kuomba** – Maombi yanayotokana na seva kwa ajili ya maingilio ya mtumiaji
-- **Mizizi** – Mahali pa faili za taarifa muhimu kwa seva
-    (haitatumiki tena katika MCP `2026-07-28`; tumia vipengele vya zana, URI za rasilimali, au usanifu wa seva)
+Bila itifaki ya pamoja, programu inaweza kuhitaji muunganisho tofauti
+kwa kila zana au chanzo cha data. MCP hubadilisha sehemu ya kazi hiyo ya kurudia kwa
+ujumbe wa pamoja. Kila seva bado inahitaji muunganisho wake na huduma
+inayotoa, na uoanifu pamoja na matengenezo bado ni muhimu.
 
+### Faida za itifaki ya pamoja
 
-### **Usanifu wa Itifaki:**
-
-MCP hutumia usanifu wa tabaka mbili:
-- **Tabaka la Data**: Ujumbe wa JSON-RPC 2.0, metadata kwa kila ombi, ugunduzi, na vitu vya msingi vya itifaki
-
-- **Tabaka la Usafirishaji**: stdio kwa michakato ndogo za ndani na Streamable HTTP kwa seva za mbali. Streamable HTTP inaweza kutumia uundaji wa SSE kwa majibu ya mtiririko,
--     lakini usafirishaji wa zamani wa HTTP+SSE hautatumiwi tena.
-
+| Faida | Maelezo |
+| --- | --- |
+| Uoanifu | Njia ya pamoja ya programu tofauti kuwasiliana |
+| Uthabiti | Miundo ya ujumbe ya pamoja |
+| Utumiaji tena | Seva zinaweza kushirikiwa na wenyeji walio na ruhusa ya kuzitumia |
+| Kasi ya uendelezaji | Maktaba za pamoja hupunguza kazi za kurudia za kuunganisha |
 
 ---
 
-## Jinsi Seva za MCP Zinavyofanya Kazi
+## Muundo wa MCP
 
-Seva za MCP hufanya kazi kwa njia ifuatayo:
+MCP hufuata **muundo wa mteja na seva**, ambapo:
 
-- **Mtiririko wa OMBI**:
-    1. Ombi huanzishwa na mtumiaji wa mwisho au programu inayomtumikia.
-    2. **MCP Client** hutuma ombi kwa **MCP Host**, anayesimamia wakati wa kutekeleza Mfano wa AI.
-    3. **Mfano wa AI** hupokea ombi la mtumiaji na huenda ukaomba upatikanaji wa zana za nje au data kupitia simu moja au zaidi za zana.
-    4. **MCP Host**, si mfano moja kwa moja, hufanya mawasiliano na **Seva za MCP** zinazofaa kwa kutumia itifaki iliyo sanifu.
-- **Utendaji wa MCP Host**:
-    - **Katalogi ya Zana**: Huduandaa orodha ya zana zinazopatikana na uwezo wake.
-    - **Uthibitishaji**: Huthibitisha ruhusa za upatikanaji wa zana.
-    - **Mhusika wa Ombi**: Hushughulikia maombi yanayotoka kwa mfano.
-    - **Mtayarishaji wa Majibu**: Huunda matokeo ya zana katika muundo unaoeleweka na mfano.
-- **Utekelezaji wa Seva za MCP**:
-    - **MCP Host** hutuma simu za zana kwa moja au zaidi ya **Seva za MCP**, kila moja ikitoa kazi maalum (mfano, utafutaji, hesabu, maswali ya hifadhidata).
-    - **Seva za MCP** hufanya kazi zao na kurudisha matokeo kwa **MCP Host** kwa muundo thabiti.
-    - **MCP Host** huandaa na kuwasilisha matokeo haya kwa **Mfano wa AI**.
-- **Kumaliza Jibu**:
-    - **Mfano wa AI** huingiza matokeo ya zana katika jibu la mwisho.
-    - **MCP Host** hutuma jibu hili kwa **MCP Client**, ambayo hushikilia kwa mtumiaji wa mwisho au programu inayoitisha.
-    
+- **Mwenyeji wa MCP** ni programu, kama kihariri cha msimbo au msaidizi, zinazoratibu
+  ufikiaji wa modeli, mwingiliano wa mtumiaji na ruhusa. Mwenyeji anaweza kutumia modeli
+  ya ndani au mtoa huduma wa modeli wa mbali.
+- **Wateja wa MCP** ni vipengele vya itifaki ndani ya mwenyeji vinavyotuma maombi kwa
+  seva za MCP.
+- **Seva za MCP** hutoa zana, rasilimali, vidokezo na vipengele vingine vya itifaki.
+
+### Seva inaweza kutoa nini
+
+- **Rasilimali** – Data ambayo mteja anaweza kusoma, kama hati.
+- **Vidokezo** – Violezo vya ujumbe vinavyoweza kutumiwa tena na kusaidia watumiaji au programu
+  kuongoza modeli.
+- **Zana** – Shughuli ambazo mteja anaweza kuomba, kama utafutaji au hesabu.
+
+Maelezo ya hiari ya itifaki yafuatayo hayahitajiki kwa zoezi:
+
+- **Ingizo la ziada** – Ikiwa seva inahitaji maelezo zaidi ili kukamilisha
+  shughuli, inaweza kuiomba mwenyeji atafute maelezo hayo. Mwenyeji anaweza kumuuliza
+  mtumiaji, kuangalia kanuni zake na kutuma ombi jipya lenye jibu lililoidhinishwa.
+- **Sampling** – Kipengele cha zamani kilichoruhusu seva kumwomba mwenyeji atumie
+  modeli yake. Sampling imeacha kutumika (haipendekezwi tena kwa utekelezaji mpya
+  wa MCP) katika `2026-07-28`. Seva mpya hazipaswi kutumia Sampling.
+  Seva inayohitaji modeli inaweza kutumia muunganisho tofauti ulioidhinishwa kwa
+  huduma inayotoa modeli. MCP haiendeshi modeli.
+- **Roots** – Kipengele cha zamani cha kushiriki maeneo ya mfumo wa faili na seva.
+  Roots imeacha kutumika (haipendekezwi tena kwa utekelezaji mpya) wa MCP
+  `2026-07-28`. Badala yake, tumia ingizo za zana, vitambulishi vya rasilimali au usanidi wa seva
+  unaoaminika.
+
+### Jinsi ujumbe unavyosafiri
+
+MCP hufafanua ujumbe na jinsi unavyosafiri:
+
+- **Ujumbe**: MCP hutumia JSON-RPC 2.0, njia ya kawaida ya programu kutuma
+  maombi na majibu.
+- **Usafirishaji**: Ingizo na matokeo ya kawaida (stdio) huruhusu mwenyeji kuwasiliana
+  na programu ya ndani. HTTP Inayoweza Kutiririshwa huunganisha na seva kupitia HTTP;
+  seva inaweza kufanya kazi kwenye kompyuta hiyo hiyo au nyingine. Inaweza kutumia
+  matukio yanayotumwa na seva (SSE) kutuma jibu kwa sehemu kadiri yanavyokuwa tayari. Usafirishaji wa zamani wa HTTP+SSE
+  umeacha kutumika (haupendekezwi tena kwa utekelezaji mpya).
+
+Bado huhitaji kukariri maelezo ya ujumbe. Katika MCP `2026-07-28`, kila
+ombi hujumuisha maelezo ya itifaki na mteja kwenye metadata (ya ziada
+taarifa zilizoambatishwa kwenye ombi). Seva inaweza kumwambia mteja vipengele
+inavyounga mkono. Ikiwa matoleo yao ya itifaki hayalingani, seva
+hurejesha hitilafu. Programu bado inawajibika kufuatilia hali yake yenyewe
+na kuamua nani anayeruhusiwa kutekeleza kila hatua.
+
+---
+
+## Jinsi ombi la MCP linavyofanya kazi
+
+Kwa mfano, msaidizi anaweza kutumia seva ya kikokotoo kujibu swali:
+
+1. Mtumiaji huuliza swali kwa mwenyeji. Mwenyeji hukagua vipengele ambavyo seva
+   inatoa na kuorodhesha zana zinazopatikana kupitia mteja wake wa MCP.
+2. Modeli hupokea muktadha unaoruhusiwa na maelezo ya zana, na inaweza kupendekeza
+   mwito wa zana.
+3. Mwenyeji hukagua kanuni zake kuhusu hatua zinazoruhusiwa, hupata idhini yoyote inayohitajika,
+   kisha hutuma mwito kupitia mteja. Seva hujitegemea kukagua
+   kama ombi linaruhusiwa.
+4. Seva hutekeleza shughuli na kurudisha matokeo kwa mwenyeji. Mwenyeji
+   anaweza kuyashiriki na modeli, kisha kumwonyesha mtumiaji jibu.
+
+Mchoro ufuatao pia unaonyesha seva ya pili ya hiari. Mwenyeji
+huwasiliana na modeli yake kando na wateja wake wa MCP.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[Mteja/Maombi ya MCP] -->|Inatuma Ombi| H[Mwenyeji wa MCP]
-    H -->|Inaita| A[Mfano wa AI]
-    A -->|Ombi la Kufungua Chombo| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Utafutaji Mtandaoni]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Chombo cha Kivunjaji Hesabu]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Chombo cha Kufikia Hifadhidata]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Chombo cha Mfumo wa Faili]
-    H -->|Inatuma Jibu| Client
-
-    subgraph "Vipengele vya Mwenyeji wa MCP"
-        H
-        G[Usajili wa Vyombo]
-        I[Uthibitishaji]
-        J[Mshughulikiaji wa Maombi]
-        K[Mzungumzaji wa Majibu]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Jinsi ya Kuunda Seva ya MCP (Kwa Mifano)
+**Maelezo ya maandishi:** Programu huwasiliana na modeli ya AI kando. Inatumia
+mteja mmoja wa MCP kuwasiliana na seva ya ndani ya kikokotoo na mteja mwingine wa MCP
+kuwasiliana na seva ya mbali ya utafutaji. Mtumiaji hutuma swali kwa programu
+na kupokea jibu lake.
 
-Seva za MCP zinakuwezesha kupanua uwezo wa LLM kwa kutoa data na utendaji.
+## Jenga seva baadaye
 
-Tayari kujaribu? Hapa kuna SDK za lugha na/au zana maalum na mifano ya kuunda seva rahisi za MCP katika lugha/stack tofauti:
+Seva za MCP huruhusu programu za AI kutumia zana na data zaidi.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Baada ya somo la dhana kuu, masomo ya kuanza yanakuongoza katika
+kujenga seva na mteja. Kifurushi cha uendelezaji wa programu (SDK) hutoa
+maktaba na mifano ya kufanya kazi na MCP:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK ya Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK ya TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK ya Java](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Matumizi Halisi ya MCP
+Somo la [seva ya kwanza](../03-GettingStarted/01-first-server/README.md) ndilo
+sehemu ya kuanzia ya vitendo baada ya dhana kuu. Utekelezaji wa
+[vitendo](../04-PracticalImplementation/README.md) ni
+marejeleo ya hiari ya baadaye. Fuata mwongozo wa usanidi na uoanifu wa kila somo; toleo la SDK pekee halihakikishi uoanifu wa itifaki.
+Fuata mwongozo wa usanidi na uoanifu wa kila somo; toleo la SDK pekee halihakikishi uoanifu wa itifaki.
 
-MCP inaruhusu aina nyingi za maombi kwa kupanua uwezo wa AI:
+## Mifano ya matumizi ya MCP
 
-| **Maombi**             | **Maelezo**                                                                 |
-|-----------------------|-----------------------------------------------------------------------------|
-| Muunganiko wa Data wa Biashara | Unganisha LLM na bidhaa za data, CRM, au zana za ndani                       |
-| Mifumo ya AI ya Wakala | Ruhusu mawakala huru kwa upatikanaji wa zana na michakato ya kufanya maamuzi |
-| Maombi ya Mchanganyiko   | Changanya zana za maandishi, picha, na sauti ndani ya programu moja ya AI    |
-| Muunganisho wa Data wa Wakati Halisi | Leta data ya moja kwa moja ndani ya mwingiliano wa AI kwa matokeo sahihi zaidi |
+MCP huruhusu programu za AI kutumia zana na data mbalimbali:
 
+| Programu | Maelezo |
+| --- | --- |
+| Taarifa za biashara | Tafuta taarifa katika mifumo ya biashara iliyoidhinishwa |
+| Kazi za hatua nyingi | Unganisha zana zinazoruhusiwa ili kukamilisha kazi |
+| Programu za maandishi, picha na sauti | Fanya kazi na aina za maudhui zinazotumika |
+| Data ya sasa | Pata taarifa za hivi karibuni kutoka chanzo cha data |
 
-### 🧠 MCP = Kiwango cha Ulimwenguni kwa Mwingiliano wa AI
+### Kiolesura cha pamoja, si API ya modeli
 
-Itifaki ya Muktadha wa Mfano (MCP) hufanya kama kiwango cha ulimwengu kwa mwingiliano wa AI, kama vile USB-C ilivyoweka kiwango cha muunganisho wa vifaa kimwili. Katika ulimwengu wa AI, MCP hutoa kiolesura thabiti, kuruhusu mifano (wateja) kuungana kwa urahisi na zana za nje na watoa data (seva). Hii inahakikisha hakuna haja ya itifaki mbalimbali za kipekee kwa kila API au chanzo cha data.
+Mlinganisho wa USB-C ni muhimu kwa kuelewa kiolesura cha pamoja, lakini una
+mipaka yake. MCP husawazisha mawasiliano kati ya wateja na seva za programu,
+si jinsi modeli ya lugha inavyounda jibu au jinsi kila huduma inavyofanya kazi. Seva
+bado inahitaji msimbo wa kuunganisha na chanzo chake cha data, na mwenyeji bado anahitaji
+kuunganisha na modeli ya lugha, kukagua ruhusa zake na kutumia toleo lilelile la MCP
+kama seva zake.
 
-Chini ya MCP, zana inayoungwa mkono na MCP (inayojulikana kama seva ya MCP) huifuata kiwango kimoja. Seva hizi zinaweza kuorodhesha zana au vitendo vinavyotolewa na kuvitekeleza wakati wakala wa AI anapoomba. Majukwaa ya wakala wa AI yanayounga mkono MCP yana uwezo wa kugundua zana zinazopatikana kutoka kwa seva na kuzitumia kupitia itifaki hii ya kiwango.
+Seva inaweza kutoa zana nyingi. Kila zana ina jina, maelezo na
+skima ya ingizo (maelezo ya taarifa inayotarajia). Mteja
+anayeoana anaweza kuorodhesha zana na kuomba seva iendeshe mojawapo. Zana ni shughuli moja
+inayotolewa na seva, si jina jingine la seva.
 
-### 💡 Inarahisisha upatikanaji wa maarifa
+### Ufikiaji wa taarifa
 
-Zaidi ya kutoa zana, MCP pia inarahisisha upatikanaji wa maarifa. Inaruhusu maombi kutoa muktadha kwa mifano mikubwa ya lugha (LLMs) kwa kuziunganisha na vyanzo mbalimbali vya data. Kwa mfano, seva ya MCP inaweza kuwakilisha hazina ya nyaraka ya kampuni, kuruhusu mawakala kupata taarifa muhimu wanaporuhusiwa. Seva nyingine inaweza kushughulikia vitendo maalum kama kutuma barua pepe au kusasisha rekodi. Kwa mtazamo wa wakala, hizi ni zana anazotumia—baadhi ya zana hurudisha data (muktadha wa maarifa), wakati zingine hufanya vitendo. MCP inasimamia vyote kwa ufanisi.
+Seva pia inaweza kuweka taarifa kupatikana kwa programu. Kwa mfano,
+seva inaweza kuruhusu programu kutafuta hati katika maktaba ya kampuni. Seva nyingine
+inaweza kutoa zana za kutuma barua pepe au kusasisha rekodi. Mteja anaweza kusoma
+hati kama rasilimali au kuomba seva iendeshe zana ya utafutaji; rasilimali na
+zana ni vipengele tofauti.
 
-Wakala anayejumuika na seva ya MCP hujifunza kiotomati uwezo wa seva na data inayopatikana kwa muundo wa kiwango. Uwekaji viwango huu unaruhusu zana kupatikana kihudumu. Kwa mfano, kuongeza seva mpya ya MCP katika mfumo wa wakala hufanya kazi zake ziweze kutumika mara moja bila hitaji la kubadilisha maelekezo ya wakala.
+Baada ya seva kusanidiwa na kuidhinishwa kutumika, mwenyeji anaweza kujua vipengele
+inavyotoa na kuorodhesha zana au rasilimali zinazoruhusiwa kwa kutumia muundo
+wa kawaida. Usanidi, maelezo ya kuingia, idhini ya mtumiaji au modeli inayotumika
+huenda bado zikahitajika. Maelezo na maudhui yanayorejeshwa ni data isiyoaminika, si
+ruhusa ya kubatilisha kanuni za mwenyeji.
 
-Muunganiko huu uliorahisishwa unaendana na mtiririko unaoonyeshwa kwenye mchoro ufuatao, ambapo seva hutoa zana na maarifa, kuhakikisha ushirikiano laini kati ya mifumo.
+Mchoro ufuatao unaonyesha programu ikitumia seva mbili kwa taarifa na
+shughuli tofauti.
 
-### 👉 Mfano: Suluhisho la Wakala Linaloweza Kupanuka
+### Mfano: programu yenye seva mbili
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Ombi| LLM
-    LLM -->|Jibu| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Kiunganishi wa ulimwengu| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Seva A
-        KnowledgeA[Maarifa]
-        ToolsA[Zana]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Seva B
-        KnowledgeB[Maarifa]
-        ToolsB[Zana]
-    end
-```
-Kiwango cha Muunganisho wa Ulimwengu huruhusu seva za MCP kuwasiliana na kushirikiana uwezo wao, kuruhusu ServerA kuazimia majukumu kwa ServerB au kupata zana zake na maarifa. Hii huwafedhesha zana na data kati ya seva, kuunga mkono usanifu wa wakala wa modulai na unaoweza kupanuka. Kwa sababu MCP huweka viwango vya mlango wa zana, mawakala wanaweza kugundua na kuongoza maombi kati ya seva bila integrasiyo ngumu.
-
-
-Ushirikiano wa zana na maarifa: Zana na data zinaweza kupatikana kati ya seva, kuruhusu usanifu zaidi unaoweza kupanuka na modulai wa wakala.
-
-### 🔄 Senario za Juu za MCP zenye Uunganisho wa LLM Upande wa Mteja
-
-Zaidi ya usanifu wa msingi wa MCP, kuna senario za juu ambapo wateja na seva zote zina LLM, kuruhusu mwingiliano zaidi wa kisasa. Katika mchoro ufuatao, **App ya Mteja** inaweza kuwa IDE yenye zana kadhaa za MCP zinazopatikana kwa mtumiaji kwa kutumia LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Mtumiaji
-    participant ClientApp as 🖥️ Programu ya Mteja
-    participant ClientLLM as 🧠 LLM ya Mteja
-    participant Server1 as 🔧 Seva ya MCP 1
-    participant Server2 as 📚 Seva ya MCP 2
-    participant ServerLLM as 🤖 LLM ya Seva
-    
-    %% Awamu ya Ugunduzi
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: AWAMU YA UGUNDUZI WA ZANA
-        ClientApp->>+Server1: Omba zana/rasilimali zinazopatikana
-        Server1-->>-ClientApp: Rudisha orodha ya zana (JSON)
-        ClientApp->>+Server2: Omba zana/rasilimali zinazopatikana
-        Server2-->>-ClientApp: Rudisha orodha ya zana (JSON)
-        Note right of ClientApp: Hifadhi katalogi ya zana iliyojumuishwa<br/>mahali hapa
-    end
-    
-    %% Mwingiliano wa Mtumiaji
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: AWAMU YA MWINGILIANO WA MTUMIAJI
-        User->>+ClientApp: Ingiza maelekezo kwa lugha asilia
-        ClientApp->>+ClientLLM: Tuma maelekezo + katalogi ya zana
-        ClientLLM->>-ClientLLM: Changanua maelekezo & chagua zana
-    end
-    
-    %% Tukio A: Kupiga Simu ya Zana Moja kwa Moja
-    alt Kupiga Simu ya Zana Moja kwa Moja
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: TUKIO A: KUPIGA SIMU YA ZANA MOJA KWA MOJA
-            ClientLLM->>+ClientApp: Omba utekelezaji wa zana
-            ClientApp->>+Server1: Tekeleza zana mahususi
-            Server1-->>-ClientApp: Rudisha matokeo
-            ClientApp->>+ClientLLM: Chakata matokeo
-            ClientLLM-->>-ClientApp: Tengeneza jibu
-            ClientApp-->>-User: Onyesha jibu la mwisho
-        end
-    
-    %% Tukio B: Mkataba wa Sifa (mtindo wa VS Code)
-    else Mkataba wa Sifa (mtindo wa VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: TUKIO B: MKATABA WA SIFA
-            ClientLLM->>+ClientApp: Tambua uwezo unaohitajika
-            ClientApp->>+Server2: Tengeneza mkataba wa sifa/uwezo
-            Server2->>+ServerLLM: Omba muktadha zaidi
-            ServerLLM-->>-Server2: Toa muktadha
-            Server2-->>-ClientApp: Rudisha sifa zinazopatikana
-            ClientApp->>+Server2: Piga simu zana zilizo mkataba
-            Server2-->>-ClientApp: Rudisha matokeo
-            ClientApp->>+ClientLLM: Chakata matokeo
-            ClientLLM-->>-ClientApp: Tengeneza jibu
-            ClientApp-->>-User: Onyesha jibu la mwisho
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Faida za Kina za MCP
+**Maelezo ya maandishi:** Mtumiaji huuliza programu swali. Programu
+hutumia muunganisho wa modeli kwa modeli ya AI na wateja tofauti wa MCP kwa seva mbili.
+Kila seva inaweza kutoa taarifa na zana. Programu
+hudhibiti matokeo ya kushiriki na modeli.
 
-Hapa ni faida za vitendo za kutumia MCP:
+Mwenyeji huunganisha zana na data zinazoruhusiwa kutoka seva nyingi. MCP hai
+ziunganishi seva zenyewe kiotomatiki. Seva inaweza pia kutumia mteja wa MCP
+kuunganisha na seva nyingine, lakini hilo linahitaji usanidi wake,
+maelezo ya kuingia, ruhusa na ukaguzi wa usalama.
 
-- **Uchanga**: Mifano inaweza kupata taarifa za hivi punde zaidi kuliko data zao za mafunzo
-- **Upanuzi wa Uwezo**: Mifano inaweza kutumia zana maalum kwa kazi ambazo haikuandaliwa kwa ajili yake
-- **Kupunguza Hallucinations**: Vyanzo vya data vya nje hutoa msingi wa ukweli
-- **Faragha**: Data nyeti inaweza kubaki ndani ya mazingira salama badala ya kuwekwa ndani ya maagizo
+Kuunganisha seva hakuunganisha ruhusa zake. Ipe kila muunganisho ufikiaji unaohitaji tu.
+Usiwahi kupitisha tokeni ya ufikiaji ya huduma moja (kitambulisho kinachothibitisha
+ufikiaji) kwa huduma nyingine.
 
-## 📌 Muhimu wa Kuzingatia
+### Hiari: ingizo la ziada wakati wa mwito wa zana
 
-Haya ni mambo muhimu ya kuzingatia kuhusu MCP:
+Mfano huu wa hiari unapanua kipengele cha ingizo la ziada kilichoelezwa hapo juu. Ikiwa
+seva haiwezi kukamilisha shughuli bila maelezo zaidi, humwomba mwenyeji
+maelezo hayo. Mwenyeji huamua kama atamuuliza mtumiaji na kama jibu
+inaruhusiwa. Kisha mwenyeji hutuma ombi jipya kwa seva. Seva hurudisha
+matokeo kwa mwenyeji, ambaye huamua taarifa gani ya kushiriki na modeli.
 
-- **MCP** huainisha jinsi mifano ya AI inavyowasiliana na zana na data
-- Hukuza **upanuku, uhalisia, na usalamu**
-- MCP husaidia **kupunguza muda wa maendeleo, kuboresha uaminifu, na kupanua uwezo wa mfano**
-- Usanifu wa mteja-mtoaji **huruhusu maombi ya AI kuwa ya kubadilika na yanayopanuka**
+## Faida na mipaka ya vitendo
 
-## 🧠 Mazoezi
+MCP inaweza kusaidia programu:
 
-Fikiria kuhusu AI programu unayopenda kuijenga.
+- **Kupata taarifa za sasa**: Modeli zinaweza kutumia taarifa kutoka chanzo kilicho nje ya
+  data yake ya mafunzo.
+- **Kutumia shughuli maalumu**: Modeli zinaweza kuomba zana zifanye kazi ambazo haziwezi
+  kuzifanya zenyewe.
+- **Kutumia muktadha wa ziada**: Taarifa zilizopatikana zinaweza kusaidia kujibu swali,
+  lakini zinaweza kuwa pungufu, zisizo sahihi au hasidi, na zinahitaji kukaguliwa.
+- **Kudhibiti data inayoshirikiwa**: Mwenyeji anaweza kuzuia data inayofika kwenye modeli.
+  MCP pekee haihakikishi faragha wala kuzuia data nyeti kuingia kwenye
+  vidokezo, kumbukumbu au matokeo ya zana
 
-- Ni zana gani za nje au data zinaweza kuongeza uwezo wake?
-- Je, MCP inaweza kufanya ujumuishaji kuwa rahisi na wa kuaminika zaidi?
+## Hiari ya vitendo: endesha seva ya ndani ya kikokotoo
 
-## Rasilimali Zaidi
+Zoezi la kufikiri hapa chini halihitaji programu yoyote. Ikiwa ungependa kuona mteja wa MCP
+akiwasiliana na seva halisi, endesha jaribio la kikokotoo cha Python kwenye hazina.
+Jaribio huanzisha seva kama mchakato wa ndani, hukagua uungaji mkono wake wa itifaki,
+na kuita zana zake za kikokotoo kupitia ingizo na matokeo ya kawaida
+(stdio). Haliiti huduma ya wingu wala kuhitaji ufunguo wa API. Msimbo chanzo wa seva
+na majaribio yake viko katika
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
 
-- [Hazina ya MCP GitHub](https://github.com/modelcontextprotocol)
+**Mahitaji:** Nakala ya ndani ya hazina hii, CPython 3.13.17 na
+muunganisho wa intaneti wa kupakua vifurushi. Pakua na utoe hazina,
+au tumia nakala iliyopo. Katika amri hizi, mzizi wa hazina ni
+folda iliyo na `03-GettingStarted`; anza hapo. Mfano huu umeweka SDK ya Python ya
+MCP kwenye toleo la 2.3.0. Amri hizi huunda mazingira pepe ndani ya
+folda ya mfano, kwa hiyo vifurushi havisakinishwi kwenye Python ya mfumo wako. Huhitaji
+kuwasha mazingira au kuanzisha seva mwenyewe.
 
+1. Nenda kwenye folda ya mfano na uhakikishe Python imesakinishwa. Amri ya toleo
+   inapaswa kuonyesha `Python 3.13.17`.
+2. Unda mazingira yaliyotengwa, sakinisha mfano na vitegemezi vya majaribio,
+   kisha endesha jaribio.
 
-## Nini Kifuatao
+**PowerShell (Windows):**
 
-Inayofuata: [Sura 1: Dhana Muhimu](../01-CoreConcepts/README.md)
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS na Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Matokeo yanayotarajiwa:** Pytest huripoti `1 passed`. Jaribio huthibitisha kwamba
+mteja hugundua uungaji mkono wa seva kwa MCP `2026-07-28`, kisha huita
+zana za kikokotoo ili kuthibitisha kuwa kujumlisha, kutoa, kuzidisha, na
+kugawanya kunatoa matokeo yanayotarajiwa na kugawanya kwa sifuri kunatoa hitilafu.
+
+**Utatuzi wa matatizo:** Ikiwa Python itaonyesha toleo tofauti, sakinisha CPython
+3.13.17 na utumie mkalimani huyo kuunda mazingira. Ukiona
+`ModuleNotFoundError` kwa `mcp` au `pytest`, endesha tena `pip install` amri
+iliyo hapo juu kisha endesha jaribio kwa kutumia kitekelezaji cha Python cha mazingira yale yale ya mtandaoni
+ya Python. Ikiwa folda ya sampuli haipatikani, rudi kwenye mzizi wa hazina
+kisha ujaribu tena. Jaribio lililoshindwa linajumuisha dai au hitilafu ya seva inayohitaji
+kushughulikiwa; usilichukulie kama matokeo yaliyofaulu.
+
+## Zoezi: fuatilia ombi
+
+Hakuna programu wala akaunti inayohitajika kwa zoezi hili. Wazia ukiomba msaidizi
+ahesabu `12 + 8`. Mfumo unaomwandalia una ufikiaji wa seva ya MCP ya kikokotoo.
+
+1. Tambua mfumo mwenyeji, mteja, seva na modeli katika hali hii.
+2. Fuatilia ombi kuanzia swali la mtumiaji hadi jibu. Nani huamua
+   iwapo hesabu iliyopendekezwa itatekelezwa?
+3. Ikiwa seva pia inatoa zana inayofuta faili, je, pendekezo la modeli pekee
+   linapaswa kuidhinisha kitendo hicho?
+
+### Jipime uelewa wako
+
+1. Programu ya msaidizi ndiyo **mfumo mwenyeji**. Mteja wake wa MCP **hutuma** maombi kwa kikokotoo
+   seva **ya MCP**. Modeli ya lugha **huchambua** swali na inaweza kupendekeza
+   hesabu.
+2. Mfumo mwenyeji huipa modeli maelezo ya zana zinazoruhusiwa. Ikiwa modeli
+   itapendekeza hesabu, mfumo mwenyeji hukagua sera na idhini yoyote inayohitajika,
+   kisha mteja wake hutuma ombi kwa seva. Seva hurejesha `20`;
+   matokeo ambayo mfumo mwenyeji unaweza kumpa modeli na kuonyesha jibu. Hakuna seva
+   iliyotekelezwa katika zoezi hili la kufikirika.
+3. Hapana. Mfumo mwenyeji lazima utekeleze sera yake na upate idhini yoyote inayohitajika;
+   seva nayo hutekeleza udhibiti wa ufikiaji kivyake. Chukulia matokeo ya zana kuwa
+   data zisizoaminika, wala si maagizo ya kukwepa ukaguzi huo.
+
+Ikiwa ulichanganya mteja na seva, pitia tena [usanifu wa MCP](#mcp-architecture)
+na usome maelezo mbadala ya maandishi baada ya mchoro wake. Ikiwa huna uhakika kuhusu
+idhini, pitia [Jinsi ombi la MCP linavyofanya kazi](#how-an-mcp-request-works).
+
+## Mambo muhimu ya kukumbuka
+
+Yafuatayo ni mambo muhimu ya kukumbuka kuhusu matumizi ya MCP:
+
+- **MCP** huweka kiwango cha jinsi wateja wa programu wanavyowasiliana na seva zinazotoa
+  zana na data; uunganishaji wa modeli ni jambo tofauti
+- Hurahisisha **kuongeza zana na data** kwenye programu
+- Hutumia **ujumbe thabiti** kwa mawasiliano
+- Huwezesha programu **kutumia tena seva zinazooana** kwa kazi zaidi
+
+## Rasilimali za ziada
+
+- [Hazina ya MCP kwenye GitHub](https://github.com/modelcontextprotocol)
+
+## Endelea na safari
+
+Iliyotangulia: [Muhtasari wa mtaala](../README.md) · Inayofuata:
+[Dhana kuu](../01-CoreConcepts/README.md)
 
 ---
 

@@ -1,69 +1,100 @@
-# Weather MCP Server
+# வானிலை MCP சேவையகம்
 
-Python இல் உருவாக்கப்பட்ட இது வானிலை கருவிகள் மற்றும் மாக்கு பதில்களுடன் செயல்படும் ஒரு மாதிரி MCP Server ஆகும். இது உங்கள் சொந்த MCP Server க்கான ஒரு அடித்தளமாக பயன்படுத்தக்கூடியது. இதன் உள்ளடக்கங்கள் பின்வருமாறு:
+வகைப்படுத்தப்பட்ட கருவிகள், வளங்கள் மற்றும் அறிவுறுத்தல்களை அறிந்துகொள்ளுங்கள்.
+இந்தப் பாடம் இலக்காகக் கொள்வது [MCP விவரக்குறிப்பு 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython-ஐப் பயன்படுத்தவும் **3.13.17**, MCP SDK **2.3.0**, விருப்ப debugpy **1.8.22**,
+மற்றும் விருப்ப Inspector **2.18.0**. வானிலைத் தரவு ஒரு நிலையான சோதனைத் தரவுத் தொகுப்பாகும்,
+நேரடி முன்னறிவிப்பு அல்ல; வெளிப்புற வானிலை கணக்கு எதுவும் தேவையில்லை.
 
-- **Weather Tool**: கொடுக்கப்பட்ட இடத்தின் அடிப்படையில் மாக்கு வானிலை தகவலை வழங்கும் கருவி.
-- **Agent Builder உடன் இணைக்கவும்**: MCP சர்வரை Agent Builder உடன் இணைத்து சோதனை மற்றும் பிழைத்திருத்தத்திற்கான வசதி.
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) மூலம் பிழைத்திருத்தம்**: MCP Inspector ஐ பயன்படுத்தி MCP Server ஐ பிழைத்திருத்தும் வசதி.
+இது இயங்கக்கூடிய துணைப் பாடமாகும் [ஆய்வகம் 3](../../README.md). ஒரு கருவி செயல்படுத்துவது
+வானிலைத் தேடலை; ஒரு வளம் சோதனைத் தரவுத் தொகுப்பை விளக்குகிறது; மேலும் ஓர் அறிவுறுத்தல் மாதிரிக்கு
+மீண்டும் பயன்படுத்தக்கூடிய கோரிக்கையை வழங்குகிறது.
 
-## Weather MCP Server வார்ப்புருவுடன் ஆரம்பிக்கவும்
+## நிறுவி இயக்குதல்
 
-> **முன்பாக தேவைப்படும் பொருட்கள்**
->
-> உங்கள் உள்ளூர்முறை டெவ் கணினியில் MCP Server இயக்கு, உங்களுக்கு தேவையானவை:
->
-> - [Python](https://www.python.org/)
-> - (*விருப்பம் - uv பயன்படுத்த விரும்பினால்*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+இந்தக் கோப்பகத்திலிருந்து PowerShell-இல்:
 
-## சூழலை தயார் செய்வது
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-இந்த திட்டத்திற்கான சூழலை அமைக்க இரண்டு முறைகள் உள்ளன. உங்கள் விருப்பத்தின் படி எதையாவது தேர்வு செய்யலாம்.
+சேவையகத்தை இயங்கவிடவும். அதன் முனைப்புள்ளி `http://127.0.0.1:3001/mcp`.
+அதற்குப் பதிலாக stdio-ஐப் பயன்படுத்த, இதை இயக்கவும் `& $python .\src\__init__.py stdio` ஒரு MCP
+கிளையன்ட் வழியாக; stdout நெறிமுறைச் செய்திகளுக்கு மட்டுமே ஒதுக்கப்பட்டுள்ளது. முடித்ததும் HTTP சேவையகத்தை
+Ctrl+C மூலம் நிறுத்தவும்.
 
-> குறிப்பு: வைர்ச்சுவல் சூழலை உருவாக்கிய பின்னர் VSCode அல்லது டெர்மினலை மீண்டும் தொடக்கி, வைர்ச்சுவல் சூழலின் பைதான் பயன்படுத்தப்படுவதை உறுதிப்படுத்தவும்.
+uv-க்காக, அமைக்கவும் `UV_PROJECT_ENVIRONMENT` இது போன்ற குறுகிய, தனிப்பட்ட பாதைக்கு
+`$env:TEMP\mcp10-weather-uv`. சமர்ப்பிக்கப்பட்ட இடைநிலைத் தீர்மானத்தைப் பயன்படுத்த, இயக்கவும்
+`uv sync --frozen --extra dev
+--python 3.13.17`, பின்னர் `uv run --frozen python src/__init__.py http`.
+பார்க்கவும் [தொகுதியின் அமைப்பு மற்றும் தளக் குறிப்புகள்](../../../README.md#install-and-test-the-complete-module).
 
-| முறை | படிகள் |
-| -------- | ----- |
-| `uv` பயன்படுத்தி | 1. வைர்ச்சுவல் சூழல் உருவாக்கவும்: `uv venv` <br>2. VSCode இல் "***Python: Select Interpreter***" கமாண்ட் ஓட்டவும், உருவாக்கிய வைர்ச்சுவல் சூழலின் பைதானை தேர்ந்தெடுக்கவும் <br>3. சார்புகள் மற்றும் டெவ் சார்புகள் நிறுவ: `uv pip install -r pyproject.toml --extra dev` |
-| `pip` பயன்படுத்தி | 1. வைர்ச்சுவல் சூழல் உருவாக்கவும்: `python -m venv .venv` <br>2. VSCode இல் "***Python: Select Interpreter***" கமாண்ட் ஓட்டவும், உருவாக்கிய வைர்ச்சுவல் சூழலின் பைதானை தேர்ந்தெடுக்கவும்<br>3. சார்புகள் மற்றும் டெவ் சார்புகள் நிறுவ: `pip install -e .[dev]` | 
+## அனைத்து திறன்களையும் முயற்சித்துப் பார்க்கவும்
 
-சூழலை அமைத்த பிறகு, MCP Client ஆக Agent Builder வழியாக உங்கள் உள்ளூர் டெவ் கணினியில் சர்வரை ஓட்டலாம்:
-1. VS Code பிழைத்திருத்த குழுவை திறக்கவும். `Debug in Agent Builder` ஐ தேர்வு செய்து அல்லது `F5` நொடுத்து MCP சர்வரை பிழைத்திருத்தத் தொடங்கவும்.
-2. Microsoft Foundry Toolkit Agent Builder ஐ பயன்படுத்தி சர்வரை [இந்த பதிவாக்கப் பயன்படுத்தி](../../../../../../../../../../../open_prompt_builder) சோதனை செய்யவும். சர்வர் தானாகவே Agent Builder உடன் இணைக்கப்படும்.
-3. `Run` க்ளிக் செய்து பதிவாக்கத்துடன் சர்வரை சோதிக்கவும்.
+பின்பற்றவும் [பகிரப்பட்ட Inspector அமைப்பை](../../../inspector/README.md) அதற்குப் பதிலாக
+பழைய Inspector 2.0 சார்பு தொகுப்பை நிறுவுவதை. இது விருப்பமானது; மேலும்
+சேவையகத்தின் இயக்கநேரச் சார்புகளின் ஒரு பகுதியும் அல்ல.
 
-**வாழ்த்துக்கள்**! நீங்கள் வெற்றிகரமாக Weather MCP Server ஐ உங்கள் உள்ளூர் டெவ் கணினியில் Agent Builder வழியாக MCP Client ஆக இயக்கியுள்ளீர்கள்.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| செயல்பாடு | உள்ளீடு | எதிர்பார்க்கப்படும் முடிவு |
+| --- | --- | --- |
+| `server/discover` | வாதங்கள் இல்லை | உள்ளடக்கியது `2026-07-28` மற்றும் சேவையக அடையாளம் |
+| `tools/list` | வாதங்கள் இல்லை | `get_weather` உள்ளீடு மற்றும் வெளியீட்டுத் திட்டங்களுடன் |
+| `tools/call` | `get_weather`, சியாட்டில் | `temperature_c: 21`, `condition: Sunny`, மற்றும் செயற்கைத் தரவு மூலம் |
+| `resources/read` | `weather://guide` | சோதனைத் தரவை விளக்குகிறது |
+| `prompts/get` | `weather_report`, சியாட்டில் | செயற்கைத் தரவு குறிப்பு |
 
-## வார்ப்புருவில் உள்ளவை
+வளங்களையும் அறிவுறுத்தல்களையும் வாசிப்பதற்கு முன் பட்டியலிடவும். காலியான இடங்கள் ஒரு
+கருவி முடிவைத் தரும் `isError: true`; காணாமல் போன வளங்கள் JSON-RPC பிழையைப் பயன்படுத்தும்
+`-32602`. SDK தேவையானவற்றை வழங்குகிறது `resultType`, அடையாள மெட்டாடேட்டா மற்றும்
+தனிப்பயன் நெறிமுறை வரிசையாக்கமின்றி தற்காலிகச் சேமிப்புக் குறிப்புகள்.
 
-| கோப்புறை / கோப்பு| உள்ளடக்கங்கள்                                 |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | பிழைத்திருத்தத்திற்கான VSCode கோப்புகள்       |
-| `.aitk`      | Microsoft Foundry Toolkit க்கான கட்டமைப்புகள் |
-| `src`        | weather mcp server க்கான மூலக் குறியீடு        |
+Agent Builder-க்காக, உள்ளூர் Streamable HTTP முனைப்புள்ளியை கைமுறையாகச் சேர்த்து
+உங்களுக்குக் கிடைக்கும் வரிசைப்படுத்தலைத் தேர்ந்தெடுக்கவும். எந்த `.aitk` உள்ளமைவும் அல்லது தானியங்கியான
+இணைப்பும் வழங்கப்படவில்லை. மேகத்தில் வழங்கப்படும் முகவரால் உங்கள் லூப்பேக் சேவையகத்தை அணுக முடியாது.
 
-## Weather MCP Server ஐ எப்படி பிழைத்திருத்துவது
+## பிழைத்திருத்தி மற்றும் சோதனை
 
-> குறிப்பு:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) என்பது MCP சர்வர்களை சோதனையிட மற்றும் பிழைத்திருத்த காட்சிப்படுத்தும் டெவலப்பர் கருவி.
-> - அனைத்து பிழைத்திருத்த முறைகளும் பிரேக்க்பாயிண்-ஐ ஆதரிக்கின்றன, எனவே கருவி அமலாக்க குறியீட்டில் பிரேக்க்பாயிண்களை சேர்க்கலாம்.
+ஏற்கெனவே உள்ள கேட்பியை நிறுத்தி, VS Code-இல் இந்தச் சூழலைத் தேர்ந்தெடுத்து, தொடங்கவும்:
 
-| பிழைத்திருத்த முறை | விளக்கம் | பிழைத்திருத்த படிகள் |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Microsoft Foundry Toolkit மூலம் Agent Builder இல் MCP சர்வரை பிழைத்திருத்து. | 1. VS Code பிழைத்திருத்த குழுவை திறக்கவும். `Debug in Agent Builder` ஐ தேர்ந்தெடுத்து `F5` அழுத்தி MCP சர்வரை பிழைத்திருத்தத் தொடங்கவும்.<br>2. Microsoft Foundry Toolkit Agent Builder ஐ பயன்படுத்தி சர்வரை [இந்த பதிவாக்கத்துடன்](../../../../../../../../../../../open_prompt_builder) சோதிக்கவும். சர்வர் தானாகவே Agent Builder உடன் இணைக்கப்படும்.<br>3. பதிவாக்கத்துடன் சர்வரை சோதிக்க `Run` ஐ கிளிக் செய்யவும். |
-| MCP Inspector | MCP Inspector ஐ பயன்படுத்தி MCP சர்வரை பிழைத்திருத்து. | 1. [Node.js](https://nodejs.org/) ஐ நிறுவவும்<br> 2. Inspector ஐ அமைக்க: `cd inspector` && `npm install` <br> 3. VS Code பிழைத்திருத்த குழுவை திறக்கவும். `Debug SSE in Inspector (Edge)` அல்லது `Debug SSE in Inspector (Chrome)` ஐ தேர்ந்தெடுத்து F5 அழுத்தவும்.<br> 4. MCP Inspector உலாவியில் துவங்கும் போது, `Connect` பொத்தானை கிளிக் செய்து இந்த MCP சர்வருடன் இணைக்கவும்.<br> 5. பின்னர் நீங்கள் `List Tools` செய்து கருவியை தேர்ந்தெடுத்து உள்ளீடு அளித்து, `Run Tool` மூலம் உங்கள் சர்வர் குறியீட்டை பிழைத்திருத்தலாம்.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## இயல்புநிலைய போர்டுகள் மற்றும் தானியங்கி மாற்றங்கள்
+இதனுடன் Python Debugger-ஐ இணைக்கவும் `127.0.0.1:5678`, இதில் ஒரு இடைநிறுத்தப் புள்ளியை அமைக்கவும் `get_weather`,
+மேலும் Inspector-ஐத் தனியாக இணைக்கவும். முன்கூட்டியே அமைக்கப்பட்ட கூட்டு வெளியீட்டு
+சுயவிவரம் இல்லை. தானியங்கிச் சரிபார்ப்புக்காக, நிறுவவும்
+[தொகுதி மூலக் கோப்பகச் சோதனைச் சூழலை](../../../README.md#install-and-test-the-complete-module),
+பின்னர் தொகுதிக் கோப்பகத்திலிருந்து இயக்கவும்:
 
-| பிழைத்திருத்த முறை | போர்டுகள் | வரையறைகள் | மாற்றங்கள் | குறிப்பு |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | மேலுள்ள போர்டுகளை மாற்ற [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) கோப்புகளை திருத்தவும். | பொருந்தாது |
-| MCP Inspector | 3001 (Server); 5173 மற்றும் 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | மேலுள்ள போர்டுகளை மாற்ற [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) கோப்புகளை திருத்தவும்.| பொருந்தாது |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## கருத்துக்கள்
+சோதனைகள், உண்மையான SDK வழியாக வானிலைக் கருவி, வளம் மற்றும் அறிவுறுத்தலைச் சோதிக்கின்றன.
+காட்சிப் பிழைத்திருத்தத்திற்கும் Agent Builder இணைப்புகளுக்கும் ஊடாடும் சோதனை தேவை.
 
-இந்த வார்ப்புருவுக்கு உங்கள் கருத்துக்கள் அல்லது பரிந்துரைகள் இருந்தால், தயவுசெய்து [Microsoft Foundry Toolkit GitHub கிடைப்பகத்தில்](https://github.com/microsoft/vscode-ai-toolkit/issues) ஒரு பிரச்சினையை திறக்கவும்.
+## HTTP-ஐப் பாதுகாப்பாக உள்ளமைக்கவும்
+
+அமைக்கவும் `PORT` தொடங்குவதற்கு முன் வேறொரு துறைமுகத்தைத் தேர்ந்தெடுக்கவும்; கிளையன்ட் URL-ஐப் புதுப்பிக்கவும்.
+சேவையகம் அதற்குரிய லூப்பேக் Host/Origin-ஐ மட்டுமே ஏற்கிறது. இதில்
+அங்கீகாரம் இல்லை: இதைச் சுரங்கப்பாதை வழியாக வெளியிடவோ, பொதுவில் பிணைக்கவோ வேண்டாம்.
+உற்பத்திப் பயன்பாட்டிற்கான அங்கீகாரம், TLS, தனிமைப்படுத்தல் மற்றும் ஒவ்வொரு பயனருக்கான அனுமதிகள் குறித்து பார்க்கவும்
+இதனை [வரிசைப்படுத்தல் எல்லை](../../../README.md#connect-and-deploy-safely).
+
+## சரிசெய்தல்
+
+- துறைமுகம் 3001 பயன்பாட்டில் இருப்பதால் கேட்பியைத் தொடங்க முடியாவிட்டால், மற்றொரு
+  சேவையகத்தை நிறுத்தவும் அல்லது அமைக்கவும் `PORT` உங்கள் கிளையன்ட் URL-ஐப் புதுப்பிக்கவும்.
+- Inspector-ஆல் இணைக்க முடியாவிட்டால், சேவையகம் இயங்குகிறதா என்பதையும், நீங்கள்
+  லூப்பேக் URL-க்கு HTTP-ஐயோ அல்லது Python கட்டளைக்கு stdio-ஐயோ தேர்ந்தெடுத்தீர்களா என்பதையும் சரிபார்க்கவும்.
+- ஒரு கருவி தவறான இடத்தைக் குறிப்பிட்டால், அதிகபட்சம்
+  120 எழுத்துகள் கொண்ட, வெறுமையல்லாத சரத்தை வழங்கவும். காணாமல் போன வளம் நெறிமுறைப் பிழை; வானிலைத் தரவு அல்ல.
+
+திரும்பிச் செல்லவும் [ஆய்வகம் 3](../../README.md).
 
 ---
 

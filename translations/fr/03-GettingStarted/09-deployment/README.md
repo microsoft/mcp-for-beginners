@@ -53,10 +53,10 @@ Le port de l’hôte reste limité à la boucle locale. Ne modifiez pas la liais
 `0.0.0.0` ni ne l’exposez à Internet : cette calculatrice locale n’est pas un
 service distant authentifié.
 
-Connect Inspector 2.17.0 :
+Connecter Inspector 2.18.0 :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
 ```
 
 Le protocole HTTP Streamable moderne utilise des requêtes POST autonomes, et non `/sse`,

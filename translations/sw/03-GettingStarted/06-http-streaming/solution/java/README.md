@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Tiririsha maendeleo ya ukokotoaji wa MCP kupitia HTTP
 
-Mradi huu unaonyesha utiririshaji wa HTTP kwa kutumia Server-Sent Events (SSE) kwa Spring Boot WebFlux. Unajumuisha programu mbili:
+Somo hili linahusu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Huduma ya wavuti inayoreact na kufanya mahesabu na kupeleka matokeo kwa kutumia SSE  
-- **Calculator Client**: Programu ya mteja inayotumia kiungo cha utiririshaji
+Endesha seva na mteja wa Java wanaotiririsha maendeleo ya ukokotoaji kupitia HTTP.
 
-## Mahitaji
+## Mahitaji ya awali
 
-- Java 17 au zaidi  
-- Maven 3.6 au zaidi
+Tumia Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 na MCP Java SDK 2.2.0.
+Pitia [somo la Streamable HTTP](../../README.md) kwanza.
 
-## Muundo wa Mradi
+## Utajifunza nini
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Fichua hesabu kama zana halisi ya MCP kupitia Streamable HTTP.
+- Tuma arifa za maendeleo kabla ya ukokotoaji kukamilika.
+- Tumia SDK rasmi kupokea maendeleo yanayotiririshwa na matokeo ya mwisho.
+- Rejesha hitilafu za zana zilizo wazi kwa shughuli zisizo sahihi.
 
-## Jinsi Inavyofanya Kazi
+**Dokezo kuhusu toleo la zamani:** Onyesho la awali lisilo rasmi la `GET /calculate` SSE lime
+badilishwa na `POST /mcp`. SSE bado hutumika kuweka fremu kwenye jibu la POST linalotiririshwa; si
+usafirishaji tofauti wa zamani wala muunganisho wa GET unaoweza kurejeshwa.
 
-1. **Calculator Server** hutoa kiungo `/calculate` ambacho:  
-   - Kinakubali vigezo vya query: `a` (nambari), `b` (nambari), `op` (operesheni)  
-   - Operesheni zinazotegemewa: `add`, `sub`, `mul`, `div`  
-   - Hurejesha Server-Sent Events zenye maendeleo ya mahesabu na matokeo  
+## Usanidi
 
-2. **Calculator Client** inaunganishwa na server na:  
-   - Inatuma ombi la kuhesabu `7 * 5`  
-   - Inatumia majibu ya utiririshaji  
-   - Inachapisha kila tukio kwenye console  
+Katika `calculator-server` saraka:
 
-## Kuendesha Programu
-
-### Chaguo 1: Kutumia Maven (Inapendekezwa)
-
-#### 1. Anzisha Calculator Server
-
-Fungua terminal na uelekeze kwenye saraka ya server:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Server itaanza kwenye `http://localhost:8080`
+Seva husikiliza kwenye `127.0.0.1:8080` na huruhusu vichwa vya Host na Origin vya loopback pekee
+. Haihitaji kipindi wala mabadilishano ya uanzishaji.
+Mfano huu wa ndani hauna uthibitishaji; usiuweke wazi kwa umma.
 
-Utapata matokeo kama haya:  
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Katika terminali nyingine, kutoka `calculator-client`:
 
-#### 2. Endesha Calculator Client
-
-Fungua **terminal mpya** na uelekeze kwenye saraka ya client:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Client itaunganishwa na server, itafanya mahesabu, na kuonyesha matokeo ya utiririshaji.
+Kwenye macOS na Linux, tumia `/` katika njia za JAR.
 
-### Chaguo 2: Kutumia Java moja kwa moja
+## Jinsi utiririshaji unavyofanya kazi
 
-#### 1. Tengeneza na endesha server:
+`CalculatorController.calculate` ni `@McpTool` mbinu. Kigezo chake
+`McpSyncNotifier` huiambia Spring AI itiririshe jibu.
+`notifier.progress` hutuma arifa za maendeleo kabla zana haijarejesha
+matokeo ya mwisho ya MCP. SDK hushughulikia uwekaji wa fremu za HTTP na metadata ya ombi.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Mteja hugundua seva na kuita:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Tengeneza na endesha client:
+Utaona `Calculating: 7.0 mul 5.0`, `Calculation complete`, na matokeo ya mwisho ya
+zana yenye `35.0`. Kila matokeo yana `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Shughuli na hitilafu
+
+Zana ya `calculate` inahitajia thamani ya nambari kwa `a`, thamani ya nambari kwa `b`, na thamani ya `op` aina ya mfuatano wa maandishi:
+`add`, `sub`, `mul`, au `div`. Kugawanya kwa sufuri na shughuli zisizojulikana husababisha
+hitilafu za zana badala ya matokeo yenye mafanikio ya `NaN`.
+
+## Majaribio
+
+`mvn clean verify` ndani ya seva huanzisha mlango wa ndani wa nasibu na kuendesha mteja wa
+SDK rasmi. Hupima ugunduzi, orodha ya zana, shughuli zote nne,
+matukio ya maendeleo kwa mpangilio, hali za hitilafu na orodha tupu za rasilimali/na vidokezo.
+Hakuna vitambulisho vya kuingia au huduma za nje zinazohitajika.
+
+Seva ikiwa inaendelea kufanya kazi, kagua zana kutoka kwenye mstari wa amri:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Kupima Server Kwa Mikono
+Kutumia enzi bayana ya itifaki huepusha chaguo-msingi la zamani la Inspector kwa
+lengwa. Maudhui ya mwisho ya zana ni `35.0`.
 
-Unaweza pia kupima server kwa kutumia kivinjari cha wavuti au curl:
+Mteja hutumia `127.0.0.1:8080` kama endpoint yake isiyobadilika. Ikiwa mlango wa 8080 ume
+kataliwa na unamiliki huduma nyingine inayoutumia, isimamishe kisha uanzishe seva. Simamisha
+programu kwa kubonyeza Ctrl+C katika terminali zilipoanzishwa.
 
-### Kutumia kivinjari cha wavuti:  
-Tembelea: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Utatuzi wa matatizo
 
-### Kutumia curl:  
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Ikiwa mteja hawezi kuunganisha, hakikisha seva inaendelea kufanya kazi kwenye
+`127.0.0.1:8080`. Ikiwa amri za Maven hazipatikani, sakinisha Maven 3.9.16 na
+hakikisha iko kwenye njia yako.
 
-## Matokeo Yanayotarajiwa
+## Jipime uelewa wako
 
-Unapokimbia client, unapaswa kuona matokeo ya utiririshaji kama ifuatavyo:
+Mteja hupokea arifa za maendeleo lini? Wakati wa ombi,
+kabla ya matokeo ya mwisho ya zana.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Muhtasari
 
-event:result
-data:35.0
-```
+Seva hutiririsha arifa za maendeleo kabla ya kurejesha matokeo ya zana.
 
-## Operesheni Zinazotegemewa
+## Hatua inayofuata
 
-- `add` - Jumla (a + b)  
-- `sub` - Toa (a - b)  
-- `mul` - Zidisha (a * b)  
-- `div` - Gawanya (a / b, hurejesha NaN ikiwa b = 0)  
+Endelea na [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## Marejeleo ya API
+---
 
-### GET /calculate
-
-**Vigezo:**  
-- `a` (inahitajika): Nambari ya kwanza (double)  
-- `b` (inahitajika): Nambari ya pili (double)  
-- `op` (inahitajika): Operesheni (`add`, `sub`, `mul`, `div`)  
-
-**Jibu:**  
-- Content-Type: `text/event-stream`  
-- Hurejesha Server-Sent Events zenye maendeleo ya mahesabu na matokeo  
-
-**Mfano wa Ombi:**  
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Mfano wa Jibu:**  
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Utatuzi wa Matatizo
-
-### Masuala ya Kawaida
-
-1. **Bandari 8080 tayari inatumika**  
-   - Zima programu nyingine yoyote inayotumia bandari 8080  
-   - Au badilisha bandari ya server katika `calculator-server/src/main/resources/application.yml`  
-
-2. **Muunganisho umekataliwa**  
-   - Hakikisha server inaendesha kabla ya kuanzisha client  
-   - Angalia server ilianza kwa mafanikio kwenye bandari 8080  
-
-3. **Matatizo ya majina ya vigezo**  
-   - Mradi huu unajumuisha usanidi wa Maven compiler na bendera `-parameters`  
-   - Ikiwa unakutana na matatizo ya kufunga vigezo, hakikisha mradi umejengwa kwa usanidi huu  
-
-### Kusimamisha Programu
-
-- Bonyeza `Ctrl+C` kwenye terminal ambapo kila programu inaendesha  
-- Au tumia `mvn spring-boot:stop` ikiwa inaendesha kama mchakato wa nyuma  
-
-## Teknolojia Zinazotumika
-
-- **Spring Boot 3.3.1** - Mfumo wa programu  
-- **Spring WebFlux** - Mfumo wa wavuti unaoreact  
-- **Project Reactor** - Maktaba ya mitiririko ya reactive  
-- **Netty** - Server isiyozuia I/O  
-- **Maven** - Zana ya kujenga programu  
-- **Java 17+** - Lugha ya programu  
-
-## Hatua Zifuatazo
-
-Jaribu kubadilisha msimbo ili:  
-- Ongeza operesheni zaidi za kihisabati  
-- Jumuisha usimamizi wa makosa kwa operesheni zisizo halali  
-- Ongeza ufuatiliaji wa maombi/jawabu  
-- Tekeleza uthibitishaji  
-- Ongeza vipimo vya unit
-
-**Kiarifu cha Kutotegemea**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake ya asili inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatubebei dhamana kwa kutoelewana au tafsiri potofu zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

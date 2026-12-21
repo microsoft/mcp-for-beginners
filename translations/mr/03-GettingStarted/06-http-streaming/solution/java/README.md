@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# HTTP वर MCP गणना प्रगती स्ट्रीम करा
 
-हा प्रकल्प Spring Boot WebFlux वापरून Server-Sent Events (SSE) द्वारे HTTP स्ट्रीमिंग कसे करायचे हे दाखवतो. यात दोन अ‍ॅप्लिकेशन्स आहेत:
+हा धडा यासाठी आहे [MCP तपशील 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: एक reactive वेब सेवा जी गणिते करते आणि SSE वापरून परिणाम स्ट्रीम करते
-- **Calculator Client**: एक क्लायंट अ‍ॅप्लिकेशन जे स्ट्रीमिंग एंडपॉइंट वापरते
+HTTP वर गणनेची प्रगती स्ट्रीम करणारा Java सर्व्हर आणि क्लायंट चालवा.
 
-## Prerequisites
+## पूर्वतयारी
 
-- Java 17 किंवा त्याहून अधिक
-- Maven 3.6 किंवा त्याहून अधिक
+Java 25 LTS वापरा (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 आणि MCP Java SDK 2.2.0.
+प्रथम [Streamable HTTP धड्याचा](../../README.md) आढावा घ्या.
 
-## Project Structure
+## तुम्ही काय शिकाल
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Streamable HTTP वर प्रत्यक्ष MCP टूल म्हणून अंकगणित उपलब्ध करा.
+- गणना पूर्ण होण्यापूर्वी प्रगती सूचना पाठवा.
+- अधिकृत SDK वापरून स्ट्रीम होणारी प्रगती आणि अंतिम निकाल मिळवा.
+- अवैध क्रियांसाठी स्पष्ट टूल त्रुटी परत करा.
 
-## How It Works
+**जुन्या आवृत्तीबद्दलची नोंद:** पूर्वीचे अनौपचारिक `GET /calculate` SSE प्रात्यक्षिक आता
+याच्या जागी आले आहे `POST /mcp`. SSE अजूनही स्ट्रीम होणाऱ्या POST प्रतिसादाला फ्रेम करते; ते स्वतंत्र जुने ट्रान्सपोर्ट किंवा पुन्हा सुरू करता येणारे GET कनेक्शन
+नाही.
 
-1. **Calculator Server** `/calculate` एंडपॉइंट प्रदान करतो जो:
-   - क्वेरी पॅरामीटर्स स्वीकारतो: `a` (संख्या), `b` (संख्या), `op` (ऑपरेशन)
-   - समर्थित ऑपरेशन्स: `add`, `sub`, `mul`, `div`
-   - गणनेची प्रगती आणि निकाल Server-Sent Events स्वरूपात परत करतो
+## सेटअप
 
-2. **Calculator Client** सर्व्हरशी कनेक्ट होतो आणि:
-   - `7 * 5` ची गणना करण्यासाठी विनंती करतो
-   - स्ट्रीमिंग प्रतिसाद वापरतो
-   - प्रत्येक इव्हेंट कन्सोलवर प्रिंट करतो
+या `calculator-server` डिरेक्टरीमध्ये:
 
-## Running the Applications
-
-### Option 1: Maven वापरून (शिफारस केलेले)
-
-#### 1. Calculator Server सुरू करा
-
-टर्मिनल उघडा आणि सर्व्हर डिरेक्टरीमध्ये जा:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-सर्व्हर `http://localhost:8080` वर सुरू होईल
+सर्व्हर येथे बांधला जातो `127.0.0.1:8080` आणि केवळ लूपबॅक Host आणि Origin शीर्षलेखांना परवानगी देतो
+. यासाठी सत्र किंवा इनिशियलायझेशन हँडशेक आवश्यक नाही.
+या स्थानिक उदाहरणात प्रमाणीकरण नाही; ते सार्वजनिकपणे उपलब्ध करू नका.
 
-तुम्हाला खालीलप्रमाणे आउटपुट दिसेल:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+दुसऱ्या टर्मिनलमध्ये, येथून `calculator-client`:
 
-#### 2. Calculator Client चालवा
-
-नवीन टर्मिनल उघडा आणि क्लायंट डिरेक्टरीमध्ये जा:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-क्लायंट सर्व्हरशी कनेक्ट होईल, गणना करेल आणि स्ट्रीमिंग निकाल दाखवेल.
+macOS आणि Linux वर, JAR पथांमध्ये `/` वापरा.
 
-### Option 2: Java थेट वापरून
+## स्ट्रीमिंग कसे कार्य करते
 
-#### 1. सर्व्हर कंपाईल आणि चालवा:
+`CalculatorController.calculate` ही एक `@McpTool` पद्धत आहे. तिचे
+`McpSyncNotifier` पॅरामीटर Spring AI ला प्रतिसाद स्ट्रीम करण्यास सांगते.
+`notifier.progress` टूल परत येण्यापूर्वी प्रगती सूचना पाठवते
+आणि शेवटी MCP निकाल देते. SDK HTTP फ्रेमिंग आणि विनंतीचा मेटाडेटा हाताळते.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+क्लायंट सर्व्हर शोधतो आणि हे कॉल करतो:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. क्लायंट कंपाईल आणि चालवा:
+तुम्हाला `Calculating: 7.0 mul 5.0`, `Calculation complete`आणि शेवटी
+यांचा समावेश असलेला टूल निकाल दिसेल `35.0`. प्रत्येक निकालासोबत `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## क्रिया आणि त्रुटी
+
+या `calculate` टूलसाठी संख्यात्मक `a`, संख्यात्मक `b`, आणि एक `op` स्ट्रिंग आवश्यक आहे:
+`add`, `sub`, `mul`, किंवा `div`. शून्याने भागाकार आणि अज्ञात क्रियांमुळे
+यशस्वी निकालाऐवजी टूल त्रुटी येतात `NaN`.
+
+## चाचण्या
+
+`mvn clean verify` सर्व्हरमध्ये यादृच्छिक स्थानिक पोर्ट सुरू करतो आणि एक अधिकृत SDK क्लायंट चालवतो
+. यात शोध, टूल सूची, चारही क्रिया,
+क्रमानुसार प्रगती इव्हेंट, त्रुटींची प्रकरणे आणि रिकाम्या रिसोर्सच्या/प्रॉम्प्ट सूचींची तपासणी केली जाते.
+प्रमाणपत्रे किंवा बाह्य सेवांची गरज नाही.
+
+सर्व्हर सुरू असताना, कमांड लाइनवरून टूलची तपासणी करा:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Testing the Server Manually
+प्रोटोकॉलची स्पष्ट आवृत्ती नमूद केल्याने अनौपचारिक
+लक्ष्यांसाठी Inspector चे जुने डीफॉल्ट टाळले जाते. अंतिम टूलमधील मजकूर `35.0`.
 
-तुम्ही वेब ब्राउझर किंवा curl वापरूनही सर्व्हर तपासू शकता:
+क्लायंट वापरतो `127.0.0.1:8080` निश्चित एंडपॉइंट म्हणून. जर पोर्ट 8080
+व्यापलेला असेल, तर दुसरी सेवा तुमच्या मालकीची असल्यास ती थांबवा आणि मग सर्व्हर सुरू करा. अनुप्रयोग थांबवण्यासाठी
+त्यांच्या टर्मिनलमध्ये Ctrl+C दाबा.
 
-### वेब ब्राउझर वापरून:
-पत्ता भेट द्या: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## समस्यानिवारण
 
-### curl वापरून:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+क्लायंट कनेक्ट होऊ शकत नसल्यास, सर्व्हर येथे चालू आहे का ते तपासा
+`127.0.0.1:8080`. Maven कमांड सापडत नसल्यास, Maven 3.9.16 इन्स्टॉल करा आणि
+तो तुमच्या पाथमध्ये आहे का ते तपासा.
 
-## Expected Output
+## तुमची समज तपासा
 
-क्लायंट चालवताना तुम्हाला खालीलप्रमाणे स्ट्रीमिंग आउटपुट दिसेल:
+क्लायंटला प्रगती सूचना कधी मिळतात? विनंती सुरू असताना,
+अंतिम टूल निकालापूर्वी.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## सारांश
 
-event:result
-data:35.0
-```
+सर्व्हर टूलचा निकाल परत करण्यापूर्वी प्रगती सूचना स्ट्रीम करतो.
 
-## Supported Operations
+## पुढे काय
 
-- `add` - बेरीज (a + b)
-- `sub` - वजाबाकी (a - b)
-- `mul` - गुणाकार (a * b)
-- `div` - भागाकार (a / b, जर b = 0 असेल तर NaN परत करते)
+पुढे सुरू ठेवा [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## API Reference
+---
 
-### GET /calculate
-
-**Parameters:**
-- `a` (आवश्यक): पहिली संख्या (double)
-- `b` (आवश्यक): दुसरी संख्या (double)
-- `op` (आवश्यक): ऑपरेशन (`add`, `sub`, `mul`, `div`)
-
-**Response:**
-- Content-Type: `text/event-stream`
-- गणनेची प्रगती आणि निकाल Server-Sent Events स्वरूपात परत करते
-
-**Example Request:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Example Response:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Troubleshooting
-
-### Common Issues
-
-1. **पोर्ट 8080 आधीच वापरात आहे**
-   - पोर्ट 8080 वापरणारे इतर अ‍ॅप्लिकेशन्स थांबवा
-   - किंवा `calculator-server/src/main/resources/application.yml` मध्ये सर्व्हर पोर्ट बदला
-
-2. **कनेक्शन नाकारले गेले**
-   - क्लायंट सुरू करण्यापूर्वी सर्व्हर चालू आहे याची खात्री करा
-   - सर्व्हर पोर्ट 8080 वर यशस्वीपणे सुरू झाला आहे का ते तपासा
-
-3. **पॅरामीटर नावांच्या समस्या**
-   - या प्रकल्पात Maven compiler configuration मध्ये `-parameters` फ्लॅग आहे
-   - जर पॅरामीटर बाइंडिंगमध्ये अडचण आली तर प्रकल्प या कॉन्फिगरेशनसह तयार करा
-
-### अ‍ॅप्लिकेशन्स थांबविणे
-
-- प्रत्येक अ‍ॅप्लिकेशन चालू असलेल्या टर्मिनलमध्ये `Ctrl+C` दाबा
-- किंवा बॅकग्राउंड प्रोसेस म्हणून चालवताना `mvn spring-boot:stop` वापरा
-
-## Technology Stack
-
-- **Spring Boot 3.3.1** - अ‍ॅप्लिकेशन फ्रेमवर्क
-- **Spring WebFlux** - Reactive वेब फ्रेमवर्क
-- **Project Reactor** - Reactive streams लायब्ररी
-- **Netty** - Non-blocking I/O सर्व्हर
-- **Maven** - बिल्ड टूल
-- **Java 17+** - प्रोग्रामिंग भाषा
-
-## Next Steps
-
-कोडमध्ये खालील बदल करून पहा:
-- अधिक गणिती ऑपरेशन्स जोडा
-- अवैध ऑपरेशन्ससाठी त्रुटी हाताळणी समाविष्ट करा
-- विनंती/प्रतिसाद लॉगिंग जोडा
-- प्रमाणीकरण अंमलात आणा
-- युनिट टेस्ट्स जोडा
-
-**अस्वीकरण**:  
-हा दस्तऐवज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) वापरून अनुवादित केला आहे. आम्ही अचूकतेसाठी प्रयत्नशील असलो तरी, कृपया लक्षात घ्या की स्वयंचलित अनुवादांमध्ये चुका किंवा अचूकतेची कमतरता असू शकते. मूळ दस्तऐवज त्याच्या स्थानिक भाषेत अधिकृत स्रोत मानला जावा. महत्त्वाच्या माहितीसाठी व्यावसायिक मानवी अनुवाद करण्याची शिफारस केली जाते. या अनुवादाच्या वापरामुळे उद्भवणाऱ्या कोणत्याही गैरसमजुती किंवा चुकीच्या अर्थलागी आम्ही जबाबदार नाही.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+हा दस्तऐवज AI भाषांतर सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) चा वापर करून अनुवादित केला आहे. जरी आम्ही अचूकतेसाठी प्रयत्न करतो, तरी कृपया लक्षात घ्या की स्वयंचलित भाषांतरांमध्ये त्रुटी किंवा अचूकतेची कमतरता असू शकते. मूळ दस्तऐवज त्याच्या मूळ भाषेत अधिकृत स्रोत मानला पाहिजे. महत्त्वाची माहिती असल्यास, व्यावसायिक मानवी भाषांतराची शिफारस केली जाते. या भाषांतराच्या वापरामुळे उद्भवणाऱ्या कोणत्याही गैरसमज किंवा चुकीच्या अर्थलावणीसाठी आम्ही जबाबदार नाही.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

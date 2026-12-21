@@ -1,127 +1,267 @@
 # Bruke MCP-servere i GitHub Copilot-appen
 
-Nå vet du hvordan MCP fungerer. Du har bygget servere, definert verktøy og ressurser, og koblet til klienter. Det vi ikke har gjort ennå er å snu perspektivet: i stedet for at du er den som bygger serveren, hvordan ser det ut å være på *bruks*-siden—som en bruker av en AI-drevet app som støtter MCP?
+Denne leksjonen tar for seg [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) er en skrivebordsapp som kan bruke MCP-servere. Ved å koble MCP-servere til den, låser du opp et nytt nivå: Copilot kan nå hente informasjon fra dokumentasjonen din, kalle interne API-er, spørre databasen din eller snakke med hvilken som helst tjeneste du har pakket inn i en server. Appen blir verten; dine MCP-servere blir verktøyene dens.
+**Forrige:** [Oversikt over modul 12](../README.md)
 
-Denne leksjonen tar deg gjennom hele opplevelsen—fra å finne MCP-innstillingspanelet til å koble til en ekte dokumentasjonsserver og deretter koble til en tilpasset server du lager selv.
+**Nivå:** Middels. **Tid:** 45–90 minutter, installasjon,
+nedlasting av avhengigheter og klargjøring av skytjenester ikke medregnet.
+
+Koble en dokumentasjonsserver og en lokal kalkulator til
+[GitHub Copilot-appen](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Appen er **verten**: MCP-klienten kobler seg til hver server og gjør utvalgte
+verktøy **verktøy** er en operasjon serveren tilbyr, for eksempel
+å legge sammen to tall. En melding alene beviser ikke at et verktøy ble kjørt; undersøk
+verktøykallet og resultatet.
+
+Øvelsene bruker to kommunikasjonsmåter, kalt **transporter**. HTTP kobler til
+et nettverkssluttpunkt eller en URL. Med **stdio**, starter appen en lokal server
+prosess og utveksler meldinger gjennom standard inn- og utdata.
 
 ## Læringsmål
 
-Innen slutten av denne leksjonen vil du kunne:
+- Finn og administrer MCP-servere i appen.
+- Koble til en vertsbasert dokumentasjonsserver og kontroller verktøyresultatene.
+- Registrer en lokal stdio-server med en kjørbar fil og argumenter.
+- Skill mellom transportinnstillinger, autentisering og protokollkompatibilitet.
 
-- Finne og navigere til MCP-serverpanelet i Copilot App-innstillingene.
-- Koble til en hostet dokumentasjonsserver og bruke den i en økt.
-- Registrere en tilpasset server og verifisere at Copilot kan kalle dens verktøy.
-- Konfigurere hvordan en server skal kalles ved å angi enten miljøvariabler eller egendefinerte headere (ved HTTP).
+## Før du begynner
 
-## Copilot-appen som MCP-vert
+Du trenger [GitHub Copilot-appen](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+en pålogget konto som har tillatelse til å bruke den, og tillatelse til å legge til MCP-servere.
+Microsoft Learn-øvelsen trenger internettilgang. Kalkulatorøvelsen
+krever en lokal økt, en klone av dette repositoriet og CPython 3.13.17.
+Du trenger ikke skyressurser eller API-nøkler.
 
-Her er det grunnleggende: **Copilots agenter er smarte, men de vet bare det du forteller dem.** Som standard kan en agent lese filer i arbeidsområdet ditt og kjøre terminalkommandoer, men den kan ikke spørre databasen din, se i kalenderen din eller kalle et tilpasset API uten hjelp. Det er der MCP-servere kommer inn. De fungerer som broer mellom Copilot og systemene dine—databaser, versjonskontroll, API-er, designverktøy—og gir agenter tilgang til informasjon og handlinger de trenger for å fullføre arbeidet.
+For den lokale øvelsen oppretter du et virtuelt miljø og installerer
+[avhengighetene til kalkulatoreksempelet](../../03-GettingStarted/samples/python/README.md).
+Det er ikke sikkert at appen arver det aktiverte miljøet eller arbeidskatalogen
+fra terminalen. Noter derfor de absolutte banene til Python-kjøringsfilen og
+`mcp_calculator_server.py`.
 
-La oss begynne med å finne disse innstillingene for å administrere appens MCP-servere.
+Trinnene følger [tilpasningsinstruksjonene for appen](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Skjermbildene viser et eldre oppsett. Appens nåværende grensesnitt og tilkobling
+til disse serverne er ikke testet her, så etiketter og forespørsler kan være annerledes.
+Hvis du hindres av organisasjonens retningslinjer, kan du spørre administratoren.
 
-## Steg 1: Finne MCP-innstillingspanelet
+## Trinn 1: Finn MCP-kontrollene
 
-Åpne Copilot-appen og finn et girikon nederst til venstre og klikk på det.
+1. Velg **Tilpass**, deretter **MCP**.
+2. Bla gjennom de tilgjengelige serverne, eller velg alternativet for å legge til en egendefinert server.
+3. Hvis du vil administrere en server som allerede er installert, åpner du **Installert**.
 
-![Open MCP Settings](../../../../translated_images/no/cog.a524c8846b1eaf3a.webp)
+MCP-servere som er konfigurert via repositoriet eller CLI, er også tilgjengelige for appen,
+i henhold til de offisielle instruksjonene. Kontroller konfigurasjonens omfang før
+du endrer den: en personlig installasjon og en server definert i et repositorium er ikke
+den samme innstillingen. Ikke kopier VS Code-innstillinger til appen, og ikke anta at alle klienter
+bruker det samme konfigurasjonsskjemaet.
 
-Pass på at du velger "MCP Servers" og du skal nå se dine allerede konfigurerte servere øverst, et marked av populære servere nederst, og en "Add Server"-knapp øverst som dette:
+Kontroller serverens utgiver, kilde, forespurte tilgang og startkommando
+før installasjon. En lokal server kjører kode på maskinen som starter den.
+Aktiver bare verktøyene som trengs til øvelsen, og gjennomgå verktøytillatelsene før
+du tillater kjøring. Ikke anta at det å legge til en server gir ubegrenset tilgang,
+eller at alle appversjoner krever omstart. Kontroller statusen og eventuelle instruksjoner
+om å laste inn på nytt.
 
-![Setup window](../../../../translated_images/no/install.51b2d7538537a5d2.webp)
+## Trinn 2: Koble til Microsoft Learn
 
-Dette er kontrollsenteret ditt. Her kan du legge til, fjerne, aktivere og deaktivere servere. Endringer trer i kraft for nye økter; om du har en økt åpen, må du starte en ny økt etter at du har endret denne listen.
+Den [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+søker i offisiell dokumentasjon og henter artikler og kodeeksempler. Det publiserte
+sluttpunktet bruker Streamable HTTP og krever ingen autentisering.
+Streamable HTTP kan returnere et svar som en strøm av hendelser. Server-Sent Events
+(SSE) er formatet som brukes for en slik strøm; den eldre SSE-transporten er et
+separat alternativ.
 
-## Steg 2: Koble til en dokumentasjonsserver
+1. Søk etter Microsoft Learn i **Tilpass** > **MCP**, Hvis den er oppført, velger du
+   den og går gjennom installasjonsforespørslene. Hvis den ikke er oppført, legger du til en egendefinert
+   server med disse verdiene:
 
-La oss gjøre noe umiddelbart nyttig. Microsoft Docs MCP-serveren gir Copilot tilgang til offisiell Microsoft-dokumentasjon. Dette inkluderer Azure, .NET, TypeScript og mer. I stedet for at agenten kun baserer seg på treningsdataene sine (som har en cut-off-dato), kan den hente oppdaterte dokumenter i sanntid.
+   | Innstilling | Verdi |
+   | --- | --- |
+   | Navn | `Microsoft Learn` |
+   | Transport | HTTP (Streamable HTTP), ikke den eldre SSE-transporten |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Autentisering | Ingen; ikke legg til legitimasjon |
 
-Slik legger du den til:
-
-1. I gridet for populære servere, skriv **learn** og velg serveren kalt "Microsoft Learn".
-
-   ![Install docs server](../../../../translated_images/no/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Når du klikker, presenteres du et skjema der navn, transporttype og URL er forhåndsutfylt, det eneste du må gjøre er å klikke på "Add Server".
-
-2. Klikk på "Add Server", det bør ta noen sekunder å koble til serveren.
-
-   ![Add server](../../../../translated_images/no/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Når den er lagt til, skal den vises øverst som en konfigurert server. La oss prøve den ut neste.
-
-3. Lukk dialogen og velg Quick chat.
-
-4. Skriv inn følgende prompt for å trigge et verktøy på Microsoft Learn-serveren.
+2. Bekreft sluttpunktet og fullfør installasjonen. I **Installert**, kontroller
+   tilkoblingsstatusen og eventuelle rapporterte feil.
+3. Send følgende melding i en chat der serveren er tilgjengelig:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/no/demo.7924f7f30109eab9.webp)
+4. Undersøk verktøykallet, argumentene og de returnerte dokumentasjonslenkene.
+   Et svar fra modellen uten et verktøyresultat er ikke bevis på at
+   denne tilkoblingen fungerte. Hvis verktøyet ikke er tilgjengelig, undersøker du serverstatus,
+   begrensninger fra retningslinjer og feil i stedet for å regne svaret som en bekreftelse på at det virker.
 
-Du bør se hvordan den refererer til MCP-serveren vi nettopp la til.
+Sluttpunktet har returnert resultater med den eldre `2025-03-26` revisjonen.
+Støtte for `2026-07-28` er ikke fastslått; et vellykket søk
+fastslår ikke hvilken revisjon appen din brukte.
 
-## Steg 3: Koble til en egendefinert stdio-server
+Det er ikke en MCP-test å åpne sluttpunktet i en nettleser. Learn-dokumentasjonen
+opplyser at nettlesertilgang kan gi HTTP 405. En mislykket tilkobling er heller ikke en
+grunn til å deaktivere TLS-verifisering eller legge til legitimasjon for dette offentlige sluttpunktet.
 
-Forhåndsinnstillingene er praktiske, men den virkelige kraften er å koble til dine egne servere. La oss si at du har bygget en server (eller fått en) som eksponerer ditt interne API eller bedriftens kunnskapsbase. I dette tilfellet bruker vi en MCP-server vi bygde som håndterer selskapets lagerstyring.
+## Trinn 3: Koble til din egen stdio-server
 
-1. Klikk på giret og velg "MCP servers" igjen.
+Bruk [Python-kalkulatoren](../../03-GettingStarted/samples/python/README.md).
+Den tilbyr `add`, `subtract`, `multiply`og `divide`, og trenger ingen API-nøkkel
+eller database.
 
-2. Velg "Add Server"-knappen og "+ Add Custom server", og oppgi følgende verdier:
+1. Gå til `03-GettingStarted/samples/python` i klonen din i en terminal,
+   aktiver det virtuelle miljøet som er beskrevet i eksempelets README, og kjør:
 
-   - Navn: `Inventory Server`
-   - Velg transport (til høyre), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Velg "Add Server" og den skal dukke opp i listen over konfigurerte servere.
+   De samme kommandoene fungerer på macOS og Linux etter at miljøet er aktivert.
+   Forvent `1 passed`. Testen starter kalkulatoren med Pythons `-u` alternativ
+   for ubufret utdata. Den tester kalkulatoren via stdio, ikke tilkoblingen
+   til appen. Løs eventuelle problemer med avhengigheter eller tester før du fortsetter.
+2. I **Tilpass** > **MCP**, legger du til en egendefinert server med følgende innstillinger.
+   De nøyaktige feltnavnene avhenger av appversjonen; det eldre skjermbildet nedenfor
+   kaller stdio-transporten **Lokal**.
 
-   ![Custom install values](../../../../translated_images/no/custom-install-values.f39398b2de8b981e.webp)
+   | Innstilling | Verdi |
+   | --- | --- |
+   | Navn | `Calculator` |
+   | Transport | stdio (Lokal), ikke HTTP eller eldre SSE |
+   | Kommando | Absolutt bane til Python-kjøringsfilen i det virtuelle miljøet |
+   | Argumenter | `-u`, deretter den absolutte banen til `mcp_calculator_server.py`, som to argumenter |
+   | Miljøvariabler | Ingen påkrevd for dette eksempelet |
 
-4. For å teste den, kjør en prompt som denne:
+   For eksempel kan kommandoen på Windows være
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   og skriptargumentet kan være
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Erstatt begge med de faktiske banene dine. Hvis en bane inneholder mellomrom, holder du
+   den kjørbare filen atskilt fra argumentene. Skriv inn `-u` før skriptbanen,
+   og behold skriptbanen som ett argument ved å følge skjemaets regler
+   for angivelse av argumenter. Dette konfigurerer appens serverprosess separat fra testen.
 
-    ```
-    list inventory
-    ```
+   ![Skjermbilde av et eldre skjema for egendefinert server, med lokal transport, kommando, argumenter og miljøvariabler.](../../../../translated_images/no/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/no/demo-custom-server.01e9c145372df687.webp)
+   Plassholderne for filsystemserveren i skjermbildet er ikke verdier for denne
+   kalkulatorøvelsen. Verten starter stdio-prosessen; ikke start en
+   separat HTTP-lytter eller angi en URL. Utenfor Windows velger du Python-kjøringsfilen
+   i det virtuelle miljøet for det aktuelle operativsystemet.
 
-   Du skal nå se en liste over lagerartikler returnert fra din egendefinerte server.
+3. Lagre konfigurasjonen, og kontroller serverstatusen og de tilgjengelige verktøyene.
+4. Send følgende melding i en chat der serveren er tilgjengelig:
 
-Flott, du bør nå ha god forståelse av å legge til både eksterne og dine egne MCP-servere til Copilot-appen. Neste, la oss snakke om håndtering av hemmeligheter og miljøvariabler.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Steg 4: Avanserte innstillinger
+5. Bekreft at `add` kallet faktisk ble kjørt med disse argumentene, og
+   returnerte `8`. Gjenta eventuelt med `divide`, med `a=10` og `b=0`, for å
+   undersøke verktøyfeilen i stedet for å tolke den som et gyldig resultat.
 
-Så langt har du sett hvordan man legger til MCP-servere hvor du bare oppgir navn og URL. Men hva om serveren din trenger en API-nøkkel eller en annen verdi? Vel, avhengig av transporttype kan vi gi den det den trenger.
+For stdio brukes stdout til MCP-meldinger. Serverdiagnostikk skal i stedet sendes til stderr.
+En prosess som venter på MCP-inndata i en terminal, viser verken at det har oppstått en feil
+eller at alt fungerer. Bruk en MCP-klient til å kontrollere oppdagelse, oppføring og kall.
 
-- **http eller SSE-transport**: Her kan vi sette nødvendige headere.
+Tilkoblingen mellom appen og kalkulatoren, og hvordan feil vises, er ikke
+testet her. Den frittstående testen fastslår ikke hvilken revisjon den
+installerte appen din vil bruke.
 
-   For autentisering kan du for eksempel spesifisere en Authorization-header. Verdien kan være en statisk streng. Hvis du bruker OAuth, kan du i stedet gi den en OAuth-klient-ID.
+## Trinn 4: Konfigurer autentisering og miljøvariabler
 
-   ![Config http](../../../../translated_images/no/config-http.b30537274d2c549a.webp)
+Følg leverandørens instruksjoner for en HTTP-server som krever autentisering.
+Foretrekk vertens støttede OAuth-påloggingsflyt når leverandøren krever
+OAuth, en protokoll for å gi begrenset tilgang til en tjeneste. En OAuth
+klient-ID identifiserer en klient; den er ikke et tilgangs
+token, og det fullfører ikke autoriseringen å angi den alene.
 
-- **stdio-transport**: Miljøvariabler kan settes.
+Hvis en leverandør uttrykkelig krever en API-nøkkel i en header, angir du den bare i
+den tiltenkte serverkonfigurasjonen og kontrollerer hvordan verten lagrer den. Ikke lim inn
+token i meldinger, skjermbilder, kildekode eller delte konfigurasjoner. Bruk
+HTTPS for eksterne sluttpunkter; bind eventuelle HTTP-lyttere for utvikling til
+loopback på maskinen som kjører klienten.
 
-   Her kan du spesifisere et hvilket som helst antall miljøvariabler du trenger, som skal sendes til serveren når du starter den.
+![Skjermbilde av et eldre skjema for HTTP-server, med URL, headere og et valgfritt felt for OAuth-klient-ID.](../../../../translated_images/no/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/no/config-stdio.7f605ca4d41a23a1.webp)
+Dette eldre skjemaet illustrerer transportspesifikke felt, ikke verifisert støtte
+for OAuth-flyten til alle leverandører. Lagring av legitimasjon, OAuth-registrering,
+tokenoppdatering og autentiserte tilkoblinger er ikke testet her.
+
+For stdio angir du nødvendige miljøvariabler for underprosessen
+i stedet for å legge hemmeligheter i kommandoargumentene. Ikke anta at vilkårlige variabler
+fra et interaktivt skall arves. Kalkulatoren krever ingen hemmeligheter.
+Gå gjennom serverens tillatelser selv når autentisering ikke er nødvendig.
+
+## Kontroller protokollkompatibilitet separat
+
+Den [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+er grunnlaget, ikke en generell påstand om alle verter og eksterne tjenester.
+
+- [Versjonering](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  Hver moderne forespørsel inneholder protokollmetadata; det finnes ingen `initialize`
+  håndtrykksutveksling. Servere implementerer `server/discover`, som klienter kan bruke til å
+  finne ut hvilke versjoner og funksjoner som støttes.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  forespørsler bruker POST, versjons- og metodeheadere samt samsvarende forespørselsmetadata.
+  `tools/call` krever også `Mcp-Name`. Protokolløkter og den gamle GET SSE-
+  strømmen er fjernet. Svaret på en forespørsel kan fortsatt være en SSE-strøm.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  en lokal underprosess kommuniserer via stdin og stdout. Å velge stdio
+  velger ikke i seg selv den moderne protokollen.
+
+Det eldre **SSE** transportalternativet er ikke det samme som et SSE-svar på en
+Streamable HTTP-forespørsel. Bruk det bare når du bevisst kobler til en eldre
+tjeneste med en kompatibel klient. Registrer enhver eldre tilkobling som eldre,
+ikke som bevis på moderne kompatibilitet.
+
+Den frittstående testen av kalkulatoren kontrollerer moderne oppdagelse og kall; den
+beviser ikke hvilken revisjon appen valgte. For din egen tilkobling registrerer du vertsversjon,
+serverversjon, transport, observert protokollrevisjon, verktøyargumenter
+og resultat eller feil. SDK-versjoner og en grønn tilkoblingsindikator er ikke
+bevis på hva som ble sendt over ledningen.
+
+## Feilsøking
+
+| Symptom | Dette bør du kontrollere |
+| --- | --- |
+| Microsoft Learn vises ikke i listen | Legg den til som en egendefinert HTTP-server med URL-en ovenfor; kontroller organisasjonens retningslinjer og nettverkstilgang. |
+| Kalkulatoren starter ikke | Kontroller de absolutte banene til Python og skriptet, at stdio-transporten er valgt, og at avhengighetene er installert i det Python-miljøet. Kjør pytest-kommandoen på nytt. |
+| Kalkulatortesten får tidsavbrudd på `server/discover` | Kontroller Python- og SDK-versjonene dine, og kjør testen på nytt. Testen starter serveren med `-u`; hvis den fortsatt mislykkes, registrerer du feilen i stedet for å anta at tilkoblingen fungerer. |
+| Tilkoblingen mellom appen og kalkulatoren får tidsavbrudd | Kontroller at `-u` står før skriptbanen i appens serverargumenter. Hvis tilkoblingen fortsatt mislykkes, undersøker du serverstatusen og feilen. |
+| Verktøyet er ikke tilgjengelig i chatten | Kontroller serverstatusen og aktiverte verktøy i **Installert**, og se deretter gjennom eventuelle forespørsler om tillatelser eller feil. Bekreft at chatten bruker miljøet der serveren er tilgjengelig. |
+| Et svar inneholder ikke et verktøykall | Be uttrykkelig om det navngitte verktøyet, og undersøk kallet. Ikke regn et svar uten verktøybruk som en vellykket tilkobling. |
+| Divisjon med null gir en feil | Dette er forventet: eksempelet avviser en divisor på null. Prøv en divisor som ikke er null for å få et vellykket resultat. |
+
+Ikke deaktiver TLS-verifisering eller del legitimasjon for å omgå en feil.
 
 ## Oppsummering
 
-Copilot-appen behandler MCP-servere som førsteklasses utvidelser av agentens evner. Du har sett hele reisen i denne leksjonen fra å legge til MCP-servere til å bruke dem i en økt. Du kan nå koble til offentlige servere, interne API-er og tilpassede verktøy, noe som gir agentene dine mulighet til å få tilgang til informasjon og handlinger de trenger for å fullføre oppgaver selvstendig.
+Du har lært hvordan du konfigurerer en vertsbasert HTTP-server og en lokal stdio-server,
+og hvordan du skiller et faktisk verktøykall fra et ubekreftet svar. Hold
+autentisering, verktøytillatelser og protokollkompatibilitet som separate kontroller
+når du kobler til dine egne tjenester.
 
-## 📚 Ytterligere ressurser
+Som en siste kontroll kan du forklare hvorfor et vellykket `add` resultat ikke beviser at appen
+brukte `2026-07-28`: en kompatibel eldre tilkobling kan gi det samme resultatet.
+Når du er ferdig, deaktiverer eller fjerner du kalkulators server i **Tilpass** >
+**Installert** hvis du ikke lenger trenger den.
 
-### Offisiell dokumentasjon
+Gå tilbake til [moduloversikten](../README.md#finish-the-journey) for å velge et
+neste prosjekt eller dele det du har lært.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Model Context Protocol-spesifikasjon
+## Flere ressurser
 
-### Community
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Live diskusjoner
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Spørsmål og svar og deling
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Tekniske spørsmål
+- [Tilpass GitHub Copilot-appen](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Referanse for konfigurasjon av apprepositoriet](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Bruker `.github/github-app.yml` for appinnstillinger i repositoriet; ikke anta at dette er et
+  konfigurasjonsskjema for MCP-servere.
+- [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Kommunikasjonskanaler for MCP-fellesskapet](https://modelcontextprotocol.io/community/communication)
 
 ---
 

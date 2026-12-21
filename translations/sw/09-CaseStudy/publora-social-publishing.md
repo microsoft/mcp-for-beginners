@@ -1,39 +1,78 @@
-# Uchunguzi wa Kesi: Kuchapisha kwa Mitandao ya Kijamii kutoka kwa Wakala na Serveri ya MCP ya Mbali
+# Uchunguzi wa Kisa: Kuchapisha kwenye Mitandao ya Kijamii kupitia Wakala wenye Seva ya MCP ya Mbali
 
-> **Onyo:** Huduma kadhaa na miradi ya chanzo huria inaweza kuchapisha kwa mitandao ya kijamii, na timu inaweza pia kuunganisha API ya kila mtandao moja kwa moja. Hali ifuatayo inatolewa kama mfano mmoja uliofanyiwa kazi wa jinsi **serveri ya mbali ya MCP yenye uwezo wa kuandika** inaweza kubuniwa na kutumika. Publora ni huduma ya kibiashara yenye ngazi ya bure; mifumo inayotajwa hapa inatumika kwa serveri yoyote ya MCP inayotekeleza vitendo visivyo vya kurekebishwa kwa niaba ya mtumiaji.
+> **Kanusho:** Huduma kadhaa na miradi huria inaweza kuchapisha kwenye mitandao ya kijamii, na timu inaweza pia kuunganisha API ya kila mtandao moja kwa moja. Hali iliyo hapa chini ni mfano mmoja wa hatua kwa hatua unaoonyesha jinsi **seva ya mbali ya MCP yenye uwezo wa kuandika** inaweza kubuniwa na kutumiwa. Publora ni huduma ya kibiashara yenye kiwango cha bila malipo; mbinu zilizoelezwa hapa zinatumika kwa seva yoyote ya MCP inayotekeleza vitendo visivyoweza kutenduliwa kwa niaba ya mtumiaji.
 
 ## Muhtasari
 
-Wakala ni wazuri katika kuandaa maudhui na duni katika kuyapeleka. Mfano unaweza kuandika tangazo la kutolewa katika sekunde chache, kisha kazi inakoma: kuchapisha ina maana ya API kwa kila mtandao, programu ya OAuth kwa kila mtandao, na seti tofauti za sheria za vyombo vya habari kwa kila mmoja. Timu nyingi hutatua hili kwa kunakili maandishi kwenye kivinjari kwa mkono.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Uchunguzi huu wa kesi unaangalia jinsi hatua ya mwisho inavyofungwa na serveri moja ya mbali ya MCP, na — kwa njia inayosaidia zaidi kwa yeyote anayeijenga — maamuzi ya kubuni ambayo serveri **enye uwezo wa kuandika** lazima ifanye sawa. Kusoma data ni msamaha. Kuchapisha si hivyo: wito wa zana lisilo sahihi linaonekana kwa hadhira na haliwezi kutendolewa upya.
+**Kiwango:** Cha kati. **Muda:** Dakika 20–40, bila kujumuisha usanidi wa akaunti.
+Kamilisha [kisa cha nyaraka](./docs-mcp/README.md) na upitie
+[usalama](../02-Security/README.md). Hili ni zoezi la maandishi;
+halihitaji akaunti ya Publora wala ufikiaji wa mtandao wa kijamii.
 
-## Hali ya Kesi
+Zana yenye uwezo wa *kuandika* hubadilisha data au kutekeleza kitendo cha nje. Rasimu
+si sawa na kizuizi cha idhini kinachotekelezwa. *Kutokuwa na athari ya kurudia* kunamaanisha kuwa kurudia
+ombi lilelile kunakuwa na athari iliyokusudiwa mara moja tu, chini ya mkataba ulioandikwa.
+OAuth ni njia ya mtumiaji kuipa programu ufikiaji wenye mipaka bila
+kushiriki nenosiri. PKCE (Uthibitisho Muhimu kwa Kubadilishana Msimbo) husaidia kulinda msimbo wa
+uidhinishaji wa OAuth dhidi ya kunaswa.
 
-Timu ndogo ya mahusiano ya waendelezaji huandaa machapisho ndani ya wakala (Claude, VS Code, Cursor — mteja hauna maana). Wanataka wakala afanye:
+## Malengo ya kujifunza
 
-- kuona akaunti za mitandao zilizounganishwa na timu,
-- kuandaa chapisho na kukihifadhi kama rasimu kwa binadamu kuikubali,
-- kuambatanisha picha,
-- kupanga kutolewa kwa mitandao kadhaa kwa wakati uliotolewa,
-- na baadaye kuripoti jinsi kilivyofanya kazi.
+- Tofautisha rasimu na mpaka wa idhini unaotekelezwa na seva.
+- Tambua tabia salama wakati matokeo ya ombi la kuchapisha hayana uhakika.
 
-Muhimu, wanataka wakala asiwe na uwezo wa kuchapisha bila makusudi wakati bado wanajaribu.
+Uwezo wa bidhaa ulio hapa chini umehusishwa na
+[README ya mchuuzi katika marekebisho baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Picha ya chanzo na huduma inayopangishwa vinatofautiana. Tabia ya itifaki, uchapishaji,
+majaribio ya kurudia na majaribio ya huduma inayopangishwa haijathibitishwa hapa; wala
+hakuna toleo lililothibitishwa hapa kuwa utekelezaji wa MCP 2026-07-28.
 
-## Zana Zilitumika
+Wakala anaweza kuandaa chapisho kwa mitandao kadhaa, kila mmoja ukiwa na API na
+kanuni zake za midia. Zana ya uchapishaji inaweza kutekeleza hatua inayofuata, lakini simu isiyo sahihi
+inaweza kufanya maudhui yaonekane hadharani. Kisa hiki kinazingatia kinga za uandishi huo.
 
-- [Serveri ya MCP ya Publora](https://github.com/publora/mcp-server) — serveri ya mbali ya MCP (`streamable-http`) inayotolea huduma za kuchapisha, kupanga, vyombo vya habari na zana za uchambuzi za LinkedIn. Imesajiliwa katika rejistu rasmi ya MCP kama `com.publora/mcp-server`.
+## Hali
 
-## Mchakato Hatua kwa Hatua
+Timu ndogo ya mahusiano ya wasanidi programu huandaa machapisho ndani ya wakala (Claude, VS Code, Cursor — mteja si muhimu). Wanataka wakala aweze:
 
-1. **Unganisha serveri.** Wateja wanaozungumza OAuth hukamilisha mchakato wa msimbo wa idhini kwa PKCE dhidi ya skrini ya ruhusa ya serveri; wateja wasiofanya hivyo, kama CLI zisizo na kichwa, hutumia ufunguo wa API wa Publora kichwani. Njia zote mbili zinasaidiwa, na unayopata hutegemea mteja, si serveri.
-2. **Ona orodha ya muunganisho.** Wakala huita `list_connections` na anapokea akaunti zilizounganishwa na vitambulisho vyao.
-3. **Tengeneza rasimu.** Wakala huita `create_post` *bila* wakati wa kupanga. Chapisho huhifadhiwa kama rasimu — hakuna kinachochapishwa.
-4. **Ambatisha media.** Anuani za picha za umma hupitishwa katika wito huo huo; serveri hupakua na kuthibitisha.
-5. **Panga ratiba.** Baada ya binadamu kukubali, `update_post` huweka hali kuwa imepangwa kwa wakati wa ISO 8601.
-6. **Pima.** Kwa LinkedIn, `linkedin_post_stats` hurudisha ushiriki mara chapisho linapokuwa hai.
+- kuona akaunti za mitandao ya kijamii ambazo timu imeunganisha,
+- kuandaa chapisho na kulihifadhi kama rasimu ili binadamu aliidhinishe,
+- kuambatisha picha,
+- kulipangia muda wa kuchapishwa kwenye mitandao kadhaa kwa wakati uliochaguliwa,
+- na baadaye kuripoti jinsi lilivyofanya.
 
-## Mfano wa Ombi
+La muhimu zaidi, wanataka wakala *asiweze* kuchapisha kimakosa wanapokuwa bado wanafanya majaribio.
+
+## Zana Zilizotumika
+
+- [Seva ya MCP ya Publora](https://github.com/publora/mcp-server) — mchuuzi
+  anaeleza huduma ya Streamable HTTP inayopangishwa, yenye zana za kuchapisha, kupanga ratiba,
+  midia na akaunti. README yake ya sasa inasema kuwa takwimu za LinkedIn
+  zinapatikana kupitia REST API yake, **si** MCP inayopangishwa. Orodha za sajili na
+  majina ya zana si uthibitisho wa ufuataji wa itifaki au usalama wa uidhinishaji.
+
+## Mtiririko wa kazi wa dhana
+
+Mlolongo ulio hapa chini unaeleza mtiririko wa kazi uliokusudiwa, si utekelezaji wa huduma inayopangishwa ambao umethibitishwa.
+Kagua miundo ya sasa ya zana na ruhusa kabla ya kutegemea
+operesheni yoyote. Kwa somo hili, usiunganishe akaunti wala kuchapisha chapisho.
+
+1. **Unganisha seva.** Mchuuzi anaeleza kuingia kupitia kivinjari kwa wateja wa
+   OAuth wanaotumika na funguo za API kwa mazingira mengine. Utekelezaji usiohitaji uangalizi
+   haumaanishi moja kwa moja kuwa OAuth haitumiki. Thibitisha uwezo halisi wa mteja na
+   seva; usiweke vitambulisho katika usanidi unaowasilishwa kwenye hazina.
+2. **Orodhesha miunganisho.** Wakala anaita `list_connections` na kupokea akaunti zilizounganishwa pamoja na vitambulishi vyake.
+3. **Andaa rasimu.** Wakala anaita `create_post` *bila* muda wa kuratibiwa. Chapisho huhifadhiwa kama rasimu — hakuna kinachochapishwa.
+4. **Ambatisha midia.** URL za picha za umma hupitishwa katika simu hiyo hiyo; seva huzipakua na kuzithibitisha.
+5. **Panga ratiba.** Baada ya binadamu kuidhinisha, `update_post` huweka hali kuwa imeratibiwa kwa muda wa ISO 8601.
+6. **Pima.** Gundua zana za takwimu zinazopatikana kwa mtandao wako.
+   Mchuuzi anaeleza `post_stats` kwa akaunti zinazotumia Mastodon na Bluesky;
+   tumia nyaraka za REST API yake kwa takwimu za LinkedIn badala ya kudhani
+   kuwa zana ya zamani ya `linkedin_post_stats` MCP bado inapatikana kwenye huduma inayopangishwa.
+
+## Mfano wa Maelekezo
 
 ```text
 Which social accounts do I have connected?
@@ -42,101 +81,140 @@ https://example.com/changelog.png, and keep it as a draft — do not publish it.
 Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 ```
 
-## Chati ya Mtiririko ya Mermaid
+## Mchoro wa Mtiririko wa Mermaid
 
 ```mermaid
 flowchart TD
-    A[Ombi la mtumiaji katika mteja wa MCP] --> B[Mteja hufanya OAuth na seva]
-    B --> C[orodha_ya_mitungo]
-    C --> D{Mitandao lengwa imeunganishwa?}
-    D -- No --> E[Wakala anaripoti ni zipi zilizokosekana]
-    D -- Yes --> F[unda_post bila scheduledTime -> rasimu]
-    F --> G[Binadamu anapitia rasimu]
-    G -- Approved --> H[update_post: hali=imepangwa]
-    G -- Rejected --> I[futa_post]
-    H --> J[Seva huchapisha wakati uliopangwa]
-    J --> K[takwimu_ya_post_ya_linkedin kwa ushiriki]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Utekelezaji wa Kiufundi
 
-Mafunzo yaliyo hapa chini ni sehemu inayoweza kuhamishwa ya uchunguzi huu wa kesi.
+Mafunzo yaliyo hapa chini ni mahitaji ya usanifu ya kutathminiwa katika
+muunganisho wenye uwezo wa kuandika, si madai kwamba tabia ya mchuuzi ambayo haijatekelezwa imethibitishwa.
 
-### Ugunduzi wazi, utekelezaji uliothibitishwa
+### Ugunduzi wazi, utekelezaji ulioidhinishwa
 
-`tools/list` hutolewa bila vyeti; kila `tools/call` inahitaji tokeni
-na vinginevyo hurudisha `401` na kichwa `WWW-Authenticate` kinachoelekeza kwenye
+Utekelezaji unaweza kuweka miundo ya zana wazi kwa umma huku ukihitaji uidhinishaji
+kwa utekelezaji, au unaweza kulinda vyote viwili. Usidhani kuwa Publora inaruhusu
+bila jina `tools/list`: picha ya chanzo iliyochapishwa hukagua ufunguo wa API kabla ya kushughulikia
+maombi ya MCP
+([chanzo](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-metadata ya rasilimali iliyolindwa. Sehemu ya zamani ya seva pia hujibu
-`initialize` isiyothibitishwa kwa wateja katika toleo za itifaki kabla ya
-`2026-07-28`; wateja wa sasa hawatumii mkusanyiko huo.
+Kwa utekelezaji unaofuata itifaki ya sasa, tumia metadata ya kila ombi na
+`server/discover`, si `initialize` makubaliano ya awali. Kwa operesheni zinazolindwa na OAuth,
+fuata mahitaji ya vipimo vya sasa kuhusu `401` changamoto, metadata ya rasilimali iliyolindwa,
+na ugunduzi wa seva ya uidhinishaji. Ugunduzi wazi ni chaguo la uwekaji
+hudumani, si ruhusa ya kuita zana.
 
-Ugawanyiko huu maalum wa seva huruhusu rejista, katalogi, na wateja kuchunguza majina ya zana,
-skimu, na maelezo kwa siri bila siri wakati wakizuia utekelezaji usiojulikana.
-Ugunduzi wazi ni chaguo la usambazaji, si sharti la MCP; usambazaji uliolindwa pia unaweza kuhitaji idhini kwa `tools/list`.
+### Usajili: usajili wa mteja unaobadilika na mbadala wake
 
+Mchuuzi anaeleza kuingia kwa OAuth kupitia kivinjari, lakini metadata ya huduma inayopangishwa, PKCE,
+tabia ya tokeni za kuonyesha upya na mbinu za usajili hazijathibitishwa hapa.
+Kagua metadata halisi ya rasilimali iliyolindwa na seva ya uidhinishaji
+inayohusishwa nayo kabla ya kuchagua mtiririko wa usajili.
 
-### Usajili: usajili wa mteja unaobadilika, na kinachobadilisha
-
-Seva hupangaza `/.well-known/oauth-protected-resource` na `/.well-known/oauth-authorization-server`, na inaunga mkono mchakato wa ruhusa ya msimbo na PKCE (`S256`), tokeni za kusasisha, na **usajili wa mteja unaobadilika**.
-
-Usajili unaobadilika umeondoa hatua ya mikono kwa wateja wa zamani: bila huo,
-kila mteja alikuwa na `client_id` aliyetolewa awali na muuzaji.
-
-Tendea hili kama mwenendo wa uthabiti badala ya muundo wa kunakili. Marekebisho ya `2026-07-28` ya masharti yanaondoa usajili wa mteja unaobadilika kwa faida ya Hati za Metadata za Kitambulisho cha Mteja, ambapo mteja hushikilia hati ya metadata kwenye URL salama ya HTTPS na URL hiyo *ndiyo* `client_id`. DCR inaendelea kufanya kazi kwa sasa, lakini seva inayojengwa leo inapaswa kupanga kwa CIMD na kuweka DCR kwa wateja wa zamani tu.
+Usajili wa mteja unaobadilika (DCR) humwezesha mteja kujisajili kwenye seva ya
+uidhinishaji. Katika MCP 2026-07-28, ichukulie kama tabia ya uoanifu iliyopitwa na wakati.
+Mbadala unaopendekezwa ni Hati ya Metadata ya Kitambulisho cha Mteja (CIMD): mteja
+hupangisha metadata yake kwenye URL ya HTTPS inayotumika kama `client_id`. Usajili wa awali
+pia unatumika. Wateja huthibitisha mtoaji wa jibu la uidhinishaji, hutumia PKCE,
+na huomba tokeni za rasilimali inayokusudiwa. Kagua seva halisi kabla ya
+kudhani kuwa inatumia CIMD.
 
 ### Maelezo ya zana si mapambo
 
-Kila zana hubeba `title` na vidokezo vinavyotumika: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Kwa utekelezaji wako, zipe zana vichwa vinavyofaa na vidokezo vinavyohusika:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, na `openWorldHint`.
 
-Sababu mbili za kuwekeza ndani yake. Kwanza, wateja hutumia vidokezo kuamua ni nini kuthibitisha na mtumiaji — mteja anaweza kuendesha moja kwa moja utafutaji wa kusoma tu na kusubiri idhini kabla ya kufuta. Maandalizi ni wazi kwamba maelezo ni vidokezo visivyoaminika, si njia ya idhini: huathiri kile mteja anachotoa kufanya, hazuishi chochote kwenye seva, na seva lazima bado ifuate sheria zake. Pili, saraka kuu za kiunganishi sasa *zinahitaji* hizo kwa mapitio; seva ambayo zana zake hazina majina na vidokezo itarejeshwa hata kama inafanya kazi vizuri.
+Wateja wanaweza kutumia vidokezo hivi wanapowasilisha chaguo za uthibitishaji. Ni
+vidokezo visivyoaminika, si utekelezaji wa uidhinishaji au idhini; seva lazima itekeleze
+kanuni zake yenyewe. Kagua mahitaji ya sasa ya ukaguzi ya kila saraka ya viunganishi
+badala ya kudhani kuna sera moja ya kila mahali.
 
-### Fanya vitambulisho visivyoweza kuvumbuliwa
+### Fanya vitambulishi visiweze kubuniwa
 
-Vitambulisho vya jukwaa ni mistari isiyo wazi inayopelekwa na `list_connections`, na maelezo ya skimu husema wazi kuwa lazima zikopiwe kama zilivyo na zisitafutwe. Seva inakatia rejea chochote kingine.
+Nakili vitambulishi vya jukwaa kutoka `list_connections` badala ya kuvibashiri.
+Katika seva yako, thibitisha vitambulishi hivyo na umiliki wake kabla ya kubadilisha
+au kuchapisha chapisho. Tabia ya kukataa upande wa mchuuzi haijathibitishwa hapa.
 
-Modeli ni wachunguzi wenye mtiririko. Seva yoyote inayoweza kuandika inapaswa kudhani kuwa kitambulisho kitagunduliwa kusuasua na kufanya njia hiyo ishindwe kwa sauti na mapema, badala ya kutekeleza thamani inayoweza kuonekana kuwa halisi.
+Kataa vitambulishi visivyojulikana au visivyoidhinishwa badala ya kutenda kwa kutumia thamani iliyobashiriwa.
 
-### Shindwa kabla ya kuchapisha, kwa ujumbe wa vitendo
+### Zuia uchapishaji mapema, kwa ujumbe unaoelekeza hatua ya kuchukua
 
-Mitandao mingine hukataa chapisho la maandishi tu na kuhitaji picha au video. Hiyo huhakikiwa wakati chapisho linapopangwa, na kosa linaeleza jukwaa na mahitaji yaliyokosekana.
+Baadhi ya mitandao huhitaji midia. Thibitisha mahitaji mahususi ya jukwaa kabla ya
+kupanga ratiba, na urudishe hitilafu inayoonyesha hitaji ambalo halijatimizwa.
 
-Wakala anaweza kurejesha kutoka "Instagram inahitaji media — ambatanisha picha au video" bila ziara nyingine. Haiwezi kurejesha kutoka `400` jumla.
+Kwa mfano, “Instagram inahitaji midia — ambatisha picha au video” unaelekeza hatua zaidi
+kuliko ujumbe wa jumla wa `400` hitilafu.
 
-### Fanya jaribio la upya salama
+### Fanya majaribio ya kurudia yawe salama
 
-Zana mbili zinazounda maudhui, `create_post` na `update_post`, zinakubali ufunguo wa idempotency: kutumia tena na ombi sawa hurudia jibu halisi badala ya kuunda chapisho la pili. Runtime za wakala hurudia kwenye muda wa kusubiri; bila idempotency, jibu polepole hubadilika kuwa chapisho la nakala. Zana nyingine za kuandika — kufuta, hatua za media, mizozo na maoni ya LinkedIn — hazikubali, hivyo jaribio la upya sio salama moja kwa moja huko. Ni vyema kujua ni mabadiliko yapi yako salama na ni yapi siyo.
+Usidhani kuwa `create_post` au `update_post` inakubali au kutekeleza ufunguo wa
+kutokuwa na athari ya kurudia: tabia yake kwenye huduma inayopangishwa haikuthibitishwa. Gundua miundo ya sasa
+na usome mkataba wa mtoa huduma kuhusu majaribio ya kurudia. Muda ukiisha na matokeo ya uchapishaji yakawa
+hayana uhakika, kagua chapisho lililopo kabla ya kujaribu tena badala ya kuunda
+chapisho jingine.
 
+Kwa seva unayoidhibiti, kubali ufunguo wa kutokuwa na athari ya kurudia, uufunge kwenye mpigaji simu na
+ombi, kataa matumizi yanayokinzana ya ufunguo huo, na urudishe matokeo yaliyorekodiwa kwa majaribio
+yanayofanana ya kurudia. Jaribu maombi yanayojirudia na yanayotokea kwa wakati mmoja kwa kutumia mtoa huduma wa uchapishaji aliyeingizwa
+kabla ya kutegemea dhamana hiyo.
 
-### Toa njia ya kujaribu ambayo haichapishi chochote
+### Toa njia ya kupima bila kuchapisha chochote
 
+Tumia mazingira ya majaribio yaliyoandikwa na mtoa huduma au mfumo wa uchapishaji ulioingizwa unapojaribu njia za uandishi
+wa data. Mfuatano wa lengo uliobuniwa si kizuizi cha usalama; usidhani kuwa
+unazuia uchapishaji.
 
-Seva inapokea lengo lililohifadhiwa, `publora-playground`, ambalo linathibitishwa na kukubaliwa kama eneo halisi na kisha kulifuta — hakuna kinachofikia akaunti hai. Linaelezewa ndani ya muundo wa chombo hicho chenyewe, ambacho mteja yeyote anaweza kusoma bila vyeti vya kuingia: sehemu ya `platforms` ya `create_post` linaelezea hili kama "lengo la kujaribu muunganisho ambalo halihitaji muunganisho halisi — chapisho linakubaliwa na kufutwa, hakuna kinachochapishwa". Laitaje kwa kuipatia kama ingizo pekee: `platforms: ["publora-playground"]`.
+Kwa seva unayoidhibiti, tenga vitambulisho vya majaribio na maeneo lengwa na
+mazingira ya uzalishaji, jaribu kushughulikia idhini na maombi yanayorudiwa, na thibitisha kuwa
+mfumo wa uchapishaji haukupokea ombi lolote la akaunti halisi. Usifanye majaribio ya mabadiliko ili tu
+kugundua kama kuna utendaji usiobadilisha chochote ambao haujaandikwa.
 
-Hili lilionekana kuwa moja ya maelezo muhimu zaidi ya uso mzima. Wakaguzi wa orodha za viunganishi, wachangiaji na CI wanaweza kufanya njia kamili ya kuandika kutoka mwanzo hadi mwisho bila hatari kwa hadhira halisi. Seva yeyote ya MCP yenye vitendo visivyorekebishika inafaidika na lengo la no-op lililoandikwa.
+## Fanya Mazoezi na Uhakiki
 
-## Matokeo na Mwitikio
+Kwa kutumia hali iliyo hapo juu, andika pendekezo la hatua tatu: mwonyeshe binadamu rasimu na
+eneo lengwa, rekodi idhini, kisha panga ratiba ya maudhui yaliyoidhinishwa.
+Sasa tuseme muda wa simu ya kupanga ratiba umeisha. Usitume ombi la pili la kuandika data bila kufikiri:
+kwanza kagua chapisho lililopo na mkataba wa mtoa huduma kuhusu majaribio ya kurudia. Maelekezo
+peke yake hayatekelezi idhini; safu ya sera au vitambulisho tofauti lazima
+vitekeleze.
 
-- Hatua ya kuchapisha ilihamishwa kutoka kivinjari kwenda kwenye mazungumzo yale yale ambapo maudhui yanaandikwa, na tabia ya drftu kwanza huweka mtu katika mzunguko. Kuwa sahihi kuhusu hiyo: drftu ni mkataba, si mpaka. Cheti kilekile kinaweza kupanga au kuchapisha, kwa hivyo mtu yeyote anaye hitaji lango halali la kibali lazima alilazimishe nje ya uso wa chombo — vyeti tofauti, au safu ya sera mbele ya seva.
-- Tofauti kwa mitandao — mahitaji ya vyombo vya habari, kuunganisha mazungumzo, udhibiti wa majibu — zinashughulikiwa mara moja kwenye seva badala ya kwa kila wakala anayezungumza nayo.
-- Seva ile ile inaunga mkono wateja wengi wa MCP bila vyeti vilivyotolewa awali.
-    Wateja wa sasa wanaweza kutumia Nyaraka za Metadata za Kitambulisho cha Mteja; DCR bado ni mbadala
-    kwa wateja wa zamani.
-- Vizingiti vya muundo vilivyo juu viliumbwa na mapitio ya orodha za viunganishi pamoja na watumiaji: maelezo, OAuth na lengo salama la majaribio kila moja lilihitajika na angalau mmoja wao.
+Ombi la ugunduzi la kusoma pekee likishindwa, kagua nyaraka za uidhinishaji na
+itifaki za mtoa huduma. Usichunguze ruhusa kwa kuchapisha kwenye
+akaunti halisi. Bila mazingira ya majaribio yaliyoandikwa, fanya zoezi hili kwa maandishi.
+
+## Muhtasari
+
+- Hatua ya kuchapisha ilihamishwa kutoka kivinjari hadi kwenye mazungumzo yale yale ambamo maudhui yanaandikwa, na desturi ya kuanza na rasimu humshirikisha binadamu. Eleza kwa usahihi maana yake: rasimu ni desturi, si kizuizi. Kitambulisho kilekile kinaweza kupanga ratiba au kuchapisha, kwa hiyo mtu yeyote anayehitaji kizuizi halisi cha idhini lazima akitekeleze nje ya uso wa zana — kwa kutumia vitambulisho tofauti au safu ya sera mbele ya seva.
+- Tofauti za kila mtandao — mahitaji ya midia, mpangilio wa machapisho katika mfululizo na vidhibiti vya majibu — hushughulikiwa mara moja kwenye seva badala ya kushughulikiwa na kila wakala anayeitumia.
+- Mchuuzi anaeleza miunganisho kadhaa ya wateja. Iwapo muunganisho fulani
+  unaunga mkono ugunduzi wa itifaki ya sasa au CIMD lazima kuthibitishwe
+  kando; hakuna kati ya hivyo vilivyothibitishwa hapa.
 
 ## Marejeleo
 
-- [Seva ya Publora MCP (chanzo)](https://github.com/publora/mcp-server)
-- [API ya Publora na nyaraka za MCP](https://docs.publora.com)
-- [Kuingia kwa rejista ya MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [Maelezo ya MCP — Idhini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Maelezo ya MCP — Maelezo ya zana](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Seva ya MCP ya Publora (chanzo)](https://github.com/publora/mcp-server)
+- [Nyaraka za Publora API na MCP](https://docs.publora.com)
+- [Ingizo la Sajili ya MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Vipimo vya MCP — Uidhinishaji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Vipimo vya MCP — Zana na maelezo](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
-## Kile Kifuatacho
+## Nini Kifuatacho
 
-- Chukua seva ya MCP unayojenga na angalia mafanikio matatu ya bei nafuu hapa: maelezo kwenye kila chombo, ufunguo wa uhakikisho wa mara moja kwenye kila uandishi, na lengo la no-op lililoandikwa.
-- Jaribu mgawanyo wa ugunduzi wazi: piga `tools/list` dhidi ya seva ya mbali ya umma bila vyeti, kisha piga chombo na angalia changamoto ya `401`.
-- Fikiria maana ya "kurejesha" kwa eneo lako. Kuchapisha kuna drftu na kufuta; kama vitendo vyako havina kinachofanana, uthibitisho unastahili katika muundo wa chombo, si kwenye daraja.
+- Kisa cha hiari kilichotangulia: [Usimamizi wa API](./apimsample.md)
+- Rudi kwenye: [Muhtasari wa visa vya uchunguzi](./README.md)
+- Baada ya visa: [Mada za kina](../05-AdvancedTopics/README.md)
 
 ---
 

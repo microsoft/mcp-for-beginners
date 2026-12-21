@@ -1,174 +1,204 @@
-# Deploy di Spring AI MCP App to Azure Container Apps
+# Plan how to deploy MCP wey OAuth protect am with Azure
 
-> [!WARNING]
-> Dis combined authorization/resource server na for learning and
-> dev/test use. For production system, una suppose use dedicated identity provider,
-> persistent signing keys, plus credentials wey dey stored for managed secret store.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps dey host di container; Azure API Management (APIM) na di
+gateway wey dey front of im MCP endpoint.
 
- ([Securing Spring AI MCP servers with OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Figure: Spring AI MCP server wey Spring Authorization Server don secure. Di server dey give clients access tokens and e dey check dem on incoming requests (source: Spring blog) ([Securing Spring AI MCP servers with OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* To deploy di Spring MCP server, build am as container and use Azure Container Apps with external ingress. For example, if you dey use di Azure CLI, you fit run:
+**Stage 5 · Advanced · Dem estimate say e go take 60–120 minutes**, no include setup, downloads,
+and cloud provisioning. First complete [Module 02 security](../../02-Security/README.md),
+di [local OAuth lesson](README.md), and [Module 09](../../09-CaseStudy/README.md).
+APIM na gateway wey fit authenticate and route requests before dem reach
+your backend; e no replace di backend authorization checks.
+Cross-origin resource sharing (CORS) dey control which browser origins fit read
+responses; e no be replacement for authorization.
+OpenID Connect (OIDC) na identity layer wey dem build on OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Dis appendix na checklist for deployment design, e no be tested Azure
+> deployment recipe. Di local demo wey dem no change no
+> ready for public ingress. Di local tests no test any Container App, APIM policy, external identity
+> provider or cloud credentials.
 
-Dis one go create publicly-accessible Container App with HTTPS enabled (Azure dey provide free TLS certificate for di default `*.azurecontainerapps.io` domain ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Di command output go show di app’s FQDN (for example `my-mcp-app.eastus.azurecontainerapps.io`), wey go become di **issuer URL** base. Make sure say HTTP ingress dey enabled (just like di one wey dey up) so APIM fit reach di app. For test or dev setup, use di `--ingress external` option (or bind custom domain with TLS as per [Microsoft docs](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Put any sensitive settings (like OAuth client secrets) inside Container Apps secrets or Azure Key Vault, and map dem to di container as environment variables.
+## Wetin you go learn
 
-## Configuring Spring Authorization Server
+- Identify di public MCP resource and di authorization-server issuer.
+- Describe di checks wey gateway and backend need.
+- Plan acceptance tests before you call deployment ready for production.
 
-For your Spring Boot app code, include di Spring Authorization Server and Resource Server starters. Configure one `RegisteredClient` (for di `client_credentials` grant wey dey for dev/test) plus one JWT key source. For example, inside `application.properties` you fit set:
+## Target versions and source wey dem test
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Component | Target |
+|---|---|
+| MCP specification | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | See [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js for Inspector | 26.14.0 |
 
-Enable di Authorization Server and Resource Server by defining security filter chain. Example be this:
+Start with di [local setup and Inspector instructions](README.md). Di actual
+implementation, no be another configuration example, na di reference:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) dey register
+  di greeting tool and di loopback Host/and Origin allowlists.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  dey separate authorization-server and resource-server filters, publish
+  protected-resource metadata, and validate issuer, resource audience and scope.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) dey define
+  di local issuer, resource and port.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  dey test local token issuance, metadata, authenticated MCP calls and
+  cases wey transport reject.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  dey check client configuration and reject wrong JWT issuers and audiences.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Make Authorization Server endpoints dey active
-            .apply(authzServer.and())
-            // Make Resource Server dey active (check JWT for incoming requests)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Turn off CSRF (MCP server no be browser-based)
-            .csrf(csrf -> csrf.disable())
-            // Allow CORS for client demo tools
-            .cors(withDefaults());
-        return http.build();
-    }
+Those tests no prove say gateway go preserve di same behavior.
+Dis exercise no provide APIM policy wey you fit deploy.
 
-    // Set up in-memory client (RegisteredClient) plus JWK source:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Choose di public resource and issuer
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Generate RSA key (for dev/test, generate new one when e start)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Di **issuer** dey identify di authorization server wey dey sign tokens.
+Di **resource audience** dey identify di API wey token fit access. Client ID
+dey identify di app wey dey call; e no be MCP resource audience.
 
-Dis setup go expose di default OAuth2 endpoints: `/oauth2/token` for tokens and `/oauth2/jwks` for di JSON Web Key Set. (By default, Spring’s `AuthorizationServerSettings` dey map `/oauth2/token` and `/oauth2/jwks` ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Di server go issue JWT access tokens wey RSA key sign top, plus e go publish e public key for `https://<your-app>:/oauth2/jwks`.
+For example, di ones wey dey follow na design placeholders, dem no be deployed endpoints:
 
-**Enable OpenID Connect discovery:** To make APIM fit automatically get di issuer and JWKS, enable di OIDC provider configuration endpoint by adding `.oidc(Customizer.withDefaults())` for your security config ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Example:
+| Setting | Example | Agreement wey dem need |
+|---|---|---|
+| Public MCP resource | `https://mcp.example.com/mcp` | Client `resource` parameter, JWT audience, APIM audience check and backend audience check |
+| Authorization-server issuer | `https://login.example.com/tenant` | Provider metadata, JWT issuer, APIM trust and backend trust |
+| Permission wey dem require | `mcp.access` | Token permissions and both gateway/and backend authorization rules |
+| Protected-resource metadata | Public HTTPS URL wey MCP challenge advertise | Di metadata `resource` na di public MCP resource; `authorization_servers` dey name di issuer wey dem trust |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– dey enable /.well-known/openid-configuration
-```
+Use di public MCP resource URI as audience, even when APIM dey reach another
+private backend hostname. Make all dis values match, no
+weaken validation to accept client ID or token for another API.
 
-Dis one expose `/.well-known/openid-configuration` wey APIM fit use for metadata. Last last, you fit wan customize di JWT **audience** claim so APIM’s `<audiences>` check go pass. Example, add token customizer:
+Di sample dey use local client-credentials grant, client registry wey dey memory
+and signing keys wey e generate when e start. To change `DEMO_OAUTH_ISSUER` or
+`DEMO_OAUTH_RESOURCE` na to change demo addresses; e no connect external
+identity provider, save keys or configure production trust.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Set one custom audience (for example di client ID or API identifier)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+For production, implement and validate one dedicated authorization-server
+integration wey get persistent key rotation and credential management before
+deployment. Interactive clients need OAuth 2.1 authorization code with
+PKCE, authorization-response issuer validation, and current client-registration
+requirements, and prefer CIMD over DCR wey don obsolete. Di local machine-to-machine
+demo no implement those interactive flows. Follow di
+[current MCP authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Dis go make sure tokens carry `"aud": ["mcp-client"]`, wey match di client ID or scope wey APIM dey expect.
+## Prepare di Container App boundary
 
-## Exposing Token and JWKS Endpoints
+Use standalone container app for dis custom Java server. To host container
+no automatically add or upgrade MCP authorization.
 
-After you don deploy, your app’s **issuer URL** go be `https://<app-fqdn>`, for example `https://my-mcp-app.eastus.azurecontainerapps.io`. Di OAuth2 endpoints be:
+1. Build and verify di project locally using di [README](README.md), then
+   build di [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) for environment wey get Docker. Container
+   execution no dey covered by local Maven tests.
+2. Plan ingress target port **8081**, wey match dis sample. Im default
+   `SERVER_ADDRESS=127.0.0.1` no dey reachable through container port forwarding.
+   To bind inside di container with `SERVER_ADDRESS=0.0.0.0` na necessary for
+   ingress, but e no make di application ready for public use.
+3. Keep di SDK header validator. Replace di local-only allowlists with
+   backend values wey dem review and clearly specify/gateway Host values and approved browser Origins
+   for di topology wey you choose. No remove validation or use unrestricted
+   wildcards to make routing work. Only trust forwarded headers from di
+   gateway wey you control.
+4. Prefer private backend wey APIM fit reach, or restrict backend ingress to
+   di gateway network wey you intend. No make di Container App reachable to public
+   just to make gateway configuration easier.
+5. Require HTTPS for di public boundary and validate backend TLS certificates.
+   Keep credentials for managed secrets or Key Vault, no put dem inside image layers,
+   commands or source files.
+6. Settle key persistence and provider integration before you add replicas.
+   Di demo wey dem no change get signing keys for each process; dem no be shared identity
+   service and dem change whenever e restart.
 
-- **Token endpoint:** `https://<app-fqdn>/oauth2/token` – na here clients go get tokens (client_credentials flow).
-- **JWKS endpoint:** `https://<app-fqdn>/oauth2/jwks` – dis one go return di JWK set (APIM dey use am to get signing keys).
-- **OpenID Config:** `https://<app-fqdn>/.well-known/openid-configuration` – na OIDC discovery JSON (e get `issuer`, `token_endpoint`, `jwks_uri`, etc.).
+For hosting and ingress options wey dem support, see
+[MCP on Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+and [Container Apps ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM go point to di **OpenID configuration URL**, where e go find di `jwks_uri`. For example, if your Container App FQDN na `my-mcp-app.eastus.azurecontainerapps.io`, then APIM’s `<openid-config url="...">` suppose be `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (By default Spring go set di `issuer` for di metadata to di same base URL ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Configure di APIM boundary
 
-## Configuring Azure API Management (`validate-jwt`)
+Use APIM to protect and route di existing MCP HTTP endpoint. No assume
+say turning on managed MCP feature go upgrade di backend protocol.
 
-For Azure APIM, add inbound policy wey go use `<validate-jwt>` policy to check JWTs wey dey come against your Spring Authorization Server. For simple setup, you fit use OpenID Connect metadata URL. Example policy snippet:
+**Validate for both boundaries.** Configure suitable token-validation
+policy to check trusted signature, issuer, expiration, public MCP audience
+and required permission before routing tool requests. Match di provider's
+actual scope or application-permission claim format. Keep backend JWT and
+permission validation on, even when APIM dey validate di same request.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM `validate-jwt` policy fit use provider OpenID Connect discovery
+document to find signing keys. Use metadata and key-rotation configuration wey di actual provider support. Dis demo no enable OIDC discovery:
+no assume say
+dey available, and no mix am up with `/.well-known/openid-configuration` authorization-server discovery and MCP protected-resource metadata.
+Make discovery reachable
 
-Dis policy dey tell APIM to fetch OpenID configuration from Spring Auth Server, carry di JWKS, and check say each token sign with trusted key and e get correct audience. (If you no put `<issuers>`, APIM go use di `issuer` claim from di metadata automatically.) Di `<audience>` suppose match your client ID or API resource identifier (for di example above, e dey set to `"mcp-client"`). Dis one make sense with Microsoft docs on using `validate-jwt` with `<openid-config>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Route protected-resource metadata without.** asking for access token wey clients dey try get. Preserve di 401
+challenge and im
+`WWW-Authenticate` URL. Di challenge `resource_metadata` and metadata must get public HTTPS URLs wey people fit reach, no be loopback or
+private container addresses. If APIM reject request before e reach
+di backend, APIM own 401 must provide di correct metadata challenge.
+Keep authorization-server discovery and token endpoints outside di MCP tool
+route access-token requirement; di token endpoint still need its
+provider client authentication.
+Di combined local demo dey build im metadata challenge from local issuer
 
-After validation, APIM go forward di request (including di original `Authorization` header) go backend. Since di Spring app still be resource server, e go check di token again, but APIM don already confirm say e valid. (For development, you fit rely on APIM check alone and turn off extra checks for app if you want, but e better make both dey run.)
+because both roles dey share one origin. To separate di authorization server
+from MCP resource, you need adapt dat logic and test am through
+di gateway; changing address properties alone no go do am.
+Preserve di protocol
 
-## Example Settings
+**Forward POST.** , di JSON body wey include `/mcp`for each request
+, and di `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`headers wey dem require for content negotiation. Preserve JSON-RPC errors and streaming
+POST responses; no replace dem with login HTML, keep progress waiting until
+e finish, or set timeout wey no suitable. No add startup handshake,
+session header or resumable GET transport. No use shared cache for authenticated
+MCP results between callers.
+No pass tokens wey no relate
 
-| Setting            | Example Value                                                        | Notes                                      |
-|--------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**         | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | Your Container App URL (base URI)          |
-| **Token endpoint** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Default Spring token endpoint ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | Default JWK Set endpoint ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC discovery document (auto-generated)    |
-| **APIM audience**  | `mcp-client`                                                         | OAuth client ID or API resource name       |
-| **APIM policy**    | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` dey use dis URL ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Di same MCP-resource-bound bearer.** token fit pass through APIM to im own MCP backend, where dem go validate am again.
+Na gateway forwarding for one logical resource, e no mean say you fit accept
+token wey dem issue for another API or relay am to downstream service. Get
+separate credentials wey dem authorize correctly and target for downstream calls.
+Never disable backend validation or replace audience checks just to make token
+accepted.
+See
 
-## Common Pitfalls
+securing MCP access in APIM [and di](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+validate-jwt policy reference [Deployment acceptance checklist](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM gateway want make OpenID/JWKS endpoint get HTTPS wey get valid certificate. By default, Azure Container Apps dey provide trusted TLS cert for Azure-managed domain ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). If you dey use custom domain, make sure you bind certificate (you fit use Azure free managed cert) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). If APIM no fit trust di cert, `<validate-jwt>` no go fit fetch di metadata.
+## Run dis checks against public gateway and record di actual commands
 
-- **Endpoint Accessibility:** Make sure di Spring app endpoints dey reachable from APIM. Using `--ingress external` (or enable ingress for portal) na easiest way. If you choose internal or vNet-bound environment, APIM (wey by default na public) fit no reach am unless e dey the same VNet. For test setup, make public ingress make APIM fit call `.well-known` and `/jwks` URLs.
+and outputs before you describe di deployment as working:
+If token dey missing, return 401 with protected-resource metadata
 
-- **OpenID Discovery Enabled:** By default, Spring Authorization Server **no dey expose** `/.well-known/openid-configuration` unless OIDC dey enabled. Make sure say you add `.oidc(Customizer.withDefaults())` for your security config (see above) so di provider configuration endpoint go active ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Otherwise, APIM `<openid-config>` go call and e go show 404.
+- challenge wey people fit reach; metadata identify di public resource and issuer wey dem trust.
+  Wrong issuer, audience, permissions, expired tokens and invalid signatures
+- must be rejected by both APIM and backend. No other route fit skip checks.
+  Client wey get authorization and dey use current protocol fit discover server, list and call
+- , and receive di greeting wey dem expect through APIM.
+  `hello`Raw responses must keep
+- ; reject versions wey no dey supported; `resultType`Origin
+  Host protections and POST-only behavior must still work./For streaming, if dem use am, progress and completion must dey preserved. Gateway caching,
+- CORS, error policies and timeouts no fit change di MCP contract.
+  Restart, signing-key rotation and replica tests must preserve di authorization
+- behavior wey dem intend, without exposing tokens for logs.
+  Local Java and Inspector results only apply to di local sample; dem no
 
-- **Audience Claim:** Spring default dey set `aud` claim to client ID. If APIM `<audience>` check no pass, you go need to customize token (like we show above) or change APIM policy. Make sure di audience for your JWT match di one you set for `<audience>`.
+prove Azure deployment behavior. Check Azure resources, routing, policies,
+provider trust, and deployment costs against di deployment wey you configure yourself.
+Check and next step
 
-- **JSON Metadata Parsing:** OpenID config JSON must valid. Spring default config go emit standard OIDC metadata document. Confirm say e get correct `issuer` and `jwks_uri`. If you dey host Spring behind proxy or path-based route, double check URLs for dis metadata. APIM go use di values as dem be.
+## If gateway validate token, e mean backend fit skip im own audience and
 
-- **Policy Ordering:** For APIM policy, put `<validate-jwt>` **before** any routing go backend. If no, calls fit reach your app without valid token. Make sure `<validate-jwt>` dey right under `<inbound>` (no nest am inside another condition) so APIM go apply am well.
-
-If you follow all dis steps, you fit run your Spring AI MCP server for Azure Container Apps and fit get Azure API Management to validate incoming OAuth2 JWTs with minimal policy. Di main tins na: expose Spring Auth endpoints publicly with TLS, enable OIDC discovery, and make APIM `validate-jwt` point to OpenID config URL (so e fit fetch JWKS automatically). Dis one good for dev/test environment; for production, make sure proper secret management, token lifetimes, and rotating keys for JWKS dey as e suppose be.
-
-
-**References:** See Spring Authorization Server docs for default endpoints ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) and OIDC configuration ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); see Microsoft APIM docs for `validate-jwt` examples ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); and Azure Container Apps docs for deployment and certificates ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+permission checks? No. Apply and verify authorization for both boundaries.
+Dis appendix na design exercise, no be deployment recipe. Go back to di
+advanced topics index
+[to choose another Stage 5 topic.](../README.md) .
 
 ---
 

@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Servidor MCP de clima
 
-Este é um exemplo de MCP Server em Python implementando ferramentas de clima com respostas simuladas. Pode ser usado como um esqueleto para o seu próprio MCP Server. Inclui as seguintes funcionalidades:
+Aprenda sobre ferramentas tipadas, recursos e prompts.
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17**, SDK do MCP **2.3.0**, debugpy opcional **1.8.22**,
+e Inspector opcional **2.18.0**. Os dados meteorológicos são um conjunto de dados determinístico de exemplo,
+não uma previsão em tempo real; não é necessária uma conta externa de serviços meteorológicos.
 
-- **Weather Tool**: Uma ferramenta que fornece informações climáticas simuladas com base na localização fornecida.
-- **Conectar ao Agent Builder**: Um recurso que permite conectar o MCP server ao Agent Builder para testes e depuração.
-- **Depurar no [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Um recurso que permite depurar o MCP Server usando o MCP Inspector.
+Este é o material complementar executável do [Lab 3](../../README.md). Uma ferramenta executa
+a consulta meteorológica, um recurso explica os dados de exemplo e um prompt fornece uma
+solicitação reutilizável para um modelo.
 
-## Comece com o template Weather MCP Server
+## Instalação e execução
 
-> **Pré-requisitos**
->
-> Para executar o MCP Server na sua máquina local de desenvolvimento, você vai precisar:
->
-> - [Python](https://www.python.org/)
-> - (*Opcional - se preferir uv*) [uv](https://github.com/astral-sh/uv)
-> - [Extensão do Depurador Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Neste diretório, no PowerShell:
 
-## Preparar o ambiente
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Existem duas abordagens para configurar o ambiente para este projeto. Você pode escolher qualquer uma delas com base na sua preferência.
+Mantenha o servidor em execução. O endpoint é `http://127.0.0.1:3001/mcp`.
+Para usar stdio, em vez disso, execute `& $python .\src\__init__.py stdio` por meio de um cliente MCP
+; o stdout é reservado para mensagens do protocolo. Pare o servidor HTTP com
+Ctrl+C ao terminar.
 
-> Nota: Recarregue o VSCode ou terminal para garantir que o Python do ambiente virtual seja utilizado após criar o ambiente virtual.
+Para usar uv, defina `UV_PROJECT_ENVIRONMENT` como um caminho curto e dedicado, por exemplo
+`$env:TEMP\mcp10-weather-uv`. Para usar a resolução transitiva incluída no repositório, execute
+`uv sync --frozen --extra dev
+--python 3.13.17`, depois `uv run --frozen python src/__init__.py http`.
+Consulte as [notas de configuração e de plataforma do módulo](../../../README.md#install-and-test-the-complete-module).
 
-| Abordagem | Passos |
-| -------- | ----- |
-| Usando `uv` | 1. Crie o ambiente virtual: `uv venv` <br>2. Execute o comando do VSCode "***Python: Select Interpreter***" e selecione o python do ambiente virtual criado <br>3. Instale as dependências (incluindo dependências de desenvolvimento): `uv pip install -r pyproject.toml --extra dev` |
-| Usando `pip` | 1. Crie o ambiente virtual: `python -m venv .venv` <br>2. Execute o comando do VSCode "***Python: Select Interpreter***" e selecione o python do ambiente virtual criado<br>3. Instale as dependências (incluindo dependências de desenvolvimento): `pip install -e .[dev]` | 
+## Exercite todos os recursos
 
-Após configurar o ambiente, você pode executar o servidor na sua máquina local de desenvolvimento via Agent Builder como o MCP Client para começar:
-1. Abra o painel de Depuração do VS Code. Selecione `Debug in Agent Builder` ou pressione `F5` para iniciar a depuração do MCP server.
-2. Use o Microsoft Foundry Toolkit Agent Builder para testar o servidor com [este prompt](../../../../../../../../../../../open_prompt_builder). O servidor será conectado automaticamente ao Agent Builder.
-3. Clique em `Run` para testar o servidor com o prompt.
+Siga a [configuração compartilhada do Inspector](../../../inspector/README.md) em vez de
+instalar o antigo pacote de dependências do Inspector 2.0. Ele é opcional e não faz
+parte das dependências de execução do servidor.
 
-**Parabéns**! Você executou com sucesso o Weather MCP Server na sua máquina local de desenvolvimento via Agent Builder como o MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operação | Entrada | Resultado esperado |
+| --- | --- | --- |
+| `server/discover` | Sem argumentos | Inclui `2026-07-28` e a identidade do servidor |
+| `tools/list` | Sem argumentos | `get_weather` com esquemas de entrada e saída |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`e uma fonte de dados sintéticos |
+| `resources/read` | `weather://guide` | Explica os dados de exemplo |
+| `prompts/get` | `weather_report`, Seattle | Ressalva sobre dados sintéticos |
 
-## O que está incluído no template
+Liste os recursos e prompts antes de lê-los. Locais vazios produzem um
+resultado da ferramenta com `isError: true`; recursos ausentes geram um erro JSON-RPC
+`-32602`. O SDK fornece os `resultType`obrigatórios, metadados de identidade e
+dicas de cache sem serialização personalizada do protocolo.
 
-| Pasta / Arquivo | Conteúdo                                      |
-| --------------- | --------------------------------------------- |
-| `.vscode`       | Arquivos do VSCode para depuração             |
-| `.aitk`         | Configurações para o Microsoft Foundry Toolkit|
-| `src`           | O código-fonte do servidor weather mcp        |
+Para o Agent Builder, adicione manualmente o endpoint HTTP Streamable local e
+selecione uma implantação disponível de sua preferência. Nenhuma `.aitk` configuração é fornecida, nem há
+conexão automática. Um agente hospedado na nuvem não consegue acessar o servidor em loopback.
 
-## Como depurar o Weather MCP Server
+## Depuração e testes
 
-> Notas:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) é uma ferramenta visual para desenvolvedores para testar e depurar MCP servers.
-> - Todos os modos de depuração suportam breakpoints, permitindo que você adicione pontos de parada no código da implementação da ferramenta.
+Pare o listener existente, selecione este ambiente no VS Code e inicie:
 
-| Modo de Depuração | Descrição | Passos para depurar |
-| ----------------- | ----------| ------------------- |
-| Agent Builder | Depure o MCP server no Agent Builder via Microsoft Foundry Toolkit. | 1. Abra o painel de Depuração do VS Code. Selecione `Debug in Agent Builder` e pressione `F5` para iniciar a depuração do MCP server.<br>2. Use o Microsoft Foundry Toolkit Agent Builder para testar o servidor com [este prompt](../../../../../../../../../../../open_prompt_builder). O servidor será conectado automaticamente ao Agent Builder.<br>3. Clique em `Run` para testar o servidor com o prompt. |
-| MCP Inspector | Depure o MCP server usando o MCP Inspector. | 1. Instale o [Node.js](https://nodejs.org/)<br> 2. Configure o Inspector: `cd inspector` && `npm install` <br> 3. Abra o painel de Depuração do VS Code. Selecione `Debug SSE in Inspector (Edge)` ou `Debug SSE in Inspector (Chrome)`. Pressione F5 para iniciar a depuração.<br> 4. Quando o MCP Inspector abrir no navegador, clique no botão `Connect` para conectar este MCP server.<br> 5. Então você pode `List Tools`, selecionar uma ferramenta, inserir parâmetros e `Run Tool` para depurar o código do seu servidor.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Portas padrão e personalizações
+Anexar o depurador do Python a `127.0.0.1:5678`, defina um ponto de interrupção em `get_weather`,
+e conecte o Inspector separadamente. Não há um perfil de inicialização composta
+pré-configurado. Para validação automatizada, instale o ambiente de testes da
+[raiz do módulo](../../../README.md#install-and-test-the-complete-module),
+e execute no diretório do módulo:
 
-| Modo de Depuração | Portas | Definições | Personalizações | Nota |
-| ----------------- | ------ | ---------- | --------------- | ---- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Edite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) para alterar as portas acima. | N/A |
-| MCP Inspector | 3001 (Servidor); 5173 e 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Edite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) para alterar as portas acima. | N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Feedback
+Os testes abrangem a ferramenta meteorológica, o recurso e o prompt usando o SDK real.
+A depuração visual e as conexões do Agent Builder exigem uma verificação interativa.
 
-Se você tiver algum feedback ou sugestão para este template, por favor, abra uma issue no [repositório Microsoft Foundry Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Configuração segura de HTTP
+
+Defina `PORT` antes da inicialização para selecionar outra porta e atualize a URL do cliente.
+O servidor aceita somente o Host de loopback correspondente/e a Origin. Ele não tem
+autenticação: não o publique por meio de um túnel nem o vincule a um endereço público.
+Para autorização, TLS, isolamento e permissões por usuário em produção, consulte
+o [limite de implantação](../../../README.md#connect-and-deploy-safely).
+
+## Solução de problemas
+
+- Se o listener não iniciar porque a porta 3001 está ocupada, pare o outro
+  servidor ou defina `PORT` e atualize a URL do cliente.
+- Se o Inspector não conseguir se conectar, verifique se o servidor está em execução e se você
+  selecionou HTTP para a URL de loopback ou stdio para o comando Python.
+- Se uma ferramenta informar um local inválido, forneça uma string não vazia de, no máximo,
+  120 caracteres. Um recurso ausente é um erro de protocolo, não dados meteorológicos.
+
+Voltar ao [Lab 3](../../README.md).
 
 ---
 

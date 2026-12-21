@@ -1,113 +1,82 @@
-# Pagpapatakbo ng sample na ito
+# Unang MCP server sa Python
 
-Inirerekomenda na i-install ang `uv` pero hindi ito kinakailangan, tingnan ang [mga tagubilin](https://docs.astral.sh/uv/#highlights)
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Gumawa ng virtual environment
+Bumuo ng lokal na server na nagbibigay ng mga arithmetic tool at resource ng pagbati.
+Gumagamit ang server ng standard input at output (stdio) upang makipagpalitan ng mga structured
+JSON-RPC na mensahe sa isang client.
 
-```bash
-python -m venv venv
+## Mga matututuhan mo
+
+Magpatakbo ng stdio server at ikonekta ang isang client sa mga tool at resource nito.
+
+## Mga kinakailangan
+
+Gumamit ng CPython **3.13.17** at opisyal na Python SDK **mcp==2.3.0**.
+
+## Mag-set up at magpatakbo
+
+Mula sa direktoryong ito, gumawa at mag-activate ng virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- I-activate ang virtual environment
+Sa macOS o Linux, i-activate gamit ang `source .venv/bin/activate` sa halip.
+Naghihintay ang server ng JSON-RPC sa stdin; normal lang na walang ginagawa ang terminal.
+Pindutin ang Ctrl+C para ihinto ito. Para subukan ang halimbawang client, magbukas ng pangalawang terminal,
+i-activate ang parehong virtual environment, at patakbuhin mula sa direktoryong ito:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- I-install ang mga dependencies
+Sinisimulan ng client ang sarili nitong server, hinahanap ito, tinatawag ang `add` at `subtract`,
+at binabasa ang `greeting://World`Kasama sa output nito ang mga resulta `8` at `6` at ang
+pagbati `Hello, World!`. Tinutukoy nito ang path ng server nang hiwalay sa iyong
+kasalukuyang direktoryo. Ihinto nang hiwalay ang unang server kapag tapos ka na.
 
-```bash
-pip install "mcp[cli]"
-```
+## Ano ang matututuhan mo
 
-## -3- Patakbuhin ang sample
+`MCPServer` kumukuha ng mga tool schema mula sa mga type hint at nagrerehistro ng dynamic na
+resource template. Inilalarawan ng schema ang mga inaasahang input ng isang tool; ang isang resource
+template ay may kasamang variable, gaya ng `{name}` sa `greeting://{name}`. Ang type
+hint, gaya ng `a: int`, ay nagdedeklara ng inaasahang uri ng value sa Python. Pinangangasiwaan ng SDK ang
+pagtuklas, metadata ng kahilingan (impormasyong kasama sa isang kahilingan), at mga error.
+Hindi kailangan ng custom na protocol stream adapter o initialization handshake.
 
-```bash
-mcp run server.py
-```
+Mula sa root ng repository, sundin ang
+[mga tagubilin sa pagsubok ng shared Python](../../../tests/python/README.md).
+Sinusubok ng mga ito ang aktuwal na stdio server, ang dalawang tool, ang resource template,
+mga di-wastong argumento, mga deterministikong listahan, mga cache hint, at mga hindi suportadong bersyon.
 
-## -4- Subukan ang sample
+Pattern ng source: [mga unang hakbang sa opisyal na SDK](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Habang tumatakbo ang server sa isang terminal, magbukas ng isa pang terminal at patakbuhin ang sumusunod na command:
+## Pag-troubleshoot
 
-```bash
-mcp dev server.py
-```
+Kung hindi ma-import ng client ang `mcp`, i-activate ang environment kung saan mo ini-install
+ang mga kinakailangan. Kung mukhang walang ginagawa ang server, normal lang iyon hanggang sa magpadala ang isang client ng
+kahilingan sa pamamagitan ng stdio.
 
-Dapat magsimula ito ng isang web server na may visual interface na magpapahintulot sa iyo na subukan ang sample.
+## Suriin ang iyong pagkaunawa
 
-Kapag nakakonekta na ang server:
+Kailangan ba ng halimbawang client ang server na sinimulan mo sa unang terminal?
+Hindi. Sinisimulan nito ang sarili nitong proseso ng server.
 
-- Subukang i-lista ang mga tools at patakbuhin ang `add`, gamit ang args 2 at 4, dapat mong makita ang 6 sa resulta.
+## Buod
 
-- Pumunta sa resources at resource template at tawagin ang get_greeting, mag-type ng pangalan at dapat mong makita ang pagbati gamit ang pangalan na ibinigay mo.
+Nagbibigay ang server ng mga arithmetic tool at resource ng pagbati sa pamamagitan ng stdio.
 
-### Pagsubok sa CLI mode
+## Ano ang susunod
 
-Ang inspector na pinatakbo mo ay aktwal na isang Node.js app at ang `mcp dev` ay isang wrapper nito.
-
-Maaari mo itong patakbuhin nang direkta sa CLI mode sa pamamagitan ng pagpapatakbo ng sumusunod na command:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Ili-lista nito ang lahat ng tools na available sa server. Dapat mong makita ang sumusunod na output:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Para mag-invoke ng tool, i-type:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Dapat mong makita ang sumusunod na output:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Karaniwang mas mabilis patakbuhin ang inspector sa CLI mode kaysa sa browser.
-> Magbasa pa tungkol sa inspector [dito](https://github.com/modelcontextprotocol/inspector).
+Magpatuloy sa [iyong unang client](../../../02-client/README.md).
 
 ---
 
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, tandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang katutubong wika ang dapat ituring na opisyal na sanggunian. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

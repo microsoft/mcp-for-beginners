@@ -1,77 +1,98 @@
-# Jalankan Sampel
+# Sahkan token akses OAuth berskop
 
-## Cipta persekitaran
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Jalankan pelayan MCP setempat yang menerima token berskop daripada penerbit yang dipercayai.
+
+## Perkara yang akan anda pelajari
+
+Sahkan tandatangan dan tuntutan token serta wajibkan skop tertentu.
+
+## Prasyarat
+
+Gunakan CPython **3.13.17**, **mcp==2.3.0**, dan **PyJWT==2.15.1**.
+Anda memerlukan penerbit yang dipercayai dan boleh mengeluarkan token akses untuk sumber setempat ini.
+Untuk istilah JWT, RS256 dan JWKS, lihat
+[Makmal JWT](../../code/jwt-lab/python/README.md).
+
+## Sediakan dan jalankan
+
+Dari direktori ini:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Pasang kebergantungan
+Pada macOS atau Linux, gunakan `source .venv/bin/activate` dan
+`[ -e .env ] || cp .env.example .env`. Langkah penyalinan mengekalkan fail
+`.env` yang sedia ada.
+Tetapkan `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, dan `MCP_RESOURCE` untuk pelayan kebenaran dipercayai anda dan titik akhir setempat. Sumber itu mestilah
+untuk perintah pelancaran ini.
+`http://127.0.0.1:8000/mcp` dalam perintah pelancaran ini.
+Dapatkan token akses dengan sumber itu/audiens dan skop yang tepat
+`Admin.Write`; tetapkan `MCP_ACCESS_TOKEN`. Pengesah memerlukan `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, dan rentetan `scope` yang dipisahkan dengan ruang.
+Pastikan konfigurasi penerbit konsisten dengan URL penerbit token yang tepat.
+Gunakan HTTPS untuk penerbit dan JWKS di luar pembangunan setempat.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Jana token
-
-Anda perlu menjana token yang akan digunakan oleh klien untuk berkomunikasi dengan pelayan.
-
-Panggil:
-
-```sh
-python util.py
-```
-
-## Jalankan kod
-
-Jalankan kod dengan:
-
-```sh
+```powershell
 python server.py
 ```
 
-Dalam terminal yang berasingan, taip:
+Dalam terminal lain dengan persekitaran yang sama, jalankan `python client.py`.
+Hasilnya mengandungi masa semasa dengan ofset `+00:00` UTC.
+Jangan sekali-kali komit `.env`. `util.py` mengesahkan token; ia tidak lagi menjana
+token atau menulis bukti kelayakan ke `.env`.
 
-```sh
-python client.py
-```
+## Perkara yang anda pelajari dan sahkan
 
-Dalam terminal pelayan, anda sepatutnya melihat sesuatu seperti:
+Pelayan mengesahkan tandatangan RS256 melalui URL JWKS yang dikonfigurasikan,
+penerbit, audiens, masa luput, tuntutan identiti dan keahlian skop yang tepat.
+SDK `AuthSettings(validate_token_resource=True)` menambahkan pengikatan sumber.
+SDK menyediakan metadata sumber terlindung RFC 9728 dan cabaran 401;
+RFC 8707 mengikat token yang dikeluarkan kepada sumber ini.
+Pelayan tidak memajukan token akses kepada perkhidmatan lain.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+Peringkat [asas](../../code/basic/python/README.md) menggunakan pengesah ini bersama-sama tetapi
+mewajibkan `mcp:read`; peringkat ini menunjukkan dasar kebenaran yang berbeza.
+Makmal [JWT](../../code/jwt-lab/python/README.md) menerangkan tandatangan, bukan
+pengeluaran OAuth. Tiada satu pun peringkat menggantikan pelayan kebenaran sebenar.
 
-Dalam tetingkap klien, anda sepatutnya melihat teks yang serupa dengan:
+Jalankan [ujian Python yang dikongsi](../../../tests/python/README.md) dari
+akar repositori. Ujian tersebut menggunakan pendengar HTTP sebenar dan JWKS khusus ujian
+penerbit, pengepala bearer yang cacat, tandatangan tidak sah, penerbit/audiens/masa luput
+kegagalan, semakan skop tepat, metadata, cap masa UTC dan semakan Host/Origin.
+Ujian luar talian ini tidak membuktikan integrasi penerbit luaran atau
+log masuk/PKCE; kedua-duanya memerlukan pelayan kebenaran berasingan yang dikonfigurasikan.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Corak sumber: [kebenaran SDK rasmi](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Ini bermakna semuanya berfungsi.
+## Uji pemahaman anda
 
-### Tukar maklumat untuk melihat ia gagal
+Adakah pelayan ini mengeluarkan token? Tidak. Pelayan ini mengesahkan token akses daripada pelayan
+kebenaran yang dikonfigurasikan.
 
-Cari kod ini dalam *server.py*:
+## Penyelesaian masalah
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Jika klien tidak dapat menyambung, pastikan pelayan sedang berjalan pada port 8000.
+Bagi ralat 401 atau 403, sahkan penerbit, audiens, masa luput dan skop token
+`Admin.Write` sepadan dengan tetapan. Jangan kongsi token atau log yang mengandungi
+token itu.
 
-Tukar supaya ia mengatakan "User.Write". Token semasa anda tidak mempunyai tahap kebenaran tersebut, jadi jika anda mulakan semula pelayan dan cuba jalankan klien sekali lagi, anda sepatutnya melihat ralat yang serupa dengan berikut dalam terminal pelayan:
+## Ringkasan
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+Pelayan mengesahkan token yang dibekalkan penerbit dan menguatkuasakan skop yang diwajibkan.
 
-Anda boleh sama ada menukar semula kod pelayan anda atau menjana token baharu yang mengandungi skop tambahan ini, terpulang kepada anda.
+## Langkah seterusnya
+
+Teruskan ke [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk memastikan ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang berwibawa. Untuk maklumat penting, terjemahan manusia profesional adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -27,7 +27,7 @@ Desde `my-app`, configura un host moderno compatible con MCP Apps para iniciar e
 con `node --import tsx main.ts`, o usa Inspector para iniciarlo e invocarlo:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node --import tsx main.ts \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node --import tsx main.ts \
   --protocol-era modern --method tools/call --tool-name play-rps \
   --tool-arg choice=rock
 ```

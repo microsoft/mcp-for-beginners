@@ -1,128 +1,88 @@
-# MCP stdio Server - Suluhisho la Python
+# Seva ya Python ya kiwango cha chini ya stdio
 
-> **⚠️ Muhimu**: Suluhisho hili limeboreshwa kutumia **stdio transport** kama ilivyopendekezwa na MCP Specification 2025-06-18. Njia ya awali ya SSE imeachwa.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Muhtasari
+Chunguza seva inayoshughulikia maombi ya zana za MCP kupitia ingizo na towe sanifu.
+Mwenyeji huanzisha seva kama mchakato mdogo na kubadilishana ujumbe wa JSON-RPC
+(maombi na majibu yaliyoundwa) kupitia mitiririko hiyo.
 
-Suluhisho hili la Python linaonyesha jinsi ya kujenga seva ya MCP kwa kutumia njia ya sasa ya stdio transport. Stdio transport ni rahisi, salama zaidi, na inatoa utendaji bora kuliko njia ya zamani ya SSE.
+## Utajifunza nini
 
-## Mahitaji
+Tumia vishughulikiaji vya kiwango cha chini kuorodhesha zana na kuthibitisha miito.
 
-- Python 3.8 au toleo jipya zaidi
-- Inapendekezwa usakinishe `uv` kwa usimamizi wa vifurushi, angalia [maelekezo](https://docs.astral.sh/uv/#highlights)
+## Mahitaji ya awali
 
-## Maelekezo ya Usanidi
+Tumia CPython **3.13.17** na **mcp==2.3.0**.
 
-### Hatua ya 1: Unda mazingira ya kawaida (virtual environment)
+## Sanidi na uendeshe
 
-```bash
-python -m venv venv
-```
+Kutoka kwenye saraka hii:
 
-### Hatua ya 2: Washa mazingira ya kawaida
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Hatua ya 3: Sakinisha utegemezi
-
-```bash
-pip install mcp
-```
-
-## Kuendesha Seva
-
-Seva ya stdio inaendeshwa tofauti na seva ya zamani ya SSE. Badala ya kuanzisha seva ya wavuti, inawasiliana kupitia stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Muhimu**: Seva itaonekana kama imekwama - hili ni la kawaida! Inasubiri ujumbe wa JSON-RPC kutoka stdin.
+Kwenye macOS au Linux, washa mazingira kwa kutumia `source .venv/bin/activate`.
+Seva husubiri kwenye stdin. Unganisha mwenyeji wa kisasa wa MCP ukitumia
+kitekelezaji cha Python na njia kamili `server.py`.
+Weka matokeo ya uchunguzi kwenye stderr: stdout hubeba JSON-RPC pekee.
+Seva huandika majina na nambari zilizotolewa kwenye stderr. Tumia thamani za
+mfano zisizo nyeti na kagua kumbukumbu kabla ya kuzishiriki.
 
-## Kupima Seva
+## Unachojifunza
 
-### Njia ya 1: Kutumia MCP Inspector (Inapendekezwa)
+Seva ya kiwango cha chini `Server` hupokea `on_list_tools` na `on_call_tool` vishughulikiaji,
+si vipambaji vya zamani. Hutoa `add`, `multiply`, `get_greeting`, na
+`get_server_info`. Tofauti na `MCPServer`, kishughulikiaji cha kiwango cha chini lazima kithibitishe
+hoja; mfano huu huthibitisha kila mwito dhidi ya JSON Schema iliyotangazwa.
+Schema hufafanua majina na aina za hoja zinazotarajiwa.
+Hoja zisizo sahihi na zana zisizojulikana hutoa matokeo ya hitilafu yaliyo wazi.
+Kwa mfano, kuita `add` kwa kutumia `{"a": 5, "b": 3}` hurejesha maandishi `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Tekeleza [majaribio ya Python yaliyoshirikiwa](../../../tests/python/README.md) kutoka kwenye
+mzizi wa hazina. Majaribio hayo hugundua mchakato mdogo halisi, huita kila zana, na
+hukagua metadata ya matokeo ya kisasa na hitilafu za matoleo yasiyotumika.
+
+Mfano wa chanzo: [mwongozo rasmi wa seva ya kiwango cha chini](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Jaribu seva
+
+Baada ya kusakinisha mahitaji ya majaribio yaliyoshirikiwa, endesha hili kutoka kwenye
+mzizi katika mazingira yale yale ya Python:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Hii itafanya:
-1. Kuzindua seva yako kama subprocess
-2. Kufungua kiolesura cha wavuti kwa ajili ya kupima
-3. Kukuruhusu kupima zana zote za seva kwa njia ya maingiliano
+Majaribio yaliyochaguliwa yanapaswa kufaulu. Huanzisha mchakato mdogo wao wenyewe wa seva, kwa hiyo
+simamisha seva kwenye kituo cha kwanza unapomaliza.
 
-### Njia ya 2: Kupima moja kwa moja kwa JSON-RPC
+## Utatuzi wa matatizo
 
-Unaweza pia kupima kwa kutuma ujumbe wa JSON-RPC moja kwa moja:
+Ikiwa uingizaji wa moduli hautafaulu, washa mazingira yenye sampuli na mahitaji ya
+majaribio yaliyoshirikiwa. Ikiwa ugunduzi utachukua muda mrefu na kukatizwa kwenye Windows, jaribu kuweka
+`PYTHONUNBUFFERED=1` kwenye kituo cha majaribio kabla ya kutekeleza tena amri.
+Katika PowerShell, iweke kwa kutumia `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Anzisha seva: `python server.py`
-2. Tuma ujumbe wa JSON-RPC (mfano):
+## Pima uelewa wako
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Kishughulikiaji hiki cha kiwango cha chini lazima kifanye nini kuhusu hoja za zana? Kizithibitishe dhidi ya
+schema iliyotangazwa kabla ya kuendesha zana.
 
-3. Seva itajibu na zana zinazopatikana
+## Muhtasari
 
-### Zana Zinazopatikana
+Seva huthibitisha ingizo la zana na kubadilishana ujumbe wa MCP kupitia stdio.
 
-Seva inatoa zana hizi:
+## Kinachofuata
 
-- **add(a, b)**: Jumlisha namba mbili
-- **multiply(a, b)**: Zidisha namba mbili  
-- **get_greeting(name)**: Tengeneza salamu ya kibinafsi
-- **get_server_info()**: Pata taarifa kuhusu seva
-
-### Kupima na Claude Desktop
-
-Ili kutumia seva hii na Claude Desktop, ongeza usanidi huu kwenye `claude_desktop_config.json` yako:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Tofauti Muhimu kutoka SSE
-
-**stdio transport (Ya sasa):**
-- ✅ Usanidi rahisi - hakuna seva ya wavuti inayohitajika
-- ✅ Usalama bora - hakuna endpoints za HTTP
-- ✅ Mawasiliano yanayotegemea subprocess
-- ✅ JSON-RPC kupitia stdin/stdout
-- ✅ Utendaji bora
-
-**SSE transport (Imeachwa):**
-- ❌ Ilihitaji usanidi wa seva ya HTTP
-- ❌ Ilihitaji mfumo wa wavuti (Starlette/FastAPI)
-- ❌ Usimamizi wa routing na session ulikuwa mgumu zaidi
-- ❌ Masuala ya ziada ya usalama
-- ❌ Sasa imeachwa katika MCP 2025-06-18
-
-## Vidokezo vya Kutatua Hitilafu
-
-- Tumia `stderr` kwa logging (kamwe usitumie `stdout`)
-- Pima na Inspector kwa debugging ya kuona
-- Hakikisha ujumbe wote wa JSON umegawanywa kwa newline
-- Hakikisha seva inaanza bila hitilafu
-
-Suluhisho hili linafuata maelezo ya sasa ya MCP na linaonyesha mbinu bora za utekelezaji wa stdio transport.
+Endelea na [HTTP Inayotiririka](../../../06-http-streaming/README.md).
 
 ---
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya kutafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kuhakikisha usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatutawajibika kwa kutoelewana au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

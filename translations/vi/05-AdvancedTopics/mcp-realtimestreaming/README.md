@@ -1,637 +1,338 @@
-# Giao Thức Ngữ Cảnh Mô Hình cho Truyền Dữ Liệu Thời Gian Thực
+# Xử lý dữ liệu thời gian thực qua MCP
 
-## Tổng Quan
+> Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Truyền dữ liệu thời gian thực đã trở thành điều thiết yếu trong thế giới dựa trên dữ liệu ngày nay, nơi các doanh nghiệp và ứng dụng cần truy cập thông tin ngay lập tức để đưa ra các quyết định kịp thời. Giao Thức Ngữ Cảnh Mô Hình (MCP) đại diện cho một bước tiến đáng kể trong việc tối ưu hóa các quy trình truyền dữ liệu thời gian thực này, nâng cao hiệu quả xử lý dữ liệu, duy trì tính toàn vẹn ngữ cảnh và cải thiện hiệu suất tổng thể của hệ thống.
+Các ví dụ có thể chạy dùng Python **3.13.17** và `mcp` **2.3.0** từ
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Mô-đun này khám phá cách MCP biến đổi truyền dữ liệu thời gian thực bằng cách cung cấp một cách tiếp cận chuẩn hóa quản lý ngữ cảnh trên các mô hình AI, nền tảng streaming và ứng dụng.
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không bao gồm thiết lập, tải xuống
+và cấp phát tài nguyên đám mây. Hoàn thành [Mô-đun 09](../../09-CaseStudy/README.md)
+và chuẩn bị [môi trường kiểm thử cục bộ](../README.md#run-and-validate).
+Broker là một dịch vụ nhận và phân phối sự kiện giữa các ứng dụng.
+Đăng ký Pulsar xác định cách các consumer chia sẻ và xác nhận thông điệp.
+Server-sent events (SSE) là cách để máy chủ gửi sự kiện qua HTTP.
 
-## Giới Thiệu về Truyền Dữ Liệu Thời Gian Thực
+## Mục tiêu học tập
 
-Truyền dữ liệu thời gian thực là một mô hình công nghệ cho phép chuyển tiếp, xử lý và phân tích dữ liệu liên tục khi nó được tạo ra, cho phép hệ thống phản ứng ngay lập tức với thông tin mới. Khác với xử lý theo lô truyền thống hoạt động trên bộ dữ liệu tĩnh, truyền dữ liệu streaming xử lý dữ liệu khi nó chuyển động, cung cấp thông tin và hành động với độ trễ tối thiểu.
+- Phân biệt luồng dữ liệu của broker với luồng phản hồi MCP.
+- Xử lý một lô sự kiện có giới hạn với tiến độ theo từng yêu cầu.
+- Áp dụng các chính sách kiểm soát luồng, hủy, thứ tự và phát lại.
+- Chọn giữa một handle tác vụ, một đăng ký và tiến độ yêu cầu, đồng thời
+  khôi phục sau sự cố của từng loại.
+- Thiết kế tích hợp Kafka/Pulsar đằng sau một điểm cuối MCP có khả năng tương tác.
 
-### Các Khái Niệm Cốt Lõi của Truyền Dữ Liệu Thời Gian Thực:
+## Chạy ví dụ
 
-- **Luồng Dữ Liệu Liên Tục**: Dữ liệu được xử lý như một luồng sự kiện hoặc bản ghi liên tục, không bao giờ kết thúc.
-- **Xử Lý Độ Trễ Thấp**: Hệ thống được thiết kế để giảm thiểu thời gian giữa việc tạo dữ liệu và xử lý.
-- **Khả Năng Mở Rộng**: Kiến trúc streaming phải xử lý được khối lượng và tốc độ dữ liệu biến đổi.
-- **Chịu Lỗi Tốt**: Hệ thống cần khả năng chống chịu sự cố để đảm bảo luồng dữ liệu không bị gián đoạn.
-- **Xử Lý Có Trạng Thái**: Duy trì ngữ cảnh xuyên suốt các sự kiện là điều cần thiết cho phân tích có ý nghĩa.
+Bắt đầu với `stream_observations` trong
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Tệp này xử lý 1–10
+quan sát tổng hợp, báo cáo tiến độ sau mỗi quan sát và trả về kết quả
+có cấu trúc cuối cùng. Các giá trị tổng hợp là dữ liệu mẫu tường minh, không phải
+phương án dự phòng khi broker gặp sự cố trong môi trường production.
 
-### Giao Thức Ngữ Cảnh Mô Hình và Truyền Dữ Liệu Thời Gian Thực
+Từ `05-AdvancedTopics`:
 
-Giao Thức Ngữ Cảnh Mô Hình (MCP) giải quyết nhiều thách thức quan trọng trong môi trường truyền dữ liệu thời gian thực:
-
-1. **Liên Tục Ngữ Cảnh**: MCP chuẩn hóa cách duy trì ngữ cảnh giữa các thành phần streaming phân tán, đảm bảo các mô hình AI và nút xử lý có quyền truy cập vào ngữ cảnh lịch sử và môi trường phù hợp.
-
-2. **Quản Lý Trạng Thái Hiệu Quả**: Bằng cách cung cấp cơ chế có cấu trúc để truyền tải ngữ cảnh, MCP giảm tải quản lý trạng thái trong các pipeline streaming.
-
-3. **Tương Tác Đa Nền Tảng**: MCP tạo ra ngôn ngữ chung để chia sẻ ngữ cảnh giữa các công nghệ streaming và mô hình AI đa dạng, cho phép kiến trúc linh hoạt và dễ mở rộng hơn.
-
-4. **Ngữ Cảnh Tối Ưu cho Streaming**: Các triển khai MCP có thể ưu tiên những phần tử ngữ cảnh có liên quan nhất cho quyết định thời gian thực, tối ưu hóa cả hiệu suất lẫn độ chính xác.
-
-5. **Xử Lý Thích Ứng**: Nhờ quản lý ngữ cảnh đúng cách qua MCP, hệ thống streaming có thể điều chỉnh xử lý dựa trên điều kiện và mẫu dữ liệu đang thay đổi.
-
-Trong các ứng dụng hiện đại từ mạng cảm biến IoT đến nền tảng giao dịch tài chính, tích hợp MCP với công nghệ streaming cho phép xử lý thông minh, nhận thức ngữ cảnh và phản ứng phù hợp với các tình huống phức tạp, biến đổi trong thời gian thực.
-
-## Mục Tiêu Học Tập
-
-Sau bài học này, bạn sẽ có thể:
-
-- Hiểu các nguyên lý cơ bản của truyền dữ liệu thời gian thực và những thách thức của nó
-- Giải thích cách Giao Thức Ngữ Cảnh Mô Hình (MCP) nâng cao truyền dữ liệu thời gian thực
-- Triển khai các giải pháp streaming dựa trên MCP với các framework phổ biến như Kafka và Pulsar
-- Thiết kế và triển khai kiến trúc streaming chịu lỗi, hiệu suất cao với MCP
-- Áp dụng các khái niệm MCP vào các trường hợp sử dụng IoT, giao dịch tài chính và phân tích dữ liệu dựa trên AI
-- Đánh giá các xu hướng mới nổi và đổi mới trong công nghệ streaming dựa trên MCP
-
-### Định Nghĩa và Ý Nghĩa
-
-Truyền dữ liệu thời gian thực liên quan đến việc tạo ra, xử lý và phân phối dữ liệu liên tục với độ trễ tối thiểu. Khác với xử lý theo lô, nơi dữ liệu được thu thập và xử lý theo nhóm, dữ liệu streaming được xử lý từng phần khi nó đến, cho phép có được thông tin và hành động ngay lập tức.
-
-Các đặc điểm chính của truyền dữ liệu thời gian thực bao gồm:
-
-- **Độ Trễ Thấp**: Xử lý và phân tích dữ liệu trong vòng vài mili giây đến giây
-- **Luồng Liên Tục**: Dữ liệu chảy không ngừng từ nhiều nguồn
-- **Xử Lý Ngay Lập Tức**: Phân tích dữ liệu ngay khi nó đến thay vì theo lô
-- **Kiến Trúc Sự Kiện**: Phản ứng với các sự kiện ngay khi chúng xảy ra
-
-### Thách Thức Trong Truyền Dữ Liệu Truyền Thống
-
-Các phương pháp truyền dữ liệu truyền thống đối mặt với nhiều hạn chế:
-
-1. **Mất Ngữ Cảnh**: Khó khăn trong việc duy trì ngữ cảnh giữa các hệ thống phân tán
-2. **Vấn đề Khả Năng Mở Rộng**: Thách thức trong việc mở rộng để xử lý dữ liệu với khối lượng và tốc độ cao
-3. **Phức Tạp Tích Hợp**: Vấn đề tương tác giữa các hệ thống khác nhau
-4. **Quản Lý Độ Trễ**: Cân bằng giữa lưu lượng truyền và thời gian xử lý
-5. **Độ Chính Xác Dữ Liệu**: Đảm bảo dữ liệu chính xác và đầy đủ trên toàn bộ luồng
-
-## Hiểu Về Giao Thức Ngữ Cảnh Mô Hình (MCP)
-
-### MCP là gì?
-
-Giao Thức Ngữ Cảnh Mô Hình (MCP) là một giao thức truyền thông chuẩn hóa được thiết kế để hỗ trợ tương tác hiệu quả giữa các mô hình AI và ứng dụng. Trong bối cảnh truyền dữ liệu thời gian thực, MCP cung cấp một khung để:
-
-- Bảo toàn ngữ cảnh trong suốt pipeline dữ liệu
-- Chuẩn hóa định dạng trao đổi dữ liệu
-- Tối ưu hóa truyền tải các bộ dữ liệu lớn
-- Nâng cao giao tiếp giữa mô hình với mô hình và giữa mô hình với ứng dụng
-
-### Thành Phần Chính và Kiến Trúc
-
-Kiến trúc MCP cho truyền dữ liệu thời gian thực gồm các thành phần chính:
-
-1. **Bộ Xử Lý Ngữ Cảnh**: Quản lý và duy trì thông tin ngữ cảnh khắp pipeline streaming
-2. **Bộ Xử Lý Luồng Dữ Liệu**: Xử lý dữ liệu streaming tới bằng kỹ thuật nhận thức ngữ cảnh
-3. **Bộ Chuyển Đổi Giao Thức**: Chuyển đổi giữa các giao thức streaming khác nhau trong khi giữ nguyên ngữ cảnh
-4. **Kho Ngữ Cảnh**: Lưu trữ và truy xuất thông tin ngữ cảnh hiệu quả
-5. **Kết Nối Streaming**: Kết nối với các nền tảng streaming khác nhau (Kafka, Pulsar, Kinesis, v.v.)
-
-```mermaid
-graph TD
-    subgraph "Nguồn Dữ Liệu"
-        IoT[Thiết Bị IoT]
-        APIs[APIs]
-        DB[Cơ Sở Dữ Liệu]
-        Apps[Ứng Dụng]
-    end
-
-    subgraph "Lớp Phát Thanh MCP"
-        SC[Kết Nối Phát Thanh]
-        PA[Bộ Chuyển Giao Thức]
-        CH[Trình Xử Lý Ngữ Cảnh]
-        SP[Bộ Xử Lý Luồng]
-        CS[Lưu Trữ Ngữ Cảnh]
-    end
-
-    subgraph "Xử Lý & Phân Tích"
-        RT[Phân Tích Theo Thời Gian Thực]
-        ML[Mô Hình ML]
-        CEP[Xử Lý Sự Kiện Phức Tạp]
-        Viz[Trực Quan Hóa]
-    end
-
-    subgraph "Ứng Dụng & Dịch Vụ"
-        DA[Tự Động Hóa Quyết Định]
-        Alerts[Hệ Thống Cảnh Báo]
-        DL[Hồ Dữ Liệu/Kho Dữ Liệu]
-        API[Dịch Vụ API]
-    end
-
-    IoT -->|Dữ Liệu| SC
-    APIs -->|Dữ Liệu| SC
-    DB -->|Thay Đổi| SC
-    Apps -->|Sự Kiện| SC
-    
-    SC -->|Luồng Thô| PA
-    PA -->|Luồng Chuẩn Hóa| CH
-    CH <-->|Thao Tác Ngữ Cảnh| CS
-    CH -->|Dữ Liệu Được Bổ Sung Ngữ Cảnh| SP
-    SP -->|Luồng Đã Xử Lý| RT
-    SP -->|Đặc Trưng| ML
-    SP -->|Sự Kiện| CEP
-    
-    RT -->|Thông Tin Chi Tiết| Viz
-    ML -->|Dự Báo| DA
-    CEP -->|Sự Kiện Phức Tạp| Alerts
-    Viz -->|Bảng Điều Khiển| Users((Người Dùng))
-    
-    RT -.->|Dữ Liệu Lịch Sử| DL
-    ML -.->|Kết Quả Mô Hình| DL
-    CEP -.->|Nhật Ký Sự Kiện| DL
-    
-    DA -->|Hành Động| API
-    Alerts -->|Thông Báo| API
-    DL <-->|Truy Cập Dữ Liệu| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Cách MCP Cải Thiện Xử Lý Dữ Liệu Thời Gian Thực
+Bài kiểm thử gọi thông qua SDK chính thức, xác minh thứ tự quan sát và ba
+lần cập nhật tiến độ, đồng thời kiểm tra kết quả cuối cùng `resultType: "complete"`.
+Trong đầu ra của client, hãy tìm kết quả chứa ba quan sát với các giá trị
+sequence `0`, `1`và `2`. Nếu lệnh import Python thất bại, hãy kích hoạt
+môi trường từ [phần thiết lập mô-đun](../README.md#run-and-validate).
+Bộ điều hợp [hàng đợi](../../../../05-AdvancedTopics/samples/queue_transport.py) minh họa các hàng đợi giới hạn
+mỗi hàng đợi một thông điệp và việc dọn dẹp truyền tải một cách xác định.
 
-MCP giải quyết các thách thức của streaming truyền thống thông qua:
+## Ba loại luồng khác nhau
 
-- **Tính Toàn Vẹn Ngữ Cảnh**: Duy trì các mối quan hệ giữa các điểm dữ liệu xuyên suốt pipeline
-- **Truyền Tải Tối Ưu**: Giảm sự thừa thãi trong trao đổi dữ liệu nhờ quản lý ngữ cảnh thông minh
-- **Giao Diện Chuẩn Hóa**: Cung cấp API nhất quán cho các thành phần streaming
-- **Giảm Độ Trễ**: Tối thiểu overhead xử lý qua quản lý ngữ cảnh hiệu quả
-- **Tăng Khả Năng Mở Rộng**: Hỗ trợ mở rộng ngang mà vẫn giữ được ngữ cảnh
+| Luồng | Mục đích | Thời gian tồn tại |
+| --- | --- | --- |
+| Chủ đề broker | Sự kiện bền vững và điểm kiểm tra | Độc lập với MCP |
+| Phản hồi công cụ/tiến độ | Báo cáo công việc cho một thao tác | Yêu cầu đó |
+| `subscriptions/listen` | Thông báo thay đổi khi được chọn | Một luồng POST |
 
-## Tích Hợp và Triển Khai
+Đừng gửi dữ liệu đo từ xa tùy ý dưới dạng thông báo thay đổi tài nguyên MCP hoặc giữ
+một yêu cầu công cụ mở vô thời hạn như một đăng ký broker chung. Hãy cung cấp các truy vấn
+có giới hạn, ảnh chụp trạng thái hoặc handle con trỏ do máy chủ tạo phù hợp với
+ứng dụng. Handle phải hết hạn, có thể thu hồi và được cấp quyền mỗi lần sử dụng.
 
-Hệ thống truyền dữ liệu thời gian thực đòi hỏi thiết kế kiến trúc và triển khai cẩn thận để duy trì cả hiệu suất lẫn tính toàn vẹn ngữ cảnh. Giao Thức Ngữ Cảnh Mô Hình cung cấp cách tiếp cận chuẩn hóa để tích hợp các mô hình AI và công nghệ streaming, cho phép tạo các pipeline xử lý phức tạp, nhận thức ngữ cảnh hơn.
+MCP không có quá trình khởi tạo trên toàn kết nối hay phiên giao thức. Một
+luồng phản hồi bị ngắt sẽ làm mất yêu cầu đang xử lý; Streamable HTTP hiện tại không
+tiếp tục qua ID sự kiện SSE hoặc `Last-Event-ID`. Con trỏ ở cấp ứng dụng có thể
+hỗ trợ phát lại có chủ đích, nhưng đó không phải là khả năng tiếp tục truyền tải.
 
-### Tổng Quan Về Tích Hợp MCP trong Kiến Trúc Streaming
+## Hỏi lại sau, báo cho tôi khi có thay đổi, hoặc cho tôi biết tiến độ
 
-Triển khai MCP trong môi trường streaming thời gian thực liên quan đến một số điểm mấu chốt:
+Khi client không thể chỉ chờ phản hồi, nó đang đặt một trong ba
+câu hỏi. MCP 2026-07-28 trả lời mỗi câu bằng một cơ chế khác nhau, và mỗi cơ chế
+gặp sự cố theo cách khác nhau. Hãy chọn dựa trên câu hỏi bạn đang đặt ra, không phải từ
+“streaming”:
 
-1. **Chuẩn Hóa và Truyền Tải Ngữ Cảnh**: MCP cung cấp cơ chế hiệu quả để mã hóa thông tin ngữ cảnh trong các gói dữ liệu streaming, đảm bảo ngữ cảnh quan trọng đi theo dữ liệu suốt pipeline xử lý. Bao gồm các định dạng serialization chuẩn, tối ưu cho truyền tải streaming.
+| Mẫu | Cơ chế MCP | Luồng được dùng | Ai bắt đầu | Điều gì xảy ra khi có sự cố | Client làm gì tiếp theo | Bài thực hành |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Hỏi lại sau** | Phần mở rộng Tasks, `io.modelcontextprotocol/tasks`. Đây là phần mở rộng Beta mà bạn chủ động chọn dùng, không phải giao thức cốt lõi. Một lệnh gọi trả về handle tác vụ; sau đó bạn dùng `tasks/get`, `tasks/update`, và `tasks/cancel`. | Không có luồng nào được giữ mở. Mỗi lần thăm dò là một yêu cầu ngắn với phản hồi riêng. | Client khai báo phần mở rộng. Máy chủ quyết định có trả về handle hay không cho từng yêu cầu. | Một lệnh gọi khác của `tasks/get` nhận được `-32602`. Một `tasks/cancel` được xác nhận khi tác vụ vẫn còn `working`. | Lưu ID tác vụ trong bộ nhớ lưu trữ bền vững và thăm dò tại `pollIntervalMs` cho đến khi tác vụ đạt trạng thái kết thúc. | [Bài thực hành Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Báo cho tôi khi danh mục thay đổi** | Cốt lõi `subscriptions/listen`, với các bộ lọc như `toolsListChanged` hoặc `resourceSubscriptions`, một xác nhận và các thông báo được gắn thẻ bằng ID đăng ký. | Luồng phản hồi tồn tại lâu của chính yêu cầu lắng nghe. | Client, bằng cách nêu tên các loại thông báo mà nó muốn nhận. | Luồng kết thúc mà không có `subscriptions/listen` kết quả. Thay đổi xảy ra khi luồng bị ngắt sẽ không được phát lại. | Lắng nghe lại bằng ID yêu cầu mới, chờ xác nhận mới rồi đọc lại những gì bạn phụ thuộc vào. | [Bài thực hành đăng ký](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Cho tôi biết tiến độ của yêu cầu này** | Cốt lõi `notifications/progress`, khớp với `progressToken` mà yêu cầu đã gửi trong `_meta`. | Luồng phản hồi của chính yêu cầu đó. | Client, bằng cách gửi một `progressToken`. Máy chủ quyết định có báo cáo hay không. | Phản hồi bị mất sau khi tiến độ đạt 2 trên 2. Không có gì tiếp tục luồng hoặc gửi lại phản hồi. | Đọc lại để biết kết quả, hoặc gửi yêu cầu mới với ID yêu cầu mới. Khi ghi dữ liệu, hãy gửi kèm khóa thao tác. | [Bài thực hành đăng ký, luồng lệnh gọi](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Xử Lý Luồng Có Trạng Thái**: MCP cho phép xử lý trạng thái thông minh hơn bằng cách duy trì biểu diễn ngữ cảnh nhất quán giữa các node xử lý. Điều này đặc biệt hữu ích ở kiến trúc streaming phân tán nơi quản lý trạng thái truyền thống rất khó khăn.
+Bạn có thể kết hợp chúng. Bài thực hành đăng ký giữ một luồng lắng nghe mở
+trong khi gọi một công cụ báo cáo tiến độ; client phân biệt hai luồng
+dựa trên `subscriptionId` và `progressToken`.
 
-3. **Thời Gian Sự Kiện và Thời Gian Xử Lý**: Các triển khai MCP trong hệ thống streaming phải giải quyết thách thức phân biệt khi nào sự kiện xảy ra và khi nào nó được xử lý. Giao thức có thể bao gồm ngữ cảnh thời gian để giữ nguyên ngữ nghĩa thời gian sự kiện.
+### Ghi lại và kiểm tra các bản dấu vết
 
-4. **Quản Lý Backpressure**: Nhờ chuẩn hóa xử lý ngữ cảnh, MCP giúp quản lý backpressure trong hệ thống streaming, cho phép các thành phần truyền đạt năng lực xử lý và điều chỉnh lưu lượng tương ứng.
+Mỗi bản dấu vết sự cố dưới đây đến từ một lần chạy thực tế mã máy chủ của chính các bài thực hành,
+không phải ví dụ được viết thủ công. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) chạy
+từng tình huống trong một tiến trình Python riêng, ghi lại mọi thông điệp và đưa vào
+một sự cố. Từ `05-AdvancedTopics/mcp-realtimestreaming/traces`, hãy chạy:
 
-5. **Cửa Sổ và Tổng Hợp Ngữ Cảnh**: MCP tạo điều kiện cho các phép toán windowing phức tạp hơn bằng cách cung cấp biểu diễn cấu trúc của các ngữ cảnh thời gian và quan hệ, cho phép tổng hợp có ý nghĩa trên các dòng sự kiện.
-
-6. **Xử Lý Chính Xác Một Lần**: Trong các hệ thống streaming yêu cầu ngữ nghĩa xử lý chính xác một lần, MCP có thể bao gồm metadata xử lý giúp theo dõi và xác minh trạng thái xử lý giữa các thành phần phân tán.
-
-Triển khai MCP trên nhiều công nghệ streaming khác nhau tạo ra một cách tiếp cận thống nhất cho quản lý ngữ cảnh, giảm nhu cầu mã tích hợp tùy chỉnh trong khi nâng cao khả năng duy trì ngữ cảnh có ý nghĩa khi dữ liệu chảy qua pipeline.
-
-### MCP trong Các Framework Streaming Phổ Biến
-
-Các ví dụ này theo đặc tả MCP hiện hành tập trung vào giao thức dựa trên JSON-RPC với các cơ chế truyền tải riêng biệt. Mã nguồn trình bày cách bạn có thể triển khai các cơ chế truyền tải tùy chỉnh tích hợp các nền tảng streaming như Kafka và Pulsar đồng thời giữ tương thích hoàn toàn với giao thức MCP.
-
-Các ví dụ được thiết kế để cho thấy cách nền tảng streaming có thể tích hợp với MCP để cung cấp xử lý dữ liệu thời gian thực đồng thời bảo toàn cảnh nhận thức ngữ cảnh, điều trung tâm trong MCP. Cách tiếp cận này đảm bảo các mẫu mã phản ánh chính xác trạng thái hiện tại của đặc tả MCP tính đến tháng 6 năm 2025.
-
-MCP có thể được tích hợp với các framework streaming phổ biến bao gồm:
-
-#### Tích Hợp Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Lớp giao vận tùy chỉnh để kết nối MCP với Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Phân tích giá trị tin nhắn dưới dạng JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Kích hoạt các hàm gọi lại
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Ví dụ sử dụng giao vận Kafka MCP
-async def kafka_mcp_example():
-    # Tạo client MCP với giao vận Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Tạo và kết nối giao vận Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Khởi tạo phiên MCP
-        await client.initialize()
-        
-        # Ví dụ thực thi công cụ qua MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Tắt máy sạch
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Chạy ví dụ
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Triển Khai Apache Pulsar
+`--check` chạy lại cả hai bài thực hành và so sánh một bản ghi mới với các dữ liệu mẫu
+. Lệnh này in ra `Checked 3 fixtures: a fresh capture of each lab matches.`
+Chạy tập lệnh mà không có `--check` để ghi lại dữ liệu mẫu sau khi bài thực hành thay đổi.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) chỉ đọc các dữ liệu mẫu đã lưu nên
+không cần mạng. Lệnh kết thúc bằng `Ran 19 tests` và `OK`, mỗi bài kiểm thử được
+đặt tên theo khẳng định mà nó kiểm tra, chẳng hạn
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Mỗi đoạn trích được rút gọn thành một dòng cho mỗi thông điệp:
 
-# Tạo một giao thức MCP tùy chỉnh sử dụng Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Nhận không chặn với thời gian chờ
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Xử lý tin nhắn
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Xác nhận tin nhắn
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Phản hồi không xác nhận nếu có lỗi xảy ra
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Xử lý thời gian chờ hoặc các ngoại lệ khác
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` là từ client đến máy chủ, `<-` là từ máy chủ đến client và `XX` là thông điệp từ máy chủ
+  mà bộ chuyển tiếp kiểm thử đã loại bỏ.
+- `#` các dòng cho thấy ứng dụng client nhìn thấy gì hoặc bước mà bài thực hành đã thực hiện.
+- Các đoạn trích lược bỏ `jsonrpc`, phiên bản giao thức theo từng yêu cầu, `_meta` (thông tin client
+  và các khả năng), gợi ý bộ nhớ đệm, TTL, dấu thời gian tác vụ,
+  `isError: false`, nội dung `type`, và `uri` cùng `mimeType` trong
+  kết quả đọc tài nguyên. Chúng cũng lược bỏ các trao đổi `server/discover` và `tools/list`
+  . Chúng giữ lại `progressToken` và ID đăng ký. Các dữ liệu mẫu
+  chứa mọi thông điệp, còn `test_readme_excerpts_come_from_the_fixtures`
+  kiểm tra từng dòng đoạn trích đối chiếu với chúng.
 
-# Định nghĩa một công cụ MCP mẫu xử lý dữ liệu streaming
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Ví dụ xử lý tận dụng bối cảnh MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Truy cập bối cảnh cuộc hội thoại từ MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Trả về kết quả với bối cảnh nâng cao
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Bản dấu vết sự cố: hỏi lại sau
 
-# Ví dụ triển khai máy chủ MCP sử dụng giao thức Pulsar
-async def run_mcp_server_with_pulsar():
-    # Tạo máy chủ MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Đăng ký công cụ của chúng ta
-    server.register_tool(process_streaming_data)
-    
-    # Tạo và kết nối giao thức Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Khởi động máy chủ với giao thức Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+Nguồn: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+được ghi lại từ [bài thực hành Tasks bằng Python](../mcp-tasks/solution/python/README.md)
+qua Streamable HTTP trong bộ nhớ. Mỗi cặp `->` và `<-` là một POST cùng với phản hồi
+HTTP của nó. Alice và Bob là hai client riêng biệt, mỗi client có bearer token
+riêng, vì vậy mỗi client bắt đầu ở ID yêu cầu 1 với `server/discover`. `<taskId>`
+thay thế ID tác vụ ngẫu nhiên; dữ liệu mẫu không bao giờ ghi lại `Authorization`
+header.
 
-# Chạy máy chủ
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Thực Hành Tốt Nhất Khi Triển Khai
+**Điều bản ghi cho thấy:** handle tác vụ không phải thông tin xác thực, và xác nhận hủy
+không có nghĩa là công việc đã kết thúc. Yêu cầu của Bob bị từ chối, còn tác vụ của Alice
+vẫn ở trạng thái `working` cho đến khi một lần thăm dò sau đó cho thấy `cancelled`.
 
-Khi triển khai MCP cho truyền dữ liệu thời gian thực:
+Trong một phản hồi `tasks/get` , `resultType: "complete"` mô tả chính phản hồi đó,
+còn `status` mô tả tác vụ. Các quy tắc này đến từ
+[đặc tả Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Thiết Kế để Chịu Lỗi**:
-   - Triển khai xử lý lỗi thích hợp
-   - Sử dụng hàng đợi dead-letter cho các tin nhắn thất bại
-   - Thiết kế bộ xử lý idempotent
+- [Hủy tác vụ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  “Khi thành công, máy chủ **PHẢI** xác nhận yêu cầu bằng một
+  rỗng.” Trạng thái có thể quan sát của tác vụ "**CÓ THỂ** vẫn là `working` (hoặc một trạng thái
+  khác chưa kết thúc) sau khi xác nhận.” “Việc hủy là
+  **mang tính hợp tác**: Yêu cầu báo hiệu ý định, còn máy chủ quyết định có
+  và khi nào thực hiện hay không.”
+- [Các cân nhắc về bảo mật](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  “Máy chủ **PHẢI** thực hiện kiểm tra xác thực và phân quyền cho từng yêu cầu
+  liên quan đến tác vụ để đảm bảo client có quyền truy cập vào
+  tác vụ.”
+- [Thăm dò tác vụ](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  “Client **NÊN** lưu ID tác vụ vào bộ nhớ lưu trữ bền vững để việc thăm dò có thể
+  tiếp tục sau sự cố hoặc khởi động lại.”
 
-2. **Tối Ưu Hiệu Suất**:
-   - Cấu hình kích thước bộ đệm phù hợp
-   - Sử dụng batch khi có thể
-   - Triển khai các cơ chế backpressure
+Với một “ `taskId`” không hợp lệ hoặc không tồn tại, phần
+[lỗi giao thức](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+của đặc tả nêu rằng “Máy chủ **PHẢI** trả về lỗi này cho `tasks/get`”, tức là `-32602`. Phần
+đặc tả không định nghĩa lỗi cho tác vụ của một người gọi khác. Trả về cùng
+`-32602` lỗi đó là
+[thực hành](../mcp-tasks/README.md#practice-in-this-lab)của bài thực hành, để người gọi không thể
+biết được liệu tác vụ của người khác có tồn tại hay không. Đặc tả cũng cho phép client ngừng
+thăm dò sau khi gọi `tasks/cancel`. Nếu kết quả quan trọng với bạn, hãy tiếp tục
+thăm dò: công việc vẫn có thể hoàn tất dưới dạng `completed`.
 
-3. **Giám Sát và Quan Sát**:
-   - Theo dõi các chỉ số xử lý stream
-   - Giám sát sự truyền ngữ cảnh
-   - Thiết lập cảnh báo cho sự bất thường
+### Bản dấu vết sự cố: báo cho tôi khi danh mục thay đổi
 
-4. **Bảo Mật Dòng Dữ Liệu**:
-   - Mã hóa dữ liệu nhạy cảm
-   - Sử dụng xác thực và phân quyền
-   - Áp dụng kiểm soát truy cập đúng cách
+Nguồn:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+được ghi lại từ [bài thực hành đăng ký](../../03-GettingStarted/19-subscriptions/README.md)
+qua các luồng trong bộ nhớ của SDK chính thức, truyền tải cùng thông điệp như
+stdio. `A`, `writer`, và `B` là ba kết nối client đến cùng một máy chủ và
+một bảng. ID yêu cầu là ID do SDK tạo ra, không có gì bị che đi.
 
-
-### MCP trong IoT và Điện Toán Biên
-
-MCP nâng cao streaming IoT bằng cách:
-
-- Bảo toàn ngữ cảnh thiết bị xuyên suốt pipeline xử lý
-- Hỗ trợ truyền dữ liệu hiệu quả từ biên đến đám mây
-- Hỗ trợ phân tích thời gian thực trên luồng dữ liệu IoT
-- Thúc đẩy giao tiếp thiết bị với thiết bị có ngữ cảnh
-
-Ví dụ: Mạng Cảm Biến Thành Phố Thông Minh
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**Điều bản ghi cho thấy:** luồng lắng nghe mới nhận ID mới và
+xác nhận mới, nhưng không nhận thay đổi đã bỏ lỡ. Client chỉ biết về
+`Missed during disconnect` thay đổi đó bằng cách đọc lại bảng, lúc này đã chuyển từ
+bản sửa đổi 0 sang bản sửa đổi 1.
+
+Các quy tắc này đến từ trang
+[Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+:
+
+- [Xác nhận](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  “Máy chủ **PHẢI** gửi `notifications/subscriptions/acknowledged` làm
+  thông điệp đầu tiên mang ID đăng ký trong `_meta` dưới
+  `io.modelcontextprotocol/subscriptionId`".
+- [Đóng kết nối một cách êm thấm](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  một truyền tải đóng mà không có kết quả hoàn tất “cho biết đã xảy ra sự cố
+  ngắt kết nối ngoài dự kiến, mà client **CÓ THỂ** coi là tín hiệu để
+  kết nối lại.” Với stdio, “client **PHẢI** gửi lại `subscriptions/listen` để
+  thiết lập lại các đăng ký — máy chủ không giữ trạng thái đăng ký
+  qua các lần kết nối lại.”
+
+Không có gì trên luồng mới gửi lại thay đổi đã bỏ lỡ, nên đọc lại sau
+xác nhận mới là cách client bắt kịp. Bài thực hành đăng ký theo dõi cập nhật của một
+tài nguyên. Các bộ lọc `toolsListChanged`, `promptsListChanged`, và
+`resourcesListChanged` dùng cùng luồng lắng nghe, xác nhận và cơ chế
+khôi phục, nhưng bản dấu vết này không kiểm tra chúng.
+
+### Bản dấu vết sự cố: cho tôi biết tiến độ của yêu cầu này
+
+Nguồn: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+được ghi lại từ các công cụ `import_tasks` và `add_task` của bài thực hành đăng ký qua
+cùng các luồng trong bộ nhớ. Kết nối `C` đã có luồng lắng nghe
+`listen-1` mở. Bộ chuyển tiếp loại bỏ hai phản hồi: `import_tasks` kết quả sau
+cả hai thông báo tiến độ, và phản hồi cho một `add_task`. Bộ
+hết thời gian chờ sau một giây của SDK sau đó báo cáo `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Vai Trò Trong Giao Dịch Tài Chính và Giao Dịch Tần Suất Cao
+**Điều bản ghi cho thấy:** tiến độ đạt 2 trên 2, nhưng phản hồi không bao giờ đến, nên
+tiến độ cho khách hàng biết công việc đang diễn ra, chứ không phải kết thúc ra sao. Khách hàng
+biết kết quả của lần nhập bằng cách đọc, và thử lại thao tác ghi như một yêu cầu mới
+(ID 4, không phải 3) với cùng khóa thao tác mà máy chủ không áp dụng
+hai lần.
 
-MCP đem lại lợi ích đáng kể cho truyền dữ liệu tài chính:
+Các quy tắc này xuất phát từ đặc tả:
 
-- Xử lý độ trễ cực thấp cho quyết định giao dịch
-- Duy trì ngữ cảnh giao dịch xuyên suốt xử lý
-- Hỗ trợ xử lý sự kiện phức tạp với nhận thức ngữ cảnh
-- Đảm bảo dữ liệu nhất quán trên hệ thống giao dịch phân tán
+- [Nhật ký thay đổi, thay đổi lớn 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Các thông báo trong phạm vi yêu cầu, chẳng hạn như `notifications/progress` và
+  `notifications/message` tiếp tục được gửi trên luồng phản hồi của
+  yêu cầu mà chúng liên quan đến, chứ không phải trên `subscriptions/listen` luồng".
+- [Nhật ký thay đổi, thay đổi lớn 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Luồng phản hồi bị ngắt sẽ làm mất yêu cầu đang được xử lý; các ứng dụng khách **PHẢI**
+  gửi lại yêu cầu đó như một yêu cầu mới với ID yêu cầu mới".
+- [Tiến độ](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "Các thông báo tiến độ **PHẢI** dừng sau khi hoàn tất".
+- [Hủy](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  trên stdio, "Ứng dụng khách **PHẢI** gửi một `notifications/cancelled`
+  thông báo tham chiếu đến ID yêu cầu." Trên Streamable HTTP, "Việc đóng
+  luồng phản hồi SSE là tín hiệu hủy."
 
-### Nâng Cao Phân Tích Dữ Liệu Dựa Trên AI
+Trên các luồng trong bộ nhớ này, cũng như trên stdio, bản cập nhật lắng nghe và tiến độ
+dùng chung một kênh; `subscriptionId` và `progressToken` tách chúng ra. Trên
+Streamable HTTP, tiến độ sẽ được truyền qua luồng SSE riêng của `tools/call` POST.
+phản hồi. `-32001` là mã thời gian chờ của Python SDK, không phải lỗi đặc tả:
+nhật ký thay đổi để `-32000` tùy `-32019` định nghĩa khi triển khai. Phần
+`operation_key` lập luận là thực tiễn kỹ thuật của phòng thực hành, không phải tính năng của giao thức; hãy xem
+tính năng; xem [các tiện ích hỗ trợ độ tin cậy](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP tạo ra các khả năng mới cho phân tích streaming:
+## Kết nối Kafka hoặc Pulsar phía sau một công cụ
 
-- Huấn luyện và suy diễn mô hình thời gian thực
-- Học liên tục từ dữ liệu streaming
-- Trích xuất đặc trưng nhận thức ngữ cảnh
-- Pipeline suy diễn đa mô hình với ngữ cảnh được bảo toàn
+Giữ máy chủ MCP tiêu chuẩn làm giao diện công khai và sử dụng một
+trình tiêu thụ nội bộ. Với Kafka, hãy xác định chủ đề/quyền phân vùng,
+quyền sở hữu nhóm trình tiêu thụ, việc xác nhận offset và xử lý trùng lặp. Với Pulsar,
+hãy xác định loại đăng ký, xác nhận, xác nhận tiêu cực và
+chính sách gửi lại. Đừng dùng chủ đề hoặc đăng ký do mô hình cung cấp để vượt qua
+danh sách cho phép.
 
-## Xu Hướng và Đổi Mới Tương Lai
+Giới hạn hàng đợi nội bộ và dùng cơ chế điều tiết ngược thay vì để bộ nhớ tăng không giới hạn.
+Truyền thời hạn và yêu cầu hủy, đồng thời đóng các trình tiêu thụ trong quá trình
+dọn dẹp vòng đời. Tách biệt xác nhận đã nhận với xử lý thành công.
+Chỉ ghi lại điểm kiểm tra an toàn sau khi bất biến của ứng dụng được thỏa mãn.
+MCP cũng như trình môi giới đều không tự động bảo đảm tác động phụ chỉ xảy ra đúng một lần.
 
-### Sự Tiến Hóa của MCP Trong Môi Trường Thời Gian Thực
+Với IoT, hãy dùng thời gian sự kiện và chấp nhận các chỉ số đến muộn. Với các quyết định tài chính hoặc vận hành,
+đừng đánh đồng độ trễ thấp với tính chính xác; hãy xác định chính sách dữ liệu cũ và
+không theo thứ tự. Với phân tích, hãy tách các khối lượng công việc phát lại/và nạp bù khỏi
+các yêu cầu tương tác, đồng thời bảo vệ hạn mức dùng chung.
 
-Nhìn về phía trước, chúng ta dự đoán MCP sẽ phát triển để giải quyết:
+## Kiểm tra và giới hạn của bằng chứng
 
-- **Tích Hợp Điện Toán Lượng Tử**: Chuẩn bị cho các hệ thống streaming dựa trên lượng tử
-- **Xử Lý Gốc Biên**: Di chuyển nhiều xử lý nhận thức ngữ cảnh sang các thiết bị biên
-- **Quản Lý Streaming Tự Động**: Các pipeline streaming tự tối ưu hóa
-- **Streaming Liên Liên Đoàn**: Xử lý phân tán đồng thời bảo vệ quyền riêng tư
+Thay trình tạo quan sát tổng hợp bằng một trình môi giới do bạn kiểm soát, đồng thời giữ nguyên
+giao diện công cụ có giới hạn. Kiểm thử sự kiện trùng lặp và không theo thứ tự, lỗi trình tiêu thụ,
+con trỏ hết hạn, yêu cầu hủy và hàng đợi nội bộ đầy. Đo
+cả độ tuổi sự kiện từ đầu đến cuối lẫn độ trễ yêu cầu.
 
-### Tiến Bộ Công Nghệ Tiềm Năng
+Ví dụ cục bộ kiểm tra ranh giới MCP; nó không chứng minh kết nối Kafka
+Kafka/hoặc Pulsar đang hoạt động, khả năng phát lại bền vững, triển khai trên đám mây, thông lượng hay
+một nền tảng xử lý sự kiện hoàn chỉnh. Hãy kiểm thử những điều đó với các trình môi giới đã được cấp phát.
 
-Các công nghệ mới sẽ định hình tương lai của streaming MCP:
+Các dấu vết lỗi sử dụng phương tiện truyền tải trong bộ nhớ và đồng hồ giả. Chúng không thể hiện
+sự cố mạng thực tế, luồng phản hồi Streamable HTTP bị ngắt giữa chừng
+khi truyền tiến độ, hoặc phòng thực hành# C Tasks.
 
-1. **Giao Thức Streaming Tối Ưu Cho AI**: Giao thức tùy biến thiết kế riêng cho tải công việc AI
-2. **Tích Hợp Điện Toán Nhân Tạo Thần Kinh**: Điện toán lấy cảm hứng từ não bộ cho xử lý streaming
-3. **Streaming Serverless**: Streaming dựa trên sự kiện, mở rộng linh hoạt mà không cần quản lý hạ tầng
-4. **Kho Ngữ Cảnh Phân Tán**: Quản lý ngữ cảnh phân tán toàn cầu nhưng nhất quán cao
+## Kiểm tra và ôn tập
 
-## Bài Tập Thực Hành
+Luồng tiến độ của một lần gọi công cụ có phải là một đăng ký trình môi giới bền vững không?
+Không. Luồng này thuộc về yêu cầu đó; phát lại bền vững và điểm kiểm tra là những mối quan tâm riêng của
+ứng dụng và trình môi giới. Ví dụ cục bộ xử lý một lô dữ liệu tổng hợp có giới hạn,
+không phải các sự kiện trực tiếp.
 
-### Bài Tập 1: Thiết Lập Pipeline Streaming MCP Cơ Bản
+Máy chủ đã xác nhận `tasks/cancel`. Công việc đã dừng chưa? Không
+nhất thiết. Việc hủy mang tính hợp tác, vì vậy hãy tiếp tục thăm dò nếu kết quả
+quan trọng. Và nếu luồng lắng nghe bị ngắt, hãy lắng nghe lại và đọc lại: luồng mới
+sẽ không phát lại những gì bạn đã bỏ lỡ.
 
-Trong bài tập này, bạn sẽ học cách:
-- Cấu hình môi trường streaming MCP cơ bản
-- Triển khai bộ xử lý ngữ cảnh cho xử lý luồng
-- Kiểm thử và xác nhận bảo toàn ngữ cảnh
+## Tiếp theo
 
-### Bài Tập 2: Xây Dựng Bảng Điều Khiển Phân Tích Thời Gian Thực
-
-Tạo một ứng dụng hoàn chỉnh mà:
-- Thu thập dữ liệu streaming dùng MCP
-- Xử lý luồng trong khi duy trì ngữ cảnh
-- Hiển thị kết quả theo thời gian thực
-
-### Bài Tập 3: Triển Khai Xử Lý Sự Kiện Phức Tạp với MCP
-
-Bài tập nâng cao bao gồm:
-- Phát hiện mẫu trong các luồng
-- Tương quan ngữ cảnh giữa nhiều luồng
-- Tạo sự kiện phức tạp với ngữ cảnh được bảo toàn
-
-## Tài Nguyên Bổ Sung
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Đặc tả và tài liệu chính thức của MCP
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Tìm hiểu về Kafka cho xử lý luồng
-- [Apache Pulsar](https://pulsar.apache.org/) - Nền tảng nhắn tin và streaming thống nhất
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Cuốn sách toàn diện về kiến trúc streaming
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Dịch vụ streaming sự kiện quản lý
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Theo dõi và triển khai mô hình ML
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Framework xử lý tính toán thời gian thực
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Thư viện máy học cho Apache Flink
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Xây dựng ứng dụng với LLMs
-
-
-## Kết Quả Học Tập
-
-Sau khi hoàn thành mô-đun này, bạn sẽ có thể:
-
-- Hiểu cơ bản về truyền dữ liệu thời gian thực và các thách thức của nó
-- Giải thích cách Giao Thức Ngữ Cảnh Mô Hình (MCP) nâng cao truyền dữ liệu thời gian thực
-- Triển khai các giải pháp streaming dựa trên MCP với các framework phổ biến như Kafka và Pulsar
-- Thiết kế và triển khai kiến trúc streaming chịu lỗi, hiệu suất cao với MCP
-- Áp dụng các khái niệm MCP vào các trường hợp sử dụng IoT, giao dịch tài chính và phân tích dữ liệu dựa trên AI
-- Đánh giá các xu hướng mới nổi và đổi mới trong công nghệ streaming dựa trên MCP
-
-## Tiếp theo là
-
-- [5.11 Realtime Search](../mcp-realtimesearch/README.md)
+**Trước:** [tìm kiếm trên web](../web-search-mcp/README.md) ·
+**Sau:** [tìm kiếm web theo thời gian thực](../mcp-realtimesearch/README.md).
 
 ---
 

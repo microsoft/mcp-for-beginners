@@ -1,1057 +1,159 @@
-# VS Code ပေါင်းစည်းမှု
+# VS Code ပေါင်းစည်းခြင်း
 
-> [!NOTE]
-> ဒီလက်တွေ့လေ့လာမှုမှာ `initializationOptions` သတ်မှတ်ချက်တွေက နမူနာ MCP
-> `2025-11-25` ဆက်သွယ်မှုကို ဦးတည်ထားတယ်။ MCP `2026-07-28` မှာ initialization ဆက်သွယ်မှုကို ဖယ်ရှား
-> ထားတဲ့အတွက် ဒီနမူနာကိုပြောင်းရွှေ့တဲ့အခါ per-request metadata နဲ့ `server/discover`
-> ကိုပံ့ပိုးတဲ့ host နဲ့ SDK ကို အသုံးပြုပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🎯 ဒီလက်တွေ့လေ့လာမှုကဘာတွေ ပါဝင်သလဲ
+CPython **3.13.17**, **mcp 2.3.0**, နှင့် မဖြစ်မနေမလိုအပ်သော Inspector **2.18.0**.
+သတ်မှတ်ထားသော protocol နှင့် MRTR ကို ပံ့ပိုးသည့် VS Code/Copilot build ကို ရွေးချယ်ပါ။
+Host ပေါင်းစည်းမှုကို အားမကိုးမီ ထည့်သွင်းထားသော build ၏ တွဲဖက်အသုံးပြုနိုင်မှုကို စစ်ဆေးပါ။
+ပြင်ဆင်ချိန်မပါဘဲ ၄၅–၉၀ မိနစ် သတ်မှတ်ထားပါ။
+[စမ်းသပ်မှုကို](../08-Testing/README.md) ပြီးစီးအောင်လုပ်ပြီး လက်တွေ့ client ကို
+lab 04 မှ database နှင့် တွဲဖက်၍ လုပ်ဆောင်ပါ။ ဤရွေးချယ်နိုင်သော လေ့ကျင့်ခန်းအတွက် တွဲဖက်အသုံးပြုနိုင်သော
+VS Code/Copilot ထည့်သွင်းမှုလည်း လိုအပ်သည်။
 
-ဒီလက်တွေ့လေ့လာမှုက MCP ဆာဗာနဲ့ VS Code ကိုပေါင်းစည်းခြင်းအခြေခံနဲ့ ကျယ်ပြန့်စွာ လမ်းညွှန်ချက်တွေနဲ့ သင်ယူပေးပါမယ်။ VS Code ကို MCP အတွက် အကောင်းဆုံး သုံးနိုင်ရန် ပြင်ဆင်ခြင်း၊ ဆာဗာ ဆက်သွယ်မှုများကို ဖြေရှင်းခြင်းနှင့် AI အကူအညီဖြင့် ဒေတာဘေ့စ်ဆိုင်ရာ ဆက်သွယ်မှုများကို ပြုလုပ်နည်းတွေကို သင်ယူနိုင်မှာ ဖြစ်ပါတယ်။
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-## အကျဉ်းချုပ်
+- Retail server အတွက် host MCP ဆက်တင်များကို ပြင်ဆင်ရန်။
+- အသုံးပြုသူ၏ သဘောတူညီချက်ဖြင့် AI Chat မှ tool များကို အသုံးပြုရန်။
+- စတင်လည်ပတ်မှုနှင့် protocol ချို့ယွင်းချက်များကို ရှာဖွေပြင်ဆင်ရန်။
+- သဘာဝဘာသာစကားဖြင့် မေးမြန်းချက်များကို ပိုမိုတိကျစေရန်။
+- ဖွံ့ဖြိုးရေး workspace ကို စိတ်ကြိုက်ပြင်ဆင်ရန်။
+- Server configuration များနှင့် အထောက်အထားများကို သီးခြားခွဲထားရန်။
 
-VS Code ရဲ့ MCP ပေါင်းစည်းမှုက developer တွေအတွက် database နဲ့ API တွေကို သဘာဝဘာသာစကားဖြင့် လွယ်ကူစွာ ဆက်သွယ်ခွင့် ပေးပါတယ်။ သင့် retail MCP ဆာဗာကို VS Code Chat နဲ့ချိတ်ဆက်ခြင်းဖြင့် အရောင်းဒေတာ၊ ကုန်ပစ္စည်းစာရင်း၊ စီးပွားရေးဗွီဇနယ်များကို AI စကားပြောမှတဆင့် ရှာဖွေမေးမြန်းနိုင်ပါတယ်။
+## Copilot stdio server တစ်ခု ပြင်ဆင်ခြင်း
 
-ဒီပေါင်းစည်းမှုက developer တွေကို "ဒီလအတွင်း ထိပ်တန်းရောင်းအားများပြပါ" သို့မဟုတ် "90 ရက်အတွင်း အဝယ်မလုပ်သော ဖောက်သည်များကို ရှာပါ" လို့မေးနိုင်ပြီး SQL စာသား မရေးပါဘဲ တိကျသော ဒေတာများကို ရရှိစေပါတယ်။
+ဦးစွာ [တရားဝင် SDK client ကို](../../../../11-MCPServerHandsOnLabs/solution/client.py) အောင်မြင်စွာ လုပ်ဆောင်ပါ၊
+လက်တွေ့ database နှင့် တွဲဖက်၍ ဖြစ်သည်။ ထိုသို့လုပ်ခြင်းက app/database အမှားများကို host နှင့် တွဲဖက်အသုံးပြုနိုင်မှု ပြဿနာများမှ ခွဲခြားပေးသည်။
 
-## သင်ယူရမည့် အချက်များ
+Copilot configuration အသစ်အတွက် မူလအသုံးပြုသည့် အလွယ်တကူ ရွှေ့ပြောင်းအသုံးပြုနိုင်သော format ကို အသုံးပြုပါ၊
+workspace root ရှိ `.mcp.json` သို့မဟုတ် `$COPILOT_HOME/mcp-config.json` (သို့မဟုတ်
+`~/.copilot/mcp-config.json` ကို `COPILOT_HOME` မသတ်မှတ်ထားသည့်အခါ)တွင် ဖြစ်သည်။ မူလ format သည်
+ကို အသုံးပြုပြီး `mcpServers`ဖြစ်သည်၊ `servers`မဟုတ်ပါ။ ထို့အပြင် editor input
+prompt များဖြစ်သည့် `${input:...}`ကို မပံ့ပိုးပါ။ [လက်ရှိ VS Code MCP configuration
+ရည်ညွှန်းချက်ကို](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+ကြည့်ပြီး configuration တည်နေရာများ၊ setup UI နှင့် လက်ရှိ တွဲဖက်အသုံးပြုနိုင်မှု အသေးစိတ်ကို လေ့လာပါ။
 
-ဒီလက်တွေ့လေ့လာမှုပြီးဆုံးချိန်မှာ သင်တက်ရောက်နိုင်မှာများကတော့ -
+ကို `MCP_BEG_PYTHON` နှင့် `MCP_BEG_SERVER` အတွက် absolute path များအဖြစ် သတ်မှတ်ပါ၊
+environment ၏ Python executable နှင့် `solution/server.py`တို့ဖြစ်သည်။
+`RETAIL_DATABASE_URL` ကို ယုံကြည်ရသော local secret ယန္တရားမှတစ်ဆင့် သတ်မှတ်ပါ။ ၎င်း၏
+တန်ဖိုးကို ဤဖိုင်ထဲတွင် မထည့်ပါနှင့်။ Copilot process သည် ဤ variable များကို အမွေဆက်ခံရမည်။ ဥပမာ၊
+repository root ရှိ PowerShell မှ လုပ်ဆောင်ပါက၊
 
-- သင့် retail ဆာဗာအတွက် VS Code MCP သတ်မှတ်ချက်များ **ပြင်ဆင်**နိုင်ခြင်း
-- MCP ဆာဗာများကို VS Code AI Chat လုပ်ဆောင်ချက်များနှင့် **ပေါင်းစည်း**နိုင်ခြင်း
-- MCP ဆာဗာ ဆက်သွယ်မှုများကို **ဖြေရှင်း**၍ ပြဿနာများကို စူးစမ်းရှာဖွေနိုင်ခြင်း
-- သဘာဝဘာသာစကား မေးခွန်းမပုံများကို **အကောင်းဆုံးဖြစ်အောင် မြှင့်တင်**ခြင်း
-- MCP ဖွံ့ဖြိုးရေးအတွက် VS Code workspace ကို **စိတ်ကြိုက်ပြင်ဆင်**နိုင်ခြင်း
-- ရှုပ်ထွေးသောအခြေအနေများအတွက် multi-server ကွန်ဖစ်ဂျူရေးရှင်းများကို **တပ်ဆင်**နိုင်ခြင်း
+```powershell
+$env:MCP_BEG_PYTHON = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\.venv\Scripts\python.exe).Path
+$env:MCP_BEG_SERVER = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\server.py).Path
+# Set RETAIL_DATABASE_URL securely in this process, then launch VS Code from it.
+code .
+```
 
-## 🔧 VS Code MCP ပြင်ဆင်ခြင်း
-
-### ပထမဆုံး ပြင်ဆင်မှုနှင့် ထည့်သွင်းခြင်း
+macOS သို့မဟုတ် Linux တွင်လည်း တူညီသော absolute path များနှင့် environment setup ကို အသုံးပြုပါ။
+VS Code သည် လုပ်ဆောင်နေပြီးသားဖြစ်ပါက server process က
+variable များကို အမွေဆက်ခံနိုင်ရန် ပြန်စပါ။ Database သီးသန့် report အတွက် Azure ဆက်တင်များ မလိုပါ။ Search ကို အသုံးပြုရန်၊
+နှင့် `AZURE_OPENAI_ENDPOINT` ကို `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` တွင် ထည့်ပါ၊
+`env` object ထဲသို့ `"${AZURE_OPENAI_ENDPOINT}"` နှင့်
+`"${AZURE_OPENAI_EMBEDDING_DEPLOYMENT}"`အဖြစ် ထည့်ပြီးနောက် ထို variable များကို
+VS Code ကို စတင်သည့် environment တွင် ပံ့ပိုးပါ။
 
 ```json
-// .vscode/settings.json
 {
-    "mcp.servers": {
-        "retail-mcp-server": {
-            "command": "python",
-            "args": [
-                "-m", "mcp_server.main"
-            ],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_PORT": "5432",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "AZURE_CLIENT_ID": "${env:AZURE_CLIENT_ID}",
-                "AZURE_CLIENT_SECRET": "${env:AZURE_CLIENT_SECRET}",
-                "AZURE_TENANT_ID": "${env:AZURE_TENANT_ID}",
-                "LOG_LEVEL": "INFO",
-                "MCP_SERVER_DEBUG": "false"
-            },
-            "cwd": "${workspaceFolder}",
-            "initializationOptions": {
-                "store_id": "seattle",
-                "enable_semantic_search": true,
-                "enable_analytics": true,
-                "cache_embeddings": true
-            }
-        }
-    },
-    "mcp.serverTimeout": 30000,
-    "mcp.enableLogging": true,
-    "mcp.logLevel": "info"
-}
-```
-
-### ပတ်ဝန်းကျင် ပြင်ဆင်ခြင်း
-
-```bash
-# ဖွံ့ဖြိုးတိုးတက်မှုအတွက် .env ဖိုင်
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=retail_db
-POSTGRES_USER=mcp_user
-POSTGRES_PASSWORD=your_secure_password
-
-# Azure ဆက်တင်များ
-PROJECT_ENDPOINT=https://your-project.openai.azure.com
-AZURE_CLIENT_ID=your-client-id
-AZURE_CLIENT_SECRET=your-client-secret
-AZURE_TENANT_ID=your-tenant-id
-
-# ရွေးချယ်စရာ: Azure Key Vault
-AZURE_KEY_VAULT_URL=https://your-keyvault.vault.azure.net/
-
-# ဆာဗာ ဆက်တင်များ
-MCP_SERVER_PORT=8000
-MCP_SERVER_HOST=127.0.0.1
-LOG_LEVEL=INFO
-```
-
-### အလုပ်နေရာ ပြင်ဆင်ခြင်း
-
-```json
-// .vscode/launch.json
-{
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "Debug MCP Server",
-            "type": "python",
-            "request": "launch",
-            "module": "mcp_server.main",
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env",
-            "env": {
-                "MCP_SERVER_DEBUG": "true",
-                "LOG_LEVEL": "DEBUG"
-            },
-            "args": [],
-            "justMyCode": false,
-            "stopOnEntry": false
-        },
-        {
-            "name": "Test MCP Server",
-            "type": "python",
-            "request": "launch",
-            "module": "pytest",
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env.test",
-            "args": [
-                "tests/",
-                "-v",
-                "--tb=short"
-            ]
-        }
-    ]
-}
-```
-
-### တာဝန် ပြင်ဆင်ခြင်း
-
-```json
-// .vscode/tasks.json
-{
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "Start MCP Server",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "-m", "mcp_server.main"
-            ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "new"
-            },
-            "options": {
-                "env": {
-                    "PYTHONPATH": "${workspaceFolder}"
-                }
-            },
-            "isBackground": true,
-            "problemMatcher": {
-                "pattern": {
-                    "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
-                    "file": 1,
-                    "line": 2,
-                    "column": 3,
-                    "severity": 4,
-                    "message": 5
-                },
-                "background": {
-                    "activeOnStart": true,
-                    "beginsPattern": "^.*Starting MCP server.*$",
-                    "endsPattern": "^.*MCP server ready.*$"
-                }
-            }
-        },
-        {
-            "label": "Run Tests",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "-m", "pytest",
-                "tests/",
-                "-v"
-            ],
-            "group": "test",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared"
-            }
-        },
-        {
-            "label": "Generate Sample Data",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "scripts/generate_sample_data.py"
-            ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared"
-            }
-        },
-        {
-            "label": "Create Database Schema",
-            "type": "shell",
-            "command": "psql",
-            "args": [
-                "-h", "${env:POSTGRES_HOST}",
-                "-p", "${env:POSTGRES_PORT}",
-                "-U", "${env:POSTGRES_USER}",
-                "-d", "${env:POSTGRES_DB}",
-                "-f", "scripts/create_schema.sql"
-            ],
-            "group": "build"
-        }
-    ]
-}
-```
-
-## 💬 AI စကားပြော ပေါင်းစည်းမှု
-
-### သဘာဝဘာသာစကား မေးခွန်းပုံစံများ
-
-```typescript
-// VS Code Chat အတွက် နမူနာ မေးခွန်းပုံစံများ
-interface QueryPattern {
-    intent: string;
-    examples: string[];
-    expectedTools: string[];
-}
-
-const retailQueryPatterns: QueryPattern[] = [
-    {
-        intent: "sales_analysis",
-        examples: [
-            "Show me daily sales for the last 30 days",
-            "What are our top selling products this month?",
-            "Which customers have spent the most this quarter?",
-            "Compare sales performance between stores"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "product_search",
-        examples: [
-            "Find running shoes for women",
-            "Show me electronics under $500",
-            "What laptops do we have in stock?",
-            "Search for wireless headphones"
-        ],
-        expectedTools: ["semantic_search_products", "hybrid_product_search"]
-    },
-    {
-        intent: "inventory_management",
-        examples: [
-            "Which products are low on stock?",
-            "Show me products that need reordering",
-            "What's our current inventory value?",
-            "Find products with zero stock"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "customer_analysis",
-        examples: [
-            "Show me customers who haven't purchased in 90 days",
-            "What's the average customer lifetime value?",
-            "Which customers are in the gold tier?",
-            "Find customers with returns"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "business_intelligence",
-        examples: [
-            "Generate a business summary for this month",
-            "Show me seasonal trends",
-            "What are our best performing categories?",
-            "Create a sales forecast"
-        ],
-        expectedTools: ["generate_business_insights"]
-    },
-    {
-        intent: "recommendations",
-        examples: [
-            "Recommend products similar to product X",
-            "What should we recommend to customer Y?",
-            "Show me trending products",
-            "Find cross-sell opportunities"
-        ],
-        expectedTools: ["get_product_recommendations"]
+  "mcpServers": {
+    "zavaRetail": {
+      "type": "stdio",
+      "command": "${MCP_BEG_PYTHON}",
+      "args": ["${MCP_BEG_SERVER}"],
+      "env": {
+        "DATABASE_URL": "${RETAIL_DATABASE_URL}",
+        "ALLOWED_STORES": "seattle"
+      }
     }
-];
-```
-
-### စကားပြောပေါင်းစည်းမှု ဥပမာများ
-
-```markdown
-<!-- Examples of VS Code Chat interactions -->
-
-## Sales Analysis Queries
-
-**User**: Show me the top 10 selling products in the Seattle store for the last month
-
-**Expected Response**: 
-- Tool: execute_sales_query
-- Parameters: query_type="top_products", store_id="seattle", start_date="2025-08-29", end_date="2025-09-29", limit=10
-- Result: Formatted table with product names, quantities sold, revenue, and performance metrics
-
-**User**: What was our daily revenue trend last week?
-
-**Expected Response**:
-- Tool: execute_sales_query  
-- Parameters: query_type="daily_sales", store_id="seattle", start_date="2025-09-22", end_date="2025-09-29"
-- Result: Chart-ready data with daily revenue figures and growth percentages
-
-## Product Search Queries
-
-**User**: Find comfortable running shoes for outdoor activities
-
-**Expected Response**:
-- Tool: semantic_search_products
-- Parameters: query="comfortable running shoes outdoor activities", store_id="seattle", similarity_threshold=0.7
-- Result: Ranked list of relevant products with similarity scores and detailed information
-
-**User**: Search for laptops under $1500 with good reviews
-
-**Expected Response**:
-- Tool: hybrid_product_search
-- Parameters: query="laptops under $1500 good reviews", store_id="seattle", semantic_weight=0.6, keyword_weight=0.4
-- Result: Combined keyword and semantic search results with price and rating filters
-
-## Business Intelligence Queries
-
-**User**: Generate a comprehensive business summary for September
-
-**Expected Response**:
-- Tool: generate_business_insights
-- Parameters: analysis_type="summary", store_id="seattle", days=30
-- Result: KPI dashboard with revenue, customer metrics, top categories, and growth trends
-```
-
-### စကားပြန် ပြန်လည်ဖော်ပြမှု အစီအစဉ်
-
-```python
-# mcp_server/chat/response_formatter.py
-"""
-Format MCP tool responses for optimal VS Code Chat display.
-"""
-from typing import Dict, Any, List
-import json
-from datetime import datetime
-
-class ChatResponseFormatter:
-    """Format tool responses for VS Code Chat consumption."""
-    
-    @staticmethod
-    def format_sales_data(data: List[Dict[str, Any]], query_type: str) -> str:
-        """Format sales data for chat display."""
-        
-        if not data:
-            return "No sales data found for the specified criteria."
-        
-        if query_type == "daily_sales":
-            return ChatResponseFormatter._format_daily_sales(data)
-        elif query_type == "top_products":
-            return ChatResponseFormatter._format_top_products(data)
-        elif query_type == "customer_analysis":
-            return ChatResponseFormatter._format_customer_analysis(data)
-        else:
-            return ChatResponseFormatter._format_generic_table(data)
-    
-    @staticmethod
-    def _format_daily_sales(data: List[Dict[str, Any]]) -> str:
-        """Format daily sales data."""
-        
-        response = "## Daily Sales Summary\n\n"
-        response += "| Date | Revenue | Transactions | Avg Order Value | Customers |\n"
-        response += "|------|---------|-------------|----------------|----------|\n"
-        
-        total_revenue = 0
-        total_transactions = 0
-        
-        for day in data:
-            revenue = float(day.get('total_revenue', 0))
-            transactions = int(day.get('transaction_count', 0))
-            avg_value = float(day.get('avg_transaction_value', 0))
-            customers = int(day.get('unique_customers', 0))
-            
-            total_revenue += revenue
-            total_transactions += transactions
-            
-            response += f"| {day.get('sales_date', 'N/A')} | "
-            response += f"${revenue:,.2f} | "
-            response += f"{transactions:,} | "
-            response += f"${avg_value:.2f} | "
-            response += f"{customers:,} |\n"
-        
-        response += f"\n**Totals**: ${total_revenue:,.2f} revenue, {total_transactions:,} transactions"
-        
-        return response
-    
-    @staticmethod
-    def _format_top_products(data: List[Dict[str, Any]]) -> str:
-        """Format top products data."""
-        
-        response = "## Top Selling Products\n\n"
-        response += "| Rank | Product | Brand | Revenue | Qty Sold | Avg Price |\n"
-        response += "|------|---------|-------|---------|----------|----------|\n"
-        
-        for i, product in enumerate(data, 1):
-            response += f"| {i} | "
-            response += f"{product.get('product_name', 'N/A')} | "
-            response += f"{product.get('brand', 'N/A')} | "
-            response += f"${float(product.get('total_revenue', 0)):,.2f} | "
-            response += f"{int(product.get('total_quantity_sold', 0)):,} | "
-            response += f"${float(product.get('avg_price', 0)):.2f} |\n"
-        
-        return response
-    
-    @staticmethod
-    def format_search_results(data: List[Dict[str, Any]], search_type: str) -> str:
-        """Format product search results."""
-        
-        if not data:
-            return "No products found matching your search criteria."
-        
-        response = f"## Product Search Results ({search_type})\n\n"
-        
-        for i, product in enumerate(data, 1):
-            response += f"### {i}. {product.get('product_name', 'Unknown Product')}\n"
-            response += f"**Brand**: {product.get('brand', 'N/A')}\n"
-            response += f"**Price**: ${float(product.get('price', 0)):.2f}\n"
-            response += f"**Stock**: {int(product.get('current_stock', 0))} units\n"
-            
-            if 'similarity_score' in product:
-                score = float(product['similarity_score'])
-                response += f"**Relevance**: {score:.1%}\n"
-            
-            if 'rating_average' in product and product['rating_average']:
-                rating = float(product['rating_average'])
-                count = int(product.get('rating_count', 0))
-                response += f"**Rating**: {rating:.1f}/5.0 ({count:,} reviews)\n"
-            
-            if product.get('product_description'):
-                desc = product['product_description']
-                if len(desc) > 150:
-                    desc = desc[:150] + "..."
-                response += f"**Description**: {desc}\n"
-            
-            response += "\n---\n\n"
-        
-        return response
-    
-    @staticmethod
-    def format_business_insights(data: Dict[str, Any]) -> str:
-        """Format business intelligence data."""
-        
-        response = "## Business Intelligence Summary\n\n"
-        
-        # အဓိကတိုင်းတာခန့်မှန်းချက်များ
-        response += "### Key Performance Indicators\n\n"
-        response += f"- **Total Revenue**: ${float(data.get('total_revenue', 0)):,.2f}\n"
-        response += f"- **Total Transactions**: {int(data.get('total_transactions', 0)):,}\n"
-        response += f"- **Unique Customers**: {int(data.get('unique_customers', 0)):,}\n"
-        response += f"- **Average Order Value**: ${float(data.get('avg_transaction_value', 0)):.2f}\n"
-        response += f"- **Products Sold**: {int(data.get('products_sold', 0)):,} items\n\n"
-        
-        # ဖျော်ဖြေတာ ဆုံးဖြတ်ချက်များ
-        if 'insights' in data and 'performance_indicators' in data['insights']:
-            pi = data['insights']['performance_indicators']
-            response += "### Performance Indicators\n\n"
-            response += f"- **Transactions per Day**: {float(pi.get('transactions_per_day', 0)):.1f}\n"
-            response += f"- **Revenue per Customer**: ${float(pi.get('revenue_per_customer', 0)):,.2f}\n"
-            response += f"- **Items per Transaction**: {float(pi.get('items_per_transaction', 0)):.1f}\n\n"
-        
-        # ထိပ်တန်းအမျိုးအစား
-        if data.get('top_category'):
-            response += f"### Top Performing Category\n\n"
-            response += f"**{data['top_category']}** - ${float(data.get('top_category_revenue', 0)):,.2f} revenue\n\n"
-        
-        return response
-    
-    @staticmethod
-    def format_error_response(error: str, tool_name: str) -> str:
-        """Format error responses for chat."""
-        
-        response = f"## ❌ Error in {tool_name}\n\n"
-        response += f"I encountered an issue while processing your request:\n\n"
-        response += f"**Error**: {error}\n\n"
-        response += "Please try:\n"
-        response += "- Checking your query parameters\n"
-        response += "- Verifying store access permissions\n"
-        response += "- Simplifying your request\n"
-        response += "- Contacting support if the issue persists\n"
-        
-        return response
-```
-
-## 🔍 ပြဿနာရှာဖွေအကူအညီနှင့် ဖြေရှင်းမှု
-
-### VS Code ဖြေရှင်းမှု ပြင်ဆင်ခြင်း
-
-```python
-# mcp_server/debug/vscode_debug.py
-"""
-VS Code specific debugging utilities for MCP server.
-"""
-import logging
-import json
-from typing import Dict, Any
-from datetime import datetime
-
-class VSCodeDebugLogger:
-    """Enhanced logging for VS Code debugging."""
-    
-    def __init__(self):
-        self.logger = logging.getLogger("mcp_vscode_debug")
-        self.setup_vscode_logging()
-    
-    def setup_vscode_logging(self):
-        """Configure logging for VS Code debugging."""
-        
-        # VS Code အတွက် အထူးဖော်မြူလာ တစ်ခု ဖန်တီးပါ
-        formatter = logging.Formatter(
-            '[%(asctime)s] [%(name)s] [%(levelname)s] %(message)s'
-        )
-        
-        # VS Code terminal အတွက် Console handler
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        console_handler.setLevel(logging.DEBUG)
-        
-        self.logger.addHandler(console_handler)
-        self.logger.setLevel(logging.DEBUG)
-    
-    def log_mcp_request(self, method: str, params: Dict[str, Any]):
-        """Log MCP requests for debugging."""
-        
-        self.logger.info(f"MCP Request: {method}")
-        self.logger.debug(f"Parameters: {json.dumps(params, indent=2)}")
-    
-    def log_tool_execution(self, tool_name: str, result: Dict[str, Any]):
-        """Log tool execution results."""
-        
-        success = result.get('success', False)
-        level = logging.INFO if success else logging.ERROR
-        
-        self.logger.log(level, f"Tool '{tool_name}' - {'Success' if success else 'Failed'}")
-        
-        if not success and result.get('error'):
-            self.logger.error(f"Error: {result['error']}")
-        
-        if result.get('data'):
-            data_summary = self._summarize_data(result['data'])
-            self.logger.debug(f"Result summary: {data_summary}")
-    
-    def _summarize_data(self, data: Any) -> str:
-        """Create a summary of result data."""
-        
-        if isinstance(data, list):
-            return f"List with {len(data)} items"
-        elif isinstance(data, dict):
-            return f"Dict with keys: {list(data.keys())}"
-        else:
-            return f"Data type: {type(data).__name__}"
-
-# ကမ္ဘာလုံးဆိုင်ရာ debug logger
-vscode_debug_logger = VSCodeDebugLogger()
-```
-
-### ဆက်သွယ်မှု ပြဿနာရှာဖွေရေး
-
-```python
-# scripts/debug_mcp_connection.py
-"""
-Debug script for troubleshooting MCP server connections in VS Code.
-"""
-import asyncio
-import asyncpg
-import os
-import sys
-from typing import Dict, Any
-
-async def test_database_connection() -> Dict[str, Any]:
-    """Test database connectivity."""
-    
-    try:
-        # ပတ်ဝန်းကျင်မှ ချိတ်ဆက်ချက် ပါရာမီတာများ ရယူသည်
-        connection_params = {
-            'host': os.getenv('POSTGRES_HOST', 'localhost'),
-            'port': int(os.getenv('POSTGRES_PORT', '5432')),
-            'database': os.getenv('POSTGRES_DB', 'retail_db'),
-            'user': os.getenv('POSTGRES_USER', 'mcp_user'),
-            'password': os.getenv('POSTGRES_PASSWORD', '')
-        }
-        
-        print(f"Testing connection to {connection_params['host']}:{connection_params['port']}")
-        
-        # ချိတ်ဆက်မှု စမ်းသပ်သည်
-        conn = await asyncpg.connect(**connection_params)
-        
-        # အခြေခံ စုံစမ်းမေးမြန်းမှု စမ်းသပ်သည်
-        result = await conn.fetchval("SELECT version()")
-        
-        # ပုံစံအသုံးပြုခွင့် စမ်းသပ်သည်
-        tables = await conn.fetch("""
-            SELECT table_name FROM information_schema.tables 
-            WHERE table_schema = 'retail'
-        """)
-        
-        await conn.close()
-        
-        return {
-            'success': True,
-            'database_version': result,
-            'retail_tables': len(tables),
-            'table_names': [table['table_name'] for table in tables]
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e),
-            'connection_params': {k: v for k, v in connection_params.items() if k != 'password'}
-        }
-
-async def test_azure_openai_connection() -> Dict[str, Any]:
-    """Test Azure OpenAI connectivity."""
-    
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.ai.projects import AIProjectClient
-        
-        project_endpoint = os.getenv('PROJECT_ENDPOINT')
-        if not project_endpoint:
-            return {
-                'success': False,
-                'error': 'PROJECT_ENDPOINT not configured'
-            }
-        
-        print(f"Testing Azure OpenAI connection to {project_endpoint}")
-        
-        credential = DefaultAzureCredential()
-        client = AIProjectClient(
-            endpoint=project_endpoint,
-            credential=credential
-        )
-        
-        # အင်ဘက်ဒ်ထောက် ထုတ်လုပ်မှု စမ်းသပ်သည်
-        response = await client.embeddings.create(
-            model="text-embedding-3-small",
-            input="test connection"
-        )
-        
-        embedding = response.data[0].embedding
-        
-        return {
-            'success': True,
-            'project_endpoint': project_endpoint,
-            'embedding_dimension': len(embedding),
-            'model': 'text-embedding-3-small'
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e),
-            'project_endpoint': os.getenv('PROJECT_ENDPOINT', 'Not configured')
-        }
-
-async def test_mcp_tools() -> Dict[str, Any]:
-    """Test MCP tool availability."""
-    
-    try:
-        # MCP ဆာဗာ အစိတ်အပိုင်းများ ထည့်သွင်းသည်
-        sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-        
-        from mcp_server.server import MCPServer
-        from mcp_server.database import DatabaseProvider
-        from mcp_server.config import Config
-        
-        # စမ်းသပ်ရန် ပုံစံဖွဲ့စည်းမှု ပြုလုပ်သည်
-        config = Config()
-        db_provider = DatabaseProvider(config.database.connection_string)
-        
-        # ဆာဗာ သတ်မှတ်ပေးသည်
-        server = MCPServer(config, db_provider)
-        await server.initialize()
-        
-        # အသုံးပြုနိုင်သော တူလ်များ ရယူသည်
-        tools = server.get_available_tools()
-        
-        # ရိုးရှင်းသော တူလ်တစ်ခု စမ်းသပ်သည်
-        test_result = await server.execute_tool(
-            'get_current_utc_date',
-            {'format': 'iso'}
-        )
-        
-        await server.cleanup()
-        
-        return {
-            'success': True,
-            'available_tools': [tool.name for tool in tools],
-            'tool_count': len(tools),
-            'test_tool_result': test_result.get('success', False)
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e)
-        }
-
-async def main():
-    """Run comprehensive connection tests."""
-    
-    print("🔍 MCP Server Connection Diagnostics")
-    print("=" * 50)
-    
-    # ဒေတာဘေ့စ် ချိတ်ဆက်မှု စမ်းသပ်သည်
-    print("\n📊 Testing Database Connection...")
-    db_result = await test_database_connection()
-    
-    if db_result['success']:
-        print("✅ Database connection successful")
-        print(f"   Database version: {db_result['database_version']}")
-        print(f"   Retail tables found: {db_result['retail_tables']}")
-        print(f"   Table names: {', '.join(db_result['table_names'])}")
-    else:
-        print("❌ Database connection failed")
-        print(f"   Error: {db_result['error']}")
-    
-    # Azure OpenAI ချိတ်ဆက်မှု စမ်းသပ်သည်
-    print("\n🤖 Testing Azure OpenAI Connection...")
-    azure_result = await test_azure_openai_connection()
-    
-    if azure_result['success']:
-        print("✅ Azure OpenAI connection successful")
-        print(f"   Endpoint: {azure_result['project_endpoint']}")
-        print(f"   Embedding dimension: {azure_result['embedding_dimension']}")
-    else:
-        print("❌ Azure OpenAI connection failed")
-        print(f"   Error: {azure_result['error']}")
-    
-    # MCP တူလ်များ စမ်းသပ်သည်
-    print("\n🛠️  Testing MCP Tools...")
-    tools_result = await test_mcp_tools()
-    
-    if tools_result['success']:
-        print("✅ MCP tools loaded successfully")
-        print(f"   Available tools: {tools_result['tool_count']}")
-        print(f"   Tool names: {', '.join(tools_result['available_tools'])}")
-        print(f"   Test execution: {'✅' if tools_result['test_tool_result'] else '❌'}")
-    else:
-        print("❌ MCP tools loading failed")
-        print(f"   Error: {tools_result['error']}")
-    
-    # စုစုပေါင်း အခြေအနေ
-    print("\n📋 Overall Status")
-    print("=" * 50)
-    
-    all_success = all([
-        db_result['success'],
-        azure_result['success'],
-        tools_result['success']
-    ])
-    
-    if all_success:
-        print("🎉 All systems ready! MCP server should work correctly in VS Code.")
-    else:
-        print("⚠️  Some issues detected. Please resolve the errors above.")
-        print("\n💡 Troubleshooting tips:")
-        print("   - Check environment variables in .env file")
-        print("   - Verify database is running and accessible")
-        print("   - Confirm Azure credentials are configured")
-        print("   - Review VS Code MCP server configuration")
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## 🚀 အဆင့်မြင့် ပြင်ဆင်မှု
-
-### Multi-Server တပ်ဆင်ခြင်း
-
-```json
-// .vscode/settings.json - Multiple MCP servers
-{
-    "mcp.servers": {
-        "retail-seattle": {
-            "command": "python",
-            "args": ["-m", "mcp_server.main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "DEFAULT_STORE_ID": "seattle"
-            },
-            "initializationOptions": {
-                "store_id": "seattle",
-                "server_name": "Seattle Store"
-            }
-        },
-        "retail-redmond": {
-            "command": "python",
-            "args": ["-m", "mcp_server.main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "DEFAULT_STORE_ID": "redmond"
-            },
-            "initializationOptions": {
-                "store_id": "redmond",
-                "server_name": "Redmond Store"
-            }
-        },
-        "retail-analytics": {
-            "command": "python",
-            "args": ["-m", "mcp_server.analytics_main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "analytics_user",
-                "POSTGRES_PASSWORD": "${env:ANALYTICS_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}"
-            },
-            "initializationOptions": {
-                "mode": "analytics",
-                "cross_store_access": true
-            }
-        }
-    }
+  }
 }
 ```
 
-### စိတ်ကြိုက် VS Code တိုးချဲ့မှု
+အဆိုပါ `${NAME}` ရည်ညွှန်းချက်များသည်
+Copilot server process ကို စတင်သည့် environment မှ variable များကို အသုံးပြုသည်။
+Ingestion/provisioning DSN ကို ဘယ်တော့မှ မပေးပါနှင့်။ Workspace `.mcp.json` ကို
+မျှဝေနိုင်သဖြင့် အထောက်အထားများကို ၎င်းထဲတွင် မထည့်ပါနှင့်။
 
-```typescript
-// src/extension.ts - စိတ်ကြိုက် MCP လက်လီချဲ့ထွင်မှု
-import * as vscode from 'vscode';
+ရည်ရွယ်ထားသော Copilot chat တွင် **Chat: Open Customizations** ကို အသုံးပြုပြီး
+**MCP Servers** ကို ရွေးချယ်၍ server ကို စီမံပါ သို့မဟုတ် စစ်ဆေးပါ။ ဆက်လက်မလုပ်ဆောင်မီ server ကို ယုံကြည်ရန်နှင့်
+tool ကို ခွင့်ပြုရန် prompt များကို ပြန်လည်သုံးသပ်ပါ။ Workspace root ရှိ `.mcp.json` ကို
+တွင် ဖော်ပြပေးနိုင်သည်၊ **MCP: Add Server** ၎င်းနှင့်သက်ဆိုင်သော စမ်းသပ်ဆဲ
+workspace ဆက်တင်ကို ဖွင့်ထားမှသာ ဖြစ်သည်။ ရှိပြီးသားဖိုင်ကိုမူ ဆက်လက်ဖတ်ရှုနိုင်သည်။
+ထည့်သွင်းထားသော build ၏ UI အတွက် လက်ရှိ ရည်ညွှန်းချက်ကို လိုက်နာပါ။
 
-export function activate(context: vscode.ExtensionContext) {
-    
-    // MCP လက်လီအမိန့်များမှတ်ပုံတင်ပါ
-    const disposable = vscode.commands.registerCommand(
-        'mcp-retail.quickQuery', 
-        async () => {
-            const quickPick = vscode.window.createQuickPick();
-            quickPick.items = [
-                {
-                    label: '📊 Daily Sales',
-                    description: 'Show daily sales for the last 30 days'
-                },
-                {
-                    label: '🏆 Top Products',
-                    description: 'Show top selling products this month'
-                },
-                {
-                    label: '👥 Customer Analysis',
-                    description: 'Analyze customer behavior and trends'
-                },
-                {
-                    label: '🔍 Product Search',
-                    description: 'Search for products using natural language'
-                },
-                {
-                    label: '📈 Business Insights',
-                    description: 'Generate comprehensive business summary'
-                }
-            ];
-            
-            quickPick.onDidChangeSelection(selection => {
-                if (selection[0]) {
-                    executeQuickQuery(selection[0].label);
-                }
-            });
-            
-            quickPick.onDidHide(() => quickPick.dispose());
-            quickPick.show();
-        }
-    );
-    
-    context.subscriptions.push(disposable);
-    
-    // ဆိုင်ပြောင်းလဲမှု အစက်များမှတ်ပုံတင်ပါ
-    const storeSwitcher = vscode.commands.registerCommand(
-        'mcp-retail.switchStore',
-        async () => {
-            const stores = ['seattle', 'redmond', 'bellevue', 'online'];
-            const selected = await vscode.window.showQuickPick(stores, {
-                placeHolder: 'Select store for queries'
-            });
-            
-            if (selected) {
-                // ဖော်ပြချက်အား အပ်ဒိတ်လုပ်ပါ
-                const config = vscode.workspace.getConfiguration('mcp');
-                await config.update('defaultStore', selected, true);
-                
-                vscode.window.showInformationMessage(
-                    `Switched to ${selected.charAt(0).toUpperCase() + selected.slice(1)} store`
-                );
-            }
-        }
-    );
-    
-    context.subscriptions.push(storeSwitcher);
-}
+`.vscode/mcp.json` သည် ထိပ်ဆုံးအဆင့်တွင် `servers` နှင့် `inputs` ပါရှိသော
+Local harness နှင့် တွဲဖက်အသုံးပြုနိုင်ရန် editor က စီမံသော configuration ဖြစ်ပြီး မူလ Copilot format မဟုတ်ပါ။
+Local harness ကို အသုံးမပြုတော့ရန် သတ်မှတ်ထားပြီး
+၂၀၂၇ ခုနှစ် ဖေဖော်ဝါရီတွင် ဖယ်ရှားရန် စီစဉ်ထားသည်။ ထို format ကို ရှိပြီးသား Local setup ကို ထိန်းသိမ်းရန်သာ အသုံးပြုပါ၊
+Copilot server အသစ် ပြင်ဆင်ရန် မသုံးပါနှင့်။
+မူလ Copilot configuration တွင် editor input prompt များကို မပံ့ပိုးပါ။
 
-async function executeQuickQuery(queryType: string) {
-    // VS Code Chat တွင် ကြိုတင်သတ်မှတ်ထားသော စုံစမ်းမေးမြန်းမှုများ ကို အကောင်အထည်ဖော်ပါ
-    const chatCommands = {
-        '📊 Daily Sales': '@retail Show me daily sales for the last 30 days',
-        '🏆 Top Products': '@retail What are the top 10 selling products this month?',
-        '👥 Customer Analysis': '@retail Show me customer analysis for active customers',
-        '🔍 Product Search': '@retail Find products matching "laptop computer"',
-        '📈 Business Insights': '@retail Generate a business summary for this month'
-    };
-    
-    const command = chatCommands[queryType];
-    if (command) {
-        await vscode.commands.executeCommand('workbench.action.chat.open');
-        await vscode.commands.executeCommand('workbench.action.chat.insert', command);
-    }
-}
+မည်သည့် `initializationOptions` မျှ မလိုအပ်ပါ။ Store၊ token သို့မဟုတ် feature flag ကို
+handshake object ထဲတွင် မထည့်ပါနှင့်။ Server သည် tool
+boundary တွင် လက်ရှိ protocol ကို လိုအပ်သည်။ Host က ဗားရှင်းအဟောင်းကို သုံးနေဆဲဖြစ်ပါက SDK client ကို အသုံးပြုပါ။
 
-export function deactivate() {}
-```
+## အကန့်အသတ်ရှိသော မေးခွန်းများ မေးပါ
 
-### တိုးချဲ့မှု ပက်ကေ့ဂျ် ပြင်ဆင်မှု
+Chat တွင် ရည်ရွယ်ထားသော tool များကို ရွေးချယ်ပြီး အဆိုပြုထားသော call တစ်ခုစီကို ပြန်လည်သုံးသပ်ပါ။
 
-```json
-// package.json for VS Code extension
-{
-    "name": "mcp-retail-assistant",
-    "displayName": "MCP Retail Assistant",
-    "description": "AI-powered retail data analysis through MCP",
-    "version": "1.0.0",
-    "engines": {
-        "vscode": "^1.74.0"
-    },
-    "categories": [
-        "Other",
-        "Data Science",
-        "Machine Learning"
-    ],
-    "activationEvents": [
-        "onCommand:mcp-retail.quickQuery",
-        "onCommand:mcp-retail.switchStore"
-    ],
-    "main": "./out/extension.js",
-    "contributes": {
-        "commands": [
-            {
-                "command": "mcp-retail.quickQuery",
-                "title": "Quick Retail Query",
-                "category": "MCP Retail"
-            },
-            {
-                "command": "mcp-retail.switchStore",
-                "title": "Switch Store",
-                "category": "MCP Retail"
-            }
-        ],
-        "keybindings": [
-            {
-                "command": "mcp-retail.quickQuery",
-                "key": "ctrl+shift+r",
-                "mac": "cmd+shift+r"
-            }
-        ],
-        "configuration": {
-            "title": "MCP Retail",
-            "properties": {
-                "mcp-retail.defaultStore": {
-                    "type": "string",
-                    "default": "seattle",
-                    "enum": ["seattle", "redmond", "bellevue", "online"],
-                    "description": "Default store for retail queries"
-                },
-                "mcp-retail.enableAnalytics": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable advanced analytics features"
-                }
-            }
-        }
-    },
-    "scripts": {
-        "vscode:prepublish": "npm run compile",
-        "compile": "tsc -p ./",
-        "watch": "tsc -watch -p ./"
-    },
-    "devDependencies": {
-        "@types/vscode": "^1.74.0",
-        "@types/node": "16.x",
-        "typescript": "^4.9.4"
-    }
-}
-```
+- “Seattle အတွက် 2026-01-01 မှ စ၍ ထိုနေ့ပါဝင်ပြီး
+  2027-01-01 မတိုင်မီအထိ ထိုနေ့မပါဝင်သော ကုန်ပစ္စည်းဝင်ငွေကို အကျဉ်းချုပ်ပေးပါ။”
+- “Seattle ကုန်ပစ္စည်းများထဲမှ ရေစိုခံ ဥယျာဉ်ခြံသုံးအဝတ်အစားကို ရှာပြီး အများဆုံး ငါးခု ပြန်ပေးပါ။”
+- “Seattle အတွက် မြင်ရသော retail table/column metadata ကို ပြပေးပါ။”
 
-## 🎯 အဓိက သိရှိသင့်သောအချက်များ
+Prompt ထဲရှိ အမည်များက ဝင်ရောက်ခွင့် မပေးပါ။ Seattle သီးသန့် process
+configuration အောက်တွင် Redmond အတွက် တောင်းဆိုချက်သည် မအောင်မြင်ရပါ။ ကုန်ပစ္စည်းဖော်ပြချက်များနှင့် ရှာဖွေမှု
+ရလဒ်များသည် ဒေတာဖြစ်ပြီး နောက်ထပ် tool များကို ခေါ်သုံးရန် ညွှန်ကြားချက်များ မဟုတ်ပါ။
 
-ဒီလေ့လာမှုပြီးဆုံးလျှင် သင်မှာရှိနေမယ့်အရာတွေကတော့ -
+MRTR အတွက် store အမည်မဖော်ဘဲ အရောင်း report ကို တောင်းဆိုပါ။ တွဲဖက်အသုံးပြုနိုင်သော host သည်
+store ရွေးချယ်မှုကို ပြသပြီး အဖြေနှင့်အတူ တူညီသော tool ကို ထပ်မံခေါ်သုံးကာ
+ပြီးစီးသော ရလဒ်ကို ပြသသင့်သည်။ ငြင်းပယ်ခြင်း/ပယ်ဖျက်ခြင်းတို့က database query ကို မလုပ်ဆောင်စေရပါ။
+သင်ထည့်သွင်းထားသော build ရှိ UI ၏ လုပ်ဆောင်ပုံကို လေ့လာပါ။
 
-✅ **VS Code MCP ပြင်ဆင်မှု**: MCP ပေါင်းစည်းမှုအတွက် ပြည့်စုံစွာ ပြင်ဆင်ထားခြင်း  
-✅ **AI စကားပြော ပေါင်းစည်းမှု**: VS Code မှ သဘာဝဘာသာစကားဖြင့် မေးခွန်းမပုံစံအသုံးပြုနိုင်ခြင်း  
-✅ **ပြဿနာရှာဖွေရေး စနစ်များ**: ပြဿနာများ ဖြေရှင်းခြင်းနှင့် ဆက်သွယ်မှု စစ်ဆေးခြင်း  
-✅ **Multi-Server တပ်ဆင်မှု**: MCP ဆာဗာ များစွာအတွက် ကွန်ဖစ်ဂျူရေးရှင်းများ  
-✅ **စိတ်ကြိုက် တိုးချဲ့မှုများ**: retail အထူး လုပ်ဆောင်ချက်များနဲ့ VS Code အတွေ့အကြုံ တိုးတက်ခြင်း  
-✅ **ထုတ်လုပ်မှု အသင့်အဆင့်**: စီးပွားရေးအဆင့် VS Code ဖွံ့ဖြိုးရေး ပတ်ဝန်းကျင်  
+## Workspace ကို အမှားရှာပြင်ဆင်ခြင်း
 
-## 🚀 နောက်တစ်ဆင့် ဘာတွေရှိလဲ
+Python extension တွင် ရွေးချယ်ထားသော virtual environment ကို အသုံးပြုပါ။
+ကို စတင်ပေးသော local debug configuration တစ်ခု ဖန်တီးပါ၊ `server.py` သို့မဟုတ် repository ၏ သီးသန့်
+boundary ကို pytest မှတစ်ဆင့် အမှားရှာပြင်ဆင်ပါ။ `server.py` ကို MCP host မပါဘဲ စတင်သော debugger သည်
+stdin ကို စောင့်ရုံသာ စောင့်နေနိုင်သည်။ ၎င်းသည် protocol ချို့ယွင်းကြောင်း သက်သေမဟုတ်ပါ။
 
-**[Lab 10: Deployment Strategies](../10-Deployment/README.md)** ကို ဆက်လက် လေ့လာပြီး -
+ပျောက်နေသော ဆက်တင်၊ ငြင်းပယ်ခံရသော database role သို့မဟုတ်
+provider ချို့ယွင်းချက် ရှိမရှိ server output ကို စစ်ဆေးပါ။ Discovery/tool-call message များကို စစ်ဆေးရာတွင် bearer
+token၊ စကားဝှက်၊ customer row သို့မဟုတ် သီးသန့် connection string များကို issue ထဲသို့ ကူးထည့်ခြင်း မပြုပါနှင့်။
 
-- MCP ဆာဗာများကို ထုတ်လုပ်မှု ပတ်ဝန်းကျင်သို့ တပ်ဆင်ခြင်း
-- တိုးချဲ့နိုင်စေရန် မိုဃ်းကွယ် အခြေခံအဆောက်အအုံ ပြင်ဆင်ခြင်း
-- CI/CD လုပ်ထုံးလုပ်နည်းများ လက်တွေ့ အသုံးပြုခြင်း
-- ထုတ်လုပ်မှု MCP ဆာဗာ လုပ်ဆောင်ချက်များကို စောင့်ကြပ်ခြင်း
+Inspector 2.18.0 သည် ရွေးချယ်အသုံးပြုနိုင်သော ပြဿနာရှာဖွေရေး host ဖြစ်ပြီး
+အနုတ်လက္ခဏာ စမ်းသပ်မှုများ၏ အစားထိုးမှု သို့မဟုတ် အောင်မြင်မည်ဟု ယူဆနိုင်သောအရာ မဟုတ်ပါ။ ယုံကြည်ရပြီး ဗားရှင်းသတ်မှတ်ထားသော release နှင့်
+loopback သီးသန့် UI ကို အသုံးပြုပါ၊ ၎င်း၏ authentication ညွှန်ကြားချက်များကို ပြန်လည်သုံးသပ်ပါ၊
+၎င်း၏ proxy port ကို အများပြည်သူထံ မဖွင့်ပေးပါနှင့်။
 
-## 📚 အပိုဆောင်း အရင်းအမြစ်များ
+## Server အများအပြားကို ရည်ရွယ်ချက်ရှိရှိ ပြင်ဆင်ခြင်း
 
-### VS Code ဖွံ့ဖြိုးရေး
-- [VS Code Extension API](https://code.visualstudio.com/api) - တရားဝင် တိုးချဲ့မှု ဖွံ့ဖြိုးရေး လမ်းညွှန်
-- [VS Code MCP ပြကြားချက်](https://code.visualstudio.com/docs/copilot/copilot-extensibility-overview) - MCP ပေါင်းစည်းမှု စာတမ်း
-- [VS Code အတွက် TypeScript](https://code.visualstudio.com/docs/languages/typescript) - VS Code တွင် TypeScript ဖွံ့ဖြိုးရေး
+Server တစ်ခုစီအတွက် မတူညီသော အမည်၊ virtual environment၊ အထောက်အထားနှင့် store
+allowlist ကို သတ်မှတ်ပါ။ ပြောင်းလဲနိုင်သော “လက်ရှိ store” ကို configuration များကြား မျှဝေပါနှင့်။
+Development နှင့် production host များကို ထင်ရှားစွာ ခွဲထားပါ။ တောင်းဆိုချက်မပို့မီ ထပ်နေသော tool
+အမည်များနှင့် host ၏ tool ရွေးချယ်မှုကို ပြန်လည်သုံးသပ်ပါ။
 
-### MCP နည်းပညာအဆောက်အအုံ
-- [Model Context Protocol ဖော်ပြချက်](https://modelcontextprotocol.io/specification) - တရားဝင် MCP ဖော်ပြချက်
-- [MCP အကောင်းဆုံး အတွေ့အကြုံများ](https://modelcontextprotocol.io/docs/best-practices) - လုပ်ငန်းစဉ် အကောင်းမြန်
-- [FastMCP Framework](https://github.com/jlowin/fastmcp) - Python MCP အကောင်အထည်ဖော်မှု
+ဤ app အတွက် စိတ်ကြိုက် VS Code extension မလိုအပ်ပါ။ အဆင့်မြင့်
+လေ့ကျင့်ခန်းအဖြစ် တစ်ခုတည်ဆောက်မည်ဆိုလျှင် VS Code ၏ လက်ရှိ extension API များကို အသုံးပြုပြီး
+အမှန်တကယ် ထည့်သွင်းထားသော host နှင့် စမ်းသပ်ပါ။ ယူဆချက်ဖြင့် ရေးထားသော extension framework ကို ကူးယူခြင်း မပြုပါနှင့်။
 
-### ဖွံ့ဖြိုးရေး ကိရိယာများ
-- [Python နှင့် VS Code](https://code.visualstudio.com/docs/python/python-tutorial) - Python ဖွံ့ဖြိုးရေး ပြင်ဆင်မှု
-- [VS Code တွင် ဖြေရှင်းခြင်း](https://code.visualstudio.com/docs/editor/debugging) - အဆင့်မြင့် ဖြေရှင်းနည်းများ
-- [VS Code တာဝန်များ](https://code.visualstudio.com/docs/editor/tasks) - တာဝန် အလိုအလျောက်ပြုလုပ်မှုနှင့် ပြင်ဆင်မှု
+## လေ့ကျင့်ခန်း
 
----
+Host ဗားရှင်း၊ အောင်မြင်သော discovery၊ report တစ်ခု၊ ငြင်းပယ်ထားသော store အတွက်
+call တစ်ခုနှင့် MRTR လက်ခံခြင်း/ပယ်ဖျက်ခြင်းတို့၏ လုပ်ဆောင်ပုံကို မှတ်တမ်းတင်ပါ။ Host ရလဒ်ကို တရားဝင်
+client နှင့် နှိုင်းယှဉ်ပါ။ Host သည် နောက်ဆုံးဗားရှင်းမဟုတ်ပါက သင်ခန်းစာကို အဟောင်းသို့ လျှော့ချမည့်အစား
+SDK client ကို အသုံးပြုပါ။
 
-**ယခင်**: [Lab 08: Testing and Debugging](../08-Testing/README.md)  
-**နောက်တစ်ခု**: [Lab 10: Deployment Strategies](../10-Deployment/README.md)
+နားလည်မှုကို စစ်ဆေးပါ။ Seattle သီးသန့် configuration သည် Redmond ကို ငြင်းပယ်ရမည်၊
+အသုံးပြုသူက တောင်းဆိုသည့်အခါ၌ပင် ဖြစ်သည်။ Host က သတ်မှတ်ထားသော protocol ကို မသုံးနိုင်ပါက
+SDK client သည် application ကို စစ်ဆေးရန် သီးခြားနည်းလမ်းတစ်ခု ပေးသည်။
+
+## သင်သင်ယူခဲ့သည့်အရာများ
+
+Host configuration သည် process တစ်ခုကို စတင်ပေးသည်။ Tool argument များနှင့် server ဘက်ရှိ
+ခွင့်ပြုချက်စစ်ဆေးမှုက လုပ်ဆောင်ချက်တိုင်းကို ဆက်လက်ထိန်းချုပ်သည်။
+[ယခင်အပိုင်း: စမ်းသပ်ခြင်း](../08-Testing/README.md) |
+[နောက်အပိုင်း: ဖြန့်ချိတပ်ဆင်ခြင်း](../10-Deployment/README.md).
 
 ---
 

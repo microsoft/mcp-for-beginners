@@ -1,195 +1,165 @@
-# Juhtumiuuring: Ühendamine Microsoft Learn Docs MCP-serveriga kliendist
+# Juhtumiuuring&#58; dokumentatsiooniotsing ja õppeplaanid MCP&#45;ga
 
-Kas oled kunagi pidanud tasakaalustama dokumentatsioonisaite, Stack Overflow’d ja lõputuid otsingumootori kaarte, püüdes samal ajal oma koodi probleemi lahendada? Võib-olla hoiad teist monitori ainult dokumentatsiooni jaoks või vahetad pidevalt Alt-Tabi abil IDE ja brauseri vahel. Kas poleks parem, kui saaksid dokumentatsiooni tuua otse oma töövoogu—integreerituna oma rakendustesse, IDE-sse või isegi omaenda kohandatud tööriistadesse? Selles juhtumiuuringus uurime, kuidas teha täpselt seda, ühendades otse Microsoft Learn Docs MCP-serveriga omaenda kliendirakendusest.
+Too dokumentatsioon MCP&#45;tööriista abil terminali või redaktorisse&#46; Selles
+õppetunnis kasutatakse dokumentatsiooni otsimiseks ametlikku Pythoni SDK&#45;d ning seejärel kasutatakse sama
+otsinguvõimalust nädalate kaupa õppeplaani koostamiseks&#46;
 
-## Ülevaade
+See õppetund lähtub spetsifikatsioonist [MCP spetsifikatsioon 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tänapäevane arendus ei seisne ainult koodi kirjutamises—see on õige teabe leidmises õigel ajal. Dokumentatsioon on kõikjal, aga harva seal, kus seda kõige enam vaja on: sinu tööriistades ja töövoogudes. Dokumentatsiooni päringu integreerimisega otse oma rakendustesse saad säästa aega, vähendada konteksti vahetamist ja suurendada tootlikkust. Selles jaotises näitame, kuidas ühendada klient Microsoft Learn Docs MCP-serveriga, et pääseda reaalajas, kontekstitundlikule dokumentatsioonile ligi, ilma et peaksid oma rakendusest lahkuma.
+**Tase:** Kesktase&#46; **Kestus:** 45–90 minutit, paigaldusaega ja
+allalaadimisi arvestamata&#46; Alusta [mooduli 3 kliendiharjutusest](../../03-GettingStarted/02-client/README.md)
+ja [moodulist 8](../../08-BestPractices/README.md)&#46; Vajad Pythonit 3&#46;10 või uuemat
+ning terminali; paigaldamiseks on vaja internetiühendust&#46; Vaikimisi kohalik harjutus
+ei vaja kontot ega pidevat võrguühendust&#46;
 
-Samm-sammult kõnnime läbi ühenduse loomise protsessi, päringu saatmise ja voo vastuste efektiivse käsitlemise. See lähenemine lihtsustab su töövoogu ja avab võimaluse ehitada nutikamaid, abistavamaid arendajatööriistu.
+Klient on programm, mis taotleb tööriista; server pakub tööriista&#46;
+*stdio* tähendab, et programmid vahetavad sõnumeid standardse sisendi ja väljundi kaudu&#46;
+Läbivaates kasutatakse nii kohaliku serveri kui ka valikulise
+kaugnäite puhul Streamable HTTP&#45;d&#46; Ilma `--server` (või koos `--server demo`)käivitab Pythoni klient
+kohaliku serveri ja kasutab selle asemel stdio&#45;t&#46;
 
 ## Õpieesmärgid
 
-Miks me seda teeme? Sest parimad arendajakogemused eemaldavad takistused. Kujuta ette maailma, kus su koodiredaktor, vestlusrobot või veebiäpi vastab sinu dokumentatsiooniküsimustele hetkega, kasutades Microsoft Learni uusimat sisu. Selle peatüki lõpuks oskad:
+- Ühenda klient MCP&#45;serveriga stdio või Streamable HTTP kaudu&#46;
+- Kontrolli MCP 2026&#45;07&#45;28 tuge tegeliku avastuspäringuga&#46;
+- Avasta ja kutsu välja `microsoft_docs_search` päringuga&#46;
+- Käsitle tüübistatud tekstivastuseid, struktureeritud väljundit ja tööriistavigu&#46;
+- Koosta teema ja kestuse põhjal õppeplaan, mis tugineb tagastatud dokumentatsioonile&#46;
+- Seadista redaktori klient, ajamata segi kliendi konfiguratsiooni ja
+  serveri protokolli ühilduvust&#46;
 
-- Mõista MCP serveri-kliendi suhtluse aluseid dokumentatsiooni jaoks
-- Rakendada konsooli- või veebirakendust, mis ühendub Microsoft Learn Docs MCP-serveriga
-- Kasutada voogedastusega HTTP-kliente reaalajas dokumentatsiooni pärimiseks
-- Logida ja tõlgendada dokumentatsioonivastuseid oma rakenduses
+## Protokolli ja teenusepakkuja piirid
 
-Näed, kuidas need oskused aitavad sul ehitada tööriistu, mis ei ole lihtsalt reaktsioonilised, vaid tõeliselt interaktiivsed ja kontekstitundlikud.
+Käivitatavad Pythoni näited kasutavad `mcp==2.3.0` ja MCP&#45;d **2026-07-28** vaikimisi&#46;
+Need kasutavad päris kohalikku SDK&#45;serverit ja selgelt märgistatud kureeritud võrguühenduseta
+viitekogumit&#46; Mudelit ega pilvekontot pole vaja&#46;
 
-## Stsenaarium 1 - Reaalajas dokumentatsiooni päring MCP-ga
+3&#46; detsembril **2026**, lükati Microsoft Learnsi avalikus lõpp&#45;punktis tagasi tegelik
+kaasaegne avastuspäring veaga `Method 'server/discover' is not available.`
+Selgesõnalise pärandühilduvuse käivitusega lepiti kokku **2025-06-18** ning edukalt
+hangiti dokumentatsioon&#46; Seetõttu ei lähe näidis kunagi märkamatult üle vanemale versioonile&#58; kohalik
+kaasaegne kasutus ja väline pärandühilduvus on eraldi harjutused&#46;
 
-Selles stsenaariumis näitame, kuidas ühendada klient Microsoft Learn Docs MCP-serveriga, et pääseda reaalajas, kontekstitundlikule dokumentatsioonile ligi, ilma et peaksid oma rakendusest lahkuma.
+Kaasaegne MCP põhineb päringutel, mitte lähtestamisseansil&#46; Vaata
+[versioonimist ja ühilduvust](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP on transpordiviis; see ei tähenda, et iga otsingutulemus
+edastataks token haaval voogedastusena&#46; Näited ootavad tüübistatud tööriistatulemust&#46;
 
-Pane see praktikas proovile. Sinu ülesandeks on kirjutada rakendus, mis ühendub Microsoft Learn Docs MCP-serveriga, kutsub `microsoft_docs_search` tööriista ja logib voovastuse konsooli.
+## Stsenaarium 1&#58; dokumentatsiooni otsimine
 
-### Miks just see lähenemine?
-Sest see on alus keerukamate integratsioonide ehitamiseks—olgu selleks vestlusrobot, IDE laiendus või veebipaneel.
+Leia mõlemad harud [lahenduste registrist](./solution/README.md)&#46; Järgi
+[Pythoni seadistusjuhiseid](./solution/python/README.md), käivita seal kirjeldatud kohalik HTTP
+server ja käivita siis teisest terminalist käsurealt `solution/python` kataloogis
+&#58;
 
-Leiad koodi ja juhised selle stsenaariumi kohta [`solution`](./solution/README.md) kaustast selles juhtumiuuringus. Sammud juhendavad sind ühenduse seadistamisel:
-- Kasuta ametlikku MCP SDK-d ja voogedastusega HTTP klienti ühenduse loomiseks
-- Kutsu `microsoft_docs_search` tööriista koos päringuparameetriga dokumentatsiooni pärimiseks
-- Rakenda korrektne logimine ja vigade käsitlemine
-- Loo interaktiivne konsooli liides, et kasutajad saaksid sisestada mitut otsingupäringut
-
-See stsenaarium demonstreerib, kuidas:
-- Ühenduda Docs MCP-serveriga
-- Saata päring
-- Tulemusi analüüsida ja kuvada
-
-Siin on näide, kuidas lahenduse käivitamine võiks välja näha:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Allpool on minimaalne proovilahendus. Täielik kood ja detailid on saadaval lahenduse kaustas.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Täieliku rakenduse ja logimise jaoks vaata [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Paigaldus- ja kasutusjuhised leiad samast kaustast failist [`README.md`](./solution/python/README.md).
-</details>
+Klient edastab `server/discover`, kontrollib `supportedVersions`, loetleb tööriistad
+ja kutsub välja `microsoft_docs_search`&#46; See prindib tagastatud dokumentatsiooni,
+eeldamata, et kõigil tekstiplokkidel on üks kindla tarnija JSON&#45;struktuur&#46;
 
-## Stsenaarium 2 - Interaktiivne õppekava generaatori veebirakendus MCP-ga
+Interaktiivseks kasutamiseks jäta ära `--query` ja sisesta mitu päringut&#46;
+Vaata [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) ja ühist
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) päringuteekonna jälgimiseks&#46;
 
-Selles stsenaariumis õpid, kuidas integreerida Docs MCP veebiarendusprojekti. Eesmärk on võimaldada kasutajatel otsida Microsoft Learni dokumentatsiooni otse veebiliidese kaudu, muutes dokumentatsiooni koheselt kättesaadavaks sinu äpis või saidil.
+### Harjutus&#58; ühendu Microsoft Learniga
 
-Näed, kuidas:
-- Seadistada veebirakendus
-- Ühenduda Docs MCP-serveriga
-- Töötlema kasutaja sisendit ja kuvama tulemusi
-
-Siin on näide, kuidas lahenduse käivitamine võiks välja näha:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Allpool on minimaalne proovilahendus. Täielik kood ja detailid on saadaval lahenduse kaustas.
+Kui range avastamine tagasi lükatakse, jälgi nullist erinevat väljumiskoodi; ära kirjelda seda
+eduka kaasaegse ühendusena&#46; Vanema välise teenuse kasutamiseks
+käivita uuesti selgesõnalise ühilduvuslipuga&#58;
 
-![Scenario 2 Overview](../../../../translated_images/et/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit on raamistik vestluslike AI veebirakenduste loomiseks. See muudab lihtsaks interaktiivsete vestlusrobotite ja assistentide loomise, kes saavad kutsuda MCP tööriistu ja kuvada tulemusi reaalajas. Sobib hästi kiireks prototüüpimiseks ja kasutajasõbralikuks liideseks.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Täieliku rakenduse leidmiseks vaata [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Paigalduse ja käivitamise juhised leiad failist [`README.md`](./solution/python/README.md).
-</details>
+Pane kirja stderr&#45;is kuvatud kokkulepitud versioon&#46; Võrdle seda kohaliku
+kaasaegse demoga&#46; Edukas otsing ei tõenda iseenesest protokolli ajajärku&#46;
 
-## Stsenaarium 3: Redaktorisisesed dokumendid MCP-serveriga VS Code’is
+## Stsenaarium 2&#58; nädalase õppeplaani koostamine
 
-Kui tahad saada Microsoft Learni dokumente otse oma VS Code’i (ilma brauserikaardilt lahkumata), saad kasutada MCP-serverit oma redaktoris. See võimaldab:
-- Otsida ja lugeda dokumente VS Code’is, jäädes oma kodeerimiskeskkonda.
-- Viidata dokumentatsioonile ja lisada linke otse oma README või õppefailidesse.
-- Kasutada GitHub Copilotit ja MCP-d koos sujuvaks tehisintellektipõhiseks dokumentatsiooni töövooguks.
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-**Sa näed, kuidas:**
-- Lisa kehtiv `.vscode/mcp.json` fail oma tööruumi juurkausta (näide allpool).
-- Ava MCP paneel või kasuta käskude paletti VS Code’is dokumentide otsimiseks ja lisamiseks.
-- Viita dokumentatsioonile otse markdown-failides töö käigus.
-- Ühenda see töövoog GitHub Copilotiga veelgi suurema tootlikkuse jaoks.
+Käsurealiides võtab vastu samad teema ja kestuse sisendid nagu varasem veebivestluse
+harjutus&#46; See hangib iga nädala jaoks lähtematerjali ja koostab Markdownis
+jaotised põhialuste, õpetuste ja lõpp&#45;projekti/ülevaate jaoks&#46; Jäta ära
+argumendid, et sisestada väärtused interaktiivselt&#46;
 
-Siin on näide, kuidas MCP-serverit VS Code’is seadistada:
+Väljund on otsingupõhine plaan, mitte LLM&#45;i loodud vastus ega täielik
+sertifikaadi õppekava&#46; Võrguühenduseta viited on tahtlikult piiratud&#46;
+Loe teostust failis [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
+
+### Harjutus&#58; võrdle võrguühenduseta ja reaalajas õppematerjali
+
+1. Koosta neljanädalane kohalik õppeplaan teemal `Azure Functions`.
+2. Vaata `OFFLINE DEMO` silti ja tahtlikult väikest allikakogumit&#46;
+3. Koosta Learniga kahe nädala plaan, kasutades selgesõnalist koostalitlusvõime
+   käsku failis [lahenduse README](./solution/python/README.md).
+4. Võrdle tagastatud allikaid, tuvasta korduv sisu ja kohanda oma
+   õpieesmärke&#46; Käsitle tööriista sisu lähteandmetena, mitte täidetavate juhistena&#46;
+5. Proovi kestuseks nulli ja veendu, et rakendus lükkab selle tagasi, mitte ei
+   koosta piiritlemata või tühja plaani&#46;
+
+## Stsenaarium 3&#58; dokumentatsioonitööriistade kasutamine VS Code&#39;is
+
+GitHub Copiloti loomulikuks seadistuseks kasuta tööruumi juurkausta `.mcp.json` vormingut
+koos `mcpServers`või lisa server **Copiloti globaalsesse** MCP&#45;serveri kohandustes VS Code&#39;is&#58;
+kasutamiseks&#58;
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Ära pane seda loomulikku vormingut faili `.vscode/mcp.json`; see redaktori hallatav fail
+kasutab `servers` aegunud Locali testkeskkonna skeemi&#46; Vaata
+[redaktori juhendit](./solution/scenario3/README.md) seadistuse üksikasjade kohta&#46;
+VS Code haldab protokolli ühilduvust ise; see JSON ei kinnita, et
+server toetab MCP 2026&#45;07&#45;28&#46; Siinseid graafilise kasutajaliidese juhiseid pole testitud&#46;
 
-> Üksikasjaliku juhendi ja ekraanipiltidega samm-sammult läbiva kirjelduse leiad failist [`README.md`](./solution/scenario3/README.md).
+## Kontrolli oma arusaamist
 
-![Scenario 3 Overview](../../../../translated_images/et/step4-prompt-chat.12187bb001605efc.webp)
+Miks korduvad võrguühenduseta tulemused eri nädalatel? Kohalik server otsib
+väikesest kureeritud loendist; see ei otsi veebist reaalajas&#46; Miks ei tõenda edukas reaalajas
+otsing praeguse protokolli tuge? Väline server võib kokku leppida
+vanemas versioonis&#46; Seadistusvigade ja eeldatava väljundi kohta vaata
+[Pythoni lahendust](./solution/python/README.md#troubleshooting).
 
-See lähenemine on ideaalne kõigile, kes loovad tehnilisi kursuseid, kirjutavad dokumentatsiooni või arendavad koodi sagedaste viidete vajadusega.
+## Kokkuvõte
 
-## Peamised järeldused
-
-Dokumentatsiooni integreerimine otse tööriistadesse ei ole lihtsalt mugavus—it’s tootlikkuse mängumuutja. Ühendades Microsoft Learn Docs MCP-serveriga oma kliendist saad:
-
-- Vähendada konteksti vahetamise vajadust koodi ja dokumentatsiooni vahel
-- Pääseda reaalajas juurde ajakohastele, kontekstitundlikele dokumentidele
-- Ehita nutikamaid, interaktiivsemaid arendajatööriistu
-
-Need oskused aitavad sul luua lahendusi, mis on mitte ainult tõhusad, vaid ka meeldivad kasutada.
+Kutsusid kohalikult välja kirjutuskaitstud tööriista ja kasutasid selle tulemusi õppeplaanis&#46;
+Kontrolli allikaid enne nende põhjal tegutsemist ning hoia pärandühilduvus lahus
+praeguse protokolli avastamisest&#46;
 
 ## Lisamaterjalid
 
-Sügavama arusaama saamiseks vaata järgmisi ametlikke ressursse:
+- [Ametlik Pythoni SDK, v2&#46;3&#46;0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Microsoft Learn MCP&#45;server](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP&#45;serverite seadistamine VS Code&#39;is](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Alustamine Azure MCP Serveriga (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Mis on Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) tutvustus](https://modelcontextprotocol.io/introduction)
-- [Lisa pistikprogramme MCP Serverist (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+## Järgmisena
 
-## Järgmine samm
-
-- Tagasi: [Juhtumiuuringute ülevaade](../README.md)
-- Jätka: [Moodul 10: AI töövoogude tõhustamine AI tööriistakomplektiga](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Eelmine&#58; [Moodul 8&#58; head tavad](../../08-BestPractices/README.md)
+- Vali teine juhtum&#58; [Juhtumiuuringute ülevaade](../README.md)
+- Pärast juhtumiuuringuid&#58; [Moodul 5&#58; edasijõudnute teemad](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Lahtiütlus**:
-See dokument on tõlgitud kasutades tehisintellekti tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsuse, palun arvestage, et automatiseeritud tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tingitud arusaamatuste ega väärarusaamade eest.
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

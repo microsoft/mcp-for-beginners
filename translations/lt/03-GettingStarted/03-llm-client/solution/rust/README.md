@@ -1,37 +1,111 @@
 # Šio pavyzdžio vykdymas
 
-Tai Rust sprendimas LLM kliento pavyzdžiui. Reikia turėti įdiegtą Rust įrankių grandinę; žr. [oficialią diegimo instrukciją](https://www.rust-lang.org/tools/install).
+Ši pamoka atitinka [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Klientas kviečia modelį per GitHub Models spėjimo galinį tašką (`https://models.github.ai/inference/chat`) ir skaito jūsų GitHub asmeninį prieigos raktą (PAT) iš aplinkos kintamojo `OPENAI_API_KEY`.
+Šiame pavyzdyje naudojamas oficialus Rust SDK `rmcp` 3.12.1.
+
+Paleiskite klientą, kuris sujungia modelį su vietiniu skaičiuotuvo serveriu.
+
+## Ko išmoksite
+
+Leisti modeliui pasirinkti įrankį ir grąžinti įrankio rezultatą galutiniam atsakymui.
+
+## Būtinosios sąlygos
+
+Naudokite Rust 1.100.1 (2024 m. leidimą); žr. [oficialų diegimo vadovą](https://www.rust-lang.org/tools/install).
+Visą saugyklos kloną, kuriame yra gretimas Rust serveris ir Microsoft
+Foundry modelio diegimas. Komandas vykdykite iš šio katalogo. Užklausos teikėjui
+gali būti apmokestinamos.
+Fiksuota aritmetikos užklausa ir įrankių apibrėžtys siunčiamos teikėjui, taip pat
+įrankio rezultatas, kai modelis pasirenka įrankį. Jei pakeisite užklausą,
+naudokite pavyzdžius, kuriuose nėra jautrios informacijos.
+
+Klientas iškviečia Microsoft Foundry įdiegtą modelį per Azure OpenAI
+v1 galinį punktą.
 
 > [!NOTE]
-> Kiti šio repozitorijaus sprendimai naudoja `GITHUB_TOKEN`. Rust atveju nustatykite `OPENAI_API_KEY` tokią pačią reikšmę, kad atitiktų OpenAI kliento konfigūraciją.
+> reikšmė, perduodama kaip `model` yra jūsų Foundry diegimo pavadinimas, nebūtinai
+> pagrindinio modelio pavadinimas.
 
-## -0- Nustatykite savo GitHub raktą
+## -0- Microsoft Foundry konfigūravimas
 
 ```bash
 # zsh/bash
-export OPENAI_API_KEY="{{YOUR_GITHUB_PAT}}"
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 ```
 
 ```powershell
 # PowerShell
-$env:OPENAI_API_KEY = "{{YOUR_GITHUB_PAT}}"
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 ```
 
-## -1- Sukurkite pavyzdį
+## -1- Pavyzdžio kompiliavimas
 
 ```bash
-cargo build
+cargo build --locked
 ```
 
-## -2- Vykdykite pavyzdį
+## -2- Pavyzdžio vykdymas
 
 ```bash
-cargo run
+cargo run --locked
 ```
 
-Klientas paleidžia kalkuliatoriaus MCP serverį, gauna jo įrankių sąrašą ir naudoja modelį (`openai/gpt-5-mini`) kviesdamas įrankį `add`. Turėtumėte matyti išvestį, nurodančią įrankio kvietimą (pvz., "Calling tool: add") ir šio kvietimo rezultatą.
+Klientas paleidžia skaičiuotuvo MCP serverį iš `01-first-server/solution/rust`
+paties katalogo (naudodamas `cargo run`)sudėti du skaičius. Jei modelis pasirenka
+du skaičius. Jei modelis pasirenka `add`klientas parodo siūlomą
+pavadinimą ir argumentus, kad patvirtintumėte. Įveskite `y` norėdami paleisti
+įrankį; bet kuris kitas atsakymas arba vykdymas be interaktyviojo terminalo atmeta iškvietimą.
+Patvirtinimas negarantuoja, kad įrankis yra saugus. Jei patvirtinama, klientas
+siunčia rezultatą atgal modeliui ir išveda galutinį atsakymą. Formuluotė ir modelio
+elgsena gali skirtis. Išvestis gali atrodyti taip:
+
+```text
+Approve tool call {"arguments":{"a":3,"b":2},"tool":"add"}? [y/N] y
+⚡ Calling tool: add
+🤖 The sum of 3 and 2 is 5.
+```
+
+MCP ryšiui naudojamas `server/discover` be inicijavimo pasisveikinimo.
+SDK prie kiekvienos užklausos prideda versiją ir kliento galimybes.
+
+## -3- Testavimas be debesies kredencialų
+
+```bash
+cargo test --locked
+```
+
+Testui naudojamas vietinis modelio galinio punkto imitatorius ir tikras Rust MCP serveris.
+Tikrinama, ar modelio pasirinktas įrankis atmetamas, kai įvestis nėra interaktyvi.
+Taip pat tikrinama patvirtinimo pagalbinė funkcija, pateikiant patvirtintus, atmestus ir tuščius atsakymus.
+Ji nesikreipia į Azure ir nereikalauja rakto. Norint vykdyti tiesiogiai Foundry
+reikia turėti savo diegimą ir kredencialus.
+
+## Ko išmokote
+
+Konvertuoti MCP įrankių schemas į modelio funkcijų apibrėžtis ir grąžinti įrankių rezultatus modeliui.
+
+## Trikčių šalinimas
+
+Jei serverio nepavyksta paleisti, patikrinkite, ar visame klone yra gretimas Rust
+serveris. Jei kyla teikėjo klaidų, tame pačiame terminale patikrinkite galinį punktą, diegimą ir raktą
+neatskleisdami rakto.
+
+## Pasitikrinkite, ar supratote
+
+Ar `cargo test` kreipiasi į debesies modelį? Ne. Naudojamas vietinis modelio imitatorius.
+
+## Santrauka
+
+Klientas paleidžia modelio pasirinktą įrankį ir grąžina rezultatą modeliui.
+
+## Kas toliau
+
+Tęskite toliau su [serveriu VS Code aplinkoje](../../../04-vscode/README.md).
 
 ---
 

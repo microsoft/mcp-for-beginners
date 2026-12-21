@@ -1,4 +1,17 @@
-# Primjer autorizacije CIMD i DCR
+# Primjer CIMD autorizacije
+
+Ova je lekcija usmjerena na [specifikaciju MCP-a 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Neobavezna napredna laboratorijska vježba. Procijenjeno vrijeme:** 60–120 minuta, ne uključujući postavljanje,
+preuzimanja, konfiguraciju pružatelja i dodjelu resursa u oblaku. Najprije dovršite
+[lekciju o sigurnosti](../../README.md), [jednostavnu autentifikaciju](../../../03-GettingStarted/11-simple-auth/README.md),
+i [lekciju o OAuthu](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) .
+Ova laboratorijska vježba zahtijeva kompatibilnog vanjskog pružatelja autorizacije i javnu
+HTTPS krajnju točku; lokalni testovi to ne zahtijevaju.
+Ti [napredni pojmovi](../../README.md#terms-for-the-advanced-references)
+definiraju JWT, PKCE i povezane koncepte autorizacije.
 
 Ovaj TypeScript primjer uspoređuje dva načina na koja OAuth klijent može dobiti identitet
 prije pristupa zaštićenom MCP poslužitelju:
@@ -10,11 +23,18 @@ prije pristupa zaštićenom MCP poslužitelju:
   neprovidni ID klijenta u runtime-u. MCP `2026-07-28` zadržava DCR samo radi
   kompatibilnosti sa starijim verzijama.
 
-Primjer koristi stabilni MCP TypeScript SDK v2 i stateless
-MCP `2026-07-28` model zahtjeva. Radi s vanjskim OAuth 2.1/OpenID
-Connect poslužiteljem autorizacije poput Auth0. MCP poslužitelj je resurs
-poslužitelj: on validira pristupne tokene, ali ne autentificira korisnike niti izdaje
+Primjer koristi stabilni MCP TypeScript SDK v2 i bezstanjani
+MCP `2026-07-28` model zahtjeva. Osmišljen je za vanjski autorizacijski poslužitelj OAuth 2.1/OpenID
+Connect kao što je Auth0. MCP poslužitelj je poslužitelj resursa
+poslužitelj: provjerava pristupne tokene, ali ne autentificira korisnike niti izdaje
 tokene.
+
+**Cilj:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript poslužitelj/klijent/jezgra **2.4.0**, Node adapter **2.1.2**, i Express
+adapter **2.0.2**. Poslužitelj odbija zastarjeli promet; testni klijenti fiksiraju
+reviziju umjesto da omoguće automatski povratak na zastarjeli način rada. Slijedite
+[zahtjeve za autorizaciju](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+i [najbolje sigurnosne prakse](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Ciljevi učenja
 
@@ -45,11 +65,12 @@ flowchart LR
     MCP -->|otkrij ključeve i provjeri valjanost tokena| AS
 ```
 
-Poslužitelj autorizacije bira i validira mehanizam registracije.
-MCP poslužitelj vidi samo rezultat provjerene tvrdnje o `client_id`. HTTPS URL
-s putanjom identificira CIMD. Neprovidni ID nije dovoljan za dokazivanje DCR jer
-prethodno registrirani klijent također može koristiti neprovidni ID; opcijski
-parametar `DCR_CLIENT_ID_PREFIX` daje demo naznaku specifičnu za pružatelja.
+Autorizacijski poslužitelj odabire i provjerava mehanizam registracije.
+MCP poslužitelj vidi samo rezultirajuću provjerenu `client_id` tvrdnju. HTTPS URL
+s putanjom ima oblik CIMD identifikatora; to ne dokazuje da je pružatelj
+provjerio dokument metapodataka. Neprozirni ID nije dovoljan dokaz za DCR jer i
+unaprijed registrirani klijent može upotrebljavati neprozirni ID; neobavezna
+`DCR_CLIENT_ID_PREFIX` postavka pruža savjet za demonstraciju specifičan za pružatelja.
 
 ## Prioritet registracije
 
@@ -68,6 +89,7 @@ MCP klijenti koji podržavaju svaki mehanizam trebaju koristiti ovaj redoslijed:
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,56 +101,100 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Preduvjeti
 
-- Node.js 20.6 ili noviji. Skripte koriste `--env-file` i `--import`.
-- OAuth 2.1/OpenID Connect poslužitelj autorizacije koji podržava:
-  - Authorization code flow s S256 PKCE.
-  - OAuth Protected Resource Metadata i Resource Indicators.
-  - JWT pristupne tokene i JWKS endpoint.
-  - CIMD, plus DCR ako želite usporediti naslijeđeni rezervni plan.
-- MCP Inspector ili neki drugi MCP `2026-07-28` klijent.
-- Javni HTTPS URL za CIMD dokument. Razvojni tunel je pogodan
-  za lab; koristi stabilnu domenu u produkciji.
+- Node.js **26.14.0 LTS** ili noviju verziju. Skripte koriste `--env-file` i `--import`.
+- Poslužitelj za autorizaciju OAuth 2.1/OpenID Connect koji podržava:
+  - Tijek autorizacijskog koda sa S256 PKCE.
+  - Metapodaci OAuth Protected Resource i indikatori resursa.
+  - JWT pristupni tokeni i krajnja točka JWKS.
+  - CIMD, te DCR ako želite usporediti sa zastarjelom rezervnom opcijom.
+- MCP Inspector **2.18.0** ili neki drugi izričito moderni MCP `2026-07-28` klijent.
+- Javni HTTPS URL za CIMD dokument. Razvojni tunel je prikladan
+  za laboratorij; u produkciji upotrijebite stabilnu domenu.
 
 ## Instalacija i testiranje
 
+Iz korijenskog direktorija repozitorija uđite u direktorij s primjerima:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+U PowerShellu upotrijebite `cd 02-Security\samples\cimd-dcr-auth` umjesto toga. Zatim pokrenite:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Dvanaest testova koriste lokalne ključeve i lažne HTTP endpoint-e. Nije potreban
-račun na poslužitelju autorizacije. Testiraju:
+Testovi koriste privremene lokalne ključeve za potpisivanje, izdavatelja za testiranje na loopbacku i
+istu HTTP aplikaciju i JWT verifikator, a oboje koristi `npm start`. Ne treba im
+račun na autorizacijskom poslužitelju. Uspješno pokretanje završava bez neuspjelih testova.
+Testovi obuhvaćaju:
 
-- Oblik i ograničenja URL-a CIMD dokumenta.
-- Ispravnu klasifikaciju URL i neprovidnih ID-jeva klijenata.
-- Rukovanje DCR zahtjevima i odgovorima.
-- Odbacivanje nesigurnih DCR endpoint-a koji nisu loopback.
-- Validaciju JWT potpisa, izdavatelja, publike, isteka, ID klijenta i dosega.
-- MCP `2026-07-28` poziv u procesu za `registration-info`.
+- Oblik CIMD dokumenta i ograničenja URL-ova.
+- Ispravno razvrstavanje URL-ova i neprozirnih ID-jeva klijenata.
+- Obrada DCR zahtjeva i odgovora.
+- Odbijanje nesigurnih DCR krajnjih točaka izvan povratne petlje.
+- Provjera potpisa JWT-a, izdavatelja, publike, isteka, ID-ja klijenta i opsega.
+- Otkrivanje i oba alata putem stvarnog HTTP-a, bez zaglavlja rukovanja ili sesije.
+- `resultType`, privatne napomene za predmemoriranje, obavezna HTTP zaglavlja i `-32022` pogreške.
+- Provjere zaglavlja Host/Origin, parsiranje Bearer tokena, odbijanje tokena i HTTP `403` povećanje opsega.
+- Razmjena autorizacijskog koda S256 s RFC-om 8707 `resource` i vjerodajnice vezane uz izdavatelja
+  putem službenog SDK klijenta. Testna postavka simulira pristanak korisnika;
+  ovo nije test interaktivne prijave putem preglednika ni prijave kod stvarnog pružatelja.
+- Provjere RFC-a 9207 prije razmjene koda, uključujući prisutni parametar `iss` bez
+  najave i parametar koji nedostaje `iss` kada je podrška oglašena.
+- Nova registracija nakon odabira drugog poslužitelja za autorizaciju.
+
+Testni fixture ne dohvaća javni CIMD URL niti implementira produkcijski
+autorizacijski poslužitelj. Javno HTTPS hostanje dokumenata i privola vašeg pružatelja,
+provjera CIMD-a, pravila za tokene za osvježavanje i konfiguracija nadzorne ploče i dalje zahtijevaju
+ručnu provjeru.
+
+### Integracija inspektora
+
+Postavite `INSPECTOR_CLI` na apsolutnu putanju do instalirane ili iz izvornog koda izgrađene ulazne točke CLI-ja Inspector
+2.18.0, a zatim pokrenite:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Ovo pokreće izolirane loopback usluge, pokreće stvarni Inspector s
+`--transport http --protocol-era modern --connect-timeout 15000`, ispisuje popis
+alata, poziva oba alata s provjerenim testnim JWT-om i sve zaustavlja.
+Ne koristi vaše spremljeno OAuth stanje.
 
 ## Konfigurirajte poslužitelj autorizacije
 
 Točni nazivi kontrola variraju ovisno o pružatelju. Konfigurirajte ove mogućnosti:
 
-1. Kreirajte API ili resursni poslužitelj čiji identifikator točno odgovara vašem MCP
-   URL-u, uključujući `/mcp`, npr. `http://127.0.0.1:3001/mcp`.
-2. Koristite RS256 pristupne tokene i uključite tvrdnju `client_id` ili `azp`.
-3. Dodajte dopuštenje ili doseg `tool:greet`.
-4. Omogućite authorization code flow s S256 PKCE za javne nativne klijente.
-5. Omogućite dokumente metapodataka ID klijenta.
-6. Za samu usporedbu, omogućite Dinamičku registraciju klijenta.
-7. Osigurajte da metapodaci poslužitelja autorizacije oglašavaju:
+1. Izradite API ili poslužitelj resursa čiji se identifikator točno podudara s vašim MCP
+   URL-om, uključujući `/mcp`, primjerice `http://127.0.0.1:3001/mcp`.
+2. Upotrijebite pristupne tokene RS256 i uključite `client_id` ili `azp` tvrdnju.
+3. Dodajte `tool:greet` dopuštenje ili opseg.
+4. Omogućite tijek autorizacijskog koda uz S256 PKCE za javne nativne klijente.
+5. Omogućite Client ID Metadata Documents.
+6. Samo za usporedbu omogućite Dynamic Client Registration.
+7. Pobrinite se da metapodaci poslužitelja autorizacije navode:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
    - `registration_endpoint` kada je DCR omogućen
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` kada odgovori
+     uključuju RFC 9207 `iss`
 
 ### Primjer Auth0
 
@@ -196,6 +262,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+Zdravstvena krajnja točka vraća `{"status":"ok"}`; krajnje točke metapodataka vraćaju
+JSON. Provjerite `client_id` u metapodacima klijenta i identifikator resursa
+u metapodacima zaštićenog resursa u odnosu na konfigurirane URL-ove.
+
 `client_id` vraćen javnim HTTPS URL-om metapodataka mora biti byte-po-byte
 identičan tom URL-u. Poslužitelj autorizacije mora validirati dokument i njegov
 redirect URI prije nego što izda token.
@@ -210,18 +280,23 @@ redirect URI prije nego što izda token.
 Pokreni MCP Inspectora:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Koristi Streamable HTTP i poveži se na `http://127.0.0.1:3001/mcp`.
+Koristite Streamable HTTP i povežite se s `http://127.0.0.1:3001/mcp`.
+Koristite Inspector 2.18.0 u **modernom** načinu rada protokola; nemojte odabrati automatsko
+vraćanje na naslijeđenu verziju. Ako registar nije objavio 2.18.0, upotrijebite
+[službeni izvor izdanja](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+umjesto da posegnete za starijom verzijom Inspectora.
 
 ### CIMD (Preporučeno)
 
-1. Unesi javni `CLIENT_METADATA_URL` kao OAuth Client ID.
-2. Zatraži `tool:greet` plus bilo koje identitetske dosege koje zahtijeva tvoj pružatelj.
-3. Dovrši prijavu i pristanak.
-4. Pozovi `registration-info`. Prikazuje `mechanism: "cimd"`.
-5. Pozovi `greet` za provjeru nametanja dosega.
+1. Unesite javni `CLIENT_METADATA_URL` kao OAuth Client ID.
+2. Zatražite `tool:greet` i sve opsege identiteta koje zahtijeva vaš pružatelj usluge.
+3. Dovršite prijavu i davanje privole.
+4. Pozovite `registration-info`. Vraća `mechanism: "cimd"`.
+5. Pozovite `greet` s `{"name":"Ada"}`. Uz `tool:greet`, njegov tekstualni rezultat je
+   `Hello, Ada.` Bez tog opsega poslužitelj umjesto toga vraća izazov za zahtjev.
 
 ### DCR (Rezervni plan kompatibilnosti)
 
@@ -244,6 +319,23 @@ npm run register:dcr
 Pomoćni alat ispisuje vraćeni ID klijenta, ali nikada ne ispisuje tajnu klijenta.
 Postupaj sa svim vraćenim tajnama kao osjetljivim i pohrani ih u pravi skladište tajni.
 
+## Rješavanje problema
+
+- **Nedostaje varijabla okruženja:** Provjerite `.env` u odnosu na `.env.example` i
+  ponovno pokrenite poslužitelj. Nemojte dijeliti tokene ni tajne kada tražite pomoć.
+- **Nepodudaranje izdavatelja ili publike:** Točno usporedite konfiguriranog izdavatelja,
+  uključujući završnu kosu crtu, s metapodacima davatelja usluge. Publika tokena
+  mora se podudarati `MCP_SERVER_URL`, uključujući `/mcp`.
+- **Nedovoljan opseg:** Zatražite `tool:greet` od davatelja usluge i pribavite
+  novi token prije pozivanja `greet`.
+- **CIMD se ne dohvaća:** Provjerite je li javni HTTPS URL metapodataka
+  dostupan davatelju usluge i točno se podudara s vrijednošću koju je on vratio `client_id`.
+  Podrška davatelja usluge i postavke pristanka razlikuju se.
+- **Inspektorski paket nije dostupan:** Upotrijebite službeno izdanje izvornog koda navedeno
+  iznad; za lokalni paket testova Inspector nije potreban.
+
+Zaustavite poslužitelj pomoću Ctrl+C i zaustavite razvojni tunel kada završite.
+
 ## Alati
 
 | Alat | Potreban doseg | Svrha |
@@ -253,18 +345,48 @@ Postupaj sa svim vraćenim tajnama kao osjetljivim i pohrani ih u pravi skladiš
 
 ## Sigurnosne napomene
 
-- Validiraj JWT potpise preko JWKS endpoint-a poslužitelja autorizacije.
-- Zahtijevaj točne podudarnosti izdavatelja i publike.
-- Zahtijevaj tvrdnje o isteku i ID klijenta.
-- Nikad ne prihvati token izdavan za drugi resurs.
-- Nikad ne prosljeđuj MCP token niže API-je.
-- Drži DCR akreditive vezanima za izdavatelja koji ih je stvorio.
-- Validiraj redirect URI za CIMD s točnim podudaranjem.
-- Primijeni SSRF kontrole kad poslužitelj autorizacije dohvaća CIMD URL-ove.
-- Koristi HTTPS za autorizaciju i metapodatke endpoint-e izvan loopback
-  razvoja.
-- Ne izvodi zaključke o DCR iz neprovidnog ID klijenta osim ako pružatelj
-  ne dokumentira pouzdanu konvenciju identifikatora.
+- Validirajte potpise JWT-a putem JWKS krajnje točke autorizacijskog poslužitelja.
+- Zahtijevajte točno podudaranje izdavatelja i publike.
+- Zahtijevajte tvrdnje o isteku i ID-u klijenta.
+- Nikad ne prihvaćajte token izdan za drugi resurs.
+- Nikad ne prosljeđujte MCP token nizvodnom API-ju.
+- Vjerodajnice za DCR zadržite vezanima uz izdavatelja koji ih je stvorio.
+- Organizirajte tokene i registracije prema izdavatelju; ponovno izvršite registraciju pri promjeni
+  autorizacijskih poslužitelja. Prije razmjene koda usporedite prisutno polje
+  `iss` točno s izdavateljem zabilježenim prije preusmjeravanja, čak i ako nije bilo
+  oglašeno. Odbijte zahtjev ako nedostaje polje `iss` kada metapodaci oglašavaju podršku.
+- Provjerite URI-jeve za preusmjeravanje CIMD-a točnim podudaranjem.
+- Primijenite kontrole za SSRF kada autorizacijski poslužitelj dohvaća CIMD URL-ove.
+- Provodite pravila za razriješene adrese i preusmjeravanja za OAuth/dohvaćanja CIMD-a, uz ograničene
+  veličine odgovora/vremenske rokove i ograničen izlazni mrežni promet. Ovaj lokalni laboratorij provjerava
+  konfigurirane sheme krajnjih točaka i identitet izdavatelja, a ne općenitu SSRF politiku
+  za proizvoljne javne metapodatke.
+- Koristite HTTPS za krajnje točke autorizacije i metapodataka izvan okruženja za razvoj s
+  loopbackom.
+- Nemojte zaključivati da se koristi DCR na temelju neprozirnog ID-a klijenta, osim ako pružatelj ne dokumentira
+  pouzdanu konvenciju za identifikatore.
+
+## Trenutačno ponašanje žice
+
+Svaki zahtjev sadrži rezerviranu verziju protokola, podatke o klijentu i mogućnosti
+u `_meta`. HTTP dodatno zahtijeva `MCP-Protocol-Version`, `Mcp-Method`,
+i `Mcp-Name` za `tools/call`. SDK osigurava i provjerava ta polja.
+Upotrijebite `server/discover`, a ne `initialize`; GET i DELETE vraćaju `405`.
+Poslužitelj provjerava `Host` i, ako postoji, `Origin`, provjerava svaki JWT i
+izaziva `greet` s `403 insufficient_scope` prije pozivanja po potrebi.
+`registration-info` i dalje funkcionira s provjerenim tokenom kojem nedostaje `tool:greet`.
+
+SDK emitira `resultType: "complete"` i zadano predmemorira rezultate otkrivanja/popisa
+rezultate postavlja na `ttlMs: 0`, `cacheScope: "private"`. Ovaj primjer izlaže samo alate
+: nisu implementirani resursi, promptovi, pretplate ni interakcije s MRTR-om.
+Za smjernice za MRTR o eksplicitnim upravljačima stanja, izolaciji datotečnog sustava i zapisivanju po zahtjevu
+pogledajte [kontrolni popis modula](../../README.md#secure-the-current-request-model).
+
+### Naslijeđene bilješke
+
+[Roots, Sampling, Logging i DCR su zastarjeli, nisu uklonjeni](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Neobavezni pomoćni alat za DCR uspoređuje mehanizme registracije; ne omogućuje
+posluživanje naslijeđenog MCP protokola. Za nove klijente prednost dajte CIMD-u ili prethodnoj registraciji.
 
 ## Reference
 
@@ -281,6 +403,18 @@ Metoda učenja usporedno inspirirana je s
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Ovaj
 primjer je originalna, neutralna provedba pružatelja izgrađena s službenim
 MCP TypeScript SDK v2 za ovaj kurikulum.
+
+## Što ste naučili
+
+Lokalni poslužitelj provjerava tokene pri svakom zahtjevu i zahtijeva `tool:greet`
+za `greet`. CIMD i DCR služe za identifikaciju ili registraciju klijenta; nijedno
+ne zamjenjuje provjeru tokena ni autorizaciju na strani poslužitelja resursa.
+
+## Nastavite svoje putovanje
+
+**Prethodno:** [Sigurnosna lekcija](../../README.md) i
+[Lekcija o OAuthu](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Sljedeće:** [Sigurnost servisa Microsoft Entra](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

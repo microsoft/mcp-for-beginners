@@ -1,68 +1,103 @@
-# Case Study: Eksponer REST API i API Management som en MCP-server
+# Casestudie: Eksponér REST API i API Management som en MCP-server
 
-Azure API Management er en tjeneste, der leverer en Gateway oven på dine API Endpoints. Måden det fungerer på er, at Azure API Management fungerer som en proxy foran dine API'er og kan beslutte, hvad der skal ske med indkommende forespørgsler.
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ved at bruge det tilføjer du en masse funktioner som:
+**Niveau:** Mellemniveau. **Tid:** 20–40 minutter, eksklusive kontokonfiguration og
+klargøring af cloudressourcer. Gennemfør [dokumentationscasen](./docs-mcp/README.md)
+og gennemgå [sikkerheden](../02-Security/README.md) først. Den gratis øvelse
+nedenfor kræver kun eksempelscenariet; den valgfrie portalvejledning
+kræver et Azure-abonnement, en API Management-instans, et importeret REST
+API, VS Code og adgang til Copilot. Azure-ressourcer kan medføre omkostninger.
 
-- **Sikkerhed**, du kan bruge alt fra API-nøgler, JWT til managed identity.
-- **Ratebegrænsning**, en fantastisk funktion er at kunne beslutte, hvor mange opkald der går igennem per en bestemt tidsenhed. Dette hjælper med at sikre, at alle brugere får en god oplevelse, og at din tjeneste ikke bliver overbelastet med forespørgsler.
-- **Skalering & Load balancing**. Du kan opsætte et antal endpoints til at fordele belastningen, og du kan også beslutte, hvordan du vil "load balance".
-- **AI-funktioner som semantisk caching**, tokenbegrænsning og tokenovervågning samt mere. Disse er fremragende funktioner, der forbedrer responstiden samt hjælper dig med at holde styr på dit tokenforbrug. [Læs mere her](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Et API-slutpunkt er en adresse til en handling. En gateway står foran et
+API og anvender konfigurerede regler på anmodninger. Et JSON-webtoken (JWT) kan indeholde
+claims, der bruges til autorisation; en hastighedsgrænse begrænser antallet af anmodninger inden for et tidsrum.
+
+## Læringsmål
+
+- Forklar, hvordan en API-handling bliver til et MCP-værktøj via en gateway.
+- Vælg en skrivebeskyttet handling, og identificer dens adgangs- og hastighedsbegrænsningsbehov.
+
+Azure API Management placerer en gateway foran API'er. Afhængigt af din
+konfiguration kan den kontrollere legitimationsoplysninger, begrænse antallet af anmodninger og dirigere
+anmodninger til backend-slutpunkter. Den tilbyder også
+[AI-gatewayfunktioner](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Hvorfor MCP + Azure API Management?
 
-Model Context Protocol bliver hurtigt en standard for agentiske AI-apps og måder at eksponere værktøjer og data på en ensartet måde. Azure API Management er et naturligt valg, når du har brug for at "styre" API'er. MCP-servere integrerer ofte med andre API'er for at løse forespørgsler til et værktøj, for eksempel. Derfor giver det meget mening at kombinere Azure API Management og MCP.
+Et MCP-værktøj kan bruge en eksisterende API-handling. API Management eksponerer udvalgte
+handlinger via en MCP-server, mens de gatewaypolitikker, du konfigurerer, anvendes.
 
 ## Oversigt
 
-I denne specifikke brugssag lærer vi at eksponere API endpoints som en MCP Server. Ved at gøre dette kan vi nemt gøre disse endpoints til en del af en agentisk app samtidig med, at vi udnytter funktionerne fra Azure API Management.
+Dette casestudie undersøger, hvordan udvalgte API-handlinger eksponeres som MCP-værktøjer.
+
+Den valgfrie portalprocedure følger
+[vejledningen til API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Understøttelse af målrevisionen i din installation skal testes separat.
+Brug en streng moderne SDK-klient til at bekræfte understøttelse af MCP 2026-07-28 for Streamable HTTP-slutpunktet,
+til at
+sende `server/discover`, inspicere `supportedVersions`og afprøve
+`tools/list` samt et skrivebeskyttet `tools/call`. Den
+[dokumentationsklient](./docs-mcp/solution/python/README.md) demonstrerer, at
+opdagelsesgrænse; en APIM-installation kræver også sin egen godkendelseskonfiguration.
 
 ## Nøglefunktioner
 
-- Du vælger de endpoint-metoder, du ønsker eksponeret som værktøjer.
-- De ekstra funktioner, du får, afhænger af, hvad du konfigurerer i politiksektionen for dit API. Men her vil vi vise dig, hvordan du kan tilføje ratebegrænsning.
+- Vælg, hvilke handlinger der eksponeres som værktøjer.
+- Konfigurer politikker, f.eks. en hastighedsgrænse, for disse handlinger.
 
-## Fortrin: importér et API
+## Øv dig uden at installere
 
-Hvis du allerede har et API i Azure API Management, er det fantastisk, så kan du springe dette trin over. Hvis ikke, kan du tjekke dette link, [import af et API til Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Forestil dig et API med `GET /orders/{id}` og `DELETE /orders/{id}`. Vælg den
+skrivebeskyttede `GET` handling som dit første værktøj. Skriv det påkrævede ordre-id ned,
+den nødvendige tilladelse for den kaldende part, og hvad der skal ske, hvis ordren
+mangler. En hastighedsgrænse beskytter kapaciteten, men giver ikke adgangstilladelse; eksponér ikke
+slettehandlingen uden et udtrykkeligt forretningsbehov og en godkendelse.
 
-## Eksponer API som MCP Server
+## Valgfrit: Importér et API
 
-For at eksponere API endpoints, følg disse trin:
+Hvis din API Management-instans ikke indeholder et API, skal du følge
+[Importér og publicér et backend-API](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Naviger til Azure Portal og følgende adresse <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Naviger til din API Management instans.
+## Valgfrit: Eksponér et API som en MCP-server
 
-1. I venstremenuen, vælg APIs > MCP Servers > + Opret ny MCP Server.
+Følg disse trin for at eksponere API-slutpunkterne:
 
-1. I API vælger du et REST API til at eksponere som en MCP server.
+1. Gå til Azure Portal og følgende adresse <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Gå til din API Management-instans.
 
-1. Vælg en eller flere API Operationer til at eksponere som værktøjer. Du kan vælge alle operationer eller kun specifikke operationer.
+1. Vælg API'er > MCP-servere > + Opret ny MCP-server.
 
-    ![Select methods to expose](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. Vælg et REST API, der skal eksponeres som en MCP-server, under API.
+
+1. Vælg en eller flere API-handlinger, der skal eksponeres som værktøjer. Du kan vælge alle handlinger eller kun bestemte handlinger.
+
+    ![Vælg metoder, der skal eksponeres](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Vælg **Opret**.
 
-1. Naviger til menupunktet **API'er** og **MCP Servers**, du skulle nu se følgende:
+1. Gå til menupunktet **API'er** og **MCP-servere**, så bør du se følgende:
 
-    ![See the MCP Server in the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Se MCP-serveren i hovedruden](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP-serveren er oprettet, og API operationerne er eksponeret som værktøjer. MCP-serveren vises i MCP Servers-panelet. URL-kolonnen viser endpoint'et for MCP-serveren, som du kan kalde til test eller inden for en klientapplikation.
+    MCP-serveren oprettes, og API-handlingerne eksponeres som værktøjer. MCP-serveren vises i ruden MCP-servere. Kolonnen URL viser MCP-serverens slutpunkt, som du kan kalde til test eller fra et klientprogram.
 
 ## Valgfrit: Konfigurer politikker
 
-Azure API Management har kernekonceptet politikker, hvor du opsætter forskellige regler for dine endpoints som for eksempel ratebegrænsning eller semantisk caching. Disse politikker defineres i XML.
+Politikker er XML-regler, der anvendes på anmodninger. Følgende eksempel begrænser kald
+efter klientens IP-adresse. En hastighedsgrænse erstatter ikke godkendelse eller autorisation.
 
-Sådan kan du opsætte en politik til at ratebegrænse din MCP Server:
+Sådan konfigurerer du en politik til at begrænse hastigheden for din MCP-server:
 
-1. I portalen, under APIs, vælg **MCP Servers**.
+1. Vælg **MCP-servere**.
 
 1. Vælg den MCP-server, du oprettede.
 
-1. I venstremenuen, under MCP, vælg **Politikker**.
+1. Vælg **Politikker**.
 
-1. I politikeditoren, tilføj eller rediger de politikker, du ønsker skal gælde for MCP-serverens værktøjer. Politikkerne defineres i XML-format. For eksempel kan du tilføje en politik til at begrænse kald til MCP-serverens værktøjer (i dette eksempel 5 kald per 30 sekunder per client IP-adresse). Her er XML, der vil forårsage ratebegrænsning:
+1. Tilføj eller rediger de politikker, du vil anvende på MCP-serverens værktøjer, i politikeditoren. Politikkerne defineres i XML-format. Du kan f.eks. tilføje en politik, der begrænser kald til MCP-serverens værktøjer (i dette eksempel 5 kald pr. 30 sekunder pr. klient-IP-adresse). Her er XML, der begrænser hastigheden:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -76,120 +111,132 @@ Sådan kan du opsætte en politik til at ratebegrænse din MCP Server:
 
     ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## Prøv det af
+## Prøv det
 
-Lad os sikre, at vores MCP Server fungerer som forventet.
+Lad os sikre os, at vores MCP-server fungerer som tilsigtet.
 
 > [!NOTE]
-> Azure API Management eksponerer i øjeblikket denne server gennem Streamable
-> HTTP `/mcp` endpoint. Den ældre HTTP+SSE `/sse` transport er forældet og
+> Azure API Management eksponerer i øjeblikket denne server via Streamable
+> HTTP- `/mcp` slutpunktet. Den ældre HTTP+SSE- `/sse` transport er udfaset og
 > bør kun bruges med ældre klienter.
 
-Til dette vil vi bruge Visual Studio Code og GitHub Copilot i dets Agent-tilstand. Vi tilføjer MCP-serveren til en *mcp.json*. Ved at gøre dette vil Visual Studio Code fungere som klient med agentiske kapaciteter, og slutbrugere vil kunne skrive en prompt og interagere med denne server.
+VS Code med GitHub Copilot er værtsprogrammet; det opretter en MCP-klient
+for hver konfigureret server. Brug **MCP: Add Server** til den indbyggede konfiguration, og gem
+serveren i **Copilot Global** eller, hvis muligheden vises, i en arbejdsområderod. `.mcp.json`.
+Disse indbyggede placeringer bruger `mcpServers` skemaet:
 
-Lad os se hvordan, for at tilføje MCP-serveren i Visual Studio Code:
-
-1. Brug MCP: **Tilføj Server-kommandoen fra Kommandopaletten**.
-
-1. Når du bliver bedt om det, vælg servertypen: **HTTP (HTTP eller Server Sent Events)**.
-
-1. Indtast Streamable HTTP URL'en vist for MCP-serveren i API Management.
-    For eksempel:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Indtast et server-id efter eget valg. Dette er ikke en vigtig værdi, men det vil hjælpe dig med at huske, hvad denne serverinstans er.
-
-1. Vælg om konfigurationen skal gemmes i dine workspace-indstillinger eller brugerindstillinger.
-
-  - **Workspace-indstillinger** - Serverkonfigurationen gemmes i en .vscode/mcp.json fil, som kun er tilgængelig i det nuværende workspace.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Brugerindstillinger** - Serverkonfigurationen tilføjes til din globale *settings.json* fil og er tilgængelig i alle workspaces. Konfigurationen ser omtrent sådan ud:
+Brug ikke `.vscode/mcp.json` til en ny Copilot-konfiguration. Denne editoradministrerede fil
+bruger `servers` skemaet for det udfasede Local-harness. Se
+[VS Codes vejledning til MCP-konfiguration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for aktuelle placeringer og oplysninger om kompatibilitet.
 
-    ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Hvis dit APIM-produkt kræver en abonnementsnøgle, skal du konfigurere
+**Ocp-Apim-Subscription-Key**. Denne APIM-specifikke adgangsmekanisme er ikke et
+OAuth-bearertoken. Angiv nøglen uden et `Bearer` præfiks, og gem den ikke
+i en delt konfigurationsfil. Den indbyggede konfiguration kan referere til en
+miljøvariabel:
 
-1. Du skal også tilføje en konfiguration, et headerfelt for at sikre, at den godkender korrekt mod Azure API Management. Den bruger et header kaldet **Ocp-Apim-Subscription-Key**.
-
-    - Sådan kan du tilføje det til indstillinger:
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), dette vil medføre, at en prompt vises, som beder om din API-nøgle, som du kan finde i Azure Portalen for din Azure API Management instans.
-
-   - For at tilføje det til *mcp.json* i stedet, kan du tilføje det sådan:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Angiv `APIM_KEY` i det miljø, der er tilgængeligt for Copilot-værten. For en
+OAuth-beskyttet MCP-installation skal du følge
+[APIM's sikkerhedsvejledning for MCP](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+og den [aktuelle MCP-autorisation-specifikation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+en abonnementsnøgle kan ikke erstatte brugerautorisation.
+
+De linkede APIM-skærmbilleder viser en ældre editoradministreret konfiguration og matcher muligvis ikke
+den aktuelle Copilot-brugergrænseflade. Trinnene for VS Code-brugergrænsefladen og det eksterne slutpunkt er ikke
+blevet testet i denne lektion.
 
 ### Brug Agent-tilstand
 
-Nu er vi klar i enten indstillinger eller i *.vscode/mcp.json*. Lad os prøve det.
+Når du har tilføjet serveren via en indbygget Copilot-placering, skal du åbne Agent-tilstand
+og kontrollere, om dens værktøjer vises. Den aktuelle brugergrænseflade kan afvige fra de
+linkede skærmbilleder, som viser en ældre konfigurationsprocedure.
 
-Der burde være et Ikon for Værktøjer som her, hvor de eksponerede værktøjer fra din server er listet:
+Der bør være et værktøjsikon som vist her, hvor serverens eksponerede værktøjer vises:
 
-![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+![Værktøjer fra serveren](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Klik på værktøjsikonet, og du skulle se en liste over værktøjer som her:
+1. Klik på værktøjsikonet, så bør du se en liste over værktøjer som denne:
 
-    ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+    ![Værktøjer](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Indtast en prompt i chatten for at kalde værktøjet. For eksempel, hvis du har valgt et værktøj til at få information om en ordre, kan du spørge agenten om en ordre. Her er et eksempel på en prompt:
+1. Skriv en prompt i chatten for at aktivere værktøjet. Hvis du f.eks. har valgt et værktøj, der henter oplysninger om en ordre, kan du spørge agenten om en ordre. Her er et eksempel på en prompt:
 
     ```text
     get information from order 2
     ```
 
-    Du vil nu få vist et værktøjsikon, der beder dig fortsætte med at kalde værktøjet. Vælg at fortsætte med at køre værktøjet, og du burde nu se et output som her:
+    Nu vises et værktøjsikon, hvor du bliver bedt om at fortsætte med at kalde et værktøj. Vælg at fortsætte med at køre værktøjet; derefter bør du se et resultat som dette:
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **Det du ser ovenfor afhænger af, hvilke værktøjer du har sat op, men idéen er, at du får et tekstbaseret svar som ovenfor**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Kontrollér og fejlfind
+
+For et skrivebeskyttet ordreværktøj kan du forvente et svar for en ordre, som den kaldende part har
+tilladelse til at læse, eller en eksplicit fejl, hvis den ikke findes. Det præcise svar
+afhænger af backend-systemet; eksempelordre-id'et findes ikke nødvendigvis.
+Hvis serveren ikke vises i VS Code, skal du kontrollere URL'en og konfigurationen i forhold til
+[VS Codes vejledning til MCP-konfiguration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Kontrollér APIM-abonnementet og autorisationspolitikken, hvis en anmodning afvises;
+indsæt aldrig nøgler i filer, der versionsstyres. Hvis opdagelsen mislykkes, skal du kontrollere
+den installerede gateways understøttede protokolversion i stedet for at antage, at et HTTP-
+slutpunkt er aktuelt.
+
+## Opsummering
+
+Gatewayen eksponerer udvalgte API-handlinger som værktøjer og anvender konfigurerede
+politikker. Valg, autorisation og hastighedsbegrænsning er separate beslutninger.
+Fjern eventuelle ressourcer, der er oprettet til denne øvelse, når de ikke længere er nødvendige, i overensstemmelse med
+organisationens politikker for oprydning og opbevaring.
 
 
 ## Referencer
 
-Her er hvordan du kan lære mere:
+Her kan du lære mere:
 
-- [Tutorial om Azure API Management og MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python eksempel: Sikker fjern-MCP-servere ved hjælp af Azure API Management (eksperimentel)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Selvstudium om Azure API Management og MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Python-eksempel: Beskyt eksterne MCP-servere med Azure API Management (eksperimentel)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [MCP klient autorisations-laboratorium](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Laboratorium om MCP-klientautorisation](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Brug Azure API Management udvidelsen til VS Code til import og håndtering af API'er](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Brug Azure API Management-udvidelsen til VS Code til at importere og administrere API'er](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Registrer og find fjern-MCP-servere i Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Fantastisk repository, der viser mange AI-funktioner med Azure API Management
-- [AI Gateway workshops](https://azure-samples.github.io/AI-Gateway/) Indeholder workshops ved brug af Azure Portal, hvilket er en god måde at begynde at evaluere AI-funktioner på.
+- [Registrér og find eksterne MCP-servere i Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [AI-gateway](https://github.com/Azure-Samples/AI-Gateway) Fantastisk repo, der viser mange AI-funktioner med Azure API Management
+- [Workshops om AI-gateway](https://azure-samples.github.io/AI-Gateway/)  Indeholder workshops med Azure Portal, som er en god måde at begynde at evaluere AI-funktioner på.
 
-## Hvad er det næste
+## Hvad er det næste?
 
-- Tilbage til: [Case Studies Oversigt](./README.md)
-- Næste: [Azure AI Rejseagenter](./travelagentsample.md)
+- Forrige valgfrie casestudie: [Azure DevOps og YouTube](./UpdateADOItemsFromYT.md)
+- Næste valgfrie casestudie: [Social publicering](./publora-social-publishing.md)
+- Tilbage til: [Oversigt over casestudier](./README.md)
 
 ---
 

@@ -1,638 +1,338 @@
-# Mallin kontekstiprotokolla reaaliaikaiseen datavirtaukseen
+# Käsittele reaaliaikaisia tietoja MCP&#58;n kautta
 
-## Yleiskatsaus
+> Tämä oppitunti perustuu versioon [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Reaaliaikainen datavirtaus on nykypäivän datavetoisessa maailmassa välttämätöntä, kun yritykset ja sovellukset tarvitsevat välitöntä pääsyä tietoihin tehdäkseen oikea-aikaisia päätöksiä. Mallin kontekstiprotokolla (MCP) edustaa merkittävää edistysaskelta näiden reaaliaikaisten virtaprosessien optimoinnissa, parantaen datankäsittelyn tehokkuutta, säilyttäen kontekstuaalisen eheys ja parantaen koko järjestelmän suorituskykyä.
+Suoritettavat esimerkit käyttävät Pythonia **3.13.17** ja `mcp` **2.3.0** tiedostosta
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Tässä moduulissa tarkastellaan, kuinka MCP muuttaa reaaliaikaista datavirtausta tarjoamalla standardoidun lähestymistavan kontekstinhallintaan AI-mallien, suoratoistoalustojen ja sovellusten välillä.
-
-## Johdanto reaaliaikaiseen datavirtaamiseen
-
-Reaaliaikainen datavirtaus on teknologinen paradigma, joka mahdollistaa datan jatkuvan siirron, käsittelyn ja analysoinnin sitä synnytettäessä, antaen järjestelmien reagoida heti uuteen tietoon. Toisin kuin perinteinen eräajoprosessointi, joka toimii staattisilla datasetillä, suoratoisto käsittelee liikkuvaa dataa, tarjoten oivalluksia ja toimintoja minimaalisen viiveen kanssa.
-
-### Reaaliaikaisen datavirtaamisen ydinkäsitteet:
-
-- **Jatkuva datavirta**: Dataa käsitellään jatkuvana, loputtomana tapahtuma- tai tietuevirrana.
-- **Pieni viive**: Järjestelmät on suunniteltu minimoimaan aika datan synnyn ja käsittelyn välillä.
-- **Skaalautuvuus**: Suoratoistoarkkitehtuurien tulee käsitellä vaihtelevaa datan määrää ja nopeutta.
-- **Vikasietoisuus**: Järjestelmien on oltava kestäviä virheitä vastaan varmistaakseen katkeamattoman datavirran.
-- **Tilallinen käsittely**: Kontekstin ylläpito tapahtumien välillä on tärkeää merkityksellisen analyysin kannalta.
-
-### Mallin kontekstiprotokolla ja reaaliaikainen suoratoisto
-
-Mallin kontekstiprotokolla (MCP) ottaa käsittelyyn useita keskeisiä haasteita reaaliaikaisten suoravirtaympäristöjen osalta:
-
-1. **Kontekstuaalinen jatkuvuus**: MCP standardisoi kuinka konteksti säilytetään hajautettujen suoratoistokomponenttien välillä, varmistaen että AI-malleilla ja käsittelysolmuilla on käytössään oleellista historiallista ja ympäristökontekstia.
-
-2. **Tehokas tilanhallinta**: Tarjoamalla rakenteellisia mekanismeja kontekstin siirtoon MCP vähentää tilanhallinnan ylikuormitusta suoratoistoputkissa.
-
-3. **Yhteentoimivuus**: MCP luo yhteisen kielen kontekstin jakamiseen eri suoratoistoteknologioiden ja AI-mallien välillä mahdollistaen joustavampia ja laajennettavampia arkkitehtuureja.
-
-4. **Suoratoistoon optimoitu konteksti**: MCP-toteutukset voivat priorisoida, mitkä kontekstielementit ovat merkityksellisintä reaaliaikaista päätöksentekoa varten optimoiden sekä suorituskykyä että tarkkuutta.
-
-5. **Soveltuva käsittely**: Asianmukaisen kontekstinhallinnan avulla MCP:n kautta suoratoistojärjestelmät voivat dynaamisesti mukauttaa käsittelyä datassa esiintyvien muuttuvien olosuhteiden ja mallien perusteella.
-
-Nykyisissä sovelluksissa IoT-antureiden verkoista finanssikauppapaikkoihin MCP:n ja suoratoistoteknologioiden integrointi mahdollistaa älykkäämpää, kontekstitietoista käsittelyä, joka kykenee reagoimaan monimutkaisiin ja muuttuvaan tilanteisiin reaaliajassa.
+**Vaihe 5 · Edistynyt · Arvioitu kesto 60–120 minuuttia**, ilman asennusta, latauksia
+ja pilvipalveluiden käyttöönottoa&#46; Suorita ensin [Moduuli 09](../../09-CaseStudy/README.md)
+ja valmistele [paikallinen testiympäristö](../README.md#run-and-validate).
+Välittäjä on palvelu, joka vastaanottaa ja jakaa tapahtumia sovellusten välillä&#46;
+Pulsar&#45;tilaus määrittää, miten kuluttajat jakavat viestit ja kuittaavat ne&#46;
+Palvelimelta lähetettävät tapahtumat (SSE) ovat tapa, jolla palvelin lähettää tapahtumia HTTP&#58;n kautta&#46;
 
 ## Oppimistavoitteet
 
-Tämän oppitunnin lopuksi pystyt:
+- Erota välittäjän tietovirta MCP&#45;vastausten virrasta&#46;
+- Käsittele rajattu tapahtumaerä pyyntökohtaisen edistymisen avulla&#46;
+- Sovella takapainetta, peruutusta, järjestystä ja uudelleentoiston käytäntöjä&#46;
+- Valitse tehtävätunnisteen, tilauksen ja pyynnön edistymisen välillä sekä
+  palauta toiminta kunkin virheestä&#46;
+- Suunnittele Kafka&#45;/tai Pulsar&#45;integraatio yhteentoimivan MCP&#45;päätepisteen taakse&#46;
 
-- Ymmärtämään reaaliaikaisen datavirtaamisen perusteet ja haasteet
-- Selittämään, miten Mallin kontekstiprotokolla (MCP) parantaa reaaliaikaista datavirtausta
-- Toteuttamaan MCP-pohjaisia suoratoistoratkaisuja suosituilla kehyksillä kuten Kafka ja Pulsar
-- Suunnittelemaan ja ottamaan käyttöön vikasietoisia, korkeasuorituskykyisiä suoratoistoarkkitehtuureja MCP:llä
-- Soveltamaan MCP-konsepteja IoT:n, finanssikaupan ja AI-pohjaisten analytiikoiden käyttötapauksiin
-- Arvioimaan MCP-pohjaisen suoratoistoteknologian nousevia trendejä ja tulevia innovaatioita
+## Suorita esimerkki
 
+Aloita tiedostosta `stream_observations` tiedostossa
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)&#46; Se käsittelee 1–10
+synteettistä havaintoa, raportoi edistymisestä jokaisen jälkeen ja palauttaa lopuksi
+rakenteisen tuloksen&#46; Synteettiset arvot ovat nimenomaisia testiarvoja, eivät
+tuotantokäytössä käytettävä vararatkaisu välittäjän vikatilanteessa&#46;
 
-### Määritelmä ja merkitys
+Komennolla `05-AdvancedTopics`:
 
-Reaaliaikainen datavirtaus tarkoittaa datan jatkuvaa synnytystä, käsittelyä ja siirtoa minimaalisen viiveen kanssa. Toisin kuin eräajoprosessointi, jossa data kerätään ja käsitellään ryhmissä, suoratoistodata käsitellään asteittain sitä saapuessaan mahdollistaen välittömät oivallukset ja toimet.
-
-Reaaliaikaisen datavirtaamisen keskeiset ominaisuudet:
-
-- **Pieni viive**: Datan käsittely ja analyysi millisekunneissa sekunteihin
-- **Jatkuva virtaus**: Katkeamattomat datavirrat eri lähteistä
-- **Välitön käsittely**: Analysointi datan saapuessa, ei erissä
-- **Tapahtumapohjainen arkkitehtuuri**: Reagoiminen tapahtumiin niiden tapahtuessa
-
-### Haasteita perinteisessä datavirtaamisessa
-
-Perinteiset suoratoistolähestymistavat kohtaavat useita rajoitteita:
-
-1. **Kontekstin menetys**: Vaikeus ylläpitää kontekstia hajautettujen järjestelmien välillä
-2. **Skaalautuvuusongelmat**: Haasteet suuren datavolyymin ja nopeuden käsittelyssä
-3. **Integroinnin monimutkaisuus**: Ongelmia eri järjestelmien yhteentoimivuudessa
-4. **Viiveen hallinta**: Läpäisyn ja käsittelyajan tasapainottaminen
-5. **Datan yhdenmukaisuus**: Datan oikeellisuuden ja täydellisyyden varmistaminen suoratoistossa
-
-## Mallin kontekstiprotokollan (MCP) ymmärtäminen
-
-### Mikä on MCP?
-
-Mallin kontekstiprotokolla (MCP) on standardoitu kommunikointiprotokolla, joka on suunniteltu tehostamaan vuorovaikutusta AI-mallien ja sovellusten välillä. Reaaliaikaisen datavirtaamisen kontekstissa MCP tarjoaa kehyksen:
-
-- Säilyttää konteksti dataputken läpi
-- Standardoida datan vaihtomuodot
-- Optimoida suurten datasetien siirtoa
-- Parantaa malli-malli- ja malli-sovellus -kommunikaatiota
-
-### Keskeiset komponentit ja arkkitehtuuri
-
-MCP-arkkitehtuuri reaaliaikaisessa suoratoistossa koostuu useista avainkomponenteista:
-
-1. **Kontekstit käsittelijät**: Hallitsevat ja ylläpitävät kontekstuaalista tietoa suoratoistoputkessa
-2. **Suoratoistoprosessorit**: Käsittelevät saapuvaa datavirtaa kontekstitietoisilla menetelmillä
-3. **Protokolla-adapterit**: Muuntavat eri suoratoistoprotokollien välillä säilyttäen kontekstin
-4. **Kontekstivarasto**: Tallentaa ja hakee tehokkaasti kontekstuaalista tietoa
-5. **Suoratoistoyhdistäjät**: Yhdistävät eri suoratoistoalustoihin (Kafka, Pulsar, Kinesis jne.)
-
-```mermaid
-graph TD
-    subgraph "Tietolähteet"
-        IoT[IoT-laitteet]
-        APIs[API:t]
-        DB[Tietokannat]
-        Apps[Sovellukset]
-    end
-
-    subgraph "MCP Streaming Layer"
-        SC[Streaming-liittimet]
-        PA[Protokolla-adapterit]
-        CH[Kontextin käsittelijät]
-        SP[Virta prosessorit]
-        CS[Kontextin tallennus]
-    end
-
-    subgraph "Käsittely & Analytiikka"
-        RT[Reaaliaikainen analytiikka]
-        ML[ML-mallit]
-        CEP[Monimutkainen tapahtumankäsittely]
-        Viz[Visualisointi]
-    end
-
-    subgraph "Sovellukset & Palvelut"
-        DA[Päätösten automatisointi]
-        Alerts[Hälytysjärjestelmät]
-        DL[Tietovarasto / Tietojärvi]
-        API[API-palvelut]
-    end
-
-    IoT -->|Data| SC
-    APIs -->|Data| SC
-    DB -->|Muutokset| SC
-    Apps -->|Tapahtumat| SC
-    
-    SC -->|Raakatietovirrat| PA
-    PA -->|Normalisoidut tietovirrat| CH
-    CH <-->|Kontextitoiminnot| CS
-    CH -->|Kontextilla rikastettu data| SP
-    SP -->|Käsitellyt tietovirrat| RT
-    SP -->|Ominaisuudet| ML
-    SP -->|Tapahtumat| CEP
-    
-    RT -->|Oivallukset| Viz
-    ML -->|Ennusteet| DA
-    CEP -->|Monimutkaiset tapahtumat| Alerts
-    Viz -->|Hallintapaneelit| Users((Käyttäjät))
-    
-    RT -.->|Historiallinen data| DL
-    ML -.->|Mallin tulokset| DL
-    CEP -.->|Tapahtumalokit| DL
-    
-    DA -->|Toimet| API
-    Alerts -->|Ilmoitukset| API
-    DL <-->|Datan käyttö| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Kuinka MCP parantaa reaaliaikaista datankäsittelyä
+testi kutsuu virallisen SDK&#58;n kautta, tarkistaa havaintojen järjestyksen ja
+kolme edistymispäivitystä sekä tarkistaa lopullisen `resultType: "complete"`.
+Etsi asiakkaan tulosteesta tulos, joka sisältää kolme havaintoa, joiden
+sekvenssiarvot ovat `0`, `1`, ja `2`&#46; Jos Python&#45;tuonti epäonnistuu, aktivoi
+ympäristö [moduulin asennusohjeiden](../README.md#run-and-validate).
+Jono&#45; [sovitin](../../../../05-AdvancedTopics/samples/queue_transport.py) havainnollistaa rajattuja
+yhden viestin jonoja ja determinististä siirtokerroksen siivousta&#46;
 
-MCP ratkaisee perinteisiä suoratoiston haasteita seuraavasti:
+## Kolme erilaista virtaa
 
-- **Kontekstuaalinen eheys**: Säilyttää suhteet datapisteiden välillä koko putken ajan
-- **Optimoitu siirto**: Vähentää datan vaihtoon liittyvää päällekkäisyyttä älykkään kontekstinhallinnan avulla
-- **Standardoidut rajapinnat**: Tarjoaa yhtenäiset API-pisteet suoratoistokomponenteille
-- **Vähemmän viivettä**: Minimoidut käsittelykustannukset tehokkaalla kontekstin käsittelyllä
-- **Parannettu skaalautuvuus**: Tukee vaakasuuntaista laajentamista kontekstin säilyttäen
+| Virta | Tarkoitus | Kesto |
+| --- | --- | --- |
+| Välittäjän aihe | Pysyvät tapahtumat ja tarkistuspisteet | MCP&#58;stä riippumaton |
+| Työkalun vastaus/edistyminen | Raportoi yhden toiminnon työskentelystä | Kyseinen pyyntö |
+| `subscriptions/listen` | Käyttöönotetut muutosten ilmoitukset | Yksi POST&#45;virta |
 
-## Integrointi ja toteutus
+Älä lähetä mielivaltaista telemetriaa MCP&#58;n resurssimuutosilmoituksina äläkä pidä
+työkalupyyntöä avoinna ikuisesti yleisenä välittäjätilauksena&#46; Tarjoa sen sijaan rajattuja
+kyselyitä, tilannekuvia tai palvelimen luomia kohdistinkahvoja, jotka sopivat
+sovellukseen&#46; Kahvojen on vanhennuttava, oltava peruutettavissa ja niiden käyttö on valtuutettava joka kerta&#46;
 
-Reaaliaikaisten datavirtausten järjestelmät vaativat huolellisen arkkitehtuurisuunnittelun ja toteutuksen suorituskyvyn ja kontekstuaalisen eheyden ylläpitämiseksi. Mallin kontekstiprotokolla tarjoaa standardoidun lähestymistavan AI-mallien ja suoratoistoteknologioiden integrointiin, mahdollistaen monimutkaisempia, kontekstitietoisia prosessointiputkia.
+MCP&#58;ssä ei ole koko yhteyden kattavaa alustusta tai protokollaistuntoa&#46; Katkennut
+vastausvirta hukkaa keskeneräisen pyynnön; nykyinen Streamable HTTP ei jatka virtaa
+SSE&#45;tapahtumien tunnisteiden tai `Last-Event-ID`avulla&#46; Sovelluksen kohdistin voi
+tukea tarkoituksellista uudelleentoistoa, mutta se ei mahdollista siirtokerroksen jatkamista&#46;
 
-### MCP:n integroinnin yleiskatsaus suoratoistoarkkitehtuureissa
+## Kysy myöhemmin uudelleen, kerro kun se muuttuu tai kerro, miten sillä menee
 
-MCP:n toteutus reaaliaikaisissa suoratoistoympäristöissä sisältää useita avaintekijöitä:
+Kun asiakas ei voi vain odottaa vastausta, se esittää yhden kolmesta
+kysymyksestä&#46; MCP 2026&#45;07&#45;28 vastaa kuhunkin eri mekanismilla, ja jokainen
+niistä vikaantuu eri tavalla&#46; Valitse mekanismi esittämäsi kysymyksen, älä sanan
+&#34;virtautus&#34; perusteella&#58;
 
-1. **Kontekstin sarjallistaminen ja kuljetus**: MCP tarjoaa tehokkaita mekanismeja koodata kontekstuaalinen tieto suoratoistodatapaketeissa varmistaen olennaisen kontekstin kulkevan datan mukana prosessointiputken läpi. Tämä sisältää suoratoistoon optimoidut standardoidut sarjallistamisformaatit.
+| Malli | MCP&#45;mekanismi | Käytettävä virta | Käynnistäjä | Mitä vikatilanteessa tapahtuu | Mitä asiakas tekee seuraavaksi | Harjoitus |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Kysy myöhemmin uudelleen** | Tasks&#45;laajennus, `io.modelcontextprotocol/tasks`&#46; Se on käyttöön otettava Beta&#45;laajennus, ei protokollan ydinosa&#46; Kutsu palauttaa tehtävätunnisteen; sen jälkeen käytät `tasks/get`, `tasks/update`&#58;tä ja `tasks/cancel`. | Avoimia virtoja ei ole&#46; Jokainen kysely on lyhyt pyyntö, jolla on oma vastauksensa&#46; | Asiakas ilmoittaa käyttävänsä laajennusta&#46; Palvelin päättää pyyntökohtaisesti, palauttaako se tunnisteen&#46; | Toisen kutsujan `tasks/get` saa vastaukseksi `-32602`&#46; `tasks/cancel` kuitataan tehtävän ollessa yhä `working`. | Tallenna tehtävän tunniste pysyvään tallennustilaan ja kysy tilaa `pollIntervalMs` väliajoin, kunnes tehtävä saavuttaa päätetilan&#46; | [Tasks&#45;harjoitus](../mcp-tasks/README.md#run-the-lab) |
+| **Kerro, kun luettelo muuttuu** | Ydinosa&#58; `subscriptions/listen`, ja suodattimet, kuten `toolsListChanged` tai `resourceSubscriptions`, kuittaus sekä tilauksen tunnisteella merkityt ilmoitukset&#46; | Kuuntelupyynnön oma pitkäikäinen vastausvirta&#46; | Asiakas nimeämällä haluamansa ilmoitustyypit&#46; | Virta päättyy ilman `subscriptions/listen` tulosta&#46; Käyttökatkon aikana tapahtunutta muutosta ei toisteta&#46; | Aloita kuuntelu uudella pyynnön tunnisteella, odota uutta kuittausta ja lue sitten uudelleen tarvitsemasi tiedot&#46; | [Tilausharjoitus](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Kerro, miten tämän pyynnön käsittely etenee** | Ydinosa&#58; `notifications/progress`, joka vastaa pyynnön lähettämään `progressToken` tunnisteeseen, kohdassa `_meta`. | Kyseisen yksittäisen pyynnön vastausvirta&#46; | Asiakas lähettämällä `progressToken`&#46; Palvelin päättää, raportoiko se edistymisestä&#46; | Vastaus katoaa edistymisen päästyä tasolle 2/2&#46; Mikään ei jatka virtaa eikä toimita vastausta uudelleen&#46; | Lue tulos uudelleen tai lähetä uusi pyyntö uudella pyynnön tunnisteella&#46; Lisää kirjoitustoimintoon toimintotunniste&#46; | [Tilausharjoitus, kutsuvirta](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Tilallinen suoratoistoprosessointi**: MCP mahdollistaa älykkäämmän tilallisen prosessoinnin ylläpitämällä yhdenmukaista kontekstin esitystä käsittelysolmujen välillä. Tämä on erityisen arvokasta hajautetuissa suoratoistoarkkitehtuureissa, joissa tilanhallinta on perinteisesti haastavaa.
+Voit käyttää niitä yhdessä&#46; Tilausharjoituksessa kuunteluvirta pysyy avoinna
+samalla, kun se kutsuu edistymisestä raportoivaa työkalua, ja asiakas erottaa nämä kaksi
+toisistaan tunnisteilla `subscriptionId` ja `progressToken`.
 
-3. **Tapahtuma-aika vs. käsittelyaika**: MCP-toteutusten tulee käsitellä yleistä haastetta, erottaa milloin tapahtumat tapahtuivat ja milloin ne prosessoidaan. Protokolla voi sisältää aikakontekstia, joka säilyttää tapahtuma-ajan semantiikan.
+### Tallenna jäljet ja tarkista ne
 
-4. **Takaiskuvauhdin hallinta**: Standardoimalla kontekstinhallintaa MCP auttaa hallitsemaan suoratoistojärjestelmien takaiskuvauhtia, mahdollistaen komponenttien viestiä käsittelykyvystään ja säätää virtausta sen mukaisesti.
+Kukin alla oleva virhejälki on peräisin harjoitusten oman palvelinkoodin todellisesta suorituksesta,
+ei käsin kirjoitetusta esimerkistä&#46; [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) suorittaa
+kunkin skenaarion erillisessä Python&#45;prosessissa, tallentaa jokaisen viestin ja aiheuttaa
+yhden virheen&#46; Suorita komento `05-AdvancedTopics/mcp-realtimestreaming/traces`, jotta voit tallentaa&#58;
 
-5. **Kontekstin ajallinen ja aggregaattinen ikkunoitus**: MCP mahdollistaa monipuolisemmat ikkunoitustoiminnot tarjoamalla rakenteelliset esitykset ajallisista ja suhteellisista kontekteista, mahdollistaen merkityksellisemmän aggregoinnin tapahtumavirtojen välillä.
-
-6. **Täsmälleen-kerran käsittely**: Suoratoistojärjestelmissä, jotka vaativat täsmälleen-kerran semantiikkaa, MCP voi sisältää käsittelymeta-tietoa auttaakseen seuraamaan ja varmistamaan käsittelyn tilan hajautetuissa komponenteissa.
-
-MCP:n toteuttaminen eri suoratoistoteknologioissa luo yhtenäisen lähestymistavan kontekstinhallintaan, vähentäen räätälöidyn integraatiokoodin tarvetta samalla kun parantaa järjestelmän kykyä säilyttää merkityksellinen konteksti datan kulkiessa putken läpi.
-
-### MCP erilaisissa datavirtauskohteissa
-
-Nämä esimerkit seuraavat nykyistä MCP-spesifikaatiota, joka perustuu JSON-RPC -protokollaan, jossa on erilliset siirtomekanismit. Koodi näyttää, kuinka voit toteuttaa mukautettuja siirtoja, jotka integroivat suoratoistoalustoja kuten Kafka ja Pulsar säilyttäen täydellisen yhteensopivuuden MCP-protokollan kanssa.
-
-Esimerkit on suunniteltu näyttämään, kuinka suoratoistoalustat voidaan integroida MCP:n kanssa tarjoamaan reaaliaikaista datankäsittelyä samalla kun säilytetään MCP:n keskeinen kontekstitietoisuus. Tämä lähestymistapa varmistaa, että koodinäytteet heijastavat tarkasti MCP-spesifikaation nykytilaa kesäkuussa 2025.
-
-MCP voidaan integroida suosittuihin suoratoistokehyksiin, mukaan lukien:
-
-#### Apache Kafka -integrointi
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Räätälöity siirtoluokka MCP:n ja Kafkan yhdistämiseen
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Jäsennä viestin arvo JSON-RPC:ksi
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Käynnistä takaisinkutsut
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Esimerkki Kafka MCP -siirron käytöstä
-async def kafka_mcp_example():
-    # Luo MCP-asiakas Kafka-siirrolla
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Luo ja yhdistä Kafka-siirto
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Alusta MCP-istunto
-        await client.initialize()
-        
-        # Esimerkki työkalun suorittamisesta MCP:n kautta
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Siisti sulkeminen
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Suorita esimerkki
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar -toteutus
+`--check` suorittaa molemmat harjoitukset uudelleen ja vertaa uutta tallennetta tallennettuihin
+testitiedostoihin&#46; Se tulostaa `Checked 3 fixtures: a fresh capture of each lab matches.`
+Suorita komentosarja ilman valitsinta `--check` päivittääksesi testitiedostot harjoituksen muuttuessa&#46;
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) lukee vain tallennettuja testitiedostoja, joten se
+ei tarvitse verkkoyhteyttä&#46; Se päättyy tulokseen `Ran 19 tests` ja `OK`, ja jokainen testi on
+nimetty tarkistamansa väitteen mukaan, kuten
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Kukin ote on tiivistetty siten, että viestiä kohti on yksi rivi&#58;
 
-# Luo mukautettu MCP-siirto, joka käyttää Pulsaria
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Estämätön vastaanotto aikakatkaisulla
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Käsittele viesti
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Vahvista viesti
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Negatiivinen vahvistus, jos tapahtui virhe
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Käsittele aikakatkaisu tai muut poikkeukset
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` tarkoittaa asiakkaalta palvelimelle, `<-` palvelimelta asiakkaalle ja `XX` on palvelimen
+  viesti, jonka testirele pudotti&#46;
+- `#` rivit näyttävät, mitä asiakassovellus näki tai minkä vaiheen harjoitus suoritti&#46;
+- Otteista on jätetty pois `jsonrpc`, pyyntökohtainen `_meta` (protokollaversio,
+  asiakkaan tiedot ja ominaisuudet), välimuistivihjeet, TTL&#45;arvot, tehtävän aikaleimat,
+  `isError: false`, sisältö `type`sekä resurssin `uri` ja `mimeType` lukutuloksissa&#46; Niistä on jätetty pois myös
+  &#45; ja `server/discover` &#45;vaihdot&#46; Mukana ovat `tools/list`
+  ja tilaustunniste&#46; Testitiedostoissa `progressToken` ovat kaikki viestit, ja
+  tarkistaa jokaisen otteen rivin niitä vasten&#46; `test_readme_excerpts_come_from_the_fixtures`
+  Virhejälki&#58; kysy myöhemmin uudelleen
 
-# Määrittele esimerkkityökalu MCP:lle, joka käsittelee suoratoistotietoja
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Esimerkkikäsittely, joka hyödyntää MCP-kontekstia
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Pääsy keskustelukontekstiin MCP:ssä
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Palauta tulokset parannetulla kontekstilla
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Lähde&#58;
 
-# Esimerkki MCP-palvelimen toteutuksesta, joka käyttää Pulsar-siirtoa
-async def run_mcp_server_with_pulsar():
-    # Luo MCP-palvelin
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Rekisteröi työkalumme
-    server.register_tool(process_streaming_data)
-    
-    # Luo ja yhdistä Pulsar-siirto
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Käynnistä palvelin Pulsar-siirrolla
-        await server.run(transport)
-    finally:
-        await transport.close()
+tasks&#45;ask&#45;again&#45;later&#46;json [tallennettu lähteestä](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+Pythonin Tasks&#45;harjoitus [muistinsisäisen Streamable HTTP&#58;n kautta&#46; Jokainen](../mcp-tasks/solution/python/README.md)
+&#45; ja `->` &#45;pari muodostaa yhden POST&#45;pyynnön ja sen `<-` HTTP&#45;vastauksen&#46; Alice ja Bob ovat erillisiä asiakkaita, joilla on omat bearer&#45;tunnisteensa,
+joten kummankin pyynnön tunniste alkaa arvosta 1, ja
+korvaa satunnaisen tehtävätunnisteen; testitiedosto ei koskaan tallenna `server/discover`. `<taskId>`
+otsaketta&#46; `Authorization`
+Mitä tämä osoittaa
 
-# Suorita palvelin
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Parhaat käytännöt käyttöönotossa
+**tehtävätunniste ei ole tunnistetieto, eikä peruutuksen:** kuittaus tarkoita työn päättymistä&#46; Bobin pyyntö evätään, ja Alicen tehtävä
+pysyy tilassa
+, kunnes myöhempi kysely näyttää tilan `working` Kun kyseessä on `cancelled`.
 
-Kun toteutat MCP:tä reaaliaikaiseen suoratoistoon:
+vastaus, `tasks/get` kuvaa itse vastausta, `resultType: "complete"` ja
+kuvaa tehtävää&#46; Nämä säännöt ovat peräisin `status` Tasks&#45;määrityksestä
+[Tehtävän peruuttaminen](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Suunnittele vikasietoiseksi**:
-   - Toteuta asianmukainen virheenkäsittely
-   - Käytä dead-letter queueja virheellisille viesteille
-   - Suunnittele idempotentit prosessorit
+- [&#34;Palvelimen](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  ON **kuitattava pyyntö tyhjällä** tuloksella, jos se onnistuu&#46;&#34; Tehtävän havaittava tila
+  VOI "**pysyä tilassa** tai jossakin muussa `working` (ei&#45;päätetilassa
+  kuittauksen jälkeen&#46;&#34; &#34;Peruuttaminen on) yhteistyöhön perustuvaa&#46;
+  **Pyyntö ilmaisee aikeen, ja palvelin päättää,**: noudattaako se sitä ja milloin&#46;&#34;
+  Turvallisuusnäkökohdat
+- [&#34;Palvelinten](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  ON **tarkistettava todennus ja valtuutus jokaisessa** tehtävään liittyvässä pyynnössä sen varmistamiseksi, että asiakkaalla on oikeus
+  käyttää tehtävää&#46;&#34;
+  Tehtävän tilan kysely
+- [&#34;Asiakkaiden](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  TULISI **tallentaa tehtävätunnisteet pysyvään tallennustilaan, jotta tilan kyselyä voi** jatkaa kaatumisen tai uudelleenkäynnistyksen jälkeen&#46;&#34;
+  Jos kyseessä on &#34;virheellinen tai olematon
 
-2. **Optimoi suorituskyky**:
-   - Määritä sopivat puskurikoot
-   - Käytä erään käsittelyä tarvittaessa
-   - Ota käyttöön takaiskuvahtimekanismeja
+&#34;, määrityksen `taskId`protokollavirheissä
+[sanotaan&#58; &#34;Palvelinten](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+ON **palautettava tämä virhe tilanteessa** &#34;, eli `tasks/get`&#46; `-32602`Määrityksessä ei määritellä virhettä toisen kutsujan tehtävälle&#46; Saman
+palauttaminen on harjoituksen
+`-32602` käytäntö
+[, jotta kutsuja ei voi](../mcp-tasks/README.md#practice-in-this-lab)saada selville, onko jonkun muun tehtävä olemassa&#46; Määritys sallii asiakkaan myös lopettaa
+tilan kyselyn, kun se kutsuu toimintoa
+&#46; Jos tuloksella on sinulle merkitystä, jatka `tasks/cancel`tilan kyselyä&#58; työ voi yhä valmistua tilaan
+Virhejälki&#58; kerro, kun luettelo muuttuu `completed`.
 
-3. **Valvo ja havainnoi**:
-   - Seuraa suoratoiston käsittelymittareita
-   - Monitoroi kontekstin etenemistä
-   - Aseta hälytykset epätavallisista tilanteista
+### Lähde&#58;
 
-4. **Varmista suoratoistosi turvallisuus**:
-   - Toteuta salausta arkaluontoiselle datalle
-   - Käytä autentikointia ja valtuutusta
-   - Sovella asianmukaisia käyttöoikeusrajoituksia
+subscriptions&#45;catalog&#45;changes&#46;json
+[tallennettu lähteestä](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+tilausharjoitus [virallisen SDK&#58;n muistinsisäisten virtojen kautta, jotka kuljettavat samat viestit kuin](../../03-GettingStarted/19-subscriptions/README.md)
+stdio&#46;
+, ja `A`, `writer`ovat kolme asiakasyhteyttä samaan palvelimeen ja `B` yksi taulu&#46; Pyynnön tunnisteet ovat SDK&#58;n omia, eikä mitään ole peitetty&#46;
+Mitä tämä osoittaa
 
-
-### MCP IoT:ssa ja reunalaskennassa
-
-MCP parantaa IoT-suoratoistoa:
-
-- Säilyttämällä laitteen kontekstin käsittelyputken läpi
-- Mahdollistamalla tehokkaan reunalta pilveen -datavirran
-- Tukemalla reaaliaikaista analytiikkaa IoT-datavirroissa
-- Mahdollistamalla laite-laite -kommunikaation kontekstin kera
-
-Esimerkki: Älykaupungin anturiverkot
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**uusi kuunteluvirta saa uuden tunnisteen ja uuden:** kuittauksen, mutta ei väliin jäänyttä muutosta&#46; Asiakas saa tiedon
+muutoksesta vain lukemalla taulun uudelleen; sen versio vaihtui arvosta
+`Missed during disconnect` 0 arvoon 1&#46;
+Nämä säännöt ovat peräisin sivulta
+
+Subscriptions
+[&#58;](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+Kuittaus
+
+- [&#34;Palvelimen](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  ON **lähetettävä** tilauksen tunnisteen sisältävänä `notifications/subscriptions/acknowledged` ensimmäisenä viestinä kohdassa
+  Hallitseva sulkeminen `_meta` kuljetus, joka sulkeutuu ilman valmistumisvastausta, &#34;ilmaisee odottamattoman
+  `io.modelcontextprotocol/subscriptionId`".
+- [katkeamisen, jonka asiakas VOI käsitellä aiheena](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  yhdistää uudelleen&#46;&#34; stdio&#45;yhteydessä &#34;asiakkaan
+  ON **lähetettävä uudelleen** tilausten uudelleenmuodostamiseksi – palvelin ei säilytä tilaustietoja
+  yhteyksien katkeamisen yli&#46;&#34; **Uusi virta ei toimita väliin jäänyttä muutosta uudelleen, joten asiakas pääsee ajan tasalle lukemalla tiedot uudelleen** uuden kuittauksen jälkeen&#46; Harjoitus tilaa yhden resurssin päivitykset&#46; Käytössä ovat `subscriptions/listen` samat
+  , ja
+  suodattimet käyttävät samaa kuunteluvirtaa, kuittausta ja palautumista, mutta tässä jäljessä niitä ei testata&#46;
+
+Virhejälki&#58; kerro, miten tämän pyynnön käsittely etenee
+Lähde&#58;
+progress&#45;request&#45;status&#46;json `toolsListChanged`, `promptsListChanged`tallennettu tilausharjoituksen
+`resourcesListChanged` &#45; ja
+työkaluista
+
+### samoissa muistinsisäisissä virroissa&#46; Yhteydellä
+
+on jo avoin kuunteluvirta [&#46; Rele pudottaa kaksi vastausta&#58;](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+tulos `import_tasks` molempien edistymisilmoitusten jälkeen ja avaimella varustetun `add_task` vastauksen&#46; SDK&#58;n
+yhden sekunnin aikakatkaisu ilmoittaa sitten virheestä `C` Mitä tämä osoittaa
+`listen-1` edistyminen saavutti tason 2/2, mutta vastaus ei koskaan saapunut, joten `import_tasks` Tämä ominaisuus näyttää edistymisen arvossa 2/2, mutta vastaus ei koskaan saapunut, joten
+tämä pyyntö ei saanut vastausta&#46; `add_task`Mitä tämä osoittaa
+edistyminen saavutti 2/2, mutta vastaus ei koskaan saapunut, joten `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Rooli rahoitustransaktioissa ja korkean taajuuden kaupankäynnissä
+**Tuloksena on, että:** edistyminen saavutti tason 2/2, mutta vastaus ei koskaan saapunut, joten
+Edistyminen kertoi asiakkaalle, että työ oli käynnissä, ei sitä, miten se päättyi. Asiakas
+saa tietää tuonnin tuloksen lukemalla ja yrittää kirjoitusta uudelleen uutena pyyntönä
+(ID 4, ei 3) samalla toimintoavaimella, jota palvelin ei sovella
+kahdesti.
 
-MCP tarjoaa merkittäviä etuja rahoitusdatan suoratoistoon:
+Nämä säännöt ovat peräisin määrityksestä:
 
-- Erittäin pieni viive kaupankäyntipäätöksissä
-- Transaktioiden kontekstin ylläpito koko käsittelyn ajan
-- Monimutkaisen tapahtumankäsittelyn tuki kontekstitietoisuudella
-- Datan yhdenmukaisuuden varmistaminen hajautetuissa kaupankäyntijärjestelmissä
+- [Muutosloki, merkittävä muutos 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Pyyntökohtaiset ilmoitukset, kuten `notifications/progress` ja
+  `notifications/message` kulkevat edelleen niiden
+  pyyntöjen vastausvirrassa, joihin ne liittyvät, eivätkä `subscriptions/listen` virrassa".
+- [Muutosloki, merkittävä muutos 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Rikkinäinen vastausvirta kadottaa käynnissä olevan pyynnön; asiakkaiden **MUST**
+  lähettää se uudelleen uutena pyyntönä ja uudella pyyntötunnuksella".
+- [Edistyminen](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "Edistymisilmoitusten **MUST** lakata valmistumisen jälkeen".
+- [Peruutus](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio:ssa: "Asiakkaan **MUST** lähettää `notifications/cancelled`
+  ilmoitus, jossa viitataan pyyntötunnukseen." Streamable HTTP:ssä "SSE-vastausvirran sulkeminen
+  on peruutussignaali."
 
-### AI-ohjatun data-analytiikan tehostaminen
+Näissä muistissa olevissa virroissa, kuten stdio:ssa, kuuntelun päivitys ja edistyminen
+jakavat saman kanavan; `subscriptionId` ja `progressToken` pidä ne erillään. Streamable HTTP:ssä
+edistyminen kulkisi `tools/call` POST-pyynnön omassa SSE
+vastausvirrassa. `-32001` on Python SDK:n aikakatkaisukoodia, ei määrityksen virhe:
+muutosloki jättää `-32000` määriteltäväksi `-32019` toteutuksessa. Tämä
+`operation_key` perustelu on laboratorion tekninen käytäntö, ei protokollan
+ominaisuus; katso [luotettavuuden tukipalvelut](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP luo uusia mahdollisuuksia suoratoistoanalytiikkaan:
+## Yhdistä Kafka tai Pulsar työkalun taustajärjestelmäksi
 
-- Reaaliaikainen mallin koulutus ja päättely
-- Jatkuva oppiminen suoratoistodatasta
-- Kontekstitietoinen piirteiden poiminta
-- Monimalliset päättelyputket kontekstin säilyttämisellä
+Pidä tavallinen MCP-palvelin julkisena rajapintana ja käytä välittäjän
+kuluttajaa sisäisesti. Määritä Kafkassa aiheen/osioiden käyttöoikeudet,
+kuluttajaryhmän omistajuus, offsetien commitit ja kaksoiskappaleiden käsittely. Määritä Pulsarissa
+tilauksen tyyppi, kuittaukset, kielteiset kuittaukset ja
+uudelleenjakelukäytäntö. Älä anna mallin toimittaman aiheen tai tilauksen avulla ohittaa
+sallittujen arvojen luetteloa.
 
-## Tulevaisuuden trendit ja innovaatiot
+Rajaa sisäisten jonojen koko ja käytä vastapainetta rajattoman muistin käytön sijaan.
+Välitä määräajat ja peruutukset eteenpäin ja sulje kuluttajat elinkaaren
+siivouksen yhteydessä. Erota vastaanoton kuittaus onnistuneesta käsittelystä.
+Tallenna turvallinen tarkistuspiste vasta, kun sovelluksesi invariantti täyttyy.
+MCP tai välittäjä ei kumpikaan takaa automaattisesti sivuvaikutuksen täsmälleen kerran tapahtuvaa suorittamista.
 
-### MCP:n kehitys reaaliaikaympäristöissä
+IoT:ssä käytä tapahtuma-aikaa ja varaudu myöhässä saapuviin lukemiin. Taloudellisissa tai operatiivisissa
+päätöksissä älä rinnasta pientä viivettä oikeellisuuteen; määritä vanhentuneen datan ja
+epäjärjestyksessä saapuvien tapahtumien käsittelykäytännöt. Analytiikassa erota uudelleentoiston/täydennystyökuormat
+vuorovaikutteisista pyynnöistä ja suojaa yhteisiä kiintiöitä.
 
-Tulevaisuutta katsoen odotamme MCP:n kehittyvän seuraaviin asioihin:
+## Rajoitusten testaus ja todisteet
 
-- **Kvanttilaskennan integrointi**: Valmistautuminen kvanttipohjaisiin suoratoistojärjestelmiin
-- **Reunalähtöinen käsittely**: Enemmän kontekstitietoista käsittelyä reunalaitteissa
-- **Autonominen suoratoiston hallinta**: Itseoptimoituvat suoratoistoputket
-- **Yhteistoiminnallinen suoratoisto**: Hajautettu käsittely yksityisyys säilyttäen
+Korvaa synteettinen havaintojen tuottaja hallitsemallasi välittäjällä ja pidä
+työkalurajapinta rajattuna. Testaa kaksoiskappaleet ja epäjärjestyksessä saapuvat tapahtumat, kuluttajan
+vikaantuminen, vanhentunut kursori, peruutus ja täysi sisäinen jono. Mittaa
+tapahtuman ikää päästä päähän sekä pyyntöjen viivettä.
 
-### Mahdolliset teknologian edistysaskeleet
+Paikallinen esimerkki testaa MCP-rajaa; se ei osoita toimivaa
+Kafka- tai/Pulsar-yhteyttä, kestävää uudelleentoistoa, pilvikäyttöönottoa, läpimenoa tai
+täydellistä tapahtumankäsittelyalustaa. Testaa nämä käyttöönotetuilla välittäjillä.
 
-Nousevat teknologiat, jotka muokkaavat MCP:n suoratoiston tulevaisuutta:
+Virhejäljitykset käyttävät muistissa olevia siirtoja ja valeaikakelloa. Ne eivät kuvaa
+todellista verkkokatkoa, Streamable HTTP -vastausvirran katkeamista kesken
+edistymisen tai C# Tasks-laboratoriota.
 
-1. **AI-optimoidut suoratoistoprotokollat**: Räätälöidyt protokollat erityisesti AI-kuormituksille
-2. **Neuromorfisen laskennan integrointi**: Aivoista inspiroitunut laskenta suoratoistojenkäsittelyyn
-3. **Palvelimeton suoratoisto**: Tapahtumapohjainen, skaalautuva suoratoisto ilman infrastruktuurin hallintaa
-4. **Hajautetut kontekstivarastot**: Globaalisti hajautettu mutta erittäin yhdenmukainen kontekstinhallinta
+## Tarkistus ja yhteenveto
 
-## Käytännön harjoitukset
+Onko yhden työkalukutsun edistymisvirta välittäjän pysyvä tilaus?
+Ei. Se kuuluu kyseiseen pyyntöön; pysyvä uudelleentoisto ja tarkistuspisteet ovat erillisiä
+sovelluksen ja välittäjän huolenaiheita. Paikallinen esimerkki käsittelee rajatun
+synteettisen erän, ei reaaliaikaisia tapahtumia.
 
-### Harjoitus 1: Perus MCP-suoratoistoputken pystytys
+Palvelin kuittasi `tasks/cancel`pyyntösi. Onko työ pysähtynyt? Ei
+välttämättä. Peruutus on yhteistyöhön perustuvaa, joten jatka kyselyä, jos tuloksella
+on merkitystä. Ja jos kuunteluvirtasi katkeaa, kuuntele uudelleen ja lue tiedot uudelleen: uusi
+virta ei toista sitä, mitä et saanut.
 
-Tässä harjoituksessa opit:
-- Määrittämään perustason MCP-suoratoistoympäristön
-- Toteuttamaan kontekstit käsittelijät suoratoistokäsittelyssä
-- Testaamaan ja validoimaan kontekstin säilymisen
+## Seuraavaksi
 
-### Harjoitus 2: Reaaliaikaisen analytiikkapaneelin rakentaminen
-
-Luo kokonainen sovellus, joka:
-- Ottaa vastaan suoratoistodataa MCP:n avulla
-- Käsittelee virtaa konteksti säilyttäen
-- Visualisoi tulokset reaaliajassa
-
-### Harjoitus 3: Monimutkaisen tapahtumankäsittelyn toteutus MCP:llä
-
-Edistynyt harjoitus käsittää:
-- Mallien tunnistamisen virroissa
-- Kontekstuaalisen korrelaation monien virtojen välillä
-- Monimutkaisten tapahtumien generoinnin säilyttäen konteksti
-
-## Lisäresurssit
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Virallinen MCP-spesifikaatio ja dokumentaatio
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Opiskele Kafkaa suoratoiston käsittelyyn
-- [Apache Pulsar](https://pulsar.apache.org/) - Yhtenäinen viestintä- ja suoratoistoalusta
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Kattava kirja suoratoistoarkkitehtuureista
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Hallittu tapahtumasuoratoistopalvelu
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - Koneoppimismallien seuranta ja käyttöönotto
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Reaaliaikaisen laskennan kehys
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Koneoppimiskirjasto Apache Flinkille
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - Sovellusten rakentaminen LLM:illä
-
-
-## Oppimisen tulokset
-
-Tämän moduulin suorittamalla osaat:
-
-- Ymmärtää reaaliaikaisen datavirtaamisen perusteet ja haasteet
-- Selittää, miten Mallin kontekstiprotokolla (MCP) parantaa reaaliaikaista datavirtausta
-- Toteuttaa MCP-pohjaisia suoratoistoratkaisuja suosituilla kehyksillä kuten Kafka ja Pulsar
-- Suunnitella ja ottaa käyttöön vikasietoisia, korkeasuorituskykyisiä suoratoistoarkkitehtuureja MCP:llä
-- Soveltaa MCP-konsepteja IoT:n, finanssikaupan ja AI-pohjaisten analytiikoiden käyttötapauksiin
-- Arvioida MCP-pohjaisen suoratoistoteknologian nousevia trendejä ja tulevia innovaatioita
-
-## Mitä seuraavaksi
-
-- [5.11 Reaaliaikahaku](../mcp-realtimesearch/README.md)
+**Edellinen:** [verkkohaku](../web-search-mcp/README.md) ·
+**Seuraava:** [reaaliaikainen verkkohaku](../mcp-realtimesearch/README.md).
 
 ---
 

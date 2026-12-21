@@ -1,147 +1,186 @@
-# MCP OAuth2 Demo
+# คำทักทาย MCP ที่ป้องกันด้วย OAuth
 
-## บทนำ
+บทเรียนนี้กำหนดเป้าหมายที่ [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ใช้ Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+และ MCP Java SDK 2.2.0 ดูเวอร์ชัน Spring Boot ได้ใน [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
 
-OAuth2 คือโปรโตคอลมาตรฐานอุตสาหกรรมสำหรับการอนุญาตการเข้าถึง ช่วยให้การเข้าถึงทรัพยากรเป็นไปอย่างปลอดภัยโดยไม่ต้องแชร์ข้อมูลรับรอง ในการใช้งาน MCP (Model Context Protocol) OAuth2 ให้วิธีที่มั่นคงในการยืนยันตัวตนและอนุญาตให้ไคลเอนต์ (เช่น ตัวแทน AI) เข้าถึงเซิร์ฟเวอร์ MCP และเครื่องมือต่างๆ
+**ขั้นที่ 3 · ระดับกลาง · เวลาประมาณ 60–120 นาที**, ไม่รวมการตั้งค่า
+การดาวน์โหลด และการจัดเตรียมระบบคลาวด์ โปรดทำ [โมดูลความปลอดภัย 02](../../02-Security/README.md)
+และ [การยืนยันตัวตนอย่างง่าย](../../03-GettingStarted/11-simple-auth/README.md).
 
-บทเรียนนี้แสดงให้เห็นถึงวิธีการใช้งานการยืนยันตัวตน OAuth2 สำหรับเซิร์ฟเวอร์ MCP ด้วย Spring Boot ซึ่งเป็นรูปแบบที่ใช้กันทั่วไปสำหรับการนำไปใช้งานในองค์กรและการผลิต
+OAuth ช่วยให้ไคลเอ็นต์รับโทเค็นเพื่อการเข้าถึงทรัพยากรที่มีการป้องกันได้ ในที่นี้
+ทรัพยากรคือปลายทาง MCP และกลุ่มเป้าหมายของโทเค็นจะระบุ
+ปลายทางดังกล่าว ตัวอย่างนี้ใช้การให้สิทธิ์แบบข้อมูลรับรองไคลเอ็นต์ สำหรับโปรแกรมที่ทำงาน
+ในนามของตนเอง ไม่ได้สาธิตการลงชื่อเข้าใช้ของผู้ใช้
+โทเค็นเพื่อการเข้าถึงคือ JSON Web Token (JWT): ชุดการอ้างสิทธิ์ที่ลงนามแล้ว ซึ่งรวมถึง
+ผู้ออกโทเค็น กลุ่มเป้าหมายที่กำหนดไว้ และสิทธิ์ต่าง ๆ ขอบเขตจะระบุสิทธิ์
+ที่ไคลเอ็นต์ร้องขอ
 
-## วัตถุประสงค์ในการเรียนรู้
+ส่วน **ผู้ออกโทเค็น** คือเซิร์ฟเวอร์การให้สิทธิ์ที่ออกโทเค็น ส่วน
+**โทเค็นแบบ Bearer** คือโทเค็นที่ไคลเอ็นต์ส่งมาเพื่อเข้าถึงทรัพยากรที่กำหนดไว้
+ดังนั้นโปรดเก็บไว้เป็นความลับ ข้อมูลเมตาของทรัพยากรที่มีการป้องกันจะแจ้งให้ไคลเอ็นต์ทราบว่าทรัพยากรใดได้รับการป้องกัน และจะหาเซิร์ฟเวอร์การให้สิทธิ์ได้จากที่ใด
+ที่ใช้
 
-เมื่อจบบทเรียนนี้ คุณจะสามารถ:
-- เข้าใจว่าการทำงานร่วมกันระหว่าง OAuth2 กับเซิร์ฟเวอร์ MCP เป็นอย่างไร
-- สร้าง Spring Authorization Server สำหรับการออกโทเค็น
-- ปกป้องจุดเข้าใช้งาน MCP ด้วยการยืนยันตัวตนด้วย JWT
-- กำหนดค่า client credentials flow สำหรับการสื่อสารระหว่างเครื่องจักรกับเครื่องจักร
+> [!WARNING]
+> นี่คือตัวอย่างการเรียนรู้แบบเครื่องต่อเครื่องบนเครื่องเฉพาะที่ ไม่ใช่ผู้ให้บริการข้อมูลประจำตัวสำหรับใช้งานจริง
+> ไคลเอ็นต์และโทเค็นจัดเก็บไว้ในหน่วยความจำ และคีย์สำหรับลงนามจะเปลี่ยน
+> เมื่อเริ่มต้นระบบ ห้ามนำข้อมูลลับของไคลเอ็นต์ที่ใช้ร่วมกันหรือเก็บไว้ในซอร์สโค้ดไปใช้งานจริง
 
-## สิ่งที่ต้องมีพื้นฐาน
+## สิ่งที่คุณจะได้เรียนรู้
 
-- ความเข้าใจพื้นฐานใน Java และ Spring Boot
-- ความคุ้นเคยกับแนวคิด MCP จากโมดูลก่อนหน้า
-- ติดตั้ง Maven หรือ Gradle แล้ว
+- ออกโทเค็นเพื่อการเข้าถึงด้วยการให้สิทธิ์แบบข้อมูลรับรองไคลเอ็นต์ของ OAuth
+- ค้นหาข้อมูลเมตาของทรัพยากรที่มีการป้องกันโดยใช้ RFC 9728
+- ร้องขอโทเค็นสำหรับทรัพยากร MCP โดยใช้ `resource` พารามิเตอร์ของ RFC 8707
+- ตรวจสอบผู้ออกโทเค็น กลุ่มเป้าหมาย และ `mcp.access` ขอบเขตในคำขอ MCP
+- เรียกใช้เครื่องมือ MCP จริงโดยใช้ SDK อย่างเป็นทางการและการยืนยันตัวตนแบบ Bearer
 
----
+เครื่องมือ `hello` MCP พร้อมใช้งานที่ `/mcp`โดยไม่มีเซสชันหรือการจับมือเมื่อเริ่มต้นระบบ
+SDK จะใส่ข้อมูลเมตาและส่วนหัว HTTP สำหรับแต่ละคำขอ
 
-## ภาพรวมโปรเจกต์
+## การตั้งค่า
 
-โปรเจกต์นี้เป็น **แอปพลิเคชัน Spring Boot ขั้นพื้นฐาน** ที่ทำหน้าที่ทั้ง:
+เปิด PowerShell ใน `05-AdvancedTopics\mcp-oauth2-demo`กำหนดค่า
+`OAUTH_CLIENT_SECRET` ให้เป็นค่าที่ไม่ซ้ำกันในเครื่อง โดยเก็บให้พ้นจากไฟล์ซอร์ส
+และประวัติเชลล์ ป้อนค่าเมื่อได้รับข้อความแจ้ง:
 
-* **Spring Authorization Server** (ออก access token แบบ JWT ผ่าน `client_credentials` flow) และ  
-* **Resource Server** (ปกป้องจุดเข้าใช้งาน `/hello` ของตัวเอง)
-
-โครงสร้างนี้เหมือนกับที่แสดงใน [บล็อกโพสต์ Spring (2 เม.ย. 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2)
-
----
-
-## เริ่มต้นอย่างรวดเร็ว (แบบ local)
-
-```bash
-# สร้างและรัน
-./mvnw spring-boot:run
-
-# รับโทเค็น
-curl -u mcp-client:secret -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# เรียกใช้งานจุดสิ้นสุดที่ได้รับการป้องกัน
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
+```powershell
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
 ```
 
----
+`.env.example` แสดงการตั้งค่าต่าง ๆ;
+Spring Boot จะไม่โหลด `.env` ไฟล์โดยอัตโนมัติ
 
-## การทดสอบการกำหนดค่า OAuth2
-
-คุณสามารถทดสอบการตั้งค่าความปลอดภัย OAuth2 ด้วยขั้นตอนดังนี้:
-
-### 1. ตรวจสอบว่าเซิร์ฟเวอร์ทำงานและถูกป้องกันเรียบร้อยแล้ว
-
-```bash
-# สิ่งนี้ควรส่งกลับ 401 Unauthorized เพื่อยืนยันว่า OAuth2 security ทำงานอยู่
-curl -v http://localhost:8081/
+```powershell
+mvn clean verify
 ```
 
-### 2. รับ access token โดยใช้ client credentials
+การทดสอบจะกำหนดข้อมูลลับเฉพาะเครื่องแบบชั่วคราว เริ่มพอร์ตเฉพาะเครื่องแบบสุ่ม รับ
+โทเค็น และใช้ SDK อย่างเป็นทางการเพื่อค้นหาและเรียกใช้เครื่องมือคำทักทาย
+ไม่มีการใช้ข้อมูลรับรอง Azure หรือผู้ให้บริการการให้สิทธิ์ภายนอก
+การบิลด์ควรจบด้วย `BUILD SUCCESS`หากไม่พบ Maven หรือ Java
+ให้ติดตั้งเวอร์ชันที่ระบุไว้ด้านบนแล้วเปิดเทอร์มินัลใหม่ หากบิลด์ล้มเหลว
+ให้อ่านข้อผิดพลาดแรกของ Maven แทนการเรียกใช้คำสั่งเซิร์ฟเวอร์ต่อ
 
-```bash
-# ดึงและแยกข้อมูลคำตอบโทเค็นเต็มรูปแบบ
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Authorization: Basic bWNwLWNsaWVudDpzZWNyZXQ=" \
-  -d "grant_type=client_credentials&scope=mcp.access"
+## เรียกใช้ในเครื่อง
 
-# หรือแยกเฉพาะโทเค็น (ต้องใช้ jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -H "Authorization: Basic bWNwLWNsaWVudDpzZWNyZXQ=" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
+จากไดเรกทอรีนี้ โดยกำหนด `OAUTH_CLIENT_SECRET` ไว้แล้ว:
+
+```powershell
+mvn spring-boot:run
 ```
 
-หมายเหตุ: ส่วน header Basic Authentication (`bWNwLWNsaWVudDpzZWNyZXQ=`) คือการเข้ารหัส Base64 ของ `mcp-client:secret`
+บริการจะผูกกับ `127.0.0.1:8081`การขนส่ง MCP อนุญาตเฉพาะส่วนหัว Host และ Origin ของ loopback
+หากไม่มีโทเค็นแบบ Bearer จะได้รับ 401 พร้อมคำท้าทาย
+`WWW-Authenticate` ที่ลิงก์ไปยังข้อมูลเมตาของทรัพยากรที่มีการป้องกัน:
 
-### 3. เข้าถึงจุดเข้าใช้งานที่ถูกป้องกันโดยใช้โทเค็น
-
-```bash
-# ใช้โทเค็นที่บันทึกไว้
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# หรือโดยตรงด้วยค่าของโทเค็น
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-หากได้รับการตอบสนองที่สำเร็จพร้อมข้อความ "Hello from MCP OAuth2 Demo!" หมายความว่าการตั้งค่า OAuth2 ทำงานอย่างถูกต้อง
+ในเทอร์มินัล PowerShell อีกหน้าต่างหนึ่ง ให้กำหนดค่าเฉพาะเครื่องเดียวกัน `OAUTH_CLIENT_SECRET`,
+จากนั้นร้องขอโทเค็นโดยไม่เขียนลงในไฟล์:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## การสร้างคอนเทนเนอร์
+เซิร์ฟเวอร์การให้สิทธิ์จะปฏิเสธตัวบ่งชี้ทรัพยากรที่ไม่มีอยู่หรือแตกต่างกัน
+เซิร์ฟเวอร์ทรัพยากรจะยอมรับเฉพาะ JWT ที่ลงนามด้วยคีย์ของเดโมนี้ ซึ่งมี
+ผู้ออกโทเค็นที่กำหนดค่าไว้ ทรัพยากร MCP เป็นกลุ่มเป้าหมาย และขอบเขตที่จำเป็น
 
-```bash
+`OAuthMcpProtocolTest.java` แสดงวิธีแนบโทเค็นไปกับคำขอทุกครั้งของ
+SDK อย่างเป็นทางการ:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+เรียกใช้ `client.discover()`, `client.tools().list()`แล้วตามด้วย
+`client.tool("hello").arguments(Map.of()).call()`คำทักทายคือ
+`Hello from MCP OAuth2 Demo!`; ผลลัพธ์ของเครื่องมือมีค่าเป็น `resultType: "complete"`.
+ไม่มีทรัพยากรและพรอมป์ต์
+
+เมื่อใช้ `$token`ในหน่วยความจำเดียวกัน ให้ตรวจสอบคำทักทายผ่าน Inspector:
+ขั้นตอนเสริมนี้ต้องใช้ Node.js **26.14.0** และการเข้าถึงเครือข่ายเพื่อดาวน์โหลด
+แพ็กเกจ Inspector ที่ระบุ
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+ระบุยุคของโปรโตคอลอย่างชัดเจน และอย่าเก็บโทเค็นไว้ในไฟล์หรือในระบบควบคุม
+ซอร์สโค้ด `--stored-auth-only` ป้องกันการลงชื่อเข้าใช้แบบโต้ตอบที่ไม่คาดคิด คำสั่งนี้
+ส่งโทเค็นแบบ Bearer โดยตรง แทนการใช้ OAuth ผ่านเบราว์เซอร์
+คาดว่าจะได้ `Hello from MCP OAuth2 Demo!` ในผลลัพธ์ของเครื่องมือที่ทำงานเสร็จแล้ว หากได้รับ
+401 ให้ตรวจสอบว่าเซิร์ฟเวอร์กำลังทำงานอยู่ เทอร์มินัลทั้งสองใช้ข้อมูลลับเดียวกัน
+และร้องขอโทเค็นสำหรับ `http://127.0.0.1:8081/mcp`หยุดเซิร์ฟเวอร์
+ด้วย Ctrl+C เมื่อเสร็จแล้ว
+
+## ตรวจสอบความเข้าใจ
+
+เหตุใดโทเค็นเพื่อการเข้าถึงสำหรับ API อื่นจึงใช้ที่นี่ไม่ได้ เซิร์ฟเวอร์
+ตรวจสอบกลุ่มเป้าหมายของโทเค็นเทียบกับทรัพยากร MCP ของตน ตัวอย่างในเครื่องนี้
+ตรวจสอบขอบเขตดังกล่าว แต่ไม่ได้สร้างบริการข้อมูลประจำตัวสำหรับใช้งานจริง
+
+## คอนเทนเนอร์
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run -p 8081:8081 mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
----
+คอนเทนเนอร์ใช้ Java 25 พอร์ตโฮสต์ที่เผยแพร่จะจำกัดให้ใช้ได้เฉพาะ loopback
+การทำงานในคอนเทนเนอร์แยกจากการทดสอบ Maven ให้เรียกใช้ในเทอร์มินัล
+ที่ยังคงกำหนด `OAUTH_CLIENT_SECRET` ไว้ แล้วหยุดด้วย Ctrl+C
 
-## การนำไปใช้งานบน **Azure Container Apps**
+หลังจากฝึกทำในเครื่องหรือในคอนเทนเนอร์ซึ่งเป็นขั้นตอนเสริมแล้ว ให้ล้างตัวแปรและ
+การตั้งค่าสภาพแวดล้อมในเทอร์มินัล PowerShell ทุกหน้าต่าง:
 
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-FQDN ของ ingress จะกลายเป็น **issuer** ของคุณ (`https://<fqdn>`)  
-Azure จะจัดเตรียมใบรับรอง TLS ที่เชื่อถือได้ให้อัตโนมัติสำหรับ `*.azurecontainerapps.io`
+## การใช้งานจริงและการลงชื่อเข้าใช้แบบโต้ตอบ
 
----
+ใช้เซิร์ฟเวอร์การให้สิทธิ์ OAuth 2.1 ภายนอกสำหรับไคลเอ็นต์แบบโต้ตอบ โดยใช้
+รหัสการให้สิทธิ์ร่วมกับ PKCE การตรวจสอบผู้ออกโทเค็น คีย์แบบถาวร โทเค็นที่มีอายุสั้น
+และผูกกับทรัพยากร และข้อมูลรับรองที่มีการจัดการ ข้อมูลรับรองไคลเอ็นต์ของตัวอย่างนี้
+ไม่ได้ใช้ลงชื่อเข้าใช้ผ่านเบราว์เซอร์ และไม่ได้ใช้ PKCE, CIMD หรือ DCR
+การลงทะเบียนไคลเอ็นต์แบบไดนามิก (DCR) ใช้ลงทะเบียนไคลเอ็นต์กับเซิร์ฟเวอร์การให้สิทธิ์
+เดโมนี้ไม่ได้ส่งต่อโทเค็นของผู้ให้บริการโมเดลไปยังเซิร์ฟเวอร์ MCP
+PKCE ผูกรหัสการให้สิทธิ์กับไคลเอ็นต์ที่ร้องขอรหัสดังกล่าว วิธี S256
+สร้าง challenge โดยใช้ฟังก์ชันแฮช SHA-256 ส่วน CIMD
+(เอกสารข้อมูลเมตาของ ID ไคลเอ็นต์) อธิบายไคลเอ็นต์ผ่านข้อมูลเมตาที่เผยแพร่
+บทเรียน [Entra](../mcp-security-entra/README.md) อธิบายขั้นตอนแบบโต้ตอบ
+อย่างละเอียดเพิ่มเติม
 
-## การเชื่อมต่อเข้ากับ **Azure API Management**
+หากเปลี่ยนที่อยู่ในเครื่อง ให้กำหนดค่า `DEMO_OAUTH_ISSUER` และ
+`DEMO_OAUTH_RESOURCE` ให้สอดคล้องกับคำขอโทเค็นและข้อมูลเมตา พร้อม
+ตรวจสอบรายการอนุญาต HTTP อย่าเปิดเผยเซิร์ฟเวอร์การให้สิทธิ์ที่ทำงานภายในโพรเซสนี้
+ในฐานะบริการสำหรับใช้งานจริง ขั้นตอน Entra ID จริง ผู้ให้บริการภายนอก การปรับใช้ Azure
+และคอนเทนเนอร์ยังคงเป็นการตรวจสอบความถูกต้องแยกต่างหาก ซึ่งต้องใช้ข้อมูลรับรอง
 
-เพิ่มนโยบาย inbound นี้ให้กับ API ของคุณ:
-
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
-
-APIM จะดึง JWKS และตรวจสอบความถูกต้องของทุกคำขอ
-
----
+ดู [ข้อกำหนดการให้สิทธิ์ฉบับปัจจุบัน](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
 ## ขั้นตอนถัดไป
 
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+**ก่อนหน้า:** [การยืนยันตัวตนอย่างง่าย](../../03-GettingStarted/11-simple-auth/README.md) ·
+**ถัดไป:** [Microsoft Entra ID และการให้สิทธิ์ MCP](../mcp-security-entra/README.md).
+การออกแบบ [การปรับใช้ Azure](./apimoauth.md) เป็นการทบทวนขั้นสูงเพิ่มเติมซึ่งเป็นทางเลือก
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**คำปฏิเสธความรับผิดชอบ**:
-เอกสารฉบับนี้ได้ถูกแปลโดยใช้บริการแปลภาษาอัตโนมัติ [Co-op Translator](https://github.com/Azure/co-op-translator) แม้เราจะพยายามให้ความถูกต้องสูงสุด โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความคลาดเคลื่อน เอกสารต้นฉบับในภาษาต้นทางถือเป็นแหล่งข้อมูลที่เป็นทางการ สำหรับข้อมูลที่มีความสำคัญ แนะนำให้ใช้บริการแปลโดยผู้เชี่ยวชาญด้านมนุษย์ เราจะไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความผิดที่เกิดขึ้นจากการใช้การแปลฉบับนี้
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

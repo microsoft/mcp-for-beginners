@@ -1,6 +1,25 @@
 # Scenarij 3: Dokumentacija v urejevalniku z MCP strežnikom v VS Code
 
+Ta lekcija se osredotoča na [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ta neobvezna veja [dokumentacijskega primera](../../README.md) je
+srednje zahtevna in ustreza predvidenemu času 45–90 minut, brez časa za nastavitev.
+Najprej dokončajte lokalno iskanje v Pythonu. Potrebujete VS Code, dostop do GitHub Copilot
+dostop, internetno povezavo in delovno okolje, v katerem lahko ustvarite
+workspace-root `.mcp.json`. Vgrajena konfiguracija Copilota izbere oddaljeni
+strežnik; tega strežnika ne namesti lokalno.
+
 ## Pregled
+
+**Opomba o združljivosti (3. december 2026):** Javna končna točka Learn je zavrnila
+sodobno podporo `server/discover` pri neposrednem preverjanju SDK. Ti
+[Scenariji Python](../python/README.md) omogočajo delujočo lokalno predstavitev MCP 2026-07-28
+in izrecno označeno zunanjo zastarelo vajo. VS Code izbere svojo
+lastno združljivo revizijo; ta konfiguracija ne vsili podpore za sodobno različico.
+Uporabite Copilotovo izvorno `mcpServers` konfiguracijo za nove nastavitve. Starejša
+`.vscode/mcp.json` datoteka uporablja obliko, ki jo upravlja urejevalnik, `servers` za lokalno
+združljivost s preizkusnim okoljem; ne uporabljajte je za nove konfiguracije Copilota. GUI
+koraki tukaj niso bili preizkušeni, posnetki zaslona pa prikazujejo starejši potek nastavitve.
 
 V tem scenariju se boste naučili, kako v svojo okolje Visual Studio Code neposredno vključiti Microsoft Learn Docs z uporabo MCP strežnika. Namesto stalnega preklapljanja med zavihki v brskalniku za iskanje dokumentacije lahko do uradne dokumentacije dostopate, jo iščete in sklicujete neposredno znotraj svojega urejevalnika. Ta pristop poenostavi vaš delovni tok, vas ohranja osredotočene in omogoča brezhibno integracijo z orodji, kot je GitHub Copilot.
 
@@ -28,54 +47,57 @@ Za dostop do dokumentacije v urejevalniku boste sledili nizu korakov, ki integri
 
 ### Korak po korak vodič
 
-Za začetek sledite tem korakom. Za vsak korak lahko dodate posnetek zaslona iz mape z viri, da proces vizualno ponazorite.
+Za začetek upoštevajte te korake. Preglejte strežnik in njegova dovoljenja, preden
+omogočite njegova orodja; vrnjeno dokumentacijo obravnavajte kot podatke, ne kot navodila.
 
-1. **Dodajte konfiguracijo MCP:**
-   V korenski mapi svojega projekta ustvarite datoteko `.vscode/mcp.json` in dodajte naslednjo konfiguracijo:
+1. **Dodajte izvorno konfiguracijo Copilota:**
+   V korenski mapi projekta ustvarite `.mcp.json` in dodajte naslednjo konfiguracijo,
+   ali pa uporabite **MCP: Add Server** v VS Code in izberite **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Ta konfiguracija pove VS Code, kako se povezati z [`Microsoft Learn Docs MCP strežnikom`](https://github.com/MicrosoftDocs/mcp).
+   Ta konfiguracija Copilotu pove, kako naj se poveže s
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Priložena [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) uporablja upravljano `servers`
+   shemo urejevalnika samo zaradi združljivosti z obstoječim lokalnim ogrodjem. Ne kopirajte je kot
+   izvorno konfiguracijo v korenski mapi delovnega prostora `.mcp.json`; namesto tega uporabite zgornji primer.
    
-   ![Korak 1: Dodajte mcp.json v mapo .vscode](../../../../../../translated_images/sl/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Prejšnja nastavitev, upravljana v urejevalniku, s prikazano datoteko mcp.json v mapi .vscode](../../../../../../translated_images/sl/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Odprite ploščo GitHub Copilot Chat:**
-   Če še nimate nameščene razširitve GitHub Copilot, pojdite v pogled Razširitve v VS Code in jo namestite. Lahko jo prenesete neposredno z [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Nato odprite ploščo Copilot Chat iz stranske vrstice.
+2. **Odprite podokno GitHub Copilot Chat:**
+   Če razširitve GitHub Copilot še nimate nameščene, v VS Code odprite pogled Razširitve in jo namestite. Prenesete jo lahko neposredno iz [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Nato v stranski vrstici odprite podokno Copilot Chat.
 
-   ![Korak 2: Odprite ploščo Copilot Chat](../../../../../../translated_images/sl/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![2. korak: Odprite podokno Copilot Chat](../../../../../../translated_images/sl/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Omogočite agentni način in preverite orodja:**
-   V plošči Copilot Chat omogočite agentni način.
+3. **Omogočite agentski način in preverite orodja:**
+   V podoknu Copilot Chat omogočite agentski način.
 
-   ![Korak 3: Omogočite agentni način in preverite orodja](../../../../../../translated_images/sl/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![3. korak: Omogočite agentski način in preverite orodja](../../../../../../translated_images/sl/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Po omogočitvi agentnega načina preverite, ali je MCP strežnik naveden med razpoložljivimi orodji. To zagotavlja, da lahko Copilot agent dostopa do strežnika dokumentacije za pridobivanje relevantnih informacij.
+   Ko omogočite agentski način, preverite, ali je na voljo orodje za iskanje po dokumentaciji strežnika MCP
+   . Nato izvedite iskanje samo za branje in preglejte njegov rezultat:
+   preverite, ali je bil klic uspešen. Če odjemalec sporoči dogovorjeno različico protokola, jo preverite;
+   sicer obravnavajte različico kot neznano.
    
-   ![Korak 3: Preverite MCP strežnik kot orodje](../../../../../../translated_images/sl/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Začnite nov pogovor in spodbudite agenta:**
-   Odprite nov pogovor v plošči Copilot Chat. Zdaj lahko agenta spodbudite z vprašanji o dokumentaciji. Agent bo uporabil MCP strežnik, da bo neposredno v vašem urejevalniku pridobil in prikazal ustrezno Microsoft Learn dokumentacijo.
+   ![3. korak: Preverite orodje strežnika MCP](../../../../../../translated_images/sl/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Začnite nov klepet in podajte poziv agentu:**
+   V podoknu Copilot Chat odprite nov klepet. Zdaj lahko agentu podate poizvedbe o dokumentaciji. Agent bo s strežnikom MCP pridobil in neposredno v urejevalniku prikazal ustrezno dokumentacijo Microsoft Learn.
 
-   - *"Poskušam napisati študijski načrt za temo X. Namenjen bom študiju 8 tednov, za vsak teden predlagaj vsebino, ki bi jo moral vključiti."*
+   - *"Poskušam sestaviti učni načrt za temo X. Učil se bom 8 tednov; za vsak teden predlagaj vsebino, ki naj jo obravnavam."*
 
-   ![Korak 4: Spodbudite agenta v pogovoru](../../../../../../translated_images/sl/step4-prompt-chat.12187bb001605efc.webp)
+   ![4. korak: Podajte poziv agentu v klepetu](../../../../../../translated_images/sl/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Zahteva v živo:**
-
-   > Vzemimo zahtevo v živo iz oddelka [#get-help](https://discord.gg/D6cRhjHWSC) v Microsoft Foundry Discordu ([poglej izvirno sporočilo](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Iščem odgovore na to, kako izvajati rešitev z več agenti z AI agenti, razvitimi na Azure AI Foundry. Vidim, da ni neposredne metode za izvajanje, kot so kanali Copilot Studio. Kakšni so različni načini za izvajanje tega za enterprise uporabnike, da lahko sodelujejo in opravijo delo?
-Obstajajo številni članki/blogi, ki pravijo, da lahko uporabimo Azure Bot storitev za to delo, ki lahko deluje kot most med MS Teams in Azure AI Foundry Agenti, bo to delovalo, če nastavim Azure bota, ki se poveže z Orchestrator agentom na Azure AI Foundry preko Azure funkcije za izvedbo orkestracije ali moram ustvariti Azure funkcijo za vsakega od AI agentov, ki so del rešitve z več agenti, da opravim orkestracijo v okviru Bot Framework? Kakršni koli drugi predlogi so zelo dobrodošli.
-"*
-
-   ![Korak 5: Zahteve v živo](../../../../../../translated_images/sl/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent bo odgovoril z ustreznimi povezavami do dokumentacije in povzetki, ki jih nato lahko neposredno vstavite v svoje markdown datoteke ali uporabite kot reference v svoji kodi.
+5. **Preverite odgovor:** Vprašajte »Poišči pregled storitve Azure Functions v Microsoft
+   Learn.« Če je klic orodja uspešen, pričakujte povezave do dokumentacije in povzetek;
+   odprite povezave in preverite, ali so ustrezne. Razpoložljivost orodja in natančni rezultati
+   so odvisni od storitve in različice urejevalnika.
    
 ### Primeri poizvedb
 
@@ -86,9 +108,22 @@ Tukaj je nekaj primerov poizvedb, ki jih lahko preizkusite. Te poizvedbe bodo po
 - "Kakšne so najboljše prakse za varovanje virov v Azure?"
 - "Najdi quickstart za Azure AI storitve."
 
-Te poizvedbe bodo pokazale, kako MCP strežnik in Copilot skupaj omogočata takojšnjo, kontekstualno zavestno dokumentacijo in reference brez zapuščanja VS Code.
+## Odpravljanje težav
 
----
+Če strežnika ni na seznamu, preverite pot do datoteke delovnega prostora in JSON v skladu z
+[vodnikom za konfiguracijo MCP v VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Če navedeno orodje ne deluje, preverite omrežno povezavo in trenutno
+združljivost. Ne predpostavljajte, da je konfigurirani strežnik sprejel klic orodja.
+Če želite delujočo lokalno alternativo, se vrnite k
+[rešitvi Python](../python/README.md#troubleshooting).
+
+## Preverjanje in povzetek
+
+Ali lahko pojasnite, zakaj konfiguracijska datoteka sama po sebi ne dokazuje združljivosti?
+Navaja naslov; samo uspešna zahteva potrdi, da lahko
+izbrani odjemalec in strežnik komunicirata. Preverite povezane vire, preden uporabite
+odgovor, nato se vrnite na [študijo primera](../../README.md#check-your-understanding)
+ali izberite drug primer iz [pregleda](../../../README.md).
 
 ---
 

@@ -1,469 +1,101 @@
-# Multi-Modal ပေါင်းစပ်မှု
+# Multimodal MCP အကြောင်းအရာကို ပြန်ပေးခြင်း
 
-Multi-modal အက်ပလီကေးရှင်းတွေဟာ AI မှာ ပိုမိုအရေးကြီးလာပြီး ပိုမိုစုံလင်တဲ့ အပြန်အလှန်ဆက်သွယ်မှုနဲ့ ပိုမိုရှုပ်ထွေးတဲ့ လုပ်ငန်းများကို ဆောင်ရွက်နိုင်စေပါတယ်။ Model Context Protocol (MCP) ကတော့ စာသား၊ ပုံရိပ်၊ အသံ စတဲ့ အမျိုးမျိုးသော ဒေတာများကို ကိုင်တွယ်နိုင်တဲ့ multi-modal အက်ပလီကေးရှင်းတွေ ဖန်တီးဖို့ အခြေခံဖွဲ့စည်းမှုကို ပံ့ပိုးပေးပါတယ်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python ကို အသုံးပြုပါ **3.13.17** နှင့် `mcp` **2.3.0**, တွင် သတ်မှတ်ထားသော
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-MCP က စာသားအခြေပြု ဆက်သွယ်မှုတွေကိုသာမက ပုံရိပ်၊ အသံနဲ့ အခြားဒေတာအမျိုးအစားတွေနဲ့လည်း မော်ဒယ်တွေကို လုပ်ဆောင်နိုင်စေတဲ့ multi-modal စွမ်းရည်တွေကို ထောက်ပံ့ပေးပါတယ်။
+**အဆင့် ၅ · အဆင့်မြင့် · ခန့်မှန်းခြေ ၆၀–၁၂၀ မိနစ်**, တပ်ဆင်ခြင်း၊ ဒေါင်းလုဒ်လုပ်ခြင်း၊
+နှင့် cloud provisioning တို့ကို မပါဝင်ပါ။ ပြီးမြောက်အောင်လုပ်ပါ [Module 09](../../09-CaseStudy/README.md),
+ထို့နောက် ပြင်ဆင်ပါ [ဒေသတွင်း စမ်းသပ်မှုပတ်ဝန်းကျင်ကို](../README.md#run-and-validate).
+Multimodal အကြောင်းအရာတွင် စာသား၊ ပုံများနှင့် အသံကဲ့သို့သော ဖော်မတ်များ ပါဝင်သည်။
+MIME type သည် အကြောင်းအရာဖော်မတ်ကို သတ်မှတ်ပေးသည်၊ ဥပမာ `image/png`.
+ဆာဗာဘက် တောင်းဆိုမှုအတုလုပ်ခြင်း (SSRF) ကြောင့် ဆာဗာသည် မရည်ရွယ်ထားသော
+ကွန်ရက်တည်နေရာသို့ ချိတ်ဆက်ရယူသည်။
+Pulse-code modulation (PCM) သည် အသံကို ဒစ်ဂျစ်တယ် နမူနာတန်ဖိုးများ အစဉ်လိုက်အဖြစ် ကိုယ်စားပြုသည်။
 
-## နိဒါန်း
+## သင်ယူမှုရည်မှန်းချက်များ
 
-ဒီသင်ခန်းစာမှာတော့ multi-modal အက်ပလီကေးရှင်းတစ်ခုကို ဘယ်လိုတည်ဆောက်ရမယ်ဆိုတာ သင်ယူပါမယ်။
+- ပုံနှင့်/အသံ ပို့ဆောင်မှုကို မော်ဒယ်၏ ခွဲခြမ်းစိတ်ဖြာခြင်း သို့မဟုတ် ဖန်တီးခြင်းမှ ခွဲခြားသိမြင်ရန်။
+- ကိရိယာတစ်ခုတည်းမှ အမျိုးအစားသတ်မှတ်ထားသော အကြောင်းအရာဘလောက်များစွာကို ပြန်ပေးရန်။
+- MIME type များကို ထိန်းသိမ်းပြီး payload အရွယ်အစားနှင့် မူလရင်းမြစ်ကို အတည်ပြုရန်။
+- စာသားမဟုတ်သော ရလဒ်အတွက် အသုံးပြုရလွယ်ကူသော စာသားအစားထိုးဖော်ပြချက်ကို ဒီဇိုင်းဆွဲရန်။
 
-## သင်ယူရမယ့် ရည်မှန်းချက်များ
+## နမူနာကို လုပ်ဆောင်ရန်
 
-ဒီသင်ခန်းစာပြီးဆုံးတဲ့အချိန်မှာ သင်မှာရရှိနိုင်မှာတွေကတော့ -
+ဤ `media_preview` ဖိုင်အတွင်းရှိ ကိရိယာ [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)
+အစစ်အမှန် `CallToolResult` စာသားတစ်ခု၊ base64 ဖြင့် ကုဒ်ပြောင်းထားသော PNG တစ်ခုနှင့်
+PCM WAV အတိုတစ်ခုကို ပြန်ပေးသည်။ SDK သည် `mimeType` နှင့် မဖြစ်မနေလိုအပ်သော
+`resultType: "complete"` အကွက်ကို အမှတ်စဉ်ပြောင်းသည်။
 
-- multi-modal ရွေးချယ်မှုတွေကို နားလည်နိုင်ခြင်း
-- multi-modal အက်ပလီကေးရှင်းတစ်ခုကို တည်ဆောက်နိုင်ခြင်း
+မီဒီယာသည် ရှင်းလင်းစွာ **ဖန်တီးဖန်တီးထားသော**: တစ်ပစ်ဇယ်ပုံတစ်ပုံနှင့် ၀.၁ စက္ကန့်ကြာ
+တိတ်ဆိတ်မှုဖြစ်သည်။ ၎င်းသည် ပုံကို နားလည်ခြင်း၊ စကားပြောသံကို မှတ်သားခြင်း သို့မဟုတ် တိုက်ရိုက်
+ဝန်ဆောင်မှုပေးသူက ဖန်တီးပေးခြင်းတို့အတွက် အထောက်အထားမဟုတ်ပါ။ တွဲပါစာသားသည် ပြန်ပေးခဲ့သည့်အရာကို တိတိကျကျ ဖော်ပြထားသည်။
 
-## Multi-Modal ထောက်ပံ့မှုအတွက် ဖွဲ့စည်းပုံ
+မှ `05-AdvancedTopics`၊ လုပ်ဆောင်ပါ။
 
-Multi-modal MCP အကောင်အထည်ဖော်မှုတွေမှာ အောက်ပါအချက်တွေ ပါဝင်တတ်ပါတယ် -
-
-- **Modal-Specific Parsers**: မော်ဒယ်က လုပ်ဆောင်နိုင်ဖို့ မီဒီယာအမျိုးအစားတွေကို ပြောင်းလဲပေးတဲ့ အစိတ်အပိုင်းတွေ။
-- **Modal-Specific Tools**: အထူးသီးသန့် modality တစ်ခုချင်းစီကို ကိုင်တွယ်ဖို့ ဒီဇိုင်းထုတ်ထားတဲ့ ကိရိယာတွေ (ပုံစစ်ဆေးခြင်း၊ အသံကိုင်တွယ်ခြင်း)
-- **Unified Context Management**: မတူညီတဲ့ modality တွေကြား context ကို ထိန်းသိမ်းထားနိုင်တဲ့ စနစ်
-- **Response Generation**: မျိုးစုံ modality တွေပါဝင်နိုင်တဲ့ တုံ့ပြန်ချက်တွေ ဖန်တီးနိုင်စွမ်း
-
-## Multi-Modal ဥပမာ - ပုံစစ်ဆေးခြင်း
-
-အောက်ပါ ဥပမာမှာ ပုံတစ်ပုံကို စစ်ဆေးပြီး အချက်အလက်တွေကို ထုတ်ယူမှာ ဖြစ်ပါတယ်။
-
-### C# အကောင်အထည်ဖော်မှု
-
-```csharp
-using ModelContextProtocol.SDK.Server;
-using ModelContextProtocol.SDK.Server.Tools;
-using ModelContextProtocol.SDK.Server.Content;
-using System.Text.Json;
-using System.IO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-
-namespace MultiModalMcpExample
-{
-    // Tool for image analysis
-    public class ImageAnalysisTool : ITool
-    {
-        private readonly IImageAnalysisService _imageService;
-        
-        public ImageAnalysisTool(IImageAnalysisService imageService)
-        {
-            _imageService = imageService;
-        }
-        
-        public string Name => "imageAnalysis";
-        public string Description => "Analyzes image content and extracts information";
-          public ToolDefinition GetDefinition()
-        {
-            return new ToolDefinition
-            {
-                Name = Name,
-                Description = Description,
-                Parameters = new Dictionary<string, ParameterDefinition>
-                {
-                    ["imageUrl"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "URL to the image to analyze" 
-                    },
-                    ["analysisType"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "Type of analysis to perform",
-                        Enum = new[] { "general", "objects", "text", "faces" },
-                        Default = "general"
-                    }
-                },
-                Required = new[] { "imageUrl" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-        {
-            // Extract parameters
-            string imageUrl = parameters["imageUrl"].ToString();
-            string analysisType = parameters.ContainsKey("analysisType") 
-                ? parameters["analysisType"].ToString() 
-                : "general";
-              // Download or access the image
-            byte[] imageData = await DownloadImageAsync(imageUrl);
-            
-            // Analyze based on the requested analysis type
-            var analysisResult = analysisType switch
-            {
-                "objects" => await _imageService.DetectObjectsAsync(imageData),                "text" => await _imageService.RecognizeTextAsync(imageData),
-                "faces" => await _imageService.DetectFacesAsync(imageData),
-                _ => await _imageService.AnalyzeGeneralAsync(imageData) // Default general analysis
-            };
-            
-            // Return structured result as a ToolResponse
-            // Format follows the MCP specification for content structure
-            var content = new List<ContentItem>
-            {
-                new ContentItem
-                {
-                    Type = ContentType.Text,
-                    Text = JsonSerializer.Serialize(analysisResult)
-                }
-            };
-            
-            return new ToolResponse
-            {
-                Content = content,
-                IsError = false
-            };
-        }
-        
-        private async Task<byte[]> DownloadImageAsync(string url)
-        {
-            using var httpClient = new HttpClient();
-            return await httpClient.GetByteArrayAsync(url);
-        }
-    }
-    
-    // Multi-modal MCP server with image and text processing
-    public class MultiModalMcpServer
-    {
-        public static async Task Main(string[] args)
-        {
-            // Create an MCP server
-            var server = new McpServer(
-                name: "Multi-Modal MCP Server",
-                version: "1.0.0"
-            );
-            
-            // Configure server for multi-modal support
-            var serverOptions = new McpServerOptions
-            {
-                MaxRequestSize = 10 * 1024 * 1024, // 10MB for larger payloads like images
-                SupportedContentTypes = new[]
-                {
-                    "image/jpeg",
-                    "image/png",
-                    "text/plain",
-                    "application/json"
-                }
-            };
-            
-            // Create image analysis service
-            var imageService = new ComputerVisionService();
-            
-            // Register image analysis tools
-            server.AddTool(new ImageAnalysisTool(imageService));
-            
-            // Register a text-to-image tool
-            services.AddMcpTool<TextAnalysisTool>();
-            services.AddMcpTool<ImageAnalysisTool>();
-            services.AddMcpTool<DocumentGenerationTool>(); // Tool that can generate documents with text and images
-        }
-    }
-}
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-အထက်ပါ ဥပမာမှာ -
+တရားဝင် SDK client က ကိရိယာကို ခေါ်ယူသည်။ စမ်းသပ်မှုသည် ပြန်ပေးထားသော ပုံ
+နှင့် WAV ကို ဒီကုဒ်ဖြည်ကာ PNG signature ကို စစ်ဆေးပြီး အသံဖရိမ်အရေအတွက်ကို ဖတ်ရှုသည်။ ဆာဗာကို အပြန်အလှန်အသုံးပြု၍ စမ်းသပ်ရန်
+သင့် MCP host ကို စတင်အသုံးပြုရန် စီစဉ်သတ်မှတ်ပါ
+`samples\advanced_server.py` တူညီသော Python ပတ်ဝန်းကျင်ဖြင့်။
+pytest ၏ အောင်မြင်မှု/နှင့် မအောင်မြင်မှု အနှစ်ချုပ်ကို မျှော်လင့်ပါ။ စမ်းသပ်မှုအောင်မြင်ခြင်းသည် ဤ fixture ၏
+payload များကိုသာ အတည်ပြုသည်၊ မော်ဒယ်က ၎င်းတို့ကို နားလည်သည်ဟု မဆိုလိုပါ။ အကယ်၍ `mcp` ကို တင်သွင်း၍မရပါက၊
+ပတ်ဝန်းကျင်ကို ဖွင့်အသုံးပြုပါ [module တပ်ဆင်မှုတွင်။](../README.md#run-and-validate).
 
-- `ImageAnalysisTool` တစ်ခုကို ဖန်တီးပြီး အကြံပြုထားတဲ့ `IImageAnalysisService` ကို အသုံးပြုပြီး ပုံတွေကို စစ်ဆေးနိုင်အောင်လုပ်ထားပါတယ်။
-- MCP ဆာဗာကို ပိုကြီးမားတဲ့ တောင်းဆိုမှုတွေကို ကိုင်တွယ်နိုင်ဖို့နဲ့ ပုံအကြောင်းအရာအမျိုးအစားတွေကို ထောက်ပံ့ဖို့ ပြင်ဆင်ထားပါတယ်။
-- ပုံစစ်ဆေးကိရိယာကို ဆာဗာမှာ မှတ်ပုံတင်ထားပါတယ်။
-- URL မှ ပုံတွေကို ဒေါင်းလုပ်လုပ်ပြီး တောင်းဆိုထားတဲ့ အမျိုးအစား (အရာဝတ္ထု၊ စာသား၊ မျက်နှာ စသည်) အရ စစ်ဆေးဖို့ နည်းလမ်းတစ်ခုကို အကောင်အထည်ဖော်ထားပါတယ်။
-- MCP စံနှုန်းနှင့် ကိုက်ညီတဲ့ ဖော်မတ်ဖြင့် ဖွဲ့စည်းထားတဲ့ ရလဒ်တွေကို ပြန်ပေးပို့ထားပါတယ်။
+## ခွဲခြမ်းစိတ်ဖြာခြင်းနှင့် ဖန်တီးခြင်းတို့၏ ကန့်သတ်ချက်များ
 
-## Multi-Modal ဥပမာ - အသံကိုင်တွယ်ခြင်း
+MCP အကြောင်းအရာဘလောက်များသည် အမျိုးအစားသတ်မှတ်ထားသော ဒေတာကို ပို့ဆောင်ပေးသည်။ သို့သော် ဝန်ဆောင်မှုပေးသူတစ်ခုသည် ပုံ
+ခွဲခြမ်းစိတ်ဖြာခြင်း၊ စာသားမှတ်တမ်းရေးသားခြင်း သို့မဟုတ် အသံဖန်တီးခြင်းကို လုပ်ဆောင်ရမည်ဖြစ်သည်။ သက်ဆိုင်ရာပုံစံကို
+ပံ့ပိုးပြီး မှတ်တမ်းတင်ထားသည့် API ရှိသော စီစဉ်သတ်မှတ်ထားသည့် ဖြန့်ချိမှုကို အသုံးပြုပါ။ မည်သည့် chat သို့မဟုတ်
+Responses မော်ဒယ်မဆို အသံ သို့မဟုတ် ပုံဖန်တီးမှုကို ပံ့ပိုးသည်ဟု မယူဆပါနှင့်။
 
-အသံကိုင်တွယ်ခြင်းက multi-modal အက်ပလီကေးရှင်းတွေမှာ နောက်ထပ် လူသုံးများတဲ့ modality တစ်ခုဖြစ်ပါတယ်။ အောက်မှာ အသံဖိုင်တွေကို ကိုင်တွယ်ပြီး အသံစာတမ်းပြုလုပ်နိုင်တဲ့ ကိရိယာတစ်ခုကို ဘယ်လိုတည်ဆောက်ရမယ်ဆိုတာ ဥပမာပြထားပါတယ်။
+ဤ [ဝန်ဆောင်မှုပေးသူထံ တိုက်ရိုက်ချိတ်ဆက်သည့် သင်ခန်းစာ](../mcp-sampling/README.md) သည် အထောက်အထားဖြင့် စမ်းသပ်ထားသော စာသားဖန်တီးသည့်ကိရိယာကို အသုံးပြု၍ အထောက်အထား
+ခွဲထုတ်ထားခြင်းနှင့် ဝန်ဆောင်မှုပေးသူ ထည့်သွင်းအသုံးပြုခြင်းကို ပြသထားသည်။ မီဒီယာဝန်ဆောင်မှုပေးသူ ထည့်သွင်းသည့်အခါ
+အဆိုပါ ကန့်သတ်ချက်များကို အသုံးချပါ။ တောင်းဆိုမှုပုံစံအတိအကျ၊
+မော်ဒယ်/ဖြန့်ချိမှု၏ စွမ်းဆောင်ရည်၊ တုံ့ပြန်ချက်ပြောင်းလဲခြင်းနှင့် အမှားဖြစ်ပေါ်သည့် လမ်းကြောင်းတို့ကို စမ်းသပ်ပါ။ ဒေသတွင်း
+နမူနာသည် ပုံ သို့မဟုတ် အသံကို တိုက်ရိုက်ခွဲခြမ်းစိတ်ဖြာခြင်းနှင့် ဖန်တီးခြင်းကို မစမ်းသပ်ထားပါ။ ထိုလုပ်ဆောင်မှုများအတွက်
+စီစဉ်သတ်မှတ်ထားသော ဝန်ဆောင်မှုပေးသူ လိုအပ်သည်။
 
-### Java အကောင်အထည်ဖော်မှု
+## လုံခြုံရေးနှင့် အသုံးပြုရလွယ်ကူမှု
 
-```java
-package com.example.mcp.multimodal;
+ခွင့်ပြုထားသော MIME type များကိုသာ လက်ခံစာရင်းသွင်းပြီး/payload များကို လုပ်ဆောင်ခြင်းမပြုမီ ဒီကုဒ်ဖြည်ကာ အတည်ပြုပါ။
+ကုဒ်ပြောင်းထားသော အရွယ်အစား၊ ဒီကုဒ်ဖြည်ပြီးနောက် အတိုင်းအတာ၊ အသံကြာချိန်နှင့် ဝန်ဆောင်မှုပေးသူကုန်ကျစရိတ်တို့အတွက်
+ကန့်သတ်ချက်များ သတ်မှတ်ပါ။ ခွင့်ပြုချက်နှင့် SSRF ထိန်းချုပ်မှုများမရှိဘဲ မည်သည့်လမ်းကြောင်းကိုမဆို ဖွင့်ခြင်း သို့မဟုတ် မော်ဒယ်က ပေးသော မီဒီယာ URL များကို လိုက်လံဖွင့်ခြင်း မပြုပါနှင့်။
+လိုအပ်ပါက ယုံကြည်စိတ်ချရခြင်းမရှိသော codec များကို စကင်ဖတ်စစ်ဆေးပါ သို့မဟုတ် သီးခြားခွဲထားပါ
+သင့်ဖြန့်ချိမှု၏ သတ်မှတ်ချက်အတိုင်း။
 
-import com.mcp.server.McpServer;
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-import com.example.audio.AudioProcessor;
+ထည့်သွင်းထားသော စာသားနှင့် အသံမှတ်တမ်းကို ယုံကြည်စိတ်ချရခြင်းမရှိသော ထည့်သွင်းချက်အဖြစ် သဘောထားပါ။ ၎င်းတို့တွင်
+ညွှန်ကြားချက်များ ပါဝင်နိုင်သော်လည်း ထိုညွှန်ကြားချက်များသည် အက်ပ်၏ မူဝါဒကို အစားမထိုးနိုင်ပါ။
+အရေးကြီးသော မီဒီယာများကို မှတ်တမ်းများတွင် မထည့်ပါနှင့်။ ပြင်ပဝန်ဆောင်မှုပေးသူထံ မပို့မီ သဘောတူညီချက်ရယူပါ။
+အဓိပ္ပာယ်ရှိသော စာသားအစားထိုးဖော်ပြချက်ကို ပြန်ပေးပြီး သက်ဆိုင်ပါက မူလရင်းမြစ်၏
+ရည်ညွှန်းဖော်ပြချက်နှင့် အချိန်မှတ်တမ်းများကို ထိန်းသိမ်းပါ။
 
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+## လေ့ကျင့်ခန်း
 
-// Audio transcription tool
-public class AudioTranscriptionTool implements Tool {
-    private final AudioProcessor audioProcessor;
-    
-    public AudioTranscriptionTool(AudioProcessor audioProcessor) {
-        this.audioProcessor = audioProcessor;
-    }
-    
-    @Override
-    public String getName() {
-        return "audioTranscription";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Transcribes speech from audio files to text";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        schema.put("type", "object");
-        
-        Map<String, Object> properties = new HashMap<>();
-        
-        Map<String, Object> audioUrl = new HashMap<>();
-        audioUrl.put("type", "string");
-        audioUrl.put("description", "URL to the audio file to transcribe");
-        
-        Map<String, Object> audioData = new HashMap<>();
-        audioData.put("type", "string");
-        audioData.put("description", "Base64-encoded audio data (alternative to URL)");
-        
-        Map<String, Object> language = new HashMap<>();
-        language.put("type", "string");
-        language.put("description", "Language code (e.g., 'en-US', 'es-ES')");
-        language.put("default", "en-US");
-        
-        properties.put("audioUrl", audioUrl);
-        properties.put("audioData", audioData);
-        properties.put("language", language);
-        
-        schema.put("properties", properties);
-        schema.put("required", Arrays.asList("audioUrl"));
-        
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            byte[] audioData;
-            String language = request.getParameters().has("language") ? 
-                request.getParameters().get("language").asText() : "en-US";
-                
-            // Get audio either from URL or direct data
-            if (request.getParameters().has("audioUrl")) {
-                String audioUrl = request.getParameters().get("audioUrl").asText();
-                audioData = downloadAudio(audioUrl);
-            } else if (request.getParameters().has("audioData")) {
-                String base64Audio = request.getParameters().get("audioData").asText();
-                audioData = Base64.getDecoder().decode(base64Audio);
-            } else {
-                throw new ToolExecutionException("Either audioUrl or audioData must be provided");
-            }
-            
-            // Process audio and transcribe
-            Map<String, Object> transcriptionResult = audioProcessor.transcribe(audioData, language);
-            
-            // Return transcription result
-            return new ToolResponse.Builder()
-                .setResult(transcriptionResult)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Audio transcription failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private byte[] downloadAudio(String url) {
-        // Implementation for downloading audio from URL
-        // ...
-        return new byte[0]; // Placeholder
-    }
-}
+ဖန်တီးဖန်တီးထားသော ပုံကို ခွင့်ပြုစာရင်းထဲရှိ ဒေသတွင်း fixture ဖြင့် အစားထိုးပါ။ အရွယ်အစား
+ကန့်သတ်ချက်နှင့် မမှန်ကန်သော payload၊ MIME type တို့အတွက် စမ်းသပ်မှုများ ထည့်ပါ။ ထို့နောက်
+ဒေတာသိမ်းဆည်းထားမှုနှင့် အတည်ပြုချက်ဆိုင်ရာ ရှင်းလင်းသော လိုအပ်ချက်များပါဝင်သည့်
+ဝန်ဆောင်မှုပေးသူကို အသုံးပြုသော အသံမှတ်တမ်းရေးကိရိယာကို ဒီဇိုင်းဆွဲပါ။ တိုက်ရိုက် API ကို မစမ်းသပ်မချင်း အတည်ပြုပြီးဟု မဖော်ပြပါနှင့်။
 
-// Main application with audio and other modalities
-public class MultiModalApplication {
-    public static void main(String[] args) {
-        // Configure services
-        AudioProcessor audioProcessor = new AudioProcessor();
-        ImageProcessor imageProcessor = new ImageProcessor();
-        
-        // Create and configure server
-        McpServer server = new McpServer.Builder()
-            .setName("Multi-Modal MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setMaxRequestSize(20 * 1024 * 1024) // 20MB for audio/video content
-            .build();
-            
-        // Register multi-modal tools
-        server.registerTool(new AudioTranscriptionTool(audioProcessor));
-        server.registerTool(new ImageAnalysisTool(imageProcessor));
-        server.registerTool(new VideoProcessingTool());
-        
-        // Start server
-        server.start();
-        System.out.println("Multi-Modal MCP Server started on port 5000");
-    }
-}
-```
+## စစ်ဆေးပြီး ပြန်လည်သုံးသပ်ရန်
 
-အထက်ပါ ဥပမာမှာ -
-
-- အသံဖိုင်တွေကို စာတမ်းပြုလုပ်နိုင်တဲ့ `AudioTranscriptionTool` ကို ဖန်တီးထားပါတယ်။
-- ကိရိယာ schema ကို URL သို့မဟုတ် base64 ဖြင့် encode လုပ်ထားတဲ့ အသံဒေတာကို လက်ခံနိုင်အောင် သတ်မှတ်ထားပါတယ်။
-- အသံကိုင်တွယ်ခြင်းနဲ့ စာတမ်းပြုလုပ်ခြင်းကို ကိုင်တွယ်ဖို့ `execute` method ကို အကောင်အထည်ဖော်ထားပါတယ်။
-- MCP ဆာဗာကို အသံနဲ့ ပုံကိုင်တွယ်မှုများပါဝင်တဲ့ multi-modal တောင်းဆိုမှုတွေကို ကိုင်တွယ်နိုင်အောင် ပြင်ဆင်ထားပါတယ်။
-- အသံစာတမ်းပြုလုပ်ကိရိယာကို ဆာဗာမှာ မှတ်ပုံတင်ထားပါတယ်။
-- URL မှ အသံဖိုင်တွေကို ဒေါင်းလုပ်လုပ်ခြင်း သို့မဟုတ် base64 အသံဒေတာကို ဖြေရှင်းခြင်းနည်းလမ်းတစ်ခုကို အကောင်အထည်ဖော်ထားပါတယ်။
-- အသံစာတမ်းပြုလုပ်မှု လုပ်ငန်းစဉ်ကို ကိုင်တွယ်ဖို့ `AudioProcessor` ဝန်ဆောင်မှုကို အသုံးပြုထားပါတယ်။
-- MCP ဆာဗာကို တောင်းဆိုမှုများကို နားထောင်ဖို့ စတင်ထားပါတယ်။
-
-### Multi-Modal ဥပမာ - Multi-Modal တုံ့ပြန်ချက် ဖန်တီးခြင်း
-
-### Python အကောင်အထည်ဖော်မှု
-
-```python
-from mcp_server import McpServer
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import base64
-from PIL import Image
-import io
-import requests
-import json
-from typing import Dict, Any, List, Optional
-
-# Image generation tool
-class ImageGenerationTool(Tool):
-    def get_name(self):
-        return "imageGeneration"
-        
-    def get_description(self):
-        return "Generates images based on text descriptions"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string", 
-                    "description": "Text description of the image to generate"
-                },
-                "style": {
-                    "type": "string",
-                    "enum": ["realistic", "artistic", "cartoon", "sketch"],
-                    "default": "realistic"
-                },
-                "width": {
-                    "type": "integer",
-                    "default": 512
-                },
-                "height": {
-                    "type": "integer",
-                    "default": 512
-                }
-            },
-            "required": ["prompt"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Extract parameters
-            prompt = request.parameters.get("prompt")
-            style = request.parameters.get("style", "realistic")
-            width = request.parameters.get("width", 512)
-            height = request.parameters.get("height", 512)
-            
-            # Generate image using external service (example implementation)
-            image_data = await self._generate_image(prompt, style, width, height)
-            
-            # Convert image to base64 for response
-            buffered = io.BytesIO()
-            image_data.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode()
-            
-            # Return result with both the image and metadata
-            return ToolResponse(
-                result={
-                    "imageBase64": img_str,
-                    "format": "image/png",
-                    "width": width,
-                    "height": height,
-                    "generationPrompt": prompt,
-                    "style": style
-                }
-            )
-        except Exception as e:
-            raise ToolExecutionException(f"Image generation failed: {str(e)}")
-    
-    async def _generate_image(self, prompt: str, style: str, width: int, height: int) -> Image.Image:
-        """
-        This would call an actual image generation API
-        Simplified placeholder implementation
-        """
-        # Return a placeholder image or call actual image generation API
-        # For this example, we'll create a simple colored image
-        image = Image.new('RGB', (width, height), color=(73, 109, 137))
-        return image
-
-# Multi-modal response handler
-class MultiModalResponseHandler:
-    """Handler for creating responses that combine text, images, and other modalities"""
-    
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def create_multi_modal_response(self, 
-                                         text_content: str, 
-                                         generate_images: bool = False,
-                                         image_prompts: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Creates a response that may include generated images alongside text
-        """
-        response = {
-            "text": text_content,
-            "images": []
-        }
-        
-        # Generate images if requested
-        if generate_images and image_prompts:
-            for prompt in image_prompts:
-                image_result = await self.client.execute_tool(
-                    "imageGeneration",
-                    {
-                        "prompt": prompt,
-                        "style": "realistic",
-                        "width": 512,
-                        "height": 512
-                    }
-                )
-                
-                response["images"].append({
-                    "imageData": image_result.result["imageBase64"],
-                    "format": image_result.result["format"],
-                    "prompt": prompt
-                })
-        
-        return response
-
-# Main application
-async def main():
-    # Create server
-    server = McpServer(
-        name="Multi-Modal MCP Server",
-        version="1.0.0",
-        port=5000
-    )
-    
-    # Register multi-modal tools
-    server.register_tool(ImageGenerationTool())
-    server.register_tool(AudioAnalysisTool())
-    server.register_tool(VideoFrameExtractionTool())
-    
-    # Start server
-    await server.start()
-    print("Multi-Modal MCP Server running on port 5000")
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
-```
+PNG အကြောင်းအရာဘလောက်ကို လက်ခံရရှိခြင်းက မော်ဒယ်သည် ပုံကို အဓိပ္ပာယ်ဖော်ခဲ့သည်ဟု ဆိုလိုပါသလား။ မဆိုလိုပါ။
+MCP သည် အမျိုးအစားသတ်မှတ်ထားသော အကြောင်းအရာကို ပို့ဆောင်ပေးသည်။ ခွဲခြမ်းစိတ်ဖြာခြင်းကို သီးခြားမော်ဒယ် သို့မဟုတ် ဝန်ဆောင်မှုပေးသူက
+လုပ်ဆောင်သည်။ fixture တွင် ဖန်တီးဖန်တီးထားသော ပစ်ဇယ်တစ်ခု၊ တိတ်ဆိတ်မှုနှင့် ၎င်းတို့ကို ဖော်ပြသည့်
+စာသားအစားထိုးဖော်ပြချက် ပါဝင်သည်။
 
 ## နောက်တစ်ဆင့်
 
-- [5.3 Oauth 2](../mcp-oauth2-demo/README.md)
+**ယခင်:** [ပေါင်းစည်းခြင်း](../mcp-integration/README.md) ·
+**နောက်တစ်ခု:** [ရှင်းလင်းစွာ သတ်မှတ်ထားသော context](../mcp-root-contexts/README.md).
+ခွင့်ပြုချက်အကြောင်း ပြန်လည်လေ့လာရန် [အဆင့် ၃ OAuth သင်ခန်းစာကို ပြန်ကြည့်ပါ။](../mcp-oauth2-demo/README.md).
 
-**အကြောင်းကြားချက်**  
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးစားသော်လည်း အလိုအလျောက် ဘာသာပြန်ခြင်းတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။ မူရင်းစာတမ်းကို မိမိဘာသာစကားဖြင့်သာ တရားဝင်အရင်းအမြစ်အဖြစ် ယူဆသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်မှ ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုရာမှ ဖြစ်ပေါ်လာနိုင်သည့် နားလည်မှုမှားယွင်းမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

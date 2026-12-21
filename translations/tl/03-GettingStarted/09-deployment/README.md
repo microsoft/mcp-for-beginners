@@ -1,113 +1,120 @@
-# Pag-deploy ng mga MCP Server
+# Pag-de-deploy ng mga MCP server
 
-> [!NOTE]
-> Ang mga halimbawa ng configuration na gumagamit ng `/sse` endpoint ay tumutukoy sa legacy HTTP+SSE
-> transport. Ang mga MCP `2026-07-28` na remote server ay gumagamit ng Streamable HTTP, karaniwang nasa
-> server-defined endpoint tulad ng `/mcp`.
+Nakatuon ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ang pag-deploy ng iyong MCP server ay nagpapahintulot sa iba na ma-access ang mga kagamitan at mapagkukunan nito lampas sa iyong lokal na kapaligiran. Mayroong ilang mga estratehiya sa pag-deploy na dapat isaalang-alang, depende sa iyong mga pangangailangan para sa scalability, reliability, at kadalian ng pamamahala. Makikita mo sa ibaba ang mga patnubay para sa pag-deploy ng mga MCP server nang lokal, sa mga container, at sa cloud.
+**Antas:** Panggitna. **Tinatayang oras ng pagpaplano:** 60–120 minuto, hindi kasama ang pagse-set up
+at paglalaan ng mga resource. **Paunang kailangan:** [Pagsubok](../08-testing/README.md) at ang
+yugto ng seguridad na inilalarawan sa [landas ng pagkatuto](../README.md#your-learning-path).
 
-## Pangkalahatang-ideya
+**Paglalakbay:** [Nakaraan: Pagsubok](../08-testing/README.md) |
+[Susunod: Praktikal na pagpapatupad](../../04-PracticalImplementation/README.md).
 
-Sinasaklaw ng araling ito kung paano i-deploy ang iyong MCP Server app.
+I-package muna ang kasalukuyang MCP server bago pumili ng platform para sa pagho-host. Ang pag-upgrade ng package
+lamang ay hindi sapat: kailangang gumamit ang mga naka-deploy na client ng modernong discovery at
+magpadala ng metadata ng request at mga header ng pagruruta ng HTTP sa bawat tawag.
 
-## Mga Layunin sa Pagkatuto
+## Mga layunin sa pagkatuto
 
-Sa pagtatapos ng araling ito, magagawa mong:
+- Pumili sa pagitan ng lokal na subprocess at serbisyo sa network.
+- I-package sa container ang kasalukuyang server na nasa repository.
+- Tukuyin ang mga kontrol sa awtorisasyon at network na kailangan bago i-deploy sa cloud.
 
-- Suriin ang iba't ibang mga pamamaraan ng pag-deploy.
-- I-deploy ang iyong app.
+## Mga lokal na subprocess
 
-## Lokal na pag-develop at pag-deploy
+Sinisimulan ng isang stdio host ang server mismo. Buuin ang
+[server na TypeScript-first](../01-first-server/solution/typescript/README.md)
+gamit ang Node.js 26.14.0 LTS:
+Patakbuhin ang mga command na ito mula sa `03-GettingStarted/01-first-server/solution/typescript`:
 
-Kung ang iyong server ay para gamitin sa pagpapatakbo sa makina ng mga gumagamit, maaari mong sundin ang mga sumusunod na hakbang:
+```sh
+npm ci
+npm run build
+```
 
-1. **I-download ang server**. Kung hindi ikaw ang gumawa ng server, i-download muna ito sa iyong makina.
-1. **Simulan ang proseso ng server**: Patakbuhin ang iyong MCP server application
+I-configure ang host upang ilunsad `node` gamit ang ganap na path patungo sa `build/index.js`.
+Gumamit ng host na sumusuporta sa `2026-07-28`; dapat i-pin ng mga custom na client ang rebisyong iyon.
+Huwag ilagay sa stdout ang mga diagnostic sa pagsisimula.
 
-Para sa SSE (hindi kailangan para sa stdio type server)
+## Mga Lokal na HTTP Container
 
-1. **I-configure ang networking**: Siguraduhing ma-access ang server sa inaasahang port
-1. **Ikonekta ang mga kliyente**: Gumamit ng mga lokal na URL ng koneksyon tulad ng `http://localhost:3000`
+Gamitin ang naka-check-in na [Java calculator](../samples/java/calculator/README.md),
+na nagpapatupad ng modernong MCP sa halip na isang walang kaugnayang legacy weather server.
+Binubuo ng Dockerfile nito ang image gamit ang Java 25 at Maven 3.9.16.
 
-## Pag-deploy sa Cloud
+Mula sa `03-GettingStarted/samples/java/calculator`, patakbuhin:
 
-Maaaring i-deploy ang mga MCP server sa iba't ibang mga cloud platform:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverless Functions**: Mag-deploy ng magaang MCP server bilang serverless functions
-- **Container Services**: Gumamit ng mga serbisyo tulad ng Azure Container Apps, AWS ECS, o Google Cloud Run
-- **Kubernetes**: Mag-deploy at mag-manage ng MCP servers sa Kubernetes clusters para sa mataas na availability
+Pinapahintulutan ng override ng address ang serbisyo na makatanggap ng trapiko **sa loob ng container**.
+Mananatiling loopback-only ang host port. Huwag baguhin ang binding ng host port para maging
+`0.0.0.0` o ilantad ito sa internet: hindi ito isang
+remote service na napatunayan ang pagkakakilanlan.
 
-### Halimbawa: Azure Container Apps
+Kumonekta sa Inspector 2.18.0:
 
-Sinusuportahan ng Azure Container Apps ang pag-deploy ng MCP Servers. Ito ay nasa proseso pa at kasalukuyang sumusuporta sa mga SSE server.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Narito kung paano mo ito magagawa:
+Gumagamit ang modernong Streamable HTTP ng mga self-contained na POST request, hindi `/sse`,
+`initialize`, mga session ID, o isang hiwalay na GET notification stream. Ang SDK
+ay nagtatakda `MCP-Protocol-Version`, `Mcp-Method`, at, para sa mga pinangalanang operasyon,
+`Mcp-Name`, alinsunod sa JSON-RPC body.
 
-1. I-clone ang repo:
+## Pag-deploy sa cloud
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Ang mga serbisyo ng container, Kubernetes, at angkop na serverless platform ay kayang mag-host ng
+parehong protocol. Bago ilantad ang lokal na halimbawang ito, ipatupad at beripikahin ang:
 
-1. Patakbuhin ito nang lokal upang subukan ang mga bagay:
+1. HTTPS at awtorisasyong sumusunod sa
+   [kasalukuyang mga kinakailangan sa awtorisasyon](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Eksaktong mga pinagkakatiwalaang patakaran sa Host at Origin para sa naka-deploy na endpoint.
+1. Pag-iimbak ng mga sikreto, pagpapatunay sa audience ng token, at awtorisasyon sa bawat operasyon.
+1. Mga limitasyon sa kahilingan, pagkansela, mga timeout, mga probe para sa kalusugan, at pag-log sa stderr o telemetry.
+1. Pinagsasaluhang matibay na storage para sa mga tahasang application handle kapag kinakailangan, na may
+   pag-uugnay sa tumatawag, pag-expire, at awtorisasyon sa bawat operasyon.
 
-  ```sh
-  uv venv
-  uv sync
+Huwag gamitin ang mga session ng protocol bilang pagkakakilanlan o awtorisasyon. I-configure ang
+client para sa naka-deploy na `/mcp` endpoint at tiyakin ang discovery, bawat inilalantad na
+tool, pagtanggi sa routing-header, at error para sa hindi sinusuportahang bersyon `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Mga limitasyon sa validation:** tumatakbo ang mga lokal na Java protocol test nang walang cloud resources.
+pagbuo ng Docker image, paglalaan ng platform, pampublikong ingress, at live cloud
+kailangan pa ring suriin ang awtorisasyon sa iyong environment.
+Hindi bahagi ng pagsasanay na ito ang deployment sa cloud o paggawa ng mga resource na may bayad.
 
-  uv run fastapi dev main.py
-  ```
+## Pag-troubleshoot
 
-1. Para subukan sa lokal, gumawa ng *mcp.json* na file sa loob ng *.vscode* na direktoryo at idagdag ang sumusunod na nilalaman:
+Kung hindi makapagsimula ang lokal na container, tingnan ang output ng Docker at kung ang port
+8080 ay ginagamit na. Kung hindi makakonekta ang Inspector, tingnan kung tumatakbo ang container
+at naka-bind sa loopback ang host port.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Suriin ang iyong pagkaunawa
 
-  Kapag naumpisahan na ang SSE server, maaari mong i-click ang play icon sa JSON file, makikita mo na ngayon ang mga tool sa server na kinikilala ng GitHub Copilot, tingnan ang Tool icon.
+1. Bakit itinatali ng halimbawa ng container ang port ng host sa `127.0.0.1`?
+2. Mekanismo ba ng pagpapatotoo ang isang sesyon ng protocol ng MCP?
 
-1. Para i-deploy, patakbuhin ang sumusunod na utos:
+Nililimitahan ng loopback binding ang pag-access mula sa ibang mga host. Hindi
+mekanismo ng pagpapatotoo ang mga session ng protocol; sa halip, maglapat ng awtorisasyon sa bawat operasyon.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Buod
 
-Ayan na, i-deploy ito nang lokal, i-deploy ito sa Azure gamit ang mga hakbang na ito.
+Magpatakbo ng mga lokal na server nang may limitadong pagkakalantad, at tiyakin ang transportasyon at awtorisasyon
+mga kontrol bago mag-deploy ng server para sa malayuang pag-access.
 
-## Karagdagang mga Mapagkukunan
+## Mga Karagdagang Mapagkukunan
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps article](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Pangkalahatang-ideya ng Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Mga kinakailangan sa transportasyon ng MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Pinakamahuhusay na kasanayan sa seguridad ng MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Ano ang susunod
 
-## Ano ang Susunod
-
-- Susunod: [Advanced Server Topics](../10-advanced/README.md)
+Magpatuloy sa [praktikal na implementasyon](../../04-PracticalImplementation/README.md).
+Para sa opsyonal na mas malalim na pag-aaral, tuklasin ang [mga advanced na paksa tungkol sa server](../10-advanced/README.md).
 
 ---
 

@@ -1,128 +1,88 @@
-# MCP stdio Server - Python-løsning
+# Python-stdio-server på lavt niveau
 
-> **⚠️ Vigtigt**: Denne løsning er blevet opdateret til at bruge **stdio transport** som anbefalet i MCP-specifikationen 2025-06-18. Den oprindelige SSE transport er blevet udfaset.
+Denne lektion er rettet mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Oversigt
+Udforsk en server, der håndterer MCP-værktøjsanmodninger via standardinput og -output.
+Værten starter serveren som en underproces og udveksler JSON-RPC-meddelelser
+(strukturerede anmodninger og svar) via disse strømme.
 
-Denne Python-løsning viser, hvordan man bygger en MCP-server ved hjælp af den nuværende stdio transport. Stdio transport er enklere, mere sikker og giver bedre ydeevne end den udfasede SSE-metode.
+## Det lærer du
+
+Brug lavniveauhåndteringer til at vise værktøjer og validere kald.
 
 ## Forudsætninger
 
-- Python 3.8 eller nyere
-- Det anbefales at installere `uv` til pakkehåndtering, se [instruktioner](https://docs.astral.sh/uv/#highlights)
+Brug CPython **3.13.17** og **mcp==2.3.0**.
 
-## Opsætningsinstruktioner
+## Konfigurer og kør
 
-### Trin 1: Opret et virtuelt miljø
+Fra denne mappe:
 
-```bash
-python -m venv venv
-```
-
-### Trin 2: Aktivér det virtuelle miljø
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Trin 3: Installer afhængighederne
-
-```bash
-pip install mcp
-```
-
-## Kørsel af serveren
-
-Stdio-serveren fungerer anderledes end den gamle SSE-server. I stedet for at starte en webserver kommunikerer den via stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Vigtigt**: Serveren vil tilsyneladende fryse - dette er normalt! Den venter på JSON-RPC-beskeder fra stdin.
+På macOS eller Linux skal du aktivere med `source .venv/bin/activate`.
+Serveren venter på stdin. Tilslut en moderne MCP-vært ved hjælp af dette miljøs
+Python-eksekverbare fil og den absolutte sti til `server.py`.
+Hold diagnostisk output på stderr: stdout indeholder kun JSON-RPC.
+Serveren logger de angivne navne og tal på stderr. Brug ikke-følsomme
+eksempelværdier, og gennemgå loggene, før du deler dem.
 
-## Test af serveren
+## Det lærer du
 
-### Metode 1: Brug MCP Inspector (Anbefalet)
+Lavniveau- `Server` modtager `on_list_tools` og `on_call_tool` håndteringer,
+ikke forældede dekoratorer. Den viser `add`, `multiply`, `get_greeting`, og
+`get_server_info`. `MCPServer`, skal lavniveauhåndteringen validere
+argumenterne; dette eksempel validerer hvert kald i forhold til det annoncerede JSON Schema.
+Skemaet beskriver de forventede argumentnavne og -typer.
+Ugyldige argumenter og ukendte værktøjer giver eksplicitte fejlresultater.
+Hvis du for eksempel kalder `add` med `{"a": 5, "b": 3}` returneres teksten `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Kør de [fælles Python-tests](../../../tests/python/README.md) fra
+roden af repository'et. De finder den faktiske underproces, kalder hvert værktøj og
+kontrollerer moderne resultatmetadata og fejl for ikke-understøttede versioner.
+
+Kildemønster: [den officielle vejledning til lavniveau-servere](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Afprøv serveren
+
+Når du har installeret de fælles testkrav, skal du køre dette fra
+roden af repository'et i det samme Python-miljø:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Dette vil:
-1. Starte din server som en underproces
-2. Åbne en webgrænseflade til test
-3. Give dig mulighed for at teste alle serverværktøjer interaktivt
+De valgte tests burde bestå. De starter deres egen underproces for serveren, så
+stop serveren i den første terminal, når du er færdig.
 
-### Metode 2: Direkte JSON-RPC-test
+## Fejlfinding
 
-Du kan også teste ved at sende JSON-RPC-beskeder direkte:
+Hvis import fejler, skal du aktivere det miljø, der indeholder eksemplet og de fælles
+testkrav. Hvis registreringen får timeout på Windows, kan du prøve at angive
+`PYTHONUNBUFFERED=1` i testterminalen, før du kører kommandoen igen.
+Angiv den i PowerShell med `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Start serveren: `python server.py`
-2. Send en JSON-RPC-besked (eksempel):
+## Kontrollér din forståelse
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Hvad skal denne lavniveauhåndtering gøre med værktøjsargumenter? Validere dem i forhold til
+det annoncerede skema, før værktøjet køres.
 
-3. Serveren vil svare med tilgængelige værktøjer
+## Opsummering
 
-### Tilgængelige værktøjer
+Serveren validerer værktøjsinput og udveksler MCP-meddelelser via stdio.
 
-Serveren tilbyder disse værktøjer:
+## Næste trin
 
-- **add(a, b)**: Læg to tal sammen
-- **multiply(a, b)**: Gang to tal sammen  
-- **get_greeting(name)**: Generer en personlig hilsen
-- **get_server_info()**: Få information om serveren
-
-### Test med Claude Desktop
-
-For at bruge denne server med Claude Desktop, tilføj denne konfiguration til din `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Vigtige forskelle fra SSE
-
-**stdio transport (Nuværende):**
-- ✅ Enkel opsætning - ingen webserver nødvendig
-- ✅ Bedre sikkerhed - ingen HTTP-endpoints
-- ✅ Kommunikation baseret på underprocesser
-- ✅ JSON-RPC via stdin/stdout
-- ✅ Bedre ydeevne
-
-**SSE transport (Udfaset):**
-- ❌ Krævede opsætning af HTTP-server
-- ❌ Krævede webframework (Starlette/FastAPI)
-- ❌ Mere kompleks routing og sessionhåndtering
-- ❌ Yderligere sikkerhedsovervejelser
-- ❌ Nu udfaset i MCP 2025-06-18
-
-## Fejlfindingstips
-
-- Brug `stderr` til logning (aldrig `stdout`)
-- Test med Inspector for visuel fejlfinding
-- Sørg for, at alle JSON-beskeder er linjeafgrænsede
-- Kontroller, at serveren starter uden fejl
-
-Denne løsning følger den nuværende MCP-specifikation og demonstrerer bedste praksis for stdio transport-implementering.
+Fortsæt med [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os ikke ansvar for eventuelle misforståelser eller fejltolkninger, der måtte opstå som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

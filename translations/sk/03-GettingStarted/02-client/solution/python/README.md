@@ -1,47 +1,75 @@
-# Spustenie tohto príkladu
+# Klient MCP v jazyku Python
 
-Odporúča sa nainštalovať `uv`, ale nie je to povinné, pozri [návod](https://docs.astral.sh/uv/#highlights)
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Vytvorenie virtuálneho prostredia
+Spustite klienta, ktorý spúšťa lokálny server MCP a komunikuje s ním.
 
-```bash
-python -m venv venv
-```
+## Čo sa naučíte
 
-## -1- Aktivovanie virtuálneho prostredia
+Objavte možnosti servera, prečítajte si zdroj a zavolajte nástroj.
 
-```bash
-venv\Scripts\activate
-```
+## Predpoklady
 
-## -2- Inštalácia závislostí
+Použite CPython **3.13.17** a **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Nastavenie a spustenie
 
-## -3- Spustenie príkladu
+Z tohto adresára:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Mali by ste vidieť výstup podobný:
+V systéme macOS alebo Linux aktivujte pomocou `source .venv/bin/activate`.
+Klient spustí `server.py` cez stdio s `sys.executable`, vyhľadá
+server, vypíše nástroje a zdroje, načíta `greeting://World`a zavolá
+`add(1, 7)`. Výsledok nástroja je `{"result": 8}`.
+Stdio znamená, že procesy si vymieňajú správy prostredníctvom štandardného vstupu a výstupu;
+`sys.executable` identifikuje interpret Pythonu, v ktorom beží klient.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Čo sa naučíte
+
+`Client(..., mode="2026-07-28")` zabraňuje automatickému návratu k zastaranému
+nadväzovaniu spojenia (počiatočnej výmene pri vyjednávaní protokolu). Režim pripnutia ukladá do vyrovnávacej pamäte
+syntetický výsledok zisťovania: hodnotu vygenerovanú
+lokálne, a nie prijatú zo servera. V dôsledku toho,
+`session.discover()` môže vrátiť výsledok bez kontaktovania servera. Klient
+výslovne používa `send_discover("2026-07-28")`, overuje `DiscoverResult`, a
+preberá vrátený výsledok pre nasledujúce požiadavky.
+Typované objekty s výsledkami sprístupňujú `.tools`, `.resources`, a `.resource_templates`;
+nie sú to obyčajné zoznamy.
+
+Z koreňového adresára repozitára spustite
+[zdieľané testy Pythonu](../../../tests/python/README.md).
+Spúšťajú tiež klienta z iného pracovného adresára.
+
+Voliteľné lokálne cvičenie vyhľadávania v kóde nájdete v časti
+[vyhľadávanie kódu cez stdio](./code-lookup/README.md). Skúma rozdiel
+medzi výberom priečinka, oprávneniami procesu a sprístupnením údajov modelu.
+
+Zdrojový vzor: [oficiálne transporty klienta SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Riešenie problémov
+
+Ak klient nedokáže importovať `mcp`, aktivujte prostredie, v ktorom ste nainštalovali
+závislosti. Ak zisťovanie zlyhá, skontrolujte výstup chyby a overte, či sú
+súbory klienta a servera prítomné v tomto adresári riešenia.
+
+## Overte si, čo ste pochopili
+
+Prečo tento klient odosiela explicitnú požiadavku na zisťovanie? Samotný režim pripnutia môže
+vrátiť syntetický výsledok z vyrovnávacej pamäte namiesto kontaktovania servera.
+
+## Zhrnutie
+
+Klient spustí server, zistí jeho možnosti a zavolá nástroj.
+
+## Čo ďalej
+
+Pokračujte s [lekciou klienta LLM](../../../03-llm-client/README.md).
 
 ---
 

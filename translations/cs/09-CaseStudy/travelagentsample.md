@@ -1,92 +1,148 @@
-# Případová studie: Azure AI Travel Agents – Referenční implementace
+# Případová studie: Cestovní agenti Azure AI
 
 ## Přehled
 
-[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents) je komplexní referenční řešení vyvinuté společností Microsoft, které demonstruje, jak postavit aplikaci pro plánování cest založenou na více agentech a umělé inteligenci pomocí Model Context Protocol (MCP), Azure OpenAI a Azure AI Search. Tento projekt ukazuje osvědčené postupy pro orchestraci více AI agentů, integraci podnikových dat a poskytování zabezpečené, rozšiřitelné platformy pro reálné scénáře.
+[Cestovní agenti Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
+je referenční aplikace s více agenty. Její orchestrátor interpretuje cestovní
+požadavek a volá specializované nástroje prostřednictvím klientů MCP. MCP standardizuje tyto
+interakce s nástroji; samo o sobě neorchestruje agenty ani neukládá konverzace.
 
-## Klíčové vlastnosti
-- **Orchestrace více agentů:** Využívá MCP k koordinaci specializovaných agentů (např. agentů na letecké spojení, hotely a itineráře), kteří spolupracují na plnění složitých úkolů cestovního plánování.
-- **Integrace podnikových dat:** Připojuje se k Azure AI Search a dalším podnikových datovým zdrojům, aby poskytl aktuální a relevantní informace pro cestovní doporučení.
-- **Zabezpečená a škálovatelná architektura:** Využívá služby Azure pro autentizaci, autorizaci a škálovatelné nasazení podle nejlepších bezpečnostních postupů pro podniky.
-- **Rozšiřitelné nástroje:** Implementuje znovupoužitelné MCP nástroje a šablony promptů, umožňující rychlou adaptaci na nové oblasti či obchodní požadavky.
-- **Uživatelská zkušenost:** Poskytuje konverzační rozhraní pro uživatele k interakci s cestovními agenty, poháněné Azure OpenAI a MCP.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Úroveň:** Středně pokročilá. **Čas:** 20–40 minut, bez započítání nastavení, stahování,
+a zprovoznění cloudu. Dokončete [dokumentační případ](./docs-mcp/README.md)
+jako první. Toto šetření vyžaduje prohlížeč a odkazovaný zdroj; spuštění
+aplikace je volitelné.
+
+Jeden *orchestrátor* je aplikační kód, který koordinuje jednotlivé kroky. Klient MCP
+propojuje tuto aplikaci se serverem, který zpřístupňuje operace nazývané nástroje.
+
+Tento popis vychází z upstreamového
+[README v revizi c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+zkontrolovaného 3. prosince 2026. Kompatibilita externí aplikace s
+MCP 2026-07-28 zde nebyla ověřena. Popis architektury není důkazem
+podpory protokolu ani připravenosti k produkčnímu nasazení.
+
+## Cíle učení
+
+- Rozlišujte orchestrace aplikace od přístupu k nástrojům MCP.
+- Sledujte uživatelský požadavek přes specializované služby až zpět do uživatelského rozhraní.
+- Porovnejte frameworky pro orchestrace a přitom zachovejte jednotnou hranici nástrojů.
+- Určete, kam patří nasazení, identita, inference modelu a observabilita.
 
 ## Architektura
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Popis architektonického diagramu
+![Uživatelské rozhraní cestovní aplikace, orchestrátory a nezávisle hostované servery nástrojů MCP](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Řešení Azure AI Travel Agents je navrženo s ohledem na modularitu, škálovatelnost a zabezpečenou integraci více AI agentů a podnikových datových zdrojů. Hlavní komponenty a tok dat jsou následující:
+Nadřazená aplikace dokumentuje tři samostatné možnosti orchestrace:
+**LangChain.js**, **LlamaIndex.TS**, a **Microsoft Agent Framework**. Každý
+orchestrátor koordinuje agenty a klienty MCP. Servery MCP jsou implementovány
+nezávisle v jazycích Python, Node.js, Java a .NET.
 
-- **Uživatelské rozhraní:** Uživatelé komunikují se systémem prostřednictvím konverzačního uživatelského rozhraní (např. webový chat nebo Teams bot), které odesílá uživatelské dotazy a přijímá cestovní doporučení.
-- **MCP Server:** Slouží jako ústřední orchestrátor, přijímá vstupy od uživatele, spravuje kontext a koordinuje činnost specializovaných agentů (např. FlightAgent, HotelAgent, ItineraryAgent) pomocí Model Context Protocol.
-- **AI agenti:** Každý agent je zodpovědný za konkrétní doménu (lety, hotely, itineráře) a je implementován jako MCP nástroj. Agent používají šablony promptů a logiku k zpracování požadavků a generování odpovědí.
-- **Azure OpenAI služba:** Poskytuje pokročilé porozumění a generování přirozeného jazyka, které umožňuje agentům interpretovat uživatelský záměr a vytvářet konverzační odpovědi.
-- **Azure AI Search a podniková data:** Agentům umožňuje dotazovat se na Azure AI Search a další podnikové zdroje dat pro získání aktuálních informací o letech, hotelech a možnostech cestování.
-- **Autentizace a zabezpečení:** Integrace s Microsoft Entra ID pro bezpečnou autentizaci a uplatnění principu nejmenšího oprávnění ke všem zdrojům.
-- **Nasazení:** Navrženo k nasazení na Azure Container Apps, což zajišťuje škálovatelnost, monitoring a provozní efektivitu.
+Zdokumentované odpovědnosti agenta jsou:
 
-Tato architektura umožňuje hladkou orchestraci více AI agentů, zabezpečenou integraci podnikovými daty a robustní, rozšiřitelnou platformu pro budování doménově specifických AI řešení.
+| Komponenta | Odpovědnost |
+|---|---|
+| Porozumění dotazu zákazníka | Extrahovat cestovní preference z požadavku uživatele. |
+| Doporučení destinace | Navrhnout destinace na základě těchto preferencí. |
+| Plánování itineráře | Sestavit itinerář a cestovní plán. |
+| Echo Ping | Poskytnout jednoduchý příklad serveru MCP pro kontrolu konektivity. |
 
-## Krok za krokem vysvětlení architektonického diagramu
-Představte si, že plánujete velkou cestu a máte tým odborných asistentů, kteří vám pomáhají s každým detailem. Systém Azure AI Travel Agents funguje podobně, používá různé části (jako členy týmu), z nichž každý má svou specializovanou roli. Takto to všechno zapadá dohromady:
+Kontejnery podporují nasazení do Azure Container Apps. README upstream projektu
+také popisuje instrumentaci OpenTelemetry a řídicí panel Aspire.
+orchestrátor, poskytovatel modelu a servery MCP jsou samostatné oblasti: změna
+koncového bodu modelu nemusí vyžadovat změnu vstupního schématu nástroje.
 
-### Uživatelské rozhraní (UI):
-Představte si to jako recepci vašeho cestovního agenta. Je to místo, kde ptáte na otázky nebo podáváte žádosti, například „Najdi mi let do Paříže.“ Může to být chatové okno na webu nebo v aplikaci pro zasílání zpráv.
+Nepředpokládejte, že každé nasazení zahrnuje Azure AI Search, že server MCP
+spravuje konverzaci nebo že jsou zavedena opatření pro řízení identity pouze
+protože aplikace běží v Azure. Prověřte vybranou variantu upstreamu
+a konfiguraci nasazení z hlediska těchto vlastností.
 
-### MCP Server (Koordinátor):
-MCP Server je jako manažer, který naslouchá vašemu požadavku na recepci a rozhoduje, který specialista má každou část řešit. Sleduje vaši konverzaci a zajišťuje, že vše probíhá hladce.
+## Postupujte podle požadavku na cestu
 
-### AI agenti (specialisté-asistenti):
-Každý agent je odborníkem na určitou oblast – jeden zná vše o letech, další o hotelech a další o plánování itineráře. Když požádáte o cestu, MCP Server pošle váš požadavek správnému agentovi nebo agentům. Ti využívají své znalosti a nástroje, aby pro vás našli nejlepší možnosti.
+Zvažte požadavek: „Naplánujte třídenní návštěvu Paříže s muzei a veřejnou
+dopravou.“
 
-### Azure OpenAI služba (jazykový expert):
-Je to jako mít jazykového experta, který přesně rozumí, co říkáte, bez ohledu na to, jak to formulujete. Pomáhá agentům pochopit vaše požadavky a odpovídat přirozeným, konverzačním jazykem.
+1. Uživatelské rozhraní odešle požadavek vybranému aplikačnímu orchestrátoru.
+2. Komponenta pro porozumění dotazu určí cíl, délku pobytu a
+   preference. Hostitel uchovává veškerý potřebný stav konverzace.
+3. Orchestrátor pomocí klientů MCP zavolá příslušné nástroje pro cíle a
+   itineráře. Každý server nezávisle ověřuje argumenty svých nástrojů.
+4. Orchestrátor zkombinuje výsledky nástrojů s výstupem modelu a vrátí plán
+   uživatelskému rozhraní.
+5. Monitorování zaznamenává jednotlivá volání, aby bylo možné
+   odlišit selhání od neúplného nebo nepodporovaného doporučení.
 
-### Azure AI Search a podniková data (informační knihovna):
-Představte si obrovskou, aktuální knihovnu se všemi nejnovějšími informacemi o cestování – jízdní řády letů, dostupnost hotelů a další. Agent hledá v této knihovně, aby získal co nejpřesnější odpovědi.
+Jde o koncepční trasu zdokumentovaných komponent, nikoli o zachycený
+běh. Doporučení ohledně cest nejsou potvrzenými rezervacemi. Každé rozšíření
+které provádí rezervace nebo platby, vyžaduje výslovné schválení a autorizaci na straně serveru;
+anotace nástrojů jsou vodítka, nikoli vynucování oprávnění.
 
-### Autentizace a zabezpečení (ochranka):
-Stejně jako ochranka kontroluje, kdo může vstoupit do určitých oblastí, tato část zajišťuje, aby měli přístup pouze oprávnění lidé a agenti k citlivým informacím. Chrání vaše data a soukromí.
+## Praktický průzkum
 
-### Nasazení na Azure Container Apps (budova):
-Všichni tito asistenti a nástroje pracují společně uvnitř bezpečné, škálovatelné budovy (cloudu). To znamená, že systém může obsloužit mnoho uživatelů současně a je vždy k dispozici, když ho potřebujete.
+Řiďte se upstreamovými
+[pokyny k nastavení a architektuře](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+pro zvolenou revizi, místo abyste kopírovali starý deployovací skript.
 
-## Jak to všechno funguje společně:
+1. V propojeném README najděte diagram architektury a vyberte jednoho
+   orchestrátora. V diagramu identifikujte UI, orchestrátor a servery nástrojů.
+2. Zaznamenejte cestu požadavku pro Paříž od uživatele ke službě itineráře
+   a zpět. Porovnejte ji s [výše uvedenou koncepční trasou](#follow-a-travel-request).
+3. Volitelné: prozkoumejte vybranou implementaci a sledujte schéma nástroje a
+   jeho implementaci. Zaznamenejte jeho vstupy, výstupy, zdroje dat a chyby.
+4. Pokud jej spouštíte ve vlastním prostředí, zkontrolujte skutečnou revizi protokolu.
+   Pro MCP 2026-07-28 odešlete požadavek s `2026-07-28` verzí v
+   `_meta` ((například `server/discover`, potom zkontrolujte `supportedVersions`),
+   poté vypište a zavolejte nástroj pouze pro čtení. Úspěšné `initialize` navázání spojení prokazuje
+   pouze interoperabilitu se starší verzí, nikoli podporu aktuálního protokolu.
+5. Porovnejte stejnou hranici nástroje v jiné variantě orchestrátoru. Oddělte
+   stav specifický pro framework od zpráv protokolu a obchodní logiky.
 
-Začnete položením otázky na recepci (UI).
-Manažer (MCP Server) zjistí, který specialista (agent) vám má pomoci.
-Specialista využije jazykového experta (OpenAI), aby pochopil váš požadavek, a knihovnu (AI Search), aby našel nejlepší odpověď.
-Ochranka (Autentizace) zajistí, že vše je bezpečné.
-To vše se děje v spolehlivé, škálovatelné budově (Azure Container Apps), takže je vaše zkušenost plynulá a bezpečná.
-Tato týmová práce umožňuje systému rychle a bezpečně vám pomoci s plánováním cesty, stejně jako tým zkušených cestovních agentů pracujících společně v moderní kanceláři!
+Lokální náhled upstreamu využívá Docker Model Runner a rozsáhlý model; není
+součástí offline testovací sady Pythonu tohoto modulu. Nasazení Azure může vytvořit
+zpoplatněné prostředky. Před spuštěním si prostudujte předpoklady, odhady nákladů, nastavení identity,
+a pokyny k vyčištění.
 
-## Technická implementace
-- **MCP Server:** Hostuje hlavní logiku orchestrace, vystavuje nástroje agentů a spravuje kontext pro víceetapové pracovní postupy cestovního plánování.
-- **Agenti:** Každý agent (např. FlightAgent, HotelAgent) je implementován jako MCP nástroj se svými vlastními šablonami promptů a logikou.
-- **Azure integrace:** Používá Azure OpenAI pro porozumění přirozenému jazyku a Azure AI Search pro získávání dat.
-- **Zabezpečení:** Integruje se s Microsoft Entra ID pro autentizaci a uplatňuje přístupová práva s principem nejmenšího oprávnění ke všem zdrojům.
-- **Nasazení:** Podporuje nasazení do Azure Container Apps pro škálovatelnost a provozní efektivitu.
+Pokud se cesta ke zdroji změnila, použijte výše uvedený připnutý soubor README, místo abyste předpokládali
+že nejnovější větev je totožná. Pokud se místní model nebo kontejner nepodaří spustit,
+zkontrolujte předpoklady projektu upstream a protokoly; cvičení s diagramem
+nevyžaduje nasazení.
 
-## Výsledky a dopad
-- Ukazuje, jak lze MCP použít k orchestraci více AI agentů v reálném, produkčním scénáři.
-- Urychluje vývoj řešení díky poskytování znovupoužitelných vzorů pro koordinaci agentů, integraci dat a bezpečné nasazení.
-- Slouží jako vzor pro vytváření doménově specifických aplikací poháněných AI pomocí MCP a služeb Azure.
+## Ověřte si, jak látce rozumíte
+
+Která komponenta koordinuje agenty? Dělá to orchestrátor; MCP přenáší
+požadavky klienta na serverové nástroje. Doporučení není potvrzená rezervace.
+U rezervačního nástroje vyžadujte výslovné schválení a vynucujte autorizaci na
+serveru, nejen v promptu.
+
+## Přenositelné vzory
+
+Orchestrace by měla zůstat v aplikaci, zpřístupňujte úzce vymezená rozhraní nástrojů a
+ověřujte data na hranici serveru. U každé žádosti používejte identitu a autorizaci
+u chráněných nástrojů HTTP, místo abyste se spoléhali na předchozí připojení nebo identifikátor relace. Upřednostněte
+aktuální autorizační postup MCP
+[aktuální autorizační postup MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+pro chráněné vzdálené servery; přihlašovací údaje stdio načítejte z prostředí.
+
+Jde o doporučení pro návrh vaší implementace, nikoli o tvrzení, že
+je již implementují všechny varianty upstreamu.
 
 ## Reference
-- [Azure AI Travel Agents GitHub Repository](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI Service](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
+
+- [Zdroj Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Verzování MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Moderní lokální klient dokumentace MCP](./docs-mcp/solution/python/README.md)
 
 ## Co dál
 
+- Předchozí: [Získávání dokumentace](./docs-mcp/README.md)
+- Volitelný následující případ: [Aktualizace položek Azure DevOps z YouTube](./UpdateADOItemsFromYT.md)
 - Zpět na: [Přehled případových studií](./README.md)
-- Další: [Aktualizace ADO položek z YouTube](./UpdateADOItemsFromYT.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Prohlášení o vyloučení odpovědnosti**:
-Tento dokument byl přeložen za použití AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Ačkoliv usilujeme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho původním jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoliv nedorozumění nebo mylné výklady vyplývající z použití tohoto překladu.
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

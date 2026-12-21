@@ -1,168 +1,94 @@
-# MCP Java Client - Calculator Demo
+# MCP Java клијент калкулатора
 
-Овај пројекат показује како направити Java клијента који се повезује и комуницира са MCP (Model Context Protocol) сервером. У овом примеру ћемо се повезати на сервер калкулатора из Поглавља 01 и извршити различите математичке операције.
+Ова лекција је намењена [спецификацији MCP-а 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Користи званични MCP Java SDK 2.2.0, којим се управља преко Spring AI 2.1.0,
+на Spring Boot 4.1.2.
 
-## Захтеви
+## Шта ћете научити
 
-Пре покретања овог клијента, потребно је да:
+- Откријте сервер и наведите његове алате.
+- Позовите сваки алат калкулатора помоћу типизираних SDK градитеља захтева.
+- Шаљите независне HTTP захтеве без сесије или почетног руковања.
 
-1. **Покренете Calculator Server** из Поглавља 01:
-   - Идите у директоријум сервера калкулатора: `03-GettingStarted/01-first-server/solution/java/`
-   - Изградите и покрените сервер калкулатора:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Сервер би требало да ради на адреси `http://localhost:8080`
+## Предуслови
 
-2. Имати инсталиран **Java 21 или новији**
-3. Имати **Maven** (укључен преко Maven Wrapper-а)
+- Java 25 LTS, на пример Temurin 25.0.5.1+2.
+- Maven 3.9.16 или приложени Maven омотач.
+- Покрените [сервер калкулатора из поглавља 1](../../../01-first-server/solution/java/README.md)
+  који ради на адреси `http://127.0.0.1:8080/mcp` са `spring.ai.mcp.server.protocol=MODERN`.
+- Погледајте [прву лекцију о клијенту](../../README.md).
 
-## Шта је SDKClient?
+## Изградња и тестирање
 
-`SDKClient` је Java апликација која показује како да:
-- Повежете се на MCP сервер користећи Server-Sent Events (SSE) транспорт
-- Прикажете доступне алате са сервера
-- Позовете различите функције калкулатора удаљено
-- Обрадите одговоре и прикажете резултате
+Из овог директоријума:
 
-## Како ради
-
-Клијент користи Spring AI MCP фрејмворк да:
-
-1. **Успостави везу**: Креира WebFlux SSE клијент транспорт за повезивање са сервером калкулатора
-2. **Иницијализује клијента**: Подешава MCP клијента и успоставља везу
-3. **Открије алате**: Приказује све доступне операције калкулатора
-4. **Изврши операције**: Позива различите математичке функције са примерима података
-5. **Прикаже резултате**: Приказује резултате сваког израчунавања
-
-## Структура пројекта
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Кључне зависности
+На macOS-у или Linux-у користите `./mvnw clean verify`.
 
-Пројекат користи следеће кључне зависности:
+## Покрените
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Оставите сервер калкулатора покренут у другом терминалу:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Ова зависност обезбеђује:
-- `McpClient` - Главни интерфејс клијента
-- `WebFluxSseClientTransport` - SSE транспорт за веб комуникацију
-- MCP протокол шеме и типове захтева/одговора
+Клијент исписује откривање, листу алата и резултате сабирања,
+одузимања, множења, дељења, степеновања, квадратног корена и остатка при дељењу,
+апсолутне вредности и помоћи. На пример, сабирање враћа `5.00 + 3.00 = 8.00`.
+Децимални сепаратор зависи од ваших регионалних поставки.
 
-## Изградња пројекта
+## Како захтеви функционишу
 
-Изградите пројекат користећи Maven wrapper:
+`SDKClient.java` користи савремене пакете званичног SDK-а:
 
-```cmd
-.\mvnw clean install
-```
-
-## Покретање клијента
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note**: Проверите да ли сервер калкулатора ради на `http://localhost:8080` пре извршавања било које од ових команди.
-
-## Шта клијент ради
-
-Када покренете клијента, он ће:
-
-1. **Повезати се** на сервер калкулатора на адреси `http://localhost:8080`
-2. **Приказати алате** - Приказује све доступне операције калкулатора
-3. **Извршити израчунавања**:
-   - Сабирање: 5 + 3 = 8
-   - Одузимање: 10 - 4 = 6
-   - Множење: 6 × 7 = 42
-   - Дељење: 20 ÷ 4 = 5
-   - Степеновање: 2^8 = 256
-   - Квадратни корен: √16 = 4
-   - Апсолутна вредност: |-5.5| = 5.5
-   - Помоћ: Приказује доступне операције
-
-## Очекујени излаз
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note**: Могуће је да ћете видети Maven упозорења о преосталим нитима на крају - то је нормално за реактивне апликације и не указује на грешку.
-
-## Разумевање кода
-
-### 1. Подешавање транспорта
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Ово креира SSE (Server-Sent Events) транспорт који се повезује на сервер калкулатора.
 
-### 2. Креирање клијента
+Направите синхрони клијент и откријте сервер:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Креира синхрони MCP клијент и иницијализује везу.
 
-### 3. Позивање алата
+Позовите алат:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-Позива алат "add" са параметрима a=5.0 и b=3.0.
+
+SDK обезбеђује метаподатке о верзији и могућностима за сваки захтев, као и
+`MCP-Protocol-Version`, `Mcp-Method` и `Mcp-Name` HTTP заглавља.
+Сервер враћа резултате са `resultType: "complete"` и метаподацима кеша
+за откривање и листе.
 
 ## Решавање проблема
 
-### Сервер није покренут
-Ако добијете грешке у вези са повезивањем, проверите да ли је сервер калкулатора из Поглавља 01 покренут:
-```
-Error: Connection refused
-```
-**Решење**: Прво покрените сервер калкулатора.
+Ако је веза одбијена, најпре покрените сервер из поглавља 1. Ако откривање
+не успе, проверите да користи Spring AI 2.1.0 и `MODERN`, а не застарели транспорт заснован на сесијама.
+Овај клијент не покреће уграђени сервер.
 
-### Порт је већ у употреби
-Ако је порт 8080 заузет:
-```
-Error: Address already in use
-```
-**Решење**: Зауставите друге апликације које користе порт 8080 или промените порт сервера.
+## Проверите своје разумевање
 
-### Грешке при изградњи
-Ако наиђете на грешке приликом изградње:
-```cmd
-.\mvnw clean install -DskipTests
-```
+Зашто сервер калкулатора треба покренути засебно? Овај клијент се повезује са његовом
+крајњом тачком Streamable HTTP уместо да покреће серверски процес.
 
-## Сазнајте више
+## Резиме
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Клијент открива покренути HTTP сервер и позива његове алате калкулатора.
 
-**Одрицање од одговорности**:  
-Овај документ је преведен коришћењем AI преводилачке услуге [Co-op Translator](https://github.com/Azure/co-op-translator). Иако се трудимо да превод буде тачан, молимо вас да имате у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитетним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+## Шта следи
+
+Наставите са [лекцијом о LLM клијенту](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Изјава о одрицању одговорности**:
+Овај документ је преведен коришћењем услуге за аутоматски превод [Co-op Translator](https://github.com/Azure/co-op-translator). Иако тежимо тачности, имајте у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитативним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

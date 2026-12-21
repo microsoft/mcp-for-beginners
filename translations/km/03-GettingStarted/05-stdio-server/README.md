@@ -1,109 +1,66 @@
-# ម៉ាស៊ីនបម្រើ MCP ជាមួយការដឹកជញ្ជូន stdio
+# ម៉ាស៊ីនមេ MCP ដែលប្រើការដឹកជញ្ជូន stdio
 
-> **⚠️ បច្ចុប្បន្នភាពសំខាន់**៖ ចាប់តាំងពីការបញ្ជាក់ MCP ថ្ងៃទី 2025-06-18, ការដឹកជញ្ជូន SSE (Server-Sent Events) ដាច់ដោយឡែកត្រូវបាន **លើកលែង** ហើយបានជំនួសដោយ "Streamable HTTP" ដឹកជញ្ជូន។ ការបញ្ជាក់ MCP បច្ចុប្បន្នកំណត់អង្គភាពដឹកជញ្ជូនសំខាន់ពីរជា៖
-> 1. **stdio** - បញ្ចូល/បញ្ចេញស្តង់ដារ (ផ្ដល់អនុសាសន៍សម្រាប់ម៉ាស៊ីនបម្រើក្នុងតំបន់)
-> 2. **Streamable HTTP** - សម្រាប់ម៉ាស៊ីនបម្រើពីចម្ងាយដែលអាចប្រើ SSE ក្នុងខ្លួន
->
-> មេរៀននេះបានបច្ចុប្បន្នភាពដើម្បីផ្ដោតលើការដឹកជញ្ជូន **stdio** ដែលជាវិធីសាស្រ្តដែលផ្ដល់អនុសាសន៍សម្រាប់ការអនុវត្តម៉ាស៊ីនបម្រើ MCP ផ្ទាល់ខ្លួនភាគច្រើន។
+មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ការដឹកជញ្ជូន stdio អនុញ្ញาตឲ្យម៉ាស៊ីនបម្រើ MCP ទំនាក់ទំនងជាមួយអតិថិជនតាមរយៈចរន្តបញ្ចូល និងចរន្តបញ្ចេញស្តង់ដារ។ វាជាវិធីសាស្រ្តដែលមានប្រើប្រាស់ច្រើនបំផុត និងផ្ដល់អនុសាសន៍ក្នុងការដឹកជញ្ជូនបច្ចុប្បន្នរបស់ MCP ដែលផ្តល់វិធីសាស្រ្តសាមញ្ញ និងមានប្រសិទ្ធភាពសម្រាប់បង្កើតម៉ាស៊ីនបម្រើ MCP ដែលអាចបង្រួមជាមួយកម្មវិធីអតិថិជនផ្សេងៗបានយ៉ាងងាយស្រួល។
+**កម្រិត:** អ្នកចាប់ផ្តើម។ **ការប៉ាន់ប្រមាណពេលវេលា:** ៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូលការដំឡើង។
+**តម្រូវការជាមុន:** [ម៉ាស៊ីនមេដំបូងរបស់អ្នក](../01-first-server/README.md).
+
+**ដំណើរមេរៀន:** [មុន៖ VS Code](../04-vscode/README.md) |
+[បន្ទាប់៖ Streamable HTTP](../06-http-streaming/README.md).
+
+ប្រើ **stdio** នៅពេលម៉ាស៊ីនភ្ញៀវចាប់ផ្តើមដំណើរការម៉ាស៊ីនមេមូលដ្ឋាន។ ប្រើ
+**Streamable HTTP** សម្រាប់ម៉ាស៊ីនមេដែលបង្ហោះដាច់ដោយឡែក និងមានការផ្ទៀងផ្ទាត់
+និងវិធានការគ្រប់គ្រងសុវត្ថិភាព HTTP។ ការដឹកជញ្ជូនទាំងពីរមិនមានមួយណាដែលមានសុវត្ថិភាពជាង
+ឬលឿនជាងគ្រប់ករណីនោះទេ; ជ្រើសរើសឱ្យសមនឹងព្រំដែននៃការដាក់ឱ្យប្រើប្រាស់របស់អ្នក។
+
+ការដឹកជញ្ជូន stdio បញ្ជូនសាររបស់ MCP តាមរយៈធាតុបញ្ចូល និងទិន្នផលស្តង់ដាររបស់ដំណើរការកូន។
+ការដឹកជញ្ជូន HTTP+SSE ចាស់ត្រូវបានលែងប្រើហើយ; ប៉ុន្តែវាមិនមានន័យថា
+ការឆ្លើយតប SSE ក្នុង Streamable HTTP បច្ចុប្បន្នត្រូវបានលែងប្រើនោះទេ។
 
 ## ទិដ្ឋភាពទូទៅ
 
-មេរៀននេះគ្របដណ្ដប់ពីរបៀបបង្កើត និងប្រើប្រាស់ម៉ាស៊ីនបម្រើ MCP ដោយប្រើការដឹកជញ្ជូន stdio។
+មេរៀននេះពន្យល់ពីរបៀបបង្កើត និងប្រើប្រាស់ម៉ាស៊ីនមេ MCP ដោយប្រើការដឹកជញ្ជូន stdio។
 
-## គោលបំណងការរៀន
+## គោលបំណងសិក្សា
 
-នៅចុងបញ្ចប់មេរៀននេះ អ្នកនឹងអាច៖
+នៅចុងបញ្ចប់នៃមេរៀននេះ អ្នកនឹងអាច៖
 
-- បង្កើតម៉ាស៊ីនបម្រើ MCP ដោយប្រើការដឹកជញ្ជូន stdio។
-- បញ្ហាទោសម៉ាស៊ីនបម្រើ MCP ដោយប្រើ Inspector។
-- ប្រើម៉ាស៊ីនបម្រើ MCP ដោយប្រើ Visual Studio Code។
-- យល់ដឹងពីអង្គភាពដឹកជញ្ជូន MCP បច្ចុប្បន្ន និងហេតុអ្វីបានជាការដឹកជញ្ជូន stdio ត្រូវបានផ្ដល់អនុសាសន៍។
+- បង្កើតម៉ាស៊ីនមេ MCP ដោយប្រើការដឹកជញ្ជូន stdio។
+- បំបាត់កំហុសម៉ាស៊ីនមេ MCP ដោយប្រើ Inspector។
+- ប្រើប្រាស់ម៉ាស៊ីនមេ MCP ដោយប្រើ Visual Studio Code។
+- ជ្រើសរើស stdio សម្រាប់ដំណើរការមូលដ្ឋានដែលម៉ាស៊ីនភ្ញៀវគ្រប់គ្រង និង HTTP សម្រាប់ម៉ាស៊ីនមេដែលបង្ហោះ។
 
 
-## ការដឹកជញ្ជូន stdio - វាដំណើរការយ៉ាងដូចម្តេច
+## ការដឹកជញ្ជូន stdio - របៀបដំណើរការ
 
-ការដឹកជញ្ជូន stdio គឺជា១ក្នុងពីរពីររបៀបដឹកជញ្ជូនស្តង់ដារដែលមាននៅក្នុងការបញ្ជាក់ MCP
-`2026-07-28`។ វាដំណើរការយ៉ាងដូចខាងក្រោម៖
+ការដឹកជញ្ជូន stdio គឺជាការដឹកជញ្ជូនស្តង់ដារមួយក្នុងចំណោមពីររបស់លក្ខណៈបច្ចេកទេស MCP
+`2026-07-28`។ នេះជារបៀបដំណើរការរបស់វា៖
 
-- **ការទំនាក់ទំនងសាមញ្ញ**៖ ម៉ាស៊ីនបម្រើអានសារជាសារ JSON-RPC ពីបញ្ចូលស្តង់ដារ (`stdin`) ហើយផ្ញើសារទៅកាន់បញ្ចេញស្តង់ដារ (`stdout`)។
-- **មូលដ្ឋានប្រតិបត្តិការ**៖ អតិថិជនចាប់ផ្ដើមម៉ាស៊ីនបម្រើ MCP ជាប្រតិបត្តការជា subprocess។
-- **ទ្រង់ទ្រាយសារ**៖ សារជារឿងសំណើ JSON-RPC ផ្ដល់ដំណឹងឬចម្លើយដែលបែងចែកដោយខ្សែបន្ទាត់ថ្មី។
-- **ការចុះសំគាល់**៖ ម៉ាស៊ីនបម្រើអាចសរសេរលេខសញ្ញា UTF-8 ទៅកាន់កំហុសស្តង់ដារ (`stderr`) សម្រាប់ការចុះសំគាល់។
+- **ការទំនាក់ទំនងសាមញ្ញ**: ម៉ាស៊ីនមេអានសារ JSON-RPC ពីធាតុបញ្ចូលស្តង់ដារ (`stdin`) ហើយបញ្ជូនសារទៅទិន្នផលស្តង់ដារ (`stdout`).
+- **ផ្អែកលើដំណើរការ**: ម៉ាស៊ីនភ្ញៀវចាប់ផ្តើមម៉ាស៊ីនមេ MCP ជាដំណើរការរង។
+- **ទម្រង់សារ**: សារនីមួយៗជាសំណើ ការជូនដំណឹង ឬការឆ្លើយតប JSON-RPC ដែលបំបែកដោយបន្ទាត់ថ្មី។
+- **ការកត់ត្រា**: ម៉ាស៊ីនមេអាចសរសេរខ្សែអក្សរ UTF-8 ទៅកំហុសស្តង់ដារ (`stderr`) សម្រាប់គោលបំណងកត់ត្រា។
 
-### អ្វីដែលត្រូវការសំខាន់
-- សារត្រូវតែលាតត្រដាងដោយខ្សែបន្ទាត់ថ្មី ហើយមិនត្រូវមានខ្សែបន្ទាត់ថ្មីចម្លងនៅក្នុងទេ
-- ម៉ាស៊ីនបម្រើមិនត្រូវសរសេរអ្វីទៅ `stdout` ដែលមិនមែនសារអង្គភាព MCP ត្រឹមត្រូវ
-- អតិថិជនមិនត្រូវសរសេរអ្វីទៅ `stdin` របស់ម៉ាស៊ីនបម្រើដែលមិនមែនសារអង្គភាព MCP ត្រឹមត្រូវ
+### តម្រូវការសំខាន់ៗ៖
+- សារត្រូវតែបំបែកដោយបន្ទាត់ថ្មី ហើយមិនត្រូវមានបន្ទាត់ថ្មីនៅខាងក្នុងទេ
+- ម៉ាស៊ីនមេមិនត្រូវសរសេរអ្វីទៅ `stdout` ដែលមិនមែនជាសារ MCP ត្រឹមត្រូវទេ
+- ម៉ាស៊ីនភ្ញៀវមិនត្រូវសរសេរអ្វីទៅ `stdin` របស់ម៉ាស៊ីនមេ ដែលមិនមែនជាសារ MCP ត្រឹមត្រូវទេ
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-ក្នុងកូដខាងលើ៖
-
-- យើងនាំចូលថ្នាក់ `Server` និង `StdioServerTransport` ពី MCP SDK
-- យើងបង្កើតម៉ាស៊ីនបម្រើជាមួយការកំណត់ និងសមត្ថភាពមូលដ្ឋាន
-- យើងបង្កើតឧបករណ៍ `StdioServerTransport` ហើយភ្ជាប់ម៉ាស៊ីនបម្រើជាមួយវា ដើម្បីអនុញ្ញាតការទំនាក់ទំនងតាមរយៈ stdin/stdout
+ឧទាហរណ៍ [TypeScript](#typescript-stdio-server-example) ប្រើចំណុចចូលបម្រើសេវាទំនើប ជំនួសឱ្យការតភ្ជាប់ចាប់ដៃគ្នាបែបចាស់
+។
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# បង្កើតវេទិកាសែលវើរ
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-ក្នុងកូដខាងលើ យើងបាន៖
-
-- បង្កើតម៉ាស៊ីនបម្រើដោយប្រើ MCP SDK
-- កំណត់ឧបករណ៍ដោយប្រើ decorators
-- ប្រើ stdio_server context manager ដើម្បីគ្រប់គ្រងការដឹកជញ្ជូន
+លំហាត់អនុវត្ត [Python](#step-1-create-a-basic-stdio-server) បង្កើត `MCPServer`
+(ដែលហៅថា `FastMCP` ក្នុង SDK 1.x)ចុះឈ្មោះឧបករណ៍ដោយប្រើ decorator ហើយចាប់ផ្តើម
+ការដឹកជញ្ជូន stdio ដោយប្រើ `server.run(transport="stdio")`.
 
 ### .NET
+
+ផ្នែកនេះកំណត់រចនាសម្ព័ន្ធការដឹកជញ្ជូន; ឧទាហរណ៍ពេញលេញខាងក្រោមក៏
+កំណត់ថ្នាក់ `Tools` ផងដែរ។
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-ភាពខុសគ្នាសំខាន់ពី SSE គឺម៉ាស៊ីនបម្រើ stdio:
+មិនដូចម៉ាស៊ីនមេដែលប្រើការដឹកជញ្ជូន HTTP+SSE ចាស់ទេ ម៉ាស៊ីនមេ stdio៖
 
-- មិនទាមទារការតំឡើងម៉ាស៊ីនបម្រើវែបឬចំណុចចូល HTTP
-- ត្រូវបានចាប់ផ្ដើមជាប្រតិបត្តកម្មជាឧបករណ៍ក្រោមរបស់អតិថិជន
-- ទំនាក់ទំនងតាមរយៈចរន្ត stdin/stdout
-- មានភាពសាមញ្ញក្នុងការអនុវត្ត និងកំណត់បញ្ហា
+- មិនត្រូវការការរៀបចំម៉ាស៊ីនមេបណ្ដាញ ឬចំណុចបញ្ចប់ HTTP ទេ
+- ត្រូវបានម៉ាស៊ីនភ្ញៀវចាប់ផ្តើមជាដំណើរការរង
+- ទំនាក់ទំនងតាមរយៈ stdin/និង stdout
+- ងាយស្រួលអនុវត្ត និងបំបាត់កំហុសជាង
 
-## លំហាត់៖ បង្កើតម៉ាស៊ីនបម្រើ stdio
+## លំហាត់៖ បង្កើតម៉ាស៊ីនមេ stdio
 
-ដើម្បីបង្កើតម៉ាស៊ីនបម្រើរបស់យើង អ្នកត្រូវចងចាំពីរប្រភេទ៖
+ដើម្បីបង្កើតម៉ាស៊ីនមេរបស់យើង យើងត្រូវចងចាំចំណុចពីរយ៉ាង៖
 
-- អ្នកត្រូវប្រើម៉ាស៊ីនបម្រើវែបដើម្បីបង្ហាញចំណុចចូលសម្រាប់ការតភ្ជាប់ និងសារ។
-## មន្ទីរ​សិក្សា៖ បង្កើតម៉ាស៊ីនបម្រើ MCP stdio សាមញ្ញ
+- ម៉ាស៊ីនភ្ញៀវចាប់ផ្តើមម៉ាស៊ីនមេជាដំណើរការរង ហើយទាក់ទងជាមួយវាតាម stdin/និង stdout ដូច្នេះមិនចាំបាច់មានម៉ាស៊ីនមេបណ្ដាញ ឬចំណុចបញ្ចប់ HTTP ទេ។
+- stdout សម្រាប់សារ JSON-RPC ប៉ុណ្ណោះ ដូច្នេះកំណត់ហេតុទាំងអស់ត្រូវទៅ stderr។
 
-នៅក្នុងមន្ទីរនេះ យើងនឹងបង្កើតម៉ាស៊ីនបម្រើ MCP សាមញ្ញមួយដោយប្រើការដឹកជញ្ជូន stdio ដែលផ្ដល់អនុសាសន៍។ ម៉ាស៊ីនបម្រើនេះនឹងបង្ហាញឧបករណ៍ដែលអតិថិជនអាចហៅបានដោយប្រើ Model Context Protocol ស្តង់ដារ។
+## លំហាត់អនុវត្ត៖ បង្កើតម៉ាស៊ីនមេ MCP stdio សាមញ្ញ
 
-### គ្រឿងចាំបាច់
+ក្នុងលំហាត់អនុវត្តនេះ បង្កើតម៉ាស៊ីនមេ stdio មូលដ្ឋាន ដែលមានឧបករណ៍ឱ្យម៉ាស៊ីនភ្ញៀវ MCP ហៅប្រើបាន។
 
-- Python 3.8 ឬថ្មីជាងនេះ
-- MCP Python SDK: `pip install mcp`
-- ការយល់ដឹងមូលដ្ឋានអំពីកម្មវិធី async
+### តម្រូវការជាមុន
 
-ចាប់ផ្តើមដោយបង្កើតម៉ាស៊ីនបម្រើ MCP stdio នាលើកដំបូងរបស់យើង៖
+- Python 3.10 ឬថ្មីជាងនេះ
+- MCP Python SDK៖ `pip install "mcp[cli]>=2.3.0,<3"`
+- ការយល់ដឹងមូលដ្ឋានអំពីការសរសេរកម្មវិធី async
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+## ភាពខុសគ្នាសំខាន់ៗពីវិធីសាស្ត្រ SSE ដែលត្រូវបានលែងប្រើ
 
-# កំណត់រចនាសម្ព័ន្ធការចុះបញ្ជី
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# បង្កើតម៉ាស៊ីនមេ
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # ប្រើការដឹកជញ្ជូន stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## ភាពខុសគ្នាចម្បងពីវិធី SSE ដែលបានលើកលែង
+នៅទីនេះ វិធីសាស្ត្រដែលត្រូវបានលែងប្រើ សំដៅលើការដឹកជញ្ជូន HTTP+SSE ចាស់ មិនមែន
+ទម្រង់ការឆ្លើយតប SSE ដែលប្រើដោយ Streamable HTTP ទេ។
 
 **ការដឹកជញ្ជូន Stdio (ស្តង់ដារបច្ចុប្បន្ន):**
-- ម៉ូដែល subprocess ងាយស្រួល - អតិថិជនចាប់ផ្ដើមម៉ាស៊ីនបម្រើជាកូន
-- ទំនាក់ទំនងតាម(stdin/stdout) ប្រើសារ JSON-RPC
-- មិនត្រូវការតំឡើងម៉ាស៊ីនបម្រើ HTTP
-- មានការប្រសើរលើសមត្ថភាព និងសុវត្ថិភាព
-- ง่ายក្នុងការបញ្ហាទោស និងអភិវឌ្ឍ
 
-**ការដឹកជញ្ជូន SSE (បានលើកលែងចាប់ពី MCP 2025-06-18):**
-- ត្រូវការម៉ាស៊ីនបម្រើ HTTP ជាមួយចំណុចចូល SSE
-- ការតំឡើងស្មុគស្មាញជាមួយស្ថាបត្យកម្មម៉ាស៊ីនបម្រើវែប
-- មានការគិតគូរពិសេសវិសេសសម្រាប់សុវត្ថិភាពចំណុចចូល HTTP
-- ឥឡូវបានជំនួសជាមួយ Streamable HTTP សម្រាប់ស្ថានការណ៍ផ្អែកលើវែប
+- គំរូដំណើរការរងសាមញ្ញ - ម៉ាស៊ីនភ្ញៀវចាប់ផ្តើមម៉ាស៊ីនមេជាដំណើរការកូន
+- ការទំនាក់ទំនងតាម stdin/និង stdout ដោយប្រើសារ JSON-RPC
+- មិនត្រូវការការរៀបចំម៉ាស៊ីនមេ HTTP ទេ
+- គ្មានឧបករណ៍ស្តាប់បណ្ដាញសម្រាប់ដំណើរការម៉ាស៊ីនមេមូលដ្ឋានទេ
+- ងាយស្រួលបំបាត់កំហុស និងអភិវឌ្ឍជាង
 
-### បង្កើតម៉ាស៊ីនបម្រើជាមួយការដឹកជញ្ជូន stdio
+**ការដឹកជញ្ជូន HTTP+SSE** (ត្រូវបានលែងប្រើចាប់តាំងពី
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-ដើម្បីបង្កើតម៉ាស៊ីនបម្រើ stdio របស់យើង ត្រូវការធ្វើ៖
+- តម្រូវឱ្យមានម៉ាស៊ីនមេ HTTP ដែលមានចំណុចបញ្ចប់ SSE
+- ការរៀបចំស្មុគស្មាញជាង ដោយមានហេដ្ឋារចនាសម្ព័ន្ធម៉ាស៊ីនមេបណ្ដាញ
+- មានការពិចារណាបន្ថែមអំពីសុវត្ថិភាពសម្រាប់ចំណុចបញ្ចប់ HTTP
+- ឥឡូវនេះត្រូវបានជំនួសដោយ Streamable HTTP សម្រាប់សេណារីយ៉ូដែលប្រើបណ្ដាញ
 
-1. **នាំចូលបណ្ណាល័យដែលត្រូវការ** - យើងត្រូវការចំពោះធាតុម៉ាស៊ីនបម្រើ MCP និងការដឹកជញ្ជូន stdio
-2. **បង្កើតម៉ាស៊ីនបម្រើមួយ** - កំណត់ម៉ាស៊ីនបម្រើជាមួយសមត្ថភាពរបស់វា
-3. **កំណត់ឧបករណ៍** - បន្ថែមមុខងារដែលយើងចង់បង្ហាញ
-4. **កំណត់ការដឹកជញ្ជូន** - កំណត់ការទំនាក់ទំនង stdio
-5. **បើកម៉ាស៊ីនបម្រើ** - ចាប់ផ្តើមម៉ាស៊ីនបម្រើ និងគ្រប់គ្រងសារ
+### បង្កើតម៉ាស៊ីនមេដោយប្រើការដឹកជញ្ជូន stdio
 
-អរុណសួរពីរបៀបដំណើរការនេះបន្តិចៗ៖
+ដើម្បីបង្កើតម៉ាស៊ីនមេ stdio របស់យើង យើងត្រូវ៖
 
-### ជំហានទី១៖ បង្កើតម៉ាស៊ីនបម្រើ stdio មូលដ្ឋាន
+1. **នាំចូលបណ្ណាល័យដែលត្រូវការ** - យើងត្រូវការសមាសធាតុម៉ាស៊ីនមេ MCP និងការដឹកជញ្ជូន stdio
+2. **បង្កើតវត្ថុម៉ាស៊ីនមេ** - កំណត់ម៉ាស៊ីនមេ និងសមត្ថភាពរបស់វា
+3. **កំណត់ឧបករណ៍** - បន្ថែមមុខងារដែលយើងចង់បង្ហាញឱ្យប្រើ
+4. **រៀបចំការដឹកជញ្ជូន** - កំណត់រចនាសម្ព័ន្ធការទំនាក់ទំនង stdio
+5. **ដំណើរការម៉ាស៊ីនមេ** - ចាប់ផ្តើមម៉ាស៊ីនមេ និងដោះស្រាយសារ
+
+តោះសាងសង់វាជាជំហានៗ៖
+
+### ជំហានទី ១៖ បង្កើតម៉ាស៊ីនមេ stdio មូលដ្ឋាន
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# កំណត់ការចុះបញ្ជី
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# បង្កើតម៉ាស៊ីនបម្រើ
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### ជំហានទី២៖ បន្ថែមឧបករណ៍បន្ថែម
+### ជំហានទី ២៖ បន្ថែមឧបករណ៍បន្ថែម
+
+បន្ថែមមុខងារទាំងនេះទៅក្នុង `server.py` មុន `if __name__ == "__main__"`
+ប្លុក។ បើមិនដូច្នោះទេ ម៉ាស៊ីនមេនឹងចាប់ផ្តើមមុនពេលចុះឈ្មោះមុខងារទាំងនោះ។
 
 ```python
 @server.tool()
@@ -268,91 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### ជំហានទី៣៖ ដំណើរការម៉ាស៊ីនបម្រើ
+### ជំហានទី ៣៖ ដំណើរការម៉ាស៊ីនមេ
 
-រក្សាទុកកូដជាឯកសារ `server.py` ហើយរត់វាពីបន្ទាត់បញ្ជា៖
+រក្សាទុកកូដជា `server.py` ហើយដំណើរការវាពីបន្ទាត់ពាក្យបញ្ជា៖
 
 ```bash
 python server.py
 ```
 
-ម៉ាស៊ីនបម្រើនឹងចាប់ផ្ដើម និងរងចាំការបញ្ចូលពី stdin។ វាទំនាក់ទំនងដោយប្រើសារ JSON-RPC តាមរយៈការដឹកជញ្ជូន stdio។
+ម៉ាស៊ីនមេនឹងចាប់ផ្តើម ហើយរង់ចាំធាតុបញ្ចូលពី stdin។ វាទាក់ទងគ្នាដោយប្រើសារ JSON-RPC តាមការដឹកជញ្ជូន stdio។
 
-### ជំហានទី៤៖ សាកល្បងជាមួយ Inspector
+### ជំហានទី ៤៖ សាកល្បងដោយប្រើ Inspector
 
-អ្នកអាចសាកល្បងម៉ាស៊ីនបម្រើរបស់អ្នកដោយប្រើ MCP Inspector៖
+អ្នកអាចសាកល្បងម៉ាស៊ីនមេរបស់អ្នកដោយប្រើ MCP Inspector៖
 
-1. ដំឡើង Inspector៖ `npx @modelcontextprotocol/inspector`
-2. រត់ Inspector ហើយបញ្ជាក់ទៅម៉ាស៊ីនបម្រើរបស់អ្នក
+1. ចាប់ផ្តើម Inspector៖ `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. ជ្រើសរើស **សម័យ** ពិធីការទំនើប ហើយភ្ជាប់ទៅម៉ាស៊ីនមេរបស់អ្នក
 3. សាកល្បងឧបករណ៍ដែលអ្នកបានបង្កើត
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## កំណត់បញ្ហាម៉ាស៊ីនបម្រើ stdio របស់អ្នក
+## បំបាត់កំហុសម៉ាស៊ីនមេ stdio របស់អ្នក
 
 ### ប្រើ MCP Inspector
 
-MCP Inspector គឺជាឧបករណ៍មានតម្លៃសម្រាប់កំណត់បញ្ហា និងសាកល្បងម៉ាស៊ីនបម្រើ MCP។ វាដំណើរការជាមួយម៉ាស៊ីនបម្រើ stdio របស់អ្នកដូចខាងក្រោម៖
+MCP Inspector គឺជាឧបករណ៍ដ៏មានប្រយោជន៍សម្រាប់បំបាត់កំហុស និងសាកល្បងម៉ាស៊ីនមេ MCP។ នេះជារបៀបប្រើវាជាមួយម៉ាស៊ីនមេ stdio របស់អ្នក៖
 
-1. **ដំឡើង Inspector**:
+1. **ដំណើរការ Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **រត់ Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **ជ្រើសរើសរបៀបពិធីការទំនើប ហើយភ្ជាប់**, បន្ទាប់មកសាកល្បងម៉ាស៊ីនមេរបស់អ្នក៖
+   - មើលសមត្ថភាពរបស់ម៉ាស៊ីនមេ
+   - សាកល្បងឧបករណ៍ដោយប្រើប៉ារ៉ាម៉ែត្រផ្សេងៗ
+   - តាមដានសារ JSON-RPC
+   - បំបាត់កំហុសបញ្ហាការតភ្ជាប់
 
-3. **សាកល្បងម៉ាស៊ីនបម្រើ**: Inspector ផ្ដល់ឱ្យអ្នកនូវចំណុចចូលវែប ដែលអ្នកអាច៖
-   - មើលសមត្ថភាពម៉ាស៊ីនបម្រើ
-   - សាកល្បងឧបករណ៍ជាមួយប៉ារ៉ាម៉ែត្រផ្សេងៗ
-   - ត្រួតពិនិត្យសារ JSON-RPC
-   - កំណត់បញ្ហា វិលវល់ការតភ្ជាប់
+ប្រសិនបើ registry npm របស់អ្នកមិនផ្តល់ Inspector 2.18.0 ទេ សូមមើលជម្រើស
+[បង្កើតពីប្រភពកូដតាម CLI](../13-mcp-inspector/README.md#installation).
 
 ### ប្រើ VS Code
 
-អ្នកក៏អាចកំណត់បញ្ហាម៉ាស៊ីនបម្រើ MCP របស់អ្នកដោយផ្ទាល់ក្នុង VS Code ផងដែរ៖
+Inspector ចាប់ផ្តើមដំណើរការម៉ាស៊ីនមេផ្ទាល់ខ្លួន។ ការចាប់ផ្តើមបំបាត់កំហុសដាច់ដោយឡែករបស់ VS Code
+ចាប់ផ្តើមដំណើរការផ្សេង ដូច្នេះ breakpoint របស់វានឹងមិនសង្កេតឃើញម៉ាស៊ីនមេរបស់ Inspector ទេ។
+ប្រើកំណត់ហេតុ stderr ឬភ្ជាប់ debugger ទៅដំណើរការដែលចាប់ផ្តើមដោយ
+ម៉ាស៊ីនភ្ញៀវ។
 
-1. បង្កើតកំណត់រចនាសម្ព័ន្ធបើកនាវិត្រួតពិនិត្យនៅ `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### គន្លឹះបំបាត់កំហុសទូទៅ
 
-2. កំណត់ចំណុចកំណត់ដំណើរការ (breakpoints) ក្នុងកូដម៉ាស៊ីនបម្រើរបស់អ្នក
-3. រត់ debugger និងសាកល្បងជាមួយ Inspector
+- ប្រើ `stderr` សម្រាប់ការកត់ត្រា - កុំសរសេរទៅ `stdout` ឡើយ ព្រោះវាសម្រាប់សារ MCP ប៉ុណ្ណោះ
+- ធានាថាសារ JSON-RPC ទាំងអស់បំបែកដោយបន្ទាត់ថ្មី
+- សាកល្បងឧបករណ៍សាមញ្ញជាមុនសិន មុនពេលបន្ថែមមុខងារស្មុគស្មាញ
+- ប្រើ Inspector ដើម្បីផ្ទៀងផ្ទាត់ទម្រង់សារ
 
-### ការណែនាំកំណត់បញ្ហារឹតត្បិត
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- ប្រើ `stderr` សម្រាប់ការចុះសំគាល់ - មិនត្រូវសរសេរទៅ `stdout` ពីព្រោះវាគឺបានរក្សាសម្រាប់សារ MCP
-- ធានាថាសារទាំងអស់ JSON-RPC ត្រូវបានបែងចែកដោយខ្សែបន្ទាត់ថ្មី
-- សាកល្បងជាមួយឧបករណ៍សាមញ្ញ ជាមុនមុនពេលបន្ថែមមុខងារលំបាក
-- ប្រើ Inspector ដើម្បីត្រួតពិនិត្យទ្រង់ទ្រាយសារ
+## ភ្ជាប់ម៉ាស៊ីនមេ stdio របស់អ្នកទៅ Claude Desktop
 
-## ប្រើម៉ាស៊ីនបម្រើ stdio របស់អ្នកក្នុង VS Code
-
-
-នៅពេលដែលអ្នកបានបង្កើតម៉ាស៊ីនបម្រើ MCP stdio រួចហើយ អ្នកអាចបញ្ចូលវាជាមួយ VS Code ដើម្បីប្រើវាជាមួយ Claude ឬអតិថិជន MCP ដែលសមស្របផ្សេងទៀត។
+នៅពេលអ្នកបានបង្កើតម៉ាស៊ីនមេ MCP stdio រួចហើយ អ្នកអាចភ្ជាប់វាទៅ Claude Desktop
+ជាម៉ាស៊ីនផ្ទុកដាច់ដោយឡែក ប្រសិនបើម៉ាស៊ីនភ្ញៀវ MCP របស់វាគាំទ្រកំណែពិធីការរបស់ម៉ាស៊ីនមេ។
+សម្រាប់ VS Code ជាមួយ Copilot សូមអនុវត្តតាម
+[មេរៀន VS Code](../04-vscode/README.md) ជំនួសវិញ។
 
 ### ការកំណត់រចនាសម្ព័ន្ធ
 
-1. **បង្កើតឯកសារកំណត់រចនាសម្ព័ន្ធ MCP** នៅ `%APPDATA%\Claude\claude_desktop_config.json` (Windows) ឬ `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac)៖
+1. **បន្ថែមធាតុម៉ាស៊ីនមេ MCP** ទៅ `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) ឬ `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). បង្កើតឯកសារនេះ ប្រសិនបើវាមិនទាន់មាន ហើយរក្សាធាតុដែលមានស្រាប់។
+   ជំនួសផ្លូវឧទាហរណ៍ដោយផ្លូវពេញលេញទៅកាន់ម៉ាស៊ីនមេរបស់អ្នក៖
 
    ```json
    {
@@ -365,81 +271,59 @@ MCP Inspector គឺជាឧបករណ៍មានតម្លៃសម្រ
    }
    ```
 
-2. **ចាប់ផ្តើមឡើងវិញ Claude**: បិទហើយបើកឡើងវិញ Claude ដើម្បីផ្ទុកកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនបម្រើថ្មី។
+   កំណត់ `command` ទៅកាន់កម្មវិធីប្រតិបត្តិ Python ក្នុងបរិស្ថានដែលអ្នកបាន
+   ដំឡើង dependency របស់ម៉ាស៊ីនមេ។ សម្រាប់ផ្លូវ Windows ត្រូវ escape សញ្ញា backslash
+   ជា `\\` ក្នុង JSON។
 
-3. **សាកល្បងការតភ្ជាប់**: ចាប់ផ្តើមការសន្ទនាជាមួយ Claude ហើយសាកល្បងប្រើឧបករណ៍ម៉ាស៊ីនបម្រើរបស់អ្នក៖
-   - "តើអ្នកអាចស្វាគមន៍ខ្ញុំដោយប្រើឧបករណ៍ស្វាគមន៍ទេ?"
-   - "គណនាតម្លៃបូករបស់ 15 និង 27"
-   - "តើព័ត៌មានម៉ាស៊ីនបម្រើជាអ្វី?"
+2. **ចាប់ផ្តើម Claude ឡើងវិញ**: បិទ ហើយបើក Claude ឡើងវិញ ដើម្បីផ្ទុកការកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនមេថ្មី។
 
-### ឧទាហរណ៍ម៉ាស៊ីនបម្រើ stdio ប្រភេទ TypeScript
+3. **សាកល្បងការតភ្ជាប់**: ចាប់ផ្តើមការសន្ទនាជាមួយ Claude ហើយសាកល្បងប្រើឧបករណ៍របស់ម៉ាស៊ីនមេអ្នក៖
+   - «តើអ្នកអាចស្វាគមន៍ខ្ញុំដោយប្រើឧបករណ៍ស្វាគមន៍បានទេ?»
+   - «គណនាផលបូកនៃ 15 និង 27»
+   - «តើព័ត៌មានម៉ាស៊ីនមេមានអ្វីខ្លះ?»
 
-នេះគឺជា ឧទាហរណ៍ TypeScript ពេញលេញសម្រាប់យោង៖
+### ឧទាហរណ៍ម៉ាស៊ីនមេ stdio TypeScript
+
+ឯកសារ [ដំណោះស្រាយ TypeScript](solution/typescript/README.md) ដែលបានបញ្ចូលក្នុងឃ្លាំង ក៏អនុវត្តឧបករណ៍ទាំងបួននេះដែរ។ ចំណុចចូលពេញលេញរបស់វាគឺ៖
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// បន្ថែមឧបករណ៍
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### ឧទាហរណ៍ម៉ាស៊ីនបម្រើ stdio ប្រភេទ .NET
+### ឧទាហរណ៍ម៉ាស៊ីនមេ stdio .NET
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -449,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -475,125 +361,115 @@ public class Tools
 }
 ```
 
-## សង្ខេប
+## សេចក្តីសង្ខេប
 
-នៅក្នុងមេរៀនដែលបានបរិច្ឆេទថ្មីនេះ អ្នកបានរៀនពីរបៀប៖
+ក្នុងមេរៀនដែលបានធ្វើបច្ចុប្បន្នភាពនេះ អ្នកបានរៀនពីរបៀប៖
 
-- បង្កើតម៉ាស៊ីនបម្រើ MCP ដោយប្រើ **stdio transport** បច្ចុប្បន្ន (វិធីសាស្រ្តណែនាំ)
-- យល់ពីមូលហេតុដែល SSE transport ត្រូវបានលុបចោលក្នុងការជំនួសដោយ stdio និង Streamable HTTP
-- បង្កើតឧបករណ៍ដែលអាចត្រូវបានគេហៅដោយអតិថិជន MCP
-- បញ្ជាក់កំហុសម៉ាស៊ីនបម្រើរបស់អ្នកដោយប្រើ MCP Inspector
-- សម្របសម្រួលម៉ាស់ឌឺ stdio របស់អ្នកជាមួយ VS Code និង Claude
+- បង្កើតម៉ាស៊ីនមេ MCP មូលដ្ឋាន ដោយប្រើ **ការដឹកជញ្ជូន stdio**
+- បែងចែកការដឹកជញ្ជូន HTTP+SSE ដែលត្រូវបានលែងប្រើ ចេញពី stdio និង Streamable HTTP
+- បង្កើតឧបករណ៍ដែលម៉ាស៊ីនភ្ញៀវ MCP អាចហៅប្រើបាន
+- បំបាត់កំហុសម៉ាស៊ីនមេរបស់អ្នកដោយប្រើ MCP Inspector
+- បញ្ចូលម៉ាស៊ីនមេ stdio របស់អ្នកជាមួយ VS Code និង Claude
 
-ការដឹកជញ្ជូន stdio ផ្តល់ជាមធ្យោបាយសាមញ្ញ ជាអតិភាព និងមានសមត្ថភាពខ្ពស់ក្នុងការបង្កើតម៉ាស៊ីនបម្រើ MCP នៅលើវិធីសាស្រ្ត SSE ដែលត្រូវបានលុបចោល។ វាគឺជាវិធីសាស្រ្តណែនាំសម្រាប់អនុវត្តម៉ាស៊ីនបម្រើ MCP ភាគច្រើនសម្រាប់ព័ត៌មានបញ្ជាក់ 2025-06-18។
+Stdio ជៀសវាងការបើកឧបករណ៍ស្តាប់ HTTP សម្រាប់ដំណើរការកូនមូលដ្ឋាន។ វាមិន
+ជំនួសការអនុញ្ញាត ការរចនាឧបករណ៍ប្រកបដោយសុវត្ថិភាព ឬការដឹកជញ្ជូន HTTP ទំនើបសម្រាប់
+ការដាក់ឱ្យប្រើប្រាស់ពីចម្ងាយឡើយ។
 
 
-### .NET
+## លំហាត់៖ សាកល្បងម៉ាស៊ីនមេ stdio របស់អ្នក
 
-1. យើងនឹងបង្កើតឧបករណ៍មួយចំនួនជាមុនសិន សម្រាប់នេះយើងនឹងបង្កើតឯកសារ *Tools.cs* ដែលមានមាតិកាដូចខាងក្រោម៖
+ឥឡូវនេះអ្នកបានបង្កើតម៉ាស៊ីនមេ stdio របស់អ្នកហើយ តោះសាកល្បងវា ដើម្បីប្រាកដថាវាដំណើរការត្រឹមត្រូវ។
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### តម្រូវការជាមុន
 
-## អនុវត្តន៍ៈ សាកល្បងម៉ាស៊ីនបម្រើ stdio របស់អ្នក
+1. ត្រូវមាន Node.js និង npm សម្រាប់ Inspector 2.18.0។
+2. រក្សាទុកកូដម៉ាស៊ីនមេរបស់អ្នកជា `server.py`.
 
-ឥឡូវនេះអ្នកបានបង្កើតម៉ាស៊ីនបម្រើ stdio រួច សូមសាកល្បងវាដើម្បីប្រាកដថាវាដំណើរការត្រឹមត្រូវ។
+### សាកល្បងដោយប្រើ Inspector
 
-### សេចក្ដីតម្រូវការ
-
-1. ប្រាកដថាអ្នកបានដំឡើង MCP Inspector រួចហើយ៖
+1. **ចាប់ផ្តើម Inspector ជាមួយម៉ាស៊ីនមេរបស់អ្នក**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. កូដម៉ាស៊ីនបម្រើរបស់អ្នកគួរត្រូវបានរក្សាទុក (ឧ។ `server.py`)
-
-### សាកល្បងជាមួយ Inspector
-
-1. **ចាប់ផ្តើម Inspector ជាមួយម៉ាស៊ីនបម្រើរបស់អ្នក**៖
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
-
-2. **បើកផ្ទាំងគេហទំព័រ**៖ Inspector នឹងបើកបង្ហាញផ្ទាំងក្រោយម៉ាស៊ីនបម្រើរបស់អ្នក។
+2. **បើកចំណុចប្រទាក់បណ្ដាញ**, ជ្រើសរើសរបៀបពិធីការទំនើប ហើយភ្ជាប់។
 
 3. **សាកល្បងឧបករណ៍**: 
-   - សាកល្បងឧបករណ៍ `get_greeting` ជាមួយឈ្មោះផ្សេងៗ
-   - សាកល្បងឧបករណ៍ `calculate_sum` ជាមួយលេខផ្សេងៗ
-   - ហៅឧបករណ៍ `get_server_info` ដើម្បីមើលព័ត៌មានម៉ាស៊ីនបម្រើ
+   - សាកល្បងឧបករណ៍ `get_greeting` ដោយប្រើឈ្មោះផ្សេងៗ
+   - សាកល្បងឧបករណ៍ `calculate_sum` ដោយប្រើលេខផ្សេងៗ
+   - ហៅឧបករណ៍ `get_server_info` ដើម្បីមើលទិន្នន័យមេតារបស់ម៉ាស៊ីនមេ
 
-4. **តាមដានការទំនាក់ទំនង**: Inspector បង្ហាញសារចាប់ផ្តើម JSON-RPC ដែលប្តូរជាមួយរវាងអតិថិជន និងម៉ាស៊ីនបម្រើ។
+4. **តាមដានការទំនាក់ទំនង**: Inspector បង្ហាញសារ JSON-RPC ដែលត្រូវបានផ្លាស់ប្តូររវាងម៉ាស៊ីនភ្ញៀវ និងម៉ាស៊ីនមេ។
 
-### អ្វីដែលអ្នកគួរមើលឃើញ
+### អ្វីដែលអ្នកគួរឃើញ
 
-នៅពេលម៉ាស៊ីនបម្រើរបស់អ្នកចាប់ផ្តើមបានត្រឹមត្រូវ អ្នកគួរមើលឃើញ៖
-- សមត្ថភាពម៉ាស៊ីនបម្រើត្រូវបញ្ចេញនៅក្នុង Inspector
-- ឧបករណ៍ដែលអាចប្រើសម្រាប់សាកល្បង
-- ការប្តូរសារជោគជ័យ JSON-RPC
-- ចម្លើយឧបករណ៍បង្ហាញនៅផ្ទាំង
+នៅពេលម៉ាស៊ីនមេរបស់អ្នកចាប់ផ្តើមបានត្រឹមត្រូវ អ្នកគួរឃើញ៖
+- សមត្ថភាពម៉ាស៊ីនមេដែលបានរាយក្នុង Inspector
+- ឧបករណ៍ដែលអាចសាកល្បងបាន
+- ការផ្លាស់ប្តូរសារ JSON-RPC ប្រកបដោយជោគជ័យ
+- ការឆ្លើយតបរបស់ឧបករណ៍ដែលបង្ហាញក្នុងចំណុចប្រទាក់
 
-### បញ្ហាទូទៅនិងដំណោះស្រាយ
+### បញ្ហាទូទៅ និងដំណោះស្រាយ
 
-**ម៉ាស៊ីនបម្រើមិនចាប់ផ្តើម:**
-- ពិនិត្យមើលថាតម្លើងការបណ្តាំគ្រប់ចេញ: `pip install mcp`
-- ពិនិត្យវេយ្យាករណ៍ Python និងការផ្ដោតអក្សរ
-- ស្វែងរកសារបញ្ហានៅក្នុងកុងសូល
+**ម៉ាស៊ីនមេមិនចាប់ផ្តើម:**
+- ពិនិត្យថាបានដំឡើង dependency ទាំងអស់ហើយឬនៅ៖ `pip install "mcp[cli]>=2.3.0,<3"`
+- ផ្ទៀងផ្ទាត់វាក្យសម្ព័ន្ធ និងការដាក់ចន្លោះ Python
+- ពិនិត្យរកសារកំហុសក្នុងកុងសូល
 
 **ឧបករណ៍មិនបង្ហាញ:**
-- ជាក់ច្បាស់ថាការតុបតែង `@server.tool()` មានស្រាប់
-- ពិនិត្យឲ្យប្រាកដថាអនុគមន៍ឧបករណ៍បានកំណត់មុន `main()`
-- ពិនិត្យម៉ាស៊ីនបម្រើបានកំណត់រចនាសម្ព័ន្ធត្រឹមត្រូវ
+- ធានាថាមាន `@server.tool()` decorator នៅទីនោះ
+- ពិនិត្យថាមុខងារឧបករណ៍ត្រូវបានកំណត់មុន `main()`
+- ផ្ទៀងផ្ទាត់ថាម៉ាស៊ីនមេត្រូវបានកំណត់រចនាសម្ព័ន្ធត្រឹមត្រូវ
 
 **បញ្ហាការតភ្ជាប់:**
-- ធ្វើឲ្យប្រាកដថាម៉ាស៊ីនបម្រើប្រើ stdio transport ត្រឹមត្រូវ
-- ពិនិត្យថាមានដំណើរការផ្សេងៗមិនរំខាន
-- ពិនិត្យវេយ្យាករណ៍ពាក្យបញ្ជា Inspector
+- ធានាថាម៉ាស៊ីនមេប្រើការដឹកជញ្ជូន stdio ត្រឹមត្រូវ
+- ពិនិត្យថាគ្មានដំណើរការផ្សេងមករំខាន
+- ផ្ទៀងផ្ទាត់វាក្យសម្ព័ន្ធពាក្យបញ្ជា Inspector
 
-## ការប្រលង
+## កិច្ចការអនុវត្ត
 
-សូមសាកល្បងបង្កើតម៉ាស៊ីនបម្រើរបស់អ្នកជាមួយសមត្ថភាពបន្ថែម។ មើល [ទំព័រនេះ](https://api.chucknorris.io/) ដើម្បីដាក់ឧបករណ៍ដែលហៅ API។ អ្នកជ្រើសរើសរូបរាងម៉ាស៊ីនបម្រើ។ រីករាយឡើង :)
+បន្ថែមឧបករណ៍មូលដ្ឋានមួយទៅម៉ាស៊ីនមេរបស់អ្នក ហើយសាកល្បងវាជាមួយធាតុបញ្ចូលជាច្រើន។ ប្រសិនបើអ្នក
+ជ្រើសរើសហៅ API ខាងក្រៅ សូមជៀសវាងការផ្ញើទិន្នន័យរសើប ហើយចាត់ទុកការឆ្លើយតបរបស់វា
+ថាមិនគួរឱ្យទុកចិត្ត។
 ## ដំណោះស្រាយ
 
-[ដំណោះស្រាយ](./solution/README.md) នេះគឺជាដំណោះស្រាយដែលមានកូដដំណើរការ។
+[ដំណោះស្រាយ](./solution/README.md) នេះជាដំណោះស្រាយដែលអាចធ្វើទៅបាន ជាមួយកូដដែលដំណើរការបាន។
 
-## ចំណុចសំខាន់
+## ចំណុចសំខាន់ៗ
 
-ចំណុចសំខាន់ពីមេរៀននេះមានដូចខាងក្រោម៖
+ចំណុចសំខាន់ៗពីជំពូកនេះមានដូចខាងក្រោម៖
 
-- stdio transport គឺជាវិធីសាស្រ្តណែនាំសម្រាប់ម៉ាស៊ីនបម្រើ MCP មូលដ្ឋាន។
-- stdio transport អនុញ្ញាតឲ្យមានការប្រាស្រ័យទាក់ទងឆ្លាតវៃរវាងម៉ាស៊ីនបម្រើ និងអតិថិជន MCP ដោយប្រើច្រកបញ្ចូល និងច្រកបញ្ចេញស្តង់ដារ។
-- អ្នកអាចប្រើ Inspector និង Visual Studio Code ដើម្បីប្រើម៉ាស៊ីនបម្រើ stdio ដោយផ្ទាល់ ធ្វើឲ្យការទាញយកកំហុស និងសម្របសម្រួលកាន់តែងាយស្រួល។
+- ការដឹកជញ្ជូន stdio គឺជាវិធីសាស្ត្រដែលបានណែនាំសម្រាប់ម៉ាស៊ីនមេ MCP មូលដ្ឋាន។
+- ការដឹកជញ្ជូន Stdio អនុញ្ញាតឱ្យម៉ាស៊ីនមេ និងម៉ាស៊ីនភ្ញៀវ MCP ទាក់ទងគ្នាយ៉ាងរលូន ដោយប្រើចរន្តធាតុបញ្ចូល និងទិន្នផលស្តង់ដារ។
+- អ្នកអាចប្រើទាំង Inspector និង Visual Studio Code ដើម្បីប្រើម៉ាស៊ីនមេ stdio ដោយផ្ទាល់ ដែលធ្វើឱ្យការបំបាត់កំហុស និងការរួមបញ្ចូលមានភាពងាយស្រួល។
 
-## ឧទាហរណ៍
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+តើម៉ាស៊ីនមេ stdio គួរសរសេរកំណត់ហេតុវិនិច្ឆ័យទៅទីណា? ប្រើ stderr; stdout ផ្ទុក
+សារ MCP ទៅកាន់ម៉ាស៊ីនភ្ញៀវ។
+
+## គំរូ 
+
+- [ម៉ាស៊ីនគិតលេខ Java](../samples/java/calculator/README.md)
+- [ម៉ាស៊ីនគិតលេខ .NET](../../../../03-GettingStarted/samples/csharp)
+- [ម៉ាស៊ីនគិតលេខ JavaScript](../samples/javascript/README.md)
+- [ម៉ាស៊ីនគិតលេខ TypeScript](../samples/typescript/README.md)
+- [ម៉ាស៊ីនគិតលេខ Python](../../../../03-GettingStarted/samples/python) 
+
+## បន្ទាប់ទៅរៀនអ្វីទៀត
+
+ឥឡូវនេះអ្នកបានរៀនពីរបៀបបង្កើតម៉ាស៊ីនមេ MCP ដោយប្រើការដឹកជញ្ជូន stdio ហើយ អ្នកអាចស្វែងយល់ពីប្រធានបទកម្រិតខ្ពស់បន្ថែមទៀត៖
+
+- **បន្ទាប់**: [ការផ្សាយ HTTP ជាមួយ MCP (Streamable HTTP)](../06-http-streaming/README.md) - ស្វែងយល់អំពីយន្តការដឹកជញ្ជូនផ្សេងទៀតដែលគាំទ្រសម្រាប់ម៉ាស៊ីនមេពីចម្ងាយ
+- **កម្រិតខ្ពស់**: [ការអនុវត្តល្អបំផុតសម្រាប់សុវត្ថិភាព MCP](../../02-Security/README.md) - អនុវត្តសុវត្ថិភាពក្នុងម៉ាស៊ីនមេ MCP របស់អ្នក
+- **ផលិតកម្ម**: [យុទ្ធសាស្ត្រដាក់ឱ្យប្រើប្រាស់](../09-deployment/README.md) - ដាក់ឱ្យប្រើម៉ាស៊ីនមេរបស់អ្នកក្នុងបរិស្ថានផលិតកម្ម
 
 ## ធនធានបន្ថែម
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## តើបន្ទាប់មុខមានអ្វីខ្លះ
-
-## ជំហានបន្ទាប់
-
-ឥឡូវនេះដែលអ្នកបានរៀនពីរបៀបបង្កើតម៉ាស៊ីនបម្រើ MCP ជាមួយ stdio transport អ្នកអាចស្វែងយល់ពីប្រធានបទកាន់តែច្រើនជាងនេះ៖
-
-- **បន្ទាប់**: [HTTP Streaming ជាមួយ MCP (Streamable HTTP)](../06-http-streaming/README.md) - រៀនអំពីប្រព័ន្ធដឹកជញ្ជូនផ្សេងទៀតសម្រាប់ម៉ាស៊ីនបម្រើចម្ងាយ
-- **កម្រិតខ្ពស់**: [អនុស្សរណៈសុវត្ថិភាព MCP](../../02-Security/README.md) - អនុវត្តសុវត្ថិភាពក្នុងម៉ាស៊ីនបម្រើ MCP របស់អ្នក
-- **ផលិតកម្ម**: [យុទ្ធសាស្រ្តចែកចាយ](../09-deployment/README.md) - ចែកចាយម៉ាស៊ីនបម្រើសម្រាប់ការប្រើប្រាស់ផលិតកម្ម
-
-## ធនធានបន្ថែម
-
-- [ការបញ្ជាក់ MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - ការបញ្ជាក់បច្ចុប្បន្ន
-- [ឯកសារសម្រាប់ MCP SDK](https://github.com/modelcontextprotocol/sdk) - ការយោង SDK សម្រាប់ភាសាទាំងអស់
-- [ឧទាហរណ៍ពីសហគមន៍](../../06-CommunityContributions/README.md) - ឧទាហរណ៍ម៉ាស៊ីនបម្រើបន្ថែមពីសហគមន៍
+- [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - លក្ខណៈបច្ចេកទេសបច្ចុប្បន្ន
+- [ឯកសារយោង MCP SDK](https://github.com/modelcontextprotocol) - ឯកសារយោង SDK សម្រាប់គ្រប់ភាសា
+- [ឧទាហរណ៍ពីសហគមន៍](../../06-CommunityContributions/README.md) - ឧទាហរណ៍ម៉ាស៊ីនមេបន្ថែមពីសហគមន៍
 
 ---
 

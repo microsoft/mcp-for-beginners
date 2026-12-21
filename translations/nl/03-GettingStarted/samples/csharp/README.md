@@ -1,26 +1,47 @@
-# Basic Calculator MCP Service
+# Basisc rekenmachine-MCP-service
 
-Deze service biedt basisrekenkundige bewerkingen via het Model Context Protocol (MCP). Het is ontworpen als een eenvoudig voorbeeld voor beginners die MCP-implementaties leren.
+Deze les is gericht op de [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) met de officiële C# SDK 2.4.1.
 
-Voor meer informatie, zie [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+Deze service biedt basale rekenbewerkingen via het Model Context Protocol (MCP). Het is ontworpen als een eenvoudig voorbeeld voor beginners die meer willen leren over MCP-implementaties.
+
+Zie voor meer informatie de [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## Wat je leert
+
+Verbind een host met een lokale rekenmachine en bekijk een toolresultaat.
+
+## Vereisten en geautomatiseerde tests
+
+Gebruik de [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Volg vanuit een volledige kloon van de repository [de .NET-testinstructies](../../tests/dotnet/README.md) om het voorbeeld te bouwen en rekentests en een strikte `2026-07-28` stdio-smoketest uit te voeren.
+Bekijk de [les over de eerste server](../../01-first-server/README.md).
+
+De SDK verzorgt detectie, metadata per aanvraag en resultaat-enveloppen. De smoketest roept elke tool aan en controleert of delen door nul een toolfout oplevert.
 
 ## Functies
 
-Deze calculatorservice biedt de volgende mogelijkheden:
+Deze rekenmachineservice biedt de volgende mogelijkheden:
 
-1. **Basisrekenkundige bewerkingen**:
-   - Optellen van twee getallen
-   - Aftrekken van het ene getal van het andere
-   - Vermenigvuldigen van twee getallen
-   - Delen van het ene getal door het andere (met controle op deling door nul)
+1. **Basisrekenbewerkingen**:
+   - Twee getallen optellen
+   - Het ene getal van het andere aftrekken
+   - Twee getallen vermenigvuldigen
+   - Het ene getal door het andere delen (met controle op deling door nul)
 
-## Gebruik van het `stdio` type
-  
 ## Configuratie
 
-1. **Configureer MCP-servers**:
+Volg voor een nieuwe Copilot-sessie de [VS Code-les](../../04-vscode/README.md)
+om een **Command (stdio)** server toe te voegen. Gebruik `dotnet run --project` gevolgd door
+het absolute pad naar `03-GettingStarted/samples/csharp/src/calculator.csproj`
+in je checkout. Zet het pad tussen aanhalingstekens als het spaties bevat.
+
+De volgende door de editor beheerde configuratie is bedoeld voor de verouderde Local
+harnas. De invoerprompt kan niet naar Copilot worden doorgestuurd. Zie de
+[configuratiereferentie](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+voordat je deze opnieuw gebruikt.
+
+1. **Een verouderde MCP-server configureren**:
    - Open je werkruimte in VS Code.
-   - Maak een `.vscode/mcp.json` bestand aan in je werkmap om MCP-servers te configureren. Voorbeeldconfiguratie:
+   - Maak een `.vscode/mcp.json` bestand in de map van je werkruimte om MCP-servers te configureren. Voorbeeldconfiguratie:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Deze calculatorservice biedt de volgende mogelijkheden:
      }
      ```
 
-   - Je wordt gevraagd om de root van de GitHub-repository in te voeren, die je kunt ophalen met het commando `git rev-parse --show-toplevel`.
+   - Je wordt gevraagd de hoofdmap van de GitHub-repository op te geven. Deze kun je ophalen met de opdracht `git rev-parse --show-toplevel`.
 
-## Gebruik van de Service
+## De service gebruiken
 
-De service biedt de volgende API-eindpunten via het MCP-protocol:
+De service stelt de volgende API-eindpunten beschikbaar via het MCP-protocol:
 
-- `add(a, b)`: Tel twee getallen bij elkaar op
-- `subtract(a, b)`: Trek het tweede getal af van het eerste
-- `multiply(a, b)`: Vermenigvuldig twee getallen
-- `divide(a, b)`: Deel het eerste getal door het tweede (met controle op nul)
-- isPrime(n): Controleer of een getal een priemgetal is
+- `add(numberA, numberB)`: Twee getallen optellen
+- `subtract(numberA, numberB)`: Het tweede getal van het eerste aftrekken
+- `multiply(numberA, numberB)`: Twee getallen vermenigvuldigen
+- `divide(numberA, numberB)`: Het eerste getal door het tweede delen (met controle op nul)
+- `is_prime(number)`: Controleren of een getal een priemgetal is
 
-## Test met Github Copilot Chat in VS Code
+## Testen met GitHub Copilot Chat in VS Code
 
-1. Probeer een verzoek te doen aan de service via het MCP-protocol. Bijvoorbeeld, je kunt vragen:
-   - "Add 5 and 3"
-   - "Subtract 10 from 4"
-   - "Multiply 6 and 7"
-   - "Divide 8 by 2"
-   - "Does 37854 prime?"
-   - "What are the 3 prime numbers before after 4242?"
-2. Om zeker te zijn dat de tools worden gebruikt, voeg #MyCalculator toe aan de prompt. Bijvoorbeeld:
-   - "Add 5 and 3 #MyCalculator"
-   - "Subtract 10 from 4 #MyCalculator"
+1. Probeer een verzoek aan de service te doen via het MCP-protocol. Je kunt bijvoorbeeld vragen:
+   - "Tel 5 en 3 op"
+   - "Trek 10 af van 4"
+   - "Vermenigvuldig 6 en 7"
+   - "Deel 8 door 2"
+   - "Is 37854 een priemgetal?"
+2. Selecteer in Copilot de tools van de geconfigureerde rekenmachineserver. Bekijk de
+   details van de toolaanroep en het resultaat om te controleren of de tool is uitgevoerd.
 
-## Containerized Versie
 
-De vorige oplossing is ideaal als je de .NET SDK hebt geïnstalleerd en alle afhankelijkheden aanwezig zijn. Maar als je de oplossing wilt delen of in een andere omgeving wilt draaien, kun je de containerized versie gebruiken.
+## Gecontaineriseerde versie
 
-1. Start Docker en zorg dat het draait.
-1. Navigeer in een terminal naar de map `03-GettingStarted\samples\csharp\src`
-1. Om de Docker-image voor de calculatorservice te bouwen, voer je het volgende commando uit (vervang `<YOUR-DOCKER-USERNAME>` door je Docker Hub gebruikersnaam):
+De vorige oplossing is ideaal als je de .NET SDK hebt geïnstalleerd en alle afhankelijkheden aanwezig zijn. Als je de oplossing echter wilt delen of in een andere omgeving wilt uitvoeren, kun je de gecontaineriseerde versie gebruiken.
+
+1. Start Docker en controleer of het actief is.
+1. Navigeer vanuit een terminal naar de map `03-GettingStarted\samples\csharp\src` 
+1. Voer de volgende opdracht uit om een lokale Docker-image voor de rekenmachineservice te bouwen:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
+   docker build -t mcp-calculator .
    ``` 
-1. Nadat de image is gebouwd, uploaden we deze naar Docker Hub. Voer het volgende commando uit:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
 
-## Gebruik de Dockerized Versie
+Een image publiceren is optioneel en vereist een register en de juiste toegangsrechten.
+Voor het lokale voorbeeld is uploaden niet nodig.
+
+## De Docker-versie gebruiken met verouderde configuratie
+
+Het volgende `servers` en `envFile` voorbeeld wordt beheerd door de editor en is geen
+native Copilot-configuratie. Voeg voor een nieuwe Copilot-sessie de opdracht
+`docker run --rm -i mcp-calculator` toe met **MCP: Server toevoegen** in plaats daarvan.
 
 1. Vervang in het `.vscode/mcp.json` bestand de serverconfiguratie door het volgende:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Als je naar de configuratie kijkt, zie je dat het commando `docker` is en de argumenten `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. De `--rm` vlag zorgt ervoor dat de container wordt verwijderd nadat deze stopt, en de `-i` vlag maakt interactie met de standaardinvoer van de container mogelijk. Het laatste argument is de naam van de image die we zojuist hebben gebouwd en naar Docker Hub hebben gepusht.
+   De `--rm` vlag verwijdert de container nadat deze is gestopt, en `-i` houdt
+   standaardinvoer open voor MCP-berichten. Het laatste argument is de lokale image.
 
-## Test de Dockerized Versie
+## De Docker-versie testen
 
-Start de MCP Server door op de kleine Start-knop boven `"mcp-calc": {` te klikken, en net als eerder kun je de calculatorservice vragen om wat rekenwerk voor je te doen.
+Start in de verouderde, door de editor beheerde configuratie de server met de
+**Starten** actie. Gebruik in een Copilot-sessie in plaats daarvan de geconfigureerde opdracht.
+Vraag de rekenmachine vervolgens een bewerking uit te voeren en bekijk het toolresultaat.
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsdienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet als de gezaghebbende bron worden beschouwd. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+## Problemen oplossen
+
+Controleer het projectpad en de geselecteerde .NET SDK als de server niet start.
+Controleer bij de containeroptie of Docker actief is en of de lokale image
+succesvol is gebouwd.
+
+## Test je kennis
+
+Waarom gebruikt de Docker-opdracht `-i`? Hiermee blijft de standaardinvoer open voor MCP-
+berichten.
+
+## Samenvatting
+
+De lokale rekenmachine biedt reken- en priemgetalcontrolet tools via stdio.
+
+## Wat nu
+
+Ga verder met [je eerste client](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

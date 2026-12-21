@@ -1,160 +1,82 @@
-# 🚀 MCP-Server mit PostgreSQL - Vollständige Lernanleitung
+# MCP-Datenbank- und Retrieval-Labs
 
-## 🧠 Überblick über den Lernpfad zur MCP-Datenbankintegration
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dieser umfassende Lernleitfaden zeigt Ihnen, wie Sie produktionsreife **Model Context Protocol (MCP)-Server** erstellen, die über eine praktische Einzelhandelsanalyseimplementierung mit Datenbanken integriert sind. Sie lernen Unternehmensstandards wie **Row Level Security (RLS)**, **semantische Suche**, **Azure AI-Integration** und **Multi-Tenant-Datenzugriff** kennen.
+Dieser optionale, fortgeschrittene Lernpfad folgt auf Modul 10 und wendet frühere MCP-Konzepte
+auf ein Einzelhandelsszenario an. Erstellen Sie einen schreibgeschützten Analyse-Server für den Einzelhandel mit PostgreSQL,
+Sicherheit auf Zeilenebene (RLS), und Produktsuche mit Azure OpenAI in Microsoft
+Foundry. Verwenden Sie **CPython 3.13.17**, **mcp 2.3.0**, und optional
+**MCP Inspector 2.18.0**.
+Die [festgelegten Abhängigkeiten](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) und die
+[ausführbare Lösung](./solution/README.md) gehören zu diesem Lehrplan.
+Retrieval-unterstützte Generierung (RAG) verwendet abgerufene Daten, um die Antwort eines Modells zu fundieren. Eine Anfrage mit mehreren Roundtrips
+Eine Anfrage mit mehreren Roundtrips (MRTR) ermöglicht einem Server, einen Client nach
+fehlenden Eingaben zu fragen, bevor ein Vorgang abgeschlossen wird.
 
-Egal, ob Sie Backend-Entwickler, KI-Ingenieur oder Datenarchitekt sind, dieser Leitfaden bietet strukturiertes Lernen mit realen Beispielen und praxisnahen Übungen, die Sie durch den folgenden MCP-Server führen https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Wählen Sie Ihr nächstes Lab
 
-## 🔗 Offizielle MCP-Ressourcen
+Diese 13 Labs verwenden eine gemeinsame Anwendung; es handelt sich nicht um separate Server. Planen Sie
+45–90 Minuten pro Lab ein, ohne Setup, Downloads und Bereitstellung von Cloud-Ressourcen.
+Die frühen Labs erläutern den Entwurf; spätere Labs bauen auf dem Setup und der Datenbankarbeit auf.
+Die Übungen zu Cloud und Host sind optional und erfordern zusätzliche Dienste.
+Dieses Lehrbeispiel ist keine Produktionszertifizierung.
 
-- 📘 [MCP-Dokumentation](https://modelcontextprotocol.io/) – Ausführliche Tutorials und Benutzerhandbücher
-- 📜 [MCP-Spezifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokollarchitektur und technische Referenzen
-- 🧑‍💻 [MCP GitHub-Repository](https://github.com/modelcontextprotocol) – Open-Source-SDKs, Tools und Codebeispiele
-- 🌐 [MCP-Community](https://github.com/orgs/modelcontextprotocol/discussions) – Nehmen Sie an Diskussionen teil und leisten Sie Beiträge zur Community
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Sicherheitsbest Practices und Risikominderungen
+| Lektion | Schwerpunkt | Quelle oder Übung |
+| --- | --- | --- |
+| [00 Einführung](./00-Introduction/README.md) | MCP-Vorteile, Anforderungen im Einzelhandel, Architektur, Unternehmensmuster, Technologien | Geschäftsgrundlage und Vertrauensgrenzen |
+| [01 Architektur](./01-Architecture/README.md) | Ebenen, Mandantenfähigkeit, Pooling, Ressourcenlebensdauer, Fehler und Kompromisse | `server.py`, `retail.py`, `schema.sql` |
+| [02 Sicherheit](./02-Security/README.md) | RLS, Azure-Identität, Autorisierung, Audit, Tests und Reaktion auf Bedrohungen | Principal-Prüfungen, transaktionslokaler Kontext, aktuelles HTTP-Autorisierungsdesign |
+| [03 Setup](./03-Setup/README.md) | Tools, Azure-Bereitstellung, Container, Konnektivität, Problembehandlung, Workflow | Zuerst Offline-Setup; optionale, vom Betreiber kontrollierte Dienste |
+| [04 Datenbank](./04-Database/README.md) | Einzelhandelsschema, pgvector, RLS, synthetische Daten, Leistung, Sicherung und Wiederherstellung | `schema.sql`, `seed.sql`, Überprüfung der realen Datenbank |
+| [05 Server](./05-MCP-Server/README.md) | SDK-Server, Pooling, Introspektion, Abfrageausführung, Kontext, Zustand, lokale Tests | Offizielle `MCPServer`, Erkennung, Komposition mit stdio |
+| [06 Tools](./06-Tools/README.md) | Validierung, sichere Abfragen, Introspektion, Analysen, Fehler, Optimierung | Fünf weitergeleitete Tools und MRTR-Store-Auswahl |
+| [07 Suche](./07-Semantic-Search/README.md) | Einbettungen, pgvector, semantische/hybride Suche, Optimierung, Empfehlungen | Provider-Adapter, Datenaufnahme, Ranking und Empfehlungstools |
+| [08 Tests](./08-Testing/README.md) | Unit-/und Integrationstests, Debugging, realistische Last, Monitoring, CI | Offline-SDK-/Wire-Tests sowie optionaler Live-RLS-Test |
+| [09 VS Code](./09-VS-Code/README.md) | Host-Einstellungen, Chat, Debugging, Prompts, Arbeitsbereich und mehrere Server | Aktuelle stdio-Konfiguration und explizite Anfrageargumente |
+| [10 Bereitstellung](./10-Deployment/README.md) | Mehrstufiger Container, Container Apps, Netzwerk, PostgreSQL-HA, CI/und CD, Skalierung, Monitoring | Stdio-Container und zugangsbeschränkte Übung zur Remote-Bereitstellung; Wahlfach [Übung mit zwei Replikaten](./10-Deployment/two-replicas/README.md) |
+| [11 Monitoring](./11-Monitoring/README.md) | Application Insights, Protokolle, Metriken, Warnungen, Dashboards, Runbooks | Lokale Telemetrie und optionale Übungen zur Cloud-Beobachtbarkeit |
+| [12 Best Practices](./12-Best-Practices/README.md) | Leistung, Absicherung, Skalierung, Betrieb, Kosten, Community | Messbares Abschlussprojekt und Abnahmekriterien für die Produktion |
 
+## Hier beginnen
 
-## 🧭 Lernpfad zur MCP-Datenbankintegration
+**Vorheriger Lernpfad:** [Modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Wenn Sie bereits vergleichbare Erfahrung mit dem Betrieb eines MCP-Servers und -Clients haben,
+fahren Sie mit dieser optionalen Stufe fort. Kenntnisse in Python, im Umgang mit einem Terminal, grundlegendes
+SQL und Umgebungsvariablen sind hilfreich.
+Lesen Sie [die Einführung](./00-Introduction/README.md), und bearbeiten Sie dann die Labs
+der Reihe nach. Beginnen Sie mit [Offline-Tests](./solution/README.md#run-without-external-services)
+bevor Sie etwas bereitstellen. Python und Downloads von Abhängigkeiten sind erforderlich;
+Azure, PostgreSQL, Docker und VS Code werden für Offline-Tests nicht benötigt.
 
-### 📚 Vollständiger Lernaufbau für https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Die App stellt benannte, parametrisierte Leseoperationen bereit, anstatt uneingeschränkt vom Modell erstelltes SQL auszuführen.
+Die Lektion zu sicheren Abfragen behandelt dennoch Introspektion und
+Analysen, ohne einen SQL-Schlüsselwortfilter als Sicherheitsgrenze darzustellen.
+Die Store-Auswahl erfolgt explizit bei jedem Aufruf; fehlt eine Auswahl, wird eine
+Anfrage mit mehreren Roundtrips (MRTR)verwendet, nicht der Verbindungsstatus.
 
-| Labor | Thema | Beschreibung | Link |
-|--------|-------|-------------|------|
-| **Labor 1-3: Grundlagen** | | | |
-| 00 | [Einführung in die MCP-Datenbankintegration](./00-Introduction/README.md) | Überblick über MCP mit Datenbankintegration und Einzelhandelsanalyse-Anwendungsfall | [Hier starten](./00-Introduction/README.md) |
-| 01 | [Kernarchitektur-Konzepte](./01-Architecture/README.md) | Verstehen der MCP-Serverarchitektur, Datenbankschichten und Sicherheitsmuster | [Lernen](./01-Architecture/README.md) |
-| 02 | [Sicherheit und Multi-Tenancy](./02-Security/README.md) | Row Level Security, Authentifizierung und Multi-Tenant-Datenzugriff | [Lernen](./02-Security/README.md) |
-| 03 | [Umgebungseinrichtung](./03-Setup/README.md) | Einrichtung der Entwicklungsumgebung, Docker, Azure-Ressourcen | [Einrichten](./03-Setup/README.md) |
-| **Labor 4-6: Aufbau des MCP-Servers** | | | |
-| 04 | [Datenbankdesign und Schema](./04-Database/README.md) | PostgreSQL-Einrichtung, Einzelhandelsschema-Design und Beispieldaten | [Aufbauen](./04-Database/README.md) |
-| 05 | [MCP-Server-Implementierung](./05-MCP-Server/README.md) | Aufbau des FastMCP-Servers mit Datenbankintegration | [Aufbauen](./05-MCP-Server/README.md) |
-| 06 | [Werkzeugentwicklung](./06-Tools/README.md) | Erstellen von Datenbankabfragewerkzeugen und Schema-Inspektion | [Aufbauen](./06-Tools/README.md) |
-| **Labor 7-9: Erweiterte Funktionen** | | | |
-| 07 | [Integration der semantischen Suche](./07-Semantic-Search/README.md) | Implementieren von Vektor-Embeddings mit Azure OpenAI und pgvector | [Vertiefen](./07-Semantic-Search/README.md) |
-| 08 | [Testen und Debuggen](./08-Testing/README.md) | Teststrategien, Debugging-Tools und Validierungsansätze | [Testen](./08-Testing/README.md) |
-| 09 | [VS Code-Integration](./09-VS-Code/README.md) | Konfiguration von VS Code MCP-Integration und KI-Chat-Nutzung | [Integrieren](./09-VS-Code/README.md) |
-| **Labor 10-12: Produktion und Best Practices** | | | |
-| 10 | [Bereitstellungsstrategien](./10-Deployment/README.md) | Docker-Bereitstellung, Azure Container Apps und Skalierungsaspekte | [Bereitstellen](./10-Deployment/README.md) |
-| 11 | [Überwachung und Beobachtbarkeit](./11-Monitoring/README.md) | Application Insights, Protokollierung, Leistungsüberwachung | [Überwachen](./11-Monitoring/README.md) |
-| 12 | [Best Practices und Optimierung](./12-Best-Practices/README.md) | Leistungsoptimierung, Sicherheitsverstärkung und Produktionstipps | [Optimieren](./12-Best-Practices/README.md) |
+## Die passenden Prüfungen auswählen
 
-### 💻 Was Sie bauen werden
+Offline-Tests prüfen das **tatsächliche offizielle SDK,**, Erkennung, JSON-RPC über stdio,
+erforderliche `resultType`, Ablehnung von Versionen, alle fünf Tools, MRTR, Argument
+validierung, Betreiberprotokollierung über stderr und injizierte Datenbank-/Provider-Grenzen.
+Sie **beweisen nicht** die PostgreSQL-RLS-Funktion, die Qualität des pgvector-Rankings, die Azure-Identität,
+die Verfügbarkeit der Foundry-Bereitstellung, die Interoperabilität mit VS Code, Container-Builds
+oder die Azure-Infrastruktur.
 
-Am Ende dieses Lernpfads haben Sie einen vollständigen **Zava Retail Analytics MCP-Server** erstellt, der folgende Funktionen bietet:
+Der Live-Datenbanktest wird nur ausgeführt, wenn `TEST_DATABASE_URL` eine bereits
+bereitgestellte, mit Testdaten versehene, entbehrliche Labordatenbank angibt. Ohne diese Einstellung
+überspringt pytest den Live-Test; verwenden Sie eine echte Datenbank, um RLS zu prüfen. Der standardmäßige Testbefehl
+stellt keine Cloud-Ressourcen bereit, startet Docker nicht und verursacht keine Cloud-Kosten.
 
-- **Mehrtabellige Einzelhandelsdatenbank** mit Kundenbestellungen, Produkten und Inventar
-- **Row Level Security** für filialspezifische Datenisolierung
-- **Semantische Produktsuche** mithilfe von Azure OpenAI-Embeddings
-- **VS Code KI-Chat-Integration** für natürliche Spracheingaben
-- **Produktionsreife Bereitstellung** mit Docker und Azure
-- **Umfassende Überwachung** mit Application Insights
+## Offizielle Referenzen
 
-## 🎯 Voraussetzungen für den Lernpfad
+- [Änderungsprotokoll](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python-SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorisierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Best Practices für Sicherheit](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP-Community](https://modelcontextprotocol.io/community/communication)
 
-Um den größtmöglichen Nutzen aus diesem Lernpfad zu ziehen, sollten Sie folgendes mitbringen:
-
-- **Programmiererfahrung**: Vertrautheit mit Python (bevorzugt) oder ähnlichen Sprachen
-- **Datenbankkenntnisse**: Grundverständnis von SQL und relationalen Datenbanken
-- **API-Konzepte**: Verständnis von REST-APIs und HTTP-Grundlagen
-- **Entwicklungswerkzeuge**: Erfahrung mit Kommandozeile, Git und Code-Editoren
-- **Cloud-Grundlagen**: (Optional) Grundkenntnisse in Azure oder ähnlichen Cloud-Plattformen
-- **Docker-Vertrautheit**: (Optional) Verständnis von Containerisierungskonzepten
-
-### Benötigte Werkzeuge
-
-- **Docker Desktop** - Für das Ausführen von PostgreSQL und des MCP-Servers
-- **Azure CLI** - Für die Bereitstellung von Cloud-Ressourcen
-- **VS Code** - Für Entwicklung und MCP-Integration
-- **Git** - Für Versionskontrolle
-- **Python 3.8+** - Für die MCP-Server-Entwicklung
-
-## 📚 Lernleitfaden & Ressourcen
-
-Dieser Lernpfad beinhaltet umfassende Ressourcen, die Ihnen eine effektive Navigation ermöglichen:
-
-### Lernleitfaden
-
-Jedes Labor umfasst:
-- **Klare Lernziele** - Was Sie erreichen werden
-- **Schritt-für-Schritt-Anleitungen** - Detaillierte Implementierungsanleitungen
-- **Codebeispiele** - Funktionierende Beispiele mit Erklärungen
-- **Übungen** - Praxisnahe Übungsmöglichkeiten
-- **Fehlerbehebungshilfen** - Häufige Probleme und Lösungen
-- **Zusätzliche Ressourcen** - Weiterführende Lektüre und Exploration
-
-### Voraussetzungentest
-
-Vor Beginn jedes Labors finden Sie:
-- **Erforderliches Wissen** - Was Sie vorher wissen sollten
-- **Einrichtungsüberprüfung** - Wie Sie Ihre Umgebung überprüfen
-- **Zeitabschätzungen** - Erwartete Abschlusszeit
-- **Lernergebnisse** - Was Sie nach Abschluss wissen werden
-
-### Empfohlene Lernpfade
-
-Wählen Sie Ihren Pfad basierend auf Ihrem Erfahrungsniveau:
-
-#### 🟢 **Anfängerpfad** (Neu bei MCP)
-1. Stellen Sie sicher, dass Sie zuerst 0-10 von [MCP für Anfänger](https://aka.ms/mcp-for-beginners) abgeschlossen haben
-2. Absolvieren Sie Labor 00-03, um Ihre Grundlagen zu festigen
-3. Folgen Sie den Laboren 04-06 für praktische Umsetzung
-4. Probieren Sie die Labore 07-09 für praktische Anwendung aus
-
-#### 🟡 **Fortgeschrittenenpfad** (Einige MCP-Erfahrung)
-1. Überprüfen Sie die Labore 00-01 für datenbankspezifische Konzepte
-2. Konzentrieren Sie sich auf Labor 02-06 für die Implementierung
-3. Vertiefen Sie sich in die Labore 07-12 für erweiterte Funktionen
-
-#### 🔴 **Expertenpfad** (Erfahren mit MCP)
-1. Überfliegen Sie die Labore 00-03 für Kontext
-2. Fokussieren Sie Labor 04-09 für Datenbankintegration
-3. Konzentrieren Sie sich auf Labor 10-12 für Produktionsbereitstellung
-
-## 🛠️ Wie Sie diesen Lernpfad effektiv nutzen
-
-### Sequenzielles Lernen (Empfohlen)
-
-Arbeiten Sie die Labore der Reihe nach durch für ein umfassendes Verständnis:
-
-1. **Lesen Sie die Übersicht** - Verstehen Sie, was Sie lernen werden
-2. **Überprüfen Sie die Voraussetzungen** - Stellen Sie sicher, dass Sie das erforderliche Wissen haben
-3. **Folgen Sie den Schritt-für-Schritt-Anleitungen** - Implementieren Sie während des Lernens
-4. **Schließen Sie Übungen ab** - Festigen Sie Ihr Verständnis
-5. **Überprüfen Sie die wichtigsten Erkenntnisse** - Verankern Sie die Lernergebnisse
-
-### Zielgerichtetes Lernen
-
-Wenn Sie bestimmte Fähigkeiten benötigen:
-
-- **Datenbankintegration**: Konzentrieren Sie sich auf Labor 04-06
-- **Sicherheitsimplementierung**: Fokus auf Labor 02, 08, 12
-- **KI/Semantische Suche**: Vertiefen Sie sich in Labor 07
-- **Produktionsbereitstellung**: Studieren Sie Labor 10-12
-
-### Praxisorientierte Übungen
-
-Jedes Labor enthält:
-- **Funktionierende Codebeispiele** - Kopieren, modifizieren und experimentieren
-- **Praxisnahe Szenarien** - Praktische Anwendungsfälle der Einzelhandelsanalyse
-- **Progressive Komplexität** - Aufbau von einfach bis fortgeschritten
-- **Validierungsschritte** - Überprüfen Sie, dass Ihre Implementierung funktioniert
-
-## 🌟 Community und Support
-
-### Holen Sie sich Hilfe
-
-- **Azure AI Discord**: [Treten Sie für Expertenunterstützung bei](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub-Repo und Implementierungsbeispiel**: [Bereitstellungsbeispiel und Ressourcen](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP-Community**: [Nehmen Sie an breiteren MCP-Diskussionen teil](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Bereit zum Start?
-
-Beginnen Sie Ihre Reise mit **[Labor 00: Einführung in die MCP-Datenbankintegration](./00-Introduction/README.md)**
-
----
-
-*Erlernen Sie den Aufbau produktionsreifer MCP-Server mit Datenbankintegration durch diese umfassende, praxisorientierte Lernerfahrung.*
+Fahren Sie nach dem Abschlussprojekt mit [Modul 12 fort.](../12-tooling/README.md).
 
 ---
 

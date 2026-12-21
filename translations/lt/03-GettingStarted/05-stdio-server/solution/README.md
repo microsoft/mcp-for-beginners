@@ -1,22 +1,29 @@
-# MCP stdio serverio sprendimai
+# MCP stdio serverių sprendimai
 
-> **⚠️ Svarbu**: Šie sprendimai buvo atnaujinti, kad naudotų **stdio transportą**, kaip rekomenduojama MCP specifikacijoje 2025-06-18. Originalus SSE (Server-Sent Events) transportas buvo pasenęs.
+Šioje pamokoje nagrinėjama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Čia pateikiami pilni sprendimai, kaip kurti MCP serverius naudojant stdio transportą kiekvienoje vykdymo aplinkoje:
+Baigę [stdio pamoką](../README.md), pasirinkite sprendimą. Kiekviename vadove paaiškinama,
+kokios vykdymo aplinkos reikia ir kaip jį paleisti. Stdio (standartinė įvestis ir išvestis)
+sujungia klientą su vietiniu procesu. Atskirai priglobiamam serveriui
+naudokite Streamable HTTP; senasis HTTP+SSE nebepalaikomas.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Pilnas stdio serverio įgyvendinimas
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio serveris su asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio serveris su priklausomybių injekcija
+Pasirinkite vykdymo aplinką:
 
-Kiekviename sprendime pademonstruojama:
-- Stdio transporto nustatymas
-- Serverio įrankių apibrėžimas
-- Tinkamas JSON-RPC žinučių apdorojimas
-- Integracija su MCP klientais, tokiais kaip Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Visi sprendimai atitinka dabartinę MCP specifikaciją ir naudoja rekomenduojamą stdio transportą, siekiant užtikrinti optimalų našumą ir saugumą.
+Sprendimuose parodoma, kaip teikti įrankius per stdio. Stdio leidžia išvengti vietinio HTTP serverio klausymosi,
+tačiau tai nepakeičia saugaus įrankių įgyvendinimo ar autorizavimo. Laikykitės kiekvieno
+vadovo nurodymų, skirtų klientui, palaikančiam reikiamą protokolą.
+
+## Kas toliau
+
+Tęskite skaitydami [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

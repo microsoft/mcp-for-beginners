@@ -1,114 +1,212 @@
-## System Architecture
+# Calculator para sa kaligtasan ng nilalaman
 
-Ipinapakita ng proyektong ito ang isang web application na gumagamit ng content safety checking bago ipasa ang mga user prompt sa isang calculator service gamit ang Model Context Protocol (MCP).
+Nilalayon ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gamitin ang Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 at
+LangChain4j 1.24.1. Tahasang pinipili ng MCP client ang `2026-07-28`, nang walang
+fallback sa legacy.
 
-![System Architecture Diagram](../../../../../../translated_images/tl/plant.b079fed84e945b7c.webp)
+Isa itong advanced na opsyonal na bahagi ng
+[aralin sa praktikal na implementasyon](../../../README.md), na tinatayang aabot ng 60–120
+minuto, hindi kasama ang pag-setup, pag-download at paglalaan ng cloud resources. Dapat ay
+komportable ka sa Java, pagpapatakbo ng HTTP MCP server at paggamit ng mga environment variable.
+Hindi nangangailangan ng Azure resources ang mga offline na pagsubok; nangangailangan naman ang web exercise ng Microsoft
+Foundry model deployment, Azure Content Safety resource at tumatakbong
+calculator server. Maaaring may singil ang mga cloud service.
 
-### Paano Ito Gumagana
+Susubaybayan mo ang isang prompt habang dumaraan ito sa pagsusuri, isang modelo at isang calculator tool, at
+tutukuyin kung aling mga pagsusuri ang hindi kapalit ng authentication o authorization.
+Isang Java library ang LangChain4j na nag-uugnay sa modelo at sa MCP client. Ang
+endpoint ay ang address na ginagamit ng application para kumonekta sa isang serbisyo. Ang model
+deployment ay isang modelong ginawang available sa isang service endpoint.
 
-1. **User Input**: Naglalagay ang user ng calculation prompt sa web interface  
-2. **Content Safety Screening (Input)**: Sinusuri ang prompt gamit ang Azure Content Safety API  
-3. **Safety Decision (Input)**:  
-   - Kung ligtas ang nilalaman (severity < 2 sa lahat ng kategorya), ipinapasa ito sa calculator  
-   - Kung may flag na posibleng mapanganib ang nilalaman, hihinto ang proseso at magbibigay ng babala  
-4. **Calculator Integration**: Pinoproseso ng LangChain4j ang ligtas na nilalaman at nakikipag-ugnayan sa MCP calculator server  
-5. **Content Safety Screening (Output)**: Sinusuri ng Azure Content Safety API ang sagot ng bot  
-6. **Safety Decision (Output)**:  
-   - Kung ligtas ang sagot ng bot, ipapakita ito sa user  
-   - Kung may flag na posibleng mapanganib ang sagot, papalitan ito ng babala  
-7. **Response**: Ipinapakita ang mga resulta (kung ligtas) sa user kasama ang parehong safety analyses
+## Arkitektura ng system
 
-## Using Model Context Protocol (MCP) with Calculator Services
+Ipinapakita ng proyektong ito ang isang web application na nagsusuri ng kaligtasan ng nilalaman bago ipasa ang mga prompt ng user sa isang calculator service sa pamamagitan ng Model Context Protocol (MCP).
 
-Ipinapakita ng proyektong ito kung paano gamitin ang Model Context Protocol (MCP) para tawagan ang calculator MCP services mula sa LangChain4j. Gumagamit ito ng lokal na MCP server na tumatakbo sa port 8080 para magbigay ng mga operasyon ng calculator.
+![Sequence diagram na nagpapakita ng pagsusuri sa prompt, mga tawag sa calculator at pagsusuri sa tugon.](../../../../../../translated_images/tl/plant.b079fed84e945b7c.webp)
 
-### Setting up Azure Content Safety Service
+Hindi kumpleto ang hakbang na “Ipakita ang babala” sa diagram para sa isang hindi ligtas na tugon:
+kasama rin sa ipinapakitang pagsusuri sa kaligtasan ang tekstong tinukoy bilang mapanganib.
 
-Bago gamitin ang mga content safety feature, kailangan mong gumawa ng Azure Content Safety service resource:
+### Paano ito gumagana
 
-1. Mag-sign in sa [Azure Portal](https://portal.azure.com)  
-2. I-click ang "Create a resource" at hanapin ang "Content Safety"  
-3. Piliin ang "Content Safety" at i-click ang "Create"  
-4. Ilagay ang natatanging pangalan para sa iyong resource  
-5. Piliin ang iyong subscription at resource group (o gumawa ng bago)  
-6. Pumili ng suportadong rehiyon (tingnan ang [Region availability](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) para sa detalye)  
-7. Piliin ang angkop na pricing tier  
-8. I-click ang "Create" para i-deploy ang resource  
-9. Kapag tapos na ang deployment, i-click ang "Go to resource"  
-10. Sa kaliwang pane, sa ilalim ng "Resource Management", piliin ang "Keys and Endpoint"  
-11. Kopyahin ang alinman sa mga keys at ang endpoint URL para gamitin sa susunod na hakbang
+1. **Input ng user**: Naglalagay ang user ng prompt para sa pagkalkula sa web interface
+2. **Pagsusuri sa Kaligtasan ng Nilalaman (ng input)**: Sinusuri ang prompt ng Azure Content Safety API
+3. **Pagpapasya sa Kaligtasan (ng input)**:
+   - Kung ligtas ang nilalaman (ang antas ng kalubhaan ay < 2 sa lahat ng kategorya), ipagpapatuloy ito sa calculator
+   - Kung matukoy na posibleng mapanganib ang nilalaman, ititigil ang proseso at magbabalik ng babala
+4. **Pagsasama sa Calculator**: Pinoproseso ang ligtas na nilalaman ng LangChain4j, na nakikipag-ugnayan sa MCP calculator server
+5. **Pagsusuri sa Kaligtasan ng Nilalaman (ng output)**: Sinusuri ng Azure Content Safety API ang tugon ng bot
+6. **Pagpapasya sa Kaligtasan (ng output)**:
+   - Kung ligtas ang tugon ng bot, ipapakita ito sa user
+   - Kung matukoy na posibleng mapanganib ang tugon ng bot, ang field ng tugon
+     ay nagpapakita ng babala, ngunit kasama pa rin sa ipinapakitang pagsusuri sa kaligtasan ang
+     tekstong tinukoy bilang mapanganib
+7. **Tugon**: Mga resulta (kung ligtas) ay ipinapakita sa user kasama ng dalawang pagsusuri sa kaligtasan
 
-### Configuring Environment Variables
+## Gamitin ang Model Context Protocol kasama ng mga calculator service
 
-I-set ang `GITHUB_TOKEN` environment variable para sa authentication ng GitHub models:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+Ipinapakita ng proyektong ito kung paano gamitin ang Model Context Protocol (MCP) para tumawag sa mga calculator service ng MCP mula sa LangChain4j. Gumagamit ang implementasyon ng lokal na MCP server na tumatakbo sa port 8080 para magbigay ng mga operasyon ng calculator.
+
+### I-set up ang Azure Content Safety
+
+Bago gamitin ang mga feature para sa kaligtasan ng nilalaman, kailangan mong gumawa ng Azure Content Safety service resource:
+
+1. Mag-sign in sa [Azure Portal](https://portal.azure.com)
+2. I-click ang “Create a resource” at hanapin ang “Content Safety”
+3. Piliin ang “Content Safety” at i-click ang “Create”
+4. Maglagay ng natatanging pangalan para sa resource mo
+5. Piliin ang subscription at resource group mo (o gumawa ng bago)
+6. Pumili ng sinusuportahang rehiyon (tingnan ang [Availability ng rehiyon](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) para sa mga detalye)
+7. Pumili ng naaangkop na pricing tier
+8. I-click ang “Create” para i-deploy ang resource
+9. Kapag kumpleto na ang deployment, i-click ang “Go to resource”
+10. Sa kaliwang pane, sa ilalim ng “Resource Management,” piliin ang “Keys and Endpoint”
+11. Kopyahin ang alinman sa mga key at ang endpoint URL para gamitin sa susunod na hakbang
+
+### I-configure ang mga environment variable
+
+Itakda ang Microsoft Foundry model endpoint, API key at dati mo nang
+deployment name sa terminal kung saan mo sisimulan ang app. Para sa sumusunod na
+halimbawa, PowerShell ang ginagamit; palitan ang mga placeholder sa lokal mong kapaligiran at huwag kailanman mag-commit ng mga key:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-Para sa content safety features, i-set ang:  
+Sa POSIX shell, gamitin ang `export` sa halip:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Ginagamit ng application ang mga environment variables na ito para mag-authenticate sa Azure Content Safety service. Kung hindi ito naka-set, gagamit ang application ng placeholder values para sa demo, ngunit hindi gagana nang maayos ang content safety features.
+Para sa mga feature para sa kaligtasan ng nilalaman, itakda ang:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### Starting the Calculator MCP Server
+Kailangan ng application ng mga wastong kredensyal. Kapag nawawala ang mga setting ng Content Safety,
+ginagamit ang mga placeholder value, na hindi nagpapatunay ng pagkakakilanlan; kapag wala ang
+model endpoint, hindi rin magsisimula ang application. Huwag mag-paste ng mga lihim sa mga prompt o
+magbahagi ng terminal output na naglalaman ng mga ito.
 
-Bago patakbuhin ang client, kailangan mong simulan ang calculator MCP server sa SSE mode sa localhost:8080.
+### Simulan ang calculator MCP server
 
-## Project Description
+Sa hiwalay na terminal, sundin ang mga
+[tagubilin para sa Java calculator server](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+para buuin at patakbuhin ang server sa localhost:8080. Panatilihin itong tumatakbo habang ginagamit
+mo ang app. Kumokonekta ang client sa `http://127.0.0.1:8080/mcp` sa pamamagitan ng Streamable
+HTTP.
 
-Ipinapakita ng proyektong ito ang integrasyon ng Model Context Protocol (MCP) sa LangChain4j para tawagan ang mga calculator services. Pangunahing tampok nito ang:
+## Paglalarawan ng proyekto
 
-- Paggamit ng MCP para kumonekta sa calculator service para sa mga basic math operations  
-- Dual-layer content safety checking sa parehong user prompts at sagot ng bot  
-- Integrasyon sa GitHub's gpt-4.1-nano model gamit ang LangChain4j  
-- Paggamit ng Server-Sent Events (SSE) para sa MCP transport
+Ipinapakita ng proyektong ito ang pagsasama ng Model Context Protocol (MCP) at LangChain4j para tumawag sa mga calculator service. Kabilang sa mga pangunahing feature ang:
 
-## Content Safety Integration
+- Paggamit ng MCP para kumonekta sa isang calculator service para sa mga pangunahing operasyong pangmatematika
+- Dalawang antas na pagsusuri sa kaligtasan ng nilalaman sa mga prompt ng user at tugon ng bot
+- Pagsasama sa isang naka-deploy na Microsoft Foundry model sa pamamagitan ng LangChain4j
+- Paggamit ng Streamable HTTP transport para sa MCP (LangChain4j `StreamableHttpMcpTransport`)
+- Ginawa gamit ang Java 25 LTS, Spring Boot 4.1.2 at LangChain4j 1.24.1
 
-Kasama sa proyekto ang komprehensibong content safety features upang matiyak na parehong ligtas ang mga input ng user at mga sagot ng sistema mula sa mapanganib na nilalaman:
+## Bumuo at magsagawa ng mga pagsubok
 
-1. **Input Screening**: Sinusuri ang lahat ng user prompt para sa mga mapanganib na kategorya tulad ng hate speech, karahasan, self-harm, at sekswal na nilalaman bago iproseso.  
+```powershell
+mvn clean verify
+```
 
-2. **Output Screening**: Kahit na gumagamit ng posibleng uncensored na mga modelo, sinusuri ng sistema ang lahat ng generated na sagot gamit ang parehong content safety filters bago ipakita sa user.
+Patakbuhin ito mula sa `04-PracticalImplementation/samples/java/containerapp` at
+asahan ang `BUILD SUCCESS`mula sa Maven. Kung hindi makita ang Maven o Java, tingnan ang
+mga naka-install na bersyon at ang terminal `PATH`; kung mabigo ang pag-download ng mga dependency, tingnan ang
+koneksyon sa registry at subukang muli pagkatapos masuri ang error.
 
-Tinitiyak ng dual-layer na ito na nananatiling ligtas ang sistema anuman ang AI model na ginagamit, pinoprotektahan ang mga user mula sa mapanganib na input at posibleng problemadong AI-generated na output.
+Nagsisimula ang mga offline na pagsubok ng lokal na test server at sinusuri kung nakakadiskubre,
+nakakapaglilista at nakakatawag ng mga tool ang MCP client gamit ang kinakailangang bersyon at mga HTTP header.
+Pinapalitan naman ng ibang mga pagsubok ang mga serbisyo ng model at Content Safety ng mga test double,
+para masuri nila ang pag-screen sa input at output nang hindi gumagamit ng Azure. Nakatakda ang
+listahan ng mga calculator tool; hindi tumatanggap ang client ng mga pagbabago sa listahan ng tool.
 
-## Web Client
+Ang Microsoft Entra ID ay serbisyo ng Microsoft para sa pamamahala ng pagkakakilanlan at access.
+Nangangailangan ng magkakahiwalay na kredensyal ang aktuwal na paggamit ng Content Safety, mga tawag sa Microsoft Foundry model, Entra ID at Azure
+deployment, at dapat suriin nang magkakahiwalay ang mga ito.
+Bilang default, nakikinig ang web application sa `127.0.0.1` ; suriin ang authentication at mga proteksiyong
+HTTP bago ito ilantad sa labas ng iyong makina.
 
-Kasama sa application ang isang madaling gamitin na web interface na nagpapahintulot sa mga user na makipag-ugnayan sa Content Safety Calculator system:
+## Pagsasama sa Content Safety
 
-### Web Interface Features
+Sinusuri ng proyekto ang mga input ng user at tugon ng system:
 
-- Simple at madaling gamitin na form para maglagay ng calculation prompts  
-- Dual-layer content safety validation (input at output)  
-- Real-time na feedback tungkol sa kaligtasan ng prompt at sagot  
-- Color-coded na mga indicator ng kaligtasan para madaling maintindihan  
-- Malinis at responsive na disenyo na gumagana sa iba't ibang device  
-- Mga halimbawa ng ligtas na prompt bilang gabay sa mga user
+1. **Pagsusuri ng Input**: Sinusuri ang lahat ng prompt ng user para sa mapaminsalang nilalaman gaya ng mapoot na pananalita, karahasan, pananakit sa sarili at seksuwal na nilalaman bago iproseso.
 
-### Using the Web Client
+2. **Pagsusuri ng Output**: Sinusuri ng system ang mga nabuong tugon gamit ang
+   parehong mga filter para sa kaligtasan ng nilalaman. Ipinapakita sa pagsusuri ang tekstong sinuri,
+   kasama ang mga tugong tinukoy bilang mapanganib.
 
-1. Simulan ang application:  
+Nakababawas ng panganib ang pagsusuri, ngunit hindi nito ginagarantiya na matutukoy ang lahat ng mapaminsalang nilalaman.
+Suriin ang mga kategorya at threshold ng serbisyo para sa iyong sitwasyon ng paggamit.
+
+## Web client
+
+May madaling gamiting web interface ang application na nagbibigay-daan sa mga user na makipag-ugnayan sa Content Safety Calculator system:
+
+### Mga feature ng web interface
+
+- Simple at madaling gamiting form para maglagay ng mga prompt para sa pagkalkula
+- Dalawang antas na pagpapatunay sa kaligtasan ng nilalaman (ng input at output)
+- Agarang feedback tungkol sa kaligtasan ng prompt at tugon
+- Mga indicator ng kaligtasan na may magkakaibang kulay para madaling maunawaan
+- Malinis at responsive na disenyo na gumagana sa iba't ibang device
+- Mga halimbawang ligtas na prompt bilang gabay sa mga user
+
+### Gamitin ang web client
+
+1. Simulan ang application:
    ```sh
    mvn spring-boot:run
    ```
 
-2. Buksan ang browser at pumunta sa `http://localhost:8087`
+2. Buksan ang browser mo at pumunta sa `http://localhost:8087`
 
-3. Maglagay ng calculation prompt sa ibinigay na text area (halimbawa, "Calculate the sum of 24.5 and 17.3")
+3. Maglagay ng prompt para sa pagkalkula sa ibinigay na text area (hal., “Kalkulahin ang suma ng 24.5 at 17.3”)
 
-4. I-click ang "Submit" para iproseso ang iyong kahilingan
+4. I-click ang “Submit” para iproseso ang kahilingan mo
 
-5. Tingnan ang mga resulta, na maglalaman ng:  
-   - Content safety analysis ng iyong prompt  
-   - Ang kalkuladong resulta (kung ligtas ang prompt)  
-   - Content safety analysis ng sagot ng bot  
-   - Anumang safety warnings kung may flag sa input o output
+5. Tingnan ang mga resulta, na kinabibilangan ng:
+   - Pagsusuri sa kaligtasan ng nilalaman ng prompt mo
+   - Ang kinuwentang resulta (kung ligtas ang prompt)
+   - Pagsusuri sa kaligtasan ng nilalaman ng tugon ng bot
+   - Anumang babala tungkol sa kaligtasan kung natukoy na mapanganib ang input o output
 
-Awtomatikong pinangangasiwaan ng web client ang parehong proseso ng content safety verification, na tinitiyak na ligtas at angkop ang lahat ng interaksyon anuman ang AI model na ginagamit.
+Para sa halimbawa sa itaas, dapat magpakita ang matagumpay na tugon ng resultang `41.8`
+at ng dalawang pagsusuri sa kaligtasan. Maaaring mag-iba ang pagkakalahad ng modelo. Kung mabigo ang pagsisimula,
+tingnan ang mga environment variable at tiyaking nakikinig ang calculator sa
+port 8080. Kung mabigo ang pagsusuri o mga tawag sa model, tingnan ang kaugnay na endpoint,
+deployment, kredensyal at access sa serbisyo; huwag ilathala ang mga kredensyal kapag
+nagbabahagi ng mga error. Pindutin ang Ctrl+C sa bawat terminal para ihinto ang dalawang lokal na proseso.
+Tanggalin kapag tapos na ang anumang cloud resource na ginawa para lamang sa pagsasanay na ito.
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+## Suriin at magpatuloy
+
+**Suriin:** Nangangahulugan ba na ligtas ang nabuong tugon kapag pumasa sa pagsusuri ang input
+o na awtorisadong tumawag ng tool ang user? Hindi. Hiwalay na sinusuri ng app ang
+tugon, at hindi nagbibigay ng pahintulot o garantiya ng kaligtasan ang pagsusuri.
+kaligtasan.
+
+Sinusuri ng app ang prompt, tinatawag ang model at calculator para sa tinanggap na input,
+at sinusuri ang tugon. Lokal na demonstrasyon ang halimbawang ito, hindi isang
+panseguridad na hangganan para sa production.
+Bumalik sa [pagsasanay ng aralin](../../../README.md#exercise) o magpatuloy sa
+[mga pinakamahuhusay na gawain](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
